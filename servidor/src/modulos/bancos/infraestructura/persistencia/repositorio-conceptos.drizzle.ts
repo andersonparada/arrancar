@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioConceptos } from '../../aplicacion/puertos/repositorio-conceptos.js';
-import type { Concepto, ConceptoId } from '../../dominio/concepto.js';
+import { pideAprobacionPorOmision, type Concepto, type ConceptoId } from '../../dominio/concepto.js';
 import { mapeadorDeConcepto } from './concepto.mapeador.js';
 import { conceptos } from './conceptos.tablas.js';
 
@@ -39,7 +39,10 @@ export class RepositorioConceptosDrizzle implements RepositorioConceptos {
 
   async sembrar(nuevos: readonly Concepto[]): Promise<void> {
     if (nuevos.length === 0) return;
-    const filas = nuevos.map((concepto) => mapeadorDeConcepto.aFila(concepto));
+    const filas = nuevos.map((concepto) => ({
+      ...mapeadorDeConcepto.aFila(concepto),
+      pideAprobacion: pideAprobacionPorOmision(concepto.instantanea()),
+    }));
     await transaccionEnCurso().insert(conceptos).values(filas).onConflictDoNothing();
   }
 }

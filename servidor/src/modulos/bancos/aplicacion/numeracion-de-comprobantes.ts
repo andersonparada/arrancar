@@ -5,12 +5,14 @@ import type { Movimiento } from '../dominio/movimiento.js';
 export const CLAVE_DE_NOTAS_DE_CREDITO = 'bancos.notas_de_credito';
 export const CLAVE_DE_NOTAS_DE_DEBITO = 'bancos.notas_de_debito';
 export const CLAVE_DE_TRANSFERENCIAS = 'bancos.transferencias';
+export const CLAVE_DE_SOLICITUDES = 'bancos.solicitudes';
 
 /** Nombre de cada correlativo para mostrarlo; sus claves son las únicas que numeran comprobantes de Bancos. */
 export const NOMBRES_DE_CORRELATIVOS: Record<string, string> = {
   [CLAVE_DE_NOTAS_DE_CREDITO]: 'Notas de crédito',
   [CLAVE_DE_NOTAS_DE_DEBITO]: 'Notas de débito',
   [CLAVE_DE_TRANSFERENCIAS]: 'Transferencias',
+  [CLAVE_DE_SOLICITUDES]: 'Solicitudes de aprobación',
 };
 
 /** Cada tipo de nota lleva su propio correlativo. */

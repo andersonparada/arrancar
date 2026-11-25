@@ -2,6 +2,7 @@ import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { ConceptoDeSistema } from './errores-de-conceptos.js';
+import { CONCEPTOS_RESERVADOS_POR_MODULO } from './conceptos-reservados.js';
 
 export type ConceptoId = Identificador<'Concepto'>;
 
@@ -22,6 +23,19 @@ export interface PropiedadesDeConcepto extends DatosDeConcepto {
   empresaId: Identificador<'Empresa'>;
   /** Solo los conceptos que el sistema usa por su cuenta la tienen; el usuario nunca la escribe. */
   claveDeSistema: string | null;
+}
+
+/**
+ * Si una nota de débito con este concepto pasa por aprobación al sembrarlo: no pasan los cargos del banco ni los de
+ * sistema que nunca se eligen a mano (el dinero ya salió o no es una decisión de pago); los reservados por un módulo sí. La empresa lo ajusta después.
+ */
+export function pideAprobacionPorOmision({
+  claveDeSistema,
+  esCargoBancario,
+}: Pick<PropiedadesDeConcepto, 'claveDeSistema' | 'esCargoBancario'>): boolean {
+  if (esCargoBancario) return false;
+  // Los reservados por un módulo apagado se eligen a mano en una nota de débito: son pagos reales y sí se aprueban.
+  return claveDeSistema === null || claveDeSistema in CONCEPTOS_RESERVADOS_POR_MODULO;
 }
 
 /** Un dato del concepto no cumple sus reglas. */

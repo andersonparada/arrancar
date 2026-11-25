@@ -4877,3 +4877,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-23**: VCJ-0d, correcciones de la revisión. `RepositorioEmpresas.buscarEnCuenta` bloquea la fila (`for no key update`: serializa a dos editores sin chocar con el `for key share` de las inserciones con llave foránea a la empresa; el acceso a la empresa se valida antes de bloquear): ya no se
   puede deshacer una corrección de NIT con una edición simultánea sin permiso, motivo ni rastro (prueba de concurrencia). Las pruebas de API del NIT ahora dan al editor acceso a las empresas que crean (antes daban 404).
   **Orden de unión:** Bancos `0040` se regeneró sobre la `0039` de VC-0b (`prevId` 9fc19450…, `when` posterior); **VC-0b (`0039`) se une antes que VCJ-0d**: sin ella `0040` no encadena (en esta rama `drizzle-kit` solo cuadra con la `0039` presente). Se agrega el paso VCJ-0e (cliente de Empresas con el motivo del NIT).
+- **2026-11-24**: AB-1 (Bancos, aprobaciones, paso 1, datos). Migración Bancos `0041_aprobaciones`: `bancos.solicitudes`
+  (checks por tipo y por estado, único por empresa/año/número, índices de la bandeja, el acumulado y la referencia
+  pendiente), `bancos.aprobaciones_de_solicitudes` (PK `(solicitud_id, usuario_id)`, solo agregar y leer por empresa) y
+  `bancos.conceptos.pide_aprobacion` (por omisión `true`; la migración la pone en `false` donde `es_cargo_bancario` o hay
+  clave de sistema, y `RepositorioConceptosDrizzle.sembrar` aplica la misma regla a las empresas nuevas con
+  `pideAprobacionPorOmision`). Permisos `bancos.solicitudes.ver/aprobar/registrar-referencia/exportar` (`aprobaciones.modulo.ts`):
+  `ver` ← `movimientos.ver`, `registrar-referencia` ← `notas.crear` o `transferencias.crear`, `exportar` ←
+  `movimientos.exportar` (rol y usuario); `aprobar` no se reparte. Solo datos: el concepto y su DTO todavía no exponen
+  `pide_aprobacion` (el mapeador lo deja fuera; entra con AB-2 junto con el permiso `aprobar` para cambiarlo) y no hay
+  rutas ni casos de uso. Se agregó `CLAVE_DE_SOLICITUDES` y su nombre al listado de correlativos, sin fuente de huecos
+  (las solicitudes no se eliminan; el reporte de correlativos la mostrará cuando AB-3 numere).

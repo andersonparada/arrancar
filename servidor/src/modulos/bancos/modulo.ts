@@ -27,6 +27,7 @@ import { rutasDeSaldosPorCuenta } from './composicion/saldos-por-cuenta.js';
 import { rutasDeCorrelativosDeCheques } from './composicion/correlativos-de-cheques.js';
 import { rutasDeImpresionDeCheques } from './composicion/impresion-de-cheques.js';
 import { rutasDeFormatosDeCheque } from './composicion/formatos-de-cheque.js';
+import { permisosDeAprobaciones } from './aprobaciones.modulo.js';
 import { configuracionDeImpresionDeCheques, permisosDeImpresionDeCheques } from './impresion-de-cheques.modulo.js';
 // generador: importaciones
 
@@ -98,6 +99,7 @@ export const moduloBancos: DefinicionModulo = {
     { clave: 'bancos.intereses.ver', descripcion: 'Ver el reporte de intereses y retenciones' },
     { clave: 'bancos.intereses.exportar', descripcion: 'Exportar el reporte de intereses y retenciones a Excel' },
     ...permisosDeImpresionDeCheques,
+    ...permisosDeAprobaciones,
     // generador: permisos
   ],
   configuracion: [
