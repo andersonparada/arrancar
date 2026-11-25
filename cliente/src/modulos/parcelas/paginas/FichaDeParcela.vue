@@ -58,6 +58,9 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.pa
         v-else-if="pestana === 'mediciones'"
         :mediciones="registro.mediciones"
         :mostrar="ficha.mostrar"
+        :enviando-plano="mediciones.plano.enCurso.value"
+        :direccion-del-plano="mediciones.plano.direccion"
+        @subir-plano="mediciones.plano.subir"
         @registrar="mediciones.abrir"
         @anular="mediciones.pedirAnulacion"
       />

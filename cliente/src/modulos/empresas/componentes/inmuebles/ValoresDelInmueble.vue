@@ -12,8 +12,16 @@ defineProps<{
   series: { fuente: FuenteDeValor; valores: ValorDeInmueble[]; vigente: ValorDeInmueble | null }[];
   errores: Record<string, string>;
   enviando: boolean;
+  /** El valor cuyo documento se está subiendo, si hay alguno. */
+  enviandoDocumento: string | null;
+  direccionDelDocumento: (valorId: string) => string;
 }>();
-const emit = defineEmits<{ registrar: [fuente: FuenteDeValor]; eliminar: [valor: ValorDeInmueble]; guardar: [] }>();
+const emit = defineEmits<{
+  registrar: [fuente: FuenteDeValor];
+  eliminar: [valor: ValorDeInmueble];
+  guardar: [];
+  subirDocumento: [valorId: string, archivo: File];
+}>();
 const edicion = defineModel<EdicionDeValor>({ required: true });
 </script>
 
@@ -32,6 +40,9 @@ const edicion = defineModel<EdicionDeValor>({ required: true });
       :fuente="serie.fuente"
       :valores="serie.valores"
       :vigente="serie.vigente"
+      :enviando-documento="enviandoDocumento"
+      :direccion-del-documento="direccionDelDocumento"
+      @subir-documento="(valorId, archivo) => emit('subirDocumento', valorId, archivo)"
       @registrar="emit('registrar', serie.fuente)"
       @eliminar="emit('eliminar', $event)"
     />

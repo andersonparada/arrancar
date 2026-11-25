@@ -100,6 +100,7 @@ describe('tarjeta de la medición', () => {
     unidadOriginal: 'cuerda',
     varasPorLadoDeCuerda: 25,
     documento: 'Plano 2019',
+    archivoId: null,
     estado: 'vigente',
     anuladaEn: null,
     motivoDeAnulacion: null,

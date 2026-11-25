@@ -30,9 +30,11 @@ export interface Inmueble {
   observaciones: string | null;
   activo: boolean;
   localidadNombre: string | null;
+  /** La escritura (PDF o foto); se sube con su propia acción, no con el formulario. */
+  escrituraArchivoId: string | null;
 }
 
-export type DatosInmueble = Omit<Inmueble, 'id' | 'localidadNombre' | 'activo'>;
+export type DatosInmueble = Omit<Inmueble, 'id' | 'localidadNombre' | 'activo' | 'escrituraArchivoId'>;
 
 const RUTA = '/empresas/inmuebles';
 
@@ -70,6 +72,16 @@ export class ApiInmuebles {
 
   eliminar(id: string) {
     return this.http.eliminar(`${RUTA}/${id}`);
+  }
+
+  /** Sube la escritura, o reemplaza la que tenía. */
+  subirEscritura(id: string, archivo: File) {
+    return this.http.subir<Inmueble>(`${RUTA}/${id}/escritura`, archivo);
+  }
+
+  /** Desde donde se abre la escritura en otra pestaña (la sesión viaja en la cookie). */
+  direccionDeLaEscritura(id: string): string {
+    return `/api${RUTA}/${id}/escritura`;
   }
 }
 
