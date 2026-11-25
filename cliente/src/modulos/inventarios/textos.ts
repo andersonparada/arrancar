@@ -43,6 +43,11 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Nueva salida',
     descripcion: 'Mercadería que sale de una bodega para consumirse como gasto.',
   },
+  costoAdicional: {
+    titulo: 'Nuevo costo adicional',
+    descripcion:
+      'Un flete, un arancel u otro gasto de traer la mercadería que llega después de recibirla: se reparte entre las entradas que elija.',
+  },
   politicaDeCosteo: {
     titulo: 'Política de costeo',
     descripcion: 'Cómo se calcula el costo de lo que sale del inventario.',

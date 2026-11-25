@@ -15,6 +15,7 @@ export const PERMISO_DE_ANULACION: Record<Documento['clase'], string> = {
   recepcion_de_compra: 'inventarios.recepciones.anular',
   devolucion_a_proveedor: 'inventarios.recepciones.anular',
   rebaja_de_costo: 'inventarios.recepciones.anular',
+  costo_adicional: 'inventarios.costos-adicionales.anular',
 };
 
 /** «Entrada n.º 12». */

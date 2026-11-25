@@ -1,7 +1,12 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
 export type ClaseDeDocumento =
-  'entrada_manual' | 'salida_por_consumo' | 'recepcion_de_compra' | 'devolucion_a_proveedor' | 'rebaja_de_costo';
+  | 'entrada_manual'
+  | 'salida_por_consumo'
+  | 'recepcion_de_compra'
+  | 'devolucion_a_proveedor'
+  | 'rebaja_de_costo'
+  | 'costo_adicional';
 
 export type CausaDeEntrada = 'produccion_propia' | 'donacion_recibida' | 'aporte' | 'otra';
 export type DestinoDeSalida = 'gasto' | 'obra_de_activo_fijo' | 'mantenimiento_de_activo_fijo';
@@ -90,6 +95,20 @@ export interface DatosDeSalida {
   renglones: RenglonSolicitado[];
 }
 
+export type BaseDeCostoAdicional = 'valor' | 'cantidad' | 'peso' | 'manual';
+
+/** Un costo adicional: de una línea de factura del libro (`lineaId`) o de un soporte escrito, no de los dos. */
+export interface DatosDeCostoAdicional {
+  fecha: string;
+  lineaId: string | null;
+  soporte: string | null;
+  monto: string;
+  base: BaseDeCostoAdicional;
+  observaciones: string | null;
+  /** Con la base `manual`, `parte` es lo que le toca a cada entrada; con las demás va en `null`. */
+  entradas: { movimientoDeEntradaId: string; parte: string | null }[];
+}
+
 const RUTA = '/inventarios';
 
 /** Cada clase de documento se anula por su propia ruta (y su propio permiso). */
@@ -99,6 +118,7 @@ const RUTA_DE_ANULACION: Record<ClaseDeDocumento, string> = {
   recepcion_de_compra: 'recepciones',
   devolucion_a_proveedor: 'devoluciones-a-proveedor',
   rebaja_de_costo: 'rebajas-de-costo',
+  costo_adicional: 'costos-adicionales',
 };
 
 export class ApiDocumentos {
@@ -118,6 +138,10 @@ export class ApiDocumentos {
 
   registrarSalida(datos: DatosDeSalida) {
     return this.http.crear<Documento>(`${RUTA}/salidas`, datos);
+  }
+
+  registrarCostoAdicional(datos: DatosDeCostoAdicional) {
+    return this.http.crear<Documento>(`${RUTA}/costos-adicionales`, datos);
   }
 
   /** Anula el documento y recalcula el costo desde su fecha; el motivo queda en la auditoría. */

@@ -107,6 +107,12 @@ export const moduloInventarios: DefinicionModuloCliente = {
       meta: { permiso: 'inventarios.salidas.crear', titulo: VENTANAS_INVENTARIOS.salida.titulo },
     },
     {
+      path: '/inventarios/movimientos/costo-adicional',
+      name: 'inventarios.movimientos.costo-adicional',
+      component: () => import('./paginas/FormularioDeCostoAdicional.vue'),
+      meta: { permiso: 'inventarios.costos-adicionales.crear', titulo: VENTANAS_INVENTARIOS.costoAdicional.titulo },
+    },
+    {
       path: '/inventarios/movimientos/:documentoId',
       name: 'inventarios.movimientos.ficha',
       component: () => import('./paginas/FichaDeMovimiento.vue'),
