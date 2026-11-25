@@ -49,7 +49,11 @@ export const avisoDeSubida = (documento: 'acta' | 'denuncia', reemplaza: boolean
 };
 
 /** Lo que pasará al anular, para la ventana de motivo. */
-export const mensajeDeAnulacionDeBaja = (baja: Pick<Baja, 'numero' | 'anioDeNumero' | 'causa' | 'activo'>): string =>
-  `Se anula el ${tituloDelActa(baja.causa).toLowerCase()} ${numeroDelActa(baja.anioDeNumero, baja.numero)} de ` +
+export const mensajeDeAnulacionDeBaja = (baja: Pick<Baja, 'numero' | 'anioDeNumero' | 'acto' | 'activo'>): string =>
+  `Se anula el ${tituloDelActa(baja.acto.causa).toLowerCase()} ${numeroDelActa(baja.anioDeNumero, baja.numero)} de ` +
   `${baja.activo.codigo}: el activo vuelve a estar en uso y a depreciarse, junto con los componentes que se dieron de ` +
   'baja con él. Solo se puede si el mes de la baja sigue abierto. El acta anulada queda con su motivo.';
+
+/** Lo que se le dice a quien sube un documento cuando el servidor lo rechaza o falla la conexión. */
+export const mensajeDeErrorDeSubida = (causa: unknown): string =>
+  causa instanceof Error && causa.message ? causa.message : 'No se pudo subir el archivo. Intente de nuevo.';

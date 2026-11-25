@@ -1,3 +1,4 @@
+import type { ActoDeBajaDto } from './acto-de-baja.js';
 import type { AvisoDeBaja } from '../../dominio/avisos-de-baja.js';
 import type { CausaDeBaja, EstadoDeBaja, OrigenDelCostoFiscal, TipoDeActa } from '../../dominio/tipos-de-baja.js';
 
@@ -63,6 +64,8 @@ export interface BajaDto {
   motivoDeAnulacion: string | null;
   /** Los componentes que se dieron de baja junto con este activo (la misma acta). */
   componentes: ComponenteDeBajaDto[];
+  /** Los totales y la causa del acto entero: el acta imprime esto, no solo la parte de esta fila. */
+  acto: ActoDeBajaDto;
   avisos: AvisoDeBaja[];
 }
 

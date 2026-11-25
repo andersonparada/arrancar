@@ -21,7 +21,7 @@ const identificacion = (baja: Baja): string =>
 <template>
   <article
     class="mx-auto max-w-3xl space-y-5 rounded-2xl border border-tierra-200 bg-white p-4 text-tierra-900 sm:p-8 dark:border-tierra-700 dark:bg-tierra-800 dark:text-tierra-100 print:max-w-none print:rounded-none print:border-0 print:p-0"
-    :aria-label="tituloDelActa(baja.causa)"
+    :aria-label="tituloDelActa(baja.acto.causa)"
   >
     <p
       v-if="baja.estado === 'anulada'"
@@ -31,7 +31,7 @@ const identificacion = (baja: Baja): string =>
       Acta anulada<template v-if="baja.motivoDeAnulacion"> · {{ baja.motivoDeAnulacion }}</template>
     </p>
     <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-tierra-300 pb-3">
-      <h2 class="text-xl font-semibold">{{ tituloDelActa(baja.causa) }}</h2>
+      <h2 class="text-xl font-semibold">{{ tituloDelActa(baja.acto.causa) }}</h2>
       <p class="text-sm tabular-nums">
         Acta No. <strong>{{ numeroDelActa(baja.anioDeNumero, baja.numero) }}</strong>
       </p>
@@ -44,7 +44,7 @@ const identificacion = (baja: Baja): string =>
       </div>
       <div>
         <dt class="text-xs text-tierra-500">Causa</dt>
-        <dd>{{ nombreDeLaCausa(baja.causa) }}</dd>
+        <dd>{{ nombreDeLaCausa(baja.acto.causa) }}</dd>
       </div>
       <div>
         <dt class="text-xs text-tierra-500">Autoriza</dt>
@@ -87,28 +87,28 @@ const identificacion = (baja: Baja): string =>
     <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4" aria-label="Cifras a la fecha de la baja">
       <div>
         <dt class="text-xs text-tierra-500">Costo</dt>
-        <dd class="tabular-nums">{{ formatearMonto(baja.costo) }}</dd>
+        <dd class="tabular-nums">{{ formatearMonto(baja.acto.costo) }}</dd>
       </div>
       <div>
         <dt class="text-xs text-tierra-500">Depreciación acumulada</dt>
-        <dd class="tabular-nums">{{ formatearMonto(baja.depreciacionAcumuladaContable) }}</dd>
+        <dd class="tabular-nums">{{ formatearMonto(baja.acto.depreciacionAcumuladaContable) }}</dd>
       </div>
       <div>
         <dt class="text-xs text-tierra-500">Valor en libros</dt>
-        <dd class="tabular-nums">{{ formatearMonto(baja.valorEnLibros) }}</dd>
+        <dd class="tabular-nums">{{ formatearMonto(baja.acto.valorEnLibros) }}</dd>
       </div>
-      <div v-if="baja.causa !== 'venta'">
+      <div v-if="baja.acto.causa !== 'venta'">
         <dt class="text-xs text-tierra-500">Costo fiscal</dt>
-        <dd class="tabular-nums">{{ formatearMonto(baja.costoFiscal) }}</dd>
+        <dd class="tabular-nums">{{ formatearMonto(baja.acto.costoFiscal) }}</dd>
       </div>
     </dl>
 
-    <DatosDeLaVentaEnElActa v-if="baja.causa === 'venta'" :baja="baja" />
+    <DatosDeLaVentaEnElActa v-if="baja.acto.causa === 'venta'" :baja="baja" />
 
     <div class="grid grid-cols-1 gap-8 pt-10 text-center text-sm sm:grid-cols-2">
       <div class="border-t border-tierra-900 pt-1 dark:border-tierra-300">Autoriza: {{ baja.autorizadaPor }}</div>
       <div class="border-t border-tierra-900 pt-1 dark:border-tierra-300">
-        {{ baja.causa === 'venta' ? `Recibe el comprador: ${formatearTexto(baja.comprador)}` : 'Testigo' }}
+        {{ baja.acto.causa === 'venta' ? `Recibe el comprador: ${formatearTexto(baja.acto.comprador)}` : 'Testigo' }}
       </div>
     </div>
   </article>

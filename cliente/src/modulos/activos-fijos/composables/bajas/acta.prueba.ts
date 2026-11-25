@@ -1,8 +1,10 @@
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { describe, expect, it } from 'vitest';
 import {
   admiteDocumentos,
   avisoDeSubida,
   mensajeDeAnulacionDeBaja,
+  mensajeDeErrorDeSubida,
   numeroDelActa,
   ofreceDenuncia,
   opcionesDeTipoDeActa,
@@ -50,10 +52,20 @@ describe('acta de baja', () => {
     const texto = mensajeDeAnulacionDeBaja({
       numero: 3,
       anioDeNumero: 2026,
-      causa: 'venta',
+      acto: { causa: 'venta' } as never,
       activo: { codigo: 'AF-1' } as never,
     });
     expect(texto).toContain('acta de venta 2026-0003');
     expect(texto).toMatch(/mes de la baja sigue abierto/);
+  });
+
+  it('dice el motivo del rechazo aunque el servidor mande detalles en arreglo', () => {
+    const rechazo = new ErrorApi(400, {
+      codigo: 'pdf_con_contenido_activo',
+      mensaje: 'El PDF trae formularios o JavaScript. Expórtelo de nuevo como PDF plano.',
+      detalles: ['formularios'],
+    });
+    expect(mensajeDeErrorDeSubida(rechazo)).toMatch(/formularios o JavaScript/);
+    expect(mensajeDeErrorDeSubida('algo raro')).toMatch(/No se pudo subir/);
   });
 });

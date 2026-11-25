@@ -14,10 +14,11 @@ defineProps<{ baja: Baja }>();
 <template>
   <TarjetaBase class="space-y-3" aria-label="Baja del activo">
     <h2 class="text-base font-semibold">
-      {{ tituloDelActa(baja.causa) }} {{ numeroDelActa(baja.anioDeNumero, baja.numero) }}
+      {{ tituloDelActa(baja.acto.causa) }} {{ numeroDelActa(baja.anioDeNumero, baja.numero) }}
     </h2>
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
-      {{ nombreDeLaCausa(baja.causa) }} el {{ formatearFecha(baja.fecha) }}, autorizada por {{ baja.autorizadaPor }}.
+      {{ nombreDeLaCausa(baja.acto.causa) }} el {{ formatearFecha(baja.fecha) }}, autorizada por
+      {{ baja.autorizadaPor }}.
       {{ baja.tieneActa ? 'El acta firmada está adjunta.' : 'Falta subir el acta firmada.' }}
       <template v-if="baja.estado === 'anulada'"> Esta baja fue anulada.</template>
     </p>

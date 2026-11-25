@@ -31,6 +31,17 @@ async function componentesDe(baja: FilaDeBaja): Promise<ComponenteDeBajaDto[]> {
     .orderBy(asc(activos.codigo));
 }
 
+/** Las bajas del acto del mismo estado, como propiedades (para los totales del acta). */
+async function delActoDe(baja: FilaDeBaja): Promise<PropiedadesDeBaja[]> {
+  const filas = await transaccionEnCurso()
+    .select()
+    .from(bajas)
+    .where(
+      and(eq(bajas.numero, baja.numero), eq(bajas.anioDeNumero, baja.anioDeNumero), eq(bajas.estado, baja.estado)),
+    );
+  return filas.map((fila) => mapeadorDeBaja.aEntidad(fila).instantanea());
+}
+
 /** La baja con el acta y la denuncia del acto: las de un componente son las que subió el principal. */
 async function conDocumentosDelActo(fila: FilaDeBaja): Promise<PropiedadesDeBaja> {
   const propias = mapeadorDeBaja.aEntidad(fila).instantanea();
@@ -68,6 +79,7 @@ export class ConsultasBajasDrizzle implements ConsultasBajas {
         claseNombre: fila.claseNombre,
       },
       componentes: await componentesDe(baja),
+      delActo: await delActoDe(baja),
       incisoFiscal: fila.incisoFiscal,
       ...(await datosFiscalesEn(baja.fecha)),
       esDeTerceros: activo.tipoDeRegistro === 'de_terceros',

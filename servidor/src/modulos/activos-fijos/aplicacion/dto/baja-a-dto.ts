@@ -2,12 +2,15 @@ import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { avisosDeBaja, type DatosParaLosAvisos } from '../../dominio/avisos-de-baja.js';
 import type { PropiedadesDeBaja } from '../../dominio/baja.js';
 import type { CifrasDeBaja } from '../../dominio/tipos-de-baja.js';
+import { actoDeBaja } from './acto-de-baja.js';
 import type { ActivoDeBajaDto, BajaDto, ComponenteDeBajaDto } from './baja.dto.js';
 
 /** Lo que la baja no sabe de sí misma: el activo, sus componentes y datos de la empresa para los avisos. */
 export interface ContextoDeBajaDto {
   activo: ActivoDeBajaDto;
   componentes: ComponenteDeBajaDto[];
+  /** Todas las bajas del acto (vigentes o anuladas según la de este DTO), con la propia dentro. */
+  delActo: PropiedadesDeBaja[];
   incisoFiscal: DatosParaLosAvisos['incisoFiscal'];
   tipoDePersona: DatosParaLosAvisos['tipoDePersona'];
   regimenDeIva: DatosParaLosAvisos['regimenDeIva'];
@@ -101,6 +104,7 @@ export function bajaADto(baja: PropiedadesDeBaja, contexto: ContextoDeBajaDto): 
     anuladaEn: baja.anuladaEn?.toISOString() ?? null,
     motivoDeAnulacion: baja.motivoDeAnulacion,
     componentes: contexto.componentes,
+    acto: actoDeBaja(baja, contexto.delActo),
     avisos: avisosDe(baja, contexto),
   };
 }

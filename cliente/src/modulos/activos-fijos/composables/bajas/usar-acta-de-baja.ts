@@ -3,7 +3,12 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiBajas, type Baja, type TipoDeActa } from '../../servicios/bajas.api';
-import { avisoDeSubida, mensajeDeAnulacionDeBaja, problemaDelArchivoDeBaja } from './edicion-del-acta';
+import {
+  avisoDeSubida,
+  mensajeDeAnulacionDeBaja,
+  mensajeDeErrorDeSubida,
+  problemaDelArchivoDeBaja,
+} from './edicion-del-acta';
 
 type Documento = 'acta' | 'denuncia';
 
@@ -29,7 +34,7 @@ function problemaDeLaSubida(documento: Documento, archivo: File, tipo: TipoDeAct
 /** Sube el acta firmada y la denuncia; guarda la baja que devuelve el servidor y avisa. */
 function usarDocumentosDeBaja(baja: Ref<Baja | null>) {
   const avisos = usarAvisos();
-  const { enviando, enviar } = usarFormulario();
+  const enviando = ref(false);
   const tipoDeActa = ref<TipoDeActa | null>(null);
   const error = ref<string>();
 
@@ -40,10 +45,16 @@ function usarDocumentosDeBaja(baja: Ref<Baja | null>) {
     error.value = problemaDeLaSubida(documento, archivo, tipo);
     if (error.value) return;
     const reemplaza = documento === 'acta' ? actual.tieneActa : actual.tieneDenuncia;
-    const aceptado = await enviar(async () => {
+    enviando.value = true;
+    try {
       baja.value = await enviarDocumento(actual, documento, { archivo, tipo });
-    });
-    if (aceptado) avisos.exito(avisoDeSubida(documento, reemplaza));
+      avisos.exito(avisoDeSubida(documento, reemplaza));
+    } catch (causa) {
+      // Todo rechazo se dice en la tarjeta (incluidos los que traen detalles, como un PDF con formularios).
+      error.value = mensajeDeErrorDeSubida(causa);
+    } finally {
+      enviando.value = false;
+    }
   }
 
   return { tipoDeActa, error, enviando, subir };

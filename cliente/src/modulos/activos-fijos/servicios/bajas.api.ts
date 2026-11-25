@@ -67,6 +67,28 @@ export interface ComponenteDeBaja {
   descripcion: string;
 }
 
+/** Los totales y la causa del acto entero: un acta puede cubrir varios activos y el acta imprime esto. */
+export interface ActoDeBaja {
+  /** `venta` si algún activo del acto se vendió, aunque la fila de este activo sea «otra». */
+  causa: CausaDeBaja;
+  cantidadDeActivos: number;
+  costo: string;
+  depreciacionAcumuladaContable: string;
+  valorEnLibros: string;
+  costoFiscal: string;
+  comprador: string | null;
+  nitDelComprador: string | null;
+  precio: string | null;
+  iva: string | null;
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
+  resultadoContable: string | null;
+  resultadoFiscal: string | null;
+  origenDelCostoFiscal: OrigenDelCostoFiscal | null;
+  motivoDelCostoFiscal: string | null;
+}
+
 /** Una baja o venta tal como la manda el servidor, con lo que lleva el acta; el dinero como texto. */
 export interface Baja {
   id: string;
@@ -102,6 +124,7 @@ export interface Baja {
   anuladaEn: string | null;
   motivoDeAnulacion: string | null;
   componentes: ComponenteDeBaja[];
+  acto: ActoDeBaja;
   avisos: AvisoDeBaja[];
 }
 

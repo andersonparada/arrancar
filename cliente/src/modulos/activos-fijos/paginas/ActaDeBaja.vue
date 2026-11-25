@@ -27,7 +27,7 @@ const volver = () =>
 <template>
   <div v-if="baja" class="space-y-4">
     <EncabezadoPagina
-      :titulo="`${tituloDelActa(baja.causa)} ${numeroDelActa(baja.anioDeNumero, baja.numero)}`"
+      :titulo="`${tituloDelActa(baja.acto.causa)} ${numeroDelActa(baja.anioDeNumero, baja.numero)}`"
       descripcion="Imprímala, fírmenla y guárdela con el expediente; suba aquí la foto del acta firmada."
       :volver="volver()"
       class="print:hidden"

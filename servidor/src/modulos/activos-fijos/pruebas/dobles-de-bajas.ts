@@ -90,6 +90,7 @@ export class BajasEnMemoria implements RepositorioBajas, ConsultasBajas {
       {
         activo: { ...activo, id: activo.id.valor, claseNombre: 'Clase de prueba' },
         componentes,
+        delActo: delActo.map((otra) => otra.instantanea()).filter((otra) => otra.estado === propiedades.estado),
         incisoFiscal: this.incisoFiscal,
         ...this.datosFiscales,
         esDeTerceros: activo.tipoDeRegistro === 'de_terceros',

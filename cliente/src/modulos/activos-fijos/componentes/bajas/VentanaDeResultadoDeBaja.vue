@@ -13,7 +13,7 @@ import ListaDeAvisosDeBaja from './ListaDeAvisosDeBaja.vue';
 const props = defineProps<{ baja: Baja | null }>();
 const emit = defineEmits<{ cerrar: [] }>();
 const origen = computed(() =>
-  props.baja?.origenDelCostoFiscal ? ORIGENES_DEL_COSTO_FISCAL[props.baja.origenDelCostoFiscal] : null,
+  props.baja?.acto.origenDelCostoFiscal ? ORIGENES_DEL_COSTO_FISCAL[props.baja.acto.origenDelCostoFiscal] : null,
 );
 </script>
 
@@ -29,18 +29,21 @@ const origen = computed(() =>
           Imprimirla y subir la firmada
         </RouterLink>
       </p>
-      <dl v-if="baja.precio !== null" class="grid grid-cols-2 gap-2 rounded-xl bg-tierra-100 p-3 dark:bg-tierra-800">
+      <dl
+        v-if="baja.acto.precio !== null"
+        class="grid grid-cols-2 gap-2 rounded-xl bg-tierra-100 p-3 dark:bg-tierra-800"
+      >
         <dt>Precio sin IVA</dt>
-        <dd class="text-right">{{ formatearMonto(baja.precio) }}</dd>
+        <dd class="text-right">{{ formatearMonto(baja.acto.precio) }}</dd>
         <dt>Resultado contable</dt>
-        <dd class="text-right">{{ formatearMonto(baja.resultadoContable ?? '0') }}</dd>
+        <dd class="text-right">{{ formatearMonto(baja.acto.resultadoContable ?? '0') }}</dd>
         <dt>Costo fiscal</dt>
-        <dd class="text-right">{{ formatearMonto(baja.costoFiscal) }}</dd>
+        <dd class="text-right">{{ formatearMonto(baja.acto.costoFiscal) }}</dd>
         <dt>Resultado fiscal</dt>
-        <dd class="text-right">{{ formatearMonto(baja.resultadoFiscal ?? '0') }}</dd>
+        <dd class="text-right">{{ formatearMonto(baja.acto.resultadoFiscal ?? '0') }}</dd>
       </dl>
       <p v-if="origen" class="text-tierra-600 dark:text-tierra-300">Costo fiscal: {{ origen }}.</p>
-      <p v-if="baja.precio !== null" class="text-tierra-600 dark:text-tierra-300">
+      <p v-if="baja.acto.precio !== null" class="text-tierra-600 dark:text-tierra-300">
         El cobro no se registra aquí: regístrelo en Bancos como depósito con el concepto «Venta de activo».
       </p>
       <ListaDeAvisosDeBaja :avisos="baja.avisos" />
