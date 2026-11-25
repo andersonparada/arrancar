@@ -9,6 +9,8 @@ export interface RepositorioInicios {
    * así una máscara nueva y la primera cuenta no se cruzan sin verse.
    */
   obtener(bloqueo?: BloqueoDelInicio): Promise<InicioContable | null>;
+  /** Si ya hay alguna partida contabilizada en la empresa. */
+  hayPartidasContabilizadas(): Promise<boolean>;
   agregar(inicio: InicioContable): Promise<void>;
   guardar(inicio: InicioContable): Promise<void>;
 }

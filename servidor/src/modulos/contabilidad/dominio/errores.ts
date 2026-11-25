@@ -86,6 +86,24 @@ export class CuentaInactiva extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La cuenta tiene líneas o saldo: no cambia de naturaleza, tipo ni deja de ser de detalle, ni se inactiva con saldo. */
+export class CuentaConMovimientos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cuenta_con_movimientos';
+
+  constructor(mensaje: string) {
+    super(mensaje);
+  }
+}
+
+/** Ya hay partidas contabilizadas: la fecha de inicio de la contabilidad no se mueve. */
+export class InicioConPartidas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'inicio_con_partidas';
+
+  constructor() {
+    super('Ya hay partidas contabilizadas: la fecha de inicio de la contabilidad no se cambia.');
+  }
+}
+
 /** La cuenta está enlazada a un rol de sistema: quítele el enlace antes de inactivarla o de volverla de mayor. */
 export class CuentaConEnlaces extends ReglaDeNegocioInfringida {
   readonly codigo = 'cuenta_con_enlaces';

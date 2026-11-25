@@ -35,6 +35,18 @@ export class CuentasEnMemoria implements RepositorioCuentas, ConsultasCuentas {
     return this.conEnlaces.has(id.valor);
   }
 
+  /** Las pruebas dicen qué cuentas tienen líneas y cuáles tienen saldo. */
+  readonly conLineas = new Set<string>();
+  readonly conSaldo = new Set<string>();
+
+  async tieneLineas(id: CuentaId): Promise<boolean> {
+    return this.conLineas.has(id.valor);
+  }
+
+  async tieneSaldo(id: CuentaId): Promise<boolean> {
+    return this.conSaldo.has(id.valor);
+  }
+
   async hayCuentas(): Promise<boolean> {
     return this.registros.size > 0;
   }

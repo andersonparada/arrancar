@@ -1,10 +1,12 @@
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioCuentas } from '../../aplicacion/puertos/repositorio-cuentas.js';
 import type { Cuenta, CuentaId } from '../../dominio/cuenta.js';
 import { mapeadorDeCuenta } from './cuenta.mapeador.js';
 import { cuentas } from './cuentas.tablas.js';
 import { enlaces } from './enlaces.tablas.js';
+import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { partidas } from './partidas.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioCuentasDrizzle implements RepositorioCuentas {
@@ -46,6 +48,25 @@ export class RepositorioCuentasDrizzle implements RepositorioCuentas {
       .from(enlaces)
       .where(eq(enlaces.cuentaId, id.valor));
     return (fila?.total ?? 0) > 0;
+  }
+
+  async tieneLineas(id: CuentaId): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: lineasDePartida.id })
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(and(eq(lineasDePartida.cuentaId, id.valor), ne(partidas.estado, 'anulada')))
+      .limit(1);
+    return fila !== undefined;
+  }
+
+  async tieneSaldo(id: CuentaId): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ saldo: sql<string>`coalesce(sum(${lineasDePartida.debe} - ${lineasDePartida.haber}), 0)` })
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(and(eq(lineasDePartida.cuentaId, id.valor), eq(partidas.estado, 'contabilizada')));
+    return Number(fila?.saldo ?? 0) !== 0;
   }
 
   async hayCuentas(): Promise<boolean> {
