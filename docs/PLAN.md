@@ -4904,3 +4904,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `bancos.conceptos`; editar sin mandarlo lo conserva. Variables `bancos.aprobaciones.{cheques,notas_de_debito,transferencias,
   niveles,acumular_por,dias_sin_referencia}` con la ayuda de §3.9 (`textos-de-aprobaciones.ts`). Sin migración. Queda para
   AB-3: aprobar, rechazar, cancelar, bandeja, referencia, aviso A-9 y reporte; para AB-4: la orden `evaluar_aprobacion`.
+- **2026-11-24**: AB-3 (Bancos, aprobaciones, paso 3, servidor). `AprobarSolicitud` bloquea la solicitud (`for update`), revisa
+  a quien aprueba (`control-de-aprobacion.ts`: no superacceso, no quien la pidió, no quien ya aprobó; ningún permiso lo salta),
+  agrega su aprobación (tabla solo-agregar) y, con la última, ejecuta en la misma transacción `EmitirCheque` (siguiente cheque
+  de la chequera), `CrearMovimiento` o `RegistrarTransferencia` con `desdeSolicitud` (`EjecutorDeSolicitud`); la fecha es hoy
+  (Guatemala) salvo una futura, que se conserva (A-5). Si el registro falla (fondos, mes conciliado), todo se deshace y el
+  aprobador ve el error. `RechazarSolicitud` (`solicitudes.aprobar`, también tras una aprobación parcial) y `CancelarSolicitud`
+  (solo el solicitante y con el permiso de la acción) piden motivo (1–300) y auditan `anular` en `bancos.solicitudes` con la
+  solicitud como estaba. `RegistrarReferenciaDeEjecucion` (`solicitudes.registrar-referencia`) escribe la referencia del banco
+  en la nota, o en la transferencia y sus dos notas, y anota quién y cuándo; si cambia una referencia que ya había, audita
+  `corregir` en `bancos.movimientos` o `bancos.transferencias` (el diseño decía `bancos.notas`; el código audita las notas
+  como `bancos.movimientos`). Errores: `solicitud_ya_resuelta` y `ya_aprobada` (409), `aprobador_es_el_solicitante`,
+  `superacceso_no_aprueba` y `solo_el_solicitante_cancela` (403). Rutas: `GET /bancos/solicitudes` (filtros y `pagina`, 50 por
+  página, con las acciones de cada una y el aviso de referencias pendientes de `dias_sin_referencia`), `GET …/:id`,
+  `POST …/:id/{aprobar,rechazar,cancelar,referencia}` y `GET …/reporte` (+ `…/reporte/exportar` para Excel, como el resto de
+  reportes; el diseño decía `?formato=xlsx`). Aviso A-9 en la respuesta de solicitar (`avisos`): cuenta a los usuarios
+  activos de la empresa con el permiso (rol, acceso total o directo), sin el solicitante ni el superacceso. Sin migración.
+  Queda: AB-4 (orden `evaluar_aprobacion`), AB-5 (cliente), AB-6 (firmas del comprobante) y AB-7. Pendiente de decidir: una
+  nota cuyo concepto pide datos de intereses no puede aprobarse (la solicitud no los guarda).

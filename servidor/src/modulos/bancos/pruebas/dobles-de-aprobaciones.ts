@@ -25,6 +25,10 @@ export class PoliticaDeAprobacionesFija implements PoliticaDeAprobaciones {
   reglas(_operador: Operador): Promise<ReglasDeAprobacion> {
     return Promise.resolve(this.reglasFijas);
   }
+
+  diasSinReferencia(_operador: Operador): Promise<number> {
+    return Promise.resolve(3);
+  }
 }
 
 /** Lo ya pagado o pedido que la prueba diga (en centavos); lo que se le pregunta queda en `preguntas`. */

@@ -17,7 +17,7 @@ import {
 import { CARGA_SIN_FECHA_DE_INICIO } from '../../../pruebas/dobles-de-carga-inicial.js';
 import { CuentasPorPagarFijo } from '../../../pruebas/dobles-de-cheques.js';
 import { PoliticaDeSobregiroFija } from '../../../pruebas/dobles-de-movimientos.js';
-import { SolicitudesEnMemoria } from '../../../pruebas/dobles-de-solicitudes.js';
+import { AprobadoresFijos, SolicitudesEnMemoria } from '../../../pruebas/dobles-de-solicitudes.js';
 import { NoRequiereAprobacion } from '../../errores-de-aprobaciones.js';
 import { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
@@ -34,6 +34,7 @@ const OTRA_CUENTA = '00000000-0000-4000-8000-000000000002';
 let entorno: Awaited<ReturnType<typeof armarEntorno>>;
 let solicitudes: SolicitudesEnMemoria;
 let solicitar: SolicitarMovimiento;
+const aprobadores = new AprobadoresFijos(5);
 
 beforeEach(async () => {
   entorno = await armarEntorno({
@@ -55,6 +56,7 @@ beforeEach(async () => {
     }),
     correlativos: new CorrelativosEnMemoria(),
     aprobaciones: new PuertaDeAprobacion(entorno.aprobaciones),
+    aprobadores,
   });
 });
 

@@ -26,4 +26,8 @@ export class PoliticaDeAprobacionesEnConfiguracion implements PoliticaDeAprobaci
     const centavos = niveles.map(({ desde, aprobadores }) => ({ desdeCentavos: aCentavos(desde), aprobadores }));
     return { cheques, notasDeDebito, transferencias, acumularPor, niveles: NivelesDeAprobacion.desde(centavos) };
   }
+
+  diasSinReferencia({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener<number>('bancos.aprobaciones.dias_sin_referencia', { cuentaId, empresaId });
+  }
 }

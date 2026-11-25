@@ -19,7 +19,8 @@ import { PoliticaDeMismaFechaEnAnulacionEnConfiguracion } from '../infraestructu
 import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 
-function dependenciasDeTransferencias() {
+/** Las dependencias de las transferencias; también las usa la aprobación de solicitudes (`solicitudes.ts`). */
+export function dependenciasDeTransferencias() {
   const { unidadDeTrabajo, auditoria, correlativos, reloj } = dependenciasCompartidas();
   const consultasMovimientos = new ConsultasMovimientosDrizzle();
   const politicaDeSobregiro = new PoliticaDeSobregiroEnConfiguracion();
