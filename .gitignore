@@ -5,6 +5,7 @@ dist/
 !.env.ejemplo
 /servidor/almacenamiento/
 /servidor/almacenamiento-pruebas/
+/almacenamiento-pruebas/
 coverage/
 *.log
 .DS_Store

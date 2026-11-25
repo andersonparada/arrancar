@@ -5,7 +5,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
-import { CargaInicialAbierta, InicioInvalido, MascaraConCuentas } from '../../../dominio/errores.js';
+import { CargaInicialAbierta, InicioConPartidas, InicioInvalido, MascaraConCuentas } from '../../../dominio/errores.js';
 import { CuentasEnMemoria } from '../../../pruebas/dobles-de-cuentas.js';
 import { CargaInicialFija, IniciosEnMemoria } from '../../../pruebas/dobles-de-inicio.js';
 import { Cuenta } from '../../../dominio/cuenta.js';
@@ -31,14 +31,16 @@ const solicitud = (cambios: Partial<SolicitudDeInicio> = {}): SolicitudDeInicio 
 let auditoria: AuditoriaEnMemoria;
 let cuentas: CuentasEnMemoria;
 let carga: CargaInicialFija;
+let inicios: IniciosEnMemoria;
 
 function casosDeUso() {
   auditoria = new AuditoriaEnMemoria();
   cuentas = new CuentasEnMemoria();
   carga = new CargaInicialFija();
+  inicios = new IniciosEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    repositorio: new IniciosEnMemoria(),
+    repositorio: inicios,
     cuentas,
     cargaInicial: carga,
     auditoria,
@@ -140,5 +142,19 @@ describe('cambiar el inicio', () => {
       MascaraConCuentas,
     );
     expect(await casos.guardar.ejecutar(operador, solicitud({ mascara: '9.9.99.99' }))).toBeTruthy();
+  });
+});
+
+describe('inicio con partidas contabilizadas', () => {
+  it('no cambia la fecha, pero sí los firmantes', async () => {
+    await casos.guardar.ejecutar(operador, solicitud());
+    inicios.conPartidasContabilizadas = true;
+    carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
+
+    const otraFecha = () => casos.guardar.ejecutar(operador, solicitud({ fecha: '2026-03-01', caso: 'posterior' }));
+    const firmantes = await casos.guardar.ejecutar(operador, solicitud({ firmaRepresentante: 'Ana' }));
+
+    await expect(otraFecha()).rejects.toThrow(InicioConPartidas);
+    expect(firmantes.firmaRepresentante).toBe('Ana');
   });
 });

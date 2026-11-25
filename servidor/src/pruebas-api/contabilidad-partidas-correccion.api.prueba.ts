@@ -132,6 +132,17 @@ describe('aprobación', () => {
   });
 });
 
+describe('reversa con fecha anterior a la original', () => {
+  it('se rechaza con fecha_anterior_a_la_original', async () => {
+    const original = await contabilizada({ fecha: '2026-02-20' });
+
+    const reversa = await duenio().post(`${RUTA}/${original.id}/reversar`, { motivo: 'Error', fecha: '2026-02-01' });
+
+    expect(reversa.estado).toBe(400);
+    expect(reversa.cuerpo.error.codigo).toBe('fecha_anterior_a_la_original');
+  });
+});
+
 // Va al final: cerrar febrero y abril deja esos meses sin escritura para el resto del archivo.
 describe('períodos cerrados por API', () => {
   it('con el mes cerrado no se escribe ni se anula: se reversa en un período abierto', async () => {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EstadoDePartidaInvalido,
+  FechaAnteriorALaOriginal,
   FechaFutura,
   PartidaInvalida,
   PartidaYaReversada,
@@ -111,6 +112,14 @@ describe('reversar', () => {
     e.reloj.fecha = '2026-10-05';
     const reversa = await e.reversar.ejecutar(operador, original.id, { motivo: 'Error' });
     expect(reversa).toMatchObject({ fecha: '2026-10-05', mes: 10 });
+  });
+
+  it('no admite una fecha anterior a la de la partida original', async () => {
+    const original = await contabilizada();
+
+    await expect(
+      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-01-15' }),
+    ).rejects.toBeInstanceOf(FechaAnteriorALaOriginal);
   });
 
   it('pide el motivo y no admite fecha futura', async () => {

@@ -5280,4 +5280,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (archivo o referencia escrita) y los permisos de §9.1. Pruebas de los disparadores con SQL directo. Decisiones y
   diferencias con el diseño en §5.5 del diseño; pendiente la regla de P-1 (respaldo obligatorio en `diario`) y el cliente
   (CT-3c).
+  Correcciones de la revisión: la cuenta con líneas no cambia de naturaleza, tipo ni deja de ser de detalle y con saldo no
+  se inactiva (`cuenta_con_movimientos`, 422); la fecha de inicio no cambia con partidas contabilizadas
+  (`inicio_con_partidas`, 422); la reversa no lleva fecha anterior a la original (`fecha_anterior_a_la_original`, 400).
+  Se dejaron de versionar los archivos de `almacenamiento-pruebas/` de la raíz.
 

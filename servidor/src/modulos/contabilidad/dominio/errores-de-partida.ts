@@ -24,6 +24,15 @@ export class FechaFutura extends DatoInvalido {
   }
 }
 
+/** La reversa no puede quedar antes de la partida que corrige. */
+export class FechaAnteriorALaOriginal extends DatoInvalido {
+  readonly codigo = 'fecha_anterior_a_la_original';
+
+  constructor(fechaOriginal: string) {
+    super(`La reversa no puede tener fecha anterior a la de la partida original (${fechaOriginal}).`);
+  }
+}
+
 /** El mes de la partida está cerrado: la operación no se hace. */
 export class PeriodoContableCerrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'periodo_contable_cerrado';
