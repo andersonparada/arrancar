@@ -25,6 +25,8 @@ export interface DatosParaHallazgos {
   conSaldosIniciales: boolean;
   recepcionesDeDocumentosAnulados: GrupoDeReferencias;
   lineasEnLaBandeja: number;
+  /** Ajustes de faltantes y sobrantes que esperan aprobación, con fecha de este mes o anterior. */
+  ajustesPorAprobar: number;
   /** Traslados que salieron y no se habían recibido al final del mes. */
   trasladosEnTransito: number;
   /** Lotes con existencia al final del mes cuyo vencimiento ya había pasado. */
@@ -73,14 +75,26 @@ function aviso(codigo: string, cantidad: number, mensaje: string): Hallazgo[] {
   return cantidad === 0 ? [] : [{ nivel: 'aviso', codigo, mensaje, cantidad, detalle: [] }];
 }
 
-function avisos(datos: DatosParaHallazgos): Hallazgo[] {
-  const { lineasEnLaBandeja: lineas, trasladosEnTransito: traslados, lotesVencidos: lotes } = datos;
+/** Lo que espera una decisión de quien cierra: la bandeja y los ajustes por aprobar. */
+function avisosPendientes({ lineasEnLaBandeja: lineas, ajustesPorAprobar: ajustes }: DatosParaHallazgos): Hallazgo[] {
   return [
     ...aviso(
       'lineas_por_recibir',
       lineas,
       `${concordar(lineas, 'línea sigue', 'líneas siguen')} en la bandeja «Por recibir» con fecha de este mes o anterior.`,
     ),
+    ...aviso(
+      'ajustes_por_aprobar',
+      ajustes,
+      `${concordar(ajustes, 'ajuste espera', 'ajustes esperan')} aprobación con fecha de este mes o anterior: apruébelos o rechácelos antes de cerrar.`,
+    ),
+  ];
+}
+
+function avisos(datos: DatosParaHallazgos): Hallazgo[] {
+  const { trasladosEnTransito: traslados, lotesVencidos: lotes } = datos;
+  return [
+    ...avisosPendientes(datos),
     ...aviso(
       'traslados_en_transito',
       traslados,

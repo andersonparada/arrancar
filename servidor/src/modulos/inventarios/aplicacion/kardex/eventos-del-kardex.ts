@@ -4,6 +4,7 @@ import {
   CostoRecalculado,
   DocumentoDeInventarioAnulado,
   EntradaRegistrada,
+  SalidaEspecialRegistrada,
   SalidaRegistrada,
   TrasladoRegistrado,
 } from '../../dominio/eventos.js';
@@ -61,6 +62,19 @@ export function eventoDeSalida(datos: DatosParaEventos): SalidaRegistrada {
     localidadId: documento.localidadId,
     departamentoId: documento.departamentoId,
     activoFijoId: documento.activoFijoId,
+  });
+}
+
+/** El evento de una salida especial (retiro, donación o muestra) con su marca de factura y la FEL anotada. */
+export function eventoDeSalidaEspecial(datos: DatosParaEventos): SalidaEspecialRegistrada {
+  const { documento } = datos;
+  return new SalidaEspecialRegistrada({
+    ...comunes(datos),
+    causa: documento.causa ?? '',
+    requiereFactura: documento.requiereFactura,
+    serieFel: documento.serieFel,
+    numeroFel: documento.numeroFel,
+    autorizacionFel: documento.autorizacionFel,
   });
 }
 

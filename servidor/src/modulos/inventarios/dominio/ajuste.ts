@@ -1,0 +1,102 @@
+import { AjusteInvalido, AjusteNoPorAprobar, AprobarLoPropio } from './errores-de-ajuste.js';
+import { textoOpcional } from './plan-de-documento.js';
+
+/** Las causas de un faltante (cantidad negativa): `sin_causa_exceptuada` es la que lleva IVA (P-3 a). */
+export const CAUSAS_DE_FALTANTE = [
+  'perecedero_o_vencimiento',
+  'caso_fortuito',
+  'robo_o_hurto',
+  'sin_causa_exceptuada',
+] as const;
+
+/** Las causas de un sobrante (cantidad positiva): el sobrante propiamente dicho o la corrección de una salida de más (V-6). */
+export const CAUSAS_DE_SOBRANTE = ['sobrante', 'error_de_registro'] as const;
+
+export const CAUSAS_DE_AJUSTE = [...CAUSAS_DE_FALTANTE, ...CAUSAS_DE_SOBRANTE] as const;
+
+export type CausaDeAjuste = (typeof CAUSAS_DE_AJUSTE)[number];
+
+/** Las causas que la ley del IVA exceptúa cuando hay soporte (art. 3 num. 7): perecederos, caso fortuito y delitos. */
+export const CAUSAS_EXCEPTUADAS = ['perecedero_o_vencimiento', 'caso_fortuito', 'robo_o_hurto'] as const;
+
+export const ESTADOS_DE_AJUSTE = ['por_aprobar', 'aprobado', 'rechazado', 'anulado'] as const;
+
+export type EstadoDeAjuste = (typeof ESTADOS_DE_AJUSTE)[number];
+
+export const MAXIMO_DE_LINEAS_DE_AJUSTE = 200;
+
+/** Una línea de un ajuste ya resuelta: la cantidad en la unidad base y con signo (negativa, faltante). */
+export interface LineaDeAjusteEscrita {
+  articuloId: string;
+  loteId: string | null;
+  /** Diezmilésimas de la unidad base, con signo y distinta de cero. */
+  cantidad: bigint;
+  causa: CausaDeAjuste;
+  /** Solo en `error_de_registro`: la salida que corrige (V-6). */
+  movimientoDeOrigenId: string | null;
+  soporteNumero: string | null;
+  /** Solo en un sobrante: su costo total en centavos, para cuando no hay ninguna entrada con costo real (§7.4). */
+  costoManual: bigint | null;
+  observacion: string | null;
+}
+
+export const esSobrante = (linea: Pick<LineaDeAjusteEscrita, 'cantidad'>): boolean => linea.cantidad > 0n;
+
+function exigirCausaSegunElSigno({ cantidad, causa }: LineaDeAjusteEscrita): void {
+  const esDeSobrante = (CAUSAS_DE_SOBRANTE as readonly string[]).includes(causa);
+  if (cantidad > 0n && !esDeSobrante) {
+    throw new AjusteInvalido('Un sobrante lleva la causa «sobrante» o «error de registro».');
+  }
+  if (cantidad < 0n && esDeSobrante) {
+    throw new AjusteInvalido('Un faltante lleva una de las causas de faltante.');
+  }
+}
+
+function exigirOrigenSegunLaCausa({ causa, movimientoDeOrigenId, costoManual }: LineaDeAjusteEscrita): void {
+  if ((causa === 'error_de_registro') !== (movimientoDeOrigenId !== null)) {
+    throw new AjusteInvalido('Solo el error de registro se refiere a una salida, y siempre a una.');
+  }
+  if (costoManual !== null && (causa !== 'sobrante' || costoManual < 0n)) {
+    throw new AjusteInvalido('El costo escrito solo vale en un sobrante y no puede ser negativo.');
+  }
+}
+
+/**
+ * Revisa una línea de ajuste (§5.17): cantidad con signo distinto de cero, causa de acuerdo con el signo, y la salida
+ * que corrige solo en el error de registro.
+ * @throws AjusteInvalido si algo no se cumple.
+ */
+export function revisarLineaDeAjuste(linea: LineaDeAjusteEscrita): LineaDeAjusteEscrita {
+  if (linea.cantidad === 0n) throw new AjusteInvalido('La cantidad de cada línea no puede ser cero.');
+  if (!CAUSAS_DE_AJUSTE.includes(linea.causa)) throw new AjusteInvalido('La causa del ajuste no es válida.');
+  exigirCausaSegunElSigno(linea);
+  exigirOrigenSegunLaCausa(linea);
+  return {
+    ...linea,
+    soporteNumero: textoOpcional(linea.soporteNumero, 'Número del soporte', 60),
+    observacion: textoOpcional(linea.observacion, 'Observación', 300),
+  };
+}
+
+/** @throws AjusteInvalido si no hay líneas o son demasiadas. */
+export function revisarLineasDeAjuste(lineas: readonly LineaDeAjusteEscrita[]): LineaDeAjusteEscrita[] {
+  if (lineas.length === 0) throw new AjusteInvalido('Agregue al menos una línea.');
+  if (lineas.length > MAXIMO_DE_LINEAS_DE_AJUSTE) {
+    throw new AjusteInvalido(`Un ajuste lleva hasta ${MAXIMO_DE_LINEAS_DE_AJUSTE} líneas.`);
+  }
+  return lineas.map(revisarLineaDeAjuste);
+}
+
+/** @throws AjusteNoPorAprobar si el ajuste ya se aprobó, rechazó o anuló. */
+export function exigirPorAprobar(estado: EstadoDeAjuste): void {
+  if (estado !== 'por_aprobar') throw new AjusteNoPorAprobar();
+}
+
+/**
+ * La segregación de funciones: quien registró el ajuste no lo aprueba, salvo que la empresa lo permita
+ * (`inventarios.ajustes.aprobar_lo_propio`) o que no pida aprobación y se apruebe al registrar.
+ * @throws AprobarLoPropio
+ */
+export function exigirOtroAprobador(datos: { creadoPor: string | null; aprobador: string; permitido: boolean }): void {
+  if (!datos.permitido && datos.creadoPor === datos.aprobador) throw new AprobarLoPropio();
+}

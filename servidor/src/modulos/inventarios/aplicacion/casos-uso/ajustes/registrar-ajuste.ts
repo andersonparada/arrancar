@@ -1,0 +1,95 @@
+import { randomUUID } from 'node:crypto';
+import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { esSobrante, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
+import { DocumentoInvalido, ElementoInactivo, FechaAnteriorAlInicio } from '../../../dominio/errores-de-kardex.js';
+import { textoOpcional } from '../../../dominio/plan-de-documento.js';
+import { reglaDeIva } from '../../../dominio/regla-de-iva.js';
+import {
+  ajusteSegunLaVista,
+  type AjusteDto,
+  type SolicitudDeAjuste,
+  type VistaDelAjuste,
+} from '../../dto/ajuste.dto.js';
+import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
+import { AprobadorDeAjuste } from './aprobador-de-ajuste.js';
+import { CORRELATIVO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
+import { ResolutorDeLineasDeAjuste } from './resolutor-de-lineas-de-ajuste.js';
+
+const SIN_PERMISO_DE_APROBAR =
+  'La empresa no pide aprobación: para registrar un ajuste necesita también el permiso de aprobar.';
+
+/** Los avisos de un faltante sin soporte: genera IVA hasta que se complete el acta o la denuncia (§6.8). */
+function avisosDeLosFaltantes(regimenDeIva: string | null, lineas: readonly LineaDeAjusteEscrita[]): string[] {
+  const avisos = lineas
+    .filter((linea) => !esSobrante(linea))
+    .flatMap((linea) => reglaDeIva(regimenDeIva, { tipo: 'faltante', causa: linea.causa, conSoporte: false }).avisos);
+  return [...new Set(avisos)];
+}
+
+export class RegistrarAjuste {
+  private readonly resolutor: ResolutorDeLineasDeAjuste;
+  private readonly aprobador: AprobadorDeAjuste;
+
+  constructor(private readonly dependencias: DependenciasDeAjustes) {
+    this.resolutor = new ResolutorDeLineasDeAjuste(dependencias);
+    this.aprobador = new AprobadorDeAjuste(dependencias);
+  }
+
+  /**
+   * Registra un ajuste de faltantes y sobrantes (§6.9): nace por aprobar y no mueve nada. Si la empresa apagó la
+   * aprobación (`inventarios.ajustes.requiere_aprobacion`), lo aprueba en el mismo paso, y entonces quien lo registra
+   * necesita también el permiso de aprobar. Publica `ajuste_aprobado` al confirmar, si se aprobó.
+   * @throws AccesoDenegado si se aprueba al registrar y le falta el permiso de aprobar.
+   * @throws AjusteInvalido, RecursoNoEncontrado, ElementoInactivo, DocumentoInvalido, FechaAnteriorAlInicio.
+   */
+  async ejecutar(operador: Operador, solicitud: SolicitudDeAjuste, vista: VistaDelAjuste): Promise<AjusteDto> {
+    const { unidadDeTrabajo, publicadorEventos, consultasDeAjustes, politica } = this.dependencias;
+    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+      const { requiereAprobacion } = await politica.paraEmpresa(operador);
+      if (!requiereAprobacion && !vista.puedeAprobar) throw new AccesoDenegado(SIN_PERMISO_DE_APROBAR);
+      const { ajuste, avisos } = await this.guardar(operador, solicitud);
+      const aprobado = requiereAprobacion ? null : await this.aprobador.aprobar(operador, ajuste);
+      const dto = await consultasDeAjustes.obtener(ajuste.id);
+      return { eventos: aprobado?.eventos ?? [], dto: { ...dto, avisos: [...avisos, ...(aprobado?.avisos ?? [])] } };
+    });
+    await publicadorEventos.publicar(eventos);
+    return ajusteSegunLaVista(dto, vista);
+  }
+
+  private async guardar(operador: Operador, solicitud: SolicitudDeAjuste) {
+    const { correlativos, ajustes, fiscal } = this.dependencias;
+    await this.revisarBodegaYFecha(operador, solicitud);
+    const { lineas } = await this.resolutor.resolver(solicitud.lineas);
+    const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, solicitud.fecha);
+    const ajuste: AjusteGuardado = {
+      id: randomUUID(),
+      numero,
+      fecha: solicitud.fecha,
+      bodegaId: solicitud.bodegaId,
+      estado: 'por_aprobar',
+      creadoPor: operador.usuarioId,
+      observaciones: textoOpcional(solicitud.observaciones, 'Observaciones', 500),
+      lineas: lineas.map(({ costoManual, ...linea }, indice) => ({
+        ...linea,
+        id: randomUUID(),
+        orden: indice + 1,
+        soporteArchivoId: null,
+        costoTotal: costoManual,
+        requiereFactura: false,
+      })),
+    };
+    await ajustes.agregar(ajuste);
+    return { ajuste, avisos: avisosDeLosFaltantes(await fiscal.regimenDeIvaEn(solicitud.fecha), lineas) };
+  }
+
+  private async revisarBodegaYFecha(operador: Operador, { bodegaId, fecha }: SolicitudDeAjuste): Promise<void> {
+    const { catalogos, reloj, cargaInicial } = this.dependencias;
+    const bodega = await catalogos.bodega(bodegaId);
+    if (!bodega) throw new RecursoNoEncontrado('La bodega');
+    if (!bodega.activo) throw new ElementoInactivo(`La bodega ${bodega.nombre}`);
+    if (fecha > (await reloj.hoy(operador))) throw new DocumentoInvalido('La fecha no puede ser futura.');
+    const { fechaDeInicio } = await cargaInicial.obtener(operador);
+    if (fechaDeInicio && fecha < fechaDeInicio) throw new FechaAnteriorAlInicio(fechaDeInicio);
+  }
+}

@@ -105,7 +105,11 @@ export class RegistradorDeDocumento {
       estadoDeTraslado: datos.estadoDeTraslado ?? null,
       id: randomUUID(),
       numero,
-      requiereFactura: false,
+      requiereFactura: datos.requiereFactura ?? false,
+      serieFel: null,
+      numeroFel: null,
+      autorizacionFel: null,
+      ajusteId: datos.ajusteId ?? null,
       estado: 'vigente',
     };
     await documentos.agregar(documento);

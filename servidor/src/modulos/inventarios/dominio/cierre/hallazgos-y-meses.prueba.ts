@@ -7,6 +7,7 @@ const sinNada: DatosParaHallazgos = {
   conSaldosIniciales: false,
   recepcionesDeDocumentosAnulados: { cantidad: 0, referencias: [] },
   lineasEnLaBandeja: 0,
+  ajustesPorAprobar: 0,
   trasladosEnTransito: 0,
   lotesVencidos: 0,
 };
@@ -40,10 +41,11 @@ describe('hallazgos del cierre', () => {
     ]);
   });
 
-  it('bandeja, tránsito y lotes vencidos solo avisan, y los bloqueos van primero', () => {
+  it('bandeja, ajustes por aprobar, tránsito y lotes vencidos solo avisan, y los bloqueos van primero', () => {
     const hallazgos = hallazgosDelCierre({
       ...sinNada,
       lineasEnLaBandeja: 1,
+      ajustesPorAprobar: 4,
       trasladosEnTransito: 2,
       lotesVencidos: 3,
       recepcionesDeDocumentosAnulados: { cantidad: 1, referencias: ['Recepción 1'] },
@@ -52,10 +54,12 @@ describe('hallazgos del cierre', () => {
     expect(hallazgos.map((h) => [h.nivel, h.codigo])).toEqual([
       ['bloquea', 'recepciones_de_documentos_anulados'],
       ['aviso', 'lineas_por_recibir'],
+      ['aviso', 'ajustes_por_aprobar'],
       ['aviso', 'traslados_en_transito'],
       ['aviso', 'lotes_vencidos'],
     ]);
-    expect(hallazgos[2]!.mensaje).toContain('2 traslados van en tránsito');
+    expect(hallazgos[2]!.mensaje).toContain('4 ajustes esperan aprobación');
+    expect(hallazgos[3]!.mensaje).toContain('2 traslados van en tránsito');
   });
 });
 

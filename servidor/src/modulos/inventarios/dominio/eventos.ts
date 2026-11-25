@@ -6,6 +6,8 @@ export type DatosDeEntradaRegistrada = EventosDominio['inventarios.entrada_regis
 export type DatosDeSalidaRegistrada = EventosDominio['inventarios.salida_registrada'];
 export type DatosDeDevolucionAProveedor = EventosDominio['inventarios.devolucion_a_proveedor'];
 export type DatosDeCostoAjustado = EventosDominio['inventarios.costo_ajustado'];
+export type DatosDeSalidaEspecial = EventosDominio['inventarios.salida_especial'];
+export type DatosDeAjusteAprobado = EventosDominio['inventarios.ajuste_aprobado'];
 export type DatosDeTrasladoRegistrado = EventosDominio['inventarios.traslado_registrado'];
 export type DatosDeDocumentoAnulado = EventosDominio['inventarios.documento_anulado'];
 export type DatosDeCostoRecalculado = EventosDominio['inventarios.costo_recalculado'];
@@ -25,6 +27,24 @@ export class SalidaRegistrada extends EventoDominio<DatosDeSalidaRegistrada> {
   readonly nombre = 'inventarios.salida_registrada';
 
   constructor(datos: DatosDeSalidaRegistrada) {
+    super(datos);
+  }
+}
+
+/** Salió mercadería por retiro del dueño, donación o muestra. Se publica tras confirmar. */
+export class SalidaEspecialRegistrada extends EventoDominio<DatosDeSalidaEspecial> {
+  readonly nombre = 'inventarios.salida_especial';
+
+  constructor(datos: DatosDeSalidaEspecial) {
+    super(datos);
+  }
+}
+
+/** Se aprobó un ajuste de faltantes y sobrantes. Se publica tras confirmar. */
+export class AjusteAprobado extends EventoDominio<DatosDeAjusteAprobado> {
+  readonly nombre = 'inventarios.ajuste_aprobado';
+
+  constructor(datos: DatosDeAjusteAprobado) {
     super(datos);
   }
 }
