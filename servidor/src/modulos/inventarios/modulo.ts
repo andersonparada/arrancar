@@ -15,6 +15,8 @@ import { rutasDeCierres } from './composicion/cierres.js';
 import { rutasDeAjustes } from './composicion/ajustes.js';
 import { rutasDeConteos } from './composicion/conteos.js';
 import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
+import { rutasDeDeterioros } from './composicion/deterioros.js';
+import { permisosDeDeterioros } from './permisos-de-deterioros.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 // generador: importaciones
 
@@ -165,6 +167,7 @@ export const moduloInventarios: DefinicionModulo = {
       descripcion: 'Cerrar un inventario físico: las diferencias quedan en un ajuste por aprobar',
     },
     { clave: 'inventarios.conteos.anular', descripcion: 'Anular un inventario físico en curso' },
+    ...permisosDeDeterioros,
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -192,6 +195,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeSalidasEspeciales(),
     rutasDeAjustes(),
     rutasDeConteos(),
+    rutasDeDeterioros(),
     // generador: rutas
   ]),
 };

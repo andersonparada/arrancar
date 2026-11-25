@@ -127,6 +127,13 @@
       "when": 1795584984174,
       "tag": "0017_inv11_costos_adicionales",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795586660486,
+      "tag": "0018_inv12_deterioros",
+      "breakpoints": true
     }
   ]
 }

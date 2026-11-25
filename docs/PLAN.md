@@ -5370,3 +5370,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-25 — INV-12 (Inventarios, servidor): deterioro a valor neto realizable (INV-P10 a, manual al cierre).** Migración
+  `0018_inv12_deterioros` (tabla `inventarios.deterioros`, §5.20, con RLS por empresa, `numero` correlativo, checks de monto, cantidad,
+  VNR, clase, estado y anulación completa). Casos de uso `RegistrarDeterioro`, `AnularDeterioro`, `ListarDeterioros` y
+  `ObtenerDeterioro`; permisos `inventarios.deterioros.ver`, `.crear` y `.anular`; rutas `GET/POST /inventarios/deterioros`,
+  `GET …/:id` y `POST …/:id/anular`. La fecha es el último día de un mes abierto (no futuro, no anterior al inicio). Sin monto,
+  el servidor propone `max(0, valor del kardex − cantidad × VNR) − estimación vigente` (deterioro si falta, reversión si sobra);
+  con monto se pide la clase. La estimación vigente (Σ deterioros − Σ reversiones) queda entre 0 y el valor del artículo en el
+  kardex a la fecha (`deterioro_mayor_que_el_valor`, `reversion_mayor_que_la_estimacion`), con candado por artículo; anular
+  aplica la misma regla a lo que quedaría y audita `anular` con el DTO anterior. Eventos `deterioro_registrado`,
+  `deterioro_revertido` y `deterioro_anulado` con `noDeducible: true`. No toca `movimientos` ni `saldos_de_articulos`. Pendiente:
+  INV-12c (pantalla) y el aviso de «deterioros sin revisar» del cierre de diciembre (§6.11), que el diseño no define con precisión.

@@ -12,6 +12,8 @@ export type DatosDeTrasladoRegistrado = EventosDominio['inventarios.traslado_reg
 export type DatosDeDocumentoAnulado = EventosDominio['inventarios.documento_anulado'];
 export type DatosDeCostoRecalculado = EventosDominio['inventarios.costo_recalculado'];
 export type DatosDeMes = EventosDominio['inventarios.mes_cerrado'];
+export type DatosDeDeterioro = EventosDominio['inventarios.deterioro_registrado'];
+export type DatosDeDeterioroAnulado = EventosDominio['inventarios.deterioro_anulado'];
 
 /** Entró mercadería por una recepción o una entrada manual. Se publica tras confirmar. */
 export class EntradaRegistrada extends EventoDominio<DatosDeEntradaRegistrada> {
@@ -108,6 +110,33 @@ export class MesDeInventarioReabierto extends EventoDominio<DatosDeMes> {
   readonly nombre = 'inventarios.mes_reabierto';
 
   constructor(datos: DatosDeMes) {
+    super(datos);
+  }
+}
+
+/** Se registró una estimación de deterioro a valor neto realizable. Se publica tras confirmar. */
+export class DeterioroRegistrado extends EventoDominio<DatosDeDeterioro> {
+  readonly nombre = 'inventarios.deterioro_registrado';
+
+  constructor(datos: DatosDeDeterioro) {
+    super(datos);
+  }
+}
+
+/** Se revirtió parte de la estimación de deterioro. Se publica tras confirmar. */
+export class DeterioroRevertido extends EventoDominio<DatosDeDeterioro> {
+  readonly nombre = 'inventarios.deterioro_revertido';
+
+  constructor(datos: DatosDeDeterioro) {
+    super(datos);
+  }
+}
+
+/** Se anuló un deterioro o una reversión. Se publica tras confirmar. */
+export class DeterioroAnulado extends EventoDominio<DatosDeDeterioroAnulado> {
+  readonly nombre = 'inventarios.deterioro_anulado';
+
+  constructor(datos: DatosDeDeterioroAnulado) {
     super(datos);
   }
 }

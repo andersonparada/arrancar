@@ -131,7 +131,27 @@ declare module '../eventos/bus-eventos.js' {
     'inventarios.mes_cerrado': DatosDelMes;
     /** Se reabrió el último mes cerrado (con motivo): la foto del mes dejó de valer. */
     'inventarios.mes_reabierto': DatosDelMes;
+    /**
+     * Se registró una estimación de deterioro a valor neto realizable (INV-P10): no mueve el kardex ni el costo fiscal.
+     * `noDeducible` siempre es `true` (no es gasto deducible del ISR mientras no se materialice).
+     */
+    'inventarios.deterioro_registrado': DatosDeDeterioro;
+    /** Se registró una reversión de la estimación de deterioro. */
+    'inventarios.deterioro_revertido': DatosDeDeterioro;
+    /** Se anuló un deterioro o una reversión (Contabilidad revierte lo suyo). `clase` dice cuál era. */
+    'inventarios.deterioro_anulado': DatosDeDeterioro & { clase: 'deterioro' | 'reversion' };
   }
+}
+
+/** Una estimación de deterioro: monto en centavos de quetzal. */
+interface DatosDeDeterioro {
+  empresaId: string;
+  deterioroId: string;
+  numero: number;
+  fecha: string;
+  articuloId: string;
+  montoCentavos: number;
+  noDeducible: true;
 }
 
 /** A dónde había ido la salida que un error de registro corrige, para que quien contabilizó la salida la revierta (V-6). */
