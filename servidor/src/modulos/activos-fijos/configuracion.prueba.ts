@@ -20,6 +20,7 @@ const PREDETERMINADOS: Record<string, number | string> = {
   'activos-fijos.codigos.prefijo': 'AF-',
   'activos-fijos.construccion.meses_de_aviso': 12,
   'activos-fijos.documentos.nombre_de_responsiva': 'Responsiva de bienes',
+  'activos-fijos.bodega.meses_de_aviso': 6,
 };
 
 const definicion = (clave: string) => configuracionDeActivosFijos.find((c) => c.clave === clave)!;
@@ -44,6 +45,7 @@ describe('configuración de activos fijos (§10.4)', () => {
     expect(definicion('activos-fijos.capitalizacion.umbral').niveles).toEqual(['empresa']);
     expect(definicion('activos-fijos.codigos.prefijo').niveles).toEqual(['empresa']);
     expect(definicion('activos-fijos.construccion.meses_de_aviso').niveles).toEqual(['empresa', 'instalacion']);
+    expect(definicion('activos-fijos.bodega.meses_de_aviso').niveles).toEqual(['empresa', 'instalacion']);
     for (const variable of configuracionDeActivosFijos) expect(variable.niveles).not.toContain('cuenta');
   });
 
@@ -85,7 +87,7 @@ describe('configuración de activos fijos (§10.4)', () => {
     ]);
 
     expect(moduloActivosFijos.dependeDe).toEqual(['libro-de-compras']);
-    expect(registro.configuracionesDe(['activos-fijos'])).toHaveLength(15);
+    expect(registro.configuracionesDe(['activos-fijos'])).toHaveLength(16);
     expect(registro.definicionConfiguracion('activos-fijos.isr.maximo.edificios')?.predeterminado).toBe(5);
   });
 });

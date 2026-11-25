@@ -8,6 +8,7 @@ import { rutasDeBandeja, rutasDeCostos } from './composicion/costos.js';
 import { rutasDeDepreciacion } from './composicion/depreciacion.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
 import { rutasDeMejoras } from './composicion/mejoras.js';
+import { rutasDeReportes } from './composicion/reportes.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeTraslados } from './composicion/traslados.js';
 // generador: importaciones
@@ -98,6 +99,12 @@ export const moduloActivosFijos: DefinicionModulo = {
       descripcion: 'Dividir activos con cantidad y separarlos en unidades (a mano)',
     },
     { clave: 'activos-fijos.divisiones.anular', descripcion: 'Anular divisiones de activos' },
+    {
+      clave: 'activos-fijos.reportes.ver',
+      descripcion:
+        'Ver e imprimir los reportes de activos fijos: registro, depreciación, cuadro fiscal y contable, movimientos, existencias, bodega y responsiva',
+    },
+    { clave: 'activos-fijos.reportes.exportar', descripcion: 'Exportar a Excel los reportes de activos fijos' },
     // generador: permisos
   ],
   configuracion: configuracionDeActivosFijos,
@@ -112,6 +119,7 @@ export const moduloActivosFijos: DefinicionModulo = {
     rutasDeTraslados(),
     rutasDeBajas(),
     rutasDeDivisiones(),
+    rutasDeReportes(),
     // generador: rutas
   ]),
 };

@@ -1,0 +1,17 @@
+import { sql } from 'drizzle-orm';
+import { activos } from './activos.tablas.js';
+import { traslados } from './traslados.tablas.js';
+
+/**
+ * Desde cuándo está el activo en la bodega de activos (AFI-7): el último traslado vigente a la bodega; si nunca hubo,
+ * la fecha en que quedó disponible para uso y, a falta de ella, la de adquisición.
+ */
+export const enBodegaDesdeSql = sql<string>`coalesce(
+  (select max(${traslados.fecha}) from ${traslados}
+    where ${traslados.activoId} = ${activos.id} and ${traslados.estado} = 'vigente' and ${traslados.aBodega}),
+  ${activos.fechaDeInicioDeUso},
+  ${activos.fechaDeAdquisicion})`;
+
+/** La fecha del último traslado vigente del activo (el alta cuenta): desde cuándo está donde está. */
+export const ultimoTrasladoSql = sql<string | null>`(select max(${traslados.fecha}) from ${traslados}
+  where ${traslados.activoId} = ${activos.id} and ${traslados.estado} = 'vigente')`;

@@ -1,0 +1,140 @@
+import { and, between, eq, isNull, sql } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { MovimientoDeActivo, TipoDeMovimiento } from '../../aplicacion/puertos/consultas-de-reportes.js';
+import { activos } from './activos.tablas.js';
+import { bajas } from './bajas.tablas.js';
+import { costos } from './costos.tablas.js';
+import { mejoras } from './mejoras.tablas.js';
+import { nombresDeUbicaciones } from './nombres-de-ubicaciones.js';
+import { tramos } from './tramos.tablas.js';
+import { traslados } from './traslados.tablas.js';
+import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
+
+type Fechas = { desde: string; hasta: string };
+
+const sinCifras = {
+  montoCentavos: null,
+  costoFiscalCentavos: null,
+  precioCentavos: null,
+  resultadoContableCentavos: null,
+  resultadoFiscalCentavos: null,
+} as const;
+
+const delActivo = { codigo: activos.codigo, descripcion: activos.descripcion };
+const centavosONulo = (monto: string | null): number | null => (monto === null ? null : aCentavos(monto));
+
+async function altas({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
+  const filas = await transaccionEnCurso()
+    .select({ activoId: activos.id, fecha: activos.fechaDeAdquisicion, ...delActivo })
+    .from(activos)
+    .where(between(activos.fechaDeAdquisicion, desde, hasta));
+  return filas.map((fila) => ({ ...sinCifras, ...fila, tipo: 'alta', detalle: 'Alta del activo' }));
+}
+
+async function costosDelPeriodo({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
+  const filas = await transaccionEnCurso()
+    .select({
+      activoId: costos.activoId,
+      fecha: costos.fecha,
+      monto: costos.monto,
+      clase: costos.claseDeCosto,
+      ...delActivo,
+    })
+    .from(costos)
+    .innerJoin(activos, eq(activos.id, costos.activoId))
+    .where(and(eq(costos.estado, 'vigente'), isNull(costos.mejoraId), between(costos.fecha, desde, hasta)));
+  return filas.map(({ monto, clase, ...fila }) => ({
+    ...{ ...sinCifras, ...fila, tipo: 'costo' as const, detalle: `Costo: ${clase.replaceAll('_', ' ')}` },
+    montoCentavos: aCentavos(monto),
+  }));
+}
+
+async function mejorasDelPeriodo({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
+  const total = sql<string>`(select coalesce(sum(${costos.monto}), 0)::text from ${costos}
+    where ${costos.mejoraId} = ${mejoras.id} and ${costos.estado} = 'vigente')`;
+  const filas = await transaccionEnCurso()
+    .select({
+      activoId: mejoras.activoId,
+      fecha: mejoras.fecha,
+      detalle: mejoras.descripcion,
+      monto: total,
+      ...delActivo,
+    })
+    .from(mejoras)
+    .innerJoin(activos, eq(activos.id, mejoras.activoId))
+    .where(and(eq(mejoras.estado, 'vigente'), between(mejoras.fecha, desde, hasta)));
+  return filas.map(({ monto, ...fila }) => ({
+    ...{ ...sinCifras, ...fila, tipo: 'mejora' as const },
+    montoCentavos: aCentavos(monto),
+  }));
+}
+
+async function cambiosDeMatricula({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
+  const filas = await transaccionEnCurso()
+    .select({ activoId: tramos.activoId, fecha: tramos.desdePeriodo, ...delActivo })
+    .from(tramos)
+    .innerJoin(activos, eq(activos.id, tramos.activoId))
+    .where(
+      and(
+        eq(tramos.vigente, true),
+        eq(tramos.libro, 'fiscal'),
+        eq(tramos.causa, 'cambio_de_matricula'),
+        between(tramos.desdePeriodo, desde, hasta),
+      ),
+    );
+  return filas.map((fila) => ({ ...sinCifras, ...fila, tipo: 'cambio_de_matricula', detalle: 'Cambio de matrícula' }));
+}
+
+async function trasladosDelPeriodo({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
+  const filas = await transaccionEnCurso()
+    .select({ traslado: traslados, ...delActivo })
+    .from(traslados)
+    .innerJoin(activos, eq(activos.id, traslados.activoId))
+    .where(and(eq(traslados.estado, 'vigente'), eq(traslados.esAlta, false), between(traslados.fecha, desde, hasta)));
+  const nombres = await nombresDeUbicaciones(
+    new UbicacionesEnEmpresas(),
+    filas.map((fila) => fila.traslado),
+  );
+  return filas.map(({ traslado, ...fila }) => {
+    const destino = traslado.aBodega ? 'Bodega de activos' : nombres.localidad(traslado.localidadId);
+    const quien = traslado.responsable ? ` (${traslado.responsable})` : '';
+    return {
+      ...{ ...sinCifras, ...fila, activoId: traslado.activoId, fecha: traslado.fecha, tipo: 'traslado' as const },
+      detalle: `Traslado a ${destino ?? 'sin localidad'}${quien}`,
+    };
+  });
+}
+
+async function bajasDelPeriodo({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
+  const filas = await transaccionEnCurso()
+    .select({ baja: bajas, ...delActivo })
+    .from(bajas)
+    .innerJoin(activos, eq(activos.id, bajas.activoId))
+    .where(and(eq(bajas.estado, 'vigente'), between(bajas.fecha, desde, hasta)));
+  return filas.map(({ baja, ...fila }) => ({
+    ...{ ...fila, activoId: baja.activoId, fecha: baja.fecha, detalle: baja.descripcion },
+    ...{ tipo: baja.causa === 'venta' ? ('venta' as const) : ('baja' as const), montoCentavos: aCentavos(baja.costo) },
+    ...{ costoFiscalCentavos: aCentavos(baja.costoFiscal), precioCentavos: centavosONulo(baja.precio) },
+    ...{ resultadoContableCentavos: centavosONulo(baja.resultadoContable) },
+    resultadoFiscalCentavos: centavosONulo(baja.resultadoFiscal),
+  }));
+}
+
+const BUSCADORES: Record<TipoDeMovimiento, (fechas: Fechas) => Promise<MovimientoDeActivo[]>> = {
+  alta: altas,
+  costo: costosDelPeriodo,
+  mejora: mejorasDelPeriodo,
+  cambio_de_matricula: cambiosDeMatricula,
+  traslado: trasladosDelPeriodo,
+  baja: async (fechas) => (await bajasDelPeriodo(fechas)).filter((movimiento) => movimiento.tipo === 'baja'),
+  venta: async (fechas) => (await bajasDelPeriodo(fechas)).filter((movimiento) => movimiento.tipo === 'venta'),
+};
+
+/** Lo que les pasó a los activos entre dos fechas (A1): altas, costos, mejoras, matrículas, traslados, bajas y ventas. */
+export async function movimientosParaReporte(fechas: Fechas, tipo?: TipoDeMovimiento): Promise<MovimientoDeActivo[]> {
+  const tipos = tipo ? [tipo] : (Object.keys(BUSCADORES) as TipoDeMovimiento[]);
+  const encontrados: MovimientoDeActivo[] = [];
+  for (const clave of tipos) encontrados.push(...(await BUSCADORES[clave](fechas)));
+  return encontrados.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.codigo.localeCompare(b.codigo));
+}

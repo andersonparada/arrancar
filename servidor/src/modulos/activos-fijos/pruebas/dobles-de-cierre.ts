@@ -2,6 +2,7 @@ import type { Cierres } from '../aplicacion/puertos/cierres.js';
 import type { CargaInicial, EstadoDeLaCarga } from '../aplicacion/puertos/carga-inicial.js';
 import type { ConsultasBandeja, FilaDeBandeja } from '../aplicacion/puertos/consultas-bandeja.js';
 import type { ConsultasDeCierre, HallazgosDeActivos, TotalDeClase } from '../aplicacion/puertos/consultas-de-cierre.js';
+import type { LectorDeMesesDeBodega } from '../aplicacion/puertos/lector-de-meses-de-bodega.js';
 import type { LectorDeMesesDeConstruccion } from '../aplicacion/puertos/lector-de-meses-de-construccion.js';
 import type { CierreNuevo, Reapertura, RepositorioCierres } from '../aplicacion/puertos/repositorio-cierres.js';
 import type { ActivoParaCerrar, CuotaDelMes } from '../dominio/depreciacion/cierre-del-mes.js';
@@ -12,6 +13,7 @@ const vacio: GrupoDeActivos = { cantidad: 0, codigos: [] };
 
 export const sinHallazgosDeActivos: HallazgosDeActivos = {
   enConstruccionAntiguos: vacio,
+  enBodegaMuchoTiempo: vacio,
   enUsoSinLocalidad: vacio,
   edificiosSinValores: vacio,
   conCostosDeDocumentosAnulados: vacio,
@@ -169,6 +171,12 @@ export class BandejaFija implements ConsultasBandeja {
 
   async listar(): Promise<FilaDeBandeja[]> {
     return this.lineas;
+  }
+}
+
+export class MesesDeBodegaFijos implements LectorDeMesesDeBodega {
+  async paraEmpresa(): Promise<number> {
+    return 6;
   }
 }
 

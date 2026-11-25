@@ -75,4 +75,13 @@ export const configuracionDeActivosFijos: DefinicionConfiguracion[] = [
     niveles: ['empresa'],
     publica: true,
   }),
+  definirConfiguracion({
+    clave: 'activos-fijos.bodega.meses_de_aviso',
+    descripcion:
+      'Meses en la bodega de activos después de los cuales un bien se resalta en el reporte y aparece como hallazgo del cierre (deterioro, NIIF sección 27).',
+    esquema: z.number().int().positive(),
+    predeterminado: 6,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
 ];
