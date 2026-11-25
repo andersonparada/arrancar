@@ -53,12 +53,12 @@ export class ResolverDocumentoAnulado {
     return { dto, evento: await this.evento(operador, { comprobante, seguimiento }) };
   }
 
-  /** Resolver con salida cierra la disputa que haya abierta en el libro (retirada, con el motivo de la salida). */
+  /** Resolver con salida cierra la disputa que haya abierta en el libro (retirada, con el motivo del usuario tal cual: el libro admite 300 y un prefijo lo pasaría). */
   private async retirarLaDisputaAbierta(operador: Operador, comprobante: Comprobante, pedido: PeticionDeSalida) {
     if (comprobante.seguimiento?.situacion !== 'en_disputa') return;
     await this.dependencias.disputas.retirar(operador, {
       documentoId: comprobante.documentoDeCompraId!,
-      motivo: `Se resolvió con ${pedido.salida}: ${pedido.motivo}`,
+      motivo: pedido.motivo,
     });
   }
 

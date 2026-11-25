@@ -102,7 +102,7 @@ export class ReemplazarDocumentoAnulado {
     if (anulado.reposicionNumero !== null) await this.libro.marcarProcesado(operador, nuevo.documentoDeCompraId!, true);
   }
 
-  /** Con la disputa abierta, la FEL nueva la aclara a favor: el libro la cierra apuntando a ella. */
+  /** Con la disputa abierta, la FEL nueva la aclara a favor: el libro la cierra apuntando a ella (con el motivo tal cual: el libro admite 300). */
   private async aclararLaDisputaAbierta(
     operador: Operador,
     por: { anulado: Comprobante; nuevo: Comprobante; motivo: string },
@@ -112,7 +112,7 @@ export class ReemplazarDocumentoAnulado {
     await this.dependencias.disputas.aclarar(operador, {
       documentoId: anulado.documentoDeCompraId!,
       documentoNuevoId: nuevo.documentoDeCompraId!,
-      motivo: `Aclarada con la FEL ${etiquetaDelComprobante(nuevo)}: ${motivo}`,
+      motivo,
     });
   }
 
