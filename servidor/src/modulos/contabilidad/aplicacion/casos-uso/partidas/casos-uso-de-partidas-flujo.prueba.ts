@@ -1,0 +1,115 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  AprobacionRequerida,
+  AprobarLaPropia,
+  EstadoDePartidaInvalido,
+  PartidaDescuadrada,
+  PeriodoContableCerrado,
+} from '../../../dominio/errores-de-partida.js';
+import { Cuenta } from '../../../dominio/cuenta.js';
+import { CuentaInactiva } from '../../../dominio/errores.js';
+import { SIN_PERMISOS, armarEscenarioDePartidas, operador } from '../../../pruebas/escenario-de-partidas.soporte.js';
+
+let e: Awaited<ReturnType<typeof armarEscenarioDePartidas>>;
+const pedido = (cambios = {}) => ({ solicitud: e.solicitud(cambios), permisos: SIN_PERMISOS });
+const otraPersona = { ...operador, usuarioId: crypto.randomUUID() };
+
+beforeEach(async () => {
+  e = await armarEscenarioDePartidas();
+});
+
+describe('contabilizar', () => {
+  it('le da el número del año, correlativo y sin huecos, y se reinicia al cambiar de año', async () => {
+    e.reloj.fecha = '2027-03-01';
+    const primera = await e.crear.ejecutar(operador, pedido({ fecha: '2026-09-15' }));
+    const segunda = await e.crear.ejecutar(operador, pedido({ fecha: '2026-10-15' }));
+    const deOtroAnio = await e.crear.ejecutar(operador, pedido({ fecha: '2027-02-15' }));
+
+    const numeros = [];
+    for (const { id } of [primera, segunda, deOtroAnio]) {
+      const contabilizada = await e.contabilizar.ejecutar(operador, id);
+      numeros.push([contabilizada.estado, contabilizada.numero, contabilizada.anioDeNumero]);
+    }
+
+    expect(numeros).toEqual([
+      ['contabilizada', 1, 2026],
+      ['contabilizada', 2, 2026],
+      ['contabilizada', 1, 2027],
+    ]);
+  });
+
+  it('no contabiliza lo que no cuadra y no gasta número', async () => {
+    const mal = await e.crear.ejecutar(
+      operador,
+      pedido({ lineas: [{ cuentaId: e.banco.id, debe: '100.00', haber: '0' }] }),
+    );
+    const bien = await e.crear.ejecutar(operador, pedido());
+
+    await expect(e.contabilizar.ejecutar(operador, mal.id)).rejects.toBeInstanceOf(PartidaDescuadrada);
+    expect((await e.contabilizar.ejecutar(operador, bien.id)).numero).toBe(1);
+  });
+
+  it('no contabiliza en un mes cerrado ni con una cuenta que se inactivó', async () => {
+    const { id } = await e.crear.ejecutar(operador, pedido());
+    e.periodos.poner(2026, 9, 'cerrado');
+    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(PeriodoContableCerrado);
+
+    e.periodos.poner(2026, 9, 'abierto');
+    const caja = (await e.cuentas.buscarPorCodigo('1.2'))!;
+    await e.cuentas.guardar(Cuenta.reconstruir({ ...caja.instantanea(), activo: false }));
+    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(CuentaInactiva);
+  });
+
+  it('una contabilizada no se contabiliza otra vez', async () => {
+    const { id } = await e.crear.ejecutar(operador, pedido());
+    await e.contabilizar.ejecutar(operador, id);
+
+    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
+  });
+});
+
+describe('con aprobación', () => {
+  beforeEach(() => {
+    e.configuracion.aprobacion = true;
+  });
+
+  it('el borrador no se contabiliza directo: se envía y la aprueba otra persona', async () => {
+    const { id } = await e.crear.ejecutar(operador, pedido());
+    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(AprobacionRequerida);
+
+    const enviada = await e.enviar.ejecutar(operador, id);
+    expect(enviada).toMatchObject({ estado: 'por_aprobar', enviadaPor: operador.usuarioId, numero: null });
+    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
+
+    const aprobada = await e.aprobar.ejecutar(otraPersona, id, { aprobarPropias: false });
+    expect(aprobada).toMatchObject({ estado: 'contabilizada', numero: 1, aprobadaPor: otraPersona.usuarioId });
+    expect(e.auditoria.entradas).toEqual([]);
+  });
+
+  it('quien la envió no la aprueba sin el permiso; con él queda auditado como autorizar', async () => {
+    const { id } = await e.crear.ejecutar(operador, pedido());
+    await e.enviar.ejecutar(operador, id);
+
+    await expect(e.aprobar.ejecutar(operador, id, { aprobarPropias: false })).rejects.toBeInstanceOf(AprobarLaPropia);
+    const aprobada = await e.aprobar.ejecutar(operador, id, { aprobarPropias: true });
+
+    expect(aprobada.estado).toBe('contabilizada');
+    expect(e.auditoria.acciones()).toEqual(['contabilidad.partidas:autorizar']);
+    expect(e.auditoria.entradas[0]?.anterior).toMatchObject({ estado: 'por_aprobar' });
+  });
+
+  it('devolverla la regresa a borrador para corregirla y no se envía descuadrada', async () => {
+    const mal = await e.crear.ejecutar(
+      operador,
+      pedido({ lineas: [{ cuentaId: e.banco.id, debe: '100.00', haber: '0' }] }),
+    );
+    await expect(e.enviar.ejecutar(operador, mal.id)).rejects.toBeInstanceOf(PartidaDescuadrada);
+
+    const { id } = await e.crear.ejecutar(operador, pedido());
+    await e.enviar.ejecutar(operador, id);
+    const devuelta = await e.devolver.ejecutar(otraPersona, id);
+
+    expect(devuelta).toMatchObject({ estado: 'borrador', enviadaPor: null });
+    await expect(e.devolver.ejecutar(otraPersona, id)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
+  });
+});

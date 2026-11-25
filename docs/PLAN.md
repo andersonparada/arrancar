@@ -5272,3 +5272,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-25 — CT-3 (Contabilidad, servidor): períodos, partidas y líneas.** Migraciones `0005_ct3_periodos_y_partidas` y
+  `0006_ct3_disparadores_y_auditoria` (disparadores `lineas_solo_en_borrador`, `partida_al_contabilizar`, `partida_inmutable`,
+  `partida_solo_se_borra_en_borrador` y `periodo_al_cambiar`, y auditoría permanente de partidas y períodos). Partidas
+  manuales con borrador, envío, aprobación opcional (`contabilidad.partidas.requieren_aprobacion`), contabilizar con número
+  correlativo por año, anular (período abierto) y reversar (otra partida `correccion` con líneas inversas), respaldo
+  (archivo o referencia escrita) y los permisos de §9.1. Pruebas de los disparadores con SQL directo. Decisiones y
+  diferencias con el diseño en §5.5 del diseño; pendiente la regla de P-1 (respaldo obligatorio en `diario`) y el cliente
+  (CT-3c).
+
