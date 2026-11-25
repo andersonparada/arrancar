@@ -7,7 +7,6 @@ import {
   ComponenteSeTrasladaConSuPrincipal,
   FechaAnteriorAlUltimoTraslado,
   TrasladoInvalido,
-  TrasladoParcialNoDisponible,
 } from '../../../dominio/errores-de-traslado.js';
 import { Traslado, type BoletaDeTraslado } from '../../../dominio/traslado.js';
 import type { BoletaDto, SolicitudDeTraslado } from '../../dto/traslado.dto.js';
@@ -31,14 +30,16 @@ export class TrasladarActivos {
 
   /**
    * Traslada uno o varios activos (y los componentes de cada uno) con una sola boleta numerada: deja la nueva ubicación
-   * vigente en cada activo y una fila en su historial. Con `marcarOcioso` (solo si el destino es la bodega de activos)
+   * vigente en cada activo y una fila en su historial. Si un renglón pide menos unidades que las del activo, antes lo divide
+   * (causa `traslado`) y traslada el activo nuevo; las demás siguen donde estaban. Con `marcarOcioso` (solo si el destino es la bodega de activos)
    * los marca como ociosos con la fecha y el motivo del traslado. Al confirmar publica `activo_trasladado` por activo.
    * @throws RecursoNoEncontrado si un activo, la localidad o el departamento no existen.
    * @throws TrasladoInvalido si no hay renglones, hay activos repetidos, falta quien recibe o el motivo, la fecha es
    * futura o se pide marcar ocioso sin ir a la bodega.
    * @throws MesCerrado, FechaAnteriorAlUltimoTraslado si la fecha no sirve.
    * @throws ComponenteSeTrasladaConSuPrincipal si se pide trasladar un componente solo.
-   * @throws TrasladoParcialNoDisponible si la cantidad no es la del activo entero (llega con AFI-6).
+   * @throws TrasladoInvalido (también) si la cantidad pedida supera la del activo.
+   * @throws DivisionNoPermitida, CantidadASepararInvalida si el activo no se puede dividir para trasladar una parte.
    * @throws ActivoDadoDeBaja o ActivoNoEnUso (al marcar ocioso) si el activo no admite el cambio.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeTraslado): Promise<BoletaDto> {
@@ -54,7 +55,6 @@ export class TrasladarActivos {
     await cierres.bloquear('compartido');
     await validarUbicacion({ ubicaciones }, solicitud);
     await exigirMesAbierto(cierres, solicitud.fecha);
-    const activos = await this.cargarActivos(solicitud);
     const boleta = await this.numerarBoleta(solicitud.fecha);
     const contexto = {
       operador,
@@ -64,25 +64,47 @@ export class TrasladarActivos {
       incisos: new IncisosDeClases(clases),
     };
     const eventos: EventoDominio[] = [];
+    const activos = await this.cargarActivos(contexto, eventos);
     for (const activo of activos) eventos.push(await this.moverUno(activo, contexto));
     return { boleta: await consultasDeTraslados.boleta(boleta.grupoId), eventos };
   }
 
-  /** Los activos pedidos, bloqueados, y sus componentes, que se mueven con ellos. */
-  private async cargarActivos({ renglones }: SolicitudDeTraslado): Promise<Activo[]> {
+  /**
+   * Los activos pedidos, bloqueados, y sus componentes, que se mueven con ellos. Un renglón con menos unidades que las del
+   * activo lo divide (§6.11): se traslada el activo nuevo y su evento de división se suma a `eventos`.
+   */
+  private async cargarActivos(contexto: Contexto, eventos: EventoDominio[]): Promise<Activo[]> {
     const { repositorio } = this.dependencias;
-    const principales = await repositorio.buscarBloqueando(renglones.map((renglon) => renglon.activoId));
-    if (principales.length !== renglones.length) throw new RecursoNoEncontrado('El activo');
-    for (const activo of principales) this.exigirTrasladable(activo, renglones);
+    const { renglones } = contexto.solicitud;
+    const pedidos = await repositorio.buscarBloqueando(renglones.map((renglon) => renglon.activoId));
+    if (pedidos.length !== renglones.length) throw new RecursoNoEncontrado('El activo');
+    const principales: Activo[] = [];
+    for (const activo of pedidos) {
+      const aMover = await this.parteAMover(activo, contexto, eventos);
+      principales.push(aMover);
+    }
     const componentes = await repositorio.componentesDe(principales.map((activo) => activo.id.valor));
     return [...principales, ...componentes];
   }
 
-  private exigirTrasladable(activo: Activo, renglones: SolicitudDeTraslado['renglones']): void {
+  private async parteAMover(activo: Activo, contexto: Contexto, eventos: EventoDominio[]): Promise<Activo> {
     const { codigo, activoPadreId, cantidad } = activo.instantanea();
     if (activoPadreId) throw new ComponenteSeTrasladaConSuPrincipal(codigo);
-    const pedida = renglones.find((renglon) => renglon.activoId === activo.id.valor)?.cantidad;
-    if (pedida !== undefined && pedida !== cantidad) throw new TrasladoParcialNoDisponible(codigo);
+    const { renglones, fecha } = contexto.solicitud;
+    const pedida = renglones.find((renglon) => renglon.activoId === activo.id.valor)?.cantidad ?? cantidad;
+    if (pedida > cantidad)
+      throw new TrasladoInvalido(`${codigo} tiene ${cantidad} unidades: no se pueden trasladar ${pedida}.`);
+    if (pedida === cantidad) return activo;
+    const { numero, anioDeNumero } = contexto.boleta;
+    const parte = await this.dependencias.separador.separar(contexto.operador, {
+      origen: activo,
+      cantidad: pedida,
+      fecha,
+      motivo: `Traslado parcial, boleta ${anioDeNumero}-${String(numero).padStart(4, '0')}`,
+      causa: 'traslado',
+    });
+    eventos.push(parte.evento);
+    return parte.nuevo;
   }
 
   private async numerarBoleta(fecha: string): Promise<BoletaDeTraslado> {

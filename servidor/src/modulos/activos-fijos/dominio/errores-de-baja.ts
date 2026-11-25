@@ -51,17 +51,6 @@ export class BajaDeComponenteConSuPrincipal extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Dar de baja solo una parte de un grupo exige dividirlo antes (AFI-6). */
-export class BajaParcialNoDisponible extends ReglaDeNegocioInfringida {
-  readonly codigo = 'baja_parcial_no_disponible';
-
-  constructor(codigoDelActivo: string) {
-    super(`La baja de solo una parte de las unidades de ${codigoDelActivo} todavía no está disponible.`, {
-      codigoDelActivo,
-    });
-  }
-}
-
 /** El precio de una venta con componentes no alcanza para repartirlo entre los activos. */
 export class PrecioNoRepartible extends ReglaDeNegocioInfringida {
   readonly codigo = 'precio_no_repartible';

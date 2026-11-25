@@ -498,7 +498,7 @@ Se intercalan en los pasos ya previstos de Activos fijos e Inventarios.
 | **AFI-4** | Traslados a bodega y devolución con ocioso; responsiva configurable en la boleta; boleta firmada (si I-8 b) | backend | AF-8 (**programado**, 2026-11-23) |
 | AFI-4c | Entregar y devolver; casilla «A la bodega»; selección múltiple | frontend | AF-8c |
 | **AFI-5** | `00xx_afi_divisiones`: tabla, costos y tramos de división, `acumuladaAl`, dividir, separar en unidades y anular; eventos; auditoría permanente; pruebas puras con el ejemplo de §4.2 y de integración (cierre después de dividir, baja después de dividir, anular) | backend | Después de AF-7 y AF-8 |
-| **AFI-6** | Traslado y baja con cantidad parcial (división automática) | backend | Después de AFI-5 y AF-9 |
+| **AFI-6** | Traslado y baja con cantidad parcial (división automática) | backend | Después de AFI-5 y AF-9. **Programado** (2026-11-25) |
 | AFI-6c | Dividir en la ficha, cantidad en traslados y bajas | frontend | |
 | **AFI-7** | Reportes de §3.9, configuración de §10 y hallazgo del cierre | backend | AF-10 |
 | AFI-7c | Pantallas de los tres reportes e impresión de la responsiva | frontend | AF-10c |

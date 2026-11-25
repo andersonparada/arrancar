@@ -1,4 +1,5 @@
 import { AbrirActaDeBaja } from '../aplicacion/casos-uso/bajas/abrir-acta-de-baja.js';
+import { SeparadorEnMemoria } from './dobles-de-separador.js';
 import { AbrirDenunciaDeBaja } from '../aplicacion/casos-uso/bajas/abrir-denuncia-de-baja.js';
 import { AbridorDeDocumentosDeBaja } from '../aplicacion/casos-uso/bajas/abrir-documento-de-baja.js';
 import { AdjuntadorDeDocumentos } from '../aplicacion/casos-uso/bajas/adjuntar-documento-de-baja.js';
@@ -63,6 +64,7 @@ export function armarBajas() {
   const historial = new HistorialEnMemoria();
   const documentos = new DocumentosDePrueba();
   const mejoras = new MejorasEnMemoria(base.costos);
+  const separador = new SeparadorEnMemoria(base.activos);
   const dependencias = {
     ...base.dependencias,
     consultas: base.activos,
@@ -73,6 +75,7 @@ export function armarBajas() {
     datosFiscales: new DatosFiscalesEnMemoria(bajas),
     consultasDeMejoras: mejoras,
     consultasDeDivisiones: { fechaDeLaUltimaDeActivo: async () => null },
+    separador,
   };
   const registrador = new RegistradorDeBajas(dependencias);
   const adjuntador = new AdjuntadorDeDocumentos(dependencias);
@@ -91,6 +94,7 @@ export function armarBajas() {
     ...base,
     bajas,
     mejoras,
+    separador,
     historial,
     documentos,
     activoEnUso,

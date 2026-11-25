@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { Activo } from '../../../dominio/activo.js';
 import { Baja } from '../../../dominio/baja.js';
-import { BajaParcialNoDisponible, VentaDeControlConComponentesConLibros } from '../../../dominio/errores-de-baja.js';
+import { BajaInvalida, VentaDeControlConComponentesConLibros } from '../../../dominio/errores-de-baja.js';
 import { FechaAnteriorAlUltimoTraslado } from '../../../dominio/errores-de-traslado.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { NumeroDeActa } from '../../../dominio/tipos-de-baja.js';
@@ -38,31 +38,60 @@ export class RegistradorDeBajas {
     const { cierres, correlativos, reloj } = this.dependencias;
     await cierres.bloquear('compartido');
     await exigirMesAbierto(cierres, solicitud.fecha);
-    const activos = await this.cargarActivos(solicitud);
     const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_BAJAS, solicitud.fecha);
     const acta = { numero, anioDeNumero: anio };
+    const eventosDeDivision: EventoDominio[] = [];
+    const activos = await this.cargarActivos(operador, { solicitud, acta, eventosDeDivision });
     const hoy = await reloj.hoy(operador);
     await exigirIvaSegunElRegimen(this.dependencias, solicitud);
     const calculados = await this.calcular(operador, { activos, solicitud });
     const bajas = await this.darDeBaja(calculados, { solicitud, acta, hoy });
     await this.auditarCostoDelContador(calculados[0]!, bajas[0]!);
     const baja = await this.dependencias.consultasDeBajas.obtener(bajas[0]!.id.valor);
-    return { baja, eventos: await this.eventosDe(calculados, bajas) };
+    return { baja, eventos: [...eventosDeDivision, ...(await this.eventosDe(calculados, bajas))] };
   }
 
-  /** El activo pedido y sus componentes vigentes, bloqueados; el principal primero. */
-  private async cargarActivos(solicitud: SolicitudDeBaja): Promise<Activo[]> {
-    const { activoId, cantidad } = solicitud;
+  /**
+   * El activo pedido y sus componentes vigentes, bloqueados; el principal primero. Si se pide dar de baja menos unidades
+   * que las del activo, lo divide (§6.11) y el principal es el activo nuevo; el evento de la división va a `eventosDeDivision`.
+   */
+  private async cargarActivos(
+    operador: Operador,
+    pedido: { solicitud: SolicitudDeBaja; acta: NumeroDeActa; eventosDeDivision: EventoDominio[] },
+  ): Promise<Activo[]> {
+    const { solicitud } = pedido;
     const { repositorio } = this.dependencias;
-    const [principal] = await repositorio.buscarBloqueando([activoId]);
-    if (!principal) throw new RecursoNoEncontrado('El activo');
-    const { codigo, cantidad: delActivo } = principal.instantanea();
-    if (cantidad !== undefined && cantidad !== delActivo) throw new BajaParcialNoDisponible(codigo);
-    const componentes = await repositorio.componentesDe([activoId]);
+    const [original] = await repositorio.buscarBloqueando([solicitud.activoId]);
+    if (!original) throw new RecursoNoEncontrado('El activo');
+    const principal = await this.parteADarDeBaja(operador, { ...pedido, original });
+    const componentes = await repositorio.componentesDe([principal.id.valor]);
+    const { codigo } = principal.instantanea();
     const conLibros = componentes.some((c) => c.instantanea().tipoDeRegistro === 'activo');
     if (solicitud.causa === 'venta' && principal.instantanea().tipoDeRegistro === 'bien_de_control' && conLibros)
       throw new VentaDeControlConComponentesConLibros(codigo);
     return [principal, ...componentes];
+  }
+
+  private async parteADarDeBaja(
+    operador: Operador,
+    pedido: { solicitud: SolicitudDeBaja; acta: NumeroDeActa; eventosDeDivision: EventoDominio[]; original: Activo },
+  ): Promise<Activo> {
+    const { solicitud, acta, original } = pedido;
+    const { codigo, cantidad: delActivo } = original.instantanea();
+    const pedida = solicitud.cantidad ?? delActivo;
+    if (pedida > delActivo)
+      throw new BajaInvalida(`${codigo} tiene ${delActivo} unidades: no se pueden dar de baja ${pedida}.`);
+    if (pedida === delActivo) return original;
+    const numero = `${acta.anioDeNumero}-${String(acta.numero).padStart(4, '0')}`;
+    const parte = await this.dependencias.separador.separar(operador, {
+      origen: original,
+      cantidad: pedida,
+      fecha: solicitud.fecha,
+      motivo: `Baja parcial, acta ${numero}`,
+      causa: 'baja',
+    });
+    pedido.eventosDeDivision.push(parte.evento);
+    return parte.nuevo;
   }
 
   private async calcular(operador: Operador, pedido: { activos: Activo[]; solicitud: SolicitudDeBaja }) {

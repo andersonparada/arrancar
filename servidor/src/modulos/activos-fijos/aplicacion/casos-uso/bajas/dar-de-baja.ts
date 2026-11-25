@@ -9,10 +9,11 @@ export class DarDeBaja {
 
   /**
    * Congela el costo, la acumulada contable y fiscal y el valor en libros al día de la baja, numera el acta y deja el
-   * activo y sus componentes dados de baja. Devuelve la baja con sus avisos (sin acta, sin denuncia, IVA de la donación).
+   * activo y sus componentes dados de baja. Con `cantidad` menor que la del activo divide antes el grupo y da de baja solo
+   * el activo nuevo (causa `baja`). Devuelve la baja con sus avisos (sin acta, sin denuncia, IVA de la donación).
    * @throws BajaInvalida si la causa es la venta (es de `RegistrarVenta`) o un dato no vale.
    * @throws RecursoNoEncontrado, ActivoNoEnUso, ActivoDadoDeBaja, MesCerrado, FechaDeBajaAnteriorAlUso,
-   * FechaAnteriorAlUltimoTraslado, CausaDeBajaNoPermitida, BajaParcialNoDisponible según el caso.
+   * FechaAnteriorAlUltimoTraslado, CausaDeBajaNoPermitida, DivisionNoPermitida según el caso.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeBaja): Promise<BajaDto> {
     if (solicitud.causa === 'venta') throw new BajaInvalida('Una venta se registra con sus datos de venta.');

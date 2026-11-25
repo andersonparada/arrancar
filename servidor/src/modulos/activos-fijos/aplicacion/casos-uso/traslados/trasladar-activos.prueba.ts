@@ -6,7 +6,6 @@ import {
   ComponenteSeTrasladaConSuPrincipal,
   FechaAnteriorAlUltimoTraslado,
   TrasladoInvalido,
-  TrasladoParcialNoDisponible,
 } from '../../../dominio/errores-de-traslado.js';
 import {
   armarTraslados,
@@ -44,7 +43,7 @@ describe('TrasladarActivos', () => {
       responsable: 'Marta López',
       enBodega: false,
     });
-    expect(e.publicador.nombres()).toEqual(['activos-fijos.activo_trasladado']);
+    expect(e.publicador.publicados.map((evento) => evento.nombre)).toEqual(['activos-fijos.activo_trasladado']);
   });
 
   it('varios activos comparten boleta y número; el siguiente traslado lleva el número que sigue', async () => {
@@ -150,8 +149,42 @@ describe('TrasladarActivos', () => {
     ).resolves.toBeDefined();
     const grupo = await e.activo({ datos: { cantidad: 50 } });
     await expect(
-      e.trasladar(solicitudDeTraslado([grupo], { renglones: [{ activoId: grupo.id.valor, cantidad: 20 }] })),
-    ).rejects.toBeInstanceOf(TrasladoParcialNoDisponible);
+      e.trasladar(solicitudDeTraslado([grupo], { renglones: [{ activoId: grupo.id.valor, cantidad: 51 }] })),
+    ).rejects.toBeInstanceOf(TrasladoInvalido);
+  });
+
+  it('una parte de un grupo lo divide con la causa traslado y traslada solo el activo nuevo', async () => {
+    const grupo = await e.activo({ datos: { cantidad: 50 } });
+    const entero = await e.activo({ datos: { cantidad: 4 } });
+
+    const boleta = await e.trasladar(
+      solicitudDeTraslado([grupo, entero], {
+        renglones: [{ activoId: grupo.id.valor, cantidad: 20 }, { activoId: entero.id.valor }],
+      }),
+    );
+
+    const [pedido] = e.separador.pedidos;
+    expect(e.separador.pedidos).toHaveLength(1);
+    expect(pedido).toMatchObject({ cantidad: 20, causa: 'traslado', fecha: '2027-06-10' });
+    expect(pedido!.motivo).toContain(`${boleta.anioDeNumero}-${String(boleta.numero).padStart(4, '0')}`);
+    const nuevoId = boleta.renglones.find((renglon) => renglon.cantidad === 20)!.activoId;
+    expect(nuevoId).not.toBe(grupo.id.valor);
+    expect(grupo.instantanea()).toMatchObject({ cantidad: 30, localidadId: null });
+    expect(e.activos.registros.get(nuevoId)!.instantanea().localidadId).toBe(LOCALIDAD_NORTE);
+    expect(entero.instantanea().localidadId).toBe(LOCALIDAD_NORTE);
+    expect(e.publicador.publicados.map((evento) => evento.nombre)).toContain('activos-fijos.activo_dividido');
+  });
+
+  it('con la cantidad entera no divide, y si la división no se puede el traslado no se hace', async () => {
+    const grupo = await e.activo({ datos: { cantidad: 50 } });
+    await e.trasladar(solicitudDeTraslado([grupo], { renglones: [{ activoId: grupo.id.valor, cantidad: 50 }] }));
+    expect(e.separador.pedidos).toHaveLength(0);
+
+    const otro = await e.activo({ datos: { cantidad: 10 } });
+    e.separador.fallo = new TrasladoInvalido('no se puede dividir');
+    await expect(
+      e.trasladar(solicitudDeTraslado([otro], { renglones: [{ activoId: otro.id.valor, cantidad: 3 }] })),
+    ).rejects.toBeInstanceOf(TrasladoInvalido);
   });
 
   it('la fecha no puede ser anterior al último traslado del activo ni caer en un mes cerrado', async () => {
