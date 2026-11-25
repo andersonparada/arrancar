@@ -29,6 +29,9 @@ export const moduloParcelas: DefinicionModulo = {
     { clave: 'parcelas.parcelas.exportar', descripcion: 'Exportar parcelas a Excel' },
     { clave: 'parcelas.mediciones.crear', descripcion: 'Registrar mediciones de la superficie de una parcela' },
     { clave: 'parcelas.mediciones.anular', descripcion: 'Anular mediciones de una parcela' },
+    { clave: 'parcelas.usos.crear', descripcion: 'Abrir y cerrar períodos de uso de una parcela' },
+    { clave: 'parcelas.usos.eliminar', descripcion: 'Eliminar períodos de uso cargados por error' },
+    { clave: 'parcelas.usos.importar', descripcion: 'Importar usos históricos desde Excel (y bajar la plantilla)' },
     // generador: permisos
   ],
   configuracion: configuracionDeParcelas,
