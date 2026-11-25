@@ -58,7 +58,7 @@ export class LecturasDeReportesDeParcelasDrizzle implements LecturasDeReportesDe
        where p.activo
          and not exists (select 1 from parcelas.parcelas h where h.parcela_madre_id = p.id and h.activo)
          and (${localidadId ?? null}::uuid is null or p.localidad_id = ${localidadId ?? null}::uuid)
-         and (${uso ?? null}::text is null or u.uso = ${uso ?? null}::text)`);
+         and (${uso ?? null}::text is null or coalesce(u.uso, 'sin_uso') = ${uso ?? null}::text)`);
     return rows.map((fila) => ({
       localidadId: fila.localidad_id,
       localidadNombre: fila.localidad,

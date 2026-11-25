@@ -107,6 +107,15 @@ describe('reportes de parcelas por API', () => {
     expect(soloBosque.filas).toEqual([]);
   });
 
+  it('el filtro «sin_uso» coincide con el grupo sin filtro e incluye parcelas sin ningún uso cargado', async () => {
+    const todo = await leer(`superficie-por-localidad-y-uso?fecha=2026-06-01&localidadId=${localidadId}`);
+    const sinUso = await leer(`superficie-por-localidad-y-uso?fecha=2026-06-01&localidadId=${localidadId}&uso=sin_uso`);
+    const grupo = todo.filas.find((f: { uso: string | null }) => f.uso === 'sin_uso');
+
+    expect(grupo.parcelas).toBe(1);
+    expect(sinUso.filas[0]).toMatchObject({ uso: 'sin_uso', parcelas: grupo.parcelas, totalM2: grupo.totalM2 });
+  });
+
   it('el historial de usos trae los períodos que tocan el intervalo y rechaza uno invertido', async () => {
     const todo = await leer(`historial-de-usos?localidadId=${localidadId}`);
     const lejano = await leer('historial-de-usos?hasta=2020-01-01');
