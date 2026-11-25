@@ -158,6 +158,11 @@ export class Partida extends Entidad<PartidaId> {
     };
   }
 
+  /** Deja si la partida mueve alguna cuenta de control, según las cuentas al contabilizarla. */
+  ponerConciliatoria(esConciliatoria: boolean): void {
+    this.propiedades = { ...this.propiedades, esConciliatoria };
+  }
+
   /** Guarda o cambia el archivo de respaldo. @throws EstadoDePartidaInvalido si ya no es borrador. */
   ponerRespaldo(archivoId: string | null): void {
     this.exigirEstado('adjuntar un respaldo a', ['borrador']);

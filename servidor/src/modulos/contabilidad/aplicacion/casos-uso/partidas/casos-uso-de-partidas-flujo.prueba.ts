@@ -7,6 +7,7 @@ import {
   PeriodoContableCerrado,
 } from '../../../dominio/errores-de-partida.js';
 import { Cuenta } from '../../../dominio/cuenta.js';
+import { CuentaDeControlSinPermiso, LineaSinAuxiliar } from '../../../dominio/errores-de-partida.js';
 import { CuentaInactiva } from '../../../dominio/errores.js';
 import { SIN_PERMISOS, armarEscenarioDePartidas, operador } from '../../../pruebas/escenario-de-partidas.soporte.js';
 
@@ -27,7 +28,7 @@ describe('contabilizar', () => {
 
     const numeros = [];
     for (const { id } of [primera, segunda, deOtroAnio]) {
-      const contabilizada = await e.contabilizar.ejecutar(operador, id);
+      const contabilizada = await e.contabilizar.ejecutar(operador, id, SIN_PERMISOS);
       numeros.push([contabilizada.estado, contabilizada.numero, contabilizada.anioDeNumero]);
     }
 
@@ -45,26 +46,38 @@ describe('contabilizar', () => {
     );
     const bien = await e.crear.ejecutar(operador, pedido());
 
-    await expect(e.contabilizar.ejecutar(operador, mal.id)).rejects.toBeInstanceOf(PartidaDescuadrada);
-    expect((await e.contabilizar.ejecutar(operador, bien.id)).numero).toBe(1);
+    await expect(e.contabilizar.ejecutar(operador, mal.id, SIN_PERMISOS)).rejects.toBeInstanceOf(PartidaDescuadrada);
+    expect((await e.contabilizar.ejecutar(operador, bien.id, SIN_PERMISOS)).numero).toBe(1);
+  });
+
+  it('revisa al contabilizar lo que cambió en la cuenta después de escribir el borrador', async () => {
+    const { id } = await e.crear.ejecutar(operador, pedido());
+    const caja = (await e.cuentas.buscarPorCodigo('1.2'))!;
+    await e.cuentas.guardar(Cuenta.reconstruir({ ...caja.instantanea(), pideTercero: true }));
+    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toBeInstanceOf(LineaSinAuxiliar);
+
+    await e.cuentas.guardar(Cuenta.reconstruir({ ...caja.instantanea(), esDeControl: true }));
+    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toBeInstanceOf(CuentaDeControlSinPermiso);
+    const permisos = { ...SIN_PERMISOS, enCuentasDeControl: true };
+    expect((await e.contabilizar.ejecutar(operador, id, permisos)).esConciliatoria).toBe(true);
   });
 
   it('no contabiliza en un mes cerrado ni con una cuenta que se inactivó', async () => {
     const { id } = await e.crear.ejecutar(operador, pedido());
     e.periodos.poner(2026, 9, 'cerrado');
-    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(PeriodoContableCerrado);
+    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toBeInstanceOf(PeriodoContableCerrado);
 
     e.periodos.poner(2026, 9, 'abierto');
     const caja = (await e.cuentas.buscarPorCodigo('1.2'))!;
     await e.cuentas.guardar(Cuenta.reconstruir({ ...caja.instantanea(), activo: false }));
-    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(CuentaInactiva);
+    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toBeInstanceOf(CuentaInactiva);
   });
 
   it('una contabilizada no se contabiliza otra vez', async () => {
     const { id } = await e.crear.ejecutar(operador, pedido());
-    await e.contabilizar.ejecutar(operador, id);
+    await e.contabilizar.ejecutar(operador, id, SIN_PERMISOS);
 
-    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
+    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
   });
 });
 
@@ -75,13 +88,13 @@ describe('con aprobación', () => {
 
   it('el borrador no se contabiliza directo: se envía y la aprueba otra persona', async () => {
     const { id } = await e.crear.ejecutar(operador, pedido());
-    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(AprobacionRequerida);
+    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toBeInstanceOf(AprobacionRequerida);
 
     const enviada = await e.enviar.ejecutar(operador, id);
     expect(enviada).toMatchObject({ estado: 'por_aprobar', enviadaPor: operador.usuarioId, numero: null });
-    await expect(e.contabilizar.ejecutar(operador, id)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
+    await expect(e.contabilizar.ejecutar(operador, id, SIN_PERMISOS)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
 
-    const aprobada = await e.aprobar.ejecutar(otraPersona, id, { aprobarPropias: false });
+    const aprobada = await e.aprobar.ejecutar(otraPersona, id, { ...SIN_PERMISOS, aprobarPropias: false });
     expect(aprobada).toMatchObject({ estado: 'contabilizada', numero: 1, aprobadaPor: otraPersona.usuarioId });
     expect(e.auditoria.entradas).toEqual([]);
   });
@@ -90,8 +103,10 @@ describe('con aprobación', () => {
     const { id } = await e.crear.ejecutar(operador, pedido());
     await e.enviar.ejecutar(operador, id);
 
-    await expect(e.aprobar.ejecutar(operador, id, { aprobarPropias: false })).rejects.toBeInstanceOf(AprobarLaPropia);
-    const aprobada = await e.aprobar.ejecutar(operador, id, { aprobarPropias: true });
+    await expect(e.aprobar.ejecutar(operador, id, { ...SIN_PERMISOS, aprobarPropias: false })).rejects.toBeInstanceOf(
+      AprobarLaPropia,
+    );
+    const aprobada = await e.aprobar.ejecutar(operador, id, { ...SIN_PERMISOS, aprobarPropias: true });
 
     expect(aprobada.estado).toBe('contabilizada');
     expect(e.auditoria.acciones()).toEqual(['contabilidad.partidas:autorizar']);

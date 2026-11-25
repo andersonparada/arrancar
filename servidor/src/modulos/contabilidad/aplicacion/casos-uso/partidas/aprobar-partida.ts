@@ -21,7 +21,7 @@ export class AprobarPartida {
   ejecutar(
     operador: Operador,
     partidaId: string,
-    permisos: Pick<PermisosDePartida, 'aprobarPropias'>,
+    permisos: Pick<PermisosDePartida, 'aprobarPropias' | 'enCuentasDeControl'>,
   ): Promise<PartidaDto> {
     const { unidadDeTrabajo, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -29,7 +29,7 @@ export class AprobarPartida {
       const anterior = await consultas.obtener(partidaId);
       const aprobador = { usuarioId: operador.usuarioId, puedeAprobarPropias: permisos.aprobarPropias };
       const esPropia = partida.aprobar(aprobador, new Date());
-      await this.contabilizador.contabilizar(partida);
+      await this.contabilizador.contabilizar(partida, permisos);
       if (esPropia) {
         await auditoria.registrar({
           recurso: RECURSO_DE_PARTIDAS,

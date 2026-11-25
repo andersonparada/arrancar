@@ -13,7 +13,7 @@ let e: Awaited<ReturnType<typeof armarEscenarioDePartidas>>;
 
 async function contabilizada() {
   const borrador = await e.crear.ejecutar(operador, { solicitud: e.solicitud(), permisos: SIN_PERMISOS });
-  return e.contabilizar.ejecutar(operador, borrador.id);
+  return e.contabilizar.ejecutar(operador, borrador.id, SIN_PERMISOS);
 }
 
 beforeEach(async () => {

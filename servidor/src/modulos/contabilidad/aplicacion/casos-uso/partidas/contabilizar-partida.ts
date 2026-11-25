@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { AprobacionRequerida, EstadoDePartidaInvalido } from '../../../dominio/errores-de-partida.js';
-import type { PartidaDto } from '../../dto/partida.dto.js';
+import type { PartidaDto, PermisosDePartida } from '../../dto/partida.dto.js';
 import { ContabilizadorDePartida, cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
 import type { DependenciasDePartidas } from './dependencias-de-partidas.js';
 
@@ -17,9 +17,13 @@ export class ContabilizarPartida {
 
   /**
    * @throws RecursoNoEncontrado, EstadoDePartidaInvalido, AprobacionRequerida, PartidaDescuadrada,
-   * PeriodoContableCerrado, PeriodoDefinitivo y errores de cuenta.
+   * PeriodoContableCerrado, PeriodoDefinitivo, LineaSinAuxiliar, CuentaDeControlSinPermiso y errores de cuenta.
    */
-  ejecutar(operador: Operador, partidaId: string): Promise<PartidaDto> {
+  ejecutar(
+    operador: Operador,
+    partidaId: string,
+    permisos: Pick<PermisosDePartida, 'enCuentasDeControl'>,
+  ): Promise<PartidaDto> {
     const { unidadDeTrabajo, consultas, configuracion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
@@ -27,7 +31,7 @@ export class ContabilizarPartida {
         throw new EstadoDePartidaInvalido('contabilizar (la hace efectiva quien la aprueba)', partida.estado);
       }
       if (await configuracion.requiereAprobacion(operador)) throw new AprobacionRequerida();
-      await this.contabilizador.contabilizar(partida);
+      await this.contabilizador.contabilizar(partida, permisos);
       return consultas.obtener(partidaId);
     });
   }

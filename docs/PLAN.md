@@ -5285,3 +5285,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`inicio_con_partidas`, 422); la reversa no lleva fecha anterior a la original (`fecha_anterior_a_la_original`, 400).
   Se dejaron de versionar los archivos de `almacenamiento-pruebas/` de la raíz.
 
+  Contabilizar y aprobar vuelven a revisar las líneas con el estado actual de las cuentas (auxiliares, cuentas de
+  control con permiso) y recalculan `es_conciliatoria`; la reversa copia el valor de la original.

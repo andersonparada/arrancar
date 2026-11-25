@@ -87,7 +87,7 @@ export class PartidasControlador {
     this.casosDeUso.devolver.ejecutar(operadorDe(solicitud), solicitud.params.partidaId);
 
   contabilizar = (solicitud: ConParams) =>
-    this.casosDeUso.contabilizar.ejecutar(operadorDe(solicitud), solicitud.params.partidaId);
+    this.casosDeUso.contabilizar.ejecutar(operadorDe(solicitud), solicitud.params.partidaId, permisosDe(solicitud));
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsDePartida; Body: AnulacionDePartidaSolicitada }>) =>
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), solicitud.params.partidaId, solicitud.body.motivo);

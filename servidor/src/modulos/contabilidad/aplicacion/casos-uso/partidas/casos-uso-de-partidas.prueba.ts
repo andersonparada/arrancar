@@ -138,7 +138,7 @@ describe('cambiar y eliminar el borrador', () => {
 
   it('no cambia lo que ya se contabilizó', async () => {
     const { id } = await e.crear.ejecutar(operador, pedido());
-    await e.contabilizar.ejecutar(operador, id);
+    await e.contabilizar.ejecutar(operador, id, SIN_PERMISOS);
 
     await expect(e.editar.ejecutar(operador, id, pedido())).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
     await expect(e.eliminar.ejecutar(operador, id)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
