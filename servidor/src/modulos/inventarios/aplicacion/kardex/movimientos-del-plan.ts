@@ -8,9 +8,17 @@ import type { DocumentoGuardado } from '../puertos/repositorio-de-documentos.js'
 
 const signoDe = (tipo: 'entrada' | 'salida'): bigint => (tipo === 'entrada' ? 1n : -1n);
 
-/** Si el documento suma a su bodega: las entradas y la mitad de destino de un traslado; las demás restan. */
-const sumaALaBodega = (documento: DocumentoGuardado): boolean =>
-  documento.clase === 'entrada_de_traslado' || TIPO_DE_MOVIMIENTO_POR_CLASE[documento.clase] === 'entrada';
+/** Lo que hace un renglón: el de su clase, o el que dice el propio renglón en un ajuste (sobrante entra, faltante sale). */
+function tipoDelRenglon(documento: DocumentoGuardado, renglon: RenglonDePlan) {
+  const tipo = TIPO_DE_MOVIMIENTO_POR_CLASE[documento.clase];
+  if (tipo !== 'mixto') return tipo;
+  if (!renglon.sentido) throw new Error('Un renglón de ajuste debe decir si entra o sale.');
+  return renglon.sentido;
+}
+
+/** Si el renglón suma a su bodega: las entradas y la mitad de destino de un traslado; las demás restan. */
+const sumaALaBodega = (documento: DocumentoGuardado, renglon: RenglonDePlan): boolean =>
+  documento.clase === 'entrada_de_traslado' || tipoDelRenglon(documento, renglon) === 'entrada';
 
 /** Lo que cada renglón guarda del libro: su línea y su documento, o nada si no viene de él. */
 function referenciasDelLibro(documento: DocumentoGuardado, renglon: RenglonDePlan) {
@@ -49,7 +57,7 @@ function movimientoDeValor(documento: DocumentoGuardado, renglon: RenglonDePlan)
  * en cero); la de destino guarda la salida que la origina.
  */
 function movimientoDeTraslado(documento: DocumentoGuardado, renglon: RenglonDePlan): NuevoMovimiento {
-  const entra = sumaALaBodega(documento);
+  const entra = sumaALaBodega(documento, renglon);
   return {
     documentoId: documento.id,
     articuloId: renglon.articuloId,
@@ -73,7 +81,7 @@ function movimientoDeTraslado(documento: DocumentoGuardado, renglon: RenglonDePl
  * definitivo. La devolución a proveedor sale al costo de su entrada, no al del método (`costo_del_metodo = false`).
  */
 export function nuevoMovimiento(documento: DocumentoGuardado, renglon: RenglonDePlan): NuevoMovimiento {
-  const tipo = TIPO_DE_MOVIMIENTO_POR_CLASE[documento.clase];
+  const tipo = tipoDelRenglon(documento, renglon);
   if (tipo === 'valor') return movimientoDeValor(documento, renglon);
   if (tipo === 'traslado') return movimientoDeTraslado(documento, renglon);
   const esEntrada = tipo === 'entrada';
@@ -100,13 +108,11 @@ export function cambiosDeExistencia(
   documento: DocumentoGuardado,
   renglones: readonly RenglonDePlan[],
 ): CambioDeExistencia[] {
-  const tipo = TIPO_DE_MOVIMIENTO_POR_CLASE[documento.clase];
-  if (tipo === 'valor' || documento.bodegaId === null) return [];
-  const signo = sumaALaBodega(documento) ? 1n : -1n;
+  if (TIPO_DE_MOVIMIENTO_POR_CLASE[documento.clase] === 'valor' || documento.bodegaId === null) return [];
   return renglones.map((renglon) => ({
     bodegaId: documento.bodegaId!,
     articuloId: renglon.articuloId,
     loteId: renglon.loteId,
-    cantidad: signo * renglon.cantidad,
+    cantidad: (sumaALaBodega(documento, renglon) ? 1n : -1n) * renglon.cantidad,
   }));
 }

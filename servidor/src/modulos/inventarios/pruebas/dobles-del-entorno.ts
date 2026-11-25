@@ -1,10 +1,12 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type {
+  BodegasEnConteo,
   CargaInicial,
   LectorDeTransito,
   LectorDelMetodoInicial,
   MesesCerrados,
 } from '../aplicacion/puertos/entorno-del-kardex.js';
+import { BodegaEnConteo } from '../dominio/errores-de-conteo.js';
 import type { MetodoDeCosteo } from '../dominio/costeo/tipos.js';
 
 /** La carga inicial de una empresa: con o sin fecha de inicio. */
@@ -47,5 +49,14 @@ export class TransitoFijo implements LectorDeTransito {
 
   async conTransito(): Promise<boolean> {
     return this.activo;
+  }
+}
+
+/** Las bodegas que están en inventario físico con bloqueo: la prueba dice cuáles. */
+export class BodegasEnConteoFijas implements BodegasEnConteo {
+  readonly bloqueadas = new Set<string>();
+
+  async exigirLibre(bodegaId: string): Promise<void> {
+    if (this.bloqueadas.has(bodegaId)) throw new BodegaEnConteo();
   }
 }

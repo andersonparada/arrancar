@@ -1,4 +1,4 @@
-import type { CausaDeEntrada, ClaseDeDocumento, DestinoDeSalida, EstadoDeTraslado } from './documento.js';
+import type { CausaDeDocumento, ClaseDeDocumento, DestinoDeSalida, EstadoDeTraslado } from './documento.js';
 import { DocumentoInvalido } from './errores-de-kardex.js';
 import type { BaseDeReparto } from './rebaja.js';
 
@@ -21,6 +21,8 @@ export interface RenglonDePlan {
   fechaDeCapa?: string | null;
   /** Solo en una rebaja: lo que le toca a la entrada (con signo) y con qué base se repartió. */
   reparto?: { base: BaseDeReparto; parte: bigint } | null;
+  /** Solo en un ajuste, que mezcla entradas y salidas: si este renglón entra (sobrante) o sale (faltante). */
+  sentido?: 'entrada' | 'salida';
 }
 
 /** Todo lo que un documento nuevo del kardex necesita, ya revisado por el dominio. */
@@ -36,7 +38,7 @@ export interface PlanDeDocumento {
   /** Solo en la salida de un traslado: a qué bodega va y si ya llegó. */
   bodegaDeDestinoId?: string | null;
   estadoDeTraslado?: EstadoDeTraslado | null;
-  causa: CausaDeEntrada | null;
+  causa: CausaDeDocumento | null;
   destino: DestinoDeSalida | null;
   conceptoDeGastoId: string | null;
   localidadId: string | null;
@@ -45,6 +47,10 @@ export interface PlanDeDocumento {
   entregadoA: string | null;
   soporte: string | null;
   observaciones: string | null;
+  /** Solo en una salida especial: si el hecho exige emitir factura (§6.8). */
+  requiereFactura?: boolean;
+  /** Solo en el documento de un ajuste aprobado: el ajuste del que nace. */
+  ajusteId?: string | null;
   renglones: readonly RenglonDePlan[];
   /** Recomendaciones que no impiden guardar; la pantalla las muestra. */
   avisos: readonly string[];
