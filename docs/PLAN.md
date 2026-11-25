@@ -3909,6 +3909,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no es diferencia y un cambio de categoría no la inventa. Puerto `existenciaDeLasLineas`. **Pendiente:** que `contador-guatemala`
   confirme la regla; un movimiento anulado después de contado deja de verse (no se guarda cuándo se anuló), con lo que su efecto
   se trata como si nunca hubiera ocurrido; y `creado_en` es la hora de inicio de la transacción del movimiento.
+- **2026-11-24 — INV-10c (Inventarios): horas de la base en el conteo sin bloqueo.** (1) La existencia «al cerrar» resta los
+  movimientos ya incluidos en la teórica (`creado_en <= congelado_en`) cuyo documento se anuló entre `congelado_en` y
+  `contado_en` (o el cierre), con `documentos.anulado_en`: anular durante el conteo una entrada que ya estaba en la teórica no
+  crea un faltante falso. (2) `movimientos.creado_en` ahora es `clock_timestamp()` (migración 0016), `conteos.congelado_en` se
+  toma con `clock_timestamp()` ya bajo el candado exclusivo de la bodega y `documentos.anulado_en` también; así un movimiento
+  que empezó su transacción antes de abrir el conteo pero se registró después queda después de congelar. Pendiente: sin
+  prueba de concurrencia real (solo se revisa el valor por omisión y la hora de congelado).
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

@@ -208,3 +208,45 @@ describe('con el bloqueo apagado', () => {
     await fijarVariable(entorno, e, { clave: 'inventarios.conteos.bloquear_bodega', valor: null });
   });
 });
+
+describe('con el bloqueo apagado: horas de la base', () => {
+  it('anular durante el conteo un documento ya incluido en la teórica no deja un faltante falso', async () => {
+    const llegada = await unaEntrada();
+    await fijarVariable(entorno, e, { clave: 'inventarios.conteos.bloquear_bodega', valor: false });
+    const conteo = (await abrirConteo(propietario(), e.bodegaId)).cuerpo;
+
+    const anulada = await propietario().post(`/api/inventarios/entradas/${llegada.cuerpo.id}/anular`, {
+      motivo: 'La mercadería nunca llegó',
+    });
+    expect(anulada.estado).toBe(200);
+    for (const linea of conteo.lineas) {
+      const contado = linea.articuloId === e.articuloId ? await existencia() : linea.existenciaTeorica;
+      await contar(propietario(), conteo.id, { articuloId: linea.articuloId, contado });
+    }
+    const cerrado = await cerrarConteo(propietario(), conteo.id);
+
+    expect(cerrado.cuerpo.ajusteId).toBeNull();
+    expect(lineaDe(cerrado.cuerpo, e.articuloId)).toMatchObject({ existenciaAlCerrar: await existencia() });
+    await fijarVariable(entorno, e, { clave: 'inventarios.conteos.bloquear_bodega', valor: null });
+  });
+
+  it('los movimientos y el congelado toman la hora real de la base, no la de inicio de la transacción', async () => {
+    const [defecto] = await comoPropietario<{ valor: string }>(
+      `select pg_get_expr(d.adbin, d.adrelid) as valor from pg_attrdef d
+         join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
+        where d.adrelid = 'inventarios.movimientos'::regclass and a.attname = 'creado_en'`,
+      [],
+    );
+    expect(defecto?.valor).toContain('clock_timestamp');
+    await fijarVariable(entorno, e, { clave: 'inventarios.conteos.bloquear_bodega', valor: false });
+    const antes = new Date();
+    const conteo = (await abrirConteo(propietario(), e.bodegaId)).cuerpo;
+    const [fila] = await comoPropietario<{ congelado_en: Date }>(
+      'select congelado_en from inventarios.conteos where id = $1',
+      [conteo.id],
+    );
+    expect(fila!.congelado_en.getTime()).toBeGreaterThanOrEqual(antes.getTime() - 1000);
+    await anularConteo(propietario(), conteo.id);
+    await fijarVariable(entorno, e, { clave: 'inventarios.conteos.bloquear_bodega', valor: null });
+  });
+});

@@ -91,10 +91,11 @@ export class RepositorioDeConteosDrizzle implements RepositorioDeConteos {
   }
 
   async agregar(conteo: ConteoGuardado, lineas: readonly LineaDeConteoGuardada[]): Promise<void> {
-    const { creadoPor: _creadoPor, ...cabecera } = conteo;
+    const { creadoPor: _creadoPor, congeladoEn: _congeladoEn, ...cabecera } = conteo;
+    // Se congela con la hora de la base, tomada con la bodega ya bajo el candado exclusivo.
     await transaccionEnCurso()
       .insert(conteos)
-      .values({ ...cabecera, empresaId: deLaTransaccion.empresa() });
+      .values({ ...cabecera, congeladoEn: sql`clock_timestamp()`, empresaId: deLaTransaccion.empresa() });
     for (const tanda of enTandas(lineas)) {
       await transaccionEnCurso()
         .insert(lineasDeConteo)

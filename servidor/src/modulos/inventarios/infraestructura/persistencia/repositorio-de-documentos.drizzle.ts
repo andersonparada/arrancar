@@ -82,10 +82,11 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
     }
   }
 
-  async anular(id: string, { motivo, usuarioId, ahora }: AnulacionDeDocumento): Promise<void> {
+  /** `anulado_en` es la hora de la base (`clock_timestamp()`), la misma con que se ordenan `creado_en` y `congelado_en`. */
+  async anular(id: string, { motivo, usuarioId }: AnulacionDeDocumento): Promise<void> {
     await transaccionEnCurso()
       .update(documentos)
-      .set({ estado: 'anulado', anuladoEn: ahora, anuladoPor: usuarioId, motivoDeAnulacion: motivo })
+      .set({ estado: 'anulado', anuladoEn: sql`clock_timestamp()`, anuladoPor: usuarioId, motivoDeAnulacion: motivo })
       .where(eq(documentos.id, id));
   }
 
