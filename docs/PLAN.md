@@ -4919,7 +4919,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   página, con las acciones de cada una y el aviso de referencias pendientes de `dias_sin_referencia`), `GET …/:id`,
   `POST …/:id/{aprobar,rechazar,cancelar,referencia}` y `GET …/reporte` (+ `…/reporte/exportar` para Excel, como el resto de
   reportes; el diseño decía `?formato=xlsx`). Aviso A-9 en la respuesta de solicitar (`avisos`): cuenta a los usuarios
-  activos de la empresa con el permiso (rol, acceso total o directo), sin el solicitante ni el superacceso. Sin migración.
+  activos de la empresa con el permiso (rol, acceso total o directo), sin el solicitante ni el superacceso; la bandeja lo repite (`aprobadores_insuficientes`, uno por pendiente de la página, sin contar a su solicitante). Sin migración.
   Queda: AB-4 (orden `evaluar_aprobacion`), AB-5 (cliente), AB-6 (firmas del comprobante) y AB-7. Pendiente de decidir: una
   nota cuyo concepto pide datos de intereses no puede aprobarse (la solicitud no los guarda).
   Correcciones de revisión: el siguiente cheque de la chequera se bloquea (`for update skip locked`) y `buscar` del cheque
