@@ -32,6 +32,7 @@ export const mapeadorDeMedicion = {
       unidadOriginal: fila.unidadOriginal,
       varasPorLadoDeCuerda: fila.varasPorLadoDeCuerda,
       documento: fila.documento,
+      archivoId: fila.archivoId,
       estado: fila.estado,
       anuladaEn: fila.anuladaEn?.toISOString() ?? null,
       motivoDeAnulacion: fila.motivoDeAnulacion,

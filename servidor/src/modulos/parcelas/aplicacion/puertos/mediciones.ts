@@ -4,10 +4,15 @@ import type { MedicionDto } from '../dto/medicion.dto.js';
 /** Guarda y recupera las mediciones. La seguridad por empresa (RLS) limita lo que se ve. */
 export interface RepositorioMediciones {
   buscar(id: MedicionId): Promise<Medicion | null>;
+  /** Como `buscar`, pero bloquea la fila hasta el fin de la transacción: así dos subidas del plano no se cruzan. */
+  buscarBloqueando(id: MedicionId): Promise<Medicion | null>;
   agregar(medicion: Medicion): Promise<void>;
   guardar(medicion: Medicion): Promise<void>;
-  /** Quita las mediciones anuladas de una parcela que se elimina (quedan en la auditoría). */
-  eliminarAnuladasDe(parcelaId: string): Promise<void>;
+  /**
+   * Quita las mediciones anuladas de una parcela que se elimina (quedan en la auditoría) y devuelve los archivos de sus
+   * planos, para borrarlos.
+   */
+  eliminarAnuladasDe(parcelaId: string): Promise<string[]>;
 }
 
 /** La superficie que vale hoy en una parcela: la de la medición vigente más reciente. */

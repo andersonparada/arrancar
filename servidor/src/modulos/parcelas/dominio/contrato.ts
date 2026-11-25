@@ -15,6 +15,8 @@ export interface PropiedadesDeContrato extends DatosDeContrato {
   anioDeNumero: number;
   /** El nombre de la contraparte como estaba al registrar. */
   contraparte: string;
+  /** El documento escaneado (`core.archivos`, recurso `parcelas.contratos`); no es parte de lo que se edita. */
+  archivoId: string | null;
   estado: EstadoDeContrato;
   fechaDeTerminacion: string | null;
   motivoDeTerminacion: string | null;
@@ -51,6 +53,7 @@ export class Contrato extends Entidad<ContratoId> {
       numero: contexto.numero,
       anioDeNumero: contexto.anioDeNumero,
       contraparte,
+      archivoId: null,
       estado: 'vigente',
       fechaDeTerminacion: null,
       motivoDeTerminacion: null,
@@ -109,6 +112,18 @@ export class Contrato extends Entidad<ContratoId> {
       anuladoPor: anulacion.usuarioId,
       motivoDeAnulacion: textoObligatorio(anulacion.motivo, 'Motivo', 300),
     };
+  }
+
+  /**
+   * Pone el documento escaneado del contrato y devuelve el archivo que había, para borrarlo. Un contrato terminado
+   * todavía admite su documento; uno anulado (registrado por error) no.
+   * @throws ContratoNoVigente si está anulado.
+   */
+  adjuntarDocumento(archivoId: string): string | null {
+    if (this.propiedades.estado === 'anulado') throw new ContratoNoVigente();
+    const anterior = this.propiedades.archivoId;
+    this.propiedades = { ...this.propiedades, archivoId };
+    return anterior;
   }
 
   instantanea(): Readonly<PropiedadesDeContrato> {

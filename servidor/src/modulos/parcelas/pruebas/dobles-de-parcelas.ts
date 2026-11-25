@@ -104,6 +104,10 @@ export class MedicionesEnMemoria implements RepositorioMediciones, ConsultasMedi
     return this.registros.get(id.valor) ?? null;
   }
 
+  async buscarBloqueando(id: MedicionId): Promise<Medicion | null> {
+    return this.buscar(id);
+  }
+
   async agregar(medicion: Medicion): Promise<void> {
     this.registros.set(medicion.id.valor, medicion);
   }
@@ -112,11 +116,15 @@ export class MedicionesEnMemoria implements RepositorioMediciones, ConsultasMedi
     this.registros.set(medicion.id.valor, medicion);
   }
 
-  async eliminarAnuladasDe(parcelaId: string): Promise<void> {
+  async eliminarAnuladasDe(parcelaId: string): Promise<string[]> {
+    const archivos: string[] = [];
     for (const [id, medicion] of this.registros) {
-      const { parcelaId: deLaMedicion, estado } = medicion.instantanea();
-      if (deLaMedicion === parcelaId && estado === 'anulada') this.registros.delete(id);
+      const { parcelaId: deLaMedicion, estado, archivoId } = medicion.instantanea();
+      if (deLaMedicion !== parcelaId || estado !== 'anulada') continue;
+      this.registros.delete(id);
+      if (archivoId) archivos.push(archivoId);
     }
+    return archivos;
   }
 
   async listar(parcelaId: string): Promise<MedicionDto[]> {
@@ -154,7 +162,7 @@ export class MedicionesEnMemoria implements RepositorioMediciones, ConsultasMedi
   }
 
   private aDto(medicion: Medicion): MedicionDto {
-    const { id, empresaId, archivoId, anuladaPor, anuladaEn, ...datos } = medicion.instantanea();
+    const { id, empresaId, anuladaPor, anuladaEn, ...datos } = medicion.instantanea();
     return { ...datos, id: id.valor, anuladaEn: anuladaEn?.toISOString() ?? null };
   }
 }

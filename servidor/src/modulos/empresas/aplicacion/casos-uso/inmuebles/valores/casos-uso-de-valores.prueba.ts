@@ -8,6 +8,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { DocumentosEnMemoria } from '../../../../../core/compartido/pruebas/documentos-en-memoria.js';
 import { Inmueble } from '../../../../dominio/inmueble.js';
 import { Identificador } from '../../../../../core/compartido/dominio/identificador.js';
 import { ValorDeInmuebleInvalido, ValorDeInmuebleRepetido } from '../../../../dominio/valor-de-inmueble.js';
@@ -87,6 +88,7 @@ async function armar() {
     consultas: valores,
     avisos,
     auditoria,
+    documentos: new DocumentosEnMemoria(),
   };
   return {
     registrar: new RegistrarValorDeInmueble(dependencias),

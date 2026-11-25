@@ -17,6 +17,10 @@ export class InmueblesEnMemoria implements RepositorioInmuebles, ConsultasInmueb
     return this.registros.get(id.valor) ?? null;
   }
 
+  async buscarBloqueando(id: InmuebleId): Promise<Inmueble | null> {
+    return this.buscar(id);
+  }
+
   async agregar(inmueble: Inmueble): Promise<void> {
     this.registros.set(inmueble.id.valor, inmueble);
   }

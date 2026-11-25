@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, index, unique, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { check, foreignKey, index, unique, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { textoRecortado } from '../../../core/base-datos/restricciones.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 
@@ -18,6 +18,7 @@ type Columnas = Record<
   | 'iusiACargoDe'
   | 'tipoDeDocumento'
   | 'documento'
+  | 'archivoId'
   | 'inscrito'
   | 'fechaDeInscripcion'
   | 'datosDeInscripcion'
@@ -42,6 +43,9 @@ export function llavesEIndicesDeContrato(t: Columnas) {
     unique('contratos_id_empresa_unico').on(t.id, t.empresaId),
     unique('contratos_id_empresa_localidad_unico').on(t.id, t.empresaId, t.localidadId),
     unique('contratos_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
+    uniqueIndex('contratos_archivo_unico')
+      .on(t.archivoId)
+      .where(sql`${t.archivoId} is not null`),
     index('contratos_estado_fin_idx').on(t.empresaId, t.estado, t.fechaDeFin),
     index('contratos_localidad_idx').on(t.localidadId),
     index('contratos_contraparte_idx').on(t.contraparteId),

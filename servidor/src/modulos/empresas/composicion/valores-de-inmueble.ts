@@ -13,6 +13,7 @@ import { RepositorioValoresDeInmuebleDrizzle } from '../infraestructura/persiste
 export const dependenciasDeValores = (): DependenciasDeValores => ({
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   auditoria: dependenciasCompartidas().auditoria,
+  documentos: dependenciasCompartidas().documentos,
   inmuebles: new RepositorioInmueblesDrizzle(),
   repositorio: new RepositorioValoresDeInmuebleDrizzle(),
   consultas: new ConsultasValoresDeInmuebleDrizzle(),

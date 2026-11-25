@@ -1,4 +1,5 @@
 import { boolean, char, date, integer, numeric, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -22,7 +23,7 @@ import { reglasDeRentaDeContrato } from './renta-de-contratos.restricciones.js';
  * Los contratos de tenencia (arrendamiento, usufructo, comodato, aparcería) sobre parcelas de una localidad. Además
  * de la seguridad por empresa (RLS), cada usuario solo ve los de las localidades que ve (así el alcance también
  * protege los montos). Nunca se borran con historia: se terminan o se anulan. El aviso de inscripción se calcula, no se
- * guarda (`dominio/aviso-de-inscripcion.ts`). El archivo del documento llega con el paso de archivos.
+ * guarda (`dominio/aviso-de-inscripcion.ts`). El archivo del documento (`archivo_id`) es del recurso `parcelas.contratos`.
  */
 export const contratos = esquemaParcelas.table(
   'contratos',
@@ -61,6 +62,7 @@ export const contratos = esquemaParcelas.table(
     iusiACargoDe: text().$type<QuienPagaElIusi>().notNull().default('arrendador'),
     tipoDeDocumento: text().$type<TipoDeDocumentoDeContrato>(),
     documento: text(),
+    archivoId: uuid().references(() => archivos.id),
     inscrito: boolean().notNull().default(false),
     fechaDeInscripcion: date({ mode: 'string' }),
     datosDeInscripcion: text(),

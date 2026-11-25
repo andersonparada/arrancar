@@ -9,7 +9,7 @@ export class EliminarContrato {
 
   /**
    * Elimina un contrato vigente cargado por error, con sus parcelas y los usos cedidos que abrió; en la auditoría queda
-   * como estaba. Uno terminado o anulado es historia: se conserva. Con cuotas documentadas o vencidas sin documentar
+   * como estaba, y su documento escaneado se borra. Uno terminado o anulado es historia: se conserva. Con cuotas documentadas o vencidas sin documentar
    * tampoco se elimina: se anula.
    * @throws ContratoConCuotasDocumentadas o ContratoConCuotasVencidas si el calendario ya tiene historia.
    * @throws RecursoNoEncontrado si no existe o el operador no lo ve.
@@ -17,7 +17,7 @@ export class EliminarContrato {
    * @throws ErrorEsperado de un módulo de rubro si no deja quitar el uso cedido.
    */
   ejecutar(operador: Operador, contratoId: string): Promise<void> {
-    const { unidadDeTrabajo, contratos, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, contratos, auditoria, documentos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const contrato = await contratoExistente(contratos, contratoId);
       if (contrato.instantanea().estado !== 'vigente') throw new ContratoNoVigente();
@@ -25,6 +25,8 @@ export class EliminarContrato {
       const anterior = await contratoParaAuditar(this.dependencias, contratoId);
       await quitarLosUsosDelContrato(this.dependencias, operador, contratoId);
       await contratos.eliminar(contrato);
+      const { archivoId } = contrato.instantanea();
+      if (archivoId) await documentos.eliminar(archivoId, RECURSO_DE_CONTRATOS);
       await auditoria.registrar({
         recurso: RECURSO_DE_CONTRATOS,
         registroId: contratoId,

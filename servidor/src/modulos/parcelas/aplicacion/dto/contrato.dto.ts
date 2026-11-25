@@ -48,6 +48,8 @@ export interface ContratoDto {
   iusiACargoDe: QuienPagaElIusi;
   tipoDeDocumento: TipoDeDocumentoDeContrato | null;
   documento: string | null;
+  /** El documento escaneado, si ya se subió: solo se abre por la ruta del contrato. */
+  archivoId: string | null;
   inscrito: boolean;
   fechaDeInscripcion: string | null;
   datosDeInscripcion: string | null;

@@ -4,6 +4,10 @@ import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { AnularContrato } from '../aplicacion/casos-uso/contratos/anular-contrato.js';
 import type { DependenciasDeContratos } from '../aplicacion/casos-uso/contratos/dependencias-de-contratos.js';
+import {
+  AbrirDocumentoDeContrato,
+  SubirDocumentoDeContrato,
+} from '../aplicacion/casos-uso/contratos/documento-del-contrato.js';
 import { EditarContrato } from '../aplicacion/casos-uso/contratos/editar-contrato.js';
 import { EliminarContrato } from '../aplicacion/casos-uso/contratos/eliminar-contrato.js';
 import { ListarContratos } from '../aplicacion/casos-uso/contratos/listar-contratos.js';
@@ -63,6 +67,8 @@ export function rutasDeContratos(base: DependenciasDeParcelas) {
     terminar: new TerminarContrato(dependencias),
     anular: new AnularContrato(dependencias),
     eliminar: new EliminarContrato(dependencias),
+    subirDocumento: new SubirDocumentoDeContrato(dependencias),
+    abrirDocumento: new AbrirDocumentoDeContrato(dependencias),
   });
   return rutasContratos(controlador, intercambioDeContratos(dependencias, registrar));
 }

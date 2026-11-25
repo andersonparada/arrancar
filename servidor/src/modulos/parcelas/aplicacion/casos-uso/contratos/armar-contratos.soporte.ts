@@ -136,6 +136,8 @@ export async function armarCasosDeContratos() {
   return {
     casos,
     auditoria,
+    documentos: memoria.documentos,
+    mediciones,
     avisos,
     eventos: memoria.publicadorDeEventos,
     usos: memoria.usos,

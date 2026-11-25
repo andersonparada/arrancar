@@ -3,6 +3,7 @@ import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { rutasDelModulo } from '../../core/modulos-sistema/rutas-del-modulo.js';
+import { AbrirPlanoDeMedicion, SubirPlanoDeMedicion } from '../aplicacion/casos-uso/mediciones/archivo-de-medicion.js';
 import { AnularMedicion } from '../aplicacion/casos-uso/mediciones/anular-medicion.js';
 import { RegistrarMedicion } from '../aplicacion/casos-uso/mediciones/registrar-medicion.js';
 import { ActualizarParcela } from '../aplicacion/casos-uso/parcelas/actualizar-parcela.js';
@@ -45,6 +46,7 @@ import { rutasDeUsos } from './usos.js';
 export const dependenciasDeParcelas = () => ({
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   auditoria: dependenciasCompartidas().auditoria,
+  documentos: dependenciasCompartidas().documentos,
   reloj: dependenciasCompartidas().reloj,
   publicadorDeEventos: dependenciasCompartidas().publicadorDeEventos,
   repositorio: new RepositorioParcelasDrizzle(),
@@ -88,7 +90,12 @@ function intercambioDeParcelas(casos: ReturnType<typeof casosDeUso>, dependencia
 }
 
 function casosDeMediciones(dependencias: Dependencias) {
-  return { registrar: new RegistrarMedicion(dependencias), anular: new AnularMedicion(dependencias) };
+  return {
+    registrar: new RegistrarMedicion(dependencias),
+    anular: new AnularMedicion(dependencias),
+    subirPlano: new SubirPlanoDeMedicion(dependencias),
+    abrirPlano: new AbrirPlanoDeMedicion(dependencias),
+  };
 }
 
 /** Raíz de composición de las parcelas, sus mediciones y sus usos: el único lugar donde se eligen las implementaciones concretas. */

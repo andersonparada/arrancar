@@ -1,4 +1,5 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -26,6 +27,8 @@ export interface DependenciasDeParcelas {
   avisos: AvisosDeParcela;
   reloj: Reloj;
   auditoria: Auditoria;
+  /** Para guardar y borrar los archivos de las mediciones y de los contratos (siempre del recurso de su dueño). */
+  documentos: DocumentosProtegidos;
   /** Publica dentro de la unidad de trabajo: si la operación se deshace (un ensayo de importación), no queda nada. */
   publicadorDeEventos: PublicadorEventos;
 }

@@ -12,6 +12,7 @@ import {
   ListarInmueblesConValores,
 } from '../aplicacion/casos-uso/inmuebles/inmuebles-en-excel.js';
 import { ConsultasValoresDeInmuebleDrizzle } from '../infraestructura/persistencia/consultas-valores-de-inmueble.drizzle.js';
+import { rutasDeArchivosDeInmuebles } from './archivos-de-inmueble.js';
 import { casosDeUsoDeValores, dependenciasDeValores, rutasDeValoresDeInmueble } from './valores-de-inmueble.js';
 import { ActualizarInmueble } from '../aplicacion/casos-uso/inmuebles/actualizar-inmueble.js';
 import { CrearInmueble } from '../aplicacion/casos-uso/inmuebles/crear-inmueble.js';
@@ -28,6 +29,7 @@ import { RepositorioInmueblesDrizzle } from '../infraestructura/persistencia/rep
 const dependenciasDeInmuebles = () => ({
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   auditoria: dependenciasCompartidas().auditoria,
+  documentos: dependenciasCompartidas().documentos,
   repositorio: new RepositorioInmueblesDrizzle(),
   consultas: new ConsultasInmueblesDrizzle(),
   valores: new ConsultasValoresDeInmuebleDrizzle(),
@@ -75,5 +77,6 @@ export function rutasDeInmuebles() {
   return rutasDelModulo([
     rutasInmuebles(new InmueblesControlador(casos), intercambioDeInmuebles(casos, dependencias)),
     rutasDeValoresDeInmueble(),
+    rutasDeArchivosDeInmuebles(),
   ]);
 }

@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { limitarSubidas } from '../../core/archivos/http/limite-de-subidas.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { ContratosControlador } from './contratos.controlador.js';
@@ -55,6 +56,21 @@ function rutasDeCierre(app: Aplicacion, controlador: ContratosControlador) {
   });
 }
 
+/** El documento del contrato (PDF o foto): se sube con `contratos.editar` y su límite por minuto, y se abre con `ver`. */
+function rutasDelDocumento(app: Aplicacion, controlador: ContratosControlador) {
+  const ruta = `${RUTA}/:contratoId/documento`;
+  app.post(ruta, {
+    schema: { ...conId, consumes: ['multipart/form-data'] },
+    preHandler: [proteger({ permiso: 'parcelas.contratos.editar' }), limitarSubidas(app)],
+    handler: controlador.subirDocumento,
+  });
+  app.get(ruta, {
+    schema: conId,
+    preHandler: proteger({ permiso: 'parcelas.contratos.ver' }),
+    handler: controlador.abrirDocumento,
+  });
+}
+
 export function rutasContratos(
   controlador: ContratosControlador,
   intercambio: OpcionesDeIntercambio['intercambio'],
@@ -72,5 +88,6 @@ export function rutasContratos(
     app.get(`${RUTA}/:contratoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeRegistro(app, controlador);
     rutasDeCierre(app, controlador);
+    rutasDelDocumento(app, controlador);
   };
 }

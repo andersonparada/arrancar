@@ -5337,3 +5337,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   día de vencimiento ya pasó dentro del primer período, vence el mes siguiente; sin día, vence el primer día de lo que cubre. **Pendiente:**
   la respuesta a `empresas.revisar_cierre_de_carga` con los mensajes de C-7 (PA-18); un evento al extender el calendario;
   las pantallas (PA-4c).
+- **2026-11-24 — Parcelas PA-AR: archivos del inmueble, del valor, de la medición y del contrato (servidor).** Pieza común nueva en
+  `core/compartido`: `AdjuntadorDeDocumento` (tres tiempos: falla rápido, `revisar` con qpdf fuera de toda transacción, y una unidad que
+  bloquea el registro, guarda con `guardarRevisado`, borra el archivo anterior y audita `adjuntar` con `habiaArchivo`),
+  `abrirDocumentoAdjunto`, `enviarDocumento` (cabeceras seguras, nombre armado por el servidor) y el doble `DocumentosEnMemoria`. Cada
+  archivo es del recurso de su dueño (`recurso_dueno`) y solo se abre por la ruta del módulo, con `limitarSubidas` al subir. **Empresas**
+  (migración `0016_pa_ar_escritura_del_inmueble`): `inmuebles.escritura_archivo_id` con único parcial; `POST|GET
+  /empresas/inmuebles/:id/escritura` y `POST|GET /empresas/inmuebles/:id/valores/:valorId/documento` (el valor no se edita: solo se le
+  adjunta su documento; la columna ya existía de PA-0b); subir pide `empresas.inmuebles.editar`, abrir `.ver`; eliminar el valor o el
+  inmueble borra sus archivos. **Parcelas** (migración `0005_pa_ar_documento_del_contrato`): `contratos.archivo_id` con único parcial;
+  `POST|GET /parcelas/mediciones/:id/archivo` (sube `mediciones.crear`, abre `parcelas.ver`) y `POST|GET /parcelas/contratos/:id/documento`
+  (sube `contratos.editar`, abre `contratos.ver`); eliminar un contrato vigente o una parcela con mediciones anuladas borra sus archivos
+  (`eliminarAnuladasDe` ahora devuelve los ids). **Decisiones:** la medición anulada conserva su plano pero no recibe otro
+  (`medicion_ya_anulada`); el contrato terminado todavía admite su documento y el anulado no (`contrato_no_vigente`), porque el diseño no
+  lo dice; no hay ruta para quitar un archivo, solo reemplazarlo; los DTO traen el id del archivo (no sirve fuera de la ruta del dueño).
+  **Pendiente:** la revisión de `seguridad` (§18) y las pantallas (PA-ARc).

@@ -6,6 +6,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { DocumentosEnMemoria } from '../../../../core/compartido/pruebas/documentos-en-memoria.js';
 import { InmuebleInvalido } from '../../../dominio/inmueble.js';
 import { InmueblesEnMemoria } from '../../../pruebas/dobles-de-inmuebles.js';
 import { ValoresDeInmuebleEnMemoria } from '../../../pruebas/dobles-de-valores-de-inmueble.js';
@@ -60,6 +61,7 @@ function casosDeUso() {
     consultas: registros,
     valores: new ValoresDeInmuebleEnMemoria(),
     auditoria,
+    documentos: new DocumentosEnMemoria(),
   };
   return {
     listar: new ListarInmuebles(dependencias),

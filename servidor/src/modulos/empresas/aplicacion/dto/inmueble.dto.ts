@@ -26,8 +26,10 @@ export interface InmuebleDto {
   localidadId: string | null;
   observaciones: string | null;
   activo: boolean;
+  /** La escritura escaneada, si ya se subió: solo se abre por la ruta del inmueble. */
+  escrituraArchivoId: string | null;
   localidadNombre: string | null;
 }
 
 /** Lo que se recibe para registrar o cambiar un inmueble, ya validado en su forma. */
-export type SolicitudDeInmueble = Omit<InmuebleDto, 'id' | 'localidadNombre' | 'activo'>;
+export type SolicitudDeInmueble = Omit<InmuebleDto, 'id' | 'localidadNombre' | 'activo' | 'escrituraArchivoId'>;

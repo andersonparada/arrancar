@@ -1,3 +1,4 @@
+import { DocumentosEnMemoria } from '../../core/compartido/pruebas/documentos-en-memoria.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import { PublicadorEventosEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import type { UsoDto } from '../aplicacion/dto/uso.dto.js';
@@ -59,8 +60,13 @@ export class UsosEnMemoria implements RepositorioUsos, ConsultasUsos {
   }
 }
 
-/** Lo que los casos de uso de las parcelas necesitan de los usos y de los eventos, en memoria. */
+/** Lo que los casos de uso de las parcelas necesitan de los usos, los eventos y los documentos, en memoria. */
 export function usosYEventosEnMemoria() {
   const usos = new UsosEnMemoria();
-  return { usos, consultasDeUsos: usos, publicadorDeEventos: new PublicadorEventosEnMemoria() };
+  return {
+    usos,
+    consultasDeUsos: usos,
+    publicadorDeEventos: new PublicadorEventosEnMemoria(),
+    documentos: new DocumentosEnMemoria(),
+  };
 }

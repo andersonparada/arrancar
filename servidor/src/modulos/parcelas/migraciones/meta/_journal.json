@@ -36,6 +36,13 @@
       "when": 1795580292946,
       "tag": "0004_pa4_cuotas_de_renta",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795583415548,
+      "tag": "0005_pa_ar_documento_del_contrato",
+      "breakpoints": true
     }
   ]
 }

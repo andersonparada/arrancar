@@ -13,6 +13,8 @@ export interface MedicionDto {
   unidadOriginal: UnidadDeSuperficie;
   varasPorLadoDeCuerda: number | null;
   documento: string | null;
+  /** El plano escaneado, si ya se subió: solo se abre por la ruta de la medición. */
+  archivoId: string | null;
   estado: 'vigente' | 'anulada';
   anuladaEn: string | null;
   motivoDeAnulacion: string | null;
