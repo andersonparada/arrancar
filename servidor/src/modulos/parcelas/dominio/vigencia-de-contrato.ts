@@ -9,13 +9,15 @@ export interface ContratoParaVigencia {
   estado: EstadoDeContrato;
   fechaDeInicio: string;
   fechaDeFin: string | null;
+  /** Con prórroga, la fecha de fin no cierra el contrato: sigue rigiendo mientras esté vigente. */
+  prorrogaAutomatica: boolean;
   fechaDeTerminacion: string | null;
 }
 
-/** El último día en que el contrato rigió (nulo si no tiene fin): la terminación anticipada manda sobre el fin pactado. */
+/** El último día en que el contrato rigió (nulo si no tiene fin o se prorroga solo): la terminación anticipada manda sobre el fin pactado. */
 export function ultimoDiaDelContrato(contrato: ContratoParaVigencia): string | null {
   if (contrato.estado === 'terminado' && contrato.fechaDeTerminacion) return contrato.fechaDeTerminacion;
-  return contrato.fechaDeFin;
+  return contrato.prorrogaAutomatica ? null : contrato.fechaDeFin;
 }
 
 /** Un contrato anulado nunca rigió; los demás rigen entre su inicio y su último día, ambos incluidos. */
@@ -25,9 +27,9 @@ export function contratoVigenteEn(contrato: ContratoParaVigencia, fecha: string)
   return contrato.fechaDeInicio <= fecha && (ultimo === null || ultimo >= fecha);
 }
 
-/** Si el contrato sigue su curso y su último día cae dentro de los próximos `DIAS_PARA_VENCER` días. */
+/** Si el contrato sigue su curso, no se prorroga solo y su último día cae dentro de los próximos `DIAS_PARA_VENCER` días. */
 export function venceProntoEn(contrato: ContratoParaVigencia, fecha: string): boolean {
-  if (contrato.estado !== 'vigente' || contrato.fechaDeFin === null) return false;
+  if (contrato.estado !== 'vigente' || contrato.fechaDeFin === null || contrato.prorrogaAutomatica) return false;
   const limite = new Date(`${fecha}T00:00:00Z`);
   limite.setUTCDate(limite.getUTCDate() + DIAS_PARA_VENCER);
   return contrato.fechaDeFin >= fecha && contrato.fechaDeFin <= limite.toISOString().slice(0, 10);

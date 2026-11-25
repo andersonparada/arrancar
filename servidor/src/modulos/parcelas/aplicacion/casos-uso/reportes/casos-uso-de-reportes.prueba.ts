@@ -113,6 +113,17 @@ describe('reporte de contratos de tenencia', () => {
     expect((await reporte.ejecutar(operador, { fecha: '2026-04-01' })).filas).toHaveLength(0);
   });
 
+  it('un contrato con prórroga automática sigue en el reporte pasada su fecha de fin y no vence pronto', async () => {
+    const prorrogado = contrato({ fechaDeInicio: '2023-01-01', fechaDeFin: '2025-12-31', prorrogaAutomatica: true });
+    const reporte = new ReporteDeContratos(armar({ contratos: [prorrogado] }));
+
+    const enNoviembre2026 = await reporte.ejecutar(operador, { fecha: '2026-11-25' });
+    const enNoviembre2025 = await reporte.ejecutar(operador, { fecha: '2025-11-25' });
+
+    expect(enNoviembre2026.filas).toHaveLength(1);
+    expect(enNoviembre2025.filas[0]).toMatchObject({ vencePronto: false });
+  });
+
   it('avisa si el operador solo ve las localidades asignadas', async () => {
     const reporte = new ReporteDeContratos(armar({ alcanceLimitado: true }));
 
@@ -177,7 +188,9 @@ describe('reporte de inmuebles y valores', () => {
   };
 
   it('calcula la antigüedad en meses completos, toma la categoría de la matrícula y deja vacía la serie que falta', async () => {
-    const reporte = await new ReporteDeInmueblesYValores(armar({ inmuebles: [inmueble] })).ejecutar(operador, {});
+    const reporte = await new ReporteDeInmueblesYValores(armar({ inmuebles: [inmueble] })).ejecutar(operador, {
+      verContratos: true,
+    });
 
     expect(reporte.filas[0]).toMatchObject({
       matricula: '',
@@ -187,5 +200,30 @@ describe('reporte de inmuebles y valores', () => {
       pagadoresDelIusi: [],
     });
     expect(reporte.filas[0]?.valorDeMatriculaFiscal).not.toHaveProperty('categoriaIusi');
+  });
+
+  it('sin permiso de ver contratos no consulta ni muestra quién paga el IUSI', async () => {
+    const dependencias = armar({ inmuebles: [inmueble] });
+    const lecturas = dependencias.lecturasDeTenencia as unknown as { pagadoresDelIusi: () => Promise<unknown[]> };
+    lecturas.pagadoresDelIusi = async () => [
+      {
+        inmuebleId: inmueble.inmuebleId,
+        contratoNumero: 1,
+        contratoAnio: 2026,
+        clase: 'arrendamiento',
+        lado: 'recibido',
+        contraparte: 'Don Pedro',
+        iusiACargoDe: 'arrendador',
+        estado: 'vigente',
+        fechaDeInicio: '2026-01-01',
+        fechaDeFin: null,
+        prorrogaAutomatica: false,
+        fechaDeTerminacion: null,
+      },
+    ];
+    const reporte = new ReporteDeInmueblesYValores(dependencias);
+
+    expect((await reporte.ejecutar(operador, {})).filas[0]?.pagadoresDelIusi).toEqual([]);
+    expect((await reporte.ejecutar(operador, { verContratos: true })).filas[0]?.pagadoresDelIusi).toHaveLength(1);
   });
 });

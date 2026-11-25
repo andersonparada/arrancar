@@ -46,6 +46,7 @@ type FilaDePagador = {
   estado: PagadorDelIusiGuardado['estado'];
   fecha_de_inicio: string;
   fecha_de_fin: string | null;
+  prorroga_automatica: boolean;
   fecha_de_terminacion: string | null;
 };
 
@@ -122,7 +123,7 @@ export class LecturasDeReportesDeTenenciaDrizzle implements LecturasDeReportesDe
   async pagadoresDelIusi(): Promise<PagadorDelIusiGuardado[]> {
     const { rows } = await transaccionEnCurso().execute<FilaDePagador>(sql`
       select distinct pi.inmueble_id, c.numero, c.anio_de_numero, c.clase, c.lado, c.contraparte, c.iusi_a_cargo_de,
-             c.estado, c.fecha_de_inicio::text as fecha_de_inicio, c.fecha_de_fin::text as fecha_de_fin,
+             c.estado, c.fecha_de_inicio::text as fecha_de_inicio, c.fecha_de_fin::text as fecha_de_fin, c.prorroga_automatica,
              c.fecha_de_terminacion::text as fecha_de_terminacion
         from parcelas.parcelas_de_inmuebles pi
         join parcelas.parcelas_de_contratos pc on pc.parcela_id = pi.parcela_id
@@ -139,6 +140,7 @@ export class LecturasDeReportesDeTenenciaDrizzle implements LecturasDeReportesDe
       estado: fila.estado,
       fechaDeInicio: fila.fecha_de_inicio,
       fechaDeFin: fila.fecha_de_fin,
+      prorrogaAutomatica: fila.prorroga_automatica,
       fechaDeTerminacion: fila.fecha_de_terminacion,
     }));
   }

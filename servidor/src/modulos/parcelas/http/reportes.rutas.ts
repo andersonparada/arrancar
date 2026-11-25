@@ -1,4 +1,6 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { ReportesControlador } from './reportes.controlador.js';
@@ -12,6 +14,17 @@ import {
 } from './reportes.esquemas-http.js';
 
 export type Intercambio = OpcionesDeIntercambio['intercambio'];
+
+/** Marca en el filtro (ya validado) si quien pide puede ver contratos: el cliente no puede ponerlo por su cuenta. */
+async function marcarSiVeContratos(solicitud: FastifyRequest): Promise<void> {
+  const filtro = solicitud.query as { verContratos?: boolean };
+  filtro.verContratos = contextoDe(solicitud).permisos.has('parcelas.contratos.ver');
+}
+
+function agregarGuardias(hijo: FastifyInstance, reporte: (typeof REPORTES)[number]): void {
+  if ('ademas' in reporte) hijo.addHook('preHandler', proteger({ permiso: reporte.ademas }));
+  if (reporte.clave === 'inmueblesYValores') hijo.addHook('preHandler', marcarSiVeContratos);
+}
 
 const PREFIJO = '/parcelas/reportes';
 const tags = ['Parcelas'];
@@ -56,7 +69,7 @@ export function rutasDeReportes(
   return async (app) => {
     for (const reporte of REPORTES) {
       await app.register(async (hijo) => {
-        if ('ademas' in reporte) hijo.addHook('preHandler', proteger({ permiso: reporte.ademas }));
+        agregarGuardias(hijo, reporte);
         const completa = `${PREFIJO}/${reporte.ruta}`;
         hijo.get(completa, {
           schema: { tags, querystring: reporte.filtro },

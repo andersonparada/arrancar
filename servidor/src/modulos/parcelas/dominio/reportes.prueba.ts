@@ -88,6 +88,7 @@ const contrato = (extra: Partial<ContratoParaVigencia>): ContratoParaVigencia =>
   estado: 'vigente',
   fechaDeInicio: '2026-01-01',
   fechaDeFin: '2026-12-31',
+  prorrogaAutomatica: false,
   fechaDeTerminacion: null,
   ...extra,
 });

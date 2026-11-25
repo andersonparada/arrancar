@@ -18,6 +18,8 @@ export interface FiltroDeInmueblesYValores {
   fecha?: string;
   titularidad?: 'propia' | 'copropiedad' | 'de_tercero';
   localidadId?: string;
+  /** Los contratos que pagan el IUSI se muestran solo a quien puede ver contratos; sin esto, la lista va vacía. */
+  verContratos?: boolean;
 }
 
 const NOMBRES_DE_REGISTRO = { general: 'Registro General', segundo: 'Segundo Registro' } as const;
@@ -63,8 +65,12 @@ export class ReporteDeInmueblesYValores {
     const { unidadDeTrabajo, lecturasDeTenencia, lecturasDeParcelas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const fecha = await fechaOHoy(this.dependencias, operador, filtro.fecha);
-      const inmuebles = await lecturasDeTenencia.inmueblesConValores({ ...filtro, fecha });
-      const pagadores = await lecturasDeTenencia.pagadoresDelIusi();
+      const inmuebles = await lecturasDeTenencia.inmueblesConValores({
+        fecha,
+        titularidad: filtro.titularidad,
+        localidadId: filtro.localidadId,
+      });
+      const pagadores = filtro.verContratos ? await lecturasDeTenencia.pagadoresDelIusi() : [];
       return {
         soloLocalidadesAsignadas: await lecturasDeParcelas.alcanceLimitado(),
         fecha,

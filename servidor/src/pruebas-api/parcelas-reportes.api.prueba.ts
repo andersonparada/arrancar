@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { filasDeExcel } from './soporte/apertura-por-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import {
   RUTA_DE_PARCELAS,
   crearLocalidadDePrueba,
@@ -154,6 +154,24 @@ describe('reportes de parcelas por API', () => {
     const sinValores = await leer('inmuebles-y-valores?fecha=2025-01-01');
     expect(sinValores.filas[0]).toMatchObject({ valorDeMatriculaFiscal: null, valorDeCatastroMunicipal: null });
     expect(sinValores.filas[0].pagadoresDelIusi).toEqual([]);
+  });
+
+  it('sin permiso de ver contratos, inmuebles y valores no trae quién paga el IUSI, ni en pantalla ni en el Excel', async () => {
+    const sinContratos = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Sin',
+      apellidos: 'Contratos',
+      permisos: ['parcelas.reportes.ver', 'parcelas.reportes.exportar', 'empresas.inmuebles.ver'],
+    });
+
+    const pantalla = await sinContratos.get(`${REPORTES}/inmuebles-y-valores?fecha=2026-07-01`);
+    const excel = await sinContratos.get(`${REPORTES}/inmuebles-y-valores/exportar?fecha=2026-07-01`);
+
+    expect(pantalla.estado).toBe(200);
+    const fila = pantalla.cuerpo.filas.find((f: { inmuebleId: string }) => f.inmuebleId === inmuebleId);
+    expect(fila.pagadoresDelIusi).toEqual([]);
+    const texto = JSON.stringify(await filasDeExcel(excel.cuerpo as Buffer));
+    expect(texto).toContain('Finca de reportes');
+    expect(texto).not.toContain('Arrendador de Reportes');
   });
 
   it('las parcelas sin inmueble o sin medición salen en el control de datos incompletos', async () => {
