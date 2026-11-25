@@ -9,6 +9,11 @@ import PestanasDeParcela from '../componentes/parcelas/PestanasDeParcela.vue';
 import MedicionesDeLaParcela from '../componentes/mediciones/MedicionesDeLaParcela.vue';
 import VentanaDeAnulacionDeMedicion from '../componentes/mediciones/VentanaDeAnulacionDeMedicion.vue';
 import VentanaDeMedicion from '../componentes/mediciones/VentanaDeMedicion.vue';
+import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
+import UsosDeLaParcela from '../componentes/usos/UsosDeLaParcela.vue';
+import VentanaDeCierreDeUso from '../componentes/usos/VentanaDeCierreDeUso.vue';
+import VentanaDeUso from '../componentes/usos/VentanaDeUso.vue';
+import { usoVigente } from '../composables/usos/edicion-de-uso';
 import { PESTANAS_DE_PARCELA, usarFichaDeParcela } from '../composables/parcelas/usar-ficha-de-parcela';
 import { VENTANAS_PARCELAS } from '../textos';
 
@@ -16,7 +21,7 @@ const props = defineProps<{ parcelaId: string }>();
 
 const ventana = VENTANAS_PARCELAS.parcelas;
 const ficha = usarFichaDeParcela(props.parcelaId);
-const { registro, cargando, pestana, mediciones } = ficha;
+const { registro, cargando, pestana, mediciones, usos } = ficha;
 const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.parcelas' } };
 </script>
 
@@ -61,6 +66,14 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.pa
         @registrar="mediciones.abrir"
         @anular="mediciones.pedirAnulacion"
       />
+      <UsosDeLaParcela
+        v-else-if="pestana === 'usos'"
+        :usos="registro.usos"
+        @cambiar="usos.abrir"
+        @cerrar="usos.pedirCierre"
+        @eliminar="usos.eliminar"
+        @importar="usos.intercambio.abrir"
+      />
       <InmueblesDeLaParcela v-else :inmuebles="registro.inmuebles" :mostrar="ficha.mostrar" @editar="ficha.editar" />
     </div>
 
@@ -78,6 +91,29 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.pa
       :enviando="mediciones.anulandoEnviando.value"
       @cerrar="mediciones.anulacion.value.abierta = false"
       @anular="mediciones.anular"
+    />
+    <VentanaDeUso
+      v-model="usos.edicion.value"
+      :errores="usos.errores.value"
+      :enviando="usos.enviando.value"
+      :vigente="usoVigente(registro.usos)"
+      @cerrar="usos.edicion.value.abierta = false"
+      @guardar="usos.guardar"
+    />
+    <VentanaDeCierreDeUso
+      v-model="usos.cierre.value"
+      :errores="usos.erroresDeCierre.value"
+      :enviando="usos.cerrandoEnviando.value"
+      @cerrar="usos.cierre.value.abierta = false"
+      @guardar="usos.cerrar"
+    />
+    <VentanaDeImportacion
+      :estado="usos.intercambio.estado"
+      titulo="Importar usos históricos"
+      @elegir="usos.intercambio.elegir"
+      @plantilla="usos.intercambio.bajarPlantilla"
+      @importar="usos.intercambio.importar"
+      @cerrar="usos.intercambio.cerrar"
     />
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>

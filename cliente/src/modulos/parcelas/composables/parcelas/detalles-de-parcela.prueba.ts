@@ -41,6 +41,7 @@ const parcela: FichaDeParcela = {
   observaciones: null,
   avisos: [],
   mediciones: [],
+  usos: [],
   inmuebles: [],
   hijasActivas: 0,
 };

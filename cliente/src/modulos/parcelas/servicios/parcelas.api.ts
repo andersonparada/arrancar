@@ -1,6 +1,7 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 import type { Medicion } from './mediciones.api';
+import type { UsoDeLaParcela } from './usos.api';
 
 export type FormaDeTenencia =
   'propia' | 'posesion' | 'copropiedad' | 'arrendada' | 'usufructo' | 'comodato' | 'aparceria' | 'otra';
@@ -46,6 +47,7 @@ export interface InmuebleDeParcela {
 
 export interface FichaDeParcela extends Parcela {
   mediciones: Medicion[];
+  usos: UsoDeLaParcela[];
   inmuebles: InmuebleDeParcela[];
   hijasActivas: number;
 }
