@@ -10,6 +10,7 @@ import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.j
 import type { ConsultasTransferencias } from '../../puertos/consultas-transferencias.js';
 import type { RepositorioMovimientos } from '../../puertos/repositorio-movimientos.js';
 import type { RepositorioTransferencias } from '../../puertos/repositorio-transferencias.js';
+import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 
 /** Lo que usan los casos de uso de las transferencias. */
@@ -24,6 +25,8 @@ export interface DependenciasDeTransferencias {
   auditoria: Auditoria;
   correlativos: Correlativos;
   conceptos: ConceptosDeMovimientos;
+  /** Si la transferencia pide aprobación (`bancos.aprobaciones.*`): en ese caso se envía como solicitud. */
+  aprobaciones: PuertaDeAprobacion;
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */

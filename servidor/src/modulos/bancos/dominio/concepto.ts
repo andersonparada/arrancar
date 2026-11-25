@@ -16,9 +16,15 @@ export interface DatosDeConcepto {
   pideDatosDeIntereses: boolean;
   admiteFactura: boolean;
   activo: boolean;
+  /**
+   * Si una nota de débito con este concepto pasa por aprobación. Sin él, al crear nace en `true` (o según
+   * `pideAprobacionPorOmision` si es de sistema) y al editar no cambia; ponerlo en `false` lo decide quien aprueba.
+   */
+  pideAprobacion?: boolean;
 }
 
 export interface PropiedadesDeConcepto extends DatosDeConcepto {
+  pideAprobacion: boolean;
   id: ConceptoId;
   empresaId: Identificador<'Empresa'>;
   /** Solo los conceptos que el sistema usa por su cuenta la tienen; el usuario nunca la escribe. */
@@ -80,12 +86,25 @@ export class Concepto extends Entidad<ConceptoId> {
 
   /** Un concepto que el usuario registra: nunca es de sistema. */
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeConcepto): Concepto {
-    return new Concepto({ ...datosValidos(datos), empresaId, id: Identificador.nuevo(), claveDeSistema: null });
+    return new Concepto({
+      ...datosValidos(datos),
+      pideAprobacion: datos.pideAprobacion ?? true,
+      empresaId,
+      id: Identificador.nuevo(),
+      claveDeSistema: null,
+    });
   }
 
   /** Un concepto que el sistema usa por su cuenta (semilla); se reconoce por su clave. */
   static crearDeSistema(empresaId: Identificador<'Empresa'>, clave: string, datos: DatosDeConcepto): Concepto {
-    return new Concepto({ ...datosValidos(datos), empresaId, id: Identificador.nuevo(), claveDeSistema: clave });
+    const pideAprobacion = pideAprobacionPorOmision({ claveDeSistema: clave, esCargoBancario: datos.esCargoBancario });
+    return new Concepto({
+      ...datosValidos(datos),
+      pideAprobacion,
+      empresaId,
+      id: Identificador.nuevo(),
+      claveDeSistema: clave,
+    });
   }
 
   static reconstruir(propiedades: PropiedadesDeConcepto): Concepto {
@@ -99,7 +118,8 @@ export class Concepto extends Entidad<ConceptoId> {
   /** @throws ConceptoDeSistema si lo usa el sistema. */
   cambiarDatos(datos: DatosDeConcepto): void {
     this.exigirQueNoSeaDeSistema();
-    this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+    const pideAprobacion = datos.pideAprobacion ?? this.propiedades.pideAprobacion;
+    this.propiedades = { ...this.propiedades, ...datosValidos(datos), pideAprobacion };
   }
 
   /** @throws ConceptoDeSistema si lo usa el sistema. */

@@ -18,6 +18,7 @@ import { MovimientosEnMemoria } from '../../../pruebas/dobles-de-movimientos.js'
 import type { SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import { CuentasPorPagarFijo } from '../../../pruebas/dobles-de-cheques.js';
 import { piezasDeOrigenEnMemoria } from '../../../pruebas/dobles-de-origen.js';
+import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
 import { CrearMovimiento } from './crear-movimiento.js';
 import { EliminarSaldoGlobal } from './eliminar-saldo-global.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
@@ -71,6 +72,7 @@ beforeEach(() => {
     auditoria,
     correlativos: new CorrelativosEnMemoria(),
     conceptos: conceptosDeMovimientosDe(conceptosSembrados()),
+    aprobaciones: puertaDeAprobacionDePrueba().puerta,
     ...piezasDeOrigenEnMemoria(conceptosDeMovimientosDe(conceptosSembrados()), new CuentasPorPagarFijo(false)),
   };
   crear = new CrearMovimiento(dependencias);

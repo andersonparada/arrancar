@@ -53,6 +53,8 @@ export interface SolicitudDeEmisionDeCheque {
   /** Solo lo pasan las órdenes de otro módulo (nunca la API): el origen y el reparto por concepto fijos. */
   origen?: OrigenDeMovimiento;
   conceptos?: LineaDeConcepto[];
+  /** Solo lo pasa la aprobación de una solicitud (nunca la API): ya pasó por el evaluador, no vuelve a evaluarse. */
+  desdeSolicitud?: boolean;
 }
 
 /** El movimiento del cheque emitido, con los avisos que no bloquean (fondos de un posfechado). */

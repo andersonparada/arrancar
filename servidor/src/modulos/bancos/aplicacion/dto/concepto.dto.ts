@@ -9,9 +9,14 @@ export interface ConceptoDto {
   pideDatosDeIntereses: boolean;
   admiteFactura: boolean;
   activo: boolean;
+  /** Si una nota de débito con este concepto pasa por aprobación (`bancos.aprobaciones.notas_de_debito`). */
+  pideAprobacion: boolean;
   /** Solo los conceptos que usa el sistema la tienen; esos no se editan, inactivan ni eliminan. */
   claveDeSistema: string | null;
 }
 
 /** Lo que se recibe para registrar o cambiar un concepto, ya validado en su forma. */
-export type SolicitudDeConcepto = Omit<ConceptoDto, 'id' | 'claveDeSistema'>;
+export type SolicitudDeConcepto = Omit<ConceptoDto, 'id' | 'claveDeSistema' | 'pideAprobacion'> & {
+  /** Sin él, un concepto nuevo pide aprobación y uno editado conserva lo que tenía. Quitarla exige aprobar solicitudes. */
+  pideAprobacion?: boolean;
+};

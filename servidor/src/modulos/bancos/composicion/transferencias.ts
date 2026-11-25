@@ -1,3 +1,4 @@
+import { puertaDeAprobacion } from './aprobaciones.js';
 import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -28,6 +29,7 @@ function dependenciasDeTransferencias() {
     correlativos,
     reloj,
     conceptos: new ConceptosDeMovimientos(new RepositorioConceptosDrizzle()),
+    aprobaciones: puertaDeAprobacion(),
     repositorio: new RepositorioTransferenciasDrizzle(),
     repositorioMovimientos: new RepositorioMovimientosDrizzle(),
     consultas: new ConsultasTransferenciasDrizzle(),

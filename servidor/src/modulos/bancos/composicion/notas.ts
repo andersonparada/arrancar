@@ -9,6 +9,7 @@ import { MarcarNota } from '../aplicacion/casos-uso/movimientos/marcar-nota.js';
 import { ReclasificarVarios } from '../aplicacion/casos-uso/movimientos/reclasificar-varios.js';
 import { ReclasificarMovimientos } from '../aplicacion/casos-uso/movimientos/reclasificar-movimientos.js';
 import { ObtenerMovimiento } from '../aplicacion/casos-uso/movimientos/obtener-movimiento.js';
+import { puertaDeAprobacion } from './aprobaciones.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
 import { casosDeSugerencias } from './sugerencias.js';
 import { ReglasDeLaCuenta } from '../aplicacion/reglas-de-la-cuenta.js';
@@ -37,6 +38,7 @@ export function dependenciasDeNotas() {
     repositorio: new RepositorioMovimientosDrizzle(),
     conceptos,
     ...piezasDeOrigen(conceptos),
+    aprobaciones: puertaDeAprobacion(),
     reglas: new ReglasDeLaCuenta({ consultas, politicaDeSobregiro, cargaInicial: new CargaInicialEnMediador() }),
     politicaDeMismaFecha: new PoliticaDeMismaFechaEnAnulacionEnConfiguracion(),
   };

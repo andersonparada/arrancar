@@ -19,14 +19,17 @@ export class RegistrarTransferencia {
   /**
    * @throws TransferenciaALaMismaCuenta si origen y destino son la misma cuenta; MontoInvalido si el monto no es mayor que cero.
    * @throws CuentaBancariaInactiva si alguna de las dos cuentas está inactiva.
+   * @throws RequiereAprobacion si la transferencia pide aprobación (`bancos.aprobaciones.*`): se envía como solicitud.
    * @throws SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente (del origen).
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeTransferencia): Promise<TransferenciaDto> {
     const { unidadDeTrabajo, repositorio, repositorioMovimientos, consultas, correlativos } = this.dependencias;
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const transferencia = Transferencia.crear(empresaId, solicitud);
+      const { desdeSolicitud, ...datos } = solicitud;
+      const transferencia = Transferencia.crear(empresaId, datos);
       await this.exigirCuentasActivas(solicitud);
+      if (!desdeSolicitud) await this.exigirSinAprobacion(operador, solicitud);
       const concepto = await this.dependencias.conceptos.deSistema(operador, 'transferencia');
       const notas = await this.crearNotas(
         empresaId,
@@ -39,6 +42,18 @@ export class RegistrarTransferencia {
       await repositorioMovimientos.agregar(notas.debito);
       await repositorioMovimientos.agregar(notas.credito);
       return consultas.obtener(transferencia.id.valor);
+    });
+  }
+
+  private exigirSinAprobacion(operador: Operador, solicitud: SolicitudDeTransferencia): Promise<void> {
+    const { fecha, monto, cuentaDestinoId } = solicitud;
+    return this.dependencias.aprobaciones.exigirQueNoPida(operador, {
+      tipo: 'transferencia',
+      pideElConcepto: true,
+      beneficiario: null,
+      cuentaDestinoId,
+      fecha,
+      monto,
     });
   }
 

@@ -4888,3 +4888,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `pide_aprobacion` (el mapeador lo deja fuera; entra con AB-2 junto con el permiso `aprobar` para cambiarlo) y no hay
   rutas ni casos de uso. Se agregó `CLAVE_DE_SOLICITUDES` y su nombre al listado de correlativos, sin fuente de huecos
   (las solicitudes no se eliminan; el reporte de correlativos la mostrará cuando AB-3 numere).
+- **2026-11-24**: AB-2 (Bancos, aprobaciones, paso 2, servidor). Evaluador en `bancos/dominio/aprobaciones/` (niveles de uno o dos,
+  período por día o semana ISO, `EvaluadorDeAprobacion` puro) y `PuertaDeAprobacion` (aplicación): `EmitirCheque`,
+  `CrearMovimiento` (solo notas de débito de un usuario) y `RegistrarTransferencia` llaman `exigirQueNoPida` y lanzan
+  `RequiereAprobacion` (409, `detalles: { aprobadores, acumulado, nivel }`); lo de otro módulo (`origen`), el saldo inicial y lo
+  que trae `desdeSolicitud` no se evalúa. El acumulado suma movimientos vigentes (cheques y débitos con concepto que pide
+  aprobación, sin anulados, revertidos, inversos, transferencias ni apertura) y solicitudes `solicitada` del mismo
+  beneficiario normalizado; en transferencias, la cuenta destino. En quetzales directo (hasta MM-B). `SolicitarMovimiento` +
+  `POST /bancos/solicitudes` (permiso de la acción según el tipo, revisado en la ruta): valida lo mismo que registrar menos
+  fondos y número, congela `aprobaciones_requeridas` y `acumulado_al_solicitar`, numera con `bancos.solicitudes`; lo que no
+  pide aprobación se rechaza con `no_requiere_aprobacion` (422). Corregir una nota de débito (`ActualizarMovimiento`) que
+  sube el monto, cambia de beneficiario o pasa de crédito a débito y quedaría pidiendo aprobación se rechaza con
+  `correccion_requiere_aprobacion` (422). El concepto expone `pideAprobacion`: nace en `true` (los cargos del banco y los de
+  sistema sembrados, en `false`); cambiarlo exige `bancos.solicitudes.aprobar` (403 si no) y deja `corregir` en
+  `bancos.conceptos`; editar sin mandarlo lo conserva. Variables `bancos.aprobaciones.{cheques,notas_de_debito,transferencias,
+  niveles,acumular_por,dias_sin_referencia}` con la ayuda de §3.9 (`textos-de-aprobaciones.ts`). Sin migración. Queda para
+  AB-3: aprobar, rechazar, cancelar, bandeja, referencia, aviso A-9 y reporte; para AB-4: la orden `evaluar_aprobacion`.
