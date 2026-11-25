@@ -23,6 +23,7 @@ import type {
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
 import { avisarAnulacion, exigirQueLasNotasSigaCabiendo } from './bajas-con-el-destino.js';
+import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 
 /** La anulación pedida, con la causa y el motivo ya validados y la fecha de la SAT si la hay. */
@@ -42,6 +43,7 @@ interface Dependencias {
   publicadorEventos: PublicadorEventos;
   reloj: Reloj;
   calendario: FuenteDeCalendario;
+  retencionesDeLasBajas: RetencionesDeLasBajas;
 }
 
 /**
@@ -101,9 +103,10 @@ export class AnularDocumentoDeVenta {
     await avisarAnulacion(destinos, operador, { documentoId: ficha.id, destino: ficha.destino, motivo });
     await repositorio.anular(ficha.id, { anuladoPor: operador.usuarioId, motivo, causa, fecha });
     await this.auditar(ficha, `${causa}: ${motivo}`);
+    const avisosDeRetenciones = await this.dependencias.retencionesDeLasBajas.alAnular(operador, ficha, motivo);
     const avisosDelPlazo = await this.avisosDelPlazo(ficha, { causa, hoy });
     const anulado = await repositorio.buscar(ficha.id, false);
-    return { documento: anulado!.ficha, avisos: [...avisosDelPeriodo, ...avisosDelPlazo] };
+    return { documento: anulado!.ficha, avisos: [...avisosDelPeriodo, ...avisosDeRetenciones, ...avisosDelPlazo] };
   }
 
   private auditar(ficha: DocumentoDeVentaFichaDto, motivo: string): Promise<void> {

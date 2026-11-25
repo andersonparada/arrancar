@@ -47,7 +47,7 @@ const solicitud = (cambios: Partial<SolicitudArmada> = {}): SolicitudArmada => (
 const contexto = (cambios: Partial<ContextoDelArmado> = {}): ContextoDelArmado => ({
   empresaId: '55555555-5555-4555-8555-555555555555',
   fechaDeInicio: null,
-  regimen: { regimenIva: 'general', regimenIsr: 'utilidades' },
+  regimen: { regimenIva: 'general', regimenIsr: 'utilidades', esAgenteDeRetencionIva: false },
   regimenDeLaFacturaAnterior: null,
   tasaDeIva: 1200,
   fechaDeDerogacion: '2025-07-09',
@@ -102,7 +102,7 @@ describe('armar una factura', () => {
   });
 
   it('sin el régimen general no hay débito aunque la línea sea gravada', () => {
-    const regimen = { regimenIva: 'pequeno_contribuyente', regimenIsr: null } as const;
+    const regimen = { regimenIva: 'pequeno_contribuyente', regimenIsr: null, esAgenteDeRetencionIva: false } as const;
 
     const { documento, avisos } = armarDocumentoDeVenta(
       solicitud({ tipo: 'factura_pequeno_contribuyente' }),
@@ -130,7 +130,7 @@ describe('armar una factura', () => {
   });
 
   it('una factura con IVA en un mes de pequeño contribuyente conserva el IVA del DTE y avisa', () => {
-    const regimen = { regimenIva: 'pequeno_contribuyente', regimenIsr: null } as const;
+    const regimen = { regimenIva: 'pequeno_contribuyente', regimenIsr: null, esAgenteDeRetencionIva: false } as const;
 
     const { documento, avisos } = armarDocumentoDeVenta(solicitud({ ivaDelDte: 1200 }), contexto({ regimen }));
 
@@ -147,7 +147,11 @@ describe('armar una factura', () => {
 
 describe('régimen derogado y fecha de inicio', () => {
   it('rechaza el régimen derogado desde la fecha de derogación de la configuración', () => {
-    const regimen = { regimenIva: 'contribuyente_agropecuario', regimenIsr: null } as const;
+    const regimen = {
+      regimenIva: 'contribuyente_agropecuario',
+      regimenIsr: null,
+      esAgenteDeRetencionIva: false,
+    } as const;
 
     const intento = () => armarDocumentoDeVenta(solicitud({ fechaEmision: '2025-08-01' }), contexto({ regimen }));
 
@@ -155,7 +159,11 @@ describe('régimen derogado y fecha de inicio', () => {
   });
 
   it('antes de la derogación sigue valiendo el histórico', () => {
-    const regimen = { regimenIva: 'contribuyente_agropecuario', regimenIsr: null } as const;
+    const regimen = {
+      regimenIva: 'contribuyente_agropecuario',
+      regimenIsr: null,
+      esAgenteDeRetencionIva: false,
+    } as const;
 
     const { documento } = armarDocumentoDeVenta(
       solicitud({ tipo: 'factura_contribuyente_agropecuario', fechaEmision: '2025-05-01' }),
@@ -185,7 +193,7 @@ describe('factura especial recibida', () => {
   });
 
   it('en el no afiliado no avisa, y el IVA se guarda aunque el régimen no cobre débito', () => {
-    const regimen = { regimenIva: 'no_afiliado', regimenIsr: 'utilidades' } as const;
+    const regimen = { regimenIva: 'no_afiliado', regimenIsr: 'utilidades', esAgenteDeRetencionIva: false } as const;
 
     const { documento, avisos } = armarDocumentoDeVenta(especial(), contexto({ regimen }));
 
@@ -219,7 +227,7 @@ describe('notas', () => {
     const total = armarDocumentoDeVenta(nota({ ivaDelDte: 0 }), contexto({ facturaAfectada: sinIva }));
     expect(total.documento.totales.iva).toBe(0);
 
-    const regimen = { regimenIva: 'pequeno_contribuyente', regimenIsr: null } as const;
+    const regimen = { regimenIva: 'pequeno_contribuyente', regimenIsr: null, esAgenteDeRetencionIva: false } as const;
     const conIva = armarDocumentoDeVenta(nota({ ivaDelDte: 1200 }), contexto({ regimen, facturaAfectada: factura() }));
     expect(conIva.documento.totales.iva).toBe(1200);
     const calculada = armarDocumentoDeVenta(nota(), contexto({ regimen, facturaAfectada: factura() }));

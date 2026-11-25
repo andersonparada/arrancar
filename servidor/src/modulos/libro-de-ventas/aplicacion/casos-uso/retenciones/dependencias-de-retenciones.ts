@@ -1,0 +1,51 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
+import type {
+  CatalogosParaDocumentos,
+  ControlDePeriodosParaVentas,
+  DestinosDeVenta,
+  HistorialFiscalParaVentas,
+  RepositorioDeDocumentosDeVenta,
+} from '../../puertos/puertos-de-documentos.js';
+import type {
+  ConsultasDeRetenciones,
+  RepositorioDeConstancias,
+  RepositorioDeRetenciones,
+} from '../../puertos/puertos-de-retenciones.js';
+
+/** El recurso de la auditoría de las retenciones y de los archivos de las constancias (`recurso_dueno`). */
+export const RECURSO_DE_RETENCIONES = 'libro-de-ventas.retenciones';
+export const RECURSO_DE_CONSTANCIAS = 'libro-de-ventas.constancias';
+
+/** Lo que usan los casos de uso de retenciones y constancias. */
+export interface DependenciasDeRetenciones {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  auditoria: Auditoria;
+  reloj: Reloj;
+  repositorio: RepositorioDeDocumentosDeVenta;
+  retenciones: RepositorioDeRetenciones;
+  constancias: RepositorioDeConstancias;
+  consultas: ConsultasDeRetenciones;
+  catalogos: CatalogosParaDocumentos;
+  historial: HistorialFiscalParaVentas;
+  control: ControlDePeriodosParaVentas;
+  destinos: DestinosDeVenta;
+  documentos: DocumentosProtegidos;
+}
+
+/**
+ * La retención con su fila bloqueada (`for update`), o 404.
+ * @throws RecursoNoEncontrado
+ */
+export async function retencionBloqueada(
+  retenciones: Pick<RepositorioDeRetenciones, 'buscar'>,
+  retencionId: string,
+): Promise<RetencionRecibida> {
+  const retencion = await retenciones.buscar(retencionId, true);
+  if (!retencion) throw new RecursoNoEncontrado('La retención');
+  return retencion;
+}

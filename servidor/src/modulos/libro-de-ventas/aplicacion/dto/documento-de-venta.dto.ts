@@ -4,6 +4,7 @@ import type { ClaseFiscal, TipoDeLinea } from '../../dominio/calculo-de-lineas.j
 import type { TipoDeIdentificacion } from '../../dominio/receptor.js';
 import type { RegimenDeIsr, RegimenDeIva } from '../../dominio/regimen-de-la-empresa.js';
 import type { TipoDeDocumento, TipoDte } from '../../dominio/tipos-de-documento.js';
+import type { RetencionRecibidaDto } from './retenciones.dto.js';
 
 /** Una línea del documento; el dinero, como texto con dos decimales. */
 export interface LineaDeVentaDto {
@@ -83,7 +84,7 @@ export interface DocumentoDeVentaListadoDto {
   puedeEliminar: boolean;
 }
 
-/** La ficha de un documento: encabezado, líneas y las notas que lo corrigen. */
+/** La ficha de un documento: encabezado, líneas, retenciones y las notas que lo corrigen. */
 export interface DocumentoDeVentaFichaDto extends DocumentoDeVentaListadoDto {
   origen: 'manual' | 'bandeja_sat' | 'fel';
   autorizacionFel: string | null;
@@ -95,6 +96,8 @@ export interface DocumentoDeVentaFichaDto extends DocumentoDeVentaListadoDto {
   totales: TotalesDeVentaDto;
   lineas: LineaDeVentaDto[];
   notas: NotaDeLaFacturaDto[];
+  /** Las retenciones del documento, vigentes y anuladas. */
+  retenciones: RetencionRecibidaDto[];
   anulacion: AnulacionDeVentaDto | null;
 }
 
