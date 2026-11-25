@@ -10,6 +10,8 @@ import { cerrarElPeriodo, publicarCambioDeUso } from './cambios-de-uso.js';
 interface AperturaDeUso {
   parcelaId: string;
   solicitud: SolicitudDeUso;
+  /** El contrato otorgado que abre el uso `cedida_a_terceros`. */
+  contratoId?: string;
 }
 
 export class AbrirUso {
@@ -24,12 +26,12 @@ export class AbrirUso {
    * @throws UsosTraslapados si choca con otro período de la parcela.
    * @throws ErrorEsperado de un módulo de rubro si no deja cerrar el uso vigente.
    */
-  ejecutar(operador: Operador, { parcelaId, solicitud }: AperturaDeUso): Promise<FichaDeParcelaDto> {
+  ejecutar(operador: Operador, { parcelaId, solicitud, contratoId }: AperturaDeUso): Promise<FichaDeParcelaDto> {
     const { unidadDeTrabajo, repositorio, usos, consultasDeUsos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const parcela = await parcelaExistente(repositorio, parcelaId);
       const existentes = await consultasDeUsos.listar(parcelaId);
-      const nuevo = Uso.abrir({ empresaId: Identificador.desde(operador.empresaId), parcelaId }, solicitud);
+      const nuevo = Uso.abrir({ empresaId: Identificador.desde(operador.empresaId), parcelaId, contratoId }, solicitud);
       const { desde, hasta, uso } = nuevo.instantanea();
       const aCerrar = usoPorCerrarAlAbrir({ desde, hasta }, existentes);
       const quedan = existentes.filter(({ id }) => id !== aCerrar?.id);

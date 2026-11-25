@@ -9,7 +9,7 @@ import { llavesEIndicesDeUso, reglasDeUso } from './usos.restricciones.js';
  * Los períodos de uso de cada parcela (pastoreo, cultivo, bosque…). Sin traslape por parcela: lo garantiza la
  * restricción de exclusión `usos_sin_traslape` (migración `--custom`; `hasta` nulo = sin fin). Solo
  * `politicaPorEmpresa()`: el caso de uso carga la parcela (que sí lleva el alcance por localidad) antes de escribir.
- * `contrato_id` lo llenará el paso de contratos, que también le pondrá su llave.
+ * `contrato_id` es el contrato otorgado que abrió el uso `cedida_a_terceros` (con su llave compuesta).
  */
 export const usos = esquemaParcelas.table(
   'usos',

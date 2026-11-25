@@ -4900,3 +4900,26 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   crear parcela traiga su primer uso (§6.2), el filtro de la lista por «uso vigente» (§11), que el uso de un contrato otorgado no
   se corrija a mano (PA-3) y el cálculo de superficie por uso solo en hojas (reportes).
 
+- **2026-11-24 — Parcelas PA-3: contratos de tenencia (servidor).** Migración `0003_pa3_contratos` (**el número es 0003, no
+  0004 como decía el diseño**, porque las anteriores son 0000 a 0002): `parcelas.contratos` (§5.8, con `tipo_de_documento`; sin
+  `archivo_id`, que llega con PA-AR), `parcelas.parcelas_de_contratos` (§5.9; la parcela es de la localidad del contrato por
+  llave compuesta, y la parcela con contratos no se elimina: `parcela_con_registros`) y la llave `usos_contrato_fk`. Checks de la
+  renta con `coalesce` para que no se salten cuando no hay forma de renta (el SQL del diseño lo dejaba pasar: `null = bool` es
+  nulo). RLS por empresa y por localidad en `contratos`. Dominio: `Contrato` (registrar, corregir, terminar, anular),
+  `renta-de-contrato.ts` (coherencia con la clase: el comodato no lleva renta; el arrendamiento y la aparcería la necesitan; solo
+  los campos de su forma), `aviso-de-inscripcion.ts` (**por fecha**, `>=` 36 meses y anticipo `> 12`; usufructo siempre;
+  escritura pública art. 1576; aviso suave de PA-22 para indefinidos y prórrogas ya pasadas; `sumarMeses` como PostgreSQL) y
+  `notas-de-contrato.ts` (nota fiscal V-7/C-10, arrendador sin FEL R-5 y la del IUSI por pacto). Casos de uso: registrar
+  (correlativo `parcelas.contratos`, nombre de la contraparte congelado, parcelas de la localidad, uso `cedida_a_terceros` en los
+  otorgados desde el inicio y sin fin: se cierra al terminar), editar (la localidad, la clase y el lado no cambian; audita
+  `corregir`), terminar (audita `cerrar`; cierra el uso cedido), anular (quita el uso cedido; audita `anular`), eliminar (solo
+  vigente; audita `eliminar`), listar y obtener (ficha con avisos y notas), y Excel (una fila por contrato: contraparte por NIT o
+  nombre, parcelas por código con «;», sin abrir el uso cedido). El uso abierto por un contrato no se cierra ni se elimina a mano
+  (`uso_de_un_contrato`). Avisos de ficha: inscripción y otro contrato recibido vigente sobre la misma parcela. Eventos
+  `parcelas.contrato_registrado` (con `cuotas: []` hasta PA-4), `contrato_terminado` y `contrato_anulado`, dentro de la unidad de
+  trabajo. Permisos `parcelas.contratos.ver, .crear, .editar, .terminar, .anular, .eliminar, .importar, .exportar`. Pruebas:
+  dominio (aviso con los casos del diseño, renta y ciclo de vida), casos de uso con dobles y cuatro de API (`parcelas-contratos`,
+  `-permisos` con el alcance por localidad, `-tablas` con los checks y las llaves, y `-excel`). **Pendiente:** el calendario de
+  cuotas y su generación al registrar, editar o terminar (PA-4); el documento adjunto (PA-AR); la pestaña de Contratos en la ficha
+  de la parcela, el aviso «arrendada sin contrato» y el de contratos vigentes al inactivar (PA-3c); quitar el uso cedido de una
+  parcela que se saca de un contrato otorgado al editarlo; el aviso de contratos sin inscribir en la carga inicial (PA-18).

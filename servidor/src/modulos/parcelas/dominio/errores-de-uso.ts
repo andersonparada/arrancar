@@ -32,6 +32,15 @@ export class UsosTraslapados extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El uso lo abrió un contrato otorgado: se cierra terminándolo y se quita anulándolo o eliminándolo. */
+export class UsoDeUnContrato extends ReglaDeNegocioInfringida {
+  readonly codigo = 'uso_de_un_contrato';
+
+  constructor() {
+    super('Este uso lo abrió un contrato otorgado: termine o anule el contrato en lugar de cambiar el uso.');
+  }
+}
+
 /** El código escrito en una fila importada no es de ninguna parcela. */
 export class ParcelaInexistente extends DatoInvalido {
   readonly codigo = 'parcela_inexistente';

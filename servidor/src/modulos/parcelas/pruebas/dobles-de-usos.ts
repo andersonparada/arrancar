@@ -46,6 +46,14 @@ export class UsosEnMemoria implements RepositorioUsos, ConsultasUsos {
     return usos.find((uso) => uso.desde <= fecha && (uso.hasta === null || uso.hasta >= fecha)) ?? null;
   }
 
+  async delContrato(contratoId: string): Promise<UsoDto[]> {
+    const parcelas = new Set(
+      [...this.registros.values()].map((uso) => uso.instantanea()).filter((uso) => uso.contratoId === contratoId),
+    );
+    const listas = await Promise.all([...parcelas].map((uso) => this.listar(uso.parcelaId)));
+    return listas.flat().filter((uso) => uso.contratoId === contratoId);
+  }
+
   async hay(parcelaId: string): Promise<boolean> {
     return (await this.listar(parcelaId)).length > 0;
   }

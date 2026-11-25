@@ -1,0 +1,78 @@
+import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { ParcelaDelContrato } from '../../../dominio/datos-de-contrato.js';
+import type { Contrato } from '../../../dominio/contrato.js';
+import type { UsoDto } from '../../dto/uso.dto.js';
+import { parcelaExistente } from '../parcelas/dependencias-de-parcelas.js';
+import { cerrarElPeriodo, publicarCambioDeUso } from '../usos/cambios-de-uso.js';
+import type { AbrirUso } from '../usos/abrir-uso.js';
+import type { DependenciasDeContratos } from './dependencias-de-contratos.js';
+
+/**
+ * Abre el uso `cedida_a_terceros` en cada parcela del contrato otorgado, desde su inicio. Cierra el uso vigente la
+ * víspera, como cualquier apertura.
+ * @throws UsosTraslapados si en alguna parcela hay un uso posterior al inicio que choca.
+ */
+export async function abrirElUsoCedido(
+  abrir: AbrirUso,
+  operador: Operador,
+  { contrato, parcelas }: { contrato: Contrato; parcelas: ParcelaDelContrato[] },
+): Promise<void> {
+  const { numero, fechaDeInicio } = contrato.instantanea();
+  const solicitud = {
+    uso: 'cedida_a_terceros' as const,
+    detalle: null,
+    desde: fechaDeInicio,
+    hasta: null,
+    licenciaInab: null,
+    observaciones: `Contrato de tenencia ${numero}`,
+  };
+  for (const { parcelaId } of parcelas)
+    await abrir.ejecutar(operador, { parcelaId, solicitud, contratoId: contrato.id.valor });
+}
+
+/** Los períodos de uso que abrió el contrato (vacío si no era otorgado o no se pidió abrirlo). */
+export function usosDelContrato(dependencias: DependenciasDeContratos, contratoId: string): Promise<UsoDto[]> {
+  return dependencias.consultasDeUsos.delContrato(contratoId);
+}
+
+/** Al terminar el contrato, cierra en esa fecha los usos cedidos que siguen vigentes (los módulos de rubro pueden objetar). */
+export async function cerrarLosUsosDelContrato(
+  dependencias: DependenciasDeContratos,
+  operador: Operador,
+  { contratoId, hasta }: { contratoId: string; hasta: string },
+): Promise<void> {
+  for (const uso of await usosDelContrato(dependencias, contratoId)) {
+    if (uso.hasta !== null) continue;
+    const fecha = hasta < uso.desde ? uso.desde : hasta;
+    const parcela = await parcelaExistente(dependencias.repositorio, uso.parcelaId);
+    await cerrarElPeriodo(dependencias, operador, { uso, hasta: fecha, preguntar: true });
+    const cambio = { usoAnterior: uso.uso, usoNuevo: null, desde: sumarDias(fecha, 1) };
+    await publicarCambioDeUso(dependencias, operador, { parcela, cambio });
+  }
+}
+
+/** Al anular o eliminar el contrato, quita los usos cedidos que abrió (registrados por error con él). */
+export async function quitarLosUsosDelContrato(
+  dependencias: DependenciasDeContratos,
+  operador: Operador,
+  contratoId: string,
+): Promise<void> {
+  for (const uso of await usosDelContrato(dependencias, contratoId)) {
+    const parcela = await parcelaExistente(dependencias.repositorio, uso.parcelaId);
+    if (uso.hasta === null) {
+      await dependencias.avisos.porCerrarUso(operador, {
+        parcelaId: uso.parcelaId,
+        usoId: uso.id,
+        uso: uso.uso,
+        hasta: sumarDias(uso.desde, -1),
+      });
+    }
+    const entidad = await dependencias.usos.buscar(Identificador.desde(uso.id));
+    if (!entidad) continue;
+    await dependencias.usos.eliminar(entidad);
+    const cambio = { usoAnterior: uso.uso, usoNuevo: null, desde: uso.desde };
+    await publicarCambioDeUso(dependencias, operador, { parcela, cambio });
+  }
+}

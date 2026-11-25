@@ -29,6 +29,11 @@ export class ConsultasUsosDrizzle implements ConsultasUsos {
     return fila ? mapeadorDeUso.aDto(fila) : null;
   }
 
+  async delContrato(contratoId: string): Promise<UsoDto[]> {
+    const filas = await this.consulta().where(eq(usos.contratoId, contratoId)).orderBy(desc(usos.desde));
+    return filas.map((fila) => mapeadorDeUso.aDto(fila));
+  }
+
   async hay(parcelaId: string): Promise<boolean> {
     const [fila] = await this.consulta().where(eq(usos.parcelaId, parcelaId)).limit(1);
     return fila !== undefined;

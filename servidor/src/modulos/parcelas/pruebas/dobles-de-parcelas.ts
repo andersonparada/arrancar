@@ -197,6 +197,10 @@ export class ConfiguracionDeParcelasFija implements ConfiguracionDeParcelas {
   async varasPorLadoDeCuerda(): Promise<number> {
     return 25;
   }
+
+  async umbralesDeInscripcion() {
+    return { mesesParaInscribir: 36, mesesDeAnticipo: 12 };
+  }
 }
 
 /** Anota los avisos de baja y, si se le pide, los rechaza como lo haría un módulo de rubro. */

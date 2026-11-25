@@ -16,6 +16,8 @@ export interface ConsultasUsos {
   obtener(usoId: string): Promise<UsoDto>;
   /** El uso que regía en la fecha, o `null` si no había ninguno. */
   enFecha(parcelaId: string, fecha: string): Promise<UsoDto | null>;
+  /** Los períodos que abrió un contrato otorgado (uso `cedida_a_terceros`), en cualquier parcela. */
+  delContrato(contratoId: string): Promise<UsoDto[]>;
   /** Si la parcela tiene algún período de uso (con uno, no se elimina). */
   hay(parcelaId: string): Promise<boolean>;
 }

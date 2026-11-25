@@ -1,0 +1,138 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CambioDeLocalidadOClaseDeContrato, ContratoNoVigente } from '../../../dominio/errores-de-contrato.js';
+import { armarCasosDeContratos, contrato, operador } from './armar-contratos.soporte.js';
+
+let armado = {} as Awaited<ReturnType<typeof armarCasosDeContratos>>;
+
+beforeEach(async () => {
+  armado = await armarCasosDeContratos();
+});
+
+describe('editar un contrato', () => {
+  it('cambia las condiciones, conserva el número y deja en la auditoría cómo estaba', async () => {
+    const { casos, base, auditoria } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const cambiado = await casos.editar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: contrato(base, { montoPorPeriodo: '1800.50' }),
+    });
+
+    expect(cambiado).toMatchObject({ numero: 1, montoPorPeriodo: '1800.50' });
+    expect(auditoria.acciones()).toEqual(['parcelas.contratos:corregir']);
+    expect(auditoria.entradas[0]?.anterior).toMatchObject({ montoPorPeriodo: '1500.00' });
+  });
+
+  it('no cambia la localidad ni la clase, ni edita uno terminado', async () => {
+    const { casos, base } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const otraClase = casos.editar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: contrato(base, { clase: 'aparceria' }),
+    });
+    await expect(otraClase).rejects.toThrow(CambioDeLocalidadOClaseDeContrato);
+    await casos.terminar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: { fecha: '2026-03-31', motivo: 'Acuerdo', cerrarUsoCedido: true },
+    });
+    const terminado = casos.editar.ejecutar(operador, { contratoId: id, solicitud: contrato(base) });
+
+    await expect(terminado).rejects.toThrow(ContratoNoVigente);
+  });
+
+  it('conserva el nombre de la contraparte si no cambió, aunque el tercero se renombre', async () => {
+    const { casos, base, referencias } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    referencias.terceros.set(base.contraparteId, 'Juan P. Pérez');
+    const ficha = await casos.editar.ejecutar(operador, { contratoId: id, solicitud: contrato(base) });
+
+    expect(ficha.contraparte).toBe('Juan Pérez');
+  });
+});
+
+describe('terminar, anular y eliminar', () => {
+  it('terminar guarda la fecha y el motivo, audita «cerrar» y anuncia el evento', async () => {
+    const { casos, base, auditoria, eventos } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const ficha = await casos.terminar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: { fecha: '2026-05-31', motivo: 'Venta de la finca', cerrarUsoCedido: true },
+    });
+
+    expect(ficha).toMatchObject({ estado: 'terminado', fechaDeTerminacion: '2026-05-31', debeInscribirse: false });
+    expect(auditoria.acciones()).toEqual(['parcelas.contratos:cerrar']);
+    expect(eventos.nombres().at(-1)).toBe('parcelas.contrato_terminado');
+  });
+
+  it('no termina antes del inicio ni uno ya terminado', async () => {
+    const { casos, base } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const antes = casos.terminar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: { fecha: '2025-12-31', motivo: 'x', cerrarUsoCedido: false },
+    });
+    await casos.terminar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: { fecha: '2026-05-31', motivo: 'Venta', cerrarUsoCedido: false },
+    });
+    const otraVez = casos.terminar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: { fecha: '2026-06-30', motivo: 'Venta', cerrarUsoCedido: false },
+    });
+
+    await expect(antes).rejects.toThrow();
+    await expect(otraVez).rejects.toThrow(ContratoNoVigente);
+  });
+
+  it('anular deja el rastro con su motivo y audita «anular»', async () => {
+    const { casos, base, auditoria, eventos } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const ficha = await casos.anular.ejecutar(operador, { contratoId: id, solicitud: { motivo: 'Duplicado' } });
+
+    expect(ficha).toMatchObject({ estado: 'anulado', motivoDeAnulacion: 'Duplicado' });
+    expect(auditoria.acciones()).toEqual(['parcelas.contratos:anular']);
+    expect(eventos.nombres().at(-1)).toBe('parcelas.contrato_anulado');
+  });
+
+  it('eliminar quita un contrato vigente y deja su DTO en la auditoría; uno terminado no se elimina', async () => {
+    const { casos, base, auditoria, contratos } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const terminado = await casos.registrar.ejecutar(
+      operador,
+      contrato(base, { fechaDeInicio: '2025-01-01', fechaDeFin: '2025-12-31' }),
+    );
+    await casos.terminar.ejecutar(operador, {
+      contratoId: terminado.id,
+      solicitud: { fecha: '2025-06-30', motivo: 'Venta', cerrarUsoCedido: false },
+    });
+    await casos.eliminar.ejecutar(operador, id);
+
+    expect(auditoria.acciones()).toContain('parcelas.contratos:eliminar');
+    expect(contratos.registros.has(id)).toBe(false);
+    await expect(casos.eliminar.ejecutar(operador, terminado.id)).rejects.toThrow(ContratoNoVigente);
+  });
+});
+
+describe('listar y obtener', () => {
+  it('lista con las banderas de inscripción y filtra por lado', async () => {
+    const { casos, base } = armado;
+    await casos.registrar.ejecutar(
+      operador,
+      contrato(base, {
+        clase: 'usufructo',
+        formaDeRenta: null,
+        periodicidad: null,
+        montoPorPeriodo: null,
+        moneda: null,
+        montoIncluyeIva: null,
+        diaDeVencimiento: null,
+      }),
+    );
+    await casos.registrar.ejecutar(operador, contrato(base, { lado: 'otorgado' }));
+
+    const todos = await casos.listar.ejecutar(operador, {});
+    const recibidos = await casos.listar.ejecutar(operador, { lado: 'recibido' });
+
+    expect(todos).toHaveLength(2);
+    expect(recibidos.map(({ clase, debeInscribirse }) => [clase, debeInscribirse])).toEqual([['usufructo', true]]);
+  });
+});

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { UsoDeUnContrato } from '../../../dominio/errores-de-uso.js';
 import { vispera } from '../../../dominio/periodos-de-uso.js';
 import type { FichaDeParcelaDto } from '../../dto/parcela.dto.js';
 import { fichaDeParcela, type DependenciasDeParcelas } from '../parcelas/dependencias-de-parcelas.js';
@@ -20,6 +21,7 @@ export class EliminarUso {
     const { unidadDeTrabajo, usos, avisos, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { parcela, uso } = await usoConSuParcela(this.dependencias, usoId);
+      if (uso.contratoId !== null) throw new UsoDeUnContrato();
       if (uso.hasta === null) {
         await avisos.porCerrarUso(operador, {
           parcelaId: uso.parcelaId,

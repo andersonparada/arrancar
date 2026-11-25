@@ -67,6 +67,49 @@ declare module '../eventos/bus-eventos.js' {
       usoNuevo: string | null;
       desde: string;
     };
+    /**
+     * Se registró o se editó un contrato de tenencia. Los montos van en centavos con su `moneda`; `cuotas` queda vacío
+     * hasta que el calendario de rentas (paso PA-4) genere las cuotas. `fecha` es el inicio del contrato.
+     */
+    'parcelas.contrato_registrado': {
+      empresaId: string;
+      localidadId: string;
+      fecha: string;
+      contratoId: string;
+      clase: string;
+      lado: string;
+      contraparteId: string;
+      fechaDeInicio: string;
+      fechaDeFin: string | null;
+      formaDeRenta: string | null;
+      moneda: string | null;
+      montoPorPeriodoCentavos: number | null;
+      parcelaIds: string[];
+      cuotas: Array<{
+        cuotaId: string;
+        vencimiento: string;
+        periodoDesde: string;
+        periodoHasta: string;
+        montoCentavos: number | null;
+        cantidad: string | null;
+      }>;
+    };
+    /** Se terminó un contrato; `fecha` es la de terminación. */
+    'parcelas.contrato_terminado': {
+      empresaId: string;
+      localidadId: string;
+      fecha: string;
+      contratoId: string;
+      cuotasOmitidas: string[];
+    };
+    /** Se anuló un contrato registrado por error; `fecha` es el día de la anulación. */
+    'parcelas.contrato_anulado': {
+      empresaId: string;
+      localidadId: string;
+      fecha: string;
+      contratoId: string;
+      cuotasOmitidas: string[];
+    };
   }
 }
 

@@ -1,0 +1,63 @@
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
+import { crearIntercambio } from '../../core/intercambio/contexto.js';
+import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { AnularContrato } from '../aplicacion/casos-uso/contratos/anular-contrato.js';
+import type { DependenciasDeContratos } from '../aplicacion/casos-uso/contratos/dependencias-de-contratos.js';
+import { EditarContrato } from '../aplicacion/casos-uso/contratos/editar-contrato.js';
+import { EliminarContrato } from '../aplicacion/casos-uso/contratos/eliminar-contrato.js';
+import { ListarContratos } from '../aplicacion/casos-uso/contratos/listar-contratos.js';
+import { ListarContratosParaExcel } from '../aplicacion/casos-uso/contratos/listar-contratos-para-excel.js';
+import { ObtenerContrato } from '../aplicacion/casos-uso/contratos/obtener-contrato.js';
+import { RegistrarContrato } from '../aplicacion/casos-uso/contratos/registrar-contrato.js';
+import { RegistrarContratoDeExcel } from '../aplicacion/casos-uso/contratos/registrar-contrato-de-excel.js';
+import { TerminarContrato } from '../aplicacion/casos-uso/contratos/terminar-contrato.js';
+import type { DependenciasDeParcelas } from '../aplicacion/casos-uso/parcelas/dependencias-de-parcelas.js';
+import type { FilaDeContratoEnExcel, SolicitudDeContratoEnExcel } from '../aplicacion/contratos-en-excel.js';
+import { columnasDeContratos } from '../http/contratos.columnas.js';
+import { ContratosControlador } from '../http/contratos.controlador.js';
+import { esquemaContratoEnExcel } from '../http/contratos.esquemas-http.js';
+import { rutasContratos } from '../http/contratos.rutas.js';
+import { ConsultasContratosDrizzle } from '../infraestructura/persistencia/consultas-contratos.drizzle.js';
+import { ConsultasLocalidadesParaExcel } from '../infraestructura/persistencia/consultas-localidades-para-excel.drizzle.js';
+import { ReferenciasDeContratosDrizzle } from '../infraestructura/persistencia/referencias-de-contratos.drizzle.js';
+import { RepositorioContratosDrizzle } from '../infraestructura/persistencia/repositorio-contratos.drizzle.js';
+
+function dependenciasDeContratos(base: DependenciasDeParcelas): DependenciasDeContratos {
+  return {
+    ...base,
+    contratos: new RepositorioContratosDrizzle(),
+    consultasDeContratos: new ConsultasContratosDrizzle(),
+    referencias: new ReferenciasDeContratosDrizzle(),
+    correlativos: dependenciasCompartidas().correlativos,
+  };
+}
+
+/** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */
+function intercambioDeContratos(dependencias: DependenciasDeContratos, registrar: RegistrarContrato) {
+  const listar = new ListarContratosParaExcel(dependencias);
+  const registrarDeExcel = new RegistrarContratoDeExcel(dependencias, registrar);
+  return crearIntercambio<FilaDeContratoEnExcel, SolicitudDeContratoEnExcel>({
+    nombre: 'Contratos de tenencia',
+    columnas: columnasDeContratos(opcionesDe(new ConsultasLocalidadesParaExcel(), 'nombre', 'codigo')),
+    validar: validadorDeZod(esquemaContratoEnExcel),
+    listar: (operador) => listar.ejecutar(operador),
+    crear: (operador, solicitud) => registrarDeExcel.ejecutar(operador, solicitud),
+  });
+}
+
+/** Raíz de composición de los contratos de tenencia. */
+export function rutasDeContratos(base: DependenciasDeParcelas) {
+  const dependencias = dependenciasDeContratos(base);
+  const registrar = new RegistrarContrato(dependencias);
+  const controlador = new ContratosControlador({
+    listar: new ListarContratos(dependencias),
+    obtener: new ObtenerContrato(dependencias),
+    registrar,
+    editar: new EditarContrato(dependencias),
+    terminar: new TerminarContrato(dependencias),
+    anular: new AnularContrato(dependencias),
+    eliminar: new EliminarContrato(dependencias),
+  });
+  return rutasContratos(controlador, intercambioDeContratos(dependencias, registrar));
+}

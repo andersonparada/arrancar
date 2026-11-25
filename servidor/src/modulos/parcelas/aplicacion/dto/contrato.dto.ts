@@ -1,0 +1,106 @@
+import type {
+  ClaseDeContrato,
+  DatosDeContrato,
+  EstadoDeContrato,
+  FormaDeRenta,
+  LadoDeContrato,
+  ParcelaDelContrato,
+  PeriodicidadDeRenta,
+  QuienPagaElIusi,
+  TipoDeDocumentoDeContrato,
+} from '../../dominio/datos-de-contrato.js';
+
+/** Una parcela cubierta por el contrato, con su código y nombre para mostrarla. */
+export interface ParcelaDeContratoDto {
+  parcelaId: string;
+  codigo: string;
+  nombre: string;
+  /** Los m² que cubre, si es solo una parte; `null` si cubre toda la parcela. */
+  superficieM2: string | null;
+}
+
+/** Contrato de tenencia tal como lo ve el usuario. El dinero viaja como texto. */
+export interface ContratoDto {
+  id: string;
+  numero: number;
+  anioDeNumero: number;
+  localidadId: string;
+  localidadNombre: string;
+  clase: ClaseDeContrato;
+  lado: LadoDeContrato;
+  contraparteId: string;
+  contraparte: string;
+  fechaDeInicio: string;
+  fechaDeFin: string | null;
+  prorrogaAutomatica: boolean;
+  formaDeRenta: FormaDeRenta | null;
+  periodicidad: PeriodicidadDeRenta | null;
+  montoPorPeriodo: string | null;
+  moneda: string | null;
+  montoIncluyeIva: boolean | null;
+  cantidadPorPeriodo: string | null;
+  unidadDeEspecie: string | null;
+  porcentajeDeCosecha: string | null;
+  producto: string | null;
+  diaDeVencimiento: number | null;
+  mesesDeRentaAnticipada: number;
+  iusiACargoDe: QuienPagaElIusi;
+  tipoDeDocumento: TipoDeDocumentoDeContrato | null;
+  documento: string | null;
+  inscrito: boolean;
+  fechaDeInscripcion: string | null;
+  datosDeInscripcion: string | null;
+  estado: EstadoDeContrato;
+  fechaDeTerminacion: string | null;
+  motivoDeTerminacion: string | null;
+  anuladoEn: string | null;
+  motivoDeAnulacion: string | null;
+  observaciones: string | null;
+  parcelas: ParcelaDeContratoDto[];
+  /** Debe inscribirse en el registro (lo calcula la regla de inscripción; nunca bloquea). */
+  debeInscribirse: boolean;
+  /** Aviso suave: indefinido o con prórroga que ya pasó del plazo (revise si debe inscribirse). */
+  revisarInscripcion: boolean;
+}
+
+/** La ficha: el contrato con sus avisos y las notas fijas. */
+export interface FichaDeContratoDto extends ContratoDto {
+  /** Avisos que no bloquean: la inscripción, la escritura pública, otro contrato recibido sobre la misma parcela. */
+  avisos: string[];
+  /** Las notas fijas fiscales y de ayuda. */
+  notas: string[];
+}
+
+/** Lo que se recibe para registrar un contrato. */
+export interface SolicitudDeContrato extends DatosDeContrato {
+  parcelas: ParcelaDelContrato[];
+  /** Con un contrato otorgado, abre el uso `cedida_a_terceros` de sus parcelas desde su inicio. */
+  abrirUsoCedido: boolean;
+}
+
+/** Lo que se recibe para cambiar un contrato vigente (la localidad, la clase y el lado no cambian). */
+export type CambioDeContrato = Omit<SolicitudDeContrato, 'abrirUsoCedido'>;
+
+export interface SolicitudDeTerminacion {
+  fecha: string;
+  motivo: string;
+  /** Cierra el uso `cedida_a_terceros` que abrió el contrato. */
+  cerrarUsoCedido: boolean;
+}
+
+export interface SolicitudDeAnulacionDeContrato {
+  motivo: string;
+}
+
+/** Los filtros de la lista. */
+export interface FiltrosDeContratos {
+  localidadId?: string;
+  lado?: LadoDeContrato;
+  clase?: ClaseDeContrato;
+  estado?: EstadoDeContrato;
+  parcelaId?: string;
+  contraparteId?: string;
+  /** Los que terminan a más tardar ese día (para «por vencer»). */
+  venceAntesDe?: string;
+  texto?: string;
+}

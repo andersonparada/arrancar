@@ -1,0 +1,70 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+
+/** Un dato del contrato no cumple sus reglas. */
+export class ContratoInvalido extends DatoInvalido {
+  readonly codigo: string = 'contrato_invalido';
+}
+
+/** La renta escrita no corresponde a la clase de contrato o está incompleta. */
+export class RentaIncoherenteConLaClase extends DatoInvalido {
+  readonly codigo = 'renta_incoherente_con_la_clase';
+}
+
+/** La contraparte no existe, está inactiva o es de otra cuenta. */
+export class ContraparteDeOtraCuenta extends DatoInvalido {
+  readonly codigo = 'contraparte_de_otra_cuenta';
+
+  constructor() {
+    super('La contraparte no existe o no es un tercero activo de su cuenta.');
+  }
+}
+
+/** Una parcela del contrato es de otra localidad. */
+export class ParcelaDeContratoDeOtraLocalidad extends DatoInvalido {
+  readonly codigo = 'parcela_de_otra_localidad';
+
+  constructor(codigo: string) {
+    super(`La parcela ${codigo} no es de la localidad del contrato.`);
+  }
+}
+
+/** El contrato no cubre ninguna parcela, o repite una. */
+export class ParcelasDeContratoInvalidas extends DatoInvalido {
+  readonly codigo = 'parcelas_de_contrato_invalidas';
+}
+
+/** El código escrito en una fila importada no es de ninguna parcela. */
+export class ParcelaDeContratoInexistente extends DatoInvalido {
+  readonly codigo = 'parcela_inexistente';
+
+  constructor(codigo: string) {
+    super(`No existe la parcela con código "${codigo}".`);
+  }
+}
+
+/** La contraparte escrita en una fila importada no es de ningún tercero. */
+export class ContraparteInexistente extends DatoInvalido {
+  readonly codigo = 'contraparte_inexistente';
+
+  constructor(texto: string) {
+    super(`No existe un tercero con el NIT o el nombre "${texto}".`);
+  }
+}
+
+/** La acción solo se hace con un contrato vigente. */
+export class ContratoNoVigente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'contrato_no_vigente';
+
+  constructor() {
+    super('Solo se puede hacer con un contrato vigente.');
+  }
+}
+
+/** Cambiar la localidad, la clase o el lado es otro contrato. */
+export class CambioDeLocalidadOClaseDeContrato extends ReglaDeNegocioInfringida {
+  readonly codigo = 'contrato_cambio_de_localidad_o_clase';
+
+  constructor() {
+    super('La localidad, la clase y el lado de un contrato no cambian: anúlelo y registre otro.');
+  }
+}

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, unique, type AnyPgColumn, type ExtraConfigColumn } from 'drizzle-orm/pg-core';
+import { contratos } from './contratos.tablas.js';
 import { parcelas } from './parcelas.tablas.js';
 
 type Columnas = Record<
@@ -15,6 +16,11 @@ export function llavesEIndicesDeUso(t: Columnas) {
       name: 'usos_parcela_fk',
       columns: [t.parcelaId, t.empresaId],
       foreignColumns: [parcelas.id, parcelas.empresaId],
+    }),
+    foreignKey({
+      name: 'usos_contrato_fk',
+      columns: [t.contratoId, t.empresaId],
+      foreignColumns: [contratos.id, contratos.empresaId],
     }),
     index('usos_parcela_idx').on(t.parcelaId, t.desde.desc()),
     index('usos_contrato_idx')

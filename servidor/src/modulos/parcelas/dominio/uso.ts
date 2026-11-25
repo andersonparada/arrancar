@@ -35,7 +35,7 @@ export interface PropiedadesDeUso extends DatosDeUso {
   id: UsoId;
   empresaId: Identificador<'Empresa'>;
   parcelaId: string;
-  /** El contrato otorgado que abrió este uso (`cedida_a_terceros`); lo llena el paso de contratos. */
+  /** El contrato otorgado que abrió este uso (`cedida_a_terceros`); lo llena el contrato otorgado que lo abre. */
   contratoId: string | null;
 }
 
@@ -74,13 +74,16 @@ export class Uso extends Entidad<UsoId> {
   /**
    * @throws UsoInvalido, UsoOtroSinDetalle o UsoConFechasInvertidas si los datos no sirven.
    */
-  static abrir(contexto: { empresaId: Identificador<'Empresa'>; parcelaId: string }, datos: DatosDeUso): Uso {
+  static abrir(
+    contexto: { empresaId: Identificador<'Empresa'>; parcelaId: string; contratoId?: string },
+    datos: DatosDeUso,
+  ): Uso {
     return new Uso({
       ...datosValidos(datos),
       id: Identificador.nuevo(),
       empresaId: contexto.empresaId,
       parcelaId: contexto.parcelaId,
-      contratoId: null,
+      contratoId: contexto.contratoId ?? null,
     });
   }
 

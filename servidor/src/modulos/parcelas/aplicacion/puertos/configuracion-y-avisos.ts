@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { UmbralesDeInscripcion } from '../../dominio/aviso-de-inscripcion.js';
 import type { FactoresDeSuperficie } from '../../dominio/superficie.js';
 
 /** Lo que Parcelas lee de su configuración (empresa e instalación). */
@@ -8,6 +9,8 @@ export interface ConfiguracionDeParcelas {
   nivelesMaximos(operador: Operador): Promise<number>;
   /** Las varas por lado de la cuerda que usa la empresa. */
   varasPorLadoDeCuerda(operador: Operador): Promise<number>;
+  /** Los meses de plazo y de renta anticipada a partir de los cuales un contrato debe inscribirse. */
+  umbralesDeInscripcion(operador: Operador): Promise<UmbralesDeInscripcion>;
 }
 
 /** Cuando se va a inactivar o eliminar una parcela. */

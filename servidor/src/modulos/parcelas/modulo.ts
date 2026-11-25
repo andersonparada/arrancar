@@ -32,6 +32,17 @@ export const moduloParcelas: DefinicionModulo = {
     { clave: 'parcelas.usos.crear', descripcion: 'Abrir y cerrar períodos de uso de una parcela' },
     { clave: 'parcelas.usos.eliminar', descripcion: 'Eliminar períodos de uso cargados por error' },
     { clave: 'parcelas.usos.importar', descripcion: 'Importar usos históricos desde Excel (y bajar la plantilla)' },
+    { clave: 'parcelas.contratos.ver', descripcion: 'Ver contratos de tenencia (con sus montos de renta)' },
+    { clave: 'parcelas.contratos.crear', descripcion: 'Registrar contratos de tenencia' },
+    { clave: 'parcelas.contratos.editar', descripcion: 'Editar las condiciones de contratos de tenencia vigentes' },
+    { clave: 'parcelas.contratos.terminar', descripcion: 'Terminar contratos de tenencia' },
+    { clave: 'parcelas.contratos.anular', descripcion: 'Anular contratos de tenencia registrados por error' },
+    { clave: 'parcelas.contratos.eliminar', descripcion: 'Eliminar contratos de tenencia vigentes cargados por error' },
+    {
+      clave: 'parcelas.contratos.importar',
+      descripcion: 'Importar contratos de tenencia desde Excel (y bajar la plantilla)',
+    },
+    { clave: 'parcelas.contratos.exportar', descripcion: 'Exportar contratos de tenencia a Excel' },
     // generador: permisos
   ],
   configuracion: configuracionDeParcelas,

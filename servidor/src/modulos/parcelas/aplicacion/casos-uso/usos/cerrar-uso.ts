@@ -1,5 +1,6 @@
 import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { UsoDeUnContrato } from '../../../dominio/errores-de-uso.js';
 import { exigirSinTraslape } from '../../../dominio/periodos-de-uso.js';
 import type { FichaDeParcelaDto } from '../../dto/parcela.dto.js';
 import type { SolicitudDeCierreDeUso } from '../../dto/uso.dto.js';
@@ -21,12 +22,14 @@ export class CerrarUso {
    * @throws RecursoNoEncontrado si no existe o el operador no ve su parcela.
    * @throws UsoConFechasInvertidas si la fecha es anterior al inicio del período.
    * @throws UsosTraslapados si alargarlo choca con el período siguiente.
+   * @throws UsoDeUnContrato si lo abrió un contrato otorgado.
    * @throws ErrorEsperado de un módulo de rubro si no deja cerrar el uso.
    */
   ejecutar(operador: Operador, { usoId, solicitud }: CierreDeUso): Promise<FichaDeParcelaDto> {
     const { unidadDeTrabajo, consultasDeUsos, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { parcela, uso } = await usoConSuParcela(this.dependencias, usoId);
+      if (uso.contratoId !== null) throw new UsoDeUnContrato();
       const { hasta } = solicitud;
       if (uso.hasta === hasta) return fichaDeParcela(this.dependencias, uso.parcelaId);
       const demas = await consultasDeUsos.listar(uso.parcelaId);
