@@ -1,10 +1,11 @@
-import { and, between, eq, isNull, sql } from 'drizzle-orm';
+import { and, between, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { MovimientoDeActivo, TipoDeMovimiento } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import { activos } from './activos.tablas.js';
 import { bajas } from './bajas.tablas.js';
 import { costos } from './costos.tablas.js';
+import { divisiones } from './divisiones.tablas.js';
 import { mejoras } from './mejoras.tablas.js';
 import { nombresDeUbicaciones } from './nombres-de-ubicaciones.js';
 import { tramos } from './tramos.tablas.js';
@@ -24,11 +25,18 @@ const sinCifras = {
 const delActivo = { codigo: activos.codigo, descripcion: activos.descripcion };
 const centavosONulo = (monto: string | null): number | null => (monto === null ? null : aCentavos(monto));
 
+/** Un activo nacido de una división copia la fecha de adquisición del origen: no es un alta del período. */
+const nacidoDeUnaDivision = () =>
+  transaccionEnCurso()
+    .select({ uno: sql`1` })
+    .from(divisiones)
+    .where(and(eq(divisiones.activoNuevoId, activos.id), eq(divisiones.estado, 'vigente')));
+
 async function altas({ desde, hasta }: Fechas): Promise<MovimientoDeActivo[]> {
   const filas = await transaccionEnCurso()
     .select({ activoId: activos.id, fecha: activos.fechaDeAdquisicion, ...delActivo })
     .from(activos)
-    .where(between(activos.fechaDeAdquisicion, desde, hasta));
+    .where(and(between(activos.fechaDeAdquisicion, desde, hasta), notExists(nacidoDeUnaDivision())));
   return filas.map((fila) => ({ ...sinCifras, ...fila, tipo: 'alta', detalle: 'Alta del activo' }));
 }
 
