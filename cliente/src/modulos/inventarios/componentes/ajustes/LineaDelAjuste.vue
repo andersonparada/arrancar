@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { FileText, Paperclip } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import { formatearCantidadDeInventario, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { ETIQUETAS_DE_CAUSA_DE_AJUSTE, TIPOS_DE_SOPORTE } from '../../composables/ajustes/textos-de-ajuste';
+import type { LineaDeAjuste } from '../../servicios/ajustes.api';
+
+/**
+ * Una línea de la ficha del ajuste: lo que falta o sobra, su causa, el soporte (número y archivo) y, mientras el
+ * ajuste espera su aprobación, el botón para adjuntarlo.
+ */
+const props = defineProps<{ linea: LineaDeAjuste; admiteSoporte: boolean; ocupada: boolean }>();
+const emit = defineEmits<{ subir: [archivo: File | undefined]; abrir: [] }>();
+const entrada = ref<HTMLInputElement | null>(null);
+
+function alElegirArchivo(evento: Event): void {
+  const campo = evento.target as HTMLInputElement;
+  emit('subir', campo.files?.[0]);
+  campo.value = '';
+}
+const esFaltante = () => props.linea.cantidad.startsWith('-');
+</script>
+
+<template>
+  <div class="py-3">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+      <p class="min-w-0 font-medium">
+        {{ linea.articuloNombre }}
+        <span class="text-sm font-normal text-tierra-500">({{ linea.articuloCodigo }})</span>
+      </p>
+      <p
+        class="font-medium"
+        :class="esFaltante() ? 'text-red-700 dark:text-red-300' : 'text-campo-700 dark:text-campo-300'"
+      >
+        {{ esFaltante() ? 'Falta' : 'Sobra' }}
+        {{ formatearCantidadDeInventario(linea.cantidad.replace('-', ''), linea.unidadBaseNombre) }}
+      </p>
+    </div>
+    <p class="text-xs text-tierra-500">
+      {{ ETIQUETAS_DE_CAUSA_DE_AJUSTE[linea.causa]
+      }}<template v-if="linea.loteCodigo"> · Lote {{ linea.loteCodigo }}</template>
+    </p>
+    <p v-if="linea.costoTotal !== null" class="mt-0.5 text-sm">{{ formatearMonto(linea.costoTotal) }}</p>
+    <p v-if="linea.observacion" class="mt-0.5 text-sm text-tierra-600 dark:text-tierra-300">{{ linea.observacion }}</p>
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      <InsigniaBase v-if="linea.requiereFactura" tono="trigo">Requiere factura</InsigniaBase>
+      <span v-if="linea.soporteNumero" class="text-sm">Soporte n.º {{ linea.soporteNumero }}</span>
+      <InsigniaBase v-if="linea.soporteNumero || linea.tieneArchivo" :tono="linea.tieneArchivo ? 'campo' : 'trigo'">
+        {{ linea.tieneArchivo ? 'Archivo adjunto' : 'Falta el archivo' }}
+      </InsigniaBase>
+      <BotonBase v-if="linea.tieneArchivo" variante="secundario" :icono="FileText" @click="emit('abrir')">
+        Ver soporte
+      </BotonBase>
+      <template v-if="admiteSoporte">
+        <span v-permiso="'inventarios.ajustes.crear'" class="contents">
+          <BotonBase
+            variante="secundario"
+            :icono="Paperclip"
+            :cargando="ocupada"
+            :aria-label="`${linea.tieneArchivo ? 'Reemplazar' : 'Adjuntar'} el soporte de ${linea.articuloNombre}`"
+            @click="entrada?.click()"
+          >
+            {{ linea.tieneArchivo ? 'Reemplazar archivo' : 'Adjuntar acta o denuncia' }}
+          </BotonBase>
+          <input
+            ref="entrada"
+            type="file"
+            class="hidden"
+            :accept="TIPOS_DE_SOPORTE"
+            tabindex="-1"
+            @change="alElegirArchivo"
+          />
+        </span>
+      </template>
+    </div>
+  </div>
+</template>

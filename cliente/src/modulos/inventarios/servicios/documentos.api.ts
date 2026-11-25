@@ -1,9 +1,16 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
 export type ClaseDeDocumento =
-  'entrada_manual' | 'salida_por_consumo' | 'recepcion_de_compra' | 'devolucion_a_proveedor' | 'rebaja_de_costo';
+  | 'entrada_manual'
+  | 'salida_por_consumo'
+  | 'recepcion_de_compra'
+  | 'devolucion_a_proveedor'
+  | 'rebaja_de_costo'
+  | 'salida_especial'
+  | 'ajuste';
 
 export type CausaDeEntrada = 'produccion_propia' | 'donacion_recibida' | 'aporte' | 'otra';
+export type CausaDeSalidaEspecial = 'retiro_del_dueno' | 'donacion' | 'muestra';
 export type DestinoDeSalida = 'gasto' | 'obra_de_activo_fijo' | 'mantenimiento_de_activo_fijo';
 export type EstadoDeDocumento = 'vigente' | 'anulado';
 
@@ -32,7 +39,7 @@ export interface Documento {
   bodegaNombre: string | null;
   documentoDeCompraId: string | null;
   documentoRelacionadoId: string | null;
-  causa: CausaDeEntrada | null;
+  causa: CausaDeEntrada | CausaDeSalidaEspecial | null;
   destino: DestinoDeSalida | null;
   conceptoDeGastoId: string | null;
   conceptoDeGastoNombre: string | null;
@@ -42,6 +49,12 @@ export interface Documento {
   soporte: string | null;
   observaciones: string | null;
   requiereFactura: boolean;
+  /** La factura que la empresa emitió afuera por una salida especial. */
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
+  /** El ajuste aprobado del que nace (solo clase `ajuste`). */
+  ajusteId: string | null;
   estado: EstadoDeDocumento;
   motivoDeAnulacion: string | null;
   /** Recomendaciones del servidor que no impidieron guardar. */
@@ -90,15 +103,34 @@ export interface DatosDeSalida {
   renglones: RenglonSolicitado[];
 }
 
+/** La FEL de una salida especial: número y autorización juntos, o ninguno. */
+export interface DatosDeFel {
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
+}
+
+export interface DatosDeSalidaEspecial extends DatosDeFel {
+  fecha: string;
+  bodegaId: string;
+  causa: CausaDeSalidaEspecial;
+  soporte: string;
+  entregadoA: string | null;
+  observaciones: string | null;
+  renglones: RenglonSolicitado[];
+}
+
 const RUTA = '/inventarios';
 
-/** Cada clase de documento se anula por su propia ruta (y su propio permiso). */
-const RUTA_DE_ANULACION: Record<ClaseDeDocumento, string> = {
+/** Cada clase de documento se anula por su propia ruta (y su propio permiso); el documento de un ajuste se anula
+ * anulando el ajuste. */
+const RUTA_DE_ANULACION: Record<Exclude<ClaseDeDocumento, 'ajuste'>, string> = {
   entrada_manual: 'entradas',
   salida_por_consumo: 'salidas',
   recepcion_de_compra: 'recepciones',
   devolucion_a_proveedor: 'devoluciones-a-proveedor',
   rebaja_de_costo: 'rebajas-de-costo',
+  salida_especial: 'salidas-especiales',
 };
 
 export class ApiDocumentos {
@@ -120,8 +152,17 @@ export class ApiDocumentos {
     return this.http.crear<Documento>(`${RUTA}/salidas`, datos);
   }
 
+  registrarSalidaEspecial(datos: DatosDeSalidaEspecial) {
+    return this.http.crear<Documento>(`${RUTA}/salidas-especiales`, datos);
+  }
+
+  /** Anota (o corrige) la factura FEL de una salida especial; queda en la auditoría. */
+  anotarFel(documentoId: string, datos: DatosDeFel) {
+    return this.http.reemplazar<Documento>(`${RUTA}/salidas-especiales/${documentoId}/fel`, datos);
+  }
+
   /** Anula el documento y recalcula el costo desde su fecha; el motivo queda en la auditoría. */
-  anular(documento: Pick<Documento, 'id' | 'clase'>, motivo: string) {
+  anular(documento: Pick<Documento, 'id'> & { clase: Exclude<ClaseDeDocumento, 'ajuste'> }, motivo: string) {
     return this.http.crear<Documento>(`${RUTA}/${RUTA_DE_ANULACION[documento.clase]}/${documento.id}/anular`, {
       motivo,
     });

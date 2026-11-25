@@ -2,13 +2,16 @@
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { ETIQUETAS_DE_CAUSA, opcionesDeEtiquetas } from '../../composables/compartido/etiquetas';
+import { ETIQUETAS_DE_CAUSA_DE_ENTRADA, opcionesDeEtiquetas } from '../../composables/compartido/etiquetas';
 import type { EdicionDeEntrada } from '../../composables/documentos/edicion-de-documento';
 
 /** El encabezado de una entrada manual: cuándo, dónde, por qué y con qué soporte. */
 defineProps<{ errores: Record<string, string>; opcionesDeBodegas: OpcionDeRegistro[]; esDonacion: boolean }>();
 const edicion = defineModel<EdicionDeEntrada>({ required: true });
-const opcionesDeCausa = [{ valor: null, texto: 'Elija la causa' }, ...opcionesDeEtiquetas(ETIQUETAS_DE_CAUSA)];
+const opcionesDeCausa = [
+  { valor: null, texto: 'Elija la causa' },
+  ...opcionesDeEtiquetas(ETIQUETAS_DE_CAUSA_DE_ENTRADA),
+];
 </script>
 
 <template>

@@ -1,8 +1,9 @@
-import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Warehouse } from 'lucide-vue-next';
+import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Scale, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_INVENTARIOS } from './textos';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
+import { rutasDeAjustes } from './rutas-de-ajustes';
 import { Boxes } from 'lucide-vue-next';
 import { Package } from 'lucide-vue-next';
 // generador: importaciones
@@ -125,6 +126,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
       component: () => import('./paginas/PorRecibir.vue'),
       meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
     },
+    ...rutasDeAjustes,
     // generador: rutas
   ],
   menu: [
@@ -174,6 +176,13 @@ export const moduloInventarios: DefinicionModuloCliente = {
           icono: ArrowLeftRight,
           seccion: 'operacion',
           permiso: 'inventarios.existencias.ver',
+        },
+        {
+          titulo: VENTANAS_INVENTARIOS.ajustes.titulo,
+          ruta: '/inventarios/ajustes',
+          icono: Scale,
+          seccion: 'operacion',
+          permiso: 'inventarios.ajustes.ver',
         },
         {
           titulo: VENTANAS_INVENTARIOS.politicaDeCosteo.titulo,

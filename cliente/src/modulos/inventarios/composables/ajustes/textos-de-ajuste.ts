@@ -1,0 +1,66 @@
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import type { CausaDeAjuste, EstadoDeAjuste } from '../../servicios/ajustes.api';
+import type { EdicionDeAjuste } from './edicion-de-ajuste';
+
+/** Cómo se llama cada causa en pantalla; la de faltante dice qué documento respalda y la de sobrante, qué corrige. */
+export const ETIQUETAS_DE_CAUSA_DE_AJUSTE: Record<CausaDeAjuste, string> = {
+  perecedero_o_vencimiento: 'Perecedero o vencido',
+  caso_fortuito: 'Caso fortuito (incendio, inundación…)',
+  robo_o_hurto: 'Robo o hurto',
+  sin_causa_exceptuada: 'Otra pérdida, sin causa que la exceptúe',
+  sobrante: 'Sobrante',
+  error_de_registro: 'Error de registro (una salida de más)',
+};
+
+export const ETIQUETAS_DE_ESTADO_DE_AJUSTE: Record<EstadoDeAjuste, string> = {
+  por_aprobar: 'Por aprobar',
+  aprobado: 'Aprobado',
+  rechazado: 'Rechazado',
+  anulado: 'Anulado',
+};
+
+/** El color de la insignia de cada estado: lo que espera acción llama la atención. */
+export const TONO_DE_ESTADO_DE_AJUSTE: Record<EstadoDeAjuste, 'campo' | 'trigo' | 'tierra' | 'rojo'> = {
+  por_aprobar: 'trigo',
+  aprobado: 'campo',
+  rechazado: 'rojo',
+  anulado: 'tierra',
+};
+
+/** Lo que ayuda a elegir la causa, mostrado debajo del selector. */
+export const AYUDA_DE_CAUSA: Partial<Record<CausaDeAjuste, string>> = {
+  perecedero_o_vencimiento:
+    'Anote el número del acta y, después de registrar, adjunte su archivo: sin ellos lleva IVA.',
+  caso_fortuito: 'Anote el número del acta y, después de registrar, adjunte su archivo: sin ellos lleva IVA.',
+  robo_o_hurto:
+    'Anote el número de la certificación de la denuncia y, después de registrar, adjunte su archivo: sin ellos lleva IVA.',
+  sin_causa_exceptuada: 'Una pérdida sin acta ni denuncia se factura: el sistema lo marca y avisa.',
+  error_de_registro:
+    'Corrige una salida que se registró de más. Solo se corrigen salidas de un mes ya cerrado; si su mes sigue abierto, anúlela y regístrela bien.',
+};
+
+const lineas = (n: number) => (n === 1 ? '1 línea' : `${n} líneas`);
+
+/**
+ * Lo que va a pasar al guardar, para confirmarlo. Si la empresa pide aprobación, nada se mueve todavía; la respuesta
+ * del servidor dice después si quedó aprobado.
+ */
+export function resumenDeAjuste(edicion: EdicionDeAjuste, bodega: string): string {
+  const faltantes = edicion.lineas.filter((linea) => linea.tipo === 'faltante').length;
+  const sobrantes = edicion.lineas.length - faltantes;
+  const partes = [faltantes && `${faltantes} de faltante`, sobrantes && `${sobrantes} de sobrante`].filter(Boolean);
+  return `Se registrará un ajuste con ${lineas(edicion.lineas.length)} (${partes.join(' y ')}) en «${bodega}» con fecha ${formatearFecha(edicion.fecha)}. Si la empresa pide aprobación, el inventario no cambia hasta que otra persona lo apruebe; podrá adjuntar actas y denuncias mientras espera.`;
+}
+
+/** Lo que pasa al aprobar un ajuste: el inventario cambia y el costo se calcula con el método de la empresa. */
+export const RESUMEN_DE_APROBACION =
+  'Al aprobar, el inventario cambia: los faltantes salen al costo del método de costeo y los sobrantes entran con su costo de referencia. Cuando el mes está cerrado, no se puede aprobar.';
+
+export const RESUMEN_DE_RECHAZO =
+  'El ajuste se rechaza y el inventario no cambia. Quien lo registró verá el motivo; si hace falta, deberá registrar uno nuevo.';
+
+export const RESUMEN_DE_ANULACION =
+  'Se anulará el ajuste y su documento: el inventario vuelve a como estaba y el costo se recalcula desde su fecha. Solo se puede en un mes abierto.';
+
+/** Los tipos que acepta el servidor para un soporte: PDF o foto. */
+export const TIPOS_DE_SOPORTE = 'application/pdf,image/jpeg,image/png';

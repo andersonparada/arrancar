@@ -43,6 +43,19 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Nueva salida',
     descripcion: 'Mercadería que sale de una bodega para consumirse como gasto.',
   },
+  salidaEspecial: {
+    titulo: 'Nueva salida especial',
+    descripcion: 'Mercadería que sale sin consumirse ni venderse: retiro del dueño, donación o muestra.',
+  },
+  ajustes: {
+    titulo: 'Ajustes',
+    descripcion: 'Faltantes, sobrantes y correcciones de salidas registradas de más, con su aprobación y su soporte.',
+  },
+  ajusteNuevo: {
+    titulo: 'Nuevo ajuste',
+    descripcion:
+      'Registre lo que falta o sobra en una bodega y por qué. Hasta que se apruebe, el inventario no cambia.',
+  },
   politicaDeCosteo: {
     titulo: 'Política de costeo',
     descripcion: 'Cómo se calcula el costo de lo que sale del inventario.',

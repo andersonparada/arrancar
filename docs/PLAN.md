@@ -3868,6 +3868,22 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   un ajuste sin causa exceptuada (§0, §10.2, §13). Hoy el check `documentos_fel_de_salida_especial` solo la admite en la clase
   `salida_especial` y no hay caso de uso ni ruta `PUT …/fel` para un ajuste; el reporte de ajustes de INV-13 no podrá distinguir
   «FEL anotada» de «pendiente» hasta que se defina dónde se guarda (en el ajuste o en la línea) y su permiso.
+- **2026-11-24 — INV-9c (Inventarios, cliente): pantallas de Ajustes y salida especial.** **Ajustes** (Operación, `inventarios.ajustes.ver`):
+  lista (abre en «Por aprobar», filtros de estado, bodega y fechas, «Quitar filtros» muestra todos), formulario en página
+  (`CamposDeAjuste`, `SeccionDeLineasDeAjuste`, `FilaDeLineaDeAjuste`) y ficha con aprobar (confirmación que dice qué cambia),
+  rechazar y anular (con motivo) y, línea por línea, adjuntar o abrir el soporte (acta o denuncia, PDF o foto, solo mientras el
+  ajuste espera). Cada línea elige «falta» o «sobra» (el cliente manda la cantidad con signo), la causa según el tipo (P-3 a: sin
+  causa de merma normal), el número del acta y, en un `error_de_registro`, la salida que corrige (INV-A16 a: no se ofrecen las salidas
+  a obra o uso propio); en un sobrante, el costo solo si se ve `costos.ver`. **Salida especial:** formulario en página
+  (retiro del dueño, donación, muestra; soporte obligatorio, aviso del IVA según la causa con el texto de §6.6 y FEL opcional),
+  botón «Salida especial» en Movimientos y, en la ficha del movimiento, «Anotar o corregir factura FEL» (`salidas-especiales.editar`)
+  y la anulación con su propio permiso. El documento de un ajuste enlaza al ajuste y no ofrece «Anular» (se anula desde el ajuste).
+  Lógica pura con pruebas: `edicion-de-ajuste`, `detalles-de-ajuste`, `opciones-de-salidas-corregibles`, `edicion-de-salida-especial` y
+  `detalles-de-documento`. **Pendientes:** (1) el DTO del ajuste no dice si quien mira puede aprobarlo (aprobar lo propio): el botón
+  «Aprobar» se ve con el permiso y el servidor responde por qué no; convendría un `puedeAprobar` en el DTO; (2) el selector de la
+  salida que corrige no ofrece los faltantes de un ajuste (el DTO de documento no indica el sentido del renglón) ni sabe si el mes ya
+  está cerrado: lo dice el servidor al guardar; (3) la FEL del faltante de un ajuste sigue pendiente de decisión (ver INV-9);
+  (4) el bloque «Sin clase de la SAT» (INV-P14 c) es del reporte semestral de INV-13, no de esta pantalla.
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de
