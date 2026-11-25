@@ -4877,3 +4877,26 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-23**: VCJ-0d, correcciones de la revisión. `RepositorioEmpresas.buscarEnCuenta` bloquea la fila (`for no key update`: serializa a dos editores sin chocar con el `for key share` de las inserciones con llave foránea a la empresa; el acceso a la empresa se valida antes de bloquear): ya no se
   puede deshacer una corrección de NIT con una edición simultánea sin permiso, motivo ni rastro (prueba de concurrencia). Las pruebas de API del NIT ahora dan al editor acceso a las empresas que crean (antes daban 404).
   **Orden de unión:** Bancos `0040` se regeneró sobre la `0039` de VC-0b (`prevId` 9fc19450…, `when` posterior); **VC-0b (`0039`) se une antes que VCJ-0d**: sin ella `0040` no encadena (en esta rama `drizzle-kit` solo cuadra con la `0039` presente). Se agrega el paso VCJ-0e (cliente de Empresas con el motivo del NIT).
+- **2026-11-24 — Parcelas PA-2: usos de la parcela (servidor).** Tabla `parcelas.usos` (§5.7) en la migración `0001_pa2_usos` y la
+  exclusión `usos_sin_traslape` (`gist` sobre `parcela_id` y `daterange(desde, hasta, '[]')`; `hasta` nulo = sin fin) en
+  `0002_pa2_usos_sin_traslape` (`--custom`): **los números son 0001 y 0002, no 0002 y 0003 como decía el diseño**, porque el generador
+  no creó una `0000_esquema` aparte (PA-1 quedó en una sola `0000`). `contrato_id` ya existe sin llave: PA-3 se la pone. Dominio:
+  `Uso`, `periodos-de-uso.ts` (traslape con extremos incluidos, víspera, qué vigente se cierra al abrir) y `avisos-de-uso.ts`.
+  Casos de uso: `AbrirUso` (si queda sin fecha final cierra el vigente la víspera; un período histórico con fecha final no cierra
+  nada; la parcela se bloquea, así que dos aperturas a la vez se atienden una tras otra y la segunda ve el traslape con
+  `usos_traslapados`), `CerrarUso` (cerrar uno ya cerrado con otra fecha audita `corregir`; la misma fecha no hace nada),
+  `EliminarUso` (audita `eliminar` con el DTO) y `AbrirUsoDeExcel` (usos históricos: la parcela por su código; solo plantilla e
+  importar, `parcelas.usos.importar`). La ficha de la parcela trae `usos` (el más reciente primero) y cada uno lleva `avisos`:
+  **aviso del INAB** al pasar de bosque, plantación forestal o conservación a un uso que no es de bosque (texto sin cita del artículo,
+  V-5; no se repite si se anotó la `licenciaInab`) y, desde una plantación forestal, el de los incentivos PROBOSQUE y PINPEP; nunca
+  bloquea. Inactivar la parcela termina su uso vigente en la fecha de la baja; eliminarla exige que no tenga usos
+  (`parcela_con_registros`). `obtener_parcela_en_fecha` ya devuelve `uso`, `detalleDeUso` y `cedidaATerceros`. Mediador:
+  avisos nuevos `parcelas.uso_por_cerrar` (al cerrar, adelantar el cierre, eliminar el vigente o reemplazarlo; Cultivos puede
+  rechazar) y `parcelas.superficie_por_cambiar` (al registrar o anular una medición que baja la útil). Evento
+  `parcelas.uso_cambiado` (abrir, cerrar, eliminar, inactivar), que se publica con `publicadorDeEventos` **dentro de la unidad de
+  trabajo** (queda en `core.registro_de_eventos` y el ensayo de la importación no deja nada). Permisos `parcelas.usos.crear`
+  (abrir y cerrar), `.eliminar` e `.importar`. Pruebas: dominio, casos de uso y tres de API (`parcelas-usos`, `-tablas` con la
+  exclusión, los checks, la concurrencia y el Excel, y `-permisos`). **Pendiente:** la pestaña de Usos (PA-2c), que el formulario de
+  crear parcela traiga su primer uso (§6.2), el filtro de la lista por «uso vigente» (§11), que el uso de un contrato otorgado no
+  se corrija a mano (PA-3) y el cálculo de superficie por uso solo en hojas (reportes).
+

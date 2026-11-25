@@ -30,22 +30,28 @@ import { ConsultasDeCatalogosDrizzle } from '../infraestructura/persistencia/con
 import { ConsultasLocalidadesParaExcel } from '../infraestructura/persistencia/consultas-localidades-para-excel.drizzle.js';
 import { ConsultasMedicionesDrizzle } from '../infraestructura/persistencia/consultas-mediciones.drizzle.js';
 import { ConsultasParcelasDrizzle } from '../infraestructura/persistencia/consultas-parcelas.drizzle.js';
+import { ConsultasUsosDrizzle } from '../infraestructura/persistencia/consultas-usos.drizzle.js';
 import { ConsultasTiposDeParcelaDrizzle } from '../infraestructura/persistencia/consultas-tipos-de-parcela.drizzle.js';
 import { LigasDeInmueblesDrizzle } from '../infraestructura/persistencia/ligas-de-inmuebles.drizzle.js';
 import { RepositorioMedicionesDrizzle } from '../infraestructura/persistencia/repositorio-mediciones.drizzle.js';
+import { RepositorioUsosDrizzle } from '../infraestructura/persistencia/repositorio-usos.drizzle.js';
 import { RepositorioParcelasDrizzle } from '../infraestructura/persistencia/repositorio-parcelas.drizzle.js';
 import { RepositorioTiposDeParcelaDrizzle } from '../infraestructura/persistencia/repositorio-tipos-de-parcela.drizzle.js';
 import { atenderOrdenesDeParcelas } from './ordenes-de-parcelas.js';
+import { rutasDeUsos } from './usos.js';
 
 export const dependenciasDeParcelas = () => ({
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   auditoria: dependenciasCompartidas().auditoria,
   reloj: dependenciasCompartidas().reloj,
+  publicadorDeEventos: dependenciasCompartidas().publicadorDeEventos,
   repositorio: new RepositorioParcelasDrizzle(),
   consultas: new ConsultasParcelasDrizzle(),
   ligas: new LigasDeInmueblesDrizzle(),
   mediciones: new RepositorioMedicionesDrizzle(),
   consultasDeMediciones: new ConsultasMedicionesDrizzle(),
+  usos: new RepositorioUsosDrizzle(),
+  consultasDeUsos: new ConsultasUsosDrizzle(),
   configuracion: new ConfiguracionDeParcelasEnConfiguracion(),
   avisos: new AvisosDeParcelaEnMediador(),
 });
@@ -83,7 +89,7 @@ function casosDeMediciones(dependencias: Dependencias) {
   return { registrar: new RegistrarMedicion(dependencias), anular: new AnularMedicion(dependencias) };
 }
 
-/** Raíz de composición de las parcelas y sus mediciones: el único lugar donde se eligen las implementaciones concretas. */
+/** Raíz de composición de las parcelas, sus mediciones y sus usos: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeParcelas() {
   const dependencias = dependenciasDeParcelas();
   const casos = casosDeUso(dependencias);
@@ -91,6 +97,7 @@ export function rutasDeParcelas() {
   return rutasDelModulo([
     rutasParcelas(new ParcelasControlador(casos), intercambioDeParcelas(casos, dependencias)),
     rutasMediciones(new MedicionesControlador(casosDeMediciones(dependencias))),
+    rutasDeUsos(dependencias),
     rutasDeCatalogos(
       new ObtenerCatalogos({
         unidadDeTrabajo: dependencias.unidadDeTrabajo,
