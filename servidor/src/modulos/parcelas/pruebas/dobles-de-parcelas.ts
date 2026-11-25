@@ -104,7 +104,11 @@ export class MedicionesEnMemoria implements RepositorioMediciones, ConsultasMedi
     return this.registros.get(id.valor) ?? null;
   }
 
+  /** Las mediciones que se leyeron con la fila bloqueada. */
+  readonly bloqueadas: string[] = [];
+
   async buscarBloqueando(id: MedicionId): Promise<Medicion | null> {
+    this.bloqueadas.push(id.valor);
     return this.buscar(id);
   }
 

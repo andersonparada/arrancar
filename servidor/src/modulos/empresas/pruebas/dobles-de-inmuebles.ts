@@ -17,7 +17,11 @@ export class InmueblesEnMemoria implements RepositorioInmuebles, ConsultasInmueb
     return this.registros.get(id.valor) ?? null;
   }
 
+  /** Los inmuebles que se leyeron con la fila bloqueada. */
+  readonly bloqueados: string[] = [];
+
   async buscarBloqueando(id: InmuebleId): Promise<Inmueble | null> {
+    this.bloqueados.push(id.valor);
     return this.buscar(id);
   }
 

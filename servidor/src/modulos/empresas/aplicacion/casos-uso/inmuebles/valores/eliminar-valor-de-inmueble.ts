@@ -19,7 +19,8 @@ export class EliminarValorDeInmueble {
     const { unidadDeTrabajo, inmuebles, repositorio, consultas, avisos, auditoria, documentos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await inmuebleExistente(inmuebles, datos.inmuebleId);
-      const anterior = await consultas.obtener(datos);
+      const archivoId = await repositorio.archivoBloqueando(datos.valorId);
+      const anterior = { ...(await consultas.obtener(datos)), archivoId };
       await avisos.porEliminar(operador, {
         inmuebleId: datos.inmuebleId,
         valorId: datos.valorId,
@@ -27,7 +28,7 @@ export class EliminarValorDeInmueble {
         vigenteDesde: anterior.vigenteDesde,
       });
       await repositorio.eliminar(datos.valorId);
-      if (anterior.archivoId) await documentos.eliminar(anterior.archivoId, RECURSO_DE_INMUEBLES);
+      if (archivoId) await documentos.eliminar(archivoId, RECURSO_DE_INMUEBLES);
       await auditoria.registrar({
         recurso: RECURSO_DE_INMUEBLES,
         registroId: datos.valorId,

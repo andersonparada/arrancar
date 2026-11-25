@@ -25,7 +25,7 @@ export class AnularMedicion {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { parcelaId } = await consultasDeMediciones.obtener(medicionId);
       const parcela = await parcelaExistente(repositorio, parcelaId);
-      const medicion = await mediciones.buscar(Identificador.desde(medicionId));
+      const medicion = await mediciones.buscarBloqueando(Identificador.desde(medicionId));
       if (!medicion) throw new RecursoNoEncontrado('La medición');
       const anterior = await consultasDeMediciones.obtener(medicionId);
       medicion.anular({ motivo: solicitud.motivo, usuarioId: operador.usuarioId, cuando: new Date() });

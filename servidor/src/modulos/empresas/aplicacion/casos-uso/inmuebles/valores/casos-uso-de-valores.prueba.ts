@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../../core/compartido/aplicacion/errores.js';
 import { ReglaDeNegocioInfringida } from '../../../../../core/compartido/dominio/errores.js';
 import {
@@ -46,6 +46,7 @@ let inmuebles: InmueblesEnMemoria;
 let valores: ValoresDeInmuebleEnMemoria;
 let avisos: AvisosDeValorEnMemoria;
 let auditoria: AuditoriaEnMemoria;
+let documentos: DocumentosEnMemoria;
 let inmuebleId: string;
 
 async function armar() {
@@ -53,6 +54,7 @@ async function armar() {
   valores = new ValoresDeInmuebleEnMemoria();
   avisos = new AvisosDeValorEnMemoria();
   auditoria = new AuditoriaEnMemoria();
+  documentos = new DocumentosEnMemoria();
   const inmueble = Inmueble.crear(Identificador.desde(operador.empresaId), {
     nombre: 'Finca',
     situacionRegistral: 'posesorio',
@@ -88,7 +90,7 @@ async function armar() {
     consultas: valores,
     avisos,
     auditoria,
-    documentos: new DocumentosEnMemoria(),
+    documentos,
   };
   return {
     registrar: new RegistrarValorDeInmueble(dependencias),
@@ -140,6 +142,17 @@ describe('registrar un valor', () => {
 });
 
 describe('eliminar un valor', () => {
+  it('borra el documento que otra subida confirmó mientras tanto, leído con la fila bloqueada', async () => {
+    const creado = await casos.registrar.ejecutar(operador, { inmuebleId, solicitud: solicitud() });
+    const borrar = vi.spyOn(documentos, 'eliminar').mockResolvedValue();
+    vi.spyOn(valores, 'archivoBloqueando').mockResolvedValue('archivo-nuevo');
+
+    await casos.eliminar.ejecutar(operador, { inmuebleId, valorId: creado.id });
+
+    expect(borrar).toHaveBeenCalledWith('archivo-nuevo', 'empresas.inmuebles');
+    expect(auditoria.entradas[0]?.anterior).toMatchObject({ archivoId: 'archivo-nuevo' });
+  });
+
   it('pregunta primero a los demás módulos, lo elimina y deja en la auditoría cómo estaba', async () => {
     const creado = await casos.registrar.ejecutar(operador, { inmuebleId, solicitud: solicitud() });
 

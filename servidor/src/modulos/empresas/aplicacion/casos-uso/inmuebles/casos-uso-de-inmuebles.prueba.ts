@@ -51,9 +51,10 @@ const solicitudDeInmueble = (cambios: Partial<SolicitudDeInmueble> = {}): Solici
 });
 
 let auditoria: AuditoriaEnMemoria;
+let registros: InmueblesEnMemoria;
 
 function casosDeUso() {
-  const registros = new InmueblesEnMemoria();
+  registros = new InmueblesEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -81,6 +82,16 @@ beforeEach(() => {
 });
 
 describe('inmuebles', () => {
+  it('actualizar, inactivar, reactivar y eliminar leen el inmueble con la fila bloqueada, para no pisar una escritura recién subida', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitudDeInmueble());
+    await casos.actualizar.ejecutar(operador, { inmuebleId: creado.id, solicitud: solicitudDeInmueble() });
+    await casos.inactivar.ejecutar(operador, creado.id);
+    await casos.reactivar.ejecutar(operador, creado.id);
+    await casos.eliminar.ejecutar(operador, creado.id);
+
+    expect(registros.bloqueados).toEqual([creado.id, creado.id, creado.id, creado.id]);
+  });
+
   it('registra un inmueble activo y aparece en la lista', async () => {
     const creado = await casos.crear.ejecutar(operador, solicitudDeInmueble());
 

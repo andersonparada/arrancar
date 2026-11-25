@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
   borrarArchivosDelInmueble,
-  inmuebleExistente,
+  inmuebleExistenteBloqueando,
   inmuebleParaAuditar,
   type DependenciasDeInmuebles,
 } from './dependencias-de-inmuebles.js';
@@ -17,7 +17,7 @@ export class EliminarInmueble {
   ejecutar(operador: Operador, inmuebleId: string): Promise<void> {
     const { unidadDeTrabajo, repositorio, auditoria, documentos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const inmueble = await inmuebleExistente(repositorio, inmuebleId);
+      const inmueble = await inmuebleExistenteBloqueando(repositorio, inmuebleId);
       const anterior = await inmuebleParaAuditar(this.dependencias, inmuebleId);
       await repositorio.eliminar(inmueble);
       await borrarArchivosDelInmueble(documentos, anterior);

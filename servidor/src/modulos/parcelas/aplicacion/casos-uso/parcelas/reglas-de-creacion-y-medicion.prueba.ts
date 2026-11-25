@@ -73,6 +73,7 @@ function armar() {
   };
   return {
     parcelas,
+    mediciones,
     avisos,
     crear: new CrearParcela(dependencias),
     registrarMedicion: new RegistrarMedicion(dependencias),
@@ -167,5 +168,19 @@ describe('aviso de la superficie útil', () => {
     });
 
     expect(avisos.recibidos).toEqual(['superficie:13974.74:2026-06-01']);
+  });
+
+  it('anular lee la medición con la fila bloqueada, para no pisar un plano recién subido', async () => {
+    const { crear, mediciones, registrarMedicion, anularMedicion } = armar();
+    const parcela = await crear.ejecutar(operador, solicitud({ medicion: medicion({ cantidadOriginal: '2' }) }));
+    const otra = await registrarMedicion.ejecutar(operador, {
+      parcelaId: parcela.id,
+      solicitud: medicion({ vigenteDesde: '2026-06-01', cantidadOriginal: '5' }),
+    });
+    const medicionId = otra.mediciones.find((m) => m.vigenteDesde === '2026-06-01')!.id;
+
+    await anularMedicion.ejecutar(operador, { medicionId, solicitud: { motivo: 'Error' } });
+
+    expect(mediciones.bloqueadas).toEqual([medicionId]);
   });
 });

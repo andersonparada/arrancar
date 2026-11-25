@@ -32,6 +32,17 @@ export async function inmuebleExistente(repositorio: RepositorioInmuebles, id: s
   return inmueble;
 }
 
+/**
+ * Como `inmuebleExistente`, pero con la fila bloqueada hasta el fin de la transacción: para los casos de uso que
+ * reescriben o eliminan el inmueble sin pisar la escritura que otra subida acaba de poner.
+ * @throws RecursoNoEncontrado si no existe o no es de la empresa.
+ */
+export async function inmuebleExistenteBloqueando(repositorio: RepositorioInmuebles, id: string): Promise<Inmueble> {
+  const inmueble = await repositorio.buscarBloqueando(Identificador.desde(id));
+  if (!inmueble) throw new RecursoNoEncontrado('El inmueble');
+  return inmueble;
+}
+
 /** El inmueble como estaba, con sus valores (las dos series): lo que queda en la auditoría al eliminarlo o cambiar su estado. */
 export async function inmuebleParaAuditar(
   dependencias: Pick<DependenciasDeInmuebles, 'consultas' | 'valores'>,

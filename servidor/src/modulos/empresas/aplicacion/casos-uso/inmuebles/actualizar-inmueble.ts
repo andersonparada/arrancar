@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { datosDeInmueble } from '../../datos-de-inmueble.js';
 import type { InmuebleDto, SolicitudDeInmueble } from '../../dto/inmueble.dto.js';
-import { inmuebleExistente, type DependenciasDeInmuebles } from './dependencias-de-inmuebles.js';
+import { inmuebleExistenteBloqueando, type DependenciasDeInmuebles } from './dependencias-de-inmuebles.js';
 
 interface CambioDeInmueble {
   inmuebleId: string;
@@ -19,7 +19,7 @@ export class ActualizarInmueble {
   ejecutar(operador: Operador, { inmuebleId, solicitud }: CambioDeInmueble): Promise<InmuebleDto> {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const inmueble = await inmuebleExistente(repositorio, inmuebleId);
+      const inmueble = await inmuebleExistenteBloqueando(repositorio, inmuebleId);
       await consultas.exigirReferencias(solicitud);
       inmueble.cambiarDatos(datosDeInmueble(solicitud));
       await repositorio.guardar(inmueble);
