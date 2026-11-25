@@ -11,6 +11,9 @@ import { rutasDeRecepciones } from './composicion/recepciones.js';
 import { rutasDeTraslados } from './composicion/traslados.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeCierres } from './composicion/cierres.js';
+import { rutasDeAjustes } from './composicion/ajustes.js';
+import { rutasDeConteos } from './composicion/conteos.js';
+import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 // generador: importaciones
 
@@ -126,6 +129,36 @@ export const moduloInventarios: DefinicionModulo = {
       clave: 'inventarios.cierres.reabrir',
       descripcion: 'Reabrir el último mes cerrado del inventario, con su motivo (exige ver todas las bodegas)',
     },
+    {
+      clave: 'inventarios.salidas-especiales.crear',
+      descripcion: 'Registrar salidas especiales de mercadería: retiro del dueño, donación o muestra',
+    },
+    {
+      clave: 'inventarios.salidas-especiales.editar',
+      descripcion: 'Anotar o corregir la factura (FEL) emitida por una salida especial',
+    },
+    { clave: 'inventarios.salidas-especiales.anular', descripcion: 'Anular salidas especiales de mercadería' },
+    { clave: 'inventarios.ajustes.ver', descripcion: 'Ver los ajustes de faltantes y sobrantes y sus soportes' },
+    {
+      clave: 'inventarios.ajustes.crear',
+      descripcion: 'Registrar ajustes de faltantes y sobrantes y subir sus soportes',
+    },
+    {
+      clave: 'inventarios.ajustes.aprobar',
+      descripcion: 'Aprobar o rechazar los ajustes de faltantes y sobrantes (aprobar mueve el inventario)',
+    },
+    { clave: 'inventarios.ajustes.anular', descripcion: 'Anular ajustes de faltantes y sobrantes ya aprobados' },
+    { clave: 'inventarios.conteos.ver', descripcion: 'Ver los conteos de inventario físico y sus actas' },
+    {
+      clave: 'inventarios.conteos.crear',
+      descripcion: 'Abrir un inventario físico de una bodega (puede bloquear sus movimientos mientras se cuenta)',
+    },
+    { clave: 'inventarios.conteos.contar', descripcion: 'Anotar lo contado en un inventario físico en curso' },
+    {
+      clave: 'inventarios.conteos.cerrar',
+      descripcion: 'Cerrar un inventario físico: las diferencias quedan en un ajuste por aprobar',
+    },
+    { clave: 'inventarios.conteos.anular', descripcion: 'Anular un inventario físico en curso' },
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -149,6 +182,9 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeTraslados(),
     rutasDeSaldosIniciales(),
     rutasDeCierres(),
+    rutasDeSalidasEspeciales(),
+    rutasDeAjustes(),
+    rutasDeConteos(),
     // generador: rutas
   ]),
 };

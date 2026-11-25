@@ -1,6 +1,7 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ElegirMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/elegir-metodo-de-costeo.js';
 import { ObtenerPoliticaDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/obtener-politica-de-costeo.js';
+import { sinCorrecciones } from '../aplicacion/casos-uso/ajustes/guardia-de-correcciones.js';
 import { AnularDocumento } from '../aplicacion/casos-uso/movimientos/anular-documento.js';
 import { KardexDelArticulo } from '../aplicacion/casos-uso/movimientos/kardex-del-articulo.js';
 import { ListarDocumentos } from '../aplicacion/casos-uso/movimientos/listar-documentos.js';
@@ -14,7 +15,9 @@ import { rutasMovimientos } from '../http/movimientos.rutas.js';
 import { CargaInicialEnMediador, MetodoInicialEnConfiguracion } from '../infraestructura/entorno-del-kardex.js';
 import { AlmacenDelKardexDrizzle } from '../infraestructura/persistencia/almacen-del-kardex.drizzle.js';
 import { CatalogosDelKardexDrizzle } from '../infraestructura/persistencia/catalogos-del-kardex.drizzle.js';
+import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
 import { ConsultasDelKardexDrizzle } from '../infraestructura/persistencia/consultas-del-kardex.drizzle.js';
+import { BodegasEnConteoEnLaBase } from '../infraestructura/persistencia/bodegas-en-conteo.drizzle.js';
 import { MesesCerradosEnLaBase } from '../infraestructura/persistencia/meses-cerrados.drizzle.js';
 import { ExistenciasPorBodegaDrizzle } from '../infraestructura/persistencia/existencias-por-bodega.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
@@ -36,6 +39,7 @@ export function dependenciasDelKardex(): DependenciasDelKardex {
     consultas: new ConsultasDelKardexDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
     cierres: new MesesCerradosEnLaBase(),
+    conteoEnCurso: new BodegasEnConteoEnLaBase(),
     metodoInicial: new MetodoInicialEnConfiguracion(),
   };
 }
@@ -48,7 +52,11 @@ export function rutasDeMovimientos() {
       registrarEntrada: new RegistrarEntradaManual(dependencias),
       registrarSalida: new RegistrarSalida(dependencias),
       anularEntrada: new AnularDocumento(dependencias, 'entrada_manual'),
-      anularSalida: new AnularDocumento(dependencias, 'salida_por_consumo'),
+      anularSalida: new AnularDocumento(
+        dependencias,
+        'salida_por_consumo',
+        sinCorrecciones(new ConsultasDeCorreccionesDrizzle()),
+      ),
       listarDocumentos: new ListarDocumentos(dependencias),
       obtenerDocumento: new ObtenerDocumento(dependencias),
       listarExistencias: new ListarExistencias(dependencias),

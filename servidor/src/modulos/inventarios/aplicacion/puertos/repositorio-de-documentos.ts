@@ -1,5 +1,5 @@
 import type {
-  CausaDeEntrada,
+  CausaDeDocumento,
   ClaseDeDocumento,
   DestinoDeSalida,
   EstadoDeDocumento,
@@ -19,7 +19,7 @@ export interface DocumentoGuardado {
   /** Solo en la salida de un traslado: la bodega a la que va y si ya llegó. */
   bodegaDeDestinoId: string | null;
   estadoDeTraslado: EstadoDeTraslado | null;
-  causa: CausaDeEntrada | null;
+  causa: CausaDeDocumento | null;
   destino: DestinoDeSalida | null;
   conceptoDeGastoId: string | null;
   localidadId: string | null;
@@ -29,7 +29,20 @@ export interface DocumentoGuardado {
   soporte: string | null;
   observaciones: string | null;
   requiereFactura: boolean;
+  /** La factura que la empresa emitió afuera por una salida especial (INV-P7 a); se anota después. */
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
+  /** Solo en el documento de un ajuste aprobado. */
+  ajusteId: string | null;
   estado: EstadoDeDocumento;
+}
+
+/** Los datos de la factura emitida afuera; los tres o ninguno. */
+export interface DatosDeFel {
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
 }
 
 export interface AnulacionDeDocumento {
@@ -60,4 +73,6 @@ export interface RepositorioDeDocumentos {
   bloquearSaldosInicialesDeBodegas(bodegaIds: readonly string[]): Promise<void>;
   /** Pone la salida de un traslado en tránsito o recibida (con la entrada que la recibió). */
   cambiarTraslado(id: string, cambio: CambioDeTraslado): Promise<void>;
+  /** Anota o corrige la FEL de una salida especial. */
+  ponerFel(id: string, fel: DatosDeFel): Promise<void>;
 }

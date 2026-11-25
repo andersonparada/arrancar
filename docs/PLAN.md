@@ -3830,6 +3830,92 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   abortaba una de las dos con 500. Ahora `MesesCerrados.hayAlgunoSinCandado()` (la misma consulta, sin candado) lo usa
   `ValidarFechaDeInicioEnInventarios`: la fila de la carga ya serializa ambos caminos. `exigirCargaAbierta` conserva
   `hayAlguno()` con candado. Prueba de API de concurrencia (`inventarios-cierres-fecha-de-inicio-concurrencia`): solo 200 o 422.
+- **2026-11-24 — INV-9 (Inventarios, servidor): ajustes con aprobación, soportes, regla de IVA, error de registro y salidas
+  especiales.** Migraciones `0012_inv9_ajustes_y_salidas_especiales` (tablas `ajustes` con alcance por bodega y
+  `lineas_de_ajuste`; en `documentos`: clases `salida_especial` y `ajuste`, causas `retiro_del_dueno`/`donacion`/`muestra`,
+  `serie_fel`, `numero_fel`, `autorizacion_fel`, `ajuste_id` único, soporte obligatorio también en la salida especial y checks
+  por clase) y `0013_inv9_entradas_para_sobrantes` (función `security definer` `inventarios.entradas_del_articulo`, con
+  `execute` solo para `arrancar_app`: el costo de un sobrante sale de las entradas de **todas** las bodegas aunque quien aprueba
+  no las vea). **Dominio:** `regla-de-iva.ts` (`REGIMENES_DE_IVA_CON_DEBITO = ['general']`, V-3; sin datos fiscales asume el
+  general y avisa), `ajuste.ts` (causas, signo, segregación de funciones), `correccion-de-salida.ts` (V-6, INV-A16),
+  `costo-del-sobrante.ts` (V-5, sobre `costeo/sobrante.ts` y `ultima-entrada.ts`, que ya existían) y `salida-especial.ts` (avisos
+  de V-7). **Casos de uso:** `RegistrarAjuste` (nace `por_aprobar`; con `requiere_aprobacion = false` aprueba en el mismo paso
+  y exige también `ajustes.aprobar`, 403), `AprobarAjuste`/`RechazarAjuste`/`AnularAjuste`, `SubirSoporteDeAjuste` y
+  `AbrirSoporteDeAjuste` (revisión fuera de la transacción, dueño `inventarios.ajustes`, solo mientras el ajuste espera),
+  `RegistrarSalidaEspecial`, `AnotarFelDeSalidaEspecial` y la anulación de ambas con `AnularDocumento`. Un ajuste aprobado crea un
+  solo documento `ajuste` con renglones que entran o salen (`RenglonDePlan.sentido`); el faltante sale al costo del método, el
+  sobrante entra a costo fijo y el `error_de_registro` entra al costo de la salida que corrige, con `costo_del_metodo = false`.
+  El soporte exceptúa del IVA un faltante solo con número **y** archivo. Eventos `inventarios.salida_especial` e
+  `inventarios.ajuste_aprobado` (en los errores de registro lleva la salida corregida y su destino original, y no el destino del
+  sobrante). Auditoría: aprobar = `autorizar`, rechazar = `descartar`, anular = `anular`, soporte = `adjuntar`, FEL = `corregir`.
+  Rutas `/api/inventarios/ajustes…` y `/api/inventarios/salidas-especiales…`; permisos nuevos `ajustes.ver|crear|aprobar|anular`
+  y `salidas-especiales.crear|editar|anular`. **Decisiones propias:** (1) no se anula una salida o un faltante que un error de
+  registro vigente corrige (`documento_con_correcciones`): primero se anula la corrección; (2) el costo escrito de un sobrante sin
+  referencia (§7.4 punto 4) se guarda en `lineas_de_ajuste.costo_total` mientras el ajuste espera, y al aprobar lo reemplaza el
+  del movimiento; (3) `lineas_de_ajuste.orden` guarda el orden en que se escribieron las líneas; (4) `ajustes` aún no lleva
+  `origen` ni `conteo_id` (llegan con INV-10); (5) el DTO de documento suma `serieFel`, `numeroFel`, `autorizacionFel` y
+  `ajusteId`; (6) la revisión del cierre ya avisa de los ajustes por aprobar con fecha del mes o anterior (`ajustes_por_aprobar`,
+  §6.11); (7) `destinoOriginal` de un error de registro sobre una salida especial o un faltante lleva `clase` y `destino: null`.
+  Pendiente: INV-9c (pantallas) y los ajustes por conteo (INV-10). Pruebas: dominio, casos de uso en memoria y API (flujo, permisos y
+  concurrencia, correcciones con mes cerrado, soportes, salidas especiales y tablas).
+- **2026-11-24 — INV-9, correcciones de la revisión.** (1) Un `error_de_registro` solo corrige una salida de **la misma bodega** del
+  ajuste (`SalidaCorregible.bodegaId`; si no, `error_de_registro_sin_salida`). (2) Con `inventarios.ajustes.requiere_aprobacion = false`
+  ya no se aprueba al registrar un ajuste con un faltante de causa exceptuada (perecedero, caso fortuito, robo): como el archivo del
+  soporte se sube después, queda `por_aprobar` hasta tenerlo y se aprueba con el soporte, y así no viaja con `requiere_factura`
+  falso. **Decisión provisional por la más simple (el arquitecto no estaba disponible); confirmar con él.**
+  (3) Con la aprobación apagada, `AprobarAjuste` deja aprobar lo propio (`permitido = aprobarLoPropio || !requiereAprobacion`), para que
+  el faltante exceptuado no quede atascado en `por_aprobar` (§6.9). **Pendiente de decisión del arquitecto:** la FEL del faltante de
+  un ajuste sin causa exceptuada (§0, §10.2, §13). Hoy el check `documentos_fel_de_salida_especial` solo la admite en la clase
+  `salida_especial` y no hay caso de uso ni ruta `PUT …/fel` para un ajuste; el reporte de ajustes de INV-13 no podrá distinguir
+  «FEL anotada» de «pendiente» hasta que se defina dónde se guarda (en el ajuste o en la línea) y su permiso.
+- **2026-11-24 — INV-10 (Inventarios, servidor): inventario físico.** Migraciones `0014_inv10_conteos` (tablas `conteos`, con
+  alcance por bodega y un solo conteo `en_curso` por bodega, y `lineas_de_conteo`; en `ajustes`, `origen` y `conteo_id` con
+  FK compuesta, check `(origen = 'conteo') = (conteo_id is not null)` y único parcial: un ajuste por conteo) y
+  `0015_inv10_bodega_en_conteo` (función `security definer` `inventarios.bodega_en_conteo(uuid)`, solo la empresa activa y
+  solo «sí/no», con `execute` para `arrancar_app`: **PARA REVISIÓN DE SEGURIDAD**, porque el bloqueo debe alcanzar a quien no
+  ve esa bodega). **Dominio:** `conteo.ts` (estados, `diferenciasDelConteo`: faltante `sin_causa_exceptuada`, sobrante
+  `sobrante`, lo no contado cuenta cero) y `errores-de-conteo.ts` (`bodega_en_conteo`, `conteo_en_curso_en_la_bodega`,
+  `conteo_no_en_curso`, `conteo_con_pendientes`, `conteo_invalido`, `bodega_con_conteo_en_curso`,
+  `articulo_en_conteo_en_curso`). **Casos de uso:** `AbrirConteo` (copia las existencias de la bodega o de una categoría con
+  `congelado_en = now()`; copia al conteo `bloquea_la_bodega` de `inventarios.conteos.bloquear_bodega`, para que lo pactado no
+  cambie con la configuración), `ContarArticulo` (por id, código o código de barras, en cualquier unidad del artículo; gana la
+  última lectura; un artículo fuera de la lista entra con teórica 0 y en un conteo parcial debe ser de la categoría),
+  `CerrarConteo` (los no contados exigen `confirmarNoContados`; crea el ajuste `por_aprobar` con origen `conteo`, sin ajuste si no
+  hay diferencias), `AnularConteo` (solo en curso; audita `anular` con lo contado), `ListarConteos`, `ObtenerConteo` y
+  `ObtenerActaDeConteo` (con la nota de si la bodega siguió en movimiento) y, para lo que §6.10 pide («quien aprueba la cambia y
+  adjunta el soporte»), `CorregirLineaDeAjuste` (`PUT /api/inventarios/ajustes/:id/lineas/:lineaId`, con `ajustes.aprobar`: causa,
+  número del soporte y, en un sobrante, su costo; solo ajustes de conteo por aprobar). **Bloqueo:** `RegistradorDeDocumento` y
+  `AnularDocumento` llaman a `BodegasEnConteo.exigirLibre`, que toma el candado compartido de la bodega (el conteo toma el
+  exclusivo al abrir, así un movimiento en camino termina antes y uno posterior ve el conteo) y pregunta a la función. **Cierre
+  del mes:** avisos `conteos_en_curso` y, en diciembre, `sin_conteo_en_el_ano` (art. 42 num. 3); `hayConteos` del cierre de la
+  carga inicial ya mira los conteos cerrados. Inactivar una bodega o un artículo con un conteo en curso se rechaza. Rutas
+  `/api/inventarios/conteos` (abrir, `:id/contar`, `:id/cerrar`, `:id/anular`, `GET`, `:id`, `:id/acta`); permisos `conteos.ver|crear|contar|cerrar|anular`.
+  **Decisiones propias:** (1) la existencia «al cerrar» es la de la tabla `existencias` en ese momento (es lo mismo que la teórica
+  más los movimientos registrados después de congelarla y no depende de reconstruirlos; sin bloqueo, el acta lo dice con
+  `bloqueaLaBodega = false`); (2) el ajuste nace siempre `por_aprobar`, aunque la empresa apague la aprobación (§6.10); (3) el
+  conteo guarda `bloquea_la_bodega` y `existencia_al_cerrar` por línea, columnas que el diseño no listaba; (4) el bloqueo también
+  rechaza anular un documento de la bodega, incluido un ajuste aprobado; (5) el conteo toma `fecha` al abrirse (por omisión hoy);
+  (6) el ajuste de un conteo no lleva el tope de 200 líneas del ajuste manual. Pruebas: dominio, casos de uso en memoria y API
+  (flujo, bloqueo, permisos, alcance, aviso del cierre y carrera entre abrir y un movimiento). Pendiente: INV-10c (pantalla de
+  conteo con lector) y el acta imprimible del cliente.
+- **2026-11-24 — INV-10b (Inventarios): correcciones de la revisión del conteo.** (1) `AbrirConteo` exige el mes de la fecha
+  abierto (`mes_cerrado`) y, con fecha pasada, que la bodega no tenga movimientos vigentes posteriores
+  (`conteo_con_movimientos_posteriores`): la teórica es la de hoy y no sirve para una fecha anterior. (2) `CerrarConteo`, si hay
+  diferencias, rechaza con `mes_cerrado` cuando el mes de la fecha del conteo se cerró mientras se contaba (no nace un ajuste que
+  no se podría aprobar). (3) `RetiradorDeSaldos.tomar` llama a `exigirLibre`: eliminar o corregir un saldo inicial respeta el
+  bloqueo de la bodega (INV-A8). (4) y (5) **Cambia la regla escrita en §6.10:** la existencia «al cerrar» de cada línea ya no es
+  la de la tabla `existencias` filtrada por categoría, sino la teórica más los movimientos vigentes de la bodega, artículo y
+  lote con `creado_en` entre `congelado_en` y `contado_en` (para la no contada, el cierre): lo que se mueve después de contar
+  no es diferencia y un cambio de categoría no la inventa. Puerto `existenciaDeLasLineas`. **Pendiente:** que `contador-guatemala`
+  confirme la regla; un movimiento anulado después de contado deja de verse (no se guarda cuándo se anuló), con lo que su efecto
+  se trata como si nunca hubiera ocurrido; y `creado_en` es la hora de inicio de la transacción del movimiento.
+- **2026-11-24 — INV-10c (Inventarios): horas de la base en el conteo sin bloqueo.** (1) La existencia «al cerrar» resta los
+  movimientos ya incluidos en la teórica (`creado_en <= congelado_en`) cuyo documento se anuló entre `congelado_en` y
+  `contado_en` (o el cierre), con `documentos.anulado_en`: anular durante el conteo una entrada que ya estaba en la teórica no
+  crea un faltante falso. (2) `movimientos.creado_en` ahora es `clock_timestamp()` (migración 0016), `conteos.congelado_en` se
+  toma con `clock_timestamp()` ya bajo el candado exclusivo de la bodega y `documentos.anulado_en` también; así un movimiento
+  que empezó su transacción antes de abrir el conteo pero se registró después queda después de congelar. Pendiente: sin
+  prueba de concurrencia real (solo se revisa el valor por omisión y la hora de congelado).
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

@@ -12,4 +12,8 @@ export interface ConsultasDeUsoDelKardex {
   bodegaConExistencias(bodegaId: string): Promise<boolean>;
   /** Si hay una salida de traslado vigente en tránsito que sale de la bodega o va hacia ella. */
   bodegaConTrasladosEnTransito(bodegaId: string): Promise<boolean>;
+  /** Si la bodega tiene un conteo físico en curso. */
+  bodegaConConteoEnCurso(bodegaId: string): Promise<boolean>;
+  /** Si el artículo está en las líneas de algún conteo físico en curso. */
+  articuloEnConteoEnCurso(articuloId: string): Promise<boolean>;
 }

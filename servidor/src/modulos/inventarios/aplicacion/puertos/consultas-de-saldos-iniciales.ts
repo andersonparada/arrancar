@@ -47,7 +47,7 @@ export interface ConsultasDeSaldosIniciales {
   existeRenglon(llave: LlaveDeRenglon): Promise<boolean>;
   /** Sin el alcance por bodega: la revisión es de toda la empresa. */
   resumenParaLaRevision(fechaDeInicio: string): Promise<ResumenDeSaldosIniciales>;
-  /** Si hay algún conteo físico que respalde el saldo inicial (los conteos llegan con INV-9: hoy, ninguno). */
+  /** Si hay algún conteo físico que respalde el saldo inicial (un inventario físico cerrado). */
   hayConteos(): Promise<boolean>;
   conflictosConLaFechaDeInicio(nueva: string): Promise<ConflictosConLaFechaDeInicio>;
   /** Mueve los documentos y movimientos de saldo inicial al día anterior a la nueva fecha de inicio, de toda la empresa. */

@@ -25,6 +25,12 @@ export interface DatosParaHallazgos {
   conSaldosIniciales: boolean;
   recepcionesDeDocumentosAnulados: GrupoDeReferencias;
   lineasEnLaBandeja: number;
+  /** Ajustes de faltantes y sobrantes que esperan aprobación, con fecha de este mes o anterior. */
+  ajustesPorAprobar: number;
+  /** Inventarios físicos que siguen en curso, con fecha de este mes o anterior. */
+  conteosEnCurso: number;
+  /** Solo en diciembre: no hay ningún inventario físico cerrado con fecha de ese año (art. 42 num. 3). */
+  sinConteoDelAno: boolean;
   /** Traslados que salieron y no se habían recibido al final del mes. */
   trasladosEnTransito: number;
   /** Lotes con existencia al final del mes cuyo vencimiento ya había pasado. */
@@ -73,13 +79,36 @@ function aviso(codigo: string, cantidad: number, mensaje: string): Hallazgo[] {
   return cantidad === 0 ? [] : [{ nivel: 'aviso', codigo, mensaje, cantidad, detalle: [] }];
 }
 
-function avisos(datos: DatosParaHallazgos): Hallazgo[] {
-  const { lineasEnLaBandeja: lineas, trasladosEnTransito: traslados, lotesVencidos: lotes } = datos;
+/** Lo que espera una decisión de quien cierra: la bandeja y los ajustes por aprobar. */
+function avisosPendientes(datos: DatosParaHallazgos): Hallazgo[] {
+  const { lineasEnLaBandeja: lineas, ajustesPorAprobar: ajustes, conteosEnCurso: conteos } = datos;
   return [
     ...aviso(
       'lineas_por_recibir',
       lineas,
       `${concordar(lineas, 'línea sigue', 'líneas siguen')} en la bandeja «Por recibir» con fecha de este mes o anterior.`,
+    ),
+    ...aviso(
+      'ajustes_por_aprobar',
+      ajustes,
+      `${concordar(ajustes, 'ajuste espera', 'ajustes esperan')} aprobación con fecha de este mes o anterior: apruébelos o rechácelos antes de cerrar.`,
+    ),
+    ...aviso(
+      'conteos_en_curso',
+      conteos,
+      `${concordar(conteos, 'inventario físico sigue', 'inventarios físicos siguen')} en curso: ciérrelo o anúlelo antes de cerrar el mes.`,
+    ),
+  ];
+}
+
+function avisos(datos: DatosParaHallazgos): Hallazgo[] {
+  const { trasladosEnTransito: traslados, lotesVencidos: lotes, sinConteoDelAno } = datos;
+  return [
+    ...avisosPendientes(datos),
+    ...aviso(
+      'sin_conteo_en_el_ano',
+      sinConteoDelAno ? 1 : 0,
+      'No hay ningún inventario físico cerrado este año: levante el inventario al 31 de diciembre (art. 42 num. 3 de la Ley del ISR).',
     ),
     ...aviso(
       'traslados_en_transito',

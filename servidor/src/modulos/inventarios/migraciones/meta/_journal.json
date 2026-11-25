@@ -85,6 +85,41 @@
       "when": 1795481406401,
       "tag": "0011_inv8_cierres",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795576676589,
+      "tag": "0012_inv9_ajustes_y_salidas_especiales",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795576678420,
+      "tag": "0013_inv9_entradas_para_sobrantes",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795580323400,
+      "tag": "0014_inv10_conteos",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795580330067,
+      "tag": "0015_inv10_bodega_en_conteo",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795584147407,
+      "tag": "0016_hora_real_de_movimientos",
+      "breakpoints": true
     }
   ]
 }
