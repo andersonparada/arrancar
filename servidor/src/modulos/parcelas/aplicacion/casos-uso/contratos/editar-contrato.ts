@@ -5,6 +5,7 @@ import { contratoExistente, RECURSO_DE_CONTRATOS, type DependenciasDeContratos }
 import { publicarContratoRegistrado } from './eventos-de-contratos.js';
 import { fichaDelContrato } from './ficha-del-contrato.js';
 import { exigirParcelasDelContrato } from './parcelas-del-contrato.js';
+import { exigirUsosCedidosSinCambio } from './usos-del-contrato.js';
 
 interface EdicionDeContrato {
   contratoId: string;
@@ -20,6 +21,7 @@ export class EditarContrato {
    * @throws RecursoNoEncontrado si no existe o el operador no lo ve.
    * @throws ContratoNoVigente si ya está terminado o anulado.
    * @throws CambioDeLocalidadOClaseDeContrato si intenta cambiar la localidad, la clase o el lado.
+   * @throws CambioQueDescuadraElUsoCedido si el contrato abrió el uso cedido y cambian sus parcelas o su inicio.
    * @throws ContraparteDeOtraCuenta, ParcelaDeContratoDeOtraLocalidad, ParcelasDeContratoInvalidas, ContratoInvalido o
    * RentaIncoherenteConLaClase si los datos no sirven.
    */
@@ -31,6 +33,7 @@ export class EditarContrato {
       const anterior = await consultasDeContratos.obtener(contratoId);
       const contraparte = await this.nombreDeLaContraparte(anterior, datos.contraparteId);
       await exigirParcelasDelContrato(this.dependencias, { localidadId: datos.localidadId, parcelas });
+      await exigirUsosCedidosSinCambio(this.dependencias, { contratoId, fechaDeInicio: datos.fechaDeInicio, parcelas });
       contrato.corregir(datos, contraparte);
       await contratos.guardar(contrato);
       await contratos.reemplazarParcelas(contrato, parcelas);

@@ -1,6 +1,7 @@
 import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { CambioQueDescuadraElUsoCedido } from '../../../dominio/errores-de-contrato.js';
 import type { ParcelaDelContrato } from '../../../dominio/datos-de-contrato.js';
 import type { Contrato } from '../../../dominio/contrato.js';
 import type { UsoDto } from '../../dto/uso.dto.js';
@@ -35,6 +36,27 @@ export async function abrirElUsoCedido(
 /** Los períodos de uso que abrió el contrato (vacío si no era otorgado o no se pidió abrirlo). */
 export function usosDelContrato(dependencias: DependenciasDeContratos, contratoId: string): Promise<UsoDto[]> {
   return dependencias.consultasDeUsos.delContrato(contratoId);
+}
+
+/**
+ * Al editar, las parcelas y el inicio no pueden cambiar mientras el contrato tenga usos cedidos abiertos por él: el uso
+ * de la parcela que sale quedaría trabado (`uso_de_un_contrato`) y la que entra no lo recibiría.
+ * @throws CambioQueDescuadraElUsoCedido si cambian las parcelas o la fecha de inicio.
+ */
+export async function exigirUsosCedidosSinCambio(
+  dependencias: DependenciasDeContratos,
+  {
+    contratoId,
+    fechaDeInicio,
+    parcelas,
+  }: { contratoId: string; fechaDeInicio: string; parcelas: ParcelaDelContrato[] },
+): Promise<void> {
+  const usos = await usosDelContrato(dependencias, contratoId);
+  if (usos.length === 0) return;
+  const nuevas = new Set(parcelas.map(({ parcelaId }) => parcelaId));
+  const igualesLasParcelas = usos.length === nuevas.size && usos.every(({ parcelaId }) => nuevas.has(parcelaId));
+  const igualElInicio = usos.every(({ desde }) => desde === fechaDeInicio);
+  if (!igualesLasParcelas || !igualElInicio) throw new CambioQueDescuadraElUsoCedido();
 }
 
 /** Al terminar el contrato, cierra en esa fecha los usos cedidos que siguen vigentes (los módulos de rubro pueden objetar). */

@@ -86,7 +86,6 @@ export class ContratosEnMemoria implements RepositorioContratos, ConsultasContra
       localidadNombre: 'Finca de prueba',
       parcelas: this.parcelasDto(contratoId),
       debeInscribirse: false,
-      revisarInscripcion: false,
     };
   }
 

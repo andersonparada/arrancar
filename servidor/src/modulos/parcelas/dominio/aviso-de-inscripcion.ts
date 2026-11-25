@@ -17,14 +17,13 @@ export interface UmbralesDeInscripcion {
   mesesDeAnticipo: number;
 }
 
-/** Qué dice el aviso: si debe inscribirse, si conviene revisarlo (aviso suave) y los textos para mostrar. */
+/** Qué dice el aviso: si debe inscribirse y los textos para mostrar. */
 export interface AvisoDeInscripcion {
   debeInscribirse: boolean;
-  revisar: boolean;
   mensajes: string[];
 }
 
-const SIN_AVISO: AvisoDeInscripcion = { debeInscribirse: false, revisar: false, mensajes: [] };
+const SIN_AVISO: AvisoDeInscripcion = { debeInscribirse: false, mensajes: [] };
 
 /** Suma meses a una fecha `AAAA-MM-DD`; si el día no existe en el mes de llegada, queda el último (como PostgreSQL). */
 export function sumarMeses(fecha: string, meses: number): string {
@@ -49,35 +48,18 @@ function debeInscribirse(contrato: ContratoParaElAviso, umbrales: UmbralesDeInsc
   return largo || contrato.mesesDeRentaAnticipada > umbrales.mesesDeAnticipo;
 }
 
-/** Indefinido, o con prórroga automática y ya pasó del plazo: la ley habla del plazo pactado y estos se escapan. */
-function convieneRevisar(
-  contrato: ContratoParaElAviso,
-  ctx: { hoy: string; umbrales: UmbralesDeInscripcion },
-): boolean {
-  if (!COMO_ARRIENDO.has(contrato.clase)) return false;
-  if (contrato.fechaDeFin === null) return true;
-  const limite = sumarMeses(contrato.fechaDeInicio, ctx.umbrales.mesesParaInscribir);
-  return contrato.prorrogaAutomatica && ctx.hoy > limite;
-}
-
 /**
  * El aviso de inscripción (CC arts. 1125 y 1576; `docs/modulos/diseno-parcelas.md` §3.5). Nunca bloquea: no inscribir
  * hace que el contrato no se pueda oponer a terceros, no lo anula. Un contrato inscrito, o un comodato, no avisa.
  */
-export function avisoDeInscripcion(
-  contrato: ContratoParaElAviso,
-  ctx: { hoy: string; umbrales: UmbralesDeInscripcion },
-): AvisoDeInscripcion {
+export function avisoDeInscripcion(contrato: ContratoParaElAviso, umbrales: UmbralesDeInscripcion): AvisoDeInscripcion {
   if (contrato.inscrito) return SIN_AVISO;
-  if (debeInscribirse(contrato, ctx.umbrales)) {
+  if (debeInscribirse(contrato, umbrales)) {
     const mensajes = ['Este contrato debe inscribirse en el registro: sin inscripción no se puede oponer a terceros.'];
     if (contrato.tipoDeDocumento !== 'escritura_publica') {
       mensajes.push('Un contrato que debe inscribirse tiene que constar en escritura pública.');
     }
-    return { debeInscribirse: true, revisar: false, mensajes };
-  }
-  if (convieneRevisar(contrato, ctx)) {
-    return { debeInscribirse: false, revisar: true, mensajes: ['Revise si debe inscribirse.'] };
+    return { debeInscribirse: true, mensajes };
   }
   return SIN_AVISO;
 }

@@ -8,39 +8,23 @@ import { notasDeContrato } from '../../../dominio/notas-de-contrato.js';
 import type { ContratoDto, FichaDeContratoDto } from '../../dto/contrato.dto.js';
 import type { DependenciasDeContratos } from './dependencias-de-contratos.js';
 
-interface ParaElAviso {
-  hoy: string;
-  umbrales: UmbralesDeInscripcion;
-}
-
-/** Hoy y los umbrales de inscripción, que el aviso necesita. */
-async function paraElAviso(
-  dependencias: Pick<DependenciasDeContratos, 'configuracion' | 'reloj'>,
-  operador: Operador,
-): Promise<ParaElAviso> {
-  return {
-    hoy: await dependencias.reloj.hoy(operador),
-    umbrales: await dependencias.configuracion.umbralesDeInscripcion(operador),
-  };
-}
-
 /** Un contrato terminado o anulado no avisa nada. */
-function avisoDelContrato(contrato: ContratoDto, contexto: ParaElAviso): AvisoDeInscripcion {
+function avisoDelContrato(contrato: ContratoDto, umbrales: UmbralesDeInscripcion): AvisoDeInscripcion {
   return contrato.estado === 'vigente'
-    ? avisoDeInscripcion(contrato, contexto)
-    : { debeInscribirse: false, revisar: false, mensajes: [] };
+    ? avisoDeInscripcion(contrato, umbrales)
+    : { debeInscribirse: false, mensajes: [] };
 }
 
 /** A cada contrato de la lista, sus banderas de inscripción (el aviso se calcula, no se guarda). */
 export async function conBanderasDeInscripcion(
-  dependencias: Pick<DependenciasDeContratos, 'configuracion' | 'reloj'>,
+  dependencias: Pick<DependenciasDeContratos, 'configuracion'>,
   operador: Operador,
   contratos: ContratoDto[],
 ): Promise<ContratoDto[]> {
-  const contexto = await paraElAviso(dependencias, operador);
+  const umbrales = await dependencias.configuracion.umbralesDeInscripcion(operador);
   return contratos.map((contrato) => {
-    const { debeInscribirse, revisar } = avisoDelContrato(contrato, contexto);
-    return { ...contrato, debeInscribirse, revisarInscripcion: revisar };
+    const { debeInscribirse } = avisoDelContrato(contrato, umbrales);
+    return { ...contrato, debeInscribirse };
   });
 }
 
@@ -54,14 +38,13 @@ export async function fichaDelContrato(
   contratoId: string,
 ): Promise<FichaDeContratoDto> {
   const dto = await dependencias.consultasDeContratos.obtener(contratoId);
-  const contexto = await paraElAviso(dependencias, operador);
-  const { debeInscribirse, revisar, mensajes } = avisoDelContrato(dto, contexto);
+  const umbrales = await dependencias.configuracion.umbralesDeInscripcion(operador);
+  const { debeInscribirse, mensajes } = avisoDelContrato(dto, umbrales);
   const traslapes =
     dto.estado === 'vigente' && dto.lado === 'recibido' ? await avisosDeTraslape(dependencias, dto) : [];
   return {
     ...dto,
     debeInscribirse,
-    revisarInscripcion: revisar,
     avisos: [...mensajes, ...traslapes],
     notas: notasDeContrato(dto),
   };

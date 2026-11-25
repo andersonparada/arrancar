@@ -59,8 +59,6 @@ export interface ContratoDto {
   parcelas: ParcelaDeContratoDto[];
   /** Debe inscribirse en el registro (lo calcula la regla de inscripción; nunca bloquea). */
   debeInscribirse: boolean;
-  /** Aviso suave: indefinido o con prórroga que ya pasó del plazo (revise si debe inscribirse). */
-  revisarInscripcion: boolean;
 }
 
 /** La ficha: el contrato con sus avisos y las notas fijas. */

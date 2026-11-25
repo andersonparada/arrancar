@@ -68,3 +68,14 @@ export class CambioDeLocalidadOClaseDeContrato extends ReglaDeNegocioInfringida 
     super('La localidad, la clase y el lado de un contrato no cambian: anúlelo y registre otro.');
   }
 }
+
+/** El contrato otorgado abrió un uso cedido: cambiar sus parcelas o su inicio lo dejaría descuadrado. */
+export class CambioQueDescuadraElUsoCedido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'contrato_cambio_descuadra_el_uso_cedido';
+
+  constructor() {
+    super(
+      'Este contrato abrió el uso cedido de sus parcelas: para cambiar las parcelas o la fecha de inicio, anúlelo y registre otro.',
+    );
+  }
+}

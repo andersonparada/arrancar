@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { avisoDeInscripcion, sumarMeses, type ContratoParaElAviso } from './aviso-de-inscripcion.js';
 
 const umbrales = { mesesParaInscribir: 36, mesesDeAnticipo: 12 };
-const hoy = '2026-11-24';
 
 const contrato = (cambios: Partial<ContratoParaElAviso> = {}): ContratoParaElAviso => ({
   clase: 'arrendamiento',
@@ -15,7 +14,7 @@ const contrato = (cambios: Partial<ContratoParaElAviso> = {}): ContratoParaElAvi
   ...cambios,
 });
 
-const aviso = (cambios: Partial<ContratoParaElAviso>) => avisoDeInscripcion(contrato(cambios), { hoy, umbrales });
+const aviso = (cambios: Partial<ContratoParaElAviso>) => avisoDeInscripcion(contrato(cambios), umbrales);
 
 describe('sumarMeses', () => {
   it('29-feb-2024 más 36 meses es 28-feb-2027, como PostgreSQL', () => {
@@ -50,7 +49,6 @@ describe('avisoDeInscripcion', () => {
     expect(aviso({ clase: 'aparceria', fechaDeFin: '2029-01-01' }).debeInscribirse).toBe(true);
     expect(aviso({ clase: 'comodato', fechaDeFin: '2040-01-01', mesesDeRentaAnticipada: 40 })).toMatchObject({
       debeInscribirse: false,
-      revisar: false,
     });
     expect(aviso({ clase: 'otro', fechaDeFin: null }).mensajes).toEqual([]);
   });
@@ -66,15 +64,10 @@ describe('avisoDeInscripcion', () => {
     expect(aviso({ clase: 'usufructo', tipoDeDocumento: null }).mensajes.join(' ')).toContain('escritura pública');
   });
 
-  it('el indefinido lleva el aviso suave, sin ser obligatorio', () => {
-    expect(aviso({ fechaDeFin: null })).toMatchObject({ debeInscribirse: false, revisar: true });
-  });
-
-  it('con prórroga automática, revisa solo cuando ya pasó del plazo', () => {
-    expect(aviso({ prorrogaAutomatica: true, fechaDeInicio: '2020-01-01', fechaDeFin: '2021-01-01' }).revisar).toBe(
-      true,
+  it('el indefinido y la prórroga no avisan por ahora (el aviso suave espera la respuesta de PA-22)', () => {
+    expect(aviso({ fechaDeFin: null })).toEqual({ debeInscribirse: false, mensajes: [] });
+    expect(aviso({ prorrogaAutomatica: true, fechaDeInicio: '2020-01-01', fechaDeFin: '2021-01-01' }).mensajes).toEqual(
+      [],
     );
-    expect(aviso({ prorrogaAutomatica: true }).revisar).toBe(false);
-    expect(aviso({ fechaDeInicio: '2020-01-01', fechaDeFin: '2021-01-01' }).revisar).toBe(false);
   });
 });

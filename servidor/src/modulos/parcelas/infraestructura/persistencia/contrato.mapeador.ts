@@ -29,7 +29,6 @@ export const mapeadorDeContrato = {
       localidadNombre: extras.localidadNombre,
       parcelas: extras.parcelas,
       debeInscribirse: false,
-      revisarInscripcion: false,
     };
   },
 };

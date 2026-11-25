@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CambioDeLocalidadOClaseDeContrato, ContratoNoVigente } from '../../../dominio/errores-de-contrato.js';
+import {
+  CambioDeLocalidadOClaseDeContrato,
+  CambioQueDescuadraElUsoCedido,
+  ContratoNoVigente,
+} from '../../../dominio/errores-de-contrato.js';
 import { armarCasosDeContratos, contrato, operador } from './armar-contratos.soporte.js';
 
 let armado = {} as Awaited<ReturnType<typeof armarCasosDeContratos>>;
@@ -37,6 +41,36 @@ describe('editar un contrato', () => {
     const terminado = casos.editar.ejecutar(operador, { contratoId: id, solicitud: contrato(base) });
 
     await expect(terminado).rejects.toThrow(ContratoNoVigente);
+  });
+
+  it('un otorgado con uso cedido no cambia de parcelas ni de inicio, pero sí de monto', async () => {
+    const { casos, base, segundaParcelaId } = armado;
+    const otorgado = (cambios = {}) => contrato(base, { lado: 'otorgado', ...cambios });
+    const { id } = await casos.registrar.ejecutar(operador, otorgado());
+    const masParcelas = {
+      parcelas: [...base.parcelaIds, segundaParcelaId].map((parcelaId) => ({ parcelaId, superficieM2: null })),
+    };
+
+    await expect(casos.editar.ejecutar(operador, { contratoId: id, solicitud: otorgado(masParcelas) })).rejects.toThrow(
+      CambioQueDescuadraElUsoCedido,
+    );
+    await expect(
+      casos.editar.ejecutar(operador, { contratoId: id, solicitud: otorgado({ fechaDeInicio: '2026-02-01' }) }),
+    ).rejects.toThrow(CambioQueDescuadraElUsoCedido);
+    const ficha = await casos.editar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: otorgado({ montoPorPeriodo: '1700' }),
+    });
+    expect(ficha.montoPorPeriodo).toBe('1700.00');
+  });
+
+  it('un recibido, sin uso cedido, sí cambia de parcelas', async () => {
+    const { casos, base, segundaParcelaId } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const parcelas = [{ parcelaId: segundaParcelaId, superficieM2: null }];
+    const ficha = await casos.editar.ejecutar(operador, { contratoId: id, solicitud: contrato(base, { parcelas }) });
+
+    expect(ficha.parcelas.map((p) => p.parcelaId)).toEqual([segundaParcelaId]);
   });
 
   it('conserva el nombre de la contraparte si no cambió, aunque el tercero se renombre', async () => {

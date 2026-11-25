@@ -4908,10 +4908,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nulo). RLS por empresa y por localidad en `contratos`. Dominio: `Contrato` (registrar, corregir, terminar, anular),
   `renta-de-contrato.ts` (coherencia con la clase: el comodato no lleva renta; el arrendamiento y la aparcería la necesitan; solo
   los campos de su forma), `aviso-de-inscripcion.ts` (**por fecha**, `>=` 36 meses y anticipo `> 12`; usufructo siempre;
-  escritura pública art. 1576; aviso suave de PA-22 para indefinidos y prórrogas ya pasadas; `sumarMeses` como PostgreSQL) y
+  escritura pública art. 1576; `sumarMeses` como PostgreSQL; el aviso suave de PA-22 para indefinidos y prórrogas **no** está
+  programado: espera la respuesta) y
   `notas-de-contrato.ts` (nota fiscal V-7/C-10, arrendador sin FEL R-5 y la del IUSI por pacto). Casos de uso: registrar
   (correlativo `parcelas.contratos`, nombre de la contraparte congelado, parcelas de la localidad, uso `cedida_a_terceros` en los
-  otorgados desde el inicio y sin fin: se cierra al terminar), editar (la localidad, la clase y el lado no cambian; audita
+  otorgados desde el inicio y sin fin: se cierra al terminar), editar (la localidad, la clase y el lado no cambian; si abrió el uso cedido, tampoco las parcelas ni el inicio: `contrato_cambio_descuadra_el_uso_cedido`; audita
   `corregir`), terminar (audita `cerrar`; cierra el uso cedido), anular (quita el uso cedido; audita `anular`), eliminar (solo
   vigente; audita `eliminar`), listar y obtener (ficha con avisos y notas), y Excel (una fila por contrato: contraparte por NIT o
   nombre, parcelas por código con «;», sin abrir el uso cedido). El uso abierto por un contrato no se cierra ni se elimina a mano
@@ -4921,5 +4922,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   dominio (aviso con los casos del diseño, renta y ciclo de vida), casos de uso con dobles y cuatro de API (`parcelas-contratos`,
   `-permisos` con el alcance por localidad, `-tablas` con los checks y las llaves, y `-excel`). **Pendiente:** el calendario de
   cuotas y su generación al registrar, editar o terminar (PA-4); el documento adjunto (PA-AR); la pestaña de Contratos en la ficha
-  de la parcela, el aviso «arrendada sin contrato» y el de contratos vigentes al inactivar (PA-3c); quitar el uso cedido de una
-  parcela que se saca de un contrato otorgado al editarlo; el aviso de contratos sin inscribir en la carga inicial (PA-18).
+  de la parcela, el aviso «arrendada sin contrato» y el de contratos vigentes al inactivar (PA-3c); el aviso suave de inscripción
+  (PA-22, sin responder); el aviso de contratos sin inscribir en la carga inicial (PA-18).
