@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { DocumentoYaAnulado } from '../../../dominio/errores-de-baja.js';
 import {
+  DocumentoNoAdmiteRetenciones,
   DocumentoSinCliente,
   MotivoDelAjusteObligatorio,
   PeriodoDeAplicacionInvalido,
@@ -12,7 +13,12 @@ import {
   RetencionRepetida,
 } from '../../../dominio/retenciones/errores-de-retenciones.js';
 import { AVISO_ENTRE_AGENTES } from '../../../dominio/retenciones/avisos-de-retenciones.js';
-import { facturaConRetencion, LINEA_GRANDE, unicaRetencionDe } from '../../../pruebas/ayudas-de-retenciones.soporte.js';
+import {
+  facturaConRetencion,
+  LINEA_GRANDE,
+  notaDeCredito,
+  unicaRetencionDe,
+} from '../../../pruebas/ayudas-de-retenciones.soporte.js';
 import { CarteraRechaza } from '../../../pruebas/vecinos-de-ventas-en-memoria.soporte.js';
 import {
   armarEscenarioDeVentas,
@@ -102,6 +108,26 @@ describe('informar una retención', () => {
       DocumentoYaAnulado,
     );
     await expect(e.informar.ejecutar(e.operador, informada(crypto.randomUUID()))).rejects.toThrow(RecursoNoEncontrado);
+  });
+
+  it('solo se informa sobre facturas y notas de débito, no sobre notas de crédito, de abono ni facturas especiales', async () => {
+    const factura = (await e.registrar.ejecutar(e.operador, solicitudDeVenta({ lineas: [LINEA_GRANDE] }))).documento;
+    const nota = (await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00'))).documento;
+    const debito = (
+      await e.registrar.ejecutar(
+        e.operador,
+        solicitudDeVenta({
+          tipo: 'nota_de_debito',
+          documentoAfectadoId: factura.id,
+          serie: 'D',
+          lineas: [LINEA_GRANDE],
+        }),
+      )
+    ).documento;
+
+    await expect(e.informar.ejecutar(e.operador, informada(nota.id))).rejects.toThrow(DocumentoNoAdmiteRetenciones);
+    const { resultado } = await e.informar.ejecutar(e.operador, informada(debito.id));
+    expect(resultado.documentoId).toBe(debito.id);
   });
 
   it('con el control de períodos encendido no se informa sobre un mes declarado', async () => {

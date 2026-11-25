@@ -167,7 +167,10 @@ documentos, en LV-2c.
 - **Exportador**: sin la casilla agropecuaria retiene el 15 % de todo el IVA; con ella, 65 % del IVA de las líneas de
   bien y 15 % del de las demás (el concepto de ingreso no tiene casilla agropecuaria propia).
 - **`monto_antes_de_notas`**: columna agregada a §5.7 para recalcular el ajuste proporcional sin acumular redondeos; un
-  ajuste manual la fija al monto nuevo.
+  ajuste manual la fija al monto nuevo; si la factura ya tiene notas de crédito vigentes, guarda el equivalente sin
+  notas (`monto × total ÷ (total − notas)`, con tope en la base) para no descontarlas dos veces.
+- **Retención informada**: solo sobre facturas y notas de débito (`documento_no_admite_retenciones` con la factura
+  especial recibida, notas de crédito y de abono o recibos). La constancia del ISR no revisa el bloqueo del período (no cambia).
 - **Período propuesto**: toda retención nace con el mes de la factura; el de la constancia llega al registrarla.
 - **Fecha de la constancia**: no puede ser futura (si no, la retención caería en un mes que aún no existe).
 - **Saldo inicial**: la orden `registrar_retencion_recibida` lleva además `fecha` (la del documento de saldo inicial), que

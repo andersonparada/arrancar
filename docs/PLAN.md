@@ -5288,3 +5288,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `retenciones_del_cliente`; aviso `retencion_por_anular`. Además, la causa `fel_anulada_en_la_sat` se lee ahora «Anulado por el
   emisor (SAT o talonario)» (respuesta del usuario; servidor y cliente). Pendiente: revisión de `seguridad` del archivo de
   constancias antes de unir, y la ISR con `>` frente al `>=` de compras (confirmar con el contador). Pantallas: LV-3c.
+  Correcciones de revisión: la constancia del ISR no revisa el bloqueo del período (no cambia); el ajuste manual con notas
+  de crédito vigentes guarda el monto equivalente sin notas; solo se informa retención sobre facturas y notas de débito
+  (`documento_no_admite_retenciones`).

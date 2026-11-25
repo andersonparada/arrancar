@@ -63,3 +63,14 @@ export const esDeFacturaEspecial = (regla: ReglaDeRetencion): boolean =>
  */
 export const seAplicaEnElMesDeLaConstancia = (regla: ReglaDeRetencion): boolean =>
   impuestoDeLaRegla(regla) === 'iva' && !esDeFacturaEspecial(regla);
+
+/** Los tipos de documento sobre los que se informa una retención: las facturas y la nota de débito (§7.3). */
+export const TIPOS_QUE_ADMITEN_RETENCION_INFORMADA: readonly string[] = [
+  'factura',
+  'factura_cambiaria',
+  'factura_pequeno_contribuyente',
+  'factura_pequeno_contribuyente_electronico',
+  'factura_contribuyente_agropecuario',
+  'factura_primario_pecuario',
+  'nota_de_debito',
+];

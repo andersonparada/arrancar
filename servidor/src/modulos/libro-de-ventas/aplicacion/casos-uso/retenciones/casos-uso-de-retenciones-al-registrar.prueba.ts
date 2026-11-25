@@ -153,6 +153,22 @@ describe('ajuste proporcional por nota de crédito', () => {
     expect(unicaRetencionDe(e, factura.id).monto).toBe(4_500);
   });
 
+  it('un ajuste a mano con notas vigentes guarda el monto equivalente sin notas, y no se descuentan dos veces', async () => {
+    const factura = await facturaConRetencion(e);
+    const retencion = unicaRetencionDe(e, factura.id);
+    await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00', '1'));
+
+    await e.ajustarRetencion.ejecutar(e.operador, {
+      retencionId: retencion.id,
+      monto: '70.00',
+      motivo: 'Retuvo menos',
+    });
+    expect(unicaRetencionDe(e, factura.id)).toMatchObject({ monto: 7_000, montoAntesDeNotas: 14_000 });
+    await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '2800.00', '2'));
+
+    expect(unicaRetencionDe(e, factura.id).monto).toBe(3_500);
+  });
+
   it('al anular la nota la retención vuelve a su monto; con otra nota vigente, se recalcula con ella', async () => {
     const factura = await facturaConRetencion(e);
     const primera = await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00', '1'));

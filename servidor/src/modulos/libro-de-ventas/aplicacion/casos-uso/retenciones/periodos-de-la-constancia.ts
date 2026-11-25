@@ -25,7 +25,7 @@ export interface PeriodoEscogidoPorElUsuario {
 
 /**
  * Los períodos de aplicación al anotar una constancia (§3.5, V-2): las de IVA, el mes de la **constancia**; las demás
- * conservan el suyo. Si ese mes ya está declarado y el control está encendido, se rechaza
+ * conservan el suyo (y no se revisa: el ISR cuenta desde que es esperado). Si ese mes ya está declarado y el control está encendido, se rechaza
  * (`periodo_de_aplicacion_declarado`); apagado, solo avisa. El usuario puede escoger a mano otro período sin declarar,
  * con su motivo.
  * @throws PeriodoDeAplicacionDeclarado, PeriodoDeclarado (el escogido), PeriodoDeAplicacionInvalido, MotivoDelAjusteObligatorio.
@@ -39,7 +39,8 @@ export async function periodosDeLaConstancia(
   if (escogido.periodo) return periodosEscogidos(control, { retenciones, propuestos }, escogido);
   const periodos = propuestos;
   const avisos: string[] = [];
-  for (const periodo of new Set(periodos.values())) {
+  const quePasanAlMesDeLaConstancia = retenciones.filter((r) => seAplicaEnElMesDeLaConstancia(r.regla));
+  for (const periodo of new Set(quePasanAlMesDeLaConstancia.map((r) => propuestos.get(r.id)!))) {
     const estado = await control.estadoDe(periodo, true);
     if (estado.bloquea) throw new PeriodoDeAplicacionDeclarado(periodo);
     if (estado.declarado) avisos.push(avisoDePeriodoDeclarado(periodo));

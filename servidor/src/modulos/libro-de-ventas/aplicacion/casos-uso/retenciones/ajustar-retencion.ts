@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { dividirRedondeando } from '../../../dominio/aritmetica-fiscal.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   MotivoDelAjusteObligatorio,
@@ -47,8 +48,8 @@ function montoDentroDeLaBase(texto: string, retencion: RetencionRecibida): numbe
 
 /**
  * Cambia el monto de una retención con su motivo (§7.5): entre cero y su base. Con el control de períodos encendido,
- * una retención de un mes declarado no se toca. Auditoría `ajustar` con la retención como estaba. El monto nuevo pasa a
- * ser el de partida si después hay notas de crédito.
+ * una retención de un mes declarado no se toca. Auditoría `ajustar` con la retención como estaba. Con notas de crédito vigentes,
+ * el monto de partida guarda el equivalente sin notas (§5.7).
  */
 export class AjustarRetencion {
   constructor(private readonly dependencias: DependenciasDeRetenciones) {}
@@ -78,10 +79,24 @@ export class AjustarRetencion {
     const cambio = {
       monto,
       montoPropuesto: retencion.montoPropuesto,
-      montoAntesDeNotas: monto,
+      montoAntesDeNotas: await this.montoSinNotas(retencion, monto),
       motivoDelAjuste: motivo,
     };
     await retenciones.cambiarMonto(retencion.id, cambio);
     return { resultado: retencionADto({ ...retencion, ...cambio }), avisos };
+  }
+
+  /**
+   * El monto de partida de las notas de crédito: el ajustado ya viene rebajado por las notas vigentes, así que se
+   * equivale a `monto × total ÷ (total − notas)`, con tope en la base. Sin notas es el mismo monto.
+   */
+  private async montoSinNotas(retencion: RetencionRecibida, monto: number): Promise<number> {
+    if (!retencion.documentoId) return monto;
+    const factura = await this.dependencias.repositorio.facturaConNotas(retencion.documentoId, true);
+    if (!factura || factura.totalDeNotasDeCredito <= 0 || factura.total <= 0) return monto;
+    const restante = factura.total - factura.totalDeNotasDeCredito;
+    if (restante <= 0) return monto;
+    const equivalente = Number(dividirRedondeando(BigInt(monto) * BigInt(factura.total), BigInt(restante)));
+    return Math.min(equivalente, retencion.base);
   }
 }

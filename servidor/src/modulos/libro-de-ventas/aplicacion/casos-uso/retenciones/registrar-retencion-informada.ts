@@ -6,11 +6,16 @@ import { EmpresaSinDatosFiscales } from '../../../dominio/errores-de-documento.j
 import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
 import { valorarRetencionInformada } from '../../../dominio/retenciones/avisos-de-retenciones.js';
 import {
+  DocumentoNoAdmiteRetenciones,
   DocumentoSinCliente,
   RetencionInvalida,
   RetencionRepetida,
 } from '../../../dominio/retenciones/errores-de-retenciones.js';
-import { REGLAS_INFORMABLES, type ReglaDeRetencion } from '../../../dominio/retenciones/reglas-de-retencion.js';
+import {
+  REGLAS_INFORMABLES,
+  TIPOS_QUE_ADMITEN_RETENCION_INFORMADA,
+  type ReglaDeRetencion,
+} from '../../../dominio/retenciones/reglas-de-retencion.js';
 import { nuevaRetencion } from '../../../dominio/retenciones/retencion-recibida.js';
 import { retencionADto, type ResultadoConAvisosDto, type RetencionRecibidaDto } from '../../dto/retenciones.dto.js';
 import type { SolicitudDeRetencionInformada } from '../../dto/solicitud-de-retenciones.js';
@@ -56,7 +61,7 @@ export class RegistrarRetencionInformada {
   constructor(private readonly dependencias: DependenciasDeRetenciones) {}
 
   /**
-   * @throws RecursoNoEncontrado, DocumentoYaAnulado, DocumentoSinCliente, RetencionInvalida, RetencionRepetida,
+   * @throws RecursoNoEncontrado, DocumentoYaAnulado, DocumentoNoAdmiteRetenciones, DocumentoSinCliente, DocumentoNoAdmiteRetenciones, RetencionInvalida, RetencionRepetida,
    *   EmpresaSinDatosFiscales, PeriodoDeclarado.
    */
   ejecutar(
@@ -112,6 +117,7 @@ export class RegistrarRetencionInformada {
     const guardado = await this.dependencias.repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
     if (guardado.hechos.anulado) throw new DocumentoYaAnulado();
+    if (!TIPOS_QUE_ADMITEN_RETENCION_INFORMADA.includes(guardado.ficha.tipo)) throw new DocumentoNoAdmiteRetenciones();
     if (!guardado.clienteId) throw new DocumentoSinCliente();
     return {
       documentoId,

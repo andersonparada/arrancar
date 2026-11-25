@@ -73,6 +73,26 @@ describe('registrar una constancia', () => {
     expect(e.retenciones.guardadas.get(resultado.id)?.periodoDeAplicacion).toBe('2026-03-01');
   });
 
+  it('el ISR de un mes ya declarado se ampara aunque el control esté encendido: no cambia de período', async () => {
+    e.historial.regimen = { regimenIva: 'general', regimenIsr: 'opcional_simplificado', esAgenteDeRetencionIva: false };
+    const factura = await facturaConRetencion(e, { numero: 'ISR' });
+    const { resultado } = await e.informar.ejecutar(e.operador, {
+      documentoId: factura.id,
+      regla: 'isr_opcional_simplificado',
+      base: '10000.00',
+      monto: '500.00',
+    });
+    e.control.declarados.add('2026-03-01');
+    e.control.bloquea = true;
+
+    await e.registrarConstancia.ejecutar(
+      e.operador,
+      constancia([resultado.id], { impuesto: 'isr', total: '500.00', fecha: '2026-04-05' }),
+    );
+
+    expect(e.retenciones.guardadas.get(resultado.id)?.periodoDeAplicacion).toBe('2026-03-01');
+  });
+
   it('si no cuadra con el total, dice la diferencia; si ya hay otra igual vigente o la retención es ajena, rechaza', async () => {
     const { retencion } = await facturaYSuRetencion();
     const otra = await facturaYSuRetencion('2');

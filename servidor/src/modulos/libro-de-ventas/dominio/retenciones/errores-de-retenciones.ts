@@ -46,6 +46,15 @@ export class DocumentoSinCliente extends DatoInvalido {
   }
 }
 
+/** El documento es de un tipo que no admite retenciones informadas (factura especial recibida, nota de crédito, nota de abono, recibo). */
+export class DocumentoNoAdmiteRetenciones extends ReglaDeNegocioInfringida {
+  readonly codigo = 'documento_no_admite_retenciones';
+
+  constructor() {
+    super('Ese documento no admite retenciones: solo las facturas y las notas de débito.');
+  }
+}
+
 /** La factura especial recibida la emite el comprador: sin cliente no se sabe quién retuvo. */
 export class FacturaEspecialSinCliente extends DatoInvalido {
   readonly codigo = 'factura_especial_sin_cliente';
