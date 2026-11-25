@@ -5,11 +5,18 @@ import type { DatosParaHallazgos } from '../../dominio/depreciacion/hallazgos-de
 export type HallazgosDeActivos = Pick<
   DatosParaHallazgos,
   | 'enConstruccionAntiguos'
+  | 'enBodegaMuchoTiempo'
   | 'enUsoSinLocalidad'
   | 'edificiosSinValores'
   | 'conCostosDeDocumentosAnulados'
   | 'conSaldoInicial'
 >;
+
+/** Los meses después de los cuales una obra sin cerrar o un bien en bodega son hallazgo. */
+export interface MesesDeAviso {
+  construccion: number;
+  bodega: number;
+}
 
 /** La depreciación de un mes por clase de activo, en centavos. */
 export interface TotalDeClase {
@@ -29,7 +36,7 @@ export interface ConsultasDeCierre {
   activosParaCerrar(periodo: string): Promise<ActivoParaCerrar[]>;
   /** El primer mes que usa algún tramo vigente, o `null` si ningún activo se ha puesto en uso. */
   primerMesConTramos(): Promise<string | null>;
-  hallazgosDeActivos(periodo: string, mesesDeConstruccion: number): Promise<HallazgosDeActivos>;
+  hallazgosDeActivos(periodo: string, meses: MesesDeAviso): Promise<HallazgosDeActivos>;
   /** El régimen de ISR de la empresa vigente en el mes (de Libro de compras), o `null` si no hay datos fiscales. */
   regimenIsr(periodo: string): Promise<string | null>;
   /** Las cuotas vigentes del mes agrupadas por clase. */

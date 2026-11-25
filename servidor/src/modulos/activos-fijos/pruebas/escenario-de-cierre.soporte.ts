@@ -13,7 +13,13 @@ import { RevisarCierre } from '../aplicacion/casos-uso/depreciacion/revisar-cier
 import type { ActivoParaCerrar } from '../dominio/depreciacion/cierre-del-mes.js';
 import { tramosDeInicioDeUso } from '../dominio/depreciacion/inicio-de-uso.js';
 import { PrimerMesFijo } from './dobles-de-uso.js';
-import { BandejaFija, CargaInicialFija, CierresEnMemoria, MesesDeConstruccionFijos } from './dobles-de-cierre.js';
+import {
+  BandejaFija,
+  CargaInicialFija,
+  CierresEnMemoria,
+  MesesDeBodegaFijos,
+  MesesDeConstruccionFijos,
+} from './dobles-de-cierre.js';
 
 export const operador = operadorDePrueba();
 
@@ -66,6 +72,7 @@ export function armarCierre() {
     cargaInicial: carga,
     primerMes: new PrimerMesFijo(),
     mesesDeConstruccion: new MesesDeConstruccionFijos(),
+    mesesDeBodega: new MesesDeBodegaFijos(),
   };
   const revisar = new RevisarCierre(dependencias);
   const cerrar = new CerrarMes(dependencias);

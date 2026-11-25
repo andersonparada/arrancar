@@ -3,6 +3,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { datosFiscalesDeEmpresa } from '../../../libro-de-compras/infraestructura/persistencia/datos-fiscales.tablas.js';
 import type {
+  MesesDeAviso,
   ConsultasDeCierre,
   HallazgosDeActivos,
   TotalDeClase,
@@ -113,8 +114,8 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
     return fila?.periodo ?? null;
   }
 
-  hallazgosDeActivos(periodo: string, mesesDeConstruccion: number): Promise<HallazgosDeActivos> {
-    return hallazgosDeActivos(periodo, mesesDeConstruccion);
+  hallazgosDeActivos(periodo: string, meses: MesesDeAviso): Promise<HallazgosDeActivos> {
+    return hallazgosDeActivos(periodo, meses);
   }
 
   async regimenIsr(periodo: string): Promise<string | null> {

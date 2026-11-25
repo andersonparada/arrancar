@@ -90,14 +90,18 @@ export class ArmadorDelCierre {
   }
 
   private async hallazgosDe(operador: Operador, periodo: string, calculado: CierreCalculado): Promise<Hallazgo[]> {
-    const { consultas, bandeja, mesesDeConstruccion, cargaInicial } = this.dependencias;
-    const meses = await mesesDeConstruccion.paraEmpresa(operador);
+    const { consultas, bandeja, mesesDeConstruccion, mesesDeBodega, cargaInicial } = this.dependencias;
+    const meses = {
+      construccion: await mesesDeConstruccion.paraEmpresa(operador),
+      bodega: await mesesDeBodega.paraEmpresa(operador),
+    };
     return hallazgosDelCierre(
       {
         ...(await consultas.hallazgosDeActivos(periodo, meses)),
         lineasEnLaBandeja: (await bandeja.listar({ hasta: periodo })).length,
         cargaInicialAbierta: !(await cargaInicial.obtener(operador)).cerrada,
-        mesesDeConstruccion: meses,
+        mesesDeConstruccion: meses.construccion,
+        mesesDeBodega: meses.bodega,
       },
       calculado,
     );

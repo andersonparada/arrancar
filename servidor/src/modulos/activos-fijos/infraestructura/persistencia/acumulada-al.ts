@@ -67,12 +67,15 @@ async function sumarDivisiones(porActivo: PorActivo, periodo: string): Promise<v
 /**
  * `acumuladaAl` (§7.6) de todos los activos al cierre del mes anterior al período: la depreciación acumulada de su saldo
  * inicial (AF-6) más la suma de sus cuotas vigentes anteriores, más las acumuladas que recibió en divisiones y menos las
- * que cedió. El cierre lee de aquí; las bajas y la ficha, de `HistorialDeDepreciacionDrizzle`, con la misma regla.
+ * que cedió (las divisiones, hasta `divisionesHasta`: un reporte al corte no cuenta las hechas después). El cierre lee de aquí; las bajas y la ficha, de `HistorialDeDepreciacionDrizzle`, con la misma regla.
  */
-export async function acumuladasAntesDe(periodo: string): Promise<Map<string, AcumuladaPorLibro>> {
+export async function acumuladasAntesDe(
+  periodo: string,
+  { divisionesHasta = periodo }: { divisionesHasta?: string } = {},
+): Promise<Map<string, AcumuladaPorLibro>> {
   const porActivo: PorActivo = new Map();
   await sumarSaldosIniciales(porActivo);
   await sumarCuotas(porActivo, periodo);
-  await sumarDivisiones(porActivo, periodo);
+  await sumarDivisiones(porActivo, divisionesHasta);
   return porActivo;
 }
