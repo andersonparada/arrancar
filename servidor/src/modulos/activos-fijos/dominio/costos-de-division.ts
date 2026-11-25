@@ -11,8 +11,17 @@ export interface EntradaDeCostosDeDivision {
   /** Lo que se lleva el activo nuevo. */
   nuevo: CifrasDeDivision;
   descripcion: string;
-  /** Lo respaldado con documento que se va con el activo nuevo (dentro de lo que aplica al libro fiscal). */
-  documentadoQueSeVaCentavos?: number;
+  /** Lo respaldado con documento que se va con el activo nuevo, por grupo (aplica y no aplica al libro fiscal). */
+  documentadoQueSeVa?: { aplicaCentavos: number; noAplicaCentavos: number };
+}
+
+/** Lo documentado de un grupo que le toca al nuevo, en la misma proporción que su costo (sin pasar de él). */
+export function documentadoDelGrupo(
+  documentadoCentavos: number,
+  { nuevo, total }: { nuevo: number; total: number },
+): number {
+  if (total <= 0) return 0;
+  return Math.min(nuevo, Math.round((Math.max(0, documentadoCentavos) * nuevo) / total));
 }
 
 const SOPORTE_HEREDADO = 'Respaldo heredado del activo de origen (división)';
@@ -70,10 +79,13 @@ function parDeCostos(
  */
 export function costosDeDivision(entrada: EntradaDeCostosDeDivision): Costo[] {
   const { costoQueAplicaCentavos, costoQueNoAplicaCentavos } = entrada.nuevo;
-  const respaldado = Math.min(Math.max(0, entrada.documentadoQueSeVaCentavos ?? 0), costoQueAplicaCentavos);
+  const { aplicaCentavos = 0, noAplicaCentavos = 0 } = entrada.documentadoQueSeVa ?? {};
+  const respaldadoQueAplica = Math.min(Math.max(0, aplicaCentavos), costoQueAplicaCentavos);
+  const respaldadoQueNoAplica = Math.min(Math.max(0, noAplicaCentavos), costoQueNoAplicaCentavos);
   return [
-    ...parDeCostos(entrada, { montoCentavos: respaldado, aplica: true, respaldado: true }),
-    ...parDeCostos(entrada, { montoCentavos: costoQueAplicaCentavos - respaldado, aplica: true }),
-    ...parDeCostos(entrada, { montoCentavos: costoQueNoAplicaCentavos, aplica: false }),
+    ...parDeCostos(entrada, { montoCentavos: respaldadoQueAplica, aplica: true, respaldado: true }),
+    ...parDeCostos(entrada, { montoCentavos: costoQueAplicaCentavos - respaldadoQueAplica, aplica: true }),
+    ...parDeCostos(entrada, { montoCentavos: respaldadoQueNoAplica, aplica: false, respaldado: true }),
+    ...parDeCostos(entrada, { montoCentavos: costoQueNoAplicaCentavos - respaldadoQueNoAplica, aplica: false }),
   ];
 }

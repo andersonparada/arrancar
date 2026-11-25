@@ -14,7 +14,7 @@ const ACTIVOS = '/api/activos-fijos/activos';
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 
-async function sillasDeControl(): Promise<string> {
+async function sillasDeControl(fueraDelLibro = false): Promise<string> {
   const herramientasId = await claseDe(cuenta, 'Herramientas');
   const creado = await cuenta.propietario.post(
     ACTIVOS,
@@ -30,6 +30,7 @@ async function sillasDeControl(): Promise<string> {
     fecha: '2026-09-05',
     monto: '9000.00',
     documentoDeSoporte: 'Factura 77',
+    ...(fueraDelLibro ? { aplicaAlLibroFiscal: false, motivoFueraDelLibroFiscal: 'Gasto no deducible' } : {}),
   });
   expect(costo.estado, JSON.stringify(costo.cuerpo)).toBe(201);
   return creado.cuerpo.id as string;
@@ -56,6 +57,18 @@ afterAll(() => vi.restoreAllMocks());
 describe('vender una parte de un bien de control sin contabilidad completa', () => {
   it('lo vendido lleva su parte documentada y el resto, lo que queda', async () => {
     const id = await sillasDeControl();
+
+    const parcial = await cuenta.propietario.post(BAJAS, venta(id, { cantidad: 5 }));
+    const resto = await cuenta.propietario.post(BAJAS, venta(id, { cantidad: 25 }));
+
+    expect(parcial.estado, JSON.stringify(parcial.cuerpo)).toBe(201);
+    expect(parcial.cuerpo).toMatchObject({ costoFiscal: '1500.00', origenDelCostoFiscal: 'documentado' });
+    expect(resto.estado, JSON.stringify(resto.cuerpo)).toBe(201);
+    expect(resto.cuerpo).toMatchObject({ costoFiscal: '7500.00', origenDelCostoFiscal: 'documentado' });
+  });
+
+  it('un costo documentado fuera del libro fiscal también se reparte con su respaldo', async () => {
+    const id = await sillasDeControl(true);
 
     const parcial = await cuenta.propietario.post(BAJAS, venta(id, { cantidad: 5 }));
     const resto = await cuenta.propietario.post(BAJAS, venta(id, { cantidad: 25 }));
