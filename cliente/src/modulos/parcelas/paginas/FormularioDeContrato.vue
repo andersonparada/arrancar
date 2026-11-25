@@ -13,7 +13,7 @@ const props = defineProps<{ contratoId?: string }>();
 const router = useRouter();
 const ventana = VENTANAS_PARCELAS.contratos;
 const formulario = usarFormularioDeContrato(props.contratoId ?? null);
-const { edicion, cargando, enviando } = formulario;
+const { edicion, cargando, enviando, fallo } = formulario;
 const volver = props.contratoId
   ? {
       texto: 'Volver al contrato',
@@ -32,6 +32,11 @@ async function guardarYVerFicha(): Promise<void> {
     <EncabezadoPagina :titulo="contratoId ? ventana.editar : ventana.nuevo" :volver="volver" />
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
+    <TarjetaBase v-else-if="fallo">
+      <p class="text-sm text-red-700 dark:text-red-300" role="alert">
+        No se pudo cargar el contrato, así que no se puede editar. Vuelva al contrato e intente de nuevo.
+      </p>
+    </TarjetaBase>
     <TarjetaBase v-else>
       <CamposDeContrato
         v-model="edicion"
@@ -43,7 +48,7 @@ async function guardarYVerFicha(): Promise<void> {
 
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" @click="router.push(volver.ruta)">Cancelar</BotonBase>
-      <BotonBase tipo="submit" :cargando="enviando">Guardar</BotonBase>
+      <BotonBase v-if="!fallo" tipo="submit" :cargando="enviando">Guardar</BotonBase>
     </div>
   </form>
 </template>

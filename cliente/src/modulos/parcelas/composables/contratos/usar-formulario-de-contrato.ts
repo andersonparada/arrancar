@@ -21,12 +21,17 @@ function usarEdicionCargada(contratoId: string | null) {
     localidadId: texto(query.localidad),
     parcelaIds: [texto(query.parcela)].filter(Boolean) as string[],
   };
+  const fallo = ref(false);
   const contraparteActual = ref<OpcionDeCatalogo | null>(null);
   const cubiertas = ref<ParcelaDeContrato[]>([]);
   const { datos, cargando } = usarCarga<EdicionDeContrato>(
     async () => {
       if (!contratoId) return contratoNuevo(inicio);
-      const ficha = await apiContratos.obtener(contratoId);
+      fallo.value = false;
+      const ficha = await apiContratos.obtener(contratoId).catch((error: unknown) => {
+        fallo.value = true;
+        throw error;
+      });
       contraparteActual.value = { id: ficha.contraparteId, nombre: ficha.contraparte };
       cubiertas.value = ficha.parcelas;
       return edicionDeContrato(ficha);
@@ -34,7 +39,7 @@ function usarEdicionCargada(contratoId: string | null) {
     contratoNuevo(inicio),
     'No se pudo cargar el contrato.',
   );
-  return { edicion: datos, cargando, contraparteActual, cubiertas };
+  return { edicion: datos, cargando, fallo, contraparteActual, cubiertas };
 }
 
 /** Al cambiar la clase, la renta se acomoda: el comodato no lleva y el arrendamiento la exige. */
@@ -46,13 +51,13 @@ function acomodarLaRentaAlCambiarLaClase(edicion: Ref<EdicionDeContrato>): void 
 }
 
 /** Guarda lo escrito: registra o cambia según haya id, y reparte los errores del servidor por campo. */
-function usarGuardadoDeContrato(edicion: Ref<EdicionDeContrato>) {
+function usarGuardadoDeContrato(edicion: Ref<EdicionDeContrato>, contratoId: string | null) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
 
   /** @returns El contrato guardado, o `null` si el servidor no lo aceptó. */
   async function guardar(): Promise<FichaDeContrato | null> {
-    const { id } = edicion.value;
+    const id = contratoId;
     let guardado: FichaDeContrato | null = null;
     const aceptado = await enviar(async () => {
       guardado = id
@@ -68,15 +73,17 @@ function usarGuardadoDeContrato(edicion: Ref<EdicionDeContrato>) {
 
 /** Registrar un contrato o editarlo en página completa; sin id es nuevo. */
 export function usarFormularioDeContrato(contratoId: string | null) {
-  const { edicion, cargando, contraparteActual, cubiertas } = usarEdicionCargada(contratoId);
+  const { edicion, cargando, fallo, contraparteActual, cubiertas } = usarEdicionCargada(contratoId);
   acomodarLaRentaAlCambiarLaClase(edicion);
-  const guardado = usarGuardadoDeContrato(edicion);
+  const guardado = usarGuardadoDeContrato(edicion, contratoId);
   const referencias = usarReferenciasDeContrato(edicion, contraparteActual);
 
   return {
     ...guardado,
     edicion,
     cargando,
+    /** Al editar, el contrato no se pudo traer: no hay nada que mostrar ni guardar. */
+    fallo,
     cubiertas,
     referencias,
     esNuevo: computed(() => contratoId === null),
