@@ -7,8 +7,8 @@ declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
      * Cómo es una parcela en una fecha: Ganadería (carga animal, UA/ha) y Cultivos (área sembrada menor o igual a la
-     * útil) la usan para sus reglas sin leer las tablas de Parcelas. `uso`, `detalleDeUso` y `cedidaATerceros` salen de
-     * los períodos de uso (paso PA-2); mientras tanto, `null`, `null` y `false`.
+     * útil) la usan para sus reglas sin leer las tablas de Parcelas. `uso`, `detalleDeUso` y `cedidaATerceros` salen del
+     * período de uso que regía en la fecha (`null`, `null` y `false` si no había ninguno).
      */
     'parcelas.obtener_parcela_en_fecha': {
       datos: { parcelaId: string; fecha: string };
@@ -35,6 +35,38 @@ declare module './mediador.contratos.js' {
     'parcelas.parcela_por_inactivar': { parcelaId: string; fecha: string };
     /** Una parcela se va a eliminar. Igual que `parcela_por_inactivar`; sin escucha, se elimina. */
     'parcelas.parcela_por_eliminar': { parcelaId: string };
+    /**
+     * Se va a cerrar (o eliminar) un período de uso: `hasta` es su último día. Cultivos impide cerrar un uso de
+     * cultivo con un ciclo abierto después de `hasta`. Sin escucha, se cierra.
+     */
+    'parcelas.uso_por_cerrar': { parcelaId: string; usoId: string; uso: string; hasta: string };
+    /**
+     * La superficie útil de una parcela baja (una medición nueva o una anulada) desde `desde`. Cultivos revisa el área
+     * sembrada y lanza su error si ya no cabe; Ganadería puede avisar. Sin escucha, se acepta.
+     */
+    'parcelas.superficie_por_cambiar': { parcelaId: string; desde: string; superficieUtilM2: string };
+  }
+}
+
+/**
+ * Eventos de `parcelas` (ver `docs/modulos/diseno-parcelas.md` §9.2), del momento en que se confirma la operación.
+ * Todos llevan `empresaId`, `localidadId` y `fecha`.
+ */
+declare module '../eventos/bus-eventos.js' {
+  interface EventosDominio {
+    /**
+     * Se abrió, se cerró o se eliminó un período de uso. `usoAnterior` es el que dejó de regir (nulo si no había) y
+     * `usoNuevo` el que rige desde `desde` (nulo si la parcela queda sin uso). `fecha` es el día del cambio.
+     */
+    'parcelas.uso_cambiado': {
+      empresaId: string;
+      localidadId: string;
+      parcelaId: string;
+      fecha: string;
+      usoAnterior: string | null;
+      usoNuevo: string | null;
+      desde: string;
+    };
   }
 }
 
