@@ -1,19 +1,26 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiParcelas, type FichaDeParcela, type NodoDeParcela, type Parcela } from '../../servicios/parcelas.api';
+import { usarContratosDeLaParcela } from '../contratos/usar-contratos-de-la-parcela';
 import { usarMedicionesDeParcela } from '../mediciones/usar-mediciones-de-parcela';
 import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superficie';
 import { sumasDeSubparcelas } from './arbol-de-parcelas';
 import { usarBajaDeParcela } from './usar-baja-de-parcela';
 
-/** Las pestañas de la ficha: los datos, las mediciones y los inmuebles que abarca. */
+/** Las pestañas de la ficha: los datos, las mediciones, los inmuebles que abarca y los contratos que la cubren. */
 export const PESTANAS_DE_PARCELA = [
   { clave: 'datos', texto: 'Datos' },
   { clave: 'mediciones', texto: 'Mediciones' },
   { clave: 'inmuebles', texto: 'Inmuebles' },
+  { clave: 'contratos', texto: 'Contratos' },
 ] as const;
 export type PestanaDeParcela = (typeof PESTANAS_DE_PARCELA)[number]['clave'];
+
+/** Las pestañas que ve el usuario: «Contratos» solo con el permiso de ver contratos. */
+export const pestanasVisibles = (puedeVerContratos: boolean) =>
+  PESTANAS_DE_PARCELA.filter(({ clave }) => clave !== 'contratos' || puedeVerContratos);
 
 /** Los datos de la ficha y sus subparcelas, que se vuelven a leer juntos. */
 function usarDatosDeLaFicha(parcelaId: string) {
@@ -43,13 +50,15 @@ function usarDatosDeLaFicha(parcelaId: string) {
   return { registro: ficha.datos, cargando: ficha.cargando, subparcelas: hijas.datos, sumas, recargar };
 }
 
-/** Las acciones que llevan a otra pantalla: editar la parcela o agregarle una subparcela. */
+/** Las acciones que llevan a otra pantalla: editar la parcela, agregarle una subparcela o registrarle un contrato. */
 function usarNavegacionDeLaFicha(parcelaId: string, localidadId: () => string | undefined) {
   const router = useRouter();
   return {
     editar: () => router.push({ name: 'parcelas.parcelas.editar', params: { parcelaId } }),
     nuevaSubparcela: () =>
       router.push({ name: 'parcelas.parcelas.nueva', query: { localidad: localidadId(), madre: parcelaId } }),
+    nuevoContrato: () =>
+      router.push({ name: 'parcelas.contratos.nuevo', query: { localidad: localidadId(), parcela: parcelaId } }),
   };
 }
 
@@ -57,8 +66,11 @@ function usarNavegacionDeLaFicha(parcelaId: string, localidadId: () => string | 
 export function usarFichaDeParcela(parcelaId: string) {
   const { mostrar } = usarAjustesDeSuperficie();
   const datos = usarDatosDeLaFicha(parcelaId);
+  const puedeVerContratos = usarSesion().puede('parcelas.contratos.ver');
   return {
     ...datos,
+    pestanas: pestanasVisibles(puedeVerContratos),
+    contratos: usarContratosDeLaParcela(parcelaId, puedeVerContratos),
     mostrar,
     pestana: ref<PestanaDeParcela>('datos'),
     ...usarNavegacionDeLaFicha(parcelaId, () => datos.registro.value?.localidadId),

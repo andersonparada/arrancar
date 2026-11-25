@@ -3,13 +3,14 @@ import { Pencil, Power, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import ContratosDeLaParcela from '../componentes/contratos/ContratosDeLaParcela.vue';
 import DatosDeLaParcela from '../componentes/parcelas/DatosDeLaParcela.vue';
 import InmueblesDeLaParcela from '../componentes/parcelas/InmueblesDeLaParcela.vue';
 import PestanasDeParcela from '../componentes/parcelas/PestanasDeParcela.vue';
 import MedicionesDeLaParcela from '../componentes/mediciones/MedicionesDeLaParcela.vue';
 import VentanaDeAnulacionDeMedicion from '../componentes/mediciones/VentanaDeAnulacionDeMedicion.vue';
 import VentanaDeMedicion from '../componentes/mediciones/VentanaDeMedicion.vue';
-import { PESTANAS_DE_PARCELA, usarFichaDeParcela } from '../composables/parcelas/usar-ficha-de-parcela';
+import { usarFichaDeParcela } from '../composables/parcelas/usar-ficha-de-parcela';
 import { VENTANAS_PARCELAS } from '../textos';
 
 const props = defineProps<{ parcelaId: string }>();
@@ -44,7 +45,7 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.pa
       </BotonBase>
     </EncabezadoPagina>
 
-    <PestanasDeParcela v-model="pestana" :pestanas="PESTANAS_DE_PARCELA" />
+    <PestanasDeParcela v-model="pestana" :pestanas="ficha.pestanas" />
     <div id="panel-de-la-parcela" role="tabpanel" :aria-labelledby="`pestana-de-parcela-${pestana}`" tabindex="0">
       <DatosDeLaParcela
         v-if="pestana === 'datos'"
@@ -61,7 +62,18 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.pa
         @registrar="mediciones.abrir"
         @anular="mediciones.pedirAnulacion"
       />
-      <InmueblesDeLaParcela v-else :inmuebles="registro.inmuebles" :mostrar="ficha.mostrar" @editar="ficha.editar" />
+      <InmueblesDeLaParcela
+        v-else-if="pestana === 'inmuebles'"
+        :inmuebles="registro.inmuebles"
+        :mostrar="ficha.mostrar"
+        @editar="ficha.editar"
+      />
+      <ContratosDeLaParcela
+        v-else
+        :contratos="ficha.contratos.contratos.value"
+        :cargando="ficha.contratos.cargando.value"
+        @nuevo="ficha.nuevoContrato"
+      />
     </div>
 
     <VentanaDeMedicion

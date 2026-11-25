@@ -1,0 +1,50 @@
+import type { OpcionDeCatalogo } from '../../servicios/catalogos.api';
+import type { ParcelaDeContrato } from '../../servicios/contratos.api';
+import type { Parcela } from '../../servicios/parcelas.api';
+import type { ParcelaElegida } from './edicion-de-contrato';
+
+/** Una parcela que se puede marcar en el formulario del contrato. */
+export interface ParcelaParaElegir {
+  id: string;
+  codigo: string;
+  nombre: string;
+  /** Ya no está activa: se conserva porque el contrato la tiene, pero no se ofrece para contratos nuevos. */
+  inactiva: boolean;
+}
+
+const porCodigo = (a: ParcelaParaElegir, b: ParcelaParaElegir): number =>
+  a.codigo.localeCompare(b.codigo, 'es', { numeric: true, sensitivity: 'base' });
+
+/** Las parcelas activas de la localidad y las que el contrato ya cubre (aunque estén inactivas), sin repetir, por código. */
+export function parcelasParaElegir(activas: Parcela[], cubiertas: ParcelaDeContrato[]): ParcelaParaElegir[] {
+  const porId = new Map<string, ParcelaParaElegir>(
+    activas.map(({ id, codigo, nombre }) => [id, { id, codigo, nombre, inactiva: false }]),
+  );
+  for (const { parcelaId, codigo, nombre } of cubiertas) {
+    if (!porId.has(parcelaId)) porId.set(parcelaId, { id: parcelaId, codigo, nombre, inactiva: true });
+  }
+  return [...porId.values()].sort(porCodigo);
+}
+
+/** Las parcelas cuyo código o nombre contiene el texto buscado; sin texto, todas. */
+export function filtrarParcelas(parcelas: ParcelaParaElegir[], texto: string): ParcelaParaElegir[] {
+  const buscado = texto.trim().toLocaleLowerCase('es');
+  if (!buscado) return parcelas;
+  return parcelas.filter(({ codigo, nombre }) => `${codigo} ${nombre}`.toLocaleLowerCase('es').includes(buscado));
+}
+
+/** Marca o desmarca una parcela, conservando los m² de las que siguen elegidas. */
+export function alternarParcela(elegidas: ParcelaElegida[], parcelaId: string): ParcelaElegida[] {
+  return elegidas.some((elegida) => elegida.parcelaId === parcelaId)
+    ? elegidas.filter((elegida) => elegida.parcelaId !== parcelaId)
+    : [...elegidas, { parcelaId, superficieM2: '' }];
+}
+
+/** Los terceros activos y, al editar, la contraparte que el contrato ya tiene aunque se haya inactivado, por nombre. */
+export function contrapartesParaElegir(
+  activas: OpcionDeCatalogo[],
+  actual: OpcionDeCatalogo | null,
+): OpcionDeCatalogo[] {
+  const todas = actual && !activas.some(({ id }) => id === actual.id) ? [...activas, actual] : activas;
+  return [...todas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
+}
