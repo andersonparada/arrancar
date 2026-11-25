@@ -11,11 +11,15 @@ import {
 import { DeterioroRegistrado, DeterioroRevertido } from '../../../dominio/eventos.js';
 import { DocumentoInvalido, ElementoInactivo } from '../../../dominio/errores-de-kardex.js';
 import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
+import { CantidadEvaluadaDistintaDeLaExistencia } from '../../../dominio/errores-de-deterioro.js';
 import type { DeterioroDto, SolicitudDeDeterioro } from '../../dto/deterioro.dto.js';
+import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DeterioroGuardado } from '../../puertos/repositorio-de-deterioros.js';
 import {
   CORRELATIVO_DE_DETERIOROS,
   exigirFechaDeDeterioro,
+  exigirSinVigentesPosteriores,
+  exigirVisionCompleta,
   type DependenciasDeDeterioros,
 } from './dependencias-de-deterioros.js';
 
@@ -67,19 +71,22 @@ export class RegistrarDeterioro {
   /**
    * Registra al cierre de un mes la estimación de deterioro de un artículo a su valor neto realizable (o su reversión,
    * §6.12). Sin monto, lo propone el cálculo: `max(0, valor del kardex − cantidad × VNR) − estimación vigente`. No mueve
-   * el kardex ni el costo fiscal. Publica `deterioro_registrado` o `deterioro_revertido` con la marca «no deducible».
+   * el kardex ni el costo fiscal. La cantidad evaluada es toda la existencia de la empresa a la fecha. Publica `deterioro_registrado` o `deterioro_revertido` con la marca «no deducible».
+   * @throws DeterioroSinVisionCompleta si no ve todas las bodegas y los costos.
    * @throws RecursoNoEncontrado si el artículo no existe.
+   * @throws CantidadEvaluadaDistintaDeLaExistencia, DeterioroPosteriorVigente.
    * @throws ElementoInactivo, DocumentoInvalido, FechaAnteriorAlInicio, MesCerrado.
    * @throws DeterioroMayorQueElValor, ReversionMayorQueLaEstimacion si la estimación saldría de sus límites.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeDeterioro): Promise<DeterioroDto> {
+  async ejecutar(operador: Operador, solicitud: SolicitudDeDeterioro, vista: VistaDelKardex): Promise<DeterioroDto> {
+    exigirVisionCompleta(vista);
     const datos = validar(solicitud);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     const { evento, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
       await exigirFechaDeDeterioro(this.dependencias, operador, solicitud.fecha);
       const guardado = await this.registrar(solicitud, datos);
       const dto = await this.dependencias.consultas.obtener(guardado.id);
-      const estimacion = await this.dependencias.deterioros.estimacionVigente(guardado.articuloId);
+      const estimacion = await this.dependencias.deterioros.estimacionVigente(guardado.articuloId, guardado.fecha);
       return {
         evento: eventoDe(operador.empresaId, guardado),
         dto: { ...dto, estimacionVigente: deCentavosEnteros(estimacion) },
@@ -95,8 +102,11 @@ export class RegistrarDeterioro {
     if (!articulo) throw new RecursoNoEncontrado('El artículo');
     if (!articulo.activo) throw new ElementoInactivo(`El artículo ${articulo.nombre}`);
     await deterioros.bloquearElArticulo(articulo.id);
-    const valor = await deterioros.valorDelKardexAl(articulo.id, solicitud.fecha);
-    const estimacion = await deterioros.estimacionVigente(articulo.id);
+    const saldo = await deterioros.saldoDelKardexAl(articulo.id, solicitud.fecha);
+    if (datos.cantidad !== saldo.cantidad) throw new CantidadEvaluadaDistintaDeLaExistencia();
+    await exigirSinVigentesPosteriores(this.dependencias, articulo.id, solicitud.fecha);
+    const valor = saldo.valorCentavos;
+    const estimacion = await deterioros.estimacionVigente(articulo.id, solicitud.fecha);
     const { clase, montoCentavos } = this.decidir(solicitud, datos, { valor, estimacion });
     exigirEstimacionValida({
       resultante: estimacionTras(clase, montoCentavos, estimacion),

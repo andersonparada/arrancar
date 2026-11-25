@@ -5,10 +5,13 @@ import { DocumentoYaAnulado } from '../../../dominio/errores-de-kardex.js';
 import { DeterioroAnulado } from '../../../dominio/eventos.js';
 import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
 import type { DeterioroDto, SolicitudDeAnulacionDeDeterioro } from '../../dto/deterioro.dto.js';
+import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DeterioroGuardado } from '../../puertos/repositorio-de-deterioros.js';
 import {
   buscarDeterioro,
   exigirFechaDeDeterioro,
+  exigirSinVigentesPosteriores,
+  exigirVisionCompleta,
   RECURSO_DE_DETERIOROS,
   type DependenciasDeDeterioros,
 } from './dependencias-de-deterioros.js';
@@ -21,11 +24,18 @@ export class AnularDeterioro {
   /**
    * Anula un deterioro o una reversión de un mes abierto, con su motivo. La estimación que queda del artículo debe seguir
    * entre 0 y su valor en el kardex a esa fecha. Deja la auditoría con el registro anterior y publica `deterioro_anulado`.
+   * @throws DeterioroSinVisionCompleta si no ve todas las bodegas y los costos.
+   * @throws DeterioroPosteriorVigente si el artículo tiene deterioros vigentes en una fecha posterior.
    * @throws RecursoNoEncontrado si no existe.
    * @throws DocumentoYaAnulado, DocumentoInvalido (falta el motivo), MesCerrado.
    * @throws DeterioroMayorQueElValor, ReversionMayorQueLaEstimacion si anular dejaría la estimación fuera de sus límites.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeAnulacionDeDeterioro): Promise<DeterioroDto> {
+  async ejecutar(
+    operador: Operador,
+    solicitud: SolicitudDeAnulacionDeDeterioro,
+    vista: VistaDelKardex,
+  ): Promise<DeterioroDto> {
+    exigirVisionCompleta(vista);
     const motivo = textoObligatorio(solicitud.motivo, 'Motivo', MAXIMO_DEL_MOTIVO);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     const { evento, dto } = await unidadDeTrabajo.ejecutar(operador, () =>
@@ -41,6 +51,7 @@ export class AnularDeterioro {
     if (deterioro.estado === 'anulado') throw new DocumentoYaAnulado();
     await exigirFechaDeDeterioro(this.dependencias, operador, deterioro.fecha);
     await deterioros.bloquearElArticulo(deterioro.articuloId);
+    await exigirSinVigentesPosteriores(this.dependencias, deterioro.articuloId, deterioro.fecha);
     const estimacion = await this.exigirEstimacionTrasAnular(deterioro);
     const anterior = await consultas.obtener(deterioro.id);
     await deterioros.anular(deterioro.id, { usuarioId: operador.usuarioId, ahora: new Date(), motivo });
@@ -58,11 +69,11 @@ export class AnularDeterioro {
   /** Anular un deterioro resta de la estimación y anular una reversión suma: el resultado debe seguir siendo válido. */
   private async exigirEstimacionTrasAnular(deterioro: DeterioroGuardado): Promise<bigint> {
     const { deterioros } = this.dependencias;
-    const vigente = await deterioros.estimacionVigente(deterioro.articuloId);
+    const vigente = await deterioros.estimacionVigente(deterioro.articuloId, deterioro.fecha);
     const inversa = deterioro.clase === 'deterioro' ? 'reversion' : 'deterioro';
     const resultante = estimacionTras(inversa, deterioro.montoCentavos, vigente);
-    const valor = await deterioros.valorDelKardexAl(deterioro.articuloId, deterioro.fecha);
-    exigirEstimacionValida({ resultante, valorDelKardexCentavos: valor, estimacionVigenteCentavos: vigente });
+    const { valorCentavos } = await deterioros.saldoDelKardexAl(deterioro.articuloId, deterioro.fecha);
+    exigirEstimacionValida({ resultante, valorDelKardexCentavos: valorCentavos, estimacionVigenteCentavos: vigente });
     return resultante;
   }
 }

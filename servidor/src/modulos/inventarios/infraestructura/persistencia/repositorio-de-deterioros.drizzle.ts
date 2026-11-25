@@ -5,6 +5,7 @@ import type {
   AnulacionDeDeterioro,
   DeterioroGuardado,
   RepositorioDeDeterioros,
+  SaldoDelKardex,
 } from '../../aplicacion/puertos/repositorio-de-deterioros.js';
 import {
   aCentavosEnteros,
@@ -48,22 +49,34 @@ export class RepositorioDeDeteriorosDrizzle implements RepositorioDeDeterioros {
   }
 
   /** El saldo del último movimiento vigente del artículo hasta el día `fecha`, de toda la empresa. */
-  async valorDelKardexAl(articuloId: string, fecha: string): Promise<bigint> {
-    const { rows } = await transaccionEnCurso().execute<{ saldo_valor: string }>(sql`
-      select m.saldo_valor
+  async saldoDelKardexAl(articuloId: string, fecha: string): Promise<SaldoDelKardex> {
+    const { rows } = await transaccionEnCurso().execute<{ saldo_valor: string; saldo_cantidad: string }>(sql`
+      select m.saldo_valor, m.saldo_cantidad
       from inventarios.movimientos m
       where m.vigente and m.articulo_id = ${articuloId} and m.fecha <= ${fecha}::date
       order by m.fecha desc, m.orden_del_dia desc, m.secuencia desc
       limit 1`);
-    return rows[0] ? aCentavosEnteros(rows[0].saldo_valor) : 0n;
+    const fila = rows[0];
+    return fila
+      ? { valorCentavos: aCentavosEnteros(fila.saldo_valor), cantidad: aDiezmilesimas(fila.saldo_cantidad) }
+      : { valorCentavos: 0n, cantidad: 0n };
   }
 
-  async estimacionVigente(articuloId: string): Promise<bigint> {
+  async estimacionVigente(articuloId: string, fecha: string): Promise<bigint> {
     const { rows } = await transaccionEnCurso().execute<{ estimacion: string }>(sql`
       select coalesce(sum(case when clase = 'deterioro' then monto else -monto end), 0) as estimacion
       from inventarios.deterioros
-      where articulo_id = ${articuloId} and estado = 'vigente'`);
+      where articulo_id = ${articuloId} and estado = 'vigente' and fecha <= ${fecha}::date`);
     return aCentavosEnteros(rows[0]!.estimacion);
+  }
+
+  async hayVigentesPosteriores(articuloId: string, fecha: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(sql`
+      select exists (
+        select 1 from inventarios.deterioros
+        where articulo_id = ${articuloId} and estado = 'vigente' and fecha > ${fecha}::date
+      ) as hay`);
+    return rows[0]!.hay;
   }
 
   async agregar(deterioro: DeterioroGuardado): Promise<void> {

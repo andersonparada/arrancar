@@ -5381,3 +5381,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   aplica la misma regla a lo que quedaría y audita `anular` con el DTO anterior. Eventos `deterioro_registrado`,
   `deterioro_revertido` y `deterioro_anulado` con `noDeducible: true`. No toca `movimientos` ni `saldos_de_articulos`. Pendiente:
   INV-12c (pantalla) y el aviso de «deterioros sin revisar» del cierre de diciembre (§6.11), que el diseño no define con precisión.
+- **2026-11-25 — INV-12 (corrección de revisión).** La cantidad evaluada debe ser toda la existencia de la empresa a la
+  fecha (`cantidad_evaluada_distinta_de_la_existencia`; se lee `saldo_cantidad` del kardex). La estimación vigente se calcula
+  hasta la fecha del registro y no se registra ni se anula con deterioros vigentes en fechas posteriores
+  (`deterioro_posterior_vigente`). Registrar y anular exigen alcance total de bodegas y `costos.ver`
+  (`deterioro_sin_vision_completa`); listar y obtener devuelven `monto` y `valorNetoRealizableUnitario` en `null` y sin
+  `estimacionVigente` sin `costos.ver`.

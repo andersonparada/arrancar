@@ -15,6 +15,12 @@ export interface DeterioroGuardado {
   estado: EstadoDeDeterioro;
 }
 
+/** El saldo del kardex de un artículo en toda la empresa. */
+export interface SaldoDelKardex {
+  valorCentavos: bigint;
+  cantidad: bigint;
+}
+
 export interface AnulacionDeDeterioro {
   usuarioId: string;
   ahora: Date;
@@ -27,10 +33,12 @@ export interface RepositorioDeDeterioros {
   bloquearElArticulo(articuloId: string): Promise<void>;
   /** Si el artículo existe en la empresa y está activo; nulo si no existe. */
   articulo(articuloId: string): Promise<{ id: string; nombre: string; activo: boolean } | null>;
-  /** Lo que dice el kardex del artículo (toda la empresa) al final del día `fecha`: su valor en centavos. */
-  valorDelKardexAl(articuloId: string, fecha: string): Promise<bigint>;
-  /** Σ deterioros − Σ reversiones vigentes del artículo, en centavos. */
-  estimacionVigente(articuloId: string): Promise<bigint>;
+  /** Lo que dice el kardex del artículo (toda la empresa) al final del día `fecha`: valor en centavos y existencia en diezmilésimas. */
+  saldoDelKardexAl(articuloId: string, fecha: string): Promise<SaldoDelKardex>;
+  /** Σ deterioros − Σ reversiones vigentes del artículo con fecha hasta `fecha` (inclusive), en centavos. */
+  estimacionVigente(articuloId: string, fecha: string): Promise<bigint>;
+  /** Si el artículo tiene deterioros o reversiones vigentes con fecha posterior a `fecha`. */
+  hayVigentesPosteriores(articuloId: string, fecha: string): Promise<boolean>;
   agregar(deterioro: DeterioroGuardado): Promise<void>;
   /** Con `bloqueo` toma la fila hasta el fin de la transacción. */
   buscar(id: string, bloqueo?: 'exclusivo'): Promise<DeterioroGuardado | null>;

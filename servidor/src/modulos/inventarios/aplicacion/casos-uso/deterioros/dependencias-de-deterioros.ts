@@ -7,6 +7,8 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { DocumentoInvalido, FechaAnteriorAlInicio, MesCerrado } from '../../../dominio/errores-de-kardex.js';
 import { esUltimoDiaDelMes } from '../../../dominio/deterioro.js';
+import { DeterioroPosteriorVigente, DeterioroSinVisionCompleta } from '../../../dominio/errores-de-deterioro.js';
+import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import { periodoDe } from '../../kardex/registrador-de-documento.js';
 import type { CargaInicial, MesesCerrados } from '../../puertos/entorno-del-kardex.js';
 import type {
@@ -63,4 +65,24 @@ export async function buscarDeterioro(
   const deterioro = await dependencias.deterioros.buscar(id, bloqueo);
   if (!deterioro) throw new RecursoNoEncontrado('El deterioro');
   return deterioro;
+}
+
+/**
+ * Registrar y anular trabajan con el valor del kardex de toda la empresa: exigen ver todas las bodegas y los costos.
+ * @throws DeterioroSinVisionCompleta
+ */
+export function exigirVisionCompleta(vista: VistaDelKardex): void {
+  if (!vista.verCostos || !vista.veTodasLasBodegas) throw new DeterioroSinVisionCompleta();
+}
+
+/**
+ * La estimación de las fechas posteriores no se revisa aquí: si las hay vigentes, se trabaja con la última fecha.
+ * @throws DeterioroPosteriorVigente
+ */
+export async function exigirSinVigentesPosteriores(
+  dependencias: DependenciasDeDeterioros,
+  articuloId: string,
+  fecha: string,
+): Promise<void> {
+  if (await dependencias.deterioros.hayVigentesPosteriores(articuloId, fecha)) throw new DeterioroPosteriorVigente();
 }

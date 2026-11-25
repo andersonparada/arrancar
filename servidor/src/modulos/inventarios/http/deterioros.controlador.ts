@@ -12,6 +12,7 @@ import type {
   FiltrosDeDeteriorosSolicitados,
   ParamsDeterioro,
 } from './deterioros.esquemas-http.js';
+import { vistaDe } from './vista-de-la-solicitud.js';
 
 export interface CasosDeUsoDeDeterioros {
   registrar: RegistrarDeterioro;
@@ -25,19 +26,24 @@ export class DeterioroControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeDeterioros) {}
 
   registrar = async (solicitud: FastifyRequest<{ Body: DeterioroSolicitado }>, respuesta: FastifyReply) => {
-    const deterioro = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);
+    const deterioro = await this.casosDeUso.registrar.ejecutar(
+      operadorDe(solicitud),
+      solicitud.body,
+      vistaDe(solicitud),
+    );
     return respuesta.status(201).send(deterioro);
   };
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsDeterioro; Body: AnulacionDeDeterioroSolicitada }>) =>
-    this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
-      deterioroId: solicitud.params.deterioroId,
-      motivo: solicitud.body.motivo,
-    });
+    this.casosDeUso.anular.ejecutar(
+      operadorDe(solicitud),
+      { deterioroId: solicitud.params.deterioroId, motivo: solicitud.body.motivo },
+      vistaDe(solicitud),
+    );
 
   listar = (solicitud: FastifyRequest<{ Querystring: FiltrosDeDeteriorosSolicitados }>) =>
-    this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query);
+    this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query, vistaDe(solicitud));
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsDeterioro }>) =>
-    this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.deterioroId);
+    this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.deterioroId, vistaDe(solicitud));
 }

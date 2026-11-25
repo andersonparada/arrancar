@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { DeterioroMayorQueElValor, ReversionMayorQueLaEstimacion } from '../../../dominio/errores-de-deterioro.js';
+import {
+  CantidadEvaluadaDistintaDeLaExistencia,
+  DeterioroMayorQueElValor,
+  DeterioroPosteriorVigente,
+  DeterioroSinVisionCompleta,
+  ReversionMayorQueLaEstimacion,
+} from '../../../dominio/errores-de-deterioro.js';
 import {
   DocumentoInvalido,
   DocumentoYaAnulado,
@@ -8,7 +14,8 @@ import {
   FechaAnteriorAlInicio,
   MesCerrado,
 } from '../../../dominio/errores-de-kardex.js';
-import { ARTICULO_EVALUADO, EscenarioDeDeterioros } from '../../../pruebas/dobles-de-deterioros.js';
+import { ListarDeterioros, ObtenerDeterioro } from './obtener-y-listar-deterioros.js';
+import { ARTICULO_EVALUADO, EscenarioDeDeterioros, VISTA_COMPLETA } from '../../../pruebas/dobles-de-deterioros.js';
 
 let e: EscenarioDeDeterioros;
 
@@ -75,7 +82,72 @@ describe('RegistrarDeterioro', () => {
   });
 });
 
+describe('RegistrarDeterioro: existencia, fechas y visión', () => {
+  it('la cantidad evaluada debe ser toda la existencia de la empresa a la fecha', async () => {
+    await expect(e.registrar({ cantidadEvaluada: '10.0000', valorNetoRealizableUnitario: '2.000000' })).rejects.toThrow(
+      CantidadEvaluadaDistintaDeLaExistencia,
+    );
+    await expect(
+      e.registrar({ cantidadEvaluada: '1000.0000', valorNetoRealizableUnitario: '1.000000' }),
+    ).rejects.toThrow(CantidadEvaluadaDistintaDeLaExistencia);
+    e.repositorio.existencia = 0n;
+    await expect(e.registrar({ monto: '10.00', clase: 'deterioro' })).rejects.toThrow(
+      CantidadEvaluadaDistintaDeLaExistencia,
+    );
+  });
+
+  it('no registra en una fecha anterior a deterioros vigentes, y la estimación es la de esa fecha', async () => {
+    await e.registrar({ fecha: '2026-10-31' });
+    const noviembre = await e.registrar({ fecha: '2026-11-30', valorNetoRealizableUnitario: '6.000000' });
+
+    await expect(e.registrar({ fecha: '2026-09-30' })).rejects.toThrow(DeterioroPosteriorVigente);
+    expect(noviembre.estimacionVigente).toBe('400.00');
+    await e.anular(noviembre.id);
+    await expect(e.registrar({ fecha: '2026-10-31', valorNetoRealizableUnitario: '6.000000' })).resolves.toMatchObject({
+      clase: 'deterioro',
+      monto: '150.00',
+    });
+  });
+
+  it('exige ver todas las bodegas y los costos, antes de tocar nada', async () => {
+    await expect(e.registrar({}, { verCostos: false, veTodasLasBodegas: true })).rejects.toThrow(
+      DeterioroSinVisionCompleta,
+    );
+    await expect(e.registrar({}, { verCostos: true, veTodasLasBodegas: false })).rejects.toThrow(
+      DeterioroSinVisionCompleta,
+    );
+    expect(e.repositorio.guardados.size).toBe(0);
+  });
+});
+
+describe('Lectura sin costos.ver', () => {
+  it('lista y obtiene sin monto, VNR ni estimación', async () => {
+    const { id } = await e.registrar();
+    const sinCostos = { verCostos: false, veTodasLasBodegas: false };
+
+    const [lista] = await new ListarDeterioros(e.dependencias).ejecutar(e.operador, {}, sinCostos);
+    const uno = await new ObtenerDeterioro(e.dependencias).ejecutar(e.operador, id, sinCostos);
+    const conCostos = await new ObtenerDeterioro(e.dependencias).ejecutar(e.operador, id, VISTA_COMPLETA);
+
+    for (const dto of [lista!, uno]) {
+      expect(dto).toMatchObject({ monto: null, valorNetoRealizableUnitario: null, cantidadEvaluada: '100.0000' });
+      expect(dto).not.toHaveProperty('estimacionVigente');
+    }
+    expect(conCostos.monto).toBe('250.00');
+  });
+});
+
 describe('AnularDeterioro', () => {
+  it('exige la visión completa y que no haya deterioros vigentes posteriores', async () => {
+    const octubre = await e.registrar();
+    await expect(e.anular(octubre.id, 'x', { verCostos: false, veTodasLasBodegas: true })).rejects.toThrow(
+      DeterioroSinVisionCompleta,
+    );
+    await e.registrar({ fecha: '2026-11-30', valorNetoRealizableUnitario: '6.000000' });
+
+    await expect(e.anular(octubre.id)).rejects.toThrow(DeterioroPosteriorVigente);
+  });
+
   it('anula con motivo, audita lo anterior y publica el evento', async () => {
     const { id } = await e.registrar();
 
@@ -94,7 +166,7 @@ describe('AnularDeterioro', () => {
 
   it('no anula un deterioro si ya se revirtió, ni un mes cerrado, ni sin motivo', async () => {
     const deterioro = await e.registrar();
-    await e.registrar({ fecha: '2026-11-30', valorNetoRealizableUnitario: '9.500000' });
+    await e.registrar({ valorNetoRealizableUnitario: '9.500000' });
 
     await expect(e.anular(deterioro.id)).rejects.toThrow(ReversionMayorQueLaEstimacion);
     e.cierres.cerrados.push('2026-10-01');

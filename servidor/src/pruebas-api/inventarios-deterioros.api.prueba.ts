@@ -17,6 +17,7 @@ const entorno = usarEntornoApi();
 let e: EscenarioDeKardex;
 let soloVer: ClienteApi;
 let sinPermisos: ClienteApi;
+let sinCostos: ClienteApi;
 let ajeno: EscenarioDeKardex;
 
 const propietario = () => e.cuenta.propietario;
@@ -54,6 +55,11 @@ beforeAll(async () => {
   const crear = (nombres: string, permisos: string[]) =>
     crearUsuarioConPermisos(entorno, e.cuenta, { nombres: `${nombres} deterioros`, apellidos: 'Pruebas', permisos });
   soloVer = await crear('Solo ve', ['inventarios.deterioros.ver']);
+  sinCostos = await crear('Sin costos', [
+    'inventarios.deterioros.ver',
+    'inventarios.deterioros.crear',
+    'inventarios.deterioros.anular',
+  ]);
   sinPermisos = await crear('Sin permisos', ['inventarios.existencias.ver']);
 });
 
@@ -99,6 +105,14 @@ describe('registrar y revertir', () => {
 
     expect([pasa.estado, codigo(pasa)]).toEqual([422, 'deterioro_mayor_que_el_valor']);
     expect([sobra.estado, codigo(sobra)]).toEqual([422, 'reversion_mayor_que_la_estimacion']);
+  });
+
+  it('la cantidad evaluada debe ser toda la existencia de la empresa', async () => {
+    const parcial = await registrar({ cantidadEvaluada: '10', valorNetoRealizableUnitario: '0.500000' });
+    const demas = await registrar({ cantidadEvaluada: '1000', valorNetoRealizableUnitario: '0.100000' });
+
+    expect([parcial.estado, codigo(parcial)]).toEqual([422, 'cantidad_evaluada_distinta_de_la_existencia']);
+    expect([demas.estado, codigo(demas)]).toEqual([422, 'cantidad_evaluada_distinta_de_la_existencia']);
   });
 
   it('exige el último día del mes y rechaza lo que no tiene diferencia', async () => {
@@ -165,6 +179,19 @@ describe('permisos y aislamiento', () => {
     expect((await sinPermisos.get(DETERIOROS)).estado).toBe(403);
     const { id } = (lista.cuerpo as Array<{ id: string }>)[0]!;
     expect((await soloVer.post(`${DETERIOROS}/${id}/anular`, { motivo: 'x' })).estado).toBe(403);
+  });
+
+  it('sin costos.ver no registra ni anula, y lo que lee va sin dinero', async () => {
+    const registro = await registrar({}, sinCostos);
+    const { id } = ((await propietario().get(DETERIOROS)).cuerpo as Array<{ id: string }>)[0]!;
+    const anular = await sinCostos.post(`${DETERIOROS}/${id}/anular`, { motivo: 'x' });
+    const lista = (await sinCostos.get(DETERIOROS)).cuerpo as Array<Record<string, unknown>>;
+    const uno = await sinCostos.get(`${DETERIOROS}/${id}`);
+
+    expect([registro.estado, codigo(registro)]).toEqual([422, 'deterioro_sin_vision_completa']);
+    expect([anular.estado, codigo(anular)]).toEqual([422, 'deterioro_sin_vision_completa']);
+    expect(lista[0]).toMatchObject({ monto: null, valorNetoRealizableUnitario: null });
+    expect(uno.cuerpo).toMatchObject({ monto: null, valorNetoRealizableUnitario: null });
   });
 
   it('otra empresa no ve ni anula los deterioros', async () => {

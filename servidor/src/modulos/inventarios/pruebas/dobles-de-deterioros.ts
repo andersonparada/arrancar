@@ -10,17 +10,20 @@ import {
 import { AnularDeterioro } from '../aplicacion/casos-uso/deterioros/anular-deterioro.js';
 import type { DependenciasDeDeterioros } from '../aplicacion/casos-uso/deterioros/dependencias-de-deterioros.js';
 import { RegistrarDeterioro } from '../aplicacion/casos-uso/deterioros/registrar-deterioro.js';
+import type { VistaDelKardex } from '../aplicacion/dto/documento.dto.js';
 import type { DeterioroDto, FiltrosDeDeterioros, SolicitudDeDeterioro } from '../aplicacion/dto/deterioro.dto.js';
 import type {
   AnulacionDeDeterioro,
   ConsultasDeDeterioros,
   DeterioroGuardado,
   RepositorioDeDeterioros,
+  SaldoDelKardex,
 } from '../aplicacion/puertos/repositorio-de-deterioros.js';
 import { deCentavosEnteros, deDiezmilesimas, deMillonesimas } from '../dominio/decimales.js';
 import { CargaInicialFija, MesesCerradosFijos } from './dobles-del-entorno.js';
 
 export const ARTICULO_EVALUADO = 'articulo-evaluado';
+export const VISTA_COMPLETA: VistaDelKardex = { verCostos: true, veTodasLasBodegas: true };
 
 /** Los deterioros en memoria; el valor del kardex lo fija la prueba. */
 export class DeteriorosEnMemoria implements RepositorioDeDeterioros, ConsultasDeDeterioros {
@@ -28,6 +31,8 @@ export class DeteriorosEnMemoria implements RepositorioDeDeterioros, ConsultasDe
   readonly articulos = new Map([[ARTICULO_EVALUADO, { id: ARTICULO_EVALUADO, nombre: 'Aceite', activo: true }]]);
   readonly bloqueados: string[] = [];
   valorDelKardex = 100_000n;
+  /** En diezmilésimas: 100 unidades. */
+  existencia = 1_000_000n;
 
   async bloquearElArticulo(articuloId: string): Promise<void> {
     this.bloqueados.push(articuloId);
@@ -37,13 +42,19 @@ export class DeteriorosEnMemoria implements RepositorioDeDeterioros, ConsultasDe
     return this.articulos.get(articuloId) ?? null;
   }
 
-  async valorDelKardexAl(): Promise<bigint> {
-    return this.valorDelKardex;
+  async saldoDelKardexAl(): Promise<SaldoDelKardex> {
+    return { valorCentavos: this.valorDelKardex, cantidad: this.existencia };
   }
 
-  async estimacionVigente(articuloId: string): Promise<bigint> {
+  async hayVigentesPosteriores(articuloId: string, fecha: string): Promise<boolean> {
+    return [...this.guardados.values()].some(
+      (d) => d.articuloId === articuloId && d.estado === 'vigente' && d.fecha > fecha,
+    );
+  }
+
+  async estimacionVigente(articuloId: string, fecha: string): Promise<bigint> {
     return [...this.guardados.values()]
-      .filter((d) => d.articuloId === articuloId && d.estado === 'vigente')
+      .filter((d) => d.articuloId === articuloId && d.estado === 'vigente' && d.fecha <= fecha)
       .reduce((suma, d) => suma + (d.clase === 'deterioro' ? d.montoCentavos : -d.montoCentavos), 0n);
   }
 
@@ -111,7 +122,7 @@ export class EscenarioDeDeterioros {
     consultas: this.repositorio,
   };
 
-  registrar(cambios: Partial<SolicitudDeDeterioro> = {}) {
+  registrar(cambios: Partial<SolicitudDeDeterioro> = {}, vista: VistaDelKardex = VISTA_COMPLETA) {
     const solicitud: SolicitudDeDeterioro = {
       articuloId: ARTICULO_EVALUADO,
       fecha: '2026-10-31',
@@ -122,10 +133,10 @@ export class EscenarioDeDeterioros {
       motivo: 'Producto con baja rotación',
       ...cambios,
     };
-    return new RegistrarDeterioro(this.dependencias).ejecutar(this.operador, solicitud);
+    return new RegistrarDeterioro(this.dependencias).ejecutar(this.operador, solicitud, vista);
   }
 
-  anular(deterioroId: string, motivo = 'Se registró por error') {
-    return new AnularDeterioro(this.dependencias).ejecutar(this.operador, { deterioroId, motivo });
+  anular(deterioroId: string, motivo = 'Se registró por error', vista: VistaDelKardex = VISTA_COMPLETA) {
+    return new AnularDeterioro(this.dependencias).ejecutar(this.operador, { deterioroId, motivo }, vista);
   }
 }

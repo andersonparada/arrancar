@@ -1,24 +1,36 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { DeterioroDto, FiltrosDeDeterioros } from '../../dto/deterioro.dto.js';
+import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDeDeterioros } from './dependencias-de-deterioros.js';
 
-/** La lista de deterioros y reversiones de la empresa (con `deterioros.ver`). */
+/** Sin `costos.ver`, el deterioro no lleva dinero: ni el monto, ni el VNR, ni la estimación (INV-A7). */
+export function recortarSegunLaVista(deterioro: DeterioroDto, vista: VistaDelKardex): DeterioroDto {
+  if (vista.verCostos) return deterioro;
+  const { estimacionVigente: _estimacion, ...sinEstimacion } = deterioro;
+  return { ...sinEstimacion, monto: null, valorNetoRealizableUnitario: null };
+}
+
+/** La lista de deterioros y reversiones de la empresa (con `deterioros.ver`); sin `costos.ver`, sin dinero. */
 export class ListarDeterioros {
   constructor(private readonly dependencias: DependenciasDeDeterioros) {}
 
-  ejecutar(operador: Operador, filtros: FiltrosDeDeterioros): Promise<DeterioroDto[]> {
+  ejecutar(operador: Operador, filtros: FiltrosDeDeterioros, vista: VistaDelKardex): Promise<DeterioroDto[]> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => consultas.listar(filtros));
+    return unidadDeTrabajo.ejecutar(operador, async () =>
+      (await consultas.listar(filtros)).map((d) => recortarSegunLaVista(d, vista)),
+    );
   }
 }
 
-/** Un deterioro o reversión con su cálculo. */
+/** Un deterioro o reversión con su cálculo; sin `costos.ver`, sin dinero. */
 export class ObtenerDeterioro {
   constructor(private readonly dependencias: DependenciasDeDeterioros) {}
 
   /** @throws RecursoNoEncontrado si no existe. */
-  ejecutar(operador: Operador, deterioroId: string): Promise<DeterioroDto> {
+  ejecutar(operador: Operador, deterioroId: string, vista: VistaDelKardex): Promise<DeterioroDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => consultas.obtener(deterioroId));
+    return unidadDeTrabajo.ejecutar(operador, async () =>
+      recortarSegunLaVista(await consultas.obtener(deterioroId), vista),
+    );
   }
 }

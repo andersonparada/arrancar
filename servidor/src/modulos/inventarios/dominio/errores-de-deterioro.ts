@@ -21,3 +21,32 @@ export class ReversionMayorQueLaEstimacion extends ReglaDeNegocioInfringida {
     });
   }
 }
+
+/** La cantidad evaluada no es toda la existencia del artículo en la empresa a la fecha: lo no evaluado no vale cero. */
+export class CantidadEvaluadaDistintaDeLaExistencia extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cantidad_evaluada_distinta_de_la_existencia';
+
+  constructor() {
+    super('La cantidad evaluada debe ser toda la existencia del artículo en la empresa a esa fecha.');
+  }
+}
+
+/** Hay deterioros vigentes en una fecha posterior: la estimación de esas fechas quedaría sin revisar. */
+export class DeterioroPosteriorVigente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'deterioro_posterior_vigente';
+
+  constructor() {
+    super(
+      'El artículo tiene deterioros vigentes en una fecha posterior: anúlelos primero o trabaje con la última fecha.',
+    );
+  }
+}
+
+/** El deterioro usa el valor del kardex de toda la empresa: exige ver todas las bodegas y los costos (INV-A7). */
+export class DeterioroSinVisionCompleta extends ReglaDeNegocioInfringida {
+  readonly codigo = 'deterioro_sin_vision_completa';
+
+  constructor() {
+    super('Para registrar o anular un deterioro necesita ver todas las bodegas de la empresa y sus costos.');
+  }
+}

@@ -35,10 +35,11 @@ export interface DeterioroDto {
   articuloCodigo: string;
   articuloNombre: string;
   clase: ClaseDeDeterioro;
-  /** Dinero como texto, positivo. */
-  monto: string;
+  /** Dinero como texto, positivo; nulo sin `costos.ver`. */
+  monto: string | null;
   cantidadEvaluada: string;
-  valorNetoRealizableUnitario: string;
+  /** Nulo sin `costos.ver`. */
+  valorNetoRealizableUnitario: string | null;
   motivo: string;
   estado: EstadoDeDeterioro;
   anuladoEn: string | null;
