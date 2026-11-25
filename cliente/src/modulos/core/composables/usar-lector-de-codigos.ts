@@ -31,10 +31,14 @@ async function abrirCamara(video: HTMLVideoElement): Promise<MediaStream> {
 }
 
 /** Lee una imagen del video y avisa si trae un código nuevo; recuerda el último para no repetirlo. */
-function crearLectorDeImagenes(video: Ref<HTMLVideoElement | null>, alLeer: (codigo: string) => void) {
+function crearLectorDeImagenes(
+  video: Ref<HTMLVideoElement | null>,
+  alLeer: (codigo: string) => void,
+  pausado: () => boolean,
+) {
   let ultima: UltimaLectura | null = null;
   return async (detector: DetectorDeCodigos): Promise<void> => {
-    if (!video.value || video.value.readyState < 2) return;
+    if (pausado() || !video.value || video.value.readyState < 2) return;
     const codigo = primerCodigoLeido(await detector.detect(video.value).catch(() => []));
     if (!codigo || esLecturaRepetida(ultima, { codigo, instante: Date.now() })) return;
     ultima = { codigo, instante: Date.now() };
@@ -64,11 +68,11 @@ function detenerLectura(activa: LecturaActiva | null): null {
 }
 
 /** Prender y apagar la cámara con su lectura periódica; el motivo de un fallo queda en `problema`. */
-function usarCamara(video: Ref<HTMLVideoElement | null>, alLeer: (codigo: string) => void) {
+function usarCamara(video: Ref<HTMLVideoElement | null>, alLeer: (codigo: string) => void, pausado: () => boolean) {
   const encendido = ref(false);
   const iniciando = ref(false);
   const problema = ref('');
-  const leerImagen = crearLectorDeImagenes(video, alLeer);
+  const leerImagen = crearLectorDeImagenes(video, alLeer, pausado);
   let activa: LecturaActiva | null = null;
 
   function apagar(): void {
@@ -95,12 +99,13 @@ function usarCamara(video: Ref<HTMLVideoElement | null>, alLeer: (codigo: string
 
 /**
  * Lee códigos de barras y QR con la cámara del navegador (`BarcodeDetector`, sin dependencias), para el conteo de
- * Inventarios y el de Activos fijos. `alLeer` recibe cada código nuevo; el mismo código frente a la cámara no se repite.
+ * Inventarios y el de Activos fijos. `alLeer` recibe cada código nuevo; el mismo código frente a la cámara no se repite. Mientras `pausado()` sea
+ * verdadero la cámara sigue abierta pero no lee (así una lectura sin anotar no se pisa).
  * Si el navegador no puede, `aviso` dice cómo seguir a mano.
  */
-export function usarLectorDeCodigos(alLeer: (codigo: string) => void) {
+export function usarLectorDeCodigos(alLeer: (codigo: string) => void, pausado: () => boolean = () => false) {
   const video = ref<HTMLVideoElement | null>(null);
-  const camara = usarCamara(video, alLeer);
+  const camara = usarCamara(video, alLeer, pausado);
   const disponibilidad = disponibilidadDelLector({
     BarcodeDetector: constructorDelNavegador(),
     navigator: globalThis.navigator,

@@ -15,6 +15,7 @@ import {
 const linea = (datos: Partial<LineaDeConteo>): LineaDeConteo => ({
   articuloId: 'a1',
   articuloCodigo: 'ART-1',
+  articuloCodigoDeBarras: null,
   articuloNombre: 'Alimento',
   loteId: null,
   loteCodigo: null,
@@ -32,6 +33,11 @@ const resumen = { esperados: 3, contados: 1, pendientes: 2, conDiferencia: 0 };
 const conteo = (lineas: LineaDeConteo[]): Conteo => ({ lineas, resumen }) as Conteo;
 
 describe('lineasDelCodigo', () => {
+  it('encuentra el artículo también por su código de barras', () => {
+    const lineas = [linea({ articuloCodigo: 'A-01', articuloCodigoDeBarras: '7501055301234' })];
+    expect(lineasDelCodigo(lineas, '7501055301234')).toHaveLength(1);
+  });
+
   const lineas = [
     linea({ loteId: 'l1', loteCodigo: 'L-1' }),
     linea({ loteId: 'l2', loteCodigo: 'L-2' }),
@@ -65,6 +71,12 @@ describe('filtrarLineas', () => {
 });
 
 describe('errorDeLaCantidad', () => {
+  it('rechaza lo que parece un código leído por error', () => {
+    expect(errorDeLaCantidad('7501055301234')).toContain('código');
+    expect(errorDeLaCantidad('24', '24')).toContain('código');
+    expect(errorDeLaCantidad('24', 'A-01')).toBe('');
+  });
+
   it('acepta cero y decimales', () => {
     expect(errorDeLaCantidad('0')).toBe('');
     expect(errorDeLaCantidad('12.5')).toBe('');

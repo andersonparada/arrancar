@@ -14,11 +14,14 @@ export const claveDeLinea = (linea: Pick<LineaDeConteo, 'articuloId' | 'loteId'>
 
 const sinAcentos = (texto: string): string => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Las líneas cuyo código de artículo es exactamente el leído (varias si el artículo se lleva por lotes). */
+/** Las líneas cuyo código de artículo o de barras es exactamente el leído (varias si el artículo se lleva por lotes). */
 export function lineasDelCodigo(lineas: LineaDeConteo[], codigo: string): LineaDeConteo[] {
   const buscado = codigo.trim().toLowerCase();
   if (!buscado) return [];
-  return lineas.filter((linea) => linea.articuloCodigo.toLowerCase() === buscado);
+  return lineas.filter(
+    (linea) =>
+      linea.articuloCodigo.toLowerCase() === buscado || (linea.articuloCodigoDeBarras ?? '').toLowerCase() === buscado,
+  );
 }
 
 const coincide = (linea: LineaDeConteo, texto: string): boolean =>
@@ -56,9 +59,11 @@ export function lineasDeLaEntrada(lineas: LineaDeConteo[], texto: string): Linea
 export const esCantidadContada = (valor: string | number | null | undefined): boolean =>
   /^\d+(\.\d{1,4})?$/.test(String(valor ?? '').trim());
 
-/** Qué corregir en la cantidad escrita; vacío si está bien. */
-export function errorDeLaCantidad(valor: string | number | null | undefined): string {
+/** Qué corregir en la cantidad escrita (también si parece un código leído por error); vacío si está bien. */
+export function errorDeLaCantidad(valor: string | number | null | undefined, codigoLeido = ''): string {
   const texto = String(valor ?? '').trim();
+  if (texto && (texto === codigoLeido.trim() || /^\d{8,}$/.test(texto)))
+    return 'Eso parece un código, no una cantidad. Escriba cuántas unidades hay; para leer otro artículo, cancele primero.';
   if (!texto) return 'Escriba cuántas unidades hay. Si no hay ninguna, escriba 0.';
   if (!esCantidadContada(texto)) return 'Escriba la cantidad con números, sin signo y con hasta 4 decimales.';
   return '';

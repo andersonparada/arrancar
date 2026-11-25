@@ -36,18 +36,20 @@ function alEnviarLaBusqueda(): void {
 }
 
 // Al leer algo, la cantidad pasa a ser lo único que falta: el cursor ya está ahí.
+// Al anotar o cancelar, el cursor vuelve a la búsqueda: el siguiente código del lector de mano entra ahí.
 watch(
   () => props.elegida ?? props.codigo,
-  async () => {
+  async (actual) => {
     await nextTick();
-    raiz.value?.querySelector<HTMLInputElement>('input[type=number]')?.focus();
+    const campo = actual ? 'input[type=number]' : 'input[type=search]';
+    raiz.value?.querySelector<HTMLInputElement>(campo)?.focus();
   },
 );
 </script>
 
 <template>
   <div ref="raiz" class="space-y-3">
-    <LectorDeCodigos :deshabilitado="enviando" @leido="emit('leido', $event)" />
+    <LectorDeCodigos :deshabilitado="enviando" :pausado="enviando || codigo !== ''" @leido="emit('leido', $event)" />
 
     <form class="print:hidden" role="search" @submit.prevent="alEnviarLaBusqueda">
       <CampoTexto

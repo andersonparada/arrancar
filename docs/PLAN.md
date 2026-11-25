@@ -3930,6 +3930,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nace por aprobar. Cantidad contada en la unidad base. **Pendiente:** contar en otra unidad de medida; el selector de bodega de
   «Abrir» necesita `bodegas.ver`; la pantalla de ajustes (enlace desde el cierre) llega con su paso; sin prueba en navegador real
   de la cámara (la lógica pura tiene pruebas; el acceso a cámara no).
+- **2026-11-25 — INV-10c (Inventarios, cliente): correcciones de la revisión.** La línea del conteo trae `articuloCodigoDeBarras` y la lectura la busca (antes solo el código interno, y el EAN de un artículo ya listado se tomaba por nuevo). La cantidad rechaza lo que parece un código (8 o más dígitos o igual al código leído). Tras anotar o cancelar el foco vuelve a «Código o nombre» (lector de mano). `usarLectorDeCodigos` acepta `pausado()` y `LectorDeCodigos` la prop `pausado`: la cámara no lee mientras hay una lectura sin anotar o en envío (reutilizable en AF-12c).
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

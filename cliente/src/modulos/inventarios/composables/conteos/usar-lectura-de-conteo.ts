@@ -73,7 +73,7 @@ function usarAnotacion(conteo: Ref<Conteo | null>, contexto: ContextoDeAnotacion
   const { errores, enviar } = formulario;
 
   async function guardar(): Promise<void> {
-    const error = errorDeLaCantidad(estado.cantidad.value);
+    const error = errorDeLaCantidad(estado.cantidad.value, estado.codigo.value);
     errores.value = error ? { cantidad: error } : {};
     const antes = conteo.value;
     if (error || !antes) return;

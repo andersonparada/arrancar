@@ -8,9 +8,12 @@ import BotonBase from './BotonBase.vue';
  * cámara o sin lector en el navegador, dice cómo seguir escribiendo el código. Lo usan el conteo de Inventarios y el
  * de Activos fijos.
  */
-const props = defineProps<{ deshabilitado?: boolean }>();
+const props = defineProps<{ deshabilitado?: boolean; pausado?: boolean }>();
 const emit = defineEmits<{ leido: [codigo: string] }>();
-const lector = usarLectorDeCodigos((codigo) => emit('leido', codigo));
+const lector = usarLectorDeCodigos(
+  (codigo) => emit('leido', codigo),
+  () => props.pausado === true,
+);
 const { video, encendido, iniciando, problema, aviso, disponible, encender, apagar } = lector;
 </script>
 
@@ -33,6 +36,9 @@ const { video, encendido, iniciando, problema, aviso, disponible, encender, apag
       <BotonBase v-else class="w-full" variante="secundario" :icono="CameraOff" @click="apagar">
         Apagar la cámara
       </BotonBase>
+      <p v-if="encendido && pausado" role="status" class="text-sm text-tierra-600 dark:text-tierra-300">
+        Cámara en pausa hasta que anote o cancele esta lectura.
+      </p>
       <p v-if="problema" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ problema }}</p>
     </template>
     <video

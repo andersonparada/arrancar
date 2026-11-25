@@ -4,6 +4,8 @@ import type { EstadoDeConteo } from '../../dominio/conteo.js';
 export interface LineaDeConteoDto {
   articuloId: string;
   articuloCodigo: string;
+  /** El EAN/UPC del artículo, lo que más se escanea; nulo si no tiene. */
+  articuloCodigoDeBarras: string | null;
   articuloNombre: string;
   loteId: string | null;
   loteCodigo: string | null;

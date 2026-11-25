@@ -51,6 +51,7 @@ const lineasQuery = () =>
     .select({
       linea: lineasDeConteo,
       articuloCodigo: articulos.codigo,
+      articuloCodigoDeBarras: articulos.codigoDeBarras,
       articuloNombre: articulos.nombre,
       unidadBaseNombre: unidades.nombre,
       loteCodigo: lotes.codigo,

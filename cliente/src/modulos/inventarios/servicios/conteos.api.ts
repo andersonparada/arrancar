@@ -6,6 +6,7 @@ export type EstadoDeConteo = 'en_curso' | 'cerrado' | 'anulado';
 export interface LineaDeConteo {
   articuloId: string;
   articuloCodigo: string;
+  articuloCodigoDeBarras: string | null;
   articuloNombre: string;
   loteId: string | null;
   loteCodigo: string | null;

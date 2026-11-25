@@ -205,6 +205,7 @@ export class ConteosEnMemoria implements RepositorioDeConteos, ConsultasDeConteo
     return {
       articuloId: l.articuloId,
       articuloCodigo: articulo?.codigo ?? '',
+      articuloCodigoDeBarras: null,
       articuloNombre: articulo?.nombre ?? '',
       loteId: l.loteId,
       loteCodigo: null,
