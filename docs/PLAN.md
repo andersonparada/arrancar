@@ -5280,3 +5280,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   sin HEIC, abiertos en otra pestaña; una baja anulada no admite subidas. La ficha del activo dado de baja muestra el panel de la
   baja con el enlace al acta, y la ventana de resultado enlaza al acta y recuerda registrar el cobro en Bancos. Con esto AF-9c queda
   completo; la baja parcial y la cantidad en bajas siguen en AFI-6c.
+  Corrección de revisión: el DTO de la baja trae `acto` (causa del acto, totales de costo, depreciación, valor en libros y costo
+  fiscal, y precio, IVA y resultados de todas las bajas del mismo número de acta y estado); el acta, el panel y la ventana de
+  resultado lo imprimen en vez de la parte de una sola fila (venta con componentes) y la baja «otra» de un componente de una venta
+  se rotula como venta. Una subida rechazada con detalles en arreglo (PDF con formularios) ahora dice el motivo en la tarjeta.
+  Un principal de control con componente con libros no llega a registrarse (el servidor lo rechaza), así que ese caso no ocurre.
