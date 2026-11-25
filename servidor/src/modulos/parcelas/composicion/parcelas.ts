@@ -39,6 +39,7 @@ import { RepositorioParcelasDrizzle } from '../infraestructura/persistencia/repo
 import { RepositorioTiposDeParcelaDrizzle } from '../infraestructura/persistencia/repositorio-tipos-de-parcela.drizzle.js';
 import { atenderOrdenesDeParcelas } from './ordenes-de-parcelas.js';
 import { rutasDeContratos } from './contratos.js';
+import { rutasDeCuotas } from './cuotas.js';
 import { rutasDeUsos } from './usos.js';
 
 export const dependenciasDeParcelas = () => ({
@@ -100,6 +101,7 @@ export function rutasDeParcelas() {
     rutasMediciones(new MedicionesControlador(casosDeMediciones(dependencias))),
     rutasDeUsos(dependencias),
     rutasDeContratos(dependencias),
+    rutasDeCuotas(dependencias),
     rutasDeCatalogos(
       new ObtenerCatalogos({
         unidadDeTrabajo: dependencias.unidadDeTrabajo,

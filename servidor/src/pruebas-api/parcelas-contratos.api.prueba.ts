@@ -184,7 +184,7 @@ describe('editar, terminar, anular y eliminar', () => {
   });
 
   it('elimina uno vigente; uno terminado se conserva; la parcela con contratos no se elimina', async () => {
-    const creado = await registrar();
+    const creado = await registrar({ fechaDeInicio: '2090-01-01', fechaDeFin: '2090-12-31' });
     const terminado = await registrar();
     await cuenta.propietario.post(`${RUTA}/${terminado.cuerpo.id}/terminar`, { fecha: '2026-05-31', motivo: 'Venta' });
     const parcelaId = terminado.cuerpo.parcelas[0].parcelaId as string;

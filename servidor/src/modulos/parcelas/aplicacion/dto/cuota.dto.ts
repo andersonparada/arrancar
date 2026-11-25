@@ -1,0 +1,52 @@
+import type { ClaseDeContrato, FormaDeRenta, LadoDeContrato } from '../../dominio/datos-de-contrato.js';
+import type { EstadoDeCuota } from '../../dominio/cuota-de-renta.js';
+
+/** Una cuota del calendario de rentas tal como la ve el usuario. El dinero viaja como texto. */
+export interface CuotaDeRentaDto {
+  id: string;
+  contratoId: string;
+  numero: number;
+  vencimiento: string;
+  periodoDesde: string;
+  periodoHasta: string;
+  monto: string | null;
+  cantidad: string | null;
+  estado: EstadoDeCuota;
+  referencia: string | null;
+  marcadaEn: string | null;
+  motivoDeOmision: string | null;
+}
+
+/** Una cuota de la lista de rentas, con lo del contrato que hace falta para reconocerla. */
+export interface CuotaDeLaListaDto extends CuotaDeRentaDto {
+  contratoNumero: number;
+  contratoAnio: number;
+  contraparte: string;
+  lado: LadoDeContrato;
+  clase: ClaseDeContrato;
+  localidadId: string;
+  localidadNombre: string;
+  formaDeRenta: FormaDeRenta;
+  moneda: string | null;
+  unidadDeEspecie: string | null;
+  porcentajeDeCosecha: string | null;
+  producto: string | null;
+}
+
+/** Los filtros de la lista de rentas. */
+export interface FiltrosDeCuotas {
+  contratoId?: string;
+  localidadId?: string;
+  lado?: LadoDeContrato;
+  estado?: EstadoDeCuota;
+  /** Las que vencen a más tardar ese día (con `estado: pendiente`, las vencidas o por vencer). */
+  venceAntesDe?: string;
+}
+
+export interface SolicitudDeMarcaDeCuota {
+  referencia: string | null;
+}
+
+export interface SolicitudDeOmisionDeCuota {
+  motivo: string;
+}

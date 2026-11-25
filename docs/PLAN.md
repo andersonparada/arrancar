@@ -4924,3 +4924,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuotas y su generación al registrar, editar o terminar (PA-4); el documento adjunto (PA-AR); la pestaña de Contratos en la ficha
   de la parcela, el aviso «arrendada sin contrato» y el de contratos vigentes al inactivar (PA-3c); el aviso suave de inscripción
   (PA-22, sin responder); el aviso de contratos sin inscribir en la carga inicial (PA-18).
+- **2026-11-24 — Parcelas PA-4: calendario de rentas (servidor).** Migración `0004_pa4_cuotas_de_renta` (el diseño decía `0005`: las
+  anteriores llegan a `0003`): `parcelas.cuotas_de_renta` (§5.10) con llave compuesta al contrato (`on delete cascade`),
+  `(contrato_id, numero)` único, los dos índices y los checks (una sola medida, marca completa, referencia solo documentada, motivo solo
+  omitida); RLS por empresa y, para leer, siempre unida al contrato, que filtra por localidad. Dominio puro:
+  `calendario-de-renta.ts` (vencimientos por periodicidad desde el inicio, día del inicio conservado con fin de mes, período cubierto,
+  última cuota sin prorratear, `por_cosecha` y `unica` en una sola cuota, tope de 1,200 cuotas), `calendario-del-contrato.ts` (horizonte
+  de 24 meses para indefinidos o con prórroga, y `cuotasQueFaltan` para regenerar o extender sin duplicar lo ya cubierto) y `CuotaDeRenta`
+  (marcar, desmarcar, omitir). Registrar genera las cuotas y el evento `contrato_registrado` ya las lleva; editar reemplaza solo las
+  pendientes que vencen desde hoy (la auditoría `corregir` guarda el contrato con sus cuotas); terminar omite las pendientes que empiezan
+  después de la fecha («Contrato terminado»); anular omite todas las pendientes y se rechaza con una documentada
+  (`contrato_con_cuotas_documentadas`); eliminar se rechaza con documentadas o vencidas sin documentar (`contrato_con_cuotas_vencidas`, PA-17 b);
+  listar contratos extiende de 24 en 24 meses el calendario de los indefinidos o con prórroga al quedarles menos de 12 (idempotente).
+  Casos de uso `MarcarCuota`, `DesmarcarCuota` (audita `devolver`), `OmitirCuota` (audita `anular`) y `ListarCuotas`; evento nuevo
+  `parcelas.cuota_marcada`. Rutas `GET /parcelas/rentas` y `POST /parcelas/rentas/:id/marcar|desmarcar|omitir`; la ficha del contrato trae
+  `cuotas`. Permisos `parcelas.rentas.ver` y `.marcar`. **Decisiones:** una cuota omitida no se desmarca (solo la documentada); si el
+  día de vencimiento ya pasó dentro del primer período, vence el mes siguiente; sin día, vence el primer día de lo que cubre. **Pendiente:**
+  la respuesta a `empresas.revisar_cierre_de_carga` con los mensajes de C-7 (PA-18); un evento al extender el calendario;
+  las pantallas (PA-4c).

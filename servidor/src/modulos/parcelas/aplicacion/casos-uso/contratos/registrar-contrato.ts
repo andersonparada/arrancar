@@ -5,6 +5,7 @@ import { ContraparteDeOtraCuenta } from '../../../dominio/errores-de-contrato.js
 import type { FichaDeContratoDto, SolicitudDeContrato } from '../../dto/contrato.dto.js';
 import { AbrirUso } from '../usos/abrir-uso.js';
 import { CLAVE_DE_CONTRATOS, type DependenciasDeContratos } from './dependencias-de-contratos.js';
+import { generarElCalendario } from './calendario-de-rentas.js';
 import { publicarContratoRegistrado } from './eventos-de-contratos.js';
 import { fichaDelContrato } from './ficha-del-contrato.js';
 import { exigirParcelasDelContrato } from './parcelas-del-contrato.js';
@@ -18,7 +19,7 @@ export class RegistrarContrato {
   }
 
   /**
-   * Registra un contrato de tenencia con su número correlativo. Si es otorgado y se pidió, abre el uso
+   * Registra un contrato de tenencia con su número correlativo y, si tiene renta periódica, su calendario de cuotas. Si es otorgado y se pidió, abre el uso
    * `cedida_a_terceros` de sus parcelas desde el inicio. Los avisos de la ficha nunca bloquean.
    * @throws ContraparteDeOtraCuenta si el tercero no existe o es de otra cuenta.
    * @throws RecursoNoEncontrado si una parcela no existe o el operador no la ve.
@@ -39,9 +40,10 @@ export class RegistrarContrato {
       const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
       const contrato = Contrato.registrar({ empresaId, numero, anioDeNumero: anio }, datos, contraparte);
       await contratos.agregar(contrato, parcelas);
+      const cuotas = await generarElCalendario(this.dependencias, operador, contrato);
       if (datos.lado === 'otorgado' && abrirUsoCedido)
         await abrirElUsoCedido(this.abrirUso, operador, { contrato, parcelas });
-      await publicarContratoRegistrado(this.dependencias, contrato, parcelas);
+      await publicarContratoRegistrado(this.dependencias, contrato, { parcelas, cuotas });
       return fichaDelContrato(this.dependencias, operador, contrato.id.valor);
     });
   }

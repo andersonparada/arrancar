@@ -29,8 +29,8 @@ export async function conBanderasDeInscripcion(
 }
 
 /**
- * La ficha del contrato: sus banderas y avisos de inscripción, otro contrato recibido vigente sobre la misma parcela y
- * las notas fijas.
+ * La ficha del contrato: sus banderas y avisos de inscripción, otro contrato recibido vigente sobre la misma parcela,
+ * las notas fijas y el calendario de rentas.
  */
 export async function fichaDelContrato(
   dependencias: DependenciasDeContratos,
@@ -47,6 +47,7 @@ export async function fichaDelContrato(
     debeInscribirse,
     avisos: [...mensajes, ...traslapes],
     notas: notasDeContrato(dto),
+    cuotas: await dependencias.consultasDeCuotas.delContrato(contratoId),
   };
 }
 

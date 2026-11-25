@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Contrato } from '../../../dominio/contrato.js';
 import type { ConsultasContratos, ReferenciasDeContratos, RepositorioContratos } from '../../puertos/contratos.js';
+import type { ConsultasCuotas, RepositorioCuotas } from '../../puertos/cuotas.js';
 import type { DependenciasDeParcelas } from '../parcelas/dependencias-de-parcelas.js';
 
 /** Lo que usan los casos de uso de los contratos: lo de las parcelas (sus usos, avisos y auditoría) y lo propio. */
@@ -10,6 +11,8 @@ export interface DependenciasDeContratos extends DependenciasDeParcelas {
   contratos: RepositorioContratos;
   consultasDeContratos: ConsultasContratos;
   referencias: ReferenciasDeContratos;
+  cuotas: RepositorioCuotas;
+  consultasDeCuotas: ConsultasCuotas;
   correlativos: Correlativos;
 }
 

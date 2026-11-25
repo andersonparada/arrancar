@@ -45,3 +45,14 @@ export class ContratoAnulado extends EventoDominio<DatosDeContratoAnulado> {
     super(datos);
   }
 }
+
+export type DatosDeCuotaMarcada = EventosDominio['parcelas.cuota_marcada'];
+
+/** Se marcó, desmarcó u omitió una cuota de renta. */
+export class CuotaMarcada extends EventoDominio<DatosDeCuotaMarcada> {
+  readonly nombre = 'parcelas.cuota_marcada';
+
+  constructor(datos: DatosDeCuotaMarcada) {
+    super(datos);
+  }
+}

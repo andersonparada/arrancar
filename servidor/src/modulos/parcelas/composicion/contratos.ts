@@ -19,16 +19,21 @@ import { ContratosControlador } from '../http/contratos.controlador.js';
 import { esquemaContratoEnExcel } from '../http/contratos.esquemas-http.js';
 import { rutasContratos } from '../http/contratos.rutas.js';
 import { ConsultasContratosDrizzle } from '../infraestructura/persistencia/consultas-contratos.drizzle.js';
+import { ConsultasCuotasDrizzle } from '../infraestructura/persistencia/consultas-cuotas.drizzle.js';
 import { ConsultasLocalidadesParaExcel } from '../infraestructura/persistencia/consultas-localidades-para-excel.drizzle.js';
 import { ReferenciasDeContratosDrizzle } from '../infraestructura/persistencia/referencias-de-contratos.drizzle.js';
 import { RepositorioContratosDrizzle } from '../infraestructura/persistencia/repositorio-contratos.drizzle.js';
+import { RepositorioCuotasDrizzle } from '../infraestructura/persistencia/repositorio-cuotas.drizzle.js';
 
-function dependenciasDeContratos(base: DependenciasDeParcelas): DependenciasDeContratos {
+/** Lo que usan los contratos y sus cuotas de renta. */
+export function dependenciasDeContratos(base: DependenciasDeParcelas): DependenciasDeContratos {
   return {
     ...base,
     contratos: new RepositorioContratosDrizzle(),
     consultasDeContratos: new ConsultasContratosDrizzle(),
     referencias: new ReferenciasDeContratosDrizzle(),
+    cuotas: new RepositorioCuotasDrizzle(),
+    consultasDeCuotas: new ConsultasCuotasDrizzle(),
     correlativos: dependenciasCompartidas().correlativos,
   };
 }

@@ -6,6 +6,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { CuotasEnMemoria } from '../../../pruebas/dobles-de-cuotas.js';
 import { ContratosEnMemoria, ReferenciasDeContratosEnMemoria } from '../../../pruebas/dobles-de-contratos.js';
 import {
   AvisosDeParcelaEnMemoria,
@@ -18,6 +19,9 @@ import { usosYEventosEnMemoria } from '../../../pruebas/dobles-de-usos.js';
 import type { SolicitudDeContrato } from '../../dto/contrato.dto.js';
 import type { SolicitudDeParcela } from '../../dto/parcela.dto.js';
 import { CrearParcela } from '../parcelas/crear-parcela.js';
+import { DesmarcarCuota } from '../cuotas/desmarcar-cuota.js';
+import { MarcarCuota } from '../cuotas/marcar-cuota.js';
+import { OmitirCuota } from '../cuotas/omitir-cuota.js';
 import { AnularContrato } from './anular-contrato.js';
 import { EditarContrato } from './editar-contrato.js';
 import { EliminarContrato } from './eliminar-contrato.js';
@@ -90,6 +94,7 @@ export async function armarCasosDeContratos() {
   const memoria = usosYEventosEnMemoria();
   const contratos = new ContratosEnMemoria(parcelas);
   const referencias = new ReferenciasDeContratosEnMemoria();
+  const cuotas = new CuotasEnMemoria(contratos);
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: parcelas,
@@ -105,6 +110,8 @@ export async function armarCasosDeContratos() {
     contratos,
     consultasDeContratos: contratos,
     referencias,
+    cuotas,
+    consultasDeCuotas: cuotas,
     correlativos: new CorrelativosEnMemoria(),
   };
   const casos = {
@@ -115,6 +122,9 @@ export async function armarCasosDeContratos() {
     eliminar: new EliminarContrato(dependencias),
     listar: new ListarContratos(dependencias),
     obtener: new ObtenerContrato(dependencias),
+    marcar: new MarcarCuota(dependencias),
+    desmarcar: new DesmarcarCuota(dependencias),
+    omitir: new OmitirCuota(dependencias),
   };
   const localidadId = randomUUID();
   const crear = new CrearParcela(dependencias);
@@ -130,6 +140,7 @@ export async function armarCasosDeContratos() {
     eventos: memoria.publicadorDeEventos,
     usos: memoria.usos,
     contratos,
+    cuotas,
     referencias,
     parcelas,
     dependencias,

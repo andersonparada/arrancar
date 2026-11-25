@@ -34,7 +34,10 @@ describe('registrar un contrato', () => {
     expect(primero.parcelas.map(({ codigo }) => codigo)).toEqual(['P1']);
     expect(segundo.numero).toBe(2);
     expect(eventos.nombres()).toEqual(['parcelas.contrato_registrado', 'parcelas.contrato_registrado']);
-    expect(eventos.publicados[0]?.datos).toMatchObject({ montoPorPeriodoCentavos: 150000, moneda: 'GTQ', cuotas: [] });
+    expect(eventos.publicados[0]?.datos).toMatchObject({ montoPorPeriodoCentavos: 150000, moneda: 'GTQ' });
+    const { cuotas } = eventos.publicados[0]!.datos as { cuotas: Array<Record<string, unknown>> };
+    expect(cuotas).toHaveLength(12);
+    expect(cuotas[0]).toMatchObject({ vencimiento: '2026-01-05', montoCentavos: 150000, periodoHasta: '2026-01-31' });
   });
 
   it('trae las notas fijas y la del arrendador sin FEL solo en los recibidos', async () => {
@@ -224,7 +227,8 @@ describe('el uso cedido de un contrato otorgado', () => {
     const { casos, base, auditoria } = armado;
     const anulado = await casos.registrar.ejecutar(operador, contrato(base, { lado: 'otorgado' }));
     await casos.anular.ejecutar(operador, { contratoId: anulado.id, solicitud: { motivo: 'Error' } });
-    const otro = await casos.registrar.ejecutar(operador, contrato(base, { lado: 'otorgado' }));
+    const futuro = { lado: 'otorgado' as const, fechaDeInicio: '2027-01-01', fechaDeFin: '2027-12-31' };
+    const otro = await casos.registrar.ejecutar(operador, contrato(base, futuro));
     await casos.eliminar.ejecutar(operador, otro.id);
 
     const quitados = auditoria.entradas.filter(({ recurso }) => recurso === 'parcelas.usos');

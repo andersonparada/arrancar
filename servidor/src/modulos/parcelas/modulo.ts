@@ -43,6 +43,8 @@ export const moduloParcelas: DefinicionModulo = {
       descripcion: 'Importar contratos de tenencia desde Excel (y bajar la plantilla)',
     },
     { clave: 'parcelas.contratos.exportar', descripcion: 'Exportar contratos de tenencia a Excel' },
+    { clave: 'parcelas.rentas.ver', descripcion: 'Ver las cuotas de renta de los contratos y su calendario' },
+    { clave: 'parcelas.rentas.marcar', descripcion: 'Marcar, desmarcar y omitir cuotas de renta' },
     // generador: permisos
   ],
   configuracion: configuracionDeParcelas,

@@ -129,7 +129,8 @@ describe('terminar, anular y eliminar', () => {
 
   it('eliminar quita un contrato vigente y deja su DTO en la auditoría; uno terminado no se elimina', async () => {
     const { casos, base, auditoria, contratos } = armado;
-    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const futuro = { fechaDeInicio: '2027-01-01', fechaDeFin: '2027-12-31' };
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base, futuro));
     const terminado = await casos.registrar.ejecutar(
       operador,
       contrato(base, { fechaDeInicio: '2025-01-01', fechaDeFin: '2025-12-31' }),

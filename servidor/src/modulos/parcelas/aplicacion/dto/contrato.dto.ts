@@ -9,6 +9,7 @@ import type {
   QuienPagaElIusi,
   TipoDeDocumentoDeContrato,
 } from '../../dominio/datos-de-contrato.js';
+import type { CuotaDeRentaDto } from './cuota.dto.js';
 
 /** Una parcela cubierta por el contrato, con su código y nombre para mostrarla. */
 export interface ParcelaDeContratoDto {
@@ -67,6 +68,8 @@ export interface FichaDeContratoDto extends ContratoDto {
   avisos: string[];
   /** Las notas fijas fiscales y de ayuda. */
   notas: string[];
+  /** El calendario de rentas, en orden. */
+  cuotas: CuotaDeRentaDto[];
 }
 
 /** Lo que se recibe para registrar un contrato. */

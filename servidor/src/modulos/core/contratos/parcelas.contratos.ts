@@ -68,8 +68,8 @@ declare module '../eventos/bus-eventos.js' {
       desde: string;
     };
     /**
-     * Se registró o se editó un contrato de tenencia. Los montos van en centavos con su `moneda`; `cuotas` queda vacío
-     * hasta que el calendario de rentas (paso PA-4) genere las cuotas. `fecha` es el inicio del contrato.
+     * Se registró o se editó un contrato de tenencia. Los montos van en centavos con su `moneda`; `cuotas` lleva el calendario
+     * de rentas completo del contrato. `fecha` es el inicio del contrato.
      */
     'parcelas.contrato_registrado': {
       empresaId: string;
@@ -109,6 +109,16 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       contratoId: string;
       cuotasOmitidas: string[];
+    };
+    /** Se marcó, desmarcó u omitió una cuota de renta; `fecha` es el día del cambio y `estado` el que quedó. */
+    'parcelas.cuota_marcada': {
+      empresaId: string;
+      localidadId: string;
+      fecha: string;
+      cuotaId: string;
+      contratoId: string;
+      estado: 'pendiente' | 'documentada' | 'omitida';
+      referencia: string | null;
     };
   }
 }

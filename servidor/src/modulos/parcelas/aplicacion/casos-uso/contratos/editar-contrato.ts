@@ -1,6 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ContraparteDeOtraCuenta } from '../../../dominio/errores-de-contrato.js';
 import type { CambioDeContrato, FichaDeContratoDto } from '../../dto/contrato.dto.js';
+import { regenerarElCalendario } from './calendario-de-rentas.js';
+import { contratoParaAuditar } from './contrato-para-auditar.js';
 import { contratoExistente, RECURSO_DE_CONTRATOS, type DependenciasDeContratos } from './dependencias-de-contratos.js';
 import { publicarContratoRegistrado } from './eventos-de-contratos.js';
 import { fichaDelContrato } from './ficha-del-contrato.js';
@@ -16,7 +18,8 @@ export class EditarContrato {
   constructor(private readonly dependencias: DependenciasDeContratos) {}
 
   /**
-   * Cambia las condiciones de un contrato vigente y deja en la auditoría cómo estaba (con sus parcelas). La localidad,
+   * Cambia las condiciones de un contrato vigente y deja en la auditoría cómo estaba (con sus parcelas y cuotas). Regenera
+   * solo las cuotas pendientes que vencen desde hoy. La localidad,
    * la clase y el lado no cambian. La contraparte conserva el nombre con que se registró si no cambió.
    * @throws RecursoNoEncontrado si no existe o el operador no lo ve.
    * @throws ContratoNoVigente si ya está terminado o anulado.
@@ -26,24 +29,25 @@ export class EditarContrato {
    * RentaIncoherenteConLaClase si los datos no sirven.
    */
   ejecutar(operador: Operador, { contratoId, solicitud }: EdicionDeContrato): Promise<FichaDeContratoDto> {
-    const { unidadDeTrabajo, contratos, consultasDeContratos, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, contratos, auditoria } = this.dependencias;
     const { parcelas, ...datos } = solicitud;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const contrato = await contratoExistente(contratos, contratoId);
-      const anterior = await consultasDeContratos.obtener(contratoId);
+      const anterior = await contratoParaAuditar(this.dependencias, contratoId);
       const contraparte = await this.nombreDeLaContraparte(anterior, datos.contraparteId);
       await exigirParcelasDelContrato(this.dependencias, { localidadId: datos.localidadId, parcelas });
       await exigirUsosCedidosSinCambio(this.dependencias, { contratoId, fechaDeInicio: datos.fechaDeInicio, parcelas });
       contrato.corregir(datos, contraparte);
       await contratos.guardar(contrato);
       await contratos.reemplazarParcelas(contrato, parcelas);
+      const cuotas = await regenerarElCalendario(this.dependencias, operador, contrato);
       await auditoria.registrar({
         recurso: RECURSO_DE_CONTRATOS,
         registroId: contratoId,
         accion: 'corregir',
         anterior,
       });
-      await publicarContratoRegistrado(this.dependencias, contrato, parcelas);
+      await publicarContratoRegistrado(this.dependencias, contrato, { parcelas, cuotas });
       return fichaDelContrato(this.dependencias, operador, contratoId);
     });
   }
