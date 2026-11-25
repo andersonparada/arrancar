@@ -59,14 +59,24 @@ export function lineasDeLaEntrada(lineas: LineaDeConteo[], texto: string): Linea
 export const esCantidadContada = (valor: string | number | null | undefined): boolean =>
   /^\d+(\.\d{1,4})?$/.test(String(valor ?? '').trim());
 
-/** Qué corregir en la cantidad escrita (también si parece un código leído por error); vacío si está bien. */
-export function errorDeLaCantidad(valor: string | number | null | undefined, codigoLeido = ''): string {
+/** Qué corregir en la cantidad escrita; vacío si está bien. */
+export function errorDeLaCantidad(valor: string | number | null | undefined): string {
   const texto = String(valor ?? '').trim();
-  if (texto && (texto === codigoLeido.trim() || /^\d{8,}$/.test(texto)))
-    return 'Eso parece un código, no una cantidad. Escriba cuántas unidades hay; para leer otro artículo, cancele primero.';
   if (!texto) return 'Escriba cuántas unidades hay. Si no hay ninguna, escriba 0.';
   if (!esCantidadContada(texto)) return 'Escriba la cantidad con números, sin signo y con hasta 4 decimales.';
   return '';
+}
+
+/**
+ * Aviso (no bloqueo) cuando la cantidad se parece a un código: igual al código que se leyó o escribió, o un entero de
+ * 8 dígitos o más. Quien cuenta puede confirmarla, porque puede ser real (código interno «12», gramos o mililitros).
+ */
+export function advertenciaDeLaCantidad(valor: string | number | null | undefined, codigoLeido = ''): string {
+  const texto = String(valor ?? '').trim();
+  const parece = texto !== '' && (texto === codigoLeido.trim() || /^\d{8,}$/.test(texto));
+  return parece
+    ? `${texto} se parece a un código. Si de verdad hay ${texto} unidades, presione Anotar otra vez; si no, corríjala.`
+    : '';
 }
 
 /** Lo que se envía al contar: la línea elegida, o el código leído si el artículo no estaba en la lista. */

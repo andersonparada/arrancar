@@ -1,6 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearFechaHora, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { Conteo, EstadoDeConteo } from '../../servicios/conteos.api';
+import type { VistaDeLineas } from './lineas-de-conteo';
 
 export const ETIQUETAS_DE_ESTADO_DE_CONTEO: Record<EstadoDeConteo, string> = {
   en_curso: 'En curso',
@@ -64,4 +65,16 @@ export function mensajeDeCierre(conteo: Pick<Conteo, 'ajusteNumero'>): string {
   return conteo.ajusteNumero === null
     ? 'Inventario físico cerrado: no hubo diferencias.'
     : `Inventario físico cerrado. Las diferencias quedaron en el ajuste ${conteo.ajusteNumero}, por aprobar: el inventario no cambia hasta que se apruebe.`;
+}
+
+/** Qué decir cuando la lista de líneas está vacía, según lo escrito, la vista y si el conteo sigue en curso. */
+export function textosDeListaVacia(datos: { busqueda: string; vista: VistaDeLineas; enCurso: boolean }) {
+  const { busqueda, vista, enCurso } = datos;
+  const titulo = busqueda
+    ? 'Nada coincide con lo escrito'
+    : vista === 'pendientes'
+      ? 'No queda nada por contar'
+      : 'Sin líneas';
+  const terminar = enCurso && !busqueda && vista === 'pendientes';
+  return { titulo, descripcion: terminar ? 'Cuando termine, cierre el inventario.' : undefined };
 }

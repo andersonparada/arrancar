@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Conteo, LineaDeConteo } from '../../servicios/conteos.api';
 import {
+  advertenciaDeLaCantidad,
   armarLectura,
   conLineaContada,
   errorDeLaCantidad,
@@ -71,10 +72,9 @@ describe('filtrarLineas', () => {
 });
 
 describe('errorDeLaCantidad', () => {
-  it('rechaza lo que parece un código leído por error', () => {
-    expect(errorDeLaCantidad('7501055301234')).toContain('código');
-    expect(errorDeLaCantidad('24', '24')).toContain('código');
-    expect(errorDeLaCantidad('24', 'A-01')).toBe('');
+  it('no rechaza una cantidad válida aunque parezca un código', () => {
+    expect(errorDeLaCantidad('12')).toBe('');
+    expect(errorDeLaCantidad('10000000')).toBe('');
   });
 
   it('acepta cero y decimales', () => {
@@ -87,6 +87,19 @@ describe('errorDeLaCantidad', () => {
     expect(errorDeLaCantidad('-1')).toContain('sin signo');
     expect(errorDeLaCantidad('1.23456')).toContain('4 decimales');
     expect(errorDeLaCantidad('abc')).toContain('números');
+  });
+});
+
+describe('advertenciaDeLaCantidad', () => {
+  it('avisa, sin bloquear, si es igual al código leído o un entero de 8 dígitos o más', () => {
+    expect(advertenciaDeLaCantidad('12', '12')).toContain('Anotar otra vez');
+    expect(advertenciaDeLaCantidad('7501055301234')).toContain('se parece a un código');
+    expect(advertenciaDeLaCantidad('10000000')).not.toBe('');
+  });
+  it('no avisa con otras cantidades ni si no se leyó nada', () => {
+    expect(advertenciaDeLaCantidad('12', 'A-01')).toBe('');
+    expect(advertenciaDeLaCantidad('12', '')).toBe('');
+    expect(advertenciaDeLaCantidad('12.5')).toBe('');
   });
 });
 

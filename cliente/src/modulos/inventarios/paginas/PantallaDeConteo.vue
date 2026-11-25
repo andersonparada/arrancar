@@ -14,6 +14,7 @@ import VistasDeLineas from '../componentes/conteos/VistasDeLineas.vue';
 import {
   avisoDeLaBodegaEnConteo,
   detallesDeLaFichaDeConteo,
+  textosDeListaVacia,
   tituloDeConteo,
 } from '../composables/conteos/detalles-de-conteo';
 import { usarPantallaDeConteo } from '../composables/conteos/usar-pantalla-de-conteo';
@@ -66,6 +67,8 @@ const volver = { texto: `Volver a ${VENTANAS_INVENTARIOS.conteos.titulo}`, ruta:
         v-model:busqueda="busqueda"
         :codigo="lectura.codigo.value"
         :candidatas="lectura.candidatas.value"
+        :articulo="lectura.articulo.value"
+        :lotes="lectura.lotes.value"
         :elegida="lectura.elegida.value"
         :ultima="lectura.ultima.value"
         :enviando="lectura.enviando.value"
@@ -73,6 +76,8 @@ const volver = { texto: `Volver a ${VENTANAS_INVENTARIOS.conteos.titulo}`, ruta:
         @leido="alLeer"
         @escrito="alEscribir"
         @elegir="lectura.elegirLinea"
+        @elegir-lote="lectura.elegirLote"
+        @otro-lote="lectura.abrirOtroLote"
         @guardar="lectura.guardar"
         @cancelar="lectura.cancelar"
       />
@@ -83,12 +88,7 @@ const volver = { texto: `Volver a ${VENTANAS_INVENTARIOS.conteos.titulo}`, ruta:
     <EstadoVacio
       v-if="!lineas.length"
       :icono="ClipboardList"
-      :titulo="
-        busqueda ? 'Nada coincide con lo escrito' : vista === 'pendientes' ? 'No queda nada por contar' : 'Sin líneas'
-      "
-      :descripcion="
-        enCurso && !busqueda && vista === 'pendientes' ? 'Cuando termine, cierre el inventario.' : undefined
-      "
+      v-bind="textosDeListaVacia({ busqueda, vista, enCurso })"
     />
     <ul v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       <li v-for="linea in lineas" :key="`${linea.articuloId}|${linea.loteId}`">

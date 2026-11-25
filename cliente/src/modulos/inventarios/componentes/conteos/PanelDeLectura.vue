@@ -6,7 +6,10 @@ import LectorDeCodigos from '@/modulos/core/componentes/LectorDeCodigos.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { sinCerosFinales } from '../../composables/compartido/cantidades';
 import type { UltimaLecturaAnotada } from '../../composables/conteos/usar-lectura-de-conteo';
+import type { Lote } from '../../servicios/articulos.api';
 import type { LineaDeConteo } from '../../servicios/conteos.api';
+import type { ArticuloLeido } from '../../composables/conteos/lotes-de-conteo';
+import SelectorDeLoteDeConteo from './SelectorDeLoteDeConteo.vue';
 
 /**
  * Lo que se hace al contar desde el teléfono: «Escanear» (o escribir el código y Enter, que es también como escribe un
@@ -15,6 +18,8 @@ import type { LineaDeConteo } from '../../servicios/conteos.api';
 const props = defineProps<{
   codigo: string;
   candidatas: LineaDeConteo[];
+  articulo: ArticuloLeido | null;
+  lotes: Lote[] | null;
   elegida: LineaDeConteo | null;
   ultima: UltimaLecturaAnotada | null;
   enviando: boolean;
@@ -24,6 +29,8 @@ const emit = defineEmits<{
   leido: [codigo: string];
   escrito: [texto: string];
   elegir: [linea: LineaDeConteo];
+  elegirLote: [lote: Lote];
+  otroLote: [];
   guardar: [];
   cancelar: [];
 }>();
@@ -73,15 +80,16 @@ watch(
     </p>
 
     <TarjetaBase v-if="codigo" class="space-y-3" role="group" aria-label="Lectura en curso">
-      <ul v-if="candidatas.length > 1" class="space-y-2">
-        <li class="text-sm">Este artículo se lleva por lotes. ¿De cuál es lo que va a contar?</li>
-        <li v-for="linea in candidatas" :key="linea.loteId ?? 'sin'">
-          <BotonBase variante="secundario" class="w-full justify-start" @click="emit('elegir', linea)">
-            Lote {{ linea.loteCodigo ?? 'sin lote' }} — {{ linea.articuloNombre }}
-          </BotonBase>
-        </li>
-      </ul>
-      <form v-else class="space-y-3" novalidate @submit.prevent="emit('guardar')">
+      <SelectorDeLoteDeConteo
+        v-if="articulo && !elegida"
+        :articulo="articulo"
+        :candidatas="candidatas"
+        :lotes="lotes"
+        @elegir="emit('elegir', $event)"
+        @elegir-lote="emit('elegirLote', $event)"
+        @otro-lote="emit('otroLote')"
+      />
+      <form v-if="!articulo || elegida" class="space-y-3" novalidate @submit.prevent="emit('guardar')">
         <div v-if="elegida">
           <p class="font-semibold">{{ elegida.articuloNombre }}</p>
           <p class="text-sm text-tierra-600 dark:text-tierra-300">

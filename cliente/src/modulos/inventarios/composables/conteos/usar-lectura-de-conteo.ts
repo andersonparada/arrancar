@@ -4,6 +4,7 @@ import { normalizarCodigo } from '@/modulos/core/utilidades/lector-de-codigos';
 import { apiConteos, type Conteo, type LineaDeConteo } from '../../servicios/conteos.api';
 import { sinCerosFinales } from '../compartido/cantidades';
 import {
+  advertenciaDeLaCantidad,
   armarLectura,
   claveDeLinea,
   conLineaContada,
@@ -11,6 +12,7 @@ import {
   lineasDeLaEntrada,
   lineasDelCodigo,
 } from './lineas-de-conteo';
+import { usarEstadoDeLotes, usarLotesDeLectura } from './usar-lotes-de-lectura';
 
 /** Lo último que se anotó, para que quien cuenta vea que quedó bien sin buscarlo en la lista. */
 export interface UltimaLecturaAnotada {
@@ -38,12 +40,14 @@ function describirLaLectura(linea: LineaDeConteo, agregada: boolean): UltimaLect
 /** Lo que se está leyendo: el código, las líneas que podrían ser (lotes), la elegida y la cantidad escrita. */
 function usarEstadoDeLectura(limpiarErrores: () => void) {
   const codigo = ref('');
+  const { leido, articulo, lotes, limpiar } = usarEstadoDeLotes();
   const candidatas = ref<LineaDeConteo[]>([]);
   const elegida = ref<LineaDeConteo | null>(null);
   const cantidad = ref('');
 
   function reiniciar(): void {
     codigo.value = '';
+    limpiar();
     candidatas.value = [];
     elegida.value = null;
     cantidad.value = '';
@@ -53,12 +57,13 @@ function usarEstadoDeLectura(limpiarErrores: () => void) {
   function elegirLinea(linea: LineaDeConteo): void {
     codigo.value = linea.articuloCodigo;
     candidatas.value = [];
+    lotes.value = null;
     elegida.value = linea;
     cantidad.value = sinCerosFinales(linea.contado);
     limpiarErrores();
   }
 
-  return { codigo, candidatas, elegida, cantidad, reiniciar, elegirLinea };
+  return { codigo, leido, articulo, lotes, candidatas, elegida, cantidad, reiniciar, elegirLinea };
 }
 
 interface ContextoDeAnotacion {
@@ -67,13 +72,23 @@ interface ContextoDeAnotacion {
   formulario: ReturnType<typeof usarFormulario>;
 }
 
+/** El aviso de que la cantidad parece un código, la primera vez; confirmada al repetir la misma cantidad. */
+function avisoSinConfirmar(estado: ReturnType<typeof usarEstadoDeLectura>, advertida: Ref<string>): string {
+  const cantidad = estado.cantidad.value.trim();
+  if (advertida.value === cantidad) return '';
+  const aviso = advertenciaDeLaCantidad(cantidad, estado.leido.value);
+  advertida.value = aviso ? cantidad : '';
+  return aviso;
+}
+
 /** Anota lo contado de lo que se está leyendo: revisa la cantidad, la envía y deja el conteo y lo anotado al día. */
 function usarAnotacion(conteo: Ref<Conteo | null>, contexto: ContextoDeAnotacion) {
   const { estado, ultima, formulario } = contexto;
   const { errores, enviar } = formulario;
+  const advertida = ref('');
 
   async function guardar(): Promise<void> {
-    const error = errorDeLaCantidad(estado.cantidad.value, estado.codigo.value);
+    const error = errorDeLaCantidad(estado.cantidad.value) || avisoSinConfirmar(estado, advertida);
     errores.value = error ? { cantidad: error } : {};
     const antes = conteo.value;
     if (error || !antes) return;
@@ -86,10 +101,31 @@ function usarAnotacion(conteo: Ref<Conteo | null>, contexto: ContextoDeAnotacion
     const { linea } = salida.resultado;
     ultima.value = describirLaLectura(linea, !estabaEnLaLista(antes, linea));
     conteo.value = conLineaContada(antes, salida.resultado);
+    advertida.value = '';
     estado.reiniciar();
   }
 
   return { guardar };
+}
+
+/** Lee un código: busca sus líneas y deja listo el lote o la cantidad. `escrito`: también vale una sola coincidencia por nombre. */
+function usarLeer(
+  conteo: Ref<Conteo | null>,
+  estado: ReturnType<typeof usarEstadoDeLectura>,
+  ayuda: ReturnType<typeof usarLotesDeLectura>,
+) {
+  return async (texto: string, escrito = false): Promise<void> => {
+    const leido = normalizarCodigo(texto);
+    if (!leido || !conteo.value) return;
+    const buscar = escrito ? lineasDeLaEntrada : lineasDelCodigo;
+    const halladas = buscar(conteo.value.lineas, leido);
+    estado.reiniciar();
+    estado.codigo.value = leido;
+    estado.leido.value = leido;
+    if (await ayuda.prepararLotes(halladas, leido)) return;
+    if (halladas.length === 1) estado.elegirLinea(halladas[0]!);
+    else estado.candidatas.value = halladas;
+  };
 }
 
 /**
@@ -102,19 +138,19 @@ export function usarLecturaDeConteo(conteo: Ref<Conteo | null>) {
   const estado = usarEstadoDeLectura(() => (formulario.errores.value = {}));
   const ultima = ref<UltimaLecturaAnotada | null>(null);
   const { guardar } = usarAnotacion(conteo, { estado, ultima, formulario });
+  const ayuda = usarLotesDeLectura(conteo, estado);
 
-  /** `escrito`: lo teclearon, así que también vale una sola coincidencia por nombre. */
-  function leer(texto: string, escrito = false): void {
-    const leido = normalizarCodigo(texto);
-    if (!leido || !conteo.value) return;
-    const buscar = escrito ? lineasDeLaEntrada : lineasDelCodigo;
-    const halladas = buscar(conteo.value.lineas, leido);
-    estado.reiniciar();
-    estado.codigo.value = leido;
-    if (halladas.length === 1) estado.elegirLinea(halladas[0]!);
-    else estado.candidatas.value = halladas;
-  }
-
+  const leer = usarLeer(conteo, estado, ayuda);
   const { enviando, errores } = formulario;
-  return { ...estado, ultima, enviando, errores, leer, guardar, cancelar: estado.reiniciar };
+  return {
+    ...estado,
+    ultima,
+    enviando,
+    errores,
+    leer,
+    guardar,
+    abrirOtroLote: ayuda.cargarLotes,
+    elegirLote: ayuda.elegirLote,
+    cancelar: estado.reiniciar,
+  };
 }
