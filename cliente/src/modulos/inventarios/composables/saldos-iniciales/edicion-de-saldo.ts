@@ -1,0 +1,120 @@
+import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import type { DatosDeSaldoInicial, SaldoInicial } from '../../servicios/saldos-iniciales.api';
+import { esCantidadPositiva, esMontoValido } from '../compartido/cantidades';
+
+/** El renglón de saldo inicial mientras se escribe; con `id` se corrige el renglón existente. */
+export interface EdicionDeSaldo {
+  abierta: boolean;
+  id: string | null;
+  articuloId: string | null;
+  bodegaId: string | null;
+  loteCodigo: string;
+  loteVencimiento: string;
+  cantidad: string;
+  /** `null` es la unidad base del artículo. */
+  unidadId: string | null;
+  costoTotal: string;
+  /** Vacía: el día del saldo. */
+  fechaDeCapa: string;
+}
+
+/** Lo que el artículo elegido pide del lote. */
+export interface ReglasDelLote {
+  manejaLotes: boolean;
+  manejaVencimiento: boolean;
+}
+
+export const saldoVacio = (bodegaId: string | null = null): EdicionDeSaldo => ({
+  abierta: false,
+  id: null,
+  articuloId: null,
+  bodegaId,
+  loteCodigo: '',
+  loteVencimiento: '',
+  cantidad: '',
+  unidadId: null,
+  costoTotal: '',
+  fechaDeCapa: '',
+});
+
+/**
+ * La edición de un renglón existente. La unidad base se muestra como `null` (así la ofrece el selector) y la fecha de
+ * capa que es la del propio saldo queda vacía: si la fecha de inicio cambia, la capa la sigue.
+ */
+export function edicionDeSaldo(
+  saldo: SaldoInicial,
+  unidadBaseId: string | null,
+  fechaDelSaldo: string | null,
+): EdicionDeSaldo {
+  return {
+    abierta: true,
+    id: saldo.id,
+    articuloId: saldo.articuloId,
+    bodegaId: saldo.bodegaId,
+    loteCodigo: saldo.loteCodigo ?? '',
+    loteVencimiento: saldo.loteVencimiento ?? '',
+    cantidad: saldo.cantidad,
+    unidadId: saldo.unidadId === unidadBaseId ? null : saldo.unidadId,
+    costoTotal: saldo.costoTotal ?? '',
+    fechaDeCapa: saldo.fechaDeCapa === fechaDelSaldo ? '' : saldo.fechaDeCapa,
+  };
+}
+
+/** Lo que se manda. El lote solo viaja si el artículo lo maneja, y el vencimiento solo si lo maneja. */
+export function datosDeSaldo(edicion: EdicionDeSaldo, reglas: ReglasDelLote): DatosDeSaldoInicial {
+  const lote = reglas.manejaLotes ? textoONulo(edicion.loteCodigo) : null;
+  return {
+    articuloId: edicion.articuloId ?? '',
+    bodegaId: edicion.bodegaId ?? '',
+    loteCodigo: lote,
+    loteVencimiento: lote && reglas.manejaVencimiento ? textoONulo(edicion.loteVencimiento) : null,
+    cantidad: textoDeEdicion(edicion.cantidad).trim(),
+    unidadId: edicion.unidadId,
+    costoTotal: textoDeEdicion(edicion.costoTotal).trim(),
+    fechaDeCapa: textoONulo(edicion.fechaDeCapa),
+  };
+}
+
+function erroresDelLote(edicion: EdicionDeSaldo, reglas: ReglasDelLote): Record<string, string> {
+  const errores: Record<string, string> = {};
+  if (!reglas.manejaLotes) return errores;
+  if (!textoONulo(edicion.loteCodigo))
+    errores.loteCodigo = 'Escriba el código del lote: este artículo se maneja por lotes.';
+  if (reglas.manejaVencimiento && !textoONulo(edicion.loteVencimiento)) {
+    errores.loteVencimiento = 'Escriba cuándo vence el lote: este artículo maneja vencimiento.';
+  }
+  return errores;
+}
+
+/**
+ * Lo que falta o está mal antes de molestar al servidor, por campo y con cómo corregirlo. Las reglas de negocio (carga
+ * abierta, repetidos, fecha de la capa) las decide el servidor.
+ */
+export function erroresDeSaldo(edicion: EdicionDeSaldo, reglas: ReglasDelLote): Record<string, string> {
+  const errores = erroresDelLote(edicion, reglas);
+  if (!edicion.articuloId) errores.articuloId = 'Elija el artículo.';
+  if (!edicion.bodegaId) errores.bodegaId = 'Elija la bodega donde está.';
+  if (!esCantidadPositiva(edicion.cantidad)) {
+    errores.cantidad = 'Escriba una cantidad mayor que cero, con hasta 4 decimales.';
+  }
+  if (!esMontoValido(edicion.costoTotal)) {
+    errores.costoTotal = 'Escriba el costo total de lo que había, con hasta 2 decimales (por ejemplo 1250.50).';
+  }
+  return errores;
+}
+
+/** El vencimiento del lote que ya existe con ese código (sin distinguir mayúsculas), para no escribirlo dos veces. */
+export function vencimientoDelLote(
+  lotes: { codigo: string; fechaDeVencimiento: string | null }[],
+  codigo: string,
+): string | null {
+  const buscado = codigo.trim().toUpperCase();
+  if (!buscado) return null;
+  return lotes.find((lote) => lote.codigo.toUpperCase() === buscado)?.fechaDeVencimiento ?? null;
+}
+
+/** La ayuda de un artículo según su tipo: lo que parece de uso permanente va a Activos fijos (§8). */
+export function ayudaDeTipo(tipo: string | null): string | null {
+  if (tipo !== 'repuestos' && tipo !== 'suministros') return null;
+  return 'Si es un equipo de reserva o un repuesto importante que ya estaba en la empresa, va en los saldos iniciales de Activos fijos y no aquí.';
+}

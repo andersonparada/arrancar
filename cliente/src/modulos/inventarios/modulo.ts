@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_INVENTARIOS } from './textos';
+import { ENTRADA_DE_SALDOS_INICIALES, RUTA_DE_SALDOS_INICIALES } from './rutas-de-saldos-iniciales';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
 import { Boxes } from 'lucide-vue-next';
@@ -125,6 +126,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
       component: () => import('./paginas/PorRecibir.vue'),
       meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
     },
+    RUTA_DE_SALDOS_INICIALES,
     // generador: rutas
   ],
   menu: [
@@ -189,6 +191,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'inventarios.recepciones.ver',
         },
+        ENTRADA_DE_SALDOS_INICIALES,
         // generador: menu
       ],
     },

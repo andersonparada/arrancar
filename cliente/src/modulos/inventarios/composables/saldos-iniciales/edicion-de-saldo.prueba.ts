@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ayudaDeTipo,
+  datosDeSaldo,
+  edicionDeSaldo,
+  erroresDeSaldo,
+  saldoVacio,
+  vencimientoDelLote,
+} from './edicion-de-saldo';
+import { saldoDePrueba } from './saldos-de-prueba.soporte';
+
+const sinLote = { manejaLotes: false, manejaVencimiento: false };
+const conLote = { manejaLotes: true, manejaVencimiento: true };
+const completo = () => ({
+  ...saldoVacio('b1'),
+  articuloId: 'a1',
+  cantidad: '10',
+  costoTotal: '100.50',
+});
+
+describe('edición de un renglón de saldo inicial', () => {
+  it('un renglón completo no tiene errores', () => {
+    expect(erroresDeSaldo(completo(), sinLote)).toEqual({});
+  });
+
+  it('dice qué falta y cómo corregirlo', () => {
+    const errores = erroresDeSaldo(saldoVacio(), sinLote);
+    expect(Object.keys(errores).sort()).toEqual(['articuloId', 'bodegaId', 'cantidad', 'costoTotal']);
+    expect(errores.costoTotal).toMatch(/hasta 2 decimales/);
+  });
+
+  it('un costo de cero es válido (el servidor avisa) pero uno con tres decimales no', () => {
+    expect(erroresDeSaldo({ ...completo(), costoTotal: '0' }, sinLote)).toEqual({});
+    expect(erroresDeSaldo({ ...completo(), costoTotal: '1.234' }, sinLote).costoTotal).toBeDefined();
+  });
+
+  it('un artículo por lotes pide el código, y el vencimiento si lo maneja', () => {
+    expect(Object.keys(erroresDeSaldo(completo(), conLote)).sort()).toEqual(['loteCodigo', 'loteVencimiento']);
+    const conCodigo = { ...completo(), loteCodigo: 'L-1' };
+    expect(Object.keys(erroresDeSaldo(conCodigo, conLote))).toEqual(['loteVencimiento']);
+  });
+
+  it('solo manda el lote y el vencimiento que el artículo maneja', () => {
+    const escrito = { ...completo(), loteCodigo: ' L-1 ', loteVencimiento: '2027-01-01' };
+    expect(datosDeSaldo(escrito, conLote)).toMatchObject({ loteCodigo: 'L-1', loteVencimiento: '2027-01-01' });
+    expect(datosDeSaldo(escrito, { manejaLotes: true, manejaVencimiento: false }).loteVencimiento).toBeNull();
+    expect(datosDeSaldo(escrito, sinLote)).toMatchObject({ loteCodigo: null, loteVencimiento: null });
+  });
+
+  it('la fecha de la capa vacía viaja como nula y la cantidad sin espacios', () => {
+    const datos = datosDeSaldo({ ...completo(), cantidad: ' 10 ' }, sinLote);
+    expect(datos.fechaDeCapa).toBeNull();
+    expect(datos.cantidad).toBe('10');
+  });
+
+  it('al corregir, la unidad base y la capa del propio día quedan en su forma por omisión', () => {
+    const saldo = saldoDePrueba({ fechaDeCapa: '2026-01-01', unidadId: 'u1' });
+    const edicion = edicionDeSaldo(saldo, 'u1', '2026-01-01');
+    expect(edicion).toMatchObject({ abierta: true, id: 'm1', unidadId: null, fechaDeCapa: '' });
+  });
+
+  it('al corregir conserva la unidad de empaque y una capa propia', () => {
+    const saldo = saldoDePrueba({ fechaDeCapa: '2025-11-05', unidadId: 'caja' });
+    expect(edicionDeSaldo(saldo, 'u1', '2026-01-01')).toMatchObject({ unidadId: 'caja', fechaDeCapa: '2025-11-05' });
+  });
+
+  it('propone el vencimiento de un lote que ya existe, sin distinguir mayúsculas', () => {
+    const lotes = [{ codigo: 'L-1', fechaDeVencimiento: '2027-03-01' }];
+    expect(vencimientoDelLote(lotes, ' l-1 ')).toBe('2027-03-01');
+    expect(vencimientoDelLote(lotes, 'L-2')).toBeNull();
+    expect(vencimientoDelLote(lotes, '')).toBeNull();
+  });
+
+  it('avisa de Activos fijos solo en repuestos y suministros', () => {
+    expect(ayudaDeTipo('repuestos')).toMatch(/Activos fijos/);
+    expect(ayudaDeTipo('suministros')).toMatch(/Activos fijos/);
+    expect(ayudaDeTipo('mercaderia')).toBeNull();
+    expect(ayudaDeTipo(null)).toBeNull();
+  });
+});

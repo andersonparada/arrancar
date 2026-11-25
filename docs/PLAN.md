@@ -4877,3 +4877,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-23**: VCJ-0d, correcciones de la revisión. `RepositorioEmpresas.buscarEnCuenta` bloquea la fila (`for no key update`: serializa a dos editores sin chocar con el `for key share` de las inserciones con llave foránea a la empresa; el acceso a la empresa se valida antes de bloquear): ya no se
   puede deshacer una corrección de NIT con una edición simultánea sin permiso, motivo ni rastro (prueba de concurrencia). Las pruebas de API del NIT ahora dan al editor acceso a las empresas que crean (antes daban 404).
   **Orden de unión:** Bancos `0040` se regeneró sobre la `0039` de VC-0b (`prevId` 9fc19450…, `when` posterior); **VC-0b (`0039`) se une antes que VCJ-0d**: sin ella `0040` no encadena (en esta rama `drizzle-kit` solo cuadra con la `0039` presente). Se agrega el paso VCJ-0e (cliente de Empresas con el motivo del NIT).
+- **2026-11-24 — Inventarios, cliente de INV-7c: «Saldos iniciales de inventario».** Pantalla de Administración
+  (`/inventarios/saldos-iniciales`, permiso `inventarios.saldos-iniciales.ver`; ruta y menú en `rutas-de-saldos-iniciales.ts`
+  para no pasar de 200 líneas `modulo.ts`) sobre la API de INV-7, sin tocar el servidor. **Lista:** un panel con el día del saldo
+  (fecha de inicio menos un día), el método de costeo y el resumen («N renglones de M artículos por Q x»), y los renglones
+  **agrupados por bodega** (por nombre, con su valor), con búsqueda por artículo, código, lote o bodega. **Estado de la carga**
+  (`estadoDeLaCarga`, solo ordena lo que se explica; lo decide el servidor): sin fecha de inicio, cerrada (todo en lectura), sin
+  método (se ofrece elegirlo ahí mismo con `ElegirMetodoDeCosteo`, confirmación incluida, con `metodo-de-costeo.elegir`) o
+  abierta. **Ventana de renglón** (agregar, corregir, «Guardar y agregar otro» que conserva la bodega): artículo y bodega por
+  nombre, lote por código (si el artículo maneja lotes; propone el vencimiento de un lote que ya existe y lista los existentes),
+  vencimiento (si lo maneja), cantidad con su unidad, costo total y, solo con PEPS, la fecha de la compra con tope en el día del
+  saldo; corregir y eliminar confirman diciendo que el costo se recalcula si el artículo ya tuvo movimientos. Los errores del
+  servidor caen en su campo. **Excel** con `AccionesDeIntercambio` y `VentanaDeImportacion` (exportar con `.exportar` y
+  `costos.ver`; importar con `.importar`, `costos.ver` y la carga abierta). **Decisión de interfaz sobre costos (pendiente de INV-7
+  atendido):** sin `inventarios.costos.ver` la pantalla muestra cantidades, no agrega, corrige ni importa (cada renglón lleva su
+  costo) y solo deja eliminar; el servidor sigue siendo quien valida. Los artículos `repuestos` y `suministros` llevan en la ventana
+  la ayuda fija de que lo permanente va a los saldos iniciales de Activos fijos. **Pendiente:** el aviso con el monto del umbral de
+  capitalización (AFI-9, necesita la orden de Activos fijos) y la pregunta del contador sobre la plantilla oficial (INV-P14) no
+  afecta a esta pantalla. Pruebas: `edicion-de-saldo`, `agrupar-saldos` y `textos-de-saldos` (21 pruebas nuevas).
