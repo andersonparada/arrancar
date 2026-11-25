@@ -32,10 +32,10 @@ const resumen = computed(() => resumenDelCambio(props.vigente, edicion.value, fo
         <CampoTexto v-model="edicion.desde" etiqueta="Desde" tipo="date" requerido :error="errores.desde" />
       </div>
       <CampoTexto
-        v-if="edicion.uso === 'otro'"
         v-model="edicion.detalle"
         etiqueta="Detalle del uso"
-        requerido
+        :requerido="edicion.uso === 'otro'"
+        ayuda="Opcional. Por ejemplo: Café, Pasto estrella, Pino. Obligatorio si el uso es «Otro»."
         :longitud-maxima="120"
         :error="errores.detalle"
       />

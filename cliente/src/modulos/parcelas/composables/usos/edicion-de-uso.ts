@@ -31,9 +31,9 @@ export function usoNuevo(abierta = true): EdicionDeUso {
   return { abierta, uso: null, detalle: '', desde: hoyEnIso(), hasta: '', licenciaInab: '', observaciones: '' };
 }
 
-/** Lo que se manda al servidor: lo vacío como `null`; «Otro» es el único uso que lleva detalle obligatorio. */
+/** Lo que se manda al servidor: lo vacío como `null`; el detalle es opcional salvo en «Otro». */
 export const datosDeUso = (edicion: EdicionDeUso): DatosDeUso => ({
-  uso: edicion.uso ?? 'sin_uso',
+  uso: edicion.uso as ClaveDeUso, // sin elegir viaja nulo y el servidor dice que falta
   detalle: textoONulo(edicion.detalle),
   desde: edicion.desde,
   hasta: textoONulo(edicion.hasta),
@@ -48,10 +48,10 @@ export function diaAnterior(fecha: string): string {
   return anterior.toISOString().slice(0, 10);
 }
 
-/** Cómo se llama un período: el uso y, si es «otro», su detalle. */
+/** Cómo se llama un período: el uso y, si lo tiene, su detalle («Cultivo permanente: Café»). */
 export function nombreDelUso(uso: Pick<UsoDeLaParcela, 'uso' | 'detalle'>): string {
   const nombre = OPCIONES_DE_USO[uso.uso];
-  return uso.uso === 'otro' && uso.detalle ? `Otro: ${uso.detalle}` : nombre;
+  return uso.detalle ? `${uso.uso === 'otro' ? 'Otro' : nombre}: ${uso.detalle}` : nombre;
 }
 
 /** La línea de tiempo: del período más reciente al más antiguo. */

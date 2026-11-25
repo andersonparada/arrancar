@@ -39,6 +39,15 @@ describe('edición de un uso', () => {
     });
   });
 
+  it('no inventa un uso: sin elegir viaja nulo para que el servidor lo rechace', () => {
+    expect(datosDeUso({ ...usoNuevo(), uso: null }).uso).toBeNull();
+  });
+
+  it('manda el detalle de un uso que no es «otro»', () => {
+    const edicion = { ...usoNuevo(), uso: 'cultivo_permanente' as const, detalle: 'Café' };
+    expect(datosDeUso(edicion).detalle).toBe('Café');
+  });
+
   it('calcula la víspera con cambio de mes y de año, y en bisiesto', () => {
     expect(diaAnterior('2025-03-01')).toBe('2025-02-28');
     expect(diaAnterior('2024-03-01')).toBe('2024-02-29');
@@ -48,6 +57,7 @@ describe('edición de un uso', () => {
   it('nombra «otro» con su detalle', () => {
     expect(nombreDelUso(uso({ uso: 'otro', detalle: 'Apiario' }))).toBe('Otro: Apiario');
     expect(nombreDelUso(uso({ uso: 'cultivo_anual' }))).toBe('Cultivo anual');
+    expect(nombreDelUso(uso({ uso: 'cultivo_permanente', detalle: 'Café' }))).toBe('Cultivo permanente: Café');
   });
 
   it('ordena del más reciente al más antiguo y halla el vigente', () => {
