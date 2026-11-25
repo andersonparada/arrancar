@@ -18,7 +18,7 @@ import { VENTANAS_BANCOS } from '../textos';
 const ventana = VENTANAS_BANCOS.transferencias;
 const { registros, cargando, filtros, cargar } = usarListaDeTransferencias();
 const { filtroDeCuenta: opcionesDeCuenta, cuentasBancarias } = usarReferenciasDeCuenta();
-const { edicion, enviando, errores, nueva, guardar } = usarFormularioDeTransferencia(cargar);
+const { edicion, enviando, errores, nueva, guardar, requerida, solicitar } = usarFormularioDeTransferencia(cargar);
 const origenElegido = computed(() => edicion.value.cuentaOrigenId);
 const referencias = usarReferenciasDeTransferencia(cuentasBancarias, origenElegido);
 const { anulacion, eliminacion } = usarBajasDeTransferencia(cargar);
@@ -49,10 +49,12 @@ const { anulacion, eliminacion } = usarBajasDeTransferencia(cargar);
     <VentanaDeTransferencia
       v-model="edicion"
       :referencias="referencias"
+      :aprobacion="requerida"
       :errores="errores"
       :enviando="enviando"
       @cerrar="edicion.abierta = false"
       @guardar="guardar"
+      @solicitar="solicitar"
     />
     <VentanaDeMotivo
       v-model:motivo="anulacion.motivo"

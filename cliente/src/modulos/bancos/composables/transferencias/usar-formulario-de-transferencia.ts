@@ -2,9 +2,11 @@ import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiTransferencias } from '../../servicios/transferencias.api';
+import { solicitudDeTransferencia } from '../solicitudes/edicion-de-solicitud';
+import { usarAprobacionRequerida } from '../solicitudes/usar-aprobacion-requerida';
 import { datosDeTransferencia, edicionDe, type EdicionDeTransferencia } from './edicion-de-transferencia';
 
-/** La ventana de registrar una transferencia entre cuentas propias: abrirla y guardarla. */
+/** La ventana de registrar una transferencia entre cuentas propias: abrirla y guardarla (o enviarla como solicitud si pide aprobación). */
 export function usarFormularioDeTransferencia(alGuardar: () => Promise<void>) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
@@ -15,12 +17,19 @@ export function usarFormularioDeTransferencia(alGuardar: () => Promise<void>) {
     errores.value = {};
   }
 
+  const { requerida, registrar, solicitar } = usarAprobacionRequerida({
+    edicion,
+    enviar,
+    datos: () => solicitudDeTransferencia(edicion.value),
+    alTerminar: alGuardar,
+  });
+
   async function guardar(): Promise<void> {
-    if (!(await enviar(() => apiTransferencias.crear(datosDeTransferencia(edicion.value))))) return;
+    if (!(await registrar(() => apiTransferencias.crear(datosDeTransferencia(edicion.value))))) return;
     avisos.exito('Transferencia registrada.');
     edicion.value.abierta = false;
     await alGuardar();
   }
 
-  return { edicion, enviando, errores, nueva, guardar };
+  return { edicion, enviando, errores, nueva, guardar, requerida, solicitar };
 }

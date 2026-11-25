@@ -62,10 +62,12 @@ const { anulacion, blanqueo, anular, textoDeAnulacion, ayudaDeFecha } = usarBaja
       :opciones-de-cheque="emision.opcionesDeCheque.value"
       :opciones-de-concepto="emision.opcionesDeConcepto.value"
       :sugerencia="emision.sugerencia.value"
+      :aprobacion="emision.requerida.value"
       :errores="emision.errores.value"
       :enviando="emision.enviando.value"
       @cerrar="emision.edicion.value.abierta = false"
       @guardar="emision.guardar"
+      @solicitar="emision.solicitar"
     />
     <VentanaDeMotivo
       v-model:motivo="anulacion.motivo"

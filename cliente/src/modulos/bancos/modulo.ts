@@ -10,6 +10,7 @@ import {
   WalletCards,
 } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_APROBACIONES, RUTAS_DE_APROBACIONES } from './aprobaciones-del-modulo';
 import { ENTRADAS_DE_ADMINISTRACION, RUTAS_DE_ADMINISTRACION } from './administracion-del-modulo';
 import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { NOMBRE_BANCOS, VENTANAS_BANCOS } from './textos';
@@ -125,6 +126,7 @@ export const moduloBancos: DefinicionModuloCliente = {
       component: () => import('./paginas/BandejaDeSinClasificar.vue'),
       meta: { permiso: 'bancos.movimientos.ver', titulo: VENTANAS_BANCOS.sinClasificar.titulo },
     },
+    ...RUTAS_DE_APROBACIONES,
     ...RUTAS_DE_ADMINISTRACION,
     ...RUTAS_DE_REPORTES,
     // generador: rutas
@@ -191,6 +193,7 @@ export const moduloBancos: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'bancos.conciliaciones.ver',
         },
+        ...ENTRADAS_DE_APROBACIONES,
         ...ENTRADAS_DE_REPORTES,
         ...ENTRADAS_DE_ADMINISTRACION,
         // generador: menu
