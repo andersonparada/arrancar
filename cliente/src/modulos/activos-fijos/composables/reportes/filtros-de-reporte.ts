@@ -12,11 +12,10 @@ export interface ContextoDeFiltros {
 function valorInicial(campo: CampoDeFiltro, contexto: ContextoDeFiltros): string {
   if (campo.tipo === 'mes') return rangoInicialDeMeses(contexto.meses)[campo.clave as 'desde' | 'hasta'];
   if (campo.tipo === 'fecha') return rangoDelAnioHasta(contexto.hoy)[campo.clave as 'desde' | 'hasta'];
-  if (campo.clave === 'anio') return contexto.hoy.slice(0, 4);
   return '';
 }
 
-/** Con qué filtros se abre un reporte: lo más útil sin pedir nada (el año en curso, hasta el último cierre). */
+/** Con qué filtros se abre un reporte: lo más útil sin pedir nada (el año en curso, hasta el último cierre; el año fiscal lo decide el servidor según el corte). */
 export function filtrosIniciales(definicion: DefinicionDeReporte, contexto: ContextoDeFiltros): FiltrosDeReporte {
   return Object.fromEntries(definicion.campos.map((campo) => [campo.clave, valorInicial(campo, contexto)]));
 }

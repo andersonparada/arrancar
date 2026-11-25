@@ -42,11 +42,17 @@ describe('filtros de reporte', () => {
 
   it('abre con los meses cerrados y el año en curso', () => {
     expect(filtrosIniciales(depreciacion, contexto)).toEqual({ desde: '2026-01-01', hasta: '2026-03-01', libro: '' });
-    expect(filtrosIniciales(definicionDe('cuadro')!, contexto)).toEqual({ corte: '', anio: '2026' });
+    expect(filtrosIniciales(definicionDe('cuadro')!, contexto)).toEqual({ corte: '', anio: '' });
     expect(filtrosIniciales(definicionDe('movimientos')!, contexto)).toMatchObject({
       desde: '2026-01-01',
       hasta: '2026-11-24',
     });
+  });
+
+  it('deja el año vacío para que el servidor use el del corte (enero de 2027 con el último cierre en 2026)', () => {
+    const inicio = filtrosIniciales(definicionDe('cuadro')!, { meses: ['2026-12-01'], hoy: '2027-02-10' });
+    expect(inicio.anio).toBe('');
+    expect(consultaDeFiltros(inicio)).toEqual({});
   });
 
   it('manda al servidor solo lo que se llenó', () => {

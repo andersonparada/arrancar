@@ -73,7 +73,15 @@ const DEFINICIONES_DE_LIBROS: DefinicionDeReporte[] = [
   {
     ...{ clave: 'cuadro', ruta: 'cuadro-fiscal-y-contable', titulo: 'Cuadro fiscal y contable' },
     descripcion: 'Valor en libros contra valor fiscal por depreciar, con la diferencia temporaria de cada activo.',
-    campos: [CORTE, { clave: 'anio', etiqueta: 'Año', tipo: 'numero', ayuda: 'Para la depreciación fiscal del año.' }],
+    campos: [
+      CORTE,
+      {
+        clave: 'anio',
+        etiqueta: 'Año',
+        tipo: 'numero',
+        ayuda: 'Para la depreciación fiscal del año. Si lo deja vacío, es el año del corte.',
+      },
+    ],
   },
 ];
 

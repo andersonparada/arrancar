@@ -26,7 +26,10 @@ const lineasDelEncabezado = computed(() => [...resultado.value.lineas, ...report
 const sinFilas = computed(() => estaVacio(resultado.value));
 const hayResultado = computed(() => resultado.value.secciones.length > 0);
 const pideMeses = definicion.campos.some((campo) => campo.requerido && campo.tipo === 'mes');
-const sinMesesCerrados = computed(() => pideMeses && catalogos.listo.value && !catalogos.periodos.value.length);
+const mesesSinVer = computed(() => pideMeses && !catalogos.puedeVerMeses);
+const sinMesesCerrados = computed(
+  () => pideMeses && catalogos.puedeVerMeses && catalogos.listo.value && !catalogos.periodos.value.length,
+);
 </script>
 
 <template>
@@ -50,6 +53,12 @@ const sinMesesCerrados = computed(() => pideMeses && catalogos.listo.value && !c
     <p v-if="reporte.errorDelServidor.value" class="text-sm text-red-700 dark:text-red-400" role="alert">
       {{ reporte.errorDelServidor.value }}
     </p>
+    <EstadoVacio
+      v-else-if="mesesSinVer"
+      :icono="FileSearch"
+      titulo="No puede ver la lista de meses cerrados"
+      descripcion="Este reporte se pide por meses y su rol no incluye ver la depreciación. Pida a su administrador el permiso de ver depreciación."
+    />
     <EstadoVacio
       v-else-if="sinMesesCerrados"
       :icono="FileSearch"

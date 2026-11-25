@@ -30,6 +30,7 @@ function cargaSiPuede<T>(permiso: string, obtener: () => Promise<T>, vacio: T) {
 export function usarCatalogosDeReporte() {
   const clases = cargaSiPuede('activos-fijos.clases.ver', () => apiClases.listar(), [] as Clase[]);
   const lugares = cargaSiPuede('activos-fijos.activos.ver', () => apiActivos.ubicaciones(), SIN_UBICACIONES);
+  const puedeVerMeses = usarSesion().puede('activos-fijos.depreciacion.ver');
   const depreciacion = cargaSiPuede('activos-fijos.depreciacion.ver', () => apiDepreciacion.estado(), SIN_DEPRECIACION);
 
   const periodos = computed(() =>
@@ -47,5 +48,5 @@ export function usarCatalogosDeReporte() {
     return campo.opciones ?? [];
   }
 
-  return { periodos, listo, opcionesDe };
+  return { periodos, listo, opcionesDe, puedeVerMeses };
 }
