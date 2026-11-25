@@ -13,7 +13,7 @@ import {
   edicionDeSaldo,
   erroresDeSaldo,
   saldoVacio,
-  vencimientoDelLote,
+  vencimientoPropuesto,
   type EdicionDeSaldo,
 } from './edicion-de-saldo';
 import { MENSAJE_DE_CORREGIR } from './textos-de-saldos';
@@ -43,19 +43,30 @@ function usarCatalogoDeLaVentana(edicion: Ref<EdicionDeSaldo>) {
 
 type Base = ReturnType<typeof usarCatalogoDeLaVentana>;
 
-/** Abrir la ventana vacía o con un renglón, y lo que cambia al elegir otro artículo o escribir un lote. */
-function usarEdicionDelSaldo(edicion: Ref<EdicionDeSaldo>, base: Base, limpiarErrores: () => void) {
-  /** Al escribir el código de un lote que ya existe, se propone su vencimiento. */
+/** Propone el vencimiento de un lote que ya existe y lo quita si el código deja de coincidir. */
+function proponerVencimiento(edicion: Ref<EdicionDeSaldo>, base: Base): () => void {
+  let propuesto = '';
   watch(
     () => edicion.value.loteCodigo,
     (codigo) => {
-      const vence = vencimientoDelLote(base.lotes.value, codigo);
-      if (vence && !edicion.value.loteVencimiento) edicion.value.loteVencimiento = vence;
+      const estado = vencimientoPropuesto(base.lotes.value, codigo, {
+        vencimiento: edicion.value.loteVencimiento,
+        propuesto,
+      });
+      propuesto = estado.propuesto;
+      edicion.value.loteVencimiento = estado.vencimiento;
     },
   );
+  return () => (propuesto = '');
+}
+
+/** Abrir la ventana vacía o con un renglón, y lo que cambia al elegir otro artículo o escribir un lote. */
+function usarEdicionDelSaldo(edicion: Ref<EdicionDeSaldo>, base: Base, limpiarErrores: () => void) {
+  const olvidarPropuesta = proponerVencimiento(edicion, base);
 
   function abrirNuevo(bodegaId: string | null = base.bodegaUnica.value): void {
     limpiarErrores();
+    olvidarPropuesta();
     edicion.value = { ...saldoVacio(bodegaId), abierta: true };
   }
 
@@ -69,6 +80,7 @@ function usarEdicionDelSaldo(edicion: Ref<EdicionDeSaldo>, base: Base, limpiarEr
   /** Cambiar de artículo borra lo que dependía del anterior: unidad y lote. */
   function elegirArticulo(articuloId: string | null | undefined): void {
     const actual = edicion.value;
+    olvidarPropuesta();
     edicion.value = { ...actual, articuloId: articuloId ?? null, unidadId: null, loteCodigo: '', loteVencimiento: '' };
     void base.catalogo.cargarDetalle(articuloId ?? null);
   }

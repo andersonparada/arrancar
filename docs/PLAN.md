@@ -4895,3 +4895,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la ayuda fija de que lo permanente va a los saldos iniciales de Activos fijos. **Pendiente:** el aviso con el monto del umbral de
   capitalización (AFI-9, necesita la orden de Activos fijos) y la pregunta del contador sobre la plantilla oficial (INV-P14) no
   afecta a esta pantalla. Pruebas: `edicion-de-saldo`, `agrupar-saldos` y `textos-de-saldos` (21 pruebas nuevas).
+- **2026-11-24 — Inventarios, INV-7c, corrección de revisión:** el vencimiento propuesto para un lote existente se quita cuando el código deja de coincidir (L-1 / L-12); lo que escribe la persona no se toca. Lógica pura `vencimientoPropuesto` con 2 pruebas nuevas en `edicion-de-saldo.prueba.ts`.

@@ -113,6 +113,23 @@ export function vencimientoDelLote(
   return lotes.find((lote) => lote.codigo.toUpperCase() === buscado)?.fechaDeVencimiento ?? null;
 }
 
+/**
+ * Qué vencimiento queda al cambiar el código del lote. Si el código coincide con un lote que existe, se propone su
+ * vencimiento (solo si el campo está vacío o aún tiene lo propuesto antes). Si deja de coincidir, se quita lo que
+ * se había propuesto; lo que escribió la persona nunca se toca.
+ */
+export function vencimientoPropuesto(
+  lotes: { codigo: string; fechaDeVencimiento: string | null }[],
+  codigo: string,
+  estado: { vencimiento: string; propuesto: string },
+): { vencimiento: string; propuesto: string } {
+  const vence = vencimientoDelLote(lotes, codigo) ?? '';
+  const sigueSiendoPropuesto = estado.vencimiento === estado.propuesto;
+  if (vence && (!estado.vencimiento || sigueSiendoPropuesto)) return { vencimiento: vence, propuesto: vence };
+  if (!vence && estado.propuesto && sigueSiendoPropuesto) return { vencimiento: '', propuesto: '' };
+  return estado;
+}
+
 /** La ayuda de un artículo según su tipo: lo que parece de uso permanente va a Activos fijos (§8). */
 export function ayudaDeTipo(tipo: string | null): string | null {
   if (tipo !== 'repuestos' && tipo !== 'suministros') return null;

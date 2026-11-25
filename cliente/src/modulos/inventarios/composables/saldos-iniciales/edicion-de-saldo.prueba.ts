@@ -6,6 +6,7 @@ import {
   erroresDeSaldo,
   saldoVacio,
   vencimientoDelLote,
+  vencimientoPropuesto,
 } from './edicion-de-saldo';
 import { saldoDePrueba } from './saldos-de-prueba.soporte';
 
@@ -69,6 +70,21 @@ describe('edición de un renglón de saldo inicial', () => {
     expect(vencimientoDelLote(lotes, ' l-1 ')).toBe('2027-03-01');
     expect(vencimientoDelLote(lotes, 'L-2')).toBeNull();
     expect(vencimientoDelLote(lotes, '')).toBeNull();
+  });
+
+  it('quita el vencimiento propuesto cuando el código deja de coincidir (L-1 / L-12)', () => {
+    const lotes = [{ codigo: 'L-1', fechaDeVencimiento: '2027-03-01' }];
+    let estado = vencimientoPropuesto(lotes, 'L-1', { vencimiento: '', propuesto: '' });
+    expect(estado).toEqual({ vencimiento: '2027-03-01', propuesto: '2027-03-01' });
+    estado = vencimientoPropuesto(lotes, 'L-12', estado);
+    expect(estado).toEqual({ vencimiento: '', propuesto: '' });
+  });
+
+  it('no toca el vencimiento que escribió la persona', () => {
+    const lotes = [{ codigo: 'L-1', fechaDeVencimiento: '2027-03-01' }];
+    const escrito = { vencimiento: '2028-01-01', propuesto: '' };
+    expect(vencimientoPropuesto(lotes, 'L-1', escrito)).toEqual(escrito);
+    expect(vencimientoPropuesto(lotes, 'L-12', escrito)).toEqual(escrito);
   });
 
   it('avisa de Activos fijos solo en repuestos y suministros', () => {
