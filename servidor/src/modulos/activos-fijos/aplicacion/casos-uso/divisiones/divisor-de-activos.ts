@@ -111,6 +111,7 @@ export class DivisorDeActivos {
     await repositorio.agregar(nuevo);
     await divisiones.agregar(division);
     const nuevos = costosDeDivision({
+      documentadoQueSeVaCentavos: await this.documentadoQueSeVa(origen.id.valor, repartidas),
       empresaId: origen.instantanea().empresaId,
       divisionId: id.valor,
       activoOrigenId: origen.id.valor,
@@ -121,6 +122,17 @@ export class DivisorDeActivos {
     });
     await costos.agregarVarios(nuevos);
     if (preparada.conLibros) await this.guardarTramos({ origen, nuevo, division, repartidas, preparada });
+  }
+
+  /** La parte de lo respaldado con documento que le toca al activo nuevo, en la misma proporción que su costo. */
+  private async documentadoQueSeVa(origenId: string, repartidas: CifrasRepartidas): Promise<number> {
+    const vigentes = (await this.dependencias.costos.vigentesDeActivo(origenId)).map((costo) => costo.instantanea());
+    const documentado = vigentes
+      .filter((costo) => costo.documentoDeCompraId !== null || costo.documentoDeSoporte !== null)
+      .reduce((suma, costo) => suma + costo.montoCentavos, 0);
+    const { nuevo, origen } = repartidas;
+    const total = nuevo.costoQueAplicaCentavos + origen.costoQueAplicaCentavos;
+    return total > 0 ? Math.round((Math.max(0, documentado) * nuevo.costoQueAplicaCentavos) / total) : 0;
   }
 
   private async guardarTramos({ origen, nuevo, division, repartidas, preparada }: PartesPorGuardar): Promise<void> {

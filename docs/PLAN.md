@@ -5278,4 +5278,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `traslado_invalido` o `baja_invalida`. Puerto `SeparadorDePartes` con `SeparadorDePartesDeActivo` (usa `DivisorDeActivos` y audita
   `ajustar` en las divisiones); basta el permiso de la acción. Sin migración. Pendiente de decisión: la división de un traslado
   parcial no se puede anular después (la regla de AFI-5 cuenta el traslado del activo nuevo aunque esté anulado). Faltan las
-  pantallas (AFI-6c).
+  pantallas (AFI-6c). Corrección: la división reparte también lo respaldado con documento (costo `division_cedida` y
+  `division_recibida` con soporte «Respaldo heredado…», en proporción al costo), para que la venta parcial de un bien de control sin
+  contabilidad completa lleve su costo fiscal documentado y el resto conserve lo que queda. Por validar con contador-guatemala.
