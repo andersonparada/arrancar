@@ -7,8 +7,9 @@ import { cheques } from './cheques.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioChequesDrizzle implements RepositorioCheques {
+  /** Bloquea el cheque hasta el final de la transacción: dos emisiones del mismo cheque no se cruzan. */
   async buscar(id: ChequeId): Promise<Cheque | null> {
-    const [fila] = await transaccionEnCurso().select().from(cheques).where(eq(cheques.id, id.valor));
+    const [fila] = await transaccionEnCurso().select().from(cheques).where(eq(cheques.id, id.valor)).for('update');
     return fila ? mapeadorDeCheque.aEntidad(fila) : null;
   }
 

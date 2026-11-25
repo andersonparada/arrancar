@@ -92,4 +92,9 @@ export const sinLaReferenciaDelBanco = and(
   sql`${solicitudes.tipo} <> 'cheque'`,
   sql`${solicitudes.ejecutadaEn} is null`,
   isNotNull(solicitudes.resueltaEn),
+  // Si lo ejecutado ya se anuló o se revirtió, ya no hay referencia que registrar.
+  sql`not exists (select 1 from ${movimientos} where ${movimientos.id} = ${solicitudes.movimientoId}
+    and (${movimientos.anuladoEn} is not null or ${movimientos.revertidoEn} is not null))`,
+  sql`not exists (select 1 from ${transferencias} where ${transferencias.id} = ${solicitudes.transferenciaId}
+    and ${transferencias.anuladaEn} is not null)`,
 );

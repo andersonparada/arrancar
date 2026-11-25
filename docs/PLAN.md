@@ -4922,3 +4922,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   activos de la empresa con el permiso (rol, acceso total o directo), sin el solicitante ni el superacceso. Sin migración.
   Queda: AB-4 (orden `evaluar_aprobacion`), AB-5 (cliente), AB-6 (firmas del comprobante) y AB-7. Pendiente de decidir: una
   nota cuyo concepto pide datos de intereses no puede aprobarse (la solicitud no los guarda).
+  Correcciones de revisión: el siguiente cheque de la chequera se bloquea (`for update skip locked`) y `buscar` del cheque
+  también, así dos aprobaciones a la vez no emiten el mismo cheque; lo anulado o revertido ya no cuenta como «sin referencia».
