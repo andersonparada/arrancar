@@ -83,18 +83,22 @@ export async function quitarLosUsosDelContrato(
 ): Promise<void> {
   for (const uso of await usosDelContrato(dependencias, contratoId)) {
     const parcela = await parcelaExistente(dependencias.repositorio, uso.parcelaId);
-    if (uso.hasta === null) {
-      await dependencias.avisos.porCerrarUso(operador, {
-        parcelaId: uso.parcelaId,
-        usoId: uso.id,
-        uso: uso.uso,
-        hasta: sumarDias(uso.desde, -1),
-      });
-    }
-    const entidad = await dependencias.usos.buscar(Identificador.desde(uso.id));
-    if (!entidad) continue;
-    await dependencias.usos.eliminar(entidad);
+    if (!(await quitarUnUso(dependencias, operador, uso))) continue;
     const cambio = { usoAnterior: uso.uso, usoNuevo: null, desde: uso.desde };
     await publicarCambioDeUso(dependencias, operador, { parcela, cambio });
   }
+}
+
+/** Pregunta a los módulos de rubro si es el vigente, lo elimina y lo deja en la auditoría como estaba. */
+async function quitarUnUso(dependencias: DependenciasDeContratos, operador: Operador, uso: UsoDto): Promise<boolean> {
+  if (uso.hasta === null) {
+    const hasta = sumarDias(uso.desde, -1);
+    await dependencias.avisos.porCerrarUso(operador, { parcelaId: uso.parcelaId, usoId: uso.id, uso: uso.uso, hasta });
+  }
+  const entidad = await dependencias.usos.buscar(Identificador.desde(uso.id));
+  if (!entidad) return false;
+  await dependencias.usos.eliminar(entidad);
+  const auditoria = { recurso: 'parcelas.usos', registroId: uso.id, accion: 'eliminar' as const, anterior: uso };
+  await dependencias.auditoria.registrar(auditoria);
+  return true;
 }

@@ -36,7 +36,7 @@ describe('editar un contrato', () => {
     await expect(otraClase).rejects.toThrow(CambioDeLocalidadOClaseDeContrato);
     await casos.terminar.ejecutar(operador, {
       contratoId: id,
-      solicitud: { fecha: '2026-03-31', motivo: 'Acuerdo', cerrarUsoCedido: true },
+      solicitud: { fecha: '2026-03-31', motivo: 'Acuerdo' },
     });
     const terminado = casos.editar.ejecutar(operador, { contratoId: id, solicitud: contrato(base) });
 
@@ -89,7 +89,7 @@ describe('terminar, anular y eliminar', () => {
     const { id } = await casos.registrar.ejecutar(operador, contrato(base));
     const ficha = await casos.terminar.ejecutar(operador, {
       contratoId: id,
-      solicitud: { fecha: '2026-05-31', motivo: 'Venta de la finca', cerrarUsoCedido: true },
+      solicitud: { fecha: '2026-05-31', motivo: 'Venta de la finca' },
     });
 
     expect(ficha).toMatchObject({ estado: 'terminado', fechaDeTerminacion: '2026-05-31', debeInscribirse: false });
@@ -102,15 +102,15 @@ describe('terminar, anular y eliminar', () => {
     const { id } = await casos.registrar.ejecutar(operador, contrato(base));
     const antes = casos.terminar.ejecutar(operador, {
       contratoId: id,
-      solicitud: { fecha: '2025-12-31', motivo: 'x', cerrarUsoCedido: false },
+      solicitud: { fecha: '2025-12-31', motivo: 'x' },
     });
     await casos.terminar.ejecutar(operador, {
       contratoId: id,
-      solicitud: { fecha: '2026-05-31', motivo: 'Venta', cerrarUsoCedido: false },
+      solicitud: { fecha: '2026-05-31', motivo: 'Venta' },
     });
     const otraVez = casos.terminar.ejecutar(operador, {
       contratoId: id,
-      solicitud: { fecha: '2026-06-30', motivo: 'Venta', cerrarUsoCedido: false },
+      solicitud: { fecha: '2026-06-30', motivo: 'Venta' },
     });
 
     await expect(antes).rejects.toThrow();
@@ -136,7 +136,7 @@ describe('terminar, anular y eliminar', () => {
     );
     await casos.terminar.ejecutar(operador, {
       contratoId: terminado.id,
-      solicitud: { fecha: '2025-06-30', motivo: 'Venta', cerrarUsoCedido: false },
+      solicitud: { fecha: '2025-06-30', motivo: 'Venta' },
     });
     await casos.eliminar.ejecutar(operador, id);
 

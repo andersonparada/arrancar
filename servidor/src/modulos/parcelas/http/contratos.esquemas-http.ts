@@ -89,7 +89,6 @@ export const esquemaContratoEnExcel = z.object({
 export const esquemaTerminacionDeContrato = z.object({
   fecha: fechaObligatoria(),
   motivo: textoObligatorio(300),
-  cerrarUsoCedido: z.boolean().default(true),
 });
 
 export const esquemaAnulacionDeContrato = z.object({ motivo: textoObligatorio(300) });

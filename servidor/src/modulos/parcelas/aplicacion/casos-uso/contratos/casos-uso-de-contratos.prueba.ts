@@ -6,6 +6,8 @@ import {
   ParcelasDeContratoInvalidas,
   RentaIncoherenteConLaClase,
 } from '../../../dominio/errores-de-contrato.js';
+import { UsoDeUnContrato } from '../../../dominio/errores-de-uso.js';
+import { AbrirUso } from '../usos/abrir-uso.js';
 import { armarCasosDeContratos, contrato, operador } from './armar-contratos.soporte.js';
 
 let armado = {} as Awaited<ReturnType<typeof armarCasosDeContratos>>;
@@ -179,7 +181,7 @@ describe('el uso cedido de un contrato otorgado', () => {
     const { id } = await casos.registrar.ejecutar(operador, contrato(base, { lado: 'otorgado' }));
     await casos.terminar.ejecutar(operador, {
       contratoId: id,
-      solicitud: { fecha: '2026-06-30', motivo: 'El arrendatario se fue', cerrarUsoCedido: true },
+      solicitud: { fecha: '2026-06-30', motivo: 'El arrendatario se fue' },
     });
 
     expect((await usos.listar(base.parcelaIds[0]!))[0]).toMatchObject({ hasta: '2026-06-30' });
@@ -191,5 +193,45 @@ describe('el uso cedido de un contrato otorgado', () => {
     await casos.anular.ejecutar(operador, { contratoId: id, solicitud: { motivo: 'Se registró por error' } });
 
     expect(await usos.listar(base.parcelaIds[0]!)).toHaveLength(0);
+  });
+
+  it('al terminar el contrato siempre cierra el uso cedido, así no queda trabado', async () => {
+    const { casos, base, usos } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base, { lado: 'otorgado' }));
+    await casos.terminar.ejecutar(operador, { contratoId: id, solicitud: { fecha: '2026-06-30', motivo: 'Fin' } });
+
+    expect((await usos.listar(base.parcelaIds[0]!))[0]).toMatchObject({ hasta: '2026-06-30', contratoId: id });
+  });
+
+  it('abrir otro uso no cierra a mano el uso cedido de un contrato vigente', async () => {
+    const { casos, base, usos, dependencias } = armado;
+    await casos.registrar.ejecutar(operador, contrato(base, { lado: 'otorgado' }));
+    const solicitud = {
+      uso: 'pastoreo' as const,
+      detalle: null,
+      desde: '2026-03-01',
+      hasta: null,
+      licenciaInab: null,
+      observaciones: null,
+    };
+    const abrir = new AbrirUso(dependencias).ejecutar(operador, { parcelaId: base.parcelaIds[0]!, solicitud });
+
+    await expect(abrir).rejects.toThrow(UsoDeUnContrato);
+    expect((await usos.listar(base.parcelaIds[0]!))[0]).toMatchObject({ hasta: null });
+  });
+
+  it('anular o eliminar el contrato deja cada uso quitado en la auditoría', async () => {
+    const { casos, base, auditoria } = armado;
+    const anulado = await casos.registrar.ejecutar(operador, contrato(base, { lado: 'otorgado' }));
+    await casos.anular.ejecutar(operador, { contratoId: anulado.id, solicitud: { motivo: 'Error' } });
+    const otro = await casos.registrar.ejecutar(operador, contrato(base, { lado: 'otorgado' }));
+    await casos.eliminar.ejecutar(operador, otro.id);
+
+    const quitados = auditoria.entradas.filter(({ recurso }) => recurso === 'parcelas.usos');
+    expect(quitados).toHaveLength(2);
+    expect(quitados[0]).toMatchObject({
+      accion: 'eliminar',
+      anterior: { uso: 'cedida_a_terceros', contratoId: anulado.id },
+    });
   });
 });

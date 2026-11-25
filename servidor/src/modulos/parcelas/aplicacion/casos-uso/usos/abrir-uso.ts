@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { UsoDeUnContrato } from '../../../dominio/errores-de-uso.js';
 import { exigirSinTraslape, usoAnteriorA, usoPorCerrarAlAbrir, vispera } from '../../../dominio/periodos-de-uso.js';
 import { Uso } from '../../../dominio/uso.js';
 import type { FichaDeParcelaDto } from '../../dto/parcela.dto.js';
@@ -24,6 +25,7 @@ export class AbrirUso {
    * @throws RecursoNoEncontrado si la parcela no existe o el operador no la ve.
    * @throws UsoInvalido, UsoOtroSinDetalle o UsoConFechasInvertidas si el período no sirve.
    * @throws UsosTraslapados si choca con otro período de la parcela.
+   * @throws UsoDeUnContrato si el vigente por cerrar lo abrió un contrato otorgado.
    * @throws ErrorEsperado de un módulo de rubro si no deja cerrar el uso vigente.
    */
   ejecutar(operador: Operador, { parcelaId, solicitud, contratoId }: AperturaDeUso): Promise<FichaDeParcelaDto> {
@@ -34,6 +36,7 @@ export class AbrirUso {
       const nuevo = Uso.abrir({ empresaId: Identificador.desde(operador.empresaId), parcelaId, contratoId }, solicitud);
       const { desde, hasta, uso } = nuevo.instantanea();
       const aCerrar = usoPorCerrarAlAbrir({ desde, hasta }, existentes);
+      if (aCerrar && aCerrar.contratoId !== null) throw new UsoDeUnContrato();
       const quedan = existentes.filter(({ id }) => id !== aCerrar?.id);
       exigirSinTraslape({ id: nuevo.id.valor, desde, hasta }, quedan);
       if (aCerrar)

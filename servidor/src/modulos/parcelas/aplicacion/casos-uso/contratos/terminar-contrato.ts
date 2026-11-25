@@ -14,8 +14,8 @@ export class TerminarContrato {
   constructor(private readonly dependencias: DependenciasDeContratos) {}
 
   /**
-   * Termina un contrato vigente en la fecha dada, con su motivo (queda en la auditoría como estaba). Con
-   * `cerrarUsoCedido` cierra ese día el uso `cedida_a_terceros` que abrió, si lo abrió.
+   * Termina un contrato vigente en la fecha dada, con su motivo (queda en la auditoría como estaba). Siempre cierra ese
+   * día el uso `cedida_a_terceros` que abrió, si lo abrió: dejarlo abierto lo trabaría (lo abierto por un contrato no se cierra a mano).
    * @throws RecursoNoEncontrado si no existe o el operador no lo ve.
    * @throws ContratoNoVigente si ya está terminado o anulado.
    * @throws ContratoInvalido si la fecha es anterior al inicio o falta el motivo.
@@ -28,9 +28,7 @@ export class TerminarContrato {
       const anterior = await consultasDeContratos.obtener(contratoId);
       contrato.terminar({ fecha: solicitud.fecha, motivo: solicitud.motivo });
       await contratos.guardar(contrato);
-      if (solicitud.cerrarUsoCedido) {
-        await cerrarLosUsosDelContrato(this.dependencias, operador, { contratoId, hasta: solicitud.fecha });
-      }
+      await cerrarLosUsosDelContrato(this.dependencias, operador, { contratoId, hasta: solicitud.fecha });
       await auditoria.registrar({
         recurso: RECURSO_DE_CONTRATOS,
         registroId: contratoId,

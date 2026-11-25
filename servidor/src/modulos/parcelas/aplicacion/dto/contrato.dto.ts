@@ -82,8 +82,6 @@ export type CambioDeContrato = Omit<SolicitudDeContrato, 'abrirUsoCedido'>;
 export interface SolicitudDeTerminacion {
   fecha: string;
   motivo: string;
-  /** Cierra el uso `cedida_a_terceros` que abrió el contrato. */
-  cerrarUsoCedido: boolean;
 }
 
 export interface SolicitudDeAnulacionDeContrato {
