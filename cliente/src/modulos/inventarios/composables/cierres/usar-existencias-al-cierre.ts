@@ -6,7 +6,7 @@ import { agruparPorTipo, bodegasDeLaFoto, filtrarExistencias, valorDeLosRenglone
 
 /** La foto de un mes cerrado, con la búsqueda y la bodega que se eligen en pantalla (el servidor ya recortó a su alcance). */
 export function usarExistenciasAlCierre(periodo: string) {
-  const { datos, cargando } = usarCarga(
+  const { datos, ...carga } = usarCarga(
     () => apiCierres.existencias(periodo),
     [] as ExistenciaAlCierre[],
     'No se pudieron cargar las existencias del cierre.',
@@ -22,7 +22,7 @@ export function usarExistenciasAlCierre(periodo: string) {
   return {
     texto,
     bodegaId,
-    cargando,
+    ...carga,
     total: computed(() => datos.value.length),
     visibles,
     grupos: computed(() => agruparPorTipo(visibles.value)),

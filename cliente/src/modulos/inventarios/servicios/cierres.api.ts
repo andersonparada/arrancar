@@ -43,8 +43,11 @@ export interface Cierre {
   estado: 'cerrado' | 'reabierto';
   cerradoEn: string;
   cerradoPor: string;
+  /** Nulo si no se pudo resolver el nombre del usuario. */
+  cerradoPorNombre: string | null;
   reabiertoEn: string | null;
   reabiertoPor: string | null;
+  reabiertoPorNombre: string | null;
   motivoDeReapertura: string | null;
   metodo: string;
   regimenIsr: string | null;

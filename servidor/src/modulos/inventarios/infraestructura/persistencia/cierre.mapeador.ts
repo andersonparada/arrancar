@@ -7,16 +7,24 @@ import type { existenciasAlCierre } from './existencias-al-cierre.tablas.js';
 
 type FilaDeCierre = typeof cierres.$inferSelect;
 
+/** Los nombres de quien cerró y de quien reabrió el mes (nulos si no hay a quién nombrar). */
+export interface NombresDelCierre {
+  cerro: string | null;
+  reabrio: string | null;
+}
+
 /** Traduce entre las filas (montos con decimales) y los cierres y renglones del dominio (enteros). */
 export const mapeadorDeCierre = {
-  aCierre(fila: FilaDeCierre): CierreGuardado {
+  aCierre(fila: FilaDeCierre, nombres: NombresDelCierre = { cerro: null, reabrio: null }): CierreGuardado {
     return {
       periodo: fila.periodo,
       estado: fila.estado,
       cerradoEn: fila.cerradoEn,
       cerradoPor: fila.cerradoPor,
+      cerradoPorNombre: nombres.cerro,
       reabiertoEn: fila.reabiertoEn,
       reabiertoPor: fila.reabiertoPor,
+      reabiertoPorNombre: nombres.reabrio,
       motivoDeReapertura: fila.motivoDeReapertura,
       metodo: fila.metodo,
       regimenIsr: fila.regimenIsr,

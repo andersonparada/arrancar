@@ -75,6 +75,10 @@ export const textoDeReapertura = (periodo: string): string =>
 
 const etiquetaDelMetodo = (metodo: string): string => (ETIQUETAS_DE_METODO as Record<string, string>)[metodo] ?? metodo;
 
+/** «fecha por Nombre»; si no se conoce el nombre, solo la fecha (nunca el id interno del usuario). */
+const conAutor = (fecha: string | null, nombre: string | null): string =>
+  nombre ? `${formatearFechaHora(fecha)} por ${nombre}` : formatearFechaHora(fecha);
+
 function detallesDeValor(cierre: Cierre): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [];
   if (cierre.valorTotal !== null) {
@@ -91,10 +95,10 @@ export function detallesDeCierre(cierre: Cierre): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     ...detallesDeValor(cierre),
     { etiqueta: 'Método de costeo', valor: etiquetaDelMetodo(cierre.metodo) },
-    { etiqueta: 'Cerrado', valor: `${formatearFechaHora(cierre.cerradoEn)} por ${cierre.cerradoPor}` },
+    { etiqueta: 'Cerrado', valor: conAutor(cierre.cerradoEn, cierre.cerradoPorNombre) },
   ];
   if (cierre.estado !== 'reabierto') return detalles;
-  const reabierto = `${formatearFechaHora(cierre.reabiertoEn)} por ${formatearTexto(cierre.reabiertoPor)}`;
+  const reabierto = conAutor(cierre.reabiertoEn, cierre.reabiertoPorNombre);
   return [
     ...detalles,
     { etiqueta: 'Reabierto', valor: reabierto },

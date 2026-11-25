@@ -12,6 +12,7 @@ export function usarCierreDeInventario() {
   const {
     datos: estado,
     cargando,
+    fallo,
     cargar,
   } = usarCarga(() => apiCierres.estado(), SIN_CIERRES, 'No se pudo cargar el cierre de inventario.');
   const cierres = computed(() => cierresRecientesPrimero(estado.value.cierres));
@@ -19,5 +20,5 @@ export function usarCierreDeInventario() {
   const revision = usarRevisionDelMes(cargar);
   const reapertura = usarReaperturaDelMes(cargar);
 
-  return { estado, cierres, reabrible, cargando, revision, reapertura };
+  return { estado, cierres, reabrible, cargando, fallo, cargar, revision, reapertura };
 }

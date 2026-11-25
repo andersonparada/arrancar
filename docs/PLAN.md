@@ -4888,3 +4888,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cierres-del-modulo.ts` (rutas y menú aparte porque `modulo.ts` llegó al límite de 200 líneas). 20 pruebas nuevas de lógica pura.
   **Pendiente:** el DTO de existencias al cierre no trae el nombre de la unidad base ni la clase de la SAT (INV-P14 = c: el bloque «Sin clase de la SAT»
   entra con los reportes); los avisos de ajustes, conteos y deterioros llegan con INV-9, INV-10 e INV-12 y la pantalla los muestra sola.
+- **2026-11-24 — INV-8c, correcciones de la revisión.** (1) `CierreDto` trae `cerradoPorNombre` y `reabiertoPorNombre` (join a `core.usuarios` en
+  `RepositorioDeCierresDrizzle`, nulos si no se resuelven); la tarjeta muestra «por <nombre>» y, sin nombre, solo la fecha, nunca el id. (2) `usarCarga`
+  expone `fallo`; Cierre de inventario y Existencias al cierre muestran un estado de error con «Reintentar» en vez de «sin existencias» o «no hay mes por cerrar».
+  **Pendiente:** Depreciación de activos fijos tiene el mismo defecto del id en «Cerrado por» (`cerradoPor`/`reabiertoPor`); no se tocó aquí.

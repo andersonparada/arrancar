@@ -31,8 +31,10 @@ export interface CierreDto {
   estado: 'cerrado' | 'reabierto';
   cerradoEn: string;
   cerradoPor: string;
+  cerradoPorNombre: string | null;
   reabiertoEn: string | null;
   reabiertoPor: string | null;
+  reabiertoPorNombre: string | null;
   motivoDeReapertura: string | null;
   metodo: string;
   regimenIsr: string | null;

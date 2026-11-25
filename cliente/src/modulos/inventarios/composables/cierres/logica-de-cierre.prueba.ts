@@ -19,9 +19,11 @@ const cierre = (periodo: string, estado: Cierre['estado'] = 'cerrado', cambios: 
   periodo,
   estado,
   cerradoEn: '2026-04-02T15:00:00.000Z',
-  cerradoPor: 'Ana',
+  cerradoPor: '3f2a9c1e-0000-4000-8000-000000000001',
+  cerradoPorNombre: 'Ana',
   reabiertoEn: null,
   reabiertoPor: null,
+  reabiertoPorNombre: null,
   motivoDeReapertura: null,
   metodo: 'peps',
   regimenIsr: null,
@@ -71,7 +73,11 @@ describe('datos de la tarjeta', () => {
 
   it('muestra la reapertura solo en los meses reabiertos', () => {
     expect(etiquetas(cierre('2026-01-01'))).not.toContain('Reabierto');
-    const reabierto = cierre('2026-01-01', 'reabierto', { reabiertoPor: 'Luis', motivoDeReapertura: 'Error' });
+    const reabierto = cierre('2026-01-01', 'reabierto', {
+      reabiertoPor: 'id-de-luis',
+      reabiertoPorNombre: 'Luis',
+      motivoDeReapertura: 'Error',
+    });
     expect(etiquetas(reabierto)).toContain('Motivo de la reapertura');
   });
 
@@ -80,6 +86,23 @@ describe('datos de la tarjeta', () => {
     expect(etiquetas(cierre('2026-01-01', 'cerrado', { valorTotal: null }))).not.toContain('Valor del inventario');
     const sinConteo = cierre('2026-01-01', 'cerrado', { articulosConExistencia: null });
     expect(etiquetas(sinConteo)).not.toContain('Artículos con existencia');
+  });
+
+  it('muestra quién cerró y quién reabrió por su nombre, nunca por su id', () => {
+    const reabierto = cierre('2026-01-01', 'reabierto', { reabiertoPor: 'id-de-luis', reabiertoPorNombre: 'Luis' });
+    const valor = (etiqueta: string) => detallesDeCierre(reabierto).find((d) => d.etiqueta === etiqueta)?.valor;
+
+    expect(valor('Cerrado')).toMatch(/ por Ana$/);
+    expect(valor('Reabierto')).toMatch(/ por Luis$/);
+    expect(JSON.stringify(detallesDeCierre(reabierto))).not.toContain('3f2a9c1e');
+  });
+
+  it('si no se conoce el nombre, muestra solo la fecha', () => {
+    const sinNombre = cierre('2026-01-01', 'cerrado', { cerradoPorNombre: null });
+    const cerrado = detallesDeCierre(sinNombre).find((d) => d.etiqueta === 'Cerrado');
+
+    expect(cerrado?.valor).not.toContain(' por ');
+    expect(cerrado?.valor).not.toContain('3f2a9c1e');
   });
 
   it('nombra el método de costeo en español', () => {

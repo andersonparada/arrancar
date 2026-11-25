@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarCheck, CalendarClock } from 'lucide-vue-next';
+import { CalendarCheck, CalendarClock, TriangleAlert } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -14,7 +14,7 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 
 const ventana = VENTANAS_INVENTARIOS.cierres;
 const router = useRouter();
-const { estado, cierres, reabrible, cargando, revision, reapertura } = usarCierreDeInventario();
+const { estado, cierres, reabrible, cargando, fallo, cargar, revision, reapertura } = usarCierreDeInventario();
 const verExistencias = (periodo: string) =>
   router.push({ name: 'inventarios.cierres.existencias', params: { periodo } });
 </script>
@@ -24,6 +24,15 @@ const verExistencias = (periodo: string) =>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" />
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
+    <EstadoVacio
+      v-else-if="fallo"
+      :icono="TriangleAlert"
+      titulo="No se pudo cargar el cierre de inventario"
+      descripcion="No sabemos todavía qué meses están cerrados. Vuelva a intentarlo."
+      role="alert"
+    >
+      <BotonBase variante="secundario" @click="cargar">Reintentar</BotonBase>
+    </EstadoVacio>
     <template v-else>
       <TarjetaBase v-if="estado.siguienteMes" class="flex flex-wrap items-center justify-between gap-3">
         <div>

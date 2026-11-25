@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Inbox } from 'lucide-vue-next';
+import { Inbox, TriangleAlert } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -11,7 +12,7 @@ import { usarExistenciasAlCierre } from '../composables/cierres/usar-existencias
 
 const props = defineProps<{ periodo: string }>();
 
-const { texto, bodegaId, cargando, total, visibles, grupos, valor, opcionesDeBodegas, hayBodegas } =
+const { texto, bodegaId, cargando, fallo, cargar, total, visibles, grupos, valor, opcionesDeBodegas, hayBodegas } =
   usarExistenciasAlCierre(props.periodo);
 const volver = { texto: 'Volver a Cierre de inventario', ruta: { name: 'inventarios.cierres' } };
 </script>
@@ -25,6 +26,15 @@ const volver = { texto: 'Volver a Cierre de inventario', ruta: { name: 'inventar
     />
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
+    <EstadoVacio
+      v-else-if="fallo"
+      :icono="TriangleAlert"
+      titulo="No se pudieron cargar las existencias"
+      descripcion="Es posible que el mes se haya reabierto o que todavía no se haya cerrado. Vuelva a intentarlo o regrese a la lista de cierres."
+      role="alert"
+    >
+      <BotonBase variante="secundario" @click="cargar">Reintentar</BotonBase>
+    </EstadoVacio>
     <EstadoVacio
       v-else-if="!total"
       :icono="Inbox"
