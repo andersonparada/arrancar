@@ -128,6 +128,13 @@ describe('AprobarAjuste: reglas de la aprobación', () => {
     expect((await e.aprobarAjuste(registrado.id, e.operador)).estado).toBe('aprobado');
   });
 
+  it('con la aprobación apagada, quien registró sí aprueba lo suyo', async () => {
+    const registrado = await e.registrarAjuste([e.linea('-10')]);
+    e.politica.politica.requiereAprobacion = false;
+
+    expect((await e.aprobarAjuste(registrado.id, e.operador)).estado).toBe('aprobado');
+  });
+
   it('no aprueba dos veces ni uno que no existe, y toma la fila del ajuste', async () => {
     const registrado = await e.registrarAjuste([e.linea('-10')]);
     await e.aprobarAjuste(registrado.id);

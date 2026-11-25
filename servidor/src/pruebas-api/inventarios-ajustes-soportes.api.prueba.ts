@@ -8,7 +8,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { AJUSTES, aprobarAjuste, registrarAjuste } from './soporte/escenario-de-ajustes.js';
+import { AJUSTES, aprobarAjuste, fijarVariable, registrarAjuste } from './soporte/escenario-de-ajustes.js';
 import { entrada, prepararKardex, type EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearArchivoDeTexto, crearImagenPng } from './soporte/imagenes.js';
@@ -61,6 +61,21 @@ beforeAll(async () => {
 
 afterAll(async () => {
   expect(await cuadreDelKardex(e.cuenta.empresaId)).toEqual([]);
+});
+
+describe('con la aprobación apagada', () => {
+  it('quien registró el faltante exceptuado lo aprueba él mismo al subir el soporte', async () => {
+    await fijarVariable(entorno, e, { clave: 'inventarios.ajustes.requiere_aprobacion', valor: false });
+    const { ajusteId, lineaId } = await faltanteConDenuncia();
+    await fijarVariable(entorno, e, { clave: 'inventarios.ajustes.requiere_aprobacion', valor: false });
+    await propietario().subirImagen('POST', rutaDelSoporte(ajusteId, lineaId), await crearImagenPng(80, 60));
+
+    const aprobado = await aprobarAjuste(propietario(), ajusteId);
+    await fijarVariable(entorno, e, { clave: 'inventarios.ajustes.requiere_aprobacion', valor: null });
+
+    expect(aprobado.estado, JSON.stringify(aprobado.cuerpo)).toBe(200);
+    expect(aprobado.cuerpo.estado).toBe('aprobado');
+  });
 });
 
 describe('subir y abrir el soporte', () => {

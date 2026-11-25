@@ -23,7 +23,7 @@ export class AprobarAjuste {
 
   /**
    * Aprueba un ajuste por aprobar (§6.9, `ajustes.aprobar`): crea su documento del kardex y publica `ajuste_aprobado`
-   * al confirmar. Con `aprobar_lo_propio = false`, quien lo registró no lo aprueba.
+   * al confirmar. Con `aprobar_lo_propio = false`, quien lo registró no lo aprueba, salvo que la empresa apague la aprobación (§6.9).
    * @throws RecursoNoEncontrado si no existe o no se ve su bodega.
    * @throws AjusteNoPorAprobar, AprobarLoPropio, MesCerrado, ExistenciaNegativa, CostoManualRequerido.
    */
@@ -32,8 +32,12 @@ export class AprobarAjuste {
     const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
       const ajuste = await buscarBloqueando(this.dependencias, ajusteId);
       exigirPorAprobar(ajuste.estado);
-      const { aprobarLoPropio } = await politica.paraEmpresa(operador);
-      exigirOtroAprobador({ creadoPor: ajuste.creadoPor, aprobador: operador.usuarioId, permitido: aprobarLoPropio });
+      const { aprobarLoPropio, requiereAprobacion } = await politica.paraEmpresa(operador);
+      exigirOtroAprobador({
+        creadoPor: ajuste.creadoPor,
+        aprobador: operador.usuarioId,
+        permitido: aprobarLoPropio || !requiereAprobacion,
+      });
       const aprobado = await this.aprobador.aprobar(operador, ajuste);
       const dto = await consultasDeAjustes.obtener(ajusteId);
       return { eventos: aprobado.eventos, dto: { ...dto, avisos: aprobado.avisos } };

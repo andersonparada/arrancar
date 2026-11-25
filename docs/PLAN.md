@@ -3863,6 +3863,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ya no se aprueba al registrar un ajuste con un faltante de causa exceptuada (perecedero, caso fortuito, robo): como el archivo del
   soporte se sube después, queda `por_aprobar` hasta tenerlo y se aprueba con el soporte, y así no viaja con `requiere_factura`
   falso. **Decisión provisional por la más simple (el arquitecto no estaba disponible); confirmar con él.**
+  (3) Con la aprobación apagada, `AprobarAjuste` deja aprobar lo propio (`permitido = aprobarLoPropio || !requiereAprobacion`), para que
+  el faltante exceptuado no quede atascado en `por_aprobar` (§6.9). **Pendiente de decisión del arquitecto:** la FEL del faltante de
+  un ajuste sin causa exceptuada (§0, §10.2, §13). Hoy el check `documentos_fel_de_salida_especial` solo la admite en la clase
+  `salida_especial` y no hay caso de uso ni ruta `PUT …/fel` para un ajuste; el reporte de ajustes de INV-13 no podrá distinguir
+  «FEL anotada» de «pendiente» hasta que se defina dónde se guarda (en el ajuste o en la línea) y su permiso.
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de
