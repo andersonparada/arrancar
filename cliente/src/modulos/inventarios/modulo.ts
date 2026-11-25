@@ -4,6 +4,7 @@ import { NOMBRE_INVENTARIOS } from './textos';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
 import { Boxes } from 'lucide-vue-next';
+import { entradasDeMenuDeDeterioros, rutasDeDeterioros } from './deterioros';
 import { Package } from 'lucide-vue-next';
 // generador: importaciones
 
@@ -125,6 +126,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
       component: () => import('./paginas/PorRecibir.vue'),
       meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
     },
+    ...rutasDeDeterioros,
     // generador: rutas
   ],
   menu: [
@@ -189,6 +191,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'inventarios.recepciones.ver',
         },
+        ...entradasDeMenuDeDeterioros,
         // generador: menu
       ],
     },

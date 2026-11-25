@@ -51,6 +51,10 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Por recibir',
     descripcion: 'Compras del Libro de compras que todavía no han entrado a una bodega.',
   },
+  deterioros: {
+    titulo: 'Deterioro',
+    descripcion: 'Estimación al cierre de lo que los artículos valen menos de lo que costaron, y su reversión.',
+  },
   // generador: ventanas
 } as const;
 

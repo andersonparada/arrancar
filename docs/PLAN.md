@@ -5392,3 +5392,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   inactivo solo se rechaza cuando el registro sería un deterioro, no una reversión. Listar y obtener, sin alcance a todas
   las bodegas, devuelven `cantidadEvaluada`, `monto` y `valorNetoRealizableUnitario` en `null` y sin `estimacionVigente`
   (la existencia y el valor son de la empresa entera).
+- **2026-11-25 — INV-12c (pantalla de Deterioro).** Cliente de Inventarios, sección Operación: lista de deterioros y
+  reversiones con filtros (artículo, estado, fechas), ventana «Registrar» (artículo, fecha de cierre propuesta como el último
+  día del mes anterior, cantidad evaluada propuesta con la existencia actual, VNR unitario y motivo; el monto y la clase los
+  calcula el servidor y se informan al guardar con la estimación vigente) y «Anular» con motivo. Sin `costos.ver` no se
+  muestran montos ni VNR; sin alcance total, tampoco la cantidad. No se ofrece escribir el monto a mano (el servidor lo
+  admite): queda para cuando el contador lo pida.
