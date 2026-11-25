@@ -3916,6 +3916,20 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   toma con `clock_timestamp()` ya bajo el candado exclusivo de la bodega y `documentos.anulado_en` también; así un movimiento
   que empezó su transacción antes de abrir el conteo pero se registró después queda después de congelar. Pendiente: sin
   prueba de concurrencia real (solo se revisa el valor por omisión y la hora de congelado).
+- **2026-11-24 — INV-10c (Inventarios, cliente): inventario físico desde el teléfono.** Pantallas `Inventario físico` (lista con
+  filtros y «Abrir inventario físico»), conteo (`/inventarios/conteos/:conteoId`) y acta imprimible; menú de Operación, permisos
+  `conteos.ver|crear|contar|cerrar|anular`. **Pieza compartida con AF-12c** en el core: `LectorDeCodigos.vue`,
+  `usarLectorDeCodigos` y `utilidades/lector-de-codigos.ts` (códigos de barras y QR con la cámara trasera). **Decisión propia:**
+  sin dependencia nueva, solo `BarcodeDetector` del navegador (Chrome y Android); donde no existe (Safari en iPhone, Firefox) o no hay
+  https, la pantalla lo dice y se escribe el código o se usa un lector de mano (que teclea y envía Enter). Lo que Activos fijos
+  decida sobre una librería de respaldo (revisada por `seguridad`) se agrega dentro de `usarLectorDeCodigos` sin tocar las pantallas.
+  **Decisiones de interfaz:** se cuenta a ciegas (mientras está en curso no se ve la existencia esperada ni la diferencia; salen
+  al cerrar y en el acta); un código con varios lotes pide elegir el lote; un código que no está en la lista se envía al servidor
+  para que lo busque (código de barras) y lo agregue con existencia 0; volver a contar avisa que reemplaza lo anterior; cerrar
+  muestra el resumen (contados, sin contar, faltantes, sobrantes, cuadran), exige confirmar los no contados y dice que el ajuste
+  nace por aprobar. Cantidad contada en la unidad base. **Pendiente:** contar en otra unidad de medida; el selector de bodega de
+  «Abrir» necesita `bodegas.ver`; la pantalla de ajustes (enlace desde el cierre) llega con su paso; sin prueba en navegador real
+  de la cámara (la lógica pura tiene pruebas; el acceso a cámara no).
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

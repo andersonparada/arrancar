@@ -5,6 +5,7 @@ import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
 import { Boxes } from 'lucide-vue-next';
 import { Package } from 'lucide-vue-next';
+import { entradaDeMenuDeConteos, rutasDeConteos } from './rutas-de-conteos';
 // generador: importaciones
 
 /** Rutas y menú del módulo Inventarios. Un grupo sin opciones no se muestra. */
@@ -125,6 +126,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
       component: () => import('./paginas/PorRecibir.vue'),
       meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
     },
+    ...rutasDeConteos,
     // generador: rutas
   ],
   menu: [
@@ -189,6 +191,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'inventarios.recepciones.ver',
         },
+        entradaDeMenuDeConteos,
         // generador: menu
       ],
     },

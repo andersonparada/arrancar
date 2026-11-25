@@ -51,6 +51,10 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Por recibir',
     descripcion: 'Compras del Libro de compras que todavía no han entrado a una bodega.',
   },
+  conteos: {
+    titulo: 'Inventario físico',
+    descripcion: 'Contar lo que hay en una bodega y compararlo con lo que dice el sistema.',
+  },
   // generador: ventanas
 } as const;
 
