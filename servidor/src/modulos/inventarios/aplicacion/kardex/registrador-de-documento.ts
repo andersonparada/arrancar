@@ -51,7 +51,7 @@ export class RegistradorDeDocumento {
 
   constructor(private readonly dependencias: DependenciasDelKardex) {
     this.metodo = new MetodoDeLaEmpresa(dependencias);
-    this.recalculador = new RecalculadorDeArticulo(dependencias.almacen);
+    this.recalculador = new RecalculadorDeArticulo(dependencias.almacen, dependencias.metodos);
   }
 
   /**

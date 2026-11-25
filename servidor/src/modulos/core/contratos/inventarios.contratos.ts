@@ -115,7 +115,8 @@ declare module '../eventos/bus-eventos.js' {
     'inventarios.costo_recalculado': {
       empresaId: string;
       causa: string;
-      documentoId: string;
+      /** El documento que lo causó; nulo en un cambio de método (`causa: 'cambio_de_metodo'`). */
+      documentoId: string | null;
       diferencias: { movimientoId: string; documentoId: string; diferenciaCentavos: number }[];
       repartos: {
         documentoId: string;
@@ -123,6 +124,22 @@ declare module '../eventos/bus-eventos.js' {
         diferenciaAbsorbidoCentavos: number;
         diferenciaAResultadosCentavos: number;
       }[];
+    };
+    /**
+     * La SAT autorizó otro método de costeo (ISR art. 41, V-1). Rige desde `desde` (1 de enero del año siguiente a la
+     * autorización). Sin ajuste de valor (P-1 = a): la existencia pasa con el mismo valor y el contador hace el ajuste
+     * que diga la resolución en Contabilidad. `recalculado` es verdadero si ya había movimientos desde `desde` y se
+     * costearon de nuevo (llegará también `costo_recalculado` si alguna salida cambió).
+     */
+    'inventarios.metodo_cambiado': {
+      empresaId: string;
+      metodoDeCosteoId: string;
+      metodo: 'promedio_ponderado' | 'peps';
+      metodoAnterior: 'promedio_ponderado' | 'peps';
+      desde: string;
+      autorizacionSatNumero: string;
+      autorizacionSatFecha: string;
+      recalculado: boolean;
     };
     /**
      * Se cerró un mes del inventario: sus existencias valuadas quedaron congeladas. Contabilidad puede cuadrar contra

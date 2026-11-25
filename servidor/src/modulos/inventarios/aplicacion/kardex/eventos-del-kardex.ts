@@ -109,7 +109,7 @@ export function eventoDeAnulacion(empresaId: string, documento: DocumentoGuardad
 export function eventoDeRecalculo(datos: {
   empresaId: string;
   causa: string;
-  documentoId: string;
+  documentoId: string | null;
   diferencias: readonly DiferenciaDeSalida[];
   repartos?: readonly DiferenciaDeRepartoGuardado[];
 }): CostoRecalculado | null {

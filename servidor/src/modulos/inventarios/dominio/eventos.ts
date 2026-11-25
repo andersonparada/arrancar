@@ -11,6 +11,7 @@ export type DatosDeAjusteAprobado = EventosDominio['inventarios.ajuste_aprobado'
 export type DatosDeTrasladoRegistrado = EventosDominio['inventarios.traslado_registrado'];
 export type DatosDeDocumentoAnulado = EventosDominio['inventarios.documento_anulado'];
 export type DatosDeCostoRecalculado = EventosDominio['inventarios.costo_recalculado'];
+export type DatosDeMetodoCambiado = EventosDominio['inventarios.metodo_cambiado'];
 export type DatosDeMes = EventosDominio['inventarios.mes_cerrado'];
 export type DatosDeDeterioro = EventosDominio['inventarios.deterioro_registrado'];
 export type DatosDeDeterioroAnulado = EventosDominio['inventarios.deterioro_anulado'];
@@ -92,6 +93,15 @@ export class CostoRecalculado extends EventoDominio<DatosDeCostoRecalculado> {
   readonly nombre = 'inventarios.costo_recalculado';
 
   constructor(datos: DatosDeCostoRecalculado) {
+    super(datos);
+  }
+}
+
+/** La SAT autorizó otro método de costeo (rige desde el 1 de enero siguiente). Se publica tras confirmar. */
+export class MetodoDeCosteoCambiado extends EventoDominio<DatosDeMetodoCambiado> {
+  readonly nombre = 'inventarios.metodo_cambiado';
+
+  constructor(datos: DatosDeMetodoCambiado) {
     super(datos);
   }
 }

@@ -1,4 +1,5 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { CambiarMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/cambiar-metodo-de-costeo.js';
 import { ElegirMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/elegir-metodo-de-costeo.js';
 import { ObtenerPoliticaDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/obtener-politica-de-costeo.js';
 import { sinCorrecciones } from '../aplicacion/casos-uso/ajustes/guardia-de-correcciones.js';
@@ -63,6 +64,7 @@ export function rutasDeMovimientos() {
       kardex: new KardexDelArticulo(dependencias),
       obtenerPolitica: new ObtenerPoliticaDeCosteo(dependencias),
       elegirMetodo: new ElegirMetodoDeCosteo(dependencias),
+      cambiarMetodo: new CambiarMetodoDeCosteo(dependencias),
     }),
   );
 }

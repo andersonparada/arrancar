@@ -16,11 +16,11 @@ import {
   aMovimientosDeCosto,
   type MovimientoDelKardex,
 } from '../../dominio/costeo/movimientos-del-kardex.js';
-import { recalcularPeps } from '../../dominio/costeo/peps.js';
-import { recalcularPromedio } from '../../dominio/costeo/promedio.js';
+import { recalcularPorTramos, type TramoDeMetodo } from '../../dominio/costeo/tramos-de-metodo.js';
 import type { CausaDeRecalculo } from '../../dominio/costeo/recalculo.js';
 import type { Capa, MetodoDeCosteo, ResultadoDeMovimiento } from '../../dominio/costeo/tipos.js';
 import type { AlmacenDelKardex } from '../puertos/almacen-del-kardex.js';
+import type { RepositorioDeMetodos } from '../puertos/repositorio-de-metodos.js';
 
 export type { DiferenciaDeRepartoGuardado, DiferenciaDeSalida };
 
@@ -28,8 +28,10 @@ export interface PedidoDeRecalculo {
   articuloId: string;
   metodo: MetodoDeCosteo;
   causa: CausaDeRecalculo;
-  /** El documento que lo causa: un registro con fecha anterior o una anulación. */
-  documentoCausaId: string;
+  /** El documento que lo causa: un registro con fecha anterior o una anulación (nulo en un cambio de método). */
+  documentoCausaId?: string;
+  /** El cambio de método que lo causa (causa `cambio_de_metodo`). */
+  metodoDeCosteoId?: string;
   /** Los movimientos que este documento acaba de agregar: su costo se calcula por primera vez. */
   movimientosNuevos: ReadonlySet<string>;
 }
@@ -58,12 +60,20 @@ interface Calculado {
  * enteros; en la base solo se escribe lo que cambia.
  */
 export class RecalculadorDeArticulo {
-  constructor(private readonly almacen: AlmacenDelKardex) {}
+  /**
+   * Con `metodos` el recorrido respeta la historia del método de la empresa (un cambio autorizado rige desde su
+   * fecha); sin él, todo el historial va con el `metodo` del pedido.
+   */
+  constructor(
+    private readonly almacen: AlmacenDelKardex,
+    private readonly metodos?: RepositorioDeMetodos,
+  ) {}
 
   async recalcular(pedido: PedidoDeRecalculo): Promise<CambiosDelRecalculo> {
-    const { articuloId, metodo } = pedido;
+    const { articuloId } = pedido;
     const guardados = await this.almacen.movimientosVigentes(articuloId);
-    const { resultados, capas } = this.calcular({ guardados, metodo, articuloId });
+    const tramos = await this.tramosDelMetodo(pedido.metodo);
+    const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
     await this.almacen.actualizarMovimientos(cambiosDelRecorrido(guardados, resultados));
     if (capas) await this.almacen.reemplazarCapas(articuloId, capasDelRecorrido(guardados, resultados, capas));
     await this.almacen.guardarSaldo(articuloId, saldoDelRecorrido(resultados));
@@ -73,20 +83,21 @@ export class RecalculadorDeArticulo {
     return { diferencias, repartos };
   }
 
+  private async tramosDelMetodo(metodo: MetodoDeCosteo): Promise<TramoDeMetodo[]> {
+    const historia = this.metodos ? await this.metodos.listar() : [];
+    if (historia.length < 2) return [{ desde: '0000-01-01', metodo: metodo }];
+    return historia.map((fila) => ({ desde: fila.desde, metodo: fila.metodo }));
+  }
+
   private calcular(datos: {
     guardados: readonly MovimientoDelKardex[];
-    metodo: MetodoDeCosteo;
+    tramos: readonly TramoDeMetodo[];
     articuloId: string;
   }): Calculado {
-    const { guardados, metodo, articuloId } = datos;
+    const { guardados, tramos, articuloId } = datos;
     try {
       verificarCantidadesPorClave(guardados.map(aMovimientoDeCantidad));
-      const entrada = aMovimientosDeCosto(guardados);
-      if (metodo === 'peps') {
-        const { resultados, estado } = recalcularPeps(entrada);
-        return { resultados, capas: estado };
-      }
-      return { resultados: recalcularPromedio(entrada).resultados, capas: null };
+      return recalcularPorTramos(aMovimientosDeCosto(guardados), tramos);
     } catch (error) {
       throw error instanceof ExistenciaNegativa ? error.paraElArticulo(articuloId) : error;
     }
@@ -100,7 +111,8 @@ export class RecalculadorDeArticulo {
     await this.almacen.agregarRecalculo({
       articuloId: pedido.articuloId,
       desdeFecha,
-      documentoCausaId: pedido.documentoCausaId,
+      documentoCausaId: pedido.documentoCausaId ?? null,
+      metodoDeCosteoId: pedido.metodoDeCosteoId ?? null,
       causa: pedido.causa,
       salidasAfectadas: diferencias.length,
       diferenciaDeCosto: suma,

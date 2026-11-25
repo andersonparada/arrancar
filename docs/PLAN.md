@@ -5392,3 +5392,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   inactivo solo se rechaza cuando el registro sería un deterioro, no una reversión. Listar y obtener, sin alcance a todas
   las bodegas, devuelven `cantidadEvaluada`, `monto` y `valorNetoRealizableUnitario` en `null` y sin `estimacionVigente`
   (la existencia y el valor son de la empresa entera).
+- **2026-11-25 — INV-14 (Inventarios, servidor y pantalla): cambio de método con autorización de la SAT.** Caso de uso
+  `CambiarMetodoDeCosteo` (`POST /inventarios/metodo-de-costeo/cambiar`, permiso nuevo `inventarios.metodo-de-costeo.cambiar`).
+  `desde` lo calcula el dominio (`desdeDelCambio`: 1 de enero del año siguiente a la autorización, V-1), nunca llega del cliente;
+  la autorización (número y fecha, no futura) es obligatoria. Con movimientos desde esa fecha exige meses abiertos y costea de
+  nuevo cada artículo (causa `cambio_de_metodo`, fila en `recalculos` con `metodo_de_costeo_id`); con algún mes cerrado responde
+  `cambio_de_metodo_con_meses_cerrados` con la lista de meses por reabrir (puerto `MesesCerrados.cerradosDesde`). Sin ajuste de
+  valor (P-1 = a): la existencia pasa con el mismo valor (promedio a PEPS: una sola capa de apertura al costo promedio, con el id
+  de la última entrada anterior; PEPS a promedio: valor de las capas entre su cantidad) y el aviso de la pantalla remite al
+  contador. Motor: `recalcularPorTramos` (`dominio/costeo/tramos-de-metodo.ts`); `RecalculadorDeArticulo` ahora lee la historia
+  del método, así que todo recálculo (registro con fecha anterior, anulación, saldo inicial) respeta los cambios. Auditoría
+  `cambiar_metodo` con la fila anterior; eventos `inventarios.metodo_cambiado` y `costo_recalculado` (su `documentoId` pasa a
+  poder ser nulo). Pantalla: «Cambiar método» en Política de costeo, con «Rige desde el 1 de enero de AAAA». Pendientes: el archivo
+  adjunto de la autorización (la tabla aún no tiene la columna) y los repartos de costo con entrada anterior al cambio en un
+  tramo de promedio posterior a PEPS (fallan con `factor_inicial_faltante`).

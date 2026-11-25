@@ -26,7 +26,7 @@ export class RetiradorDeSaldos {
   private readonly recalculador: RecalculadorDeArticulo;
 
   constructor(private readonly dependencias: DependenciasDeSaldosIniciales) {
-    this.recalculador = new RecalculadorDeArticulo(dependencias.almacen);
+    this.recalculador = new RecalculadorDeArticulo(dependencias.almacen, dependencias.metodos);
   }
 
   /**

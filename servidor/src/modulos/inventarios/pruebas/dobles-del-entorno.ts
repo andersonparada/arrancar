@@ -27,6 +27,10 @@ export class MesesCerradosFijos implements MesesCerrados {
     return this.cerrados.some((cerrado) => cerrado >= periodo);
   }
 
+  async cerradosDesde(periodo: string): Promise<string[]> {
+    return this.cerrados.filter((cerrado) => cerrado >= periodo).sort();
+  }
+
   async hayAlguno(): Promise<boolean> {
     return this.cerrados.length > 0;
   }

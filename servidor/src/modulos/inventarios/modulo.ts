@@ -16,6 +16,7 @@ import { rutasDeAjustes } from './composicion/ajustes.js';
 import { rutasDeConteos } from './composicion/conteos.js';
 import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
 import { rutasDeDeterioros } from './composicion/deterioros.js';
+import { permisosDeMetodoDeCosteo } from './permisos-de-metodo-de-costeo.js';
 import { permisosDeDeterioros } from './permisos-de-deterioros.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 // generador: importaciones
@@ -73,11 +74,7 @@ export const moduloInventarios: DefinicionModulo = {
       clave: 'inventarios.costos.ver',
       descripcion: 'Ver los costos y valores del inventario (sin este permiso solo ve cantidades)',
     },
-    { clave: 'inventarios.metodo-de-costeo.ver', descripcion: 'Ver la política de costeo del inventario' },
-    {
-      clave: 'inventarios.metodo-de-costeo.elegir',
-      descripcion: 'Elegir el método de costeo antes del primer movimiento',
-    },
+    ...permisosDeMetodoDeCosteo,
     { clave: 'inventarios.entradas.crear', descripcion: 'Registrar entradas manuales de mercadería' },
     { clave: 'inventarios.entradas.anular', descripcion: 'Anular entradas manuales de mercadería' },
     { clave: 'inventarios.salidas.crear', descripcion: 'Registrar salidas de mercadería por consumo' },

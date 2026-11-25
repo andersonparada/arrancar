@@ -53,7 +53,7 @@ export class AnularDocumento {
     private readonly clase: ClaseDeDocumento,
     private readonly guardia: GuardiaDeAnulacion = async () => {},
   ) {
-    this.recalculador = new RecalculadorDeArticulo(dependencias.almacen);
+    this.recalculador = new RecalculadorDeArticulo(dependencias.almacen, dependencias.metodos);
     this.metodo = new MetodoDeLaEmpresa(dependencias);
   }
 

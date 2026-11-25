@@ -123,6 +123,11 @@ export class KardexEnMemoria
     this.recalculos.push(recalculo);
   }
 
+  async articulosConMovimientosDesde(fecha: string): Promise<string[]> {
+    const ids = this.movimientos.filter((m) => m.vigente && m.fecha >= fecha).map((m) => m.articuloId);
+    return [...new Set(ids)].sort();
+  }
+
   // ExistenciasPorBodega
   async mover(cambios: readonly CambioDeExistencia[]): Promise<void> {
     for (const c of cambios) {

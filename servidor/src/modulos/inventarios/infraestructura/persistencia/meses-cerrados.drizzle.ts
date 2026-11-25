@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { MesesCerrados } from '../../aplicacion/puertos/entorno-del-kardex.js';
 import { cierres } from './cierres.tablas.js';
@@ -19,6 +19,16 @@ export class MesesCerradosEnLaBase implements MesesCerrados {
       .where(and(gte(cierres.periodo, periodo), eq(cierres.estado, 'cerrado')))
       .limit(1);
     return fila !== undefined;
+  }
+
+  async cerradosDesde(periodo: string): Promise<string[]> {
+    await this.bloquearElCierre();
+    const filas = await transaccionEnCurso()
+      .select({ periodo: cierres.periodo })
+      .from(cierres)
+      .where(and(gte(cierres.periodo, periodo), eq(cierres.estado, 'cerrado')))
+      .orderBy(asc(cierres.periodo));
+    return filas.map((fila) => fila.periodo);
   }
 
   async hayAlguno(): Promise<boolean> {

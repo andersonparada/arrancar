@@ -41,7 +41,10 @@ export interface NuevoMovimiento {
 export interface NuevoRecalculo {
   articuloId: string;
   desdeFecha: string;
-  documentoCausaId: string;
+  /** Nulo solo en un cambio de método. */
+  documentoCausaId: string | null;
+  /** Solo en un cambio de método. */
+  metodoDeCosteoId?: string | null;
   causa: CausaDeRecalculo;
   salidasAfectadas: number;
   diferenciaDeCosto: bigint;
@@ -77,6 +80,8 @@ export interface AlmacenDelKardex {
   reemplazarCapas(articuloId: string, derivado: DerivadoDePeps): Promise<void>;
   guardarSaldo(articuloId: string, saldo: SaldoDelArticulo): Promise<void>;
   agregarRecalculo(recalculo: NuevoRecalculo): Promise<void>;
+  /** Los artículos con algún movimiento vigente con fecha `>= fecha` (los que un cambio de método obliga a recalcular). */
+  articulosConMovimientosDesde(fecha: string): Promise<string[]>;
 }
 
 export interface DerivadoDePeps {

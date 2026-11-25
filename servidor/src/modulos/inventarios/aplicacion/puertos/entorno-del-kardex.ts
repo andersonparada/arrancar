@@ -18,6 +18,8 @@ export interface CargaInicial {
  */
 export interface MesesCerrados {
   estaCerrado(periodo: string): Promise<boolean>;
+  /** Los períodos (`aaaa-mm-01`) cerrados desde `periodo` en adelante, del más antiguo al más reciente. */
+  cerradosDesde(periodo: string): Promise<string[]>;
   /** Si ya existe algún cierre mensual (con uno, los saldos iniciales y la fecha de inicio ya no se tocan). */
   hayAlguno(): Promise<boolean>;
   /**

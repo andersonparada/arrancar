@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CambioDeMovimiento, SaldoDelArticulo } from '../../dominio/costeo/cambios-del-recorrido.js';
@@ -143,11 +143,21 @@ export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
         articuloId: recalculo.articuloId,
         desdeFecha: recalculo.desdeFecha,
         documentoCausaId: recalculo.documentoCausaId,
+        metodoDeCosteoId: recalculo.metodoDeCosteoId ?? null,
         causa: recalculo.causa,
         salidasAfectadas: recalculo.salidasAfectadas,
         diferenciaDeCosto: deCentavosEnteros(recalculo.diferenciaDeCosto),
         repartosAfectados: recalculo.repartosAfectados ?? 0,
         diferenciaAResultados: deCentavosEnteros(recalculo.diferenciaAResultados ?? 0n),
       });
+  }
+
+  async articulosConMovimientosDesde(fecha: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ articuloId: movimientos.articuloId })
+      .from(movimientos)
+      .where(and(eq(movimientos.vigente, true), gte(movimientos.fecha, fecha)))
+      .orderBy(asc(movimientos.articuloId));
+    return filas.map((fila) => fila.articuloId);
   }
 }

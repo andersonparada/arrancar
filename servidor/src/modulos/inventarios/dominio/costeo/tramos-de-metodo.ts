@@ -1,0 +1,126 @@
+import { ordenarKardex } from './orden.js';
+import { recalcularPeps, saldoDeCapas } from './peps.js';
+import { recalcularPromedio } from './promedio.js';
+import type { Capa, EstadoDePromedio, MetodoDeCosteo, MovimientoDeCosto, ResultadoDeMovimiento } from './tipos.js';
+
+/** El método que rige desde un día (un cambio autorizado por la SAT rige desde un 1 de enero, V-1). */
+export interface TramoDeMetodo {
+  readonly desde: string;
+  readonly metodo: MetodoDeCosteo;
+}
+
+/** Lo que dejó recorrer todo el kardex: lo calculado y, si algún tramo fue PEPS, todas sus capas. */
+export interface RecorridoPorTramos {
+  readonly resultados: readonly ResultadoDeMovimiento[];
+  /** Nulo si ningún tramo usó PEPS. Las capas que pasaron a promedio quedan en cero (sus consumos siguen ahí). */
+  readonly capas: readonly Capa[] | null;
+}
+
+/** Ordena los tramos y junta los vecinos del mismo método: un método repetido no cambia nada. */
+export function normalizarTramos(tramos: readonly TramoDeMetodo[]): TramoDeMetodo[] {
+  const ordenados = [...tramos].sort((a, b) => a.desde.localeCompare(b.desde));
+  return ordenados.filter((tramo, i) => i === 0 || tramo.metodo !== ordenados[i - 1]!.metodo);
+}
+
+const quedaEnCero = (capa: Capa): Capa => ({ ...capa, cantidadRestante: 0n, valorRestante: 0n });
+
+/** El tramo al que pertenece un día: el último que ya empezó (el primero si es anterior a todos). */
+function tramoDe(tramos: readonly TramoDeMetodo[], fecha: string): number {
+  let elegido = 0;
+  tramos.forEach((tramo, i) => {
+    if (tramo.desde <= fecha) elegido = i;
+  });
+  return elegido;
+}
+
+/**
+ * Recorre los movimientos por tramos de método (§3.3, §7.3). Al cambiar de método la existencia pasa **con el mismo
+ * valor** (P-1 = a, sin ajuste): de promedio a PEPS, una sola capa al costo promedio; de PEPS a promedio, el promedio
+ * es el valor de las capas entre su cantidad. La capa de apertura toma el id de la última entrada anterior que todavía
+ * no tenga capa, y lo que apuntaba a entradas anteriores (valores, repartos, devoluciones) apunta a ella.
+ */
+class RecorredorPorTramos {
+  private readonly resultados: ResultadoDeMovimiento[] = [];
+  private promedio: EstadoDePromedio = { cantidad: 0n, valor: 0n };
+  private vivas: Capa[] = [];
+  private readonly terminadas: Capa[] = [];
+  private readonly entradasVistas: MovimientoDeCosto[] = [];
+  private huboPeps = false;
+
+  recorrer(tramos: readonly TramoDeMetodo[], movimientos: readonly MovimientoDeCosto[]): RecorridoPorTramos {
+    const grupos = tramos.map(() => [] as MovimientoDeCosto[]);
+    for (const m of ordenarKardex(movimientos)) grupos[tramoDe(tramos, m.fecha)]!.push(m);
+    tramos.forEach((tramo, i) => this.correrTramo(tramo.metodo, grupos[i]!, i > 0));
+    return { resultados: this.resultados, capas: this.huboPeps ? [...this.terminadas, ...this.vivas] : null };
+  }
+
+  private correrTramo(metodo: MetodoDeCosteo, movimientos: MovimientoDeCosto[], hayCambio: boolean): void {
+    const apertura = hayCambio ? this.pasarA(metodo) : null;
+    const propios = apertura ? movimientos.map((m) => this.apuntarALaApertura(m, apertura)) : movimientos;
+    if (metodo === 'peps') this.correrPeps(propios);
+    else this.correrPromedio(propios);
+    this.entradasVistas.push(...movimientos.filter((m) => m.tipo === 'entrada'));
+  }
+
+  /** Convierte la existencia al método nuevo; devuelve la capa de apertura si hubo (promedio a PEPS). */
+  private pasarA(metodo: MetodoDeCosteo): Capa | null {
+    if (metodo === 'promedio_ponderado') {
+      this.promedio = saldoDeCapas(this.vivas);
+      this.terminadas.push(...this.vivas.map(quedaEnCero));
+      this.vivas = [];
+      return null;
+    }
+    const { cantidad, valor } = this.promedio;
+    if (cantidad === 0n) return null;
+    const entrada = this.ultimaEntradaSinCapa();
+    const apertura: Capa = {
+      id: entrada.id,
+      fecha: entrada.fecha,
+      secuencia: entrada.secuencia,
+      cantidadInicial: cantidad,
+      cantidadRestante: cantidad,
+      valorRestante: valor,
+    };
+    this.vivas = [apertura];
+    return apertura;
+  }
+
+  private ultimaEntradaSinCapa(): MovimientoDeCosto {
+    const usadas = new Set(this.terminadas.map((c) => c.id));
+    const entrada = [...this.entradasVistas].reverse().find((m) => !usadas.has(m.id));
+    if (!entrada) throw new Error('La existencia que pasa a PEPS no tiene ninguna entrada que la respalde.');
+    return entrada;
+  }
+
+  private apuntarALaApertura(m: MovimientoDeCosto, apertura: Capa): MovimientoDeCosto {
+    const anteriores = new Set(this.entradasVistas.map((e) => e.id));
+    const destino = (id: string): string => (anteriores.has(id) ? apertura.id : id);
+    return {
+      ...m,
+      ...(m.capaId ? { capaId: destino(m.capaId) } : {}),
+      ...(m.reparto ? { reparto: { ...m.reparto, entradaId: destino(m.reparto.entradaId) } } : {}),
+      ...(m.devolucion ? { devolucion: { ...m.devolucion, entradaId: destino(m.devolucion.entradaId) } } : {}),
+    };
+  }
+
+  private correrPeps(movimientos: readonly MovimientoDeCosto[]): void {
+    this.huboPeps = true;
+    const { resultados, estado } = recalcularPeps(movimientos, this.vivas);
+    this.resultados.push(...resultados);
+    this.vivas = estado;
+  }
+
+  private correrPromedio(movimientos: readonly MovimientoDeCosto[]): void {
+    const { resultados, estado } = recalcularPromedio(movimientos, this.promedio);
+    this.resultados.push(...resultados);
+    this.promedio = estado;
+  }
+}
+
+/** Recorre todo el kardex del artículo con el método que regía en cada día (§3.3). */
+export function recalcularPorTramos(
+  movimientos: readonly MovimientoDeCosto[],
+  tramos: readonly TramoDeMetodo[],
+): RecorridoPorTramos {
+  return new RecorredorPorTramos().recorrer(normalizarTramos(tramos), movimientos);
+}
