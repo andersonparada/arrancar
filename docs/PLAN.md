@@ -5337,3 +5337,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   día de vencimiento ya pasó dentro del primer período, vence el mes siguiente; sin día, vence el primer día de lo que cubre. **Pendiente:**
   la respuesta a `empresas.revisar_cierre_de_carga` con los mensajes de C-7 (PA-18); un evento al extender el calendario;
   las pantallas (PA-4c).
+- **2026-11-24 · Parcelas PA-4c (cliente: Rentas).** Pantalla **Rentas** (operación, sin Excel, `parcelas.rentas.ver`): cuotas por mes de
+  vencimiento (por omisión las pendientes), filtros de estado, lado, localidad y «solo las vencidas», tarjetas con «Venció hace N
+  días / Vence en N días» y acciones **Ya llegó la factura / Ya se cobró** (referencia opcional), **Omitir** (motivo obligatorio) y
+  **Devolver a pendiente** (con confirmación que dice qué se pierde), solo con `parcelas.rentas.marcar` y según el estado de la cuota.
+  Componente `CalendarioDeRentas` (recibe `contratoId`) listo para la ficha del contrato. Pruebas puras de `edicion-de-rentas.ts`.
+  **Pendiente:** montar `CalendarioDeRentas` en la ficha del contrato (no existe: PA-3c no está programado); «por vencer» usa 15 días
+  fijos porque `parcelas.contratos.dias_de_aviso_de_renta` no es pública; PA-20 a PA-23 sin programar.
