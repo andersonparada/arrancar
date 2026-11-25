@@ -674,6 +674,36 @@ definitivo y no dejaba marcar definitivos los meses al cerrar el ejercicio sin i
 `(empresa_id, origen_modulo, origen_documento_id) where origen_documento_id is not null`, `(hecho_evento_id)`,
 `(reversa_de_id)`.
 
+**Lo que se programó en CT-3 (2026-11-25) y difiere de la letra de este diseño:**
+
+- Migraciones `0005_ct3_periodos_y_partidas` (`periodos`, `partidas`, `lineas_de_partida`) y `0006_ct3_disparadores_y_auditoria`
+  (`--custom`: los cinco disparadores de §5.10 y la auditoría permanente de `contabilidad.partidas` y `contabilidad.periodos`).
+  Corre antes de CT-4: `hecho_evento_id` es una columna sin llave foránea (la llega con `hechos`).
+- **No hay `reversada_por`**: la reversa apunta a su original con `reversa_de_id` y la original lo deduce. El único parcial de
+  la reversa vale solo para las no anuladas (`partidas_una_reversa_vigente`): si se anula la reversa, la original se puede
+  reversar de nuevo. Anular una partida que ya tiene reversa viva da `partida_ya_reversada`.
+- **Sin las columnas de Multimoneda** en las líneas (`moneda_id`, `monto_original`, `tipo_de_cambio`): el diseño decía
+  `moneda_id uuid`, pero `core.monedas` se identifica por su código; llegan con CT-11.
+- La reversa manual es de tipo `correccion` (la glosa es «Reversa de la partida N: motivo», con el motivo de hasta 450
+  caracteres), con la fecha pedida u hoy (nunca futura) en un período abierto; no copia el origen de la original.
+- Contabilizar: con `contabilidad.partidas.requieren_aprobacion` el borrador pasa por «por aprobar» (error
+  `aprobacion_requerida`); una por aprobar solo la hace efectiva quien la aprueba (`aprobar`). Enviar y aprobar no se
+  bloquean si la empresa no pide aprobación. Aprobar la propia exige `aprobar-propias` y deja `autorizar` en la auditoría.
+- El número sale de `core.correlativos` con la clave `contabilidad.partidas` y **siempre se reinicia por año**, sin mirar la
+  variable de reinicio de la empresa. Se revisa todo (cuadre, cuentas, período) antes de gastar el número.
+- El respaldo (PDF o foto) solo se adjunta al borrador (`POST …/:id/respaldo`, se abre con `GET …/:id/respaldo` y `partidas.ver`);
+  reemplazarlo borra el anterior y deja `adjuntar` en la auditoría. La **regla «respaldo obligatorio en `diario`» (P-1)** no
+  se programó: la columna `referencia_de_respaldo` ya existe y la regla es una línea del dominio y del disparador
+  `partida_al_contabilizar`.
+- El disparador `periodo_al_cambiar` mira solo los períodos que existen: como nacen al necesitarlos, cerrar un mes con
+  uno anterior sin crear no lo detecta; `CerrarPeriodo` (CT-7) debe crear los meses del ejercicio hasta el cierre.
+- Las partidas manuales no se rechazan por ser anteriores a la fecha de inicio contable (el diseño no lo dice); solo la de
+  tipo `apertura` exige la fecha de inicio. Pendiente de decidir con el contador.
+- API de CT-3: `GET/POST /contabilidad/partidas`, `GET/PUT/DELETE …/:partidaId`, `POST …/enviar|aprobar|devolver|
+  contabilizar|anular|reversar|respaldo` y `GET …/:partidaId/respaldo`. Falta `GET …/por-documento` (lo usan las fichas de
+  otros módulos, CT-5c). Permisos: `partidas.ver`, `.crear` (también enviar y respaldo), `.contabilizar`, `.aprobar`
+  (también devolver), `.aprobar-propias`, `.anular`, `.reversar` y `.en-cuentas-de-control`.
+
 ### 5.6 `contabilidad.lineas_de_partida`
 
 | Columna | Tipo | Nulo | Regla |
@@ -1047,7 +1077,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-2** (**hecho** 2026-11-23: migraciones `0003_ct2_enlaces` y `0004_ct2_auditoria_permanente_de_enlaces`; decisiones en §5.3 y en la bitácora de `docs/PLAN.md`) | `enlaces`, catálogo de roles, pregunta `llaves_de_enlace` (respuestas de Bancos, Libro de compras y Cuentas por pagar), Excel | backend | CT-1, CT-0a | — |
 | CT-2c (**hecho** 2026-11-23) | Enlaces contables | frontend | CT-2 | — |
 | **CT-1p** | Plantillas de la instalación (base, IVA general, régimen sobre las utilidades, agente de retención) con las cuentas y los **enlaces sugeridos** por rol; variable `contabilidad.plantillas.disponibles`; sembrado al iniciar | backend | CT-2 | **Plantilla de cuentas del contador** (con la cuenta de cada rol de §3.9) y los artículos de la LAT sobre los intereses |
-| **CT-3** | `periodos` (con `definitivo_por`, E-1), `partidas` (con `referencia_de_respaldo`), `lineas_de_partida`, disparadores, correlativo, partidas manuales con aprobación y respaldo, anular y reversar, auditoría permanente; pruebas de los disparadores con SQL directo | backend | CT-1 | **P-1**, solo la regla «respaldo obligatorio en `diario`» (dominio y `partida_al_contabilizar`); sin respuesta se programa el resto y la regla se agrega después |
+| **CT-3** (**hecho** 2026-11-25: migraciones `0005_ct3_periodos_y_partidas` y `0006_ct3_disparadores_y_auditoria`; decisiones en §5.5 y en la bitácora de `docs/PLAN.md`; falta la regla de P-1) | `periodos` (con `definitivo_por`, E-1), `partidas` (con `referencia_de_respaldo`), `lineas_de_partida`, disparadores, correlativo, partidas manuales con aprobación y respaldo, anular y reversar, auditoría permanente; pruebas de los disparadores con SQL directo | backend | CT-1 | **P-1**, solo la regla «respaldo obligatorio en `diario`» (dominio y `partida_al_contabilizar`); sin respuesta se programa el resto y la regla se agrega después |
 | CT-3c | Partidas (lista, nueva, ficha) | frontend | CT-3 | P-1 (si el respaldo se marca obligatorio en tipo `diario`) |
 | **CT-4** | `hechos`, procesamiento por el aviso con `aislar` y veto, reproceso, reglas del Libro de compras (con E-2 y V-5) y de Cuentas por pagar (con V-4); pruebas de cada regla, de idempotencia, de veto y de reproceso; medición con una importación de 5,000 | backend | CT-0b, CT-0d, CT-2, CT-3 | **P-2**, solo la regla del pago `correccion_de_error` (se programa con la transitoria, que es lo que corrige el contador; si el usuario elige b, cambia una línea de la estrategia) |
 | **CT-5** | Reglas de Bancos (con E-3) y pregunta `estado_de_la_fecha` (Bancos y Libro de compras la usan al anular y eliminar) | backend | CT-0c, CT-4 | — |

@@ -10,6 +10,13 @@ export class IniciosEnMemoria implements RepositorioInicios {
     return this.inicio;
   }
 
+  /** Las pruebas ponen aquí si hay partidas contabilizadas. */
+  conPartidasContabilizadas = false;
+
+  async hayPartidasContabilizadas(): Promise<boolean> {
+    return this.conPartidasContabilizadas;
+  }
+
   async agregar(inicio: InicioContable): Promise<void> {
     this.inicio = inicio;
   }
