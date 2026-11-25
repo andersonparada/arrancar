@@ -100,3 +100,13 @@ describe('textos', () => {
     expect(ficha.map((d) => d.etiqueta)).toEqual(expect.arrayContaining(['Aprobó', 'Movimiento']));
   });
 });
+
+describe('referencia del banco', () => {
+  it('no muestra la referencia de la solicitud como si fuera la del banco', () => {
+    const ejecutada = { ...base, referencia: 'boleta 1', ejecutadaEn: '2026-11-24T15:00:00.000Z' };
+    const detalle = detallesDeLaFicha(ejecutada).find((d) => d.etiqueta === 'Referencia del banco');
+    expect(detalle?.valor).toMatch(/^Registrada el /);
+    expect(detalle?.valor).not.toContain('boleta 1');
+    expect(detallesDeLaFicha(base).some((d) => d.etiqueta === 'Referencia del banco')).toBe(false);
+  });
+});

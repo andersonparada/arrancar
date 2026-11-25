@@ -36,7 +36,7 @@ export function usarBandejaDeSolicitudes() {
 
   function pedirReferencia(solicitud: Solicitud): void {
     resoluciones.referencia.abrir(solicitud);
-    resoluciones.referencia.motivo = solicitud.referencia ?? '';
+    resoluciones.referencia.motivo = '';
   }
 
   return { pestana, pagina, paginas, datos, solicitudes, cargando, ficha, resoluciones, pedirReferencia };

@@ -51,7 +51,11 @@ export function detallesDeSolicitud(solicitud: Solicitud): DetalleDeRegistro[] {
     detalles.push({ etiqueta: 'Acumulado del beneficiario', valor: formatearMonto(solicitud.acumuladoAlSolicitar) });
   }
   if (solicitud.motivo) detalles.push({ etiqueta: 'Motivo', valor: solicitud.motivo, largo: true });
-  if (solicitud.ejecutadaEn) detalles.push({ etiqueta: 'Referencia', valor: formatearTexto(solicitud.referencia) });
+  if (solicitud.ejecutadaEn)
+    detalles.push({
+      etiqueta: 'Referencia del banco',
+      valor: `Registrada el ${formatearFechaHora(solicitud.ejecutadaEn)}`,
+    });
   return detalles;
 }
 
