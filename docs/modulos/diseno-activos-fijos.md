@@ -1358,7 +1358,7 @@ dos decimales.
 | **AFI-5** (después de AF-7 y AF-8) | `00xx_afi_divisiones`: tabla, costos y tramos de división, `acumuladaAl` (y su uso en cierre, ficha y bajas), dividir, separar en unidades y anular; eventos; auditoría permanente; pruebas puras con el ejemplo de §7.6 y 50 divisiones de 1, y de integración (cierre después de dividir, baja después de dividir, anular) | backend **Programado** (2026-11-23; migración `0010_afi5_divisiones`; sin la división automática de traslado, baja e inventario, que es AFI-6 y AFI-8; notas abajo; segunda ronda de correcciones hecha: anular con historial del activo nuevo y costos anteriores a la división) |
 | **AF-9** | Bajas y ventas con archivos, tipo de acta, costo fiscal y resultados (A1), avisos de donación y reproductor (V-10, V-12) | backend | **Programado** (2026-11-23; migración `0009_af9_bajas`; sin la baja parcial, que es AFI-6; notas abajo) |
 | **AFI-6** (después de AFI-5 y AF-9) | Traslado y baja con cantidad parcial (división automática) | backend | |
-| AF-9c | Baja y venta (ventanas, actas imprimibles) | frontend | |
+| AF-9c | Baja y venta (ventanas, actas imprimibles) | frontend | **Programado** (2026-11-25; ventana en AF-9b, acta y documentos en AF-9c) |
 | AFI-6c | Dividir y separar en la ficha; cantidad en traslados y bajas | frontend | |
 | **AF-10** | Reportes de §13 (consultas y exportar; ISO con el activo neto contable del cierre del año anterior, A2; línea de ociosos, V-4) | backend | |
 | **AFI-7** (con AF-10) | Reportes Existencias de bienes de uso, En bodega o sin asignar y Responsiva; configuración `nombre_de_responsiva` y `bodega.meses_de_aviso`; hallazgo de meses en bodega en el cierre | backend | |

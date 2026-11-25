@@ -44,27 +44,95 @@ export interface DatosDeBaja {
   costoFiscalDelContador: { monto: string; motivo: string } | null;
 }
 
-/** Lo que se muestra de una baja ya registrada. */
+export type TipoDeActa = 'administrativa' | 'notarial';
+export type EstadoDeBaja = 'vigente' | 'anulada';
+
+/** El activo que se dio de baja, lo necesario para imprimir el acta. */
+export interface ActivoDeBaja {
+  id: string;
+  codigo: string;
+  descripcion: string;
+  claseNombre: string;
+  marca: string | null;
+  modelo: string | null;
+  numeroDeSerie: string | null;
+  placa: string | null;
+  cantidad: number;
+}
+
+/** Un componente que se dio de baja junto con su activo principal (la misma acta). */
+export interface ComponenteDeBaja {
+  activoId: string;
+  codigo: string;
+  descripcion: string;
+}
+
+/** Una baja o venta tal como la manda el servidor, con lo que lleva el acta; el dinero como texto. */
 export interface Baja {
   id: string;
   numero: number;
   anioDeNumero: number;
+  activo: ActivoDeBaja;
+  fecha: string;
   causa: CausaDeBaja;
+  descripcion: string;
+  autorizadaPor: string;
+  destinoDelBien: string | null;
+  numeroDeDenuncia: string | null;
+  tipoDeActa: TipoDeActa | null;
+  tieneActa: boolean;
+  tieneDenuncia: boolean;
+  costo: string;
+  depreciacionAcumuladaContable: string;
+  valorEnLibros: string;
+  costoFiscal: string;
+  depreciacionAcumuladaFiscal: string;
+  comprador: string | null;
+  nitDelComprador: string | null;
   precio: string | null;
   iva: string | null;
-  costoFiscal: string;
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
   resultadoContable: string | null;
   resultadoFiscal: string | null;
   origenDelCostoFiscal: OrigenDelCostoFiscal | null;
   motivoDelCostoFiscal: string | null;
+  estado: EstadoDeBaja;
+  anuladaEn: string | null;
+  motivoDeAnulacion: string | null;
+  componentes: ComponenteDeBaja[];
   avisos: AvisoDeBaja[];
 }
+
+const RUTA = '/activos-fijos/bajas';
 
 export class ApiBajas {
   constructor(private readonly http: ClienteHttp) {}
 
   registrar(datos: DatosDeBaja) {
-    return this.http.crear<Baja>('/activos-fijos/bajas', datos);
+    return this.http.crear<Baja>(RUTA, datos);
+  }
+
+  obtener(id: string) {
+    return this.http.obtener<Baja>(`${RUTA}/${id}`);
+  }
+
+  anular(id: string, motivo: string) {
+    return this.http.crear<Baja>(`${RUTA}/${id}/anular`, { motivo });
+  }
+
+  subirActa(id: string, archivo: File, tipoDeActa: TipoDeActa) {
+    return this.http.subir<Baja>(`${RUTA}/${id}/acta`, archivo, { tipoDeActa });
+  }
+
+  subirDenuncia(id: string, archivo: File) {
+    return this.http.subir<Baja>(`${RUTA}/${id}/denuncia`, archivo);
+  }
+
+  /** La dirección desde la que se abre el archivo en otra pestaña (la sesión viaja en la cookie). */
+  direccionDelDocumento(id: string, documento: 'acta' | 'denuncia'): string {
+    return `/api${RUTA}/${id}/${documento}`;
   }
 }
 

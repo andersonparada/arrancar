@@ -5,6 +5,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import EtiquetasDeActivo from '../componentes/activos/EtiquetasDeActivo.vue';
 import HistorialDeUbicacion from '../componentes/activos/HistorialDeUbicacion.vue';
+import PanelDeBaja from '../componentes/bajas/PanelDeBaja.vue';
 import PanelDeDepreciacion from '../componentes/depreciacion/PanelDeDepreciacion.vue';
 import PanelDeSaldoInicial from '../componentes/saldos-iniciales/PanelDeSaldoInicial.vue';
 import AccionesDeFicha from '../componentes/activos/AccionesDeFicha.vue';
@@ -63,6 +64,7 @@ const pestana = ref('datos');
     <PestanasDeFicha v-model="pestana" :pestanas="pestanas" />
     <div id="panel-de-la-ficha" role="tabpanel" class="space-y-4">
       <template v-if="pestana === 'datos'">
+        <PanelDeBaja v-if="registro.baja" :baja="registro.baja" />
         <DatosDelRegistro :detalles="detalles" />
         <PanelDeSaldoInicial v-if="saldo" :saldo="saldo" />
         <HistorialDeUbicacion :traslados="registro.traslados" @anular="acciones.anularTraslado" />

@@ -5272,3 +5272,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+
+- **2026-11-25 — AF-9c (Activos fijos, cliente): actas de baja y venta.** Pantalla `ActaDeBaja` (`/activos-fijos/bajas/:bajaId/acta`)
+  con la hoja imprimible (bien, causa, cifras al día de la baja, venta con factura, costo fiscal y su origen, firmas), botón
+  Imprimir, «Anular baja» (`bajas.anular`, con motivo y lo que pasará), los avisos del servidor y los documentos: acta firmada con su
+  tipo (administrativa o notarial, a elegir antes de subir) y denuncia (se ofrece en robo y extravío o si ya hay número), PDF o foto
+  sin HEIC, abiertos en otra pestaña; una baja anulada no admite subidas. La ficha del activo dado de baja muestra el panel de la
+  baja con el enlace al acta, y la ventana de resultado enlaza al acta y recuerda registrar el cobro en Bancos. Con esto AF-9c queda
+  completo; la baja parcial y la cantidad en bajas siguen en AFI-6c.

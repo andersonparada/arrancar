@@ -18,6 +18,9 @@ export const VENTANAS_ACTIVOS_FIJOS = {
   boleta: {
     titulo: 'Boleta de traslado',
   },
+  actaDeBaja: {
+    titulo: 'Acta de baja',
+  },
   porCapitalizar: {
     titulo: 'Por capitalizar',
     descripcion:
