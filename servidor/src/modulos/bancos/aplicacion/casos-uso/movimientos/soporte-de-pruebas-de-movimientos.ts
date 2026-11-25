@@ -18,6 +18,8 @@ import {
 } from '../../../pruebas/conceptos-de-prueba.js';
 import { CuentasPorPagarFijo } from '../../../pruebas/dobles-de-cheques.js';
 import { piezasDeOrigenEnMemoria } from '../../../pruebas/dobles-de-origen.js';
+import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
+import type { ReglasDeAprobacion } from '../../../dominio/aprobaciones/evaluador-de-aprobacion.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import { ActualizarMovimiento } from './actualizar-movimiento.js';
 import { AnularMovimiento } from './anular-movimiento.js';
@@ -54,12 +56,17 @@ interface Opciones {
   mismaFecha?: boolean;
   /** Cuentas por pagar activo: reserva «Pago a proveedores» a ese módulo (P3). */
   cuentasPorPagar?: boolean;
+  /** Las variables `bancos.aprobaciones.*` de la prueba; por omisión ningún tipo pide aprobación. */
+  reglasDeAprobacion?: Partial<ReglasDeAprobacion>;
 }
 
 function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnMemoria, opciones: Opciones) {
   const politicaDeSobregiro = new PoliticaDeSobregiroFija(opciones.permiteSobregiro ?? false);
   const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
+  const { puerta, ...aprobaciones } = puertaDeAprobacionDePrueba(opciones.reglasDeAprobacion);
   return {
+    aprobaciones: puerta,
+    manejadorDeAprobaciones: aprobaciones,
     ...piezasDeOrigenEnMemoria(conceptos, new CuentasPorPagarFijo(opciones.cuentasPorPagar ?? false)),
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: registros,
@@ -78,13 +85,14 @@ function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnM
 }
 
 /** Los casos de uso de movimientos armados con dobles en memoria, y los dobles para preparar y revisar. */
-export function armarEntorno({ permiteSobregiro = false, mismaFecha = false, cuentasPorPagar = false }: Opciones = {}) {
+export function armarEntorno(opciones: Opciones = {}) {
   const registros = new MovimientosEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
-  const dependencias = dependenciasDe(registros, auditoria, { permiteSobregiro, mismaFecha, cuentasPorPagar });
+  const dependencias = dependenciasDe(registros, auditoria, opciones);
   return {
     registros,
     auditoria,
+    aprobaciones: dependencias.manejadorDeAprobaciones,
     avisos: dependencias.avisos,
     desgloses: dependencias.desgloses,
     marcar: new MarcarNota(dependencias),

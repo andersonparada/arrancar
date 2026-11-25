@@ -1,3 +1,4 @@
+import { puertaDeAprobacion } from './aprobaciones.js';
 import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -18,7 +19,8 @@ import { PoliticaDeMismaFechaEnAnulacionEnConfiguracion } from '../infraestructu
 import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 
-function dependenciasDeTransferencias() {
+/** Las dependencias de las transferencias; también las usa la aprobación de solicitudes (`solicitudes.ts`). */
+export function dependenciasDeTransferencias() {
   const { unidadDeTrabajo, auditoria, correlativos, reloj } = dependenciasCompartidas();
   const consultasMovimientos = new ConsultasMovimientosDrizzle();
   const politicaDeSobregiro = new PoliticaDeSobregiroEnConfiguracion();
@@ -28,6 +30,7 @@ function dependenciasDeTransferencias() {
     correlativos,
     reloj,
     conceptos: new ConceptosDeMovimientos(new RepositorioConceptosDrizzle()),
+    aprobaciones: puertaDeAprobacion(),
     repositorio: new RepositorioTransferenciasDrizzle(),
     repositorioMovimientos: new RepositorioMovimientosDrizzle(),
     consultas: new ConsultasTransferenciasDrizzle(),

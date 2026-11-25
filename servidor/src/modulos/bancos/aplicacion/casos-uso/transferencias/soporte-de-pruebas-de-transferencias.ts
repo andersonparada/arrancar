@@ -22,6 +22,9 @@ import {
 import type { ConceptosDeMovimientos } from '../../conceptos-de-movimientos.js';
 import { CuentasPorPagarFijo } from '../../../pruebas/dobles-de-cheques.js';
 import { piezasDeOrigenEnMemoria } from '../../../pruebas/dobles-de-origen.js';
+import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
+import type { ReglasDeAprobacion } from '../../../dominio/aprobaciones/evaluador-de-aprobacion.js';
+import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import { ActualizarMovimiento } from '../movimientos/actualizar-movimiento.js';
 import { AnularMovimiento } from '../movimientos/anular-movimiento.js';
@@ -75,14 +78,21 @@ interface Base {
   reloj: RelojFijo;
   conceptos: ConceptosDeMovimientos;
   reglas: ReglasDeLaCuenta;
+  aprobaciones: PuertaDeAprobacion;
 }
 
-function armarBase(movimientos: MovimientosEnMemoria, permiteSobregiro: boolean): Base {
-  const nombres = new Map([
+const nombresDeLasCuentas = () =>
+  new Map([
     [ORIGEN, 'Cuenta origen'],
     [DESTINO, 'Cuenta destino'],
   ]);
-  const politicaDeSobregiro = new PoliticaDeSobregiroFija(permiteSobregiro);
+
+function armarBase(
+  movimientos: MovimientosEnMemoria,
+  permiteSobregiro: boolean,
+  aprobaciones: PuertaDeAprobacion,
+): Base {
+  const nombres = nombresDeLasCuentas();
   return {
     movimientos,
     transferencias: new TransferenciasEnMemoria(movimientos, nombres),
@@ -91,10 +101,11 @@ function armarBase(movimientos: MovimientosEnMemoria, permiteSobregiro: boolean)
     correlativos: new CorrelativosEnMemoria(),
     reloj: new RelojFijo(),
     conceptos: conceptosDeMovimientosDe(conceptosSembrados()),
+    aprobaciones,
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reglas: new ReglasDeLaCuenta({
       consultas: movimientos,
-      politicaDeSobregiro,
+      politicaDeSobregiro: new PoliticaDeSobregiroFija(permiteSobregiro),
       cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
     }),
   };
@@ -125,14 +136,19 @@ function dependenciasDeMovimientos({ movimientos, auditoria, ...comunes }: Base)
 }
 
 /** Los casos de uso de transferencias armados con dobles en memoria, y los dobles para preparar y revisar. */
-export async function armarEntorno({ permiteSobregiro = false } = {}) {
+export async function armarEntorno({
+  permiteSobregiro = false,
+  reglasDeAprobacion = {},
+}: { permiteSobregiro?: boolean; reglasDeAprobacion?: Partial<ReglasDeAprobacion> } = {}) {
   const movimientos = new MovimientosEnMemoria();
   await conSaldoInicial(movimientos);
-  const base = armarBase(movimientos, permiteSobregiro);
+  const { puerta, ...aprobaciones } = puertaDeAprobacionDePrueba(reglasDeAprobacion);
+  const base = armarBase(movimientos, permiteSobregiro, puerta);
   const deTransferencias = dependenciasDeTransferencias(base);
   const deMovimientos = dependenciasDeMovimientos(base);
   return {
     movimientos,
+    aprobaciones,
     transferencias: base.transferencias,
     auditoria: base.auditoria,
     registrar: new RegistrarTransferencia(deTransferencias),

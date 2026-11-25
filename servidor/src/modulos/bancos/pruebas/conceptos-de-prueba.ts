@@ -1,6 +1,6 @@
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.js';
-import { Concepto, type DatosDeConcepto } from '../dominio/concepto.js';
+import { Concepto, pideAprobacionPorOmision, type DatosDeConcepto } from '../dominio/concepto.js';
 import { CONCEPTOS_DE_SISTEMA } from '../dominio/conceptos-iniciales.js';
 import { ConceptosEnMemoria } from './dobles-de-conceptos.js';
 
@@ -13,6 +13,8 @@ export const CONCEPTO_DE_DEBITO = idDe(3);
 export const CONCEPTO_INACTIVO = idDe(4);
 /** Un concepto de crédito que pide interés bruto e ISR retenido (H8). */
 export const CONCEPTO_DE_INTERESES = idDe(5);
+/** Un cargo del banco: el dinero ya salió, así que sus notas de débito no piden aprobación. */
+export const CONCEPTO_DE_CARGO_DEL_BANCO = idDe(6);
 const PRIMERO_DE_SISTEMA = 10;
 
 const EMPRESA = Identificador.desde<'Empresa'>('00000000-0000-4000-8000-0000000000aa');
@@ -32,6 +34,7 @@ const delUsuario = (id: string, cambios: Partial<DatosDeConcepto>) =>
   Concepto.reconstruir({
     ...base,
     ...cambios,
+    pideAprobacion: cambios.pideAprobacion ?? true,
     id: Identificador.desde(id),
     empresaId: EMPRESA,
     claveDeSistema: null,
@@ -49,13 +52,14 @@ function deSistema(indice: number): Concepto {
   const { claveDeSistema, datos } = CONCEPTOS_DE_SISTEMA[indice]!;
   return Concepto.reconstruir({
     ...datos,
+    pideAprobacion: pideAprobacionPorOmision({ claveDeSistema, esCargoBancario: datos.esCargoBancario }),
     id: Identificador.desde(idDe(PRIMERO_DE_SISTEMA + indice)),
     empresaId: EMPRESA,
     claveDeSistema,
   });
 }
 
-/** Un catálogo ya sembrado: los de sistema y cinco del usuario (general, de crédito, de débito, inactivo e intereses). */
+/** Un catálogo ya sembrado: los de sistema y seis del usuario (general, de crédito, de débito, inactivo, intereses y cargo del banco). */
 export function conceptosSembrados(): ConceptosEnMemoria {
   const propios = [
     delUsuario(CONCEPTO_GENERAL, { nombre: 'General' }),
@@ -66,6 +70,12 @@ export function conceptosSembrados(): ConceptosEnMemoria {
       nombre: 'Intereses ganados',
       aplicaA: 'credito',
       pideDatosDeIntereses: true,
+    }),
+    delUsuario(CONCEPTO_DE_CARGO_DEL_BANCO, {
+      nombre: 'Comisión del banco',
+      aplicaA: 'debito',
+      esCargoBancario: true,
+      pideAprobacion: false,
     }),
   ];
   return new ConceptosEnMemoria().precargar(...propios, ...CONCEPTOS_DE_SISTEMA.map((_, i) => deSistema(i)));

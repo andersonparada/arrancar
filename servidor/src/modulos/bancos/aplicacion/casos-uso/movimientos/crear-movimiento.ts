@@ -19,12 +19,14 @@ export class CrearMovimiento {
    * @throws CuentaBancariaInactiva si la cuenta está inactiva.
    * @throws ConceptoObligatorio, ConceptoDeSistemaNoSeElige, ConceptoInactivo o ConceptoIncompatible si el concepto no sirve.
    * @throws DatosDeInteresesObligatorios, DatosDeInteresesNoAplican o InteresesNoCuadran si los intereses no van con el concepto.
+   * @throws RequiereAprobacion si es una nota de débito que pide aprobación (`bancos.aprobaciones.*`): se envía como solicitud.
    * @throws SaldoInicialRepetido, SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeMovimiento): Promise<MovimientoDto> {
     const { unidadDeTrabajo, repositorio, consultas, reglas, correlativos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { movimiento, reparto } = await this.nuevoMovimiento(operador, solicitud);
+      const { movimiento, reparto, pideAprobacion } = await this.nuevoMovimiento(operador, solicitud);
+      await this.exigirSinAprobacion(operador, solicitud, pideAprobacion);
       await consultas.exigirReferencias(solicitud);
       if (!(await consultas.cuentaEstaActiva(solicitud.cuentaBancariaId))) throw new CuentaBancariaInactiva();
       await reglas.revisar(operador, {
@@ -40,6 +42,24 @@ export class CrearMovimiento {
     });
   }
 
+  /** Solo las notas de débito de un usuario piden aprobación: no el saldo inicial, ni lo de otro módulo, ni lo ya aprobado. */
+  private async exigirSinAprobacion(
+    operador: Operador,
+    solicitud: SolicitudDeMovimiento,
+    pideElConcepto: boolean,
+  ): Promise<void> {
+    const { tipo, saldoInicial, origen, desdeSolicitud, fecha, monto, beneficiario } = solicitud;
+    if (tipo !== 'debito' || saldoInicial || origen || desdeSolicitud) return;
+    await this.dependencias.aprobaciones.exigirQueNoPida(operador, {
+      tipo: 'nota_de_debito',
+      pideElConcepto,
+      cuentaDestinoId: null,
+      fecha,
+      monto,
+      beneficiario,
+    });
+  }
+
   private guardarElReparto(operador: Operador, movimiento: Movimiento, reparto: RepartoResuelto) {
     return this.dependencias.desglose.guardar(operador, {
       movimientoId: movimiento.id.valor,
@@ -52,13 +72,19 @@ export class CrearMovimiento {
   private async nuevoMovimiento(
     operador: Operador,
     solicitud: SolicitudDeMovimiento,
-  ): Promise<{ movimiento: Movimiento; reparto: RepartoResuelto | null }> {
-    const { conceptoId, pideIntereses, reparto } = await this.conceptoDe(operador, solicitud);
+  ): Promise<{ movimiento: Movimiento; reparto: RepartoResuelto | null; pideAprobacion: boolean }> {
+    const { conceptoId, pideIntereses, pideAprobacion, reparto } = await this.conceptoDe(operador, solicitud);
     exigirInteresesCoherentes(solicitud, pideIntereses);
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-    const { origen, conceptos: _conceptos, marcarParaCuentasPorPagar: _marca, ...datos } = solicitud;
+    const {
+      origen,
+      conceptos: _conceptos,
+      marcarParaCuentasPorPagar: _marca,
+      desdeSolicitud: _aprobada,
+      ...datos
+    } = solicitud;
     const movimiento = Movimiento.crear(empresaId, { ...datos, conceptoId }, { origen });
-    return { movimiento, reparto };
+    return { movimiento, reparto, pideAprobacion };
   }
 
   private async conceptoDe(operador: Operador, solicitud: SolicitudDeMovimiento) {
@@ -66,12 +92,13 @@ export class CrearMovimiento {
     if (solicitud.origen) {
       const { tipo, monto } = solicitud;
       const reparto = await desglose.resolver(operador, { tipo, monto, lineas: solicitud.conceptos ?? [] });
-      return { conceptoId: reparto.principalId, pideIntereses: false, reparto };
+      return { conceptoId: reparto.principalId, pideIntereses: false, pideAprobacion: false, reparto };
     }
     const concepto = solicitud.saldoInicial
       ? await conceptos.deSistema(operador, 'saldo_inicial')
       : await this.conceptoDeLaNota(operador, solicitud);
-    return { conceptoId: concepto.id.valor, pideIntereses: concepto.instantanea().pideDatosDeIntereses, reparto: null };
+    const { pideDatosDeIntereses, pideAprobacion } = concepto.instantanea();
+    return { conceptoId: concepto.id.valor, pideIntereses: pideDatosDeIntereses, pideAprobacion, reparto: null };
   }
 
   /** Una nota marcada lleva el concepto «Pago a proveedores» (la marca); las demás, el que eligió el usuario. */
