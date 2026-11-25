@@ -7,7 +7,7 @@ import type { CuotaDeLaListaDto, CuotaDeRentaDto, FiltrosDeCuotas } from '../dto
  * localidad no la encuentra.
  */
 export interface RepositorioCuotas {
-  /** Con la fila bloqueada hasta el final de la transacción; `null` si no existe o el operador no la ve. */
+  /** Con la fila (y antes su contrato) bloqueada hasta el final de la transacción; `null` si no existe o no se ve. */
   buscarBloqueando(id: CuotaDeRentaId): Promise<CuotaDeRenta | null>;
   agregar(cuotas: CuotaDeRenta[]): Promise<void>;
   guardar(cuota: CuotaDeRenta): Promise<void>;

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioCuotas } from '../../aplicacion/puertos/cuotas.js';
 import type { CuotaDeRenta, CuotaDeRentaId } from '../../dominio/cuota-de-renta.js';
@@ -8,15 +8,25 @@ import { cuotasDeRenta } from './cuotas-de-renta.tablas.js';
 
 /**
  * La tabla solo tiene seguridad por empresa; para una cuota sola se exige que su contrato sea visible (el contrato filtra
- * por localidad). El bloqueo es solo de la cuota: la subconsulta no bloquea el contrato.
+ * por localidad). Para no cruzarse con anular, eliminar o editar el contrato (que bloquean el contrato y luego leen las
+ * cuotas), primero se bloquea el contrato de la cuota y después la cuota, siempre en ese orden.
  */
 export class RepositorioCuotasDrizzle implements RepositorioCuotas {
   async buscarBloqueando(id: CuotaDeRentaId): Promise<CuotaDeRenta | null> {
-    const contratosVisibles = transaccionEnCurso().select({ id: contratos.id }).from(contratos);
+    const delaCuota = transaccionEnCurso()
+      .select({ contratoId: cuotasDeRenta.contratoId })
+      .from(cuotasDeRenta)
+      .where(eq(cuotasDeRenta.id, id.valor));
+    const [contrato] = await transaccionEnCurso()
+      .select({ id: contratos.id })
+      .from(contratos)
+      .where(inArray(contratos.id, delaCuota))
+      .for('update');
+    if (!contrato) return null;
     const [fila] = await transaccionEnCurso()
       .select()
       .from(cuotasDeRenta)
-      .where(and(eq(cuotasDeRenta.id, id.valor), inArray(cuotasDeRenta.contratoId, contratosVisibles)))
+      .where(eq(cuotasDeRenta.id, id.valor))
       .for('update');
     return fila ? mapeadorDeCuota.aEntidad(fila) : null;
   }

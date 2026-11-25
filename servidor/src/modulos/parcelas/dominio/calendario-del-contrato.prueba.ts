@@ -23,12 +23,39 @@ describe('cuotasQueFaltan', () => {
 
   it('sigue la numeración de las conservadas y no repite lo que ya cubren', () => {
     const conservadas = [
-      { numero: 1, periodoHasta: '2026-01-31' },
-      { numero: 2, periodoHasta: '2026-02-28' },
+      { numero: 1, periodoDesde: '2026-01-01', periodoHasta: '2026-01-31' },
+      { numero: 2, periodoDesde: '2026-02-01', periodoHasta: '2026-02-28' },
     ];
     const faltan = cuotasQueFaltan(previstas, conservadas, '2026-01-01');
 
     expect(faltan).toEqual([prevista(3, '2026-03-01')]);
+  });
+
+  it('con una conservada en el futuro vuelve a crear los pendientes anteriores a ella', () => {
+    const mensuales = Array.from({ length: 12 }, (_, i) => {
+      const mes = String(i + 1).padStart(2, '0');
+      return {
+        numero: i + 1,
+        vencimiento: `2026-${mes}-05`,
+        periodoDesde: `2026-${mes}-01`,
+        periodoHasta: `2026-${mes}-28`,
+      };
+    });
+    const conservadas = [{ numero: 6, periodoDesde: '2026-06-01', periodoHasta: '2026-06-28' }];
+    const faltan = cuotasQueFaltan(mensuales, conservadas, '2026-03-01');
+
+    expect(faltan.map(({ periodoDesde }) => periodoDesde.slice(0, 7))).toEqual([
+      '2026-03',
+      '2026-04',
+      '2026-05',
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+      '2026-11',
+      '2026-12',
+    ]);
+    expect(faltan[0]?.numero).toBe(7);
   });
 
   it('no deja nada si todo lo previsto ya venció', () => {

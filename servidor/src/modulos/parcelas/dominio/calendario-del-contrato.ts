@@ -43,25 +43,28 @@ export function cuotasDelContrato(contrato: Contrato, hoy: string): CuotaDeRenta
 /** Lo que de las cuotas que se quedan decide cuáles de las nuevas faltan. */
 export interface CuotaConservada {
   numero: number;
+  periodoDesde: string;
   periodoHasta: string;
 }
 
+const seTraslapan = (previsto: CuotaPrevista, conservada: CuotaConservada): boolean =>
+  previsto.periodoDesde <= conservada.periodoHasta && previsto.periodoHasta >= conservada.periodoDesde;
+
 /**
  * Al editar la renta solo se reemplazan las cuotas pendientes que vencen desde hoy: de las nuevas quedan las que vencen
- * desde hoy y empiezan después de lo que ya cubren las conservadas (así no se duplica un período ya documentado), y su
- * numeración sigue la de las conservadas.
+ * desde hoy y cuyo período no se traslapa con el de una conservada (así no se duplica un período ya documentado, pero sí
+ * se vuelven a crear los pendientes que quedan antes de una renta pagada por adelantado), y su numeración sigue la de
+ * las conservadas.
  */
 export function cuotasQueFaltan(
   previstas: CuotaPrevista[],
   conservadas: CuotaConservada[],
   hoy: string,
 ): CuotaPrevista[] {
-  const cubiertoHasta = conservadas.reduce(
-    (mayor, { periodoHasta }) => (periodoHasta > mayor ? periodoHasta : mayor),
-    '',
-  );
   const ultimoNumero = conservadas.reduce((mayor, { numero }) => Math.max(mayor, numero), 0);
   return previstas
-    .filter(({ vencimiento, periodoDesde }) => vencimiento >= hoy && periodoDesde > cubiertoHasta)
+    .filter(
+      (prevista) => prevista.vencimiento >= hoy && !conservadas.some((conservada) => seTraslapan(prevista, conservada)),
+    )
     .map((prevista, indice) => ({ ...prevista, numero: ultimoNumero + indice + 1 }));
 }
