@@ -1,4 +1,4 @@
-import { and, asc, eq, type SQL } from 'drizzle-orm';
+import { and, asc, eq, ne, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { bajaADto } from '../../aplicacion/dto/baja-a-dto.js';
@@ -14,7 +14,7 @@ import { clases } from './clases.tablas.js';
 
 type FilaDeBaja = typeof bajas.$inferSelect;
 
-/** Los componentes que se dieron de baja junto con el activo: las bajas de su acta cuyo activo es hijo suyo. */
+/** Los demás bienes del acto (el principal y sus componentes, sin el propio): los que se dieron de baja con el activo. */
 async function componentesDe(baja: FilaDeBaja): Promise<ComponenteDeBajaDto[]> {
   return transaccionEnCurso()
     .select({ activoId: activos.id, codigo: activos.codigo, descripcion: activos.descripcion })
@@ -25,7 +25,7 @@ async function componentesDe(baja: FilaDeBaja): Promise<ComponenteDeBajaDto[]> {
         eq(bajas.numero, baja.numero),
         eq(bajas.anioDeNumero, baja.anioDeNumero),
         eq(bajas.estado, baja.estado),
-        eq(activos.activoPadreId, baja.activoId),
+        ne(bajas.activoId, baja.activoId),
       ),
     )
     .orderBy(asc(activos.codigo));

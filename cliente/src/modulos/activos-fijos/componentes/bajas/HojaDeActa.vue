@@ -76,9 +76,9 @@ const identificacion = (baja: Baja): string =>
       <p class="text-xs text-tierra-500">
         {{ baja.activo.claseNombre }}<template v-if="identificacion(baja)"> · {{ identificacion(baja) }}</template>
       </p>
-      <ul v-if="baja.componentes.length > 0" aria-label="Componentes que se dieron de baja con el bien" class="pt-1">
+      <ul v-if="baja.componentes.length > 0" aria-label="Bienes que se dieron de baja en la misma acta" class="pt-1">
         <li v-for="componente in baja.componentes" :key="componente.activoId">
-          Con su componente <strong class="tabular-nums">{{ componente.codigo }}</strong> ·
+          Junto con <strong class="tabular-nums">{{ componente.codigo }}</strong> ·
           {{ componente.descripcion }}
         </li>
       </ul>

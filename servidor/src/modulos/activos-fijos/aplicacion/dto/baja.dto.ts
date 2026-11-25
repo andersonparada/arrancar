@@ -62,7 +62,7 @@ export interface BajaDto {
   estado: EstadoDeBaja;
   anuladaEn: string | null;
   motivoDeAnulacion: string | null;
-  /** Los componentes que se dieron de baja junto con este activo (la misma acta). */
+  /** Los demás bienes del acto (la misma acta): los componentes del principal, o el principal y sus hermanos si este es un componente. */
   componentes: ComponenteDeBajaDto[];
   /** Los totales y la causa del acto entero: el acta imprime esto, no solo la parte de esta fila. */
   acto: ActoDeBajaDto;
