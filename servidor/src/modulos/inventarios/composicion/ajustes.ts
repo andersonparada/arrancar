@@ -1,6 +1,7 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
 import type { DependenciasDeAjustes } from '../aplicacion/casos-uso/ajustes/dependencias-de-ajustes.js';
+import { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/ajustes/corregir-linea-de-ajuste.js';
 import { ListarAjustes, ObtenerAjuste } from '../aplicacion/casos-uso/ajustes/obtener-y-listar-ajustes.js';
 import { AnularAjuste, RechazarAjuste } from '../aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.js';
 import { RegistrarAjuste } from '../aplicacion/casos-uso/ajustes/registrar-ajuste.js';
@@ -35,6 +36,7 @@ export function rutasDeAjustes() {
       aprobar: new AprobarAjuste(dependencias),
       rechazar: new RechazarAjuste(dependencias),
       anular: new AnularAjuste(dependencias),
+      corregirLinea: new CorregirLineaDeAjuste(dependencias),
       listar: new ListarAjustes(dependencias),
       obtener: new ObtenerAjuste(dependencias),
       subirSoporte: new SubirSoporteDeAjuste(dependencias),

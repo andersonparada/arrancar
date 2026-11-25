@@ -59,6 +59,7 @@ export class RegistradorDeDocumento {
    * @throws ElementoInactivo si la bodega está inactiva.
    * @throws DocumentoInvalido si la fecha es futura.
    * @throws FechaAnteriorAlInicio si es anterior al inicio de la empresa.
+   * @throws BodegaEnConteo si la bodega está en un inventario físico que la bloquea.
    * @throws MesCerrado si el mes ya se cerró.
    * @throws ExistenciaNegativa si alguna existencia quedaría negativa en alguna fecha.
    */
@@ -81,6 +82,7 @@ export class RegistradorDeDocumento {
     const bodega = await this.dependencias.catalogos.bodega(bodegaId);
     if (!bodega) throw new RecursoNoEncontrado('La bodega');
     if (!bodega.activo) throw new ElementoInactivo(`La bodega ${bodega.nombre}`);
+    await this.dependencias.conteoEnCurso.exigirLibre(bodegaId);
   }
 
   /** El saldo inicial lleva el día anterior al inicio de la empresa: es lo único que puede ir antes de ella. */

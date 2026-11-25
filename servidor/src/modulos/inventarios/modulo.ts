@@ -12,6 +12,7 @@ import { rutasDeTraslados } from './composicion/traslados.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeCierres } from './composicion/cierres.js';
 import { rutasDeAjustes } from './composicion/ajustes.js';
+import { rutasDeConteos } from './composicion/conteos.js';
 import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 // generador: importaciones
@@ -147,6 +148,17 @@ export const moduloInventarios: DefinicionModulo = {
       descripcion: 'Aprobar o rechazar los ajustes de faltantes y sobrantes (aprobar mueve el inventario)',
     },
     { clave: 'inventarios.ajustes.anular', descripcion: 'Anular ajustes de faltantes y sobrantes ya aprobados' },
+    { clave: 'inventarios.conteos.ver', descripcion: 'Ver los conteos de inventario físico y sus actas' },
+    {
+      clave: 'inventarios.conteos.crear',
+      descripcion: 'Abrir un inventario físico de una bodega (puede bloquear sus movimientos mientras se cuenta)',
+    },
+    { clave: 'inventarios.conteos.contar', descripcion: 'Anotar lo contado en un inventario físico en curso' },
+    {
+      clave: 'inventarios.conteos.cerrar',
+      descripcion: 'Cerrar un inventario físico: las diferencias quedan en un ajuste por aprobar',
+    },
+    { clave: 'inventarios.conteos.anular', descripcion: 'Anular un inventario físico en curso' },
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -172,6 +184,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeCierres(),
     rutasDeSalidasEspeciales(),
     rutasDeAjustes(),
+    rutasDeConteos(),
     // generador: rutas
   ]),
 };

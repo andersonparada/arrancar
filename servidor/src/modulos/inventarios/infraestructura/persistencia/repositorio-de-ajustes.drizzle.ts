@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type {
   AjusteGuardado,
   CambioDeEstadoDeAjuste,
+  CorreccionDeLinea,
   CostoDeLinea,
   LineaDeAjusteGuardada,
   RepositorioDeAjustes,
@@ -67,8 +68,9 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
       .from(lineasDeAjuste)
       .where(eq(lineasDeAjuste.ajusteId, id))
       .orderBy(asc(lineasDeAjuste.orden));
-    const { numero, fecha, bodegaId, estado, creadoPor, observaciones } = fila;
-    return { id, numero, fecha, bodegaId, estado, creadoPor, observaciones, lineas: lineas.map(aLinea) };
+    const { numero, fecha, bodegaId, origen, conteoId, estado, creadoPor, observaciones } = fila;
+    const lineasGuardadas = lineas.map(aLinea);
+    return { id, numero, fecha, bodegaId, origen, conteoId, estado, creadoPor, observaciones, lineas: lineasGuardadas };
   }
 
   async aprobar(id: string, { usuarioId, ahora }: CambioDeEstadoDeAjuste): Promise<void> {
@@ -103,6 +105,13 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
     await transaccionEnCurso()
       .update(lineasDeAjuste)
       .set({ soporteArchivoId: archivoId })
+      .where(eq(lineasDeAjuste.id, lineaId));
+  }
+
+  async corregirLinea(lineaId: string, { causa, soporteNumero, costoTotal }: CorreccionDeLinea): Promise<void> {
+    await transaccionEnCurso()
+      .update(lineasDeAjuste)
+      .set({ causa, soporteNumero, costoTotal: costoTotal === null ? null : deCentavosEnteros(costoTotal) })
       .where(eq(lineasDeAjuste.id, lineaId));
   }
 

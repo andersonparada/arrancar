@@ -1,0 +1,110 @@
+import { randomUUID } from 'node:crypto';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import {
+  diferenciasDelConteo,
+  exigirEnCurso,
+  participantesValidos,
+  pendientesDe,
+  type DiferenciaDeConteo,
+  type LineaContable,
+} from '../../../dominio/conteo.js';
+import { ConteoConPendientes } from '../../../dominio/errores-de-conteo.js';
+import type { ConteoDto, SolicitudDeCierreDeConteo } from '../../dto/conteo.dto.js';
+import type { LineaDeAjusteGuardada } from '../../puertos/repositorio-de-ajustes.js';
+import type { ConteoGuardado, LineaDeConteoGuardada } from '../../puertos/repositorio-de-conteos.js';
+import { CORRELATIVO_DE_AJUSTES } from '../ajustes/dependencias-de-ajustes.js';
+import { buscarConteo, type DependenciasDeConteos } from './dependencias-de-conteos.js';
+
+const claveDe = (linea: Pick<LineaContable, 'articuloId' | 'loteId'>): string =>
+  `${linea.articuloId}|${linea.loteId ?? ''}`;
+
+const comoContable = (linea: LineaDeConteoGuardada): LineaContable => ({
+  articuloId: linea.articuloId,
+  loteId: linea.loteId,
+  existenciaTeorica: linea.existenciaTeorica,
+  contado: linea.contado,
+});
+
+export class CerrarConteo {
+  constructor(private readonly dependencias: DependenciasDeConteos) {}
+
+  /**
+   * Cierra el inventario físico (§6.10): compara lo contado con la existencia de la bodega en este momento (la teórica
+   * más lo movido después de congelarla, cuando la bodega no se bloqueó) y deja las diferencias en un **ajuste por
+   * aprobar** con origen `conteo`: faltantes con la causa `sin_causa_exceptuada` (quien aprueba la cambia y adjunta
+   * el soporte) y sobrantes con `sobrante`. Lo que nadie contó cuenta como cero, pero solo con `confirmarNoContados`.
+   * Sin diferencias no hay ajuste. No mueve el inventario: el ajuste lo mueve al aprobarse.
+   * @throws RecursoNoEncontrado si no existe o el usuario no ve su bodega.
+   * @throws ConteoNoEnCurso, ConteoConPendientes.
+   */
+  async ejecutar(operador: Operador, solicitud: SolicitudDeCierreDeConteo): Promise<ConteoDto> {
+    const { unidadDeTrabajo, consultasDeConteos } = this.dependencias;
+    const participantes = participantesValidos(solicitud.participantes);
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const conteo = await buscarConteo(this.dependencias, solicitud.conteoId, 'exclusivo');
+      exigirEnCurso(conteo.estado);
+      const lineas = await this.dependencias.conteos.lineas(conteo.id);
+      if (pendientesDe(lineas) > 0 && !solicitud.confirmarNoContados) {
+        throw new ConteoConPendientes(pendientesDe(lineas));
+      }
+      await this.cerrar(operador, { conteo, lineas, participantes: participantes ?? conteo.participantes });
+      return consultasDeConteos.obtener(conteo.id);
+    });
+  }
+
+  private async cerrar(
+    operador: Operador,
+    datos: { conteo: ConteoGuardado; lineas: LineaDeConteoGuardada[]; participantes: string | null },
+  ): Promise<void> {
+    const { conteo, lineas, participantes } = datos;
+    const actuales = await this.dependencias.conteos.existenciasDeLaBodega(conteo.bodegaId, conteo.categoriaId);
+    const mapa = new Map(actuales.map((existencia) => [claveDe(existencia), existencia.cantidad]));
+    const alCerrar = (linea: Pick<LineaContable, 'articuloId' | 'loteId'>) => mapa.get(claveDe(linea)) ?? 0n;
+    const diferencias = diferenciasDelConteo(lineas.map(comoContable), alCerrar);
+    if (diferencias.length > 0) await this.crearAjuste(operador, { conteo, diferencias });
+    await this.dependencias.conteos.cerrar(conteo.id, {
+      usuarioId: operador.usuarioId,
+      ahora: new Date(),
+      participantes,
+      lineas: lineas.map((linea) => ({ ...linea, existenciaAlCerrar: alCerrar(linea) })),
+    });
+  }
+
+  /** El ajuste por aprobar del conteo: lleva la fecha del acta y queda ligado a él (`origen = 'conteo'`). */
+  private async crearAjuste(
+    operador: Operador,
+    datos: { conteo: ConteoGuardado; diferencias: readonly DiferenciaDeConteo[] },
+  ): Promise<void> {
+    const { correlativos, ajustes } = this.dependencias;
+    const { conteo, diferencias } = datos;
+    const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, conteo.fecha);
+    await ajustes.agregar({
+      id: randomUUID(),
+      numero,
+      fecha: conteo.fecha,
+      bodegaId: conteo.bodegaId,
+      origen: 'conteo',
+      conteoId: conteo.id,
+      estado: 'por_aprobar',
+      creadoPor: operador.usuarioId,
+      observaciones: `Inventario físico n.º ${conteo.numero}`,
+      lineas: diferencias.map(lineaDeAjuste),
+    });
+  }
+}
+
+/** Una diferencia del conteo como línea del ajuste: sin soporte ni costo, que pone quien aprueba. */
+const lineaDeAjuste = (diferencia: DiferenciaDeConteo, indice: number): LineaDeAjusteGuardada => ({
+  id: randomUUID(),
+  orden: indice + 1,
+  articuloId: diferencia.articuloId,
+  loteId: diferencia.loteId,
+  cantidad: diferencia.cantidad,
+  causa: diferencia.causa,
+  movimientoDeOrigenId: null,
+  soporteNumero: null,
+  soporteArchivoId: null,
+  costoTotal: null,
+  requiereFactura: false,
+  observacion: null,
+});

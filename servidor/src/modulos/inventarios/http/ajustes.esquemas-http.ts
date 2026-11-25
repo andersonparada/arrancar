@@ -32,6 +32,13 @@ export const esquemaAjuste = z.object({
   lineas: z.array(linea).min(1, 'Agregue al menos una línea.').max(MAXIMO_DE_LINEAS_DE_AJUSTE),
 });
 
+/** Lo que quien aprueba cambia en una línea de un ajuste de conteo. */
+export const esquemaCorreccionDeLinea = z.object({
+  causa: opcionObligatoria(CAUSAS_DE_AJUSTE),
+  soporteNumero: textoOpcional(60),
+  costoTotal: decimalOpcional(2),
+});
+
 export const esquemaMotivoDeAjuste = z.object({ motivo: textoObligatorio(300) });
 
 export const esquemaParamsAjuste = z.object({ ajusteId: z.uuid() });
@@ -45,6 +52,7 @@ export const esquemaFiltrosDeAjustes = z.object({
 });
 
 export type AjusteSolicitado = z.infer<typeof esquemaAjuste>;
+export type CorreccionDeLineaSolicitada = z.infer<typeof esquemaCorreccionDeLinea>;
 export type MotivoDeAjusteSolicitado = z.infer<typeof esquemaMotivoDeAjuste>;
 export type ParamsAjuste = z.infer<typeof esquemaParamsAjuste>;
 export type ParamsLineaDeAjuste = z.infer<typeof esquemaParamsLineaDeAjuste>;

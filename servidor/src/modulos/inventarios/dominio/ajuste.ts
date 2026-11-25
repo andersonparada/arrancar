@@ -23,6 +23,11 @@ export const ESTADOS_DE_AJUSTE = ['por_aprobar', 'aprobado', 'rechazado', 'anula
 
 export type EstadoDeAjuste = (typeof ESTADOS_DE_AJUSTE)[number];
 
+/** De dónde viene un ajuste: lo escribió alguien (`manual`) o nació al cerrar un inventario físico (`conteo`, INV-10). */
+export const ORIGENES_DE_AJUSTE = ['manual', 'conteo'] as const;
+
+export type OrigenDeAjuste = (typeof ORIGENES_DE_AJUSTE)[number];
+
 export const MAXIMO_DE_LINEAS_DE_AJUSTE = 200;
 
 /** Una línea de un ajuste ya resuelta: la cantidad en la unidad base y con signo (negativa, faltante). */
@@ -103,4 +108,36 @@ export function exigirPorAprobar(estado: EstadoDeAjuste): void {
  */
 export function exigirOtroAprobador(datos: { creadoPor: string | null; aprobador: string; permitido: boolean }): void {
   if (!datos.permitido && datos.creadoPor === datos.aprobador) throw new AprobarLoPropio();
+}
+
+/** Lo que quien aprueba un ajuste de conteo puede cambiar en una línea: su causa, su soporte y, en un sobrante, su costo. */
+export interface CorreccionDeLineaDeAjuste {
+  causa: CausaDeAjuste;
+  soporteNumero: string | null;
+  /** Centavos. */
+  costoTotal: bigint | null;
+}
+
+/**
+ * Revisa el cambio de una línea de un ajuste de conteo: un faltante cambia entre las causas de faltante (su costo es el
+ * del método, no se escribe) y un sobrante solo lleva `sobrante` (el `error_de_registro` pide la salida que corrige) y
+ * puede llevar su costo.
+ * @throws AjusteInvalido si no se cumple.
+ */
+export function revisarCorreccionDeLinea(
+  linea: Pick<LineaDeAjusteEscrita, 'cantidad'>,
+  cambio: CorreccionDeLineaDeAjuste,
+): CorreccionDeLineaDeAjuste {
+  const soporteNumero = textoOpcional(cambio.soporteNumero, 'Número del soporte', 60);
+  if (esSobrante(linea)) {
+    if (cambio.causa !== 'sobrante') throw new AjusteInvalido('Un sobrante del conteo lleva la causa «sobrante».');
+    if (cambio.costoTotal !== null && cambio.costoTotal < 0n)
+      throw new AjusteInvalido('El costo no puede ser negativo.');
+    return { causa: 'sobrante', soporteNumero, costoTotal: cambio.costoTotal };
+  }
+  if (!(CAUSAS_DE_FALTANTE as readonly string[]).includes(cambio.causa)) {
+    throw new AjusteInvalido('Un faltante lleva una de las causas de faltante.');
+  }
+  if (cambio.costoTotal !== null) throw new AjusteInvalido('El costo de un faltante lo da el método de costeo.');
+  return { causa: cambio.causa, soporteNumero, costoTotal: null };
 }

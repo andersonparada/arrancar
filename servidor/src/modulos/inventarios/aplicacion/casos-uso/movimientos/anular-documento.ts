@@ -61,6 +61,7 @@ export class AnularDocumento {
    * sus movimientos ninguna existencia queda negativa en ninguna fecha. Publica `documento_anulado` (y
    * `costo_recalculado` si cambió el costo de salidas posteriores).
    * @throws RecursoNoEncontrado si no existe, no es de esa clase o el usuario no ve su bodega.
+   * @throws BodegaEnConteo si la bodega está en un inventario físico que la bloquea.
    * @throws DocumentoYaAnulado, MesCerrado, ExistenciaNegativa, DocumentoInvalido (motivo).
    */
   async ejecutar(operador: Operador, pedido: AnulacionPedida, vista: VistaDelKardex): Promise<DocumentoDto> {
@@ -102,6 +103,7 @@ export class AnularDocumento {
     const movimientos = await almacen.movimientosDelDocumento((await this.buscar(documentoId)).id);
     await almacen.bloquear(movimientos.map((m) => m.articuloId));
     const documento = await this.buscar(documentoId);
+    if (documento.bodegaId) await this.dependencias.conteoEnCurso.exigirLibre(documento.bodegaId);
     await this.exigirVigenteYAbierto(documento);
     await this.guardia(documento);
     return { documento, movimientos };

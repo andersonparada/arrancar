@@ -1,11 +1,13 @@
-import { date, foreignKey, index, integer, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { date, foreignKey, index, integer, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
-import type { EstadoDeAjuste } from '../../dominio/ajuste.js';
+import type { EstadoDeAjuste, OrigenDeAjuste } from '../../dominio/ajuste.js';
 import { ALCANCE_DE_BODEGAS } from './alcance-de-bodegas.js';
 import { reglasDeAjuste } from './ajustes.reglas.js';
 import { bodegas } from './bodegas.tablas.js';
+import { conteos } from './conteos.tablas.js';
 import { esquemaInventarios } from './esquema.tablas.js';
 
 /**
@@ -23,6 +25,8 @@ export const ajustes = esquemaInventarios.table(
     numero: integer().notNull(),
     fecha: date({ mode: 'string' }).notNull(),
     bodegaId: uuid().notNull(),
+    origen: text().$type<OrigenDeAjuste>().notNull().default('manual'),
+    conteoId: uuid(),
     estado: text().$type<EstadoDeAjuste>().notNull().default('por_aprobar'),
     aprobadoEn: timestamp({ withTimezone: true }),
     aprobadoPor: uuid(),
@@ -42,6 +46,14 @@ export const ajustes = esquemaInventarios.table(
       columns: [t.bodegaId, t.empresaId],
       foreignColumns: [bodegas.id, bodegas.empresaId],
     }),
+    foreignKey({
+      name: 'ajustes_conteo_fk',
+      columns: [t.conteoId, t.empresaId],
+      foreignColumns: [conteos.id, conteos.empresaId],
+    }),
+    uniqueIndex('ajustes_un_ajuste_por_conteo')
+      .on(t.conteoId)
+      .where(sql`${t.conteoId} is not null`),
     unique('ajustes_numero_unico').on(t.empresaId, t.numero),
     unique('ajustes_id_empresa_unico').on(t.id, t.empresaId),
     index('ajustes_bodega_fecha_idx').on(t.bodegaId, t.fecha),

@@ -36,6 +36,8 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
       trasladosEnTransito: await this.trasladosEnTransito(fin),
       lotesVencidos: await this.lotesVencidos(fin),
       ajustesPorAprobar: await this.ajustesPorAprobar(fin),
+      conteosEnCurso: await this.conteosEnCurso(fin),
+      sinConteoDelAno: await this.sinConteoDelAno(periodo),
     };
   }
 
@@ -98,6 +100,26 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
         from inventarios.ajustes a
        where a.estado = 'por_aprobar' and a.fecha <= ${fin}::date`);
     return Number(rows[0]!.ajustes);
+  }
+
+  /** Inventarios físicos en curso con fecha hasta el día `fin`: aún no dejan su ajuste y la bodega puede estar bloqueada. */
+  private async conteosEnCurso(fin: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ conteos: string }>(sql`
+      select count(*)::text as conteos
+        from inventarios.conteos c
+       where c.estado = 'en_curso' and c.fecha <= ${fin}::date`);
+    return Number(rows[0]!.conteos);
+  }
+
+  /** Solo en diciembre: si no hay un inventario físico cerrado con fecha de ese año (art. 42 num. 3 de la Ley del ISR). */
+  private async sinConteoDelAno(periodo: string): Promise<boolean> {
+    if (periodo.slice(5, 7) !== '12') return false;
+    const { rows } = await transaccionEnCurso().execute<{ conteos: string }>(sql`
+      select count(*)::text as conteos
+        from inventarios.conteos c
+       where c.estado = 'cerrado' and c.fecha >= ${`${periodo.slice(0, 4)}-01-01`}::date
+         and c.fecha <= ${ultimoDiaDelMes(periodo)}::date`);
+    return Number(rows[0]!.conteos) === 0;
   }
 
   /** Lotes con existencia al final del día `fin` cuyo vencimiento ya había pasado. */

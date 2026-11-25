@@ -9,6 +9,8 @@ export type HallazgosDeLaBase = Pick<
   | 'trasladosEnTransito'
   | 'lotesVencidos'
   | 'ajustesPorAprobar'
+  | 'conteosEnCurso'
+  | 'sinConteoDelAno'
 >;
 
 /**

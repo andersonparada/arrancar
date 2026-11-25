@@ -1,4 +1,4 @@
-import type { CausaDeAjuste, EstadoDeAjuste } from '../../dominio/ajuste.js';
+import type { CausaDeAjuste, EstadoDeAjuste, OrigenDeAjuste } from '../../dominio/ajuste.js';
 
 /** Una línea de un ajuste tal como se guarda (§5.17). */
 export interface LineaDeAjusteGuardada {
@@ -24,6 +24,9 @@ export interface AjusteGuardado {
   numero: number;
   fecha: string;
   bodegaId: string;
+  origen: OrigenDeAjuste;
+  /** El conteo físico que lo originó; solo con origen `conteo`. */
+  conteoId: string | null;
   estado: EstadoDeAjuste;
   /** Quien lo registró (para la separación de funciones); nulo si se perdió. */
   creadoPor: string | null;
@@ -36,6 +39,13 @@ export interface CambioDeEstadoDeAjuste {
   ahora: Date;
   /** El motivo del rechazo o de la anulación. */
   motivo?: string;
+}
+
+export interface CorreccionDeLinea {
+  causa: CausaDeAjuste;
+  soporteNumero: string | null;
+  /** Centavos; solo en un sobrante. */
+  costoTotal: bigint | null;
 }
 
 export interface CostoDeLinea {
@@ -56,6 +66,8 @@ export interface RepositorioDeAjustes {
   completarLinea(lineaId: string, costo: CostoDeLinea): Promise<void>;
   /** Pone (o quita, con `null`) el archivo del soporte de una línea. */
   ponerSoporte(lineaId: string, archivoId: string | null): Promise<void>;
+  /** Cambia la causa, el número del soporte y el costo escrito de una línea que todavía espera aprobación. */
+  corregirLinea(lineaId: string, cambio: CorreccionDeLinea): Promise<void>;
   /** El documento del kardex que generó el ajuste al aprobarse. */
   documentoDelAjuste(ajusteId: string): Promise<string | null>;
 }

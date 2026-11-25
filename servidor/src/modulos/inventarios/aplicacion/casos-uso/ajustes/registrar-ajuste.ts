@@ -11,7 +11,7 @@ import {
   type SolicitudDeAjuste,
   type VistaDelAjuste,
 } from '../../dto/ajuste.dto.js';
-import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
+import type { AjusteGuardado, LineaDeAjusteGuardada } from '../../puertos/repositorio-de-ajustes.js';
 import { AprobadorDeAjuste } from './aprobador-de-ajuste.js';
 import { CORRELATIVO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 import { ResolutorDeLineasDeAjuste } from './resolutor-de-lineas-de-ajuste.js';
@@ -26,6 +26,38 @@ function avisosDeLosFaltantes(regimenDeIva: string | null, lineas: readonly Line
     .flatMap((linea) => reglaDeIva(regimenDeIva, { tipo: 'faltante', causa: linea.causa, conSoporte: false }).avisos);
   return [...new Set(avisos)];
 }
+
+/** El ajuste manual tal como se guarda: por aprobar, con las líneas ya en la unidad base y numeradas desde 1. */
+function ajusteNuevo(datos: {
+  numero: number;
+  solicitud: SolicitudDeAjuste;
+  lineas: readonly LineaDeAjusteEscrita[];
+  creadoPor: string;
+}): AjusteGuardado {
+  const { numero, solicitud, lineas, creadoPor } = datos;
+  return {
+    id: randomUUID(),
+    numero,
+    fecha: solicitud.fecha,
+    bodegaId: solicitud.bodegaId,
+    origen: 'manual',
+    conteoId: null,
+    estado: 'por_aprobar',
+    creadoPor,
+    observaciones: textoOpcional(solicitud.observaciones, 'Observaciones', 500),
+    lineas: lineas.map(lineaNueva),
+  };
+}
+
+/** Una línea escrita como se guarda: aún sin archivo de soporte, y con el costo escrito de un sobrante si lo hay. */
+const lineaNueva = ({ costoManual, ...linea }: LineaDeAjusteEscrita, indice: number): LineaDeAjusteGuardada => ({
+  ...linea,
+  id: randomUUID(),
+  orden: indice + 1,
+  soporteArchivoId: null,
+  costoTotal: costoManual,
+  requiereFactura: false,
+});
 
 export class RegistrarAjuste {
   private readonly resolutor: ResolutorDeLineasDeAjuste;
@@ -71,23 +103,7 @@ export class RegistrarAjuste {
     await this.revisarBodegaYFecha(operador, solicitud);
     const { lineas } = await this.resolutor.resolver(solicitud.lineas, solicitud.bodegaId);
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, solicitud.fecha);
-    const ajuste: AjusteGuardado = {
-      id: randomUUID(),
-      numero,
-      fecha: solicitud.fecha,
-      bodegaId: solicitud.bodegaId,
-      estado: 'por_aprobar',
-      creadoPor: operador.usuarioId,
-      observaciones: textoOpcional(solicitud.observaciones, 'Observaciones', 500),
-      lineas: lineas.map(({ costoManual, ...linea }, indice) => ({
-        ...linea,
-        id: randomUUID(),
-        orden: indice + 1,
-        soporteArchivoId: null,
-        costoTotal: costoManual,
-        requiereFactura: false,
-      })),
-    };
+    const ajuste = ajusteNuevo({ numero, solicitud, lineas, creadoPor: operador.usuarioId });
     await ajustes.agregar(ajuste);
     return { ajuste, avisos: avisosDeLosFaltantes(await fiscal.regimenDeIvaEn(solicitud.fecha), lineas) };
   }

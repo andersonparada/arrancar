@@ -3868,6 +3868,36 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   un ajuste sin causa exceptuada (§0, §10.2, §13). Hoy el check `documentos_fel_de_salida_especial` solo la admite en la clase
   `salida_especial` y no hay caso de uso ni ruta `PUT …/fel` para un ajuste; el reporte de ajustes de INV-13 no podrá distinguir
   «FEL anotada» de «pendiente» hasta que se defina dónde se guarda (en el ajuste o en la línea) y su permiso.
+- **2026-11-24 — INV-10 (Inventarios, servidor): inventario físico.** Migraciones `0014_inv10_conteos` (tablas `conteos`, con
+  alcance por bodega y un solo conteo `en_curso` por bodega, y `lineas_de_conteo`; en `ajustes`, `origen` y `conteo_id` con
+  FK compuesta, check `(origen = 'conteo') = (conteo_id is not null)` y único parcial: un ajuste por conteo) y
+  `0015_inv10_bodega_en_conteo` (función `security definer` `inventarios.bodega_en_conteo(uuid)`, solo la empresa activa y
+  solo «sí/no», con `execute` para `arrancar_app`: **PARA REVISIÓN DE SEGURIDAD**, porque el bloqueo debe alcanzar a quien no
+  ve esa bodega). **Dominio:** `conteo.ts` (estados, `diferenciasDelConteo`: faltante `sin_causa_exceptuada`, sobrante
+  `sobrante`, lo no contado cuenta cero) y `errores-de-conteo.ts` (`bodega_en_conteo`, `conteo_en_curso_en_la_bodega`,
+  `conteo_no_en_curso`, `conteo_con_pendientes`, `conteo_invalido`, `bodega_con_conteo_en_curso`,
+  `articulo_en_conteo_en_curso`). **Casos de uso:** `AbrirConteo` (copia las existencias de la bodega o de una categoría con
+  `congelado_en = now()`; copia al conteo `bloquea_la_bodega` de `inventarios.conteos.bloquear_bodega`, para que lo pactado no
+  cambie con la configuración), `ContarArticulo` (por id, código o código de barras, en cualquier unidad del artículo; gana la
+  última lectura; un artículo fuera de la lista entra con teórica 0 y en un conteo parcial debe ser de la categoría),
+  `CerrarConteo` (los no contados exigen `confirmarNoContados`; crea el ajuste `por_aprobar` con origen `conteo`, sin ajuste si no
+  hay diferencias), `AnularConteo` (solo en curso; audita `anular` con lo contado), `ListarConteos`, `ObtenerConteo` y
+  `ObtenerActaDeConteo` (con la nota de si la bodega siguió en movimiento) y, para lo que §6.10 pide («quien aprueba la cambia y
+  adjunta el soporte»), `CorregirLineaDeAjuste` (`PUT /api/inventarios/ajustes/:id/lineas/:lineaId`, con `ajustes.aprobar`: causa,
+  número del soporte y, en un sobrante, su costo; solo ajustes de conteo por aprobar). **Bloqueo:** `RegistradorDeDocumento` y
+  `AnularDocumento` llaman a `BodegasEnConteo.exigirLibre`, que toma el candado compartido de la bodega (el conteo toma el
+  exclusivo al abrir, así un movimiento en camino termina antes y uno posterior ve el conteo) y pregunta a la función. **Cierre
+  del mes:** avisos `conteos_en_curso` y, en diciembre, `sin_conteo_en_el_ano` (art. 42 num. 3); `hayConteos` del cierre de la
+  carga inicial ya mira los conteos cerrados. Inactivar una bodega o un artículo con un conteo en curso se rechaza. Rutas
+  `/api/inventarios/conteos` (abrir, `:id/contar`, `:id/cerrar`, `:id/anular`, `GET`, `:id`, `:id/acta`); permisos `conteos.ver|crear|contar|cerrar|anular`.
+  **Decisiones propias:** (1) la existencia «al cerrar» es la de la tabla `existencias` en ese momento (es lo mismo que la teórica
+  más los movimientos registrados después de congelarla y no depende de reconstruirlos; sin bloqueo, el acta lo dice con
+  `bloqueaLaBodega = false`); (2) el ajuste nace siempre `por_aprobar`, aunque la empresa apague la aprobación (§6.10); (3) el
+  conteo guarda `bloquea_la_bodega` y `existencia_al_cerrar` por línea, columnas que el diseño no listaba; (4) el bloqueo también
+  rechaza anular un documento de la bodega, incluido un ajuste aprobado; (5) el conteo toma `fecha` al abrirse (por omisión hoy);
+  (6) el ajuste de un conteo no lleva el tope de 200 líneas del ajuste manual. Pruebas: dominio, casos de uso en memoria y API
+  (flujo, bloqueo, permisos, alcance, aviso del cierre y carrera entre abrir y un movimiento). Pendiente: INV-10c (pantalla de
+  conteo con lector) y el acta imprimible del cliente.
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

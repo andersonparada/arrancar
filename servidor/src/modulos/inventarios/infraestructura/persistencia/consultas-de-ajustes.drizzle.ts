@@ -75,6 +75,8 @@ function aAjusteDto({ ajuste, bodegaNombre, documentoId }: Cabecera, lineas: Lin
     fecha: ajuste.fecha,
     bodegaId: ajuste.bodegaId,
     bodegaNombre,
+    origen: ajuste.origen,
+    conteoId: ajuste.conteoId,
     estado: ajuste.estado,
     observaciones: ajuste.observaciones,
     aprobadoEn: ajuste.aprobadoEn?.toISOString() ?? null,

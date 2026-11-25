@@ -1,9 +1,11 @@
 import { sql } from 'drizzle-orm';
 import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import { CAUSAS_DE_AJUSTE, ESTADOS_DE_AJUSTE } from '../../dominio/ajuste.js';
+import { CAUSAS_DE_AJUSTE, ESTADOS_DE_AJUSTE, ORIGENES_DE_AJUSTE } from '../../dominio/ajuste.js';
 
 type ColumnasDeAjuste = Record<
   | 'numero'
+  | 'origen'
+  | 'conteoId'
   | 'estado'
   | 'aprobadoEn'
   | 'aprobadoPor'
@@ -38,6 +40,8 @@ const largo = (columna: AnyPgColumn, maximo: number) =>
 export function reglasDeAjuste(t: ColumnasDeAjuste) {
   return [
     check('ajustes_numero_positivo', sql`${t.numero} > 0`),
+    check('ajustes_origen', sql`${t.origen} in (${enSql(ORIGENES_DE_AJUSTE)})`),
+    check('ajustes_conteo_segun_origen', sql`(${t.origen} = 'conteo') = (${t.conteoId} is not null)`),
     check('ajustes_estado', sql`${t.estado} in (${enSql(ESTADOS_DE_AJUSTE)})`),
     check(
       'ajustes_aprobacion_completa',

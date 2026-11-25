@@ -6,6 +6,8 @@ export class UsoDelKardexEnMemoria implements ConsultasDeUsoDelKardex {
   readonly articulosConExistencias = new Set<string>();
   readonly bodegasConExistencias = new Set<string>();
   readonly bodegasConTrasladosEnTransito = new Set<string>();
+  readonly bodegasConConteoEnCurso = new Set<string>();
+  readonly articulosEnConteoEnCurso = new Set<string>();
 
   async articuloConMovimientos(articuloId: string): Promise<boolean> {
     return this.articulosConMovimientos.has(articuloId);
@@ -21,5 +23,13 @@ export class UsoDelKardexEnMemoria implements ConsultasDeUsoDelKardex {
 
   async bodegaConTrasladosEnTransito(bodegaId: string): Promise<boolean> {
     return this.bodegasConTrasladosEnTransito.has(bodegaId);
+  }
+
+  async bodegaConConteoEnCurso(bodegaId: string): Promise<boolean> {
+    return this.bodegasConConteoEnCurso.has(bodegaId);
+  }
+
+  async articuloEnConteoEnCurso(articuloId: string): Promise<boolean> {
+    return this.articulosEnConteoEnCurso.has(articuloId);
   }
 }

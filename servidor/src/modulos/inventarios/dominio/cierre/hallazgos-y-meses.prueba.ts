@@ -8,6 +8,8 @@ const sinNada: DatosParaHallazgos = {
   recepcionesDeDocumentosAnulados: { cantidad: 0, referencias: [] },
   lineasEnLaBandeja: 0,
   ajustesPorAprobar: 0,
+  conteosEnCurso: 0,
+  sinConteoDelAno: false,
   trasladosEnTransito: 0,
   lotesVencidos: 0,
 };
@@ -60,6 +62,24 @@ describe('hallazgos del cierre', () => {
     ]);
     expect(hallazgos[2]!.mensaje).toContain('4 ajustes esperan aprobación');
     expect(hallazgos[3]!.mensaje).toContain('2 traslados van en tránsito');
+  });
+});
+
+describe('el inventario físico en el cierre', () => {
+  it('los conteos en curso avisan, y los ajustes van antes que ellos', () => {
+    const hallazgos = hallazgosDelCierre({ ...sinNada, ajustesPorAprobar: 1, conteosEnCurso: 2 });
+
+    expect(hallazgos.map((h) => h.codigo)).toEqual(['ajustes_por_aprobar', 'conteos_en_curso']);
+    expect(hallazgos[1]!.mensaje).toContain('2 inventarios físicos siguen en curso');
+  });
+
+  it('avisa del inventario al 31 de diciembre solo cuando se pide', () => {
+    expect(hallazgosDelCierre(sinNada)).toEqual([]);
+
+    const hallazgos = hallazgosDelCierre({ ...sinNada, sinConteoDelAno: true });
+
+    expect(hallazgos).toEqual([expect.objectContaining({ nivel: 'aviso', codigo: 'sin_conteo_en_el_ano' })]);
+    expect(hallazgos[0]!.mensaje).toContain('art. 42 num. 3');
   });
 });
 

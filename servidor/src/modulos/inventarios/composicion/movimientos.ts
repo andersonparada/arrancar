@@ -17,6 +17,7 @@ import { AlmacenDelKardexDrizzle } from '../infraestructura/persistencia/almacen
 import { CatalogosDelKardexDrizzle } from '../infraestructura/persistencia/catalogos-del-kardex.drizzle.js';
 import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
 import { ConsultasDelKardexDrizzle } from '../infraestructura/persistencia/consultas-del-kardex.drizzle.js';
+import { BodegasEnConteoEnLaBase } from '../infraestructura/persistencia/bodegas-en-conteo.drizzle.js';
 import { MesesCerradosEnLaBase } from '../infraestructura/persistencia/meses-cerrados.drizzle.js';
 import { ExistenciasPorBodegaDrizzle } from '../infraestructura/persistencia/existencias-por-bodega.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
@@ -38,6 +39,7 @@ export function dependenciasDelKardex(): DependenciasDelKardex {
     consultas: new ConsultasDelKardexDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
     cierres: new MesesCerradosEnLaBase(),
+    conteoEnCurso: new BodegasEnConteoEnLaBase(),
     metodoInicial: new MetodoInicialEnConfiguracion(),
   };
 }

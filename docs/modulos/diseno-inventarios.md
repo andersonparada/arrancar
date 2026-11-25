@@ -1263,7 +1263,7 @@ texto.
 | INV-8c | Cierre de inventario | frontend |
 | **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend — **hecho** (2026-11-24, migraciones `0012_inv9_ajustes_y_salidas_especiales` y `0013_inv9_entradas_para_sobrantes`; quedan los ajustes por conteo con INV-10: ver la bitácora de `PLAN.md`) |
 | INV-9c | Ajustes y salida especial | frontend |
-| **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend |
+| **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
 | INV-10c | Conteo desde el teléfono con lector (dependencia compartida con AF-12c) | frontend |
 | **INV-11** | Costos adicionales con reparto y absorción (factor exacto de V-2) y su recálculo cuando cambia una salida anterior | backend |
 | INV-11c | Costo adicional | frontend |

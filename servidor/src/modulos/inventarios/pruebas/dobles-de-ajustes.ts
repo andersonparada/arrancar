@@ -4,6 +4,7 @@ import type { ConsultasDeAjustes, ConsultasDeCorrecciones } from '../aplicacion/
 import type {
   AjusteGuardado,
   CambioDeEstadoDeAjuste,
+  CorreccionDeLinea,
   CostoDeLinea,
   RepositorioDeAjustes,
 } from '../aplicacion/puertos/repositorio-de-ajustes.js';
@@ -53,6 +54,11 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
     [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!.soporteArchivoId = archivoId;
   }
 
+  async corregirLinea(lineaId: string, cambio: CorreccionDeLinea): Promise<void> {
+    const linea = [...this.guardados.values()].flatMap((a) => a.lineas).find((l) => l.id === lineaId)!;
+    Object.assign(linea, cambio);
+  }
+
   async documentoDelAjuste(ajusteId: string): Promise<string | null> {
     const documento = [...this.kardex.documentosGuardados.values()].find((d) => d.ajusteId === ajusteId);
     return documento?.id ?? null;
@@ -77,6 +83,8 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
       fecha: a.fecha,
       bodegaId: a.bodegaId,
       bodegaNombre: this.kardex.bodegasDelCatalogo.get(a.bodegaId)?.nombre ?? '',
+      origen: a.origen,
+      conteoId: a.conteoId,
       estado: a.estado,
       observaciones: a.observaciones,
       aprobadoEn: null,

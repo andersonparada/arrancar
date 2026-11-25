@@ -1,5 +1,6 @@
 import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { BodegaConConteoEnCurso } from '../../../dominio/errores-de-conteo.js';
 import { BodegaConExistencias, BodegaConTrasladosEnTransito } from '../../../dominio/errores.js';
 import { datosDeBodega } from '../../datos-de-bodega.js';
 import type { BodegaDto, SolicitudDeBodega } from '../../dto/bodega.dto.js';
@@ -47,5 +48,6 @@ export class ActualizarBodega {
     const { uso } = this.dependencias;
     if (await uso.bodegaConExistencias(bodegaId)) throw new BodegaConExistencias();
     if (await uso.bodegaConTrasladosEnTransito(bodegaId)) throw new BodegaConTrasladosEnTransito();
+    if (await uso.bodegaConConteoEnCurso(bodegaId)) throw new BodegaConConteoEnCurso();
   }
 }

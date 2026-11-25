@@ -1,4 +1,4 @@
-import type { CausaDeAjuste, EstadoDeAjuste } from '../../dominio/ajuste.js';
+import type { CausaDeAjuste, EstadoDeAjuste, OrigenDeAjuste } from '../../dominio/ajuste.js';
 import type { VistaDelKardex } from './documento.dto.js';
 
 /** Una línea de un ajuste. Sin `costos.ver`, `costoTotal` va en `null` (INV-A7). */
@@ -28,6 +28,9 @@ export interface AjusteDto {
   fecha: string;
   bodegaId: string;
   bodegaNombre: string;
+  origen: OrigenDeAjuste;
+  /** El conteo físico del que nació, si nació de uno. */
+  conteoId: string | null;
   estado: EstadoDeAjuste;
   observaciones: string | null;
   aprobadoEn: string | null;
@@ -92,4 +95,14 @@ export interface SolicitudDeSoporte {
   lineaId: string;
   contenido: Buffer;
   nombre: string | null;
+}
+
+/** Lo que cambia quien aprueba un ajuste de conteo en una de sus líneas. */
+export interface SolicitudDeCorreccionDeLinea {
+  ajusteId: string;
+  lineaId: string;
+  causa: CausaDeAjuste;
+  soporteNumero: string | null;
+  /** Solo en un sobrante: su costo total. */
+  costoTotal: string | null;
 }

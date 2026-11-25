@@ -9,6 +9,7 @@ import {
 import { type Bodega, BodegaInvalido } from '../../../dominio/bodega.js';
 import { BodegasEnMemoria } from '../../../pruebas/dobles-de-bodegas.js';
 import { UsoDelKardexEnMemoria } from '../../../pruebas/dobles-de-uso-del-kardex.js';
+import { BodegaConConteoEnCurso } from '../../../dominio/errores-de-conteo.js';
 import { BodegaConExistencias, BodegaConTrasladosEnTransito } from '../../../dominio/errores.js';
 import type { SolicitudDeBodega } from '../../dto/bodega.dto.js';
 import type { ConsultasDeAccesosABodegas, UsuarioConAcceso } from '../../puertos/consultas-de-accesos-a-bodegas.js';
@@ -144,6 +145,18 @@ describe('bodegas', () => {
 
     await expect(inactivar()).rejects.toBeInstanceOf(BodegaConTrasladosEnTransito);
     uso.bodegasConTrasladosEnTransito.clear();
+    expect((await inactivar()).activo).toBe(false);
+  });
+
+  it('con un conteo físico en curso no se inactiva; al terminarlo sí', async () => {
+    const casos = casosDeUso();
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    uso.bodegasConConteoEnCurso.add(creado.id);
+    const inactivar = () =>
+      casos.actualizar.ejecutar(operador, { bodegaId: creado.id, solicitud: solicitud({ activo: false }) });
+
+    await expect(inactivar()).rejects.toBeInstanceOf(BodegaConConteoEnCurso);
+    uso.bodegasConConteoEnCurso.clear();
     expect((await inactivar()).activo).toBe(false);
   });
 
