@@ -8,6 +8,7 @@ import {
   numeric,
   smallint,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -53,6 +54,11 @@ const columnas = {
   montoAResultados: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   vigente: boolean().notNull().default(true),
   ...marcasDeTiempo,
+  // La hora real de registro (después de los candados de artículo y bodega), no la de inicio de la transacción: así
+  // un conteo sin bloqueo sabe si un movimiento quedó antes o después de congelar.
+  creadoEn: timestamp({ withTimezone: true })
+    .notNull()
+    .default(sql`clock_timestamp()`),
   ...autoria,
 };
 

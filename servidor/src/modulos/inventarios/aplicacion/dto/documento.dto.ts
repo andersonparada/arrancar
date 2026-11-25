@@ -1,5 +1,7 @@
 import type {
+  CausaDeDocumento,
   CausaDeEntrada,
+  CausaDeSalidaEspecial,
   ClaseDeDocumento,
   DestinoDeSalida,
   EstadoDeDocumento,
@@ -40,7 +42,7 @@ export interface DocumentoDto {
   bodegaDeDestinoId: string | null;
   bodegaDeDestinoNombre: string | null;
   estadoDeTraslado: EstadoDeTraslado | null;
-  causa: CausaDeEntrada | null;
+  causa: CausaDeDocumento | null;
   destino: DestinoDeSalida | null;
   conceptoDeGastoId: string | null;
   conceptoDeGastoNombre: string | null;
@@ -50,6 +52,12 @@ export interface DocumentoDto {
   soporte: string | null;
   observaciones: string | null;
   requiereFactura: boolean;
+  /** La FEL de una salida especial, emitida afuera. */
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
+  /** El ajuste aprobado del que nace (solo clase `ajuste`). */
+  ajusteId: string | null;
   estado: EstadoDeDocumento;
   motivoDeAnulacion: string | null;
   /** Recomendaciones que no impiden guardar. */
@@ -106,6 +114,24 @@ export interface SolicitudDeSalida {
   conceptoDeGastoId: string | null;
   localidadId: string | null;
   departamentoId: string | null;
+  entregadoA: string | null;
+  observaciones: string | null;
+  renglones: RenglonSolicitado[];
+}
+
+/** La FEL que la empresa emitió afuera por una salida especial (INV-P7 a); la autorización es un UUID. */
+export interface SolicitudDeFel {
+  serieFel: string | null;
+  numeroFel: string | null;
+  autorizacionFel: string | null;
+}
+
+/** Retiro del dueño, donación o muestra (§6.6): sale sin consumirse ni venderse, con su soporte y, si ya existe, su FEL. */
+export interface SolicitudDeSalidaEspecial extends SolicitudDeFel {
+  fecha: string;
+  bodegaId: string;
+  causa: CausaDeSalidaEspecial;
+  soporte: string;
   entregadoA: string | null;
   observaciones: string | null;
   renglones: RenglonSolicitado[];

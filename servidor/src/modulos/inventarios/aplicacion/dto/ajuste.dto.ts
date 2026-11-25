@@ -1,0 +1,108 @@
+import type { CausaDeAjuste, EstadoDeAjuste, OrigenDeAjuste } from '../../dominio/ajuste.js';
+import type { VistaDelKardex } from './documento.dto.js';
+
+/** Una línea de un ajuste. Sin `costos.ver`, `costoTotal` va en `null` (INV-A7). */
+export interface LineaDeAjusteDto {
+  id: string;
+  articuloId: string;
+  articuloCodigo: string;
+  articuloNombre: string;
+  loteId: string | null;
+  loteCodigo: string | null;
+  /** Con signo y 4 decimales, en la unidad base: negativa es faltante. */
+  cantidad: string;
+  unidadBaseNombre: string;
+  causa: CausaDeAjuste;
+  /** La salida que corrige un error de registro (V-6). */
+  movimientoDeOrigenId: string | null;
+  soporteNumero: string | null;
+  tieneArchivo: boolean;
+  costoTotal: string | null;
+  requiereFactura: boolean;
+  observacion: string | null;
+}
+
+export interface AjusteDto {
+  id: string;
+  numero: number;
+  fecha: string;
+  bodegaId: string;
+  bodegaNombre: string;
+  origen: OrigenDeAjuste;
+  /** El conteo físico del que nació, si nació de uno. */
+  conteoId: string | null;
+  estado: EstadoDeAjuste;
+  observaciones: string | null;
+  aprobadoEn: string | null;
+  rechazadoEn: string | null;
+  motivoDeRechazo: string | null;
+  motivoDeAnulacion: string | null;
+  /** El documento del kardex que generó al aprobarse. */
+  documentoId: string | null;
+  /** Si alguna línea exige emitir factura (§6.8). */
+  requiereFactura: boolean;
+  /** Recomendaciones que no impiden guardar (por ejemplo, el faltante sin soporte). */
+  avisos: string[];
+  lineas: LineaDeAjusteDto[];
+}
+
+export interface FiltrosDeAjustes {
+  estado?: EstadoDeAjuste;
+  bodegaId?: string;
+  desde?: string;
+  hasta?: string;
+}
+
+/** Una línea de la solicitud: la cantidad va con signo y como texto, en la unidad escrita (la base si no se indica). */
+export interface LineaDeAjusteSolicitada {
+  articuloId: string;
+  loteId: string | null;
+  cantidad: string;
+  unidadId: string | null;
+  causa: CausaDeAjuste;
+  movimientoDeOrigenId: string | null;
+  soporteNumero: string | null;
+  /** Solo en un sobrante: su costo total, para cuando no hay ninguna entrada de referencia. */
+  costoTotal: string | null;
+  observacion: string | null;
+}
+
+export interface SolicitudDeAjuste {
+  fecha: string;
+  bodegaId: string;
+  observaciones: string | null;
+  lineas: LineaDeAjusteSolicitada[];
+}
+
+/** Quién mira: además de lo del kardex, si tiene el permiso de aprobar (para el ajuste que no pide aprobación). */
+export interface VistaDelAjuste extends VistaDelKardex {
+  puedeAprobar: boolean;
+}
+
+/** Sin `costos.ver`, el ajuste solo lleva cantidades. */
+export function ajusteSegunLaVista(ajuste: AjusteDto, vista: VistaDelKardex): AjusteDto {
+  if (vista.verCostos) return ajuste;
+  return { ...ajuste, lineas: ajuste.lineas.map((linea) => ({ ...linea, costoTotal: null })) };
+}
+
+export interface SolicitudDeRechazo {
+  ajusteId: string;
+  motivo: string;
+}
+
+export interface SolicitudDeSoporte {
+  ajusteId: string;
+  lineaId: string;
+  contenido: Buffer;
+  nombre: string | null;
+}
+
+/** Lo que cambia quien aprueba un ajuste de conteo en una de sus líneas. */
+export interface SolicitudDeCorreccionDeLinea {
+  ajusteId: string;
+  lineaId: string;
+  causa: CausaDeAjuste;
+  soporteNumero: string | null;
+  /** Solo en un sobrante: su costo total. */
+  costoTotal: string | null;
+}

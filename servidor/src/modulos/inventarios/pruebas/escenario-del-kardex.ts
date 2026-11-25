@@ -21,7 +21,13 @@ import type {
 } from '../aplicacion/dto/documento.dto.js';
 import type { DependenciasDelKardex } from '../aplicacion/kardex/dependencias-del-kardex.js';
 import type { ClaseDeDocumento } from '../dominio/documento.js';
-import { CargaInicialFija, MesesCerradosFijos, MetodoInicialFijo, TransitoFijo } from './dobles-del-entorno.js';
+import {
+  BodegasEnConteoFijas,
+  CargaInicialFija,
+  MesesCerradosFijos,
+  MetodoInicialFijo,
+  TransitoFijo,
+} from './dobles-del-entorno.js';
 import { KardexEnMemoria } from './dobles-del-kardex.js';
 
 export const BODEGA = 'bodega-1';
@@ -40,6 +46,16 @@ const articulo = (id: string, codigo: string) => ({
   activo: true,
 });
 
+/** Dos artículos en libras, las unidades de la masa y dos bodegas activas. */
+function sembrarCatalogos(kardex: KardexEnMemoria): void {
+  kardex.articulosDelCatalogo.set(ARTICULO, articulo(ARTICULO, 'A-1'));
+  kardex.articulosDelCatalogo.set(OTRO_ARTICULO, articulo(OTRO_ARTICULO, 'A-2'));
+  kardex.unidadesDelCatalogo.set('lb', { id: 'lb', magnitud: 'masa', factorALaReferencia: '1' });
+  kardex.unidadesDelCatalogo.set('qq', { id: 'qq', magnitud: 'masa', factorALaReferencia: '100' });
+  kardex.bodegasDelCatalogo.set(BODEGA, { id: BODEGA, nombre: 'Principal', activo: true });
+  kardex.bodegasDelCatalogo.set(OTRA_BODEGA, { id: OTRA_BODEGA, nombre: 'Secundaria', activo: true });
+}
+
 /** Todo el kardex en memoria con dos artículos y una bodega, y los casos de uso listos para usarse. */
 export class EscenarioDelKardex {
   readonly operador = operadorDePrueba();
@@ -51,16 +67,12 @@ export class EscenarioDelKardex {
   readonly cierres = new MesesCerradosFijos();
   readonly metodoInicial = new MetodoInicialFijo();
   readonly transito = new TransitoFijo();
+  readonly conteoEnCurso = new BodegasEnConteoFijas();
   readonly dependencias: DependenciasDelKardex;
 
   constructor() {
     const { kardex } = this;
-    kardex.articulosDelCatalogo.set(ARTICULO, articulo(ARTICULO, 'A-1'));
-    kardex.articulosDelCatalogo.set(OTRO_ARTICULO, articulo(OTRO_ARTICULO, 'A-2'));
-    kardex.unidadesDelCatalogo.set('lb', { id: 'lb', magnitud: 'masa', factorALaReferencia: '1' });
-    kardex.unidadesDelCatalogo.set('qq', { id: 'qq', magnitud: 'masa', factorALaReferencia: '100' });
-    kardex.bodegasDelCatalogo.set(BODEGA, { id: BODEGA, nombre: 'Principal', activo: true });
-    kardex.bodegasDelCatalogo.set(OTRA_BODEGA, { id: OTRA_BODEGA, nombre: 'Secundaria', activo: true });
+    sembrarCatalogos(kardex);
     this.dependencias = {
       unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
       auditoria: this.auditoria,
@@ -75,6 +87,7 @@ export class EscenarioDelKardex {
       consultas: kardex,
       cargaInicial: this.cargaInicial,
       cierres: this.cierres,
+      conteoEnCurso: this.conteoEnCurso,
       metodoInicial: this.metodoInicial,
     };
   }

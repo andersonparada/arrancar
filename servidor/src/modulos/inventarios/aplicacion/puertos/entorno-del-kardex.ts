@@ -36,3 +36,13 @@ export interface LectorDelMetodoInicial {
 export interface LectorDeTransito {
   conTransito(operador: Operador): Promise<boolean>;
 }
+
+/**
+ * El inventario físico en curso (INV-10, INV-A8): una bodega que se está contando con bloqueo no admite movimientos.
+ * La pregunta toma antes el candado compartido de la bodega: quien abre un conteo lo toma exclusivo, así que un
+ * movimiento en camino termina antes de que el conteo empiece y uno que llega después ya ve el conteo.
+ */
+export interface BodegasEnConteo {
+  /** @throws BodegaEnConteo si la bodega tiene un conteo en curso que la bloquea (aunque el usuario no lo vea). */
+  exigirLibre(bodegaId: string): Promise<void>;
+}

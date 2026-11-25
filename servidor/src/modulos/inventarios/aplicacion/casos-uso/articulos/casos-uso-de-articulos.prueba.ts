@@ -7,6 +7,7 @@ import {
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { ArticuloInvalido } from '../../../dominio/articulo.js';
+import { ArticuloEnConteoEnCurso } from '../../../dominio/errores-de-conteo.js';
 import { ArticuloConExistencias, ConversionInvalida, LoteInvalido, UnidadBaseFija } from '../../../dominio/errores.js';
 import {
   ArticulosEnMemoria,
@@ -144,6 +145,18 @@ describe('artículos', () => {
 
     await expect(inactivar()).rejects.toBeInstanceOf(ArticuloConExistencias);
     uso.articulosConExistencias.clear();
+    expect((await inactivar()).activo).toBe(false);
+  });
+
+  it('dentro de un conteo físico en curso no se inactiva; al terminarlo sí', async () => {
+    const casos = casosDeUso();
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    uso.articulosEnConteoEnCurso.add(creado.id);
+    const inactivar = () =>
+      casos.actualizar.ejecutar(operador, { articuloId: creado.id, solicitud: solicitud({ activo: false }) });
+
+    await expect(inactivar()).rejects.toBeInstanceOf(ArticuloEnConteoEnCurso);
+    uso.articulosEnConteoEnCurso.clear();
     expect((await inactivar()).activo).toBe(false);
   });
 

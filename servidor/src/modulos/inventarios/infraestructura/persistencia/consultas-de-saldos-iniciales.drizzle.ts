@@ -12,6 +12,7 @@ import { aCentavosEnteros, aDiezmilesimas } from '../../dominio/decimales.js';
 import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
 import { articulos } from './articulos.tablas.js';
 import { bodegas } from './bodegas.tablas.js';
+import { conteos } from './conteos.tablas.js';
 import { documentos } from './documentos.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
@@ -171,9 +172,14 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
     return { lotes: Number(rows[0]!.lotes), valor: aCentavosEnteros(rows[0]!.valor) };
   }
 
-  /** Los conteos físicos llegan con INV-9: hasta entonces ningún saldo inicial tiene uno que lo respalde. */
+  /** Si hay algún inventario físico cerrado: respalda el saldo inicial. */
   async hayConteos(): Promise<boolean> {
-    return false;
+    const [fila] = await transaccionEnCurso()
+      .select({ id: conteos.id })
+      .from(conteos)
+      .where(eq(conteos.estado, 'cerrado'))
+      .limit(1);
+    return fila !== undefined;
   }
 
   async conflictosConLaFechaDeInicio(nueva: string): Promise<ConflictosConLaFechaDeInicio> {
