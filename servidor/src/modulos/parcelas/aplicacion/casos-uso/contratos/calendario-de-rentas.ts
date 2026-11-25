@@ -90,7 +90,7 @@ export async function extenderLosCalendarios(dependencias: Dependencias, operado
   let extendidos = 0;
   for (const { contratoId } of pendientes) {
     const contrato = await dependencias.contratos.buscarBloqueando(Identificador.desde(contratoId));
-    if (!contrato) continue;
+    if (!contrato || contrato.instantanea().estado !== 'vigente') continue;
     const existentes = await dependencias.cuotas.todasDelContrato(contratoId);
     const reglas = reglasDelCalendarioDe(contrato, hoy);
     const faltan = cuotasQueFaltan(

@@ -52,7 +52,7 @@ const seTraslapan = (previsto: CuotaPrevista, conservada: CuotaConservada): bool
 
 /**
  * Al editar la renta solo se reemplazan las cuotas pendientes que vencen desde hoy: de las nuevas quedan las que vencen
- * desde hoy y cuyo período no se traslapa con el de una conservada (así no se duplica un período ya documentado, pero sí
+ * desde hoy (o cuyo período sigue en curso, aunque su vencimiento ya pasó) y cuyo período no se traslapa con el de una conservada (así no se duplica un período ya documentado, pero sí
  * se vuelven a crear los pendientes que quedan antes de una renta pagada por adelantado), y su numeración sigue la de
  * las conservadas.
  */
@@ -64,7 +64,9 @@ export function cuotasQueFaltan(
   const ultimoNumero = conservadas.reduce((mayor, { numero }) => Math.max(mayor, numero), 0);
   return previstas
     .filter(
-      (prevista) => prevista.vencimiento >= hoy && !conservadas.some((conservada) => seTraslapan(prevista, conservada)),
+      (prevista) =>
+        (prevista.vencimiento >= hoy || prevista.periodoHasta >= hoy) &&
+        !conservadas.some((conservada) => seTraslapan(prevista, conservada)),
     )
     .map((prevista, indice) => ({ ...prevista, numero: ultimoNumero + indice + 1 }));
 }

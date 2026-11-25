@@ -58,6 +58,13 @@ describe('cuotasQueFaltan', () => {
     expect(faltan[0]?.numero).toBe(7);
   });
 
+  it('conserva la prevista del período en curso aunque su vencimiento nuevo ya pasó', () => {
+    const noviembre = { numero: 11, vencimiento: '2026-11-05', periodoDesde: '2026-11-01', periodoHasta: '2026-11-30' };
+    const octubre = { numero: 10, vencimiento: '2026-10-05', periodoDesde: '2026-10-01', periodoHasta: '2026-10-31' };
+
+    expect(cuotasQueFaltan([octubre, noviembre], [], '2026-11-24').map((c) => c.periodoDesde)).toEqual(['2026-11-01']);
+  });
+
   it('no deja nada si todo lo previsto ya venció', () => {
     expect(cuotasQueFaltan(previstas, [], '2026-04-01')).toEqual([]);
   });
