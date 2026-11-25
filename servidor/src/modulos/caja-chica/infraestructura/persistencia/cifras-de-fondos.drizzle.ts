@@ -68,7 +68,7 @@ export async function documentosPorResolverDe(ids: readonly string[]): Promise<T
       and(
         inArray(comprobantes.fondoId, [...ids]),
         eq(comprobantes.estado, 'vigente'),
-        inArray(comprobantes.situacionDelDocumento, ['por_resolver', 'en_disputa']),
+        eq(comprobantes.situacionDelDocumento, 'por_resolver'),
       ),
     )
     .groupBy(comprobantes.fondoId);

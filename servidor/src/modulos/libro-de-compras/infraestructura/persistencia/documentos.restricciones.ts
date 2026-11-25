@@ -172,6 +172,7 @@ export const restriccionesDeFueraDelLibro = (t: T) => [
 export const llavesDeDocumento = (t: T) => [
   unique('documentos_id_empresa_unico').on(t.id, t.empresaId),
   unique('documentos_para_notas_unico').on(t.id, t.empresaId, t.proveedorId, t.destino),
+  unique('documentos_anulado_por_causa_unico').on(t.id, t.empresaId, t.causaDeAnulacion),
   foreignKey({
     name: 'documentos_factura_anterior_fk',
     columns: [t.facturaAnteriorId, t.empresaId, t.proveedorId],

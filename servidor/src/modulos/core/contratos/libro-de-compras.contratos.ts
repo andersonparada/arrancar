@@ -174,6 +174,29 @@ declare module './mediador.contratos.js' {
       datos: { documentoId: string; origen?: DestinoDeDocumento };
       respuesta: void;
     };
+    /**
+     * El destino abre la disputa de una anulación del emisor desde su pantalla («No reconozco la anulación»); Libro de
+     * compras la guarda sobre el documento anulado (que sigue sin dar crédito). `periodoLimite` es el primer día del
+     * último período con crédito. El permiso lo exigió la ruta del destino.
+     */
+    'libro-de-compras.abrir_disputa': {
+      datos: { documentoId: string; motivo: string; pruebaDePago: string; origen?: DestinoDeDocumento };
+      respuesta: { disputaId: string; periodoLimite: string; avisos: string[] };
+    };
+    /**
+     * El destino retira o aclara la disputa abierta de un documento. Aclarar pide el documento nuevo vigente (reemplazo
+     * o la misma FEL); la disputa nunca da crédito por sí misma.
+     */
+    'libro-de-compras.cerrar_disputa': {
+      datos: {
+        documentoId: string;
+        resultado: 'retirada' | 'aclarada';
+        motivo: string;
+        documentoNuevoId?: string;
+        origen?: DestinoDeDocumento;
+      };
+      respuesta: void;
+    };
   }
   interface AvisosEntreModulos {
     /** Antes de anular: el destino revierte lo suyo o lanza su error (se deshace todo). Su manejador es idempotente. */
@@ -198,6 +221,25 @@ declare module '../eventos/bus-eventos.js' {
     };
     'libro-de-compras.documento_anulado': { documentoId: string; empresaId: string; destino: DestinoDeDocumento };
     'libro-de-compras.documento_eliminado': { documentoId: string; empresaId: string; destino: DestinoDeDocumento };
+    /** Se abrió la disputa de una anulación del emisor (`fecha` `AAAA-MM-DD`; el IVA que no se toma, en centavos). */
+    'libro-de-compras.disputa_abierta': {
+      disputaId: string;
+      documentoId: string;
+      empresaId: string;
+      destino: DestinoDeDocumento;
+      fecha: string;
+      ivaEnReclamoCentavos: number;
+    };
+    /** La disputa se retiró o se aclaró (con el documento nuevo). */
+    'libro-de-compras.disputa_cerrada': {
+      disputaId: string;
+      documentoId: string;
+      empresaId: string;
+      destino: DestinoDeDocumento;
+      fecha: string;
+      resultado: 'retirada' | 'aclarada';
+      documentoNuevoId: string | null;
+    };
     /** Un período del libro se declaró o se rectificó (`periodo` es el primer día del mes). */
     'libro-de-compras.periodo_declarado': { empresaId: string; periodo: string; rectificacion: boolean };
     /** Un período declarado se reabrió. */

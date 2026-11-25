@@ -41,6 +41,7 @@ export class ResolverDocumentoAnulado {
 
   private async resolver(operador: Operador, pedido: PeticionDeSalida) {
     const comprobante = await this.apoyo.bloquear(pedido.comprobanteId);
+    await this.retirarLaDisputaAbierta(operador, comprobante, pedido);
     const seguimiento = aSalida(comprobante, {
       salida: pedido.salida,
       motivo: pedido.motivo,
@@ -50,6 +51,15 @@ export class ResolverDocumentoAnulado {
     const motivo = `Documento anulado resuelto (${pedido.salida}): ${pedido.motivo}`;
     const dto = await this.apoyo.guardar({ anterior: comprobante, seguimiento, accion: 'ajustar', motivo });
     return { dto, evento: await this.evento(operador, { comprobante, seguimiento }) };
+  }
+
+  /** Resolver con salida cierra la disputa que haya abierta en el libro (retirada, con el motivo de la salida). */
+  private async retirarLaDisputaAbierta(operador: Operador, comprobante: Comprobante, pedido: PeticionDeSalida) {
+    if (comprobante.seguimiento?.situacion !== 'en_disputa') return;
+    await this.dependencias.disputas.retirar(operador, {
+      documentoId: comprobante.documentoDeCompraId!,
+      motivo: `Se resolvió con ${pedido.salida}: ${pedido.motivo}`,
+    });
   }
 
   private async evento(

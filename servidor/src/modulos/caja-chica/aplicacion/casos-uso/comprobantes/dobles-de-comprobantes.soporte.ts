@@ -5,6 +5,7 @@ import {
   RelojFijo,
   UnidadDeTrabajoEnMemoria,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { DisputasEnMemoria } from './disputas-en-memoria.soporte.js';
 import type { Comprobante } from '../../../dominio/comprobantes.js';
 import { SEGUIMIENTO_POR_RESOLVER, type SeguimientoDelDocumento } from '../../../dominio/documento-anulado.js';
 import { efectoEnLoPendiente } from '../../../dominio/reglas-de-comprobantes.js';
@@ -171,6 +172,8 @@ export interface EscenarioEnMemoria {
   auditoria: AuditoriaEnMemoria;
   publicador: PublicadorEventosEnMemoria;
   bancarizacion: BancarizacionFalsa;
+  /** Las órdenes de disputa que recibió el libro. */
+  disputas: DisputasEnMemoria;
   /** Los conceptos de gasto que están activos. */
   conceptosActivos: Set<string>;
   config: { topePorOmisionCentavos: number; valesPermitidos: boolean; topeDelValeCentavos: number };
@@ -193,6 +196,7 @@ export async function armarEscenario(montoDelFondoCentavos = 100_000): Promise<E
   const auditoria = new AuditoriaEnMemoria();
   const publicador = new PublicadorEventosEnMemoria();
   const bancarizacion = new BancarizacionFalsa();
+  const disputas = new DisputasEnMemoria(comprobantes);
   const conceptosActivos = new Set(['concepto-1']);
   const config = { topePorOmisionCentavos: 200_000, valesPermitidos: true, topeDelValeCentavos: 20_000 };
   const consultasDeFondos = {
@@ -233,6 +237,7 @@ export async function armarEscenario(montoDelFondoCentavos = 100_000): Promise<E
     },
     conceptos: { estaActivo: async (id) => conceptosActivos.has(id) },
     bancarizacion,
+    disputas,
     correlativos: new CorrelativosEnMemoria(),
     auditoria,
     publicadorEventos: publicador,
@@ -245,6 +250,7 @@ export async function armarEscenario(montoDelFondoCentavos = 100_000): Promise<E
     auditoria,
     publicador,
     bancarizacion,
+    disputas,
     conceptosActivos,
     config,
     fondoId,

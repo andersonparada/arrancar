@@ -142,8 +142,8 @@ describe('resolver un documento anulado', () => {
 });
 
 describe('la disputa', () => {
-  it('pasa a disputa con la fecha límite a dos meses y se retira; auditado `corregir` las dos veces', async () => {
-    const { id } = await porResolver();
+  it('manda la orden al libro y el comprobante queda en disputa; se retira por orden; auditado `corregir` las dos veces', async () => {
+    const { id, documentoId } = await porResolver();
 
     await new PonerEnDisputa(m.dependencias).ejecutar(operador, {
       comprobanteId: id,
@@ -151,13 +151,68 @@ describe('la disputa', () => {
       prueba: 'Cheque 55',
     });
 
+    expect(m.disputas.ordenes).toEqual([
+      { orden: 'abrir', documentoId, motivo: 'Sí pagamos', pruebaDePago: 'Cheque 55' },
+    ]);
     expect(m.comprobantes.filas.get(id)!.seguimiento).toMatchObject({
       situacion: 'en_disputa',
-      disputa: { prueba: 'Cheque 55', hasta: '2027-01-18' },
+      disputa: { prueba: 'Cheque 55', hasta: '2027-01-31' },
     });
     await new QuitarDeDisputa(m.dependencias).ejecutar(operador, { comprobanteId: id, motivo: 'Se confirmó' });
+    expect(m.disputas.ordenes[1]).toEqual({ orden: 'retirar', documentoId, motivo: 'Se confirmó' });
     expect(m.comprobantes.filas.get(id)!.seguimiento).toMatchObject({ situacion: 'por_resolver', disputa: null });
     expect(m.auditoria.entradas.map(({ accion }) => accion)).toEqual(['corregir', 'corregir']);
+  });
+
+  it('no se abre dos veces ni se retira lo que no está en disputa, y no se manda nada al libro', async () => {
+    const { id } = await porResolver();
+    const poner = new PonerEnDisputa(m.dependencias);
+
+    await expect(
+      new QuitarDeDisputa(m.dependencias).ejecutar(operador, { comprobanteId: id, motivo: 'x' }),
+    ).rejects.toMatchObject({ codigo: 'situacion_del_documento_no_permite' });
+    await poner.ejecutar(operador, { comprobanteId: id, motivo: 'a', prueba: 'b' });
+    await expect(poner.ejecutar(operador, { comprobanteId: id, motivo: 'a', prueba: 'b' })).rejects.toMatchObject({
+      codigo: 'situacion_del_documento_no_permite',
+    });
+    expect(m.disputas.ordenes).toHaveLength(1);
+  });
+
+  it('resolver con una salida estando en disputa la retira en el libro con el motivo de la salida', async () => {
+    const { id, documentoId } = await porResolver();
+    await new PonerEnDisputa(m.dependencias).ejecutar(operador, { comprobanteId: id, motivo: 'a', prueba: 'b' });
+
+    await new ResolverDocumentoAnulado(m.dependencias).ejecutar(operador, {
+      comprobanteId: id,
+      salida: 'sin_recuperacion',
+      motivo: 'El proveedor cerró',
+    });
+
+    expect(m.disputas.ordenes[1]).toEqual({
+      orden: 'retirar',
+      documentoId,
+      motivo: 'Se resolvió con sin_recuperacion: El proveedor cerró',
+    });
+    expect(m.comprobantes.filas.get(id)!.seguimiento).toMatchObject({ situacion: 'resuelto', disputa: null });
+  });
+
+  it('reemplazar estando en disputa la aclara en el libro apuntando a la FEL nueva', async () => {
+    const anulado = await porResolver();
+    await new PonerEnDisputa(m.dependencias).ejecutar(operador, {
+      comprobanteId: anulado.id,
+      motivo: 'a',
+      prueba: 'b',
+    });
+    const nuevo = await recibido();
+
+    await reemplazar().ejecutar(operador, { comprobanteId: anulado.id, reemplazoId: nuevo.id, motivo: 'FEL nueva' });
+
+    expect(m.disputas.ordenes[1]).toMatchObject({
+      orden: 'aclarar',
+      documentoId: anulado.documentoId,
+      documentoNuevoId: nuevo.documentoId,
+    });
+    expect(m.comprobantes.filas.get(anulado.id)!.seguimiento).toMatchObject({ situacion: 'resuelto', disputa: null });
   });
 });
 

@@ -8,6 +8,7 @@ import type {
   ConceptosDeGasto,
   ConfiguracionDeComprobantes,
   ConsultasDeComprobantes,
+  DisputasEnElLibro,
   RepositorioDeComprobantes,
 } from '../../puertos/puertos-de-comprobantes.js';
 import type { ConsultasDeFondos, RepositorioDeFondos } from '../../puertos/puertos-de-fondos.js';
@@ -23,6 +24,8 @@ export interface DependenciasDeComprobantes {
   configuracion: ConfiguracionDeComprobantes;
   conceptos: ConceptosDeGasto;
   bancarizacion: BancarizacionDelLibro;
+  /** La disputa de la anulación del emisor, que lleva el Libro de compras. */
+  disputas: DisputasEnElLibro;
   correlativos: Correlativos;
   auditoria: Auditoria;
   /** Se publica después de confirmar la transacción de la petición (o la del libro, si llegó por orden o aviso). */

@@ -2,7 +2,8 @@ import { sql } from 'drizzle-orm';
 import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { textoRecortado } from '../../../core/base-datos/restricciones.js';
 
-export type SituacionDelDocumento = 'por_resolver' | 'en_disputa' | 'resuelto';
+/** Lo que se guarda: «en disputa» se calcula al leer, desde la disputa abierta del libro (CC-12). */
+export type SituacionDelDocumento = 'por_resolver' | 'resuelto';
 export type SalidaDelDocumento = 'reemplazo' | 'devolucion' | 'cobro' | 'sin_recuperacion';
 export type DestinoDeLaSalida = 'proveedor' | 'custodio';
 
@@ -15,19 +16,13 @@ type T = Record<
   | 'motivoDeLaResolucion'
   | 'montoDeLaSalida'
   | 'destinoDeLaSalida'
-  | 'motivoDeLaDisputa'
-  | 'pruebaDePago'
-  | 'disputaHasta'
   | 'documentoDeCompraId',
   AnyPgColumn
 >;
 
 /** La situación existe solo con el motivo de la anulación; «resuelto» trae su salida y su motivo. */
 const restriccionesDeLaSituacion = (t: T) => [
-  check(
-    'comprobantes_situacion_del_documento_valida',
-    sql`${t.situacionDelDocumento} in ('por_resolver', 'en_disputa', 'resuelto')`,
-  ),
+  check('comprobantes_situacion_del_documento_valida', sql`${t.situacionDelDocumento} in ('por_resolver', 'resuelto')`),
   check(
     'comprobantes_situacion_con_documento_anulado',
     sql`(${t.motivoDocumentoAnulado} is null) = (${t.situacionDelDocumento} is null)`,
@@ -62,23 +57,7 @@ const restriccionesDeLaSalida = (t: T) => [
   ),
 ];
 
-/** En disputa trae el motivo, la prueba de pago y la fecha límite. */
-const restriccionesDeLaDisputa = (t: T) => [
-  check(
-    'comprobantes_disputa_completa',
-    sql`coalesce(${t.situacionDelDocumento} = 'en_disputa', false) = (${t.motivoDeLaDisputa} is not null)
-      and (${t.motivoDeLaDisputa} is not null) = (${t.pruebaDePago} is not null)
-      and (${t.motivoDeLaDisputa} is not null) = (${t.disputaHasta} is not null)`,
-  ),
-  check('comprobantes_motivo_de_la_disputa_rango', textoRecortado(t.motivoDeLaDisputa, 300)),
-  check('comprobantes_prueba_de_pago_rango', textoRecortado(t.pruebaDePago, 300)),
-];
-
 /**
- * El seguimiento de un documento que su emisor anuló (dictamen del 2026-11-24): situación, salida y disputa.
+ * El seguimiento de un documento que su emisor anuló (dictamen del 2026-11-24): situación y salida (la disputa vive en el libro).
  */
-export const restriccionesDelSeguimiento = (t: T) => [
-  ...restriccionesDeLaSituacion(t),
-  ...restriccionesDeLaSalida(t),
-  ...restriccionesDeLaDisputa(t),
-];
+export const restriccionesDelSeguimiento = (t: T) => [...restriccionesDeLaSituacion(t), ...restriccionesDeLaSalida(t)];
