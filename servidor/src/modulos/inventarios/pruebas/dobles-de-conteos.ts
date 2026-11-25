@@ -1,6 +1,5 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { ConteoDto, FiltrosDeConteos, LineaDeConteoDto, ResumenDeConteo } from '../aplicacion/dto/conteo.dto.js';
-import type { BodegasEnConteo } from '../aplicacion/puertos/entorno-del-kardex.js';
 import type { ConsultasDeConteos, LectorDePoliticaDeConteos } from '../aplicacion/puertos/entorno-de-conteos.js';
 import type {
   AnulacionDeConteo,
@@ -12,13 +11,15 @@ import type {
   RepositorioDeConteos,
 } from '../aplicacion/puertos/repositorio-de-conteos.js';
 import { deDiezmilesimas } from '../dominio/decimales.js';
-import { BodegaEnConteo } from '../dominio/errores-de-conteo.js';
 import type { AjustesEnMemoria } from './dobles-de-ajustes.js';
 import type { KardexEnMemoria } from './dobles-del-kardex.js';
 
 interface ConteoEnMemoria {
   conteo: ConteoGuardado;
   lineas: Map<string, LineaDeConteoGuardada>;
+  /** Cuántos movimientos tenía el kardex al abrir, y cuántos al contar cada línea (hace de `creado_en`). */
+  movimientosAlAbrir: number;
+  movimientosAlContar: Map<string, number>;
   motivoDeAnulacion: string | null;
 }
 
@@ -63,9 +64,33 @@ export class ConteosEnMemoria implements RepositorioDeConteos, ConsultasDeConteo
       .map(({ partes, cantidad }) => ({ articuloId: partes[1], loteId: partes[2] || null, cantidad }));
   }
 
+  async hayMovimientosDespuesDe(bodegaId: string, fecha: string): Promise<boolean> {
+    return this.kardex.movimientos.some((m) => m.vigente && m.bodegaId === bodegaId && m.fecha > fecha);
+  }
+
+  async existenciaDeLasLineas(conteoId: string): Promise<ExistenciaDeLaBodega[]> {
+    const { conteo, lineas, movimientosAlAbrir, movimientosAlContar } = this.guardados.get(conteoId)!;
+    return [...lineas].map(([clave, linea]) => {
+      const hasta = movimientosAlContar.get(clave) ?? this.kardex.movimientos.length;
+      const propios = (m: { vigente: boolean; bodegaId: string | null; articuloId: string; loteId: string | null }) =>
+        m.vigente && m.bodegaId === conteo.bodegaId && claveDe(m.articuloId, m.loteId) === clave;
+      const movidos = this.kardex.movimientos
+        .slice(movimientosAlAbrir, hasta)
+        .filter(propios)
+        .reduce((suma, m) => suma + m.cantidad, 0n);
+      return { articuloId: linea.articuloId, loteId: linea.loteId, cantidad: linea.existenciaTeorica + movidos };
+    });
+  }
+
   async agregar(conteo: ConteoGuardado, lineas: readonly LineaDeConteoGuardada[]): Promise<void> {
     const mapa = new Map(lineas.map((l) => [claveDe(l.articuloId, l.loteId), { ...l }]));
-    this.guardados.set(conteo.id, { conteo: { ...conteo }, lineas: mapa, motivoDeAnulacion: null });
+    this.guardados.set(conteo.id, {
+      conteo: { ...conteo },
+      lineas: mapa,
+      movimientosAlAbrir: this.kardex.movimientos.length,
+      movimientosAlContar: new Map(),
+      motivoDeAnulacion: null,
+    });
   }
 
   async buscar(id: string, bloqueo?: 'compartido' | 'exclusivo'): Promise<ConteoGuardado | null> {
@@ -93,8 +118,9 @@ export class ConteosEnMemoria implements RepositorioDeConteos, ConsultasDeConteo
   }
 
   async contar(conteoId: string, conteo: ConteoDeLinea): Promise<void> {
-    const lineas = this.guardados.get(conteoId)!.lineas;
+    const { lineas, movimientosAlContar } = this.guardados.get(conteoId)!;
     const clave = claveDe(conteo.articuloId, conteo.loteId);
+    movimientosAlContar.set(clave, this.kardex.movimientos.length);
     const anterior = lineas.get(clave);
     lineas.set(clave, {
       articuloId: conteo.articuloId,
@@ -190,17 +216,5 @@ export class ConteosEnMemoria implements RepositorioDeConteos, ConsultasDeConteo
       leidoPorCodigo: l.leidoPorCodigo,
       observacion: l.observacion,
     };
-  }
-}
-
-/** Una bodega está bloqueada mientras tenga un conteo en curso que la bloquea: lo mismo que responde la base. */
-export class BodegasEnLosConteos implements BodegasEnConteo {
-  constructor(private readonly conteos: ConteosEnMemoria) {}
-
-  async exigirLibre(bodegaId: string): Promise<void> {
-    const bloqueada = [...this.conteos.guardados.values()].some(
-      ({ conteo }) => conteo.bodegaId === bodegaId && conteo.estado === 'en_curso' && conteo.bloqueaLaBodega,
-    );
-    if (bloqueada) throw new BodegaEnConteo();
   }
 }

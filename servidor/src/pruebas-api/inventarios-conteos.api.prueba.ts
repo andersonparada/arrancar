@@ -191,4 +191,20 @@ describe('con el bloqueo apagado', () => {
     expect(acta.notaDeLaBodega).toContain('siguió en movimiento');
     await fijarVariable(entorno, e, { clave: 'inventarios.conteos.bloquear_bodega', valor: null });
   });
+
+  it('lo que entra después de contar una línea no es sobrante ni cambia lo contado', async () => {
+    await fijarVariable(entorno, e, { clave: 'inventarios.conteos.bloquear_bodega', valor: false });
+    const conteo = (await abrirConteo(propietario(), e.bodegaId)).cuerpo;
+    const antes = await existencia();
+    for (const linea of conteo.lineas) {
+      await contar(propietario(), conteo.id, { articuloId: linea.articuloId, contado: linea.existenciaTeorica });
+    }
+
+    expect((await unaEntrada()).estado).toBe(201);
+    const cerrado = await cerrarConteo(propietario(), conteo.id);
+
+    expect(cerrado.cuerpo.ajusteId).toBeNull();
+    expect(lineaDe(cerrado.cuerpo, e.articuloId)).toMatchObject({ existenciaAlCerrar: antes });
+    await fijarVariable(entorno, e, { clave: 'inventarios.conteos.bloquear_bodega', valor: null });
+  });
 });

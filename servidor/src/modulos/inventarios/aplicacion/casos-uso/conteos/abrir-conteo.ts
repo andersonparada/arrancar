@@ -2,8 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { participantesValidos } from '../../../dominio/conteo.js';
-import { ConteoEnCursoEnLaBodega } from '../../../dominio/errores-de-conteo.js';
-import { DocumentoInvalido, ElementoInactivo, FechaAnteriorAlInicio } from '../../../dominio/errores-de-kardex.js';
+import { ConteoConMovimientosPosteriores, ConteoEnCursoEnLaBodega } from '../../../dominio/errores-de-conteo.js';
+import {
+  DocumentoInvalido,
+  ElementoInactivo,
+  FechaAnteriorAlInicio,
+  MesCerrado,
+} from '../../../dominio/errores-de-kardex.js';
+import { periodoDe } from '../../kardex/registrador-de-documento.js';
 import { textoOpcional } from '../../../dominio/plan-de-documento.js';
 import type { ConteoDto, SolicitudDeConteo } from '../../dto/conteo.dto.js';
 import type {
@@ -21,7 +27,8 @@ export class AbrirConteo {
    * existencia teórica, con la hora en que se congelan. Con `inventarios.conteos.bloquear_bodega` la bodega no admite
    * movimientos mientras dure. No mueve el inventario.
    * @throws RecursoNoEncontrado si la bodega o la categoría no existen, o la bodega no es de las que el usuario ve.
-   * @throws ElementoInactivo, DocumentoInvalido (fecha futura), FechaAnteriorAlInicio.
+   * @throws ElementoInactivo, DocumentoInvalido (fecha futura), FechaAnteriorAlInicio, MesCerrado.
+   * @throws ConteoConMovimientosPosteriores si pide una fecha pasada y la bodega se movió después.
    * @throws ConteoEnCursoEnLaBodega si la bodega ya tiene un conteo en curso.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeConteo): Promise<ConteoDto> {
@@ -43,16 +50,21 @@ export class AbrirConteo {
     if (solicitud.categoriaId && !(await conteos.existeLaCategoria(solicitud.categoriaId))) {
       throw new RecursoNoEncontrado('La categoría');
     }
-    return this.revisarFecha(operador, solicitud.fecha);
+    return this.revisarFecha(operador, { fecha: solicitud.fecha, bodegaId: solicitud.bodegaId });
   }
 
-  private async revisarFecha(operador: Operador, pedida: string | null): Promise<string> {
-    const { reloj, cargaInicial } = this.dependencias;
+  /** La fecha del conteo (y la de su ajuste) no es futura, ni anterior al inicio, y cae en un mes abierto sin movimientos después. */
+  private async revisarFecha(operador: Operador, pedida: { fecha: string | null; bodegaId: string }): Promise<string> {
+    const { reloj, cargaInicial, cierres, conteos } = this.dependencias;
     const hoy = await reloj.hoy(operador);
-    const fecha = pedida ?? hoy;
+    const fecha = pedida.fecha ?? hoy;
     if (fecha > hoy) throw new DocumentoInvalido('La fecha no puede ser futura.');
     const { fechaDeInicio } = await cargaInicial.obtener(operador);
     if (fechaDeInicio && fecha < fechaDeInicio) throw new FechaAnteriorAlInicio(fechaDeInicio);
+    if (await cierres.estaCerrado(periodoDe(fecha))) throw new MesCerrado(periodoDe(fecha));
+    if (fecha < hoy && (await conteos.hayMovimientosDespuesDe(pedida.bodegaId, fecha))) {
+      throw new ConteoConMovimientosPosteriores(fecha);
+    }
     return fecha;
   }
 

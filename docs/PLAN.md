@@ -3898,6 +3898,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (6) el ajuste de un conteo no lleva el tope de 200 líneas del ajuste manual. Pruebas: dominio, casos de uso en memoria y API
   (flujo, bloqueo, permisos, alcance, aviso del cierre y carrera entre abrir y un movimiento). Pendiente: INV-10c (pantalla de
   conteo con lector) y el acta imprimible del cliente.
+- **2026-11-24 — INV-10b (Inventarios): correcciones de la revisión del conteo.** (1) `AbrirConteo` exige el mes de la fecha
+  abierto (`mes_cerrado`) y, con fecha pasada, que la bodega no tenga movimientos vigentes posteriores
+  (`conteo_con_movimientos_posteriores`): la teórica es la de hoy y no sirve para una fecha anterior. (2) `CerrarConteo`, si hay
+  diferencias, rechaza con `mes_cerrado` cuando el mes de la fecha del conteo se cerró mientras se contaba (no nace un ajuste que
+  no se podría aprobar). (3) `RetiradorDeSaldos.tomar` llama a `exigirLibre`: eliminar o corregir un saldo inicial respeta el
+  bloqueo de la bodega (INV-A8). (4) y (5) **Cambia la regla escrita en §6.10:** la existencia «al cerrar» de cada línea ya no es
+  la de la tabla `existencias` filtrada por categoría, sino la teórica más los movimientos vigentes de la bodega, artículo y
+  lote con `creado_en` entre `congelado_en` y `contado_en` (para la no contada, el cierre): lo que se mueve después de contar
+  no es diferencia y un cambio de categoría no la inventa. Puerto `existenciaDeLasLineas`. **Pendiente:** que `contador-guatemala`
+  confirme la regla; un movimiento anulado después de contado deja de verse (no se guarda cuándo se anuló), con lo que su efecto
+  se trata como si nunca hubiera ocurrido; y `creado_en` es la hora de inicio de la transacción del movimiento.
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

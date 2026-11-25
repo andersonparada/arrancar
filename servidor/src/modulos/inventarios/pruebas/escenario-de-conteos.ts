@@ -6,7 +6,8 @@ import type { DependenciasDeConteos } from '../aplicacion/casos-uso/conteos/depe
 import { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/ajustes/corregir-linea-de-ajuste.js';
 import type { SolicitudDeConteo, SolicitudDeConteoDeArticulo } from '../aplicacion/dto/conteo.dto.js';
 import type { SolicitudDeCorreccionDeLinea } from '../aplicacion/dto/ajuste.dto.js';
-import { BodegasEnLosConteos, ConteosEnMemoria, PoliticaDeConteosFija } from './dobles-de-conteos.js';
+import { BodegasEnLosConteos } from './dobles-de-bodegas-en-conteo.js';
+import { ConteosEnMemoria, PoliticaDeConteosFija } from './dobles-de-conteos.js';
 import { ARTICULO, BODEGA, OTRO_ARTICULO } from './escenario-del-kardex.js';
 import { EscenarioDeAjustes } from './escenario-de-ajustes.js';
 

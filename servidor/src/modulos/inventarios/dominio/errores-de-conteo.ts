@@ -60,3 +60,14 @@ export class ConteoConPendientes extends ReglaDeNegocioInfringida {
     });
   }
 }
+
+/** Un conteo con fecha pasada no puede abrirse si la bodega ya tuvo movimientos después de esa fecha. */
+export class ConteoConMovimientosPosteriores extends ReglaDeNegocioInfringida {
+  readonly codigo = 'conteo_con_movimientos_posteriores';
+
+  constructor(fecha: string) {
+    super(
+      `La bodega tuvo movimientos después del ${fecha}: no se puede contar con esa fecha. Abra el conteo con la fecha de hoy.`,
+    );
+  }
+}

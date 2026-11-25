@@ -15,9 +15,12 @@ import { articulos } from './articulos.tablas.js';
 import { claveDelCandadoDeLaBodega } from './candado-de-la-bodega.js';
 import { categorias } from './categorias.tablas.js';
 import { conteos } from './conteos.tablas.js';
+import { cerrarLineas } from './cierre-de-lineas-de-conteo.js';
+import { existenciaDeLasLineasDeConteo } from './existencia-de-lineas-de-conteo.js';
 import { enTandas } from './en-tandas.js';
 import { existencias, SIN_LOTE } from './existencias.tablas.js';
 import { lineasDeConteo } from './lineas-de-conteo.tablas.js';
+import { movimientos } from './movimientos.tablas.js';
 
 type FilaDeLinea = typeof lineasDeConteo.$inferSelect;
 
@@ -43,28 +46,6 @@ function filaDeLinea(conteoId: string, linea: LineaDeConteoGuardada) {
     existenciaTeorica: deDiezmilesimas(linea.existenciaTeorica),
     leidoPorCodigo: false,
   };
-}
-
-/** Al cerrar: la existencia de cada línea y lo no contado como cero, una tanda de filas por sentencia. */
-async function cerrarLineas(conteoId: string, { lineas, ahora, usuarioId }: CierreDeConteo): Promise<void> {
-  for (const tanda of enTandas(lineas)) {
-    const valores = sql.join(
-      tanda.map(
-        (l) =>
-          sql`(${l.articuloId}::uuid, ${l.loteId ?? SIN_LOTE}::uuid, ${deDiezmilesimas(l.existenciaAlCerrar)}::numeric)`,
-      ),
-      sql`, `,
-    );
-    await transaccionEnCurso().execute(sql`
-      update inventarios.lineas_de_conteo l
-         set existencia_al_cerrar = v.al_cerrar,
-             contado = coalesce(l.contado, 0),
-             contado_en = coalesce(l.contado_en, ${ahora.toISOString()}::timestamptz),
-             contado_por = coalesce(l.contado_por, ${usuarioId}::uuid),
-             actualizado_en = now()
-        from (values ${valores}) as v(articulo_id, lote_clave, al_cerrar)
-       where l.conteo_id = ${conteoId}::uuid and l.articulo_id = v.articulo_id and l.lote_clave = v.lote_clave`);
-  }
 }
 
 /**
@@ -94,6 +75,19 @@ export class RepositorioDeConteosDrizzle implements RepositorioDeConteos {
       .innerJoin(articulos, eq(articulos.id, existencias.articuloId))
       .where(and(...condiciones));
     return filas.map((fila) => ({ ...fila, cantidad: aDiezmilesimas(fila.cantidad) }));
+  }
+
+  async hayMovimientosDespuesDe(bodegaId: string, fecha: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: movimientos.id })
+      .from(movimientos)
+      .where(and(eq(movimientos.bodegaId, bodegaId), eq(movimientos.vigente, true), gt(movimientos.fecha, fecha)))
+      .limit(1);
+    return fila !== undefined;
+  }
+
+  existenciaDeLasLineas(conteoId: string, hasta: Date): Promise<ExistenciaDeLaBodega[]> {
+    return existenciaDeLasLineasDeConteo(conteoId, hasta);
   }
 
   async agregar(conteo: ConteoGuardado, lineas: readonly LineaDeConteoGuardada[]): Promise<void> {

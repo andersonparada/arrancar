@@ -75,6 +75,14 @@ export interface RepositorioDeConteos {
   hayConteoEnCurso(bodegaId: string): Promise<boolean>;
   /** Las existencias con cantidad mayor que cero de la bodega, solo de la categoría si se pide una. */
   existenciasDeLaBodega(bodegaId: string, categoriaId: string | null): Promise<ExistenciaDeLaBodega[]>;
+  /** Si la bodega tiene movimientos vigentes con fecha posterior a la dada. */
+  hayMovimientosDespuesDe(bodegaId: string, fecha: string): Promise<boolean>;
+  /**
+   * La existencia de cada línea del conteo en el momento en que se contó: su teórica más los movimientos vigentes de
+   * la bodega, de ese artículo y lote, registrados después de congelar y hasta que se contó (`hasta` para la que
+   * nadie contó). Así no cuenta lo que entró o salió después de contarla ni depende de la categoría actual del artículo.
+   */
+  existenciaDeLasLineas(conteoId: string, hasta: Date): Promise<ExistenciaDeLaBodega[]>;
   agregar(conteo: ConteoGuardado, lineas: readonly LineaDeConteoGuardada[]): Promise<void>;
   /**
    * Nulo si no existe o la bodega no es de las que el usuario ve. Con `bloqueo`, toma la fila hasta el fin de la

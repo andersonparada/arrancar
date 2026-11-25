@@ -9,6 +9,7 @@ import {
   SaldoInicialSinFechaDeInicio,
   SaldosConCierres,
 } from '../../../dominio/errores-de-saldo-inicial.js';
+import { BodegaEnConteo } from '../../../dominio/errores-de-conteo.js';
 import { LoteInvalido } from '../../../dominio/errores.js';
 import { EscenarioDeSaldosIniciales } from '../../../pruebas/escenario-de-saldos-iniciales.js';
 import { ARTICULO, BODEGA, OTRA_BODEGA, OTRO_ARTICULO } from '../../../pruebas/escenario-del-kardex.js';
@@ -184,6 +185,15 @@ describe('CorregirSaldoInicial', () => {
 });
 
 describe('EliminarSaldoInicial', () => {
+  it('no quita un renglón de una bodega que se está contando con bloqueo', async () => {
+    const saldo = await e.registrarSaldo('100', '200.00');
+    e.conteoEnCurso.bloqueadas.add(BODEGA);
+
+    await expect(e.eliminarSaldo(saldo.id)).rejects.toThrow(BodegaEnConteo);
+
+    expect(e.kardex.existenciaDe(BODEGA, ARTICULO)).toBe(1_000_000n);
+  });
+
   it('quita el renglón, devuelve la existencia, audita con el renglón y anula el documento sin renglones', async () => {
     const saldo = await e.registrarSaldo('100', '200.00');
 

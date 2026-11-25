@@ -9,6 +9,8 @@ import {
   type LineaContable,
 } from '../../../dominio/conteo.js';
 import { ConteoConPendientes } from '../../../dominio/errores-de-conteo.js';
+import { MesCerrado } from '../../../dominio/errores-de-kardex.js';
+import { periodoDe } from '../../kardex/registrador-de-documento.js';
 import type { ConteoDto, SolicitudDeCierreDeConteo } from '../../dto/conteo.dto.js';
 import type { LineaDeAjusteGuardada } from '../../puertos/repositorio-de-ajustes.js';
 import type { ConteoGuardado, LineaDeConteoGuardada } from '../../puertos/repositorio-de-conteos.js';
@@ -29,13 +31,14 @@ export class CerrarConteo {
   constructor(private readonly dependencias: DependenciasDeConteos) {}
 
   /**
-   * Cierra el inventario físico (§6.10): compara lo contado con la existencia de la bodega en este momento (la teórica
-   * más lo movido después de congelarla, cuando la bodega no se bloqueó) y deja las diferencias en un **ajuste por
+   * Cierra el inventario físico (§6.10): compara lo contado de cada línea con su existencia en el momento de contarla
+   * (la teórica más lo movido después de congelarla y hasta contarla, cuando la bodega no se bloqueó) y deja las diferencias en un **ajuste por
    * aprobar** con origen `conteo`: faltantes con la causa `sin_causa_exceptuada` (quien aprueba la cambia y adjunta
    * el soporte) y sobrantes con `sobrante`. Lo que nadie contó cuenta como cero, pero solo con `confirmarNoContados`.
    * Sin diferencias no hay ajuste. No mueve el inventario: el ajuste lo mueve al aprobarse.
    * @throws RecursoNoEncontrado si no existe o el usuario no ve su bodega.
    * @throws ConteoNoEnCurso, ConteoConPendientes.
+   * @throws MesCerrado si hay diferencias y el mes de la fecha del conteo se cerró mientras se contaba.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeCierreDeConteo): Promise<ConteoDto> {
     const { unidadDeTrabajo, consultasDeConteos } = this.dependencias;
@@ -57,17 +60,26 @@ export class CerrarConteo {
     datos: { conteo: ConteoGuardado; lineas: LineaDeConteoGuardada[]; participantes: string | null },
   ): Promise<void> {
     const { conteo, lineas, participantes } = datos;
-    const actuales = await this.dependencias.conteos.existenciasDeLaBodega(conteo.bodegaId, conteo.categoriaId);
-    const mapa = new Map(actuales.map((existencia) => [claveDe(existencia), existencia.cantidad]));
+    const ahora = new Date();
+    const existentes = await this.dependencias.conteos.existenciaDeLasLineas(conteo.id, ahora);
+    const mapa = new Map(existentes.map((existencia) => [claveDe(existencia), existencia.cantidad]));
     const alCerrar = (linea: Pick<LineaContable, 'articuloId' | 'loteId'>) => mapa.get(claveDe(linea)) ?? 0n;
     const diferencias = diferenciasDelConteo(lineas.map(comoContable), alCerrar);
-    if (diferencias.length > 0) await this.crearAjuste(operador, { conteo, diferencias });
+    if (diferencias.length > 0) {
+      await this.exigirMesAbierto(conteo.fecha);
+      await this.crearAjuste(operador, { conteo, diferencias });
+    }
     await this.dependencias.conteos.cerrar(conteo.id, {
       usuarioId: operador.usuarioId,
-      ahora: new Date(),
+      ahora,
       participantes,
       lineas: lineas.map((linea) => ({ ...linea, existenciaAlCerrar: alCerrar(linea) })),
     });
+  }
+
+  /** El ajuste nace con la fecha del acta: si ese mes se cerró mientras se contaba, no se podría aprobar. */
+  private async exigirMesAbierto(fecha: string): Promise<void> {
+    if (await this.dependencias.cierres.estaCerrado(periodoDe(fecha))) throw new MesCerrado(periodoDe(fecha));
   }
 
   /** El ajuste por aprobar del conteo: lleva la fecha del acta y queda ligado a él (`origen = 'conteo'`). */
