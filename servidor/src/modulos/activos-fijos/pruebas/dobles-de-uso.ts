@@ -103,10 +103,17 @@ export class CierresDePrueba implements Cierres {
   readonly activosUsados = new Set<string>();
   readonly mejorasUsadas = new Set<string>();
 
-  constructor(public ultimoMes: string | null = null) {}
+  constructor(
+    public ultimoMes: string | null = null,
+    public primerMes: string | null = ultimoMes,
+  ) {}
 
   async ultimoMesCerrado(): Promise<string | null> {
     return this.ultimoMes;
+  }
+
+  async primerMesCerrado(): Promise<string | null> {
+    return this.primerMes;
   }
 
   async usaronTramosDelActivo(activoId: string): Promise<boolean> {

@@ -4883,3 +4883,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   obras, existencias de bienes de uso, en bodega o sin asignar y responsiva). Los de corte exigen un mes cerrado (422). Nueva configuración
   `activos-fijos.bodega.meses_de_aviso` (6) y hallazgo `bodega_antigua` en la revisión del cierre. Sin migración. Detalle en
   `docs/modulos/diseno-activos-fijos.md` (notas de AF-10).
+  Corrección de la revisión: al corte las divisiones del mes siguiente no cuentan (ni el activo nuevo), el estado se deduce al corte (no el de hoy)
+  y un corte anterior al primer mes cerrado da 422 (`reporte_corte_anterior_al_primer_cierre`); el ISO queda en `null` si diciembre es anterior al primer cierre.

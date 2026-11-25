@@ -9,7 +9,7 @@ import type { LectorDeNombreDeResponsiva } from '../../puertos/lector-de-nombre-
 export interface DependenciasDeReportes {
   unidadDeTrabajo: UnidadDeTrabajo;
   reloj: Reloj;
-  cierres: Pick<Cierres, 'ultimoMesCerrado'>;
+  cierres: Pick<Cierres, 'ultimoMesCerrado' | 'primerMesCerrado'>;
   consultas: ConsultasDeReportes;
   mesesDeBodega: LectorDeMesesDeBodega;
   nombreDeResponsiva: LectorDeNombreDeResponsiva;

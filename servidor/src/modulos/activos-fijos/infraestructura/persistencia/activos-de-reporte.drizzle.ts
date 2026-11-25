@@ -1,13 +1,30 @@
-import { and, asc, eq, gt, ilike, inArray, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  notExists,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import type { CriteriosDeActivos, FilaDeActivoParaReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
 import { sumarMeses } from '../../dominio/depreciacion/meses.js';
+import type { EstadoDeActivo } from '../../dominio/tipos-de-activo.js';
 import { acumuladasAntesDe } from './acumulada-al.js';
 import { activos } from './activos.tablas.js';
 import { clases } from './clases.tablas.js';
 import { costos } from './costos.tablas.js';
+import { divisiones } from './divisiones.tablas.js';
 import { enBodegaDesdeSql, ultimoTrasladoSql } from './en-bodega-desde.sql.js';
 import { nombresDeUbicaciones, type NombresDeUbicaciones } from './nombres-de-ubicaciones.js';
 import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
@@ -32,11 +49,37 @@ const origenSql = (columna: SQL) => sql<string | null>`(select ${columna} from $
 const documentoSql = origenSql(sql`concat_ws('-', nullif(${documentos.serie}, ''), ${documentos.numero})`);
 const proveedorSql = origenSql(sql`${documentos.nombreEmisor}`);
 
-/** Los activos que el reporte incluye: al corte, los adquiridos y no dados de baja todavía; sin corte, los vigentes. */
+/** Lo que el activo era el último día del corte: dado de baja, en uso o en construcción (el estado guardado es el de hoy). */
+function estadoAlCorte(estado: EstadoDeActivo, ultimoDia: string): SQL | undefined {
+  const vivo = or(ne(activos.estado, 'dado_de_baja'), gt(activos.fechaDeBaja, ultimoDia));
+  const enUso = and(isNotNull(activos.fechaDeInicioDeUso), lte(activos.fechaDeInicioDeUso, ultimoDia));
+  if (estado === 'dado_de_baja') return and(isNotNull(activos.fechaDeBaja), lte(activos.fechaDeBaja, ultimoDia));
+  if (estado === 'en_uso') return and(vivo, enUso);
+  return and(vivo, or(isNull(activos.fechaDeInicioDeUso), gt(activos.fechaDeInicioDeUso, ultimoDia)));
+}
+
+/** Los activos que el reporte incluye: sin corte, el estado de hoy; al corte, el que tenían ese día (las bajas posteriores siguen vivas). */
 function deLaFecha({ corte, estado }: CriteriosDeActivos): SQL | undefined {
-  if (estado) return eq(activos.estado, estado);
-  if (!corte) return ne(activos.estado, 'dado_de_baja');
+  if (!corte) return estado ? eq(activos.estado, estado) : ne(activos.estado, 'dado_de_baja');
+  if (estado) return estadoAlCorte(estado, corte.ultimoDia);
   return or(ne(activos.estado, 'dado_de_baja'), gt(activos.fechaDeBaja, corte.ultimoDia));
+}
+
+/** Al corte, un activo nacido de una división hecha después del corte todavía no existía. */
+function noNacioDespuesDelCorte({ corte }: CriteriosDeActivos): SQL | undefined {
+  if (!corte) return undefined;
+  return notExists(
+    transaccionEnCurso()
+      .select({ uno: sql`1` })
+      .from(divisiones)
+      .where(
+        and(
+          eq(divisiones.activoNuevoId, activos.id),
+          eq(divisiones.estado, 'vigente'),
+          gt(divisiones.periodo, corte.periodo),
+        ),
+      ),
+  );
 }
 
 function responsableDe({ responsable, responsableUsuarioId }: CriteriosDeActivos): SQL | undefined {
@@ -51,6 +94,7 @@ function condiciones(criterios: CriteriosDeActivos): (SQL | undefined)[] {
   const { corte, claseId, localidadId, departamentoId, tiposDeRegistro } = criterios;
   return [
     deLaFecha(criterios),
+    noNacioDespuesDelCorte(criterios),
     corte ? lte(activos.fechaDeAdquisicion, corte.ultimoDia) : undefined,
     claseId ? eq(activos.claseId, claseId) : undefined,
     localidadId ? eq(activos.localidadId, localidadId) : undefined,
@@ -75,6 +119,12 @@ function columnas(hasta: string | undefined) {
 
 type FilaLeida = Awaited<ReturnType<typeof leerFilas>>[number];
 type Acumuladas = Awaited<ReturnType<typeof acumuladasAntesDe>>;
+
+/** Las cuotas hasta el mes del corte y las divisiones hasta ese mismo mes (las posteriores no cuentan); sin corte, todo. */
+function acumuladasAlCorte(corte: CriteriosDeActivos['corte']): Promise<Acumuladas> {
+  if (!corte) return acumuladasAntesDe('9999-12-01');
+  return acumuladasAntesDe(sumarMeses(corte.periodo, 1), { divisionesHasta: corte.periodo });
+}
 
 function leerFilas(criterios: CriteriosDeActivos) {
   return transaccionEnCurso()
@@ -117,7 +167,7 @@ function aFilaDeReporte(
 export async function activosParaReporte(criterios: CriteriosDeActivos): Promise<FilaDeActivoParaReporte[]> {
   const { corte } = criterios;
   const filas = await leerFilas(criterios);
-  const acumuladas = await acumuladasAntesDe(corte ? sumarMeses(corte.periodo, 1) : '9999-12-01');
+  const acumuladas = await acumuladasAlCorte(corte);
   const nombres = await nombresDeUbicaciones(
     new UbicacionesEnEmpresas(),
     filas.map((fila) => fila.activo),

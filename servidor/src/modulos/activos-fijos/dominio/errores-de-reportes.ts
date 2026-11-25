@@ -21,6 +21,18 @@ export class CorteSinCerrar extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Se pidió un mes anterior al primer cierre: antes de él solo hay saldos iniciales y ningún cuadro que cuadre. */
+export class CorteAnteriorAlPrimerCierre extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reporte_corte_anterior_al_primer_cierre';
+
+  constructor(periodo: string, primerCerrado: string) {
+    super(`El mes ${periodo.slice(0, 7)} es anterior al primer mes cerrado (${primerCerrado.slice(0, 7)}).`, {
+      periodo,
+      primerCerrado,
+    });
+  }
+}
+
 /** El rango de fechas del reporte termina antes de empezar. */
 export class RangoDeReporteInvalido extends DatoInvalido {
   readonly codigo = 'reporte_rango_invalido';

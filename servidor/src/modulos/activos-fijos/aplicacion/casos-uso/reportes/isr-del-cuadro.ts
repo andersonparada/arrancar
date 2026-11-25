@@ -11,8 +11,8 @@ type Lecturas = Pick<DependenciasDeReportes, 'cierres' | 'consultas'>;
 /** El activo neto contable (costo − depreciación acumulada contable) al cierre de diciembre del año anterior, o `null`. */
 async function netoDelAnioAnterior({ cierres, consultas }: Lecturas, anio: number): Promise<number | null> {
   const periodo = diciembreDe(anio - 1);
-  const ultimo = await cierres.ultimoMesCerrado();
-  if (!ultimo || periodo > ultimo) return null;
+  const [primero, ultimo] = [await cierres.primerMesCerrado(), await cierres.ultimoMesCerrado()];
+  if (!primero || !ultimo || periodo < primero || periodo > ultimo) return null;
   const corte: CorteDeReporte = { periodo, ultimoDia: ultimoDiaDelMes(periodo) };
   return activoNetoContable(await consultas.activos({ corte, tiposDeRegistro: ['activo'] }));
 }

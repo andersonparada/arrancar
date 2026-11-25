@@ -58,12 +58,15 @@ export class ConsultasDeReportesEnMemoria implements ConsultasDeReportes {
 }
 
 /** Los reportes con el último mes cerrado, los meses de aviso y el nombre de la responsiva que se pidan. */
-export function armarReportes(ultimoMesCerrado: string | null = '2026-09-01') {
+export function armarReportes(
+  ultimoMesCerrado: string | null = '2026-09-01',
+  primerMesCerrado: string | null = '2025-01-01',
+) {
   const consultas = new ConsultasDeReportesEnMemoria();
   const dependencias: DependenciasDeReportes = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reloj: new RelojFijo('2026-10-15'),
-    cierres: { ultimoMesCerrado: async () => ultimoMesCerrado },
+    cierres: { ultimoMesCerrado: async () => ultimoMesCerrado, primerMesCerrado: async () => primerMesCerrado },
     consultas,
     mesesDeBodega: { paraEmpresa: async () => 6 },
     nombreDeResponsiva: { paraEmpresa: async () => 'Constancia de entrega' },

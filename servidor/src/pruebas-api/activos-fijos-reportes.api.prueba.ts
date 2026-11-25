@@ -130,6 +130,12 @@ describe('con septiembre y octubre cerrados', () => {
     expect([futuro.estado, futuro.cuerpo.error.codigo]).toEqual([422, 'reporte_corte_sin_cerrar']);
   });
 
+  it('un corte anterior al primer mes cerrado se rechaza', async () => {
+    const antes = await reporte('registro-de-activos', '?corte=2026-08-01');
+
+    expect([antes.estado, antes.cuerpo.error.codigo]).toEqual([422, 'reporte_corte_anterior_al_primer_cierre']);
+  });
+
   it('la depreciación del período suma las cuotas de los meses cerrados', async () => {
     const respuesta = await reporte('depreciacion-del-periodo', '?desde=2026-09-01&hasta=2026-10-01');
 

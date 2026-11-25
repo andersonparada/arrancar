@@ -46,6 +46,16 @@ export class CierresEnMemoria implements Cierres, RepositorioCierres, ConsultasD
     );
   }
 
+  async primerMesCerrado(): Promise<string | null> {
+    const cerrados = [...this.porPeriodo.values()].filter((cierre) => cierre.estado === 'cerrado');
+    return (
+      cerrados
+        .map((cierre) => cierre.periodo)
+        .sort()
+        .at(0) ?? null
+    );
+  }
+
   async usaronTramosDelActivo(activoId: string): Promise<boolean> {
     return this.cuotas.some((cuota) => cuota.activoId === activoId && cuota.vigente);
   }

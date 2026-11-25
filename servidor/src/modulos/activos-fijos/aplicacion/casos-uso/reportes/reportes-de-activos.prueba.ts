@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CorteSinCerrar, RangoDeReporteInvalido, SinMesCerrado } from '../../../dominio/errores-de-reportes.js';
+import {
+  CorteAnteriorAlPrimerCierre,
+  CorteSinCerrar,
+  RangoDeReporteInvalido,
+  SinMesCerrado,
+} from '../../../dominio/errores-de-reportes.js';
 import { activoDeReporte, armarReportes, operadorDeReportes as operador } from '../../../pruebas/dobles-de-reportes.js';
 import { ActivosTotalmenteDepreciados } from './activos-totalmente-depreciados.js';
 import { CuadroFiscalYContable } from './cuadro-fiscal-y-contable.js';
@@ -21,6 +26,16 @@ describe('corte de los reportes', () => {
     await expect(registro.ejecutar(operador, { corte: '2026-10-01' })).rejects.toBeInstanceOf(CorteSinCerrar);
     expect((await registro.ejecutar(operador, {})).corte).toBe('2026-09-01');
     expect((await registro.ejecutar(operador, { corte: '2026-03-01' })).corte).toBe('2026-03-01');
+  });
+
+  it('un corte anterior al primer mes cerrado se rechaza', async () => {
+    const { dependencias } = armarReportes('2026-09-01', '2026-04-01');
+    const registro = new RegistroDeActivos(dependencias);
+
+    await expect(registro.ejecutar(operador, { corte: '2026-03-01' })).rejects.toBeInstanceOf(
+      CorteAnteriorAlPrimerCierre,
+    );
+    expect((await registro.ejecutar(operador, { corte: '2026-04-01' })).corte).toBe('2026-04-01');
   });
 });
 
@@ -135,6 +150,18 @@ describe('cuadro fiscal y contable', () => {
     consultas.regimen = 'utilidades';
 
     const cuadro = await new CuadroFiscalYContable(dependencias).ejecutar(operador, { anio: 2027 });
+
+    expect(cuadro.isr?.activoNetoContableDelAnioAnterior).toBeNull();
+  });
+});
+
+describe('ISO anterior al primer cierre', () => {
+  it('si diciembre del año anterior es anterior al primer mes cerrado, la cifra queda en blanco', async () => {
+    const { dependencias, consultas } = armarReportes('2026-09-01', '2026-04-01');
+    consultas.filas = [activoDeReporte()];
+    consultas.regimen = 'utilidades';
+
+    const cuadro = await new CuadroFiscalYContable(dependencias).ejecutar(operador, { anio: 2026 });
 
     expect(cuadro.isr?.activoNetoContableDelAnioAnterior).toBeNull();
   });

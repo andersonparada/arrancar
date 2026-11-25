@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { Cierres, ModoDeCandadoDelCierre } from '../../aplicacion/puertos/cierres.js';
 import { cierres } from './cierres.tablas.js';
@@ -18,6 +18,16 @@ export class CierresDrizzle implements Cierres {
       .from(cierres)
       .where(eq(cierres.estado, 'cerrado'))
       .orderBy(desc(cierres.periodo))
+      .limit(1);
+    return fila?.periodo ?? null;
+  }
+
+  async primerMesCerrado(): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ periodo: cierres.periodo })
+      .from(cierres)
+      .where(eq(cierres.estado, 'cerrado'))
+      .orderBy(asc(cierres.periodo))
       .limit(1);
     return fila?.periodo ?? null;
   }
