@@ -7,7 +7,16 @@ type Fila = typeof conceptos.$inferSelect;
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeConcepto = {
-  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos }: Fila): Concepto {
+  aEntidad({
+    id,
+    empresaId,
+    creadoEn,
+    actualizadoEn,
+    creadoPor,
+    actualizadoPor,
+    pideAprobacion,
+    ...campos
+  }: Fila): Concepto {
     return Concepto.reconstruir({
       ...campos,
       id: Identificador.desde(id),
@@ -20,7 +29,7 @@ export const mapeadorDeConcepto = {
     return { ...datos, id: id.valor, empresaId: empresaId.valor };
   },
 
-  aDto({ empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...dto }: Fila): ConceptoDto {
+  aDto({ empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, pideAprobacion, ...dto }: Fila): ConceptoDto {
     return dto;
   },
 };

@@ -24,6 +24,17 @@ export interface PropiedadesDeConcepto extends DatosDeConcepto {
   claveDeSistema: string | null;
 }
 
+/**
+ * Si una nota de débito con este concepto pasa por aprobación al sembrarlo: no pasan los de sistema ni los cargos del
+ * banco (el dinero ya salió o no es una decisión de pago). La empresa lo ajusta después.
+ */
+export function pideAprobacionPorOmision({
+  claveDeSistema,
+  esCargoBancario,
+}: Pick<PropiedadesDeConcepto, 'claveDeSistema' | 'esCargoBancario'>): boolean {
+  return claveDeSistema === null && !esCargoBancario;
+}
+
 /** Un dato del concepto no cumple sus reglas. */
 export class ConceptoInvalido extends DatoInvalido {
   readonly codigo = 'concepto_invalido';
