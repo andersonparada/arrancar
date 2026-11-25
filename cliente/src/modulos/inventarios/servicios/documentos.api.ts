@@ -119,6 +119,13 @@ const RUTA_DE_ANULACION: Record<ClaseDeDocumento, string> = {
   entrada_de_traslado: 'traslados',
 };
 
+/** La recepción de un traslado se anula por su salida (documento relacionado): el servidor solo acepta esa. */
+export function idParaAnular(documento: Pick<Documento, 'id' | 'clase' | 'documentoRelacionadoId'>): string {
+  return documento.clase === 'entrada_de_traslado' && documento.documentoRelacionadoId
+    ? documento.documentoRelacionadoId
+    : documento.id;
+}
+
 export class ApiDocumentos {
   constructor(private readonly http: ClienteHttp) {}
 
@@ -139,10 +146,13 @@ export class ApiDocumentos {
   }
 
   /** Anula el documento y recalcula el costo desde su fecha; el motivo queda en la auditoría. */
-  anular(documento: Pick<Documento, 'id' | 'clase'>, motivo: string) {
-    return this.http.crear<Documento>(`${RUTA}/${RUTA_DE_ANULACION[documento.clase]}/${documento.id}/anular`, {
-      motivo,
-    });
+  anular(documento: Pick<Documento, 'id' | 'clase' | 'documentoRelacionadoId'>, motivo: string) {
+    return this.http.crear<Documento>(
+      `${RUTA}/${RUTA_DE_ANULACION[documento.clase]}/${idParaAnular(documento)}/anular`,
+      {
+        motivo,
+      },
+    );
   }
 }
 

@@ -6,6 +6,7 @@ import {
   formatearFecha,
   formatearMonto,
 } from '@/modulos/core/utilidades/formato';
+import { destinoDeLaFicha } from '../../composables/documentos/detalles-de-documento';
 import { ETIQUETAS_DE_CLASE, ETIQUETAS_DE_TIPO_DE_MOVIMIENTO } from '../../composables/compartido/etiquetas';
 import type { ClaseDeDocumento } from '../../servicios/documentos.api';
 import type { RenglonDeKardex } from '../../servicios/existencias.api';
@@ -16,7 +17,7 @@ defineProps<{ renglon: RenglonDeKardex; unidad: string }>();
 
 <template>
   <RouterLink
-    :to="{ name: 'inventarios.movimientos.ficha', params: { documentoId: renglon.documentoId } }"
+    :to="destinoDeLaFicha({ clase: renglon.clase as ClaseDeDocumento, id: renglon.documentoId })"
     class="block rounded-xl bg-white p-3 ring-1 ring-tierra-200/70 hover:bg-tierra-50 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:bg-tierra-800/60 dark:ring-tierra-700 dark:hover:bg-tierra-800"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
