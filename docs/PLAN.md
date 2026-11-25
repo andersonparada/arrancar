@@ -3830,6 +3830,44 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   abortaba una de las dos con 500. Ahora `MesesCerrados.hayAlgunoSinCandado()` (la misma consulta, sin candado) lo usa
   `ValidarFechaDeInicioEnInventarios`: la fila de la carga ya serializa ambos caminos. `exigirCargaAbierta` conserva
   `hayAlguno()` con candado. Prueba de API de concurrencia (`inventarios-cierres-fecha-de-inicio-concurrencia`): solo 200 o 422.
+- **2026-11-24 — INV-9 (Inventarios, servidor): ajustes con aprobación, soportes, regla de IVA, error de registro y salidas
+  especiales.** Migraciones `0012_inv9_ajustes_y_salidas_especiales` (tablas `ajustes` con alcance por bodega y
+  `lineas_de_ajuste`; en `documentos`: clases `salida_especial` y `ajuste`, causas `retiro_del_dueno`/`donacion`/`muestra`,
+  `serie_fel`, `numero_fel`, `autorizacion_fel`, `ajuste_id` único, soporte obligatorio también en la salida especial y checks
+  por clase) y `0013_inv9_entradas_para_sobrantes` (función `security definer` `inventarios.entradas_del_articulo`, con
+  `execute` solo para `arrancar_app`: el costo de un sobrante sale de las entradas de **todas** las bodegas aunque quien aprueba
+  no las vea). **Dominio:** `regla-de-iva.ts` (`REGIMENES_DE_IVA_CON_DEBITO = ['general']`, V-3; sin datos fiscales asume el
+  general y avisa), `ajuste.ts` (causas, signo, segregación de funciones), `correccion-de-salida.ts` (V-6, INV-A16),
+  `costo-del-sobrante.ts` (V-5, sobre `costeo/sobrante.ts` y `ultima-entrada.ts`, que ya existían) y `salida-especial.ts` (avisos
+  de V-7). **Casos de uso:** `RegistrarAjuste` (nace `por_aprobar`; con `requiere_aprobacion = false` aprueba en el mismo paso
+  y exige también `ajustes.aprobar`, 403), `AprobarAjuste`/`RechazarAjuste`/`AnularAjuste`, `SubirSoporteDeAjuste` y
+  `AbrirSoporteDeAjuste` (revisión fuera de la transacción, dueño `inventarios.ajustes`, solo mientras el ajuste espera),
+  `RegistrarSalidaEspecial`, `AnotarFelDeSalidaEspecial` y la anulación de ambas con `AnularDocumento`. Un ajuste aprobado crea un
+  solo documento `ajuste` con renglones que entran o salen (`RenglonDePlan.sentido`); el faltante sale al costo del método, el
+  sobrante entra a costo fijo y el `error_de_registro` entra al costo de la salida que corrige, con `costo_del_metodo = false`.
+  El soporte exceptúa del IVA un faltante solo con número **y** archivo. Eventos `inventarios.salida_especial` e
+  `inventarios.ajuste_aprobado` (en los errores de registro lleva la salida corregida y su destino original, y no el destino del
+  sobrante). Auditoría: aprobar = `autorizar`, rechazar = `descartar`, anular = `anular`, soporte = `adjuntar`, FEL = `corregir`.
+  Rutas `/api/inventarios/ajustes…` y `/api/inventarios/salidas-especiales…`; permisos nuevos `ajustes.ver|crear|aprobar|anular`
+  y `salidas-especiales.crear|editar|anular`. **Decisiones propias:** (1) no se anula una salida o un faltante que un error de
+  registro vigente corrige (`documento_con_correcciones`): primero se anula la corrección; (2) el costo escrito de un sobrante sin
+  referencia (§7.4 punto 4) se guarda en `lineas_de_ajuste.costo_total` mientras el ajuste espera, y al aprobar lo reemplaza el
+  del movimiento; (3) `lineas_de_ajuste.orden` guarda el orden en que se escribieron las líneas; (4) `ajustes` aún no lleva
+  `origen` ni `conteo_id` (llegan con INV-10); (5) el DTO de documento suma `serieFel`, `numeroFel`, `autorizacionFel` y
+  `ajusteId`; (6) la revisión del cierre ya avisa de los ajustes por aprobar con fecha del mes o anterior (`ajustes_por_aprobar`,
+  §6.11); (7) `destinoOriginal` de un error de registro sobre una salida especial o un faltante lleva `clase` y `destino: null`.
+  Pendiente: INV-9c (pantallas) y los ajustes por conteo (INV-10). Pruebas: dominio, casos de uso en memoria y API (flujo, permisos y
+  concurrencia, correcciones con mes cerrado, soportes, salidas especiales y tablas).
+- **2026-11-24 — INV-9, correcciones de la revisión.** (1) Un `error_de_registro` solo corrige una salida de **la misma bodega** del
+  ajuste (`SalidaCorregible.bodegaId`; si no, `error_de_registro_sin_salida`). (2) Con `inventarios.ajustes.requiere_aprobacion = false`
+  ya no se aprueba al registrar un ajuste con un faltante de causa exceptuada (perecedero, caso fortuito, robo): como el archivo del
+  soporte se sube después, queda `por_aprobar` hasta tenerlo y se aprueba con el soporte, y así no viaja con `requiere_factura`
+  falso. **Decisión provisional por la más simple (el arquitecto no estaba disponible); confirmar con él.**
+  (3) Con la aprobación apagada, `AprobarAjuste` deja aprobar lo propio (`permitido = aprobarLoPropio || !requiereAprobacion`), para que
+  el faltante exceptuado no quede atascado en `por_aprobar` (§6.9). **Pendiente de decisión del arquitecto:** la FEL del faltante de
+  un ajuste sin causa exceptuada (§0, §10.2, §13). Hoy el check `documentos_fel_de_salida_especial` solo la admite en la clase
+  `salida_especial` y no hay caso de uso ni ruta `PUT …/fel` para un ajuste; el reporte de ajustes de INV-13 no podrá distinguir
+  «FEL anotada» de «pendiente» hasta que se defina dónde se guarda (en el ajuste o en la línea) y su permiso.
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

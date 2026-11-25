@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type {
   AnulacionDeDocumento,
   CambioDeTraslado,
+  DatosDeFel,
   DocumentoGuardado,
   RepositorioDeDocumentos,
 } from '../../aplicacion/puertos/repositorio-de-documentos.js';
@@ -22,6 +23,14 @@ function aDocumento(fila: Fila): DocumentoGuardado {
     documentoRelacionadoId: fila.documentoRelacionadoId,
     bodegaDeDestinoId: fila.bodegaDeDestinoId,
     estadoDeTraslado: fila.estadoDeTraslado,
+    ajusteId: fila.ajusteId,
+    ...datosDelHecho(fila),
+  };
+}
+
+/** Para qué fue el documento: su causa o destino, su centro de costo, su soporte y su marca de factura con la FEL. */
+function datosDelHecho(fila: Fila) {
+  return {
     causa: fila.causa,
     destino: fila.destino,
     conceptoDeGastoId: fila.conceptoDeGastoId,
@@ -32,6 +41,9 @@ function aDocumento(fila: Fila): DocumentoGuardado {
     soporte: fila.soporte,
     observaciones: fila.observaciones,
     requiereFactura: fila.requiereFactura,
+    serieFel: fila.serieFel,
+    numeroFel: fila.numeroFel,
+    autorizacionFel: fila.autorizacionFel,
     estado: fila.estado,
   };
 }
@@ -79,5 +91,9 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
 
   async cambiarTraslado(id: string, cambio: CambioDeTraslado): Promise<void> {
     await transaccionEnCurso().update(documentos).set(cambio).where(eq(documentos.id, id));
+  }
+
+  async ponerFel(id: string, fel: DatosDeFel): Promise<void> {
+    await transaccionEnCurso().update(documentos).set(fel).where(eq(documentos.id, id));
   }
 }

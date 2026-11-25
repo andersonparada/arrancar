@@ -107,7 +107,7 @@ describe('documentos', () => {
 
   it('cada clase lleva sus datos: la entrada su causa y soporte, la salida su destino y concepto', async () => {
     await cambiar(documentoDeEntrada, 'causa = null', 'documentos_causa_segun_clase');
-    await cambiar(documentoDeEntrada, 'soporte = null', 'documentos_soporte_de_entrada');
+    await cambiar(documentoDeEntrada, 'soporte = null', 'documentos_soporte_obligatorio');
     await cambiar(documentoDeEntrada, "destino = 'gasto'", /documentos_(destino_segun_clase|concepto_segun_destino)/);
     await cambiar(documentoDeSalida, 'concepto_de_gasto_id = null', 'documentos_concepto_segun_destino');
     await cambiar(documentoDeSalida, "causa = 'aporte'", 'documentos_causa_segun_clase');

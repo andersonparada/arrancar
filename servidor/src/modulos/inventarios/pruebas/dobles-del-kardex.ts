@@ -20,6 +20,7 @@ import type { DocumentoDto } from '../aplicacion/dto/documento.dto.js';
 import type {
   AnulacionDeDocumento,
   CambioDeTraslado,
+  DatosDeFel,
   DocumentoGuardado,
   RepositorioDeDocumentos,
 } from '../aplicacion/puertos/repositorio-de-documentos.js';
@@ -28,8 +29,7 @@ import type { MetodoGuardado, RepositorioDeMetodos } from '../aplicacion/puertos
 import type { MetodoDeCosteo } from '../dominio/costeo/tipos.js';
 import type { ArticuloDeKardex, ConsultasDelKardex, FilaDeKardex } from '../aplicacion/puertos/consultas-del-kardex.js';
 import type { ExistenciaDto } from '../aplicacion/dto/existencia.dto.js';
-import { aCentavosEnteros, deCentavosEnteros } from '../dominio/decimales.js';
-import { renglonDeDocumento } from './renglon-de-documento.js';
+import { documentoDtoDe, renglonDeDocumento } from './renglon-de-documento.js';
 
 interface MovimientoGuardado extends MovimientoDelKardex {
   vigente: boolean;
@@ -162,6 +162,10 @@ export class KardexEnMemoria
     Object.assign(this.documentosGuardados.get(id)!, cambio);
   }
 
+  async ponerFel(id: string, fel: DatosDeFel): Promise<void> {
+    Object.assign(this.documentosGuardados.get(id)!, fel);
+  }
+
   // RepositorioDeMetodos
   async listar(): Promise<MetodoGuardado[]> {
     return [...this.metodos].sort((a, b) => b.desde.localeCompare(a.desde));
@@ -220,16 +224,8 @@ export class KardexEnMemoria
     const renglones = this.movimientos
       .filter((m) => m.documentoId === id && (m.vigente || d.estado === 'anulado'))
       .map((m) => renglonDeDocumento(m, this.articulosDelCatalogo.get(m.articuloId)));
-    return {
-      ...d,
-      bodegaNombre: (d.bodegaId && this.bodegasDelCatalogo.get(d.bodegaId)?.nombre) || '',
-      bodegaDeDestinoNombre: (d.bodegaDeDestinoId && this.bodegasDelCatalogo.get(d.bodegaDeDestinoId)?.nombre) || null,
-      conceptoDeGastoNombre: null,
-      motivoDeAnulacion: null,
-      avisos: [],
-      costoTotal: deCentavosEnteros(renglones.reduce((suma, r) => suma + aCentavosEnteros(r.costoTotal ?? '0'), 0n)),
-      renglones,
-    };
+    const nombre = (bodegaId: string | null) => (bodegaId && this.bodegasDelCatalogo.get(bodegaId)?.nombre) || null;
+    return documentoDtoDe(d, renglones, { bodega: nombre(d.bodegaId), destino: nombre(d.bodegaDeDestinoId) });
   }
 
   async existencias(): Promise<ExistenciaDto[]> {

@@ -4,7 +4,11 @@ import type { DatosParaHallazgos } from '../../dominio/cierre/hallazgos-del-cier
 /** Lo que la base sabe del inventario y que el cierre convierte en hallazgos. */
 export type HallazgosDeLaBase = Pick<
   DatosParaHallazgos,
-  'conSaldosIniciales' | 'recepcionesDeDocumentosAnulados' | 'trasladosEnTransito' | 'lotesVencidos'
+  | 'conSaldosIniciales'
+  | 'recepcionesDeDocumentosAnulados'
+  | 'trasladosEnTransito'
+  | 'lotesVencidos'
+  | 'ajustesPorAprobar'
 >;
 
 /**

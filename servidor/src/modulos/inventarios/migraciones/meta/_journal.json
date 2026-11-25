@@ -85,6 +85,20 @@
       "when": 1795481406401,
       "tag": "0011_inv8_cierres",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795576676589,
+      "tag": "0012_inv9_ajustes_y_salidas_especiales",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795576678420,
+      "tag": "0013_inv9_entradas_para_sobrantes",
+      "breakpoints": true
     }
   ]
 }
