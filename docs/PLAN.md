@@ -5352,3 +5352,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`medicion_ya_anulada`); el contrato terminado todavía admite su documento y el anulado no (`contrato_no_vigente`), porque el diseño no
   lo dice; no hay ruta para quitar un archivo, solo reemplazarlo; los DTO traen el id del archivo (no sirve fuera de la ruta del dueño).
   **Pendiente:** la revisión de `seguridad` (§18) y las pantallas (PA-ARc).
+- **2026-11-25 — Parcelas PA-5: reportes de §13 (servidor).** Seis reportes de solo lectura bajo `/parcelas/reportes/<reporte>` y su Excel
+  en `…/<reporte>/exportar` (mismo filtro que la pantalla, sin importar): `superficie-por-localidad-y-uso`, `historial-de-usos`,
+  `contratos-de-tenencia`, `calendario-de-rentas`, `inmuebles-y-valores` (las dos series, la antigüedad del avalúo en meses completos, la
+  categoría del IUSI del valor de matrícula vigente y quién paga el IUSI según los contratos que rigen) y `parcelas-incompletas`. Permisos
+  nuevos `parcelas.reportes.ver` y `.exportar`. Sin migración: lecturas con SQL directo (`LecturasDeReportesDeParcelas` y `…DeTenencia`) dentro de
+  la transacción, así que el alcance por localidad (RLS) ya limita lo que sale, y cada respuesta trae `soloLocalidadesAsignadas`
+  (lee `app.alcance_total`); el Excel lo anota al final con «Solo las localidades asignadas». Dominio puro con pruebas:
+  `superficie-por-localidad-y-uso.ts` (suma en centésimas de m² y convierte a ha y mz con los factores de la instalación; cuenta solo
+  parcelas hoja activas para no sumar dos veces), `totales-de-renta.ts` (centavos para dinero y milésimas para especie, por moneda y por producto
+  con su unidad) y `vigencia-de-contrato.ts` (rige entre inicio y fin o terminación; «vence pronto» a 90 días). **Decisiones:** los reportes de
+  contratos y de rentas exigen además `parcelas.contratos.ver` y `parcelas.rentas.ver`, y el de inmuebles `empresas.inmuebles.ver` (ver
+  reportes no abre las rentas ni los valores que la pantalla de origen protege); el reporte de contratos no extiende calendarios (solo lee);
+  las parcelas sin uso a la fecha se agrupan como «sin_uso»; el reporte solo trae inmuebles activos. **Pendiente:** las pantallas (PA-5c).

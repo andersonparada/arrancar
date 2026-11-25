@@ -1,6 +1,7 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeParcelas } from './composicion/parcelas.js';
+import { rutasDeReportesDeParcelas } from './composicion/reportes.js';
 import { rutasDeTiposDeParcela } from './composicion/tipos-de-parcela.js';
 import { configuracionDeParcelas } from './configuracion.js';
 // generador: importaciones
@@ -45,12 +46,15 @@ export const moduloParcelas: DefinicionModulo = {
     { clave: 'parcelas.contratos.exportar', descripcion: 'Exportar contratos de tenencia a Excel' },
     { clave: 'parcelas.rentas.ver', descripcion: 'Ver las cuotas de renta de los contratos y su calendario' },
     { clave: 'parcelas.rentas.marcar', descripcion: 'Marcar, desmarcar y omitir cuotas de renta' },
+    { clave: 'parcelas.reportes.ver', descripcion: 'Ver los reportes de Parcelas' },
+    { clave: 'parcelas.reportes.exportar', descripcion: 'Exportar los reportes de Parcelas a Excel' },
     // generador: permisos
   ],
   configuracion: configuracionDeParcelas,
   rutas: rutasDelModulo([
     rutasDeTiposDeParcela(),
     rutasDeParcelas(),
+    rutasDeReportesDeParcelas(),
     // generador: rutas
   ]),
 };
