@@ -23,6 +23,8 @@ const RECURSO_DE_AUDITORIA: Record<ClaseDeDocumento, string> = {
   rebaja_de_costo: 'inventarios.rebajas-de-costo',
   salida_de_traslado: 'inventarios.traslados',
   entrada_de_traslado: 'inventarios.traslados',
+  salida_especial: 'inventarios.salidas-especiales',
+  ajuste: 'inventarios.ajustes',
 };
 
 /** Revisión extra de una clase antes de anular (por ejemplo, que una recepción no tenga devoluciones vigentes). */

@@ -2,7 +2,7 @@
  * Eventos de `inventarios` (ver `docs/modulos/diseno-inventarios.md` §9), de después de confirmar, para la futura
  * Contabilidad y quien quiera escucharlos. El dinero va en centavos enteros (quetzales) y las cantidades como texto con
  * 4 decimales en la unidad base del artículo. Los de este paso: recepciones, devoluciones, rebajas, entradas manuales,
- * salidas por consumo, traslados, anulaciones, recálculos y cierres de mes; los de ajustes llegan con su paso.
+ * salidas por consumo, salidas especiales, ajustes aprobados, traslados, anulaciones, recálculos y cierres de mes.
  */
 type TipoDeInventario = string;
 
@@ -63,6 +63,33 @@ declare module '../eventos/bus-eventos.js' {
       activoFijoId: string | null;
     };
     /**
+     * Salió mercadería sin venderse ni consumirse: retiro del dueño, donación o muestra (§6.6). Contabilidad lleva el
+     * costo a donde corresponda; `requiereFactura` dice si el hecho genera IVA y la FEL es la que la empresa emitió afuera.
+     */
+    'inventarios.salida_especial': DatosComunes & {
+      causa: string;
+      requiereFactura: boolean;
+      serieFel: string | null;
+      numeroFel: string | null;
+      autorizacionFel: string | null;
+    };
+    /**
+     * Se aprobó un ajuste de faltantes y sobrantes (§6.9). Cada renglón lleva su causa y si exige factura. En los
+     * sobrantes, `destinoDelSobrante` (la variable de la empresa); en un `error_de_registro` (V-6), la salida que corrige y
+     * su destino original para que Contabilidad lo **revierta**, y **no** `destinoDelSobrante`: no va a otros ingresos.
+     */
+    'inventarios.ajuste_aprobado': Omit<DatosComunes, 'renglones'> & {
+      ajusteId: string;
+      numeroDeAjuste: number;
+      renglones: (RenglonDeEvento & {
+        causa: string;
+        requiereFactura: boolean;
+        destinoDelSobrante: string | null;
+        movimientoDeOrigenId: string | null;
+        destinoOriginal: DestinoOriginalDeLaSalida | null;
+      })[];
+    };
+    /**
      * Salió mercadería de una bodega hacia otra de la misma empresa, o llegó a ella. Informativo y **sin dinero**: el
      * traslado es neutro para el costeo (no cambia el costo ni el valor del artículo). `documentoId` es el de la salida;
      * `enTransito` si salió y todavía no se recibió; `recibido` si ya entró al destino (el traslado sin tránsito nace
@@ -102,6 +129,18 @@ declare module '../eventos/bus-eventos.js' {
     /** Se reabrió el último mes cerrado (con motivo): la foto del mes dejó de valer. */
     'inventarios.mes_reabierto': DatosDelMes;
   }
+}
+
+/** A dónde había ido la salida que un error de registro corrige, para que quien contabilizó la salida la revierta (V-6). */
+interface DestinoOriginalDeLaSalida {
+  documentoId: string;
+  /** `salida_por_consumo`, `salida_especial` o `ajuste` (un faltante). */
+  clase: string;
+  destino: string | null;
+  conceptoDeGastoId: string | null;
+  localidadId: string | null;
+  departamentoId: string | null;
+  activoFijoId: string | null;
 }
 
 /** Un mes del inventario con su valor y el valor por tipo de inventario. */

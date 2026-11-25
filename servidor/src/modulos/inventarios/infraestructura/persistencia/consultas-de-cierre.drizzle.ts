@@ -35,6 +35,7 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
       recepcionesDeDocumentosAnulados: await this.recepcionesDeDocumentosAnulados(),
       trasladosEnTransito: await this.trasladosEnTransito(fin),
       lotesVencidos: await this.lotesVencidos(fin),
+      ajustesPorAprobar: await this.ajustesPorAprobar(fin),
     };
   }
 
@@ -88,6 +89,15 @@ export class ConsultasDeCierreDrizzle implements ConsultasDeCierre {
             where r.documento_relacionado_id = d.id and r.clase = 'entrada_de_traslado'
               and r.estado = 'vigente' and r.fecha <= ${fin}::date)`);
     return Number(rows[0]!.traslados);
+  }
+
+  /** Ajustes que siguen por aprobar con fecha hasta el día `fin`: no han movido el inventario y el mes se cierra sin ellos. */
+  private async ajustesPorAprobar(fin: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ ajustes: string }>(sql`
+      select count(*)::text as ajustes
+        from inventarios.ajustes a
+       where a.estado = 'por_aprobar' and a.fecha <= ${fin}::date`);
+    return Number(rows[0]!.ajustes);
   }
 
   /** Lotes con existencia al final del día `fin` cuyo vencimiento ya había pasado. */
