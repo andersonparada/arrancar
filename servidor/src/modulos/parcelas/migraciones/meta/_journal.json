@@ -8,6 +8,41 @@
       "when": 1795474181671,
       "tag": "0000_pa1_parcelas",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795574105540,
+      "tag": "0001_pa2_usos",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795574109150,
+      "tag": "0002_pa2_usos_sin_traslape",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795576585590,
+      "tag": "0003_pa3_contratos",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795580292946,
+      "tag": "0004_pa4_cuotas_de_renta",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795583415548,
+      "tag": "0005_pa_ar_documento_del_contrato",
+      "breakpoints": true
     }
   ]
 }

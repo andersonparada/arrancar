@@ -73,6 +73,7 @@ const CAMPOS_POR_RESTRICCION: Readonly<Record<string, string>> = {
 /** Restricciones de exclusión (rangos que no pueden traslaparse) y lo que se le dice al usuario. */
 const MENSAJES_DE_EXCLUSION: Readonly<Record<string, string>> = {
   vigencias_de_combustible_sin_traslape: 'Esa vigencia se traslapa con otra del mismo combustible.',
+  usos_sin_traslape: 'Ese período se traslapa con otro uso de la parcela.',
   emisiones_del_libro_sin_traslape: 'Esos folios del libro ya fueron usados por otra emisión.',
 };
 

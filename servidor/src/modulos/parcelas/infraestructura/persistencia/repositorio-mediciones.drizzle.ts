@@ -12,6 +12,15 @@ export class RepositorioMedicionesDrizzle implements RepositorioMediciones {
     return fila ? mapeadorDeMedicion.aEntidad(fila) : null;
   }
 
+  async buscarBloqueando(id: MedicionId): Promise<Medicion | null> {
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(mediciones)
+      .where(eq(mediciones.id, id.valor))
+      .for('update');
+    return fila ? mapeadorDeMedicion.aEntidad(fila) : null;
+  }
+
   async agregar(medicion: Medicion): Promise<void> {
     await transaccionEnCurso().insert(mediciones).values(mapeadorDeMedicion.aFila(medicion));
   }
@@ -23,9 +32,11 @@ export class RepositorioMedicionesDrizzle implements RepositorioMediciones {
       .where(eq(mediciones.id, medicion.id.valor));
   }
 
-  async eliminarAnuladasDe(parcelaId: string): Promise<void> {
-    await transaccionEnCurso()
+  async eliminarAnuladasDe(parcelaId: string): Promise<string[]> {
+    const quitadas = await transaccionEnCurso()
       .delete(mediciones)
-      .where(and(eq(mediciones.parcelaId, parcelaId), eq(mediciones.estado, 'anulada')));
+      .where(and(eq(mediciones.parcelaId, parcelaId), eq(mediciones.estado, 'anulada')))
+      .returning({ archivoId: mediciones.archivoId });
+    return quitadas.flatMap(({ archivoId }) => (archivoId ? [archivoId] : []));
   }
 }

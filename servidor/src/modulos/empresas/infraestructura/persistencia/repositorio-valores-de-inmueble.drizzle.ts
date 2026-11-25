@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioValoresDeInmueble } from '../../aplicacion/puertos/valores-de-inmueble.js';
 import type { InmuebleId } from '../../dominio/inmueble.js';
@@ -15,6 +16,20 @@ export class RepositorioValoresDeInmuebleDrizzle implements RepositorioValoresDe
 
   async eliminar(valorId: string): Promise<void> {
     await transaccionEnCurso().delete(valoresDeInmueble).where(eq(valoresDeInmueble.id, valorId));
+  }
+
+  async archivoBloqueando(valorId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ archivoId: valoresDeInmueble.archivoId })
+      .from(valoresDeInmueble)
+      .where(eq(valoresDeInmueble.id, valorId))
+      .for('update');
+    if (!fila) throw new RecursoNoEncontrado('El valor del inmueble');
+    return fila.archivoId;
+  }
+
+  async ponerArchivo(valorId: string, archivoId: string): Promise<void> {
+    await transaccionEnCurso().update(valoresDeInmueble).set({ archivoId }).where(eq(valoresDeInmueble.id, valorId));
   }
 
   async existe(datos: { inmuebleId: InmuebleId; fuente: FuenteDeValor; vigenteDesde: string }): Promise<boolean> {

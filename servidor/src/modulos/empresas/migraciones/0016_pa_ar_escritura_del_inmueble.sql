@@ -1,0 +1,3 @@
+ALTER TABLE "empresas"."inmuebles" ADD COLUMN "escritura_archivo_id" uuid;--> statement-breakpoint
+ALTER TABLE "empresas"."inmuebles" ADD CONSTRAINT "inmuebles_escritura_archivo_id_archivos_id_fk" FOREIGN KEY ("escritura_archivo_id") REFERENCES "core"."archivos"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "inmuebles_escritura_unico" ON "empresas"."inmuebles" USING btree ("escritura_archivo_id") WHERE "empresas"."inmuebles"."escritura_archivo_id" is not null;

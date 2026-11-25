@@ -15,6 +15,11 @@ export class RepositorioInmueblesDrizzle implements RepositorioInmuebles {
     return fila ? mapeadorDeInmueble.aEntidad(fila) : null;
   }
 
+  async buscarBloqueando(id: InmuebleId): Promise<Inmueble | null> {
+    const [fila] = await transaccionEnCurso().select().from(inmuebles).where(eq(inmuebles.id, id.valor)).for('update');
+    return fila ? mapeadorDeInmueble.aEntidad(fila) : null;
+  }
+
   async agregar(inmueble: Inmueble): Promise<void> {
     await transaccionEnCurso().insert(inmuebles).values(mapeadorDeInmueble.aFila(inmueble));
   }

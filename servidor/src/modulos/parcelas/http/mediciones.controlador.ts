@@ -1,5 +1,11 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
+import { enviarDocumento } from '../../core/compartido/http/enviar-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type {
+  AbrirPlanoDeMedicion,
+  SubirPlanoDeMedicion,
+} from '../aplicacion/casos-uso/mediciones/archivo-de-medicion.js';
 import type { AnularMedicion } from '../aplicacion/casos-uso/mediciones/anular-medicion.js';
 import type { RegistrarMedicion } from '../aplicacion/casos-uso/mediciones/registrar-medicion.js';
 import type {
@@ -12,6 +18,8 @@ import type {
 export interface CasosDeUsoDeMediciones {
   registrar: RegistrarMedicion;
   anular: AnularMedicion;
+  subirPlano: SubirPlanoDeMedicion;
+  abrirPlano: AbrirPlanoDeMedicion;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -34,4 +42,19 @@ export class MedicionesControlador {
       medicionId: solicitud.params.medicionId,
       solicitud: solicitud.body,
     });
+
+  subirPlano = async (solicitud: FastifyRequest<{ Params: ParamsMedicion }>) => {
+    const { contenido, nombre } = await leerDocumentoDeSolicitud(solicitud);
+    return this.casosDeUso.subirPlano.ejecutar(operadorDe(solicitud), {
+      medicionId: solicitud.params.medicionId,
+      contenido,
+      nombre,
+    });
+  };
+
+  abrirPlano = async (solicitud: FastifyRequest<{ Params: ParamsMedicion }>, respuesta: FastifyReply) =>
+    enviarDocumento(
+      respuesta,
+      await this.casosDeUso.abrirPlano.ejecutar(operadorDe(solicitud), solicitud.params.medicionId),
+    );
 }

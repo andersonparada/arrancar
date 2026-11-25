@@ -1,6 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Parcela } from '../../../dominio/parcela.js';
 import { MadreInactiva, ParcelaConHijasActivas } from '../../../dominio/errores-de-parcela.js';
 import type { FichaDeParcelaDto } from '../../dto/parcela.dto.js';
+import { cerrarElUsoVigente } from '../usos/cambios-de-uso.js';
 import { fichaDeParcela, parcelaExistente, type DependenciasDeParcelas } from './dependencias-de-parcelas.js';
 
 /** Quién da de baja o de alta una parcela y desde qué fecha. */
@@ -11,8 +13,8 @@ export interface CambioDeEstadoDeParcela {
 }
 
 /**
- * Inactivar y reactivar una parcela: los datos no cambian, solo su estado, y la auditoría guarda cómo estaba (sin
- * ruido si ya estaba así).
+ * Inactivar y reactivar una parcela: los datos no cambian, solo su estado (al inactivar, además, termina su uso
+ * vigente), y la auditoría guarda cómo estaba (sin ruido si ya estaba así).
  */
 export abstract class CambiarEstadoDeParcela {
   protected abstract readonly activoDespues: boolean;
@@ -31,7 +33,7 @@ export abstract class CambiarEstadoDeParcela {
       const parcela = await parcelaExistente(repositorio, cambio.parcelaId);
       const antes = await fichaDeParcela(this.dependencias, cambio.parcelaId);
       if (antes.activo === this.activoDespues) return antes;
-      await this.revisar(operador, antes, cambio);
+      await this.revisar(operador, { parcela, antes, cambio });
       if (this.activoDespues) parcela.reactivar();
       else parcela.inactivar();
       await repositorio.guardar(parcela);
@@ -53,11 +55,16 @@ export abstract class CambiarEstadoDeParcela {
     if (!madre.instantanea().activo) throw new MadreInactiva();
   }
 
-  private async revisar(operador: Operador, antes: FichaDeParcelaDto, cambio: CambioDeEstadoDeParcela): Promise<void> {
+  /** Al inactivar: sin subparcelas activas, con el visto bueno de los módulos de rubro, y el uso vigente termina ese día. */
+  private async revisar(
+    operador: Operador,
+    { parcela, antes, cambio }: { parcela: Parcela; antes: FichaDeParcelaDto; cambio: CambioDeEstadoDeParcela },
+  ): Promise<void> {
     const { avisos, reloj } = this.dependencias;
     if (this.activoDespues) return this.exigirMadreActiva(antes);
     if (antes.hijasActivas > 0) throw new ParcelaConHijasActivas();
     const fecha = cambio.fecha ?? (await reloj.hoy(operador));
     await avisos.porInactivar(operador, { parcelaId: cambio.parcelaId, fecha });
+    await cerrarElUsoVigente(this.dependencias, operador, { parcela, fecha });
   }
 }

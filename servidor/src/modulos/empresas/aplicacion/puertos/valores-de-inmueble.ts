@@ -8,6 +8,10 @@ import type { ValorDeInmuebleDto, ValoresVigentesDeInmueble } from '../dto/valor
 export interface RepositorioValoresDeInmueble {
   agregar(valor: ValorDeInmueble): Promise<void>;
   eliminar(valorId: string): Promise<void>;
+  /** El archivo del documento del valor, bloqueando la fila hasta el fin de la transacción. */
+  archivoBloqueando(valorId: string): Promise<string | null>;
+  /** Deja el archivo del documento en el valor (el valor no se edita; solo se le adjunta su documento). */
+  ponerArchivo(valorId: string, archivoId: string): Promise<void>;
   /** Si ya hay un valor de esa fuente con esa fecha en el inmueble. */
   existe(datos: { inmuebleId: InmuebleId; fuente: FuenteDeValor; vigenteDesde: string }): Promise<boolean>;
 }

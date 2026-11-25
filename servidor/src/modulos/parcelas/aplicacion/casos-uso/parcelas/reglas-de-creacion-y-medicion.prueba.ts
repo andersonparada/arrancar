@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
+  AuditoriaEnMemoria,
   RelojFijo,
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
@@ -13,9 +14,10 @@ import {
   MedicionesEnMemoria,
   ParcelasEnMemoria,
 } from '../../../pruebas/dobles-de-parcelas.js';
+import { usosYEventosEnMemoria } from '../../../pruebas/dobles-de-usos.js';
 import type { SolicitudDeMedicion } from '../../dto/medicion.dto.js';
 import type { SolicitudDeParcela } from '../../dto/parcela.dto.js';
-import { AuditoriaEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AnularMedicion } from '../mediciones/anular-medicion.js';
 import { RegistrarMedicion } from '../mediciones/registrar-medicion.js';
 import { CrearParcela } from './crear-parcela.js';
 
@@ -55,6 +57,7 @@ const solicitud = (cambios: Partial<SolicitudDeParcela> = {}): SolicitudDeParcel
 function armar() {
   const parcelas = new ParcelasEnMemoria();
   const mediciones = new MedicionesEnMemoria();
+  const avisos = new AvisosDeParcelaEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: parcelas,
@@ -62,15 +65,19 @@ function armar() {
     ligas: new LigasEnMemoria(),
     mediciones,
     consultasDeMediciones: mediciones,
+    ...usosYEventosEnMemoria(),
     configuracion: new ConfiguracionDeParcelasFija(2),
-    avisos: new AvisosDeParcelaEnMemoria(),
+    avisos,
     reloj: new RelojFijo('2026-11-23'),
     auditoria: new AuditoriaEnMemoria(),
   };
   return {
     parcelas,
+    mediciones,
+    avisos,
     crear: new CrearParcela(dependencias),
     registrarMedicion: new RegistrarMedicion(dependencias),
+    anularMedicion: new AnularMedicion(dependencias),
   };
 }
 
@@ -112,5 +119,68 @@ describe('fecha de las mediciones', () => {
       solicitud: medicion({ vigenteDesde: '2026-11-23' }),
     });
     expect(ficha.mediciones).toHaveLength(1);
+  });
+});
+
+describe('aviso de la superficie útil', () => {
+  it('pregunta a los módulos de rubro solo cuando la útil baja', async () => {
+    const { crear, registrarMedicion, avisos } = armar();
+    const parcela = await crear.ejecutar(operador, solicitud({ medicion: medicion({ cantidadOriginal: '4' }) }));
+    expect(avisos.recibidos).toEqual([]);
+
+    await registrarMedicion.ejecutar(operador, {
+      parcelaId: parcela.id,
+      solicitud: medicion({ vigenteDesde: '2026-06-01', cantidadOriginal: '5' }),
+    });
+    expect(avisos.recibidos).toEqual([]);
+
+    await registrarMedicion.ejecutar(operador, {
+      parcelaId: parcela.id,
+      solicitud: medicion({ vigenteDesde: '2026-07-01', cantidadOriginal: '3' }),
+    });
+    expect(avisos.recibidos).toEqual(['superficie:20962.12:2026-07-01']);
+  });
+
+  it('un módulo de rubro puede rechazar la baja y la medición no se guarda', async () => {
+    const { crear, registrarMedicion, avisos } = armar();
+    const parcela = await crear.ejecutar(operador, solicitud({ medicion: medicion({ cantidadOriginal: '4' }) }));
+    avisos.rechazarCon = new ParcelaInvalida('Hay un ciclo sembrado.');
+
+    const baja = registrarMedicion.ejecutar(operador, {
+      parcelaId: parcela.id,
+      solicitud: medicion({ vigenteDesde: '2026-07-01', cantidadOriginal: '3' }),
+    });
+
+    await expect(baja).rejects.toThrow('Hay un ciclo sembrado.');
+  });
+
+  it('anular la medición más reciente, si deja una útil menor, también pregunta', async () => {
+    const { crear, registrarMedicion, anularMedicion, avisos } = armar();
+    const parcela = await crear.ejecutar(operador, solicitud({ medicion: medicion({ cantidadOriginal: '2' }) }));
+    const grande = await registrarMedicion.ejecutar(operador, {
+      parcelaId: parcela.id,
+      solicitud: medicion({ vigenteDesde: '2026-06-01', cantidadOriginal: '5' }),
+    });
+
+    await anularMedicion.ejecutar(operador, {
+      medicionId: grande.mediciones.find((m) => m.vigenteDesde === '2026-06-01')!.id,
+      solicitud: { motivo: 'Error' },
+    });
+
+    expect(avisos.recibidos).toEqual(['superficie:13974.74:2026-06-01']);
+  });
+
+  it('anular lee la medición con la fila bloqueada, para no pisar un plano recién subido', async () => {
+    const { crear, mediciones, registrarMedicion, anularMedicion } = armar();
+    const parcela = await crear.ejecutar(operador, solicitud({ medicion: medicion({ cantidadOriginal: '2' }) }));
+    const otra = await registrarMedicion.ejecutar(operador, {
+      parcelaId: parcela.id,
+      solicitud: medicion({ vigenteDesde: '2026-06-01', cantidadOriginal: '5' }),
+    });
+    const medicionId = otra.mediciones.find((m) => m.vigenteDesde === '2026-06-01')!.id;
+
+    await anularMedicion.ejecutar(operador, { medicionId, solicitud: { motivo: 'Error' } });
+
+    expect(mediciones.bloqueadas).toEqual([medicionId]);
   });
 });

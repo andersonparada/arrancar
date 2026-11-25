@@ -99,6 +99,17 @@ export class Medicion extends Entidad<MedicionId> {
     return new Medicion(propiedades);
   }
 
+  /**
+   * Pone el plano (o su foto) de la medición y devuelve el archivo que había, para borrarlo.
+   * @throws MedicionYaAnulada si está anulada: una medición anulada es solo rastro.
+   */
+  adjuntarArchivo(archivoId: string): string | null {
+    if (this.propiedades.estado === 'anulada') throw new MedicionYaAnulada();
+    const anterior = this.propiedades.archivoId;
+    this.propiedades = { ...this.propiedades, archivoId };
+    return anterior;
+  }
+
   /** @throws MedicionYaAnulada si ya estaba anulada. */
   anular(anulacion: { motivo: string; usuarioId: string; cuando: Date }): void {
     if (this.propiedades.estado === 'anulada') throw new MedicionYaAnulada();

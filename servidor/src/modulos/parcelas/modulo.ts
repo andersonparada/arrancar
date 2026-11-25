@@ -1,6 +1,7 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeParcelas } from './composicion/parcelas.js';
+import { rutasDeReportesDeParcelas } from './composicion/reportes.js';
 import { rutasDeTiposDeParcela } from './composicion/tipos-de-parcela.js';
 import { configuracionDeParcelas } from './configuracion.js';
 // generador: importaciones
@@ -29,12 +30,31 @@ export const moduloParcelas: DefinicionModulo = {
     { clave: 'parcelas.parcelas.exportar', descripcion: 'Exportar parcelas a Excel' },
     { clave: 'parcelas.mediciones.crear', descripcion: 'Registrar mediciones de la superficie de una parcela' },
     { clave: 'parcelas.mediciones.anular', descripcion: 'Anular mediciones de una parcela' },
+    { clave: 'parcelas.usos.crear', descripcion: 'Abrir y cerrar períodos de uso de una parcela' },
+    { clave: 'parcelas.usos.eliminar', descripcion: 'Eliminar períodos de uso cargados por error' },
+    { clave: 'parcelas.usos.importar', descripcion: 'Importar usos históricos desde Excel (y bajar la plantilla)' },
+    { clave: 'parcelas.contratos.ver', descripcion: 'Ver contratos de tenencia (con sus montos de renta)' },
+    { clave: 'parcelas.contratos.crear', descripcion: 'Registrar contratos de tenencia' },
+    { clave: 'parcelas.contratos.editar', descripcion: 'Editar las condiciones de contratos de tenencia vigentes' },
+    { clave: 'parcelas.contratos.terminar', descripcion: 'Terminar contratos de tenencia' },
+    { clave: 'parcelas.contratos.anular', descripcion: 'Anular contratos de tenencia registrados por error' },
+    { clave: 'parcelas.contratos.eliminar', descripcion: 'Eliminar contratos de tenencia vigentes cargados por error' },
+    {
+      clave: 'parcelas.contratos.importar',
+      descripcion: 'Importar contratos de tenencia desde Excel (y bajar la plantilla)',
+    },
+    { clave: 'parcelas.contratos.exportar', descripcion: 'Exportar contratos de tenencia a Excel' },
+    { clave: 'parcelas.rentas.ver', descripcion: 'Ver las cuotas de renta de los contratos y su calendario' },
+    { clave: 'parcelas.rentas.marcar', descripcion: 'Marcar, desmarcar y omitir cuotas de renta' },
+    { clave: 'parcelas.reportes.ver', descripcion: 'Ver los reportes de Parcelas' },
+    { clave: 'parcelas.reportes.exportar', descripcion: 'Exportar los reportes de Parcelas a Excel' },
     // generador: permisos
   ],
   configuracion: configuracionDeParcelas,
   rutas: rutasDelModulo([
     rutasDeTiposDeParcela(),
     rutasDeParcelas(),
+    rutasDeReportesDeParcelas(),
     // generador: rutas
   ]),
 };

@@ -128,7 +128,8 @@ type ColumnasDeLlaves = Record<
   | 'matriculaFiscal'
   | 'departamentoCodigo'
   | 'municipioCodigo'
-  | 'localidadId',
+  | 'localidadId'
+  | 'escrituraArchivoId',
   AnyPgColumn
 >;
 
@@ -165,6 +166,10 @@ const indicesDeInmuebles = (t: ColumnasDeLlaves) => [
   index('inmuebles_matricula_idx')
     .on(t.empresaId, t.matriculaFiscal)
     .where(sql`${t.matriculaFiscal} is not null`),
+  // Un archivo, una escritura: el mismo archivo no puede ser de dos inmuebles.
+  uniqueIndex('inmuebles_escritura_unico')
+    .on(t.escrituraArchivoId)
+    .where(sql`${t.escrituraArchivoId} is not null`),
   index('inmuebles_localidad_idx')
     .on(t.localidadId)
     .where(sql`${t.localidadId} is not null`),

@@ -1,5 +1,6 @@
 import { boolean, char, numeric, smallint, text, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcanceOpcional } from '../../../core/base-datos/alcance.js';
+import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { departamentos } from '../../../core/geografia/infraestructura/persistencia/geografia.tablas.js';
@@ -43,6 +44,7 @@ export const inmuebles = esquemaEmpresas.table(
     unidadOriginal: text().$type<'m2' | 'hectarea' | 'manzana' | 'cuerda' | 'vara_cuadrada' | 'caballeria'>(),
     varasPorLadoDeCuerda: smallint(),
     localidadId: uuid(),
+    escrituraArchivoId: uuid().references(() => archivos.id),
     observaciones: text(),
     activo: boolean().default(true).notNull(),
     ...marcasDeTiempo,
