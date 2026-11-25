@@ -1,4 +1,4 @@
-import type { OpcionDeCatalogoDto } from '../dto/catalogos.dto.js';
+import type { OpcionDeCatalogoDto, ParcelaParaElegirDto } from '../dto/catalogos.dto.js';
 
 /** Lecturas de Empresas que Parcelas ofrece a sus pantallas; corren dentro de la unidad de trabajo. */
 export interface ConsultasDeCatalogos {
@@ -8,4 +8,6 @@ export interface ConsultasDeCatalogos {
   inmuebles(): Promise<OpcionDeCatalogoDto[]>;
   /** Terceros activos de la cuenta, por nombre: la contraparte de un contrato. */
   contrapartes(): Promise<OpcionDeCatalogoDto[]>;
+  /** Parcelas activas que el operador ve, por localidad y código: las que un contrato puede cubrir. */
+  parcelasActivas(): Promise<ParcelaParaElegirDto[]>;
 }

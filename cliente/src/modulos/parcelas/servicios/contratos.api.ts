@@ -125,6 +125,16 @@ export interface FiltrosDeContratos {
 export interface CatalogosDeContratos {
   localidades: OpcionDeCatalogo[];
   contrapartes: OpcionDeCatalogo[];
+  /** Las parcelas activas de todas las localidades que el operador ve, para marcarlas sin pedir ver parcelas. */
+  parcelas: ParcelaDeCatalogo[];
+}
+
+/** Una parcela activa que se puede marcar en un contrato. */
+export interface ParcelaDeCatalogo {
+  id: string;
+  localidadId: string;
+  codigo: string;
+  nombre: string;
 }
 
 const RUTA = '/parcelas/contratos';

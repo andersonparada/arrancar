@@ -1,6 +1,5 @@
 import type { OpcionDeCatalogo } from '../../servicios/catalogos.api';
-import type { ParcelaDeContrato } from '../../servicios/contratos.api';
-import type { Parcela } from '../../servicios/parcelas.api';
+import type { ParcelaDeCatalogo, ParcelaDeContrato } from '../../servicios/contratos.api';
 import type { ParcelaElegida } from './edicion-de-contrato';
 
 /** Una parcela que se puede marcar en el formulario del contrato. */
@@ -15,8 +14,14 @@ export interface ParcelaParaElegir {
 const porCodigo = (a: ParcelaParaElegir, b: ParcelaParaElegir): number =>
   a.codigo.localeCompare(b.codigo, 'es', { numeric: true, sensitivity: 'base' });
 
+/** De las parcelas activas del catálogo, las de la localidad elegida; sin localidad, ninguna. */
+export const parcelasDeLaLocalidad = (
+  parcelas: ParcelaDeCatalogo[],
+  localidadId: string | null,
+): ParcelaDeCatalogo[] => (localidadId ? parcelas.filter((parcela) => parcela.localidadId === localidadId) : []);
+
 /** Las parcelas activas de la localidad y las que el contrato ya cubre (aunque estén inactivas), sin repetir, por código. */
-export function parcelasParaElegir(activas: Parcela[], cubiertas: ParcelaDeContrato[]): ParcelaParaElegir[] {
+export function parcelasParaElegir(activas: ParcelaDeCatalogo[], cubiertas: ParcelaDeContrato[]): ParcelaParaElegir[] {
   const porId = new Map<string, ParcelaParaElegir>(
     activas.map(({ id, codigo, nombre }) => [id, { id, codigo, nombre, inactiva: false }]),
   );

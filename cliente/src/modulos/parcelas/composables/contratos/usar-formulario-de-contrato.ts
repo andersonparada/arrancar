@@ -11,16 +11,21 @@ import { usarReferenciasDeContrato } from './usar-referencias-de-contrato';
 
 const texto = (valor: unknown): string | null => (typeof valor === 'string' && valor ? valor : null);
 
+/** La localidad y la parcela que la dirección ya trae elegidas en la URL. */
+function inicioDeLaConsulta() {
+  const { query } = useRoute();
+  return {
+    localidadId: texto(query.localidad),
+    parcelaIds: [texto(query.parcela)].filter(Boolean) as string[],
+  };
+}
+
 /**
  * Trae el contrato que se edita o arma el nuevo; el nuevo puede venir con la localidad y las parcelas ya elegidas por la
  * dirección (al registrar un contrato desde la ficha de una parcela).
  */
 function usarEdicionCargada(contratoId: string | null) {
-  const { query } = useRoute();
-  const inicio = {
-    localidadId: texto(query.localidad),
-    parcelaIds: [texto(query.parcela)].filter(Boolean) as string[],
-  };
+  const inicio = inicioDeLaConsulta();
   const fallo = ref(false);
   const contraparteActual = ref<OpcionDeCatalogo | null>(null);
   const cubiertas = ref<ParcelaDeContrato[]>([]);

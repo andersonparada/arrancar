@@ -3,7 +3,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { CatalogosDeContratosDto } from '../../dto/catalogos.dto.js';
 import type { ConsultasDeCatalogos } from '../../puertos/consultas-de-catalogos.js';
 
-/** Las localidades que el operador ve y los terceros de la cuenta, para registrar o editar un contrato de tenencia. */
+/** Las localidades, los terceros de la cuenta y las parcelas activas, para registrar o editar un contrato de tenencia. */
 export class ObtenerCatalogosDeContratos {
   constructor(private readonly dependencias: { unidadDeTrabajo: UnidadDeTrabajo; consultas: ConsultasDeCatalogos }) {}
 
@@ -12,6 +12,7 @@ export class ObtenerCatalogosDeContratos {
     return unidadDeTrabajo.ejecutar(operador, async () => ({
       localidades: await consultas.localidades(),
       contrapartes: await consultas.contrapartes(),
+      parcelas: await consultas.parcelasActivas(),
     }));
   }
 }

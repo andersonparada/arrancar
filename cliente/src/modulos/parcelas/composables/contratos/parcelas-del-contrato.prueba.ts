@@ -3,11 +3,39 @@ import type { ParcelaDeContrato } from '../../servicios/contratos.api';
 import type { Parcela } from '../../servicios/parcelas.api';
 import { consultaDeLaLista, hayFiltrosPuestos } from './filtros-de-contratos';
 import { ordenarContratosDeLaParcela } from './orden-de-contratos';
-import { alternarParcela, contrapartesParaElegir, filtrarParcelas, parcelasParaElegir } from './parcelas-del-contrato';
+import {
+  alternarParcela,
+  contrapartesParaElegir,
+  filtrarParcelas,
+  parcelasDeLaLocalidad,
+  parcelasParaElegir,
+} from './parcelas-del-contrato';
 
 const parcela = (id: string, codigo: string, nombre = `Parcela ${codigo}`) => ({ id, codigo, nombre }) as Parcela;
 
 describe('parcelas para elegir en un contrato', () => {
+  it('del catálogo toma solo las de la localidad elegida, sin pedir ver parcelas; sin localidad, ninguna', () => {
+    const catalogo = [
+      { ...parcela('a', 'P-1'), localidadId: 'l1' },
+      { ...parcela('b', 'P-2'), localidadId: 'l2' },
+    ];
+
+    expect(parcelasDeLaLocalidad(catalogo, 'l1').map(({ id }) => id)).toEqual(['a']);
+    expect(parcelasDeLaLocalidad(catalogo, null)).toEqual([]);
+  });
+
+  it('al editar, las parcelas que el contrato cubre y siguen activas no salen marcadas como inactivas', () => {
+    const cubiertas: ParcelaDeContrato[] = [
+      { parcelaId: 'a', codigo: 'P-1', nombre: 'Parcela P-1', superficieM2: null },
+    ];
+    const lista = parcelasParaElegir(
+      parcelasDeLaLocalidad([{ ...parcela('a', 'P-1'), localidadId: 'l1' }], 'l1'),
+      cubiertas,
+    );
+
+    expect(lista.map(({ inactiva }) => inactiva)).toEqual([false]);
+  });
+
   it('ordena por código como número: P-2 va antes que P-10', () => {
     const lista = parcelasParaElegir([parcela('a', 'P-10'), parcela('b', 'P-2')], []);
 

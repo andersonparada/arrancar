@@ -3,8 +3,9 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { inmuebles } from '../../../empresas/infraestructura/persistencia/inmuebles.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
-import type { OpcionDeCatalogoDto } from '../../aplicacion/dto/catalogos.dto.js';
+import type { OpcionDeCatalogoDto, ParcelaParaElegirDto } from '../../aplicacion/dto/catalogos.dto.js';
 import type { ConsultasDeCatalogos } from '../../aplicacion/puertos/consultas-de-catalogos.js';
+import { parcelas } from './parcelas.tablas.js';
 
 /** Lee de Empresas (solo sus tablas, con su seguridad por empresa y por localidad) lo que Parcelas ofrece para elegir. */
 export class ConsultasDeCatalogosDrizzle implements ConsultasDeCatalogos {
@@ -31,5 +32,13 @@ export class ConsultasDeCatalogosDrizzle implements ConsultasDeCatalogos {
       .from(terceros)
       .where(eq(terceros.activo, true))
       .orderBy(asc(terceros.nombreMostrar));
+  }
+
+  parcelasActivas(): Promise<ParcelaParaElegirDto[]> {
+    return transaccionEnCurso()
+      .select({ id: parcelas.id, localidadId: parcelas.localidadId, codigo: parcelas.codigo, nombre: parcelas.nombre })
+      .from(parcelas)
+      .where(eq(parcelas.activo, true))
+      .orderBy(asc(parcelas.localidadId), asc(parcelas.codigo));
   }
 }

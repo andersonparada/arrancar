@@ -20,4 +20,13 @@ export interface CatalogosDeParcelasDto {
 export interface CatalogosDeContratosDto {
   localidades: OpcionDeCatalogoDto[];
   contrapartes: OpcionDeCatalogoDto[];
+  parcelas: ParcelaParaElegirDto[];
+}
+
+/** Una parcela activa para marcarla en un contrato, sin pedir el permiso de ver parcelas. */
+export interface ParcelaParaElegirDto {
+  id: string;
+  localidadId: string;
+  codigo: string;
+  nombre: string;
 }
