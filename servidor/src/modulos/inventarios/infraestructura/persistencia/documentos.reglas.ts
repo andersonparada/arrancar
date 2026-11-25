@@ -88,10 +88,17 @@ export function reglasDeTraslado(t: Columnas) {
 /** Soporte, textos y anulación. */
 export function reglasDeTextoYAnulacion(t: Columnas) {
   return [
-    check('documentos_bodega_segun_clase', sql`(${t.clase} = 'rebaja_de_costo') = (${t.bodegaId} is null)`),
+    check(
+      'documentos_bodega_segun_clase',
+      sql`(${t.clase} in ('rebaja_de_costo', 'costo_adicional')) = (${t.bodegaId} is null)`,
+    ),
     check(
       'documentos_compra_segun_clase',
-      sql`(${t.clase} in (${enSql(CLASES_DEL_LIBRO)})) = (${t.documentoDeCompraId} is not null)`,
+      sql`${t.clase} = 'costo_adicional' or (${t.clase} in (${enSql(CLASES_DEL_LIBRO)})) = (${t.documentoDeCompraId} is not null)`,
+    ),
+    check(
+      'documentos_origen_del_costo_adicional',
+      sql`${t.clase} <> 'costo_adicional' or (${t.documentoDeCompraId} is null) = (${t.soporte} is not null)`,
     ),
     check('documentos_soporte_largo', sql`${largo(t.soporte, 150)}`),
     check('documentos_entregado_a_largo', sql`${largo(t.entregadoA, 150)}`),

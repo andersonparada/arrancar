@@ -1,6 +1,6 @@
 /**
  * Las clases de documento que ya mueven el kardex. Las demás de `docs/modulos/diseno-inventarios.md` §3.6
- * (`costo_adicional`…) se agregan con el paso que las trae, junto con el `check` de la base de datos.
+ * se agregan con el paso que las trae, junto con el `check` de la base de datos.
  */
 export const CLASES_DE_DOCUMENTO = [
   'saldo_inicial',
@@ -9,6 +9,7 @@ export const CLASES_DE_DOCUMENTO = [
   'recepcion_de_compra',
   'devolucion_a_proveedor',
   'rebaja_de_costo',
+  'costo_adicional',
   'salida_de_traslado',
   'entrada_de_traslado',
   'salida_especial',
@@ -56,6 +57,7 @@ export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   recepcion_de_compra: 'entrada',
   devolucion_a_proveedor: 'salida',
   rebaja_de_costo: 'valor',
+  costo_adicional: 'valor',
   salida_de_traslado: 'traslado',
   entrada_de_traslado: 'traslado',
   salida_especial: 'salida',
@@ -70,6 +72,7 @@ export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
   recepcion_de_compra: 'Recepción',
   devolucion_a_proveedor: 'Devolución a proveedor',
   rebaja_de_costo: 'Rebaja de costo',
+  costo_adicional: 'Costo adicional',
   salida_de_traslado: 'Traslado',
   entrada_de_traslado: 'Recepción de traslado',
   salida_especial: 'Salida especial',

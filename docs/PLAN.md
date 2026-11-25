@@ -3916,6 +3916,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   toma con `clock_timestamp()` ya bajo el candado exclusivo de la bodega y `documentos.anulado_en` también; así un movimiento
   que empezó su transacción antes de abrir el conteo pero se registró después queda después de congelar. Pendiente: sin
   prueba de concurrencia real (solo se revisa el valor por omisión y la hora de congelado).
+- **2026-11-24 — INV-11 (Inventarios, servidor): costos adicionales.** Migración `0017_inv11_costos_adicionales` (la clase
+  `costo_adicional` en el `check` de clases; sin bodega; o factura del libro o soporte escrito, nunca los dos o ninguno).
+  `POST /inventarios/costos-adicionales` (`inventarios.costos-adicionales.crear`) y `POST …/:id/anular` (`.anular`, con auditoría
+  `inventarios.costos-adicionales`): el monto se reparte entre recepciones elegidas por valor, cantidad, peso (cantidad por
+  `peso_kg_por_unidad_base`, en enteros) o a mano (las partes suman el monto); el motor existente de V-2 decide el absorbido (factor
+  exacto con promedio, capa en su posición con PEPS) y lo demás va a resultados, y una salida anterior registrada o anulada después
+  vuelve a repartir con su rastro en `recalculos` y en `costo_recalculado`. Con una línea de factura del libro (flete facturado, que
+  debe estar marcada inventario) la línea queda aplicada por el monto: `aplicadoSql` suma los repartos y no se pasa de su costo;
+  anular o eliminar esa factura en el libro se rechaza como con las recepciones (R-1). El evento `costo_ajustado` lleva ahora
+  `documentoDeCompraId` nulo y `soporte` (en positivo para el costo adicional). Se corrigió un error de la lectura de movimientos:
+  la subconsulta del monto del reparto comparaba una columna consigo misma y fallaba (más de una fila) cuando una entrada recibía
+  dos repartos. Pendiente: INV-11c (pantalla «Costo adicional»).
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

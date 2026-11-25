@@ -46,12 +46,15 @@ declare module '../eventos/bus-eventos.js' {
       entradasDevueltas: string[];
     };
     /**
-     * Una nota de crédito rebajó el costo de entradas ya recibidas. `absorbidoCentavos` es lo que baja el valor de la
+     * Cambió el costo de entradas ya recibidas: una nota de crédito lo rebajó (`clase = 'rebaja_de_costo'`) o un costo
+     * adicional lo subió (`clase = 'costo_adicional'`: flete, DAI). `absorbidoCentavos` es lo que cambia el valor de la
      * existencia y `aResultadosCentavos` lo que va a resultados (costo de ventas o gasto de lo ya salido); los dos con
-     * signo, en negativo.
+     * signo: en negativo la rebaja, en positivo el costo adicional. El origen es la factura del libro (la nota, o la
+     * línea del flete) o, en un costo adicional sin factura, el soporte escrito.
      */
     'inventarios.costo_ajustado': DatosComunes & {
-      documentoDeCompraId: string;
+      documentoDeCompraId: string | null;
+      soporte: string | null;
       repartos: { movimientoDeEntradaId: string; absorbidoCentavos: number; aResultadosCentavos: number }[];
     };
     /** Salió mercadería por consumo, con su destino. */

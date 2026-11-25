@@ -7,6 +7,7 @@ import {
   registrarDocumento,
   registrarNotaDeCredito,
   renglonDeRecepcion,
+  RUTA_COSTOS_ADICIONALES,
   RUTA_DEVOLUCIONES,
   RUTA_REBAJAS,
   type EscenarioDeRecepciones,
@@ -76,6 +77,31 @@ export const rebajar = (escenario: EscenarioDeRecepciones, rebaja: Rebaja) =>
     lineaId: rebaja.lineaId,
     monto: rebaja.monto,
     base: 'valor',
+  });
+
+export interface CostoAdicional {
+  entradaIds: string[];
+  monto: string;
+  /** La línea de la factura del libro que lo respalda; sin ella se usa un soporte escrito. */
+  lineaId?: string;
+  /** Cuántos días atrás se registra (3 por omisión). */
+  dias?: number;
+  base?: 'valor' | 'cantidad' | 'peso' | 'manual';
+  partes?: string[];
+}
+
+/** Reparte un costo adicional entre las entradas; con `lineaId` nace de una línea del libro, si no de un soporte. */
+export const costoAdicional = (escenario: EscenarioDeRecepciones, costo: CostoAdicional) =>
+  escenario.cuenta.propietario.post(RUTA_COSTOS_ADICIONALES, {
+    fecha: haceDias(costo.dias ?? 3),
+    lineaId: costo.lineaId ?? null,
+    soporte: costo.lineaId ? null : 'DUCA 26-0000123',
+    monto: costo.monto,
+    base: costo.base ?? 'valor',
+    entradas: costo.entradaIds.map((movimientoDeEntradaId, i) => ({
+      movimientoDeEntradaId,
+      parte: costo.partes?.[i] ?? null,
+    })),
   });
 
 /** Una salida a gasto de `cantidad` libras hace `dias` días. */

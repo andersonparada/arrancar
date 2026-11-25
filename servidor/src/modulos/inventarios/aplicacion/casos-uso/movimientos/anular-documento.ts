@@ -21,6 +21,7 @@ const RECURSO_DE_AUDITORIA: Record<ClaseDeDocumento, string> = {
   recepcion_de_compra: 'inventarios.recepciones',
   devolucion_a_proveedor: 'inventarios.devoluciones-a-proveedor',
   rebaja_de_costo: 'inventarios.rebajas-de-costo',
+  costo_adicional: 'inventarios.costos-adicionales',
   salida_de_traslado: 'inventarios.traslados',
   entrada_de_traslado: 'inventarios.traslados',
   salida_especial: 'inventarios.salidas-especiales',

@@ -15,6 +15,7 @@ export const RUTA_POR_RECIBIR = '/api/inventarios/por-recibir';
 export const RUTA_RECEPCIONES = '/api/inventarios/recepciones';
 export const RUTA_DEVOLUCIONES = '/api/inventarios/devoluciones-a-proveedor';
 export const RUTA_REBAJAS = '/api/inventarios/rebajas-de-costo';
+export const RUTA_COSTOS_ADICIONALES = '/api/inventarios/costos-adicionales';
 
 /** Una cuenta con Libro de compras e Inventarios: un concepto marcado como inventario, una bodega y un artículo. */
 export interface EscenarioDeRecepciones extends EscenarioDeDocumentos {

@@ -120,6 +120,13 @@
       "when": 1795584147407,
       "tag": "0016_hora_real_de_movimientos",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795584984174,
+      "tag": "0017_inv11_costos_adicionales",
+      "breakpoints": true
     }
   ]
 }

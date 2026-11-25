@@ -8,6 +8,7 @@ import { rutasDeBodegas } from './composicion/bodegas.js';
 import { rutasDeAccesosABodegas } from './composicion/accesos-a-bodegas.js';
 import { rutasDeMovimientos } from './composicion/movimientos.js';
 import { rutasDeRecepciones } from './composicion/recepciones.js';
+import { rutasDeCostosAdicionales } from './composicion/costos-adicionales.js';
 import { rutasDeTraslados } from './composicion/traslados.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeCierres } from './composicion/cierres.js';
@@ -93,6 +94,11 @@ export const moduloInventarios: DefinicionModulo = {
       descripcion:
         'Descartar líneas de la bandeja «Por recibir» y devolverlas a ella (también quita o pone la marca de inventario en el libro)',
     },
+    {
+      clave: 'inventarios.costos-adicionales.crear',
+      descripcion: 'Registrar costos adicionales (flete, DAI) y repartirlos entre las recepciones elegidas',
+    },
+    { clave: 'inventarios.costos-adicionales.anular', descripcion: 'Anular costos adicionales de las recepciones' },
     { clave: 'inventarios.traslados.crear', descripcion: 'Trasladar mercadería entre bodegas de la empresa' },
     {
       clave: 'inventarios.traslados.recibir',
@@ -179,6 +185,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeAccesosABodegas(),
     rutasDeMovimientos(),
     rutasDeRecepciones(),
+    rutasDeCostosAdicionales(),
     rutasDeTraslados(),
     rutasDeSaldosIniciales(),
     rutasDeCierres(),

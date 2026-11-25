@@ -4,7 +4,9 @@ import { DescartarLinea } from '../aplicacion/casos-uso/recepciones/descartar-li
 import { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/recepciones/devolver-linea-a-la-bandeja.js';
 import { RecibirLineas } from '../aplicacion/casos-uso/recepciones/recibir-lineas.js';
 import { RegistrarDevolucionAProveedor } from '../aplicacion/casos-uso/recepciones/registrar-devolucion.js';
+import { RegistrarCostoAdicional } from '../aplicacion/casos-uso/costos-adicionales/registrar-costo-adicional.js';
 import { RegistrarRebajaDeCosto } from '../aplicacion/casos-uso/recepciones/registrar-rebaja.js';
+import type { SolicitudDeCostoAdicional } from '../aplicacion/dto/costo-adicional.dto.js';
 import type {
   RenglonDeRecepcionSolicitado,
   SolicitudDeDevolucion,
@@ -106,6 +108,21 @@ export class EscenarioDeRecepciones {
       ...cambios,
     };
     return new RegistrarRebajaDeCosto(this.dependencias).ejecutar(this.operador, solicitud, this.base.vista);
+  }
+
+  /** Reparte `monto` quetzales (por el valor) entre las entradas dadas, con un soporte escrito si no se pide otro origen. */
+  costoAdicional(entradaIds: readonly string[], monto: string, cambios: Partial<SolicitudDeCostoAdicional> = {}) {
+    const solicitud: SolicitudDeCostoAdicional = {
+      fecha: '2026-09-21',
+      lineaId: null,
+      soporte: 'DUCA 26-0000123',
+      monto,
+      base: 'valor',
+      observaciones: null,
+      entradas: entradaIds.map((movimientoDeEntradaId) => ({ movimientoDeEntradaId, parte: null })),
+      ...cambios,
+    };
+    return new RegistrarCostoAdicional(this.dependencias).ejecutar(this.operador, solicitud, this.base.vista);
   }
 
   descartar(lineaId: string, motivo = 'Era gasto') {
