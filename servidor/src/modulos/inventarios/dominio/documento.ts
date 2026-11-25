@@ -1,6 +1,6 @@
 /**
- * Las clases de documento que ya mueven el kardex. Las demás de `docs/modulos/diseno-inventarios.md` §3.6 (ajuste…)
- * se agregan con el paso que las trae, junto con el `check` de la base de datos.
+ * Las clases de documento que ya mueven el kardex. Las demás de `docs/modulos/diseno-inventarios.md` §3.6
+ * (`costo_adicional`…) se agregan con el paso que las trae, junto con el `check` de la base de datos.
  */
 export const CLASES_DE_DOCUMENTO = [
   'saldo_inicial',
@@ -11,6 +11,8 @@ export const CLASES_DE_DOCUMENTO = [
   'rebaja_de_costo',
   'salida_de_traslado',
   'entrada_de_traslado',
+  'salida_especial',
+  'ajuste',
 ] as const;
 
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
@@ -19,6 +21,16 @@ export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
 export const CAUSAS_DE_ENTRADA = ['produccion_propia', 'donacion_recibida', 'aporte', 'otra'] as const;
 
 export type CausaDeEntrada = (typeof CAUSAS_DE_ENTRADA)[number];
+
+/** Por qué sale mercadería sin venderse ni consumirse (§6.6): hechos generadores del IVA con aviso. */
+export const CAUSAS_DE_SALIDA_ESPECIAL = ['retiro_del_dueno', 'donacion', 'muestra'] as const;
+
+export type CausaDeSalidaEspecial = (typeof CAUSAS_DE_SALIDA_ESPECIAL)[number];
+
+/** Lo que un documento guarda en `causa`: la de una entrada manual o la de una salida especial. */
+export const CAUSAS_DE_DOCUMENTO = [...CAUSAS_DE_ENTRADA, ...CAUSAS_DE_SALIDA_ESPECIAL] as const;
+
+export type CausaDeDocumento = (typeof CAUSAS_DE_DOCUMENTO)[number];
 
 /** Para qué sale la mercadería (§3.7); los destinos de Activos fijos llegan con su integración. */
 export const DESTINOS_DE_SALIDA = ['gasto', 'obra_de_activo_fijo', 'mantenimiento_de_activo_fijo'] as const;
@@ -34,7 +46,8 @@ export type EstadoDeTraslado = (typeof ESTADOS_DE_TRASLADO)[number];
 
 /**
  * Lo que cada clase de documento hace con el kardex: entra, sale, solo ajusta el valor (la rebaja, sin cantidad) o es
- * una mitad de un traslado, neutra para el costeo (`traslado`: el signo de la cantidad dice si sale o entra).
+ * una mitad de un traslado, neutra para el costeo (`traslado`: el signo de la cantidad dice si sale o entra). El
+ * ajuste es `mixto`: cada renglón dice si entra (sobrante, error de registro) o sale (faltante).
  */
 export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   saldo_inicial: 'entrada',
@@ -45,7 +58,9 @@ export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   rebaja_de_costo: 'valor',
   salida_de_traslado: 'traslado',
   entrada_de_traslado: 'traslado',
-} as const satisfies Record<ClaseDeDocumento, 'entrada' | 'salida' | 'valor' | 'traslado'>;
+  salida_especial: 'salida',
+  ajuste: 'mixto',
+} as const satisfies Record<ClaseDeDocumento, 'entrada' | 'salida' | 'valor' | 'traslado' | 'mixto'>;
 
 /** Cómo se llama cada clase en los mensajes («Recepción 3»). */
 export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
@@ -57,6 +72,8 @@ export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
   rebaja_de_costo: 'Rebaja de costo',
   salida_de_traslado: 'Traslado',
   entrada_de_traslado: 'Recepción de traslado',
+  salida_especial: 'Salida especial',
+  ajuste: 'Ajuste',
 };
 
 /** Las clases que nacen de una factura o nota del Libro de compras (llevan `documento_de_compra_id`). */

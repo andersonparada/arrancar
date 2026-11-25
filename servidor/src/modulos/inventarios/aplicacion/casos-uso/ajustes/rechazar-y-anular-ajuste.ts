@@ -1,0 +1,85 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { exigirPorAprobar } from '../../../dominio/ajuste.js';
+import { AjusteNoAprobado } from '../../../dominio/errores-de-ajuste.js';
+import { textoObligatorio } from '../../../dominio/plan-de-documento.js';
+import { ajusteSegunLaVista, type AjusteDto, type SolicitudDeRechazo } from '../../dto/ajuste.dto.js';
+import type { VistaDelKardex } from '../../dto/documento.dto.js';
+import { AnularDocumento } from '../movimientos/anular-documento.js';
+import { buscarBloqueando } from './aprobar-ajuste.js';
+import { RECURSO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
+import { sinCorrecciones } from './guardia-de-correcciones.js';
+
+const MAXIMO_DEL_MOTIVO = 300;
+
+/** Rechaza un ajuste por aprobar, con su motivo: no mueve nada y queda como evidencia. */
+export class RechazarAjuste {
+  constructor(private readonly dependencias: DependenciasDeAjustes) {}
+
+  /**
+   * @throws RecursoNoEncontrado si no existe o no se ve su bodega.
+   * @throws AjusteNoPorAprobar si ya no está por aprobar; DocumentoInvalido si falta el motivo.
+   */
+  async ejecutar(operador: Operador, pedido: SolicitudDeRechazo, vista: VistaDelKardex): Promise<AjusteDto> {
+    const { unidadDeTrabajo, ajustes, auditoria, consultasDeAjustes } = this.dependencias;
+    const motivo = textoObligatorio(pedido.motivo, 'Motivo', MAXIMO_DEL_MOTIVO);
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const ajuste = await buscarBloqueando(this.dependencias, pedido.ajusteId);
+      exigirPorAprobar(ajuste.estado);
+      const anterior = await consultasDeAjustes.obtener(ajuste.id);
+      await ajustes.rechazar(ajuste.id, { usuarioId: operador.usuarioId, ahora: new Date(), motivo });
+      await auditoria.registrar({
+        recurso: RECURSO_DE_AJUSTES,
+        registroId: ajuste.id,
+        accion: 'descartar',
+        anterior,
+        motivo,
+      });
+      return ajusteSegunLaVista(await consultasDeAjustes.obtener(ajuste.id), vista);
+    });
+  }
+}
+
+/** Anula un ajuste aprobado: anula su documento del kardex (solo en un mes abierto) y recalcula el costo desde su fecha. */
+export class AnularAjuste {
+  private readonly anuladorDelDocumento: AnularDocumento;
+
+  constructor(private readonly dependencias: DependenciasDeAjustes) {
+    this.anuladorDelDocumento = new AnularDocumento(dependencias, 'ajuste', sinCorrecciones(dependencias.correcciones));
+  }
+
+  /**
+   * @throws RecursoNoEncontrado si no existe o no se ve su bodega.
+   * @throws AjusteNoAprobado, MesCerrado, ExistenciaNegativa, DocumentoConCorrecciones, DocumentoInvalido (motivo).
+   */
+  async ejecutar(operador: Operador, pedido: SolicitudDeRechazo, vista: VistaDelKardex): Promise<AjusteDto> {
+    const { unidadDeTrabajo, publicadorEventos, consultasDeAjustes } = this.dependencias;
+    const motivo = textoObligatorio(pedido.motivo, 'Motivo', MAXIMO_DEL_MOTIVO);
+    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+      const eventos = await this.anular(operador, { ajusteId: pedido.ajusteId, motivo });
+      return { eventos, dto: await consultasDeAjustes.obtener(pedido.ajusteId) };
+    });
+    await publicadorEventos.publicar(eventos);
+    return ajusteSegunLaVista(dto, vista);
+  }
+
+  private async anular(operador: Operador, pedido: { ajusteId: string; motivo: string }) {
+    const { ajustes, auditoria, consultasDeAjustes } = this.dependencias;
+    const ajuste = await buscarBloqueando(this.dependencias, pedido.ajusteId);
+    const documentoId = await ajustes.documentoDelAjuste(ajuste.id);
+    if (ajuste.estado !== 'aprobado' || !documentoId) throw new AjusteNoAprobado();
+    const anterior = await consultasDeAjustes.obtener(ajuste.id);
+    const eventos = await this.anuladorDelDocumento.anularEnLaTransaccion(operador, {
+      documentoId,
+      motivo: pedido.motivo,
+    });
+    await ajustes.anular(ajuste.id, { usuarioId: operador.usuarioId, ahora: new Date(), motivo: pedido.motivo });
+    await auditoria.registrar({
+      recurso: RECURSO_DE_AJUSTES,
+      registroId: ajuste.id,
+      accion: 'anular',
+      anterior,
+      motivo: pedido.motivo,
+    });
+    return eventos;
+  }
+}

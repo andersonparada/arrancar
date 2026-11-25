@@ -7,6 +7,9 @@ const sinNada: DatosParaHallazgos = {
   conSaldosIniciales: false,
   recepcionesDeDocumentosAnulados: { cantidad: 0, referencias: [] },
   lineasEnLaBandeja: 0,
+  ajustesPorAprobar: 0,
+  conteosEnCurso: 0,
+  sinConteoDelAno: false,
   trasladosEnTransito: 0,
   lotesVencidos: 0,
 };
@@ -40,10 +43,11 @@ describe('hallazgos del cierre', () => {
     ]);
   });
 
-  it('bandeja, tránsito y lotes vencidos solo avisan, y los bloqueos van primero', () => {
+  it('bandeja, ajustes por aprobar, tránsito y lotes vencidos solo avisan, y los bloqueos van primero', () => {
     const hallazgos = hallazgosDelCierre({
       ...sinNada,
       lineasEnLaBandeja: 1,
+      ajustesPorAprobar: 4,
       trasladosEnTransito: 2,
       lotesVencidos: 3,
       recepcionesDeDocumentosAnulados: { cantidad: 1, referencias: ['Recepción 1'] },
@@ -52,10 +56,30 @@ describe('hallazgos del cierre', () => {
     expect(hallazgos.map((h) => [h.nivel, h.codigo])).toEqual([
       ['bloquea', 'recepciones_de_documentos_anulados'],
       ['aviso', 'lineas_por_recibir'],
+      ['aviso', 'ajustes_por_aprobar'],
       ['aviso', 'traslados_en_transito'],
       ['aviso', 'lotes_vencidos'],
     ]);
-    expect(hallazgos[2]!.mensaje).toContain('2 traslados van en tránsito');
+    expect(hallazgos[2]!.mensaje).toContain('4 ajustes esperan aprobación');
+    expect(hallazgos[3]!.mensaje).toContain('2 traslados van en tránsito');
+  });
+});
+
+describe('el inventario físico en el cierre', () => {
+  it('los conteos en curso avisan, y los ajustes van antes que ellos', () => {
+    const hallazgos = hallazgosDelCierre({ ...sinNada, ajustesPorAprobar: 1, conteosEnCurso: 2 });
+
+    expect(hallazgos.map((h) => h.codigo)).toEqual(['ajustes_por_aprobar', 'conteos_en_curso']);
+    expect(hallazgos[1]!.mensaje).toContain('2 inventarios físicos siguen en curso');
+  });
+
+  it('avisa del inventario al 31 de diciembre solo cuando se pide', () => {
+    expect(hallazgosDelCierre(sinNada)).toEqual([]);
+
+    const hallazgos = hallazgosDelCierre({ ...sinNada, sinConteoDelAno: true });
+
+    expect(hallazgos).toEqual([expect.objectContaining({ nivel: 'aviso', codigo: 'sin_conteo_en_el_ano' })]);
+    expect(hallazgos[0]!.mensaje).toContain('art. 42 num. 3');
   });
 });
 

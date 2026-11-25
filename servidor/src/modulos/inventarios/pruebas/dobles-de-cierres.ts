@@ -127,6 +127,9 @@ export class ConsultasDeCierreEnMemoria implements ConsultasDeCierre {
     recepcionesDeDocumentosAnulados: { cantidad: 0, referencias: [] },
     trasladosEnTransito: 0,
     lotesVencidos: 0,
+    ajustesPorAprobar: 0,
+    conteosEnCurso: 0,
+    sinConteoDelAno: false,
   };
   regimen: string | null = null;
   cortes: string[] = [];
