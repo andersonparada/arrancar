@@ -1,5 +1,7 @@
+import type { UsoDto } from '../../dto/uso.dto.js';
 import type { ConsultasParcelas } from '../../puertos/consultas-parcelas.js';
 import type { ConsultasMediciones } from '../../puertos/mediciones.js';
+import type { ConsultasUsos } from '../../puertos/usos.js';
 
 /** Cómo es una parcela en una fecha, para las reglas de los módulos de rubro (carga animal, área sembrada). */
 export interface ParcelaEnFecha {
@@ -16,15 +18,22 @@ export interface ParcelaEnFecha {
   cedidaATerceros: boolean;
 }
 
+/** Lo que dice el período de uso que regía (o la falta de uno). */
+function usoDeLaParcela(uso: UsoDto | null): Pick<ParcelaEnFecha, 'uso' | 'detalleDeUso' | 'cedidaATerceros'> {
+  if (!uso) return { uso: null, detalleDeUso: null, cedidaATerceros: false };
+  return { uso: uso.uso, detalleDeUso: uso.detalle, cedidaATerceros: uso.uso === 'cedida_a_terceros' };
+}
+
 /**
  * La parcela con la superficie que regía en la fecha. Corre dentro de la transacción de quien pregunta (mediador), así que no abre
- * otra. El uso sale de los períodos de uso (paso PA-2): hasta entonces no hay uso y la parcela no está cedida.
+ * otra. El uso sale del período de uso que regía en la fecha; sin período, no hay uso y la parcela no está cedida.
  */
 export class ObtenerParcelaEnFecha {
   constructor(
     private readonly dependencias: {
       consultas: Pick<ConsultasParcelas, 'obtener'>;
       consultasDeMediciones: Pick<ConsultasMediciones, 'superficieEnFecha'>;
+      consultasDeUsos: Pick<ConsultasUsos, 'enFecha'>;
     },
   ) {}
 
@@ -32,6 +41,7 @@ export class ObtenerParcelaEnFecha {
   async ejecutar(datos: { parcelaId: string; fecha: string }): Promise<ParcelaEnFecha> {
     const parcela = await this.dependencias.consultas.obtener(datos.parcelaId);
     const superficie = await this.dependencias.consultasDeMediciones.superficieEnFecha(datos.parcelaId, datos.fecha);
+    const uso = await this.dependencias.consultasDeUsos.enFecha(datos.parcelaId, datos.fecha);
     return {
       codigo: parcela.codigo,
       nombre: parcela.nombre,
@@ -40,10 +50,8 @@ export class ObtenerParcelaEnFecha {
       activa: parcela.activo,
       superficieTotalM2: superficie?.total ?? null,
       superficieUtilM2: superficie?.util ?? null,
-      uso: null,
-      detalleDeUso: null,
+      ...usoDeLaParcela(uso),
       formaDeTenencia: parcela.formaDeTenencia,
-      cedidaATerceros: false,
     };
   }
 }

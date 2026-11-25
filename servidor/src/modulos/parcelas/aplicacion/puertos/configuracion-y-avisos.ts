@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { UmbralesDeInscripcion } from '../../dominio/aviso-de-inscripcion.js';
 import type { FactoresDeSuperficie } from '../../dominio/superficie.js';
 
 /** Lo que Parcelas lee de su configuración (empresa e instalación). */
@@ -8,6 +9,8 @@ export interface ConfiguracionDeParcelas {
   nivelesMaximos(operador: Operador): Promise<number>;
   /** Las varas por lado de la cuerda que usa la empresa. */
   varasPorLadoDeCuerda(operador: Operador): Promise<number>;
+  /** Los meses de plazo y de renta anticipada a partir de los cuales un contrato debe inscribirse. */
+  umbralesDeInscripcion(operador: Operador): Promise<UmbralesDeInscripcion>;
 }
 
 /** Cuando se va a inactivar o eliminar una parcela. */
@@ -17,11 +20,29 @@ export interface AvisoDeBajaDeParcela {
   fecha: string;
 }
 
+/** Un período de uso se va a cerrar (o eliminar): `hasta` es su último día. */
+export interface AvisoDeCierreDeUso {
+  parcelaId: string;
+  usoId: string;
+  uso: string;
+  hasta: string;
+}
+
+/** La superficie útil de la parcela baja a esa cifra desde `desde`. */
+export interface AvisoDeSuperficieUtil {
+  parcelaId: string;
+  desde: string;
+  superficieUtilM2: string;
+}
+
 /**
  * Los módulos de rubro (Ganadería, Cultivos) rechazan la baja si la parcela tiene una ocupación o un ciclo abierto: su
- * error deshace la operación. Sin escucha, se da la baja.
+ * error deshace la operación. Sin escucha, se da la baja. Lo mismo vale para cerrar un uso y para bajar la superficie
+ * útil: sin escucha, se acepta.
  */
 export interface AvisosDeParcela {
   porInactivar(operador: Operador, aviso: AvisoDeBajaDeParcela): Promise<void>;
   porEliminar(operador: Operador, aviso: { parcelaId: string }): Promise<void>;
+  porCerrarUso(operador: Operador, aviso: AvisoDeCierreDeUso): Promise<void>;
+  superficiePorCambiar(operador: Operador, aviso: AvisoDeSuperficieUtil): Promise<void>;
 }

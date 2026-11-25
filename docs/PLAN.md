@@ -5272,3 +5272,68 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-24 — Parcelas PA-2: usos de la parcela (servidor).** Tabla `parcelas.usos` (§5.7) en la migración `0001_pa2_usos` y la
+  exclusión `usos_sin_traslape` (`gist` sobre `parcela_id` y `daterange(desde, hasta, '[]')`; `hasta` nulo = sin fin) en
+  `0002_pa2_usos_sin_traslape` (`--custom`): **los números son 0001 y 0002, no 0002 y 0003 como decía el diseño**, porque el generador
+  no creó una `0000_esquema` aparte (PA-1 quedó en una sola `0000`). `contrato_id` ya existe sin llave: PA-3 se la pone. Dominio:
+  `Uso`, `periodos-de-uso.ts` (traslape con extremos incluidos, víspera, qué vigente se cierra al abrir) y `avisos-de-uso.ts`.
+  Casos de uso: `AbrirUso` (si queda sin fecha final cierra el vigente la víspera; un período histórico con fecha final no cierra
+  nada; la parcela se bloquea, así que dos aperturas a la vez se atienden una tras otra y la segunda ve el traslape con
+  `usos_traslapados`), `CerrarUso` (cerrar uno ya cerrado con otra fecha audita `corregir`; la misma fecha no hace nada),
+  `EliminarUso` (audita `eliminar` con el DTO) y `AbrirUsoDeExcel` (usos históricos: la parcela por su código; solo plantilla e
+  importar, `parcelas.usos.importar`). La ficha de la parcela trae `usos` (el más reciente primero) y cada uno lleva `avisos`:
+  **aviso del INAB** al pasar de bosque, plantación forestal o conservación a un uso que no es de bosque (texto sin cita del artículo,
+  V-5; no se repite si se anotó la `licenciaInab`) y, desde una plantación forestal, el de los incentivos PROBOSQUE y PINPEP; nunca
+  bloquea. Inactivar la parcela termina su uso vigente en la fecha de la baja; eliminarla exige que no tenga usos
+  (`parcela_con_registros`). `obtener_parcela_en_fecha` ya devuelve `uso`, `detalleDeUso` y `cedidaATerceros`. Mediador:
+  avisos nuevos `parcelas.uso_por_cerrar` (al cerrar, adelantar el cierre, eliminar el vigente o reemplazarlo; Cultivos puede
+  rechazar) y `parcelas.superficie_por_cambiar` (al registrar o anular una medición que baja la útil). Evento
+  `parcelas.uso_cambiado` (abrir, cerrar, eliminar, inactivar), que se publica con `publicadorDeEventos` **dentro de la unidad de
+  trabajo** (queda en `core.registro_de_eventos` y el ensayo de la importación no deja nada). Permisos `parcelas.usos.crear`
+  (abrir y cerrar), `.eliminar` e `.importar`. Pruebas: dominio, casos de uso y tres de API (`parcelas-usos`, `-tablas` con la
+  exclusión, los checks, la concurrencia y el Excel, y `-permisos`). **Pendiente:** la pestaña de Usos (PA-2c), que el formulario de
+  crear parcela traiga su primer uso (§6.2), el filtro de la lista por «uso vigente» (§11), que el uso de un contrato otorgado no
+  se corrija a mano (PA-3) y el cálculo de superficie por uso solo en hojas (reportes).
+
+- **2026-11-24 — Parcelas PA-3: contratos de tenencia (servidor).** Migración `0003_pa3_contratos` (**el número es 0003, no
+  0004 como decía el diseño**, porque las anteriores son 0000 a 0002): `parcelas.contratos` (§5.8, con `tipo_de_documento`; sin
+  `archivo_id`, que llega con PA-AR), `parcelas.parcelas_de_contratos` (§5.9; la parcela es de la localidad del contrato por
+  llave compuesta, y la parcela con contratos no se elimina: `parcela_con_registros`) y la llave `usos_contrato_fk`. Checks de la
+  renta con `coalesce` para que no se salten cuando no hay forma de renta (el SQL del diseño lo dejaba pasar: `null = bool` es
+  nulo). RLS por empresa y por localidad en `contratos`. Dominio: `Contrato` (registrar, corregir, terminar, anular),
+  `renta-de-contrato.ts` (coherencia con la clase: el comodato no lleva renta; el arrendamiento y la aparcería la necesitan; solo
+  los campos de su forma), `aviso-de-inscripcion.ts` (**por fecha**, `>=` 36 meses y anticipo `> 12`; usufructo siempre;
+  escritura pública art. 1576; `sumarMeses` como PostgreSQL; el aviso suave de PA-22 para indefinidos y prórrogas **no** está
+  programado: espera la respuesta) y
+  `notas-de-contrato.ts` (nota fiscal V-7/C-10, arrendador sin FEL R-5 y la del IUSI por pacto). Casos de uso: registrar
+  (correlativo `parcelas.contratos`, nombre de la contraparte congelado, parcelas de la localidad, uso `cedida_a_terceros` en los
+  otorgados desde el inicio y sin fin: se cierra al terminar), editar (la localidad, la clase y el lado no cambian; si abrió el uso cedido, tampoco las parcelas ni el inicio: `contrato_cambio_descuadra_el_uso_cedido`; audita
+  `corregir`), terminar (audita `cerrar`; cierra el uso cedido), anular (quita el uso cedido; audita `anular`), eliminar (solo
+  vigente; audita `eliminar`), listar y obtener (ficha con avisos y notas), y Excel (una fila por contrato: contraparte por NIT o
+  nombre, parcelas por código con «;», sin abrir el uso cedido). El uso abierto por un contrato no se cierra ni se elimina a mano
+  (`uso_de_un_contrato`). Avisos de ficha: inscripción y otro contrato recibido vigente sobre la misma parcela. Eventos
+  `parcelas.contrato_registrado` (con `cuotas: []` hasta PA-4), `contrato_terminado` y `contrato_anulado`, dentro de la unidad de
+  trabajo. Permisos `parcelas.contratos.ver, .crear, .editar, .terminar, .anular, .eliminar, .importar, .exportar`. Pruebas:
+  dominio (aviso con los casos del diseño, renta y ciclo de vida), casos de uso con dobles y cuatro de API (`parcelas-contratos`,
+  `-permisos` con el alcance por localidad, `-tablas` con los checks y las llaves, y `-excel`). **Pendiente:** el calendario de
+  cuotas y su generación al registrar, editar o terminar (PA-4); el documento adjunto (PA-AR); la pestaña de Contratos en la ficha
+  de la parcela, el aviso «arrendada sin contrato» y el de contratos vigentes al inactivar (PA-3c); el aviso suave de inscripción
+  (PA-22, sin responder); el aviso de contratos sin inscribir en la carga inicial (PA-18).
+- **2026-11-24 — Parcelas PA-4: calendario de rentas (servidor).** Migración `0004_pa4_cuotas_de_renta` (el diseño decía `0005`: las
+  anteriores llegan a `0003`): `parcelas.cuotas_de_renta` (§5.10) con llave compuesta al contrato (`on delete cascade`),
+  `(contrato_id, numero)` único, los dos índices y los checks (una sola medida, marca completa, referencia solo documentada, motivo solo
+  omitida); RLS por empresa y, para leer, siempre unida al contrato, que filtra por localidad. Dominio puro:
+  `calendario-de-renta.ts` (vencimientos por periodicidad desde el inicio, día del inicio conservado con fin de mes, período cubierto,
+  última cuota sin prorratear, `por_cosecha` y `unica` en una sola cuota, tope de 1,200 cuotas), `calendario-del-contrato.ts` (horizonte
+  de 24 meses para indefinidos o con prórroga, y `cuotasQueFaltan` para regenerar o extender sin duplicar lo ya cubierto) y `CuotaDeRenta`
+  (marcar, desmarcar, omitir). Registrar genera las cuotas y el evento `contrato_registrado` ya las lleva; editar reemplaza solo las
+  pendientes que vencen desde hoy (la auditoría `corregir` guarda el contrato con sus cuotas); terminar omite las pendientes que empiezan
+  después de la fecha («Contrato terminado»); anular omite todas las pendientes y se rechaza con una documentada
+  (`contrato_con_cuotas_documentadas`); eliminar se rechaza con documentadas o vencidas sin documentar (`contrato_con_cuotas_vencidas`, PA-17 b);
+  listar contratos extiende de 24 en 24 meses el calendario de los indefinidos o con prórroga al quedarles menos de 12 (idempotente).
+  Casos de uso `MarcarCuota`, `DesmarcarCuota` (audita `devolver`), `OmitirCuota` (audita `anular`) y `ListarCuotas`; evento nuevo
+  `parcelas.cuota_marcada`. Rutas `GET /parcelas/rentas` y `POST /parcelas/rentas/:id/marcar|desmarcar|omitir`; la ficha del contrato trae
+  `cuotas`. Permisos `parcelas.rentas.ver` y `.marcar`. **Decisiones:** una cuota omitida no se desmarca (solo la documentada); si el
+  día de vencimiento ya pasó dentro del primer período, vence el mes siguiente; sin día, vence el primer día de lo que cubre. **Pendiente:**
+  la respuesta a `empresas.revisar_cierre_de_carga` con los mensajes de C-7 (PA-18); un evento al extender el calendario;
+  las pantallas (PA-4c).

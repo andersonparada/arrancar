@@ -4,7 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { SolicitudDeAnulacionDeMedicion } from '../../dto/medicion.dto.js';
 import type { FichaDeParcelaDto } from '../../dto/parcela.dto.js';
 import { fichaDeParcela, parcelaExistente, type DependenciasDeParcelas } from '../parcelas/dependencias-de-parcelas.js';
-import { recalcularSuperficie } from './medicion-de-parcela.js';
+import { recalcularYPreguntar } from './medicion-de-parcela.js';
 
 interface AnulacionDeMedicion {
   medicionId: string;
@@ -30,7 +30,7 @@ export class AnularMedicion {
       const anterior = await consultasDeMediciones.obtener(medicionId);
       medicion.anular({ motivo: solicitud.motivo, usuarioId: operador.usuarioId, cuando: new Date() });
       await mediciones.guardar(medicion);
-      await recalcularSuperficie(this.dependencias, parcela);
+      await recalcularYPreguntar(this.dependencias, operador, { parcela, desde: anterior.vigenteDesde });
       await auditoria.registrar({
         recurso: 'parcelas.mediciones',
         registroId: medicionId,

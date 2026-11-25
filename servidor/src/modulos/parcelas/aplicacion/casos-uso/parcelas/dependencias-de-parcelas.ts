@@ -1,5 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -8,9 +9,10 @@ import type { FichaDeParcelaDto } from '../../dto/parcela.dto.js';
 import type { ConsultasParcelas } from '../../puertos/consultas-parcelas.js';
 import type { ConfiguracionDeParcelas, AvisosDeParcela } from '../../puertos/configuracion-y-avisos.js';
 import type { ConsultasMediciones, RepositorioMediciones } from '../../puertos/mediciones.js';
+import type { ConsultasUsos, RepositorioUsos } from '../../puertos/usos.js';
 import type { LigasDeInmuebles, RepositorioParcelas } from '../../puertos/repositorio-parcelas.js';
 
-/** Lo que usan los casos de uso de las parcelas y de sus mediciones. */
+/** Lo que usan los casos de uso de las parcelas, sus mediciones y sus usos. */
 export interface DependenciasDeParcelas {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioParcelas;
@@ -18,10 +20,14 @@ export interface DependenciasDeParcelas {
   ligas: LigasDeInmuebles;
   mediciones: RepositorioMediciones;
   consultasDeMediciones: ConsultasMediciones;
+  usos: RepositorioUsos;
+  consultasDeUsos: ConsultasUsos;
   configuracion: ConfiguracionDeParcelas;
   avisos: AvisosDeParcela;
   reloj: Reloj;
   auditoria: Auditoria;
+  /** Publica dentro de la unidad de trabajo: si la operación se deshace (un ensayo de importación), no queda nada. */
+  publicadorDeEventos: PublicadorEventos;
 }
 
 /**
@@ -39,16 +45,17 @@ export async function parcelaExistente(
   return parcela;
 }
 
-/** La parcela con sus mediciones, los inmuebles que abarca y cuántas subparcelas activas tiene. */
+/** La parcela con sus mediciones y usos, los inmuebles que abarca y cuántas subparcelas activas tiene. */
 export async function fichaDeParcela(
-  dependencias: Pick<DependenciasDeParcelas, 'consultas' | 'consultasDeMediciones' | 'ligas'>,
+  dependencias: Pick<DependenciasDeParcelas, 'consultas' | 'consultasDeMediciones' | 'consultasDeUsos' | 'ligas'>,
   parcelaId: string,
 ): Promise<FichaDeParcelaDto> {
-  const { consultas, consultasDeMediciones, ligas } = dependencias;
+  const { consultas, consultasDeMediciones, consultasDeUsos, ligas } = dependencias;
   const parcela = await consultas.obtener(parcelaId);
   return {
     ...parcela,
     mediciones: await consultasDeMediciones.listar(parcelaId),
+    usos: await consultasDeUsos.listar(parcelaId),
     inmuebles: await ligas.listar(parcelaId),
     hijasActivas: await consultas.contarHijasActivas(parcelaId),
   };
