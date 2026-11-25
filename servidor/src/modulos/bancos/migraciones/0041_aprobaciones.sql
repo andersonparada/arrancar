@@ -92,9 +92,9 @@ CREATE POLICY "leer_en_la_empresa" ON "bancos"."aprobaciones_de_solicitudes" AS 
 CREATE POLICY "aislamiento_por_empresa" ON "bancos"."solicitudes" AS PERMISSIVE FOR ALL TO "arrancar_app" USING (empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid) WITH CHECK (empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid);
 --> statement-breakpoint
 
--- AB-1: lo existente nace sin cambio de comportamiento. Los cargos del banco y los conceptos de sistema no piden aprobación (el dinero ya salió o no es una decisión de pago); los demás conservan el valor por omisión (true). Repetible.
+-- AB-1: lo existente nace sin cambio de comportamiento. Los cargos del banco y los conceptos de sistema que nunca se eligen a mano no piden aprobación (el dinero ya salió o no es una decisión de pago); los reservados por un módulo, que con el módulo apagado se eligen a mano, sí; los demás conservan el valor por omisión (true). Repetible.
 UPDATE "bancos"."conceptos" SET "pide_aprobacion" = false
-WHERE ("es_cargo_bancario" OR "clave_de_sistema" IS NOT NULL) AND "pide_aprobacion";--> statement-breakpoint
+WHERE ("es_cargo_bancario" OR ("clave_de_sistema" IS NOT NULL AND "clave_de_sistema" NOT IN ('pago_a_proveedor', 'fondo_de_caja_chica', 'devolucion_de_fondo_de_caja_chica', 'reintegro_de_caja_chica', 'reintegro_de_caja_chica_de_activo', 'anticipo_por_liquidar', 'gasto_de_anticipo', 'gasto_de_anticipo_de_activo', 'anticipo_no_liquidado', 'devolucion_de_anticipo', 'cobro_a_cliente', 'cobro_a_cliente_de_activo', 'devolucion_a_cliente', 'cheque_rechazado'))) AND "pide_aprobacion";--> statement-breakpoint
 
 -- AB-1: permisos de las aprobaciones (docs/modulos/diseno-bancos-aprobaciones-tarjeta-y-cp-ap.md §7), por rol y por usuario. «aprobar» no se reparte: es una decisión de control que se asigna a mano. Repetible: no duplica nada.
 INSERT INTO "core"."rol_permisos" ("rol_id", "permiso")

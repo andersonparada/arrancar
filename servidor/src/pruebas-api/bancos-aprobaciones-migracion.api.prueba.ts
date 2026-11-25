@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { CONCEPTOS_RESERVADOS_POR_MODULO } from '../modulos/bancos/dominio/conceptos-reservados.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { conceptoGeneral } from './soporte/escenarios-de-bancos.js';
@@ -52,17 +53,32 @@ describe('bancos.conceptos.pide_aprobacion', () => {
     expect(await pide(cargo!.id)).toBe(false);
     expect(await pide(comun!.id)).toBe(true);
     const [deSistema] = await comoPropietario<{ n: string }>(
-      `select count(*) as n from bancos.conceptos where clave_de_sistema is not null and pide_aprobacion`,
-      [],
+      `select count(*) as n from bancos.conceptos
+       where clave_de_sistema is not null and not (clave_de_sistema = any($1)) and pide_aprobacion`,
+      [Object.keys(CONCEPTOS_RESERVADOS_POR_MODULO)],
     );
     expect(deSistema!.n).toBe('0');
+  });
+
+  it('los reservados por un módulo, que se eligen a mano con el módulo apagado, sí piden aprobación (salvo los cargos del banco)', async () => {
+    const [sinAprobar] = await comoPropietario<{ n: string; claves: string | null }>(
+      `select count(*) as n, string_agg(distinct clave_de_sistema, ',') as claves from bancos.conceptos where clave_de_sistema = any($1) and not es_cargo_bancario and not pide_aprobacion`,
+      [Object.keys(CONCEPTOS_RESERVADOS_POR_MODULO)],
+    );
+    expect(sinAprobar!.claves).toBeNull();
+    const [anticipo] = await comoPropietario<{ pide_aprobacion: boolean }>(
+      `select pide_aprobacion from bancos.conceptos where empresa_id = $1 and clave_de_sistema = 'anticipo_por_liquidar'`,
+      [cuenta.empresaId],
+    );
+    expect(anticipo!.pide_aprobacion).toBe(true);
   });
 
   it('los conceptos que se siembran después siguen la misma regla', async () => {
     const [sembrados] = await comoPropietario<{ n: string }>(
       `select count(*) as n from bancos.conceptos
-       where empresa_id = $1 and (clave_de_sistema is not null or es_cargo_bancario) and pide_aprobacion`,
-      [cuenta.empresaId],
+       where empresa_id = $1 and (es_cargo_bancario or (clave_de_sistema is not null and not (clave_de_sistema = any($2))))
+         and pide_aprobacion`,
+      [cuenta.empresaId, Object.keys(CONCEPTOS_RESERVADOS_POR_MODULO)],
     );
     expect(sembrados!.n).toBe('0');
     const [sugeridos] = await comoPropietario<{ n: string }>(
