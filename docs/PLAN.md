@@ -5365,3 +5365,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   contratos y de rentas exigen además `parcelas.contratos.ver` y `parcelas.rentas.ver`, y el de inmuebles `empresas.inmuebles.ver` (ver
   reportes no abre las rentas ni los valores que la pantalla de origen protege); el reporte de contratos no extiende calendarios (solo lee);
   las parcelas sin uso a la fecha se agrupan como «sin_uso»; el reporte solo trae inmuebles activos. **Pendiente:** las pantallas (PA-5c).
+- **2026-11-25 — Parcelas PA-5c: pantallas de reportes (cliente).** Seis reportes en la sección Reportes del menú de Parcelas
+  (`/parcelas/reportes/<reporte>`), todos con la misma página `ReporteDeParcelas.vue` y una definición por reporte
+  (`definiciones-de-reportes.ts`: filtros, vista y permiso). Filtros por fecha, intervalo, localidad (por nombre) y listas cerradas;
+  un intervalo al revés se avisa en el campo y no consulta; se recarga al cambiar cada filtro y se descarta la respuesta vieja.
+  Imprimir con encabezado (empresa, NIT, filtros, quién y cuándo), Excel con los mismos filtros (`parcelas.reportes.exportar`), aviso
+  «Solo las localidades asignadas» cuando el servidor lo dice. Contratos, calendario de rentas e inmuebles aparecen solo con el permiso
+  de su pantalla de origen además de `parcelas.reportes.ver` (el menú y la ruta piden el de origen; la página avisa si falta el de
+  reportes). Las cifras de superficie se muestran tal como las entrega el servidor. Sin PA-20 a PA-23.

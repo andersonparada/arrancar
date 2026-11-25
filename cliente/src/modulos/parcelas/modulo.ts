@@ -2,6 +2,7 @@ import { LandPlot, MapPinned, Shapes } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PARCELAS } from './textos';
 import { VENTANAS_PARCELAS } from './textos';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 // generador: importaciones
 
 /** Rutas y menú del módulo Parcelas. Un grupo sin opciones no se muestra. */
@@ -40,6 +41,7 @@ export const moduloParcelas: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'parcelas.parcelas.editar', titulo: VENTANAS_PARCELAS.parcelas.editar },
     },
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -62,6 +64,7 @@ export const moduloParcelas: DefinicionModuloCliente = {
           seccion: 'administracion',
           permiso: 'parcelas.tipos-de-parcela.ver',
         },
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },
