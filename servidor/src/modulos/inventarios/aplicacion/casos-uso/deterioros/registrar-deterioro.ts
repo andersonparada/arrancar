@@ -37,7 +37,7 @@ function validar(solicitud: SolicitudDeDeterioro): DatosValidados {
   const cantidad = aDiezmilesimas(solicitud.cantidadEvaluada);
   const vnr = aMillonesimas(solicitud.valorNetoRealizableUnitario);
   const montoPedido = solicitud.monto === null ? null : aCentavosEnteros(solicitud.monto);
-  if (cantidad <= 0n) throw new DocumentoInvalido('La cantidad evaluada debe ser mayor que cero.');
+  if (cantidad < 0n) throw new DocumentoInvalido('La cantidad evaluada no puede ser negativa.');
   if (vnr < 0n) throw new DocumentoInvalido('El valor neto realizable no puede ser negativo.');
   if (montoPedido !== null && montoPedido <= 0n) throw new DocumentoInvalido('El monto debe ser mayor que cero.');
   if (montoPedido !== null && !solicitud.clase) throw new DocumentoInvalido('Indique si es deterioro o reversión.');
@@ -71,7 +71,7 @@ export class RegistrarDeterioro {
   /**
    * Registra al cierre de un mes la estimación de deterioro de un artículo a su valor neto realizable (o su reversión,
    * §6.12). Sin monto, lo propone el cálculo: `max(0, valor del kardex − cantidad × VNR) − estimación vigente`. No mueve
-   * el kardex ni el costo fiscal. La cantidad evaluada es toda la existencia de la empresa a la fecha. Publica `deterioro_registrado` o `deterioro_revertido` con la marca «no deducible».
+   * el kardex ni el costo fiscal. La cantidad evaluada es toda la existencia de la empresa a la fecha (puede ser cero, para revertir lo estimado de un artículo ya sin existencia). Un artículo inactivo solo admite reversiones. Publica `deterioro_registrado` o `deterioro_revertido` con la marca «no deducible».
    * @throws DeterioroSinVisionCompleta si no ve todas las bodegas y los costos.
    * @throws RecursoNoEncontrado si el artículo no existe.
    * @throws CantidadEvaluadaDistintaDeLaExistencia, DeterioroPosteriorVigente.
@@ -100,7 +100,6 @@ export class RegistrarDeterioro {
     const { deterioros, correlativos } = this.dependencias;
     const articulo = await deterioros.articulo(solicitud.articuloId);
     if (!articulo) throw new RecursoNoEncontrado('El artículo');
-    if (!articulo.activo) throw new ElementoInactivo(`El artículo ${articulo.nombre}`);
     await deterioros.bloquearElArticulo(articulo.id);
     const saldo = await deterioros.saldoDelKardexAl(articulo.id, solicitud.fecha);
     if (datos.cantidad !== saldo.cantidad) throw new CantidadEvaluadaDistintaDeLaExistencia();
@@ -108,6 +107,7 @@ export class RegistrarDeterioro {
     const valor = saldo.valorCentavos;
     const estimacion = await deterioros.estimacionVigente(articulo.id, solicitud.fecha);
     const { clase, montoCentavos } = this.decidir(solicitud, datos, { valor, estimacion });
+    if (!articulo.activo && clase !== 'reversion') throw new ElementoInactivo(`El artículo ${articulo.nombre}`);
     exigirEstimacionValida({
       resultante: estimacionTras(clase, montoCentavos, estimacion),
       valorDelKardexCentavos: valor,

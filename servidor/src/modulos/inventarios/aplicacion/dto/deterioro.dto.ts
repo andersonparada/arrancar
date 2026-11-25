@@ -37,7 +37,8 @@ export interface DeterioroDto {
   clase: ClaseDeDeterioro;
   /** Dinero como texto, positivo; nulo sin `costos.ver`. */
   monto: string | null;
-  cantidadEvaluada: string;
+  /** Nula sin alcance a todas las bodegas: es la existencia de la empresa. */
+  cantidadEvaluada: string | null;
   /** Nulo sin `costos.ver`. */
   valorNetoRealizableUnitario: string | null;
   motivo: string;

@@ -3,11 +3,15 @@ import type { DeterioroDto, FiltrosDeDeterioros } from '../../dto/deterioro.dto.
 import type { VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDeDeterioros } from './dependencias-de-deterioros.js';
 
-/** Sin `costos.ver`, el deterioro no lleva dinero: ni el monto, ni el VNR, ni la estimación (INV-A7). */
+/**
+ * Sin `costos.ver`, el deterioro no lleva dinero: ni el monto, ni el VNR, ni la estimación (INV-A7). Sin alcance a todas
+ * las bodegas tampoco lleva la existencia de la empresa (la cantidad evaluada) ni los valores que salen de ella.
+ */
 export function recortarSegunLaVista(deterioro: DeterioroDto, vista: VistaDelKardex): DeterioroDto {
-  if (vista.verCostos) return deterioro;
+  if (vista.verCostos && vista.veTodasLasBodegas) return deterioro;
   const { estimacionVigente: _estimacion, ...sinEstimacion } = deterioro;
-  return { ...sinEstimacion, monto: null, valorNetoRealizableUnitario: null };
+  const sinSaldos = vista.veTodasLasBodegas ? sinEstimacion : { ...sinEstimacion, cantidadEvaluada: null };
+  return { ...sinSaldos, monto: null, valorNetoRealizableUnitario: null };
 }
 
 /** La lista de deterioros y reversiones de la empresa (con `deterioros.ver`); sin `costos.ver`, sin dinero. */

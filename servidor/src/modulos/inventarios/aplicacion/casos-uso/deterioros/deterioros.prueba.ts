@@ -71,7 +71,7 @@ describe('RegistrarDeterioro', () => {
     e.repositorio.articulos.set(ARTICULO_EVALUADO, { id: ARTICULO_EVALUADO, nombre: 'Aceite', activo: false });
     await expect(e.registrar()).rejects.toThrow(ElementoInactivo);
     e.repositorio.articulos.get(ARTICULO_EVALUADO)!.activo = true;
-    await expect(e.registrar({ cantidadEvaluada: '0.0000' })).rejects.toThrow(DocumentoInvalido);
+    await expect(e.registrar({ cantidadEvaluada: '-1.0000' })).rejects.toThrow(DocumentoInvalido);
     await expect(e.registrar({ motivo: '  ' })).rejects.toThrow(DocumentoInvalido);
   });
 
@@ -79,6 +79,22 @@ describe('RegistrarDeterioro', () => {
     await e.registrar();
 
     expect(e.repositorio.bloqueados).toEqual([ARTICULO_EVALUADO]);
+  });
+});
+
+describe('RegistrarDeterioro: sin existencia', () => {
+  it('revierte lo estimado con cantidad cero, y con el artículo inactivo, pero no estima', async () => {
+    await e.registrar();
+    e.repositorio.existencia = 0n;
+    e.repositorio.valorDelKardex = 0n;
+    e.repositorio.articulos.get(ARTICULO_EVALUADO)!.activo = false;
+    const cero = { cantidadEvaluada: '0.0000', valorNetoRealizableUnitario: '0.000000' };
+
+    await expect(e.registrar({ ...cero, monto: '10.00', clase: 'deterioro' })).rejects.toThrow(ElementoInactivo);
+    const reversion = await e.registrar({ fecha: '2026-11-30', ...cero });
+
+    expect(reversion).toMatchObject({ clase: 'reversion', monto: '250.00', cantidadEvaluada: '0.0000' });
+    expect(reversion.estimacionVigente).toBe('0.00');
   });
 });
 
@@ -130,10 +146,23 @@ describe('Lectura sin costos.ver', () => {
     const conCostos = await new ObtenerDeterioro(e.dependencias).ejecutar(e.operador, id, VISTA_COMPLETA);
 
     for (const dto of [lista!, uno]) {
-      expect(dto).toMatchObject({ monto: null, valorNetoRealizableUnitario: null, cantidadEvaluada: '100.0000' });
+      expect(dto).toMatchObject({ monto: null, valorNetoRealizableUnitario: null, cantidadEvaluada: null });
       expect(dto).not.toHaveProperty('estimacionVigente');
     }
     expect(conCostos.monto).toBe('250.00');
+  });
+
+  it('sin alcance a todas las bodegas no lleva la existencia de la empresa', async () => {
+    const { id } = await e.registrar();
+    const vista = { verCostos: true, veTodasLasBodegas: false };
+
+    const [lista] = await new ListarDeterioros(e.dependencias).ejecutar(e.operador, {}, vista);
+    const uno = await new ObtenerDeterioro(e.dependencias).ejecutar(e.operador, id, vista);
+
+    for (const dto of [lista!, uno]) {
+      expect(dto).toMatchObject({ cantidadEvaluada: null, monto: null, valorNetoRealizableUnitario: null });
+      expect(dto).not.toHaveProperty('estimacionVigente');
+    }
   });
 });
 

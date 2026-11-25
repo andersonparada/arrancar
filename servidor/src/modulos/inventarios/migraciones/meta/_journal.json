@@ -134,6 +134,13 @@
       "when": 1795586660486,
       "tag": "0018_inv12_deterioros",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795588727699,
+      "tag": "0019_inv12_deterioro_sin_existencia",
+      "breakpoints": true
     }
   ]
 }

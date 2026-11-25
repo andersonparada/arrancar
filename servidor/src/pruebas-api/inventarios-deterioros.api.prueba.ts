@@ -8,7 +8,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { cerrarMes, reabrirMes } from './soporte/escenario-de-cierres.js';
-import { entrada, prepararKardex, type EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
+import { crearBodega, entrada, prepararKardex, salida, type EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const DETERIOROS = '/api/inventarios/deterioros';
@@ -18,6 +18,7 @@ let e: EscenarioDeKardex;
 let soloVer: ClienteApi;
 let sinPermisos: ClienteApi;
 let sinCostos: ClienteApi;
+let bodeguero: ClienteApi;
 let ajeno: EscenarioDeKardex;
 
 const propietario = () => e.cuenta.propietario;
@@ -61,6 +62,12 @@ beforeAll(async () => {
     'inventarios.deterioros.anular',
   ]);
   sinPermisos = await crear('Sin permisos', ['inventarios.existencias.ver']);
+  bodeguero = await crear('Bodeguero', ['inventarios.deterioros.ver', 'inventarios.costos.ver']);
+  const idBodeguero = (await bodeguero.get('/api/sesion')).cuerpo.usuario.id as string;
+  const asignada = await propietario().put(`/api/inventarios/bodegas/accesos/${idBodeguero}`, {
+    bodegaIds: [await crearBodega(propietario())],
+  });
+  expect(asignada.estado).toBe(200);
 });
 
 afterAll(async () => {
@@ -194,6 +201,18 @@ describe('permisos y aislamiento', () => {
     expect(uno.cuerpo).toMatchObject({ monto: null, valorNetoRealizableUnitario: null });
   });
 
+  it('sin alcance a todas las bodegas no ve la existencia ni el dinero de la empresa', async () => {
+    const lista = (await bodeguero.get(DETERIOROS)).cuerpo as Array<Record<string, unknown>>;
+    const { id } = lista[0] as { id: string };
+    const uno = await bodeguero.get(`${DETERIOROS}/${id}`);
+
+    expect(lista.length).toBeGreaterThan(0);
+    for (const dto of [...lista, uno.cuerpo]) {
+      expect(dto).toMatchObject({ cantidadEvaluada: null, monto: null, valorNetoRealizableUnitario: null });
+      expect(dto).not.toHaveProperty('estimacionVigente');
+    }
+  });
+
   it('otra empresa no ve ni anula los deterioros', async () => {
     const { id } = ((await propietario().get(DETERIOROS)).cuerpo as Array<{ id: string }>)[0]!;
     const otro = ajeno.cuenta.propietario;
@@ -212,5 +231,36 @@ describe('permisos y aislamiento', () => {
         [e.cuenta.empresaId, e.articuloId],
       ),
     ).rejects.toThrow(/deterioros_monto_positivo/);
+  });
+});
+
+describe('artículo sin existencia', () => {
+  it('se revierte lo estimado con cantidad cero, aunque el artículo ya esté sin existencia', async () => {
+    const cliente = ajeno.cuenta.propietario;
+    const compra = await entrada(cliente, {
+      bodegaId: ajeno.bodegaId,
+      fecha: '2026-07-01',
+      renglones: [{ articuloId: ajeno.articuloId, cantidad: '10', costoTotal: '100.00' }],
+    });
+    expect(compra.estado, JSON.stringify(compra.cuerpo)).toBe(201);
+    const estimado = await registrar(
+      { articuloId: ajeno.articuloId, cantidadEvaluada: '10', valorNetoRealizableUnitario: '1.000000' },
+      cliente,
+    );
+    expect(estimado.cuerpo).toMatchObject({ clase: 'deterioro', monto: '90.00' });
+    const baja = await salida(cliente, ajeno, {
+      bodegaId: ajeno.bodegaId,
+      fecha: '2026-08-05',
+      renglones: [{ articuloId: ajeno.articuloId, cantidad: '10' }],
+    });
+    expect(baja.estado, JSON.stringify(baja.cuerpo)).toBe(201);
+
+    const reversion = await registrar(
+      { articuloId: ajeno.articuloId, fecha: '2026-08-31', cantidadEvaluada: '0', valorNetoRealizableUnitario: '0' },
+      cliente,
+    );
+
+    expect(reversion.estado, JSON.stringify(reversion.cuerpo)).toBe(201);
+    expect(reversion.cuerpo).toMatchObject({ clase: 'reversion', monto: '90.00', estimacionVigente: '0.00' });
   });
 });

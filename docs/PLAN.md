@@ -5387,3 +5387,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`deterioro_posterior_vigente`). Registrar y anular exigen alcance total de bodegas y `costos.ver`
   (`deterioro_sin_vision_completa`); listar y obtener devuelven `monto` y `valorNetoRealizableUnitario` en `null` y sin
   `estimacionVigente` sin `costos.ver`.
+- **2026-11-25 — INV-12 (segunda corrección de revisión).** Un artículo sin existencia ya puede revertir lo estimado:
+  `cantidadEvaluada` admite 0 (el check de la base pasó a `deterioros_cantidad_no_negativa`, migración 0019) y el artículo
+  inactivo solo se rechaza cuando el registro sería un deterioro, no una reversión. Listar y obtener, sin alcance a todas
+  las bodegas, devuelven `cantidadEvaluada`, `monto` y `valorNetoRealizableUnitario` en `null` y sin `estimacionVigente`
+  (la existencia y el valor son de la empresa entera).

@@ -47,7 +47,7 @@ export const deterioros = esquemaInventarios.table(
     check('deterioros_clase', sql`${t.clase} in ('deterioro', 'reversion')`),
     check('deterioros_estado', sql`${t.estado} in ('vigente', 'anulado')`),
     check('deterioros_monto_positivo', sql`${t.monto} > 0`),
-    check('deterioros_cantidad_positiva', sql`${t.cantidadEvaluada} > 0`),
+    check('deterioros_cantidad_no_negativa', sql`${t.cantidadEvaluada} >= 0`),
     check('deterioros_vnr_no_negativo', sql`${t.valorNetoRealizableUnitario} >= 0`),
     check('deterioros_motivo_largo', sql`char_length(btrim(${t.motivo})) between 1 and 500`),
     check(
