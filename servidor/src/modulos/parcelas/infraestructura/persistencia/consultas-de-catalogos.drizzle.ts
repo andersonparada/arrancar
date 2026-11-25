@@ -2,6 +2,7 @@ import { asc, eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { inmuebles } from '../../../empresas/infraestructura/persistencia/inmuebles.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { OpcionDeCatalogoDto } from '../../aplicacion/dto/catalogos.dto.js';
 import type { ConsultasDeCatalogos } from '../../aplicacion/puertos/consultas-de-catalogos.js';
 
@@ -21,5 +22,14 @@ export class ConsultasDeCatalogosDrizzle implements ConsultasDeCatalogos {
       .from(inmuebles)
       .where(eq(inmuebles.activo, true))
       .orderBy(asc(inmuebles.nombre));
+  }
+
+  /** Los terceros son de la cuenta: la seguridad por cuenta deja ver solo los de la empresa activa. */
+  contrapartes(): Promise<OpcionDeCatalogoDto[]> {
+    return transaccionEnCurso()
+      .select({ id: terceros.id, nombre: terceros.nombreMostrar })
+      .from(terceros)
+      .where(eq(terceros.activo, true))
+      .orderBy(asc(terceros.nombreMostrar));
   }
 }

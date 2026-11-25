@@ -15,3 +15,9 @@ export interface CatalogosDeParcelasDto {
   inmuebles: OpcionDeCatalogoDto[];
   tipos: TipoParaElegirDto[];
 }
+
+/** Lo que se elige al registrar un contrato de tenencia: la localidad y la contraparte (un tercero de la cuenta). */
+export interface CatalogosDeContratosDto {
+  localidades: OpcionDeCatalogoDto[];
+  contrapartes: OpcionDeCatalogoDto[];
+}

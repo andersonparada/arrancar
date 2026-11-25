@@ -6,4 +6,6 @@ export interface ConsultasDeCatalogos {
   localidades(): Promise<OpcionDeCatalogoDto[]>;
   /** Inmuebles activos de la empresa, por nombre. */
   inmuebles(): Promise<OpcionDeCatalogoDto[]>;
+  /** Terceros activos de la cuenta, por nombre: la contraparte de un contrato. */
+  contrapartes(): Promise<OpcionDeCatalogoDto[]>;
 }

@@ -3,6 +3,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
+import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
 
 const entorno = usarEntornoApi();
 const RUTA = '/api/parcelas/catalogos';
@@ -66,5 +67,17 @@ describe('catálogos de parcelas por API', () => {
 
   it('quien solo ve las parcelas no necesita elegir nada y no los recibe', async () => {
     expect((await lector.get(RUTA)).estado).toBe(403);
+  });
+
+  it('los catálogos de contratos ofrecen localidades y terceros por nombre, y piden poder crear o editar contratos', async () => {
+    await crearTerceroDePrueba(cuenta.propietario, 'Zeta Hermanos');
+    await crearTerceroDePrueba(cuenta.propietario, 'Alfa Inversiones');
+    const respuesta = await cuenta.propietario.get('/api/parcelas/contratos/catalogos');
+
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.localidades.length).toBeGreaterThan(0);
+    const nombres = respuesta.cuerpo.contrapartes.map(({ nombre }: { nombre: string }) => nombre);
+    expect(nombres).toEqual(['Alfa Inversiones', 'Zeta Hermanos']);
+    expect((await lector.get('/api/parcelas/contratos/catalogos')).estado).toBe(403);
   });
 });
