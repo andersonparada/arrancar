@@ -7,8 +7,8 @@ declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
      * Cómo es una parcela en una fecha: Ganadería (carga animal, UA/ha) y Cultivos (área sembrada menor o igual a la
-     * útil) la usan para sus reglas sin leer las tablas de Parcelas. `uso`, `detalleDeUso` y `cedidaATerceros` salen de
-     * los períodos de uso (paso PA-2); mientras tanto, `null`, `null` y `false`.
+     * útil) la usan para sus reglas sin leer las tablas de Parcelas. `uso`, `detalleDeUso` y `cedidaATerceros` salen del
+     * período de uso que regía en la fecha (`null`, `null` y `false` si no había ninguno).
      */
     'parcelas.obtener_parcela_en_fecha': {
       datos: { parcelaId: string; fecha: string };
@@ -35,6 +35,91 @@ declare module './mediador.contratos.js' {
     'parcelas.parcela_por_inactivar': { parcelaId: string; fecha: string };
     /** Una parcela se va a eliminar. Igual que `parcela_por_inactivar`; sin escucha, se elimina. */
     'parcelas.parcela_por_eliminar': { parcelaId: string };
+    /**
+     * Se va a cerrar (o eliminar) un período de uso: `hasta` es su último día. Cultivos impide cerrar un uso de
+     * cultivo con un ciclo abierto después de `hasta`. Sin escucha, se cierra.
+     */
+    'parcelas.uso_por_cerrar': { parcelaId: string; usoId: string; uso: string; hasta: string };
+    /**
+     * La superficie útil de una parcela baja (una medición nueva o una anulada) desde `desde`. Cultivos revisa el área
+     * sembrada y lanza su error si ya no cabe; Ganadería puede avisar. Sin escucha, se acepta.
+     */
+    'parcelas.superficie_por_cambiar': { parcelaId: string; desde: string; superficieUtilM2: string };
+  }
+}
+
+/**
+ * Eventos de `parcelas` (ver `docs/modulos/diseno-parcelas.md` §9.2), del momento en que se confirma la operación.
+ * Todos llevan `empresaId`, `localidadId` y `fecha`.
+ */
+declare module '../eventos/bus-eventos.js' {
+  interface EventosDominio {
+    /**
+     * Se abrió, se cerró o se eliminó un período de uso. `usoAnterior` es el que dejó de regir (nulo si no había) y
+     * `usoNuevo` el que rige desde `desde` (nulo si la parcela queda sin uso). `fecha` es el día del cambio.
+     */
+    'parcelas.uso_cambiado': {
+      empresaId: string;
+      localidadId: string;
+      parcelaId: string;
+      fecha: string;
+      usoAnterior: string | null;
+      usoNuevo: string | null;
+      desde: string;
+    };
+    /**
+     * Se registró o se editó un contrato de tenencia. Los montos van en centavos con su `moneda`; `cuotas` lleva el calendario
+     * de rentas completo del contrato. `fecha` es el inicio del contrato.
+     */
+    'parcelas.contrato_registrado': {
+      empresaId: string;
+      localidadId: string;
+      fecha: string;
+      contratoId: string;
+      clase: string;
+      lado: string;
+      contraparteId: string;
+      fechaDeInicio: string;
+      fechaDeFin: string | null;
+      formaDeRenta: string | null;
+      moneda: string | null;
+      montoPorPeriodoCentavos: number | null;
+      parcelaIds: string[];
+      cuotas: Array<{
+        cuotaId: string;
+        vencimiento: string;
+        periodoDesde: string;
+        periodoHasta: string;
+        montoCentavos: number | null;
+        cantidad: string | null;
+      }>;
+    };
+    /** Se terminó un contrato; `fecha` es la de terminación. */
+    'parcelas.contrato_terminado': {
+      empresaId: string;
+      localidadId: string;
+      fecha: string;
+      contratoId: string;
+      cuotasOmitidas: string[];
+    };
+    /** Se anuló un contrato registrado por error; `fecha` es el día de la anulación. */
+    'parcelas.contrato_anulado': {
+      empresaId: string;
+      localidadId: string;
+      fecha: string;
+      contratoId: string;
+      cuotasOmitidas: string[];
+    };
+    /** Se marcó, desmarcó u omitió una cuota de renta; `fecha` es el día del cambio y `estado` el que quedó. */
+    'parcelas.cuota_marcada': {
+      empresaId: string;
+      localidadId: string;
+      fecha: string;
+      cuotaId: string;
+      contratoId: string;
+      estado: 'pendiente' | 'documentada' | 'omitida';
+      referencia: string | null;
+    };
   }
 }
 
