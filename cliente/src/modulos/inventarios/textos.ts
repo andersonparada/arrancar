@@ -51,6 +51,10 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Por recibir',
     descripcion: 'Compras del Libro de compras que todavía no han entrado a una bodega.',
   },
+  cierres: {
+    titulo: 'Cierre de inventario',
+    descripcion: 'Revise y cierre cada mes para guardar las existencias valuadas; solo se reabre el último.',
+  },
   // generador: ventanas
 } as const;
 

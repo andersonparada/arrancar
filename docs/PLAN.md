@@ -4877,3 +4877,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-23**: VCJ-0d, correcciones de la revisión. `RepositorioEmpresas.buscarEnCuenta` bloquea la fila (`for no key update`: serializa a dos editores sin chocar con el `for key share` de las inserciones con llave foránea a la empresa; el acceso a la empresa se valida antes de bloquear): ya no se
   puede deshacer una corrección de NIT con una edición simultánea sin permiso, motivo ni rastro (prueba de concurrencia). Las pruebas de API del NIT ahora dan al editor acceso a las empresas que crean (antes daban 404).
   **Orden de unión:** Bancos `0040` se regeneró sobre la `0039` de VC-0b (`prevId` 9fc19450…, `when` posterior); **VC-0b (`0039`) se une antes que VCJ-0d**: sin ella `0040` no encadena (en esta rama `drizzle-kit` solo cuadra con la `0039` presente). Se agrega el paso VCJ-0e (cliente de Empresas con el motivo del NIT).
+- **2026-11-24 — INV-8c (Inventarios, cliente): pantalla de Cierre de inventario.** Ruta `/inventarios/cierres` (sección Operación, `inventarios.cierres.ver`):
+  tarjeta del siguiente mes por cerrar con «Revisar y cerrar» (`cierres.cerrar`), lista de meses con su valor, método y quién cerró, «Ver existencias»
+  en los cerrados y «Reabrir» (`cierres.reabrir`) solo en el último cerrado, con motivo y el resumen de lo que pasa (la foto deja de ser vigente).
+  La ventana de revisión (como la de Activos fijos) muestra valor, artículos y valor por tipo, los hallazgos (bloqueos en rojo y avisos en ámbar,
+  con lo afectado) y la frase de lo que se guardará; «Cerrar el mes» solo aparece si el servidor dice `puedeCerrar`, manda la huella y, si algo cambió,
+  vuelve a revisar. Ruta `/inventarios/cierres/:periodo`: existencias al cierre por tipo de inventario con búsqueda y bodega; el renglón «En tránsito
+  interno» lleva su marca y «Sale de <bodega>». Sin `costos.ver` no se muestra dinero y sin alcance total no se muestra el conteo de la empresa.
+  Archivos nuevos: `servicios/cierres.api.ts`, `composables/cierres/` (`logica-de-cierre`, `existencias-al-cierre`, `usar-*`), `componentes/cierres/`,
+  `cierres-del-modulo.ts` (rutas y menú aparte porque `modulo.ts` llegó al límite de 200 líneas). 20 pruebas nuevas de lógica pura.
+  **Pendiente:** el DTO de existencias al cierre no trae el nombre de la unidad base ni la clase de la SAT (INV-P14 = c: el bloque «Sin clase de la SAT»
+  entra con los reportes); los avisos de ajustes, conteos y deterioros llegan con INV-9, INV-10 e INV-12 y la pantalla los muestra sola.

@@ -1,5 +1,6 @@
 import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { entradasDeCierres, rutasDeCierres } from './cierres-del-modulo';
 import { NOMBRE_INVENTARIOS } from './textos';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
@@ -125,6 +126,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
       component: () => import('./paginas/PorRecibir.vue'),
       meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
     },
+    ...rutasDeCierres,
     // generador: rutas
   ],
   menu: [
@@ -189,6 +191,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'inventarios.recepciones.ver',
         },
+        ...entradasDeCierres,
         // generador: menu
       ],
     },
