@@ -16,6 +16,8 @@ export interface SalidaCorregible {
   claseDelDocumento: string;
   articuloId: string;
   loteId: string | null;
+  /** La bodega donde salió: el error de registro se corrige en esa misma bodega. */
+  bodegaId: string;
   fecha: string;
   vigente: boolean;
   /** Diezmilésimas, en positivo. */
@@ -33,6 +35,7 @@ export interface SalidaCorregible {
 
 export interface CorreccionPedida {
   articuloId: string;
+  bodegaId: string;
   loteId: string | null;
   /** Diezmilésimas, en positivo. */
   cantidad: bigint;
@@ -47,14 +50,15 @@ export interface SituacionDelMes {
 const CLASES_CORREGIBLES: readonly string[] = ['salida_por_consumo', 'salida_especial', 'ajuste'];
 
 function exigirSalidaDelMismoArticulo(salida: SalidaCorregible | null, pedida: CorreccionPedida): SalidaCorregible {
-  const delMismo = salida?.articuloId === pedida.articuloId && salida.loteId === pedida.loteId;
+  const delMismo =
+    salida?.articuloId === pedida.articuloId && salida.loteId === pedida.loteId && salida.bodegaId === pedida.bodegaId;
   const sirve = salida && salida.vigente && delMismo && CLASES_CORREGIBLES.includes(salida.claseDelDocumento);
   if (!sirve) throw new ErrorDeRegistroSinSalida();
   return salida;
 }
 
 /**
- * Revisa que la salida admita la corrección (§6.9): vigente y del mismo artículo y lote, no a obra o uso propio
+ * Revisa que la salida admita la corrección (§6.9): vigente y del mismo artículo, lote y bodega, no a obra o uso propio
  * (INV-A16), en un mes ya cerrado y que la cantidad no pase de lo que salió menos lo ya corregido.
  * @throws ErrorDeRegistroSinSalida, ErrorDeRegistroDeObra, ErrorDeRegistroEnMesAbierto, ErrorDeRegistroMayorQueLaSalida.
  */

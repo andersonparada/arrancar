@@ -3858,6 +3858,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   §6.11); (7) `destinoOriginal` de un error de registro sobre una salida especial o un faltante lleva `clase` y `destino: null`.
   Pendiente: INV-9c (pantallas) y los ajustes por conteo (INV-10). Pruebas: dominio, casos de uso en memoria y API (flujo, permisos y
   concurrencia, correcciones con mes cerrado, soportes, salidas especiales y tablas).
+- **2026-11-24 — INV-9, correcciones de la revisión.** (1) Un `error_de_registro` solo corrige una salida de **la misma bodega** del
+  ajuste (`SalidaCorregible.bodegaId`; si no, `error_de_registro_sin_salida`). (2) Con `inventarios.ajustes.requiere_aprobacion = false`
+  ya no se aprueba al registrar un ajuste con un faltante de causa exceptuada (perecedero, caso fortuito, robo): como el archivo del
+  soporte se sube después, queda `por_aprobar` hasta tenerlo y se aprueba con el soporte, y así no viaja con `requiere_factura`
+  falso. **Decisión provisional por la más simple (el arquitecto no estaba disponible); confirmar con él.**
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

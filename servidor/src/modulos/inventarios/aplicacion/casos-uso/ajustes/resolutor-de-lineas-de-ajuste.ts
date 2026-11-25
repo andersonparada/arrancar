@@ -48,18 +48,18 @@ export class ResolutorDeLineasDeAjuste {
    * @throws AjusteInvalido, RecursoNoEncontrado, ElementoInactivo, LoteObligatorio, UnidadSinConversion.
    * @throws ErrorDeRegistroSinSalida, ErrorDeRegistroDeObra, ErrorDeRegistroEnMesAbierto, ErrorDeRegistroMayorQueLaSalida.
    */
-  async resolver(solicitadas: readonly LineaDeAjusteSolicitada[]): Promise<LineasResueltas> {
+  async resolver(solicitadas: readonly LineaDeAjusteSolicitada[], bodegaId: string): Promise<LineasResueltas> {
     const resueltos = await this.resolutor.resolver(solicitadas.map(renglonDe));
     const escritas = solicitadas.map((s, i) =>
       escritaDe(s, resueltos.renglones[i]!.cantidad, resueltos.renglones[i]!.loteId),
     );
     const lineas = revisarLineasDeAjuste(escritas);
-    await this.revisarCorrecciones(lineas);
+    await this.revisarCorrecciones(lineas, bodegaId);
     return { lineas, resueltos };
   }
 
   /** Cada error de registro corrige una salida real; varias líneas sobre la misma salida suman contra lo que ella permite. */
-  async revisarCorrecciones(lineas: readonly LineaDeAjusteEscrita[]): Promise<void> {
+  async revisarCorrecciones(lineas: readonly LineaDeAjusteEscrita[], bodegaId: string): Promise<void> {
     const { correcciones, cierres } = this.dependencias;
     const acumulado = new Map<string, bigint>();
     for (const linea of lineas.filter((l) => l.movimientoDeOrigenId)) {
@@ -68,7 +68,7 @@ export class ResolutorDeLineasDeAjuste {
       const pedida = (acumulado.get(origenId) ?? 0n) + linea.cantidad;
       acumulado.set(origenId, pedida);
       const salidaEnMesCerrado = salida ? await cierres.estaCerrado(periodoDe(salida.fecha)) : false;
-      const base = { articuloId: linea.articuloId, loteId: linea.loteId };
+      const base = { articuloId: linea.articuloId, loteId: linea.loteId, bodegaId };
       exigirCorreccionValida({ salida, pedida: { ...base, cantidad: pedida }, salidaEnMesCerrado });
     }
   }

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { esSobrante, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
+import { esSobrante, pideSoporte, type LineaDeAjusteEscrita } from '../../../dominio/ajuste.js';
 import { DocumentoInvalido, ElementoInactivo, FechaAnteriorAlInicio } from '../../../dominio/errores-de-kardex.js';
 import { textoOpcional } from '../../../dominio/plan-de-documento.js';
 import { reglaDeIva } from '../../../dominio/regla-de-iva.js';
@@ -49,7 +49,7 @@ export class RegistrarAjuste {
       const { requiereAprobacion } = await politica.paraEmpresa(operador);
       if (!requiereAprobacion && !vista.puedeAprobar) throw new AccesoDenegado(SIN_PERMISO_DE_APROBAR);
       const { ajuste, avisos } = await this.guardar(operador, solicitud);
-      const aprobado = requiereAprobacion ? null : await this.aprobador.aprobar(operador, ajuste);
+      const aprobado = await this.aprobarSiCorresponde(operador, ajuste, requiereAprobacion);
       const dto = await consultasDeAjustes.obtener(ajuste.id);
       return { eventos: aprobado?.eventos ?? [], dto: { ...dto, avisos: [...avisos, ...(aprobado?.avisos ?? [])] } };
     });
@@ -57,10 +57,19 @@ export class RegistrarAjuste {
     return ajusteSegunLaVista(dto, vista);
   }
 
+  /**
+   * Sin aprobación se aprueba al registrar, salvo que haya un faltante de causa exceptuada: su soporte (el archivo)
+   * se sube después de registrar, y aprobarlo antes lo mandaría al IVA aunque tenga acta (§6.8). Ese queda por aprobar.
+   */
+  private async aprobarSiCorresponde(operador: Operador, ajuste: AjusteGuardado, requiereAprobacion: boolean) {
+    if (requiereAprobacion || ajuste.lineas.some(pideSoporte)) return null;
+    return this.aprobador.aprobar(operador, ajuste);
+  }
+
   private async guardar(operador: Operador, solicitud: SolicitudDeAjuste) {
     const { correlativos, ajustes, fiscal } = this.dependencias;
     await this.revisarBodegaYFecha(operador, solicitud);
-    const { lineas } = await this.resolutor.resolver(solicitud.lineas);
+    const { lineas } = await this.resolutor.resolver(solicitud.lineas, solicitud.bodegaId);
     const { numero } = await correlativos.siguiente(CORRELATIVO_DE_AJUSTES, solicitud.fecha);
     const ajuste: AjusteGuardado = {
       id: randomUUID(),

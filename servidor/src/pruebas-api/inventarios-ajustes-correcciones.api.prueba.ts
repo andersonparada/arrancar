@@ -11,7 +11,7 @@ import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { anularAjuste, aprobarAjuste, registrarAjuste } from './soporte/escenario-de-ajustes.js';
 import { cerrarMes } from './soporte/escenario-de-cierres.js';
-import { entrada, prepararKardex, salida, type EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
+import { crearBodega, entrada, prepararKardex, salida, type EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
 import { existenciasPorBodega } from './soporte/escenario-de-traslados.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
@@ -93,6 +93,25 @@ describe('con julio cerrado', () => {
 
     expect(demasiado.estado).toBe(422);
     expect(codigo(demasiado)).toBe('error_de_registro_mayor_que_la_salida');
+  });
+
+  it('no corrige la salida de una bodega con un ajuste de otra bodega', async () => {
+    const otraBodegaId = await crearBodega(propietario());
+    const respuesta = await registrarAjuste(propietario(), {
+      bodegaId: otraBodegaId,
+      fecha: '2026-08-05',
+      lineas: [
+        {
+          articuloId: e.articuloId,
+          cantidad: '90',
+          causa: 'error_de_registro',
+          movimientoDeOrigenId: salidaMovimientoId,
+        },
+      ],
+    });
+
+    expect(respuesta.estado).toBe(422);
+    expect(codigo(respuesta)).toBe('error_de_registro_sin_salida');
   });
 
   it('entra al costo de la salida, revierte su destino en el evento y no cambia el costo del método', async () => {

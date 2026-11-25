@@ -12,6 +12,7 @@ type FilaDeSalida = {
   clase: string;
   articulo_id: string;
   lote_id: string | null;
+  bodega_id: string;
   fecha: string;
   vigente: boolean;
   cantidad: string;
@@ -44,6 +45,7 @@ function aSalida(fila: FilaDeSalida): SalidaCorregible {
     claseDelDocumento: fila.clase,
     articuloId: fila.articulo_id,
     loteId: fila.lote_id,
+    bodegaId: fila.bodega_id,
     fecha: fila.fecha,
     vigente: fila.vigente,
     cantidad: aDiezmilesimas(sinSigno(fila.cantidad)),
@@ -84,7 +86,7 @@ function aEntrada(fila: FilaDeEntrada): EntradaParaSobrante {
 export class ConsultasDeCorreccionesDrizzle implements ConsultasDeCorrecciones {
   async salida(movimientoId: string): Promise<SalidaCorregible | null> {
     const { rows } = await transaccionEnCurso().execute<FilaDeSalida>(sql`
-      select m.id as movimiento_id, m.documento_id, d.clase, m.articulo_id, m.lote_id, m.fecha::text as fecha,
+      select m.id as movimiento_id, m.documento_id, d.clase, m.articulo_id, m.lote_id, m.bodega_id, m.fecha::text as fecha,
              (m.vigente and d.estado = 'vigente') as vigente, m.cantidad::text as cantidad,
              m.costo_total::text as costo_total, d.destino, d.concepto_de_gasto_id, d.localidad_id,
              d.departamento_id, d.activo_fijo_id,

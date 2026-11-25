@@ -196,6 +196,17 @@ describe('la aprobación apagada', () => {
     await anularAjuste(aprobador, aprobado.cuerpo.id);
   });
 
+  it('un faltante de causa exceptuada queda por aprobar hasta tener su soporte', async () => {
+    await fijarVariable(entorno, e, { clave: 'inventarios.ajustes.requiere_aprobacion', valor: false });
+
+    const robo = await ajusteDe('-1', { causa: 'robo_o_hurto' });
+    await fijarVariable(entorno, e, { clave: 'inventarios.ajustes.requiere_aprobacion', valor: null });
+
+    expect(robo.estado).toBe(201);
+    expect(robo.cuerpo.estado).toBe('por_aprobar');
+    expect(await existencia()).toBe('100.0000');
+  });
+
   it('con aprobar_lo_propio activo quien registró puede aprobar', async () => {
     await fijarVariable(entorno, e, { clave: 'inventarios.ajustes.aprobar_lo_propio', valor: true });
     const registrado = (await ajusteDe('-1')).cuerpo;

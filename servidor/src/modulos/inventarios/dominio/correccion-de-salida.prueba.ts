@@ -14,6 +14,7 @@ const salida = (cambios: Partial<SalidaCorregible> = {}): SalidaCorregible => ({
   claseDelDocumento: 'salida_por_consumo',
   articuloId: 'a1',
   loteId: null,
+  bodegaId: 'b1',
   fecha: '2026-08-10',
   vigente: true,
   cantidad: 1_000_000n,
@@ -27,9 +28,13 @@ const salida = (cambios: Partial<SalidaCorregible> = {}): SalidaCorregible => ({
   ...cambios,
 });
 
-const pedida = (cantidad: bigint, cambios: { articuloId?: string; loteId?: string | null } = {}) => ({
+const pedida = (
+  cantidad: bigint,
+  cambios: { articuloId?: string; loteId?: string | null; bodegaId?: string } = {},
+) => ({
   articuloId: 'a1',
   loteId: null,
+  bodegaId: 'b1',
   cantidad,
   ...cambios,
 });
@@ -47,6 +52,7 @@ describe('exigirCorreccionValida', () => {
     expect(() => revisar(salida({ vigente: false }))).toThrow(ErrorDeRegistroSinSalida);
     expect(() => revisar(salida({ articuloId: 'a2' }))).toThrow(ErrorDeRegistroSinSalida);
     expect(() => revisar(salida({ loteId: 'l1' }))).toThrow(ErrorDeRegistroSinSalida);
+    expect(() => revisar(salida({ bodegaId: 'b2' }))).toThrow(ErrorDeRegistroSinSalida);
   });
 
   it('solo corrige salidas por consumo, salidas especiales y faltantes, no una devolución a proveedor', () => {

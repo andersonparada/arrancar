@@ -42,6 +42,10 @@ export interface LineaDeAjusteEscrita {
 
 export const esSobrante = (linea: Pick<LineaDeAjusteEscrita, 'cantidad'>): boolean => linea.cantidad > 0n;
 
+/** Un faltante de causa exceptuada: solo escapa del IVA con su acta o denuncia y el archivo que la prueba (§6.8). */
+export const pideSoporte = (linea: Pick<LineaDeAjusteEscrita, 'cantidad' | 'causa'>): boolean =>
+  !esSobrante(linea) && (CAUSAS_EXCEPTUADAS as readonly string[]).includes(linea.causa);
+
 function exigirCausaSegunElSigno({ cantidad, causa }: LineaDeAjusteEscrita): void {
   const esDeSobrante = (CAUSAS_DE_SOBRANTE as readonly string[]).includes(causa);
   if (cantidad > 0n && !esDeSobrante) {

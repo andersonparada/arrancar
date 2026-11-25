@@ -88,7 +88,7 @@ export class AprobadorDeAjuste {
   /** Revisa de nuevo las correcciones (algo pudo cambiar desde que se registró) y arma los renglones con su costo. */
   private async prepararRenglones(operador: Operador, ajuste: AjusteGuardado) {
     const { catalogos, fiscal } = this.dependencias;
-    await this.resolutor.revisarCorrecciones(ajuste.lineas.map(comoEscrita));
+    await this.resolutor.revisarCorrecciones(ajuste.lineas.map(comoEscrita), ajuste.bodegaId);
     const metodo = await this.metodo.usarParaMover(operador, ajuste.fecha);
     const regimenDeIva = await fiscal.regimenDeIvaEn(ajuste.fecha);
     const armados = await this.armador.armar({ fecha: ajuste.fecha, lineas: ajuste.lineas, metodo, regimenDeIva });
