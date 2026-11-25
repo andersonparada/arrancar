@@ -3884,6 +3884,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   salida que corrige no ofrece los faltantes de un ajuste (el DTO de documento no indica el sentido del renglón) ni sabe si el mes ya
   está cerrado: lo dice el servidor al guardar; (3) la FEL del faltante de un ajuste sigue pendiente de decisión (ver INV-9);
   (4) el bloque «Sin clase de la SAT» (INV-P14 c) es del reporte semestral de INV-13, no de esta pantalla.
+  Corrección de la revisión: la ficha avisa (`avisosDeLaFicha`) de los faltantes de causa exceptuada sin número de acta, que el servidor grava con IVA aunque tengan archivo; el número no se agrega después (hay que rechazar y registrar de nuevo), y la ayuda del campo del formulario lo dice.
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de

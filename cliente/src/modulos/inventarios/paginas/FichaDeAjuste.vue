@@ -13,6 +13,7 @@ import {
   admiteSoportes,
   detallesDeLaFichaDeAjuste,
   lineasSinArchivo,
+  avisosDeLaFicha,
   tituloDeAjuste,
 } from '../composables/ajustes/detalles-de-ajuste';
 import {
@@ -52,11 +53,11 @@ const volver = {
     </EncabezadoPagina>
 
     <ul
-      v-if="ajuste.avisos.length"
+      v-if="avisosDeLaFicha(ajuste).length"
       role="status"
       class="space-y-1 rounded-lg bg-trigo-300/30 px-3 py-2 text-sm dark:bg-trigo-500/20"
     >
-      <li v-for="aviso in ajuste.avisos" :key="aviso">{{ aviso }}</li>
+      <li v-for="aviso in avisosDeLaFicha(ajuste)" :key="aviso">{{ aviso }}</li>
     </ul>
     <p
       v-if="admiteSoportes(ajuste) && lineasSinArchivo(ajuste).length"

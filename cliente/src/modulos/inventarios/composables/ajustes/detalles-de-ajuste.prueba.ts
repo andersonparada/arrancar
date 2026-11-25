@@ -6,6 +6,9 @@ import {
   detallesDeLaFichaDeAjuste,
   detallesDeLaTarjetaDeAjuste,
   lineasSinArchivo,
+  lineasSinNumeroDeSoporte,
+  avisoDeSoporteSinNumero,
+  avisosDeLaFicha,
   resumenDeLineas,
   tituloDeAjuste,
 } from './detalles-de-ajuste';
@@ -87,6 +90,25 @@ describe('detalles de un ajuste', () => {
     const conNumero = linea({ id: 'l2', soporteNumero: 'Acta 4' });
     const completa = linea({ id: 'l3', soporteNumero: 'Acta 5', tieneArchivo: true });
     expect(lineasSinArchivo(ajuste({ lineas: [linea(), conNumero, completa] })).map((l) => l.id)).toEqual(['l2']);
+  });
+
+  it('avisa del faltante exceptuado sin número de acta aunque tenga archivo', () => {
+    const sinNumero = linea({
+      id: 'l4',
+      cantidad: '-2.0000',
+      causa: 'robo_o_hurto',
+      soporteNumero: null,
+      tieneArchivo: true,
+    });
+    const conNumero = linea({ id: 'l5', cantidad: '-1.0000', causa: 'robo_o_hurto', soporteNumero: 'Acta 1' });
+    const sinCausaExenta = linea({ id: 'l6', cantidad: '-1.0000', causa: 'sin_causa_exceptuada', soporteNumero: null });
+    const sobrante = linea({ id: 'l7', cantidad: '1.0000', causa: 'sobrante', soporteNumero: null });
+    const a = ajuste({ lineas: [sinNumero, conNumero, sinCausaExenta, sobrante] });
+    expect(lineasSinNumeroDeSoporte(a).map((l) => l.id)).toEqual(['l4']);
+    expect(avisoDeSoporteSinNumero(a)).toContain('Falta el número del acta');
+    expect(avisoDeSoporteSinNumero(ajuste({ lineas: [conNumero] }))).toBeNull();
+    expect(avisosDeLaFicha(a)).toHaveLength(1);
+    expect(avisosDeLaFicha({ ...a, estado: 'aprobado' })).toHaveLength(0);
   });
 
   it('el resumen de confirmación dice cuántas líneas y que espera aprobación', () => {
