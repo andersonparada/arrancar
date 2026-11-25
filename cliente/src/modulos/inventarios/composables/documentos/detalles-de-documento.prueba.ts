@@ -1,7 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Documento } from '../../servicios/documentos.api';
-import { detallesDeLaFicha, detallesDeLaTarjeta, motivoDelDocumento, tituloDeDocumento } from './detalles-de-documento';
+import {
+  destinoDeLaFicha,
+  detallesDeLaFicha,
+  detallesDeLaTarjeta,
+  motivoDelDocumento,
+  tituloDeDocumento,
+} from './detalles-de-documento';
 
 const documento = (datos: Partial<Documento>): Documento => ({
   id: 'd1',
@@ -12,6 +18,9 @@ const documento = (datos: Partial<Documento>): Documento => ({
   bodegaNombre: 'Principal',
   documentoDeCompraId: null,
   documentoRelacionadoId: null,
+  bodegaDeDestinoId: null,
+  bodegaDeDestinoNombre: null,
+  estadoDeTraslado: null,
   causa: 'aporte',
   destino: null,
   conceptoDeGastoId: null,
@@ -56,5 +65,24 @@ describe('detalles de un documento', () => {
     const detalles = detallesDeLaFicha(anulado);
     expect(detalles).toContainEqual({ etiqueta: 'Estado', valor: 'Anulado' });
     expect(detalles).toContainEqual({ etiqueta: 'Motivo de la anulación', valor: 'Se registró dos veces' });
+  });
+});
+
+describe('traslados en la lista de movimientos', () => {
+  const traslado = documento({
+    clase: 'salida_de_traslado',
+    causa: null,
+    bodegaDeDestinoNombre: 'Zona norte',
+    estadoDeTraslado: 'en_transito',
+  });
+
+  it('el motivo dice hacia dónde va', () => {
+    expect(motivoDelDocumento(traslado)).toBe('Hacia Zona norte');
+  });
+
+  it('un traslado lleva a su boleta y el resto a la ficha del movimiento', () => {
+    expect(destinoDeLaFicha(traslado).name).toBe('inventarios.traslados.ficha');
+    expect(destinoDeLaFicha(documento({ clase: 'entrada_de_traslado' })).name).toBe('inventarios.traslados.ficha');
+    expect(destinoDeLaFicha(documento({})).name).toBe('inventarios.movimientos.ficha');
   });
 });

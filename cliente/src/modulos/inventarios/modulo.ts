@@ -1,5 +1,6 @@
-import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Warehouse } from 'lucide-vue-next';
+import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Truck, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { RUTAS_DE_TRASLADOS } from './rutas-de-traslados';
 import { NOMBRE_INVENTARIOS } from './textos';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
@@ -125,6 +126,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
       component: () => import('./paginas/PorRecibir.vue'),
       meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
     },
+    ...RUTAS_DE_TRASLADOS,
     // generador: rutas
   ],
   menu: [
@@ -188,6 +190,13 @@ export const moduloInventarios: DefinicionModuloCliente = {
           icono: PackageCheck,
           seccion: 'operacion',
           permiso: 'inventarios.recepciones.ver',
+        },
+        {
+          titulo: VENTANAS_INVENTARIOS.traslados.titulo,
+          ruta: '/inventarios/traslados',
+          icono: Truck,
+          seccion: 'operacion',
+          permiso: 'inventarios.existencias.ver',
         },
         // generador: menu
       ],

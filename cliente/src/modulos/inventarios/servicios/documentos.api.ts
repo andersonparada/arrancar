@@ -1,7 +1,16 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
 export type ClaseDeDocumento =
-  'entrada_manual' | 'salida_por_consumo' | 'recepcion_de_compra' | 'devolucion_a_proveedor' | 'rebaja_de_costo';
+  | 'entrada_manual'
+  | 'salida_por_consumo'
+  | 'recepcion_de_compra'
+  | 'devolucion_a_proveedor'
+  | 'rebaja_de_costo'
+  | 'salida_de_traslado'
+  | 'entrada_de_traslado';
+
+/** Dónde va un traslado: salió y no ha entrado a ninguna bodega, o ya entró al destino. */
+export type EstadoDeTraslado = 'en_transito' | 'recibido';
 
 export type CausaDeEntrada = 'produccion_propia' | 'donacion_recibida' | 'aporte' | 'otra';
 export type DestinoDeSalida = 'gasto' | 'obra_de_activo_fijo' | 'mantenimiento_de_activo_fijo';
@@ -32,6 +41,10 @@ export interface Documento {
   bodegaNombre: string | null;
   documentoDeCompraId: string | null;
   documentoRelacionadoId: string | null;
+  /** Solo en la salida de un traslado: a dónde va y si ya llegó. */
+  bodegaDeDestinoId: string | null;
+  bodegaDeDestinoNombre: string | null;
+  estadoDeTraslado: EstadoDeTraslado | null;
   causa: CausaDeEntrada | null;
   destino: DestinoDeSalida | null;
   conceptoDeGastoId: string | null;
@@ -53,8 +66,10 @@ export interface Documento {
 export interface FiltrosDeDocumentos {
   clase?: ClaseDeDocumento;
   bodegaId?: string;
+  bodegaDeDestinoId?: string;
   articuloId?: string;
   estado?: EstadoDeDocumento;
+  estadoDeTraslado?: EstadoDeTraslado;
   desde?: string;
   hasta?: string;
 }
@@ -99,6 +114,9 @@ const RUTA_DE_ANULACION: Record<ClaseDeDocumento, string> = {
   recepcion_de_compra: 'recepciones',
   devolucion_a_proveedor: 'devoluciones-a-proveedor',
   rebaja_de_costo: 'rebajas-de-costo',
+  // Un traslado se anula entero, siempre por su salida.
+  salida_de_traslado: 'traslados',
+  entrada_de_traslado: 'traslados',
 };
 
 export class ApiDocumentos {

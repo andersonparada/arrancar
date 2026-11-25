@@ -15,6 +15,8 @@ export const PERMISO_DE_ANULACION: Record<Documento['clase'], string> = {
   recepcion_de_compra: 'inventarios.recepciones.anular',
   devolucion_a_proveedor: 'inventarios.recepciones.anular',
   rebaja_de_costo: 'inventarios.recepciones.anular',
+  salida_de_traslado: 'inventarios.traslados.anular',
+  entrada_de_traslado: 'inventarios.traslados.anular',
 };
 
 /** «Entrada n.º 12». */
@@ -23,10 +25,19 @@ export const tituloDeDocumento = (documento: Pick<Documento, 'clase' | 'numero'>
 
 /** Lo que explica por qué o para qué es el documento: la causa de una entrada o el destino de una salida. */
 export function motivoDelDocumento(documento: Documento): string {
+  if (documento.bodegaDeDestinoNombre) return `Hacia ${documento.bodegaDeDestinoNombre}`;
   if (documento.causa) return ETIQUETAS_DE_CAUSA[documento.causa];
   if (documento.destino) return ETIQUETAS_DE_DESTINO[documento.destino];
   return '';
 }
+
+const ES_DE_TRASLADO: ReadonlySet<Documento['clase']> = new Set(['salida_de_traslado', 'entrada_de_traslado']);
+
+/** A dónde lleva la tarjeta: los traslados tienen su propia ficha (la boleta); el resto, la del movimiento. */
+export const destinoDeLaFicha = (documento: Pick<Documento, 'clase' | 'id'>) => ({
+  name: ES_DE_TRASLADO.has(documento.clase) ? 'inventarios.traslados.ficha' : 'inventarios.movimientos.ficha',
+  params: { documentoId: documento.id },
+});
 
 /** Lo que muestra la tarjeta de una lista de documentos. */
 export const detallesDeLaTarjeta = (documento: Documento): DetalleDeRegistro[] => [
