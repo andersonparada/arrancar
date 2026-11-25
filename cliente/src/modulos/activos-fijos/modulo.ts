@@ -3,6 +3,7 @@ import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_ACTIVOS_FIJOS } from './textos';
 import { CalendarCheck, Inbox, Package, Scale, Shapes } from 'lucide-vue-next';
 import { VENTANAS_ACTIVOS_FIJOS } from './textos';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 // generador: importaciones
 
 /** Rutas y menú del módulo Activos fijos. Un grupo sin opciones no se muestra. */
@@ -72,6 +73,7 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'activos-fijos.saldos-iniciales.editar', titulo: VENTANAS_ACTIVOS_FIJOS.saldosIniciales.editar },
     },
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -115,6 +117,7 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
           seccion: 'administracion',
           permiso: 'activos-fijos.clases.ver',
         },
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },

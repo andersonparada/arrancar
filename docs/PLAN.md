@@ -4885,3 +4885,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `docs/modulos/diseno-activos-fijos.md` (notas de AF-10).
   Corrección de la revisión: al corte las divisiones del mes siguiente no cuentan (ni el activo nuevo), el estado se deduce al corte (no el de hoy)
   y un corte anterior al primer mes cerrado da 422 (`reporte_corte_anterior_al_primer_cierre`); el ISO queda en `null` si diciembre es anterior al primer cierre.
+- **2026-11-24 — AF-10c y AFI-7c (cliente de Activos fijos):** sección Reportes del menú con nueve reportes de una sola página
+  genérica (`ReporteDeActivos.vue`, armada por definiciones en `composables/reportes/definiciones.ts`; cada reporte convierte su
+  respuesta en tablas con `armado-de-*.ts`, puro y con pruebas) y la **responsiva por responsable** con hoja imprimible por persona
+  (`ResponsivaPorResponsable.vue`, una hoja por página al imprimir, con firmas de quien entrega y quien recibe). Filtros: cortes y
+  meses solo de meses cerrados, clases y localidades por nombre; cada pantalla imprime (encabezado con empresa y filtros) y exporta
+  a Excel con el mismo filtro. Sin dependencias nuevas. Pendiente: etiquetas y actas (otros pasos).
