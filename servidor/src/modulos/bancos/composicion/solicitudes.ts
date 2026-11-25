@@ -111,7 +111,11 @@ export function rutasDeSolicitudes() {
   const casos = {
     solicitar: solicitar(comunes),
     obtener: new ObtenerSolicitud(comunes),
-    listar: new ListarSolicitudes({ ...comunes, politica: new PoliticaDeAprobacionesEnConfiguracion() }),
+    listar: new ListarSolicitudes({
+      ...comunes,
+      politica: new PoliticaDeAprobacionesEnConfiguracion(),
+      aprobadores: new ConsultasDeAprobadoresDrizzle(),
+    }),
     aprobar: new AprobarSolicitud(resolucion),
     rechazar: new RechazarSolicitud(resolucion),
     cancelar: new CancelarSolicitud(resolucion),
