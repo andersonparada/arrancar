@@ -56,18 +56,28 @@ export function diasHasta(fecha: string, hoy: string): number {
 }
 
 export interface EstadoDelVencimiento {
-  tono: 'campo' | 'trigo' | 'rojo';
+  tono: 'campo' | 'trigo' | 'tierra' | 'rojo';
   texto: string;
 }
 
-/** Cómo se ve el vencimiento: lo pagado y lo que no debe nada no vencen; lo demás dice los días que faltan o que ya venció. */
+/** Un mes sin impuesto igual se declara (las rentas con retención van en el formulario): conserva el plazo, sin alarma roja. */
+function vencimientoSinPago(dias: number): EstadoDelVencimiento {
+  if (dias < 0) return { tono: 'tierra', texto: 'Plazo de la declaración sin pago vencido: confirme que la presentó' };
+  if (dias === 0) return { tono: 'trigo', texto: 'Declaración sin pago: vence hoy' };
+  return {
+    tono: 'trigo',
+    texto: dias === 1 ? 'Declaración sin pago: vence mañana' : `Declaración sin pago: vence en ${dias} días`,
+  };
+}
+
+/** Cómo se ve el vencimiento: lo pagado no vence; sin impuesto la declaración sigue su plazo; lo demás dice los días que faltan o que ya venció. */
 export function estadoDelVencimiento(
   isr: Pick<IsrMensual, 'vencimiento' | 'pagado' | 'impuestoDelPagoDirecto'>,
   hoy: string,
 ): EstadoDelVencimiento {
   if (isr.pagado) return { tono: 'campo', texto: 'Pagado' };
-  if (!hayIsrPorPagar(isr)) return { tono: 'campo', texto: 'Sin ISR por pagar este mes' };
   const dias = diasHasta(isr.vencimiento, hoy);
+  if (!hayIsrPorPagar(isr)) return vencimientoSinPago(dias);
   if (dias < 0) return { tono: 'rojo', texto: dias === -1 ? 'Venció ayer' : `Venció hace ${-dias} días` };
   if (dias === 0) return { tono: 'rojo', texto: 'Vence hoy' };
   return { tono: dias <= 3 ? 'trigo' : 'campo', texto: dias === 1 ? 'Vence mañana' : `Vence en ${dias} días` };

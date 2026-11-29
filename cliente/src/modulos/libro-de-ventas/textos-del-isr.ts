@@ -22,7 +22,8 @@ export const CIFRAS_DEL_ISR = {
   exentasAyuda: 'Solo informativo: una venta exenta de IVA no siempre está exenta de ISR, y aquí no resta de la base.',
   vencimiento: 'Vence el',
   vencimientoAyuda: 'Décimo día hábil del mes siguiente.',
-  nadaQuePagar: 'No hay ISR por pagar directo este mes.',
+  nadaQuePagar:
+    'No hay ISR por pagar directo este mes, pero la declaración se presenta igual (con las rentas con retención) antes del vencimiento.',
 } as const;
 
 export const ESTADO_DEL_PAGO = {

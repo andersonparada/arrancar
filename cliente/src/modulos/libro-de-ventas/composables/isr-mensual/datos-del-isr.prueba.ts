@@ -44,12 +44,14 @@ describe('vencimiento', () => {
     ).toBe('Pagado');
   });
 
-  it('sin ISR por pagar y sin marca no alarma aunque la fecha haya pasado', () => {
-    const sinImpuesto = { vencimiento: '2026-10-14', impuestoDelPagoDirecto: '0.00', pagado: null };
-    expect(estadoDelVencimiento(sinImpuesto, '2026-12-20')).toEqual({
-      tono: 'campo',
-      texto: 'Sin ISR por pagar este mes',
-    });
+  it('sin ISR por pagar mantiene el plazo de la declaración, sin rojo', () => {
+    const sin = (hoy: string) =>
+      estadoDelVencimiento({ vencimiento: '2026-11-14', impuestoDelPagoDirecto: '0.00', pagado: null }, hoy);
+    expect(sin('2026-11-10')).toEqual({ tono: 'trigo', texto: 'Declaración sin pago: vence en 4 días' });
+    expect(sin('2026-11-13').texto).toBe('Declaración sin pago: vence mañana');
+    expect(sin('2026-11-14').texto).toBe('Declaración sin pago: vence hoy');
+    expect(sin('2026-11-15').tono).toBe('tierra');
+    expect(sin('2026-11-15').texto).toContain('vencido');
   });
 
   it('avisa los días que faltan y marca en rojo lo vencido', () => {
