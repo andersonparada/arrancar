@@ -46,6 +46,27 @@ describe('lo que rechaza el cálculo', () => {
     expect(() => calcularDiferencial(entrada('acumulativo', [rota], diciembre))).toThrow(PartidaIncoherente);
   });
 
+  it('un pago anulado sobre una partida saldada la reabre sin cortar el reporte, con B y con C', () => {
+    const reabierta = partida({
+      saldoAlInicioCentavos: 0,
+      saldoAlFinalCentavos: 10000,
+      montoOriginalCentavos: 10000,
+      valorOriginalEnQuetzalesCentavos: 77000,
+      fechaDeOrigen: '2026-10-05',
+      liquidaciones: [{ fecha: '2026-12-02', montoCentavos: -10000, enQuetzalesCentavos: -78000, clase: 'pago' }],
+    });
+
+    const b = calcularDiferencial(entrada('acumulativo', [reabierta], diciembre));
+    const c = calcularDiferencial(entrada('reversion', [reabierta], diciembre));
+
+    expect(b).toHaveLength(1);
+    expect(c).toHaveLength(1);
+    expect(b[0]?.saldoAlFinalCentavos).toBe(10000);
+    expect(b[0]?.baseEnQuetzalesCentavos).toBe(0);
+    expect(b[0]?.realizadoCentavos).toBe(500);
+    expect(c[0]?.realizadoCentavos).toBe(1000);
+  });
+
   it('el método C no admite un monto original en cero', () => {
     const rota = partida({ montoOriginalCentavos: 0, saldoAlInicioCentavos: 5, saldoAlFinalCentavos: 5 });
 
@@ -138,7 +159,11 @@ describe('sugerencia fiscal por régimen (dictamen §5)', () => {
   const simplificado = { regimenIva: 'general', regimenIsr: 'opcional_simplificado' };
   const trato = (
     regimen: RegimenDeLaEmpresa | null,
-    hecho: { naturaleza: 'cuenta_bancaria' | 'cuenta_por_pagar'; realizado: boolean; montoCentavos: number },
+    hecho: {
+      naturaleza: 'cuenta_bancaria' | 'cuenta_por_pagar' | 'conversion';
+      realizado: boolean;
+      montoCentavos: number;
+    },
   ) => sugerirTratoFiscal({ ...hecho, regimen })?.trato;
 
   it('la ganancia, realizada o no, es renta bruta en utilidades y en el opcional simplificado', () => {
@@ -157,6 +182,10 @@ describe('sugerencia fiscal por régimen (dictamen §5)', () => {
     expect(trato(utilidades, { naturaleza: 'cuenta_bancaria', realizado: false, montoCentavos: -100 })).toBe(
       'no_deducible',
     );
+  });
+
+  it('la pérdida realizada de una conversión entre cuentas se deja a revisar (compraventa con banco SIB)', () => {
+    expect(trato(utilidades, { naturaleza: 'conversion', realizado: true, montoCentavos: -500 })).toBe('a_revisar');
   });
 
   it('la pérdida realizada de una cuenta bancaria se deja a revisar y la de una deuda se deduce', () => {
