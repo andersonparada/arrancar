@@ -52,8 +52,9 @@ const estaVigente = ({ anuladoEn, revertidoEn, revierteAId }: PropiedadesDeMovim
   !anuladoEn && !revertidoEn && !revierteAId;
 
 /**
- * Quita el origen que puso `ligarAlOrigen` o `ligarPagoSustituto`; el concepto vuelve al que se le da (sin clasificar).
- * @throws OrigenDelMovimientoNoCoincide si el movimiento no está ligado a ese documento; MovimientoAnulado o
+ * Quita el origen que puso `ligarAlOrigen`; el concepto vuelve al que se le da (sin clasificar). Solo un posfechado
+ * de la carga inicial: el pago normal de otro módulo no se desliga por aquí.
+ * @throws OrigenDelMovimientoNoCoincide si no es un posfechado ligado a ese documento; MovimientoAnulado o
  * MovimientoYaRevertido si ya no está vigente.
  */
 export function desligarDelOrigen(
@@ -61,9 +62,36 @@ export function desligarDelOrigen(
   origen: OrigenDeMovimiento,
   conceptoId: string,
 ): PropiedadesDeMovimiento {
-  const { parteDeApertura, moduloDeOrigen, documentoDeOrigenId } = propiedades;
-  const deLaLigadura = parteDeApertura === 'cheque_posfechado' || parteDeApertura === null;
-  const ligado = deLaLigadura && moduloDeOrigen === origen.modulo && documentoDeOrigenId === origen.documentoId;
+  return quitarOrigen(propiedades, origen, {
+    conceptoId,
+    delTipoEsperado: propiedades.parteDeApertura === 'cheque_posfechado',
+  });
+}
+
+/**
+ * Quita el origen que puso `ligarPagoSustituto`. Solo un cheque o débito fuera de la carga inicial.
+ * @throws OrigenDelMovimientoNoCoincide si no es un pago sustituto ligado a ese documento; MovimientoAnulado o
+ * MovimientoYaRevertido si ya no está vigente.
+ */
+export function desligarPagoSustituto(
+  propiedades: PropiedadesDeMovimiento,
+  origen: OrigenDeMovimiento,
+  conceptoId: string,
+): PropiedadesDeMovimiento {
+  const { tipo, saldoInicial, parteDeApertura, transferenciaId } = propiedades;
+  const esDebito = tipo === 'cheque' || tipo === 'debito';
+  const fueraDeLaCarga = !saldoInicial && parteDeApertura === null && transferenciaId === null;
+  return quitarOrigen(propiedades, origen, { conceptoId, delTipoEsperado: esDebito && fueraDeLaCarga });
+}
+
+function quitarOrigen(
+  propiedades: PropiedadesDeMovimiento,
+  origen: OrigenDeMovimiento,
+  opciones: { conceptoId: string; delTipoEsperado: boolean },
+): PropiedadesDeMovimiento {
+  const { conceptoId, delTipoEsperado } = opciones;
+  const { moduloDeOrigen, documentoDeOrigenId } = propiedades;
+  const ligado = delTipoEsperado && moduloDeOrigen === origen.modulo && documentoDeOrigenId === origen.documentoId;
   if (!ligado) throw new OrigenDelMovimientoNoCoincide();
   if (propiedades.anuladoEn) throw new MovimientoAnulado();
   if (propiedades.revertidoEn) throw new MovimientoYaRevertido();

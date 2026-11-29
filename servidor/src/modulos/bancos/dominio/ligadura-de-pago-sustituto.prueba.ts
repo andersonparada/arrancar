@@ -86,7 +86,7 @@ describe('desligar un pago sustituto', () => {
   it('quita el origen y pone el concepto dado', () => {
     const movimiento = ligado();
 
-    movimiento.desligarChequeDeApertura(ORIGEN, 'sin-clasificar');
+    movimiento.desligarPagoSustituto(ORIGEN, 'sin-clasificar');
 
     expect(movimiento.instantanea()).toMatchObject({
       moduloDeOrigen: null,
@@ -98,17 +98,40 @@ describe('desligar un pago sustituto', () => {
   it('de otro documento, de otro módulo o suelto se rechaza', () => {
     const otro = { ...ORIGEN, documentoId: '00000000-0000-4000-8000-0000000000cc' };
 
-    expect(() => ligado().desligarChequeDeApertura(otro, 'x')).toThrow(OrigenDelMovimientoNoCoincide);
-    expect(() => ligado().desligarChequeDeApertura({ ...ORIGEN, modulo: 'otro' }, 'x')).toThrow(
+    expect(() => ligado().desligarPagoSustituto(otro, 'x')).toThrow(OrigenDelMovimientoNoCoincide);
+    expect(() => ligado().desligarPagoSustituto({ ...ORIGEN, modulo: 'otro' }, 'x')).toThrow(
       OrigenDelMovimientoNoCoincide,
     );
-    expect(() => pago().desligarChequeDeApertura(ORIGEN, 'x')).toThrow(OrigenDelMovimientoNoCoincide);
+    expect(() => pago().desligarPagoSustituto(ORIGEN, 'x')).toThrow(OrigenDelMovimientoNoCoincide);
   });
 
   it('uno anulado o revertido no se desliga', () => {
-    expect(() => ligado({ anuladoEn: new Date() }).desligarChequeDeApertura(ORIGEN, 'x')).toThrow(MovimientoAnulado);
-    expect(() => ligado({ revertidoEn: new Date() }).desligarChequeDeApertura(ORIGEN, 'x')).toThrow(
-      MovimientoYaRevertido,
-    );
+    expect(() => ligado({ anuladoEn: new Date() }).desligarPagoSustituto(ORIGEN, 'x')).toThrow(MovimientoAnulado);
+    expect(() => ligado({ revertidoEn: new Date() }).desligarPagoSustituto(ORIGEN, 'x')).toThrow(MovimientoYaRevertido);
+  });
+
+  it('un posfechado ligado de la carga inicial no se desliga como sustituto', () => {
+    const posfechado = ligado({ tipo: 'cheque', parteDeApertura: 'cheque_posfechado' });
+
+    expect(() => posfechado.desligarPagoSustituto(ORIGEN, 'x')).toThrow(OrigenDelMovimientoNoCoincide);
+  });
+});
+
+describe('desligar un posfechado de apertura', () => {
+  const origenDe = { moduloDeOrigen: ORIGEN.modulo, documentoDeOrigenId: ORIGEN.documentoId };
+
+  it('un pago normal de otro módulo (sin parte de apertura) no se desliga como posfechado', () => {
+    const normal = pago({ tipo: 'cheque', ...origenDe });
+
+    expect(() => normal.desligarChequeDeApertura(ORIGEN, 'x')).toThrow(OrigenDelMovimientoNoCoincide);
+    expect(normal.instantanea()).toMatchObject({ moduloDeOrigen: ORIGEN.modulo, conceptoId: 'sin-clasificar' });
+  });
+
+  it('el posfechado ligado sí se desliga', () => {
+    const posfechado = pago({ tipo: 'cheque', parteDeApertura: 'cheque_posfechado', ...origenDe });
+
+    posfechado.desligarChequeDeApertura(ORIGEN, 'sin-clasificar');
+
+    expect(posfechado.instantanea()).toMatchObject({ moduloDeOrigen: null, documentoDeOrigenId: null });
   });
 });

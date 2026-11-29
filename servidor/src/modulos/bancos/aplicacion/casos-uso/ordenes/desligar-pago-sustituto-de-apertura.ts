@@ -43,7 +43,7 @@ export class DesligarPagoSustitutoDeApertura {
       if (!movimiento) throw new RecursoNoEncontrado('El movimiento');
       const anterior = await consultas.obtener(datos.movimientoId);
       const sinClasificar = await conceptos.deSistema(operador, 'sin_clasificar');
-      movimiento.desligarChequeDeApertura(datos.origen, sinClasificar.id.valor);
+      movimiento.desligarPagoSustituto(datos.origen, sinClasificar.id.valor);
       await repositorio.guardar(movimiento);
       await desglose.quitar(operador, anterior.id);
       const rotulo = `Desligado del pago sustituto de la decisión ${datos.origen.documentoId} de ${nombreDelModulo(datos.origen.modulo)}: ${motivo}`;
