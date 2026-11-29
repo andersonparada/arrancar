@@ -21,6 +21,7 @@ const duenio = () => e.cuenta.propietario;
 
 async function contabilizada(cambios: Record<string, unknown> = {}) {
   const creada = await duenio().post(RUTA, cuerpoDePartida(e, cambios));
+  expect(creada.estado).toBe(201);
   const hecha = await duenio().post(`${RUTA}/${creada.cuerpo.id}/contabilizar`, {});
   expect(hecha.estado).toBe(200);
   return hecha.cuerpo as { id: string; numero: number };
@@ -164,5 +165,36 @@ describe('períodos cerrados por API', () => {
       expect(respuesta.cuerpo.error.codigo).toBe('periodo_contable_cerrado');
     }
     expect(reversa.cuerpo).toMatchObject({ estado: 'contabilizada', mes: 5 });
+  });
+
+  it('anular o reversar lo que mueve una cuenta de control pide el permiso de cuentas de control', async () => {
+    const control = await duenio().post('/api/contabilidad/cuentas', {
+      codigo: '1.3',
+      nombre: 'Proveedores',
+      esDeDetalle: true,
+      esDeControl: true,
+      rubro: 'cuentas_por_cobrar',
+      claseDeFlujo: 'operacion',
+      naturaleza: 'deudora',
+      tipo: 'balance',
+    });
+    expect(control.estado).toBe(201);
+    const lineas = [
+      { cuentaId: control.cuerpo.id, debe: '5.00', haber: '0' },
+      { cuentaId: e.caja, debe: '0', haber: '5.00' },
+    ];
+    const original = await contabilizada({ lineas, fecha: '2026-06-10' });
+    const corrector = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      nombres: 'Corrector',
+      apellidos: 'Partidas',
+      permisos: ['contabilidad.partidas.ver', 'contabilidad.partidas.anular', 'contabilidad.partidas.reversar'],
+    });
+
+    for (const accion of ['anular', 'reversar']) {
+      const respuesta = await corrector.post(`${RUTA}/${original.id}/${accion}`, { motivo: 'Error' });
+      expect(respuesta.cuerpo.error.codigo).toBe('cuenta_de_control_sin_permiso');
+    }
+    const reversa = await duenio().post(`${RUTA}/${original.id}/reversar`, { motivo: 'Error' });
+    expect(reversa.cuerpo).toMatchObject({ estado: 'contabilizada', esConciliatoria: true });
   });
 });
