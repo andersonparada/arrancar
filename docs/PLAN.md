@@ -5345,3 +5345,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   partida y sale en la vista previa y en la revisión del cierre; (2) al cancelar las aperturas (reapertura de la carga o cambio
   del inicio) se anulan también las partidas de hechos anteriores al inicio registrados tarde (con fecha = inicio) y esos hechos
   quedan `anterior_al_inicio`, para no contarlos dos veces al volver a armar con los saldos al corte.
+- 2026-11-29 · CT-6c (Contabilidad, cliente): Inicio con vista previa de aperturas. La pantalla Inicio muestra el panel
+  «Apertura de los módulos» (`PanelDeAperturas`): con la fecha del formulario pide `GET …/inicio/vista-previa-de-aperturas`
+  (espera 400 ms a que termine de escribirse; gana la última pedida) y lista por módulo sus líneas (debe o haber), el saldo
+  neto y la diferencia de la puente, con avisos (enlaces que faltan por nombre de rol, pendientes de cada módulo, partida
+  del contador ausente o puente descuadrada). Si el inicio está guardado y el servidor no ha puesto `iniciadaEn`, con
+  `contabilidad.inicio.editar` y la fecha del formulario sin cambios sobre lo guardado, ofrece «Armar las aperturas»
+  (`POST …/inicio/aperturas`) con confirmación que resume los módulos; si no, muestra «Armada». Nada de reglas en el
+  cliente: todo sale de la respuesta. Corrección menor: el formulario ya no arrastra `iniciadaEn`/`iniciadaPor` al guardar.

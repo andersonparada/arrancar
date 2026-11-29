@@ -12,6 +12,38 @@ export interface InicioContable {
   firmaRepresentante: string | null;
   firmaContador: string | null;
   registroDelContador: string | null;
+  /** Cuándo se armaron las aperturas de los módulos; nulo = aún no. Lo pone el servidor. */
+  iniciadaEn?: string | null;
+  iniciadaPor?: string | null;
+}
+
+/** Una línea de la apertura de un módulo; el dinero viaja como texto. */
+export interface LineaDeVistaPrevia {
+  rol: string;
+  llave: string | null;
+  etiqueta: string;
+  debe: string;
+  haber: string;
+}
+
+/** Lo que armaría un módulo con sus saldos al día anterior al inicio. */
+export interface AperturaDeModulo {
+  modulo: string;
+  nombreDelModulo: string;
+  /** Positivo = deudor. */
+  saldoNeto: string;
+  lineas: LineaDeVistaPrevia[];
+  pendientes: string[];
+}
+
+/** Las aperturas que se armarían con una fecha de inicio y lo que quedaría en la puente. */
+export interface VistaPreviaDeAperturas {
+  fechaDeInicio: string;
+  fechaDeCorte: string;
+  modulos: AperturaDeModulo[];
+  puente: { deLosModulos: string; delContador: string; diferencia: string; hayPartidaDelContador: boolean };
+  /** Roles (llaves de rol) con saldos que aún no tienen cuenta enlazada. */
+  sinEnlace: string[];
 }
 
 export class ApiInicio {
@@ -29,6 +61,16 @@ export class ApiInicio {
 
   guardar(datos: InicioContable) {
     return this.http.reemplazar<InicioContable>('/contabilidad/inicio', datos);
+  }
+
+  /** Lo que armaría cada módulo si la contabilidad empezara en `fecha`; no escribe nada. */
+  vistaPrevia(fecha: string) {
+    return this.http.obtener<VistaPreviaDeAperturas>('/contabilidad/inicio/vista-previa-de-aperturas', { fecha });
+  }
+
+  /** Arma las aperturas de los módulos de un inicio que quedó sin ellas. */
+  armarAperturas() {
+    return this.http.crear<InicioContable>('/contabilidad/inicio/aperturas');
   }
 }
 

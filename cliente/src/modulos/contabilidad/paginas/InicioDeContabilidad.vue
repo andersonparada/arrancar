@@ -8,6 +8,8 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CamposDelInicio from '../componentes/CamposDelInicio.vue';
+import PanelDeAperturas from '../componentes/PanelDeAperturas.vue';
+import { usarAperturas } from '../composables/usar-aperturas';
 import { usarInicio } from '../composables/usar-inicio';
 import { VENTANAS_CONTABILIDAD } from '../textos';
 
@@ -15,6 +17,8 @@ const sesion = usarSesion();
 const i = usarInicio();
 const puedeEditar = computed(() => sesion.puede('contabilidad.inicio.editar'));
 const esNuevo = computed(() => i.datos.value.inicio === null);
+const inicioGuardado = computed(() => i.datos.value.inicio);
+const ap = usarAperturas(() => i.formulario.value.fecha, inicioGuardado, i.cargar);
 </script>
 
 <template>
@@ -61,5 +65,17 @@ const esNuevo = computed(() => i.datos.value.inicio === null);
         </div>
       </form>
     </TarjetaBase>
+    <PanelDeAperturas
+      v-if="!i.cargando.value && !i.fallo.value"
+      :vista="ap.vista.value"
+      :cargando="ap.cargando.value"
+      :fallo="ap.fallo.value"
+      :avisos="ap.avisosDeLaApertura.value"
+      :armada="!!inicioGuardado?.iniciadaEn"
+      :puede-armar="ap.puedeArmar.value"
+      :armando="ap.armando.value"
+      @armar="ap.armar"
+      @reintentar="ap.traer"
+    />
   </div>
 </template>
