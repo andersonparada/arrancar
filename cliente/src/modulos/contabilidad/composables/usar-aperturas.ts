@@ -99,7 +99,8 @@ function usarDecisiones(
   // Con la fecha del formulario sin guardar, la vista previa no es la de lo que se armaría: primero se guarda.
   const puedeArmar = computed(
     () =>
-      puedeArmarAperturas(inicio.value, sesion.puede('contabilidad.inicio.editar')) && inicio.value?.fecha === fecha(),
+      puedeArmarAperturas(inicio.value, sesion.puede('contabilidad.inicio.editar'), cargaCerrada.value) &&
+      inicio.value?.fecha === fecha(),
   );
   const esperaLaCarga = computed(() => aperturasEsperanLaCarga(inicio.value, cargaCerrada.value));
   return { avisosDeLaApertura, puedeArmar, esperaLaCarga };
