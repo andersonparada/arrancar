@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { Split } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { CAUSAS_DE_DIVISION } from '../../composables/divisiones/edicion-de-division';
+import { CAUSAS_DE_DIVISION, presentacionDeDivision } from '../../composables/divisiones/edicion-de-division';
 import type { Division } from '../../servicios/divisiones.api';
 
 /** Las divisiones del activo, de la más reciente a la más antigua, con el enlace al activo nuevo y cómo anularlas. */
-defineProps<{ divisiones: Division[] }>();
+defineProps<{ divisiones: Division[]; activoId: string }>();
 const emit = defineEmits<{ anular: [division: Division] }>();
 
 function detalles(division: Division): DetalleDeRegistro[] {
@@ -36,21 +37,26 @@ function detalles(division: Division): DetalleDeRegistro[] {
     <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="division in divisiones" :key="division.id">
         <TarjetaDeRegistro
-          :titulo="`Activo nuevo ${division.codigoDelActivoNuevo}`"
+          :titulo="presentacionDeDivision(division, activoId).titulo"
           :detalles="detalles(division)"
           permiso="activos-fijos.divisiones.anular"
           :insignia="division.estado === 'anulada' ? 'Anulada' : undefined"
           :class="{ 'opacity-60': division.estado === 'anulada' }"
-          :destino="
-            division.estado === 'vigente' && division.activoNuevoId
-              ? { name: 'activos-fijos.activos.ficha', params: { activoId: division.activoNuevoId } }
-              : undefined
-          "
           sin-editar
         >
           <template #acciones-extra>
+            <RouterLink
+              v-if="presentacionDeDivision(division, activoId).activoDelEnlace"
+              :to="{
+                name: 'activos-fijos.activos.ficha',
+                params: { activoId: presentacionDeDivision(division, activoId).activoDelEnlace },
+              }"
+              class="rounded-lg px-2 py-1 text-sm font-medium text-campo-700 hover:underline focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:text-campo-300"
+            >
+              {{ presentacionDeDivision(division, activoId).textoDelEnlace }}
+            </RouterLink>
             <BotonBase
-              v-if="division.estado === 'vigente'"
+              v-if="presentacionDeDivision(division, activoId).puedeOfrecerAnular"
               v-permiso="'activos-fijos.divisiones.anular'"
               variante="fantasma"
               pequeno

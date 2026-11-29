@@ -17,8 +17,12 @@ import {
   erroresDeDivision,
   erroresDeSeparacion,
   mensajeDeDivision,
+  fichaTrasAnular,
   mensajeDeSeparacion,
+  presentacionDeDivision,
 } from './edicion-de-division';
+
+import type { Division } from '../../servicios/divisiones.api';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -108,5 +112,36 @@ describe('cantidad en traslados y bajas', () => {
     expect(mensajeDeBaja('A-1 · Laptop', edicion, false)).toContain('las otras 8 siguen en uso');
     expect(datosDeBaja('a1', { ...edicion, cantidad: 10 }).cantidad).toBeUndefined();
     expect(erroresDeBaja({ ...edicion, cantidad: '99' }).cantidad).toContain('10 o menos');
+  });
+});
+
+describe('presentación de una división en la ficha', () => {
+  const division = {
+    activoOrigenId: 'o',
+    activoNuevoId: 'n',
+    codigoDelActivoNuevo: 'A-0002',
+    estado: 'vigente',
+  } as Division;
+
+  it('en el original ofrece anular y enlaza al activo nuevo, aunque esté vigente', () => {
+    const p = presentacionDeDivision(division, 'o');
+    expect(p).toMatchObject({ esOrigen: true, activoDelEnlace: 'n', puedeOfrecerAnular: true });
+    expect(p.titulo).toBe('Activo nuevo A-0002');
+  });
+
+  it('en el nuevo enlaza al original y también ofrece anular', () => {
+    const p = presentacionDeDivision(division, 'n');
+    expect(p).toMatchObject({ esOrigen: false, activoDelEnlace: 'o', puedeOfrecerAnular: true });
+    expect(p.textoDelEnlace).toBe('Ver el activo original');
+  });
+
+  it('anulada no ofrece anular ni enlaza al nuevo borrado', () => {
+    const anulada = { ...division, estado: 'anulada', activoNuevoId: null } as Division;
+    expect(presentacionDeDivision(anulada, 'o')).toMatchObject({ activoDelEnlace: null, puedeOfrecerAnular: false });
+  });
+
+  it('tras anular desde el nuevo va al original; desde el original recarga', () => {
+    expect(fichaTrasAnular(division, 'n')).toBe('o');
+    expect(fichaTrasAnular(division, 'o')).toBeNull();
   });
 });

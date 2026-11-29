@@ -119,3 +119,32 @@ export const CAUSAS_DE_DIVISION: Record<Division['causa'], string> = {
   baja: 'Baja parcial',
   inventario: 'Inventario',
 };
+
+/** Cómo se ve una división en la ficha de uno de sus dos activos, y a dónde lleva su enlace. */
+export interface PresentacionDeDivision {
+  /** `true` si la ficha es la del activo original; `false` si es la del activo nuevo. */
+  esOrigen: boolean;
+  titulo: string;
+  textoDelEnlace: string;
+  /** El otro activo de la división; `null` si el nuevo ya no existe (división anulada). */
+  activoDelEnlace: string | null;
+  /** Anular se ofrece solo en divisiones vigentes (el permiso lo revisa `v-permiso`; el servidor, las reglas). */
+  puedeOfrecerAnular: boolean;
+}
+
+export function presentacionDeDivision(division: Division, activoId: string): PresentacionDeDivision {
+  const esOrigen = division.activoOrigenId === activoId;
+  const vigente = division.estado === 'vigente';
+  return {
+    esOrigen,
+    titulo: esOrigen ? `Activo nuevo ${division.codigoDelActivoNuevo}` : 'Separado de otro activo',
+    textoDelEnlace: esOrigen ? `Ver activo nuevo ${division.codigoDelActivoNuevo}` : 'Ver el activo original',
+    activoDelEnlace: esOrigen ? division.activoNuevoId : division.activoOrigenId,
+    puedeOfrecerAnular: vigente,
+  };
+}
+
+/** A qué ficha ir después de anular: el activo nuevo desaparece, así que desde él se vuelve al original. */
+export function fichaTrasAnular(division: Division, activoId: string): string | null {
+  return division.activoNuevoId === activoId ? division.activoOrigenId : null;
+}

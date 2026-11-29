@@ -68,7 +68,11 @@ const pestana = ref('datos');
       <template v-if="pestana === 'datos'">
         <DatosDelRegistro :detalles="detalles" />
         <PanelDeSaldoInicial v-if="saldo" :saldo="saldo" />
-        <PanelDeDivisiones :divisiones="registro.divisiones" @anular="acciones.anulacionDeDivision.pedir" />
+        <PanelDeDivisiones
+          :divisiones="registro.divisiones"
+          :activo-id="registro.id"
+          @anular="acciones.anulacionDeDivision.pedir"
+        />
         <HistorialDeUbicacion :traslados="registro.traslados" @anular="acciones.anularTraslado" />
       </template>
       <PanelDeDepreciacion
