@@ -130,14 +130,6 @@ describe('informar una retención', () => {
     expect(resultado.documentoId).toBe(debito.id);
   });
 
-  it('con el control de períodos encendido no se informa sobre un mes declarado', async () => {
-    const factura = (await e.registrar.ejecutar(e.operador, solicitudDeVenta({ lineas: [LINEA_GRANDE] }))).documento;
-    e.control.declarados.add('2026-03-01');
-    e.control.bloquea = true;
-
-    await expect(e.informar.ejecutar(e.operador, informada(factura.id))).rejects.toThrow(PeriodoDeclarado);
-  });
-
   it('un saldo inicial no lleva documento: pide cliente, referencia y fecha, y nace con origen saldo_inicial', async () => {
     const datos = { regla: 'iva_otro_agente' as const, base: '1200.00', monto: '180.00' };
 
@@ -225,6 +217,7 @@ describe('ajustar y anular', () => {
   it('cambiar el período exige un mes sin declarar de origen y de destino, y audita `corregir`', async () => {
     const factura = await facturaConRetencion(e);
     const { id } = unicaRetencionDe(e, factura.id);
+    e.retenciones.guardadas.get(id)!.regla = 'isr_opcional_simplificado';
     const cambiar = (periodo: string) =>
       e.cambiarPeriodo.ejecutar(e.operador, { retencionId: id, periodo, motivo: 'Mes correcto' });
     e.control.bloquea = true;

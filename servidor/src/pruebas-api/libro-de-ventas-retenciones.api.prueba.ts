@@ -118,7 +118,7 @@ describe('nota de crédito', () => {
 
     expect(ajustada).toMatchObject({
       monto: '90.00',
-      montoPropuesto: '90.00',
+      montoPropuesto: '180.00',
       motivoDelAjuste: 'Ajuste por la nota de crédito NC-1',
     });
     expect(restaurada).toMatchObject({ monto: '180.00', motivoDelAjuste: null });

@@ -5,6 +5,7 @@ import {
   MOTIVO_DE_LAS_NOTAS_VIGENTES,
   type CambioPorNotaDeCredito,
 } from '../../../dominio/retenciones/ajuste-por-nota-de-credito.js';
+import { periodoQueBloquea } from '../../../dominio/retenciones/periodo-de-aplicacion.js';
 import { RetencionAplicada, RetencionConConstancia } from '../../../dominio/retenciones/errores-de-retenciones.js';
 import {
   esDeFacturaEspecial,
@@ -98,13 +99,15 @@ export class RetencionesDeLasBajas {
       motivo,
     });
     const avisos = [...resultado.avisos];
+    const motivoDeAuditoria = factura.totalDeNotasDeCredito > 0 ? motivo : 'Se quitó el ajuste por notas de crédito';
     for (const cambio of resultado.cambios) {
       const anterior = deLaFactura.find((retencion) => retencion.id === cambio.retencionId)!;
-      if (await this.estaDeclarado(anterior.periodoDeAplicacion)) {
-        avisos.push(avisoDeRetencionDeUnPeriodoDeclarado(anterior.periodoDeAplicacion));
+      const periodo = periodoQueBloquea(anterior);
+      if (periodo !== null && (await this.estaDeclarado(periodo))) {
+        avisos.push(avisoDeRetencionDeUnPeriodoDeclarado(periodo));
         continue;
       }
-      await this.aplicar(cambio, anterior);
+      await this.aplicar(cambio, anterior, motivoDeAuditoria);
     }
     return avisos;
   }
@@ -121,17 +124,17 @@ export class RetencionesDeLasBajas {
   }
 
   /** Deja la auditoría `ajustar` con la retención como estaba y le pone el monto proporcional. */
-  private async aplicar(cambio: CambioPorNotaDeCredito, anterior: RetencionRecibida): Promise<void> {
+  private async aplicar(cambio: CambioPorNotaDeCredito, anterior: RetencionRecibida, motivo: string): Promise<void> {
     await this.dependencias.auditoria.registrar({
       recurso: 'libro-de-ventas.retenciones',
       registroId: anterior.id,
       accion: 'ajustar',
       anterior: retencionADto(anterior),
-      motivo: cambio.motivoDelAjuste ?? 'Se quitó el ajuste por notas de crédito',
+      motivo,
     });
     await this.dependencias.retenciones.cambiarMonto(anterior.id, {
       monto: cambio.monto,
-      montoPropuesto: cambio.monto,
+      montoPropuesto: anterior.montoPropuesto,
       montoAntesDeNotas: anterior.montoAntesDeNotas,
       motivoDelAjuste: cambio.motivoDelAjuste,
     });

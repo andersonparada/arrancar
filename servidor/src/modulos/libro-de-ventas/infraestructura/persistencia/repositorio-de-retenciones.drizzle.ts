@@ -38,12 +38,21 @@ export class RepositorioDeRetencionesDrizzle implements RepositorioDeRetenciones
   }
 
   async delDocumento(documentoId: string, bloquear: boolean): Promise<RetencionRecibida[]> {
+    // Se bloquea por id, el mismo orden de `buscarVarias`, para que dos transacciones no se esperen en cruz.
+    if (bloquear) {
+      await transaccionEnCurso()
+        .select({ id: tabla.id })
+        .from(tabla)
+        .where(eq(tabla.documentoId, documentoId))
+        .orderBy(asc(tabla.id))
+        .for('update');
+    }
     const consulta = transaccionEnCurso()
       .select()
       .from(tabla)
       .where(eq(tabla.documentoId, documentoId))
       .orderBy(asc(tabla.creadoEn), desc(tabla.impuesto), asc(tabla.regla), asc(tabla.id));
-    return (bloquear ? await consulta.for('update') : await consulta).map(retencionDeFila);
+    return (await consulta).map(retencionDeFila);
   }
 
   async deLaConstancia(constanciaId: string): Promise<RetencionRecibida[]> {

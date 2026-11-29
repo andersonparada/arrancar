@@ -11,10 +11,10 @@ import {
 import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
 import { retencionADto, type ResultadoConAvisosDto, type RetencionRecibidaDto } from '../../dto/retenciones.dto.js';
 import type { SolicitudDeAjusteDeRetencion } from '../../dto/solicitud-de-retenciones.js';
-import { revisarElPeriodo } from '../documentos/guardia-del-periodo.js';
 import {
   RECURSO_DE_RETENCIONES,
   retencionBloqueada,
+  revisarElPeriodoDeLaRetencion,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
 
@@ -64,11 +64,12 @@ export class AjustarRetencion {
 
   private async ajustar(solicitud: SolicitudDeAjusteDeRetencion) {
     const { retenciones, auditoria, control } = this.dependencias;
+    const factura = await this.facturaBloqueadaPrimero(solicitud.retencionId);
     const retencion = await retencionBloqueada(retenciones, solicitud.retencionId);
     exigirModificable(retencion);
     const motivo = motivoValido(solicitud.motivo);
     const monto = montoDentroDeLaBase(solicitud.monto, retencion);
-    const avisos = await revisarElPeriodo(control, retencion.periodoDeAplicacion);
+    const avisos = await revisarElPeriodoDeLaRetencion(control, retencion);
     await auditoria.registrar({
       recurso: RECURSO_DE_RETENCIONES,
       registroId: retencion.id,
@@ -79,21 +80,34 @@ export class AjustarRetencion {
     const cambio = {
       monto,
       montoPropuesto: retencion.montoPropuesto,
-      montoAntesDeNotas: await this.montoSinNotas(retencion, monto),
+      montoAntesDeNotas: montoSinNotas(retencion, monto, factura),
       motivoDelAjuste: motivo,
     };
     await retenciones.cambiarMonto(retencion.id, cambio);
     return { resultado: retencionADto({ ...retencion, ...cambio }), avisos };
   }
 
-  /** El monto de partida de las notas de crédito (§5.7): el ajustado ya viene rebajado por las notas vigentes. */
-  private async montoSinNotas(retencion: RetencionRecibida, monto: number): Promise<number> {
-    if (!retencion.documentoId) return monto;
-    const factura = await this.dependencias.repositorio.facturaConNotas(retencion.documentoId, true);
-    if (!factura) return monto;
-    return montoEquivalenteSinNotas(monto, retencion.base, {
-      total: factura.total,
-      notasDeCredito: factura.totalDeNotasDeCredito,
-    });
+  /**
+   * La factura de la retención con su fila bloqueada **antes** que la retención: es el orden de quien registra o anula
+   * una nota de crédito (factura y luego retenciones); al revés habría interbloqueo.
+   */
+  private async facturaBloqueadaPrimero(retencionId: string) {
+    const { retenciones, repositorio } = this.dependencias;
+    const sinBloquear = await retenciones.buscar(retencionId, false);
+    if (!sinBloquear?.documentoId) return null;
+    return repositorio.facturaConNotas(sinBloquear.documentoId, true);
   }
+}
+
+/** El monto de partida de las notas de crédito (§5.7): el ajustado ya viene rebajado por las notas vigentes. */
+function montoSinNotas(
+  retencion: RetencionRecibida,
+  monto: number,
+  factura: { total: number; totalDeNotasDeCredito: number } | null,
+): number {
+  if (!factura) return monto;
+  return montoEquivalenteSinNotas(monto, retencion.base, {
+    total: factura.total,
+    notasDeCredito: factura.totalDeNotasDeCredito,
+  });
 }

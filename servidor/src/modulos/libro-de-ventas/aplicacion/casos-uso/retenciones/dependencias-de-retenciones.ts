@@ -3,7 +3,9 @@ import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacio
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { periodoQueBloquea } from '../../../dominio/retenciones/periodo-de-aplicacion.js';
 import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
+import { revisarElPeriodo } from '../documentos/guardia-del-periodo.js';
 import type {
   CatalogosParaDocumentos,
   ControlDePeriodosParaVentas,
@@ -48,4 +50,18 @@ export async function retencionBloqueada(
   const retencion = await retenciones.buscar(retencionId, true);
   if (!retencion) throw new RecursoNoEncontrado('La retención');
   return retencion;
+}
+
+/**
+ * Revisa el período de una retención con la guardia de períodos declarados; la de IVA de un agente sin constancia no
+ * tiene mes que revisar (se aplica en el de su constancia).
+ * @returns los avisos del período.
+ * @throws PeriodoDeclarado
+ */
+export async function revisarElPeriodoDeLaRetencion(
+  control: ControlDePeriodosParaVentas,
+  retencion: RetencionRecibida,
+): Promise<string[]> {
+  const periodo = periodoQueBloquea(retencion);
+  return periodo === null ? [] : revisarElPeriodo(control, periodo);
 }

@@ -8,6 +8,7 @@ import { motivoValido } from './ajustar-retencion.js';
 import {
   RECURSO_DE_RETENCIONES,
   retencionBloqueada,
+  revisarElPeriodoDeLaRetencion,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
 
@@ -34,7 +35,7 @@ export class CambiarPeriodoDeAplicacion {
     const periodo = periodoEscogido(solicitud.periodo);
     const motivo = motivoValido(solicitud.motivo);
     const avisos = [
-      ...(await revisarElPeriodo(control, retencion.periodoDeAplicacion)),
+      ...(await revisarElPeriodoDeLaRetencion(control, retencion)),
       ...(await revisarElPeriodo(control, periodo)),
     ];
     await auditoria.registrar({

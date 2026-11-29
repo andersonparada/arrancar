@@ -1,4 +1,5 @@
 import { dividirRedondeando } from '../aritmetica-fiscal.js';
+import { motivoConNotas, motivoSinNotas } from './motivo-del-ajuste-por-notas.js';
 import { esDeFacturaEspecial } from './reglas-de-retencion.js';
 import type { RetencionRecibida } from './retencion-recibida.js';
 
@@ -61,7 +62,10 @@ export function ajustarPorNotasDeCredito(
   const cambios: CambioPorNotaDeCredito[] = [];
   for (const retencion of retenciones.filter(sePuedeAjustar)) {
     const monto = montoProporcional(retencion.montoAntesDeNotas, factura);
-    const motivoDelAjuste = factura.notasDeCredito > 0 ? factura.motivo : null;
+    const motivoDelAjuste =
+      factura.notasDeCredito > 0
+        ? motivoConNotas(factura.motivo, retencion.motivoDelAjuste)
+        : motivoSinNotas(retencion, monto);
     if (monto === retencion.monto && motivoDelAjuste === retencion.motivoDelAjuste) continue;
     cambios.push({ retencionId: retencion.id, monto, motivoDelAjuste });
   }

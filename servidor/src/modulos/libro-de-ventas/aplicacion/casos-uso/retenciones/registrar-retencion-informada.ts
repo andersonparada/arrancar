@@ -14,6 +14,7 @@ import {
 } from '../../../dominio/retenciones/errores-de-retenciones.js';
 import {
   REGLAS_INFORMABLES,
+  seAplicaEnElMesDeLaConstancia,
   TIPOS_QUE_ADMITEN_RETENCION_INFORMADA,
   type ReglaDeRetencion,
 } from '../../../dominio/retenciones/reglas-de-retencion.js';
@@ -79,7 +80,9 @@ export class RegistrarRetencionInformada {
     const montos = montosValidos(solicitud);
     const destino = await this.destinoDe(solicitud);
     const periodo = primerDiaDelMes(destino.fecha);
-    const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, periodo);
+    const avisosDelPeriodo = seAplicaEnElMesDeLaConstancia(solicitud.regla)
+      ? []
+      : await revisarElPeriodo(this.dependencias.control, periodo);
     const regimen = await this.regimenDelMes(operador, periodo);
     await this.exigirQueNoEsteRepetida(destino.documentoId, solicitud.regla);
     const valoracion = valorarRetencionInformada(solicitud.regla, regimen);

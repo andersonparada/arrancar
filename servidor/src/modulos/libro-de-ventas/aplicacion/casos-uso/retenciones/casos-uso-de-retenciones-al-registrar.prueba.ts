@@ -137,7 +137,7 @@ describe('ajuste proporcional por nota de crédito', () => {
 
     expect(unicaRetencionDe(e, factura.id)).toMatchObject({
       monto: 9_000,
-      montoPropuesto: 9_000,
+      montoPropuesto: 18_000,
       montoAntesDeNotas: 18_000,
       motivoDelAjuste: 'Ajuste por la nota de crédito N-1',
     });
@@ -185,8 +185,18 @@ describe('ajuste proporcional por nota de crédito', () => {
     expect(unicaRetencionDe(e, factura.id).monto).toBe(2_500);
   });
 
-  it('una retención de un período declarado no se ajusta por la nota: queda igual y se avisa', async () => {
+  it('el IVA de un agente sin constancia se ajusta por la nota aunque el mes de la factura esté declarado', async () => {
     const factura = await facturaConRetencion(e);
+    e.control.declarados.add('2026-03-01');
+
+    await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00'));
+
+    expect(unicaRetencionDe(e, factura.id)).toMatchObject({ monto: 9_000, montoPropuesto: 18_000 });
+  });
+
+  it('una retención del ISR de un período declarado no se ajusta por la nota: queda igual y se avisa', async () => {
+    const factura = await facturaConRetencion(e);
+    e.retenciones.guardadas.get(unicaRetencionDe(e, factura.id).id)!.regla = 'isr_opcional_simplificado';
     e.control.declarados.add('2026-03-01');
 
     const { avisos } = await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00'));
@@ -194,6 +204,30 @@ describe('ajuste proporcional por nota de crédito', () => {
     expect(unicaRetencionDe(e, factura.id)).toMatchObject({ monto: 18_000, motivoDelAjuste: null });
     expect(avisos.join(' ')).toContain('2026-03');
     expect(e.auditoria.acciones()).toEqual([]);
+  });
+
+  it('conserva el monto propuesto y el ajuste a mano: al quitar las notas vuelve a su monto con el motivo manual', async () => {
+    const factura = await facturaConRetencion(e);
+    const { id } = unicaRetencionDe(e, factura.id);
+    await e.ajustarRetencion.ejecutar(e.operador, {
+      retencionId: id,
+      monto: '150.00',
+      motivo: 'el cliente retuvo menos',
+    });
+
+    const nota = await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00'));
+    expect(unicaRetencionDe(e, factura.id)).toMatchObject({
+      monto: 7_500,
+      montoPropuesto: 18_000,
+      motivoDelAjuste: 'Ajuste por la nota de crédito N-1 | el cliente retuvo menos',
+    });
+
+    await e.anular.ejecutar(e.operador, { documentoId: nota.documento.id, causa: 'error_de_captura', motivo: 'x' });
+    expect(unicaRetencionDe(e, factura.id)).toMatchObject({
+      monto: 15_000,
+      montoPropuesto: 18_000,
+      motivoDelAjuste: 'el cliente retuvo menos',
+    });
   });
 
   it('al anular la nota la retención vuelve a su monto; con otra nota vigente, se recalcula con ella', async () => {

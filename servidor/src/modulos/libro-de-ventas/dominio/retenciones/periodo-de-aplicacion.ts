@@ -29,3 +29,17 @@ export function periodoEscogido(fecha: string): string {
   if (!MES_VALIDO.test(fecha)) throw new PeriodoDeAplicacionInvalido('Escoja un mes válido (AAAA-MM-DD).');
   return primerDiaDelMes(fecha);
 }
+
+/**
+ * El mes que cuenta para bloquear un cambio sobre la retención: el de su período de aplicación, salvo en las de IVA de un
+ * agente que aún no tienen constancia, cuyo mes de la factura es solo con el que nacen (se aplican en el mes de la
+ * constancia, V-2). Para esas no hay mes que bloquee.
+ */
+export function periodoQueBloquea(retencion: {
+  regla: ReglaDeRetencion;
+  constanciaId: string | null;
+  periodoDeAplicacion: string;
+}): string | null {
+  if (retencion.constanciaId === null && seAplicaEnElMesDeLaConstancia(retencion.regla)) return null;
+  return retencion.periodoDeAplicacion;
+}

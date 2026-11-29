@@ -8,11 +8,11 @@ import {
 import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
 import { retencionADto, type RetencionRecibidaDto } from '../../dto/retenciones.dto.js';
 import type { SolicitudDeBajaDeRetencion } from '../../dto/solicitud-de-retenciones.js';
-import { revisarElPeriodo } from '../documentos/guardia-del-periodo.js';
 import { motivoValido } from './ajustar-retencion.js';
 import {
   RECURSO_DE_RETENCIONES,
   retencionBloqueada,
+  revisarElPeriodoDeLaRetencion,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
 
@@ -42,7 +42,7 @@ export class AnularRetencion {
     if (retencion.constanciaId !== null) throw new RetencionConConstancia();
     if (retencion.descontadaEn !== null) throw new RetencionAplicada();
     const motivo = motivoValido(solicitud.motivo);
-    const avisos = await revisarElPeriodo(control, retencion.periodoDeAplicacion);
+    const avisos = await revisarElPeriodoDeLaRetencion(control, retencion);
     await this.avisarALaCartera(operador, retencion, motivo);
     await retenciones.anular(retencion.id, { anuladoPor: operador.usuarioId, motivo });
     await auditoria.registrar({
