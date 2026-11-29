@@ -9,6 +9,8 @@ import type { ActivoDeBajaDto, BajaDto, ComponenteDeBajaDto } from './baja.dto.j
 export interface ContextoDeBajaDto {
   activo: ActivoDeBajaDto;
   componentes: ComponenteDeBajaDto[];
+  /** Cuántos de los demás bienes del acto son componentes de este activo (sus hijos): el aviso solo habla de ellos. */
+  hijos: number;
   /** Todas las bajas del acto (vigentes o anuladas según la de este DTO), con la propia dentro. */
   delActo: PropiedadesDeBaja[];
   incisoFiscal: DatosParaLosAvisos['incisoFiscal'];
@@ -79,7 +81,7 @@ function avisosDe(baja: PropiedadesDeBaja, contexto: ContextoDeBajaDto): BajaDto
     regimenDeIsr: contexto.regimenDeIsr,
     esDeControl: contexto.esDeControl,
     origenDelCostoFiscal: baja.costoFiscalDeLaVenta?.origen ?? null,
-    componentes: contexto.componentes.length,
+    componentes: contexto.hijos,
     incisoFiscal: contexto.incisoFiscal,
     tipoDePersona: contexto.tipoDePersona,
     resultadoFiscalCentavos: baja.resultadoFiscalCentavos,

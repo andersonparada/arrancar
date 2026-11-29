@@ -15,9 +15,14 @@ import { clases } from './clases.tablas.js';
 type FilaDeBaja = typeof bajas.$inferSelect;
 
 /** Los demás bienes del acto (el principal y sus componentes, sin el propio): los que se dieron de baja con el activo. */
-async function componentesDe(baja: FilaDeBaja): Promise<ComponenteDeBajaDto[]> {
+async function componentesDe(baja: FilaDeBaja): Promise<Array<ComponenteDeBajaDto & { padreId: string | null }>> {
   return transaccionEnCurso()
-    .select({ activoId: activos.id, codigo: activos.codigo, descripcion: activos.descripcion })
+    .select({
+      activoId: activos.id,
+      codigo: activos.codigo,
+      descripcion: activos.descripcion,
+      padreId: activos.activoPadreId,
+    })
     .from(bajas)
     .innerJoin(activos, eq(activos.id, bajas.activoId))
     .where(
@@ -72,13 +77,15 @@ export class ConsultasBajasDrizzle implements ConsultasBajas {
       .where(donde);
     if (!fila) return null;
     const { activo, baja } = fila;
+    const demas = await componentesDe(baja);
     return bajaADto(await conDocumentosDelActo(baja), {
       activo: {
         ...{ id: activo.id, codigo: activo.codigo, descripcion: activo.descripcion, cantidad: activo.cantidad },
         ...{ marca: activo.marca, modelo: activo.modelo, numeroDeSerie: activo.numeroDeSerie, placa: activo.placa },
         claseNombre: fila.claseNombre,
       },
-      componentes: await componentesDe(baja),
+      componentes: demas.map(({ padreId: _padre, ...resto }) => resto),
+      hijos: demas.filter((otro) => otro.padreId === activo.id).length,
       delActo: await delActoDe(baja),
       incisoFiscal: fila.incisoFiscal,
       ...(await datosFiscalesEn(baja.fecha)),

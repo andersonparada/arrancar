@@ -3,7 +3,7 @@ import { bajaADto } from '../aplicacion/dto/baja-a-dto.js';
 import type { BajaDto } from '../aplicacion/dto/baja.dto.js';
 import type { ConsultasBajas } from '../aplicacion/puertos/consultas-bajas.js';
 import type { RepositorioBajas } from '../aplicacion/puertos/repositorio-bajas.js';
-import type { Baja, BajaId } from '../dominio/baja.js';
+import type { Baja, BajaId, PropiedadesDeBaja } from '../dominio/baja.js';
 import type { DatosFiscalesDeLaVenta } from '../dominio/costo-fiscal-de-control.js';
 import type { LectorDeDatosFiscales } from '../aplicacion/puertos/lector-de-datos-fiscales.js';
 import type { IncisoFiscal } from '../dominio/incisos-fiscales.js';
@@ -75,21 +75,29 @@ export class BajasEnMemoria implements RepositorioBajas, ConsultasBajas {
     return baja ? this.aDto(baja) : null;
   }
 
+  /** Los demás bienes del acto, del mismo estado que la baja. */
+  private demasDelActo(propiedades: PropiedadesDeBaja, delActo: readonly Baja[]) {
+    return delActo.flatMap((otra) => {
+      const otro = this.activos.registros.get(otra.instantanea().activoId)!.instantanea();
+      const delMismoEstado = otra.instantanea().estado === propiedades.estado;
+      return otro.id.valor !== propiedades.activoId && delMismoEstado ? [otro] : [];
+    });
+  }
+
   private async aDto(baja: Baja): Promise<BajaDto> {
     const propiedades = baja.instantanea();
     const activo = this.activos.registros.get(propiedades.activoId)!.instantanea();
     const delActo = await this.delActo(propiedades);
-    const componentes = delActo.flatMap((otra) => {
-      const hijo = this.activos.registros.get(otra.instantanea().activoId)!.instantanea();
-      const esHijo = hijo.activoPadreId === propiedades.activoId && otra.instantanea().estado === propiedades.estado;
-      return esHijo ? [{ activoId: hijo.id.valor, codigo: hijo.codigo, descripcion: hijo.descripcion }] : [];
-    });
+    const demas = this.demasDelActo(propiedades, delActo);
+    const componentes = demas.map((o) => ({ activoId: o.id.valor, codigo: o.codigo, descripcion: o.descripcion }));
+    const hijos = demas.filter((o) => o.activoPadreId === propiedades.activoId).length;
     const { acta, denunciaArchivoId } = (await this.portadoraDeDocumentos(baja)).instantanea();
     return bajaADto(
       { ...propiedades, acta, denunciaArchivoId },
       {
         activo: { ...activo, id: activo.id.valor, claseNombre: 'Clase de prueba' },
         componentes,
+        hijos,
         delActo: delActo.map((otra) => otra.instantanea()).filter((otra) => otra.estado === propiedades.estado),
         incisoFiscal: this.incisoFiscal,
         ...this.datosFiscales,
