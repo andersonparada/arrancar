@@ -59,8 +59,9 @@ export class MetodoConReversion implements MetodoDeDiferencial {
 /** Se reversa el no realizado del cierre anterior (valor original de lo que había contra su valor al tipo de inicio). */
 function reversionDelCierreAnterior(entrada: EntradaDeCalculo, originalAlInicio: number): number {
   const { partida } = entrada;
-  if (nacioEnElMes(entrada) || partida.saldoAlInicioCentavos === 0) return 0;
-  const valorAlInicio = tipoDeInicio(entrada).aQuetzales(partida.saldoAlInicioCentavos);
+  if (nacioEnElMes(entrada)) return 0;
+  const valorAlInicio =
+    partida.saldoAlInicioCentavos === 0 ? 0 : tipoDeInicio(entrada).aQuetzales(partida.saldoAlInicioCentavos);
   return -efectoDe(partida.sentido, originalAlInicio, valorAlInicio);
 }
 

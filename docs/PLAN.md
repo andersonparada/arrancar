@@ -5294,3 +5294,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   vigente hoy es de una fecha posterior a la del tipo usado (`revisarOperacion` recibe fecha y tipo; sin vigente no se marca
   nada); así un pago de sábado con el tipo del viernes ya no sale por revisar. Diseño §8.6 ajustado. Pendiente: el cliente
   (MM-D2) debe mostrar la columna de reversión con el método C.
+- **2026-11-29 — MM-D1, corrección en cuentas bancarias con C.** La reversión del no realizado del cierre anterior se calculaba como cero con saldo cero al inicio aunque el costo histórico dejara residuo (se contaba dos veces); ahora se calcula siempre salvo que la cuenta nazca en el mes (con saldo cero el valor al inicio es 0). Prueba de invariantes de fondos B = C con meses en saldo cero.
