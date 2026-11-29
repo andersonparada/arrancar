@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, lt, max, ne, notExists, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, exists, gte, inArray, lt, max, ne, notExists, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDelCuadre, ResumenDeLaCarga } from '../../aplicacion/puertos/puertos-del-cuadre.js';
@@ -72,6 +72,21 @@ const autorizacionEnLaBandeja = () =>
       and(eq(dteEmitidos.empresaId, documentos.empresaId), eq(dteEmitidos.autorizacionFel, documentos.autorizacionFel)),
     );
 
+/** Un documento anulado en el libro que es el registro del DTE de la consulta de afuera (la SAT lo tiene vigente). */
+const registradoYAnuladoEnElLibro = () =>
+  exists(
+    transaccionEnCurso()
+      .select({ uno: sql`1` })
+      .from(documentos)
+      .where(
+        and(
+          eq(documentos.id, dteEmitidos.documentoId),
+          eq(documentos.empresaId, dteEmitidos.empresaId),
+          eq(documentos.estado, 'anulado'),
+        ),
+      ),
+  );
+
 /** El cuadre SAT contra libro: compara la bandeja de DTE emitidos con los documentos del mes. RLS limita a la empresa. */
 export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
   async resumenDeLaCarga(periodo: string): Promise<ResumenDeLaCarga> {
@@ -91,7 +106,7 @@ export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
         and(
           delMes(periodo),
           eq(dteEmitidos.estadoSat, 'vigente'),
-          inArray(dteEmitidos.estado, ['pendiente', 'descartado']),
+          or(inArray(dteEmitidos.estado, ['pendiente', 'descartado']), registradoYAnuladoEnElLibro()),
         ),
       )
       .orderBy(asc(dteEmitidos.fechaEmision), asc(dteEmitidos.tipoDte), asc(dteEmitidos.serie), asc(dteEmitidos.numero))
@@ -122,6 +137,8 @@ export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
         and(
           eq(documentos.periodo, periodo),
           eq(documentos.estado, 'vigente'),
+          // La bandeja solo recibe quetzales: un DTE en moneda extranjera no se puede comparar (revisar con el primer cliente).
+          eq(documentos.moneda, 'GTQ'),
           sql`${documentos.autorizacionFel} is not null`,
           ne(documentos.tipo, 'factura_especial_recibida'),
           notExists(autorizacionEnLaBandeja()),

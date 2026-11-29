@@ -5367,3 +5367,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   definitivo (como L4 en compras). Pantalla «Cuadre con la SAT» (menú de reportes). El mapa de columnas del archivo sigue
   siendo supuesto: **revisar con el primer cliente**. Pendiente: que el cuadre también liste lo anulado en el libro por
   la SAT pero vigente en el archivo (el diseño no lo pide) y ofrecer ahí el enlace a la bandeja cuando exista LV-4c.
+- **2026-11-29 — LV-5b, correcciones del cuadre.** `sinRegistrar` también lista el DTE vigente en la SAT cuyo registro
+  del libro está anulado (p. ej. «Anulado por el emisor (SAT o talonario)» sin que la SAT lo haya anulado): ya no da
+  «cuadra». `documentosSinDte` excluye los documentos en moneda extranjera (la bandeja solo recibe quetzales; avisarlos
+  aparte queda pendiente). Pruebas de API para ambos. Revisar con el primer cliente.

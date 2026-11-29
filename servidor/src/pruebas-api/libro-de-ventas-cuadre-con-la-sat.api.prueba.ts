@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { HOY, primerDiaDelMes } from './soporte/escenario-de-documentos.js';
+import { consultar, HOY, primerDiaDelMes } from './soporte/escenario-de-documentos.js';
 import {
   filaDeEmitidos,
   listarEmitidos,
@@ -150,6 +150,53 @@ describe('el cuadre del mes', () => {
 
     expect(cuerpo).toMatchObject({ hayCarga: true, importacionNoDefinitiva: true, ultimaImportacion: HOY });
     expect(cuerpo.avisos[0]).toContain('antes del vencimiento de la declaración');
+  });
+});
+
+describe('casos que el cuadre no debe dejar pasar', () => {
+  const MES_B = primerDiaDelMes(-4);
+  const PERIODO_B = MES_B.slice(0, 7);
+  const fechaB = `${diaDe(MES_B)}T10:15:30.123-06:00`;
+
+  it('un DTE vigente en la SAT cuyo registro se anuló en el libro sigue sin registrar', async () => {
+    const fila = filaDeEmitidos({ 'Fecha de emisión': fechaB, Serie: 'ANU', 'Número del DTE': '5' });
+    const subida = await subirEmitidos(propietario(), xlsDeEmitidos([fila]));
+    loteInicial = subida.cuerpo.lote.id;
+    const documentoId = await registrarDeLaBandeja(fila);
+    const baja = await propietario().post(`${RUTA_DOCUMENTOS_DE_VENTA}/${documentoId}/anular`, {
+      causa: 'fel_anulada_en_la_sat',
+      motivo: 'Anulado por el emisor (SAT o talonario)',
+      fechaDeAnulacion: diaDe(MES_B),
+    });
+    expect(baja.estado, JSON.stringify(baja.cuerpo)).toBe(200);
+
+    const { cuerpo } = await del(PERIODO_B);
+
+    expect(cuerpo.cuadra).toBe(false);
+    expect(cuerpo.sinRegistrar.filas.map((f: any) => f.autorizacionFel)).toEqual([autorizacion(fila)]);
+  });
+
+  it('un documento en moneda extranjera no se lista como algo que la SAT no tiene', async () => {
+    const mes = primerDiaDelMes(-5);
+    await subirEmitidos(
+      propietario(),
+      xlsDeEmitidos([filaDeEmitidos({ 'Fecha de emisión': `${diaDe(mes)}T10:15:30.123-06:00`, Serie: 'MON' })]),
+    );
+    const id = await registrarAMano({
+      fechaEmision: diaDe(mes),
+      tipoDte: 'FACT',
+      serie: 'USD',
+      numero: '10',
+      autorizacionFel: 'aaaaaaaa-1111-4222-8333-444444444444',
+    });
+    await consultar(
+      "update libro_de_ventas.documentos set moneda = 'USD', tipo_de_cambio = 7.8, fecha_del_tipo_de_cambio = fecha_emision, total_en_moneda = round(total / 7.8, 2) where id = $1",
+      [id],
+    );
+
+    const { cuerpo } = await del(mes.slice(0, 7));
+
+    expect(cuerpo.sinDte.filas.map((f: any) => f.id)).not.toContain(id);
   });
 });
 
