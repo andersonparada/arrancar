@@ -147,6 +147,14 @@ describe('reconocer la deuda', () => {
     expect(aviso.cuerpo.avisos).toHaveLength(1);
     expect(aviso.cuerpo.avisos[0]).toContain('NIT');
     expect(conNitRespuesta.cuerpo.avisos).toEqual([]);
+    const { proveedorId: consumidorFinal } = await registrarProveedor(e.mundo.escenario.cuenta, 'Consumidor Final', {
+      nit: 'CF',
+    });
+    const conCf = await reconocer(e, (await chequeAnulado(e, '30000.00')).movimientoId, {
+      ...sinNit,
+      proveedorId: consumidorFinal,
+    });
+    expect(conCf.cuerpo.avisos).toHaveLength(1);
     expect(chico.cuerpo.avisos).toEqual([]);
   });
 
