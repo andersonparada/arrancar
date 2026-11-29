@@ -5435,3 +5435,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mantiene en tránsito los fletes ya repartidos. La rotación de quien no ve todas las bodegas se limita a las bodegas que ve
   (unión con `inventarios.bodegas`), para que un traslado recibido no reste lo que salió de la bodega ajena. Pruebas en
   `inventarios-reportes-en-transito` e `inventarios-reportes-aislamiento`.
+- **2026-11-29 — INV-13, apertura del Libro de inventarios.** Los saldos iniciales llevan la fecha del día anterior al inicio,
+  así que la apertura de un año los toma por la fecha más un día (con inicio el 1 de enero salían vacíos). Si la apertura
+  queda sin renglones, el detalle lo avisa. Prueba en `inventarios-reportes.api.prueba.ts` con inicio el 2025-01-01.

@@ -42,6 +42,7 @@ const consultaDeTransito = (fin: string): SQL => sql`
  * solo los usan casos de uso que ya comprobaron que quien pide el reporte ve todas las bodegas.
  */
 export class LecturasDeLibroYSemestralDrizzle implements LecturasDeLibroYSemestral {
+  /** El saldo inicial lleva la fecha del día anterior al inicio: pertenece al año del día siguiente a su fecha. */
   async saldosInicialesDelAnio(anio: number): Promise<SaldoInicialDelAnio[]> {
     const { rows } = await transaccionEnCurso().execute<{
       codigo: string;
@@ -54,7 +55,7 @@ export class LecturasDeLibroYSemestralDrizzle implements LecturasDeLibroYSemestr
       from inventarios.movimientos m
       join inventarios.documentos d on d.id = m.documento_id
       join inventarios.articulos a on a.id = m.articulo_id
-      where m.vigente and d.clase = 'saldo_inicial' and d.estado = 'vigente' and extract(year from m.fecha) = ${anio}
+      where m.vigente and d.clase = 'saldo_inicial' and d.estado = 'vigente' and extract(year from m.fecha + 1) = ${anio}
       group by a.id, a.codigo, a.nombre, a.tipo_de_inventario
       having sum(m.cantidad) > 0
       order by a.codigo`);

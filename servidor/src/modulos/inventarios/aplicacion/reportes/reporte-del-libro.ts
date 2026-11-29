@@ -48,6 +48,14 @@ const filaDelArticulo = (articulo: ArticuloDelCierre, grupo: string): FilaDeRepo
     grupo,
   );
 
+/** Una apertura sin renglones puede ser una carga inicial pendiente o un año anterior sin cerrar: se avisa. */
+const avisosDeApertura = (articulos: readonly ArticuloDelCierre[]): string[] =>
+  articulos.length > 0
+    ? []
+    : [
+        'La apertura del año no tiene renglones: revise los saldos iniciales o el cierre de diciembre del año anterior.',
+      ];
+
 const suma = (articulos: readonly ArticuloDelCierre[]): bigint => articulos.reduce((total, a) => total + a.valor, 0n);
 
 /** El detalle de una sección, con el total de cada tipo y el total de la sección. */
@@ -93,7 +101,7 @@ export class ReporteDelLibroDeInventarios implements CasoDeReporte<FiltrosDelRep
       clave: 'libro-de-inventarios',
       titulo: `Detalle para el Libro de inventarios ${anio}`,
       encabezado: [lineaDeAutorizacion(autorizacion)],
-      avisos: avisosDeAutorizacion(autorizacion),
+      avisos: [...avisosDeAutorizacion(autorizacion), ...avisosDeApertura(apertura.articulos)],
       columnas: COLUMNAS,
       filas: [...seccion(apertura.titulo, apertura.articulos), ...seccion('Cierre al 31 de diciembre', cierre)],
       firmas: ['Comerciante o representante legal', 'Contador'],

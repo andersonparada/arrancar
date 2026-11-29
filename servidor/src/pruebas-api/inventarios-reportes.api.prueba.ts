@@ -10,6 +10,11 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { cerrarMes } from './soporte/escenario-de-cierres.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import {
+  cargarSaldoInicial,
+  datosDeSaldoInicial,
+  prepararSaldos,
+} from './soporte/escenario-de-saldos-de-inventario.js';
 import { fijarTransito, trasladar } from './soporte/escenario-de-traslados.js';
 import {
   crearArticulo,
@@ -208,5 +213,25 @@ describe('permisos de los reportes', () => {
     expect(valuadas.cuerpo.columnas.map((c: any) => c.clave)).not.toContain('valor');
     expect(valuadas.cuerpo.avisos).toContain('Solo las bodegas asignadas.');
     expect(exportar.estado).toBe(403);
+  });
+});
+
+describe('libro de inventarios con inicio el 1 de enero', () => {
+  it('la apertura trae los saldos iniciales del 31 de diciembre anterior', async () => {
+    const c = await prepararSaldos(entorno, 'libroenero', { inicio: '2025-01-01', metodo: 'peps' });
+    const cliente = c.cuenta.propietario;
+    await cargarSaldoInicial(cliente, datosDeSaldoInicial(c, '10', '75.00'));
+    const cargaCerrada = await cliente.post(`/api/empresas/${c.cuenta.empresaId}/carga-inicial/cerrar`, {});
+    expect(cargaCerrada.estado, JSON.stringify(cargaCerrada.cuerpo)).toBe(200);
+    for (let mes = 1; mes <= 12; mes++) {
+      const cierre = await cerrarMes(cliente, `2025-${String(mes).padStart(2, '0')}-01`);
+      expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
+    }
+
+    const libro = (await cliente.get(`${REPORTES}/libro-de-inventarios?anio=2025`)).cuerpo;
+
+    expect(totales(libro)[0].celdas.valor).toBe('75.00');
+    expect(libro.filas.some((f: any) => f.grupo === 'Apertura (saldos iniciales)')).toBe(true);
+    expect(libro.avisos.join(' ')).not.toContain('apertura del año no tiene');
   });
 });
