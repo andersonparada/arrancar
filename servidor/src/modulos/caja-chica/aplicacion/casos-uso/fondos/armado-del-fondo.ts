@@ -11,11 +11,20 @@ function cifrasDe(fondo: Fondo, datos: DatosDeLectura): DatosDeLectura {
     : datos;
 }
 
-/** El aviso de los documentos que su emisor anuló y siguen sin resolverse (reemplazo, devolución, cobro o pérdida). */
-export const avisoDeDocumentosPorResolver = (cantidad: number): string[] =>
-  cantidad === 0
+/**
+ * El aviso de los documentos que su emisor anuló y siguen sin resolverse (reemplazo, devolución, cobro o pérdida) y, si hay,
+ * el de las disputas cuyo plazo para tomar el crédito ya venció (siguen abiertas: aún puede llegar una FEL de reemplazo).
+ */
+export const avisoDeDocumentosPorResolver = (cantidad: number, disputasVencidas = 0): string[] => [
+  ...(cantidad === 0
     ? []
-    : [`${cantidad} documento(s) anulado(s) por su emisor sin resolver: no dan crédito fiscal ni son deducibles.`];
+    : [`${cantidad} documento(s) anulado(s) por su emisor sin resolver: no dan crédito fiscal ni son deducibles.`]),
+  ...(disputasVencidas === 0
+    ? []
+    : [
+        `${disputasVencidas} disputa(s) con el plazo vencido: ya no se puede tomar su crédito fiscal. Resuélvalas con una FEL de reemplazo, una devolución, un cobro o como gasto no deducible.`,
+      ]),
+];
 
 /** La fila de la lista: lo del fondo con sus cifras (§2.3 del diseño). */
 export function resumenDelFondo(fondo: Fondo, lectura: DatosDeLectura): FondoResumenDto {
@@ -37,7 +46,8 @@ export function resumenDelFondo(fondo: Fondo, lectura: DatosDeLectura): FondoRes
     valeMasViejo: datos.valeMasViejo,
     ultimoArqueo: datos.ultimoArqueo,
     documentosPorResolver: datos.documentosPorResolver,
-    avisos: avisoDeDocumentosPorResolver(datos.documentosPorResolver),
+    disputasVencidas: datos.disputasVencidas,
+    avisos: avisoDeDocumentosPorResolver(datos.documentosPorResolver, datos.disputasVencidas),
   };
 }
 

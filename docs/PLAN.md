@@ -5288,3 +5288,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-29 — CC-13 (Caja chica, servidor): avisos de «por resolver».** El arqueo (propuesta y registrado) avisa de los
+  documentos anulados por su emisor sin resolver; la ficha y la lista del fondo suman `disputasVencidas` y avisan de las
+  disputas abiertas con el período límite vencido; CC-R1/CC-R3 traen `porResolver` por grupo y total, y la situación y la
+  columna «Documento anulado por el emisor» (Excel) por fila. Si el libro bloquea el período declarado al anular con causa
+  `fel_anulada_por_el_emisor`, el rechazo `periodo_declarado` explica cómo seguir (reabrir, anular, rectificar).
