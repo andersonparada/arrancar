@@ -68,7 +68,7 @@ const cuantasLineas = async (movimientoId: string): Promise<number> =>
         'select count(*) as n from bancos.desglose_de_movimientos where movimiento_id = $1',
         [movimientoId],
       )
-    )[0].n,
+    )[0]?.n ?? 0,
   );
 
 beforeAll(async () => {
