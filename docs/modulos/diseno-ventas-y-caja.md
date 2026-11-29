@@ -478,6 +478,19 @@ diferencia = efectivo_contado − efectivo_esperado        (negativa = faltante)
 Los medios que no son efectivo (tarjeta, transferencia) se suman **por medio** y se comparan con lo que el cajero declara, sin
 entrar a la ecuación.
 
+**Cheques (§24.10-A4, 2026-11-29).** El cheque recibido en el turno va en la caja (`contado_caja`), pero **no** entra en `efectivo_esperado`:
+
+```
+cheques_esperados  = Σ cheques recibidos (ventas y abonos a la cartera)
+                   − Σ cheques depositados o trasladados (desde que salen)
+                   + Σ cheques recibidos por traslado (desde que se aceptan)
+                   − Σ cheques devueltos al cliente
+diferencia_de_cheques = cheques_contados − cheques_esperados
+```
+
+El arqueo los cuenta **uno por uno** (número, banco y monto) y el depósito se separa por medio: un movimiento `deposito` para el efectivo y otro
+para los cheques, cada uno con su `medio_id`. Un cheque esperado que no aparece en el conteo sale con su número en la diferencia.
+
 ### 5.3 Arqueo y cierre
 
 - **Arqueo**: conteo por denominación (billetes y monedas, como Caja chica). Se puede hacer a media jornada (`parcial`) sin cerrar.
@@ -913,7 +926,9 @@ El correlativo vive en `core.correlativos` con la clave `ventas-y-caja.formas.<i
 ### 9.6 `arqueos`
 
 Como `caja_chica.arqueos`: `turno_id`, **`caja_id`** (S-15), `clase in ('parcial', 'de_cierre')`, `realizado_en`, `arqueado_por`, `conteo jsonb` (array, hasta 40 denominaciones; **el servidor recalcula** `efectivo_contado`, S-27), `efectivo_contado`, `efectivo_esperado`,
-`diferencia` con check `= contado − esperado`, `otros_medios jsonb` (validado, hasta 20 entradas), `motivo_de_diferencia` (obligatorio fuera de la tolerancia: dominio), `era_ciego boolean`, anulación completa.
+`diferencia` con check `= contado − esperado`, `otros_medios jsonb` (validado, hasta 20 entradas), **`cheques jsonb`** (§24.10-A4: array de
+`{ numero, banco, monto }`, hasta 200 entradas, validado; **el servidor recalcula** `cheques_contados`), `cheques_contados`, `cheques_esperados` y
+`diferencia_de_cheques` (numeric(14,2), no nulas, `default 0`; check `diferencia_de_cheques = cheques_contados − cheques_esperados`), `motivo_de_diferencia` (obligatorio fuera de la tolerancia: dominio), `era_ciego boolean`, anulación completa.
 Único parcial `(turno_id) where clase = 'de_cierre' and estado = 'vigente'`.
 
 ### 9.7 `movimientos_de_caja`
@@ -972,7 +987,7 @@ reemplaza `certificacion_id` hacia `certificaciones_fel`._
 | `autorizacion_externa` | uuid | sí | Obligatoria con `fel_externa` (CV-2, S-14); registrada en `dte_de_ventas` |
 | `regimen_iva`, `regimen_isr` | text | sí | Copiados del mes |
 | `foto_fiscal` | jsonb | no | §3.6; check `jsonb_typeof = 'object'` y hasta 8 KB |
-| `estado_fiscal` | text | no | `in ('no_aplica', 'por_certificar', 'en_contingencia', 'certificado', 'aceptado', 'transcrito', 'rechazado')`; check: `clase = 'control'` ⇔ `no_aplica` |
+| `estado_fiscal` | text | no | `in ('no_aplica', 'por_certificar', 'en_contingencia', 'certificado', 'aceptado', 'transcrito', 'importado', 'rechazado')` (`importado`: §25.20); check: `clase = 'control'` ⇔ `no_aplica` |
 | `autorizacion_fel` | uuid | sí | Único parcial por empresa; registrada en `dte_de_ventas` |
 | `serie_dte`, `numero_dte` | text | sí | Del DTE |
 | `fecha_dte` | date | sí | Fecha del DTE, separada de la entrega |
@@ -1008,7 +1023,7 @@ reemplaza `certificacion_id` hacia `certificaciones_fel`._
 
 ### 9.10 `pagos_de_venta`
 
-`venta_id`, `caja_id`, `turno_id` (FK compuestas de §9.0), `medio_id`, `monto > 0`, `recibido` (efectivo entregado), `vuelto` (check `vuelto = recibido − monto` y `>= 0` si hay `recibido`), `referencia`, `cobro_id` (FK compuesta a `cuentas_por_cobrar.cobros`, en
+`venta_id`, `caja_id`, `turno_id` (FK compuestas de §9.0), `medio_id`, `monto > 0`, `recibido` (efectivo entregado), `vuelto` (check `vuelto = recibido − monto` y `>= 0` si hay `recibido`), `referencia`, **`banco_del_cheque`** (text 1–60, nula; con un medio de clase cheque, el dominio exige `referencia` con el número y el banco: §24.10-A4), `cobro_id` (FK compuesta a `cuentas_por_cobrar.cobros`, en
 mixto o anticipo), `vigente`. Índices `(venta_id)`, `(turno_id, medio_id) where vigente`.
 
 ### 9.11 `regularizaciones` y `regularizacion_ventas`
@@ -2048,7 +2063,7 @@ Hasta que exista el módulo, la orden no tiene quien la atienda, pero tampoco se
 - **Manual o bandeja, con la cartera apagada:** una FCAM o un documento sin confirmar como contado **exige elegir**, con aviso. No hay valor por omisión.
 - **Datos existentes:** ninguno en producción. Una fila anterior sin liquidación sale como **«Por clasificar»** en la conciliación y Contabilidad no la asienta hasta clasificarla.
 
-El evento `libro-de-ventas.documento_registrado` suma `liquidacion: [{ clase, montoCentavos }]`. Roles contables nuevos: **`clientes_sin_auxiliar`** (visible en la conciliación) y **`efectivo_por_depositar`**.
+El evento `libro-de-ventas.documento_registrado` suma `liquidacion: [{ clase, montoCentavos }]`. Roles contables nuevos: **`clientes_sin_auxiliar`** (visible en la conciliación) y **`efectivo_por_depositar`**. _(Renombrado `valores_por_depositar`, §24.10-L4.)_
 
 #### C. Retenciones recibidas fuera del cobro de oficina
 
@@ -2111,7 +2126,7 @@ Condiciones, todas obligatorias (VU-P2):
 4. **Auditar la creación** del cobro `directo`, con monto, medio, cliente y usuario.
 5. **Reporte «Cobrado sin caja ni banco»:** quién cobró, quién vendió, clase (formal o control), devoluciones ligadas y saldo de «Efectivo por depositar». Se pide un **conteo al cierre de mes**.
 
-**Contabilidad (VU-C2):** Debe `efectivo_por_depositar` / Haber Clientes o Ventas. Al depositar: Bancos / `efectivo_por_depositar`, con un **concepto propio** en Bancos que no sea `cobro_a_cliente`, para que no parezca un segundo cobro.
+**Contabilidad (VU-C2):** Debe `efectivo_por_depositar` / Haber Clientes o Ventas. Al depositar: Bancos / `efectivo_por_depositar`, con un **concepto propio** en Bancos que no sea `cobro_a_cliente`, para que no parezca un segundo cobro. _(Renombrado `valores_por_depositar`, §24.10-L4.)_
 
 **Cheque `directo` rechazado, sin Bancos:** se admite el rechazo sin movimiento. El check de §6.3 de cartera pasa a exigir `movimiento_de_rechazo_id` **solo si el cobro tenía `movimiento_id`**.
 
@@ -2361,7 +2376,7 @@ Fuentes que dio el contador: [Criterio 1-2023, Vesco](https://vescco.tax/blog/cr
 
 | Hallazgo | Ajuste | Razón |
 |---|---|---|
-| C2 | Filas por clase, con una cuarta clase `efectivo_por_depositar`, en vez de un valor único | Una venta de contado puede pagarse con dos medios, y el efectivo sin caja (C5) no es Caja ni Banco |
+| C2 | Filas por clase, con una cuarta clase `efectivo_por_depositar`, en vez de un valor único | Una venta de contado puede pagarse con dos medios, y el efectivo sin caja (C5) no es Caja ni Banco. _(Renombrado `valores_por_depositar`, §24.10-L4.)_ |
 | S4 | El único parcial también cubre `rechazado`, y la llave del movimiento incluye su `tipo` | Con solo `vigente`, un cobro rechazado liberaría su movimiento para otro cobro; sin el tipo, un cobro podría apuntar a un gasto |
 | S6 | No se bloquea apagar existencias con stock: se exige conteo y segunda persona (**VU-P7**, decisión del usuario) | Un bloqueo total obligaría a dar de baja la existencia, y el contador advierte que eso puede parecer faltante |
 | S7 | El permiso es `cajas.ver-todas` | `ventas.ver-todas` no existe en §14.1 |
@@ -2390,6 +2405,9 @@ reciba anticipos por servicios futuros. INV-P14 sigue abierta con la recomendaci
 
 **Manda sobre §24.8 y sobre el resto del documento.** Incorpora dos revisiones, sin rechazar ningún hallazgo:
 
+_Actualizado el 2026-11-29 con la verificación de `contador-guatemala` (ajustes A1 a A5, «correcto con ajustes») y con su dictamen de V-L1 a
+V-L4 («correcto con ajustes» en los cuatro). Los cambios están en su lugar y resumidos en las letras **A** y **V** al final de esta sección._
+
 - Contador: `docs/modulos/dictamen-ventas-y-cobros-liquidaciones-2026-11-24.md`. Veredicto: «correcto con ajustes». Revisa las liquidaciones de §24.8-B y los anticipos de §24.8-F frente al Criterio SAT 1-2023.
 - Seguridad: `docs/modulos/revision-seguridad-preparar-empresa-2026-11-24.md`. Revisa el disparador `preparar_empresa` y el guardia `exigirFuncion`.
 
@@ -2408,10 +2426,19 @@ Verificado en el código (solo lectura):
 
 | Documento sin destino | Se liquida con | Clases |
 |---|---|---|
-| **Cargan:** `factura`, `factura_cambiaria`, `factura_pequeno_contribuyente`, `factura_pequeno_contribuyente_electronico`, `factura_contribuyente_agropecuario`, `factura_primario_pecuario`, `nota_de_debito` | Lo recibido o lo que queda por cobrar | `contado_caja`, `valores_por_depositar`, `contado_banco`, `tarjeta_por_liquidar`, `por_cobrar_sin_cartera` y, si P-L3 lo suma, `compensacion`, `en_especie`, `sin_contraprestacion` |
-| **Abonan:** `nota_de_credito`, `nota_de_abono` | Lo devuelto o lo que rebaja | `devuelto_caja`, `devuelto_banco`, `rebaja_por_cobrar_sin_cartera` (exige que la factura afectada tenga esa clase y saldo suficiente), `saldo_a_favor_sin_cartera` |
+| **Cargan:** `factura`, `factura_cambiaria`, `factura_pequeno_contribuyente`, `factura_pequeno_contribuyente_electronico`, `factura_contribuyente_agropecuario`, `factura_primario_pecuario`, `nota_de_debito` y **`factura_especial_recibida`** (V-L1, regla propia abajo) | Lo recibido o lo que queda por cobrar | `contado_caja`, `valores_por_depositar`, `contado_banco`, `tarjeta_por_liquidar`, `por_cobrar_sin_cartera` y, si P-L3 lo suma, `compensacion`, `en_especie`, `sin_contraprestacion` |
+| **Abonan:** `nota_de_credito`, `nota_de_abono` | Lo devuelto o lo que rebaja | `devuelto_caja` (solo con turno), **`devuelto_valores_por_depositar`** (sin turno; A3 y V-L2), `devuelto_banco`, **`reverso_tarjeta_por_liquidar`** (A3), `rebaja_por_cobrar_sin_cartera` (exige que la factura afectada tenga esa clase y saldo suficiente), `saldo_a_favor_sin_cartera` |
 | `recibo` (`RECI`, `RDON`) y el futuro recibo de anticipo | **No se liquidan** | — |
-| `factura_especial_recibida` | **Pendiente: V-L1** | — |
+
+**Factura especial recibida (V-L1).** La emite el comprador, pero para la empresa es una venta (Ley del IVA art. 52): carga, con las mismas
+clases. Regla propia, en el dominio y con la fila bloqueada: `Σ liquidaciones + IVA retenido (100 %) + ISR retenido = total`, y las dos
+retenciones de `origen = 'factura_especial'` son **obligatorias en la misma transacción** que el registro (`fesp_sin_sus_retenciones`). La
+propia FESP es su constancia (`constancias_recibidas.es_el_documento`): nunca quedan esperadas ni tienen ciclo aparte, y V-L3 no se les aplica.
+Contabilidad (VCJ-12): el IVA retenido va al rol **`iva_de_factura_especial`**, que se compensa con el IVA del documento y queda en cero (no es
+crédito fiscal ni débito; el ingreso es solo la base); el ISR, a **`isr_retenido_definitivo`** (persona individual no inscrita) o, si la empresa
+está en el régimen sobre utilidades, a `isr_retenido_por_acreditar`, **por confirmar** (V-1). La anulación la hace el comprador: llega por la
+bandeja de recibidos y entra «Por clasificar» (L6), y sus retenciones se anulan con el documento. Sigue el aviso de V-1: una empresa inscrita en el
+IVA debe emitir su propia factura.
 
 Por qué: una NCRE sin destino también mueve algo (dinero devuelto, rebaja de una cuenta por cobrar o saldo a favor). Sin clase, Contabilidad no sabe contra qué cuenta asentarla.
 
@@ -2420,7 +2447,7 @@ Por qué: una NCRE sin destino también mueve algo (dinero devuelto, rebaja de u
 | Medio | En turno | Sin turno (caja directa, cobro `directo`, registro manual) |
 |---|---|---|
 | Efectivo | `contado_caja` | `valores_por_depositar` |
-| Cheque | `contado_caja`: va en la caja y en el depósito del turno | `valores_por_depositar` |
+| Cheque | `contado_caja`: va en la caja y en el depósito del turno, **contado aparte del efectivo** (A4, §5.2) | `valores_por_depositar` |
 | Tarjeta | `tarjeta_por_liquidar` | `tarjeta_por_liquidar` |
 | Transferencia o depósito directo | `contado_banco` | `contado_banco` |
 
@@ -2429,15 +2456,53 @@ Por qué:
 - La tarjeta se acredita días después y ya sin la comisión, así que el banco nunca muestra el total.
 - `efectivo_por_depositar` (§24.8-B y E) **se renombra `valores_por_depositar`**, porque también guarda cheques. La clase y el rol contable cambian de nombre; lo que el usuario aprobó en VU-P2 no cambia. Nombre visible: «Valores por depositar (efectivo y cheques)».
 - `tarjeta_por_liquidar` se cierra con la acreditación y la comisión en Bancos (CXC-5t). Hasta entonces, su saldo sale en la conciliación.
+- **Cheques en el turno (A4).** Si el depósito del turno lleva cheques y se resta de `efectivo_esperado`, el arqueo da sobrante; si no se resta,
+  nada controla el cheque que está en la caja. Por eso §5.2 suma una línea de cheques, el arqueo los cuenta uno por uno y el depósito se separa por
+  medio (un movimiento `deposito` por medio; `movimientos_de_caja.medio_id` ya existe). La cuenta contable «Caja» puede incluir cheques sin
+  depositar (NIIF para las PYMES, sec. 7), pero el arqueo los separa.
+- **Retención que llega después en un contado** (observación del contador): lo recibido va en la clase de contado y la retención esperada en
+  `por_cobrar_sin_cartera`, que baja con la «retención posterior». La pantalla lo propone sola cuando lo recibido es menor que el total.
 
 **Depende de P-L2.** Si el usuario elige b), se queda la tabla de §24.8-B.
 
 **L5. Liquidaciones sin dinero** (solo si P-L3 lo suma):
 - `compensacion`: el cliente también es proveedor.
 - `en_especie`.
-- `sin_contraprestacion`: retiros, autoconsumo, muestras y bonificaciones gravadas (Ley del IVA art. 3).
+- `sin_contraprestacion`: retiros del dueño o socios, autoconsumo, muestras y promoción, y donaciones (Ley del IVA art. 3 núm. 6; base: el
+  costo, art. 12; numerales por cotejar). **Las bonificaciones dentro de una venta (un 2x1) no son de esta clase**: son una línea o un descuento
+  en la misma factura (V-L4).
 
-Las tres exigen motivo y el permiso propio `libro-de-ventas.documentos.liquidar-sin-dinero`. En v1, la compensación lleva `referencia` de texto al documento por pagar, **sin llave**: Libro de ventas no declara `cuentas-por-pagar` y no conviene abrir esa dependencia por un dato de consulta.
+Las tres exigen el permiso propio `libro-de-ventas.documentos.liquidar-sin-dinero`. En v1, la compensación lleva `referencia` de texto al documento por pagar, **sin llave**: Libro de ventas no declara `cuentas-por-pagar` y no conviene abrir esa dependencia por un dato de consulta.
+
+**Contra qué cuentas van (V-L4, roles para VCJ-12):**
+
+| Clase | Qué es | Rol contable | Cómo se cierra |
+|---|---|---|---|
+| `compensacion` | El cliente también es proveedor | Cuentas por pagar del mismo tercero (ya estaba) | Con la referencia al documento por pagar |
+| `en_especie` | **Permuta**: cada parte vende (art. 3 núm. 1). El cliente debe facturar, o la empresa emitirle FESP, por lo que entrega | Puente **`permutas_por_liquidar`**. Lo recibido **no** se asienta desde la venta a Inventario o Gasto: se saltaría el Libro de compras y el crédito fiscal | Al registrar en Libro de compras la factura del cliente, que abona el mismo puente, y ligarla aquí (`permutas_ligadas`, abajo). Reporte «Permutas por liquidar» con los saldos abiertos |
+| `sin_contraprestacion` | Retiro, autoconsumo, muestras o donación | **No es ingreso** (NIIF para las PYMES, sec. 23). Débito según `motivo_sin_contraprestacion`: `retiro_de_propietario` → retiros o cuenta corriente de socios; `autoconsumo` → gasto según su naturaleza; `muestras_y_promocion` → publicidad; `donacion` → donaciones (deducible en ISR solo con los requisitos de la ley, Decreto 10-2012 arts. 21 y 23). Crédito: IVA débito y, si hay inventario, el costo | Se cierra solo |
+
+**Para VCJ-12:** con `sin_contraprestacion`, la contrapartida del documento **no es Ventas**: asentar «Ventas» y además un gasto por el mismo monto
+inflaría a la vez ingresos y gastos. Que la base del documento sea el costo lo cuida quien lo emite; el libro no la recalcula (anotado para
+`contador-guatemala`).
+
+**Tabla `libro_de_ventas.permutas_ligadas`** (VYC-0L; solo si P-L3 suma `en_especie`). Libro de ventas ya depende de `libro-de-compras`, así que
+la llave hacia sus documentos está permitida:
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `id` | uuid | no | PK |
+| `empresa_id` | uuid | no | FK a `core.empresas`, `on delete cascade`; RLS `politicaPorEmpresa()` |
+| `liquidacion_id` | uuid | no | FK compuesta `(liquidacion_id, empresa_id)` a `liquidaciones_de_documento (id, empresa_id)` (único nuevo), sin cascade. El dominio exige `clase = 'en_especie'` y `momento = 'registro'` |
+| `documento_de_compra_id` | uuid | no | FK compuesta `(documento_de_compra_id, empresa_id)` a `libro_de_compras.documentos (id, empresa_id)` (`documentos_id_empresa_unico`, ya existe), sin acción al borrar; índice |
+| `monto` | numeric(14,2) | no | `> 0`; `Σ monto vigente ≤ monto de la liquidación` (dominio, con la liquidación bloqueada) |
+| `estado` + anulación completa | | | `vigente`/`anulada` |
+| marcas y autoría | | | Estándar |
+
+Único parcial `(liquidacion_id, documento_de_compra_id) where estado = 'vigente'`. Sin `delete` para `arrancar_app`; `update` solo en las
+columnas de anulación y `actualizado_*`. Permiso `libro-de-ventas.documentos.liquidar-sin-dinero`; ligar audita `crear` y desligar, `anular`,
+en `libro-de-ventas.documentos` (permanente). Que la compra no cree además una deuda en Cuentas por pagar es de Libro de compras: queda anotado
+para su diseño (la compra va sin destino de pago).
 
 **Tabla `libro_de_ventas.liquidaciones_de_documento`** (definitiva; entra en VYC-0L, ningún dato existente):
 
@@ -2451,18 +2516,21 @@ Las tres exigen motivo y el permiso propio `libro-de-ventas.documentos.liquidar-
 | `monto` | numeric(14,2) | no | `> 0` |
 | `cuenta_bancaria_id` | uuid | sí | FK compuesta `(cuenta_bancaria_id, empresa_id)` a `bancos.cuentas_bancarias (id, empresa_id)`, sin acción al borrar. Check: `cuenta_bancaria_id is null or clase in ('contado_banco', 'devuelto_banco')` |
 | `referencia` | text | sí | 1–100 |
-| `motivo` | text | sí | 1–300; check: no nulo si `clase in ('compensacion', 'en_especie', 'sin_contraprestacion')` |
+| `motivo_sin_contraprestacion` | text | sí | `in ('retiro_de_propietario', 'autoconsumo', 'muestras_y_promocion', 'donacion')` (V-L4, lista cerrada; I-5 de §25.19). Check: `(clase = 'sin_contraprestacion') = (motivo_sin_contraprestacion is not null)` |
+| `motivo` | text | sí | 1–300, texto libre. Check: no nulo si `clase in ('compensacion', 'en_especie')`; opcional en `sin_contraprestacion` |
 | marcas y autoría | | | Estándar |
 
 Restricciones e índices:
 - Único `(documento_id, momento, clase, cuenta_bancaria_id) nulls not distinct`. Reemplaza `(documento_id, clase)`, porque una venta puede caer en dos cuentas bancarias.
+- Único `(id, empresa_id)`, destino de la llave de `permutas_ligadas`.
 - Índice `(empresa_id, clase)`.
 - Índice parcial `(cuenta_bancaria_id) where cuenta_bancaria_id is not null`, para la llave.
 
 Reglas de negocio:
 - **Bancos activo** (L3): `contado_banco` y `devuelto_banco` exigen la cuenta en el dominio. La cuenta se lee bajo RLS, así que debe ser de la empresa. **Sin Bancos**, la cuenta queda nula y Contabilidad usa el rol nuevo `bancos_por_identificar`.
 - **Correspondencia entre clase y tipo de documento** (L2): la cuida el dominio, con la fila del documento bloqueada y una prueba. No va en un check, porque necesitaría el tipo, que vive en `documentos`.
-- **Suma, por documento y momento:** en `registro`, `Σ monto + Σ retenciones registradas en esa transacción = total` (en valor absoluto en las notas).
+- **Suma, por documento y momento:** en `registro`, `Σ monto + Σ retenciones registradas en esa transacción = total` (en valor absoluto en las notas). En la FESP, las dos retenciones son obligatorias (V-L1).
+- **La clase de devolución la elige el dominio, no el usuario** (A3, V-L2): con turno, `devuelto_caja`; sin turno (caja directa, cobro `directo`, registro manual), `devuelto_valores_por_depositar`; un pago con tarjeta que no se ha acreditado, `reverso_tarjeta_por_liquidar`; cheque de la empresa o transferencia, `devuelto_banco` con su cuenta. Si el saldo de «Valores por depositar» o de «Tarjeta por liquidar» quedara negativo: **aviso, no bloqueo** (es un control contable, no una regla de la ley).
 - **Privilegios:** sin `update` ni `delete` para `arrancar_app`. Va en `RESTRICCIONES_DE_PRIVILEGIOS` con la opción A de S3. La baja con su documento la hace el `on delete cascade`, y una prueba lo comprueba. Corregir una liquidación es anular el documento: no se edita.
 
 **L3. Llave hacia Bancos.**
@@ -2475,12 +2543,32 @@ Por qué la llave compuesta y no una simple a `id`: una llave simple deja pasar 
 
 | Lo que tenía al registrarse | Al anular |
 |---|---|
-| `por_cobrar_sin_cartera` | `rebaja_por_cobrar_sin_cartera` por el saldo pendiente (sale solo). Lo que ya se dio de baja (L1) pide elegir entre `devuelto_*` y `saldo_a_favor_sin_cartera` |
-| Contado (`contado_caja`, `valores_por_depositar`, `contado_banco`, `tarjeta_por_liquidar`) | **Se elige** `devuelto_caja`, `devuelto_banco` (con cuenta) o `saldo_a_favor_sin_cartera`, **sin valor por omisión**. Si no se elige (anulación desde la bandeja de la SAT), el documento queda anulado y su anulación sale **«Por clasificar»** hasta clasificarla; Contabilidad no la asienta |
+| `por_cobrar_sin_cartera` | `rebaja_por_cobrar_sin_cartera` por el saldo pendiente (sale solo). **Lo que ya se dio de baja con `ingreso_a_cartera` (L1) no se elige aquí** (A2): ese saldo ya vive en la cartera como cargo de origen `sin_auxiliar`, y el evento `libro-de-ventas.documento_anulado` hace que la cartera anule o rebaje ese cargo; si ya estaba cobrado, deja saldo a favor **en la cartera** (§24.8-I). Regresarlo a «saldo a favor sin cartera» revivía una cuenta puente ya conciliada en cero |
+| Contado (`contado_caja`, `valores_por_depositar`, `contado_banco`, `tarjeta_por_liquidar`) | **Se elige** entre devolver (la clase `devuelto_*` o `reverso_tarjeta_por_liquidar` la fija el dominio según el medio y si hubo turno, regla de arriba) y `saldo_a_favor_sin_cartera`, **sin valor por omisión**; con `devuelto_banco`, la cuenta. Si no se elige (anulación desde la bandeja de la SAT, o una FESP que anuló el comprador), el documento queda anulado y su anulación sale **«Por clasificar»** hasta clasificarla; Contabilidad no la asienta |
+| Sin dinero (`compensacion`, `en_especie`, `sin_contraprestacion`) | La **misma clase** con `momento = 'anulacion'` (Contabilidad reversa el asiento); no se elige nada. `en_especie` con `permutas_ligadas` vigentes: primero se desligan (`permuta_ligada`). Por confirmar con `contador-guatemala` (V-L5) |
 | Una nota (abono) | Las clases de cargo equivalentes |
 | Venta de Ventas y cobros | La arma `AnularVenta` desde su devolución |
 
-- Regla: `Σ monto de la anulación = total − Σ retenciones vigentes`. Las retenciones siguen su propio ciclo en Libro de ventas (**V-L3**).
+- Regla: `Σ monto de la anulación = total − Σ retenciones vigentes`, que es lo que se devuelve en dinero (V-L3: correcta). Cuentan todas las retenciones que rebajaron el pago al registrarse, con constancia o esperadas.
+- **Las retenciones del documento anulado (V-L3).** Anular la constancia y rectificar le toca **al agente**; la empresa no puede anular la constancia de otro. Por eso, en la misma transacción de la anulación:
+  - la retención **esperada** (sin constancia) se anula con el documento;
+  - la retención **con constancia** pasa a **`por_anular_por_el_agente`**: sale de las cifras de la declaración, va a la lista que no se apaga **«Retenciones de documentos anulados»** y Contabilidad la lleva al rol puente **`retenciones_por_regularizar`**;
+  - si ya se aplicó en un SAT-2237 presentado: aviso «Rectifique el período o decida con su contador», y la diferencia va a `iva_por_rectificar` (V-5; mismo criterio de V-2, ajuste 2);
+  - la FESP queda fuera: sus retenciones mueren con el documento (V-L1).
+
+  Asiento orientativo al anular: Débito Ventas e IVA débito / Crédito Caja, Banco o Valores por depositar por el neto / Crédito Retenciones por
+  regularizar por la retención. Cuando el agente anula la constancia: Débito Retenciones por regularizar / Crédito IVA o ISR retenido por acreditar.
+
+**Cambio a `libro_de_ventas.retenciones_recibidas`** (diseño de cartera §5.7; va en la migración de LV-3 si aún no está unido, o en una aditiva
+**LV-3b** si ya lo está):
+
+| Qué | Regla |
+|---|---|
+| `estado` | `in ('vigente', 'por_anular_por_el_agente', 'anulada')`. Transiciones (dominio y prueba): `vigente → anulada` (esperada, o anulación normal); `vigente → por_anular_por_el_agente` (solo con `constancia_id` y al anular su documento); `por_anular_por_el_agente → anulada` (al anotar la anulación de la constancia) |
+| `anulacion_del_agente_fecha` | date, nula. La exige el dominio al pasar de `por_anular_por_el_agente` a `anulada` (no va en un check: la anulación normal de una retención con constancia no la lleva). Check: `anulacion_del_agente_fecha is null or estado = 'anulada'` |
+| Únicos e índices | El único parcial `(documento_id, regla) where estado = 'vigente'` no cambia. Índice nuevo `(empresa_id, creado_en) where estado = 'por_anular_por_el_agente'`, para la lista. Las cifras de la declaración y del período ya filtran `estado = 'vigente'` |
+| Constancia | Caso de uso **«Anotar la anulación de la constancia»** (`libro-de-ventas.retenciones.anular`): pide fecha y, si la hay, la constancia nueva del agente; las retenciones `por_anular_por_el_agente` de esa constancia pasan a `anulada`, y las demás vigentes de la misma constancia quedan **sin constancia** (esperando la nueva) con aviso. Audita `anular` en `libro-de-ventas.retenciones` con la retención antes |
+| Cartera | Si la retención ya estaba descontada en un cobro, la cartera la trata al anular el cargo (§24.8-I): igual pasa a `por_anular_por_el_agente`, y lo cobrado en dinero queda como saldo a favor |
 - **Permiso:** el de anular (`libro-de-ventas.documentos.anular`). La clasificación posterior de lo «Por clasificar» usa el permiso nuevo `libro-de-ventas.documentos.clasificar-liquidacion`.
 - **Auditoría:** la anulación ya se audita. La clasificación posterior se audita con `corregir` en `libro-de-ventas.documentos`, que es recurso permanente.
 
@@ -2513,9 +2601,11 @@ Por qué la llave compuesta y no una simple a `id`: una llave simple deja pasar 
 **L7. Dos conciliaciones** (reemplaza el bloque de §24.8-J):
 
 ```
-1. Cartera = fiscal + control + saldos iniciales         contra el mayor de Clientes
-2. Clientes sin auxiliar = Σ saldos por documento (L1)    contra el mayor de «Clientes sin auxiliar»
+1. Cartera = fiscal + control + saldos iniciales + ingresados sin auxiliar (A5)   contra el mayor de Clientes
+2. Clientes sin auxiliar = Σ saldos por documento (L1)                              contra el mayor de «Clientes sin auxiliar»
 ```
+
+«Ingresados sin auxiliar» son los cargos de origen `sin_auxiliar` que entran con CXC-1s: sin ellos, la fórmula 1 no cuadra.
 
 La segunda sale con detalle por cliente y documento, y sirve de **auxiliar mínimo**. Es un reporte nuevo de Libro de ventas, **«Clientes sin auxiliar»** (sección Reportes: imprime y exporta), con los permisos `libro-de-ventas.clientes-sin-auxiliar.ver` y `.exportar`.
 
@@ -2564,7 +2654,7 @@ Lo que la bandeja hace con un recibo de anticipo (F7):
 Checks:
 - `num_nulls(autorizacion_fel_de_anticipo, serie_de_anticipo, numero_de_anticipo) in (0, 3)`;
 - `autorizacion_fel_de_anticipo is null or naturaleza_de_anticipo = 'servicio'`;
-- `naturaleza_de_anticipo <> 'servicio' or autorizacion_fel_de_anticipo is null or fecha_pactada_de_prestacion is not null`.
+- `naturaleza_de_anticipo <> 'servicio' or fecha_pactada_de_prestacion is not null` (A1): la fecha pactada es obligatoria en **todo** anticipo de servicio, con recibo o sin él. Con VU-P6 = b, el caso más común y más riesgoso es el anticipo de servicio sin factura ni recibo, y sin la fecha no saldría en «Anticipos con servicio vencido sin factura».
 
 Índices:
 - Único parcial `(empresa_id, autorizacion_fel_de_anticipo) where autorizacion_fel_de_anticipo is not null and estado in ('vigente', 'rechazado')`.
@@ -2665,7 +2755,10 @@ Por qué A y no B: con la opción B (políticas por comando), un `delete` devuel
 | VYC-F | S2, H-6 y H-7 |
 | **CXC-1s** (nuevo) | Bandeja «Por cobrar sin cartera». Espera P-L1 |
 | CXC-3 | F1 a F7. Espera P-L4 y el cotejo de S-a y S-b |
-| VCJ-4 y VCJ-8 | Reparto por medio de L4 al armar la liquidación de una venta |
+| VCJ-4 y VCJ-8 | Reparto por medio de L4 al armar la liquidación de una venta; cheques del turno de A4 (línea de §5.2, conteo por cheque, depósito por medio) |
+| VYC-0L (amplía, 2026-11-29) | FESP que carga (V-L1), clases de A3, anulación de A2 y de las sin dinero, `motivo_sin_contraprestacion`, `permutas_ligadas` y los dos reportes de V |
+| **LV-3b** (nuevo, o dentro de LV-3 si no está unido) | `retenciones_recibidas.estado` con `por_anular_por_el_agente`, su columna, su índice y «Anotar la anulación de la constancia» (V-L3) |
+| VCJ-12 | Roles `iva_de_factura_especial`, `isr_retenido_definitivo`, `retenciones_por_regularizar`, `permutas_por_liquidar` y la contrapartida de `sin_contraprestacion` según el motivo |
 
 Orden sugerido de commits: VYC-S0 → VYC-0B → VYC-0L → VYC-E1 → VYC-E2 → VYC-F → CXC-1s. VYC-S0 y VYC-0B pueden ir en paralelo.
 
@@ -2685,10 +2778,48 @@ Orden sugerido de commits: VYC-S0 → VYC-0B → VYC-0L → VYC-E1 → VYC-E2 �
 
 | # | Qué validar | Antes de |
 |---|---|---|
-| V-L1 | Si `factura_especial_recibida` (FESP, la emite el comprador) se liquida como documento que carga, y contra qué cuenta va la retención que hace el comprador | VYC-0L |
-| V-L2 | Si `devuelto_caja` desde la caja directa rebaja «Valores por depositar», o si hace falta una clase `devuelto_valores_por_depositar` | VYC-0L |
-| V-L3 | Al anular un documento con retención recibida: si la anulación de la liquidación descuenta la retención, o si la retención se anula aparte y la liquidación va por el total | VYC-0L |
-| V-L4 | Cuentas contra las que van `en_especie` y `sin_contraprestacion` (roles contables para VCJ-12) | VCJ-12 |
+| # | Qué validar | Antes de | Estado |
+|---|---|---|---|
+| V-L1 | Si la FESP se liquida como documento que carga, y contra qué cuenta va la retención | VYC-0L | **Respondida** (2026-11-29): carga, retenciones obligatorias en el mismo registro, IVA en `iva_de_factura_especial` con saldo cero, ISR según el régimen (el del régimen sobre utilidades sigue por confirmar, V-1) |
+| V-L2 | Devolución en efectivo desde la caja directa | VYC-0L | **Respondida** (A3 y dictamen): `devuelto_valores_por_depositar`, elegida por el dominio |
+| V-L3 | Anular un documento con retención recibida | VYC-0L | **Respondida:** la regla de la suma está bien; la retención con constancia pasa a `por_anular_por_el_agente` |
+| V-L4 | Cuentas de `en_especie` y `sin_contraprestacion` | VCJ-12 | **Respondida:** puente `permutas_por_liquidar`; sin contraprestación no es ingreso, cargo según el motivo |
+| **V-L5** (nueva) | Que la anulación de una liquidación sin dinero use la misma clase con `momento = 'anulacion'`, y que la base del documento de un retiro sea el costo | VYC-0L | Pendiente |
+| **V-L6** (nueva) | Con el régimen sobre utilidades, si el ISR retenido en una FESP es `isr_retenido_por_acreditar` | VCJ-12 | Pendiente (V-1) |
+
+Límite que declaró el contador: no pudo leer el texto vigente del Acuerdo de Directorio SAT 13-2018 ni la Documentación Técnica FEL; los numerales
+de los artículos 3 y 12 de la Ley del IVA quedan en certeza M y se cotejan antes de programar VYC-0L.
+
+#### A. Ajustes de la verificación de §24.10 (`contador-guatemala`, 2026-11-29)
+
+Veredicto: **correcto con ajustes**. §24.10 recoge L1 a L8, F1 a F8, S-a, S-b y P-L1 a P-L4 sin cambiar su sentido. Los cinco ajustes ya están en
+su lugar:
+
+| # | Gravedad | Qué cambia | Dónde | Paso |
+|---|---|---|---|---|
+| A1 | Media | La fecha pactada es obligatoria en **todo** anticipo de servicio, con recibo o sin él | Checks de `cobros` (F) | VYC-E2 (bloquea CXC-3) |
+| A2 | Media | Lo dado de baja con `ingreso_a_cartera` no se elige al anular: lo resuelve la cartera con el evento | L6 | VYC-0L |
+| A3 | Media | Clases `devuelto_valores_por_depositar` y `reverso_tarjeta_por_liquidar`; la clase de devolución la fija el dominio | L2, L6 | VYC-0L |
+| A4 | Media | Cheques del turno: línea propia en §5.2, conteo por cheque en el arqueo, depósito separado por medio | L4, §5.2, §9.6, §9.10 (y `cobros` con medio cheque: número y banco, VYC-E2) | VYC-E1 (columnas), VCJ-4 y VCJ-8 (reglas) |
+| A5 | Baja | Fórmula 1 de L7 con los ingresados sin auxiliar; notas del nombre viejo `efectivo_por_depositar` en §24.8 | L7, §24.8 | VYC-0L (reporte) |
+
+#### V. Dictamen de V-L1 a V-L4 (`contador-guatemala`, 2026-11-29)
+
+Veredicto: **correcto con ajustes** en los cuatro. Resumen de lo que entró:
+
+| # | Qué entró | Dónde |
+|---|---|---|
+| V-L1 | FESP en «Cargan»; regla `Σ liquidaciones + IVA retenido + ISR retenido = total` con retenciones obligatorias (`fesp_sin_sus_retenciones`); roles `iva_de_factura_especial` (saldo cero), `isr_retenido_definitivo` / `isr_retenido_por_acreditar`; anulación por la bandeja, «Por clasificar» | L2 |
+| V-L2 | `devuelto_valores_por_depositar`, elegida por el dominio; saldo negativo, solo aviso | L2, L6 |
+| V-L3 | Estado `por_anular_por_el_agente`, rol `retenciones_por_regularizar`, lista «Retenciones de documentos anulados», mes declarado con `iva_por_rectificar` | L6, cambio a `retenciones_recibidas` |
+| V-L4 | Puente `permutas_por_liquidar` y tabla `permutas_ligadas`; `motivo_sin_contraprestacion` con cuatro valores; sin contraprestación no es ingreso (VCJ-12 cambia la contrapartida); las bonificaciones dentro de una venta salen de la clase | L5, tabla de liquidaciones |
+
+**Errores nuevos** (código propio, familias del core): `fesp_sin_sus_retenciones` (`ReglaDeNegocioInfringida`), `permuta_ligada` (al anular una
+liquidación `en_especie` con compras ligadas), `liquidacion_no_es_permuta` (`DatoInvalido`, al ligar).
+**Permisos:** ninguno nuevo. «Anotar la anulación de la constancia» usa `libro-de-ventas.retenciones.anular`, que ya existe. Ligar
+permutas usa `libro-de-ventas.documentos.liquidar-sin-dinero`. Reportes nuevos de Libro de ventas (sección Reportes, imprimen y exportan, no se
+apagan): «Retenciones de documentos anulados» y «Permutas por liquidar», con `libro-de-ventas.clientes-sin-auxiliar.ver` y `.exportar` (mismo
+público que el otro reporte de conciliación).
 
 ## 25. Numeración por resoluciones y serie FEL al certificar (2026-11-29)
 
@@ -3323,7 +3454,9 @@ registró).
 |---|---|---|---|
 | `id` | uuid | no | PK. Únicos `(id, empresa_id)`, `(id, empresa_id, origen)` (regularizaciones, H3) y `(id, empresa_id, origen, medio)` (ventas), destinos de las llaves de §25.17.5 |
 | `origen` | text | no | `in ('venta_formal', 'venta_de_control', 'regularizacion')` (§25.17.2). No se actualiza |
-| `medio` | text | no | Cómo se registró: `in ('certificador', 'transcripcion')`. Check `origen <> 'venta_de_control' or medio = 'transcripcion'`. No se actualiza |
+| `medio` | text | no | Cómo se registró: `in ('certificador', 'transcripcion', 'importacion')` (`importacion`: §25.20). Check `origen <> 'venta_de_control' or medio = 'transcripcion'`; `medio <> 'importacion' or origen = 'venta_formal'`. No se actualiza |
+| `subtipo_de_importacion` | text | sí | `in ('xml', 'excel')`; check `(medio = 'importacion') = (subtipo_de_importacion is not null)`. No se actualiza (§25.20) |
+| `importacion_id` | uuid | sí | El lote (§25.20.3). FK compuesta `(importacion_id, empresa_id)` → `importaciones_de_ventas (id, empresa_id)`, `no action`; índice parcial. Check `(medio = 'importacion') = (importacion_id is not null)`. No se actualiza |
 | `autorizacion` | uuid | no | El número de autorización (UUID) del DTE. **Único `(empresa_id, autorizacion)`, total**: ni anulada se repite en la empresa |
 | `tipo_dte` | text | no | `in ('FACT', 'FCAM', 'FPEQ', 'FCAP', 'FARP', 'FCRP', 'FPEC', 'FCPC', 'RECI')`, la lista de `formas_de_venta.tipo_dte` (§9.3); VCJ-14 suma las notas. **Sin los códigos derogados** (FAPE, FCPE, FACA, FCCA, FAAE, FCAE) mientras el usuario no conteste FEL-P6: lo recomendado es que esos históricos vayan solo al Libro de ventas. Falta cotejar la lista con la Documentación Técnica FEL vigente |
 | `serie` | text | no | 1–20, tal como la dio el certificador o se transcribió. Formato `^[0-9A-F]{8}$`: aviso en la transcripción; check con `medio = 'certificador'` desde VCJ-17 (§25.7) |
@@ -3336,7 +3469,7 @@ registró).
 | `nit_del_certificador` | text | sí | 1–20 |
 | `nombre_del_certificador` | text | sí | 1–200 |
 | `pdf_archivo_id` | uuid | sí | FK compuesta `(pdf_archivo_id, empresa_id)` → `core.archivos (id, empresa_id)`, `no action`. **Único parcial** `where pdf_archivo_id is not null` (sirve de índice; H1). El caso de uso exige `recurso_dueno = 'cuentas-por-cobrar.certificaciones-fel'`, `subido_por` = usuario de la transacción, que el archivo no esté en ninguna de las tres columnas de otra fila, PDF subido por `DocumentosProtegidos` y revisado con qpdf |
-| `xml_archivo_id` | uuid | sí | Igual que el PDF, con su único parcial. Solo con `medio = 'certificador'`, y **siempre** con ese medio (dos checks; FEL-P3 y H5): el XML firmado es la prueba de que la SAT lo certificó. La clase `xml` de `core.archivos` llega con VCJ-17 (H11) |
+| `xml_archivo_id` | uuid | sí | Igual que el PDF, con su único parcial. Solo con `medio = 'certificador'` o con una importación `xml`, y **siempre** con esos dos (checks; FEL-P3, H5 y §25.20): el XML firmado es la prueba de que la SAT lo certificó. La clase `xml` de `core.archivos` llega con **ARC-X** (§25.20.9), antes de VCJ-17 (H11) |
 | `documento_de_libro_id` | uuid | sí | Llave de identidad hacia el libro (§25.17.8). Único parcial `where documento_de_libro_id is not null` (sirve de índice) |
 | `verificacion` | text | no | `in ('sin_verificar', 'verificado', 'con_diferencias', 'no_encontrado')`. Transiciones en §25.17.6 |
 | `campos_con_diferencias` | text[] | sí | Lo que no coincidió en el último cruce (F2): subconjunto de `{tipo_dte, serie, numero, fecha_de_emision, nit_del_emisor, codigo_de_establecimiento, total, nit_del_receptor}`. Check `campos_con_diferencias <@ array[…]` y `(verificacion = 'con_diferencias') = (campos_con_diferencias is not null and cardinality(campos_con_diferencias) > 0)` |
@@ -3361,10 +3494,14 @@ RLS por caja; repetirlos aquí los dejaría a la vista de toda la empresa (§25.
 #### 25.17.4 Checks e índices
 
 ```sql
--- Del certificador: los datos obligatorios del XML y el XML mismo (seguridad H8.5 y H5; contador F5)
-check (medio <> 'certificador' or (num_nonnulls(certificado_en, nit_del_certificador, emitido_en,
-       codigo_de_establecimiento, xml_archivo_id) = 5))
-check (xml_archivo_id is null or medio = 'certificador')
+-- Del certificador o importada desde su XML: los datos obligatorios del XML y el XML mismo (seguridad H8.5 y H5;
+-- contador F5; importación, §25.20)
+check ((medio <> 'certificador' and subtipo_de_importacion is distinct from 'xml')
+       or (num_nonnulls(certificado_en, nit_del_certificador, emitido_en, codigo_de_establecimiento, xml_archivo_id) = 5))
+check (xml_archivo_id is null or medio = 'certificador' or subtipo_de_importacion = 'xml')
+check ((medio = 'importacion') = (subtipo_de_importacion is not null))
+check ((medio = 'importacion') = (importacion_id is not null))
+check (medio <> 'importacion' or origen = 'venta_formal')
 -- La fecha del DTE es la de Guatemala (contador F1)
 check (emitido_en is null or fecha_de_emision = (emitido_en at time zone 'America/Guatemala')::date)
 -- Un archivo, un solo papel en la fila (seguridad H1)
@@ -3373,10 +3510,12 @@ check (pdf_archivo_id is null or anulacion_archivo_id is null or pdf_archivo_id 
 check (xml_archivo_id is null or anulacion_archivo_id is null or xml_archivo_id <> anulacion_archivo_id)
 -- Verificación (seguridad H4 y H5)
 check ((verificacion = 'sin_verificar') = (verificado_en is null))
-check (medio = 'transcripcion' or verificacion <> 'sin_verificar')
+-- Nacen sin verificar solo la transcripción y la importación desde Excel (§25.20)
+check (verificacion <> 'sin_verificar' or medio = 'transcripcion' or subtipo_de_importacion = 'excel')
+-- Verificado sin persona: solo la prueba criptográfica (certificador o XML importado)
 check (verificacion = 'sin_verificar' or verificado_por is not null
-       or (medio = 'certificador' and verificacion = 'verificado'))
-check (verificado_por is null or verificado_por <> escrita_por)                                     -- SEG-NC5 a
+       or (verificacion = 'verificado' and (medio = 'certificador' or subtipo_de_importacion = 'xml')))
+check (verificado_por is null or verificado_por <> escrita_por)       -- SEG-NC5 a; con I-1 a, suma «or subtipo_de_importacion = 'excel'» (§25.20.6)
 check (verificado_por is null or verificado_con_lote_id is not null)       -- H7, desde VCJ-9: toda verificación de una persona cita su lote
 -- Anulación (contador F6)
 check ((estado_sat = 'anulado') = (num_nonnulls(anulado_en_la_sat_en, motivo_de_anulacion_sat,
@@ -3410,7 +3549,7 @@ certificador), siempre en la misma transacción.
 
 | Tabla | Columna y llave | Checks |
 |---|---|---|
-| `ventas` | `certificacion_id` uuid nulo. Dos columnas **generadas**: `origen_de_certificacion` (`case clase when 'formal' then 'venta_formal' else 'venta_de_control' end`) y `medio_de_certificacion` (`case when estado_fiscal in ('certificado', 'aceptado') then 'certificador' else 'transcripcion' end`). FK compuesta `(certificacion_id, empresa_id, origen_de_certificacion, medio_de_certificacion)` → `certificaciones_fel (id, empresa_id, origen, medio)`, `no action`. **Único `(certificacion_id)`** | `clase <> 'formal' or (estado_fiscal in ('certificado', 'aceptado', 'transcrito')) = (certificacion_id is not null)` y `clase <> 'control' or (motivo_de_control is not distinct from 'fel_externa') = (certificacion_id is not null)` |
+| `ventas` | `certificacion_id` uuid nulo. Dos columnas **generadas**: `origen_de_certificacion` (`case clase when 'formal' then 'venta_formal' else 'venta_de_control' end`) y `medio_de_certificacion` (`case when estado_fiscal in ('certificado', 'aceptado') then 'certificador' when estado_fiscal = 'importado' then 'importacion' else 'transcripcion' end`; §25.20). FK compuesta `(certificacion_id, empresa_id, origen_de_certificacion, medio_de_certificacion)` → `certificaciones_fel (id, empresa_id, origen, medio)`, `no action`. **Único `(certificacion_id)`** | `clase <> 'formal' or (estado_fiscal in ('certificado', 'aceptado', 'transcrito', 'importado')) = (certificacion_id is not null)` y `clase <> 'control' or (motivo_de_control is not distinct from 'fel_externa') = (certificacion_id is not null)` |
 | `regularizaciones` | `certificacion_id` uuid **no nulo** (la regularización nace con el DTE, §3.7 paso 4) y `origen_de_certificacion` text **no nulo**, columna normal (H3). FK compuesta `(certificacion_id, empresa_id, origen_de_certificacion)` → único nuevo `certificaciones_fel (id, empresa_id, origen)`, `no action`. **Único `(certificacion_id)`**. Ninguna de las dos se actualiza (fuera de la lista de `update`) | `origen_de_certificacion in ('regularizacion', 'venta_de_control')`: la base impide que una regularización tome la certificación de una venta formal. Que la venta de control esté incluida en esa misma regularización sigue en el dominio |
 
 Así la base garantiza tres cosas que antes daban los checks de §25.7: una venta formal certificada siempre tiene su DTE, una pendiente nunca lo
@@ -3427,7 +3566,8 @@ Disparador `before update` **`cuentas_por_cobrar.proteger_certificacion_de_venta
 privilegio por columna no mira el valor anterior), en la `0001` de VYC-E1:
 
 1. `certificacion_id` solo pasa **de nulo a un valor**; nunca a nulo ni a otro valor.
-2. `estado_fiscal` no sale de {`certificado`, `aceptado`, `transcrito`}, salvo `certificado` → `aceptado`.
+2. `estado_fiscal` no sale de {`certificado`, `aceptado`, `transcrito`, `importado`}, salvo `certificado` → `aceptado`; y nunca **entra** a
+   `importado` por un `update` (solo nace así, §25.20).
 
 Mismo SQLSTATE y mismo error que el de la certificación (`certificacion_fel_inmutable`). En `regularizaciones` no hace falta disparador: las dos
 columnas quedan fuera de la lista de `update`. Pruebas de API y con SQL directo como `arrancar_app`: soltar la certificación, cambiarla por otra,
@@ -3450,7 +3590,7 @@ H6 y H9 corregidos; si alguno se cae, se revisa.
 `documento_de_libro_id`, `verificacion`, `campos_con_diferencias`, `verificado_por`, `verificado_en`, `verificado_con_lote_id`, `escrita_por`,
 `estado_sat` y las seis de la anulación (`anulado_en_la_sat_en`, `motivo_de_anulacion_sat`, `medio_de_anulacion`, `anulacion_registrada_por`,
 `anulacion_registrada_en`, `anulacion_archivo_id`), más `actualizado_*`. **Nunca** `id`, `empresa_id`, `origen`, `medio`, `nit_del_emisor`,
-`xml_archivo_id` ni `creado_*`. **Sobre el migrador** (pregunta de `seguridad`): `sentenciasDeRestriccion(esquema, rol)`
+`xml_archivo_id`, `subtipo_de_importacion`, `importacion_id` ni `creado_*`. **Sobre el migrador** (pregunta de `seguridad`): `sentenciasDeRestriccion(esquema, rol)`
 (`core/base-datos/privilegios-restringidos.ts`) filtra por el prefijo `<esquema>.` y `otorgarPermisosAplicacion` la llama en cada esquema, así que
 una entrada `'cuentas_por_cobrar.certificaciones_fel'` **sí se aplica**. Lo que hay que cambiar es el comentario del archivo, que dice «tablas de
 `core`», y la prueba que clasifica las tablas, para que también exija clasificar las de los módulos que entran ahí (§9.0). Es parte de VYC-E1.
@@ -3464,14 +3604,19 @@ filas ni valores anteriores. Los dos van en la migración `--custom` `0001` de V
 1. Fija `escrita_por` con `app.usuario_id` (ya no lo pone el caso de uso; si viene otro valor, lo rechaza).
 2. `nit_del_emisor` debe ser igual a `core.empresas.nit` de `new.empresa_id`, comparados ya normalizados (la RLS de `core.empresas` deja leer las
    de la cuenta). Empresa sin NIT: falla.
-3. Con `medio = 'transcripcion'`: `verificacion = 'sin_verificar'`, `verificado_*` y `campos_con_diferencias` nulos, `estado_sat = 'vigente'` y
-   las columnas de la anulación nulas. Una transcripción **no puede nacer verificada** con el id de un compañero.
-4. Con `medio = 'certificador'`: `verificacion = 'verificado'`, `verificado_por` nulo, `verificado_en = certificado_en`.
+3. Con `medio = 'transcripcion'` o una importación `excel`: `verificacion = 'sin_verificar'`, `verificado_*` y `campos_con_diferencias` nulos,
+   `estado_sat = 'vigente'` y las columnas de la anulación nulas. Una transcripción **no puede nacer verificada** con el id de un compañero.
+4. Con `medio = 'certificador'`: `verificacion = 'verificado'`, `verificado_por` nulo, `verificado_en = certificado_en`. Con una importación
+   `xml`: igual, con `verificado_en = now()` (el momento en que se validó la firma; §25.20.6).
+5. Con `medio = 'importacion'`: el lote (`importacion_id`) existe, es de la empresa y su `subtipo` es el de la fila; su `creado_por` es
+   `app.usuario_id` (solo quien importa el lote escribe sus filas).
 
 **`before update` `cuentas_por_cobrar.proteger_certificacion_fel`:**
 
-1. **Inmutables siempre** (además del privilegio): `id`, `empresa_id`, `origen`, `medio`, `nit_del_emisor`, `xml_archivo_id`, `creado_*`.
-2. Los **datos del DTE** (`tipo_dte` a `pdf_archivo_id` de la lista de arriba) solo cambian si `old.medio = 'transcripcion'`,
+1. **Inmutables siempre** (además del privilegio): `id`, `empresa_id`, `origen`, `medio`, `subtipo_de_importacion`, `importacion_id`,
+   `nit_del_emisor`, `xml_archivo_id`, `creado_*`.
+2. Los **datos del DTE** (`tipo_dte` a `pdf_archivo_id` de la lista de arriba) solo cambian si `old.medio = 'transcripcion'` o
+   `old.subtipo_de_importacion = 'excel'` (§25.20),
    `old.verificacion in ('sin_verificar', 'con_diferencias', 'no_encontrado')` y `old.estado_sat = 'vigente'`. Cuando cambian, **el disparador**
    fija `new.escrita_por` con `app.usuario_id`, `new.verificacion = 'sin_verificar'` y anula `verificado_*` y `campos_con_diferencias`, aunque la
    sentencia diga otra cosa: lo corregido se vuelve a verificar. Mira `new`, no solo `old`, así que corregir y dejar `verificado` en la misma
@@ -3497,6 +3642,8 @@ filas ni valores anteriores. Los dos van en la migración `--custom` `0001` de V
 | `transcripcion` | `verificado` | — | Final |
 | `certificador` | `verificado` | `con_diferencias`, `no_encontrado` | El cruce (H5); no se corrige: lo resuelve la anulación o soporte |
 | `certificador` | `con_diferencias`, `no_encontrado` | `verificado` | Un cruce posterior que coincide |
+| `importacion` `xml` | Las mismas tres filas que `certificador` | | Nace verificada de forma provisional (firma validada) y el cruce la revisa; no se corrige (§25.20.6) |
+| `importacion` `excel` | Las mismas cinco filas que `transcripcion` | | Con I-1 a, el cruce la verifica aunque lo corra quien importó (§25.20.6); con I-1 b, igual que la transcripción |
 
 El SQLSTATE propio (un código de la clase `P0` reservado para Arrancar, que el traductor de errores conoce) sale como
 `certificacion_fel_inmutable` (409) **sin el texto de PostgreSQL**; nunca cae en el manejo de `42501`. Pruebas con SQL directo como `arrancar_app`
@@ -3630,8 +3777,9 @@ Auditoría: `anular`, en `cuentas-por-cobrar.certificaciones-fel`, con la certif
   al cruzar (su total no es el del DTE). Quien verifica la encuentra buscando la autorización en «Por verificar» y la corrige quien ve su dueño
   (corregir la identidad libera el UUID, porque cambia en la misma sentencia). **No** se guarda el intento fallido como fila: el único lo rechaza y
   la transacción se deshace; guardarlo exigiría escribir fuera de ella. La auditoría permanente de la fila apartada dice quién la escribió.
-- **Excel:** no se importan certificaciones. Las autorizaciones en masa entran por la bandeja del libro, que ya tiene sus reglas, y la
-  certificación siempre nace con su documento. Sin exportación propia salvo el reporte de FEL-P4.
+- **Excel:** _cambiado el 2026-11-29 (respuesta del usuario a FEL-P5)._ Las certificaciones no se importan solas: se importan **ventas ya
+  certificadas en otro sistema**, desde su XML o desde Excel, y cada una nace con su venta y su certificación `medio = 'importacion'` (§25.20).
+  Las autorizaciones sueltas siguen entrando por la bandeja del libro. Sin exportación propia de certificaciones salvo el reporte de FEL-P4.
 - **Rótulos (H8),** en `presentacion-de-certificacion.ts`, con una prueba por combinación. «Anulado en la SAT» se antepone a cualquiera:
 
 | `medio` | `verificacion` | Rótulo |
@@ -3643,6 +3791,11 @@ Auditoría: `anular`, en `cuentas-por-cobrar.certificaciones-fel`, con la certif
 | `transcripcion` | `con_diferencias` | «Transcrito: con diferencias con la SAT» |
 | `transcripcion` | `no_encontrado` | «Transcrito: no encontrado en la SAT» |
 | `transcripcion` | `verificado` | «Transcrito y verificado con la SAT» (nunca solo «Certificado») |
+| `importacion` `xml` | `verificado` | «Importado de otro sistema (XML firmado)» |
+| `importacion` `xml` | `con_diferencias`, `no_encontrado` | «Importado (XML): con diferencias con la SAT» / «… no aparece en la SAT» |
+| `importacion` `excel` | `sin_verificar` | «Importado de otro sistema: sin verificar con la SAT» |
+| `importacion` `excel` | `verificado` | «Importado de otro sistema y verificado con la SAT» |
+| `importacion` `excel` | `con_diferencias`, `no_encontrado` | «Importado (Excel): con diferencias con la SAT» / «… no encontrado en la SAT» |
 | cualquiera, con `estado_sat = 'anulado'` | — | «Anulado en la SAT el …» y el rótulo de arriba |
 
 - **Descarga del PDF transcrito (H8):** `Content-Disposition: attachment` con un nombre que lleva el estado (por ejemplo
@@ -3687,7 +3840,7 @@ es la única sobre una tabla con datos, y solo agrega un único que contiene la 
 | **FEL-P7** | Una venta con su DTE «no encontrado en la SAT» o «con diferencias», ¿sigue en el libro y en la cartera como está, o se bloquea algo más (cobrarla, entregar el PDF)? | a) **Sigue como está**, con el rótulo y en su lista que no se apaga; b) se bloquea entregar el PDF mientras no se resuelva; c) también se bloquea cobrarla | El cliente debe el dinero igual, y bloquear el cobro no corrige el DTE; el PDF ya lleva el rótulo en su nombre. **Pasa antes por `contador-guatemala`**: la recomendación a es provisional | VCJ-9 |
 | **FEL-P8** | ¿Quién ve el reporte de FEL-P4? | a) **Cualquiera con `reportes-de-ventas.ver`**, con la referencia del documento solo si ve su caja y la marca PARCIAL; b) solo quien además tiene `cajas.ver-todas` | Con la a la referencia ya se oculta (H9) y el reporte no tiene montos ni clientes; la b deja sin reporte a un supervisor de una caja. Lo pregunta `seguridad` | VCJ-7 |
 
-**Revisión hecha** el 2026-11-29 por `contador-guatemala` y `seguridad`: §25.18.
+**Revisión hecha** el 2026-11-29 por `contador-guatemala` y `seguridad`: §25.18. **Respuestas del usuario:** §25.19 (FEL-P7 sigue abierta como I-4).
 
 ### 25.18 Revisión de §25.17 por `contador-guatemala` y `seguridad` (2026-11-29)
 
@@ -3726,3 +3879,283 @@ de serie y número, y el art. 7 antes de VCJ-17.
 **Preguntas nuevas:** FEL-P5 (verificar con una sola persona; contador F10 y seguridad 1), FEL-P6 (códigos derogados; contador F8), FEL-P7
 (qué se bloquea con un DTE no encontrado o con diferencias; seguridad 2, **pasa antes por `contador-guatemala`**) y FEL-P8 (quién ve el reporte;
 seguridad 3). Están en §25.17.13.
+
+### 25.19 Respuestas del usuario y dictamen del contador (2026-11-29)
+
+Mandan sobre §25.17.13.
+
+| # | Respuesta | Qué fija |
+|---|---|---|
+| FEL-P1 | a) En Ventas y cobros | §25.17.1 tal como está |
+| FEL-P2 | a) Se corrige la misma certificación mientras no esté verificada | §25.17.6 y §25.17.7 |
+| FEL-P3 | a) Al transcribir, solo el PDF | La transcripción no sube XML. El XML entra solo con el certificador (VCJ-17) o con una importación `xml` (§25.20) |
+| FEL-P4 | a) Reporte «Certificaciones FEL» | VCJ-7 |
+| FEL-P5 | **a) para la transcripción a mano** (queda «sin verificar» y no frena el libro ni la cartera). Además, textual: «si por ejemplo son ventas de otro sistema y quieren importarlas al sistema, si es por xml o por excel (lo más seguro), se guarda la firma en la tabla y ya queda como si se hubiera emitido dentro del sistema» | La transcripción no cambia. La importación es un diseño nuevo: **§25.20** |
+| FEL-P6 | a) Los códigos derogados solo en el Libro de ventas | La lista de `tipo_dte` no cambia; tampoco se importan (§25.20.2) |
+| FEL-P7 | **Sin respuesta.** Pasó por `contador-guatemala`, que dice que la a) **es incorrecta como está** y recomienda una opción nueva, la **d)** | §25.21; vuelve al usuario como **I-4** |
+| FEL-P8 | a) Cualquiera con `reportes-de-ventas.ver`, con la referencia solo si ve su caja | VCJ-7 |
+
+**Dictamen del contador** (2026-11-29; certeza A, M o B por punto): V-L1 a V-L4 «correcto con ajustes», ya llevados a §24.10; la importación,
+«correcto con ajustes»; FEL-P7, la d). El contador **corrige al usuario en dos cosas**, y este diseño las sigue:
+
+1. **El Excel no es «lo más seguro»: es lo más cómodo y lo menos seguro.** Una «firma» copiada en una celda no prueba nada si nadie la valida; se
+   puede inventar o pegar de otro documento. El XML firmado sí prueba, **siempre que el sistema valide la firma**.
+2. **«Como si se hubiera emitido dentro» no puede ser `medio = 'certificador'`.** Ese medio dice que Arrancar pidió la certificación y que hay rastro
+   de la solicitud (H13); mezclarlos engaña al auditor. Va un medio nuevo, **`importacion`**, con subtipo `xml` o `excel` y su propio rótulo. En
+   lo operativo sí se trata como lo emitido dentro: libro, cartera, caja o banco, inventario y PDF.
+
+### 25.20 Importación de ventas ya certificadas en otro sistema (2026-11-29)
+
+**Para qué.** Una empresa que facturó en otro programa (el anterior a Arrancar, una sucursal con otro punto de venta, el facturador del
+certificador) quiere esas ventas en Arrancar con todos sus efectos. La validez fiscal de un DTE no depende del programa que lo emitió, sino de que
+esté certificado y la SAT tenga su autorización (AD SAT 13-2018): importarlas es legítimo (contador, certeza M).
+
+**Ninguna tabla existe todavía** (VYC-E1 no empezó), así que nada convierte datos: lo de esta sección entra en las migraciones de VYC-E1 y en pasos
+nuevos (§25.22).
+
+#### 25.20.1 Qué crea cada documento importado
+
+| Opción | Qué crea | A favor | En contra |
+|---|---|---|---|
+| **A. Una venta completa** | `ventas` formal en la caja directa, con sus líneas, sus pagos o su cargo, el documento del libro (con destino, como toda venta formal), la descarga de Inventarios y la certificación `medio = 'importacion'` | Es lo que pidió el usuario («como si se hubiera emitido dentro»). Reusa todo: la venta es el dueño de la certificación (§25.17.5), la RLS por caja, la ficha, el PDF, la anulación con sus efectos y el cruce con la bandeja. Ninguna tabla nueva salvo el lote | Cada línea necesita su producto (§25.20.4), y una fila pasa por todas las reglas de la venta |
+| B. Solo el libro y la certificación | El documento del Libro de ventas (sin destino, con su liquidación) y una certificación sin venta | Más simple: el libro ya tiene líneas y bandeja | La certificación quedaría sin dueño (rompe «Certificaciones sin documento», H2) y sin RLS de caja; no hay ficha de venta, ni cargo con cliente, ni inventario. No es «como emitida dentro» |
+
+**Recomendación: A.** La B no cumple lo pedido y deja la certificación fuera de las llaves que la protegen.
+
+#### 25.20.2 Qué se importa y qué no (v1)
+
+| Caso | Qué pasa | Por qué |
+|---|---|---|
+| Venta formal **posterior** a la fecha de inicio, vigente en la SAT, con el NIT de la empresa como emisor | Se importa con todos sus efectos | Control 8 del contador |
+| **Anterior a la fecha de inicio** de la empresa | **Se rechaza la fila** (`venta_anterior_a_la_fecha_de_inicio`: «Está en los saldos iniciales de la cartera, de caja y de inventario») | **Corrige I-2 del contador:** su opción a) decía «solo el libro y el historial», pero el Libro de ventas **ya rechaza** todo documento anterior a la fecha de inicio (`documento_anterior_a_la_fecha_de_inicio`, LV-2). Contarlas en la cartera o el inventario duplicaría los saldos iniciales. Un «historial» sin libro sería una tabla nueva sin efecto: se deja para cuando alguien lo pida (I-2 reformulada) |
+| NIT del emisor distinto del de la empresa | Se rechaza la fila | Control 1; el disparador H12 ya lo impide |
+| **Anulado en la SAT** | Se rechaza la fila (`dte_anulado_en_la_sat`: «Regístrelo desde la bandeja de DTE emitidos del Libro de ventas») | Control 5: nunca entra como vigente. Un anulado no tiene efecto comercial y el libro ya lo recibe desde la bandeja. Importarlo como venta anulada exigiría crear y anular inventario y cartera en la misma fila. **Pregunta I-8** |
+| El DTE **ya está en el Libro de ventas** (bandeja o registro a mano) | Se rechaza la fila (`dte_ya_en_el_libro`, el error de §9.11) | **Ajuste al control 3 del contador** («se liga y no se vuelve a registrar»): ese documento ya tiene su destino o su liquidación (L2) y sus efectos. Ligarlo a una venta que crea su propio cargo, pago y descarga los contaría dos veces; deshacer lo del libro primero es otro diseño. Consejo en la pantalla: **importar las ventas antes de cargar la bandeja de ese mes**; la bandeja después las liga sola (A-8). **Pregunta I-9** |
+| Ya importado en Ventas (misma autorización, o el mismo archivo) | Se rechaza (`autorizacion_ya_registrada`, o `importacion_repetida` por el `sha256` del archivo) | Control 3 |
+| Notas de crédito o débito, FESP, recibos, códigos derogados, ventas de control | No se importan | Las notas entran con las devoluciones (VCJ-14); la FESP la emite el comprador (va por la bandeja de recibidos); los derogados, FEL-P6 a; la venta de control no tiene DTE propio |
+| Pago mixto o abono parcial | Se importa como crédito y el abono se registra después como cobro | El Excel lleva un solo medio por documento (como §24.10, «Excel») |
+
+#### 25.20.3 Tabla `cuentas_por_cobrar.importaciones_de_ventas` (el lote)
+
+Lleva `empresa_id` (FK `core.empresas`, on delete cascade), `politicaPorEmpresa()`, `...marcasDeTiempo` y `...autoria` (`creado_por` es quien
+importó).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `id` | uuid | no | PK; único `(id, empresa_id)` (destino de las llaves de `certificaciones_fel` y `ventas`) |
+| `subtipo` | text | no | `in ('xml', 'excel')` |
+| `sha256` | text | no | Del archivo recibido (el `.xlsx`, o el `.zip` de XML). Check `^[0-9a-f]{64}$`. **Único `(empresa_id, sha256)`**: el mismo archivo no se importa dos veces (`importacion_repetida`) |
+| `nombre_del_archivo` | text | no | 1–200, como llegó (solo se muestra) |
+| `archivo_id` | uuid | sí | El archivo original en `core.archivos` (`recurso_dueno = 'cuentas-por-cobrar.importaciones-de-ventas'`), FK compuesta `(archivo_id, empresa_id)`, `no action`, único parcial. Obligatorio con `excel` (check; el `.xlsx` es el rastro de lo transcrito). Con `xml` es nulo: cada XML queda en su certificación (`xml_archivo_id`). **Pide a `seguridad` una clase `xlsx` de `core.archivos`** (§25.20.9) |
+| `fecha_de_inicio` | date | no | La fecha de inicio de la empresa al importar (foto del corte que se aplicó) |
+| `documentos` | integer | no | `> 0`; cuántas ventas creó |
+| `lineas` | integer | no | `>= documentos` |
+| `total` | numeric(14,2) | no | `> 0`; Σ de los totales |
+| `emision_desde`, `emision_hasta` | date | no | Fechas de emisión mínima y máxima; check `emision_desde <= emision_hasta` |
+
+Índices: los de los únicos; `(empresa_id, creado_en)`. Sin `update` ni `delete` para `arrancar_app` (va en `RESTRICCIONES_DE_PRIVILEGIOS`, §9.0):
+el lote es solo rastro. Una venta importada se anula sola, como cualquier venta (§11.2); el lote no se anula.
+
+**Conservación (control 11):** los XML y el `.xlsx` se conservan al menos 5 años (Código de Comercio art. 382; prescripción de 4 años, Código
+Tributario art. 47). `core.archivos` no borra un archivo enlazado y la depuración de huérfanos solo toca los que no tienen dueño; la auditoría
+del lote es permanente.
+
+#### 25.20.4 Cambios a `ventas` y `lineas_de_venta`
+
+| Tabla | Cambio | Regla |
+|---|---|---|
+| `ventas` | `estado_fiscal` suma **`'importado'`** | Solo nace así; el disparador `proteger_certificacion_de_venta` no deja entrar ni salir (regla 2 de §25.17.5). La columna generada `medio_de_certificacion` da `'importacion'` (§25.17.5) |
+| `ventas` | `importacion_id` uuid **nulo** | FK compuesta `(importacion_id, empresa_id)` → `importaciones_de_ventas`, `no action`; índice parcial. Check `(estado_fiscal = 'importado') = (importacion_id is not null)`. Fuera de la lista de `update` |
+| `ventas` | Lo que la fila no trae | `caja_id` = la caja directa (sin turno; §24.3). `vendida_por` = quien importa. `vendida_en` = `emitido_en` del XML, o la fecha y hora del Excel (sin hora, las 12:00 de Guatemala). `entrega = 'entregada'`, `entregada_en = vendida_en`. `clave_de_idempotencia` = uuid v5 del lote y la autorización (determinista). `numero` = el correlativo de la forma («Ref. interna», NC-P7). Régimen, `inscrita_al_vender` y `foto_fiscal` del **mes de emisión** (control 6) |
+| `ventas` | Cliente | Por NIT del receptor en Terceros. Contado sin cliente registrado: `cliente_id` nulo, con el NIT y el nombre del DTE copiados (`nit_receptor`, `nombre_del_cliente`; el dominio admite ese nombre en la venta importada en vez de «Cliente de mostrador»). Crédito: el cliente **debe existir** (`cliente_no_encontrado`: «Créelo o impórtelo antes en Clientes»). No se crean clientes al importar |
+| `lineas_de_venta` | Producto | `producto_id` sigue **obligatorio**: sin él no hay concepto de ingreso, ni clase fiscal, ni descarga. En Excel, por código o nombre del producto. En XML (la línea no trae código), por su `Descripcion` igual al nombre o al código del producto, sin tildes ni mayúsculas; lo que no se reconozca va al **«Producto para lo no reconocido»** que elige quien importa, **solo si la línea es servicio** (`BienOServicio = 'S'`) y el producto es de tipo servicio. Un bien sin producto es error de la fila. **Pregunta I-6** |
+| `lineas_de_venta` | Montos | Los del DTE: `cantidad`, `precio_unitario`, `descuento`, `total`; los checks de §9.9 se cumplen. `Σ líneas = total del DTE`, o error de la fila (no se redondea a la fuerza) |
+
+**Pagos y cargo** (el reparto de L4 sin turno, §24.10):
+
+| Condición en la fila | Qué nace |
+|---|---|
+| Crédito (FCAM, siempre) | Cargo en la cartera, con su vencimiento; con la cartera apagada, «Clientes sin auxiliar» (VU-P5) |
+| Contado en efectivo o cheque | `pagos_de_venta` sin turno, clase `valores_por_depositar`. **Con la caja encendida**, la caja directa solo acepta crédito (§24.3): **pregunta I-7** |
+| Contado con tarjeta | `tarjeta_por_liquidar` |
+| Contado por transferencia o depósito | `contado_banco`, con la cuenta bancaria (obligatoria con Bancos activo) |
+| Retenciones | IVA o ISR recibidos, por monto, con número y fecha de su constancia si la hay (control 9); sin número, quedan **esperadas**. Se cumple `total = Σ pagos + Σ retenciones` (§24.8, regla única) |
+
+**Inventarios:** con el control de existencias, cada línea con artículo se descarga **en la fecha de la venta**, con las reglas de §7.4 sin
+excepción; la recalculación hacia adelante de Inventarios ya cubre una fecha anterior.
+
+**PDF:** el XML no trae el PDF. Se puede subir **después**, una vez, en cualquier medio: `pdf_archivo_id` pasa de nulo a un valor sin volver a
+«sin verificar» (cambio a la regla 2 del disparador de §25.17.6, como la regla 5 con `anulacion_archivo_id`). La representación impresa propia
+del DTE la decide `facturacion-fel` (NC-P8).
+
+#### 25.20.5 Cómo se lee: Excel y XML sobre el mismo motor
+
+**Una venta tiene líneas** y el motor de `core/intercambio` crea un registro por fila. Se le suma, en un paso pequeño del core (**INT-1**), un gancho
+opcional **`agruparFilas`** en `DatosDelRecurso`: junta las filas validadas en una solicitud por documento (aquí, por autorización) antes de
+`crear`, y devuelve los errores con el número de **cada** fila. Lo demás no cambia: todo o nada en una transacción, máximo **5,000 filas**, ensayo
+que crea y deshace, problemas por fila y columna, referencias por nombre, `ValidadorDeXlsx`, 5 MB y 10 solicitudes por minuto. Sirve también para
+otros documentos con líneas (Libro de compras, saldos iniciales con detalle).
+
+**Excel** (una fila por línea; las columnas del documento se repiten y **deben coincidir** dentro de la misma autorización, o error
+`documento_con_filas_distintas`):
+
+| Grupo | Columnas |
+|---|---|
+| Documento | Autorización, Tipo de DTE, Serie, Número, Fecha de emisión, Hora de emisión (opcional), Establecimiento, NIT del certificador, Certificador, Fecha y hora de certificación (las tres opcionales), NIT del receptor, Nombre del receptor, Cliente (opcional; por NIT o nombre), Forma de venta (por nombre; opcional si hay una sola forma formal activa con ese tipo de DTE), Condición (Contado o Crédito), Vencimiento (crédito), Medio de pago (por nombre), Cuenta bancaria (por nombre), Total del documento |
+| Retenciones | Retención de IVA, Constancia de IVA (número), Fecha de constancia de IVA; lo mismo para ISR |
+| Línea | Producto (código o nombre), Descripción, Cantidad, Precio unitario, Descuento, Total de la línea |
+
+**No hay columna «Firma».** Lo que se copie en una celda no prueba nada (dictamen), así que no se guarda. Si el usuario insiste, **I-10**.
+
+**XML** (subtipo `xml`): un `.zip` con un DTE por archivo (o varios XML en la misma solicitud; lo fija `seguridad`, §25.20.9). Un **lector propio**
+(adaptador del puerto `LectorDeFilas`, **solo después de validar la firma**, control 2) convierte cada DTE en filas con las mismas columnas del Excel:
+**los datos salen del XML**, nunca de columnas sueltas (H5). Lo que el XML no trae (condición si no es FCAM, medio, cuenta, producto para lo no
+reconocido, forma de venta si hay varias) va en **parámetros del lote** que se eligen en la ventana de importación y valen para todo el archivo.
+Para variar por documento, se usa el Excel o se registra el cobro después.
+
+#### 25.20.6 Verificación y rótulo
+
+| Subtipo | Nace | Después | Corrección |
+|---|---|---|---|
+| `xml` | **Verificada de forma provisional** (`verificado_por` nulo, `verificado_en = now()`), como el certificador, porque la firma se validó (control 2) | El cruce con la bandeja la revisa siempre (control 4): `con_diferencias` o `no_encontrado` si no cuadra | No se corrige: los datos son los del XML firmado. Se investiga y, si hace falta, se anula la venta |
+| `excel` | **Sin verificar**: es una transcripción en lote | Solo pasa a verificada con el cruce de la bandeja | Como la transcripción (`CorregirTranscripcion`, FEL-P2 a), con las mismas reglas |
+
+**Quién puede verificar una importación `excel` (I-1).** El contador recomienda que el cruce con la bandeja la verifique **aunque lo corra la misma
+persona que importó**, solo en importaciones (opción a). **Opinión del arquitecto, para que el usuario decida con las dos caras:** el riesgo es el
+mismo por el que se descartó la opción b) de FEL-P5: quien inventa las filas del Excel también puede subir el lote de la bandeja que las
+«confirma». La diferencia es de grado (una importación suele ser de la contabilidad, no de la caja). Con la a), el check SEG-NC5 suma
+`or subtipo_de_importacion = 'excel'` y el disparador no exige que el lote lo haya importado otro; con la b), queda como la transcripción
+(«sin verificar», sin frenar nada, FEL-P5 a). **Lo revisa `seguridad` antes de VCJ-9i**, cualquiera que se elija.
+
+**Rótulo (I-3):** «Importado de otro sistema», nunca «Certificado» (tabla de §25.17.11). Con la b) de I-3 diría «Certificado» y se perdería la
+diferencia con lo que pidió Arrancar.
+
+#### 25.20.7 Los doce controles del contador, dónde quedan
+
+| # | Control | Dónde |
+|---|---|---|
+| 1 | NIT del emisor = el de la empresa | Disparador `preparar_certificacion_fel` (H12); error de la fila |
+| 2 | Firma y esquema del XML; certificador autorizado | `VerificadorDeDteFirmado` (§25.20.9), antes de leer los datos |
+| 3 | Duplicados | Únicos de `certificaciones_fel` (autorización; tipo, serie y número), `importaciones_de_ventas.sha256`, y la pregunta al libro (`dte_ya_en_el_libro`, I-9). Otra empresa con el mismo NIT: la bandeja lo marca `registrado_en_otra_empresa` |
+| 4 | Cruce obligatorio con la bandeja | `VerificarCertificaciones` (§25.17.8) también las revisa; pestaña «Por verificar» |
+| 5 | Estado en la SAT | Anulados: se rechazan (I-8). Un DTE anulado después de importar sale en «Anulados en la SAT y vigentes en Ventas» (§25.17.9) |
+| 6 | Régimen del mes | El libro, al registrar (familia contra régimen, `regimen_derogado`, LV-2) y la foto fiscal del mes en la venta |
+| 7 | Período declarado | El libro, al registrar: con el control de períodos encendido, frena (`periodo_declarado`); apagado, aviso de rectificar y `iva_por_rectificar` (como F4) |
+| 8 | Fecha de corte | `venta_anterior_a_la_fecha_de_inicio` (§25.20.2) |
+| 9 | Liquidación y retenciones | Pagos, cargo y retenciones de §25.20.4 |
+| 10 | Fecha de Guatemala | Check de §25.17.4 (`fecha_de_emision` de `emitido_en`); en el Excel, la fecha y la hora se leen en la hora de Guatemala |
+| 11 | Rastro | `importaciones_de_ventas` con `sha256`, archivo, quién y cuándo; XML en cada certificación; auditoría permanente `importar` |
+| 12 | Todo o nada | Motor de `core/intercambio`, con ensayo |
+
+#### 25.20.8 El caso de uso
+
+**`ImportarVentasCertificadas`** (`cuentas-por-cobrar.ventas.importar`), una sola transacción para todo el archivo:
+
+1. Fuera de la transacción: tope de tamaño, `ValidadorDeXlsx` o el validador del `.zip`, y, en XML, la firma de cada DTE (control 2). Nada de esto
+   escribe.
+2. En la transacción: `exigirFuncion` (S2) declara la exención «importación de ventas certificadas» con su razón, y exige la caja directa visible
+   para quien importa (RLS de caja; si no la ve, `caja_no_disponible`).
+3. Inserta el lote y, por cada documento: la certificación (`medio = 'importacion'`), la venta con sus líneas, pagos o cargo, retenciones y
+   descarga (**el mismo dominio que `RegistrarVenta`**, con la política de «venta importada»: sin turno, con su fecha, sin segunda persona por
+   retrofechar porque es formal), y la orden `libro-de-ventas.registrar_documento`, que guarda `documento_de_libro_id`.
+4. **Ensayo:** todo lo anterior y se deshace, como el motor. **En el ensayo no se guardan archivos** (no hay rollback en disco). Al confirmar, los
+   XML y el `.xlsx` se guardan con `DocumentosProtegidos` antes de la transacción; si esta falla, quedan huérfanos y los borra
+   `depurar-archivos-huerfanos`.
+
+**Topes y carga:** 5,000 filas es el tope del motor, pero cada documento toca cartera, libro e inventario. `programador-backend` lo mide con una
+prueba de carga y, si no cabe en un tiempo razonable, propone un tope menor de documentos por lote (variable de instalación, abajo).
+
+#### 25.20.9 Seguridad del XML (para revisar con `seguridad` antes de VCJ-9x)
+
+- **Clase `xml` en `core.archivos` (paso ARC-X):** tope de tamaño por archivo, lectura **sin DTD, sin entidades externas ni internas** y sin
+  `XInclude` (XXE, «mil millones de risas»), solo `attachment` al bajar (H11). VCJ-17 la reutiliza.
+- **El `.zip` de XML:** misma idea que `ValidadorDeXlsx` (firma del zip, máximo de entradas, inflado con tope por archivo y en total, sin rutas
+  con `..`). Cuántos XML por lote lo fija `seguridad`.
+- **`VerificadorDeDteFirmado`** (puerto en `aplicacion`, adaptador en `infraestructura`): canonicaliza y valida la firma del emisor y la del
+  certificador con su cadena de certificados; revisa la versión del esquema de la SAT y que el NIT del certificador esté en la lista de
+  autorizados. **Por cotejar** con la Documentación Técnica FEL (Res. SAT-DSI-458-2018 y reformas): estructura de las firmas y certificados de
+  confianza. Sin red dentro de la transacción; si la validación necesita consultar algo externo, va antes (§16.2).
+- **Un DTE anulado después sigue con la firma válida:** por eso el cruce con la bandeja es obligatorio (control 4).
+- **Clase `xlsx`** para guardar el original del Excel (§25.20.3): el archivo ya pasó `ValidadorDeXlsx`; se sirve solo como `attachment`.
+
+#### 25.20.10 Permisos, auditoría, errores, configuración, Excel y pantallas
+
+- **Permisos nuevos:** `cuentas-por-cobrar.ventas.importar` (importar y bajar la plantilla, XML y Excel) y `cuentas-por-cobrar.ventas.exportar`
+  (exportar las ventas importadas, una fila por línea), más `cuentas-por-cobrar.importaciones-de-ventas.ver` (lista de lotes). Ninguno
+  `soloSuperacceso`. Importar no da `dte.verificar`. Si se quiere separar el Excel (más débil) del XML: `ventas.importar-excel` (opción, no
+  recomendada: el rótulo y la verificación ya los distinguen).
+- **Auditoría permanente:** recurso nuevo **`cuentas-por-cobrar.importaciones-de-ventas`** en `core.recursos_de_auditoria_permanente` (migración
+  `0001` de VYC-E1), acción `importar` con el lote (subtipo, `sha256`, nombre, documentos, total, fechas, parámetros elegidos; sin ids de archivo,
+  H1). Cada certificación audita `importar` en `cuentas-por-cobrar.certificaciones-fel` con el id del lote. El ensayo no audita.
+- **Errores nuevos** (código propio): `venta_anterior_a_la_fecha_de_inicio`, `dte_anulado_en_la_sat`, `importacion_repetida` (23505 del
+  `sha256`), `documento_con_filas_distintas`, `linea_sin_producto`, `suma_de_lineas_distinta_del_total`, `firma_del_dte_no_valida` (sin decir qué
+  falló por dentro), `certificador_no_autorizado`, `tipo_de_dte_no_importable`, `caja_no_disponible`. Se reusan `autorizacion_ya_registrada`,
+  `dte_repetido`, `dte_ya_en_el_libro`, `cliente_no_encontrado`, `periodo_declarado`.
+- **Configuración** (declarada en el `modulo.ts`, solo instalación): `cuentas-por-cobrar.fel.certificadores_autorizados` (lista de NIT, con su
+  certificado de confianza; la mantiene soporte) y `cuentas-por-cobrar.importacion.documentos_por_lote` (entero, por omisión el que salga de la
+  prueba de carga).
+- **Excel según la sección:** las ventas son de **operación**, que no importa ni exporta. Por eso la pantalla va en **Administración: «Ventas de
+  otro sistema»**, como «Saldos iniciales de clientes»: importa (Excel y XML) y exporta. La lista y la ficha de ventas de operación no cambian,
+  salvo el rótulo.
+- **Pantallas:** «Ventas de otro sistema» con `AccionesDeIntercambio` (plantilla, importar, exportar) y un botón «Importar XML»; la
+  `VentanaDeImportacion` muestra el ensayo por fila y los parámetros del lote (forma de venta por tipo, condición, medio, cuenta, producto para lo no
+  reconocido). Lista de lotes (fecha, quién, subtipo, documentos, total, `sha256` abreviado) y ficha del lote con sus ventas. Aviso fijo:
+  «Importe las ventas antes de cargar la bandeja de DTE de esos meses». La presentación, en `presentacion-de-importacion.ts`, con pruebas.
+
+### 25.21 FEL-P7: qué se frena con un DTE «no encontrado» o «con diferencias» (opción d, por confirmar: I-4)
+
+Dictamen del contador: bloquear el cobro **no tiene fundamento** (la deuda nace del contrato, no de la factura) y daña la caja; la a) **es
+incorrecta** porque deja entregar el PDF de un DTE que la SAT no tiene, y le daría al cliente un crédito fiscal que no existe (Ley del IVA arts. 16
+a 18 y 29 y 30; Código Tributario arts. 85 y 94). Diseño de la **d)**, para todos los medios (también `importacion`):
+
+| Situación | Cobro | PDF al cliente | Notas sobre ese DTE | Cierre del período del IVA |
+|---|---|---|---|---|
+| `no_encontrado` | Sigue. En una FCAM, aviso: «Sin DTE no sirve como título de crédito» (Código de Comercio arts. 386 y 591) | **Se bloquea** entregarlo o enviarlo (`dte_no_entregable`, 409). Dentro de la empresa se baja con el rótulo en el nombre (§25.17.11) | Se bloquean (`dte_sin_confirmar_en_la_sat`, VCJ-14): el certificador las rechazaría | Aviso fuerte; con el control de períodos encendido, **frena** |
+| `con_diferencias` de identidad: algo de {`tipo_dte`, `serie`, `numero`, `fecha_de_emision`, `nit_del_emisor`} | Sigue | Se bloquea, como arriba (puede ser el DTE de otra venta, H10) | Se bloquean | Igual |
+| `con_diferencias` solo en `total`, `nit_del_receptor` o `codigo_de_establecimiento` | Sigue, con **aviso al cobrar**: «El DTE dice otro monto» | **No** se bloquea: el PDF es el DTE real; la que está mal es la venta (F2) | Se permiten (la nota es la salida de F2) | Aviso o freno hasta anular y registrar de nuevo o emitir la nota |
+| `sin_verificar` | Sigue | No se bloquea (FEL-P5 a) | Se permiten | Sin aviso |
+
+- **Dónde vive la regla:** una función pura `queFrenaLaCertificacion(certificacion)` en el dominio de Ventas y cobros, con una prueba por fila.
+  La usan la ruta del PDF **para el cliente** (impresión de la venta con su DTE y, cuando exista, el envío por correo), los avisos del cobro y VCJ-14.
+  La descarga interna (`GET …/ventas/:id/dte`) no cambia.
+- **Cierre del período:** Libro de ventas, al **marcar el mes como declarado** y al **emitir el libro** del mes, pregunta por el mediador
+  `cuentas-por-cobrar.certificaciones_por_resolver({ mes })` → `{ noEncontradas, conDiferencias, ventasDeControlSinRegularizar }`, solo si
+  Ventas y cobros está activo. Con el control de períodos encendido frena con `periodo_con_dte_por_resolver`; apagado, aviso que hay que
+  confirmar. Suma la nota de §25.17.2 sobre la venta de control con DTE externo. Paso **LV-D** en el libro y la pregunta en VCJ-9.
+- Si el usuario elige otra opción, cambia solo la tabla de arriba y la función.
+
+### 25.22 Pasos, preguntas y lo que falta validar
+
+**Pasos nuevos o que cambian** (un commit cada uno; mandan sobre §25.17.12 donde se contradigan):
+
+| Paso | Qué | Quién | Depende de | Espera |
+|---|---|---|---|---|
+| VYC-E1 (amplía) | En `certificaciones_fel`: `medio` con `importacion`, `subtipo_de_importacion`, `importacion_id` y los checks de §25.17.4; reglas 3 a 5 del disparador de inserción, regla 2 con el Excel y el PDF que se agrega una vez; transiciones de la importación. `importaciones_de_ventas` con sus privilegios. En `ventas`: `estado_fiscal` con `importado`, `importacion_id`, la columna generada y el disparador. En `arqueos` y `pagos_de_venta`: las columnas de cheques (A4). Recurso permanente `cuentas-por-cobrar.importaciones-de-ventas`. Pruebas con SQL directo: importación sin lote, `excel` con XML, `xml` sin XML, `excel` que nace verificada, venta que pasa a `importado` por un `update`, lote con `update` | backend | §25.17.12 | I-1 (solo el check SEG-NC5) |
+| **INT-1** (nuevo) | `core/intercambio`: gancho `agruparFilas` con errores por cada fila del grupo, y su prueba | backend | — | — |
+| **ARC-X** (nuevo) | `core.archivos`: clases `xml` (sin DTD ni entidades) y `xlsx`, validador del `.zip` de XML; lo revisa `seguridad` | backend | — | `seguridad` |
+| **VCJ-9i** (nuevo) | Importación desde Excel: caso de uso, columnas, ensayo, lote, auditoría, pantalla «Ventas de otro sistema» y lista de lotes | backend + frontend | VCJ-9, INT-1, ARC-X (clase `xlsx`) | I-1, I-2, I-3, I-6 a I-10 |
+| **VCJ-9x** (nuevo) | Importación desde XML: `VerificadorDeDteFirmado`, lector de XML, parámetros del lote, configuración de certificadores | backend + frontend | VCJ-9i, ARC-X | Cotejo de la Documentación Técnica FEL; `seguridad` |
+| VCJ-9 (amplía) | `queFrenaLaCertificacion` (§25.21), PDF para el cliente, avisos al cobrar y la pregunta `certificaciones_por_resolver` | backend + frontend | — | I-4 |
+| **LV-D** (nuevo) | Libro de ventas: pregunta al marcar el mes como declarado y al emitir el libro | backend | LV-2 | I-4 |
+
+Orden sugerido: INT-1 y ARC-X en paralelo con lo de §24.5 → VYC-E1 → … → VCJ-9 → VCJ-9i → VCJ-9x. VCJ-17 reutiliza ARC-X y el verificador
+de firmas.
+
+**Preguntas para el usuario** (la primera opción es la recomendada; I-1 a I-5 vienen del contador, I-6 a I-10 son del arquitecto):
+
+| # | Pregunta | Opciones | Por qué | Antes de |
+|---|---|---|---|---|
+| **I-1** | ¿Cómo se verifica una importación desde Excel? | a) Queda sin verificar hasta cruzarla con la bandeja, y ese cruce la verifica aunque lo haga la misma persona (solo en importaciones); b) igual que la transcripción a mano (sin verificar si es la misma persona, FEL-P5 a); c) no aceptar Excel, solo XML | El contador recomienda a). El arquitecto advierte que a) tiene el mismo punto débil que se descartó en FEL-P5 b) (§25.20.6). Lo revisa `seguridad` | VCJ-9i |
+| **I-2** | Ventas anteriores a la fecha de inicio en Arrancar | a) **Se rechazan**: ya están en los saldos iniciales, y el Libro de ventas no acepta documentos anteriores a esa fecha; b) se guardan como historial, sin libro, cartera, caja ni inventario (tabla aparte, más trabajo) | Reformulada: la a) del contador («solo el libro y el historial») choca con una regla ya programada del libro | VCJ-9i |
+| **I-3** | ¿Las importadas se rotulan «Importado de otro sistema» y no «Certificado»? | a) Sí; b) que digan «Certificado» | Con a) el auditor distingue lo que pidió Arrancar de lo que vino de fuera | VCJ-9i |
+| **I-4** | FEL-P7: con un DTE no encontrado o con diferencias | d) Sigue el cobro; se bloquea entregar el PDF al cliente con «no encontrado» o con diferencias de identidad; se bloquean las notas sobre ese DTE; el cierre del IVA avisa o frena (§25.21); a) sigue todo como está; b) solo se bloquea el PDF; c) también se bloquea el cobro | El contador dice que a) es incorrecta y c) no tiene fundamento | VCJ-9, LV-D |
+| **I-5** | Motivos de «sin contraprestación» | a) Lista cerrada: retiro del dueño, autoconsumo, muestras y promoción, donación (con texto libre opcional); b) solo texto libre | Con a) Contabilidad sabe a qué cuenta cargar | VYC-0L |
+| **I-6** | En el XML, una línea cuya descripción no coincide con ningún producto | a) Error de la fila, salvo los servicios, que pueden ir a un «producto para lo no reconocido» elegido al importar; b) aceptar cualquier línea sin producto (sin concepto de ingreso ni inventario) | Sin producto no hay concepto de ingreso ni descarga, y el inventario quedaría mal | VCJ-9x |
+| **I-7** | Con la caja encendida, ¿se importan ventas de contado en efectivo o cheque? | a) Sí, solo por importación, a «Valores por depositar», y salen en el reporte «Cobrado sin caja ni banco» marcadas «Importada»; b) no: con la caja encendida, solo crédito, tarjeta o transferencia | Ese dinero nunca pasó por una caja de Arrancar; la regla de §24.3 existe para que el efectivo del día no se salte el arqueo, y aquí no aplica | VCJ-9i |
+| **I-8** | DTE ya anulados en la SAT | a) Se rechazan y se registran desde la bandeja del Libro de ventas; b) se importan como ventas anuladas | Un anulado no tiene efecto comercial; la b) crea y anula cartera e inventario en la misma fila | VCJ-9i |
+| **I-9** | El DTE ya está en el Libro de ventas (por la bandeja o a mano) | a) Se rechaza la fila, con el consejo de importar las ventas antes de cargar la bandeja; b) ligarlo a la venta importada (exige deshacer antes lo que ese documento ya movió: otro diseño) | Ligarlo sin más contaría dos veces el cargo o el pago. El contador pedía ligar: lo revisa de nuevo | VCJ-9i |
+| **I-10** | El usuario pidió «guardar la firma en la tabla» | a) Del XML se guarda el XML firmado completo (ahí está la firma, ya validada); del Excel no se guarda ninguna «firma»; b) guardar también una «firma» escrita en el Excel, solo como texto informativo | La firma copiada en una celda no prueba nada (dictamen) y guardarla da una falsa seguridad | VCJ-9i |
+
+**Para `contador-guatemala`:** V-L5 y V-L6 (§24.10); I-2 reformulada y el ajuste al control 3 (I-9), porque cambian dos puntos de su dictamen;
+que la permuta (`en_especie`) se cierre registrando la compra sin destino de pago en Libro de compras. **Para `seguridad`:** I-1, ARC-X,
+el `.zip` de XML, `VerificadorDeDteFirmado` y la clase `xlsx`, antes de VCJ-9i y VCJ-9x.
