@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, reactive } from 'vue';
+import { computed, onScopeDispose, reactive, watch } from 'vue';
 import type { DteEmitido } from '../../servicios/dte-emitidos.api';
 import { apiDocumentos } from '../../servicios/documentos.api';
 import {
@@ -12,9 +12,12 @@ import { ayudaDeLasFacturas, formatoDeOpcionDeFactura, opcionesDeFacturas } from
 
 const ESPERA_DE_LA_BUSQUEDA_MS = 300;
 
-/** El cliente de la nota, o consumidor final; sin cliente ni consumidor final no hay facturas que buscar. */
-function clienteDeLaNota(nota: DteEmitido): { buscable: boolean; clienteId: string | null } {
-  const clienteId = valoresDeLaFila(nota).clienteId;
+/**
+ * El cliente que escogió el usuario en la ventana o, si no, el de la nota (completado o propuesto), o consumidor final;
+ * sin cliente ni consumidor final no hay facturas que buscar.
+ */
+function clienteDeLaNota(nota: DteEmitido, escogido: string | null): { buscable: boolean; clienteId: string | null } {
+  const clienteId = escogido ?? valoresDeLaFila(nota).clienteId;
   return { buscable: clienteId !== null || nota.tipoDeIdentificacion === 'cf', clienteId };
 }
 
@@ -70,32 +73,53 @@ function usarEsperaDeLaBusqueda(leer: () => void) {
   };
 }
 
+/** Las opciones del selector y la ayuda que se lee debajo. */
+function usarTextosDeLasFacturas(facturas: BusquedaDeFacturas, estado: EstadoDeLaBusqueda) {
+  return {
+    opciones: computed(() => opcionesDeFacturas(facturas.elementos, formatoDeOpcionDeFactura)),
+    ayuda: computed(() => ayudaDeLasFacturas(facturas, estado)),
+  };
+}
+
+interface Lector {
+  leer: () => Promise<void>;
+  cancelar: () => void;
+}
+
+/** Deja la búsqueda en blanco para una nota nueva (o ninguna) y lee con su cliente. */
+function abrirNota(facturas: BusquedaDeFacturas, estado: EstadoDeLaBusqueda, { leer, cancelar }: Lector) {
+  return (nota: DteEmitido | null): Promise<void> => {
+    cancelar();
+    Object.assign(facturas, busquedaDeFacturasVacia());
+    const cliente = nota ? clienteDeLaNota(nota, null) : { buscable: false, clienteId: null };
+    Object.assign(estado, { texto: '', ...cliente });
+    return nota ? leer() : Promise.resolve();
+  };
+}
+
 /**
  * Las facturas que una nota de la bandeja puede corregir: se buscan en el servidor por serie o número (con espera
  * mientras se escribe), así una factura antigua o de un cliente frecuente también se encuentra. Si la lectura falla
- * se dice, no se muestra vacía.
+ * se dice, no se muestra vacía. El cliente que se escoja en la ventana manda sobre el de la nota.
  */
-export function usarFacturasDeLaNota(elegida: () => string | null) {
+export function usarFacturasDeLaNota(elegida: () => string | null, clienteEscogido: () => string | null = () => null) {
   const facturas = reactive<BusquedaDeFacturas>(busquedaDeFacturasVacia());
   const estado = { clienteId: null as string | null, buscable: false, texto: '', turno: 0 };
   const leer = (): Promise<void> => leerDeLaNota(facturas, estado, elegida());
   const espera = usarEsperaDeLaBusqueda(() => void leer());
-
-  /** Con una nota nueva (o ninguna) empieza de cero. */
-  function abrir(nota: DteEmitido | null): Promise<void> {
+  let notaActual: DteEmitido | null = null;
+  const abrirLaNota = abrirNota(facturas, estado, { leer, cancelar: espera.cancelar });
+  const abrir = (nota: DteEmitido | null): Promise<void> => abrirLaNota((notaActual = nota));
+  watch(clienteEscogido, (escogido) => {
+    if (!notaActual) return;
     espera.cancelar();
-    Object.assign(facturas, busquedaDeFacturasVacia());
-    Object.assign(estado, { texto: '', ...(nota ? clienteDeLaNota(nota) : { buscable: false, clienteId: null }) });
-    return nota ? leer() : Promise.resolve();
-  }
-
+    Object.assign(estado, clienteDeLaNota(notaActual, escogido));
+    void leer();
+  });
   /** Sin texto (o al reintentar) busca de inmediato; con texto, cuando termine de escribir. */
-  function buscar(nuevo: string): void {
+  const buscar = (nuevo: string): void => {
     estado.texto = nuevo;
     espera.programar(nuevo);
-  }
-
-  const opciones = computed(() => opcionesDeFacturas(facturas.elementos, formatoDeOpcionDeFactura));
-  const ayuda = computed(() => ayudaDeLasFacturas(facturas, estado));
-  return { facturas, opciones, ayuda, abrir, buscar };
+  };
+  return { facturas, ...usarTextosDeLasFacturas(facturas, estado), abrir, buscar };
 }

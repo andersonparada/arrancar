@@ -87,8 +87,9 @@ export const formatoDeOpcionDeFactura: FormatoDeOpcion = {
 /** Lo que se le dice al usuario bajo el selector de facturas: leyendo, falló la lectura, no hay o hay más. */
 export function ayudaDeLasFacturas(
   { cargando, fallo, elementos, hayMas }: BusquedaDeFacturas,
-  { clienteId, texto }: { clienteId: string | null; texto: string },
+  { clienteId, texto, buscable }: { clienteId: string | null; texto: string; buscable?: boolean },
 ): string {
+  if (buscable === false) return 'Escoja primero el cliente.';
   if (cargando) return 'Buscando las facturas…';
   if (fallo) return 'No se pudieron leer las facturas. Revise su conexión y pulse «Reintentar».';
   if (elementos.length === 0) return sinResultados(clienteId, texto);

@@ -37,6 +37,7 @@ export function usarCatalogosDeLaBandeja() {
     nombres: computed(() => ({
       conceptos: new Map(conceptos.value.map(({ id, nombre }) => [id, nombre])),
       clientes: new Map(clientes.value.map(({ id, nombre }) => [id, nombre])),
+      tiposDeConcepto: new Map(conceptos.value.map(({ id, tipo }) => [id, tipo])),
     })),
     opciones: computed(() => ({
       clientes: opcionesDeClientes(clientes.value),

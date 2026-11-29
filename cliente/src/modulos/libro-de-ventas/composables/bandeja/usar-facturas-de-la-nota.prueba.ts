@@ -1,3 +1,4 @@
+import { nextTick, ref } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { filaDte } from './bandeja.soporte';
 import { documentoEnLista } from '../documentos/documentos.soporte';
@@ -40,5 +41,29 @@ describe('facturas de la nota en la bandeja', () => {
     const { abrir } = usarFacturasDeLaNota(() => null);
     await abrir(filaDte({ tipoDte: 'NCRE', borrador: { ...filaDte().borrador, clienteId: null }, propuesta: null }));
     expect(listar).not.toHaveBeenCalled();
+  });
+
+  it('sin cliente dice que escoja el cliente, no que busca consumidor final', async () => {
+    const { ayuda, abrir } = usarFacturasDeLaNota(() => null);
+    const nota = filaDte({ tipoDte: 'NCRE', tipoDeIdentificacion: 'cui', propuesta: null });
+    await abrir(nota);
+    expect(ayuda.value).toBe('Escoja primero el cliente.');
+  });
+
+  it('al escoger otro cliente en la ventana vuelve a buscar con el cliente nuevo', async () => {
+    listar.mockResolvedValue(pagina(1));
+    const escogido = ref<string | null>(null);
+    const { abrir } = usarFacturasDeLaNota(
+      () => null,
+      () => escogido.value,
+    );
+    await abrir(filaDte({ tipoDte: 'NCRE', tipoDeIdentificacion: 'cui', propuesta: null }));
+    expect(listar).not.toHaveBeenCalled();
+    escogido.value = 'c9';
+    await nextTick();
+    await vi.waitFor(() => expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ clienteId: 'c9' })));
+    escogido.value = 'c8';
+    await nextTick();
+    await vi.waitFor(() => expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ clienteId: 'c8' })));
   });
 });

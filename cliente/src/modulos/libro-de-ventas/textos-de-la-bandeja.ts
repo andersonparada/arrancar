@@ -61,7 +61,6 @@ export const MOTIVOS_DE_BLOQUEO: Record<MotivoDeBloqueo, string> = {
 /** Lo que falta en una fila para poder registrarla. */
 export const FALTANTES = {
   concepto: 'el concepto de ingreso',
-  tipoDeLinea: 'si es bien o servicio',
   cliente: 'el cliente',
   factura: 'la factura que corrige',
 } as const;

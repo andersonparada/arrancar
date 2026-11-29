@@ -1,3 +1,4 @@
+import type { TipoDeLinea } from '../../servicios/documentos.api';
 import type { DteEmitido } from '../../servicios/dte-emitidos.api';
 import { CLASES_FISCALES, DESTINOS_DE_DOCUMENTO, TIPOS_DE_LINEA } from '../../textos-de-documentos';
 import { MOTIVOS_DE_BLOQUEO } from '../../textos-de-la-bandeja';
@@ -29,6 +30,8 @@ export const SIN_ELEGIR = 'Sin elegir';
 export interface NombresDeLaFila {
   conceptos: ReadonlyMap<string, string>;
   clientes: ReadonlyMap<string, string>;
+  /** El tipo (bien o servicio) de cada concepto, para el tipo de una fila con concepto escogido. */
+  tiposDeConcepto?: ReadonlyMap<string, TipoDeLinea>;
 }
 
 /** El texto de una clave, o «Sin elegir» si no hay clave o no se conoce. */
@@ -37,7 +40,7 @@ const textoDe = (textos: ReadonlyMap<string, string> | Record<string, string>, c
 
 /** Lo que valdría para la fila hoy: lo completado o, si falta, lo propuesto. */
 export function datosDeLaFilaPendiente(fila: DteEmitido, nombres: NombresDeLaFila): DatoDeLaFila[] {
-  const valores = valoresDeLaFila(fila);
+  const valores = valoresDeLaFila(fila, nombres.tiposDeConcepto);
   const cliente = textoDe(nombres.clientes, valores.clienteId);
   return [
     { etiqueta: 'Cliente', valor: cliente === SIN_ELEGIR && tieneClienteNuevo(fila) ? 'Se creará' : cliente },

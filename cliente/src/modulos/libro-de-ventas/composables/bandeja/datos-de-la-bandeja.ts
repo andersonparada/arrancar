@@ -68,11 +68,27 @@ export interface ValoresDeLaFila {
 /** Lo completado por el usuario y, si falta, lo propuesto. */
 const elegir = <T>(completado: T | null, propuesto: T | null | undefined): T | null => completado ?? propuesto ?? null;
 
-export function valoresDeLaFila({ borrador, propuesta }: Pick<DteEmitido, 'borrador' | 'propuesta'>): ValoresDeLaFila {
+/**
+ * La misma regla del servidor: si el usuario escogió el concepto, la propuesta ya no cuenta y el tipo es el que
+ * puso o el del concepto (`tiposDeConcepto`, del catálogo); si no, lo completado o lo propuesto.
+ */
+function tipoDeLineaDe(
+  { borrador, propuesta }: Pick<DteEmitido, 'borrador' | 'propuesta'>,
+  tiposDeConcepto?: ReadonlyMap<string, TipoDeLinea>,
+): TipoDeLinea | null {
+  if (!borrador.conceptoDeIngresoId) return elegir(borrador.tipoDeLinea, propuesta?.tipoDeLinea);
+  return borrador.tipoDeLinea ?? tiposDeConcepto?.get(borrador.conceptoDeIngresoId) ?? null;
+}
+
+export function valoresDeLaFila(
+  fila: Pick<DteEmitido, 'borrador' | 'propuesta'>,
+  tiposDeConcepto?: ReadonlyMap<string, TipoDeLinea>,
+): ValoresDeLaFila {
+  const { borrador, propuesta } = fila;
   return {
     clienteId: elegir(borrador.clienteId, propuesta?.clienteId),
     conceptoDeIngresoId: elegir(borrador.conceptoDeIngresoId, propuesta?.conceptoDeIngresoId),
-    tipoDeLinea: elegir(borrador.tipoDeLinea, propuesta?.tipoDeLinea),
+    tipoDeLinea: tipoDeLineaDe(fila, tiposDeConcepto),
     claseFiscal: elegir(borrador.claseFiscal, propuesta?.claseFiscal),
     destino: borrador.destino,
   };
@@ -88,7 +104,6 @@ export function faltantesDeLaFila(fila: DteEmitido): string[] {
   const valores = valoresDeLaFila(fila);
   const faltan: [boolean, string][] = [
     [!valores.conceptoDeIngresoId, FALTANTES.concepto],
-    [!valores.tipoDeLinea, FALTANTES.tipoDeLinea],
     [!valores.clienteId && necesitaClienteEscogido(fila), FALTANTES.cliente],
     [esNotaDelDte(fila.tipoDte) && !fila.borrador.documentoAfectadoId, FALTANTES.factura],
   ];

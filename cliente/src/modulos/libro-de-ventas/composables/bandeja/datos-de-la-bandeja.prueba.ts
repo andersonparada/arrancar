@@ -37,6 +37,16 @@ describe('valores de la fila', () => {
     expect(valoresDeLaFila(fila).clienteId).toBe('c1');
   });
 
+  it('con concepto escogido la propuesta ya no cuenta: el tipo es el del concepto, como en el servidor', () => {
+    const tipos = new Map([['k9', 'servicio' as const]]);
+    const fila = filaDte({ borrador: { ...filaDte().borrador, conceptoDeIngresoId: 'k9' } });
+    expect(valoresDeLaFila(fila, tipos).tipoDeLinea).toBe('servicio');
+    expect(valoresDeLaFila(fila).tipoDeLinea).toBeNull();
+    const conTipo = filaDte({ borrador: { ...fila.borrador, tipoDeLinea: 'bien' } });
+    expect(valoresDeLaFila(conTipo, tipos).tipoDeLinea).toBe('bien');
+    expect(valoresDeLaFila(filaDte(), tipos).tipoDeLinea).toBe('bien');
+  });
+
   it('sin propuesta ni borrador queda en nulo', () => {
     expect(valoresDeLaFila(filaDte(sinPropuesta))).toMatchObject({ clienteId: null, conceptoDeIngresoId: null });
   });
@@ -47,9 +57,9 @@ describe('lo que falta para registrar', () => {
     expect(faltantesDeLaFila(filaDte())).toEqual([]);
   });
 
-  it('dice concepto y bien o servicio cuando la propuesta no los trae', () => {
+  it('dice el concepto cuando la propuesta no lo trae, y nunca pide bien o servicio (lo toma del concepto)', () => {
     const fila = filaDte({ propuesta: propuesta({ conceptoDeIngresoId: null, tipoDeLinea: null }) });
-    expect(faltantesDeLaFila(fila)).toEqual(['el concepto de ingreso', 'si es bien o servicio']);
+    expect(faltantesDeLaFila(fila)).toEqual(['el concepto de ingreso']);
   });
 
   it('una nota sin factura pide la factura que corrige', () => {

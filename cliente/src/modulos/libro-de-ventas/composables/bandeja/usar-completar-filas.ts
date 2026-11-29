@@ -16,7 +16,10 @@ import { usarFacturasDeLaNota } from './usar-facturas-de-la-nota';
 function usarEstadoDeCompletar(limpiarErrores: () => void) {
   const edicion = ref(edicionDeCompletarVacia());
   const filas = ref<DteEmitido[]>([]);
-  const facturas = usarFacturasDeLaNota(() => edicion.value.documentoAfectadoId);
+  const facturas = usarFacturasDeLaNota(
+    () => edicion.value.documentoAfectadoId,
+    () => edicion.value.clienteId,
+  );
   /** Se marcó una sola nota: la ventana ofrece buscar la factura que corrige. */
   const esNota = ref(false);
 
