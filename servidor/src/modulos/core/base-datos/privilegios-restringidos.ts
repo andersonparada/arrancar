@@ -9,9 +9,10 @@ export interface RestriccionDePrivilegios {
 }
 
 /**
- * Restricciones de privilegios de las tablas de `core`, por `<esquema>.<tabla>`. El migrador las aplica después del
- * `grant` general (que de otro modo las desharía) en cada corrida. `null` es una tabla sin restricción.
- * Una prueba revisa que toda tabla de `core` esté clasificada aquí.
+ * Restricciones de privilegios de las tablas de `core` y de las tablas de módulo que lo necesiten, por
+ * `<esquema>.<tabla>`. El migrador las aplica después del `grant` general (que de otro modo las desharía) en cada
+ * corrida. `null` es una tabla sin restricción. Una prueba revisa que toda tabla de `core` esté clasificada aquí y que,
+ * de cada módulo con alguna tabla en el mapa, estén todas sus tablas. Un módulo sin ninguna entrada no se revisa.
  *
  * `insert` nunca se limita por columna: Drizzle nombra todas las columnas al insertar y PostgreSQL exigiría el
  * privilegio sobre cada una; lo del `insert` lo cuidan la RLS y los disparadores.

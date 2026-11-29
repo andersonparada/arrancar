@@ -143,7 +143,8 @@ export function transaccionEnCurso(): Transaccion {
 Diseño y razones: `docs/modulos/diseno-rls-de-core.md`. Cubre errores de programación, no una inyección de SQL.
 
 - **Privilegios.** `arrancar_app` recibe `select, insert, update, delete` de cada esquema, y el migrador quita en la
-  misma consulta lo que sobra según `RESTRICCIONES_DE_PRIVILEGIOS` (`core/base-datos/privilegios-restringidos.ts`):
+  misma consulta lo que sobra según `RESTRICCIONES_DE_PRIVILEGIOS` (`core/base-datos/privilegios-restringidos.ts`; también acepta tablas de módulo como
+  `ventas_y_caja.<tabla>`, y si un módulo clasifica una, la prueba exige clasificar todas las suyas):
   `delete` de empresas, cuentas y usuarios; `update` por columna donde se edita; bitácora de superacceso y auditoría solo
   crecen; geografía sin escritura. Disparadores: `core.proteger_columnas()` (id, cuenta y creación de empresas y roles no
   cambian, ni para el dueño) y `core.proteger_superacceso()`.

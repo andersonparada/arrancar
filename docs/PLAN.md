@@ -5277,3 +5277,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `CorrelativoNoPuedeBajar`), en Postgres y en el doble. `core.correlativos` queda sin `delete` y con `update` solo en `siguiente`;
   la migración `--custom` 0038 agrega el disparador `correlativos_nunca_baja` (SQLSTATE `AR001`). El doble de Inventarios
   ahora reutiliza el compartido (§25.11 de `diseno-ventas-y-caja.md`).
+- **2026-11-29 — VYC-S0 (core): el mapa de privilegios acepta tablas de módulo.** Opción A de §24.10-S3: `RESTRICCIONES_DE_PRIVILEGIOS`
+  puede clasificar `<modulo>.<tabla>` (el migrador ya filtraba por esquema). La prueba `seguridad-de-core.prueba.ts` revisa los
+  privilegios de las tablas de módulo del mapa y exige que un módulo con alguna entrada las tenga todas. Sin tablas nuevas.

@@ -140,10 +140,10 @@ datos de otro archivo ni de recursos globales (puertos, carpetas fijas).
 - La app se conecta como `arrancar_app` (sin privilegios). Las migraciones usan
   `DATABASE_URL_PROPIETARIO`. El migrador da los permisos (GRANT) por esquema y, **en la misma consulta**,
   quita lo que la aplicación nunca debe hacer: `core/base-datos/privilegios-restringidos.ts`
-  (`RESTRICCIONES_DE_PRIVILEGIOS`) lista por tabla de `core` los privilegios que sobran (`insert`, `update`,
+  (`RESTRICCIONES_DE_PRIVILEGIOS`) lista por tabla (de `core` y de los módulos que lo necesiten, `<esquema>.<tabla>`) los privilegios que sobran (`insert`, `update`,
   `delete`) y las columnas que sí se pueden actualizar. Un `revoke` dentro de una migración no sirve: la
   siguiente corrida del migrador lo deshace con el `grant`. **Toda tabla nueva de `core` se clasifica ahí** (una
-  prueba falla si falta). Un `42501` por privilegio negado sale como fallo inesperado (500); solo el de RLS es
+  prueba falla si falta); un módulo que clasifica una tabla clasifica todas las suyas. Un `42501` por privilegio negado sale como fallo inesperado (500); solo el de RLS es
   «no encontrado».
 - `casing: 'snake_case'`: en la base las columnas van en snake_case (`creado_por`) y en
   TypeScript en camelCase (`creadoPor`); Drizzle convierte solo.
