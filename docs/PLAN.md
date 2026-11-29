@@ -5358,3 +5358,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`ingresos`) y a la base del ISR mensual y del límite anual (§3.4, V-4); en los demás regímenes sigue fuera
   (`documentoCuentaEnReportes`). Se mantiene que el recibo no cuenta en `cantidad_de_operaciones` (pendiente de
   `contador-guatemala` si en el no afiliado debe contarse).
+- **2026-11-29 — LV-5b (Libro de ventas): cuadre SAT contra libro, servidor y pantalla.** `GET /libro-de-ventas/cuadre/:periodo`
+  (`libro.ver`, sin migración) compara la bandeja de DTE emitidos con los documentos del mes en cuatro listas (hasta 500
+  filas y el total de cada una): DTE vigentes en la SAT sin registrar (pendientes o descartados), anulados en la SAT y
+  vigentes en el libro (con `rectificar` y el aviso «rectifique ese mes» si el mes ya se declaró, V-11), montos distintos
+  (total o IVA) y documentos vigentes con FEL que ninguna fila de la bandeja tiene. Sin nada importado del mes no compara
+  (pide subir el archivo); un archivo subido el día del vencimiento de la declaración del IVA o antes se avisa como no
+  definitivo (como L4 en compras). Pantalla «Cuadre con la SAT» (menú de reportes). El mapa de columnas del archivo sigue
+  siendo supuesto: **revisar con el primer cliente**. Pendiente: que el cuadre también liste lo anulado en el libro por
+  la SAT pero vigente en el archivo (el diseño no lo pide) y ofrecer ahí el enlace a la bandeja cuando exista LV-4c.

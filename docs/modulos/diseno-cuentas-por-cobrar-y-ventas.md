@@ -1145,7 +1145,7 @@ siguiente al programar.
 | LV-4c | Bandeja | frontend | LV-4 | — |
 | **LV-5** | Libro del período (anexo de NABN, columna de FESP, título de auxiliar según el régimen), PDF con folios, cifras para la declaración (respuesta; un mes sin ventas con el módulo en uso responde `debito`, `retenciones_de_iva` e `ingresos` en `0.00`, nunca vacío, y `null` solo si no puede saberlo; con prueba), datos del ISR mensual con la regla de V-6 y `0006` (marca de pagado), límite del pequeño contribuyente, cifras separadas del primario y pecuario | backend | LV-3, VC-0c2, VC-0d | — (el tramo mensual del ISR se confirma con VC-P29 sin bloquear) |
 | LV-5c | Libro y datos para la declaración y el ISR mensual | frontend | LV-5 | — |
-| **LV-5b** | Cuadre SAT contra libro (con el «rectifique ese mes» de V-11) | backend y frontend | LV-4, LV-5 | Lo de LV-4 |
+| **LV-5b** (hecho 2026-11-29, servidor y pantalla) | Cuadre SAT contra libro (con el «rectifique ese mes» de V-11) | backend y frontend | LV-4, LV-5 | Lo de LV-4 |
 | **LV-6** | Reportes de §14.1 | backend | LV-5 | — |
 | LV-6c | Pantallas de reportes | frontend | LV-6 | — |
 | LV-7 | (Solo si VC-P24 dice que sí) ICT: cálculo con `libro-de-ventas.ict.*`, margen del intermediario de bovinos | backend y frontend | LV-5 | **Sí: VC-P24** |

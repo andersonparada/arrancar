@@ -193,8 +193,18 @@ documentos, en LV-2c. La bandeja de DTE emitidos, en LV-4c.
   talonario)») la fila sigue registrada. Registrar a mano un documento con la misma autorización deja registrada la fila.
 - Descartar y restaurar auditan (`descartar`, `reactivar`); una fila descartada que sigue siendo compra o de otra empresa
   vuelve bloqueada.
-- Pendiente (no se programó): el filtro «ocultar anteriores», el cuadre SAT contra libro (LV-5b), la clase `exportacion`
+- Pendiente (no se programó): el filtro «ocultar anteriores», la clase `exportacion`
   propuesta desde la columna «Exportación» y partir la línea desde la bandeja.
+
+## Cuadre SAT contra libro (LV-5b)
+
+`GET /libro-de-ventas/cuadre/:periodo` (`libro.ver`): `hayCarga`, `declarado`, `vencimientoDeLaDeclaracion`,
+`ultimaImportacion`, `importacionNoDefinitiva`, `cuadra`, `avisos` y cuatro listas `{ filas, total }` (hasta 500 filas):
+`sinRegistrar` (DTE vigentes en la SAT, pendientes o descartados en la bandeja), `anuladosEnLaSat` (documento vigente en
+el libro; `rectificar` si el mes ya se declaró, V-11), `montosDistintos` (total o IVA del libro distinto del de la SAT) y
+`sinDte` (documento vigente con FEL que no está en la bandeja; no cuenta la factura especial recibida). Sin DTE del mes
+en la bandeja no se compara. Un archivo subido hasta el vencimiento de la declaración no es definitivo. Pantalla:
+`/libro-de-ventas/cuadre`. No se programó: el vigente en la SAT pero anulado en el libro, que el diseño no pide.
 
 ## API de retenciones y constancias (LV-3)
 

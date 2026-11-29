@@ -1,8 +1,9 @@
-import { FileText, ReceiptText } from 'lucide-vue-next';
+import { FileText, ReceiptText, Scale } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_LIBRO_DE_VENTAS } from './textos';
 import { Tags } from 'lucide-vue-next';
 import { VENTANAS_LIBRO_DE_VENTAS } from './textos';
+import { VENTANA_DEL_CUADRE } from './textos-del-cuadre';
 import { VENTANA_DE_DOCUMENTOS } from './textos-de-documentos';
 import { TITULO_SECCION_FISCAL_DE_CLIENTE } from './textos-fiscales-de-cliente';
 // generador: importaciones
@@ -39,6 +40,12 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
         titulo: VENTANAS_LIBRO_DE_VENTAS.conceptosDeIngreso.titulo,
       },
     },
+    {
+      path: '/libro-de-ventas/cuadre',
+      name: 'libro-de-ventas.cuadre',
+      component: () => import('./paginas/CuadreConLaSat.vue'),
+      meta: { permiso: 'libro-de-ventas.libro.ver', titulo: VENTANA_DEL_CUADRE.titulo },
+    },
     // generador: rutas
   ],
   // Los datos fiscales del cliente se editan dentro de Clientes y se guardan con ese formulario.
@@ -70,6 +77,13 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
           icono: Tags,
           seccion: 'administracion',
           permiso: 'libro-de-ventas.conceptos-de-ingreso.ver',
+        },
+        {
+          titulo: VENTANA_DEL_CUADRE.titulo,
+          ruta: '/libro-de-ventas/cuadre',
+          icono: Scale,
+          seccion: 'reportes',
+          permiso: 'libro-de-ventas.libro.ver',
         },
         // generador: menu
       ],
