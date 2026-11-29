@@ -3,8 +3,12 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiDocumentos, type Documento } from '../../servicios/documentos.api';
 import { usarVentanaDeMotivo } from '../compartido/usar-ventana-de-motivo';
 import { tituloDeDocumento } from './detalles-de-documento';
+import { usarFelDeDocumento } from './usar-fel-de-documento';
 
-/** La ficha de un documento y su anulación: pide el motivo, dice qué pasará y recalcula al guardar. */
+/**
+ * La ficha de un documento, su anulación (pide el motivo, dice qué pasará y recalcula al guardar) y, en la salida
+ * especial, la factura FEL.
+ */
 export function usarFichaDeDocumento(documentoId: string) {
   const avisos = usarAvisos();
   const { datos, cargando, cargar } = usarCarga(
@@ -13,12 +17,16 @@ export function usarFichaDeDocumento(documentoId: string) {
     'No se pudo cargar el documento.',
   );
   const anulacion = usarVentanaDeMotivo(
-    (motivo) => apiDocumentos.anular(datos.value!, motivo),
+    (motivo) => {
+      const { id, clase } = datos.value!;
+      if (clase === 'ajuste') throw new Error('El documento de un ajuste se anula anulando el ajuste.');
+      return apiDocumentos.anular({ id, clase }, motivo);
+    },
     async () => {
       avisos.exito(`${tituloDeDocumento(datos.value!)} anulado.`);
       await cargar();
     },
   );
 
-  return { documento: datos, cargando, ...anulacion };
+  return { documento: datos, cargando, ...anulacion, fel: usarFelDeDocumento(datos) };
 }

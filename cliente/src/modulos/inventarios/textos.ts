@@ -51,6 +51,19 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Nuevo traslado',
     descripcion: 'Mercadería que pasa de una bodega a otra. No cambia el costo ni el valor del inventario.',
   },
+  salidaEspecial: {
+    titulo: 'Nueva salida especial',
+    descripcion: 'Mercadería que sale sin consumirse ni venderse: retiro del dueño, donación o muestra.',
+  },
+  ajustes: {
+    titulo: 'Ajustes',
+    descripcion: 'Faltantes, sobrantes y correcciones de salidas registradas de más, con su aprobación y su soporte.',
+  },
+  ajusteNuevo: {
+    titulo: 'Nuevo ajuste',
+    descripcion:
+      'Registre lo que falta o sobra en una bodega y por qué. Hasta que se apruebe, el inventario no cambia.',
+  },
   politicaDeCosteo: {
     titulo: 'Política de costeo',
     descripcion: 'Cómo se calcula el costo de lo que sale del inventario.',

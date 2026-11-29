@@ -8,8 +8,11 @@ import {
   ETIQUETAS_DE_ESTADO,
 } from '../compartido/etiquetas';
 
-/** El permiso que anula cada clase de documento; el servidor valida el mismo. */
-export const PERMISO_DE_ANULACION: Record<Documento['clase'], string> = {
+/**
+ * El permiso que anula cada clase de documento; el servidor valida el mismo. El documento de un ajuste no se anula
+ * aquí: se anula el ajuste.
+ */
+export const PERMISO_DE_ANULACION: Record<Exclude<Documento['clase'], 'ajuste'>, string> = {
   entrada_manual: 'inventarios.entradas.anular',
   salida_por_consumo: 'inventarios.salidas.anular',
   recepcion_de_compra: 'inventarios.recepciones.anular',
@@ -17,7 +20,19 @@ export const PERMISO_DE_ANULACION: Record<Documento['clase'], string> = {
   rebaja_de_costo: 'inventarios.recepciones.anular',
   salida_de_traslado: 'inventarios.traslados.anular',
   entrada_de_traslado: 'inventarios.traslados.anular',
+  salida_especial: 'inventarios.salidas-especiales.anular',
 };
+
+/** El permiso para anular el documento desde su ficha, o `null` si esa clase se anula desde otra pantalla. */
+export const permisoParaAnularDocumento = (documento: Pick<Documento, 'clase'>): string | null =>
+  documento.clase === 'ajuste' ? null : PERMISO_DE_ANULACION[documento.clase];
+
+/** Lo que dice la factura FEL de una salida especial, o `null` si todavía no se anotó. */
+export function textoDeLaFel(documento: Pick<Documento, 'serieFel' | 'numeroFel' | 'autorizacionFel'>): string | null {
+  if (!documento.numeroFel) return null;
+  const numero = documento.serieFel ? `${documento.serieFel}-${documento.numeroFel}` : documento.numeroFel;
+  return documento.autorizacionFel ? `${numero} (autorización ${documento.autorizacionFel})` : numero;
+}
 
 /** «Entrada n.º 12». */
 export const tituloDeDocumento = (documento: Pick<Documento, 'clase' | 'numero'>): string =>
@@ -58,6 +73,7 @@ export function detallesDeLaFicha(documento: Documento): DetalleDeRegistro[] {
     ['Motivo', motivoDelDocumento(documento) || null],
     ['Soporte', documento.soporte],
     ['Concepto de gasto', documento.conceptoDeGastoNombre],
+    ['Factura FEL', textoDeLaFel(documento)],
     ['Entregado a', documento.entregadoA],
     ['Observaciones', documento.observaciones],
     ['Motivo de la anulación', documento.motivoDeAnulacion],

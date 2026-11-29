@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Truck, Warehouse } from 'lucide-vue-next';
+import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Scale, Truck, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { RUTAS_DE_TRASLADOS } from './rutas-de-traslados';
 
@@ -7,6 +7,7 @@ import { NOMBRE_INVENTARIOS } from './textos';
 import { ENTRADA_DE_SALDOS_INICIALES, RUTA_DE_SALDOS_INICIALES } from './rutas-de-saldos-iniciales';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
+import { rutasDeAjustes } from './rutas-de-ajustes';
 import { Boxes } from 'lucide-vue-next';
 import { Package } from 'lucide-vue-next';
 // generador: importaciones
@@ -134,6 +135,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
     RUTA_DE_SALDOS_INICIALES,
 
     ...rutasDeCierres,
+    ...rutasDeAjustes,
     // generador: rutas
   ],
   menu: [
@@ -183,6 +185,13 @@ export const moduloInventarios: DefinicionModuloCliente = {
           icono: ArrowLeftRight,
           seccion: 'operacion',
           permiso: 'inventarios.existencias.ver',
+        },
+        {
+          titulo: VENTANAS_INVENTARIOS.ajustes.titulo,
+          ruta: '/inventarios/ajustes',
+          icono: Scale,
+          seccion: 'operacion',
+          permiso: 'inventarios.ajustes.ver',
         },
         {
           titulo: VENTANAS_INVENTARIOS.politicaDeCosteo.titulo,

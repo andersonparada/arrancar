@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { Printer } from 'lucide-vue-next';
+import { Printer, Receipt } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import VentanaDeMotivo from '../componentes/compartido/VentanaDeMotivo.vue';
+import VentanaDeFel from '../componentes/documentos/VentanaDeFel.vue';
 import RenglonesDelDocumento from '../componentes/documentos/RenglonesDelDocumento.vue';
 import {
   detallesDeLaFicha,
-  PERMISO_DE_ANULACION,
+  permisoParaAnularDocumento,
   tituloDeDocumento,
 } from '../composables/documentos/detalles-de-documento';
 import { usarFichaDeDocumento } from '../composables/documentos/usar-ficha-de-documento';
@@ -17,7 +19,9 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 
 const props = defineProps<{ documentoId: string }>();
 
-const { documento, cargando, edicion, enviando, errores, abrir, guardar } = usarFichaDeDocumento(props.documentoId);
+const { documento, cargando, edicion, enviando, errores, abrir, guardar, fel } = usarFichaDeDocumento(
+  props.documentoId,
+);
 const imprimir = () => window.print();
 const volver = {
   texto: `Volver a ${VENTANAS_INVENTARIOS.movimientos.titulo}`,
@@ -30,7 +34,20 @@ const volver = {
     <EncabezadoPagina :titulo="tituloDeDocumento(documento)" descripcion="Movimiento de inventario" :volver="volver">
       <InsigniaBase v-if="documento.estado === 'anulado'" tono="rojo">Anulado</InsigniaBase>
       <BotonBase variante="secundario" :icono="Printer" class="print:hidden" @click="imprimir"> Imprimir </BotonBase>
-      <span v-if="documento.estado === 'vigente'" v-permiso="PERMISO_DE_ANULACION[documento.clase]" class="contents">
+      <span
+        v-if="documento.estado === 'vigente' && documento.clase === 'salida_especial'"
+        v-permiso="'inventarios.salidas-especiales.editar'"
+        class="contents"
+      >
+        <BotonBase variante="secundario" :icono="Receipt" class="print:hidden" @click="fel.abrir">
+          {{ documento.numeroFel ? 'Corregir factura FEL' : 'Anotar factura FEL' }}
+        </BotonBase>
+      </span>
+      <span
+        v-if="documento.estado === 'vigente' && permisoParaAnularDocumento(documento)"
+        v-permiso="permisoParaAnularDocumento(documento)!"
+        class="contents"
+      >
         <BotonBase variante="secundario" class="print:hidden" @click="abrir">Anular</BotonBase>
       </span>
     </EncabezadoPagina>
@@ -43,7 +60,22 @@ const volver = {
       <li v-for="aviso in documento.avisos" :key="aviso">{{ aviso }}</li>
     </ul>
     <DatosDelRegistro :detalles="detallesDeLaFicha(documento)" />
+    <RouterLink
+      v-if="documento.ajusteId"
+      v-permiso="'inventarios.ajustes.ver'"
+      :to="{ name: 'inventarios.ajustes.ficha', params: { ajusteId: documento.ajusteId } }"
+      class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300 print:hidden"
+    >
+      Ver el ajuste de este documento (desde allí se anula)
+    </RouterLink>
     <RenglonesDelDocumento :renglones="documento.renglones" />
+    <VentanaDeFel
+      v-model="fel.edicion.value"
+      :enviando="fel.enviando.value"
+      :errores="fel.errores.value"
+      @cerrar="fel.edicion.value.abierta = false"
+      @guardar="fel.guardar"
+    />
 
     <VentanaDeMotivo
       v-model="edicion"

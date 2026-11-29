@@ -6,6 +6,8 @@ import {
   detallesDeLaFicha,
   detallesDeLaTarjeta,
   motivoDelDocumento,
+  permisoParaAnularDocumento,
+  textoDeLaFel,
   tituloDeDocumento,
 } from './detalles-de-documento';
 
@@ -31,6 +33,10 @@ const documento = (datos: Partial<Documento>): Documento => ({
   soporte: 'Acta 4',
   observaciones: null,
   requiereFactura: false,
+  serieFel: null,
+  numeroFel: null,
+  autorizacionFel: null,
+  ajusteId: null,
   estado: 'vigente',
   motivoDeAnulacion: null,
   avisos: [],
@@ -65,6 +71,30 @@ describe('detalles de un documento', () => {
     const detalles = detallesDeLaFicha(anulado);
     expect(detalles).toContainEqual({ etiqueta: 'Estado', valor: 'Anulado' });
     expect(detalles).toContainEqual({ etiqueta: 'Motivo de la anulación', valor: 'Se registró dos veces' });
+  });
+
+  it('la salida especial se anula con su propio permiso y el documento de un ajuste no se anula desde su ficha', () => {
+    expect(permisoParaAnularDocumento(documento({ clase: 'salida_especial' }))).toBe(
+      'inventarios.salidas-especiales.anular',
+    );
+    expect(permisoParaAnularDocumento(documento({ clase: 'ajuste' }))).toBeNull();
+  });
+
+  it('la FEL se muestra con serie y autorización cuando existen y no aparece si falta el número', () => {
+    expect(textoDeLaFel(documento({}))).toBeNull();
+    expect(textoDeLaFel(documento({ numeroFel: '88' }))).toBe('88');
+    const completa = documento({ serieFel: 'A', numeroFel: '88', autorizacionFel: 'abc' });
+    expect(textoDeLaFel(completa)).toBe('A-88 (autorización abc)');
+    expect(detallesDeLaFicha(completa)).toContainEqual({
+      etiqueta: 'Factura FEL',
+      valor: 'A-88 (autorización abc)',
+    });
+  });
+
+  it('la causa de una salida especial se muestra como motivo', () => {
+    expect(motivoDelDocumento(documento({ clase: 'salida_especial', causa: 'retiro_del_dueno' }))).toBe(
+      'Retiro del dueño',
+    );
   });
 });
 
