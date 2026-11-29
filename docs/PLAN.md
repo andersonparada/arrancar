@@ -5370,3 +5370,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   relleno desde el contrato): la lista de rentas, el calendario y el evento `parcelas.contrato_registrado` (cada cuota con su moneda, producto y
   unidad) usan lo pactado al generar la cuota, así que editar un contrato a otra moneda ya no reetiqueta las cuotas documentadas o vencidas que se
   conservan. Los totales del calendario (`totales-de-renta.ts` y su Excel) se agrupan también por `lado` (recibido: se paga; otorgado: se cobra).
+- **2026-11-29 — Parcelas PA-4/PA-5: la cuota también guarda la forma de renta y el porcentaje de la cosecha.**
+  La misma migración `0006` suma `forma_de_renta` (obligatoria, con relleno desde el contrato) y `porcentaje_de_cosecha` a
+  `cuotas_de_renta`; `CuotaDeRenta.desdeElCalendario` los toma y la lista de rentas, el calendario de la ficha, el reporte del calendario y su Excel
+  los leen de la cuota, no del contrato de hoy. El mensaje C-7 (cuotas en porcentaje de la cosecha) debe contarlas por `forma_de_renta` de la cuota.
