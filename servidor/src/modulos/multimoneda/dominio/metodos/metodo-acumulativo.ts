@@ -34,6 +34,7 @@ export class MetodoAcumulativo implements MetodoDeDiferencial {
     return {
       baseEnQuetzalesCentavos: base,
       realizadoCentavos: 0,
+      reversionCentavos: 0,
       noRealizadoCentavos: efectoDe(partida.sentido, enLibros, valorAlCierre),
     };
   }
@@ -59,6 +60,7 @@ export class MetodoAcumulativo implements MetodoDeDiferencial {
     return {
       baseEnQuetzalesCentavos: base,
       realizadoCentavos: realizado,
+      reversionCentavos: 0,
       noRealizadoCentavos: efectoDe(partida.sentido, enLibros, valorAlCierre),
     };
   }

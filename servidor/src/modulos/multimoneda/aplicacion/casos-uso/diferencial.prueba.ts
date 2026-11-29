@@ -87,6 +87,22 @@ describe('ReporteDelDiferencial', () => {
     expect(informe.avisos).toEqual([]);
   });
 
+  it('con reversión el resultado del mes es el efecto del mes: no realizado más la reversión del cierre anterior', async () => {
+    const acumulada = { ...existente, valorOriginalEnQuetzalesCentavos: 760000 };
+
+    const informe = await reporte({ partidas: [acumulada], tipos: tiposDe(tipos), metodo: 'reversion' }).ejecutar(
+      operador,
+      { mes: '2026-11' },
+    );
+
+    expect(informe.filas[0]).toMatchObject({
+      noRealizadoCentavos: -15000,
+      reversionCentavos: 10000,
+      resultadoCentavos: -5000,
+    });
+    expect(informe.totales).toMatchObject({ reversionCentavos: 10000, perdidasCentavos: -5000, gananciasCentavos: 0 });
+  });
+
   it('falla si no hay tipo de cierre y no pide tipos de una moneda filtrada', async () => {
     const sinTipos = reporte({ partidas: [existente], tipos: tiposDe({}) });
 
@@ -116,7 +132,7 @@ describe('OperacionesPorRevisar', () => {
           { ...base, registroId: 'c', fecha: '2026-11-21', fechaDelTipoDeCambio: '2026-11-21', tipoDeCambio: '7.7' },
         ],
       },
-      tipos: tiposDe({ '2026-11-20': '7.8', '2026-11-21': '7.7' }),
+      tipos: tiposDe({ '2026-11-10': '7.7', '2026-11-20': '7.8', '2026-11-21': '7.7' }),
     });
 
     const respuesta = await lista.ejecutar(operador, { desde: '2026-11-01', hasta: '2026-11-30' });

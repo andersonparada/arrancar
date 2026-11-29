@@ -4,6 +4,7 @@ import type { LineaDeDiferencial } from './calcular-diferencial.js';
 export interface TotalesDelDiferencial {
   realizadoCentavos: number;
   noRealizadoCentavos: number;
+  reversionCentavos: number;
   gananciasCentavos: number;
   /** Negativa o cero. */
   perdidasCentavos: number;
@@ -17,6 +18,7 @@ export interface TotalesPorNaturaleza extends TotalesDelDiferencial {
 const VACIOS: TotalesDelDiferencial = {
   realizadoCentavos: 0,
   noRealizadoCentavos: 0,
+  reversionCentavos: 0,
   gananciasCentavos: 0,
   perdidasCentavos: 0,
   resultadoCentavos: 0,
@@ -28,6 +30,7 @@ export function totalizar(lineas: readonly LineaDeDiferencial[]): TotalesDelDife
     (suma, linea) => ({
       realizadoCentavos: suma.realizadoCentavos + linea.realizadoCentavos,
       noRealizadoCentavos: suma.noRealizadoCentavos + linea.noRealizadoCentavos,
+      reversionCentavos: suma.reversionCentavos + linea.reversionCentavos,
       gananciasCentavos: suma.gananciasCentavos + Math.max(linea.resultadoCentavos, 0),
       perdidasCentavos: suma.perdidasCentavos + Math.min(linea.resultadoCentavos, 0),
       resultadoCentavos: suma.resultadoCentavos + linea.resultadoCentavos,

@@ -15,6 +15,7 @@ export interface FilaExportadaDeDiferencial {
   tipoDeCierre: string;
   realizado: string;
   noRealizado: string;
+  reversion: string;
   resultado: string;
   tratoDelRealizado: string;
   tratoDelNoRealizado: string;
@@ -47,6 +48,7 @@ export const aFilasExportadasDeDiferencial = (reporte: ReporteDelDiferencialDto)
     tipoDeCierre: fila.tipoDeCierre ?? '',
     realizado: deCentavos(fila.realizadoCentavos),
     noRealizado: deCentavos(fila.noRealizadoCentavos),
+    reversion: deCentavos(fila.reversionCentavos),
     resultado: deCentavos(fila.resultadoCentavos),
     tratoDelRealizado: fila.sugerenciaDelRealizado?.texto ?? '',
     tratoDelNoRealizado: fila.sugerenciaDelNoRealizado?.texto ?? '',
@@ -64,6 +66,7 @@ export const columnasDelDiferencial: Columna[] = [
   { clave: 'tipoDeCierre', titulo: 'Tipo de cierre', requerido: false, tipo: 'decimal' },
   { clave: 'realizado', titulo: 'Realizado (Q)', requerido: true, tipo: 'decimal' },
   { clave: 'noRealizado', titulo: 'No realizado (Q)', requerido: true, tipo: 'decimal' },
+  { clave: 'reversion', titulo: 'Reversión del cierre anterior (Q)', requerido: true, tipo: 'decimal' },
   { clave: 'resultado', titulo: 'Ganancia o pérdida (Q)', requerido: true, tipo: 'decimal' },
   { clave: 'tratoDelRealizado', titulo: 'Trato en el ISR del realizado (sugerido)', requerido: false, tipo: 'texto' },
   {

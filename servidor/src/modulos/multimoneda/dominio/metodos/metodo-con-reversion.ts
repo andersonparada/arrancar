@@ -6,8 +6,10 @@ import {
   exigirMontoOriginal,
   exigirSaldoFinal,
   liquidacionesEnOrden,
+  nacioEnElMes,
   realizadoPuntual,
   saldoDeArranque,
+  tipoDeInicio,
 } from './hechos-de-partida.js';
 import type { EntradaDeCalculo, MetodoDeDiferencial, ResultadoDeCalculo } from './metodo-de-diferencial.js';
 
@@ -24,12 +26,15 @@ export class MetodoConReversion implements MetodoDeDiferencial {
   }
 
   /** Cuenta bancaria: el valor al cierre contra la suma de los equivalentes de todos sus movimientos. */
-  private fondo({ partida, tipos }: EntradaDeCalculo): ResultadoDeCalculo {
+  private fondo(entrada: EntradaDeCalculo): ResultadoDeCalculo {
+    const { partida, tipos } = entrada;
+    const originalAlInicio = partida.valorOriginalEnQuetzalesCentavos - (partida.movimientosEnQuetzalesCentavos ?? 0);
     const valorAlCierre = tipos.cierre.aQuetzales(partida.saldoAlFinalCentavos);
     return {
       baseEnQuetzalesCentavos: partida.valorOriginalEnQuetzalesCentavos,
       realizadoCentavos: 0,
       noRealizadoCentavos: efectoDe(partida.sentido, partida.valorOriginalEnQuetzalesCentavos, valorAlCierre),
+      reversionCentavos: reversionDelCierreAnterior(entrada, originalAlInicio),
     };
   }
 
@@ -46,8 +51,17 @@ export class MetodoConReversion implements MetodoDeDiferencial {
       baseEnQuetzalesCentavos: originalDe(saldoInicial),
       realizadoCentavos: realizado,
       noRealizadoCentavos: efectoDe(partida.sentido, originalDe(saldo), tipos.cierre.aQuetzales(saldo)),
+      reversionCentavos: reversionDelCierreAnterior(entrada, originalDe(saldoInicial)),
     };
   }
+}
+
+/** Se reversa el no realizado del cierre anterior (valor original de lo que había contra su valor al tipo de inicio). */
+function reversionDelCierreAnterior(entrada: EntradaDeCalculo, originalAlInicio: number): number {
+  const { partida } = entrada;
+  if (nacioEnElMes(entrada) || partida.saldoAlInicioCentavos === 0) return 0;
+  const valorAlInicio = tipoDeInicio(entrada).aQuetzales(partida.saldoAlInicioCentavos);
+  return -efectoDe(partida.sentido, originalAlInicio, valorAlInicio);
 }
 
 /** Recorre las liquidaciones del mes: cada una libera el valor original de la parte del saldo que cubre. */

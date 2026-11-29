@@ -5286,3 +5286,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el reporte con 422; sin Libro de compras o sin régimen el reporte dice «sin régimen, no se sugiere». Pruebas: unidad del
   dominio con 300 escenarios al azar por sentido (invariantes de §8.3 y cruce de año), de los casos de uso y de API con módulos
   de prueba que responden por el mediador. Pendiente: MM-B5 y MM-C6 (respuestas reales), MM-D2 (cliente).
+- **2026-11-29 — MM-D1, correcciones de revisión.** (1) Con el método C el reporte contaba el no realizado acumulado como
+  efecto del mes: ahora cada línea trae `reversionCentavos` (el no realizado del cierre anterior, valor original contra el
+  tipo de inicio, con signo de efecto; cero con B y en partidas nacidas en el mes), `resultadoCentavos` es realizado + no
+  realizado + reversión, los totales la suman, la sugerencia fiscal del no realizado usa el efecto del mes y el Excel tiene su
+  columna; la suma mensual del resultado de C es lo realizado (prueba de invariantes). (2) `tipo_anterior` solo si el tipo
+  vigente hoy es de una fecha posterior a la del tipo usado (`revisarOperacion` recibe fecha y tipo; sin vigente no se marca
+  nada); así un pago de sábado con el tipo del viernes ya no sale por revisar. Diseño §8.6 ajustado. Pendiente: el cliente
+  (MM-D2) debe mostrar la columna de reversión con el método C.

@@ -531,7 +531,9 @@ del mismo año (`MetodoDeCierreDistintoEnElAnio`).
 ### 8.6 Operaciones con tipo de cambio por revisar
 
 Lista en Multimoneda (pregunta a los módulos, §9.2): operaciones extranjeras cuyo `fecha_del_tipo_de_cambio` es anterior a
-su fecha, o cuyo tipo difiere del vigente hoy para su fecha (el Banguat publicó después o soporte corrigió). Muestra el
+su fecha **y** el tipo vigente hoy para ella es de una fecha posterior (el Banguat publicó después; en fin de semana o
+feriado el vigente es la publicación anterior y no cuenta), o cuyo tipo difiere del vigente hoy para su fecha (soporte
+corrigió). Muestra el
 tipo usado, el vigente y la diferencia en quetzales, con enlace a la operación. No corrige nada.
 
 ### 8.7 Corrección de C-10

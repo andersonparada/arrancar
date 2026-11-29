@@ -118,6 +118,7 @@ describe('totales', () => {
     expect(totalizar(lineas)).toEqual({
       realizadoCentavos: 0,
       noRealizadoCentavos: -5000 + 500,
+      reversionCentavos: 0,
       gananciasCentavos: 500,
       perdidasCentavos: -5000,
       resultadoCentavos: -4500,
@@ -215,21 +216,30 @@ describe('operaciones con tipo por revisar', () => {
   };
 
   it('con el tipo vigente igual y de su fecha no hay nada que revisar', () => {
-    expect(revisarOperacion(operacion, TipoDeCambio.crear('7.7'))).toBeNull();
+    expect(revisarOperacion(operacion, { tipo: TipoDeCambio.crear('7.7'), fechaDelTipo: '2026-11-16' })).toBeNull();
   });
 
-  it('un tipo anterior a su fecha se marca, aunque no haya vigente', () => {
-    const marcada = revisarOperacion({ ...operacion, fechaDelTipoDeCambio: '2026-11-13' }, null);
+  it('un tipo anterior se marca si el vigente hoy es de una fecha posterior', () => {
+    const marcada = revisarOperacion(
+      { ...operacion, fechaDelTipoDeCambio: '2026-11-13' },
+      { tipo: TipoDeCambio.crear('7.7'), fechaDelTipo: '2026-11-16' },
+    );
 
-    expect(marcada).toMatchObject({
-      motivos: ['tipo_anterior'],
-      tipoVigente: null,
-      diferenciaEnQuetzalesCentavos: null,
-    });
+    expect(marcada).toMatchObject({ motivos: ['tipo_anterior'], tipoVigente: '7.7' });
+  });
+
+  it('un pago de fin de semana con el tipo del viernes, que es el vigente, no se marca', () => {
+    const delSabado = { ...operacion, moneda: 'EUR', fecha: '2026-11-28', fechaDelTipoDeCambio: '2026-11-27' };
+
+    expect(revisarOperacion(delSabado, { tipo: TipoDeCambio.crear('7.7'), fechaDelTipo: '2026-11-27' })).toBeNull();
+  });
+
+  it('sin tipo vigente no hay nada con qué comparar', () => {
+    expect(revisarOperacion({ ...operacion, fechaDelTipoDeCambio: '2026-11-13' }, null)).toBeNull();
   });
 
   it('un tipo distinto del vigente hoy muestra cuánto cambiaría en quetzales', () => {
-    const marcada = revisarOperacion(operacion, TipoDeCambio.crear('7.75'));
+    const marcada = revisarOperacion(operacion, { tipo: TipoDeCambio.crear('7.75'), fechaDelTipo: '2026-11-16' });
 
     expect(marcada).toMatchObject({
       motivos: ['tipo_distinto_del_vigente'],

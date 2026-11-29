@@ -122,3 +122,22 @@ describe.each(['pasivo', 'activo'] as const)('invariantes de B y C en una partid
     }
   });
 });
+
+describe('resultado del mes con reversión', () => {
+  it('la suma mensual del efecto de C es lo realizado, sin doble conteo del no realizado', () => {
+    const azar = generador(5);
+    for (let n = 0; n < 200; n++) {
+      const escenario = escenarioAlAzar(azar, 'pasivo');
+      const lineas = MESES.map((_, i) => calcularMes(escenario, i, 'reversion'));
+      const suma = lineas.reduce((total, l) => total + l.resultadoCentavos, 0);
+      const realizado = lineas.reduce((total, l) => total + l.realizadoCentavos, 0);
+
+      expect(suma).toBe(realizado);
+    }
+  });
+
+  it('con B no hay reversión', () => {
+    const escenario = escenarioAlAzar(generador(9), 'activo');
+    expect(MESES.every((_, i) => calcularMes(escenario, i, 'acumulativo').reversionCentavos === 0)).toBe(true);
+  });
+});

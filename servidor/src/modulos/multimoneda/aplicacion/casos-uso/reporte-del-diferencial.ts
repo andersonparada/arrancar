@@ -125,7 +125,7 @@ function conSugerencia(linea: LineaDeDiferencial, regimen: RegimenDeLaEmpresa | 
     sugerenciaDelNoRealizado: sugerirTratoFiscal({
       naturaleza,
       realizado: false,
-      montoCentavos: linea.noRealizadoCentavos,
+      montoCentavos: linea.noRealizadoCentavos + linea.reversionCentavos,
       regimen,
     }),
   };

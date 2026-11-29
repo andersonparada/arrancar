@@ -7,7 +7,12 @@ type Liquidacion = NonNullable<PartidaEnMonedaExtranjera['liquidaciones']>[numbe
 
 /** El realizado puntual que ya trae la partida (una conversión entre cuentas): igual en los dos métodos. */
 export function realizadoPuntual(partida: PartidaEnMonedaExtranjera): ResultadoDeCalculo {
-  return { baseEnQuetzalesCentavos: 0, realizadoCentavos: partida.diferencialCentavos ?? 0, noRealizadoCentavos: 0 };
+  return {
+    baseEnQuetzalesCentavos: 0,
+    realizadoCentavos: partida.diferencialCentavos ?? 0,
+    noRealizadoCentavos: 0,
+    reversionCentavos: 0,
+  };
 }
 
 /** El día anterior a una fecha: el cierre del mes previo cuando la fecha es el primer día del mes. */

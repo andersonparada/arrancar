@@ -25,6 +25,8 @@ export interface ResultadoDeCalculo {
   baseEnQuetzalesCentavos: number;
   realizadoCentavos: number;
   noRealizadoCentavos: number;
+  /** Solo con C: lo no realizado del cierre anterior que se reversa el día 1; con B es cero. Va con el signo del efecto. */
+  reversionCentavos: number;
 }
 
 /** Strategy (refactoring.guru): cada método de §8.3 calcula una partida; la fórmula vive solo en estas clases. */

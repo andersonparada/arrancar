@@ -23,7 +23,9 @@ export interface LineaDeDiferencial {
   tipoDeCierre: string | null;
   realizadoCentavos: number;
   noRealizadoCentavos: number;
-  /** Realizado más no realizado. */
+  /** Solo con C: la reversión del no realizado del cierre anterior (§8.3); con B es cero. */
+  reversionCentavos: number;
+  /** Efecto del mes: realizado más no realizado más reversión. */
   resultadoCentavos: number;
 }
 
@@ -78,7 +80,7 @@ function lineaDe(partida: PartidaEnMonedaExtranjera, entrada: EntradaDelDiferenc
     saldoAlFinalCentavos: partida.saldoAlFinalCentavos,
     ...resultado,
     tipoDeCierre: partida.forma === 'realizado' ? null : tipos.cierre.valor,
-    resultadoCentavos: resultado.realizadoCentavos + resultado.noRealizadoCentavos,
+    resultadoCentavos: resultado.realizadoCentavos + resultado.noRealizadoCentavos + resultado.reversionCentavos,
   };
 }
 

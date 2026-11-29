@@ -24,7 +24,7 @@ export class OperacionesPorRevisar {
     const operaciones: OperacionPorRevisar[] = [];
     for (const operacion of candidatas) {
       const vigente = await this.dependencias.tipos.vigente(operacion.moneda, operacion.fecha);
-      const marcada = revisarOperacion(operacion, vigente?.tipo ?? null);
+      const marcada = revisarOperacion(operacion, vigente);
       if (marcada) operaciones.push(marcada);
     }
     return { ...rango, operaciones: operaciones.sort((a, b) => a.fecha.localeCompare(b.fecha)) };
