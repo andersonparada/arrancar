@@ -1,0 +1,1 @@
+ALTER TABLE "inventarios"."movimientos" ALTER COLUMN "creado_en" SET DEFAULT clock_timestamp();

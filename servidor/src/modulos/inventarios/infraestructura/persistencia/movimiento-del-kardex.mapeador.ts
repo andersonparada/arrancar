@@ -2,19 +2,20 @@ import { getTableColumns, sql } from 'drizzle-orm';
 import type { MovimientoDelKardex } from '../../dominio/costeo/movimientos-del-kardex.js';
 import { aCentavosEnteros, aDiezmilesimas, aMillonesimas } from '../../dominio/decimales.js';
 import { movimientos } from './movimientos.tablas.js';
-import { repartosDeCosto } from './repartos-de-costo.tablas.js';
 
 type FilaDeMovimiento = typeof movimientos.$inferSelect & { parteDeReparto?: string | null };
 
 /**
- * Las columnas del movimiento más lo que le toca de un reparto (nulo si no es de una rebaja): el monto fijo que el
- * recálculo reparte entre absorbido y resultados.
+ * Las columnas del movimiento más lo que le toca de un reparto (nulo si no es de una rebaja o un costo adicional): el
+ * monto fijo que el recálculo reparte entre absorbido y resultados. Los nombres van completos: en una consulta de una
+ * sola tabla, Drizzle quita el prefijo y la subconsulta compararía la columna con ella misma (con dos repartos de la
+ * misma entrada devolvería dos filas).
  */
 export const columnasConReparto = () => ({
   ...getTableColumns(movimientos),
-  parteDeReparto: sql<string | null>`(select ${repartosDeCosto.monto} from ${repartosDeCosto}
-    where ${repartosDeCosto.documentoId} = ${movimientos.documentoId}
-      and ${repartosDeCosto.movimientoDeEntradaId} = ${movimientos.movimientoDeOrigenId})`,
+  parteDeReparto: sql<string | null>`(select r.monto from inventarios.repartos_de_costo as r
+    where r.documento_id = inventarios.movimientos.documento_id
+      and r.movimiento_de_entrada_id = inventarios.movimientos.movimiento_de_origen_id)`,
 });
 
 /** Pasa una fila de `inventarios.movimientos` (numeric como texto) a enteros, sin coma flotante. */

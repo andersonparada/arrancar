@@ -18,6 +18,8 @@ export interface CargaInicial {
  */
 export interface MesesCerrados {
   estaCerrado(periodo: string): Promise<boolean>;
+  /** Los períodos (`aaaa-mm-01`) cerrados desde `periodo` en adelante, del más antiguo al más reciente. */
+  cerradosDesde(periodo: string): Promise<string[]>;
   /** Si ya existe algún cierre mensual (con uno, los saldos iniciales y la fecha de inicio ya no se tocan). */
   hayAlguno(): Promise<boolean>;
   /**
@@ -35,4 +37,14 @@ export interface LectorDelMetodoInicial {
 /** Si los traslados de la empresa pasan por «en tránsito»: `inventarios.traslados.con_transito` (§6.7). */
 export interface LectorDeTransito {
   conTransito(operador: Operador): Promise<boolean>;
+}
+
+/**
+ * El inventario físico en curso (INV-10, INV-A8): una bodega que se está contando con bloqueo no admite movimientos.
+ * La pregunta toma antes el candado compartido de la bodega: quien abre un conteo lo toma exclusivo, así que un
+ * movimiento en camino termina antes de que el conteo empiece y uno que llega después ya ve el conteo.
+ */
+export interface BodegasEnConteo {
+  /** @throws BodegaEnConteo si la bodega tiene un conteo en curso que la bloquea (aunque el usuario no lo vea). */
+  exigirLibre(bodegaId: string): Promise<void>;
 }

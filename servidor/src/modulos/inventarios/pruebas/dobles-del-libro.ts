@@ -10,6 +10,7 @@ import type {
   NuevoDescarte,
   RepositorioDeDescartes,
 } from '../aplicacion/puertos/repositorio-de-descartes.js';
+import type { EntradaPesable } from '../dominio/costo-adicional.js';
 import type { EntradaDevolvible } from '../dominio/devolucion.js';
 import { NOMBRE_DE_CLASE } from '../dominio/documento.js';
 import type { LineaDeCompra } from '../dominio/linea-de-compra.js';
@@ -31,6 +32,8 @@ export class LibroEnMemoria
   readonly bloqueos: string[][] = [];
   /** Si se pone, la orden de la marca falla con este error (el libro rechazó el cambio). */
   falloDeLaMarca: Error | null = null;
+  /** El peso en diezmilésimas de kg por unidad base de cada artículo que lo tiene. */
+  readonly pesos = new Map<string, bigint>();
 
   constructor(private readonly kardex: KardexEnMemoria) {}
 
@@ -53,7 +56,10 @@ export class LibroEnMemoria
   private aplicadoDe(linea: LineaDelLibro): bigint {
     const vigentes = this.kardex.movimientos.filter((m) => m.vigente && m.lineaDeCompraId === linea.lineaId);
     if (linea.tipoDeDocumento !== 'nota_de_credito') {
-      return vigentes.filter((m) => m.tipo === 'entrada').reduce((suma, m) => suma + m.costoTotal, 0n);
+      return vigentes.reduce((suma, m) => {
+        if (m.tipo === 'entrada') return suma + m.costoTotal;
+        return m.tipo === 'valor' ? suma + (m.parteDeReparto ?? 0n) : suma;
+      }, 0n);
     }
     return vigentes.reduce((suma, m) => {
       if (m.tipo === 'salida') return suma - m.costoTotal;
@@ -92,6 +98,21 @@ export class LibroEnMemoria
       .map((m) => ({
         movimientoId: m.id,
         articuloId: m.articuloId,
+        fecha: m.fecha,
+        cantidad: m.cantidad,
+        costoTotal: m.costoTotal,
+      }));
+  }
+
+  async entradasDeRecepciones(movimientoIds: readonly string[]): Promise<EntradaPesable[]> {
+    return this.kardex.movimientos
+      .filter((m) => m.vigente && m.tipo === 'entrada' && movimientoIds.includes(m.id))
+      .filter((m) => this.kardex.documentosGuardados.get(m.documentoId)?.clase === 'recepcion_de_compra')
+      .map((m) => ({
+        movimientoId: m.id,
+        articuloId: m.articuloId,
+        articuloNombre: `Artículo ${m.articuloId}`,
+        pesoKgPorUnidadBase: this.pesos.get(m.articuloId) ?? null,
         fecha: m.fecha,
         cantidad: m.cantidad,
         costoTotal: m.costoTotal,

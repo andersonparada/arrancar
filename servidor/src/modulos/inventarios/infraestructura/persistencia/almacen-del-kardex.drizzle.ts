@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CambioDeMovimiento, SaldoDelArticulo } from '../../dominio/costeo/cambios-del-recorrido.js';
@@ -10,6 +10,7 @@ import type {
   NuevoMovimiento,
   NuevoRecalculo,
 } from '../../aplicacion/puertos/almacen-del-kardex.js';
+import { CLAVE_DEL_CANDADO_DEL_CIERRE } from './repositorio-de-cierres.drizzle.js';
 import { enTandas } from './en-tandas.js';
 import { reemplazarCapasDelArticulo } from './capas-del-kardex.js';
 import { aMovimientoDelKardex, columnasConReparto } from './movimiento-del-kardex.mapeador.js';
@@ -47,6 +48,10 @@ const filaNueva = (m: NuevoMovimiento) => ({
  */
 export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
   /** Candado compartido del cierre y luego uno por artículo, ordenados por id (R-5). */
+  async bloquearTodoElKardex(): Promise<void> {
+    await transaccionEnCurso().execute(sql`select pg_advisory_xact_lock(${CLAVE_DEL_CANDADO_DEL_CIERRE})`);
+  }
+
   async bloquear(articuloIds: readonly string[]): Promise<void> {
     const transaccion = transaccionEnCurso();
     await transaccion.execute(
@@ -143,11 +148,21 @@ export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
         articuloId: recalculo.articuloId,
         desdeFecha: recalculo.desdeFecha,
         documentoCausaId: recalculo.documentoCausaId,
+        metodoDeCosteoId: recalculo.metodoDeCosteoId ?? null,
         causa: recalculo.causa,
         salidasAfectadas: recalculo.salidasAfectadas,
         diferenciaDeCosto: deCentavosEnteros(recalculo.diferenciaDeCosto),
         repartosAfectados: recalculo.repartosAfectados ?? 0,
         diferenciaAResultados: deCentavosEnteros(recalculo.diferenciaAResultados ?? 0n),
       });
+  }
+
+  async articulosConMovimientosDesde(fecha: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ articuloId: movimientos.articuloId })
+      .from(movimientos)
+      .where(and(eq(movimientos.vigente, true), gte(movimientos.fecha, fecha)))
+      .orderBy(asc(movimientos.articuloId));
+    return filas.map((fila) => fila.articuloId);
   }
 }

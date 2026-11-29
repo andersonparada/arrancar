@@ -7,6 +7,7 @@ import {
   esquemaFiltrosDeDocumentos,
   esquemaFiltrosDeExistencias,
   esquemaFiltrosDeKardex,
+  esquemaCambioDeMetodo,
   esquemaMetodo,
   esquemaParamsArticulo,
   esquemaParamsDocumento,
@@ -80,6 +81,11 @@ export function rutasMovimientos(controlador: MovimientosControlador): FastifyPl
       schema: { tags, body: esquemaMetodo },
       preHandler: proteger({ permiso: 'inventarios.metodo-de-costeo.elegir' }),
       handler: controlador.elegirMetodo,
+    });
+    app.post('/inventarios/metodo-de-costeo/cambiar', {
+      schema: { tags, body: esquemaCambioDeMetodo },
+      preHandler: proteger({ permiso: 'inventarios.metodo-de-costeo.cambiar' }),
+      handler: controlador.cambiarMetodo,
     });
   };
 }

@@ -26,18 +26,20 @@ export class RetiradorDeSaldos {
   private readonly recalculador: RecalculadorDeArticulo;
 
   constructor(private readonly dependencias: DependenciasDeSaldosIniciales) {
-    this.recalculador = new RecalculadorDeArticulo(dependencias.almacen);
+    this.recalculador = new RecalculadorDeArticulo(dependencias.almacen, dependencias.metodos);
   }
 
   /**
    * Toma los candados del artículo del renglón y de la bodega de su documento (y de los que se sumen) y lo lee ya con
    * ellos en la mano: así no lo quitan dos a la vez ni se anula el documento mientras otro le agrega un renglón.
    * @throws RecursoNoEncontrado si el renglón no existe, ya no es vigente o su bodega no se ve.
+   * @throws BodegaEnConteo si su bodega se está contando con bloqueo (INV-A8).
    */
   async tomar(movimientoId: string, tambien: Partial<SeSuma> = {}): Promise<SaldoInicialDto> {
-    const { saldos, almacen, documentos } = this.dependencias;
+    const { saldos, almacen, documentos, conteoEnCurso } = this.dependencias;
     const visto = await saldos.obtener(movimientoId);
     if (!visto) throw new RecursoNoEncontrado('El saldo inicial');
+    await conteoEnCurso.exigirLibre(visto.bodegaId);
     await almacen.bloquear([visto.articuloId, ...(tambien.articulos ?? [])]);
     await documentos.bloquearSaldosInicialesDeBodegas([visto.bodegaId, ...(tambien.bodegas ?? [])]);
     const anterior = await saldos.obtener(movimientoId);

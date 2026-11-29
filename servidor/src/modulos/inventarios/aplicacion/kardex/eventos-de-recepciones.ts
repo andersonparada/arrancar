@@ -22,11 +22,15 @@ export function eventoDeDevolucion(datos: DatosParaEventos): DevolucionAProveedo
   });
 }
 
-/** El evento de una rebaja: lo que absorbió cada entrada y lo que fue a resultados (con signo, en negativo). */
+/**
+ * El evento de una rebaja o un costo adicional: lo que absorbió cada entrada y lo que fue a resultados (con signo: en
+ * negativo en la rebaja, en positivo en el costo adicional).
+ */
 export function eventoDeCostoAjustado(datos: DatosParaEventos): CostoAjustado {
   return new CostoAjustado({
     ...comunes(datos),
-    documentoDeCompraId: datos.documento.documentoDeCompraId!,
+    documentoDeCompraId: datos.documento.documentoDeCompraId,
+    soporte: datos.documento.soporte,
     repartos: datos.movimientos.map((m) => ({
       movimientoDeEntradaId: m.movimientoDeOrigenId!,
       absorbidoCentavos: Number(m.costoTotal),

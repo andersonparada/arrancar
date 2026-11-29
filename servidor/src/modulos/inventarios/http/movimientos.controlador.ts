@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { CambiarMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/cambiar-metodo-de-costeo.js';
 import type { ElegirMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/elegir-metodo-de-costeo.js';
 import type { ObtenerPoliticaDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/obtener-politica-de-costeo.js';
 import type { AnularDocumento } from '../aplicacion/casos-uso/movimientos/anular-documento.js';
@@ -15,6 +16,7 @@ import type {
   FiltrosDeDocumentosSolicitados,
   FiltrosDeExistenciasSolicitados,
   FiltrosDeKardexSolicitados,
+  CambioDeMetodoSolicitado,
   MetodoSolicitado,
   ParamsArticulo,
   ParamsDocumento,
@@ -33,6 +35,7 @@ export interface CasosDeUsoDeMovimientos {
   kardex: KardexDelArticulo;
   obtenerPolitica: ObtenerPoliticaDeCosteo;
   elegirMetodo: ElegirMetodoDeCosteo;
+  cambiarMetodo: CambiarMetodoDeCosteo;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -102,4 +105,7 @@ export class MovimientosControlador {
 
   elegirMetodo = (solicitud: FastifyRequest<{ Body: MetodoSolicitado }>) =>
     this.casosDeUso.elegirMetodo.ejecutar(operadorDe(solicitud), solicitud.body.metodo);
+
+  cambiarMetodo = (solicitud: FastifyRequest<{ Body: CambioDeMetodoSolicitado }>) =>
+    this.casosDeUso.cambiarMetodo.ejecutar(operadorDe(solicitud), solicitud.body);
 }

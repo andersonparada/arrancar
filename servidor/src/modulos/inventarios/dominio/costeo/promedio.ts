@@ -1,9 +1,16 @@
 import { absorberConFactor } from './absorcion.js';
 import { ExistenciaNegativa } from './errores.js';
 import { costoUnitarioDe, proporcion, valorDe } from './escalas.js';
-import { SeguimientoDeFactores } from './factores.js';
+import { SeguimientoDeFactores, multiplicarFactores } from './factores.js';
 import { ordenarKardex } from './orden.js';
-import type { EstadoDePromedio, MovimientoDeCosto, Recorrido, ResultadoDeMovimiento } from './tipos.js';
+import type {
+  EstadoDePromedio,
+  Factor,
+  MovimientoDeCosto,
+  Recorrido,
+  RepartoDeCosto,
+  ResultadoDeMovimiento,
+} from './tipos.js';
 
 /** Costo de una salida de `cantidad`: si vacía la existencia se lleva el residuo del redondeo (§7.1). */
 export function costoDeSalidaPromedio(estado: EstadoDePromedio, cantidad: bigint): bigint {
@@ -62,10 +69,15 @@ class CalculadorDePromedio {
       this.valor += m.valor;
       return { costo: m.valor, aResultados: 0n };
     }
-    const factor = this.cantidad === 0n ? { numerador: 0n, denominador: 1n } : this.factores.de(m.reparto.entradaId);
+    const factor = this.cantidad === 0n ? { numerador: 0n, denominador: 1n } : this.factorDe(m.reparto);
     const a = absorberConFactor(m.reparto.parte, factor, this.valor);
     this.valor += a.absorbido;
     return { costo: a.absorbido, aResultados: a.aResultados };
+  }
+
+  private factorDe(reparto: RepartoDeCosto): Factor {
+    const propio = this.factores.de(reparto.entradaId);
+    return reparto.factorPrevio ? multiplicarFactores(reparto.factorPrevio, propio) : propio;
   }
 
   private sacar(m: MovimientoDeCosto): Paso {

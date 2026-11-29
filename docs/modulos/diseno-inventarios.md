@@ -1261,17 +1261,17 @@ texto.
 | INV-7c | Saldos iniciales de inventario | frontend |
 | **INV-8** | Cierres y existencias al cierre (con el renglón «En tránsito interno»); revisar, cerrar, reabrir; eventos del bus | backend — **hecho** (2026-11-23, migración `0011_inv8_cierres`; con la pregunta `inventarios.revisar_cierre_del_mes` a los demás módulos y pruebas de concurrencia, y corregido tras la revisión: meses anteriores al primer cierre congelados, sin montos sin `costos.ver` ni alcance, aviso de la bandeja por fecha de emisión, y sin interbloqueo entre cerrar y cambiar la fecha de inicio; quedan los avisos de ajustes, conteos y deterioros con INV-9, INV-10 e INV-12: ver la bitácora de `PLAN.md`) |
 | INV-8c | Cierre de inventario | frontend |
-| **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend |
+| **INV-9** | Ajustes con aprobación, soportes (archivos), regla de IVA (§6.8, **régimen con débito = solo `general`**, V-3), `error_de_registro` referido a la salida que corrige (V-6), sobrante (V-5), salidas especiales (avisos de V-7) | backend — **hecho** (2026-11-24, migraciones `0012_inv9_ajustes_y_salidas_especiales` y `0013_inv9_entradas_para_sobrantes`; quedan los ajustes por conteo con INV-10: ver la bitácora de `PLAN.md`) |
 | INV-9c | Ajustes y salida especial | frontend |
-| **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend |
+| **INV-10** | Inventario físico (bloqueo de bodega, cierre con ajuste) | backend — **hecho** (2026-11-24, migraciones `0014_inv10_conteos` y `0015_inv10_bodega_en_conteo`; con la corrección de líneas del ajuste de conteo y los avisos del cierre: ver la bitácora de `PLAN.md`) |
 | INV-10c | Conteo desde el teléfono con lector (dependencia compartida con AF-12c) | frontend |
-| **INV-11** | Costos adicionales con reparto y absorción (factor exacto de V-2) y su recálculo cuando cambia una salida anterior | backend |
+| **INV-11** | Costos adicionales con reparto y absorción (factor exacto de V-2) y su recálculo cuando cambia una salida anterior | backend — **hecho** (2026-11-24, migración `0017_inv11_costos_adicionales`; ver la bitácora de `PLAN.md`) |
 | INV-11c | Costo adicional | frontend |
 | **INV-12** | Deterioro a VNR | backend |
 | INV-12c | Deterioro | frontend |
 | **INV-13** | Reportes de §13 y autorizaciones del libro; correspondencia tipo → clase de la SAT y «mercadería en tránsito» desde la bandeja (el reporte semestral, cuando se tenga la plantilla, INV-P8 e INV-P14) | backend |
 | INV-13c | Pantallas de reportes | frontend |
-| **INV-14** | Cambio de método con autorización de la SAT: `desde` calculado (1 de enero del año siguiente), autorización tarde con recálculo o con la lista de meses por reabrir (V-1); sin ajuste de valor (P-1 = a: lo hace el contador en Contabilidad) | backend y frontend |
+| **INV-14** | Cambio de método con autorización de la SAT: `desde` calculado (1 de enero del año siguiente), autorización tarde con recálculo o con la lista de meses por reabrir (V-1); sin ajuste de valor (P-1 = a: lo hace el contador en Contabilidad) | backend y frontend — **hecho** (2026-11-25; falta el archivo adjunto de la autorización) |
 | **INV-AF** | Órdenes con Activos fijos (§4.3); cambio del `check` de `activos_fijos.costos.origen`; texto «Obra o uso propio (activo en construcción)» | backend (después de AF-3) |
 | **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (la atiende Activos fijos) y el aviso del umbral en la recepción, la entrada manual y el saldo inicial; ayuda fija en el artículo de tipo `repuestos` | backend + frontend |
 | INV-QA | Punta a punta (factura en el libro → por recibir → salida → traslado con tránsito → conteo → ajuste → cierre; saldos iniciales → cierre de la carga) | pruebas-qa |

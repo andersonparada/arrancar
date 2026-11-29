@@ -1,8 +1,10 @@
 import { and, eq, gt, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeUsoDelKardex } from '../../aplicacion/puertos/consultas-de-uso-del-kardex.js';
+import { conteos } from './conteos.tablas.js';
 import { documentos } from './documentos.tablas.js';
 import { existencias } from './existencias.tablas.js';
+import { lineasDeConteo } from './lineas-de-conteo.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { saldosDeArticulos } from './saldos-de-articulos.tablas.js';
 
@@ -52,6 +54,26 @@ export class ConsultasDeUsoDelKardexDrizzle implements ConsultasDeUsoDelKardex {
           or(eq(documentos.bodegaId, bodegaId), eq(documentos.bodegaDeDestinoId, bodegaId)),
         ),
       )
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  /** Lee con la seguridad por bodega: quien puede inactivar la bodega la ve, y con ella sus conteos. */
+  async bodegaConConteoEnCurso(bodegaId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: conteos.id })
+      .from(conteos)
+      .where(and(eq(conteos.bodegaId, bodegaId), eq(conteos.estado, 'en_curso')))
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async articuloEnConteoEnCurso(articuloId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: conteos.id })
+      .from(lineasDeConteo)
+      .innerJoin(conteos, eq(conteos.id, lineasDeConteo.conteoId))
+      .where(and(eq(lineasDeConteo.articuloId, articuloId), eq(conteos.estado, 'en_curso')))
       .limit(1);
     return filas.length > 0;
   }

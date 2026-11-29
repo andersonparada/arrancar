@@ -1,0 +1,109 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  foreignKey,
+  index,
+  numeric,
+  smallint,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import type { CausaDeAjuste } from '../../dominio/ajuste.js';
+import { ajustes } from './ajustes.tablas.js';
+import { reglasDeLineaDeAjuste } from './ajustes.reglas.js';
+import { articulos } from './articulos.tablas.js';
+import { esquemaInventarios } from './esquema.tablas.js';
+import { lotes } from './lotes.tablas.js';
+import { movimientos } from './movimientos.tablas.js';
+
+type Columnas = Record<
+  'empresaId' | 'ajusteId' | 'orden' | 'articuloId' | 'loteId' | 'movimientoDeOrigenId' | 'soporteArchivoId',
+  AnyPgColumn
+>;
+
+/** Las llaves compuestas con la empresa: ajuste, artículo y lote. */
+const llaves = (t: Columnas) => [
+  foreignKey({
+    name: 'lineas_de_ajuste_ajuste_fk',
+    columns: [t.ajusteId, t.empresaId],
+    foreignColumns: [ajustes.id, ajustes.empresaId],
+  }),
+  foreignKey({
+    name: 'lineas_de_ajuste_articulo_fk',
+    columns: [t.articuloId, t.empresaId],
+    foreignColumns: [articulos.id, articulos.empresaId],
+  }),
+  foreignKey({
+    name: 'lineas_de_ajuste_lote_fk',
+    columns: [t.loteId, t.empresaId],
+    foreignColumns: [lotes.id, lotes.empresaId],
+  }),
+];
+
+/** La salida que corrige un error de registro y el archivo del soporte. */
+const llavesDeOrigen = (t: Columnas) => [
+  foreignKey({
+    name: 'lineas_de_ajuste_origen_fk',
+    columns: [t.movimientoDeOrigenId, t.empresaId],
+    foreignColumns: [movimientos.id, movimientos.empresaId],
+  }),
+  foreignKey({
+    name: 'lineas_de_ajuste_soporte_fk',
+    columns: [t.soporteArchivoId, t.empresaId],
+    foreignColumns: [archivos.id, archivos.empresaId],
+  }),
+];
+
+const indices = (t: Columnas) => [
+  unique('lineas_de_ajuste_orden_unico').on(t.ajusteId, t.orden),
+  index('lineas_de_ajuste_articulo_idx').on(t.articuloId),
+  index('lineas_de_ajuste_lote_idx')
+    .on(t.loteId)
+    .where(sql`${t.loteId} is not null`),
+  index('lineas_de_ajuste_origen_idx')
+    .on(t.movimientoDeOrigenId)
+    .where(sql`${t.movimientoDeOrigenId} is not null`),
+  uniqueIndex('lineas_de_ajuste_soporte_unico')
+    .on(t.soporteArchivoId)
+    .where(sql`${t.soporteArchivoId} is not null`),
+];
+
+/**
+ * Cada faltante o sobrante de un ajuste, con su causa y su soporte (§5.17). Se leen siempre unidas a su ajuste, que
+ * lleva la seguridad por bodega. `costo_total` guarda, mientras el ajuste espera, el costo que escribió quien registró
+ * un sobrante sin ninguna entrada de referencia; al aprobarse lo reemplaza el costo del movimiento.
+ */
+export const lineasDeAjuste = esquemaInventarios.table(
+  'lineas_de_ajuste',
+  {
+    id: idPrimario(),
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    ajusteId: uuid().notNull(),
+    /** El lugar de la línea en el ajuste, como se escribió (desde 1). */
+    orden: smallint().notNull(),
+    articuloId: uuid().notNull(),
+    loteId: uuid(),
+    /** Con signo, en la unidad base del artículo: negativa es faltante, positiva es sobrante. */
+    cantidad: numeric({ precision: 14, scale: 4 }).notNull(),
+    causa: text().$type<CausaDeAjuste>().notNull(),
+    /** Solo en `error_de_registro` (V-6): la salida que corrige. */
+    movimientoDeOrigenId: uuid(),
+    /** El número del acta o de la denuncia. */
+    soporteNumero: text(),
+    soporteArchivoId: uuid(),
+    costoTotal: numeric({ precision: 14, scale: 2 }),
+    requiereFactura: boolean().notNull().default(false),
+    observacion: text(),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [...llaves(t), ...llavesDeOrigen(t), ...indices(t), ...reglasDeLineaDeAjuste(t), politicaPorEmpresa()],
+);

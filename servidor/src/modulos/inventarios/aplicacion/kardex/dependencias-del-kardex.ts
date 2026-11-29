@@ -6,7 +6,12 @@ import type { UnidadDeTrabajo } from '../../../core/compartido/aplicacion/unidad
 import type { AlmacenDelKardex } from '../puertos/almacen-del-kardex.js';
 import type { CatalogosDelKardex } from '../puertos/catalogos-del-kardex.js';
 import type { ConsultasDelKardex } from '../puertos/consultas-del-kardex.js';
-import type { CargaInicial, LectorDelMetodoInicial, MesesCerrados } from '../puertos/entorno-del-kardex.js';
+import type {
+  BodegasEnConteo,
+  CargaInicial,
+  LectorDelMetodoInicial,
+  MesesCerrados,
+} from '../puertos/entorno-del-kardex.js';
 import type { ExistenciasPorBodega } from '../puertos/existencias-por-bodega.js';
 import type { RepositorioDeDocumentos } from '../puertos/repositorio-de-documentos.js';
 import type { RepositorioDeMetodos } from '../puertos/repositorio-de-metodos.js';
@@ -26,5 +31,7 @@ export interface DependenciasDelKardex {
   consultas: ConsultasDelKardex;
   cargaInicial: CargaInicial;
   cierres: MesesCerrados;
+  /** Una bodega en inventario físico con bloqueo no admite movimientos. */
+  conteoEnCurso: BodegasEnConteo;
   metodoInicial: LectorDelMetodoInicial;
 }
