@@ -1,6 +1,6 @@
 import { DatabaseError } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { RecursoDuplicado, RecursoEnUso, RecursoNoEncontrado } from '../aplicacion/errores.js';
+import { OperacionOcupada, RecursoDuplicado, RecursoEnUso, RecursoNoEncontrado } from '../aplicacion/errores.js';
 import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
 import { interpretarErrorDePostgres } from './errores-de-postgres.js';
 
@@ -65,6 +65,17 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
       message: 'Esa vigencia se traslapa con otra del mismo combustible.',
     });
     expect(interpretarErrorDePostgres(errorDePostgres('23P01'))).toMatchObject({ codigo: 'traslape' });
+  });
+
+  it('una espera de bloqueo agotada y un bloqueo en cruz son una operación ocupada, sin detalle de SQL', () => {
+    for (const codigo of ['55P03', '40P01']) {
+      const error = interpretarErrorDePostgres(
+        errorDePostgres(codigo, undefined, 'canceling statement due to lock timeout'),
+      );
+
+      expect(error).toBeInstanceOf(OperacionOcupada);
+      expect(error).toMatchObject({ codigo: 'operacion_ocupada', message: expect.not.stringContaining('lock') });
+    }
   });
 
   it('una fila fuera del alcance (política RLS) se responde como no encontrada', () => {

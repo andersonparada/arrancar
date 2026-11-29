@@ -5272,3 +5272,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-29 — VYC-P (conexiones, corrección general).** El grupo de conexiones tiene `connectionTimeoutMillis` de 10 s y cada
+  transacción fija `lock_timeout` de 5 s e `idle_in_transaction_session_timeout` de 60 s (`core/base-datos/tiempos-de-espera.ts`,
+  junto con las variables de seguridad). `ModulosActivosDeLaCuentaEnRegistro` y las lecturas de `RepositorioConfiguracionesDrizzle`
+  usan la transacción en curso (`core/compartido/infraestructura/ejecutor-actual.ts`, que la de monedas reexporta): antes cada
+  transacción tomaba una segunda conexión para el mediador y 10 a la vez agotaban el grupo (la prueba de 12 transacciones lo
+  reproducía: «timeout exceeded when trying to connect»). Los SQLSTATE `55P03` y `40P01` salen como 409 `operacion_ocupada`
+  (`OperacionOcupada`).

@@ -1,5 +1,6 @@
 import { and, eq, or, sql, type SQL } from 'drizzle-orm';
 import type { BaseDatos } from '../../../base-datos/conexion.js';
+import { ejecutorActual } from '../../../compartido/infraestructura/ejecutor-actual.js';
 import type { NivelConfiguracion } from '../../../modulos-sistema/definicion-modulo.js';
 import type {
   RepositorioConfiguraciones,
@@ -30,7 +31,8 @@ function condicionDelNivel(nivel: NivelConfiguracion, destino: DestinoConfigurac
 
 /**
  * La tabla no tiene RLS (guarda también valores de la instalación), así que cada
- * consulta filtra por el destino y usa la conexión directa, sin unidad de trabajo.
+ * consulta filtra por el destino. Las lecturas usan la transacción en curso si la hay (no toman otra conexión del
+ * grupo); las escrituras, la conexión directa.
  */
 export class RepositorioConfiguracionesDrizzle implements RepositorioConfiguraciones {
   constructor(private readonly bd: BaseDatos) {}
@@ -39,7 +41,7 @@ export class RepositorioConfiguracionesDrizzle implements RepositorioConfiguraci
     const condiciones = NIVELES_GUARDADOS.map((nivel) => condicionDelNivel(nivel, destino)).filter(
       (condicion): condicion is SQL => condicion !== undefined,
     );
-    return this.bd
+    return ejecutorActual(this.bd)
       .select({ nivel: configuraciones.nivel, clave: configuraciones.clave, valor: configuraciones.valor })
       .from(configuraciones)
       .where(or(...condiciones));

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AccesoDenegado, RecursoDuplicado, RecursoEnUso, RecursoNoEncontrado } from '../aplicacion/errores.js';
+import {
+  AccesoDenegado,
+  OperacionOcupada,
+  RecursoDuplicado,
+  RecursoEnUso,
+  RecursoNoEncontrado,
+} from '../aplicacion/errores.js';
 import { NitInvalido } from '../dominio/objetos-valor/nit.js';
 import { CargaDemasiadoGrande, DemasiadasSolicitudes, ReglaDeNegocioInfringida } from '../dominio/errores.js';
 import { estadoHttpDe } from './estado-http-de-error.js';
@@ -23,6 +29,7 @@ describe('estado HTTP de cada familia de errores', () => {
     ['un recurso que no existe', new RecursoNoEncontrado('El tercero'), 404],
     ['un recurso duplicado', new RecursoDuplicado('Ya existe un tercero con ese NIT.'), 409],
     ['un recurso en uso', new RecursoEnUso(), 409],
+    ['una operación ocupada', new OperacionOcupada(), 409],
     ['una regla de negocio infringida', new TerceroInactivo('El tercero está inactivo.'), 422],
     ['una carga demasiado grande', new ArchivoGigante('Muy grande.'), 413],
     ['demasiadas solicitudes', new MuchasPeticiones('Muchas.'), 429],
