@@ -5272,3 +5272,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-29 — NUM-0 (core): `proximo` y `fijarProximo` en `Correlativos`.** `proximo` lee sin bloquear (1 si no hay fila) y
+  `fijarProximo` fija el próximo número de 1 a 9 999 999 y solo hacia arriba (`NumeroDeCorrelativoFueraDeRango`,
+  `CorrelativoNoPuedeBajar`), en Postgres y en el doble. `core.correlativos` queda sin `delete` y con `update` solo en `siguiente`;
+  la migración `--custom` 0038 agrega el disparador `correlativos_nunca_baja` (SQLSTATE `AR001`). El doble de Inventarios
+  ahora reutiliza el compartido (§25.11 de `diseno-ventas-y-caja.md`).

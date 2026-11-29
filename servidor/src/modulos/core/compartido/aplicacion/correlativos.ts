@@ -18,6 +18,19 @@ export interface Correlativos {
    * documento: solo cuenta si la empresa reinicia el correlativo cada año.
    */
   siguiente(clave: string, fecha: string): Promise<NumeroAsignado>;
+
+  /**
+   * El número que entregaría `siguiente`, sin bloquear ni consumir nada (1 si aún no hay fila). Sirve
+   * para la vista previa; otra operación puede tomarlo antes.
+   */
+  proximo(clave: string, fecha: string): Promise<NumeroAsignado>;
+
+  /**
+   * Fija el próximo número de la clave (crea la fila si no existe). Va de 1 a 9 999 999 y solo sube:
+   * igual al actual no cambia nada y menor falla con `CorrelativoNoPuedeBajar`. Con reinicio anual
+   * afecta solo el año de `fecha`. Quien lo llama decide si la numeración aún no se usó.
+   */
+  fijarProximo(clave: string, fecha: string, numero: number): Promise<void>;
 }
 
 /** Decide si la empresa reinicia sus correlativos cada año (`core.correlativos.reinicio_anual`). */
