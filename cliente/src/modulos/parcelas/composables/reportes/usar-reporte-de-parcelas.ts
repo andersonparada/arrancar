@@ -23,14 +23,18 @@ const FORMATOS: Formatos = {
   texto: (valor) => formatearTexto(valor),
 };
 
-/** Las localidades para elegir; si no se pueden traer, el filtro por localidad queda con «Todas». */
+/** Las localidades para elegir; si no se pueden traer, avisa y el filtro por localidad queda con «Todas». */
 function usarLocalidades() {
+  const avisos = usarAvisos();
   const localidades = ref<OpcionDeCatalogo[]>([]);
   onMounted(async () => {
     try {
-      localidades.value = (await apiCatalogosDeParcelas.obtener()).localidades;
+      localidades.value = (await apiCatalogosDeParcelas.localidadesDeReportes()).localidades;
     } catch {
       localidades.value = [];
+      avisos.error(
+        'No se pudieron traer las localidades; el filtro por localidad solo ofrece «Todas». Recargue la página.',
+      );
     }
   });
   return computed(() => opcionesDeLocalidad(localidades.value));
