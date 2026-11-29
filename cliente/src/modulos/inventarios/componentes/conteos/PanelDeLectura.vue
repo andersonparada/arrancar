@@ -48,7 +48,7 @@ watch(
   () => props.elegida ?? props.codigo,
   async (actual) => {
     await nextTick();
-    const campo = actual ? 'input[type=number]' : 'input[type=search]';
+    const campo = actual ? 'input[inputmode=decimal]' : 'input[type=search]';
     raiz.value?.querySelector<HTMLInputElement>(campo)?.focus();
   },
 );
@@ -107,8 +107,8 @@ watch(
         <CampoTexto
           v-model="cantidad"
           :etiqueta="elegida ? `Cantidad contada (${elegida.unidadBaseNombre})` : 'Cantidad contada'"
-          tipo="number"
-          paso="any"
+          modo-de-entrada="decimal"
+          sin-correccion
           requerido
           :error="errores.cantidad ?? errores.codigo"
         />

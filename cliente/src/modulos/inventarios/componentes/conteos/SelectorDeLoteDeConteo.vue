@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { filtrarLotes } from '../../composables/conteos/lotes-de-conteo';
 import type { ArticuloLeido } from '../../composables/conteos/lotes-de-conteo';
 import type { Lote } from '../../servicios/articulos.api';
@@ -18,6 +19,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ elegir: [linea: LineaDeConteo]; elegirLote: [lote: Lote]; otroLote: [] }>();
 const texto = ref('');
+const puedeVerLotes = computed(() => usarSesion().puede('inventarios.articulos.ver'));
 
 const enLista = computed(() => new Set(props.candidatas.map((linea) => linea.loteId)));
 const otros = computed(() =>
@@ -44,10 +46,19 @@ function alEnviar(): void {
         </BotonBase>
       </li>
     </ul>
-    <BotonBase v-if="lotes === null" variante="secundario" class="w-full justify-start" @click="emit('otroLote')">
+    <p v-if="!puedeVerLotes" role="note" class="text-sm">
+      Solo puede elegir los lotes de la lista del conteo. Para contar otro lote, pida el permiso de ver artículos.
+    </p>
+    <BotonBase
+      v-if="lotes === null"
+      v-permiso="'inventarios.articulos.ver'"
+      variante="secundario"
+      class="w-full justify-start"
+      @click="emit('otroLote')"
+    >
       Otro lote
     </BotonBase>
-    <form v-else class="space-y-2" role="search" @submit.prevent="alEnviar">
+    <form v-else v-permiso="'inventarios.articulos.ver'" class="space-y-2" role="search" @submit.prevent="alEnviar">
       <CampoTexto
         v-model="texto"
         etiqueta="Otro lote"

@@ -5374,3 +5374,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-29 — INV-10c (correcciones de la revisión): cantidad del conteo y permiso de lotes.** La cantidad se escribe en un
+  campo de texto con teclado decimal (antes `type=number` entregaba un número y `trim()` fallaba al anotar; además se perdían los
+  ceros a la izquierda al comparar con el código). «Otro lote» y su búsqueda necesitan `inventarios.articulos.ver` (las rutas de
+  lotes y artículos lo exigen): sin él se ocultan y se explica que solo valen los lotes de la lista. Pendiente: servir los lotes
+  del artículo desde una ruta del conteo con `conteos.contar` (y no cargar todo el catálogo en el teléfono), junto con el
+  pendiente de `bodegas.ver`.

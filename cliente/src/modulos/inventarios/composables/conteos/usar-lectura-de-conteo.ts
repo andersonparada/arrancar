@@ -74,7 +74,7 @@ interface ContextoDeAnotacion {
 
 /** El aviso de que la cantidad parece un código, la primera vez; confirmada al repetir la misma cantidad. */
 function avisoSinConfirmar(estado: ReturnType<typeof usarEstadoDeLectura>, advertida: Ref<string>): string {
-  const cantidad = estado.cantidad.value.trim();
+  const cantidad = String(estado.cantidad.value ?? '').trim();
   if (advertida.value === cantidad) return '';
   const aviso = advertenciaDeLaCantidad(cantidad, estado.leido.value);
   advertida.value = aviso ? cantidad : '';
