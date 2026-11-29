@@ -6,6 +6,7 @@ import {
   filtrosIniciales,
   type FiltrosDeReporte,
 } from './definiciones-de-reportes';
+import { puedeArmarseAlAbrir } from './opciones-de-reporte';
 import { usarPeticionDeReporte } from './usar-peticion-de-reporte';
 import { usarReferenciasDeReporte } from './usar-referencias-de-reporte';
 
@@ -30,9 +31,11 @@ function usarFiltrosDeReporte(ruta: Ref<string>) {
 }
 
 /** Quien no ve todas las bodegas no puede pedir el kardex de la empresa: cuando llegan sus bodegas, se elige la primera. */
-function ponerBodegaObligatoria(bodega: Ref<string | null>, filtros: FiltrosDeReporte): void {
+function ponerBodegaObligatoria(bodega: Ref<string | null>, filtros: FiltrosDeReporte, alLlegar: () => void): void {
   watch(bodega, (elegida) => {
-    if (elegida && !filtros.bodegaId) filtros.bodegaId = elegida;
+    if (!elegida || filtros.bodegaId) return;
+    filtros.bodegaId = elegida;
+    alLlegar();
   });
 }
 
@@ -55,12 +58,17 @@ export function usarReporteDeInventarios(ruta: Ref<string>, articuloInicial: Ref
     base.filtros.bodegaId = referencias.bodegaObligatoria.value;
     peticion.olvidar();
     base.intentado.value = false;
-    if (!base.hayErrores.value) void generar();
+    const lista = puedeArmarseAlAbrir(base.definicion.value?.clave, base.filtros.bodegaId, referencias.veTodas);
+    if (lista && !base.hayErrores.value) void generar();
+  }
+
+  function alLlegarLaBodega(): void {
+    if (!base.hayErrores.value && !base.intentado.value) void generar();
   }
 
   onMounted(empezar);
   watch(ruta, empezar);
-  ponerBodegaObligatoria(referencias.bodegaObligatoria, base.filtros);
+  ponerBodegaObligatoria(referencias.bodegaObligatoria, base.filtros, alLlegarLaBodega);
 
   const { definicion, filtros, erroresVisibles: errores } = base;
   return { definicion, filtros, errores, referencias, estado: peticion.estado, generar, exportar: peticion.exportar };

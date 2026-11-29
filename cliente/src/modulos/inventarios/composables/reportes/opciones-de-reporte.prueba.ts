@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { opcionesDeArticulosDelReporte, opcionesDeBodegasDelReporte } from './opciones-de-reporte';
+import { opcionesDeArticulosDelReporte, opcionesDeBodegasDelReporte, puedeArmarseAlAbrir } from './opciones-de-reporte';
 
 const bodegas = [
   { id: 'b2', nombre: 'Zona norte', activo: true },
@@ -30,5 +30,14 @@ describe('opcionesDeBodegasDelReporte', () => {
     const opciones = opcionesDeBodegasDelReporte(bodegas, false, false);
     expect(opciones[0]).toEqual({ valor: null, texto: 'Todas las bodegas' });
     expect(opciones[1]?.texto).toBe('Almacén (inactiva)');
+  });
+});
+
+describe('puedeArmarseAlAbrir', () => {
+  it('el kardex sin bodega y sin ver todas espera a que llegue la bodega', () => {
+    expect(puedeArmarseAlAbrir('kardex', null, false)).toBe(false);
+    expect(puedeArmarseAlAbrir('kardex', 'b1', false)).toBe(true);
+    expect(puedeArmarseAlAbrir('kardex', null, true)).toBe(true);
+    expect(puedeArmarseAlAbrir('existencias', null, false)).toBe(true);
   });
 });

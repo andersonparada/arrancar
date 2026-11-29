@@ -1,5 +1,5 @@
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { opcionesDeBodegasDelKardex } from '../existencias/bodegas-del-kardex';
+import { opcionesDeBodegasDelKardex, puedePedirElKardex } from '../existencias/bodegas-del-kardex';
 
 interface ArticuloParaElegir {
   id: string;
@@ -35,4 +35,9 @@ export function opcionesDeBodegasDelReporte(
 ): OpcionDeRegistro[] {
   const opciones = opcionesDeBodegasDelKardex(bodegas, esKardex ? veTodas : true);
   return esKardex ? opciones : opciones.map((o) => (o.valor === null ? { ...o, texto: 'Todas las bodegas' } : o));
+}
+
+/** El kardex de quien no ve todas las bodegas espera a que llegue su bodega; los demás reportes no esperan nada. */
+export function puedeArmarseAlAbrir(clave: string | undefined, bodegaId: string | null, veTodas: boolean): boolean {
+  return clave === 'kardex' ? puedePedirElKardex(bodegaId, veTodas) : true;
 }
