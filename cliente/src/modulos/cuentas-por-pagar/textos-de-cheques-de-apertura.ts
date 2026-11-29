@@ -37,7 +37,8 @@ export const AYUDA_DE_LA_NATURALEZA =
 export const TEXTO_DE_NO_SE_DEBE: TextoLegal = {
   texto:
     'Si la factura original se anuló o se devolvió, registre la nota de crédito del proveedor en Libro de compras (el crédito fiscal del IVA que se tomó debe revertirse).',
-  pendienteDeCotejo: false,
+  pendienteDeCotejo: true,
+  cita: 'Ley del IVA, arts. 7.4, 16, 18 y 37 (reversión del crédito fiscal en no_se_debe)',
 };
 
 /** Sin plazos fijos hasta cotejar el Código Civil (P-4): solo advierte la interrupción por la entrega del cheque. */
@@ -71,3 +72,14 @@ export function textosPendientesDeCotejo(): TextoLegal[] {
     (t) => t.pendienteDeCotejo,
   );
 }
+
+/** Módulos que pueden registrar un pago en efectivo (clave → nombre); solo se ofrecen los activos. */
+export const MODULOS_DE_PAGO_EN_EFECTIVO: Record<string, string> = {
+  'caja-chica': 'Caja chica',
+  'cuentas-por-liquidar': 'Cuentas por liquidar',
+  'activos-fijos': 'Activos fijos',
+  inventarios: 'Inventarios',
+};
+
+export const AYUDA_DEL_DOCUMENTO_DEL_PAGO =
+  'Copie el código (identificador) del documento desde su ficha en el módulo elegido; es un código largo con guiones, no su número.';

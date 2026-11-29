@@ -4,7 +4,13 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import type { EdicionDeDescarte } from '../../composables/cheques-anulados/edicion-de-decision';
-import { AVISO_DEL_PAGO_SUSTITUTO_DISTINTO, TEXTO_DE_YA_PAGADA } from '../../textos-de-cheques-de-apertura';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { opcionesDeModulosDePago } from '../../composables/cheques-anulados/edicion-de-decision';
+import {
+  AYUDA_DEL_DOCUMENTO_DEL_PAGO,
+  AVISO_DEL_PAGO_SUSTITUTO_DISTINTO,
+  TEXTO_DE_YA_PAGADA,
+} from '../../textos-de-cheques-de-apertura';
 
 /** «Ya se pagó»: con qué se pagó (un pago de Bancos, o el documento de otro módulo si fue en efectivo). */
 const props = defineProps<{
@@ -19,6 +25,7 @@ const medios = [
   { valor: 'cuenta_bancaria' as const, texto: 'Con un pago de Bancos' },
   { valor: 'efectivo' as const, texto: 'En efectivo (documento de otro módulo)' },
 ];
+const modulos = opcionesDeModulosDePago(usarSesion().moduloActivo);
 const sinPagos = computed(() => !props.cargandoPagos && !props.pagos.length);
 </script>
 
@@ -44,11 +51,12 @@ const sinPagos = computed(() => !props.cargandoPagos && !props.pagos.length);
       </p>
     </template>
     <template v-else>
-      <CampoTexto
+      <CampoSelector
         v-model="edicion.moduloDelPago"
         etiqueta="Módulo que registró el pago"
+        :opciones="modulos"
         requerido
-        :longitud-maxima="60"
+        texto-vacio="Elija el módulo"
         :error="errores.moduloDelPago"
       />
       <CampoTexto
@@ -56,6 +64,8 @@ const sinPagos = computed(() => !props.cargandoPagos && !props.pagos.length);
         etiqueta="Código del documento que pagó"
         requerido
         sin-correccion
+        :longitud-maxima="36"
+        :ayuda="AYUDA_DEL_DOCUMENTO_DEL_PAGO"
         :error="errores.documentoDelPagoId"
       />
       <CampoTexto

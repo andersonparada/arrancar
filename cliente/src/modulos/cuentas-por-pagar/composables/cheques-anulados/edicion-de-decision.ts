@@ -12,6 +12,7 @@ import type {
   ProveedorElegible,
 } from '../../servicios/tipos-de-cheques-anulados';
 import type { TipoDeDocumento } from '../../servicios/tipos';
+import { MODULOS_DE_PAGO_EN_EFECTIVO } from '../../textos-de-cheques-de-apertura';
 import { errorDelMotivo } from '../reglas-de-acciones';
 
 export interface EdicionDeReconocer {
@@ -131,13 +132,34 @@ function erroresDeLaCausa(e: EdicionDeDescarte, hoy: string): Record<string, str
   return {};
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** El código del documento debe ser el identificador que usa el servidor, no un número cualquiera. */
+export function errorDelDocumentoDelPago(valor: string): Record<string, string> {
+  if (!valor.trim()) return { documentoDelPagoId: 'Indique el documento que pagó.' };
+  if (!UUID.test(valor.trim()))
+    return {
+      documentoDelPagoId:
+        'No es un código válido. Cópielo desde la ficha del documento (son 36 caracteres con guiones, no su número).',
+    };
+  return {};
+}
+
+/** Los módulos activos que pueden haber registrado el pago, por nombre. */
+export function opcionesDeModulosDePago(activo: (clave: string) => boolean): OpcionBuscable<string>[] {
+  return Object.entries(MODULOS_DE_PAGO_EN_EFECTIVO)
+    .filter(([clave]) => activo(clave))
+    .map(([valor, texto]) => ({ valor, texto }))
+    .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+}
+
 function erroresDelPagoSustituto(e: EdicionDeDescarte): Record<string, string> {
   if (e.causa !== 'ya_pagada') return {};
   if (e.medio === 'cuenta_bancaria')
     return e.movimientoDePagoId ? {} : { movimientoDePagoId: 'Elija el pago hecho en Bancos.' };
   return {
     ...(e.moduloDelPago.trim() ? {} : { moduloDelPago: 'Indique el módulo que registró el pago.' }),
-    ...(e.documentoDelPagoId.trim() ? {} : { documentoDelPagoId: 'Indique el documento que pagó.' }),
+    ...errorDelDocumentoDelPago(e.documentoDelPagoId),
     ...(e.fecha ? {} : { fecha: 'Indique la fecha del pago.' }),
   };
 }

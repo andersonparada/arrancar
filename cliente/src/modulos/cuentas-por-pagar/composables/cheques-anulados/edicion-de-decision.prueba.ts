@@ -5,6 +5,7 @@ import { textoDePrescripcion, textosPendientesDeCotejo } from '../../textos-de-c
 import {
   descarteVacio,
   erroresDeDescartar,
+  opcionesDeModulosDePago,
   erroresDeReconocer,
   montoDistinto,
   nombreDelCheque,
@@ -80,6 +81,20 @@ describe('descartar', () => {
     expect(efectivo).toEqual(['moduloDelPago', 'documentoDelPagoId', 'fecha']);
   });
 
+  it('en efectivo el documento debe ser un código válido y los módulos son los activos', () => {
+    const e = descarte({ causa: 'ya_pagada', medio: 'efectivo', moduloDelPago: 'caja-chica', fecha: '2026-02-01' });
+    expect(erroresDeDescartar({ ...e, documentoDelPagoId: 'CC-0012' }, '2026-11-29').documentoDelPagoId).toMatch(
+      /válido/,
+    );
+    const bueno = { ...e, documentoDelPagoId: '0b9e6a52-5d1e-4a54-9d6a-3f7c1f0a8e11' };
+    expect(erroresDeDescartar(bueno, '2026-11-29')).toEqual({});
+    expect(opcionesDeModulosDePago((c) => c !== 'inventarios').map((o) => o.valor)).toEqual([
+      'activos-fijos',
+      'caja-chica',
+      'cuentas-por-liquidar',
+    ]);
+  });
+
   it('pagada antes del corte pide proveedor y naturaleza; el motivo siempre', () => {
     const e = descarte({ causa: 'pagada_antes_del_corte', motivo: ' ' });
     expect(Object.keys(erroresDeDescartar(e, '2026-11-29')).sort()).toEqual(['motivo', 'naturaleza', 'proveedorId']);
@@ -143,6 +158,7 @@ describe('textos legales', () => {
   it('lista los textos que siguen sin cotejar', () => {
     expect(textosPendientesDeCotejo().map((t) => t.cita)).toEqual([
       'Código Civil: plazos de prescripción y su interrupción (sin plazos fijos hasta cotejar)',
+      'Ley del IVA, arts. 7.4, 16, 18 y 37 (reversión del crédito fiscal en no_se_debe)',
     ]);
   });
 });
