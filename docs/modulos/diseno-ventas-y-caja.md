@@ -2383,7 +2383,7 @@ solo es para control»._
 Base fiscal: el dictamen de `contador-guatemala` del 2026-11-25, **«correcto con ajustes»**, que manda en lo fiscal. Esta sección manda sobre §3,
 §4.6, §6.3, §9.3, §9.8, §12, §14 y §15 donde se contradigan, y respeta §24 (clave `cuentas-por-cobrar`, esquema `cuentas_por_cobrar`, funciones por
 empresa, caja directa). **Ninguna tabla de Ventas y cobros existe todavía** (VYC-E1 no empezó; verificado contra `integracion` `e13e045c`). Por eso
-nada de esto convierte datos ni reescribe migraciones.
+nada de esto convierte datos ni reescribe migraciones. La única migración nueva es una `--custom` pequeña de core (§25.11).
 
 ### 25.0 La propuesta en una página
 
@@ -2392,7 +2392,7 @@ nada de esto convierte datos ni reescribe migraciones.
   **prefijo, correlativo, a qué documento o forma aplica, la caja (opcional) y si está activa**. **No tiene rango del/al, vigencia ni avisos de
   agotamiento o vencimiento**, como pidió el usuario. No es una resolución de la SAT y no debe parecerlo.
 - El correlativo sigue en **`core.correlativos`** (sin huecos, con bloqueo de fila hasta el fin de la transacción). Su clave es
-  `cuentas-por-cobrar.numeraciones.<id>`: una por numeración, no por forma.
+  `cuentas-por-cobrar.numeraciones.<id>`: una por numeración, no por forma. Desde NUM-0 la base impide borrar o bajar un correlativo (§25.11).
 - **Documentos FEL:** no llevan serie ni número propios. Hasta que el certificador los asigne (o se transcriban, mientras no exista
   `facturacion-fel`), la venta se ve como **«Pendiente de certificar»** con su **«Ref. interna»**. **La base impide** guardar la serie o el número del
   DTE sin la autorización (§25.7). Arrancar **no genera** una representación gráfica de un DTE.
@@ -2446,6 +2446,22 @@ tabla se ve completa en toda la empresa, como `formas_por_caja`.
 `forma_id` y `clase_de_forma` **no se actualizan nunca**. `delete` sí se permite: las llaves de ventas y cobros (`no action`) impiden borrar una
 numeración con documentos, y los documentos no tienen `delete`.
 
+**«Tiene documentos» no depende de la RLS del usuario (revisión de `seguridad`, H1).** `ventas` y `cobros` tienen RLS por caja (S-15) y, en la
+caja directa, por `vendida_por` (§24.8-M). Si el caso de uso contara los documentos con la RLS del usuario, quien no ve la caja B vería «0
+documentos» en una numeración usada en B, y podría cambiarle el prefijo (otro número impreso repetido), fijarle el inicio (un hueco o una
+numeración inservible) o cambiarle la caja. Eliminar ya está protegido, porque la llave foránea ignora la RLS; las demás acciones no. Por eso:
+
+- Función `cuentas_por_cobrar.numeracion_en_uso(p_id uuid) returns boolean`, `security definer`, `search_path = ''`, nombres calificados, sin
+  `execute` para `public` y con `execute` solo para `arrancar_app`. Devuelve **solo el booleano**: si existe una venta o un cobro con ese
+  `numeracion_id` **en la empresa de `app.empresa_id`** (la función filtra por ella; un id de otra empresa da `false` y no revela nada). Va en la
+  migración `--custom` de VYC-E2 (`0003`), porque necesita `cobros`.
+- Se llama **bajo el `for update`** de la numeración, después de bloquearla. Así ninguna venta en curso queda fuera del conteo: la venta tiene
+  el `for share` hasta su `commit`.
+- **Se descarta** usar como prueba de uso la fila de `core.correlativos`: `fijarProximo` (NC-P4) crea esa fila antes del primer documento, y
+  entonces «tiene fila» no significa «tiene documentos».
+- Prueba obligatoria: un usuario sin acceso a la caja B no puede cambiar el prefijo ni la caja, ni fijar el inicio, de una numeración cuyas
+  ventas están solo en B (`numeracion_en_uso`).
+
 **Semillas:**
 
 | Cuándo | Qué se crea | Dónde |
@@ -2454,6 +2470,14 @@ numeración con documentos, y los documentos no tienen `delete`.
 | Al crear la empresa | «Recibos de cobro» (`RC`) y «Recibos de pago» (`RP`), generales | `cuentas_por_cobrar.preparar_empresa` (§24.8-K), idempotente, con el relleno de las empresas existentes |
 
 No hay semilla perezosa: dos primeros recibos simultáneos chocarían en el único parcial y uno de los dos fallaría.
+
+**`preparar_empresa` y la semilla (revisión de `seguridad`, H14):** sin `execute` para `public` **ni para `arrancar_app`**. Ajuste del arquitecto a la propuesta: lo
+que dice `seguridad` (PostgreSQL exige `EXECUTE` sobre la función del disparador solo a quien crea el disparador) vale para la **función del
+disparador**, no para otra que esta llame: una llamada interna se revisa con los privilegios de quien la ejecuta. Por eso la función del disparador
+(`returns trigger`) es ella misma `security definer`, con `search_path = ''`, y toma el `empresa_id` de `new.id`, nunca de un parámetro. La versión
+con `uuid` queda solo para el relleno de empresas existentes, que corre en la migración como propietario, y tampoco tiene `execute` para la app. La
+semilla usa `on conflict do nothing` **sin destino**, para cubrir los tres únicos (`prefijo`, `nombre` y `numeraciones_una_activa`) y que la alta de
+una empresa nunca falle por una semilla repetida. Prueba: `arrancar_app` recibe `42501` al llamar `preparar_empresa`.
 
 ### 25.3 Cambios a tablas ya diseñadas
 
@@ -2466,6 +2490,8 @@ No hay semilla perezosa: dos primeros recibos simultáneos chocarían en el úni
 | `ventas` | `numero` y `anio_de_numero` siguen sin nulos. El único `(empresa_id, forma_id, anio_de_numero, numero)` se reemplaza por dos parciales: `(empresa_id, numeracion_id, anio_de_numero, numero) where numeracion_id is not null` (el que pidió el contador) y `(empresa_id, anio_de_numero, numero) where numeracion_id is null` (la referencia interna de las formales) |
 | `ventas` | Índices para buscar: `(empresa_id, numero_impreso) where numero_impreso is not null` y `(empresa_id, serie_dte, numero_dte) where serie_dte is not null` |
 | `ventas` | Las columnas y los checks del DTE de §25.7 |
+| `ventas` y `cobros` (H12 de `seguridad`) | `numero_impreso` atado al número en la base: check `numero_impreso ~ '^[A-Z0-9]{1,6}-([0-9]{4}-)?[0-9]{6,}$'`, y check `right(numero_impreso, greatest(6, length(numero::text))) = lpad(numero::text, greatest(6, length(numero::text)), '0')` (se usa `greatest` porque `lpad` corta un número de más de 6 dígitos). Con `anio_de_numero <> 0`, check `numero_impreso like '%-' \|\| anio_de_numero \|\| '-%'`. Sigue fuera de la lista de `update`. La reimpresión usa siempre `numero_impreso`, nunca el prefijo ni el reinicio anual de hoy |
+| `ventas` (H9 de `seguridad`) | Sin columna nueva: la referencia interna de una venta formal sigue en `numero`, pero **el DTO y las plantillas** la entregan en un campo propio, `referenciaInterna`, y en una venta formal no entregan `numero` ni `numeroImpreso`. Así ninguna plantilla puede imprimirla como número de documento. Se descarta una columna `referencia_interna`, que guardaría el mismo dato dos veces |
 | `cobros` (§12, §24.8-L) | `numeracion_id` uuid nulo, y `documento_de_recibo` text **generada** (`case clase_de_recibo when 'cobro' then 'recibo_de_cobro' else 'recibo_de_pago' end stored`). FK compuesta `(numeracion_id, empresa_id, documento_de_recibo)` → `numeraciones_de_control (id, empresa_id, documento)`: un recibo de pago nunca toma el número de la numeración de cobro |
 | `cobros` | Check `(forma in ('saldo_inicial', 'cuenta_de_apertura')) = (numeracion_id is null)`; `numero_impreso`, con el mismo check que en ventas |
 | `cobros` | El único `(empresa_id, clase_de_recibo, anio_de_numero, numero)` se reemplaza por `(empresa_id, numeracion_id, anio_de_numero, numero) where numeracion_id is not null` y `(empresa_id, anio_de_numero, numero) where numeracion_id is null` |
@@ -2493,6 +2519,21 @@ Si no hay fila, el error es `numeracion_no_disponible` («La forma X no tiene nu
 `for update` de editar, inactivar o reemplazar. Así, **ninguna venta toma número de una numeración que se está inactivando**, y ningún cambio de
 prefijo se cruza con una venta en curso.
 
+**Volver a elegir después del bloqueo (revisión de `seguridad`, H3).** En READ COMMITTED, una fila que se bloqueó y cambió después de la foto de
+la sentencia **no se devuelve** si ya no cumple el `where`, y una fila nueva no se ve en esa misma sentencia. Si alguien «reemplaza» la
+numeración de la caja B mientras se vende en B, la venta esperaría a la vieja, la descartaría al despertar, no vería la nueva y **caería sin
+avisar en la general**: el mismo error de S-05 por otro camino. Por eso la elección es **bloquear y volver a elegir**:
+
+1. La consulta de arriba, con `for share`.
+2. La misma consulta otra vez, en una **sentencia nueva** (foto nueva), también con `for share`.
+3. Si las dos devuelven el mismo `id`, esa es la numeración. Si difieren, o la primera no devolvió nada y la segunda sí, se repite el par **una
+   vez**. Si siguen sin coincidir: `numeracion_cambiada` (409, «La numeración cambió mientras se guardaba; intente de nuevo»). Si las dos no
+   devuelven nada: `numeracion_no_disponible`.
+
+Se descarta la otra opción de `seguridad` (bloquear primero una fila padre, la forma o la caja): los recibos no siempre tienen caja, y obligaría a
+Formas y Cajas a bloquearse en cada edición de una numeración. Prueba de concurrencia obligatoria: «Reemplazar» la numeración de la caja B a la
+vez que se vende en B; la venta toma la nueva o falla con `numeracion_cambiada`, nunca la general.
+
 **Sin huecos.** `Correlativos.siguiente(clave, fecha)` no cambia: el `insert … on conflict do update … returning` deja la fila bloqueada hasta el
 `commit`, y si la venta se deshace, el número también. Así funciona ya en Bancos, Caja chica y Activos fijos.
 
@@ -2508,16 +2549,35 @@ prefijo se cruza con una venta en curso.
 caja (B), y esa caja deja de usar la general. La regla dura vale en las dos: **nunca se toma un número sin el bloqueo de la fila**.
 
 **Que la espera dure poco.** El número se pide **lo más tarde posible**: después de validar y de dar las órdenes a Inventarios y a la cartera (que
-guardan el origen sin llave, §24.1), justo antes de insertar la venta. Es el mismo criterio de `numerarSiCorresponde` en Bancos. Con VYC-P, el
-`lock_timeout` impide que una espera larga agote el grupo de conexiones.
+guardan el origen sin llave, §24.1), justo antes de insertar la venta. Es el mismo criterio de `numerarSiCorresponde` en Bancos.
 
-**Dos números en una transacción** (un pago con recibo de cobro y recibo de pago unidos por `grupo_de_pago_id`, o una venta con su recibo): se piden
-**siempre en el mismo orden**, `venta` → `recibo_de_cobro` → `recibo_de_pago`, para que dos transacciones nunca se bloqueen en cruz. Se prueba con dos
-transacciones concurrentes.
+**VYC-P es dependencia dura (revisión de `seguridad`, H5).** Hoy `lock_timeout` vale 0 y el grupo tiene `max: 10` sin `connectionTimeoutMillis`
+(§24.8-K). Con una numeración compartida, todas las ventas de la empresa esperan en la misma fila de `core.correlativos`; una sola transacción lenta
+basta para que 10 esperen, se agote el grupo y **la app se caiga para todas las empresas**. Por eso VCJ-4, CXC-3 y CXC-3b no empiezan sin VYC-P
+(§25.12), y VYC-P suma: los SQLSTATE `55P03` (`lock_timeout`) y `40P01` (bloqueo en cruz) salen como **409 `operacion_ocupada`** («Otra operación
+está usando la misma numeración; intente de nuevo»), sin detalle de SQL, y no como 500. Tope de trabajo después de tomar el número: el número se
+toma después de procesar las líneas, y el diseño todavía no les pone máximo. VCJ-4 lo pone en el esquema Zod de la venta: 500 líneas como
+punto de partida, que se confirma con la prueba de carga (NC-P12).
+
+**Orden global de bloqueos (revisión de `seguridad`, H6).** El orden fijo de los tres documentos no basta: en la misma transacción también se
+toman el `for share` de cada numeración, los correlativos `ventas-formales` y `cobros-internos` y los de Inventarios. La regla para todo caso de uso
+de `cuentas-por-cobrar`:
+
+1. Primero **Inventarios** (sus órdenes por el mediador, con sus propios correlativos). Ningún caso de uso pide algo a Inventarios después de
+   tomar un número de `cuentas-por-cobrar`.
+2. Después, el `for share` de las numeraciones, en el orden `venta` → `recibo_de_cobro` → `recibo_de_pago`. Las acciones de administración
+   (editar, inactivar, reemplazar, eliminar, fijar el inicio) bloquean **una sola** numeración con `for update`, así que no pueden cruzarse con
+   ellas.
+3. Al final, las claves de `core.correlativos` de `cuentas-por-cobrar`, en este orden fijo: la de la venta (`numeraciones.<id>` o
+   `ventas-formales`), la del recibo de cobro, la del recibo de pago y `cobros-internos`.
+
+Se descarta ordenar por `id` como proponía `seguridad`: exigiría leer las numeraciones sin bloqueo para conocer sus ids, y el orden por documento
+ya es total porque una transacción toma a lo sumo una numeración de cada documento. Un bloqueo en cruz que igual ocurra sale como
+`operacion_ocupada`, no como corrupción. Prueba con dos transacciones cruzadas (un pago con recibos de cobro y de pago, y una venta con su recibo).
 
 **Año.** `anio_de_numero` depende de `core.correlativos.reinicio_anual` de la empresa, que ya existe (por omisión es `false`: numeración continua).
 Si la empresa reinicia, el año **sale en el número** (`CV-2026-000123`), como pidió el contador. Una venta con fecha del año anterior
-(`ventas.retrofechar`) sigue la serie de ese año.
+(`ventas.retrofechar`) sigue la serie de ese año; si ese año ya se cerró, lo que se exige lo decide SEG-NC3.
 
 **Pruebas:** dos cajas con la misma numeración y 50 ventas simultáneas, sin números repetidos ni faltantes; dos cajas con numeración propia, sin
 esperarse entre sí.
@@ -2533,8 +2593,14 @@ esperarse entre sí.
 - **Reemplazar** (cambiar el prefijo cuando ya hay documentos) inactiva la vieja y crea la nueva **en una sola transacción**. Es la única forma de
   cambiar el prefijo de una numeración usada.
 - **Con documentos, el dominio solo deja cambiar `nombre` y `activa`.** Para cambiar `prefijo` o `caja_id`, la numeración no debe tener documentos.
-  Se revisa bajo el `for update`, que espera a que terminen las ventas en curso. Si tiene: `numeracion_en_uso`.
-- **Eliminar** solo se puede sin documentos (lo garantiza la llave), y queda en la auditoría.
+  Se revisa bajo el `for update`, que espera a que terminen las ventas en curso, **con la función `numeracion_en_uso`** (§25.2), que no depende
+  de la RLS del usuario. Si tiene: `numeracion_en_uso`.
+- **Fijar el número inicial** (NC-P4) sigue la misma regla, y además **solo sube**: el disparador de `core.correlativos` rechaza bajar
+  `siguiente` (§25.11). Si alguien escribió 500 en vez de 350 antes del primer documento, la salida es **eliminar** esa numeración (no tiene uso)
+  y crear otra: su clave de correlativo es nueva y empieza donde se diga. Por eso el prefijo queda libre al eliminar.
+- **Eliminar** solo se puede sin documentos (lo garantiza la llave), y queda en la auditoría. La fila de `core.correlativos` de esa numeración
+  queda huérfana y sin uso: la app no tiene `delete` sobre esa tabla (§25.11), y una clave con el `id` de una numeración borrada nunca se vuelve
+  a pedir.
 
 ### 25.6 Formato impreso y validación del prefijo
 
@@ -2544,10 +2610,25 @@ esperarse entre sí.
 | Pantallas del sistema | «Prefijo» y «Numeración de control» (o el nombre que se elija en NC-P1). Tampoco dice «serie», para que nadie la copie al papel |
 | Leyenda | La de §4.6, fija. El recibo de cobro conserva «Este recibo no sustituye la factura» (VC-P12) |
 
-**El prefijo pasa por la validación de `titulo_no_permitido`** (§4.6), que normaliza acentos, mayúsculas y sustituciones como `F4CT`.
-**[decisión del arquitecto, a revisar por `seguridad`]** Se rechaza si **contiene** `FACT`, `FEL`, `DTE`, `SAT`, `SERIE` o `AUT`, o si **empieza** con
-`RES`. Para `RES` se usa «empieza» porque «contiene» rechazaría prefijos legítimos como `PRESTA`. La lista vive en un solo archivo del dominio, con sus
-pruebas. El nombre de la numeración no se imprime, así que no se valida.
+**El prefijo pasa por la validación de `titulo_no_permitido`** (§4.6), que normaliza acentos, mayúsculas y sustituciones. Lista revisada con
+`contador-guatemala` (H2) y `seguridad` (H11):
+
+| Regla | Palabras | Por qué |
+|---|---|---|
+| Se rechaza si **contiene** | `FAC`, `FEL`, `DTE`, `SAT`, `SERIE`, `UUID` | `FAC` cubre `FACT`, `FACE` (la antigua factura electrónica) y `FACA`; es la abreviatura más común de «factura» |
+| Se rechaza si **es igual o empieza con** | `FE`, `RES`, `AUT`, `NIT`, `IVA`, `NC`, `ND` y los códigos de tipo de DTE: `FCAM`, `FPEQ`, `FCAP`, `FESP`, `FCCA`, `NABN`, `NCRE`, `NDEB`, `RDON`, `RECI` | «Empieza» y no «contiene» para no rechazar prefijos legítimos (`PRESTA`, `PAUTA`, `DIVA`). `RECI` es el DTE «Recibo»: un recibo de control con ese prefijo parecería un DTE. `FE` puede rechazar `FERR` (ferretería); se acepta ese costo |
+
+- **Normalización antes de comparar:** mayúsculas, sin acentos, y dígitos que imitan letras (0→O, 1→I y L, 3→E, 4→A, 5→S, 7→T, 8→B). Se compara
+  el valor normalizado (`F4C` = `FAC`), pero se guarda el que escribió el usuario, ya validado.
+- **Largo máximo de 6** (ya en el check), menor que los 8 hexadecimales de la serie FEL: un prefijo nunca puede imitar una serie FEL. Queda
+  escrito como requisito, con su prueba. El mínimo lo decide SEG-NC2 (se recomienda 2, para que un prefijo `A` no parezca la «Serie A» del papel).
+- **Los códigos de tipo de DTE vienen de fuentes secundarias** que no coinciden entre sí (certeza B). `contador-guatemala` los coteja con el
+  catálogo oficial antes de VCJ-1n; la lista vive en un solo archivo del dominio, con sus pruebas, para corregirla sin tocar nada más.
+- `RC` y `RP`, las semillas de §25.2, pasan la lista. El nombre de la numeración no se imprime, así que no se valida.
+
+**El recibo cita lo que ampara (`contador-guatemala`, H4 a).** El recibo de cobro imprime «Ampara el pago de: [tipo de DTE] [serie]-[número],
+Aut. [UUID]» por cada documento fiscal que abona, y el recibo de pago, «Ampara el pago de: No. CV-000123» por cada venta de control. Los datos salen
+de las aplicaciones del cobro, ya guardadas; no hace falta columna nueva.
 
 ### 25.7 Un documento FEL antes y después de certificar
 
@@ -2560,6 +2641,17 @@ check ((estado_fiscal in ('certificado', 'aceptado', 'transcrito')) = (autorizac
 
 Así **no puede existir** una venta «por certificar» con serie y número, y la API no tiene nada que mostrar antes de tiempo.
 
+Un tercer check, solo para lo que devuelve el certificador (`seguridad`, H8.5):
+`check (estado_fiscal not in ('certificado', 'aceptado') or (certificado_en is not null and nit_del_certificador is not null))`. En `transcrito`
+esos datos se piden en el formulario, pero no se exigen en la base, porque quien transcribe puede no tenerlos todos.
+
+**Anular no borra el DTE (`contador-guatemala`, H3).** La anulación de la venta va en `estado`, y `estado_fiscal` se queda en `certificado`,
+`aceptado` o `transcrito`. Los dos checks lo permiten: la autorización, la serie y el número **se conservan**, porque el número existió y el libro y
+el auditor lo piden. Prueba obligatoria: anular una venta formal certificada no obliga a borrar ninguno de los cuatro datos del DTE.
+
+**Formato de serie y número (`seguridad`, H8.4):** `serie_dte ~ '^[0-9A-F]{8}$'` y `numero_dte ~ '^[0-9]{1,10}$'` quedan como **aviso** del
+dominio mientras `contador-guatemala` no los confirme con la Documentación Técnica FEL vigente; solo entonces pasan a check.
+
 **Columnas nuevas en `ventas`**, nulas, que se escriben al certificar o transcribir y se suman a la lista de `update` de §9.0: `certificado_en`
 timestamptz, `nit_del_certificador` text (1–20), `nombre_del_certificador` text (1–200) y `dte_archivo_id` uuid. Este último lleva FK compuesta a
 `core.archivos` con `recurso_dueno = 'cuentas-por-cobrar.dte'`, y solo acepta PDF subido por `DocumentosProtegidos` y revisado con qpdf.
@@ -2569,20 +2661,49 @@ timestamptz, `nit_del_certificador` text (1–20), `nombre_del_certificador` tex
 | `por_certificar` | La etiqueta **«Pendiente de certificar»**, **«Ref. interna 000123»**, el cliente y los totales | Serie, número, «Factura No.» | Nada con forma de factura. «Imprimir» queda deshabilitado, con el texto «Se podrá ver al certificarse» |
 | `rechazado` | **«Rechazado»** y el motivo del certificador | Lo mismo | Lo mismo |
 | `en_contingencia` | Estado, fecha y hora de la falla, prueba guardada | Lo mismo | **No se programa** hasta cotejar la Documentación Técnica FEL y la Res. SAT-DSI-1793-2026 (P-1) |
-| `certificado` | Autorización (UUID); **serie y número tal como los devolvió el certificador**; fechas de emisión y de certificación; certificador, emisor, receptor (o CF), establecimiento y tipo de DTE. Etiqueta «Certificado (falta aceptación)» | — | El PDF del certificador (VCJ-17) |
-| `aceptado` | Lo mismo, con la etiqueta «Aceptado» | — | Lo mismo |
-| `transcrito` | Los datos escritos, la etiqueta «Transcrito» y el PDF adjunto, si lo subieron | — | **Solo el PDF del certificador.** Arrancar no arma la representación gráfica de un DTE que no certificó |
+| `certificado` | Autorización (UUID); **serie y número tal como los devolvió el certificador**; fechas de emisión y de certificación; certificador, emisor, receptor (o CF), establecimiento y tipo de DTE. Etiqueta según NC-P10: con a, «Certificado»; con b, «Certificado (falta aceptación)» | — | Con NC-P10 a, el PDF del certificador (VCJ-17). Con b, nada hasta `aceptado` |
+| `aceptado` | Lo mismo, con la etiqueta «Aceptado» | — | El PDF del certificador |
+| `transcrito` | Los datos escritos, la etiqueta **«Transcrito: sin verificar con la SAT»** mientras `dte_de_ventas.verificacion = 'sin_verificar'` (nunca la palabra «Certificado»), quién lo transcribió y el PDF adjunto, si lo subieron | — | **Solo el PDF adjunto**, con el mismo rótulo en la pantalla de descarga. Arrancar no arma la representación gráfica de un DTE que no certificó |
+| Venta formal **anulada** (`estado`), con cualquiera de los tres anteriores | Autorización, serie y número, con la marca **«Anulado (DTE anulado el …)»** y la prueba de la anulación ante el certificador (o, con `transcrito`, el documento de anulación adjunto) | — | El PDF del DTE con la marca «Anulado» en pantalla; Arrancar no imprime nada nuevo |
+
+**Una sola regla para `certificado` (`contador-guatemala`, H1).** §16.2 dice «solo `aceptado` registra en el Libro y crea la cartera formal», y
+esta tabla entregaba el PDF ya en `certificado`. Si se siguiera §16.2, una factura ya entregada al cliente podría quedar fuera del Libro de ventas y
+de la cartera, y el débito fiscal (Ley del IVA, arts. 4 y 34) quedaría corto. Se decide con **NC-P10**, y la regla vale igual en §16.2 y aquí:
+
+- a) **La certificación basta** (recomendada por el contador): `certificado` registra en el libro, crea el cargo y entrega el PDF; `aceptado`
+  solo cambia la etiqueta.
+- b) **Hace falta la aceptación:** en `certificado` no se entrega el PDF ni se presenta como factura vigente; libro y cargo esperan a `aceptado`.
+
+Esto **solo toca VCJ-17** (modo `certificador`, con el módulo FEL). Con `transcrito` (VCJ-9) nada cambia: el libro recibe el documento al
+transcribir (§11.1, paso 7). Antes de VCJ-17 hay que cotejar la Res. SAT-DSI-1793-2026, art. 7, que nadie pudo leer todavía; si dice otra cosa,
+manda ella.
+
+**El servidor decide qué se imprime (`seguridad`, H9).** El cliente solo oculta. El servidor **rechaza** generar cualquier representación de una
+venta `clase = 'formal'`: solo sirve el archivo `dte_archivo_id`, y únicamente si `autorizacion_fel` no es nulo (y, con NC-P10 b, si
+`estado_fiscal = 'aceptado'`). Error: `venta_formal_sin_documento` (409). Prueba de API por cada estado de la tabla.
+
+**La descarga pasa por la venta (`seguridad`, H10).** La RLS de `core.archivos` es por empresa, no por caja. Por eso el PDF del DTE se descarga
+**solo** por la ruta de la venta (`GET …/ventas/:id/dte`), que carga primero la venta con su RLS de caja y de ella el archivo; nunca por una ruta
+genérica por id de archivo. La llave compuesta de `dte_archivo_id` incluye `empresa_id` y `recurso_dueno`. Prueba: un usuario de la caja A no baja
+el PDF de una venta de la caja B.
 
 - **La serie y el número no se calculan** a partir del UUID: se guardan los que devuelve el certificador o los que se transcriben. Al transcribir, si
   la serie no coincide con los 8 primeros caracteres del UUID, o el número con los 8 siguientes pasados a decimal, se muestra un **aviso, no un
   bloqueo** (`serie_no_coincide_con_la_autorizacion`), porque el contador da esa regla con certeza B.
 - **Bandeja «Por certificar»** (§15.4): suma las formas `transcrito`, con la acción «Transcribir autorización» (`dte.transcribir`). Una transcripción
   solo se corrige mientras `dte_de_ventas.verificacion = 'sin_verificar'`, y la corrección se audita como `corregir`, con antes y después.
+- **La primera transcripción también se audita** (`seguridad`, H8.2): `accion = 'transcribir'`, en el recurso permanente
+  `cuentas-por-cobrar.ventas`, con los datos escritos. Un UUID inventado con un PDF falso deja así rastro de quién lo subió.
+- **Quien transcribe no verifica** (`seguridad`, H8.3; SEG-NC5): con la opción a, check en `dte_de_ventas`
+  `verificado_por is null or verificado_por <> creado_por`. La verificación llega al cruzar con la bandeja de DTE emitidos (§9.11, A-8), y
+  `verificado_por` es quien importa la bandeja; con la a, esa persona no puede ser la que transcribió.
+- **La bandeja «Por certificar» no se apaga** (`contador-guatemala`, H7): una venta con la entrega hecha y sin DTE es un bien entregado sin
+  factura (CT art. 85 num. 1). La alerta por antigüedad que propone el contador (opinión, no ley) queda como pregunta (NC-P13).
 - **Lista de ventas:** las formales pendientes se muestran con su etiqueta y su referencia interna. La búsqueda compara el texto con `numero_impreso`,
   la referencia interna, la serie y el número del DTE y la autorización. La presentación vive en lógica pura (`presentacion-de-venta.ts`), con
   pruebas por estado.
 - **Cartera y Libro:** la venta formal **no llega al libro ni crea cargo** mientras no tenga autorización (ya era así: §15.2, renglón A2). En la
-  conciliación sigue saliendo en A2, sin serie.
+  conciliación sigue saliendo en A2, sin serie. Con autorización, el momento lo fija NC-P10.
 
 ### 25.8 Libro de ventas y documentos de papel
 
@@ -2602,11 +2723,22 @@ timestamptz, `nit_del_certificador` text (1–20), `nombre_del_certificador` tex
 
 | Recurso | Permisos |
 |---|---|
-| Numeraciones de control | `numeraciones.ver`, `.crear`, `.editar` (incluye inactivar, reactivar, reemplazar y, con NC-P4, fijar el número inicial), `.eliminar`, `.exportar` |
+| Numeraciones de control | `numeraciones.ver`, `.crear`, `.editar` (incluye inactivar y reactivar), `.eliminar`, `.exportar` y, con SEG-NC1 a, **`numeraciones.fijar-inicio`** (la única acción que pone un número a mano). **Reemplazar** exige `.crear` y `.editar` |
 | Reporte de continuidad | `reportes-de-ventas.ver` y `.exportar`, que ya existen |
 
 Crear una forma de control ya exige `formas.crear`. Su numeración general nace con ese mismo permiso, porque es parte de la forma. Para crear una
 numeración por caja, el usuario debe además ver esa caja (`cajas.ver` y su acceso): nadie configura una caja que no ve.
+
+**Alcance de caja en todas las acciones (`seguridad`, H4).** La tabla no tiene RLS por caja (§25.2), así que el permiso de caja lo revisa el caso de
+uso, en **toda** acción y no solo al crear:
+
+| Numeración | Editar, inactivar, reactivar, reemplazar, eliminar o fijar el inicio exige |
+|---|---|
+| De una caja | Acceso a esa caja (asignación en `accesos_a_cajas`) o `cajas.ver-todas`. Sin él: `caja_no_encontrada`, como cualquier caja que no se ve |
+| General (sin caja) | `cajas.ver-todas`, porque afecta a todas las cajas. Inactivarla muestra antes la lista de cajas que se quedan sin numeración |
+| General que nace con la forma | `formas.crear`, como hasta ahora: la forma recién creada no tiene ventas |
+
+Cambiar solo el `nombre` sigue con `.editar`, en cualquiera de las dos: no cambia nada de lo que se imprime.
 
 **Auditoría.** El recurso **`cuentas-por-cobrar.numeraciones`** se suma a la auditoría permanente en la migración `--custom` de VYC-E1, con el motivo
 de §9.12.
@@ -2618,10 +2750,12 @@ de §9.12.
 | Reemplazar | `configurar` en las dos | La vieja y la nueva |
 | Eliminar (sola, o al cambiar o borrar la forma) | `eliminar` | DTO |
 | Fijar el número inicial (NC-P4) | `ajustar` | El próximo número antes y después |
+| Transcribir un DTE (la primera vez, H8 de `seguridad`) | `transcribir`, en el recurso `cuentas-por-cobrar.ventas` | Los datos escritos (no hay antes) |
 | Corregir una transcripción de DTE | `corregir`, en el recurso `cuentas-por-cobrar.ventas` | Los datos del DTE antes y después |
 
 **Errores nuevos:** `numeracion_no_disponible`, `numeracion_de_otra_caja`, `numeracion_en_uso`, `numeracion_activa_repetida`, `prefijo_repetido`,
-`numeracion_de_forma_formal`, `numero_inicial_no_permitido`, y el aviso `serie_no_coincide_con_la_autorizacion`. Un prefijo prohibido usa
+`numeracion_de_forma_formal`, `numero_inicial_no_permitido` (también fuera de 1 a 9 999 999 o por debajo del actual), `numeracion_cambiada` (409,
+§25.4), `operacion_ocupada` (409, de VYC-P), `venta_formal_sin_documento` (409, §25.7), y el aviso `serie_no_coincide_con_la_autorizacion`. Un prefijo prohibido usa
 `titulo_no_permitido`, que ya existe. Cada 23505 de los únicos se traduce al error de su nombre.
 
 **Configuración: ninguna variable nueva.** El reinicio anual es `core.correlativos.reinicio_anual` (niveles instalación y empresa), que ya existe y vale
@@ -2638,50 +2772,86 @@ módulos, por algo que el usuario no pidió (NC-P3).
 **Pantallas** (`cliente/src/modulos/cuentas-por-cobrar/`):
 - **Administración → «Numeraciones de control»**: catálogo de lista y ventana, hecho con el generador (`CamposDeNumeracion`). Campos: nombre,
   documento, forma (solo con `venta`, y solo formas de control), caja y prefijo. Muestra una **vista previa** del número («Así se imprimirá: No.
-  CV-000124») y el **próximo número**. Acciones: inactivar, reactivar, reemplazar, eliminar si no tiene uso y, con NC-P4, «Empezar en…» antes del primer
+  CV-000124») y el **próximo número**: el de una numeración de caja solo a quien tiene acceso a esa caja o `cajas.ver-todas`; a los demás, solo
+  nombre, prefijo y estado, también en la exportación (`seguridad`, H15). El de la general se muestra a todos con `numeraciones.ver`, porque
+  cualquier vendedor ya ve esos números en sus propios comprobantes. Acciones: inactivar, reactivar, reemplazar, eliminar si no tiene uso y, con NC-P4, «Empezar en…» antes del primer
   documento.
 - **Formulario de la forma de venta:** si es de control, lleva el campo «Prefijo» (que crea la numeración general) y la lista de sus numeraciones, con
-  un enlace al catálogo. Si es formal, no muestra nada de numeración, solo: «El número lo da la SAT al certificar».
+  un enlace al catálogo. Si es formal, no muestra nada de numeración, solo: «La serie y el número los da el certificador al certificar».
 - **Mostrador y comprobante:** el número aparece después de guardar, nunca antes, porque sale del correlativo dentro de la transacción.
 
 **Reporte «Continuidad de numeración».** El auditor lo pide aunque no sea obligatorio (dictamen §4). Por numeración y año muestra el primero, el
-último, los emitidos, vigentes y anulados, y los **faltantes** (`último − primero + 1 − emitidos`, que debe dar 0). Lee `ventas` y `cobros` con su
-RLS, y aquí hay un cuidado: **con la RLS por caja** (S-15), quien no ve todas las cajas vería faltantes falsos en una numeración compartida. Por eso,
-en una numeración general consultada **sin `cajas.ver-todas`**, el reporte sale marcado **PARCIAL** y la columna de faltantes dice «No disponible»,
-como en §14.1 (S-12). En la numeración de una caja que el usuario ve, el resultado es completo. Tiene un precedente: el reporte de correlativos de
-Bancos (`/bancos/correlativos`).
+último, los emitidos, vigentes y anulados, y los **faltantes** (`último − primero + 1 − emitidos`, que debe dar 0). Tiene un precedente: el reporte
+de correlativos de Bancos (`/bancos/correlativos`).
 
-### 25.11 Cambio en el core (sin migración)
+**Completo o PARCIAL (`seguridad`, H7; SEG-NC4).** Con la RLS por caja (S-15), quien no ve todas las cajas vería faltantes falsos en una numeración
+compartida. Y no basta con «ve la caja»: la **caja directa** la ven todos (§24.8-M), pero sus ventas solo quien la tiene asignada o tiene
+`cajas.ver-todas`. Un vendedor sin la directa asignada vería faltantes falsos, sin marca, y eso puede llevar a acusar a alguien sin razón.
 
-El puerto `Correlativos` (`core/compartido/aplicacion/correlativos.ts`) suma dos métodos, sin tocar la tabla `core.correlativos` ni el método
-`siguiente`:
+- **Opción a (recomendada):** función `cuentas_por_cobrar.continuidad_de_numeracion(p_numeracion uuid, p_anio int)`, `security definer`,
+  `search_path = ''`, `execute` solo para `arrancar_app`, que filtra por `app.empresa_id` y devuelve **solo agregados**: primero, último, emitidos,
+  vigentes, anulados y la lista de números faltantes. No devuelve clientes, montos ni cajas. El caso de uso la llama solo con
+  `reportes-de-ventas.ver`, y si la numeración es de una caja exige además el acceso a esa caja (como en §25.9). Así el reporte de control
+  **siempre es completo** y no hace falta PARCIAL. El detalle de cada documento (quién, cuándo, cuánto) se sigue leyendo con la RLS normal.
+- **Opción b:** sin función; el reporte se decide por **alcance efectivo** (asignación de la caja o `cajas.ver-todas`), no por «ve la caja». En
+  una numeración general sin `ver-todas`, o en la directa sin tenerla asignada, sale **PARCIAL** y los faltantes dicen «No disponible» (S-12).
+
+**Columnas que pidieron el contador (H5, H6) y `seguridad` (H13):**
+
+| Columna o marca | Para qué |
+|---|---|
+| «Número inicial configurado» (NC-P4) | Que el auditor sepa por qué la serie no empieza en 1 |
+| «Reemplaza a» y «Reemplazada por» | Seguir la cadena de prefijos sin abrir la auditoría (se lee de la auditoría permanente de `configurar` de §25.9) |
+| «Fecha anterior a la del número previo» | Una venta retrofechada recibe un número mayor que ventas de fechas posteriores; no es ilegal en un documento interno, pero el auditor lo marca. El listado se ordena por número y muestra la fecha |
+| «Registrado después del cierre del año» | Con reinicio anual, `ventas.retrofechar` puede agregar `CV-2026-000501` en enero de 2027, cuando el auditor ya recibió la continuidad de 2026 |
+
+El cambio de `core.correlativos.reinicio_anual` a mitad de año abre una serie nueva. Es configuración del core, y hoy el core **no audita** los cambios
+de configuración (verificado en `core/configuracion`, sin llamadas a la auditoría). Auditarlos es un pendiente general del core, para todas las
+variables, y se deja anotado como tal, fuera de este módulo. **Se rechaza** la otra parte de H13 (avisar en esa pantalla si ya hay numeraciones
+usadas): obligaría al core a conocer este módulo. El reporte de continuidad ya deja el cambio a la vista, porque el año aparece en el número.
+
+### 25.11 Cambio en el core (una migración `--custom` pequeña)
+
+El puerto `Correlativos` (`core/compartido/aplicacion/correlativos.ts`) suma dos métodos, sin tocar el método `siguiente`:
 
 | Método | Qué hace | Para qué |
 |---|---|---|
 | `proximo(clave, fecha)` | Lee el siguiente número sin bloquear ni consumir (1 si no hay fila) | La vista previa y el «próximo número» en pantalla |
-| `fijarProximo(clave, fecha, numero)` | `insert … on conflict do update set siguiente = $numero` | NC-P4. El caso de uso solo lo llama si la numeración no tiene documentos, bajo su `for update`; así ningún número ya emitido queda por encima del nuevo. Con reinicio anual afecta solo el año de la fecha, y los años siguientes empiezan en 1 |
+| `fijarProximo(clave, fecha, numero)` | `insert … on conflict do update set siguiente = $numero` | NC-P4. El caso de uso solo lo llama si `numeracion_en_uso` da `false` (§25.2), bajo su `for update`. El número va **de 1 a 9 999 999** (dominio y esquema Zod, para no acercarse al tope de `integer`) y **solo sube** desde el actual. Con reinicio anual afecta solo el año de la fecha, y los años siguientes empiezan en 1 |
 
-`core.correlativos` ya tiene `insert` y `update` para `arrancar_app` (en `RESTRICCIONES_DE_PRIVILEGIOS` vale `null`), así que no hay privilegio que
-abrir. Las pruebas van en `correlativos-postgres.prueba.ts` y en el doble en memoria.
+**`core.correlativos` deja de estar sin protección (`seguridad`, H2).** Hoy vale `null` en `RESTRICCIONES_DE_PRIVILEGIOS`: `arrancar_app` puede
+borrar filas y poner `siguiente` en cualquier valor. «El correlativo solo sube» lo garantizaba solo la aplicación, y `fijarProximo` agrega el primer
+`set siguiente = $numero` arbitrario. Un error de programación en cualquier módulo reiniciaría una serie y repetiría números impresos. Cambios:
+
+1. `RESTRICCIONES_DE_PRIVILEGIOS['core.correlativos'] = { sin: ['delete'], actualizarSolo: ['siguiente'] }`. La tabla no tiene marcas de tiempo
+   ni autoría, así que no hay más columnas que abrir. El borrado en cascada al eliminar una empresa no lo hace `arrancar_app`.
+2. Disparador `before update` `core.correlativos_nunca_baja`: rechaza `new.siguiente < old.siguiente` (SQLSTATE propio, que sale como
+   `numero_inicial_no_permitido` en este módulo y como fallo inesperado en los demás). Vale para todos los módulos; **ninguno baja hoy** (revisado
+   con grep por `seguridad`: fuera del upsert no hay `update` ni `delete` de esa tabla). Va en una migración `--custom` de core.
+3. Pruebas: en `correlativos-postgres.prueba.ts` (sube, no baja, `arrancar_app` sin `delete`) y en el doble en memoria, que imita las mismas reglas.
+
+Por esto **NUM-0 ya no es «sin migración»**: lleva esa migración `--custom` de core. Bajar un número por error antes del primer documento se
+resuelve eliminando la numeración y creando otra (§25.5), sin abrir una excepción en el disparador.
 
 ### 25.12 Pasos y su lugar en §24.5
 
 | Paso | Qué | Quién | Depende de | Va en paralelo con | Espera del usuario |
 |---|---|---|---|---|---|
-| **NUM-0** (nuevo) | Core: `proximo` y `fijarProximo` en `Correlativos`, en Postgres y en el doble, con pruebas (§25.11) | backend | — | Todo | — |
-| **VYC-E1** (amplía) | `numeraciones_de_control` con sus checks, únicos y la llave a formas. En `ventas`: `numeracion_id`, `numero_impreso`, los únicos parciales, los checks del DTE y las columnas del certificador (§25.3, §25.7). `formas_de_venta` sin `prefijo`. Privilegios, recurso permanente y la semilla de los dos recibos en `preparar_empresa`. Pruebas de checks: numeración de otra forma, forma formal, serie sin autorización | backend | Lo de §24.5 | Lo de §24.5 | NC-P5 |
-| **VYC-E2** (amplía) | En `cobros`: `numeracion_id`, `documento_de_recibo`, `numero_impreso`, con sus únicos y checks | backend | VYC-E1 | Lo de §24.5 | — |
-| **VCJ-1n** (nuevo) | Casos de uso de numeraciones (crear, editar, inactivar, reactivar, reemplazar, eliminar, número inicial) y validación del prefijo. `CrearForma` crea la general; pasar a formal y eliminar la forma borran las que no tienen uso. Exportar y auditoría | backend | VYC-E1, NUM-0, VCJ-1 | VCJ-2, CXC-1 | NC-P1, NC-P4, NC-P6 |
+| **NUM-0** (nuevo) | Core: `proximo` y `fijarProximo` (con rango y solo hacia arriba) en `Correlativos`, en Postgres y en el doble; `core.correlativos` sin `delete` y con `update` solo en `siguiente`; migración `--custom` de core con el disparador `correlativos_nunca_baja`; pruebas (§25.11) | backend | — | Todo | — |
+| **VYC-E1** (amplía) | `numeraciones_de_control` con sus checks, únicos y la llave a formas. En `ventas`: `numeracion_id`, `numero_impreso`, los únicos parciales, los checks del DTE y las columnas del certificador (§25.3, §25.7). `formas_de_venta` sin `prefijo`. Checks de `numero_impreso` y del certificador. Privilegios, recurso permanente y la semilla de los dos recibos en `preparar_empresa` (función del disparador `security definer`, sin `execute` para la app, `on conflict do nothing` sin destino). Pruebas de checks: numeración de otra forma, forma formal, serie sin autorización, `numero_impreso` que no corresponde, anular sin borrar el DTE, `42501` al llamar `preparar_empresa` | backend | Lo de §24.5 | Lo de §24.5 | NC-P5 |
+| **VYC-E2** (amplía) | En `cobros`: `numeracion_id`, `documento_de_recibo`, `numero_impreso`, con sus únicos y checks. En su `--custom` (`0003`): `numeracion_en_uso` y, con SEG-NC4 a, `continuidad_de_numeracion`, las dos `security definer` | backend | VYC-E1 | Lo de §24.5 | SEG-NC4 |
+| **VCJ-1n** (nuevo) | Casos de uso de numeraciones (crear, editar, inactivar, reactivar, reemplazar, eliminar, número inicial) con `numeracion_en_uso` y el alcance de caja en cada acción (§25.9); validación del prefijo con la lista revisada y la normalización (§25.6). `CrearForma` crea la general; pasar a formal y eliminar la forma borran las que no tienen uso. Exportar (sin «próximo número» de las cajas sin acceso) y auditoría. Prueba con caja oculta | backend | VYC-E2, NUM-0, VCJ-1 | VCJ-2, CXC-1 | NC-P1, NC-P4, NC-P6, SEG-NC1, SEG-NC2; lista de códigos de DTE cotejada por el contador |
 | **VCJ-1nc** (nuevo) | Pantalla de numeraciones y sección en la forma (§25.10) | frontend | VCJ-1n, VCJ-1c | VCJ-2c | — |
-| **VCJ-4** (amplía) | Elegir la numeración (§25.4) con `for share`, pedir el número al final, `numero_impreso`, orden fijo al tomar dos números, referencia interna de las formales; pruebas de concurrencia con dos cajas | backend | VCJ-1n | Lo de §24.5 | NC-P2, NC-P7 |
+| **VCJ-4** (amplía) | Elegir la numeración (§25.4) con `for share` y volver a elegir, pedir el número al final, `numero_impreso`, orden global de bloqueos, `referenciaInterna` en el DTO de las formales, tope de líneas; pruebas de concurrencia con dos cajas, con «Reemplazar» a la vez y con dos transacciones cruzadas | backend | VCJ-1n, **VYC-P** | Lo de §24.5 | NC-P2, NC-P7, NC-P12 |
 | **VCJ-4c** (amplía) | Comprobante con «No. …»; lista y ficha con la etiqueta fiscal (§25.7) | frontend | VCJ-4 | — | — |
-| **CXC-3** / **CXC-3b** (amplían) | Recibos de cobro y de pago con su numeración; `cobros-internos` para saldo inicial y apertura; orden de toma en `grupo_de_pago_id` | backend | VYC-E2, VCJ-1n | Lo de §24.5 | — |
-| **VCJ-7** (amplía) | Reporte de continuidad, con la marca PARCIAL (§25.10) | backend + frontend | VCJ-4, CXC-3b | CXC-7 | — |
-| **VCJ-9** (amplía) | Transcribir con los datos del certificador y el PDF; aviso de serie y UUID; corrección auditada; bandeja «Por certificar» con las formas transcritas; presentación por estado | backend + frontend | Lo de §24.5 | Lo de §24.5 | — |
-| VCJ-17 (amplía) | PDF del certificador y, si NC-P8 queda en b, la constancia de pago de una venta formal pendiente | backend + frontend | Módulo FEL | — | NC-P8 |
+| **CXC-3** / **CXC-3b** (amplían) | Recibos de cobro y de pago con su numeración; «Ampara el pago de…» en cada recibo (§25.6); `cobros-internos` para saldo inicial y apertura; orden global de bloqueos en `grupo_de_pago_id` | backend | VYC-E2, VCJ-1n, **VYC-P** | Lo de §24.5 | NC-P11 antes de usar el recibo en operaciones no afectas |
+| **VCJ-7** (amplía) | Reporte de continuidad: completo con la función (SEG-NC4 a) o PARCIAL por alcance efectivo (b); columnas de número inicial, reemplazos, fecha anterior y registro después del cierre (§25.10) | backend + frontend | VCJ-4, CXC-3b | CXC-7 | SEG-NC4 |
+| **VCJ-9** (amplía) | Transcribir con los datos del certificador y el PDF; aviso de serie y UUID y de formato; primera transcripción y corrección auditadas; rótulo «Transcrito: sin verificar con la SAT»; check de quien verifica (SEG-NC5); el servidor no genera nada de una venta formal; descarga solo por la ruta de la venta; bandeja «Por certificar» que no se apaga; venta formal anulada con su DTE; presentación por estado | backend + frontend | Lo de §24.5 | Lo de §24.5 | SEG-NC5, NC-P13 |
+| VCJ-17 (amplía) | PDF del certificador; momento del libro, el cargo y la entrega del PDF según NC-P10, que alinea §16.2; si NC-P8 queda en b, la constancia de pago de una venta formal pendiente | backend + frontend | Módulo FEL; cotejo de la Res. SAT-DSI-1793-2026 | — | NC-P8, NC-P10 |
 
-**No hay migración propia:** todo entra en las de VYC-E1 (`0000` y `0001`) y VYC-E2 (`0002` y `0003`) de §24.4, porque esas tablas aún no existen.
-NUM-0 y VCJ-1n no generan migraciones y avanzan en paralelo con el carril de caja.
+**Migraciones:** lo de Ventas y cobros entra en las de VYC-E1 (`0000` y `0001`) y VYC-E2 (`0002` y `0003`) de §24.4, porque esas tablas aún no
+existen. La única migración nueva es la `--custom` de core de NUM-0 (el disparador de `core.correlativos`), que no convierte datos: ninguna fila
+actual tiene `siguiente` por bajar. NUM-0 avanza en paralelo con todo. VCJ-1n ahora depende de VYC-E2, porque `numeracion_en_uso` lee `cobros`.
 
 ### 25.13 Cómo leer las secciones anteriores
 
@@ -2691,6 +2861,7 @@ NUM-0 y VCJ-1n no generan migraciones y avanzan en paralelo con el carril de caj
 | `formas_de_venta.prefijo` (§4.6, §9.3, §14.2) | `numeraciones_de_control.prefijo` |
 | Correlativos `cuentas-por-cobrar.recibos-de-pago` y `cuentas-por-cobrar.cobros` (§6.3, y §6.3 del diseño de cartera) | Numeraciones `recibo_de_pago` y `recibo_de_cobro`, y `cobros-internos` para saldo inicial y apertura |
 | Único de `cobros` con `clase_de_recibo` (§12) | Los dos parciales de §25.3 |
+| «Solo `aceptado` registra en el Libro y crea la cartera formal» y «`certificado` no es estado final» (§16.2) | Lo que decida NC-P10, igual que en §25.7 |
 | «Correlativo sin huecos» (§0, §3.8) | Sin cambio: lo sigue dando `core.correlativos` |
 
 ### 25.14 Preguntas para el usuario (la primera opción es la recomendada)
@@ -2706,14 +2877,48 @@ NUM-0 y VCJ-1n no generan migraciones y avanzan en paralelo con el carril de caj
 | **NC-P7** | ¿Cómo se identifica en pantalla una venta FEL **antes de certificarla**? | a) **«Ref. interna 000123»**, de un correlativo propio de las ventas formales, que nunca se imprime como número de factura; b) sin número: solo cliente, fecha y total | Sin una referencia, el cajero no puede buscar ni nombrar una venta pendiente. El contador acepta la a si se rotula «Ref. interna» | VCJ-4 |
 | **NC-P8** | Si el cliente ya pagó una venta FEL que aún no se certifica, ¿se le entrega algo impreso? | a) **Nada por ahora**: con `transcrito` el cliente recibe el PDF del certificador, y se decide con el módulo FEL (VCJ-17), cuando la contingencia sea real; b) desde ya, una «constancia de pago» de control que diga «la factura se entregará al certificarse» | La b necesita su propia numeración y su tabla, y hoy no hay clientes ni certificador. El contador la acepta como recibo de control cuando haga falta | VCJ-17 |
 | **NC-P9** | ¿Alguna de sus empresas factura todavía **en papel autorizado por la SAT**? | a) **No**: el papel se registra a mano en el Libro de ventas, como ya está; b) sí: se diseña aparte en Libro de ventas, con rango y autorización de la SAT | Es algo distinto de la numeración de control, y el usuario no quiere rango ni vigencia en esta | — |
+| **NC-P10** | Cuando el certificador devuelve la autorización, ¿la factura ya se entrega y se registra en el libro, o se espera una «aceptación» posterior? | a) **Ya vale al certificarse**: `certificado` registra en el libro, crea el cargo y se entrega el PDF; b) se espera `aceptado` para todo | El contador recomienda la a (AD 13-2018: el DTE vale al certificarse, certeza B), salvo que la Res. SAT-DSI-1793-2026, art. 7, diga otra cosa. Con la b, una factura ya entregada podría quedar fuera del libro | VCJ-17 |
+| **NC-P11** | ¿Alguna empresa cobra por operaciones **exentas o no afectas** al IVA y entrega recibo? | a) **No por ahora**: el recibo no calcula timbres, y se revisa con el contador antes de usarlo en esas operaciones; b) sí: el contador revisa antes de CXC-3 si el recibo paga timbre fiscal (Decreto 37-92, arts. 2 y 11, sin leer todavía) | Los documentos de actos afectos al IVA están exentos de timbre; un recibo de algo no afecto podría pagar el 3 % | CXC-3 |
+| **NC-P12** | ¿Cuántas líneas como máximo puede tener una venta? | a) **500**, a confirmar en la prueba de carga; b) otro número | Después de tomar el número, la venta sigue trabajando con la fila bloqueada; un tope acota esa espera (§25.4) | VCJ-4 |
+| **NC-P13** | ¿La bandeja «Por certificar» avisa por antigüedad? | a) **No por ahora**: la bandeja no se apaga y se ordena por antigüedad; b) sí: un aviso después de N horas, con N en configuración de empresa | Un bien entregado sin factura es una infracción (CT art. 85 num. 1). El contador lo propone como opinión, no como ley | VCJ-9 |
+| **SEG-NC1** | ¿Fijar el número inicial (NC-P4) exige algo más que editar? | a) **Permiso propio `numeraciones.fijar-inicio`**, con auditoría; b) autorización de segunda persona (§4.8); c) basta con `.editar` | Es la única acción que pone un número a mano | VCJ-1n |
+| **SEG-NC2** | ¿El prefijo puede tener una sola letra? | a) **Mínimo 2 caracteres**; b) de 1 a 6, como está | «No. A-000123» se parece a la «Serie A» de las facturas de papel | VCJ-1n |
+| **SEG-NC3** | ¿Se puede retrofechar una venta de control hacia un año ya cerrado? | a) **Con segunda persona** (§4.8) y marcada en el reporte de continuidad; b) solo con `ventas.retrofechar`, como hoy; c) prohibido | Con reinicio anual agrega números a una serie que el auditor ya recibió | VCJ-4 |
+| **SEG-NC4** | ¿El reporte de continuidad se calcula con una función que ve todas las cajas y devuelve solo totales? | a) **Sí**: siempre completo, sin mostrar documentos ajenos; b) no: sale PARCIAL según el alcance efectivo | Los faltantes no son datos sensibles, y un reporte PARCIAL no sirve como control | VYC-E2, VCJ-7 |
+| **SEG-NC5** | ¿Quien transcribe un DTE puede ser quien lo verifica? | a) **No**, tiene que ser otra persona (check en la base); b) sí | Separa funciones ante un UUID inventado con un PDF falso. En una empresa de una sola persona, con la a el DTE se queda «sin verificar» | VCJ-9 |
 
-### 25.15 Para `seguridad` y `contador-guatemala`
+### 25.15 Revisión de `contador-guatemala` y `seguridad` (2026-11-29)
 
-- **`seguridad`** debe revisar:
-  - la lista de prefijos prohibidos y la regla de «contiene» o «empieza» (§25.6);
-  - que el `for share` de cada venta y el `for update` al editar no abran una espera explotable (con el `lock_timeout` de VYC-P);
-  - que la RLS sin alcance de `numeraciones_de_control` no exponga nada sensible (solo nombres, prefijos y cajas);
-  - la semilla dentro de `preparar_empresa`, que ya tenía pendiente de revisión.
-- **`contador-guatemala`** debe:
-  - confirmar que el recibo de cobro, que no es tributario, puede llevar la misma clase de numeración de control que el recibo de pago;
-  - cotejar, cuando pueda leerla, la regla de serie y número a partir del UUID (§25.7, certeza B), antes de convertir el aviso en bloqueo.
+Veredictos: contador, **«correcto con ajustes»** (H1 a H7); `seguridad`, **sólido en lo principal**, con 2 hallazgos altos (H1 a H16). Lo que se
+incorporó y lo que no:
+
+| Origen | Hallazgo | Qué se hizo | Dónde |
+|---|---|---|---|
+| Contador H1 | `certificado` distinto en §16.2 y §25.7 | Una sola regla, que decide el usuario (NC-P10); solo toca VCJ-17 | §25.7, §25.13 |
+| Contador H2, `seguridad` H11 | Prefijos que faltan | Lista unificada: «contiene» y «empieza», códigos de DTE, normalización de dígitos, máximo 6 como requisito. Ajuste: `IVA` va en «empieza» (lo pedía `seguridad`) y no en «contiene» (lo pedía el contador), para no rechazar `DIVA` o `VIVA` | §25.6 |
+| Contador H3 | DTE anulado | Se conserva y se muestra con la marca «Anulado», con prueba | §25.7 |
+| Contador H4 | Recibo que ampara y timbres | «Ampara el pago de…» en los dos recibos; timbres como pregunta (NC-P11), sin programar | §25.6, §25.14 |
+| Contador H5, H6 | Reporte de continuidad | Columnas de número inicial, reemplazos y fecha anterior | §25.10 |
+| Contador H7 | Bandeja «Por certificar» | No se apaga; la alerta queda como pregunta (NC-P13) | §25.7 |
+| `seguridad` H1 | «Sin documentos» bajo la RLS del usuario | Función `numeracion_en_uso` `security definer`. **Se rechaza** la otra opción (la fila de `core.correlativos`), porque `fijarProximo` la crea antes del primer documento | §25.2, §25.5 |
+| `seguridad` H2 | `core.correlativos` sin protección | Sin `delete`, `update` solo en `siguiente`, disparador «nunca baja», rango en `fijarProximo`. NUM-0 suma una migración de core. **Se rechaza** abrir una excepción para bajar antes del primer documento: basta eliminar y crear otra | §25.11, §25.5 |
+| `seguridad` H3 | Carrera al elegir la numeración | Bloquear y volver a elegir, con un reintento y `numeracion_cambiada`. **Se rechaza** bloquear una fila padre: los recibos no siempre tienen caja | §25.4 |
+| `seguridad` H4 | Permisos por caja | Alcance de caja en toda acción; `cajas.ver-todas` para la general; `fijar-inicio` propio (SEG-NC1) | §25.9 |
+| `seguridad` H5 | Esperas sin `lock_timeout` | VYC-P dependencia dura de VCJ-4, CXC-3 y CXC-3b; `operacion_ocupada`; tope de líneas (NC-P12) | §25.4, §25.12 |
+| `seguridad` H6 | Orden global de bloqueos | Inventarios → numeraciones por documento → correlativos en orden fijo. **Se rechaza** ordenar por `id`: exigiría leer sin bloqueo primero, y el orden por documento ya es total | §25.4 |
+| `seguridad` H7 | Continuidad en la caja directa | Alcance efectivo, o función de agregados (SEG-NC4) | §25.10 |
+| `seguridad` H8 | `transcrito` presentado como certificado | Rótulo «sin verificar», auditar la primera transcripción, check de quien verifica (SEG-NC5), check del certificador. Los checks de formato quedan como aviso hasta que el contador los confirme | §25.7, §25.9 |
+| `seguridad` H9 | Imprimir lo decide el cliente | El servidor rechaza; `referenciaInterna` en el DTO. **Se rechaza** la columna `referencia_interna`: duplicaría `numero` | §25.3, §25.7 |
+| `seguridad` H10 | PDF por id de archivo | Descarga solo por la ruta de la venta | §25.7 |
+| `seguridad` H12 | `numero_impreso` libre | Checks de formato y de que termine en el número (con `greatest`, porque `lpad` corta) | §25.3 |
+| `seguridad` H13 | Reinicio anual y retrofechar | Marcas en el reporte; segunda persona como pregunta (SEG-NC3). **Se rechaza** el aviso en la pantalla de configuración del core, que tendría que conocer este módulo. Auditar los cambios de configuración queda como pendiente general del core (hoy no se auditan) | §25.10 |
+| `seguridad` H14 | `preparar_empresa` | Sin `execute` para la app; `on conflict do nothing` sin destino. **Ajuste:** la que es `security definer` es la función del disparador, porque una función llamada desde otra se revisa con los privilegios de quien la ejecuta | §25.2 |
+| `seguridad` H15 | «Próximo número» de otras cajas | Oculto para las cajas sin acceso, también al exportar. **Se acepta en parte:** el de la general se sigue mostrando, porque cualquier vendedor ve esos números en sus comprobantes | §25.10 |
+| `seguridad` H16 | Espera en la «Ref. interna» | Se queda en `core.correlativos` por coherencia; se cambia a una secuencia solo si la prueba de carga muestra espera | — |
+
+**Queda pendiente de otros:**
+- **`contador-guatemala`:** cotejar con el catálogo oficial de la SAT los códigos de tipo de DTE (§25.6) y los formatos de serie y número (§25.7)
+  antes de VCJ-1n y VCJ-9; la regla de serie a partir del UUID; la Res. SAT-DSI-1793-2026, art. 7, antes de VCJ-17 (NC-P10); los arts. 2 y 11 de
+  la Ley de Timbres antes de usar el recibo en operaciones no afectas (NC-P11).
+- **`seguridad`:** revisar en VYC-E1 y VYC-E2 las tres funciones `security definer` nuevas (`numeracion_en_uso`, `continuidad_de_numeracion` y la
+  del disparador de `preparar_empresa`) y, en NUM-0, el disparador de `core.correlativos`.
