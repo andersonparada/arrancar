@@ -409,3 +409,382 @@ así que va después de BS-6 si este cambia esas pantallas.
   chequera.
 - Sección «Aplicación contable» vacía en el comprobante de egreso.
 - Con eso este diseño queda listo para programar (§12) cuando BS-3, BS-4 y BS-R1 estén en `main`.
+
+## 13. Formatos en capas y editor visual (adenda, 2026-11-29)
+
+_Agente `arquitecto-de-datos`. Pedido del usuario (2026-11-29): «como cada cuenta tiene formatos diferentes pensaba crear
+una pantalla de configuración, donde se pueda bajar o subir o mover a los lados los datos que tienen todas en común, y
+aparte un override por cliente». Aclarado: **tres capas** —(1) una base común que soporte arma en pantalla, (2) el ajuste
+de la cuenta suscriptora (ya existe: `bancos.formatos_de_cheque.ajustes`) y (3) un ajuste fino por chequera (o cuenta
+bancaria, P-13.2)— y un editor que arrastra cada dato sobre la vista a escala, lo afina con flechas de 0.5 mm y deja
+escribir la medida; en el celular, con botones. Esta adenda **no cambia** lo impreso (§3.3), la lista cerrada de campos
+(§3.2), el «sin Excel» (§0) ni las tres acciones (§2). Sustituye a §3.1 (las plantillas dejan de vivir solo en el código)
+y amplía §3.4, §3.5 y §9. Revisado contra el código (migraciones de Bancos hasta la `0040`). **Borrador: espera las
+respuestas de §13.12.**_
+
+### 13.1 Lo que hay hoy (código revisado)
+
+- **Fábrica**: `dominio/formatos-de-cheque/plantillas.ts`, cuatro `PlantillaDeCheque` con el `FormatoDeCheque` **completo**
+  (`tipos.ts`); `PLANTILLAS_EN_SQL` repite las claves en dos checks (`formatos_de_cheque_base_valida` y
+  `chequeras_plantilla_valida`).
+- **Cuenta**: `bancos.formatos_de_cheque` (`politicaPorCuenta()`), `base` = clave de fábrica, `ajustes` = solo lo que
+  difiere, `probado_en`, que `FormatoGuardado.cambiarDatos` vuelve a nulo si cambian `base` o `ajustes`.
+- **Resolución**: `resolverFormato(base, ajustes)` funde campo por campo (`fundir`), reemplaza la fecha entera si cambia de
+  modo (`conLaFechaPropia`) y valida con `esquemaDeFormatoDeCheque` (`.strict()`); `resolverFormatoGuardado` convierte un
+  JSON que ya no vale en `FormatoDeChequeDañado`.
+- **Chequera**: `formato_de_cheque_id` **o** `plantilla_de_cheque` (fábrica sin ajustes, siempre «sin probar» en
+  `ArmadorDeLaImpresion.formatoDe`). No tiene ajuste propio.
+- **Impresión**: `bancos.impresiones_de_cheques.formato` guarda el formato **resuelto** que se usó.
+- **Cliente**: `EditorDeCampo.vue` (medidas escritas), `VistaAEscala.vue` (escala por ancho, `PIXELES_POR_MM`),
+  `ajustes-de-formato.ts` (`ajustesDeFormato` calcula la diferencia contra la base, con pruebas). No hay arrastre (P-6:
+  «después»; esta adenda es ese «después»).
+- Desarrollo: sin formatos guardados ni impresiones; ningún cliente real (memoria del proyecto, 2026-11-19).
+
+### 13.2 Las tres capas y cómo se combinan
+
+```
+versión N de la base (soporte, completa) → ajustes de la cuenta (diferencia) → ajuste fino de la chequera (diferencia)
+                                         └──────────── gana la más específica, hoja por hoja ────────────┘
+```
+
+- **Hoja por hoja** («campo por campo» llevado al último nivel): `beneficiario.yMm` de la chequera gana sobre el de la
+  cuenta y este sobre el de la base, pero `beneficiario.anchoMm` puede seguir viniendo de la base. Es el `fundir` de hoy,
+  aplicado dos veces. Un valor igual al de la capa de abajo **no se guarda** (`ajustesDeFormato` ya lo omite): ese campo
+  sigue a la capa de abajo.
+- Solo la capa de la cuenta puede cambiar la **forma** (modo de la fecha, campos opcionales del talón, `comprobante`,
+  `papel`, `letra`, `visible`, `preimpreso`, `alineacion`); la chequera solo mueve (§13.5). Así la fecha entera se
+  reemplaza en un solo lugar (`conLaFechaPropia`) y el ajuste fino nunca vuelve inválida la forma.
+- El resultado se valida **una vez**, al final, con el esquema estricto; al **guardar** una capa, además, la revisión de
+  límites del papel (§13.7) sobre su resultado y sobre el de las capas de encima que dependen de ella.
+- **Huella del formato** (nuevo, lógica pura `dominio/formatos-de-cheque/huella-del-formato.ts`): sha-256 en hexadecimal
+  del JSON canónico (llaves ordenadas, números normalizados) del formato **resuelto**. Es lo que se prueba (§13.6) y lo
+  que queda en cada impresión. Se calcula solo en el servidor (Node `crypto`), nunca en SQL.
+
+**Opciones para «la base cambió»** (la decisión de fondo, P-13.1):
+
+| Opción | Qué pasa cuando soporte publica una versión nueva | A favor | En contra |
+|---|---|---|---|
+| **A. Fijar la versión** (recomendada) | Cada formato de cuenta (y cada chequera con plantilla directa) apunta a **una versión**; la nueva se ofrece («Hay una versión nueva de la base: adoptarla») y se adopta con un clic, que vuelve a pedir la prueba | Nada se mueve solo: un formato calibrado sigue saliendo igual; un error de soporte no descuadra los cheques de todas las cuentas a la vez; las versiones son inmutables (se pueden guardar en memoria) | Cada cuenta tiene que adoptar; puede haber cuentas en versiones viejas |
+| B. Seguir la vigente | Todos usan siempre la última; la huella cambia y todos quedan «sin probar» (aviso al imprimir) | Es lo literal del pedido: mover la base mueve a todos | Un cheque real puede salir descuadrado antes de que alguien lea el aviso (P-5 solo advierte); el ajuste de la cuenta se calculó contra la base vieja |
+| C. Mixta | Sigue la vigente mientras el formato **nunca** se probó; al probarlo se fija | Las cuentas que no calibraron reciben las mejoras solas | Dos reglas que explicar; el usuario no ve cuándo dejó de seguirla |
+
+Con A, «los datos que tienen todas en común» se mueven en un solo lugar (la base) y llegan a todas con un clic, sin que
+nadie imprima a ciegas. Si el usuario elige B, las tablas son las mismas sin `version_de_base` ni `version_de_plantilla`
+(se lee la última) y el aviso de §13.6 queda como único resguardo.
+
+### 13.3 Capa 1: la base de soporte (por instalación)
+
+**Dónde**: en el esquema `bancos`, no en `core` (el core no debe saber de cheques). Son tablas **de la instalación** (sin
+`empresa_id` ni `cuenta_id`), como `core.tipos_de_cambio`, y **solo crecen**: el estado vigente es la última versión, así
+que no hay `update` ni `delete` y la historia es el rastro. (La auditoría de la cuenta, `core.auditoria`, no sirve aquí:
+exige `cuenta_id` y lo de soporte no es de ninguna cuenta.)
+
+**`bancos.plantillas_de_cheque`** (nueva): la identidad de cada base.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `clave` | text | no | Llave primaria, **inmutable**; check `clave ~ '^[a-z][a-z0-9_]{2,39}$'`. Las cuatro de hoy conservan su clave |
+| `creada_en` | timestamptz | no | `now()` |
+| `creada_por` | uuid | sí | `deLaTransaccion.usuario()` (nulo en la semilla) |
+
+**`bancos.versiones_de_plantillas_de_cheque`** (nueva): cada publicación, inactivación o reactivación.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `clave` | text | no | → `plantillas_de_cheque.clave` (`on delete restrict`) |
+| `numero` | integer | no | 1, 2, 3…; llave primaria `(clave, numero)`; check `numero >= 1` |
+| `accion` | text | no | check `in ('publicar', 'inactivar', 'reactivar')`; check `numero > 1 or accion = 'publicar'` |
+| `nombre` | text | no | 1–80 (lo que ven las cuentas: «Voucher en carta, cheque arriba») |
+| `descripcion` | text | no | 1–300; conserva «Medidas aproximadas: haga la prueba…» |
+| `formato` | jsonb | no | El `FormatoDeCheque` **completo**, validado con el esquema estricto y los límites del papel al publicar; check `jsonb_typeof(formato) = 'object'` |
+| `huella` | text | no | Huella de `formato` (§13.2); check `char_length(huella) = 64` |
+| `activa` | boolean | no | `false` en una `inactivar`; `inactivar` y `reactivar` copian `formato` y `huella` de la anterior (lo hace el caso de uso) |
+| `motivo` | text | sí | check `numero = 1 or char_length(btrim(motivo)) between 1 and 300` (qué se movió y por qué) |
+| `creada_en` | timestamptz | no | `now()` |
+| `creada_por` | uuid | sí | `deLaTransaccion.usuario()` |
+
+La llave primaria basta como índice para «la última de cada clave» (`order by numero desc limit 1`) y para las llaves
+foráneas compuestas de §13.4 y §13.5. **Publicar** pide `basadaEn` (el número que el editor abrió): si ya hay una
+posterior, `VersionDePlantillaDesactualizada` (409); dos publicaciones simultáneas chocan además en la llave primaria
+(misma respuesta). Una base inactiva **no** se ofrece a formatos ni chequeras nuevos y no se adopta, pero lo que ya apunta
+a una versión suya sigue imprimiendo (con aviso informativo). **No se eliminan** (las usan formatos e impresiones). Una
+base nueva puede **copiar** otra (`copiaDe`) para no armarse desde cero.
+
+**RLS** (la prueba `politicas-de-los-modulos.prueba.ts` exige RLS en toda tabla de módulo): las dos con
+`politicasDeSoloAgregarEnLaInstalacion()` (agregar y leer; sin `update` ni `delete`). **Para seguridad** (P-13.7): esa
+política deja agregar a cualquier transacción de `arrancar_app`; la ruta exige un permiso `soloSuperacceso`, pero la base
+de datos no lo sabe. Con la opción A el daño de una inserción indebida es acotado (nadie la usa hasta adoptarla), pero
+conviene que el agente `seguridad` decida si va un candado en la base (por ejemplo, una variable `app.superacceso` que la
+unidad de trabajo fije solo para el superacceso y que la política de `insert` exija).
+
+**Uso de cada versión** (para que soporte sepa a cuántos afecta): los formatos son por cuenta (RLS), así que soporte no
+los ve. Función `bancos.uso_de_plantillas_de_cheque()` `security definer`, sin `execute` para `public`, que devuelve por
+`(clave, numero)` cuántas **cuentas**, **formatos** y **chequeras** la usan y cuántos están probados. **Solo conteos**, sin
+nombres de cuentas (P-13.6), siguiendo la regla de CLAUDE.md (lo que se lee de otra cuenta se suma como función, no
+abriendo la política).
+
+**Las plantillas de fábrica actuales** pasan a ser la **semilla**: la migración inserta las cuatro claves con su versión 1
+(`accion = 'publicar'`, `motivo` nulo) con el `formato` y la `huella` que da hoy `plantillas.ts`. El JSON se genera con un
+guion al escribir la migración (`--custom`) y queda **literal** en el SQL (la migración no importa código).
+`plantillas.ts` se renombra `semilla-de-plantillas.ts`, deja de usarse al imprimir y queda para dos pruebas: que la
+versión 1 guardada sea igual a la semilla, y que la semilla pase el esquema y los límites. Soporte tiene «Volver a la de
+fábrica»: publica una versión nueva con el formato de la semilla (no borra nada). `PLANTILLAS_EN_SQL` y los dos checks de
+lista cerrada **desaparecen**: los reemplazan las llaves foráneas; `ClaveDePlantilla` pasa a ser un texto validado.
+
+**Permisos** (en `impresion-de-cheques.modulo.ts`, todos `soloSuperacceso: true`: ningún rol de cuenta los recibe ni se
+reparten en `rol_permisos` o `usuario_permisos`):
+
+| Permiso | Para |
+|---|---|
+| `bancos.plantillas-de-cheque.ver` | Ver todas (también inactivas), su historia, su uso y su hoja de prueba |
+| `bancos.plantillas-de-cheque.crear` | Crear una base nueva (o copiar una) |
+| `bancos.plantillas-de-cheque.editar` | Publicar versión, inactivar, reactivar, volver a la de fábrica |
+
+Las cuentas siguen viendo las bases con `bancos.formatos-de-cheque.ver` (`GET …/formatos-de-cheque/plantillas`, que ahora
+devuelve la **última versión activa** de cada clave).
+
+### 13.4 Capa 2: el formato de la cuenta (cambios a `bancos.formatos_de_cheque`)
+
+| Columna | Cambio |
+|---|---|
+| `base` | Se queda (text); en vez del check de la lista es parte de la llave foránea compuesta |
+| `version_de_base` | **Nueva**, integer not null. Llave foránea `(base, version_de_base)` → `versiones_de_plantillas_de_cheque (clave, numero)`, `on delete restrict`; índice `formatos_de_cheque_base_idx (base, version_de_base)` |
+| `huella_probada` | **Nueva**, text null: huella del formato resuelto (base + cuenta) al confirmar la prueba; check de 64 caracteres |
+| `probado_en` | Se queda (el «cuándo»); check `formatos_de_cheque_prueba_completa`: `(probado_en is null) = (huella_probada is null)` |
+
+- **Crear**: se elige la base y se fija su última versión activa.
+- **Adoptar versión nueva** (`POST …/:id/adoptar` `{ version }`, permiso `.editar`): resuelve la versión nueva con los
+  `ajustes` de la cuenta **y** con el ajuste fino de cada chequera que usa el formato. Si alguno ya no cabe en el papel o
+  no pasa el esquema, no adopta y responde `AjustesNoCabenEnLaVersion` con la lista (formato o chequera, campo y
+  problema). Si adopta, la huella cambia y el formato y esas chequeras quedan «sin probar» (§13.6). Sin auditoría (no es
+  baja); el rastro es `version_de_base` y la huella de cada impresión.
+- **Cambiar de base** (de `cheque_suelto` a `voucher_carta_arriba`) sigue siendo editar; los ajustes se revisan contra la
+  nueva y el editor avisa si quedan campos fuera.
+- `FormatoGuardado.cambiarDatos` ya no necesita comparar JSON para perder la prueba: «probado» pasa a ser
+  `huella_probada = huella(resuelto)` (se deriva, no se borra). `probado_en` queda como dato informativo.
+
+### 13.5 Capa 3: el ajuste fino de la chequera
+
+**Dónde (P-13.2)**:
+
+| Opción | Dónde | A favor | En contra |
+|---|---|---|---|
+| **A. Por chequera** (recomendada) | Columnas en `bancos.chequeras` | La chequera ya es la que elige el formato (§3.4); cada lote de papel del banco puede venir corrido; al crear una chequera se **copia** el ajuste de la última de la misma cuenta bancaria (como ya se propone su formato), así que en la práctica sirve también «por cuenta bancaria» | Si una cuenta tiene varias chequeras activas a la vez, se corrige en cada una |
+| B. Por cuenta bancaria | Columnas en `bancos.cuentas_bancarias` | Un solo lugar por cuenta | Dos chequeras de la misma cuenta con lotes distintos no se distinguen; la cuenta bancaria hoy no sabe de formatos |
+| C. Las dos (cuatro capas) | Ambas | Todo cubierto | Una capa más que explicar, probar y mostrar («¿de dónde sale este número?») |
+
+**Qué puede cambiar (P-13.3)**:
+
+| Opción | Qué entra | Nota |
+|---|---|---|
+| Solo desplazamiento | `desplazamiento.xMm` y `.yMm` | No corrige un solo dato corrido (justo lo de «mover a los lados un dato») |
+| **Posiciones** (recomendada) | `desplazamiento` y, de cada campo que la cuenta ya tiene, `xMm`, `yMm`, `anchoMm`, `tamanoPt`; de `montoEnLetras.segundaLinea`, sus tres medidas | Es lo que hace el editor (mover); la forma se queda en la cuenta |
+| Cualquier campo | Todo el esquema | Una chequera podría cambiar de papel o de modo de fecha: sería otro formato y se pierde el sentido de la capa |
+
+Con «posiciones», el ajuste de la chequera **no** puede cambiar `papel`, `letra.familia`, el modo de la fecha, `visible`,
+`preimpreso`, `alineacion` ni `comprobante`, ni prender un campo que la cuenta tiene en `null`. Se valida con un esquema
+propio `esquemaDeAjusteDeChequera` (Zod `.strict()`, todo opcional, misma forma anidada, solo esas llaves). Si un lote
+nuevo trae «NO NEGOCIABLE» preimpreso, es **otro formato** de la cuenta.
+
+**`bancos.chequeras`** gana (su RLS, `politicaPorEmpresa()`, no cambia):
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `version_de_plantilla` | integer | sí | Solo con `plantilla_de_cheque` (opción A de §13.2); llave foránea `(plantilla_de_cheque, version_de_plantilla)` → versiones, `on delete restrict`; índice `chequeras_plantilla_idx`; check `chequeras_plantilla_con_version`: `(plantilla_de_cheque is null) = (version_de_plantilla is null)` |
+| `ajuste_de_formato` | jsonb | no | `'{}'` por omisión; check `jsonb_typeof(ajuste_de_formato) = 'object'`; validado con Zod al guardar **y al leer** (si no vale, `FormatoDeChequeDañado` con la serie) |
+| `huella_probada` | text | sí | Como en el formato; 64 caracteres |
+| `probado_en` | timestamptz | sí | Check `chequeras_prueba_completa`: `(probado_en is null) = (huella_probada is null)` |
+
+`chequeras_apertura_sin_formato` suma `ajuste_de_formato = '{}' and huella_probada is null`. Se recomienda permitir el
+ajuste fino tanto sobre un formato de la cuenta como sobre una plantilla directa (P-13.4); si no, va el check
+`ajuste_de_formato = '{}' or formato_de_cheque_id is not null`. Cambiar el formato de la chequera (`PATCH …/formato`) a uno
+de **otra base** vacía el ajuste fino (se calculó contra otro papel) y lo dice en la respuesta.
+
+La llave foránea compuesta no pasa por RLS, pero las versiones son de lectura para todos: no hay fuga. Todo queda dentro
+de `bancos` (sin llaves nuevas hacia otros módulos).
+
+### 13.6 Prueba de alineación, `probado_en` y lo que ve el usuario al imprimir
+
+**Regla única**: un formato resuelto está «probado» si **su huella** es igual a la huella guardada donde se probó. Así
+**cualquier** cambio de **cualquier** capa (base adoptada, cuenta, chequera) lo deja sin probar sin recorrer y borrar
+`probado_en` en cascada, y un cambio que se deshace (volver al valor de antes) recupera la prueba solo.
+
+- **Chequera sin ajuste fino**: vale la prueba del formato de la cuenta (`formatos_de_cheque.huella_probada`): una prueba
+  sirve para todas sus chequeras. También vale una hecha en la propia chequera.
+- **Chequera con ajuste fino**: solo vale la de la chequera (`chequeras.huella_probada`): sale otro papel.
+- **Chequera con plantilla directa**: ahora **sí** puede quedar probada (en la chequera); antes nunca.
+- **Confirmar «La prueba quedó alineada»** manda la huella que se imprimió (`POST …/probado` `{ huella }`); si ya no es la
+  del formato actual (alguien lo cambió entre la prueba y el clic), `PruebaDesactualizada` (409): «El formato cambió
+  después de imprimir la prueba: imprímala de nuevo.»
+- **Hoja de prueba de la chequera** (nueva): `GET /bancos/chequeras/:id/prueba`, la de §3.5 con las tres capas.
+
+**Cuando soporte publica una versión** (opción A) ningún formato cambia. La ventana de publicar muestra el uso («La usan
+12 formatos de 9 cuentas; 7 están probados. No cambia nada hasta que cada cuenta la adopte.»). En las cuentas:
+
+| Dónde | Qué ve |
+|---|---|
+| Lista y ventana de **Formatos de cheque** | Insignia «Versión nueva de la base» con el `motivo` de soporte y «Ver y adoptar» (vista a escala de la versión nueva con lo que se movió resaltado) |
+| **Vista previa de impresión** | Aviso informativo, no bloquea: «Hay una versión nueva de la base de este formato. Su formato sigue con la versión 2, que es la que se probó.» |
+| Base **inactivada** | «Soporte retiró esta base: puede seguir usándola, pero no se ofrece para formatos nuevos.» |
+
+Sin tabla de avisos: todo se calcula al leer (versión fijada contra la última activa con **otra huella**; una
+inactivación sola no avisa de versión nueva). Con la opción B, la publicación deja «sin probar» a todos y el aviso de abajo
+es el único.
+
+**Al imprimir** (amplía P-5): si no está probado, el aviso dice **por qué** (el primero que aplique): «Nunca se hizo la
+prueba de alineación de este formato», «El formato de la cuenta cambió después de su prueba», «El ajuste de la chequera
+serie A cambió después de su prueba», «Adoptó la versión 3 de la base después de la prueba». El servidor lo sabe
+comparando la huella de cada capa (no guarda nada más). P-13.8 pregunta si, con el editor nuevo, «sin probar» debe pedir
+confirmación.
+
+**`bancos.impresiones_de_cheques`** gana `huella text null` (nula en las ya hechas) y `formato_probado boolean null` (si
+estaba probado al imprimir). Con el `formato` resuelto que ya guarda, queda la evidencia completa de con qué se imprimió
+cada cheque. El reporte de correlativos (§6.4) no cambia.
+
+### 13.7 El editor visual
+
+Un solo componente para las tres capas, `EditorDeFormatoDeCheque`, que recibe la capa (`'base' | 'cuenta' | 'chequera'`)
+y lo que ella deja tocar (§13.5). Reemplaza la lista de `EditorDeCampo` como vista principal; las medidas escritas quedan
+en el panel del campo elegido.
+
+**Vista a escala** (`VistaAEscala` crece): el papel con datos de muestra (`ejemplos-de-formato.ts`, con beneficiario
+largo y monto en dos renglones para ver el peor caso), regla en mm arriba y a la izquierda, cuadrícula de 5 mm que se
+puede apagar y zoom «Ajustar al ancho», 100 % y 200 %. Cada campo es un marco con su nombre, con un estilo por **capa de
+donde sale su posición** (base, cuenta, chequera) y una leyenda en texto (no solo color); cuando el campo se movió, la
+posición de la capa de abajo se ve como **fantasma** punteado.
+
+**Arrastrar** (ratón y lápiz; Pointer Events con `setPointerCapture`): el desplazamiento en píxeles se divide entre
+`PIXELES_POR_MM × escala` y se redondea a **0.5 mm**; mientras se arrastra, la posición en mm se ve junto al cursor. `Esc`
+cancela y deja el campo donde estaba. Un arrastre completo es **un** paso de deshacer. Tirador en el borde derecho para el
+**ancho** (0.5 mm, mínimo 1 mm). Con el dedo no se arrastra (en pantalla chica se movería al desplazar la página): un toque
+**elige** el campo.
+
+**Flechas**: con un campo elegido, ←↑→↓ lo mueven **0.5 mm**; con `Mayús`, **5 mm**; `Alt`+←/→ cambia el ancho 0.5 mm.
+Pulsaciones seguidas sobre el mismo campo (menos de 1 s entre una y otra) se juntan en un solo paso de deshacer.
+
+**Medida escrita**: en el panel del campo, «Desde la izquierda», «Desde arriba», «Ancho» (mm) y «Letra» (pt), como hoy,
+con un decimal (P-13.5). Junto a cada medida, el valor de la capa de abajo y «Usar el de la base» / «Usar el de la
+cuenta», que **quita** el ajuste de esa hoja (vuelve a seguir a la capa de abajo). En la chequera, «Quitar todo el ajuste».
+
+**Deshacer y rehacer**: botones y `Ctrl+Z` / `Ctrl+Mayús+Z` (y `Ctrl+Y`); pila de hasta 50 estados (lógica pura) que se
+vacía al guardar o cerrar. Cerrar con cambios sin guardar pide confirmación (`usarAvisos().confirmar`).
+
+**Límites del papel** (lógica pura en el cliente **y** regla del servidor al guardar): todo campo visible queda dentro del
+papel ya con el desplazamiento (`0 ≤ x`, `x + ancho ≤ papel.ancho`, `0 ≤ y`, `y + alto ≤ papel.alto`, con
+`alto = tamanoPt × 0.3528 × 1.2` mm). Arrastre y flechas **topan** en el borde; una medida escrita fuera se marca en el
+campo y el servidor la rechaza (`CampoFueraDelPapel`, con el campo). La revisión va **solo al guardar**, no al leer: un
+formato guardado antes no se vuelve «dañado». Si dos campos se **enciman**, aviso (no bloquea: un talón puede ir pegado
+al cheque).
+
+**Teclado y lector de pantalla**: cada marco es un botón enfocable dentro de un grupo con `aria-label` («Lugares del
+papel»); `Tab` y `Mayús+Tab` recorren los campos en el orden de la lista (fecha, cheque, leyendas, talón); `Enter` lleva
+al panel de medidas y `Esc` vuelve al marco. Cada movimiento se anuncia en una región `aria-live="polite"` («Beneficiario:
+25.5 mm desde la izquierda, 24 mm desde arriba»). Las teclas solo actúan con el foco en la vista (no roban las flechas a
+los campos de texto). Foco visible con la paleta fija; contraste revisado en modo oscuro.
+
+**Celular** (menos de 640 px): la vista a escala arriba (sin arrastre) y abajo el selector del campo y una **cruz de
+flechas** de 44 × 44 px como mínimo, con el interruptor «Pasos de 5 mm»; mantener apretado repite (tras 400 ms, cada
+150 ms) y cada repetición se anuncia igual. Deshacer y rehacer como botones; las medidas escritas, debajo.
+
+**Dónde está**:
+
+| Capa | Pantalla | Permiso para guardar |
+|---|---|---|
+| Base | **Soporte → Plantillas de cheque**: lista, historia de versiones (motivo, quién, cuándo), uso, editor, «Publicar versión» con motivo obligatorio, inactivar, reactivar, «Volver a la de fábrica», hoja de prueba | `bancos.plantillas-de-cheque.crear` / `.editar` |
+| Cuenta | **Administración → Formatos de cheque**: lo de §9 con el editor nuevo y «Ver y adoptar» | `bancos.formatos-de-cheque.crear` / `.editar` |
+| Chequera | **Ficha de la chequera → Formato**: la ventana de hoy crece (elegir formato, «Ajuste fino», hoja de prueba, «La prueba quedó alineada») | `bancos.chequeras.editar` |
+
+Piezas (200 líneas por archivo, 120 por página): `EditorDeFormatoDeCheque.vue`, `LienzoDelFormato.vue`,
+`MarcoDeCampo.vue`, `PanelDeMedidas.vue`, `CruzDeFlechas.vue`, `LeyendaDeCapas.vue`; composable
+`usar-editor-de-formato.ts`; lógica pura con pruebas `movimiento-de-campos.ts` (píxeles a mm, redondeo, topes),
+`limites-del-papel.ts`, `historial-de-edicion.ts`, `capas-del-formato.ts` (de qué capa sale cada hoja, quitar una hoja,
+el ajuste a guardar con `ajustesDeFormato` contra la capa de abajo) y `teclas-del-editor.ts`.
+
+### 13.8 API nueva o que cambia
+
+| Ruta | Permiso | Qué |
+|---|---|---|
+| `GET /bancos/plantillas-de-cheque` | `plantillas-de-cheque.ver` | Todas, con su última versión, si está activa y su uso (función de §13.3) |
+| `POST /bancos/plantillas-de-cheque` `{ clave, nombre, descripcion, formato \| copiaDe }` | `.crear` | Base nueva (versión 1) |
+| `GET …/:clave/versiones` y `…/:clave/versiones/:numero` | `.ver` | Historia y formato de una versión |
+| `POST …/:clave/versiones` `{ basadaEn, nombre, descripcion, formato, motivo }` | `.editar` | Publicar (409 si `basadaEn` no es la última) |
+| `POST …/:clave/inactivar`, `/reactivar`, `/de-fabrica` `{ motivo }` | `.editar` | Una versión más |
+| `GET …/:clave/versiones/:numero/prueba` | `.ver` | Hoja de prueba de una versión |
+| `GET /bancos/formatos-de-cheque/plantillas` | `formatos-de-cheque.ver` | Cambia: última versión **activa** de cada base |
+| `POST /bancos/formatos-de-cheque/:id/adoptar` `{ version }` | `formatos-de-cheque.editar` | §13.4 |
+| `POST /bancos/formatos-de-cheque/:id/probado` | `formatos-de-cheque.editar` | Cambia: pide `{ huella }` |
+| `GET /bancos/chequeras/:id/formato` | `chequeras.ver` | Nuevo: las tres capas, el resuelto, de qué capa sale cada hoja, huella, probado y por qué no |
+| `PATCH /bancos/chequeras/:id/formato` | `chequeras.editar` | Gana `ajuste` (posiciones, §13.5) |
+| `GET /bancos/chequeras/:id/prueba` | `chequeras.ver` y `formatos-de-cheque.ver` | Hoja de prueba con las tres capas |
+| `POST /bancos/chequeras/:id/probado` `{ huella }` | `chequeras.editar` | §13.6 |
+| `GET /bancos/cheques/impresion` | `cheques.ver` | Los avisos ganan «por qué sin probar» y «versión nueva» |
+
+Las rutas de soporte usan la cadena de guardias de siempre con un permiso `soloSuperacceso` (como
+`configuracion.feriados.crear`).
+
+### 13.9 Permisos, auditoría y Excel
+
+- **Permisos**: tres nuevos de soporte (§13.3), `soloSuperacceso`, sin reparto. En la cuenta, **ninguno nuevo**: adoptar
+  y marcar probado van con `bancos.formatos-de-cheque.editar`; el ajuste fino y su prueba, con `bancos.chequeras.editar`
+  (ya asigna el formato; su descripción pasa a «Inactivar, reactivar y asignar y ajustar el formato de impresión de las
+  chequeras»). P-13.9 pregunta si el ajuste fino merece permiso propio.
+- **Auditoría**: la base no se borra ni se cambia, solo crece; inactivar y reactivar son versiones con motivo y autor (ese
+  es su rastro, que nunca se depura porque no vive en `core.auditoria`). En la cuenta, lo de §3.4 sigue igual (inactivar,
+  reactivar y eliminar formatos, recurso `bancos.formatos-de-cheque`). **Nuevo**: «Quitar todo el ajuste» de una chequera
+  y su vaciado al cambiar de base se auditan (recurso `bancos.chequeras`, acción de edición, `anterior` = el ajuste y la
+  huella probada que tenía), porque borran un dato que costó calibrar. Mover campos no se audita: cada impresión guarda
+  el formato resuelto y su huella.
+- **Excel**: **no lleva** en ninguna de las tres capas (§0, P-14). El Excel de chequeras (importar y exportar) no gana
+  columnas: una chequera importada nace sin ajuste fino y sin probar.
+
+### 13.10 Migración y datos existentes
+
+Una migración `--custom` de Bancos, **la siguiente libre** cuando IC-12 empiece (hoy la última es la `0040`):
+
+1. Crea `plantillas_de_cheque` y `versiones_de_plantillas_de_cheque` con sus checks y RLS; inserta las cuatro claves y
+   su versión 1 (JSON y huella literales, generados de `plantillas.ts`).
+2. `formatos_de_cheque`: agrega `version_de_base` (llena con `1`, luego `not null`), `huella_probada` y la llave foránea
+   compuesta con su índice; quita `formatos_de_cheque_base_valida`; pone `probado_en = null` (la huella no se calcula en
+   SQL igual que en Node; no hay clientes y en desarrollo no hay formatos: se vuelve a probar) y agrega
+   `formatos_de_cheque_prueba_completa`.
+3. `chequeras`: agrega `version_de_plantilla` (`1` donde hay `plantilla_de_cheque`), `ajuste_de_formato` (`'{}'`),
+   `huella_probada`, `probado_en`, la llave compuesta con su índice y los checks de §13.5; quita
+   `chequeras_plantilla_valida` y reemplaza `chequeras_apertura_sin_formato`.
+4. `impresiones_de_cheques`: agrega `huella` y `formato_probado` (nulos en las existentes).
+5. Crea `bancos.uso_de_plantillas_de_cheque()` (`security definer`, `search_path` fijo, `revoke execute … from public`,
+   `grant` a `arrancar_app`).
+
+Sin permisos de cuenta que repartir. Las tablas son de `bancos`, no de `core`: `RESTRICCIONES_DE_PRIVILEGIOS` no aplica;
+el «sin `update` ni `delete`» lo pone la RLS.
+
+### 13.11 Pasos (un commit cada uno; servidor con `programador-backend`, cliente con `programador-frontend`)
+
+Pueden empezar cuando el usuario responda §13.12 (y `seguridad` revise P-13.7). Conviene que **IC-11** (QA del flujo
+actual) vaya antes de IC-17, para no mezclar sus hallazgos con el editor nuevo.
+
+| Paso | Qué toca | Pruebas | Depende de |
+|---|---|---|---|
+| **IC-12** (servidor, datos) | Migración de §13.10; `*.tablas.ts` de las dos tablas y las columnas nuevas; quitar `PLANTILLAS_EN_SQL`; función de uso | Semilla = `semilla-de-plantillas.ts` (huella incluida); checks (clave inválida, versión 1 que no es `publicar`, motivo faltante desde la 2, prueba incompleta, plantilla sin versión, apertura con ajuste); llave compuesta (versión que no existe); RLS: se agrega y se lee, `update` y `delete` rechazados; la función no la ejecuta `public` y solo da conteos | Respuestas de §13.12 |
+| **IC-13** (servidor, dominio) | `huella-del-formato.ts`; resolución en tres capas (versión → cuenta → chequera); `esquemaDeAjusteDeChequera`; límites del papel al guardar; decimal de las medidas | Huella estable (llaves en otro orden, `10` y `10.0`); gana la más específica hoja por hoja; la chequera no cambia papel, modo, `visible`, `preimpreso` ni prende un `null`; `CampoFueraDelPapel` solo al guardar; un formato viejo fuera del papel se sigue leyendo | IC-12 |
+| **IC-14** (servidor, soporte) | Casos de uso y rutas de plantillas (crear, copiar, publicar con `basadaEn`, inactivar, reactivar, de fábrica, historia, prueba, uso); permisos `soloSuperacceso` | 403 para un rol con acceso total; 409 por `basadaEn` viejo y por publicación simultánea; inactiva no se ofrece a la cuenta; «de fábrica» publica la semilla; uso por versión con dos cuentas | IC-13 |
+| **IC-15** (servidor, cuenta y chequera) | Adoptar versión (revisando cada chequera), `probado` con huella (formato y chequera), ajuste fino en `PATCH …/formato` (vaciado al cambiar de base, auditado), `GET …/chequeras/:id/formato` y su prueba, armador con tres capas y avisos nuevos, impresiones con `huella` y `formato_probado`, copiar el ajuste al crear chequera | Adoptar con un ajuste que ya no cabe (rechazo con la lista); la prueba del formato vale para chequeras sin ajuste y no para las que lo tienen; `PruebaDesactualizada`; deshacer un cambio recupera la prueba; otra cuenta (no encontrado); auditoría de quitar el ajuste; la impresión guarda la huella | IC-14 |
+| **IC-16** (cliente, lógica pura) | `movimiento-de-campos.ts`, `limites-del-papel.ts`, `historial-de-edicion.ts`, `capas-del-formato.ts`, `teclas-del-editor.ts` | `*.prueba.ts` de cada uno: redondeo a 0.5, topes en el borde, `Mayús` = 5 mm, juntar pulsaciones, deshacer y rehacer, quitar una hoja vuelve a la capa de abajo, ajuste mínimo a guardar | IC-15 (contrato de la API) |
+| **IC-17** (cliente, editor) | `EditorDeFormatoDeCheque` y sus piezas en **Formatos de cheque**: arrastre, tirador de ancho, flechas, medidas, deshacer, capas y fantasma, teclado y `aria-live`, celular con la cruz de flechas, «Ver y adoptar» | Componentes (teclas, anuncio, cruz de flechas) | IC-16 e IC-11 |
+| **IC-18** (cliente, soporte) | Soporte → Plantillas de cheque (lista, historia, uso, publicar con motivo, inactivar, reactivar, de fábrica, prueba) | Lógica pura de la historia, si la hay | IC-17 |
+| **IC-19** (cliente, chequera e impresión) | Ficha de la chequera → Formato con «Ajuste fino», prueba y «quedó alineada»; avisos nuevos en la vista previa | Lógica pura de los avisos | IC-17 |
+| **IC-20** (QA) | De punta a punta en el navegador | Chrome, Edge y Firefox, escritorio y celular: soporte publica una versión y la cuenta la adopta (o se rechaza si no cabe), ajuste fino de una chequera con su prueba, prueba del formato que vale para otra chequera sin ajuste, aviso de por qué sin probar, arrastre, flechas, medida escrita, deshacer, topes del papel, solo teclado, lector de pantalla, cruz de flechas en el celular, modo oscuro, 403 de soporte para un rol de cuenta | IC-18 e IC-19 |
+
+### 13.12 Preguntas para el usuario (con recomendación)
+
+| # | Pregunta | Recomendación |
+|---|---|---|
+| P-13.1 | Cuando soporte mueve un dato de la base, ¿se mueve solo en todas las cuentas (B), cada cuenta lo adopta con un clic (A), o se mueve solo en las que nunca probaron su formato (C)? | **A**: un formato calibrado no debe moverse sin que nadie lo vea; adoptar es un clic y pide volver a probar |
+| P-13.2 | El ajuste fino, ¿por chequera, por cuenta bancaria o por las dos? | **Por chequera**, copiándolo a la chequera nueva de la misma cuenta: cubre los dos casos con una sola capa |
+| P-13.3 | ¿Qué puede cambiar el ajuste fino? | **Solo posiciones** (desplazamiento; x, y, ancho y letra de cada campo); lo demás es otro formato |
+| P-13.4 | ¿Se permite ajuste fino sobre una plantilla directa (sin formato de la cuenta)? | **Sí** (y con eso esa chequera también puede quedar probada) |
+| P-13.5 | Precisión de la medida escrita | **0.1 mm** al escribir; flechas y arrastre de 0.5 mm (5 mm con `Mayús` o con el interruptor del celular) |
+| P-13.6 | ¿Soporte ve qué cuentas usan cada base o solo cuántas? | **Solo cuántas** (cuentas, formatos, chequeras y cuántos probados): no hace falta abrir datos de las cuentas |
+| P-13.7 | ¿Candado en la base de datos para que solo el superacceso publique versiones? | Que lo decida el agente **`seguridad`**; con la opción A el riesgo es acotado |
+| P-13.8 | Con el editor nuevo, ¿el formato sin probar sigue **solo advirtiendo** (P-5) o pide confirmar antes de imprimir? | **Pedir confirmar** («Imprimir de todos modos») en la primera impresión de un lote con formato sin probar; sigue sin bloquear |
+| P-13.9 | ¿El ajuste fino de la chequera lleva permiso propio (`bancos.chequeras.ajustar-formato`)? | **No**: va con `bancos.chequeras.editar`, que ya asigna el formato |
+| P-13.10 | Al crear una chequera, ¿se copia también la prueba de la anterior? | **No**: se copia el ajuste, pero queda sin probar (un lote nuevo puede venir corrido) |
