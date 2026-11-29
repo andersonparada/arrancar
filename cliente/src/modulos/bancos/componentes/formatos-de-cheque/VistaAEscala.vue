@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { escalaParaAncho, PIXELES_POR_MM } from '../../composables/formatos-de-cheque/estilos-de-impresion-de-cheque';
-import { usarAnchoDisponible } from '../../composables/formatos-de-cheque/usar-papel-impreso';
+import { usarAnchoDisponible } from '@/modulos/core/composables/usar-papel-impreso';
 
 /**
  * Muestra su contenido (una hoja de `anchoMm` × `altoMm` milímetros) achicado para que quepa en el ancho de la pantalla,

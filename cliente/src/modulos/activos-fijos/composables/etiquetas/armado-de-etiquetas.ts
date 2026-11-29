@@ -95,3 +95,13 @@ export function trazoDeQr(texto: string): { trazo: string; lado: number } {
 export function reglaDePagina(formato: FormatoDeEtiquetas): string {
   return `@page { size: ${formato.pagina.tamano}; margin: ${formato.pagina.margen}; }`;
 }
+
+/** Lo que se le quita al alto de cada etiqueta al imprimir para que el redondeo no saque una página en blanco. */
+const HOLGURA_DE_IMPRESION_MM = 0.2;
+
+/** El alto de cada etiqueta al imprimir: en rollo (una por página) lleva holgura; en hoja de etiquetas es el mismo. */
+export function altoDeImpresion(formato: FormatoDeEtiquetas): string {
+  if (formato.clave !== 'rollo') return formato.cuadricula.alto;
+  const alto = Number.parseFloat(formato.cuadricula.alto);
+  return `${Math.round((alto - HOLGURA_DE_IMPRESION_MM) * 100) / 100}mm`;
+}

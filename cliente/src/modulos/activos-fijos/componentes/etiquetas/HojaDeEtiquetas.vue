@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { EtiquetaParaImprimir, FormatoDeEtiquetas } from '../../composables/etiquetas/armado-de-etiquetas';
+import {
+  altoDeImpresion,
+  type EtiquetaParaImprimir,
+  type FormatoDeEtiquetas,
+} from '../../composables/etiquetas/armado-de-etiquetas';
 import CodigoQr from './CodigoQr.vue';
 
 /** Las etiquetas acomodadas como saldrán en el papel. Siempre en blanco y negro, también en modo oscuro. */
@@ -10,7 +14,8 @@ const cuadricula = computed(() => {
   const { columnas, ancho, alto, huecoX, huecoY } = props.formato.cuadricula;
   return {
     gridTemplateColumns: `repeat(${columnas}, ${ancho})`,
-    gridAutoRows: alto,
+    '--alto-fila': alto,
+    '--alto-impresion': altoDeImpresion(props.formato),
     columnGap: huecoX,
     rowGap: huecoY,
   };
@@ -19,7 +24,11 @@ const rollo = computed(() => props.formato.clave === 'rollo');
 </script>
 
 <template>
-  <div class="grid w-max bg-white text-black" :style="cuadricula" data-hoja-de-etiquetas>
+  <div
+    class="grid w-max auto-rows-(--alto-fila) print:auto-rows-(--alto-impresion) bg-white text-black"
+    :style="cuadricula"
+    data-hoja-de-etiquetas
+  >
     <article
       v-for="etiqueta in etiquetas"
       :key="etiqueta.id"

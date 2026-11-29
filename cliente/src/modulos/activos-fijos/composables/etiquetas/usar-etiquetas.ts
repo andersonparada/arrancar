@@ -1,5 +1,6 @@
 import { computed, ref, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiActivos, type Activo } from '../../servicios/activos.api';
 import {
@@ -9,15 +10,6 @@ import {
   reglaDePagina,
   type FormatoDeEtiquetas,
 } from './armado-de-etiquetas';
-
-/** Pone la regla `@page` del formato mientras se imprime y la quita al terminar. */
-function imprimirConPagina(formato: FormatoDeEtiquetas): void {
-  const estilo = document.createElement('style');
-  estilo.textContent = reglaDePagina(formato);
-  document.head.appendChild(estilo);
-  window.addEventListener('afterprint', () => estilo.remove(), { once: true });
-  window.print();
-}
 
 /** Los activos elegidos (de entrada, los de `?ids=` de la dirección) y la búsqueda que filtra la lista. */
 function usarEleccion(activos: Ref<Activo[]>) {
@@ -52,6 +44,7 @@ export function usarEtiquetas() {
   const eleccion = usarEleccion(activos);
   const formato = ref<FormatoDeEtiquetas['clave']>('carta-30');
   const formatoActual = computed(() => FORMATOS_DE_ETIQUETAS.find((f) => f.clave === formato.value)!);
+  usarPapelImpreso(() => reglaDePagina(formatoActual.value));
   const etiquetas = computed(() => armarEtiquetas(activos.value, eleccion.elegidos.value, window.location.origin));
 
   return {
@@ -60,6 +53,6 @@ export function usarEtiquetas() {
     formato,
     formatoActual,
     etiquetas,
-    imprimir: () => imprimirConPagina(formatoActual.value),
+    imprimir: () => window.print(),
   };
 }

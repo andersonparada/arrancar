@@ -3,7 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiImpresionDeCheques } from '../../servicios/impresion-de-cheques.api';
 import type { VistaDeImpresion } from '../../servicios/tipos-de-impresion-de-cheques';
-import { usarPapelImpreso } from '../formatos-de-cheque/usar-papel-impreso';
+import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import {
   avisosDeLaVista,
   idsDeLaVista,
