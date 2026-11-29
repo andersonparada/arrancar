@@ -5340,3 +5340,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo asienta las retenciones de saldos iniciales con saldo al corte, y avisa como pendiente las de los ya pagados; (3) lo
   anterior al inicio registrado tarde se contabiliza con fecha = inicio cuando la apertura ya está armada. (2) y (3) son
   decisiones provisionales: confirmar con el contador.
+- 2026-11-29 · Corrección de CT-6 (ronda 2): (1) un módulo sin saldos pero con pendientes (p. ej. Cuentas por pagar con todo
+  pagado al corte y retenciones por practicar) ya no pierde su aviso: queda en la apertura con `lineas` vacías, no arma
+  partida y sale en la vista previa y en la revisión del cierre; (2) al cancelar las aperturas (reapertura de la carga o cambio
+  del inicio) se anulan también las partidas de hechos anteriores al inicio registrados tarde (con fecha = inicio) y esos hechos
+  quedan `anterior_al_inicio`, para no contarlos dos veces al volver a armar con los saldos al corte.

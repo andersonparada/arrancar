@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -7,8 +7,11 @@ import type {
   ConsultasDeApertura,
   LineaDeAperturaDelContador,
   PartidaDelContador,
+  RegistradaTarde,
 } from '../../aplicacion/puertos/puertos-de-apertura.js';
+import type { HechoPorAnotar } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import type { Partida, PartidaId } from '../../dominio/partida.js';
+import { hechos } from './hechos.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
@@ -65,4 +68,32 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
     }
     return encontradas;
   }
+
+  async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: partidas.id, hecho: hechos })
+      .from(partidas)
+      .innerJoin(hechos, and(eq(hechos.empresaId, partidas.empresaId), eq(hechos.eventoId, partidas.hechoEventoId)))
+      .where(
+        and(
+          eq(partidas.tipo, 'automatica'),
+          eq(partidas.estado, 'contabilizada'),
+          eq(partidas.fecha, fechaDeInicio),
+          lt(hechos.fechaDelHecho, fechaDeInicio),
+          eq(hechos.estado, 'contabilizado'),
+        ),
+      )
+      .orderBy(asc(partidas.numero));
+    const encontradas: RegistradaTarde[] = [];
+    for (const { id, hecho } of filas) {
+      const partida = await this.repositorio.buscarParaCambiar(Identificador.desde(id) as PartidaId);
+      if (partida) encontradas.push({ partida, hecho: comoAnteriorAlInicio(hecho) });
+    }
+    return encontradas;
+  }
+}
+
+function comoAnteriorAlInicio(hecho: typeof hechos.$inferSelect): HechoPorAnotar {
+  const { eventoId, nombre, fechaDelHecho } = hecho;
+  return { eventoId, nombre, fechaDelHecho, estado: 'anterior_al_inicio' };
 }

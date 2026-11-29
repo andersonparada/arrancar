@@ -1,6 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { PropositoDeSaldos, SaldosDeAuxiliares } from '../../../core/contratos/contabilidad.contratos.js';
 import type { Partida } from '../../dominio/partida.js';
+import type { HechoPorAnotar } from './puertos-de-hechos.js';
 
 /** Lo que un módulo activo respondió: su clave y sus saldos. */
 export interface SaldosDeUnModulo {
@@ -48,4 +49,15 @@ export interface ConsultasDeApertura {
   lineasDelContador(): Promise<LineaDeAperturaDelContador[]>;
   /** Las aperturas de los módulos contabilizadas, bloqueadas hasta el fin de la transacción. */
   aperturasDeModulos(): Promise<Partida[]>;
+  /**
+   * Las partidas automáticas contabilizadas con la fecha del inicio de hechos cuya fecha real es anterior (registrados
+   * tarde, ya con la apertura armada), con su hecho; bloqueadas hasta el fin de la transacción.
+   */
+  registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]>;
+}
+
+/** Una partida de un hecho anterior al inicio que se contabilizó con la fecha del inicio, y ese hecho. */
+export interface RegistradaTarde {
+  partida: Partida;
+  hecho: HechoPorAnotar;
 }

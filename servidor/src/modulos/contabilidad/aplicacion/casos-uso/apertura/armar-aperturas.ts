@@ -28,7 +28,8 @@ export class ArmarAperturas {
     const { unidadDeTrabajo, hechos, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await hechos.bloquearContabilizacion();
-      const aperturas = await aperturasDeLosModulos(this.dependencias, { operador, fechaDeInicio: inicio.fecha });
+      const todas = await aperturasDeLosModulos(this.dependencias, { operador, fechaDeInicio: inicio.fecha });
+      const aperturas = todas.filter(({ lineas }) => lineas.length > 0);
       for (const apertura of aperturas) await this.armar(operador, { inicio, apertura });
       inicio.marcarIniciada({ en: new Date(), por: operador.usuarioId });
       await inicios.guardar(inicio);

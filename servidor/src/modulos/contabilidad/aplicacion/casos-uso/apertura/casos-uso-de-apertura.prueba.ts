@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { datosDeFactura, eventoRegistrado } from '../../../pruebas/escenario-de-hechos.soporte.js';
 import { AperturaSinEnlace } from '../../../dominio/errores.js';
 import { PeriodoContableCerrado } from '../../../dominio/errores-de-partida.js';
 import {
@@ -141,5 +142,39 @@ describe('cancelar las aperturas de los módulos', () => {
 
     const vigentes = e.aperturasDeModulos().filter((p) => p.instantanea().estado === 'contabilizada');
     expect(vigentes).toHaveLength(2);
+  });
+
+  it('anula lo anterior al inicio registrado tarde y lo deja como anterior al inicio, para no contarlo dos veces', async () => {
+    const inicio = await e.inicio();
+    await e.armar.ejecutar(operador, inicio);
+    const evento = eventoRegistrado(
+      'libro-de-compras.documento_registrado',
+      datosDeFactura({ fechaDeEfecto: '2025-12-31' }),
+      2,
+    );
+    await e.avisar(evento);
+    expect(e.partidasAutomaticas()[0]!.instantanea()).toMatchObject({ fecha: '2026-01-01', estado: 'contabilizada' });
+
+    await e.cancelar.ejecutar(operador, { inicio, motivo: 'Se reabrió la carga' });
+
+    expect(e.partidasAutomaticas()[0]!.instantanea().estado).toBe('anulada');
+    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'anterior_al_inicio', fechaDelHecho: '2025-12-31' });
+    expect(e.auditoria.acciones()).toHaveLength(3);
+  });
+
+  it('no toca lo registrado a tiempo, con fecha del inicio o posterior', async () => {
+    const inicio = await e.inicio();
+    await e.armar.ejecutar(operador, inicio);
+    const evento = eventoRegistrado(
+      'libro-de-compras.documento_registrado',
+      datosDeFactura({ fechaDeEfecto: '2026-01-01' }),
+      2,
+    );
+    await e.avisar(evento);
+
+    await e.cancelar.ejecutar(operador, { inicio, motivo: 'x' });
+
+    expect(e.partidasAutomaticas()[0]!.instantanea().estado).toBe('contabilizada');
+    expect(e.hechos.de(evento.id)?.estado).toBe('contabilizado');
   });
 });

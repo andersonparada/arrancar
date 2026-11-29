@@ -58,12 +58,12 @@ function lineaDeLaPuente(netoCentavos: number): LineaDeApertura {
 }
 
 /**
- * La apertura de un módulo a partir de su respuesta; `null` si no trae saldos distintos de cero (no hay partida que
- * armar). Los saldos en cero se descartan; la puente lleva la diferencia, que casi siempre es el neto de todas.
+ * La apertura de un módulo a partir de su respuesta; `null` si no trae saldos distintos de cero ni pendientes. Sin
+ * saldos pero con pendientes queda con `lineas` vacías (no hay partida que armar, pero el aviso no se pierde). Los saldos en cero se descartan; la puente lleva la diferencia, que casi siempre es el neto de todas.
  */
 export function aperturaDeModulo(modulo: string, saldos: SaldosDeAuxiliares): AperturaDeModulo | null {
   const lineas = saldos.lineas.filter(({ montoCentavos }) => montoCentavos !== 0).map(lineaDeSaldo);
-  if (lineas.length === 0) return null;
+  if (lineas.length === 0 && saldos.pendientes.length === 0) return null;
   const neto = saldos.lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
   return {
     modulo,

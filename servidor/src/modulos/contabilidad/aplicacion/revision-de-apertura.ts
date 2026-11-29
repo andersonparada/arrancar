@@ -114,7 +114,7 @@ export function revisionDeLaApertura(datos: DatosDeLaRevisionDeApertura): Revisi
   const { aperturas, cuadre, fechaDeInicio, sinEnlace, fechaDeLaCargaSiDifiere } = datos;
   return {
     nombreDelModulo: 'Contabilidad',
-    resumen: `Apertura contable al ${fechaDeInicio}: ${modulosConSaldos(aperturas.length)}`,
+    resumen: `Apertura contable al ${fechaDeInicio}: ${modulosConSaldos(aperturas.filter(({ lineas }) => lineas.length > 0).length)}`,
     ruta: '/contabilidad/inicio',
     hallazgos: [
       ...hallazgoDeFechaDistinta(fechaDeInicio, fechaDeLaCargaSiDifiere),

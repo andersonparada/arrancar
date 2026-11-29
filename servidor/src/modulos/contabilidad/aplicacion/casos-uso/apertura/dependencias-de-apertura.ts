@@ -23,7 +23,7 @@ export interface DependenciasDeApertura extends Pick<
 
 /**
  * Lo que dicen los módulos activos que había el día anterior al inicio contable (§3.6): una apertura por módulo con
- * saldos distintos de cero, en el orden en que respondieron.
+ * saldos distintos de cero o con pendientes que avisar (sin saldos, con `lineas` vacías), en el orden en que respondieron.
  */
 export async function aperturasDeLosModulos(
   dependencias: Pick<DependenciasDeApertura, 'saldos'>,

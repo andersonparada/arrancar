@@ -5,9 +5,11 @@ import type {
   ConsultasDeApertura,
   LineaDeAperturaDelContador,
   PartidaDelContador,
+  RegistradaTarde,
   SaldosDeLosModulos,
   SaldosDeUnModulo,
 } from '../aplicacion/puertos/puertos-de-apertura.js';
+import type { HechosEnMemoria } from './dobles-de-hechos.js';
 import type { Partida } from '../dominio/partida.js';
 import type { CuentasEnMemoria } from './dobles-de-cuentas.js';
 import type { PartidasEnMemoria } from './dobles-de-partidas.js';
@@ -31,6 +33,7 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
   constructor(
     private readonly partidas: PartidasEnMemoria,
     private readonly cuentas: CuentasEnMemoria,
+    private readonly hechos: HechosEnMemoria,
   ) {}
 
   private delContador(): Partida[] {
@@ -71,6 +74,16 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     return this.partidas.todas().filter((partida) => {
       const { tipo, origenModulo, estado } = partida.instantanea();
       return tipo === 'apertura' && origenModulo !== null && estado === 'contabilizada';
+    });
+  }
+
+  async registradasTarde(fechaDeInicio: string): Promise<RegistradaTarde[]> {
+    return this.partidas.todas().flatMap((partida) => {
+      const { tipo, estado, fecha, hechoEventoId } = partida.instantanea();
+      if (tipo !== 'automatica' || estado !== 'contabilizada' || fecha !== fechaDeInicio) return [];
+      const hecho = hechoEventoId ? this.hechos.de(hechoEventoId) : undefined;
+      if (hecho?.estado !== 'contabilizado' || hecho.fechaDelHecho >= fechaDeInicio) return [];
+      return [{ partida, hecho: { ...hecho, estado: 'anterior_al_inicio' as const } }];
     });
   }
 }

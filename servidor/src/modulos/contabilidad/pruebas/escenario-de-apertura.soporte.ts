@@ -46,7 +46,7 @@ export async function armarEscenarioDeApertura() {
   base.enlaces.enlazar('cuenta_bancaria', base.banco.id);
   base.enlaces.enlazar('puente_de_apertura', puente.id);
   base.enlaces.enlazar('retenciones_de_apertura', retenciones.id);
-  const apertura = new AperturasEnMemoria(base.partidas, base.cuentas);
+  const apertura = new AperturasEnMemoria(base.partidas, base.cuentas, base.hechos);
   const dependencias: DependenciasDeApertura = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria: base.auditoria,

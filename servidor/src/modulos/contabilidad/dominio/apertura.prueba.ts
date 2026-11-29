@@ -52,6 +52,16 @@ describe('apertura de un módulo', () => {
     expect(aperturaDeModulo('bancos', saldos([linea(0), linea(1_000, 'Ahorro')]))!.lineas).toHaveLength(2);
   });
 
+  it('sin saldos pero con pendientes conserva el aviso, sin líneas', () => {
+    const apertura = aperturaDeModulo('cuentas-por-pagar', {
+      ...saldos([]),
+      pendientes: ['Hay Q20.00 de retenciones'],
+    })!;
+
+    expect(apertura.lineas).toEqual([]);
+    expect(apertura.pendientes).toEqual(['Hay Q20.00 de retenciones']);
+  });
+
   it('con deudores y acreedores que se compensan no necesita línea de puente', () => {
     const apertura = aperturaDeModulo('bancos', saldos([linea(1_000), linea(-1_000, 'Sobregiro')]))!;
 

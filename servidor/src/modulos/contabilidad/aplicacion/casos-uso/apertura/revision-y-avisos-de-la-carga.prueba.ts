@@ -127,6 +127,25 @@ describe('revisión del cierre de la carga', () => {
     expect(codigos(revision?.hallazgos)).toContain('inicio_distinto_de_la_carga');
   });
 
+  it('avisa los pendientes de un módulo sin saldos', async () => {
+    e.saldos.respuestas = [
+      {
+        modulo: 'cuentas-por-pagar',
+        saldos: { nombreDelModulo: 'Cuentas por pagar', lineas: [], pendientes: ['Hay Q20.00 de retenciones'] },
+      },
+    ];
+
+    const revision = await e.revisar.ejecutar(operador, CARGA);
+
+    expect(revision?.hallazgos).toContainEqual(
+      expect.objectContaining({
+        codigo: 'apertura_con_pendientes',
+        mensaje: 'Cuentas por pagar: Hay Q20.00 de retenciones',
+      }),
+    );
+    expect(revision?.resumen).toContain('0 módulos con saldos');
+  });
+
   it('no escribe nada', async () => {
     await e.revisar.ejecutar(operador, CARGA);
 
@@ -217,6 +236,23 @@ describe('vista previa de las aperturas', () => {
       haber: '0.00',
     });
     expect(e.saldos.preguntas).toEqual([{ fecha: '2026-06-30', proposito: 'apertura' }]);
+    expect(e.aperturasDeModulos()).toEqual([]);
+  });
+
+  it('un módulo sin saldos pero con pendientes aparece sin líneas y no arma partida', async () => {
+    e.saldos.respuestas = [
+      {
+        modulo: 'cuentas-por-pagar',
+        saldos: { nombreDelModulo: 'Cuentas por pagar', lineas: [], pendientes: ['Hay Q20.00 de retenciones'] },
+      },
+    ];
+
+    const vista = await e.vistaPrevia.ejecutar(operador, '2026-07-01');
+
+    expect(vista.modulos).toEqual([
+      expect.objectContaining({ modulo: 'cuentas-por-pagar', lineas: [], pendientes: ['Hay Q20.00 de retenciones'] }),
+    ]);
+    expect(await e.armar.ejecutar(operador, await e.inicio())).toBe(0);
     expect(e.aperturasDeModulos()).toEqual([]);
   });
 
