@@ -4886,3 +4886,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Corrección de la revisión: al corte las divisiones del mes siguiente no cuentan (ni el activo nuevo), el estado se deduce al corte (no el de hoy)
   y un corte anterior al primer mes cerrado da 422 (`reporte_corte_anterior_al_primer_cierre`); el ISO queda en `null` si diciembre es anterior al primer cierre.
   Segunda corrección de la revisión: la depreciación fiscal del año del cuadro es el total deducible (V-4) y la cuota de los ociosos va aparte como «de la cual»; los bienes de control salen con valor en libros 0 en bodega, existencias y revisión; y el mes de la carga inicial vale como corte (y para el ISO del primer año) cuando es el anterior al primer cierre.
+  Tercera corrección: «En bodega o sin asignar» y el hallazgo `bodega_antigua` cuentan desde que el bien quedó disponible (la fila de alta usa `greatest(fecha, inicio de uso)`), no desde la adquisición.
