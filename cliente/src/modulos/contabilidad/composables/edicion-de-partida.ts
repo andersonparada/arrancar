@@ -113,7 +113,7 @@ export function datosDePartida(formulario: PartidaEnFormulario): DatosDePartida 
   return {
     tipo: formulario.tipo,
     fecha: formulario.fecha,
-    periodo13: formulario.periodo13,
+    periodo13: formulario.periodo13 && admitePeriodo13(formulario.tipo, formulario.fecha),
     glosa: formulario.glosa.trim(),
     referenciaDeRespaldo: textoONulo(formulario.referenciaDeRespaldo),
     lineas: formulario.lineas.filter((linea) => !lineaEnBlanco(linea)).map(lineaParaLaApi),
@@ -157,6 +157,12 @@ export function conMonto(
 
 /** La fecha en que puede ir al período 13 de cierre: solo el 31 de diciembre. */
 export const esFinDeAnio = (fecha: string): boolean => fecha.slice(5) === '12-31';
+
+const TIPOS_DEL_PERIODO_13: TipoDePartida[] = ['ajuste', 'cierre', 'correccion'];
+
+/** El período 13 solo se ofrece el 31 de diciembre y para los tipos que el servidor acepta ahí. */
+export const admitePeriodo13 = (tipo: TipoDePartida, fecha: string): boolean =>
+  esFinDeAnio(fecha) && TIPOS_DEL_PERIODO_13.includes(tipo);
 
 /** Cuántas líneas con datos tiene el formulario (para el resumen de confirmación). */
 export const lineasConDatos = (formulario: PartidaEnFormulario): number =>

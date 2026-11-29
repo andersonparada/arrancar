@@ -1,5 +1,6 @@
 import type { Cuenta } from '../servicios/cuentas.api';
 import type { LineaDePartida } from '../servicios/partidas.api';
+import { lineaEnBlanco, type LineaEnFormulario } from './edicion-de-partida';
 
 export interface OpcionDeSelector {
   valor: string | null;
@@ -26,9 +27,17 @@ export function opcionesDeTerceros(terceros: { id: string; nombreMostrar: string
   return [{ valor: null, texto: 'Sin tercero' }, ...ordenados.map((t) => ({ valor: t.id, texto: t.nombreMostrar }))];
 }
 
-/** Los mensajes del servidor que son de las líneas, para mostrarlos juntos arriba del cuadre. */
-export function erroresDeLineas(errores: Record<string, string>): string[] {
+/**
+ * Los mensajes del servidor que son de las líneas, cada uno con el número de la fila en pantalla. El servidor cuenta
+ * solo las líneas con datos (los renglones en blanco no se envían), así que su índice se traduce a la fila real.
+ */
+export function erroresDeLineas(errores: Record<string, string>, lineas: LineaEnFormulario[]): string[] {
+  const filas = lineas.map((linea, indice) => ({ linea, fila: indice + 1 })).filter((f) => !lineaEnBlanco(f.linea));
   return Object.entries(errores)
     .filter(([campo]) => campo.startsWith('lineas'))
-    .map(([, mensaje]) => mensaje);
+    .map(([campo, mensaje]) => {
+      const indice = /^lineas\.(\d+)/.exec(campo)?.[1];
+      const fila = indice === undefined ? undefined : filas[Number(indice)]?.fila;
+      return fila === undefined ? mensaje : `Línea ${fila}: ${mensaje}`;
+    });
 }

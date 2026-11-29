@@ -113,3 +113,12 @@ describe('fechas', () => {
     expect(hoyEnTexto(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
 });
+
+describe('período 13', () => {
+  it('no se envía si la fecha ya no es 31 de diciembre ni para tipos que no lo admiten', () => {
+    const base = { ...partidaNueva('2026-12-31'), tipo: 'cierre' as const, periodo13: true, glosa: 'x' };
+    expect(datosDePartida(base).periodo13).toBe(true);
+    expect(datosDePartida({ ...base, fecha: '2026-12-30' }).periodo13).toBe(false);
+    expect(datosDePartida({ ...base, tipo: 'diario' }).periodo13).toBe(false);
+  });
+});

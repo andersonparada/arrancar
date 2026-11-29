@@ -1,37 +1,14 @@
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { alDejarDeEscribir } from '@/modulos/core/composables/al-dejar-de-escribir';
-import { apiPartidas, type PartidaEnLista } from '../servicios/partidas.api';
-import { consultaDePartidas, filtrosVacios, rangoInvertido, type FiltrosEnPantalla } from './filtros-de-partidas';
-
-/** Trae páginas de partidas: la primera reemplaza lo que se ve y las siguientes se agregan. */
-function usarPaginas() {
-  const avisos = usarAvisos();
-  const partidas = ref<PartidaEnLista[]>([]);
-  const total = ref(0);
-  const cargando = ref(true);
-  const fallo = ref(false);
-
-  async function traer(filtros: FiltrosEnPantalla, pagina: number): Promise<void> {
-    cargando.value = true;
-    fallo.value = false;
-    try {
-      const resultado = await apiPartidas.listar(consultaDePartidas(filtros, pagina));
-      partidas.value = pagina === 1 ? resultado.elementos : [...partidas.value, ...resultado.elementos];
-      total.value = resultado.total;
-    } catch (error) {
-      fallo.value = true;
-      avisos.error(error instanceof Error ? error.message : 'No se pudieron traer las partidas.');
-    } finally {
-      cargando.value = false;
-    }
-  }
-  return { partidas, total, cargando, fallo, traer };
-}
+import { apiPartidas } from '../servicios/partidas.api';
+import { filtrosVacios, rangoInvertido } from './filtros-de-partidas';
+import { crearPaginas } from './paginas-de-partidas';
 
 /** La lista de partidas con filtros; «ver más» agrega la página siguiente sin perder lo que ya se ve. */
 export function usarListaDePartidas() {
-  const paginas = usarPaginas();
+  const avisos = usarAvisos();
+  const paginas = crearPaginas((consulta) => apiPartidas.listar(consulta), avisos.error);
   const filtros = reactive(filtrosVacios());
   let pagina = 1;
 

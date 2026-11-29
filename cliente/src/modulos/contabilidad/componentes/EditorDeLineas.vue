@@ -25,7 +25,7 @@ const lineas = defineModel<LineaEnFormulario[]>({ required: true });
       class="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-300"
       role="alert"
     >
-      <li v-for="mensaje in errores" :key="mensaje">{{ mensaje }}</li>
+      <li v-for="(mensaje, orden) in errores" :key="`${orden}-${mensaje}`">{{ mensaje }}</li>
     </ul>
     <ol class="space-y-3">
       <FilaDeLinea

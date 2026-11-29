@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lineaVacia } from './edicion-de-partida';
 import { cuentaDePrueba } from './cuentas-de-prueba';
 import type { LineaDePartida } from '../servicios/partidas.api';
 import { erroresDeLineas, opcionesDeCuentas, opcionesDeTerceros } from './opciones-de-partida';
@@ -28,8 +29,23 @@ describe('opciones de una partida', () => {
     expect(opciones.map((o) => o.texto)).toEqual(['Sin tercero', 'Álamo', 'Zeta']);
   });
 
-  it('separa los errores de las líneas de los demás', () => {
-    const errores = { glosa: 'Falta', 'lineas.0.cuentaId': 'Elija una cuenta.', lineas: 'Escriba al menos una línea.' };
-    expect(erroresDeLineas(errores)).toEqual(['Elija una cuenta.', 'Escriba al menos una línea.']);
+  it('dice de qué fila es cada error, contando solo las líneas con datos', () => {
+    const lineas = [
+      { ...lineaVacia(), cuentaId: 'a', debe: '5' },
+      lineaVacia(),
+      { ...lineaVacia(), debe: '7' },
+      { ...lineaVacia(), debe: '9' },
+    ];
+    const errores = {
+      glosa: 'Falta',
+      'lineas.1.cuentaId': 'Elija una cuenta.',
+      'lineas.2.cuentaId': 'Elija una cuenta.',
+      lineas: 'Escriba al menos una línea.',
+    };
+    expect(erroresDeLineas(errores, lineas)).toEqual([
+      'Línea 3: Elija una cuenta.',
+      'Línea 4: Elija una cuenta.',
+      'Escriba al menos una línea.',
+    ]);
   });
 });

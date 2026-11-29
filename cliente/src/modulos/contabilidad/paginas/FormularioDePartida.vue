@@ -39,11 +39,15 @@ const volver = props.partidaId
     <form v-else class="space-y-4" @submit.prevent="p.guardar('borrador')">
       <TarjetaBase><CamposDePartida v-model="p.formulario.value" :errores="p.errores.value" /></TarjetaBase>
       <EstadoVacio
-        v-if="!p.hayCuentas.value"
+        v-if="p.estadoDeCuentas.value !== 'listas'"
         :icono="TriangleAlert"
-        titulo="No hay cuentas de detalle"
-        descripcion="Cree cuentas de detalle en la nomenclatura para poder escribir partidas."
-      />
+        :titulo="p.avisoDeCuentas.value.titulo"
+        :descripcion="p.avisoDeCuentas.value.descripcion"
+      >
+        <BotonBase v-if="p.estadoDeCuentas.value === 'fallo'" variante="secundario" @click="p.reintentarCuentas">
+          Reintentar
+        </BotonBase>
+      </EstadoVacio>
       <TarjetaBase v-else>
         <EditorDeLineas
           v-model="p.formulario.value.lineas"
@@ -51,7 +55,7 @@ const volver = props.partidaId
           :terceros="p.opcionesDeTercero.value"
           :con-terceros="p.puedeElegirTerceros"
           :pide-tercero="p.pideTercero"
-          :errores="erroresDeLineas(p.errores.value)"
+          :errores="erroresDeLineas(p.errores.value, p.formulario.value.lineas)"
           @agregar="p.agregarLinea"
           @quitar="p.quitarLinea"
         />
