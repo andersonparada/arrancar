@@ -4,6 +4,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDelLibro } from '../../aplicacion/puertos/puertos-del-libro.js';
 import type { DocumentoDelLibro } from '../../dominio/libro/documento-del-libro.js';
+import { documentoCuentaEnReportes } from './documentos-en-reportes.js';
 import { documentos } from './documentos.tablas.js';
 import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
@@ -69,7 +70,7 @@ export class ConsultasDelLibroDrizzle implements ConsultasDelLibro {
       .where(
         and(
           eq(documentos.periodo, periodo),
-          eq(documentos.muestraEnReportesSat, true),
+          documentoCuentaEnReportes(),
           or(eq(documentos.estado, 'vigente'), eq(documentos.causaDeAnulacion, 'fel_anulada_en_la_sat')),
         ),
       )
@@ -86,7 +87,7 @@ export class ConsultasDelLibroDrizzle implements ConsultasDelLibro {
           gte(documentos.periodo, `${periodo.slice(0, 4)}-01-01`),
           lte(documentos.periodo, periodo),
           eq(documentos.estado, 'vigente'),
-          eq(documentos.muestraEnReportesSat, true),
+          documentoCuentaEnReportes(),
           ne(documentos.tipo, 'nota_de_abono'),
           ne(documentos.tipo, 'factura_especial_recibida'),
         ),

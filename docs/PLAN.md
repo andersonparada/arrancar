@@ -5353,3 +5353,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `exento_y_no_afecto` (solo en el total), igual que en el ISR mensual y en `ventasDelAnioHasta`. Pendiente: que
   `contador-guatemala` confirme la regla y si el libro de ingresos del no afiliado (§3.4, RECI) debe llevar los recibos
   (hoy no); y si los otros impuestos merecen una columna aparte (hoy solo suman al total).
+- **2026-11-29 — LV-5, el recibo del no afiliado.** Corrige la exclusión anterior: en una empresa cuyo régimen de IVA
+  copiado al documento es `no_afiliado` el recibo sí entra al libro de ingresos, a las cifras de la declaración
+  (`ingresos`) y a la base del ISR mensual y del límite anual (§3.4, V-4); en los demás regímenes sigue fuera
+  (`documentoCuentaEnReportes`). Se mantiene que el recibo no cuenta en `cantidad_de_operaciones` (pendiente de
+  `contador-guatemala` si en el no afiliado debe contarse).

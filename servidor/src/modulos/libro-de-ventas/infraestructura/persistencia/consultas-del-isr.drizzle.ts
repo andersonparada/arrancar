@@ -4,6 +4,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDelIsr } from '../../aplicacion/puertos/puertos-del-isr.js';
 import type { DocumentoParaElIsr, EstadoDeLaRetencionDeIsr } from '../../dominio/isr-mensual/clasificacion-del-isr.js';
+import { documentoCuentaEnReportes } from './documentos-en-reportes.js';
 import { documentos } from './documentos.tablas.js';
 import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
@@ -57,7 +58,7 @@ export class ConsultasDelIsrDrizzle implements ConsultasDelIsr {
         and(
           eq(documentos.periodo, periodo),
           eq(documentos.estado, 'vigente'),
-          eq(documentos.muestraEnReportesSat, true),
+          documentoCuentaEnReportes(),
           notInArray(documentos.tipo, ['nota_de_abono', 'factura_especial_recibida']),
         ),
       )
