@@ -122,7 +122,7 @@ describe('ajustes y reintegros', () => {
     expect(plan).toMatchObject({ cancelacion: { cancelacion: { forma: 'reversar' } } });
   });
 
-  it('un reintegro por depósito entra al banco y baja el saldo a favor del proveedor; en efectivo, a la caja', () => {
+  it('un reintegro por depósito entra al banco y baja el saldo a favor del proveedor; en efectivo, al efectivo para pagos', () => {
     const reintegro = (efecto: string) =>
       new ReglaDeReintegroRegistrado().planear(
         evento('cuentas-por-pagar.reintegro_registrado', {
@@ -141,7 +141,7 @@ describe('ajustes y reintegros', () => {
       { rol: 'cuenta_bancaria', llave: 'banco-2', cuentaBancariaId: 'banco-2', debe: 8_000 },
       { rol: 'proveedores', haber: 8_000 },
     ]);
-    expect(lineasDe(reintegro('efectivo'))[0]).toMatchObject({ rol: 'caja_chica' });
+    expect(lineasDe(reintegro('efectivo'))[0]).toMatchObject({ rol: 'efectivo_para_pagos' });
   });
 
   it('anular un reintegro sin inverso cancela', () => {

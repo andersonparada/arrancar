@@ -24,6 +24,12 @@ export interface HechoPorAnotar {
 /** La bandeja de hechos de la empresa. La llave `(empresa, evento)` hace idempotente el procesamiento. */
 export interface RepositorioDeHechos {
   /**
+   * Toma el candado de la empresa para contabilizar, hasta que termine la transacción. Va antes de tocar períodos o el
+   * correlativo: con un solo orden de bloqueos, un reproceso y una operación en línea no se esperan en círculo
+   * (interbloqueo). Quien ya lo tiene lo vuelve a tomar sin esperar.
+   */
+  bloquearContabilizacion(): Promise<void>;
+  /**
    * Busca el hecho de un evento tras tomar un candado de la transacción sobre ese evento: dos reprocesos a la vez no
    * lo contabilizan dos veces (el segundo espera, y al leer ya ve el estado que dejó el primero).
    */

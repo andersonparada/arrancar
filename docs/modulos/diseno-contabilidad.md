@@ -783,9 +783,14 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   necesitan `destinoDelFaltante`, que es de CT-0d (migración de Cuentas por pagar y selector del cliente): la regla ya existe
   y un retiro liquidado con faltante queda `con_error: destino_del_faltante_desconocido` hasta entonces; (2)
   `reintegro_registrado` (y `retiro_liquidado`) ya traen `cuentaBancariaId` del depósito y la línea la usa como llave y
-  auxiliar (resuelto después de la revisión); (3) si un evento de alta queda con error y su anulación
-  llega antes de reprocesarlo, la anulación queda `sin_partida` y el reproceso del alta contabiliza un documento ya
-  anulado: al volver a procesar un alta hay que mirar si el origen tiene una baja posterior (a resolver con el cierre, CT-7);
+  auxiliar (resuelto después de la revisión); (3) **resuelto** (revisión de CT-4): si una baja no encuentra partidas vigentes y el registro
+  tiene el alta del mismo origen sin hecho, `pendiente` o `con_error` (desde el inicio), la baja queda `con_error:
+  alta_por_contabilizar` y el reproceso, que va por número, contabiliza el alta y luego la cancela (límite: mira hasta
+  `LIMITE_DE_REPROCESO` eventos pendientes); y **candado por empresa** (`pg_advisory_xact_lock` «contabilizar») al empezar
+  `ProcesarEventos` (solo si trae eventos que Contabilidad contabiliza) y `ReprocesarHechos`, antes de tocar períodos o el
+  correlativo, para que un reproceso y una operación en línea no se interbloqueen; el reintegro en efectivo carga
+  `efectivo_para_pagos` (de Cuentas por pagar) y no `caja_chica` (de un módulo que puede estar apagado y sin fondo que lo
+  explique): **llevarlo al contador** para decidir si prefiere un rol propio de caja o efectivo recibido;
   (4) `documento_registrado` v2 omite `retencionId` y `constanciaNumero` (la constancia nace después y nadie los usa aquí).
 - **CT-0a2 hecho solo para Libro de compras y Cuentas por pagar** (los que Contabilidad contabiliza): publican **dentro** de
   su transacción con `publicadorDeEventos` (`ejecutarYPublicar` en Cuentas por pagar). Terceros y Empresas siguen con el bus
@@ -939,7 +944,7 @@ Cada fila es una estrategia. «R(x)» = la cuenta del rol x con su llave.
 | `retiro_registrado` | R(efectivo_para_pagos) | R(cuenta_bancaria) | `fecha` |
 | `retiro_liquidado` | R(cuenta_bancaria) por lo devuelto; R(cuentas_por_cobrar_a_empleados) o R(perdidas_no_deducibles) por el faltante según `destinoDelFaltante` | R(efectivo_para_pagos) | `fecha` |
 | `retiro_reabierto`, `retiro_anulado` | Cancelar o reversa según `anulacionEnBancos` | | `fecha` |
-| `reintegro_registrado` / `_anulado` | R(cuenta_bancaria) o R(caja_chica) | R(proveedores) | `fecha` |
+| `reintegro_registrado` / `_anulado` | R(cuenta_bancaria) o R(efectivo_para_pagos) | R(proveedores) | `fecha` |
 | `bancos.movimiento_registrado`, crédito con intereses | R(cuenta_bancaria) neto; R(isr_sobre_intereses) por el ISR retenido: es **gasto** de ISR de rentas de capital (la retención del banco es pago definitivo y no se acredita contra el ISR de actividades lucrativas) | R(concepto_bancario) por el bruto (la plantilla lo sugiere en `ingresos_financieros` con tratamiento `renta_de_capital`) [validación 2026-11-19, E-3] | `fecha` |
 | Igual, otros sin origen | Crédito: R(cuenta_bancaria) / R(concepto_bancario) por cada concepto; débito y cheque: al revés. Marcado para Cuentas por pagar: R(pagos_por_aplicar) / R(cuenta_bancaria) | | `fecha` |
 | `bancos.transferencia_registrada` | R(cuenta_bancaria destino) | R(cuenta_bancaria origen) | `fecha` |

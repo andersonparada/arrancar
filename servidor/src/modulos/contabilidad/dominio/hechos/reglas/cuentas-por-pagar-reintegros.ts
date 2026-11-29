@@ -16,13 +16,13 @@ type DatosDelReintegro = EventosDominio['cuentas-por-pagar.reintegro_registrado'
 /** El cobro entra al banco del depósito (con su llave y auxiliar) o, en efectivo, a la caja chica. */
 function lineaDelCobro(datos: DatosDelReintegro): LineaPlanificada {
   const { montoCentavos: debe, cuentaBancariaId } = datos;
-  if (datos.efecto !== 'banco') return { rol: 'caja_chica', debe, haber: 0 };
+  if (datos.efecto !== 'banco') return { rol: 'efectivo_para_pagos', debe, haber: 0 };
   if (!cuentaBancariaId) return { rol: 'cuenta_bancaria', debe, haber: 0 };
   return { rol: 'cuenta_bancaria', llave: cuentaBancariaId, cuentaBancariaId, debe, haber: 0 };
 }
 
 /**
- * El proveedor devolvió saldo a favor de sus notas (un cobro): entra al banco (o, en efectivo, a la caja chica) y baja
+ * El proveedor devolvió saldo a favor de sus notas (un cobro): entra al banco (o, en efectivo, al efectivo para pagos, el mismo rol de donde sale un pago en efectivo; `caja_chica` es de un módulo que puede estar apagado y su cuenta de control no tiene fondo que lo explique) y baja
  * el saldo a favor que la empresa tenía en Proveedores. El depósito va a la cuenta bancaria del evento
  * (un evento viejo sin ella usa el enlace general de `cuenta_bancaria`).
  */

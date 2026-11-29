@@ -3,10 +3,7 @@ import { CorrelativosPostgres } from '../../core/compartido/infraestructura/corr
 import '../../core/contratos/core.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ListarHechos } from '../aplicacion/casos-uso/hechos/consultar-hechos.js';
-import type {
-  DependenciasDeHechos,
-  DependenciasDeReproceso,
-} from '../aplicacion/casos-uso/hechos/dependencias-de-hechos.js';
+import type { DependenciasDeHechos } from '../aplicacion/casos-uso/hechos/dependencias-de-hechos.js';
 import { ProcesarEventos } from '../aplicacion/casos-uso/hechos/procesar-eventos.js';
 import { ReprocesarHechos } from '../aplicacion/casos-uso/hechos/reprocesar-hechos.js';
 import { catalogoDeReglasDeContabilizacion } from '../dominio/hechos/reglas-de-contabilizacion.js';
@@ -46,6 +43,7 @@ function dependenciasDeHechos(): DependenciasDeHechos {
     origenes: new PartidasDeOrigenDrizzle(partidas),
     calendario: new CalendarioContableDrizzle(),
     catalogo: catalogoDeReglasDeContabilizacion(),
+    pendientes: new EventosPorProcesarDrizzle(),
   };
 }
 
@@ -55,7 +53,6 @@ function dependenciasDeHechos(): DependenciasDeHechos {
  */
 export function rutasDeHechos() {
   const base = dependenciasDeHechos();
-  const dependencias: DependenciasDeReproceso = { ...base, pendientes: new EventosPorProcesarDrizzle() };
   const procesar = new ProcesarEventos(base);
   mediador.escuchar('contabilidad', 'core.eventos_registrados', (aviso, operador) =>
     procesar.ejecutar(operador, aviso.eventos),
@@ -63,7 +60,7 @@ export function rutasDeHechos() {
   return rutasHechos(
     new HechosControlador({
       listar: new ListarHechos({ unidadDeTrabajo: base.unidadDeTrabajo, consultas: new ConsultasDeHechosDrizzle() }),
-      reprocesar: new ReprocesarHechos(dependencias),
+      reprocesar: new ReprocesarHechos(base),
     }),
   );
 }

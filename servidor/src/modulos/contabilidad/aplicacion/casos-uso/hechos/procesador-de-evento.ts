@@ -9,6 +9,8 @@ import type {
 } from '../../../dominio/hechos/plan-de-hecho.js';
 import { fechaDeOcurrencia } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
+import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
+import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
 import { CanceladorDePartidas } from './cancelador-de-partidas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { GeneradorDePartida } from './generador-de-partida.js';
@@ -44,8 +46,10 @@ function conError(evento: EventoParaRegla, fecha: string, error: unknown): Hecho
 export class ProcesadorDeEvento {
   private readonly generador: GeneradorDePartida;
   private readonly canceladorDePartidas: CanceladorDePartidas;
+  private readonly altaPendiente: BuscadorDeAltaPendiente;
 
   constructor(private readonly dependencias: DependenciasDeHechos) {
+    this.altaPendiente = new BuscadorDeAltaPendiente(dependencias);
     this.generador = new GeneradorDePartida(dependencias);
     this.canceladorDePartidas = new CanceladorDePartidas(dependencias);
   }
@@ -93,16 +97,18 @@ export class ProcesadorDeEvento {
     if (plan.tipo === 'cancelacion' && !opciones.reproceso)
       await this.canceladorDePartidas.exigirSinVeto(plan.cancelacion);
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));
-    return this.contabilizar(operador, { evento, plan, fecha });
+    return this.contabilizar(operador, { evento, plan, fecha, contexto: opciones.contexto });
   }
 
   private async contabilizar(
     operador: Operador,
-    datos: { evento: EventoParaRegla; plan: PlanDeHecho; fecha: string },
+    datos: { evento: EventoParaRegla; plan: PlanDeHecho; fecha: string; contexto: ContextoDeReglas },
   ): Promise<EstadoDeHecho> {
-    const { evento, plan, fecha } = datos;
+    const { evento, plan, fecha, contexto } = datos;
     try {
-      const estado = await this.dependencias.unidadDeTrabajo.aislar(() => this.hacer(operador, { evento, plan }));
+      const estado = await this.dependencias.unidadDeTrabajo.aislar(() =>
+        this.hacer(operador, { evento, plan, contexto }),
+      );
       await this.dependencias.hechos.resolver(hechoDe(evento, fecha, estado));
       return estado;
     } catch (error) {
@@ -114,9 +120,9 @@ export class ProcesadorDeEvento {
 
   private async hacer(
     operador: Operador,
-    datos: { evento: EventoParaRegla; plan: PlanDeHecho },
+    datos: { evento: EventoParaRegla; plan: PlanDeHecho; contexto: ContextoDeReglas },
   ): Promise<EstadoDeHecho> {
-    const { evento, plan } = datos;
+    const { evento, plan, contexto } = datos;
     if (plan.tipo === 'partida') {
       await this.generador.generar(operador, { eventoId: evento.id, plan: plan.partida });
       return 'contabilizado';
@@ -124,7 +130,10 @@ export class ProcesadorDeEvento {
     if (plan.tipo !== 'cancelacion') return 'sin_partida';
     const causa = { eventoId: evento.id, nombre: evento.nombre };
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
-    return deshechas > 0 ? 'contabilizado' : 'sin_partida';
+    if (deshechas > 0) return 'contabilizado';
+    if (await this.altaPendiente.existe(plan.cancelacion.origen, contexto))
+      throw new AltaPorContabilizar(evento.nombre);
+    return 'sin_partida';
   }
 }
 

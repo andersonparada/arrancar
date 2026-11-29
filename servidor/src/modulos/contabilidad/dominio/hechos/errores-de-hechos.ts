@@ -28,6 +28,23 @@ export class HechoIncompleto extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * Una baja llegó antes de que se contabilizara su alta (sin hecho, pendiente o con error): deshacer ahora no deshace nada
+ * y el reproceso contabilizaría después un documento ya dado de baja. Queda con error y se reprocesa tras el alta.
+ */
+export class AltaPorContabilizar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'alta_por_contabilizar';
+
+  constructor(nombre: string) {
+    super(
+      `El evento ${nombre} cancela un documento cuyo alta aún no se contabiliza; se vuelve a procesar tras el alta.`,
+      {
+        nombre,
+      },
+    );
+  }
+}
+
 /** La liquidación de un retiro con faltante necesita saber si es pérdida o cuenta por cobrar al custodio (CT-0d). */
 export class DestinoDelFaltanteDesconocido extends ReglaDeNegocioInfringida {
   readonly codigo = 'destino_del_faltante_desconocido';

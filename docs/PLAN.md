@@ -5317,3 +5317,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Correcciones de la revisión: E-2 con la emisión real de la factura anterior al inicio; candado por evento contra dos reprocesos
   a la vez; `cuentaBancariaId` en `retiro_liquidado` y `reintegro_registrado`; y anotado en §5.7 el pendiente de la categoría del
   proveedor (la llave sale de la categoría al contabilizar, decidir con el arquitecto y el contador).
+  Segunda revisión de CT-4: candado por empresa («contabilizar») antes de tocar períodos o correlativo, contra el interbloqueo
+  entre un reproceso y una operación en línea; una baja que llega antes que su alta queda `con_error: alta_por_contabilizar`
+  y se reprocesa tras el alta (cierra el pendiente 3 de §5.7); el reintegro en efectivo usa `efectivo_para_pagos` en vez de
+  `caja_chica` (pendiente: el contador decide si hace falta un rol propio).

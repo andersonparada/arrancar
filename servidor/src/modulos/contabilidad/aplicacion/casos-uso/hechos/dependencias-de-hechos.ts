@@ -21,15 +21,12 @@ export interface DependenciasDeHechos extends Pick<
   origenes: PartidasDeOrigen;
   calendario: CalendarioContable;
   catalogo: CatalogoDeReglas;
+  pendientes: EventosPorProcesar;
 }
 
 export interface DependenciasDeConsultaDeHechos {
   unidadDeTrabajo: DependenciasDePartidas['unidadDeTrabajo'];
   consultas: ConsultasDeHechos;
-}
-
-export interface DependenciasDeReproceso extends DependenciasDeHechos {
-  pendientes: EventosPorProcesar;
 }
 
 /** Cuántos eventos revisa un reproceso de una vez; si quedan más, se vuelve a pedir. */

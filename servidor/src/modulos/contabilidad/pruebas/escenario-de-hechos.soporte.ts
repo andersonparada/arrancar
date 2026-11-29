@@ -3,7 +3,7 @@ import type { EventoRegistrado } from '../../core/contratos/core.contratos.js';
 import { CorrelativosEnMemoria, UnidadDeTrabajoEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import { ProcesarEventos } from '../aplicacion/casos-uso/hechos/procesar-eventos.js';
 import { ReprocesarHechos } from '../aplicacion/casos-uso/hechos/reprocesar-hechos.js';
-import type { DependenciasDeReproceso } from '../aplicacion/casos-uso/hechos/dependencias-de-hechos.js';
+import type { DependenciasDeHechos } from '../aplicacion/casos-uso/hechos/dependencias-de-hechos.js';
 import { catalogoDeReglasDeContabilizacion } from '../dominio/hechos/reglas-de-contabilizacion.js';
 import {
   CalendarioEnMemoria,
@@ -52,7 +52,7 @@ export async function armarEscenarioDeHechos() {
   enlaces.enlazar('proveedores', proveedores.id);
   enlaces.enlazar('gasto_por_concepto', gasto.id, 'concepto-1');
   enlaces.enlazar('iva_credito_fiscal', iva.id);
-  const dependencias: DependenciasDeReproceso = {
+  const dependencias: DependenciasDeHechos = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria: base.auditoria,
     correlativos: new CorrelativosEnMemoria(true),

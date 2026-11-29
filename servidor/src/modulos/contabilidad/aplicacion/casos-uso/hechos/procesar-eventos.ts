@@ -19,6 +19,8 @@ export class ProcesarEventos {
   /** @throws PeriodoContableCerrado o PeriodoDefinitivo si el evento cancela algo de un período que ya no se puede tocar. */
   ejecutar(operador: Operador, eventos: readonly EventoRegistrado[]): Promise<void> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      if (!eventos.some(({ nombre }) => this.dependencias.catalogo.de(nombre))) return;
+      await this.dependencias.hechos.bloquearContabilizacion();
       const contexto = await cargarContextoDeReglas(this.dependencias);
       if (!contexto) return;
       for (const evento of eventos) {

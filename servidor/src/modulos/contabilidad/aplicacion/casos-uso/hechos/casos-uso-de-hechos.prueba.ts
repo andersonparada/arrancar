@@ -262,3 +262,56 @@ describe('cancelar y reversar', () => {
     expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'sin_partida' });
   });
 });
+
+describe('una baja que llega antes que su alta', () => {
+  it('queda con error y, al reprocesar, se contabiliza el alta y después se anula', async () => {
+    const alta = registrado();
+    const baja = eliminado('2026-03-20');
+    e.pendientesDelRegistro(alta);
+
+    await e.avisar(baja);
+
+    expect(e.hechos.de(baja.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'alta_por_contabilizar' });
+
+    const resultado = await e.reprocesar();
+
+    expect(resultado).toMatchObject({ revisados: 2, contabilizados: 2, conError: 0 });
+    expect(e.partidasAutomaticas().map((p) => p.estado)).toEqual(['anulada']);
+    expect(e.hechos.de(baja.id)).toMatchObject({ estado: 'contabilizado' });
+  });
+
+  it('un alta con error por un enlace faltante tampoco se contabiliza ya anulada', async () => {
+    e.enlaces.quitar('iva_credito_fiscal');
+    await e.avisar(registrado());
+    const baja = eliminado('2026-03-20');
+
+    await e.avisar(baja);
+
+    expect(e.hechos.de(baja.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'alta_por_contabilizar' });
+    e.enlaces.enlazar('iva_credito_fiscal', e.cuentasDeHechos.iva.id);
+    await e.reprocesar();
+    expect(e.partidasAutomaticas().map((p) => p.estado)).toEqual(['anulada']);
+  });
+
+  it('si el alta es anterior al inicio no hay nada que esperar: la baja queda sin partida', async () => {
+    e.pendientesDelRegistro(registrado({ fechaDeEfecto: '2025-12-31' }));
+    const baja = eliminado('2026-03-20');
+
+    await e.avisar(baja);
+
+    expect(e.hechos.de(baja.id)).toMatchObject({ estado: 'sin_partida' });
+  });
+});
+
+describe('el candado de contabilizar de la empresa', () => {
+  it('se toma al procesar lo que Contabilidad sabe contabilizar y no por eventos ajenos', async () => {
+    await e.avisar(eventoRegistrado('bancos.algo_raro', {}));
+    expect(e.hechos.candados).toHaveLength(0);
+
+    await e.avisar(registrado());
+    expect(e.hechos.candados).toHaveLength(1);
+
+    await e.reprocesar();
+    expect(e.hechos.candados).toHaveLength(2);
+  });
+});
