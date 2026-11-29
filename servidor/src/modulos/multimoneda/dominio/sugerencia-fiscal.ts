@@ -32,6 +32,7 @@ const sugerir = (trato: TratoEnElIsr): SugerenciaFiscal => ({ trato, texto: TEXT
 
 /** La pérdida no realizada solo se deduce si viene de cuentas por cobrar o por pagar (dictamen §1 y §5). */
 function tratoDeLaPerdida(naturaleza: Naturaleza, realizado: boolean): TratoEnElIsr {
+  if (naturaleza === 'conversion') return realizado ? 'a_revisar' : 'no_deducible';
   if (naturaleza === 'cuenta_bancaria') return realizado ? 'a_revisar' : 'no_deducible';
   return 'deducible';
 }

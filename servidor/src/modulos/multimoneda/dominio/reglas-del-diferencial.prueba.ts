@@ -138,7 +138,11 @@ describe('sugerencia fiscal por régimen (dictamen §5)', () => {
   const simplificado = { regimenIva: 'general', regimenIsr: 'opcional_simplificado' };
   const trato = (
     regimen: RegimenDeLaEmpresa | null,
-    hecho: { naturaleza: 'cuenta_bancaria' | 'cuenta_por_pagar'; realizado: boolean; montoCentavos: number },
+    hecho: {
+      naturaleza: 'cuenta_bancaria' | 'cuenta_por_pagar' | 'conversion';
+      realizado: boolean;
+      montoCentavos: number;
+    },
   ) => sugerirTratoFiscal({ ...hecho, regimen })?.trato;
 
   it('la ganancia, realizada o no, es renta bruta en utilidades y en el opcional simplificado', () => {
@@ -157,6 +161,10 @@ describe('sugerencia fiscal por régimen (dictamen §5)', () => {
     expect(trato(utilidades, { naturaleza: 'cuenta_bancaria', realizado: false, montoCentavos: -100 })).toBe(
       'no_deducible',
     );
+  });
+
+  it('la pérdida realizada de una conversión entre cuentas se deja a revisar (compraventa con banco SIB)', () => {
+    expect(trato(utilidades, { naturaleza: 'conversion', realizado: true, montoCentavos: -500 })).toBe('a_revisar');
   });
 
   it('la pérdida realizada de una cuenta bancaria se deja a revisar y la de una deuda se deduce', () => {
