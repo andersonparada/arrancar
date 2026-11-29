@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Cuenta } from '../../../dominio/cuenta.js';
-import { CuentaConEnlaces, CuentaConHijas, CuentaInvalida } from '../../../dominio/errores.js';
+import { CuentaConEnlaces, CuentaConHijas, CuentaConMovimientos, CuentaInvalida } from '../../../dominio/errores.js';
 import { datosDeCuenta } from '../../datos-de-cuenta.js';
 import type { CuentaDto, SolicitudDeCuenta } from '../../dto/cuenta.dto.js';
 import { ubicacionDeCuentaExistente, type DependenciasDeCuentas } from './dependencias-de-cuentas.js';
@@ -11,6 +11,12 @@ import { ubicacionDeCuentaExistente, type DependenciasDeCuentas } from './depend
 interface CambioDeCuenta {
   cuentaId: string;
   solicitud: SolicitudDeCuenta;
+}
+
+/** Naturaleza, tipo o dejar de ser de detalle: lo que decide dónde cae el saldo ya contabilizado. */
+function cambiaLoContable(cuenta: Cuenta, solicitud: SolicitudDeCuenta): boolean {
+  const cambiaNaturaleza = solicitud.naturaleza !== cuenta.instantanea().naturaleza;
+  return solicitud.tipo !== cuenta.tipo || cambiaNaturaleza || (cuenta.esDeDetalle && !solicitud.esDeDetalle);
 }
 
 export class ActualizarCuenta {
@@ -21,6 +27,7 @@ export class ActualizarCuenta {
    * @throws RecursoNoEncontrado si no existe o no es de la empresa.
    * @throws CuentaInvalida si cambia el código o el tipo de una cuenta que ya tiene cuentas inferiores.
    * @throws CuentaConHijas si pasa a ser de detalle teniendo cuentas inferiores.
+   * @throws CuentaConMovimientos si cambia de naturaleza, tipo o detalle teniendo líneas, o se inactiva con saldo.
    * @throws CuentaConEnlaces si está enlazada a un rol y se inactiva o deja de ser de detalle.
    */
   ejecutar(operador: Operador, { cuentaId, solicitud }: CambioDeCuenta): Promise<CuentaDto> {
@@ -31,6 +38,7 @@ export class ActualizarCuenta {
       const anterior = await consultas.obtener(cuentaId);
       await this.exigirHijasCoherentes(cuenta, solicitud);
       await this.exigirSinEnlaces(cuenta, solicitud);
+      await this.exigirSinMovimientos(cuenta, solicitud);
       cuenta.cambiarDatos(datosDeCuenta(solicitud), await ubicacionDeCuentaExistente(this.dependencias, cuenta));
       await repositorio.guardar(cuenta);
       await auditarCambioDeEstado(this.dependencias.auditoria, {
@@ -42,6 +50,18 @@ export class ActualizarCuenta {
       });
       return consultas.obtener(cuentaId);
     });
+  }
+
+  /** Con líneas no cambia lo que decide en qué estado va su saldo; con saldo no se inactiva. */
+  private async exigirSinMovimientos(cuenta: Cuenta, solicitud: SolicitudDeCuenta): Promise<void> {
+    const { repositorio } = this.dependencias;
+    const cambia = cambiaLoContable(cuenta, solicitud);
+    if (cambia && (await repositorio.tieneLineas(cuenta.id)))
+      throw new CuentaConMovimientos(
+        'La cuenta tiene líneas de partidas: no cambia de naturaleza, tipo ni deja de ser de detalle.',
+      );
+    if (cuenta.activo && !solicitud.activo && (await repositorio.tieneSaldo(cuenta.id)))
+      throw new CuentaConMovimientos('La cuenta tiene saldo: llévelo a cero antes de inactivarla.');
   }
 
   /** Una cuenta enlazada a un rol de sistema sigue siendo de detalle y activa. */

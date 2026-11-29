@@ -2,7 +2,10 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeCuentas } from './composicion/cuentas.js';
 import { rutasDeEnlaces } from './composicion/enlaces.js';
+import { rutasDeHechos } from './composicion/hechos.js';
 import { rutasDeInicio } from './composicion/inicio.js';
+import { rutasDePartidas } from './composicion/partidas.js';
+import { configuracionDeContabilidad } from './configuracion.js';
 // generador: importaciones
 
 /**
@@ -20,6 +23,11 @@ export const moduloContabilidad: DefinicionModulo = {
       clave: 'contabilidad.inicio.editar',
       descripcion: 'Iniciar la contabilidad y cambiar su fecha, máscara de códigos y firmantes',
     },
+    {
+      clave: 'contabilidad.inicio.importar',
+      descripcion: 'Importar la partida de apertura desde Excel (y bajar su plantilla)',
+    },
+    { clave: 'contabilidad.inicio.exportar', descripcion: 'Exportar la partida de apertura a Excel' },
     { clave: 'contabilidad.cuentas.ver', descripcion: 'Ver la nomenclatura (cuentas contables)' },
     { clave: 'contabilidad.cuentas.crear', descripcion: 'Registrar cuentas contables' },
     { clave: 'contabilidad.cuentas.editar', descripcion: 'Editar, inactivar y reactivar cuentas contables' },
@@ -33,12 +41,38 @@ export const moduloContabilidad: DefinicionModulo = {
     },
     { clave: 'contabilidad.enlaces.importar', descripcion: 'Importar los enlaces contables desde Excel' },
     { clave: 'contabilidad.enlaces.exportar', descripcion: 'Exportar los enlaces contables a Excel' },
+    { clave: 'contabilidad.partidas.ver', descripcion: 'Ver las partidas contables y su respaldo' },
+    {
+      clave: 'contabilidad.partidas.crear',
+      descripcion:
+        'Escribir partidas manuales en borrador, cambiarlas, eliminarlas, enviarlas a aprobar y adjuntar su respaldo',
+    },
+    { clave: 'contabilidad.partidas.contabilizar', descripcion: 'Contabilizar partidas manuales (darles número)' },
+    { clave: 'contabilidad.partidas.aprobar', descripcion: 'Aprobar o devolver las partidas enviadas a aprobar' },
+    {
+      clave: 'contabilidad.partidas.aprobar-propias',
+      descripcion: 'Aprobar las partidas que la misma persona envió (excepción que se audita)',
+    },
+    { clave: 'contabilidad.partidas.anular', descripcion: 'Anular partidas contabilizadas de un período abierto' },
+    { clave: 'contabilidad.partidas.reversar', descripcion: 'Reversar partidas contabilizadas con otra partida' },
+    {
+      clave: 'contabilidad.partidas.en-cuentas-de-control',
+      descripcion: 'Mover a mano cuentas de control (las que cuadra un auxiliar)',
+    },
+    {
+      clave: 'contabilidad.hechos.ver',
+      descripcion: 'Ver la bandeja de hechos contables (lo que se contabilizó y lo que falló)',
+    },
+    { clave: 'contabilidad.hechos.reprocesar', descripcion: 'Reprocesar los hechos que no se pudieron contabilizar' },
     // generador: permisos
   ],
+  configuracion: configuracionDeContabilidad,
   rutas: rutasDelModulo([
     rutasDeInicio(),
     rutasDeCuentas(),
     rutasDeEnlaces(),
+    rutasDePartidas(),
+    rutasDeHechos(),
     // generador: rutas
   ]),
 };

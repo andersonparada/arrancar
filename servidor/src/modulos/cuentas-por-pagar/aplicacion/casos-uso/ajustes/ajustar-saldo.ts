@@ -1,4 +1,5 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { EFECTO_DE_LA_CAUSA } from '../../../dominio/ajustes.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
@@ -43,14 +44,15 @@ export class AjustarSaldo {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeAjuste): Promise<FichaDelDocumentoPorPagarDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
-      const evento = await this.ajustar(operador, { ...pedido, motivo }, fechaDeInicio);
-      const ficha = await fichaDeLaNota(this.dependencias, operador, { notaId: pedido.notaId, fechaDeInicio });
-      return { evento, ficha };
+    const resultado = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: async () => {
+        const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
+        const evento = await this.ajustar(operador, { ...pedido, motivo }, fechaDeInicio);
+        const ficha = await fichaDeLaNota(this.dependencias, operador, { notaId: pedido.notaId, fechaDeInicio });
+        return { evento, ficha };
+      },
+      eventos: (resultado) => [resultado.evento],
     });
-    await publicadorEventos.publicar([resultado.evento]);
     return resultado.ficha;
   }
 

@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { avisoDeNotaDeAnioAnterior } from '../../../dominio/avisos-de-pagos.js';
 import {
   disponibleDeLaNota,
@@ -62,9 +63,10 @@ export class LigarNotaDeDebito {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeNotaLigada): Promise<PagoDto> {
     const pedidas = pedidoEnCentavos(pedido);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.ligar(operador, pedido, pedidas));
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.ligar(operador, pedido, pedidas),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 

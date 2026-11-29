@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
@@ -64,11 +65,10 @@ export class AnularPago {
    */
   async ejecutar(operador: Operador, pedido: PeticionParaAnularPago): Promise<PagoDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.anular(operador, { ...pedido, motivo }),
-    );
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.anular(operador, { ...pedido, motivo }),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 

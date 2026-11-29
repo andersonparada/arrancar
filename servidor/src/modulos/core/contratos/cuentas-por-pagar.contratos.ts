@@ -195,6 +195,8 @@ declare module '../eventos/bus-eventos.js' {
       devueltoCentavos: number;
       faltanteCentavos: number;
       movimientoDeDevolucionId: string | null;
+      /** La cuenta bancaria del depósito; `null` si no hubo devolución. */
+      cuentaBancariaId: string | null;
     };
     /**
      * Se reabrió un retiro liquidado. `fecha` es la fecha contable de la reversa (la del inverso del depósito; la de la
@@ -232,6 +234,8 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       montoCentavos: number;
       movimientoId: string | null;
+      /** La cuenta bancaria del depósito; `null` en el efectivo. */
+      cuentaBancariaId: string | null;
       efecto: 'banco' | 'efectivo';
       notas: Array<{ documentoId: string; montoCentavos: number; tieneActivoFijo: boolean }>;
     };

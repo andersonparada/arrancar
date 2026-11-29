@@ -35,6 +35,8 @@ export interface DatosDeRetiroLiquidado {
   devueltoCentavos: number;
   faltanteCentavos: number;
   movimientoDeDevolucionId: string | null;
+  /** La cuenta bancaria del depósito; `null` si no hubo devolución. */
+  cuentaBancariaId: string | null;
 }
 
 /** Se liquidó un retiro: lo que sobró se depositó y lo que faltó quedó como faltante. Se publica tras confirmar. */

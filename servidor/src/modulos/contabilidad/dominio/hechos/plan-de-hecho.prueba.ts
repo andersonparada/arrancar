@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { planDesdeElInicio, type ContextoDeReglas, type PlanDeHecho } from './plan-de-hecho.js';
+
+const contexto = (aperturaArmada: boolean): ContextoDeReglas => ({
+  fechaDeInicio: '2026-07-01',
+  aperturaArmada,
+  ejerciciosCerrados: new Set(),
+});
+
+const partida = (fechaDelHecho: string): PlanDeHecho => ({
+  tipo: 'partida',
+  partida: {
+    fechaDelHecho,
+    glosa: 'Factura',
+    origen: { modulo: 'libro-de-compras.documentos', documentoId: 'd' },
+    lineas: [],
+  },
+});
+
+describe('planDesdeElInicio', () => {
+  it('lo de la fecha de inicio en adelante queda igual', () => {
+    const plan = partida('2026-07-01');
+    expect(planDesdeElInicio(plan, contexto(true))).toBe(plan);
+  });
+
+  it('una partida anterior al inicio, con la apertura ya armada, se contabiliza con la fecha de inicio', () => {
+    const plan = planDesdeElInicio(partida('2026-06-20'), contexto(true));
+    expect(plan).toMatchObject({ tipo: 'partida', partida: { fechaDelHecho: '2026-07-01', glosa: 'Factura' } });
+  });
+
+  it('una partida anterior al inicio, sin la apertura armada, queda anterior al inicio (la apertura la recoge)', () => {
+    expect(planDesdeElInicio(partida('2026-06-20'), contexto(false))).toBeNull();
+  });
+
+  it('una cancelación anterior al inicio nunca se contabiliza', () => {
+    const cancelacion: PlanDeHecho = {
+      tipo: 'cancelacion',
+      cancelacion: {
+        fechaDelHecho: '2026-06-20',
+        origen: { modulo: 'm', documentoId: 'd' },
+        cancelacion: { forma: 'cancelar', sinVeto: false },
+        motivo: 'x',
+      },
+    };
+    expect(planDesdeElInicio(cancelacion, contexto(true))).toBeNull();
+  });
+});

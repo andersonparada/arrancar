@@ -1,0 +1,45 @@
+import { alias } from 'drizzle-orm/pg-core';
+import { and, asc, eq, isNull, ne, notExists } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { PartidasDeOrigen } from '../../aplicacion/puertos/puertos-de-hechos.js';
+import type { OrigenDePartida } from '../../dominio/hechos/plan-de-hecho.js';
+import type { Partida, PartidaId } from '../../dominio/partida.js';
+import { Identificador } from '../../../core/compartido/dominio/identificador.js';
+import { partidas } from './partidas.tablas.js';
+import { RepositorioPartidasDrizzle } from './repositorio-partidas.drizzle.js';
+
+/** La tabla tiene seguridad por empresa (RLS): solo se ven las partidas de la empresa activa. */
+export class PartidasDeOrigenDrizzle implements PartidasDeOrigen {
+  constructor(private readonly repositorio = new RepositorioPartidasDrizzle()) {}
+
+  async vigentesDe(origen: OrigenDePartida): Promise<Partida[]> {
+    const encontradas: Partida[] = [];
+    for (const id of await this.idsVigentes(origen)) {
+      const partida = await this.repositorio.buscarParaCambiar(Identificador.desde(id) as PartidaId);
+      if (partida) encontradas.push(partida);
+    }
+    return encontradas;
+  }
+
+  private async idsVigentes(origen: OrigenDePartida): Promise<string[]> {
+    const reversa = alias(partidas, 'reversa');
+    const sinReversa = transaccionEnCurso()
+      .select({ uno: reversa.id })
+      .from(reversa)
+      .where(and(eq(reversa.reversaDeId, partidas.id), ne(reversa.estado, 'anulada')));
+    const filas = await transaccionEnCurso()
+      .select({ id: partidas.id })
+      .from(partidas)
+      .where(
+        and(
+          eq(partidas.origenModulo, origen.modulo),
+          eq(partidas.origenDocumentoId, origen.documentoId),
+          eq(partidas.estado, 'contabilizada'),
+          isNull(partidas.reversaDeId),
+          notExists(sinReversa),
+        ),
+      )
+      .orderBy(asc(partidas.fecha), asc(partidas.numero));
+    return filas.map(({ id }) => id);
+  }
+}
