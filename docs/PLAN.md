@@ -5293,3 +5293,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   disputas abiertas con el período límite vencido; CC-R1/CC-R3 traen `porResolver` por grupo y total, y la situación y la
   columna «Documento anulado por el emisor» (Excel) por fila. Si el libro bloquea el período declarado al anular con causa
   `fel_anulada_por_el_emisor`, el rechazo `periodo_declarado` explica cómo seguir (reabrir, anular, rectificar).
+- **2026-11-29 — CC-13c (Caja chica, cliente): lo que faltaba de «por resolver».** Los reportes CC-R1 y CC-R3 muestran por fila la
+  situación de la factura anulada por el emisor, por fondo cuántos esperan resolverse y una cifra en el resumen; la ficha del fondo
+  suma las disputas con el plazo vencido; los avisos emergentes iguales a uno que sigue a la vista no se repiten (un fondo sin acceso
+  ya no lanza cinco). Ya estaban desde CC-13b: seguimiento y motivo en la ficha, resolver, reemplazar y disputa, «Anular vale»
+  oculto en el vale de un provisional, el aviso del tope mayor que el fondo y el faltante rotulado con arqueo y destino. Sin
+  hacer, por falta de dato del servidor: el motivo del faltante en la hoja de reposición (el comprobante no lo trae) y saber si un
+  vale provisional tiene comprobantes para ocultar «Anular» (hoy lo valida el servidor).
