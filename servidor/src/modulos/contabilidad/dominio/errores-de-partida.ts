@@ -24,6 +24,15 @@ export class FechaFutura extends DatoInvalido {
   }
 }
 
+/** Antes del inicio de la contabilidad no se escribe a mano: eso lo resume la apertura. */
+export class FechaAnteriorAlInicio extends DatoInvalido {
+  readonly codigo = 'fecha_anterior_al_inicio';
+
+  constructor(inicio: string) {
+    super(`La fecha no puede ser anterior al inicio de la contabilidad (${inicio}).`);
+  }
+}
+
 /** La reversa no puede quedar antes de la partida que corrige. */
 export class FechaAnteriorALaOriginal extends DatoInvalido {
   readonly codigo = 'fecha_anterior_a_la_original';
@@ -102,5 +111,14 @@ export class EstadoDePartidaInvalido extends ReglaDeNegocioInfringida {
 
   constructor(accion: string, estado: string) {
     super(`No se puede ${accion} una partida en estado «${estado}».`, { estado });
+  }
+}
+
+/** Una partida automática la cancela o la reversa el hecho que la originó, no una persona desde el Diario. */
+export class PartidaAutomaticaNoSeCambiaAMano extends ReglaDeNegocioInfringida {
+  readonly codigo = 'partida_automatica_no_se_cambia_a_mano';
+
+  constructor() {
+    super('Una partida automática la cancela o la reversa el hecho que la originó, no se anula ni se reversa a mano.');
   }
 }

@@ -5287,3 +5287,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 
   Contabilizar y aprobar vuelven a revisar las líneas con el estado actual de las cuentas (auxiliares, cuentas de
   control con permiso) y recalculan `es_conciliatoria`; la reversa copia el valor de la original.
+
+  Carreras con las cuentas y el inicio: las cuentas de las líneas se leen con `for share` (por id) al crear, editar,
+  contabilizar, aprobar y reversar; contabilizar y aprobar leen el inicio con bloqueo compartido y revisan de nuevo la
+  fecha (no anterior al inicio; la apertura, en el inicio). Una partida manual no lleva fecha anterior al inicio ni la
+  reversa (`fecha_anterior_al_inicio`, 400); si el contador permite lo contrario, se decide en §5.5 del diseño.
+
+- **2026-11-29 — CT-3: anular y reversar piden `en-cuentas-de-control`.** `AnularPartida` y `ReversarPartida` reciben los
+  permisos de quien opera y, si alguna línea cae en una cuenta de control (con el estado actual de las cuentas), exigen
+  `contabilidad.partidas.en-cuentas-de-control` (`cuenta_de_control_sin_permiso`). Las partidas de tipo `automatica` se
+  rechazan en ambas (`partida_automatica_no_se_cambia_a_mano`, 422): las cancela o reversa su hecho (CT-4). La reversa
+  no revisa auxiliares nuevos de las cuentas (copia las líneas de la original). Pruebas de casos de uso y de API.
