@@ -33,6 +33,17 @@ export class PagoSustitutoConOrigen extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Una nota marcada para Cuentas por pagar ya la va a registrar ese módulo: ligarla también duplicaría el registro. */
+export class PagoSustitutoMarcado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pago_sustituto_marcado';
+
+  constructor() {
+    super(
+      'Esta nota está marcada para Cuentas por pagar y ese módulo la contabiliza. Desmárquela antes de usarla como pago sustituto.',
+    );
+  }
+}
+
 /** El pago ligado es de un solo cheque: su monto debe ser exactamente el del cheque. */
 export class MontoDistintoDelCheque extends ReglaDeNegocioInfringida {
   readonly codigo = 'monto_distinto_del_cheque';

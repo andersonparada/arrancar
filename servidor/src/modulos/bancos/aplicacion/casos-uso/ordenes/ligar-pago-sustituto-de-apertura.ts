@@ -7,10 +7,11 @@ import type { AvisoDeBancos } from '../../../../core/contratos/bancos.contratos.
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { aCentavos, deCentavos } from '../../../dominio/centavos.js';
 import { nombreDelModulo } from '../../../dominio/conceptos-reservados.js';
-import { PagoSustitutoNoLigable } from '../../../dominio/errores-de-cheque-de-apertura.js';
+import { PagoSustitutoMarcado, PagoSustitutoNoLigable } from '../../../dominio/errores-de-cheque-de-apertura.js';
 import { ModuloDeOrigenInactivo } from '../../../dominio/errores-de-origen.js';
 import { avisoDeMontoDistintoDelPagoSustituto } from '../../avisos-de-cheque-de-apertura.js';
 import type { ConceptosDeMovimientos } from '../../conceptos-de-movimientos.js';
+import type { DesgloseDeMovimientos } from '../../desglose-de-movimientos.js';
 import type { MovimientoDto } from '../../dto/movimiento.dto.js';
 import type { CargaInicial } from '../../puertos/carga-inicial.js';
 import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.js';
@@ -24,6 +25,7 @@ export interface DependenciasDeLigarPagoSustituto {
   consultas: ConsultasMovimientos;
   repositorio: RepositorioMovimientos;
   conceptos: ConceptosDeMovimientos;
+  desglose: DesgloseDeMovimientos;
   auditoria: Auditoria;
   modulosDeOrigen: ModulosDeOrigen;
   cargaInicial: CargaInicial;
@@ -42,6 +44,7 @@ export class LigarPagoSustitutoDeApertura {
    * @throws RecursoNoEncontrado si el movimiento no existe.
    * @throws ModuloDeOrigenInactivo si el módulo que lo pide está apagado.
    * @throws PagoSustitutoConOrigen si el movimiento ya tiene origen.
+   * @throws PagoSustitutoMarcado si es una nota marcada para Cuentas por pagar.
    * @throws PagoSustitutoNoLigable si no es un débito vigente, posterior al corte y fuera de la carga inicial.
    */
   ejecutar(operador: Operador, datos: Orden['datos']): Promise<Orden['respuesta']> {
@@ -53,14 +56,16 @@ export class LigarPagoSustitutoDeApertura {
   }
 
   private async ligar(operador: Operador, datos: Orden['datos']): Promise<MovimientoDto> {
-    const { repositorio, consultas, conceptos, auditoria } = this.dependencias;
+    const { repositorio, consultas, conceptos, desglose, auditoria } = this.dependencias;
     const movimiento = await repositorio.bloquear(Identificador.desde(datos.movimientoId));
     if (!movimiento) throw new RecursoNoEncontrado('El movimiento');
     const anterior = await consultas.obtener(datos.movimientoId);
+    if (anterior.marcadaParaModulo) throw new PagoSustitutoMarcado();
     const concepto = await conceptos.deSistema(operador, 'pago_a_proveedor');
     const primerDia = await this.primerDiaPosteriorAlCorte(operador);
     movimiento.ligarPagoSustituto({ origen: datos.origen, conceptoId: concepto.id.valor, primerDia });
     await repositorio.guardar(movimiento);
+    await desglose.quitar(operador, anterior.id);
     const motivo = `Ligado como pago sustituto de la decisión ${datos.origen.documentoId} de ${nombreDelModulo(datos.origen.modulo)}`;
     await auditoria.registrar({
       recurso: 'bancos.cheques',

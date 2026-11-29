@@ -52,6 +52,25 @@ async function notaDeDebito(cambios: { fecha?: string; monto?: string } = {}) {
   return creada.cuerpo.id as string;
 }
 
+/** Deja un reparto viejo en el movimiento, como el de una nota que estuvo marcada. */
+async function ponerDesglose(movimientoId: string): Promise<void> {
+  await comoPropietario(
+    `insert into bancos.desglose_de_movimientos (empresa_id, movimiento_id, concepto_id, monto)
+     select empresa_id, id, concepto_id, monto from bancos.movimientos where id = $1`,
+    [movimientoId],
+  );
+}
+
+const cuantasLineas = async (movimientoId: string): Promise<number> =>
+  Number(
+    (
+      await comoPropietario<{ n: string }>(
+        'select count(*) as n from bancos.desglose_de_movimientos where movimiento_id = $1',
+        [movimientoId],
+      )
+    )[0].n,
+  );
+
 beforeAll(async () => {
   cuenta = await empresaConInicio(entorno, {
     nombre: 'Pagos sustitutos de apertura',
@@ -108,6 +127,18 @@ describe('bancos.ligar_pago_sustituto_de_apertura', () => {
 
     await expect(ligar(movimientoId)).rejects.toMatchObject({ codigo: 'pago_sustituto_con_origen' });
     expect(await auditoriaDe(movimientoId)).toHaveLength(1);
+  });
+
+  it('una nota marcada para Cuentas por pagar se rechaza y nada cambia', async () => {
+    const movimientoId = await notaDeDebito();
+    const marcada = await usuario().post(`/api/bancos/notas/${movimientoId}/marcar`, {});
+    expect(marcada.estado, JSON.stringify(marcada.cuerpo)).toBeLessThan(300);
+
+    const antes = (await auditoriaDe(movimientoId)).length;
+
+    await expect(ligar(movimientoId)).rejects.toMatchObject({ codigo: 'pago_sustituto_marcado' });
+    expect((await movimientoDe(usuario(), movimientoId)).moduloDeOrigen).toBeNull();
+    expect(await auditoriaDe(movimientoId)).toHaveLength(antes);
   });
 
   it('un posfechado de la carga inicial no es pago sustituto', async () => {
@@ -172,6 +203,20 @@ describe('bancos.ligar_pago_sustituto_de_apertura', () => {
 
     expect(eliminado.estado).toBeGreaterThanOrEqual(400);
     expect((await movimientoDe(usuario(), movimientoId)).moduloDeOrigen).toBe('cuentas-por-pagar');
+  });
+});
+
+describe('el reparto viejo del movimiento', () => {
+  it('ligar y desligar quitan el desglose', async () => {
+    const movimientoId = await notaDeDebito();
+    const pedido = nuevoOrigen();
+    await ponerDesglose(movimientoId);
+    await ligar(movimientoId, { origen: pedido });
+    expect(await cuantasLineas(movimientoId)).toBe(0);
+
+    await ponerDesglose(movimientoId);
+    await desligar(movimientoId, pedido);
+    expect(await cuantasLineas(movimientoId)).toBe(0);
   });
 });
 

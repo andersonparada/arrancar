@@ -7,6 +7,7 @@ import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.co
 import { nombreDelModulo } from '../../../dominio/conceptos-reservados.js';
 import { motivoValido } from '../../../dominio/nuevo-movimiento.js';
 import type { ConceptosDeMovimientos } from '../../conceptos-de-movimientos.js';
+import type { DesgloseDeMovimientos } from '../../desglose-de-movimientos.js';
 import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.js';
 import type { RepositorioMovimientos } from '../../puertos/repositorio-movimientos.js';
 
@@ -17,6 +18,7 @@ export interface DependenciasDeDesligarPagoSustituto {
   consultas: ConsultasMovimientos;
   repositorio: RepositorioMovimientos;
   conceptos: ConceptosDeMovimientos;
+  desglose: DesgloseDeMovimientos;
   auditoria: Auditoria;
 }
 
@@ -35,7 +37,7 @@ export class DesligarPagoSustitutoDeApertura {
    */
   ejecutar(operador: Operador, datos: Orden['datos']): Promise<Orden['respuesta']> {
     const motivo = motivoValido(datos.motivo);
-    const { unidadDeTrabajo, repositorio, consultas, conceptos, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, conceptos, desglose, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const movimiento = await repositorio.bloquear(Identificador.desde(datos.movimientoId));
       if (!movimiento) throw new RecursoNoEncontrado('El movimiento');
@@ -43,6 +45,7 @@ export class DesligarPagoSustitutoDeApertura {
       const sinClasificar = await conceptos.deSistema(operador, 'sin_clasificar');
       movimiento.desligarChequeDeApertura(datos.origen, sinClasificar.id.valor);
       await repositorio.guardar(movimiento);
+      await desglose.quitar(operador, anterior.id);
       const rotulo = `Desligado del pago sustituto de la decisión ${datos.origen.documentoId} de ${nombreDelModulo(datos.origen.modulo)}: ${motivo}`;
       await auditoria.registrar({
         recurso: 'bancos.cheques',

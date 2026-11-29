@@ -5292,3 +5292,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   deja `sin_clasificar`, con motivo y auditoría; reusa `desligarDelOrigen`, que ahora acepta también el movimiento sin
   parte de apertura. Pruebas: `ligadura-de-pago-sustituto.prueba.ts` y
   `pruebas-api/bancos-ordenes-pago-sustituto-de-apertura.api.prueba.ts`. Sigue AP-4 (casos de uso de la bandeja).
+- 2026-11-29 · **AP-4b, correcciones de la revisión:** `ligar_pago_sustituto_de_apertura` rechaza con
+  `PagoSustitutoMarcado` (`pago_sustituto_marcado`) una nota marcada para Cuentas por pagar (la marca es el concepto
+  `pago_a_proveedor`, no el origen), para no contabilizar dos veces; ligar y desligar quitan el desglose del movimiento
+  (`desglose.quitar`), como los de cheque de apertura. Sin migración. Pruebas en
+  `pruebas-api/bancos-ordenes-pago-sustituto-de-apertura.api.prueba.ts`.
