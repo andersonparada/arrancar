@@ -5416,3 +5416,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2026-11-29 · Inventarios, cambio de método: al pasar de promedio a PEPS, un costo adicional posterior sobre una entrada anterior
   al cambio ya no pierde el factor que la entrada traía del promedio. El recorrido por tramos guarda ese factor por entrada
   (`factorPrevio` en el reparto) y PEPS y promedio lo multiplican por la fracción restante de la apertura. Pruebas de dominio y de API.
+- **2026-11-29 — INV-13 (Inventarios, servidor): reportes de §13 y autorizaciones del libro.** Migraciones `0020_inv13_autorizaciones_del_libro`
+  (tabla con `check` de folios `1 <= desde <= hasta`) y `0021_inv13_folios_sin_traslape` (exclusión con `btree_gist`, mensaje en
+  `errores-de-postgres.ts`); recurso `autorizaciones-del-libro` generado (sin Excel: se definió en `operacion`; el cliente generado se
+  descartó, es de INV-13c). Permisos nuevos `inventarios.reportes.ver` y `.exportar` y `inventarios.autorizaciones-del-libro.*`.
+  Nueve reportes con una sola forma (`ReporteDto`: encabezado, avisos, columnas, filas con grupo y totales, firmas) en
+  `GET /inventarios/reportes/<reporte>` y `…/exportar` (un Excel de una hoja que sale del mismo DTO): kardex, existencias valuadas
+  (de la foto del cierre si el corte es el último día de un mes cerrado, y si no de los movimientos, con el tránsito interno para quien ve
+  todas), semestral, detalle del Libro de inventarios, por vencer, rotación, consumos por destino, ajustes y faltantes, y cuadre. Sin
+  `costos.ver` el servidor quita las columnas de montos; semestral, libro y cuadre exigen alcance total; los demás respetan la bodega
+  del usuario y lo dicen. Dominio: `CLASE_SAT_POR_TIPO` (V-4; suministros y repuestos en «Sin clase de la SAT», INV-P14 = c) y el corte
+  del semestre. «Mercadería en tránsito» = líneas del libro marcadas como inventario, de facturas vigentes emitidas hasta el corte, sin
+  entrada vigente a esa fecha ni descarte; sale aparte y no suma al total. Pendientes: las columnas definitivas del semestral (INV-P8)
+  y su clasificación final esperan la plantilla de la SAT (revisar con el primer cliente); el activo fijo de los consumos por destino
+  espera INV-AF; la pantalla es INV-13c.

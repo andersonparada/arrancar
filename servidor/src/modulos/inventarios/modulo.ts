@@ -17,8 +17,13 @@ import { rutasDeConteos } from './composicion/conteos.js';
 import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
 import { rutasDeDeterioros } from './composicion/deterioros.js';
 import { permisosDeMetodoDeCosteo } from './permisos-de-metodo-de-costeo.js';
+import { permisosDeConteos } from './permisos-de-conteos.js';
 import { permisosDeDeterioros } from './permisos-de-deterioros.js';
+import { permisosDeAutorizacionesDelLibro } from './permisos-de-autorizaciones-del-libro.js';
+import { permisosDeReportes } from './permisos-de-reportes.js';
+import { rutasDeReportesDeInventarios } from './composicion/reportes.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
+import { rutasDeAutorizacionesDelLibro } from './composicion/autorizaciones-del-libro.js';
 // generador: importaciones
 
 /** Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa Ver `docs/modulos/inventarios.md`. */
@@ -153,18 +158,10 @@ export const moduloInventarios: DefinicionModulo = {
       descripcion: 'Aprobar o rechazar los ajustes de faltantes y sobrantes (aprobar mueve el inventario)',
     },
     { clave: 'inventarios.ajustes.anular', descripcion: 'Anular ajustes de faltantes y sobrantes ya aprobados' },
-    { clave: 'inventarios.conteos.ver', descripcion: 'Ver los conteos de inventario físico y sus actas' },
-    {
-      clave: 'inventarios.conteos.crear',
-      descripcion: 'Abrir un inventario físico de una bodega (puede bloquear sus movimientos mientras se cuenta)',
-    },
-    { clave: 'inventarios.conteos.contar', descripcion: 'Anotar lo contado en un inventario físico en curso' },
-    {
-      clave: 'inventarios.conteos.cerrar',
-      descripcion: 'Cerrar un inventario físico: las diferencias quedan en un ajuste por aprobar',
-    },
-    { clave: 'inventarios.conteos.anular', descripcion: 'Anular un inventario físico en curso' },
+    ...permisosDeConteos,
     ...permisosDeDeterioros,
+    ...permisosDeReportes,
+    ...permisosDeAutorizacionesDelLibro,
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -193,6 +190,8 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeAjustes(),
     rutasDeConteos(),
     rutasDeDeterioros(),
+    rutasDeReportesDeInventarios(),
+    rutasDeAutorizacionesDelLibro(),
     // generador: rutas
   ]),
 };

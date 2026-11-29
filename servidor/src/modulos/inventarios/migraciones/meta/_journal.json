@@ -141,6 +141,20 @@
       "when": 1795588727699,
       "tag": "0019_inv12_deterioro_sin_existencia",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795979725282,
+      "tag": "0020_inv13_autorizaciones_del_libro",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795979728986,
+      "tag": "0021_inv13_folios_sin_traslape",
+      "breakpoints": true
     }
   ]
 }
