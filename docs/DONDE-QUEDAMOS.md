@@ -60,6 +60,18 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**Retomado el 2026-11-29.** Se borraron 1,401 bases de prueba sobrantes (26 GB → 0.26 GB; quedan `arrancar`, `arrancar_pruebas` y las
+`arrancar_pruebas_int_*`). La red de Docker de desarrollo usa la subred fija `172.31.250.0/24`. Workflows en curso (run id para reanudar en la
+misma sesión):
+- `arrancar-reanudar-pausa-24` (`wf_3453e463-0b9`): termina los cinco worktrees con cambios sin commit, revisa con Opus lo corregido y sigue
+  las cadenas: Inventarios (punta INV-9 a 14, INV-10c, INV-12c, luego INV-13 y 13c y la QA), Parcelas (PA-3 a 5, PA-3c, PA-5c), AB-3, AF-10,
+  AF-9c, AFI-6 → AFI-6c, LV-3 → LV-3c y LV-4 a LV-6, CT-3 → CT-4 y CT-3c → CT-6, CC-13 → CC-13c.
+- `arrancar-resoluciones-de-numeracion` (`wf_0ae1aadc-f0b`): diseño §25 de numeración de control sin FEL (sin rango ni vigencia, aclaración
+  del usuario) y serie FEL visible solo al certificar; contador, arquitecto y seguridad.
+- `arrancar-frentes-libres` (`wf_10ed42a1-a3c`): Multimoneda MM-6 y MM-D1 → MM-D2; §24.10 de Ventas y cobros con los dos dictámenes.
+- `arrancar-cp-bandeja-de-apertura` (`wf_89a32924-2cc`): AP-4a → AP-4b → AP-4 con AP-5 y AP-6. Respuestas del usuario del 2026-11-29 a §19 del
+  diseño de aprobaciones: P-1 b, P-2 b, P-3 b con `pago_a_proveedor`, P-4 b, P-5 b.
+
 **Pausa del 2026-11-25 (madrugada), a pedido del usuario.** Se detuvieron los tres workflows. **Nada de lo siguiente está en `main`**; cada paso
 vive en su rama. Al retomar: revisar con Opus lo «corregido después de la última revisión», terminar lo detenido, y unir por cadena en
 `integracion` (cada rama de una cadena contiene la anterior; las pantallas salen de la rama de su paso). Ojo: estos worktrees quedaron con
