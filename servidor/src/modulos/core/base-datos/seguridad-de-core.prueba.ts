@@ -138,7 +138,9 @@ describe('clasificación de las tablas de core', () => {
   it('toda tabla de core está en el mapa de privilegios y el mapa no tiene tablas que no existen', async () => {
     const existentes = (await tablasDeCore()).map((fila) => `core.${fila.tabla}`).sort();
 
-    expect(Object.keys(RESTRICCIONES_DE_PRIVILEGIOS).sort()).toEqual(existentes);
+    const clavesDeCore = Object.keys(RESTRICCIONES_DE_PRIVILEGIOS).filter((clave) => clave.startsWith('core.'));
+
+    expect(clavesDeCore.sort()).toEqual(existentes);
   });
 
   it('toda tabla de módulo del mapa existe en su esquema y ese esquema está completo', async () => {
