@@ -5335,3 +5335,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   módulos no se anulan ni se reversan a mano. Pendiente: lo anterior al inicio registrado tarde (§3.2 contra §3.6, decide el
   contador), pagos por aplicar y efectivo para pagos en las respuestas, y el cierre mensual con `retenciones_de_apertura` con
   saldo (CT-7). Detalle al final de §3.6 del diseño.
+- 2026-11-29 · Corrección de CT-6: (1) el inicio leído con bloqueo exclusivo toma antes el candado de contabilizar de la
+  empresa, igual que quien contabiliza (se evita el interbloqueo 40P01 con un pago); (2) la apertura de Cuentas por pagar
+  solo asienta las retenciones de saldos iniciales con saldo al corte, y avisa como pendiente las de los ya pagados; (3) lo
+  anterior al inicio registrado tarde se contabiliza con fecha = inicio cuando la apertura ya está armada. (2) y (3) son
+  decisiones provisionales: confirmar con el contador.

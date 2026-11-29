@@ -321,9 +321,12 @@ empresa. Dos casos, con el mismo mecanismo:
   agregan su línea; máximo 200 líneas). Si ya hay otra partida de apertura escrita y vigente, no importa
   (`apertura_del_contador_ya_existe`). El borrador puede mover cuentas de control (la ruta ya pide `inicio.importar`); al
   contabilizarla se vuelve a exigir el permiso de cuentas de control.
-- **Pendiente**: (1) **lo anterior al inicio registrado tarde**: se siguió §3.2 (`anterior_al_inicio`, sin partida), pero el saldo al
-  corte de Cuentas por pagar sí cuenta esos documentos, así que una cuadratura posterior mostraría diferencia; decidirlo con el
-  contador (hoy §3.2 y §3.6 se contradicen). (2) **Pagos por aplicar, efectivo para pagos y notas de Bancos para Cuentas por
+- **Pendiente**: (1) **lo anterior al inicio registrado tarde**: resuelto con la regla de §5.x «Antes del inicio» (fecha = inicio
+  si la apertura ya está armada); falta que el contador la confirme. **Retenciones de saldos iniciales ya pagados**: la
+  apertura de Cuentas por pagar solo asienta en `retenciones_de_apertura` las de saldos iniciales que aún tienen saldo al
+  corte; las de los ya pagados salen como `pendiente` de la apertura (no se sabe si se enteraron) y el contador las asienta a
+  mano. Decisión provisional, a confirmar con el contador. **Candados**: quien lee el inicio con bloqueo exclusivo toma antes el
+  candado de contabilizar de la empresa (mismo orden que quien contabiliza), así no hay interbloqueo. (2) **Pagos por aplicar, efectivo para pagos y notas de Bancos para Cuentas por
   pagar** no entran todavía en las respuestas a `saldos_de_auxiliares` (quedan para CT-7 y CT-11); si existieran antes del inicio
   (caso b), la puente los mostraría como diferencia. (3) **«El cierre pide motivo mientras `retenciones_de_apertura` tenga saldo»**
   es del cierre mensual (CT-7): aquí solo queda el saldo en esa cuenta y el rol; se revisa con el mayor al programar CT-7.
@@ -812,9 +815,12 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   cuentas de resultados van a `ajustes_de_ejercicios_anteriores`. Sin esos enlaces, el hecho queda `con_error: falta_enlace`.
 - **Fecha contable**: `max(fecha del hecho, primer día abierto)`; la partida guarda las dos. Los meses que aún no existen
   nacen abiertos. `es_conciliatoria` no se marca en las automáticas (queda para el cierre, CT-7, comparar las dos fechas).
-- **Antes del inicio** (contradicción del diseño, §3.2 contra §3.6): se siguió §3.2: con fecha del hecho anterior al inicio el
-  hecho queda `anterior_al_inicio` y no lleva partida. §3.6 dice que lo registrado tarde con fecha anterior se contabiliza con
-  fecha = inicio. **Pendiente de decidir con el contador al programar CT-6** (la apertura sabe qué ya estaba en los saldos).
+- **Antes del inicio** (§3.2 contra §3.6, resuelto en la corrección de CT-6, **sin dictamen del contador: revisar con él**):
+  con la fecha del hecho anterior al inicio, si las aperturas de los módulos **aún no están armadas** el hecho queda
+  `anterior_al_inicio` sin partida (la apertura lo recoge en los saldos al día anterior); si **ya están armadas**, una
+  partida registrada tarde se contabiliza con fecha contable = fecha de inicio (`ContextoDeReglas.aperturaArmada`,
+  `planDesdeElInicio`; el hecho conserva su fecha real). Así el mayor de Proveedores recibe lo que la apertura no tenía y
+  el saldo al corte del auxiliar cuadra. Las cancelaciones anteriores al inicio no se contabilizan.
 - **Procesar a la vez**: `buscarBloqueando` toma un `pg_advisory_xact_lock` por empresa y evento antes de leer el hecho, así
   dos reprocesos simultáneos no duplican la partida (el segundo ve el estado que dejó el primero).
 - **E-2 y facturas anteriores al inicio**: `documentoAfectado.fechaDeEfecto` es la emisión real de la factura afectada, sin

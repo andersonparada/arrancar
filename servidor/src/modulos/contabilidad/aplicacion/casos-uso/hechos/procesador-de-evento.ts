@@ -7,7 +7,7 @@ import type {
   PlanDeHecho,
   ReglaDeHecho,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import { fechaDeOcurrencia } from '../../../dominio/hechos/plan-de-hecho.js';
+import { fechaDeOcurrencia, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
@@ -90,10 +90,11 @@ export class ProcesadorDeEvento {
     operador: Operador,
     datos: { evento: EventoParaRegla; plan: PlanDeHecho; opciones: OpcionesDeProceso },
   ): Promise<EstadoDeHecho> {
-    const { evento, plan, opciones } = datos;
-    const fecha = fechaDelPlan(plan);
-    if (plan.tipo === 'sin_partida') return this.anotar(hechoDe(evento, fecha, 'sin_partida'));
-    if (fecha < opciones.contexto.fechaDeInicio) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
+    const { evento, opciones } = datos;
+    const fecha = fechaDelPlan(datos.plan);
+    if (datos.plan.tipo === 'sin_partida') return this.anotar(hechoDe(evento, fecha, 'sin_partida'));
+    const plan = planDesdeElInicio(datos.plan, opciones.contexto);
+    if (!plan) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
     if (plan.tipo === 'cancelacion' && !opciones.reproceso)
       await this.canceladorDePartidas.exigirSinVeto(plan.cancelacion);
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));

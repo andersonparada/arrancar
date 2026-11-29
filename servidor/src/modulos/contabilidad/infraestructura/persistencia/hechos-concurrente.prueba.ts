@@ -14,7 +14,9 @@ import { cuentas as cuentasDeSuscriptor } from '../../../core/cuentas/infraestru
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { definicionesModulos } from '../../../indice.js';
+import { inicios } from './inicios.tablas.js';
 import { RepositorioDeHechosDrizzle } from './repositorio-de-hechos.drizzle.js';
+import { RepositorioIniciosDrizzle } from './repositorio-inicios.drizzle.js';
 
 let operador: Operador;
 let otraEmpresa: Operador;
@@ -42,6 +44,9 @@ beforeAll(async () => {
   const base = { cuentaId: suscriptor!.id, usuarioId: usuario!.id, esSuperacceso: false };
   operador = { ...base, empresaId: primera!.id };
   otraEmpresa = { ...base, empresaId: segunda!.id };
+  await bdPropietario
+    .insert(inicios)
+    .values({ empresaId: primera!.id, fecha: '2026-07-01', caso: 'posterior', mascara: '9.99.99.99' });
 });
 
 afterAll(async () => {
@@ -84,5 +89,33 @@ describe('candado de contabilizar de la empresa', () => {
     expect(avisos).toEqual(['primera', 'otra']);
     soltar();
     await primera;
+  });
+});
+
+describe('orden de candados: candado de contabilizar y luego el inicio', () => {
+  it('quien contabiliza y quien cambia el inicio no se esperan en cruz (sin interbloqueo)', async () => {
+    const avisos: string[] = [];
+    let soltar!: () => void;
+    const puerta = new Promise<void>((resolver) => (soltar = resolver));
+    const unidad = dependenciasCompartidas().unidadDeTrabajo;
+    const cambiaElInicio = unidad.ejecutar(operador, async () => {
+      await new RepositorioIniciosDrizzle().obtener('exclusivo');
+      avisos.push('inicio');
+      await puerta;
+      await new RepositorioDeHechosDrizzle().bloquearContabilizacion();
+    });
+    await espera(300);
+    const contabiliza = unidad.ejecutar(operador, async () => {
+      await new RepositorioDeHechosDrizzle().bloquearContabilizacion();
+      await new RepositorioIniciosDrizzle().obtener('compartido');
+      avisos.push('contabiliza');
+    });
+    await espera(500);
+    expect(avisos).toEqual(['inicio']);
+
+    soltar();
+    await Promise.all([cambiaElInicio, contabiliza]);
+
+    expect(avisos).toEqual(['inicio', 'contabiliza']);
   });
 });

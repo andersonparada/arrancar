@@ -1,3 +1,4 @@
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type {
   LineaDeSaldoDeAuxiliar,
@@ -38,6 +39,19 @@ function lineaDeRetenciones(saldos: readonly SaldoDeProveedorParaContabilidad[])
   ];
 }
 
+/** Lo retenido de saldos iniciales ya pagados no se asienta (no se sabe si se enteró): se avisa para que lo revise el contador. */
+function pendienteDeRetencionesPagadas(saldos: readonly SaldoDeProveedorParaContabilidad[]): string[] {
+  const total = saldos.reduce(
+    (suma, { retencionesDeSaldosPagadosCentavos }) => suma + retencionesDeSaldosPagadosCentavos,
+    0,
+  );
+  if (total === 0) return [];
+  return [
+    `Hay Q${deCentavos(total)} de retenciones de saldos iniciales que ya se pagaron antes del inicio y no se incluyeron en la apertura: ` +
+      'si no se enteraron a la SAT, el contador las asienta a mano en Retenciones de apertura.',
+  ];
+}
+
 /**
  * Responde la pregunta `contabilidad.saldos_de_auxiliares` con lo que la empresa debe a sus proveedores al corte
  * (rol `proveedores`, neto de retenciones, por tercero y categoría; acreedor = negativo). Solo para la apertura suma
@@ -61,7 +75,7 @@ export class ResponderSaldosDeAuxiliaresDeCuentasPorPagar {
         ...saldos.filter(({ netoCentavos }) => netoCentavos !== 0).map(lineaDeProveedor),
         ...(proposito === 'apertura' ? lineaDeRetenciones(saldos) : []),
       ],
-      pendientes: [],
+      pendientes: proposito === 'apertura' ? pendienteDeRetencionesPagadas(saldos) : [],
     };
   }
 }

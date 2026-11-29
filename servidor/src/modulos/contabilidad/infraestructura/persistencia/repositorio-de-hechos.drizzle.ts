@@ -12,12 +12,20 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-hechos.js';
 import { hechos } from './hechos.tablas.js';
 
+/**
+ * Candado de contabilizar de la empresa (dura lo que la transacción). Todo el que contabiliza lo toma ANTES de leer el
+ * inicio con bloqueo: el orden es siempre candado y luego inicio, así dos transacciones no se esperan en cruz.
+ */
+export async function tomarCandadoDeContabilizar(): Promise<void> {
+  await transaccionEnCurso().execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`contabilidad.contabilizar:${contextoEnCurso().empresaId}`}, 0))`,
+  );
+}
+
 /** La tabla tiene seguridad por empresa (RLS): solo se ven y se escriben los hechos de la empresa activa. */
 export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
   async bloquearContabilizacion(): Promise<void> {
-    await transaccionEnCurso().execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${`contabilidad.contabilizar:${contextoEnCurso().empresaId}`}, 0))`,
-    );
+    await tomarCandadoDeContabilizar();
   }
 
   async buscarBloqueando(eventoId: string): Promise<HechoGuardado | null> {

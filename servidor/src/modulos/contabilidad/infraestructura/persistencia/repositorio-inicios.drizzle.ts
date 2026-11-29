@@ -4,6 +4,7 @@ import { Identificador } from '../../../core/compartido/dominio/identificador.js
 import type { BloqueoDelInicio, RepositorioInicios } from '../../aplicacion/puertos/repositorio-inicios.js';
 import { InicioContable } from '../../dominio/inicio.js';
 import { inicios } from './inicios.tablas.js';
+import { tomarCandadoDeContabilizar } from './repositorio-de-hechos.drizzle.js';
 import { partidas } from './partidas.tablas.js';
 
 type Fila = typeof inicios.$inferSelect;
@@ -34,6 +35,7 @@ function aFila(inicio: InicioContable): typeof inicios.$inferInsert {
 /** La tabla tiene seguridad por empresa (RLS): solo se ve la fila de la empresa activa. */
 export class RepositorioIniciosDrizzle implements RepositorioInicios {
   async obtener(bloqueo?: BloqueoDelInicio): Promise<InicioContable | null> {
+    if (bloqueo === 'exclusivo') await tomarCandadoDeContabilizar();
     const consulta = transaccionEnCurso().select().from(inicios).limit(1);
     const [fila] = await (bloqueo ? consulta.for(bloqueo === 'exclusivo' ? 'update' : 'share') : consulta);
     return fila ? aEntidad(fila) : null;

@@ -60,6 +60,11 @@ export type PlanDeHecho =
 export interface ContextoDeReglas {
   /** Fecha de inicio de la contabilidad. */
   fechaDeInicio: string;
+  /**
+   * Si las aperturas de los módulos ya están armadas: lo anterior al inicio que se registra después no lo tenían, así que
+   * se contabiliza con fecha = inicio (§3.6); antes de armarlas, la apertura lo recoge sola.
+   */
+  aperturaArmada: boolean;
   /** Los ejercicios cuyo período 13 está cerrado o es definitivo. */
   ejerciciosCerrados: ReadonlySet<number>;
 }
@@ -78,6 +83,22 @@ export interface ReglaDeHecho {
   readonly nombres: readonly string[];
   /** @throws VersionNoSoportada, HechoIncompleto y los demás errores esperados de Contabilidad: el hecho queda con error. */
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho;
+}
+
+/**
+ * El plan que se contabiliza con respecto al inicio: lo de antes del inicio no lleva partida, salvo una partida registrada
+ * tarde cuando la apertura ya está armada, que va con fecha = inicio. `null` si queda `anterior_al_inicio`.
+ */
+export function planDesdeElInicio(plan: PlanDeHecho, contexto: ContextoDeReglas): PlanDeHecho | null {
+  const fecha =
+    plan.tipo === 'partida'
+      ? plan.partida.fechaDelHecho
+      : plan.tipo === 'cancelacion'
+        ? plan.cancelacion.fechaDelHecho
+        : plan.fechaDelHecho;
+  if (fecha >= contexto.fechaDeInicio) return plan;
+  if (plan.tipo !== 'partida' || !contexto.aperturaArmada) return null;
+  return { tipo: 'partida', partida: { ...plan.partida, fechaDelHecho: contexto.fechaDeInicio } };
 }
 
 /** La fecha del día en que ocurrió el evento (para lo que no trae fecha propia). */

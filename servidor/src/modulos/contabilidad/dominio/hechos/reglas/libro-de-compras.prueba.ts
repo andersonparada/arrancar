@@ -10,7 +10,11 @@ import type { ContextoDeReglas, EventoParaRegla, LineaPlanificada, PlanDeHecho }
 import { ReglaDeDocumentoAnulado, ReglaDeDocumentoEliminado } from './libro-de-compras-bajas.js';
 import { ReglaDeDocumentoRegistrado } from './libro-de-compras-registrado.js';
 
-const CONTEXTO: ContextoDeReglas = { fechaDeInicio: '2026-01-01', ejerciciosCerrados: new Set() };
+const CONTEXTO: ContextoDeReglas = {
+  fechaDeInicio: '2026-01-01',
+  aperturaArmada: false,
+  ejerciciosCerrados: new Set(),
+};
 
 const linea = (cambios: Partial<LineaDeDocumentoRegistrado> = {}): LineaDeDocumentoRegistrado => ({
   numero: 1,

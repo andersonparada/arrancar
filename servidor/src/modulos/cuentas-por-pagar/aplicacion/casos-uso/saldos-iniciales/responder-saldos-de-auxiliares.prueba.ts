@@ -12,6 +12,7 @@ const saldo = (datos: Partial<SaldoDeProveedorParaContabilidad>): SaldoDeProveed
   nombre: 'Veterinaria El Sol',
   netoCentavos: 0,
   retencionesPorPracticarCentavos: 0,
+  retencionesDeSaldosPagadosCentavos: 0,
   ...datos,
 });
 
@@ -66,6 +67,16 @@ describe('responder saldos de auxiliares de Cuentas por pagar', () => {
     ]);
     const cuadratura = await responder.ejecutar(operador, { fecha: '2026-12-31', proposito: 'cuadratura' });
     expect(cuadratura.lineas.some(({ rol }) => rol === 'retenciones_de_apertura')).toBe(false);
+  });
+
+  it('las retenciones de saldos iniciales ya pagados no se asientan: se avisan como pendiente (solo en la apertura)', async () => {
+    const { responder } = responderCon([saldo({ netoCentavos: 0, retencionesDeSaldosPagadosCentavos: 5_000 })]);
+    const apertura = await responder.ejecutar(operador, { fecha: '2026-06-30', proposito: 'apertura' });
+    expect(apertura.lineas).toEqual([]);
+    expect(apertura.pendientes).toHaveLength(1);
+    expect(apertura.pendientes[0]).toContain('Q50.00');
+    const cuadratura = await responder.ejecutar(operador, { fecha: '2026-06-30', proposito: 'cuadratura' });
+    expect(cuadratura.pendientes).toEqual([]);
   });
 
   it('sin retenciones no agrega la línea', async () => {

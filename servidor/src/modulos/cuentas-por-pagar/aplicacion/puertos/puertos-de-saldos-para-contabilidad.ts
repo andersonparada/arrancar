@@ -17,7 +17,10 @@ export interface SaldoDeProveedorParaContabilidad {
   nombre: string;
   /** Cargos menos notas con saldo al corte, en centavos; positivo = se le debe. */
   netoCentavos: number;
+  /** Las de los saldos iniciales que aún tienen saldo al corte. */
   retencionesPorPracticarCentavos: number;
+  /** Las de los saldos iniciales ya pagados al corte: no entran en la apertura, solo se avisan (por decidir con el contador). */
+  retencionesDeSaldosPagadosCentavos: number;
 }
 
 /** Los saldos por proveedor para la apertura y las cuadraturas. Corre dentro de la transacción de quien pregunta. */
