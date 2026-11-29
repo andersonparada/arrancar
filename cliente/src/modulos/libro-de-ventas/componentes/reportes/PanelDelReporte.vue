@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { ChartColumn } from 'lucide-vue-next';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TotalesDelReporte from '@/modulos/core/componentes/reportes/TotalesDelReporte.vue';
 import type { TablaDeReporte as Tabla } from '../../composables/reportes/tablas-de-reportes';
 import type { ClaveDeReporte } from '../../servicios/reportes.api';
@@ -9,7 +10,14 @@ import { REPORTES_DISPONIBLES, VENTANA_DE_REPORTES as textos } from '../../texto
 import TablaDeReporte from './TablaDeReporte.vue';
 
 /** El reporte escogido: su explicación cifras y tabla, o un estado vacío útil si el rango no tiene datos. */
-const props = defineProps<{ reporte: ClaveDeReporte; tabla: Tabla | null; cargando: boolean; bloqueado: boolean }>();
+const props = defineProps<{
+  reporte: ClaveDeReporte;
+  tabla: Tabla | null;
+  cargando: boolean;
+  bloqueado: boolean;
+  fallo?: string | null;
+}>();
+defineEmits<{ reintentar: [] }>();
 
 const definicion = computed(() => REPORTES_DISPONIBLES.find((item) => item.clave === props.reporte));
 const vacio = computed(
@@ -30,6 +38,10 @@ const vacio = computed(
   >
     <p class="mb-3 text-sm text-tierra-600 dark:text-tierra-300 print:hidden">{{ definicion?.ayuda }}</p>
     <p v-if="bloqueado" class="text-sm text-tierra-500" role="status">{{ textos.corregir }}</p>
+    <div v-else-if="fallo" class="space-y-2" role="alert">
+      <p class="text-sm text-red-700 dark:text-red-300">{{ fallo }}</p>
+      <BotonBase variante="secundario" @click="$emit('reintentar')">{{ textos.reintentar }}</BotonBase>
+    </div>
     <p v-else-if="!tabla" class="text-sm text-tierra-500" role="status">{{ textos.cargando }}</p>
     <EstadoVacio
       v-else-if="vacio"

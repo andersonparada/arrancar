@@ -28,10 +28,11 @@ async function traer(clave: ClaveDeReporte, consulta: ConsultaDeReporte): Promis
 }
 
 /** Pide el reporte y solo entrega la respuesta si sigue siendo la última petición. */
-function usarTabla() {
+export function usarTabla() {
   const avisos = usarAvisos();
   const tabla = ref<TablaDeReporte | null>(null);
   const cargando = ref(false);
+  const fallo = ref<string | null>(null);
   let ultima = 0;
 
   async function cargar(clave: ClaveDeReporte, consulta: ConsultaDeReporte): Promise<void> {
@@ -40,15 +41,17 @@ function usarTabla() {
     const traido = await traer(clave, consulta);
     if (peticion !== ultima) return;
     tabla.value = traido.tabla ?? null;
+    fallo.value = traido.fallo ?? null;
     if (traido.fallo) avisos.error(traido.fallo);
     cargando.value = false;
   }
   function olvidar(): void {
     ++ultima;
     tabla.value = null;
+    fallo.value = null;
     cargando.value = false;
   }
-  return { tabla, cargando, cargar, olvidar };
+  return { tabla, cargando, fallo, cargar, olvidar };
 }
 
 /** Baja el Excel del reporte a la vista y avisa si falla. */
@@ -72,7 +75,7 @@ function usarDescarga() {
 export function usarReportes() {
   const parametros = reactive(parametrosPorOmision(new Date()));
   const reporte = ref<ClaveDeReporte>('debito-fiscal');
-  const { tabla, cargando, cargar, olvidar } = usarTabla();
+  const { tabla, cargando, fallo, cargar, olvidar } = usarTabla();
   const { descargando, descargar } = usarDescarga();
   const problema = computed(() => problemaDelReporte(parametroDe(reporte.value), parametros));
   const consulta = () => consultaDe(parametroDe(reporte.value), parametros);
@@ -86,7 +89,7 @@ export function usarReportes() {
 
   const hoy = new Date();
   return {
-    ...{ parametros, reporte, problema, tabla, cargando, descargando },
+    ...{ parametros, reporte, problema, tabla, cargando, fallo, descargando, reintentar: actualizar },
     opcionesDeDesde: computed(() => opcionesDeMes(hoy, parametros.desde)),
     opcionesDeHasta: computed(() => opcionesDeMes(hoy, parametros.hasta)),
     opcionesDeAnio: computed(() => opcionesDeAnio(hoy, parametros.anio)),

@@ -13,6 +13,7 @@ export const VENTANA_DE_REPORTES = {
   exportar: 'Exportar a Excel',
   imprimir: 'Imprimir',
   cargando: 'Cargando…',
+  reintentar: 'Reintentar',
   total: 'Total',
   vacioAyuda: 'Registre los documentos en el libro de ventas o escoja otro período.',
   corregir: 'Corrija los datos de arriba para ver el reporte.',

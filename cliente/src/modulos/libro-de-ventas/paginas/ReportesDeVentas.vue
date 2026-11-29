@@ -42,6 +42,8 @@ const imprimir = () => window.print();
       :tabla="vista.tabla.value"
       :cargando="vista.cargando.value"
       :bloqueado="vista.problema.value !== null"
+      :fallo="vista.fallo.value"
+      @reintentar="vista.reintentar()"
     />
   </div>
 </template>
