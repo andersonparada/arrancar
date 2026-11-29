@@ -26,7 +26,10 @@ describe('anular', () => {
   it('conserva el número, guarda quién y por qué y deja la partida en la auditoría', async () => {
     const { id } = await contabilizada();
 
-    const anulada = await e.anular.ejecutar(operador, id, '  Se registró dos veces  ');
+    const anulada = await e.anular.ejecutar(operador, id, {
+      motivo: '  Se registró dos veces  ',
+      permisos: SIN_PERMISOS,
+    });
 
     expect(anulada).toMatchObject({
       estado: 'anulada',
@@ -42,27 +45,37 @@ describe('anular', () => {
 
   it('pide el motivo y solo anula lo contabilizado', async () => {
     const { id } = await contabilizada();
-    await expect(e.anular.ejecutar(operador, id, '   ')).rejects.toBeInstanceOf(PartidaInvalida);
-    await e.anular.ejecutar(operador, id, 'Error');
-    await expect(e.anular.ejecutar(operador, id, 'Otra vez')).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
+    await expect(e.anular.ejecutar(operador, id, { motivo: '   ', permisos: SIN_PERMISOS })).rejects.toBeInstanceOf(
+      PartidaInvalida,
+    );
+    await e.anular.ejecutar(operador, id, { motivo: 'Error', permisos: SIN_PERMISOS });
+    await expect(
+      e.anular.ejecutar(operador, id, { motivo: 'Otra vez', permisos: SIN_PERMISOS }),
+    ).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
 
     const borrador = await e.crear.ejecutar(operador, { solicitud: e.solicitud(), permisos: SIN_PERMISOS });
-    await expect(e.anular.ejecutar(operador, borrador.id, 'No')).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
+    await expect(
+      e.anular.ejecutar(operador, borrador.id, { motivo: 'No', permisos: SIN_PERMISOS }),
+    ).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
   });
 
   it('con el mes cerrado no se anula: se reversa', async () => {
     const { id } = await contabilizada();
     e.periodos.poner(2026, 9, 'cerrado');
 
-    await expect(e.anular.ejecutar(operador, id, 'Error')).rejects.toBeInstanceOf(PeriodoContableCerrado);
+    await expect(e.anular.ejecutar(operador, id, { motivo: 'Error', permisos: SIN_PERMISOS })).rejects.toBeInstanceOf(
+      PeriodoContableCerrado,
+    );
     expect(e.auditoria.entradas).toEqual([]);
   });
 
   it('una partida que ya tiene reversa no se anula', async () => {
     const { id } = await contabilizada();
-    await e.reversar.ejecutar(operador, id, { motivo: 'Corrección' });
+    await e.reversar.ejecutar(operador, id, { motivo: 'Corrección', permisos: SIN_PERMISOS });
 
-    await expect(e.anular.ejecutar(operador, id, 'Error')).rejects.toBeInstanceOf(PartidaYaReversada);
+    await expect(e.anular.ejecutar(operador, id, { motivo: 'Error', permisos: SIN_PERMISOS })).rejects.toBeInstanceOf(
+      PartidaYaReversada,
+    );
   });
 });
 
@@ -70,7 +83,10 @@ describe('reversar', () => {
   it('crea otra partida contabilizada con las líneas invertidas y deja viva la original', async () => {
     const original = await contabilizada();
 
-    const reversa = await e.reversar.ejecutar(operador, original.id, { motivo: 'Monto equivocado' });
+    const reversa = await e.reversar.ejecutar(operador, original.id, {
+      motivo: 'Monto equivocado',
+      permisos: SIN_PERMISOS,
+    });
 
     expect(reversa).toMatchObject({
       estado: 'contabilizada',
@@ -93,26 +109,26 @@ describe('reversar', () => {
 
   it('se reversa una sola vez y solo lo contabilizado', async () => {
     const original = await contabilizada();
-    await e.reversar.ejecutar(operador, original.id, { motivo: 'Una' });
-    await expect(e.reversar.ejecutar(operador, original.id, { motivo: 'Dos' })).rejects.toBeInstanceOf(
-      PartidaYaReversada,
-    );
+    await e.reversar.ejecutar(operador, original.id, { motivo: 'Una', permisos: SIN_PERMISOS });
+    await expect(
+      e.reversar.ejecutar(operador, original.id, { motivo: 'Dos', permisos: SIN_PERMISOS }),
+    ).rejects.toBeInstanceOf(PartidaYaReversada);
 
     const borrador = await e.crear.ejecutar(operador, { solicitud: e.solicitud(), permisos: SIN_PERMISOS });
-    await expect(e.reversar.ejecutar(operador, borrador.id, { motivo: 'No' })).rejects.toBeInstanceOf(
-      EstadoDePartidaInvalido,
-    );
+    await expect(
+      e.reversar.ejecutar(operador, borrador.id, { motivo: 'No', permisos: SIN_PERMISOS }),
+    ).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
   });
 
   it('va en un período abierto: con el del original cerrado cae en la fecha que se pida', async () => {
     const original = await contabilizada();
     e.periodos.poner(2026, 9, 'cerrado');
 
-    await expect(e.reversar.ejecutar(operador, original.id, { motivo: 'Error' })).rejects.toBeInstanceOf(
-      PeriodoContableCerrado,
-    );
+    await expect(
+      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', permisos: SIN_PERMISOS }),
+    ).rejects.toBeInstanceOf(PeriodoContableCerrado);
     e.reloj.fecha = '2026-10-05';
-    const reversa = await e.reversar.ejecutar(operador, original.id, { motivo: 'Error' });
+    const reversa = await e.reversar.ejecutar(operador, original.id, { motivo: 'Error', permisos: SIN_PERMISOS });
     expect(reversa).toMatchObject({ fecha: '2026-10-05', mes: 10 });
   });
 
@@ -120,15 +136,17 @@ describe('reversar', () => {
     const original = await contabilizada();
 
     await expect(
-      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-01-15' }),
+      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-01-15', permisos: SIN_PERMISOS }),
     ).rejects.toBeInstanceOf(FechaAnteriorALaOriginal);
   });
 
   it('pide el motivo y no admite fecha futura', async () => {
     const original = await contabilizada();
-    await expect(e.reversar.ejecutar(operador, original.id, { motivo: ' ' })).rejects.toBeInstanceOf(PartidaInvalida);
     await expect(
-      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-10-01' }),
+      e.reversar.ejecutar(operador, original.id, { motivo: ' ', permisos: SIN_PERMISOS }),
+    ).rejects.toBeInstanceOf(PartidaInvalida);
+    await expect(
+      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-10-01', permisos: SIN_PERMISOS }),
     ).rejects.toBeInstanceOf(FechaFutura);
   });
 });
@@ -150,7 +168,7 @@ describe('el inicio de la contabilidad', () => {
     await moverInicioA('2026-09-20');
 
     await expect(
-      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-09-16' }),
+      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-09-16', permisos: SIN_PERMISOS }),
     ).rejects.toBeInstanceOf(FechaAnteriorAlInicio);
   });
 

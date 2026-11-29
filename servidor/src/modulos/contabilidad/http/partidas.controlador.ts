@@ -90,10 +90,16 @@ export class PartidasControlador {
     this.casosDeUso.contabilizar.ejecutar(operadorDe(solicitud), solicitud.params.partidaId, permisosDe(solicitud));
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsDePartida; Body: AnulacionDePartidaSolicitada }>) =>
-    this.casosDeUso.anular.ejecutar(operadorDe(solicitud), solicitud.params.partidaId, solicitud.body.motivo);
+    this.casosDeUso.anular.ejecutar(operadorDe(solicitud), solicitud.params.partidaId, {
+      motivo: solicitud.body.motivo,
+      permisos: permisosDe(solicitud),
+    });
 
   reversar = (solicitud: FastifyRequest<{ Params: ParamsDePartida; Body: ReversaDePartidaSolicitada }>) =>
-    this.casosDeUso.reversar.ejecutar(operadorDe(solicitud), solicitud.params.partidaId, solicitud.body);
+    this.casosDeUso.reversar.ejecutar(operadorDe(solicitud), solicitud.params.partidaId, {
+      ...solicitud.body,
+      permisos: permisosDe(solicitud),
+    });
 
   subirRespaldo = async (solicitud: ConParams) => {
     const { contenido, nombre } = await leerDocumentoDeSolicitud(solicitud);

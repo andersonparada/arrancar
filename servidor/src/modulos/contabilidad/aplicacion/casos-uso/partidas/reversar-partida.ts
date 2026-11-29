@@ -8,7 +8,7 @@ import {
   PartidaYaReversada,
 } from '../../../dominio/errores-de-partida.js';
 import { Partida, type PartidaId } from '../../../dominio/partida.js';
-import type { PartidaDto } from '../../dto/partida.dto.js';
+import type { PartidaDto, PermisosDePartida } from '../../dto/partida.dto.js';
 import { ContabilizadorDePartida, cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
 import { RECURSO_DE_PARTIDAS, type DependenciasDePartidas } from './dependencias-de-partidas.js';
 
@@ -16,6 +16,7 @@ import { RECURSO_DE_PARTIDAS, type DependenciasDePartidas } from './dependencias
 export interface PedidoDeReversa {
   motivo: string;
   fecha?: string | null;
+  permisos: Pick<PermisosDePartida, 'enCuentasDeControl'>;
 }
 
 /**
@@ -33,12 +34,14 @@ export class ReversarPartida {
   /**
    * @returns la partida de la reversa.
    * @throws RecursoNoEncontrado, EstadoDePartidaInvalido si no está contabilizada, PartidaYaReversada, FechaFutura,
-   * FechaAnteriorALaOriginal, PartidaInvalida si falta el motivo, PeriodoContableCerrado, PeriodoDefinitivo.
+   * FechaAnteriorALaOriginal, PartidaInvalida si falta el motivo, PartidaAutomaticaNoSeCambiaAMano,
+   * CuentaDeControlSinPermiso si mueve una cuenta de control sin el permiso, PeriodoContableCerrado, PeriodoDefinitivo.
    */
   ejecutar(operador: Operador, partidaId: string, pedido: PedidoDeReversa): Promise<PartidaDto> {
     const { unidadDeTrabajo, partidas, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const original = await cargarPartidaParaCambiar(this.dependencias, partidaId);
+      await this.contabilizador.exigirPermisoParaCambiar(original, pedido.permisos);
       if (await partidas.tieneReversa(Identificador.desde(partidaId) as PartidaId)) throw new PartidaYaReversada();
       const fecha = await this.fechaDeLaReversa(operador, original.fecha, pedido);
       const anterior = await consultas.obtener(partidaId);
