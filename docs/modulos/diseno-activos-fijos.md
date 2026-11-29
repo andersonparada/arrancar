@@ -1379,9 +1379,11 @@ dos decimales.
   bodega, responsiva) y «por localidad y responsable» muestran el estado de hoy, con todo lo depreciado hasta el último cierre; los dados de
   baja no aparecen.
 - **Cuadro**: valor en libros, valor fiscal por depreciar (base fiscal menos acumulada fiscal) y diferencia temporaria (libros menos
-  fiscal). Con el régimen del cierre del corte en `utilidades` agrega `isr`: depreciación fiscal del año hasta el corte sin la cuota de
-  los ociosos (deducible por omisión, V-4), esa cuota aparte y el activo neto contable de diciembre del año anterior (A2), que es `null`
-  si ese mes no está cerrado. Solo cifras: no calcula el impuesto.
+  fiscal). Con el régimen del cierre del corte en `utilidades` agrega `isr`: depreciación fiscal del año hasta el corte (total, deducible
+  por omisión, V-4), de la cual la cuota de los ociosos aparte como riesgo de no deducibilidad, y el activo neto contable de diciembre
+  del año anterior (A2), que es `null` si ese mes no está cerrado; cuenta como cerrado el mes de la carga inicial cuando es el
+  inmediato anterior al primer cierre (el corte de los reportes lo acepta también). Los bienes de control y de terceros salen con
+  valor en libros 0 (no están en el balance), con su costo de referencia. Solo cifras: no calcula el impuesto.
 - **Depreciación del período**: `desde` y `hasta` son meses cerrados (`hasta` no puede pasar del último cerrado); cuotas por activo y mes
   con los dos libros (o uno, con `libro`), totales por clase, localidad y departamento (el centro de costo con que se cerró cada mes) y la
   cuota fiscal de los ociosos en línea aparte.

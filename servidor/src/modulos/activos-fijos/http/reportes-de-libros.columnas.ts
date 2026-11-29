@@ -53,7 +53,7 @@ const cuadro: ExcelDeReporte<CuadroFiscalYContableDto> = {
       ? [
           { descripcion: 'Depreciación fiscal del año (deducible)', cifraDelIsr: isr.depreciacionFiscalDelAnio },
           {
-            descripcion: 'Cuota fiscal de bienes ociosos (riesgo de no deducibilidad, art. 25)',
+            descripcion: 'De la cual: cuota fiscal de bienes ociosos (riesgo de no deducibilidad, art. 25)',
             cifraDelIsr: isr.cuotaFiscalDeBienesOciosos,
           },
           {

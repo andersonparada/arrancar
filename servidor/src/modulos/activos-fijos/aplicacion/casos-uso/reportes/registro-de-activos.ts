@@ -44,7 +44,7 @@ export class RegistroDeActivos {
   ejecutar(operador: Operador, filtro: FiltroDeRegistro): Promise<RegistroDeActivosDto> {
     const { unidadDeTrabajo, cierres, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const corte = await corteDelReporte(cierres, filtro.corte);
+      const corte = await corteDelReporte({ cierres, consultas }, filtro.corte);
       const { corte: _pedido, ...criterios } = filtro;
       const activos = await consultas.activos({ ...criterios, corte, tiposDeRegistro: ['activo'] });
       return {

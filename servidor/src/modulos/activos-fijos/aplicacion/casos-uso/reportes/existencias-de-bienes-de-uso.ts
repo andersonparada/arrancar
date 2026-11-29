@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { cifrasDeLibros } from '../../../dominio/reportes/cifras-de-libros.js';
+import { valorEnLibrosDelBien } from '../../../dominio/reportes/cifras-de-libros.js';
 import { agruparExistencias, type GrupoDeExistencias } from '../../../dominio/reportes/existencias.js';
 import type { TipoDeRegistro } from '../../../dominio/tipos-de-activo.js';
 import type { ExistenciasDeBienesDeUsoDto, GrupoDeExistenciasDto } from '../../dto/reportes-de-bienes-de-uso.dto.js';
@@ -40,7 +40,7 @@ export class ExistenciasDeBienesDeUso {
         corte: null,
       });
       const grupos = agruparExistencias(
-        activos.map((activo) => ({ ...activo, valorEnLibrosCentavos: cifrasDeLibros(activo).valorEnLibrosCentavos })),
+        activos.map((activo) => ({ ...activo, valorEnLibrosCentavos: valorEnLibrosDelBien(activo) })),
       ).filter((grupo) => !soloEnBodega || grupo.enBodega > 0);
       return {
         filas: grupos.map(grupoADto),

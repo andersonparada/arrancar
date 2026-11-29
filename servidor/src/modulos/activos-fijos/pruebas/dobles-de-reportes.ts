@@ -37,6 +37,7 @@ export class ConsultasDeReportesEnMemoria implements ConsultasDeReportes {
   cuotasGuardadas: CuotaParaReporte[] = [];
   movimientosGuardados: MovimientoDeActivo[] = [];
   regimen: string | null = null;
+  mesDeCarga: string | null = null;
   readonly criterios: CriteriosDeActivos[] = [];
 
   async activos(criterios: CriteriosDeActivos): Promise<FilaDeActivoParaReporte[]> {
@@ -54,6 +55,10 @@ export class ConsultasDeReportesEnMemoria implements ConsultasDeReportes {
 
   async regimenDelCierre(): Promise<string | null> {
     return this.regimen;
+  }
+
+  async mesDeLaCargaInicial(): Promise<string | null> {
+    return this.mesDeCarga;
   }
 }
 

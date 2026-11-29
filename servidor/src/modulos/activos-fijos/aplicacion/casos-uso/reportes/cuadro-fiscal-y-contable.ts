@@ -42,7 +42,7 @@ export class CuadroFiscalYContable {
   ejecutar(operador: Operador, filtro: FiltroDelCuadro): Promise<CuadroFiscalYContableDto> {
     const { unidadDeTrabajo, cierres, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const corte = await corteDelReporte(cierres, filtro.corte);
+      const corte = await corteDelReporte({ cierres, consultas }, filtro.corte);
       const anio = filtro.anio ?? Number(corte.periodo.slice(0, 4));
       const activos = await consultas.activos({ corte, tiposDeRegistro: ['activo'] });
       const conIsr = (await consultas.regimenDelCierre(corte.periodo)) === 'utilidades';

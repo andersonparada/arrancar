@@ -13,7 +13,7 @@ export class ActivosTotalmenteDepreciados {
   ejecutar(operador: Operador, filtro: FiltroDeRevision): Promise<RevisionDeActivosDto> {
     const { unidadDeTrabajo, cierres, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const corte = await corteDelReporte(cierres, filtro.corte);
+      const corte = await corteDelReporte({ cierres, consultas }, filtro.corte);
       const activos = await consultas.activos({ corte, estado: 'en_uso', tiposDeRegistro: ['activo'] });
       const agotados = activos.filter((activo) => estaTotalmenteDepreciado(activo, activo.valorResidualCentavos));
       return {

@@ -39,6 +39,27 @@ describe('corte de los reportes', () => {
   });
 });
 
+describe('corte en el mes de la carga inicial', () => {
+  it('se acepta el mes de la carga cuando es el anterior al primer cierre, y no uno más atrás', async () => {
+    const { dependencias, consultas } = armarReportes('2026-09-01', '2026-01-01');
+    consultas.mesDeCarga = '2025-12-01';
+    const registro = new RegistroDeActivos(dependencias);
+
+    expect((await registro.ejecutar(operador, { corte: '2025-12-01' })).corte).toBe('2025-12-01');
+    await expect(registro.ejecutar(operador, { corte: '2025-11-01' })).rejects.toBeInstanceOf(
+      CorteAnteriorAlPrimerCierre,
+    );
+  });
+
+  it('sin carga inicial en ese mes, un corte anterior al primer cierre se rechaza', async () => {
+    const { dependencias } = armarReportes('2026-09-01', '2026-01-01');
+
+    await expect(
+      new RegistroDeActivos(dependencias).ejecutar(operador, { corte: '2025-12-01' }),
+    ).rejects.toBeInstanceOf(CorteAnteriorAlPrimerCierre);
+  });
+});
+
 describe('registro de activos fijos', () => {
   it('da las cifras de los dos libros por activo y los totales por clase y generales', async () => {
     const { dependencias, consultas } = armarReportes();
@@ -143,6 +164,33 @@ describe('cuadro fiscal y contable', () => {
       cierreDelAnioAnterior: '2025-12-01',
     });
     expect(consultas.criterios.at(-1)).toMatchObject({ corte: { periodo: '2025-12-01', ultimoDia: '2025-12-31' } });
+  });
+
+  it('la depreciación fiscal deducible es el total del año y la de los ociosos se muestra aparte, ya incluida', async () => {
+    const { dependencias, consultas } = armarReportes('2026-09-01');
+    consultas.filas = [activoDeReporte()];
+    consultas.regimen = 'utilidades';
+    const cuota = (activoId: string, montoCentavos: number, ocioso: boolean) => ({
+      ...{ activoId, codigo: activoId, descripcion: 'Bien', claseNombre: 'Vehículos' },
+      ...{ periodo: '2026-02-01', libro: 'fiscal' as const, montoCentavos, ocioso },
+      ...{ localidadNombre: null, departamentoNombre: null },
+    });
+    consultas.cuotasGuardadas = [cuota('a1', 1_100_000, false), cuota('a2', 100_000, true)];
+
+    const cuadro = await new CuadroFiscalYContable(dependencias).ejecutar(operador, {});
+
+    expect(cuadro.isr).toMatchObject({ depreciacionFiscalDelAnio: '12000.00', cuotaFiscalDeBienesOciosos: '1000.00' });
+  });
+
+  it('con la carga inicial al cierre del mes anterior al primer cierre, el ISO del primer año sale de los saldos', async () => {
+    const { dependencias, consultas } = armarReportes('2026-09-01', '2026-01-01');
+    consultas.filas = [activoDeReporte()];
+    consultas.regimen = 'utilidades';
+    consultas.mesDeCarga = '2025-12-01';
+
+    const cuadro = await new CuadroFiscalYContable(dependencias).ejecutar(operador, { anio: 2026 });
+
+    expect(cuadro.isr?.activoNetoContableDelAnioAnterior).toBe('212500.00');
   });
 
   it('si diciembre del año anterior no está cerrado, la cifra del ISO queda en blanco', async () => {

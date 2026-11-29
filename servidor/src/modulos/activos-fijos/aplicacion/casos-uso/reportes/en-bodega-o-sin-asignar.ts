@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { cifrasDeLibros } from '../../../dominio/reportes/cifras-de-libros.js';
+import { valorEnLibrosDelBien } from '../../../dominio/reportes/cifras-de-libros.js';
 import { mesesEnBodega, pasaDelAviso } from '../../../dominio/reportes/meses-en-bodega.js';
 import type { EnBodegaODesasignadosDto, FilaDeBodegaDto } from '../../dto/reportes-de-bienes-de-uso.dto.js';
 import type { FilaDeActivoParaReporte } from '../../puertos/consultas-de-reportes.js';
@@ -31,7 +31,7 @@ function filaDeBodega(activo: FilaDeActivoParaReporte, hoy: string, mesesDeAviso
     ...{ tipoDeRegistro: activo.tipoDeRegistro, cantidad: activo.cantidad, enBodega: activo.enBodega },
     ...{ localidadNombre: activo.localidadNombre, responsable: activo.responsable, ocioso: activo.ocioso },
     ...{ desde, mesesEnBodega: meses, pasaDelAviso: pasaDelAviso(meses, mesesDeAviso) },
-    valorEnLibros: deCentavos(cifrasDeLibros(activo).valorEnLibrosCentavos),
+    valorEnLibros: deCentavos(valorEnLibrosDelBien(activo)),
   };
 }
 

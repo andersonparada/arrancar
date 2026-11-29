@@ -91,4 +91,6 @@ export interface ConsultasDeReportes {
   movimientos(periodo: { desde: string; hasta: string }, tipo?: TipoDeMovimiento): Promise<MovimientoDeActivo[]>;
   /** El régimen de ISR con que se cerró el mes, o `null` si el cierre no lo supo. */
   regimenDelCierre(periodo: string): Promise<string | null>;
+  /** El mes (`aaaa-mm-01`) en que se cargaron los saldos iniciales (el de su fecha de corte), o `null` si no hay. */
+  mesDeLaCargaInicial(): Promise<string | null>;
 }

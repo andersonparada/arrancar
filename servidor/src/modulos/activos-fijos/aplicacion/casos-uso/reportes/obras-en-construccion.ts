@@ -12,7 +12,7 @@ export class ObrasEnConstruccion {
   ejecutar(operador: Operador, filtro: FiltroDeRevision): Promise<RevisionDeActivosDto> {
     const { unidadDeTrabajo, cierres, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const corte = await corteDelReporte(cierres, filtro.corte);
+      const corte = await corteDelReporte({ cierres, consultas }, filtro.corte);
       const obras = await consultas.activos({ corte, estado: 'en_construccion', tiposDeRegistro: ['activo'] });
       const filas = obras.map((obra) => filaDeRevision(obra, obra.fechaDeAdquisicion, corte.periodo));
       return { corte: corte.periodo, filas: filas.sort((a, b) => b.mesesDeAntiguedad - a.mesesDeAntiguedad) };

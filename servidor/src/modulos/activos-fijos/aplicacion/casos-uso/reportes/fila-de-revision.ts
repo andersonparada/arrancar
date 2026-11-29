@@ -1,6 +1,6 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { mesesEntre, periodoDe } from '../../../dominio/depreciacion/meses.js';
-import { cifrasDeLibros } from '../../../dominio/reportes/cifras-de-libros.js';
+import { valorEnLibrosDelBien } from '../../../dominio/reportes/cifras-de-libros.js';
 import type { FilaDeRevisionDto } from '../../dto/reportes.dto.js';
 import type { FilaDeActivoParaReporte } from '../../puertos/consultas-de-reportes.js';
 
@@ -15,7 +15,7 @@ export function filaDeRevision(activo: FilaDeActivoParaReporte, desde: string, c
     ...{ activoId: activo.id, codigo: activo.codigo, descripcion: activo.descripcion, claseNombre: activo.claseNombre },
     ...{ fechaDeAdquisicion: activo.fechaDeAdquisicion, fechaDeInicioDeUso: activo.fechaDeInicioDeUso },
     costo: deCentavos(activo.costoCentavos),
-    valorEnLibros: deCentavos(cifrasDeLibros(activo).valorEnLibrosCentavos),
+    valorEnLibros: deCentavos(valorEnLibrosDelBien(activo)),
     mesesDeAntiguedad: Math.max(0, mesesEntre(periodoDe(desde), corte)),
   };
 }

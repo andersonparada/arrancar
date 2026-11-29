@@ -34,6 +34,29 @@ describe('existencias de bienes de uso', () => {
   });
 });
 
+describe('bienes de control con costo', () => {
+  const deControl = () =>
+    sillas({ id: 'c1', codigo: 'AF-0200', costoCentavos: 500_000, enBodega: true, responsable: null });
+
+  it('en bodega o sin asignar muestran el valor en libros en cero: no están en el balance', async () => {
+    const { dependencias, consultas } = armarReportes();
+    consultas.filas = [deControl()];
+
+    const reporte = await new EnBodegaOSinAsignar(dependencias).ejecutar(operador, {});
+
+    expect(reporte.filas[0]).toMatchObject({ codigo: 'AF-0200', valorEnLibros: '0.00' });
+  });
+
+  it('las existencias lo cuentan con costo de referencia y valor en libros en cero', async () => {
+    const { dependencias, consultas } = armarReportes();
+    consultas.filas = [deControl()];
+
+    const existencias = await new ExistenciasDeBienesDeUso(dependencias).ejecutar(operador, {});
+
+    expect(existencias.filas[0]).toMatchObject({ costo: '5000.00', valorEnLibros: '0.00' });
+  });
+});
+
 describe('en bodega o sin asignar', () => {
   it('trae lo que está en bodega o sin responsable, con sus meses, resaltando lo que pasa del aviso', async () => {
     const { dependencias, consultas } = armarReportes();

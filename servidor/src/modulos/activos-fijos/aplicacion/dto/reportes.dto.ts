@@ -49,8 +49,9 @@ export interface FilaDelCuadroDto {
 
 /** Lo que el cuadro dice del ISR sobre las utilidades: solo cifras, el reporte no calcula el impuesto (A2). */
 export interface IsrDelCuadroDto {
-  /** La depreciación fiscal del año sin la cuota de los bienes ociosos (deducible por omisión, V-4). */
+  /** La depreciación fiscal del año hasta el corte, deducible por omisión (V-4), con la de los bienes ociosos incluida. */
   depreciacionFiscalDelAnio: string;
+  /** De la cuota fiscal del año, la de los bienes ociosos: riesgo de no deducibilidad (art. 25), solo informativa. */
   cuotaFiscalDeBienesOciosos: string;
   /** El activo neto contable al cierre de diciembre del año anterior; `null` si ese mes no está cerrado. */
   activoNetoContableDelAnioAnterior: string | null;

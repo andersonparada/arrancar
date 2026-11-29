@@ -1,3 +1,5 @@
+import type { TipoDeRegistro } from '../tipos-de-activo.js';
+
 /** Lo que un activo costó y lleva depreciado en cada libro, en centavos (de él salen todas las cifras de los reportes). */
 export interface EntradaDeLibros {
   costoCentavos: number;
@@ -38,4 +40,12 @@ export function activoNetoContable(activos: readonly EntradaDeLibros[]): number 
 /** El activo ya no tiene nada que depreciar en el libro contable y sigue en uso (§13, «totalmente depreciados»). */
 export function estaTotalmenteDepreciado(entrada: EntradaDeLibros, valorResidualCentavos: number): boolean {
   return entrada.costoCentavos > 0 && cifrasDeLibros(entrada).valorEnLibrosCentavos <= valorResidualCentavos;
+}
+
+/**
+ * El valor en libros que muestran los reportes de bienes de uso: lo que no es un `activo` (control o de terceros) no está
+ * en el balance, así que su valor contable es cero aunque tenga costo de referencia.
+ */
+export function valorEnLibrosDelBien(entrada: EntradaDeLibros & { tipoDeRegistro: TipoDeRegistro }): number {
+  return entrada.tipoDeRegistro === 'activo' ? cifrasDeLibros(entrada).valorEnLibrosCentavos : 0;
 }
