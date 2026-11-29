@@ -81,5 +81,20 @@ export const MODULOS_DE_PAGO_EN_EFECTIVO: Record<string, string> = {
   inventarios: 'Inventarios',
 };
 
-export const AYUDA_DEL_DOCUMENTO_DEL_PAGO =
-  'Copie el código (identificador) del documento desde su ficha en el módulo elegido; es un código largo con guiones, no su número.';
+/** Dónde se encuentra de verdad el código del documento, por módulo (hoy ninguna ficha lo muestra aparte; pendiente AP-7). */
+const DONDE_SE_COPIA: Record<string, string> = {
+  'caja-chica':
+    'En Caja chica no hay ficha de gasto: abra el fondo, la reposición o el vale y copie el código largo que va al final de la dirección de la página',
+  'cuentas-por-liquidar':
+    'Abra el documento en Cuentas por liquidar y copie el código largo del final de la dirección de la página',
+  'activos-fijos': 'Abra el documento en Activos fijos y copie el código largo del final de la dirección de la página',
+  inventarios: 'Abra el documento en Inventarios y copie el código largo del final de la dirección de la página',
+};
+
+/** Ayuda del campo del documento: es un código de 36 caracteres con guiones y se copia de la dirección de la página, no de un número. */
+export function ayudaDelDocumentoDelPago(modulo: string): string {
+  const donde =
+    DONDE_SE_COPIA[modulo] ??
+    'Abra el documento en el módulo elegido y copie el código largo del final de la dirección de la página';
+  return `${donde}. Son 36 caracteres con guiones, no el número del documento. En la app instalada la dirección no se ve: ábralo desde el navegador.`;
+}

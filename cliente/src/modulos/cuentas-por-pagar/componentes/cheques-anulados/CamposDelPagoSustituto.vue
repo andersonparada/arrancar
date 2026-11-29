@@ -7,7 +7,7 @@ import type { EdicionDeDescarte } from '../../composables/cheques-anulados/edici
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeModulosDePago } from '../../composables/cheques-anulados/edicion-de-decision';
 import {
-  AYUDA_DEL_DOCUMENTO_DEL_PAGO,
+  ayudaDelDocumentoDelPago,
   AVISO_DEL_PAGO_SUSTITUTO_DISTINTO,
   TEXTO_DE_YA_PAGADA,
 } from '../../textos-de-cheques-de-apertura';
@@ -65,7 +65,7 @@ const sinPagos = computed(() => !props.cargandoPagos && !props.pagos.length);
         requerido
         sin-correccion
         :longitud-maxima="36"
-        :ayuda="AYUDA_DEL_DOCUMENTO_DEL_PAGO"
+        :ayuda="ayudaDelDocumentoDelPago(edicion.moduloDelPago)"
         :error="errores.documentoDelPagoId"
       />
       <CampoTexto

@@ -1,7 +1,11 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ChequeAnulado, PagoSustitutoPosible } from '../../servicios/tipos-de-cheques-anulados';
-import { textoDePrescripcion, textosPendientesDeCotejo } from '../../textos-de-cheques-de-apertura';
+import {
+  ayudaDelDocumentoDelPago,
+  textoDePrescripcion,
+  textosPendientesDeCotejo,
+} from '../../textos-de-cheques-de-apertura';
 import {
   descarteVacio,
   erroresDeDescartar,
@@ -160,5 +164,15 @@ describe('textos legales', () => {
       'Código Civil: plazos de prescripción y su interrupción (sin plazos fijos hasta cotejar)',
       'Ley del IVA, arts. 7.4, 16, 18 y 37 (reversión del crédito fiscal en no_se_debe)',
     ]);
+  });
+});
+
+describe('ayuda del documento del pago', () => {
+  it('dice de dónde se copia el código, por módulo, y no promete una ficha', () => {
+    expect(ayudaDelDocumentoDelPago('caja-chica')).toContain('no hay ficha de gasto');
+    expect(ayudaDelDocumentoDelPago('inventarios')).toContain('Inventarios');
+    expect(ayudaDelDocumentoDelPago('')).toContain('dirección de la página');
+    for (const m of ['caja-chica', 'activos-fijos', ''])
+      expect(ayudaDelDocumentoDelPago(m)).not.toContain('ficha del documento');
   });
 });

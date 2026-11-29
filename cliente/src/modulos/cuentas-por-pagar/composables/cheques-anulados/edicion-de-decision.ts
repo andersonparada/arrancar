@@ -140,7 +140,7 @@ export function errorDelDocumentoDelPago(valor: string): Record<string, string> 
   if (!UUID.test(valor.trim()))
     return {
       documentoDelPagoId:
-        'No es un código válido. Cópielo desde la ficha del documento (son 36 caracteres con guiones, no su número).',
+        'No es un código válido: son 36 caracteres con guiones, no el número del documento. Cópielo de la dirección de la página del documento (la ayuda del campo dice dónde).',
     };
   return {};
 }
