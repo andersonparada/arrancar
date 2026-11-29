@@ -122,3 +122,14 @@ export class PartidaAutomaticaNoSeCambiaAMano extends ReglaDeNegocioInfringida {
     super('Una partida automática la cancela o la reversa el hecho que la originó, no se anula ni se reversa a mano.');
   }
 }
+
+/** La apertura de un módulo sale de sus saldos: se cancela al reabrir la carga o al cambiar el inicio, no a mano. */
+export class AperturaDeModuloNoSeCambiaAMano extends ReglaDeNegocioInfringida {
+  readonly codigo = 'apertura_de_modulo_no_se_cambia_a_mano';
+
+  constructor() {
+    super(
+      'La apertura de un módulo sale de sus saldos iniciales: se cancela al reabrir la carga inicial, no se anula ni se reversa a mano.',
+    );
+  }
+}

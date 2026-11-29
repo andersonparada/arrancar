@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import type { SaldosDeAuxiliares } from '../../core/contratos/contabilidad.contratos.js';
+import { aperturaDeModulo, cuadreDeLaPuente, diaAnterior } from './apertura.js';
+
+const saldos = (lineas: SaldosDeAuxiliares['lineas']): SaldosDeAuxiliares => ({
+  nombreDelModulo: 'Bancos',
+  lineas,
+  pendientes: [],
+});
+
+const linea = (montoCentavos: number, etiqueta = 'Monetaria') =>
+  ({ rol: 'cuenta_bancaria', llave: 'c-1', terceroId: null, montoCentavos, etiqueta }) as const;
+
+describe('día anterior al inicio', () => {
+  it('es el corte de los saldos, también al cruzar mes y año', () => {
+    expect(diaAnterior('2026-07-01')).toBe('2026-06-30');
+    expect(diaAnterior('2026-01-01')).toBe('2025-12-31');
+    expect(diaAnterior('2028-03-01')).toBe('2028-02-29');
+  });
+});
+
+describe('apertura de un módulo', () => {
+  it('un saldo deudor va al Debe y la puente lo cuadra en el Haber', () => {
+    const apertura = aperturaDeModulo('bancos', saldos([linea(150_000)]))!;
+
+    expect(apertura.saldoNetoCentavos).toBe(150_000);
+    expect(apertura.lineas).toEqual([
+      { rol: 'cuenta_bancaria', llave: 'c-1', terceroId: null, debe: 150_000, haber: 0, descripcion: 'Monetaria' },
+      {
+        rol: 'puente_de_apertura',
+        llave: null,
+        terceroId: null,
+        debe: 0,
+        haber: 150_000,
+        descripcion: 'Puente de apertura',
+      },
+    ]);
+  });
+
+  it('un saldo acreedor va al Haber y la puente lo cuadra en el Debe', () => {
+    const apertura = aperturaDeModulo('bancos', saldos([linea(-2_550)]))!;
+
+    expect(apertura.lineas.map(({ debe, haber }) => [debe, haber])).toEqual([
+      [0, 2_550],
+      [2_550, 0],
+    ]);
+  });
+
+  it('descarta los saldos en cero y, si no queda nada, no hay apertura', () => {
+    expect(aperturaDeModulo('bancos', saldos([linea(0)]))).toBeNull();
+    expect(aperturaDeModulo('bancos', saldos([]))).toBeNull();
+    expect(aperturaDeModulo('bancos', saldos([linea(0), linea(1_000, 'Ahorro')]))!.lineas).toHaveLength(2);
+  });
+
+  it('con deudores y acreedores que se compensan no necesita línea de puente', () => {
+    const apertura = aperturaDeModulo('bancos', saldos([linea(1_000), linea(-1_000, 'Sobregiro')]))!;
+
+    expect(apertura.saldoNetoCentavos).toBe(0);
+    expect(apertura.lineas).toHaveLength(2);
+  });
+
+  it('recorta la descripción a 300 caracteres', () => {
+    const apertura = aperturaDeModulo('bancos', saldos([linea(1_000, 'x'.repeat(400))]))!;
+
+    expect(apertura.lineas[0]?.descripcion).toHaveLength(300);
+  });
+});
+
+describe('cuadre de la puente', () => {
+  const bancos = aperturaDeModulo('bancos', saldos([linea(150_000)]))!;
+  const proveedores = {
+    ...aperturaDeModulo('cuentas-por-pagar', saldos([linea(-82_000)]))!,
+    nombreDelModulo: 'Cuentas por pagar',
+  };
+
+  it('cuadra cuando el contador lleva a la puente lo mismo que los módulos sacaron', () => {
+    const cuadre = cuadreDeLaPuente([bancos, proveedores], { existe: true, saldoEnLaPuenteCentavos: 68_000 });
+
+    expect(cuadre.deLosModulosCentavos).toBe(68_000);
+    expect(cuadre.diferenciaCentavos).toBe(0);
+    expect(cuadre.modulos.map(({ modulo }) => modulo)).toEqual(['bancos', 'cuentas-por-pagar']);
+  });
+
+  it('sin la partida del contador queda la diferencia de los módulos, al revés', () => {
+    const cuadre = cuadreDeLaPuente([bancos], { existe: false, saldoEnLaPuenteCentavos: 0 });
+
+    expect(cuadre.diferenciaCentavos).toBe(-150_000);
+    expect(cuadre.hayPartidaDelContador).toBe(false);
+  });
+
+  it('sin módulos ni partida no hay nada que cuadrar', () => {
+    expect(cuadreDeLaPuente([], { existe: false, saldoEnLaPuenteCentavos: 0 }).diferenciaCentavos).toBe(0);
+  });
+});

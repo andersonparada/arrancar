@@ -23,6 +23,11 @@ export const moduloContabilidad: DefinicionModulo = {
       clave: 'contabilidad.inicio.editar',
       descripcion: 'Iniciar la contabilidad y cambiar su fecha, máscara de códigos y firmantes',
     },
+    {
+      clave: 'contabilidad.inicio.importar',
+      descripcion: 'Importar la partida de apertura desde Excel (y bajar su plantilla)',
+    },
+    { clave: 'contabilidad.inicio.exportar', descripcion: 'Exportar la partida de apertura a Excel' },
     { clave: 'contabilidad.cuentas.ver', descripcion: 'Ver la nomenclatura (cuentas contables)' },
     { clave: 'contabilidad.cuentas.crear', descripcion: 'Registrar cuentas contables' },
     { clave: 'contabilidad.cuentas.editar', descripcion: 'Editar, inactivar y reactivar cuentas contables' },

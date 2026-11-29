@@ -1,0 +1,145 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AperturaSinEnlace } from '../../../dominio/errores.js';
+import { PeriodoContableCerrado } from '../../../dominio/errores-de-partida.js';
+import {
+  armarEscenarioDeApertura,
+  operador,
+  saldosDeBancos,
+  saldosDeCuentasPorPagar,
+} from '../../../pruebas/escenario-de-apertura.soporte.js';
+
+type Escenario = Awaited<ReturnType<typeof armarEscenarioDeApertura>>;
+let e: Escenario;
+
+beforeEach(async () => {
+  e = await armarEscenarioDeApertura();
+  e.saldos.respuestas = [
+    { modulo: 'bancos', saldos: saldosDeBancos() },
+    { modulo: 'cuentas-por-pagar', saldos: saldosDeCuentasPorPagar() },
+  ];
+});
+
+/** Debe − Haber de las líneas de todas las partidas dadas en una cuenta. */
+function movimientoEn(cuentaId: string, partidas: ReturnType<Escenario['aperturasDeModulos']>): number {
+  return partidas
+    .flatMap((partida) => partida.lineas)
+    .filter((linea) => linea.cuentaId === cuentaId)
+    .reduce((suma, { debe, haber }) => suma + debe - haber, 0);
+}
+
+describe('armar las aperturas de los módulos', () => {
+  it('arma una partida contabilizada por módulo, contra la puente, con la fecha de inicio', async () => {
+    const armadas = await e.armar.ejecutar(operador, await e.inicio());
+
+    const partidas = e.aperturasDeModulos();
+    expect(armadas).toBe(2);
+    expect(partidas.map((p) => p.instantanea().origenModulo)).toEqual(['bancos', 'cuentas-por-pagar']);
+    for (const partida of partidas) {
+      expect(partida.instantanea()).toMatchObject({
+        tipo: 'apertura',
+        estado: 'contabilizada',
+        fecha: '2026-01-01',
+        origenDocumentoId: operador.empresaId,
+        hechoEventoId: null,
+      });
+      expect(partida.instantanea().numero).not.toBeNull();
+    }
+    expect(partidas.map((p) => p.instantanea().glosa)).toEqual([
+      'Apertura de Bancos al 2026-01-01',
+      'Apertura de Cuentas por pagar al 2026-01-01',
+    ]);
+  });
+
+  it('pide los saldos al día anterior al inicio con el propósito de apertura', async () => {
+    await e.armar.ejecutar(operador, await e.inicio());
+
+    expect(e.saldos.preguntas).toEqual([{ fecha: '2025-12-31', proposito: 'apertura' }]);
+  });
+
+  it('pone cada saldo en su cuenta y deja la puente con el neto de los módulos', async () => {
+    await e.armar.ejecutar(operador, await e.inicio());
+    const partidas = e.aperturasDeModulos();
+
+    expect(movimientoEn(e.banco.id, partidas)).toBe(150_000);
+    expect(movimientoEn(e.cuentasDeHechos.proveedores.id, partidas)).toBe(-80_000);
+    expect(movimientoEn(e.cuentasDeApertura.retenciones.id, partidas)).toBe(-2_000);
+    expect(movimientoEn(e.cuentasDeApertura.puente.id, partidas)).toBe(-68_000);
+  });
+
+  it('la cuenta bancaria de la línea es la llave de Bancos y el tercero, el del proveedor', async () => {
+    await e.armar.ejecutar(operador, await e.inicio());
+    const lineas = e.aperturasDeModulos().flatMap((partida) => partida.lineas);
+
+    expect(lineas.find((l) => l.cuentaId === e.banco.id)?.cuentaBancariaId).toBe('banco-1');
+    expect(lineas.find((l) => l.cuentaId === e.cuentasDeHechos.proveedores.id)?.terceroId).toBe('tercero-1');
+  });
+
+  it('deja constancia en el inicio de quién y cuándo, aunque ningún módulo tenga saldos', async () => {
+    e.saldos.respuestas = [];
+    const inicio = await e.inicio();
+
+    expect(await e.armar.ejecutar(operador, inicio)).toBe(0);
+
+    expect(inicio.tieneLaAperturaArmada).toBe(true);
+    expect(inicio.instantanea().iniciadaPor).toBe(operador.usuarioId);
+    expect(e.aperturasDeModulos()).toEqual([]);
+  });
+
+  it('toma el candado de contabilizar antes de tocar períodos y números', async () => {
+    await e.armar.ejecutar(operador, await e.inicio());
+
+    expect(e.hechos.candados).toEqual(['contabilizar']);
+  });
+
+  it('sin enlace de la puente no arma nada y lo dice', async () => {
+    e.enlaces.quitar('puente_de_apertura');
+
+    await expect(e.armar.ejecutar(operador, await e.inicio())).rejects.toThrow(AperturaSinEnlace);
+  });
+
+  it('sin la cuenta de las retenciones de apertura, tampoco', async () => {
+    e.enlaces.quitar('retenciones_de_apertura');
+
+    await expect(e.armar.ejecutar(operador, await e.inicio())).rejects.toThrow(/retenciones_de_apertura/);
+  });
+
+  it('con el mes del inicio cerrado, el período lo impide', async () => {
+    e.periodos.poner(2026, 1, 'cerrado');
+
+    await expect(e.armar.ejecutar(operador, await e.inicio())).rejects.toThrow(PeriodoContableCerrado);
+  });
+});
+
+describe('cancelar las aperturas de los módulos', () => {
+  it('anula cada partida con su rastro en la auditoría y deja el inicio por armar', async () => {
+    const inicio = await e.inicio();
+    await e.armar.ejecutar(operador, inicio);
+
+    const canceladas = await e.cancelar.ejecutar(operador, { inicio, motivo: 'Se reabrió la carga' });
+
+    expect(canceladas).toBe(2);
+    expect(e.aperturasDeModulos().map((p) => p.instantanea().estado)).toEqual(['anulada', 'anulada']);
+    expect(e.auditoria.acciones()).toEqual(['contabilidad.partidas:anular', 'contabilidad.partidas:anular']);
+    expect(e.auditoria.entradas[0]).toMatchObject({ motivo: 'Se reabrió la carga' });
+    expect(inicio.tieneLaAperturaArmada).toBe(false);
+  });
+
+  it('con el período de una apertura cerrado, la cancelación se veta', async () => {
+    const inicio = await e.inicio();
+    await e.armar.ejecutar(operador, inicio);
+    e.periodos.poner(2026, 1, 'cerrado');
+
+    await expect(e.cancelar.ejecutar(operador, { inicio, motivo: 'x' })).rejects.toThrow(PeriodoContableCerrado);
+  });
+
+  it('se pueden volver a armar después de cancelarlas', async () => {
+    const inicio = await e.inicio();
+    await e.armar.ejecutar(operador, inicio);
+    await e.cancelar.ejecutar(operador, { inicio, motivo: 'x' });
+
+    await e.armar.ejecutar(operador, inicio);
+
+    const vigentes = e.aperturasDeModulos().filter((p) => p.instantanea().estado === 'contabilizada');
+    expect(vigentes).toHaveLength(2);
+  });
+});

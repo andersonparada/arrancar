@@ -2,6 +2,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import {
+  AperturaDeModuloNoSeCambiaAMano,
   CuentaDeControlSinPermiso,
   FechaAnteriorAlInicio,
   PartidaAutomaticaNoSeCambiaAMano,
@@ -63,10 +64,12 @@ export class ContabilizadorDePartida {
   /**
    * Antes de anular o reversar a mano: una automática no se toca desde aquí, y mover una cuenta de control (con el
    * estado actual de las cuentas) pide el mismo permiso que escribir la partida.
-   * @throws PartidaAutomaticaNoSeCambiaAMano, CuentaDeControlSinPermiso
+   * @throws PartidaAutomaticaNoSeCambiaAMano, AperturaDeModuloNoSeCambiaAMano, CuentaDeControlSinPermiso
    */
   async exigirPermisoParaCambiar(partida: Partida, permisos: PermisosDeLineas): Promise<void> {
-    if (partida.instantanea().tipo === 'automatica') throw new PartidaAutomaticaNoSeCambiaAMano();
+    const { tipo, origenModulo } = partida.instantanea();
+    if (tipo === 'automatica') throw new PartidaAutomaticaNoSeCambiaAMano();
+    if (tipo === 'apertura' && origenModulo !== null) throw new AperturaDeModuloNoSeCambiaAMano();
     if (permisos.enCuentasDeControl) return;
     const cuentas = await this.cuentasDe(partida);
     const control = [...cuentas.values()].find((cuenta) => cuenta.instantanea().esDeControl);

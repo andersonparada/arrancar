@@ -5321,3 +5321,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   entre un reproceso y una operación en línea; una baja que llega antes que su alta queda `con_error: alta_por_contabilizar`
   y se reprocesa tras el alta (cierra el pendiente 3 de §5.7); el reintegro en efectivo usa `efectivo_para_pagos` en vez de
   `caja_chica` (pendiente: el contador decide si hace falta un rol propio).
+- **2026-11-29 — CT-6 (Contabilidad, servidor): apertura de la contabilidad.** Bancos y Cuentas por pagar responden
+  `contabilidad.saldos_de_auxiliares` (Bancos: saldo en libros por cuenta bancaria; Cuentas por pagar: Proveedores neto por
+  tercero y categoría con las reglas de los reportes y, solo con `proposito = apertura`, las retenciones por practicar como
+  `retenciones_de_apertura`). Contabilidad pregunta siempre al día anterior al inicio contable y arma una partida `apertura`
+  contabilizada por módulo contra la puente (sin migración: `origen_modulo` = módulo, `origen_documento_id` = la empresa); responde
+  `empresas.revisar_cierre_de_carga` con lo que quedaría en la puente (`puente_de_apertura_no_cuadra` pide motivo,
+  `sin_partida_de_apertura` avisa) y atiende `carga_por_cerrar` (arma) y `carga_por_reabrir` (anula con rastro; veto si el mes
+  está cerrado). Caso b al iniciar o al cambiar la fecha o el caso, con vista previa
+  (`GET /contabilidad/inicio/vista-previa-de-aperturas`) y `POST /contabilidad/inicio/aperturas` para armarlas cuando aún faltaban
+  las cuentas y los enlaces (el inicio no falla por eso). Excel de la partida del contador en `/contabilidad/inicio/apertura/…`
+  (cada fila una línea de una sola partida en borrador; permisos `inicio.importar` e `inicio.exportar`). Las aperturas de los
+  módulos no se anulan ni se reversan a mano. Pendiente: lo anterior al inicio registrado tarde (§3.2 contra §3.6, decide el
+  contador), pagos por aplicar y efectivo para pagos en las respuestas, y el cierre mensual con `retenciones_de_apertura` con
+  saldo (CT-7). Detalle al final de §3.6 del diseño.

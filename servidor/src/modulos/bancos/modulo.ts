@@ -22,6 +22,7 @@ import { rutasDeTransferencias } from './composicion/transferencias.js';
 import { rutasDeIntereses } from './composicion/intereses.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { respuestaDeLlavesDeEnlaceComponida } from './composicion/llaves-de-enlace.js';
+import { respuestaDeSaldosDeAuxiliaresComponida } from './composicion/saldos-de-auxiliares.js';
 import { ordenesDeBancos } from './composicion/ordenes.js';
 import { rutasDeReportesPorConcepto } from './composicion/reportes-por-concepto.js';
 import { rutasDeSaldosPorCuenta } from './composicion/saldos-por-cuenta.js';
@@ -192,6 +193,7 @@ export const moduloBancos: DefinicionModulo = {
     ordenesDeBancos(),
     escuchasDeFechaDeInicioDeBancos(),
     respuestaDeLlavesDeEnlaceComponida(),
+    respuestaDeSaldosDeAuxiliaresComponida(),
     // generador: rutas
   ]),
 };

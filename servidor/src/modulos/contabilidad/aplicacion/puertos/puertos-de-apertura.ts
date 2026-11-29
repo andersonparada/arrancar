@@ -1,0 +1,51 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { PropositoDeSaldos, SaldosDeAuxiliares } from '../../../core/contratos/contabilidad.contratos.js';
+import type { Partida } from '../../dominio/partida.js';
+
+/** Lo que un módulo activo respondió: su clave y sus saldos. */
+export interface SaldosDeUnModulo {
+  /** La clave del módulo (`bancos`): queda como origen de su partida de apertura. */
+  modulo: string;
+  saldos: SaldosDeAuxiliares;
+}
+
+/** Los saldos que los módulos activos dicen tener a una fecha (pregunta `contabilidad.saldos_de_auxiliares`). */
+export interface SaldosDeLosModulos {
+  preguntar(operador: Operador, datos: { fecha: string; proposito: PropositoDeSaldos }): Promise<SaldosDeUnModulo[]>;
+}
+
+/** La partida de apertura que escribe el contador: si la hay y lo que mueve de la puente. */
+export interface PartidaDelContador {
+  existe: boolean;
+  /** Debe − Haber de sus líneas en la cuenta de la puente, en centavos. */
+  saldoEnLaPuenteCentavos: number;
+}
+
+/** Una línea de la partida de apertura del contador, como sale al Excel. */
+export interface LineaDeAperturaDelContador {
+  cuentaCodigo: string;
+  cuentaNombre: string;
+  /** Dinero como texto con dos decimales. */
+  debe: string;
+  haber: string;
+  terceroNit: string | null;
+  descripcion: string | null;
+}
+
+/** Los terceros de la cuenta que tienen NIT (el auxiliar de una línea del Excel se escribe por su NIT). */
+export interface ConsultasDeTercerosPorNit {
+  listar(): Promise<Array<{ id: string; nit: string }>>;
+}
+
+/** Lecturas de las partidas de apertura. Corren dentro de la transacción en curso, con la seguridad por empresa. */
+export interface ConsultasDeApertura {
+  /**
+   * Las partidas de apertura escritas a mano (borrador, por aprobar o contabilizada; las anuladas no cuentan) y lo que
+   * mueven de la puente. Sin `cuentaDeLaPuenteId` (aún sin enlazar) el saldo es cero.
+   */
+  partidaDelContador(cuentaDeLaPuenteId: string | null): Promise<PartidaDelContador>;
+  /** Las líneas de esas mismas partidas, en el orden en que se escribieron. */
+  lineasDelContador(): Promise<LineaDeAperturaDelContador[]>;
+  /** Las aperturas de los módulos contabilizadas, bloqueadas hasta el fin de la transacción. */
+  aperturasDeModulos(): Promise<Partida[]>;
+}

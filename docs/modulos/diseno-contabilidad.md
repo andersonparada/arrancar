@@ -283,6 +283,54 @@ empresa. Dos casos, con el mismo mecanismo:
 - **Primera adopción de NIIF** (secc. 35): los ajustes de la empresa que venía con base fiscal van en una partida manual de
   tipo `apertura` contra resultados acumulados; no hay cálculo automático.
 
+**Lo que se programó en CT-6 (2026-11-29) y difiere de la letra de este diseño o la completa:**
+
+- **Sin migración.** La partida de apertura de un módulo es `tipo = 'apertura'` con `origen_modulo` = la clave del módulo (`bancos`,
+  `cuentas-por-pagar`) y `origen_documento_id` = el id de la empresa: la base pide los dos juntos (`partidas_origen_completo`), así
+  que no hizo falta relajarla. Las que escribe el contador son `apertura` sin `origen_modulo`.
+- **Fecha de los saldos.** Contabilidad siempre pregunta `saldos_de_auxiliares` con `fecha` = **el día anterior al inicio contable**
+  y `proposito = 'apertura'` (en el caso a es el corte de los saldos iniciales; en el b, lo que había antes de empezar). La
+  partida lleva la fecha de inicio. Bancos responde `cuenta_bancaria` (saldo en libros hasta la fecha, igual que «Saldos por
+  cuenta»); Cuentas por pagar responde `proveedores` (cargos menos notas con saldo al corte, neto de retenciones, por tercero y
+  categoría, con las reglas de los reportes) y, solo con `apertura`, **una** línea `retenciones_de_apertura` con las retenciones por
+  practicar de los saldos iniciales. Cada módulo con saldos arma **una** partida contabilizada contra la puente; sin saldos no
+  arma ninguna (y el inicio igual queda con `iniciada_en`).
+- **Cuándo se arman.** Al cerrar la carga (aviso `carga_por_cerrar`, caso a: si el inicio existe y aún no tiene `iniciada_en`); al
+  iniciar o cambiar el inicio con la carga ya cerrada (caso b, o caso a que se inicia tras cerrar); y a pedido con
+  `POST /contabilidad/inicio/aperturas` (`inicio.editar`). Como las cuentas y los enlaces solo se pueden crear **después** de
+  iniciar, un inicio guardado sin los enlaces necesarios **no falla**: queda sin aperturas (`iniciadaEn: null`) y se arman con ese
+  POST. El cierre de la carga sí falla si falta un enlace (`apertura_sin_enlace`, 422): deshace el cierre. Un error al armar
+  (mes cerrado, cuenta inactiva) se propaga.
+- **Cancelar.** `carga_por_reabrir` y el cambio de fecha o de caso del inicio **anulan** las aperturas de los módulos (cada una
+  deja `anular` en la auditoría con el motivo); si el mes de alguna está cerrado, el error vetó la reapertura. Cambiar de fecha ya
+  no se bloquea por esas aperturas (`hayPartidasContabilizadas` las deja fuera). Estas partidas no se anulan ni reversan a mano
+  (`apertura_de_modulo_no_se_cambia_a_mano`, 422).
+- **Revisión del cierre** (`empresas.revisar_cierre_de_carga`, módulo «Contabilidad»): puente = lo que la partida del contador
+  (borrador, por aprobar o contabilizada; no anulada) lleva a la cuenta de la puente menos el neto de los módulos. Distinta de
+  cero: `puente_de_apertura_no_cuadra` (`pide_motivo`, con el desglose por módulo); sin partida del contador:
+  `sin_partida_de_apertura` (aviso); roles sin cuenta: `apertura_sin_enlace` (aviso); contabilidad «desde la carga» en otra fecha:
+  `inicio_distinto_de_la_carga` (aviso; el cierre lo rechaza con `inicio_invalido`); lo que un módulo no pudo calcular
+  (`pendientes`): `apertura_con_pendientes` (aviso). Cifras: el neto de cada módulo, el total, lo que lleva el contador y la
+  diferencia. Sin la contabilidad iniciada no dice nada.
+- **API.** `GET /contabilidad/inicio/vista-previa-de-aperturas?fecha=` (`inicio.ver`: lo que armaría cada módulo, la puente y los
+  roles sin enlace; no escribe), `POST /contabilidad/inicio/aperturas`, y el Excel de la partida del contador en
+  `/contabilidad/inicio/apertura/{plantilla,importar,exportar}` con `inicio.importar` e `inicio.exportar`. El `InicioDto` trae
+  `iniciadaEn` e `iniciadaPor`.
+- **Excel de la partida del contador.** Columnas Cuenta (código), Debe, Haber, Tercero (NIT) y Descripción; cada fila es una línea
+  y todo el archivo crea **una** partida `apertura` en borrador con la fecha de inicio (la primera fila la crea, las demás le
+  agregan su línea; máximo 200 líneas). Si ya hay otra partida de apertura escrita y vigente, no importa
+  (`apertura_del_contador_ya_existe`). El borrador puede mover cuentas de control (la ruta ya pide `inicio.importar`); al
+  contabilizarla se vuelve a exigir el permiso de cuentas de control.
+- **Pendiente**: (1) **lo anterior al inicio registrado tarde**: se siguió §3.2 (`anterior_al_inicio`, sin partida), pero el saldo al
+  corte de Cuentas por pagar sí cuenta esos documentos, así que una cuadratura posterior mostraría diferencia; decidirlo con el
+  contador (hoy §3.2 y §3.6 se contradicen). (2) **Pagos por aplicar, efectivo para pagos y notas de Bancos para Cuentas por
+  pagar** no entran todavía en las respuestas a `saldos_de_auxiliares` (quedan para CT-7 y CT-11); si existieran antes del inicio
+  (caso b), la puente los mostraría como diferencia. (3) **«El cierre pide motivo mientras `retenciones_de_apertura` tenga saldo»**
+  es del cierre mensual (CT-7): aquí solo queda el saldo en esa cuenta y el rol; se revisa con el mayor al programar CT-7.
+  (4) Si la fecha de inicio de la carga cambia estando la contabilidad «desde la carga», nada lo impide al cambiarla: la revisión
+  y el cierre lo avisan (`inicio_distinto_de_la_carga`); escuchar `fecha_de_inicio_por_cambiar` queda para otro paso. (5) El
+  Diario ordena la apertura primero (§3.6) y P-3: son de CT-8 y CT-7.
+
 ### 3.7 Cierre mensual y cuadraturas (CT-P13)
 
 «Revisar» arma la lista de control (como EM-2, con huella):
@@ -1152,7 +1200,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-4** (**hecho** 2026-11-29: migración `0007_ct4_hechos`; decisiones y lo pendiente en §5.7; CT-0a2 solo de Libro de compras y Cuentas por pagar, CT-0b hecho, CT-0d pendiente) | `hechos`, procesamiento por el aviso con `aislar` y veto, reproceso, reglas del Libro de compras (con E-2 y V-5) y de Cuentas por pagar (con V-4); pruebas de cada regla, de idempotencia, de veto y de reproceso; medición con una importación de 5,000 | backend | CT-0b, CT-0d, CT-2, CT-3 | **P-2**, solo la regla del pago `correccion_de_error` (se programa con la transitoria, que es lo que corrige el contador; si el usuario elige b, cambia una línea de la estrategia) |
 | **CT-5** | Reglas de Bancos (con E-3) y pregunta `estado_de_la_fecha` (Bancos y Libro de compras la usan al anular y eliminar) | backend | CT-0c, CT-4 | — |
 | CT-5c | Hechos por contabilizar; «Ver partida» en las fichas de otros módulos | frontend | CT-5 | — |
-| **CT-6** | Apertura: pregunta `saldos_de_auxiliares` (respuestas de Bancos y Cuentas por pagar), respuesta a `revisar_cierre_de_carga`, avisos de la carga, caso b, Excel de la partida de apertura | backend | CT-0e, CT-4 | — |
+| **CT-6** (**hecho** 2026-11-29: sin migración; decisiones y lo pendiente al final de §3.6) | Apertura: pregunta `saldos_de_auxiliares` (respuestas de Bancos y Cuentas por pagar), respuesta a `revisar_cierre_de_carga`, avisos de la carga, caso b, Excel de la partida de apertura | backend | CT-0e, CT-4 | — |
 | CT-6c | Inicio con vista previa de aperturas | frontend | CT-6, CT-1c | — |
 | **CT-7** | Cierre mensual: reproceso al revisar, revisión con cuadraturas y las revisiones nuevas de §3.7, cerrar, reabrir, `saldos_de_periodo`, regenerar período; cierre anual (§3.8, con `definitivo_por = 'cierre_de_ejercicio'`) | backend | CT-5, CT-6 | **P-3** (`numero_de_diario` al cerrar el mes: si es b, va en este paso); **P-5** (aviso de meses abiertos atrasados) |
 | CT-7c | Cierre de mes | frontend | CT-7 | P-5 |

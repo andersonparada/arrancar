@@ -1,0 +1,128 @@
+import { deCentavos } from '../../core/compartido/dominio/centavos.js';
+import type {
+  CifraDelCuadre,
+  HallazgoDeCierre,
+  RevisionDeCierreDeModulo,
+} from '../../core/contratos/empresas.contratos.js';
+import type { AperturaDeModulo, CuadreDeLaPuente } from '../dominio/apertura.js';
+
+const monto = (clave: string, etiqueta: string, centavos: number): CifraDelCuadre => ({
+  clave,
+  etiqueta,
+  tipo: 'monto',
+  valor: deCentavos(centavos),
+  registro: null,
+});
+
+const quetzales = (centavos: number) => `Q ${deCentavos(centavos)}`;
+
+/** Lo que Contabilidad dice de la carga inicial: cuánto saca cada módulo de la puente y cuánto la contrarresta el contador. */
+function cifrasDelCuadre(cuadre: CuadreDeLaPuente): CifraDelCuadre[] {
+  return [
+    ...cuadre.modulos.map((modulo) =>
+      monto(`saldo_de_${modulo.modulo}`, `Saldo de ${modulo.nombreDelModulo}`, modulo.saldoNetoCentavos),
+    ),
+    monto('saldos_de_los_modulos', 'Saldos de los módulos', cuadre.deLosModulosCentavos),
+    monto('puente_del_contador', 'Lo que la partida del contador lleva a la puente', cuadre.delContadorCentavos),
+    monto('diferencia_en_la_puente', 'Diferencia que queda en la puente', cuadre.diferenciaCentavos),
+  ];
+}
+
+function desglose(cuadre: CuadreDeLaPuente): string {
+  const modulos = cuadre.modulos.map(
+    ({ nombreDelModulo, saldoNetoCentavos }) => `${nombreDelModulo} ${quetzales(saldoNetoCentavos)}`,
+  );
+  return modulos.length === 0 ? 'ningún módulo con saldos' : modulos.join(', ');
+}
+
+/** Con la puente distinta de cero el cierre pide motivo: un balance de apertura así no cuadra con sus auxiliares. */
+function hallazgoDeLaPuente(cuadre: CuadreDeLaPuente): HallazgoDeCierre[] {
+  if (cuadre.diferenciaCentavos === 0) return [];
+  return [
+    {
+      codigo: 'puente_de_apertura_no_cuadra',
+      nivel: 'pide_motivo',
+      mensaje: `La puente de apertura quedaría con ${quetzales(cuadre.diferenciaCentavos)}: los saldos de los módulos suman ${quetzales(cuadre.deLosModulosCentavos)} (${desglose(cuadre)}) y la partida de apertura del contador lleva ${quetzales(cuadre.delContadorCentavos)} a la puente.`,
+      registro: null,
+    },
+  ];
+}
+
+function hallazgoSinPartida(cuadre: CuadreDeLaPuente): HallazgoDeCierre[] {
+  if (cuadre.hayPartidaDelContador) return [];
+  return [
+    {
+      codigo: 'sin_partida_de_apertura',
+      nivel: 'aviso',
+      mensaje: 'Aún no hay partida de apertura del contador: el balance de apertura queda sin escribir.',
+      registro: null,
+    },
+  ];
+}
+
+function hallazgosDeLosModulos(aperturas: readonly AperturaDeModulo[]): HallazgoDeCierre[] {
+  return aperturas.flatMap(({ nombreDelModulo, pendientes }) =>
+    pendientes.map((pendiente) => ({
+      codigo: 'apertura_con_pendientes',
+      nivel: 'aviso' as const,
+      mensaje: `${nombreDelModulo}: ${pendiente}`,
+      registro: null,
+    })),
+  );
+}
+
+function hallazgoSinEnlaces(sinEnlace: readonly string[]): HallazgoDeCierre[] {
+  if (sinEnlace.length === 0) return [];
+  return [
+    {
+      codigo: 'apertura_sin_enlace',
+      nivel: 'aviso',
+      mensaje: `Falta enlazar una cuenta contable a: ${sinEnlace.join(', ')}. Sin ellas, el cierre de la carga no puede armar la apertura.`,
+      registro: null,
+    },
+  ];
+}
+
+/** La contabilidad empieza «desde la carga» en otra fecha: el cierre no puede armar la apertura hasta corregirlo. */
+function hallazgoDeFechaDistinta(fechaDeInicio: string, fechaDeLaCarga: string | null): HallazgoDeCierre[] {
+  if (fechaDeLaCarga === null) return [];
+  return [
+    {
+      codigo: 'inicio_distinto_de_la_carga',
+      nivel: 'aviso',
+      mensaje: `La contabilidad empieza el ${fechaDeInicio} y la carga inicial el ${fechaDeLaCarga}: corrija el inicio de la contabilidad, o el cierre no podrá armar la apertura.`,
+      registro: null,
+    },
+  ];
+}
+
+export interface DatosDeLaRevisionDeApertura {
+  fechaDeInicio: string;
+  aperturas: readonly AperturaDeModulo[];
+  cuadre: CuadreDeLaPuente;
+  /** Los roles de las aperturas que aún no tienen cuenta (la puente incluida). */
+  sinEnlace: readonly string[];
+  /** La fecha de la carga, solo si la contabilidad empieza «desde la carga» en otra fecha. */
+  fechaDeLaCargaSiDifiere: string | null;
+}
+
+const modulosConSaldos = (cantidad: number) =>
+  `${cantidad} ${cantidad === 1 ? 'módulo con saldos' : 'módulos con saldos'}`;
+
+/** Lo que Contabilidad le dice a Empresas antes de cerrar la carga inicial: el cuadre de la puente y lo que falta. */
+export function revisionDeLaApertura(datos: DatosDeLaRevisionDeApertura): RevisionDeCierreDeModulo {
+  const { aperturas, cuadre, fechaDeInicio, sinEnlace, fechaDeLaCargaSiDifiere } = datos;
+  return {
+    nombreDelModulo: 'Contabilidad',
+    resumen: `Apertura contable al ${fechaDeInicio}: ${modulosConSaldos(aperturas.length)}`,
+    ruta: '/contabilidad/inicio',
+    hallazgos: [
+      ...hallazgoDeFechaDistinta(fechaDeInicio, fechaDeLaCargaSiDifiere),
+      ...hallazgoDeLaPuente(cuadre),
+      ...hallazgoSinPartida(cuadre),
+      ...hallazgoSinEnlaces(sinEnlace),
+      ...hallazgosDeLosModulos(aperturas),
+    ],
+    cifras: cifrasDelCuadre(cuadre),
+  };
+}
