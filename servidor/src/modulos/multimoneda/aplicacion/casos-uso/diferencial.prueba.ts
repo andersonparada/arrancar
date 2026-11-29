@@ -103,6 +103,48 @@ describe('ReporteDelDiferencial', () => {
     expect(informe.totales).toMatchObject({ reversionCentavos: 10000, perdidasCentavos: -5000, gananciasCentavos: 0 });
   });
 
+  it('un pago anulado sobre una partida saldada no pide el tipo de inicio de más ni corta el reporte, con B y con C', async () => {
+    const publicados = { '2026-11-30': '7.80', '2026-12-31': '7.75' };
+    const saldadaYAnulada = partida({
+      fechaDeOrigen: '2026-10-05',
+      valorOriginalEnQuetzalesCentavos: 77000,
+      montoOriginalCentavos: 10000,
+      saldoAlInicioCentavos: 0,
+      saldoAlFinalCentavos: 10000,
+      liquidaciones: [{ fecha: '2026-12-02', montoCentavos: -10000, enQuetzalesCentavos: -78000, clase: 'pago' }],
+    });
+    const nacidaYAnulada = partida({
+      fechaDeOrigen: '2026-12-01',
+      valorOriginalEnQuetzalesCentavos: 77000,
+      montoOriginalCentavos: 10000,
+      saldoAlInicioCentavos: 0,
+      saldoAlFinalCentavos: 10000,
+      liquidaciones: [
+        { fecha: '2026-12-02', montoCentavos: 10000, enQuetzalesCentavos: 78000, clase: 'pago' },
+        { fecha: '2026-12-03', montoCentavos: -10000, enQuetzalesCentavos: -78000, clase: 'pago' },
+      ],
+    });
+
+    const resultados: string[] = [];
+    for (const metodo of ['acumulativo', 'reversion'] as const) {
+      for (const p of [saldadaYAnulada, nacidaYAnulada]) {
+        const informe = await reporte({ partidas: [p], tipos: tiposDe(publicados), metodo }).ejecutar(operador, {
+          mes: '2026-12',
+        });
+        expect(informe.filas).toHaveLength(1);
+        resultados.push(
+          `${metodo} ${p.fechaDeOrigen} ${informe.filas[0]?.realizadoCentavos} ${informe.filas[0]?.noRealizadoCentavos}`,
+        );
+      }
+    }
+    expect(resultados).toEqual([
+      'acumulativo 2026-10-05 0 500',
+      'acumulativo 2026-12-01 0 -500',
+      'reversion 2026-10-05 1000 -500',
+      'reversion 2026-12-01 0 -500',
+    ]);
+  });
+
   it('falla si no hay tipo de cierre y no pide tipos de una moneda filtrada', async () => {
     const sinTipos = reporte({ partidas: [existente], tipos: tiposDe({}) });
 

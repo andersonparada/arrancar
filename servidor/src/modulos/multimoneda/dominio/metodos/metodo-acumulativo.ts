@@ -68,7 +68,7 @@ export class MetodoAcumulativo implements MetodoDeDiferencial {
 
 /**
  * Lo que va en libros de la parte que se liquida. Una anulación (monto negativo) sobre una partida saldada la reabre y
- * se valúa al tipo de inicio del mes, que es como quedó en libros al cierre anterior.
+ * se valúa al tipo de inicio del mes (como quedó en libros al cierre anterior) o, si la partida nació en el mes, a su valor original.
  */
 function baseDeLiquidar(
   entrada: EntradaDeCalculo,
@@ -76,5 +76,8 @@ function baseDeLiquidar(
   monto: number,
 ): number {
   if (saldo !== 0) return proporcional(enLibros, monto, saldo);
-  return monto < 0 ? tipoDeInicio(entrada).aQuetzales(monto) : 0;
+  if (monto >= 0) return 0;
+  if (nacioEnElMes(entrada))
+    return proporcional(entrada.partida.valorOriginalEnQuetzalesCentavos, monto, entrada.partida.montoOriginalCentavos);
+  return tipoDeInicio(entrada).aQuetzales(monto);
 }

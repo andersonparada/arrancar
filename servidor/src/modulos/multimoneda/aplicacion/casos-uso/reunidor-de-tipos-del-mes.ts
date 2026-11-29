@@ -19,6 +19,15 @@ export interface TiposDelMes {
   usados: TipoDeCierreUsado[];
 }
 
+/**
+ * La partida necesita el tipo del cierre anterior si traía saldo, o si ya existía y un pago anulado la reabre aunque
+ * estuviera saldada (el método B valúa lo reabierto a ese tipo).
+ */
+function necesitaTipoDeInicio(partida: PartidaEnMonedaExtranjera, desde: string): boolean {
+  if (partida.saldoAlInicioCentavos !== 0) return true;
+  return partida.fechaDeOrigen < desde && (partida.liquidaciones ?? []).some((l) => l.montoCentavos < 0);
+}
+
 /** Busca los tipos de inicio y de cierre de cada moneda que tiene partidas por revaluar. */
 export class ReunidorDeTiposDelMes {
   constructor(private readonly tipos: TiposDelDia) {}
@@ -27,7 +36,7 @@ export class ReunidorDeTiposDelMes {
     const resultado: TiposDelMes = { porMoneda: new Map(), usados: [] };
     const revaluables = partidas.filter((partida) => partida.forma !== 'realizado');
     for (const moneda of new Set(revaluables.map((partida) => partida.moneda))) {
-      const existentes = revaluables.some((p) => p.moneda === moneda && p.saldoAlInicioCentavos !== 0);
+      const existentes = revaluables.some((p) => p.moneda === moneda && necesitaTipoDeInicio(p, rango.desde));
       const cierre = await this.exigir(moneda, rango.hasta);
       const inicio = existentes ? await this.exigir(moneda, diaAnterior(rango.desde)) : null;
       resultado.porMoneda.set(moneda, { inicio: inicio?.tipo ?? null, cierre: cierre.tipo });
