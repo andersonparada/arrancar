@@ -5,6 +5,7 @@ import type {
   ReporteDeContratos,
   TotalDeRenta,
 } from '../../servicios/tipos-de-reportes';
+import { decimalesDe } from '../superficie/edicion-de-superficie';
 import {
   ETIQUETAS_DE_CLASE,
   ETIQUETAS_DE_ESTADO_DE_CUOTA,
@@ -61,7 +62,10 @@ interface DatosDeRenta {
 export function textoDeRenta(datos: DatosDeRenta, formatos: Formatos): string {
   if (datos.monto !== null) return formatos.monto(datos.monto, datos.moneda ?? undefined);
   if (datos.cantidad !== null)
-    return `${datos.cantidad} ${datos.unidadDeEspecie ?? ''} de ${datos.producto ?? ''}`.replace(/\s+/g, ' ');
+    return `${formatos.cantidad(datos.cantidad)} ${datos.unidadDeEspecie ?? ''} de ${datos.producto ?? ''}`.replace(
+      /\s+/g,
+      ' ',
+    );
   if (datos.porcentajeDeCosecha !== null)
     return `${datos.porcentajeDeCosecha} % de la cosecha de ${datos.producto ?? ''}`.trim();
   return 'Sin renta';
@@ -99,7 +103,7 @@ function filaDeContrato(fila: FilaDeContratoDeReporte, formatos: Formatos): Fila
       lado: fila.lado === 'recibido' ? 'Recibido' : 'Otorgado',
       localidad: fila.localidadNombre,
       parcelas: fila.parcelas,
-      superficie: fila.superficieM2,
+      superficie: formatos.cantidad(fila.superficieM2, decimalesDe('m2')),
       renta: rentaDeContrato(fila, formatos),
       vence: fila.fechaDeFin ? formatos.fecha(fila.fechaDeFin) : 'Indefinido',
       inscrito: fila.inscrito ? 'Sí' : 'No',
@@ -143,9 +147,10 @@ function filaDeCuota(fila: FilaDeRentaDeReporte, formatos: Formatos): FilaDeVist
   };
 }
 
-/** Un total en dinero se muestra con su moneda; uno en especie, tal cual (la etiqueta ya trae producto y unidad). */
+/** Un total en dinero se muestra con su moneda; uno en especie, como cantidad (la etiqueta ya trae producto y unidad). */
 function filaDeTotal(total: TotalDeRenta, formatos: Formatos): FilaDeVista {
-  const valor = (texto: string): string => (total.tipo === 'moneda' ? formatos.monto(texto, total.etiqueta) : texto);
+  const valor = (texto: string): string =>
+    total.tipo === 'moneda' ? formatos.monto(texto, total.etiqueta) : formatos.cantidad(texto);
   return {
     id: `${total.tipo}-${total.etiqueta}`,
     celdas: {

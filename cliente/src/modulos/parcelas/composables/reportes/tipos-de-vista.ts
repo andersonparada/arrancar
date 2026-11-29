@@ -37,5 +37,7 @@ export interface VistaDeReporte {
 export interface Formatos {
   fecha(valor: string | null): string;
   monto(valor: string | null, moneda?: string): string;
+  /** Una cantidad con separador de miles y, si se da, ese número de decimales. */
+  cantidad(valor: string | null, decimales?: number): string;
   texto(valor: string | number | null | undefined): string;
 }

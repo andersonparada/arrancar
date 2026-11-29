@@ -21,6 +21,7 @@ import { vistaDeParcelasIncompletas, vistaDeSuperficie } from './vistas-de-terre
 const formatos: Formatos = {
   fecha: (valor) => (valor ? `F:${valor}` : '—'),
   monto: (valor, moneda) => `${moneda ?? 'Q'} ${valor}`,
+  cantidad: (valor, decimales) => `N:${valor}/${decimales ?? '-'}`,
   texto: (valor) => (valor === null || valor === undefined || valor === '' ? '—' : String(valor)),
 };
 
@@ -83,6 +84,10 @@ describe('vistas', () => {
     );
     expect(vista.tabla.filas.map((f) => f.enfasis)).toEqual([false, true]);
     expect(vista.tabla.filas[0]?.celdas.uso).toBe('Bosque');
+    // cada cifra pasa por el formato de la empresa, con los decimales de su unidad
+    expect(vista.tabla.filas[0]?.celdas.totalM2).toBe('N:10/2');
+    expect(vista.tabla.filas[0]?.celdas.totalHa).toBe('N:0/4');
+    expect(vista.tabla.filas[0]?.celdas.utilMz).toBe('N:0/4');
     expect(vista.tabla.filas[1]?.celdas.uso).toBe('Total de la localidad');
     expect(vista.cifras[1]?.valor).toBe('1');
   });
@@ -111,7 +116,7 @@ describe('vistas', () => {
     };
     expect(textoDeRenta({ ...vacia, monto: '100.00', moneda: 'GTQ' }, formatos)).toBe('GTQ 100.00');
     expect(textoDeRenta({ ...vacia, cantidad: '5', unidadDeEspecie: 'qq', producto: 'maíz' }, formatos)).toBe(
-      '5 qq de maíz',
+      'N:5/- qq de maíz',
     );
     expect(textoDeRenta({ ...vacia, porcentajeDeCosecha: '10', producto: 'café' }, formatos)).toBe(
       '10 % de la cosecha de café',
@@ -148,6 +153,7 @@ describe('vistas', () => {
     const vista = vistaDeContratos({ soloLocalidadesAsignadas: false, fecha: '2026-02-01', filas: [fila] }, formatos);
     const celdas = vista.tabla.filas[0]?.celdas;
     expect(celdas?.contrato).toBe('3/2026');
+    expect(celdas?.superficie).toBe('N:100/2');
     expect(celdas?.renta).toBe('GTQ 500.00 por mes');
     expect(celdas?.vence).toBe('Indefinido');
     expect(celdas?.avisos).toBe('Debe inscribirse · Vence pronto');
@@ -167,7 +173,7 @@ describe('vistas', () => {
     };
     const filas = vistaDeCalendarioDeRentas(reporte, formatos).totales?.filas;
     expect(filas?.[0]?.celdas.pendiente).toBe('GTQ 10.00');
-    expect(filas?.[1]?.celdas.pendiente).toBe('5');
+    expect(filas?.[1]?.celdas.pendiente).toBe('N:5/-');
   });
 
   it('inmuebles: antigüedad del avalúo y quién paga el IUSI', () => {

@@ -5372,4 +5372,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Imprimir con encabezado (empresa, NIT, filtros, quién y cuándo), Excel con los mismos filtros (`parcelas.reportes.exportar`), aviso
   «Solo las localidades asignadas» cuando el servidor lo dice. Contratos, calendario de rentas e inmuebles aparecen solo con el permiso
   de su pantalla de origen además de `parcelas.reportes.ver` (el menú y la ruta piden el de origen; la página avisa si falta el de
-  reportes). Las cifras de superficie se muestran tal como las entrega el servidor. Sin PA-20 a PA-23.
+  reportes). Las cifras de superficie y las cantidades en especie pasan por `Formatos.cantidad` (separador de miles y decimales de la empresa: m² 2, ha y mz 4); «Inmuebles y valores» desglosa cada valor vigente (terreno, construcciones, cultivos permanentes) y trae matrícula fiscal y código catastral. Sin PA-20 a PA-23.

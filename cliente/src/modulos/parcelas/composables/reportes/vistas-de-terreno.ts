@@ -6,6 +6,7 @@ import type {
   ReporteDeParcelasIncompletas,
   ReporteDeSuperficie,
 } from '../../servicios/tipos-de-reportes';
+import { decimalesDe } from '../superficie/edicion-de-superficie';
 import { ETIQUETAS_DE_USO, etiquetaDe } from './etiquetas-de-parcelas';
 import type { ColumnaDeVista, FilaDeVista, Formatos, VistaDeReporte } from './tipos-de-vista';
 
@@ -36,7 +37,10 @@ const COLUMNAS_DE_INCOMPLETAS: ColumnaDeVista[] = [
   { clave: 'falta', titulo: 'Qué falta' },
 ];
 
-function filaDeSuperficie(fila: FilaDeSuperficie, indice: number): FilaDeVista {
+function filaDeSuperficie(fila: FilaDeSuperficie, indice: number, formatos: Formatos): FilaDeVista {
+  const m2 = decimalesDe('m2');
+  const ha = decimalesDe('hectarea');
+  const mz = decimalesDe('manzana');
   const uso = etiquetaDe(ETIQUETAS_DE_USO, fila.uso ?? 'sin_uso');
   return {
     id: `${fila.localidadId}-${fila.uso ?? 'total'}-${indice}`,
@@ -45,12 +49,12 @@ function filaDeSuperficie(fila: FilaDeSuperficie, indice: number): FilaDeVista {
       localidad: fila.localidadNombre,
       uso: fila.esTotal ? 'Total de la localidad' : uso,
       parcelas: String(fila.parcelas),
-      totalM2: fila.totalM2,
-      utilM2: fila.utilM2,
-      totalHa: fila.totalHa,
-      utilHa: fila.utilHa,
-      totalMz: fila.totalMz,
-      utilMz: fila.utilMz,
+      totalM2: formatos.cantidad(fila.totalM2, m2),
+      utilM2: formatos.cantidad(fila.utilM2, m2),
+      totalHa: formatos.cantidad(fila.totalHa, ha),
+      utilHa: formatos.cantidad(fila.utilHa, ha),
+      totalMz: formatos.cantidad(fila.totalMz, mz),
+      utilMz: formatos.cantidad(fila.utilMz, mz),
     },
   };
 }
@@ -69,7 +73,7 @@ export function vistaDeSuperficie(reporte: ReporteDeSuperficie, formatos: Format
     tabla: {
       descripcion: 'Superficie de las parcelas activas por localidad y uso, en m², hectáreas y manzanas',
       columnas: COLUMNAS_DE_SUPERFICIE,
-      filas: reporte.filas.map(filaDeSuperficie),
+      filas: reporte.filas.map((fila, indice) => filaDeSuperficie(fila, indice, formatos)),
     },
   };
 }

@@ -1,7 +1,7 @@
 import { computed, onMounted, reactive, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
-import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
+import { formatearCantidad, formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import { apiCatalogosDeParcelas, type OpcionDeCatalogo } from '../../servicios/catalogos.api';
 import { apiReportesDeParcelas, type ClaveDeReporte } from '../../servicios/reportes.api';
 import type { ReportesDeParcelas } from '../../servicios/tipos-de-reportes';
@@ -19,6 +19,7 @@ import type { Formatos } from './tipos-de-vista';
 const FORMATOS: Formatos = {
   fecha: (valor) => formatearFecha(valor),
   monto: (valor, moneda) => formatearMonto(valor, moneda),
+  cantidad: (valor, decimales) => formatearCantidad(valor, undefined, decimales),
   texto: (valor) => formatearTexto(valor),
 };
 

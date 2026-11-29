@@ -17,6 +17,8 @@ const COLUMNAS_DE_INMUEBLES: ColumnaDeVista[] = [
   { clave: 'localidad', titulo: 'Localidad' },
   { clave: 'matricula', titulo: 'Matrícula' },
   { clave: 'titularidad', titulo: 'Titularidad' },
+  { clave: 'matriculaFiscal', titulo: 'Matrícula fiscal' },
+  { clave: 'codigoCatastral', titulo: 'Código catastral' },
   { clave: 'valorFiscal', titulo: 'Valor de matrícula fiscal', derecha: true },
   { clave: 'avaluoFiscal', titulo: 'Avalúo fiscal' },
   { clave: 'valorCatastro', titulo: 'Valor de catastro municipal', derecha: true },
@@ -31,8 +33,21 @@ export function antiguedadEnTexto(meses: number): string {
   return meses === 1 ? 'hace 1 mes' : `hace ${meses} meses`;
 }
 
-const valorDe = (valor: ValorDeReporte | null, formatos: Formatos): string =>
-  valor ? formatos.monto(valor.valorTotal) : 'Sin valor';
+/** El total y, entre paréntesis, de qué se compone (terreno, construcciones, cultivos permanentes). */
+export function valorDe(valor: ValorDeReporte | null, formatos: Formatos): string {
+  if (!valor) return 'Sin valor';
+  const partes: [string, string | null][] = [
+    ['terreno', valor.valorTerreno],
+    ['construcciones', valor.valorConstrucciones],
+    ['cultivos permanentes', valor.valorCultivosPermanentes],
+  ];
+  const desglose = partes
+    .filter(([, monto]) => monto !== null)
+    .map(([nombre, monto]) => `${nombre} ${formatos.monto(monto)}`)
+    .join(' · ');
+  const total = formatos.monto(valor.valorTotal);
+  return desglose ? `${total} (${desglose})` : total;
+}
 
 const avaluoDe = (valor: ValorDeReporte | null, formatos: Formatos): string =>
   valor ? `${formatos.fecha(valor.vigenteDesde)} (${antiguedadEnTexto(valor.antiguedadEnMeses)})` : '—';
@@ -52,6 +67,8 @@ function filaDeInmueble(fila: FilaDeInmuebleDeReporte, formatos: Formatos): Fila
       localidad: formatos.texto(fila.localidadNombre),
       matricula: formatos.texto(matricula),
       titularidad: etiquetaDe(ETIQUETAS_DE_TITULARIDAD, fila.titularidad),
+      matriculaFiscal: formatos.texto(fila.matriculaFiscal),
+      codigoCatastral: formatos.texto(fila.codigoCatastral),
       valorFiscal: valorDe(fila.valorDeMatriculaFiscal, formatos),
       avaluoFiscal: avaluoDe(fila.valorDeMatriculaFiscal, formatos),
       valorCatastro: valorDe(fila.valorDeCatastroMunicipal, formatos),
