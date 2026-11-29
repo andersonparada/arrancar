@@ -5291,3 +5291,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Correcciones de revisión: la constancia del ISR no revisa el bloqueo del período (no cambia); el ajuste manual con notas
   de crédito vigentes guarda el monto equivalente sin notas; solo se informa retención sobre facturas y notas de débito
   (`documento_no_admite_retenciones`).
+  Segunda revisión: lo informado sobre una factura con notas de crédito guarda el monto equivalente sin notas
+  (`montoSinNotas`, compartido con el ajuste a mano); el ajuste por notas **no toca** una retención de un período ya
+  declarado (queda como se declaró y sale el aviso «rectifique su declaración»). Pendiente: confirmar con
+  `contador-guatemala` si con el control encendido debe rechazarse en vez de avisar.

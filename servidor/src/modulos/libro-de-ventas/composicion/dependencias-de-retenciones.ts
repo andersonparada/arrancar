@@ -35,7 +35,7 @@ export function dependenciasDeRetenciones(): DependenciasDeRetenciones {
 
 /** Lo que el registro y las bajas de documentos necesitan de las retenciones. */
 export function retencionesDeLosDocumentos(dependencias: DependenciasDeRetenciones) {
-  const { retenciones, constancias, repositorio, auditoria } = dependencias;
+  const { retenciones, constancias, repositorio, auditoria, control } = dependencias;
   return {
     retencionesAlRegistrar: new RetencionesAlRegistrar({
       datosFiscales: new RepositorioDeDatosFiscalesDeClienteDrizzle(),
@@ -43,6 +43,6 @@ export function retencionesDeLosDocumentos(dependencias: DependenciasDeRetencion
       retenciones,
       constancias,
     }),
-    retencionesDeLasBajas: new RetencionesDeLasBajas({ retenciones, constancias, repositorio, auditoria }),
+    retencionesDeLasBajas: new RetencionesDeLasBajas({ retenciones, constancias, repositorio, auditoria, control }),
   };
 }

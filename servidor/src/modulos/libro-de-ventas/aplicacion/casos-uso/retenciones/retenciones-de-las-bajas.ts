@@ -12,8 +12,12 @@ import {
 } from '../../../dominio/retenciones/reglas-de-retencion.js';
 import type { RetencionRecibida } from '../../../dominio/retenciones/retencion-recibida.js';
 import type { DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
+import { avisoDeRetencionDeUnPeriodoDeclarado } from '../../errores.js';
 import { retencionADto } from '../../dto/retenciones.dto.js';
-import type { RepositorioDeDocumentosDeVenta } from '../../puertos/puertos-de-documentos.js';
+import type {
+  ControlDePeriodosParaVentas,
+  RepositorioDeDocumentosDeVenta,
+} from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeConstancias, RepositorioDeRetenciones } from '../../puertos/puertos-de-retenciones.js';
 
 export interface DependenciasDeLasBajas {
@@ -21,6 +25,7 @@ export interface DependenciasDeLasBajas {
   constancias: RepositorioDeConstancias;
   repositorio: Pick<RepositorioDeDocumentosDeVenta, 'facturaConNotas'>;
   auditoria: Auditoria;
+  control: ControlDePeriodosParaVentas;
 }
 
 const vigentes = (retenciones: readonly RetencionRecibida[]) => retenciones.filter((r) => r.estado === 'vigente');
@@ -92,13 +97,21 @@ export class RetencionesDeLasBajas {
       notasDeCredito: factura.totalDeNotasDeCredito,
       motivo,
     });
+    const avisos = [...resultado.avisos];
     for (const cambio of resultado.cambios) {
-      await this.aplicar(
-        cambio,
-        deLaFactura.find((retencion) => retencion.id === cambio.retencionId)!,
-      );
+      const anterior = deLaFactura.find((retencion) => retencion.id === cambio.retencionId)!;
+      if (await this.estaDeclarado(anterior.periodoDeAplicacion)) {
+        avisos.push(avisoDeRetencionDeUnPeriodoDeclarado(anterior.periodoDeAplicacion));
+        continue;
+      }
+      await this.aplicar(cambio, anterior);
     }
-    return resultado.avisos;
+    return avisos;
+  }
+
+  /** Una retención de un período ya declarado no se toca sola: queda como se declaró y se avisa (decisión por confirmar con el contador). */
+  private async estaDeclarado(periodo: string): Promise<boolean> {
+    return (await this.dependencias.control.estadoDe(periodo, true)).declarado;
   }
 
   /** Si el documento es una nota de crédito, recalcula las retenciones de su factura (se llama cuando la nota ya no cuenta). */

@@ -4,6 +4,7 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { DocumentoYaAnulado } from '../../../dominio/errores-de-baja.js';
 import { EmpresaSinDatosFiscales } from '../../../dominio/errores-de-documento.js';
 import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
+import { montoSinNotas } from '../../../dominio/retenciones/ajuste-por-nota-de-credito.js';
 import { valorarRetencionInformada } from '../../../dominio/retenciones/avisos-de-retenciones.js';
 import {
   DocumentoNoAdmiteRetenciones,
@@ -82,19 +83,48 @@ export class RegistrarRetencionInformada {
     const regimen = await this.regimenDelMes(operador, periodo);
     await this.exigirQueNoEsteRepetida(destino.documentoId, solicitud.regla);
     const valoracion = valorarRetencionInformada(solicitud.regla, regimen);
-    const retencion = nuevaRetencion(
+    const montoAntesDeNotas = await this.montoDePartida(destino.documentoId, montos);
+    const retencion = {
+      ...this.nueva({ solicitud, montos, destino, periodo, operador }, valoracion.esIndebida),
+      montoAntesDeNotas,
+    };
+    await this.dependencias.retenciones.agregar([retencion]);
+    return { resultado: retencionADto(retencion), avisos: [...avisosDelPeriodo, ...valoracion.avisos] };
+  }
+
+  private nueva(
+    datos: {
+      solicitud: SolicitudDeRetencionInformada;
+      montos: { base: number; monto: number; porcentaje: number | null };
+      destino: Destino;
+      periodo: string;
+      operador: Operador;
+    },
+    esIndebida: boolean,
+  ) {
+    const { solicitud, montos, destino, periodo, operador } = datos;
+    return nuevaRetencion(
       { regla: solicitud.regla, base: montos.base, porcentaje: montos.porcentaje, monto: montos.monto },
       {
         ...destino,
         empresaId: operador.empresaId,
         origen: destino.documentoId ? 'informada' : 'saldo_inicial',
         periodoDeAplicacion: periodo,
-        esIndebida: valoracion.esIndebida,
+        esIndebida,
         motivo: solicitud.motivo?.trim() || null,
       },
     );
-    await this.dependencias.retenciones.agregar([retencion]);
-    return { resultado: retencionADto(retencion), avisos: [...avisosDelPeriodo, ...valoracion.avisos] };
+  }
+
+  /** Lo informado ya viene rebajado por las notas vigentes de la factura: se guarda su equivalente sin notas (§5.7). */
+  private async montoDePartida(documentoId: string | null, montos: { base: number; monto: number }): Promise<number> {
+    if (!documentoId) return montos.monto;
+    const factura = await this.dependencias.repositorio.facturaConNotas(documentoId, true);
+    if (!factura) return montos.monto;
+    return montoSinNotas(montos.monto, montos.base, {
+      total: factura.total,
+      notasDeCredito: factura.totalDeNotasDeCredito,
+    });
   }
 
   private async regimenDelMes(operador: Operador, periodo: string) {

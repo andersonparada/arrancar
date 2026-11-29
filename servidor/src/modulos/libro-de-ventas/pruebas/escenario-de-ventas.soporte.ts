@@ -59,6 +59,7 @@ export function armarEscenarioDeVentas() {
   const constancias = new RepositorioDeConstanciasEnMemoria();
   const datosFiscales = new DatosFiscalesDeClienteEnMemoria([CLIENTE]);
   const auditoria = new AuditoriaEnMemoria();
+  const control = new ControlDePeriodosEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     publicadorEventos: new PublicadorEventosEnMemoria(),
@@ -70,7 +71,7 @@ export function armarEscenarioDeVentas() {
     datosFiscales,
     catalogos: new CatalogosEnMemoria(),
     historial: new HistorialFiscalEnMemoria(),
-    control: new ControlDePeriodosEnMemoria(),
+    control,
     configuracion: new ConfiguracionDeVentasEnMemoria(),
     empresa: new DatosDeLaEmpresaEnMemoria(),
     destinos: new DestinosEnMemoria(),
@@ -81,7 +82,7 @@ export function armarEscenarioDeVentas() {
       retenciones,
       constancias,
     }),
-    retencionesDeLasBajas: new RetencionesDeLasBajas({ retenciones, constancias, repositorio, auditoria }),
+    retencionesDeLasBajas: new RetencionesDeLasBajas({ retenciones, constancias, repositorio, auditoria, control }),
   };
   dependencias.catalogos.clientes.set(CLIENTE, {
     id: CLIENTE,

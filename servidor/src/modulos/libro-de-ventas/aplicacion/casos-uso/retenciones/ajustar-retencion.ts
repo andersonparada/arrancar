@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { dividirRedondeando } from '../../../dominio/aritmetica-fiscal.js';
+import { montoSinNotas as montoEquivalenteSinNotas } from '../../../dominio/retenciones/ajuste-por-nota-de-credito.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   MotivoDelAjusteObligatorio,
@@ -86,17 +86,14 @@ export class AjustarRetencion {
     return { resultado: retencionADto({ ...retencion, ...cambio }), avisos };
   }
 
-  /**
-   * El monto de partida de las notas de crédito: el ajustado ya viene rebajado por las notas vigentes, así que se
-   * equivale a `monto × total ÷ (total − notas)`, con tope en la base. Sin notas es el mismo monto.
-   */
+  /** El monto de partida de las notas de crédito (§5.7): el ajustado ya viene rebajado por las notas vigentes. */
   private async montoSinNotas(retencion: RetencionRecibida, monto: number): Promise<number> {
     if (!retencion.documentoId) return monto;
     const factura = await this.dependencias.repositorio.facturaConNotas(retencion.documentoId, true);
-    if (!factura || factura.totalDeNotasDeCredito <= 0 || factura.total <= 0) return monto;
-    const restante = factura.total - factura.totalDeNotasDeCredito;
-    if (restante <= 0) return monto;
-    const equivalente = Number(dividirRedondeando(BigInt(monto) * BigInt(factura.total), BigInt(restante)));
-    return Math.min(equivalente, retencion.base);
+    if (!factura) return monto;
+    return montoEquivalenteSinNotas(monto, retencion.base, {
+      total: factura.total,
+      notasDeCredito: factura.totalDeNotasDeCredito,
+    });
   }
 }

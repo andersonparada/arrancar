@@ -27,6 +27,17 @@ export function montoProporcional(original: number, factura: { total: number; no
   return Number(dividirRedondeando(BigInt(original) * BigInt(restante), BigInt(factura.total)));
 }
 
+/**
+ * El monto de partida de las notas de crédito para un monto que ya viene rebajado por las notas vigentes: equivale a
+ * `monto × total ÷ (total − notas)`, con tope en la base. Sin notas (o con la factura anulada del todo) es el mismo monto.
+ */
+export function montoSinNotas(monto: number, base: number, factura: { total: number; notasDeCredito: number }): number {
+  const restante = factura.total - factura.notasDeCredito;
+  if (factura.notasDeCredito <= 0 || factura.total <= 0 || restante <= 0) return monto;
+  const equivalente = Number(dividirRedondeando(BigInt(monto) * BigInt(factura.total), BigInt(restante)));
+  return Math.min(equivalente, base);
+}
+
 /** Solo se ajusta lo que el cliente no ha descontado ni amparado con una constancia, y que viene de una regla de la factura. */
 const sePuedeAjustar = (retencion: RetencionRecibida): boolean =>
   retencion.estado === 'vigente' &&

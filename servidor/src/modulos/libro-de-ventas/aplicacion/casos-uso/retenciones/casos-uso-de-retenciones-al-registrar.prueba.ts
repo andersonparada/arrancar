@@ -169,6 +169,33 @@ describe('ajuste proporcional por nota de crédito', () => {
     expect(unicaRetencionDe(e, factura.id).monto).toBe(3_500);
   });
 
+  it('una retención informada sobre una factura con notas guarda su equivalente sin notas', async () => {
+    const factura = (await e.registrar.ejecutar(e.operador, solicitudDeVenta({ lineas: [LINEA_GRANDE] }))).documento;
+    await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00', '1'));
+    await e.informar.ejecutar(e.operador, {
+      documentoId: factura.id,
+      regla: 'iva_sector_publico',
+      base: '5000.00',
+      monto: '50.00',
+    });
+    expect(unicaRetencionDe(e, factura.id)).toMatchObject({ monto: 5_000, montoAntesDeNotas: 10_000 });
+
+    await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '2800.00', '2'));
+
+    expect(unicaRetencionDe(e, factura.id).monto).toBe(2_500);
+  });
+
+  it('una retención de un período declarado no se ajusta por la nota: queda igual y se avisa', async () => {
+    const factura = await facturaConRetencion(e);
+    e.control.declarados.add('2026-03-01');
+
+    const { avisos } = await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00'));
+
+    expect(unicaRetencionDe(e, factura.id)).toMatchObject({ monto: 18_000, motivoDelAjuste: null });
+    expect(avisos.join(' ')).toContain('2026-03');
+    expect(e.auditoria.acciones()).toEqual([]);
+  });
+
   it('al anular la nota la retención vuelve a su monto; con otra nota vigente, se recalcula con ella', async () => {
     const factura = await facturaConRetencion(e);
     const primera = await e.registrar.ejecutar(e.operador, notaDeCredito(factura.id, '5600.00', '1'));
