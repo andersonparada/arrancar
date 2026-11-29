@@ -118,6 +118,15 @@ export const PERMISOS_DE_CUENTAS_POR_PAGAR: DefinicionPermiso[] = [
       'Desligar un cheque posfechado de su pago (el pago se anula y los documentos vuelven a quedar pendientes)',
   },
   {
+    clave: 'cuentas-por-pagar.cheques-de-apertura-anulados.ver',
+    descripcion: 'Ver la bandeja de cheques de apertura anulados y las decisiones tomadas',
+  },
+  {
+    clave: 'cuentas-por-pagar.cheques-de-apertura-anulados.decidir',
+    descripcion:
+      'Reconocer la deuda de un cheque de apertura anulado, descartarla (con su causa y el pago sustituto) o deshacer la decisión',
+  },
+  {
     clave: 'cuentas-por-pagar.pagos.aplicar-a-apertura',
     descripcion:
       'Aplicar saldos iniciales a la cuenta de apertura (dar por pagado lo que ya se había pagado antes de la fecha de inicio)',

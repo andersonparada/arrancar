@@ -43,7 +43,7 @@ export const restriccionesDeValores = (t: T) => [
   check('documentos_estado_valido', sql`${t.estado} in (${sql.raw(ESTADOS)})`),
   check(
     'documentos_nota_con_factura',
-    sql`${t.origen} = 'saldo_inicial' or (${t.tipo} not in ('nota_de_credito', 'nota_de_debito') and ${t.documentoAfectadoId} is null) or (${t.tipo} in ('nota_de_credito', 'nota_de_debito') and (${t.documentoAfectadoId} is not null or ${t.facturaDelSistemaAnterior}))`,
+    sql`${t.origen} <> 'libro_de_compras' or (${t.tipo} not in ('nota_de_credito', 'nota_de_debito') and ${t.documentoAfectadoId} is null) or (${t.tipo} in ('nota_de_credito', 'nota_de_debito') and (${t.documentoAfectadoId} is not null or ${t.facturaDelSistemaAnterior}))`,
   ),
   check(
     'documentos_factura_anterior_solo_en_notas',
