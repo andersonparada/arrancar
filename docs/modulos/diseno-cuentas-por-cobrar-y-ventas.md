@@ -1147,7 +1147,7 @@ siguiente al programar.
 | LV-5c | Libro y datos para la declaración y el ISR mensual | frontend | LV-5 | — |
 | **LV-5b** (hecho 2026-11-29, servidor y pantalla) | Cuadre SAT contra libro (con el «rectifique ese mes» de V-11) | backend y frontend | LV-4, LV-5 | Lo de LV-4 |
 | **LV-6** (servidor hecho 2026-11-29) | Reportes de §14.1 | backend | LV-5 | — |
-| LV-6c | Pantallas de reportes | frontend | LV-6 | — |
+| LV-6c (hecho 2026-11-29; el libro del período queda en LV-5c) | Pantallas de reportes | frontend | LV-6 | — |
 | LV-7 | (Solo si VC-P24 dice que sí) ICT: cálculo con `libro-de-ventas.ict.*`, margen del intermediario de bovinos | backend y frontend | LV-5 | **Sí: VC-P24** |
 | LV-8 | (Solo si VC-P25 elige la foliación única) Libro único de compras y ventas del pequeño contribuyente | backend y frontend | LV-5 | **Sí: VC-P25** |
 | **CXC-1** | Esqueleto, `0001`, condiciones (sección), `recibir_documento`, documentos, vencimiento, contraseña del cliente, avisos de anular/eliminar; pruebas | backend | LV-2 | — |

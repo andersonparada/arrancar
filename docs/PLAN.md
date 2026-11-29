@@ -5396,3 +5396,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2026-11-29: LV-6, corrección del reporte «Retenciones recibidas»: los totales van por grupo (IVA, ISR y factura
   especial, cada uno con y sin constancia) para que el IVA con constancia coincida con el crédito del libro; el Excel
   suma la columna «Impuesto». La fila del reporte trae `origen`.
+- **2026-11-29 — LV-6c (Libro de ventas): pantalla «Reportes de ventas».** Una página con siete pestañas (débito fiscal,
+  retenciones recibidas, sin constancia, por cliente, por concepto, activos fijos y año del pequeño contribuyente) en
+  Reportes del menú (`/libro-de-ventas/reportes`, permiso `libro-de-ventas.reportes.ver`). Cada pestaña pide solo su
+  parámetro (meses desde/hasta con tope de 24 y mensaje de cómo corregirlo, fecha de corte o año), muestra cifras
+  destacadas y una tabla genérica que se desplaza dentro de su marco (sin desplazamiento horizontal de la página), con
+  estado vacío útil; Excel (`reportes.exportar`) e Imprimir con el encabezado de empresa, NIT, parámetros y quién emitió.
+  Lógica pura con pruebas (`datos-del-reporte`, `tablas-de-reportes`). El libro del período con su PDF y los datos para
+  la declaración siguen en LV-5c.
