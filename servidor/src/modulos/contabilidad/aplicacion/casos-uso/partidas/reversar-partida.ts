@@ -1,6 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { FechaAnteriorALaOriginal, FechaFutura, PartidaYaReversada } from '../../../dominio/errores-de-partida.js';
+import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
+import {
+  FechaAnteriorAlInicio,
+  FechaAnteriorALaOriginal,
+  FechaFutura,
+  PartidaYaReversada,
+} from '../../../dominio/errores-de-partida.js';
 import { Partida, type PartidaId } from '../../../dominio/partida.js';
 import type { PartidaDto } from '../../dto/partida.dto.js';
 import { ContabilizadorDePartida, cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
@@ -30,14 +36,11 @@ export class ReversarPartida {
    * FechaAnteriorALaOriginal, PartidaInvalida si falta el motivo, PeriodoContableCerrado, PeriodoDefinitivo.
    */
   ejecutar(operador: Operador, partidaId: string, pedido: PedidoDeReversa): Promise<PartidaDto> {
-    const { unidadDeTrabajo, partidas, consultas, auditoria, reloj } = this.dependencias;
+    const { unidadDeTrabajo, partidas, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const original = await cargarPartidaParaCambiar(this.dependencias, partidaId);
       if (await partidas.tieneReversa(Identificador.desde(partidaId) as PartidaId)) throw new PartidaYaReversada();
-      const hoy = await reloj.hoy(operador);
-      const fecha = pedido.fecha ?? hoy;
-      if (fecha > hoy) throw new FechaFutura();
-      if (fecha < original.fecha) throw new FechaAnteriorALaOriginal(original.fecha);
+      const fecha = await this.fechaDeLaReversa(operador, original.fecha, pedido);
       const anterior = await consultas.obtener(partidaId);
       const reversa = Partida.reversaDe(original, { fecha, motivo: pedido.motivo });
       await this.contabilizador.revisar(reversa);
@@ -53,5 +56,20 @@ export class ReversarPartida {
       });
       return consultas.obtener(reversa.id.valor);
     });
+  }
+
+  private async fechaDeLaReversa(operador: Operador, fechaOriginal: string, pedido: PedidoDeReversa): Promise<string> {
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const fecha = pedido.fecha ?? hoy;
+    if (fecha > hoy) throw new FechaFutura();
+    if (fecha < fechaOriginal) throw new FechaAnteriorALaOriginal(fechaOriginal);
+    await this.exigirDesdeElInicio(fecha);
+    return fecha;
+  }
+
+  private async exigirDesdeElInicio(fecha: string): Promise<void> {
+    const inicio = await this.dependencias.inicios.obtener('compartido');
+    if (!inicio) throw new ContabilidadSinIniciar();
+    if (fecha < inicio.fecha) throw new FechaAnteriorAlInicio(inicio.fecha);
   }
 }

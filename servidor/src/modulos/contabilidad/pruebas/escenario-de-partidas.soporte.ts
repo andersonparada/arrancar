@@ -106,6 +106,7 @@ export async function armarEscenarioDePartidas() {
   return {
     auditoria,
     cuentas,
+    inicios,
     partidas,
     periodos,
     reloj,

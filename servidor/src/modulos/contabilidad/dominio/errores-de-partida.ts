@@ -24,6 +24,15 @@ export class FechaFutura extends DatoInvalido {
   }
 }
 
+/** Antes del inicio de la contabilidad no se escribe a mano: eso lo resume la apertura. */
+export class FechaAnteriorAlInicio extends DatoInvalido {
+  readonly codigo = 'fecha_anterior_al_inicio';
+
+  constructor(inicio: string) {
+    super(`La fecha no puede ser anterior al inicio de la contabilidad (${inicio}).`);
+  }
+}
+
 /** La reversa no puede quedar antes de la partida que corrige. */
 export class FechaAnteriorALaOriginal extends DatoInvalido {
   readonly codigo = 'fecha_anterior_a_la_original';

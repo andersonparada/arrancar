@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EstadoDePartidaInvalido,
   FechaAnteriorALaOriginal,
+  FechaAnteriorAlInicio,
   FechaFutura,
   PartidaInvalida,
   PartidaYaReversada,
   PeriodoContableCerrado,
 } from '../../../dominio/errores-de-partida.js';
+import { InicioContable } from '../../../dominio/inicio.js';
 import { SIN_PERMISOS, armarEscenarioDePartidas, operador } from '../../../pruebas/escenario-de-partidas.soporte.js';
 
 let e: Awaited<ReturnType<typeof armarEscenarioDePartidas>>;
@@ -128,5 +130,39 @@ describe('reversar', () => {
     await expect(
       e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-10-01' }),
     ).rejects.toBeInstanceOf(FechaFutura);
+  });
+});
+
+describe('el inicio de la contabilidad', () => {
+  const moverInicioA = async (fecha: string) => {
+    const actual = await e.inicios.obtener();
+    await e.inicios.guardar(InicioContable.reconstruir({ ...actual!.instantanea(), fecha }));
+  };
+
+  it('no admite una partida manual anterior al inicio', async () => {
+    await expect(
+      e.crear.ejecutar(operador, { solicitud: e.solicitud({ fecha: '2019-05-10' }), permisos: SIN_PERMISOS }),
+    ).rejects.toBeInstanceOf(FechaAnteriorAlInicio);
+  });
+
+  it('la reversa no puede quedar antes del inicio', async () => {
+    const original = await contabilizada();
+    await moverInicioA('2026-09-20');
+
+    await expect(
+      e.reversar.ejecutar(operador, original.id, { motivo: 'Error', fecha: '2026-09-16' }),
+    ).rejects.toBeInstanceOf(FechaAnteriorAlInicio);
+  });
+
+  it('al contabilizar se vuelve a revisar la apertura contra el inicio vigente', async () => {
+    const borrador = await e.crear.ejecutar(operador, {
+      solicitud: e.solicitud({ tipo: 'apertura', fecha: '2026-01-01' }),
+      permisos: SIN_PERMISOS,
+    });
+    await moverInicioA('2026-03-01');
+
+    await expect(e.contabilizar.ejecutar(operador, borrador.id, SIN_PERMISOS)).rejects.toBeInstanceOf(
+      FechaAnteriorAlInicio,
+    );
   });
 });

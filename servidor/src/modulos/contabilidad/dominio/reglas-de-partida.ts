@@ -1,4 +1,9 @@
-import { FechaFutura, PartidaInvalida, TipoNoPermitidoEnElPeriodo13 } from './errores-de-partida.js';
+import {
+  FechaAnteriorAlInicio,
+  FechaFutura,
+  PartidaInvalida,
+  TipoNoPermitidoEnElPeriodo13,
+} from './errores-de-partida.js';
 import type { LineaDePartida } from './linea-de-partida.js';
 import { periodoDeFecha } from './periodo.js';
 import { LARGO_MAXIMO_DE_GLOSA, TIPOS_DEL_PERIODO_13, TIPOS_MANUALES, type TipoDePartida } from './tipos-de-partida.js';
@@ -30,6 +35,15 @@ function textoDe(texto: string | null, campo: string, maximo: number): string | 
   return limpio;
 }
 
+/** La fecha no es futura ni anterior al inicio de la contabilidad, y la apertura cae justo en el inicio. */
+function exigirFechaPermitida(datos: DatosDePartida, contexto: ContextoDePartida): void {
+  if (datos.fecha > contexto.hoy) throw new FechaFutura();
+  if (datos.fecha < contexto.inicio) throw new FechaAnteriorAlInicio(contexto.inicio);
+  if (datos.tipo === 'apertura' && datos.fecha !== contexto.inicio) {
+    throw new PartidaInvalida('La partida de apertura lleva la fecha de inicio de la contabilidad.');
+  }
+}
+
 /** Revisa la glosa, el respaldo, el tipo, la fecha y el período de una partida manual y las devuelve limpias. */
 export function datosDePartidaValidos(datos: DatosDePartida, contexto: ContextoDePartida): DatosDePartida {
   const glosa = textoDe(datos.glosa, 'Glosa', LARGO_MAXIMO_DE_GLOSA);
@@ -37,10 +51,7 @@ export function datosDePartidaValidos(datos: DatosDePartida, contexto: ContextoD
   if (!(TIPOS_MANUALES as readonly TipoDePartida[]).includes(datos.tipo))
     throw new PartidaInvalida('El tipo de partida no es válido.');
   periodoDeFecha(datos.fecha, datos.periodo13);
-  if (datos.fecha > contexto.hoy) throw new FechaFutura();
-  if (datos.tipo === 'apertura' && datos.fecha !== contexto.inicio) {
-    throw new PartidaInvalida('La partida de apertura lleva la fecha de inicio de la contabilidad.');
-  }
+  exigirFechaPermitida(datos, contexto);
   if (datos.periodo13 && !TIPOS_DEL_PERIODO_13.includes(datos.tipo)) throw new TipoNoPermitidoEnElPeriodo13();
   return { ...datos, glosa, referenciaDeRespaldo: textoDe(datos.referenciaDeRespaldo, 'Respaldo', 150) };
 }
