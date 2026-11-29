@@ -53,15 +53,24 @@ describe('qué se puede hacer con una retención', () => {
     }
   });
 
-  it('con constancia o descontada solo se cambia el período', () => {
-    for (const estadoVisible of ['con_constancia', 'descontada'] as const) {
-      expect(accionesDeLaRetencion({ estadoVisible })).toEqual({
-        ajustar: false,
-        anular: false,
-        constancia: false,
-        periodo: true,
-      });
-    }
+  it('con constancia solo se cambia el período', () => {
+    expect(accionesDeLaRetencion({ estadoVisible: 'con_constancia' })).toEqual({
+      ajustar: false,
+      anular: false,
+      constancia: false,
+      periodo: true,
+    });
+  });
+
+  it('la descontada sin constancia se puede amparar, pero no ajustar ni anular', () => {
+    expect(accionesDeLaRetencion({ estadoVisible: 'descontada' })).toEqual({
+      ajustar: false,
+      anular: false,
+      constancia: true,
+      periodo: true,
+    });
+    const descontada = retencionRecibida({ id: 'x', estadoVisible: 'descontada' });
+    expect(depurarSeleccion(['x'], [descontada])).toEqual(['x']);
   });
 
   it('la anulada no admite nada', () => {

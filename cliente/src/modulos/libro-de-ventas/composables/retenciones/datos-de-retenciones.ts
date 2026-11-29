@@ -43,6 +43,8 @@ export function cantidadDeFiltrosDeRetenciones(filtros: FiltrosDeRetenciones): n
 }
 
 const ESTADOS_EDITABLES: readonly EstadoVisibleDeRetencion[] = ['esperada', 'informada'];
+/** La descontada también se ampara: el papel llega después del descuento. */
+const ESTADOS_CON_CONSTANCIA_POSIBLE: readonly EstadoVisibleDeRetencion[] = [...ESTADOS_EDITABLES, 'descontada'];
 
 /** Qué acciones muestra una retención, según el estado que deduce el servidor. */
 export function accionesDeLaRetencion(retencion: Pick<RetencionRecibida, 'estadoVisible'>) {
@@ -50,7 +52,7 @@ export function accionesDeLaRetencion(retencion: Pick<RetencionRecibida, 'estado
   return {
     ajustar: sinTocar,
     anular: sinTocar,
-    constancia: sinTocar,
+    constancia: ESTADOS_CON_CONSTANCIA_POSIBLE.includes(retencion.estadoVisible),
     periodo: retencion.estadoVisible !== 'anulada',
   };
 }
@@ -64,7 +66,7 @@ export function motivoDeNoMarcar(candidata: RetencionRecibida, marcadas: readonl
   return mismoGrupo ? null : SELECCION_DE_RETENCIONES.otroClienteOImpuesto;
 }
 
-/** Las que se pueden amparar con una constancia: ni anuladas, ni con constancia, ni descontadas. */
+/** Las que se pueden amparar con una constancia: ni anuladas ni con constancia (la descontada sí). */
 export const sinConstanciaPosible = (retenciones: readonly RetencionRecibida[]): RetencionRecibida[] =>
   retenciones.filter((retencion) => accionesDeLaRetencion(retencion).constancia);
 

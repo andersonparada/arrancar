@@ -5317,3 +5317,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   enlace; pedir `serie`/`numero` al servidor mejoraría la lista); las acciones se ocultan por el `estadoVisible` y no por
   banderas `puedeAjustar`/`puedeAnular` del servidor; el archivo de la constancia se probó solo con datos de prueba
   (revisar con el primer cliente).
+- 2026-11-29 · LV-3c, corrección: la retención «descontada sin constancia» ya se puede marcar para una constancia (antes solo
+  esperada e informada); ajustar y anular siguen solo para esperada e informada. El filtro «Sin constancia» ya la incluye (el
+  servidor filtra por `constancia_id` nulo); un filtro propio «Descontadas sin constancia» y usarlo por omisión quedan como
+  desviación del diseño, pendiente de decidir (pedirá un valor nuevo en el filtro del servidor).
