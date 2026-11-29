@@ -5438,3 +5438,26 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-29 — INV-13, apertura del Libro de inventarios.** Los saldos iniciales llevan la fecha del día anterior al inicio,
   así que la apertura de un año los toma por la fecha más un día (con inicio el 1 de enero salían vacíos). Si la apertura
   queda sin renglones, el detalle lo avisa. Prueba en `inventarios-reportes.api.prueba.ts` con inicio el 2025-01-01.
+
+- **2026-11-24 — INV-6c (Inventarios, cliente): pantalla de Traslados con y sin tránsito, y boleta imprimible.** Rutas
+  `/inventarios/traslados` (lista), `…/nuevo` (formulario en página) y `…/:documentoId` (ficha = boleta), con la entrada
+  «Traslados» en Operación. **Lista:** una tarjeta por traslado (su salida), abre en «En tránsito (por recibir)»; filtros de
+  situación (en tránsito, recibidos, anulados, todos), «Sale de», «Va a» y fechas (usa `estadoDeTraslado` y `bodegaDeDestinoId` de
+  `GET /inventarios/documentos`); cada tarjeta ofrece «Ver boleta» y, si el traslado está vigente y en tránsito y el usuario
+  tiene `traslados.recibir`, «Recibir» sin salir de la lista (ventana con fecha de hoy, nota y el resumen: entra completo; lo que
+  faltó se ajusta, INV-9). **Formulario:** fecha, «Sale de la bodega» (las que el usuario ve), «Va a la bodega» (de
+  `GET /inventarios/traslados/destinos`, sin la de origen y por nombre), «Lo lleva», observaciones y renglones con lector de
+  código y lote propuesto desde el origen; confirma con un resumen que explica los dos caminos (con tránsito o sin él), que el
+  costo no cambia y que se puede anular, y lleva a la boleta. **Boleta:** hoja carta siempre blanca (como el recibo de
+  reintegro), con la empresa, número, fecha, origen, destino, artículos y cantidades **sin costos**, estado escrito, quién
+  entrega y quién recibió (o «Pendiente de recibir») y líneas de firma; botones Recibir, Imprimir y Anular (con motivo, y el aviso
+  de que un traslado recibido se anula completo). Se puede abrir con el id de la salida o de la recepción (la boleta devuelve
+  siempre el de la salida, que es el que recibe y anula). En «Movimientos» los traslados se ven como «Traslado» y «Recepción
+  de traslado», con «Hacia <destino>», y llevan a la boleta. Sin Excel (es operación). Pruebas: 4 archivos nuevos o ampliados
+  (edición, filtros, boleta, destino de la ficha): 27 pruebas entre esos archivos; cliente completo 2531 verdes.
+  **Pendiente / para el coordinador:** (1) `inventarios.traslados.con_transito` no es pública, así que el cliente no puede
+  decir de antemano si el traslado quedará en tránsito: el resumen explica ambos casos y la ficha muestra en cuál quedó; si se
+  quiere un texto exacto, basta marcarla `publica: true` en el servidor. (2) Ni el documento ni la boleta traen un indicador
+  «puede recibir» (que el usuario vea el destino): «Recibir» se muestra con el permiso y el estado, y si el usuario no ve el
+  destino el servidor responde con su mensaje. (3) No hay anular solo la recepción (decisión de INV-6) y el ajuste por
+  diferencia es INV-9.

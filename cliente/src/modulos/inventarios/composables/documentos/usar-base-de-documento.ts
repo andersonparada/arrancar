@@ -36,15 +36,15 @@ function usarRenglonesDelDocumento(edicion: Ref<EncabezadoComun>, catalogo: Cata
 
 /**
  * Lo que comparten la entrada y la salida: la bodega (con una sola, se elige sola), el catálogo de artículos, las
- * acciones sobre los renglones y el registro con confirmación.
+ * acciones sobre los renglones y el registro con confirmación (que lleva a `rutaDeLaFicha` al terminar).
  */
-export function usarBaseDeDocumento(edicion: Ref<EncabezadoComun>, tipo: 'entrada' | 'salida') {
+export function usarBaseDeDocumento(edicion: Ref<EncabezadoComun>, tipo: 'entrada' | 'salida', rutaDeLaFicha?: string) {
   const opcionesDeBodegas = usarBodegasDeDocumento((unica) => {
     if (unica && !edicion.value.bodegaId) edicion.value.bodegaId = unica;
   });
   const catalogo = usarCatalogoDeRenglones();
   const renglones = usarRenglonesDelDocumento(edicion, catalogo, tipo);
-  const registro = usarRegistroDeDocumento();
+  const registro = usarRegistroDeDocumento(rutaDeLaFicha);
   const resumen = () => resumenDelEncabezado(edicion.value, opcionesDeBodegas.value, tipo);
 
   return {

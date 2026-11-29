@@ -6,7 +6,11 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import FiltrosDeDocumentos from '../componentes/documentos/FiltrosDeDocumentos.vue';
-import { detallesDeLaTarjeta, tituloDeDocumento } from '../composables/documentos/detalles-de-documento';
+import {
+  destinoDeLaFicha,
+  detallesDeLaTarjeta,
+  tituloDeDocumento,
+} from '../composables/documentos/detalles-de-documento';
 import { usarListaDeDocumentos } from '../composables/documentos/usar-lista-de-documentos';
 import { VENTANAS_INVENTARIOS } from '../textos';
 
@@ -62,7 +66,7 @@ const { filtros, documentos, cargando, referencias, hayFiltros, limpiar } = usar
           permiso="inventarios.existencias.ver"
           solo-lectura
           :insignia="documento.estado === 'anulado' ? 'Anulado' : undefined"
-          :destino="{ name: 'inventarios.movimientos.ficha', params: { documentoId: documento.id } }"
+          :destino="destinoDeLaFicha(documento)"
         />
       </li>
     </ul>

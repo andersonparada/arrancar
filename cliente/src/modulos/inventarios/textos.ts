@@ -43,6 +43,14 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Nueva salida',
     descripcion: 'Mercadería que sale de una bodega para consumirse como gasto.',
   },
+  traslados: {
+    titulo: 'Traslados',
+    descripcion: 'Mercadería que pasa de una bodega a otra de la empresa, con su boleta.',
+  },
+  traslado: {
+    titulo: 'Nuevo traslado',
+    descripcion: 'Mercadería que pasa de una bodega a otra. No cambia el costo ni el valor del inventario.',
+  },
   politicaDeCosteo: {
     titulo: 'Política de costeo',
     descripcion: 'Cómo se calcula el costo de lo que sale del inventario.',
