@@ -19,6 +19,7 @@ const props = defineProps<{
   avisos: AvisoDeApertura[];
   armada: boolean;
   puedeArmar: boolean;
+  esperaLaCarga: boolean;
   armando: boolean;
 }>();
 defineEmits<{ armar: []; reintentar: [] }>();
@@ -93,6 +94,9 @@ const vacia = computed(() => props.vista !== null && sinSaldos(props.vista));
         <strong class="tabular-nums">{{ formatearMonto(vista.puente.diferencia) }}</strong>
       </p>
     </template>
+    <p v-if="esperaLaCarga" class="mt-6 text-sm text-tierra-600 dark:text-tierra-300" role="status">
+      La carga inicial sigue abierta: las aperturas se armarán solas cuando la cierre.
+    </p>
     <div v-if="puedeArmar" class="mt-6 flex justify-end">
       <BotonBase :cargando="armando" :deshabilitado="cargando || !!fallo" @click="$emit('armar')">
         Armar las aperturas

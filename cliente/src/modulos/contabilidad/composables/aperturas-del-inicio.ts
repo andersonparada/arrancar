@@ -63,9 +63,19 @@ export function avisosDeLaVistaPrevia(vista: VistaPreviaDeAperturas, nombres: Re
   return avisos;
 }
 
-/** Si se ofrece armar las aperturas: el inicio existe, el servidor no las ha armado y el usuario puede editar. */
-export const puedeArmarAperturas = (inicio: InicioContable | null, puedeEditar: boolean): boolean =>
-  puedeEditar && inicio !== null && !inicio.iniciadaEn;
+/**
+ * Si se ofrece armar las aperturas: el inicio existe, el servidor no las ha armado y el usuario puede editar. Con la
+ * carga inicial abierta no se ofrece (el servidor lo rechazaría): `cargaCerrada` en `false`; `null` si no se pudo leer.
+ */
+export const puedeArmarAperturas = (
+  inicio: InicioContable | null,
+  puedeEditar: boolean,
+  cargaCerrada: boolean | null = null,
+): boolean => puedeEditar && inicio !== null && !inicio.iniciadaEn && cargaCerrada !== false;
+
+/** Si hay que explicar que las aperturas se armarán solas al cerrar la carga inicial. */
+export const aperturasEsperanLaCarga = (inicio: InicioContable | null, cargaCerrada: boolean | null): boolean =>
+  inicio !== null && !inicio.iniciadaEn && cargaCerrada === false;
 
 /** El resumen que se muestra al confirmar: qué módulos se llevan a la apertura y con qué fecha. */
 export function resumenParaConfirmar(vista: VistaPreviaDeAperturas | null, fecha: string): string {

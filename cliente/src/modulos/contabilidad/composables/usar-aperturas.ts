@@ -4,6 +4,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiEnlaces } from '../servicios/enlaces.api';
 import { apiInicio, type InicioContable, type VistaPreviaDeAperturas } from '../servicios/inicio.api';
 import {
+  aperturasEsperanLaCarga,
   avisosDeLaVistaPrevia,
   esFechaValida,
   puedeArmarAperturas,
@@ -17,6 +18,12 @@ async function nombresDeRoles(): Promise<Record<string, string>> {
   if (!usarSesion().puede('contabilidad.enlaces.ver')) return {};
   const roles = await apiEnlaces.listar().catch(() => []);
   return Object.fromEntries(roles.map((r) => [r.rol, r.nombre]));
+}
+
+/** Si la carga inicial de la empresa activa está cerrada; `null` si no se pudo leer (el servidor decide al armar). */
+async function leerCargaCerrada(empresaId: string | undefined): Promise<boolean | null> {
+  if (!empresaId) return null;
+  return apiInicio.cargaInicialCerrada(empresaId).catch(() => null);
 }
 
 const mensajeDe = (error: unknown, siNo: string): string => (error instanceof Error ? error.message : siNo);
@@ -84,6 +91,8 @@ function usarDecisiones(
   const sesion = usarSesion();
   const nombres = ref<Record<string, string>>({});
   void nombresDeRoles().then((n) => (nombres.value = n));
+  const cargaCerrada = ref<boolean | null>(null);
+  void leerCargaCerrada(sesion.empresa?.id).then((c) => (cargaCerrada.value = c));
   const avisosDeLaApertura = computed(() =>
     previa.vista.value ? avisosDeLaVistaPrevia(previa.vista.value, nombres.value) : [],
   );
@@ -92,7 +101,8 @@ function usarDecisiones(
     () =>
       puedeArmarAperturas(inicio.value, sesion.puede('contabilidad.inicio.editar')) && inicio.value?.fecha === fecha(),
   );
-  return { avisosDeLaApertura, puedeArmar };
+  const esperaLaCarga = computed(() => aperturasEsperanLaCarga(inicio.value, cargaCerrada.value));
+  return { avisosDeLaApertura, puedeArmar, esperaLaCarga };
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   esFechaValida,
   naturalezaDelSaldo,
   nombreDeRol,
+  aperturasEsperanLaCarga,
   puedeArmarAperturas,
   resumenParaConfirmar,
   sinSaldos,
@@ -71,6 +72,16 @@ describe('aperturas del inicio', () => {
     expect(puedeArmarAperturas(inicio, false)).toBe(false);
     expect(puedeArmarAperturas(null, true)).toBe(false);
     expect(puedeArmarAperturas({ iniciadaEn: '2026-02-01T00:00:00Z' } as InicioContable, true)).toBe(false);
+  });
+
+  it('no ofrece armar con la carga inicial abierta y lo explica', () => {
+    const inicio = { iniciadaEn: null } as InicioContable;
+    expect(puedeArmarAperturas(inicio, true, false)).toBe(false);
+    expect(puedeArmarAperturas(inicio, true, true)).toBe(true);
+    expect(puedeArmarAperturas(inicio, true, null)).toBe(true);
+    expect(aperturasEsperanLaCarga(inicio, false)).toBe(true);
+    expect(aperturasEsperanLaCarga(inicio, true)).toBe(false);
+    expect(aperturasEsperanLaCarga({ iniciadaEn: '2026-02-01T00:00:00Z' } as InicioContable, false)).toBe(false);
   });
 
   it('resume lo que se armará', () => {

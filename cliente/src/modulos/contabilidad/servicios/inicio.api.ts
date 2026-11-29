@@ -50,6 +50,12 @@ export class ApiInicio {
   constructor(private readonly http: ClienteHttp) {}
 
   /** El inicio, o `null` si la empresa todavía no inició su contabilidad. */
+  /** Si la carga inicial de la empresa está cerrada (la ruta es del módulo de empresas; aquí solo se lee). */
+  async cargaInicialCerrada(empresaId: string): Promise<boolean> {
+    const carga = await this.http.obtener<{ cerrada: boolean }>(`/empresas/${empresaId}/carga-inicial`);
+    return carga.cerrada;
+  }
+
   async obtener(): Promise<InicioContable | null> {
     try {
       return await this.http.obtener<InicioContable>('/contabilidad/inicio');

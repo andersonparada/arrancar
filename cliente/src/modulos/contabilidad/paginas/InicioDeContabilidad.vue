@@ -73,6 +73,7 @@ const ap = usarAperturas(() => i.formulario.value.fecha, inicioGuardado, i.carga
       :avisos="ap.avisosDeLaApertura.value"
       :armada="!!inicioGuardado?.iniciadaEn"
       :puede-armar="ap.puedeArmar.value"
+      :espera-la-carga="ap.esperaLaCarga.value"
       :armando="ap.armando.value"
       @armar="ap.armar"
       @reintentar="ap.traer"
