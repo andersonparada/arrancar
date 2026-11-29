@@ -26,7 +26,7 @@ import {
 } from './errores.js';
 import { MovimientoDeOtroModulo } from './errores-de-origen.js';
 import { exigirClaseDeMovimiento, exigirNotaMarcable } from './exigencias-de-movimiento.js';
-import { desligarDelOrigen, ligarAlOrigen } from './ligadura-de-cheque-de-apertura.js';
+import { desligarDelOrigen, ligarAlOrigen, ligarPagoSustituto } from './ligadura-de-cheque-de-apertura.js';
 import type { OrigenDeMovimiento } from './origen-de-movimiento.js';
 import {
   datosDeLasPropiedades,
@@ -166,6 +166,11 @@ export class Movimiento extends Entidad<MovimientoId> {
   /** Desliga el posfechado de ese documento; sigue vigente (ver `desligarDelOrigen`). */
   desligarChequeDeApertura(origen: OrigenDeMovimiento, conceptoId: string): void {
     this.propiedades = desligarDelOrigen(this.propiedades, origen, conceptoId);
+  }
+
+  /** Liga el pago sustituto de un cheque de apertura anulado a la decisión de otro módulo (ver `ligarPagoSustituto`). */
+  ligarPagoSustituto(datos: { origen: OrigenDeMovimiento; conceptoId: string; primerDia: string }): void {
+    this.propiedades = ligarPagoSustituto(this.propiedades, datos);
   }
 
   /** El inverso sigue a su original cuando este se reclasifica (hereda el concepto, sin validar nada, C2). */

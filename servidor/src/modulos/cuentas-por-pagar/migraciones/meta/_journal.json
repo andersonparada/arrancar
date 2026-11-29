@@ -106,6 +106,13 @@
       "when": 1795468934356,
       "tag": "0014_cp_ap_cheques_de_apertura",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795974095988,
+      "tag": "0015_cp_ap_bandeja_de_anulados",
+      "breakpoints": true
     }
   ]
 }
