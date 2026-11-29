@@ -60,7 +60,8 @@ const montosEnCero = (): MontosDelLibro =>
   Object.fromEntries(COLUMNAS_DE_DINERO.map((columna) => [columna, 0])) as unknown as MontosDelLibro;
 
 function montosDeVenta(d: DocumentoDelLibro): MontosDelLibro {
-  const exentoYNoAfecto = d.exento + d.otrosImpuestos;
+  // Los otros impuestos que se cobran de paso (INGUAT, timbre, IDP) no son ingreso: solo van en el total.
+  const exentoYNoAfecto = d.exento;
   const ingresos = d.gravadoBienes + d.gravadoServicios + exentoYNoAfecto + d.exportacion;
   return {
     ...montosEnCero(),

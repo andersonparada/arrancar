@@ -57,6 +57,7 @@ export class ConsultasDelIsrDrizzle implements ConsultasDelIsr {
         and(
           eq(documentos.periodo, periodo),
           eq(documentos.estado, 'vigente'),
+          eq(documentos.muestraEnReportesSat, true),
           notInArray(documentos.tipo, ['nota_de_abono', 'factura_especial_recibida']),
         ),
       )

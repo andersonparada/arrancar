@@ -50,8 +50,8 @@ function aDocumentoDelLibro(fila: Fila): DocumentoDelLibro {
   };
 }
 
-/** Lo vendido sin IVA del documento, con la nota de crédito restando. */
-const ventaSinIva = sql`case when ${documentos.tipo} = 'nota_de_credito' then -(${documentos.total} - ${documentos.iva}) else ${documentos.total} - ${documentos.iva} end`;
+/** Lo vendido sin IVA ni otros impuestos del documento, con la nota de crédito restando. */
+const ventaSinIva = sql`case when ${documentos.tipo} = 'nota_de_credito' then -(${documentos.total} - ${documentos.iva} - ${documentos.otrosImpuestos}) else ${documentos.total} - ${documentos.iva} - ${documentos.otrosImpuestos} end`;
 
 /** Lecturas del libro; RLS limita todo a la empresa de la transacción. */
 export class ConsultasDelLibroDrizzle implements ConsultasDelLibro {
@@ -69,6 +69,7 @@ export class ConsultasDelLibroDrizzle implements ConsultasDelLibro {
       .where(
         and(
           eq(documentos.periodo, periodo),
+          eq(documentos.muestraEnReportesSat, true),
           or(eq(documentos.estado, 'vigente'), eq(documentos.causaDeAnulacion, 'fel_anulada_en_la_sat')),
         ),
       )
@@ -85,6 +86,7 @@ export class ConsultasDelLibroDrizzle implements ConsultasDelLibro {
           gte(documentos.periodo, `${periodo.slice(0, 4)}-01-01`),
           lte(documentos.periodo, periodo),
           eq(documentos.estado, 'vigente'),
+          eq(documentos.muestraEnReportesSat, true),
           ne(documentos.tipo, 'nota_de_abono'),
           ne(documentos.tipo, 'factura_especial_recibida'),
         ),

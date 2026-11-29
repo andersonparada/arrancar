@@ -5347,3 +5347,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libro (LV-5b), reportes (LV-6); que `contador-guatemala` confirme que la FESP va por su base sin IVA, que las
   ventas exentas de IVA del ISR mensual son solo informativas (no restan de la base) y el tramo mensual (VC-P29); revisar
   con el primer cliente el formato real del PDF y de la bandeja.
+- **2026-11-29 — LV-5, correcciones de la revisión.** El libro de ventas, el límite anual y el ISR mensual dejan fuera
+  los documentos que no van en los reportes de la SAT (el recibo), como hace Libro de compras (`muestra_en_reportes_sat`).
+  Los otros impuestos que se cobran de paso (INGUAT, timbre, IDP) ya no entran en `ingresos`, `ventas_locales` ni
+  `exento_y_no_afecto` (solo en el total), igual que en el ISR mensual y en `ventasDelAnioHasta`. Pendiente: que
+  `contador-guatemala` confirme la regla y si el libro de ingresos del no afiliado (§3.4, RECI) debe llevar los recibos
+  (hoy no); y si los otros impuestos merecen una columna aparte (hoy solo suman al total).

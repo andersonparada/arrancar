@@ -109,13 +109,19 @@ describe('libro de ventas del período', () => {
     expect(resumen.cantidadDeOperaciones).toBe(1);
   });
 
-  it('las exportaciones y lo exento se separan de lo gravado; los otros impuestos van con lo exento', () => {
+  it('las exportaciones y lo exento se separan de lo gravado; los otros impuestos quedan fuera de los ingresos', () => {
     const exportacion = documento({ total: 50_000, gravadoBienes: 0, exportacion: 50_000, iva: 0 });
     const exento = documento({ total: 30_500, gravadoBienes: 0, exento: 30_000, otrosImpuestos: 500, iva: 0 });
 
     const { resumen } = general([exportacion, exento]);
 
-    expect(resumen.totales).toMatchObject({ exportacion: 50_000, exentoYNoAfecto: 30_500, ventasLocales: 30_500 });
+    expect(resumen.totales).toMatchObject({
+      exportacion: 50_000,
+      exentoYNoAfecto: 30_000,
+      ventasLocales: 30_000,
+      ingresos: 80_000,
+      total: 80_500,
+    });
   });
 
   it('un mes sin documentos da un libro vacío con una hoja de filas y la del resumen', () => {
