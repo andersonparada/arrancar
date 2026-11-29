@@ -12,7 +12,7 @@ export function monedasElegibles(catalogo: Moneda[]): Moneda[] {
 }
 
 /**
- * Las opciones del selector de moneda: el quetzal primero (si el catálogo lo trae) y luego las elegibles por nombre.
+ * Las opciones del selector de moneda: el quetzal primero (aunque el catálogo no haya llegado) y luego las elegibles por nombre.
  * Con `incluirExtranjeras` en falso (módulo inactivo) solo queda el quetzal; `actual` se conserva aunque ya no se
  * ofrezca, para que un registro viejo no pierda su moneda al editarlo.
  */
@@ -22,12 +22,16 @@ export function opcionesDeMoneda(
   actual?: string | null,
 ): OpcionBuscable<string>[] {
   const base = catalogo.find((moneda) => moneda.codigo === MONEDA_BASE);
+  const quetzalDeRespaldo: OpcionBuscable<string>[] = base
+    ? []
+    : [{ valor: MONEDA_BASE, texto: `Quetzal (${MONEDA_BASE})` }];
   const elegibles = incluirExtranjeras ? monedasElegibles(catalogo) : [];
   const lista = [...(base ? [base] : []), ...elegibles];
   const conActual = [...lista];
   const falta = actual ? catalogo.find((m) => m.codigo === actual && !lista.includes(m)) : undefined;
   if (falta) conActual.push(falta);
-  return conActual.map((moneda) => ({ valor: moneda.codigo, texto: `${moneda.nombre} (${moneda.codigo})` }));
+  const opciones = conActual.map((moneda) => ({ valor: moneda.codigo, texto: `${moneda.nombre} (${moneda.codigo})` }));
+  return [...quetzalDeRespaldo, ...opciones];
 }
 
 /** El símbolo de una moneda según el catálogo; si no está, su código. */

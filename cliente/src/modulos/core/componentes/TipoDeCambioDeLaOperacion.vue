@@ -12,6 +12,7 @@ import {
   tipoEscritoTrasLaConsulta,
   type TipoVigenteDeLaOperacion,
 } from '../utilidades/tipo-de-la-operacion';
+import BotonBase from './BotonBase.vue';
 import CampoTexto from './CampoTexto.vue';
 
 /**
@@ -26,7 +27,12 @@ const emit = defineEmits<{ resuelto: [tipo: TipoVigenteDeLaOperacion | null] }>(
 const tipoEscrito = defineModel<string>('tipo', { default: '' });
 const confirmado = defineModel<boolean>('confirmarTipoAnterior', { default: false });
 
-const { tipo, cargando, error: errorDeConsulta } = usarTipoVigente(toRef(props, 'moneda'), toRef(props, 'fecha'));
+const {
+  tipo,
+  cargando,
+  error: errorDeConsulta,
+  consultar,
+} = usarTipoVigente(toRef(props, 'moneda'), toRef(props, 'fecha'));
 
 const visible = computed(() => !!props.moneda && props.moneda !== MONEDA_BASE);
 const texto = computed(() => (tipo.value ? textoDelTipo(tipo.value) : ''));
@@ -56,7 +62,10 @@ watch(tipo, (nuevo) => {
     <p v-if="cargando" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
       Consultando el tipo de cambio…
     </p>
-    <p v-else-if="errorDeConsulta" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errorDeConsulta }}</p>
+    <div v-else-if="errorDeConsulta" class="flex flex-wrap items-center gap-2" role="alert">
+      <p class="text-sm text-red-700 dark:text-red-400">{{ errorDeConsulta }}</p>
+      <BotonBase variante="secundario" pequeno @click="consultar()">Reintentar</BotonBase>
+    </div>
     <p v-else-if="sinTipo" class="text-sm font-medium text-red-700 dark:text-red-400" role="alert">{{ texto }}</p>
     <template v-else-if="tipo">
       <p class="text-sm font-medium" data-prueba="tipo-de-cambio">{{ texto }}</p>

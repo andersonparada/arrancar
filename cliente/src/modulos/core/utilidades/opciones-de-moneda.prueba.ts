@@ -30,6 +30,10 @@ describe('monedasElegibles', () => {
 });
 
 describe('opcionesDeMoneda', () => {
+  it('ofrece el quetzal aunque el catálogo no haya llegado', () => {
+    expect(opcionesDeMoneda([], true).map((o) => o.valor)).toEqual(['GTQ']);
+  });
+
   it('ofrece el quetzal primero y luego las extranjeras', () => {
     const valores = opcionesDeMoneda(catalogo, true).map((o) => o.valor);
     expect(valores).toEqual(['GTQ', 'CAD', 'USD', 'MXN']);

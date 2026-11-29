@@ -22,16 +22,30 @@ function cargadorDelCatalogo(catalogo: { value: Moneda[] }, cargado: { value: bo
   };
 }
 
+/** Envuelve la carga para que un fallo quede como mensaje (y se pueda reintentar) en vez de perderse. */
+function cargaConError(cargarCatalogo: () => Promise<void>) {
+  const errorDeCarga = ref('');
+  async function cargar(): Promise<void> {
+    errorDeCarga.value = '';
+    try {
+      await cargarCatalogo();
+    } catch (fallo) {
+      errorDeCarga.value =
+        fallo instanceof Error ? fallo.message : 'No se pudo cargar el catálogo de monedas. Intenta de nuevo.';
+    }
+  }
+  return { cargar, errorDeCarga };
+}
+
 /**
  * El catálogo de monedas (se pide una vez por sesión) y si Multimoneda está activo en la empresa. Con el módulo
  * inactivo no se ofrece otra moneda que el quetzal; lo ya registrado en otra moneda sigue mostrándose.
  */
 export const usarMonedas = defineStore('monedas', () => {
-  const sesion = usarSesion();
-  const catalogo = ref<Moneda[]>([]);
-  const cargado = ref(false);
+  const [sesion, catalogo, cargado] = [usarSesion(), ref<Moneda[]>([]), ref(false)];
   const multimonedaActivo = computed(() => sesion.moduloActivo('multimoneda'));
   const disponibles = computed(() => (multimonedaActivo.value ? monedasElegibles(catalogo.value) : []));
+  const { cargar, errorDeCarga } = cargaConError(cargadorDelCatalogo(catalogo, cargado));
 
   watch(
     () => sesion.autenticado,
@@ -47,7 +61,7 @@ export const usarMonedas = defineStore('monedas', () => {
     cargado,
     multimonedaActivo,
     disponibles,
-    cargar: cargadorDelCatalogo(catalogo, cargado),
+    ...{ errorDeCarga, cargar },
     opciones: (actual?: string | null) => opcionesDeMoneda(catalogo.value, multimonedaActivo.value, actual),
     simbolo: (codigo: string) => simboloDeMoneda(catalogo.value, codigo),
   };
