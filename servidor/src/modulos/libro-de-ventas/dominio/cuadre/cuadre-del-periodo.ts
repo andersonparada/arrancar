@@ -18,6 +18,21 @@ export interface DteDelCuadre {
   anuladoEnLaSatEl: string | null;
 }
 
+/** Por qué un DTE vigente en la SAT aparece como «sin registrar». */
+export type RazonDeSinRegistrar = 'por_registrar' | 'anulado_en_el_libro' | 'en_otro_periodo';
+
+/**
+ * Un DTE vigente en la SAT que el libro del mes no tiene bien: sin registrar (o descartado), registrado en un
+ * documento que se anuló en el libro, o registrado en el libro de otro mes (`periodoDelLibro`).
+ */
+export interface DteSinRegistrar extends DteDelCuadre {
+  razon: RazonDeSinRegistrar;
+  /** El documento donde quedó registrado; nulo si sigue en la bandeja. */
+  documentoId: string | null;
+  /** `AAAA-MM-01` del documento; nulo si no hay documento. */
+  periodoDelLibro: string | null;
+}
+
 /** Un DTE de la SAT junto con el documento del libro que lo registró (sus montos, en centavos). */
 export interface DteConDocumento extends DteDelCuadre {
   documentoId: string;
@@ -54,7 +69,7 @@ export interface LecturaDelCuadre {
   declarado: boolean;
   /** El último día para declarar el IVA del mes. */
   vencimientoDeLaDeclaracion: string;
-  sinRegistrar: SeccionDelCuadre<DteDelCuadre>;
+  sinRegistrar: SeccionDelCuadre<DteSinRegistrar>;
   anuladosEnLaSat: SeccionDelCuadre<DteConDocumento>;
   montosDistintos: SeccionDelCuadre<DteConDocumento>;
   sinDte: SeccionDelCuadre<DocumentoSinDte>;
@@ -73,7 +88,7 @@ export interface CuadreDelPeriodo {
   ultimaImportacion: string | null;
   /** El archivo se subió antes del vencimiento: la SAT todavía podía cambiar los DTE. */
   importacionNoDefinitiva: boolean;
-  sinRegistrar: SeccionDelCuadre<DteDelCuadre>;
+  sinRegistrar: SeccionDelCuadre<DteSinRegistrar>;
   sinDte: SeccionDelCuadre<DocumentoSinDte>;
   anuladosEnLaSat: SeccionDelCuadre<AnuladoEnLaSatYVigente>;
   montosDistintos: SeccionDelCuadre<DteConDocumento>;

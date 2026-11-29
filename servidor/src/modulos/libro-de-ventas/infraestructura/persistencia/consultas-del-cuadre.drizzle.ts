@@ -1,11 +1,11 @@
-import { and, asc, count, eq, exists, gte, inArray, lt, max, ne, notExists, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, lt, max, ne, notExists, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDelCuadre, ResumenDeLaCarga } from '../../aplicacion/puertos/puertos-del-cuadre.js';
 import type {
   DocumentoSinDte,
   DteConDocumento,
-  DteDelCuadre,
+  DteSinRegistrar,
   SeccionDelCuadre,
 } from '../../dominio/cuadre/cuadre-del-periodo.js';
 import { sumarMeses } from '../../dominio/fechas-del-libro.js';
@@ -72,19 +72,17 @@ const autorizacionEnLaBandeja = () =>
       and(eq(dteEmitidos.empresaId, documentos.empresaId), eq(dteEmitidos.autorizacionFel, documentos.autorizacionFel)),
     );
 
-/** Un documento anulado en el libro que es el registro del DTE de la consulta de afuera (la SAT lo tiene vigente). */
-const registradoYAnuladoEnElLibro = () =>
-  exists(
-    transaccionEnCurso()
-      .select({ uno: sql`1` })
-      .from(documentos)
-      .where(
-        and(
-          eq(documentos.id, dteEmitidos.documentoId),
-          eq(documentos.empresaId, dteEmitidos.empresaId),
-          eq(documentos.estado, 'anulado'),
-        ),
-      ),
+/** Cómo está el DTE frente al libro: sin registrar, con su registro anulado o registrado en el libro de otro mes. */
+const razonDeSinRegistrar = sql<DteSinRegistrar['razon']>`case
+  when ${dteEmitidos.estado} in ('pendiente', 'descartado') then 'por_registrar'
+  when ${documentos.estado} = 'anulado' then 'anulado_en_el_libro'
+  else 'en_otro_periodo' end`;
+
+/** Pendiente o descartado; o registrado en un documento anulado o de un período distinto al mes del DTE. */
+const sinRegistrarEnElMes = (periodo: string) =>
+  or(
+    inArray(dteEmitidos.estado, ['pendiente', 'descartado']),
+    and(eq(dteEmitidos.estado, 'registrado'), or(eq(documentos.estado, 'anulado'), ne(documentos.periodo, periodo))),
   );
 
 /** El cuadre SAT contra libro: compara la bandeja de DTE emitidos con los documentos del mes. RLS limita a la empresa. */
@@ -98,17 +96,21 @@ export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
     return { dteDelMes: fila?.dteDelMes ?? 0, ultimaImportacion: fila?.ultimaImportacion ?? null };
   }
 
-  async sinRegistrar(periodo: string): Promise<SeccionDelCuadre<DteDelCuadre>> {
+  async sinRegistrar(periodo: string): Promise<SeccionDelCuadre<DteSinRegistrar>> {
     const filas = await transaccionEnCurso()
-      .select({ ...columnasDelDte, cantidad: totalDeLaLista })
+      .select({
+        ...columnasDelDte,
+        razon: razonDeSinRegistrar,
+        documentoId: documentos.id,
+        periodoDelLibro: documentos.periodo,
+        cantidad: totalDeLaLista,
+      })
       .from(dteEmitidos)
-      .where(
-        and(
-          delMes(periodo),
-          eq(dteEmitidos.estadoSat, 'vigente'),
-          or(inArray(dteEmitidos.estado, ['pendiente', 'descartado']), registradoYAnuladoEnElLibro()),
-        ),
+      .leftJoin(
+        documentos,
+        and(eq(documentos.id, dteEmitidos.documentoId), eq(documentos.empresaId, dteEmitidos.empresaId)),
       )
+      .where(and(delMes(periodo), eq(dteEmitidos.estadoSat, 'vigente'), sinRegistrarEnElMes(periodo)))
       .orderBy(asc(dteEmitidos.fechaEmision), asc(dteEmitidos.tipoDte), asc(dteEmitidos.serie), asc(dteEmitidos.numero))
       .limit(FILAS_POR_LISTA_DEL_CUADRE);
     return aSeccion(filas, enCentavos);
@@ -121,7 +123,13 @@ export class ConsultasDelCuadreDrizzle implements ConsultasDelCuadre {
   montosDistintos(periodo: string): Promise<SeccionDelCuadre<DteConDocumento>> {
     const distintos = sql`(${documentos.total} <> ${dteEmitidos.total} or ${documentos.iva} <> ${dteEmitidos.iva})`;
     return this.conDocumento(
-      and(eq(dteEmitidos.estadoSat, 'vigente'), eq(documentos.estado, 'vigente'), distintos),
+      and(
+        eq(dteEmitidos.estadoSat, 'vigente'),
+        eq(documentos.estado, 'vigente'),
+        // Registrado en otro mes sale en «sin registrar»: aquí solo lo que cae en el libro del mismo mes.
+        eq(documentos.periodo, periodo),
+        distintos,
+      ),
       periodo,
     );
   }

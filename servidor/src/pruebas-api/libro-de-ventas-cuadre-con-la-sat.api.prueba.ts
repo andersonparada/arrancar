@@ -174,6 +174,33 @@ describe('casos que el cuadre no debe dejar pasar', () => {
 
     expect(cuerpo.cuadra).toBe(false);
     expect(cuerpo.sinRegistrar.filas.map((f: any) => f.autorizacionFel)).toEqual([autorizacion(fila)]);
+    expect(cuerpo.sinRegistrar.filas[0]).toMatchObject({ razon: 'anulado_en_el_libro', documentoId });
+  });
+
+  it('un DTE registrado en el libro de otro mes se lista sin registrar con el período del libro', async () => {
+    const mes = primerDiaDelMes(-7);
+    const fila = filaDeEmitidos({
+      'Fecha de emisión': `${diaDe(mes)}T10:15:30.123-06:00`,
+      Serie: 'OTR',
+      'Número del DTE': '1',
+    });
+    const subida = await subirEmitidos(propietario(), xlsDeEmitidos([fila]));
+    loteInicial = subida.cuerpo.lote.id;
+    const id = await registrarAMano({
+      fechaEmision: primerDiaDelMes(-6),
+      tipoDte: 'FACT',
+      serie: 'OTR',
+      numero: '1',
+      autorizacionFel: autorizacion(fila),
+    });
+
+    const { cuerpo } = await del(mes.slice(0, 7));
+
+    expect(cuerpo.cuadra).toBe(false);
+    expect(cuerpo.sinRegistrar.filas).toEqual([
+      expect.objectContaining({ razon: 'en_otro_periodo', documentoId: id, periodoDelLibro: primerDiaDelMes(-6) }),
+    ]);
+    expect(cuerpo.montosDistintos.total).toBe(0);
   });
 
   it('un documento en moneda extranjera no se lista como algo que la SAT no tiene', async () => {

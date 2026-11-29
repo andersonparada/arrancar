@@ -1,7 +1,7 @@
 import type {
   DocumentoSinDte,
   DteConDocumento,
-  DteDelCuadre,
+  DteSinRegistrar,
   SeccionDelCuadre,
 } from '../../dominio/cuadre/cuadre-del-periodo.js';
 
@@ -18,8 +18,8 @@ export interface ResumenDeLaCarga {
  */
 export interface ConsultasDelCuadre {
   resumenDeLaCarga(periodo: string): Promise<ResumenDeLaCarga>;
-  /** DTE vigentes en la SAT que siguen pendientes o descartados en la bandeja. */
-  sinRegistrar(periodo: string): Promise<SeccionDelCuadre<DteDelCuadre>>;
+  /** DTE vigentes en la SAT que siguen pendientes o descartados, o cuyo registro se anuló o quedó en otro mes. */
+  sinRegistrar(periodo: string): Promise<SeccionDelCuadre<DteSinRegistrar>>;
   /** DTE anulados en la SAT cuyo documento sigue vigente en el libro. */
   anuladosEnLaSat(periodo: string): Promise<SeccionDelCuadre<DteConDocumento>>;
   /** DTE vigentes en la SAT cuyo documento del libro tiene otro total o IVA. */

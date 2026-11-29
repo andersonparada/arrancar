@@ -5371,3 +5371,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del libro está anulado (p. ej. «Anulado por el emisor (SAT o talonario)» sin que la SAT lo haya anulado): ya no da
   «cuadra». `documentosSinDte` excluye los documentos en moneda extranjera (la bandeja solo recibe quetzales; avisarlos
   aparte queda pendiente). Pruebas de API para ambos. Revisar con el primer cliente.
+- **2026-11-29 — LV-5b, segunda ronda del cuadre.** Cada fila de `sinRegistrar` trae `razon` (`por_registrar`,
+  `anulado_en_el_libro`, `en_otro_periodo`), `documentoId` y `periodoDelLibro`: el DTE registrado en el libro de otro mes
+  (error de captura de fecha) ya no deja «cuadra» y sale de `montosDistintos`. La pantalla dice «Registrado, anulado en el
+  libro» con su texto propio y enlaza al documento. `usarCuadre` borra el resultado al cambiar de mes, descarta
+  respuestas viejas y muestra el fallo en vez del mes anterior. Pruebas de dominio, API y cliente. Revisar con el primer
+  cliente.

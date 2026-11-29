@@ -17,6 +17,16 @@ export interface DteDelCuadre {
   anuladoEnLaSatEl: string | null;
 }
 
+/** Un DTE vigente en la SAT que el libro del mes no tiene bien. */
+export interface DteSinRegistrar extends DteDelCuadre {
+  /** Sin registrar (o descartado), registrado en un documento anulado en el libro, o en el libro de otro mes. */
+  razon: 'por_registrar' | 'anulado_en_el_libro' | 'en_otro_periodo';
+  /** El documento donde quedó registrado; nulo si sigue en la bandeja. */
+  documentoId: string | null;
+  /** `AAAA-MM-DD` (día 1) del período del documento. */
+  periodoDelLibro: string | null;
+}
+
 /** Un DTE junto con el documento del libro que lo registró. */
 export interface DteConDocumento extends DteDelCuadre {
   documentoId: string;
@@ -56,7 +66,7 @@ export interface CuadreConLaSat {
   vencimientoDeLaDeclaracion: string;
   ultimaImportacion: string | null;
   importacionNoDefinitiva: boolean;
-  sinRegistrar: SeccionDeCuadre<DteDelCuadre>;
+  sinRegistrar: SeccionDeCuadre<DteSinRegistrar>;
   sinDte: SeccionDeCuadre<DocumentoSinDte>;
   anuladosEnLaSat: SeccionDeCuadre<AnuladoEnLaSat>;
   montosDistintos: SeccionDeCuadre<DteConDocumento>;

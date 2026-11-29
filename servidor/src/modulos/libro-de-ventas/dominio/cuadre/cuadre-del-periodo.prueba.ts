@@ -81,7 +81,10 @@ describe('armarElCuadre', () => {
   });
 
   it('cualquier lista con filas hace que no cuadre', () => {
-    const una = { filas: [dte()], total: 1 };
+    const una = {
+      filas: [{ ...dte(), razon: 'por_registrar' as const, documentoId: null, periodoDelLibro: null }],
+      total: 1,
+    };
 
     expect(armarElCuadre(lectura({ sinRegistrar: una })).cuadra).toBe(false);
     expect(armarElCuadre(lectura({ montosDistintos: { filas: [conDocumento()], total: 1 } })).cuadra).toBe(false);

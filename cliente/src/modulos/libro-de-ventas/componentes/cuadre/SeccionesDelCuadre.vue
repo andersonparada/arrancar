@@ -2,6 +2,8 @@
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import {
+  ayudaDeSinRegistrar,
+  destinoDeSinRegistrar,
   detallesDeAnulado,
   detallesDeDte,
   detallesDeMontos,
@@ -26,9 +28,16 @@ const alDocumento = (documentoId: string) => ({ name: 'libro-de-ventas.documento
       :mostradas="cuadre.sinRegistrar.filas.length"
     >
       <li v-for="dte in cuadre.sinRegistrar.filas" :key="dte.id">
-        <TarjetaDeRegistro :titulo="tituloDelDte(dte)" :detalles="detallesDeDte(dte)" :permiso="PERMISO" solo-lectura>
+        <TarjetaDeRegistro
+          :titulo="tituloDelDte(dte)"
+          :detalles="detallesDeDte(dte)"
+          :permiso="PERMISO"
+          :destino="destinoDeSinRegistrar(dte)"
+          solo-lectura
+        >
           <template #destacado>
             <p class="truncate text-sm text-tierra-600 dark:text-tierra-300">{{ dte.nombreReceptor }}</p>
+            <p class="mt-1 text-xs text-tierra-500">{{ ayudaDeSinRegistrar(dte) }}</p>
           </template>
         </TarjetaDeRegistro>
       </li>

@@ -1,8 +1,11 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { CuadreConLaSat, DteConDocumento, DteDelCuadre } from '../../servicios/cuadre.api';
+import type { CuadreConLaSat, DteConDocumento, DteDelCuadre, DteSinRegistrar } from '../../servicios/cuadre.api';
 import {
+  ayudaDeSinRegistrar,
   conteosDelCuadre,
+  destinoDeSinRegistrar,
+  detallesDeDte,
   detallesDeMontos,
   detallesDeAnulado,
   filasOcultas,
@@ -50,6 +53,45 @@ describe('detalles del cuadre', () => {
 
   it('un anulado sin fecha de anulación lo dice', () => {
     expect(detallesDeAnulado(conDocumento).at(-1)).toEqual({ etiqueta: 'Anulado en la SAT', valor: 'Sin fecha' });
+  });
+
+  describe('sin registrar', () => {
+    const sinRegistrar = (cambios: Partial<DteSinRegistrar>): DteSinRegistrar => ({
+      ...dte,
+      razon: 'por_registrar',
+      documentoId: null,
+      periodoDelLibro: null,
+      ...cambios,
+    });
+
+    it('un DTE de la bandeja dice si está pendiente o descartado y no lleva a ningún documento', () => {
+      const pendiente = sinRegistrar({});
+      const descartado = sinRegistrar({ estado: 'descartado' });
+
+      expect(detallesDeDte(pendiente).at(-1)).toEqual({ etiqueta: 'Estado', valor: 'Pendiente' });
+      expect(detallesDeDte(descartado).at(-1)).toEqual({ etiqueta: 'Estado', valor: 'Descartado' });
+      expect(destinoDeSinRegistrar(pendiente)).toBeUndefined();
+    });
+
+    it('un registro anulado en el libro no se presenta como pendiente y lleva al documento', () => {
+      const anulado = sinRegistrar({ razon: 'anulado_en_el_libro', estado: 'registrado', documentoId: 'doc1' });
+
+      expect(detallesDeDte(anulado).at(-1)).toEqual({ etiqueta: 'Estado', valor: 'Registrado, anulado en el libro' });
+      expect(ayudaDeSinRegistrar(anulado)).toContain('Revise si la SAT de verdad lo anuló');
+      expect(destinoDeSinRegistrar(anulado)).toMatchObject({ params: { documentoId: 'doc1' } });
+    });
+
+    it('un registro en el libro de otro mes dice cuál es ese mes', () => {
+      const otro = sinRegistrar({
+        razon: 'en_otro_periodo',
+        estado: 'registrado',
+        documentoId: 'doc2',
+        periodoDelLibro: '2026-11-01',
+      });
+
+      expect(detallesDeDte(otro).at(-1)).toEqual({ etiqueta: 'Período del libro', valor: 'noviembre de 2026' });
+      expect(destinoDeSinRegistrar(otro)).toBeDefined();
+    });
   });
 
   it('cuenta las diferencias de cada lista', () => {

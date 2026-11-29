@@ -4,13 +4,13 @@ import type {
   CuadreDelPeriodo,
   DocumentoSinDte,
   DteConDocumento,
-  DteDelCuadre,
+  DteSinRegistrar,
   SeccionDelCuadre,
 } from '../../dominio/cuadre/cuadre-del-periodo.js';
 
 type EnTexto<T, Campos extends keyof T> = Omit<T, Campos> & { [C in Campos]: string };
 
-export type DteDelCuadreDto = EnTexto<DteDelCuadre, 'total' | 'iva'>;
+export type DteSinRegistrarDto = EnTexto<DteSinRegistrar, 'total' | 'iva'>;
 export type DteConDocumentoDto = EnTexto<DteConDocumento, 'total' | 'iva' | 'totalDelLibro' | 'ivaDelLibro'>;
 export type AnuladoEnLaSatDto = DteConDocumentoDto & Pick<AnuladoEnLaSatYVigente, 'rectificar'>;
 export type DocumentoSinDteDto = EnTexto<DocumentoSinDte, 'total' | 'iva'>;
@@ -24,7 +24,7 @@ export interface CuadreDto extends Omit<
   CuadreDelPeriodo,
   'sinRegistrar' | 'sinDte' | 'anuladosEnLaSat' | 'montosDistintos'
 > {
-  sinRegistrar: SeccionDto<DteDelCuadreDto>;
+  sinRegistrar: SeccionDto<DteSinRegistrarDto>;
   sinDte: SeccionDto<DocumentoSinDteDto>;
   anuladosEnLaSat: SeccionDto<AnuladoEnLaSatDto>;
   montosDistintos: SeccionDto<DteConDocumentoDto>;
@@ -35,7 +35,7 @@ const aDto = <T, D>(seccion: SeccionDelCuadre<T>, convertir: (fila: T) => D): Se
   total: seccion.total,
 });
 
-const dteDto = (dte: DteDelCuadre): DteDelCuadreDto => ({
+const dteDto = (dte: DteSinRegistrar): DteSinRegistrarDto => ({
   ...dte,
   total: deCentavos(dte.total),
   iva: deCentavos(dte.iva),
