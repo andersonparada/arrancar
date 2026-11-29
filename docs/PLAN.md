@@ -3946,6 +3946,23 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   está cerrado: lo dice el servidor al guardar; (3) la FEL del faltante de un ajuste sigue pendiente de decisión (ver INV-9);
   (4) el bloque «Sin clase de la SAT» (INV-P14 c) es del reporte semestral de INV-13, no de esta pantalla.
   Corrección de la revisión: la ficha avisa (`avisosDeLaFicha`) de los faltantes de causa exceptuada sin número de acta, que el servidor grava con IVA aunque tengan archivo; el número no se agrega después (hay que rechazar y registrar de nuevo), y la ayuda del campo del formulario lo dice.
+
+- **2026-11-24 — INV-10c (Inventarios, cliente): inventario físico desde el teléfono.** Pantallas `Inventario físico` (lista con
+  filtros y «Abrir inventario físico»), conteo (`/inventarios/conteos/:conteoId`) y acta imprimible; menú de Operación, permisos
+  `conteos.ver|crear|contar|cerrar|anular`. **Pieza compartida con AF-12c** en el core: `LectorDeCodigos.vue`,
+  `usarLectorDeCodigos` y `utilidades/lector-de-codigos.ts` (códigos de barras y QR con la cámara trasera). **Decisión propia:**
+  sin dependencia nueva, solo `BarcodeDetector` del navegador (Chrome y Android); donde no existe (Safari en iPhone, Firefox) o no hay
+  https, la pantalla lo dice y se escribe el código o se usa un lector de mano (que teclea y envía Enter). Lo que Activos fijos
+  decida sobre una librería de respaldo (revisada por `seguridad`) se agrega dentro de `usarLectorDeCodigos` sin tocar las pantallas.
+  **Decisiones de interfaz:** se cuenta a ciegas (mientras está en curso no se ve la existencia esperada ni la diferencia; salen
+  al cerrar y en el acta); un código con varios lotes pide elegir el lote; un código que no está en la lista se envía al servidor
+  para que lo busque (código de barras) y lo agregue con existencia 0; volver a contar avisa que reemplaza lo anterior; cerrar
+  muestra el resumen (contados, sin contar, faltantes, sobrantes, cuadran), exige confirmar los no contados y dice que el ajuste
+  nace por aprobar. Cantidad contada en la unidad base. **Pendiente:** contar en otra unidad de medida; el selector de bodega de
+  «Abrir» necesita `bodegas.ver`; la pantalla de ajustes (enlace desde el cierre) llega con su paso; sin prueba en navegador real
+  de la cámara (la lógica pura tiene pruebas; el acceso a cámara no).
+- **2026-11-25 — INV-10c (Inventarios, cliente): correcciones de la revisión.** La línea del conteo trae `articuloCodigoDeBarras` y la lectura la busca (antes solo el código interno, y el EAN de un artículo ya listado se tomaba por nuevo). La cantidad rechaza lo que parece un código (8 o más dígitos o igual al código leído). Tras anotar o cancelar el foco vuelve a «Código o nombre» (lector de mano). `usarLectorDeCodigos` acepta `pausado()` y `LectorDeCodigos` la prop `pausado`: la cámara no lee mientras hay una lectura sin anotar o en envío (reutilizable en AF-12c).
+- **2026-11-25 — INV-10c (Inventarios, cliente): segunda ronda de correcciones.** Una cantidad válida ya no se bloquea: igualar el código leído o ser un entero de 8 dígitos o más es una advertencia (`advertenciaDeLaCantidad`) que se confirma pulsando Anotar otra vez, y solo se compara con lo que de verdad se leyó o escribió (no con el código que pone «Contar» de la tarjeta). Un artículo con lotes siempre pide el lote (aunque la lista tenga uno solo) y ofrece «Otro lote» (`SelectorDeLoteDeConteo`: lotes del artículo, filtro por código); un lote fuera de la lista se cuenta con existencia esperada 0. Un código fuera de la lista se reconoce con la lista de artículos y, si lleva lotes, pide el lote. Crear un lote nuevo desde el conteo no se hace: se registra antes en la ficha del artículo.
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de
@@ -5515,3 +5532,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `RepositorioDeCierresDrizzle`, nulos si no se resuelven); la tarjeta muestra «por <nombre>» y, sin nombre, solo la fecha, nunca el id. (2) `usarCarga`
   expone `fallo`; Cierre de inventario y Existencias al cierre muestran un estado de error con «Reintentar» en vez de «sin existencias» o «no hay mes por cerrar».
   **Pendiente:** Depreciación de activos fijos tiene el mismo defecto del id en «Cerrado por» (`cerradoPor`/`reabiertoPor`); no se tocó aquí.
+
+- **2026-11-29 — INV-10c (correcciones de la revisión): cantidad del conteo y permiso de lotes.** La cantidad se escribe en un
+  campo de texto con teclado decimal (antes `type=number` entregaba un número y `trim()` fallaba al anotar; además se perdían los
+  ceros a la izquierda al comparar con el código). «Otro lote» y su búsqueda necesitan `inventarios.articulos.ver` (las rutas de
+  lotes y artículos lo exigen): sin él se ocultan y se explica que solo valen los lotes de la lista. Pendiente: servir los lotes
+  del artículo desde una ruta del conteo con `conteos.contar` (y no cargar todo el catálogo en el teléfono), junto con el
+  pendiente de `bodegas.ver`.

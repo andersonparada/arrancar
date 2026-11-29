@@ -10,6 +10,7 @@ import { VENTANAS_INVENTARIOS } from './textos';
 import { rutasDeAjustes } from './rutas-de-ajustes';
 import { Boxes } from 'lucide-vue-next';
 import { Package } from 'lucide-vue-next';
+import { entradaDeMenuDeConteos, rutasDeConteos } from './rutas-de-conteos';
 // generador: importaciones
 
 /** Rutas y menú del módulo Inventarios. Un grupo sin opciones no se muestra. */
@@ -136,6 +137,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
 
     ...rutasDeCierres,
     ...rutasDeAjustes,
+
+    ...rutasDeConteos,
     // generador: rutas
   ],
   menu: [
@@ -218,6 +221,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
         ENTRADA_DE_SALDOS_INICIALES,
 
         ...entradasDeCierres,
+
+        entradaDeMenuDeConteos,
         // generador: menu
       ],
     },

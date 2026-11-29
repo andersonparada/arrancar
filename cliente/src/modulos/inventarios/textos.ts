@@ -81,6 +81,11 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Cierre de inventario',
     descripcion: 'Revise y cierre cada mes para guardar las existencias valuadas; solo se reabre el último.',
   },
+
+  conteos: {
+    titulo: 'Inventario físico',
+    descripcion: 'Contar lo que hay en una bodega y compararlo con lo que dice el sistema.',
+  },
   // generador: ventanas
 } as const;
 
