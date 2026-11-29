@@ -5548,3 +5548,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cada entrada con «falta repartir / sobran». Confirma con el resumen (cuánto sube el valor, lo que ya salió va a resultados,
   no mueve cantidades). La ficha del movimiento ya la anula con `costos-adicionales.anular` y no muestra cantidades en cero.
   Pruebas del cliente de la edición, las partes a mano y la selección.
+
+- **2026-11-25 — INV-12c (pantalla de Deterioro).** Cliente de Inventarios, sección Operación: lista de deterioros y
+  reversiones con filtros (artículo, estado, fechas), ventana «Registrar» (artículo, fecha de cierre propuesta como el último
+  día del mes anterior, cantidad evaluada propuesta con la existencia actual, VNR unitario y motivo; el monto y la clase los
+  calcula el servidor y se informan al guardar con la estimación vigente) y «Anular» con motivo. Sin `costos.ver` no se
+  muestran montos ni VNR; sin alcance total, tampoco la cantidad. No se ofrece escribir el monto a mano (el servidor lo
+  admite): queda para cuando el contador lo pida.

@@ -9,6 +9,7 @@ import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
 import { rutasDeAjustes } from './rutas-de-ajustes';
 import { Boxes } from 'lucide-vue-next';
+import { entradasDeMenuDeDeterioros, rutasDeDeterioros } from './deterioros';
 import { Package } from 'lucide-vue-next';
 import { entradaDeMenuDeConteos, rutasDeConteos } from './rutas-de-conteos';
 // generador: importaciones
@@ -145,6 +146,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
     ...rutasDeAjustes,
 
     ...rutasDeConteos,
+
+    ...rutasDeDeterioros,
     // generador: rutas
   ],
   menu: [
@@ -229,6 +232,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
         ...entradasDeCierres,
 
         entradaDeMenuDeConteos,
+
+        ...entradasDeMenuDeDeterioros,
         // generador: menu
       ],
     },

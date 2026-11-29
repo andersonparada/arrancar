@@ -91,6 +91,11 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Inventario físico',
     descripcion: 'Contar lo que hay en una bodega y compararlo con lo que dice el sistema.',
   },
+
+  deterioros: {
+    titulo: 'Deterioro',
+    descripcion: 'Estimación al cierre de lo que los artículos valen menos de lo que costaron, y su reversión.',
+  },
   // generador: ventanas
 } as const;
 
