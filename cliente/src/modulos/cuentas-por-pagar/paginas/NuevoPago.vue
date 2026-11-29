@@ -98,7 +98,9 @@ const volver = texto(route.query.contrasenaId)
             :beneficiario="datos.beneficiario"
             :cheques="pago.cheques.value"
             :cargando-cheques="pago.cargandoCheques.value"
+            :error-de-cheques="pago.errorDeCheques.value"
             :total="pago.total.value"
+            @reintentar-cheques="pago.recargarCheques"
           />
           <CamposDelPago
             v-model="pago.edicion"

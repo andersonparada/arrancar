@@ -6,6 +6,7 @@ import {
   chequeElegido,
   diferenciaConElCheque,
   errorDelChequeDeApertura,
+  estadoDelPanelDeCheques,
   opcionesDeChequesDeApertura,
   textoDeLaSumaConElCheque,
   textoDelChequeDeApertura,
@@ -137,5 +138,17 @@ describe('cheque de apertura: lo que se manda', () => {
       chequeDeAperturaReferidoId: 'm9',
     });
     expect('chequeDeAperturaReferidoId' in solicitudDePago(edicionDeEjemplo(base), datos)).toBe(false);
+  });
+});
+
+describe('estadoDelPanelDeCheques', () => {
+  it('un fallo de carga no se confunde con la lista vacía', () => {
+    expect(estadoDelPanelDeCheques(false, 'Sin conexión', 0)).toBe('error');
+    expect(estadoDelPanelDeCheques(false, '', 0)).toBe('vacio');
+  });
+
+  it('mientras carga dice que carga y con datos muestra la lista', () => {
+    expect(estadoDelPanelDeCheques(true, '', 0)).toBe('cargando');
+    expect(estadoDelPanelDeCheques(false, '', 2)).toBe('lista');
   });
 });

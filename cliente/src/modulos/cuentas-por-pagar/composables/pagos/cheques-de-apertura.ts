@@ -81,3 +81,14 @@ export function avisosDelChequeDeApertura(cheque: ChequeDeApertura | null, prove
     : `El cheque lleva fecha ${fecha}, que ya pasó: los documentos quedan pagados en esa fecha.`;
   return [...deOtro, cuando, 'El monto y la fecha son los del cheque: no se pueden cambiar aquí.'];
 }
+
+/** Qué muestra el panel de cheques: la carga, el fallo (nunca como «lista vacía»), la lista vacía o la lista. */
+export function estadoDelPanelDeCheques(
+  cargando: boolean,
+  error: string,
+  cantidad: number,
+): 'cargando' | 'error' | 'vacio' | 'lista' {
+  if (cargando) return 'cargando';
+  if (error) return 'error';
+  return cantidad === 0 ? 'vacio' : 'lista';
+}

@@ -33,9 +33,11 @@ const props = defineProps<{
   /** Los cheques de la carga inicial que ofrece la forma: posfechados sin ligar, o en circulación (informativo). */
   cheques: ChequeDeApertura[];
   cargandoCheques: boolean;
+  errorDeCheques?: string;
   /** Lo que suman hoy los documentos escritos, en centavos. */
   total: number;
 }>();
+const emit = defineEmits<{ reintentarCheques: [] }>();
 const edicion = defineModel<EdicionDePago>({ required: true });
 const filtroDeNotas = defineModel<FiltroDeNotas>('filtroDeNotas', { required: true });
 
@@ -64,7 +66,9 @@ const sinCuentas = computed(() => !props.cargando && opciones.value.length === 0
     :cheques="cheques"
     :total="total"
     :cargando="cargandoCheques"
+    :error-de-carga="errorDeCheques"
     :error="errores.movimientoId"
+    @reintentar="emit('reintentarCheques')"
   />
   <ChequeReferidoDeApertura
     v-else-if="edicion.forma === 'cuenta_de_apertura' && cheques.length > 0"

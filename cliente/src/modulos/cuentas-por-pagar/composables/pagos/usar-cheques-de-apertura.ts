@@ -40,6 +40,13 @@ function vigilarLaForma(edicion: EdicionDePago, alCambiar: () => Promise<void>):
   );
 }
 
+/** Avisa que falló la carga y devuelve el mensaje, que el panel muestra en lugar de la lista vacía. */
+function avisarElFallo(error: unknown): string {
+  const mensaje = mensajeDe(error, 'No se pudieron cargar los cheques de apertura.');
+  usarAvisos().error(mensaje);
+  return mensaje;
+}
+
 /**
  * Los cheques de la carga inicial que la ventana ofrece según la forma: con «Cheque de apertura», los posfechados sin
  * ligar; con «Cuenta de apertura», los que están en circulación (el campo informativo). Los del nombre del proveedor
@@ -48,16 +55,18 @@ function vigilarLaForma(edicion: EdicionDePago, alCambiar: () => Promise<void>):
 export function usarChequesDeApertura(edicion: EdicionDePago, puede: Puede) {
   const cheques = ref<ChequeDeApertura[]>([]);
   const cargando = ref(false);
+  const errorDeCheques = ref('');
   let ultimo = 0;
 
   async function traer(): Promise<void> {
     const numero = ++ultimo;
     cargando.value = true;
+    errorDeCheques.value = '';
     try {
       const elementos = await pedirCheques(edicion, puede);
       if (numero === ultimo) cheques.value = elementos;
     } catch (error) {
-      if (numero === ultimo) usarAvisos().error(mensajeDe(error, 'No se pudieron cargar los cheques de apertura.'));
+      if (numero === ultimo) errorDeCheques.value = avisarElFallo(error);
     } finally {
       if (numero === ultimo) cargando.value = false;
     }
@@ -67,5 +76,5 @@ export function usarChequesDeApertura(edicion: EdicionDePago, puede: Puede) {
     cheques.value = [];
     return traer();
   });
-  return { cheques, cargandoCheques: cargando, recargarCheques: traer };
+  return { cheques, cargandoCheques: cargando, errorDeCheques, recargarCheques: traer };
 }
