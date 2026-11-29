@@ -5282,3 +5282,26 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no en un día sin cálculo), `usarTipoVigente`, `ApiTiposDeCambio.vigente` y la lógica pura `conversion-de-montos.ts`,
   `tipo-de-la-operacion.ts` y `opciones-de-moneda.ts`, con pruebas. El reparto por mayor residuo desempata a favor de la
   primera parte; debe revisarse contra el del servidor cuando MM-L2 lo programe.
+- **2026-11-29 — MM-D1 (Multimoneda, servidor): calculadora del diferencial cambiario B y C, reporte y lista por revisar.**
+  `preguntarATodos` ya existía (EM-2). Contrato en `core/contratos/multimoneda.contratos.ts`: preguntas
+  `multimoneda.partidas_en_moneda_extranjera` y `multimoneda.operaciones_con_tipo_por_revisar` (`PartidaEnMonedaExtranjera`,
+  `OperacionConTipoPorRevisar`) y, en `libro-de-compras.contratos.ts`, la orden `libro-de-compras.regimen_en_la_fecha` (solo el
+  tipo: la atiende MM-L2). Dominio de `multimoneda` (`dominio/`): `calcularDiferencial` con dos estrategias (`MetodoAcumulativo`
+  y `MetodoConReversion`, fondo, partida y realizado puntual), `sugerirTratoFiscal` (cuadro del dictamen §5), totales por
+  naturaleza y `revisarOperacion`. Casos de uso `ReporteDelDiferencial` y `OperacionesPorRevisar` sobre puertos; rutas
+  `GET /api/multimoneda/diferencial`, `…/exportar` y `…/por-revisar` con los permisos nuevos `multimoneda.diferencial.ver` y
+  `.exportar`. Decisiones: lo realizado se mide contra el valor en libros de la partida repartido en proporción a lo liquidado
+  (la última liquidación se lleva el resto, sin residuo de redondeo); el método C reparte el valor original igual, por saldo
+  acumulado; una partida con hechos que no cuadran (`PartidaIncoherente`) o sin tipo de cierre (`TipoDeCierreFaltante`) corta
+  el reporte con 422; sin Libro de compras o sin régimen el reporte dice «sin régimen, no se sugiere». Pruebas: unidad del
+  dominio con 300 escenarios al azar por sentido (invariantes de §8.3 y cruce de año), de los casos de uso y de API con módulos
+  de prueba que responden por el mediador. Pendiente: MM-B5 y MM-C6 (respuestas reales), MM-D2 (cliente).
+- **2026-11-29 — MM-D1, correcciones de revisión.** (1) Con el método C el reporte contaba el no realizado acumulado como
+  efecto del mes: ahora cada línea trae `reversionCentavos` (el no realizado del cierre anterior, valor original contra el
+  tipo de inicio, con signo de efecto; cero con B y en partidas nacidas en el mes), `resultadoCentavos` es realizado + no
+  realizado + reversión, los totales la suman, la sugerencia fiscal del no realizado usa el efecto del mes y el Excel tiene su
+  columna; la suma mensual del resultado de C es lo realizado (prueba de invariantes). (2) `tipo_anterior` solo si el tipo
+  vigente hoy es de una fecha posterior a la del tipo usado (`revisarOperacion` recibe fecha y tipo; sin vigente no se marca
+  nada); así un pago de sábado con el tipo del viernes ya no sale por revisar. Diseño §8.6 ajustado. Pendiente: el cliente
+  (MM-D2) debe mostrar la columna de reversión con el método C.
+- **2026-11-29 — MM-D1, corrección en cuentas bancarias con C.** La reversión del no realizado del cierre anterior se calculaba como cero con saldo cero al inicio aunque el costo histórico dejara residuo (se contaba dos veces); ahora se calcula siempre salvo que la cuenta nazca en el mes (con saldo cero el valor al inicio es 0). Prueba de invariantes de fondos B = C con meses en saldo cero.
