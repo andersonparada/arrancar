@@ -6,6 +6,11 @@ import type { MediosDePago } from '../../../../core/contratos/bancos.contratos.j
 import type { ProveedorPorPagarDto } from '../../dto/cargos-para-pagar.dto.js';
 import type { NotaParaLigarDto } from '../../dto/notas-para-ligar.dto.js';
 import type { FiltroDeNotasParaLigar, NotasParaLigar } from '../../puertos/puertos-de-notas-para-ligar.js';
+import type {
+  ChequeDeAperturaParaElegir,
+  ConsultasDeChequesDeApertura,
+  FiltroDeChequesDeApertura,
+} from '../../puertos/puertos-de-consultas.js';
 import type { ConsultasDePagos, PagosEnBancos } from '../../puertos/puertos-de-pagos.js';
 
 export interface FiltroDeProveedoresPorPagar {
@@ -70,6 +75,32 @@ export class ListarNotasParaLigar {
         disponible: deCentavos(montoCentavos - aplicadoCentavos),
       }));
       return { elementos };
+    });
+  }
+}
+
+/** Un cheque de la carga inicial para elegirlo en la ventana de pago. Dinero como texto con dos decimales. */
+export interface ChequeDeAperturaDto extends Omit<ChequeDeAperturaParaElegir, 'montoCentavos'> {
+  monto: string;
+}
+
+/**
+ * Los cheques de la carga inicial de la empresa: los posfechados sin ligar (para pagar con «Cheque de apertura») o los
+ * que están en circulación (para el campo informativo de la cuenta de apertura). Los del mismo nombre del proveedor, primero.
+ */
+export class ListarChequesDeApertura {
+  constructor(
+    private readonly dependencias: {
+      unidadDeTrabajo: UnidadDeTrabajo;
+      chequesDeApertura: ConsultasDeChequesDeApertura;
+    },
+  ) {}
+
+  ejecutar(operador: Operador, filtro: FiltroDeChequesDeApertura): Promise<{ elementos: ChequeDeAperturaDto[] }> {
+    const { unidadDeTrabajo, chequesDeApertura } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const filas = await chequesDeApertura.listar(filtro);
+      return { elementos: filas.map(({ montoCentavos, ...fila }) => ({ ...fila, monto: deCentavos(montoCentavos) })) };
     });
   }
 }

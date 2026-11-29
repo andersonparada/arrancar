@@ -5312,3 +5312,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   inicio de operaciones y no acepta el módulo `cuentas-por-pagar`. Pruebas: `dominio/descarte-de-cheque-anulado.prueba.ts`,
   `dominio/reconocer-deuda-de-cheque.prueba.ts`, `casos-uso/cheques-anulados/cheques-anulados.prueba.ts` y
   `pruebas-api/cuentas-por-pagar-cheques-anulados-{reconocer,descartar}.api.prueba.ts`. Sigue AP-6 (pantalla).
+- 2026-11-29 · **AP-5 (CP-AP, cliente de Cuentas por pagar y conciliación de Bancos; una ruta de lectura nueva en el servidor, sin
+  migración):** «Nuevo pago» suma la forma «Cheque de apertura» (elige entre los posfechados de la carga inicial sin ligar, los
+  del nombre del proveedor primero; monto y fecha son los del cheque, la ventana dice cuánto falta o sobra y avisa si está a
+  nombre de otra persona o cómo queda según su fecha; solo toma saldos iniciales, sin diferencias ni retención) y, en la
+  «Cuenta de apertura», el campo opcional «Cheque de apertura con que se pagó» (cheques en circulación, solo informativo). La
+  ficha del pago trae «Desligar del cheque» (con motivo, solo si el servidor dice `puedeDesligar` y con el permiso) y el texto
+  de anular distingue anular de desligar. El aviso de posfechados sin ligar del proveedor ya manda a «Cheque de apertura». La
+  conciliación de Bancos muestra, en un panel que se queda, el aviso «posfechado cobrado pronto» que el servidor devuelve al
+  guardar marcas. Servidor: AP-3 dejó para AP-5 las listas, así que se agregaron `GET /api/cuentas-por-pagar/cheques-de-apertura`
+  (`pagos.ligar-cheques-de-apertura`) y `…/cheques-de-apertura/en-circulacion` (`pagos.aplicar-a-apertura`), solo lectura de
+  Bancos con RLS. Pruebas: lógica pura en `cheques-de-apertura.prueba.ts` y las de forma, ficha y opciones; API en
+  `cuentas-por-pagar-cheques-de-apertura-sin-ligar.api.prueba.ts`. Sigue AP-6 (pantalla de la bandeja).

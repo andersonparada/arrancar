@@ -1,12 +1,15 @@
-import { and, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
+import { cuentasBancarias } from '../../../bancos/infraestructura/persistencia/cuentas-bancarias.tablas.js';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import type {
+  ChequeDeAperturaParaElegir,
   ChequesDeAperturaSinLigar,
   ConsultasDeChequesDeApertura,
+  FiltroDeChequesDeApertura,
 } from '../../aplicacion/puertos/puertos-de-consultas.js';
 import { ConsultaBaseDeDocumentos } from './consulta-base-de-documentos.js';
 import { documentos } from './documentos.tablas.js';
@@ -79,4 +82,53 @@ export class ConsultasDeChequesDeAperturaDrizzle implements ConsultasDeChequesDe
       );
     return fila !== undefined;
   }
+
+  async listar({ parte, proveedorId }: FiltroDeChequesDeApertura): Promise<ChequeDeAperturaParaElegir[]> {
+    const nombre = proveedorId ? await nombreDelProveedor(proveedorId) : null;
+    const filas = await consultaDeChequesDeApertura(parte, nombre);
+    return filas.map(({ monto, ...fila }) => ({ ...fila, montoCentavos: aCentavos(monto) }));
+  }
+}
+
+const COLUMNAS_DEL_CHEQUE = {
+  movimientoId: movimientos.id,
+  cuentaBancariaId: movimientos.cuentaBancariaId,
+  cuentaBancariaNombre: cuentasBancarias.nombre,
+  fecha: movimientos.fecha,
+  numero: movimientos.numero,
+  beneficiario: movimientos.beneficiario,
+  monto: movimientos.monto,
+};
+
+/** Los cheques vigentes de la parte pedida; con nombre, los del mismo beneficiario normalizado salen primero. */
+function consultaDeChequesDeApertura(parte: FiltroDeChequesDeApertura['parte'], nombre: string | null) {
+  const delMismoNombre = nombre
+    ? sql<boolean>`coalesce(${movimientos.beneficiarioParaComparar} = bancos.nombre_para_comparar(${nombre}), false)`
+    : sql<boolean>`false`;
+  return transaccionEnCurso()
+    .select({ ...COLUMNAS_DEL_CHEQUE, delMismoNombre })
+    .from(movimientos)
+    .innerJoin(cuentasBancarias, eq(cuentasBancarias.id, movimientos.cuentaBancariaId))
+    .where(
+      and(
+        eq(movimientos.parteDeApertura, parte),
+        parte === 'cheque_posfechado' ? isNull(movimientos.moduloDeOrigen) : undefined,
+        isNull(movimientos.anuladoEn),
+        isNull(movimientos.revertidoEn),
+        isNull(movimientos.revierteAId),
+      ),
+    )
+    .orderBy(...(nombre ? [desc(delMismoNombre)] : []), asc(movimientos.fecha), asc(movimientos.numero))
+    .limit(LIMITE_DE_LA_LISTA);
+}
+
+const LIMITE_DE_LA_LISTA = 200;
+
+async function nombreDelProveedor(proveedorId: string): Promise<string | null> {
+  const [fila] = await transaccionEnCurso()
+    .select({ nombre: terceros.nombreMostrar })
+    .from(proveedores)
+    .innerJoin(terceros, eq(terceros.id, proveedores.terceroId))
+    .where(eq(proveedores.id, proveedorId));
+  return fila?.nombre ?? null;
 }

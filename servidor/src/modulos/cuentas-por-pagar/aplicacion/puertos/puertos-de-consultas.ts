@@ -150,6 +150,27 @@ export interface ConsultasDeChequesDeApertura {
   sinLigarDe(proveedorId: string, hoy: string): Promise<ChequesDeAperturaSinLigar>;
   /** Si el movimiento es un cheque en circulación de la carga inicial, vigente (no anulado ni revertido) y de la empresa. */
   esEnCirculacionVigente(movimientoId: string): Promise<boolean>;
+  /** Los cheques de la carga inicial vigentes para elegir en la ventana (posfechados sin ligar o en circulación). */
+  listar(filtro: FiltroDeChequesDeApertura): Promise<ChequeDeAperturaParaElegir[]>;
+}
+
+export interface FiltroDeChequesDeApertura {
+  parte: 'cheque_posfechado' | 'cheque_en_circulacion';
+  /** Con proveedor, los del mismo nombre de beneficiario salen primero. */
+  proveedorId?: string;
+}
+
+/** Un cheque de la carga inicial para elegirlo en «Nuevo pago». */
+export interface ChequeDeAperturaParaElegir {
+  movimientoId: string;
+  cuentaBancariaId: string;
+  cuentaBancariaNombre: string;
+  fecha: string;
+  numero: number | null;
+  beneficiario: string | null;
+  montoCentavos: number;
+  /** El beneficiario coincide con el nombre del proveedor pedido. */
+  delMismoNombre: boolean;
 }
 
 /** Un cheque posfechado del proveedor, con lo que entregó a sus cargos sumado. */

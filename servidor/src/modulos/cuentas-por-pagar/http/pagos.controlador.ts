@@ -3,6 +3,7 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { ListarCargosParaPagar } from '../aplicacion/casos-uso/pagos/listar-cargos-para-pagar.js';
 import type { LigarNotaDeDebito } from '../aplicacion/casos-uso/pagos/ligar-nota-de-debito.js';
 import type {
+  ListarChequesDeApertura,
   ListarNotasParaLigar,
   ListarProveedoresPorPagar,
   ObtenerMediosDePago,
@@ -17,6 +18,7 @@ import type { RegistrarPago } from '../aplicacion/casos-uso/pagos/registrar-pago
 import type { ParamsDeProveedor } from './documentos.esquemas-http.js';
 import type {
   AnularPagoSolicitado,
+  ChequesDeAperturaSolicitado,
   DesligarChequeDeAperturaSolicitado,
   MediosSolicitado,
   PagoConChequeDeAperturaSolicitado,
@@ -38,6 +40,7 @@ export interface CasosDeUsoDePagos {
   registrarConChequeDeApertura: RegistrarPagoConChequeDeApertura;
   desligarChequeDeApertura: DesligarChequeDeApertura;
   notasParaLigar: ListarNotasParaLigar;
+  chequesDeApertura: ListarChequesDeApertura;
   paraPagar: ListarCargosParaPagar;
   proveedoresPorPagar: ListarProveedoresPorPagar;
   medios: ObtenerMediosDePago;
@@ -83,6 +86,20 @@ export class PagosControlador {
 
   notasParaLigar = (solicitud: FastifyRequest<{ Querystring: NotasParaLigarSolicitado }>) =>
     this.casosDeUso.notasParaLigar.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  /** Los posfechados de la carga inicial sin ligar, para pagar con ellos. */
+  posfechadosDeApertura = (solicitud: FastifyRequest<{ Querystring: ChequesDeAperturaSolicitado }>) =>
+    this.casosDeUso.chequesDeApertura.ejecutar(operadorDe(solicitud), {
+      parte: 'cheque_posfechado',
+      ...solicitud.query,
+    });
+
+  /** Los cheques en circulación de la carga inicial, para el campo informativo de la cuenta de apertura. */
+  chequesEnCirculacion = (solicitud: FastifyRequest<{ Querystring: ChequesDeAperturaSolicitado }>) =>
+    this.casosDeUso.chequesDeApertura.ejecutar(operadorDe(solicitud), {
+      parte: 'cheque_en_circulacion',
+      ...solicitud.query,
+    });
 
   paraPagar = (solicitud: FastifyRequest<{ Params: ParamsDeProveedor; Querystring: ParaPagarSolicitado }>) =>
     this.casosDeUso.paraPagar.ejecutar(operadorDe(solicitud), solicitud.params.proveedorId, solicitud.query);
