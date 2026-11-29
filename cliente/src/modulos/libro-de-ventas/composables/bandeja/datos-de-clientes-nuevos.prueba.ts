@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clientesNuevosDelLote,
   clientesNuevosParaEnviar,
   edicionInicial,
   edicionNueva,
@@ -61,5 +62,28 @@ describe('clientes nuevos de la bandeja', () => {
     expect(problemasDelClienteNuevo({ ...base, tipo: 'juridica', razonSocial: '' }).razonSocial).toBe(
       'Escriba la razón social.',
     );
+  });
+});
+
+describe('clientes nuevos de una tanda', () => {
+  it('manda solo los NIT de las filas de la tanda, nunca los de toda la ventana', () => {
+    const pedidos = Object.fromEntries(
+      Array.from({ length: 150 }, (_, i) => [String(i), { tipoDePersona: 'juridica' as const, razonSocial: `C${i}` }]),
+    );
+    const filas = Array.from({ length: 300 }, (_, i) => ({ id: `f${i}`, nitReceptor: String(i % 150) }));
+    const lote = filas.slice(0, 100).map(({ id }) => id);
+    const delLote = clientesNuevosDelLote(pedidos, filas, lote);
+    expect(Object.keys(delLote)).toHaveLength(100);
+    expect(delLote['120']).toBeUndefined();
+  });
+
+  it('un NIT repetido en la tanda se manda una vez y los NIT sin pedido no aparecen', () => {
+    const pedidos = { '5': { tipoDePersona: 'juridica' as const, razonSocial: 'X' } };
+    const filas = [
+      { id: 'a', nitReceptor: '5' },
+      { id: 'b', nitReceptor: '5' },
+      { id: 'c', nitReceptor: '9' },
+    ];
+    expect(Object.keys(clientesNuevosDelLote(pedidos, filas, ['a', 'b', 'c']))).toEqual(['5']);
   });
 });

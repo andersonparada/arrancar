@@ -6,8 +6,7 @@ import type {
   EstadoDeDteEnLaSat,
 } from '../../servicios/dte-emitidos.api';
 import { FALTANTES } from '../../textos-de-la-bandeja';
-import { sumarMontos } from '../comunes/dinero';
-import { esNotaDelDte, totalConSigno } from './criterio-de-registro';
+import { esNotaDelDte, ivaConSigno, totalConSigno } from './criterio-de-registro';
 
 /** Filas por página de la bandeja y por solicitud de registro (tope del servidor). */
 export const FILAS_POR_PAGINA = 50;
@@ -135,7 +134,7 @@ export function resumenDeLaSeleccion(filas: readonly DteEmitido[]): ResumenDeLaS
   return {
     cantidad: registrables.length,
     total: totalConSigno(registrables),
-    iva: sumarMontos(registrables.map(({ iva }) => iva)),
+    iva: ivaConSigno(registrables),
     clientesNuevos: clientesNuevos(registrables),
     conFaltantes: registrables.filter((fila) => faltantesDeLaFila(fila).length > 0).length,
     anuladasEnLaSat: filas.length - registrables.length,

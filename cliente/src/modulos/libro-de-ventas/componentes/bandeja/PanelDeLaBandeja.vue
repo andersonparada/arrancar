@@ -99,12 +99,15 @@ const vacio = computed(() =>
       :tipos-de-linea="opciones.tiposDeLinea"
       :clases="opciones.clases"
       :destinos="opciones.destinos"
-      :facturas="completar.facturas.value"
-      :nota-sin-facturas="completar.notaSinFacturas.value"
+      :es-nota="completar.esNota.value"
+      :facturas="completar.facturas.facturas"
+      :opciones-de-facturas="completar.facturas.opciones.value"
+      :ayuda-de-facturas="completar.facturas.ayuda.value"
       :con-cartera="bandeja.conCartera.value"
       :errores="completar.errores.value"
       :enviando="completar.enviando.value"
       @cerrar="completar.cerrar"
+      @buscar-facturas="completar.facturas.buscar"
       @guardar="completar.guardar"
     />
     <VentanaDeRegistrarDte

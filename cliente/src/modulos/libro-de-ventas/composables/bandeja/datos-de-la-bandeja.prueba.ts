@@ -94,7 +94,17 @@ describe('resumen de la selección', () => {
       filaDte({ id: 'b', tipoDte: 'NCRE', total: '22.40', iva: '2.40' }),
       filaDte({ id: 'c', estadoSat: 'anulado' }),
     ]);
-    expect(resumen).toMatchObject({ cantidad: 2, total: '89.60', iva: '14.40', anuladasEnLaSat: 1, conFaltantes: 1 });
+    expect(resumen).toMatchObject({ cantidad: 2, total: '89.60', iva: '9.60', anuladasEnLaSat: 1, conFaltantes: 1 });
+  });
+});
+
+describe('resumen con notas de crédito', () => {
+  it('el IVA resta igual que el total: FACT 112 con IVA 12 y NCRE 56 con IVA 6', () => {
+    const resumen = resumenDeLaSeleccion([
+      filaDte({ id: 'a', total: '112.00', iva: '12.00' }),
+      filaDte({ id: 'b', tipoDte: 'NCRE', total: '56.00', iva: '6.00' }),
+    ]);
+    expect(resumen).toMatchObject({ total: '56.00', iva: '6.00' });
   });
 });
 

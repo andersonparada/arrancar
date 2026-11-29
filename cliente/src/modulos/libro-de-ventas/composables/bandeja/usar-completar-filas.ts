@@ -1,12 +1,8 @@
 import { computed, ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { apiDocumentos } from '../../servicios/documentos.api';
 import { apiDteEmitidos, type DteEmitido } from '../../servicios/dte-emitidos.api';
-import { consultaDeFacturas } from '../documentos/busqueda-de-facturas';
-import { enGrupos, FILAS_POR_SOLICITUD, valoresDeLaFila } from './datos-de-la-bandeja';
+import { enGrupos, FILAS_POR_SOLICITUD } from './datos-de-la-bandeja';
 import {
   edicionDeCompletarVacia,
   hayAlgoQueCompletar,
@@ -14,41 +10,30 @@ import {
   peticionDeCompletar,
   type EdicionDeCompletar,
 } from './datos-de-completar';
-import { opcionesDeFacturas } from './opciones-de-completar';
-
-type Facturas = OpcionBuscable<string | null>[];
-const formato = { fecha: formatearFecha, monto: (monto: string) => formatearMonto(monto) };
-
-/** Las facturas vigentes del cliente de la nota (o de consumidor final); sin cliente o sin permiso, ninguna. */
-async function facturasDeLaNota(nota: DteEmitido): Promise<Facturas> {
-  const clienteId = valoresDeLaFila(nota).clienteId;
-  if (!clienteId && nota.tipoDeIdentificacion !== 'cf') return [];
-  const pagina = await apiDocumentos.listar(consultaDeFacturas(clienteId, '')).catch(() => null);
-  return pagina ? opcionesDeFacturas(pagina.elementos, formato) : [];
-}
+import { usarFacturasDeLaNota } from './usar-facturas-de-la-nota';
 
 /** Lo escogido en la ventana y las filas a las que se aplica. Al abrir, todo vuelve a empezar. */
 function usarEstadoDeCompletar(limpiarErrores: () => void) {
   const edicion = ref(edicionDeCompletarVacia());
   const filas = ref<DteEmitido[]>([]);
-  const facturas = ref<Facturas>([]);
-  /** Se escogió una nota pero no hay facturas que ofrecer: la ventana dice por qué. */
-  const notaSinFacturas = ref(false);
+  const facturas = usarFacturasDeLaNota(() => edicion.value.documentoAfectadoId);
+  /** Se marcó una sola nota: la ventana ofrece buscar la factura que corrige. */
+  const esNota = ref(false);
 
   async function abrir(marcadas: DteEmitido[]): Promise<void> {
     filas.value = marcadas;
     edicion.value = { ...edicionDeCompletarVacia(), abierta: true };
     limpiarErrores();
     const nota = notaPorCompletar(marcadas);
-    facturas.value = nota ? await facturasDeLaNota(nota) : [];
-    notaSinFacturas.value = nota !== null && facturas.value.length <= 1;
+    esNota.value = nota !== null;
+    await facturas.abrir(nota);
   }
 
   const cerrar = (): void => {
     edicion.value.abierta = false;
   };
 
-  return { edicion, filas, facturas, notaSinFacturas, abrir, cerrar };
+  return { edicion, filas, facturas, esNota, abrir, cerrar };
 }
 
 /** Completa de a 500 (el tope del servidor); cada grupo que se guarda se refleja en la lista aunque otro falle. */

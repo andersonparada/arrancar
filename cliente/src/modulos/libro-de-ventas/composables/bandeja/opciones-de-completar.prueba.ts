@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { documentoEnLista } from '../documentos/documentos.soporte';
+import { busquedaDeFacturasVacia } from '../documentos/busqueda-de-facturas';
 import {
+  ayudaDeLasFacturas,
   DEJAR_COMO_ESTA,
   opcionesDeClientes,
   opcionesDeConceptos,
@@ -47,5 +49,23 @@ describe('opciones de «Completar»', () => {
     const tipos = opcionesDeTipoDeDte();
     expect(tipos[0]).toEqual({ valor: '', texto: 'Todos los tipos' });
     expect(tipos).toContainEqual({ valor: 'NCRE', texto: 'NCRE · Nota de crédito' });
+  });
+});
+
+describe('ayuda de las facturas de la nota', () => {
+  const cliente = { clienteId: 'c1', texto: '' };
+
+  it('distingue una lectura fallida de que no haya facturas', () => {
+    const fallo = ayudaDeLasFacturas({ ...busquedaDeFacturasVacia(), fallo: true }, cliente);
+    const vacia = ayudaDeLasFacturas(busquedaDeFacturasVacia(), cliente);
+    expect(fallo).not.toBe(vacia);
+    expect(fallo).toMatch(/No se pudieron leer/);
+  });
+
+  it('avisa mientras busca y cuando hay más de las que se muestran', () => {
+    expect(ayudaDeLasFacturas({ ...busquedaDeFacturasVacia(), cargando: true }, cliente)).toMatch(/Buscando/);
+    const una = [documentoEnLista()];
+    expect(ayudaDeLasFacturas({ ...busquedaDeFacturasVacia(), elementos: una, hayMas: true }, cliente)).not.toBe('');
+    expect(ayudaDeLasFacturas({ ...busquedaDeFacturasVacia(), elementos: una }, cliente)).toBe('');
   });
 });

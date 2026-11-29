@@ -104,7 +104,8 @@ export const COMO_CORREGIR: Record<string, string> = {
   cliente_nuevo_sin_permiso: 'Pida que creen el cliente en Clientes y registre de nuevo.',
   cliente_inactivo: 'Reactive el cliente en Clientes o elija otro en «Completar».',
   concepto_de_ingreso_inactivo: 'Elija otro concepto en «Completar» o reactívelo en Conceptos de ingreso.',
-  periodo_declarado: 'El mes ya está declarado: rectifique su declaración o registre la venta a mano con otra fecha.',
+  periodo_declarado:
+    'El mes del documento ya está declarado: reábralo o rectifique esa declaración y vuelva a registrar.',
   documento_repetido: 'Ese número ya está registrado: revise el libro de ventas.',
   montos_en_columnas_desconocidas: 'El archivo trae montos que no se reconocen: registre esta venta a mano.',
 };

@@ -97,3 +97,14 @@ export function clientesNuevosParaEnviar(edicion: EdicionPorNit): Record<string,
   }
   return pedidos;
 }
+
+/** De lo confirmado, solo los NIT de las filas de la tanda: el servidor acepta hasta 100 clientes por solicitud. */
+export function clientesNuevosDelLote(
+  pedidos: Record<string, ClienteNuevoPedido>,
+  filas: readonly { id: string; nitReceptor: string }[],
+  lote: readonly string[],
+): Record<string, ClienteNuevoPedido> {
+  const delLote = new Set(lote);
+  const nits = new Set(filas.filter(({ id }) => delLote.has(id)).map(({ nitReceptor }) => nitReceptor));
+  return Object.fromEntries(Object.entries(pedidos).filter(([nit]) => nits.has(nit)));
+}

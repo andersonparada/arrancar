@@ -1,6 +1,9 @@
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ClienteParaVentas, DocumentoEnLista } from '../../servicios/documentos.api';
 import type { ConceptoDeIngreso } from '../../servicios/conceptos-de-ingreso.api';
+import { sinResultados, type BusquedaDeFacturas } from '../documentos/busqueda-de-facturas';
+import { FORMULARIO_DE_DOCUMENTO } from '../../textos-de-documentos';
 import {
   CLASES_FISCALES,
   DESTINOS_DE_DOCUMENTO,
@@ -74,3 +77,20 @@ export const OPCIONES_DE_ESTADO_EN_LA_SAT = [
   { valor: 'vigente', texto: 'Vigentes' },
   { valor: 'anulado', texto: 'Anulados en la SAT' },
 ] as const;
+
+/** Cómo se escriben fecha y monto en la opción de una factura. */
+export const formatoDeOpcionDeFactura: FormatoDeOpcion = {
+  fecha: formatearFecha,
+  monto: (monto) => formatearMonto(monto),
+};
+
+/** Lo que se le dice al usuario bajo el selector de facturas: leyendo, falló la lectura, no hay o hay más. */
+export function ayudaDeLasFacturas(
+  { cargando, fallo, elementos, hayMas }: BusquedaDeFacturas,
+  { clienteId, texto }: { clienteId: string | null; texto: string },
+): string {
+  if (cargando) return 'Buscando las facturas…';
+  if (fallo) return 'No se pudieron leer las facturas. Revise su conexión y pulse «Reintentar».';
+  if (elementos.length === 0) return sinResultados(clienteId, texto);
+  return hayMas ? FORMULARIO_DE_DOCUMENTO.hayMasFacturas : '';
+}

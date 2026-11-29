@@ -2,7 +2,13 @@ import { computed, ref, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiDteEmitidos, type DteEmitido } from '../../servicios/dte-emitidos.api';
-import { clientesNuevosParaEnviar, edicionInicial, hayProblemas, type EdicionPorNit } from './datos-de-clientes-nuevos';
+import {
+  clientesNuevosDelLote,
+  clientesNuevosParaEnviar,
+  edicionInicial,
+  hayProblemas,
+  type EdicionPorNit,
+} from './datos-de-clientes-nuevos';
 import { MAXIMO_POR_REGISTRO, resumenDeLaSeleccion, tieneClienteNuevo, tituloDeLaFila } from './datos-de-la-bandeja';
 import { seRegistraSegunLaSat } from './criterio-de-registro';
 import { registrarPorTandas, textoDelAvance, type CorteDeTandas } from './registrar-por-tandas';
@@ -63,9 +69,14 @@ const idsPorSoltar = ({ registradas, corte }: ResultadoDelRegistro): string[] =>
 /** Envía las filas en tandas de 100, con lo que el usuario confirmó de los clientes nuevos. */
 function enviarLoAceptado(ventana: Ventana, alAvanzar: (texto: string) => void) {
   const ids = ventana.aRegistrar.value.map(({ id }) => id);
-  const clientesNuevos = clientesNuevosParaEnviar(ventana.clientes.value);
+  const pedidos = clientesNuevosParaEnviar(ventana.clientes.value);
   const enviarTanda = async (lote: string[]) =>
-    (await apiDteEmitidos.registrar({ ids: lote, clientesNuevos })).resultados;
+    (
+      await apiDteEmitidos.registrar({
+        ids: lote,
+        clientesNuevos: clientesNuevosDelLote(pedidos, ventana.aRegistrar.value, lote),
+      })
+    ).resultados;
   return registrarPorTandas(ids, enviarTanda, (avance) => alAvanzar(textoDelAvance(avance)));
 }
 

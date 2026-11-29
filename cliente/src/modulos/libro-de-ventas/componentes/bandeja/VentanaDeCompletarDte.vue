@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Info } from 'lucide-vue-next';
+import { ref, watch } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import type { BusquedaDeFacturas } from '../../composables/documentos/busqueda-de-facturas';
 import type { EdicionDeCompletar } from '../../composables/bandeja/datos-de-completar';
 import type { ClaseFiscal, TipoDeLinea } from '../../servicios/documentos.api';
 import type { DestinoDelBorrador } from '../../servicios/dte-emitidos.api';
@@ -21,14 +24,26 @@ defineProps<{
   tiposDeLinea: OpcionBuscable<TipoDeLinea | null>[];
   clases: OpcionBuscable<ClaseFiscal | null>[];
   destinos: OpcionBuscable<DestinoDelBorrador | null>[];
-  facturas: OpcionBuscable<string | null>[];
-  notaSinFacturas: boolean;
+  /** Se marcó una sola nota: se escoge la factura que corrige. */
+  esNota: boolean;
+  facturas: BusquedaDeFacturas;
+  opcionesDeFacturas: OpcionBuscable<string | null>[];
+  ayudaDeFacturas: string;
   conCartera: boolean;
   errores: Record<string, string>;
   enviando: boolean;
 }>();
 const edicion = defineModel<EdicionDeCompletar>({ required: true });
-const emit = defineEmits<{ cerrar: []; guardar: [] }>();
+const emit = defineEmits<{ cerrar: []; guardar: []; buscarFacturas: [texto: string] }>();
+const textoDeLaFactura = ref('');
+watch(
+  () => edicion.value.abierta,
+  () => (textoDeLaFactura.value = ''),
+);
+const buscarFacturas = (texto: string): void => {
+  textoDeLaFactura.value = texto;
+  emit('buscarFacturas', texto);
+};
 </script>
 
 <template>
@@ -67,16 +82,32 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         Usar la clase propuesta de cada DTE (gravada si trae IVA, exenta si no)
       </label>
       <CampoSelector v-if="conCartera" v-model="edicion.destino" etiqueta="Cartera" :opciones="destinos" />
-      <CampoSelector
-        v-if="facturas.length > 1"
-        v-model="edicion.documentoAfectadoId"
-        etiqueta="Factura que corrige esta nota"
-        :opciones="facturas"
-      />
-      <p v-else-if="notaSinFacturas" class="text-sm text-amber-700 dark:text-amber-400" role="status">
-        No hay facturas vigentes de este cliente para corregir. Si la factura aún no está registrada, regístrela primero
-        y vuelva a completar la nota.
-      </p>
+      <div v-if="esNota" class="space-y-1">
+        <CampoTexto
+          :model-value="textoDeLaFactura"
+          tipo="search"
+          etiqueta="Buscar la factura que corrige"
+          placeholder="Serie o número"
+          sin-correccion
+          @update:model-value="buscarFacturas(String($event ?? ''))"
+        />
+        <CampoSelector
+          v-model="edicion.documentoAfectadoId"
+          etiqueta="Factura que corrige esta nota"
+          :opciones="opcionesDeFacturas"
+        />
+        <p v-if="ayudaDeFacturas" class="text-xs text-tierra-600 dark:text-tierra-300" role="status">
+          {{ ayudaDeFacturas }}
+        </p>
+        <BotonBase
+          v-if="facturas.fallo && !facturas.cargando"
+          variante="secundario"
+          pequeno
+          @click="buscarFacturas(textoDeLaFactura)"
+        >
+          Reintentar
+        </BotonBase>
+      </div>
       <p v-if="errores.general" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errores.general }}</p>
     </form>
     <template #pie>
