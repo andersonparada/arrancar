@@ -11,6 +11,10 @@ const MONEDA_PREFERIDA = 'USD';
 export const monedaInicial = (disponibles: Moneda[]): string =>
   disponibles.find((m) => m.codigo === MONEDA_PREFERIDA)?.codigo ?? disponibles[0]?.codigo ?? '';
 
+/** Conserva la moneda que el usuario ya eligió si sigue ofrecida; si no, la inicial. */
+export const monedaElegida = (actual: string, disponibles: Moneda[]): string =>
+  actual && disponibles.some((m) => m.codigo === actual) ? actual : monedaInicial(disponibles);
+
 const mensajeDe = (error: unknown, respaldo: string): string => (error instanceof Error ? error.message : respaldo);
 
 /** Las opciones del selector: monedas activas o con serie del Banguat, por nombre. */
@@ -76,19 +80,19 @@ export function usarReporteDeTipos() {
   async function iniciar(): Promise<void> {
     errorDelCatalogo.value = '';
     estado.cargando.value = true;
-    try {
-      await monedas.cargar();
-    } catch (error) {
-      errorDelCatalogo.value = mensajeDe(error, 'No se pudo cargar el catálogo de monedas.');
-    }
-    const inicial = monedaInicial(monedasConSerie(monedas.catalogo));
-    const cambia = inicial !== filtros.moneda;
-    filtros.moneda = inicial;
+    await monedas.cargar();
+    errorDelCatalogo.value = monedas.errorDeCarga;
+    const elegida = monedaElegida(filtros.moneda, monedasConSerie(monedas.catalogo));
+    const cambia = elegida !== filtros.moneda;
+    filtros.moneda = elegida;
     if (!cambia) await cargar();
   }
+
+  /** Reintenta lo que falló: el catálogo, o la consulta con el filtro que el usuario ya eligió. */
+  const reintentar = (): Promise<void> => (errorDelCatalogo.value || !opciones.value.length ? iniciar() : cargar());
 
   onMounted(iniciar);
   watch(filtros, () => void cargar());
 
-  return { filtros, ...estado, errorDelRango, opciones, errorDelCatalogo, reintentar: iniciar };
+  return { filtros, ...estado, errorDelRango, opciones, errorDelCatalogo, reintentar };
 }

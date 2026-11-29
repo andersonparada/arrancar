@@ -1,7 +1,8 @@
 import { reactive, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
 import type { ReporteDeTiposDeCambio } from '../../servicios/tipos-de-cambio.api';
-import { cargadorDelReporte, type EstadoDelReporte } from './usar-reporte-de-tipos';
+import type { Moneda } from '@/modulos/core/servicios/monedas.api';
+import { cargadorDelReporte, monedaElegida, type EstadoDelReporte } from './usar-reporte-de-tipos';
 
 const reporteDe = (moneda: string): ReporteDeTiposDeCambio => ({
   moneda,
@@ -53,5 +54,14 @@ describe('cargadorDelReporte', () => {
     await primera;
     expect(estado.errorDeConsulta.value).toBe('');
     expect(estado.reporte.value?.moneda).toBe('EUR');
+  });
+});
+
+describe('monedaElegida', () => {
+  const lista = [{ codigo: 'EUR' }, { codigo: 'USD' }] as Moneda[];
+  it('conserva la elegida si sigue ofrecida', () => expect(monedaElegida('EUR', lista)).toBe('EUR'));
+  it('usa la inicial si está vacía o ya no se ofrece', () => {
+    expect(monedaElegida('', lista)).toBe('USD');
+    expect(monedaElegida('MXN', lista)).toBe('USD');
   });
 });
