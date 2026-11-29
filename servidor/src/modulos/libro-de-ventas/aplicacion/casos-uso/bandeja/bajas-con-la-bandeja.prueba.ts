@@ -29,6 +29,16 @@ describe('las bajas devuelven la fila a la bandeja', () => {
     expect(fila.instantanea()).toMatchObject({ estado: 'pendiente', documentoId: null });
   });
 
+  it('eliminar una factura suelta la factura afectada de los borradores de nota que la apuntan', async () => {
+    const { documentoId } = await registrada();
+    const nota = await agregar({ tipoDte: 'NCRE' });
+    nota.completar({ documentoAfectadoId: documentoId });
+
+    await e.eliminar.ejecutar(e.operador, documentoId);
+
+    expect(nota.instantanea().documentoAfectadoId).toBeNull();
+  });
+
   it('anular por error de captura o por no ser de la empresa deja la fila pendiente; anulado en la SAT, registrada', async () => {
     const primera = await registrada();
     await e.anular.ejecutar(e.operador, { documentoId: primera.documentoId, causa: 'error_de_captura', motivo: 'Mal' });

@@ -30,7 +30,7 @@ interface Dependencias {
 /**
  * Elimina de verdad un documento «limpio» (§7.2): vigente, sin procesar en la cartera y sin notas (ni anuladas), en un
  * mes que no esté declarado. Avisa a la cartera (`documento_por_eliminar`) para que borre lo suyo, lo audita con la
- * ficha anterior, devuelve a `pendiente` su fila de la bandeja de la SAT, lo borra (con sus líneas) y, tras confirmar, publica `documento_eliminado`. Lo anulado se queda
+ * ficha anterior, devuelve a `pendiente` su fila de la bandeja de la SAT (y suelta la factura afectada de los borradores de nota que la apuntan), lo borra (con sus líneas) y, tras confirmar, publica `documento_eliminado`. Lo anulado se queda
  * como rastro fiscal y no se elimina.
  */
 export class EliminarDocumentoDeVenta {
@@ -60,6 +60,7 @@ export class EliminarDocumentoDeVenta {
     await avisarEliminacion(destinos, operador, { documentoId, destino: ficha.destino });
     await this.dependencias.retencionesDeLasBajas.alEliminar(ficha);
     await this.dependencias.bandeja.soltar(documentoId);
+    await this.dependencias.bandeja.soltarFacturaAfectada(documentoId);
     await repositorio.eliminar(documentoId);
     const avisosDeRetenciones = await this.dependencias.retencionesDeLasBajas.reajustarSiEsNotaDeCredito(ficha);
     await auditoria.registrar({

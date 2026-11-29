@@ -69,6 +69,8 @@ export interface EnlaceConLaBandeja {
   enlazar(autorizacionFel: string, documentoId: string): Promise<void>;
   /** La fila enlazada con el documento vuelve a `pendiente`, sin documento. Ninguna, ningún cambio. */
   soltar(documentoId: string): Promise<void>;
+  /** Los borradores de la bandeja que tienen a ese documento como factura afectada la sueltan (se borrará). */
+  soltarFacturaAfectada(documentoId: string): Promise<void>;
 }
 
 /** Guarda y recupera las filas de la bandeja de DTE emitidos. La seguridad por empresa (RLS) limita lo que se ve. */
@@ -83,6 +85,8 @@ export interface RepositorioDeDteEmitidos {
   agregar(dte: DteEmitido): Promise<void>;
   /** Guarda el estado y el borrador; los datos de la SAT no se tocan aquí. */
   guardar(dte: DteEmitido): Promise<void>;
+  /** Quita la factura afectada de los borradores que apuntan a ese documento. */
+  quitarFacturaAfectada(documentoId: string): Promise<void>;
 }
 
 /** Guarda y recupera los lotes de DTE subidos. */

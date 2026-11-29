@@ -1,10 +1,16 @@
 import type { DteEmitido } from '../../../dominio/bandeja/dte-emitido.js';
 import type { ClaseFiscal } from '../../../dominio/calculo-de-lineas.js';
+import { elTipoDeDteNoLlevaIva } from '../../../dominio/regimen-de-la-empresa.js';
+import type { TipoDte } from '../../../dominio/tipos-de-documento.js';
 import type { PropuestaDeDteDto } from '../../dto/dte-emitido.dto.js';
 import type { ConceptoProponible, ConsultasDeLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 
-/** Con IVA, gravada; sin él, exenta (el Excel de la SAT no dice más). */
-export const claseFiscalDelDte = (iva: string): ClaseFiscal => (Number(iva) > 0 ? 'gravada' : 'exenta');
+/**
+ * Con IVA, gravada; sin él, exenta (el Excel de la SAT no dice más), salvo en las familias que nunca llevan IVA
+ * (pequeño contribuyente, primario y pecuario…), donde la venta es gravada como en el formulario manual.
+ */
+export const claseFiscalDelDte = (dte: { tipoDte: TipoDte; iva: string }): ClaseFiscal =>
+  Number(dte.iva) > 0 || elTipoDeDteNoLlevaIva(dte.tipoDte) ? 'gravada' : 'exenta';
 
 /**
  * Calcula lo que se usaría para una fila si el usuario no completa nada: el cliente del NIT del receptor (el consumidor
@@ -22,7 +28,7 @@ export class ProponedorDeDte {
       clienteId,
       conceptoDeIngresoId: concepto?.id ?? null,
       tipoDeLinea: concepto?.tipo ?? null,
-      claseFiscal: claseFiscalDelDte(datos.iva),
+      claseFiscal: claseFiscalDelDte(datos),
       localidadId:
         datos.codigoDeEstablecimiento === null
           ? null

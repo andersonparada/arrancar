@@ -79,6 +79,20 @@ describe('las bajas devuelven la fila a la bandeja', () => {
     expect(liberada).toMatchObject({ id: eliminable.id, estado: 'pendiente', documentoId: null });
   });
 
+  it('eliminar una factura limpia suelta la factura afectada del borrador de una nota de la bandeja', async () => {
+    const factura = tomar('normal');
+    const nota = tomar('nota');
+    const { documentoId } = (await registrar([factura.id])).cuerpo.resultados[0];
+    const completa = await propietario().patch(RUTA, { ids: [nota.id], cambios: { documentoAfectadoId: documentoId } });
+    expect(completa.estado, JSON.stringify(completa.cuerpo)).toBe(200);
+
+    const borrada = await propietario().delete(`${RUTA_DOCUMENTOS_DE_VENTA}/${documentoId}`);
+
+    expect(borrada.estado, JSON.stringify(borrada.cuerpo)).toBe(200);
+    const [pendiente] = await listar(`?busqueda=${nota.numero}`);
+    expect(pendiente.documentoAfectadoId ?? null).toBeNull();
+  });
+
   it('registrar a mano un documento con la misma autorización deja registrada la fila', async () => {
     const dte = tomar('normal');
 

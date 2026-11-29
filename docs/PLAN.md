@@ -5313,3 +5313,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   talonario); el número de lo anulado por error o por no ser de la empresa queda libre. Permisos `documentos.importar` y
   `dte-emitidos.descartar`. Pendiente: pantallas (LV-4c), cuadre SAT contra libro (LV-5b), filtro de anteriores y la clase
   `exportacion` desde la columna «Exportación».
+- **2026-11-29 — LV-4, correcciones de revisión.** Eliminar una factura limpia suelta la factura afectada de los borradores de
+  nota de la bandeja que la apuntan (`soltarFacturaAfectada`, misma transacción). La bandeja propone y admite la clase `gravada`
+  con IVA 0 en las familias que nunca llevan IVA (pequeño contribuyente, primario y pecuario…; `elTipoDeDteNoLlevaIva`); en
+  una nota (hereda de la factura) se mantiene `exenta`. Pendiente: que `contador-guatemala` confirme la regla.

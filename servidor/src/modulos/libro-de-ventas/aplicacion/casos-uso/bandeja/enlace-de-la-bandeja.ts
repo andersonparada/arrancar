@@ -23,4 +23,8 @@ export class EnlaceDeLaBandeja implements EnlaceConLaBandeja {
     fila.devolverAPendiente();
     await this.filas.guardar(fila);
   }
+
+  async soltarFacturaAfectada(documentoId: string): Promise<void> {
+    await this.filas.quitarFacturaAfectada(documentoId);
+  }
 }

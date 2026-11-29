@@ -47,6 +47,12 @@ export class RepositorioDeDteEmitidosEnMemoria implements RepositorioDeDteEmitid
     this.guardadas.push(dte.id.valor);
     this.filas.set(dte.id.valor, dte);
   }
+
+  async quitarFacturaAfectada(documentoId: string): Promise<void> {
+    for (const fila of this.filas.values()) {
+      if (fila.instantanea().documentoAfectadoId === documentoId) fila.completar({ documentoAfectadoId: null });
+    }
+  }
 }
 
 export class RepositorioDeLotesEnMemoria implements RepositorioDeLotesDeDte {

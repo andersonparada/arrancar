@@ -3,6 +3,7 @@ import { DATOS_DE_PRUEBA, filaDePrueba } from '../../pruebas/datos-de-dte.soport
 import { MotivoDeDescarteInvalido, type DatosDelDte } from './dte-emitido.js';
 import { DteNoEstaPendiente } from './errores-de-bandeja.js';
 import { TransicionDeDteInvalida, transicionValida } from './estado-de-dte.js';
+import { claseFiscalDelDte } from '../../aplicacion/casos-uso/bandeja/proponedor-de-dte.js';
 import { cambiosDefinidos, exigirBorradorValido, exigirRegistrable } from './reglas-del-borrador.js';
 import {
   BorradorDeDteInvalido,
@@ -109,6 +110,18 @@ describe('reglas del borrador', () => {
       BorradorDeDteInvalido,
     );
     expect(() => exigirBorradorValido({ tipoDte: 'FACT', iva: '0.00' }, { claseFiscal: 'exenta' })).not.toThrow();
+  });
+
+  it('en las familias sin IVA (pequeño contribuyente, primario) gravada con IVA 0 es válida; en una nota, no se presume', () => {
+    for (const tipoDte of ['FPEQ', 'FCAP', 'FARP', 'FPEC'] as const) {
+      expect(() => exigirBorradorValido({ tipoDte, iva: '0.00' }, { claseFiscal: 'gravada' })).not.toThrow();
+      expect(claseFiscalDelDte({ tipoDte, iva: '0.00' })).toBe('gravada');
+    }
+    expect(claseFiscalDelDte({ tipoDte: 'FACT', iva: '0.00' })).toBe('exenta');
+    expect(claseFiscalDelDte({ tipoDte: 'NCRE', iva: '0.00' })).toBe('exenta');
+    expect(() => exigirBorradorValido({ tipoDte: 'NCRE', iva: '0.00' }, { claseFiscal: 'gravada' })).toThrow(
+      BorradorDeDteInvalido,
+    );
   });
 
   it('solo se registra lo pendiente, vigente en la SAT y sin montos en columnas desconocidas', () => {

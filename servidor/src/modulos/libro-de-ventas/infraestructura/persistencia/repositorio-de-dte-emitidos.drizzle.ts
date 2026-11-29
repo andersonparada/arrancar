@@ -44,6 +44,13 @@ export class RepositorioDeDteEmitidosDrizzle implements RepositorioDeDteEmitidos
       .where(eq(dteEmitidos.id, dte.id.valor));
   }
 
+  async quitarFacturaAfectada(documentoId: string): Promise<void> {
+    await transaccionEnCurso()
+      .update(dteEmitidos)
+      .set({ documentoAfectadoId: null })
+      .where(eq(dteEmitidos.documentoAfectadoId, documentoId));
+  }
+
   private async buscarDonde(condicion: SQL, bloquear: boolean): Promise<DteEmitido | null> {
     const consulta = transaccionEnCurso().select().from(dteEmitidos).where(condicion);
     const [fila] = await (bloquear ? consulta.for('update') : consulta);
