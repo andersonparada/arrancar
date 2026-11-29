@@ -6,6 +6,20 @@ import type { DefinicionDeReporte } from './definicion-de-reporte.js';
 import { parametrosDeRango, rangoDeLaRespuesta, sufijoDeRango, type ParametrosDeRango } from './parametros-de-rango.js';
 
 const DINERO = ['base', 'monto'] as const;
+const GRUPO_DINERO = ['conConstancia', 'sinConstancia', 'total'] as const;
+
+const filaDeTotal = (texto: string, monto: number): unknown[] => [
+  texto,
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  quetzales(monto),
+];
 
 const TEXTO_DEL_ESTADO: Record<EstadoDeRetencionDelReporte, string> = {
   con_constancia: 'Con constancia',
@@ -15,23 +29,54 @@ const TEXTO_DEL_ESTADO: Record<EstadoDeRetencionDelReporte, string> = {
 
 export interface RetencionesRecibidas extends ParametrosDeRango {
   filas: RetencionDelReporte[];
-  /** Lo retenido con constancia y lo que aún no la tiene (esperada o descontada). */
+  /** IVA, ISR y factura especial por separado: solo el IVA con constancia (sin factura especial) es el crédito del libro. */
+  grupos: Record<GrupoDeRetencion, TotalDeGrupo>;
+}
+
+export const GRUPOS_DE_RETENCION = ['iva', 'isr', 'facturaEspecial'] as const;
+export type GrupoDeRetencion = (typeof GRUPOS_DE_RETENCION)[number];
+
+const NOMBRES_DE_GRUPOS: Record<GrupoDeRetencion, string> = {
+  iva: 'IVA',
+  isr: 'ISR',
+  facturaEspecial: 'Factura especial',
+};
+
+/** Lo retenido con constancia y lo que aún no la tiene (esperada o descontada). */
+export interface TotalDeGrupo {
   conConstancia: number;
   sinConstancia: number;
   total: number;
+}
+
+const grupoDe = (fila: RetencionDelReporte): GrupoDeRetencion =>
+  fila.origen === 'factura_especial' ? 'facturaEspecial' : fila.impuesto;
+
+function totalDelGrupo(filas: RetencionDelReporte[]): TotalDeGrupo {
+  const conConstancia = sumarColumnas(
+    filas.filter((fila) => fila.estado === 'con_constancia'),
+    ['monto'],
+  ).monto;
+  const total = sumarColumnas(filas, ['monto']).monto;
+  return { conConstancia, sinConstancia: total - conConstancia, total };
 }
 
 export interface RetencionesRecibidasDto {
   desde: string;
   hasta: string;
   filas: Array<ConDineroEnTexto<RetencionDelReporte, (typeof DINERO)[number]> & { nombreDeLaRegla: string }>;
-  total: { base: string; monto: string; conConstancia: string; sinConstancia: string };
+  total: {
+    base: string;
+    monto: string;
+    grupos: Record<GrupoDeRetencion, ConDineroEnTexto<TotalDeGrupo, keyof TotalDeGrupo>>;
+  };
 }
 
 const filaDeExcel = (f: RetencionDelReporte): unknown[] => [
   f.periodoDeAplicacion.slice(0, 7),
   f.cliente,
   f.nitDelCliente ?? '',
+  NOMBRES_DE_GRUPOS[grupoDe(f)],
   NOMBRES_DE_REGLAS_DE_RETENCION[f.regla],
   f.documento ?? '',
   TEXTO_DEL_ESTADO[f.estado],
@@ -54,10 +99,10 @@ export const retencionesRecibidas: DefinicionDeReporte<
   sufijoDelArchivo: sufijoDeRango,
   async armar({ retenciones }, parametros) {
     const filas = await retenciones.retencionesAplicadas(parametros.rango);
-    const con = filas.filter((fila) => fila.estado === 'con_constancia');
-    const conConstancia = sumarColumnas(con, ['monto']).monto;
-    const total = sumarColumnas(filas, ['monto']).monto;
-    return { ...parametros, filas, conConstancia, sinConstancia: total - conConstancia, total };
+    const grupos = Object.fromEntries(
+      GRUPOS_DE_RETENCION.map((grupo) => [grupo, totalDelGrupo(filas.filter((fila) => grupoDe(fila) === grupo))]),
+    ) as Record<GrupoDeRetencion, TotalDeGrupo>;
+    return { ...parametros, filas, grupos };
   },
   dto: (armado) => ({
     ...rangoDeLaRespuesta(armado),
@@ -67,19 +112,32 @@ export const retencionesRecibidas: DefinicionDeReporte<
     })),
     total: {
       base: deCentavos(sumarColumnas(armado.filas, ['base']).base),
-      monto: deCentavos(armado.total),
-      conConstancia: deCentavos(armado.conConstancia),
-      sinConstancia: deCentavos(armado.sinConstancia),
+      monto: deCentavos(sumarColumnas(armado.filas, ['monto']).monto),
+      grupos: Object.fromEntries(
+        GRUPOS_DE_RETENCION.map((grupo) => [grupo, dineroEnTexto(armado.grupos[grupo], GRUPO_DINERO)]),
+      ) as RetencionesRecibidasDto['total']['grupos'],
     },
   }),
-  hoja: ({ filas, total, conConstancia, sinConstancia }) => ({
+  hoja: ({ filas, grupos }) => ({
     nombre: 'Retenciones recibidas',
-    encabezados: ['Mes', 'Cliente', 'NIT', 'Regla', 'Documento', 'Estado', 'Constancia', 'Base', 'Retenido'],
+    encabezados: [
+      'Mes',
+      'Cliente',
+      'NIT',
+      'Impuesto',
+      'Regla',
+      'Documento',
+      'Estado',
+      'Constancia',
+      'Base',
+      'Retenido',
+    ],
     filas: [
       ...filas.map(filaDeExcel),
-      ['Total con constancia', '', '', '', '', '', '', '', quetzales(conConstancia)],
-      ['Total sin constancia', '', '', '', '', '', '', '', quetzales(sinConstancia)],
-      ['Total', '', '', '', '', '', '', '', quetzales(total)],
+      ...GRUPOS_DE_RETENCION.flatMap((grupo) => [
+        filaDeTotal(`Total ${NOMBRES_DE_GRUPOS[grupo]} con constancia`, grupos[grupo].conConstancia),
+        filaDeTotal(`Total ${NOMBRES_DE_GRUPOS[grupo]} sin constancia`, grupos[grupo].sinConstancia),
+      ]),
     ],
   }),
 };

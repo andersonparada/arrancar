@@ -38,6 +38,8 @@ export interface RetencionDelReporte {
   nitDelCliente: string | null;
   regla: ReglaDeRetencion;
   impuesto: 'iva' | 'isr';
+  /** De dónde salió; la factura especial no entra en el crédito del libro. */
+  origen: string;
   documento: string | null;
   constancia: string | null;
   estado: EstadoDeRetencionDelReporte;

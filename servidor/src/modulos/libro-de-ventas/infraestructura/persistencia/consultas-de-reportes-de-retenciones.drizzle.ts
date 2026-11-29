@@ -26,6 +26,7 @@ const columnasDeLaRetencion = {
   nitDelCliente: terceros.nit,
   regla: retenciones.regla,
   impuesto: retenciones.impuesto,
+  origen: retenciones.origen,
   serie: documentos.serie,
   numero: documentos.numero,
   constancia: constanciasRecibidas.numero,
@@ -35,7 +36,10 @@ const columnasDeLaRetencion = {
 };
 
 type FilaDeRetencion = Record<'serie' | 'numero' | 'constancia' | 'descontadaEn', string | null> &
-  Pick<RetencionDelReporte, 'periodoDeAplicacion' | 'clienteId' | 'cliente' | 'nitDelCliente' | 'regla' | 'impuesto'> &
+  Pick<
+    RetencionDelReporte,
+    'periodoDeAplicacion' | 'clienteId' | 'cliente' | 'nitDelCliente' | 'regla' | 'impuesto' | 'origen'
+  > &
   Record<'base' | 'monto', string>;
 
 function retencionDeFila({ serie, numero, descontadaEn, ...fila }: FilaDeRetencion): RetencionDelReporte {

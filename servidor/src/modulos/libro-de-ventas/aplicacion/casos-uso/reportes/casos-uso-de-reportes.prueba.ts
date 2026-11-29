@@ -97,6 +97,7 @@ describe('consultar un reporte', () => {
       nitDelCliente: null,
       regla: 'iva_otro_agente',
       impuesto: 'iva',
+      origen: 'manual',
       documento: 'A-1',
       constancia: estado === 'con_constancia' ? 'C-1' : null,
       estado,
@@ -111,13 +112,40 @@ describe('consultar un reporte', () => {
       { desde: '2026-10', hasta: '2026-10' },
     );
 
-    expect(respuesta.total).toEqual({
-      base: '2400.00',
-      monto: '240.00',
-      conConstancia: '180.00',
-      sinConstancia: '60.00',
-    });
+    expect(respuesta.total.base).toBe('2400.00');
+    expect(respuesta.total.grupos.iva).toEqual({ conConstancia: '180.00', sinConstancia: '60.00', total: '240.00' });
     expect(respuesta.filas[0]).toMatchObject({ nombreDeLaRegla: 'IVA otro agente', monto: '180.00' });
+  });
+
+  it('las retenciones recibidas separan IVA, ISR y factura especial: el IVA con constancia es el crédito del libro', async () => {
+    const base = {
+      periodoDeAplicacion: '2026-01-01',
+      clienteId: 'c1',
+      cliente: 'C',
+      nitDelCliente: null,
+      regla: 'iva_otro_agente' as const,
+      documento: null,
+      constancia: 'K-1',
+      estado: 'con_constancia' as const,
+      base: 1,
+      origen: 'manual',
+    };
+    const filas: RetencionDelReporte[] = [
+      { ...base, impuesto: 'iva', monto: 15_000 },
+      { ...base, impuesto: 'isr', monto: 5_000 },
+      { ...base, impuesto: 'iva', origen: 'factura_especial', monto: 12_000 },
+    ];
+    const retenciones = { retencionesAplicadas: async () => filas, descontadasSinConstancia: async () => [] };
+
+    const respuesta = await new ConsultarReporte(dependencias({ retenciones }), retencionesRecibidas).ejecutar(
+      operador,
+      { desde: '2026-01', hasta: '2026-01' },
+    );
+
+    expect(respuesta.total.grupos.iva.conConstancia).toBe('150.00');
+    expect(respuesta.total.grupos.isr.conConstancia).toBe('50.00');
+    expect(respuesta.total.grupos.facturaEspecial.conConstancia).toBe('120.00');
+    expect(respuesta.total.monto).toBe('320.00');
   });
 
   it('las ventas del año usan el límite del año anterior más cercano y avisan al pasar el 80 %', async () => {

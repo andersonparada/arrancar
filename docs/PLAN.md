@@ -5393,3 +5393,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   rubro), tramos configurables de la antigüedad y si la factura especial recibida debe verse en ventas por cliente (hoy
   fuera, como en el libro) los valida `contador-guatemala`; `rango-de-periodos` y `dineroEnTexto` están copiados de
   Libro de compras (candidatos a `core`).
+- 2026-11-29: LV-6, corrección del reporte «Retenciones recibidas»: los totales van por grupo (IVA, ISR y factura
+  especial, cada uno con y sin constancia) para que el IVA con constancia coincida con el crédito del libro; el Excel
+  suma la columna «Impuesto». La fila del reporte trae `origen`.
