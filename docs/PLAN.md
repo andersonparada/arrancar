@@ -5358,3 +5358,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`ingresos`) y a la base del ISR mensual y del límite anual (§3.4, V-4); en los demás regímenes sigue fuera
   (`documentoCuentaEnReportes`). Se mantiene que el recibo no cuenta en `cantidad_de_operaciones` (pendiente de
   `contador-guatemala` si en el no afiliado debe contarse).
+- **2026-11-29 — LV-5c (Libro de ventas, pantallas): libro del período y datos para el ISR mensual.** Dos pantallas nuevas
+  en Operación, ambas con `libro.ver`: **Libro de ventas** (`/libro-de-ventas/libro`: tabla con las columnas que manda el
+  servidor según el régimen del mes, notas de crédito en rojo, anulados por el emisor en cero con el texto «Anulado por el
+  emisor (SAT o talonario)», anexo de notas de abono al final, avisos del servidor, resumen con débito fiscal u ingresos,
+  operaciones y documentos por tipo; Excel con `libro.exportar`; borrador PDF; emisión con folios y corrección del último
+  folio con `libro.emitir`, con el resumen de folios y el motivo al reemitir; emisiones del período con su copia) y **Datos
+  para el ISR mensual** (`/libro-de-ventas/isr-mensual`: cifras del SAT-1311, ISR por pagar, vencimiento con los días que
+  faltan, facturas con su clasificación y estado de retención en pestañas, avisos del servidor, marcar el mes como pagado
+  con fecha y número de formulario y quitar la marca con motivo, con `isr-mensual.pagar`; si la empresa no está en el
+  opcional simplificado dice por qué no aplica). El resumen del libro enlaza a «Datos para el SAT-2237» de Libro de compras
+  solo si ese módulo está activo y el usuario puede verlo. Sin Excel de importación (operación). Un mes con `aplica = false`
+  no ofrece la marca de pagado; con impuesto en cero tampoco. Las piezas de emisión con folios se copiaron de Libro de
+  compras (los módulos no se importan entre sí). Pendiente: el aviso del límite anual ya llega en los avisos del libro, pero
+  falta en la lista de documentos; cuadre SAT contra libro (LV-5b); reportes (LV-6); revisar con el primer cliente el
+  formato real del PDF y la bandeja.
