@@ -64,6 +64,11 @@ export const VENTANAS_INVENTARIOS = {
     descripcion:
       'Registre lo que falta o sobra en una bodega y por qué. Hasta que se apruebe, el inventario no cambia.',
   },
+  costoAdicional: {
+    titulo: 'Nuevo costo adicional',
+    descripcion:
+      'Un flete, un arancel u otro gasto de traer la mercadería que llega después de recibirla: se reparte entre las entradas que elija.',
+  },
   politicaDeCosteo: {
     titulo: 'Política de costeo',
     descripcion: 'Cómo se calcula el costo de lo que sale del inventario.',

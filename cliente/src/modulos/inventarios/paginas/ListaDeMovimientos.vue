@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownToLine, ArrowUpFromLine, Gift, Inbox } from 'lucide-vue-next';
+import { ArrowDownToLine, ArrowUpFromLine, Gift, Inbox, Receipt } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -29,6 +29,14 @@ const { filtros, documentos, cargando, referencias, hayFiltros, limpiar } = usar
         @click="router.push({ name: 'inventarios.movimientos.entrada' })"
       >
         Entrada
+      </BotonBase>
+      <BotonBase
+        v-permiso="'inventarios.costos-adicionales.crear'"
+        variante="secundario"
+        :icono="Receipt"
+        @click="router.push({ name: 'inventarios.movimientos.costo-adicional' })"
+      >
+        Costo adicional
       </BotonBase>
       <BotonBase
         v-permiso="'inventarios.salidas.crear'"

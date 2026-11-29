@@ -21,6 +21,7 @@ export const PERMISO_DE_ANULACION: Record<Exclude<Documento['clase'], 'ajuste'>,
   salida_de_traslado: 'inventarios.traslados.anular',
   entrada_de_traslado: 'inventarios.traslados.anular',
   salida_especial: 'inventarios.salidas-especiales.anular',
+  costo_adicional: 'inventarios.costos-adicionales.anular',
 };
 
 /** El permiso para anular el documento desde su ficha, o `null` si esa clase se anula desde otra pantalla. */

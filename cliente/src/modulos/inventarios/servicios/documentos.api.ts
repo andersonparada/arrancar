@@ -9,7 +9,8 @@ export type ClaseDeDocumento =
   | 'salida_de_traslado'
   | 'entrada_de_traslado'
   | 'salida_especial'
-  | 'ajuste';
+  | 'ajuste'
+  | 'costo_adicional';
 
 /** Dónde va un traslado: salió y no ha entrado a ninguna bodega, o ya entró al destino. */
 export type EstadoDeTraslado = 'en_transito' | 'recibido';
@@ -131,6 +132,20 @@ export interface DatosDeSalidaEspecial extends DatosDeFel {
   renglones: RenglonSolicitado[];
 }
 
+export type BaseDeCostoAdicional = 'valor' | 'cantidad' | 'peso' | 'manual';
+
+/** Un costo adicional: de una línea de factura del libro (`lineaId`) o de un soporte escrito, no de los dos. */
+export interface DatosDeCostoAdicional {
+  fecha: string;
+  lineaId: string | null;
+  soporte: string | null;
+  monto: string;
+  base: BaseDeCostoAdicional;
+  observaciones: string | null;
+  /** Con la base `manual`, `parte` es lo que le toca a cada entrada; con las demás va en `null`. */
+  entradas: { movimientoDeEntradaId: string; parte: string | null }[];
+}
+
 const RUTA = '/inventarios';
 
 /** Cada clase de documento se anula por su propia ruta (y su propio permiso); el documento de un ajuste se anula
@@ -145,6 +160,7 @@ const RUTA_DE_ANULACION: Record<Exclude<ClaseDeDocumento, 'ajuste'>, string> = {
   salida_de_traslado: 'traslados',
   entrada_de_traslado: 'traslados',
   salida_especial: 'salidas-especiales',
+  costo_adicional: 'costos-adicionales',
 };
 
 /** La recepción de un traslado se anula por su salida (documento relacionado): el servidor solo acepta esa. */
@@ -180,6 +196,10 @@ export class ApiDocumentos {
   /** Anota (o corrige) la factura FEL de una salida especial; queda en la auditoría. */
   anotarFel(documentoId: string, datos: DatosDeFel) {
     return this.http.reemplazar<Documento>(`${RUTA}/salidas-especiales/${documentoId}/fel`, datos);
+  }
+
+  registrarCostoAdicional(datos: DatosDeCostoAdicional) {
+    return this.http.crear<Documento>(`${RUTA}/costos-adicionales`, datos);
   }
 
   /** Anula el documento y recalcula el costo desde su fecha; el motivo queda en la auditoría. */

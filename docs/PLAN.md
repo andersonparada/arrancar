@@ -5539,3 +5539,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lotes y artículos lo exigen): sin él se ocultan y se explica que solo valen los lotes de la lista. Pendiente: servir los lotes
   del artículo desde una ruta del conteo con `conteos.contar` (y no cargar todo el catálogo en el teléfono), junto con el
   pendiente de `bodegas.ver`.
+
+- **2026-11-25 — INV-11c (Inventarios, cliente): pantalla «Costo adicional».** Página `FormularioDeCostoAdicional`
+  (`/inventarios/movimientos/costo-adicional`, permiso `inventarios.costos-adicionales.crear`; botón en Movimientos). Origen:
+  línea de factura del libro (bandeja «Por recibir», sin notas de crédito, ordenadas por nombre; al elegirla el monto propone
+  su pendiente) u otro documento escrito (DUCA). Base de reparto (valor, cantidad, peso, a mano) y lista de entradas de las
+  recepciones vigentes (por omisión, últimos 90 días) con búsqueda sin tildes, «marcar las que se ven» y, a mano, la parte de
+  cada entrada con «falta repartir / sobran». Confirma con el resumen (cuánto sube el valor, lo que ya salió va a resultados,
+  no mueve cantidades). La ficha del movimiento ya la anula con `costos-adicionales.anular` y no muestra cantidades en cero.
+  Pruebas del cliente de la edición, las partes a mano y la selección.

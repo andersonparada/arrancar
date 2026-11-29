@@ -24,7 +24,9 @@ defineProps<{ renglones: RenglonDeDocumento[] }>();
             {{ renglon.articuloNombre }}
             <span class="text-sm font-normal text-tierra-500">({{ renglon.articuloCodigo }})</span>
           </p>
-          <p class="font-medium">{{ formatearCantidadDeInventario(renglon.cantidad, renglon.unidadBaseNombre) }}</p>
+          <p v-if="Number(renglon.cantidad) !== 0" class="font-medium">
+            {{ formatearCantidadDeInventario(renglon.cantidad, renglon.unidadBaseNombre) }}
+          </p>
         </div>
         <p class="text-xs text-tierra-500">
           <template v-if="renglon.loteCodigo">Lote {{ renglon.loteCodigo }}</template>

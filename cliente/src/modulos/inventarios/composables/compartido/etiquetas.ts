@@ -20,6 +20,7 @@ export const ETIQUETAS_DE_CLASE: Record<ClaseDeDocumento, string> = {
   entrada_de_traslado: 'Recepción de traslado',
   salida_especial: 'Salida especial',
   ajuste: 'Ajuste',
+  costo_adicional: 'Costo adicional',
 };
 
 export const ETIQUETAS_DE_CAUSA_DE_ENTRADA: Record<CausaDeEntrada, string> = {
