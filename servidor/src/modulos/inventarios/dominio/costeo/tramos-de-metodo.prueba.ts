@@ -145,4 +145,35 @@ describe('recorrer el kardex con un cambio de método (§3.3)', () => {
     const movimientos = [e1, e2, salida('s1', 50, { fecha: '2026-02-10', secuencia: 5 }), reparto];
     expect(() => recalcularPorTramos(movimientos, tramos)).not.toThrow();
   });
+
+  it('promedio a PEPS: un flete posterior al cambio conserva el factor que la entrada ya traía del promedio', () => {
+    const tramos: TramoDeMetodo[] = [
+      { desde: '2000-01-01', metodo: 'promedio_ponderado' },
+      { desde: '2027-01-01', metodo: 'peps' },
+    ];
+    const entrada = mov({
+      id: 'e',
+      tipo: 'entrada',
+      cantidad: lb(100),
+      valor: 20_000n,
+      fecha: '2026-06-01',
+      secuencia: 1,
+    });
+    const flete = mov({
+      id: 'f',
+      tipo: 'valor',
+      cantidad: 0n,
+      fecha: '2027-01-15',
+      secuencia: 3,
+      reparto: { entradaId: 'e', parte: 3_000n },
+    });
+    const movimientos = [entrada, salida('s', 90, { fecha: '2026-07-01', secuencia: 2 }), flete];
+    const { resultados } = recalcularPorTramos(movimientos, tramos);
+    const r = resultados.find((x) => x.id === 'f')!;
+    // Quedan 10 de 100 lb (f = 0,1): absorbe Q3.00 y Q27.00 van a resultados.
+    expect(r.costo).toBe(300n);
+    expect(r.aResultados).toBe(2_700n);
+    const promedio = recalcularPorTramos(movimientos, [{ desde: '2000-01-01', metodo: 'promedio_ponderado' }]);
+    expect(promedio.resultados.find((x) => x.id === 'f')!.costo).toBe(300n);
+  });
 });

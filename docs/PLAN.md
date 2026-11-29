@@ -5413,3 +5413,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   modo exclusivo; quien registra lo toma compartido en `bloquear`) y luego el de la política: ningún registro en curso puede costear
   con el método viejo un artículo que el cambio no vio. Pendiente: el «cuadre de capas» de las pruebas de API no entiende que tras
   pasar a promedio las capas quedan en cero por diseño.
+- 2026-11-29 · Inventarios, cambio de método: al pasar de promedio a PEPS, un costo adicional posterior sobre una entrada anterior
+  al cambio ya no pierde el factor que la entrada traía del promedio. El recorrido por tramos guarda ese factor por entrada
+  (`factorPrevio` en el reparto) y PEPS y promedio lo multiplican por la fracción restante de la apertura. Pruebas de dominio y de API.

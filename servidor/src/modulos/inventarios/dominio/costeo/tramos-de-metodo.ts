@@ -1,3 +1,4 @@
+import { multiplicarFactores } from './factores.js';
 import { ordenarKardex } from './orden.js';
 import { recalcularPeps, saldoDeCapas } from './peps.js';
 import { recalcularPromedio } from './promedio.js';
@@ -7,6 +8,7 @@ import type {
   Factor,
   MetodoDeCosteo,
   MovimientoDeCosto,
+  RepartoDeCosto,
   ResultadoDeMovimiento,
 } from './tipos.js';
 
@@ -28,6 +30,8 @@ export function normalizarTramos(tramos: readonly TramoDeMetodo[]): TramoDeMetod
   const ordenados = [...tramos].sort((a, b) => a.desde.localeCompare(b.desde));
   return ordenados.filter((tramo, i) => i === 0 || tramo.metodo !== ordenados[i - 1]!.metodo);
 }
+
+const UNO: Factor = { numerador: 1n, denominador: 1n };
 
 const quedaEnCero = (capa: Capa): Capa => ({ ...capa, cantidadRestante: 0n, valorRestante: 0n });
 
@@ -55,8 +59,12 @@ class RecorredorPorTramos {
   private huboPeps = false;
   /** Entradas anteriores a una apertura PEPS y la capa de apertura que las representa. */
   private readonly aperturaDe = new Map<string, string>();
+  /** Factor que cada entrada anterior a una apertura ya traía del promedio, para no perderlo al absorber un reparto. */
+  private readonly factorPrevioDe = new Map<string, Factor>();
+  private entradasConReparto: readonly string[] = [];
 
   recorrer(tramos: readonly TramoDeMetodo[], movimientos: readonly MovimientoDeCosto[]): RecorridoPorTramos {
+    this.entradasConReparto = [...new Set(movimientos.flatMap((m) => (m.reparto ? [m.reparto.entradaId] : [])))];
     const grupos = tramos.map(() => [] as MovimientoDeCosto[]);
     for (const m of ordenarKardex(movimientos)) grupos[tramoDe(tramos, m.fecha)]!.push(m);
     tramos.forEach((tramo, i) => this.correrTramo(tramo.metodo, grupos[i]!, i > 0));
@@ -118,17 +126,31 @@ class RecorredorPorTramos {
 
   private apuntarALaApertura(m: MovimientoDeCosto, apertura: Capa): MovimientoDeCosto {
     const anteriores = new Set(this.entradasVistas.map((e) => e.id));
+    for (const id of anteriores) this.factorPrevioDe.set(id, this.factorAcumulado(id));
     for (const id of anteriores) this.aperturaDe.set(id, apertura.id);
     return this.redirigir(m, (id) => (anteriores.has(id) ? apertura.id : id));
+  }
+
+  /** Lo que lleva la entrada del promedio: lo previo de aperturas anteriores por el factor de su capa vigente. */
+  private factorAcumulado(id: string): Factor {
+    const previo = this.factorPrevioDe.get(id) ?? UNO;
+    const vigente = this.promedio.factores?.get(this.aperturaDe.get(id) ?? id) ?? UNO;
+    return multiplicarFactores(previo, vigente);
   }
 
   private redirigir(m: MovimientoDeCosto, destino: (id: string) => string): MovimientoDeCosto {
     return {
       ...m,
       ...(m.capaId ? { capaId: destino(m.capaId) } : {}),
-      ...(m.reparto ? { reparto: { ...m.reparto, entradaId: destino(m.reparto.entradaId) } } : {}),
+      ...(m.reparto ? { reparto: this.repartoRedirigido(m.reparto, destino) } : {}),
       ...(m.devolucion ? { devolucion: { ...m.devolucion, entradaId: destino(m.devolucion.entradaId) } } : {}),
     };
+  }
+
+  private repartoRedirigido(reparto: RepartoDeCosto, destino: (id: string) => string): RepartoDeCosto {
+    const entradaId = destino(reparto.entradaId);
+    const factorPrevio = this.factorPrevioDe.get(reparto.entradaId);
+    return { ...reparto, entradaId, ...(factorPrevio ? { factorPrevio } : {}) };
   }
 
   private correrPeps(movimientos: readonly MovimientoDeCosto[]): void {
@@ -139,7 +161,7 @@ class RecorredorPorTramos {
   }
 
   private correrPromedio(movimientos: readonly MovimientoDeCosto[]): void {
-    const { resultados, estado } = recalcularPromedio(movimientos, this.promedio);
+    const { resultados, estado } = recalcularPromedio(movimientos, this.promedio, this.entradasConReparto);
     this.resultados.push(...resultados);
     this.promedio = estado;
   }

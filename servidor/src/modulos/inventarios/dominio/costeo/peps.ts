@@ -1,6 +1,7 @@
 import { CapaNoDisponible, ExistenciaNegativa } from './errores.js';
 import { costoUnitarioDe, proporcion, valorDe } from './escalas.js';
 import { absorberConFactor } from './absorcion.js';
+import { multiplicarFactores } from './factores.js';
 import { consumirParaDevolucion } from './devolucion-peps.js';
 import { compararCapas, ordenarKardex } from './orden.js';
 import type { Capa, ConsumoDeCapa, MovimientoDeCosto, Recorrido, ResultadoDeMovimiento } from './tipos.js';
@@ -73,7 +74,8 @@ function repartir(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
   const entradaId = m.reparto?.entradaId;
   const capa = capas.find((c) => c.id === entradaId);
   if (!capa || !m.reparto) throw new CapaNoDisponible(entradaId);
-  const factor = { numerador: capa.cantidadRestante, denominador: capa.cantidadInicial };
+  const propio = { numerador: capa.cantidadRestante, denominador: capa.cantidadInicial };
+  const factor = m.reparto.factorPrevio ? multiplicarFactores(m.reparto.factorPrevio, propio) : propio;
   const a = absorberConFactor(m.reparto.parte, factor, capa.valorRestante);
   const nuevas = capas.map((c) => (c === capa ? { ...c, valorRestante: c.valorRestante + a.absorbido } : c));
   return { capas: nuevas, costo: a.absorbido, consumos: [], aResultados: a.aResultados };
