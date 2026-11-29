@@ -60,12 +60,13 @@ export interface EstadoDelVencimiento {
   texto: string;
 }
 
-/** Cómo se ve el vencimiento: lo pagado no vence; lo demás dice los días que faltan o que ya venció. */
+/** Cómo se ve el vencimiento: lo pagado y lo que no debe nada no vencen; lo demás dice los días que faltan o que ya venció. */
 export function estadoDelVencimiento(
-  isr: Pick<IsrMensual, 'vencimiento' | 'pagado'>,
+  isr: Pick<IsrMensual, 'vencimiento' | 'pagado' | 'impuestoDelPagoDirecto'>,
   hoy: string,
 ): EstadoDelVencimiento {
   if (isr.pagado) return { tono: 'campo', texto: 'Pagado' };
+  if (!hayIsrPorPagar(isr)) return { tono: 'campo', texto: 'Sin ISR por pagar este mes' };
   const dias = diasHasta(isr.vencimiento, hoy);
   if (dias < 0) return { tono: 'rojo', texto: dias === -1 ? 'Venció ayer' : `Venció hace ${-dias} días` };
   if (dias === 0) return { tono: 'rojo', texto: 'Vence hoy' };

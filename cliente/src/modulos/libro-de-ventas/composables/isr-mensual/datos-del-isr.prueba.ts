@@ -39,11 +39,22 @@ describe('vencimiento', () => {
 
   it('lo pagado no vence', () => {
     const pagado = { id: 'p', pagadoEn: '2026-12-01', numeroDeFormulario: null };
-    expect(estadoDelVencimiento({ vencimiento: '2026-12-01', pagado }, '2026-12-20').texto).toBe('Pagado');
+    expect(
+      estadoDelVencimiento({ vencimiento: '2026-12-01', impuestoDelPagoDirecto: '10.00', pagado }, '2026-12-20').texto,
+    ).toBe('Pagado');
+  });
+
+  it('sin ISR por pagar y sin marca no alarma aunque la fecha haya pasado', () => {
+    const sinImpuesto = { vencimiento: '2026-10-14', impuestoDelPagoDirecto: '0.00', pagado: null };
+    expect(estadoDelVencimiento(sinImpuesto, '2026-12-20')).toEqual({
+      tono: 'campo',
+      texto: 'Sin ISR por pagar este mes',
+    });
   });
 
   it('avisa los días que faltan y marca en rojo lo vencido', () => {
-    const vence = (vencimiento: string, hoy: string) => estadoDelVencimiento({ vencimiento, pagado: null }, hoy);
+    const vence = (vencimiento: string, hoy: string) =>
+      estadoDelVencimiento({ vencimiento, impuestoDelPagoDirecto: '10.00', pagado: null }, hoy);
     expect(vence('2026-12-15', '2026-12-05')).toEqual({ tono: 'campo', texto: 'Vence en 10 días' });
     expect(vence('2026-12-15', '2026-12-13')).toEqual({ tono: 'trigo', texto: 'Vence en 2 días' });
     expect(vence('2026-12-15', '2026-12-14').texto).toBe('Vence mañana');
