@@ -67,12 +67,20 @@ function detenerLectura(activa: LecturaActiva | null): null {
   return null;
 }
 
+/** Abre la cámara; si la pantalla se desmontó mientras llegaba el permiso, la suelta y no queda lectura activa. */
+async function abrirSiSigueMontada(video: HTMLVideoElement, leerImagen: LectorDeImagenes, montada: () => boolean) {
+  const nueva = await iniciarLectura(video, leerImagen);
+  return montada() ? nueva : detenerLectura(nueva);
+}
+
+type EntornoDeCamara = { alLeer: (codigo: string) => void; pausado: () => boolean; montada: () => boolean };
+
 /** Prender y apagar la cámara con su lectura periódica; el motivo de un fallo queda en `problema`. */
-function usarCamara(video: Ref<HTMLVideoElement | null>, alLeer: (codigo: string) => void, pausado: () => boolean) {
+function usarCamara(video: Ref<HTMLVideoElement | null>, entorno: EntornoDeCamara) {
   const encendido = ref(false);
   const iniciando = ref(false);
   const problema = ref('');
-  const leerImagen = crearLectorDeImagenes(video, alLeer, pausado);
+  const leerImagen = crearLectorDeImagenes(video, entorno.alLeer, entorno.pausado);
   let activa: LecturaActiva | null = null;
 
   function apagar(): void {
@@ -85,8 +93,8 @@ function usarCamara(video: Ref<HTMLVideoElement | null>, alLeer: (codigo: string
     iniciando.value = true;
     problema.value = '';
     try {
-      activa = await iniciarLectura(video.value, leerImagen);
-      encendido.value = true;
+      activa = await abrirSiSigueMontada(video.value, leerImagen, entorno.montada);
+      encendido.value = activa !== null;
     } catch (error) {
       apagar();
       problema.value = mensajeDeErrorDeCamara(error);
@@ -105,13 +113,17 @@ function usarCamara(video: Ref<HTMLVideoElement | null>, alLeer: (codigo: string
  */
 export function usarLectorDeCodigos(alLeer: (codigo: string) => void, pausado: () => boolean = () => false) {
   const video = ref<HTMLVideoElement | null>(null);
-  const camara = usarCamara(video, alLeer, pausado);
+  let montada = true;
+  const camara = usarCamara(video, { alLeer, pausado, montada: () => montada });
   const disponibilidad = disponibilidadDelLector({
     BarcodeDetector: constructorDelNavegador(),
     navigator: globalThis.navigator,
   });
   const aviso = disponibilidad === 'listo' ? '' : AVISO_DEL_LECTOR[disponibilidad];
-  onBeforeUnmount(camara.apagar);
+  onBeforeUnmount(() => {
+    montada = false;
+    camara.apagar();
+  });
 
   return { video, ...camara, aviso, disponible: computed(() => aviso === '') };
 }

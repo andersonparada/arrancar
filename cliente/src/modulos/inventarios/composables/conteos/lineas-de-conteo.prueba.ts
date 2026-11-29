@@ -82,6 +82,11 @@ describe('errorDeLaCantidad', () => {
     expect(errorDeLaCantidad('12.5')).toBe('');
     expect(errorDeLaCantidad(3)).toBe('');
   });
+  it('acepta la coma decimal del teclado del teléfono', () => {
+    expect(errorDeLaCantidad('2,5')).toBe('');
+    expect(errorDeLaCantidad('2,12345')).toContain('4 decimales');
+    expect(advertenciaDeLaCantidad('2,5', '2.5')).toContain('se parece a un código');
+  });
   it('dice cómo corregir lo vacío, negativo o con demasiados decimales', () => {
     expect(errorDeLaCantidad('')).toContain('escriba 0');
     expect(errorDeLaCantidad('-1')).toContain('sin signo');
@@ -107,6 +112,9 @@ describe('armarLectura', () => {
   it('con la línea elegida va por el id del artículo y su lote', () => {
     const datos = armarLectura({ linea: linea({ loteId: 'l1' }), codigo: 'ART-1' }, ' 4 ');
     expect(datos).toMatchObject({ articuloId: 'a1', codigo: null, loteId: 'l1', contado: '4' });
+  });
+  it('envía la cantidad con punto aunque se escriba con coma', () => {
+    expect(armarLectura({ linea: linea({}), codigo: 'A' }, '2,5').contado).toBe('2.5');
   });
   it('sin línea (artículo fuera de la lista) va por el código leído', () => {
     const datos = armarLectura({ linea: null, codigo: ' 7501 ' }, '2');

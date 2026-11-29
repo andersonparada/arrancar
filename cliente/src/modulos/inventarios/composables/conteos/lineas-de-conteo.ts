@@ -55,13 +55,19 @@ export function lineasDeLaEntrada(lineas: LineaDeConteo[], texto: string): Linea
   return parecidas.length === 1 ? parecidas : [];
 }
 
-/** Lo que se escribe como cantidad contada: cero o más, con hasta 4 decimales. */
+/** El texto de la cantidad con punto decimal: el teclado de muchos teléfonos solo trae la coma. */
+const conPunto = (valor: string | number | null | undefined): string =>
+  String(valor ?? '')
+    .trim()
+    .replace(',', '.');
+
+/** Lo que se escribe como cantidad contada: cero o más, con hasta 4 decimales (punto o coma). */
 export const esCantidadContada = (valor: string | number | null | undefined): boolean =>
-  /^\d+(\.\d{1,4})?$/.test(String(valor ?? '').trim());
+  /^\d+(\.\d{1,4})?$/.test(conPunto(valor));
 
 /** Qué corregir en la cantidad escrita; vacío si está bien. */
 export function errorDeLaCantidad(valor: string | number | null | undefined): string {
-  const texto = String(valor ?? '').trim();
+  const texto = conPunto(valor);
   if (!texto) return 'Escriba cuántas unidades hay. Si no hay ninguna, escriba 0.';
   if (!esCantidadContada(texto)) return 'Escriba la cantidad con números, sin signo y con hasta 4 decimales.';
   return '';
@@ -72,7 +78,7 @@ export function errorDeLaCantidad(valor: string | number | null | undefined): st
  * 8 dígitos o más. Quien cuenta puede confirmarla, porque puede ser real (código interno «12», gramos o mililitros).
  */
 export function advertenciaDeLaCantidad(valor: string | number | null | undefined, codigoLeido = ''): string {
-  const texto = String(valor ?? '').trim();
+  const texto = conPunto(valor);
   const parece = texto !== '' && (texto === codigoLeido.trim() || /^\d{8,}$/.test(texto));
   return parece
     ? `${texto} se parece a un código. Si de verdad hay ${texto} unidades, presione Anotar otra vez; si no, corríjala.`
@@ -89,7 +95,7 @@ export function armarLectura(
     articuloId: linea?.articuloId ?? null,
     codigo: linea ? null : codigo.trim(),
     loteId: linea?.loteId ?? null,
-    contado: String(cantidad).trim(),
+    contado: conPunto(cantidad),
     observacion: null,
   };
 }
