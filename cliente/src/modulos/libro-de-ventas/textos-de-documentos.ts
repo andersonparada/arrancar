@@ -72,6 +72,10 @@ export const CAUSAS_DE_ANULACION: Record<CausaDeAnulacion, string> = {
   no_corresponde_a_la_empresa: 'No corresponde a la empresa',
 };
 
+/** Lo que pasa con el número si el documento no era de esta empresa (respuesta del usuario, 2026-11-24). */
+export const AYUDA_DE_NO_CORRESPONDE =
+  'El documento no era de esta empresa: su número queda libre para registrar otro. Queda guardado quién lo anuló y por qué.';
+
 export const AYUDA_DE_ANULAR =
   'Anular el registro no anula el DTE en la SAT: mientras siga vigente allá, su IVA cuenta. Si ya lo anuló allá, escoja «Anulado por el emisor (SAT o talonario)». Si solo se equivocó al capturar, anúlelo aquí y registre de nuevo el documento correcto; la nota de crédito es para ventas que sí se hicieron y cambiaron.';
 

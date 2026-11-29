@@ -1,9 +1,10 @@
-import { FileText, ReceiptText } from 'lucide-vue-next';
+import { FileText, HandCoins, ReceiptText, ScrollText } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_LIBRO_DE_VENTAS } from './textos';
 import { Tags } from 'lucide-vue-next';
 import { VENTANAS_LIBRO_DE_VENTAS } from './textos';
 import { VENTANA_DE_DOCUMENTOS } from './textos-de-documentos';
+import { VENTANA_DE_CONSTANCIAS, VENTANA_DE_RETENCIONES } from './textos-de-retenciones';
 import { TITULO_SECCION_FISCAL_DE_CLIENTE } from './textos-fiscales-de-cliente';
 // generador: importaciones
 
@@ -39,6 +40,18 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
         titulo: VENTANAS_LIBRO_DE_VENTAS.conceptosDeIngreso.titulo,
       },
     },
+    {
+      path: '/libro-de-ventas/retenciones',
+      name: 'libro-de-ventas.retenciones',
+      component: () => import('./paginas/ListaDeRetenciones.vue'),
+      meta: { permiso: 'libro-de-ventas.retenciones.ver', titulo: VENTANA_DE_RETENCIONES.titulo },
+    },
+    {
+      path: '/libro-de-ventas/constancias',
+      name: 'libro-de-ventas.constancias',
+      component: () => import('./paginas/ListaDeConstancias.vue'),
+      meta: { permiso: 'libro-de-ventas.retenciones.ver', titulo: VENTANA_DE_CONSTANCIAS.titulo },
+    },
     // generador: rutas
   ],
   // Los datos fiscales del cliente se editan dentro de Clientes y se guardan con ese formulario.
@@ -70,6 +83,20 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
           icono: Tags,
           seccion: 'administracion',
           permiso: 'libro-de-ventas.conceptos-de-ingreso.ver',
+        },
+        {
+          titulo: VENTANA_DE_RETENCIONES.titulo,
+          ruta: '/libro-de-ventas/retenciones',
+          icono: HandCoins,
+          seccion: 'operacion',
+          permiso: 'libro-de-ventas.retenciones.ver',
+        },
+        {
+          titulo: VENTANA_DE_CONSTANCIAS.titulo,
+          ruta: '/libro-de-ventas/constancias',
+          icono: ScrollText,
+          seccion: 'operacion',
+          permiso: 'libro-de-ventas.retenciones.ver',
         },
         // generador: menu
       ],

@@ -5301,3 +5301,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   bloqueadas. `AjustarRetencion` bloquea la factura antes que la retención y `delDocumento(…, true)` bloquea por id,
   como `RegistrarConstancia` (sin interbloqueos). El ajuste por notas conserva `monto_propuesto` y guarda el motivo
   manual detrás del de las notas (`motivo-del-ajuste-por-notas.ts`) para devolverlo al quitarlas.
+- **2026-11-29 — LV-3c (Libro de ventas, cliente): retenciones recibidas y constancias.** Dos pantallas con pestañas
+  (`/libro-de-ventas/retenciones` y `/constancias`, sección Operación, permiso `retenciones.ver`). Retenciones: tarjetas
+  con filtros (cliente, período en que cuentan, con o sin constancia, estado; por omisión todo lo vigente), estado en
+  insignia (esperada, informada, con constancia, descontada, anulada) y marca de indebida; acciones ajustar monto,
+  cambiar período y anular en una sola ventana con motivo y resumen de lo que va a pasar; «Informar retención» de una
+  venta registrada o de un saldo inicial. Constancias en lote: se marcan retenciones (solo caben las del mismo cliente e
+  impuesto, con el porqué a la vista), la barra fija muestra cuántas y cuánto suman, y la ventana trae el total ya sumado,
+  avisa la diferencia si el papel dice otra cosa, deja adjuntar PDF o foto y, si el servidor responde
+  `periodo_de_aplicacion_declarado`, abre sola la elección de otro período con su motivo. Constancias: lista, detalle con
+  sus retenciones, ver/subir/reemplazar archivo y anular con motivo (suelta sus retenciones). La causa de anulación
+  `no_corresponde_a_la_empresa` avisa que su número queda libre (respuesta del usuario, 2026-11-24); el texto «Anulado por
+  el emisor (SAT o talonario)» ya estaba. Pruebas del cliente: validaciones, selección, filtros y textos. Pendiente: el DTE de
+  retenciones solo trae `documentoId` y `clienteId` (el cliente se nombra con el catálogo y el documento se abre con
+  enlace; pedir `serie`/`numero` al servidor mejoraría la lista); las acciones se ocultan por el `estadoVisible` y no por
+  banderas `puedeAjustar`/`puedeAnular` del servidor; el archivo de la constancia se probó solo con datos de prueba
+  (revisar con el primer cliente).
