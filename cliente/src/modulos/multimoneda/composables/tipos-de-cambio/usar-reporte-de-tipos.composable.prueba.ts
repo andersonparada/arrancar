@@ -6,7 +6,7 @@ const reporte = vi.fn();
 
 const alMontar: Array<() => unknown> = [];
 vi.mock('vue', async (original) => ({
-  ...(await original<typeof import('vue')>()),
+  ...(await original<Record<string, unknown>>()),
   onMounted: (fn: () => unknown) => void alMontar.push(fn),
 }));
 vi.mock('@/modulos/core/almacenes/monedas', () => ({ usarMonedas: () => almacen }));
