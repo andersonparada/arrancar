@@ -7,6 +7,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
+  ayudaDeAnulacionDeConstancia,
   resumenDeAnulacionDeConstancia,
   textoDeSubir,
   textoDelArchivo,
@@ -61,9 +62,11 @@ function alElegirArchivo(): void {
   >
     <div v-if="constancia" class="space-y-5">
       <form v-if="anulando" id="form-anular-constancia" class="space-y-4" novalidate @submit.prevent="emit('anular')">
-        <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ anulacion.ayuda }}</p>
+        <p class="text-sm text-tierra-600 dark:text-tierra-300">
+          {{ ayudaDeAnulacionDeConstancia(constancia.impuesto) }}
+        </p>
         <p class="rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800" role="status">
-          {{ resumenDeAnulacionDeConstancia(constancia.retenciones.length, constancia.total) }}
+          {{ resumenDeAnulacionDeConstancia(constancia.retenciones.length, constancia.total, constancia.impuesto) }}
         </p>
         <CampoTexto
           v-model="motivo"

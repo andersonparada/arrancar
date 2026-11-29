@@ -2,7 +2,7 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ConstanciaRecibida, FiltroDeConstancias } from '../../servicios/constancias.api';
 import type { EstadoBuscadoDeRetencion, ImpuestoRetenido } from '../../servicios/retenciones.api';
-import { IMPUESTOS, VENTANA_DE_CONSTANCIAS } from '../../textos-de-retenciones';
+import { IMPUESTOS, VENTANA_DE_ANULACION_DE_CONSTANCIA, VENTANA_DE_CONSTANCIAS } from '../../textos-de-retenciones';
 
 /** Lo que el usuario escoge en la lista de constancias; el texto vacío significa «todos». */
 export interface FiltrosDeConstancias {
@@ -50,11 +50,21 @@ export function textoDelArchivo(constancia: Pick<ConstanciaRecibida, 'tieneArchi
 export const faltaElArchivo = (constancia: ConstanciaRecibida): boolean =>
   constancia.estado === 'vigente' && !constancia.esElDocumento && !constancia.tieneArchivo;
 
-/** Qué va a pasar al anular, antes de confirmar. */
-export function resumenDeAnulacionDeConstancia(cantidadDeRetenciones: number, total: string): string {
+/** Qué va a pasar al anular, antes de confirmar; el IVA deja de contar sin constancia y el ISR no. */
+export function resumenDeAnulacionDeConstancia(
+  cantidadDeRetenciones: number,
+  total: string,
+  impuesto: ImpuestoRetenido = 'iva',
+): string {
   const retenciones = cantidadDeRetenciones === 1 ? '1 retención' : `${cantidadDeRetenciones} retenciones`;
-  return `${retenciones} por ${formatearMonto(total)} quedarán otra vez sin constancia y no contarán en la declaración hasta que registre otra.`;
+  const base = `${retenciones} por ${formatearMonto(total)} quedarán otra vez sin constancia`;
+  if (impuesto === 'isr') return `${base}, pero seguirán contando en el ISR; solo falta el respaldo.`;
+  return `${base} y no contarán en la declaración hasta que registre otra.`;
 }
+
+/** El texto de ayuda de la ventana de anulación según el impuesto de la constancia. */
+export const ayudaDeAnulacionDeConstancia = (impuesto: ImpuestoRetenido): string =>
+  impuesto === 'isr' ? VENTANA_DE_ANULACION_DE_CONSTANCIA.ayudaIsr : VENTANA_DE_ANULACION_DE_CONSTANCIA.ayuda;
 
 /** El archivo que se sube sirve para reemplazar el actual solo si hay uno; el texto del botón lo dice. */
 export const textoDeSubir = (constancia: Pick<ConstanciaRecibida, 'tieneArchivo'>): string =>

@@ -6,6 +6,7 @@ import {
   detallesDeConstancia,
   faltaElArchivo,
   filtrosDeConstanciasIniciales,
+  ayudaDeAnulacionDeConstancia,
   resumenDeAnulacionDeConstancia,
   textoDeSubir,
   textoDelArchivo,
@@ -59,5 +60,15 @@ describe('anular una constancia', () => {
     expect(resumenDeAnulacionDeConstancia(1, '150.00')).toContain('1 retención por');
     expect(resumenDeAnulacionDeConstancia(3, '150.00')).toContain('3 retenciones por');
     expect(resumenDeAnulacionDeConstancia(3, '150.00')).toContain('sin constancia');
+  });
+
+  it('en el IVA dice que deja de contar; en el ISR, que sigue contando', () => {
+    expect(resumenDeAnulacionDeConstancia(1, '350.00', 'iva')).toContain('no contarán');
+    const isr = resumenDeAnulacionDeConstancia(1, '350.00', 'isr');
+    expect(isr).toContain('seguirán contando en el ISR');
+    expect(isr).not.toContain('no contarán');
+    expect(ayudaDeAnulacionDeConstancia('iva')).toContain('deja de contar');
+    expect(ayudaDeAnulacionDeConstancia('isr')).not.toContain('deja de contar');
+    expect(ayudaDeAnulacionDeConstancia('isr')).toContain('siguen contando');
   });
 });

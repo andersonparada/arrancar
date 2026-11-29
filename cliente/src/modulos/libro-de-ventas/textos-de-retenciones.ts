@@ -173,6 +173,8 @@ export const VENTANA_DE_ANULACION_DE_CONSTANCIA = {
   titulo: 'Anular la constancia',
   ayuda:
     'Úsela si la constancia se anotó con un error. Las retenciones que ampara quedan otra vez sin constancia, y deja de contar en la declaración.',
+  ayudaIsr:
+    'Úsela si la constancia se anotó con un error. Las retenciones que ampara quedan otra vez sin constancia, pero siguen contando en el ISR: solo falta el respaldo. Registre la constancia correcta cuando la tenga.',
   boton: 'Anular constancia',
   exito: 'Constancia anulada.',
 } as const;
