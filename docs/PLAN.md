@@ -5272,3 +5272,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-29 — MM-6 (Multimoneda, cliente): menú, reporte y piezas comunes.** Menú Multimoneda → Reportes → «Tipos de
+  cambio» (`/multimoneda/tipos-de-cambio`, permiso `.ver`; Excel con `.exportar`; imprime). El reporte arranca en dólares
+  (o la primera moneda disponible) con los últimos 30 días, valida el rango (máximo 366 días) antes de pedir, muestra tarjetas
+  en celular y tabla desde `sm`, y lleva «Fuente: Banco de Guatemala». Piezas del core: `almacenes/monedas.ts`
+  (`usarMonedas`: catálogo una vez por sesión, `multimonedaActivo`, `disponibles`, `opciones`, `simbolo`), `CampoDeMoneda`
+  (no aparece con el módulo inactivo; si el registro ya está en otra moneda se ve bloqueado), `TipoDeCambioDeLaOperacion`
+  (lectura o `acordado` con referencia y diferencia en %; casilla `confirmarTipoAnterior` solo cuando faltó la publicación,
+  no en un día sin cálculo), `usarTipoVigente`, `ApiTiposDeCambio.vigente` y la lógica pura `conversion-de-montos.ts`,
+  `tipo-de-la-operacion.ts` y `opciones-de-moneda.ts`, con pruebas. El reparto por mayor residuo desempata a favor de la
+  primera parte; debe revisarse contra el del servidor cuando MM-L2 lo programe.

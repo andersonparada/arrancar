@@ -1,6 +1,6 @@
 # Módulo `multimoneda` — se muestra como **Multimoneda**
 
-Estado: **esqueleto programado (MM-5, 2026-11-18)**. El diseño completo y sus pasos están en
+Estado: **esqueleto (MM-5) y cliente base (MM-6, 2026-11-29)**. El diseño completo y sus pasos están en
 `docs/modulos/diseno-multimoneda.md`; este documento resume lo que ya existe.
 
 ## Propósito
@@ -52,7 +52,7 @@ núcleo (`core/monedas`) porque los usan todos los módulos aunque Multimoneda e
 
 ## Pantallas
 
-Menú, reporte de tipos, `almacenes/monedas`, `CampoDeMoneda` y `TipoDeCambioDeLaOperacion`: paso MM-6.
+Programadas en MM-6: menú Reportes → «Tipos de cambio», `almacenes/monedas`, `CampoDeMoneda` y `TipoDeCambioDeLaOperacion` (core).
 
 ## Eventos
 
