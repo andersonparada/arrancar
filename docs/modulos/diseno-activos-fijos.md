@@ -1364,7 +1364,7 @@ dos decimales.
 | **AFI-7** (con AF-10) | Reportes Existencias de bienes de uso, En bodega o sin asignar y Responsiva; configuración `nombre_de_responsiva` y `bodega.meses_de_aviso`; hallazgo de meses en bodega en el cierre | backend | |
 | AF-10c | Pantallas de reportes | frontend | |
 | AFI-7c (con AF-10c) | Pantallas de los tres reportes e impresión de la responsiva | frontend | |
-| AF-11c | Etiquetas con QR (dependencia nueva, revisada por `seguridad`) | frontend | |
+| AF-11c | Etiquetas con QR (dependencia nueva, revisada por `seguridad`) | frontend | hecho (uqr) |
 | **AF-12** | Inventario físico | backend | |
 | **AFI-8** (con AF-12) | Cantidad esperada y encontrada; propuesta de división y baja por faltante | backend | |
 | AF-12c | Conteo desde el teléfono con escáner (dependencia nueva; cantidad encontrada en los grupos) | frontend | |

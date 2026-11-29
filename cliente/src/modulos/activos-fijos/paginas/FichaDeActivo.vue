@@ -50,6 +50,7 @@ const pestana = ref('datos');
     >
       <EtiquetasDeActivo :etiquetas="etiquetas" />
       <AccionesDeFicha
+        :activo-id="registro.id"
         :dado-de-baja="registro.estado === 'dado_de_baja'"
         :es-edificio="acciones.esEdificio()"
         @trasladar="acciones.trasladar"

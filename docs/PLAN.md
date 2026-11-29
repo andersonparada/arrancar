@@ -5272,3 +5272,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-29 — AF-11c (Activos fijos, cliente): etiquetas con QR.** Pantalla «Etiquetas con QR» (Operación) y botón
+  «Imprimir etiqueta» en la ficha: se eligen activos, se escoge hoja carta (30 o 10 por hoja) o rollo de 50 × 30 mm y se
+  imprime con el navegador. El QR lleva solo `<origen>/activos-fijos/activos/<id>`. Dependencia nueva del cliente: `uqr`
+  0.1.3 (MIT, sin dependencias, sin red ni rastreo, de unjs, mantenida; solo se usa `encode` y el SVG se dibuja a mano, sin
+  `v-html`). Queda pendiente la revisión de `seguridad` (§18) y la lectura de QR del inventario (AF-12). No se programó
+  `GET /activos-fijos/etiquetas` del servidor: el cliente arma las etiquetas con la lista de activos.
