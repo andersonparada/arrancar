@@ -1357,7 +1357,7 @@ dos decimales.
 | AFI-4c (con AF-8c) | Entregar y devolver; casilla «A la bodega»; selección múltiple; subir la boleta firmada | frontend | **Parcial** (2026-11-23): hecha la casilla «A la bodega» con «Marcar como ocioso» en la ventana de traslado; faltan la selección múltiple en la lista y subir la boleta firmada |
 | **AFI-5** (después de AF-7 y AF-8) | `00xx_afi_divisiones`: tabla, costos y tramos de división, `acumuladaAl` (y su uso en cierre, ficha y bajas), dividir, separar en unidades y anular; eventos; auditoría permanente; pruebas puras con el ejemplo de §7.6 y 50 divisiones de 1, y de integración (cierre después de dividir, baja después de dividir, anular) | backend **Programado** (2026-11-23; migración `0010_afi5_divisiones`; sin la división automática de traslado, baja e inventario, que es AFI-6 y AFI-8; notas abajo; segunda ronda de correcciones hecha: anular con historial del activo nuevo y costos anteriores a la división) |
 | **AF-9** | Bajas y ventas con archivos, tipo de acta, costo fiscal y resultados (A1), avisos de donación y reproductor (V-10, V-12) | backend | **Programado** (2026-11-23; migración `0009_af9_bajas`; sin la baja parcial, que es AFI-6; notas abajo) |
-| **AFI-6** (después de AFI-5 y AF-9) | Traslado y baja con cantidad parcial (división automática) | backend | |
+| **AFI-6** (después de AFI-5 y AF-9) | Traslado y baja con cantidad parcial (división automática) | backend | **Programado** (2026-11-25; sin migración; notas abajo) |
 | AF-9c | Baja y venta (ventanas, actas imprimibles) | frontend | |
 | AFI-6c | Dividir y separar en la ficha; cantidad en traslados y bajas | frontend | |
 | **AF-10** | Reportes de §13 (consultas y exportar; ISO con el activo neto contable del cierre del año anterior, A2; línea de ociosos, V-4) | backend | |
@@ -1431,7 +1431,7 @@ dos decimales.
   documentos solo admite el archivo. Una baja anulada no admite documentos (`baja_anulada`) y sigue mostrando los que tenía.
 - Decisiones: la causa `faltante_de_inventario` se acepta **sin** `inventario_id` hasta AF-12 (la columna existe sin llave ni el check
   de §5.12); `devuelto_al_dueno` solo vale para bienes de terceros, y un bien de terceros no se vende ni se dona (un bien de control sí se vende, con su resultado: AF-9b, §6.8); la baja de solo
-  una parte de un grupo (`cantidad` menor) responde `baja_parcial_no_disponible` hasta AFI-6; `numero` del acta no es único (lo
+  una parte de un grupo (`cantidad` menor) dividía en AFI-6 (ya hecho); `numero` del acta no es único (lo
   comparten el principal y sus componentes); no se dan de baja activos en construcción (se eliminan o se ponen en uso).
 - Falta para AF-9c: ventanas de baja y venta, acta imprimible, subir acta y denuncia, y mostrar los avisos.
 
@@ -1450,6 +1450,22 @@ dos decimales.
   solo con `bajas.costo-fiscal-manual` y en un bien de control, el costo fiscal del contador con su motivo). La confirmación
   resume lo que pasará y `VentanaDeResultadoDeBaja` muestra el resultado, el origen del costo fiscal y los avisos del servidor.
   Falta de AF-9c: subir y abrir el acta y la denuncia, imprimir el acta y la anulación de la baja desde la pantalla.
+
+**Notas de lo programado en AFI-6 (servidor, sin migración):**
+
+- `POST …/traslados` con un renglón de `cantidad` menor que la del activo, y `POST …/bajas` (baja o venta) con `cantidad` menor,
+  **dividen el grupo en la misma transacción** con la causa `traslado` o `baja` y operan sobre el activo nuevo (el origen se queda
+  con el resto, sin moverse). El motivo de la división lleva el número de la boleta o del acta («Traslado parcial, boleta
+  2027-0012», «Baja parcial, acta 2027-0003»); por eso el número se toma antes de dividir. Se necesita solo el permiso de la acción
+  (`traslados.crear`, `bajas.crear`), no `divisiones.crear`.
+- Puerto `SeparadorDePartes` (`aplicacion/puertos`), implementado por `SeparadorDePartesDeActivo` (propone el código, usa
+  `DivisorDeActivos` y audita `ajustar` en `activos-fijos.divisiones` con el activo como estaba). Los eventos `activo_dividido` se
+  publican al confirmar junto con los del traslado o la baja. Con `cantidad` igual a la del activo no se divide.
+- Una cantidad mayor que la del activo responde `traslado_invalido` o `baja_invalida`; desaparecen `traslado_parcial_no_disponible` y
+  `baja_parcial_no_disponible`. Un activo con componentes, o de las clases que no se dividen, responde `division_no_permitida`.
+- Pendiente de decisión: el diseño (§6.7) dice que la división de un traslado «se anula aparte, después del traslado», pero la
+  regla de AFI-5 impide anular una división si el activo nuevo tuvo un traslado, **aunque esté anulado**; hoy la división de un
+  traslado parcial ya no se puede anular y se corrige con un movimiento nuevo.
 
 **Notas de lo programado en AFI-5 (servidor, migración `0010_afi5_divisiones`):**
 
@@ -1488,7 +1504,7 @@ dos decimales.
 - Anular es por **boleta** (`POST …/traslados/:grupoId/anular`): anula todos los renglones, devuelve cada activo a la fila vigente
   anterior de su historial y solo se puede si es el último traslado de cada uno y el mes está abierto. La auditoría `anular` lleva la
   boleta como estaba (`registro_id` = el `grupoId`). Un componente se traslada con su principal, no solo.
-- El renglón acepta `cantidad` solo si es la del activo entero (`traslado_parcial_no_disponible`): la división llega con AFI-5 y AFI-6.
+- El renglón acepta `cantidad` solo si es la del activo entero: la parte de un grupo llegó con AFI-6 (notas abajo).
 - `activos-fijos.documentos.nombre_de_responsiva` (empresa, pública) es el título de la boleta; `GET …/boleta` devuelve los datos que
   la pantalla imprime (AF-8c). Eventos `activo_trasladado` y `traslado_anulado` (este no estaba en §9).
 - El historial de la ficha (`TrasladoDto`) trae `grupoId`, `numero`, `anioDeNumero` y `motivoDeAnulacion`: con el `grupoId` la pantalla

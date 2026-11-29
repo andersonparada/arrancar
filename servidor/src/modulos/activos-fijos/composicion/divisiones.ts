@@ -1,5 +1,6 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AnularDivision } from '../aplicacion/casos-uso/divisiones/anular-division.js';
+import { SeparadorDePartesDeActivo } from '../aplicacion/casos-uso/divisiones/separador-de-partes-de-activo.js';
 import { DividirActivo } from '../aplicacion/casos-uso/divisiones/dividir-activo.js';
 import { SepararEnUnidades } from '../aplicacion/casos-uso/divisiones/separar-en-unidades.js';
 import { DivisionesControlador } from '../http/divisiones.controlador.js';
@@ -19,7 +20,7 @@ import { RepositorioTrasladosDrizzle } from '../infraestructura/persistencia/rep
 import { PrefijoEnConfiguracion } from '../infraestructura/prefijo-en-configuracion.js';
 import { PrimerMesEnConfiguracion } from '../infraestructura/primer-mes-en-configuracion.js';
 
-function dependenciasDeDivisiones() {
+export function dependenciasDeDivisiones() {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
@@ -54,4 +55,9 @@ export function rutasDeDivisiones() {
       anular: new AnularDivision(dependencias),
     }),
   );
+}
+
+/** La división automática que usan el traslado y la baja de una parte de un grupo. */
+export function separadorDePartes() {
+  return new SeparadorDePartesDeActivo(dependenciasDeDivisiones());
 }

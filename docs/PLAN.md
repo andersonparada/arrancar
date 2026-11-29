@@ -5272,3 +5272,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-25 — AFI-6 (Activos fijos, servidor): traslado y baja con cantidad parcial.** Un renglón de traslado o una baja o
+  venta con `cantidad` menor que la del grupo lo divide en la misma transacción (causa `traslado` o `baja`, motivo con el número
+  de la boleta o del acta) y opera sobre el activo nuevo; con la cantidad entera no divide, y una mayor responde
+  `traslado_invalido` o `baja_invalida`. Puerto `SeparadorDePartes` con `SeparadorDePartesDeActivo` (usa `DivisorDeActivos` y audita
+  `ajustar` en las divisiones); basta el permiso de la acción. Sin migración. Pendiente de decisión: la división de un traslado
+  parcial no se puede anular después (la regla de AFI-5 cuenta el traslado del activo nuevo aunque esté anulado). Faltan las
+  pantallas (AFI-6c). Corrección: la división reparte también lo respaldado con documento (costo `division_cedida` y
+  `division_recibida` con soporte «Respaldo heredado…», en proporción al costo), para que la venta parcial de un bien de control sin
+  contabilidad completa lleve su costo fiscal documentado y el resto conserve lo que queda. Por validar con contador-guatemala.

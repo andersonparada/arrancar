@@ -174,7 +174,7 @@ describe('anular', () => {
 });
 
 describe('lo que se rechaza', () => {
-  it('fecha futura o anterior al último traslado, componente solo, cantidad parcial y destinos que no existen', async () => {
+  it('fecha futura o anterior al último traslado, componente solo, cantidad mayor que la del activo y destinos que no existen', async () => {
     const principal = await nuevoActivo();
     const componente = await nuevoActivo({ activoPadreId: principal });
     const id = await nuevoActivo();
@@ -198,7 +198,7 @@ describe('lo que se rechaza', () => {
     expect(futura.cuerpo.error.codigo).toBe('traslado_invalido');
     expect(anterior.cuerpo.error.codigo).toBe('fecha_anterior_al_ultimo_traslado');
     expect(solo.cuerpo.error.codigo).toBe('componente_se_traslada_con_su_principal');
-    expect(parcial.cuerpo.error.codigo).toBe('traslado_parcial_no_disponible');
+    expect(parcial.cuerpo.error.codigo).toBe('traslado_invalido');
     expect([sinLocalidad.estado, sinActivo.estado]).toEqual([404, 404]);
     expect(ocioso.cuerpo.error.codigo).toBe('traslado_invalido');
     expect(sinReceptor.estado).toBe(400);
