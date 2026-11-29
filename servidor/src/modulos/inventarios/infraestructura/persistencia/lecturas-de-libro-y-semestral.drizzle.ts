@@ -18,15 +18,21 @@ type FilaEnTransito = {
   costo: string;
 };
 
+/** Lo aplicado de la línea con fecha hasta el corte: entradas vigentes más lo repartido como costo adicional. */
+const aplicadoAlCorte = (fin: string): SQL => sql`(
+  (select coalesce(sum(m.costo_total), 0) from inventarios.movimientos m
+    where m.linea_de_documento_de_compra_id = l.id and m.vigente and m.tipo = 'entrada' and m.fecha <= ${fin}::date)
+  + (select coalesce(sum(r.monto), 0) from inventarios.repartos_de_costo r
+    join inventarios.movimientos m on m.documento_id = r.documento_id and m.movimiento_de_origen_id = r.movimiento_de_entrada_id
+    where m.linea_de_documento_de_compra_id = l.id and m.vigente and m.tipo = 'valor' and m.fecha <= ${fin}::date))`;
+
 const consultaDeTransito = (fin: string): SQL => sql`
       select d.serie, d.numero, d.fecha_emision::text, d.nombre_emisor, l.descripcion,
-        (l.total - l.iva + l.iva_no_acreditable) as costo
+        ((l.total - l.iva + l.iva_no_acreditable) - ${aplicadoAlCorte(fin)}) as costo
       from libro_de_compras.lineas_de_documento l
       join libro_de_compras.documentos d on d.id = l.documento_id
       where l.es_inventario and d.estado = 'vigente' and d.tipo <> 'nota_de_credito' and d.fecha_emision <= ${fin}::date
-        and not exists (
-          select 1 from inventarios.movimientos m
-          where m.linea_de_documento_de_compra_id = l.id and m.vigente and m.tipo = 'entrada' and m.fecha <= ${fin}::date)
+        and (l.total - l.iva + l.iva_no_acreditable) > ${aplicadoAlCorte(fin)}
         and not exists (
           select 1 from inventarios.descartes_de_lineas x where x.linea_de_documento_id = l.id and x.vigente)
       order by d.fecha_emision, d.numero, l.numero`;
@@ -62,8 +68,8 @@ export class LecturasDeLibroYSemestralDrizzle implements LecturasDeLibroYSemestr
   }
 
   /**
-   * Las líneas del libro marcadas como inventario, de facturas vigentes emitidas hasta el corte, sin ninguna entrada
-   * vigente con fecha hasta el corte y sin descartar (V-4: se calcula con las fechas, sin tabla nueva).
+   * Las líneas del libro marcadas como inventario, de facturas vigentes emitidas hasta el corte, con costo pendiente de aplicar (entradas y repartos
+   * vigentes hasta el corte) y sin descartar; muestra el pendiente (V-4: se calcula con las fechas, sin tabla nueva).
    */
   async comprasEnTransito(fin: string): Promise<LineaEnTransito[]> {
     const { rows } = await transaccionEnCurso().execute<FilaEnTransito>(consultaDeTransito(fin));

@@ -5430,3 +5430,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   entrada vigente a esa fecha ni descarte; sale aparte y no suma al total. Pendientes: las columnas definitivas del semestral (INV-P8)
   y su clasificación final esperan la plantilla de la SAT (revisar con el primer cliente); el activo fijo de los consumos por destino
   espera INV-AF; la pantalla es INV-13c.
+- **2026-11-29 — INV-13, correcciones de revisión.** La «mercadería en tránsito» muestra el costo pendiente de cada línea
+  (costo menos entradas y repartos de costo adicional vigentes hasta el corte), así que respeta la recepción en partes y no
+  mantiene en tránsito los fletes ya repartidos. La rotación de quien no ve todas las bodegas se limita a las bodegas que ve
+  (unión con `inventarios.bodegas`), para que un traslado recibido no reste lo que salió de la bodega ajena. Pruebas en
+  `inventarios-reportes-en-transito` e `inventarios-reportes-aislamiento`.

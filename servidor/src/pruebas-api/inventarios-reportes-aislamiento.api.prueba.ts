@@ -16,6 +16,7 @@ import {
   type EscenarioDeKardex,
 } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { trasladar } from './soporte/escenario-de-traslados.js';
 
 const entorno = usarEntornoApi();
 const REPORTES = '/api/inventarios/reportes';
@@ -109,5 +110,22 @@ describe('otros reportes por bodeguero', () => {
     expect(cantidades(rotacionUno, 'salidas')).toEqual(['0.0000']);
     expect(consumosUno.filas).toEqual([]);
     expect(consumosDos.filas[0].celdas).toMatchObject({ renglones: 1, costo: '84.00' });
+  });
+});
+
+describe('rotación con un traslado entre bodegas', () => {
+  it('quien solo ve el destino cuenta lo recibido, sin restarle lo que salió de la bodega ajena', async () => {
+    const traslado = await trasladar(e.cuenta.propietario, {
+      origen: bodega1,
+      destino: bodega2,
+      fecha: '2025-12-05',
+      renglones: [{ articuloId: articulo, cantidad: '5' }],
+    });
+    expect(traslado.estado, JSON.stringify(traslado.cuerpo)).toBe(201);
+
+    const rotacionDos = (await bodeguero2.get(`${REPORTES}/rotacion?desde=2025-12-01&hasta=2025-12-31`)).cuerpo;
+
+    // Bodega 2: inicial 10, final 10 + 5 = 15; la media es 12.5 (con el error daba 10).
+    expect(cantidades(rotacionDos, 'existenciaMedia')).toEqual(['12.5000']);
   });
 });

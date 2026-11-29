@@ -81,6 +81,7 @@ const consultaDeRotacion = ({ desde, hasta, bodegaId, conTraslados }: FiltrosDeR
   from inventarios.movimientos m
   join inventarios.documentos d on d.id = m.documento_id
   join inventarios.articulos a on a.id = m.articulo_id
+  join inventarios.bodegas b on b.id = m.bodega_id
   where m.vigente and m.fecha <= ${hasta}::date and m.tipo <> 'valor' and (${conTraslados} or m.tipo <> 'traslado')
     ${y(bodegaDe(sql`m.bodega_id`, bodegaId))}
   group by a.id, a.codigo, a.nombre, a.tipo_de_inventario
