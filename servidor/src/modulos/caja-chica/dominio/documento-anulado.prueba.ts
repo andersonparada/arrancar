@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Comprobante } from './comprobantes.js';
 import {
-  aDisputa,
   aReemplazo,
   aSalida,
   estaPorResolver,
   exigirPendiente,
-  fechaLimiteDeLaDisputa,
+  exigirEnDisputa,
+  exigirParaDisputa,
   SEGUIMIENTO_POR_RESOLVER,
-  sinDisputa,
   sinRespaldoFiscal,
   type SeguimientoDelDocumento,
 } from './documento-anulado.js';
@@ -30,15 +29,6 @@ const resuelto = (cambios: Partial<SeguimientoDelDocumento>): SeguimientoDelDocu
   ...cambios,
 });
 
-describe('fechaLimiteDeLaDisputa', () => {
-  it('suma dos meses a la fecha del documento y respeta el fin de mes y el cambio de año', () => {
-    expect(fechaLimiteDeLaDisputa('2026-09-15')).toBe('2026-11-15');
-    expect(fechaLimiteDeLaDisputa('2026-12-20')).toBe('2027-02-20');
-    expect(fechaLimiteDeLaDisputa('2026-12-31')).toBe('2027-02-28');
-    expect(fechaLimiteDeLaDisputa('2027-12-31')).toBe('2028-02-29');
-  });
-});
-
 describe('qué documentos están pendientes y cuáles quedaron sin respaldo', () => {
   it('por resolver y en disputa están pendientes; resuelto, no', () => {
     expect(estaPorResolver(comprobante(null))).toBe(false);
@@ -56,13 +46,14 @@ describe('qué documentos están pendientes y cuáles quedaron sin respaldo', ()
 });
 
 describe('las transiciones', () => {
-  it('a disputa solo desde por resolver, con la fecha límite del documento; de vuelta, solo desde disputa', () => {
-    const enDisputa = aDisputa(comprobante(SEGUIMIENTO_POR_RESOLVER), { motivo: 'Pagamos', prueba: 'Cheque 1' });
+  it('a disputa solo desde por resolver; retirarla, solo desde disputa', () => {
+    const enDisputa = { ...SEGUIMIENTO_POR_RESOLVER, situacion: 'en_disputa' } as const;
 
-    expect(enDisputa).toMatchObject({ situacion: 'en_disputa', disputa: { hasta: '2026-12-31', prueba: 'Cheque 1' } });
-    expect(() => aDisputa(comprobante(enDisputa), { motivo: 'x', prueba: 'y' })).toThrow('ya está en disputa');
-    expect(sinDisputa(comprobante(enDisputa))).toMatchObject({ situacion: 'por_resolver', disputa: null });
-    expect(() => sinDisputa(comprobante(SEGUIMIENTO_POR_RESOLVER))).toThrow('no está en disputa');
+    expect(exigirParaDisputa(comprobante(SEGUIMIENTO_POR_RESOLVER))).toBe(SEGUIMIENTO_POR_RESOLVER);
+    expect(() => exigirParaDisputa(comprobante(enDisputa))).toThrow('ya está en disputa');
+    expect(exigirEnDisputa(comprobante(enDisputa))).toBe(enDisputa);
+    expect(() => exigirEnDisputa(comprobante(SEGUIMIENTO_POR_RESOLVER))).toThrow('no está en disputa');
+    expect(() => exigirParaDisputa(comprobante(resuelto({ salida: 'cobro' })))).toThrow('ya se resolvió');
   });
 
   it('lo resuelto no se vuelve a resolver y lo que no tiene documento anulado tampoco', () => {
@@ -93,7 +84,7 @@ describe('las transiciones', () => {
   });
 
   it('el reemplazo guarda la factura anulada y cierra la disputa', () => {
-    const enDisputa = aDisputa(comprobante(SEGUIMIENTO_POR_RESOLVER), { motivo: 'Pagamos', prueba: 'Cheque 1' });
+    const enDisputa = { ...SEGUIMIENTO_POR_RESOLVER, situacion: 'en_disputa' } as const;
 
     expect(aReemplazo(comprobante(enDisputa), { motivo: 'FEL nueva', documentoAnuladoId: 'doc-1' })).toMatchObject({
       situacion: 'resuelto',

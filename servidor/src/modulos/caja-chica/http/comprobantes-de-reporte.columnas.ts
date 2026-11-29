@@ -17,9 +17,16 @@ export interface FilaExportadaDeComprobantes {
   fecha: string | null;
   concepto: string | null;
   deducible: boolean | null;
+  documentoAnulado: string | null;
   motivo: string | null;
   monto: string | null;
 }
+
+const SITUACIONES = {
+  por_resolver: 'Por resolver',
+  en_disputa: 'En disputa',
+  resuelto: 'Resuelto',
+} as const;
 
 const VACIA: FilaExportadaDeComprobantes = {
   seccion: '',
@@ -29,6 +36,7 @@ const VACIA: FilaExportadaDeComprobantes = {
   fecha: null,
   concepto: null,
   deducible: null,
+  documentoAnulado: null,
   motivo: null,
   monto: null,
 };
@@ -44,6 +52,7 @@ const filaDe = (fondo: string, fila: FilaDeComprobanteDto): FilaExportadaDeCompr
   fecha: fila.fecha,
   concepto: fila.concepto,
   deducible: fila.deducible,
+  documentoAnulado: fila.situacionDelDocumento && SITUACIONES[fila.situacionDelDocumento],
   motivo: fila.motivo,
   monto: fila.monto,
 });
@@ -90,6 +99,7 @@ const columnasBase: Columna[] = [
   fecha('fecha', 'Fecha'),
   texto('concepto', 'Concepto de gasto'),
   siNo('deducible', 'Deducible'),
+  texto('documentoAnulado', 'Documento anulado por el emisor'),
 ];
 
 /** Las columnas del Excel de CC-R1: solo se exporta, nunca se importa. */

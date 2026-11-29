@@ -24,6 +24,7 @@ import {
   ConfiguracionDeComprobantesEnConfiguracion,
   PagosDeCajaChicaEnFuncion,
 } from '../infraestructura/apoyos-de-comprobantes.js';
+import { DisputasEnElLibroEnMediador } from '../infraestructura/disputas-en-el-libro-en-mediador.js';
 import { ConsultasDeComprobantesDrizzle } from '../infraestructura/persistencia/consultas-de-comprobantes.drizzle.js';
 import { ConsultasDeFondosDrizzle } from '../infraestructura/persistencia/consultas-de-fondos.drizzle.js';
 import { RepositorioDeComprobantesDrizzle } from '../infraestructura/persistencia/repositorio-de-comprobantes.drizzle.js';
@@ -79,6 +80,7 @@ export function dependenciasDeComprobantes(): DependenciasDeComprobantes {
     configuracion: new ConfiguracionDeComprobantesEnConfiguracion(),
     conceptos: new ConceptosDeGastoDrizzle(),
     bancarizacion: new BancarizacionDelLibroEnMediador(),
+    disputas: new DisputasEnElLibroEnMediador(),
     correlativos: compartidas.correlativos,
     auditoria: compartidas.auditoria,
     publicadorEventos: new PublicadorEventosTrasConfirmar(compartidas.publicadorEventos),

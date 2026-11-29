@@ -1160,3 +1160,363 @@ devolvió efectivo al fondo).
   al asignar con retención hay una casilla obligatoria «El custodio (o beneficiario) pagó Q[neto] y retuvo Q[retención]».
 - **V-13:** se agrega el check que prohíbe la retención en una nota de crédito.
 - **V-12:** sin cambio (opción A del contador). Dictamen completo: `dictamen-caja-chica-v12-v13-v8-v3-2026-11-18.md`.
+
+## Adenda del 2026-11-25: la anulación en disputa en el documento del Libro de compras (CC-11, segunda parte)
+
+Arquitecto de datos. Aterriza la respuesta del usuario en `pendientes-tanda-9.md` («Anulación que la empresa no reconoce:
+sí, estado **"anulación en disputa"**, con motivo y prueba de pago, sin tomar el crédito mientras no se aclare») en el
+documento del **Libro de compras**, que es quien lleva el crédito fiscal. Caja chica ya lleva su propia disputa en el
+comprobante (CC-11, migración `caja_chica/0007`). Las partidas son una **propuesta para validar con `contador-guatemala`**
+antes de programar Contabilidad (§A.12).
+
+### A.1 Lo que hay hoy (verificado en el código el 2026-11-25)
+
+- **Libro de compras.** `libro_de_compras.documentos.estado` es `vigente | anulado`, con `causa_de_anulacion`
+  (`error_de_captura`, `fel_anulada_por_el_emisor`, `no_corresponde_a_la_empresa`) y el check
+  `documentos_anulacion_completa`. Un documento anulado **sale del libro** (no da crédito), libera su número (los únicos
+  `documentos_sat_unico`, `documentos_autorizacion_fel_unica` y `documentos_del_proveedor_unico` son parciales
+  `where estado = 'vigente'`) y su fila de la bandeja vuelve a `pendiente`. No hay marca de disputa. La importación de DTE
+  solo avisa: «N DTE ya registrado(s) aquí se anularon en la SAT: revíselos» (`importar-dte-recibidos.ts`); una persona
+  anula después con la causa `fel_anulada_por_el_emisor`.
+- **Plazo del crédito en el libro.** El check `documentos_fuera_de_plazo_real` dice que el último **período** con crédito es
+  `date_trunc('month', fecha_emision) + 2 meses` (Ley del IVA art. 20, `libro-de-compras.md` H11): factura del 15 de enero,
+  último período marzo (se declara a más tardar en abril).
+- **Caja chica.** `caja_chica.comprobantes` tiene `situacion_del_documento` (`por_resolver | en_disputa | resuelto`),
+  `motivo_de_la_disputa`, `prueba_de_pago` (texto de hasta 300) y `disputa_hasta` (date), con el check
+  `comprobantes_disputa_completa`. Casos de uso `PonerEnDisputa` y `QuitarDeDisputa` (permiso
+  `caja-chica.comprobantes.resolver`, auditoría `corregir`). `fechaLimiteDeLaDisputa` calcula **día a día** (15 de enero →
+  15 de marzo), lo que **no coincide** con la regla del libro por período (→ 31 de marzo). Un fondo con documentos por
+  resolver o en disputa no se cierra sin `caja-chica.fondos.cerrar-con-documentos-por-resolver`. La bitácora (PLAN.md,
+  2026-11-24) deja explícitamente sin hacer: la marca en el libro, la prueba como PDF y las partidas.
+- **Otros destinos.** Cuentas por pagar y Cuentas por liquidar responden a `documento_por_anular` sin mirar la causa
+  (pendiente anotado en `pendientes-tanda-9.md`). No tienen disputa propia.
+- **Contabilidad.** Aún no escucha `documento_anulado`. Su diseño (§3.4) dice «FEL anulada por el emisor → reversa con la
+  fecha del evento» y su catálogo de roles (`ROLES_DE_CUENTA`) no tiene un rol para el IVA en reclamo.
+- **Archivos.** `core.archivos` admite `clase = 'documento'` (PDF revisado con qpdf) e `imagen`, con `recurso_dueno` (se
+  sirve solo desde la ruta del módulo dueño) y el único `archivos_id_empresa_unico (id, empresa_id)` para llaves
+  compuestas. Lo usan Bancos (estado de cuenta, evidencia de apertura), Activos fijos (acta y denuncia de la baja) y
+  Empresas (balance de apertura).
+- Caja chica `dependeDe: ['libro-de-compras', 'bancos']` y ya lee `libro_de_compras.documentos` desde su
+  infraestructura (`comprobantes.lectura.ts`), con llaves foráneas hacia él.
+
+### A.2 Decisiones (opciones, recomendación y por qué)
+
+**AD-1. ¿Quién es el dueño de la disputa?**
+
+- **A (recomendada): el Libro de compras.** Es el dueño del documento y del crédito fiscal; la disputa sirve para
+  cualquier destino (Caja chica, Cuentas por pagar, Cuentas por liquidar) y Contabilidad la recibe de un solo lugar.
+  Caja chica deja de guardar el motivo, la prueba y la fecha (A.6).
+- B: cada destino lleva la suya (como hoy Caja chica) y el libro solo copia una marca. Dos verdades que se separan: la
+  disputa de Caja chica no le dice nada a Contabilidad y una factura de Cuentas por pagar no tendría dónde disputarse.
+- C: el libro la lleva y Caja chica conserva una copia. Más trabajo para mantenerlas iguales sin ganar nada.
+
+**AD-2. ¿El documento disputado sigue anulado en el libro?**
+
+- **A (recomendada): sí.** La disputa es una marca **sobre un documento anulado** con causa `fel_anulada_por_el_emisor`; el
+  `estado` sigue siendo `anulado`. Así «no se toma el crédito mientras no se aclare» ya se cumple sin tocar ninguna consulta
+  del libro, de la declaración ni de los reportes SAT (todas filtran `estado = 'vigente'`), y el número queda libre para
+  registrar la FEL de reemplazo o la misma FEL si la SAT la vuelve a dar por vigente (AD-6). En pantalla se muestra
+  «Anulado · en disputa».
+- B: un tercer valor de `estado` (`en_disputa`). Obliga a revisar cada `estado = 'vigente'`/`'anulado'` del libro, de los
+  destinos y de los únicos parciales, y deja dentro del libro, a medio camino, un documento que la SAT da por anulado.
+  Riesgo alto, beneficio nulo.
+
+**AD-3. ¿Columnas en `documentos` o tabla propia?**
+
+- **A (recomendada): tabla `libro_de_compras.disputas_de_anulacion`** (A.3): una fila por disputa, con su cierre. Guarda la
+  historia (una disputa retirada y abierta otra vez), deja el archivo y el cierre en su sitio y no suma columnas ni checks a
+  `documentos`, que ya tiene muchos.
+- B: cuatro columnas nuevas en `documentos` (como Caja chica). Pierde la historia y el resultado (con qué documento se
+  aclaró).
+
+**AD-4. Prueba de pago: ¿texto o archivo?**
+
+- **A (recomendada): las dos; el texto obligatorio y el archivo opcional.** El texto (`prueba_de_pago`, hasta 300) siempre
+  se puede escribir («Cheque 1234 del Banco X, cobrado el 12/02») y es lo que se busca y se imprime. El archivo (PDF o foto
+  del voucher, del estado de cuenta o de la gestión ante la SAT) va a `core.archivos` con
+  `recurso_dueno = 'libro-de-compras.disputas'`, revisado como los demás documentos (qpdf, límites de tamaño del core), y
+  solo se sirve desde la ruta del libro con `libro-de-compras.documentos.ver`.
+- B: solo texto (lo de hoy en Caja chica). Suficiente para el rastro, pero la evidencia queda fuera del sistema.
+- C: archivo obligatorio. Frena la disputa el mismo día en que llega el aviso, cuando el comprobante aún no está a mano.
+
+**AD-5. Fecha límite.**
+
+- **A (recomendada): por período, como el libro.** `periodo_limite = date_trunc('month', fecha_emision) + 2 meses` (primer
+  día del último mes con crédito), el mismo cálculo del check `documentos_fuera_de_plazo_real`. Se muestra «puede tomar el
+  crédito hasta el período de marzo de 2026». Caja chica deja de calcular su propia fecha y lee la del libro.
+- B: fecha del documento más dos meses, día a día (lo de hoy en Caja chica). Es más estricta que la ley que el mismo libro
+  aplica: una factura del 15 de enero aclarada el 20 de marzo todavía entra en marzo con crédito, pero la disputa ya
+  diría «vencida».
+- Es una **pregunta para el contador** (A.12, CD-1): el usuario escribió «documento más dos meses» siguiendo el dictamen;
+  la recomendación cambia el día exacto, no el criterio.
+
+**AD-6. ¿Cómo se aclara a favor?**
+
+- **A (recomendada): la disputa nunca da crédito por sí misma; el crédito llega siempre con un documento vigente.** Hay dos
+  salidas a favor y las dos son un documento nuevo en el libro, registrado por el camino normal: (1) el emisor da **otra
+  FEL** (reemplazo); (2) la SAT o el emisor dejan **la misma FEL** vigente (si la SAT lo permite; se vuelve a registrar
+  desde la bandeja, porque el anulado liberó su número y su UUID). La disputa se cierra «aclarada» apuntando a ese
+  documento. Si se registra dentro del plazo, el crédito se toma con las reglas de siempre; fuera de plazo, el libro ya
+  exige `motivo_sin_credito = 'fuera_de_plazo'` y el IVA va al costo. Nada nuevo en el cálculo del crédito ni en la
+  declaración.
+- B: «reactivar» el documento anulado. Rompe la regla de que el documento no se edita (se anula o se elimina), choca con
+  los únicos si ya se registró el reemplazo y obligaría a revertir lo que cada destino hizo al anular.
+- Coincide con lo que ya hace Caja chica: «el "a favor" llega con una FEL nueva, que se registra como reemplazo».
+
+**AD-7. Aviso al vencer.**
+
+- **A (recomendada): calculado al leer, sin tarea programada ni estado `vencida`.** «Por vencer» cuando el mes actual es el
+  `periodo_limite`; «vencida» cuando ya pasó. Se muestra en la ficha del documento, en la lista de documentos (filtro «En
+  disputa») y en el anexo de anulados del libro; además, `DeclararPeriodo` da un **aviso que no bloquea** cuando el período
+  que se declara es el último de alguna disputa abierta («N facturas en disputa tienen en este período su último mes para
+  tomar el crédito»). Caja chica muestra el mismo dato que hoy (fecha y si venció), leído del libro.
+- B: una tarea diaria que cambie el estado y avise por correo. Agrega un proceso y un estado que solo repiten una fecha; el
+  correo puede venir después si se pide.
+- Vencida **no cierra** la disputa: sin crédito posible por esa FEL, todavía puede llegar una FEL de reemplazo (con su
+  propio plazo) o una devolución. Solo cambia el texto del aviso.
+
+**AD-8. Cómo Caja chica lee la disputa o la manda.**
+
+- **A (recomendada): Caja chica lee la disputa del libro y la abre, la retira o la cierra por orden.**
+  - **Lee:** «en disputa» deja de ser un valor guardado en Caja chica. `situacion_del_documento` queda en
+    `por_resolver | resuelto` y «en disputa» se calcula al leer: comprobante `por_resolver` cuyo documento tiene una
+    disputa abierta (join a `libro_de_compras.disputas_de_anulacion` desde `comprobantes.lectura.ts`, como ya hace con
+    `documentos`; permitido porque el libro está en su `dependeDe`). El bloqueo del cierre del fondo no cambia: ya cuenta
+    los `por_resolver`, y una disputa abierta siempre está sobre uno de ellos.
+  - **Manda:** las rutas de Caja chica se conservan (la ficha del fondo es donde trabaja el custodio) y, dentro de su
+    misma unidad de trabajo, llaman a órdenes del libro con `origen: 'caja-chica'`: «No reconozco la anulación» →
+    `libro-de-compras.abrir_disputa`; «Retirar la disputa» → `libro-de-compras.cerrar_disputa` con resultado `retirada`;
+    resolver con devolución, cobro o sin recuperación estando en disputa → la misma orden, `retirada`, con el motivo de la
+    salida; «Reemplazar» → la misma orden, `aclarada`, con el documento nuevo.
+  - **Al revés:** si la disputa se abre o se retira desde el libro sobre un documento con destino Caja chica, Caja chica no
+    necesita aviso (lo ve al leer). **Aclararla** desde el libro con destino Caja chica se rechaza
+    (`DisputaSeAclaraEnElDestino`, «Aclárela en Caja chica con "Reemplazar"»), porque el reemplazo también mueve el
+    comprobante hacia la FEL nueva. Así no hay ciclo de avisos y cada lado hace solo lo suyo.
+- B: el libro avisa a Caja chica (`documento_en_disputa`, `disputa_cerrada`) y Caja chica mantiene su copia. Dos copias y un
+  aviso más en cada sentido, por nada que la lectura no resuelva.
+- C: Caja chica sigue con su disputa y el libro no la ve. Es lo que el usuario pidió cambiar.
+
+**AD-9. El crédito que no se toma: «IVA en reclamo» (propuesta para el contador, CD-2).**
+
+- **A (recomendada):** rol nuevo de Contabilidad `iva_en_reclamo` (cuenta de **activo corriente transitoria**, rubro
+  impuestos por recuperar u otras cuentas por cobrar; sin llave; con auxiliar: el libro responde su saldo). Mientras la
+  disputa está abierta, el IVA del documento está ahí y no en `iva_credito_fiscal`. Cuatro hechos, cada uno con su partida
+  propia y deshacible (encaja con «cancelar o reversar» de Contabilidad §3.4):
+
+  | Hecho (evento) | Partida | Fecha |
+  |---|---|---|
+  | `documento_anulado` con causa `fel_anulada_por_el_emisor` (ya existe) | La reversa que ya diseñó Contabilidad (§3.4), con `iva_por_rectificar` si el período estaba declarado | La de la anulación |
+  | `disputa_abierta` | **Vuelve a reconocer el gasto con el IVA en reclamo:** Debe las mismas líneas de gasto o activo de la partida original + Debe `iva_en_reclamo` por el IVA acreditable / Haber la contrapartida original (`proveedores` o `documentos_por_asignar`) | La de la disputa (primer día abierto si cae en cerrado) |
+  | `disputa_cerrada` (retirada o aclarada) | **Reversa de la partida de la disputa** | La del cierre |
+  | Documento nuevo (reemplazo o la misma FEL) | La de `documento_registrado` de siempre (gasto, `iva_credito_fiscal`, contrapartida) | La suya |
+
+  Resultado neto: con la disputa abierta, gasto reconocido e IVA en reclamo; aclarada, gasto e IVA con crédito una sola
+  vez; retirada, queda como después de la anulación, y la salida del destino (devolución, cobro o sin recuperación) hace
+  lo suyo. Con el ejemplo de Q300 (base 267.86 + IVA 32.14): abierta la disputa, Debe Gasto 267.86 e IVA en reclamo 32.14
+  / Haber Proveedores (o documentos por asignar) 300.00.
+- B: solo reclasificar el IVA (Debe `iva_en_reclamo` / Haber `iva_credito_fiscal`) sin la reversa de la anulación. Más
+  corta, pero exige que Contabilidad trate distinto la anulación del emisor según exista o no una disputa, y la disputa
+  puede abrirse semanas después de la anulación.
+- Documento sin IVA acreditable (pequeño contribuyente, exento, con `motivo_sin_credito`): la disputa existe igual
+  (respalda el gasto) y la línea de `iva_en_reclamo` es cero.
+- **Coherencia que el contador debe cerrar (CD-3):** el dictamen de Caja chica escribe la salida «sin recuperación» como
+  «Debe Gasto no deducible 300 / Haber Gasto 267.86 e IVA crédito fiscal 32.14», es decir, **sin** reversa previa. Con la
+  reversa de §3.4, esa salida sería «Debe Pérdidas no deducibles 300 / Haber Documentos por asignar 300». Hay que fijar una
+  sola regla antes de programar las partidas de Caja chica y de esta disputa.
+
+### A.3 Tabla nueva: `libro_de_compras.disputas_de_anulacion`
+
+Una fila por disputa. Sin alcance por registro (los documentos del libro no lo tienen). No se edita, salvo el archivo y
+el cierre.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | uuid | no | `idPrimario()` |
+| `empresa_id` | uuid | no | → `core.empresas (id)` `on delete cascade` |
+| `documento_id` | uuid | no | Llave compuesta (abajo) |
+| `causa_del_documento` | text | no | Constante `'fel_anulada_por_el_emisor'` (default y check), solo para la llave compuesta |
+| `motivo` | text | no | `textoRecortado(…, 300)` |
+| `prueba_de_pago` | text | no | `textoRecortado(…, 300)`: dónde está la prueba (cheque, voucher, estado de cuenta) |
+| `archivo_de_prueba_id` | uuid | sí | → `core.archivos (id, empresa_id)`; que su `recurso_dueno` sea `'libro-de-compras.disputas'` lo verifica el caso de uso |
+| `periodo_limite` | date | no | Primer día del último período con crédito. Un check contra `documentos.fecha_emision` no es posible entre tablas: lo fija el caso de uso desde el documento bloqueado y lo cubre una prueba |
+| `situacion` | text | no | `abierta` (default) `| retirada | aclarada` |
+| `documento_nuevo_id` | uuid | sí | El documento vigente con que se aclaró (reemplazo o la misma FEL) |
+| `motivo_del_cierre` | text | sí | `textoRecortado(…, 300)` |
+| `cerrada_en` | timestamptz | sí | |
+| `cerrada_por` | uuid | sí | → `core.usuarios (id)` `on delete set null` |
+| `origen` | text | no | `libro-de-compras` (default) `| caja-chica | cuentas-por-pagar | cuentas-por-liquidar`: quién la abrió |
+| `...marcasDeTiempo`, `...autoria` | | | |
+
+Restricciones:
+
+- `disputas_situacion_valida`: `situacion in ('abierta', 'retirada', 'aclarada')`.
+- `disputas_cierre_completo`: `(situacion = 'abierta') = (cerrada_en is null)` y `(cerrada_en is null) = (motivo_del_cierre
+  is null)`.
+- `disputas_aclarada_con_documento`: `(situacion = 'aclarada') = (documento_nuevo_id is not null)`.
+- `disputas_causa_constante`: `causa_del_documento = 'fel_anulada_por_el_emisor'`.
+- `disputas_origen_valido`.
+- `disputas_documento_fk`: `(documento_id, empresa_id, causa_del_documento)` → `libro_de_compras.documentos (id,
+  empresa_id, causa_de_anulacion)`, `on delete no action`, con el único nuevo `documentos_anulado_por_causa_unico (id,
+  empresa_id, causa_de_anulacion)` en `documentos`. Así la base garantiza que solo se disputa un documento anulado por su
+  emisor (la causa solo existe con `estado = 'anulado'`, check `documentos_anulacion_completa`, y un anulado no vuelve a
+  vigente). Es el mismo recurso que usa Caja chica con `destino_del_documento`. Alternativa sin único nuevo: validar en
+  el caso de uso con el documento bloqueado (`for update`) y una prueba; menos segura.
+- `disputas_documento_nuevo_fk`: `(documento_nuevo_id, empresa_id)` → `documentos (id, empresa_id)`
+  (`documentos_id_empresa_unico`). Que sea vigente, del mismo proveedor y no sea nota lo revisa el caso de uso (el estado
+  cambia con el tiempo).
+- `disputas_archivo_fk`: `(archivo_de_prueba_id, empresa_id)` → `core.archivos (id, empresa_id)` (`archivos_id_empresa_unico`).
+
+Índices:
+
+- `disputas_una_abierta_por_documento`: único `(documento_id) where situacion = 'abierta'`.
+- `disputas_documento_nuevo_unico`: único `(documento_nuevo_id) where documento_nuevo_id is not null` (un documento aclara
+  una sola disputa).
+- `disputas_abiertas_por_vencer_idx`: `(empresa_id, periodo_limite) where situacion = 'abierta'` (avisos y declaración).
+- `disputas_documento_idx` `(documento_id)` para la ficha, el join de Caja chica y la llave; `disputas_archivo_idx`
+  `(archivo_de_prueba_id)` para la llave hacia `core.archivos`.
+
+RLS: `politicaPorEmpresa()`. Ningún caso de uso borra filas: la historia de la disputa se conserva. La tabla no es de
+`core`, así que no entra en `RESTRICCIONES_DE_PRIVILEGIOS`.
+
+**El documento disputado no se elimina:** la llave `on delete no action` lo impide; `EliminarDocumento` debe responder
+antes con un error propio (`DocumentoConDisputa`) y no con un 500 por la llave.
+
+### A.4 Reglas del Libro de compras
+
+- **Abrir** (`AbrirDisputa`, ruta y orden): documento anulado con causa `fel_anulada_por_el_emisor`, sin otra disputa
+  abierta; motivo y prueba obligatorios, archivo opcional; `periodo_limite` desde la fecha de emisión. Se puede abrir
+  **en el mismo acto de anular**: la ficha y el aviso de la importación ofrecen «Anular (el emisor la anuló)» y «No
+  reconozco la anulación»; la segunda anula con la causa del emisor y abre la disputa en la misma transacción. Fuera de
+  plazo se permite con aviso («ya no podrá tomar el crédito de esta FEL; un reemplazo tendrá su propio plazo»). Audita
+  `corregir` sobre `libro-de-compras.documentos` con la ficha anterior. Publica `disputa_abierta` tras confirmar.
+- **Retirar** (`CerrarDisputa`, resultado `retirada`): con motivo. Audita `corregir`. Publica `disputa_cerrada`.
+- **Aclarar** (`CerrarDisputa`, resultado `aclarada`): con el documento nuevo vigente, del mismo proveedor, factura (no
+  nota) y del mismo destino que el anulado; si el total difiere, aviso. Se rechaza desde el libro cuando el destino es
+  Caja chica (AD-8). Audita `corregir`. Publica `disputa_cerrada` con `documentoNuevoId`.
+- **Adjuntar o cambiar el archivo** mientras está abierta: audita `corregir` con el id anterior; la fila anterior de
+  `core.archivos` **no se borra** (queda como evidencia de la auditoría).
+- **Período declarado:** abrir o cerrar la disputa no cambia ningún período del libro (el documento ya está anulado y el
+  nuevo se registra en el suyo), así que no pide período abierto. Lo que ya avisa la anulación en un período declarado
+  (rectificar) sigue igual.
+
+### A.5 Contratos (`core/contratos/libro-de-compras.contratos.ts`)
+
+- Órdenes: `libro-de-compras.abrir_disputa` `{ documentoId, motivo, pruebaDePago, origen? }` → `{ disputaId,
+  periodoLimite, avisos }`; `libro-de-compras.cerrar_disputa` `{ documentoId, resultado: 'retirada' | 'aclarada', motivo,
+  documentoNuevoId?, origen? }` → `void`. El archivo solo se sube por la ruta del libro (una orden no lleva archivos).
+- Pregunta `libro-de-compras.disputa_del_documento`: no hace falta para Caja chica (lee por infraestructura); sí para
+  Cuentas por pagar y Cuentas por liquidar si algún día la muestran. No se crea ahora.
+- Eventos (tras confirmar): `libro-de-compras.disputa_abierta` `{ disputaId, documentoId, empresaId, destino, fecha,
+  ivaEnReclamoCentavos }` y `libro-de-compras.disputa_cerrada` `{ disputaId, documentoId, empresaId, destino, fecha,
+  resultado, documentoNuevoId }`. Fechas `AAAA-MM-DD` en la zona de Guatemala; dinero en centavos.
+- `contabilidad.saldos_de_auxiliares`: el libro suma la línea `iva_en_reclamo` (IVA acreditable de las disputas abiertas)
+  en `cuadratura` y en `apertura`.
+- Rol nuevo `iva_en_reclamo` en `ROLES_DE_CUENTA` (contrato de Contabilidad), con su prueba del contrato.
+
+### A.6 Cambios en Caja chica
+
+- Primero la migración de **libro-de-compras** (A.3). Después la de **caja-chica** (`0008_disputa_en_el_libro`), que corre
+  más tarde por `dependeDe`, con el propietario:
+  1. `insert into libro_de_compras.disputas_de_anulacion (empresa_id, documento_id, motivo, prueba_de_pago,
+     periodo_limite, origen, creado_por, actualizado_por, creado_en)` desde los comprobantes con
+     `situacion_del_documento = 'en_disputa'` (documento = `documento_de_compra_id`; `periodo_limite` desde
+     `documentos.fecha_emision`; `origen = 'caja-chica'`; autoría la del comprobante). Si algún documento no tiene la causa
+     `fel_anulada_por_el_emisor`, la llave falla y la migración se detiene: es lo correcto (dato inconsistente que hay que
+     ver a mano). Hoy no hay clientes, así que el caso real son la base de desarrollo y las de pruebas.
+  2. `update caja_chica.comprobantes set situacion_del_documento = 'por_resolver' where situacion_del_documento =
+     'en_disputa'`.
+  3. Quitar los checks `comprobantes_disputa_completa`, `comprobantes_motivo_de_la_disputa_rango` y
+     `comprobantes_prueba_de_pago_rango` y las columnas `motivo_de_la_disputa`, `prueba_de_pago` y `disputa_hasta`;
+     cambiar `comprobantes_situacion_del_documento_valida` a `in ('por_resolver', 'resuelto')`.
+- Dominio: `SituacionDelDocumento` deja de guardar `en_disputa`; la lectura arma `seguimiento.situacion = 'en_disputa'` y
+  `seguimiento.disputa = { motivo, prueba, hasta, vencida, tieneArchivo }` desde el libro. La API de Caja chica no cambia
+  de forma (el cliente sigue igual), salvo `hasta`, que pasa a ser el último día del `periodo_limite` (AD-5), y el campo
+  nuevo `tieneArchivo`. Se borra `fechaLimiteDeLaDisputa` y su prueba pasa al libro.
+- `PonerEnDisputa`, `QuitarDeDisputa`, `ReemplazarDocumento` y `ResolverDocumentoAnulado` llaman a la orden del libro
+  dentro de su unidad de trabajo (A.5). Siguen auditando en Caja chica (`corregir`/`ajustar`) como hoy; el libro audita lo
+  suyo.
+- Reportes de Caja chica («Facturas anuladas por resolver», CC-R3) leen la disputa con el mismo join.
+
+### A.7 Permisos
+
+- Nuevo `libro-de-compras.documentos.disputar` («Abrir, retirar o aclarar la disputa de una anulación del emisor»): rutas
+  del libro y subida del archivo. Ver el archivo: `libro-de-compras.documentos.ver`.
+- Por orden desde Caja chica rige el permiso de Caja chica (`caja-chica.comprobantes.resolver`), como ya pasa con
+  `anular_documento`: la orden no vuelve a revisar el permiso del libro. **Pregunta para el usuario (P-2).**
+- Migración de permisos: quien tiene `libro-de-compras.documentos.anular` recibe `.disputar` (en `core.rol_permisos` **y**
+  en `core.usuario_permisos`).
+
+### A.8 Auditoría
+
+- Abrir, retirar, aclarar y cambiar el archivo: `auditoria.registrar` en la unidad de trabajo, recurso
+  `libro-de-compras.documentos`, registro = el documento, acción `corregir`, `anterior` = la ficha con la disputa como
+  estaba y motivo con el resultado. Así el historial del documento cuenta toda la disputa.
+- No hace falta auditoría permanente: los 60 meses cubren la prescripción tributaria de cuatro años.
+
+### A.9 Errores nuevos (familias del core, código propio)
+
+`DocumentoNoDisputable` (no está anulado por su emisor; `ReglaDeNegocioInfringida`), `DisputaYaAbierta`,
+`DisputaNoAbierta`, `DisputaSeAclaraEnElDestino`, `DocumentoNuevoNoAclara` (no vigente, otro proveedor, nota o ya usado),
+`DocumentoConDisputa` (al eliminar) y `PruebaDePagoInvalida` (`DatoInvalido`).
+
+### A.10 API, cliente, Excel y reportes
+
+- API: `POST /libro-de-compras/documentos/:id/disputa` (abrir; con `anular: true` en el cuerpo, desde un vigente),
+  `POST …/disputa/retirar`, `POST …/disputa/aclarar`, `PUT …/disputa/prueba` (multipart, archivo) y
+  `GET …/disputa/prueba` (descarga). La ficha del documento trae `disputa` (la abierta o la última) y la lista acepta el
+  filtro `enDisputa`.
+- Cliente: estado «Anulado · en disputa» con el período límite y «por vencer»/«vencida»; ventana con motivo, prueba y
+  archivo; las dos acciones en el aviso de la importación (P-4).
+- Excel: la disputa es una acción de **operación** con evidencia: **no se importa**. El libro, su anexo de anulados y la
+  lista de Reportes **exportan** las columnas «En disputa», «Período límite» y «Prueba de pago». Sin reporte nuevo: el
+  anexo de anulados y CC-R3 ya son el lugar.
+- Configuración: **ninguna**. El plazo es de ley (como el resto del libro, va en código y en checks).
+
+### A.11 Riesgos y convivencia
+
+- **Cuentas por pagar** anula la deuda al recibir `documento_por_anular` sin mirar la causa; con una factura ya pagada eso
+  deja el pago sin documento. Esta adenda no lo resuelve (pendiente anotado); la disputa en el libro sí le sirve de
+  rastro.
+- **Bandeja:** si la SAT vuelve a dar por vigente una FEL, hay que confirmar que la importación actualiza `estado_sat` de la
+  fila y que esta se puede registrar otra vez (no verificado; depende también de que la SAT lo permita, certeza media del
+  dictamen).
+- La llave por causa (A.3) agrega un único a `documentos`: un índice más en una tabla grande, sin efecto apreciable en la
+  escritura.
+- El join de Caja chica al libro agrega una lectura por comprobante con documento anulado: son pocos y tienen índice
+  (`disputas_documento_idx`).
+
+### A.12 Preguntas
+
+Para `contador-guatemala` (antes del usuario, regla del proyecto):
+
+- **CD-1.** Fecha límite por período (`emisión + 2 meses`, mes completo, como el check del libro) o día a día. Recomiendo
+  por período.
+- **CD-2.** La partida de la disputa (AD-9 A): volver a reconocer el gasto con `iva_en_reclamo` y reversarla al cerrar.
+  ¿Activo transitorio en impuestos por recuperar o en otras cuentas por cobrar? ¿El gasto en disputa es deducible
+  mientras tanto (respaldo: prueba de pago sin documento vigente)?
+- **CD-3.** Una sola regla para la anulación del emisor cuando el destino conserva el gasto (la reversa de §3.4 de
+  Contabilidad frente a las partidas del dictamen de Caja chica, que suponen que no hubo reversa).
+
+Para el usuario:
+
+- **P-1.** ¿La disputa es del Libro de compras y Caja chica la lee y la manda por orden (AD-1 A y AD-8 A)? Recomendado.
+- **P-2.** Desde Caja chica, ¿basta `caja-chica.comprobantes.resolver` o se exige también
+  `libro-de-compras.documentos.disputar`? Recomiendo que baste el de Caja chica (el custodio no tiene por qué tener
+  permisos del libro), como ya pasa al anular.
+- **P-3.** Prueba de pago: texto obligatorio y archivo opcional (AD-4 A). Recomendado.
+- **P-4.** «No reconozco la anulación» también en el aviso de la importación de DTE, para anular y disputar en un solo
+  paso. Recomendado.
+
+### A.13 Pasos (un commit cada uno)
+
+| Paso | Qué | Quién | Espera |
+|---|---|---|---|
+| **DA-0** | Dictamen del contador sobre CD-1 a CD-3 | `contador-guatemala` | — |
+| **DA-1** | Libro: tabla `disputas_de_anulacion`, único `documentos_anulado_por_causa_unico`, migración y pruebas de checks, llaves, único parcial y RLS | backend | P-1 |
+| **DA-2** | Libro: `AbrirDisputa` (también al anular), `CerrarDisputa`, `DocumentoConDisputa` al eliminar, auditoría, permiso `.disputar` con su migración, rutas, eventos y órdenes en el contrato | backend | DA-1, P-2 |
+| **DA-3** | Libro: archivo de la prueba (subir, cambiar y descargar con `recurso_dueno`) | backend | DA-2, P-3 |
+| **DA-4** | Libro: avisos «por vencer»/«vencida» en ficha, lista y anexo de anulados; aviso en `DeclararPeriodo`; columnas en las exportaciones | backend | DA-2, CD-1 |
+| **DA-5** | Caja chica: migración `0008` (datos al libro, columnas fuera), lectura con join y casos de uso por orden; pruebas de punta a punta de Caja chica y del libro | backend | DA-2 |
+| **DA-6** | Cliente del libro: estado, ventana, archivo y acciones en el aviso de importación; Caja chica muestra «tiene archivo» | frontend | DA-3, DA-4, DA-5 |
+| **DA-7** | Contabilidad: rol `iva_en_reclamo`, respuesta de auxiliares del libro y partidas de `disputa_abierta`/`disputa_cerrada` | backend | DA-0 y que Contabilidad escuche `documento_anulado` |
+| **DA-8** | QA de punta a punta | `pruebas-qa` | DA-6 |

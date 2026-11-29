@@ -129,3 +129,17 @@ export interface PagosDeCajaChica {
   /** Suma de `monto + monto_retenido` de los comprobantes asignados del proveedor en el mes (§5.4 h). */
   delProveedorEnElMes(proveedorId: string, mes: string): Promise<{ totalCentavos: number; cantidad: number }>;
 }
+
+/**
+ * La disputa de la anulación vive en el Libro de compras (CC-12): Caja chica la abre, la retira o la cierra por orden, en
+ * su misma transacción, y la lee al mostrar el comprobante. El permiso lo exigió la ruta de Caja chica.
+ */
+export interface DisputasEnElLibro {
+  abrir(operador: Operador, disputa: { documentoId: string; motivo: string; pruebaDePago: string }): Promise<void>;
+  retirar(operador: Operador, retiro: { documentoId: string; motivo: string }): Promise<void>;
+  /** Cierra la disputa a favor con la FEL nueva (reemplazo). */
+  aclarar(
+    operador: Operador,
+    aclaracion: { documentoId: string; motivo: string; documentoNuevoId: string },
+  ): Promise<void>;
+}

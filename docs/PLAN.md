@@ -5185,6 +5185,22 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   sobrante dejan de verse como «Faltante · —»: llevan el arqueo y el destino. Sin hacer: el motivo de la diferencia del arqueo en la
   hoja (el comprobante no lo trae), la salida del gasto sin factura de un vale liquidado y el botón «Anular vale» de ese caso.
 
+- **2026-11-25 (CC-12, servidor: la anulación en disputa pasa al Libro de compras):** según la adenda de
+  `diseno-caja-chica-y-cuentas-por-liquidar.md` (AD-1 a AD-8). Tabla nueva `libro_de_compras.disputas_de_anulacion` (migración
+  `0041`, con el único `documentos_anulado_por_causa_unico` que exige por llave que solo se dispute lo anulado por su emisor; una
+  abierta por documento; cierre `retirada`/`aclarada` con el documento nuevo; la historia no se borra). El documento sigue
+  `anulado`: no se tocó ninguna consulta del libro. `periodo_limite` por período (emisión más dos meses, como el check del libro).
+  Casos de uso `AbrirDisputa` y `CerrarDisputa` (audita `corregir` sobre el documento, publica `disputa_abierta` y
+  `disputa_cerrada`), rutas `POST /libro-de-compras/documentos/:id/disputa[/retirar|/aclarar]` con el permiso nuevo
+  `libro-de-compras.documentos.disputar` (migración `0042`: quien anulaba lo recibe) y órdenes `abrir_disputa` y `cerrar_disputa`.
+  Desde el libro no se aclara lo de Caja chica (`disputa_se_aclara_en_el_destino`). Caja chica (migración `0008`): copia sus
+  disputas abiertas al libro, quita `motivo_de_la_disputa`, `prueba_de_pago` y `disputa_hasta`, y «en disputa» se calcula al leer
+  (join a la disputa abierta; `hasta` es el último día del período límite). `PonerEnDisputa`, `QuitarDeDisputa`, resolver con salida
+  y reemplazar llaman a las órdenes en su misma transacción (retirada, o aclarada con la FEL nueva); la API de Caja chica no cambia
+  de forma. Sin hacer: el archivo de la prueba de pago (DA-3), avisos de vencimiento, filtro y columnas de exportación (DA-4), el
+  aviso en `DeclararPeriodo`, la acción al anular desde la importación de DTE, el cliente (DA-6) y las partidas de Contabilidad
+  (DA-7, espera el dictamen CD-1 a CD-3).
+
 - **2026-11-24** (Caja chica, QA CC-11): el reemplazo del documento anulado por una FEL de otro monto sigue sin permitirse, pero el mensaje ya no manda a una devolución o cobro (camino que dejaba la FEL suelta en la bandeja y el comprobante sin respaldo fiscal). Pendiente de decisión del usuario (pregunta 2 del dictamen): aceptar un monto menor y registrar la diferencia como devolución o cobro en la misma operación, sin cambiar la reposición.
 - **2026-11-23**:
   - VC-0c1 (Libro de compras para Ventas): pregunta `libro-de-compras.cifras_para_la_declaracion` (`core/contratos`) y
@@ -5272,3 +5288,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-29 — CC-13 (Caja chica, servidor): avisos de «por resolver».** El arqueo (propuesta y registrado) avisa de los
+  documentos anulados por su emisor sin resolver; la ficha y la lista del fondo suman `disputasVencidas` y avisan de las
+  disputas abiertas con el período límite vencido; CC-R1/CC-R3 traen `porResolver` por grupo y total, y la situación y la
+  columna «Documento anulado por el emisor» (Excel) por fila. Si el libro bloquea el período declarado al anular con causa
+  `fel_anulada_por_el_emisor`, el rechazo `periodo_declarado` explica cómo seguir (reabrir, anular, rectificar).

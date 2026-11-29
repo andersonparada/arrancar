@@ -25,6 +25,7 @@ import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/reposito
 import { avisarAnulacion } from './destino-de-la-baja.js';
 import { bajaDelPeriodo } from './credito-de-la-empresa.js';
 import { dejarRetencionesPorResolver, type DependenciasDeRetencionesDeLaBaja } from './retenciones-de-la-baja.js';
+import { COMO_SEGUIR_CON_UNA_FEL_ANULADA } from '../../errores-de-periodos.js';
 import { exigirPeriodoAbierto } from './guardia-del-periodo.js';
 import { dtoDeFicha, hechosDe } from './dto-de-ficha.js';
 import { exigirQueLaBajaRespeteElTope, type DependenciasDelTopeDeLaBaja } from './tope-de-la-baja.js';
@@ -49,6 +50,10 @@ export interface PeticionDeAnulacion {
   /** El destino que pide la anulación (orden `anular_documento`): ya hizo lo suyo, así que no se le avisa. */
   origen?: DestinoDeDocumento;
 }
+
+/** Si el emisor ya anuló la FEL, el rechazo por período declarado explica cómo seguir. */
+const comoSeguirSegunLaCausa = (causa: string): string | null =>
+  causa === 'fel_anulada_por_el_emisor' ? COMO_SEGUIR_CON_UNA_FEL_ANULADA : null;
 
 /**
  * Anula el registro de un documento vigente (no la FEL: solo su emisor la anula en la SAT) con su causa y su motivo: avisa al destino (`documento_por_anular`) antes de cambiar nada, lo
@@ -88,7 +93,7 @@ export class AnularDocumento {
     if (!guardado) throw new RecursoNoEncontrado('El documento');
     exigirAnulable(hechosDe(guardado));
     await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
-    await exigirPeriodoAbierto(control, guardado.documento.periodo);
+    await exigirPeriodoAbierto(control, guardado.documento.periodo, comoSeguirSegunLaCausa(causa));
     const { destino } = guardado.documento;
     await avisarAnulacion(destinos, operador, { documentoId, destino, motivo, causa, origen });
     await repositorio.anular(documentoId, { anuladoPor: operador.usuarioId, motivo, causa });

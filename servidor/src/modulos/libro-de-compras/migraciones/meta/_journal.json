@@ -288,6 +288,20 @@
       "when": 1795468997473,
       "tag": "0040_factura_especial_de_venta",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795586799041,
+      "tag": "0041_disputa_de_anulacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795586808318,
+      "tag": "0042_permiso_disputar",
+      "breakpoints": true
     }
   ]
 }

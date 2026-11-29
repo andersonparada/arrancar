@@ -2,6 +2,7 @@ import { dependenciasCompartidas } from '../core/compartido/infraestructura/depe
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeDatosFiscalesComponidas } from './composicion/datos-fiscales.js';
+import { rutasDeDisputasComponidas } from './composicion/disputas.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { rutasDeDteRecibidosComponidas } from './composicion/dte-recibidos.js';
 import { rutasDeConceptosDeGasto } from './composicion/conceptos-de-gasto.js';
@@ -28,6 +29,7 @@ function componerRutas() {
     rutasDeCombustibles(),
     rutasDeVigenciasDeCombustible(),
     rutasDeDocumentosComponidas(),
+    rutasDeDisputasComponidas(),
     rutasDeDteRecibidosComponidas(),
     rutasDeLibro(),
     rutasDeRetencionesComponidas(),
@@ -82,6 +84,10 @@ export const moduloLibroDeCompras: DefinicionModulo = {
     {
       clave: 'libro-de-compras.documentos.anular',
       descripcion: 'Anular documentos de compra (el número queda libre y el destino revierte lo suyo)',
+    },
+    {
+      clave: 'libro-de-compras.documentos.disputar',
+      descripcion: 'Abrir, retirar o aclarar la disputa de una anulación del emisor',
     },
     {
       clave: 'libro-de-compras.documentos.eliminar',

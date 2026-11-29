@@ -110,8 +110,10 @@ export class ProponerArqueo {
             hoy,
             diasParaAvisar: await configuracion.diasParaAvisarDeVales(operador),
           });
-    return [sinArqueo, valeViejo, ...avisoDeDocumentosPorResolver(lectura.documentosPorResolver)].filter(
-      (aviso) => aviso !== null,
-    );
+    return [
+      sinArqueo,
+      valeViejo,
+      ...avisoDeDocumentosPorResolver(lectura.documentosPorResolver, lectura.disputasVencidas),
+    ].filter((aviso) => aviso !== null);
   }
 }

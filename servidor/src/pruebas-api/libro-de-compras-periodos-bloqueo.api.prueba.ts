@@ -141,6 +141,18 @@ describe('anular y eliminar en un período declarado y bloqueado', () => {
     expect(eliminar.estado).toBe(409);
     expect((await propietario().get(`${RUTA_DOCUMENTOS}/${libreId}`)).cuerpo.estado).toBe('vigente');
   });
+
+  it('con la FEL anulada por el emisor explica cómo seguir: reabrir, anular y rectificar', async () => {
+    const anular = await propietario().post(`${RUTA_DOCUMENTOS}/${libreId}/anular`, {
+      causa: 'fel_anulada_por_el_emisor',
+      motivo: 'El emisor anuló la FEL',
+    });
+
+    expect(anular.estado).toBe(409);
+    expect(anular.cuerpo.error.codigo).toBe('periodo_declarado');
+    expect(anular.cuerpo.error.mensaje).toMatch(/Reabra el período .*anule el documento .*rectificación/);
+    expect((await propietario().get(`${RUTA_DOCUMENTOS}/${libreId}`)).cuerpo.estado).toBe('vigente');
+  });
 });
 
 describe('lo que el bloqueo no toca', () => {

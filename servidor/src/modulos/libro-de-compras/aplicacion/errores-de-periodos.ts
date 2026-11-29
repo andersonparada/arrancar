@@ -17,15 +17,22 @@ export interface PropuestaDeRegistro {
 export class PeriodoDeclarado extends RecursoEnUso {
   override readonly codigo = 'periodo_declarado';
 
-  constructor(periodo: string, propuesta: PropuestaDeRegistro | null = null) {
-    super(`El período ${mes(periodo)} está declarado y bloqueado: reábralo para cambiar sus documentos.`, {
-      campo: 'periodo',
-      periodo,
-      periodoPropuesto: propuesta?.periodo ?? null,
-      propuestaEnPlazo: propuesta?.enPlazo ?? null,
-    });
+  constructor(periodo: string, propuesta: PropuestaDeRegistro | null = null, comoSeguir: string | null = null) {
+    super(
+      `El período ${mes(periodo)} está declarado y bloqueado: ${comoSeguir ?? 'reábralo para cambiar sus documentos.'}`,
+      {
+        campo: 'periodo',
+        periodo,
+        periodoPropuesto: propuesta?.periodo ?? null,
+        propuestaEnPlazo: propuesta?.enPlazo ?? null,
+      },
+    );
   }
 }
+
+/** Cómo seguir cuando el emisor ya anuló la FEL y el período del documento está declarado y bloqueado. */
+export const COMO_SEGUIR_CON_UNA_FEL_ANULADA =
+  'el emisor ya anuló esta FEL, pero el documento no se puede anular en un período declarado. Reabra el período (permiso de reabrir), anule el documento con esta misma causa y vuelva a declarar el mes como rectificación; hasta entonces el documento sigue vigente en el libro.';
 
 /**
  * Una vigencia fiscal de la empresa cubre un período declarado y bloqueado: cambiarla o quitarla cambiaría el tipo

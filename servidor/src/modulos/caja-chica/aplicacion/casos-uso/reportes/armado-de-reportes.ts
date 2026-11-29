@@ -1,5 +1,6 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Comprobante } from '../../../dominio/comprobantes.js';
+import { estaPorResolver } from '../../../dominio/documento-anulado.js';
 import { esDeducible, firmadoDelComprobante, motivoSinDocumentoFiscal } from '../../../dominio/reglas-de-reportes.js';
 import type { FilaDeComprobanteDto, GrupoDeFondoDto, TotalDeComprobantesDto } from '../../dto/reportes.dto.js';
 import type { ComprobanteDeReporte } from '../../puertos/puertos-de-reportes.js';
@@ -26,6 +27,7 @@ export function filaDeComprobante(
     deducible: esDeducible(comprobante),
     monto: deCentavos(firmadoDelComprobante(comprobante)),
     motivo: conMotivo ? motivoSinDocumentoFiscal(comprobante) : null,
+    situacionDelDocumento: comprobante.seguimiento?.situacion ?? null,
   };
 }
 
@@ -38,6 +40,7 @@ const sumar = (elementos: readonly ComprobanteDeReporte[], deducible: boolean | 
 export function totalDe(elementos: readonly ComprobanteDeReporte[]): TotalDeComprobantesDto {
   return {
     cantidad: elementos.length,
+    porResolver: elementos.filter(({ comprobante }) => estaPorResolver(comprobante)).length,
     deducible: deCentavos(sumar(elementos, true)),
     noDeducible: deCentavos(sumar(elementos, false)),
     total: deCentavos(sumar(elementos, null)),

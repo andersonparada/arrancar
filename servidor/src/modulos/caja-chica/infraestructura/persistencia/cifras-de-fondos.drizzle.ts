@@ -3,6 +3,7 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 import type { UsoDelFondo } from '../../dominio/fondos.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { disputasDeAnulacion } from '../../../libro-de-compras/infraestructura/persistencia/disputas-de-anulacion.tablas.js';
 import { arqueos } from './arqueos.tablas.js';
 import { cambiosDeMonto } from './cambios-de-monto.tablas.js';
 import { comprobantes } from './comprobantes.tablas.js';
@@ -68,7 +69,35 @@ export async function documentosPorResolverDe(ids: readonly string[]): Promise<T
       and(
         inArray(comprobantes.fondoId, [...ids]),
         eq(comprobantes.estado, 'vigente'),
-        inArray(comprobantes.situacionDelDocumento, ['por_resolver', 'en_disputa']),
+        eq(comprobantes.situacionDelDocumento, 'por_resolver'),
+      ),
+    )
+    .groupBy(comprobantes.fondoId);
+  return new Map(filas.flatMap(({ fondoId, total }) => (fondoId === null ? [] : [[fondoId, Number(total)]])));
+}
+
+/**
+ * Cuántos comprobantes vigentes de cada fondo tienen una disputa abierta en el libro cuyo período límite ya pasó (el día
+ * se toma en la hora de Guatemala): el crédito ya no se puede tomar, pero la disputa sigue abierta.
+ */
+export async function disputasVencidasDe(ids: readonly string[]): Promise<TotalesPorFondo> {
+  const hoy = sql`date_trunc('month', (now() at time zone 'America/Guatemala')::date)`;
+  const filas = await transaccionEnCurso()
+    .select({ fondoId: comprobantes.fondoId, total: sql<string>`count(*)::text` })
+    .from(comprobantes)
+    .innerJoin(
+      disputasDeAnulacion,
+      and(
+        eq(disputasDeAnulacion.documentoId, comprobantes.documentoDeCompraId),
+        eq(disputasDeAnulacion.situacion, 'abierta'),
+      ),
+    )
+    .where(
+      and(
+        inArray(comprobantes.fondoId, [...ids]),
+        eq(comprobantes.estado, 'vigente'),
+        eq(comprobantes.situacionDelDocumento, 'por_resolver'),
+        sql`${disputasDeAnulacion.periodoLimite} < ${hoy}`,
       ),
     )
     .groupBy(comprobantes.fondoId);
