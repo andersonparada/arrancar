@@ -23,6 +23,7 @@ const fondo: Fondo = {
   valesAbiertos: '0.00',
   ultimoArqueo: null,
   documentosPorResolver: 0,
+  disputasVencidas: 0,
   avisos: [],
   topePorComprobante: null,
   cuentaBancariaId: null,

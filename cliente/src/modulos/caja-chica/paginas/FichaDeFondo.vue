@@ -67,6 +67,7 @@ const volver = { texto: 'Fondos de caja chica', ruta: { name: 'caja-chica.fondos
           :cargando="ficha.cargandoComprobantes.value"
           :puede-cambiar="acciones.abierto"
           :por-resolver="ficha.fondo.value.documentosPorResolver"
+          :disputas-vencidas="ficha.fondo.value.disputasVencidas"
           @agregar-factura="comprobantes.agregarFactura"
           @desde-la-bandeja="comprobantes.desdeLaBandeja"
           @vale-de-gasto="comprobantes.vale.abrir"

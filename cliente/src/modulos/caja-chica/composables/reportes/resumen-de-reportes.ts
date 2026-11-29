@@ -5,6 +5,7 @@ import type {
   ReporteDePendientes,
   ReporteDeReposiciones,
   ReporteSinDocumento,
+  SituacionDelDocumento,
 } from '../../servicios/tipos-de-reportes';
 
 export interface TotalDelReporte {
@@ -18,16 +19,28 @@ const plural = (cantidad: number, uno: string, varios: string): string => (canti
 
 /** Las cifras de arriba de CC-R1 y CC-R3: el total y lo deducible y no deducible. */
 function totalesDeComprobantes(
-  total: ReporteDePendientes['total'],
+  total: Omit<ReporteDePendientes['total'], 'porResolver'> & { porResolver?: number },
   por: { titulo: string; unidad: [string, string] },
 ): TotalDelReporte[] {
+  const porResolver = total.porResolver ?? 0;
   return [
     { etiqueta: por.titulo, valor: formatearMonto(total.total), destacado: true },
     { etiqueta: 'Deducible', valor: formatearMonto(total.deducible) },
     { etiqueta: 'No deducible', valor: formatearMonto(total.noDeducible) },
     { etiqueta: plural(total.cantidad, ...por.unidad), valor: String(total.cantidad) },
+    ...(porResolver > 0 ? [{ etiqueta: 'Facturas anuladas por resolver', valor: String(porResolver) }] : []),
   ];
 }
+
+const TEXTOS_DE_SITUACION = { por_resolver: 'Por resolver', en_disputa: 'En disputa', resuelto: 'Resuelta' } as const;
+
+/** Lo que se lee junto a un comprobante cuyo emisor anuló la factura; `null` si no la anuló. */
+export const textoDeLaSituacion = (situacion: SituacionDelDocumento | null): string | null =>
+  situacion ? `Factura anulada por el emisor · ${TEXTOS_DE_SITUACION[situacion]}` : null;
+
+/** Cuántos comprobantes de un fondo esperan que se resuelva su factura anulada, para decirlo en su encabezado. */
+export const avisoDeLosPorResolver = (porResolver: number): string | null =>
+  porResolver > 0 ? `${porResolver} con la factura anulada por resolver: no dan crédito fiscal.` : null;
 
 export const totalesDePendientes = ({ total }: ReporteDePendientes): TotalDelReporte[] =>
   totalesDeComprobantes(total, { titulo: 'Pendiente de reponer', unidad: ['Comprobante', 'Comprobantes'] });
