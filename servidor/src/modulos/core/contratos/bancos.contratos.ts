@@ -181,6 +181,21 @@ declare module './mediador.contratos.js' {
       datos: { origen: OrigenDeMovimientoContrato; movimientoId: string; motivo: string };
       respuesta: { conceptoId: string };
     };
+    /**
+     * Liga el movimiento con que se pagó, después del corte, la factura de un cheque de apertura anulado (bandeja de
+     * Cuentas por pagar, causa «ya pagada»): pone su origen y el concepto `pago_a_proveedor`. Debe ser un débito vigente
+     * (cheque o nota), sin origen, fuera de la carga inicial y de fecha posterior al corte. Un monto distinto del
+     * esperado no bloquea: devuelve un aviso.
+     */
+    'bancos.ligar_pago_sustituto_de_apertura': {
+      datos: { origen: OrigenDeMovimientoContrato; movimientoId: string; montoEsperadoCentavos: number };
+      respuesta: { fecha: string; montoCentavos: number; cuentaBancariaId: string; avisos: AvisoDeBancos[] };
+    };
+    /** Quita el origen del pago sustituto que ligó el módulo que lo pide y lo deja «Sin clasificar». */
+    'bancos.desligar_pago_sustituto_de_apertura': {
+      datos: { origen: OrigenDeMovimientoContrato; movimientoId: string; motivo: string };
+      respuesta: { conceptoId: string };
+    };
   }
   interface AvisosEntreModulos {
     /**

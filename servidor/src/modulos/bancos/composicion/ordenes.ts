@@ -7,7 +7,10 @@ import { AnularMovimiento } from '../aplicacion/casos-uso/movimientos/anular-mov
 import { CrearMovimiento } from '../aplicacion/casos-uso/movimientos/crear-movimiento.js';
 import { AnularMovimientoDeOrigen } from '../aplicacion/casos-uso/ordenes/anular-movimiento-de-origen.js';
 import { DesligarChequeDeApertura } from '../aplicacion/casos-uso/ordenes/desligar-cheque-de-apertura.js';
+import { DesligarPagoSustitutoDeApertura } from '../aplicacion/casos-uso/ordenes/desligar-pago-sustituto-de-apertura.js';
 import { LigarChequeDeApertura } from '../aplicacion/casos-uso/ordenes/ligar-cheque-de-apertura.js';
+import { LigarPagoSustitutoDeApertura } from '../aplicacion/casos-uso/ordenes/ligar-pago-sustituto-de-apertura.js';
+import type { CargaInicial } from '../aplicacion/puertos/carga-inicial.js';
 import { ConsultasDeSugerenciasDrizzle } from '../infraestructura/persistencia/consultas-de-sugerencias.drizzle.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { EmitirChequeDeOrigen } from '../aplicacion/casos-uso/ordenes/emitir-cheque-de-origen.js';
@@ -55,6 +58,19 @@ function atenderChequesDeApertura(deNotas: ReturnType<typeof dependenciasDeNotas
   const desligar = new DesligarChequeDeApertura(deNotas);
   mediador.atender(MODULO, 'bancos.ligar_cheque_de_apertura', (datos, operador) => ligar.ejecutar(operador, datos));
   mediador.atender(MODULO, 'bancos.desligar_cheque_de_apertura', (datos, operador) =>
+    desligar.ejecutar(operador, datos),
+  );
+  atenderPagosSustitutos(deNotas, cargaInicial);
+}
+
+/** Las órdenes que ligan y desligan el pago sustituto de un cheque de apertura anulado (CP-AP, diseño §2.7). */
+function atenderPagosSustitutos(deNotas: ReturnType<typeof dependenciasDeNotas>, cargaInicial: CargaInicial): void {
+  const ligar = new LigarPagoSustitutoDeApertura({ ...deNotas, cargaInicial });
+  const desligar = new DesligarPagoSustitutoDeApertura(deNotas);
+  mediador.atender(MODULO, 'bancos.ligar_pago_sustituto_de_apertura', (datos, operador) =>
+    ligar.ejecutar(operador, datos),
+  );
+  mediador.atender(MODULO, 'bancos.desligar_pago_sustituto_de_apertura', (datos, operador) =>
     desligar.ejecutar(operador, datos),
   );
 }

@@ -5284,3 +5284,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cheques-de-apertura-anulados.prueba.ts`; reparto en `pruebas-api/cuentas-por-pagar-migracion-de-permisos-de-bandeja-de-anulados.api.prueba.ts`.
   Siguen AP-4b (Bancos) y AP-4 (casos de uso de la bandeja).
 
+- 2026-11-29 · **AP-4b (CP-AP, Bancos, sin migración):** órdenes `bancos.ligar_pago_sustituto_de_apertura` y
+  `bancos.desligar_pago_sustituto_de_apertura` (§2.7, respuestas P-3 = b). Ligar exige un débito (cheque o nota) vigente, sin
+  origen (`pago_sustituto_con_origen`), fuera de la carga inicial y con fecha desde el inicio de la empresa
+  (`pago_sustituto_no_ligable`); pone el origen y el concepto `pago_a_proveedor`, deja auditoría `corregir` en
+  `bancos.cheques` y avisa (`monto_distinto_del_pago_sustituto`) si el monto no es el esperado. Desligar quita el origen,
+  deja `sin_clasificar`, con motivo y auditoría; reusa `desligarDelOrigen`, que ahora acepta también el movimiento sin
+  parte de apertura. Pruebas: `ligadura-de-pago-sustituto.prueba.ts` y
+  `pruebas-api/bancos-ordenes-pago-sustituto-de-apertura.api.prueba.ts`. Sigue AP-4 (casos de uso de la bandeja).

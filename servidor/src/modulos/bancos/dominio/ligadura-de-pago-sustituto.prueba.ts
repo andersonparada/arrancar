@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { PagoSustitutoConOrigen, PagoSustitutoNoLigable } from './errores-de-cheque-de-apertura.js';
+import { MovimientoAnulado, MovimientoYaRevertido } from './errores.js';
+import { OrigenDelMovimientoNoCoincide } from './errores-de-origen.js';
+import { Movimiento } from './movimiento.js';
+import type { PropiedadesDeMovimiento } from './propiedades-de-movimiento.js';
+
+const ORIGEN = { modulo: 'cuentas-por-pagar', documentoId: '00000000-0000-4000-8000-0000000000bb' };
+const DATOS = { origen: ORIGEN, conceptoId: 'pago-a-proveedores', primerDia: '2026-01-01' };
+
+const pago = (cambios: Partial<PropiedadesDeMovimiento> = {}): Movimiento =>
+  Movimiento.reconstruir({
+    id: Identificador.desde('00000000-0000-4000-8000-000000000010'),
+    empresaId: Identificador.desde('00000000-0000-4000-8000-0000000000aa'),
+    cuentaBancariaId: '00000000-0000-4000-8000-000000000001',
+    tipo: 'debito',
+    fecha: '2026-02-15',
+    monto: '50.00',
+    saldoInicial: false,
+    referencia: null,
+    beneficiario: 'Proveedor Uno',
+    observaciones: null,
+    conceptoId: 'sin-clasificar',
+    interesBruto: null,
+    isrRetenido: null,
+    anuladoEn: null,
+    motivoDeAnulacion: null,
+    transferenciaId: null,
+    revertidoEn: null,
+    motivoDeReversion: null,
+    revierteAId: null,
+    numero: 1,
+    anioDeNumero: 0,
+    moduloDeOrigen: null,
+    documentoDeOrigenId: null,
+    parteDeApertura: null,
+    saldoInicialId: null,
+    paraAbonoEnCuenta: false,
+    ...cambios,
+  });
+
+describe('ligar un pago sustituto', () => {
+  it.each(['debito', 'cheque'] as const)('un %s posterior al corte se liga sin tocar monto ni fecha', (tipo) => {
+    const movimiento = pago({ tipo });
+
+    movimiento.ligarPagoSustituto(DATOS);
+
+    expect(movimiento.instantanea()).toMatchObject({
+      moduloDeOrigen: ORIGEN.modulo,
+      documentoDeOrigenId: ORIGEN.documentoId,
+      conceptoId: 'pago-a-proveedores',
+      monto: '50.00',
+      fecha: '2026-02-15',
+    });
+  });
+
+  it('el mismo día de inicio sirve; el día anterior (el corte), no', () => {
+    expect(() => pago({ fecha: '2026-01-01' }).ligarPagoSustituto(DATOS)).not.toThrow();
+    expect(() => pago({ fecha: '2025-12-31' }).ligarPagoSustituto(DATOS)).toThrow(PagoSustitutoNoLigable);
+  });
+
+  it('uno con origen se rechaza con su propio error', () => {
+    const conOrigen = pago({ moduloDeOrigen: 'caja-chica', documentoDeOrigenId: 'x' });
+
+    expect(() => conOrigen.ligarPagoSustituto(DATOS)).toThrow(PagoSustitutoConOrigen);
+  });
+
+  it.each([
+    ['un crédito', { tipo: 'credito' as const }],
+    ['una partida de apertura', { parteDeApertura: 'cheque_posfechado' as const }],
+    ['un saldo inicial', { saldoInicial: true }],
+    ['uno anulado', { anuladoEn: new Date() }],
+    ['uno revertido', { revertidoEn: new Date() }],
+    ['un inverso', { revierteAId: '00000000-0000-4000-8000-000000000099' }],
+    ['una nota de transferencia', { transferenciaId: '00000000-0000-4000-8000-000000000098' }],
+  ])('%s no se liga', (_nombre, cambios) => {
+    expect(() => pago(cambios).ligarPagoSustituto(DATOS)).toThrow(PagoSustitutoNoLigable);
+  });
+});
+
+describe('desligar un pago sustituto', () => {
+  const ligado = (cambios: Partial<PropiedadesDeMovimiento> = {}) =>
+    pago({ moduloDeOrigen: ORIGEN.modulo, documentoDeOrigenId: ORIGEN.documentoId, ...cambios });
+
+  it('quita el origen y pone el concepto dado', () => {
+    const movimiento = ligado();
+
+    movimiento.desligarChequeDeApertura(ORIGEN, 'sin-clasificar');
+
+    expect(movimiento.instantanea()).toMatchObject({
+      moduloDeOrigen: null,
+      documentoDeOrigenId: null,
+      conceptoId: 'sin-clasificar',
+    });
+  });
+
+  it('de otro documento, de otro módulo o suelto se rechaza', () => {
+    const otro = { ...ORIGEN, documentoId: '00000000-0000-4000-8000-0000000000cc' };
+
+    expect(() => ligado().desligarChequeDeApertura(otro, 'x')).toThrow(OrigenDelMovimientoNoCoincide);
+    expect(() => ligado().desligarChequeDeApertura({ ...ORIGEN, modulo: 'otro' }, 'x')).toThrow(
+      OrigenDelMovimientoNoCoincide,
+    );
+    expect(() => pago().desligarChequeDeApertura(ORIGEN, 'x')).toThrow(OrigenDelMovimientoNoCoincide);
+  });
+
+  it('uno anulado o revertido no se desliga', () => {
+    expect(() => ligado({ anuladoEn: new Date() }).desligarChequeDeApertura(ORIGEN, 'x')).toThrow(MovimientoAnulado);
+    expect(() => ligado({ revertidoEn: new Date() }).desligarChequeDeApertura(ORIGEN, 'x')).toThrow(
+      MovimientoYaRevertido,
+    );
+  });
+});
