@@ -24,8 +24,8 @@ const nombreDeLaReferencia = (forma: EdicionDePago['forma']): string =>
 <template>
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <CampoTexto
-      v-if="fechaFija"
-      :model-value="fechaFija"
+      v-if="fechaFija || edicion.forma === 'cheque_de_apertura'"
+      :model-value="fechaFija ?? ''"
       etiqueta="Fecha del pago"
       tipo="date"
       solo-lectura
@@ -42,6 +42,7 @@ const nombreDeLaReferencia = (forma: EdicionDePago['forma']): string =>
       :error="errores.fecha"
     />
     <CampoTexto
+      v-if="edicion.forma !== 'cheque_de_apertura'"
       v-model="edicion.referencia"
       :etiqueta="
         edicion.forma === 'cuenta_de_apertura'

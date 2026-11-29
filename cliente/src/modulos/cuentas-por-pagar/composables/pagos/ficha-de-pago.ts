@@ -16,9 +16,9 @@ const hayDinero = (texto: string | null | undefined): boolean => (centavosDe(tex
 export const estaCobrado = (ficha: Pick<FichaDePago, 'conciliado' | 'estado'>): boolean =>
   ficha.conciliado && ficha.estado === 'vigente';
 
-/** Un cheque o una nota de débito mueven dinero en Bancos: al anular, Bancos decide el inverso y su fecha. */
+/** Un cheque (también el de apertura) o una nota de débito mueven dinero en Bancos: al anular, Bancos decide el inverso y su fecha. */
 export const mueveDinero = (ficha: Pick<FichaDePago, 'forma'>): boolean =>
-  ficha.forma === 'cheque' || ficha.forma === 'nota_de_debito';
+  ficha.forma === 'cheque' || ficha.forma === 'nota_de_debito' || ficha.forma === 'cheque_de_apertura';
 
 const textoDelMovimiento = (ficha: FichaDePago): string | null => {
   const { movimiento } = ficha;
@@ -67,6 +67,9 @@ export function detallesDeAnulacionDePago(ficha: FichaDePago): DetalleDeRegistro
 function efectoEnBancos(ficha: FichaDePago): string {
   if (ficha.forma === 'cheque')
     return 'Bancos anulará el cheque o, si su mes ya está conciliado, creará un movimiento inverso.';
+  if (ficha.forma === 'cheque_de_apertura') {
+    return 'Bancos anulará el cheque de apertura (o creará su inverso si ya está conciliado): el cheque deja de existir. Si solo quiere soltarlo del pago para ligarlo a otras facturas, use «Desligar».';
+  }
   if (ficha.forma === 'nota_de_debito') return 'Bancos creará el movimiento inverso de la nota de débito.';
   if (ficha.forma === 'nota_ligada') return 'La nota de Bancos no se anula: vuelve a quedar disponible para otro pago.';
   if (ficha.forma === 'efectivo') {
@@ -112,3 +115,19 @@ export const diferenciaSaldadaDe = (ficha: FichaDePago, documentoId: string): st
 
 /** Las constancias de la línea como se leen: «IVA Q120.00 · constancia por emitir». */
 export const textoDeConstancias = (linea: LineaDeLaFicha): string[] => textoDeRetenciones(linea.retencionesDelLibro);
+
+/** «Desligar» se ofrece solo si el servidor dice que el pago se puede soltar de su cheque de apertura. */
+export const sePuedeDesligar = (ficha: Pick<FichaDePago, 'puedeDesligar'>): boolean => ficha.puedeDesligar;
+
+/** Lo que se confirma al desligar: el cheque sigue en Bancos y el pago deja de existir. */
+export function resumenDeDesligar(
+  ficha: Pick<FichaDePago, 'numero' | 'monto' | 'movimiento' | 'aplicaciones'>,
+): string {
+  const cheque = ficha.movimiento?.numero ? `el cheque ${ficha.movimiento.numero}` : 'el cheque';
+  const documentos = ficha.aplicaciones.length;
+  return (
+    `Se soltará ${cheque} del pago ${ficha.numero} de ${formatearMonto(ficha.monto)}: el cheque sigue en Bancos, sin clasificar, ` +
+    `y ${documentos === 1 ? 'el documento que cubría vuelve' : `los ${documentos} documentos que cubría vuelven`} a quedar pendiente${documentos === 1 ? '' : 's'}. ` +
+    'Después puede ligarlo a las facturas correctas con «Cheque de apertura». Si el cheque no debía existir, use «Anular».'
+  );
+}

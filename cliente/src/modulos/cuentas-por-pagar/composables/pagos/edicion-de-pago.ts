@@ -1,6 +1,7 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type {
   CargoParaPagar,
+  FormaDePago,
   FormaDePagoNuevo,
   LineaSolicitada,
   ParaPagar,
@@ -23,7 +24,10 @@ export interface EdicionDePago {
   diferencias: string[];
   fecha: string;
   medio: string;
+  /** La nota ya registrada (nota ligada) o el cheque de apertura (cheque de apertura) que se elige. */
   movimientoId: string;
+  /** Solo en la cuenta de apertura: el cheque en circulación con que se pagó lo mismo (opcional, informativo). */
+  chequeReferidoId: string;
   noNegociable: boolean;
   paraAbonoEnCuenta: boolean;
   referencia: string;
@@ -40,6 +44,7 @@ export const edicionDePagoVacia = (hoy: string): EdicionDePago => ({
   fecha: hoy,
   medio: '',
   movimientoId: '',
+  chequeReferidoId: '',
   noNegociable: true,
   paraAbonoEnCuenta: false,
   referencia: '',
@@ -53,9 +58,12 @@ export interface LineaDelPago {
   centavos: number;
 }
 
-/** La apertura solo da por pagados saldos iniciales; las demás formas pagan cualquier cargo autorizado. */
+/** Las dos formas de apertura solo dan por pagados saldos iniciales; las demás pagan cualquier cargo autorizado. */
+export const esFormaDeApertura = (forma: FormaDePago): boolean =>
+  forma === 'cuenta_de_apertura' || forma === 'cheque_de_apertura';
+
 export const sirveParaLaForma = (cargo: CargoParaPagar, forma: FormaDePagoNuevo): boolean =>
-  forma !== 'cuenta_de_apertura' || cargo.origen === 'saldo_inicial';
+  !esFormaDeApertura(forma) || cargo.origen === 'saldo_inicial';
 
 /** Los cargos pagables de las contraseñas incluidas, en el orden del servidor (por contraseña y vencimiento). */
 export function cargosIncluidos(edicion: EdicionDePago, datos: ParaPagar): CargoParaPagar[] {
@@ -116,7 +124,7 @@ export function diferenciaOfrecible(cargo: CargoParaPagar, monto: string, tope: 
 
 /** Las diferencias marcadas que todavía se ofrecen con los montos de ahora. */
 export function diferenciasMarcadas(edicion: EdicionDePago, datos: ParaPagar): LineaSolicitada[] {
-  if (edicion.forma === 'cuenta_de_apertura') return [];
+  if (esFormaDeApertura(edicion.forma)) return [];
   return lineasDelPago(edicion, datos).flatMap(({ cargo }) => {
     const residuo = diferenciaOfrecible(cargo, edicion.montos[cargo.id] ?? '', datos.topeDiferencia);
     return residuo !== null && edicion.diferencias.includes(cargo.id)
@@ -145,6 +153,29 @@ function cuerpoComun(edicion: EdicionDePago, datos: ParaPagar) {
   };
 }
 
+/** Las dos formas de apertura: la cuenta de apertura (motivo y cheque referido) y el cheque de apertura (el cheque elegido). */
+function solicitudDeApertura(
+  edicion: EdicionDePago,
+  base: ReturnType<typeof cuerpoComun>,
+): Extract<SolicitudDePago, { forma: 'cuenta_de_apertura' | 'cheque_de_apertura' }> {
+  if (edicion.forma === 'cheque_de_apertura') {
+    const { proveedorId, observaciones, aplicaciones } = base;
+    return {
+      forma: 'cheque_de_apertura',
+      movimientoId: edicion.movimientoId,
+      proveedorId,
+      observaciones,
+      aplicaciones,
+    };
+  }
+  return {
+    ...base,
+    forma: 'cuenta_de_apertura',
+    motivo: edicion.motivo.trim(),
+    ...(edicion.chequeReferidoId ? { chequeDeAperturaReferidoId: edicion.chequeReferidoId } : {}),
+  };
+}
+
 /** El cuerpo que recibe el servidor según la forma; el cliente no manda la contraseña de cada línea (la pone el servidor). */
 export function solicitudDePago(edicion: EdicionDePago, datos: ParaPagar): SolicitudDePago {
   const base = cuerpoComun(edicion, datos);
@@ -161,7 +192,7 @@ export function solicitudDePago(edicion: EdicionDePago, datos: ParaPagar): Solic
       return { ...base, forma: 'nota_de_debito', cuentaBancariaId: edicion.medio };
     case 'nota_ligada':
       return { ...base, forma: 'nota_ligada', movimientoId: edicion.movimientoId };
-    case 'cuenta_de_apertura':
-      return { ...base, forma: 'cuenta_de_apertura', motivo: edicion.motivo.trim() };
+    default:
+      return solicitudDeApertura(edicion, base);
   }
 }

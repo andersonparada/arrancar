@@ -8,5 +8,5 @@ import type { ChequesDeAperturaSinLigar } from '../servicios/tipos';
 export function avisoDeChequesDeAperturaSinLigar(cheques: ChequesDeAperturaSinLigar | null | undefined): string | null {
   if (!cheques || cheques.cantidad <= 0) return null;
   const quienes = cheques.cantidad === 1 ? '1 cheque posfechado' : `${cheques.cantidad} cheques posfechados`;
-  return `Hay ${quienes} de apertura sin ligar (${formatearMonto(cheques.total)}): no pague estas facturas otra vez; se podrán ligar pronto.`;
+  return `Hay ${quienes} de apertura sin ligar (${formatearMonto(cheques.total)}): no pague estas facturas otra vez; líguelas al cheque con “Cheque de apertura”.`;
 }

@@ -58,7 +58,7 @@ function limitesInferiores(edicion: EdicionDePago, { datos, lineas, nota }: Cont
 
 /** El error de la fecha antes de molestar al servidor, o `null` si está bien. */
 export function errorDeLaFecha(edicion: EdicionDePago, contexto: ContextoDeFecha): string | null {
-  if (fechaFijaDeApertura(edicion, contexto.datos)) return null;
+  if (edicion.forma === 'cheque_de_apertura' || fechaFijaDeApertura(edicion, contexto.datos)) return null;
   if (!edicion.fecha) return 'Escriba la fecha del pago.';
   const maxima = fechaMaximaDelPago(edicion.forma, contexto.hoy);
   if (maxima && edicion.fecha > maxima) return 'Esta forma de pago no puede llevar una fecha futura.';
@@ -68,6 +68,7 @@ export function errorDeLaFecha(edicion: EdicionDePago, contexto: ContextoDeFecha
 
 /** Lo que se le dice al usuario bajo la fecha: de dónde sale, qué mínima tiene y qué pasa si es futura. */
 export function ayudaDeLaFecha(edicion: EdicionDePago, contexto: Omit<ContextoDeFecha, 'hoy' | 'nota'>): string {
+  if (edicion.forma === 'cheque_de_apertura') return 'La fecha es la del cheque elegido y no se puede cambiar.';
   const fija = fechaFijaDeApertura(edicion, contexto.datos);
   if (fija) return `Con la carga inicial abierta se registra con la fecha de inicio (${formatearFecha(fija)}).`;
   const limite = limitesInferiores(edicion, { ...contexto, hoy: '', nota: null })[0];

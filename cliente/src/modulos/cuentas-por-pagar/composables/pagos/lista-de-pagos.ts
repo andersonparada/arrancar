@@ -39,7 +39,14 @@ export const OPCIONES_DE_POSFECHADO: { valor: '' | 'si'; texto: string }[] = [
   { valor: 'si', texto: 'Solo posfechados (comprometidos)' },
 ];
 
-const FORMAS: FormaDePago[] = ['cheque', 'nota_de_debito', 'nota_ligada', 'cuenta_de_apertura', 'efectivo'];
+const FORMAS: FormaDePago[] = [
+  'cheque',
+  'nota_de_debito',
+  'nota_ligada',
+  'cuenta_de_apertura',
+  'cheque_de_apertura',
+  'efectivo',
+];
 
 /** Las formas por nombre, para el selector. */
 export const OPCIONES_DE_FORMA: { valor: FormaDePago | ''; texto: string }[] = [

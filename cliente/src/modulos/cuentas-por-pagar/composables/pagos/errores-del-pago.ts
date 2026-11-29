@@ -1,6 +1,6 @@
 import { contadorDeCaracteres } from '@/modulos/core/utilidades/contador-de-caracteres';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { CargoParaPagar, NotaParaLigar, ParaPagar } from '../../servicios/tipos-de-pagos';
+import type { CargoParaPagar, ChequeDeApertura, NotaParaLigar, ParaPagar } from '../../servicios/tipos-de-pagos';
 import { textoDeMontoMayorAlDisponible } from '../comprometido';
 import { centavosDe, textoDeCentavos } from '../dinero';
 import {
@@ -12,11 +12,14 @@ import {
   type EdicionDePago,
   type LineaDelPago,
 } from './edicion-de-pago';
+import { chequeElegido, errorDelChequeDeApertura } from './cheques-de-apertura';
 import { errorDeLaFecha, notaElegida } from './fechas-del-pago';
 
 export interface ContextoDeErrores {
   datos: ParaPagar;
   notas: readonly NotaParaLigar[];
+  /** Los posfechados de apertura que se ofrecieron (solo con la forma «Cheque de apertura»). */
+  cheques?: readonly ChequeDeApertura[];
   hoy: string;
 }
 
@@ -53,6 +56,7 @@ const MEDIOS_FALTANTES: Record<EdicionDePago['forma'], string | null> = {
   nota_de_debito: 'Escoja la cuenta bancaria que se va a debitar.',
   nota_ligada: null,
   cuenta_de_apertura: null,
+  cheque_de_apertura: null,
 };
 
 function erroresDelMedio(
@@ -62,6 +66,10 @@ function erroresDelMedio(
 ): Errores {
   const faltante = MEDIOS_FALTANTES[edicion.forma];
   if (faltante && !edicion.medio) return { medio: faltante };
+  if (edicion.forma === 'cheque_de_apertura') {
+    const error = errorDelChequeDeApertura(chequeElegido(edicion, contexto.cheques ?? []), totalDelPago(lineas));
+    return error ? { movimientoId: error } : {};
+  }
   if (edicion.forma !== 'nota_ligada') return {};
   const error = errorDeLaNota(totalDelPago(lineas), notaElegida(edicion, contexto.notas));
   return error ? { movimientoId: error } : {};

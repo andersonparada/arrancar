@@ -31,6 +31,7 @@ export const TEXTOS_DE_FORMA: Record<FormaDelPago, string> = {
   nota_de_debito: 'Nota de débito',
   nota_ligada: 'Nota de débito ligada',
   cuenta_de_apertura: 'Cuenta de apertura',
+  cheque_de_apertura: 'Cheque de apertura',
   efectivo: 'Efectivo',
 };
 

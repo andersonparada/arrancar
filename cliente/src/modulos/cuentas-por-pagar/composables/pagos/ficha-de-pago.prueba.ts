@@ -6,6 +6,8 @@ import {
   diferenciaSaldadaDe,
   estaCobrado,
   mueveDinero,
+  resumenDeDesligar,
+  sePuedeDesligar,
   resumenDeAnularPago,
   resumenDeSaldarDiferencia,
   sePuedeSaldar,
@@ -48,6 +50,7 @@ describe('ficha de un pago', () => {
   it('solo cheque y nota de débito mueven dinero (piden la fecha del inverso)', () => {
     expect(mueveDinero({ forma: 'cheque' })).toBe(true);
     expect(mueveDinero({ forma: 'nota_de_debito' })).toBe(true);
+    expect(mueveDinero({ forma: 'cheque_de_apertura' })).toBe(true);
     expect(mueveDinero({ forma: 'nota_ligada' })).toBe(false);
     expect(mueveDinero({ forma: 'efectivo' })).toBe(false);
   });
@@ -117,5 +120,25 @@ describe('ficha de un pago', () => {
     expect(textos[0]).toContain('constancia 123');
     expect(textos[1]).toContain('ISR');
     expect(textos[1]).toContain('constancia por emitir');
+  });
+});
+
+describe('desligar del cheque de apertura', () => {
+  it('se ofrece solo si el servidor dice que se puede', () => {
+    expect(sePuedeDesligar(fichaDeEjemplo({ puedeDesligar: true }))).toBe(true);
+    expect(sePuedeDesligar(fichaDeEjemplo({ puedeDesligar: false }))).toBe(false);
+  });
+
+  it('el resumen aclara que el cheque sigue en Bancos y que las facturas quedan pendientes', () => {
+    const texto = resumenDeDesligar(fichaDeEjemplo({ forma: 'cheque_de_apertura', puedeDesligar: true }));
+    expect(texto).toContain('el cheque sigue en Bancos, sin clasificar');
+    expect(texto).toContain('quedar pendientes');
+    expect(texto).toContain('use «Anular»');
+  });
+
+  it('anular un pago con cheque de apertura dice que Bancos anula el cheque y ofrece desligar', () => {
+    const texto = resumenDeAnularPago(fichaDeEjemplo({ forma: 'cheque_de_apertura' }));
+    expect(texto).toContain('Bancos anulará el cheque de apertura');
+    expect(texto).toContain('«Desligar»');
   });
 });

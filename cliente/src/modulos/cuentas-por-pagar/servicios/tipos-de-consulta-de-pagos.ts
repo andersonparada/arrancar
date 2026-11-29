@@ -108,7 +108,11 @@ export interface FichaDePago {
   creadoEn: string;
   puedeAnular: boolean;
   puedeReaplicar: boolean;
+  /** Un pago vigente con cheque de apertura se puede desligar de su cheque (AP-5). */
+  puedeDesligar: boolean;
   puedeSaldarDiferencia: boolean;
+  /** Solo en la cuenta de apertura: el cheque en circulación que se dijo que pagó lo mismo. */
+  chequeDeAperturaReferidoId: string | null;
 }
 
 export interface SolicitudDeAnulacion {

@@ -60,7 +60,9 @@ const FICHA_BASE: FichaDePago = {
   creadoEn: '2026-11-10T15:00:00.000Z',
   puedeAnular: true,
   puedeReaplicar: true,
+  puedeDesligar: false,
   puedeSaldarDiferencia: true,
+  chequeDeAperturaReferidoId: null,
 };
 
 export const fichaDeEjemplo = (cambios: Partial<FichaDePago> = {}): FichaDePago => ({ ...FICHA_BASE, ...cambios });

@@ -8,7 +8,7 @@ import type {
 } from '../../servicios/tipos-de-pagos';
 import { tituloDeDocumento } from '../detalles-de-documento';
 import { centavosDe, textoDeCentavos } from '../dinero';
-import { MAXIMO_DEL_MOTIVO_DEL_PAGO } from './edicion-de-pago';
+import { esFormaDeApertura, MAXIMO_DEL_MOTIVO_DEL_PAGO } from './edicion-de-pago';
 
 /** Un cargo al que se puede mandar el pago: de qué contraseña es, cuánto cubre hoy y hasta cuánto admite. */
 export interface CandidatoDeReaplicacion {
@@ -62,7 +62,7 @@ export function candidatosDeReaplicacion(ficha: FichaDePago, datos: ParaPagar): 
   const numeros = new Map(datos.contrasenas.map(({ id, numero }) => [id, numero]));
   const otros = datos.cargos
     .filter((cargo) => !yaEstan.has(cargo.id))
-    .filter((cargo) => ficha.forma !== 'cuenta_de_apertura' || cargo.origen === 'saldo_inicial')
+    .filter((cargo) => !esFormaDeApertura(ficha.forma) || cargo.origen === 'saldo_inicial')
     .map((cargo) => candidatoDeCargo(cargo, numeros));
   return [...propios, ...otros];
 }

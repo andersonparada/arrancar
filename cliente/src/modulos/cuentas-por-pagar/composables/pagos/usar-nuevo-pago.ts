@@ -7,6 +7,7 @@ import { formasDisponibles, opcionesDeChequeras, opcionesDeCuentas } from './opc
 import { usarContrasenasDelPago, type PuntoDeInicio } from './usar-contrasenas-del-pago';
 import { notaSigueEnLista } from './filtro-de-notas';
 import { usarCatalogosDelPago } from './usar-catalogos-del-pago';
+import { usarChequesDeApertura } from './usar-cheques-de-apertura';
 import { usarCargosParaPagar, usarProveedoresPorPagar } from './usar-datos-del-pago';
 import { usarRegistroDePago } from './usar-registro-de-pago';
 import { usarVistaDelPago } from './usar-vista-del-pago';
@@ -62,6 +63,24 @@ function usarCatalogosDelUsuario(edicion: EdicionDePago) {
   return catalogos;
 }
 
+type Catalogos = ReturnType<typeof usarCatalogosDelUsuario>;
+type Cargos = ReturnType<typeof usarCargosParaPagar>;
+
+/** Después de registrar, otro pago al mismo proveedor con los saldos, las notas y los cheques ya al día. */
+function usarPagarOtro(resultado: Ref<unknown>, recargas: Array<() => Promise<unknown>>) {
+  return async (): Promise<void> => {
+    resultado.value = null;
+    await Promise.all(recargas.map((recargar) => recargar()));
+  };
+}
+
+/** Los cheques de apertura que se ofrecen y el registro del pago, que valida con lo elegido (notas y cheques). */
+function usarRegistroConLoElegido(edicion: EdicionDePago, catalogos: Catalogos, cargos: Cargos) {
+  const aperturas = usarChequesDeApertura(edicion, usarSesion().puede);
+  const elegibles = { notas: catalogos.notas, cheques: aperturas.cheques };
+  return { aperturas, elegibles, registro: usarRegistroDePago(edicion, cargos.datos, elegibles) };
+}
+
 /**
  * La pantalla «Nuevo pago» (M2): se paga a un proveedor, con los cargos autorizados de una o varias de sus contraseñas;
  * se escoge la forma, el medio, la fecha y cuánto a cada documento. Todo lo que se decide sale del servidor.
@@ -72,14 +91,9 @@ export function usarNuevoPago(inicio: PuntoDeInicio) {
   const catalogos = usarCatalogosDelUsuario(edicion);
   const cargos = usarCargosParaPagar();
   usarMedioPorOmision(edicion, catalogos.medios);
-  const registro = usarRegistroDePago(edicion, cargos.datos, catalogos.notas);
+  const { aperturas, elegibles, registro } = usarRegistroConLoElegido(edicion, catalogos, cargos);
   const contrasenas = usarContrasenasDelPago(edicion, cargos, inicio);
-
-  /** Después de registrar, otro pago al mismo proveedor con los saldos ya al día. */
-  async function pagarOtro(): Promise<void> {
-    registro.resultado.value = null;
-    await Promise.all([contrasenas.elegirProveedor(edicion.proveedorId), catalogos.recargarCatalogos()]);
-  }
+  const recargas = [() => contrasenas.elegirProveedor(edicion.proveedorId), catalogos.recargarCatalogos];
 
   return {
     edicion,
@@ -87,9 +101,10 @@ export function usarNuevoPago(inicio: PuntoDeInicio) {
     ...usarFormasDelPago(edicion, cargos),
     datos: cargos.datos,
     ...catalogos,
-    ...usarVistaDelPago(edicion, cargos.datos, catalogos.notas),
+    ...aperturas,
+    ...usarVistaDelPago(edicion, cargos.datos, elegibles),
     ...registro,
     ...contrasenas,
-    pagarOtro,
+    pagarOtro: usarPagarOtro(registro.resultado, [...recargas, aperturas.recargarCheques]),
   };
 }

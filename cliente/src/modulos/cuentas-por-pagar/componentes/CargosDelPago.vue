@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoDeCentavos } from '../composables/dinero';
-import type { EdicionDePago } from '../composables/pagos/edicion-de-pago';
+import { esFormaDeApertura, type EdicionDePago } from '../composables/pagos/edicion-de-pago';
 import { gruposIncluidos, gruposPorAgregar } from '../composables/pagos/grupos-del-pago';
 import { tituloDeDocumento } from '../composables/detalles-de-documento';
 import type { ParaPagar } from '../servicios/tipos-de-pagos';
@@ -23,7 +23,7 @@ const incluidos = computed(() => gruposIncluidos(edicion.value, props.datos));
 const porAgregar = computed(() => gruposPorAgregar(edicion.value, props.datos));
 const sinAutorizar = computed(() =>
   props.datos.noAutorizados.filter(
-    ({ origen }) => edicion.value.forma !== 'cuenta_de_apertura' || origen === 'saldo_inicial',
+    ({ origen }) => !esFormaDeApertura(edicion.value.forma) || origen === 'saldo_inicial',
   ),
 );
 
@@ -46,7 +46,7 @@ const alternarDiferencia = (cargoId: string): void => {
       class="rounded-lg bg-tierra-100 px-3 py-3 text-sm text-tierra-700 dark:bg-tierra-800 dark:text-tierra-200"
     >
       {{
-        edicion.forma === 'cuenta_de_apertura'
+        esFormaDeApertura(edicion.forma)
           ? 'Este proveedor no tiene saldos iniciales autorizados por pagar.'
           : 'Este proveedor no tiene documentos autorizados con saldo en una contraseña vigente.'
       }}
@@ -73,7 +73,7 @@ const alternarDiferencia = (cargoId: string): void => {
           :cargo="cargo"
           :tope="datos.topeDiferencia"
           :error="errores[`monto.${cargo.id}`]"
-          :puede-saldar="puedeSaldar && edicion.forma !== 'cuenta_de_apertura'"
+          :puede-saldar="puedeSaldar && !esFormaDeApertura(edicion.forma)"
           :saldada="edicion.diferencias.includes(cargo.id)"
           @alternar-diferencia="alternarDiferencia(cargo.id)"
         />

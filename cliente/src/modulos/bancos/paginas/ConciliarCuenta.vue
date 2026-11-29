@@ -7,6 +7,7 @@ import AccionesDeConciliacion from '../componentes/conciliaciones/AccionesDeConc
 import ColumnaDelEstadoDeCuenta from '../componentes/conciliaciones/ColumnaDelEstadoDeCuenta.vue';
 import CuadroCuadratico from '../componentes/conciliaciones/CuadroCuadratico.vue';
 import EncabezadoDeConciliacion from '../componentes/conciliaciones/EncabezadoDeConciliacion.vue';
+import AvisosDeLaConciliacion from '../componentes/conciliaciones/AvisosDeLaConciliacion.vue';
 import CandidatosDeConciliacion from '../componentes/conciliaciones/CandidatosDeConciliacion.vue';
 import NotasMarcadasEnConciliacion from '../componentes/conciliaciones/NotasMarcadasEnConciliacion.vue';
 import PartidasDeConciliacion from '../componentes/conciliaciones/PartidasDeConciliacion.vue';
@@ -30,6 +31,7 @@ const { marcados, candidatosConMarca, posfechadosConMarca, alternar } = usarMarc
 const {
   guardando,
   errores: erroresDelGuardado,
+  avisosDeMarcas,
   guardarMarcas,
   guardarSaldo,
   terminar,
@@ -83,6 +85,7 @@ const imprimir = (): void => window.print();
               Guardar marcas
             </button>
           </div>
+          <AvisosDeLaConciliacion :avisos="avisosDeMarcas" />
           <CandidatosDeConciliacion
             :movimientos="candidatosConMarca"
             :posfechados="posfechadosConMarca"

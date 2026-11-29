@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { AvisoDeBancos } from '../composables/movimientos/avisos-de-bancos';
 import type { Movimiento } from './movimientos.api';
 import type { DatosDeDesmarcado } from './notas.api';
 
@@ -103,6 +104,8 @@ export interface Conciliacion {
   previaAlSaldoTranscrito: boolean;
   /** El PDF o foto del estado de cuenta, o `null` si no se ha adjuntado. */
   estadoDeCuenta: EstadoDeCuentaAdjuntado | null;
+  /** Solo al guardar las marcas: avisos que no bloquean (un posfechado de la carga inicial cobrado en el primer período). */
+  avisos?: AvisoDeBancos[];
 }
 
 export interface DatosDeInicioDeConciliacion {

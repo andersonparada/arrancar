@@ -20,7 +20,7 @@ export function puedeRegistrarPago(ficha: FichaDeContrasena, puede: (permiso: st
   const pagables = cargosPagables(ficha);
   const hayInicial = pagables.some(({ origen }) => origen === 'saldo_inicial');
   const formas = [PERMISO_DE_FORMA.cheque, PERMISO_DE_FORMA.nota_ligada];
-  if (hayInicial) formas.push(PERMISO_DE_FORMA.cuenta_de_apertura);
+  if (hayInicial) formas.push(PERMISO_DE_FORMA.cuenta_de_apertura, PERMISO_DE_FORMA.cheque_de_apertura);
   return (
     ficha.estado === 'vigente' && pagables.length > 0 && puede('cuentas-por-pagar.pagos.ver') && formas.some(puede)
   );
