@@ -5305,3 +5305,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nada); así un pago de sábado con el tipo del viernes ya no sale por revisar. Diseño §8.6 ajustado. Pendiente: el cliente
   (MM-D2) debe mostrar la columna de reversión con el método C.
 - **2026-11-29 — MM-D1, corrección en cuentas bancarias con C.** La reversión del no realizado del cierre anterior se calculaba como cero con saldo cero al inicio aunque el costo histórico dejara residuo (se contaba dos veces); ahora se calcula siempre salvo que la cuenta nazca en el mes (con saldo cero el valor al inicio es 0). Prueba de invariantes de fondos B = C con meses en saldo cero.
+- **2026-11-29 — MM-D2 (Multimoneda, cliente): reportes «Diferencial cambiario» y «Operaciones por revisar».** Menú Multimoneda →
+  Reportes, ambos con `multimoneda.diferencial.ver`; el Excel del diferencial con `.exportar`. Diferencial: filtro de mes (campo
+  `month`, nuevo tipo de `CampoTexto`) y moneda (por nombre, «Todas»); cifras (realizado, no realizado, reversión solo con el método C,
+  ganancias, pérdidas y resultado), resultado por naturaleza, tarjetas en celular y tabla desde `xl` y en papel, la sugerencia fiscal
+  bajo cada partida, avisos, tipos de cierre, fuente y leyenda fiscal al pie; imprime con el encabezado común. Ganancia y pérdida llevan
+  texto además del color. Por revisar: rango de fechas (90 días por omisión), tarjetas con tipo usado, vigente, diferencia en quetzales
+  y motivo en palabras; no corrige nada y enlaza a la operación. Lógica pura con pruebas (`filtros-del-diferencial`,
+  `etiquetas-del-diferencial`, `filtros-por-revisar`, `etiquetas-por-revisar`, `cargador-de-consulta`).
