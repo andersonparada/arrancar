@@ -51,6 +51,12 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Por recibir',
     descripcion: 'Compras del Libro de compras que todavía no han entrado a una bodega.',
   },
+  autorizacionesDelLibro: {
+    titulo: 'Autorizaciones del libro',
+    descripcion: 'Las autorizaciones del libro de la empresa.',
+    nuevo: 'Nueva autorización del libro',
+    editar: 'Editar autorización del libro',
+  },
   // generador: ventanas
 } as const;
 

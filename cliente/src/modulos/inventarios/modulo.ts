@@ -1,6 +1,8 @@
-import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Warehouse } from 'lucide-vue-next';
+import { ArrowLeftRight, PackageCheck, PackageSearch, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_INVENTARIOS } from './textos';
+import { ENTRADAS_DE_ADMINISTRACION, RUTAS_DE_ADMINISTRACION } from './administracion-del-modulo';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
 import { Boxes } from 'lucide-vue-next';
@@ -114,17 +116,13 @@ export const moduloInventarios: DefinicionModuloCliente = {
       meta: { permiso: 'inventarios.existencias.ver', titulo: VENTANAS_INVENTARIOS.movimientos.titulo },
     },
     {
-      path: '/inventarios/politica-de-costeo',
-      name: 'inventarios.politica-de-costeo',
-      component: () => import('./paginas/PoliticaDeCosteo.vue'),
-      meta: { permiso: 'inventarios.metodo-de-costeo.ver', titulo: VENTANAS_INVENTARIOS.politicaDeCosteo.titulo },
-    },
-    {
       path: '/inventarios/por-recibir',
       name: 'inventarios.por-recibir',
       component: () => import('./paginas/PorRecibir.vue'),
       meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
     },
+    ...RUTAS_DE_ADMINISTRACION,
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -176,19 +174,14 @@ export const moduloInventarios: DefinicionModuloCliente = {
           permiso: 'inventarios.existencias.ver',
         },
         {
-          titulo: VENTANAS_INVENTARIOS.politicaDeCosteo.titulo,
-          ruta: '/inventarios/politica-de-costeo',
-          icono: Calculator,
-          seccion: 'administracion',
-          permiso: 'inventarios.metodo-de-costeo.ver',
-        },
-        {
           titulo: VENTANAS_INVENTARIOS.porRecibir.titulo,
           ruta: '/inventarios/por-recibir',
           icono: PackageCheck,
           seccion: 'operacion',
           permiso: 'inventarios.recepciones.ver',
         },
+        ...ENTRADAS_DE_ADMINISTRACION,
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },
