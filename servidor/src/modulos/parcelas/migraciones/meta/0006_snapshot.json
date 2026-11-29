@@ -621,6 +621,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "forma_de_renta": {
+          "name": "forma_de_renta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "porcentaje_de_cosecha": {
+          "name": "porcentaje_de_cosecha",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "monto": {
           "name": "monto",
           "type": "numeric(14, 2)",

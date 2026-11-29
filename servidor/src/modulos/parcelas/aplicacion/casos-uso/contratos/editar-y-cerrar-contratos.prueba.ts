@@ -45,6 +45,33 @@ describe('editar un contrato', () => {
     expect(ultimo.cuotas.map((c) => c.moneda)).toContain('USD');
   });
 
+  it('las cuotas conservadas guardan la forma de renta y el porcentaje con que nacieron', async () => {
+    const { casos, base, cuotas } = armado;
+    const enPorcentaje = {
+      formaDeRenta: 'especie_porcentaje' as const,
+      montoPorPeriodo: null,
+      moneda: null,
+      montoIncluyeIva: null,
+      porcentajeDeCosecha: '30',
+      producto: 'maíz',
+      periodicidad: 'anual' as const,
+    };
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base, enPorcentaje));
+    const primera = (await cuotas.todasDelContrato(id))[0];
+    primera?.marcar({ referencia: 'FEL A-1', usuarioId: operador.usuarioId, cuando: new Date() });
+    if (primera) await cuotas.guardar(primera);
+    await casos.editar.ejecutar(operador, { contratoId: id, solicitud: contrato(base) });
+
+    const guardadas = (await cuotas.todasDelContrato(id)).map((cuota) => cuota.instantanea());
+    expect(guardadas[0]).toMatchObject({
+      estado: 'documentada',
+      formaDeRenta: 'especie_porcentaje',
+      porcentajeDeCosecha: '30',
+      producto: 'maíz',
+      monto: null,
+    });
+  });
+
   it('no cambia la localidad ni la clase, ni edita uno terminado', async () => {
     const { casos, base } = armado;
     const { id } = await casos.registrar.ejecutar(operador, contrato(base));

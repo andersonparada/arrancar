@@ -2,6 +2,7 @@ import { date, numeric, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-c
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { EstadoDeCuota } from '../../dominio/cuota-de-renta.js';
+import type { FormaDeRenta } from '../../dominio/datos-de-contrato.js';
 import { llavesEIndicesDeCuota, reglasDeCuota } from './cuotas-de-renta.restricciones.js';
 import { esquemaParcelas } from './esquema.tablas.js';
 
@@ -24,6 +25,9 @@ export const cuotasDeRenta = esquemaParcelas.table(
     /** Lo que cubre la cuota, para el devengo lineal de Contabilidad en las cuotas fijas. */
     periodoDesde: date({ mode: 'string' }).notNull(),
     periodoHasta: date({ mode: 'string' }).notNull(),
+    /** Lo pactado al generarse la cuota. */
+    formaDeRenta: text().$type<FormaDeRenta>().notNull(),
+    porcentajeDeCosecha: numeric({ precision: 5, scale: 2 }),
     monto: numeric({ precision: 14, scale: 2 }),
     /** La moneda, el producto y la unidad que pactaba el contrato al generarse la cuota: no cambian si luego se edita. */
     moneda: text(),

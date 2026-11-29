@@ -4,7 +4,6 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type { CuotaDeLaListaDto, CuotaDeRentaDto, FiltrosDeCuotas } from '../../aplicacion/dto/cuota.dto.js';
 import type { CalendarioPorExtender, ConsultasCuotas } from '../../aplicacion/puertos/cuotas.js';
-import type { FormaDeRenta } from '../../dominio/datos-de-contrato.js';
 import { contratos } from './contratos.tablas.js';
 import { mapeadorDeCuota } from './cuota-de-renta.mapeador.js';
 import { cuotasDeRenta } from './cuotas-de-renta.tablas.js';
@@ -35,9 +34,6 @@ function aDtoDeLista({ cuota, contrato, localidad }: FilaDeLista): CuotaDeLaList
     clase: contrato.clase,
     localidadId: contrato.localidadId,
     localidadNombre: localidad,
-    // Solo un contrato con renta tiene cuotas.
-    formaDeRenta: contrato.formaDeRenta as FormaDeRenta,
-    porcentajeDeCosecha: contrato.porcentajeDeCosecha,
   };
 }
 

@@ -12,6 +12,8 @@ const cuota = () =>
     vencimiento: '2026-01-05',
     periodoDesde: '2026-01-01',
     periodoHasta: '2026-01-31',
+    formaDeRenta: 'dinero',
+    porcentajeDeCosecha: null,
     monto: '1500.00',
     moneda: 'GTQ',
     producto: null,

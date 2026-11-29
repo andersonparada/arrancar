@@ -25,6 +25,7 @@ async function insertar(cambios: Record<string, unknown>): Promise<void> {
     vencimiento: '2090-01-05',
     periodo_desde: '2090-01-01',
     periodo_hasta: '2090-01-31',
+    forma_de_renta: 'dinero',
     monto: '100',
     ...cambios,
   };

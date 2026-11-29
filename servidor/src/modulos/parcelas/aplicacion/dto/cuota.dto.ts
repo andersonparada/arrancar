@@ -9,6 +9,9 @@ export interface CuotaDeRentaDto {
   vencimiento: string;
   periodoDesde: string;
   periodoHasta: string;
+  /** Lo pactado cuando se generó la cuota. */
+  formaDeRenta: FormaDeRenta;
+  porcentajeDeCosecha: string | null;
   monto: string | null;
   /** Lo pactado cuando se generó la cuota, no lo que diga hoy el contrato. */
   moneda: string | null;
@@ -30,8 +33,6 @@ export interface CuotaDeLaListaDto extends CuotaDeRentaDto {
   clase: ClaseDeContrato;
   localidadId: string;
   localidadNombre: string;
-  formaDeRenta: FormaDeRenta;
-  porcentajeDeCosecha: string | null;
 }
 
 /** Los filtros de la lista de rentas. */

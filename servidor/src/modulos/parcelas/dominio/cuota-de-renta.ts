@@ -3,6 +3,7 @@ import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { CuotaPrevista } from './calendario-de-renta.js';
 import type { Contrato } from './contrato.js';
 import { CuotaNoDocumentada, CuotaNoPendiente } from './errores-de-cuota.js';
+import type { FormaDeRenta } from './datos-de-contrato.js';
 import { textoObligatorio, textoOpcional } from './reglas-de-parcela.js';
 
 export type CuotaDeRentaId = Identificador<'CuotaDeRenta'>;
@@ -17,6 +18,9 @@ export interface PropiedadesDeCuota {
   vencimiento: string;
   periodoDesde: string;
   periodoHasta: string;
+  /** La forma de renta y el porcentaje de la cosecha pactados al generarse la cuota. */
+  formaDeRenta: FormaDeRenta;
+  porcentajeDeCosecha: string | null;
   /** Dinero como texto con dos decimales; nulo si la renta no es en dinero. */
   monto: string | null;
   /** La moneda del monto; nula si la renta no es en dinero. */
@@ -57,6 +61,9 @@ export class CuotaDeRenta extends Entidad<CuotaDeRentaId> {
       id: Identificador.nuevo(),
       empresaId,
       contratoId: contrato.id,
+      // Solo un contrato con renta tiene cuotas.
+      formaDeRenta: formaDeRenta as FormaDeRenta,
+      porcentajeDeCosecha: formaDeRenta === 'especie_porcentaje' ? pactado.porcentajeDeCosecha : null,
       monto: formaDeRenta === 'dinero' ? montoPorPeriodo : null,
       moneda: formaDeRenta === 'dinero' ? pactado.moneda : null,
       producto: formaDeRenta === 'dinero' ? null : pactado.producto,
