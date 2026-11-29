@@ -23,7 +23,11 @@ export interface HechoPorAnotar {
 
 /** La bandeja de hechos de la empresa. La llave `(empresa, evento)` hace idempotente el procesamiento. */
 export interface RepositorioDeHechos {
-  buscar(eventoId: string): Promise<HechoGuardado | null>;
+  /**
+   * Busca el hecho de un evento tras tomar un candado de la transacción sobre ese evento: dos reprocesos a la vez no
+   * lo contabilizan dos veces (el segundo espera, y al leer ya ve el estado que dejó el primero).
+   */
+  buscarBloqueando(eventoId: string): Promise<HechoGuardado | null>;
   /** Anota el hecho; si ya existía (un reproceso), lo actualiza y suma un intento. */
   anotar(hecho: HechoPorAnotar): Promise<void>;
   /** Cambia el estado de un hecho ya anotado en esta misma pasada (no suma intentos). */

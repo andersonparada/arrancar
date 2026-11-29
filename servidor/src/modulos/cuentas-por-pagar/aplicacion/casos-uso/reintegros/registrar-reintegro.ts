@@ -75,7 +75,7 @@ export class RegistrarReintegro {
     const avisos = movimiento ? movimiento.avisos.map(({ mensaje }) => mensaje) : [AVISO_DE_REINTEGRO_EN_EFECTIVO];
     return {
       dto: await this.lector.leer(reintegro, avisos),
-      eventos: [this.evento(operador, reintegro, notas)],
+      eventos: [this.evento(operador, reintegro, { notas, cuentaBancariaId: movimiento?.cuentaBancariaId ?? null })],
     };
   }
 
@@ -137,7 +137,11 @@ export class RegistrarReintegro {
     return (await reintegros.buscar(datos.reintegroId))!;
   }
 
-  private evento(operador: Operador, reintegro: Reintegro, notas: readonly NotaRevisada[]): EventoDominio {
+  private evento(
+    operador: Operador,
+    reintegro: Reintegro,
+    { notas, cuentaBancariaId }: { notas: readonly NotaRevisada[]; cuentaBancariaId: string | null },
+  ): EventoDominio {
     return new ReintegroRegistrado({
       empresaId: operador.empresaId,
       reintegroId: reintegro.id,
@@ -147,6 +151,7 @@ export class RegistrarReintegro {
       fecha: reintegro.fecha,
       montoCentavos: reintegro.montoCentavos,
       movimientoId: reintegro.movimientoId,
+      cuentaBancariaId,
       efecto: efectoDelReintegro(reintegro),
       notas: notas.map(({ notaId, montoCentavos, deActivoFijo }) => ({
         documentoId: notaId,

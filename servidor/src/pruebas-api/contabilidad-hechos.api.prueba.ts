@@ -137,6 +137,22 @@ describe('cuando falta un enlace', () => {
   });
 });
 
+describe('dos reprocesos a la vez', () => {
+  it('contabilizan el hecho una sola vez', async () => {
+    const [enlaceDelIva] = await consultar<{ id: string }>(
+      `select id from contabilidad.enlaces where empresa_id = $1 and rol = 'iva_credito_fiscal'`,
+      [escenario.cuenta.empresaId],
+    );
+    await propietario().delete(`/api/contabilidad/enlaces/${enlaceDelIva!.id}`);
+    const id = await documentos.registrar();
+    await enlazar('iva_credito_fiscal', escenario.cuentas.iva);
+
+    await Promise.all([1, 2, 3].map(() => propietario().post(`${RUTA_DE_HECHOS}/reprocesar`, {})));
+
+    expect(await partidasDe(id)).toHaveLength(1);
+  });
+});
+
 describe('permisos y aislamiento', () => {
   it('ver y reprocesar piden su permiso', async () => {
     const lector = await crearUsuarioConPermisos(entorno, escenario.cuenta, {

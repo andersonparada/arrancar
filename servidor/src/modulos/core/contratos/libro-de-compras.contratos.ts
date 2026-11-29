@@ -214,7 +214,7 @@ export interface RetencionDeDocumentoRegistrado {
   fecha: string;
 }
 
-/** La factura que corrige una nota: la del libro o la del sistema anterior, con su fecha de efecto. */
+/** La factura que corrige una nota: la del libro o la del sistema anterior. `fechaDeEfecto` es su emisión real (puede ser anterior al inicio). */
 export interface DocumentoAfectadoDeNota {
   documentoId: string | null;
   fechaDeEfecto: string;

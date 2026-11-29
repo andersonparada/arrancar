@@ -74,7 +74,14 @@ export class ReglaDeRetiroLiquidado implements ReglaDeHecho {
         glosa: glosaDe(`Liquidación del retiro de efectivo ${datos.numero}`),
         origen: { modulo: RECURSO_DE_LIQUIDACIONES, documentoId: datos.retiroId },
         lineas: [
-          { rol: 'cuenta_bancaria', debe: monto, haber: 0 },
+          {
+            rol: 'cuenta_bancaria',
+            ...(datos.cuentaBancariaId
+              ? { llave: datos.cuentaBancariaId, cuentaBancariaId: datos.cuentaBancariaId }
+              : {}),
+            debe: monto,
+            haber: 0,
+          },
           { rol: 'efectivo_para_pagos', debe: 0, haber: monto },
         ],
       },

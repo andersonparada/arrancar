@@ -20,15 +20,13 @@ export function fechaDeEfectoDe(fechaEmision: string, fechaDeInicio: string | nu
   return fechaDeInicio !== null && fechaEmision < fechaDeInicio ? fechaDeInicio : fechaEmision;
 }
 
+/** La emisión real de la factura afectada, sin subirla a la fecha de inicio: así se sabe que es de antes del inicio (E-2). */
 function afectadoPor(
   documento: DocumentoDeCompra,
-  { fechaDeInicio, emisionDeLaFacturaAfectada }: ContextoDelEventoDeRegistro,
+  { emisionDeLaFacturaAfectada }: ContextoDelEventoDeRegistro,
 ): DocumentoAfectadoDeNota | null {
   if (emisionDeLaFacturaAfectada === null) return null;
-  return {
-    documentoId: documento.documentoAfectadoId,
-    fechaDeEfecto: fechaDeEfectoDe(emisionDeLaFacturaAfectada, fechaDeInicio),
-  };
+  return { documentoId: documento.documentoAfectadoId, fechaDeEfecto: emisionDeLaFacturaAfectada };
 }
 
 const lineasDelEvento = (documento: DocumentoDeCompra): LineaDeDocumentoRegistrado[] =>

@@ -58,7 +58,7 @@ export class ProcesadorDeEvento {
   ): Promise<EstadoDeHecho | null> {
     const regla = this.dependencias.catalogo.de(evento.nombre);
     if (!regla) return null;
-    const previo = await this.dependencias.hechos.buscar(evento.id);
+    const previo = await this.dependencias.hechos.buscarBloqueando(evento.id);
     if (previo && !(opciones.reproceso && ['pendiente', 'con_error'].includes(previo.estado))) return previo.estado;
     const plan = this.planear(regla, evento, opciones.contexto);
     if ('estado' in plan) return this.anotar(plan);

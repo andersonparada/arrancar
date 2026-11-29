@@ -5314,3 +5314,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   §3.2/§3.6 sobre lo anterior al inicio (se siguió §3.2; decidir al programar CT-6). La lista de partidas acepta
   `origenDocumentoId`. Pruebas: reglas, casos de uso con dobles, API de punta a punta (registrar, eliminar, anular, veto,
   falta de enlace y reproceso, pagos, aislamiento, permisos) y medición de R-3: 5,000 documentos del libro en una sola transacción, ≈ 130 s (26 ms cada uno). Detalle en §5.7 del diseño.
+  Correcciones de la revisión: E-2 con la emisión real de la factura anterior al inicio; candado por evento contra dos reprocesos
+  a la vez; `cuentaBancariaId` en `retiro_liquidado` y `reintegro_registrado`; y anotado en §5.7 el pendiente de la categoría del
+  proveedor (la llave sale de la categoría al contabilizar, decidir con el arquitecto y el contador).

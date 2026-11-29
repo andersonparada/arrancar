@@ -144,6 +144,7 @@ export class LiquidarRetiro {
       devueltoCentavos: liquidado.devueltoCentavos,
       faltanteCentavos: liquidado.faltanteCentavos,
       movimientoDeDevolucionId: liquidado.movimientoDeDevolucionId,
+      cuentaBancariaId: deposito?.cuentaBancariaId ?? null,
     });
     return { dto: await this.lector.leer(operador, liquidado, avisos), evento };
   }

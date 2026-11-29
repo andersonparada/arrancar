@@ -132,12 +132,13 @@ describe('ajustes y reintegros', () => {
           forma: 'deposito',
           fecha: '2026-05-21',
           montoCentavos: 8_000,
+          cuentaBancariaId: efecto === 'banco' ? 'banco-2' : null,
           efecto,
         }),
       );
 
     expect(lineasDe(reintegro('banco'))).toMatchObject([
-      { rol: 'cuenta_bancaria', debe: 8_000 },
+      { rol: 'cuenta_bancaria', llave: 'banco-2', cuentaBancariaId: 'banco-2', debe: 8_000 },
       { rol: 'proveedores', haber: 8_000 },
     ]);
     expect(lineasDe(reintegro('efectivo'))[0]).toMatchObject({ rol: 'caja_chica' });
@@ -177,12 +178,18 @@ describe('retiros de efectivo y documentos por pagar', () => {
 
   it('liquidar lo devuelto lo regresa al banco; con faltante queda a la espera del destino (CT-0d)', () => {
     const regla = new ReglaDeRetiroLiquidado();
-    const liquidacion = { retiroId: 'ret-1', numero: 3, fecha: '2026-05-30', devueltoCentavos: 5_000 };
+    const liquidacion = {
+      retiroId: 'ret-1',
+      numero: 3,
+      fecha: '2026-05-30',
+      devueltoCentavos: 5_000,
+      cuentaBancariaId: 'banco-2',
+    };
 
     expect(
       lineasDe(regla.planear(evento('cuentas-por-pagar.retiro_liquidado', { ...liquidacion, faltanteCentavos: 0 }))),
     ).toMatchObject([
-      { rol: 'cuenta_bancaria', debe: 5_000 },
+      { rol: 'cuenta_bancaria', llave: 'banco-2', cuentaBancariaId: 'banco-2', debe: 5_000 },
       { rol: 'efectivo_para_pagos', haber: 5_000 },
     ]);
     expect(() =>

@@ -1,14 +1,30 @@
 import '../../../../core/contratos/cuentas-por-pagar.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
-import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
+import {
+  datosDelEvento,
+  type EventoParaRegla,
+  type LineaPlanificada,
+  type PlanDeHecho,
+  type ReglaDeHecho,
+} from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
 
 export const RECURSO_DE_REINTEGROS = 'cuentas-por-pagar.reintegros';
 
+type DatosDelReintegro = EventosDominio['cuentas-por-pagar.reintegro_registrado'];
+
+/** El cobro entra al banco del depósito (con su llave y auxiliar) o, en efectivo, a la caja chica. */
+function lineaDelCobro(datos: DatosDelReintegro): LineaPlanificada {
+  const { montoCentavos: debe, cuentaBancariaId } = datos;
+  if (datos.efecto !== 'banco') return { rol: 'caja_chica', debe, haber: 0 };
+  if (!cuentaBancariaId) return { rol: 'cuenta_bancaria', debe, haber: 0 };
+  return { rol: 'cuenta_bancaria', llave: cuentaBancariaId, cuentaBancariaId, debe, haber: 0 };
+}
+
 /**
  * El proveedor devolvió saldo a favor de sus notas (un cobro): entra al banco (o, en efectivo, a la caja chica) y baja
- * el saldo a favor que la empresa tenía en Proveedores. El evento no trae la cuenta bancaria del depósito: la línea usa
- * el enlace general de `cuenta_bancaria` (revisar con el primer cliente).
+ * el saldo a favor que la empresa tenía en Proveedores. El depósito va a la cuenta bancaria del evento
+ * (un evento viejo sin ella usa el enlace general de `cuenta_bancaria`).
  */
 export class ReglaDeReintegroRegistrado implements ReglaDeHecho {
   readonly nombres = ['cuentas-por-pagar.reintegro_registrado'] as const;
@@ -23,10 +39,7 @@ export class ReglaDeReintegroRegistrado implements ReglaDeHecho {
         fechaDelHecho: datos.fecha,
         glosa: glosaDe(`Reintegro ${datos.numero} del proveedor (${datos.forma})`),
         origen: { modulo: RECURSO_DE_REINTEGROS, documentoId: datos.reintegroId },
-        lineas: [
-          { rol: datos.efecto === 'banco' ? 'cuenta_bancaria' : 'caja_chica', debe: monto, haber: 0 },
-          { rol: 'proveedores', proveedorId: datos.proveedorId, debe: 0, haber: monto },
-        ],
+        lineas: [lineaDelCobro(datos), { rol: 'proveedores', proveedorId: datos.proveedorId, debe: 0, haber: monto }],
       },
     };
   }

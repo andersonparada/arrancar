@@ -19,7 +19,7 @@ import type { PartidasEnMemoria, PeriodosEnMemoria } from './dobles-de-partidas.
 export class HechosEnMemoria implements RepositorioDeHechos {
   readonly guardados = new Map<string, HechoPorAnotar & { intentos: number }>();
 
-  async buscar(eventoId: string): Promise<HechoGuardado | null> {
+  async buscarBloqueando(eventoId: string): Promise<HechoGuardado | null> {
     const hecho = this.guardados.get(eventoId);
     return hecho ? { eventoId, estado: hecho.estado, intentos: hecho.intentos } : null;
   }

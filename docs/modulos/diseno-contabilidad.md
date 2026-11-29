@@ -767,13 +767,23 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
 - **Antes del inicio** (contradicción del diseño, §3.2 contra §3.6): se siguió §3.2: con fecha del hecho anterior al inicio el
   hecho queda `anterior_al_inicio` y no lleva partida. §3.6 dice que lo registrado tarde con fecha anterior se contabiliza con
   fecha = inicio. **Pendiente de decidir con el contador al programar CT-6** (la apertura sabe qué ya estaba en los saldos).
+- **Procesar a la vez**: `buscarBloqueando` toma un `pg_advisory_xact_lock` por empresa y evento antes de leer el hecho, así
+  dos reprocesos simultáneos no duplican la partida (el segundo ve el estado que dejó el primero).
+- **E-2 y facturas anteriores al inicio**: `documentoAfectado.fechaDeEfecto` es la emisión real de la factura afectada, sin
+  subirla a la fecha de inicio; así la nota sobre una factura del sistema anterior va a `otros_ingresos`.
+- **Pendiente (decidir con el arquitecto y el contador): categoría del proveedor.** La llave de `proveedores` sale de la
+  categoría que el proveedor tiene en Terceros **al contabilizar**, no de la del momento del hecho. Si el proveedor cambia de
+  categoría (p. ej. local 2101 a exterior 2102) entre su factura y su pago, la factura abona 2101 y el pago carga 2102: Cuentas
+  por pagar dice que debe 0 pero cada cuenta queda con un saldo; un reproceso viejo también toma la categoría nueva. Además,
+  «una sola categoría» deja de ser cierta para `pago_reaplicado`. Opciones: que el evento lleve la categoría del momento, o
+  que el cambio de categoría produzca una reclasificación. No se resolvió en CT-4.
 - **Proveedores**: la línea lleva el tercero del proveedor y su categoría es la llave del enlace (sin enlace propio, el
   general). El evento trae el id del **proveedor de Terceros** (`terceros.proveedores`), no el del tercero.
 - **Lo que quedó fuera de CT-4** (pendiente, anotado): (1) `retiro_liquidado` con faltante y `retiro_reabierto` con faltante
   necesitan `destinoDelFaltante`, que es de CT-0d (migración de Cuentas por pagar y selector del cliente): la regla ya existe
   y un retiro liquidado con faltante queda `con_error: destino_del_faltante_desconocido` hasta entonces; (2)
-  `reintegro_registrado` no trae la cuenta bancaria del depósito: la línea usa el enlace general de `cuenta_bancaria` (revisar
-  con el primer cliente o agregar `cuentaBancariaId` al evento); (3) si un evento de alta queda con error y su anulación
+  `reintegro_registrado` (y `retiro_liquidado`) ya traen `cuentaBancariaId` del depósito y la línea la usa como llave y
+  auxiliar (resuelto después de la revisión); (3) si un evento de alta queda con error y su anulación
   llega antes de reprocesarlo, la anulación queda `sin_partida` y el reproceso del alta contabiliza un documento ya
   anulado: al volver a procesar un alta hay que mirar si el origen tiene una baja posterior (a resolver con el cierre, CT-7);
   (4) `documento_registrado` v2 omite `retencionId` y `constanciaNumero` (la constancia nace después y nadie los usa aquí).

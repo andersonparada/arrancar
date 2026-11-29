@@ -14,8 +14,12 @@ import { hechos } from './hechos.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): solo se ven y se escriben los hechos de la empresa activa. */
 export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
-  async buscar(eventoId: string): Promise<HechoGuardado | null> {
-    const [fila] = await transaccionEnCurso()
+  async buscarBloqueando(eventoId: string): Promise<HechoGuardado | null> {
+    const tx = transaccionEnCurso();
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`contabilidad.hecho:${contextoEnCurso().empresaId}:${eventoId}`}, 0))`,
+    );
+    const [fila] = await tx
       .select({ eventoId: hechos.eventoId, estado: hechos.estado, intentos: hechos.intentos })
       .from(hechos)
       .where(eq(hechos.eventoId, eventoId));
