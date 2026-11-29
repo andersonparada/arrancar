@@ -5295,3 +5295,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`montoSinNotas`, compartido con el ajuste a mano); el ajuste por notas **no toca** una retención de un período ya
   declarado (queda como se declaró y sale el aviso «rectifique su declaración»). Pendiente: confirmar con
   `contador-guatemala` si con el control encendido debe rechazarse en vez de avisar.
+- **2026-11-29 — LV-3, tercera revisión.** El IVA de un agente sin constancia ya no se bloquea por el mes de la factura
+  (solo es con el que nace; se aplica en el mes de la constancia): ajustar, anular, cambiar período, informar y el
+  ajuste por notas lo dejan pasar (`periodoQueBloquea`); ISR, factura especial y las que ya tienen constancia siguen
+  bloqueadas. `AjustarRetencion` bloquea la factura antes que la retención y `delDocumento(…, true)` bloquea por id,
+  como `RegistrarConstancia` (sin interbloqueos). El ajuste por notas conserva `monto_propuesto` y guarda el motivo
+  manual detrás del de las notas (`motivo-del-ajuste-por-notas.ts`) para devolverlo al quitarlas.
