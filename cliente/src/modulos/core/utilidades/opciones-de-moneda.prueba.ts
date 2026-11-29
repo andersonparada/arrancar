@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Moneda } from '../servicios/monedas.api';
-import { monedasElegibles, opcionesDeMoneda, simboloDeMoneda } from './opciones-de-moneda';
+import { monedasConSerie, monedasElegibles, opcionesDeMoneda, simboloDeMoneda } from './opciones-de-moneda';
 
 const moneda = (codigo: string, nombre: string, activa = true): Moneda => ({
   codigo,
@@ -46,5 +46,21 @@ describe('simboloDeMoneda', () => {
   it('usa el del catálogo o el código', () => {
     expect(simboloDeMoneda(catalogo, 'USD')).toBe('$');
     expect(simboloDeMoneda(catalogo, 'JPY')).toBe('JPY');
+  });
+});
+
+describe('monedasConSerie', () => {
+  const conSerie = (codigo: string, activa: boolean, tieneSerieDelBanguat: boolean): Moneda => ({
+    ...moneda(codigo, codigo, activa),
+    tieneSerieDelBanguat,
+  });
+  it('ofrece las activas y las inactivas con serie, sin el quetzal', () => {
+    const catalogo = [
+      conSerie('GTQ', true, false),
+      conSerie('USD', true, true),
+      conSerie('EUR', false, true),
+      conSerie('MXN', false, false),
+    ];
+    expect(monedasConSerie(catalogo).map((m) => m.codigo)).toEqual(['EUR', 'USD']);
   });
 });

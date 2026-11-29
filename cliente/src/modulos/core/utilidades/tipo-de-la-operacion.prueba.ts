@@ -5,6 +5,7 @@ import {
   diferenciaConLaReferencia,
   requiereConfirmacion,
   textoDelTipo,
+  tipoEscritoTrasLaConsulta,
   type TipoVigenteDeLaOperacion,
 } from './tipo-de-la-operacion';
 
@@ -62,5 +63,21 @@ describe('diferenciaConLaReferencia', () => {
   it('sin tipo válido no calcula', () => {
     expect(diferenciaConLaReferencia('', '7.5')).toBeNull();
     expect(diferenciaConLaReferencia('7.5', null)).toBeNull();
+  });
+});
+
+describe('tipoEscritoTrasLaConsulta', () => {
+  it('llena con la referencia si el campo está vacío', () => {
+    expect(tipoEscritoTrasLaConsulta('', null, '7.64489')).toBe('7.64489');
+  });
+  it('sigue a la referencia si nadie tocó el campo', () => {
+    expect(tipoEscritoTrasLaConsulta('7.64489', '7.64489', '7.65000')).toBe('7.65000');
+  });
+  it('respeta el tipo que escribió el operador o que ya traía guardado', () => {
+    expect(tipoEscritoTrasLaConsulta('7.70', '7.64489', '7.65000')).toBe('7.70');
+    expect(tipoEscritoTrasLaConsulta('7.70', null, '7.65000')).toBe('7.70');
+  });
+  it('sin referencia nueva no cambia nada', () => {
+    expect(tipoEscritoTrasLaConsulta('7.70', null, null)).toBe('7.70');
   });
 });

@@ -9,6 +9,7 @@ import {
   diferenciaConLaReferencia,
   requiereConfirmacion,
   textoDelTipo,
+  tipoEscritoTrasLaConsulta,
   type TipoVigenteDeLaOperacion,
 } from '../utilidades/tipo-de-la-operacion';
 import CampoTexto from './CampoTexto.vue';
@@ -36,9 +37,13 @@ const diferencia = computed(() =>
   props.acordado ? diferenciaConLaReferencia(tipoEscrito.value, tipo.value?.referencia ?? null) : null,
 );
 
+let referenciaAnterior: string | null = null;
 watch(tipo, (nuevo) => {
   confirmado.value = false;
-  if (props.acordado && nuevo?.referencia) tipoEscrito.value = formatearTipoDeCambio(nuevo.referencia);
+  if (props.acordado) {
+    tipoEscrito.value = tipoEscritoTrasLaConsulta(tipoEscrito.value, referenciaAnterior, nuevo?.referencia ?? null);
+    referenciaAnterior = nuevo?.referencia ?? referenciaAnterior;
+  }
   emit('resuelto', nuevo?.utilizable ? nuevo : null);
 });
 </script>

@@ -7,7 +7,6 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
-import { usarMonedas } from '@/modulos/core/almacenes/monedas';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearFecha, formatearTexto } from '@/modulos/core/utilidades/formato';
 import FiltrosDeTiposDeCambio from '../componentes/tipos-de-cambio/FiltrosDeTiposDeCambio.vue';
@@ -20,13 +19,10 @@ import { VENTANAS_MULTIMONEDA } from '../textos';
 const PERMISOS_DE_INTERCAMBIO = { exportar: 'multimoneda.tipos-de-cambio.exportar' };
 const ventana = VENTANAS_MULTIMONEDA.tiposDeCambio;
 const sesion = usarSesion();
-const monedas = usarMonedas();
-const { filtros, reporte, cargando, errorDelRango } = usarReporteDeTipos();
+const { filtros, reporte, cargando, errorDelRango, opciones, errorDelCatalogo, errorDeConsulta, reintentar } =
+  usarReporteDeTipos();
 const intercambio = usarIntercambio(apiReporteDeTiposDeCambio.intercambio, async () => {});
 
-const opciones = computed(() =>
-  monedas.disponibles.map((m) => ({ valor: m.codigo, texto: `${m.nombre} (${m.codigo})` })),
-);
 const periodo = computed(() => `${formatearFecha(filtros.desde)} — ${formatearFecha(filtros.hasta)}`);
 const hayFilas = computed(() => !!reporte.value?.filas.length);
 
@@ -54,10 +50,14 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
     </TarjetaBase>
 
     <p v-if="cargando" class="text-sm text-tierra-500 print:hidden">Cargando…</p>
+    <div v-else-if="errorDelCatalogo || errorDeConsulta" class="space-y-2 print:hidden" role="alert">
+      <p class="text-sm text-red-700 dark:text-red-400">{{ errorDelCatalogo || errorDeConsulta }}</p>
+      <BotonBase variante="secundario" @click="reintentar">Reintentar</BotonBase>
+    </div>
     <EstadoVacio
       v-else-if="!opciones.length"
       :icono="Coins"
-      titulo="No hay monedas extranjeras activas"
+      titulo="No hay monedas extranjeras con tipos de cambio"
       descripcion="Soporte debe activar al menos una moneda para que aparezcan sus tipos de cambio."
     />
     <EstadoVacio

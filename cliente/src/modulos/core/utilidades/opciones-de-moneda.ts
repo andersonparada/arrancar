@@ -33,3 +33,9 @@ export function opcionesDeMoneda(
 /** El símbolo de una moneda según el catálogo; si no está, su código. */
 export const simboloDeMoneda = (catalogo: Moneda[], codigo: string): string =>
   catalogo.find((moneda) => moneda.codigo === codigo)?.simbolo ?? codigo;
+
+/** Las monedas que el reporte de tipos puede consultar: las activas y las inactivas con serie del Banguat, sin el quetzal. */
+export const monedasConSerie = (catalogo: Moneda[]): Moneda[] =>
+  catalogo
+    .filter((m) => m.codigo !== MONEDA_BASE && (m.activa || m.tieneSerieDelBanguat))
+    .sort((a, b) => normalizarTexto(a.nombre).localeCompare(normalizarTexto(b.nombre), 'es'));

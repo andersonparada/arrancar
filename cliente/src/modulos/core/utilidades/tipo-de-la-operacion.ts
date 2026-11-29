@@ -50,3 +50,14 @@ export function diferenciaConLaReferencia(escrito: string, referencia: string | 
   const porcentaje = Math.round(Number(centesimas) / 10) / 10;
   return `${porcentaje > 0 ? '+' : ''}${porcentaje.toFixed(1)} %`;
 }
+
+/**
+ * Qué queda escrito en «tipo acordado» cuando llega un tipo de referencia: la referencia nueva solo si el campo está
+ * vacío o todavía tiene la referencia anterior (nadie lo tocó); un tipo que el operador escribió, o que el
+ * formulario trajo guardado, se respeta.
+ */
+export function tipoEscritoTrasLaConsulta(escrito: string, anterior: string | null, nueva: string | null): string {
+  if (!nueva) return escrito;
+  const sinTocar = !escrito.trim() || (anterior !== null && escrito === formatearTipoDeCambio(anterior));
+  return sinTocar ? formatearTipoDeCambio(nueva) : escrito;
+}
