@@ -942,6 +942,9 @@ Como `caja_chica.arqueos`: `turno_id`, **`caja_id`** (S-15), `clase in ('parcial
 
 ### 9.8 `ventas`
 
+_Con §25.17: `autorizacion_externa`, `autorizacion_fel`, `serie_dte`, `numero_dte`, `fecha_dte` y `documento_de_libro_id` salen de esta tabla; los
+reemplaza `certificacion_id` hacia `certificaciones_fel`._
+
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
 | `id` | uuid | no | PK; `ventas_id_empresa_unico`; único `(id, caja_id, empresa_id)` |
@@ -1012,6 +1015,9 @@ mixto o anticipo), `vigente`. Índices `(venta_id)`, `(turno_id, medio_id) where
 
 `regularizaciones`: `numero`, `anio_de_numero`, `caja_id` (FK compuesta, no nula), `forma_id` (la formal), `fecha`, `documento_de_libro_id` (FK compuesta, **único**), `total`, `autorizacion_fel`, anulación completa.
 `regularizacion_ventas`: `regularizacion_id`, `venta_id`, `caja_id`, `monto`; único parcial `(venta_id) where vigente`. Check en dominio: `Σ monto = total`.
+
+_Con §25.17, `dte_de_ventas` **no se crea**: la reemplaza `certificaciones_fel`, y `regularizaciones` cambia `autorizacion_fel` y
+`documento_de_libro_id` por `certificacion_id`._
 
 **`dte_de_ventas` (CV-2, S-14)**: un solo lugar para que una autorización no se use dos veces entre ventas, regularizaciones y libro.
 
@@ -1355,6 +1361,9 @@ Diferencias a la vista: montos que no coinciden, DTE externo que no aparece en e
 ## 16. Integración futura con FEL
 
 ### 16.1 Puerto (Strategy + Adapter)
+
+_Con §25.17.7, la respuesta de `emitir` y de `anular` se guarda en `cuentas_por_cobrar.certificaciones_fel`; `facturacion-fel` no escribe en este
+esquema._
 
 El módulo `facturacion-fel` (diseño aparte) registra un adaptador por certificador. Ventas conoce solo órdenes del mediador; **ningún nombre de certificador aparece en Ventas**:
 
@@ -2680,3 +2689,1040 @@ Orden sugerido de commits: VYC-S0 → VYC-0B → VYC-0L → VYC-E1 → VYC-E2 �
 | V-L2 | Si `devuelto_caja` desde la caja directa rebaja «Valores por depositar», o si hace falta una clase `devuelto_valores_por_depositar` | VYC-0L |
 | V-L3 | Al anular un documento con retención recibida: si la anulación de la liquidación descuenta la retención, o si la retención se anula aparte y la liquidación va por el total | VYC-0L |
 | V-L4 | Cuentas contra las que van `en_especie` y `sin_contraprestacion` (roles contables para VCJ-12) | VCJ-12 |
+
+## 25. Numeración por resoluciones y serie FEL al certificar (2026-11-29)
+
+_Pedido del usuario (2026-11-25): «sobre las series y números, sería bueno que se hicieran digamos resoluciones pero solo cuando no son facturas
+FEL; si son FEL no mostrarlas hasta que se certifique se podrá ver». Aclaración del mismo día: «ojo, la verdad no debería tener rango ni vigencia,
+solo es para control»._
+
+Base fiscal: el dictamen de `contador-guatemala` del 2026-11-25, **«correcto con ajustes»**, que manda en lo fiscal. Esta sección manda sobre §3,
+§4.6, §6.3, §9.3, §9.8, §12, §14 y §15 donde se contradigan, y respeta §24 (clave `cuentas-por-cobrar`, esquema `cuentas_por_cobrar`, funciones por
+empresa, caja directa). **Ninguna tabla de Ventas y cobros existe todavía** (VYC-E1 no empezó; verificado contra `integracion` `e13e045c`). Por eso
+nada de esto convierte datos ni reescribe migraciones. La única migración nueva es una `--custom` pequeña de core (§25.11).
+
+### 25.0 La propuesta en una página
+
+- **Documentos sin FEL** (ventas de control, recibos de pago y recibos de cobro): se numeran con una **numeración de control**. El nombre visible
+  depende de NC-P1: el contador desaconseja «resolución», porque en Guatemala es el acto con que la SAT autoriza documentos. Cada numeración tiene
+  **prefijo, correlativo, a qué documento o forma aplica, la caja (opcional) y si está activa**. **No tiene rango del/al, vigencia ni avisos de
+  agotamiento o vencimiento**, como pidió el usuario. No es una resolución de la SAT y no debe parecerlo.
+- El correlativo sigue en **`core.correlativos`** (sin huecos, con bloqueo de fila hasta el fin de la transacción). Su clave es
+  `cuentas-por-cobrar.numeraciones.<id>`: una por numeración, no por forma. Desde NUM-0 la base impide borrar o bajar un correlativo (§25.11).
+- **Documentos FEL:** no llevan serie ni número propios. Hasta que el certificador los asigne (o se transcriban, mientras no exista
+  `facturacion-fel`), la venta se ve como **«Pendiente de certificar»** con su **«Ref. interna»**. Los datos del DTE viven en una **tabla propia,
+  `certificaciones_fel`** (§25.17, pedido del usuario del 2026-11-29); la venta solo apunta a su certificación, y **la base impide** que una venta
+  certificada no la tenga o que una pendiente la tenga. Arrancar **no genera** una representación gráfica de un DTE.
+- **Libro de ventas no cambia:** las ventas de control nunca entran en él. Los documentos de papel siguen siendo facturas que la SAT autorizó: se
+  escriben a mano y Arrancar no los imprime (§25.8).
+- **Las salvaguardas del contador se mantienen:** leyenda fija, prohibición de imprimir la palabra «serie», `motivo_de_control` y el reporte de
+  ventas de control que no se apaga (§3.8, §4.6). Se agregan dos: el rechazo de prefijos que imiten documentos de la SAT y el **reporte de
+  continuidad**.
+
+### 25.1 Qué se numera con una numeración de control y qué no
+
+| Documento | Numeración | Clave en `core.correlativos` | Antes |
+|---|---|---|---|
+| Venta de control (comprobante, nota de venta, ticket, comprobante de pedido) | **De control**, por forma (y, si se quiere, por caja) | `cuentas-por-cobrar.numeraciones.<id>` | `ventas-y-caja.formas.<id>` |
+| Recibo de pago (abono a comprobantes de control, §6.3) | **De control** | `cuentas-por-cobrar.numeraciones.<id>` | `cuentas-por-cobrar.recibos-de-pago` |
+| Recibo de cobro (abono a documentos fiscales, VC-P12) | **De control**: el recibo no es documento tributario | `cuentas-por-cobrar.numeraciones.<id>` | `cuentas-por-cobrar.cobros` |
+| Venta formal (FEL) | **Ninguna**: solo una referencia interna (NC-P7) | `cuentas-por-cobrar.ventas-formales` | El correlativo de su forma |
+| Cobros `saldo_inicial` y `cuenta_de_apertura` (no se entregan a nadie) | Ninguna | `cuentas-por-cobrar.cobros-internos` | `cuentas-por-cobrar.cobros` |
+| Turnos, movimientos de caja, arqueos, regularizaciones, devoluciones, castigos | Ninguna: son registros internos y no tienen pantalla de numeración (NC-P5) | Las suyas | Sin cambio |
+
+**[decisión del arquitecto]** Solo llevan numeración de control los documentos **que se entregan a un tercero**. Los internos no la necesitan, y
+sumarlos llenaría la pantalla de filas que nadie va a configurar.
+
+### 25.2 Tabla `cuentas_por_cobrar.numeraciones_de_control`
+
+Como toda tabla de §9, lleva `empresa_id` (FK a `core.empresas`, on delete cascade), `politicaPorEmpresa()`, `...marcasDeTiempo` y `...autoria`.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `id` | uuid | no | PK. Únicos `(id, empresa_id)`, `(id, empresa_id, forma_id)` y `(id, empresa_id, documento)`, destinos de las llaves de §25.3 |
+| `nombre` | text | no | 1–80; único `(empresa_id, nombre normalizado)` |
+| `documento` | text | no | `in ('venta', 'recibo_de_pago', 'recibo_de_cobro')` |
+| `forma_id` | uuid | sí | Check `(documento = 'venta') = (forma_id is not null)` |
+| `clase_de_forma` | text | sí | Checks `clase_de_forma = 'control'` y `(forma_id is null) = (clase_de_forma is null)`. FK compuesta `(forma_id, empresa_id, clase_de_forma)` → `formas_de_venta (id, empresa_id, clase)` (único ya previsto en §9.0), `no action`. Índice `(forma_id)` |
+| `caja_id` | uuid | sí | FK compuesta `(caja_id, empresa_id)` → `cajas`, `no action`. Nulo = todas las cajas y también sin caja. Índice parcial `where caja_id is not null` |
+| `prefijo` | text | no | Check `^[A-Z0-9]{2,6}$` (SEG-NC2 a; sin guion: lo pone el formato). Único `(empresa_id, prefijo)` **entre todas las numeraciones, activas o no y de cualquier documento**: así un número impreso nunca se repite en la empresa. Lista prohibida en §25.6 |
+| `activa` | boolean | no | `default true` |
+
+**Una sola activa por destino:** el único parcial `numeraciones_una_activa`, **`nulls not distinct`** (PostgreSQL 15+), sobre
+`(empresa_id, documento, forma_id, caja_id) where activa`. Pueden convivir la numeración general de una forma (`caja_id` nulo) y una por caja: en esa
+caja **gana la propia** (§25.4). Índice `(empresa_id, activa)`.
+
+**Lo que no lleva, a propósito:** rango, vigencia, fecha o número de resolución, avisos ni número inicial. Si NC-P4 aprueba el número inicial, se
+escribe directo en `core.correlativos` (§25.11) para no guardarlo en dos lugares.
+
+**RLS solo por empresa, sin alcance por caja.** **[decisión del arquitecto]** La regla «la de la caja; si no hay, la general» decide por la ausencia
+de una fila. Si la RLS ocultara la numeración de una caja, la venta usaría la general sin avisar. Es el mismo error de S-05 que evitó §3.3. Por eso la
+tabla se ve completa en toda la empresa, como `formas_por_caja`.
+
+**Privilegios (§9.0, `RESTRICCIONES_DE_PRIVILEGIOS`):** `update` solo en `nombre`, `activa`, `prefijo` y `caja_id` (más `actualizado_*`). `documento`,
+`forma_id` y `clase_de_forma` **no se actualizan nunca**. `delete` sí se permite: las llaves de ventas y cobros (`no action`) impiden borrar una
+numeración con documentos, y los documentos no tienen `delete`.
+
+**«Tiene documentos» no depende de la RLS del usuario (revisión de `seguridad`, H1).** `ventas` y `cobros` tienen RLS por caja (S-15) y, en la
+caja directa, por `vendida_por` (§24.8-M). Si el caso de uso contara los documentos con la RLS del usuario, quien no ve la caja B vería «0
+documentos» en una numeración usada en B, y podría cambiarle el prefijo (otro número impreso repetido), fijarle el inicio (un hueco o una
+numeración inservible) o cambiarle la caja. Eliminar ya está protegido, porque la llave foránea ignora la RLS; las demás acciones no. Por eso:
+
+- Función `cuentas_por_cobrar.numeracion_en_uso(p_id uuid) returns boolean`, `security definer`, `search_path = ''`, nombres calificados, sin
+  `execute` para `public` y con `execute` solo para `arrancar_app`. Devuelve **solo el booleano**: si existe una venta o un cobro con ese
+  `numeracion_id` **en la empresa de `app.empresa_id`** (la función filtra por ella; un id de otra empresa da `false` y no revela nada). Va en la
+  migración `--custom` de VYC-E2 (`0003`), porque necesita `cobros`.
+- Se llama **bajo el `for update`** de la numeración, después de bloquearla. Así ninguna venta en curso queda fuera del conteo: la venta tiene
+  el `for share` hasta su `commit`.
+- **Se descarta** usar como prueba de uso la fila de `core.correlativos`: `fijarProximo` (NC-P4) crea esa fila antes del primer documento, y
+  entonces «tiene fila» no significa «tiene documentos».
+- Prueba obligatoria: un usuario sin acceso a la caja B no puede cambiar el prefijo ni la caja, ni fijar el inicio, de una numeración cuyas
+  ventas están solo en B (`numeracion_en_uso`).
+
+**Semillas:**
+
+| Cuándo | Qué se crea | Dónde |
+|---|---|---|
+| Al crear una forma de control | Su numeración general, con el prefijo que se escribe en el mismo formulario | `CrearForma`, en la misma transacción |
+| Al crear la empresa | «Recibos de cobro» (`RC`) y «Recibos de pago» (`RP`), generales | `cuentas_por_cobrar.preparar_empresa` (§24.8-K), idempotente, con el relleno de las empresas existentes |
+
+No hay semilla perezosa: dos primeros recibos simultáneos chocarían en el único parcial y uno de los dos fallaría.
+
+**`preparar_empresa` y la semilla (revisión de `seguridad`, H14):** sin `execute` para `public` **ni para `arrancar_app`**. Ajuste del arquitecto a la propuesta: lo
+que dice `seguridad` (PostgreSQL exige `EXECUTE` sobre la función del disparador solo a quien crea el disparador) vale para la **función del
+disparador**, no para otra que esta llame: una llamada interna se revisa con los privilegios de quien la ejecuta. Por eso la función del disparador
+(`returns trigger`) es ella misma `security definer`, con `search_path = ''`, y toma el `empresa_id` de `new.id`, nunca de un parámetro. La versión
+con `uuid` queda solo para el relleno de empresas existentes, que corre en la migración como propietario, y tampoco tiene `execute` para la app. La
+semilla usa `on conflict do nothing` **sin destino**, para cubrir los tres únicos (`prefijo`, `nombre` y `numeraciones_una_activa`) y que la alta de
+una empresa nunca falle por una semilla repetida. Prueba: `arrancar_app` recibe `42501` al llamar `preparar_empresa`.
+
+### 25.3 Cambios a tablas ya diseñadas
+
+| Tabla (sección) | Cambio |
+|---|---|
+| `formas_de_venta` (§9.3) | **Se quita `prefijo`**, que pasa a la numeración, y la frase del correlativo `ventas-y-caja.formas.<id>` |
+| `ventas` (§9.8) | `numeracion_id` uuid **nulo**, con FK compuesta `(numeracion_id, empresa_id, forma_id)` → `numeraciones_de_control (id, empresa_id, forma_id)`: **la base impide** numerar con la numeración de otra forma. Índice `(numeracion_id)` |
+| `ventas` | Check `(clase = 'control') = (numeracion_id is not null)` |
+| `ventas` | `numero_impreso` text nulo, 1–30: la **foto** del número tal como se imprimió (`CV-000123` o `CV-2026-000123`). Check `(numeracion_id is null) = (numero_impreso is null)`. Cambiar después el prefijo no altera el pasado (§3.6) |
+| `ventas` | `numero` y `anio_de_numero` siguen sin nulos. El único `(empresa_id, forma_id, anio_de_numero, numero)` se reemplaza por dos parciales: `(empresa_id, numeracion_id, anio_de_numero, numero) where numeracion_id is not null` (el que pidió el contador) y `(empresa_id, anio_de_numero, numero) where numeracion_id is null` (la referencia interna de las formales) |
+| `ventas` | Índice para buscar: `(empresa_id, numero_impreso) where numero_impreso is not null`. La búsqueda por serie, número o autorización del DTE va por `certificaciones_fel` (§25.17) |
+| `ventas` | `certificacion_id` y sus checks, en lugar de las columnas del DTE (§25.17.5) |
+| `ventas` y `cobros` (H12 de `seguridad`) | `numero_impreso` atado al número en la base: check `numero_impreso ~ '^[A-Z0-9]{2,6}-([0-9]{4}-)?[0-9]{6,}$'`, y check `right(numero_impreso, greatest(6, length(numero::text))) = lpad(numero::text, greatest(6, length(numero::text)), '0')` (se usa `greatest` porque `lpad` corta un número de más de 6 dígitos). Con `anio_de_numero <> 0`, check `numero_impreso like '%-' \|\| anio_de_numero \|\| '-%'`. Sigue fuera de la lista de `update`. La reimpresión usa siempre `numero_impreso`, nunca el prefijo ni el reinicio anual de hoy |
+| `ventas` (H9 de `seguridad`) | Sin columna nueva: la referencia interna de una venta formal sigue en `numero`, pero **el DTO y las plantillas** la entregan en un campo propio, `referenciaInterna`, y en una venta formal no entregan `numero` ni `numeroImpreso`. Así ninguna plantilla puede imprimirla como número de documento. Se descarta una columna `referencia_interna`, que guardaría el mismo dato dos veces |
+| `cobros` (§12, §24.8-L) | `numeracion_id` uuid nulo, y `documento_de_recibo` text **generada** (`case clase_de_recibo when 'cobro' then 'recibo_de_cobro' else 'recibo_de_pago' end stored`). FK compuesta `(numeracion_id, empresa_id, documento_de_recibo)` → `numeraciones_de_control (id, empresa_id, documento)`: un recibo de pago nunca toma el número de la numeración de cobro |
+| `cobros` | Check `(forma in ('saldo_inicial', 'cuenta_de_apertura')) = (numeracion_id is null)`; `numero_impreso`, con el mismo check que en ventas |
+| `cobros` | El único `(empresa_id, clase_de_recibo, anio_de_numero, numero)` se reemplaza por `(empresa_id, numeracion_id, anio_de_numero, numero) where numeracion_id is not null` y `(empresa_id, anio_de_numero, numero) where numeracion_id is null` |
+
+Que la caja de la numeración sea la del documento (o nula) lo valida el dominio, porque una llave no puede expresar «igual o nula». Prueba
+obligatoria: con una numeración de la caja A, una venta en la caja B se rechaza con `numeracion_de_otra_caja`.
+
+**Pasar a formal una forma de control sin ventas** (§3.4 lo permite): la llave con `clase_de_forma` lo impediría mientras la forma tenga numeración.
+Por eso el caso de uso **elimina sus numeraciones sin uso** en la misma transacción, con auditoría. Lo mismo hace al eliminar una forma sin ventas.
+
+### 25.4 Asignar el número: sin huecos y con varias cajas a la vez
+
+**Qué numeración usa un documento.** Dentro de la unidad de trabajo:
+
+```sql
+select id, prefijo from cuentas_por_cobrar.numeraciones_de_control
+ where documento = $1 and forma_id is not distinct from $2 and activa
+   and (caja_id = $3 or caja_id is null)
+ order by caja_id nulls last
+ limit 1
+   for share;
+```
+
+Si no hay fila, el error es `numeracion_no_disponible` («La forma X no tiene numeración activa para esta caja»). El `for share` choca con el
+`for update` de editar, inactivar o reemplazar. Así, **ninguna venta toma número de una numeración que se está inactivando**, y ningún cambio de
+prefijo se cruza con una venta en curso.
+
+**Volver a elegir después del bloqueo (revisión de `seguridad`, H3).** En READ COMMITTED, una fila que se bloqueó y cambió después de la foto de
+la sentencia **no se devuelve** si ya no cumple el `where`, y una fila nueva no se ve en esa misma sentencia. Si alguien «reemplaza» la
+numeración de la caja B mientras se vende en B, la venta esperaría a la vieja, la descartaría al despertar, no vería la nueva y **caería sin
+avisar en la general**: el mismo error de S-05 por otro camino. Por eso la elección es **bloquear y volver a elegir**:
+
+1. La consulta de arriba, con `for share`.
+2. La misma consulta otra vez, en una **sentencia nueva** (foto nueva), también con `for share`.
+3. Si las dos devuelven el mismo `id`, esa es la numeración. Si difieren, o la primera no devolvió nada y la segunda sí, se repite el par **una
+   vez**. Si siguen sin coincidir: `numeracion_cambiada` (409, «La numeración cambió mientras se guardaba; intente de nuevo»). Si las dos no
+   devuelven nada: `numeracion_no_disponible`.
+
+Se descarta la otra opción de `seguridad` (bloquear primero una fila padre, la forma o la caja): los recibos no siempre tienen caja, y obligaría a
+Formas y Cajas a bloquearse en cada edición de una numeración. Prueba de concurrencia obligatoria: «Reemplazar» la numeración de la caja B a la
+vez que se vende en B; la venta toma la nueva o falla con `numeracion_cambiada`, nunca la general.
+
+**Sin huecos.** `Correlativos.siguiente(clave, fecha)` no cambia: el `insert … on conflict do update … returning` deja la fila bloqueada hasta el
+`commit`, y si la venta se deshace, el número también. Así funciona ya en Bancos, Caja chica y Activos fijos.
+
+**Varias cajas al mismo tiempo (dictamen §4).**
+
+| Opción | Cómo | A favor | En contra |
+|---|---|---|---|
+| **A. Una numeración compartida** | Todas las cajas toman de la general | Una sola serie, fácil de explicar | Las ventas de todas las cajas esperan su turno en la misma fila de `core.correlativos`, y los números de las cajas se intercalan |
+| **B. Una por caja** | Cada caja tiene su prefijo | Las cajas no se esperan entre sí, y cada caja cuadra con su serie | Una fila más por caja |
+| C. Reservar bloques por caja (por ejemplo, de 50 números) | Cada caja toma un bloque | Sin espera | **Deja huecos** y números fuera de orden, lo contrario de un control sin huecos. Se descarta |
+
+**Recomendación (NC-P2): se permiten A y B a la vez.** Cada forma nace con su numeración general (A). Quien tenga varias cajas físicas agrega una por
+caja (B), y esa caja deja de usar la general. La regla dura vale en las dos: **nunca se toma un número sin el bloqueo de la fila**.
+
+**Que la espera dure poco.** El número se pide **lo más tarde posible**: después de validar y de dar las órdenes a Inventarios y a la cartera (que
+guardan el origen sin llave, §24.1), justo antes de insertar la venta. Es el mismo criterio de `numerarSiCorresponde` en Bancos.
+
+**VYC-P es dependencia dura (revisión de `seguridad`, H5).** Hoy `lock_timeout` vale 0 y el grupo tiene `max: 10` sin `connectionTimeoutMillis`
+(§24.8-K). Con una numeración compartida, todas las ventas de la empresa esperan en la misma fila de `core.correlativos`; una sola transacción lenta
+basta para que 10 esperen, se agote el grupo y **la app se caiga para todas las empresas**. Por eso VCJ-4, CXC-3 y CXC-3b no empiezan sin VYC-P
+(§25.12), y VYC-P suma: los SQLSTATE `55P03` (`lock_timeout`) y `40P01` (bloqueo en cruz) salen como **409 `operacion_ocupada`** («Otra operación
+está usando la misma numeración; intente de nuevo»), sin detalle de SQL, y no como 500. Tope de trabajo después de tomar el número: el número se
+toma después de procesar las líneas, y el diseño todavía no les pone máximo. VCJ-4 lo pone en el esquema Zod de la venta: 500 líneas como
+punto de partida, que se confirma con la prueba de carga (NC-P12).
+
+**Orden global de bloqueos (revisión de `seguridad`, H6).** El orden fijo de los tres documentos no basta: en la misma transacción también se
+toman el `for share` de cada numeración, los correlativos `ventas-formales` y `cobros-internos` y los de Inventarios. La regla para todo caso de uso
+de `cuentas-por-cobrar`:
+
+1. Primero **Inventarios** (sus órdenes por el mediador, con sus propios correlativos). Ningún caso de uso pide algo a Inventarios después de
+   tomar un número de `cuentas-por-cobrar`.
+2. Después, el `for share` de las numeraciones, en el orden `venta` → `recibo_de_cobro` → `recibo_de_pago`. Las acciones de administración
+   (editar, inactivar, reemplazar, eliminar, fijar el inicio) bloquean **una sola** numeración con `for update`, así que no pueden cruzarse con
+   ellas.
+3. Al final, las claves de `core.correlativos` de `cuentas-por-cobrar`, en este orden fijo: la de la venta (`numeraciones.<id>` o
+   `ventas-formales`), la del recibo de cobro, la del recibo de pago y `cobros-internos`.
+
+Se descarta ordenar por `id` como proponía `seguridad`: exigiría leer las numeraciones sin bloqueo para conocer sus ids, y el orden por documento
+ya es total porque una transacción toma a lo sumo una numeración de cada documento. Un bloqueo en cruz que igual ocurra sale como
+`operacion_ocupada`, no como corrupción. Prueba con dos transacciones cruzadas (un pago con recibos de cobro y de pago, y una venta con su recibo).
+
+**Año.** `anio_de_numero` depende de `core.correlativos.reinicio_anual` de la empresa, que ya existe (por omisión es `false`: numeración continua).
+Si la empresa reinicia, el año **sale en el número** (`CV-2026-000123`), como pidió el contador. Una venta con fecha del año anterior
+(`ventas.retrofechar`) sigue la serie de ese año; si ese año ya se cerró, lo que se exige lo decide SEG-NC3.
+
+**Pruebas:** dos cajas con la misma numeración y 50 ventas simultáneas, sin números repetidos ni faltantes; dos cajas con numeración propia, sin
+esperarse entre sí.
+
+### 25.5 Anulados, inactivar y cambiar de numeración
+
+- **Anular** un documento conserva su número, con la marca «Anulado», el motivo, quién y cuándo (§9, anulación completa). **Un número nunca se borra
+  ni se reutiliza:** los documentos no tienen `delete`, el correlativo solo sube y el único lo impide en la base.
+- **Inactivar** (`numeraciones.editar`) toma el `for update` de la fila. La numeración queda de solo lectura con su último número. Si con eso alguna
+  forma activa se queda sin numeración en alguna caja, se avisa antes de confirmar: «No se podrá vender con la forma X en la caja Y».
+- **Reactivar** solo se puede si no hay otra activa para el mismo destino (lo cuida el único parcial). **Sigue desde su último número** y nunca
+  retrocede, porque el correlativo no se edita.
+- **Reemplazar** (cambiar el prefijo cuando ya hay documentos) inactiva la vieja y crea la nueva **en una sola transacción**. Es la única forma de
+  cambiar el prefijo de una numeración usada.
+- **Con documentos, el dominio solo deja cambiar `nombre` y `activa`.** Para cambiar `prefijo` o `caja_id`, la numeración no debe tener documentos.
+  Se revisa bajo el `for update`, que espera a que terminen las ventas en curso, **con la función `numeracion_en_uso`** (§25.2), que no depende
+  de la RLS del usuario. Si tiene: `numeracion_en_uso`.
+- **Fijar el número inicial** (NC-P4) sigue la misma regla, y además **solo sube**: el disparador de `core.correlativos` rechaza bajar
+  `siguiente` (§25.11). Si alguien escribió 500 en vez de 350 antes del primer documento, la salida es **eliminar** esa numeración (no tiene uso)
+  y crear otra: su clave de correlativo es nueva y empieza donde se diga. Por eso el prefijo queda libre al eliminar.
+- **Eliminar** solo se puede sin documentos (lo garantiza la llave), y queda en la auditoría. La fila de `core.correlativos` de esa numeración
+  queda huérfana y sin uso: la app no tiene `delete` sobre esa tabla (§25.11), y una clave con el `id` de una numeración borrada nunca se vuelve
+  a pedir.
+
+### 25.6 Formato impreso y validación del prefijo
+
+| Dónde | Qué se ve |
+|---|---|
+| Comprobante, recibo de pago y recibo de cobro | **«No. CV-000123»** (6 dígitos; si pasa de 999999, crece) o, con reinicio anual, **«No. CV-2026-000123»**. **Nunca la palabra «serie»** (§4.6) |
+| Pantallas del sistema | «Prefijo» y «Numeración de control» (o el nombre que se elija en NC-P1). Tampoco dice «serie», para que nadie la copie al papel |
+| Leyenda | La de §4.6, fija. El recibo de cobro conserva «Este recibo no sustituye la factura» (VC-P12) |
+
+**El prefijo pasa por la validación de `titulo_no_permitido`** (§4.6), que normaliza acentos, mayúsculas y sustituciones. Lista revisada con
+`contador-guatemala` (H2) y `seguridad` (H11):
+
+| Regla | Palabras | Por qué |
+|---|---|---|
+| Se rechaza si **contiene** | `FAC`, `FEL`, `DTE`, `SAT`, `SERIE`, `UUID` | `FAC` cubre `FACT`, `FACE` (la antigua factura electrónica) y `FACA`; es la abreviatura más común de «factura» |
+| Se rechaza si **es igual o empieza con** | `FE`, `RES`, `AUT`, `NIT`, `IVA`, `NC`, `ND` y los códigos de tipo de DTE: `FCAM`, `FPEQ`, `FCAP`, `FESP`, `FCCA`, `NABN`, `NCRE`, `NDEB`, `RDON`, `RECI` | «Empieza» y no «contiene» para no rechazar prefijos legítimos (`PRESTA`, `PAUTA`, `DIVA`). `RECI` es el DTE «Recibo»: un recibo de control con ese prefijo parecería un DTE. `FE` puede rechazar `FERR` (ferretería); se acepta ese costo |
+
+- **Normalización antes de comparar:** mayúsculas, sin acentos, y dígitos que imitan letras (0→O, 1→I y L, 3→E, 4→A, 5→S, 7→T, 8→B). Se compara
+  el valor normalizado (`F4C` = `FAC`), pero se guarda el que escribió el usuario, ya validado.
+- **Largo máximo de 6** (ya en el check), menor que los 8 hexadecimales de la serie FEL: un prefijo nunca puede imitar una serie FEL. Queda
+  escrito como requisito, con su prueba. El mínimo lo decide SEG-NC2 (se recomienda 2, para que un prefijo `A` no parezca la «Serie A» del papel).
+- **Los códigos de tipo de DTE vienen de fuentes secundarias** que no coinciden entre sí (certeza B). `contador-guatemala` los coteja con el
+  catálogo oficial antes de VCJ-1n; la lista vive en un solo archivo del dominio, con sus pruebas, para corregirla sin tocar nada más.
+- `RC` y `RP`, las semillas de §25.2, pasan la lista. El nombre de la numeración no se imprime, así que no se valida.
+
+**El recibo cita lo que ampara (`contador-guatemala`, H4 a).** El recibo de cobro imprime «Ampara el pago de: [tipo de DTE] [serie]-[número],
+Aut. [UUID]» por cada documento fiscal que abona, y el recibo de pago, «Ampara el pago de: No. CV-000123» por cada venta de control. Los datos salen
+de las aplicaciones del cobro, ya guardadas; no hace falta columna nueva.
+
+### 25.7 Un documento FEL antes y después de certificar
+
+_Revisado el 2026-11-29 con las respuestas del usuario (§25.16): los datos del DTE ya no son columnas de `ventas` ni de `regularizaciones`, sino
+filas de `cuentas_por_cobrar.certificaciones_fel` (§25.17). Lo que sigue se lee con esa tabla._
+
+**Lo garantiza la base**, con dos checks en `ventas` sobre `certificacion_id` (detalle en §25.17.5): una venta formal tiene certificación **si y
+solo si** su `estado_fiscal` es `certificado`, `aceptado` o `transcrito`, y la llave compuesta impide que una venta `transcrito` apunte a una
+certificación que dice venir del certificador, o al revés. Así **no puede existir** una venta «por certificar» con serie y número, y la API no
+tiene nada que mostrar antes de tiempo. Que un certificador devuelva `certificado_en` y el NIT del certificador lo exige un check de la propia
+`certificaciones_fel` (`seguridad`, H8.5); en una transcripción se piden en el formulario, pero no se exigen en la base.
+
+**Anular no borra el DTE (`contador-guatemala`, H3).** La anulación de la venta va en `estado`, y `estado_fiscal` se queda en `certificado`,
+`aceptado` o `transcrito`. La certificación **no se borra nunca** (sin `delete`) y la venta sigue apuntando a ella: la anulación ante la SAT se
+anota en la misma fila (§25.17.9), porque el número existió y el libro y el auditor lo piden. Prueba obligatoria: anular una venta formal
+certificada deja intactos `certificacion_id` y la identidad del DTE.
+
+**Formato de serie y número (`seguridad`, H8.4; `contador-guatemala`, F7 de §25.18):** en una **transcripción**, `serie ~ '^[0-9A-F]{8}$'` y
+`numero ~ '^[0-9]{1,10}$'` son un **aviso** del dominio. Con `medio = 'certificador'` pasan a **check**, pero el check entra con la migración de
+VCJ-17 y solo después de cotejar la Documentación Técnica FEL vigente: un check que rechace la respuesta de un DTE que la SAT ya certificó dejaría
+el DTE vigente sin registro en Arrancar, que es peor que un formato raro.
+
+**Los datos del certificador y el PDF** (`certificado_en`, NIT y nombre del certificador, PDF revisado con qpdf) son columnas de
+`certificaciones_fel` (§25.17.3), no de `ventas`.
+
+| `estado_fiscal` | Se ve en pantalla | No se ve | Impresión |
+|---|---|---|---|
+| `por_certificar` | La etiqueta **«Pendiente de certificar»**, **«Ref. interna 000123»**, el cliente y los totales | Serie, número, «Factura No.» | Nada con forma de factura. «Imprimir» queda deshabilitado, con el texto «Se podrá ver al certificarse» |
+| `rechazado` | **«Rechazado»** y el motivo del certificador | Lo mismo | Lo mismo |
+| `en_contingencia` | Estado, fecha y hora de la falla, prueba guardada | Lo mismo | **No se programa** hasta cotejar la Documentación Técnica FEL y la Res. SAT-DSI-1793-2026 (P-1) |
+| `certificado` | Autorización (UUID); **serie y número tal como los devolvió el certificador**; fechas de emisión y de certificación; certificador, emisor, receptor (o CF), establecimiento y tipo de DTE. Etiqueta «Certificado» (NC-P10 a) | — | El PDF del certificador (VCJ-17) |
+| `aceptado` | Lo mismo, con la etiqueta «Aceptado» | — | El PDF del certificador |
+| `transcrito` | Los datos escritos, el rótulo que corresponda a su verificación (tabla de rótulos de §25.17.11: **«Transcrito: sin verificar con la SAT»**, «con diferencias», «no encontrado en la SAT» o «verificado con la SAT»; nunca la palabra «Certificado»), quién lo transcribió y el PDF adjunto, si lo subieron | — | **Solo el PDF adjunto**, con el mismo rótulo en la pantalla de descarga y en el nombre del archivo (`seguridad`, H8). Arrancar no arma la representación gráfica de un DTE que no certificó |
+| Venta formal **anulada** (`estado`), con cualquiera de los tres anteriores | Autorización, serie y número, con la marca **«Anulado (DTE anulado el …)»** y la prueba de la anulación ante el certificador (o, con `transcrito`, el documento de anulación adjunto) | — | El PDF del DTE con la marca «Anulado» en pantalla; Arrancar no imprime nada nuevo |
+
+**Una sola regla para `certificado` (`contador-guatemala`, H1).** §16.2 dice «solo `aceptado` registra en el Libro y crea la cartera formal», y
+esta tabla entregaba el PDF ya en `certificado`. Si se siguiera §16.2, una factura ya entregada al cliente podría quedar fuera del Libro de ventas y
+de la cartera, y el débito fiscal (Ley del IVA, arts. 4 y 34) quedaría corto. Se decide con **NC-P10**, y la regla vale igual en §16.2 y aquí.
+**El usuario respondió a (2026-11-29, §25.16).** Las dos opciones eran:
+
+- a) **La certificación basta** (recomendada por el contador): `certificado` registra en el libro, crea el cargo y entrega el PDF; `aceptado`
+  solo cambia la etiqueta.
+- b) **Hace falta la aceptación:** en `certificado` no se entrega el PDF ni se presenta como factura vigente; libro y cargo esperan a `aceptado`.
+
+Esto **solo toca VCJ-17** (modo `certificador`, con el módulo FEL). Con `transcrito` (VCJ-9) nada cambia: el libro recibe el documento al
+transcribir (§11.1, paso 7). Antes de VCJ-17 hay que cotejar la Res. SAT-DSI-1793-2026, art. 7, que nadie pudo leer todavía; si dice otra cosa,
+manda ella.
+
+**El servidor decide qué se imprime (`seguridad`, H9).** El cliente solo oculta. El servidor **rechaza** generar cualquier representación de una
+venta `clase = 'formal'`: solo sirve el `pdf_archivo_id` de la certificación a la que apunta la venta, y únicamente si `certificacion_id` no es
+nulo (NC-P10 a: basta `certificado`). Error: `venta_formal_sin_documento` (409). Prueba de API por cada estado de la tabla.
+
+**La descarga pasa por la venta (`seguridad`, H10).** La RLS de `core.archivos` es por empresa, no por caja. Por eso el PDF del DTE se descarga
+**solo** por la ruta de la venta (`GET …/ventas/:id/dte`), que carga primero la venta con su RLS de caja y de ella el archivo; nunca por una ruta
+genérica por id de archivo. La llave de `pdf_archivo_id` es `(pdf_archivo_id, empresa_id)` → `core.archivos (id, empresa_id)`; `core.archivos` no tiene un único con
+`recurso_dueno`, así que el caso de uso verifica `recurso_dueno = 'cuentas-por-cobrar.certificaciones-fel'` antes de enlazar, como en §9.0. Prueba: un usuario de la caja A no baja
+el PDF de una venta de la caja B. **Eso no basta solo** (`seguridad`, H1 de §25.18): como el `recurso_dueno` es el mismo en todas las
+certificaciones, el archivo tiene que ser de **una sola** certificación (únicos de §25.17.4), subido por quien lo enlaza y nunca enlazado antes
+(§25.17.7); y los ids de archivo no viajan en ningún DTO ni reporte. Prueba: la caja A no puede enlazar ni bajar un archivo de la caja B.
+
+- **La serie y el número no se calculan** a partir del UUID: se guardan los que devuelve el certificador o los que se transcriben. Al transcribir, si
+  la serie no coincide con los 8 primeros caracteres del UUID, o el número con los 8 siguientes pasados a decimal, se muestra un **aviso, no un
+  bloqueo** (`serie_no_coincide_con_la_autorizacion`), porque el contador da esa regla con certeza B.
+- **Bandeja «Por certificar»** (§15.4): suma las formas `transcrito`, con la acción «Transcribir autorización» (`dte.transcribir`). Una transcripción
+  solo se corrige mientras `certificaciones_fel.verificacion <> 'verificado'` (lo impone un disparador, §25.17.6), y la corrección se audita como
+  `corregir`, con antes y después.
+- **La primera transcripción también se audita** (`seguridad`, H8.2): `accion = 'transcribir'`, en el recurso permanente
+  `cuentas-por-cobrar.certificaciones-fel`, con los datos escritos. Un UUID inventado con un PDF falso deja así rastro de quién lo subió.
+- **Quien transcribe no verifica** (`seguridad`, H8.3; SEG-NC5): respondida a: check en `certificaciones_fel`
+  `verificado_por is null or verificado_por <> escrita_por` (§25.17.4). La verificación llega al cruzar con la bandeja de DTE emitidos
+  (§25.17.8), y quien la hace no puede ser quien escribió por última vez los datos del DTE **ni quien importó el lote** con que se verifica
+  (`seguridad`, H7). `verificado_por` lo fija el disparador con el usuario de la transacción (H4), no el caso de uso.
+- **La bandeja «Por certificar» no se apaga** (`contador-guatemala`, H7): una venta con la entrega hecha y sin DTE es un bien entregado sin
+  factura (CT art. 85 num. 1). La alerta por antigüedad que propone el contador (opinión, no ley) queda como pregunta (NC-P13).
+- **Lista de ventas:** las formales pendientes se muestran con su etiqueta y su referencia interna. La búsqueda compara el texto con `numero_impreso`,
+  la referencia interna, la serie y el número del DTE y la autorización. La presentación vive en lógica pura (`presentacion-de-venta.ts`), con
+  pruebas por estado.
+- **Cartera y Libro:** la venta formal **no llega al libro ni crea cargo** mientras no tenga certificación (ya era así: §15.2, renglón A2). En la
+  conciliación sigue saliendo en A2, sin serie. Con NC-P10 a, el libro y el cargo nacen en la transacción que registra la certificación.
+
+### 25.8 Libro de ventas y documentos de papel
+
+- **La numeración de control nunca llega al libro.** Las ventas de control no entran en él (§3.1) y el libro no lee `numeraciones_de_control`. No hay
+  llave ni orden nueva entre los módulos.
+- **Las ventas formales** entran con la serie y el número del DTE. El único `(empresa_id, tipo_dte, serie, numero)` del libro (§5.3 de ese diseño) no
+  cambia.
+- **Los documentos de papel del libro** (`tipo_dte` nulo, ya programado en LV-2) son facturas que **la SAT autorizó** a imprimir, con su propio rango y
+  correlativo. Se registran a mano, con la serie y el número del papel. **No son** numeraciones de control, y Arrancar **no los imprime** (dictamen
+  §1, aviso). Por eso no se modela aquí una «resolución de la SAT» con rango y vigencia: el usuario no la quiere y casi todos los contribuyentes están
+  obligados a FEL. Si alguna empresa la necesitara, sería un diseño aparte en Libro de ventas (NC-P9).
+- **Sin migración ni cambio en el libro.**
+
+### 25.9 Permisos, auditoría, errores y configuración
+
+**Permisos** (§14.1, con el prefijo `cuentas-por-cobrar.`; ninguno es `soloSuperacceso`):
+
+| Recurso | Permisos |
+|---|---|
+| Numeraciones de control | `numeraciones.ver`, `.crear`, `.editar` (incluye inactivar y reactivar), `.eliminar`, `.exportar` y, con SEG-NC1 a, **`numeraciones.fijar-inicio`** (la única acción que pone un número a mano). **Reemplazar** exige `.crear` y `.editar` |
+| Reporte de continuidad | `reportes-de-ventas.ver` y `.exportar`, que ya existen |
+
+Crear una forma de control ya exige `formas.crear`. Su numeración general nace con ese mismo permiso, porque es parte de la forma. Para crear una
+numeración por caja, el usuario debe además ver esa caja (`cajas.ver` y su acceso): nadie configura una caja que no ve.
+
+**Alcance de caja en todas las acciones (`seguridad`, H4).** La tabla no tiene RLS por caja (§25.2), así que el permiso de caja lo revisa el caso de
+uso, en **toda** acción y no solo al crear:
+
+| Numeración | Editar, inactivar, reactivar, reemplazar, eliminar o fijar el inicio exige |
+|---|---|
+| De una caja | Acceso a esa caja (asignación en `accesos_a_cajas`) o `cajas.ver-todas`. Sin él: `caja_no_encontrada`, como cualquier caja que no se ve |
+| General (sin caja) | `cajas.ver-todas`, porque afecta a todas las cajas. Inactivarla muestra antes la lista de cajas que se quedan sin numeración |
+| General que nace con la forma | `formas.crear`, como hasta ahora: la forma recién creada no tiene ventas |
+
+Cambiar solo el `nombre` sigue con `.editar`, en cualquiera de las dos: no cambia nada de lo que se imprime.
+
+**Auditoría.** El recurso **`cuentas-por-cobrar.numeraciones`** se suma a la auditoría permanente en la migración `--custom` de VYC-E1, con el motivo
+de §9.12.
+
+| Caso de uso | `accion` | `anterior` |
+|---|---|---|
+| Crear (también la que nace con la forma) o editar | `configurar` | Antes y después |
+| Inactivar o reactivar | `inactivar` / `reactivar` (`auditarCambioDeEstado`) | DTO |
+| Reemplazar | `configurar` en las dos | La vieja y la nueva |
+| Eliminar (sola, o al cambiar o borrar la forma) | `eliminar` | DTO |
+| Fijar el número inicial (NC-P4) | `ajustar` | El próximo número antes y después |
+| Transcribir un DTE (la primera vez, H8 de `seguridad`) | `transcribir`, en el recurso `cuentas-por-cobrar.certificaciones-fel` (§25.17.11) | Los datos escritos (no hay antes) |
+| Corregir una transcripción de DTE | `corregir`, en el recurso `cuentas-por-cobrar.certificaciones-fel` | La certificación antes y después |
+
+**Errores nuevos:** `numeracion_no_disponible`, `numeracion_de_otra_caja`, `numeracion_en_uso`, `numeracion_activa_repetida`, `prefijo_repetido`,
+`numeracion_de_forma_formal`, `numero_inicial_no_permitido` (también fuera de 1 a 9 999 999 o por debajo del actual), `numeracion_cambiada` (409,
+§25.4), `operacion_ocupada` (409, de VYC-P), `venta_formal_sin_documento` (409, §25.7), y el aviso `serie_no_coincide_con_la_autorizacion`. Un prefijo prohibido usa
+`titulo_no_permitido`, que ya existe. Cada 23505 de los únicos se traduce al error de su nombre.
+
+**Configuración: ninguna variable nueva.** El reinicio anual es `core.correlativos.reinicio_anual` (niveles instalación y empresa), que ya existe y vale
+para todos los correlativos de la empresa. Dar a cada numeración su propio reinicio obligaría a cambiar el puerto `Correlativos` para todos los
+módulos, por algo que el usuario no pidió (NC-P3).
+
+### 25.10 Excel, pantallas y reporte de continuidad
+
+| Pantalla | Sección | Importar | Exportar |
+|---|---|---|---|
+| Numeraciones de control | Administración | **No** (NC-P6). Es una excepción, como Formas de venta (§15.3): son pocas, dependen de formas y cajas, y una importación masiva podría crear prefijos que luego se imprimen | Sí |
+| Continuidad de numeración | Reportes | — | Sí, y se imprime |
+
+**Pantallas** (`cliente/src/modulos/cuentas-por-cobrar/`):
+- **Administración → «Numeraciones de control»**: catálogo de lista y ventana, hecho con el generador (`CamposDeNumeracion`). Campos: nombre,
+  documento, forma (solo con `venta`, y solo formas de control), caja y prefijo. Muestra una **vista previa** del número («Así se imprimirá: No.
+  CV-000124») y el **próximo número**: el de una numeración de caja solo a quien tiene acceso a esa caja o `cajas.ver-todas`; a los demás, solo
+  nombre, prefijo y estado, también en la exportación (`seguridad`, H15). El de la general se muestra a todos con `numeraciones.ver`, porque
+  cualquier vendedor ya ve esos números en sus propios comprobantes. Acciones: inactivar, reactivar, reemplazar, eliminar si no tiene uso y, con NC-P4, «Empezar en…» antes del primer
+  documento.
+- **Formulario de la forma de venta:** si es de control, lleva el campo «Prefijo» (que crea la numeración general) y la lista de sus numeraciones, con
+  un enlace al catálogo. Si es formal, no muestra nada de numeración, solo: «La serie y el número los da el certificador al certificar».
+- **Mostrador y comprobante:** el número aparece después de guardar, nunca antes, porque sale del correlativo dentro de la transacción.
+
+**Reporte «Continuidad de numeración».** El auditor lo pide aunque no sea obligatorio (dictamen §4). Por numeración y año muestra el primero, el
+último, los emitidos, vigentes y anulados, y los **faltantes** (`último − primero + 1 − emitidos`, que debe dar 0). Tiene un precedente: el reporte
+de correlativos de Bancos (`/bancos/correlativos`).
+
+**Completo o PARCIAL (`seguridad`, H7; SEG-NC4).** Con la RLS por caja (S-15), quien no ve todas las cajas vería faltantes falsos en una numeración
+compartida. Y no basta con «ve la caja»: la **caja directa** la ven todos (§24.8-M), pero sus ventas solo quien la tiene asignada o tiene
+`cajas.ver-todas`. Un vendedor sin la directa asignada vería faltantes falsos, sin marca, y eso puede llevar a acusar a alguien sin razón.
+
+- **Opción a (recomendada):** función `cuentas_por_cobrar.continuidad_de_numeracion(p_numeracion uuid, p_anio int)`, `security definer`,
+  `search_path = ''`, `execute` solo para `arrancar_app`, que filtra por `app.empresa_id` y devuelve **solo agregados**: primero, último, emitidos,
+  vigentes, anulados y la lista de números faltantes. No devuelve clientes, montos ni cajas. El caso de uso la llama solo con
+  `reportes-de-ventas.ver`, y si la numeración es de una caja exige además el acceso a esa caja (como en §25.9). Así el reporte de control
+  **siempre es completo** y no hace falta PARCIAL. El detalle de cada documento (quién, cuándo, cuánto) se sigue leyendo con la RLS normal.
+- **Opción b:** sin función; el reporte se decide por **alcance efectivo** (asignación de la caja o `cajas.ver-todas`), no por «ve la caja». En
+  una numeración general sin `ver-todas`, o en la directa sin tenerla asignada, sale **PARCIAL** y los faltantes dicen «No disponible» (S-12).
+
+**Columnas que pidieron el contador (H5, H6) y `seguridad` (H13):**
+
+| Columna o marca | Para qué |
+|---|---|
+| «Número inicial configurado» (NC-P4) | Que el auditor sepa por qué la serie no empieza en 1 |
+| «Reemplaza a» y «Reemplazada por» | Seguir la cadena de prefijos sin abrir la auditoría (se lee de la auditoría permanente de `configurar` de §25.9) |
+| «Fecha anterior a la del número previo» | Una venta retrofechada recibe un número mayor que ventas de fechas posteriores; no es ilegal en un documento interno, pero el auditor lo marca. El listado se ordena por número y muestra la fecha |
+| «Registrado después del cierre del año» | Con reinicio anual, `ventas.retrofechar` puede agregar `CV-2026-000501` en enero de 2027, cuando el auditor ya recibió la continuidad de 2026 |
+
+El cambio de `core.correlativos.reinicio_anual` a mitad de año abre una serie nueva. Es configuración del core, y hoy el core **no audita** los cambios
+de configuración (verificado en `core/configuracion`, sin llamadas a la auditoría). Auditarlos es un pendiente general del core, para todas las
+variables, y se deja anotado como tal, fuera de este módulo. **Se rechaza** la otra parte de H13 (avisar en esa pantalla si ya hay numeraciones
+usadas): obligaría al core a conocer este módulo. El reporte de continuidad ya deja el cambio a la vista, porque el año aparece en el número.
+
+### 25.11 Cambio en el core (una migración `--custom` pequeña)
+
+El puerto `Correlativos` (`core/compartido/aplicacion/correlativos.ts`) suma dos métodos, sin tocar el método `siguiente`:
+
+| Método | Qué hace | Para qué |
+|---|---|---|
+| `proximo(clave, fecha)` | Lee el siguiente número sin bloquear ni consumir (1 si no hay fila) | La vista previa y el «próximo número» en pantalla |
+| `fijarProximo(clave, fecha, numero)` | `insert … on conflict do update set siguiente = $numero` | NC-P4. El caso de uso solo lo llama si `numeracion_en_uso` da `false` (§25.2), bajo su `for update`. El número va **de 1 a 9 999 999** (dominio y esquema Zod, para no acercarse al tope de `integer`) y **solo sube** desde el actual. Con reinicio anual afecta solo el año de la fecha, y los años siguientes empiezan en 1 |
+
+**`core.correlativos` deja de estar sin protección (`seguridad`, H2).** Hoy vale `null` en `RESTRICCIONES_DE_PRIVILEGIOS`: `arrancar_app` puede
+borrar filas y poner `siguiente` en cualquier valor. «El correlativo solo sube» lo garantizaba solo la aplicación, y `fijarProximo` agrega el primer
+`set siguiente = $numero` arbitrario. Un error de programación en cualquier módulo reiniciaría una serie y repetiría números impresos. Cambios:
+
+1. `RESTRICCIONES_DE_PRIVILEGIOS['core.correlativos'] = { sin: ['delete'], actualizarSolo: ['siguiente'] }`. La tabla no tiene marcas de tiempo
+   ni autoría, así que no hay más columnas que abrir. El borrado en cascada al eliminar una empresa no lo hace `arrancar_app`.
+2. Disparador `before update` `core.correlativos_nunca_baja`: rechaza `new.siguiente < old.siguiente` (SQLSTATE propio, que sale como
+   `numero_inicial_no_permitido` en este módulo y como fallo inesperado en los demás). Vale para todos los módulos; **ninguno baja hoy** (revisado
+   con grep por `seguridad`: fuera del upsert no hay `update` ni `delete` de esa tabla). Va en una migración `--custom` de core.
+3. Pruebas: en `correlativos-postgres.prueba.ts` (sube, no baja, `arrancar_app` sin `delete`) y en el doble en memoria, que imita las mismas reglas.
+
+Por esto **NUM-0 ya no es «sin migración»**: lleva esa migración `--custom` de core. Bajar un número por error antes del primer documento se
+resuelve eliminando la numeración y creando otra (§25.5), sin abrir una excepción en el disparador.
+
+### 25.12 Pasos y su lugar en §24.5
+
+| Paso | Qué | Quién | Depende de | Va en paralelo con | Espera del usuario |
+|---|---|---|---|---|---|
+| **NUM-0** (nuevo) | Core: `proximo` y `fijarProximo` (con rango y solo hacia arriba) en `Correlativos`, en Postgres y en el doble; `core.correlativos` sin `delete` y con `update` solo en `siguiente`; migración `--custom` de core con el disparador `correlativos_nunca_baja`; pruebas (§25.11) | backend | — | Todo | — |
+| **VYC-E1** (amplía) | `numeraciones_de_control` con sus checks, únicos y la llave a formas. En `ventas`: `numeracion_id`, `numero_impreso`, los únicos parciales y `certificacion_id` con sus checks; la tabla `certificaciones_fel` (§25.3, §25.17). `formas_de_venta` sin `prefijo`. Checks de `numero_impreso`. Privilegios, recurso permanente y la semilla de los dos recibos en `preparar_empresa` (función del disparador `security definer`, sin `execute` para la app, `on conflict do nothing` sin destino). Pruebas de checks: numeración de otra forma, forma formal, serie sin autorización, `numero_impreso` que no corresponde, anular sin borrar el DTE, `42501` al llamar `preparar_empresa` | backend | Lo de §24.5 | Lo de §24.5 | NC-P5 |
+| **VYC-E2** (amplía) | En `cobros`: `numeracion_id`, `documento_de_recibo`, `numero_impreso`, con sus únicos y checks. En su `--custom` (`0003`): `numeracion_en_uso` y, con SEG-NC4 a, `continuidad_de_numeracion`, las dos `security definer` | backend | VYC-E1 | Lo de §24.5 | SEG-NC4 |
+| **VCJ-1n** (nuevo) | Casos de uso de numeraciones (crear, editar, inactivar, reactivar, reemplazar, eliminar, número inicial) con `numeracion_en_uso` y el alcance de caja en cada acción (§25.9); validación del prefijo con la lista revisada y la normalización (§25.6). `CrearForma` crea la general; pasar a formal y eliminar la forma borran las que no tienen uso. Exportar (sin «próximo número» de las cajas sin acceso) y auditoría. Prueba con caja oculta | backend | VYC-E2, NUM-0, VCJ-1 | VCJ-2, CXC-1 | NC-P1, NC-P4, NC-P6, SEG-NC1, SEG-NC2; lista de códigos de DTE cotejada por el contador |
+| **VCJ-1nc** (nuevo) | Pantalla de numeraciones y sección en la forma (§25.10) | frontend | VCJ-1n, VCJ-1c | VCJ-2c | — |
+| **VCJ-4** (amplía) | Elegir la numeración (§25.4) con `for share` y volver a elegir, pedir el número al final, `numero_impreso`, orden global de bloqueos, `referenciaInterna` en el DTO de las formales, tope de líneas; pruebas de concurrencia con dos cajas, con «Reemplazar» a la vez y con dos transacciones cruzadas | backend | VCJ-1n, **VYC-P** | Lo de §24.5 | NC-P2, NC-P7, NC-P12 |
+| **VCJ-4c** (amplía) | Comprobante con «No. …»; lista y ficha con la etiqueta fiscal (§25.7) | frontend | VCJ-4 | — | — |
+| **CXC-3** / **CXC-3b** (amplían) | Recibos de cobro y de pago con su numeración; «Ampara el pago de…» en cada recibo (§25.6); `cobros-internos` para saldo inicial y apertura; orden global de bloqueos en `grupo_de_pago_id` | backend | VYC-E2, VCJ-1n, **VYC-P** | Lo de §24.5 | NC-P11 antes de usar el recibo en operaciones no afectas |
+| **VCJ-7** (amplía) | Reporte de continuidad: completo con la función (SEG-NC4 a) o PARCIAL por alcance efectivo (b); columnas de número inicial, reemplazos, fecha anterior y registro después del cierre (§25.10) | backend + frontend | VCJ-4, CXC-3b | CXC-7 | SEG-NC4 |
+| **VCJ-9** (amplía) | Transcribir con los datos del certificador y el PDF; aviso de serie y UUID y de formato; primera transcripción y corrección auditadas; rótulo «Transcrito: sin verificar con la SAT»; check de quien verifica (SEG-NC5); el servidor no genera nada de una venta formal; descarga solo por la ruta de la venta; bandeja «Por certificar» que no se apaga; venta formal anulada con su DTE; presentación por estado | backend + frontend | Lo de §24.5 | Lo de §24.5 | SEG-NC5, NC-P13 |
+| VCJ-17 (amplía) | PDF del certificador; momento del libro, el cargo y la entrega del PDF según NC-P10, que alinea §16.2; si NC-P8 queda en b, la constancia de pago de una venta formal pendiente | backend + frontend | Módulo FEL; cotejo de la Res. SAT-DSI-1793-2026 | — | NC-P8, NC-P10 |
+
+**Migraciones:** lo de Ventas y cobros entra en las de VYC-E1 (`0000` y `0001`) y VYC-E2 (`0002` y `0003`) de §24.4, porque esas tablas aún no
+existen. La única migración nueva es la `--custom` de core de NUM-0 (el disparador de `core.correlativos`), que no convierte datos: ninguna fila
+actual tiene `siguiente` por bajar. NUM-0 avanza en paralelo con todo. VCJ-1n ahora depende de VYC-E2, porque `numeracion_en_uso` lee `cobros`.
+
+**Con §25.17** se suman LV-C (una migración pequeña de Libro de ventas) y los cambios de VYC-E1, VYC-E3, VCJ-9, VCJ-17 y LV-4 de §25.17.12,
+que mandan sobre esta tabla donde se contradigan.
+
+### 25.13 Cómo leer las secciones anteriores
+
+| Donde dice | Se lee |
+|---|---|
+| Correlativo `ventas-y-caja.formas.<id>` (§9.3) o «correlativo de la forma» (§3.4, §9.8) | La numeración de control de la forma y la caja (§25.4) |
+| `formas_de_venta.prefijo` (§4.6, §9.3, §14.2) | `numeraciones_de_control.prefijo` |
+| Correlativos `cuentas-por-cobrar.recibos-de-pago` y `cuentas-por-cobrar.cobros` (§6.3, y §6.3 del diseño de cartera) | Numeraciones `recibo_de_pago` y `recibo_de_cobro`, y `cobros-internos` para saldo inicial y apertura |
+| Único de `cobros` con `clase_de_recibo` (§12) | Los dos parciales de §25.3 |
+| «Solo `aceptado` registra en el Libro y crea la cartera formal» y «`certificado` no es estado final» (§16.2) | **`certificado` registra en el Libro, crea el cargo y entrega el PDF**; `aceptado` solo cambia la etiqueta (NC-P10 a) |
+| `autorizacion_fel`, `serie_dte`, `numero_dte`, `fecha_dte`, `autorizacion_externa`, `documento_de_libro_id` de `ventas`; `autorizacion_fel` y `documento_de_libro_id` de `regularizaciones`; la tabla `dte_de_ventas` (§9.0, §9.8, §9.11, §24.4) | `certificaciones_fel` y el `certificacion_id` de cada documento (§25.17.10) |
+| «Correlativo sin huecos» (§0, §3.8) | Sin cambio: lo sigue dando `core.correlativos` |
+
+### 25.14 Preguntas para el usuario (la primera opción es la recomendada)
+
+| # | Pregunta | Opciones | Por qué | Antes de |
+|---|---|---|---|---|
+| **NC-P1** | ¿Cómo se llama en pantalla? | a) **«Numeración de control»**; b) «Talonario de control»; c) «Resolución» | El contador desaconseja «resolución»: un fiscal que lea «Resolución No. 3» supondrá que la SAT la autorizó. Lo pedido (prefijo, correlativo, a qué aplica y si está activa) queda completo; solo cambia el nombre | VCJ-1n |
+| **NC-P2** | Con varias cajas, ¿la numeración se comparte o va una por caja? | a) **Las dos**: cada forma nace con una general y se agrega una por caja cuando se quiera; b) solo compartida; c) siempre una por caja | Con una caja basta la compartida. Con varias, la propia evita esperas y cada caja cuadra con su serie. La a sirve a los dos negocios sin decidir por ellos | VCJ-4 |
+| **NC-P3** | ¿El número se reinicia cada año? | a) **Lo que ya diga la empresa** en `core.correlativos.reinicio_anual` (por omisión, continuo); si reinicia, el año sale en el número; b) un ajuste propio en cada numeración | La a no agrega nada nuevo y vale igual para Bancos y los demás módulos. La b cambia el core para todos | VCJ-4 |
+| **NC-P4** | ¿Se puede fijar el número con que empieza (por ejemplo, para seguir un talonario que ya tenían)? | a) **Sí, solo antes del primer documento**, con auditoría; b) no, siempre empieza en 1 | Quien ya iba en el 350 de su talonario no quiere volver al 1. Después del primer documento, nunca: sería un hueco a propósito | VCJ-1n |
+| **NC-P5** | ¿Qué documentos llevan numeración de control? | a) **Los que se entregan a un tercero**: comprobantes de venta de control, recibos de pago y recibos de cobro; b) también los internos (turnos, movimientos, devoluciones, castigos) | Los internos no se entregan a nadie y no necesitan prefijo ni pantalla | VYC-E1 |
+| **NC-P6** | ¿Las numeraciones se importan desde Excel? | a) **No**, solo se exportan, como Formas de venta; b) sí | Son pocas, se imprimen y dependen de formas y cajas. Importarlas no ahorra trabajo y facilita poner mal un prefijo | VCJ-1n |
+| **NC-P7** | ¿Cómo se identifica en pantalla una venta FEL **antes de certificarla**? | a) **«Ref. interna 000123»**, de un correlativo propio de las ventas formales, que nunca se imprime como número de factura; b) sin número: solo cliente, fecha y total | Sin una referencia, el cajero no puede buscar ni nombrar una venta pendiente. El contador acepta la a si se rotula «Ref. interna» | VCJ-4 |
+| **NC-P8** | Si el cliente ya pagó una venta FEL que aún no se certifica, ¿se le entrega algo impreso? | a) **Nada por ahora**: con `transcrito` el cliente recibe el PDF del certificador, y se decide con el módulo FEL (VCJ-17), cuando la contingencia sea real; b) desde ya, una «constancia de pago» de control que diga «la factura se entregará al certificarse» | La b necesita su propia numeración y su tabla, y hoy no hay clientes ni certificador. El contador la acepta como recibo de control cuando haga falta | VCJ-17 |
+| **NC-P9** | ¿Alguna de sus empresas factura todavía **en papel autorizado por la SAT**? | a) **No**: el papel se registra a mano en el Libro de ventas, como ya está; b) sí: se diseña aparte en Libro de ventas, con rango y autorización de la SAT | Es algo distinto de la numeración de control, y el usuario no quiere rango ni vigencia en esta | — |
+| **NC-P10** | Cuando el certificador devuelve la autorización, ¿la factura ya se entrega y se registra en el libro, o se espera una «aceptación» posterior? | a) **Ya vale al certificarse**: `certificado` registra en el libro, crea el cargo y se entrega el PDF; b) se espera `aceptado` para todo | El contador recomienda la a (AD 13-2018: el DTE vale al certificarse, certeza B), salvo que la Res. SAT-DSI-1793-2026, art. 7, diga otra cosa. Con la b, una factura ya entregada podría quedar fuera del libro | VCJ-17 |
+| **NC-P11** | ¿Alguna empresa cobra por operaciones **exentas o no afectas** al IVA y entrega recibo? | a) **No por ahora**: el recibo no calcula timbres, y se revisa con el contador antes de usarlo en esas operaciones; b) sí: el contador revisa antes de CXC-3 si el recibo paga timbre fiscal (Decreto 37-92, arts. 2 y 11, sin leer todavía) | Los documentos de actos afectos al IVA están exentos de timbre; un recibo de algo no afecto podría pagar el 3 % | CXC-3 |
+| **NC-P12** | ¿Cuántas líneas como máximo puede tener una venta? | a) **500**, a confirmar en la prueba de carga; b) otro número | Después de tomar el número, la venta sigue trabajando con la fila bloqueada; un tope acota esa espera (§25.4) | VCJ-4 |
+| **NC-P13** | ¿La bandeja «Por certificar» avisa por antigüedad? | a) **No por ahora**: la bandeja no se apaga y se ordena por antigüedad; b) sí: un aviso después de N horas, con N en configuración de empresa | Un bien entregado sin factura es una infracción (CT art. 85 num. 1). El contador lo propone como opinión, no como ley | VCJ-9 |
+| **SEG-NC1** | ¿Fijar el número inicial (NC-P4) exige algo más que editar? | a) **Permiso propio `numeraciones.fijar-inicio`**, con auditoría; b) autorización de segunda persona (§4.8); c) basta con `.editar` | Es la única acción que pone un número a mano | VCJ-1n |
+| **SEG-NC2** | ¿El prefijo puede tener una sola letra? | a) **Mínimo 2 caracteres**; b) de 1 a 6, como está | «No. A-000123» se parece a la «Serie A» de las facturas de papel | VCJ-1n |
+| **SEG-NC3** | ¿Se puede retrofechar una venta de control hacia un año ya cerrado? | a) **Con segunda persona** (§4.8) y marcada en el reporte de continuidad; b) solo con `ventas.retrofechar`, como hoy; c) prohibido | Con reinicio anual agrega números a una serie que el auditor ya recibió | VCJ-4 |
+| **SEG-NC4** | ¿El reporte de continuidad se calcula con una función que ve todas las cajas y devuelve solo totales? | a) **Sí**: siempre completo, sin mostrar documentos ajenos; b) no: sale PARCIAL según el alcance efectivo | Los faltantes no son datos sensibles, y un reporte PARCIAL no sirve como control | VYC-E2, VCJ-7 |
+| **SEG-NC5** | ¿Quien transcribe un DTE puede ser quien lo verifica? | a) **No**, tiene que ser otra persona (check en la base); b) sí | Separa funciones ante un UUID inventado con un PDF falso. En una empresa de una sola persona, con la a el DTE se queda «sin verificar» | VCJ-9 |
+
+### 25.15 Revisión de `contador-guatemala` y `seguridad` (2026-11-29)
+
+Veredictos: contador, **«correcto con ajustes»** (H1 a H7); `seguridad`, **sólido en lo principal**, con 2 hallazgos altos (H1 a H16). Lo que se
+incorporó y lo que no:
+
+| Origen | Hallazgo | Qué se hizo | Dónde |
+|---|---|---|---|
+| Contador H1 | `certificado` distinto en §16.2 y §25.7 | Una sola regla, que decide el usuario (NC-P10); solo toca VCJ-17 | §25.7, §25.13 |
+| Contador H2, `seguridad` H11 | Prefijos que faltan | Lista unificada: «contiene» y «empieza», códigos de DTE, normalización de dígitos, máximo 6 como requisito. Ajuste: `IVA` va en «empieza» (lo pedía `seguridad`) y no en «contiene» (lo pedía el contador), para no rechazar `DIVA` o `VIVA` | §25.6 |
+| Contador H3 | DTE anulado | Se conserva y se muestra con la marca «Anulado», con prueba | §25.7 |
+| Contador H4 | Recibo que ampara y timbres | «Ampara el pago de…» en los dos recibos; timbres como pregunta (NC-P11), sin programar | §25.6, §25.14 |
+| Contador H5, H6 | Reporte de continuidad | Columnas de número inicial, reemplazos y fecha anterior | §25.10 |
+| Contador H7 | Bandeja «Por certificar» | No se apaga; la alerta queda como pregunta (NC-P13) | §25.7 |
+| `seguridad` H1 | «Sin documentos» bajo la RLS del usuario | Función `numeracion_en_uso` `security definer`. **Se rechaza** la otra opción (la fila de `core.correlativos`), porque `fijarProximo` la crea antes del primer documento | §25.2, §25.5 |
+| `seguridad` H2 | `core.correlativos` sin protección | Sin `delete`, `update` solo en `siguiente`, disparador «nunca baja», rango en `fijarProximo`. NUM-0 suma una migración de core. **Se rechaza** abrir una excepción para bajar antes del primer documento: basta eliminar y crear otra | §25.11, §25.5 |
+| `seguridad` H3 | Carrera al elegir la numeración | Bloquear y volver a elegir, con un reintento y `numeracion_cambiada`. **Se rechaza** bloquear una fila padre: los recibos no siempre tienen caja | §25.4 |
+| `seguridad` H4 | Permisos por caja | Alcance de caja en toda acción; `cajas.ver-todas` para la general; `fijar-inicio` propio (SEG-NC1) | §25.9 |
+| `seguridad` H5 | Esperas sin `lock_timeout` | VYC-P dependencia dura de VCJ-4, CXC-3 y CXC-3b; `operacion_ocupada`; tope de líneas (NC-P12) | §25.4, §25.12 |
+| `seguridad` H6 | Orden global de bloqueos | Inventarios → numeraciones por documento → correlativos en orden fijo. **Se rechaza** ordenar por `id`: exigiría leer sin bloqueo primero, y el orden por documento ya es total | §25.4 |
+| `seguridad` H7 | Continuidad en la caja directa | Alcance efectivo, o función de agregados (SEG-NC4) | §25.10 |
+| `seguridad` H8 | `transcrito` presentado como certificado | Rótulo «sin verificar», auditar la primera transcripción, check de quien verifica (SEG-NC5), check del certificador. Los checks de formato quedan como aviso hasta que el contador los confirme | §25.7, §25.9 |
+| `seguridad` H9 | Imprimir lo decide el cliente | El servidor rechaza; `referenciaInterna` en el DTO. **Se rechaza** la columna `referencia_interna`: duplicaría `numero` | §25.3, §25.7 |
+| `seguridad` H10 | PDF por id de archivo | Descarga solo por la ruta de la venta | §25.7 |
+| `seguridad` H12 | `numero_impreso` libre | Checks de formato y de que termine en el número (con `greatest`, porque `lpad` corta) | §25.3 |
+| `seguridad` H13 | Reinicio anual y retrofechar | Marcas en el reporte; segunda persona como pregunta (SEG-NC3). **Se rechaza** el aviso en la pantalla de configuración del core, que tendría que conocer este módulo. Auditar los cambios de configuración queda como pendiente general del core (hoy no se auditan) | §25.10 |
+| `seguridad` H14 | `preparar_empresa` | Sin `execute` para la app; `on conflict do nothing` sin destino. **Ajuste:** la que es `security definer` es la función del disparador, porque una función llamada desde otra se revisa con los privilegios de quien la ejecuta | §25.2 |
+| `seguridad` H15 | «Próximo número» de otras cajas | Oculto para las cajas sin acceso, también al exportar. **Se acepta en parte:** el de la general se sigue mostrando, porque cualquier vendedor ve esos números en sus comprobantes | §25.10 |
+| `seguridad` H16 | Espera en la «Ref. interna» | Se queda en `core.correlativos` por coherencia; se cambia a una secuencia solo si la prueba de carga muestra espera | — |
+
+**Queda pendiente de otros:**
+- **`contador-guatemala`:** cotejar con el catálogo oficial de la SAT los códigos de tipo de DTE (§25.6) y los formatos de serie y número (§25.7)
+  antes de VCJ-1n y VCJ-9; la regla de serie a partir del UUID; la Res. SAT-DSI-1793-2026, art. 7, antes de VCJ-17 (NC-P10); los arts. 2 y 11 de
+  la Ley de Timbres antes de usar el recibo en operaciones no afectas (NC-P11).
+- **`seguridad`:** revisar en VYC-E1 y VYC-E2 las tres funciones `security definer` nuevas (`numeracion_en_uso`, `continuidad_de_numeracion` y la
+  del disparador de `preparar_empresa`) y, en NUM-0, el disparador de `core.correlativos`.
+
+### 25.16 Respuestas del usuario (2026-11-29)
+
+Mandan sobre las preguntas de §25.14.
+
+| # | Respuesta | Qué fija |
+|---|---|---|
+| NC-P1 | a) **«Numeración de control»** | Nombre en pantallas, menú, permisos y errores. Nunca «resolución» ni «serie» |
+| NC-P2 | a) **Una general y, si se quiere, una por caja** | §25.4 tal como está: cada forma nace con su general; la de una caja gana en esa caja |
+| NC-P3 | a) El reinicio anual de `core.correlativos.reinicio_anual` | Sin variable nueva (§25.9) |
+| NC-P4 | a) Número inicial solo antes del primer documento, con auditoría | `fijarProximo` (§25.11) |
+| NC-P5 | a) Solo los documentos que se entregan a un tercero | §25.1 |
+| NC-P6 | a) Las numeraciones no se importan, solo se exportan | §25.10 |
+| NC-P7 | a) «Ref. interna 000123» antes de certificar | `referenciaInterna` en el DTO (§25.3) |
+| NC-P8 | a) Nada impreso por ahora; se decide con `facturacion-fel` | VCJ-17 |
+| NC-P9 | a) El papel autorizado por la SAT se registra a mano en el Libro de ventas | §25.8, sin cambio |
+| NC-P10 | a) **La factura vale al certificarse**: `certificado` registra en el libro, crea el cargo y entrega el PDF; `aceptado` solo cambia la etiqueta. El usuario agregó, textual: **«pensaba guardar las firmas FEL en otra tabla para poder identificarlas bien»** | §25.7 y §16.2 con una sola regla (§25.13). Los datos de la certificación van en una tabla propia: **§25.17**. Sigue en pie el cotejo de la Res. SAT-DSI-1793-2026, art. 7, antes de VCJ-17: si dice otra cosa, manda ella |
+| NC-P11 | a) El recibo no calcula timbres; se revisa con el contador antes de usarlo en operaciones no afectas | CXC-3 |
+| NC-P12 | a) 500 líneas como máximo, a confirmar con la prueba de carga | Esquema Zod de la venta (VCJ-4) |
+| NC-P13 | a) Sin aviso por antigüedad; la bandeja «Por certificar» no se apaga y se ordena por antigüedad | VCJ-9 |
+| SEG-NC1 | a) Permiso propio `numeraciones.fijar-inicio` | §25.9 |
+| SEG-NC2 | a) Prefijo de 2 a 6 caracteres | Checks `^[A-Z0-9]{2,6}$` en `numeraciones_de_control.prefijo` y en `numero_impreso` (§25.2, §25.3, ya corregidos) |
+| SEG-NC3 | a) Retrofechar una venta de control a un año anterior al de hoy, con reinicio anual, exige **segunda persona** y queda marcada en el reporte de continuidad | `autorizaciones_de_caja.accion` suma `'retrofechar_a_anio_cerrado'` (§9.0), en VYC-E1; el caso de uso la pide en VCJ-4 |
+| SEG-NC4 | a) El reporte de continuidad usa la función `continuidad_de_numeracion` y siempre sale completo | VYC-E2 y VCJ-7 |
+| SEG-NC5 | a) Quien transcribe un DTE no lo verifica | Check en `certificaciones_fel` (§25.17.4) |
+
+### 25.17 Certificaciones FEL en una tabla propia (2026-11-29)
+
+**Pedido.** El usuario quiere los datos de cada certificación FEL en **su propia tabla**, «para poder identificarlas bien», y no como columnas
+sueltas de la venta. Este diseño lo resuelve con **`cuentas_por_cobrar.certificaciones_fel`**: una fila por DTE que este módulo emitió o registró,
+con su autorización, serie, número, fechas, certificador, tipo de DTE, estado ante la SAT, archivos, y quién y cómo la registró. La tabla
+**absorbe `dte_de_ventas`** (§9.11), que ya existía para que una autorización no se usara dos veces. Ninguna de estas tablas existe todavía, así que
+**no hay datos que convertir**; lo único que se toca de lo ya programado es un único nuevo en Libro de ventas (§25.17.8).
+
+#### 25.17.1 Dónde vive la tabla y quién es su dueño (FEL-P1)
+
+| Opción | Esquema | A favor | En contra |
+|---|---|---|---|
+| **A. Ventas y cobros** | `cuentas_por_cobrar.certificaciones_fel` | Los documentos que se certifican (venta formal, venta de control con DTE externo, regularización; después, nota de crédito y recibo de anticipo) son de este módulo. La transcripción funciona **sin** `facturacion-fel`. La venta puede tener llave hacia la tabla, y la base garantiza el estado fiscal | `facturacion-fel` no escribe aquí: devuelve sus datos por el mediador y Ventas los guarda (§25.17.7) |
+| B. Libro de ventas | `libro_de_ventas.certificaciones_fel` | Lo fiscal en el módulo fiscal | El libro ya guarda el DTE en `documentos` (LV-2) y en `dte_emitidos`: sería una tercera copia. Una venta «por certificar» o una venta de control con DTE externo no tienen documento en el libro, y el libro no puede tener llave hacia la venta (no depende de la cartera) |
+| C. Facturación FEL | `facturacion_fel.certificaciones` | El dueño natural de lo que responde el certificador | El módulo no existe. La transcripción (VCJ-9) lo exigiría encendido, y Ventas tendría que poner llave hacia un módulo que no está en su `dependeDe` ni en su `usaTablasDe` |
+
+**Recomendación: A.** El libro conserva sus propias columnas (son el registro fiscal y también cubren el papel y lo que llega de la bandeja sin
+venta), y la certificación se ata a él con una llave que obliga a que digan lo mismo (§25.17.8). `facturacion-fel` guardará en su propio esquema lo
+técnico (solicitudes, XML firmado y bitácora con el certificador, §16.1); `certificaciones_fel` es el registro de negocio.
+
+#### 25.17.2 Qué documentos tienen certificación
+
+| `origen` | Documento que la usa | Cómo nace | Desde |
+|---|---|---|---|
+| `venta_formal` | `ventas` de `clase = 'formal'` | Transcripción (VCJ-9) o respuesta del certificador (VCJ-17) | VYC-E1 |
+| `venta_de_control` | `ventas` de control con `motivo_de_control = 'fel_externa'` (antes `autorizacion_externa`, CV-2) | Transcripción | VYC-E1 |
+| `regularizacion` | `regularizaciones` | Transcripción o certificador | VYC-E1 la tabla; VYC-E3 la llave |
+| `devolucion` (después) | `devoluciones_de_venta`, con su nota de crédito | Igual | VCJ-14, con una migración que amplía el check |
+| `recibo_de_anticipo` (después) | `cobros` de anticipo (dictamen 2026-11-24, F5) | Igual | Cuando se reabra VU-P6 y el contador confirme el código del DTE (§24.8, letra b). Reemplaza la columna `numero_de_dte_de_anticipo`, que no se programa |
+
+Una regularización de una venta de control con DTE externo **reusa** la certificación de esa venta (§3.7, «Un DTE de la bandeja que ya estaba en
+una venta de control»): por eso la certificación no apunta a un dueño único, sino que cada documento apunta a ella (§25.17.5).
+
+**Recibo de anticipo, cuando se reabra** (`contador-guatemala`, §25.18): su certificación **no** lleva `documento_de_libro_id` como venta ni crea
+cargo (dictamen 2026-11-24, F7). Si el libro lo registra fuera del libro (`muestra_en_reportes_sat = false`), la llave de identidad de §25.17.8
+sirve igual.
+
+**Venta de control con DTE externo** (`contador-guatemala`, §25.18): el DTE ya existe en la SAT, así que el débito nace en el mes en que se emitió.
+La fila «Corresponde a una venta de control» de la bandeja debe **frenar o avisar al cerrar el período del IVA** mientras no se regularice. Es del
+diseño de §3.7, no de esta tabla: queda anotado para VYC-E3 y VCJ-9.
+
+#### 25.17.3 Tabla `cuentas_por_cobrar.certificaciones_fel`
+
+Lleva `empresa_id` (FK `core.empresas`, on delete cascade), `politicaPorEmpresa()`, `...marcasDeTiempo` y `...autoria` (`creado_por` es quien la
+registró).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `id` | uuid | no | PK. Únicos `(id, empresa_id)`, `(id, empresa_id, origen)` (regularizaciones, H3) y `(id, empresa_id, origen, medio)` (ventas), destinos de las llaves de §25.17.5 |
+| `origen` | text | no | `in ('venta_formal', 'venta_de_control', 'regularizacion')` (§25.17.2). No se actualiza |
+| `medio` | text | no | Cómo se registró: `in ('certificador', 'transcripcion')`. Check `origen <> 'venta_de_control' or medio = 'transcripcion'`. No se actualiza |
+| `autorizacion` | uuid | no | El número de autorización (UUID) del DTE. **Único `(empresa_id, autorizacion)`, total**: ni anulada se repite en la empresa |
+| `tipo_dte` | text | no | `in ('FACT', 'FCAM', 'FPEQ', 'FCAP', 'FARP', 'FCRP', 'FPEC', 'FCPC', 'RECI')`, la lista de `formas_de_venta.tipo_dte` (§9.3); VCJ-14 suma las notas. **Sin los códigos derogados** (FAPE, FCPE, FACA, FCCA, FAAE, FCAE) mientras el usuario no conteste FEL-P6: lo recomendado es que esos históricos vayan solo al Libro de ventas. Falta cotejar la lista con la Documentación Técnica FEL vigente |
+| `serie` | text | no | 1–20, tal como la dio el certificador o se transcribió. Formato `^[0-9A-F]{8}$`: aviso en la transcripción; check con `medio = 'certificador'` desde VCJ-17 (§25.7) |
+| `numero` | text | no | 1–20; formato `^[0-9]{1,10}$`, igual que la serie. Único `(empresa_id, tipo_dte, serie, numero)`, el mismo criterio que el libro |
+| `fecha_de_emision` | date | no | La fecha del DTE (antes `fecha_dte`), separada de la entrega. **Es la fecha de Guatemala** de `emitido_en` cuando esta existe (check de §25.17.4, F1): el XML lleva la hora con huso, y tomar la fecha en UTC corre al día siguiente lo emitido después de las 18:00 (y al mes siguiente lo del último día) |
+| `emitido_en` | timestamptz | sí | Fecha y hora de emisión (`FechaHoraEmision`). **Obligatoria con `medio = 'certificador'`** (check, F5); en una transcripción el formulario la pide y la base admite nulo |
+| `certificado_en` | timestamptz | sí | Fecha y hora de certificación |
+| `nit_del_emisor` | text | no | 1–20; el NIT de la empresa al registrar, copiado (el DTE lo lleva y la bandeja lo cruza). El disparador `before insert` lo compara con `core.empresas.nit` de la empresa (H12). No se actualiza |
+| `codigo_de_establecimiento` | integer | sí | `> 0`; el establecimiento del DTE (`CodigoEstablecimiento`). Obligatorio con `medio = 'certificador'` (check, F5); en una transcripción, lo pide el formulario |
+| `nit_del_certificador` | text | sí | 1–20 |
+| `nombre_del_certificador` | text | sí | 1–200 |
+| `pdf_archivo_id` | uuid | sí | FK compuesta `(pdf_archivo_id, empresa_id)` → `core.archivos (id, empresa_id)`, `no action`. **Único parcial** `where pdf_archivo_id is not null` (sirve de índice; H1). El caso de uso exige `recurso_dueno = 'cuentas-por-cobrar.certificaciones-fel'`, `subido_por` = usuario de la transacción, que el archivo no esté en ninguna de las tres columnas de otra fila, PDF subido por `DocumentosProtegidos` y revisado con qpdf |
+| `xml_archivo_id` | uuid | sí | Igual que el PDF, con su único parcial. Solo con `medio = 'certificador'`, y **siempre** con ese medio (dos checks; FEL-P3 y H5): el XML firmado es la prueba de que la SAT lo certificó. La clase `xml` de `core.archivos` llega con VCJ-17 (H11) |
+| `documento_de_libro_id` | uuid | sí | Llave de identidad hacia el libro (§25.17.8). Único parcial `where documento_de_libro_id is not null` (sirve de índice) |
+| `verificacion` | text | no | `in ('sin_verificar', 'verificado', 'con_diferencias', 'no_encontrado')`. Transiciones en §25.17.6 |
+| `campos_con_diferencias` | text[] | sí | Lo que no coincidió en el último cruce (F2): subconjunto de `{tipo_dte, serie, numero, fecha_de_emision, nit_del_emisor, codigo_de_establecimiento, total, nit_del_receptor}`. Check `campos_con_diferencias <@ array[…]` y `(verificacion = 'con_diferencias') = (campos_con_diferencias is not null and cardinality(campos_con_diferencias) > 0)` |
+| `verificado_por` | uuid | sí | FK `core.usuarios`; índice parcial. **Lo fija el disparador** con `app.usuario_id` (H4) |
+| `verificado_en` | timestamptz | sí | Lo fija el disparador con `now()` |
+| `verificado_con_lote_id` | uuid | sí | El lote de la bandeja con que se verificó (H7). FK compuesta `(verificado_con_lote_id, empresa_id)` → `libro_de_ventas.lotes_de_dte (id, empresa_id)`, `no action`; índice parcial. **Entra con la migración de VCJ-9**, porque la tabla de lotes nace con LV-4 |
+| `escrita_por` | uuid | no | FK `core.usuarios`. Quien escribió **por última vez** los datos del DTE (al registrar y en cada corrección). La fija el disparador de §25.17.6, no el cliente |
+| `estado_sat` | text | no | `in ('vigente', 'anulado')`, `default 'vigente'` |
+| `anulado_en_la_sat_en` | timestamptz | sí | Fecha y hora de la anulación en la SAT (`FechaHoraAnulacion`; F6). Antes era `anulado_en_la_sat_el date` |
+| `fecha_de_anulacion_sat` | date | sí | **Generada** `stored`: `(anulado_en_la_sat_en at time zone 'America/Guatemala')::date` (la función `timezone(text, timestamptz)` es inmutable). Es la que usan las listas y el período |
+| `motivo_de_anulacion_sat` | text | sí | 1–255, el que va en la anulación |
+| `medio_de_anulacion` | text | sí | `in ('certificador', 'transcripcion')` |
+| `anulacion_registrada_por`, `anulacion_registrada_en` | uuid, timestamptz | sí | FK `core.usuarios`. Las fija el disparador (H4) |
+| `anulacion_archivo_id` | uuid | sí | La constancia de la anulación (PDF), como `pdf_archivo_id`, con su único parcial. Se puede agregar **después** de anotar la anulación, una sola vez (de nulo a un valor; H12) |
+
+**Contingencia (F9):** un DTE emitido en contingencia lleva el **número de acceso** del emisor hasta certificarse. La columna
+`numero_de_acceso` entra cuando se programe `en_contingencia` (P-1); no ahora.
+
+**Lo que no lleva, a propósito:** montos, cliente, NIT ni nombre del receptor. Están en el documento dueño (la venta o la regularización), que tiene
+RLS por caja; repetirlos aquí los dejaría a la vista de toda la empresa (§25.17.6). La verificación los compara leyendo el dueño.
+
+#### 25.17.4 Checks e índices
+
+```sql
+-- Del certificador: los datos obligatorios del XML y el XML mismo (seguridad H8.5 y H5; contador F5)
+check (medio <> 'certificador' or (num_nonnulls(certificado_en, nit_del_certificador, emitido_en,
+       codigo_de_establecimiento, xml_archivo_id) = 5))
+check (xml_archivo_id is null or medio = 'certificador')
+-- La fecha del DTE es la de Guatemala (contador F1)
+check (emitido_en is null or fecha_de_emision = (emitido_en at time zone 'America/Guatemala')::date)
+-- Un archivo, un solo papel en la fila (seguridad H1)
+check (pdf_archivo_id is null or xml_archivo_id is null or pdf_archivo_id <> xml_archivo_id)
+check (pdf_archivo_id is null or anulacion_archivo_id is null or pdf_archivo_id <> anulacion_archivo_id)
+check (xml_archivo_id is null or anulacion_archivo_id is null or xml_archivo_id <> anulacion_archivo_id)
+-- Verificación (seguridad H4 y H5)
+check ((verificacion = 'sin_verificar') = (verificado_en is null))
+check (medio = 'transcripcion' or verificacion <> 'sin_verificar')
+check (verificacion = 'sin_verificar' or verificado_por is not null
+       or (medio = 'certificador' and verificacion = 'verificado'))
+check (verificado_por is null or verificado_por <> escrita_por)                                     -- SEG-NC5 a
+check (verificado_por is null or verificado_con_lote_id is not null)       -- H7, desde VCJ-9: toda verificación de una persona cita su lote
+-- Anulación (contador F6)
+check ((estado_sat = 'anulado') = (num_nonnulls(anulado_en_la_sat_en, motivo_de_anulacion_sat,
+       medio_de_anulacion, anulacion_registrada_por, anulacion_registrada_en) = 5))
+check (anulacion_archivo_id is null or estado_sat = 'anulado')
+-- Formato, solo del certificador y solo desde VCJ-17, tras cotejar la Documentación Técnica FEL (contador F7)
+check (medio <> 'certificador' or (serie ~ '^[0-9A-F]{8}$' and numero ~ '^[0-9]{1,10}$'))
+```
+
+El check del lote (H7) entra con la migración de VCJ-9, junto con su columna; el de formato, con la de VCJ-17. Los demás van en la `0000` de
+VYC-E1.
+
+- **Una certificación del certificador nace verificada** (`verificado_en = certificado_en`, `verificado_por` nulo): la respuesta firmada del
+  certificador, con su XML guardado, es la prueba. **Pero se vuelve a cruzar** con la bandeja (H5, §25.17.8): si no coincide pasa a
+  `con_diferencias` o `no_encontrado`, con `verificado_por` de quien corrió el cruce. La que se transcribe nace `sin_verificar` y se verifica contra la
+  bandeja.
+- **Únicos de archivo (H1):** `certificaciones_fel_pdf_unico (pdf_archivo_id) where pdf_archivo_id is not null`, y lo mismo para
+  `xml_archivo_id` y `anulacion_archivo_id`, como `bancos` (conciliaciones y saldos iniciales) y `activos-fijos` (`boletas_firmadas_archivo_unico`).
+  Que un archivo no esté en **otra columna** de otra fila (el PDF de una como XML de otra) no lo puede decir un único: lo cuida el caso de uso
+  (§25.17.7), y lo respalda que el archivo deba estar subido por el mismo usuario.
+- **Índices:** los de los únicos; `(empresa_id, verificacion) where verificacion <> 'verificado'` (la lista «Por verificar», que también
+  sirve a «Transcritas no encontradas en la SAT»); `(empresa_id, estado_sat, fecha_de_emision)`; `(empresa_id, fecha_de_emision)` para el reporte;
+  `(verificado_con_lote_id) where verificado_con_lote_id is not null` (FK).
+- **Dos empresas con el mismo NIT** en una cuenta podrían transcribir el mismo UUID, cada una en la suya (el único es por empresa, como el del libro).
+  Lo detecta la bandeja del libro con `registrado_en_otra_empresa` (§7.4 de ese diseño), sin cambio.
+
+#### 25.17.5 Cómo la usan la venta y la regularización
+
+Cada documento **apunta** a su certificación. La certificación se inserta primero y el documento después (o se actualiza, en la transacción 2 del
+certificador), siempre en la misma transacción.
+
+| Tabla | Columna y llave | Checks |
+|---|---|---|
+| `ventas` | `certificacion_id` uuid nulo. Dos columnas **generadas**: `origen_de_certificacion` (`case clase when 'formal' then 'venta_formal' else 'venta_de_control' end`) y `medio_de_certificacion` (`case when estado_fiscal in ('certificado', 'aceptado') then 'certificador' else 'transcripcion' end`). FK compuesta `(certificacion_id, empresa_id, origen_de_certificacion, medio_de_certificacion)` → `certificaciones_fel (id, empresa_id, origen, medio)`, `no action`. **Único `(certificacion_id)`** | `clase <> 'formal' or (estado_fiscal in ('certificado', 'aceptado', 'transcrito')) = (certificacion_id is not null)` y `clase <> 'control' or (motivo_de_control is not distinct from 'fel_externa') = (certificacion_id is not null)` |
+| `regularizaciones` | `certificacion_id` uuid **no nulo** (la regularización nace con el DTE, §3.7 paso 4) y `origen_de_certificacion` text **no nulo**, columna normal (H3). FK compuesta `(certificacion_id, empresa_id, origen_de_certificacion)` → único nuevo `certificaciones_fel (id, empresa_id, origen)`, `no action`. **Único `(certificacion_id)`**. Ninguna de las dos se actualiza (fuera de la lista de `update`) | `origen_de_certificacion in ('regularizacion', 'venta_de_control')`: la base impide que una regularización tome la certificación de una venta formal. Que la venta de control esté incluida en esa misma regularización sigue en el dominio |
+
+Así la base garantiza tres cosas que antes daban los checks de §25.7: una venta formal certificada siempre tiene su DTE, una pendiente nunca lo
+tiene, y una venta `transcrito` **no puede** apuntar a una certificación que diga venir del certificador (ni al revés), porque `medio` entra en la
+llave. Una certificación nunca sirve a dos ventas ni a dos regularizaciones (únicos). Que una venta de control y otra formal no compartan
+certificación lo cuida `origen` en la llave.
+
+**Pasar de `certificado` a `aceptado`** no cambia `medio_de_certificacion`, así que la llave se sostiene. **Corregir una transcripción** cambia la
+fila de la certificación, no el `certificacion_id` de la venta (§25.17.7).
+
+**La venta no suelta ni cambia su certificación (`seguridad`, H2).** Los checks aceptan el par (`por_certificar`, nulo), así que sin más una
+venta `transcrito` podría volver a «pendiente» y dejar su certificación huérfana, con el documento del libro vivo, para que otra la tome.
+Disparador `before update` **`cuentas_por_cobrar.proteger_certificacion_de_venta`** en `ventas` (segunda excepción a §9.0, por la misma razón: el
+privilegio por columna no mira el valor anterior), en la `0001` de VYC-E1:
+
+1. `certificacion_id` solo pasa **de nulo a un valor**; nunca a nulo ni a otro valor.
+2. `estado_fiscal` no sale de {`certificado`, `aceptado`, `transcrito`}, salvo `certificado` → `aceptado`.
+
+Mismo SQLSTATE y mismo error que el de la certificación (`certificacion_fel_inmutable`). En `regularizaciones` no hace falta disparador: las dos
+columnas quedan fuera de la lista de `update`. Pruebas de API y con SQL directo como `arrancar_app`: soltar la certificación, cambiarla por otra,
+volver de `transcrito` a `por_certificar`. Y una prueba de que la llave compuesta **se revisa de nuevo** al cambiar `estado_fiscal` (la columna
+generada cambia y la llave la sigue), como pidió `seguridad`. La lista «Certificaciones sin documento» de §25.17.9 es el control de que nada se
+escapó.
+
+#### 25.17.6 RLS, privilegios y disparador
+
+**RLS solo por empresa, sin alcance por caja.** **[decisión del arquitecto]** Quien verifica contra la bandeja (normalmente el contador, que usa el
+Libro de ventas con RLS por empresa) tiene que ver todas las certificaciones, y el único por autorización no debe depender de lo que el usuario
+ve. La tabla no tiene montos ni clientes (§25.17.3), y **sus archivos solo se bajan por la ruta del documento dueño** (`GET …/ventas/:id/dte`,
+`GET …/regularizaciones/:id/dte`), que primero carga el dueño con su RLS de caja (H10 de `seguridad`). No hay ruta genérica por id de certificación
+ni de archivo. El DTO de la certificación viaja solo dentro del DTO del dueño, salvo en el reporte de FEL-P4, y **nunca lleva ids de archivo**
+(`pdf_archivo_id`, `xml_archivo_id`, `anulacion_archivo_id`): dice solo si hay PDF, XML o constancia (`seguridad`, H1). Esta decisión vale con H1,
+H6 y H9 corregidos; si alguno se cae, se revisa.
+
+**Privilegios (`RESTRICCIONES_DE_PRIVILEGIOS`, §9.0):** sin `delete`. `update` solo en `tipo_dte`, `autorizacion`, `serie`, `numero`,
+`fecha_de_emision`, `emitido_en`, `certificado_en`, `codigo_de_establecimiento`, `nit_del_certificador`, `nombre_del_certificador`, `pdf_archivo_id`,
+`documento_de_libro_id`, `verificacion`, `campos_con_diferencias`, `verificado_por`, `verificado_en`, `verificado_con_lote_id`, `escrita_por`,
+`estado_sat` y las seis de la anulación (`anulado_en_la_sat_en`, `motivo_de_anulacion_sat`, `medio_de_anulacion`, `anulacion_registrada_por`,
+`anulacion_registrada_en`, `anulacion_archivo_id`), más `actualizado_*`. **Nunca** `id`, `empresa_id`, `origen`, `medio`, `nit_del_emisor`,
+`xml_archivo_id` ni `creado_*`. **Sobre el migrador** (pregunta de `seguridad`): `sentenciasDeRestriccion(esquema, rol)`
+(`core/base-datos/privilegios-restringidos.ts`) filtra por el prefijo `<esquema>.` y `otorgarPermisosAplicacion` la llama en cada esquema, así que
+una entrada `'cuentas_por_cobrar.certificaciones_fel'` **sí se aplica**. Lo que hay que cambiar es el comentario del archivo, que dice «tablas de
+`core`», y la prueba que clasifica las tablas, para que también exija clasificar las de los módulos que entran ahí (§9.0). Es parte de VYC-E1.
+
+**Disparadores de `certificaciones_fel`.** Son una excepción a «no se agrega disparador» de §9.0, porque el permiso por columna no distingue
+filas ni valores anteriores. Los dos van en la migración `--custom` `0001` de VYC-E1, pertenecen al propietario, son **`security invoker`** (no
+`security definer`) y llevan `set search_path = ''`. Si `app.usuario_id` está vacío, **fallan cerrados** (`seguridad`, H4 y H12).
+
+**`before insert` `cuentas_por_cobrar.preparar_certificacion_fel`:**
+
+1. Fija `escrita_por` con `app.usuario_id` (ya no lo pone el caso de uso; si viene otro valor, lo rechaza).
+2. `nit_del_emisor` debe ser igual a `core.empresas.nit` de `new.empresa_id`, comparados ya normalizados (la RLS de `core.empresas` deja leer las
+   de la cuenta). Empresa sin NIT: falla.
+3. Con `medio = 'transcripcion'`: `verificacion = 'sin_verificar'`, `verificado_*` y `campos_con_diferencias` nulos, `estado_sat = 'vigente'` y
+   las columnas de la anulación nulas. Una transcripción **no puede nacer verificada** con el id de un compañero.
+4. Con `medio = 'certificador'`: `verificacion = 'verificado'`, `verificado_por` nulo, `verificado_en = certificado_en`.
+
+**`before update` `cuentas_por_cobrar.proteger_certificacion_fel`:**
+
+1. **Inmutables siempre** (además del privilegio): `id`, `empresa_id`, `origen`, `medio`, `nit_del_emisor`, `xml_archivo_id`, `creado_*`.
+2. Los **datos del DTE** (`tipo_dte` a `pdf_archivo_id` de la lista de arriba) solo cambian si `old.medio = 'transcripcion'`,
+   `old.verificacion in ('sin_verificar', 'con_diferencias', 'no_encontrado')` y `old.estado_sat = 'vigente'`. Cuando cambian, **el disparador**
+   fija `new.escrita_por` con `app.usuario_id`, `new.verificacion = 'sin_verificar'` y anula `verificado_*` y `campos_con_diferencias`, aunque la
+   sentencia diga otra cosa: lo corregido se vuelve a verificar. Mira `new`, no solo `old`, así que corregir y dejar `verificado` en la misma
+   sentencia no pasa.
+3. `escrita_por` no cambia por otro camino.
+4. Si cambia `verificacion` (sin la regla 2), el disparador fija `verificado_por` con `app.usuario_id` y `verificado_en` con `now()`, y la
+   transición tiene que estar en la tabla de abajo. Con `verificado_con_lote_id` (desde VCJ-9), comprueba que el `creado_por` del lote
+   (`libro_de_ventas.lotes_de_dte`) **no sea** `escrita_por` (H7).
+5. `estado_sat` solo pasa de `vigente` a `anulado`; al pasar, fija `anulacion_registrada_por` y `anulacion_registrada_en`. Las columnas de la
+   anulación no cambian una vez escritas, salvo `anulacion_archivo_id`, que puede pasar **una vez** de nulo a un valor (la constancia llega
+   después).
+6. `documento_de_libro_id` solo pasa de nulo a un valor, o cambia junto con una corrección de la regla 2 (el libro anula el documento viejo y crea
+   otro, §25.17.7).
+
+**Transiciones de `verificacion`** (todo lo que no está, se rechaza):
+
+| Medio | De | A | Quién o qué |
+|---|---|---|---|
+| `transcripcion` | `sin_verificar` | `verificado`, `con_diferencias` | El cruce con un lote (`VerificarCertificaciones`), por alguien que no es `escrita_por` ni importó el lote |
+| `transcripcion` | `sin_verificar` | `no_encontrado` | A mano, quien verifica, citando un lote que cubre el mes de `fecha_de_emision` (el dominio revisa `emision_desde`/`emision_hasta`) |
+| `transcripcion` | `no_encontrado` | `verificado`, `con_diferencias` | Un cruce posterior que sí lo encuentra (la bandeja del mes llegó incompleta) |
+| `transcripcion` | `con_diferencias`, `no_encontrado` | `sin_verificar` | Solo la corrección (regla 2) |
+| `transcripcion` | `verificado` | — | Final |
+| `certificador` | `verificado` | `con_diferencias`, `no_encontrado` | El cruce (H5); no se corrige: lo resuelve la anulación o soporte |
+| `certificador` | `con_diferencias`, `no_encontrado` | `verificado` | Un cruce posterior que coincide |
+
+El SQLSTATE propio (un código de la clase `P0` reservado para Arrancar, que el traductor de errores conoce) sale como
+`certificacion_fel_inmutable` (409) **sin el texto de PostgreSQL**; nunca cae en el manejo de `42501`. Pruebas con SQL directo como `arrancar_app`
+para cada regla y cada transición prohibida.
+
+#### 25.17.7 Quién escribe
+
+| Acción | Caso de uso (permiso) | Qué escribe |
+|---|---|---|
+| **Transcribir** una venta formal `transcrito` (VCJ-9) | `RegistrarVenta`, `EntregarVenta` o «Transcribir autorización» de la bandeja (`dte.transcribir`) | Inserta la certificación (`medio = 'transcripcion'`, `sin_verificar`), con PDF si lo suben; ordena `libro-de-ventas.registrar_documento` en la misma transacción y guarda `documento_de_libro_id`; la venta pasa a `transcrito` con su `certificacion_id`. Audita `transcribir` |
+| Transcribir el DTE externo de una venta de control | `RegistrarVenta` con `fel_externa` (`ventas.vender-control`) | Inserta la certificación (`venta_de_control`), sin documento en el libro (§3.7) |
+| **Certificar** con el certificador (VCJ-17) | Transacción 2 de §16.2 | Con la respuesta de `facturacion-fel.emitir` inserta la certificación (`medio = 'certificador'`, verificada, con su XML) y, por NC-P10 a, registra en el libro y crea el cargo; la venta pasa a `certificado`. **`facturacion-fel` no escribe en este esquema**: el módulo no se importa ni tiene tablas en `usaTablasDe`, y su respuesta es un dato del mediador. **Los datos de la fila salen del XML certificado**, no de campos sueltos de la respuesta (H5; lo cumple el diseño de `facturacion-fel`). Audita `certificar` con la venta y quién lo pidió (H13) |
+| **Corregir** una transcripción | `CorregirTranscripcion` (`dte.transcribir`; quien corrige debe **ver el documento dueño** con su RLS de caja, como en H6) | Solo sin verificar, con diferencias o no encontrada, y vigente (disparador). **Solo corrige la identidad del DTE**, nunca el monto ni el receptor del dueño (F2, abajo). Si cambia lo que el libro guarda, ordena al libro anular el documento con `error_de_captura` (no ocupa el número) y registrar el bueno, y actualiza la fila y `documento_de_libro_id` **en una sola sentencia**, para que la llave de identidad se revise al final. **Período declarado (F4):** hereda las reglas del libro para anular y registrar en un mes ya presentado en el SAT-2237 (con el control de períodos encendido, el libro lo frena y la corrección falla con su error; apagado, avisa que hay que rectificar la declaración, y la contabilidad lleva la diferencia a `iva_por_rectificar`, V-5). La corrección no se salta ese control. Audita `corregir` con antes y después |
+| **Verificar** | `VerificarCertificaciones` (`dte.verificar`, ya declarado en §14.1) | §25.17.8 |
+| **Anular en la SAT** | `AnularVenta` (`ventas.anular`), `AnularRegularizacion` (`regularizaciones.anular`) | §25.17.9 |
+
+**Contrato con `facturacion-fel`** (amplía §16.1; lo confirma el diseño de ese módulo): `emitir` responde, además de lo que ya decía,
+`tipoDte`, `fechaDeEmision`, `emitidoEn`, `certificadoEn`, `nitDelCertificador`, `nombreDelCertificador`, `codigoDeEstablecimiento`,
+`pdfArchivoId` y `xmlArchivoId` (archivos de la empresa con `recurso_dueno = 'cuentas-por-cobrar.certificaciones-fel'`); `anular` responde
+`anuladoEn` (fecha y hora, F6), `motivo` y `constanciaArchivoId`.
+
+**Enlazar un archivo (`seguridad`, H1).** Todo caso de uso que pone `pdf_archivo_id`, `xml_archivo_id` o `anulacion_archivo_id` exige, en la misma
+transacción: `recurso_dueno = 'cuentas-por-cobrar.certificaciones-fel'`; `subido_por` = usuario de la transacción (en VCJ-17, quien pidió la
+certificación, porque `facturacion-fel` sube el archivo en su nombre); y que el archivo **no esté** en ninguna de las tres columnas de otra
+certificación (consulta previa; los únicos parciales de §25.17.4 son el respaldo). Si falla: `archivo_no_disponible` (409), sin decir de quién es.
+
+**Diferencia en el documento dueño (`contador-guatemala`, F2).** Si el cruce encuentra el DTE con la misma identidad (tipo, serie, número,
+fecha, NIT del emisor) pero **otro total o NIT del receptor**, la que está mal es la venta (o la regularización), no la certificación: manda el
+DTE, que es el documento fiscal. Esas diferencias quedan en `campos_con_diferencias` (`total`, `nit_del_receptor`), y `CorregirTranscripcion`
+con una corrección que **no cambia** ningún dato de identidad responde **`diferencia_en_el_documento`** (409): «La diferencia está en la venta, no
+en el DTE. Anule la venta y regístrela bien, o anule el DTE en la SAT y emita otro (o una nota de crédito)». **Nunca se edita el monto.** Si la
+identidad también difiere (por ejemplo, se transcribió el UUID de otra venta, H10), corregir la identidad sí procede.
+
+#### 25.17.8 Libro de ventas y bandeja de DTE emitidos
+
+**El libro conserva sus columnas.** `libro_de_ventas.documentos.autorizacion_fel`, `tipo_dte`, `serie`, `numero` y `fecha_emision` (LV-2, ya
+programado) **se quedan**: son el registro fiscal, sirven también para el papel y para lo que se registra desde la bandeja sin venta, y el libro no
+puede leer este esquema. `dte_emitidos` también conserva las suyas: es la fila de la SAT tal como llegó.
+
+**Que digan lo mismo lo garantiza una llave de identidad.** LV-C suma al libro el único `documentos_identidad_fel_unica (id, empresa_id,
+autorizacion_fel, tipo_dte, serie, numero, fecha_emision)`; como `id` es la PK, no puede fallar con datos existentes. `certificaciones_fel` pone la
+FK compuesta `(documento_de_libro_id, empresa_id, autorizacion, tipo_dte, serie, numero, fecha_de_emision)` → ese único, `no action`. Así **la base
+impide ligar una certificación con un documento del libro de otra autorización, serie, número o fecha**. Eliminar en el libro un documento ligado
+falla por la llave, como ya pasaba con `ventas.documento_de_libro_id`: el libro lo traduce a `documento_con_venta`.
+
+| Caso | Qué pasa |
+|---|---|
+| Venta formal (transcrita o certificada) | El libro recibe el documento por `registrar_documento` (§13.1) y la certificación guarda `documento_de_libro_id` |
+| La bandeja trae un DTE que ya está en el libro por una venta | A-8 sin cambio: el libro liga la fila de `dte_emitidos` al documento existente, en vez de dar `documento_repetido` |
+| La bandeja trae un DTE de una **venta de control** (`fel_externa`) | El libro pregunta por el mediador `cuentas-por-cobrar.certificaciones_por_autorizacion({ autorizaciones })` → `[{ autorizacion, origen, ligadaAlLibro }]`, solo si Ventas y cobros está activo. Con `venta_de_control` sin libro, la fila queda «Corresponde a una venta de control» y se resuelve con `RegularizarVentas` (§3.7). Con el módulo apagado, el libro sigue como hoy |
+| La bandeja trae un DTE que no está en ninguna parte | El libro lo registra como hoy; no nace certificación: la tabla es solo de lo que emitió o registró Ventas y cobros |
+
+**Verificar** (`VerificarCertificaciones`, `dte.verificar`; en la bandeja «Por verificar» y después de importar un lote): Ventas y cobros **lee**
+`libro_de_ventas.dte_emitidos` (permitido por `usaTablasDe`, solo desde `infraestructura`) por `(empresa_id, autorizacion)` y compara tipo, serie,
+número, fecha, NIT del emisor, establecimiento y, del documento dueño, total y NIT del receptor. Todo igual: `verificado`. Algo distinto:
+`con_diferencias`, con `campos_con_diferencias` y la lista en la pantalla. `no_encontrado` lo marca a mano quien verifica, citando un lote que ya
+cubre ese mes. `verificado_por` lo fija el disparador y, por SEG-NC5 a, no puede ser `escrita_por` (check). **No hace falta evento nuevo del
+libro.** Con los hallazgos de §25.18:
+
+- **También cruza las del certificador** (H5): una fila `medio = 'certificador'` que no está en la bandeja de un mes cubierto, o que difiere, pasa
+  a `no_encontrado` o `con_diferencias` (transiciones de §25.17.6) y sale en la lista que no se apaga «Del certificador y no están en la bandeja o
+  tienen diferencias». No se corrige: se investiga con el certificador y, si el DTE no existe, se anula la venta.
+- **Sin acceso al dueño no se verifica** (H6): si el documento dueño no es visible para quien verifica (RLS de caja, sin `cajas.ver-todas`), la
+  fila **no cambia** y sale como «Sin acceso al documento» en la lista, con la marca **PARCIAL** de S-12. Un dueño nulo por RLS nunca cuenta como
+  «todo igual», y la RLS de la caja no se abre para esto (nada `security definer`). Prueba: un verificador sin la caja B no puede verificar la
+  certificación de B.
+- **El lote queda citado** (H7): `verificado_con_lote_id` guarda el lote de `libro_de_ventas.lotes_de_dte` contra el que se cruzó, y quien
+  importó ese lote (`creado_por`) no puede ser `escrita_por` (disparador). La auditoría de `verificar` lleva el estado anterior, el lote y el
+  `sha256` del archivo de ese lote.
+
+#### 25.17.9 Anulación en la SAT
+
+La anulación de un DTE **se anota en su misma fila**: no nace otra certificación ni se borra nada.
+
+| Medio | Cómo | Qué queda |
+|---|---|---|
+| Certificador (VCJ-17) | `AnularVenta` valida y, **fuera de la transacción**, pide `facturacion-fel.anular` (anulación firmada, art. 9); en la transacción siguiente escribe la anulación con `medio_de_anulacion = 'certificador'`, ordena al libro anular el documento con `fel_anulada_en_la_sat` y anula la venta con sus efectos (§11.2) | La constancia que devuelva el certificador |
+| Transcripción (VCJ-9) | La empresa anuló el DTE en el portal de la SAT o con su certificador. `AnularVenta` (o `AnularRegularizacion`) pide la fecha y el motivo de la SAT y la constancia en PDF, y hace lo mismo en una sola transacción, con `medio_de_anulacion = 'transcripcion'` | La constancia subida, si la hay |
+| Fuera de plazo | No se anula: nota de crédito (§11.2, VCJ-14), que tendrá su propia certificación (`devolucion`) | — |
+
+La transcripción pide **fecha y hora** de la anulación (`FechaHoraAnulacion` de la constancia, F6); el período lo da `fecha_de_anulacion_sat`, que
+es la de Guatemala. La constancia se puede subir después, una vez (§25.17.6, regla 5).
+
+**Listas de control que no se apagan** (en la bandeja «Por certificar», ordenadas por antigüedad, con la marca PARCIAL si quien mira no ve todas
+las cajas):
+
+| Lista | Qué muestra | De |
+|---|---|---|
+| **Anulados en la SAT y vigentes en Ventas** | `dte_emitidos.estado_sat = 'anulado'` con certificación vigente. No se anula solo: la anulación de la venta toca inventario y caja | Ya estaba |
+| **Anulados en Ventas y vigentes en la SAT** | Lo contrario | Ya estaba |
+| **Transcritas no encontradas en la SAT** | `medio = 'transcripcion'` y `verificacion = 'no_encontrado'`. El libro declara una factura que la SAT no tiene y el cliente no tiene documento válido (CT art. 85, núm. 1) | `contador-guatemala`, F3 |
+| **Del certificador y no están en la bandeja o tienen diferencias** | `medio = 'certificador'` y `verificacion in ('con_diferencias', 'no_encontrado')` | `seguridad`, H5 |
+| **Certificaciones sin documento** | Certificaciones a las que no apunta ninguna venta ni regularización (no debería haber: el control de H2) | `seguridad`, H2 |
+| **Sin acceso al documento** | Las que quien verifica no pudo cruzar por la RLS de caja | `seguridad`, H6 |
+
+Auditoría: `anular`, en `cuentas-por-cobrar.certificaciones-fel`, con la certificación antes; la venta audita su propia anulación como ya estaba
+(§14.2).
+
+#### 25.17.10 Columnas que salen de otras tablas, y las que se quedan
+
+| Tabla | Sale | Por qué |
+|---|---|---|
+| `ventas` (§9.8, §25.7) | `autorizacion_externa`, `autorizacion_fel`, `serie_dte`, `numero_dte`, `fecha_dte`, `certificado_en`, `nit_del_certificador`, `nombre_del_certificador`, `dte_archivo_id`, `documento_de_libro_id`; el índice `(empresa_id, serie_dte, numero_dte)` y los tres checks del DTE de §25.7 | Pasan a `certificaciones_fel`. `documento_de_libro_id` también: el documento del libro es el registro del DTE, y tenerlo en un solo lugar permite corregir una transcripción en una sentencia |
+| `ventas`, privilegios (§9.0) | De la lista de `update` salen esas columnas | Entra `certificacion_id` |
+| `regularizaciones` (§9.11) | `autorizacion_fel` y `documento_de_libro_id` (con su único) | Igual; entran `certificacion_id` y `origen_de_certificacion` (H3), **fuera** de la lista de `update` |
+| `dte_de_ventas` (§9.11, §9.0, §24.4) | **La tabla entera** | La reemplaza `certificaciones_fel`, con el mismo fin (una autorización, un solo uso) y más datos |
+| `cobros` (§24.8, letra F) | `numero_de_dte_de_anticipo`, que no se programa con VU-P6 en b | Cuando se reabra, el recibo de anticipo usa `certificaciones_fel` (dictamen F5) |
+
+| Se queda | Dónde | Por qué |
+|---|---|---|
+| `estado_fiscal` | `ventas` | Es el estado del proceso de la venta: `por_certificar`, `en_contingencia` y `rechazado` no tienen certificación |
+| `tipo_dte`, `modo_fel`, `conexion_fel_id` | `formas_de_venta` | Configuración: qué DTE emitirá la forma, no un DTE emitido |
+| `autorizacion_fel`, `tipo_dte`, `serie`, `numero`, `fecha_emision` | `libro_de_ventas.documentos`, `dte_emitidos` | Registro fiscal y fila de la SAT (§25.17.8), atados por la llave de identidad |
+| `serie_fel`, `numero_fel`, `autorizacion_fel` | Inventarios y Activos fijos | Son DTE que esos módulos registran por su cuenta, fuera de este diseño. Si el usuario quiere el mismo trato allí, es un diseño aparte |
+
+#### 25.17.11 Permisos, auditoría, errores, Excel y pantallas
+
+- **Permisos:** ninguno nuevo. Transcribir y corregir: `dte.transcribir`; verificar: `dte.verificar` (§14.1); anular: el de la anulación del
+  documento dueño; el reporte de FEL-P4: `reportes-de-ventas.ver` y `.exportar`.
+- **Auditoría permanente:** el recurso **`cuentas-por-cobrar.certificaciones-fel`** se suma a `core.recursos_de_auditoria_permanente` en la
+  migración `0001` de VYC-E1, con el motivo de §9.12. Acciones: `transcribir` (datos escritos), `corregir` (antes y después, también el
+  `documento_de_libro_id` viejo y el nuevo), `verificar` (estado anterior, lote y `sha256` del archivo del lote, H7), `anular` (la certificación
+  antes) y **`certificar`** (la respuesta del certificador, con la venta y quién lo pidió; H13: es barato y la fila es permanente).  Como el DTO, la entrada no lleva ids de archivo (H1).
+- **Errores nuevos:** `autorizacion_ya_registrada` (23505 del único por autorización; reemplaza el uso repetido de `dte_de_ventas`) con un
+  **mensaje genérico** que no nombra la venta ni la caja dueña (H9): «Esa autorización ya está registrada en la empresa. Si es suya, pida a quien
+  verifica los DTE que lo revise»; `dte_repetido` (23505 de tipo, serie y número, igual de genérico); `certificacion_fel_inmutable` (409,
+  disparadores, sin el texto de PostgreSQL); `certificacion_no_coincide_con_el_libro` (23503 de la llave de identidad: un fallo de programación, no
+  del usuario); `certificacion_de_otro_documento` (dominio, §25.17.5); **`diferencia_en_el_documento`** (409, F2); **`archivo_no_disponible`**
+  (409, H1). `dte_ya_en_el_libro` sigue igual.
+- **Autorización apartada por otro (H10):** quien choca con `autorizacion_ya_registrada` no puede seguir, y la otra fila saldrá `con_diferencias`
+  al cruzar (su total no es el del DTE). Quien verifica la encuentra buscando la autorización en «Por verificar» y la corrige quien ve su dueño
+  (corregir la identidad libera el UUID, porque cambia en la misma sentencia). **No** se guarda el intento fallido como fila: el único lo rechaza y
+  la transacción se deshace; guardarlo exigiría escribir fuera de ella. La auditoría permanente de la fila apartada dice quién la escribió.
+- **Excel:** no se importan certificaciones. Las autorizaciones en masa entran por la bandeja del libro, que ya tiene sus reglas, y la
+  certificación siempre nace con su documento. Sin exportación propia salvo el reporte de FEL-P4.
+- **Rótulos (H8),** en `presentacion-de-certificacion.ts`, con una prueba por combinación. «Anulado en la SAT» se antepone a cualquiera:
+
+| `medio` | `verificacion` | Rótulo |
+|---|---|---|
+| `certificador` | `verificado` | «Certificado» (o «Aceptado», según la venta) |
+| `certificador` | `con_diferencias` | «Certificado: con diferencias con la SAT» |
+| `certificador` | `no_encontrado` | «Certificado: no aparece en la SAT» |
+| `transcripcion` | `sin_verificar` | «Transcrito: sin verificar con la SAT» |
+| `transcripcion` | `con_diferencias` | «Transcrito: con diferencias con la SAT» |
+| `transcripcion` | `no_encontrado` | «Transcrito: no encontrado en la SAT» |
+| `transcripcion` | `verificado` | «Transcrito y verificado con la SAT» (nunca solo «Certificado») |
+| cualquiera, con `estado_sat = 'anulado'` | — | «Anulado en la SAT el …» y el rótulo de arriba |
+
+- **Descarga del PDF transcrito (H8):** `Content-Disposition: attachment` con un nombre que lleva el estado (por ejemplo
+  `dte-transcrito-sin-verificar-<serie>-<numero>.pdf`), `X-Content-Type-Options: nosniff` y `Content-Security-Policy: sandbox`. El PDF que subió el
+  usuario puede decir «Certificado»; fuera de la pantalla, el nombre del archivo es el aviso. El XML (VCJ-17) se sirve igual, solo como `attachment`
+  y por la ruta del dueño (H11).
+- **Reporte de FEL-P4 (H9):** siempre muestra medio y verificación; **la referencia del documento** solo si su dueño es visible (unión con la RLS de
+  la venta o la regularización); si no, «Documento de otra caja», con la marca PARCIAL de S-12. Sin ids de archivo. Quién lo ve, FEL-P8.
+- **Pantallas:** en la ficha de la venta y de la regularización, un bloque «Certificación FEL» (`DatosDelRegistro`) con todo lo de §25.17.3, el
+  rótulo y la descarga por la ruta del dueño. La bandeja «Por certificar» suma la pestaña **«Por verificar»** (sin verificar, con diferencias y no
+  encontradas), y las listas de §25.17.9. Una venta con diferencias en el documento muestra el texto de `diferencia_en_el_documento` con las dos
+  salidas. La presentación vive en `presentacion-de-venta.ts` y suma `presentacion-de-certificacion.ts`, con pruebas.
+
+#### 25.17.12 Pasos (un commit cada uno; mandan sobre §25.12 y §24.5 donde se contradigan)
+
+| Paso | Qué | Quién | Depende de | Va en paralelo con | Espera del usuario |
+|---|---|---|---|---|---|
+| **LV-C** (nuevo) | Libro de ventas: migración con el único `documentos_identidad_fel_unica` y su prueba; `documento_con_venta` al eliminar un documento ligado | backend | LV-2 unido | Todo | — |
+| **VYC-E1** (amplía) | `certificaciones_fel` con checks, únicos (también los tres de archivo), llaves (también la de identidad al libro), la columna generada `fecha_de_anulacion_sat` e índices; en `ventas`, `certificacion_id`, las dos columnas generadas, la llave y los dos checks, sin las columnas de §25.17.10; privilegios, con la prueba de clasificación extendida a los módulos; en la `0001`, los disparadores `preparar_certificacion_fel`, `proteger_certificacion_fel` y `proteger_certificacion_de_venta`, el SQLSTATE propio y el recurso permanente; `autorizaciones_de_caja.accion` con `retrofechar_a_anio_cerrado` (SEG-NC3). Pruebas: venta formal sin certificación, transcrita que apunta a una del certificador, dos ventas con la misma, UUID repetido, corregir una verificada o una del certificador, corregir y dejar `verificado` en la misma sentencia, transcripción que nace verificada, cada transición prohibida, `verificado_por = escrita_por`, `nit_del_emisor` distinto del de la empresa, sin `app.usuario_id`, del certificador sin XML, `emitido_en` de las 19:00 con la fecha del día siguiente, el mismo archivo en dos filas o en dos columnas, venta que suelta o cambia su certificación o vuelve a `por_certificar`, la llave revisada al cambiar `estado_fiscal`, llave de identidad con otra serie, `arrancar_app` sin `delete`; todas también con SQL directo | backend | Lo de §24.5, **LV-C** | Lo de §24.5 | FEL-P1, FEL-P3, FEL-P6 |
+| **VYC-E3** (cambia) | `regularizaciones` con `certificacion_id` y `origen_de_certificacion` (H3), fuera de la lista de `update`; **sin `dte_de_ventas`** (la migración pasa a `0004_vyc_e3_regularizaciones`). Prueba: regularización con la certificación de una venta formal | backend | VYC-E2 | Lógica | — |
+| **VCJ-9** (amplía) | Migración con `verificado_con_lote_id`, su llave a `libro_de_ventas.lotes_de_dte`, su índice, su check y la regla del lote en el disparador (H7). Transcribir, corregir (con el libro, el período declarado y `diferencia_en_el_documento`), verificar contra `dte_emitidos` (también las del certificador; sin acceso al dueño no se verifica), anular transcrito con fecha y hora, listas de §25.17.9, enlazar archivos con sus reglas, mensajes genéricos, la pregunta `certificaciones_por_autorizacion`, descarga por la ruta del dueño con sus encabezados, rótulos, ficha y pestaña «Por verificar». Pruebas: la caja A no enlaza ni baja un archivo de la caja B; un verificador sin la caja B no verifica la de B; quien importó el lote no verifica; corregir la fecha de un mes declarado | backend + frontend | Lo de §24.5, LV-4 para verificar | Lo de §24.5 | FEL-P2, FEL-P5, FEL-P7 |
+| **LV-4** (amplía) | La bandeja hace la pregunta `cuentas-por-cobrar.certificaciones_por_autorizacion` si el módulo está activo | backend | LV-2 | — | — |
+| **VCJ-17** (amplía) | Certificación con `medio = 'certificador'` desde el XML certificado; clase `xml` en `core.archivos` (tope de tamaño, lectura sin DTD ni entidades, H11); migración con el check de formato de serie y número (F7), después de cotejar la Documentación Técnica FEL; anulación con el certificador; auditoría de `certificar`; contrato de §25.17.7 | backend + frontend | Módulo FEL | — | — |
+| **VCJ-7** (amplía, con FEL-P4 a) | Reporte «Certificaciones FEL»: por mes, autorización, tipo, serie, número, fechas, medio, verificación, estado ante la SAT, origen y referencia del documento (solo si el dueño es visible); sin montos, clientes ni ids de archivo; se imprime y se exporta | backend + frontend | VCJ-9 | CXC-7 | FEL-P4, FEL-P8 |
+
+**Migraciones:** `certificaciones_fel` entra en la `0000` de VYC-E1 y sus disparadores en la `0001`; VCJ-9 suma `verificado_con_lote_id` y VCJ-17
+el check de formato. Ninguna convierte datos porque nada existe. La de LV-C
+es la única sobre una tabla con datos, y solo agrega un único que contiene la PK. Orden del migrador: `libro-de-ventas` ya va antes que
+`cuentas-por-cobrar` (§24.1).
+
+#### 25.17.13 Preguntas para el usuario (la primera opción es la recomendada)
+
+| # | Pregunta | Opciones | Por qué | Antes de |
+|---|---|---|---|---|
+| **FEL-P1** | ¿Dónde se guardan las certificaciones? | a) **En Ventas y cobros**, ligadas a cada venta o regularización, y atadas al Libro de ventas; b) en el Libro de ventas; c) en el futuro módulo de facturación FEL | Con la a, transcribir funciona sin el módulo FEL y la base garantiza que una venta certificada tenga su certificación. La b sería una tercera copia del DTE en el libro; la c exige un módulo que no existe | VYC-E1 |
+| **FEL-P2** | Si alguien se equivocó al transcribir, ¿cómo se corrige? | a) **Se corrige la misma certificación** mientras no esté verificada, con su historial en la auditoría (el libro anula y vuelve a registrar su documento); b) se descarta y se crea otra | La a deja una sola certificación por documento y el rastro completo en la auditoría permanente; la b deja filas descartadas que hay que explicar en cada reporte | VCJ-9 |
+| **FEL-P3** | Al transcribir, ¿se puede subir también el XML del DTE? | a) **Solo el PDF**; el XML lo guarda el módulo FEL cuando certifique; b) también el XML | El XML es la prueba técnica, pero subirlo pide revisarlo como archivo nuevo (seguridad) y por ahora nadie lo leería. El PDF ya tiene su revisión con qpdf | VYC-E1 |
+| **FEL-P4** | ¿Quiere un reporte con todas las certificaciones del mes? | a) **Sí**, en Reportes, con los datos de identidad y sin montos ni clientes; b) no, se ven en la ficha de cada venta | Es la forma más directa de «identificarlas bien» y de entregarlas al auditor; sin montos ni clientes no muestra ventas de cajas ajenas | VCJ-7 |
+
+| **FEL-P5** | En una empresa donde la misma persona transcribe e importa la bandeja (por ejemplo, un solo usuario), ¿cómo se verifica? | a) **Se deja así**: sus transcripciones quedan «Transcrito: sin verificar con la SAT»; el rótulo avisa y no frena el libro ni la cartera; se revisa con el primer cliente; b) el cruce automático completo verifica sin segunda persona, con el lote como prueba (`verificado_con_lote_id`), y la segunda persona se exige solo para marcar `no_encontrado` a mano; c) verifica una persona de fuera (el contador externo o soporte) | La a no debilita SEG-NC5 ni H7 y no bloquea nada; la b es práctica pero quien inventa la transcripción también sube el lote que la «confirma»; la c exige dar acceso a un tercero. Lo plantean `contador-guatemala` (F10) y `seguridad` | VCJ-9 |
+| **FEL-P6** | ¿Ventas y cobros acepta transcribir DTE de regímenes ya derogados (FAPE, FCPE, FACA, FCCA, FAAE, FCAE), de meses anteriores? | a) **No**: esos históricos se registran solo en el Libro de ventas, que ya los admite con su límite de fecha; b) sí, con el mismo límite de fecha que el libro | Ventas registra lo que se vende ahora; un histórico no tiene caja ni entrega. La b suma reglas de fecha por régimen a la tabla. Lo recomienda `contador-guatemala` (F8) | VYC-E1 |
+| **FEL-P7** | Una venta con su DTE «no encontrado en la SAT» o «con diferencias», ¿sigue en el libro y en la cartera como está, o se bloquea algo más (cobrarla, entregar el PDF)? | a) **Sigue como está**, con el rótulo y en su lista que no se apaga; b) se bloquea entregar el PDF mientras no se resuelva; c) también se bloquea cobrarla | El cliente debe el dinero igual, y bloquear el cobro no corrige el DTE; el PDF ya lleva el rótulo en su nombre. **Pasa antes por `contador-guatemala`**: la recomendación a es provisional | VCJ-9 |
+| **FEL-P8** | ¿Quién ve el reporte de FEL-P4? | a) **Cualquiera con `reportes-de-ventas.ver`**, con la referencia del documento solo si ve su caja y la marca PARCIAL; b) solo quien además tiene `cajas.ver-todas` | Con la a la referencia ya se oculta (H9) y el reporte no tiene montos ni clientes; la b deja sin reporte a un supervisor de una caja. Lo pregunta `seguridad` | VCJ-7 |
+
+**Revisión hecha** el 2026-11-29 por `contador-guatemala` y `seguridad`: §25.18.
+
+### 25.18 Revisión de §25.17 por `contador-guatemala` y `seguridad` (2026-11-29)
+
+**Veredictos.** Contador: **correcto con ajustes** (cuatro medios, seis bajos, ninguno alto). Seguridad: **conforme con cambios** (un alto, seis
+medios), sobre el commit `a0724cbc`. Ninguno se rechaza entero; se ajustan cuatro (F7, H5, H10, H12) y la razón queda escrita. Límite que declara
+el contador: no pudo leer la Documentación Técnica FEL ni la Res. SAT-DSI-1793-2026; siguen pendientes el catálogo de tipos de DTE, los formatos
+de serie y número, y el art. 7 antes de VCJ-17.
+
+| # | Gravedad | Hallazgo | Decisión | Dónde |
+|---|---|---|---|---|
+| F1 | Media | La fecha del DTE puede salir corrida un día si se saca de `emitido_en` en UTC | **Aceptado:** check `emitido_en is null or fecha_de_emision = (emitido_en at time zone 'America/Guatemala')::date` | §25.17.3, §25.17.4 |
+| F2 | Media | Diferencia en el documento dueño (total, NIT del receptor) | **Aceptado:** `campos_con_diferencias`; nunca se edita el monto; error `diferencia_en_el_documento` con las dos salidas | §25.17.3, §25.17.7 |
+| F3 | Media | `no_encontrado` no estaba en ninguna lista que no se apague | **Aceptado:** lista «Transcritas no encontradas en la SAT», por antigüedad | §25.17.9 |
+| F4 | Media | Corregir una transcripción de un período declarado | **Aceptado:** `CorregirTranscripcion` hereda el control de períodos del libro y el aviso de rectificar (V-5, `iva_por_rectificar`). Prueba con un mes declarado | §25.17.7 |
+| F5 | Baja | `codigo_de_establecimiento` y `emitido_en` nulos aun del certificador | **Aceptado:** obligatorios con `medio = 'certificador'`; en la transcripción, los pide el formulario | §25.17.3, §25.17.4 |
+| F6 | Baja | `anulado_en_la_sat_el` era `date` | **Aceptado:** `anulado_en_la_sat_en timestamptz` y `fecha_de_anulacion_sat` generada con la fecha de Guatemala | §25.17.3, §25.17.9 |
+| F7 | Baja | Formato de serie y número como aviso para todo | **Ajustado:** check solo con `medio = 'certificador'`, pero **en la migración de VCJ-17 y tras cotejar la Documentación Técnica FEL**, no en VYC-E1. Razón: el check rechazaría la respuesta de un DTE que la SAT ya certificó, y la venta quedaría sin registro con el DTE vigente. En la transcripción sigue como aviso | §25.7, §25.17.4 |
+| F8 | Baja | Faltan los códigos de DTE derogados | **A decidir por el usuario (FEL-P6);** se recomienda no sumarlos. La lista queda como está | §25.17.3 |
+| F9 | Baja | Contingencia sin columna | **Aceptado como nota:** `numero_de_acceso` entra con `en_contingencia` (P-1) | §25.17.3 |
+| F10 | Baja | SEG-NC5 en empresas de una sola persona | **A decidir por el usuario (FEL-P5),** junto con la pregunta 1 de `seguridad` | §25.17.13 |
+| Nota | — | Recibo de anticipo sin libro ni cargo; venta de control con DTE externo frena o avisa al cerrar el IVA | **Aceptadas como notas;** la segunda es de §3.7 (VYC-E3, VCJ-9) | §25.17.2 |
+| H1 | **Alta** | El PDF de otra caja se baja por la ruta de la venta propia (CWE-639) | **Aceptado entero:** únicos parciales por columna, tres checks de distintos en la fila, `subido_por` y «no enlazado» en el caso de uso (`archivo_no_disponible`), sin ids de archivo en DTO, auditoría ni reporte, prueba A contra B | §25.7, §25.17.3, §25.17.4, §25.17.6, §25.17.7 |
+| H2 | Media | La venta puede soltar o cambiar su certificación (CWE-841) | **Aceptado:** disparador `proteger_certificacion_de_venta` en `ventas`; en `regularizaciones`, sin `update` de las columnas (no hace falta disparador); lista «Certificaciones sin documento» | §25.17.5, §25.17.9 |
+| H3 | Media/Baja | La regularización puede apuntar a la certificación de una venta formal | **Aceptado:** `origen_de_certificacion` con check y llave a `(id, empresa_id, origen)` | §25.17.3, §25.17.5 |
+| H4 | Media | La verificación no la fija la base | **Aceptado:** `before insert` (transcripción nace sin verificar) y `before update` (corregir fuerza `sin_verificar`; `verificado_*` y la anulación los fija el disparador), tabla de transiciones, falla cerrado sin usuario | §25.17.6 |
+| H5 | Media | Una fila «del certificador» sin prueba, que nunca se vuelve a cruzar (CWE-345) | **Ajustado:** XML obligatorio con ese medio; el cruce también las revisa, **relajando el check** (pueden pasar a `con_diferencias` o `no_encontrado`, nunca a `sin_verificar`) en vez de una columna aparte, para que un solo campo dé el rótulo; lista propia; datos desde el XML | §25.17.4, §25.17.6, §25.17.8, §25.17.9 |
+| H6 | Media | Verificar contra un dueño que el verificador no ve | **Aceptado:** no se verifica; «Sin acceso al documento» con la marca PARCIAL; sin `security definer` | §25.17.8 |
+| H7 | Media | La fuente de la verificación la sube un usuario | **Aceptado:** `verificado_con_lote_id` (entra en VCJ-9, porque la tabla de lotes nace con LV-4); quien importó el lote no verifica (disparador); auditoría con el lote y su `sha256` | §25.17.3, §25.17.6, §25.17.8 |
+| H8 | Media | Faltan rótulos y el PDF sale sin aviso fuera de la pantalla | **Aceptado:** tabla de rótulos por combinación con pruebas; descarga como `attachment` con el estado en el nombre, `nosniff` y `CSP: sandbox` | §25.7, §25.17.11 |
+| H9 | Baja | El reporte y los errores dejan ver datos de otras cajas | **Aceptado:** referencia solo con el dueño visible; mensajes genéricos; quién ve el reporte, FEL-P8 | §25.17.11 |
+| H10 | Baja | Apartar una autorización ajena | **Ajustado:** el camino es la búsqueda en «Por verificar» y la corrección de la fila apartada por quien ve su dueño. **No** se crea la lista «Autorizaciones en conflicto» con los intentos: el único los rechaza y la transacción se deshace, y guardarlos exigiría escribir fuera de ella. La fila apartada sale `con_diferencias` al cruzar | §25.17.11 |
+| H11 | Baja | No hay validación para XML | **Aceptado para VCJ-17:** clase `xml` con tope y lectura sin DTD ni entidades; solo `attachment`. Mientras tanto, FEL-P3 a | §25.17.3, §25.17.12 |
+| H12 | Baja | Detalles del disparador | **Aceptado**, con un ajuste: la regla 3 permitía nunca agregar la constancia; ahora `anulacion_archivo_id` pasa una vez de nulo a un valor. El NIT del emisor se compara con el de la empresa en el `before insert`. Sobre el migrador: `sentenciasDeRestriccion` ya filtra por esquema, así que las tablas de módulos sí se restringen; se corrige el comentario y se extiende la prueba | §25.17.3, §25.17.6 |
+| H13 | Info | La respuesta del certificador no se audita | **Aceptado:** acción `certificar`. Los cambios de `documento_de_libro_id` quedan en `corregir` | §25.17.7, §25.17.11 |
+
+**Preguntas nuevas:** FEL-P5 (verificar con una sola persona; contador F10 y seguridad 1), FEL-P6 (códigos derogados; contador F8), FEL-P7
+(qué se bloquea con un DTE no encontrado o con diferencias; seguridad 2, **pasa antes por `contador-guatemala`**) y FEL-P8 (quién ve el reporte;
+seguridad 3). Están en §25.17.13.
