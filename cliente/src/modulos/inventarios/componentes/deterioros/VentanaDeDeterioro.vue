@@ -50,7 +50,7 @@ const edicion = defineModel<EdicionDeDeterioro>({ required: true });
         :ayuda="
           existenciaActual === null
             ? 'Toda la existencia del artículo en la empresa a esa fecha, en su unidad base.'
-            : `Toda la existencia a esa fecha. Hoy hay ${formatearCantidadDeInventario(existenciaActual)}: corríjala si la fecha es anterior.`
+            : `Toda la existencia a esa fecha. A esa fecha hay ${formatearCantidadDeInventario(existenciaActual)} (incluye lo que viaja entre bodegas); corríjala si no es la que contó.`
         "
         :error="errores.cantidadEvaluada"
       />
