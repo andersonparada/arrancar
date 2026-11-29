@@ -5481,3 +5481,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   capitalización (AFI-9, necesita la orden de Activos fijos) y la pregunta del contador sobre la plantilla oficial (INV-P14) no
   afecta a esta pantalla. Pruebas: `edicion-de-saldo`, `agrupar-saldos` y `textos-de-saldos` (21 pruebas nuevas).
 - **2026-11-24 — Inventarios, INV-7c, corrección de revisión:** el vencimiento propuesto para un lote existente se quita cuando el código deja de coincidir (L-1 / L-12); lo que escribe la persona no se toca. Lógica pura `vencimientoPropuesto` con 2 pruebas nuevas en `edicion-de-saldo.prueba.ts`.
+
+- **2026-11-24 — INV-8c (Inventarios, cliente): pantalla de Cierre de inventario.** Ruta `/inventarios/cierres` (sección Operación, `inventarios.cierres.ver`):
+  tarjeta del siguiente mes por cerrar con «Revisar y cerrar» (`cierres.cerrar`), lista de meses con su valor, método y quién cerró, «Ver existencias»
+  en los cerrados y «Reabrir» (`cierres.reabrir`) solo en el último cerrado, con motivo y el resumen de lo que pasa (la foto deja de ser vigente).
+  La ventana de revisión (como la de Activos fijos) muestra valor, artículos y valor por tipo, los hallazgos (bloqueos en rojo y avisos en ámbar,
+  con lo afectado) y la frase de lo que se guardará; «Cerrar el mes» solo aparece si el servidor dice `puedeCerrar`, manda la huella y, si algo cambió,
+  vuelve a revisar. Ruta `/inventarios/cierres/:periodo`: existencias al cierre por tipo de inventario con búsqueda y bodega; el renglón «En tránsito
+  interno» lleva su marca y «Sale de <bodega>». Sin `costos.ver` no se muestra dinero y sin alcance total no se muestra el conteo de la empresa.
+  Archivos nuevos: `servicios/cierres.api.ts`, `composables/cierres/` (`logica-de-cierre`, `existencias-al-cierre`, `usar-*`), `componentes/cierres/`,
+  `cierres-del-modulo.ts` (rutas y menú aparte porque `modulo.ts` llegó al límite de 200 líneas). 20 pruebas nuevas de lógica pura.
+  **Pendiente:** el DTO de existencias al cierre no trae el nombre de la unidad base ni la clase de la SAT (INV-P14 = c: el bloque «Sin clase de la SAT»
+  entra con los reportes); los avisos de ajustes, conteos y deterioros llegan con INV-9, INV-10 e INV-12 y la pantalla los muestra sola.
+- **2026-11-24 — INV-8c, correcciones de la revisión.** (1) `CierreDto` trae `cerradoPorNombre` y `reabiertoPorNombre` (join a `core.usuarios` en
+  `RepositorioDeCierresDrizzle`, nulos si no se resuelven); la tarjeta muestra «por <nombre>» y, sin nombre, solo la fecha, nunca el id. (2) `usarCarga`
+  expone `fallo`; Cierre de inventario y Existencias al cierre muestran un estado de error con «Reintentar» en vez de «sin existencias» o «no hay mes por cerrar».
+  **Pendiente:** Depreciación de activos fijos tiene el mismo defecto del id en «Cerrado por» (`cerradoPor`/`reabiertoPor`); no se tocó aquí.

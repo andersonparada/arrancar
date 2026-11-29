@@ -76,8 +76,10 @@ export class CierresEnMemoria implements RepositorioDeCierres {
       estado: 'cerrado',
       cerradoEn: nuevo.ahora,
       cerradoPor: nuevo.cerradoPor,
+      cerradoPorNombre: null,
       reabiertoEn: null,
       reabiertoPor: null,
+      reabiertoPorNombre: null,
       motivoDeReapertura: null,
       metodo: nuevo.metodo,
       regimenIsr: nuevo.regimenIsr,
@@ -96,6 +98,7 @@ export class CierresEnMemoria implements RepositorioDeCierres {
       estado: 'reabierto',
       reabiertoEn: ahora,
       reabiertoPor: usuarioId,
+      reabiertoPorNombre: null,
       motivoDeReapertura: motivo,
     });
     for (const foto of this.fotos) if (foto.periodo === periodo) foto.vigente = false;

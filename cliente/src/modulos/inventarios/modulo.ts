@@ -1,6 +1,8 @@
 import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Truck, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { RUTAS_DE_TRASLADOS } from './rutas-de-traslados';
+
+import { entradasDeCierres, rutasDeCierres } from './cierres-del-modulo';
 import { NOMBRE_INVENTARIOS } from './textos';
 import { ENTRADA_DE_SALDOS_INICIALES, RUTA_DE_SALDOS_INICIALES } from './rutas-de-saldos-iniciales';
 import { Ruler } from 'lucide-vue-next';
@@ -130,6 +132,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
     ...RUTAS_DE_TRASLADOS,
 
     RUTA_DE_SALDOS_INICIALES,
+
+    ...rutasDeCierres,
     // generador: rutas
   ],
   menu: [
@@ -203,6 +207,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
         },
 
         ENTRADA_DE_SALDOS_INICIALES,
+
+        ...entradasDeCierres,
         // generador: menu
       ],
     },

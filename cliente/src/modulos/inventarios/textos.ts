@@ -63,6 +63,11 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Saldos iniciales de inventario',
     descripcion: 'Lo que la empresa ya tenía en sus bodegas el día anterior a su fecha de inicio.',
   },
+
+  cierres: {
+    titulo: 'Cierre de inventario',
+    descripcion: 'Revise y cierre cada mes para guardar las existencias valuadas; solo se reabre el último.',
+  },
   // generador: ventanas
 } as const;
 
