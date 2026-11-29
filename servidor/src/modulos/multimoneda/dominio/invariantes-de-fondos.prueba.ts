@@ -34,7 +34,7 @@ function movimientoDelMes(azar: Azar, saldo: number): number {
 function fondoAlAzar(azar: Azar): MesDeFondo[] {
   let saldo = 0;
   let valorOriginal = 0;
-  return MESES.map((_, indice) => {
+  return MESES.map(() => {
     const movimiento = movimientoDelMes(azar, saldo);
     const equivalente =
       movimiento < 0 ? -tipoAlAzar(azar).aQuetzales(-movimiento) : tipoAlAzar(azar).aQuetzales(movimiento);
