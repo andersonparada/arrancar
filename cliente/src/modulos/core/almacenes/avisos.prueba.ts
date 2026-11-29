@@ -32,4 +32,13 @@ describe('avisos emergentes', () => {
 
     expect(avisos.avisos).toHaveLength(2);
   });
+
+  it('dos avisos iguales con enlaces distintos se muestran los dos; con el mismo enlace, uno', () => {
+    const avisos = usarAvisos();
+    avisos.exito('Cheque emitido.', { texto: 'Imprimir', ruta: '/cheques/a' });
+    avisos.exito('Cheque emitido.', { texto: 'Imprimir', ruta: '/cheques/b' });
+    avisos.exito('Cheque emitido.', { texto: 'Imprimir', ruta: '/cheques/b' });
+
+    expect(avisos.avisos.map((aviso) => aviso.enlace?.ruta)).toEqual(['/cheques/a', '/cheques/b']);
+  });
 });
