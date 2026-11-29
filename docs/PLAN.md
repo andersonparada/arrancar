@@ -5272,3 +5272,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-29 — MM-D1 (Multimoneda, servidor): calculadora del diferencial cambiario B y C, reporte y lista por revisar.**
+  `preguntarATodos` ya existía (EM-2). Contrato en `core/contratos/multimoneda.contratos.ts`: preguntas
+  `multimoneda.partidas_en_moneda_extranjera` y `multimoneda.operaciones_con_tipo_por_revisar` (`PartidaEnMonedaExtranjera`,
+  `OperacionConTipoPorRevisar`) y, en `libro-de-compras.contratos.ts`, la orden `libro-de-compras.regimen_en_la_fecha` (solo el
+  tipo: la atiende MM-L2). Dominio de `multimoneda` (`dominio/`): `calcularDiferencial` con dos estrategias (`MetodoAcumulativo`
+  y `MetodoConReversion`, fondo, partida y realizado puntual), `sugerirTratoFiscal` (cuadro del dictamen §5), totales por
+  naturaleza y `revisarOperacion`. Casos de uso `ReporteDelDiferencial` y `OperacionesPorRevisar` sobre puertos; rutas
+  `GET /api/multimoneda/diferencial`, `…/exportar` y `…/por-revisar` con los permisos nuevos `multimoneda.diferencial.ver` y
+  `.exportar`. Decisiones: lo realizado se mide contra el valor en libros de la partida repartido en proporción a lo liquidado
+  (la última liquidación se lleva el resto, sin residuo de redondeo); el método C reparte el valor original igual, por saldo
+  acumulado; una partida con hechos que no cuadran (`PartidaIncoherente`) o sin tipo de cierre (`TipoDeCierreFaltante`) corta
+  el reporte con 422; sin Libro de compras o sin régimen el reporte dice «sin régimen, no se sugiere». Pruebas: unidad del
+  dominio con 300 escenarios al azar por sentido (invariantes de §8.3 y cruce de año), de los casos de uso y de API con módulos
+  de prueba que responden por el mediador. Pendiente: MM-B5 y MM-C6 (respuestas reales), MM-D2 (cliente).
