@@ -124,6 +124,21 @@ describe('reglas del borrador', () => {
     );
   });
 
+  it('una nota hereda la familia de la factura: sobre una de pequeño contribuyente es gravada con IVA 0', () => {
+    expect(claseFiscalDelDte({ tipoDte: 'NCRE', iva: '0.00' }, 'factura_pequeno_contribuyente')).toBe('gravada');
+    expect(claseFiscalDelDte({ tipoDte: 'NCRE', iva: '0.00' }, 'factura')).toBe('exenta');
+    expect(() =>
+      exigirBorradorValido(
+        { tipoDte: 'NCRE', iva: '0.00' },
+        { claseFiscal: 'gravada' },
+        'factura_pequeno_contribuyente',
+      ),
+    ).not.toThrow();
+    expect(() => exigirBorradorValido({ tipoDte: 'NCRE', iva: '0.00' }, { claseFiscal: 'gravada' }, 'factura')).toThrow(
+      BorradorDeDteInvalido,
+    );
+  });
+
   it('solo se registra lo pendiente, vigente en la SAT y sin montos en columnas desconocidas', () => {
     const anulada = nueva({ estadoSat: 'anulado', anuladoEnLaSatEl: '2026-03-11' });
     expect(() => exigirRegistrable(anulada, [])).toThrow(DteAnuladoEnLaSat);

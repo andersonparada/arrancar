@@ -11,6 +11,7 @@ import type {
   PaginacionDeLaBandeja,
   PaginaDeFilasDeLaBandeja,
 } from '../../aplicacion/puertos/puertos-de-la-bandeja.js';
+import type { TipoDeDocumento } from '../../dominio/tipos-de-documento.js';
 import { conceptosDeIngreso } from './conceptos-de-ingreso.tablas.js';
 import { documentos } from './documentos.tablas.js';
 import { mapeadorDeDteEmitido } from './dte-emitido.mapeador.js';
@@ -92,6 +93,14 @@ export class ConsultasDeLaBandejaDrizzle implements ConsultasDeLaBandeja {
       .orderBy(asc(conceptosDeIngreso.nombre))
       .limit(1);
     return fila ?? null;
+  }
+
+  async tipoDelDocumento(documentoId: string): Promise<TipoDeDocumento | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ tipo: documentos.tipo })
+      .from(documentos)
+      .where(eq(documentos.id, documentoId));
+    return fila?.tipo ?? null;
   }
 
   async localidadPorEstablecimiento(codigo: number): Promise<string | null> {

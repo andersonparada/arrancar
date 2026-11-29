@@ -4,7 +4,7 @@ import type { DteEmitido, DteEmitidoId } from '../../dominio/bandeja/dte-emitido
 import type { EstadoDeDte } from '../../dominio/bandeja/estado-de-dte.js';
 import type { LoteDeDte } from '../../dominio/bandeja/lote-de-dte.js';
 import type { TipoDeLinea } from '../../dominio/calculo-de-lineas.js';
-import type { TipoDte } from '../../dominio/tipos-de-documento.js';
+import type { TipoDeDocumento, TipoDte } from '../../dominio/tipos-de-documento.js';
 
 /** Los filtros de la lista de la bandeja; todos opcionales. */
 export interface FiltroDeLaBandeja {
@@ -51,6 +51,8 @@ export interface ConsultasDeLaBandeja {
   ultimoConceptoDelCliente(clienteId: string): Promise<ConceptoProponible | null>;
   /** El primer concepto activo que no es de sistema, por nombre; `null` si no hay. */
   primerConceptoActivo(): Promise<ConceptoProponible | null>;
+  /** La familia del documento (la factura que corrige una nota); `null` si no existe. */
+  tipoDelDocumento(documentoId: string): Promise<TipoDeDocumento | null>;
   /** La localidad de la empresa con ese código de establecimiento de la SAT. */
   localidadPorEstablecimiento(codigo: number): Promise<string | null>;
   /** NIT (normalizado) → cliente de la cuenta. */

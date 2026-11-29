@@ -5317,3 +5317,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nota de la bandeja que la apuntan (`soltarFacturaAfectada`, misma transacción). La bandeja propone y admite la clase `gravada`
   con IVA 0 en las familias que nunca llevan IVA (pequeño contribuyente, primario y pecuario…; `elTipoDeDteNoLlevaIva`); en
   una nota (hereda de la factura) se mantiene `exenta`. Pendiente: que `contador-guatemala` confirme la regla.
+- **2026-11-29 — LV-4, nota sobre factura de la bandeja.** La clase fiscal de una nota de crédito o de débito con IVA 0 se
+  decide por la familia de la factura que corrige (`ConsultasDeLaBandeja.tipoDelDocumento`): sobre pequeño contribuyente o
+  primario y pecuario es `gravada`; sobre factura con IVA, `exenta`; sin factura asignada se mantiene `exenta`. Lo aplican la
+  propuesta, `exigirBorradorValido` (al completar) y el confirmar (que usa la propuesta).

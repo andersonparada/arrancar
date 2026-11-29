@@ -69,7 +69,11 @@ export class CompletarDteEmitidos {
   }
 
   private async completar(fila: DteEmitido, peticion: PeticionDeCompletar, proponedor: ProponedorDeDte) {
-    exigirBorradorValido(fila.instantanea(), peticion.cambios);
+    const datos = fila.instantanea();
+    const { documentoAfectadoId } = peticion.cambios;
+    const afectada = documentoAfectadoId === undefined ? datos.documentoAfectadoId : documentoAfectadoId;
+    const tipoDeLaFactura = afectada ? await this.dependencias.consultasDeLaBandeja.tipoDelDocumento(afectada) : null;
+    exigirBorradorValido(datos, peticion.cambios, tipoDeLaFactura);
     fila.completar(conTipoDeLinea(peticion.cambios, null));
     if (peticion.aplicarPropuestas.length > 0) {
       const propuesta = await proponedor.proponer(fila);

@@ -1,4 +1,4 @@
-import { esNota, FAMILIA_DEL_TIPO_DTE } from '../tipos-de-documento.js';
+import { esNota, FAMILIA_DEL_TIPO_DTE, type TipoDeDocumento } from '../tipos-de-documento.js';
 import { elTipoDeDteNoLlevaIva } from '../regimen-de-la-empresa.js';
 import type { BorradorDelDte, DatosDelDte, DteEmitido } from './dte-emitido.js';
 import {
@@ -23,10 +23,14 @@ export function cambiosDefinidos(cambios: CambiosAlBorrador): CambiosAlBorrador 
  * coherente con la clase fiscal (`gravada` sin IVA solo en las familias que nunca lo llevan).
  * @throws FacturaSoloEnNotas o BorradorDeDteInvalido.
  */
-export function exigirBorradorValido(dte: Pick<DatosDelDte, 'tipoDte' | 'iva'>, cambios: CambiosAlBorrador): void {
+export function exigirBorradorValido(
+  dte: Pick<DatosDelDte, 'tipoDte' | 'iva'>,
+  cambios: CambiosAlBorrador,
+  tipoDeLaFactura: TipoDeDocumento | null = null,
+): void {
   const { documentoAfectadoId, claseFiscal } = cambios;
   if (documentoAfectadoId && !esNota(FAMILIA_DEL_TIPO_DTE[dte.tipoDte])) throw new FacturaSoloEnNotas();
-  if (claseFiscal === 'gravada' && Number(dte.iva) === 0 && !elTipoDeDteNoLlevaIva(dte.tipoDte)) {
+  if (claseFiscal === 'gravada' && Number(dte.iva) === 0 && !elTipoDeDteNoLlevaIva(dte.tipoDte, tipoDeLaFactura)) {
     throw new BorradorDeDteInvalido('Una línea gravada necesita IVA: el DTE no lo trae. Escoja exenta u otra clase.');
   }
 }

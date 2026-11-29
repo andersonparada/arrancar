@@ -75,11 +75,13 @@ export function cobraIva(datos: {
 /**
  * `true` si la familia del tipo de DTE nunca lleva IVA (pequeño contribuyente, agropecuario, primario y pecuario,
  * recibo, nota de abono): ahí el IVA 0 del DTE es lo normal y la venta es gravada, no exenta. La nota de crédito o de
- * débito hereda el tratamiento de la factura que corrige, que la bandeja no conoce: no se presume.
+ * débito hereda el tratamiento de la factura que corrige (`tipoDeLaFactura`): sin factura no se presume.
  */
-export function elTipoDeDteNoLlevaIva(tipoDte: TipoDte): boolean {
+export function elTipoDeDteNoLlevaIva(tipoDte: TipoDte, tipoDeLaFactura: TipoDeDocumento | null = null): boolean {
   const familia = FAMILIA_DEL_TIPO_DTE[tipoDte];
-  if (familia === 'nota_de_credito' || familia === 'nota_de_debito') return false;
+  if (familia === 'nota_de_credito' || familia === 'nota_de_debito') {
+    return tipoDeLaFactura !== null && !FAMILIAS_CON_IVA.includes(tipoDeLaFactura);
+  }
   return !FAMILIAS_CON_IVA.includes(familia);
 }
 

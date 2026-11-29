@@ -1,7 +1,7 @@
 import type { DteEmitido } from '../../../dominio/bandeja/dte-emitido.js';
 import type { ClaseFiscal } from '../../../dominio/calculo-de-lineas.js';
 import { elTipoDeDteNoLlevaIva } from '../../../dominio/regimen-de-la-empresa.js';
-import type { TipoDte } from '../../../dominio/tipos-de-documento.js';
+import type { TipoDeDocumento, TipoDte } from '../../../dominio/tipos-de-documento.js';
 import type { PropuestaDeDteDto } from '../../dto/dte-emitido.dto.js';
 import type { ConceptoProponible, ConsultasDeLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 
@@ -9,8 +9,10 @@ import type { ConceptoProponible, ConsultasDeLaBandeja } from '../../puertos/pue
  * Con IVA, gravada; sin él, exenta (el Excel de la SAT no dice más), salvo en las familias que nunca llevan IVA
  * (pequeño contribuyente, primario y pecuario…), donde la venta es gravada como en el formulario manual.
  */
-export const claseFiscalDelDte = (dte: { tipoDte: TipoDte; iva: string }): ClaseFiscal =>
-  Number(dte.iva) > 0 || elTipoDeDteNoLlevaIva(dte.tipoDte) ? 'gravada' : 'exenta';
+export const claseFiscalDelDte = (
+  dte: { tipoDte: TipoDte; iva: string },
+  tipoDeLaFactura: TipoDeDocumento | null = null,
+): ClaseFiscal => (Number(dte.iva) > 0 || elTipoDeDteNoLlevaIva(dte.tipoDte, tipoDeLaFactura) ? 'gravada' : 'exenta');
 
 /**
  * Calcula lo que se usaría para una fila si el usuario no completa nada: el cliente del NIT del receptor (el consumidor
@@ -28,12 +30,16 @@ export class ProponedorDeDte {
       clienteId,
       conceptoDeIngresoId: concepto?.id ?? null,
       tipoDeLinea: concepto?.tipo ?? null,
-      claseFiscal: claseFiscalDelDte(datos),
+      claseFiscal: claseFiscalDelDte(datos, await this.tipoDeLaFactura(datos.documentoAfectadoId)),
       localidadId:
         datos.codigoDeEstablecimiento === null
           ? null
           : await this.consultas.localidadPorEstablecimiento(datos.codigoDeEstablecimiento),
     };
+  }
+
+  private async tipoDeLaFactura(documentoAfectadoId: string | null): Promise<TipoDeDocumento | null> {
+    return documentoAfectadoId ? this.consultas.tipoDelDocumento(documentoAfectadoId) : null;
   }
 
   private async clienteDelNit(nit: string, tipo: string): Promise<string | null> {

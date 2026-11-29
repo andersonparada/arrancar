@@ -1,3 +1,4 @@
+import type { TipoDeDocumento } from '../dominio/tipos-de-documento.js';
 import type {
   AutorizacionesRegistradasFuera,
   ClientePorNit,
@@ -145,6 +146,12 @@ export class ConsultasDeLaBandejaEnMemoria implements ConsultasDeLaBandeja {
 
   async primerConceptoActivo(): Promise<ConceptoProponible | null> {
     return this.primerConcepto;
+  }
+
+  tiposDeDocumento = new Map<string, TipoDeDocumento>();
+
+  async tipoDelDocumento(id: string): Promise<TipoDeDocumento | null> {
+    return this.tiposDeDocumento.get(id) ?? null;
   }
 
   async localidadPorEstablecimiento(codigo: number): Promise<string | null> {
