@@ -35,7 +35,7 @@ la contabilidad.
 | Documento de venta | Lista, formulario y ficha (LV-2c) | Anular con causa y motivo; eliminar solo sin cartera procesada, sin notas y en un mes sin declarar |
 | Retención recibida | Pantalla de retenciones (LV-3c) | Anular con motivo (sin constancia ni descuento en un cobro); no se elimina |
 | Constancia recibida | Pantalla de constancias (LV-3c) | Anular con motivo (suelta sus retenciones); no se elimina |
-| DTE emitido (bandeja de la SAT) | Bandeja «DTE emitidos (SAT)» (LV-4c) | Descartar con motivo (y restaurar); nunca se borra |
+| DTE emitido (bandeja de la SAT) | Bandeja «DTE emitidos (SAT)» | Descartar con motivo (y restaurar); nunca se borra |
 
 ## Tablas (esquema `libro_de_ventas`)
 
@@ -153,7 +153,7 @@ Los datos fiscales del cliente se leen con `terceros.ver` y se guardan con el pe
 ## Pantallas
 
 Conceptos de ingreso (generada). La sección de Clientes y el eliminar, en LV-1c. La lista, el formulario y la ficha de
-documentos, en LV-2c. La bandeja de DTE emitidos, en LV-4c.
+documentos, en LV-2c. La bandeja de DTE emitidos (`/libro-de-ventas/dte-emitidos`), en LV-4c.
 
 ## API de documentos
 

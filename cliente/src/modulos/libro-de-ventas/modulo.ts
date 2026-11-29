@@ -1,9 +1,10 @@
-import { FileText, ReceiptText } from 'lucide-vue-next';
+import { FileDown, FileText, ReceiptText } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_LIBRO_DE_VENTAS } from './textos';
 import { Tags } from 'lucide-vue-next';
 import { VENTANAS_LIBRO_DE_VENTAS } from './textos';
 import { VENTANA_DE_DOCUMENTOS } from './textos-de-documentos';
+import { VENTANA_DE_DTE_EMITIDOS } from './textos-de-la-bandeja';
 import { TITULO_SECCION_FISCAL_DE_CLIENTE } from './textos-fiscales-de-cliente';
 // generador: importaciones
 
@@ -29,6 +30,12 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
       component: () => import('./paginas/FichaDeDocumento.vue'),
       props: ({ params }) => ({ documentoId: String(params.documentoId) }),
       meta: { permiso: 'libro-de-ventas.documentos.ver', titulo: VENTANA_DE_DOCUMENTOS.ficha },
+    },
+    {
+      path: '/libro-de-ventas/dte-emitidos',
+      name: 'libro-de-ventas.dte-emitidos',
+      component: () => import('./paginas/BandejaDeDteEmitidos.vue'),
+      meta: { permiso: 'libro-de-ventas.documentos.importar', titulo: VENTANA_DE_DTE_EMITIDOS.titulo },
     },
     {
       path: '/libro-de-ventas/conceptos-de-ingreso',
@@ -63,6 +70,13 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
           icono: FileText,
           seccion: 'operacion',
           permiso: 'libro-de-ventas.documentos.ver',
+        },
+        {
+          titulo: VENTANA_DE_DTE_EMITIDOS.titulo,
+          ruta: '/libro-de-ventas/dte-emitidos',
+          icono: FileDown,
+          seccion: 'operacion',
+          permiso: 'libro-de-ventas.documentos.importar',
         },
         {
           titulo: VENTANAS_LIBRO_DE_VENTAS.conceptosDeIngreso.titulo,
