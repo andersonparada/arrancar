@@ -5297,3 +5297,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `pago_a_proveedor`, no el origen), para no contabilizar dos veces; ligar y desligar quitan el desglose del movimiento
   (`desglose.quitar`), como los de cheque de apertura. Sin migración. Pruebas en
   `pruebas-api/bancos-ordenes-pago-sustituto-de-apertura.api.prueba.ts`.
+- 2026-11-29 · **AP-4 (CP-AP, Cuentas por pagar, sin migración):** la bandeja «Cheques de apertura anulados»
+  (`/api/cuentas-por-pagar/cheques-de-apertura-anulados`): listar pendientes (cheque de la carga inicial revertido sin decisión
+  vigente, con los pagos de «cuenta de apertura» que lo refieren) y decididos; `reconocer` (crea el cargo
+  `cheque_de_apertura_anulado` por el monto del cheque, con la fecha del inverso, fuera del Libro de compras, y guarda la
+  `naturaleza`; aviso sin bloqueo de NIT nulo desde Q30,000); `descartar` con las cuatro causas (`ya_pagada` con el movimiento de
+  Bancos —liga la orden de AP-4b— o con el documento de otro módulo en efectivo, `pagada_antes_del_corte`, `no_se_debe`,
+  `prescrita` con la fecha que elige el usuario, desde el inverso y hasta hoy, sin plazos fijos); `deshacer` (anula el cargo si
+  no tiene movimientos, o desliga el pago sustituto; audita `anular`); `GET …/:movimientoId/pagos-sustitutos` (débitos
+  posibles, los del mismo beneficiario primero). Eventos `cheque_de_apertura_anulado_decidido` y `_deshecho` (contratos en
+  `core/contratos`). El aviso `bancos.movimiento_por_cambiar` rechaza cambiar el pago sustituto de una decisión vigente.
+  Decisiones: el proveedor ya debe existir (la pantalla lo crea antes en Terceros con su NIT opcional); las observaciones van
+  solo en el motivo de la decisión (`documentos.referencia` es solo de saldos iniciales); el efectivo exige fecha desde el
+  inicio de operaciones y no acepta el módulo `cuentas-por-pagar`. Pruebas: `dominio/descarte-de-cheque-anulado.prueba.ts`,
+  `dominio/reconocer-deuda-de-cheque.prueba.ts`, `casos-uso/cheques-anulados/cheques-anulados.prueba.ts` y
+  `pruebas-api/cuentas-por-pagar-cheques-anulados-{reconocer,descartar}.api.prueba.ts`. Sigue AP-6 (pantalla).

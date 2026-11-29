@@ -1,3 +1,4 @@
+import type { DatosDeChequeAnuladoEnElEvento } from './cuentas-por-pagar-cheques-anulados.contratos.js';
 import type { DocumentoParaDestino, TipoDeDocumentoDeCompra } from './libro-de-compras.contratos.js';
 
 /**
@@ -249,6 +250,15 @@ declare module '../eventos/bus-eventos.js' {
       efecto: 'banco' | 'efectivo';
       anulacionEnBancos: 'sin_inverso' | 'con_inverso' | null;
     };
+    /**
+     * Se decidió qué hacer con un cheque de apertura anulado (bandeja de Cuentas por pagar): completa la contrapartida del
+     * inverso `anulacion_de_apertura`. `reconocida`: Haber la cuenta de su `naturaleza`; `ya_pagada`: la cuenta del pago
+     * sustituto (el movimiento ligado lleva `pago_a_proveedor`; en efectivo, la del documento del módulo); y `pagada_antes_del_corte`:
+     * Proveedores y Acreedores varios; `no_se_debe` y `prescrita` (en `fecha`): otros ingresos, según el contador.
+     */
+    'cuentas-por-pagar.cheque_de_apertura_anulado_decidido': DatosDeChequeAnuladoEnElEvento;
+    /** Se deshizo esa decisión: Contabilidad reversa lo que asentó. */
+    'cuentas-por-pagar.cheque_de_apertura_anulado_deshecho': DatosDeChequeAnuladoEnElEvento & { motivo: string };
   }
 }
 
