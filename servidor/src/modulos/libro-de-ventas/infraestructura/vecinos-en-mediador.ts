@@ -59,4 +59,11 @@ export class DestinosDeVentaEnMediador implements DestinosDeVenta {
   ): Promise<void> {
     return mediador.avisar(operador, 'libro-de-ventas.documento_por_eliminar', aviso);
   }
+
+  avisarRetencionPorAnular(
+    operador: Operador,
+    aviso: { retencionId: string; destino: DestinoDeDocumentoDeVenta; motivo: string },
+  ): Promise<void> {
+    return mediador.avisar(operador, 'libro-de-ventas.retencion_por_anular', aviso);
+  }
 }

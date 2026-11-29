@@ -100,6 +100,7 @@ function fichaDe(guardado: Guardado, notas: Guardado[]): DocumentoDeVentaFichaDt
       total: texto(nota.documento.totales.total),
       estado: nota.estado,
     })),
+    retenciones: [],
     anulacion: guardado.anulacion
       ? {
           anuladoEn: '2026-01-01T00:00:00.000Z',

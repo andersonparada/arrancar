@@ -52,10 +52,65 @@ export interface DocumentoDeVentaParaDestino {
   tieneVentaDeActivo: boolean;
 }
 
+/** Las reglas de retención que un cliente le practica a la empresa (las nueve de Libro de compras y la de la tarjeta). */
+export type ReglaDeRetencionRecibida =
+  | 'iva_exportador_agropecuario'
+  | 'iva_exportador'
+  | 'iva_contribuyente_especial'
+  | 'iva_otro_agente'
+  | 'iva_sector_publico'
+  | 'iva_pequeno_contribuyente'
+  | 'isr_opcional_simplificado'
+  | 'iva_factura_especial'
+  | 'isr_factura_especial'
+  | 'iva_tarjeta';
+
+/** Una retención vigente y sin descontar de un cliente, tal como la ve la cartera al cobrar. */
+export interface RetencionDelClienteParaDestino {
+  retencionId: string;
+  documentoId: string | null;
+  regla: ReglaDeRetencionRecibida;
+  impuesto: 'iva' | 'isr';
+  montoCentavos: number;
+  /** Con constancia, la retención está respaldada; sin ella, el cliente la descontó o la descontará sin papel. */
+  constanciaId: string | null;
+  /** Primer día del mes. */
+  periodoDeAplicacion: string;
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /** El destino marca el documento como procesado (`true`) o lo devuelve a pendiente (`false`). */
     'libro-de-ventas.marcar_procesado': { datos: { documentoId: string; procesado: boolean }; respuesta: void };
+    /**
+     * La cartera informa una retención que el cliente descontó: sobre un documento (`documentoId`) o sobre un saldo
+     * inicial (`referenciaDeSaldoInicial`, `fecha` del documento de saldo inicial y `clienteId`). Respeta las reglas de
+     * `RegistrarRetencionInformada` y devuelve sus avisos.
+     */
+    'libro-de-ventas.registrar_retencion_recibida': {
+      datos: {
+        documentoId?: string;
+        referenciaDeSaldoInicial?: string;
+        /** `AAAA-MM-DD`; con `referenciaDeSaldoInicial`. */
+        fecha?: string;
+        clienteId: string;
+        regla: ReglaDeRetencionRecibida;
+        baseCentavos: number;
+        montoCentavos: number;
+        motivo?: string;
+      };
+      respuesta: { retencionId: string; avisos: string[] };
+    };
+    /** La cartera marca la retención como descontada en un cobro (`cobroId` y `fecha`) o la devuelve a pendiente (`null`). */
+    'libro-de-ventas.marcar_retencion_descontada': {
+      datos: { retencionId: string; cobroId: string | null; fecha: string | null };
+      respuesta: void;
+    };
+    /** Las retenciones vigentes y sin descontar del cliente (de esos documentos, o todas si la lista va vacía). */
+    'libro-de-ventas.retenciones_del_cliente': {
+      datos: { clienteId: string; documentoIds: string[] };
+      respuesta: RetencionDelClienteParaDestino[];
+    };
   }
   interface AvisosEntreModulos {
     /** Antes de anular: el destino revierte lo suyo o lanza su error (se deshace todo). Su manejador es idempotente. */
@@ -66,6 +121,12 @@ declare module './mediador.contratos.js' {
     };
     /** Antes de eliminar: igual que el de anular. */
     'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta };
+    /** Antes de anular una retención: la cartera lanza su error si ya la aplicó a un cobro. Su manejador es idempotente. */
+    'libro-de-ventas.retencion_por_anular': {
+      retencionId: string;
+      destino: DestinoDeDocumentoDeVenta;
+      motivo: string;
+    };
   }
 }
 

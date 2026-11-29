@@ -2,6 +2,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeConceptosDeIngreso } from './composicion/conceptos-de-ingreso.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
+import { rutasDeRetencionesComponidas } from './composicion/retenciones.js';
 import { rutasDeDatosFiscalesDeClienteComponidas } from './composicion/datos-fiscales-de-cliente.js';
 import { configuracionDeLibroDeVentas } from './configuracion.js';
 // generador: importaciones
@@ -32,6 +33,17 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     { clave: 'libro-de-ventas.documentos.crear', descripcion: 'Registrar documentos de venta' },
     { clave: 'libro-de-ventas.documentos.anular', descripcion: 'Anular documentos de venta' },
     { clave: 'libro-de-ventas.documentos.eliminar', descripcion: 'Eliminar documentos de venta sin cartera ni notas' },
+    { clave: 'libro-de-ventas.retenciones.ver', descripcion: 'Ver las retenciones recibidas y sus constancias' },
+    { clave: 'libro-de-ventas.retenciones.crear', descripcion: 'Informar retenciones recibidas' },
+    {
+      clave: 'libro-de-ventas.retenciones.ajustar',
+      descripcion: 'Ajustar el monto y cambiar el período de aplicación de una retención',
+    },
+    { clave: 'libro-de-ventas.retenciones.anular', descripcion: 'Anular retenciones recibidas' },
+    {
+      clave: 'libro-de-ventas.retenciones.constancias',
+      descripcion: 'Registrar, anular y adjuntar el archivo de las constancias de retención',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeLibroDeVentas,
@@ -39,6 +51,7 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     rutasDeConceptosDeIngreso(),
     rutasDeDatosFiscalesDeClienteComponidas(),
     rutasDeDocumentosComponidas(),
+    rutasDeRetencionesComponidas(),
     // generador: rutas
   ]),
 };

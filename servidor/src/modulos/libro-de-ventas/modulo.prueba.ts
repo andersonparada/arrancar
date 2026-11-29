@@ -21,7 +21,7 @@ describe('módulo de Libro de ventas', () => {
     expect(() => new RegistroModulos(definicionesModulos)).not.toThrow();
   });
 
-  it('declara un permiso por acción para los conceptos de ingreso y los documentos, sin gestionar ni soloSuperacceso', () => {
+  it('declara un permiso por acción para los conceptos de ingreso, los documentos y las retenciones, sin gestionar ni soloSuperacceso', () => {
     const permisos = moduloLibroDeVentas.permisos;
 
     expect(permisos.map((permiso) => permiso.clave)).toEqual([
@@ -35,6 +35,11 @@ describe('módulo de Libro de ventas', () => {
       'libro-de-ventas.documentos.crear',
       'libro-de-ventas.documentos.anular',
       'libro-de-ventas.documentos.eliminar',
+      'libro-de-ventas.retenciones.ver',
+      'libro-de-ventas.retenciones.crear',
+      'libro-de-ventas.retenciones.ajustar',
+      'libro-de-ventas.retenciones.anular',
+      'libro-de-ventas.retenciones.constancias',
     ]);
     expect(permisos.some((permiso) => permiso.soloSuperacceso)).toBe(false);
   });

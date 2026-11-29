@@ -20,6 +20,7 @@ import { ControlDePeriodosParaVentasDrizzle } from '../infraestructura/persisten
 import { HistorialFiscalParaVentasDrizzle } from '../infraestructura/persistencia/historial-fiscal-para-ventas.drizzle.js';
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
 import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
+import { dependenciasDeRetenciones, retencionesDeLosDocumentos } from './dependencias-de-retenciones.js';
 
 /** Todo lo que usan el registro y las bajas de documentos: las implementaciones concretas se eligen aquí. */
 function dependenciasDeDocumentos() {
@@ -38,6 +39,7 @@ function dependenciasDeDocumentos() {
     empresa: new DatosDeLaEmpresaEnMediador(),
     destinos: new DestinosDeVentaEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     calendario: new CalendarioDeFeriados(),
+    ...retencionesDeLosDocumentos(dependenciasDeRetenciones()),
   };
 }
 

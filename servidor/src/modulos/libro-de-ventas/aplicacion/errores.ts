@@ -47,3 +47,8 @@ export class ConceptoDeIngresoInactivo extends ReglaDeNegocioInfringida {
 export function avisoDePeriodoDeclarado(periodo: string): string {
   return `El período ${periodo.slice(0, 7)} ya se declaró: rectifique su declaración.`;
 }
+
+/** El ajuste por notas de crédito no toca una retención de un período declarado. */
+export function avisoDeRetencionDeUnPeriodoDeclarado(periodo: string): string {
+  return `La retención del período ${periodo.slice(0, 7)} ya se declaró y no se ajustó por la nota de crédito: rectifique su declaración.`;
+}

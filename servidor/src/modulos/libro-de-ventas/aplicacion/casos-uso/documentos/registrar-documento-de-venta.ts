@@ -17,6 +17,9 @@ import type {
   DestinosDeVenta,
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
+import { motivoDeLaNotaDeCredito } from '../../../dominio/retenciones/ajuste-por-nota-de-credito.js';
+import type { RetencionesAlRegistrar } from '../retenciones/retenciones-al-registrar.js';
+import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { CargadorDeContexto, type DependenciasDelCargador } from './cargador-de-contexto.js';
 import { paraElDestino, paraElEvento } from './documento-para-otros-modulos.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
@@ -29,6 +32,8 @@ interface Dependencias extends DependenciasDelCargador {
   control: ControlDePeriodosParaVentas;
   destinos: DestinosDeVenta;
   publicadorEventos: PublicadorEventos;
+  retencionesAlRegistrar: RetencionesAlRegistrar;
+  retencionesDeLasBajas: RetencionesDeLasBajas;
 }
 
 const claveDe = (documento: DocumentoDeVenta): ClaveDeDocumentoDeVenta => ({
@@ -72,18 +77,37 @@ export class RegistrarDocumentoDeVenta {
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta) {
-    const { repositorio } = this.dependencias;
+    const { repositorio, retencionesAlRegistrar } = this.dependencias;
     const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, primerDiaDelMes(solicitud.fechaEmision));
-    const { armado, tieneVentaDeActivo } = await this.armar(operador, solicitud);
+    const { armado, tieneVentaDeActivo, regimen } = await this.armar(operador, solicitud);
     const { documento } = armado;
     const claveRepetida = claveDe(documento);
     await this.exigirQueNoEsteRepetido(claveRepetida);
+    const retenciones = await retencionesAlRegistrar.preparar(operador, documento, regimen);
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
     await repositorio.agregar(documento);
+    await retencionesAlRegistrar.guardar(retenciones);
+    const avisosDeLasNotas = await this.reajustarLasRetencionesDeLaFactura(documento);
     const avisosDelDestino = await this.enviarAlDestino(operador, documento, tieneVentaDeActivo);
     const guardado = await repositorio.buscar(documento.id, false);
-    const avisos = [...avisosDelPeriodo, ...armado.avisos, ...avisoDeReregistro, ...avisosDelDestino];
+    const avisos = [
+      ...avisosDelPeriodo,
+      ...armado.avisos,
+      ...retenciones.avisos,
+      ...avisoDeReregistro,
+      ...avisosDeLasNotas,
+      ...avisosDelDestino,
+    ];
     return { documento, salida: { documento: guardado!.ficha, avisos } };
+  }
+
+  /** Una nota de crédito rebaja en proporción las retenciones de su factura que aún no tienen constancia ni descuento. */
+  private async reajustarLasRetencionesDeLaFactura(documento: DocumentoDeVenta): Promise<string[]> {
+    if (documento.tipo !== 'nota_de_credito' || !documento.documentoAfectadoId) return [];
+    return this.dependencias.retencionesDeLasBajas.reajustarPorNotas(
+      documento.documentoAfectadoId,
+      motivoDeLaNotaDeCredito(documento),
+    );
   }
 
   /** El contexto, las líneas y el documento armado con todas las reglas fiscales. */
@@ -92,7 +116,7 @@ export class RegistrarDocumentoDeVenta {
     const contexto = await this.cargador.cargar(operador, solicitud);
     const { lineas, tieneVentaDeActivo } = await resolverLineas(this.dependencias.catalogos, solicitud.lineas);
     const armado = armarDocumentoDeVenta(solicitudArmada(solicitud, { tipo, tipoDte, lineas }), contexto);
-    return { armado, tieneVentaDeActivo };
+    return { armado, tieneVentaDeActivo, regimen: contexto.regimen };
   }
 
   /** Si va a la cartera, se la manda en la misma transacción; sus avisos se suman a los del registro. */
