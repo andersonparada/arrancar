@@ -2,6 +2,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeConceptosDeIngreso } from './composicion/conceptos-de-ingreso.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
+import { rutasDeDteEmitidosComponidas } from './composicion/dte-emitidos.js';
 import { rutasDeRetencionesComponidas } from './composicion/retenciones.js';
 import { rutasDeDatosFiscalesDeClienteComponidas } from './composicion/datos-fiscales-de-cliente.js';
 import { configuracionDeLibroDeVentas } from './configuracion.js';
@@ -33,6 +34,14 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     { clave: 'libro-de-ventas.documentos.crear', descripcion: 'Registrar documentos de venta' },
     { clave: 'libro-de-ventas.documentos.anular', descripcion: 'Anular documentos de venta' },
     { clave: 'libro-de-ventas.documentos.eliminar', descripcion: 'Eliminar documentos de venta sin cartera ni notas' },
+    {
+      clave: 'libro-de-ventas.documentos.importar',
+      descripcion: 'Subir y completar la bandeja de DTE emitidos de la SAT',
+    },
+    {
+      clave: 'libro-de-ventas.dte-emitidos.descartar',
+      descripcion: 'Descartar y restaurar DTE emitidos de la bandeja de la SAT',
+    },
     { clave: 'libro-de-ventas.retenciones.ver', descripcion: 'Ver las retenciones recibidas y sus constancias' },
     { clave: 'libro-de-ventas.retenciones.crear', descripcion: 'Informar retenciones recibidas' },
     {
@@ -51,6 +60,7 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     rutasDeConceptosDeIngreso(),
     rutasDeDatosFiscalesDeClienteComponidas(),
     rutasDeDocumentosComponidas(),
+    rutasDeDteEmitidosComponidas(),
     rutasDeRetencionesComponidas(),
     // generador: rutas
   ]),

@@ -11,6 +11,7 @@ import type {
   DestinosDeVenta,
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
+import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 import { avisarEliminacion, exigirQueLasNotasSigaCabiendo } from './bajas-con-el-destino.js';
 import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
@@ -19,6 +20,7 @@ interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosDeVenta;
   destinos: DestinosDeVenta;
+  bandeja: EnlaceConLaBandeja;
   control: ControlDePeriodosParaVentas;
   auditoria: Auditoria;
   publicadorEventos: PublicadorEventos;
@@ -28,7 +30,7 @@ interface Dependencias {
 /**
  * Elimina de verdad un documento «limpio» (§7.2): vigente, sin procesar en la cartera y sin notas (ni anuladas), en un
  * mes que no esté declarado. Avisa a la cartera (`documento_por_eliminar`) para que borre lo suyo, lo audita con la
- * ficha anterior, lo borra (con sus líneas) y, tras confirmar, publica `documento_eliminado`. Lo anulado se queda
+ * ficha anterior, devuelve a `pendiente` su fila de la bandeja de la SAT, lo borra (con sus líneas) y, tras confirmar, publica `documento_eliminado`. Lo anulado se queda
  * como rastro fiscal y no se elimina.
  */
 export class EliminarDocumentoDeVenta {
@@ -57,6 +59,7 @@ export class EliminarDocumentoDeVenta {
     await exigirQueLasNotasSigaCabiendo(repositorio, guardado);
     await avisarEliminacion(destinos, operador, { documentoId, destino: ficha.destino });
     await this.dependencias.retencionesDeLasBajas.alEliminar(ficha);
+    await this.dependencias.bandeja.soltar(documentoId);
     await repositorio.eliminar(documentoId);
     const avisosDeRetenciones = await this.dependencias.retencionesDeLasBajas.reajustarSiEsNotaDeCredito(ficha);
     await auditoria.registrar({

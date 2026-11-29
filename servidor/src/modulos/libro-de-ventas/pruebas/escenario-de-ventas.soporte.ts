@@ -5,6 +5,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { EnlaceDeLaBandeja } from '../aplicacion/casos-uso/bandeja/enlace-de-la-bandeja.js';
 import { AnularDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/anular-documento-de-venta.js';
 import { ObtenerDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/consultar-documentos-de-venta.js';
 import { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
@@ -30,6 +31,7 @@ import { RegistrarRetencionInformada } from '../aplicacion/casos-uso/retenciones
 import { RetencionesAlRegistrar } from '../aplicacion/casos-uso/retenciones/retenciones-al-registrar.js';
 import { RetencionesDeLasBajas } from '../aplicacion/casos-uso/retenciones/retenciones-de-las-bajas.js';
 import { DatosFiscalesDeClienteEnMemoria } from './dobles-de-datos-fiscales-de-cliente.js';
+import { RepositorioDeDteEmitidosEnMemoria } from './dobles-de-la-bandeja.soporte.js';
 import { RepositorioDeDocumentosDeVentaEnMemoria } from './dobles-de-documentos-de-venta.soporte.js';
 import {
   ConfiguracionDeRetencionesEnMemoria,
@@ -60,6 +62,7 @@ export function armarEscenarioDeVentas() {
   const datosFiscales = new DatosFiscalesDeClienteEnMemoria([CLIENTE]);
   const auditoria = new AuditoriaEnMemoria();
   const control = new ControlDePeriodosEnMemoria();
+  const filasDeLaBandeja = new RepositorioDeDteEmitidosEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     publicadorEventos: new PublicadorEventosEnMemoria(),
@@ -75,6 +78,7 @@ export function armarEscenarioDeVentas() {
     configuracion: new ConfiguracionDeVentasEnMemoria(),
     empresa: new DatosDeLaEmpresaEnMemoria(),
     destinos: new DestinosEnMemoria(),
+    bandeja: new EnlaceDeLaBandeja(filasDeLaBandeja),
     calendario: new FuenteDeLunesAViernes(),
     retencionesAlRegistrar: new RetencionesAlRegistrar({
       datosFiscales,
@@ -105,6 +109,7 @@ export function armarEscenarioDeVentas() {
   const informar = new RegistrarRetencionInformada(deRetenciones);
   return {
     operador,
+    filasDeLaBandeja,
     ...deRetenciones,
     informar,
     informarPorOrden: new RegistrarRetencionRecibidaPorOrden(informar),

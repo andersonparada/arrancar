@@ -5301,3 +5301,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   bloqueadas. `AjustarRetencion` bloquea la factura antes que la retención y `delDocumento(…, true)` bloquea por id,
   como `RegistrarConstancia` (sin interbloqueos). El ajuste por notas conserva `monto_propuesto` y guarda el motivo
   manual detrás del de las notas (`motivo-del-ajuste-por-notas.ts`) para devolverlo al quitarlas.
+- **2026-11-29 — LV-4 (Libro de ventas, servidor): bandeja de DTE emitidos de la SAT.** Migración `0004_lv4_bandeja_de_dte`
+  (`lotes_de_dte`, `dte_emitidos`, `documentos.dte_emitido_id` y la función `security definer` `autorizacion_registrada_fuera`
+  con la misma regla de «ocupa su número»: vigente o anulado en la SAT). Lector con el del core (`.xls`, `.xlsx`, CSV): los valores
+  de la SAT pasaron a `core/intercambio/aplicacion/valores-de-la-sat.ts` y el mapa de «DTE emitidos» es un **supuesto** (no hay
+  archivo real; **revisar con el primer cliente**). Casos de uso: importar (lote todo o nada, auditoría `corregir`), listar con
+  propuesta (cliente por NIT, concepto del último documento, clase por IVA, localidad por establecimiento), completar, registrar
+  (una transacción por fila, con `RegistrarDocumentoDeVenta`; cliente nuevo con la orden de Terceros), descartar y restaurar
+  (auditan). Bloqueos: `factura_especial_de_compra`, `registrado_en_otra_empresa` y `anterior_a_la_fecha_de_inicio`; los DTE
+  anulados en la SAT no se registran. Las bajas devuelven la fila a `pendiente` salvo la anulación por el emisor (SAT o
+  talonario); el número de lo anulado por error o por no ser de la empresa queda libre. Permisos `documentos.importar` y
+  `dte-emitidos.descartar`. Pendiente: pantallas (LV-4c), cuadre SAT contra libro (LV-5b), filtro de anteriores y la clase
+  `exportacion` desde la columna «Exportación».

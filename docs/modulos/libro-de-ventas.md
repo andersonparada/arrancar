@@ -35,6 +35,7 @@ la contabilidad.
 | Documento de venta | Lista, formulario y ficha (LV-2c) | Anular con causa y motivo; eliminar solo sin cartera procesada, sin notas y en un mes sin declarar |
 | Retención recibida | Pantalla de retenciones (LV-3c) | Anular con motivo (sin constancia ni descuento en un cobro); no se elimina |
 | Constancia recibida | Pantalla de constancias (LV-3c) | Anular con motivo (suelta sus retenciones); no se elimina |
+| DTE emitido (bandeja de la SAT) | Bandeja «DTE emitidos (SAT)» (LV-4c) | Descartar con motivo (y restaurar); nunca se borra |
 
 ## Tablas (esquema `libro_de_ventas`)
 
@@ -52,6 +53,13 @@ la contabilidad.
 - `lineas_de_documento`: llave `(documento_id, empresa_id)` con cascada, llave `(concepto_de_ingreso_id, empresa_id)`,
   `check` de clase fiscal, montos y «solo la gravada lleva IVA»; llave única `(id, documento_id, empresa_id)` para que
   Activos fijos e Inventarios la referencien.
+
+- `lotes_de_dte` y `dte_emitidos` (`0004`): RLS por empresa; el lote guarda el resumen de cada archivo (nunca el archivo);
+  la fila, único `(empresa_id, autorizacion_fel)`, llaves compuestas al lote, al documento (único parcial: un documento, una
+  fila), a la factura afectada, al concepto y al cliente (`(id, cuenta_id)`), `check` de estados, bloqueo y descarte
+  coherentes, montos y quetzales. `documentos` suma `dte_emitido_id` (`origen = 'bandeja_sat'` si y solo si lo tiene; único
+  entre los vigentes). La función `autorizacion_registrada_fuera` (`security definer`) dice sí o no si **otra empresa de la
+  cuenta** ocupa la autorización.
 
 ## Reglas (las garantiza el dominio)
 
@@ -132,6 +140,8 @@ la contabilidad.
 | `libro-de-ventas.documentos.crear` | Registrar documentos de venta |
 | `libro-de-ventas.documentos.anular` | Anular documentos de venta |
 | `libro-de-ventas.documentos.eliminar` | Eliminar documentos de venta sin cartera procesada ni notas |
+| `libro-de-ventas.documentos.importar` | Ver, subir el archivo de la SAT y completar la bandeja de DTE emitidos |
+| `libro-de-ventas.dte-emitidos.descartar` | Descartar y restaurar filas de la bandeja |
 | `libro-de-ventas.retenciones.ver` | Ver las retenciones, las constancias y abrir su archivo |
 | `libro-de-ventas.retenciones.crear` | Informar retenciones recibidas |
 | `libro-de-ventas.retenciones.ajustar` | Ajustar el monto y cambiar el período de aplicación de una retención |
@@ -143,13 +153,48 @@ Los datos fiscales del cliente se leen con `terceros.ver` y se guardan con el pe
 ## Pantallas
 
 Conceptos de ingreso (generada). La sección de Clientes y el eliminar, en LV-1c. La lista, el formulario y la ficha de
-documentos, en LV-2c.
+documentos, en LV-2c. La bandeja de DTE emitidos, en LV-4c.
 
 ## API de documentos
 
 `GET /libro-de-ventas/documentos` (filtros `periodo`, `clienteId`, `tipo`, `estado`, `destino`, `texto`, `pagina`,
 `limite`), `GET …/:id`, `POST …` (responde 201 con `{ documento, avisos }`), `POST …/:id/anular` y `DELETE …/:id`
 (responde 200 con `{ avisos }`). Dinero como texto. No hay «calcular»: el servidor recalcula todo al registrar.
+
+## API de la bandeja de DTE emitidos (LV-4)
+
+`GET /libro-de-ventas/dte-emitidos` (filtros `estado`, `desde`, `hasta`, `busqueda`, `tipoDte`, `loteId`, `estadoSat`,
+`pagina`, `limite`; cada fila pendiente trae su `propuesta`), `PATCH …` (completar el borrador de hasta 500 filas, con
+`aplicarPropuestas`), `POST …/importar` (multipart, `.xls`, `.xlsx` o CSV; responde `{ lote, avisos }`), `POST …/registrar`
+(hasta 100 filas, **una transacción por fila**, responde `{ resultados }` con el documento o el error de cada una; trae
+`clientesNuevos` por NIT), `POST …/descartar` y `POST …/:id/restaurar`. Permisos: lista, completar e importar con
+`documentos.importar`; registrar con `documentos.crear`; descartar y restaurar con `dte-emitidos.descartar`.
+
+## Decisiones de LV-4
+
+- **El archivo real aún no existe** (VC-P3): el mapa de columnas parte de la consulta de «DTE recibidos» vista desde el
+  emisor (NIT del emisor, ID y nombre del receptor, código de establecimiento, moneda, gran total, IVA, estado, marca y fecha
+  de anulación; los impuestos «(monto de este impuesto)», con el IDP sumado a los otros impuestos). Es un supuesto:
+  **revisar con el primer cliente**. Los valores de la SAT (fechas con zona, montos, NIT, UUID) viven en
+  `core/intercambio/aplicacion/valores-de-la-sat.ts`.
+- La fila se rechaza en el lote si el NIT del emisor no es el de la empresa, la moneda no es quetzales, el total es cero,
+  el tipo no tiene familia o la autorización se repite con datos distintos. Entra `registrada` si el libro ya ocupa la
+  autorización (vigente o anulada en la SAT) y **bloqueada** con `factura_especial_de_compra` (la `FESP` que emitió la
+  empresa es una compra), `registrado_en_otra_empresa` o `anterior_a_la_fecha_de_inicio`; al registrar se vuelve a revisar y
+  el bloqueo que ya no es cierto se libera.
+- Una fila anulada en la SAT nunca se registra; si ya está registrada y vigente en el libro, el lote avisa para que el
+  usuario anule el documento (no se anula solo).
+- Se registra con **una sola línea** (total del DTE, IVA del DTE) y el concepto propuesto: el de la última venta al cliente o
+  el primero activo; clase `gravada` con IVA y `exenta` sin él. Una nota exige su factura; sin NIT del receptor (CUI o
+  extranjero) pide escoger el cliente; un NIT nuevo pide confirmar los datos del cliente (`clientesNuevos`) y se crea con la
+  orden de Terceros si el usuario tiene `clientes.crear`. El consumidor final va sin cliente.
+- **Bajas:** eliminar el documento, o anularlo por `error_de_captura` o `no_corresponde_a_la_empresa` (el número queda
+  libre), devuelve la fila a `pendiente`; anulado por el emisor (`fel_anulada_en_la_sat`, «Anulado por el emisor (SAT o
+  talonario)») la fila sigue registrada. Registrar a mano un documento con la misma autorización deja registrada la fila.
+- Descartar y restaurar auditan (`descartar`, `reactivar`); una fila descartada que sigue siendo compra o de otra empresa
+  vuelve bloqueada.
+- Pendiente (no se programó): el filtro «ocultar anteriores», el cuadre SAT contra libro (LV-5b), la clase `exportacion`
+  propuesta desde la columna «Exportación» y partir la línea desde la bandeja.
 
 ## API de retenciones y constancias (LV-3)
 

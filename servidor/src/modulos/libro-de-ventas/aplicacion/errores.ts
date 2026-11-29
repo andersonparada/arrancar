@@ -1,4 +1,4 @@
-import { RecursoDuplicado } from '../../core/compartido/aplicacion/errores.js';
+import { AccesoDenegado, RecursoDuplicado } from '../../core/compartido/aplicacion/errores.js';
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
 /**
@@ -51,4 +51,21 @@ export function avisoDePeriodoDeclarado(periodo: string): string {
 /** El ajuste por notas de crédito no toca una retención de un período declarado. */
 export function avisoDeRetencionDeUnPeriodoDeclarado(periodo: string): string {
   return `La retención del período ${periodo.slice(0, 7)} ya se declaró y no se ajustó por la nota de crédito: rectifique su declaración.`;
+}
+
+/**
+ * Quien registra no puede crear clientes y el del DTE no existe como tal. `crear`: el NIT es nuevo; `agregar_papel`: ya
+ * está en Terceros (p. ej. como proveedor) y solo falta darle el papel de cliente.
+ */
+export class ClienteNuevoSinPermiso extends AccesoDenegado {
+  override readonly codigo = 'cliente_nuevo_sin_permiso';
+
+  constructor(nit: string, accion: 'crear' | 'agregar_papel' = 'crear') {
+    super(
+      accion === 'crear'
+        ? `El cliente de este DTE (NIT ${nit}) aún no existe y usted no puede crear clientes. Pida que lo creen en Clientes; la fila lo tomará sola.`
+        : `El NIT ${nit} ya está en Terceros, pero todavía no es cliente, y usted no puede crear clientes. Pida que le den el papel de cliente en Clientes; la fila lo tomará sola.`,
+      { nit, accion },
+    );
+  }
 }
