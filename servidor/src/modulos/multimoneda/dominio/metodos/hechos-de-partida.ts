@@ -59,9 +59,9 @@ export function exigirSaldoFinal(partida: PartidaEnMonedaExtranjera, saldoCalcul
   }
 }
 
-/** Una liquidación no puede ser mayor que lo que queda ni dejar el saldo al revés. */
+/** Una liquidación positiva exige saldo; una negativa (pago anulado) reabre la partida y es válida aun con saldo cero. */
 export function exigirLiquidable(partida: PartidaEnMonedaExtranjera, saldo: number, monto: number): void {
-  if (saldo === 0 && monto !== 0) throw new PartidaIncoherente(partida.descripcion, 'se liquida una partida sin saldo');
+  if (saldo === 0 && monto > 0) throw new PartidaIncoherente(partida.descripcion, 'se liquida una partida sin saldo');
 }
 
 /** El tipo de inicio de mes, obligatorio cuando la partida ya existía. */

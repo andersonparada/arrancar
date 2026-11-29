@@ -50,7 +50,7 @@ export class MetodoAcumulativo implements MetodoDeDiferencial {
     let realizado = 0;
     for (const liquidacion of liquidacionesEnOrden(partida)) {
       exigirLiquidable(partida, saldo, liquidacion.montoCentavos);
-      const baseDeLaLiquidacion = saldo === 0 ? 0 : proporcional(enLibros, liquidacion.montoCentavos, saldo);
+      const baseDeLaLiquidacion = baseDeLiquidar(entrada, { enLibros, saldo }, liquidacion.montoCentavos);
       realizado += efectoDe(partida.sentido, baseDeLaLiquidacion, liquidacion.enQuetzalesCentavos);
       enLibros -= baseDeLaLiquidacion;
       saldo -= liquidacion.montoCentavos;
@@ -64,4 +64,17 @@ export class MetodoAcumulativo implements MetodoDeDiferencial {
       noRealizadoCentavos: efectoDe(partida.sentido, enLibros, valorAlCierre),
     };
   }
+}
+
+/**
+ * Lo que va en libros de la parte que se liquida. Una anulación (monto negativo) sobre una partida saldada la reabre y
+ * se valúa al tipo de inicio del mes, que es como quedó en libros al cierre anterior.
+ */
+function baseDeLiquidar(
+  entrada: EntradaDeCalculo,
+  { enLibros, saldo }: { enLibros: number; saldo: number },
+  monto: number,
+): number {
+  if (saldo !== 0) return proporcional(enLibros, monto, saldo);
+  return monto < 0 ? tipoDeInicio(entrada).aQuetzales(monto) : 0;
 }

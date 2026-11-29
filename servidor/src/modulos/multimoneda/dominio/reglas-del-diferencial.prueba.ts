@@ -46,6 +46,27 @@ describe('lo que rechaza el cálculo', () => {
     expect(() => calcularDiferencial(entrada('acumulativo', [rota], diciembre))).toThrow(PartidaIncoherente);
   });
 
+  it('un pago anulado sobre una partida saldada la reabre sin cortar el reporte, con B y con C', () => {
+    const reabierta = partida({
+      saldoAlInicioCentavos: 0,
+      saldoAlFinalCentavos: 10000,
+      montoOriginalCentavos: 10000,
+      valorOriginalEnQuetzalesCentavos: 77000,
+      fechaDeOrigen: '2026-10-05',
+      liquidaciones: [{ fecha: '2026-12-02', montoCentavos: -10000, enQuetzalesCentavos: -78000, clase: 'pago' }],
+    });
+
+    const b = calcularDiferencial(entrada('acumulativo', [reabierta], diciembre));
+    const c = calcularDiferencial(entrada('reversion', [reabierta], diciembre));
+
+    expect(b).toHaveLength(1);
+    expect(c).toHaveLength(1);
+    expect(b[0]?.saldoAlFinalCentavos).toBe(10000);
+    expect(b[0]?.baseEnQuetzalesCentavos).toBe(0);
+    expect(b[0]?.realizadoCentavos).toBe(500);
+    expect(c[0]?.realizadoCentavos).toBe(1000);
+  });
+
   it('el método C no admite un monto original en cero', () => {
     const rota = partida({ montoOriginalCentavos: 0, saldoAlInicioCentavos: 5, saldoAlFinalCentavos: 5 });
 
