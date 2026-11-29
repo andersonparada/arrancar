@@ -22,7 +22,9 @@ import type {
   DestinosDeVenta,
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
+import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 import { avisarAnulacion, exigirQueLasNotasSigaCabiendo } from './bajas-con-el-destino.js';
+import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 
 /** La anulación pedida, con la causa y el motivo ya validados y la fecha de la SAT si la hay. */
@@ -37,11 +39,13 @@ interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosDeVenta;
   destinos: DestinosDeVenta;
+  bandeja: EnlaceConLaBandeja;
   control: ControlDePeriodosParaVentas;
   auditoria: Auditoria;
   publicadorEventos: PublicadorEventos;
   reloj: Reloj;
   calendario: FuenteDeCalendario;
+  retencionesDeLasBajas: RetencionesDeLasBajas;
 }
 
 /**
@@ -51,7 +55,7 @@ interface Dependencias {
  * no se toca; apagado, avisa que hay que rectificar. Si la causa es un error de captura y ya pasó el plazo de la SAT para
  * anular el DTE, avisa que solo cabe una nota de crédito. El número y la autorización FEL los ocupan lo vigente y lo anulado en la SAT; lo anulado por
  * error de captura o por no ser de la empresa es un registro interno equivocado, no ocupa el número y el DTE correcto se
- * vuelve a registrar.
+ * vuelve a registrar, y su fila de la bandeja de la SAT vuelve a `pendiente`; anulado en la SAT, la fila sigue registrada.
  */
 export class AnularDocumentoDeVenta {
   constructor(private readonly dependencias: Dependencias) {}
@@ -100,10 +104,12 @@ export class AnularDocumentoDeVenta {
     const { causa, motivo } = peticion;
     await avisarAnulacion(destinos, operador, { documentoId: ficha.id, destino: ficha.destino, motivo });
     await repositorio.anular(ficha.id, { anuladoPor: operador.usuarioId, motivo, causa, fecha });
+    if (causa !== 'fel_anulada_en_la_sat') await this.dependencias.bandeja.soltar(ficha.id);
     await this.auditar(ficha, `${causa}: ${motivo}`);
+    const avisosDeRetenciones = await this.dependencias.retencionesDeLasBajas.alAnular(operador, ficha, motivo);
     const avisosDelPlazo = await this.avisosDelPlazo(ficha, { causa, hoy });
     const anulado = await repositorio.buscar(ficha.id, false);
-    return { documento: anulado!.ficha, avisos: [...avisosDelPeriodo, ...avisosDelPlazo] };
+    return { documento: anulado!.ficha, avisos: [...avisosDelPeriodo, ...avisosDeRetenciones, ...avisosDelPlazo] };
   }
 
   private auditar(ficha: DocumentoDeVentaFichaDto, motivo: string): Promise<void> {

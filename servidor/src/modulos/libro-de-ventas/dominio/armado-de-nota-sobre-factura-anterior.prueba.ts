@@ -38,7 +38,7 @@ const solicitud = (cambios: Partial<SolicitudArmada> = {}): SolicitudArmada => (
 const contexto = (cambios: Partial<ContextoDelArmado> = {}): ContextoDelArmado => ({
   empresaId: '55555555-5555-4555-8555-555555555555',
   fechaDeInicio: null,
-  regimen: { regimenIva: 'general', regimenIsr: 'utilidades' },
+  regimen: { regimenIva: 'general', regimenIsr: 'utilidades', esAgenteDeRetencionIva: false },
   regimenDeLaFacturaAnterior: null,
   tasaDeIva: 1200,
   fechaDeDerogacion: '2025-07-09',
@@ -56,8 +56,8 @@ describe('una nota sobre una factura del sistema anterior', () => {
   const anterior = { serie: 'A', numero: '9', fecha: '2025-12-01' };
   const desdeAnterior = (cambios: Partial<SolicitudArmada> = {}) =>
     nota({ documentoAfectadoId: null, facturaAnterior: anterior, fechaEmision: '2026-03-10', ...cambios });
-  const enGeneral = { regimenIva: 'general', regimenIsr: 'utilidades' } as const;
-  const enPequeno = { regimenIva: 'pequeno_contribuyente', regimenIsr: null } as const;
+  const enGeneral = { regimenIva: 'general', regimenIsr: 'utilidades', esAgenteDeRetencionIva: false } as const;
+  const enPequeno = { regimenIva: 'pequeno_contribuyente', regimenIsr: null, esAgenteDeRetencionIva: false } as const;
 
   it('el IVA del DTE manda aunque el régimen del mes de la nota sea otro', () => {
     const sinIva = armarDocumentoDeVenta(

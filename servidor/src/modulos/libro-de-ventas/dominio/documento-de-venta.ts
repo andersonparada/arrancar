@@ -13,7 +13,9 @@ export interface DocumentoDeVenta {
   tipo: TipoDeDocumento;
   /** El código de la SAT; `null` en un documento sin FEL (papel). */
   tipoDte: TipoDte | null;
-  origen: 'manual';
+  origen: 'manual' | 'bandeja_sat';
+  /** La fila de la bandeja de la SAT de la que salió; solo con origen `bandeja_sat`. */
+  dteEmitidoId: string | null;
   clienteId: string | null;
   receptor: Receptor;
   serie: string | null;

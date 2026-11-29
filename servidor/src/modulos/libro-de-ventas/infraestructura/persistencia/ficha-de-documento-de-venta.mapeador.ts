@@ -6,6 +6,7 @@ import type {
   NotaDeLaFacturaDto,
   TotalesDeVentaDto,
 } from '../../aplicacion/dto/documento-de-venta.dto.js';
+import type { RetencionRecibidaDto } from '../../aplicacion/dto/retenciones.dto.js';
 import type { documentos } from './documentos.tablas.js';
 
 export type FilaDeDocumento = typeof documentos.$inferSelect;
@@ -82,7 +83,12 @@ function facturaAnteriorDe(fila: FilaDeDocumento): DocumentoDeVentaFichaDto['fac
 /** La ficha completa: encabezado, totales por columna, líneas, notas y anulación. */
 export function fichaDe(
   fila: FilaDeDocumento,
-  partes: { lineas: FilaDeLinea[]; notas: NotaDeLaFacturaDto[]; hechos: HechosDeUnDocumento },
+  partes: {
+    lineas: FilaDeLinea[];
+    notas: NotaDeLaFacturaDto[];
+    retenciones: RetencionRecibidaDto[];
+    hechos: HechosDeUnDocumento;
+  },
 ): DocumentoDeVentaFichaDto {
   return {
     ...listadoDe(fila, partes.hechos),
@@ -96,6 +102,7 @@ export function fichaDe(
     totales: totalesDe(fila),
     lineas: partes.lineas,
     notas: partes.notas,
+    retenciones: partes.retenciones,
     anulacion: anulacionDe(fila),
   };
 }

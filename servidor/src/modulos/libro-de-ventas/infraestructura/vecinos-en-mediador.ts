@@ -1,6 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/cuentas-por-cobrar.contratos.js';
 import '../../core/contratos/empresas.contratos.js';
+import '../../core/contratos/terceros.contratos.js';
 import type {
   DestinoDeDocumentoDeVenta,
   DocumentoDeVentaParaDestino,
@@ -8,6 +9,7 @@ import type {
 import { mediador } from '../../core/mediador/contexto.js';
 import type { ModulosActivosDeLaCuenta } from '../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { DatosDeLaEmpresaParaVentas, DestinosDeVenta } from '../aplicacion/puertos/puertos-de-documentos.js';
+import type { CreadorDeClientes, PedidoDeClienteNuevo } from '../aplicacion/puertos/puertos-de-la-bandeja.js';
 import { DESTINOS_DE_DOCUMENTO } from '../dominio/destino-del-documento.js';
 
 /** El NIT de la empresa activa y su fecha de inicio los da Empresas (órdenes `obtener_datos_de_empresa` y `obtener_carga_inicial`). */
@@ -58,5 +60,27 @@ export class DestinosDeVentaEnMediador implements DestinosDeVenta {
     aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta },
   ): Promise<void> {
     return mediador.avisar(operador, 'libro-de-ventas.documento_por_eliminar', aviso);
+  }
+
+  avisarRetencionPorAnular(
+    operador: Operador,
+    aviso: { retencionId: string; destino: DestinoDeDocumentoDeVenta; motivo: string },
+  ): Promise<void> {
+    return mediador.avisar(operador, 'libro-de-ventas.retencion_por_anular', aviso);
+  }
+}
+
+/** Terceros crea el cliente del DTE sin duplicar el NIT (orden `terceros.crear_cliente_desde_dte`). */
+export class CreadorDeClientesEnMediador implements CreadorDeClientes {
+  async crear(operador: Operador, { nit, pedido, puedeCrearClientes }: PedidoDeClienteNuevo): Promise<string | null> {
+    const respuesta = await mediador.enviar(operador, 'terceros.crear_cliente_desde_dte', {
+      nit,
+      puedeCrearClientes,
+      tipoDePersona: pedido.tipoDePersona,
+      nombres: pedido.tipoDePersona === 'individual' ? pedido.nombres : null,
+      apellidos: pedido.tipoDePersona === 'individual' ? pedido.apellidos : null,
+      razonSocial: pedido.tipoDePersona === 'juridica' ? pedido.razonSocial : null,
+    });
+    return respuesta?.clienteId ?? null;
   }
 }

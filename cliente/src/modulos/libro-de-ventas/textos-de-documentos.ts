@@ -68,12 +68,12 @@ export const TIPOS_DE_IDENTIFICACION: Record<TipoDeIdentificacion, string> = {
 
 export const CAUSAS_DE_ANULACION: Record<CausaDeAnulacion, string> = {
   error_de_captura: 'Error al registrarlo',
-  fel_anulada_en_la_sat: 'Se anuló en la SAT',
+  fel_anulada_en_la_sat: 'Anulado por el emisor (SAT o talonario)',
   no_corresponde_a_la_empresa: 'No corresponde a la empresa',
 };
 
 export const AYUDA_DE_ANULAR =
-  'Anular el registro no anula el DTE en la SAT: mientras siga vigente allá, su IVA cuenta. Si ya lo anuló allá, escoja «Se anuló en la SAT». Si solo se equivocó al capturar, anúlelo aquí y registre de nuevo el documento correcto; la nota de crédito es para ventas que sí se hicieron y cambiaron.';
+  'Anular el registro no anula el DTE en la SAT: mientras siga vigente allá, su IVA cuenta. Si ya lo anuló allá, escoja «Anulado por el emisor (SAT o talonario)». Si solo se equivocó al capturar, anúlelo aquí y registre de nuevo el documento correcto; la nota de crédito es para ventas que sí se hicieron y cambiaron.';
 
 export const FORMULARIO_DE_DOCUMENTO = {
   registrar: 'Registrar documento',

@@ -47,7 +47,13 @@ export class CatalogosEnMemoria implements CatalogosParaDocumentos {
 }
 
 export class HistorialFiscalEnMemoria implements HistorialFiscalParaVentas {
-  constructor(public regimen: RegimenDelMes | null = { regimenIva: 'general', regimenIsr: 'utilidades' }) {}
+  constructor(
+    public regimen: RegimenDelMes | null = {
+      regimenIva: 'general',
+      regimenIsr: 'utilidades',
+      esAgenteDeRetencionIva: false,
+    },
+  ) {}
   /** Los meses (primer día) para los que se pidió el régimen y si se bloqueó. */
   readonly consultas: Array<{ periodo: string; bloquear: boolean }> = [];
 
@@ -126,6 +132,14 @@ export class DestinosEnMemoria implements DestinosDeVenta {
 
   async avisarPorEliminar(_operador: Operador, aviso: { documentoId: string }) {
     this.avisosDeBaja.push({ aviso: 'eliminar', documentoId: aviso.documentoId });
+    if (this.rechazar) throw new CarteraRechaza();
+  }
+
+  /** Las retenciones cuya anulación se avisó a la cartera. */
+  readonly avisosDeRetencion: Array<{ retencionId: string; motivo: string }> = [];
+
+  async avisarRetencionPorAnular(_operador: Operador, aviso: { retencionId: string; motivo: string }) {
+    this.avisosDeRetencion.push({ retencionId: aviso.retencionId, motivo: aviso.motivo });
     if (this.rechazar) throw new CarteraRechaza();
   }
 }

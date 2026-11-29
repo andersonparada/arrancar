@@ -1,5 +1,5 @@
 import { IvaDeLaNotaRequerido, RegimenDerogado } from './errores-de-documento.js';
-import { FAMILIAS_DEROGADAS, type TipoDeDocumento } from './tipos-de-documento.js';
+import { FAMILIA_DEL_TIPO_DTE, FAMILIAS_DEROGADAS, type TipoDeDocumento, type TipoDte } from './tipos-de-documento.js';
 
 export const REGIMENES_DE_IVA = [
   'general',
@@ -18,6 +18,8 @@ export type RegimenDeIsr = (typeof REGIMENES_DE_ISR)[number];
 export interface RegimenDelMes {
   regimenIva: RegimenDeIva;
   regimenIsr: RegimenDeIsr | null;
+  /** La empresa es agente de retención del IVA: entre agentes no se retiene (Decreto 20-2006 art. 9). */
+  esAgenteDeRetencionIva: boolean;
 }
 
 /** Los regímenes que el Decreto 31-2024 derogó: no se admiten desde la fecha de derogación. */
@@ -68,6 +70,19 @@ export function cobraIva(datos: {
     return tipoDeLaFactura ? FAMILIAS_CON_IVA.includes(tipoDeLaFactura) : regimen === 'general';
   }
   return FAMILIAS_CON_IVA.includes(tipo);
+}
+
+/**
+ * `true` si la familia del tipo de DTE nunca lleva IVA (pequeño contribuyente, agropecuario, primario y pecuario,
+ * recibo, nota de abono): ahí el IVA 0 del DTE es lo normal y la venta es gravada, no exenta. La nota de crédito o de
+ * débito hereda el tratamiento de la factura que corrige (`tipoDeLaFactura`): sin factura no se presume.
+ */
+export function elTipoDeDteNoLlevaIva(tipoDte: TipoDte, tipoDeLaFactura: TipoDeDocumento | null = null): boolean {
+  const familia = FAMILIA_DEL_TIPO_DTE[tipoDte];
+  if (familia === 'nota_de_credito' || familia === 'nota_de_debito') {
+    return tipoDeLaFactura !== null && !FAMILIAS_CON_IVA.includes(tipoDeLaFactura);
+  }
+  return !FAMILIAS_CON_IVA.includes(familia);
 }
 
 export const AVISO_DE_IVA_QUE_NO_CONCUERDA_CON_LA_FACTURA_ANTERIOR =
