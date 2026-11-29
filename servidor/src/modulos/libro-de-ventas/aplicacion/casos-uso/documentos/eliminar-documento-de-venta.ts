@@ -12,6 +12,7 @@ import type {
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
 import { avisarEliminacion, exigirQueLasNotasSigaCabiendo } from './bajas-con-el-destino.js';
+import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 
 interface Dependencias {
@@ -21,6 +22,7 @@ interface Dependencias {
   control: ControlDePeriodosParaVentas;
   auditoria: Auditoria;
   publicadorEventos: PublicadorEventos;
+  retencionesDeLasBajas: RetencionesDeLasBajas;
 }
 
 /**
@@ -54,13 +56,15 @@ export class EliminarDocumentoDeVenta {
     const avisos = await revisarElPeriodo(control, ficha.periodo);
     await exigirQueLasNotasSigaCabiendo(repositorio, guardado);
     await avisarEliminacion(destinos, operador, { documentoId, destino: ficha.destino });
+    await this.dependencias.retencionesDeLasBajas.alEliminar(ficha);
     await repositorio.eliminar(documentoId);
+    const avisosDeRetenciones = await this.dependencias.retencionesDeLasBajas.reajustarSiEsNotaDeCredito(ficha);
     await auditoria.registrar({
       recurso: 'libro-de-ventas.documentos',
       registroId: documentoId,
       accion: 'eliminar',
       anterior: ficha,
     });
-    return { destino: ficha.destino, avisos };
+    return { destino: ficha.destino, avisos: [...avisos, ...avisosDeRetenciones] };
   }
 }

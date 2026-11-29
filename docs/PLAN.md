@@ -5272,3 +5272,32 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-25 — LV-3 (Libro de ventas, servidor): retenciones recibidas y constancias.** Migración `0003_lv3_retenciones_y_constancias`
+  (`constancias_recibidas` y `retenciones_recibidas`, con RLS por empresa, llaves compuestas al cliente y al documento, únicos
+  parciales por vigente y el `documento_id` abierto a `saldo_inicial` y `liquidacion_de_tarjeta`). Dominio puro en
+  `dominio/retenciones/` con §7.3: IVA de agente (15 %, 25 %, 65 % agropecuario), 5 % al pequeño contribuyente y ISR del opcional
+  simplificado, con el régimen de la empresa en el mes (la empresa agente de IVA no sufre retención de IVA; se agregó
+  `esAgenteDeRetencionIva` a `RegimenDelMes`); las dos de la factura especial recibida con su constancia (el propio documento;
+  ahora **exige cliente**); informadas con la marca de indebida y el aviso provisional de V-3; **ajuste proporcional por nota de
+  crédito** (al registrar, anular o eliminar la nota) con la columna nueva `monto_antes_de_notas`; período de aplicación (mes de
+  la constancia en las de IVA, mes de la factura en el ISR) con `periodo_de_aplicacion_declarado` y la elección a mano con motivo
+  (auditoría `corregir`); constancias con archivo (PDF o foto, dueño `libro-de-ventas.constancias`, subida y apertura como la
+  boleta de Activos fijos). Anular un documento anula sus retenciones y deja «por resolver» la que tiene constancia; eliminar se
+  rechaza si alguna la tiene. Permisos nuevos `retenciones.ver|crear|ajustar|anular|constancias`. Órdenes
+  `registrar_retencion_recibida` (con `fecha` para el saldo inicial y `baseCentavos`), `marcar_retencion_descontada` y
+  `retenciones_del_cliente`; aviso `retencion_por_anular`. Además, la causa `fel_anulada_en_la_sat` se lee ahora «Anulado por el
+  emisor (SAT o talonario)» (respuesta del usuario; servidor y cliente). Pendiente: revisión de `seguridad` del archivo de
+  constancias antes de unir, y la ISR con `>` frente al `>=` de compras (confirmar con el contador). Pantallas: LV-3c.
+  Correcciones de revisión: la constancia del ISR no revisa el bloqueo del período (no cambia); el ajuste manual con notas
+  de crédito vigentes guarda el monto equivalente sin notas; solo se informa retención sobre facturas y notas de débito
+  (`documento_no_admite_retenciones`).
+  Segunda revisión: lo informado sobre una factura con notas de crédito guarda el monto equivalente sin notas
+  (`montoSinNotas`, compartido con el ajuste a mano); el ajuste por notas **no toca** una retención de un período ya
+  declarado (queda como se declaró y sale el aviso «rectifique su declaración»). Pendiente: confirmar con
+  `contador-guatemala` si con el control encendido debe rechazarse en vez de avisar.
+- **2026-11-29 — LV-3, tercera revisión.** El IVA de un agente sin constancia ya no se bloquea por el mes de la factura
+  (solo es con el que nace; se aplica en el mes de la constancia): ajustar, anular, cambiar período, informar y el
+  ajuste por notas lo dejan pasar (`periodoQueBloquea`); ISR, factura especial y las que ya tienen constancia siguen
+  bloqueadas. `AjustarRetencion` bloquea la factura antes que la retención y `delDocumento(…, true)` bloquea por id,
+  como `RegistrarConstancia` (sin interbloqueos). El ajuste por notas conserva `monto_propuesto` y guarda el motivo
+  manual detrás del de las notas (`motivo-del-ajuste-por-notas.ts`) para devolverlo al quitarlas.
