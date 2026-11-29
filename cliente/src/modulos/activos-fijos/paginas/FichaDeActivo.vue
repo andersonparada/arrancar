@@ -11,9 +11,9 @@ import AccionesDeFicha from '../componentes/activos/AccionesDeFicha.vue';
 import PestanasDeFicha from '../componentes/activos/PestanasDeFicha.vue';
 import VentanasDeAcciones from '../componentes/activos/VentanasDeAcciones.vue';
 import PanelDeMejoras from '../componentes/mejoras/PanelDeMejoras.vue';
-import VentanaDeMotivo from '../componentes/comunes/VentanaDeMotivo.vue';
+import PanelDeDivisiones from '../componentes/divisiones/PanelDeDivisiones.vue';
 import PanelDeCostos from '../componentes/costos/PanelDeCostos.vue';
-import VentanaDeCosto from '../componentes/costos/VentanaDeCosto.vue';
+import VentanasDeCostos from '../componentes/costos/VentanasDeCostos.vue';
 import { usarFichaDeActivo } from '../composables/activos/usar-ficha-de-activo';
 import { usarAccionesDeFicha } from '../composables/activos/usar-acciones-de-ficha';
 import { usarAnulacionDeCosto } from '../composables/costos/usar-anulacion-de-costo';
@@ -52,6 +52,9 @@ const pestana = ref('datos');
       <AccionesDeFicha
         :dado-de-baja="registro.estado === 'dado_de_baja'"
         :es-edificio="acciones.esEdificio()"
+        :cantidad="registro.cantidad"
+        @dividir="acciones.division.abrir"
+        @separar="acciones.separacion.abrir"
         @trasladar="acciones.trasladar"
         @mejora="acciones.mejoras.abrir"
         @estimacion="acciones.revisiones.abrirEstimacion"
@@ -65,6 +68,7 @@ const pestana = ref('datos');
       <template v-if="pestana === 'datos'">
         <DatosDelRegistro :detalles="detalles" />
         <PanelDeSaldoInicial v-if="saldo" :saldo="saldo" />
+        <PanelDeDivisiones :divisiones="registro.divisiones" @anular="acciones.anulacionDeDivision.pedir" />
         <HistorialDeUbicacion :traslados="registro.traslados" @anular="acciones.anularTraslado" />
       </template>
       <PanelDeDepreciacion
@@ -95,26 +99,7 @@ const pestana = ref('datos');
       :vida-total="registro.vidaUtilContableMeses"
       :residual="registro.valorResidual"
     />
-    <VentanaDeCosto
-      v-model="costos.edicion.value"
-      :abierta="costos.ventanaAbierta.value"
-      :errores="costos.errores.value"
-      :enviando="costos.enviando.value"
-      :es-edificio="registro.incisoFiscal === 'edificios'"
-      @cerrar="costos.ventanaAbierta.value = false"
-      @guardar="costos.registrar"
-    />
-    <VentanaDeMotivo
-      v-model:motivo="anulacion.motivo.value"
-      :abierta="anulacion.costo.value !== null"
-      titulo="Anular costo"
-      :texto="anulacion.texto.value"
-      accion="Anular costo"
-      :errores="costos.errores.value"
-      :enviando="costos.enviando.value"
-      @cerrar="anulacion.cerrar"
-      @confirmar="anulacion.confirmar"
-    />
+    <VentanasDeCostos :costos="costos" :anulacion="anulacion" :es-edificio="registro.incisoFiscal === 'edificios'" />
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
   <FichaNoEncontrada v-else titulo="Activo" :volver="volver" />

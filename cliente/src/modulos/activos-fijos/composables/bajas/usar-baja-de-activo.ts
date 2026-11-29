@@ -16,6 +16,8 @@ interface ContextoDeBaja {
   edicion: Ref<EdicionDeBaja>;
   ventanaAbierta: Ref<boolean>;
   resultado: Ref<Baja | null>;
+  /** Si la baja fue de una parte del grupo (se divide y se da de baja el activo nuevo). */
+  parcial: Ref<boolean>;
 }
 
 /** Pregunta con el resumen de lo que va a pasar. */
@@ -35,7 +37,7 @@ function usarEnvioDeBaja(
   formulario: ReturnType<typeof usarFormulario>,
   alRegistrar: () => Promise<void>,
 ) {
-  const { edicion, ventanaAbierta, resultado } = contexto;
+  const { edicion, ventanaAbierta, resultado, parcial } = contexto;
 
   return async function registrar(): Promise<void> {
     const actual = contexto.activo();
@@ -44,6 +46,7 @@ function usarEnvioDeBaja(
     if (Object.keys(formulario.errores.value).length > 0) return;
     if (!(await confirmarBaja(actual, edicion.value))) return;
     const solicitud = datosDeBaja(actual.id, edicion.value);
+    parcial.value = solicitud.cantidad !== undefined;
     const aceptado = await formulario.enviar(async () => {
       resultado.value = await apiBajas.registrar(solicitud);
     });
@@ -53,34 +56,42 @@ function usarEnvioDeBaja(
   };
 }
 
+/** Lo escrito en la ventana de baja, si está abierta y cómo se abre: con la fecha de hoy y todas las piezas del activo. */
+function usarVentanaDeBaja(activo: () => ActivoFicha | null, errores: Ref<Record<string, string>>) {
+  const { config } = usarSesion();
+  const edicion = ref(edicionDeBajaNueva(''));
+  const ventanaAbierta = ref(false);
+
+  function abrir(): void {
+    const hoy = fechaDeHoyEn(config('core.regional.zona_horaria', 'America/Guatemala'));
+    edicion.value = edicionDeBajaNueva(hoy, activo()?.cantidad ?? 1);
+    errores.value = {};
+    ventanaAbierta.value = true;
+  }
+
+  return { edicion, ventanaAbierta, abrir, cerrar: () => (ventanaAbierta.value = false) };
+}
+
 /**
  * La ventana de baja o venta del activo de la ficha. Al terminar muestra el resultado con los avisos fiscales
  * del servidor y llama a `alRegistrar` para refrescar la ficha.
  */
 export function usarBajaDeActivo(activo: () => ActivoFicha | null, alRegistrar: () => Promise<void>) {
-  const { config, puede } = usarSesion();
+  const { puede } = usarSesion();
   const formulario = usarFormulario();
-  const edicion = ref(edicionDeBajaNueva(''));
-  const ventanaAbierta = ref(false);
+  const ventana = usarVentanaDeBaja(activo, formulario.errores);
   const resultado = ref<Baja | null>(null);
-  const registrar = usarEnvioDeBaja({ activo, edicion, ventanaAbierta, resultado }, formulario, alRegistrar);
-
-  function abrir(): void {
-    edicion.value = edicionDeBajaNueva(fechaDeHoyEn(config('core.regional.zona_horaria', 'America/Guatemala')));
-    formulario.errores.value = {};
-    ventanaAbierta.value = true;
-  }
+  const parcial = ref(false);
+  const registrar = usarEnvioDeBaja({ activo, ...ventana, resultado, parcial }, formulario, alRegistrar);
 
   return {
-    edicion,
-    ventanaAbierta,
+    ...ventana,
     resultado,
+    parcial,
     enviando: formulario.enviando,
     errores: formulario.errores,
     puedeEscribirElCosto: () => puede(PERMISO_DEL_COSTO_FISCAL) && activo()?.tipoDeRegistro === 'bien_de_control',
-    abrir,
     registrar,
-    cerrar: () => (ventanaAbierta.value = false),
     cerrarResultado: () => (resultado.value = null),
   };
 }

@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { ArrowRightLeft, Building2, Hammer, SlidersHorizontal, Trash2 } from 'lucide-vue-next';
+import { ArrowRightLeft, Building2, Hammer, Split, SlidersHorizontal, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 
 /**
  * Los botones de la ficha. Cada uno se ve solo con su permiso; si el servidor no admite la acción en el estado
  * del activo, lo dice al intentarla. Un activo dado de baja no se mueve.
  */
-defineProps<{ dadoDeBaja: boolean; esEdificio: boolean }>();
-const emit = defineEmits<{ trasladar: []; mejora: []; estimacion: []; matricula: []; baja: [] }>();
+defineProps<{ dadoDeBaja: boolean; esEdificio: boolean; cantidad: number }>();
+const emit = defineEmits<{
+  trasladar: [];
+  mejora: [];
+  estimacion: [];
+  matricula: [];
+  baja: [];
+  dividir: [];
+  separar: [];
+}>();
 </script>
 
 <template>
@@ -34,6 +42,24 @@ const emit = defineEmits<{ trasladar: []; mejora: []; estimacion: []; matricula:
       @click="emit('matricula')"
     >
       Cambiar matrícula o catastro
+    </BotonBase>
+    <BotonBase
+      v-if="cantidad > 1"
+      v-permiso="'activos-fijos.divisiones.crear'"
+      variante="secundario"
+      :icono="Split"
+      @click="emit('dividir')"
+    >
+      Dividir
+    </BotonBase>
+    <BotonBase
+      v-if="cantidad > 1"
+      v-permiso="'activos-fijos.divisiones.crear'"
+      variante="secundario"
+      :icono="Split"
+      @click="emit('separar')"
+    >
+      Separar en unidades
     </BotonBase>
     <BotonBase v-permiso="'activos-fijos.bajas.crear'" variante="peligro" :icono="Trash2" @click="emit('baja')">
       Dar de baja o vender

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { AccionesDeFicha } from '../../composables/activos/usar-acciones-de-ficha';
+import VentanaDeDivision from '../divisiones/VentanaDeDivision.vue';
+import VentanaDeSeparacion from '../divisiones/VentanaDeSeparacion.vue';
 import VentanaDeBaja from '../bajas/VentanaDeBaja.vue';
 import VentanaDeResultadoDeBaja from '../bajas/VentanaDeResultadoDeBaja.vue';
 import VentanaDeMotivo from '../comunes/VentanaDeMotivo.vue';
@@ -16,7 +18,16 @@ const props = defineProps<{
   residual: string | null;
 }>();
 // Los composables no cambian durante la vida de la ficha: se toman una vez para enlazar los modelos.
-const { mejoras, revisiones, traslado, anulacionDeTraslado: boleta, baja } = props.acciones;
+const {
+  mejoras,
+  revisiones,
+  traslado,
+  anulacionDeTraslado: boleta,
+  baja,
+  division,
+  separacion,
+  anulacionDeDivision: anulacion,
+} = props.acciones;
 </script>
 
 <template>
@@ -29,7 +40,7 @@ const { mejoras, revisiones, traslado, anulacionDeTraslado: boleta, baja } = pro
     @cerrar="baja.cerrar"
     @guardar="baja.registrar"
   />
-  <VentanaDeResultadoDeBaja :baja="baja.resultado.value" @cerrar="baja.cerrarResultado" />
+  <VentanaDeResultadoDeBaja :baja="baja.resultado.value" :parcial="baja.parcial.value" @cerrar="baja.cerrarResultado" />
   <VentanaDeMejora
     v-model="mejoras.edicion.value"
     :abierta="mejoras.ventanaAbierta.value"
@@ -91,5 +102,32 @@ const { mejoras, revisiones, traslado, anulacionDeTraslado: boleta, baja } = pro
     :enviando="boleta.enviando.value"
     @cerrar="boleta.cerrar"
     @confirmar="boleta.confirmar"
+  />
+  <VentanaDeDivision
+    v-model="division.edicion.value"
+    :abierta="division.ventanaAbierta.value"
+    :errores="division.errores.value"
+    :enviando="division.enviando.value"
+    @cerrar="division.cerrar"
+    @guardar="division.dividir"
+  />
+  <VentanaDeSeparacion
+    v-model="separacion.edicion.value"
+    :abierta="separacion.ventanaAbierta.value"
+    :errores="separacion.errores.value"
+    :enviando="separacion.enviando.value"
+    @cerrar="separacion.cerrar"
+    @guardar="separacion.separar"
+  />
+  <VentanaDeMotivo
+    v-model:motivo="anulacion.motivo.value"
+    :abierta="anulacion.porAnular.value !== null"
+    titulo="Anular división"
+    :texto="anulacion.texto.value"
+    accion="Anular división"
+    :errores="anulacion.errores.value"
+    :enviando="anulacion.enviando.value"
+    @cerrar="anulacion.cerrar"
+    @confirmar="anulacion.confirmar"
   />
 </template>

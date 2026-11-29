@@ -22,6 +22,15 @@ const causas = opcionesDeLista(CAUSAS_DE_BAJA, false).sort((a, b) => a.texto.loc
 <template>
   <VentanaModal :abierta="abierta" titulo="Dar de baja o vender" @cerrar="emit('cerrar')">
     <form id="form-de-baja" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
+      <CampoTexto
+        v-if="edicion.cantidadTotal > 1"
+        v-model="edicion.cantidad"
+        etiqueta="Piezas que se dan de baja"
+        tipo="number"
+        requerido
+        :ayuda="`El activo tiene ${edicion.cantidadTotal} piezas. Si da de baja menos, las demás siguen en uso.`"
+        :error="errores.cantidad"
+      />
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" requerido :error="errores.fecha" />
         <CampoSelector v-model="edicion.causa" etiqueta="Causa" requerido :opciones="causas" :error="errores.causa" />

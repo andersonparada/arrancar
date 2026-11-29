@@ -43,7 +43,8 @@ export interface DatosDeTraslado {
   motivo: string;
   aBodega: boolean;
   marcarOcioso: boolean;
-  renglones: { activoId: string }[];
+  /** `cantidad` solo si se traslada una parte del grupo: el servidor lo divide. */
+  renglones: { activoId: string; cantidad?: number }[];
 }
 
 export class ApiTraslados {

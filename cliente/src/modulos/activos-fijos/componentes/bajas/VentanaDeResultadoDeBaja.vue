@@ -7,7 +7,7 @@ import { ORIGENES_DEL_COSTO_FISCAL } from '../../composables/bajas/edicion-de-ba
 import type { Baja } from '../../servicios/bajas.api';
 
 /** Lo que quedó al dar de baja: el número del acta, el resultado de la venta y los avisos fiscales para leerlos. */
-const props = defineProps<{ baja: Baja | null }>();
+const props = defineProps<{ baja: Baja | null; parcial?: boolean }>();
 const emit = defineEmits<{ cerrar: [] }>();
 const origen = computed(() =>
   props.baja?.origenDelCostoFiscal ? ORIGENES_DEL_COSTO_FISCAL[props.baja.origenDelCostoFiscal] : null,
@@ -18,6 +18,10 @@ const origen = computed(() =>
   <VentanaModal :abierta="baja !== null" titulo="Baja registrada" @cerrar="emit('cerrar')">
     <div v-if="baja" class="space-y-4 text-sm">
       <p>Acta {{ baja.anioDeNumero }}-{{ String(baja.numero).padStart(4, '0') }} registrada.</p>
+      <p v-if="baja.activo && parcial" class="rounded-xl bg-tierra-100 p-3 dark:bg-tierra-800">
+        Se separaron {{ baja.activo.cantidad }} piezas en el activo nuevo {{ baja.activo.codigo }}, que es el que quedó
+        dado de baja. El activo original sigue con el resto.
+      </p>
       <dl v-if="baja.precio !== null" class="grid grid-cols-2 gap-2 rounded-xl bg-tierra-100 p-3 dark:bg-tierra-800">
         <dt>Precio sin IVA</dt>
         <dd class="text-right">{{ formatearMonto(baja.precio) }}</dd>
