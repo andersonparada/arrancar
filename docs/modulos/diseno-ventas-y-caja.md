@@ -1609,7 +1609,7 @@ _Decisión del usuario, que no se reabre: Ventas/Caja y Cuentas por cobrar son *
 recibos. **Inventarios es opcional** para él: una empresa de servicios que solo factura y cobra no debe necesitarlo. Caja y crédito se usan según
 configuración y permisos. Libro de ventas sigue aparte por ser fiscal, y Producción sigue aparte y depende de Inventarios._
 
-**Esta sección manda sobre el resto del documento** y sobre `diseno-cuentas-por-cobrar-y-ventas.md` donde se contradigan; dentro de ella, **§24.8 (revisión del contador y de seguridad) manda sobre §24.1 a §24.7**. Verificado contra `main`
+**Esta sección manda sobre el resto del documento** y sobre `diseno-cuentas-por-cobrar-y-ventas.md` donde se contradigan; dentro de ella, **§24.8 (revisión del contador y de seguridad) manda sobre §24.1 a §24.7**, y **§24.10 (revisiones del 2026-11-24) manda sobre §24.8**. Verificado contra `main`
 (`48b8dad9`), `integracion` (`9c8c4440`), la rama de VCJ-0d (`worktree-wf_05a0b7b8-de7-3`) y las ramas de la tanda 9.
 
 ### 24.1 Clave, esquema y dependencias
@@ -1848,7 +1848,7 @@ que la lógica**:
 | Migración | Paso | Contenido |
 |---|---|---|
 | `0000_vyc_e1_ventas_y_caja` | VYC-E1 | Catálogos, formas, productos, menús, cajas y accesos, **`funciones_de_empresa`**, **`inventarios_periodicos`**, turnos, arqueos, autorizaciones, movimientos, ventas, líneas, pagos (sin las FK a cartera) |
-| `0001_vyc_e1_funciones_y_auditoria` (`--custom`) | VYC-E1 | `preparar_empresa`, su disparador, relleno de empresas existentes y recursos permanentes de ventas y caja |
+| `0001_vyc_e1_funciones_y_auditoria` (`--custom`) | VYC-E1 | Función de disparador `preparar_empresa()` y su disparador, relleno de empresas existentes con `insert … select`, `proteger_columnas` y candado de la caja directa en `cajas`, y recursos permanentes de ventas y caja (forma exacta en §24.10-S1) |
 | `0002_vyc_e2_cartera` | VYC-E2 | Tablas de §6 de cartera con §12, §24.3 y §24.8 (**`retenciones_de_venta`**, **`cruces_de_saldo`**, **`condiciones_de_credito`**), y las FK entre ventas y cartera |
 | `0003_vyc_e2_auditoria_permanente` (`--custom`) | VYC-E2 | `cobros`, `castigos` y los de §24.8-P |
 | `0004_vyc_e3_regularizaciones_y_dte` | VYC-E3 | `regularizaciones`, `regularizacion_ventas`, `dte_de_ventas` |
@@ -1871,11 +1871,13 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-0c | Cliente de Inventarios con el libro apagado | frontend | VCJ-0b, INV-5c | Cualquiera | — |
 | **VYC-P** (nuevo) | Conexiones: tiempos de espera, lecturas del mediador y de configuración con la transacción en curso, prueba de 10+ transacciones (§24.8-K). **Corrige un riesgo que ya existe en `main`** | backend | — | Todo lo demás | — |
 | **VYC-0** | Ajustes a lo ya programado (§24.6, grupos A y B), con la regla de §24.8-A | backend + frontend | Tanda 9 unida (LV-2, VC-0b) | VYC-E1 | — |
-| **VYC-0L** (nuevo) | Libro: `liquidaciones_de_documento`, `anulacion_pendiente_en_destino_en`, «Reflejar anulación de la SAT», evento con `liquidacion` (§24.8-A y B) | backend + frontend | VYC-0 | VYC-E1 | VU-P5 |
-| **VYC-E1** | Esqueleto, permisos, tablas de ventas y caja, **`funciones_de_empresa` con `preparar_empresa`**, caja directa, `bien_sin_existencia`, `inventarios_periodicos` y checks; pruebas de checks y de RLS (dos vendedores en la directa) | backend | VCJ-0a, VCJ-0d | VCJ-0b, VYC-0 | — |
+| **VYC-0B** (nuevo, §24.10-L3) | Bancos: único `(id, empresa_id)` en `cuentas_bancarias` (migración aditiva de Bancos) | backend | — | Todo lo demás | — |
+| **VYC-0L** (nuevo) | Libro: `liquidaciones_de_documento` **y `bajas_sin_cartera` según §24.10-L**, `anulacion_pendiente_en_destino_en`, «Reflejar anulación de la SAT», evento con `liquidacion` (§24.8-A y B) | backend + frontend | VYC-0, **VYC-0B**, **VYC-S0** | VYC-E1 | P-L2, P-L3 (§24.10) |
+| **VYC-S0** (nuevo, §24.10-S3 y S5) | Core: el mapa de privilegios acepta tablas de módulo (prueba ampliada, `CLAUDE.md` y `ARQUITECTURA.md`) y prueba de inventario de funciones `security definer` | backend | — | Todo lo demás | — |
+| **VYC-E1** | Esqueleto, permisos, tablas de ventas y caja, **`funciones_de_empresa` con `preparar_empresa`** (forma de §24.10-S1), caja directa, `bien_sin_existencia`, `inventarios_periodicos` y checks; pruebas de checks, de RLS (dos vendedores en la directa) y del alta (§24.10-S1) | backend | VCJ-0a, VCJ-0d, **VYC-S0** | VCJ-0b, VYC-0 | P-S1 (§24.10; no frena: nace con la recomendada) |
 | **VYC-E2** | Tablas de cartera con §12, §24.3 y §24.8 (llaves L, retenciones C, cruces I, condiciones O); privilegios; pruebas de checks | backend | VYC-E1, **LV-2** | Lógica de VCJ-1 y VCJ-2 | VU-P9 |
 | **VYC-E3** | Regularizaciones y `dte_de_ventas` | backend | VYC-E2 | Lógica | — |
-| **VYC-F** | `CambiarFunciones`: reglas de §24.2, §24.3 y §24.8-D/K, guardia `exigirFuncion` con su prueba de rutas, segunda persona, `valoresDeSesion`, auditoría, `admite_documentos_nuevos` y §24.6 grupo C | backend | VYC-E2, VYC-0, **VYC-P** | CXC-1, VCJ-2 | VU-P1, VU-P4, VU-P7 |
+| **VYC-F** | `CambiarFunciones`: reglas de §24.2, §24.3 y §24.8-D/K, guardia `exigirFuncion` **declarado en el caso de uso, con la prueba de §24.10-S2**, candado con espera acotada, segunda persona, `valoresDeSesion` **dentro de la unidad de trabajo**, auditoría, `admite_documentos_nuevos` y §24.6 grupo C | backend | VYC-E2, VYC-0, **VYC-P** | CXC-1, VCJ-2 | — (VU-P1, VU-P4 y VU-P7 respondidas) |
 | VYC-Fc | Pantalla «Funciones de Ventas y cobros» y menú según interruptores | frontend | VYC-F | Cualquier `c` | — |
 | **VCJ-1** | Formas (solo control), medios, conceptos, productos con combos y Excel; precios auditados | backend | VYC-E1 | VCJ-2, CXC-1 | — |
 | VCJ-1c | Formas, Productos, Medios, Conceptos | frontend | VCJ-1 | VCJ-2 | — |
@@ -1891,9 +1893,10 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre | backend + frontend | VCJ-4i, INV-8 | VCJ-7 | — |
 | **VCJ-7** | Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco», Auditoría (A-12) | backend + frontend | VCJ-5 | CXC-7 | — |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
+| **CXC-1s** (nuevo, §24.10-L1) | Bandeja «Por cobrar sin cartera» al encender la cartera: ingresa cada documento con su saldo como cargo, y cada saldo a favor sin cartera como saldo a favor (excepción a R-1); orden a Libro de ventas que registra la baja | backend + frontend | CXC-1, VYC-F, VYC-0L | CXC-2 | P-L1 |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | VCJ-2c | — |
 | **CXC-2** | Abonos, aplicaciones, saldos derivados con fechas de corte | backend | CXC-1 | VCJ-4 | — |
-| **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F (**tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | VU-P2, VU-P6 |
+| **CXC-3** | Cobros: depósito, nota ligada, solo retenciones y **`directo` con §24.8-E**; anticipos con §24.8-F **corregida en §24.10-F** (aviso de dos ramas, régimen, fecha pactada, reporte de vencidos; **tras cotejar S-a y S-b**); recibo, anular, escucha de Bancos unida | backend | CXC-2, LV-3, VC-0b | VCJ-5 | P-L4 (VU-P2 y VU-P6 respondidas) |
 | CXC-3c | Cobrar, cobros, recibo | frontend | CXC-3 | — | — |
 | **CXC-3b** | Cobro `caja`, recibo de pago, `grupo_de_pago_id`, `sustituido` | backend | CXC-3, VCJ-5 | CXC-4, CXC-5 | — |
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
@@ -1989,13 +1992,13 @@ Hasta que exista el módulo, la orden no tiene quien la atienda, pero tampoco se
 | **VU-P8** | ¿Cuánto tiempo se bloquea la autoaprobación después de quitarle el acceso a otro usuario con el permiso? | a) 30 días; b) 90 días; c) no bloquear, solo reportar | Evita que alguien se deje solo en la caja para aprobarse su propia anulación | VCJ-4 |
 | **VU-P9** | ¿El límite de crédito es **por empresa** o compartido por toda la cuenta? | a) Por empresa; b) compartido, con saldo consolidado | Hoy el límite es de la cuenta y el saldo de cada empresa: con tres empresas, el cliente podría deber el triple. Con b, además, un usuario de una empresa cambiaría el límite de otra | VYC-E2 |
 
-**Para `contador-guatemala`.** VU-C1, VU-C2 y VU-C3 quedaron **respondidas** (§24.8-D y E). Sigue pendiente el cotejo de §24.8-S, y validar la tabla de liquidaciones de §24.8-B, que amplió su propuesta con una cuarta clase y con filas por medio.
+**Para `contador-guatemala`.** VU-C1, VU-C2 y VU-C3 quedaron **respondidas** (§24.8-D y E). Sigue pendiente el cotejo de §24.8-S. La tabla de liquidaciones de §24.8-B **quedó validada con ajustes** (dictamen del 2026-11-24, incorporado en §24.10); quedan para él las validaciones V-L1 a V-L4 de §24.10.
 
-**Para `seguridad`.** Lo pedido quedó en §24.8-E, K, L, M, N, O y P. Falta revisar en VYC-E1 el disparador de `preparar_empresa` sobre `core.empresas`, que no tiene precedente.
+**Para `seguridad`.** Lo pedido quedó en §24.8-E, K, L, M, N, O y P. El disparador de `preparar_empresa` y el guardia `exigirFuncion` **quedaron revisados** (revisión del 2026-11-24, incorporada en §24.10-S).
 
 ### 24.8 Revisión del contador y de seguridad (2026-11-23)
 
-**Esta subsección manda sobre §24.1 a §24.7 y sobre el resto de este documento.** Se incorporaron todos los hallazgos; seis con un ajuste, explicado en la letra T. Lo fiscal lleva la certeza que dio el contador y lo que falta cotejar está en la letra S. Las preguntas están en §24.7.
+**Esta subsección manda sobre §24.1 a §24.7 y sobre el resto de este documento; §24.10 manda sobre ella.** Se incorporaron todos los hallazgos; seis con un ajuste, explicado en la letra T. Lo fiscal lleva la certeza que dio el contador y lo que falta cotejar está en la letra S. Las preguntas están en §24.7.
 
 **Verificado en código y en la base (solo lectura):** `RepositorioConfiguracionesDrizzle` usa la conexión directa, igual que `ModulosActivosDeLaCuentaEnRegistro`; `grupoConexiones` tiene `max: 10` sin `connectionTimeoutMillis`; `lock_timeout`, `statement_timeout` e `idle_in_transaction_session_timeout` valen 0; `DefinicionModulo` **no tiene** gancho de activación; en la rama `-111`, `destinoDeLaNota` y `avisarAnulacion` lanzan `DestinoInactivo` con el módulo apagado; el check de la letra L se evaluó en PostgreSQL 16.
 
@@ -2025,14 +2028,14 @@ Hasta que exista el módulo, la orden no tiene quien la atienda, pero tampoco se
 | `id` | uuid | no | PK |
 | `empresa_id` | uuid | no | FK a `core.empresas`; RLS `politicaPorEmpresa()` |
 | `documento_id` | uuid | no | FK compuesta `(documento_id, empresa_id)` a `documentos`; `on delete cascade` (solo se elimina con su documento) |
-| `clase` | text | no | `in ('contado_caja', 'contado_banco', 'efectivo_por_depositar', 'por_cobrar_sin_cartera')` |
+| `clase` | text | no | **Reemplazada en §24.10-L** (lista de cargo y de abono, según el tipo de documento) |
 | `monto` | numeric(14,2) | no | `> 0` |
 | marcas y autoría | | | Estándar |
 
-Único `(documento_id, clase)`, índice `(empresa_id, clase)`.
+Único `(documento_id, clase)`, índice `(empresa_id, clase)`. **Columnas, único e índices definitivos en §24.10-L** (suma `momento`, `cuenta_bancaria_id`, `referencia` y `motivo`).
 
 - **Regla (dominio, con filas bloqueadas):** en un documento de tipo cartera con `destino` nulo, `Σ monto + Σ retenciones registradas en esa transacción = total`. Una retención posterior sobre `por_cobrar_sin_cartera` baja «Clientes sin auxiliar».
-- **De una venta:** la arma `RegistrarVenta` desde sus pagos: efectivo en turno, `contado_caja`; efectivo en caja directa, `efectivo_por_depositar`; los demás medios, `contado_banco`.
+- **De una venta:** la arma `RegistrarVenta` desde sus pagos, **con el reparto por medio de §24.10-L4** (cheques y tarjeta ya no son `contado_banco`).
 - **Manual o bandeja, con la cartera apagada:** una FCAM o un documento sin confirmar como contado **exige elegir**, con aviso. No hay valor por omisión.
 - **Datos existentes:** ninguno en producción. Una fila anterior sin liquidación sale como **«Por clasificar»** en la conciliación y Contabilidad no la asienta hasta clasificarla.
 
@@ -2046,7 +2049,7 @@ El evento `libro-de-ventas.documento_registrado` suma `liquidacion: [{ clase, mo
 - En el recibo va en línea aparte y **nunca como descuento**.
 - **Venta de control: se rechaza** (`retencion_en_venta_de_control`): sin DTE no hay retención acreditable.
 - **Pago mixto de dos clases:** la retención solo baja cargos fiscales.
-- **Pedido con anticipo:** el anticipo entra neto; la retención se registra al entregar, cuando ya hay documento.
+- **Pedido con anticipo:** el anticipo entra **por lo recibido**; la retención se registra al facturar, cuando ya hay documento. Si el anticipo ya cubre el total, la retención deja saldo a favor del cliente (§24.10-L8).
 
 Crédito y mixto usan `retenciones_aplicadas`, que exige cargo. El contado no tiene cargo, así que se agrega (VYC-E2):
 
@@ -2107,10 +2110,10 @@ Condiciones, todas obligatorias (VU-P2):
 
 El **Criterio SAT 1-2023** concluye, para servicios futuros (en particular eventos), que el anticipo aún no es remuneración, **no se factura al recibirlo** y se documenta con un DTE «Recibo de Anticipo»; al prestar el servicio se factura y se liquida. Exige contrato, subcuenta por evento y liquidación detallada. **Falta leer el texto oficial** (letra S).
 
-- **Aviso nuevo,** que reemplaza el de §4.5 y §8.3 de cartera: «Un anticipo por un servicio futuro puede no facturarse si hay contrato y se documenta con Recibo de Anticipo (Criterio SAT 1-2023). Revise con su contador.»
+- **Aviso nuevo,** que reemplaza el de §4.5 y §8.3 de cartera. **Reemplazado por el aviso de dos ramas y por régimen de §24.10-F1/F2.**
 - **`factura_obligatoria`** sigue rechazando anticipos de **bienes**. En **servicios** queda como aviso hasta cotejar el criterio y el tipo de DTE.
 - **VC-P26 se reabre** con este dato (VU-P6).
-- **Columnas en `cobros`** (VYC-E2, todas nulas): `naturaleza_de_anticipo text in ('bien', 'servicio')`, `referencia_de_contrato text` (1–100), `numero_de_dte_de_anticipo text` (1–60; texto, porque el tipo de DTE aún no está confirmado). La liquidación es la aplicación al cargo facturado.
+- **Columnas en `cobros`** (VYC-E2, todas nulas): **reemplazadas en §24.10-F** (`numero_de_dte_de_anticipo` se cambia por la autorización, serie y número del DTE, y se suma `fecha_pactada_de_prestacion`). La liquidación es la aplicación al cargo facturado.
 
 #### G. Regularizar con castigo o ajuste; avisos de castigo
 
@@ -2152,7 +2155,7 @@ Partida propuesta por el contador [Opinión profesional], para el régimen con d
 
 #### J. Conciliación de la cartera
 
-Se agrega a §15.2:
+Se agrega a §15.2 (**corregido en §24.10-L7: son dos conciliaciones separadas**):
 
 ```
 Saldo de cartera = fiscal + control + saldos iniciales
@@ -2174,12 +2177,12 @@ A una fecha de corte, la clase es la del **cargo vivo en ese corte** (§6.4). «
 | `caja`, `credito`, `cartera`, `control_de_existencias` | boolean | no | **Sin default en la tabla**; check `not credito or cartera` |
 | marcas y autoría | | | Estándar |
 
-RLS `politicaPorEmpresa()`. **Sin `insert` ni `delete`** para `arrancar_app`; `update` solo en las cuatro columnas y `actualizado_*` (en `RESTRICCIONES_DE_PRIVILEGIOS`, con prueba).
+RLS `politicaPorEmpresa()`. **Sin `insert` ni `delete`** para `arrancar_app`; `update` solo en las cuatro columnas y `actualizado_*` (en `RESTRICCIONES_DE_PRIVILEGIOS`, con la prueba ampliada de §24.10-S3, paso VYC-S0).
 
 **Fila siempre presente.** Como no hay gancho de activación, y toda instalación tiene las tablas de todos los módulos (PLAN §3.2):
 
-- Función `cuentas_por_cobrar.preparar_empresa(uuid)`, `security definer`, `search_path = ''`, idempotente y sin `execute` para `public`: crea la fila con los valores de VU-P1 y la caja directa.
-- Disparador `after insert on core.empresas` que la llama, y relleno de las empresas existentes en la migración `--custom` de VYC-E1.
+- **Función de disparador** `cuentas_por_cobrar.preparar_empresa() returns trigger` (sin parámetros; forma exacta en §24.10-S1), `security definer`, `search_path = ''`, SQL estático, `revoke all … from public` y **sin `grant` a nadie**: crea la fila con los valores de VU-P1 y la caja directa, y hace fallar el alta si alguna de las dos no queda.
+- Disparador `cuentas_por_cobrar_preparar_empresa`, `after insert on core.empresas for each row`. El relleno de las empresas existentes va en la misma migración `--custom` de VYC-E1 como `insert … select … from core.empresas`, no como llamada a una función.
 - **VU-P1 no frena VYC-E1:** la función nace con la opción recomendada (a). Si el usuario elige otra antes de VYC-F, una migración `--custom` reemplaza la función; las filas ya creadas no cambian solas.
 - **Si la fila falta, las operaciones de dinero se rechazan** (`funciones_sin_configurar`): nunca se asume un valor.
 - **Crear una caja NO enciende la función:** el sistema solo ofrece encenderla a quien tenga el permiso.
@@ -2195,7 +2198,7 @@ RLS `politicaPorEmpresa()`. **Sin `insert` ni `delete`** para `arrancar_app`; `u
 | `cartera` | Cobros, recibos, aplicaciones, cruces, saldo a favor, devoluciones, ajustes, castigos, recuperaciones, **saldos iniciales**, **regularizar**, **anticipos**, `EntregarVenta` cuando crea cargo. `recibir_documento` la lee con la excepción de la letra A |
 | `control_de_existencias` | `RegistrarVenta`, `EntregarVenta` y descargas |
 
-**Prueba nueva:** recorre las rutas de escritura del módulo y falla si alguna no declara su función o una exención explícita, como la que clasifica tablas.
+**Prueba nueva:** **reemplazada en §24.10-S2**: la función se declara en el caso de uso (no en la ruta) y la prueba recorre los casos de uso de escritura, los manejadores del mediador, los suscriptores de eventos, la importación y los trabajos programados.
 
 **Conexiones (paso VYC-P, corrección general; el riesgo ya existe en `main`).** Análisis de código, no reproducido bajo carga:
 
@@ -2256,7 +2259,7 @@ La prueba de llaves entre esquemas suma: toda FK **de este módulo** hacia una t
 - Política de `cajas`: se ve con alcance **o** si `clase = 'directa'`. Solo expone un nombre.
 - **Ventas directas:** quien tenga la directa asignada o `cajas.ver-todas` las ve todas; **los demás, solo las suyas**. `ventas` usa `vendida_por`; `lineas_de_venta`, `pagos_de_venta` y `retenciones_de_venta` usan `creado_por`, que no se puede actualizar.
 - **Prueba de RLS obligatoria** con dos vendedores en la directa.
-- `cajas` entra a `RESTRICCIONES_DE_PRIVILEGIOS` sin `update` de `clase`, con un disparador que impide borrar o inactivar la fila `directa`.
+- `cajas` **no** entra a `RESTRICCIONES_DE_PRIVILEGIOS` (§24.10-S4): lleva `core.proteger_columnas('id', 'empresa_id', 'clase', 'creado_en', 'creado_por')` y un disparador que impide borrar o inactivar la fila `directa`.
 
 #### N. RLS de cartera frente a RLS por caja
 
@@ -2373,3 +2376,307 @@ Mandan sobre las preguntas de §24.7.
 
 **Sin preguntar al usuario:** VU-P6 queda en b) (solo el aviso de anticipos) porque aún no hay clientes; se reabre con el primero que
 reciba anticipos por servicios futuros. INV-P14 sigue abierta con la recomendación c), hasta ver la plantilla oficial.
+
+### 24.10 Revisiones del 2026-11-24
+
+**Manda sobre §24.8 y sobre el resto del documento.** Incorpora dos revisiones, sin rechazar ningún hallazgo:
+
+- Contador: `docs/modulos/dictamen-ventas-y-cobros-liquidaciones-2026-11-24.md`. Veredicto: «correcto con ajustes». Revisa las liquidaciones de §24.8-B y los anticipos de §24.8-F frente al Criterio SAT 1-2023.
+- Seguridad: `docs/modulos/revision-seguridad-preparar-empresa-2026-11-24.md`. Revisa el disparador `preparar_empresa` y el guardia `exigirFuncion`.
+
+Verificado en el código (solo lectura):
+- `bancos.cuentas_bancarias` **no tiene** único `(id, empresa_id)`; `bancos.movimientos` sí (`movimientos_id_empresa_unico`).
+- Ningún módulo pone hoy una llave hacia `cuentas_bancarias` desde otro esquema.
+- `libro-de-ventas` no declara `usaTablasDe`.
+- `bancos` no declara `dependeDe` ni `usaTablasDe`, así que no hay ciclo.
+- `TIPOS_DE_DOCUMENTO` y `CODIGOS_DTE_DE_LA_FAMILIA` (`libro-de-ventas/dominio/tipos-de-documento.ts`) no traen el recibo de anticipo.
+- `seguridad-de-core.prueba.ts` compara el mapa de privilegios **por igualdad** con las tablas de `core`.
+- `core.proteger_columnas(...)` existe (`0027`).
+
+#### L. Liquidaciones de documentos sin destino (reemplaza la tabla de §24.8-B)
+
+**L2. Qué se liquida.** La regla `Σ = total` de §24.8-B solo servía para documentos que cargan. Ahora se distinguen dos clases de documento:
+
+| Documento sin destino | Se liquida con | Clases |
+|---|---|---|
+| **Cargan:** `factura`, `factura_cambiaria`, `factura_pequeno_contribuyente`, `factura_pequeno_contribuyente_electronico`, `factura_contribuyente_agropecuario`, `factura_primario_pecuario`, `nota_de_debito` | Lo recibido o lo que queda por cobrar | `contado_caja`, `valores_por_depositar`, `contado_banco`, `tarjeta_por_liquidar`, `por_cobrar_sin_cartera` y, si P-L3 lo suma, `compensacion`, `en_especie`, `sin_contraprestacion` |
+| **Abonan:** `nota_de_credito`, `nota_de_abono` | Lo devuelto o lo que rebaja | `devuelto_caja`, `devuelto_banco`, `rebaja_por_cobrar_sin_cartera` (exige que la factura afectada tenga esa clase y saldo suficiente), `saldo_a_favor_sin_cartera` |
+| `recibo` (`RECI`, `RDON`) y el futuro recibo de anticipo | **No se liquidan** | — |
+| `factura_especial_recibida` | **Pendiente: V-L1** | — |
+
+Por qué: una NCRE sin destino también mueve algo (dinero devuelto, rebaja de una cuenta por cobrar o saldo a favor). Sin clase, Contabilidad no sabe contra qué cuenta asentarla.
+
+**L4. Reparto por medio** (reemplaza la viñeta «De una venta» de §24.8-B):
+
+| Medio | En turno | Sin turno (caja directa, cobro `directo`, registro manual) |
+|---|---|---|
+| Efectivo | `contado_caja` | `valores_por_depositar` |
+| Cheque | `contado_caja`: va en la caja y en el depósito del turno | `valores_por_depositar` |
+| Tarjeta | `tarjeta_por_liquidar` | `tarjeta_por_liquidar` |
+| Transferencia o depósito directo | `contado_banco` | `contado_banco` |
+
+Por qué:
+- Un cheque contado como banco al vender **se duplica** al depositar el turno.
+- La tarjeta se acredita días después y ya sin la comisión, así que el banco nunca muestra el total.
+- `efectivo_por_depositar` (§24.8-B y E) **se renombra `valores_por_depositar`**, porque también guarda cheques. La clase y el rol contable cambian de nombre; lo que el usuario aprobó en VU-P2 no cambia. Nombre visible: «Valores por depositar (efectivo y cheques)».
+- `tarjeta_por_liquidar` se cierra con la acreditación y la comisión en Bancos (CXC-5t). Hasta entonces, su saldo sale en la conciliación.
+
+**Depende de P-L2.** Si el usuario elige b), se queda la tabla de §24.8-B.
+
+**L5. Liquidaciones sin dinero** (solo si P-L3 lo suma):
+- `compensacion`: el cliente también es proveedor.
+- `en_especie`.
+- `sin_contraprestacion`: retiros, autoconsumo, muestras y bonificaciones gravadas (Ley del IVA art. 3).
+
+Las tres exigen motivo y el permiso propio `libro-de-ventas.documentos.liquidar-sin-dinero`. En v1, la compensación lleva `referencia` de texto al documento por pagar, **sin llave**: Libro de ventas no declara `cuentas-por-pagar` y no conviene abrir esa dependencia por un dato de consulta.
+
+**Tabla `libro_de_ventas.liquidaciones_de_documento`** (definitiva; entra en VYC-0L, ningún dato existente):
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `id` | uuid | no | PK |
+| `empresa_id` | uuid | no | FK a `core.empresas`, `on delete cascade`; RLS `politicaPorEmpresa()` |
+| `documento_id` | uuid | no | FK compuesta `(documento_id, empresa_id)` a `documentos`, `on delete cascade` |
+| `momento` | text | no | `default 'registro'`, `in ('registro', 'anulacion')` (L6) |
+| `clase` | text | no | `in` la lista completa de L2 (las de L5 solo si P-L3 las suma) |
+| `monto` | numeric(14,2) | no | `> 0` |
+| `cuenta_bancaria_id` | uuid | sí | FK compuesta `(cuenta_bancaria_id, empresa_id)` a `bancos.cuentas_bancarias (id, empresa_id)`, sin acción al borrar. Check: `cuenta_bancaria_id is null or clase in ('contado_banco', 'devuelto_banco')` |
+| `referencia` | text | sí | 1–100 |
+| `motivo` | text | sí | 1–300; check: no nulo si `clase in ('compensacion', 'en_especie', 'sin_contraprestacion')` |
+| marcas y autoría | | | Estándar |
+
+Restricciones e índices:
+- Único `(documento_id, momento, clase, cuenta_bancaria_id) nulls not distinct`. Reemplaza `(documento_id, clase)`, porque una venta puede caer en dos cuentas bancarias.
+- Índice `(empresa_id, clase)`.
+- Índice parcial `(cuenta_bancaria_id) where cuenta_bancaria_id is not null`, para la llave.
+
+Reglas de negocio:
+- **Bancos activo** (L3): `contado_banco` y `devuelto_banco` exigen la cuenta en el dominio. La cuenta se lee bajo RLS, así que debe ser de la empresa. **Sin Bancos**, la cuenta queda nula y Contabilidad usa el rol nuevo `bancos_por_identificar`.
+- **Correspondencia entre clase y tipo de documento** (L2): la cuida el dominio, con la fila del documento bloqueada y una prueba. No va en un check, porque necesitaría el tipo, que vive en `documentos`.
+- **Suma, por documento y momento:** en `registro`, `Σ monto + Σ retenciones registradas en esa transacción = total` (en valor absoluto en las notas).
+- **Privilegios:** sin `update` ni `delete` para `arrancar_app`. Va en `RESTRICCIONES_DE_PRIVILEGIOS` con la opción A de S3. La baja con su documento la hace el `on delete cascade`, y una prueba lo comprueba. Corregir una liquidación es anular el documento: no se edita.
+
+**L3. Llave hacia Bancos.**
+- `libro-de-ventas` suma `usaTablasDe: ['bancos']`. Orden del migrador: `bancos` antes de `libro-de-ventas`, sin ciclo.
+- Bancos suma, en su propia migración aditiva (paso **VYC-0B**), `unique('cuentas_bancarias_id_empresa_unico').on(id, empresa_id)`, como ya tiene `movimientos`.
+
+Por qué la llave compuesta y no una simple a `id`: una llave simple deja pasar una cuenta de otra empresa si el dominio falla, y §24.8-L ya fijó la regla de llaves compuestas hacia tablas con `empresa_id`.
+
+**L6. Anular un documento sin destino.** Anular escribe filas con `momento = 'anulacion'` y el evento `libro-de-ventas.documento_anulado` las lleva en `liquidacion`. En la anulación, la clase de cada fila es la contraria de la que tenía al registrarse:
+
+| Lo que tenía al registrarse | Al anular |
+|---|---|
+| `por_cobrar_sin_cartera` | `rebaja_por_cobrar_sin_cartera` por el saldo pendiente (sale solo). Lo que ya se dio de baja (L1) pide elegir entre `devuelto_*` y `saldo_a_favor_sin_cartera` |
+| Contado (`contado_caja`, `valores_por_depositar`, `contado_banco`, `tarjeta_por_liquidar`) | **Se elige** `devuelto_caja`, `devuelto_banco` (con cuenta) o `saldo_a_favor_sin_cartera`, **sin valor por omisión**. Si no se elige (anulación desde la bandeja de la SAT), el documento queda anulado y su anulación sale **«Por clasificar»** hasta clasificarla; Contabilidad no la asienta |
+| Una nota (abono) | Las clases de cargo equivalentes |
+| Venta de Ventas y cobros | La arma `AnularVenta` desde su devolución |
+
+- Regla: `Σ monto de la anulación = total − Σ retenciones vigentes`. Las retenciones siguen su propio ciclo en Libro de ventas (**V-L3**).
+- **Permiso:** el de anular (`libro-de-ventas.documentos.anular`). La clasificación posterior de lo «Por clasificar» usa el permiso nuevo `libro-de-ventas.documentos.clasificar-liquidacion`.
+- **Auditoría:** la anulación ya se audita. La clasificación posterior se audita con `corregir` en `libro-de-ventas.documentos`, que es recurso permanente.
+
+**L1. Cómo baja «Clientes sin auxiliar» cuando el cliente paga** (P-L1). Diseño de la opción recomendada b), con la tabla nueva **`libro_de_ventas.bajas_sin_cartera`**. Entra en la migración de VYC-0L y no la escribe nadie hasta CXC-1s.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `id` | uuid | no | PK |
+| `empresa_id` | uuid | no | FK a `core.empresas`, `on delete cascade`; RLS `politicaPorEmpresa()` |
+| `documento_id` | uuid | no | FK compuesta `(documento_id, empresa_id)` a `documentos`, **sin cascade** (un documento con bajas no se elimina) |
+| `forma` | text | no | `in ('ingreso_a_cartera')`. Si P-L1 suma a), se agrega `'cobro_sin_auxiliar'` con `movimiento_id` |
+| `monto` | numeric(14,2) | no | `> 0` |
+| `fecha` | date | no | |
+| `referencia_en_destino_id` | uuid | sí | Id del cargo o del saldo a favor en la cartera, **sin llave** (como `retenciones_recibidas.cobro_id`: Libro de ventas no depende de la cartera) |
+| `estado`, `anulado_en`, `anulado_por`, `motivo_de_anulacion` | | | Anulación completa, como en las demás tablas del módulo |
+| marcas y autoría | | | Estándar |
+
+- Único parcial `(documento_id) where forma = 'ingreso_a_cartera' and estado = 'vigente'`; índice `(empresa_id, documento_id)`.
+- Sin `delete` para `arrancar_app`; `update` solo en las columnas de anulación y en `actualizado_*`.
+- **Saldo de «Clientes sin auxiliar» por documento** (se calcula, no se guarda): `por_cobrar_sin_cartera − retenciones posteriores − rebajas de notas − rebaja al anular − bajas vigentes`. El saldo a favor sin cartera se calcula igual, con sus propias filas.
+
+**Paso CXC-1s** (al encender la cartera):
+- La bandeja **«Por cobrar sin cartera»** pregunta a Libro de ventas por el mediador (`libro-de-ventas.por_cobrar_sin_cartera`).
+- Cada documento con saldo entra como cargo con `documentos.origen = 'sin_auxiliar'`. Ese valor se suma al check de origen de la cartera en VYC-E2, porque la tabla aún no existe. El cargo es por el saldo, no por el total. Cada `saldo_a_favor_sin_cartera` entra como saldo a favor.
+- Después, la orden `libro-de-ventas.dar_baja_sin_cartera` escribe la baja en la misma transacción.
+- Es **la única excepción a R-1**: ya hay una liquidación que respalda el cargo.
+- Contabilidad: Clientes / Clientes sin auxiliar.
+- Permiso nuevo: `cuentas-por-cobrar.documentos.ingresar-sin-auxiliar`, con auditoría `crear` en `cuentas-por-cobrar.documentos`, que es recurso permanente.
+
+**L7. Dos conciliaciones** (reemplaza el bloque de §24.8-J):
+
+```
+1. Cartera = fiscal + control + saldos iniciales         contra el mayor de Clientes
+2. Clientes sin auxiliar = Σ saldos por documento (L1)    contra el mayor de «Clientes sin auxiliar»
+```
+
+La segunda sale con detalle por cliente y documento, y sirve de **auxiliar mínimo**. Es un reporte nuevo de Libro de ventas, **«Clientes sin auxiliar»** (sección Reportes: imprime y exporta), con los permisos `libro-de-ventas.clientes-sin-auxiliar.ver` y `.exportar`.
+
+**L8.** La viñeta «Pedido con anticipo» de §24.8-C ya quedó corregida: el anticipo entra por lo recibido y la retención nace con la factura.
+
+**Excel.** Si Libro de ventas importa documentos, cada fila de un documento que carga y va sin destino lleva:
+- la columna **«Liquidación»**, con una sola clase;
+- **«Cuenta bancaria»**, por su nombre.
+
+Un documento con varias clases o sin dinero se registra en el formulario. La exportación saca una fila por liquidación.
+
+#### F. Anticipos de servicios (corrige §24.8-F; queda en CXC-3)
+
+VU-P6 sigue en b): solo el aviso, sin flujo de Recibo de Anticipo. Aun así, en servicios el aviso deja registrar un anticipo sin factura. Por eso lo que sigue entra igual en CXC-3:
+
+| # | Cambio | Razón |
+|---|---|---|
+| F1 | **Aviso de dos ramas.** *Eventos* (comidas y bebidas, salones, mobiliario, congresos): «Si su servicio es de eventos y tiene contrato, el anticipo puede documentarse con Recibo de Anticipo en vez de factura (Criterio SAT 1-2023)». *Otros servicios:* «La ley pide factura al recibir la remuneración (Ley del IVA art. 34). El Criterio 1-2023 solo trata eventos. Consulte a su contador antes de no facturar» | El criterio trata eventos. Extenderlo a otros servicios es doctrina, no criterio de la SAT |
+| F2 | La rama de eventos **solo se ofrece si el régimen del mes es `general`** (dato de `libro-de-compras.datos_fiscales_de_empresa`, ya declarado en `usaTablasDe`). En los demás regímenes, solo la rama de «otros servicios» | El recibo de anticipo es del Régimen General |
+| F3 | `cobros.fecha_pactada_de_prestacion` y reporte **«Anticipos con servicio vencido sin factura»** (Reportes de cartera; no se puede apagar) | Es el abuso que persigue la SAT: un anticipo ya prestado y sin factura |
+| F4 | En v1, `referencia_de_contrato` de texto más la fecha pactada (**P-L4**). El catálogo de contratos queda para cuando se reabra VU-P6 | VU-P6 = b, y no hay clientes con anticipos |
+| F5 | El DTE se guarda por su **autorización, serie y número**, no como texto libre | Sin la autorización no se puede cotejar con la SAT |
+| F6 | Al cancelar un anticipo que el contrato retiene como penalidad, o al cobrar una multa: aviso «Se factura» | Las multas pactadas sí se facturan (certeza B) |
+| F7 | El recibo de anticipo **nunca entra al libro como venta, ni crea débito ni cargo** | Hoy `documentos.tipo` no tiene ese tipo, y la bandeja podría registrarlo con destino |
+| F8 | Del lado de compras, un recibo de anticipo recibido **no da crédito fiscal** | Queda anotado para Libro de compras, fuera de estos pasos |
+
+Lo que la bandeja hace con un recibo de anticipo (F7):
+- **Mientras no se confirme el código (S-b):** lo muestra como «Fuera del libro: recibo de anticipo», **sin registrarlo**. `RANT` no va en ningún check.
+- **Al confirmarse**, una migración de Libro de ventas suma la familia `recibo_de_anticipo`, con estos checks:
+  - `(tipo in ('recibo', 'recibo_de_anticipo')) = (not muestra_en_reportes_sat)`, que reemplaza `documentos_recibo_fuera_de_los_reportes`;
+  - `tipo <> 'recibo_de_anticipo' or destino is null`;
+  - el recibo de anticipo sin liquidación (L2).
+- Con la cartera encendida, se propone ligarlo al cobro de anticipo por `autorizacion_fel_de_anticipo`.
+
+**Columnas de anticipo en `cuentas_por_cobrar.cobros`** (VYC-E2; reemplaza la viñeta de §24.8-F):
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `naturaleza_de_anticipo` | text | sí | `in ('bien', 'servicio')` |
+| `referencia_de_contrato` | text | sí | 1–100 |
+| `fecha_pactada_de_prestacion` | date | sí | |
+| `autorizacion_fel_de_anticipo` | uuid | sí | |
+| `serie_de_anticipo` | text | sí | 1–30 |
+| `numero_de_anticipo` | text | sí | 1–30 |
+
+Checks:
+- `num_nulls(autorizacion_fel_de_anticipo, serie_de_anticipo, numero_de_anticipo) in (0, 3)`;
+- `autorizacion_fel_de_anticipo is null or naturaleza_de_anticipo = 'servicio'`;
+- `naturaleza_de_anticipo <> 'servicio' or autorizacion_fel_de_anticipo is null or fecha_pactada_de_prestacion is not null`.
+
+Índices:
+- Único parcial `(empresa_id, autorizacion_fel_de_anticipo) where autorizacion_fel_de_anticipo is not null and estado in ('vigente', 'rechazado')`.
+- Índice parcial `(empresa_id, fecha_pactada_de_prestacion) where naturaleza_de_anticipo = 'servicio'`, para el reporte de F3.
+
+`numero_de_dte_de_anticipo` **desaparece**. No hay datos que convertir: la tabla nace en VYC-E2.
+
+#### S. Disparador `preparar_empresa` y guardia `exigirFuncion` (corrige §24.8-K y M)
+
+**S1. Forma del disparador** (H-1, H-2, H-5, H-10 y H-11). Va en la migración `--custom` de VYC-E1:
+
+```sql
+create function cuentas_por_cobrar.preparar_empresa() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- No depende de app.empresa_id: en RegistrarEmpresa sigue siendo la del operador y en el alta de cuenta no existe.
+  insert into cuentas_por_cobrar.funciones_de_empresa (empresa_id, caja, credito, cartera, control_de_existencias)
+  values (new.id, false, true, true, true)
+  on conflict (empresa_id) do nothing;
+  insert into cuentas_por_cobrar.cajas (empresa_id, nombre, clase)
+  values (new.id, 'Venta directa', 'directa')
+  on conflict (empresa_id) where clase = 'directa' do nothing;
+  perform 1 from cuentas_por_cobrar.funciones_de_empresa where empresa_id = new.id;
+  if not found then raise exception 'preparar_empresa: falta la fila de funciones'; end if;
+  perform 1 from cuentas_por_cobrar.cajas where empresa_id = new.id and clase = 'directa';
+  if not found then raise exception 'preparar_empresa: falta la caja directa'; end if;
+  return null;
+end $$;
+revoke all on function cuentas_por_cobrar.preparar_empresa() from public;
+create trigger cuentas_por_cobrar_preparar_empresa after insert on core.empresas
+  for each row execute function cuentas_por_cobrar.preparar_empresa();
+```
+
+Reglas de la función:
+- **SQL estático:** sin `execute`, `format` ni `tg_argv`, todo con el esquema escrito y usando solo `new.id`.
+- **Sin `grant` a nadie.** Una función de disparador no se puede llamar fuera de un disparador, así que no queda nada que invocar entre cuentas. Precedente: `0014`.
+- El prefijo del nombre fija el orden alfabético entre disparadores.
+- El `on conflict` apunta a su único: si apuntara a cualquiera, un choque de nombre dejaría la empresa sin caja directa sin que nadie se entere.
+- Los valores fijos cumplen los checks (`credito → cartera`).
+- `creado_por` sale de `app.usuario_id`: es soporte en el alta de cuenta, y nulo en la siembra con `bdPropietario`.
+
+El relleno de las empresas existentes va en la misma migración como `insert … select … from core.empresas … on conflict … do nothing`, **no** como llamada a una función.
+
+Pruebas obligatorias en VYC-E1:
+1. El alta de cuenta y `RegistrarEmpresa` (formulario y Excel, también en ensayo) crean exactamente una fila de funciones y una caja directa, con el `creado_por` esperado.
+2. Un error del disparador sale como fallo inesperado (500), **nunca** como `DatoInvalido` con el nombre de una restricción.
+3. `arrancar_app` no tiene `execute` sobre la función.
+
+Aviso para `pruebas-qa` y `programador-backend` (H-11): toda empresa sembrada ya trae su caja directa, así que las pruebas que cuentan cajas la descuentan.
+
+**S2. Guardia `exigirFuncion` en el caso de uso** (H-8 y H-9; reemplaza la «prueba nueva» de §24.8-K):
+- Cada caso de uso de escritura declara su función, o una exención con razón, en un metadato que la unidad de trabajo ejecuta **primero**. La ruta no la declara.
+- La prueba recorre:
+  - el registro de casos de uso de escritura del módulo;
+  - los manejadores del mediador (`recibir_documento`, con la exención de §24.8-A, `bancos.movimiento_por_cambiar` y las órdenes nuevas de L1);
+  - los suscriptores del bus de eventos;
+  - las importaciones de `rutasDeIntercambio` (saldos iniciales);
+  - los trabajos programados.
+- Falla si alguno no declara nada. Sigue **fallando cerrado**: sin fila visible, `funciones_sin_configurar`.
+- El guardia afirma que es la primera consulta de la transacción. Un comentario prohíbe subir el aislamiento de `READ COMMITTED` sin revisar esto.
+- Prueba con dos conexiones: A apaga el crédito y espera; B vende a crédito y recibe `credito_no_disponible`.
+
+**S3. Mapa de privilegios con tablas de módulo** (H-3; paso **VYC-S0**, antes de VYC-E1). Se adopta la **opción A**. Es una decisión técnica: la confirma el coordinador y no va al usuario.
+- `RESTRICCIONES_DE_PRIVILEGIOS` acepta claves `<esquema>.<tabla>` de módulos.
+- La prueba compara por igualdad **solo** las claves `core.*`. Para las demás, verifica que la tabla exista y que sus privilegios reales (`role_table_grants`, `column_privileges`) sean los del mapa.
+- Se actualizan `CLAUDE.md` («toda tabla nueva de `core` se clasifica ahí; una de módulo puede clasificarse») y `docs/ARQUITECTURA.md`.
+
+Entradas que nacen con esta adenda:
+
+| Tabla | Paso | Sobra | `update` solo en |
+|---|---|---|---|
+| `cuentas_por_cobrar.funciones_de_empresa` | VYC-E1 | `insert`, `delete` | `caja`, `credito`, `cartera`, `control_de_existencias`, `actualizado_en`, `actualizado_por` |
+| `libro_de_ventas.liquidaciones_de_documento` | VYC-0L | `update`, `delete` | — |
+| `libro_de_ventas.bajas_sin_cartera` | VYC-0L | `delete` | `estado`, `anulado_en`, `anulado_por`, `motivo_de_anulacion`, `actualizado_en`, `actualizado_por` |
+
+Por qué A y no B: con la opción B (políticas por comando), un `delete` devuelve cero filas en silencio y una inserción rechazada sale como 404. Con A, el error se ve como 500 y la regla vive en un solo lugar.
+
+**S4. `cajas`** (H-4): sale del mapa y lleva `core.proteger_columnas('id', 'empresa_id', 'clase', 'creado_en', 'creado_por')`, más el disparador que impide borrar o inactivar la fila `directa`. Así no hay que enumerar las columnas editables cada vez que se agregue una.
+
+**S5. Otros (H-6, H-7, H-12 y H-13):**
+
+| # | Cambio | Paso |
+|---|---|---|
+| H-6 | `valoresDeSesion(contexto)` corre dentro de `UnidadDeTrabajo.ejecutar` con la empresa activa ya validada. **Prohibido** crear una función `definer` con parámetro de empresa para esto. Prueba: con A activa, la sesión no ve los valores de B | VYC-F |
+| H-7 | En `CambiarFunciones`, `set local lock_timeout` corto (o `pg_try_advisory_xact_lock` con un reintento acotado) antes del exclusivo, y el error esperado nuevo `funciones_ocupadas` («Hay operaciones en curso; intente de nuevo»). Clave: `hashtextextended('cuentas-por-cobrar.funciones:' \|\| current_setting('app.empresa_id', true), 0)`. El valor lo fija `programador-backend` con la prueba de VYC-P | VYC-F |
+| H-12 | En el procedimiento de respaldo de `infra/`: una restauración solo de datos usa `--disable-triggers` como dueño | VYC-E1 (documento) |
+| H-13 | Prueba de inventario: toda función con `prosecdef` tiene `search_path` en `proconfig`, no tiene `execute` para `PUBLIC` y su lista de `grant` está declarada | VYC-S0 |
+
+#### Pasos (resumen de lo que cambia en §24.5)
+
+| Paso | Cambio |
+|---|---|
+| **VYC-0B** (nuevo) | Bancos: único `(id, empresa_id)` en `cuentas_bancarias`. Sin dependencias |
+| **VYC-S0** (nuevo) | Mapa de privilegios con tablas de módulo y su prueba (S3), y la prueba de funciones `definer` (H-13). Sin dependencias; va antes de VYC-E1 y de VYC-0L |
+| VYC-0L | Suma L1 a L8 (las dos tablas, `usaTablasDe: ['bancos']`, anulación, reporte «Clientes sin auxiliar» y permisos). Depende además de VYC-0B y VYC-S0. Espera P-L2 y P-L3 |
+| VYC-E1 | Forma S1, `cajas` según S4 y pruebas de S1. Depende además de VYC-S0 |
+| VYC-E2 | Columnas de anticipo (F) y `documentos.origen` con `'sin_auxiliar'` (L1) |
+| VYC-F | S2, H-6 y H-7 |
+| **CXC-1s** (nuevo) | Bandeja «Por cobrar sin cartera». Espera P-L1 |
+| CXC-3 | F1 a F7. Espera P-L4 y el cotejo de S-a y S-b |
+| VCJ-4 y VCJ-8 | Reparto por medio de L4 al armar la liquidación de una venta |
+
+Orden sugerido de commits: VYC-S0 → VYC-0B → VYC-0L → VYC-E1 → VYC-E2 → VYC-F → CXC-1s. VYC-S0 y VYC-0B pueden ir en paralelo.
+
+#### Preguntas para el usuario (la primera opción es la recomendada)
+
+| # | Pregunta | Opciones | Recomendación y razón | Antes de |
+|---|---|---|---|---|
+| **P-L1** | Con la cartera apagada, ¿cómo deja de deberse una factura a crédito cuando el cliente paga? | a) Al encender la cartera, una bandeja la ingresa con su saldo; mientras tanto sigue en «Clientes sin auxiliar»; b) además, registrar el cobro en Bancos con un concepto propio, sin encender la cartera | **a)** Es el caso raro de VU-P5 y no exige otro concepto reservado en Bancos. La b) se puede sumar después, sin rehacer nada (la tabla ya tiene `forma`) | CXC-1s |
+| **P-L2** | ¿Cheques y tarjeta se separan de «banco» al vender? | a) Sí: cheques y efectivo sin turno en «Valores por depositar», y tarjeta en «Tarjeta por liquidar»; b) dejarlos como banco | **a)** Con b), el cheque se cuenta dos veces al depositar el turno y la tarjeta nunca cuadra con el banco | VYC-0L |
+| **P-L3** | ¿Se pueden registrar ventas que se pagan **sin dinero**? | a) Las tres: compensación con lo que se le debe al cliente, pago en especie y retiros o regalos facturados; b) solo compensación; c) ninguna por ahora | **a)** En el campo son frecuentes. Sin ellas, el usuario elegiría «caja» y aparecería un faltante | VYC-0L |
+| **P-L4** | Anticipos por servicios: ¿se lleva un catálogo de contratos o basta una referencia? | a) Referencia de texto con fecha pactada, por ahora; b) catálogo de contratos con adjunto | **a)** Coincide con VU-P6 = b: no hay clientes con anticipos. El catálogo entra al reabrir VU-P6 | CXC-3 |
+| **P-S1** | ¿Está bien que **toda** empresa tenga una caja «Venta directa» y su fila de funciones, aunque su cuenta nunca active Ventas y cobros? | a) Sí: no se ve sin el módulo y garantiza que nunca falte; b) no: crearla al activar el módulo | **a)** Con b) haría falta un gancho de activación que no existe, y una empresa creada después quedaría sin la caja. Ninguna de las alternativas revisadas lo resuelve | VYC-E1 (nace con a) |
+
+**Sin preguntar al usuario:** H-3 se resuelve con la opción A (S3, decisión técnica del coordinador). El tiempo de espera de H-7 lo fija `programador-backend` («pocos segundos»).
+
+#### Para `contador-guatemala`
+
+| # | Qué validar | Antes de |
+|---|---|---|
+| V-L1 | Si `factura_especial_recibida` (FESP, la emite el comprador) se liquida como documento que carga, y contra qué cuenta va la retención que hace el comprador | VYC-0L |
+| V-L2 | Si `devuelto_caja` desde la caja directa rebaja «Valores por depositar», o si hace falta una clase `devuelto_valores_por_depositar` | VYC-0L |
+| V-L3 | Al anular un documento con retención recibida: si la anulación de la liquidación descuenta la retención, o si la retención se anula aparte y la liquidación va por el total | VYC-0L |
+| V-L4 | Cuentas contra las que van `en_especie` y `sin_contraprestacion` (roles contables para VCJ-12) | VCJ-12 |
