@@ -55,6 +55,7 @@ export class TrasladarActivos {
     await cierres.bloquear('compartido');
     await validarUbicacion({ ubicaciones }, solicitud);
     await exigirMesAbierto(cierres, solicitud.fecha);
+    const pedidos = await this.bloquearPedidos(solicitud);
     const boleta = await this.numerarBoleta(solicitud.fecha);
     const contexto = {
       operador,
@@ -64,20 +65,24 @@ export class TrasladarActivos {
       incisos: new IncisosDeClases(clases),
     };
     const eventos: EventoDominio[] = [];
-    const activos = await this.cargarActivos(contexto, eventos);
+    const activos = await this.cargarActivos(pedidos, contexto, eventos);
     for (const activo of activos) eventos.push(await this.moverUno(activo, contexto));
     return { boleta: await consultasDeTraslados.boleta(boleta.grupoId), eventos };
   }
 
+  /** Bloquea los activos pedidos. Va antes del correlativo: es el mismo orden (activo, correlativo) de poner en uso. */
+  private async bloquearPedidos({ renglones }: SolicitudDeTraslado): Promise<Activo[]> {
+    const pedidos = await this.dependencias.repositorio.buscarBloqueando(renglones.map((renglon) => renglon.activoId));
+    if (pedidos.length !== renglones.length) throw new RecursoNoEncontrado('El activo');
+    return pedidos;
+  }
+
   /**
-   * Los activos pedidos, bloqueados, y sus componentes, que se mueven con ellos. Un renglón con menos unidades que las del
+   * Los activos pedidos y sus componentes, que se mueven con ellos. Un renglón con menos unidades que las del
    * activo lo divide (§6.11): se traslada el activo nuevo y su evento de división se suma a `eventos`.
    */
-  private async cargarActivos(contexto: Contexto, eventos: EventoDominio[]): Promise<Activo[]> {
+  private async cargarActivos(pedidos: Activo[], contexto: Contexto, eventos: EventoDominio[]): Promise<Activo[]> {
     const { repositorio } = this.dependencias;
-    const { renglones } = contexto.solicitud;
-    const pedidos = await repositorio.buscarBloqueando(renglones.map((renglon) => renglon.activoId));
-    if (pedidos.length !== renglones.length) throw new RecursoNoEncontrado('El activo');
     const principales: Activo[] = [];
     for (const activo of pedidos) {
       const aMover = await this.parteAMover(activo, contexto, eventos);

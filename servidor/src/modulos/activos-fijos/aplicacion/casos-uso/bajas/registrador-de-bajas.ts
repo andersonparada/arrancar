@@ -38,10 +38,12 @@ export class RegistradorDeBajas {
     const { cierres, correlativos, reloj } = this.dependencias;
     await cierres.bloquear('compartido');
     await exigirMesAbierto(cierres, solicitud.fecha);
+    const [original] = await this.dependencias.repositorio.buscarBloqueando([solicitud.activoId]);
+    if (!original) throw new RecursoNoEncontrado('El activo');
     const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_BAJAS, solicitud.fecha);
     const acta = { numero, anioDeNumero: anio };
     const eventosDeDivision: EventoDominio[] = [];
-    const activos = await this.cargarActivos(operador, { solicitud, acta, eventosDeDivision });
+    const activos = await this.cargarActivos(operador, { solicitud, acta, eventosDeDivision, original });
     const hoy = await reloj.hoy(operador);
     await exigirIvaSegunElRegimen(this.dependencias, solicitud);
     const calculados = await this.calcular(operador, { activos, solicitud });
@@ -52,18 +54,16 @@ export class RegistradorDeBajas {
   }
 
   /**
-   * El activo pedido y sus componentes vigentes, bloqueados; el principal primero. Si se pide dar de baja menos unidades
+   * El activo pedido (ya bloqueado) y sus componentes vigentes; el principal primero. Si se pide dar de baja menos unidades
    * que las del activo, lo divide (§6.11) y el principal es el activo nuevo; el evento de la división va a `eventosDeDivision`.
    */
   private async cargarActivos(
     operador: Operador,
-    pedido: { solicitud: SolicitudDeBaja; acta: NumeroDeActa; eventosDeDivision: EventoDominio[] },
+    pedido: { solicitud: SolicitudDeBaja; acta: NumeroDeActa; eventosDeDivision: EventoDominio[]; original: Activo },
   ): Promise<Activo[]> {
     const { solicitud } = pedido;
     const { repositorio } = this.dependencias;
-    const [original] = await repositorio.buscarBloqueando([solicitud.activoId]);
-    if (!original) throw new RecursoNoEncontrado('El activo');
-    const principal = await this.parteADarDeBaja(operador, { ...pedido, original });
+    const principal = await this.parteADarDeBaja(operador, pedido);
     const componentes = await repositorio.componentesDe([principal.id.valor]);
     const { codigo } = principal.instantanea();
     const conLibros = componentes.some((c) => c.instantanea().tipoDeRegistro === 'activo');

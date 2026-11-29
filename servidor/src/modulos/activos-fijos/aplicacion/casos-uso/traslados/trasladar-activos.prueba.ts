@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { ActivoNoEnUso, DepartamentoDeOtraLocalidad } from '../../../dominio/errores-de-activo.js';
 import { MesCerrado } from '../../../dominio/errores-de-depreciacion.js';
@@ -173,6 +173,24 @@ describe('TrasladarActivos', () => {
     expect(e.activos.registros.get(nuevoId)!.instantanea().localidadId).toBe(LOCALIDAD_NORTE);
     expect(entero.instantanea().localidadId).toBe(LOCALIDAD_NORTE);
     expect(e.publicador.publicados.map((evento) => evento.nombre)).toContain('activos-fijos.activo_dividido');
+  });
+
+  it('bloquea los activos antes de tomar el correlativo, igual que al poner en uso', async () => {
+    const orden: string[] = [];
+    const bloquear = e.activos.buscarBloqueando.bind(e.activos);
+    vi.spyOn(e.activos, 'buscarBloqueando').mockImplementation(async (ids) => {
+      orden.push('activo');
+      return bloquear(ids);
+    });
+    vi.spyOn(e.dependencias.correlativos, 'siguiente').mockImplementation(async () => {
+      orden.push('correlativo');
+      return { numero: 1, anio: 2027 };
+    });
+    const grupo = await e.activo({ datos: { cantidad: 50 } });
+
+    await e.trasladar(solicitudDeTraslado([grupo], { renglones: [{ activoId: grupo.id.valor, cantidad: 20 }] }));
+
+    expect(orden.slice(0, 2)).toEqual(['activo', 'correlativo']);
   });
 
   it('con la cantidad entera no divide, y si la división no se puede el traslado no se hace', async () => {
