@@ -59,6 +59,10 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Por recibir',
     descripcion: 'Compras del Libro de compras que todavía no han entrado a una bodega.',
   },
+  saldosIniciales: {
+    titulo: 'Saldos iniciales de inventario',
+    descripcion: 'Lo que la empresa ya tenía en sus bodegas el día anterior a su fecha de inicio.',
+  },
   // generador: ventanas
 } as const;
 

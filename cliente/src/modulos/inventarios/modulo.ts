@@ -2,6 +2,7 @@ import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Truck, Warehou
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { RUTAS_DE_TRASLADOS } from './rutas-de-traslados';
 import { NOMBRE_INVENTARIOS } from './textos';
+import { ENTRADA_DE_SALDOS_INICIALES, RUTA_DE_SALDOS_INICIALES } from './rutas-de-saldos-iniciales';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
 import { Boxes } from 'lucide-vue-next';
@@ -127,6 +128,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
       meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
     },
     ...RUTAS_DE_TRASLADOS,
+
+    RUTA_DE_SALDOS_INICIALES,
     // generador: rutas
   ],
   menu: [
@@ -198,6 +201,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'inventarios.existencias.ver',
         },
+
+        ENTRADA_DE_SALDOS_INICIALES,
         // generador: menu
       ],
     },

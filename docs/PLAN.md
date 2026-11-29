@@ -5461,3 +5461,23 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «puede recibir» (que el usuario vea el destino): «Recibir» se muestra con el permiso y el estado, y si el usuario no ve el
   destino el servidor responde con su mensaje. (3) No hay anular solo la recepción (decisión de INV-6) y el ajuste por
   diferencia es INV-9.
+
+- **2026-11-24 — Inventarios, cliente de INV-7c: «Saldos iniciales de inventario».** Pantalla de Administración
+  (`/inventarios/saldos-iniciales`, permiso `inventarios.saldos-iniciales.ver`; ruta y menú en `rutas-de-saldos-iniciales.ts`
+  para no pasar de 200 líneas `modulo.ts`) sobre la API de INV-7, sin tocar el servidor. **Lista:** un panel con el día del saldo
+  (fecha de inicio menos un día), el método de costeo y el resumen («N renglones de M artículos por Q x»), y los renglones
+  **agrupados por bodega** (por nombre, con su valor), con búsqueda por artículo, código, lote o bodega. **Estado de la carga**
+  (`estadoDeLaCarga`, solo ordena lo que se explica; lo decide el servidor): sin fecha de inicio, cerrada (todo en lectura), sin
+  método (se ofrece elegirlo ahí mismo con `ElegirMetodoDeCosteo`, confirmación incluida, con `metodo-de-costeo.elegir`) o
+  abierta. **Ventana de renglón** (agregar, corregir, «Guardar y agregar otro» que conserva la bodega): artículo y bodega por
+  nombre, lote por código (si el artículo maneja lotes; propone el vencimiento de un lote que ya existe y lista los existentes),
+  vencimiento (si lo maneja), cantidad con su unidad, costo total y, solo con PEPS, la fecha de la compra con tope en el día del
+  saldo; corregir y eliminar confirman diciendo que el costo se recalcula si el artículo ya tuvo movimientos. Los errores del
+  servidor caen en su campo. **Excel** con `AccionesDeIntercambio` y `VentanaDeImportacion` (exportar con `.exportar` y
+  `costos.ver`; importar con `.importar`, `costos.ver` y la carga abierta). **Decisión de interfaz sobre costos (pendiente de INV-7
+  atendido):** sin `inventarios.costos.ver` la pantalla muestra cantidades, no agrega, corrige ni importa (cada renglón lleva su
+  costo) y solo deja eliminar; el servidor sigue siendo quien valida. Los artículos `repuestos` y `suministros` llevan en la ventana
+  la ayuda fija de que lo permanente va a los saldos iniciales de Activos fijos. **Pendiente:** el aviso con el monto del umbral de
+  capitalización (AFI-9, necesita la orden de Activos fijos) y la pregunta del contador sobre la plantilla oficial (INV-P14) no
+  afecta a esta pantalla. Pruebas: `edicion-de-saldo`, `agrupar-saldos` y `textos-de-saldos` (21 pruebas nuevas).
+- **2026-11-24 — Inventarios, INV-7c, corrección de revisión:** el vencimiento propuesto para un lote existente se quita cuando el código deja de coincidir (L-1 / L-12); lo que escribe la persona no se toca. Lógica pura `vencimientoPropuesto` con 2 pruebas nuevas en `edicion-de-saldo.prueba.ts`.
