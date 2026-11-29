@@ -2,6 +2,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeCuentas } from './composicion/cuentas.js';
 import { rutasDeEnlaces } from './composicion/enlaces.js';
+import { rutasDeHechos } from './composicion/hechos.js';
 import { rutasDeInicio } from './composicion/inicio.js';
 import { rutasDePartidas } from './composicion/partidas.js';
 import { configuracionDeContabilidad } from './configuracion.js';
@@ -53,6 +54,11 @@ export const moduloContabilidad: DefinicionModulo = {
       clave: 'contabilidad.partidas.en-cuentas-de-control',
       descripcion: 'Mover a mano cuentas de control (las que cuadra un auxiliar)',
     },
+    {
+      clave: 'contabilidad.hechos.ver',
+      descripcion: 'Ver la bandeja de hechos contables (lo que se contabilizó y lo que falló)',
+    },
+    { clave: 'contabilidad.hechos.reprocesar', descripcion: 'Reprocesar los hechos que no se pudieron contabilizar' },
     // generador: permisos
   ],
   configuracion: configuracionDeContabilidad,
@@ -61,6 +67,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDeCuentas(),
     rutasDeEnlaces(),
     rutasDePartidas(),
+    rutasDeHechos(),
     // generador: rutas
   ]),
 };

@@ -54,6 +54,7 @@ export const esquemaFiltroDePartidas = z.object({
   cuentaId: z.uuid().optional(),
   terceroId: z.uuid().optional(),
   origenModulo: z.string().trim().min(1).max(60).optional(),
+  origenDocumentoId: z.uuid().optional(),
   texto: z.string().trim().max(100).optional(),
   pagina: z.coerce.number().int().min(1).default(1),
   limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).default(LIMITE_POR_OMISION),

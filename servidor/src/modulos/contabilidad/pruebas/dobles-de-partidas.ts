@@ -118,6 +118,19 @@ export class PeriodosEnMemoria implements RepositorioPeriodos {
     this.estados.set(`${ejercicio}-${mes}`, estado);
   }
 
+  /** Los períodos que no están abiertos, como los ve el calendario: meses `AAAA-MM` y ejercicios con el 13 cerrado. */
+  cerrados(): { meses: Set<string>; ejercicios: Set<number> } {
+    const meses = new Set<string>();
+    const ejercicios = new Set<number>();
+    for (const [llave, estado] of this.estados) {
+      const [ejercicio, mes] = llave.split('-').map(Number) as [number, number];
+      if (estado === 'abierto') continue;
+      if (mes === 13) ejercicios.add(ejercicio);
+      else meses.add(`${ejercicio}-${String(mes).padStart(2, '0')}`);
+    }
+    return { meses, ejercicios };
+  }
+
   async bloquearParaEscribir(periodo: PropiedadesDePeriodo): Promise<Periodo> {
     const estado = this.estados.get(`${periodo.ejercicio}-${periodo.mes}`) ?? 'abierto';
     return Periodo.reconstruir({

@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { AVISO_DE_REINTEGRO_EN_EFECTIVO } from '../../../dominio/avisos-de-reintegros.js';
@@ -51,9 +52,10 @@ export class RegistrarReintegro {
    * NotaDeOtroProveedor, NotaEnContrasena, ReintegroMayorQueElSaldoLibre, FechaDeReintegroInvalida y lo que rechace Bancos.
    */
   async ejecutar(operador: Operador, pedido: PeticionDeReintegro): Promise<ReintegroDto> {
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.registrar(operador, pedido),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 

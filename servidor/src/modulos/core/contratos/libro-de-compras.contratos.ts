@@ -189,15 +189,77 @@ declare module './mediador.contratos.js' {
   }
 }
 
+/** Una línea del documento registrado, en centavos (`total = base + iva + idp + exento + otrosImpuestos`). */
+export interface LineaDeDocumentoRegistrado {
+  numero: number;
+  conceptoId: string;
+  tipo: 'bien' | 'servicio';
+  esActivoFijo: boolean;
+  esCombustible: boolean;
+  baseCentavos: number;
+  ivaCentavos: number;
+  ivaNoAcreditableCentavos: number;
+  idpCentavos: number;
+  exentoCentavos: number;
+  otrosImpuestosCentavos: number;
+  totalCentavos: number;
+}
+
+/** Una retención fijada al registrar el documento. */
+export interface RetencionDeDocumentoRegistrado {
+  impuesto: 'iva' | 'isr';
+  /** La regla de retención (`iva_exportador`, `isr_factura_especial`…): es la llave del enlace `retencion_por_pagar`. */
+  regla: string;
+  montoCentavos: number;
+  fecha: string;
+}
+
+/** La factura que corrige una nota: la del libro o la del sistema anterior, con su fecha de efecto. */
+export interface DocumentoAfectadoDeNota {
+  documentoId: string | null;
+  fechaDeEfecto: string;
+}
+
+/**
+ * `libro-de-compras.documento_registrado`, versión 2 (diseño de Contabilidad §4.2). `fechaDeEfecto` es la emisión, o la
+ * fecha de inicio de la empresa si el documento se emitió antes.
+ */
+export type DatosDeDocumentoRegistrado = DocumentoParaDestino & {
+  empresaId: string;
+  destino: DestinoDeDocumento;
+  fechaDeEfecto: string;
+  /** Primer día del mes del libro (`AAAA-MM-01`). */
+  periodoDelLibro: string;
+  regimenIva: string;
+  regimenIsr: string | null;
+  serie: string | null;
+  numero: string;
+  nitEmisor: string | null;
+  lineas: LineaDeDocumentoRegistrado[];
+  retenciones: RetencionDeDocumentoRegistrado[];
+  documentoAfectado: DocumentoAfectadoDeNota | null;
+};
+
+/** `documento_anulado` (versión 2) y `documento_eliminado`: lo que Contabilidad necesita para cancelar o revertir. */
+export interface DatosDeBajaDeDocumentoDeCompra {
+  documentoId: string;
+  empresaId: string;
+  destino: DestinoDeDocumento;
+  /** La fecha contable de la baja (hoy en la zona de la empresa). */
+  fecha: string;
+}
+
+export type DatosDeDocumentoAnulado = DatosDeBajaDeDocumentoDeCompra & {
+  causa: CausaDeAnulacionDeDocumento;
+  periodoDeclarado: boolean;
+};
+
 /** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
-    'libro-de-compras.documento_registrado': DocumentoParaDestino & {
-      empresaId: string;
-      destino: DestinoDeDocumento;
-    };
-    'libro-de-compras.documento_anulado': { documentoId: string; empresaId: string; destino: DestinoDeDocumento };
-    'libro-de-compras.documento_eliminado': { documentoId: string; empresaId: string; destino: DestinoDeDocumento };
+    'libro-de-compras.documento_registrado': DatosDeDocumentoRegistrado;
+    'libro-de-compras.documento_anulado': DatosDeDocumentoAnulado;
+    'libro-de-compras.documento_eliminado': DatosDeBajaDeDocumentoDeCompra;
     /** Un período del libro se declaró o se rectificó (`periodo` es el primer día del mes). */
     'libro-de-compras.periodo_declarado': { empresaId: string; periodo: string; rectificacion: boolean };
     /** Un período declarado se reabrió. */

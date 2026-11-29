@@ -91,6 +91,8 @@ export interface FiltroDePartidas {
   cuentaId?: string;
   terceroId?: string;
   origenModulo?: string;
+  /** La partida de un documento de otro módulo (con `origenModulo`). */
+  origenDocumentoId?: string;
   texto?: string;
   pagina: number;
   limite: number;

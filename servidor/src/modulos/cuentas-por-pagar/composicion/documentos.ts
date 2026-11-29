@@ -1,6 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import { PublicadorEventosTrasConfirmar } from '../../core/compartido/infraestructura/publicador-eventos-tras-confirmar.js';
 import { AnularPorAviso } from '../aplicacion/casos-uso/bajas/anular-por-aviso.js';
 import { EliminarPorAviso } from '../aplicacion/casos-uso/bajas/eliminar-por-aviso.js';
 import { RecibirDocumento } from '../aplicacion/casos-uso/recibir-documento.js';
@@ -24,7 +23,7 @@ export function rutasDeDocumentosComponidas(): FastifyPluginAsync {
   const documentos = new RepositorioDeDocumentosDrizzle(aplicaciones);
   const { unidadDeTrabajo, auditoria } = compartidas;
   const bajas = { unidadDeTrabajo, documentos, aplicaciones, auditoria };
-  const publicadorEventos = new PublicadorEventosTrasConfirmar(compartidas.publicadorEventos);
+  const publicadorEventos = compartidas.publicadorDeEventos;
   const cargos = new ConsultasDeCargosDrizzle();
   const condiciones = new CondicionesDeProveedoresDrizzle();
   const plazo = new PlazoPorOmisionEnConfiguracion();

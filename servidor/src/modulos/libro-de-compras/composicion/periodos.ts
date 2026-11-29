@@ -16,7 +16,7 @@ function dependenciasDePeriodos() {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
-    publicadorEventos: compartidas.publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
     consultas: new ConsultasDelLibroDrizzle(),

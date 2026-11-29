@@ -1,4 +1,5 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import {
@@ -68,11 +69,10 @@ export class ReaplicarPago {
     const motivo = motivoValido(pedido.motivo);
     const lineas = pedido.aplicaciones.map(({ cargoId, monto }) => ({ cargoId, montoCentavos: aCentavos(monto) }));
     exigirLineasValidas(lineas);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.reaplicar(operador, { pagoId: pedido.pagoId, motivo, lineas }),
-    );
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.reaplicar(operador, { pagoId: pedido.pagoId, motivo, lineas }),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 

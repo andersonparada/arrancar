@@ -50,6 +50,13 @@
       "when": 1795586542295,
       "tag": "0006_ct3_disparadores_y_auditoria",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795977219469,
+      "tag": "0007_ct4_hechos",
+      "breakpoints": true
     }
   ]
 }

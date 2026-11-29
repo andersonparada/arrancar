@@ -27,6 +27,7 @@ function condicionesDeLaPartida(filtro: FiltroDePartidas): (SQL | undefined)[] {
     filtro.tipo ? eq(partidas.tipo, filtro.tipo) : undefined,
     filtro.estado ? eq(partidas.estado, filtro.estado) : undefined,
     filtro.origenModulo ? eq(partidas.origenModulo, filtro.origenModulo) : undefined,
+    filtro.origenDocumentoId ? eq(partidas.origenDocumentoId, filtro.origenDocumentoId) : undefined,
   ];
 }
 

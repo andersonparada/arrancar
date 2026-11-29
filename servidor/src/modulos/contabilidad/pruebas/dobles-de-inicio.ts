@@ -21,6 +21,11 @@ export class IniciosEnMemoria implements RepositorioInicios {
     this.inicio = inicio;
   }
 
+  /** Para probar lo que pasa mientras la contabilidad no se ha iniciado. */
+  vaciar(): void {
+    this.inicio = null;
+  }
+
   async guardar(inicio: InicioContable): Promise<void> {
     this.inicio = inicio;
   }

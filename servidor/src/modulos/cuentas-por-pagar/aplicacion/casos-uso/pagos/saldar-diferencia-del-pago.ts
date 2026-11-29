@@ -1,4 +1,5 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirFechaDeDiferencia } from '../../../dominio/anulacion-de-pagos.js';
 import { etiquetaDe, type DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
@@ -42,9 +43,10 @@ export class SaldarDiferenciaDelPago {
    * DiferenciaMayorQueElSaldo, FechaDeDiferenciaInvalida.
    */
   async ejecutar(operador: Operador, pedido: PeticionParaSaldarDiferencia): Promise<PagoDto> {
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.saldar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.saldar(operador, pedido),
+      eventos: ({ evento }) => [evento],
+    });
     return dto;
   }
 

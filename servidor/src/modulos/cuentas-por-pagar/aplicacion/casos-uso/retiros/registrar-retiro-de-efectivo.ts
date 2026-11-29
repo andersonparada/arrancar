@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { avisoDeRetiroDeMesAnterior, avisoDelRetiroEnEfectivo } from '../../../dominio/avisos-de-retiros.js';
@@ -53,9 +54,10 @@ export class RegistrarRetiroDeEfectivo {
    * BeneficiarioDelRetiroInvalido y lo que rechace Bancos.
    */
   async ejecutar(operador: Operador, pedido: PeticionDeRetiro): Promise<RetiroDto> {
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.registrar(operador, pedido),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 

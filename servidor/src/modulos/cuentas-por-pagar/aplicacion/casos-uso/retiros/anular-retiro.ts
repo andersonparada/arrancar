@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import type { RetiroDto } from '../../dto/retiros.dto.js';
 import { MODULO_DE_ORIGEN } from '../pagos/orden-a-bancos.js';
@@ -32,25 +33,26 @@ export class AnularRetiro {
   /** @throws MotivoInvalido, RecursoNoEncontrado, RetiroYaAnulado, RetiroLiquidado, RetiroConPagos, RetiroCobrado y lo que rechace Bancos. */
   async ejecutar(operador: Operador, pedido: PeticionParaAnularRetiro): Promise<RetiroDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const retiro = await retiroBloqueado(this.dependencias, pedido.retiroId);
-      await this.anulador.revisar(retiro);
-      const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
-        origen: { modulo: MODULO_DE_ORIGEN, documentoId: retiro.id },
-        movimientoId: retiro.movimientoId,
-        motivo: `Anulado desde Cuentas por pagar: ${motivo}`,
-        ...(pedido.fecha ? { fecha: pedido.fecha } : {}),
-      });
-      const eventos = await this.anulador.anular(operador, retiro, {
-        motivo,
-        enBancos: hecha.forma,
-        fechaDelInverso: hecha.fechaDelInverso,
-      });
-      const anulado = (await this.dependencias.retiros.buscar(retiro.id))!;
-      return { dto: await this.lector.leer(operador, anulado), eventos };
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: async () => {
+        const retiro = await retiroBloqueado(this.dependencias, pedido.retiroId);
+        await this.anulador.revisar(retiro);
+        const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
+          origen: { modulo: MODULO_DE_ORIGEN, documentoId: retiro.id },
+          movimientoId: retiro.movimientoId,
+          motivo: `Anulado desde Cuentas por pagar: ${motivo}`,
+          ...(pedido.fecha ? { fecha: pedido.fecha } : {}),
+        });
+        const eventos = await this.anulador.anular(operador, retiro, {
+          motivo,
+          enBancos: hecha.forma,
+          fechaDelInverso: hecha.fechaDelInverso,
+        });
+        const anulado = (await this.dependencias.retiros.buscar(retiro.id))!;
+        return { dto: await this.lector.leer(operador, anulado), eventos };
+      },
+      eventos: ({ eventos }) => eventos,
     });
-    await publicadorEventos.publicar(eventos);
     return dto;
   }
 }

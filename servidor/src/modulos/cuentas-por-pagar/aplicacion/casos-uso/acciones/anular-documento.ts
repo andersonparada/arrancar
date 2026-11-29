@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { CausaDeAnulacionDeDocumento } from '../../../../core/contratos/libro-de-compras.contratos.js';
 import { documentoDelLibro, exigirAnulable, motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import { DocumentoAnulado, type DatosDeDocumentoAnulado } from '../../../dominio/eventos.js';
@@ -35,12 +36,13 @@ export class AnularDocumento {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeAnulacion): Promise<DocumentoAnuladoDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, async () => ({
-      ...(await this.anular(operador, { ...pedido, motivo })),
-      dto: (await dtosDe(this.dependencias, operador, [pedido.id]))[0]!,
-    }));
-    await publicadorEventos.publicar([new DocumentoAnulado(resultado.anulado)]);
+    const resultado = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: async () => ({
+        ...(await this.anular(operador, { ...pedido, motivo })),
+        dto: (await dtosDe(this.dependencias, operador, [pedido.id]))[0]!,
+      }),
+      eventos: (resultado) => [new DocumentoAnulado(resultado.anulado)],
+    });
     return { ...resultado.dto, avisos: resultado.avisos };
   }
 

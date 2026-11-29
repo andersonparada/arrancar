@@ -5298,3 +5298,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `contabilidad.partidas.en-cuentas-de-control` (`cuenta_de_control_sin_permiso`). Las partidas de tipo `automatica` se
   rechazan en ambas (`partida_automatica_no_se_cambia_a_mano`, 422): las cancela o reversa su hecho (CT-4). La reversa
   no revisa auxiliares nuevos de las cuentas (copia las líneas de la original). Pruebas de casos de uso y de API.
+
+- **2026-11-29 — CT-4 (Contabilidad, servidor): hechos, procesamiento por el aviso y reglas de Libro de compras y Cuentas por
+  pagar.** Migración `0007_ct4_hechos` (tabla `hechos` con RLS de leer, agregar y cambiar, y la llave foránea de
+  `partidas.hecho_evento_id`). Contabilidad escucha `core.eventos_registrados` dentro de la transacción de quien publica:
+  anota el hecho, arma la partida automática en un punto de guardado (`aislar`) y, si falla con un error esperado, deja el
+  hecho `con_error` sin romper la operación; cancelar algo de un período cerrado es veto (`periodo_contable_cerrado`) y el
+  reproceso (`POST /contabilidad/hechos/reprocesar`, `GET /contabilidad/hechos`) convierte esos vetos en reversas. Reglas puras
+  (Strategy) de `documento_registrado` v2 (con E-2), `documento_anulado` v2 y `documento_eliminado` v2 (con V-5), y de Cuentas
+  por pagar (pagos con V-4, ajustes, reintegros, retiros; autorizar y desautorizar sin partida). Prerrequisitos hechos aquí:
+  **CT-0a2** en Libro de compras y Cuentas por pagar (publican con `publicadorDeEventos` dentro de la transacción; en Cuentas
+  por pagar con `ejecutarYPublicar`) y **CT-0b** (los tres eventos de Libro de compras en versión 2). Pendiente: **CT-0d**
+  (destino del faltante: la liquidación con faltante queda `con_error: destino_del_faltante_desconocido`), la cuenta
+  bancaria del depósito en `reintegro_registrado` (usa el enlace general, revisar con el primer cliente) y la contradicción
+  §3.2/§3.6 sobre lo anterior al inicio (se siguió §3.2; decidir al programar CT-6). La lista de partidas acepta
+  `origenDocumentoId`. Pruebas: reglas, casos de uso con dobles, API de punta a punta (registrar, eliminar, anular, veto,
+  falta de enlace y reproceso, pagos, aislamiento, permisos) y medición de R-3: 5,000 documentos del libro en una sola transacción, ≈ 130 s (26 ms cada uno). Detalle en §5.7 del diseño.

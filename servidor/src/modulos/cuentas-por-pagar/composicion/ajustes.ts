@@ -14,7 +14,7 @@ import { TopeDeDiferenciaEnConfiguracion } from '../infraestructura/tope-de-dife
 
 /** Raíz de composición de los ajustes del saldo libre de las notas de crédito: ajustar y anular el ajuste. */
 export function rutasDeAjustesComponidas(): FastifyPluginAsync {
-  const { unidadDeTrabajo, reloj, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const { unidadDeTrabajo, reloj, auditoria, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   const dependencias = {
     unidadDeTrabajo,
     reloj,

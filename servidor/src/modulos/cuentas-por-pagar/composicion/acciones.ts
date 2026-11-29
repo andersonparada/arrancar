@@ -13,7 +13,7 @@ import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/
 
 /** Raíz de composición de las acciones sobre un documento: completar, autorizar, desautorizar y cambiar el vencimiento. */
 export function rutasDeAccionesComponidas(): FastifyPluginAsync {
-  const { unidadDeTrabajo, reloj, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const { unidadDeTrabajo, reloj, auditoria, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   const documentos = new RepositorioDeDocumentosDrizzle(new RepositorioDeAplicacionesDrizzle());
   const dependencias = { unidadDeTrabajo, reloj, documentos, consultas: new ConsultasDeDocumentosDrizzle() };
   const conAutorizacion = {

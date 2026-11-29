@@ -17,6 +17,12 @@ import {
 } from '../../../dominio/reglas-de-lineas.js';
 import { RECURSO_DE_PARTIDAS, type DependenciasDePartidas } from './dependencias-de-partidas.js';
 
+/** Lo que el contabilizador necesita: el inicio, las cuentas, los períodos, el correlativo y las partidas. */
+export type DependenciasDelContabilizador = Pick<
+  DependenciasDePartidas,
+  'inicios' | 'cuentas' | 'periodos' | 'correlativos' | 'partidas'
+>;
+
 /** Carga la partida bloqueándola contra cambios al mismo tiempo. @throws RecursoNoEncontrado */
 export async function cargarPartidaParaCambiar(
   { partidas }: Pick<DependenciasDePartidas, 'partidas'>,
@@ -33,7 +39,7 @@ export async function cargarPartidaParaCambiar(
  * aprobar y reversar. La base lo vuelve a revisar con el disparador `partida_al_contabilizar`.
  */
 export class ContabilizadorDePartida {
-  constructor(private readonly dependencias: DependenciasDePartidas) {}
+  constructor(private readonly dependencias: DependenciasDelContabilizador) {}
 
   /** Revisa lo que se puede revisar antes de gastar un número (cuentas de detalle y activas, cuadre y período). */
   async revisar(partida: Partida): Promise<void> {

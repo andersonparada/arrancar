@@ -737,6 +737,61 @@ localidad y departamento.
 Índices: `(empresa_id, estado, fecha_del_hecho) where estado in ('pendiente','con_error')`, `(empresa_id, nombre, fecha_del_hecho)`.
 Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
 
+**Lo que se programó en CT-4 (2026-11-29) y difiere de la letra de este diseño:**
+
+- Migración `0007_ct4_hechos`: la tabla, su llave a `core.registro_de_eventos` y la llave foránea
+  `partidas_hecho_fk (empresa_id, hecho_evento_id) → hechos`. RLS con leer, agregar y cambiar (sin borrar).
+- **El hecho se anota antes que la partida**: queda `pendiente` dentro de la misma transacción y, si la partida sale, pasa a
+  `contabilizado`; si falla con un error esperado de Contabilidad, el punto de guardado (`aislar`) deshace solo la partida y
+  el hecho queda `con_error` con su código. Un fallo inesperado (la base) sigue de largo y deshace la operación entera.
+- **Reglas** (Strategy): una clase por nombre de evento en `dominio/hechos/reglas/`, puras (sin base), reunidas en
+  `catalogoDeReglasDeContabilizacion()`. Hoy: Libro de compras (`documento_registrado` v2, `documento_anulado` v2,
+  `documento_eliminado` v2) y Cuentas por pagar (los tres de documentos sin partida, pagos, ajustes, reintegros y retiros).
+  El resto (Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda) llega con CT-5 y CT-11.
+- **Origen de la partida** (`origen_modulo`, `origen_documento_id`): el recurso del otro módulo (`libro-de-compras.documentos`,
+  `cuentas-por-pagar.pagos`, `.ajustes`, `.reintegros`, `.retiros`, `.liquidaciones-de-retiros`) y su id. Cancelar o reversar
+  toma **todas las partidas vigentes del origen** (contabilizadas, que no son reversas y no están reversadas). Reaplicar un
+  pago (`pago_reaplicado`) queda `sin_partida`: un pago es de un solo proveedor y de una sola categoría, así que la cuenta
+  de Proveedores no cambia.
+- **Cancelar o reversar**: `cancelar` anula la original si su período está abierto; si está cerrado o definitivo es veto
+  (`periodo_contable_cerrado` / `periodo_definitivo`, fuera del `aislar`, así que deshace la operación del otro módulo),
+  salvo `sinVeto` (anulación del libro por error de captura o por no ser de la empresa), que reversa. `reversar` siempre
+  crea otra partida automática con `reversa_de_id`, líneas inversas y fecha = primer día abierto desde la fecha del evento
+  (nunca anterior a la original). El **reproceso no veta**: lo que en línea habría sido veto se vuelve reversa. Anular y
+  reversar dejan `anular` en la auditoría con el nombre del evento en el motivo.
+- **V-5**: el evento `documento_anulado` trae `periodoDeclarado` y la reversa manda a `iva_por_rectificar` las líneas de la
+  cuenta de `iva_credito_fiscal`; si el ejercicio de la partida tiene el período 13 cerrado o definitivo, las líneas de
+  cuentas de resultados van a `ajustes_de_ejercicios_anteriores`. Sin esos enlaces, el hecho queda `con_error: falta_enlace`.
+- **Fecha contable**: `max(fecha del hecho, primer día abierto)`; la partida guarda las dos. Los meses que aún no existen
+  nacen abiertos. `es_conciliatoria` no se marca en las automáticas (queda para el cierre, CT-7, comparar las dos fechas).
+- **Antes del inicio** (contradicción del diseño, §3.2 contra §3.6): se siguió §3.2: con fecha del hecho anterior al inicio el
+  hecho queda `anterior_al_inicio` y no lleva partida. §3.6 dice que lo registrado tarde con fecha anterior se contabiliza con
+  fecha = inicio. **Pendiente de decidir con el contador al programar CT-6** (la apertura sabe qué ya estaba en los saldos).
+- **Proveedores**: la línea lleva el tercero del proveedor y su categoría es la llave del enlace (sin enlace propio, el
+  general). El evento trae el id del **proveedor de Terceros** (`terceros.proveedores`), no el del tercero.
+- **Lo que quedó fuera de CT-4** (pendiente, anotado): (1) `retiro_liquidado` con faltante y `retiro_reabierto` con faltante
+  necesitan `destinoDelFaltante`, que es de CT-0d (migración de Cuentas por pagar y selector del cliente): la regla ya existe
+  y un retiro liquidado con faltante queda `con_error: destino_del_faltante_desconocido` hasta entonces; (2)
+  `reintegro_registrado` no trae la cuenta bancaria del depósito: la línea usa el enlace general de `cuenta_bancaria` (revisar
+  con el primer cliente o agregar `cuentaBancariaId` al evento); (3) si un evento de alta queda con error y su anulación
+  llega antes de reprocesarlo, la anulación queda `sin_partida` y el reproceso del alta contabiliza un documento ya
+  anulado: al volver a procesar un alta hay que mirar si el origen tiene una baja posterior (a resolver con el cierre, CT-7);
+  (4) `documento_registrado` v2 omite `retencionId` y `constanciaNumero` (la constancia nace después y nadie los usa aquí).
+- **CT-0a2 hecho solo para Libro de compras y Cuentas por pagar** (los que Contabilidad contabiliza): publican **dentro** de
+  su transacción con `publicadorDeEventos` (`ejecutarYPublicar` en Cuentas por pagar). Terceros y Empresas siguen con el bus
+  de después de confirmar hasta que algo los contabilice. **CT-0b hecho**: `libro-de-compras.documento_registrado` v2
+  (`fechaDeEfecto`, `periodoDelLibro`, `regimenIva`, `regimenIsr`, `serie`, `numero`, `nitEmisor`, líneas, retenciones y
+  `documentoAfectado`), `documento_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`) y `documento_eliminado` v2 (`fecha`).
+  Falta de CT-0b la consulta `contabilidad.estado_de_la_fecha` antes de eliminar (CT-5).
+- API: `GET /contabilidad/hechos` (estado, nombre, fechas, página) con `contabilidad.hechos.ver` y
+  `POST /contabilidad/hechos/reprocesar` (`contabilidad.hechos.reprocesar`; hasta 2,000 eventos por pasada). La lista de
+  partidas acepta `origenDocumentoId` (junto con `origenModulo`): es lo que usarán las fichas de otros módulos (CT-5c).
+- **Medición R-3** (`contabilidad-hechos-medicion.api.prueba.ts`; 1,000 documentos en la suite, 5,000 con
+  `MEDICION_DOCUMENTOS=5000`): 5,000 documentos del libro publicados uno por uno dentro de una sola transacción tardaron
+  unos 130 s (≈ 26 ms por documento, con dos procesos de pruebas en la máquina). Es aceptable para una importación que
+  hoy tarda más por sus propias reglas; si deja de serlo, la importación difiere la contabilización al reproceso (hecho
+  `pendiente`, ya soportado por la tabla y por `ReprocesarHechos`).
+
 ### 5.8 `contabilidad.saldos_de_periodo`
 
 `(empresa_id, ejercicio, mes, cuenta_id)` PK, `debe`, `haber` (movimiento del período, solo cuentas de detalle). Se escribe
@@ -1065,9 +1120,9 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | Paso | Qué | Quién | Espera | Pendiente |
 |---|---|---|---|---|
 | **CT-0a** (**hecho** 2026-11-19: migración 0036 del core; `PublicadorDeEventos` junto al de hoy; contratos `core` y `contabilidad`) | Core: `EventoDominio.id/version`, `core.registro_de_eventos` (migración y RLS de solo agregar), `PublicadorDeEventos` (junto al de hoy, §4.1 «Transición»), aviso `core.eventos_registrados`, contrato de Contabilidad (roles de §3.9 con `isr_sobre_intereses`, `apertura_por_regularizar` e `iva_por_rectificar`; preguntas `estado_de_la_fecha`, `saldos_de_auxiliares`, `llaves_de_enlace`, `bases_fiscales_y_contables`); pruebas de atomicidad (se deshace → no queda), de aislamiento entre empresas y de que fuera de una transacción lanza | backend | — | — (**primer paso**) |
-| **CT-0a2** | Mover la publicación dentro de la transacción y al publicador nuevo: Terceros, Empresas, Libro de compras y Cuentas por pagar (mecánico, módulo por módulo; prueba por módulo de que el evento queda en el registro y de que, si se deshace, no queda) | backend | CT-0a | — |
+| **CT-0a2** (**hecho** 2026-11-29 solo en Libro de compras y Cuentas por pagar; Terceros y Empresas siguen con el bus hasta que algo los contabilice) | Mover la publicación dentro de la transacción y al publicador nuevo: Terceros, Empresas, Libro de compras y Cuentas por pagar (mecánico, módulo por módulo; prueba por módulo de que el evento queda en el registro y de que, si se deshace, no queda) | backend | CT-0a | — |
 | **CT-0a3** | Igual en Bancos, Caja chica, Cuentas por liquidar y Activos fijos; quitar `PublicadorEventosEnBus` de las compartidas y `PublicadorEventosTrasConfirmar` de las composiciones | backend | CT-0a | — |
-| **CT-0b** | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
+| **CT-0b** (**hecho** 2026-11-29; falta la consulta `estado_de_la_fecha` antes de eliminar, que va con CT-5) | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
 | **CT-0c** | Bancos: los 7 eventos de §4.3; pruebas por tipo (con y sin origen, intereses, transferencia, anulación con y sin inverso) | backend | CT-0a3 | — |
 | **CT-0d** | Cuentas por pagar: destino del faltante (migración, Zod, dominio, evento); cliente: selector al liquidar con la nota de CT-P8 (§4.4) | backend + frontend chico | CT-0a2 | — |
 | **CT-0e** (**hecho** 2026-11-23) | Empresas: avisos `carga_por_cerrar` y `carga_por_reabrir` | backend | — | — |
@@ -1079,7 +1134,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-1p** | Plantillas de la instalación (base, IVA general, régimen sobre las utilidades, agente de retención) con las cuentas y los **enlaces sugeridos** por rol; variable `contabilidad.plantillas.disponibles`; sembrado al iniciar | backend | CT-2 | **Plantilla de cuentas del contador** (con la cuenta de cada rol de §3.9) y los artículos de la LAT sobre los intereses |
 | **CT-3** (**hecho** 2026-11-25: migraciones `0005_ct3_periodos_y_partidas` y `0006_ct3_disparadores_y_auditoria`; decisiones en §5.5 y en la bitácora de `docs/PLAN.md`; falta la regla de P-1) | `periodos` (con `definitivo_por`, E-1), `partidas` (con `referencia_de_respaldo`), `lineas_de_partida`, disparadores, correlativo, partidas manuales con aprobación y respaldo, anular y reversar, auditoría permanente; pruebas de los disparadores con SQL directo | backend | CT-1 | **P-1**, solo la regla «respaldo obligatorio en `diario`» (dominio y `partida_al_contabilizar`); sin respuesta se programa el resto y la regla se agrega después |
 | CT-3c | Partidas (lista, nueva, ficha) | frontend | CT-3 | P-1 (si el respaldo se marca obligatorio en tipo `diario`) |
-| **CT-4** | `hechos`, procesamiento por el aviso con `aislar` y veto, reproceso, reglas del Libro de compras (con E-2 y V-5) y de Cuentas por pagar (con V-4); pruebas de cada regla, de idempotencia, de veto y de reproceso; medición con una importación de 5,000 | backend | CT-0b, CT-0d, CT-2, CT-3 | **P-2**, solo la regla del pago `correccion_de_error` (se programa con la transitoria, que es lo que corrige el contador; si el usuario elige b, cambia una línea de la estrategia) |
+| **CT-4** (**hecho** 2026-11-29: migración `0007_ct4_hechos`; decisiones y lo pendiente en §5.7; CT-0a2 solo de Libro de compras y Cuentas por pagar, CT-0b hecho, CT-0d pendiente) | `hechos`, procesamiento por el aviso con `aislar` y veto, reproceso, reglas del Libro de compras (con E-2 y V-5) y de Cuentas por pagar (con V-4); pruebas de cada regla, de idempotencia, de veto y de reproceso; medición con una importación de 5,000 | backend | CT-0b, CT-0d, CT-2, CT-3 | **P-2**, solo la regla del pago `correccion_de_error` (se programa con la transitoria, que es lo que corrige el contador; si el usuario elige b, cambia una línea de la estrategia) |
 | **CT-5** | Reglas de Bancos (con E-3) y pregunta `estado_de_la_fecha` (Bancos y Libro de compras la usan al anular y eliminar) | backend | CT-0c, CT-4 | — |
 | CT-5c | Hechos por contabilizar; «Ver partida» en las fichas de otros módulos | frontend | CT-5 | — |
 | **CT-6** | Apertura: pregunta `saldos_de_auxiliares` (respuestas de Bancos y Cuentas por pagar), respuesta a `revisar_cierre_de_carga`, avisos de la carga, caso b, Excel de la partida de apertura | backend | CT-0e, CT-4 | — |

@@ -38,9 +38,11 @@ export class ReabrirPeriodo {
     const motivo = motivoDelPeriodoValido(peticion.motivo);
     const periodo = periodoDelLibro(peticion.periodo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, () => this.reabrir(operador, { periodo, motivo }));
-    await publicadorEventos.publicar([new PeriodoReabierto({ empresaId: operador.empresaId, periodo })]);
-    return resultado;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const resultado = await this.reabrir(operador, { periodo, motivo });
+      await publicadorEventos.publicar([new PeriodoReabierto({ empresaId: operador.empresaId, periodo })]);
+      return resultado;
+    });
   }
 
   private async reabrir(

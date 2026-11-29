@@ -1,0 +1,84 @@
+import { and, count, desc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
+import {
+  contextoEnCurso,
+  transaccionEnCurso,
+} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { FiltroDeHechos, PaginaDeHechosDto } from '../../aplicacion/dto/hecho.dto.js';
+import type {
+  ConsultasDeHechos,
+  HechoGuardado,
+  HechoPorAnotar,
+  RepositorioDeHechos,
+} from '../../aplicacion/puertos/puertos-de-hechos.js';
+import { hechos } from './hechos.tablas.js';
+
+/** La tabla tiene seguridad por empresa (RLS): solo se ven y se escriben los hechos de la empresa activa. */
+export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
+  async buscar(eventoId: string): Promise<HechoGuardado | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ eventoId: hechos.eventoId, estado: hechos.estado, intentos: hechos.intentos })
+      .from(hechos)
+      .where(eq(hechos.eventoId, eventoId));
+    return fila ?? null;
+  }
+
+  async anotar(hecho: HechoPorAnotar): Promise<void> {
+    const valores = this.valoresDe(hecho);
+    await transaccionEnCurso()
+      .insert(hechos)
+      .values({ ...valores, empresaId: contextoEnCurso().empresaId })
+      .onConflictDoUpdate({
+        target: [hechos.empresaId, hechos.eventoId],
+        set: { ...valores, intentos: sql`${hechos.intentos} + 1`, procesadoEn: sql`now()` },
+      });
+  }
+
+  async resolver(hecho: HechoPorAnotar): Promise<void> {
+    await transaccionEnCurso()
+      .update(hechos)
+      .set({ ...this.valoresDe(hecho), procesadoEn: sql`now()` })
+      .where(eq(hechos.eventoId, hecho.eventoId));
+  }
+
+  private valoresDe(hecho: HechoPorAnotar) {
+    return {
+      eventoId: hecho.eventoId,
+      nombre: hecho.nombre,
+      fechaDelHecho: hecho.fechaDelHecho,
+      estado: hecho.estado,
+      errorCodigo: hecho.errorCodigo ?? null,
+      errorDetalle: hecho.errorDetalle ?? null,
+    };
+  }
+}
+
+function condicionesDe(filtro: FiltroDeHechos): SQL | undefined {
+  return and(
+    filtro.estado ? eq(hechos.estado, filtro.estado) : undefined,
+    filtro.nombre ? eq(hechos.nombre, filtro.nombre) : undefined,
+    filtro.desde ? gte(hechos.fechaDelHecho, filtro.desde) : undefined,
+    filtro.hasta ? lte(hechos.fechaDelHecho, filtro.hasta) : undefined,
+  );
+}
+
+export class ConsultasDeHechosDrizzle implements ConsultasDeHechos {
+  async listar(filtro: FiltroDeHechos): Promise<PaginaDeHechosDto> {
+    const donde = condicionesDe(filtro);
+    const tx = transaccionEnCurso();
+    const [{ total } = { total: 0 }] = await tx.select({ total: count() }).from(hechos).where(donde);
+    const filas = await tx
+      .select()
+      .from(hechos)
+      .where(donde)
+      .orderBy(desc(hechos.procesadoEn), desc(hechos.fechaDelHecho))
+      .limit(filtro.tamano)
+      .offset((filtro.pagina - 1) * filtro.tamano);
+    return {
+      total,
+      elementos: filas.map(({ empresaId: _empresa, procesadoEn, ...fila }) => ({
+        ...fila,
+        procesadoEn: procesadoEn.toISOString(),
+      })),
+    };
+  }
+}

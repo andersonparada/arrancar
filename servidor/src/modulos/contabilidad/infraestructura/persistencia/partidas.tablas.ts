@@ -25,6 +25,7 @@ import {
   type TipoDePartida,
 } from '../../dominio/tipos-de-partida.js';
 import { esquemaContabilidad } from './esquema.tablas.js';
+import { hechos } from './hechos.tablas.js';
 import { periodos } from './periodos.tablas.js';
 
 const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
@@ -45,7 +46,7 @@ const columnasDePartidas = {
   glosa: text().notNull(),
   total: numeric({ precision: 14, scale: 2 }).notNull(),
   esConciliatoria: boolean().notNull().default(false),
-  /** El hecho que la originó (CT-4); su llave foránea llega con la tabla de hechos. */
+  /** El hecho que la originó (CT-4): su evento se contabilizó en esta partida. */
   hechoEventoId: uuid(),
   origenModulo: text(),
   origenDocumentoId: uuid(),
@@ -64,13 +65,18 @@ const columnasDePartidas = {
 
 type Columnas = Record<keyof typeof columnasDePartidas, PgColumn>;
 
-/** Llaves compuestas con la empresa: período, la partida que se reversa y el archivo de respaldo. */
+/** Llaves compuestas con la empresa: período, hecho, la partida que se reversa y el archivo de respaldo. */
 const llaves = (t: Columnas) => [
   unique('partidas_id_empresa_unico').on(t.id, t.empresaId),
   foreignKey({
     name: 'partidas_periodo_fk',
     columns: [t.empresaId, t.ejercicio, t.mes],
     foreignColumns: [periodos.empresaId, periodos.ejercicio, periodos.mes],
+  }),
+  foreignKey({
+    name: 'partidas_hecho_fk',
+    columns: [t.empresaId, t.hechoEventoId],
+    foreignColumns: [hechos.empresaId, hechos.eventoId],
   }),
   foreignKey({
     name: 'partidas_reversa_de_fk',
