@@ -1,0 +1,91 @@
+import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+
+/** De qué documento sale una partida: su recurso (`<modulo>.<plural>`) y su id. Con él se cancela o se reversa. */
+export interface OrigenDePartida {
+  modulo: string;
+  documentoId: string;
+}
+
+/** Una línea de la partida por armar, con la cuenta por buscar según el rol y su llave. Los montos van en centavos. */
+export interface LineaPlanificada {
+  rol: RolDeCuenta;
+  /** La llave del enlace (regla de retención, concepto, cuenta bancaria…); nula = el enlace general del rol. */
+  llave?: string | null;
+  debe: number;
+  haber: number;
+  descripcion?: string | null;
+  /** El proveedor de Terceros: da el tercero de la línea y, en `proveedores`, la categoría que es llave del enlace. */
+  proveedorId?: string | null;
+  cuentaBancariaId?: string | null;
+  documentoId?: string | null;
+  /** Si el enlace del rol no existe (ni el general), la línea usa este rol: así `iva_no_acreditable` va al costo. */
+  alternativa?: { rol: RolDeCuenta; llave?: string | null };
+}
+
+export interface PartidaPlanificada {
+  fechaDelHecho: string;
+  glosa: string;
+  origen: OrigenDePartida;
+  lineas: LineaPlanificada[];
+}
+
+/** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */
+export interface AjustesDeReversa {
+  /** El IVA ya se usó en una declaración presentada: la reversa no lo acredita, va a `iva_por_rectificar`. */
+  periodoDeclarado: boolean;
+}
+
+/** Cómo se deshace lo ya contabilizado de un origen. */
+export type FormaDeCancelacion =
+  /** El hecho «nunca existió»: se anula la partida. Con el período cerrado es veto, o reversa si `sinVeto`. */
+  | { forma: 'cancelar'; sinVeto: boolean; ajustes?: AjustesDeReversa }
+  /** Se reversa con la fecha del evento (el primer día abierto si cae en un período cerrado). */
+  | { forma: 'reversar'; ajustes?: AjustesDeReversa };
+
+export interface CancelacionPlanificada {
+  fechaDelHecho: string;
+  origen: OrigenDePartida;
+  cancelacion: FormaDeCancelacion;
+  /** Por qué: el motivo que queda en la partida y en la auditoría. */
+  motivo: string;
+}
+
+/** Lo que una regla decide hacer con un evento. */
+export type PlanDeHecho =
+  | { tipo: 'sin_partida'; fechaDelHecho: string }
+  | { tipo: 'partida'; partida: PartidaPlanificada }
+  | { tipo: 'cancelacion'; cancelacion: CancelacionPlanificada };
+
+/** Lo que el sistema sabe de la empresa y las reglas necesitan para decidir. */
+export interface ContextoDeReglas {
+  /** Fecha de inicio de la contabilidad. */
+  fechaDeInicio: string;
+  /** Los ejercicios cuyo período 13 está cerrado o es definitivo. */
+  ejerciciosCerrados: ReadonlySet<number>;
+}
+
+/** Un evento tal como se guardó en el registro. */
+export interface EventoParaRegla {
+  id: string;
+  nombre: string;
+  version: number;
+  datos: object;
+  ocurridoEn: Date;
+}
+
+/** Una estrategia por nombre de evento (patrón Strategy): decide qué hacer con él, sin tocar la base. */
+export interface ReglaDeHecho {
+  readonly nombres: readonly string[];
+  /** @throws VersionNoSoportada, HechoIncompleto y los demás errores esperados de Contabilidad: el hecho queda con error. */
+  planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho;
+}
+
+/** La fecha del día en que ocurrió el evento (para lo que no trae fecha propia). */
+export function fechaDeOcurrencia(evento: EventoParaRegla): string {
+  return evento.ocurridoEn.toISOString().slice(0, 10);
+}
+
+/** Los datos del evento con el tipo que declara su contrato. */
+export function datosDelEvento<Datos>(evento: EventoParaRegla): Datos {
+  return evento.datos as Datos;
+}

@@ -5272,3 +5272,52 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+- **2026-11-25 — CT-3 (Contabilidad, servidor): períodos, partidas y líneas.** Migraciones `0005_ct3_periodos_y_partidas` y
+  `0006_ct3_disparadores_y_auditoria` (disparadores `lineas_solo_en_borrador`, `partida_al_contabilizar`, `partida_inmutable`,
+  `partida_solo_se_borra_en_borrador` y `periodo_al_cambiar`, y auditoría permanente de partidas y períodos). Partidas
+  manuales con borrador, envío, aprobación opcional (`contabilidad.partidas.requieren_aprobacion`), contabilizar con número
+  correlativo por año, anular (período abierto) y reversar (otra partida `correccion` con líneas inversas), respaldo
+  (archivo o referencia escrita) y los permisos de §9.1. Pruebas de los disparadores con SQL directo. Decisiones y
+  diferencias con el diseño en §5.5 del diseño; pendiente la regla de P-1 (respaldo obligatorio en `diario`) y el cliente
+  (CT-3c).
+  Correcciones de la revisión: la cuenta con líneas no cambia de naturaleza, tipo ni deja de ser de detalle y con saldo no
+  se inactiva (`cuenta_con_movimientos`, 422); la fecha de inicio no cambia con partidas contabilizadas
+  (`inicio_con_partidas`, 422); la reversa no lleva fecha anterior a la original (`fecha_anterior_a_la_original`, 400).
+  Se dejaron de versionar los archivos de `almacenamiento-pruebas/` de la raíz.
+
+  Contabilizar y aprobar vuelven a revisar las líneas con el estado actual de las cuentas (auxiliares, cuentas de
+  control con permiso) y recalculan `es_conciliatoria`; la reversa copia el valor de la original.
+
+  Carreras con las cuentas y el inicio: las cuentas de las líneas se leen con `for share` (por id) al crear, editar,
+  contabilizar, aprobar y reversar; contabilizar y aprobar leen el inicio con bloqueo compartido y revisan de nuevo la
+  fecha (no anterior al inicio; la apertura, en el inicio). Una partida manual no lleva fecha anterior al inicio ni la
+  reversa (`fecha_anterior_al_inicio`, 400); si el contador permite lo contrario, se decide en §5.5 del diseño.
+
+- **2026-11-29 — CT-3: anular y reversar piden `en-cuentas-de-control`.** `AnularPartida` y `ReversarPartida` reciben los
+  permisos de quien opera y, si alguna línea cae en una cuenta de control (con el estado actual de las cuentas), exigen
+  `contabilidad.partidas.en-cuentas-de-control` (`cuenta_de_control_sin_permiso`). Las partidas de tipo `automatica` se
+  rechazan en ambas (`partida_automatica_no_se_cambia_a_mano`, 422): las cancela o reversa su hecho (CT-4). La reversa
+  no revisa auxiliares nuevos de las cuentas (copia las líneas de la original). Pruebas de casos de uso y de API.
+
+- **2026-11-29 — CT-4 (Contabilidad, servidor): hechos, procesamiento por el aviso y reglas de Libro de compras y Cuentas por
+  pagar.** Migración `0007_ct4_hechos` (tabla `hechos` con RLS de leer, agregar y cambiar, y la llave foránea de
+  `partidas.hecho_evento_id`). Contabilidad escucha `core.eventos_registrados` dentro de la transacción de quien publica:
+  anota el hecho, arma la partida automática en un punto de guardado (`aislar`) y, si falla con un error esperado, deja el
+  hecho `con_error` sin romper la operación; cancelar algo de un período cerrado es veto (`periodo_contable_cerrado`) y el
+  reproceso (`POST /contabilidad/hechos/reprocesar`, `GET /contabilidad/hechos`) convierte esos vetos en reversas. Reglas puras
+  (Strategy) de `documento_registrado` v2 (con E-2), `documento_anulado` v2 y `documento_eliminado` v2 (con V-5), y de Cuentas
+  por pagar (pagos con V-4, ajustes, reintegros, retiros; autorizar y desautorizar sin partida). Prerrequisitos hechos aquí:
+  **CT-0a2** en Libro de compras y Cuentas por pagar (publican con `publicadorDeEventos` dentro de la transacción; en Cuentas
+  por pagar con `ejecutarYPublicar`) y **CT-0b** (los tres eventos de Libro de compras en versión 2). Pendiente: **CT-0d**
+  (destino del faltante: la liquidación con faltante queda `con_error: destino_del_faltante_desconocido`), la cuenta
+  bancaria del depósito en `reintegro_registrado` (usa el enlace general, revisar con el primer cliente) y la contradicción
+  §3.2/§3.6 sobre lo anterior al inicio (se siguió §3.2; decidir al programar CT-6). La lista de partidas acepta
+  `origenDocumentoId`. Pruebas: reglas, casos de uso con dobles, API de punta a punta (registrar, eliminar, anular, veto,
+  falta de enlace y reproceso, pagos, aislamiento, permisos) y medición de R-3: 5,000 documentos del libro en una sola transacción, ≈ 130 s (26 ms cada uno). Detalle en §5.7 del diseño.
+  Correcciones de la revisión: E-2 con la emisión real de la factura anterior al inicio; candado por evento contra dos reprocesos
+  a la vez; `cuentaBancariaId` en `retiro_liquidado` y `reintegro_registrado`; y anotado en §5.7 el pendiente de la categoría del
+  proveedor (la llave sale de la categoría al contabilizar, decidir con el arquitecto y el contador).
+  Segunda revisión de CT-4: candado por empresa («contabilizar») antes de tocar períodos o correlativo, contra el interbloqueo
+  entre un reproceso y una operación en línea; una baja que llega antes que su alta queda `con_error: alta_por_contabilizar`
+  y se reprocesa tras el alta (cierra el pendiente 3 de §5.7); el reintegro en efectivo usa `efectivo_para_pagos` en vez de
+  `caja_chica` (pendiente: el contador decide si hace falta un rol propio).

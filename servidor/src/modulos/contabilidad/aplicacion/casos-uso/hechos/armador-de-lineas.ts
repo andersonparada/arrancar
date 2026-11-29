@@ -1,0 +1,83 @@
+import { HechoIncompleto, FaltaEnlace } from '../../../dominio/hechos/errores-de-hechos.js';
+import type { LineaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
+import type { LineaSinNumerar } from '../../../dominio/partida-automatica.js';
+import type { DatosDeProveedor, ProveedoresParaPartidas, ResolutorDeEnlaces } from '../../puertos/puertos-de-hechos.js';
+
+/** La llave del enlace: la de la línea o, en `proveedores`, la categoría del proveedor (sin ella, el enlace general). */
+function llaveDe(linea: LineaPlanificada, proveedor: DatosDeProveedor | undefined): string | null {
+  if (linea.llave !== undefined) return linea.llave;
+  return linea.rol === 'proveedores' ? (proveedor?.categoriaId ?? null) : null;
+}
+
+const tieneMonto = (linea: LineaPlanificada) => linea.debe > 0 || linea.haber > 0;
+
+/**
+ * Convierte las líneas por rol de una regla en líneas con su cuenta: busca el enlace de cada rol (con su llave, o el
+ * general), la alternativa si el rol es opcional y no está enlazado, y el tercero del proveedor. Las líneas de monto
+ * cero se descartan antes de buscar su cuenta.
+ * @throws FaltaEnlace si un rol sin alternativa no tiene cuenta; HechoIncompleto si el proveedor ya no existe.
+ */
+export class ArmadorDeLineas {
+  private readonly cuentas = new Map<string, string | null>();
+
+  constructor(
+    private readonly enlaces: ResolutorDeEnlaces,
+    private readonly proveedores: ProveedoresParaPartidas,
+  ) {}
+
+  async armar(lineas: readonly LineaPlanificada[]): Promise<LineaSinNumerar[]> {
+    const conMonto = lineas.filter(tieneMonto);
+    const ids = [...new Set(conMonto.map(({ proveedorId }) => proveedorId).filter((id): id is string => !!id))];
+    const proveedores = ids.length > 0 ? await this.proveedores.de(ids) : new Map<string, DatosDeProveedor>();
+    const armadas: LineaSinNumerar[] = [];
+    for (const linea of conMonto) armadas.push(await this.armarUna(linea, proveedores));
+    return armadas;
+  }
+
+  private async armarUna(
+    linea: LineaPlanificada,
+    proveedores: ReadonlyMap<string, DatosDeProveedor>,
+  ): Promise<LineaSinNumerar> {
+    const proveedor = this.proveedorDe(linea, proveedores);
+    const cuentaId = await this.cuentaDe(linea, llaveDe(linea, proveedor));
+    return {
+      cuentaId,
+      debe: linea.debe,
+      haber: linea.haber,
+      descripcion: linea.descripcion ?? null,
+      terceroId: proveedor?.terceroId ?? null,
+      localidadId: null,
+      departamentoId: null,
+      cuentaBancariaId: linea.cuentaBancariaId ?? null,
+      activoId: null,
+      documentoId: linea.documentoId ?? null,
+    };
+  }
+
+  private proveedorDe(
+    linea: LineaPlanificada,
+    proveedores: ReadonlyMap<string, DatosDeProveedor>,
+  ): DatosDeProveedor | undefined {
+    if (!linea.proveedorId) return undefined;
+    const proveedor = proveedores.get(linea.proveedorId);
+    if (!proveedor) throw new HechoIncompleto('el evento', 'proveedor (ya no existe)');
+    return proveedor;
+  }
+
+  /** Busca el enlace de la línea y, si no existe, el de su alternativa (el rol opcional que cae al costo). */
+  private async cuentaDe(linea: LineaPlanificada, llave: string | null): Promise<string> {
+    const propia = await this.buscar(linea.rol, llave);
+    if (propia) return propia;
+    const { alternativa } = linea;
+    if (!alternativa) throw new FaltaEnlace(linea.rol, llave);
+    const respaldo = await this.buscar(alternativa.rol, alternativa.llave ?? null);
+    if (respaldo) return respaldo;
+    throw new FaltaEnlace(alternativa.rol, alternativa.llave ?? null);
+  }
+
+  private async buscar(rol: LineaPlanificada['rol'], llave: string | null): Promise<string | null> {
+    const clave = `${rol}|${llave ?? ''}`;
+    if (!this.cuentas.has(clave)) this.cuentas.set(clave, await this.enlaces.cuentaDe(rol, llave));
+    return this.cuentas.get(clave) ?? null;
+  }
+}

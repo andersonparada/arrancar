@@ -44,8 +44,12 @@ export class EscenarioDeContrasenas {
     readonly usuarios: { soloVer: ClienteApi; sinPermisos: ClienteApi },
   ) {}
 
-  static async preparar(entorno: EntornoApi, usuario: string): Promise<EscenarioDeContrasenas> {
-    const escenario = await prepararEscenario(entorno, usuario, MODULOS_DE_CUENTAS_POR_PAGAR);
+  static async preparar(
+    entorno: EntornoApi,
+    usuario: string,
+    modulos: string[] = MODULOS_DE_CUENTAS_POR_PAGAR,
+  ): Promise<EscenarioDeContrasenas> {
+    const escenario = await prepararEscenario(entorno, usuario, modulos);
     const inicio = await escenario.cuenta.propietario.put(`/api/empresas/${escenario.cuenta.empresaId}/carga-inicial`, {
       fechaDeInicio: haceDias(30),
     });

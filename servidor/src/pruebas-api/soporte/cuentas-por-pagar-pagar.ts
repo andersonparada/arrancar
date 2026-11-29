@@ -36,7 +36,18 @@ export class EscenarioDePagos {
     usuario: string,
     fiscal: Record<string, unknown> = { agenteDeRetencionIva: 'contribuyente_especial', esAgenteDeRetencionIsr: true },
   ): Promise<EscenarioDePagos> {
-    const mundo = await EscenarioDeContrasenas.preparar(entorno, usuario);
+    return EscenarioDePagos.conModulos({ entorno, usuario, fiscal });
+  }
+
+  /** Igual que `preparar`, con los módulos de la cuenta que se pidan (por omisión los de Cuentas por pagar). */
+  static async conModulos(datos: {
+    entorno: EntornoApi;
+    usuario: string;
+    fiscal: Record<string, unknown>;
+    modulos?: string[];
+  }): Promise<EscenarioDePagos> {
+    const { entorno, usuario, fiscal, modulos } = datos;
+    const mundo = await EscenarioDeContrasenas.preparar(entorno, usuario, modulos);
     await configurarEmpresa(mundo.escenario.cuenta, fiscal);
     const propietario = mundo.propietario();
     const { cuentaBancariaId, chequeraId } = await cuentaConChequera(propietario, 'Cuenta de pagos');

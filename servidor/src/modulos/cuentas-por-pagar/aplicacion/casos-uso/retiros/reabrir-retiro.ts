@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import type { RetiroDeEfectivo } from '../../../dominio/retiros.js';
 import type { RetiroDto } from '../../dto/retiros.dto.js';
@@ -32,15 +33,16 @@ export class ReabrirRetiro {
   /** @throws MotivoInvalido, RecursoNoEncontrado, RetiroYaAnulado, RetiroNoLiquidado y lo que rechace Bancos. */
   async ejecutar(operador: Operador, pedido: PeticionParaReabrirRetiro): Promise<RetiroDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const retiro = await retiroBloqueado(this.dependencias, pedido.retiroId);
-      this.reabridor.revisar(retiro);
-      const anulacion = await this.anularElDeposito(operador, retiro, { motivo, fecha: pedido.fecha });
-      const eventos = await this.reabridor.reabrir(operador, retiro, { motivo, ...anulacion });
-      return { dto: await this.lector.leer(operador, (await this.dependencias.retiros.buscar(retiro.id))!), eventos };
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: async () => {
+        const retiro = await retiroBloqueado(this.dependencias, pedido.retiroId);
+        this.reabridor.revisar(retiro);
+        const anulacion = await this.anularElDeposito(operador, retiro, { motivo, fecha: pedido.fecha });
+        const eventos = await this.reabridor.reabrir(operador, retiro, { motivo, ...anulacion });
+        return { dto: await this.lector.leer(operador, (await this.dependencias.retiros.buscar(retiro.id))!), eventos };
+      },
+      eventos: ({ eventos }) => eventos,
     });
-    await publicadorEventos.publicar(eventos);
     return dto;
   }
 

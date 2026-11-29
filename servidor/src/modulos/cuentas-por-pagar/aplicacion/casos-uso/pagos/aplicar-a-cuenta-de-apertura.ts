@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { exigirSaldosConMovimientos, fechaDeLaApertura } from '../../../dominio/apertura-de-pagos.js';
 import { exigirSoloSaldosInicialesEnLaApertura } from '../../../dominio/anulacion-de-pagos.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
@@ -35,11 +36,10 @@ export class AplicarACuentaDeApertura {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeApertura): Promise<PagoDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.aplicar(operador, { ...pedido, motivo }),
-    );
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.aplicar(operador, { ...pedido, motivo }),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 

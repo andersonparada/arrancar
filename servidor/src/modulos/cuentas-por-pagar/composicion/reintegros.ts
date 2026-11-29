@@ -42,7 +42,8 @@ export function rutasDeReintegrosComponidas(): FastifyPluginAsync {
 }
 
 function dependenciasDeReintegros(): DependenciasDeReintegros {
-  const { unidadDeTrabajo, reloj, correlativos, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const compartidas = dependenciasCompartidas();
+  const { unidadDeTrabajo, reloj, correlativos, auditoria } = compartidas;
   const movimientos = new MovimientosDePagosDrizzle();
   return {
     unidadDeTrabajo,
@@ -58,7 +59,7 @@ function dependenciasDeReintegros(): DependenciasDeReintegros {
     fechasDeEntrada: new FechasDeEntradaDrizzle(),
     correlativos,
     auditoria,
-    publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     reloj,
   };
 }

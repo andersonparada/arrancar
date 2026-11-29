@@ -12,7 +12,7 @@ import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/
 
 /** Raíz de composición de las bajas que nacen en Cuentas por pagar: anular y eliminar un documento. */
 export function rutasDeBajasComponidas(): FastifyPluginAsync {
-  const { unidadDeTrabajo, reloj, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const { unidadDeTrabajo, reloj, auditoria, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   const aplicaciones = new RepositorioDeAplicacionesDrizzle();
   const dependencias = {
     unidadDeTrabajo,

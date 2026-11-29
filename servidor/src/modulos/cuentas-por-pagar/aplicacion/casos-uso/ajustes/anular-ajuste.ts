@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { EFECTO_DE_LA_CAUSA, type AjusteDeSaldo } from '../../../dominio/ajustes.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
@@ -28,13 +29,15 @@ export class AnularAjuste {
    */
   async ejecutar(operador: Operador, pedido: PeticionParaAnularAjuste): Promise<FichaDelDocumentoPorPagarDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos, cargaInicial } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const { fechaDeInicio } = await cargaInicial.obtener(operador);
-      const { evento, notaId } = await this.anular(operador, pedido.ajusteId, motivo);
-      return { evento, ficha: await fichaDeLaNota(this.dependencias, operador, { notaId, fechaDeInicio }) };
+    const { cargaInicial } = this.dependencias;
+    const resultado = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: async () => {
+        const { fechaDeInicio } = await cargaInicial.obtener(operador);
+        const { evento, notaId } = await this.anular(operador, pedido.ajusteId, motivo);
+        return { evento, ficha: await fichaDeLaNota(this.dependencias, operador, { notaId, fechaDeInicio }) };
+      },
+      eventos: (resultado) => [resultado.evento],
     });
-    await publicadorEventos.publicar([resultado.evento]);
     return resultado.ficha;
   }
 

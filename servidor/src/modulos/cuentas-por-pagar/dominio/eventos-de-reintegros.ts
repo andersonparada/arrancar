@@ -18,6 +18,8 @@ export interface DatosDeReintegroRegistrado {
   fecha: string;
   montoCentavos: number;
   movimientoId: string | null;
+  /** La cuenta bancaria del depósito; `null` en el efectivo. */
+  cuentaBancariaId: string | null;
   efecto: EfectoDeReintegro;
   notas: NotaDelEvento[];
 }
