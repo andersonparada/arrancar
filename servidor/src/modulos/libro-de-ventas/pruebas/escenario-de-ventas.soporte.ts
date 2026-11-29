@@ -5,6 +5,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { EnlaceDeLaBandeja } from '../aplicacion/casos-uso/bandeja/enlace-de-la-bandeja.js';
 import { AnularDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/anular-documento-de-venta.js';
 import { ObtenerDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/consultar-documentos-de-venta.js';
 import { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
@@ -12,7 +13,33 @@ import { MarcarDocumentoDeVentaProcesado } from '../aplicacion/casos-uso/documen
 import { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/registrar-documento-de-venta.js';
 import type { SolicitudDeDocumentoDeVenta } from '../aplicacion/dto/solicitud-de-documento.js';
 import { FuenteDeLunesAViernes } from '../dominio/calendario-laboral.js';
+import { AjustarRetencion } from '../aplicacion/casos-uso/retenciones/ajustar-retencion.js';
+import { AnularConstancia } from '../aplicacion/casos-uso/retenciones/anular-constancia.js';
+import { AnularRetencion } from '../aplicacion/casos-uso/retenciones/anular-retencion.js';
+import {
+  AbrirArchivoDeConstancia,
+  SubirArchivoDeConstancia,
+} from '../aplicacion/casos-uso/retenciones/archivo-de-constancia.js';
+import { CambiarPeriodoDeAplicacion } from '../aplicacion/casos-uso/retenciones/cambiar-periodo-de-aplicacion.js';
+import {
+  MarcarRetencionDescontada,
+  RegistrarRetencionRecibidaPorOrden,
+  RetencionesDelCliente,
+} from '../aplicacion/casos-uso/retenciones/ordenes-de-retenciones.js';
+import { RegistrarConstancia } from '../aplicacion/casos-uso/retenciones/registrar-constancia.js';
+import { RegistrarRetencionInformada } from '../aplicacion/casos-uso/retenciones/registrar-retencion-informada.js';
+import { RetencionesAlRegistrar } from '../aplicacion/casos-uso/retenciones/retenciones-al-registrar.js';
+import { RetencionesDeLasBajas } from '../aplicacion/casos-uso/retenciones/retenciones-de-las-bajas.js';
+import { DatosFiscalesDeClienteEnMemoria } from './dobles-de-datos-fiscales-de-cliente.js';
+import { RepositorioDeDteEmitidosEnMemoria } from './dobles-de-la-bandeja.soporte.js';
 import { RepositorioDeDocumentosDeVentaEnMemoria } from './dobles-de-documentos-de-venta.soporte.js';
+import {
+  ConfiguracionDeRetencionesEnMemoria,
+  ConsultasDeRetencionesEnMemoria,
+  DocumentosEnMemoria,
+  RepositorioDeConstanciasEnMemoria,
+  RepositorioDeRetencionesEnMemoria,
+} from './dobles-de-retenciones.soporte.js';
 import {
   CatalogosEnMemoria,
   ConfiguracionDeVentasEnMemoria,
@@ -29,19 +56,37 @@ export const NIT_DEL_CLIENTE = '576937K';
 /** Todo lo que necesitan los casos de uso de documentos de venta, en memoria, con un cliente y un concepto dados de alta. */
 export function armarEscenarioDeVentas() {
   const operador = operadorDePrueba();
+  const repositorio = new RepositorioDeDocumentosDeVentaEnMemoria();
+  const retenciones = new RepositorioDeRetencionesEnMemoria();
+  const constancias = new RepositorioDeConstanciasEnMemoria();
+  const datosFiscales = new DatosFiscalesDeClienteEnMemoria([CLIENTE]);
+  const auditoria = new AuditoriaEnMemoria();
+  const control = new ControlDePeriodosEnMemoria();
+  const filasDeLaBandeja = new RepositorioDeDteEmitidosEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     publicadorEventos: new PublicadorEventosEnMemoria(),
-    auditoria: new AuditoriaEnMemoria(),
+    auditoria,
     reloj: new RelojFijo('2026-04-20'),
-    repositorio: new RepositorioDeDocumentosDeVentaEnMemoria(),
+    repositorio,
+    retenciones,
+    constancias,
+    datosFiscales,
     catalogos: new CatalogosEnMemoria(),
     historial: new HistorialFiscalEnMemoria(),
-    control: new ControlDePeriodosEnMemoria(),
+    control,
     configuracion: new ConfiguracionDeVentasEnMemoria(),
     empresa: new DatosDeLaEmpresaEnMemoria(),
     destinos: new DestinosEnMemoria(),
+    bandeja: new EnlaceDeLaBandeja(filasDeLaBandeja),
     calendario: new FuenteDeLunesAViernes(),
+    retencionesAlRegistrar: new RetencionesAlRegistrar({
+      datosFiscales,
+      configuracionDeRetenciones: new ConfiguracionDeRetencionesEnMemoria(),
+      retenciones,
+      constancias,
+    }),
+    retencionesDeLasBajas: new RetencionesDeLasBajas({ retenciones, constancias, repositorio, auditoria, control }),
   };
   dependencias.catalogos.clientes.set(CLIENTE, {
     id: CLIENTE,
@@ -56,9 +101,27 @@ export function armarEscenarioDeVentas() {
     activo: true,
     claveDeSistema: null,
   });
+  const deRetenciones = {
+    ...dependencias,
+    consultas: new ConsultasDeRetencionesEnMemoria(retenciones, constancias),
+    documentos: new DocumentosEnMemoria(),
+  };
+  const informar = new RegistrarRetencionInformada(deRetenciones);
   return {
     operador,
-    ...dependencias,
+    filasDeLaBandeja,
+    ...deRetenciones,
+    informar,
+    informarPorOrden: new RegistrarRetencionRecibidaPorOrden(informar),
+    ajustarRetencion: new AjustarRetencion(deRetenciones),
+    anularRetencion: new AnularRetencion(deRetenciones),
+    cambiarPeriodo: new CambiarPeriodoDeAplicacion(deRetenciones),
+    registrarConstancia: new RegistrarConstancia(deRetenciones),
+    anularConstancia: new AnularConstancia(deRetenciones),
+    subirArchivo: new SubirArchivoDeConstancia(deRetenciones),
+    abrirArchivo: new AbrirArchivoDeConstancia(deRetenciones),
+    marcarDescontada: new MarcarRetencionDescontada(deRetenciones),
+    retencionesDelCliente: new RetencionesDelCliente(deRetenciones),
     registrar: new RegistrarDocumentoDeVenta(dependencias),
     anular: new AnularDocumentoDeVenta(dependencias),
     eliminar: new EliminarDocumentoDeVenta(dependencias),

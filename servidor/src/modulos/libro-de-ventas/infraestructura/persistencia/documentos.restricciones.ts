@@ -1,11 +1,20 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, index, unique, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+  check,
+  foreignKey,
+  index,
+  unique,
+  uniqueIndex,
+  type AnyPgColumn,
+  type ForeignKeyBuilder,
+} from 'drizzle-orm/pg-core';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { CAUSAS_DE_ANULACION } from '../../dominio/baja-de-documento.js';
+import { dteEmitidos } from './dte-emitidos.tablas.js';
 import { REGIMENES_DE_ISR, REGIMENES_DE_IVA } from '../../dominio/regimen-de-la-empresa.js';
 import { TIPOS_DE_IDENTIFICACION } from '../../dominio/receptor.js';
-import { CODIGOS_DTE_DE_LA_FAMILIA, TIPOS_DE_DOCUMENTO, TIPOS_DE_NOTA } from '../../dominio/tipos-de-documento.js';
+import { CODIGOS_DTE_DE_LA_FAMILIA, TIPOS_DE_DOCUMENTO } from '../../dominio/tipos-de-documento.js';
 
 const lista = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 
@@ -17,6 +26,7 @@ export type ColumnasDeDocumento = Record<
   | 'tipo'
   | 'tipoDte'
   | 'origen'
+  | 'dteEmitidoId'
   | 'clienteId'
   | 'tipoDeIdentificacion'
   | 'nitReceptor'
@@ -75,6 +85,7 @@ export const restriccionesDeValores = (t: T) => [
   check('documentos_tipo_dte_de_la_familia', sql`${t.tipoDte} is null or (${codigosPorFamilia(t)})`),
   check('documentos_fel_con_tipo_dte', sql`(${t.autorizacionFel} is null) = (${t.tipoDte} is null)`),
   check('documentos_origen_valido', sql`${t.origen} in ('manual', 'bandeja_sat', 'fel')`),
+  check('documentos_bandeja_con_fila', sql`(${t.origen} = 'bandeja_sat') = (${t.dteEmitidoId} is not null)`),
   check('documentos_regimen_iva_valido', sql`${t.regimenIvaDeLaEmpresa} in (${lista(REGIMENES_DE_IVA)})`),
   check(
     'documentos_regimen_isr_valido',
@@ -111,45 +122,6 @@ export const restriccionesDeReceptor = (t: T) => [
   check('documentos_nombre_receptor_largo', sql`char_length(btrim(${t.nombreReceptor})) between 1 and 200`),
 ];
 
-/** Montos: signos, el período, la moneda y que los totales cuadren. El signo de una nota lo da su tipo, no el monto. */
-export const restriccionesDeMontos = (t: T) => [
-  check('documentos_total_positivo', sql`${t.total} > 0`),
-  check(
-    'documentos_columnas_no_negativas',
-    sql`${t.gravadoBienes} >= 0 and ${t.gravadoServicios} >= 0 and ${t.exento} >= 0 and ${t.exportacion} >= 0 and ${t.iva} >= 0 and ${t.otrosImpuestos} >= 0`,
-  ),
-  check(
-    'documentos_totales_cuadran',
-    sql`${t.total} = ${t.gravadoBienes} + ${t.gravadoServicios} + ${t.exento} + ${t.exportacion} + ${t.iva} + ${t.otrosImpuestos}`,
-  ),
-  check('documentos_periodo_es_el_mes_de_emision', sql`${t.periodo} = date_trunc('month', ${t.fechaEmision})::date`),
-  check('documentos_total_en_moneda_positivo', sql`${t.totalEnMoneda} > 0`),
-  check(
-    'documentos_quetzales_sin_cambio',
-    sql`${t.moneda} <> 'GTQ' or (${t.tipoDeCambio} = 1 and ${t.totalEnMoneda} = ${t.total} and ${t.fechaDelTipoDeCambio} is null)`,
-  ),
-  check(
-    'documentos_extranjera_con_tipo',
-    sql`${t.moneda} = 'GTQ' or (${t.tipoDeCambio} > 0 and ${t.fechaDelTipoDeCambio} is not null)`,
-  ),
-];
-
-/** Las notas corrigen una factura del libro o una anterior (nunca las dos); lo demás no corrige nada. */
-export const restriccionesDeNotas = (t: T) => [
-  check(
-    'documentos_nota_con_factura',
-    sql`(${t.tipo} in (${lista(TIPOS_DE_NOTA)})) = (${t.documentoAfectadoId} is not null or ${t.facturaAnteriorNumero} is not null)`,
-  ),
-  check(
-    'documentos_una_sola_factura_corregida',
-    sql`${t.documentoAfectadoId} is null or ${t.facturaAnteriorNumero} is null`,
-  ),
-  check(
-    'documentos_factura_anterior_completa',
-    sql`(${t.facturaAnteriorNumero} is null) = (${t.facturaAnteriorFecha} is null) and (${t.facturaAnteriorSerie} is null or ${t.facturaAnteriorNumero} is not null)`,
-  ),
-];
-
 /** Anular deja la fecha, quién, por qué y con qué causa; vigente no lleva nada de eso. */
 export const restriccionesDeAnulacion = (t: T) => [
   check('documentos_estado_valido', sql`${t.estado} in ('vigente', 'anulado')`),
@@ -169,7 +141,7 @@ export const restriccionesDeAnulacion = (t: T) => [
 ];
 
 /** Llaves compuestas con la empresa (o la cuenta) para no cruzar datos entre ellas. */
-export const llavesDeDocumento = (t: T) => [
+export const llavesDeDocumento = (t: T): ForeignKeyBuilder[] => [
   foreignKey({
     name: 'documentos_cliente_fk',
     columns: [t.clienteId, t.cuentaId],
@@ -179,6 +151,11 @@ export const llavesDeDocumento = (t: T) => [
     name: 'documentos_afectado_fk',
     columns: [t.documentoAfectadoId, t.empresaId],
     foreignColumns: [t.id, t.empresaId],
+  }),
+  foreignKey({
+    name: 'documentos_dte_emitido_fk',
+    columns: [t.dteEmitidoId, t.empresaId],
+    foreignColumns: [dteEmitidos.id, dteEmitidos.empresaId],
   }),
   foreignKey({
     name: 'documentos_localidad_fk',
@@ -200,6 +177,9 @@ export const indicesDeDocumento = (t: T) => [
   uniqueIndex('documentos_serie_y_numero_unicos')
     .on(t.empresaId, sql`coalesce(${t.tipoDte}, ${t.tipo})`, sql`coalesce(${t.serie}, '')`, t.numero)
     .where(ocupaSuNumero(t)),
+  uniqueIndex('documentos_dte_emitido_unico')
+    .on(t.dteEmitidoId)
+    .where(sql`${t.dteEmitidoId} is not null and ${t.estado} = 'vigente'`),
   uniqueIndex('documentos_autorizacion_fel_unica')
     .on(t.empresaId, t.autorizacionFel)
     .where(sql`${t.autorizacionFel} is not null and ${ocupaSuNumero(t)}`),

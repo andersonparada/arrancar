@@ -3,6 +3,7 @@ import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { NotaDeLaFacturaDto } from '../../aplicacion/dto/documento-de-venta.dto.js';
+import { retencionADto, type RetencionRecibidaDto } from '../../aplicacion/dto/retenciones.dto.js';
 import type {
   ClaveDeDocumentoDeVenta,
   DatosDeAnulacionGuardada,
@@ -16,6 +17,8 @@ import { mapeadorDeDocumentoDeVenta } from './documento-de-venta.mapeador.js';
 import { documentos } from './documentos.tablas.js';
 import { fichaDe, type FilaDeDocumento } from './ficha-de-documento-de-venta.mapeador.js';
 import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
+import { retencionDeFila } from './retencion-recibida.mapeador.js';
+import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
 const cambioDeAutoria = () => ({ actualizadoEn: new Date(), actualizadoPor: deLaTransaccion.usuario() });
 
@@ -46,6 +49,21 @@ async function notasDe(documentoId: string): Promise<NotaDeLaFacturaDto[]> {
     .where(eq(documentos.documentoAfectadoId, documentoId))
     .orderBy(asc(documentos.fechaEmision), asc(documentos.creadoEn));
   return filas;
+}
+
+/** Las retenciones del documento (vigentes y anuladas), en el orden en que nacieron; las de IVA antes que las de ISR. */
+async function retencionesDe(documentoId: string): Promise<RetencionRecibidaDto[]> {
+  const filas = await transaccionEnCurso()
+    .select()
+    .from(retencionesRecibidas)
+    .where(eq(retencionesRecibidas.documentoId, documentoId))
+    .orderBy(
+      asc(retencionesRecibidas.creadoEn),
+      desc(retencionesRecibidas.impuesto),
+      asc(retencionesRecibidas.regla),
+      asc(retencionesRecibidas.id),
+    );
+  return filas.map((fila) => retencionADto(retencionDeFila(fila)));
 }
 
 async function lineasDe(documentoId: string) {
@@ -135,14 +153,18 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
   async buscar(documentoId: string, bloquear: boolean): Promise<DocumentoGuardadoDeVenta | null> {
     const fila = await filaDe(documentoId, bloquear);
     if (!fila) return null;
-    const [lineas, notas] = await Promise.all([lineasDe(documentoId), notasDe(documentoId)]);
+    const [lineas, notas, retenciones] = await Promise.all([
+      lineasDe(documentoId),
+      notasDe(documentoId),
+      retencionesDe(documentoId),
+    ]);
     const hechos = {
       anulado: fila.estado === 'anulado',
       procesadoEnElDestino: fila.procesadoEnDestinoEn !== null,
       notasVigentes: notas.filter((nota) => nota.estado === 'vigente').length,
       notasEnTotal: notas.length,
     };
-    return { ficha: fichaDe(fila, { lineas, notas, hechos }), hechos, clienteId: fila.clienteId };
+    return { ficha: fichaDe(fila, { lineas, notas, retenciones, hechos }), hechos, clienteId: fila.clienteId };
   }
 
   async facturaConNotas(facturaId: string, bloquear: boolean): Promise<FacturaConNotasGuardada | null> {
