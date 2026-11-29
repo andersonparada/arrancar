@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- la suma de las ramas de pantallas supera el tope; pendiente moverlo a archivos por área. */
 import { ArrowLeftRight, PackageCheck, PackageSearch, Scale, Truck, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { RUTAS_DE_TRASLADOS } from './rutas-de-traslados';
@@ -203,6 +204,7 @@ export const moduloInventarios: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'inventarios.ajustes.ver',
         },
+        {
           titulo: VENTANAS_INVENTARIOS.porRecibir.titulo,
           ruta: '/inventarios/por-recibir',
           icono: PackageCheck,

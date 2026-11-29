@@ -18,9 +18,9 @@ export function usarFichaDeDocumento(documentoId: string) {
   );
   const anulacion = usarVentanaDeMotivo(
     (motivo) => {
-      const { id, clase } = datos.value!;
+      const { id, clase, documentoRelacionadoId } = datos.value!;
       if (clase === 'ajuste') throw new Error('El documento de un ajuste se anula anulando el ajuste.');
-      return apiDocumentos.anular({ id, clase }, motivo);
+      return apiDocumentos.anular({ id, clase, documentoRelacionadoId }, motivo);
     },
     async () => {
       avisos.exito(`${tituloDeDocumento(datos.value!)} anulado.`);

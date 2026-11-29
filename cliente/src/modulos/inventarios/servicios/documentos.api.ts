@@ -203,7 +203,10 @@ export class ApiDocumentos {
   }
 
   /** Anula el documento y recalcula el costo desde su fecha; el motivo queda en la auditoría. */
-  anular(documento: Pick<Documento, 'id' | 'documentoRelacionadoId'> & { clase: Exclude<ClaseDeDocumento, 'ajuste'> }, motivo: string) {
+  anular(
+    documento: Pick<Documento, 'id' | 'documentoRelacionadoId'> & { clase: Exclude<ClaseDeDocumento, 'ajuste'> },
+    motivo: string,
+  ) {
     return this.http.crear<Documento>(
       `${RUTA}/${RUTA_DE_ANULACION[documento.clase]}/${idParaAnular(documento)}/anular`,
       {

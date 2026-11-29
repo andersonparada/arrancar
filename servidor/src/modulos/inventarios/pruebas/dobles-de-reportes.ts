@@ -127,6 +127,8 @@ const cierreDePrueba = (periodo: string, renglones: number): CierreGuardado => (
   estado: 'cerrado',
   cerradoEn: new Date('2026-07-05T00:00:00Z'),
   cerradoPor: 'usuario',
+  cerradoPorNombre: null,
+  reabiertoPorNombre: null,
   reabiertoEn: null,
   reabiertoPor: null,
   motivoDeReapertura: null,
