@@ -5312,3 +5312,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   inicio de operaciones y no acepta el módulo `cuentas-por-pagar`. Pruebas: `dominio/descarte-de-cheque-anulado.prueba.ts`,
   `dominio/reconocer-deuda-de-cheque.prueba.ts`, `casos-uso/cheques-anulados/cheques-anulados.prueba.ts` y
   `pruebas-api/cuentas-por-pagar-cheques-anulados-{reconocer,descartar}.api.prueba.ts`. Sigue AP-6 (pantalla).
+- 2026-11-29 · **AP-6 (CP-AP, cliente de Cuentas por pagar):** pantalla «Cheques de apertura anulados»
+  (`/cuentas-por-pagar/cheques-de-apertura-anulados`, menú Operación, permisos `…ver` y `…decidir`). Dos pestañas (Pendientes,
+  Ya decididos); tarjetas con «Reconocer deuda» y «No se debe pagar» (decididos: «Deshacer»). Ventanas: reconocer (proveedor, naturaleza
+  proveedor/acreedor vario/remuneración/socio, tipo y número del documento, resumen de la cuenta por pagar que se creará),
+  descartar (causa; `ya_pagada` con selector de pagos de Bancos, los del mismo beneficiario primero y aviso de monto distinto,
+  o efectivo con módulo, documento y fecha; `pagada_antes_del_corte` con proveedor y naturaleza; `prescrita` con la fecha entre el
+  inverso y hoy y el texto de P-4 sin plazos fijos) y deshacer (reusa `VentanaDeMotivo`). Textos en
+  `textos-de-cheques-de-apertura.ts` con `pendienteDeCotejo` y una prueba que los lista. Los avisos del servidor (NIT nulo desde
+  Q30,000) se muestran tras reconocer. La ruta y el menú de Plazos pasaron a `plazos-del-modulo.ts` para que `modulo.ts` no pase de 200
+  líneas. Pruebas: `composables/cheques-anulados/edicion-de-decision.prueba.ts`. Pendiente: AP-7 (QA).
