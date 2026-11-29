@@ -145,7 +145,7 @@ describe('reporte del calendario de rentas', () => {
 
     expect(reporte.filas.map(({ cuotaId }) => cuotaId)).toEqual(['q1', 'q2']);
     expect(reporte.totales).toEqual([
-      { tipo: 'moneda', etiqueta: 'GTQ', pendiente: '0.20', documentada: '0.30', omitida: '0.00' },
+      { tipo: 'moneda', lado: 'recibido', etiqueta: 'GTQ', pendiente: '0.20', documentada: '0.30', omitida: '0.00' },
     ]);
   });
 

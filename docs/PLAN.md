@@ -5365,3 +5365,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   contratos y de rentas exigen además `parcelas.contratos.ver` y `parcelas.rentas.ver`, y el de inmuebles `empresas.inmuebles.ver` (ver
   reportes no abre las rentas ni los valores que la pantalla de origen protege); el reporte de contratos no extiende calendarios (solo lee);
   las parcelas sin uso a la fecha se agrupan como «sin_uso»; el reporte solo trae inmuebles activos. **Pendiente:** las pantallas (PA-5c).
+- **2026-11-29 — Parcelas PA-4/PA-5: la cuota guarda su moneda y producto, y los totales separan lo que se paga de lo que se cobra.**
+  `parcelas.cuotas_de_renta` lleva ahora `moneda`, `producto` y `unidad_de_especie` (migración `0006_pa_cuotas_con_su_moneda_y_producto`, con
+  relleno desde el contrato): la lista de rentas, el calendario y el evento `parcelas.contrato_registrado` (cada cuota con su moneda, producto y
+  unidad) usan lo pactado al generar la cuota, así que editar un contrato a otra moneda ya no reetiqueta las cuotas documentadas o vencidas que se
+  conservan. Los totales del calendario (`totales-de-renta.ts` y su Excel) se agrupan también por `lado` (recibido: se paga; otorgado: se cobra).

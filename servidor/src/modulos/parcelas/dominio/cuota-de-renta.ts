@@ -19,6 +19,11 @@ export interface PropiedadesDeCuota {
   periodoHasta: string;
   /** Dinero como texto con dos decimales; nulo si la renta no es en dinero. */
   monto: string | null;
+  /** La moneda del monto; nula si la renta no es en dinero. */
+  moneda: string | null;
+  /** El producto y la unidad de la especie (por cantidad o porcentaje de la cosecha); nulos en dinero. */
+  producto: string | null;
+  unidadDeEspecie: string | null;
   /** Especie por cantidad; nulo en dinero y en porcentaje de la cosecha. */
   cantidad: string | null;
   estado: EstadoDeCuota;
@@ -46,13 +51,16 @@ export class CuotaDeRenta extends Entidad<CuotaDeRentaId> {
 
   /** Una cuota pendiente del contrato, con el monto o la cantidad que pacta su renta por período. */
   static desdeElCalendario(contrato: Contrato, prevista: CuotaPrevista): CuotaDeRenta {
-    const { empresaId, formaDeRenta, montoPorPeriodo, cantidadPorPeriodo } = contrato.instantanea();
+    const { empresaId, formaDeRenta, montoPorPeriodo, cantidadPorPeriodo, ...pactado } = contrato.instantanea();
     return new CuotaDeRenta({
       ...prevista,
       id: Identificador.nuevo(),
       empresaId,
       contratoId: contrato.id,
       monto: formaDeRenta === 'dinero' ? montoPorPeriodo : null,
+      moneda: formaDeRenta === 'dinero' ? pactado.moneda : null,
+      producto: formaDeRenta === 'dinero' ? null : pactado.producto,
+      unidadDeEspecie: formaDeRenta === 'especie_cantidad' ? pactado.unidadDeEspecie : null,
       cantidad: formaDeRenta === 'especie_cantidad' ? cantidadPorPeriodo : null,
       estado: 'pendiente',
       referencia: null,

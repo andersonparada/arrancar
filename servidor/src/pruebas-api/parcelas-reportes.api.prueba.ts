@@ -144,9 +144,41 @@ describe('reportes de parcelas por API', () => {
 
     expect(reporte.filas).toHaveLength(12);
     expect(reporte.totales).toEqual([
-      { tipo: 'moneda', etiqueta: 'GTQ', pendiente: '18000.00', documentada: '0.00', omitida: '0.00' },
+      {
+        tipo: 'moneda',
+        lado: 'recibido',
+        etiqueta: 'GTQ',
+        pendiente: '18000.00',
+        documentada: '0.00',
+        omitida: '0.00',
+      },
     ]);
     expect((await leer('calendario-de-rentas?desde=2027-01-01')).filas).toEqual([]);
+  });
+
+  it('el calendario no mezcla lo que la empresa paga con lo que cobra', async () => {
+    const tipoId = await tipoDeParcelaDePrueba(cuenta.propietario);
+    const lugar = await crearLocalidadDePrueba(cuenta.propietario, 'REP-LADOS');
+    const contraparteId = await crearTerceroDePrueba(cuenta.propietario, 'Contraparte de lados');
+    const crear = async (codigo: string, lado: string, monto: string) => {
+      const parcela = await cuenta.propietario.post(
+        RUTA_DE_PARCELAS,
+        cuerpoDeParcela({ localidadId: lugar, tipoId }, { codigo, nombre: codigo }),
+      );
+      const cuerpo = cuerpoDeContrato(
+        { localidadId: lugar, contraparteId, parcelaIds: [parcela.cuerpo.id] },
+        { lado, periodicidad: 'anual', montoPorPeriodo: monto, diaDeVencimiento: null },
+      );
+      expect((await cuenta.propietario.post(RUTA_DE_CONTRATOS, cuerpo)).estado).toBe(201);
+    };
+    await crear('LADO-R', 'recibido', '1500');
+    await crear('LADO-O', 'otorgado', '1000');
+    const reporte = await leer(`calendario-de-rentas?localidadId=${lugar}&estado=pendiente`);
+
+    expect(reporte.totales).toMatchObject([
+      { lado: 'otorgado', etiqueta: 'GTQ', pendiente: '1000.00' },
+      { lado: 'recibido', etiqueta: 'GTQ', pendiente: '1500.00' },
+    ]);
   });
 
   it('inmuebles y valores trae las dos series con su antigüedad, la categoría y quién paga el IUSI', async () => {

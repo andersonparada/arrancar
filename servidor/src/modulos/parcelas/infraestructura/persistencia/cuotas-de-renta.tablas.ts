@@ -25,6 +25,10 @@ export const cuotasDeRenta = esquemaParcelas.table(
     periodoDesde: date({ mode: 'string' }).notNull(),
     periodoHasta: date({ mode: 'string' }).notNull(),
     monto: numeric({ precision: 14, scale: 2 }),
+    /** La moneda, el producto y la unidad que pactaba el contrato al generarse la cuota: no cambian si luego se edita. */
+    moneda: text(),
+    producto: text(),
+    unidadDeEspecie: text(),
     /** Especie por cantidad; en la renta en porcentaje de la cosecha, nula. */
     cantidad: numeric({ precision: 14, scale: 3 }),
     estado: text().$type<EstadoDeCuota>().notNull().default('pendiente'),

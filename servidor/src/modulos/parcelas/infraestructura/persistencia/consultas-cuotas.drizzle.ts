@@ -37,10 +37,7 @@ function aDtoDeLista({ cuota, contrato, localidad }: FilaDeLista): CuotaDeLaList
     localidadNombre: localidad,
     // Solo un contrato con renta tiene cuotas.
     formaDeRenta: contrato.formaDeRenta as FormaDeRenta,
-    moneda: contrato.moneda,
-    unidadDeEspecie: contrato.unidadDeEspecie,
     porcentajeDeCosecha: contrato.porcentajeDeCosecha,
-    producto: contrato.producto,
   };
 }
 

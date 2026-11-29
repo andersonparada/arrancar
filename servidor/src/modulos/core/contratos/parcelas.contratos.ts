@@ -91,6 +91,10 @@ declare module '../eventos/bus-eventos.js' {
         periodoDesde: string;
         periodoHasta: string;
         montoCentavos: number | null;
+        /** La moneda, el producto y la unidad con que se generó la cuota (cada cuota conserva los suyos tras editar el contrato). */
+        moneda: string | null;
+        producto: string | null;
+        unidadDeEspecie: string | null;
         cantidad: string | null;
       }>;
     };

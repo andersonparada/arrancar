@@ -26,6 +26,25 @@ describe('editar un contrato', () => {
     expect(auditoria.entradas[0]?.anterior).toMatchObject({ montoPorPeriodo: '1500.00' });
   });
 
+  it('las cuotas conservadas guardan la moneda con que nacieron y el evento las lleva así', async () => {
+    const { casos, base, cuotas, eventos } = armado;
+    const { id } = await casos.registrar.ejecutar(operador, contrato(base));
+    const primera = (await cuotas.todasDelContrato(id))[0];
+    primera?.marcar({ referencia: 'FEL A-1', usuarioId: operador.usuarioId, cuando: new Date() });
+    if (primera) await cuotas.guardar(primera);
+    await casos.editar.ejecutar(operador, {
+      contratoId: id,
+      solicitud: contrato(base, { moneda: 'USD', montoPorPeriodo: '200' }),
+    });
+
+    const guardadas = (await cuotas.todasDelContrato(id)).map((cuota) => cuota.instantanea());
+    expect(guardadas[0]).toMatchObject({ estado: 'documentada', moneda: 'GTQ', monto: '1500.00' });
+    expect(guardadas.at(-1)).toMatchObject({ estado: 'pendiente', moneda: 'USD', monto: '200.00' });
+    const ultimo = eventos.publicados.at(-1)?.datos as { cuotas: Array<{ moneda: string | null }> };
+    expect(ultimo.cuotas.map((c) => c.moneda)).toContain('GTQ');
+    expect(ultimo.cuotas.map((c) => c.moneda)).toContain('USD');
+  });
+
   it('no cambia la localidad ni la clase, ni edita uno terminado', async () => {
     const { casos, base } = armado;
     const { id } = await casos.registrar.ejecutar(operador, contrato(base));

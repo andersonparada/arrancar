@@ -10,6 +10,7 @@ type Columnas = Record<
   | 'periodoDesde'
   | 'periodoHasta'
   | 'monto'
+  | 'moneda'
   | 'cantidad'
   | 'estado'
   | 'referencia'

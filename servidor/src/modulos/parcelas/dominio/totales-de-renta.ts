@@ -1,8 +1,11 @@
 import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js';
 import type { EstadoDeCuota } from './cuota-de-renta.js';
+import type { LadoDeContrato } from './datos-de-contrato.js';
 
 /** Lo que el calendario necesita de una cuota para sumarla. */
 export interface CuotaParaTotales {
+  /** Recibido: la empresa paga; otorgado: la empresa cobra. */
+  lado: LadoDeContrato;
   estado: EstadoDeCuota;
   monto: string | null;
   moneda: string | null;
@@ -11,8 +14,10 @@ export interface CuotaParaTotales {
   unidadDeEspecie: string | null;
 }
 
-/** Un total del calendario: por moneda (dinero) o por producto y unidad (especie), con cada estado por separado. */
+/** Un total del calendario: por lado y por moneda (dinero) o producto y unidad (especie), con cada estado por separado. */
 export interface TotalDeRenta {
+  /** Lo que se paga y lo que se cobra nunca se suman juntos. */
+  lado: LadoDeContrato;
   tipo: 'moneda' | 'especie';
   /** `GTQ`, o «maíz (quintales)». */
   etiqueta: string;
@@ -22,6 +27,8 @@ export interface TotalDeRenta {
 }
 
 type Acumulado = Record<EstadoDeCuota, number>;
+type Grupo = { lado: LadoDeContrato; etiqueta: string; suma: Acumulado };
+type Grupos = Map<string, Grupo>;
 
 /** Las milésimas enteras de una cantidad con hasta tres decimales (`"12.5"` → 12500). */
 export function aMilesimas(cantidad: string): number {
@@ -35,13 +42,14 @@ export function deMilesimas(milesimas: number): string {
 }
 
 function sumarEn(
-  mapa: Map<string, Acumulado>,
-  clave: string,
+  grupos: Grupos,
+  clave: { lado: LadoDeContrato; etiqueta: string },
   aporte: { estado: EstadoDeCuota; cantidad: number },
 ): void {
-  const actual = mapa.get(clave) ?? { pendiente: 0, documentada: 0, omitida: 0 };
-  actual[aporte.estado] += aporte.cantidad;
-  mapa.set(clave, actual);
+  const llave = `${clave.lado}|${clave.etiqueta}`;
+  const grupo = grupos.get(llave) ?? { ...clave, suma: { pendiente: 0, documentada: 0, omitida: 0 } };
+  grupo.suma[aporte.estado] += aporte.cantidad;
+  grupos.set(llave, grupo);
 }
 
 function etiquetaDeEspecie(cuota: CuotaParaTotales): string {
@@ -49,15 +57,12 @@ function etiquetaDeEspecie(cuota: CuotaParaTotales): string {
   return cuota.unidadDeEspecie ? `${producto} (${cuota.unidadDeEspecie})` : producto;
 }
 
-function comoTotales(
-  tipo: TotalDeRenta['tipo'],
-  mapa: Map<string, Acumulado>,
-  texto: (cantidad: number) => string,
-): TotalDeRenta[] {
-  return [...mapa.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, 'es'))
-    .map(([etiqueta, suma]) => ({
+function comoTotales(tipo: TotalDeRenta['tipo'], grupos: Grupos, texto: (cantidad: number) => string): TotalDeRenta[] {
+  return [...grupos.values()]
+    .sort((a, b) => a.lado.localeCompare(b.lado) || a.etiqueta.localeCompare(b.etiqueta, 'es'))
+    .map(({ lado, etiqueta, suma }) => ({
       tipo,
+      lado,
       etiqueta,
       pendiente: texto(suma.pendiente),
       documentada: texto(suma.documentada),
@@ -66,18 +71,18 @@ function comoTotales(
 }
 
 /**
- * Suma las cuotas por moneda (en centavos enteros) y por producto con su unidad (en milésimas). Una cuota de
- * porcentaje de la cosecha no tiene monto ni cantidad y no suma.
+ * Suma las cuotas por lado y moneda (en centavos enteros) y por lado, producto y unidad (en milésimas). Lo que se
+ * paga y lo que se cobra no se mezclan. Una cuota de porcentaje de la cosecha no tiene monto ni cantidad y no suma.
  */
 export function totalesDeRenta(cuotas: CuotaParaTotales[]): TotalDeRenta[] {
-  const dinero = new Map<string, Acumulado>();
-  const especie = new Map<string, Acumulado>();
+  const dinero: Grupos = new Map();
+  const especie: Grupos = new Map();
   for (const cuota of cuotas) {
+    const { lado, estado } = cuota;
     if (cuota.monto !== null && cuota.moneda)
-      sumarEn(dinero, cuota.moneda, { estado: cuota.estado, cantidad: aCentavos(cuota.monto) });
-    else if (cuota.cantidad !== null) {
-      sumarEn(especie, etiquetaDeEspecie(cuota), { estado: cuota.estado, cantidad: aMilesimas(cuota.cantidad) });
-    }
+      sumarEn(dinero, { lado, etiqueta: cuota.moneda }, { estado, cantidad: aCentavos(cuota.monto) });
+    else if (cuota.cantidad !== null)
+      sumarEn(especie, { lado, etiqueta: etiquetaDeEspecie(cuota) }, { estado, cantidad: aMilesimas(cuota.cantidad) });
   }
   return [...comoTotales('moneda', dinero, deCentavos), ...comoTotales('especie', especie, deMilesimas)];
 }

@@ -10,6 +10,10 @@ export interface CuotaDeRentaDto {
   periodoDesde: string;
   periodoHasta: string;
   monto: string | null;
+  /** Lo pactado cuando se generó la cuota, no lo que diga hoy el contrato. */
+  moneda: string | null;
+  producto: string | null;
+  unidadDeEspecie: string | null;
   cantidad: string | null;
   estado: EstadoDeCuota;
   referencia: string | null;
@@ -27,10 +31,7 @@ export interface CuotaDeLaListaDto extends CuotaDeRentaDto {
   localidadId: string;
   localidadNombre: string;
   formaDeRenta: FormaDeRenta;
-  moneda: string | null;
-  unidadDeEspecie: string | null;
   porcentajeDeCosecha: string | null;
-  producto: string | null;
 }
 
 /** Los filtros de la lista de rentas. */

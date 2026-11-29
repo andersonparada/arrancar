@@ -102,6 +102,24 @@ describe('el calendario en la ficha', () => {
     expect(editado.cuerpo.cuotas).toHaveLength(12);
     expect(editado.cuerpo.cuotas.every(({ monto }: Cuota) => monto === '2000.00')).toBe(true);
   });
+
+  it('la cuota documentada conserva su moneda aunque el contrato se edite a otra', async () => {
+    const contrato = await registrar(FUTURO);
+    const parcelaIds = (await cuenta.propietario.get(`${RUTA}/${contrato.id}`)).cuerpo.parcelas.map(
+      ({ parcelaId }: { parcelaId: string }) => parcelaId,
+    );
+    await cuenta.propietario.post(`${RENTAS}/${contrato.cuotas[0]!.id}/marcar`, { referencia: 'FEL A-1' });
+    await cuenta.propietario.put(
+      `${RUTA}/${contrato.id}`,
+      cuerpoDeContrato({ ...base, parcelaIds }, { ...FUTURO, moneda: 'USD', montoPorPeriodo: '200' }),
+    );
+    const lista = await cuenta.propietario.get(`${RENTAS}?contratoId=${contrato.id}`);
+
+    expect(lista.estado, JSON.stringify(lista.cuerpo)).toBe(200);
+    const cuotas = lista.cuerpo.filas ?? lista.cuerpo;
+    expect(cuotas[0]).toMatchObject({ estado: 'documentada', moneda: 'GTQ', monto: '1500.00' });
+    expect(cuotas[1]).toMatchObject({ estado: 'pendiente', moneda: 'USD', monto: '200.00' });
+  });
 });
 
 describe('marcar, desmarcar y omitir', () => {

@@ -43,6 +43,13 @@
       "when": 1795583415548,
       "tag": "0005_pa_ar_documento_del_contrato",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795974241215,
+      "tag": "0006_pa_cuotas_con_su_moneda_y_producto",
+      "breakpoints": true
     }
   ]
 }

@@ -21,6 +21,9 @@ function cuotaDelEvento(cuota: CuotaDeRenta) {
     periodoDesde: c.periodoDesde,
     periodoHasta: c.periodoHasta,
     montoCentavos: c.monto === null ? null : aCentavos(c.monto),
+    moneda: c.moneda,
+    producto: c.producto,
+    unidadDeEspecie: c.unidadDeEspecie,
     cantidad: c.cantidad,
   };
 }

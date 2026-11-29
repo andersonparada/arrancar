@@ -168,9 +168,10 @@ const filaDeCuota = (fila: ReporteDeCalendarioDeRentasDto['filas'][number]): Fil
   referencia: fila.referencia,
 });
 
-const filaDeTotal = ({ tipo: _tipo, etiqueta, ...suma }: ReporteDeCalendarioDeRentasDto['totales'][number]) => ({
+const filaDeTotal = ({ tipo: _tipo, etiqueta, lado, ...suma }: ReporteDeCalendarioDeRentasDto['totales'][number]) => ({
   ...VACIA,
   ...suma,
+  lado: rotulo(ROTULOS.lados, lado),
   seccion: 'Total',
   contrato: etiqueta,
 });

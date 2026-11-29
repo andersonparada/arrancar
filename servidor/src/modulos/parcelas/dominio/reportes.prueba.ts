@@ -57,6 +57,7 @@ describe('agruparSuperficie', () => {
 });
 
 const cuota = (extra: Partial<CuotaParaTotales>): CuotaParaTotales => ({
+  lado: 'recibido',
   estado: 'pendiente',
   monto: null,
   moneda: null,
@@ -77,9 +78,27 @@ describe('totalesDeRenta', () => {
       cuota({}),
     ]);
     expect(totales).toEqual([
-      { tipo: 'moneda', etiqueta: 'GTQ', pendiente: '0.10', documentada: '0.20', omitida: '0.00' },
-      { tipo: 'moneda', etiqueta: 'USD', pendiente: '5.00', documentada: '0.00', omitida: '0.00' },
-      { tipo: 'especie', etiqueta: 'Maíz (quintales)', pendiente: '2.500', documentada: '0.000', omitida: '1.250' },
+      { tipo: 'moneda', lado: 'recibido', etiqueta: 'GTQ', pendiente: '0.10', documentada: '0.20', omitida: '0.00' },
+      { tipo: 'moneda', lado: 'recibido', etiqueta: 'USD', pendiente: '5.00', documentada: '0.00', omitida: '0.00' },
+      {
+        tipo: 'especie',
+        lado: 'recibido',
+        etiqueta: 'Maíz (quintales)',
+        pendiente: '2.500',
+        documentada: '0.000',
+        omitida: '1.250',
+      },
+    ]);
+  });
+
+  it('no mezcla lo que la empresa paga con lo que cobra', () => {
+    const totales = totalesDeRenta([
+      cuota({ monto: '1500.00', moneda: 'GTQ' }),
+      cuota({ monto: '1000.00', moneda: 'GTQ', lado: 'otorgado' }),
+    ]);
+    expect(totales).toMatchObject([
+      { lado: 'otorgado', etiqueta: 'GTQ', pendiente: '1000.00' },
+      { lado: 'recibido', etiqueta: 'GTQ', pendiente: '1500.00' },
     ]);
   });
 });
