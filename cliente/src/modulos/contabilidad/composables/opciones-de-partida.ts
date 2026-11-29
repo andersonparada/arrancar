@@ -41,3 +41,44 @@ export function erroresDeLineas(errores: Record<string, string>, lineas: LineaEn
       return fila === undefined ? mensaje : `Línea ${fila}: ${mensaje}`;
     });
 }
+
+/** Los dos catálogos de los que sale el centro de costo de una línea. */
+export interface CatalogoDeCentros {
+  localidades: { id: string; nombre: string; activo: boolean }[];
+  departamentos: { id: string; nombre: string; activo: boolean }[];
+}
+
+/** Valor del selector de centro de costo: `l:<id>` para una localidad, `d:<id>` para un departamento. */
+export function centroDeLinea(linea: Pick<LineaEnFormulario, 'localidadId' | 'departamentoId'>): string | null {
+  if (linea.localidadId) return `l:${linea.localidadId}`;
+  return linea.departamentoId ? `d:${linea.departamentoId}` : null;
+}
+
+/** Pasa lo elegido en el selector a la línea: una línea lleva localidad o departamento, nunca los dos. */
+export function conCentro(linea: LineaEnFormulario, valor: string | null): LineaEnFormulario {
+  const id = valor?.slice(2) ?? null;
+  return {
+    ...linea,
+    localidadId: valor?.startsWith('l:') ? id : null,
+    departamentoId: valor?.startsWith('d:') ? id : null,
+  };
+}
+
+/**
+ * Localidades y departamentos por nombre. Los inactivos solo se ofrecen si la línea ya los usa (`enUso`), para no
+ * dejarla sin centro al editar un borrador.
+ */
+export function opcionesDeCentros(catalogo: CatalogoDeCentros, enUso: (string | null)[] = []): OpcionDeSelector[] {
+  const sirve = (prefijo: string, item: { id: string; activo: boolean }): boolean =>
+    item.activo || enUso.includes(`${prefijo}:${item.id}`);
+  const de = (prefijo: string, rotulo: string, items: { id: string; nombre: string; activo: boolean }[]) =>
+    items
+      .filter((item) => sirve(prefijo, item))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+      .map((item) => ({ valor: `${prefijo}:${item.id}`, texto: `${rotulo}: ${item.nombre}` }));
+  return [
+    { valor: null, texto: 'Sin centro de costo' },
+    ...de('l', 'Localidad', catalogo.localidades),
+    ...de('d', 'Departamento', catalogo.departamentos),
+  ];
+}

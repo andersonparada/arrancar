@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { lineaVacia } from './edicion-de-partida';
 import { cuentaDePrueba } from './cuentas-de-prueba';
 import type { LineaDePartida } from '../servicios/partidas.api';
-import { erroresDeLineas, opcionesDeCuentas, opcionesDeTerceros } from './opciones-de-partida';
+import {
+  centroDeLinea,
+  conCentro,
+  erroresDeLineas,
+  opcionesDeCentros,
+  opcionesDeCuentas,
+  opcionesDeTerceros,
+} from './opciones-de-partida';
 
 describe('opciones de una partida', () => {
   it('ofrece solo cuentas de detalle y activas, con su código', () => {
@@ -47,5 +54,34 @@ describe('opciones de una partida', () => {
       'Línea 4: Elija una cuenta.',
       'Escriba al menos una línea.',
     ]);
+  });
+
+  it('arma el centro de costo de una línea con localidad o departamento, nunca los dos', () => {
+    const linea = lineaVacia();
+    expect(centroDeLinea(linea)).toBeNull();
+    const conLocalidad = conCentro(linea, 'l:abc');
+    expect(conLocalidad).toMatchObject({ localidadId: 'abc', departamentoId: null });
+    expect(centroDeLinea(conLocalidad)).toBe('l:abc');
+    const conDepto = conCentro(conLocalidad, 'd:xyz');
+    expect(conDepto).toMatchObject({ localidadId: null, departamentoId: 'xyz' });
+    expect(conCentro(conDepto, null)).toMatchObject({ localidadId: null, departamentoId: null });
+  });
+
+  it('ofrece los centros por nombre y conserva el inactivo que ya usa la línea', () => {
+    const catalogo = {
+      localidades: [
+        { id: '2', nombre: 'Zona', activo: true },
+        { id: '1', nombre: 'Álamo', activo: true },
+        { id: '3', nombre: 'Vieja', activo: false },
+      ],
+      departamentos: [{ id: '9', nombre: 'Ventas', activo: true }],
+    };
+    expect(opcionesDeCentros(catalogo).map((o) => o.texto)).toEqual([
+      'Sin centro de costo',
+      'Localidad: Álamo',
+      'Localidad: Zona',
+      'Departamento: Ventas',
+    ]);
+    expect(opcionesDeCentros(catalogo, ['l:3']).map((o) => o.valor)).toContain('l:3');
   });
 });
