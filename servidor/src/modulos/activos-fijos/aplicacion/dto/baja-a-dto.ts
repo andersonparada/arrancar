@@ -68,6 +68,16 @@ function costoFiscalADto({ costoFiscalDeLaVenta }: PropiedadesDeBaja) {
   };
 }
 
+/** El resultado fiscal que juzgan los avisos: el del acto entero si tiene ventas (el que ven el acta y el panel). */
+export function resultadoFiscalParaAvisos(
+  baja: PropiedadesDeBaja,
+  delActo: readonly PropiedadesDeBaja[],
+): number | null {
+  if (baja.resultadoFiscalCentavos === null) return null;
+  const ventas = delActo.filter((fila) => fila.venta !== null && fila.id.valor !== baja.id.valor);
+  return ventas.reduce((total, fila) => total + (fila.resultadoFiscalCentavos ?? 0), baja.resultadoFiscalCentavos);
+}
+
 function avisosDe(baja: PropiedadesDeBaja, contexto: ContextoDeBajaDto): BajaDto['avisos'] {
   if (baja.estado === 'anulada') return [];
   return avisosDeBaja({
@@ -84,7 +94,7 @@ function avisosDe(baja: PropiedadesDeBaja, contexto: ContextoDeBajaDto): BajaDto
     componentes: contexto.hijos,
     incisoFiscal: contexto.incisoFiscal,
     tipoDePersona: contexto.tipoDePersona,
-    resultadoFiscalCentavos: baja.resultadoFiscalCentavos,
+    resultadoFiscalCentavos: resultadoFiscalParaAvisos(baja, contexto.delActo),
   });
 }
 
