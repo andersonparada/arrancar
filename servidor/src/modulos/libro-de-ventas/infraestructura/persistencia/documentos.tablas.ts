@@ -18,12 +18,11 @@ import {
   indicesDeDocumento,
   llavesDeDocumento,
   restriccionesDeAnulacion,
-  restriccionesDeMontos,
-  restriccionesDeNotas,
   restriccionesDeReceptor,
   restriccionesDeTextos,
   restriccionesDeValores,
 } from './documentos.restricciones.js';
+import { restriccionesDeMontos, restriccionesDeNotas } from './documentos.restricciones-de-montos.js';
 import { esquemaLibroDeVentas } from './esquema.tablas.js';
 
 /**
@@ -45,8 +44,9 @@ export const documentos = esquemaLibroDeVentas.table(
     tipo: text().$type<TipoDeDocumento>().notNull(),
     /** Código SAT del DTE (FACT, NCRE…); nulo en un documento de papel. */
     tipoDte: text().$type<TipoDte>(),
-    /** Cómo entró: `manual` hoy; `bandeja_sat` desde LV-4 y `fel` si algún día Arrancar emite. */
     origen: text().$type<'manual' | 'bandeja_sat' | 'fel'>().notNull().default('manual'),
+    /** La fila de la bandeja de la SAT de la que salió; solo con origen `bandeja_sat`. */
+    dteEmitidoId: uuid(),
     clienteId: uuid(),
     tipoDeIdentificacion: text().$type<TipoDeIdentificacion>().notNull(),
     nitReceptor: text().notNull(),

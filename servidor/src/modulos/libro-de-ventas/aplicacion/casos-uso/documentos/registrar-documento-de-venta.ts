@@ -17,6 +17,10 @@ import type {
   DestinosDeVenta,
   RepositorioDeDocumentosDeVenta,
 } from '../../puertos/puertos-de-documentos.js';
+import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
+import { motivoDeLaNotaDeCredito } from '../../../dominio/retenciones/ajuste-por-nota-de-credito.js';
+import type { RetencionesAlRegistrar } from '../retenciones/retenciones-al-registrar.js';
+import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { CargadorDeContexto, type DependenciasDelCargador } from './cargador-de-contexto.js';
 import { paraElDestino, paraElEvento } from './documento-para-otros-modulos.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
@@ -28,7 +32,10 @@ interface Dependencias extends DependenciasDelCargador {
   catalogos: CatalogosParaDocumentos;
   control: ControlDePeriodosParaVentas;
   destinos: DestinosDeVenta;
+  bandeja: EnlaceConLaBandeja;
   publicadorEventos: PublicadorEventos;
+  retencionesAlRegistrar: RetencionesAlRegistrar;
+  retencionesDeLasBajas: RetencionesDeLasBajas;
 }
 
 const claveDe = (documento: DocumentoDeVenta): ClaveDeDocumentoDeVenta => ({
@@ -51,7 +58,8 @@ function solicitudArmada(
  * empresa **del mes del documento**, valida las reglas fiscales del dominio (derogación, fecha de inicio, notas,
  * receptor, destino), calcula líneas y totales, rechaza el repetido, lo guarda con sus líneas y, si va a la cartera, le
  * manda `cuentas-por-cobrar.recibir_documento` en la misma transacción (si responde con error, no se registra nada).
- * Tras confirmar publica `documento_registrado`. Un documento no se edita: se anula o se elimina.
+ * Si tiene FEL, deja registrada la fila de la bandeja de la SAT con esa autorización. Tras confirmar publica
+ * `documento_registrado`. Un documento no se edita: se anula o se elimina.
  */
 export class RegistrarDocumentoDeVenta {
   private readonly cargador: CargadorDeContexto;
@@ -72,18 +80,43 @@ export class RegistrarDocumentoDeVenta {
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta) {
-    const { repositorio } = this.dependencias;
+    const { repositorio, retencionesAlRegistrar } = this.dependencias;
     const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, primerDiaDelMes(solicitud.fechaEmision));
-    const { armado, tieneVentaDeActivo } = await this.armar(operador, solicitud);
+    const { armado, tieneVentaDeActivo, regimen } = await this.armar(operador, solicitud);
     const { documento } = armado;
     const claveRepetida = claveDe(documento);
     await this.exigirQueNoEsteRepetido(claveRepetida);
+    const retenciones = await retencionesAlRegistrar.preparar(operador, documento, regimen);
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
     await repositorio.agregar(documento);
+    await this.enlazarConLaBandeja(documento);
+    await retencionesAlRegistrar.guardar(retenciones);
+    const avisosDeLasNotas = await this.reajustarLasRetencionesDeLaFactura(documento);
     const avisosDelDestino = await this.enviarAlDestino(operador, documento, tieneVentaDeActivo);
     const guardado = await repositorio.buscar(documento.id, false);
-    const avisos = [...avisosDelPeriodo, ...armado.avisos, ...avisoDeReregistro, ...avisosDelDestino];
+    const avisos = [
+      ...avisosDelPeriodo,
+      ...armado.avisos,
+      ...retenciones.avisos,
+      ...avisoDeReregistro,
+      ...avisosDeLasNotas,
+      ...avisosDelDestino,
+    ];
     return { documento, salida: { documento: guardado!.ficha, avisos } };
+  }
+
+  /** Un documento con FEL deja `registrado` la fila de la bandeja de la SAT con esa autorización, si la hay. */
+  private async enlazarConLaBandeja(documento: DocumentoDeVenta): Promise<void> {
+    if (documento.autorizacionFel) await this.dependencias.bandeja.enlazar(documento.autorizacionFel, documento.id);
+  }
+
+  /** Una nota de crédito rebaja en proporción las retenciones de su factura que aún no tienen constancia ni descuento. */
+  private async reajustarLasRetencionesDeLaFactura(documento: DocumentoDeVenta): Promise<string[]> {
+    if (documento.tipo !== 'nota_de_credito' || !documento.documentoAfectadoId) return [];
+    return this.dependencias.retencionesDeLasBajas.reajustarPorNotas(
+      documento.documentoAfectadoId,
+      motivoDeLaNotaDeCredito(documento),
+    );
   }
 
   /** El contexto, las líneas y el documento armado con todas las reglas fiscales. */
@@ -92,7 +125,7 @@ export class RegistrarDocumentoDeVenta {
     const contexto = await this.cargador.cargar(operador, solicitud);
     const { lineas, tieneVentaDeActivo } = await resolverLineas(this.dependencias.catalogos, solicitud.lineas);
     const armado = armarDocumentoDeVenta(solicitudArmada(solicitud, { tipo, tipoDte, lineas }), contexto);
-    return { armado, tieneVentaDeActivo };
+    return { armado, tieneVentaDeActivo, regimen: contexto.regimen };
   }
 
   /** Si va a la cartera, se la manda en la misma transacción; sus avisos se suman a los del registro. */

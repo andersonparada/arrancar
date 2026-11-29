@@ -35,6 +35,11 @@ function facturaAnteriorComoColumnas({ facturaAnterior }: DocumentoDeVenta) {
   };
 }
 
+/** Cómo entró: a mano o desde una fila de la bandeja de la SAT. */
+function origenComoColumnas({ origen, dteEmitidoId }: DocumentoDeVenta) {
+  return { origen, dteEmitidoId };
+}
+
 /** A quién se le vendió, en sus tres columnas. */
 function receptorComoColumnas({ receptor }: DocumentoDeVenta) {
   return {
@@ -50,7 +55,7 @@ function encabezado(documento: DocumentoDeVenta): FilaNueva {
     empresaId: documento.empresaId,
     tipo: documento.tipo,
     tipoDte: documento.tipoDte,
-    origen: documento.origen,
+    ...origenComoColumnas(documento),
     clienteId: documento.clienteId,
     ...receptorComoColumnas(documento),
     serie: documento.serie,
