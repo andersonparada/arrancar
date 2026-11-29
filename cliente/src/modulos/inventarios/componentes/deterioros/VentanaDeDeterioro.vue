@@ -4,8 +4,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
-import type { EdicionDeDeterioro } from '../../composables/deterioros/edicion-de-deterioro';
+import { ayudaDeCantidadEvaluada, type EdicionDeDeterioro } from '../../composables/deterioros/edicion-de-deterioro';
 
 /** Registro de la estimación de deterioro (o su reversión) de un artículo al cierre de un mes. */
 defineProps<{
@@ -47,11 +46,7 @@ const edicion = defineModel<EdicionDeDeterioro>({ required: true });
         requerido
         tipo="number"
         paso="any"
-        :ayuda="
-          existenciaActual === null
-            ? 'Toda la existencia del artículo en la empresa a esa fecha, en su unidad base.'
-            : `Toda la existencia a esa fecha. A esa fecha hay ${formatearCantidadDeInventario(existenciaActual)} (incluye lo que viaja entre bodegas); corríjala si no es la que contó.`
-        "
+        :ayuda="ayudaDeCantidadEvaluada(existenciaActual)"
         :error="errores.cantidadEvaluada"
       />
       <CampoTexto

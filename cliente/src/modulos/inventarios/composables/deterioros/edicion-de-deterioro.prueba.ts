@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  ayudaDeCantidadEvaluada,
   datosDeDeterioro,
   edicionDeDeterioroNueva,
   erroresDeDeterioro,
@@ -65,5 +67,18 @@ describe('ventana de deterioro', () => {
       valorNetoRealizableUnitario: '3.25',
       motivo: 'Producto dañado',
     });
+  });
+});
+
+describe('ayuda de la cantidad evaluada', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  it('dice que debe coincidir con el kardex y que el conteo distinto va por ajuste', () => {
+    const ayuda = ayudaDeCantidadEvaluada('100');
+    expect(ayuda).toContain('igual a la existencia del kardex');
+    expect(ayuda).toContain('registre primero el ajuste');
+    expect(ayuda).not.toContain('corríjala');
+  });
+  it('sin sugerencia también explica la regla', () => {
+    expect(ayudaDeCantidadEvaluada(null)).toContain('registre primero el ajuste');
   });
 });

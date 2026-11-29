@@ -1,3 +1,4 @@
+import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { DatosDeDeterioro } from '../../servicios/deterioros.api';
 
 /** Lo que muestra cada campo de la ventana mientras se registra un deterioro. */
@@ -69,3 +70,12 @@ export const datosDeDeterioro = (edicion: EdicionDeDeterioro): DatosDeDeterioro 
   valorNetoRealizableUnitario: texto(edicion.valorNetoRealizableUnitario),
   motivo: edicion.motivo.trim(),
 });
+
+/** Ayuda de «Cantidad evaluada»: el servidor exige que coincida con el saldo del kardex a esa fecha. */
+export function ayudaDeCantidadEvaluada(existencia: string | null): string {
+  const regla =
+    'Debe ser igual a la existencia del kardex a esa fecha. Si su conteo difiere, registre primero el ajuste de inventario (faltante o sobrante con su causa) y luego el deterioro.';
+  return existencia === null
+    ? `Toda la existencia del artículo en la empresa a esa fecha, en su unidad base. ${regla}`
+    : `A esa fecha el kardex tiene ${formatearCantidadDeInventario(existencia)} (incluye lo que viaja entre bodegas). ${regla}`;
+}
