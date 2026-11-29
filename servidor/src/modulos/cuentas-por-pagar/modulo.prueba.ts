@@ -44,6 +44,8 @@ describe('módulo de Cuentas por pagar', () => {
       'cuentas-por-pagar.pagos.ligar-notas-de-debito',
       'cuentas-por-pagar.pagos.ligar-cheques-de-apertura',
       'cuentas-por-pagar.pagos.desligar-cheques-de-apertura',
+      'cuentas-por-pagar.cheques-de-apertura-anulados.ver',
+      'cuentas-por-pagar.cheques-de-apertura-anulados.decidir',
       'cuentas-por-pagar.pagos.aplicar-a-apertura',
       'cuentas-por-pagar.retiros.ver',
       'cuentas-por-pagar.retiros.crear',

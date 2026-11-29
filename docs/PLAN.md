@@ -5272,3 +5272,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
   propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
   servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+
+- **2026-11-29, AP-4a (datos de Cuentas por pagar para la bandeja de cheques de apertura anulados).** El usuario respondió
+  P-3, P-4 y P-5 con la opción (b) (anotado en §19 del diseño). Migración `0015_cp_ap_bandeja_de_anulados`: `documentos.origen`
+  suma `cheque_de_apertura_anulado` (sin documento del libro, sin retenciones, no nota de crédito, número libre de 1 a 50, se
+  puede anular); tabla `cheques_de_apertura_anulados` con la decisión (`reconocida` o `descartada` con las cuatro causas, incluida
+  `pagada_antes_del_corte`), `naturaleza` (P-5), `movimiento_de_pago_id` o `modulo_del_pago` + `documento_del_pago_id` (P-3),
+  únicos vigentes por cheque y por pago sustituto, llave del cargo con proveedor, estado `vigente`/`deshecha` y RLS por empresa;
+  permisos `cheques-de-apertura-anulados.ver` (repartido a quien tenía `documentos.ver`) y `.decidir` (a quien tenía
+  `pagos.aplicar-a-apertura`), por rol y por usuario, repetibles. Sin cambios en Bancos. Pruebas: tabla y origen en
+  `cheques-de-apertura-anulados.prueba.ts`; reparto en `pruebas-api/cuentas-por-pagar-migracion-de-permisos-de-bandeja-de-anulados.api.prueba.ts`.
+  Siguen AP-4b (Bancos) y AP-4 (casos de uso de la bandeja).
+
