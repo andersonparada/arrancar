@@ -2,6 +2,20 @@ import type { DatosDeChequeAnuladoEnElEvento } from './cuentas-por-pagar-cheques
 import type { DocumentoParaDestino, TipoDeDocumentoDeCompra } from './libro-de-compras.contratos.js';
 
 /**
+ * De dónde nació un cargo de Cuentas por pagar. `cheque_de_apertura_anulado` nace de la bandeja de cheques de apertura
+ * anulados: no genera partida al autorizar, desautorizar ni anular (la contabiliza la decisión
+ * `cheque_de_apertura_anulado_decidido`, con Haber en la cuenta de su naturaleza), y su pago va contra la cuenta de esa
+ * naturaleza (socio o remuneración, no Proveedores), a la que se llega por `documentoId`. `saldo_inicial` tampoco
+ * genera partida (la carga inicial lo contabiliza).
+ */
+export const ORIGENES_DE_DOCUMENTO_EN_CONTRATO = [
+  'libro_de_compras',
+  'saldo_inicial',
+  'cheque_de_apertura_anulado',
+] as const;
+export type OrigenDeDocumentoEnContrato = (typeof ORIGENES_DE_DOCUMENTO_EN_CONTRATO)[number];
+
+/**
  * Lo que Cuentas por pagar responde a Bancos para el comprobante de egreso de un cheque suyo: el pago y, por documento, lo
  * que se pagó y sus retenciones (con la constancia si ya la tiene). El dinero va en centavos enteros.
  */
@@ -48,13 +62,13 @@ declare module '../eventos/bus-eventos.js' {
      * registrar el documento en Libro de compras). `documentoId` es el de Cuentas por pagar y `documentoDeCompraId` el de
      * Libro de compras (nulo en un saldo inicial); el dinero va en centavos enteros. Con `origen = 'saldo_inicial'`
      * no genera partida: el pasivo de apertura lo contabiliza la carga inicial con la fecha del corte (y la cuenta
-     * puente).
+     * puente). Con `origen = 'cheque_de_apertura_anulado'` tampoco: lo contabiliza la decisión del cheque.
      */
     'cuentas-por-pagar.documento_autorizado': {
       empresaId: string;
       documentoId: string;
       documentoDeCompraId: string | null;
-      origen: 'libro_de_compras' | 'saldo_inicial';
+      origen: OrigenDeDocumentoEnContrato;
       tipo: TipoDeDocumentoDeCompra;
       proveedorId: string;
       totalCentavos: number;
@@ -62,12 +76,12 @@ declare module '../eventos/bus-eventos.js' {
       /** Autorizó quien también lo ingresó o lo completó (con el permiso `autorizar-propios`). */
       autorizacionPropia: boolean;
     };
-    /** Un documento autorizado volvió a «completado» (mientras no tenga pagos): ya no está aprobado para pago. Con `origen = 'saldo_inicial'` no genera partida. */
+    /** Un documento autorizado volvió a «completado» (mientras no tenga pagos): ya no está aprobado para pago. Con `origen` `saldo_inicial` o `cheque_de_apertura_anulado` no genera partida. */
     'cuentas-por-pagar.documento_desautorizado': {
       empresaId: string;
       documentoId: string;
       documentoDeCompraId: string | null;
-      origen: 'libro_de_compras' | 'saldo_inicial';
+      origen: OrigenDeDocumentoEnContrato;
     };
     /**
      * Un documento por pagar quedó anulado. `estabaAutorizado`: ya estaba aprobado para pago. `documentoId` es el de
@@ -77,7 +91,7 @@ declare module '../eventos/bus-eventos.js' {
       empresaId: string;
       documentoId: string;
       documentoDeCompraId: string | null;
-      origen: 'libro_de_compras' | 'saldo_inicial';
+      origen: OrigenDeDocumentoEnContrato;
       estabaAutorizado: boolean;
     };
     /**
@@ -135,7 +149,7 @@ declare module '../eventos/bus-eventos.js' {
       aplicaciones: Array<{
         documentoId: string;
         documentoDeCompraId: string | null;
-        origen: 'libro_de_compras' | 'saldo_inicial';
+        origen: OrigenDeDocumentoEnContrato;
         montoCentavos: number;
         retencionDescontadaCentavos: number;
         tieneActivoFijo: boolean;
@@ -266,7 +280,7 @@ declare module '../eventos/bus-eventos.js' {
 interface AplicacionDelPagoEnElEvento {
   documentoId: string;
   documentoDeCompraId: string | null;
-  origen: 'libro_de_compras' | 'saldo_inicial';
+  origen: OrigenDeDocumentoEnContrato;
   montoCentavos: number;
   retencionDescontadaCentavos: number;
   tieneActivoFijo: boolean;
