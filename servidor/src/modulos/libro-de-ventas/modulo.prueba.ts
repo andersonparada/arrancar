@@ -46,6 +46,8 @@ describe('módulo de Libro de ventas', () => {
       'libro-de-ventas.libro.exportar',
       'libro-de-ventas.libro.emitir',
       'libro-de-ventas.isr-mensual.pagar',
+      'libro-de-ventas.reportes.ver',
+      'libro-de-ventas.reportes.exportar',
     ]);
     expect(permisos.some((permiso) => permiso.soloSuperacceso)).toBe(false);
   });

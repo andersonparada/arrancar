@@ -5377,3 +5377,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   libro» con su texto propio y enlaza al documento. `usarCuadre` borra el resultado al cambiar de mes, descarta
   respuestas viejas y muestra el fallo en vez del mes anterior. Pruebas de dominio, API y cliente. Revisar con el primer
   cliente.
+- **2026-11-29 — LV-6 (Libro de ventas): reportes de §14.1, servidor.** `GET /libro-de-ventas/reportes/<reporte>` y
+  `…/exportar` (permisos nuevos `libro-de-ventas.reportes.ver` y `.exportar`; rango `desde`/`hasta` `AAAA-MM`, hasta 24
+  meses; el corte `AAAA-MM-DD` y el año `AAAA` por omisión son los de hoy). Siete reportes con la misma forma
+  (`DefinicionDeReporte`, como los análisis de compras): `debito-fiscal` (un renglón por mes, también sin ventas; bases por
+  rubro, IVA de facturas, notas de débito y de crédito; el mes cuadra con el resumen del libro),
+  `retenciones-recibidas` (vigentes por cliente, regla y mes de aplicación, con constancia o sin ella),
+  `retenciones-sin-constancia` (por cliente y antigüedad desde `descontada_en`, tramos fijos 30/60/90 días),
+  `ventas-por-cliente`, `ventas-por-concepto` (notas de crédito restando), `ventas-de-activos-fijos` (líneas del concepto
+  de sistema, con si ya llegaron a su destino) y `ventas-del-anio-del-pequeno-contribuyente` (12 meses contra el límite
+  de la instalación, con los avisos del 80 % y el 100 %). Cuentan los mismos documentos que el libro: vigentes, de los
+  reportes de la SAT, sin abonos ni factura especial recibida. El libro del período (primer renglón de §14.1) ya existía
+  (LV-5). Sin migración. La respuesta del número libre tras «no corresponde a la empresa» y el texto «Anulado por el emisor
+  (SAT o talonario)» ya venían de pasos anteriores. Pendiente: pantallas (LV-6c); el IVA por rubro (hoy solo la base por
+  rubro), tramos configurables de la antigüedad y si la factura especial recibida debe verse en ventas por cliente (hoy
+  fuera, como en el libro) los valida `contador-guatemala`; `rango-de-periodos` y `dineroEnTexto` están copiados de
+  Libro de compras (candidatos a `core`).

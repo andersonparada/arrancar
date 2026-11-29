@@ -259,3 +259,14 @@ en la bandeja no se compara. Un archivo subido hasta el vencimiento de la declar
 ## Eventos
 
 Los de la futura Contabilidad (diseño §10.3), en pasos posteriores.
+
+## Reportes (LV-6)
+
+Siete reportes de §14.1 del diseño, en `GET /libro-de-ventas/reportes/<reporte>` (y `/exportar`, un Excel de una hoja),
+con los permisos `reportes.ver` y `reportes.exportar`: `debito-fiscal`, `retenciones-recibidas`,
+`retenciones-sin-constancia`, `ventas-por-cliente`, `ventas-por-concepto`, `ventas-de-activos-fijos` y
+`ventas-del-anio-del-pequeno-contribuyente`. Cada uno es una `DefinicionDeReporte` (aplicación/casos-uso/reportes) que
+declara sus parámetros, cómo se arma, su respuesta y su hoja; los casos de uso `ConsultarReporte` y `ExportarReporte` los
+sirven todos. Cuentan los mismos documentos que el libro (vigentes, de los reportes de la SAT, sin notas de abono ni
+factura especial recibida). Las retenciones sin constancia usan tramos fijos de 30, 60 y 90 días desde que el cliente
+descontó la retención.

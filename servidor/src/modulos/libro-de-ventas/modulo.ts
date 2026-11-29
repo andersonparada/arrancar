@@ -6,6 +6,7 @@ import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { rutasDeDteEmitidosComponidas } from './composicion/dte-emitidos.js';
 import { rutasDeIsrMensualComponidas } from './composicion/isr-mensual.js';
 import { rutasDeLibroComponidas } from './composicion/libro.js';
+import { rutasDeReportesComponidas } from './composicion/reportes.js';
 import { rutasDeRetencionesComponidas } from './composicion/retenciones.js';
 import { rutasDeDatosFiscalesDeClienteComponidas } from './composicion/datos-fiscales-de-cliente.js';
 import { configuracionDeLibroDeVentas } from './configuracion.js';
@@ -66,6 +67,11 @@ export const moduloLibroDeVentas: DefinicionModulo = {
       clave: 'libro-de-ventas.isr-mensual.pagar',
       descripcion: 'Marcar el ISR mensual de un mes como pagado y anular esa marca',
     },
+    { clave: 'libro-de-ventas.reportes.ver', descripcion: 'Ver los reportes de ventas y retenciones recibidas' },
+    {
+      clave: 'libro-de-ventas.reportes.exportar',
+      descripcion: 'Exportar a Excel los reportes de ventas y retenciones recibidas',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeLibroDeVentas,
@@ -78,6 +84,7 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     rutasDeLibroComponidas(),
     rutasDeCuadreComponidas(),
     rutasDeIsrMensualComponidas(),
+    rutasDeReportesComponidas(),
     // generador: rutas
   ]),
 };
