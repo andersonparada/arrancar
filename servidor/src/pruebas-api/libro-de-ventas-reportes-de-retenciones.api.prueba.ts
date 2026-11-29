@@ -95,7 +95,11 @@ describe('retenciones recibidas', () => {
       nombreDeLaRegla: 'IVA otro agente',
       cliente: 'Distribuidora Quiroa',
     });
-    expect(total).toMatchObject({ monto: '720.00', conConstancia: '180.00', sinConstancia: '540.00' });
+    expect(total.monto).toBe('720.00');
+    expect(total.grupos.iva).toEqual({ conConstancia: '180.00', sinConstancia: '540.00', total: '720.00' });
+    const vacio = { conConstancia: '0.00', sinConstancia: '0.00', total: '0.00' };
+    expect(total.grupos.isr).toEqual(vacio);
+    expect(total.grupos.facturaEspecial).toEqual(vacio);
   });
 
   it('una retención anulada ya no aparece', async () => {
