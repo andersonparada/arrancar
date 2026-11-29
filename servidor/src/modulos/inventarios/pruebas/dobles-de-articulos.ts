@@ -1,5 +1,4 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
-import type { Correlativos, NumeroAsignado } from '../../core/compartido/aplicacion/correlativos.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { ArticuloDto } from '../aplicacion/dto/articulo.dto.js';
 import type { ConversionDto, SolicitudDeConversiones } from '../aplicacion/dto/conversion.dto.js';
@@ -104,15 +103,8 @@ export class LotesEnMemoria implements AlmacenDeLotes {
   }
 }
 
-/** Un correlativo que cuenta desde 1. */
-export class CorrelativosEnMemoria implements Correlativos {
-  private numero = 0;
-
-  async siguiente(): Promise<NumeroAsignado> {
-    this.numero += 1;
-    return { numero: this.numero, anio: 0 };
-  }
-}
+/** Un correlativo que cuenta desde 1 (el doble compartido, con una sola clave en uso). */
+export { CorrelativosEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
 
 export const relojDePrueba: Reloj = { hoy: async () => '2026-11-18' };
 

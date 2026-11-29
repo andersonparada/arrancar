@@ -267,6 +267,13 @@
       "when": 1795473907388,
       "tag": "0037_unicos_de_empresas_y_archivos",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795985296972,
+      "tag": "0038_correlativos_nunca_baja",
+      "breakpoints": true
     }
   ]
 }

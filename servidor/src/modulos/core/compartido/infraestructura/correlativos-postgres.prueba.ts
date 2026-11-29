@@ -13,8 +13,10 @@ import { usuarios } from '../../identidad/infraestructura/persistencia/usuarios.
 import { definicionesModulos } from '../../../indice.js';
 import type { ContextoEmpresa } from '../aplicacion/contexto-empresa.js';
 import type { PoliticaDeReinicioAnual } from '../aplicacion/correlativos.js';
+import { CorrelativoNoPuedeBajar, NumeroDeCorrelativoFueraDeRango } from '../dominio/numero-de-correlativo.js';
 import { CorrelativosPostgres } from './correlativos-postgres.js';
-import { UnidadDeTrabajoPostgres } from './unidad-de-trabajo-postgres.js';
+import { sql } from 'drizzle-orm';
+import { transaccionEnCurso, UnidadDeTrabajoPostgres } from './unidad-de-trabajo-postgres.js';
 import { bdPropietario } from '../../base-datos/sembrado-de-prueba.soporte.js';
 
 const CLAVE = 'bancos.notas_de_credito';
@@ -136,5 +138,74 @@ describe('correlativos en PostgreSQL', () => {
 
   it('pedir un número fuera de una unidad de trabajo falla', async () => {
     await expect(sinReinicio.siguiente(CLAVE, '2026-03-01')).rejects.toThrow(/unidad de trabajo/);
+  });
+
+  it('proximo lee sin consumir ni bloquear (1 si no hay fila)', async () => {
+    const dentro = (clave: string) =>
+      unidadDeTrabajo.ejecutar(empresaB, () => sinReinicio.proximo(clave, '2026-03-01'));
+
+    expect(await dentro('ventas.sin_uso')).toEqual({ numero: 1, anio: 0 });
+    expect(await dentro('ventas.sin_uso')).toEqual({ numero: 1, anio: 0 });
+    expect((await numeroDe(empresaB, { clave: 'ventas.sin_uso' })).numero).toBe(1);
+    expect(await dentro('ventas.sin_uso')).toEqual({ numero: 2, anio: 0 });
+  });
+
+  it('fijarProximo crea la fila, solo sube y respeta el rango', async () => {
+    const clave = 'ventas.fijadas';
+    const fijar = (numero: number, correlativos = sinReinicio) =>
+      unidadDeTrabajo.ejecutar(empresaA, () => correlativos.fijarProximo(clave, '2026-03-01', numero));
+
+    await fijar(500);
+    await fijar(500);
+    await fijar(600);
+
+    expect((await numeroDe(empresaA, { clave })).numero).toBe(600);
+    await expect(fijar(10)).rejects.toThrow(CorrelativoNoPuedeBajar);
+    await expect(fijar(0)).rejects.toThrow(NumeroDeCorrelativoFueraDeRango);
+    await expect(fijar(10_000_000)).rejects.toThrow(NumeroDeCorrelativoFueraDeRango);
+    expect((await numeroDe(empresaA, { clave })).numero).toBe(601);
+  });
+
+  it('con reinicio anual, fijarProximo afecta solo el año de la fecha', async () => {
+    const clave = 'ventas.fijadas_por_anio';
+    await unidadDeTrabajo.ejecutar(empresaA, () => conReinicio.fijarProximo(clave, '2026-03-01', 300));
+
+    const del2026 = await numeroDe(empresaA, { clave, fecha: '2026-08-01', correlativos: conReinicio });
+    const del2027 = await numeroDe(empresaA, { clave, fecha: '2027-01-01', correlativos: conReinicio });
+
+    expect(del2026).toEqual({ numero: 300, anio: 2026 });
+    expect(del2027).toEqual({ numero: 1, anio: 2027 });
+  });
+});
+
+describe('protecciones de core.correlativos para arrancar_app', () => {
+  const comoApp = (consulta: string) =>
+    unidadDeTrabajo.ejecutar(empresaA, (): Promise<unknown> => transaccionEnCurso().execute(sql.raw(consulta)));
+
+  it('no puede borrar filas', async () => {
+    await numeroDe(empresaA, { clave: 'ventas.protegidas' });
+
+    await expect(comoApp(`delete from core.correlativos where clave = 'ventas.protegidas'`)).rejects.toThrow();
+  });
+
+  it('no puede cambiar otras columnas que siguiente', async () => {
+    await expect(
+      comoApp(`update core.correlativos set clave = 'otra' where clave = 'ventas.protegidas'`),
+    ).rejects.toThrow();
+  });
+
+  it('el disparador rechaza bajar siguiente, con SQLSTATE AR001', async () => {
+    await numeroDe(empresaA, { clave: 'ventas.protegidas' });
+    await numeroDe(empresaA, { clave: 'ventas.protegidas' });
+
+    const error = await comoApp(`update core.correlativos set siguiente = 1 where clave = 'ventas.protegidas'`).catch(
+      (e: unknown) => e,
+    );
+
+    expect((error as { cause: { code: string } }).cause.code).toBe('AR001');
+  });
+
+  it('sí puede subir siguiente', async () => {
+    await comoApp(`update core.correlativos set siguiente = siguiente + 5 where clave = 'ventas.protegidas'`);
   });
 });

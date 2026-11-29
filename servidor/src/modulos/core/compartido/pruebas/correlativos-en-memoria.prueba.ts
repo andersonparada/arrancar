@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CorrelativoNoPuedeBajar, NumeroDeCorrelativoFueraDeRango } from '../dominio/numero-de-correlativo.js';
 import { CorrelativosEnMemoria } from './dobles-compartidos.js';
 
 describe('correlativos en memoria', () => {
@@ -45,5 +46,45 @@ describe('correlativos en memoria', () => {
 
     expect(del2027).toEqual({ numero: 1, anio: 2027 });
     expect(otraDel2026).toEqual({ numero: 2, anio: 2026 });
+  });
+
+  it('proximo no consume y vale 1 si no hay fila', async () => {
+    const correlativos = new CorrelativosEnMemoria();
+
+    expect(await correlativos.proximo('ventas.facturas', '2026-01-10')).toEqual({ numero: 1, anio: 0 });
+    await correlativos.siguiente('ventas.facturas', '2026-01-10');
+    expect(await correlativos.proximo('ventas.facturas', '2026-01-10')).toEqual({ numero: 2, anio: 0 });
+    expect(await correlativos.proximo('ventas.facturas', '2026-01-10')).toEqual({ numero: 2, anio: 0 });
+  });
+
+  it('fijarProximo hace que siguiente entregue ese número y solo sube', async () => {
+    const correlativos = new CorrelativosEnMemoria();
+
+    await correlativos.fijarProximo('ventas.facturas', '2026-01-10', 500);
+    await correlativos.fijarProximo('ventas.facturas', '2026-01-10', 500);
+
+    expect((await correlativos.siguiente('ventas.facturas', '2026-01-10')).numero).toBe(500);
+    await expect(correlativos.fijarProximo('ventas.facturas', '2026-01-10', 10)).rejects.toThrow(
+      CorrelativoNoPuedeBajar,
+    );
+  });
+
+  it('fijarProximo exige un entero de 1 a 9 999 999', async () => {
+    const correlativos = new CorrelativosEnMemoria();
+
+    for (const invalido of [0, -1, 1.5, 10_000_000]) {
+      await expect(correlativos.fijarProximo('ventas.facturas', '2026-01-10', invalido)).rejects.toThrow(
+        NumeroDeCorrelativoFueraDeRango,
+      );
+    }
+  });
+
+  it('con reinicio anual, fijarProximo afecta solo el año de la fecha', async () => {
+    const correlativos = new CorrelativosEnMemoria(true);
+
+    await correlativos.fijarProximo('ventas.facturas', '2026-05-01', 300);
+
+    expect(await correlativos.proximo('ventas.facturas', '2026-06-01')).toEqual({ numero: 300, anio: 2026 });
+    expect(await correlativos.proximo('ventas.facturas', '2027-01-01')).toEqual({ numero: 1, anio: 2027 });
   });
 });

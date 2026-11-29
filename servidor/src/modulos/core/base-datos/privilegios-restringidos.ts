@@ -71,7 +71,7 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
   'core.tipos_de_cambio': { sin: ['update', 'delete'] },
   'core.consultas_al_banguat': { sin: ['update', 'delete'] },
   'core.archivos': null,
-  'core.correlativos': null,
+  'core.correlativos': { sin: ['delete'], actualizarSolo: ['siguiente'] },
   'core.servidor_de_correo': null,
   'core.correos_salientes': null,
   'core.destinatarios_de_correos': null,

@@ -8,6 +8,7 @@ import type { PublicadorEventos } from '../aplicacion/publicador-eventos.js';
 import type { Reloj } from '../aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../aplicacion/unidad-de-trabajo.js';
 import type { EventoDominio } from '../dominio/evento-dominio.js';
+import { CorrelativoNoPuedeBajar, exigirNumeroDeCorrelativoEnRango } from '../dominio/numero-de-correlativo.js';
 import { ConsultaFueraDeUnidadDeTrabajo, EmpresaNoEsNueva } from '../infraestructura/unidad-de-trabajo-postgres.js';
 
 /** Ejecuta el trabajo tal cual y recuerda con qué contexto se pidió, para comprobarlo en las pruebas. */
@@ -76,11 +77,22 @@ export class CorrelativosEnMemoria implements Correlativos {
   constructor(private readonly reiniciaCadaAnio = false) {}
 
   async siguiente(clave: string, fecha: string): Promise<NumeroAsignado> {
-    const anio = this.reiniciaCadaAnio ? Number(fecha.slice(0, 4)) : 0;
-    const llave = `${clave}|${anio}`;
-    const numero = (this.contadores.get(llave) ?? 0) + 1;
-    this.contadores.set(llave, numero);
+    const { numero, anio } = await this.proximo(clave, fecha);
+    this.contadores.set(`${clave}|${anio}`, numero);
     return { numero, anio };
+  }
+
+  async proximo(clave: string, fecha: string): Promise<NumeroAsignado> {
+    const anio = this.reiniciaCadaAnio ? Number(fecha.slice(0, 4)) : 0;
+    return { numero: (this.contadores.get(`${clave}|${anio}`) ?? 0) + 1, anio };
+  }
+
+  /** Imita las reglas de la base: rango de 1 a 9 999 999 y solo hacia arriba. */
+  async fijarProximo(clave: string, fecha: string, numero: number): Promise<void> {
+    exigirNumeroDeCorrelativoEnRango(numero);
+    const { numero: actual, anio } = await this.proximo(clave, fecha);
+    if (numero < actual) throw new CorrelativoNoPuedeBajar(actual, numero);
+    this.contadores.set(`${clave}|${anio}`, numero - 1);
   }
 }
 
