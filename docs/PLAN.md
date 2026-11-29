@@ -5313,3 +5313,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   texto además del color. Por revisar: rango de fechas (90 días por omisión), tarjetas con tipo usado, vigente, diferencia en quetzales
   y motivo en palabras; no corrige nada y enlaza a la operación. Lógica pura con pruebas (`filtros-del-diferencial`,
   `etiquetas-del-diferencial`, `filtros-por-revisar`, `etiquetas-por-revisar`, `cargador-de-consulta`).
+  Corrección: la diferencia de «por revisar» sale con signo neutro («+Q 50.00 más en quetzales», sin color de ganancia o pérdida, porque
+  depende de si la operación es activo o pasivo); el diferencial muestra por naturaleza realizado, no realizado, reversión (método C),
+  ganancias, pérdidas y resultado. Pendiente: el Excel del diferencial no trae los totales por naturaleza (servidor).

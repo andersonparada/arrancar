@@ -15,3 +15,13 @@ export function resumenDeLaLista(cantidad: number): string {
   const texto = cantidad === 1 ? '1 operación' : `${cantidad} operaciones`;
   return `${texto} con el tipo de cambio por revisar. Ábralas una por una: aquí no se corrige nada.`;
 }
+
+/**
+ * La diferencia en quetzales con signo neutro: no es ganancia ni pérdida, porque su sentido depende de si la
+ * operación es un activo o un pasivo («más» o «menos» quetzales que lo guardado).
+ */
+export function textoDeLaDiferencia(centavos: number, monto: (valor: number) => string): string {
+  if (centavos === 0) return 'Sin diferencia en quetzales';
+  const cifra = monto(Math.abs(centavos) / 100);
+  return centavos > 0 ? `+${cifra} más en quetzales` : `−${cifra} menos en quetzales`;
+}

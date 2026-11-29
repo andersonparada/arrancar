@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { motivosDe, resumenDeLaLista } from './etiquetas-por-revisar';
+import { motivosDe, resumenDeLaLista, textoDeLaDiferencia } from './etiquetas-por-revisar';
 
 describe('motivosDe', () => {
   it('redacta cada motivo', () => {
@@ -17,5 +17,18 @@ describe('resumenDeLaLista', () => {
   it('cuenta en singular y en plural', () => {
     expect(resumenDeLaLista(1)).toMatch(/^1 operación con/);
     expect(resumenDeLaLista(4)).toMatch(/^4 operaciones con/);
+  });
+});
+
+describe('textoDeLaDiferencia', () => {
+  const monto = (valor: number): string => `Q ${valor.toFixed(2)}`;
+  it('no habla de ganancia ni de pérdida', () => {
+    const texto = textoDeLaDiferencia(5000, monto);
+    expect(texto).toBe('+Q 50.00 más en quetzales');
+    expect(texto).not.toMatch(/ganancia|pérdida/);
+  });
+  it('dice menos si baja y sin diferencia si es cero', () => {
+    expect(textoDeLaDiferencia(-5000, monto)).toBe('−Q 50.00 menos en quetzales');
+    expect(textoDeLaDiferencia(0, monto)).toBe('Sin diferencia en quetzales');
   });
 });

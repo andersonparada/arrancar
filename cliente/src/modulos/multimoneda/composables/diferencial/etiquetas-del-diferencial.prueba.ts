@@ -65,3 +65,13 @@ describe('tratosDeLaFila', () => {
     expect(tratosDeLaFila(fila)).toEqual(['No realizado: Pérdida deducible.']);
   });
 });
+
+describe('cifrasDelReporte por naturaleza', () => {
+  it('separa realizado y pérdida no realizada de las cuentas por pagar', () => {
+    const cxp = { ...totales, realizadoCentavos: 30000, noRealizadoCentavos: -80000, resultadoCentavos: -50000 };
+    const cifras = cifrasDelReporte(cxp, false, monto);
+    expect(cifras.find((c) => c.etiqueta === 'Realizado')?.valor).toBe('Q 300.00');
+    expect(cifras.find((c) => c.etiqueta === 'No realizado')?.valor).toBe('Q -800.00');
+    expect(cifras.at(-1)?.valor).toBe('Q -500.00');
+  });
+});

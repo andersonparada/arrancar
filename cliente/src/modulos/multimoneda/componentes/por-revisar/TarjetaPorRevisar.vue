@@ -2,9 +2,8 @@
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha, formatearMonto, formatearTipoDeCambio } from '@/modulos/core/utilidades/formato';
 import { deCentavos } from '../../composables/diferencial/etiquetas-del-diferencial';
-import { motivosDe } from '../../composables/por-revisar/etiquetas-por-revisar';
+import { motivosDe, textoDeLaDiferencia } from '../../composables/por-revisar/etiquetas-por-revisar';
 import type { OperacionPorRevisar } from '../../servicios/diferencial.api';
-import MontoConSigno from '../diferencial/MontoConSigno.vue';
 
 /** Una operación con el tipo de cambio por revisar: lo guardado, lo vigente hoy y lo que cambiaría en quetzales. */
 defineProps<{ operacion: OperacionPorRevisar }>();
@@ -47,8 +46,8 @@ defineProps<{ operacion: OperacionPorRevisar }>();
       </div>
       <div>
         <dt class="text-tierra-600 dark:text-tierra-300">Diferencia en quetzales</dt>
-        <dd v-if="operacion.diferenciaEnQuetzalesCentavos !== null">
-          <MontoConSigno :centavos="operacion.diferenciaEnQuetzalesCentavos" />
+        <dd v-if="operacion.diferenciaEnQuetzalesCentavos !== null" class="tabular-nums">
+          {{ textoDeLaDiferencia(operacion.diferenciaEnQuetzalesCentavos, formatearMonto) }}
         </dd>
         <dd v-else>—</dd>
       </div>
