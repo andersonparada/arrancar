@@ -1,7 +1,14 @@
 import { ordenarKardex } from './orden.js';
 import { recalcularPeps, saldoDeCapas } from './peps.js';
 import { recalcularPromedio } from './promedio.js';
-import type { Capa, EstadoDePromedio, MetodoDeCosteo, MovimientoDeCosto, ResultadoDeMovimiento } from './tipos.js';
+import type {
+  Capa,
+  EstadoDePromedio,
+  Factor,
+  MetodoDeCosteo,
+  MovimientoDeCosto,
+  ResultadoDeMovimiento,
+} from './tipos.js';
 
 /** El método que rige desde un día (un cambio autorizado por la SAT rige desde un 1 de enero, V-1). */
 export interface TramoDeMetodo {
@@ -46,6 +53,8 @@ class RecorredorPorTramos {
   private readonly terminadas: Capa[] = [];
   private readonly entradasVistas: MovimientoDeCosto[] = [];
   private huboPeps = false;
+  /** Entradas anteriores a una apertura PEPS y la capa de apertura que las representa. */
+  private readonly aperturaDe = new Map<string, string>();
 
   recorrer(tramos: readonly TramoDeMetodo[], movimientos: readonly MovimientoDeCosto[]): RecorridoPorTramos {
     const grupos = tramos.map(() => [] as MovimientoDeCosto[]);
@@ -56,7 +65,9 @@ class RecorredorPorTramos {
 
   private correrTramo(metodo: MetodoDeCosteo, movimientos: MovimientoDeCosto[], hayCambio: boolean): void {
     const apertura = hayCambio ? this.pasarA(metodo) : null;
-    const propios = apertura ? movimientos.map((m) => this.apuntarALaApertura(m, apertura)) : movimientos;
+    const propios = apertura
+      ? movimientos.map((m) => this.apuntarALaApertura(m, apertura))
+      : this.conAliasDePeps(metodo, movimientos);
     if (metodo === 'peps') this.correrPeps(propios);
     else this.correrPromedio(propios);
     this.entradasVistas.push(...movimientos.filter((m) => m.tipo === 'entrada'));
@@ -65,7 +76,7 @@ class RecorredorPorTramos {
   /** Convierte la existencia al método nuevo; devuelve la capa de apertura si hubo (promedio a PEPS). */
   private pasarA(metodo: MetodoDeCosteo): Capa | null {
     if (metodo === 'promedio_ponderado') {
-      this.promedio = saldoDeCapas(this.vivas);
+      this.promedio = { ...saldoDeCapas(this.vivas), factores: this.factoresDeLasCapas() };
       this.terminadas.push(...this.vivas.map(quedaEnCero));
       this.vivas = [];
       return null;
@@ -85,6 +96,19 @@ class RecorredorPorTramos {
     return apertura;
   }
 
+  /** Factor de cada capa viva: lo que le queda entre lo que entró (0 si se agotó); se suma a los que ya se llevaban. */
+  private factoresDeLasCapas(): Map<string, Factor> {
+    const factores = new Map(this.promedio.factores ?? []);
+    for (const c of this.vivas) factores.set(c.id, { numerador: c.cantidadRestante, denominador: c.cantidadInicial });
+    return factores;
+  }
+
+  /** En promedio, lo que apuntaba a una entrada anterior a una apertura PEPS sigue apuntando a esa apertura. */
+  private conAliasDePeps(metodo: MetodoDeCosteo, movimientos: MovimientoDeCosto[]): MovimientoDeCosto[] {
+    if (metodo === 'peps' || this.aperturaDe.size === 0) return movimientos;
+    return movimientos.map((m) => this.redirigir(m, (id) => this.aperturaDe.get(id) ?? id));
+  }
+
   private ultimaEntradaSinCapa(): MovimientoDeCosto {
     const usadas = new Set(this.terminadas.map((c) => c.id));
     const entrada = [...this.entradasVistas].reverse().find((m) => !usadas.has(m.id));
@@ -94,7 +118,11 @@ class RecorredorPorTramos {
 
   private apuntarALaApertura(m: MovimientoDeCosto, apertura: Capa): MovimientoDeCosto {
     const anteriores = new Set(this.entradasVistas.map((e) => e.id));
-    const destino = (id: string): string => (anteriores.has(id) ? apertura.id : id);
+    for (const id of anteriores) this.aperturaDe.set(id, apertura.id);
+    return this.redirigir(m, (id) => (anteriores.has(id) ? apertura.id : id));
+  }
+
+  private redirigir(m: MovimientoDeCosto, destino: (id: string) => string): MovimientoDeCosto {
     return {
       ...m,
       ...(m.capaId ? { capaId: destino(m.capaId) } : {}),

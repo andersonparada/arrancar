@@ -68,6 +68,8 @@ export class KardexEnMemoria
   private secuencia = 0;
 
   // AlmacenDelKardex
+  readonly bloquearTodoElKardex = async (): Promise<void> => void this.orden.push('bloquear_todo');
+
   async bloquear(articuloIds: readonly string[]): Promise<void> {
     this.orden.push('bloquear');
     this.bloqueos.push([...new Set(articuloIds)].sort());

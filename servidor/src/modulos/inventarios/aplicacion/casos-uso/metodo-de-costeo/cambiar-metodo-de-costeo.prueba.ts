@@ -142,4 +142,14 @@ describe('CambiarMetodoDeCosteo', () => {
     expect(anterior.costoTotal).toBe('20.00');
     expect((await e.kardex.documento(consumo.id)).costoTotal).toBe('450.00');
   });
+
+  it('toma el candado de todo el kardex antes que el de los artículos (así no se cuela un registro en curso)', async () => {
+    await registrarConsumoConPromedio();
+    e.kardex.orden.length = 0;
+
+    await cambiar({ autorizacionSatFecha: '2025-03-10' });
+
+    expect(e.kardex.orden[0]).toBe('bloquear_todo');
+    expect(e.kardex.orden.indexOf('bloquear_todo')).toBeLessThan(e.kardex.orden.indexOf('bloquear'));
+  });
 });

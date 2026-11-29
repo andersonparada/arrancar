@@ -5406,3 +5406,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   poder ser nulo). Pantalla: «Cambiar método» en Política de costeo, con «Rige desde el 1 de enero de AAAA». Pendientes: el archivo
   adjunto de la autorización (la tabla aún no tiene la columna) y los repartos de costo con entrada anterior al cambio en un
   tramo de promedio posterior a PEPS (fallan con `factor_inicial_faltante`).
+- **2026-11-29 — INV-12, correcciones del cambio de método.** (1) Al pasar de PEPS a promedio el motor siembra el factor de cada capa viva
+  (`restante/inicial`, 0 si se agotó) y lo conserva si vuelve a PEPS y otra vez a promedio (lo anterior a una apertura apunta a ella):
+  el flete o DAI de una recepción anterior al cambio ya no falla con `factor_inicial_faltante` (se cierra el pendiente anterior).
+  (2) El cambio de método toma primero el candado del kardex entero (`AlmacenDelKardex.bloquearTodoElKardex`, el del cierre en
+  modo exclusivo; quien registra lo toma compartido en `bloquear`) y luego el de la política: ningún registro en curso puede costear
+  con el método viejo un artículo que el cambio no vio. Pendiente: el «cuadre de capas» de las pruebas de API no entiende que tras
+  pasar a promedio las capas quedan en cero por diseño.

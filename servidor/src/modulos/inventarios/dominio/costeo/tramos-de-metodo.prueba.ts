@@ -110,4 +110,39 @@ describe('recorrer el kardex con un cambio de método (§3.3)', () => {
     );
     expect(capas!.map((c) => c.id)).toEqual(['e3']);
   });
+
+  it('PEPS a promedio: un reparto posterior a una entrada anterior al cambio usa el factor de su capa', () => {
+    const reparto = mov({
+      id: 'r1',
+      tipo: 'valor',
+      cantidad: 0n,
+      fecha: '2026-02-03',
+      secuencia: 5,
+      reparto: { entradaId: 'e1', parte: 1_000n },
+    });
+    const movimientos = [e1, e2, salida('s1', 40, { fecha: '2026-01-20', secuencia: 3 }), reparto];
+    const { resultados } = recalcularPorTramos(movimientos, PEPS_Y_LUEGO_PROMEDIO);
+    const r = resultados.find((x) => x.id === 'r1')!;
+    // e1 conserva 60 de 100 lb: absorbe 600 de los 1,000 y el resto va a resultados.
+    expect(r.costo).toBe(600n);
+    expect(r.aResultados).toBe(400n);
+  });
+
+  it('promedio, PEPS y promedio: un reparto a una entrada anterior a la apertura no pierde su factor', () => {
+    const tramos: TramoDeMetodo[] = [
+      { desde: '2000-01-01', metodo: 'promedio_ponderado' },
+      { desde: '2026-02-01', metodo: 'peps' },
+      { desde: '2026-03-01', metodo: 'promedio_ponderado' },
+    ];
+    const reparto = mov({
+      id: 'r1',
+      tipo: 'valor',
+      cantidad: 0n,
+      fecha: '2026-03-05',
+      secuencia: 9,
+      reparto: { entradaId: 'e1', parte: 1_000n },
+    });
+    const movimientos = [e1, e2, salida('s1', 50, { fecha: '2026-02-10', secuencia: 5 }), reparto];
+    expect(() => recalcularPorTramos(movimientos, tramos)).not.toThrow();
+  });
 });

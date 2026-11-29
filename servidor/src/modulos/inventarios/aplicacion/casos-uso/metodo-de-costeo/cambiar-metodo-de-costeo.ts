@@ -85,7 +85,10 @@ export class CambiarMetodoDeCosteo {
   }
 
   private async cambiar(operador: Operador, cambio: CambioDeMetodo): Promise<ResultadoDelCambio> {
-    const { metodos } = this.dependencias;
+    const { almacen, metodos } = this.dependencias;
+    // Primero el kardex entero (el mismo orden que quien registra: cierre, artículos, política): ningún registro
+    // en curso puede costear con el método viejo un artículo que este cambio no vio.
+    await almacen.bloquearTodoElKardex();
     await metodos.bloquearPolitica();
     const anterior = exigirCambioPosible(await metodos.listar(), cambio);
     const articulos = await this.articulosPorRecalcular(cambio.desde);

@@ -10,6 +10,7 @@ import type {
   NuevoMovimiento,
   NuevoRecalculo,
 } from '../../aplicacion/puertos/almacen-del-kardex.js';
+import { CLAVE_DEL_CANDADO_DEL_CIERRE } from './repositorio-de-cierres.drizzle.js';
 import { enTandas } from './en-tandas.js';
 import { reemplazarCapasDelArticulo } from './capas-del-kardex.js';
 import { aMovimientoDelKardex, columnasConReparto } from './movimiento-del-kardex.mapeador.js';
@@ -47,6 +48,10 @@ const filaNueva = (m: NuevoMovimiento) => ({
  */
 export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
   /** Candado compartido del cierre y luego uno por artículo, ordenados por id (R-5). */
+  async bloquearTodoElKardex(): Promise<void> {
+    await transaccionEnCurso().execute(sql`select pg_advisory_xact_lock(${CLAVE_DEL_CANDADO_DEL_CIERRE})`);
+  }
+
   async bloquear(articuloIds: readonly string[]): Promise<void> {
     const transaccion = transaccionEnCurso();
     await transaccion.execute(
