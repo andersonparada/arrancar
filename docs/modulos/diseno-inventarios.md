@@ -1273,7 +1273,7 @@ texto.
 | **INV-12** | Deterioro a VNR | backend |
 | INV-12c | Deterioro | frontend |
 | **INV-13** | Reportes de §13 y autorizaciones del libro; correspondencia tipo → clase de la SAT y «mercadería en tránsito» desde la bandeja (el reporte semestral, cuando se tenga la plantilla, INV-P8 e INV-P14) | backend — **hecho** (2026-11-29, migraciones `0020_inv13_autorizaciones_del_libro` y `0021_inv13_folios_sin_traslape`; el semestral sale con columnas provisionales hasta ver la plantilla: ver la bitácora de `PLAN.md`) |
-| INV-13c | Pantallas de reportes | frontend |
+| INV-13c | Pantallas de reportes | frontend — **hecho** (2026-11-29; ver la bitácora de `PLAN.md`) |
 | **INV-14** | Cambio de método con autorización de la SAT: `desde` calculado (1 de enero del año siguiente), autorización tarde con recálculo o con la lista de meses por reabrir (V-1); sin ajuste de valor (P-1 = a: lo hace el contador en Contabilidad) | backend y frontend — **hecho** (2026-11-25; falta el archivo adjunto de la autorización) |
 | **INV-AF** | Órdenes con Activos fijos (§4.3); cambio del `check` de `activos_fijos.costos.origen`; texto «Obra o uso propio (activo en construcción)» | backend (después de AF-3) |
 | **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (la atiende Activos fijos) y el aviso del umbral en la recepción, la entrada manual y el saldo inicial; ayuda fija en el artículo de tipo `repuestos` | backend + frontend |

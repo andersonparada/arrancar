@@ -96,6 +96,13 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Deterioro',
     descripcion: 'Estimación al cierre de lo que los artículos valen menos de lo que costaron, y su reversión.',
   },
+
+  autorizacionesDelLibro: {
+    titulo: 'Autorizaciones del libro',
+    descripcion: 'Las autorizaciones del libro de la empresa.',
+    nuevo: 'Nueva autorización del libro',
+    editar: 'Editar autorización del libro',
+  },
   // generador: ventanas
 } as const;
 

@@ -5555,3 +5555,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   calcula el servidor y se informan al guardar con la estimación vigente) y «Anular» con motivo. Sin `costos.ver` no se
   muestran montos ni VNR; sin alcance total, tampoco la cantidad. No se ofrece escribir el monto a mano (el servidor lo
   admite): queda para cuando el contador lo pida.
+
+- **2026-11-29 — INV-13c (Inventarios, cliente): pantallas de reportes.** Una sola página (`ReporteDeInventarios`, ruta
+  `/inventarios/reportes/:ruta`) arma los nueve reportes de §13 desde `DEFINICIONES_DE_REPORTES` (filtros de cada uno, validación y
+  consulta, con pruebas) y el `ReporteDto` del servidor: filtros con «Ver reporte» (Enter), errores que dicen cómo corregir, aviso del
+  servidor si el reporte no se puede armar (alcance), tabla en pantallas anchas y tarjetas en el celular, avisos y encabezado, firmas e
+  impresión con empresa y NIT (`EncabezadoDeImpresion`), y Excel con los filtros del reporte a la vista (`reportes.exportar`; la sección
+  Reportes imprime y exporta, no importa). El kardex pide artículo (acepta `?articuloId=`), y sin alcance total elige una bodega suya
+  (no ofrece «Toda la empresa»); los selectores van por nombre y un catálogo sin permiso de ver no ofrece su filtro. Se agregó el
+  catálogo «Autorizaciones del libro» (generado, sin Excel, en Administración). Pendientes: el kardex de quien no puede listar bodegas
+  no tiene qué elegir (la pantalla de Existencias sí lo resuelve con las existencias del artículo); las columnas del semestral siguen
+  esperando la plantilla de la SAT (revisar con el primer cliente).

@@ -1,10 +1,12 @@
-import { ArrowLeftRight, Calculator, PackageCheck, PackageSearch, Scale, Truck, Warehouse } from 'lucide-vue-next';
+import { ArrowLeftRight, PackageCheck, PackageSearch, Scale, Truck, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { RUTAS_DE_TRASLADOS } from './rutas-de-traslados';
 
 import { entradasDeCierres, rutasDeCierres } from './cierres-del-modulo';
 import { NOMBRE_INVENTARIOS } from './textos';
 import { ENTRADA_DE_SALDOS_INICIALES, RUTA_DE_SALDOS_INICIALES } from './rutas-de-saldos-iniciales';
+import { ENTRADAS_DE_ADMINISTRACION, RUTAS_DE_ADMINISTRACION } from './administracion-del-modulo';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { Ruler } from 'lucide-vue-next';
 import { VENTANAS_INVENTARIOS } from './textos';
 import { rutasDeAjustes } from './rutas-de-ajustes';
@@ -127,12 +129,6 @@ export const moduloInventarios: DefinicionModuloCliente = {
       meta: { permiso: 'inventarios.existencias.ver', titulo: VENTANAS_INVENTARIOS.movimientos.titulo },
     },
     {
-      path: '/inventarios/politica-de-costeo',
-      name: 'inventarios.politica-de-costeo',
-      component: () => import('./paginas/PoliticaDeCosteo.vue'),
-      meta: { permiso: 'inventarios.metodo-de-costeo.ver', titulo: VENTANAS_INVENTARIOS.politicaDeCosteo.titulo },
-    },
-    {
       path: '/inventarios/por-recibir',
       name: 'inventarios.por-recibir',
       component: () => import('./paginas/PorRecibir.vue'),
@@ -148,6 +144,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
     ...rutasDeConteos,
 
     ...rutasDeDeterioros,
+    ...RUTAS_DE_ADMINISTRACION,
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -205,14 +203,6 @@ export const moduloInventarios: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'inventarios.ajustes.ver',
         },
-        {
-          titulo: VENTANAS_INVENTARIOS.politicaDeCosteo.titulo,
-          ruta: '/inventarios/politica-de-costeo',
-          icono: Calculator,
-          seccion: 'administracion',
-          permiso: 'inventarios.metodo-de-costeo.ver',
-        },
-        {
           titulo: VENTANAS_INVENTARIOS.porRecibir.titulo,
           ruta: '/inventarios/por-recibir',
           icono: PackageCheck,
@@ -234,6 +224,8 @@ export const moduloInventarios: DefinicionModuloCliente = {
         entradaDeMenuDeConteos,
 
         ...entradasDeMenuDeDeterioros,
+        ...ENTRADAS_DE_ADMINISTRACION,
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },
