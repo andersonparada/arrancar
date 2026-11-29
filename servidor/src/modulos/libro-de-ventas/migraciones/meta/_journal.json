@@ -36,6 +36,20 @@
       "when": 1795977531558,
       "tag": "0004_lv4_bandeja_de_dte",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795981605964,
+      "tag": "0005_lv5_folios",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795981614520,
+      "tag": "0006_lv5_isr_mensual",
+      "breakpoints": true
     }
   ]
 }

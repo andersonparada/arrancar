@@ -3,6 +3,8 @@ import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeConceptosDeIngreso } from './composicion/conceptos-de-ingreso.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { rutasDeDteEmitidosComponidas } from './composicion/dte-emitidos.js';
+import { rutasDeIsrMensualComponidas } from './composicion/isr-mensual.js';
+import { rutasDeLibroComponidas } from './composicion/libro.js';
 import { rutasDeRetencionesComponidas } from './composicion/retenciones.js';
 import { rutasDeDatosFiscalesDeClienteComponidas } from './composicion/datos-fiscales-de-cliente.js';
 import { configuracionDeLibroDeVentas } from './configuracion.js';
@@ -53,6 +55,16 @@ export const moduloLibroDeVentas: DefinicionModulo = {
       clave: 'libro-de-ventas.retenciones.constancias',
       descripcion: 'Registrar, anular y adjuntar el archivo de las constancias de retención',
     },
+    { clave: 'libro-de-ventas.libro.ver', descripcion: 'Ver el libro de ventas del período y el ISR mensual' },
+    { clave: 'libro-de-ventas.libro.exportar', descripcion: 'Exportar el libro de ventas del período a Excel' },
+    {
+      clave: 'libro-de-ventas.libro.emitir',
+      descripcion: 'Emitir el libro de ventas con folios y corregir el último folio usado',
+    },
+    {
+      clave: 'libro-de-ventas.isr-mensual.pagar',
+      descripcion: 'Marcar el ISR mensual de un mes como pagado y anular esa marca',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeLibroDeVentas,
@@ -62,6 +74,8 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     rutasDeDocumentosComponidas(),
     rutasDeDteEmitidosComponidas(),
     rutasDeRetencionesComponidas(),
+    rutasDeLibroComponidas(),
+    rutasDeIsrMensualComponidas(),
     // generador: rutas
   ]),
 };

@@ -42,6 +42,10 @@ describe('módulo de Libro de ventas', () => {
       'libro-de-ventas.retenciones.ajustar',
       'libro-de-ventas.retenciones.anular',
       'libro-de-ventas.retenciones.constancias',
+      'libro-de-ventas.libro.ver',
+      'libro-de-ventas.libro.exportar',
+      'libro-de-ventas.libro.emitir',
+      'libro-de-ventas.isr-mensual.pagar',
     ]);
     expect(permisos.some((permiso) => permiso.soloSuperacceso)).toBe(false);
   });

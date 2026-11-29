@@ -5321,3 +5321,29 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   decide por la familia de la factura que corrige (`ConsultasDeLaBandeja.tipoDelDocumento`): sobre pequeño contribuyente o
   primario y pecuario es `gravada`; sobre factura con IVA, `exenta`; sin factura asignada se mantiene `exenta`. Lo aplican la
   propuesta, `exigirBorradorValido` (al completar) y el confirmar (que usa la propuesta).
+- **2026-11-29 — LV-5 (Libro de ventas, servidor): libro del período, PDF con folios, cifras para la declaración e ISR
+  mensual.** Migraciones `0005_lv5_folios` (`foliacion_del_libro` y `emisiones_del_libro`, propias de ventas y con la
+  exclusión de traslapes agregada a mano; la emisión guarda el `regimen_iva` del período) y `0006_lv5_isr_mensual`
+  (`pagos_de_isr_mensual`). **Libro** (`GET /libro-de-ventas/libro/:periodo`, `/exportar`, `/pdf`, `POST …/emitir`,
+  `GET …/emisiones`, `PUT …/foliacion`): tres tipos de columnas según el régimen (general con débito; de ingresos para
+  pequeño contribuyente, no afiliado y derogados; primario y pecuario con ventas locales y exportaciones), título
+  «Libro de ventas y servicios prestados» en el general y «Auxiliar…» en pequeño contribuyente y primario y pecuario
+  (V-10, rige VC-P23 a mientras no se responda VC-P25). Las notas de crédito restan, las de débito suman; las **notas de abono
+  (NABN)** van al final como anexo, en su columna y fuera de totales y operaciones; la **FESP** va en su columna
+  («IVA retenido en su totalidad») con la base sin IVA, fuera del débito y de las operaciones. Los anulados «por el emisor
+  (SAT o talonario)» (`fel_anulada_en_la_sat`) salen en cero con ese texto; los anulados por error de captura o por no ser
+  de la empresa no salen (su número queda libre). Excel de tres hojas (Libro, Anexo de notas de abono, Resumen). PDF con las
+  piezas de `core/impresion/pdf` (paginación con «Vienen» y «Van», folios, borrador, copia sin gastar folios, motivo al
+  reemitir, huella con régimen y anulaciones). Permisos nuevos `libro.ver`, `.exportar`, `.emitir` e `isr-mensual.pagar`.
+  **Cifras para la declaración:** Libro de ventas responde `libro-de-compras.cifras_para_la_declaracion` con `debito`,
+  `ventas_gravadas_bienes`, `ventas_gravadas_servicios`, `ventas_exentas`, `exportaciones`, `ventas_locales`, `ingresos`,
+  `cantidad_de_operaciones`, `monto_de_operaciones` y `retenciones_de_iva` (con constancia, sin FESP); un mes sin ventas
+  da `0.00`, y `null` solo antes de la fecha de inicio de la empresa. **ISR mensual** (`GET /libro-de-ventas/isr-mensual/:periodo`,
+  `POST …/pagado` y `…/pagado/anular`): regla de V-6 (sujeta a retención si hay retención de ISR vigente y la base pasa del
+  mínimo; la nota sigue a su factura), impuesto del pago directo con el mismo cálculo por escalones de la retención sobre el
+  total del mes, vencimiento al décimo día hábil del mes siguiente, avisos de retención sin constancia (mes cerrado) y de
+  posible pago doble (con la marca de pagado; anular la marca se audita). **Límite del pequeño contribuyente:** aviso del
+  80 % y del 100 % en el libro. Pendiente: pantallas (LV-5c), aviso del límite en la lista de documentos, cuadre SAT contra
+  libro (LV-5b), reportes (LV-6); que `contador-guatemala` confirme que la FESP va por su base sin IVA, que las
+  ventas exentas de IVA del ISR mensual son solo informativas (no restan de la base) y el tramo mensual (VC-P29); revisar
+  con el primer cliente el formato real del PDF y de la bandeja.
