@@ -1,19 +1,11 @@
-import {
-  Banknote,
-  CalendarClock,
-  ClipboardCheck,
-  FileClock,
-  FileMinus,
-  HandCoins,
-  Inbox,
-  Receipt,
-  Scale,
-} from 'lucide-vue-next';
+import { Banknote, ClipboardCheck, FileClock, FileMinus, HandCoins, Inbox, Receipt, Scale } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_CUENTAS_POR_PAGAR, TITULO_SECCION_DE_PAGO, VENTANAS_CUENTAS_POR_PAGAR } from './textos';
+import { entradasDePlazos, rutasDePlazos } from './plazos-del-modulo';
 import { entradasDeAvisos, rutasDeAvisos } from './avisos-del-modulo';
 import { entradasDeReportes, rutasDeReportes } from './reportes-del-modulo';
 import { entradasDeRetiros, rutasDeRetiros } from './retiros-del-modulo';
+import { entradasDeChequesAnulados, rutasDeChequesAnulados } from './cheques-anulados-del-modulo';
 // generador: importaciones
 
 /** Rutas y menú del módulo Cuentas por pagar. Un grupo sin opciones no se muestra. */
@@ -113,14 +105,10 @@ export const moduloCuentasPorPagar: DefinicionModuloCliente = {
       props: ({ params }) => ({ id: String(params.id) }),
       meta: { permiso: 'cuentas-por-pagar.documentos.ver', titulo: VENTANAS_CUENTAS_POR_PAGAR.notasDeCredito.recibo },
     },
-    {
-      path: '/cuentas-por-pagar/plazos',
-      name: 'cuentas-por-pagar.plazos',
-      component: () => import('./paginas/PlazosDeProveedores.vue'),
-      meta: { permiso: 'terceros.ver', titulo: VENTANAS_CUENTAS_POR_PAGAR.plazos.titulo },
-    },
     ...rutasDeAvisos,
+    ...rutasDePlazos,
     ...rutasDeRetiros,
+    ...rutasDeChequesAnulados,
     ...rutasDeReportes,
     // generador: rutas
   ],
@@ -176,13 +164,6 @@ export const moduloCuentasPorPagar: DefinicionModuloCliente = {
           permiso: 'cuentas-por-pagar.saldos-iniciales.ver',
         },
         {
-          titulo: VENTANAS_CUENTAS_POR_PAGAR.plazos.titulo,
-          ruta: '/cuentas-por-pagar/plazos',
-          icono: CalendarClock,
-          seccion: 'administracion',
-          permiso: 'terceros.ver',
-        },
-        {
           titulo: VENTANAS_CUENTAS_POR_PAGAR.pagos.titulo,
           ruta: '/cuentas-por-pagar/pagos',
           icono: Receipt,
@@ -197,7 +178,9 @@ export const moduloCuentasPorPagar: DefinicionModuloCliente = {
           permiso: 'cuentas-por-pagar.pagos.ver',
         },
         ...entradasDeAvisos,
+        ...entradasDePlazos,
         ...entradasDeRetiros,
+        ...entradasDeChequesAnulados,
         ...entradasDeReportes,
         // R12 (constancias pendientes) vive en el menú de Libro de compras; aquí no se repite.
         // generador: menu

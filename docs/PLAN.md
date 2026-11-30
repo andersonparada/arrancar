@@ -5324,3 +5324,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`pagos.ligar-cheques-de-apertura`) y `…/cheques-de-apertura/en-circulacion` (`pagos.aplicar-a-apertura`), solo lectura de
   Bancos con RLS. Pruebas: lógica pura en `cheques-de-apertura.prueba.ts` y las de forma, ficha y opciones; API en
   `cuentas-por-pagar-cheques-de-apertura-sin-ligar.api.prueba.ts`. Sigue AP-6 (pantalla de la bandeja).
+- 2026-11-29 · **AP-6 (CP-AP, cliente de Cuentas por pagar):** pantalla «Cheques de apertura anulados»
+  (`/cuentas-por-pagar/cheques-de-apertura-anulados`, menú Operación, permisos `…ver` y `…decidir`). Dos pestañas (Pendientes,
+  Ya decididos); tarjetas con «Reconocer deuda» y «No se debe pagar» (decididos: «Deshacer»). Ventanas: reconocer (proveedor, naturaleza
+  proveedor/acreedor vario/remuneración/socio, tipo y número del documento, resumen de la cuenta por pagar que se creará),
+  descartar (causa; `ya_pagada` con selector de pagos de Bancos, los del mismo beneficiario primero y aviso de monto distinto,
+  o efectivo con módulo, documento y fecha; `pagada_antes_del_corte` con proveedor y naturaleza; `prescrita` con la fecha entre el
+  inverso y hoy y el texto de P-4 sin plazos fijos) y deshacer (reusa `VentanaDeMotivo`). Textos en
+  `textos-de-cheques-de-apertura.ts` con `pendienteDeCotejo` y una prueba que los lista. Los avisos del servidor (NIT nulo desde
+  Q30,000) se muestran tras reconocer. La ruta y el menú de Plazos pasaron a `plazos-del-modulo.ts` para que `modulo.ts` no pase de 200
+  líneas. Pruebas: `composables/cheques-anulados/edicion-de-decision.prueba.ts`. Pendiente: AP-7 (QA).
+- 2026-11-29 · AP-6 (corrección): la vía «Ya se pagó» en efectivo pide un código (UUID) que ninguna ficha muestra. Ahora la ayuda del campo dice, por módulo, de dónde copiarlo (final de la dirección de la página; en Caja chica, del fondo, reposición o vale) y avisa que en la app instalada la dirección no se ve. **Pendiente para AP-7:** mostrar y copiar el código en las fichas e impresos de Caja chica, Cuentas por liquidar, Activos fijos e Inventarios.
