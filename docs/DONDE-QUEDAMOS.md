@@ -60,6 +60,17 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**Unido a `main` el 2026-11-29 (noche), suite verde (servidor 9934, cliente 2815, generador 46):** bandeja de la carga inicial de
+Cuentas por pagar (AP-4a, 4b, 4, 5 y 6), Caja chica CC-12 (disputa en Libro de compras), CC-13 y CC-13c, aprobaciones de Bancos AB-1, 2, 3 y
+5, AFI-6 y AFI-6c, etiquetas QR AF-11c (dependencia `uqr`), MM-6, VYC-P, NUM-0 y VYC-S0, y los diseños de numeración de control,
+certificaciones FEL, importación de ventas (§25 de Ventas y cobros) y formatos de cheque en capas (§13 de impresión de cheques). Avance:
+118 de 289 pasos (41 %).
+- **En curso:** `arrancar-consolidar-y-corregir` (`wf_65bf7fd4-fa2`: Inventarios, Parcelas, reportes y bajas de Activos fijos, Libro de
+  ventas, Contabilidad y MM-D1/D2, cada cadena junta en una rama y corregida) y `arrancar-cuatro-cadenas-nuevas` (`wf_b6892d5f-3aa`: VYC-E1 a
+  E3, TC-1 a TC-4 con TC-6 y TC-7, MM-L1 a L3, AF-12 con AFI-8 y AF-12c).
+- **PostgreSQL de desarrollo:** `max_parallel_workers_per_gather = 0` (ALTER SYSTEM) porque `/dev/shm` era de 64 MB y se llenó con las
+  pruebas en paralelo; el compose ya pide `shm_size: 1gb`, que se aplica al recrear el contenedor (entonces se puede volver a 2).
+
 **Retomado el 2026-11-29.** Se borraron 1,401 bases de prueba sobrantes (26 GB → 0.26 GB; quedan `arrancar`, `arrancar_pruebas` y las
 `arrancar_pruebas_int_*`). La red de Docker de desarrollo usa la subred fija `172.31.250.0/24`. Workflows en curso (run id para reanudar en la
 misma sesión):
