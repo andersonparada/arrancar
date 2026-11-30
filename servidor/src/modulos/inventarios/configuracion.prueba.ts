@@ -48,13 +48,14 @@ describe('configuración de inventarios (§10.4)', () => {
       expect(variable.esquema.safeParse(variable.predeterminado).success).toBe(true);
   });
 
-  it('el módulo depende del libro de compras y el registro encuentra sus variables por clave', () => {
+  it('el módulo ya no depende del libro de compras (solo usa sus tablas) y el registro encuentra sus variables por clave', () => {
     const registro = new RegistroModulos([
       moduloInventarios,
       { clave: 'libro-de-compras', nombre: 'L', descripcion: '', permisos: [] },
     ]);
 
-    expect(moduloInventarios.dependeDe).toEqual(['libro-de-compras']);
+    expect(moduloInventarios.dependeDe).toEqual([]);
+    expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras']);
     expect(registro.configuracionesDe(['inventarios'])).toHaveLength(8);
     expect(registro.definicionConfiguracion('inventarios.codigos.prefijo')?.predeterminado).toBe('ART-');
   });

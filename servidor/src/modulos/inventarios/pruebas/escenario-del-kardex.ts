@@ -24,6 +24,7 @@ import type { ClaseDeDocumento } from '../dominio/documento.js';
 import {
   BodegasEnConteoFijas,
   CargaInicialFija,
+  LibroDeComprasFijo,
   MesesCerradosFijos,
   MetodoInicialFijo,
   TransitoFijo,
@@ -68,6 +69,7 @@ export class EscenarioDelKardex {
   readonly metodoInicial = new MetodoInicialFijo();
   readonly transito = new TransitoFijo();
   readonly conteoEnCurso = new BodegasEnConteoFijas();
+  readonly libroDeCompras = new LibroDeComprasFijo();
   readonly dependencias: DependenciasDelKardex;
 
   constructor() {
@@ -89,6 +91,7 @@ export class EscenarioDelKardex {
       cierres: this.cierres,
       conteoEnCurso: this.conteoEnCurso,
       metodoInicial: this.metodoInicial,
+      libroDeCompras: this.libroDeCompras,
     };
   }
 

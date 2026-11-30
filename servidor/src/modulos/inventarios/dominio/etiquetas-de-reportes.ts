@@ -15,6 +15,7 @@ export const ETIQUETA_DE_CLASE_DE_DOCUMENTO: Readonly<Record<string, string>> = 
 
 export const ETIQUETA_DE_DESTINO: Readonly<Record<string, string>> = {
   gasto: 'Gasto',
+  consumo_interno: 'Consumo interno',
   obra_de_activo_fijo: 'Obra o uso propio (activo en construcción)',
   mantenimiento_de_activo_fijo: 'Mantenimiento de activo fijo',
 };

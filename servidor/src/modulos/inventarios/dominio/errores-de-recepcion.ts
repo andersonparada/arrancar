@@ -102,3 +102,12 @@ export class RecepcionConDocumentosPosteriores extends ReglaDeNegocioInfringida 
     });
   }
 }
+
+/** Las recepciones, devoluciones, rebajas y la bandeja «Por recibir» nacen del Libro de compras: sin él no hay de dónde recibir. */
+export class RequiereLibroDeCompras extends ReglaDeNegocioInfringida {
+  readonly codigo = 'requiere_libro_de_compras';
+
+  constructor() {
+    super('Esto necesita el módulo Libro de compras, que no está activo en esta cuenta.');
+  }
+}

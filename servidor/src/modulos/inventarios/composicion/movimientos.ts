@@ -13,7 +13,11 @@ import { RegistrarSalida } from '../aplicacion/casos-uso/movimientos/registrar-s
 import type { DependenciasDelKardex } from '../aplicacion/kardex/dependencias-del-kardex.js';
 import { MovimientosControlador } from '../http/movimientos.controlador.js';
 import { rutasMovimientos } from '../http/movimientos.rutas.js';
-import { CargaInicialEnMediador, MetodoInicialEnConfiguracion } from '../infraestructura/entorno-del-kardex.js';
+import {
+  CargaInicialEnMediador,
+  LibroDeComprasEnModulosActivos,
+  MetodoInicialEnConfiguracion,
+} from '../infraestructura/entorno-del-kardex.js';
 import { AlmacenDelKardexDrizzle } from '../infraestructura/persistencia/almacen-del-kardex.drizzle.js';
 import { CatalogosDelKardexDrizzle } from '../infraestructura/persistencia/catalogos-del-kardex.drizzle.js';
 import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
@@ -42,6 +46,7 @@ export function dependenciasDelKardex(): DependenciasDelKardex {
     cierres: new MesesCerradosEnLaBase(),
     conteoEnCurso: new BodegasEnConteoEnLaBase(),
     metodoInicial: new MetodoInicialEnConfiguracion(),
+    libroDeCompras: new LibroDeComprasEnModulosActivos(),
   };
 }
 

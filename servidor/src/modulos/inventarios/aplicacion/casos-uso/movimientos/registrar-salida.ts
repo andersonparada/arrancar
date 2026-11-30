@@ -27,7 +27,7 @@ export class RegistrarSalida {
    * lo pone el método de costeo; la salida nunca deja la existencia negativa, en ninguna fecha. Publica
    * `salida_registrada` al confirmar.
    * @throws DocumentoInvalido si falta el concepto de gasto o no hay renglones.
-   * @throws DestinoNoDisponible si el destino necesita Activos fijos.
+   * @throws DestinoNoDisponible si el destino necesita Activos fijos; DocumentoInvalido si `consumo_interno` se pide con Libro de compras activo.
    * @throws RecursoNoEncontrado si algo de lo elegido no existe o no se ve.
    * @throws ExistenciaNegativa, MesCerrado, FechaAnteriorAlInicio, LoteObligatorio, UnidadSinConversion.
    */
@@ -37,8 +37,9 @@ export class RegistrarSalida {
       await this.dependencias.almacen.bloquear(solicitud.renglones.map((renglon) => renglon.articuloId));
       const resueltos = await this.resolutor.resolver(solicitud.renglones);
       const conceptoDeGastoId = conceptoDeLaSalida(solicitud, resueltos);
-      const plan = planDeSalida({ ...solicitud, conceptoDeGastoId, renglones: resueltos.renglones });
-      await catalogos.exigirReferencias({ ...solicitud, conceptoDeGastoId });
+      const conLibroDeCompras = await this.dependencias.libroDeCompras.estaActivo(operador);
+      const plan = planDeSalida({ ...solicitud, conceptoDeGastoId, conLibroDeCompras, renglones: resueltos.renglones });
+      await catalogos.exigirReferencias({ ...solicitud, conceptoDeGastoId: plan.conceptoDeGastoId });
       const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
       return { registro, articulos: resueltos.articulos, dto: await consultas.documento(registro.documento.id) };
     });

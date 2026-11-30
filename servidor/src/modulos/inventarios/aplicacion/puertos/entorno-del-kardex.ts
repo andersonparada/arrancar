@@ -29,6 +29,14 @@ export interface MesesCerrados {
   hayAlgunoSinCandado(): Promise<boolean>;
 }
 
+/**
+ * Si Libro de compras está activo en la cuenta (VCJ-0b). Inventarios funciona sin él: sin el libro no hay bandeja
+ * «Por recibir» y las salidas por consumo van a `consumo_interno` en vez de a gasto.
+ */
+export interface LibroDeComprasActivo {
+  estaActivo(operador: Operador): Promise<boolean>;
+}
+
 /** El método con que arranca la empresa si nadie lo eligió: `inventarios.costeo.metodo_inicial`. */
 export interface LectorDelMetodoInicial {
   paraEmpresa(operador: Operador): Promise<MetodoDeCosteo>;

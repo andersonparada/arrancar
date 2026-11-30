@@ -5764,3 +5764,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   catálogo «Autorizaciones del libro» (generado, sin Excel, en Administración). Pendientes: el kardex de quien no puede listar bodegas
   no tiene qué elegir (la pantalla de Existencias sí lo resuelve con las existencias del artículo); las columnas del semestral siguen
   esperando la plantilla de la SAT (revisar con el primer cliente).
+- **2026-11-29 — VCJ-0b (Inventarios, servidor): sin dependencia de Libro de compras.** `inventarios` pasa a `dependeDe: []` con
+  `usaTablasDe: ['libro-de-compras']`. La bandeja «Por recibir», las recepciones, las devoluciones a proveedor y las rebajas
+  responden 422 `requiere_libro_de_compras` (`exigirLibroDeCompras`, después del permiso) si el libro está apagado. Destino nuevo
+  `consumo_interno` (migración `0022_vcj0b_consumo_interno`, solo el `check` de destinos): sin concepto, y solo con el libro
+  apagado (con él, `DocumentoInvalido`); el puerto `LibroDeComprasActivo` lo dice. El cierre mensual no revisa la bandeja sin el
+  libro. Prueba de API `inventarios-sin-libro-de-compras` (catálogo, entrada, consumo interno, traslado, conteo, cierre).
+  Pendiente para VCJ-0c (cliente): ocultar bandeja y concepto, ofrecer el destino nuevo.

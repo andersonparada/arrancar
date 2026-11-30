@@ -4,7 +4,7 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { ConsultasDeCierre } from '../../puertos/consultas-de-cierre.js';
 import type { ConsultasPorRecibir } from '../../puertos/consultas-por-recibir.js';
-import type { CargaInicial, LectorDelMetodoInicial } from '../../puertos/entorno-del-kardex.js';
+import type { CargaInicial, LectorDelMetodoInicial, LibroDeComprasActivo } from '../../puertos/entorno-del-kardex.js';
 import type { PreguntasDelCierre } from '../../puertos/preguntas-del-cierre.js';
 import type { RepositorioDeCierres } from '../../puertos/repositorio-de-cierres.js';
 import type { RepositorioDeMetodos } from '../../puertos/repositorio-de-metodos.js';
@@ -22,4 +22,5 @@ export interface DependenciasDeCierres {
   cargaInicial: CargaInicial;
   metodos: RepositorioDeMetodos;
   metodoInicial: LectorDelMetodoInicial;
+  libroDeCompras: LibroDeComprasActivo;
 }

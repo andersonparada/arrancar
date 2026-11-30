@@ -4,6 +4,7 @@ import type {
   CargaInicial,
   LectorDeTransito,
   LectorDelMetodoInicial,
+  LibroDeComprasActivo,
   MesesCerrados,
 } from '../aplicacion/puertos/entorno-del-kardex.js';
 import { BodegaEnConteo } from '../dominio/errores-de-conteo.js';
@@ -45,6 +46,15 @@ export class MetodoInicialFijo implements LectorDelMetodoInicial {
 
   async paraEmpresa(): Promise<MetodoDeCosteo> {
     return this.metodo;
+  }
+}
+
+/** Si Libro de compras está activo: la prueba lo cambia (por omisión sí, como casi todas las cuentas). */
+export class LibroDeComprasFijo implements LibroDeComprasActivo {
+  constructor(public activo = true) {}
+
+  async estaActivo(): Promise<boolean> {
+    return this.activo;
   }
 }
 

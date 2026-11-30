@@ -33,7 +33,6 @@ describe('avisos emergentes', () => {
     expect(avisos.avisos).toHaveLength(2);
   });
 
-<<<<<<< HEAD
   it('dos avisos iguales con enlaces distintos se muestran los dos; con el mismo enlace, uno', () => {
     const avisos = usarAvisos();
     avisos.exito('Cheque emitido.', { texto: 'Imprimir', ruta: '/cheques/a' });
@@ -41,7 +40,8 @@ describe('avisos emergentes', () => {
     avisos.exito('Cheque emitido.', { texto: 'Imprimir', ruta: '/cheques/b' });
 
     expect(avisos.avisos.map((aviso) => aviso.enlace?.ruta)).toEqual(['/cheques/a', '/cheques/b']);
-=======
+  });
+
   it('cerrarErrores retira solo los errores', () => {
     const avisos = usarAvisos();
     avisos.error('No se pudo.');
@@ -50,6 +50,5 @@ describe('avisos emergentes', () => {
     avisos.cerrarErrores();
 
     expect(avisos.avisos.map((aviso) => aviso.tipo)).toEqual(['info']);
->>>>>>> worktree-wf_3453e463-0b9-97
   });
 });

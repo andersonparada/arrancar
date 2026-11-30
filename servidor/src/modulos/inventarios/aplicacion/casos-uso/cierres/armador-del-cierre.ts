@@ -99,12 +99,19 @@ export class ArmadorDelCierre {
   }
 
   private async hallazgosDe(operador: Operador, periodo: string): Promise<Hallazgo[]> {
-    const { consultas, bandeja, cargaInicial, preguntas } = this.dependencias;
+    const { consultas, cargaInicial, preguntas } = this.dependencias;
     const propios = hallazgosDelCierre({
       ...(await consultas.hallazgosDeLaBase(periodo)),
-      lineasEnLaBandeja: (await bandeja.listar({ emitidasHasta: ultimoDiaDelMes(periodo) })).length,
+      lineasEnLaBandeja: await this.lineasEnLaBandeja(operador, periodo),
       cargaInicialAbierta: !(await cargaInicial.obtener(operador)).cerrada,
     });
     return [...propios, ...(await preguntas.hallazgosDeOtrosModulos(operador, periodo))];
+  }
+
+  /** Sin Libro de compras no hay bandeja «Por recibir»: el cierre no la revisa (VCJ-0b). */
+  private async lineasEnLaBandeja(operador: Operador, periodo: string): Promise<number> {
+    const { libroDeCompras, bandeja } = this.dependencias;
+    if (!(await libroDeCompras.estaActivo(operador))) return 0;
+    return (await bandeja.listar({ emitidasHasta: ultimoDiaDelMes(periodo) })).length;
   }
 }
