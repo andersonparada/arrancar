@@ -1,0 +1,103 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { Concepto } from '../../../dominio/concepto.js';
+import { ChequeraInactiva, CuentaBancariaInactiva } from '../../../dominio/errores.js';
+import type { DatosDeSolicitud } from '../../../dominio/solicitud.js';
+import type { PedidoDeSolicitud } from '../../dto/solicitud.dto.js';
+import type { DependenciasDeSolicitudes } from './dependencias-de-solicitudes.js';
+
+/** Los datos de la solicitud ya revisados, y si su concepto pide aprobación (solo cuenta en la nota de débito). */
+export interface SolicitudValidada {
+  datos: DatosDeSolicitud;
+  pideElConcepto: boolean;
+}
+
+const SIN_LO_DEL_CHEQUE = { chequeraId: null, noNegociable: false, paraAbonoEnCuenta: false };
+
+/**
+ * Revisa lo mismo que revisa registrar el cheque, la nota o la transferencia, salvo los fondos y el número: cuentas y
+ * chequera activas, concepto elegible, y las reglas de la cuenta sobre la fecha (mes conciliado, inicio de la empresa).
+ */
+export class ValidadorDeSolicitud {
+  constructor(private readonly dependencias: DependenciasDeSolicitudes) {}
+
+  /**
+   * @throws RecursoNoEncontrado si algo que se eligió no existe o es ajeno.
+   * @throws ChequeraInactiva o CuentaBancariaInactiva si no se puede usar.
+   * @throws ConceptoObligatorio, ConceptoDeSistemaNoSeElige, ConceptoReservadoPorSuModulo, ConceptoInactivo o
+   *   ConceptoIncompatible si el concepto no sirve; MesConciliado o MovimientoAntesDeLaFechaDeInicio por la fecha.
+   */
+  validar(operador: Operador, pedido: PedidoDeSolicitud): Promise<SolicitudValidada> {
+    if (pedido.tipo === 'cheque') return this.cheque(operador, pedido);
+    if (pedido.tipo === 'nota_de_debito') return this.nota(operador, pedido);
+    return this.transferencia(operador, pedido);
+  }
+
+  private async cheque(operador: Operador, pedido: PedidoDeSolicitud & { tipo: 'cheque' }): Promise<SolicitudValidada> {
+    const chequera = await this.dependencias.repositorioChequeras.buscar(Identificador.desde(pedido.chequeraId));
+    if (!chequera) throw new RecursoNoEncontrado('La chequera');
+    if (!chequera.estaActiva) throw new ChequeraInactiva();
+    const { cuentaBancariaId } = chequera.instantanea();
+    await this.exigirCuentasActivas([cuentaBancariaId]);
+    await this.elegirConcepto(operador, pedido.conceptoId, 'cheque');
+    await this.revisarLaFecha(operador, cuentaBancariaId, pedido.fecha);
+    const { tipo, fecha, monto, beneficiario, referencia, observaciones, noNegociable, paraAbonoEnCuenta } = pedido;
+    const datos = { tipo, fecha, monto, beneficiario, referencia, observaciones, noNegociable, paraAbonoEnCuenta };
+    return {
+      datos: {
+        ...datos,
+        cuentaBancariaId,
+        cuentaDestinoId: null,
+        chequeraId: pedido.chequeraId,
+        conceptoId: pedido.conceptoId,
+      },
+      pideElConcepto: true,
+    };
+  }
+
+  private async nota(
+    operador: Operador,
+    pedido: PedidoDeSolicitud & { tipo: 'nota_de_debito' },
+  ): Promise<SolicitudValidada> {
+    const { cuentaBancariaId, conceptoId, tipo, fecha, monto, beneficiario, referencia, observaciones } = pedido;
+    await this.exigirCuentasActivas([cuentaBancariaId]);
+    const { pideAprobacion } = (await this.elegirConcepto(operador, conceptoId, 'debito')).instantanea();
+    await this.revisarLaFecha(operador, cuentaBancariaId, fecha);
+    const datos = { tipo, fecha, monto, beneficiario, referencia, observaciones, cuentaBancariaId, conceptoId };
+    return { datos: { ...datos, cuentaDestinoId: null, ...SIN_LO_DEL_CHEQUE }, pideElConcepto: pideAprobacion };
+  }
+
+  private async transferencia(
+    operador: Operador,
+    pedido: PedidoDeSolicitud & { tipo: 'transferencia' },
+  ): Promise<SolicitudValidada> {
+    const { cuentaOrigenId, cuentaDestinoId, tipo, fecha, monto, referencia, observaciones } = pedido;
+    await this.exigirCuentasActivas([cuentaOrigenId, cuentaDestinoId]);
+    await this.revisarLaFecha(operador, cuentaOrigenId, fecha);
+    await this.revisarLaFecha(operador, cuentaDestinoId, fecha);
+    const datos = { tipo, fecha, monto, referencia, observaciones, cuentaDestinoId };
+    const propios = { cuentaBancariaId: cuentaOrigenId, beneficiario: null, conceptoId: null };
+    return { datos: { ...datos, ...propios, ...SIN_LO_DEL_CHEQUE }, pideElConcepto: true };
+  }
+
+  private async elegirConcepto(operador: Operador, conceptoId: string, tipo: 'cheque' | 'debito'): Promise<Concepto> {
+    const modulosActivos = await this.dependencias.modulosDeOrigen.activos(operador);
+    return this.dependencias.conceptos.elegido(conceptoId, tipo, { modulosActivos });
+  }
+
+  private async exigirCuentasActivas(cuentas: string[]): Promise<void> {
+    const activas = await Promise.all(cuentas.map((id) => this.dependencias.consultasMovimientos.cuentaEstaActiva(id)));
+    if (activas.includes(false)) throw new CuentaBancariaInactiva();
+  }
+
+  /** Sin tocar el saldo (los fondos se revisan al aprobar): solo el mes conciliado y el inicio de la empresa. */
+  private revisarLaFecha(operador: Operador, cuentaBancariaId: string, fecha: string): Promise<void> {
+    return this.dependencias.reglas.revisar(operador, {
+      cuentaBancariaId,
+      queda: { fecha, saldoInicial: false },
+      fechas: [fecha],
+      diferencia: 0,
+    });
+  }
+}

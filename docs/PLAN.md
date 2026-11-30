@@ -5363,3 +5363,50 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   oculto en el vale de un provisional, el aviso del tope mayor que el fondo y el faltante rotulado con arqueo y destino. Sin
   hacer, por falta de dato del servidor: el motivo del faltante en la hoja de reposición (el comprobante no lo trae) y saber si un
   vale provisional tiene comprobantes para ocultar «Anular» (hoy lo valida el servidor).
+- **2026-11-24**: AB-1 (Bancos, aprobaciones, paso 1, datos). Migración Bancos `0041_aprobaciones`: `bancos.solicitudes`
+  (checks por tipo y por estado, único por empresa/año/número, índices de la bandeja, el acumulado y la referencia
+  pendiente), `bancos.aprobaciones_de_solicitudes` (PK `(solicitud_id, usuario_id)`, solo agregar y leer por empresa) y
+  `bancos.conceptos.pide_aprobacion` (por omisión `true`; la migración la pone en `false` donde `es_cargo_bancario` o hay
+  clave de sistema, y `RepositorioConceptosDrizzle.sembrar` aplica la misma regla a las empresas nuevas con
+  `pideAprobacionPorOmision`). Permisos `bancos.solicitudes.ver/aprobar/registrar-referencia/exportar` (`aprobaciones.modulo.ts`):
+  `ver` ← `movimientos.ver`, `registrar-referencia` ← `notas.crear` o `transferencias.crear`, `exportar` ←
+  `movimientos.exportar` (rol y usuario); `aprobar` no se reparte. Solo datos: el concepto y su DTO todavía no exponen
+  `pide_aprobacion` (el mapeador lo deja fuera; entra con AB-2 junto con el permiso `aprobar` para cambiarlo) y no hay
+  rutas ni casos de uso. Se agregó `CLAVE_DE_SOLICITUDES` y su nombre al listado de correlativos, sin fuente de huecos
+  (las solicitudes no se eliminan; el reporte de correlativos la mostrará cuando AB-3 numere).
+- **2026-11-24**: AB-2 (Bancos, aprobaciones, paso 2, servidor). Evaluador en `bancos/dominio/aprobaciones/` (niveles de uno o dos,
+  período por día o semana ISO, `EvaluadorDeAprobacion` puro) y `PuertaDeAprobacion` (aplicación): `EmitirCheque`,
+  `CrearMovimiento` (solo notas de débito de un usuario) y `RegistrarTransferencia` llaman `exigirQueNoPida` y lanzan
+  `RequiereAprobacion` (409, `detalles: { aprobadores, acumulado, nivel }`); lo de otro módulo (`origen`), el saldo inicial y lo
+  que trae `desdeSolicitud` no se evalúa. El acumulado suma movimientos vigentes (cheques y débitos con concepto que pide
+  aprobación, sin anulados, revertidos, inversos, transferencias ni apertura) y solicitudes `solicitada` del mismo
+  beneficiario normalizado; en transferencias, la cuenta destino. En quetzales directo (hasta MM-B). `SolicitarMovimiento` +
+  `POST /bancos/solicitudes` (permiso de la acción según el tipo, revisado en la ruta): valida lo mismo que registrar menos
+  fondos y número, congela `aprobaciones_requeridas` y `acumulado_al_solicitar`, numera con `bancos.solicitudes`; lo que no
+  pide aprobación se rechaza con `no_requiere_aprobacion` (422). Corregir una nota de débito (`ActualizarMovimiento`) que
+  sube el monto, cambia de beneficiario o pasa de crédito a débito y quedaría pidiendo aprobación se rechaza con
+  `correccion_requiere_aprobacion` (422). El concepto expone `pideAprobacion`: nace en `true` (los cargos del banco y los de
+  sistema sembrados, en `false`); cambiarlo exige `bancos.solicitudes.aprobar` (403 si no) y deja `corregir` en
+  `bancos.conceptos`; editar sin mandarlo lo conserva. Variables `bancos.aprobaciones.{cheques,notas_de_debito,transferencias,
+  niveles,acumular_por,dias_sin_referencia}` con la ayuda de §3.9 (`textos-de-aprobaciones.ts`). Sin migración. Queda para
+  AB-3: aprobar, rechazar, cancelar, bandeja, referencia, aviso A-9 y reporte; para AB-4: la orden `evaluar_aprobacion`.
+- **2026-11-24**: AB-3 (Bancos, aprobaciones, paso 3, servidor). `AprobarSolicitud` bloquea la solicitud (`for update`), revisa
+  a quien aprueba (`control-de-aprobacion.ts`: no superacceso, no quien la pidió, no quien ya aprobó; ningún permiso lo salta),
+  agrega su aprobación (tabla solo-agregar) y, con la última, ejecuta en la misma transacción `EmitirCheque` (siguiente cheque
+  de la chequera), `CrearMovimiento` o `RegistrarTransferencia` con `desdeSolicitud` (`EjecutorDeSolicitud`); la fecha es hoy
+  (Guatemala) salvo una futura, que se conserva (A-5). Si el registro falla (fondos, mes conciliado), todo se deshace y el
+  aprobador ve el error. `RechazarSolicitud` (`solicitudes.aprobar`, también tras una aprobación parcial) y `CancelarSolicitud`
+  (solo el solicitante y con el permiso de la acción) piden motivo (1–300) y auditan `anular` en `bancos.solicitudes` con la
+  solicitud como estaba. `RegistrarReferenciaDeEjecucion` (`solicitudes.registrar-referencia`) escribe la referencia del banco
+  en la nota, o en la transferencia y sus dos notas, y anota quién y cuándo; si cambia una referencia que ya había, audita
+  `corregir` en `bancos.movimientos` o `bancos.transferencias` (el diseño decía `bancos.notas`; el código audita las notas
+  como `bancos.movimientos`). Errores: `solicitud_ya_resuelta` y `ya_aprobada` (409), `aprobador_es_el_solicitante`,
+  `superacceso_no_aprueba` y `solo_el_solicitante_cancela` (403). Rutas: `GET /bancos/solicitudes` (filtros y `pagina`, 50 por
+  página, con las acciones de cada una y el aviso de referencias pendientes de `dias_sin_referencia`), `GET …/:id`,
+  `POST …/:id/{aprobar,rechazar,cancelar,referencia}` y `GET …/reporte` (+ `…/reporte/exportar` para Excel, como el resto de
+  reportes; el diseño decía `?formato=xlsx`). Aviso A-9 en la respuesta de solicitar (`avisos`): cuenta a los usuarios
+  activos de la empresa con el permiso (rol, acceso total o directo), sin el solicitante ni el superacceso; la bandeja lo repite (`aprobadores_insuficientes`, uno por pendiente de la página, sin contar a su solicitante). Sin migración.
+  Queda: AB-4 (orden `evaluar_aprobacion`), AB-5 (cliente), AB-6 (firmas del comprobante) y AB-7. Pendiente de decidir: una
+  nota cuyo concepto pide datos de intereses no puede aprobarse (la solicitud no los guarda).
+  Correcciones de revisión: el siguiente cheque de la chequera se bloquea (`for update skip locked`) y `buscar` del cheque
+  también, así dos aprobaciones a la vez no emiten el mismo cheque; lo anulado o revertido ya no cuenta como «sin referencia».

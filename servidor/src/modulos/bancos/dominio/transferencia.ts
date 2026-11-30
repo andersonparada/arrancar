@@ -80,6 +80,15 @@ export class Transferencia extends Entidad<TransferenciaId> {
     this.propiedades = { ...this.propiedades, anuladaEn: new Date(), motivoDeAnulacion };
   }
 
+  /**
+   * Escribe la referencia que dio el banco (después de aprobada); sus dos notas llevan la misma.
+   * @throws TransferenciaAnulada si ya está anulada.
+   */
+  fijarReferenciaDelBanco(referencia: string): void {
+    if (this.estaAnulada) throw new TransferenciaAnulada();
+    this.propiedades = { ...this.propiedades, referencia };
+  }
+
   get estaAnulada(): boolean {
     return this.propiedades.anuladaEn !== null;
   }

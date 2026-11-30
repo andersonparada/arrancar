@@ -97,6 +97,15 @@ export class Movimiento extends Entidad<MovimientoId> {
   }
 
   /**
+   * Escribe la referencia que dio el banco al ejecutar la nota (después de aprobada). No toca dinero ni fechas.
+   * @throws MovimientoAnulado o MovimientoYaRevertido si ya no está vigente.
+   */
+  fijarReferenciaDelBanco(referencia: string): void {
+    this.exigirVigente();
+    this.propiedades = { ...this.propiedades, referencia };
+  }
+
+  /**
    * Cambia la condición «para abono en cuenta» de un cheque vigente (corregirla antes de imprimirlo; quien llama revisa lo
    * demás). Blanquear la apaga.
    * @throws AbonoEnCuentaSoloEnCheque si no es un cheque; MovimientoAnulado o MovimientoYaRevertido si ya no está vigente.
@@ -150,9 +159,7 @@ export class Movimiento extends Entidad<MovimientoId> {
    * @throws Error si el movimiento no tiene origen (ahí el concepto lo elige el usuario o lo fija la marca).
    */
   fijarConceptoDelReparto(conceptoId: string): void {
-    if (this.propiedades.moduloDeOrigen === null) {
-      throw new Error('Solo un movimiento con origen fija su concepto por reparto.');
-    }
+    if (this.propiedades.moduloDeOrigen === null) throw new Error('Solo lo que tiene origen fija su reparto.');
     this.propiedades = { ...this.propiedades, conceptoId };
   }
 

@@ -11,6 +11,7 @@ export const esquemaConcepto = z.object({
   pideDatosDeIntereses: z.boolean().default(false),
   admiteFactura: z.boolean().default(false),
   activo: z.boolean().default(true),
+  pideAprobacion: z.boolean().optional(),
 });
 
 /** Quien elimina un concepto deja su motivo en la auditoría. */

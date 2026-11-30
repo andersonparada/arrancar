@@ -8,6 +8,7 @@ import type { Movimiento } from '../../../dominio/movimiento.js';
 import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.js';
 import type { RepositorioMovimientos } from '../../puertos/repositorio-movimientos.js';
 import type { DesgloseDeMovimientos } from '../../desglose-de-movimientos.js';
+import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { ModulosDeOrigen } from '../../puertos/modulos-de-origen.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import type { RevisorDeCambios } from '../../revisor-de-cambios.js';
@@ -27,6 +28,8 @@ export interface DependenciasDeMovimientos {
   revisor: RevisorDeCambios;
   /** El reparto por concepto de lo que registra otro módulo o de una nota marcada (CP4). */
   desglose: DesgloseDeMovimientos;
+  /** Si la nota de débito pide aprobación (`bancos.aprobaciones.*`): en ese caso se envía como solicitud. */
+  aprobaciones: PuertaDeAprobacion;
 }
 
 /**

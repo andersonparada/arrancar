@@ -114,6 +114,8 @@ export type SolicitudDeMovimiento = Omit<
   /** Solo lo pasan las órdenes de otro módulo (nunca la API): el origen y el reparto por concepto fijos. */
   origen?: OrigenDeMovimiento;
   conceptos?: LineaDeConcepto[];
+  /** Solo lo pasa la aprobación de una solicitud (nunca la API): ya pasó por el evaluador, no vuelve a evaluarse. */
+  desdeSolicitud?: boolean;
 };
 
 /** Qué movimientos listar: de una cuenta y entre dos fechas (incluidas); lo que falte no filtra.
