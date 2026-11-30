@@ -30,6 +30,15 @@ describe('CambiarMarco', () => {
     expect(repositorio.filas[0]?.edicion).toBe('2025');
   });
 
+  it('sin elegir edición conserva la 2025 ya adoptada en vez de rechazar una 2015 no pedida', async () => {
+    const { dependencias, repositorio } = armarDependenciasDeMarcos();
+    repositorio.filas = [{ desdeEjercicio: 2025, marco: 'niif_pymes', edicion: '2025' }];
+
+    const marco = await new CambiarMarco(dependencias).ejecutar(operador, 2026, { marco: 'niif_pymes' });
+
+    expect(marco.edicion).toBe('2025');
+  });
+
   it('toma el candado de contabilizar antes de revisar las partidas', async () => {
     const { dependencias, repositorio } = armarDependenciasDeMarcos();
 
