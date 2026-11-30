@@ -75,7 +75,7 @@ describe('productos con ventas', () => {
   });
 
   it('la consulta no deja abierto el alcance de las cajas para lo que sigue', async () => {
-    const visibles = await enTransaccionSegura(contextoDe(e, e.usuarioB), async (tx) => {
+    const visibles = await enTransaccionSegura(contextoDe(e, e.usuarioB), async () => {
       await new RepositorioProductosDrizzle().tieneVentas(Identificador.desde(vendidoId));
       return transaccionEnCurso().select({ id: lineasDeVenta.id }).from(lineasDeVenta);
     });
