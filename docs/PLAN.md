@@ -5422,3 +5422,20 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pruebas (`edicion-de-solicitud`, `pestanas-de-solicitudes`, `detalles-de-solicitud`). Pendientes: una nota con intereses o
   marcada para Cuentas por pagar no puede enviarse como solicitud (la solicitud no guarda esos datos; la ventana lo dice); el
   aviso en Inicio de referencias sin confirmar y el reporte «Solicitudes de pago» (servidor listo) no tienen pantalla todavía.
+- **2026-11-25 — AFI-6 (Activos fijos, servidor): traslado y baja con cantidad parcial.** Un renglón de traslado o una baja o
+  venta con `cantidad` menor que la del grupo lo divide en la misma transacción (causa `traslado` o `baja`, motivo con el número
+  de la boleta o del acta) y opera sobre el activo nuevo; con la cantidad entera no divide, y una mayor responde
+  `traslado_invalido` o `baja_invalida`. Puerto `SeparadorDePartes` con `SeparadorDePartesDeActivo` (usa `DivisorDeActivos` y audita
+  `ajustar` en las divisiones); basta el permiso de la acción. Sin migración. Pendiente de decisión: la división de un traslado
+  parcial no se puede anular después (la regla de AFI-5 cuenta el traslado del activo nuevo aunque esté anulado). Faltan las
+  pantallas (AFI-6c). Corrección: la división reparte también lo respaldado con documento (costo `division_cedida` y
+  `division_recibida` con soporte «Respaldo heredado…», en proporción al costo), para que la venta parcial de un bien de control sin
+  contabilidad completa lleve su costo fiscal documentado y el resto conserve lo que queda. Por validar con contador-guatemala.
+- **2026-11-29 — AFI-6c (Activos fijos, cliente): dividir y separar en la ficha; cantidad en traslados y bajas.** La ficha de un
+  activo de más de una pieza ofrece «Dividir» (cuántas piezas, fecha, motivo y código opcional) y «Separar en unidades» (fecha,
+  motivo y códigos escritos uno por renglón; los que faltan se proponen), cada uno con confirmación que dice qué queda en el original
+  y que el costo, la depreciación y el residual se reparten. La pestaña Datos lista las divisiones con el enlace al activo nuevo y
+  «Anular» (con motivo). La ventana de traslado de un solo activo y la de baja piden «Piezas» (por omisión todas): si son menos, el
+  resumen avisa que el grupo se divide y el resultado de la baja dice qué activo nuevo quedó dado de baja. Con varios activos en una
+  boleta no se pide cantidad. Sin cambios de servidor. La ficha de un activo cuya división fue de un traslado o baja parcial no se
+  puede anular después (pendiente de decisión de AFI-6): el servidor lo dice al intentarlo.

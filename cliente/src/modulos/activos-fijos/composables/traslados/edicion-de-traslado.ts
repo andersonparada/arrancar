@@ -1,6 +1,7 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { DatosDeTraslado } from '../../servicios/traslados.api';
+import { cantidadParcial, errorDeCantidad, textoDeCantidad } from '../activos/cantidad-parcial';
 
 /** Lo que se escribe al trasladar uno o varios activos con una sola boleta. */
 export interface EdicionDeTraslado {
@@ -12,6 +13,10 @@ export interface EdicionDeTraslado {
   motivo: string;
   aBodega: boolean;
   marcarOcioso: boolean;
+  /** Las piezas del activo, si es uno solo; con varios activos no se pide cantidad. */
+  cantidadTotal: number;
+  /** Cuántas piezas se trasladan; menos que el total divide el grupo. */
+  cantidad: string | number;
 }
 
 /** Un activo que se traslada, tal como se lista en la ventana. */
@@ -25,6 +30,8 @@ export interface ActivoPorTrasladar {
   responsable?: string | null;
   /** Si hoy está en la bodega; con un solo activo, el formulario conserva ese estado. */
   enBodega?: boolean;
+  /** Las piezas del activo; con más de una se puede trasladar solo una parte. */
+  cantidad?: number;
 }
 
 /** Los nombres elegidos del destino, para decirlos en la confirmación. */
@@ -35,12 +42,13 @@ export interface DestinoElegido {
 
 function ubicacionActual(activos: ActivoPorTrasladar[]) {
   const unico = activos.length === 1 ? activos[0] : undefined;
-  if (!unico) return { localidadId: null, departamentoId: null, responsable: '', aBodega: false };
+  if (!unico) return { localidadId: null, departamentoId: null, responsable: '', aBodega: false, cantidadTotal: 1 };
   return {
     localidadId: unico.localidadId ?? null,
     departamentoId: unico.departamentoId ?? null,
     responsable: unico.responsable ?? '',
     aBodega: unico.enBodega === true,
+    cantidadTotal: unico.cantidad ?? 1,
   };
 }
 
@@ -54,6 +62,7 @@ export const edicionDeTrasladoNueva = (hoy: string, activos: ActivoPorTrasladar[
   return {
     fecha: hoy,
     ...actual,
+    cantidad: actual.cantidadTotal,
     recibidoPor: '',
     motivo: '',
     marcarOcioso: false,
@@ -69,6 +78,8 @@ export function alCambiarABodega(edicion: EdicionDeTraslado): void {
 export function erroresDeTraslado(edicion: EdicionDeTraslado): Record<string, string> {
   const errores: Record<string, string> = {};
   if (!edicion.fecha) errores.fecha = 'Elija la fecha del traslado.';
+  const cantidad = errorDeCantidad(edicion.cantidad, edicion.cantidadTotal);
+  if (cantidad) errores.cantidad = cantidad;
   if (!edicion.recibidoPor.trim()) errores.recibidoPor = 'Escriba quién recibe: firma la boleta.';
   if (!edicion.motivo.trim()) errores.motivo = 'Escriba el motivo (por ejemplo: «Entrega al encargado de la finca»).';
   return errores;
@@ -85,7 +96,10 @@ export function datosDeTraslado(activos: ActivoPorTrasladar[], edicion: EdicionD
     motivo: edicion.motivo.trim(),
     aBodega: edicion.aBodega,
     marcarOcioso: edicion.aBodega && edicion.marcarOcioso,
-    renglones: activos.map(({ id }) => ({ activoId: id })),
+    renglones: activos.map(({ id }) => ({
+      activoId: id,
+      cantidad: cantidadParcial(edicion.cantidad, edicion.cantidadTotal),
+    })),
   };
 }
 
@@ -115,9 +129,18 @@ function avisoDeSalidaDeBodega(activos: ActivoPorTrasladar[], edicion: EdicionDe
   return sale ? ' El bien sale de la bodega de activos.' : '';
 }
 
-function descripcionDeLoTrasladado(activos: ActivoPorTrasladar[]): string {
+function descripcionDeLoTrasladado(activos: ActivoPorTrasladar[], edicion: EdicionDeTraslado): string {
   if (activos.length !== 1) return `${activos.length} activos (con sus componentes)`;
+  if (cantidadParcial(edicion.cantidad, edicion.cantidadTotal) !== undefined)
+    return `${textoDeCantidad(edicion.cantidad, edicion.cantidadTotal)} de ${activos[0]?.codigo} · ${activos[0]?.descripcion}`;
   return `${activos[0]?.codigo} · ${activos[0]?.descripcion} (con sus componentes, si los tiene)`;
+}
+
+/** Un traslado parcial divide el grupo: las piezas que se trasladan pasan a un activo nuevo y el resto no se mueve. */
+function avisoDeDivision(edicion: EdicionDeTraslado): string {
+  const parte = cantidadParcial(edicion.cantidad, edicion.cantidadTotal);
+  if (parte === undefined) return '';
+  return `El grupo se divide: esas piezas pasan a un activo nuevo (con su parte del costo y de la depreciación) y las otras ${edicion.cantidadTotal - parte} se quedan donde están. `;
 }
 
 /** Lo que pasará al trasladar, para confirmar: qué, adónde, quién recibe y qué documento se genera. */
@@ -126,11 +149,11 @@ export function mensajeDeTraslado(
   edicion: EdicionDeTraslado,
   destino: DestinoElegido,
 ): string {
-  const que = descripcionDeLoTrasladado(activos);
+  const que = descripcionDeLoTrasladado(activos, edicion);
   const salida = avisoDeSalidaDeBodega(activos, edicion);
   const ocio = edicion.aBodega && edicion.marcarOcioso ? ' Quedan marcados como ociosos.' : '';
   return (
     `Se traslada ${que} a ${descripcionDelDestino(edicion, destino)}, con fecha ${formatearFecha(edicion.fecha)}. ` +
-    `${textoDelResponsable(edicion)} Recibe ${edicion.recibidoPor.trim()}.${ocio}${salida} Se genera la boleta numerada, lista para imprimir y firmar.`
+    `${textoDelResponsable(edicion)} Recibe ${edicion.recibidoPor.trim()}.${ocio}${salida} ${avisoDeDivision(edicion)}Se genera la boleta numerada, lista para imprimir y firmar.`
   );
 }

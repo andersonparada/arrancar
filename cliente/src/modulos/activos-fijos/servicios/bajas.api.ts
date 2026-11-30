@@ -33,6 +33,8 @@ export interface DatosDeVenta {
 /** Lo que se manda para dar de baja o vender un activo. */
 export interface DatosDeBaja {
   activoId: string;
+  /** Solo si se da de baja una parte del grupo: el servidor lo divide. */
+  cantidad?: number;
   fecha: string;
   causa: CausaDeBaja;
   descripcion: string;
@@ -49,6 +51,8 @@ export interface Baja {
   id: string;
   numero: number;
   anioDeNumero: number;
+  /** El activo dado de baja; en una baja parcial es el activo nuevo separado del grupo. */
+  activo?: { id: string; codigo: string; cantidad: number };
   causa: CausaDeBaja;
   precio: string | null;
   iva: string | null;

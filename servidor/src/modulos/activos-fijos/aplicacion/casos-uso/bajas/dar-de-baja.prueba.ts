@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { CausaDeBajaNoPermitida, BajaInvalida, BajaParcialNoDisponible } from '../../../dominio/errores-de-baja.js';
+import { CausaDeBajaNoPermitida, BajaInvalida } from '../../../dominio/errores-de-baja.js';
 import { FechaDeBajaAnteriorAlUso } from '../../../dominio/errores-de-baja.js';
 import { ActivoDadoDeBaja, ActivoNoEnUso } from '../../../dominio/errores-de-activo.js';
 import { MesCerrado } from '../../../dominio/errores-de-depreciacion.js';
@@ -42,7 +42,7 @@ describe('DarDeBaja: lo que se congela', () => {
     expect(Number(baja.depreciacionAcumuladaFiscal)).toBeGreaterThan(12499);
     expect(Number(baja.valorFiscalPorDepreciar)).toBe(250000 - Number(baja.depreciacionAcumuladaFiscal));
     expect(e.estadoDe(camioneta)).toMatchObject({ estado: 'dado_de_baja', fechaDeBaja: '2027-06-10' });
-    expect(e.publicador.nombres()).toEqual(['activos-fijos.activo_dado_de_baja']);
+    expect(e.publicador.publicados.map((evento) => evento.nombre)).toEqual(['activos-fijos.activo_dado_de_baja']);
   });
 
   it('con meses cerrados da lo mismo que proyectándolos', async () => {
@@ -260,11 +260,39 @@ describe('DarDeBaja: lo que rechaza', () => {
     await expect(e.darDeBaja(solicitudDeBaja(camioneta))).rejects.toBeInstanceOf(FechaAnteriorAlUltimoTraslado);
   });
 
-  it('la baja de solo una parte de un grupo (llega con AFI-6) y los datos sin descripción o sin quien autoriza', async () => {
+  it('los datos sin descripción o sin quien autoriza', async () => {
     const sillas = await e.activoEnUso({ datos: { cantidad: 30 } });
 
-    await expect(e.darDeBaja(solicitudDeBaja(sillas, { cantidad: 3 }))).rejects.toBeInstanceOf(BajaParcialNoDisponible);
+    await expect(e.darDeBaja(solicitudDeBaja(sillas, { cantidad: 31 }))).rejects.toBeInstanceOf(BajaInvalida);
     await expect(e.darDeBaja(solicitudDeBaja(sillas, { descripcion: '  ' }))).rejects.toBeInstanceOf(BajaInvalida);
     await expect(e.darDeBaja(solicitudDeBaja(sillas, { autorizadaPor: '' }))).rejects.toBeInstanceOf(BajaInvalida);
+  });
+
+  it('la baja de una parte de un grupo lo divide con la causa baja y da de baja solo el activo nuevo', async () => {
+    const sillas = await e.activoEnUso({ datos: { cantidad: 30 } });
+
+    const baja = await e.darDeBaja(solicitudDeBaja(sillas, { cantidad: 3 }));
+
+    const [pedido] = e.separador.pedidos;
+    expect(pedido).toMatchObject({ cantidad: 3, causa: 'baja', fecha: baja.fecha });
+    expect(pedido!.motivo).toContain(`${baja.anioDeNumero}-${String(baja.numero).padStart(4, '0')}`);
+    expect(baja.activo.id).not.toBe(sillas.id.valor);
+    expect(sillas.instantanea()).toMatchObject({ cantidad: 27, estado: 'en_uso' });
+    expect(e.activos.registros.get(baja.activo.id)!.instantanea()).toMatchObject({
+      cantidad: 3,
+      estado: 'dado_de_baja',
+    });
+    expect(e.publicador.publicados.map((evento) => evento.nombre)).toEqual(
+      expect.arrayContaining(['activos-fijos.activo_dividido', 'activos-fijos.activo_dado_de_baja']),
+    );
+  });
+
+  it('con la cantidad entera no divide', async () => {
+    const sillas = await e.activoEnUso({ datos: { cantidad: 30 } });
+
+    const baja = await e.darDeBaja(solicitudDeBaja(sillas, { cantidad: 30 }));
+
+    expect(e.separador.pedidos).toHaveLength(0);
+    expect(baja.activo.id).toBe(sillas.id.valor);
   });
 });

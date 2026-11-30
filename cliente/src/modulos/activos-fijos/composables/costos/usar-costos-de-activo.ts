@@ -63,3 +63,6 @@ export function usarCostosDeActivo(activoId: string, esEdificio: () => boolean, 
 
   return { datos, cargando, cargar, ...registro, anular };
 }
+
+/** Lo que devuelve el composable de costos, para pasarlo a las ventanas. */
+export type UsoDeCostos = ReturnType<typeof usarCostosDeActivo>;

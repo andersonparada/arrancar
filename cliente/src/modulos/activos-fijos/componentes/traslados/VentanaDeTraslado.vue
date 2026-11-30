@@ -28,6 +28,15 @@ const edicion = defineModel<EdicionDeTraslado>({ required: true });
         </li>
       </ul>
       <p class="text-xs text-tierra-500">Los componentes se trasladan junto con su activo principal.</p>
+      <CampoTexto
+        v-if="activos.length === 1 && edicion.cantidadTotal > 1"
+        v-model="edicion.cantidad"
+        etiqueta="Piezas que se trasladan"
+        tipo="number"
+        requerido
+        :ayuda="`El activo tiene ${edicion.cantidadTotal} piezas. Si traslada menos, las demás se quedan donde están.`"
+        :error="errores.cantidad"
+      />
       <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" requerido :error="errores.fecha" />
       <CampoInterruptor
         v-model="edicion.aBodega"

@@ -27,6 +27,7 @@ import { RepositorioSaldosInicialesDrizzle } from '../infraestructura/persistenc
 import { RepositorioTramosDrizzle } from '../infraestructura/persistencia/repositorio-tramos.drizzle.js';
 import { RepositorioTrasladosDrizzle } from '../infraestructura/persistencia/repositorio-traslados.drizzle.js';
 import { PrimerMesEnConfiguracion } from '../infraestructura/primer-mes-en-configuracion.js';
+import { separadorDePartes } from './divisiones.js';
 
 function dependenciasDeBajas() {
   const compartidas = dependenciasCompartidas();
@@ -49,6 +50,7 @@ function dependenciasDeBajas() {
     traslados: new RepositorioTrasladosDrizzle(),
     bajas: new RepositorioBajasDrizzle(),
     ...consultasDeBajas(),
+    separador: separadorDePartes(),
   };
 }
 

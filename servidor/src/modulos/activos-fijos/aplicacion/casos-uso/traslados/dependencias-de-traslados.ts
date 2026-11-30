@@ -13,6 +13,7 @@ import type { ConsultasTraslados } from '../../puertos/consultas-traslados.js';
 import type { LectorDeUbicaciones } from '../../puertos/lector-de-ubicaciones.js';
 import type { RepositorioActivos } from '../../puertos/repositorio-activos.js';
 import type { RepositorioClases } from '../../puertos/repositorio-clases.js';
+import type { SeparadorDePartes } from '../../puertos/separador-de-partes.js';
 import type { RepositorioTraslados } from '../../puertos/repositorio-traslados.js';
 
 /** Lo que usan los casos de uso de los traslados y sus boletas. */
@@ -30,6 +31,8 @@ export interface DependenciasDeTraslados {
   cierres: Cierres;
   traslados: RepositorioTraslados;
   consultasDeTraslados: ConsultasTraslados;
+  /** Divide un grupo cuando se traslada solo una parte (AFI-6). */
+  separador: SeparadorDePartes;
 }
 
 /** @throws MesCerrado si el mes de la fecha ya tiene un cierre de depreciación. */

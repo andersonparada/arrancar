@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Activo } from '../../../dominio/activo.js';
-import { costosDeDivision } from '../../../dominio/costos-de-division.js';
+import { costosDeDivision, documentadoDelGrupo } from '../../../dominio/costos-de-division.js';
 import { repartirCifras, tramosDeUnaParte, type CifrasRepartidas } from '../../../dominio/depreciacion/division.js';
 import type { TramoCalculado } from '../../../dominio/depreciacion/tramo.js';
 import { Division, type CausaDeDivision } from '../../../dominio/division.js';
@@ -111,6 +111,7 @@ export class DivisorDeActivos {
     await repositorio.agregar(nuevo);
     await divisiones.agregar(division);
     const nuevos = costosDeDivision({
+      documentadoQueSeVa: await this.documentadoQueSeVa(origen.id.valor, repartidas),
       empresaId: origen.instantanea().empresaId,
       divisionId: id.valor,
       activoOrigenId: origen.id.valor,
@@ -121,6 +122,27 @@ export class DivisorDeActivos {
     });
     await costos.agregarVarios(nuevos);
     if (preparada.conLibros) await this.guardarTramos({ origen, nuevo, division, repartidas, preparada });
+  }
+
+  /** La parte de lo respaldado con documento que le toca al activo nuevo, por grupo y en la misma proporción que su costo. */
+  private async documentadoQueSeVa(origenId: string, repartidas: CifrasRepartidas) {
+    const vigentes = (await this.dependencias.costos.vigentesDeActivo(origenId)).map((costo) => costo.instantanea());
+    const documentados = vigentes.filter(
+      (costo) => costo.documentoDeCompraId !== null || costo.documentoDeSoporte !== null,
+    );
+    const suma = (aplica: boolean) =>
+      documentados.filter((c) => c.aplicaAlLibroFiscal === aplica).reduce((total, c) => total + c.montoCentavos, 0);
+    const { nuevo, origen } = repartidas;
+    return {
+      aplicaCentavos: documentadoDelGrupo(suma(true), {
+        nuevo: nuevo.costoQueAplicaCentavos,
+        total: nuevo.costoQueAplicaCentavos + origen.costoQueAplicaCentavos,
+      }),
+      noAplicaCentavos: documentadoDelGrupo(suma(false), {
+        nuevo: nuevo.costoQueNoAplicaCentavos,
+        total: nuevo.costoQueNoAplicaCentavos + origen.costoQueNoAplicaCentavos,
+      }),
+    };
   }
 
   private async guardarTramos({ origen, nuevo, division, repartidas, preparada }: PartesPorGuardar): Promise<void> {
