@@ -6347,3 +6347,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   **Pendientes:** las notas recibidas no se aplican solas a su factura (CXC-2); el saldo del aviso del límite es provisional
   (cargos menos abonos y cobros aplicados, sin castigos ni ajustes) hasta los saldos derivados de CXC-2; `admite_documentos_nuevos`
   sigue sin quien lo responda (VYC-F); falta la prueba de RLS entre dos empresas de una cuenta (S8) para los documentos y las condiciones.
+- **2026-11-30 — CXC-1c (Ventas y cobros, cliente): Por cobrar, estado de cuenta y sección del cliente.** Pantallas sobre lo que
+  CXC-1 ya expone, sin tocar el servidor. «Por cobrar» (`/cuentas-por-cobrar/documentos`): tarjetas de documentos con filtros
+  (cargos o notas a favor, estado, solo con saldo —por omisión—, solo vencidos, sin contraseña), paginación y **contraseña del
+  cliente en lote** (casillas solo en cargos vigentes y de un mismo cliente, barra fija, ventana con resumen de lo que va a pasar
+  y aviso si reemplaza una anterior). Ficha del documento con datos, montos, contraseña y «Cambiar vencimiento» (muestra los
+  avisos del servidor). **Estado de cuenta** del cliente (`/cuentas-por-cobrar/clientes/:clienteId/estado-de-cuenta`): sus
+  documentos y tres totales (por cobrar, vencido, notas a favor sin aplicar) que suman lo que el servidor ya calculó; solo se
+  muestran con los filtros habituales y si caben todos los documentos (hasta 200), para no dar una suma parcial. Sección «Crédito
+  y cobro» en la ficha y el formulario de Clientes: días y límite de crédito con «Cambiar condiciones» (se guardan aparte, con su
+  propio botón, porque son de la empresa activa) y enlace al estado de cuenta. **Pendientes:** un resumen por cliente (saldo,
+  vencido, a favor, próximo vencimiento) y un selector de cliente para filtrar «Por cobrar» necesitan un endpoint de CXC (hoy
+  la lista de Clientes no trae el id del cliente); el servidor no escucha `terceros.cliente_guardado`, así que las condiciones
+  no viajan en `secciones` del formulario; los documentos no traen qué acciones permite el servidor (el cliente muestra
+  «Cambiar vencimiento» a cargos vigentes y el servidor rechaza el resto); movimientos con saldo corrido, cobros y recibos
+  llegan con CXC-2/CXC-3.
