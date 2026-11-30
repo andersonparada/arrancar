@@ -42,4 +42,24 @@ describe('LimiteDeIntentosEnMemoria', () => {
     expect(await limite.segundosDeEspera('a')).toBeNull();
     expect(await limite.segundosDeEspera('b')).toBeNull();
   });
+
+  it('reservar revisa y anota a la vez: solo caben tantas reservas como el máximo, aun a la vez', async () => {
+    const { limite } = limiteConReloj();
+
+    const esperas = await Promise.all([1, 2, 3, 4, 5].map(() => limite.reservar('a')));
+
+    expect(esperas.filter((espera) => espera === null)).toHaveLength(2);
+    expect(esperas.filter((espera) => espera !== null)).toEqual([60, 60, 60]);
+  });
+
+  it('liberar devuelve la última reserva y no falla si no hay ninguna', async () => {
+    const { limite } = limiteConReloj();
+    await limite.liberar('a');
+    await limite.reservar('a');
+    await limite.reservar('a');
+    await limite.liberar('a');
+
+    expect(await limite.reservar('a')).toBeNull();
+    expect(await limite.reservar('a')).not.toBeNull();
+  });
 });

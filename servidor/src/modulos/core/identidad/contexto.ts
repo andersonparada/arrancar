@@ -67,12 +67,14 @@ export const operadorDeUsuario = new ResolverOperadorDeUsuario({
 
 /**
  * A-13: verifica la contraseña de una segunda persona sin abrir sesión. Cinco fallos por usuario y clave (la caja) en
- * diez minutos lo bloquean hasta que el más viejo salga de la ventana.
+ * diez minutos lo bloquean hasta que el más viejo salga de la ventana; además, 20 fallos por hora por usuario (en todas
+ * las cajas) y 20 por hora por solicitante.
  */
 export const verificadorDeCredencial = new VerificarCredencial({
   usuarios: usuariosSinTransaccion,
   cifrador: cifradorDeContrasenas,
   limite: new LimiteDeIntentosEnMemoria({ maximo: 5, ventanaEnSegundos: 600 }),
+  limiteGlobal: new LimiteDeIntentosEnMemoria({ maximo: 20, ventanaEnSegundos: 3600 }),
 });
 
 /** El servidor la ejecuta cada hora. */

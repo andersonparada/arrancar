@@ -6362,3 +6362,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Sin migraciones. **Quedan:** `aceptar_devolucion` (no se ofrece: el diseño no dice su permiso); que la anulación de un turno cerrado
   exija `anular-turno-cerrado` en quien autoriza (VCJ-4); el límite de intentos en la base si algún día hay varios procesos; y la pantalla
   de autorización del Mostrador (VCJ-4c).
+- **2026-11-30 · VCJ-3b, correcciones de la revisión de seguridad.** La credencial de la segunda persona (`VerificarCredencial`)
+  ahora recibe quién pide y si el usuario trabaja en la empresa: quien no es de la empresa responde `credencial_incorrecta` y cuenta
+  como fallo (sin pistas de contraseñas de otras cuentas). Además del límite por caja y usuario (5 en 10 minutos) hay un límite
+  global por usuario y otro por solicitante (20 por hora cada uno). El intento se reserva antes de verificar (`LimiteDeIntentos.reservar`,
+  síncrono por dentro) y se devuelve al acertar, así una ráfaga no se salta el límite. El bloqueo de 30 días de VU-P8 cuenta también,
+  según la auditoría, inactivar al usuario, sacarlo de la empresa, quitarle el rol o el permiso y quitar el permiso a un rol (sin saber
+  a quién: bloquea, por seguridad), aunque ya no esté activo ni tenga el permiso, también en la caja directa. Sin migraciones.

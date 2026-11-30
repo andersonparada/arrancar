@@ -5,7 +5,7 @@ import { exigirQueSePuedaAutoaprobar } from '../../../dominio/autoaprobacion.js'
 import { AutorizadorSinAccesoALaCaja, AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
 import type { CajaDto } from '../../dto/caja.dto.js';
 import type { ConsultasDeAccesosACajas } from '../../puertos/puertos-de-cajas.js';
-import type { ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
+import type { ConsultasDeAutorizantes, PerdidaDeAcceso } from '../../puertos/puertos-de-autorizaciones.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { veTodasLasCajas } from '../../ve-todas-las-cajas.js';
 
@@ -57,13 +57,24 @@ export class Autorizantes {
     return (await this.otrasQuePuedenAutorizar(contexto, await this.otrasActivas(contexto))).length > 0;
   }
 
-  /** Quien perdió el acceso a una caja hace poco y aún tiene el permiso deja a quien pide «solo» a la fuerza. */
+  /** Quien perdió el acceso o el permiso hace poco deja a quien pide «solo» a la fuerza, aunque ya no esté (VU-P8). */
   private async seQuitoAccesoAOtraPersona(contexto: Contexto): Promise<boolean> {
-    const quitados = await this.dependencias.autorizantes.usuariosConAccesoQuitadoEnLosUltimosDias(
-      DIAS_DE_BLOQUEO_DE_AUTOAPROBACION,
-    );
+    const { operador, regla } = contexto;
+    if (!regla.permiso) return false;
+    const perdidas = await this.dependencias.autorizantes.perdidasDeAccesoEnLosUltimosDias({
+      dias: DIAS_DE_BLOQUEO_DE_AUTOAPROBACION,
+      permiso: regla.permiso,
+    });
+    const deOtras = perdidas.filter((perdida) => perdida.usuarioId !== operador.usuarioId);
+    if (deOtras.some((perdida) => !perdida.soloSiSigueConPermiso)) return true;
+    return this.algunaSigueConPermiso(contexto, deOtras);
+  }
+
+  private async algunaSigueConPermiso(contexto: Contexto, perdidas: PerdidaDeAcceso[]): Promise<boolean> {
     const activas = new Set(await this.otrasActivas(contexto));
-    const candidatas = [...new Set(quitados)].filter((usuarioId) => activas.has(usuarioId));
+    const candidatas = [...new Set(perdidas.map((perdida) => perdida.usuarioId))].filter(
+      (usuarioId): usuarioId is string => usuarioId !== null && activas.has(usuarioId),
+    );
     return (await this.conElPermiso(contexto, candidatas)).length > 0;
   }
 
