@@ -25,13 +25,15 @@ const fila = (cambios: Partial<LiquidacionDeVenta>): LiquidacionDeVenta => ({
 });
 
 describe('reflejar la anulación de la SAT', () => {
-  it('se ofrece solo en un documento vigente de una cartera apagada', () => {
+  it('se ofrece solo en un documento vigente cuyo módulo de destino está desactivado', () => {
     const conDestino = fichaDeDocumento({ destino: 'cuentas-por-cobrar' });
+    const apagado = () => false;
+    const activo = () => true;
 
-    expect(puedeReflejarAnulacion(conDestino, false)).toBe(true);
-    expect(puedeReflejarAnulacion(conDestino, true)).toBe(false);
-    expect(puedeReflejarAnulacion(fichaDeDocumento({ destino: null }), false)).toBe(false);
-    expect(puedeReflejarAnulacion({ ...conDestino, estado: 'anulado' }, false)).toBe(false);
+    expect(puedeReflejarAnulacion(conDestino, apagado)).toBe(true);
+    expect(puedeReflejarAnulacion(conDestino, activo)).toBe(false);
+    expect(puedeReflejarAnulacion(fichaDeDocumento({ destino: null }), apagado)).toBe(false);
+    expect(puedeReflejarAnulacion({ ...conDestino, estado: 'anulado' }, apagado)).toBe(false);
   });
 
   it('muestra la anulación pendiente en el destino solo si la hay', () => {

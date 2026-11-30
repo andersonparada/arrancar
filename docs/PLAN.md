@@ -6296,3 +6296,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Anular a mano un documento cobrado de contado exige `liquidacion` (`destino_del_dinero_requerido`, campo `liquidacion`): ya no
   queda «por clasificar» desde la ventana; esa clase de anulación queda solo para la bandeja de la SAT y la FESP que anula el
   comprador. La ventana de anulación quita la opción vacía y marca el campo como obligatorio.
+- **2026-11-30 — VYC-0L (segunda corrección de revisión).** Anular una nota con `saldo_a_favor_sin_cartera` ya no escribe
+  `por_cobrar_sin_cartera`: se cancela con la misma clase y `momento = 'anulacion'` (como lo sin dinero), para que Contabilidad
+  baje el pasivo y la conciliación 2 de L7 cuadre. El botón «Reflejar anulación de la SAT» se ofrece solo si el **módulo** del
+  destino está desactivado (no basta la cartera apagada). **Pendiente acordado:** el registro manual sigue aceptando un documento
+  sin liquidación porque el formulario de liquidación del cliente y la acción de clasificar después (`clasificar-liquidacion`) aún
+  no existen; exigirla en el servidor dejaría sin poder registrar desde la pantalla. Se cierra al sumar esa pantalla (paso
+  posterior de VYC-0L/VYC-1): entonces el registro de un documento sin destino que se liquida exige `liquidacion`.

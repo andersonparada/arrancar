@@ -51,14 +51,16 @@ export type MotivoSinContraprestacion = (typeof MOTIVOS_SIN_CONTRAPRESTACION)[nu
 export const MOMENTOS_DE_LIQUIDACION = ['registro', 'anulacion'] as const;
 export type MomentoDeLiquidacion = (typeof MOMENTOS_DE_LIQUIDACION)[number];
 
-/** La clase de cargo contraria a una de abono: lo que se escribe al anular una nota. */
+/**
+ * La clase de cargo contraria a una de abono: lo que se escribe al anular una nota. El saldo a favor no tiene una:
+ * se anula con la misma clase y `momento = 'anulacion'` (como lo sin dinero), para que Contabilidad cancele ese pasivo.
+ */
 const CLASE_DE_CARGO_EQUIVALENTE: Partial<Record<ClaseDeLiquidacion, ClaseDeLiquidacion>> = {
   devuelto_caja: 'contado_caja',
   devuelto_valores_por_depositar: 'valores_por_depositar',
   devuelto_banco: 'contado_banco',
   reverso_tarjeta_por_liquidar: 'tarjeta_por_liquidar',
   rebaja_por_cobrar_sin_cartera: 'por_cobrar_sin_cartera',
-  saldo_a_favor_sin_cartera: 'por_cobrar_sin_cartera',
 };
 
 /** La clase con que se devuelve lo que entró con cada clase de contado (A3 y V-L2: la fija el dominio, no el usuario). */

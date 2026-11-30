@@ -35,8 +35,8 @@ export const recibioDeContado = (ficha: FichaDeDocumento): boolean =>
   ficha.liquidaciones.some((fila) => fila.momento === 'registro' && CLASES_DE_CONTADO.includes(fila.clase));
 
 /**
- * Se ofrece reflejar la anulación de la SAT cuando el documento vigente fue a una cartera que hoy está apagada: la
- * anulación normal se rechaza por destino inactivo. El servidor revisa que la bandeja traiga el DTE anulado.
+ * Se ofrece reflejar la anulación de la SAT cuando el documento vigente fue a un destino cuyo **módulo** está
+ * desactivado (el servidor solo acepta ese caso); con el módulo activo y la cartera apagada toca la anulación normal.
  */
-export const puedeReflejarAnulacion = (ficha: FichaDeDocumento, carteraEncendida: boolean): boolean =>
-  ficha.estado === 'vigente' && ficha.destino !== null && !carteraEncendida;
+export const puedeReflejarAnulacion = (ficha: FichaDeDocumento, moduloActivo: (clave: string) => boolean): boolean =>
+  ficha.estado === 'vigente' && ficha.destino !== null && !moduloActivo(ficha.destino);

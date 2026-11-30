@@ -153,7 +153,18 @@ describe('armarLiquidacionesDeAnulacion', () => {
     const resultado = armarLiquidacionesDeAnulacion(nota, { ...SIN_ELECCION, esAbono: true });
     expect(resultado.map((r) => [r.clase, r.monto])).toEqual([
       ['contado_caja', 3000],
-      ['por_cobrar_sin_cartera', 2500],
+      ['por_cobrar_sin_cartera', 2000],
+      ['saldo_a_favor_sin_cartera', 500],
+    ]);
+  });
+
+  it('anular una nota con saldo a favor lo cancela con la misma clase, nunca como por cobrar', () => {
+    const resultado = armarLiquidacionesDeAnulacion([fila('saldo_a_favor_sin_cartera', 20000)], {
+      ...SIN_ELECCION,
+      esAbono: true,
+    });
+    expect(resultado.map((r) => [r.clase, r.monto, r.momento])).toEqual([
+      ['saldo_a_favor_sin_cartera', 20000, 'anulacion'],
     ]);
   });
 
