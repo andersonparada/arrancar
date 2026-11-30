@@ -13,6 +13,7 @@ import { moduloMultimoneda } from './multimoneda/modulo';
 import { moduloParcelas } from './parcelas/modulo';
 import { moduloLibroDeVentas } from './libro-de-ventas/modulo';
 import { moduloContabilidad } from './contabilidad/modulo';
+import { moduloCuentasPorCobrar } from './cuentas-por-cobrar/modulo';
 // generador: importaciones
 
 /** Módulos del frontend, en el orden del menú; el core va al final (Cuenta y Soporte). */
@@ -30,6 +31,7 @@ export const modulosCliente: readonly DefinicionModuloCliente[] = [
   moduloParcelas,
   moduloLibroDeVentas,
   moduloContabilidad,
+  moduloCuentasPorCobrar,
   // generador: modulos
   moduloCore,
 ];

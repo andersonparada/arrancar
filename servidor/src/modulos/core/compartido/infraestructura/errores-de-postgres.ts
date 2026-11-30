@@ -1,5 +1,11 @@
 import { DatabaseError } from 'pg';
-import { OperacionOcupada, RecursoDuplicado, RecursoEnUso, RecursoNoEncontrado } from '../aplicacion/errores.js';
+import {
+  CertificacionFelInmutable,
+  OperacionOcupada,
+  RecursoDuplicado,
+  RecursoEnUso,
+  RecursoNoEncontrado,
+} from '../aplicacion/errores.js';
 import { ReglaDeNegocioInfringida, type ErrorEsperado } from '../dominio/errores.js';
 
 import { CAMPOS_DE_UNICOS_DE_CATALOGOS, MENSAJES_DE_UNICOS_DE_CATALOGOS } from './unicos-de-catalogos.js';
@@ -10,6 +16,7 @@ const VIOLACION_DE_POLITICA_RLS = '42501';
 const VIOLACION_DE_EXCLUSION = '23P01';
 const ESPERA_DE_BLOQUEO_AGOTADA = '55P03';
 const BLOQUEO_EN_CRUZ = '40P01';
+const CERTIFICACION_FEL_INMUTABLE = 'AR002';
 const PROFUNDIDAD_MAXIMA_DE_CAUSAS = 5;
 
 const PEDIR_ACCESO_A_LOCALIDADES = 'Si no la ve, pida acceso a quien administra las localidades.';
@@ -120,6 +127,7 @@ const INTERPRETES_POR_CODIGO: Readonly<Record<string, (error: DatabaseError) => 
     new RangoTraslapado(MENSAJES_DE_EXCLUSION[restriccion] ?? 'El registro se traslapa con otro.'),
   [ESPERA_DE_BLOQUEO_AGOTADA]: () => new OperacionOcupada(),
   [BLOQUEO_EN_CRUZ]: () => new OperacionOcupada(),
+  [CERTIFICACION_FEL_INMUTABLE]: () => new CertificacionFelInmutable(),
   [VIOLACION_DE_POLITICA_RLS]: ({ message }) =>
     esDePoliticaRls(message) ? new RecursoNoEncontrado('El registro') : null,
 };

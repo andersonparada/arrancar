@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { RegistroModulos } from '../core/modulos-sistema/registro-modulos.js';
+import { definicionesModulos } from '../indice.js';
+import { configuracionDeCuentasPorCobrar } from './configuracion.js';
+import { moduloCuentasPorCobrar } from './modulo.js';
+
+describe('módulo de Ventas y cobros', () => {
+  it('se llama «Ventas y cobros», depende de Terceros y usa las tablas de los módulos opcionales', () => {
+    expect(moduloCuentasPorCobrar).toMatchObject({
+      clave: 'cuentas-por-cobrar',
+      nombre: 'Ventas y cobros',
+      dependeDe: ['terceros'],
+      usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos'],
+    });
+    expect(() => new RegistroModulos(definicionesModulos)).not.toThrow();
+  });
+
+  it('declara un permiso por acción, sin `gestionar`, y ninguno solo de superacceso', () => {
+    const permisos = moduloCuentasPorCobrar.permisos;
+    const claves = permisos.map((permiso) => permiso.clave);
+
+    expect(new Set(claves).size).toBe(claves.length);
+    expect(claves.every((clave) => clave.startsWith('cuentas-por-cobrar.'))).toBe(true);
+    expect(claves.some((clave) => clave.endsWith('.gestionar'))).toBe(false);
+    expect(permisos.some((permiso) => permiso.soloSuperacceso)).toBe(false);
+    expect(claves).toEqual(
+      expect.arrayContaining([
+        'cuentas-por-cobrar.ventas.vender-sin-turno',
+        'cuentas-por-cobrar.productos.vender-sin-control',
+        'cuentas-por-cobrar.funciones.configurar',
+        'cuentas-por-cobrar.numeraciones.fijar-inicio',
+        'cuentas-por-cobrar.pagos.registrar-retencion',
+        'cuentas-por-cobrar.reportes-de-ventas.ver-control',
+      ]),
+    );
+  });
+
+  it('las cajas se asignan por usuario: el recurso con alcance usa sus propios permisos', () => {
+    const claves = new Set(moduloCuentasPorCobrar.permisos.map((permiso) => permiso.clave));
+
+    expect(moduloCuentasPorCobrar.recursosConAlcance).toHaveLength(1);
+    const cajas = moduloCuentasPorCobrar.recursosConAlcance![0]!;
+    expect(claves.has(cajas.permisoVerTodos)).toBe(true);
+    expect(claves.has(cajas.permisoAsignar)).toBe(true);
+    expect(cajas.alcance.recurso).toBe(cajas.clave);
+  });
+
+  it('la configuración vive solo en los niveles empresa e instalación, con claves del módulo', () => {
+    for (const variable of configuracionDeCuentasPorCobrar) {
+      expect(variable.clave.startsWith('cuentas-por-cobrar.'), variable.clave).toBe(true);
+      expect(variable.niveles, variable.clave).not.toContain('cuenta');
+      expect(variable.esquema.safeParse(variable.predeterminado).success, variable.clave).toBe(true);
+    }
+  });
+});

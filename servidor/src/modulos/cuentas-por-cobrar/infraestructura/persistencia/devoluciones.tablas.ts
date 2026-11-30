@@ -1,0 +1,159 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  numeric,
+  text,
+  unique,
+  uuid,
+  type AnyPgColumn,
+  type ForeignKeyBuilder,
+} from 'drizzle-orm/pg-core';
+import { movimientos as movimientosDeBancos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
+import {
+  autoria,
+  deLaTransaccion,
+  idPrimario,
+  marcasDeTiempo,
+  politicaPorEmpresa,
+} from '../../../core/base-datos/columnas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
+import { cobros } from './cobros.tablas.js';
+import { columnasDeAnulacion, columnasDeMoneda, largo, restriccionesDeAnulacion, soloQuetzales } from './compartido.js';
+import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
+import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
+
+const columnasDevoluciones = {
+  id: idPrimario(),
+  empresaId: uuid()
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  cuentaId: uuid().notNull().default(deLaTransaccion.cuenta()),
+  numero: integer().notNull(),
+  anioDeNumero: integer().notNull(),
+  clienteId: uuid().notNull(),
+  fecha: date().notNull(),
+  monto: numeric({ precision: 14, scale: 2 }).notNull(),
+  movimientoId: uuid(),
+  motivo: text().notNull(),
+  ...columnasDeMoneda(),
+  estado: text().$type<'vigente' | 'anulado'>().notNull().default('vigente'),
+  ...columnasDeAnulacion(),
+  ...marcasDeTiempo,
+  ...autoria,
+};
+
+type TDevoluciones = Record<keyof typeof columnasDevoluciones, AnyPgColumn>;
+const llavesDevoluciones = (t: TDevoluciones): ForeignKeyBuilder[] => [
+  foreignKey({
+    name: 'devoluciones_cuenta_fk',
+    columns: [t.empresaId, t.cuentaId],
+    foreignColumns: [empresas.id, empresas.cuentaId],
+  }),
+  foreignKey({
+    name: 'devoluciones_cliente_fk',
+    columns: [t.clienteId, t.cuentaId],
+    foreignColumns: [clientes.id, clientes.cuentaId],
+  }),
+  foreignKey({
+    name: 'devoluciones_movimiento_fk',
+    columns: [t.movimientoId, t.empresaId],
+    foreignColumns: [movimientosDeBancos.id, movimientosDeBancos.empresaId],
+  }),
+];
+const indicesDevoluciones = (t: TDevoluciones) => [
+  unique('devoluciones_id_empresa_unico').on(t.id, t.empresaId),
+  unique('devoluciones_id_cliente_unico').on(t.id, t.empresaId, t.clienteId),
+  unique('devoluciones_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
+  index('devoluciones_cliente_idx').on(t.empresaId, t.clienteId, t.fecha),
+  index('devoluciones_movimiento_idx')
+    .on(t.movimientoId)
+    .where(sql`${t.movimientoId} is not null`),
+];
+const restriccionesDevoluciones = (t: TDevoluciones) => [
+  check('devoluciones_monto_positivo', sql`${t.monto} > 0`),
+  check('devoluciones_numero_positivo', sql`${t.numero} > 0 and ${t.anioDeNumero} >= 0`),
+  check('devoluciones_estado_valido', sql`${t.estado} in ('vigente', 'anulado')`),
+  largo('devoluciones_motivo_largo', t.motivo, 300),
+  soloQuetzales('devoluciones_solo_quetzales', t),
+  ...restriccionesDeAnulacion('devoluciones', t, 'anulado'),
+];
+
+/**
+ * Devolución de un saldo a favor al cliente (§6.7 de cartera): el dinero sale por un cheque o una nota de débito de
+ * Bancos, creados por orden con el concepto `devolucion_a_cliente`. Correlativo `cuentas-por-cobrar.devoluciones`.
+ * De qué saldo sale cada parte va en `devoluciones_de_saldo`. Nunca se borra: se anula con motivo.
+ */
+export const devoluciones = esquemaCuentasPorCobrar.table('devoluciones', columnasDevoluciones, (t) => [
+  ...llavesDevoluciones(t),
+  ...indicesDevoluciones(t),
+  ...restriccionesDevoluciones(t),
+  politicaPorEmpresa(),
+]);
+
+const columnasDevolucionesDeSaldo = {
+  id: idPrimario(),
+  empresaId: uuid()
+    .notNull()
+    .references(() => empresas.id, { onDelete: 'cascade' }),
+  devolucionId: uuid().notNull(),
+  clienteId: uuid().notNull(),
+  cobroId: uuid(),
+  abonoId: uuid(),
+  monto: numeric({ precision: 14, scale: 2 }).notNull(),
+  vigente: boolean().notNull().default(true),
+  ...marcasDeTiempo,
+  ...autoria,
+};
+
+type TDevolucionesDeSaldo = Record<keyof typeof columnasDevolucionesDeSaldo, AnyPgColumn>;
+const llavesDevolucionesDeSaldo = (t: TDevolucionesDeSaldo): ForeignKeyBuilder[] => [
+  foreignKey({
+    name: 'devoluciones_de_saldo_devolucion_fk',
+    columns: [t.devolucionId, t.empresaId, t.clienteId],
+    foreignColumns: [devoluciones.id, devoluciones.empresaId, devoluciones.clienteId],
+  }),
+  foreignKey({
+    name: 'devoluciones_de_saldo_cobro_fk',
+    columns: [t.cobroId, t.empresaId, t.clienteId],
+    foreignColumns: [cobros.id, cobros.empresaId, cobros.clienteId],
+  }),
+  foreignKey({
+    name: 'devoluciones_de_saldo_abono_fk',
+    columns: [t.abonoId, t.empresaId, t.clienteId],
+    foreignColumns: [documentosDeCartera.id, documentosDeCartera.empresaId, documentosDeCartera.clienteId],
+  }),
+];
+const indicesDevolucionesDeSaldo = (t: TDevolucionesDeSaldo) => [
+  index('devoluciones_de_saldo_devolucion_idx').on(t.devolucionId),
+  index('devoluciones_de_saldo_cobro_idx')
+    .on(t.cobroId)
+    .where(sql`${t.cobroId} is not null`),
+  index('devoluciones_de_saldo_abono_idx')
+    .on(t.abonoId)
+    .where(sql`${t.abonoId} is not null`),
+];
+const restriccionesDevolucionesDeSaldo = (t: TDevolucionesDeSaldo) => [
+  check('devoluciones_de_saldo_monto_positivo', sql`${t.monto} > 0`),
+  check('devoluciones_de_saldo_un_origen', sql`num_nonnulls(${t.cobroId}, ${t.abonoId}) = 1`),
+];
+
+/**
+ * De qué saldo a favor sale una devolución: de un cobro (dinero recibido de más) o de un abono (nota de crédito sin
+ * aplicar), uno de los dos. Que la suma no pase del saldo libre lo cuida el dominio.
+ */
+export const devolucionesDeSaldo = esquemaCuentasPorCobrar.table(
+  'devoluciones_de_saldo',
+  columnasDevolucionesDeSaldo,
+  (t) => [
+    ...llavesDevolucionesDeSaldo(t),
+    ...indicesDevolucionesDeSaldo(t),
+    ...restriccionesDevolucionesDeSaldo(t),
+    politicaPorEmpresa(),
+  ],
+);
