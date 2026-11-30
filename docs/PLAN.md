@@ -6315,3 +6315,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la cuentan como efectivo y patrimonio iniciales, `saldosAlInicio`); al iniciar la contabilidad se fija la fila del marco del
   ejercicio con el marco por omisión de ese momento (`FijarMarcoDelEjercicio`). **Pendiente:** las empresas con inicio previo
   a este cambio siguen sin fila hasta que alguien fije su marco.
+
+- **2026-11-30 — CT-10 (Contabilidad, servidor): impresión con folios.** Migraciones `0012_ct10_impresiones` (tablas `folios` con la
+  habilitación e `impresiones` con anexo y constancia, y la llave `periodos_impresion_fk`) y `0013_ct10_auditoria_permanente_de_impresiones`.
+  API bajo `/contabilidad/impresiones` y `/contabilidad/folios/:libro` con los permisos nuevos `impresiones.ver`, `.imprimir` y `.anular`:
+  copia sin validez de folio, impresión en definitivo de Diario (detallado o resumido con su anexo), Mayor, Inventarios y Estados
+  Financieros (una hoja de 32 líneas es un folio; folio y resolución en cada hoja; firmas en los dos últimos), anulación con constancia
+  en PDF y auditoría permanente, y registro de la habilitación. Reglas: P-7 = a (`folios_habilitados_insuficientes`), P-4 = sí
+  (`puente_de_apertura_sin_cuadrar`) y P-5 solo aviso (libros atrasados en `GET impresiones`). Decisiones propias: solo se imprime en
+  definitivo lo cerrado (los meses quedan `definitivo`), los mismos meses no se imprimen dos veces mientras la impresión vigente exista y
+  Inventarios se imprime por ejercicio completo. **Pendiente:** pantallas (CT-10c), aviso en el inicio del módulo, texto oficial del
+  art. 382 y canal de la habilitación (del contador). Decisiones en el diseño, «CT-10 programado».

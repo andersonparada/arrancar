@@ -1,0 +1,30 @@
+import { asc, eq, inArray } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { LineaDelDiarioDto } from '../../aplicacion/dto/reporte.dto.js';
+import { cuentas } from './cuentas.tablas.js';
+import { lineasDePartida } from './lineas-de-partida.tablas.js';
+
+/** Las líneas de las partidas del Diario, con el código y el nombre de su cuenta, por partida y en su orden. */
+export async function lineasDelDiarioDe(partidaIds: readonly string[]): Promise<Map<string, LineaDelDiarioDto[]>> {
+  const porPartida = new Map<string, LineaDelDiarioDto[]>();
+  if (partidaIds.length === 0) return porPartida;
+  const filas = await transaccionEnCurso()
+    .select({
+      partidaId: lineasDePartida.partidaId,
+      numero: lineasDePartida.numero,
+      cuentaId: lineasDePartida.cuentaId,
+      cuentaCodigo: cuentas.codigo,
+      cuentaNombre: cuentas.nombre,
+      debe: lineasDePartida.debe,
+      haber: lineasDePartida.haber,
+      descripcion: lineasDePartida.descripcion,
+    })
+    .from(lineasDePartida)
+    .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
+    .where(inArray(lineasDePartida.partidaId, [...partidaIds]))
+    .orderBy(asc(lineasDePartida.partidaId), asc(lineasDePartida.numero));
+  for (const { partidaId, ...linea } of filas) {
+    porPartida.set(partidaId, [...(porPartida.get(partidaId) ?? []), linea]);
+  }
+  return porPartida;
+}

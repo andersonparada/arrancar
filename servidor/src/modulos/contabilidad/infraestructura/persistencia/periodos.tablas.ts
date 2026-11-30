@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { check, date, jsonb, primaryKey, smallint, text, timestamp, uuid, type PgColumn } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  foreignKey,
+  jsonb,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+  type PgColumn,
+} from 'drizzle-orm/pg-core';
 import { autoria, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import {
@@ -9,6 +20,7 @@ import {
   type MotivoDePeriodoDefinitivo,
 } from '../../dominio/periodo.js';
 import { esquemaContabilidad } from './esquema.tablas.js';
+import { impresiones } from './impresiones.tablas.js';
 
 const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 
@@ -67,12 +79,16 @@ const estados = (t: Columnas) => [
 
 /**
  * Los meses de la contabilidad de cada empresa: del 1 al 12 y el 13 de cierre (`docs/modulos/diseno-contabilidad.md`
- * §5.4). Nacen abiertos al necesitarlos y nunca se borran. `impresion_id` es la impresión que lo hizo definitivo; su
- * llave foránea llega con la tabla de impresiones (CT-10).
+ * §5.4). Nacen abiertos al necesitarlos y nunca se borran. `impresion_id` es la impresión que lo hizo definitivo.
  */
 export const periodos = esquemaContabilidad.table('periodos', columnasDePeriodos, (t) => [
   primaryKey({ name: 'periodos_pkey', columns: [t.empresaId, t.ejercicio, t.mes] }),
   ...fechas(t),
   ...estados(t),
+  foreignKey({
+    name: 'periodos_impresion_fk',
+    columns: [t.impresionId, t.empresaId],
+    foreignColumns: [impresiones.id, impresiones.empresaId],
+  }),
   politicaPorEmpresa(),
 ]);

@@ -1240,7 +1240,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-8c | Pantallas de esos reportes | frontend | CT-8 | — |
 | **CT-9** (**hecho** 2026-11-30: migraciones `0010_ct9_marcos` y `0011_ct9_auditoria_permanente_de_marcos`; decisiones al final de este documento) | Estados financieros con comparativos y rótulo del marco, Libro de Inventarios, flujo indirecto, firmas; tabla `marcos` (§5.11b) | backend | CT-8 | **P-6** (marco por ejercicio) |
 | CT-9c | Pantallas de los estados; marco por ejercicio en Inicio | frontend | CT-9 | P-6 |
-| **CT-10** | Impresión con folios (PDF, `impresiones`, `folios` con la habilitación, anexo del resumido, constancia de anulación, definitivo, bloqueo por la puente, aviso de libros atrasados) | backend | CT-9 | **P-4**, **P-5**, **P-7**; del contador (no bloquea, según él): texto oficial del art. 382 y canal vigente de la habilitación |
+| **CT-10** (**hecho** 2026-11-30: migraciones `0012_ct10_impresiones` y `0013_ct10_auditoria_permanente_de_impresiones`; decisiones al final de este documento) | Impresión con folios (PDF, `impresiones`, `folios` con la habilitación, anexo del resumido, constancia de anulación, definitivo, bloqueo por la puente, aviso de libros atrasados) | backend | CT-9 | **P-4**, **P-5**, **P-7**; del contador (no bloquea, según él): texto oficial del art. 382 y canal vigente de la habilitación |
 | CT-10c | Impresión de libros | frontend | CT-10 | P-5 |
 | CT-11 | Reglas de Caja chica (con V-2), Cuentas por liquidar, Activos fijos y Multimoneda; sus respuestas a `saldos_de_auxiliares` (con `documentos_por_asignar` y los de más de 30 días) y `llaves_de_enlace`; Activos fijos responde `bases_fiscales_y_contables` (aviso de CT-P18) | backend | CT-0a3, CT-4 (las reglas) y CT-7 (cuadraturas y avisos del cierre); los eventos que falten en esos módulos (revisar al empezar) | — |
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
@@ -1426,3 +1426,58 @@ solo con ella, RLS por empresa) y `0011_ct9_auditoria_permanente_de_marcos` (cat
 - **Fuera de este paso**: exportar a Excel, encabezado con NIT, nombre y razón social, notas a los estados, estados mensuales
   guardados al cerrar (hoy se calculan al vuelo desde las partidas), pantallas (CT-9c) e impresión con folios (CT-10; ahí se aplica
   P-4, la puente de apertura distinta de cero impide imprimir en definitivo).
+
+
+## CT-10 programado: decisiones (2026-11-30)
+
+Solo servidor (las pantallas son CT-10c). Migraciones `0012_ct10_impresiones` (tablas `folios` e `impresiones`, y la llave
+compuesta `periodos_impresion_fk` que faltaba) y `0013_ct10_auditoria_permanente_de_impresiones` (catálogo del core).
+Permisos nuevos `contabilidad.impresiones.ver`, `.imprimir` y `.anular`.
+
+- **Rutas** (`/api/contabilidad/…`): `GET impresiones` (impresiones, folios de los cuatro libros y avisos), `GET impresiones/copia`
+  (el PDF de una copia, con «COPIA — sin validez de folio»; no guarda nada ni gasta folios y se puede sacar de meses abiertos),
+  `POST impresiones` (libro, ejercicio, `desdeMes`, `hastaMes`, `modo`: imprime en definitivo y responde `{ impresion, aviso }`),
+  `GET impresiones/:id/pdf|anexo|constancia`, `POST impresiones/:id/anular` (`{ motivo }`), `GET|PUT folios/:libro`. Ver y la copia
+  piden `impresiones.ver`; imprimir y registrar la habilitación, `impresiones.imprimir`; anular, `impresiones.anular`. Los PDF
+  tienen tope por usuario (copias 10, impresiones 10 y anulaciones 5 por minuto).
+- **Qué imprime cada libro**: *Diario* (partidas contabilizadas y anuladas de los meses pedidos, por mes, fecha, aperturas primero y
+  número, con su número de Diario; las anuladas salen marcadas y no suman; el rango se filtra por el mes de la partida, así el 13 no
+  se mezcla con diciembre), *Mayor* (el Mayor del rango, una tabla por cuenta con saldo anterior, movimientos y saldo final),
+  *Inventarios* (el Libro de Inventarios del ejercicio con las firmas) y *Estados Financieros* (balance general al fin del rango,
+  estado de resultados y flujo del rango y cambios en el patrimonio del ejercicio, con el rótulo del marco y las firmas). El
+  contenido sale de los mismos reportes y estados que ven las pantallas (`LectorDeLibrosDeLaContabilidad`).
+- **Hojas y folios**: el dominio (`paginarDocumento`) reparte el documento en hojas de 32 líneas, repitiendo el encabezado de la tabla
+  cuando sigue en otra hoja; **una hoja es un folio**. El número de hojas solo depende de cuántas filas hay, así se sabe cuántos
+  folios gasta antes de dibujar. Cada hoja lleva el nombre y NIT de la empresa, el nombre legal del libro, el rango, el folio y,
+  si la empresa la registró, la resolución de habilitación. El PDF guardado debe tener tantas páginas como folios gastó (se
+  comprueba con lo que cuenta qpdf).
+- **Meses cerrados** (decisión del programador, no estaba en el diseño): imprimir en definitivo exige que los meses del rango estén
+  `cerrado` (o ya `definitivo`); los anteriores al mes del inicio de la contabilidad no cuentan. Si no, `periodo_sin_cerrar_para_imprimir`.
+  El Libro de Inventarios se imprime por ejercicio completo (meses 1 a 13), así que pide también el 13 cerrado. Al imprimir, cada mes
+  cerrado del rango queda `definitivo` con `definitivo_por = 'impresion'` y `impresion_id`; los que ya lo eran no cambian.
+- **Meses ya impresos** (decisión del programador): los mismos meses de un libro no se imprimen dos veces mientras la impresión
+  vigente exista (`meses_ya_impresos`); si una hoja se dañó, se anula la impresión y se reimprime en folios nuevos.
+- **P-7 = a**: `folios_habilitados_insuficientes` si la impresión pasa de `folio_habilitado_hasta`; sin habilitación registrada no se
+  revisa. Avisa (`aviso` en la respuesta y en `folios`) cuando quedan menos de 20 folios. **Registrar la habilitación** (`PUT
+  folios/:libro` con `{ habilitacion: { resolucion, folioDesde, folioHasta } | null, ultimoFolio? }`): el último folio usado se
+  conserva si cabe en la habilitación nueva y si no es el anterior a su primer folio; nunca queda por debajo del mayor folio ya
+  impreso del libro (`folio_menor_que_lo_impreso`). Reemplazar una habilitación o folios usados audita `corregir` en
+  `contabilidad.folios`; la primera vez no deja rastro porque no se pierde nada.
+- **P-4 = sí**: Inventarios y Estados Financieros no se imprimen en definitivo mientras la puente de apertura (`puente_de_apertura`)
+  tenga saldo en el mayor al fin del rango (`puente_de_apertura_sin_cuadrar`); la copia sí, con una leyenda roja con la diferencia.
+- **Diario resumido (CT-P14)**: la tabla del resumen es por mes y cuenta, solo con las contabilizadas; en el mismo acto se imprime
+  el anexo con el detalle (el Diario detallado), guardado aparte, sin folios, con el sello «ANEXO — sin folios (folios N a M del Libro
+  Diario)». Solo el Diario admite el modo resumido.
+- **Anular** (`impresiones.anular`): marca la impresión con su motivo y quién, genera y guarda la **constancia de anulación** (una
+  hoja con el libro, los folios anulados, la resolución, las fechas y el motivo; sello «CONSTANCIA DE ANULACIÓN — sin folio»), y
+  audita `anular` en `contabilidad.impresiones` con la impresión como estaba, todo en la misma transacción. Los folios no se
+  reusan: `ultimo_folio` no baja. El texto de la constancia es neutro: el texto oficial del art. 382 sigue pendiente del contador.
+- **P-5**: `GET impresiones` trae `avisos` con el de libros atrasados cuando el primer mes sin imprimir en definitivo en el Diario
+  (el siguiente al último impreso, o el del inicio si no hay ninguna) terminó hace más de dos meses calendario. Solo avisa.
+- **Concurrencia**: imprimir toma el candado de contabilizar de la empresa (como cerrar y reabrir), bloquea la fila de folios del
+  libro y los períodos que deja definitivos; dos impresiones del mismo libro se ordenan por ese bloqueo. El PDF se dibuja de uno en
+  uno (semáforo) y se guarda con `documentos.guardar` dentro de la transacción: si algo falla después, el archivo se borra.
+- **Fuera de este paso**: las pantallas (CT-10c), el aviso de atraso en el inicio del módulo (la pantalla lo pide a `GET
+  impresiones`), exportar a Excel, el cierre anual, el texto oficial del art. 382 y el canal vigente de la habilitación (del
+  contador, no bloquean), y un tope de hojas por impresión (hoy el Diario admite hasta 20,000 partidas y el Mayor 20,000 líneas por
+  tanda de cuentas).
