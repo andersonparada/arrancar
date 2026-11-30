@@ -30,6 +30,8 @@ const LECTURA: LecturaDeSaldos = {
       bancoNombre: 'Banco',
       numero: '001',
       activo: true,
+      tipo: 'monetaria',
+      limiteDeCredito: null,
       libros: '800.00',
       posfechados: '0.00',
       movimientosAnteriores: 0,

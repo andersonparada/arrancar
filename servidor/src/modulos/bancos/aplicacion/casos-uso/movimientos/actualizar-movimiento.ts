@@ -2,6 +2,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { MovimientoDto, SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import type { Movimiento } from '../../../dominio/movimiento.js';
 import { NotaNoMarcable } from '../../../dominio/errores-de-origen.js';
+import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
+import { InteresesNoAplicanATarjeta } from '../../../dominio/errores-de-tarjeta.js';
 import { exigirInteresesCoherentes } from '../../../dominio/intereses.js';
 import { exigirCorreccionSinAprobacion } from '../../correccion-sin-aprobacion.js';
 import { numerarSiCorresponde } from '../../numeracion-de-comprobantes.js';
@@ -83,6 +85,12 @@ export class ActualizarMovimiento {
       marcada,
     });
     exigirInteresesCoherentes(solicitud, pideIntereses);
+    const { cuentaBancariaId } = movimiento.instantanea();
+    const { tipo } = await this.dependencias.consultas.perfilDe(cuentaBancariaId);
+    if (tipo === TIPO_TARJETA) {
+      if (pideIntereses) throw new InteresesNoAplicanATarjeta();
+      return conceptoId;
+    }
     await exigirCorreccionSinAprobacion(this.dependencias.aprobaciones, operador, {
       anterior: movimiento.instantanea(),
       nueva: { ...solicitud, pideElConcepto: pideAprobacion },

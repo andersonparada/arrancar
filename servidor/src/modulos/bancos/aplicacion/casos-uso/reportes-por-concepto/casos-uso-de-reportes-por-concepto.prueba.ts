@@ -27,7 +27,7 @@ describe('reporte de flujo de efectivo', () => {
 
     expect(reporte).toMatchObject({ ...rango, cuentaBancariaId: null });
     expect(reporte.control).toMatchObject({ saldoAlInicio: '100.00', saldoAlFinal: '150.00', cuadra: true });
-    expect(consultas.filtros).toEqual([rango]);
+    expect(consultas.filtros).toEqual([{ ...rango, sinTarjetas: true }]);
   });
 
   it('con una cuenta que no es de la empresa responde que no existe', async () => {

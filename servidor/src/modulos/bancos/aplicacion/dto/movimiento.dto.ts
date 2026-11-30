@@ -1,4 +1,4 @@
-import type { LineaDeConcepto } from '../../../core/contratos/bancos.contratos.js';
+import type { AvisoDeBancos, LineaDeConcepto } from '../../../core/contratos/bancos.contratos.js';
 import type { OrigenDeMovimiento } from '../../dominio/origen-de-movimiento.js';
 import type { ParteDeApertura } from '../../dominio/partes-de-apertura.js';
 
@@ -70,6 +70,9 @@ export interface MovimientoDto {
   puedeMarcar: boolean;
   puedeDesmarcar: boolean;
 }
+
+/** La nota registrada; `avisos` solo viene si hay alguno que no bloquea (el cargo de una tarjeta pasa su límite de crédito). */
+export type MovimientoRegistradoDto = MovimientoDto & { avisos?: AvisoDeBancos[] };
 
 /** Lo que se recibe para registrar o corregir un movimiento, ya validado en su forma. La API nunca acepta `tipo: 'cheque'`. */
 export type SolicitudDeMovimiento = Omit<

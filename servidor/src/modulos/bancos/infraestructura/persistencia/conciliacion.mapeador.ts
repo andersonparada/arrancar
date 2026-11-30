@@ -1,5 +1,5 @@
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
-import { Conciliacion, type FotoDelCalculo } from '../../dominio/conciliacion.js';
+import { Conciliacion, finDelMesDe, type FotoDelCalculo } from '../../dominio/conciliacion.js';
 import type { conciliaciones } from './conciliaciones.tablas.js';
 
 type Fila = typeof conciliaciones.$inferSelect;
@@ -66,6 +66,7 @@ export const mapeadorDeConciliacion = {
 
   aFila(conciliacion: Conciliacion): typeof conciliaciones.$inferInsert {
     const { id, empresaId, foto, ...datos } = conciliacion.instantanea();
-    return { ...datos, id: id.valor, empresaId: empresaId.valor, ...columnasDeLaFoto(foto) };
+    // Hasta TC-3 el período termina siempre en el último día del mes; el corte y las cuotas los pone ese paso.
+    return { ...datos, id: id.valor, empresaId: empresaId.valor, hasta: finDelMesDe(datos), ...columnasDeLaFoto(foto) };
   },
 };

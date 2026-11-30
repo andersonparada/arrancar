@@ -5470,3 +5470,79 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no en un día sin cálculo), `usarTipoVigente`, `ApiTiposDeCambio.vigente` y la lógica pura `conversion-de-montos.ts`,
   `tipo-de-la-operacion.ts` y `opciones-de-moneda.ts`, con pruebas. El reparto por mayor residuo desempata a favor de la
   primera parte; debe revisarse contra el del servidor cuando MM-L2 lo programe.
+
+- **2026-11-29, AP-4a (datos de Cuentas por pagar para la bandeja de cheques de apertura anulados).** El usuario respondió
+  P-3, P-4 y P-5 con la opción (b) (anotado en §19 del diseño). Migración `0015_cp_ap_bandeja_de_anulados`: `documentos.origen`
+  suma `cheque_de_apertura_anulado` (sin documento del libro, sin retenciones, no nota de crédito, número libre de 1 a 50, se
+  puede anular); tabla `cheques_de_apertura_anulados` con la decisión (`reconocida` o `descartada` con las cuatro causas, incluida
+  `pagada_antes_del_corte`), `naturaleza` (P-5), `movimiento_de_pago_id` o `modulo_del_pago` + `documento_del_pago_id` (P-3),
+  únicos vigentes por cheque y por pago sustituto, llave del cargo con proveedor, estado `vigente`/`deshecha` y RLS por empresa;
+  permisos `cheques-de-apertura-anulados.ver` (repartido a quien tenía `documentos.ver`) y `.decidir` (a quien tenía
+  `pagos.aplicar-a-apertura`), por rol y por usuario, repetibles. Sin cambios en Bancos. Pruebas: tabla y origen en
+  `cheques-de-apertura-anulados.prueba.ts`; reparto en `pruebas-api/cuentas-por-pagar-migracion-de-permisos-de-bandeja-de-anulados.api.prueba.ts`.
+  Siguen AP-4b (Bancos) y AP-4 (casos de uso de la bandeja).
+
+- 2026-11-29 · **AP-4b (CP-AP, Bancos, sin migración):** órdenes `bancos.ligar_pago_sustituto_de_apertura` y
+  `bancos.desligar_pago_sustituto_de_apertura` (§2.7, respuestas P-3 = b). Ligar exige un débito (cheque o nota) vigente, sin
+  origen (`pago_sustituto_con_origen`), fuera de la carga inicial y con fecha desde el inicio de la empresa
+  (`pago_sustituto_no_ligable`); pone el origen y el concepto `pago_a_proveedor`, deja auditoría `corregir` en
+  `bancos.cheques` y avisa (`monto_distinto_del_pago_sustituto`) si el monto no es el esperado. Desligar quita el origen,
+  deja `sin_clasificar`, con motivo y auditoría; reusa `desligarDelOrigen`, que ahora acepta también el movimiento sin
+  parte de apertura. Pruebas: `ligadura-de-pago-sustituto.prueba.ts` y
+  `pruebas-api/bancos-ordenes-pago-sustituto-de-apertura.api.prueba.ts`. Sigue AP-4 (casos de uso de la bandeja).
+- 2026-11-29 · **AP-4b, correcciones de la revisión:** `ligar_pago_sustituto_de_apertura` rechaza con
+  `PagoSustitutoMarcado` (`pago_sustituto_marcado`) una nota marcada para Cuentas por pagar (la marca es el concepto
+  `pago_a_proveedor`, no el origen), para no contabilizar dos veces; ligar y desligar quitan el desglose del movimiento
+  (`desglose.quitar`), como los de cheque de apertura. Sin migración. Pruebas en
+  `pruebas-api/bancos-ordenes-pago-sustituto-de-apertura.api.prueba.ts`.
+- 2026-11-29 · **AP-4 (CP-AP, Cuentas por pagar, sin migración):** la bandeja «Cheques de apertura anulados»
+  (`/api/cuentas-por-pagar/cheques-de-apertura-anulados`): listar pendientes (cheque de la carga inicial revertido sin decisión
+  vigente, con los pagos de «cuenta de apertura» que lo refieren) y decididos; `reconocer` (crea el cargo
+  `cheque_de_apertura_anulado` por el monto del cheque, con la fecha del inverso, fuera del Libro de compras, y guarda la
+  `naturaleza`; aviso sin bloqueo de NIT nulo desde Q30,000); `descartar` con las cuatro causas (`ya_pagada` con el movimiento de
+  Bancos —liga la orden de AP-4b— o con el documento de otro módulo en efectivo, `pagada_antes_del_corte`, `no_se_debe`,
+  `prescrita` con la fecha que elige el usuario, desde el inverso y hasta hoy, sin plazos fijos); `deshacer` (anula el cargo si
+  no tiene movimientos, o desliga el pago sustituto; audita `anular`); `GET …/:movimientoId/pagos-sustitutos` (débitos
+  posibles, los del mismo beneficiario primero). Eventos `cheque_de_apertura_anulado_decidido` y `_deshecho` (contratos en
+  `core/contratos`). El aviso `bancos.movimiento_por_cambiar` rechaza cambiar el pago sustituto de una decisión vigente.
+  Decisiones: el proveedor ya debe existir (la pantalla lo crea antes en Terceros con su NIT opcional); las observaciones van
+  solo en el motivo de la decisión (`documentos.referencia` es solo de saldos iniciales); el efectivo exige fecha desde el
+  inicio de operaciones y no acepta el módulo `cuentas-por-pagar`. Pruebas: `dominio/descarte-de-cheque-anulado.prueba.ts`,
+  `dominio/reconocer-deuda-de-cheque.prueba.ts`, `casos-uso/cheques-anulados/cheques-anulados.prueba.ts` y
+  `pruebas-api/cuentas-por-pagar-cheques-anulados-{reconocer,descartar}.api.prueba.ts`. Sigue AP-6 (pantalla).
+- 2026-11-29 · **AP-6 (CP-AP, cliente de Cuentas por pagar):** pantalla «Cheques de apertura anulados»
+  (`/cuentas-por-pagar/cheques-de-apertura-anulados`, menú Operación, permisos `…ver` y `…decidir`). Dos pestañas (Pendientes,
+  Ya decididos); tarjetas con «Reconocer deuda» y «No se debe pagar» (decididos: «Deshacer»). Ventanas: reconocer (proveedor, naturaleza
+  proveedor/acreedor vario/remuneración/socio, tipo y número del documento, resumen de la cuenta por pagar que se creará),
+  descartar (causa; `ya_pagada` con selector de pagos de Bancos, los del mismo beneficiario primero y aviso de monto distinto,
+  o efectivo con módulo, documento y fecha; `pagada_antes_del_corte` con proveedor y naturaleza; `prescrita` con la fecha entre el
+  inverso y hoy y el texto de P-4 sin plazos fijos) y deshacer (reusa `VentanaDeMotivo`). Textos en
+  `textos-de-cheques-de-apertura.ts` con `pendienteDeCotejo` y una prueba que los lista. Los avisos del servidor (NIT nulo desde
+  Q30,000) se muestran tras reconocer. La ruta y el menú de Plazos pasaron a `plazos-del-modulo.ts` para que `modulo.ts` no pase de 200
+  líneas. Pruebas: `composables/cheques-anulados/edicion-de-decision.prueba.ts`. Pendiente: AP-7 (QA).
+- 2026-11-29 · AP-6 (corrección): la vía «Ya se pagó» en efectivo pide un código (UUID) que ninguna ficha muestra. Ahora la ayuda del campo dice, por módulo, de dónde copiarlo (final de la dirección de la página; en Caja chica, del fondo, reposición o vale) y avisa que en la app instalada la dirección no se ve. **Pendiente para AP-7:** mostrar y copiar el código en las fichas e impresos de Caja chica, Cuentas por liquidar, Activos fijos e Inventarios.
+- **2026-11-29, TC-1 (datos de Bancos para la tarjeta de crédito).** Migración Bancos `0042_tarjetas_de_credito` (§4.2 del diseño):
+  `cuentas_bancarias.tipo` admite `tarjeta_de_credito` con `limite_de_credito`, `dia_de_corte`, `dias_para_pagar`, `ultimos_4` (obligatorio
+  en tarjeta) y `tarjeta_principal_id`, con sus checks (los checks viven en `restricciones-de-tarjeta.ts`); tablas `cortes_de_tarjeta` y
+  `cuotas_de_tarjeta` (cuotas en cascada con su cargo); `conciliaciones` suma `hasta` (relleno con el último día del mes, luego `not null`),
+  `corte_id` único y `foto_total_cuotas_por_facturar`; `transferencias.concepto_id` con llave compuesta; parte de apertura
+  `compra_en_cuotas` (débito); tres conceptos de sistema (`pago_de_tarjeta_de_credito`, `adelanto_de_tarjeta_de_credito`,
+  `consumo_por_documentar`, ninguno pide aprobación) y permisos `bancos.consumos-por-documentar.ver` y `.exportar` repartidos por rol y por
+  usuario. Sin casos de uso ni pantallas: `tipo` sigue siendo `monetaria | ahorro` en el dominio hasta TC-2, el mapeador de cuentas deja
+  fuera las columnas nuevas y el de conciliaciones escribe `hasta` = fin de mes. Las ayudas P-1 y P-2 (sin respuesta) no aplican a este paso.
+  Pruebas: `pruebas-api/bancos-tarjetas-tablas.api.prueba.ts` y `bancos-tarjetas-migracion.api.prueba.ts`. Sigue TC-2.
+- **2026-11-29, TC-2 (cuenta tarjeta de crédito y reglas de sus movimientos, servidor).** `tipo` admite `tarjeta_de_credito` con límite, día de
+  corte, días para pagar, últimos 4 (obligatorios en tarjeta) y tarjeta principal (mismo emisor, otra tarjeta, no secundaria de otra);
+  `NumeroDeTarjetaCompleto` rechaza 13 a 19 dígitos que pasan Luhn en el número de cuenta (también al importar el Excel, que suma las columnas de
+  tarjeta menos la principal); cambiar el tipo desde o hacia tarjeta con movimientos se rechaza (`TipoDeCuentaConMovimientos`) y una cuenta con
+  chequeras no pasa a tarjeta. Movimientos (§4.3): sin chequeras ni cheques (`TarjetaSinCheques`), sin revisión de sobregiro, aviso
+  `cargo_pasa_el_limite_de_la_tarjeta` (no bloquea; `avisos` solo viene si hay), cargos sin aprobación y sin intereses con ISR retenido.
+  Transferencias con concepto (§4.5): `conceptoId` opcional (también en la solicitud de aprobación); pago = concepto elegido (propuesto «Pago de
+  tarjetas de crédito») en la pata monetaria y el de pago en la tarjeta; adelanto = el elegido (propuesto «Adelantos de efectivo») en las dos patas,
+  que debe ser «ambos»; tarjeta con tarjeta y concepto entre cuentas de depósito se rechazan. El flujo de efectivo deja fuera las tarjetas;
+  Saldos por cuenta suma las tarjetas aparte (`tarjetas` = saldo por pagar y `tarjetasConSaldoAFavor`, sin compensar y sin contar como sobregiro) y
+  los medios de pago no ofrecen tarjetas (TC-5). **Texto P-1 (b) provisional** (ayuda del concepto «Operación si la tarjeta se paga de contado cada
+  mes; Financiamiento si se usa como crédito…»): es del cliente (TC-6), este paso no lo guarda. **Pendiente:** la otra moneda de la bimonetaria (Bancos
+  aún no tiene moneda; llega con Multimoneda en Bancos), el aviso «Pago de contado del último corte» (necesita los cortes, TC-3), el rótulo «Saldo
+  por pagar» del estado de cuenta (cliente) y revisar con el primer cliente la importación de tarjetas. Pruebas: unitarias de dominio, cuentas, notas,
+  cheques, transferencias y saldos; `pruebas-api/bancos-tarjetas-reglas.api.prueba.ts`. Sigue TC-3.

@@ -1,3 +1,4 @@
+import type { TipoDeCuenta } from '../../dominio/datos-de-tarjeta.js';
 import type { ParteDeApertura } from '../../dominio/partes-de-apertura.js';
 
 /** Qué es una partida que el banco aún no ha visto a la fecha del reporte. */
@@ -36,7 +37,13 @@ export interface SaldoDeCuentaDto {
   bancoNombre: string | null;
   numero: string;
   activo: boolean;
-  /** Créditos menos débitos vigentes con fecha hasta el corte. */
+  tipo: TipoDeCuenta;
+  /** Solo tarjetas de crédito. */
+  limiteDeCredito: string | null;
+  /**
+   * Créditos menos débitos vigentes con fecha hasta el corte. En una tarjeta de crédito sale negativo cuando se debe:
+   * la pantalla lo muestra como «Saldo por pagar».
+   */
   saldoEnLibros: string;
   /** Cheques vigentes con fecha posterior al corte (comprometido). */
   chequesPosfechados: string;
@@ -70,8 +77,15 @@ export interface ReporteDeSaldosPorCuentaDto {
   cuentas: SaldoDeCuentaDto[];
   /** Cuentas con saldo en libros de cero o positivo. */
   bancos: TotalDeSaldosDto;
-  /** Cuentas con saldo en libros negativo, en valor absoluto. */
+  /** Cuentas con saldo en libros negativo, en valor absoluto (una tarjeta de crédito no es un sobregiro). */
   sobregiros: TotalDeSaldosDto;
+  /**
+   * Tarjetas de crédito que se deben (o en cero), sin compensar con los bancos: `saldoEnLibros` es el saldo por pagar en
+   * valor absoluto y `disponible`, lo que queda del límite de crédito.
+   */
+  tarjetas: TotalDeSaldosDto;
+  /** Tarjetas con saldo a favor (pagaron de más o recibieron una devolución). */
+  tarjetasConSaldoAFavor: TotalDeSaldosDto;
   nota: string;
 }
 

@@ -1,3 +1,4 @@
+import type { TipoDeCuenta } from '../../dominio/datos-de-tarjeta.js';
 import type { CategoriaEnTransito, MesDeConciliacionDto, PartidaEnTransitoDto } from '../dto/saldos-por-cuenta.dto.js';
 
 /** Qué leer: la fecha de corte, el fin del mes anterior al de la fecha (para saber si está atrasada) y, si se quiere, una cuenta. */
@@ -14,6 +15,8 @@ export interface LecturaDeCuenta {
   bancoNombre: string | null;
   numero: string;
   activo: boolean;
+  tipo: TipoDeCuenta;
+  limiteDeCredito: string | null;
   libros: string;
   posfechados: string;
   /** Movimientos del día a día (no de la carga inicial) hasta el fin del mes anterior al de la fecha. */

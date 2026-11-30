@@ -4,7 +4,8 @@ import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CuentaBancariaDto, SolicitudDeCuentaBancaria } from '../../aplicacion/dto/cuenta-bancaria.dto.js';
-import type { ConsultasCuentasBancarias } from '../../aplicacion/puertos/consultas-cuentas-bancarias.js';
+import type { ConsultasCuentasBancarias, UsoDeLaCuenta } from '../../aplicacion/puertos/consultas-cuentas-bancarias.js';
+import { chequeras } from './chequeras.tablas.js';
 import { mapeadorDeCuentaBancaria } from './cuenta-bancaria.mapeador.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { bancos } from './bancos.tablas.js';
@@ -45,6 +46,28 @@ export class ConsultasCuentasBancariasDrizzle implements ConsultasCuentasBancari
       .where(eq(cuentasBancarias.id, cuentaBancariaId));
     if (!fila) throw new RecursoNoEncontrado('La cuenta bancaria');
     return fila.nombre;
+  }
+
+  async usoDe(cuentaBancariaId: string): Promise<UsoDeLaCuenta> {
+    const bd = transaccionEnCurso();
+    const [conMovimientos, conChequeras, conSecundarias] = await Promise.all([
+      bd
+        .select({ id: movimientos.id })
+        .from(movimientos)
+        .where(eq(movimientos.cuentaBancariaId, cuentaBancariaId))
+        .limit(1),
+      bd.select({ id: chequeras.id }).from(chequeras).where(eq(chequeras.cuentaBancariaId, cuentaBancariaId)).limit(1),
+      bd
+        .select({ id: cuentasBancarias.id })
+        .from(cuentasBancarias)
+        .where(eq(cuentasBancarias.tarjetaPrincipalId, cuentaBancariaId))
+        .limit(1),
+    ]);
+    return {
+      movimientos: conMovimientos.length > 0,
+      chequeras: conChequeras.length > 0,
+      secundarias: conSecundarias.length > 0,
+    };
   }
 
   private consulta() {

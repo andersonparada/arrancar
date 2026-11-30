@@ -146,6 +146,13 @@ export class MovimientosEnMemoria implements RepositorioMovimientos, ConsultasMo
     return !this.cuentasInactivas.has(cuentaBancariaId);
   }
 
+  /** Las tarjetas de crédito que las pruebas dan de alta, con su límite; las demás cuentas son monetarias. */
+  readonly tarjetas = new Map<string, string | null>();
+  perfilDe = async (id: string): ReturnType<ConsultasMovimientos['perfilDe']> =>
+    this.tarjetas.has(id)
+      ? { tipo: 'tarjeta_de_credito', limiteDeCredito: this.tarjetas.get(id) ?? null }
+      : { tipo: 'monetaria', limiteDeCredito: null };
+
   async saldoDe(cuentaBancariaId: string): Promise<string> {
     const efectos = this.deLaCuenta(cuentaBancariaId).map((movimiento) => movimiento.efectoEnCentavos);
     return deCentavos(efectos.reduce((suma, efecto) => suma + efecto, 0));

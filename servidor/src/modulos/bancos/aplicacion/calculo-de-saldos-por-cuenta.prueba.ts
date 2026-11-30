@@ -9,6 +9,8 @@ const cuenta = (cambios: Partial<LecturaDeCuenta> = {}): LecturaDeCuenta => ({
   bancoNombre: 'Banco',
   numero: '001',
   activo: true,
+  tipo: 'monetaria',
+  limiteDeCredito: null,
   libros: '0.00',
   posfechados: '0.00',
   movimientosAnteriores: 0,
@@ -171,5 +173,38 @@ describe('saldos por cuenta: totales sin compensar', () => {
     });
 
     expect(reporte.bancos.saldoEnLibros).toBe('0.30');
+  });
+});
+
+describe('tarjetas de crédito en los saldos', () => {
+  const tarjeta = (cambios: Partial<LecturaDeCuenta> = {}) =>
+    cuenta({ cuentaBancariaId: 'tarjeta', tipo: 'tarjeta_de_credito', limiteDeCredito: '5000.00', ...cambios });
+
+  it('una tarjeta que se debe no es un sobregiro: va a su propio grupo, en valor absoluto', () => {
+    const reporte = armar({ cuentas: [cuenta({ libros: '800.00' }), tarjeta({ libros: '-1200.00' })] });
+
+    expect(reporte.sobregiros.cantidadDeCuentas).toBe(0);
+    expect(reporte.bancos).toMatchObject({ cantidadDeCuentas: 1, saldoEnLibros: '800.00' });
+    expect(reporte.tarjetas).toMatchObject({ cantidadDeCuentas: 1, saldoEnLibros: '1200.00', disponible: '3800.00' });
+  });
+
+  it('el saldo por pagar no se compensa con el de los bancos', () => {
+    const reporte = armar({ cuentas: [cuenta({ libros: '800.00' }), tarjeta({ libros: '-800.00' })] });
+
+    expect(reporte.bancos.saldoEnLibros).toBe('800.00');
+    expect(reporte.tarjetas.saldoEnLibros).toBe('800.00');
+  });
+
+  it('con saldo a favor va a su grupo aparte', () => {
+    const reporte = armar({ cuentas: [tarjeta({ libros: '150.00' })] });
+
+    expect(reporte.tarjetas.cantidadDeCuentas).toBe(0);
+    expect(reporte.tarjetasConSaldoAFavor).toMatchObject({ cantidadDeCuentas: 1, saldoEnLibros: '150.00' });
+  });
+
+  it('sin límite de crédito no hay disponible', () => {
+    const reporte = armar({ cuentas: [tarjeta({ libros: '-100.00', limiteDeCredito: null })] });
+
+    expect(reporte.cuentas[0]).toMatchObject({ disponible: '0.00', fondosInsuficientes: false });
   });
 });
