@@ -6,6 +6,7 @@ import { CuentasPorPagarInactivo, NotaNoMarcable } from '../../../dominio/errore
 import { CLAVE_DE_PAGO_A_PROVEEDORES } from '../../../dominio/asignacion-de-concepto.js';
 import { MODULO_CUENTAS_POR_PAGAR } from '../../../dominio/conceptos-reservados.js';
 import { exigirInteresesCoherentes } from '../../../dominio/intereses.js';
+import { exigirParteAdmitida } from '../../../dominio/partes-en-tarjeta.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
 import { numerarSiCorresponde } from '../../numeracion-de-comprobantes.js';
 import type { AvisoDeBancos } from '../../../../core/contratos/bancos.contratos.js';
@@ -25,6 +26,7 @@ export class CrearMovimiento {
    * @throws ConceptoObligatorio, ConceptoDeSistemaNoSeElige, ConceptoInactivo o ConceptoIncompatible si el concepto no sirve.
    * @throws DatosDeInteresesObligatorios, DatosDeInteresesNoAplican o InteresesNoCuadran si los intereses no van con el concepto.
    * @throws RequiereAprobacion si es una nota de débito que pide aprobación (`bancos.aprobaciones.*`): se envía como solicitud.
+   * @throws ParteNoAdmitidaEnTarjeta si es el saldo global de una tarjeta de crédito.
    * @throws SaldoInicialRepetido, SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeMovimiento): Promise<MovimientoRegistradoDto> {
@@ -65,6 +67,7 @@ export class CrearMovimiento {
       await this.exigirSinAprobacion(operador, solicitud, pideAprobacion);
       return [];
     }
+    if (solicitud.saldoInicial) exigirParteAdmitida('saldo_global', true);
     if (pideIntereses) throw new InteresesNoAplicanATarjeta();
     if (solicitud.tipo !== 'debito' || solicitud.saldoInicial) return [];
     const { cuentaBancariaId, fecha, monto } = solicitud;

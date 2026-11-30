@@ -5,6 +5,7 @@ import type { Movimiento } from '../../../dominio/movimiento.js';
 import { NotaNoMarcable } from '../../../dominio/errores-de-origen.js';
 import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
 import { InteresesNoAplicanATarjeta } from '../../../dominio/errores-de-tarjeta.js';
+import { exigirParteAdmitida } from '../../../dominio/partes-en-tarjeta.js';
 import { exigirInteresesCoherentes } from '../../../dominio/intereses.js';
 import { exigirCorreccionSinAprobacion } from '../../correccion-sin-aprobacion.js';
 import { numerarSiCorresponde } from '../../numeracion-de-comprobantes.js';
@@ -30,6 +31,7 @@ export class ActualizarMovimiento {
    * @throws ModuloDeOrigenInactivo o lo que rechace el módulo de origen si es de otro módulo o está marcado (CP4);
    *   MovimientoDeOtroModulo si lo generó otro módulo y su módulo no lo rechazó.
    * @throws CorreccionRequiereAprobacion si sube el monto o cambia el beneficiario de una nota que pide aprobación.
+   * @throws ParteNoAdmitidaEnTarjeta si corrige el saldo global de una tarjeta de crédito.
    * @throws SaldoInicialRepetido, SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente.
    */
   ejecutar(
@@ -61,6 +63,7 @@ export class ActualizarMovimiento {
     const { cuotas } = this.dependencias;
     const { tipo: tipoDeCuenta } = await this.dependencias.consultas.perfilDe(cuentaBancariaId);
     const cuentaEsTarjeta = tipoDeCuenta === TIPO_TARJETA;
+    if (saldoInicial) exigirParteAdmitida('saldo_global', cuentaEsTarjeta);
     cuotas.exigirQueSeAdmitan(solicitud.cuotas, { cuentaEsTarjeta, tipo, saldoInicial, deOtroModulo: false });
     await cuotas.registrar(operador, { movimientoId: id.valor, monto, cantidad: solicitud.cuotas });
   }
