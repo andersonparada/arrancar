@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import {
   contextoEnCurso,
   transaccionEnCurso,
@@ -56,6 +56,14 @@ export class RepositorioDeHechosDrizzle implements RepositorioDeHechos {
       .update(hechos)
       .set({ ...this.valoresDe(hecho), procesadoEn: sql`now()` })
       .where(eq(hechos.eventoId, hecho.eventoId));
+  }
+
+  async volverAPendiente(eventoIds: readonly string[]): Promise<void> {
+    if (eventoIds.length === 0) return;
+    await transaccionEnCurso()
+      .update(hechos)
+      .set({ estado: 'pendiente', errorCodigo: null, errorDetalle: null })
+      .where(inArray(hechos.eventoId, [...eventoIds]));
   }
 
   private valoresDe(hecho: HechoPorAnotar) {

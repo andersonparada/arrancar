@@ -1,0 +1,99 @@
+import type { CuentaDelBalance, MovimientoDeCuenta } from '../../dominio/reportes/balance-de-comprobacion.js';
+import type { TipoDePartida } from '../../dominio/tipos-de-partida.js';
+import type { DiarioDto, HechosSinPartidaDto, PartidasPorOrigenDto } from '../dto/reporte.dto.js';
+
+export interface RangoDeFechas {
+  desde: string;
+  hasta: string;
+  /**
+   * Para los libros impresos por período: las partidas del período 13 (con fecha 31 de diciembre) van después de las
+   * de diciembre. Cada extremo dice si es el período 13. Sin esto, el rango es solo por fecha.
+   */
+  porPeriodo?: { desdeEsCierre: boolean; hastaEsCierre: boolean };
+}
+
+export interface FiltroDelDiario extends RangoDeFechas {
+  tipo?: TipoDePartida;
+  pagina: number;
+  tamano: number;
+}
+
+/** El Diario: las partidas contabilizadas y anuladas del rango, en el orden de V-1 (con la apertura primero). */
+export interface ConsultasDelDiario {
+  listar(filtro: FiltroDelDiario): Promise<DiarioDto>;
+}
+
+/** Una línea de una partida contabilizada, para el Mayor y el auxiliar por tercero. */
+export interface LineaDeLibro {
+  cuentaId: string;
+  partidaId: string;
+  numero: number;
+  numeroDeDiario: number | null;
+  fecha: string;
+  tipo: TipoDePartida;
+  glosa: string;
+  descripcion: string | null;
+  debeCentavos: number;
+  haberCentavos: number;
+  terceroId: string | null;
+}
+
+/** Las cuentas y los saldos que cuentan las líneas de las partidas contabilizadas. */
+export interface ConsultasDeSaldos {
+  /** Todas las cuentas de la empresa, en orden de código. */
+  cuentas(): Promise<CuentaDelBalance[]>;
+  /**
+   * Por cuenta: el saldo inicial al `desde` (todas arrastran todo lo anterior al `desde`; las de resultados quedan
+   * en cero solo si su ejercicio ya se cerró, hasta entonces conservan el saldo) y el Debe y el Haber del rango.
+   */
+  movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[] }): Promise<MovimientoDeCuenta[]>;
+  /** Las líneas del rango de esas cuentas, en orden de cuenta, fecha (apertura primero) y número; pide una más que el tope. */
+  lineas(datos: { rango: RangoDeFechas; cuentaIds: readonly string[]; tope: number }): Promise<LineaDeLibro[]>;
+  /** Debe − Haber acumulado de todo lo contabilizado hasta la fecha, por cuenta. */
+  saldoAFecha(corte: string, cuentaIds: readonly string[]): Promise<Map<string, number>>;
+}
+
+/** Lo que movió un tercero en una cuenta (mismo criterio de saldo inicial que `ConsultasDeSaldos.movimientos`). */
+export interface SaldoDeTercero {
+  terceroId: string;
+  nombre: string;
+  inicialCentavos: number;
+  debeCentavos: number;
+  haberCentavos: number;
+}
+
+export interface ConsultasDelAuxiliar {
+  saldos(datos: { rango: RangoDeFechas; cuentaId: string; terceroId?: string }): Promise<SaldoDeTercero[]>;
+  lineas(datos: {
+    rango: RangoDeFechas;
+    cuentaId: string;
+    terceroIds: readonly string[];
+    tope: number;
+  }): Promise<LineaDeLibro[]>;
+}
+
+export interface FiltroDeHechosSinPartida {
+  desde?: string;
+  hasta?: string;
+  pagina: number;
+  tamano: number;
+}
+
+/** Los hechos con error o pendientes y los eventos contables que no llegaron a hecho. */
+export interface ConsultasDeHechosSinPartida {
+  listar(filtro: FiltroDeHechosSinPartida, nombresDeEventos: readonly string[]): Promise<HechosSinPartidaDto>;
+}
+
+export interface FiltroDePartidasPorOrigen {
+  modulo?: string;
+  documentoId?: string;
+  desde?: string;
+  hasta?: string;
+  pagina: number;
+  tamano: number;
+}
+
+/** Qué partida hizo cada documento de cada módulo. */
+export interface ConsultasDePartidasPorOrigen {
+  listar(filtro: FiltroDePartidasPorOrigen): Promise<PartidasPorOrigenDto>;
+}

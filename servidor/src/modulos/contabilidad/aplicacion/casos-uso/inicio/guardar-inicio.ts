@@ -52,6 +52,7 @@ export class GuardarInicio {
   private async iniciar(operador: Operador, { solicitud, carga }: Guardado): Promise<InicioDto> {
     const inicio = InicioContable.crear(Identificador.desde(operador.empresaId), solicitud);
     await this.dependencias.repositorio.agregar(inicio);
+    await this.dependencias.marco.ejecutar(operador, Number(solicitud.fecha.slice(0, 4)));
     if (carga?.cerrada) await this.armarSiSePuede(operador, inicio);
     return inicioADto(inicio);
   }

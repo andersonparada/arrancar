@@ -1,0 +1,115 @@
+import type { Partida } from '../../dominio/partida.js';
+import type { ClaveDePeriodo, EstadoDePeriodo, MotivoDePeriodoDefinitivo, Periodo } from '../../dominio/periodo.js';
+
+/** Con qué se cerró un mes: quién, cuándo, lo que se revisó y el motivo (si lo hubo). */
+export interface ConstanciaDeCierre {
+  cerradoEn: Date;
+  cerradoPor: string | null;
+  motivoDeCierre: string | null;
+  /** La revisión que quedó guardada: `{ hallazgos, cifras, huella }`. */
+  revision: unknown;
+}
+
+/** Un período bloqueado para cerrarlo o reabrirlo, con la constancia de su último cierre si la tiene. */
+export interface PeriodoBloqueado {
+  periodo: Periodo;
+  constancia: ConstanciaDeCierre | null;
+}
+
+/** Un período tal como lo lista la pantalla. */
+export interface PeriodoListado extends ClaveDePeriodo {
+  desde: string;
+  hasta: string;
+  estado: EstadoDePeriodo;
+  vecesReabierto: number;
+  definitivoPor: MotivoDePeriodoDefinitivo | null;
+  cerradoEn: Date | null;
+  cerradoPor: string | null;
+  motivoDeCierre: string | null;
+}
+
+/** Lo que se guarda en el período al cerrarlo. */
+export interface DatosDelCierre {
+  usuarioId: string;
+  ahora: Date;
+  revision: unknown;
+  motivo: string | null;
+}
+
+/** Cerrar y reabrir períodos; la seguridad por empresa (RLS) limita lo que se ve y se escribe. */
+export interface PeriodosDelCierre {
+  /** Crea, abiertos, los meses de la lista que todavía no existen (nacen al necesitarlos). */
+  asegurarMeses(claves: readonly ClaveDePeriodo[]): Promise<void>;
+  /** El período bloqueado hasta el fin de la transacción (`for update`); `null` si nunca se necesitó. */
+  bloquear(clave: ClaveDePeriodo): Promise<PeriodoBloqueado | null>;
+  /** El mes más antiguo del ejercicio, anterior a `clave`, que sigue abierto. */
+  primerAbiertoAnterior(clave: ClaveDePeriodo): Promise<ClaveDePeriodo | null>;
+  /** El último período que ya no está abierto (por ejercicio y mes), de cualquier ejercicio. */
+  ultimoNoAbierto(): Promise<ClaveDePeriodo | null>;
+  marcarCerrado(clave: ClaveDePeriodo, datos: DatosDelCierre): Promise<void>;
+  /** Vuelve a abierto: borra la constancia del cierre y suma una reapertura. */
+  marcarReabierto(clave: ClaveDePeriodo): Promise<void>;
+  /** Lo deja definitivo por la impresión de un libro (solo desde `cerrado`; uno que ya es definitivo no cambia). */
+  marcarDefinitivo(clave: ClaveDePeriodo, impresionId: string): Promise<void>;
+  listar(): Promise<PeriodoListado[]>;
+}
+
+/** Lo que movió una cuenta en un período, en centavos. */
+export interface SaldoDeCuentaEnElPeriodo {
+  cuentaId: string;
+  debeCentavos: number;
+  haberCentavos: number;
+}
+
+/** Los saldos por cuenta de cada mes cerrado (`contabilidad.saldos_de_periodo`). */
+export interface SaldosDePeriodo {
+  /** Lo que movieron las partidas contabilizadas del período, por cuenta (aún sin guardar). */
+  calcular(clave: ClaveDePeriodo): Promise<SaldoDeCuentaEnElPeriodo[]>;
+  guardar(clave: ClaveDePeriodo, saldos: readonly SaldoDeCuentaEnElPeriodo[]): Promise<void>;
+  /** Los que quedaron guardados al cerrar. */
+  obtener(clave: ClaveDePeriodo): Promise<SaldoDeCuentaEnElPeriodo[]>;
+  borrar(clave: ClaveDePeriodo): Promise<void>;
+}
+
+/** El número de Diario en orden de fecha que se da al cerrar el mes (P-3 b). */
+export interface NumeracionDelDiario {
+  /** Numera las partidas contabilizadas y anuladas del período a continuación de las ya numeradas del ejercicio. */
+  numerar(clave: ClaveDePeriodo): Promise<number>;
+  /** Quita los números del período (al reabrirlo). */
+  quitarNumeros(clave: ClaveDePeriodo): Promise<number>;
+}
+
+/** Totales del mes para las cifras de la revisión. */
+export interface ResumenDelMes {
+  partidas: number;
+  debeCentavos: number;
+  haberCentavos: number;
+}
+
+/** Lecturas que arman la lista de control del cierre. Corren dentro de la transacción en curso. */
+export interface ConsultasDelCierre {
+  resumenDelMes(clave: ClaveDePeriodo): Promise<ResumenDelMes>;
+  /** Debe − Haber de cada cuenta hasta el fin del período (de todo lo contabilizado hasta él), en centavos. */
+  mayorAlCierre(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<Map<string, number>>;
+  /** Hechos `pendiente` o `con_error` con fecha del hecho de cualquier fecha hasta el fin del mes (§3.7). */
+  hechosSinResolver(fechas: { hasta: string }): Promise<number>;
+  /** Eventos contables del registro que aún no tienen hecho. */
+  eventosSinHecho(nombres: readonly string[]): Promise<number>;
+  /** Partidas en borrador o por aprobar con fecha dentro del mes. */
+  partidasSinContabilizar(fechas: { desde: string; hasta: string }): Promise<number>;
+  /** Partidas automáticas del mes con el hecho en un ejercicio anterior al de su fecha. */
+  registrosTardios(clave: ClaveDePeriodo): Promise<number>;
+  /** Reversas contabilizadas del mes que mueven alguna de esas cuentas. */
+  reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number>;
+  /** Partidas manuales del mes que movieron cuentas de control (marca `es_conciliatoria`). */
+  manualesEnCuentasDeControl(clave: ClaveDePeriodo): Promise<number>;
+}
+
+/** Las partidas automáticas de un período, para regenerarlo. */
+export interface PartidasAutomaticasDelPeriodo {
+  /**
+   * Las contabilizadas de tipo automático del período (las reversas primero, de la última a la primera), bloqueadas
+   * hasta el fin de la transacción. Las aperturas de los módulos no son automáticas: no se tocan.
+   */
+  vigentes(clave: ClaveDePeriodo): Promise<Partida[]>;
+}
