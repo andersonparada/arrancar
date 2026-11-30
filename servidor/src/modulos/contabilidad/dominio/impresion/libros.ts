@@ -19,6 +19,13 @@ export const LIBROS_CON_FIRMA: readonly Libro[] = ['inventarios', 'estados_finan
 /** Los libros con un balance de apertura que no puede firmarse si la puente no está en cero (P-4). */
 export const LIBROS_CON_PUENTE_EN_CERO: readonly Libro[] = ['inventarios', 'estados_financieros'];
 
+/**
+ * Los libros de saldos acumulados: cada impresión cubre desde el inicio del ejercicio, así que pueden repetir meses de una
+ * impresión vigente (semestral y luego anual) y no se exige orden cronológico entre ellas. Decisión del programador,
+ * pendiente de validar con el contador.
+ */
+export const LIBROS_ACUMULADOS: readonly Libro[] = ['estados_financieros'];
+
 /** Lo que escribe el usuario al imprimir: el libro, el ejercicio, los meses (1 a 13) y el modo. */
 export interface SolicitudDeLibro {
   libro: Libro;

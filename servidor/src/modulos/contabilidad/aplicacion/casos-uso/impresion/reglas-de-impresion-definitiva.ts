@@ -2,7 +2,11 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { MesesYaImpresos, PuenteDeAperturaSinCuadrar } from '../../../dominio/impresion/errores-de-impresion.js';
 import { exigirContinuidad } from '../../../dominio/impresion/continuidad-de-impresion.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
-import { LIBROS_CON_PUENTE_EN_CERO, type SolicitudDeLibro } from '../../../dominio/impresion/libros.js';
+import {
+  LIBROS_ACUMULADOS,
+  LIBROS_CON_PUENTE_EN_CERO,
+  type SolicitudDeLibro,
+} from '../../../dominio/impresion/libros.js';
 import { exigirMesesCerrados, mesesDeLaSolicitud } from '../../../dominio/impresion/solicitud-de-libro.js';
 import { fechasDelRango } from './lector-de-libros.js';
 import type { DependenciasDeImpresion } from './dependencias-de-impresion.js';
@@ -22,8 +26,7 @@ export class ReglasDeImpresionDefinitiva {
     const { solicitud, fechaDeInicio } = datos;
     const meses = mesesDeLaSolicitud(solicitud, fechaDeInicio);
     exigirMesesCerrados(meses, await this.dependencias.periodos.listar());
-    const cruce = await this.dependencias.impresiones.vigenteQueSeCruza(solicitud);
-    if (cruce) throw new MesesYaImpresos(cruce.id);
+    await this.exigirSinCruce(solicitud);
     await this.exigirContinuidad({ solicitud, primeroPedido: meses[0]!, fechaDeInicio });
     await this.exigirPuenteEnCero(solicitud);
   }
@@ -34,14 +37,21 @@ export class ReglasDeImpresionDefinitiva {
     return this.dependencias.puente.alCorte(fechasDelRango(solicitud).hasta);
   }
 
-  /** El Libro de Inventarios es anual y no depende de los meses de otros; los demás se imprimen en orden. */
+  /** Los libros acumulados (Estados Financieros) sí pueden repetir meses de una impresión vigente. */
+  private async exigirSinCruce(solicitud: SolicitudDeLibro): Promise<void> {
+    if (LIBROS_ACUMULADOS.includes(solicitud.libro)) return;
+    const cruce = await this.dependencias.impresiones.vigenteQueSeCruza(solicitud);
+    if (cruce) throw new MesesYaImpresos(cruce.id);
+  }
+
+  /** Inventarios (anual) y los libros acumulados no dependen de los meses de otros; Diario y Mayor se imprimen en orden. */
   private async exigirContinuidad(datos: {
     solicitud: SolicitudDeLibro;
     primeroPedido: ClaveDePeriodo;
     fechaDeInicio: string;
   }): Promise<void> {
     const { solicitud, primeroPedido, fechaDeInicio } = datos;
-    if (solicitud.libro === 'inventarios') return;
+    if (solicitud.libro === 'inventarios' || LIBROS_ACUMULADOS.includes(solicitud.libro)) return;
     const vigentes = await this.dependencias.impresiones.listar();
     const impresos = vigentes.filter((i) => i.libro === solicitud.libro && i.anuladaEn === null);
     exigirContinuidad({ primeroPedido, impresos, fechaDeInicio });

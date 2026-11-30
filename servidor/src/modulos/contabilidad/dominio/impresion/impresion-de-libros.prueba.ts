@@ -38,6 +38,41 @@ describe('paginarDocumento', () => {
     expect(hojas[1]!.lineas).toHaveLength(1 + 6);
   });
 
+  it('repite el título con «(continúa)» y el encabezado en la hoja que sigue la tabla', () => {
+    const documento = documentoConFilas(LINEAS_POR_HOJA + 5);
+    documento.bloques[0]!.titulo = '1.1.01 Bancos';
+
+    const hojas = paginarDocumento(documento);
+
+    expect(hojas[0]!.lineas[0]).toEqual({ tipo: 'titulo', texto: '1.1.01 Bancos' });
+    expect(hojas[1]!.lineas[0]).toEqual({ tipo: 'titulo', texto: '1.1.01 Bancos (continúa)' });
+    expect(hojas[1]!.lineas[1]).toMatchObject({ tipo: 'encabezado' });
+  });
+
+  it('una tabla que no cabe con al menos una fila empieza en la hoja siguiente', () => {
+    const documento = documentoConFilas(LINEAS_POR_HOJA - 3, 2);
+    documento.bloques[1]!.titulo = 'Segunda';
+
+    const hojas = paginarDocumento(documento);
+
+    expect(hojas).toHaveLength(2);
+    expect(hojas[0]!.lineas.at(-1)).toMatchObject({ tipo: 'fila' });
+    expect(hojas[1]!.lineas[0]).toEqual({ tipo: 'titulo', texto: 'Segunda' });
+  });
+
+  it('un texto largo se parte en filas de continuación y cuenta para las hojas', () => {
+    const largo = 'palabra '.repeat(60).trim();
+    const documento: DocumentoImpreso = {
+      subtitulos: [],
+      bloques: [{ titulo: null, columnas, filas: [{ celdas: [largo], estilo: 'normal' }] }],
+    };
+
+    const filas = paginarDocumento(documento)[0]!.lineas.filter((l) => l.tipo === 'fila');
+
+    expect(filas.length).toBeGreaterThan(1);
+    expect(filas.map((l) => (l.tipo === 'fila' ? l.fila.celdas[0] : '')).join(' ')).toBe(largo);
+  });
+
   it('cuántas hojas salen solo depende de cuántas filas hay', () => {
     expect(paginarDocumento(documentoConFilas(10, 2))).toHaveLength(1);
     expect(paginarDocumento(documentoConFilas(40, 2))).toHaveLength(3);

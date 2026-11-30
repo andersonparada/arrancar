@@ -6331,3 +6331,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el Diario resumido agrupa por el mes de la partida (`PartidaDelDiarioDto.mes`); y los libros se imprimen en orden cronológico
   (`impresion_con_hueco`: la solicitud no puede empezar después del primer mes sin imprimir; Inventarios, anual, queda fuera), con el
   aviso de P-5 apuntando al primer mes sin imprimir y no al siguiente al último impreso.
+- 2026-11-30 — Contabilidad CT-10, segunda ronda de correcciones: los textos largos de los libros se parten en filas de
+  continuación (con tope de 12 renglones por celda) y cuentan para las hojas; al seguir una tabla en otra hoja se repite su título con
+  «(continúa)» y ninguna hoja termina en un título o encabezado sin filas; y los Estados Financieros (acumulados) ya no exigen no
+  cruzar meses ni orden entre impresiones. **Pendiente:** esta última es decisión del programador, validarla con `contador-guatemala`.

@@ -6,6 +6,7 @@ import {
   PuenteDeAperturaSinCuadrar,
   SolicitudDeImpresionInvalida,
 } from '../../../dominio/impresion/errores-de-impresion.js';
+import { ReglasDeImpresionDefinitiva } from './reglas-de-impresion-definitiva.js';
 import {
   armarEscenarioDeImpresion,
   cerrarMeses,
@@ -166,6 +167,27 @@ describe('continuidad entre impresiones', () => {
     await expect(
       escenario.imprimir.ejecutar(operador, solicitudDelDiario({ desdeMes: 1, hastaMes: 2 })),
     ).resolves.toBeDefined();
+  });
+});
+
+describe('Estados Financieros acumulados', () => {
+  it('se imprimen semestrales y luego anuales, sin cruce ni orden entre sí; el Diario sí lo exige', async () => {
+    await cerrarMeses(escenario, 12, true);
+    const reglas = new ReglasDeImpresionDefinitiva(escenario);
+    const exigir = (libro: 'diario' | 'estados_financieros', desdeMes: number, hastaMes: number) =>
+      reglas.exigir({ solicitud: solicitudDelDiario({ libro, desdeMes, hastaMes }), fechaDeInicio: '2026-01-01' });
+    for (const libro of ['diario', 'estados_financieros'] as const) {
+      await escenario.impresiones.agregar('e', {
+        libro,
+        ejercicio: 2026,
+        desdeMes: 1,
+        hastaMes: 6,
+      } as Parameters<typeof escenario.impresiones.agregar>[1]);
+    }
+
+    await expect(exigir('estados_financieros', 1, 13)).resolves.toBeUndefined();
+    await expect(exigir('estados_financieros', 3, 3)).resolves.toBeUndefined();
+    await expect(exigir('diario', 1, 12)).rejects.toBeInstanceOf(MesesYaImpresos);
   });
 });
 
