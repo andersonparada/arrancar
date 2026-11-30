@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import {
+  operadorDePrueba,
+  RelojFijo,
+  UnidadDeTrabajoEnMemoria,
+} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { hashDelCobroDirecto } from '../../../dominio/cobros/controles-del-directo.js';
 import { EscenarioDeCobros, HOY_DE_PRUEBA } from '../../../pruebas/escenario-de-cobros.js';
+import { ReporteDeCobrosDirectos } from './leer-cobros.js';
 import type { PeticionDeCobro } from './peticion-de-cobro.js';
 
 const operador = operadorDePrueba();
@@ -86,5 +91,32 @@ describe('anticipos con la empresa en factura obligatoria', () => {
     expect(cobro.anticipo).toMatchObject({ autorizacionFel, serie: 'RA', numero: '4' });
     expect(cobro.avisos.some((aviso) => aviso.includes('Criterio'))).toBe(false);
     await expect(e.caso().ejecutar(operador, servicio)).rejects.toMatchObject({ codigo: 'dte_de_anticipo_repetido' });
+  });
+});
+
+describe('reporte «Cobrado sin caja ni banco»', () => {
+  it('el saldo por depositar suma lo anterior al período y el total del período va aparte', async () => {
+    e.configuracion.tope = 99999999;
+    const cobrar = (fecha: string) =>
+      e.caso().ejecutar(
+        operador,
+        e.pedido({
+          forma: 'directo',
+          medio: 'efectivo',
+          cuentaBancariaId: undefined,
+          fecha,
+          monto: '70.00',
+          anticipo: { naturaleza: 'bien' },
+        }),
+      );
+    await cobrar('2026-03-11');
+    await cobrar('2026-03-20');
+    const reporte = await new ReporteDeCobrosDirectos({
+      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      cobros: e.cobros,
+      reloj: new RelojFijo(HOY_DE_PRUEBA),
+    }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
+    expect(reporte).toMatchObject({ valoresPorDepositar: '140.00', efectivoYChequesDelPeriodo: '70.00' });
+    expect(reporte.cobros).toHaveLength(1);
   });
 });

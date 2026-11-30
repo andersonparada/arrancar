@@ -113,6 +113,15 @@ describe('cobro directo con Bancos activo y la caja apagada', () => {
       totalesPorMedio: expect.objectContaining({ efectivo: '400.00' }),
     });
     expect(reporte.cuerpo.cobros).toHaveLength(1);
+    expect(reporte.cuerpo.cobros[0]).toMatchObject({ vendedores: [], clases: ['formal'] });
+  });
+
+  it('el saldo de «Valores por depositar» es a la fecha de corte: sigue en el reporte de un período posterior', async () => {
+    await comoPropietario("update cuentas_por_cobrar.cobros set fecha = fecha - 40 where forma = 'directo'", []);
+    const reporte = await e.propietario.get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);
+    expect(reporte.estado, JSON.stringify(reporte.cuerpo)).toBe(200);
+    expect(reporte.cuerpo).toMatchObject({ valoresPorDepositar: '400.00', efectivoYChequesDelPeriodo: '0.00' });
+    expect(reporte.cuerpo.cobros).toHaveLength(0);
   });
 });
 

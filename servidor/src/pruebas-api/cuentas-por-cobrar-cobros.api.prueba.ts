@@ -44,6 +44,16 @@ describe('cobro con depósito y recibo', () => {
       leyenda: 'Este recibo no sustituye la factura.',
       aplicaciones: [expect.objectContaining({ monto: '1120.00' })],
     });
+    const [libro] = await comoPropietario<{ tipo: string; autorizacion_fel: string | null }>(
+      `select d.tipo, l.autorizacion_fel from cuentas_por_cobrar.documentos d
+         join libro_de_ventas.documentos l on l.id = d.documento_id where d.id = $1`,
+      [factura.id],
+    );
+    expect(recibo.cuerpo.aplicaciones[0]).toMatchObject({
+      tipo: libro!.tipo,
+      autorizacionFel: libro!.autorizacion_fel,
+    });
+    expect(recibo.cuerpo).toHaveProperty('bancoDelCheque', null);
   });
 
   it('los recibos siguen un solo correlativo, sin repetir, y la lista los trae', async () => {

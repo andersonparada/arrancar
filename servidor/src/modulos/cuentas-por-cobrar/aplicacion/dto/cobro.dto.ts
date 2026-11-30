@@ -41,6 +41,9 @@ export interface LineaDeCobroDto {
   id: string;
   cargoId: string;
   documento: string;
+  /** El tipo de documento (DTE) que abona; con la serie, el número y la autorización completa «Ampara el pago de…». */
+  tipo: string;
+  autorizacionFel: string | null;
   monto: string;
   vigente: boolean;
 }
@@ -65,6 +68,7 @@ export interface ReciboDeCobroDto {
   forma: string;
   medio: string | null;
   referencia: string | null;
+  bancoDelCheque: string | null;
   monto: string;
   aplicaciones: LineaDeCobroDto[];
   retenciones: RetencionDeCobroDto[];
@@ -120,12 +124,16 @@ export const lineaDeCobroDto = ({
   id,
   cargoId,
   documento,
+  tipo,
+  autorizacionFel,
   montoCentavos,
   vigente,
 }: AplicacionLeida): LineaDeCobroDto => ({
   id,
   cargoId,
   documento,
+  tipo,
+  autorizacionFel,
   monto: deCentavos(montoCentavos),
   vigente,
 });
@@ -148,6 +156,7 @@ export function reciboDeCobroDto(
     forma: cobro.forma,
     medio: cobro.medio,
     referencia: cobro.referencia,
+    bancoDelCheque: cobro.bancoDelCheque,
     monto: deCentavos(cobro.montoCentavos),
     aplicaciones: aplicaciones.filter(({ vigente }) => vigente).map(lineaDeCobroDto),
     retenciones: retenciones.filter(({ vigente }) => vigente).map(retencionDeCobroDto),

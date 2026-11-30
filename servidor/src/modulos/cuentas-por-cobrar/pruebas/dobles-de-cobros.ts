@@ -7,15 +7,12 @@ import type {
   CobroDeUnMovimiento,
   ConfiguracionDeCobros,
   ConsultasDeCobros,
-  DepositoPorRegistrar,
   EntornoDelCobro,
   FilaDeCobro,
-  NotaParaCobrar,
-  NotasDeBancos,
   NuevaAplicacionDeCobro,
   NumeradorDeRecibos,
   NumeroDeRecibo,
-  OrdenesAlBanco,
+  OrigenDeVentaDelCobro,
   RepositorioDeCobros,
   RetencionLeida,
   RetencionesDelLibro,
@@ -26,6 +23,7 @@ import type { Cobro, CobroNuevo } from '../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../dominio/cobros/lineas-del-cobro.js';
 import { numeroImpresoDelRecibo } from '../dominio/cobros/numero-del-recibo.js';
 import { etiquetaDe } from '../dominio/documento-por-cobrar.js';
+export { BancoEnMemoria, NotasEnMemoria } from './dobles-de-bancos-del-cobro.js';
 import type { DocumentosEnMemoria } from './dobles-de-cartera.js';
 
 /** Guarda los cobros, sus aplicaciones y sus retenciones en listas, y los lee como la base los leería. */
@@ -108,6 +106,15 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
     return filas.filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta);
   }
 
+  async valoresPorDepositarAl(hasta: string): Promise<number> {
+    const sinCaja = (cobro: Cobro) => cobro.forma === 'directo' && cobro.estado === 'vigente' && cobro.fecha <= hasta;
+    return this.cobros
+      .filter((cobro) => sinCaja(cobro) && ['efectivo', 'cheque'].includes(cobro.medio ?? ''))
+      .reduce((suma, cobro) => suma + cobro.montoCentavos, 0);
+  }
+
+  origenDeVentaDe = async (): Promise<Map<string, OrigenDeVentaDelCobro>> => new Map();
+
   async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
     return this.cobros
       .filter((cobro) => cobro.movimientoId === movimientoId)
@@ -127,7 +134,13 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
 
   private leida(cargoId: string): Omit<AplicacionLeida, 'id' | 'montoCentavos'> {
     const documento = this.documentos.lista.find(({ id }) => id === cargoId);
-    return { cargoId, documento: documento ? etiquetaDe(documento) : cargoId, vigente: true };
+    return {
+      cargoId,
+      documento: documento ? etiquetaDe(documento) : cargoId,
+      tipo: documento?.tipo ?? '',
+      autorizacionFel: null,
+      vigente: true,
+    };
   }
 }
 
@@ -139,37 +152,6 @@ export class NumeradorEnMemoria implements NumeradorDeRecibos {
     this.ultimo += 1;
     const numeroImpreso = numeroImpresoDelRecibo({ prefijo: 'RC', numero: this.ultimo, anio: 0 });
     return { numeracionId: this.numeracionId, numero: this.ultimo, anio: 0, numeroImpreso };
-  }
-}
-
-export class NotasEnMemoria implements NotasDeBancos {
-  notas = new Map<string, NotaParaCobrar>();
-
-  async bloquear(movimientoId: string): Promise<NotaParaCobrar | null> {
-    return this.notas.get(movimientoId) ?? null;
-  }
-
-  sembrar(cambios: Partial<NotaParaCobrar> = {}): NotaParaCobrar {
-    const nota: NotaParaCobrar = {
-      movimientoId: crypto.randomUUID(),
-      cuentaBancariaId: crypto.randomUUID(),
-      fecha: '2026-03-15',
-      montoCentavos: 5000,
-      numero: 1,
-      ligable: true,
-      ...cambios,
-    };
-    this.notas.set(nota.movimientoId, nota);
-    return nota;
-  }
-}
-
-export class BancoEnMemoria implements OrdenesAlBanco {
-  depositos: DepositoPorRegistrar[] = [];
-
-  async registrarDeposito(_operador: Operador, deposito: DepositoPorRegistrar): Promise<{ movimientoId: string }> {
-    this.depositos.push(deposito);
-    return { movimientoId: crypto.randomUUID() };
   }
 }
 
