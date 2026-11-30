@@ -1,0 +1,111 @@
+import { z } from 'zod';
+import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+
+const dinero = z.number().nonnegative().multipleOf(0.01);
+const porcentaje = z.number().min(0).max(100);
+
+/** Controles de empresa: se cambian por una ruta propia con permiso y auditoría (§14.4, S-23). */
+const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.descuentos.tope_sin_permiso',
+    descripcion: 'Porcentaje de descuento que cualquier cajero puede dar sin permiso especial.',
+    esquema: porcentaje,
+    predeterminado: 0,
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.descuentos.tope_maximo',
+    descripcion: 'Porcentaje máximo de descuento, aun con permiso. Una línea nunca llega a total cero.',
+    esquema: porcentaje,
+    predeterminado: 100,
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.movimientos.tope_de_gasto',
+    descripcion: 'Monto de un gasto desde la caja a partir del cual hace falta comprobante y una segunda persona.',
+    esquema: dinero,
+    predeterminado: 0,
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.mostrador.minutos_de_bloqueo',
+    descripcion: 'Minutos de inactividad después de los cuales el mostrador se bloquea.',
+    esquema: z.number().int().min(1).max(60),
+    predeterminado: 5,
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.inventario.sin_existencia',
+    descripcion: 'Qué hacer al vender algo sin existencia registrada: bloquear la venta o dejarla por descargar.',
+    esquema: z.enum(['bloquear', 'descarga_pendiente']),
+    predeterminado: 'descarga_pendiente',
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.credito.al_exceder_limite',
+    descripcion: 'Qué hacer cuando un cliente pasa su límite de crédito: avisar, pedir permiso o bloquear.',
+    esquema: z.enum(['avisar', 'pedir_permiso', 'bloquear']),
+    predeterminado: 'pedir_permiso',
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.cierre.arqueo_ciego',
+    descripcion: 'Si el arqueo de cierre no muestra lo esperado: según los usuarios de la caja, siempre o nunca.',
+    esquema: z.enum(['segun_usuarios', 'siempre', 'nunca']),
+    predeterminado: 'segun_usuarios',
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.cierre.tolerancia',
+    descripcion: 'Diferencia de caja (en quetzales) que se acepta sin pedir motivo. Máximo Q100.',
+    esquema: z.number().nonnegative().max(100).multipleOf(0.01),
+    predeterminado: 0,
+    niveles: ['empresa'],
+  }),
+];
+
+/** Topes de la ley que dependen de la instalación y se confirman contra el texto oficial antes de VCJ-4. */
+const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.fel.tope_consumidor_final',
+    descripcion: 'Monto sobre el cual una factura a consumidor final exige identificar al comprador.',
+    esquema: dinero,
+    predeterminado: 2500,
+    niveles: ['instalacion'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.control.techo_pequeno_contribuyente',
+    descripcion: 'Techo anual de ventas del pequeño contribuyente (formales y de control).',
+    esquema: dinero,
+    predeterminado: 500285,
+    niveles: ['instalacion'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.control.tope_de_venta_menor',
+    descripcion: 'Monto bajo el cual una venta de un pequeño contribuyente puede consolidarse al cierre.',
+    esquema: dinero,
+    predeterminado: 50,
+    niveles: ['instalacion'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.fel.horas_de_contingencia',
+    descripcion:
+      'Horas de plazo de una contingencia FEL. Sin valor mientras no se confirme la Documentación Técnica FEL: el sistema avisa y no calcula vencimiento.',
+    esquema: z.number().int().positive().nullable(),
+    predeterminado: null,
+    niveles: ['instalacion'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.prescripcion.anios_de_aviso',
+    descripcion: 'Años de antigüedad de una deuda a partir de los cuales se avisa que puede prescribir.',
+    esquema: z.number().int().min(1).max(4),
+    predeterminado: 2,
+    niveles: ['instalacion', 'empresa'],
+  }),
+];
+
+/** Variables de Ventas y cobros: solo en los niveles empresa e instalación (nunca en el de la cuenta). */
+export const configuracionDeCuentasPorCobrar: readonly DefinicionConfiguracion[] = [
+  ...CONTROLES_DE_EMPRESA,
+  ...TOPES_DE_INSTALACION,
+];

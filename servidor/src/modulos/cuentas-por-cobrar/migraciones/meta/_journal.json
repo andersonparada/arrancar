@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796005765775,
+      "tag": "0000_vyc_e1_ventas_y_caja",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796005826027,
+      "tag": "0001_vyc_e1_funciones_y_auditoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796008193608,
+      "tag": "0002_alcance_directa_y_numero_impreso",
+      "breakpoints": true
+    }
+  ]
+}
