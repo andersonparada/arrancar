@@ -1,0 +1,74 @@
+import type { DatosDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
+import { VersionNoSoportada } from '../errores-de-hechos.js';
+import {
+  datosDelEvento,
+  type ContextoDeReglas,
+  type EventoParaRegla,
+  type LineaPlanificada,
+  type PlanDeHecho,
+  type ReglaDeHecho,
+} from '../plan-de-hecho.js';
+import { glosaDe, numeroDeDocumento } from './glosas.js';
+import {
+  facturaDeEjercicioCerrado,
+  lineasDeCostoDeLaCompra,
+  lineasDeCostoDeLaNota,
+} from './libro-de-compras-lineas.js';
+
+export const RECURSO_DE_DOCUMENTOS_DE_COMPRA = 'libro-de-compras.documentos';
+
+const NOMBRES_DE_TIPO: Record<string, string> = {
+  nota_de_credito: 'Nota de crédito',
+  nota_de_debito: 'Nota de débito',
+  recibo: 'Recibo',
+};
+
+/** Lo que se le debe al proveedor (o lo que queda por asignar a un fondo o anticipo): el total menos lo retenido. */
+function contrapartida(datos: DatosDeDocumentoRegistrado, montoCentavos: number): LineaPlanificada {
+  const lado = (esDebe: boolean) => (esDebe ? { debe: montoCentavos, haber: 0 } : { debe: 0, haber: montoCentavos });
+  const esNota = datos.tipo === 'nota_de_credito';
+  const base =
+    datos.destino === 'cuentas-por-pagar'
+      ? { rol: 'proveedores' as const, proveedorId: datos.proveedorId }
+      : { rol: 'documentos_por_asignar' as const, documentoId: datos.documentoId };
+  return { ...base, ...lado(esNota) };
+}
+
+function lineasDeRetenciones(datos: DatosDeDocumentoRegistrado): LineaPlanificada[] {
+  const esNota = datos.tipo === 'nota_de_credito';
+  return datos.retenciones.map((retencion) => ({
+    rol: 'retencion_por_pagar',
+    llave: retencion.regla,
+    debe: esNota ? retencion.montoCentavos : 0,
+    haber: esNota ? 0 : retencion.montoCentavos,
+  }));
+}
+
+/**
+ * Una factura, recibo, nota de débito o nota de crédito del proveedor registrada en el libro (§7): provisiona el gasto,
+ * el IVA y las retenciones el día de su fecha de efecto. Va a Proveedores si el destino es Cuentas por pagar y a
+ * `documentos_por_asignar` si es Caja chica o Cuentas por liquidar.
+ */
+export class ReglaDeDocumentoRegistrado implements ReglaDeHecho {
+  readonly nombres = ['libro-de-compras.documento_registrado'] as const;
+
+  planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
+    if (evento.version !== 2) throw new VersionNoSoportada(evento.nombre, evento.version);
+    const datos = datosDelEvento<DatosDeDocumentoRegistrado>(evento);
+    const costo =
+      datos.tipo === 'nota_de_credito'
+        ? lineasDeCostoDeLaNota(datos.lineas, facturaDeEjercicioCerrado(datos, contexto))
+        : lineasDeCostoDeLaCompra(datos.lineas);
+    const retenciones = lineasDeRetenciones(datos);
+    const retenido = datos.retenciones.reduce((suma, retencion) => suma + retencion.montoCentavos, 0);
+    return {
+      tipo: 'partida',
+      partida: {
+        fechaDelHecho: datos.fechaDeEfecto,
+        glosa: glosaDe(`${NOMBRES_DE_TIPO[datos.tipo] ?? 'Factura'} ${numeroDeDocumento(datos.serie, datos.numero)}`),
+        origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: datos.documentoId },
+        lineas: [...costo, ...retenciones, contrapartida(datos, datos.totalCentavos - retenido)],
+      },
+    };
+  }
+}

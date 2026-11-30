@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RetiroLiquidadoEvento } from '../../../dominio/eventos-de-retiros.js';
 import {
@@ -58,9 +59,10 @@ export class LiquidarRetiro {
    * FechaDeLiquidacionInvalida y lo que rechace Bancos al registrar el depósito.
    */
   async ejecutar(operador: Operador, pedido: PeticionParaLiquidarRetiro): Promise<RetiroDto> {
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.liquidar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.liquidar(operador, pedido),
+      eventos: ({ evento }) => [evento],
+    });
     return dto;
   }
 
@@ -142,6 +144,7 @@ export class LiquidarRetiro {
       devueltoCentavos: liquidado.devueltoCentavos,
       faltanteCentavos: liquidado.faltanteCentavos,
       movimientoDeDevolucionId: liquidado.movimientoDeDevolucionId,
+      cuentaBancariaId: deposito?.cuentaBancariaId ?? null,
     });
     return { dto: await this.lector.leer(operador, liquidado, avisos), evento };
   }

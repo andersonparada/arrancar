@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { paraElDestino } from '../../../dominio/documento-de-compra.js';
+import { datosDelEventoDeRegistro } from '../../../dominio/datos-del-evento-de-registro.js';
 import { DocumentoRegistrado } from '../../../dominio/eventos.js';
 import type { DocumentoConAvisosDto } from '../../dto/documento.dto.js';
 import type { SolicitudSinResolver } from '../../dto/solicitud-de-documento.js';
@@ -44,7 +45,7 @@ export interface PeticionDeRegistro {
  * Registra una factura (de cualquier familia, incluida la especial), nota de crédito o recibo, con sus líneas y retenciones,
  * en una sola transacción: valida, calcula, completa el NIT o el DPI del proveedor si falta, guarda sus datos fiscales si no
  * los tenía, guarda, enlaza con su fila de la bandeja de DTE (si la hay) y manda el documento al destino (`<destino>.recibir_documento`). Si el destino lo rechaza, no queda nada. El evento
- * `libro-de-compras.documento_registrado` sale solo después de confirmar.
+ * `libro-de-compras.documento_registrado` se publica dentro de la transacción: Contabilidad lo contabiliza ahí mismo.
  */
 export class RegistrarDocumento {
   private readonly preparador: PreparadorDeDocumento;
@@ -73,15 +74,10 @@ export class RegistrarDocumento {
         bloquearPeriodo: true,
       });
       const avisosDelDestino = await this.guardar(operador, preparado, peticion.solicitud);
+      const datos = datosDelEventoDeRegistro(preparado.documento, preparado.contextoDelEvento);
+      await publicadorEventos.publicar([new DocumentoRegistrado(datos)]);
       return { ...preparado, avisos: [...preparado.avisos, ...avisosDelDestino] };
     });
-    await publicadorEventos.publicar([
-      new DocumentoRegistrado({
-        ...paraElDestino(documento),
-        empresaId: documento.empresaId,
-        destino: documento.destino,
-      }),
-    ]);
     return { documento: dtoDeDocumento(documento, true), avisos };
   }
 

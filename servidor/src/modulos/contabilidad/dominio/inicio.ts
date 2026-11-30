@@ -21,7 +21,13 @@ export interface DatosDeInicio extends FirmantesDelInicio {
   plantilla: string | null;
 }
 
-export interface PropiedadesDeInicio extends DatosDeInicio {
+/** Cuándo y quién armó las aperturas de los módulos; nulos mientras no estén armadas. */
+export interface ConstanciaDeApertura {
+  iniciadaEn: Date | null;
+  iniciadaPor: string | null;
+}
+
+export interface PropiedadesDeInicio extends DatosDeInicio, ConstanciaDeApertura {
   empresaId: Identificador<'Empresa'>;
 }
 
@@ -63,7 +69,7 @@ export class InicioContable {
 
   /** @throws InicioInvalido o MascaraInvalida si un dato no cumple. */
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeInicio): InicioContable {
-    return new InicioContable({ ...datosValidos(datos), empresaId });
+    return new InicioContable({ ...datosValidos(datos), empresaId, iniciadaEn: null, iniciadaPor: null });
   }
 
   static reconstruir(propiedades: PropiedadesDeInicio): InicioContable {
@@ -73,6 +79,25 @@ export class InicioContable {
   /** @throws InicioInvalido o MascaraInvalida si un dato no cumple. */
   cambiarDatos(datos: DatosDeInicio): void {
     this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+  }
+
+  /** Deja constancia de que las aperturas de los módulos ya están armadas. */
+  marcarIniciada(constancia: { en: Date; por: string }): void {
+    this.propiedades = { ...this.propiedades, iniciadaEn: constancia.en, iniciadaPor: constancia.por };
+  }
+
+  /** Las aperturas se cancelaron (se reabrió la carga o cambió el inicio): quedan por armar otra vez. */
+  desmarcarIniciada(): void {
+    this.propiedades = { ...this.propiedades, iniciadaEn: null, iniciadaPor: null };
+  }
+
+  get tieneLaAperturaArmada(): boolean {
+    return this.propiedades.iniciadaEn !== null;
+  }
+
+  /** Cuándo se armaron las aperturas; `null` si están por armar. */
+  get armadaEn(): Date | null {
+    return this.propiedades.iniciadaEn;
   }
 
   get mascara(): MascaraDeCuentas {

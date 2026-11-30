@@ -15,6 +15,13 @@ export const VENTANAS_CONTABILIDAD = {
     titulo: 'Enlaces contables',
     descripcion: 'Qué cuenta usa la contabilidad para cada hecho de los demás módulos (compras, pagos, bancos…).',
   },
+  partidas: {
+    titulo: 'Partidas',
+    descripcion: 'Los asientos del diario: escribirlos, aprobarlos, contabilizarlos, anularlos o reversarlos.',
+    nueva: 'Nueva partida',
+    editar: 'Editar partida',
+    ficha: 'Partida',
+  },
 } as const;
 
 export const NATURALEZAS = { deudora: 'Deudora', acreedora: 'Acreedora' } as const;
@@ -36,4 +43,31 @@ export const TRATAMIENTOS_FISCALES = {
   exento: 'Exento',
   costo_de_renta_exenta: 'Costo de renta exenta o no afecta',
   renta_de_capital: 'Renta de capital (intereses, dividendos)',
+} as const;
+
+export const TIPOS_DE_PARTIDA = {
+  diario: 'Diario',
+  ajuste: 'Ajuste',
+  reclasificacion: 'Reclasificación',
+  apertura: 'Apertura',
+  cierre: 'Cierre',
+  correccion: 'Corrección',
+  automatica: 'Automática',
+} as const;
+
+/** Los que una persona puede escribir (la automática nace de otro módulo). */
+export const TIPOS_MANUALES_DE_PARTIDA = {
+  diario: TIPOS_DE_PARTIDA.diario,
+  ajuste: TIPOS_DE_PARTIDA.ajuste,
+  reclasificacion: TIPOS_DE_PARTIDA.reclasificacion,
+  apertura: TIPOS_DE_PARTIDA.apertura,
+  cierre: TIPOS_DE_PARTIDA.cierre,
+  correccion: TIPOS_DE_PARTIDA.correccion,
+} as const;
+
+export const ESTADOS_DE_PARTIDA = {
+  borrador: 'Borrador',
+  por_aprobar: 'Por aprobar',
+  contabilizada: 'Contabilizada',
+  anulada: 'Anulada',
 } as const;

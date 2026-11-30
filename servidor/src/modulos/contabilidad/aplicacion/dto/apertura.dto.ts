@@ -1,0 +1,44 @@
+/** Una línea de la apertura de un módulo, como la ve el usuario antes de confirmar; el dinero viaja como texto. */
+export interface LineaDeVistaPreviaDto {
+  rol: string;
+  llave: string | null;
+  etiqueta: string;
+  debe: string;
+  haber: string;
+}
+
+/** Lo que armaría un módulo con sus saldos al corte. */
+export interface AperturaDeModuloDto {
+  modulo: string;
+  nombreDelModulo: string;
+  /** Positivo = deudor. */
+  saldoNeto: string;
+  lineas: LineaDeVistaPreviaDto[];
+  pendientes: string[];
+}
+
+/** Las aperturas por módulo que se armarían con una fecha de inicio y lo que quedaría en la puente. */
+export interface VistaPreviaDeAperturasDto {
+  fechaDeInicio: string;
+  /** El día anterior: la fecha a la que se piden los saldos. */
+  fechaDeCorte: string;
+  modulos: AperturaDeModuloDto[];
+  puente: {
+    deLosModulos: string;
+    delContador: string;
+    /** Cero = la apertura cuadra con los auxiliares. */
+    diferencia: string;
+    hayPartidaDelContador: boolean;
+  };
+  /** Los roles con saldos que aún no tienen cuenta enlazada (la puente incluida). */
+  sinEnlace: string[];
+}
+
+/** Una fila del Excel de la partida de apertura: la cuenta y el tercero ya salen resueltos de sus columnas. */
+export interface SolicitudDeLineaDeAperturaDeExcel {
+  cuentaId: string;
+  debe: string | null;
+  haber: string | null;
+  terceroId: string | null;
+  descripcion: string | null;
+}

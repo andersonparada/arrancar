@@ -1,4 +1,4 @@
-import { BookOpenCheck, Flag, Link2, ListTree } from 'lucide-vue-next';
+import { BookOpenCheck, BookText, Flag, Link2, ListTree } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_CONTABILIDAD, VENTANAS_CONTABILIDAD } from './textos';
 // generador: importaciones
@@ -24,6 +24,32 @@ export const moduloContabilidad: DefinicionModuloCliente = {
       name: 'contabilidad.enlaces',
       component: () => import('./paginas/EnlacesContables.vue'),
       meta: { permiso: 'contabilidad.enlaces.ver', titulo: VENTANAS_CONTABILIDAD.enlaces.titulo },
+    },
+    {
+      path: '/contabilidad/partidas',
+      name: 'contabilidad.partidas',
+      component: () => import('./paginas/ListaDePartidas.vue'),
+      meta: { permiso: 'contabilidad.partidas.ver', titulo: VENTANAS_CONTABILIDAD.partidas.titulo },
+    },
+    {
+      path: '/contabilidad/partidas/nueva',
+      name: 'contabilidad.partidas.nueva',
+      component: () => import('./paginas/FormularioDePartida.vue'),
+      meta: { permiso: 'contabilidad.partidas.crear', titulo: VENTANAS_CONTABILIDAD.partidas.nueva },
+    },
+    {
+      path: '/contabilidad/partidas/:partidaId',
+      name: 'contabilidad.partidas.ficha',
+      component: () => import('./paginas/FichaDePartida.vue'),
+      props: true,
+      meta: { permiso: 'contabilidad.partidas.ver', titulo: VENTANAS_CONTABILIDAD.partidas.ficha },
+    },
+    {
+      path: '/contabilidad/partidas/:partidaId/editar',
+      name: 'contabilidad.partidas.editar',
+      component: () => import('./paginas/FormularioDePartida.vue'),
+      props: true,
+      meta: { permiso: 'contabilidad.partidas.crear', titulo: VENTANAS_CONTABILIDAD.partidas.editar },
     },
     // generador: rutas
   ],
@@ -53,6 +79,13 @@ export const moduloContabilidad: DefinicionModuloCliente = {
           icono: Link2,
           seccion: 'administracion',
           permiso: 'contabilidad.enlaces.ver',
+        },
+        {
+          titulo: VENTANAS_CONTABILIDAD.partidas.titulo,
+          ruta: '/contabilidad/partidas',
+          icono: BookText,
+          seccion: 'operacion',
+          permiso: 'contabilidad.partidas.ver',
         },
         // generador: menu
       ],

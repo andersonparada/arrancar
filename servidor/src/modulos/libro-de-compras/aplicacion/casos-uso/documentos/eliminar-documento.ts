@@ -59,11 +59,14 @@ export class EliminarDocumento {
    */
   async ejecutar(operador: Operador, peticion: PeticionDeEliminacion): Promise<EliminacionDeDocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { destino, avisos } = await unidadDeTrabajo.ejecutar(operador, () => this.eliminar(operador, peticion));
-    await publicadorEventos.publicar([
-      new DocumentoEliminado({ documentoId: peticion.documentoId, empresaId: operador.empresaId, destino }),
-    ]);
-    return { avisos };
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { destino, avisos, fecha } = await this.eliminar(operador, peticion);
+      const { documentoId } = peticion;
+      await publicadorEventos.publicar([
+        new DocumentoEliminado({ documentoId, empresaId: operador.empresaId, destino, fecha }),
+      ]);
+      return { avisos };
+    });
   }
 
   private async eliminar(operador: Operador, { documentoId, origen }: PeticionDeEliminacion) {
@@ -88,7 +91,7 @@ export class EliminarDocumento {
     const hoy = await this.dependencias.reloj.hoy(operador);
     const { periodo } = guardado.documento;
     const baja = await bajaDelPeriodo(this.dependencias.datosFiscalesDeEmpresa, operador.empresaId, periodo);
-    return { destino, avisos: avisosDeBajaPorPeriodo(baja, hoy) };
+    return { destino, fecha: hoy, avisos: avisosDeBajaPorPeriodo(baja, hoy) };
   }
 
   /** Si era la última nota que citaba su factura del sistema anterior, la fila ya no sirve (el rastro va en la auditoría). */

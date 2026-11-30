@@ -107,7 +107,7 @@ function piezasParaConsultar() {
 }
 
 function piezasParaRegistrar(paraConsultar: ReturnType<typeof piezasParaConsultar>, bancos: PagosEnBancosEnMediador) {
-  const { correlativos, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const { correlativos, auditoria, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   return {
     ...paraConsultar,
     documentos: new RepositorioDeDocumentosDrizzle(new RepositorioDeAplicacionesDrizzle()),

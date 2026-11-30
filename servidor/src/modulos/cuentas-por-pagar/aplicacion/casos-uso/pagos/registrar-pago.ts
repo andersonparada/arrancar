@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { ProveedorSinNombreDelNit } from '../../../dominio/errores-de-registro-de-pago.js';
 import { exigirFechaDelPago } from '../../../dominio/registro-de-pago.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
@@ -38,9 +39,10 @@ export class RegistrarPago {
    */
   async ejecutar(operador: Operador, pedido: PeticionDePago): Promise<PagoDto> {
     const pedidas = pedidoEnCentavos(pedido);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, pedido, pedidas));
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.registrar(operador, pedido, pedidas),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 
