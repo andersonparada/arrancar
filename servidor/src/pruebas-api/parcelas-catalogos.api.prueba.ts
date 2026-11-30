@@ -65,6 +65,22 @@ describe('catálogos de parcelas por API', () => {
     expect((await encargado.get('/api/parcelas/tipos-de-parcela')).estado).toBe(403);
   });
 
+  it('las localidades para los filtros de reportes bastan con parcelas.reportes.ver, sin crear ni editar parcelas', async () => {
+    const contador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Contador',
+      apellidos: 'Dereportes',
+      permisos: ['parcelas.reportes.ver', 'empresas.localidades.ver'],
+    });
+    const ruta = `${RUTA}/localidades`;
+
+    expect((await contador.get(RUTA)).estado).toBe(403);
+    const respuesta = await contador.get(ruta);
+    expect(respuesta.estado).toBe(200);
+    expect(Array.isArray(respuesta.cuerpo.localidades)).toBe(true);
+    expect(respuesta.cuerpo.inmuebles).toBeUndefined();
+    expect((await lector.get(ruta)).estado).toBe(403);
+  });
+
   it('quien solo ve las parcelas no necesita elegir nada y no los recibe', async () => {
     expect((await lector.get(RUTA)).estado).toBe(403);
   });

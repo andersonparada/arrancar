@@ -2,6 +2,7 @@ import { CalendarClock, FileSignature, LandPlot, MapPinned, Shapes } from 'lucid
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PARCELAS } from './textos';
 import { VENTANAS_PARCELAS } from './textos';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 // generador: importaciones
 
 /** Rutas y menú del módulo Parcelas. Un grupo sin opciones no se muestra. */
@@ -72,6 +73,7 @@ export const moduloParcelas: DefinicionModuloCliente = {
       component: () => import('./paginas/ListaDeRentas.vue'),
       meta: { permiso: 'parcelas.rentas.ver', titulo: VENTANAS_PARCELAS.rentas.titulo },
     },
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -108,6 +110,7 @@ export const moduloParcelas: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'parcelas.rentas.ver',
         },
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },

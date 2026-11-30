@@ -5415,3 +5415,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no lo tiene; el plano solo se ofrece en mediciones vigentes (el servidor rechaza las anuladas con `medicion_ya_anulada`); los errores
   salen como aviso. **Pendiente:** la pestaña de Contratos de la ficha no existe aún en el cliente (PA-5c), así que el documento del
   contrato se conecta allí con los mismos `BotonesDeDocumento` y `usarSubidaDeDocumento`.
+
+- **2026-11-25 — Parcelas PA-5c: pantallas de reportes (cliente).** Seis reportes en la sección Reportes del menú de Parcelas
+  (`/parcelas/reportes/<reporte>`), todos con la misma página `ReporteDeParcelas.vue` y una definición por reporte
+  (`definiciones-de-reportes.ts`: filtros, vista y permiso). Filtros por fecha, intervalo, localidad (por nombre) y listas cerradas;
+  un intervalo al revés se avisa en el campo y no consulta; se recarga al cambiar cada filtro y se descarta la respuesta vieja.
+  Imprimir con encabezado (empresa, NIT, filtros, quién y cuándo), Excel con los mismos filtros (`parcelas.reportes.exportar`), aviso
+  «Solo las localidades asignadas» cuando el servidor lo dice. Contratos, calendario de rentas e inmuebles aparecen solo con el permiso
+  de su pantalla de origen además de `parcelas.reportes.ver` (el menú y la ruta piden el de origen; la página avisa si falta el de
+  reportes). Las cifras de superficie y las cantidades en especie pasan por `Formatos.cantidad` (separador de miles y decimales de la empresa: m² 2, ha y mz 4); «Inmuebles y valores» desglosa cada valor vigente (terreno, construcciones, cultivos permanentes) y trae matrícula fiscal y código catastral. Sin PA-20 a PA-23.

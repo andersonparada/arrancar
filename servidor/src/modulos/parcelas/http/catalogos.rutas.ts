@@ -5,6 +5,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ObtenerCatalogos } from '../aplicacion/casos-uso/catalogos/obtener-catalogos.js';
 import type { ObtenerCatalogosDeContratos } from '../aplicacion/casos-uso/catalogos/obtener-catalogos-de-contratos.js';
+import type { ObtenerLocalidadesDeReportes } from '../aplicacion/casos-uso/catalogos/obtener-localidades-de-reportes.js';
 
 /** Quien registra o edita una parcela necesita elegir su localidad y los inmuebles que abarca. */
 const PERMISOS_QUE_ELIGEN = ['parcelas.parcelas.crear', 'parcelas.parcelas.editar'];
@@ -27,6 +28,7 @@ const quienElige = (permisosQueEligen: string[]) =>
 export function rutasDeCatalogos(
   obtener: ObtenerCatalogos,
   obtenerDeContratos: ObtenerCatalogosDeContratos,
+  localidadesDeReportes: ObtenerLocalidadesDeReportes,
 ): FastifyPluginAsyncZod {
   return async (app) => {
     app.get('/parcelas/catalogos', {
@@ -38,6 +40,12 @@ export function rutasDeCatalogos(
       schema: { tags: ['Parcelas'] },
       preHandler: [proteger({ permiso: 'parcelas.contratos.ver' }), quienElige(PERMISOS_QUE_ELIGEN_EN_CONTRATOS)],
       handler: (solicitud) => obtenerDeContratos.ejecutar(operadorDe(solicitud)),
+    });
+    // Los filtros de los reportes solo necesitan las localidades: basta poder ver los reportes.
+    app.get('/parcelas/catalogos/localidades', {
+      schema: { tags: ['Parcelas'] },
+      preHandler: proteger({ permiso: 'parcelas.reportes.ver' }),
+      handler: (solicitud) => localidadesDeReportes.ejecutar(operadorDe(solicitud)),
     });
   };
 }
