@@ -60,6 +60,14 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**Unido a `main` el 2026-11-30 (madrugada), dos bloques, suite verde (servidor 11360, cliente 3390, generador 46):** Inventarios
+INV-6c a INV-14 con INV-13/13c y la QA corregida; Parcelas PA-2 a PA-5 con pantallas; Activos fijos AF-10, AFI-7, AF-10c, AF-9c; Libro de
+ventas LV-3 a LV-6 con pantallas; Multimoneda MM-D1 y MM-D2; Contabilidad CT-3, CT-3c, CT-4, CT-6 y CT-6c. Las disputas del Libro de
+compras publican ahora sus eventos dentro de la transacción (regla del publicador de Contabilidad). Avance: 163 de 289 pasos (56 %).
+- **En curso:** `arrancar-cuatro-cadenas-nuevas` (`wf_b6892d5f-3aa`), `arrancar-contabilidad-inventarios-qa` (`wf_229f5f67-bc3`: CT-7 a
+  CT-10 con pantallas y respuestas P-1 a P-7 —P-3 b, el resto recomendadas—, VCJ-0b y VCJ-0c, QA de Bancos y CP y de Parcelas y Libro de
+  ventas) y `arrancar-libro-de-ventas-cierre` (`wf_d9cfe5e6-e22`: LV-5r con VC-P25 = c y VC-P24 = No, VYC-0 y LV-C).
+
 **Unido a `main` el 2026-11-29 (noche), suite verde (servidor 9934, cliente 2815, generador 46):** bandeja de la carga inicial de
 Cuentas por pagar (AP-4a, 4b, 4, 5 y 6), Caja chica CC-12 (disputa en Libro de compras), CC-13 y CC-13c, aprobaciones de Bancos AB-1, 2, 3 y
 5, AFI-6 y AFI-6c, etiquetas QR AF-11c (dependencia `uqr`), MM-6, VYC-P, NUM-0 y VYC-S0, y los diseños de numeración de control,
