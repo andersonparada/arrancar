@@ -19,14 +19,16 @@ import type {
 } from '../../puertos/puertos-de-documentos.js';
 import type { EnlaceConLaBandeja } from '../../puertos/puertos-de-la-bandeja.js';
 import { motivoDeLaNotaDeCredito } from '../../../dominio/retenciones/ajuste-por-nota-de-credito.js';
-import type { RetencionesAlRegistrar } from '../retenciones/retenciones-al-registrar.js';
+import type { RetencionesAlRegistrar, RetencionesPreparadas } from '../retenciones/retenciones-al-registrar.js';
 import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
 import { CargadorDeContexto, type DependenciasDelCargador } from './cargador-de-contexto.js';
+import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
 import { paraElDestino, paraElEvento } from './documento-para-otros-modulos.js';
+import { LiquidacionesDelDocumento, type DependenciasDeLiquidaciones } from './liquidaciones-del-documento.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 import { resolverLineas } from './resolutor-de-lineas.js';
 
-interface Dependencias extends DependenciasDelCargador {
+interface Dependencias extends DependenciasDelCargador, DependenciasDeLiquidaciones {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDocumentosDeVenta;
   catalogos: CatalogosParaDocumentos;
@@ -36,6 +38,12 @@ interface Dependencias extends DependenciasDelCargador {
   publicadorEventos: PublicadorEventos;
   retencionesAlRegistrar: RetencionesAlRegistrar;
   retencionesDeLasBajas: RetencionesDeLasBajas;
+}
+
+/** Lo que el controlador sabe del usuario y el caso de uso no puede averiguar solo. */
+export interface OpcionesDeRegistro {
+  /** Tiene `libro-de-ventas.documentos.liquidar-sin-dinero`. */
+  puedeLiquidarSinDinero?: boolean;
 }
 
 const claveDe = (documento: DocumentoDeVenta): ClaveDeDocumentoDeVenta => ({
@@ -63,37 +71,44 @@ function solicitudArmada(
  */
 export class RegistrarDocumentoDeVenta {
   private readonly cargador: CargadorDeContexto;
+  private readonly liquidaciones: LiquidacionesDelDocumento;
 
   constructor(private readonly dependencias: Dependencias) {
     this.cargador = new CargadorDeContexto(dependencias);
+    this.liquidaciones = new LiquidacionesDelDocumento(dependencias);
   }
 
   /**
    * @throws las reglas del dominio y de `CargadorDeContexto`; PeriodoDeclarado, DocumentoRepetido, y el error de la
    *   cartera si rechaza el documento.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta): Promise<RegistroDeDocumentoDeVentaDto> {
+  async ejecutar(
+    operador: Operador,
+    solicitud: SolicitudDeDocumentoDeVenta,
+    opciones: OpcionesDeRegistro = {},
+  ): Promise<RegistroDeDocumentoDeVentaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { documento, salida } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, solicitud));
-    await publicadorEventos.publicar([new DocumentoDeVentaRegistrado(paraElEvento(documento))]);
+    const { documento, liquidaciones, salida } = await unidadDeTrabajo.ejecutar(operador, () =>
+      this.registrar(operador, solicitud, opciones),
+    );
+    await publicadorEventos.publicar([new DocumentoDeVentaRegistrado(paraElEvento(documento, liquidaciones))]);
     return salida;
   }
 
-  private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta) {
-    const { repositorio, retencionesAlRegistrar } = this.dependencias;
+  private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
+    const { retencionesAlRegistrar } = this.dependencias;
     const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, primerDiaDelMes(solicitud.fechaEmision));
     const { armado, tieneVentaDeActivo, regimen, destinosActivos } = await this.armar(operador, solicitud);
     const { documento } = armado;
     const claveRepetida = claveDe(documento);
     await this.exigirQueNoEsteRepetido(claveRepetida);
     const retenciones = await retencionesAlRegistrar.preparar(operador, documento, regimen);
+    const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
-    await repositorio.agregar(documento);
-    await this.enlazarConLaBandeja(documento);
-    await retencionesAlRegistrar.guardar(retenciones);
+    await this.guardar(documento, { retenciones, liquidaciones });
     const avisosDeLasNotas = await this.reajustarLasRetencionesDeLaFactura(documento);
     const avisosDelDestino = await this.enviarAlDestino(operador, documento, { tieneVentaDeActivo, destinosActivos });
-    const guardado = await repositorio.buscar(documento.id, false);
+    const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
     const avisos = [
       ...avisosDelPeriodo,
       ...armado.avisos,
@@ -102,7 +117,36 @@ export class RegistrarDocumentoDeVenta {
       ...avisosDeLasNotas,
       ...avisosDelDestino,
     ];
-    return { documento, salida: { documento: guardado!.ficha, avisos } };
+    return { documento, liquidaciones, salida: { documento: guardado!.ficha, avisos } };
+  }
+
+  /** Cómo se liquida el documento sin destino: la clase, el reparto y lo que suman las retenciones de esta transacción. */
+  private armarLiquidaciones(
+    operador: Operador,
+    datos: {
+      documento: DocumentoDeVenta;
+      solicitud: SolicitudDeDocumentoDeVenta;
+      retenciones: RetencionesPreparadas;
+      opciones: OpcionesDeRegistro;
+    },
+  ): Promise<LiquidacionDeDocumento[]> {
+    const { documento, solicitud, retenciones, opciones } = datos;
+    return this.liquidaciones.armar(operador, documento, {
+      pedidas: solicitud.liquidacion,
+      retencionesCentavos: retenciones.retenciones.reduce((suma, retencion) => suma + retencion.monto, 0),
+      puedeLiquidarSinDinero: opciones.puedeLiquidarSinDinero ?? false,
+    });
+  }
+
+  /** El documento con sus líneas, el enlace con la bandeja, sus retenciones y su liquidación, en ese orden (las llaves lo exigen). */
+  private async guardar(
+    documento: DocumentoDeVenta,
+    preparado: { retenciones: RetencionesPreparadas; liquidaciones: readonly LiquidacionDeDocumento[] },
+  ): Promise<void> {
+    await this.dependencias.repositorio.agregar(documento);
+    await this.enlazarConLaBandeja(documento);
+    await this.dependencias.retencionesAlRegistrar.guardar(preparado.retenciones);
+    await this.liquidaciones.guardar(preparado.liquidaciones);
   }
 
   /** Un documento con FEL deja `registrado` la fila de la bandeja de la SAT con esa autorización, si la hay. */

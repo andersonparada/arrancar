@@ -6277,3 +6277,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de llave foránea a `DocumentoConVenta` (`documento_con_venta`, 422). Prueba de API con una tabla de apoyo que hace de llave.
 - **2026-11-30 — VYC-0B: Bancos.** `bancos.cuentas_bancarias` suma el único `(id, empresa_id)` (`cuentas_bancarias_id_empresa_unico`)
   en la migración aditiva `0042_unico_de_cuentas_bancarias`, para que las llaves compuestas de Ventas y cobros (VYC-0L) apunten a ella.
+- **2026-11-30 — VYC-0L: liquidaciones de documentos sin destino (Libro de ventas).** Migración aditiva `0008_lv_l_liquidaciones_y_bajas`:
+  `liquidaciones_de_documento` (clases de cargo y de abono según §24.10-L2, `momento` registro/anulación, cuenta bancaria con llave
+  compuesta a Bancos, `motivo_sin_contraprestacion` con las cinco opciones de la lista cerrada), `bajas_sin_cartera` (solo la
+  tabla: la escribe CXC-1s) y `documentos.anulacion_pendiente_en_destino_en`. `usaTablasDe: ['bancos']`; todo el esquema
+  `libro_de_ventas` entra al mapa de privilegios (`liquidaciones_de_documento` sin `update` ni `delete`; `bajas_sin_cartera` sin
+  `delete`). El registro acepta `liquidacion` (valida clase por tipo, Σ + retenciones = total, cuenta de la empresa, rebaja de
+  notas contra el saldo de «Clientes sin auxiliar» y la FESP con sus retenciones); anular escribe la contrapartida (L6: la
+  devolución la fija el dominio, lo sin dinero va con la misma clase, lo por cobrar sin cartera por su saldo, y sin elección queda
+  «por clasificar»). Los eventos `documento_registrado` y `documento_anulado` llevan `liquidacion`. Nueva acción «Reflejar anulación de la
+  SAT» (`libro-de-ventas.documentos.reflejar-anulacion-sat`) y permiso `…liquidar-sin-dinero`. En la pantalla del libro del
+  período, un libro auxiliar oculta «Emitir» y ofrece «Bajar PDF auxiliar». Pendiente: `permutas_ligadas`, clasificar lo «por
+  clasificar», reportes de L7, `retenciones_recibidas.por_anular_por_el_agente` (LV-3b), liquidación en Excel y en la bandeja, y
+  la pantalla de liquidación del formulario de documentos.

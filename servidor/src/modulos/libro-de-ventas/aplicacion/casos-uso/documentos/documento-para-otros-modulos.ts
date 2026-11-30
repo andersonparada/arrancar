@@ -1,6 +1,10 @@
-import type { DocumentoDeVentaParaDestino } from '../../../../core/contratos/libro-de-ventas.contratos.js';
+import type {
+  DocumentoDeVentaParaDestino,
+  LiquidacionEnEvento,
+} from '../../../../core/contratos/libro-de-ventas.contratos.js';
 import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
 import type { DatosDelDocumentoRegistrado } from '../../../dominio/eventos.js';
+import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
 import { claseDeDocumento } from '../../../dominio/tipos-de-documento.js';
 
 const MONEDA_DE_LOS_LIBROS = 'GTQ';
@@ -24,8 +28,18 @@ export function paraElDestino(documento: DocumentoDeVenta, tieneVentaDeActivo: b
   };
 }
 
-/** Lo que cuenta el evento de que el documento quedó registrado: líneas con su concepto, clase fiscal, base e IVA. */
-export function paraElEvento(documento: DocumentoDeVenta): DatosDelDocumentoRegistrado {
+/** La liquidación como viaja en los eventos: solo la clase y el monto en centavos. */
+export const paraLosEventos = (liquidaciones: readonly LiquidacionDeDocumento[]): LiquidacionEnEvento[] =>
+  liquidaciones.map((fila) => ({ clase: fila.clase, montoCentavos: fila.monto }));
+
+/**
+ * Lo que cuenta el evento de que el documento quedó registrado: líneas con su concepto, clase fiscal, base e IVA, y
+ * cómo se liquidó si no va a la cartera (§24.8-B).
+ */
+export function paraElEvento(
+  documento: DocumentoDeVenta,
+  liquidaciones: readonly LiquidacionDeDocumento[],
+): DatosDelDocumentoRegistrado {
   return {
     documentoId: documento.id,
     empresaId: documento.empresaId,
@@ -42,5 +56,6 @@ export function paraElEvento(documento: DocumentoDeVenta): DatosDelDocumentoRegi
       baseCentavos: linea.base,
       ivaCentavos: linea.iva,
     })),
+    liquidacion: paraLosEventos(liquidaciones),
   };
 }

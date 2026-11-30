@@ -8,17 +8,20 @@ import {
   ListarDocumentosDeVenta,
   ObtenerDocumentoDeVenta,
 } from '../aplicacion/casos-uso/documentos/consultar-documentos-de-venta.js';
+import { ReflejarAnulacionDeLaSat } from '../aplicacion/casos-uso/documentos/reflejar-anulacion-de-la-sat.js';
 import { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
 import { MarcarDocumentoDeVentaProcesado } from '../aplicacion/casos-uso/documentos/marcar-documento-de-venta-procesado.js';
 import { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/registrar-documento-de-venta.js';
 import { DocumentosControlador } from '../http/documentos.controlador.js';
 import { rutasDeDocumentos } from '../http/documentos.rutas.js';
+import { BancosParaLiquidarEnRegistro } from '../infraestructura/bancos-para-liquidar.js';
 import { CalendarioDeFeriados } from '../infraestructura/calendario-de-feriados.js';
 import { ConfiguracionDeVentasEnConfiguracion } from '../infraestructura/configuracion-de-ventas-en-configuracion.js';
 import { CatalogosParaDocumentosDrizzle } from '../infraestructura/persistencia/catalogos-para-documentos.drizzle.js';
 import { ConsultasDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/consultas-de-documentos-de-venta.drizzle.js';
 import { ControlDePeriodosParaVentasDrizzle } from '../infraestructura/persistencia/control-de-periodos-para-ventas.drizzle.js';
 import { HistorialFiscalParaVentasDrizzle } from '../infraestructura/persistencia/historial-fiscal-para-ventas.drizzle.js';
+import { RepositorioDeLiquidacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-liquidaciones.drizzle.js';
 import { RepositorioDeDteEmitidosDrizzle } from '../infraestructura/persistencia/repositorio-de-dte-emitidos.drizzle.js';
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
 import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
@@ -27,6 +30,7 @@ import { dependenciasDeRetenciones, retencionesDeLosDocumentos } from './depende
 /** Todo lo que usan el registro y las bajas de documentos: las implementaciones concretas se eligen aquí. */
 export function dependenciasDeDocumentos() {
   const compartidas = dependenciasCompartidas();
+  const filasDeLaBandeja = new RepositorioDeDteEmitidosDrizzle();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     publicadorEventos: compartidas.publicadorEventos,
@@ -40,7 +44,10 @@ export function dependenciasDeDocumentos() {
     configuracion: new ConfiguracionDeVentasEnConfiguracion(),
     empresa: new DatosDeLaEmpresaEnMediador(),
     destinos: new DestinosDeVentaEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
-    bandeja: new EnlaceDeLaBandeja(new RepositorioDeDteEmitidosDrizzle()),
+    filasDeLaBandeja,
+    bandeja: new EnlaceDeLaBandeja(filasDeLaBandeja),
+    liquidaciones: new RepositorioDeLiquidacionesDrizzle(),
+    bancos: new BancosParaLiquidarEnRegistro(new ModulosActivosDeLaCuentaEnRegistro()),
     calendario: new CalendarioDeFeriados(),
     ...retencionesDeLosDocumentos(dependenciasDeRetenciones()),
   };
@@ -64,6 +71,7 @@ export function rutasDeDocumentosComponidas() {
       obtener: new ObtenerDocumentoDeVenta(dependencias),
       anular: new AnularDocumentoDeVenta(dependencias),
       eliminar: new EliminarDocumentoDeVenta(dependencias),
+      reflejarAnulacion: new ReflejarAnulacionDeLaSat(dependencias),
     }),
   );
 }
