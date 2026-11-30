@@ -14,6 +14,7 @@ export function usarCortesDeTarjeta(cuenta: Ref<CuentaBancaria | null>, alCambia
   const {
     datos: cortes,
     cargando,
+    fallo,
     cargar,
   } = usarCarga(
     () => (cuenta.value && esTarjeta.value ? apiCortesDeTarjeta.listar(cuenta.value.id) : Promise.resolve([])),
@@ -32,5 +33,5 @@ export function usarCortesDeTarjeta(cuenta: Ref<CuentaBancaria | null>, alCambia
     alTerminar: recargar,
   });
 
-  return { esTarjeta, cortes, cargando, edicion, eliminacion };
+  return { esTarjeta, cortes, cargando, fallo, cargar, edicion, eliminacion };
 }

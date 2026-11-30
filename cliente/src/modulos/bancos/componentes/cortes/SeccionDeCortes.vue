@@ -15,8 +15,9 @@ import VentanaDeCorte from './VentanaDeCorte.vue';
 const props = defineProps<{ cuenta: CuentaBancaria | null; corteSiguiente: CorteDeTarjeta | null }>();
 const emit = defineEmits<{ cambio: [] }>();
 
-const { cortes, cargando, edicion, eliminacion } = usarCortesDeTarjeta(toRef(props, 'cuenta'), async () =>
-  emit('cambio'),
+const { cortes, cargando, fallo, cargar, edicion, eliminacion } = usarCortesDeTarjeta(
+  toRef(props, 'cuenta'),
+  async () => emit('cambio'),
 );
 const { conciliar } = usarConciliacionDeCorte();
 const siguienteId = computed(() => props.corteSiguiente?.id ?? null);
@@ -27,10 +28,12 @@ const siguienteId = computed(() => props.corteSiguiente?.id ?? null);
     :cortes="cortes"
     :siguiente-id="siguienteId"
     :cargando="cargando"
+    :fallo="fallo"
     @registrar="edicion.abrir()"
     @corregir="edicion.abrir($event)"
     @eliminar="eliminacion.abrir($event)"
     @conciliar="conciliar"
+    @reintentar="cargar"
   />
   <VentanaDeCorte
     v-model="edicion.edicion"
