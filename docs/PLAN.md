@@ -6266,3 +6266,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-29 — CT-7, correcciones de la revisión.** «Hechos sin partida» cuenta los hechos `pendiente` o `con_error` de cualquier
   fecha hasta el fin del mes (antes solo los del mes, y perdía los de meses cerrados). Nuevo hallazgo
   `retenciones_de_apertura_con_saldo` (`pide_motivo`), como `apertura_por_regularizar`.
+
+- **2026-11-29 — CT-8 (Contabilidad, servidor): reportes.** Siete reportes de lectura bajo `/contabilidad/reportes/` con el permiso
+  nuevo `contabilidad.reportes.ver`: Diario (apertura primero, V-1, con el número de Diario de P-3 b), Mayor, Balance de comprobación,
+  auxiliar por tercero, hechos sin partida, partidas por origen y cuadraturas al vuelo (comparten con el cierre el `EnlazadorDeSaldos`).
+  Las cuentas de resultados no arrastran saldo de ejercicios anteriores. Quedan para CT-8c y CT-10: exportar (`reportes.exportar`), encabezado
+  de la empresa, Diario resumido y pantallas. Decisiones en el diseño, «Lo que se programó en CT-8».

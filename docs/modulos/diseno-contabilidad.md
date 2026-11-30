@@ -1154,6 +1154,32 @@ forman el **Libro de Estados Financieros** (art. 377: balance de apertura, balan
 espacios de firma (art. 374) y el rótulo del marco del ejercicio: «Preparados sobre base fiscal» o «NIIF para las Pymes
 (IASB), edición <año>» (§5.11b) [validación 2026-11-19].
 
+**Lo que se programó en CT-8 (2026-11-29, solo servidor).** `GET /contabilidad/reportes/<reporte>` con `contabilidad.reportes.ver`
+para los siete reportes (el permiso `reportes.exportar` llega con la exportación):
+
+- **Diario** (`diario`: `desde`, `hasta`, `tipo`, `pagina`, `limite`): contabilizadas y anuladas por ejercicio, mes, fecha, **apertura
+  primero** (V-1) y número. Cada partida trae `numero` y `numeroDeDiario` (P-3 b: `null` mientras su mes no está cerrado; al cerrar el mes
+  el orden del reporte coincide con el número de Diario). Las anuladas salen con `anulada: true` y no suman en `debe`/`haber`, que son
+  los de todo el rango, no solo los de la página.
+- **Mayor** (`mayor`: rango obligatorio, `cuentaId` o `codigoDesde`/`codigoHasta`): por cuenta **de detalle**, saldo anterior, movimientos
+  con saldo corrido y saldo final. Una cuenta de arriba trae las de detalle que cuelgan de ella; el rango de códigos incluye lo que cuelga
+  del código final. Pagina por cuenta; omite las que no tienen saldo ni movimiento. Más de 20,000 líneas: `reporte_demasiado_grande`.
+- **Balance de comprobación** (`balance-de-comprobacion`: `hasta` = corte, `desde` opcional = 1 de enero del ejercicio del corte, `nivel`):
+  saldo inicial, Debe, Haber y saldo final en columnas deudor/acreedor; las cuentas de arriba suman a sus hijas; los totales y el
+  `cuadra` salen de las cuentas de detalle.
+- **Saldo inicial** (Mayor, Balance y auxiliar): las cuentas de **balance** arrastran todo lo anterior al `desde`; las de **resultados**,
+  solo lo de su ejercicio (lo de años anteriores se cerró contra el patrimonio).
+- **Auxiliar por tercero** (`auxiliar-por-tercero`: `cuentaId`, rango, `terceroId` opcional): por tercero, saldo anterior, movimientos con
+  saldo corrido y saldo final; solo cuentan las líneas con tercero.
+- **Hechos sin partida** (`hechos-sin-partida`): primero los hechos `pendiente` o `con_error` y luego los eventos contables del registro
+  que nunca llegaron a hecho (`origen: 'hecho' | 'evento'`).
+- **Partidas por origen** (`partidas-por-origen`: `modulo`, `documentoId`, rango): qué partida hizo cada documento (incluye reversas).
+- **Cuadraturas** (`cuadraturas`: `corte`): **al vuelo** con la misma comparación del cierre (el mismo `EnlazadorDeSaldos`): diferencias,
+  saldos sin cuenta enlazada y pendientes de cada módulo.
+- **Falta** (queda para CT-8c y CT-10): exportar a Excel, el encabezado con NIT, nombre y razón social (`obtener_datos_de_empresa`), el
+  Diario resumido por cuenta y mes, el Mayor por nivel, la lista de cuadraturas **del último cierre** (hoy solo está guardada en
+  `periodos.revision`) y las pantallas.
+
 ## 13. Excel (según la sección del menú)
 
 | Pantalla | Sección | Importar | Exportar |

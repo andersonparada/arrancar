@@ -285,6 +285,15 @@ export type DatosDeDocumentoAnulado = DatosDeBajaDeDocumentoDeCompra & {
   periodoDeclarado: boolean;
 };
 
+/** Lo que comparten los eventos de una disputa. */
+interface DatosDeDisputa {
+  disputaId: string;
+  documentoId: string;
+  empresaId: string;
+  destino: DestinoDeDocumento;
+  fecha: string;
+}
+
 /** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
@@ -292,21 +301,9 @@ declare module '../eventos/bus-eventos.js' {
     'libro-de-compras.documento_anulado': DatosDeDocumentoAnulado;
     'libro-de-compras.documento_eliminado': DatosDeBajaDeDocumentoDeCompra;
     /** Se abrió la disputa de una anulación del emisor (`fecha` `AAAA-MM-DD`; el IVA que no se toma, en centavos). */
-    'libro-de-compras.disputa_abierta': {
-      disputaId: string;
-      documentoId: string;
-      empresaId: string;
-      destino: DestinoDeDocumento;
-      fecha: string;
-      ivaEnReclamoCentavos: number;
-    };
+    'libro-de-compras.disputa_abierta': DatosDeDisputa & { ivaEnReclamoCentavos: number };
     /** La disputa se retiró o se aclaró (con el documento nuevo). */
-    'libro-de-compras.disputa_cerrada': {
-      disputaId: string;
-      documentoId: string;
-      empresaId: string;
-      destino: DestinoDeDocumento;
-      fecha: string;
+    'libro-de-compras.disputa_cerrada': DatosDeDisputa & {
       resultado: 'retirada' | 'aclarada';
       documentoNuevoId: string | null;
     };

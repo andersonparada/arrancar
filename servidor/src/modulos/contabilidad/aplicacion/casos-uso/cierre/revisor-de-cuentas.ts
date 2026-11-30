@@ -4,7 +4,7 @@ import { cuadrarConElMayor, type SaldoDeAuxiliarEnlazado } from '../../../domini
 import { fechasDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
-import type { SaldosDeUnModulo } from '../../puertos/puertos-de-apertura.js';
+import { EnlazadorDeSaldos } from './enlazador-de-saldos.js';
 import { hallazgosDeCuadratura } from './hallazgos-de-cuadratura.js';
 import { hallazgoDeReversas, hallazgoDeSaldoPendiente, hallazgosDePendientes } from './hallazgos-del-mes.js';
 import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
@@ -37,7 +37,11 @@ const unicos = (ids: Array<string | null>): string[] => [...new Set(ids.filter((
  * y la transitoria de apertura, las reversas de ejercicios cerrados y lo que cada módulo dejó pendiente (§3.7).
  */
 export class RevisorDeCuentas {
-  constructor(private readonly dependencias: DependenciasDeCierre) {}
+  private readonly enlazador: EnlazadorDeSaldos;
+
+  constructor(private readonly dependencias: DependenciasDeCierre) {
+    this.enlazador = new EnlazadorDeSaldos(dependencias.enlaces);
+  }
 
   async revisar(operador: Operador, clave: ClaveDePeriodo): Promise<HallazgoDeCierre[]> {
     const { consultas, modulos } = this.dependencias;
@@ -45,7 +49,7 @@ export class RevisorDeCuentas {
       fecha: fechasDeClave(clave).hasta,
       proposito: 'cuadratura',
     });
-    const saldos = await this.enlazar(respuestas);
+    const saldos = await this.enlazador.enlazar(respuestas);
     const especiales = await this.cuentasEspeciales();
     const ids = unicos([...saldos.map(({ cuentaId }) => cuentaId), ...Object.values(especiales)]);
     const mayor = await consultas.mayorAlCierre(clave, ids);
@@ -102,28 +106,6 @@ export class RevisorDeCuentas {
       });
     });
   }
-
-  private async enlazar(respuestas: readonly SaldosDeUnModulo[]): Promise<SaldoDeAuxiliarEnlazado[]> {
-    const cuentaPorRolYLlave = new Map<string, string | null>();
-    const saldos: SaldoDeAuxiliarEnlazado[] = [];
-    for (const { modulo, saldos: respuesta } of respuestas) {
-      for (const linea of respuesta.lineas) {
-        const clave = `${linea.rol}|${linea.llave ?? ''}`;
-        if (!cuentaPorRolYLlave.has(clave))
-          cuentaPorRolYLlave.set(clave, await this.dependencias.enlaces.cuentaDe(linea.rol, linea.llave));
-        const { rol, llave, montoCentavos } = linea;
-        saldos.push({
-          modulo: respuesta.nombreDelModulo || modulo,
-          rol,
-          llave,
-          montoCentavos,
-          cuentaId: cuentaPorRolYLlave.get(clave) ?? null,
-        });
-      }
-    }
-    return saldos;
-  }
-
   private async cuentasEspeciales(): Promise<Especiales> {
     const { enlaces } = this.dependencias;
     const de = (rol: RolDeCuenta) => enlaces.cuentaDe(rol, null);

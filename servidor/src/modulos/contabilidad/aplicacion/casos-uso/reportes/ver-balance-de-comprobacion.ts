@@ -1,0 +1,67 @@
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import {
+  armarBalanceDeComprobacion,
+  type BalanceDeComprobacion,
+  type FilaDelBalance,
+} from '../../../dominio/reportes/balance-de-comprobacion.js';
+import { exigirRangoValido } from '../../../dominio/reportes/errores-de-reportes.js';
+import type { BalanceDeComprobacionDto, FilaDelBalanceDto } from '../../dto/reporte.dto.js';
+import type { DependenciasDeReportes } from './dependencias-de-reportes.js';
+import { saldoEnColumnas } from './formato-de-reportes.js';
+
+export interface FiltroDelBalance {
+  /** La fecha de corte. */
+  hasta: string;
+  /** El principio del rango; por omisión, el primero de enero del ejercicio del corte. */
+  desde?: string;
+  /** Hasta qué nivel de cuentas se muestra; por omisión, todos. */
+  nivel?: number;
+}
+
+const filaDto = ({ cuenta, inicialCentavos, debeCentavos, haberCentavos, finalCentavos }: FilaDelBalance) =>
+  ({
+    cuentaId: cuenta.id,
+    codigo: cuenta.codigo,
+    nombre: cuenta.nombre,
+    nivel: cuenta.nivel,
+    esDeDetalle: cuenta.esDeDetalle,
+    saldoInicial: saldoEnColumnas(inicialCentavos),
+    debe: deCentavos(debeCentavos),
+    haber: deCentavos(haberCentavos),
+    saldoFinal: saldoEnColumnas(finalCentavos),
+  }) satisfies FilaDelBalanceDto;
+
+function aDto(balance: BalanceDeComprobacion, rango: { desde: string; hasta: string }): BalanceDeComprobacionDto {
+  const { totales } = balance;
+  return {
+    ...rango,
+    filas: balance.filas.map(filaDto),
+    totales: {
+      saldoInicial: saldoEnColumnas(totales.inicialCentavos),
+      debe: deCentavos(totales.debeCentavos),
+      haber: deCentavos(totales.haberCentavos),
+      saldoFinal: saldoEnColumnas(totales.finalCentavos),
+    },
+    cuadra: balance.cuadra,
+  };
+}
+
+/**
+ * El Balance de comprobación (sumas y saldos) por cuenta y nivel: saldo inicial, Debe, Haber y saldo final, con el
+ * cuadre de los totales de las cuentas de detalle (`reportes.ver`).
+ */
+export class VerBalanceDeComprobacion {
+  constructor(private readonly dependencias: Pick<DependenciasDeReportes, 'unidadDeTrabajo' | 'saldos'>) {}
+
+  async ejecutar(operador: Operador, filtro: FiltroDelBalance): Promise<BalanceDeComprobacionDto> {
+    const rango = { desde: filtro.desde ?? `${filtro.hasta.slice(0, 4)}-01-01`, hasta: filtro.hasta };
+    exigirRangoValido(rango.desde, rango.hasta);
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const { saldos } = this.dependencias;
+      const cuentas = await saldos.cuentas();
+      const movimientos = await saldos.movimientos({ rango });
+      return aDto(armarBalanceDeComprobacion({ cuentas, movimientos, nivel: filtro.nivel }), rango);
+    });
+  }
+}

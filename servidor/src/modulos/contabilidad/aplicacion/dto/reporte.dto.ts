@@ -1,0 +1,182 @@
+import type { TipoDePartida } from '../../dominio/tipos-de-partida.js';
+
+/*
+ * Los reportes (`docs/modulos/diseno-contabilidad.md` §12). El dinero viaja como texto con dos decimales. Un saldo con
+ * signo es positivo si es deudor y negativo si es acreedor.
+ */
+
+export interface LineaDelDiarioDto {
+  numero: number;
+  cuentaId: string;
+  cuentaCodigo: string;
+  cuentaNombre: string;
+  debe: string;
+  haber: string;
+  descripcion: string | null;
+}
+
+/** Una partida del Diario; la anulada se muestra marcada y no suma en los totales. */
+export interface PartidaDelDiarioDto {
+  id: string;
+  numero: number;
+  /** El correlativo del Diario en orden de fecha (P-3 b); `null` mientras su mes no está cerrado. */
+  numeroDeDiario: number | null;
+  fecha: string;
+  tipo: TipoDePartida;
+  anulada: boolean;
+  glosa: string;
+  total: string;
+  lineas: LineaDelDiarioDto[];
+}
+
+export interface DiarioDto {
+  partidas: PartidaDelDiarioDto[];
+  /** Cuántas partidas tiene el rango (contabilizadas y anuladas). */
+  total: number;
+  /** Lo que suman las contabilizadas del rango, no solo las de la página. */
+  debe: string;
+  haber: string;
+}
+
+export interface MovimientoDeLibroDto {
+  partidaId: string;
+  numero: number;
+  numeroDeDiario: number | null;
+  fecha: string;
+  tipo: TipoDePartida;
+  glosa: string;
+  descripcion: string | null;
+  debe: string;
+  haber: string;
+  /** Saldo con signo después de este movimiento. */
+  saldo: string;
+}
+
+export interface MayorDeCuentaDto {
+  cuentaId: string;
+  codigo: string;
+  nombre: string;
+  saldoAnterior: string;
+  movimientos: MovimientoDeLibroDto[];
+  debe: string;
+  haber: string;
+  saldoFinal: string;
+}
+
+export interface MayorDto {
+  cuentas: MayorDeCuentaDto[];
+  /** Cuántas cuentas con saldo o movimiento tiene el filtro. */
+  total: number;
+}
+
+/** Un saldo repartido en sus dos columnas. */
+export interface SaldoEnColumnasDto {
+  deudor: string;
+  acreedor: string;
+}
+
+export interface FilaDelBalanceDto {
+  cuentaId: string;
+  codigo: string;
+  nombre: string;
+  nivel: number;
+  esDeDetalle: boolean;
+  saldoInicial: SaldoEnColumnasDto;
+  debe: string;
+  haber: string;
+  saldoFinal: SaldoEnColumnasDto;
+}
+
+export interface BalanceDeComprobacionDto {
+  desde: string;
+  hasta: string;
+  filas: FilaDelBalanceDto[];
+  totales: { saldoInicial: SaldoEnColumnasDto; debe: string; haber: string; saldoFinal: SaldoEnColumnasDto };
+  cuadra: boolean;
+}
+
+export interface MovimientoDelAuxiliarDto extends MovimientoDeLibroDto {
+  terceroId: string;
+}
+
+export interface AuxiliarDeTerceroDto {
+  terceroId: string;
+  nombre: string;
+  saldoAnterior: string;
+  movimientos: MovimientoDelAuxiliarDto[];
+  debe: string;
+  haber: string;
+  saldoFinal: string;
+}
+
+export interface AuxiliarPorTerceroDto {
+  cuentaId: string;
+  cuentaCodigo: string;
+  cuentaNombre: string;
+  terceros: AuxiliarDeTerceroDto[];
+  /** Suma de los saldos finales de los terceros mostrados. */
+  saldoFinal: string;
+}
+
+/** De dónde sale lo que no se pudo contabilizar: un hecho con error o pendiente, o un evento que nunca llegó a hecho. */
+export type OrigenDeLoQueFalta = 'hecho' | 'evento';
+
+export interface HechoSinPartidaDto {
+  origen: OrigenDeLoQueFalta;
+  eventoId: string;
+  nombre: string;
+  fecha: string;
+  estado: 'con_error' | 'pendiente' | 'sin_procesar';
+  errorCodigo: string | null;
+  errorDetalle: string | null;
+}
+
+export interface HechosSinPartidaDto {
+  elementos: HechoSinPartidaDto[];
+  total: number;
+}
+
+export interface PartidaDeUnOrigenDto {
+  modulo: string;
+  documentoId: string;
+  partidaId: string;
+  numero: number | null;
+  fecha: string;
+  tipo: TipoDePartida;
+  estado: string;
+  glosa: string;
+  total: string;
+  /** Es la reversa de otra partida. */
+  esReversa: boolean;
+}
+
+export interface PartidasPorOrigenDto {
+  elementos: PartidaDeUnOrigenDto[];
+  total: number;
+}
+
+export interface DiferenciaDeCuadraturaDto {
+  cuentaId: string;
+  cuenta: string;
+  modulos: string[];
+  roles: string[];
+  auxiliares: string;
+  mayor: string;
+  diferencia: string;
+}
+
+export interface SaldoSinEnlaceDto {
+  modulo: string;
+  rol: string;
+  llave: string | null;
+  monto: string;
+}
+
+export interface CuadraturasDto {
+  corte: string;
+  diferencias: DiferenciaDeCuadraturaDto[];
+  sinEnlace: SaldoSinEnlaceDto[];
+  /** Lo que cada módulo dijo que no pudo calcular o dejó sin resolver. */
+  pendientes: Array<{ modulo: string; mensaje: string }>;
+  cuadra: boolean;
+}

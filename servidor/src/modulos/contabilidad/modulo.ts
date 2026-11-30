@@ -6,6 +6,7 @@ import { rutasDeHechos } from './composicion/hechos.js';
 import { rutasDeInicio } from './composicion/inicio.js';
 import { rutasDePartidas } from './composicion/partidas.js';
 import { rutasDePeriodos } from './composicion/periodos.js';
+import { rutasDeReportes } from './composicion/reportes.js';
 import { configuracionDeContabilidad } from './configuracion.js';
 // generador: importaciones
 
@@ -81,6 +82,11 @@ export const moduloContabilidad: DefinicionModulo = {
       clave: 'contabilidad.periodos.reabrir',
       descripcion: 'Reabrir el último mes cerrado de la contabilidad, con su motivo',
     },
+    {
+      clave: 'contabilidad.reportes.ver',
+      descripcion:
+        'Ver los reportes contables: Diario, Mayor, Balance de comprobación, auxiliar por tercero, hechos sin partida, partidas por origen y cuadraturas',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeContabilidad,
@@ -91,6 +97,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDePartidas(),
     rutasDeHechos(),
     rutasDePeriodos(),
+    rutasDeReportes(),
     // generador: rutas
   ]),
 };
