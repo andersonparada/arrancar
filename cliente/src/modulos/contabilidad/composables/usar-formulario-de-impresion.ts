@@ -3,7 +3,7 @@ import type { FoliosDelLibro } from '../servicios/impresiones.api';
 import type { Periodo } from '../servicios/periodos.api';
 import {
   ajustarAlLibro,
-  ejercicioInicial,
+  ejercicioVigente,
   ejerciciosDisponibles,
   formularioDeImpresionInicial,
   opcionesDeMeses,
@@ -28,7 +28,7 @@ export function usarFormularioDeImpresion(periodos: Ref<Periodo[]>, folios: Ref<
     () => (formulario.value = ajustarAlLibro(formulario.value)),
   );
   watch(ejercicios, (lista) => {
-    formulario.value = { ...formulario.value, ejercicio: ejercicioInicial(lista, actual) };
+    formulario.value = { ...formulario.value, ejercicio: ejercicioVigente(lista, formulario.value.ejercicio, actual) };
   });
 
   return { formulario, ejercicios, meses, foliosDelLibro, problema, rangoFijo };

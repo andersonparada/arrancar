@@ -76,6 +76,11 @@ export function ejercicioInicial(ejercicios: readonly number[], actual: number):
   return ejercicios.includes(actual) ? actual : (ejercicios[0] ?? actual);
 }
 
+/** Conserva el ejercicio elegido mientras siga en la lista; si ya no está, vuelve al inicial. */
+export function ejercicioVigente(ejercicios: readonly number[], elegido: number, actual: number): number {
+  return ejercicios.includes(elegido) ? elegido : ejercicioInicial(ejercicios, actual);
+}
+
 const ESTADOS: Record<Periodo['estado'], string> = { abierto: 'abierto', cerrado: 'cerrado', definitivo: 'impreso' };
 
 /** Los meses del selector; si se conoce el estado del período, lo dice (solo informa: el servidor decide). */

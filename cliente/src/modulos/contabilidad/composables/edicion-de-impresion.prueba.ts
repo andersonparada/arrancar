@@ -6,6 +6,7 @@ import {
   datosDeHabilitacion,
   descripcionDelRango,
   ejercicioInicial,
+  ejercicioVigente,
   ejerciciosDisponibles,
   formularioDeHabilitacion,
   formularioDeImpresionInicial,
@@ -156,5 +157,14 @@ describe('habilitación', () => {
       habilitacion: { resolucion: 'RES-1', folioDesde: 1, folioHasta: 100 },
     });
     expect(datosDeHabilitacion({ ...f, ultimoFolio: '20' }, folios).ultimoFolio).toBe(20);
+  });
+});
+
+describe('ejercicioVigente', () => {
+  it('conserva el ejercicio elegido tras recargar la lista', () => {
+    expect(ejercicioVigente([2026, 2025], 2025, 2026)).toBe(2025);
+  });
+  it('vuelve al inicial si el elegido ya no existe', () => {
+    expect(ejercicioVigente([2026, 2025], 2020, 2026)).toBe(2026);
   });
 });
