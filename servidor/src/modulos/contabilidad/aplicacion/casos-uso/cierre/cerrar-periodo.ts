@@ -1,9 +1,10 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { etiquetaDeClave, mesesHasta } from '../../../dominio/cierre/calendario-de-cierre.js';
+import { etiquetaDeClave, fechasDeClave, mesesHasta } from '../../../dominio/cierre/calendario-de-cierre.js';
 import {
   MesAnteriorAbierto,
+  MesSinTerminar,
   MotivoDeCierreRequerido,
   RevisionCambio,
 } from '../../../dominio/cierre/errores-de-cierre.js';
@@ -44,21 +45,21 @@ export class CerrarPeriodo {
 
   /**
    * @throws ContabilidadSinIniciar, PeriodoAnteriorAlInicio, PeriodoYaCerrado, PeriodoDefinitivo,
-   * MesAnteriorAbierto, RevisionCambio si la huella ya no coincide, MotivoDeCierreRequerido.
+   * MesAnteriorAbierto, MesSinTerminar (hoy no es posterior al último día del mes), RevisionCambio si la huella ya no coincide, MotivoDeCierreRequerido.
    */
   ejecutar(operador: Operador, clave: ClaveDePeriodo, pedido: PedidoDeCierre): Promise<CierreDto> {
     const { unidadDeTrabajo, inicios } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await inicios.bloquearContabilizacion();
-      await this.prepararMeses(clave);
+      await this.prepararMeses(operador, clave);
       const armada = await this.armador.armar(operador, clave);
       this.exigirCerrable(armada, pedido);
       return this.cerrar(operador, { clave, armada, motivo: pedido.motivo?.trim() || null });
     });
   }
 
-  private async prepararMeses(clave: ClaveDePeriodo): Promise<void> {
-    const { inicios, periodos } = this.dependencias;
+  private async prepararMeses(operador: Operador, clave: ClaveDePeriodo): Promise<void> {
+    const { inicios, periodos, reloj } = this.dependencias;
     const inicio = await inicios.obtener('compartido');
     if (!inicio) throw new ContabilidadSinIniciar();
     await periodos.asegurarMeses(mesesHasta(clave, inicio.fecha));
@@ -67,6 +68,8 @@ export class CerrarPeriodo {
     bloqueado.periodo.exigirCerrable();
     const anterior = await periodos.primerAbiertoAnterior(clave);
     if (anterior) throw new MesAnteriorAbierto(etiquetaDeClave(anterior));
+    const { hasta } = fechasDeClave(clave);
+    if ((await reloj.hoy(operador)) <= hasta) throw new MesSinTerminar(etiquetaDeClave(clave), hasta);
   }
 
   private exigirCerrable(armada: RevisionArmada, pedido: PedidoDeCierre): void {

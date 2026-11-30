@@ -7,11 +7,12 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import TarjetaDePeriodo from '../componentes/TarjetaDePeriodo.vue';
 import VentanaDeReapertura from '../componentes/VentanaDeReapertura.vue';
 import VentanaDeRevisionDeMes from '../componentes/VentanaDeRevisionDeMes.vue';
-import { nombreDelPeriodo } from '../composables/logica-de-cierre';
+import { mesTerminado, nombreDelPeriodo } from '../composables/logica-de-cierre';
 import { usarCierreDeMes } from '../composables/usar-cierre-de-mes';
 import { VENTANAS_CONTABILIDAD } from '../textos';
 
 const ventana = VENTANAS_CONTABILIDAD.cierre;
+const hoy = new Date().toLocaleDateString('en-CA');
 const { estado, ejercicios, cargando, fallo, cargar, reabrible, revision, reapertura, regeneracion } =
   usarCierreDeMes();
 </script>
@@ -35,8 +36,12 @@ const { estado, ejercicios, cargando, fallo, cargar, reabrible, revision, reaper
         <div>
           <p class="text-xs text-tierra-500">Siguiente mes por cerrar</p>
           <p class="text-xl font-semibold">{{ nombreDelPeriodo(estado.siguienteMes) }}</p>
+          <p v-if="!mesTerminado(estado.siguienteMes, hoy)" class="text-xs text-tierra-500">
+            Todavía no termina: podrá cerrarlo desde el día siguiente a su último día.
+          </p>
         </div>
         <BotonBase
+          v-if="mesTerminado(estado.siguienteMes, hoy)"
           v-permiso="'contabilidad.periodos.cerrar'"
           :icono="CalendarCheck"
           @click="revision.abrir(estado.siguienteMes)"

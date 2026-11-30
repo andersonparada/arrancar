@@ -134,3 +134,16 @@ export function resultadoDeRegeneracion(resultado: RegeneracionRealizada): strin
     resultado.reproceso.conError > 0 ? `; ${plural(resultado.reproceso.conError, 'sigue', 'siguen')} con error` : '';
   return `${nombreDelPeriodo(resultado)} regenerado: ${anuladas} y ${nuevas}${error}.`;
 }
+
+/** Un mes se puede cerrar solo cuando ya pasó su último día; `hoy` es `AAAA-MM-DD`. El período 13 termina el 31 de diciembre. */
+export function mesTerminado({ ejercicio, mes }: ClaveDePeriodo, hoy: string): boolean {
+  const anio = Number(hoy.slice(0, 4));
+  const delCalendario = Math.min(mes, 12);
+  return ejercicio < anio || (ejercicio === anio && mes < MES_DE_CIERRE && delCalendario < Number(hoy.slice(5, 7)));
+}
+
+/** Los códigos con los que vale volver a revisar: algo cambió y la lista vigente sirve; con otros, lo que se ve ya no vale. */
+const CODIGOS_PARA_REVISAR_DE_NUEVO = ['revision_cambio', 'motivo_de_cierre_requerido'];
+
+export const debeRevisarseDeNuevo = (codigo: string | undefined): boolean =>
+  !!codigo && CODIGOS_PARA_REVISAR_DE_NUEVO.includes(codigo);

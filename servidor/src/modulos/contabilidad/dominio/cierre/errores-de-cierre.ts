@@ -9,6 +9,15 @@ export class MesAnteriorAbierto extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El mes todavía no termina: cerrarlo mandaría a su fecha de cierre los hechos que aún no ocurren. */
+export class MesSinTerminar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mes_sin_terminar';
+
+  constructor(periodo: string, hasta: string) {
+    super(`El período ${periodo} termina el ${hasta}: ciérrelo a partir del día siguiente.`, { periodo, hasta });
+  }
+}
+
 /** Solo se reabre el último período cerrado, de uno en uno. */
 export class SoloSeReabreElUltimo extends ReglaDeNegocioInfringida {
   readonly codigo = 'solo_se_reabre_el_ultimo';

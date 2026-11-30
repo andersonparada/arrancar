@@ -2,7 +2,8 @@ import { computed, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiPeriodos, type ClaveDePeriodo, type RevisionDelCierre } from '../servicios/periodos.api';
-import { motivoCompleto, nombreDelPeriodo } from './logica-de-cierre';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import { debeRevisarseDeNuevo, motivoCompleto, nombreDelPeriodo } from './logica-de-cierre';
 
 /** Pide la revisión de un mes; si falla, avisa y cierra la ventana (`periodo` vuelve a `null`). */
 function usarPedidoDeRevision(periodo: Ref<ClaveDePeriodo | null>) {
@@ -33,15 +34,31 @@ interface ContextoDeCierre {
   alCerrar: () => Promise<void>;
 }
 
-/** Manda la huella (y el motivo, si se escribió); si el servidor no cierra, vuelve a revisar para mostrar lo vigente. */
+/** Cierra la ventana y recarga la lista: lo que se veía ya no corresponde al servidor. */
+async function soltarYRecargar(c: ContextoDeCierre): Promise<void> {
+  c.periodo.value = null;
+  await c.alCerrar();
+}
+
+/**
+ * Manda la huella (y el motivo, si se escribió). Si lo revisado cambió o falta el motivo, vuelve a revisar; con otro
+ * rechazo (el mes ya se cerró, el anterior se reabrió…) cierra la ventana y recarga la lista.
+ */
 async function cerrarConHuella(c: ContextoDeCierre, actual: RevisionDelCierre): Promise<void> {
   const texto = c.motivo.value.trim();
   const cuerpo = { huella: actual.huella, ...(texto ? { motivo: texto } : {}) };
   const salida: { partidas?: number } = {};
-  const salio = await c.enviar(async () => {
-    salida.partidas = (await apiPeriodos.cerrar(actual, cuerpo)).partidasNumeradas;
-  });
-  if (!salio) return c.revisar(actual);
+  let codigo: string | undefined;
+  const salio = await c.enviar(() =>
+    apiPeriodos.cerrar(actual, cuerpo).then(
+      ({ partidasNumeradas }) => void (salida.partidas = partidasNumeradas),
+      (error: unknown) => {
+        codigo = error instanceof ErrorApi ? error.codigo : undefined;
+        throw error;
+      },
+    ),
+  );
+  if (!salio) return debeRevisarseDeNuevo(codigo) ? c.revisar(actual) : soltarYRecargar(c);
   c.periodo.value = null;
   usarAvisos().exito(
     `${nombreDelPeriodo(actual)} quedó cerrado y ${salida.partidas ?? 0} partidas recibieron su número de Diario.`,

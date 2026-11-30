@@ -4,9 +4,11 @@ import type { Hallazgo, Periodo } from '../servicios/periodos.api';
 import {
   agruparPorEjercicio,
   contarHallazgos,
+  debeRevisarseDeNuevo,
   detallesDePeriodo,
   hallazgosOrdenados,
   insigniaDePeriodo,
+  mesTerminado,
   motivoCompleto,
   nombreDelPeriodo,
   puedeReabrirse,
@@ -122,4 +124,26 @@ describe('textos', () => {
     expect(
       resultadoDeRegeneracion({ ejercicio: 2026, mes: 3, anuladas: 1, reproceso: { ...reproceso, contabilizados: 4 } }),
     ).toBe('Marzo 2026 regenerado: 1 partida automática anulada y 4 hechos contabilizados.'));
+});
+
+describe('mesTerminado', () => {
+  it('ofrece cerrar solo un mes que ya pasó', () => {
+    expect(mesTerminado({ ejercicio: 2026, mes: 11 }, '2026-11-05')).toBe(false);
+    expect(mesTerminado({ ejercicio: 2026, mes: 11 }, '2026-11-30')).toBe(false);
+    expect(mesTerminado({ ejercicio: 2026, mes: 11 }, '2026-12-01')).toBe(true);
+    expect(mesTerminado({ ejercicio: 2026, mes: 12 }, '2027-01-01')).toBe(true);
+    expect(mesTerminado({ ejercicio: 2027, mes: 1 }, '2026-12-31')).toBe(false);
+    expect(mesTerminado({ ejercicio: 2026, mes: 13 }, '2026-12-31')).toBe(false);
+    expect(mesTerminado({ ejercicio: 2026, mes: 13 }, '2027-01-01')).toBe(true);
+  });
+});
+
+describe('debeRevisarseDeNuevo', () => {
+  it('solo vuelve a revisar si lo revisado cambió o falta el motivo', () => {
+    expect(debeRevisarseDeNuevo('revision_cambio')).toBe(true);
+    expect(debeRevisarseDeNuevo('motivo_de_cierre_requerido')).toBe(true);
+    for (const codigo of ['periodo_ya_cerrado', 'mes_anterior_abierto', 'periodo_definitivo', 'mes_sin_terminar'])
+      expect(debeRevisarseDeNuevo(codigo)).toBe(false);
+    expect(debeRevisarseDeNuevo(undefined)).toBe(false);
+  });
 });
