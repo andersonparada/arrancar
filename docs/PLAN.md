@@ -5384,3 +5384,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   también como mensaje. Acciones con `v-permiso`; el servidor decide los traslapes. Pruebas de la lógica pura (víspera, línea de
   tiempo, resumen, avisos, detalles). **Pendiente:** el primer uso en el formulario de crear parcela, el filtro de la lista por
   uso vigente y el uso vigente en la tarjeta (unidad), que dependen de lo que PA-1c/PA-QA decidan.
+
+
+- **2026-11-24 — Parcelas PA-3c: contratos de tenencia (cliente).** Lista (`/parcelas/contratos`, con Excel de administración),
+  formulario en página (`CamposDeContrato`, `CamposDeRenta`, `CamposDelDocumentoDeContrato`, `EditorDeParcelasDelContrato`) y ficha
+  (datos, parcelas, avisos del servidor, notas fiscales fijas, Terminar, Anular y Eliminar con resumen y motivo), más la pestaña
+  **Contratos** de la ficha de la parcela (solo con `parcelas.contratos.ver`; registrar desde ahí abre el formulario con la parcela
+  marcada). La lista abre en «Vigentes»; etiquetas «Debe inscribirse» (la calcula el servidor), «Vence en N días» (60) y «Plazo
+  vencido»; filtro «por vencer» mandado como fecha tope. La renta se pregunta según la clase (el comodato no lleva; arrendamiento y
+  aparcería la exigen; usufructo y «otro» pueden ser gratuitos). Servidor, un añadido: `GET /parcelas/contratos/catalogos`
+  (localidades y terceros activos por nombre; pide `contratos.ver` y `crear` o `editar`) para elegir la contraparte sin pedir
+  `terceros.ver`. **Pendiente:** el calendario de cuotas en la ficha (PA-4c), el documento adjunto (PA-AR), el aviso «arrendada sin
+  contrato» y el de contratos vigentes al inactivar la parcela (el servidor aún no los manda), el aviso suave de PA-22 (sin
+  responder) y la pestaña de Usos (PA-2c, otro paso).

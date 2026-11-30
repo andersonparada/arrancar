@@ -18,6 +18,7 @@ import { ObtenerParcela } from '../aplicacion/casos-uso/parcelas/obtener-parcela
 import { ReactivarParcela } from '../aplicacion/casos-uso/parcelas/reactivar-parcela.js';
 import type { FilaDeParcelaEnExcel, SolicitudDeParcelaEnExcel } from '../aplicacion/parcelas-en-excel.js';
 import { ObtenerCatalogos } from '../aplicacion/casos-uso/catalogos/obtener-catalogos.js';
+import { ObtenerCatalogosDeContratos } from '../aplicacion/casos-uso/catalogos/obtener-catalogos-de-contratos.js';
 import { rutasDeCatalogos } from '../http/catalogos.rutas.js';
 import { MedicionesControlador } from '../http/mediciones.controlador.js';
 import { rutasMediciones } from '../http/mediciones.rutas.js';
@@ -115,6 +116,10 @@ export function rutasDeParcelas() {
         consultas: new ConsultasDeCatalogosDrizzle(),
         consultasDeTipos: new ConsultasTiposDeParcelaDrizzle(),
         repositorioDeTipos: new RepositorioTiposDeParcelaDrizzle(),
+      }),
+      new ObtenerCatalogosDeContratos({
+        unidadDeTrabajo: dependencias.unidadDeTrabajo,
+        consultas: new ConsultasDeCatalogosDrizzle(),
       }),
     ),
   ]);

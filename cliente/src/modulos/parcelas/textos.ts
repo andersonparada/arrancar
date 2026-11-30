@@ -15,5 +15,11 @@ export const VENTANAS_PARCELAS = {
     nuevo: 'Nueva parcela',
     editar: 'Editar parcela',
   },
+  contratos: {
+    titulo: 'Contratos de tenencia',
+    descripcion: 'Arrendamientos, usufructos, comodatos y aparcerías de las parcelas, recibidos u otorgados.',
+    nuevo: 'Nuevo contrato',
+    editar: 'Editar contrato',
+  },
   // generador: ventanas
 } as const;
