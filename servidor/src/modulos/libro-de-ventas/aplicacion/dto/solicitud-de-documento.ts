@@ -50,6 +50,8 @@ export interface SolicitudDeDocumentoDeVenta {
   lineas: SolicitudDeLineaDeVenta[];
   /** Solo en un documento sin destino: cómo se liquida. Sin dato, queda sin liquidar. */
   liquidacion?: SolicitudDeLiquidacion[] | null;
+  /** Confirmación expresa, con su motivo, de lo que advierte el dominio (`fesp_a_persona_juridica`); sin advertencia no hace nada. */
+  confirmar?: { motivo: string } | null;
   /** La fila de la bandeja de la SAT de la que sale el documento; solo la pone el servidor, nunca el cliente. */
   dteEmitidoId?: string | null;
 }

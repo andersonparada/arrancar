@@ -13,6 +13,7 @@
  * `cambiar_vencimiento`: se movió el vencimiento de un cargo, con el antes y el después (Cuentas por pagar).
  * `cambiar_metodo`: la SAT autorizó otro método de costeo; `anterior` lleva la fila del método anterior (Inventarios).
  * `configurar`: se cambió una configuración de la empresa; `anterior` lleva los valores de antes y de después (Cuentas por pagar: avisos de pago).
+ * `confirmar`: el usuario confirmó expresamente, con su motivo, un registro que va contra la regla general (Libro de ventas: factura especial de una persona jurídica).
  */
 export type AccionAuditada =
   | 'eliminar'
@@ -34,7 +35,8 @@ export type AccionAuditada =
   | 'reimprimir'
   | 'inutilizar'
   | 'cambiar_metodo'
-  | 'configurar';
+  | 'configurar'
+  | 'confirmar';
 
 /** Una baja (o su reversa): qué registro, qué se hizo, por qué y cómo estaba antes. */
 export interface EntradaDeAuditoria {

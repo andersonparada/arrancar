@@ -6290,3 +6290,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   período, un libro auxiliar oculta «Emitir» y ofrece «Bajar PDF auxiliar». Pendiente: `permutas_ligadas`, clasificar lo «por
   clasificar», reportes de L7, `retenciones_recibidas.por_anular_por_el_agente` (LV-3b), liquidación en Excel y en la bandeja, y
   la pantalla de liquidación del formulario de documentos.
+- **2026-11-30 — VYC-0L (correcciones de revisión).** Factura especial recibida por una empresa persona jurídica: si el régimen
+  del mes del documento dice `tipo_de_persona = 'juridica'`, el registro se rechaza con `fesp_a_persona_juridica` (422) hasta que
+  llegue `confirmar: { motivo }` (1–300); entonces se registra y se audita (`libro-de-ventas.documentos`, acción nueva `confirmar`).
+  Anular a mano un documento cobrado de contado exige `liquidacion` (`destino_del_dinero_requerido`, campo `liquidacion`): ya no
+  queda «por clasificar» desde la ventana; esa clase de anulación queda solo para la bandeja de la SAT y la FESP que anula el
+  comprador. La ventana de anulación quita la opción vacía y marca el campo como obligatorio.

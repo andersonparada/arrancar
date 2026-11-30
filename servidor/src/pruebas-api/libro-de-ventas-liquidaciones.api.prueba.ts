@@ -143,7 +143,7 @@ describe('anular un documento liquidado', () => {
     expect(respuesta.cuerpo.documento.liquidaciones).toHaveLength(4);
   });
 
-  it('puede dejarlo como saldo a favor, y sin elegir queda por clasificar', async () => {
+  it('puede dejarlo como saldo a favor, y sin elegir no se anula', async () => {
     const aFavor = (await registrar([caja()])).cuerpo.documento;
     const sinElegir = (await registrar([caja()])).cuerpo.documento;
 
@@ -154,8 +154,10 @@ describe('anular un documento liquidado', () => {
       'saldo_a_favor_sin_cartera',
       'valores_por_depositar',
     ]);
-    expect(respuesta.cuerpo.documento.estado).toBe('anulado');
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error).toMatchObject({ codigo: 'destino_del_dinero_requerido' });
     expect(await filasDe(sinElegir.id)).toHaveLength(1);
+    expect((await propietario().get(`${RUTA}/${sinElegir.id}`)).cuerpo.estado).toBe('vigente');
   });
 
   it('lo por cobrar sin cartera sale por su saldo pendiente, descontando lo dado de baja', async () => {

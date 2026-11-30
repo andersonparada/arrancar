@@ -40,6 +40,7 @@ export class HistorialFiscalParaVentasDrizzle implements HistorialFiscalParaVent
         regimenIva: datosFiscalesDeEmpresa.regimenIva,
         regimenIsr: datosFiscalesDeEmpresa.regimenIsr,
         agente: datosFiscalesDeEmpresa.agenteDeRetencionIva,
+        tipoDePersona: datosFiscalesDeEmpresa.tipoDePersona,
       })
       .from(datosFiscalesDeEmpresa)
       .where(condicion)
@@ -50,6 +51,7 @@ export class HistorialFiscalParaVentasDrizzle implements HistorialFiscalParaVent
       regimenIva: fila.regimenIva as RegimenDeIva,
       regimenIsr: fila.regimenIsr as RegimenDeIsr | null,
       esAgenteDeRetencionIva: fila.agente !== 'ninguno',
+      tipoDePersona: fila.tipoDePersona === 'juridica' ? 'juridica' : 'individual',
     };
   }
 }

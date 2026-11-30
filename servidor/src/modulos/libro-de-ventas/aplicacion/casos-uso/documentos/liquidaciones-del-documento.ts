@@ -2,8 +2,15 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
-import { esClaseSinDinero, type ClaseDeLiquidacion } from '../../../dominio/liquidacion/clases-de-liquidacion.js';
-import { RebajaSinSaldoSinCartera } from '../../../dominio/liquidacion/errores-de-liquidacion.js';
+import {
+  esClaseDeContado,
+  esClaseSinDinero,
+  type ClaseDeLiquidacion,
+} from '../../../dominio/liquidacion/clases-de-liquidacion.js';
+import {
+  DestinoDelDineroRequerido,
+  RebajaSinSaldoSinCartera,
+} from '../../../dominio/liquidacion/errores-de-liquidacion.js';
 import {
   armarLiquidacionesDeAnulacion,
   saldoPendienteSinCartera,
@@ -86,8 +93,8 @@ export class LiquidacionesDelDocumento {
 
   /**
    * La contrapartida de la anulación de un documento (sin guardar). `eleccion` solo cuenta si el documento se cobró de
-   * contado; sin ella esa parte queda «por clasificar».
-   * @throws EleccionDeAnulacionInvalida, CuentaBancariaRequerida, RecursoNoEncontrado (la cuenta).
+   * contado, y entonces es obligatoria: «por clasificar» queda solo para lo que no se puede elegir (la bandeja de la SAT).
+   * @throws DestinoDelDineroRequerido, EleccionDeAnulacionInvalida, CuentaBancariaRequerida, RecursoNoEncontrado (la cuenta).
    */
   async alAnular(
     operador: Operador,
@@ -97,11 +104,15 @@ export class LiquidacionesDelDocumento {
     const { liquidaciones, bancos } = this.dependencias;
     const registradas = await liquidaciones.delDocumento(ficha.id);
     if (registradas.length === 0) return [];
+    const esAbono = claseDeDocumento(ficha.tipo) === 'abono';
+    if (!pedida && !esAbono && registradas.some((fila) => esClaseDeContado(fila.clase))) {
+      throw new DestinoDelDineroRequerido();
+    }
     const contrapartida = armarLiquidacionesDeAnulacion(registradas, {
       eleccion: pedida ? aEleccion(pedida) : null,
       saldoPendienteSinCartera: await this.saldoPendiente(ficha.id, registradas),
       tieneBancos: await bancos.estaActivo(operador),
-      esAbono: claseDeDocumento(ficha.tipo) === 'abono',
+      esAbono,
     });
     await this.exigirLasCuentas(contrapartida);
     return contrapartida;

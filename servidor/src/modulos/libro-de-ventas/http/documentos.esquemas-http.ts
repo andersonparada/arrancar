@@ -79,6 +79,8 @@ export const esquemaDocumento = z.object({
   lineas: z.array(esquemaLinea).min(1).max(MAXIMO_DE_LINEAS),
   /** Solo en un documento sin destino; sin dato, queda sin liquidar. */
   liquidacion: z.array(esquemaLiquidacion).max(MAXIMO_DE_LIQUIDACIONES).nullish(),
+  /** Confirmación expresa de la factura especial de una persona jurídica (§24.10-L2). */
+  confirmar: z.object({ motivo: z.string().trim().min(1, 'Campo obligatorio.').max(300) }).nullish(),
 });
 
 export const esquemaParamsDeDocumento = z.object({ documentoId: z.uuid() });

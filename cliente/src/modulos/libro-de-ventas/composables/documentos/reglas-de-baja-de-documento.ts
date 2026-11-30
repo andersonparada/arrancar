@@ -15,7 +15,7 @@ export interface EdicionDeAnulacion {
   causa: CausaDeAnulacion | '';
   motivo: string;
   fecha: string;
-  /** Solo si el documento se cobró de contado; vacío es «todavía no escogió» (queda por clasificar). */
+  /** Solo si el documento se cobró de contado, y entonces es obligatorio; vacío es «todavía no escogió». */
   destinoDelDinero: DestinoDelDinero | '';
   desde: string;
   hasta: string;
@@ -58,16 +58,23 @@ export function opcionesDeCausa(): { valor: CausaDeAnulacion | ''; texto: string
   return [{ valor: '', texto: 'Escoja la causa' }, ...causas];
 }
 
-/** Errores por campo antes de molestar al servidor; vacío si todo está bien. */
-export function erroresDeAnulacion(edicion: EdicionDeAnulacion): Record<string, string> {
-  const { causa, motivo } = edicion;
-  const errores: Record<string, string> = {};
-  if (!causa) errores.causa = 'Escoja por qué se anula el registro.';
+function errorDelMotivo(motivo: string): string | null {
   const largo = motivo.trim().length;
-  if (largo === 0) errores.motivo = 'Cuente brevemente qué pasó; así queda claro para quien revise el libro.';
-  else if (largo > MAXIMO_DEL_MOTIVO) errores.motivo = `Acórtelo a ${MAXIMO_DEL_MOTIVO} caracteres o menos.`;
-  const errorFecha = pideFechaDeLaSat(causa) ? errorDeFecha(edicion) : null;
+  if (largo === 0) return 'Cuente brevemente qué pasó; así queda claro para quien revise el libro.';
+  return largo > MAXIMO_DEL_MOTIVO ? `Acórtelo a ${MAXIMO_DEL_MOTIVO} caracteres o menos.` : null;
+}
+
+/** Errores por campo antes de molestar al servidor; vacío si todo está bien. `conDinero`: se cobró de contado y hay que escoger el destino. */
+export function erroresDeAnulacion(edicion: EdicionDeAnulacion, conDinero = false): Record<string, string> {
+  const errores: Record<string, string> = {};
+  if (!edicion.causa) errores.causa = 'Escoja por qué se anula el registro.';
+  const errorMotivo = errorDelMotivo(edicion.motivo);
+  if (errorMotivo) errores.motivo = errorMotivo;
+  const errorFecha = pideFechaDeLaSat(edicion.causa) ? errorDeFecha(edicion) : null;
   if (errorFecha) errores.fechaDeAnulacion = errorFecha;
+  if (conDinero && !edicion.destinoDelDinero) {
+    errores.destinoDelDinero = 'Escoja si devuelve lo cobrado o lo deja a favor del cliente.';
+  }
   return errores;
 }
 

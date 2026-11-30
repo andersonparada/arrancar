@@ -120,6 +120,20 @@ export class RebajaSinSaldoSinCartera extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Al anular a mano un documento cobrado de contado hay que decir qué pasa con el dinero: sin elección quedaría sin asentar. */
+export class DestinoDelDineroRequerido extends DatoInvalido {
+  readonly codigo = 'destino_del_dinero_requerido';
+
+  constructor() {
+    super(
+      'Este documento se cobró de contado: escoja si lo recibido se devuelve o queda como saldo a favor del cliente.',
+      {
+        campo: 'liquidacion',
+      },
+    );
+  }
+}
+
 /** La anulación pide devolver o dejar saldo a favor con una opción desconocida. */
 export class EleccionDeAnulacionInvalida extends DatoInvalido {
   readonly codigo = 'eleccion_de_anulacion_invalida';

@@ -1,9 +1,11 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { armarDocumentoDeVenta, type SolicitudArmada } from '../../../dominio/armado-del-documento.js';
 import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
+import { confirmacionDeFespDePersonaJuridica } from '../../../dominio/fesp-a-persona-juridica.js';
 import { DocumentoDeVentaRegistrado } from '../../../dominio/eventos.js';
 import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
 import { resolverTipoDeDocumento } from '../../../dominio/resolver-tipo.js';
@@ -36,6 +38,7 @@ interface Dependencias extends DependenciasDelCargador, DependenciasDeLiquidacio
   destinos: DestinosDeVenta;
   bandeja: EnlaceConLaBandeja;
   publicadorEventos: PublicadorEventos;
+  auditoria: Auditoria;
   retencionesAlRegistrar: RetencionesAlRegistrar;
   retencionesDeLasBajas: RetencionesDeLasBajas;
 }
@@ -100,16 +103,17 @@ export class RegistrarDocumentoDeVenta {
   private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
     const { retencionesAlRegistrar } = this.dependencias;
     const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, primerDiaDelMes(solicitud.fechaEmision));
-    const { armado, tieneVentaDeActivo, regimen, destinosActivos } = await this.armar(operador, solicitud);
+    const contexto = await this.armar(operador, solicitud);
+    const { armado, regimen } = contexto;
     const { documento } = armado;
     const claveRepetida = claveDe(documento);
     await this.exigirQueNoEsteRepetido(claveRepetida);
     const retenciones = await retencionesAlRegistrar.preparar(operador, documento, regimen);
     const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
-    await this.guardar(documento, { retenciones, liquidaciones });
+    await this.guardar(documento, { retenciones, liquidaciones, confirmacion: contexto.confirmacion });
     const avisosDeLasNotas = await this.reajustarLasRetencionesDeLaFactura(documento);
-    const avisosDelDestino = await this.enviarAlDestino(operador, documento, { tieneVentaDeActivo, destinosActivos });
+    const avisosDelDestino = await this.enviarAlDestino(operador, documento, contexto);
     const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
     const avisos = [
       ...avisosDelPeriodo,
@@ -120,6 +124,19 @@ export class RegistrarDocumentoDeVenta {
       ...avisosDelDestino,
     ];
     return { documento, liquidaciones, salida: { documento: guardado!.ficha, avisos } };
+  }
+
+  /** La factura especial de una persona jurídica deja constancia de quién la confirmó y por qué. */
+  private async auditarLaConfirmacion(documentoId: string, motivo: string | null): Promise<void> {
+    if (motivo === null) return;
+    const guardado = await this.dependencias.repositorio.buscar(documentoId, false);
+    await this.dependencias.auditoria.registrar({
+      recurso: 'libro-de-ventas.documentos',
+      registroId: documentoId,
+      accion: 'confirmar',
+      anterior: guardado!.ficha,
+      motivo: `fesp_a_persona_juridica: ${motivo}`,
+    });
   }
 
   /** Cómo se liquida el documento sin destino: la clase, el reparto y lo que suman las retenciones de esta transacción. */
@@ -144,12 +161,17 @@ export class RegistrarDocumentoDeVenta {
   /** El documento con sus líneas, el enlace con la bandeja, sus retenciones y su liquidación, en ese orden (las llaves lo exigen). */
   private async guardar(
     documento: DocumentoDeVenta,
-    preparado: { retenciones: RetencionesPreparadas; liquidaciones: readonly LiquidacionDeDocumento[] },
+    preparado: {
+      retenciones: RetencionesPreparadas;
+      liquidaciones: readonly LiquidacionDeDocumento[];
+      confirmacion: string | null;
+    },
   ): Promise<void> {
     await this.dependencias.repositorio.agregar(documento);
     await this.enlazarConLaBandeja(documento);
     await this.dependencias.retencionesAlRegistrar.guardar(preparado.retenciones);
     await this.liquidaciones.guardar(preparado.liquidaciones);
+    await this.auditarLaConfirmacion(documento.id, preparado.confirmacion);
   }
 
   /** Un documento con FEL deja `registrado` la fila de la bandeja de la SAT con esa autorización, si la hay. */
@@ -172,7 +194,9 @@ export class RegistrarDocumentoDeVenta {
     const contexto = await this.cargador.cargar(operador, solicitud);
     const { lineas, tieneVentaDeActivo } = await resolverLineas(this.dependencias.catalogos, solicitud.lineas);
     const armado = armarDocumentoDeVenta(solicitudArmada(solicitud, { tipo, tipoDte, lineas }), contexto);
-    return { armado, tieneVentaDeActivo, regimen: contexto.regimen, destinosActivos: contexto.destinosActivos };
+    const { regimen, destinosActivos } = contexto;
+    const confirmacion = confirmacionDeFespDePersonaJuridica(armado.documento.tipo, regimen, solicitud.confirmar);
+    return { armado, tieneVentaDeActivo, regimen, destinosActivos, confirmacion };
   }
 
   /**

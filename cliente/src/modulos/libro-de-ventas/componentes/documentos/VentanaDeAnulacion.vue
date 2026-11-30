@@ -24,7 +24,7 @@ const emit = defineEmits<{ cerrar: []; guardar: []; eliminar: [] }>();
 const edicion = defineModel<EdicionDeAnulacion>({ required: true });
 const causas = opcionesDeCausa();
 const destinosDelDinero = [
-  { valor: '', texto: 'Decidir después (queda por clasificar)' },
+  { valor: '', texto: 'Escoja qué pasa con lo cobrado' },
   ...Object.entries(DESTINOS_DEL_DINERO).map(([valor, texto]) => ({ valor, texto })),
 ];
 </script>
@@ -61,6 +61,8 @@ const destinosDelDinero = [
         v-if="conDinero"
         v-model="edicion.destinoDelDinero"
         etiqueta="Lo cobrado de contado"
+        requerido
+        :error="errores.destinoDelDinero ?? errores.liquidacion"
         :opciones="destinosDelDinero"
         ayuda="Si lo devuelve, sale por el mismo medio por donde entró; sin turno de caja, el efectivo se devuelve de valores por depositar."
       />

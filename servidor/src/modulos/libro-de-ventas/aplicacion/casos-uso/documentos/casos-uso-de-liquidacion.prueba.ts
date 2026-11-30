@@ -180,12 +180,13 @@ describe('anular un documento liquidado', () => {
     expect(clases(aFavor.documento.id)).toEqual(['saldo_a_favor_sin_cartera']);
   });
 
-  it('sin elegir queda anulado y «por clasificar»: no se escribe nada de lo recibido', async () => {
+  it('sin elegir el destino del dinero no se anula: el error lo pide en el campo de la liquidación', async () => {
     const { documento } = await registrar([pago()]);
 
-    const resultado = await anular(documento.id);
-
-    expect(resultado.documento.estado).toBe('anulado');
+    await expect(anular(documento.id)).rejects.toMatchObject({
+      codigo: 'destino_del_dinero_requerido',
+      detalles: { campo: 'liquidacion' },
+    });
     expect(e.liquidaciones.filas.filter((f) => f.momento === 'anulacion')).toEqual([]);
   });
 
