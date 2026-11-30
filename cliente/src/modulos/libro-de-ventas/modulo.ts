@@ -1,4 +1,6 @@
 import {
+  BookOpen,
+  Calculator,
   ChartColumn,
   FileDown,
   FileText,
@@ -9,6 +11,8 @@ import {
 } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_LIBRO_DE_VENTAS } from './textos';
+import { VENTANA_DEL_ISR } from './textos-del-isr';
+import { VENTANA_DEL_LIBRO } from './textos-del-libro';
 import { Tags } from 'lucide-vue-next';
 import { VENTANAS_LIBRO_DE_VENTAS } from './textos';
 import { VENTANA_DEL_CUADRE } from './textos-del-cuadre';
@@ -81,6 +85,18 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
       component: () => import('./paginas/ListaDeConstancias.vue'),
       meta: { permiso: 'libro-de-ventas.retenciones.ver', titulo: VENTANA_DE_CONSTANCIAS.titulo },
     },
+    {
+      path: '/libro-de-ventas/libro',
+      name: 'libro-de-ventas.libro',
+      component: () => import('./paginas/LibroDelPeriodo.vue'),
+      meta: { permiso: 'libro-de-ventas.libro.ver', titulo: VENTANA_DEL_LIBRO.titulo },
+    },
+    {
+      path: '/libro-de-ventas/isr-mensual',
+      name: 'libro-de-ventas.isr-mensual',
+      component: () => import('./paginas/DatosParaElIsrMensual.vue'),
+      meta: { permiso: 'libro-de-ventas.libro.ver', titulo: VENTANA_DEL_ISR.titulo },
+    },
     // generador: rutas
   ],
   // Los datos fiscales del cliente se editan dentro de Clientes y se guardan con ese formulario.
@@ -112,6 +128,20 @@ export const moduloLibroDeVentas: DefinicionModuloCliente = {
           icono: FileDown,
           seccion: 'operacion',
           permiso: 'libro-de-ventas.documentos.importar',
+        },
+        {
+          titulo: VENTANA_DEL_LIBRO.titulo,
+          ruta: '/libro-de-ventas/libro',
+          icono: BookOpen,
+          seccion: 'operacion',
+          permiso: 'libro-de-ventas.libro.ver',
+        },
+        {
+          titulo: VENTANA_DEL_ISR.titulo,
+          ruta: '/libro-de-ventas/isr-mensual',
+          icono: Calculator,
+          seccion: 'operacion',
+          permiso: 'libro-de-ventas.libro.ver',
         },
         {
           titulo: VENTANAS_LIBRO_DE_VENTAS.conceptosDeIngreso.titulo,
