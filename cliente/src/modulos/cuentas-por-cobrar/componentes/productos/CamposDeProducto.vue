@@ -96,6 +96,7 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
       v-model="edicion.componentes"
       :opciones="opcionesDeCombo"
       :error="errores.componentes"
+      :errores="errores"
       @agregar="agregarComponente(edicion)"
       @quitar="quitarComponente(edicion, $event)"
     />

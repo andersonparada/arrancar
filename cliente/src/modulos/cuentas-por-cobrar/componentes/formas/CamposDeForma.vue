@@ -38,6 +38,17 @@ const edicion = defineModel<EdicionDeForma>({ required: true });
     <p class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       Es un comprobante interno: lleva siempre la leyenda de que no es una factura y no sustituye a una.
     </p>
+    <p
+      v-if="!edicion.id"
+      class="rounded-xl bg-trigo-100 p-3 text-sm text-tierra-900 dark:bg-tierra-800 dark:text-tierra-100"
+      role="note"
+    >
+      Si entrega el bien, esta venta requiere factura.
+    </p>
+    <p class="rounded-xl bg-tierra-100 p-3 text-xs text-tierra-700 dark:bg-tierra-800 dark:text-tierra-200" role="note">
+      Una forma de control no sustituye la inscripción ante la SAT ni la factura. Si el negocio es de otro dueño (otro
+      NIT u otra persona), debe llevarse en otra empresa de la cuenta.
+    </p>
     <CampoSelector
       v-model="edicion.plantilla"
       etiqueta="Tamaño del papel"
@@ -65,11 +76,14 @@ const edicion = defineModel<EdicionDeForma>({ required: true });
     <CampoInterruptor
       v-model="edicion.aplicaATodasLasCajas"
       etiqueta="Se ofrece en todas las cajas"
-      descripcion="Apáguelo para elegir en cuáles."
+      :descripcion="
+        cajas === null ? 'No se puede cambiar mientras no se puedan leer las cajas.' : 'Apáguelo para elegir en cuáles.'
+      "
+      :deshabilitado="cajas === null"
     />
     <p v-if="cajas === null" class="rounded-xl bg-tierra-100 p-3 text-sm dark:bg-tierra-800" role="status">
-      Todavía no se pueden leer las cajas (aún no existen o no tiene permiso para verlas). Mientras tanto, la forma se
-      ofrece en todas.
+      Todavía no se pueden leer las cajas (aún no existen o no tiene permiso para verlas). Mientras tanto, la forma
+      conserva lo que ya tiene en las cajas; no se puede cambiar desde aquí.
     </p>
     <CajasDeLaForma
       v-else-if="cajas.length"

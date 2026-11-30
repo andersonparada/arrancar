@@ -22,12 +22,13 @@ export const OPCIONES_DE_ARQUEO_CIEGO = {
 export interface EdicionDeControles {
   topeDeDescuentoSinPermiso: string;
   topeMaximoDeDescuento: string;
-  topeDeGasto: string;
+  /** Un campo `type="number"` entrega un número a Vue: puede ser texto o número. */
+  topeDeGasto: string | number;
   minutosDeBloqueo: string;
   sinExistencia: Controles['sinExistencia'];
   alExcederElLimiteDeCredito: Controles['alExcederElLimiteDeCredito'];
   arqueoCiego: Controles['arqueoCiego'];
-  toleranciaDeCierre: string;
+  toleranciaDeCierre: string | number;
 }
 
 /** Los controles guardados, listos para los campos. */
@@ -46,6 +47,6 @@ export const datosDeControles = (edicion: EdicionDeControles): Controles => ({
   topeDeDescuentoSinPermiso: numeroRequerido(edicion.topeDeDescuentoSinPermiso),
   topeMaximoDeDescuento: numeroRequerido(edicion.topeMaximoDeDescuento),
   minutosDeBloqueo: numeroRequerido(edicion.minutosDeBloqueo),
-  topeDeGasto: edicion.topeDeGasto.trim(),
-  toleranciaDeCierre: edicion.toleranciaDeCierre.trim(),
+  topeDeGasto: textoDeEdicion(edicion.topeDeGasto).trim(),
+  toleranciaDeCierre: textoDeEdicion(edicion.toleranciaDeCierre).trim(),
 });

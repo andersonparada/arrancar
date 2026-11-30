@@ -4,12 +4,22 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import { errorDeComponente } from '../../composables/productos/errores-de-combo';
 import type { ComponenteEnEdicion } from '../../composables/productos/edicion-de-producto';
 
 /** Las líneas de un combo: qué producto y cuántas unidades. Se pueden agregar y quitar sin salir del formulario. */
-defineProps<{ opciones: OpcionBuscable<string | null>[]; error?: string }>();
+const props = defineProps<{
+  opciones: OpcionBuscable<string | null>[];
+  error?: string;
+  /** Todos los errores del formulario: aquí se reparten los de `componentes.<n>.…` a su línea. */
+  errores?: Record<string, string>;
+}>();
 const emit = defineEmits<{ agregar: []; quitar: [indice: number] }>();
 const componentes = defineModel<ComponenteEnEdicion[]>({ required: true });
+
+/** Los errores del servidor cuentan solo las líneas con producto (las vacías no se mandan). */
+const errorDe = (indice: number, campo: 'cantidad' | 'productoId'): string | undefined =>
+  errorDeComponente(props.errores ?? {}, componentes.value, { indice, campo });
 </script>
 
 <template>
@@ -29,6 +39,7 @@ const componentes = defineModel<ComponenteEnEdicion[]>({ required: true });
           :etiqueta="`Producto ${indice + 1}`"
           :opciones="opciones"
           requerido
+          :error="errorDe(indice, 'productoId')"
         />
         <CampoTexto
           v-model="componente.cantidad"
@@ -36,6 +47,7 @@ const componentes = defineModel<ComponenteEnEdicion[]>({ required: true });
           modo-de-entrada="decimal"
           autocompletar="off"
           requerido
+          :error="errorDe(indice, 'cantidad')"
         />
         <BotonBase
           variante="fantasma"
