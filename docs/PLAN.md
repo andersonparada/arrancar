@@ -6598,6 +6598,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (no se hizo para no tocar el carril): ruta `GET /cuentas-por-cobrar/mostrador/:cajaId` del diseño §1360, para que quien solo vende no necesite
   los permisos `.ver` de cajas, formas, productos y medios; PDF del comprobante en servidor (hoy se imprime del navegador y se comparte como texto);
   búsqueda y alta de cliente en el mostrador (VCJ-8); existencias y bodega (VCJ-4i).
+  **Corrección del bloqueo (2026-11-30):** la marca pasa de `sessionStorage` a `localStorage` (la comparten las pestañas nuevas y sobrevive al cierre de la PWA) y una guardia global del enrutador (`desvioPorBloqueo`) manda al mostrador cualquier ruta mientras la sesión esté bloqueada. Sigue pendiente que el servidor marque la sesión como bloqueada.
 - **2026-11-30 — VCJ-4c, correcciones de la revisión.** (1) **Bloqueo del mostrador:** la marca de bloqueo se guarda en la pestaña
   (`sessionStorage`, `estado-de-bloqueo.ts`) y se revisa al montar el mostrador; mientras dura, todo el documento menos la pantalla de bloqueo
   queda `inert` (`aislar-pantalla.ts`, también las ventanas de cobro y autorización que van fuera de la página) y salir de la ruta se

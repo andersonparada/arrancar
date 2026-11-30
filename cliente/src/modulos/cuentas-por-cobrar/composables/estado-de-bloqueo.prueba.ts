@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { hayBloqueo, marcarBloqueo, quitarBloqueo, type AlmacenDeBloqueo } from './estado-de-bloqueo';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  almacenDeBloqueo,
+  desvioPorBloqueo,
+  RUTA_DEL_MOSTRADOR,
+  hayBloqueo,
+  marcarBloqueo,
+  quitarBloqueo,
+  type AlmacenDeBloqueo,
+} from './estado-de-bloqueo';
 
 function almacenEnMemoria(): AlmacenDeBloqueo {
   const datos = new Map<string, string>();
@@ -51,5 +59,23 @@ describe('estado de bloqueo del mostrador', () => {
     expect(() => marcarBloqueo(almacenQueFalla, 'u1')).not.toThrow();
     expect(() => quitarBloqueo(almacenQueFalla)).not.toThrow();
     expect(hayBloqueo(almacenQueFalla, 'u1')).toBe(false);
+  });
+
+  it('la marca vive en localStorage: la comparten las pestañas nuevas y sobrevive al cierre', () => {
+    const local = almacenEnMemoria();
+    vi.stubGlobal('localStorage', local);
+    vi.stubGlobal('sessionStorage', almacenEnMemoria());
+    expect(almacenDeBloqueo()).toBe(local);
+    vi.unstubAllGlobals();
+  });
+
+  it('con bloqueo, cualquier otra ruta desvía al mostrador; el mostrador y sin bloqueo pasan', () => {
+    const almacen = almacenEnMemoria();
+    expect(desvioPorBloqueo(almacen, 'u1', 'inicio')).toBeNull();
+    marcarBloqueo(almacen, 'u1');
+    expect(desvioPorBloqueo(almacen, 'u1', 'inicio')).toBe(RUTA_DEL_MOSTRADOR);
+    expect(desvioPorBloqueo(almacen, 'u1', undefined)).toBe(RUTA_DEL_MOSTRADOR);
+    expect(desvioPorBloqueo(almacen, 'u1', RUTA_DEL_MOSTRADOR)).toBeNull();
+    expect(desvioPorBloqueo(almacen, 'u2', 'inicio')).toBeNull();
   });
 });

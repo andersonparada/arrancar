@@ -3,10 +3,13 @@ const CLAVE = 'arrancar.mostrador.bloqueado';
 /** Lo que se usa del almacenamiento del navegador; en pruebas se reemplaza por uno en memoria. */
 export type AlmacenDeBloqueo = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-/** El almacenamiento de esta pestaña (se borra al cerrarla), o `null` si el navegador no lo deja usar. */
-export function almacenDeLaPestana(): AlmacenDeBloqueo | null {
+/**
+ * El almacenamiento del navegador, compartido entre pestañas y que sobrevive al cierre (una pestaña nueva o reabrir la PWA no
+ * saltan el bloqueo), o `null` si no se puede usar.
+ */
+export function almacenDeBloqueo(): AlmacenDeBloqueo | null {
   try {
-    return globalThis.sessionStorage ?? null;
+    return globalThis.localStorage ?? null;
   } catch {
     return null;
   }
@@ -42,4 +45,20 @@ export function hayBloqueo(almacen: AlmacenDeBloqueo | null, usuarioId: string |
   } catch {
     return false;
   }
+}
+
+/** Nombre de la ruta del mostrador, la única que se puede ver con la sesión bloqueada. */
+export const RUTA_DEL_MOSTRADOR = 'cuentas-por-cobrar.mostrador';
+
+/**
+ * Guardia global: con la sesión bloqueada solo se puede ir al mostrador (donde está la pantalla de desbloqueo).
+ * @returns el nombre de ruta al que hay que mandar, o `null` si el paso está permitido.
+ */
+export function desvioPorBloqueo(
+  almacen: AlmacenDeBloqueo | null,
+  usuarioId: string | undefined,
+  destino: string | symbol | undefined,
+): string | null {
+  if (!hayBloqueo(almacen, usuarioId)) return null;
+  return destino === RUTA_DEL_MOSTRADOR ? null : RUTA_DEL_MOSTRADOR;
 }

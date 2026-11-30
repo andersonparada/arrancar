@@ -6,7 +6,7 @@ import { ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { ApiSesion } from '@/modulos/core/servicios/sesion.api';
 import { aislarDe, type NodoAislable } from './aislar-pantalla';
 import { entrarConservandoEmpresa } from './cambio-de-usuario';
-import { almacenDeLaPestana, hayBloqueo, marcarBloqueo, quitarBloqueo } from './estado-de-bloqueo';
+import { almacenDeBloqueo, hayBloqueo, marcarBloqueo, quitarBloqueo } from './estado-de-bloqueo';
 
 const EVENTOS_DE_ACTIVIDAD = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
 const CLAVE_DE_MINUTOS = 'cuentas-por-cobrar.mostrador.minutos_de_bloqueo';
@@ -49,7 +49,7 @@ const SELECTOR_DE_LA_PANTALLA = '[data-pantalla-bloqueada]';
  */
 function usarEstadoDelBloqueo() {
   const sesion = usarSesion();
-  const bloqueado = ref(hayBloqueo(almacenDeLaPestana(), sesion.usuario?.id));
+  const bloqueado = ref(hayBloqueo(almacenDeBloqueo(), sesion.usuario?.id));
   let liberar: (() => void) | undefined;
 
   async function aislar(): Promise<void> {
@@ -63,8 +63,8 @@ function usarEstadoDelBloqueo() {
   }
 
   watch(bloqueado, (valor) => {
-    if (valor) marcarBloqueo(almacenDeLaPestana(), sesion.usuario?.id);
-    else quitarBloqueo(almacenDeLaPestana());
+    if (valor) marcarBloqueo(almacenDeBloqueo(), sesion.usuario?.id);
+    else quitarBloqueo(almacenDeBloqueo());
     void aislar();
   });
   onMounted(() => void aislar());

@@ -4,6 +4,7 @@ import { usarApariencia } from './modulos/core/almacenes/apariencia';
 import { usarSesion } from './modulos/core/almacenes/sesion';
 import { clienteHttp } from './modulos/core/servicios/cliente-http';
 import DisenoPrincipal from './modulos/core/disenos/DisenoPrincipal.vue';
+import { almacenDeBloqueo, desvioPorBloqueo } from './modulos/cuentas-por-cobrar/composables/estado-de-bloqueo';
 import { modulosCliente } from './modulos/indice';
 import { VENTANAS_CORE } from './modulos/core/textos';
 
@@ -43,7 +44,10 @@ export const enrutador = createRouter({
 enrutador.beforeEach(async (destino) => {
   const sesion = usarSesion();
   if (!sesion.cargada) await sesion.cargar();
-  return resolverAcceso(destino, sesion);
+  const acceso = resolverAcceso(destino, sesion);
+  if (acceso !== true) return acceso;
+  const desvio = desvioPorBloqueo(almacenDeBloqueo(), sesion.usuario?.id, destino.name);
+  return desvio ? { name: desvio } : acceso;
 });
 
 enrutador.afterEach((destino) => {
