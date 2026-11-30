@@ -4,6 +4,7 @@ import type { LectorDeDatosFiscales } from '../../puertos/lector-de-datos-fiscal
 import type { ConsultasBajas } from '../../puertos/consultas-bajas.js';
 import type { ConsultasDivisiones } from '../../puertos/consultas-divisiones.js';
 import type { ConsultasMejoras } from '../../puertos/consultas-mejoras.js';
+import type { SeparadorDePartes } from '../../puertos/separador-de-partes.js';
 import type { RepositorioBajas } from '../../puertos/repositorio-bajas.js';
 import type { RepositorioTraslados } from '../../puertos/repositorio-traslados.js';
 import type { DependenciasDeCambioDeLibros } from '../mejoras/dependencias-de-mejoras.js';
@@ -27,4 +28,6 @@ export interface DependenciasDeBajas extends DependenciasDeCambioDeLibros {
   documentos: DocumentosProtegidos;
   /** Los datos fiscales de la empresa a la fecha de la venta: de ellos depende el costo fiscal de un bien de control. */
   datosFiscales: LectorDeDatosFiscales;
+  /** Divide un grupo cuando se da de baja solo una parte (AFI-6). */
+  separador: SeparadorDePartes;
 }

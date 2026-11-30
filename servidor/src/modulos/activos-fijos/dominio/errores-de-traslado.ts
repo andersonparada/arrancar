@@ -47,14 +47,3 @@ export class ComponenteSeTrasladaConSuPrincipal extends ReglaDeNegocioInfringida
     });
   }
 }
-
-/** Trasladar solo una parte de un grupo exige dividirlo antes (AFI-6). */
-export class TrasladoParcialNoDisponible extends ReglaDeNegocioInfringida {
-  readonly codigo = 'traslado_parcial_no_disponible';
-
-  constructor(codigoDelActivo: string) {
-    super(`El traslado de solo una parte de las unidades de ${codigoDelActivo} todavía no está disponible.`, {
-      codigoDelActivo,
-    });
-  }
-}

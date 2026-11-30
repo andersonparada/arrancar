@@ -1,9 +1,14 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CausaDeBaja, DatosDeBaja, OrigenDelCostoFiscal } from '../../servicios/bajas.api';
+import { cantidadParcial, errorDeCantidad, textoDeCantidad } from '../activos/cantidad-parcial';
 
 /** Lo que se escribe al dar de baja o vender un activo. */
 export interface EdicionDeBaja {
+  /** Las piezas del activo; con más de una se puede dar de baja solo una parte. */
+  cantidadTotal: number;
+  /** Cuántas piezas se dan de baja; menos que el total divide el grupo. */
+  cantidad: string | number;
   fecha: string;
   causa: CausaDeBaja | null;
   descripcion: string;
@@ -43,7 +48,9 @@ export const ORIGENES_DEL_COSTO_FISCAL: Record<OrigenDelCostoFiscal, string> = {
 };
 
 /** El formulario nuevo; `hoy` es la fecha que se propone (`AAAA-MM-DD`). */
-export const edicionDeBajaNueva = (hoy: string): EdicionDeBaja => ({
+export const edicionDeBajaNueva = (hoy: string, cantidadTotal = 1): EdicionDeBaja => ({
+  cantidadTotal,
+  cantidad: cantidadTotal,
   fecha: hoy,
   causa: null,
   descripcion: '',
@@ -84,10 +91,16 @@ function erroresDelCostoDelContador(edicion: EdicionDeBaja): Record<string, stri
   return errores;
 }
 
+const erroresDeCantidad = (edicion: EdicionDeBaja): Record<string, string> => {
+  const error = errorDeCantidad(edicion.cantidad, edicion.cantidadTotal);
+  return error ? { cantidad: error } : {};
+};
+
 /** Lo que falla antes de mandar, por campo y con cómo corregirlo; el servidor revisa igual. */
 export function erroresDeBaja(edicion: EdicionDeBaja): Record<string, string> {
   const errores: Record<string, string> = {};
   if (!edicion.fecha) errores.fecha = 'Elija la fecha de la baja.';
+  Object.assign(errores, erroresDeCantidad(edicion));
   if (!edicion.causa) errores.causa = 'Elija la causa de la baja.';
   if (!edicion.descripcion.trim()) errores.descripcion = 'Cuente qué pasó con el bien.';
   if (!edicion.autorizadaPor.trim()) errores.autorizadaPor = 'Escriba quién autoriza la baja: firma el acta.';
@@ -115,6 +128,7 @@ export function datosDeBaja(activoId: string, edicion: EdicionDeBaja): DatosDeBa
   const delContador = edicion.causa === 'venta' && edicion.costoDelContador;
   return {
     activoId,
+    cantidad: cantidadParcial(edicion.cantidad, edicion.cantidadTotal),
     fecha: edicion.fecha,
     causa: edicion.causa ?? 'otra',
     descripcion: edicion.descripcion.trim(),
@@ -137,10 +151,23 @@ function textoDelCostoFiscal(edicion: EdicionDeBaja, esDeControl: boolean): stri
     : '';
 }
 
+function descripcionDeLoQueSeDa(descripcionDelActivo: string, edicion: EdicionDeBaja): string {
+  if (cantidadParcial(edicion.cantidad, edicion.cantidadTotal) === undefined)
+    return `${descripcionDelActivo} (con sus componentes, si los tiene)`;
+  return `${textoDeCantidad(edicion.cantidad, edicion.cantidadTotal)} de ${descripcionDelActivo}`;
+}
+
+/** Una baja parcial divide el grupo: las piezas que salen pasan a un activo nuevo y el resto sigue en el original. */
+function avisoDeDivision(edicion: EdicionDeBaja): string {
+  const parte = cantidadParcial(edicion.cantidad, edicion.cantidadTotal);
+  if (parte === undefined) return '';
+  return ` El grupo se divide: esas piezas pasan a un activo nuevo (con su parte del costo y de la depreciación) y es ese el que se da de baja; las otras ${edicion.cantidadTotal - parte} siguen en uso.`;
+}
+
 /** Lo que pasará, para confirmar: qué se da de baja, con qué causa y, si se vende, a quién y por cuánto. */
 export function mensajeDeBaja(descripcionDelActivo: string, edicion: EdicionDeBaja, esDeControl: boolean): string {
   const causa = (CAUSAS_DE_BAJA[edicion.causa ?? 'otra'] ?? '').toLowerCase();
-  const inicio = `Se da de baja ${descripcionDelActivo} (con sus componentes, si los tiene) el ${formatearFecha(edicion.fecha)}, por ${causa}.`;
+  const inicio = `Se da de baja ${descripcionDeLoQueSeDa(descripcionDelActivo, edicion)} el ${formatearFecha(edicion.fecha)}, por ${causa}.${avisoDeDivision(edicion)}`;
   if (edicion.causa !== 'venta') return `${inicio} Se genera el acta numerada, y el activo ya no se deprecia.`;
   const venta = ` Se vende a ${edicion.comprador.trim()} por ${formatearMonto(edicion.precio)} sin IVA.`;
   return `${inicio}${venta}${textoDelCostoFiscal(edicion, esDeControl)} Una baja se puede anular, pero quedará registrada.`;

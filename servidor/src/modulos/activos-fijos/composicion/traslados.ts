@@ -14,6 +14,7 @@ import { RepositorioActivosDrizzle } from '../infraestructura/persistencia/repos
 import { RepositorioClasesDrizzle } from '../infraestructura/persistencia/repositorio-clases.drizzle.js';
 import { RepositorioTrasladosDrizzle } from '../infraestructura/persistencia/repositorio-traslados.drizzle.js';
 import { UbicacionesEnEmpresas } from '../infraestructura/persistencia/ubicaciones-en-empresas.drizzle.js';
+import { separadorDePartes } from './divisiones.js';
 
 function dependenciasDeTraslados() {
   const compartidas = dependenciasCompartidas();
@@ -32,6 +33,7 @@ function dependenciasDeTraslados() {
     traslados: new RepositorioTrasladosDrizzle(),
     consultasDeTraslados: new ConsultasTrasladosDrizzle(),
     boletasFirmadas: new RepositorioBoletasFirmadasDrizzle(),
+    separador: separadorDePartes(),
   };
 }
 

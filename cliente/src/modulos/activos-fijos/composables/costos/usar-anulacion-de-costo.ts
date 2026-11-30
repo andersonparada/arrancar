@@ -19,3 +19,6 @@ export function usarAnulacionDeCosto(total: () => string, anular: (costo: Costo,
 
   return { costo, motivo, texto, pedir, confirmar, cerrar: () => (costo.value = null) };
 }
+
+/** Lo que devuelve el composable de anulación, para pasarlo a las ventanas. */
+export type AnulacionDeCosto = ReturnType<typeof usarAnulacionDeCosto>;

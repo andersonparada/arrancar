@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { Clase } from './clases.api';
+import type { Division } from './divisiones.api';
 
 export type TipoDeRegistro = 'activo' | 'bien_de_control' | 'de_terceros';
 export type EstadoDeActivo = 'en_construccion' | 'en_uso' | 'dado_de_baja';
@@ -95,6 +96,7 @@ export interface TramoDeActivo {
 export interface ActivoFicha extends Activo {
   traslados: Traslado[];
   tramos: TramoDeActivo[];
+  divisiones: Division[];
 }
 
 /** Lo que se manda para dar de alta un activo a mano; sin código, el servidor propone el siguiente. */
