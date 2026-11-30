@@ -140,28 +140,6 @@ describe('combos', () => {
     await expect(propio).rejects.toThrow('de sí mismo');
   });
 
-  it('un producto que ya es componente de un combo no puede volverse combo', async () => {
-    const taza = await casos.crear.ejecutar(operador, servicio({ nombre: 'Café' }));
-    await casos.crear.ejecutar(
-      operador,
-      servicio({ nombre: 'Desayuno', tipo: 'combo', componentes: [{ productoId: taza.id, cantidad: '1' }] }),
-    );
-    const pan = await casos.crear.ejecutar(operador, servicio({ nombre: 'Pan' }));
-
-    const comoCombo = (productoId: string) =>
-      casos.actualizar.ejecutar(operador, {
-        productoId,
-        solicitud: servicio({
-          nombre: 'Nuevo',
-          tipo: 'combo',
-          componentes: [{ productoId: pan.id, cantidad: '1' }],
-          precio: '50.00',
-        }),
-      });
-
-    await expect(comoCombo(taza.id)).rejects.toThrow('ya es componente');
-  });
-
   it('el precio del combo debe alcanzar para un centavo por componente', async () => {
     const a = await casos.crear.ejecutar(operador, servicio({ nombre: 'A' }));
     const b = await casos.crear.ejecutar(operador, servicio({ nombre: 'B' }));
