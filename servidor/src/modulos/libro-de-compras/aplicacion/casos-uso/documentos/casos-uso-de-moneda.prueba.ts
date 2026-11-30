@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MonedaNoDisponible, TipoAnteriorSinConfirmar } from '../../../../core/monedas/dominio/errores.js';
+import { NotaSuperaLaFactura } from '../../../dominio/errores-de-documento.js';
 import { CombustibleEnMonedaExtranjera, MonedaDistintaALaFactura } from '../../../dominio/errores-de-moneda.js';
 import {
   combustibleId,
@@ -202,5 +203,30 @@ describe('notas en moneda extranjera', () => {
     e.consultas.facturas.set(facturaId, factura());
 
     await expect(nota()).rejects.toThrow(MonedaDistintaALaFactura);
+  });
+
+  it('el tope se mide en la moneda de la factura: anularla completa con un tipo mayor se acepta', async () => {
+    e.consultas.facturas.set(facturaId, {
+      ...factura('USD'),
+      total: 700000,
+      iva: 75000,
+      enMoneda: { total: 100000, totalDeNotasDeCredito: 0, totalDeNotasDeDebito: 0 },
+    });
+
+    const { documento } = await nota({ lineas: [{ ...enDolares().lineas[0]!, total: '1000.00' }] });
+
+    expect(documento).toMatchObject({ moneda: 'USD', totalEnMoneda: '1000.00' });
+    expect(documento.totales.total).toBe('7500.00');
+  });
+
+  it('una nota que pasa la factura en dólares se rechaza', async () => {
+    e.consultas.facturas.set(facturaId, {
+      ...factura('USD'),
+      enMoneda: { total: 100000, totalDeNotasDeCredito: 0, totalDeNotasDeDebito: 0 },
+    });
+
+    await expect(nota({ lineas: [{ ...enDolares().lineas[0]!, total: '1000.01' }] })).rejects.toThrow(
+      NotaSuperaLaFactura,
+    );
   });
 });

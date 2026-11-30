@@ -10,23 +10,36 @@ export interface FacturaConNotas {
   ivaDeNotasDeCredito: number;
   totalDeNotasDeDebito: number;
   ivaDeNotasDeDebito: number;
+  /** Solo si la factura es de otra moneda: los mismos totales en esa moneda, que es en la que se mide el tope. */
+  enMoneda?: TotalesEnMoneda;
+}
+
+/** El total de la factura y de sus notas vigentes en la moneda de la factura, en centavos. */
+export interface TotalesEnMoneda {
+  total: number;
+  totalDeNotasDeCredito: number;
+  totalDeNotasDeDebito: number;
 }
 
 /**
  * El tope del total de las notas de crédito: su suma no pasa de la factura más sus notas de débito vigentes. La nota
  * de débito aumenta la factura, así que no tiene tope propio. El tope del IVA es el mismo, con
- * `exigirNotaCoherenteConLaFactura`. La fila de la factura debe estar bloqueada (`for update`) para que dos notas a la
+ * `exigirNotaCoherenteConLaFactura`. Si la factura es de otra moneda, el tope se mide en esa moneda (cada nota tiene su
+ * propio tipo de cambio, así que en quetzales una nota de la misma cantidad podría pasarse o quedar corta). La fila de la factura debe estar bloqueada (`for update`) para que dos notas a la
  * vez no se pasen.
  * @throws NotaSuperaLaFactura.
  */
 export function exigirQueLaNotaNoSupereLaFactura(
   factura: FacturaConNotas,
-  nota: { tipo: TipoDeNota; total: number },
+  nota: { tipo: TipoDeNota; total: number; totalEnMoneda?: number },
 ): void {
   if (nota.tipo !== 'nota_de_credito') return;
-  if (factura.totalDeNotasDeCredito + nota.total > factura.total + factura.totalDeNotasDeDebito) {
-    throw new NotaSuperaLaFactura();
-  }
+  const { enMoneda } = factura;
+  const pasa =
+    enMoneda && nota.totalEnMoneda !== undefined
+      ? enMoneda.totalDeNotasDeCredito + nota.totalEnMoneda > enMoneda.total + enMoneda.totalDeNotasDeDebito
+      : factura.totalDeNotasDeCredito + nota.total > factura.total + factura.totalDeNotasDeDebito;
+  if (pasa) throw new NotaSuperaLaFactura();
 }
 
 /**

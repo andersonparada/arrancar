@@ -1,4 +1,5 @@
 import { DESTINO_DE_VISTA_PREVIA } from '../../../dominio/destinos-de-documento.js';
+import { MONEDA_BASE } from '../../../../core/monedas/dominio/moneda.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { fijarRetenciones } from '../../../dominio/ajuste-de-retenciones.js';
@@ -79,9 +80,20 @@ const datosDeLaFactura = (factura: FacturaParaNota) => ({
   motivoDeLaFactura: factura.motivoSinCredito,
   regimenDeLaFactura: factura.regimenIvaDeLaEmpresa,
   fechaDeLaFactura: factura.fechaEmision,
-  ivaDeLaFactura: factura.iva + factura.ivaDeNotasDeDebito,
-  ivaRebajadoPorOtrasNotas: factura.ivaDeNotasDeCredito,
+  ...topeDeIva(factura),
 });
+
+/**
+ * El tope del IVA se mide en quetzales solo en facturas de quetzales: en otra moneda cada documento tiene su propio
+ * tipo de cambio y el IVA no se guarda en la moneda, así que el tope lo da el total en esa moneda.
+ */
+const topeDeIva = (factura: FacturaParaNota) =>
+  (factura.moneda ?? MONEDA_BASE) === MONEDA_BASE
+    ? {
+        ivaDeLaFactura: factura.iva + factura.ivaDeNotasDeDebito,
+        ivaRebajadoPorOtrasNotas: factura.ivaDeNotasDeCredito,
+      }
+    : {};
 
 /**
  * Las retenciones que propone el sistema (en cero las ya practicadas en un documento anulado), con los ajustes del

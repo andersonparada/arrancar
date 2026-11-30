@@ -33,7 +33,8 @@ export function calcularConTope(
   const calculado = calcularElDocumento(solicitud, contexto, resuelto);
   const { factura } = resuelto;
   if (factura && esNota(solicitud.tipo)) {
-    exigirQueLaNotaNoSupereLaFactura(factura, { tipo: solicitud.tipo, total: calculado.totales.total });
+    const totalEnMoneda = resuelto.lineas.totalesEnMoneda.reduce((suma, total) => suma + total, 0);
+    exigirQueLaNotaNoSupereLaFactura(factura, { tipo: solicitud.tipo, total: calculado.totales.total, totalEnMoneda });
   }
   return calculado;
 }

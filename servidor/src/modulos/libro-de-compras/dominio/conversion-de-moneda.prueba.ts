@@ -60,4 +60,23 @@ describe('convertirLineasAQuetzales', () => {
     const convertidas = convertirLineasAQuetzales(entrada, tipo('7.65432'));
     expect(suma(convertidas.map((linea) => linea.total))).toBe(tipo('7.65432').aQuetzales(10000));
   });
+
+  it('una línea exenta de un documento de varias líneas no pasa de su total convertido', () => {
+    const convertidas = convertirLineasAQuetzales(
+      [
+        { total: 100, exento: 0 },
+        { total: 100, exento: 100 },
+      ],
+      tipo('7.705'),
+    );
+    for (const linea of convertidas) {
+      expect((linea.exento ?? 0) + (linea.otrosImpuestos ?? 0) + (linea.idp ?? 0)).toBeLessThanOrEqual(linea.total);
+    }
+    expect(convertidas[1]).toMatchObject({ total: 770, exento: 770 });
+  });
+
+  it('una línea exenta con otros impuestos (exento + otros = total) no pasa de su total', () => {
+    const [linea] = convertirLineasAQuetzales([{ total: 3, exento: 1, otrosImpuestos: 2 }], tipo('0.5'));
+    expect((linea?.exento ?? 0) + (linea?.otrosImpuestos ?? 0)).toBeLessThanOrEqual(linea?.total ?? 0);
+  });
 });

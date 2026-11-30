@@ -39,33 +39,56 @@ function convertirOpcionales(montos: readonly (number | null | undefined)[], tip
   return montos.map((monto) => (monto === null || monto === undefined ? null : (convertidos[siguiente++] ?? null)));
 }
 
+/** Cada monto de las líneas convertido por separado, repartiendo por mayor residuo. */
+function convertirCampos(lineas: readonly LineaEscrita[], tipo: TipoDeCambio) {
+  return {
+    totales: convertirRepartiendo(
+      lineas.map((linea) => linea.total),
+      tipo,
+    ),
+    exentos: convertirRepartiendo(
+      lineas.map((linea) => linea.exento),
+      tipo,
+    ),
+    otros: convertirRepartiendo(
+      lineas.map((linea) => linea.otrosImpuestos ?? 0),
+      tipo,
+    ),
+    idps: convertirOpcionales(
+      lineas.map((linea) => linea.idp),
+      tipo,
+    ),
+  };
+}
+
 /**
  * Pasa las líneas que escribió el usuario (en la moneda de la factura) a quetzales, antes del cálculo fiscal de
- * siempre: el total, lo exento, los otros impuestos y el IDP escrito se reparten cada uno por mayor residuo. Las líneas
+ * siempre: el total, lo exento, los otros impuestos y el IDP escrito se reparten cada uno por mayor residuo, y lo exento, los otros
+ * impuestos y el IDP no pasan de lo que queda del total convertido de su línea (el redondeo por separado podría pasarlo). Las líneas
  * con combustible no se convierten (el documento extranjero no lleva combustible).
  */
 export function convertirLineasAQuetzales(lineas: readonly LineaEscrita[], tipo: TipoDeCambio): LineaEscrita[] {
-  const totales = convertirRepartiendo(
-    lineas.map((linea) => linea.total),
-    tipo,
+  const convertidos = convertirCampos(lineas, tipo);
+  return lineas.map((linea, indice) =>
+    conTopeEnElTotal({
+      ...linea,
+      total: convertidos.totales[indice] ?? 0,
+      exento: convertidos.exentos[indice] ?? 0,
+      otrosImpuestos: convertidos.otros[indice] ?? 0,
+      idp: convertidos.idps[indice] ?? null,
+    }),
   );
-  const exentos = convertirRepartiendo(
-    lineas.map((linea) => linea.exento),
-    tipo,
-  );
-  const otros = convertirRepartiendo(
-    lineas.map((linea) => linea.otrosImpuestos ?? 0),
-    tipo,
-  );
-  const idps = convertirOpcionales(
-    lineas.map((linea) => linea.idp),
-    tipo,
-  );
-  return lineas.map((linea, indice) => ({
+}
+
+/** Lo exento, los otros impuestos y el IDP, en ese orden, no pasan de lo que queda del total de la línea. */
+function conTopeEnElTotal(linea: LineaEscrita & { exento: number; otrosImpuestos: number }): LineaEscrita {
+  const exento = Math.min(linea.exento, linea.total);
+  const otrosImpuestos = Math.min(linea.otrosImpuestos, linea.total - exento);
+  const idp = linea.idp ?? null;
+  return {
     ...linea,
-    total: totales[indice] ?? 0,
-    exento: exentos[indice] ?? 0,
-    otrosImpuestos: otros[indice] ?? 0,
-    idp: idps[indice] ?? null,
-  }));
+    exento,
+    otrosImpuestos,
+    idp: idp === null ? null : Math.min(idp, linea.total - exento - otrosImpuestos),
+  };
 }
