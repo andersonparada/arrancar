@@ -3,6 +3,7 @@ import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
+import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
 // generador: importaciones
 
 /**
@@ -32,6 +33,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   ],
   configuracion: configuracionDeCuentasPorCobrar,
   rutas: rutasDelModulo([
+    ...rutasDeCatalogosDeVenta(),
     // generador: rutas
   ]),
 };

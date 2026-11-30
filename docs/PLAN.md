@@ -6448,3 +6448,25 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-29 · MM-L3 (Multimoneda, Libro de compras, cliente §15).** Formulario del documento: `MonedaDelDocumento` (`CampoDeMoneda` + `TipoDeCambioDeLaOperacion` con el tipo de la fecha de emisión; aparece solo con Multimoneda activo). Una nota sobre una factura del libro toma la moneda de la factura y no se cambia; sobre una del sistema anterior es siempre GTQ. Los montos de las líneas, el exento, otros impuestos y el IVA de la FEL se rotulan con la moneda (`Q` o `USD`). No se puede registrar sin tipo utilizable ni, si es de un día anterior por falta de publicación, sin confirmarlo (`pendientesDeMoneda`); en quetzales no se manda `moneda`. Errores del servidor de moneda salen en el campo Moneda. La vista previa y la ficha muestran `ResumenDeMoneda` (total en moneda = quetzales, tipo y fecha, línea por línea); la lista y la ficha traen moneda y total en moneda. Bandeja: montos con su moneda, insignia «En USD», y la barra de marcados no suma en quetzales lo que viene en otra moneda (lo avisa). Lógica pura con pruebas (`moneda-del-documento`, barra). Pendientes: la conciliación no muestra moneda (su DTO no la trae); la vista previa pide el tipo anterior confirmado antes de calcular (si no, el servidor la rechaza hasta marcar la casilla); revisar con el primer cliente un DTE real en dólares (V-2).
 
 - **2026-11-29 · MM-L3, correcciones de revisión.** (1) La nota toma la moneda de su factura solo cuando el operador la elige a mano (`monedaAlElegirLaFactura` en el selector de `CamposDelEncabezado`); `MonedaDelDocumento` ya no la pone sola, así una nota precargada de la bandeja conserva su moneda y, si no coincide con la de la factura, se muestra un aviso y el servidor la rechaza (`monedaDistintaALaFactura`). (2) La conciliación lleva la moneda: `ItemDeConciliacion` suma `moneda` y `monedaDelIva` (en el documento, el total va en la moneda del documento y el IVA en quetzales) y la diferencia por monedas distintas manda `monedaArrancar`/`monedaSat` con valores numéricos en vez de texto con el código pegado; el cliente los escribe con `textoDeLaDiferencia`. Nota: `vue-tsc` del cliente falla en activos-fijos por el paquete `uqr` sin instalar en este árbol (ajeno a este cambio).
+- **2026-11-30 — VCJ-1, correcciones de revisión (Ventas y cobros).** `tieneVentas` de productos ya no depende de las cajas
+  que ve quien pregunta: lee las líneas con el alcance de cajas abierto solo en esa consulta (sin migración, por la regla de los
+  carriles; **pendiente:** pasarlo a una función `security definer` como `numeracion_en_uso` cuando se pueda migrar el módulo).
+  Un producto que ya es componente de un combo no puede volverse combo (`ActualizarProducto`), para que el combo siga de un nivel.
+- **2026-11-30 — VCJ-1 y VCJ-1n (Ventas y cobros, servidor): catálogos de venta, formas de control y numeraciones.** Sin
+  migraciones: las tablas ya existían. **Medios de pago** (los cuatro de sistema se siembran al primer listado o alta; no se
+  inactivan, no cambian si son efectivo ni se eliminan), **conceptos de caja** (lista inicial sin rubro) y **productos**
+  (artículo, platillo, servicio, bien sin existencia y combo con sus componentes; el artículo debe existir y un platillo apunta a
+  un «producto terminado»; con ventas ya no cambian tipo, artículo ni descarga; **todo cambio de precio queda en la auditoría
+  como `corregir`** con el antes y el después) con Excel de importar y exportar (todo o nada, artículo por código o nombre; un
+  combo no entra por Excel). `repartirCombo` (dominio, centavos enteros): un centavo a cada componente, el resto en proporción a
+  su valor y el residuo al de mayor valor. **Formas de venta (solo control):** alcance explícito, título de lista cerrada,
+  nombre sin palabras de documento tributario, prefijo con la lista de §25.6 y su normalización de dígitos; en una empresa
+  inscrita (§3.9) crear, cambiar o eliminar exige `formas.configurar-control`; cada cambio audita `configurar` con el antes y el
+  después; solo se exportan. **Numeraciones de control:** crear (la general nace con la forma), cambiar, inactivar, reactivar,
+  reemplazar, eliminar y fijar el número inicial (`numeraciones.fijar-inicio`, solo antes del primer documento y hacia arriba),
+  con `numeracion_en_uso` bajo `for update`, el alcance de caja en cada acción y el próximo número oculto para las cajas
+  ajenas; solo se exportan. **Controles de la empresa:** ruta propia con `controles.configurar` que audita `configurar`. Nuevo
+  permiso `formas.exportar`. **Pendientes:** `Correlativos` aún no asigna números (lo hace VCJ-4 con el `for share` y volver a
+  elegir); la foto del producto y el menú del día (VCJ-6); pasar un producto a «vender sin control de existencia» y «vincular a
+  un artículo»; que «producto con ventas» no dependa de la seguridad por caja pide una función `security definer` en una
+  migración de Ventas y cobros; el aviso de «se queda sin numeración» al inactivar es de la pantalla.
