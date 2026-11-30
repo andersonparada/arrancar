@@ -1,6 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../dominio/centavos.js';
 import { exigirQueAdmitaCuotas, repartirEnCuotas, type CargoParaCuotas } from '../dominio/cuotas-de-tarjeta.js';
+import { repartirCuotasPendientes } from '../dominio/partes-en-tarjeta.js';
 import { CuotasYaFacturadas } from '../dominio/errores-de-cortes.js';
 import type { RepositorioDeCuotas } from './puertos/repositorio-de-cuotas.js';
 
@@ -22,6 +23,19 @@ export class CuotasDelCargo {
   ): Promise<void> {
     const { movimientoId, monto, cantidad } = cargo;
     const montos = cantidad ? repartirEnCuotas(aCentavos(monto), cantidad).map(deCentavos) : [];
+    await this.repositorio.reemplazar(operador.empresaId, movimientoId, montos);
+  }
+
+  /**
+   * Reparte lo que falta por facturar de una compra en cuotas del saldo inicial (de 1 a 60 cuotas, numeradas desde 1).
+   * @throws CuotasInvalidas si falta la cantidad o no sirve.
+   */
+  async registrarPendientes(
+    operador: Operador,
+    cargo: { movimientoId: string; monto: string; cantidad: number | null | undefined },
+  ): Promise<void> {
+    const { movimientoId, monto, cantidad } = cargo;
+    const montos = repartirCuotasPendientes(aCentavos(monto), cantidad).map(deCentavos);
     await this.repositorio.reemplazar(operador.empresaId, movimientoId, montos);
   }
 

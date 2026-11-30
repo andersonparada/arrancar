@@ -91,6 +91,7 @@ export function intercambioDePartidas(casos: CasosDeExcelDeSaldosIniciales) {
       (await casos.listarPartidas.ejecutar(operador)).map((partida) => ({
         ...partida,
         clase: laClaseDe(partida.parte, partida.tipo),
+        cuotas: partida.cuotas || null,
       })),
     avisarDeFila: (_solicitud, creado) => avisoDeLaPartida(creado as { avisos: AvisoDeApertura[] }),
     crear: (operador, solicitud) => casos.agregarPartida.ejecutar(operador, solicitud),

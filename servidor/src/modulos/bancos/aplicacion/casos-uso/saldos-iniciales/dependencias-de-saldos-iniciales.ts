@@ -11,6 +11,7 @@ import {
 } from '../../../dominio/partes-de-apertura.js';
 import type { ArmadorDePartidas } from '../../armador-de-partidas.js';
 import type { ChequesDeApertura } from '../../cheques-de-apertura.js';
+import type { CuotasDelCargo } from '../../cuotas-del-cargo.js';
 import { exigirCargaAbierta, type FichaDeSaldoInicial } from '../../ficha-de-saldo-inicial.js';
 import type { PartidaDeAperturaDto } from '../../dto/saldo-inicial.dto.js';
 import type { CargaInicial } from '../../puertos/carga-inicial.js';
@@ -36,6 +37,8 @@ export interface DependenciasDeSaldosIniciales {
   ficha: FichaDeSaldoInicial;
   armador: ArmadorDePartidas;
   chequesDeApertura: ChequesDeApertura;
+  /** Las cuotas por facturar de una compra en cuotas del saldo inicial de una tarjeta. */
+  cuotas: CuotasDelCargo;
   documentos: DocumentosProtegidos;
 }
 

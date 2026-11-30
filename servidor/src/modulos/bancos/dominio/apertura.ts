@@ -49,7 +49,7 @@ export interface AvisoDePartida {
 }
 
 interface PartidaParaAvisar {
-  parte: ParteQueSeAgrega | 'saldo_del_banco' | 'saldo_global' | 'compra_en_cuotas';
+  parte: ParteQueSeAgrega | 'saldo_del_banco' | 'saldo_global';
   fecha: string;
   numeroDeCheque: number | null;
 }
@@ -113,8 +113,16 @@ export function revisarLaPartida(partida: PartidaPorRevisar, corte: string): voi
   if (!partida.referencia && !partida.observaciones) throw new DescripcionDelErrorObligatoria();
 }
 
-/** El saldo según el estado de cuenta, con signo, como movimiento: crédito si es positivo, débito si es negativo. */
-export function saldoDelBancoComoMovimiento(saldo: string): { tipo: 'credito' | 'debito'; monto: string } {
+/**
+ * El saldo según el estado de cuenta, con signo, como movimiento: crédito si es positivo, débito si es negativo. En una
+ * tarjeta de crédito (pasivo) el saldo es el que dice el emisor: positivo es lo que se debe y entra como débito; el
+ * negativo es saldo a favor y entra como crédito.
+ */
+export function saldoDelBancoComoMovimiento(
+  saldo: string,
+  esTarjeta = false,
+): { tipo: 'credito' | 'debito'; monto: string } {
   const centavos = aCentavos(saldo);
-  return { tipo: centavos < 0 ? 'debito' : 'credito', monto: deCentavos(Math.abs(centavos)) };
+  const esCredito = esTarjeta ? centavos < 0 : centavos >= 0;
+  return { tipo: esCredito ? 'credito' : 'debito', monto: deCentavos(Math.abs(centavos)) };
 }

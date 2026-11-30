@@ -1,7 +1,7 @@
 import { PARTES_QUE_SE_ANULAN } from '../dominio/anulacion-de-apertura.js';
 import { avisosDeLaPartida } from '../dominio/apertura.js';
 import { aCentavos } from '../dominio/centavos.js';
-import { calcularCuadre, compararConLibros } from '../dominio/cuadre-de-apertura.js';
+import { calcularCuadre, calcularCuadreDeTarjeta, compararConLibros } from '../dominio/cuadre-de-apertura.js';
 import { hallazgosDeCierre, type CuentaParaLaRevision } from '../dominio/hallazgos-de-cierre.js';
 import { esSaldoPrincipal } from '../dominio/partes-de-apertura.js';
 import type { AvisoDeApertura, PartidaDeAperturaDto, SaldoInicialResumenDto } from './dto/saldo-inicial.dto.js';
@@ -62,20 +62,31 @@ const formaDe = (cuenta: CuentaConSuCabecera, partidas: PartidaDeLaBase[]) => {
 const saldoDelBanco = (saldo: string | null, forma: ReturnType<typeof formaDe>) =>
   saldo ?? (forma === 'con_partidas' ? '0.00' : null);
 
+const identidadDeLaCuenta = ({
+  cuentaBancariaId,
+  cuentaNombre,
+  bancoNombre,
+  activa,
+  esTarjeta,
+}: CuentaConSuCabecera) => ({
+  cuentaBancariaId,
+  cuentaNombre,
+  bancoNombre,
+  activa,
+  esTarjeta,
+});
+
 /** El cuadre de una cuenta con las partidas que tiene (las de todas las partes, el posfechado incluido). */
 export function resumenDeLaCuenta(
   cuenta: CuentaConSuCabecera,
   partidas: PartidaDeLaBase[],
   contexto: ContextoDeLaFicha,
 ): SaldoInicialResumenDto {
-  const cuadre = calcularCuadre(partidas);
+  const cuadre = (cuenta.esTarjeta ? calcularCuadreDeTarjeta : calcularCuadre)(partidas);
   const comparacion = compararConLibros(cuadre.saldoEnLibrosAlCorte, cuenta.saldoSegunLibrosAnteriores);
   const forma = formaDe(cuenta, partidas);
   return {
-    cuentaBancariaId: cuenta.cuentaBancariaId,
-    cuentaNombre: cuenta.cuentaNombre,
-    bancoNombre: cuenta.bancoNombre,
-    activa: cuenta.activa,
+    ...identidadDeLaCuenta(cuenta),
     forma,
     fechaDeCorte: contexto.corte,
     ...cuadre,
@@ -98,7 +109,12 @@ export function hallazgosDeLosResumenes(resumenes: SaldoInicialResumenDto[], per
 /** Avisos de la cuenta al guardar (no bloquean): saldo negativo sin permiso de sobregiro y diferencia con los libros. */
 export function avisosDeLaCuenta(resumen: SaldoInicialResumenDto, permiteSobregiro: boolean): AvisoDeApertura[] {
   const avisos: AvisoDeApertura[] = [];
-  if (resumen.forma !== 'sin_saldo' && aCentavos(resumen.saldoEnLibrosAlCorte) < 0 && !permiteSobregiro) {
+  if (
+    !resumen.esTarjeta &&
+    resumen.forma !== 'sin_saldo' &&
+    aCentavos(resumen.saldoEnLibrosAlCorte) < 0 &&
+    !permiteSobregiro
+  ) {
     avisos.push({
       codigo: 'saldo_negativo_sin_sobregiro',
       mensaje: 'El saldo en libros al corte es negativo y la empresa no permite sobregiro: revise las partidas.',

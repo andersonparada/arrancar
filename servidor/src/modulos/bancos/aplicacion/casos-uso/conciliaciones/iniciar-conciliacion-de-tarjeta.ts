@@ -11,6 +11,7 @@ import {
 } from '../../../dominio/errores-de-cortes.js';
 import type { CorteDeTarjetaDto } from '../../dto/corte-de-tarjeta.dto.js';
 import type { ConciliacionDto, SolicitudDeInicioDeConciliacion } from '../../dto/conciliacion.dto.js';
+import { conciliadoHastaDeLaTarjeta } from '../../periodo-de-la-primera-conciliacion.js';
 import { documentoDeLaConciliacion, type DependenciasDeConciliaciones } from './dependencias-de-conciliaciones.js';
 
 /**
@@ -32,7 +33,7 @@ export class IniciarConciliacionDeTarjeta {
     const corte = await cortes.obtener(solicitud.corteId);
     if (corte.cuentaBancariaId !== solicitud.cuentaBancariaId) throw new CuentaNoEsTarjeta();
     await this.exigirQueHayaLlegado(operador, corte);
-    await this.revisarOrden(corte);
+    await this.revisarOrden(operador, corte);
     const conciliacion = Conciliacion.crearDeCorte(
       Identificador.desde<'Empresa'>(operador.empresaId),
       corte.cuentaBancariaId,
@@ -48,12 +49,16 @@ export class IniciarConciliacionDeTarjeta {
     if (corte.fechaDeCorte > hoy) throw new CorteNoHaLlegado();
   }
 
-  /** El corte es el siguiente al último conciliado: no se salta ninguno, ni hay otra conciliación abierta. */
-  private async revisarOrden(corte: CorteDeTarjetaDto): Promise<void> {
+  /** El corte es el siguiente al último conciliado (o al de la carga inicial): no se salta ninguno, ni hay otra abierta. */
+  private async revisarOrden(operador: Operador, corte: CorteDeTarjetaDto): Promise<void> {
     const { repositorio, cortes } = this.dependencias;
     const ultima = await repositorio.ultimaDeLaCuenta(corte.cuentaBancariaId);
     if (ultima && ultima.estado !== 'autorizada') throw new HayUnaConciliacionAbierta();
-    const esperado = await cortes.siguienteDespuesDe(corte.cuentaBancariaId, ultima?.hasta ?? null);
+    const desde = await conciliadoHastaDeLaTarjeta(operador, this.dependencias, {
+      cuentaBancariaId: corte.cuentaBancariaId,
+      hastaDeLaUltima: ultima?.hasta ?? null,
+    });
+    const esperado = await cortes.siguienteDespuesDe(corte.cuentaBancariaId, desde);
     if (!esperado) throw new RecursoNoEncontrado('El corte');
     if (esperado.id !== corte.id) throw new CorteFueraDeOrden(esperado.fechaDeCorte);
   }

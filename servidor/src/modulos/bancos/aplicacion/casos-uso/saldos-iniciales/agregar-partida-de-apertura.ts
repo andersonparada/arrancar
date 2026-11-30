@@ -5,6 +5,7 @@ import { CuentaBancariaInactiva } from '../../../dominio/errores.js';
 import { SinSaldoInicial } from '../../../dominio/errores-de-apertura.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
 import { esParteDeCheque } from '../../../dominio/partes-de-apertura.js';
+import { exigirParteAdmitida } from '../../../dominio/partes-en-tarjeta.js';
 import { normalizarLaPartida, type PartidaNormalizada } from '../../armador-de-partidas.js';
 import type { AvisoDeFondosDePosfechados } from '../../aviso-de-fondos-de-posfechados.js';
 import type { AvisoDeApertura, PartidaGuardadaDto, SolicitudDePartida } from '../../dto/saldo-inicial.dto.js';
@@ -23,7 +24,7 @@ export class AgregarPartidaDeApertura {
   ) {}
 
   /**
-   * @throws SinFechaDeInicio, CargaInicialCerrada, CuentaBancariaInactiva, SinSaldoInicial, PartidaDespuesDelCorte,
+   * @throws ParteNoAdmitidaEnTarjeta, CompraEnCuotasSoloEnTarjeta, CuotasInvalidas, SinFechaDeInicio, CargaInicialCerrada, CuentaBancariaInactiva, SinSaldoInicial, PartidaDespuesDelCorte,
    *   PosfechadoNoPosterior, NumeroDeChequeObligatorio, BeneficiarioObligatorio, ChequeDeAperturaYaUsado,
    *   SentidoDelErrorObligatorio, DescripcionDelErrorObligatoria, MontoInvalido, MesConciliado o un error de concepto.
    */
@@ -40,9 +41,10 @@ export class AgregarPartidaDeApertura {
   }
 
   private async crear(operador: Operador, partida: PartidaNormalizada) {
-    const { repositorioMovimientos, reglas, armador } = this.dependencias;
+    const { repositorioMovimientos, reglas, armador, consultas } = this.dependencias;
     const { cuentaBancariaId } = partida;
     const { corte, saldoInicialId } = await this.cabeceraYCorte(operador, cuentaBancariaId);
+    exigirParteAdmitida(partida.parte, await consultas.esTarjeta(cuentaBancariaId));
     const datos = await armador.datos(operador, partida, { corte });
     await reglas.revisar(operador, { cuentaBancariaId, fechas: [partida.fecha], diferencia: 0 });
     const avisos = await this.avisosDe(operador, partida, corte);
@@ -51,6 +53,7 @@ export class AgregarPartidaDeApertura {
     await repositorioMovimientos.agregar(movimiento);
     const movimientoId = movimiento.id.valor;
     if (esParteDeCheque(partida.parte)) await this.enlazarElCheque(operador, partida, movimientoId);
+    if (partida.parte === 'compra_en_cuotas') await this.repartirLasCuotas(operador, partida, movimientoId);
     return { movimientoId, avisos };
   }
 
@@ -61,6 +64,11 @@ export class AgregarPartidaDeApertura {
     if (!cabecera) throw new SinSaldoInicial();
     await exigirSaldoDelBanco(this.dependencias.consultas, cuentaBancariaId);
     return { corte, saldoInicialId: cabecera.id };
+  }
+
+  private repartirLasCuotas(operador: Operador, partida: PartidaNormalizada, movimientoId: string) {
+    const { monto, cuotas: cantidad } = partida;
+    return this.dependencias.cuotas.registrarPendientes(operador, { movimientoId, monto, cantidad });
   }
 
   private enlazarElCheque(operador: Operador, partida: PartidaNormalizada, movimientoId: string) {

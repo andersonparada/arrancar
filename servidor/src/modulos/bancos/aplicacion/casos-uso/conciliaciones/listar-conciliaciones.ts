@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { periodoSiguiente } from '../../../dominio/conciliacion.js';
 import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
 import type { ListaDeConciliacionesDto } from '../../dto/conciliacion.dto.js';
-import { periodoDeLaPrimera } from '../../periodo-de-la-primera-conciliacion.js';
+import { conciliadoHastaDeLaTarjeta, periodoDeLaPrimera } from '../../periodo-de-la-primera-conciliacion.js';
 import type { DependenciasDeConciliaciones } from './dependencias-de-conciliaciones.js';
 
 type Dependencias = Pick<
@@ -24,7 +24,11 @@ export class ListarConciliaciones {
       const conciliaciones = await consultas.listar(cuentaBancariaId);
       const ultima = conciliaciones[0];
       if ((await consultasMovimientos.perfilDe(cuentaBancariaId)).tipo === TIPO_TARJETA) {
-        const corteSiguiente = await cortes.siguienteDespuesDe(cuentaBancariaId, ultima?.hasta ?? null);
+        const desde = await conciliadoHastaDeLaTarjeta(operador, this.dependencias, {
+          cuentaBancariaId,
+          hastaDeLaUltima: ultima?.hasta ?? null,
+        });
+        const corteSiguiente = await cortes.siguienteDespuesDe(cuentaBancariaId, desde);
         return { conciliaciones, periodoSiguiente: null, corteSiguiente };
       }
       const siguiente = ultima

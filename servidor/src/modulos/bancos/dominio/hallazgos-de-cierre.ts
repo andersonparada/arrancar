@@ -22,6 +22,8 @@ export interface CuentaParaLaRevision {
   saldoSegunLibrosAnteriores: string | null;
   diferencia: string | null;
   tieneEvidencia: boolean;
+  /** Una tarjeta de crédito no tiene sobregiro: su saldo es lo que se debe. */
+  esTarjeta?: boolean;
 }
 
 type Dato = Pick<HallazgoDeCierre, 'codigo' | 'mensaje'> & { pideMotivo?: boolean };
@@ -61,7 +63,9 @@ function hallazgosDeLaCuenta(cuenta: CuentaParaLaRevision, permiteSobregiro: boo
   };
   return [
     ...(cuenta.forma === 'global' ? [hallazgo(cuenta, global)] : hallazgosDeLaCuentaConPartidas(cuenta)),
-    ...(aCentavos(cuenta.saldoEnLibrosAlCorte) < 0 && !permiteSobregiro ? [hallazgo(cuenta, sobregiro)] : []),
+    ...(aCentavos(cuenta.saldoEnLibrosAlCorte) < 0 && !permiteSobregiro && !cuenta.esTarjeta
+      ? [hallazgo(cuenta, sobregiro)]
+      : []),
   ];
 }
 

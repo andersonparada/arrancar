@@ -6301,3 +6301,23 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tarjetas de crédito (diseño de Bancos §4.2): al crear, corregir, desmarcar, reclasificar y en solicitudes de notas se
   rechaza en cuentas que no son tarjeta (`concepto_solo_de_tarjeta`), y siempre en cheques. Las sugerencias no revisan la
   cuenta (no la conocen); si ofrecen el concepto en una cuenta que no es tarjeta, elegirlo igual se rechaza.
+- 2026-11-30 · TC-4 (servidor): saldo inicial de una tarjeta de crédito (diseño de Bancos §4.4). Mismo mecanismo de
+  `bancos.saldos_iniciales`, con el signo del pasivo: el saldo según el emisor se escribe como lo dice el estado de cuenta
+  (positivo = se debe, entra como débito; negativo = saldo a favor, entra como crédito). Partes admitidas: `saldo_del_banco`,
+  `debito_en_transito` (consumos que el emisor aún no cobró), `deposito_en_transito` («pago en tránsito»), `error_del_banco` y
+  la nueva `compra_en_cuotas` (débito por lo que falta facturar, con `cuotas` de 1 a 60 numeradas desde 1; la última absorbe el
+  redondeo; sus cuotas son candidatas de la primera conciliación del corte y no se corrigen ni eliminan si alguna ya se
+  facturó, `cuotas_ya_facturadas`). Rechazadas: cheque en circulación, posfechado y saldo global (`parte_no_admitida_en_tarjeta`,
+  422); la compra en cuotas en una cuenta que no es tarjeta (`compra_en_cuotas_solo_en_tarjeta`). El cuadre de una tarjeta
+  (`calcularCuadreDeTarjeta`) se dice todo como «saldo por pagar» (saldo en libros = emisor + consumos + cuotas − pagos ±
+  errores) y se compara con el saldo por pagar de los libros anteriores; el DTO trae `esTarjeta`, `totalComprasEnCuotas` y por
+  partida `cuotas`. La lista de saldos iniciales y la revisión del cierre traen `totalTarjetas` / cifra `total_tarjetas`,
+  aparte de `total_bancos` y `total_sobregiros` (nunca se compensan); una tarjeta no da el hallazgo de sobregiro. Excel de
+  partidas: clase «Compra en cuotas» y columna «Cuotas por facturar». Cierra el pendiente de TC-3: con saldo inicial, la
+  primera conciliación de una tarjeta es la del primer corte posterior al corte de la carga (los cortes anteriores no cuentan,
+  `conciliadoHastaDeLaTarjeta`; vale también para `corteSiguiente`). Sin migración. **Pendientes:** la compra en cuotas del
+  saldo inicial no se anula con inverso después de cerrar la carga (se corrige o elimina con la carga abierta); las cuotas
+  pendientes se numeran desde 1 (no el número original de la compra); el cliente (TC-6/TC-7) no muestra aún las cifras de
+  tarjeta. Aparte: `modulo.ts` de Bancos pasó de 200 líneas al unir TC-3 con aprobaciones y se movió la configuración de
+  sugerencias a `sugerencias.modulo.ts`. Pruebas: `saldo-inicial-de-tarjeta.prueba.ts` y
+  `pruebas-api/bancos-saldos-iniciales-tarjeta.api.prueba.ts`.

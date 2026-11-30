@@ -11,6 +11,14 @@ interface Dependencias {
   modulosDeOrigen: ModulosDeOrigen;
 }
 
+/** El saldo del estado de cuenta al corte; en una tarjeta es el que dice el emisor (positivo, lo que se debe). */
+interface DelSaldoDelBanco {
+  cuentaBancariaId: string;
+  corte: string;
+  saldo: string;
+  esTarjeta?: boolean;
+}
+
 /** Lo que se escribe de una partida, ya limpio: lo que no aplica a su parte queda nulo. */
 export interface PartidaNormalizada extends Omit<SolicitudDePartida, 'serie' | 'beneficiario'> {
   serie: string | null;
@@ -29,6 +37,7 @@ export function normalizarLaPartida(solicitud: SolicitudDePartida): PartidaNorma
     conceptoId: parte === 'cheque_posfechado' ? solicitud.conceptoId : null,
     serie: esCheque ? limpio(solicitud.serie) : null,
     numeroDeCheque: esCheque ? solicitud.numeroDeCheque : null,
+    cuotas: parte === 'compra_en_cuotas' ? (solicitud.cuotas ?? null) : null,
     beneficiario: limpio(solicitud.beneficiario),
     referencia: limpio(solicitud.referencia),
     observaciones: limpio(solicitud.observaciones),
@@ -38,7 +47,7 @@ export function normalizarLaPartida(solicitud: SolicitudDePartida): PartidaNorma
 const tipoDeLaParte = (parte: ParteQueSeAgrega, sentido: 'credito' | 'debito' | null): DatosDeMovimiento['tipo'] => {
   if (parte === 'cheque_en_circulacion' || parte === 'cheque_posfechado') return 'cheque';
   if (parte === 'deposito_en_transito') return 'credito';
-  if (parte === 'debito_en_transito') return 'debito';
+  if (parte === 'debito_en_transito' || parte === 'compra_en_cuotas') return 'debito';
   return sentido ?? 'credito';
 };
 
@@ -77,12 +86,12 @@ export class ArmadorDePartidas {
   /** El saldo según el estado de cuenta al corte: crédito (o débito si es negativo) con el concepto «saldo inicial». */
   async datosDelSaldoDelBanco(
     operador: Operador,
-    { cuentaBancariaId, corte, saldo }: { cuentaBancariaId: string; corte: string; saldo: string },
+    { cuentaBancariaId, corte, saldo, esTarjeta }: DelSaldoDelBanco,
   ): Promise<DatosDeMovimiento> {
     const concepto = await this.dependencias.conceptos.deSistema(operador, 'saldo_inicial');
     return {
       cuentaBancariaId,
-      ...saldoDelBancoComoMovimiento(saldo),
+      ...saldoDelBancoComoMovimiento(saldo, esTarjeta),
       fecha: corte,
       saldoInicial: true,
       referencia: null,

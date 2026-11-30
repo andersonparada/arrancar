@@ -1,3 +1,4 @@
+import { cuotasPendientesOpcionales } from './cuotas.esquema.js';
 import { numeroDeChequeOpcional } from './numero-de-cheque.esquema.js';
 import { z } from 'zod';
 import {
@@ -11,7 +12,7 @@ import {
 import type { Columna, OpcionDeReferencia } from '../../core/intercambio/aplicacion/columnas.js';
 import type { ParteQueSeAgrega } from '../dominio/partes-de-apertura.js';
 
-/** Las seis clases de partida del Excel; el error del banco va en dos: el que suma y el que resta. */
+/** Las siete clases de partida del Excel (la compra en cuotas, solo de tarjetas); el error del banco va en dos: el que suma y el que resta. */
 const CLASES = {
   cheque_en_circulacion: 'Cheque en circulación',
   deposito_en_transito: 'Depósito en tránsito',
@@ -19,6 +20,7 @@ const CLASES = {
   error_del_banco_suma: 'Error del banco que suma',
   error_del_banco_resta: 'Error del banco que resta',
   cheque_posfechado: 'Cheque posfechado',
+  compra_en_cuotas: 'Compra en cuotas',
 } as const;
 
 type ClaseDeExcel = keyof typeof CLASES;
@@ -47,6 +49,7 @@ const COLUMNAS_DEL_CHEQUE_Y_EL_ORIGEN: Columna[] = [
 const COLUMNAS_DEL_DETALLE: Columna[] = [
   { clave: 'referencia', titulo: 'Referencia', requerido: false, tipo: 'texto' },
   { clave: 'monto', titulo: 'Monto', requerido: true, tipo: 'decimal' },
+  { clave: 'cuotas', titulo: 'Cuotas por facturar', requerido: false, tipo: 'entero' },
   { clave: 'observaciones', titulo: 'Observaciones', requerido: false, tipo: 'texto' },
 ];
 
@@ -83,6 +86,7 @@ export const esquemaDePartidaEnExcel = z
     conceptoId: idOpcional(),
     referencia: textoOpcional(150),
     monto: decimalObligatorio(2),
+    cuotas: cuotasPendientesOpcionales(),
     observaciones: textoOpcional(500),
   })
   .transform(({ clase, ...resto }) => ({ ...resto, ...deLaClase(clase) }));
@@ -93,5 +97,6 @@ export const NOTAS_DE_PARTIDAS_DE_APERTURA = [
   'La cuenta debe tener ya su saldo según estado de cuenta (cárguelo primero con el Excel de saldos iniciales).',
   'Solo cheques ENTREGADOS al beneficiario antes de la fecha de corte. Un cheque firmado que sigue en la oficina no está en circulación: no lo cargue (el pago no se hizo).',
   'Todas las clases llevan fecha del día de corte o anterior, menos el cheque posfechado, que lleva una fecha posterior al corte y su Concepto de egreso.',
+  'La compra en cuotas es solo de tarjetas de crédito: el Monto es lo que falta por facturar y Cuotas por facturar, cuántas son. Una tarjeta no admite cheques.',
   'Cheque en circulación y posfechado piden Número de cheque y Beneficiario; el error del banco pide Referencia u Observaciones que lo describan.',
 ];

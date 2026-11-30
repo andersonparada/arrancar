@@ -1,7 +1,7 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { fechaDeCorte } from '../dominio/apertura.js';
-import { totalesDeLaEmpresa } from '../dominio/cuadre-de-apertura.js';
+import { totalDeTarjetas, totalesDeLaEmpresa } from '../dominio/cuadre-de-apertura.js';
 import { esSaldoPrincipal } from '../dominio/partes-de-apertura.js';
 import { CargaInicialCerrada, SinFechaDeInicio } from '../dominio/errores-de-apertura.js';
 import type { HallazgoDeCierre } from '../dominio/hallazgos-de-cierre.js';
@@ -47,6 +47,8 @@ export async function exigirCargaAbierta(cargaInicial: CargaInicial, operador: O
   return fechaDeCorte(fechaDeInicio);
 }
 
+const saldosDe = (cuentas: SaldoInicialResumenDto[]) => cuentas.map((cuenta) => cuenta.saldoEnLibrosAlCorte);
+
 const porCuenta = (partidas: PartidaDeLaBase[], cuentaBancariaId: string) =>
   partidas.filter((partida) => partida.cuentaBancariaId === cuentaBancariaId);
 
@@ -82,7 +84,8 @@ export class FichaDeSaldoInicial {
       fechaDeCorte: contexto.corte,
       cargaCerrada: contexto.cerrada,
       cuentas,
-      ...totalesDeLaEmpresa(cuentas.map((cuenta) => cuenta.saldoEnLibrosAlCorte)),
+      ...totalesDeLaEmpresa(saldosDe(cuentas.filter((cuenta) => !cuenta.esTarjeta))),
+      totalTarjetas: totalDeTarjetas(saldosDe(cuentas.filter((cuenta) => cuenta.esTarjeta))),
       hallazgos: hallazgosDeLosResumenes(cuentas, contexto.permiteSobregiro),
     };
   }

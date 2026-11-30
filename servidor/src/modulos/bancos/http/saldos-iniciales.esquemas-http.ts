@@ -1,3 +1,4 @@
+import { cuotasPendientesOpcionales } from './cuotas.esquema.js';
 import { numeroDeChequeOpcional } from './numero-de-cheque.esquema.js';
 import { z } from 'zod';
 import {
@@ -36,6 +37,8 @@ const camposDeLaPartida = {
   beneficiario: textoOpcional(150),
   referencia: textoOpcional(150),
   observaciones: textoOpcional(500),
+  /** Solo en la compra en cuotas: cuántas cuotas faltan por facturar al corte. */
+  cuotas: cuotasPendientesOpcionales(),
 };
 
 export const esquemaPartida = z.object({

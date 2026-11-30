@@ -17,6 +17,8 @@ export interface CuadreDeApertura {
   totalDepositosEnTransito: string;
   totalChequesEnCirculacion: string;
   totalDebitosEnTransito: string;
+  /** Solo en tarjetas: las cuotas que el emisor aún no facturó al corte. */
+  totalComprasEnCuotas: string;
   /** Con signo: positivo suma al saldo en libros. */
   totalErroresDelBanco: string;
   saldoEnLibrosAlCorte: string;
@@ -46,9 +48,28 @@ export function calcularCuadre(partidas: PartidaParaElCuadre[]): CuadreDeApertur
     totalDepositosEnTransito: deCentavos(sumaDe(partidas, 'deposito_en_transito')),
     totalChequesEnCirculacion: deCentavos(sumaDe(partidas, 'cheque_en_circulacion')),
     totalDebitosEnTransito: deCentavos(sumaDe(partidas, 'debito_en_transito')),
+    totalComprasEnCuotas: deCentavos(sumaDe(partidas, 'compra_en_cuotas')),
     totalErroresDelBanco: deCentavos(sumaDe(partidas, 'error_del_banco', true)),
     saldoEnLibrosAlCorte: deCentavos(enLibros),
     totalPosfechados: deCentavos(sumaDe(partidas, 'cheque_posfechado')),
+  };
+}
+
+const invertir = (valor: string): string => deCentavos(0 - aCentavos(valor));
+
+/**
+ * El cuadre de una tarjeta de crédito, que es un pasivo (diseño de tarjetas §4.4): todo se dice como «saldo por pagar», con
+ * el signo del emisor. Saldo por pagar en libros = lo que dice el emisor + consumos que aún no cobró + cuotas por facturar
+ * − pagos en tránsito ± errores del emisor. Un error que suma a lo que se debe es positivo.
+ */
+export function calcularCuadreDeTarjeta(partidas: PartidaParaElCuadre[]): CuadreDeApertura {
+  const cuadre = calcularCuadre(partidas);
+  const { saldoSegunEstadoDeCuenta: delEmisor } = cuadre;
+  return {
+    ...cuadre,
+    saldoSegunEstadoDeCuenta: delEmisor === null ? null : invertir(delEmisor),
+    totalErroresDelBanco: invertir(cuadre.totalErroresDelBanco),
+    saldoEnLibrosAlCorte: invertir(cuadre.saldoEnLibrosAlCorte),
   };
 }
 
@@ -65,6 +86,10 @@ export function compararConLibros(
   const diferencia = aCentavos(saldoEnLibrosAlCorte) - aCentavos(saldoSegunLibrosAnteriores);
   return { diferencia: deCentavos(diferencia), cuadra: diferencia === 0 };
 }
+
+/** Lo que se debe en las tarjetas de crédito (saldos por pagar), aparte de Bancos y Sobregiros: nunca se compensa. */
+export const totalDeTarjetas = (saldosPorPagar: string[]): string =>
+  deCentavos(saldosPorPagar.reduce((total, saldo) => total + aCentavos(saldo), 0));
 
 /**
  * Bancos y Sobregiros bancarios, sin compensar (NIIF para las Pymes 2.52): Bancos suma las cuentas con saldo positivo

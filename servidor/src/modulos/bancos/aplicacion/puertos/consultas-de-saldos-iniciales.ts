@@ -7,6 +7,7 @@ export interface CuentaConSuCabecera {
   cuentaNombre: string;
   bancoNombre: string | null;
   activa: boolean;
+  esTarjeta: boolean;
   /** Nulo si la cuenta no tiene saldo inicial. */
   cabeceraId: string | null;
   saldoSegunLibrosAnteriores: string | null;
@@ -34,6 +35,8 @@ export interface PartidaDeLaBase {
   conciliacionId: string | null;
   conciliadaEn: { anio: number; mes: number } | null;
   anulada: boolean;
+  /** Cuántas cuotas por facturar tiene (solo la compra en cuotas; 0 en las demás). */
+  cuotas: number;
   revertida: boolean;
 }
 
@@ -54,6 +57,8 @@ export interface PosfechadosSinLigar {
 export interface ConsultasDeSaldosIniciales {
   /** Todas las cuentas de la empresa por nombre, con su cabecera si la tienen. */
   cuentas(): Promise<CuentaConSuCabecera[]>;
+  /** Si la cuenta es una tarjeta de crédito. @throws RecursoNoEncontrado si no existe o es de otra empresa. */
+  esTarjeta(cuentaBancariaId: string): Promise<boolean>;
   /** Las partidas de apertura (todas las partes, el posfechado incluido) de una cuenta o de toda la empresa. */
   partidas(cuentaBancariaId?: string): Promise<PartidaDeLaBase[]>;
   /** Cuántos movimientos normales vigentes (sin parte de apertura) tiene la cuenta con fecha hasta `corte`, incluida. */

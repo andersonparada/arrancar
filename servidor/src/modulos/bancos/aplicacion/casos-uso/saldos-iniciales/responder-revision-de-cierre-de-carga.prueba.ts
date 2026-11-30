@@ -15,6 +15,7 @@ const armar = (cuentasPorPagarActivo: boolean, posfechados = { cantidad: 3, tota
         cuentas: [],
         totalBancos: '0.00',
         totalSobregiros: '0.00',
+        totalTarjetas: '0.00',
         hallazgos: [],
       }),
     },

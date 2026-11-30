@@ -29,6 +29,7 @@ describe('cuadre de la apertura', () => {
       totalDepositosEnTransito: '500.00',
       totalChequesEnCirculacion: '1500.00',
       totalDebitosEnTransito: '50.00',
+      totalComprasEnCuotas: '0.00',
       totalErroresDelBanco: '60.00',
       saldoEnLibrosAlCorte: '9010.00',
       totalPosfechados: '999.00',

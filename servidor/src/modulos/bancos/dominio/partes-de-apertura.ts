@@ -20,6 +20,7 @@ export const PARTES_QUE_SE_AGREGAN = [
   'debito_en_transito',
   'error_del_banco',
   'cheque_posfechado',
+  'compra_en_cuotas',
 ] as const;
 
 export type ParteQueSeAgrega = (typeof PARTES_QUE_SE_AGREGAN)[number];

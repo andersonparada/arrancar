@@ -49,7 +49,7 @@ function cifrasDeLaCuenta(cuenta: SaldoInicialResumenDto): CifraDelCuadre[] {
   return [
     monto({
       clave: 'saldo_en_libros_al_corte',
-      etiqueta: 'Saldo en libros al corte',
+      etiqueta: cuenta.esTarjeta ? 'Saldo por pagar en libros al corte' : 'Saldo en libros al corte',
       valor: saldoEnLibrosAlCorte,
       cuenta,
     }),
@@ -126,6 +126,7 @@ export function revisionDeCierreDeBancos(
       cantidad('cuentas_con_saldo_inicial', 'Cuentas con saldo inicial', conSaldo.length),
       monto({ clave: 'total_bancos', etiqueta: 'Total bancos', valor: saldos.totalBancos }),
       monto({ clave: 'total_sobregiros', etiqueta: 'Total sobregiros', valor: saldos.totalSobregiros }),
+      monto({ clave: 'total_tarjetas', etiqueta: 'Total tarjetas de crédito por pagar', valor: saldos.totalTarjetas }),
       ...detalle,
     ],
   };
