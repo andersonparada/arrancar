@@ -3,6 +3,15 @@ import { fechaLegible } from '../dominio/errores-de-apertura.js';
 
 export const CODIGO_BENEFICIARIO_DISTINTO = 'beneficiario_distinto';
 export const CODIGO_POSFECHADO_COBRADO_PRONTO = 'posfechado_cobrado_pronto';
+export const CODIGO_MONTO_DISTINTO_DEL_PAGO_SUSTITUTO = 'monto_distinto_del_pago_sustituto';
+
+/** El pago sustituto no es por el monto del cheque anulado: pudo pagarse otra cantidad; la diferencia la ve Contabilidad. */
+export function avisoDeMontoDistintoDelPagoSustituto(monto: string, esperado: string): AvisoDeBancos {
+  return {
+    codigo: CODIGO_MONTO_DISTINTO_DEL_PAGO_SUSTITUTO,
+    mensaje: `El pago es de Q${monto} y el cheque anulado era de Q${esperado}. Si se pagó otra cantidad, la diferencia la verá Contabilidad.`,
+  };
+}
 
 /** El cheque está a nombre de alguien distinto del proveedor del pago: lo normal es un error de captura. */
 export function avisoDeBeneficiarioDistinto(beneficiario: string | null, esperado: string): AvisoDeBancos {

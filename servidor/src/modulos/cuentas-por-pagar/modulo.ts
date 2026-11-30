@@ -5,6 +5,7 @@ import { rutasDeAplicacionesComponidas } from './composicion/aplicaciones.js';
 import { rutasDeAvisosDePagoComponidas } from './composicion/avisos-de-pago.js';
 import { rutasDeAjustesComponidas } from './composicion/ajustes.js';
 import { rutasDeBajasComponidas } from './composicion/bajas.js';
+import { rutasDeChequesAnuladosComponidas } from './composicion/cheques-anulados.js';
 import { rutasDeCondicionesComponidas } from './composicion/condiciones.js';
 import { rutasDeConsultasComponidas } from './composicion/consultas.js';
 import { rutasDeConsultaDePagosComponidas } from './composicion/consulta-de-pagos.js';
@@ -63,6 +64,7 @@ export const moduloCuentasPorPagar: DefinicionModulo = {
     rutasDePagosEnEfectivoComponidas(),
     respuestaDePagadoAlProveedorComponida(),
     respuestaDeLlavesDeEnlaceComponida(),
+    rutasDeChequesAnuladosComponidas(),
     // generador: rutas
   ]),
 };

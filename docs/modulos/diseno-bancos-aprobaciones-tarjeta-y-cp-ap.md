@@ -8,8 +8,8 @@ no comparte del dictamen va marcado **[arquitecto]**._
 
 **Estado (2026-11-19).** El usuario respondió §16: aceptó todas las recomendaciones (§17). El contador validó el diseño
 (`dictamen-bancos-aprobaciones-tarjeta-validacion-2026-11-19.md`, «correcto con ajustes»; §18). Lo que cambió por esa
-validación va marcado **[contador 19/11]**. Quedan abiertas las preguntas P-1 a P-5 del contador (§19): el diseño ya trae
-la opción que él recomienda, marcada «(P-n)», y la tabla de pasos (§15) dice qué paso espera cada respuesta. **Primer paso
+validación va marcado **[contador 19/11]**. El usuario respondió **P-3, P-4 y P-5** el 2026-11-29 (§19, «Respuestas del usuario (2026-11-29)»): las tres, con la opción (b) que
+recomendaba el contador. Quedan abiertas **P-1 y P-2** (solo textos de TC). El diseño ya trae la opción recomendada, marcada «(P-n)», y la tabla de pasos (§15) dice qué paso espera cada respuesta. **Primer paso
 programable: AP-0** (no espera ninguna respuesta ni ningún otro paso).
 
 Sirve a empresas de **cualquier rubro y régimen**: nada aquí supone ganado, fincas, régimen de IVA o ISR, ni que la empresa
@@ -99,8 +99,15 @@ esté en `main`, la factura queda pendiente con el aviso de AP-0.
 
 **[contador 19/11]** Los datos se parten en dos migraciones para que la primera no espere las preguntas P-3 a P-5: **AP-1**
 (siguiente libre, hoy previsiblemente `0014_cp_ap_cheques_de_apertura`) trae solo el cambio de `pagos` y los permisos de
-ligar y desligar; **AP-4a** (la siguiente libre después, `00xx_cp_ap_bandeja_de_anulados`) trae el `origen` nuevo de
+ligar y desligar; **AP-4a** (la siguiente libre después, hecha como `0015_cp_ap_bandeja_de_anulados`) trae el `origen` nuevo de
 `documentos`, la tabla de decisiones y los permisos de la bandeja.
+
+**Cómo quedó AP-4a (2026-11-29).** Tres precisiones sobre lo escrito abajo: (1) la llave del cargo es compuesta con el proveedor,
+`(documento_id, empresa_id, proveedor_id) → documentos (id, empresa_id, proveedor_id)`: usa el único que ya existía y además
+asegura que el cargo es del proveedor de la decisión; (2) el número del cargo de este origen es texto libre de 1 a 50 sin
+espacios a los lados (el check de mayúsculas y sin espacios, que sigue igual para los demás orígenes, no admite «Cheque 7 de
+apertura»); (3) el cargo se puede anular (deshacer la decisión), cosa que un saldo inicial no admite, y no puede ser nota de
+crédito. La anulación de la decisión se escribe completa o no se escribe (cuándo, quién y motivo).
 
 **`cuentas_por_pagar.pagos` (cambia, AP-1).**
 
@@ -930,7 +937,7 @@ La columna «Espera» dice qué respuesta del usuario (§19) necesita el paso; �
 | **AP-1** (servidor, datos CP) **[HECHO 2026-11-23]** | Migración de `pagos` (§2.2, la parte AP-1), `*.tablas.ts`, permisos `ligar-` y `desligar-cheques-de-apertura` y su reparto | Forma nueva, referido solo en apertura, único vigente (dos pagos vigentes al mismo cheque fallan; anulado + vigente pasa), RLS, reparto en roles y directos | — (CP4-12 en `main`) | — |
 | **AP-2** (servidor, Bancos) **[HECHO 2026-11-23]** | Órdenes `ligar_cheque_de_apertura` y `desligar_cheque_de_apertura` (§2.7), auditoría, aviso «posfechado cobrado pronto» en Ligar y al marcarlo en la conciliación | Ligar no posfechado, con origen, anulado, monto distinto (rechazos); beneficiario distinto (aviso); marcado en la primera conciliación (aviso) y en una posterior (sin aviso); concepto y desglose; corregir/eliminar/blanquear después (rechazo); desligar ajeno (rechazo); auditoría | — (sin migración; puede ir en paralelo con AP-1) | — |
 | **AP-3** (servidor, CP) **[HECHO 2026-11-23; pruebas de API sin correr, ver bitácora]** | Forma `cheque_de_apertura`, desligar, anular y aviso `movimiento_por_cambiar`, referido en cuenta de apertura, evento | Solo saldos iniciales, otro proveedor, sin autorizar; fecha = cheque, comprometido y pagado en su fecha; carga cerrada (pasa); desligar y religar; anular (factura pendiente, sin bandeja); lote de caducos; CP5 al corte; bancarización en el mes del cheque; 403 | AP-1, AP-2 | — |
-| **AP-4a** (servidor, datos CP) **[contador 19/11]** | Migración de la bandeja (§2.2, la parte AP-4a): origen nuevo de `documentos`, tabla de decisiones con `naturaleza`, pago sustituto y `pagada_antes_del_corte`, permisos de la bandeja y su reparto | Checks de decisión y causa (reconocida sin cargo, sin naturaleza o sin proveedor fallan; `ya_pagada` con cuenta sin movimiento falla; efectivo sin documento falla), único vigente por cheque y por pago sustituto, RLS | AP-1 (orden de migraciones de CP) | P-3, P-5 |
+| **AP-4a** (servidor, datos CP) **[contador 19/11; HECHO 2026-11-29]** | Migración de la bandeja (§2.2, la parte AP-4a): origen nuevo de `documentos`, tabla de decisiones con `naturaleza`, pago sustituto y `pagada_antes_del_corte`, permisos de la bandeja y su reparto | Checks de decisión y causa (reconocida sin cargo, sin naturaleza o sin proveedor fallan; `ya_pagada` con cuenta sin movimiento falla; efectivo sin documento falla), único vigente por cheque y por pago sustituto, RLS | AP-1 (orden de migraciones de CP) | P-3, P-5 |
 | **AP-4b** (servidor, Bancos) **[contador 19/11]** | Órdenes `ligar_pago_sustituto_de_apertura` y `desligar_pago_sustituto_de_apertura` (§2.7), auditoría | Débito con origen, partida de apertura, anterior al corte, anulado (rechazos); monto distinto (aviso); concepto `pago_a_proveedor`; corregir o anular después (rechazo por el revisor); desligar | AP-2 | P-3 |
 | **AP-4** (servidor, CP) | Bandeja: listar, reconocer (con naturaleza y aviso de NIT nulo desde Q30,000), descartar con las cuatro causas, deshacer, aviso `movimiento_por_cambiar` del pago sustituto, eventos | Fecha del inverso; fuera del libro; monto del cheque; con referido (no anula el pago de apertura); `ya_pagada` con movimiento (ligado y concepto cambiado) y con efectivo; pago sustituto con origen (rechazo); `pagada_antes_del_corte`; `prescrita` con fecha anterior al inverso o futura (rechazo); deshacer con movimientos (rechazo) y deshacer `ya_pagada` (desliga); doble decisión (rechazo); Bancos anula el pago sustituto (rechazo); 403 | AP-3, AP-4a, AP-4b | P-3, P-4, P-5 |
 | **AP-5** (cliente, CP y conciliación de Bancos) | Formas y desligar en la ventana y la ficha del pago, campo referido, aviso en el proveedor, aviso «posfechado cobrado pronto» en la conciliación | Lógica pura de la ventana | AP-3 | — |
@@ -1062,7 +1069,7 @@ retención descontada, desligar con motivo y anular un ligado sin pasar por la b
   conciliación** de la cuenta y pregunta al usuario si se cobró antes del corte (§2.7).
 - **Punto 3, concepto.** Se reusa `pago_a_proveedor` para el pago sustituto en vez de un concepto nuevo «Pago de deuda de
   apertura» (el contador admite los dos): da la pata Debe Proveedores y no pide migración de Bancos. Si el usuario prefiere
-  el concepto nuevo, va en P-3.
+  el concepto nuevo, iba en P-3: el usuario eligió (b) con `pago_a_proveedor` (2026-11-29).
 - **Punto 3, pago sustituto con origen.** Un pago sustituto registrado por Cuentas por pagar (u otro módulo) se rechaza
   (`PagoSustitutoConOrigen`): ese módulo ya lo contabiliza y lo más probable es que la factura se haya registrado dos veces.
   **Pendiente para el contador (VC-AP1):** qué debe hacer el usuario en ese caso (anular el cargo duplicado y reconocer la
@@ -1093,3 +1100,16 @@ marcada «(P-n)»; si la respuesta es otra, se ajusta antes del paso que la espe
 | P-3 | «Ya pagada» en la bandeja | (a) Como estaba (medio, cuenta y fecha); (b) ligar el movimiento del pago sustituto (concepto `pago_a_proveedor`; o un concepto nuevo «Pago de deuda de apertura», con migración de Bancos) y causa propia «pagada antes del corte» contra Proveedores | **(b) con `pago_a_proveedor`**: la (a) produce un doble registro en Contabilidad; el concepto nuevo solo separaría estos pagos en el reporte por concepto, a cambio de una migración de Bancos | AP-4a, AP-4b, AP-4 |
 | P-4 | Texto y fecha de la prescripción | (a) Como estaba (5 y 2 años, fecha del inverso); (b) sin plazos fijos hasta cotejar, advertir la interrupción por la entrega del cheque y que el usuario elija la fecha (no antes del inverso) | **(b)**: un «2 años» sin condiciones puede llevar a dar de baja deudas exigibles | AP-4 (la fecha) y AP-6 (el texto) |
 | P-5 | Naturaleza de la deuda reconocida | (a) Siempre proveedor; (b) columna `naturaleza` (`proveedor`, `acreedor_vario`, `remuneracion`, `socio`) en la decisión y el evento; (c) usar el tipo del tercero | **(b)**: el mismo tercero puede ser proveedor en una deuda y socio en otra, y el tipo del tercero no existe hoy con esos valores; Q-AP1 (a) se mantiene | AP-4a, AP-4 |
+
+### Respuestas del usuario (2026-11-29)
+
+| # | Respuesta | Qué cambia |
+|---|---|---|
+| P-1 | Sin respuesta todavía | Sigue la recomendación (b) como texto provisional en TC-2 y TC-6 |
+| P-2 | Sin respuesta todavía | Sigue la recomendación (b) como texto provisional en TC-5 y TC-8 |
+| P-3 | **(b)**, con el concepto `pago_a_proveedor` | Ligar el movimiento del pago sustituto y causa `pagada_antes_del_corte` contra Proveedores; sin concepto nuevo ni migración de Bancos (§2.2, §2.5, §2.7). AP-4a, AP-4b y AP-4 ya no esperan |
+| P-4 | **(b)** | Sin plazos fijos de prescripción; advertir la interrupción por la entrega del cheque; el usuario elige la fecha, no antes del inverso (§2.5). AP-4 y AP-6 ya no esperan |
+| P-5 | **(b)** | Columna `naturaleza` (`proveedor`, `acreedor_vario`, `remuneracion`, `socio`) en la decisión y en el evento; Q-AP1 (a) se mantiene (§2.2). AP-4a y AP-4 ya no esperan |
+
+El diseño ya estaba escrito con estas tres opciones, así que no cambió ningún texto de §2 por las respuestas; AP-4a quedó
+programado con ellas (migración `0015_cp_ap_bandeja_de_anulados`).

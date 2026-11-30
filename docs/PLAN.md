@@ -5331,3 +5331,54 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pruebas (`edicion-de-solicitud`, `pestanas-de-solicitudes`, `detalles-de-solicitud`). Pendientes: una nota con intereses o
   marcada para Cuentas por pagar no puede enviarse como solicitud (la solicitud no guarda esos datos; la ventana lo dice); el
   aviso en Inicio de referencias sin confirmar y el reporte «Solicitudes de pago» (servidor listo) no tienen pantalla todavía.
+
+- **2026-11-29, AP-4a (datos de Cuentas por pagar para la bandeja de cheques de apertura anulados).** El usuario respondió
+  P-3, P-4 y P-5 con la opción (b) (anotado en §19 del diseño). Migración `0015_cp_ap_bandeja_de_anulados`: `documentos.origen`
+  suma `cheque_de_apertura_anulado` (sin documento del libro, sin retenciones, no nota de crédito, número libre de 1 a 50, se
+  puede anular); tabla `cheques_de_apertura_anulados` con la decisión (`reconocida` o `descartada` con las cuatro causas, incluida
+  `pagada_antes_del_corte`), `naturaleza` (P-5), `movimiento_de_pago_id` o `modulo_del_pago` + `documento_del_pago_id` (P-3),
+  únicos vigentes por cheque y por pago sustituto, llave del cargo con proveedor, estado `vigente`/`deshecha` y RLS por empresa;
+  permisos `cheques-de-apertura-anulados.ver` (repartido a quien tenía `documentos.ver`) y `.decidir` (a quien tenía
+  `pagos.aplicar-a-apertura`), por rol y por usuario, repetibles. Sin cambios en Bancos. Pruebas: tabla y origen en
+  `cheques-de-apertura-anulados.prueba.ts`; reparto en `pruebas-api/cuentas-por-pagar-migracion-de-permisos-de-bandeja-de-anulados.api.prueba.ts`.
+  Siguen AP-4b (Bancos) y AP-4 (casos de uso de la bandeja).
+
+- 2026-11-29 · **AP-4b (CP-AP, Bancos, sin migración):** órdenes `bancos.ligar_pago_sustituto_de_apertura` y
+  `bancos.desligar_pago_sustituto_de_apertura` (§2.7, respuestas P-3 = b). Ligar exige un débito (cheque o nota) vigente, sin
+  origen (`pago_sustituto_con_origen`), fuera de la carga inicial y con fecha desde el inicio de la empresa
+  (`pago_sustituto_no_ligable`); pone el origen y el concepto `pago_a_proveedor`, deja auditoría `corregir` en
+  `bancos.cheques` y avisa (`monto_distinto_del_pago_sustituto`) si el monto no es el esperado. Desligar quita el origen,
+  deja `sin_clasificar`, con motivo y auditoría; reusa `desligarDelOrigen`, que ahora acepta también el movimiento sin
+  parte de apertura. Pruebas: `ligadura-de-pago-sustituto.prueba.ts` y
+  `pruebas-api/bancos-ordenes-pago-sustituto-de-apertura.api.prueba.ts`. Sigue AP-4 (casos de uso de la bandeja).
+- 2026-11-29 · **AP-4b, correcciones de la revisión:** `ligar_pago_sustituto_de_apertura` rechaza con
+  `PagoSustitutoMarcado` (`pago_sustituto_marcado`) una nota marcada para Cuentas por pagar (la marca es el concepto
+  `pago_a_proveedor`, no el origen), para no contabilizar dos veces; ligar y desligar quitan el desglose del movimiento
+  (`desglose.quitar`), como los de cheque de apertura. Sin migración. Pruebas en
+  `pruebas-api/bancos-ordenes-pago-sustituto-de-apertura.api.prueba.ts`.
+- 2026-11-29 · **AP-4 (CP-AP, Cuentas por pagar, sin migración):** la bandeja «Cheques de apertura anulados»
+  (`/api/cuentas-por-pagar/cheques-de-apertura-anulados`): listar pendientes (cheque de la carga inicial revertido sin decisión
+  vigente, con los pagos de «cuenta de apertura» que lo refieren) y decididos; `reconocer` (crea el cargo
+  `cheque_de_apertura_anulado` por el monto del cheque, con la fecha del inverso, fuera del Libro de compras, y guarda la
+  `naturaleza`; aviso sin bloqueo de NIT nulo desde Q30,000); `descartar` con las cuatro causas (`ya_pagada` con el movimiento de
+  Bancos —liga la orden de AP-4b— o con el documento de otro módulo en efectivo, `pagada_antes_del_corte`, `no_se_debe`,
+  `prescrita` con la fecha que elige el usuario, desde el inverso y hasta hoy, sin plazos fijos); `deshacer` (anula el cargo si
+  no tiene movimientos, o desliga el pago sustituto; audita `anular`); `GET …/:movimientoId/pagos-sustitutos` (débitos
+  posibles, los del mismo beneficiario primero). Eventos `cheque_de_apertura_anulado_decidido` y `_deshecho` (contratos en
+  `core/contratos`). El aviso `bancos.movimiento_por_cambiar` rechaza cambiar el pago sustituto de una decisión vigente.
+  Decisiones: el proveedor ya debe existir (la pantalla lo crea antes en Terceros con su NIT opcional); las observaciones van
+  solo en el motivo de la decisión (`documentos.referencia` es solo de saldos iniciales); el efectivo exige fecha desde el
+  inicio de operaciones y no acepta el módulo `cuentas-por-pagar`. Pruebas: `dominio/descarte-de-cheque-anulado.prueba.ts`,
+  `dominio/reconocer-deuda-de-cheque.prueba.ts`, `casos-uso/cheques-anulados/cheques-anulados.prueba.ts` y
+  `pruebas-api/cuentas-por-pagar-cheques-anulados-{reconocer,descartar}.api.prueba.ts`. Sigue AP-6 (pantalla).
+- 2026-11-29 · **AP-6 (CP-AP, cliente de Cuentas por pagar):** pantalla «Cheques de apertura anulados»
+  (`/cuentas-por-pagar/cheques-de-apertura-anulados`, menú Operación, permisos `…ver` y `…decidir`). Dos pestañas (Pendientes,
+  Ya decididos); tarjetas con «Reconocer deuda» y «No se debe pagar» (decididos: «Deshacer»). Ventanas: reconocer (proveedor, naturaleza
+  proveedor/acreedor vario/remuneración/socio, tipo y número del documento, resumen de la cuenta por pagar que se creará),
+  descartar (causa; `ya_pagada` con selector de pagos de Bancos, los del mismo beneficiario primero y aviso de monto distinto,
+  o efectivo con módulo, documento y fecha; `pagada_antes_del_corte` con proveedor y naturaleza; `prescrita` con la fecha entre el
+  inverso y hoy y el texto de P-4 sin plazos fijos) y deshacer (reusa `VentanaDeMotivo`). Textos en
+  `textos-de-cheques-de-apertura.ts` con `pendienteDeCotejo` y una prueba que los lista. Los avisos del servidor (NIT nulo desde
+  Q30,000) se muestran tras reconocer. La ruta y el menú de Plazos pasaron a `plazos-del-modulo.ts` para que `modulo.ts` no pase de 200
+  líneas. Pruebas: `composables/cheques-anulados/edicion-de-decision.prueba.ts`. Pendiente: AP-7 (QA).
+- 2026-11-29 · AP-6 (corrección): la vía «Ya se pagó» en efectivo pide un código (UUID) que ninguna ficha muestra. Ahora la ayuda del campo dice, por módulo, de dónde copiarlo (final de la dirección de la página; en Caja chica, del fondo, reposición o vale) y avisa que en la app instalada la dirección no se ve. **Pendiente para AP-7:** mostrar y copiar el código en las fichas e impresos de Caja chica, Cuentas por liquidar, Activos fijos e Inventarios.
