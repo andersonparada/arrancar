@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { NotaSuperaLaFactura } from './errores-de-documento.js';
-import { exigirQueLaNotaNoSupereLaFactura, type FacturaConNotas } from './tope-de-notas.js';
+import { NotaDeDebitoSostieneNotasDeCredito } from './errores-de-baja.js';
+import {
+  exigirQueLaNotaNoSupereLaFactura,
+  exigirQueLasNotasDeCreditoSigaCabiendo,
+  type FacturaConNotas,
+} from './tope-de-notas.js';
 
 /** Factura de 1,000.00 USD al 7.70 (Q7,700.00). */
 const facturaEnDolares = (cambios: Partial<FacturaConNotas> = {}): FacturaConNotas => ({
@@ -33,5 +38,37 @@ describe('exigirQueLaNotaNoSupereLaFactura en moneda extranjera', () => {
     const sobra = { tipo: 'nota_de_credito' as const, total: 1, totalEnMoneda: 50001 };
     expect(() => exigirQueLaNotaNoSupereLaFactura(factura, caben)).not.toThrow();
     expect(() => exigirQueLaNotaNoSupereLaFactura(factura, sobra)).toThrow(NotaSuperaLaFactura);
+  });
+});
+
+describe('exigirQueLasNotasDeCreditoSigaCabiendo en moneda extranjera', () => {
+  it('acepta anular la nota de débito si en dólares todo cabe aunque en quetzales parezca pasarse', () => {
+    const factura = facturaEnDolares({
+      total: 760000,
+      totalDeNotasDeCredito: 780000,
+      totalDeNotasDeDebito: 77000,
+      enMoneda: { total: 100000, totalDeNotasDeCredito: 100000, totalDeNotasDeDebito: 10000 },
+    });
+    const nota = { total: 77000, iva: 8250, totalEnMoneda: 10000 };
+    expect(() => exigirQueLasNotasDeCreditoSigaCabiendo(factura, nota)).not.toThrow();
+  });
+
+  it('rechaza anularla si en dólares las notas de crédito pasan la factura aunque en quetzales quepan', () => {
+    const factura = facturaEnDolares({
+      totalDeNotasDeCredito: 769769,
+      totalDeNotasDeDebito: 770,
+      enMoneda: { total: 100000, totalDeNotasDeCredito: 100100, totalDeNotasDeDebito: 100 },
+    });
+    const nota = { total: 770, iva: 83, totalEnMoneda: 100 };
+    expect(() => exigirQueLasNotasDeCreditoSigaCabiendo(factura, nota)).toThrow(NotaDeDebitoSostieneNotasDeCredito);
+  });
+
+  it('no mide el IVA en quetzales', () => {
+    const factura = facturaEnDolares({
+      ivaDeNotasDeCredito: 999999,
+      enMoneda: { total: 100000, totalDeNotasDeCredito: 50000, totalDeNotasDeDebito: 10000 },
+    });
+    const nota = { total: 77000, iva: 8250, totalEnMoneda: 10000 };
+    expect(() => exigirQueLasNotasDeCreditoSigaCabiendo(factura, nota)).not.toThrow();
   });
 });

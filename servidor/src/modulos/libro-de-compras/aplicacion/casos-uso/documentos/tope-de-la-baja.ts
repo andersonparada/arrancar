@@ -53,5 +53,9 @@ export async function exigirQueLaBajaRespeteElTope(
   if (documento.tipo !== 'nota_de_debito') return;
   const factura = await facturaDeLaNota(dependencias, guardado);
   if (!factura) return;
-  exigirQueLasNotasDeCreditoSigaCabiendo(factura, { total: documento.totales.total, iva: documento.totales.iva });
+  exigirQueLasNotasDeCreditoSigaCabiendo(factura, {
+    total: documento.totales.total,
+    iva: documento.totales.iva,
+    totalEnMoneda: documento.totalEnMoneda,
+  });
 }

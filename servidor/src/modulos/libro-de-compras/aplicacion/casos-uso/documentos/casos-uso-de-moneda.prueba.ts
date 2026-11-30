@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MonedaNoDisponible, TipoAnteriorSinConfirmar } from '../../../../core/monedas/dominio/errores.js';
+import { CorreccionDeIvaExcedida } from '../../../dominio/errores-de-calculo.js';
 import { NotaSuperaLaFactura } from '../../../dominio/errores-de-documento.js';
 import { CombustibleEnMonedaExtranjera, MonedaDistintaALaFactura } from '../../../dominio/errores-de-moneda.js';
 import {
@@ -86,6 +87,16 @@ describe('registrar un documento en moneda extranjera', () => {
     const { documento } = await registrar({ ivaDeLaFel: '120.00' });
 
     expect(documento.totales.iva).toBe('900.00');
+  });
+
+  it('el IVA de la FEL se aparta del calculado hasta la tolerancia de la moneda de la factura, no de Q0.05', async () => {
+    const { documento } = await registrar({ ivaDeLaFel: '119.99' });
+
+    expect(documento.totales.iva).toBe('899.93');
+  });
+
+  it('la tolerancia del IVA de la FEL en dólares también tiene tope', async () => {
+    await expect(registrar({ ivaDeLaFel: '119.90' })).rejects.toThrow(CorreccionDeIvaExcedida);
   });
 
   it('la vista previa convierte igual y no guarda nada', async () => {

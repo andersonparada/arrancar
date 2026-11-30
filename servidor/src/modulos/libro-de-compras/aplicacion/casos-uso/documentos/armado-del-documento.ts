@@ -6,6 +6,7 @@ import { fijarRetenciones } from '../../../dominio/ajuste-de-retenciones.js';
 import { calcularDocumento, type DocumentoCalculado } from '../../../dominio/calculo-de-documento.js';
 import { calcularRetenciones } from '../../../dominio/calculador-de-retenciones.js';
 import type { DocumentoDeCompra, RetencionDeDocumento } from '../../../dominio/documento-de-compra.js';
+import { toleranciaDeIvaEnCentavos } from '../../../dominio/reparto-de-iva.js';
 import { primerDiaDelMes } from '../../../dominio/periodo-del-libro.js';
 import {
   aplicarRetencionPracticada,
@@ -48,6 +49,15 @@ function ivaDeLaFelEnQuetzales(iva: string | null, conversion: ConversionDelDocu
   return conversion.tipo ? conversion.tipo.aQuetzales(centavos) : centavos;
 }
 
+/**
+ * Lo que puede apartarse el IVA de la FEL: el redondeo lo hizo el proveedor en la moneda de la factura, así que la
+ * tolerancia de esa moneda (`max(5, líneas)` centavos) se pasa a quetzales con el tipo, más un centavo del redondeo.
+ */
+function toleranciaDeIvaEnQuetzales(lineas: number, conversion: ConversionDelDocumento): number | undefined {
+  if (!conversion.tipo) return undefined;
+  return conversion.tipo.aQuetzales(toleranciaDeIvaEnCentavos(lineas)) + 1;
+}
+
 /** Calcula líneas, IVA y motivo del documento con lo que ya se resolvió (reglas de `calcularDocumento`). */
 export function calcularElDocumento(
   solicitud: SolicitudDeDocumento,
@@ -67,6 +77,7 @@ export function calcularElDocumento(
     lineas: resuelto.lineas.escritas,
     tasaDeIva: contexto.configuracion.tasaDeIva,
     ivaDeLaFel: ivaDeLaFelEnQuetzales(solicitud.ivaDeLaFel, resuelto.conversion),
+    toleranciaDeIva: toleranciaDeIvaEnQuetzales(solicitud.lineas.length, resuelto.conversion),
     mesActual: primerDiaDelMes(contexto.hoy),
     ...(factura && datosDeLaFactura(factura)),
   });

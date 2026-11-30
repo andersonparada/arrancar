@@ -44,13 +44,20 @@ export function exigirQueLaNotaNoSupereLaFactura(
 
 /**
  * Anular o eliminar una nota de débito: las notas de crédito vigentes deben seguir cabiendo sin ella, es decir en la
- * factura más las demás notas de débito, en total y en IVA.
+ * factura más las demás notas de débito, en total y en IVA. Si la factura es de otra moneda, se mide solo el total y en
+ * esa moneda (igual que al registrar la nota de crédito): cada nota tiene su propio tipo de cambio y no hay tope de IVA.
  * @throws NotaDeDebitoSostieneNotasDeCredito.
  */
 export function exigirQueLasNotasDeCreditoSigaCabiendo(
   factura: FacturaConNotas,
-  notaDeDebitoQueSeQuita: { total: number; iva: number },
+  notaDeDebitoQueSeQuita: { total: number; iva: number; totalEnMoneda?: number },
 ): void {
+  const { enMoneda } = factura;
+  if (enMoneda && notaDeDebitoQueSeQuita.totalEnMoneda !== undefined) {
+    const queda = enMoneda.total + enMoneda.totalDeNotasDeDebito - notaDeDebitoQueSeQuita.totalEnMoneda;
+    if (enMoneda.totalDeNotasDeCredito > queda) throw new NotaDeDebitoSostieneNotasDeCredito();
+    return;
+  }
   const totalQueQueda = factura.total + factura.totalDeNotasDeDebito - notaDeDebitoQueSeQuita.total;
   const ivaQueQueda = factura.iva + factura.ivaDeNotasDeDebito - notaDeDebitoQueSeQuita.iva;
   if (factura.totalDeNotasDeCredito > totalQueQueda || factura.ivaDeNotasDeCredito > ivaQueQueda) {

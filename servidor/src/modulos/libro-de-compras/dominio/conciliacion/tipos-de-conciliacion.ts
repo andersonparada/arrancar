@@ -14,6 +14,10 @@ export interface DocumentoConciliable {
   periodo: string;
   /** El documento está fuera del libro (`muestra_en_reportes_sat` en falso): no cuenta en el período. */
   fueraDelLibro: boolean;
+  /** La moneda del documento; `total`, `iva`, `idp` y `otrosImpuestos` están siempre en quetzales. */
+  moneda: string;
+  /** El total en la moneda del documento (igual a `total` en quetzales): es lo que se compara con el DTE. */
+  totalEnMoneda: string;
   total: string;
   iva: string;
   idp: string;
@@ -31,6 +35,8 @@ export interface FilaConciliable {
   nitEmisor: string;
   nombreEmisor: string;
   nitReceptor: string;
+  /** La moneda de los montos del DTE, tal como vienen del archivo. */
+  moneda: string;
   total: string;
   iva: string;
   idp: string;
