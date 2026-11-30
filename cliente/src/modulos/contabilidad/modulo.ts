@@ -1,6 +1,7 @@
 import { BookOpenCheck, BookText, CalendarCheck, Flag, Link2, ListTree, Printer } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
+import { ENTRADAS_DE_ESTADOS, RUTAS_DE_ESTADOS } from './estados-del-modulo';
 import { NOMBRE_CONTABILIDAD, VENTANAS_CONTABILIDAD } from './textos';
 // generador: importaciones
 
@@ -65,6 +66,7 @@ export const moduloContabilidad: DefinicionModuloCliente = {
       component: () => import('./paginas/ImpresionDeLibros.vue'),
       meta: { permiso: 'contabilidad.impresiones.ver', titulo: VENTANAS_CONTABILIDAD.impresiones.titulo },
     },
+    ...RUTAS_DE_ESTADOS,
     // generador: rutas
   ],
   menu: [
@@ -116,6 +118,7 @@ export const moduloContabilidad: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'contabilidad.impresiones.ver',
         },
+        ...ENTRADAS_DE_ESTADOS,
         // generador: menu
       ],
     },
