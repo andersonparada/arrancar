@@ -5,6 +5,11 @@ import type { DiarioDto, HechosSinPartidaDto, PartidasPorOrigenDto } from '../dt
 export interface RangoDeFechas {
   desde: string;
   hasta: string;
+  /**
+   * Para los libros impresos por período: las partidas del período 13 (con fecha 31 de diciembre) van después de las
+   * de diciembre. Cada extremo dice si es el período 13. Sin esto, el rango es solo por fecha.
+   */
+  porPeriodo?: { desdeEsCierre: boolean; hastaEsCierre: boolean };
 }
 
 export interface FiltroDelDiario extends RangoDeFechas {

@@ -27,6 +27,11 @@ export const VENTANAS_CONTABILIDAD = {
     descripcion:
       'Revise cada mes antes de cerrarlo, ciérrelo para fijar sus saldos y el número de Diario, o reábralo si hay que corregir.',
   },
+  impresiones: {
+    titulo: 'Impresión de libros',
+    descripcion:
+      'Imprima el Diario, el Mayor, el de Inventarios y el de Estados Financieros en las hojas habilitadas, con su folio.',
+  },
 } as const;
 
 /** Los reportes de contabilidad: título del menú y de la pantalla, y para qué sirven. */
@@ -62,6 +67,18 @@ export const REPORTES_DE_CONTABILIDAD = {
     descripcion:
       'Si los saldos de los módulos (compras, pagos, bancos…) coinciden con el Mayor, calculado ahora mismo.',
   },
+} as const;
+
+export const NOMBRES_DE_LIBROS = {
+  diario: 'Libro Diario',
+  mayor: 'Libro Mayor',
+  inventarios: 'Libro de Inventarios',
+  estados_financieros: 'Libro de Estados Financieros',
+} as const;
+
+export const MODOS_DE_IMPRESION = {
+  detallado: 'Detallado',
+  resumido: 'Resumido por mes y cuenta (con anexo)',
 } as const;
 
 export const NATURALEZAS = { deudora: 'Deudora', acreedora: 'Acreedora' } as const;

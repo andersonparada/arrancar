@@ -113,6 +113,13 @@ export class PeriodosDelCierreDrizzle implements PeriodosDelCierre {
       .where(deLaClave(clave));
   }
 
+  async marcarDefinitivo(clave: ClaveDePeriodo, impresionId: string): Promise<void> {
+    await transaccionEnCurso()
+      .update(periodos)
+      .set({ estado: 'definitivo', definitivoPor: 'impresion', impresionId })
+      .where(and(deLaClave(clave), eq(periodos.estado, 'cerrado')));
+  }
+
   async listar(): Promise<PeriodoListado[]> {
     const filas = await transaccionEnCurso()
       .select()

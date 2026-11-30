@@ -6497,3 +6497,47 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `requiereModulo`: «Por recibir» y «Autorizaciones del libro» salen del menú y su ruta lleva a «sin permiso». El artículo no
   muestra ni pide el concepto de gasto (formulario, tarjeta y ficha). La salida por consumo nace con destino `consumo_interno`,
   sin concepto y con un texto que explica el destino; con el libro activo sigue el gasto con su concepto.
+- **2026-11-30 — CT-9 (Contabilidad, servidor): estados financieros, Libro de Inventarios y marcos.** Respuesta P-6 = sí: tabla
+  `contabilidad.marcos` (migraciones `0010_ct9_marcos` y `0011_ct9_auditoria_permanente_de_marcos`) con el marco por ejercicio
+  (NIIF Pymes con su edición o base fiscal), `GET /contabilidad/marcos` y `PUT …/:ejercicio` (`inicio.ver` / `inicio.editar`;
+  `marco_con_partidas_en_el_ejercicio`; la fila cambiada se audita `corregir`); variable de instalación
+  `contabilidad.marco_por_omision`. Estados bajo `/contabilidad/reportes/` con `reportes.ver`: `balance-general`,
+  `estado-de-resultados`, `flujo-de-efectivo` (indirecto), `cambios-en-el-patrimonio` y `libro-de-inventarios`, cada uno con el
+  rótulo del marco del ejercicio y los firmantes del inicio; los tres primeros con el comparativo del año anterior. Mientras el
+  cierre anual no exista, el balance suma él el resultado sin cerrar al patrimonio. Pruebas: dominio
+  (`dominio/estados`, `dominio/marcos`), casos de uso (`casos-uso/estados`, `casos-uso/marcos`) y API
+  (`pruebas-api/contabilidad-estados` y `contabilidad-marcos`). **Pendiente:** pantallas (CT-9c), impresión con folios (CT-10),
+  cierre anual, exportar a Excel, notas a los estados y el encabezado con NIT y razón social. Decisiones en el diseño, «CT-9
+  programado».
+  Correcciones de la revisión: la apertura es saldo inicial y no un movimiento (flujo de efectivo y cambios en el patrimonio
+  la cuentan como efectivo y patrimonio iniciales, `saldosAlInicio`); al iniciar la contabilidad se fija la fila del marco del
+  ejercicio con el marco por omisión de ese momento (`FijarMarcoDelEjercicio`). **Pendiente:** las empresas con inicio previo
+  a este cambio siguen sin fila hasta que alguien fije su marco.
+
+- **2026-11-30 — CT-10 (Contabilidad, servidor): impresión con folios.** Migraciones `0012_ct10_impresiones` (tablas `folios` con la
+  habilitación e `impresiones` con anexo y constancia, y la llave `periodos_impresion_fk`) y `0013_ct10_auditoria_permanente_de_impresiones`.
+  API bajo `/contabilidad/impresiones` y `/contabilidad/folios/:libro` con los permisos nuevos `impresiones.ver`, `.imprimir` y `.anular`:
+  copia sin validez de folio, impresión en definitivo de Diario (detallado o resumido con su anexo), Mayor, Inventarios y Estados
+  Financieros (una hoja de 32 líneas es un folio; folio y resolución en cada hoja; firmas en los dos últimos), anulación con constancia
+  en PDF y auditoría permanente, y registro de la habilitación. Reglas: P-7 = a (`folios_habilitados_insuficientes`), P-4 = sí
+  (`puente_de_apertura_sin_cuadrar`) y P-5 solo aviso (libros atrasados en `GET impresiones`). Decisiones propias: solo se imprime en
+  definitivo lo cerrado (los meses quedan `definitivo`), los mismos meses no se imprimen dos veces mientras la impresión vigente exista y
+  Inventarios se imprime por ejercicio completo. **Pendiente:** pantallas (CT-10c), aviso en el inicio del módulo, texto oficial del
+  art. 382 y canal de la habilitación (del contador). Decisiones en el diseño, «CT-10 programado».
+- 2026-11-30 — Contabilidad CT-10, correcciones de la revisión: el Libro de Estados Financieros corta el estado de cambios en el
+  patrimonio en el último mes pedido; el Mayor impreso lee por período (el 13 no se mezcla con diciembre; `RangoDeFechas.porPeriodo`);
+  el Diario resumido agrupa por el mes de la partida (`PartidaDelDiarioDto.mes`); y los libros se imprimen en orden cronológico
+  (`impresion_con_hueco`: la solicitud no puede empezar después del primer mes sin imprimir; Inventarios, anual, queda fuera), con el
+  aviso de P-5 apuntando al primer mes sin imprimir y no al siguiente al último impreso.
+- 2026-11-30 — Contabilidad CT-10, segunda ronda de correcciones: los textos largos de los libros se parten en filas de
+  continuación (con tope de 12 renglones por celda) y cuentan para las hojas; al seguir una tabla en otra hoja se repite su título con
+  «(continúa)» y ninguna hoja termina en un título o encabezado sin filas; y los Estados Financieros (acumulados) ya no exigen no
+  cruzar meses ni orden entre impresiones. **Pendiente:** esta última es decisión del programador, validarla con `contador-guatemala`.
+- **2026-11-30 — CT-10c (Contabilidad, cliente): impresión de libros.** Pantalla «Impresión de libros» (operación, `contabilidad.impresiones.ver`,
+  `/contabilidad/impresion-de-libros`): libro (selector por nombre), ejercicio, meses con su estado (si el usuario ve períodos) y modo del Diario;
+  «Ver copia de prueba» (PDF sin folio, sin gastar nada) e «Imprimir en definitivo» con confirmación que resume libro, rango, folio de inicio,
+  habilitación y que los meses quedan definitivos; al imprimir se baja el PDF. Tarjetas de folios por libro (siguiente, que quedan, resolución)
+  con ventana para registrar, cambiar o quitar la habilitación; historial de impresiones con PDF, anexo y constancia, y anular con motivo (baja la
+  constancia). Avisos de libros atrasados (P-5) y de pocos folios en la pantalla y en el inicio de la contabilidad. El Libro de Inventarios fija
+  los meses 1 a 13 en el formulario (regla del servidor, que la valida igual). Lógica pura con 20 pruebas (`edicion-de-impresion`).
+  **Pendiente:** exportar a Excel y el aviso en el inicio solo ve las impresiones si el usuario tiene `impresiones.ver`.

@@ -7,13 +7,16 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import AvisosDeLibros from '../componentes/AvisosDeLibros.vue';
 import CamposDelInicio from '../componentes/CamposDelInicio.vue';
 import PanelDeAperturas from '../componentes/PanelDeAperturas.vue';
 import { usarAperturas } from '../composables/usar-aperturas';
+import { usarAvisosDeLibros } from '../composables/usar-avisos-de-libros';
 import { usarInicio } from '../composables/usar-inicio';
 import { VENTANAS_CONTABILIDAD } from '../textos';
 
 const sesion = usarSesion();
+const librosAtrasados = usarAvisosDeLibros();
 const i = usarInicio();
 const puedeEditar = computed(() => sesion.puede('contabilidad.inicio.editar'));
 const esNuevo = computed(() => i.datos.value.inicio === null);
@@ -40,6 +43,7 @@ const ap = usarAperturas(() => i.formulario.value.fecha, inicioGuardado, i.carga
       </RouterLink>
     </EncabezadoPagina>
 
+    <AvisosDeLibros :avisos="librosAtrasados.avisos.value" />
     <EstadoVacio
       v-if="!i.cargando.value && i.fallo.value"
       :icono="TriangleAlert"

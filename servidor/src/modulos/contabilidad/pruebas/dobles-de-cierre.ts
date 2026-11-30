@@ -87,6 +87,12 @@ export class PeriodosDelCierreEnMemoria implements PeriodosDelCierre {
     });
   }
 
+  async marcarDefinitivo(clave: ClaveDePeriodo, _impresionId: string): Promise<void> {
+    const fila = this.filas.get(llave(clave))!;
+    if (fila.estado === 'cerrado')
+      this.filas.set(llave(clave), { ...fila, estado: 'definitivo', definitivoPor: 'impresion' });
+  }
+
   async listar(): Promise<PeriodoListado[]> {
     return [...this.filas.values()];
   }

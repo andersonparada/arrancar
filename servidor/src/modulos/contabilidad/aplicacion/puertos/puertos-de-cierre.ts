@@ -49,6 +49,8 @@ export interface PeriodosDelCierre {
   marcarCerrado(clave: ClaveDePeriodo, datos: DatosDelCierre): Promise<void>;
   /** Vuelve a abierto: borra la constancia del cierre y suma una reapertura. */
   marcarReabierto(clave: ClaveDePeriodo): Promise<void>;
+  /** Lo deja definitivo por la impresión de un libro (solo desde `cerrado`; uno que ya es definitivo no cambia). */
+  marcarDefinitivo(clave: ClaveDePeriodo, impresionId: string): Promise<void>;
   listar(): Promise<PeriodoListado[]>;
 }
 

@@ -20,6 +20,8 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { InicioContable } from '../../../dominio/inicio.js';
 import { MascaraDeCuentas } from '../../../dominio/mascara-de-cuentas.js';
 import type { SolicitudDeInicio } from '../../dto/inicio.dto.js';
+import { MarcoPorOmisionFijo, MarcosEnMemoria } from '../../../pruebas/dobles-de-estados.js';
+import { FijarMarcoDelEjercicio } from '../marcos/fijar-marco-del-ejercicio.js';
 import { ArmarAperturasDelInicio } from './armar-aperturas-del-inicio.js';
 import { GuardarInicio } from './guardar-inicio.js';
 import { ObtenerInicio } from './obtener-inicio.js';
@@ -41,6 +43,7 @@ let auditoria: AuditoriaEnMemoria;
 let cuentas: CuentasEnMemoria;
 let carga: CargaInicialFija;
 let inicios: IniciosEnMemoria;
+let marcos: MarcosEnMemoria;
 /** Lo que el inicio le pidió a las aperturas de los módulos, en orden: `armar` o `cancelar` con la fecha del inicio. */
 let pedidos: string[];
 /** Si no es nulo, armar las aperturas falla con él (por ejemplo, por un enlace que falta). */
@@ -51,6 +54,7 @@ function casosDeUso() {
   cuentas = new CuentasEnMemoria();
   carga = new CargaInicialFija();
   inicios = new IniciosEnMemoria();
+  marcos = new MarcosEnMemoria();
   pedidos = [];
   falloAlArmar = null;
   const dependencias = {
@@ -59,6 +63,7 @@ function casosDeUso() {
     cuentas,
     cargaInicial: carga,
     auditoria,
+    marco: new FijarMarcoDelEjercicio({ repositorio: marcos, configuracion: new MarcoPorOmisionFijo() }),
     aperturas: {
       armar: {
         ejecutar: async (_operador: unknown, inicio: InicioContable) => {
@@ -100,6 +105,12 @@ describe('iniciar la contabilidad', () => {
 
     expect(guardado).toMatchObject({ fecha: '2026-01-01', caso: 'desde_la_carga', firmaRepresentante: 'Ana Pérez' });
     expect(await casos.obtener.ejecutar(operador)).toEqual(guardado);
+  });
+
+  it('al iniciar fija el marco del ejercicio con el marco por omisión de ese momento', async () => {
+    await casos.guardar.ejecutar(operador, solicitud());
+
+    expect(marcos.filas).toEqual([{ desdeEjercicio: 2026, marco: 'niif_pymes', edicion: '2015' }]);
   });
 
   it('desde la carga, la fecha es la de inicio de la empresa', async () => {

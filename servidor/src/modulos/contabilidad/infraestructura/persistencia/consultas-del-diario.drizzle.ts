@@ -3,7 +3,7 @@ import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DiarioDto, LineaDelDiarioDto, PartidaDelDiarioDto } from '../../aplicacion/dto/reporte.dto.js';
 import type { ConsultasDelDiario, FiltroDelDiario } from '../../aplicacion/puertos/puertos-de-reportes.js';
-import { cuentas } from './cuentas.tablas.js';
+import { lineasDelDiarioDe } from './lineas-del-diario.drizzle.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
 
@@ -22,6 +22,7 @@ function partidaDelDiario(fila: FilaDePartida, lineas: LineaDelDiarioDto[]): Par
     numero: fila.numero ?? 0,
     numeroDeDiario: fila.numeroDeDiario,
     fecha: fila.fecha,
+    mes: fila.mes,
     tipo: fila.tipo,
     anulada: fila.estado === 'anulada',
     glosa: fila.glosa,
@@ -34,7 +35,7 @@ function partidaDelDiario(fila: FilaDePartida, lineas: LineaDelDiarioDto[]): Par
 export class ConsultasDelDiarioDrizzle implements ConsultasDelDiario {
   async listar(filtro: FiltroDelDiario): Promise<DiarioDto> {
     const filas = await this.partidas(filtro);
-    const lineas = await this.lineasDe(filas.map(({ id }) => id));
+    const lineas = await lineasDelDiarioDe(filas.map(({ id }) => id));
     return {
       partidas: filas.map((fila) => partidaDelDiario(fila, lineas.get(fila.id) ?? [])),
       total: await this.contar(filtro),
@@ -64,6 +65,7 @@ export class ConsultasDelDiarioDrizzle implements ConsultasDelDiario {
         numero: partidas.numero,
         numeroDeDiario: partidas.numeroDeDiario,
         fecha: partidas.fecha,
+        mes: partidas.mes,
         tipo: partidas.tipo,
         estado: partidas.estado,
         glosa: partidas.glosa,
@@ -80,29 +82,5 @@ export class ConsultasDelDiarioDrizzle implements ConsultasDelDiario {
       )
       .limit(filtro.tamano)
       .offset((filtro.pagina - 1) * filtro.tamano);
-  }
-
-  private async lineasDe(partidaIds: readonly string[]): Promise<Map<string, LineaDelDiarioDto[]>> {
-    const porPartida = new Map<string, LineaDelDiarioDto[]>();
-    if (partidaIds.length === 0) return porPartida;
-    const filas = await transaccionEnCurso()
-      .select({
-        partidaId: lineasDePartida.partidaId,
-        numero: lineasDePartida.numero,
-        cuentaId: lineasDePartida.cuentaId,
-        cuentaCodigo: cuentas.codigo,
-        cuentaNombre: cuentas.nombre,
-        debe: lineasDePartida.debe,
-        haber: lineasDePartida.haber,
-        descripcion: lineasDePartida.descripcion,
-      })
-      .from(lineasDePartida)
-      .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
-      .where(inArray(lineasDePartida.partidaId, [...partidaIds]))
-      .orderBy(asc(lineasDePartida.partidaId), asc(lineasDePartida.numero));
-    for (const { partidaId, ...linea } of filas) {
-      porPartida.set(partidaId, [...(porPartida.get(partidaId) ?? []), linea]);
-    }
-    return porPartida;
   }
 }

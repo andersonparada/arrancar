@@ -90,6 +90,11 @@ export class ApiPeriodos {
     return this.http.crear<Periodo>(`${rutaDe(clave)}/reabrir`, { motivo });
   }
 
+  /** Los períodos que existen y su estado (para quien solo los consulta, como la impresión de libros). */
+  listar() {
+    return this.estado();
+  }
+
   regenerar(clave: ClaveDePeriodo) {
     return this.http.crear<RegeneracionRealizada>(`${rutaDe(clave)}/regenerar`);
   }

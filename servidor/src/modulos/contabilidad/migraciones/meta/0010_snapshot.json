@@ -1,0 +1,2125 @@
+{
+  "id": "01400551-69ec-478f-adf8-cdb7f90eb3d6",
+  "prevId": "556ba591-dacb-44ff-adde-65a53ab68d42",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "contabilidad.cuentas": {
+      "name": "cuentas",
+      "schema": "contabilidad",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "padre_id": {
+          "name": "padre_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nivel": {
+          "name": "nivel",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "es_de_detalle": {
+          "name": "es_de_detalle",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "naturaleza": {
+          "name": "naturaleza",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rubro": {
+          "name": "rubro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "corriente": {
+          "name": "corriente",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "clase_de_flujo": {
+          "name": "clase_de_flujo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "es_monetaria": {
+          "name": "es_monetaria",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "moneda_codigo": {
+          "name": "moneda_codigo",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pide_tercero": {
+          "name": "pide_tercero",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "pide_centro_de_costo": {
+          "name": "pide_centro_de_costo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "es_de_control": {
+          "name": "es_de_control",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "tratamiento_fiscal": {
+          "name": "tratamiento_fiscal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'no_aplica'"
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "cuentas_nombre_unico": {
+          "name": "cuentas_nombre_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"padre_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cuentas_padre_idx": {
+          "name": "cuentas_padre_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "padre_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cuentas_codigo_prefijo_idx": {
+          "name": "cuentas_codigo_prefijo_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "\"codigo\" text_pattern_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cuentas_empresa_id_empresas_id_fk": {
+          "name": "cuentas_empresa_id_empresas_id_fk",
+          "tableFrom": "cuentas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cuentas_moneda_codigo_monedas_codigo_fk": {
+          "name": "cuentas_moneda_codigo_monedas_codigo_fk",
+          "tableFrom": "cuentas",
+          "tableTo": "monedas",
+          "schemaTo": "core",
+          "columnsFrom": ["moneda_codigo"],
+          "columnsTo": ["codigo"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cuentas_padre_fk": {
+          "name": "cuentas_padre_fk",
+          "tableFrom": "cuentas",
+          "tableTo": "cuentas",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["padre_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cuentas_codigo_unico": {
+          "name": "cuentas_codigo_unico",
+          "nullsNotDistinct": false,
+          "columns": ["empresa_id", "codigo"]
+        },
+        "cuentas_id_empresa_unico": {
+          "name": "cuentas_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": ["id", "empresa_id"]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "cuentas_padre_distinto": {
+          "name": "cuentas_padre_distinto",
+          "value": "\"contabilidad\".\"cuentas\".\"padre_id\" is null or \"contabilidad\".\"cuentas\".\"padre_id\" <> \"contabilidad\".\"cuentas\".\"id\""
+        },
+        "cuentas_nivel_valido": {
+          "name": "cuentas_nivel_valido",
+          "value": "\"contabilidad\".\"cuentas\".\"nivel\" between 1 and 6"
+        },
+        "cuentas_nivel_sin_padre": {
+          "name": "cuentas_nivel_sin_padre",
+          "value": "(\"contabilidad\".\"cuentas\".\"nivel\" = 1) = (\"contabilidad\".\"cuentas\".\"padre_id\" is null)"
+        },
+        "cuentas_nombre_largo": {
+          "name": "cuentas_nombre_largo",
+          "value": "char_length(btrim(\"contabilidad\".\"cuentas\".\"nombre\")) between 1 and 150"
+        },
+        "cuentas_naturaleza_valida": {
+          "name": "cuentas_naturaleza_valida",
+          "value": "\"contabilidad\".\"cuentas\".\"naturaleza\" in ('deudora', 'acreedora')"
+        },
+        "cuentas_tipo_valido": {
+          "name": "cuentas_tipo_valido",
+          "value": "\"contabilidad\".\"cuentas\".\"tipo\" in ('balance', 'resultados')"
+        },
+        "cuentas_rubro_valido": {
+          "name": "cuentas_rubro_valido",
+          "value": "\"contabilidad\".\"cuentas\".\"rubro\" is null or \"contabilidad\".\"cuentas\".\"rubro\" in ('efectivo', 'cuentas_por_cobrar', 'cuentas_por_cobrar_partes_relacionadas', 'anticipos_a_proveedores', 'inventarios', 'impuestos_por_recuperar', 'gastos_anticipados', 'inversiones', 'propiedad_planta_y_equipo', 'propiedades_de_inversion', 'intangibles', 'activos_biologicos', 'impuesto_diferido_activo', 'otros_activos', 'proveedores', 'cuentas_por_pagar_partes_relacionadas', 'prestamos_corto_plazo', 'impuestos_por_pagar', 'retenciones_por_pagar', 'beneficios_a_empleados', 'ingresos_diferidos', 'otras_cuentas_por_pagar', 'provisiones', 'prestamos_largo_plazo', 'impuesto_diferido_pasivo', 'otros_pasivos', 'capital', 'aportes_para_futuras_capitalizaciones', 'reservas', 'superavit_por_revaluacion', 'resultados_acumulados', 'resultado_del_ejercicio', 'ingresos_ordinarios', 'costo_de_ventas', 'costo_de_produccion', 'gastos_de_venta', 'gastos_de_administracion', 'otros_ingresos', 'otros_gastos', 'cambio_en_valor_razonable_de_activos_biologicos', 'ingresos_financieros', 'gastos_financieros', 'diferencial_cambiario', 'impuesto_sobre_la_renta')"
+        },
+        "cuentas_clase_de_flujo_valida": {
+          "name": "cuentas_clase_de_flujo_valida",
+          "value": "\"contabilidad\".\"cuentas\".\"clase_de_flujo\" is null or \"contabilidad\".\"cuentas\".\"clase_de_flujo\" in ('efectivo', 'operacion', 'inversion', 'financiamiento', 'ninguna')"
+        },
+        "cuentas_tratamiento_fiscal_valido": {
+          "name": "cuentas_tratamiento_fiscal_valido",
+          "value": "\"contabilidad\".\"cuentas\".\"tratamiento_fiscal\" in ('deducible', 'no_deducible', 'exento', 'costo_de_renta_exenta', 'renta_de_capital', 'no_aplica')"
+        },
+        "cuentas_tratamiento_solo_en_resultados": {
+          "name": "cuentas_tratamiento_solo_en_resultados",
+          "value": "\"contabilidad\".\"cuentas\".\"tipo\" = 'resultados' or \"contabilidad\".\"cuentas\".\"tratamiento_fiscal\" = 'no_aplica'"
+        },
+        "cuentas_detalle_con_rubro": {
+          "name": "cuentas_detalle_con_rubro",
+          "value": "not \"contabilidad\".\"cuentas\".\"es_de_detalle\" or \"contabilidad\".\"cuentas\".\"rubro\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "contabilidad.enlaces": {
+      "name": "enlaces",
+      "schema": "contabilidad",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rol": {
+          "name": "rol",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "llave": {
+          "name": "llave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "llave_nombre": {
+          "name": "llave_nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "enlaces_rol_llave_unico": {
+          "name": "enlaces_rol_llave_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "rol",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"llave\", '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "enlaces_cuenta_idx": {
+          "name": "enlaces_cuenta_idx",
+          "columns": [
+            {
+              "expression": "cuenta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "enlaces_empresa_id_empresas_id_fk": {
+          "name": "enlaces_empresa_id_empresas_id_fk",
+          "tableFrom": "enlaces",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "enlaces_cuenta_fk": {
+          "name": "enlaces_cuenta_fk",
+          "tableFrom": "enlaces",
+          "tableTo": "cuentas",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["cuenta_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "enlaces_rol_valido": {
+          "name": "enlaces_rol_valido",
+          "value": "\"contabilidad\".\"enlaces\".\"rol\" in ('proveedores', 'iva_credito_fiscal', 'iva_no_acreditable', 'retencion_por_pagar', 'gasto_por_concepto', 'documentos_por_asignar', 'puente_compras_de_activos', 'pagos_por_aplicar', 'saldos_por_regularizar', 'efectivo_para_pagos', 'cuenta_bancaria', 'concepto_bancario', 'isr_sobre_intereses', 'fondos_en_transito', 'apertura_por_regularizar', 'retenciones_de_apertura', 'iva_por_rectificar', 'caja_chica', 'anticipos_por_liquidar', 'cuentas_por_cobrar_a_empleados', 'perdidas_no_deducibles', 'otros_ingresos', 'puente_de_apertura', 'activo_fijo', 'depreciacion_acumulada', 'gasto_de_depreciacion', 'construcciones_en_curso', 'resultado_en_venta_de_activos', 'perdida_en_baja_de_activos', 'iva_debito_fiscal', 'cuentas_por_cobrar_otras', 'diferencial_realizado_ganancia', 'diferencial_realizado_perdida', 'diferencial_no_realizado_ganancia', 'diferencial_no_realizado_perdida', 'isr_gasto_corriente', 'isr_por_pagar', 'isr_diferido_resultado', 'isr_diferido_activo', 'isr_diferido_pasivo', 'resultado_del_ejercicio', 'resultados_acumulados', 'ajustes_de_ejercicios_anteriores', 'reserva_legal')"
+        },
+        "enlaces_llave_no_vacia": {
+          "name": "enlaces_llave_no_vacia",
+          "value": "\"contabilidad\".\"enlaces\".\"llave\" is null or char_length(btrim(\"contabilidad\".\"enlaces\".\"llave\")) > 0"
+        },
+        "enlaces_nombre_con_llave": {
+          "name": "enlaces_nombre_con_llave",
+          "value": "(\"contabilidad\".\"enlaces\".\"llave\" is null) = (\"contabilidad\".\"enlaces\".\"llave_nombre\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "contabilidad.hechos": {
+      "name": "hechos",
+      "schema": "contabilidad",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "evento_id": {
+          "name": "evento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_del_hecho": {
+          "name": "fecha_del_hecho",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "error_codigo": {
+          "name": "error_codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_detalle": {
+          "name": "error_detalle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intentos": {
+          "name": "intentos",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "procesado_en": {
+          "name": "procesado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "hechos_por_resolver_idx": {
+          "name": "hechos_por_resolver_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_del_hecho",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"contabilidad\".\"hechos\".\"estado\" in ('pendiente', 'con_error')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "hechos_nombre_idx": {
+          "name": "hechos_nombre_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "nombre",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_del_hecho",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "hechos_empresa_id_empresas_id_fk": {
+          "name": "hechos_empresa_id_empresas_id_fk",
+          "tableFrom": "hechos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "hechos_evento_id_registro_de_eventos_id_fk": {
+          "name": "hechos_evento_id_registro_de_eventos_id_fk",
+          "tableFrom": "hechos",
+          "tableTo": "registro_de_eventos",
+          "schemaTo": "core",
+          "columnsFrom": ["evento_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "hechos_pkey": {
+          "name": "hechos_pkey",
+          "columns": ["empresa_id", "evento_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "leer_en_la_empresa": {
+          "name": "leer_en_la_empresa",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "agregar_en_la_empresa": {
+          "name": "agregar_en_la_empresa",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["arrancar_app"],
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "cambiar_en_la_empresa": {
+          "name": "cambiar_en_la_empresa",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "hechos_estado_valido": {
+          "name": "hechos_estado_valido",
+          "value": "\"contabilidad\".\"hechos\".\"estado\" in ('pendiente', 'contabilizado', 'sin_partida', 'con_error', 'anterior_al_inicio')"
+        },
+        "hechos_error_segun_estado": {
+          "name": "hechos_error_segun_estado",
+          "value": "(\"contabilidad\".\"hechos\".\"estado\" = 'con_error') = (\"contabilidad\".\"hechos\".\"error_codigo\" is not null)"
+        },
+        "hechos_intentos_positivos": {
+          "name": "hechos_intentos_positivos",
+          "value": "\"contabilidad\".\"hechos\".\"intentos\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "contabilidad.inicios": {
+      "name": "inicios",
+      "schema": "contabilidad",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "caso": {
+          "name": "caso",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mascara": {
+          "name": "mascara",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plantilla": {
+          "name": "plantilla",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "iniciada_en": {
+          "name": "iniciada_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "iniciada_por": {
+          "name": "iniciada_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "firma_representante": {
+          "name": "firma_representante",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "firma_contador": {
+          "name": "firma_contador",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "registro_del_contador": {
+          "name": "registro_del_contador",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "inicios_empresa_id_empresas_id_fk": {
+          "name": "inicios_empresa_id_empresas_id_fk",
+          "tableFrom": "inicios",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "inicios_caso_valido": {
+          "name": "inicios_caso_valido",
+          "value": "\"contabilidad\".\"inicios\".\"caso\" in ('desde_la_carga', 'posterior')"
+        },
+        "inicios_mascara_valida": {
+          "name": "inicios_mascara_valida",
+          "value": "\"contabilidad\".\"inicios\".\"mascara\" ~ '^9+(\\.9+){3,5}$'"
+        },
+        "inicios_firma_representante_largo": {
+          "name": "inicios_firma_representante_largo",
+          "value": "\"contabilidad\".\"inicios\".\"firma_representante\" is null or char_length(btrim(\"contabilidad\".\"inicios\".\"firma_representante\")) between 1 and 150"
+        },
+        "inicios_firma_contador_largo": {
+          "name": "inicios_firma_contador_largo",
+          "value": "\"contabilidad\".\"inicios\".\"firma_contador\" is null or char_length(btrim(\"contabilidad\".\"inicios\".\"firma_contador\")) between 1 and 150"
+        },
+        "inicios_registro_largo": {
+          "name": "inicios_registro_largo",
+          "value": "\"contabilidad\".\"inicios\".\"registro_del_contador\" is null or char_length(btrim(\"contabilidad\".\"inicios\".\"registro_del_contador\")) between 1 and 30"
+        },
+        "inicios_contador_completo": {
+          "name": "inicios_contador_completo",
+          "value": "(\"contabilidad\".\"inicios\".\"firma_contador\" is null) = (\"contabilidad\".\"inicios\".\"registro_del_contador\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "contabilidad.lineas_de_partida": {
+      "name": "lineas_de_partida",
+      "schema": "contabilidad",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "partida_id": {
+          "name": "partida_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "debe": {
+          "name": "debe",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "haber": {
+          "name": "haber",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tercero_id": {
+          "name": "tercero_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cuenta_bancaria_id": {
+          "name": "cuenta_bancaria_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activo_id": {
+          "name": "activo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "documento_id": {
+          "name": "documento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "localidad_id": {
+          "name": "localidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "departamento_id": {
+          "name": "departamento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "lineas_de_partida_mayor_idx": {
+          "name": "lineas_de_partida_mayor_idx",
+          "columns": [
+            {
+              "expression": "cuenta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "partida_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lineas_de_partida_tercero_idx": {
+          "name": "lineas_de_partida_tercero_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tercero_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"contabilidad\".\"lineas_de_partida\".\"tercero_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lineas_de_partida_localidad_idx": {
+          "name": "lineas_de_partida_localidad_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "localidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"contabilidad\".\"lineas_de_partida\".\"localidad_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lineas_de_partida_departamento_idx": {
+          "name": "lineas_de_partida_departamento_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "departamento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"contabilidad\".\"lineas_de_partida\".\"departamento_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lineas_de_partida_empresa_id_empresas_id_fk": {
+          "name": "lineas_de_partida_empresa_id_empresas_id_fk",
+          "tableFrom": "lineas_de_partida",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lineas_de_partida_tercero_id_terceros_id_fk": {
+          "name": "lineas_de_partida_tercero_id_terceros_id_fk",
+          "tableFrom": "lineas_de_partida",
+          "tableTo": "terceros",
+          "schemaTo": "terceros",
+          "columnsFrom": ["tercero_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lineas_de_partida_partida_fk": {
+          "name": "lineas_de_partida_partida_fk",
+          "tableFrom": "lineas_de_partida",
+          "tableTo": "partidas",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["partida_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lineas_de_partida_cuenta_fk": {
+          "name": "lineas_de_partida_cuenta_fk",
+          "tableFrom": "lineas_de_partida",
+          "tableTo": "cuentas",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["cuenta_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lineas_de_partida_localidad_fk": {
+          "name": "lineas_de_partida_localidad_fk",
+          "tableFrom": "lineas_de_partida",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
+          "columnsFrom": ["localidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lineas_de_partida_departamento_fk": {
+          "name": "lineas_de_partida_departamento_fk",
+          "tableFrom": "lineas_de_partida",
+          "tableTo": "departamentos",
+          "schemaTo": "empresas",
+          "columnsFrom": ["departamento_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lineas_de_partida_numero_unico": {
+          "name": "lineas_de_partida_numero_unico",
+          "nullsNotDistinct": false,
+          "columns": ["partida_id", "numero"]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "lineas_de_partida_montos_validos": {
+          "name": "lineas_de_partida_montos_validos",
+          "value": "\"contabilidad\".\"lineas_de_partida\".\"debe\" >= 0 and \"contabilidad\".\"lineas_de_partida\".\"haber\" >= 0"
+        },
+        "lineas_de_partida_debe_o_haber": {
+          "name": "lineas_de_partida_debe_o_haber",
+          "value": "(\"contabilidad\".\"lineas_de_partida\".\"debe\" = 0) <> (\"contabilidad\".\"lineas_de_partida\".\"haber\" = 0)"
+        },
+        "lineas_de_partida_descripcion_larga": {
+          "name": "lineas_de_partida_descripcion_larga",
+          "value": "\"contabilidad\".\"lineas_de_partida\".\"descripcion\" is null or char_length(btrim(\"contabilidad\".\"lineas_de_partida\".\"descripcion\")) between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "contabilidad.marcos": {
+      "name": "marcos",
+      "schema": "contabilidad",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "desde_ejercicio": {
+          "name": "desde_ejercicio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "marco": {
+          "name": "marco",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "edicion": {
+          "name": "edicion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "marcos_empresa_id_empresas_id_fk": {
+          "name": "marcos_empresa_id_empresas_id_fk",
+          "tableFrom": "marcos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "marcos_pkey": {
+          "name": "marcos_pkey",
+          "columns": ["empresa_id", "desde_ejercicio"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "marcos_marco_valido": {
+          "name": "marcos_marco_valido",
+          "value": "\"contabilidad\".\"marcos\".\"marco\" in ('niif_pymes', 'base_fiscal')"
+        },
+        "marcos_edicion_valida": {
+          "name": "marcos_edicion_valida",
+          "value": "\"contabilidad\".\"marcos\".\"edicion\" is null or \"contabilidad\".\"marcos\".\"edicion\" in ('2015', '2025')"
+        },
+        "marcos_edicion_segun_marco": {
+          "name": "marcos_edicion_segun_marco",
+          "value": "(\"contabilidad\".\"marcos\".\"marco\" = 'niif_pymes') = (\"contabilidad\".\"marcos\".\"edicion\" is not null)"
+        },
+        "marcos_ejercicio_valido": {
+          "name": "marcos_ejercicio_valido",
+          "value": "\"contabilidad\".\"marcos\".\"desde_ejercicio\" between 2000 and 2200"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "contabilidad.partidas": {
+      "name": "partidas",
+      "schema": "contabilidad",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anio_de_numero": {
+          "name": "anio_de_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numero_de_diario": {
+          "name": "numero_de_diario",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'borrador'"
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_del_hecho": {
+          "name": "fecha_del_hecho",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ejercicio": {
+          "name": "ejercicio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mes": {
+          "name": "mes",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "glosa": {
+          "name": "glosa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "es_conciliatoria": {
+          "name": "es_conciliatoria",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "hecho_evento_id": {
+          "name": "hecho_evento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origen_modulo": {
+          "name": "origen_modulo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origen_documento_id": {
+          "name": "origen_documento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reversa_de_id": {
+          "name": "reversa_de_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "respaldo_archivo_id": {
+          "name": "respaldo_archivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referencia_de_respaldo": {
+          "name": "referencia_de_respaldo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enviada_por": {
+          "name": "enviada_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aprobada_por": {
+          "name": "aprobada_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aprobada_en": {
+          "name": "aprobada_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulada_en": {
+          "name": "anulada_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulada_por": {
+          "name": "anulada_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "partidas_numero_unico": {
+          "name": "partidas_numero_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "anio_de_numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"contabilidad\".\"partidas\".\"numero\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partidas_una_reversa_vigente": {
+          "name": "partidas_una_reversa_vigente",
+          "columns": [
+            {
+              "expression": "reversa_de_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"contabilidad\".\"partidas\".\"reversa_de_id\" is not null and \"contabilidad\".\"partidas\".\"estado\" <> 'anulada'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partidas_respaldo_unico": {
+          "name": "partidas_respaldo_unico",
+          "columns": [
+            {
+              "expression": "respaldo_archivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"contabilidad\".\"partidas\".\"respaldo_archivo_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partidas_numero_de_diario_unico": {
+          "name": "partidas_numero_de_diario_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ejercicio",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero_de_diario",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"contabilidad\".\"partidas\".\"numero_de_diario\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partidas_diario_idx": {
+          "name": "partidas_diario_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partidas_pendientes_idx": {
+          "name": "partidas_pendientes_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"contabilidad\".\"partidas\".\"estado\" in ('borrador', 'por_aprobar')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partidas_origen_idx": {
+          "name": "partidas_origen_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "origen_modulo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "origen_documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"contabilidad\".\"partidas\".\"origen_documento_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partidas_hecho_idx": {
+          "name": "partidas_hecho_idx",
+          "columns": [
+            {
+              "expression": "hecho_evento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partidas_reversa_de_idx": {
+          "name": "partidas_reversa_de_idx",
+          "columns": [
+            {
+              "expression": "reversa_de_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "partidas_empresa_id_empresas_id_fk": {
+          "name": "partidas_empresa_id_empresas_id_fk",
+          "tableFrom": "partidas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "partidas_periodo_fk": {
+          "name": "partidas_periodo_fk",
+          "tableFrom": "partidas",
+          "tableTo": "periodos",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["empresa_id", "ejercicio", "mes"],
+          "columnsTo": ["empresa_id", "ejercicio", "mes"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "partidas_hecho_fk": {
+          "name": "partidas_hecho_fk",
+          "tableFrom": "partidas",
+          "tableTo": "hechos",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["empresa_id", "hecho_evento_id"],
+          "columnsTo": ["empresa_id", "evento_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "partidas_reversa_de_fk": {
+          "name": "partidas_reversa_de_fk",
+          "tableFrom": "partidas",
+          "tableTo": "partidas",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["reversa_de_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "partidas_respaldo_fk": {
+          "name": "partidas_respaldo_fk",
+          "tableFrom": "partidas",
+          "tableTo": "archivos",
+          "schemaTo": "core",
+          "columnsFrom": ["respaldo_archivo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "partidas_id_empresa_unico": {
+          "name": "partidas_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": ["id", "empresa_id"]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "partidas_tipo_valido": {
+          "name": "partidas_tipo_valido",
+          "value": "\"contabilidad\".\"partidas\".\"tipo\" in ('diario', 'ajuste', 'reclasificacion', 'apertura', 'cierre', 'correccion', 'automatica')"
+        },
+        "partidas_estado_valido": {
+          "name": "partidas_estado_valido",
+          "value": "\"contabilidad\".\"partidas\".\"estado\" in ('borrador', 'por_aprobar', 'contabilizada', 'anulada')"
+        },
+        "partidas_numero_segun_estado": {
+          "name": "partidas_numero_segun_estado",
+          "value": "(\"contabilidad\".\"partidas\".\"numero\" is null) = (\"contabilidad\".\"partidas\".\"estado\" in ('borrador', 'por_aprobar'))"
+        },
+        "partidas_anio_con_numero": {
+          "name": "partidas_anio_con_numero",
+          "value": "(\"contabilidad\".\"partidas\".\"numero\" is null) = (\"contabilidad\".\"partidas\".\"anio_de_numero\" is null)"
+        },
+        "partidas_diario_solo_con_numero": {
+          "name": "partidas_diario_solo_con_numero",
+          "value": "\"contabilidad\".\"partidas\".\"numero_de_diario\" is null or \"contabilidad\".\"partidas\".\"numero\" is not null"
+        },
+        "partidas_diario_positivo": {
+          "name": "partidas_diario_positivo",
+          "value": "\"contabilidad\".\"partidas\".\"numero_de_diario\" is null or \"contabilidad\".\"partidas\".\"numero_de_diario\" > 0"
+        },
+        "partidas_ejercicio_de_la_fecha": {
+          "name": "partidas_ejercicio_de_la_fecha",
+          "value": "\"contabilidad\".\"partidas\".\"ejercicio\" = extract(year from \"contabilidad\".\"partidas\".\"fecha\")"
+        },
+        "partidas_mes_de_la_fecha": {
+          "name": "partidas_mes_de_la_fecha",
+          "value": "\"contabilidad\".\"partidas\".\"mes\" = extract(month from \"contabilidad\".\"partidas\".\"fecha\") or (\"contabilidad\".\"partidas\".\"mes\" = 13 and extract(month from \"contabilidad\".\"partidas\".\"fecha\") = 12 and extract(day from \"contabilidad\".\"partidas\".\"fecha\") = 31)"
+        },
+        "partidas_fecha_del_hecho": {
+          "name": "partidas_fecha_del_hecho",
+          "value": "\"contabilidad\".\"partidas\".\"fecha_del_hecho\" is null or \"contabilidad\".\"partidas\".\"fecha\" >= \"contabilidad\".\"partidas\".\"fecha_del_hecho\" or \"contabilidad\".\"partidas\".\"tipo\" = 'apertura'"
+        },
+        "partidas_glosa_larga": {
+          "name": "partidas_glosa_larga",
+          "value": "char_length(btrim(\"contabilidad\".\"partidas\".\"glosa\")) between 1 and 500"
+        },
+        "partidas_total_no_negativo": {
+          "name": "partidas_total_no_negativo",
+          "value": "\"contabilidad\".\"partidas\".\"total\" >= 0"
+        },
+        "partidas_automatica_con_hecho": {
+          "name": "partidas_automatica_con_hecho",
+          "value": "(\"contabilidad\".\"partidas\".\"tipo\" = 'automatica') = (\"contabilidad\".\"partidas\".\"hecho_evento_id\" is not null)"
+        },
+        "partidas_origen_completo": {
+          "name": "partidas_origen_completo",
+          "value": "(\"contabilidad\".\"partidas\".\"origen_modulo\" is null) = (\"contabilidad\".\"partidas\".\"origen_documento_id\" is null)"
+        },
+        "partidas_referencia_larga": {
+          "name": "partidas_referencia_larga",
+          "value": "\"contabilidad\".\"partidas\".\"referencia_de_respaldo\" is null or char_length(btrim(\"contabilidad\".\"partidas\".\"referencia_de_respaldo\")) between 1 and 150"
+        },
+        "partidas_anulacion_completa": {
+          "name": "partidas_anulacion_completa",
+          "value": "(\"contabilidad\".\"partidas\".\"estado\" = 'anulada') = (\"contabilidad\".\"partidas\".\"anulada_en\" is not null and \"contabilidad\".\"partidas\".\"anulada_por\" is not null and \"contabilidad\".\"partidas\".\"motivo_de_anulacion\" is not null)"
+        },
+        "partidas_motivo_de_anulacion_largo": {
+          "name": "partidas_motivo_de_anulacion_largo",
+          "value": "\"contabilidad\".\"partidas\".\"motivo_de_anulacion\" is null or char_length(btrim(\"contabilidad\".\"partidas\".\"motivo_de_anulacion\")) between 1 and 500"
+        },
+        "partidas_aprobacion_completa": {
+          "name": "partidas_aprobacion_completa",
+          "value": "(\"contabilidad\".\"partidas\".\"aprobada_por\" is null) = (\"contabilidad\".\"partidas\".\"aprobada_en\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "contabilidad.periodos": {
+      "name": "periodos",
+      "schema": "contabilidad",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ejercicio": {
+          "name": "ejercicio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mes": {
+          "name": "mes",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "desde": {
+          "name": "desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hasta": {
+          "name": "hasta",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'abierto'"
+        },
+        "cerrado_en": {
+          "name": "cerrado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cerrado_por": {
+          "name": "cerrado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_cierre": {
+          "name": "motivo_de_cierre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "veces_reabierto": {
+          "name": "veces_reabierto",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "definitivo_por": {
+          "name": "definitivo_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "impresion_id": {
+          "name": "impresion_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "periodos_empresa_id_empresas_id_fk": {
+          "name": "periodos_empresa_id_empresas_id_fk",
+          "tableFrom": "periodos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "periodos_pkey": {
+          "name": "periodos_pkey",
+          "columns": ["empresa_id", "ejercicio", "mes"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "periodos_mes_valido": {
+          "name": "periodos_mes_valido",
+          "value": "\"contabilidad\".\"periodos\".\"mes\" between 1 and 13"
+        },
+        "periodos_ejercicio_del_mes": {
+          "name": "periodos_ejercicio_del_mes",
+          "value": "extract(year from \"contabilidad\".\"periodos\".\"desde\") = \"contabilidad\".\"periodos\".\"ejercicio\""
+        },
+        "periodos_rango_valido": {
+          "name": "periodos_rango_valido",
+          "value": "\"contabilidad\".\"periodos\".\"desde\" <= \"contabilidad\".\"periodos\".\"hasta\""
+        },
+        "periodos_el_13_es_un_dia": {
+          "name": "periodos_el_13_es_un_dia",
+          "value": "\"contabilidad\".\"periodos\".\"mes\" <> 13 or (\"contabilidad\".\"periodos\".\"desde\" = \"contabilidad\".\"periodos\".\"hasta\" and extract(month from \"contabilidad\".\"periodos\".\"desde\") = 12 and extract(day from \"contabilidad\".\"periodos\".\"desde\") = 31)"
+        },
+        "periodos_estado_valido": {
+          "name": "periodos_estado_valido",
+          "value": "\"contabilidad\".\"periodos\".\"estado\" in ('abierto', 'cerrado', 'definitivo')"
+        },
+        "periodos_cierre_con_fecha": {
+          "name": "periodos_cierre_con_fecha",
+          "value": "(\"contabilidad\".\"periodos\".\"estado\" <> 'abierto') = (\"contabilidad\".\"periodos\".\"cerrado_en\" is not null)"
+        },
+        "periodos_motivo_de_cierre_largo": {
+          "name": "periodos_motivo_de_cierre_largo",
+          "value": "\"contabilidad\".\"periodos\".\"motivo_de_cierre\" is null or char_length(btrim(\"contabilidad\".\"periodos\".\"motivo_de_cierre\")) between 1 and 500"
+        },
+        "periodos_definitivo_por_valido": {
+          "name": "periodos_definitivo_por_valido",
+          "value": "\"contabilidad\".\"periodos\".\"definitivo_por\" is null or \"contabilidad\".\"periodos\".\"definitivo_por\" in ('impresion', 'cierre_de_ejercicio')"
+        },
+        "periodos_definitivo_con_motivo": {
+          "name": "periodos_definitivo_con_motivo",
+          "value": "(\"contabilidad\".\"periodos\".\"estado\" = 'definitivo') = (\"contabilidad\".\"periodos\".\"definitivo_por\" is not null)"
+        },
+        "periodos_impresion_si_definitivo_por_impresion": {
+          "name": "periodos_impresion_si_definitivo_por_impresion",
+          "value": "\"contabilidad\".\"periodos\".\"definitivo_por\" is distinct from 'impresion' or \"contabilidad\".\"periodos\".\"impresion_id\" is not null"
+        },
+        "periodos_impresion_solo_si_definitivo": {
+          "name": "periodos_impresion_solo_si_definitivo",
+          "value": "\"contabilidad\".\"periodos\".\"impresion_id\" is null or \"contabilidad\".\"periodos\".\"estado\" = 'definitivo'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "contabilidad.saldos_de_periodo": {
+      "name": "saldos_de_periodo",
+      "schema": "contabilidad",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ejercicio": {
+          "name": "ejercicio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mes": {
+          "name": "mes",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "debe": {
+          "name": "debe",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "haber": {
+          "name": "haber",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "saldos_de_periodo_cuenta_idx": {
+          "name": "saldos_de_periodo_cuenta_idx",
+          "columns": [
+            {
+              "expression": "cuenta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "saldos_de_periodo_empresa_id_empresas_id_fk": {
+          "name": "saldos_de_periodo_empresa_id_empresas_id_fk",
+          "tableFrom": "saldos_de_periodo",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "saldos_de_periodo_periodo_fk": {
+          "name": "saldos_de_periodo_periodo_fk",
+          "tableFrom": "saldos_de_periodo",
+          "tableTo": "periodos",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["empresa_id", "ejercicio", "mes"],
+          "columnsTo": ["empresa_id", "ejercicio", "mes"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "saldos_de_periodo_cuenta_fk": {
+          "name": "saldos_de_periodo_cuenta_fk",
+          "tableFrom": "saldos_de_periodo",
+          "tableTo": "cuentas",
+          "schemaTo": "contabilidad",
+          "columnsFrom": ["cuenta_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "saldos_de_periodo_pkey": {
+          "name": "saldos_de_periodo_pkey",
+          "columns": ["empresa_id", "ejercicio", "mes", "cuenta_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["arrancar_app"],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "saldos_de_periodo_montos_validos": {
+          "name": "saldos_de_periodo_montos_validos",
+          "value": "\"contabilidad\".\"saldos_de_periodo\".\"debe\" >= 0 and \"contabilidad\".\"saldos_de_periodo\".\"haber\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "contabilidad": "contabilidad"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
