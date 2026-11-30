@@ -5374,3 +5374,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   La misma migración `0006` suma `forma_de_renta` (obligatoria, con relleno desde el contrato) y `porcentaje_de_cosecha` a
   `cuotas_de_renta`; `CuotaDeRenta.desdeElCalendario` los toma y la lista de rentas, el calendario de la ficha, el reporte del calendario y su Excel
   los leen de la cuota, no del contrato de hoy. El mensaje C-7 (cuotas en porcentaje de la cosecha) debe contarlas por `forma_de_renta` de la cuota.
+
+- **2026-11-24 — Parcelas PA-2c: pestaña Usos de la ficha (cliente).** Pestaña «Usos» entre Mediciones e Inmuebles: línea de
+  tiempo del período más reciente al más antiguo (punto verde y «Vigente» en el abierto; avisos del INAB que manda el servidor
+  en cada período), «Cambiar uso» (uso por lista ordenada por nombre con «Otro» al final y su detalle obligatorio, desde hoy,
+  «Hasta» solo para períodos del pasado, licencia del INAB, observaciones) que antes de guardar dice cuál uso vigente se cerrará
+  y qué día, «Cerrar» o «Corregir cierre» (ventana de último día), «Quitar» con confirmación que explica que es solo para
+  corregir errores, e importar usos históricos (`parcelas.usos.importar`; sin exportar). Los avisos del servidor al abrir salen
+  también como mensaje. Acciones con `v-permiso`; el servidor decide los traslapes. Pruebas de la lógica pura (víspera, línea de
+  tiempo, resumen, avisos, detalles). **Pendiente:** el primer uso en el formulario de crear parcela, el filtro de la lista por
+  uso vigente y el uso vigente en la tarjeta (unidad), que dependen de lo que PA-1c/PA-QA decidan.

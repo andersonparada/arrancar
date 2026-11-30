@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pestanaTrasLaTecla } from './navegacion-por-pestanas';
 
-const claves = ['datos', 'mediciones', 'inmuebles'] as const;
+const claves = ['datos', 'mediciones', 'usos', 'inmuebles'] as const;
 
 describe('teclado en las pestañas de la ficha', () => {
   it('las flechas pasan a la vecina y dan la vuelta', () => {

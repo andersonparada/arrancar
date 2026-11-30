@@ -3,14 +3,16 @@ import { useRouter } from 'vue-router';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiParcelas, type FichaDeParcela, type NodoDeParcela, type Parcela } from '../../servicios/parcelas.api';
 import { usarMedicionesDeParcela } from '../mediciones/usar-mediciones-de-parcela';
+import { usarUsosDeParcela } from '../usos/usar-usos-de-parcela';
 import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superficie';
 import { sumasDeSubparcelas } from './arbol-de-parcelas';
 import { usarBajaDeParcela } from './usar-baja-de-parcela';
 
-/** Las pestañas de la ficha: los datos, las mediciones y los inmuebles que abarca. */
+/** Las pestañas de la ficha: los datos, las mediciones, los usos y los inmuebles que abarca. */
 export const PESTANAS_DE_PARCELA = [
   { clave: 'datos', texto: 'Datos' },
   { clave: 'mediciones', texto: 'Mediciones' },
+  { clave: 'usos', texto: 'Usos' },
   { clave: 'inmuebles', texto: 'Inmuebles' },
 ] as const;
 export type PestanaDeParcela = (typeof PESTANAS_DE_PARCELA)[number]['clave'];
@@ -63,6 +65,7 @@ export function usarFichaDeParcela(parcelaId: string) {
     pestana: ref<PestanaDeParcela>('datos'),
     ...usarNavegacionDeLaFicha(parcelaId, () => datos.registro.value?.localidadId),
     mediciones: usarMedicionesDeParcela(parcelaId, datos.recargar),
+    usos: usarUsosDeParcela(parcelaId, datos.recargar),
     ...usarBajaDeParcela(datos.registro, datos.recargar),
   };
 }
