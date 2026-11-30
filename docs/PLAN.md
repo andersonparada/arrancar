@@ -6166,3 +6166,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   migraciones). Sin migraciones: el sello y la nota viven en `core/impresion`. LV-8 descartado; LV-7 sin programar hasta el primer
   cliente agropecuario. Diseño `diseno-cuentas-por-cobrar-y-ventas.md` con las dos respuestas. Pendiente: la pantalla (LV-5c) debe
   ocultar «Emitir» cuando `auxiliar` y ofrecer «Bajar PDF auxiliar».
+
+- **2026-11-29 — LV-5r (hallazgo de revisión): el libro de compras informa que es auxiliar.** `LibroDto` de compras gana `auxiliar`
+  y `nota` (desde `armado.auxiliar`, igual que ventas) y el borrador del pequeño contribuyente se baja como
+  `libro-de-compras-AAAA-MM-auxiliar.pdf`. Pruebas de API en `libro-de-compras-libro-auxiliar`. Pendiente: la pantalla de compras
+  (`SalidasDelLibro.vue`) debe ocultar «Emitir» y «Corregir último folio» cuando `auxiliar` y ofrecer «Bajar PDF auxiliar».

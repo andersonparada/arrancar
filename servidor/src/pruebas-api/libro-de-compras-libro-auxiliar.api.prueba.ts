@@ -47,6 +47,7 @@ describe('libro de compras auxiliar del pequeño contribuyente', () => {
     expect(emision.estado).toBe(422);
     expect(emision.cuerpo.error.codigo).toBe('libro_auxiliar_sin_folios');
     expect(pdf.estado).toBe(200);
+    expect(pdf.cabeceras['content-disposition']).toContain('-auxiliar.pdf');
     expect((pdf.cuerpo as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
     const folios = await consultar<{ ultimo_folio: number }>(
       'select ultimo_folio from libro_de_compras.foliacion_del_libro where empresa_id = $1',
@@ -55,9 +56,21 @@ describe('libro de compras auxiliar del pequeño contribuyente', () => {
     expect(folios).toEqual([]);
   });
 
+  it('el libro informa que es auxiliar y su nota para que la pantalla no ofrezca emitir', async () => {
+    const libro = await pequeno.cuenta.propietario.get(`${RUTA}?periodo=${PERIODO}`);
+
+    expect(libro.estado).toBe(200);
+    expect(libro.cuerpo.auxiliar).toBe(true);
+    expect(libro.cuerpo.nota).toBe('Su libro habilitado es uno solo de compras y ventas.');
+  });
+
   it('el régimen general sigue con su foliación: el borrador no se ve afectado', async () => {
     const pdf = await general.cuenta.propietario.get(`${RUTA}/pdf?periodo=${PERIODO}`);
 
     expect(pdf.estado).toBe(200);
+    expect(pdf.cabeceras['content-disposition']).toContain('-borrador.pdf');
+    const libro = await general.cuenta.propietario.get(`${RUTA}?periodo=${PERIODO}`);
+    expect(libro.cuerpo.auxiliar).toBe(false);
+    expect(libro.cuerpo.nota).toBeNull();
   });
 });
