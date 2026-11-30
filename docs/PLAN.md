@@ -6497,3 +6497,40 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `requiereModulo`: «Por recibir» y «Autorizaciones del libro» salen del menú y su ruta lleva a «sin permiso». El artículo no
   muestra ni pide el concepto de gasto (formulario, tarjeta y ficha). La salida por consumo nace con destino `consumo_interno`,
   sin concepto y con un texto que explica el destino; con el libro activo sigue el gasto con su concepto.
+- **2026-11-30 — VCJ-2 (Ventas y cobros, servidor): cajas con alcance, caja directa y turnos.** Cajas (`/api/cuentas-por-cobrar/cajas`):
+  alta, lectura, edición, inactivar y reactivar, eliminar y Excel, con alcance por `accesos_a_cajas` (la ventana de accesos copia
+  la de Inventarios: `cajas.asignar`, con auditoría de cada `asignar` y `quitar`). La caja directa la ven todos y es intocable
+  (`caja_directa_intocable`: ni se edita, ni se inactiva, ni se elimina; no abre turnos, `caja_sin_turnos`). Una caja con turno
+  abierto no se inactiva: la fila se bloquea con `for update` al cambiarla y con `for share` al abrir turno, para que no se crucen.
+  Turnos (`/api/cuentas-por-cobrar/turnos`): abrir, listar y obtener; el correlativo es `cuentas-por-cobrar.turnos` (con el reinicio
+  anual de la empresa), la fecha de operación sale del reloj de la empresa y el fondo viaja en centavos enteros. Abrir a nombre de
+  otra persona exige que ella use la caja y que haya aceptado (`aceptar_turno`): la aceptación se gasta con un solo `update`
+  condicionado a caja, personas, hash y vigencia. El hash es sha-256 de `aceptar_turno|caja|responsable|centavos del fondo`.
+  Pruebas de RLS con dos cajeros (cada uno ve su caja y la directa; el turno ajeno responde 404; quitar el acceso lo oculta) y de
+  carrera (tres aperturas a la vez en una caja: una sola gana). **Quedan para otros pasos:** cerrar y reabrir turno, con arqueo
+  (VCJ-5); crear la aceptación con credencial (VCJ-3b: debe usar el hash de arriba); el aviso `usuario_sin_bodega_de_la_caja` al
+  asignar (VCJ-4); y las pantallas (VCJ-2c).
+- **2026-11-30 — VCJ-3b (Ventas y cobros, servidor): credencial de una segunda persona y autorizaciones de caja.** A-13 en el core:
+  `VerificarCredencial` (`core/identidad`, exportado como `verificadorDeCredencial`) comprueba usuario y contraseña de otra persona
+  **sin abrir sesión**, con la misma respuesta (`credencial_incorrecta`) sea cual sea el dato que falle (también si está inactiva o es de
+  soporte). Límite de intentos por usuario y caja: 5 fallos en 10 minutos (429 `demasiados_intentos_de_credencial` con `Retry-After`),
+  en la memoria del proceso (`LimiteDeIntentosEnMemoria`; un reinicio lo borra). En Ventas y cobros: `POST /api/cuentas-por-cobrar/autorizaciones`
+  (sesión, empresa y módulo; no pide permiso a quien pide: la caja la limita la RLS y el permiso lo debe tener quien autoriza; 20
+  solicitudes por minuto por usuario). Guarda una fila de `autorizaciones_de_caja` de un solo uso, ligada a acción, operación (hash) y monto,
+  que vence a los 2 minutos medidos por la base. Cada acción exige a quien autoriza su permiso (`REGLAS_DE_ACCION`; `retrofechar_a_anio_cerrado`,
+  SEG-NC3, exige `ventas.retrofechar`) y usar la caja (en la directa basta trabajar en la empresa). `aceptar_turno` calcula el hash en el
+  servidor con `hashDeAceptacionDeTurno`, así que ya se puede abrir un turno a nombre de otra persona de punta a punta. Autoaprobación:
+  solo si no hay otra persona activa con el permiso y la caja (VJ-P12), nunca en `aceptar_turno` ni `devolver_saldo_directo`, y se bloquea
+  30 días si en ese plazo se quitó el acceso a otra persona que aún tiene el permiso (VU-P8, leído de la auditoría de accesos a cajas).
+  Cada intento queda en `core.auditoria` (`cuentas-por-cobrar.autorizaciones`, `autorizar`), concedido o rechazado, sin contraseñas.
+  `AutorizacionesDeCaja.consumir` (un `update` condicionado a acción, caja, solicitante, hash y monto) queda listo para VCJ-4.
+  Sin migraciones. **Quedan:** `aceptar_devolucion` (no se ofrece: el diseño no dice su permiso); que la anulación de un turno cerrado
+  exija `anular-turno-cerrado` en quien autoriza (VCJ-4); el límite de intentos en la base si algún día hay varios procesos; y la pantalla
+  de autorización del Mostrador (VCJ-4c).
+- **2026-11-30 · VCJ-3b, correcciones de la revisión de seguridad.** La credencial de la segunda persona (`VerificarCredencial`)
+  ahora recibe quién pide y si el usuario trabaja en la empresa: quien no es de la empresa responde `credencial_incorrecta` y cuenta
+  como fallo (sin pistas de contraseñas de otras cuentas). Además del límite por caja y usuario (5 en 10 minutos) hay un límite
+  global por usuario y otro por solicitante (20 por hora cada uno). El intento se reserva antes de verificar (`LimiteDeIntentos.reservar`,
+  síncrono por dentro) y se devuelve al acertar, así una ráfaga no se salta el límite. El bloqueo de 30 días de VU-P8 cuenta también,
+  según la auditoría, inactivar al usuario, sacarlo de la empresa, quitarle el rol o el permiso y quitar el permiso a un rol (sin saber
+  a quién: bloquea, por seguridad), aunque ya no esté activo ni tenga el permiso, también en la caja directa. Sin migraciones.
