@@ -1,6 +1,6 @@
 # Dónde quedamos
 
-Última sesión: **2026-11-23**. Este archivo se reescribe al final de cada paso.
+Última sesión: **2026-11-30**. Este archivo se reescribe al final de cada paso.
 
 Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de su
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
@@ -59,6 +59,26 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   agrega PLN. Sin consulta a la SAT.
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
+
+**Cierre del 2026-11-30 (noche). El usuario pidió terminar por hoy; retomar aquí.**
+- **`main` (`d5603ccb`, con push y migraciones):** Contabilidad CT-7 y CT-7c (cierre mensual), CT-8 y CT-8c (reportes), CT-9 y CT-9c
+  (estados financieros y marco por ejercicio, con el dictamen del contador sobre la NIIF 2015/2025 y los resultados de la apertura),
+  CT-10 y CT-10c (impresión de libros con folios); VCJ-0b y VCJ-0c (Inventarios sin Libro de compras); AB-4 (aprobaciones en CP y Caja
+  chica: quien autorizó no paga); avisos de Parcelas de la QA; pruebas de QA de Bancos, CP, Parcelas y Libro de ventas. Suite:
+  servidor 12279, cliente 3603, generador 46. Las pruebas de impresión y del Mayor por período fijan el reloj en enero de 2027
+  (cierran hasta el 13 de 2026). Avance: unos **194 de 287 pasos (68 %)**.
+- **Ventas y cobros (`wf_62f86a4e-724`), sin unir:** todos los pasos del flujo terminaron; 7 con veredicto «unir» limpio y 7 con
+  hallazgos medios o altos abiertos (VYC-F, VCJ-1, VCJ-4c, VCJ-5c, CXC-3, CXC-3c). Ramas, hallazgos y pendientes en
+  `docs/modulos/pendientes-ventas-y-cobros-2026-11-30.md`. **Mañana:** lanzar las correcciones (Sonnet) con revisión de Opus, unir la
+  última rama de cada carril a integración, suite completa y `main`.
+- **Pregunta para el usuario (VYC-F):** a los usuarios que nunca cambiaron la contraseña que les puso el administrador, ¿se les
+  deja autorizar como «segunda persona»? (recomendado: no, hasta que la cambien ellos mismos). También confirmar
+  `requiere_ver_todas_las_cajas` para apagar caja o existencias, y qué pasa con un segundo conteo periódico el mismo día.
+- **Cheques de apertura anulados (CP):** rama `worktree-wf_96181711-7f8-18` con los textos cotejados por el contador; falta que el
+  usuario confirme P-C (mostrar los plazos de prescripción de 5 y 2 años) y P-D (ofrecer «Prescrito») antes de unir.
+- **Hallazgos bajos sin corregir:** CT-10 repite a mano el máximo de 120 caracteres por celda del PDF (`texto-en-filas.ts`);
+  Parcelas no avisa el uso de una madre con `hasta` futuro ni la superficie de nietas sin medición intermedia; AB-4 pide concepto
+  al ligar una nota de débito automático ya existente.
 
 **Unido a `main` el 2026-11-30 (madrugada), dos bloques, suite verde (servidor 11360, cliente 3390, generador 46):** Inventarios
 INV-6c a INV-14 con INV-13/13c y la QA corregida; Parcelas PA-2 a PA-5 con pantallas; Activos fijos AF-10, AFI-7, AF-10c, AF-9c; Libro de
