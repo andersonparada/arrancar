@@ -17,6 +17,8 @@ export interface EncabezadoDeReporte {
 export interface ReporteDeSuperficieDto extends EncabezadoDeReporte {
   fecha: string;
   filas: FilaDeSuperficie[];
+  /** Lo que el lector debe saber para no malinterpretar las cifras (madres medidas con subparcelas sin medición). */
+  notas: string[];
 }
 
 /** Un período de uso de una parcela, con su parcela y su localidad. */

@@ -55,6 +55,16 @@ const imprimir = (): void => window.print();
         Solo las localidades asignadas: el reporte no incluye las demás.
       </p>
 
+      <p
+        v-for="nota in reporte.notas.value"
+        :key="nota"
+        class="flex items-start gap-2 rounded-xl bg-trigo-50 px-3 py-2 text-sm text-tierra-800 ring-1 ring-trigo-200 dark:bg-tierra-800 dark:text-tierra-100 dark:ring-tierra-700"
+        role="note"
+      >
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {{ nota }}
+      </p>
+
       <p v-if="cargando && !vista" class="text-sm text-tierra-500" role="status">Cargando…</p>
       <EstadoVacio
         v-else-if="vista && !vista.tabla.filas.length"

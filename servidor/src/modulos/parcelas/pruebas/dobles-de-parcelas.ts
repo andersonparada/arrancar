@@ -16,6 +16,7 @@ import type {
   SuperficieVigente,
 } from '../aplicacion/puertos/mediciones.js';
 import type { LigasDeInmuebles, RepositorioParcelas } from '../aplicacion/puertos/repositorio-parcelas.js';
+import type { InmuebleConPorciones } from '../dominio/avisos-de-porciones.js';
 import type { Medicion, MedicionId } from '../dominio/medicion.js';
 import type { Parcela, ParcelaId } from '../dominio/parcela.js';
 import { avisosDelPunto } from '../dominio/reglas-de-parcela.js';
@@ -177,6 +178,10 @@ export class LigasEnMemoria implements LigasDeInmuebles {
 
   async listar(parcelaId: string): Promise<InmuebleDeParcelaDto[]> {
     return (this.porParcela.get(parcelaId) ?? []).map((liga) => ({ ...liga, inmuebleNombre: liga.inmuebleId }));
+  }
+
+  async porcionesPorInmueble(): Promise<InmuebleConPorciones[]> {
+    return [];
   }
 
   async nombresPorParcela(): Promise<Map<string, string[]>> {

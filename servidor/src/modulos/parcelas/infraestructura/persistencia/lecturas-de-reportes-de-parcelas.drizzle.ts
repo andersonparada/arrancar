@@ -68,6 +68,24 @@ export class LecturasDeReportesDeParcelasDrizzle implements LecturasDeReportesDe
     }));
   }
 
+  async madresConHijasSinMedicion({ fecha, localidadId }: FiltroDeSuperficieLeido): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ codigo: string }>(sql`
+      select p.codigo
+        from parcelas.parcelas p
+       where p.activo
+         and exists (select 1 from parcelas.mediciones m where m.parcela_id = p.id and m.estado = 'vigente'
+                        and m.vigente_desde <= ${fecha}::date)
+         and exists (
+           select 1 from parcelas.parcelas h
+            where h.parcela_madre_id = p.id and h.activo
+              and not exists (select 1 from parcelas.parcelas n where n.parcela_madre_id = h.id and n.activo)
+              and not exists (select 1 from parcelas.mediciones mh where mh.parcela_id = h.id
+                                and mh.estado = 'vigente' and mh.vigente_desde <= ${fecha}::date))
+         and (${localidadId ?? null}::uuid is null or p.localidad_id = ${localidadId ?? null}::uuid)
+       order by p.codigo`);
+    return rows.map(({ codigo }) => codigo);
+  }
+
   async historialDeUsos(filtro: FiltroDeHistorialLeido): Promise<FilaDeHistorialDeUsoDto[]> {
     const { desde = null, hasta = null, localidadId = null, uso = null } = filtro;
     const { rows } = await transaccionEnCurso().execute<FilaDeUso>(sql`

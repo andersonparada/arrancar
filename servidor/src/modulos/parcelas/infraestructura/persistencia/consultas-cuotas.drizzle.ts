@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, isNotNull, isNull, lt, lte, max, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, isNotNull, isNull, lt, lte, max, ne, notInArray, or, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
@@ -15,6 +15,7 @@ function condicionesDe(filtros: FiltrosDeCuotas) {
     filtros.lado ? eq(contratos.lado, filtros.lado) : undefined,
     filtros.estado ? eq(cuotasDeRenta.estado, filtros.estado) : undefined,
     filtros.venceAntesDe ? lte(cuotasDeRenta.vencimiento, filtros.venceAntesDe) : undefined,
+    filtros.sinContratosAnulados ? ne(contratos.estado, 'anulado') : undefined,
   ];
 }
 

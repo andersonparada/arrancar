@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { notasDeSuperficie } from '../../../dominio/avisos-de-porciones.js';
 import { agruparSuperficie } from '../../../dominio/superficie-por-localidad-y-uso.js';
 import type { ReporteDeSuperficieDto } from '../../dto/reportes.dto.js';
 import { fechaOHoy, type DependenciasDeReportes } from './dependencias-de-reportes.js';
@@ -26,6 +27,7 @@ export class ReporteDeSuperficie {
         soloLocalidadesAsignadas: await lecturasDeParcelas.alcanceLimitado(),
         fecha,
         filas: agruparSuperficie(hojas, await configuracion.factores(operador)),
+        notas: notasDeSuperficie(await lecturasDeParcelas.madresConHijasSinMedicion({ ...filtro, fecha })),
       };
     });
   }

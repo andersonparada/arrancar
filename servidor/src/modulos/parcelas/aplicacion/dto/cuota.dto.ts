@@ -43,6 +43,8 @@ export interface FiltrosDeCuotas {
   estado?: EstadoDeCuota;
   /** Las que vencen a más tardar ese día (con `estado: pendiente`, las vencidas o por vencer). */
   venceAntesDe?: string;
+  /** Deja fuera las cuotas de contratos anulados (que se omiten sin que haya renta que cobrar o pagar). */
+  sinContratosAnulados?: boolean;
 }
 
 export interface SolicitudDeMarcaDeCuota {

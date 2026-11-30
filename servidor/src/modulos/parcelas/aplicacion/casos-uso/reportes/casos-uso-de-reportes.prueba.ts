@@ -149,6 +149,18 @@ describe('reporte del calendario de rentas', () => {
     ]);
   });
 
+  it('pide las cuotas sin las de los contratos anulados', async () => {
+    const pedidos: unknown[] = [];
+    const dependencias = {
+      ...armar({}),
+      consultasDeCuotas: { listar: async (filtros: unknown) => (pedidos.push(filtros), []) } as never,
+    };
+
+    await new ReporteDeCalendarioDeRentas(dependencias).ejecutar(operador, {});
+
+    expect(pedidos).toMatchObject([{ sinContratosAnulados: true }]);
+  });
+
   it('rechaza un intervalo invertido, en los dos reportes que lo piden', async () => {
     const dependencias = armar({});
     const invertido = { desde: '2026-02-01', hasta: '2026-01-01' };

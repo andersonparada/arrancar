@@ -75,13 +75,14 @@ function usarVista<C extends ClaveDeReporte>(
   const localidades = usarLocalidades();
   const vista = computed(() => (datos.value ? armarVista(clave, datos.value, FORMATOS) : null));
   const soloAsignadas = computed(() => datos.value?.soloLocalidadesAsignadas ?? false);
+  const notas = computed(() => datos.value?.notas ?? []);
   const lineasImpresas = computed(() =>
     lineasDeFiltros(DEFINICIONES_DE_REPORTES[clave].campos, filtros, {
       localidades: localidades.value,
       fecha: formatearFecha,
     }),
   );
-  return { localidades, vista, soloAsignadas, lineasImpresas };
+  return { localidades, vista, soloAsignadas, notas, lineasImpresas };
 }
 
 /** Un reporte de Parcelas con sus filtros, su vista lista para dibujar, su impresión y su Excel. */

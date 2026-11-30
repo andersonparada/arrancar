@@ -3,6 +3,8 @@
 /** Todo reporte avisa si el operador solo ve las localidades que se le asignaron. */
 export interface EncabezadoDeReporte {
   soloLocalidadesAsignadas: boolean;
+  /** Lo que hay que saber para leer bien las cifras (el reporte de superficie las trae). */
+  notas?: string[];
 }
 
 export interface FilaDeSuperficie {
