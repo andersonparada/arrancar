@@ -72,7 +72,10 @@ describe('Balance de comprobación', () => {
 
     expect(fila(balance, '2.1').saldoInicial).toEqual({ deudor: '900.00', acreedor: '0.00' });
     expect(balance.cuadra).toBe(true);
+    expect(balance.totales.saldoInicial.deudor).not.toBe('0.00');
     expect(balance.totales.saldoInicial.deudor).toBe(balance.totales.saldoInicial.acreedor);
+    expect(balance.totales.saldoFinal.deudor).not.toBe('0.00');
+    expect(balance.totales.saldoFinal.deudor).toBe(balance.totales.saldoFinal.acreedor);
   });
 
   it('pide la fecha de corte', async () => {

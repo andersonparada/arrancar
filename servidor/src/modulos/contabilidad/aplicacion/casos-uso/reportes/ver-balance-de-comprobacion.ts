@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import {
   armarBalanceDeComprobacion,
   type BalanceDeComprobacion,
+  type ColumnasEnCentavos,
   type FilaDelBalance,
 } from '../../../dominio/reportes/balance-de-comprobacion.js';
 import { exigirRangoValido } from '../../../dominio/reportes/errores-de-reportes.js';
@@ -32,16 +33,21 @@ const filaDto = ({ cuenta, inicialCentavos, debeCentavos, haberCentavos, finalCe
     saldoFinal: saldoEnColumnas(finalCentavos),
   }) satisfies FilaDelBalanceDto;
 
+const columnasADto = ({ deudorCentavos, acreedorCentavos }: ColumnasEnCentavos) => ({
+  deudor: deCentavos(deudorCentavos),
+  acreedor: deCentavos(acreedorCentavos),
+});
+
 function aDto(balance: BalanceDeComprobacion, rango: { desde: string; hasta: string }): BalanceDeComprobacionDto {
   const { totales } = balance;
   return {
     ...rango,
     filas: balance.filas.map(filaDto),
     totales: {
-      saldoInicial: saldoEnColumnas(totales.inicialCentavos),
+      saldoInicial: columnasADto(totales.saldoInicialEnColumnas),
       debe: deCentavos(totales.debeCentavos),
       haber: deCentavos(totales.haberCentavos),
-      saldoFinal: saldoEnColumnas(totales.finalCentavos),
+      saldoFinal: columnasADto(totales.saldoFinalEnColumnas),
     },
     cuadra: balance.cuadra,
   };

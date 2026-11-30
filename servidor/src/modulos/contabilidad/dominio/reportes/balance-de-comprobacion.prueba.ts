@@ -53,6 +53,8 @@ describe('armarBalanceDeComprobacion', () => {
       debeCentavos: 25000,
       haberCentavos: 25000,
       finalCentavos: 0,
+      saldoInicialEnColumnas: { deudorCentavos: 50000, acreedorCentavos: 50000 },
+      saldoFinalEnColumnas: { deudorCentavos: 70000, acreedorCentavos: 70000 },
     });
     expect(balance.cuadra).toBe(true);
   });

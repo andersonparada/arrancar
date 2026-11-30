@@ -1,3 +1,5 @@
+import { columnasDeSaldo } from './saldo-corrido.js';
+
 /** Una cuenta del plan, con lo necesario para subir los saldos de las de detalle a sus cuentas padre. */
 export interface CuentaDelBalance {
   id: string;
@@ -24,11 +26,21 @@ export interface FilaDelBalance {
   finalCentavos: number;
 }
 
+/** Las dos columnas de saldo sumadas, cada una por separado. */
+export interface ColumnasEnCentavos {
+  deudorCentavos: number;
+  acreedorCentavos: number;
+}
+
 export interface TotalesDelBalance {
   inicialCentavos: number;
   debeCentavos: number;
   haberCentavos: number;
   finalCentavos: number;
+  /** Suma de la columna deudora y de la acreedora de los saldos iniciales de las cuentas de detalle. */
+  saldoInicialEnColumnas: ColumnasEnCentavos;
+  /** Ídem con los saldos finales. */
+  saldoFinalEnColumnas: ColumnasEnCentavos;
 }
 
 export interface BalanceDeComprobacion {
@@ -68,6 +80,19 @@ function acumularHaciaArriba(
   return acumulado;
 }
 
+function sumarColumnas(saldos: readonly number[]): ColumnasEnCentavos {
+  return saldos.reduce<ColumnasEnCentavos>(
+    (total, saldo) => {
+      const { deudorCentavos, acreedorCentavos } = columnasDeSaldo(saldo);
+      return {
+        deudorCentavos: total.deudorCentavos + deudorCentavos,
+        acreedorCentavos: total.acreedorCentavos + acreedorCentavos,
+      };
+    },
+    { deudorCentavos: 0, acreedorCentavos: 0 },
+  );
+}
+
 function totalesDe(movimientos: readonly MovimientoDeCuenta[]): TotalesDelBalance {
   const suma = (campo: 'inicialCentavos' | 'debeCentavos' | 'haberCentavos') =>
     movimientos.reduce((total, movimiento) => total + movimiento[campo], 0);
@@ -76,6 +101,8 @@ function totalesDe(movimientos: readonly MovimientoDeCuenta[]): TotalesDelBalanc
     debeCentavos: suma('debeCentavos'),
     haberCentavos: suma('haberCentavos'),
     finalCentavos: suma('inicialCentavos') + suma('debeCentavos') - suma('haberCentavos'),
+    saldoInicialEnColumnas: sumarColumnas(movimientos.map((m) => m.inicialCentavos)),
+    saldoFinalEnColumnas: sumarColumnas(movimientos.map((m) => m.inicialCentavos + m.debeCentavos - m.haberCentavos)),
   };
 }
 

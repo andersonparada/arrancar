@@ -1167,8 +1167,8 @@ para los siete reportes (el permiso `reportes.exportar` llega con la exportació
 - **Balance de comprobación** (`balance-de-comprobacion`: `hasta` = corte, `desde` opcional = 1 de enero del ejercicio del corte, `nivel`):
   saldo inicial, Debe, Haber y saldo final en columnas deudor/acreedor; las cuentas de arriba suman a sus hijas; los totales y el
   `cuadra` salen de las cuentas de detalle.
-- **Saldo inicial** (Mayor, Balance y auxiliar): las cuentas de **balance** arrastran todo lo anterior al `desde`; las de **resultados**,
-  solo lo de su ejercicio (lo de años anteriores se cerró contra el patrimonio).
+- **Saldo inicial** (Mayor, Balance y auxiliar): todas las cuentas arrastran todo lo anterior al `desde`; las de **resultados**
+  quedan en cero si su ejercicio ya se cerró (contra el patrimonio) y conservan su saldo mientras no se cierre (el cierre anual aún no se programa).
 - **Auxiliar por tercero** (`auxiliar-por-tercero`: `cuentaId`, rango, `terceroId` opcional): por tercero, saldo anterior, movimientos con
   saldo corrido y saldo final; solo cuentan las líneas con tercero.
 - **Hechos sin partida** (`hechos-sin-partida`): primero los hechos `pendiente` o `con_error` y luego los eventos contables del registro

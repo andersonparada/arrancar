@@ -40,7 +40,7 @@ function mayorDeCuenta(datos: {
 
 /**
  * El Libro Mayor: por cuenta de detalle, el saldo anterior, los movimientos del rango con su saldo corrido y el saldo
- * final. Las cuentas de balance arrastran el saldo de los años anteriores; las de resultados, solo el del ejercicio.
+ * final. Todas las cuentas arrastran el saldo anterior al `desde`; las de resultados quedan en cero solo si su ejercicio ya se cerró.
  * Se pagina por cuenta; pedir una cuenta de arriba trae las de detalle que cuelgan de ella (`reportes.ver`).
  */
 export class VerMayor {

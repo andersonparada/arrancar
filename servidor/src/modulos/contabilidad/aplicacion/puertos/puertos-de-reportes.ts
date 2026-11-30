@@ -38,8 +38,8 @@ export interface ConsultasDeSaldos {
   /** Todas las cuentas de la empresa, en orden de código. */
   cuentas(): Promise<CuentaDelBalance[]>;
   /**
-   * Por cuenta: el saldo inicial al `desde` (las de balance arrastran todo lo anterior; las de resultados, solo el
-   * del ejercicio de `desde`) y el Debe y el Haber del rango.
+   * Por cuenta: el saldo inicial al `desde` (todas arrastran todo lo anterior al `desde`; las de resultados quedan
+   * en cero solo si su ejercicio ya se cerró, hasta entonces conservan el saldo) y el Debe y el Haber del rango.
    */
   movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[] }): Promise<MovimientoDeCuenta[]>;
   /** Las líneas del rango de esas cuentas, en orden de cuenta, fecha (apertura primero) y número; pide una más que el tope. */
