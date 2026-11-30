@@ -5397,3 +5397,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `terceros.ver`. **Pendiente:** el calendario de cuotas en la ficha (PA-4c), el documento adjunto (PA-AR), el aviso «arrendada sin
   contrato» y el de contratos vigentes al inactivar la parcela (el servidor aún no los manda), el aviso suave de PA-22 (sin
   responder) y la pestaña de Usos (PA-2c, otro paso).
+
+- **2026-11-24 · Parcelas PA-4c (cliente: Rentas).** Pantalla **Rentas** (operación, sin Excel, `parcelas.rentas.ver`): cuotas por mes de
+  vencimiento (por omisión las pendientes), filtros de estado, lado, localidad y «solo las vencidas», tarjetas con «Venció hace N
+  días / Vence en N días» y acciones **Ya llegó la factura / Ya se cobró** (referencia opcional), **Omitir** (motivo obligatorio) y
+  **Devolver a pendiente** (con confirmación que dice qué se pierde), solo con `parcelas.rentas.marcar` y según el estado de la cuota.
+  Componente `CalendarioDeRentas` (recibe `contratoId`) listo para la ficha del contrato. Pruebas puras de `edicion-de-rentas.ts`.
+  **Pendiente:** montar `CalendarioDeRentas` en la ficha del contrato (no existe: PA-3c no está programado); «por vencer» usa 15 días
+  fijos porque `parcelas.contratos.dias_de_aviso_de_renta` no es pública; PA-20 a PA-23 sin programar.

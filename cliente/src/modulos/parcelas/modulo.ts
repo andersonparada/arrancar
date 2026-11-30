@@ -1,4 +1,4 @@
-import { FileSignature, LandPlot, MapPinned, Shapes } from 'lucide-vue-next';
+import { CalendarClock, FileSignature, LandPlot, MapPinned, Shapes } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PARCELAS } from './textos';
 import { VENTANAS_PARCELAS } from './textos';
@@ -66,6 +66,12 @@ export const moduloParcelas: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'parcelas.contratos.editar', titulo: VENTANAS_PARCELAS.contratos.editar },
     },
+    {
+      path: '/parcelas/rentas',
+      name: 'parcelas.rentas',
+      component: () => import('./paginas/ListaDeRentas.vue'),
+      meta: { permiso: 'parcelas.rentas.ver', titulo: VENTANAS_PARCELAS.rentas.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -94,6 +100,13 @@ export const moduloParcelas: DefinicionModuloCliente = {
           icono: FileSignature,
           seccion: 'administracion',
           permiso: 'parcelas.contratos.ver',
+        },
+        {
+          titulo: VENTANAS_PARCELAS.rentas.titulo,
+          ruta: '/parcelas/rentas',
+          icono: CalendarClock,
+          seccion: 'operacion',
+          permiso: 'parcelas.rentas.ver',
         },
         // generador: menu
       ],
