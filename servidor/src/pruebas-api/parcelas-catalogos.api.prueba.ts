@@ -99,7 +99,7 @@ describe('catálogos de parcelas por API', () => {
 
   it('los catálogos de contratos ofrecen las parcelas activas a quien registra contratos sin poder ver parcelas', async () => {
     const contador = await crearUsuarioConPermisos(entorno, cuenta, {
-      nombres: 'Contador',
+      nombres: 'Contratista',
       apellidos: 'Sinparcelas',
       permisos: [
         'parcelas.contratos.ver',
