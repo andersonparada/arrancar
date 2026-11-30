@@ -37,6 +37,7 @@ const cabecera = (venta: VentaParaGuardar) => ({
   nombreDelCliente: venta.nombreDelCliente,
   condicion: 'contado' as const,
   vendidaPor: venta.vendidaPor,
+  vendidaPorUsuario: `usuario-${venta.vendidaPor.slice(0, 4)}`,
 });
 
 const importes = (venta: VentaParaGuardar) => ({

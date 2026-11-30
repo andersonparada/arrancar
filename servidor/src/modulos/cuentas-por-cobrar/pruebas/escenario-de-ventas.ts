@@ -15,8 +15,8 @@ import type { ProductoParaVender } from '../dominio/calculo-de-lineas.js';
 import { Caja } from '../dominio/caja.js';
 import { FormaDeVenta } from '../dominio/forma-de-venta.js';
 import { MedioDePago } from '../dominio/medio-de-pago.js';
-import { AutorizacionesDeCajaEnMemoria, PermisosEnMemoria } from './dobles-de-autorizaciones.js';
-import { CajasEnMemoria } from './dobles-de-cajas.js';
+import { AutorizacionesDeCajaEnMemoria, AutorizantesEnMemoria, PermisosEnMemoria } from './dobles-de-autorizaciones.js';
+import { AccesosACajasEnMemoria, CajasEnMemoria } from './dobles-de-cajas.js';
 import { FormasEnMemoria } from './dobles-de-formas.js';
 import { NumeracionesEnMemoria } from './dobles-de-numeraciones.js';
 import {
@@ -46,6 +46,8 @@ export class EscenarioDeVentasEnMemoria {
   readonly numeraciones = new NumeracionesParaVenderEnMemoria([this.numeracion]);
   readonly autorizaciones = new AutorizacionesDeCajaEnMemoria();
   readonly permisos = new PermisosEnMemoria();
+  readonly accesos = new AccesosACajasEnMemoria();
+  readonly autorizantes = new AutorizantesEnMemoria();
   readonly controles = new ControlesEnMemoria();
   readonly reinicio = new ReinicioAnualEnMemoria();
   readonly correlativos = new CorrelativosEnMemoria();
@@ -74,6 +76,8 @@ export class EscenarioDeVentasEnMemoria {
       paraVender: this.paraVender,
       numeraciones: this.numeraciones,
       autorizaciones: this.autorizaciones,
+      autorizantes: this.autorizantes,
+      accesos: this.accesos,
     };
     this.registrar = new RegistrarVenta(dependencias);
     this.anular = new AnularVenta(dependencias);

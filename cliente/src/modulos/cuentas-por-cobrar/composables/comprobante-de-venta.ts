@@ -36,13 +36,16 @@ function lineaDePago(pago: Venta['pagos'][number], formato: FormatosDelComproban
   return `${pago.medio}: ${formato.monto(pago.monto)}${recibido}${vuelto}`;
 }
 
+/** Quién vendió, por su nombre de usuario; el id interno nunca se imprime. */
+export const atendio = (venta: Pick<Venta, 'vendidaPorUsuario'>): string => `Atendió: ${venta.vendidaPorUsuario}`;
+
 /** Las líneas de texto del comprobante, para compartirlas por WhatsApp o copiarlas. */
 export function textoDelComprobante(datos: DatosDelComprobante, formato: FormatosDelComprobante): string[] {
   const { empresa, titulo, venta, reimpresion } = datos;
   const encabezado = [
     empresa,
     `${titulo} No. ${venta.numeroImpreso ?? venta.numero}`,
-    formato.fechaHora(venta.vendidaEn),
+    `${formato.fechaHora(venta.vendidaEn)} · ${atendio(venta)}`,
   ];
   const marcas = [reimpresion ? 'Reimpresión' : null, venta.estado === 'anulada' ? 'ANULADO' : null];
   const descuento = sinCero(venta.descuento) ? [`Descuento: ${formato.monto(venta.descuento)}`] : [];

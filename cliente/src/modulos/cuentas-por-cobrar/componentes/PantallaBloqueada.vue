@@ -29,6 +29,7 @@ function entrar(): void {
 <template>
   <div
     class="fixed inset-0 z-[80] flex items-center justify-center bg-tierra-900/95 p-4 print:hidden"
+    data-pantalla-bloqueada
     role="dialog"
     aria-modal="true"
     aria-label="Mostrador bloqueado"

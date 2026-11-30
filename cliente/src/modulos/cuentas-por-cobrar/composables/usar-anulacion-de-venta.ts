@@ -4,17 +4,12 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAutorizaciones } from '../servicios/autorizaciones.api';
 import { apiVentas, type Venta } from '../servicios/ventas.api';
 import type { Credenciales } from './usar-cobro';
+import { esDelPasado, hoyLocal } from './anulacion-del-pasado';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
 
 export interface DatosDeLaAnulacion extends Credenciales {
   motivo: string;
 }
-
-/** La venta es de un día anterior: quien autoriza necesita además el permiso de anular lo del pasado. */
-const esDelPasado = (venta: Venta, hoy: string): boolean => venta.fecha < hoy;
-
-/** Hoy según el reloj de este equipo (`AAAA-MM-DD`); solo avisa al servidor que la venta es antigua, él decide. */
-const hoyLocal = (): string => new Date().toLocaleDateString('en-CA');
 
 /** Pide la autorización de quien autoriza, ligada a esta venta, y con ella anula. @returns la venta y si fue autoaprobada. */
 async function anularConAutorizacion(origen: Venta, datos: DatosDeLaAnulacion) {

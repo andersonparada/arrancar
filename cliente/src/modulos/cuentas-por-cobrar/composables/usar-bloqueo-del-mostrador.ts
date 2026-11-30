@@ -1,8 +1,12 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { ApiSesion } from '@/modulos/core/servicios/sesion.api';
+import { aislarDe, type NodoAislable } from './aislar-pantalla';
+import { entrarConservandoEmpresa } from './cambio-de-usuario';
+import { almacenDeLaPestana, hayBloqueo, marcarBloqueo, quitarBloqueo } from './estado-de-bloqueo';
 
 const EVENTOS_DE_ACTIVIDAD = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
 const CLAVE_DE_MINUTOS = 'cuentas-por-cobrar.mostrador.minutos_de_bloqueo';
@@ -36,6 +40,40 @@ function usarInactividad(alExpirar: () => void, pausado: () => boolean) {
   return reiniciar;
 }
 
+/** Marca de la pantalla de bloqueo en el documento (la pone `PantallaBloqueada`). */
+const SELECTOR_DE_LA_PANTALLA = '[data-pantalla-bloqueada]';
+
+/**
+ * El bloqueo vive también en la pestaña (no solo en memoria) y, mientras dura, todo el documento menos la pantalla de
+ * bloqueo queda inerte: recargar, volver atrás o usar Tab hacia una ventana fuera de la página no lo saltan.
+ */
+function usarEstadoDelBloqueo() {
+  const sesion = usarSesion();
+  const bloqueado = ref(hayBloqueo(almacenDeLaPestana(), sesion.usuario?.id));
+  let liberar: (() => void) | undefined;
+
+  async function aislar(): Promise<void> {
+    liberar?.();
+    liberar = undefined;
+    if (!bloqueado.value) return;
+    await nextTick();
+    const pantalla = document.querySelector<HTMLElement>(SELECTOR_DE_LA_PANTALLA);
+    // Los hermanos son `Element`, que en los tipos del DOM aún no declara `inert` aunque todos los navegadores lo tienen.
+    if (pantalla) liberar = aislarDe(pantalla as unknown as NodoAislable);
+  }
+
+  watch(bloqueado, (valor) => {
+    if (valor) marcarBloqueo(almacenDeLaPestana(), sesion.usuario?.id);
+    else quitarBloqueo(almacenDeLaPestana());
+    void aislar();
+  });
+  onMounted(() => void aislar());
+  onBeforeUnmount(() => liberar?.());
+  // Atrás o un enlace no sacan del bloqueo: solo entrar con usuario y contraseña (o no tener sesión) lo hace.
+  onBeforeRouteLeave(() => !(bloqueado.value && sesion.usuario));
+  return bloqueado;
+}
+
 /**
  * Bloqueo del mostrador por inactividad y cambio rápido de usuario (§4.8): el celular suele ser compartido, y `vendida_por`
  * debe probar quién vendió. Volver o cambiar de persona pide usuario y contraseña; no hay clave corta aparte.
@@ -44,18 +82,21 @@ function usarInactividad(alExpirar: () => void, pausado: () => boolean) {
 export function usarBloqueoDelMostrador(opciones: { pausado: () => boolean; alCambiarDeUsuario: () => void }) {
   const sesion = usarSesion();
   const formulario = usarFormulario();
-  const bloqueado = ref(false);
+  const bloqueado = usarEstadoDelBloqueo();
   const reiniciar = usarInactividad(() => (bloqueado.value = true), opciones.pausado);
 
+  /** El servidor cierra la sesión anterior al abrir la nueva; la empresa en que se vendía se conserva. */
   async function entrar(usuario: string, contrasena: string): Promise<void> {
     const anterior = sesion.usuario?.id;
-    await formulario.enviar(async () => {
-      await apiParaEntrar.iniciarSesion(usuario.trim(), contrasena);
+    const entro = await formulario.enviar(async () => {
+      const credenciales = { usuario: usuario.trim(), contrasena, empresaId: sesion.empresa?.id };
+      await entrarConservandoEmpresa(apiParaEntrar, credenciales, sesion.limpiar);
       await sesion.cargar();
-      bloqueado.value = false;
-      if (sesion.usuario?.id !== anterior) opciones.alCambiarDeUsuario();
-      reiniciar();
     });
+    if (!entro) return;
+    bloqueado.value = false;
+    if (sesion.usuario?.id !== anterior) opciones.alCambiarDeUsuario();
+    reiniciar();
   }
 
   return {

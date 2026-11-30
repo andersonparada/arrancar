@@ -73,6 +73,8 @@ export interface Venta {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   vendidaPor: string;
+  /** El nombre de usuario de quien vendió; es lo que se imprime en el comprobante. */
+  vendidaPorUsuario: string;
   lineas: LineaDeVenta[];
   pagos: PagoDeVenta[];
 }

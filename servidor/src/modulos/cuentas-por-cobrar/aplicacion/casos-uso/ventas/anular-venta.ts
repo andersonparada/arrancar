@@ -2,6 +2,8 @@ import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { reglaDeLaSolicitud } from '../../../dominio/acciones-autorizables.js';
+import { Autorizantes } from '../autorizaciones/autorizantes.js';
 import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
 import {
   AnulacionDeTurnoCerradoNoDisponible,
@@ -100,12 +102,24 @@ export class AnularVenta {
         montoEnCentavos: aCentavos(venta.total),
       },
     });
-    if (!delPasado || consumida.autorizadaPor === operador.usuarioId) return;
+    if (consumida.autorizadaPor === operador.usuarioId)
+      return this.exigirAutoaprobacionLegitima(operador, venta, delPasado);
+    if (!delPasado) return;
     const deQuienAutorizo = await this.dependencias.permisosDeUsuario.enCuenta(
       consumida.autorizadaPor,
       operador.cuentaId,
     );
     if (!tienePermiso(deQuienAutorizo, PERMISO_ANULAR_TURNO_CERRADO)) throw new AutorizadorSinPermiso();
+  }
+
+  /**
+   * Quien pide la autorización dice si la venta es del pasado, pero aquí se sabe de verdad: la autoaprobación se vuelve a
+   * comprobar con la regla que corresponde a esta venta (otra persona con ese permiso la habría tenido que autorizar).
+   */
+  private exigirAutoaprobacionLegitima(operador: Operador, venta: VentaParaAnular, delPasado: boolean): Promise<void> {
+    const caja = { id: venta.cajaId, clase: venta.claseDeCaja };
+    const regla = reglaDeLaSolicitud({ accion: 'anular_venta', delPasado });
+    return new Autorizantes(this.dependencias).exigirQueSePuedaAutoaprobar({ operador, caja, regla });
   }
 
   private async ventaAnulable(ventaId: string): Promise<VentaParaAnular> {

@@ -12,6 +12,8 @@ import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/aut
 import { ConsultasDeVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
 import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
 import { NumeracionesParaVenderDrizzle } from '../infraestructura/persistencia/numeraciones-para-vender.drizzle.js';
+import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
+import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/consultas-de-autorizantes.drizzle.js';
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { RepositorioFormasDrizzle } from '../infraestructura/persistencia/repositorio-formas.drizzle.js';
@@ -35,6 +37,8 @@ function dependenciasDeVentas(): DependenciasDeVentas {
     paraVender: new ConsultasParaVenderDrizzle(),
     numeraciones: new NumeracionesParaVenderDrizzle(),
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
+    autorizantes: new ConsultasDeAutorizantesDrizzle(),
+    accesos: new ConsultasDeAccesosACajasDrizzle(),
   };
 }
 

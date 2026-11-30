@@ -9,7 +9,7 @@ import {
   VentaRegularizada,
   VentaYaAnulada,
 } from '../../../dominio/errores-de-ventas.js';
-import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
+import { AutoanulacionNoPermitida, AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
 import type { VentaDto } from '../../dto/venta.dto.js';
@@ -160,5 +160,57 @@ describe('AnularVenta: turno cerrado o día anterior', () => {
     e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null };
 
     expect((await anular()).estado).toBe('anulada');
+  });
+});
+
+describe('AnularVenta: la autoaprobación se vuelve a comprobar con la venta real', () => {
+  const ANULAR = `${P}.ventas.anular`;
+  const DEL_PASADO = `${P}.ventas.anular-turno-cerrado`;
+
+  /** Una autorización que el propio operador se dio a sí mismo, como cuando es el único que puede autorizar. */
+  async function autoaprobada(): Promise<string> {
+    const emitida = await e.autorizaciones.emitir({
+      empresaId: e.operador.empresaId,
+      cajaId: e.cajaId,
+      accion: 'anular_venta',
+      hashDeOperacion: hashDeAutorizacionDeVenta({
+        accion: 'anular_venta',
+        cajaId: e.cajaId,
+        referencia: venta.id,
+        montoEnCentavos: 5000,
+      }),
+      monto: '50.00',
+      solicitadaPor: e.operador.usuarioId,
+      autorizadaPor: e.operador.usuarioId,
+      autoaprobada: true,
+    });
+    return emitida.id;
+  }
+
+  beforeEach(() => {
+    e.autorizantes.activos = [e.operador.usuarioId, OTRO];
+    e.accesos.dar(e.cajaId, { usuarioId: OTRO, usuario: 'otro' });
+  });
+
+  it('una venta de hoy no se autoaprueba si otra persona podía autorizarla, aunque la solicitud dijera que era del pasado', async () => {
+    e.darPermisos(DEL_PASADO);
+    e.permisos.darPermisos(OTRO, [ANULAR]);
+
+    await expect(anular({ autorizacionId: await autoaprobada() })).rejects.toThrow(AutoanulacionNoPermitida);
+    expect(e.ventas.anuladas.size).toBe(0);
+  });
+
+  it('una venta del pasado no se autoaprueba si otra persona tiene el permiso del pasado', async () => {
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.darPermisos(DEL_PASADO);
+    e.permisos.darPermisos(OTRO, [DEL_PASADO]);
+
+    await expect(anular({ autorizacionId: await autoaprobada() })).rejects.toThrow(AutoanulacionNoPermitida);
+  });
+
+  it('en un negocio de una sola persona, la autoaprobación sigue valiendo', async () => {
+    e.autorizantes.activos = [e.operador.usuarioId];
+
+    expect((await anular({ autorizacionId: await autoaprobada() })).estado).toBe('anulada');
   });
 });

@@ -4,8 +4,8 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
-import type { AutorizacionesDeCaja } from '../../puertos/puertos-de-autorizaciones.js';
-import type { RepositorioDeCajas } from '../../puertos/puertos-de-cajas.js';
+import type { AutorizacionesDeCaja, ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
+import type { ConsultasDeAccesosACajas, RepositorioDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
 import type { RepositorioFormas } from '../../puertos/puertos-de-formas.js';
 import type {
@@ -37,4 +37,7 @@ export interface DependenciasDeVentas {
   paraVender: ConsultasParaVender;
   numeraciones: NumeracionesParaVender;
   autorizaciones: AutorizacionesDeCaja;
+  /** Para volver a comprobar, al anular, que quien se autoaprobó de verdad era la única persona que podía autorizar. */
+  autorizantes: ConsultasDeAutorizantes;
+  accesos: ConsultasDeAccesosACajas;
 }

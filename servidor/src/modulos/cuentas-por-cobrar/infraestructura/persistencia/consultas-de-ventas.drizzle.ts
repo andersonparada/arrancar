@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { LineaDeVentaDto, PagoDeVentaDto, VentaDto } from '../../aplicacion/dto/venta.dto.js';
 import type { ConsultasDeVentas } from '../../aplicacion/puertos/puertos-de-ventas.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
@@ -11,7 +12,7 @@ import { ventas } from './ventas.tablas.js';
 type Fila = typeof ventas.$inferSelect;
 
 /** Dónde, cuándo y a quién se vendió. */
-const identidad = (venta: Fila) => ({
+const identidad = (venta: Fila, vendidaPorUsuario: string) => ({
   id: venta.id,
   cajaId: venta.cajaId,
   turnoId: venta.turnoId,
@@ -26,6 +27,7 @@ const identidad = (venta: Fila) => ({
   clienteId: venta.clienteId,
   nombreDelCliente: venta.nombreDelCliente,
   vendidaPor: venta.vendidaPor,
+  vendidaPorUsuario,
 });
 
 /** Cuánto, con qué condición y en qué estado quedó. */
@@ -42,14 +44,27 @@ const resultado = (venta: Fila) => ({
 });
 
 /** Lo que la pantalla ve de la cabecera de una venta; nunca el costo ni los datos de control internos. */
-const cabecera = (venta: Fila): Omit<VentaDto, 'lineas' | 'pagos'> => ({ ...identidad(venta), ...resultado(venta) });
+const cabecera = (venta: Fila, vendedor: string): Omit<VentaDto, 'lineas' | 'pagos'> => ({
+  ...identidad(venta, vendedor),
+  ...resultado(venta),
+});
 
 /** La seguridad por alcance de la caja limita lo que se ve; en la caja directa, cada quien ve sus ventas. */
 export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
   async obtener(ventaId: string): Promise<VentaDto> {
     const [venta] = await transaccionEnCurso().select().from(ventas).where(eq(ventas.id, ventaId));
     if (!venta) throw new RecursoNoEncontrado('La venta');
-    return { ...cabecera(venta), lineas: await this.lineas(ventaId), pagos: await this.pagos(ventaId) };
+    const vendedor = await this.nombreDeUsuario(venta.vendidaPor);
+    return { ...cabecera(venta, vendedor), lineas: await this.lineas(ventaId), pagos: await this.pagos(ventaId) };
+  }
+
+  /** El nombre de usuario de quien vendió: el id interno no se muestra. */
+  private async nombreDeUsuario(usuarioId: string): Promise<string> {
+    const [fila] = await transaccionEnCurso()
+      .select({ usuario: usuarios.usuario })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId));
+    return fila?.usuario ?? '';
   }
 
   private async lineas(ventaId: string): Promise<LineaDeVentaDto[]> {

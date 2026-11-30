@@ -18,7 +18,7 @@ interface Dependencias {
 /** La operación que se quiere autorizar y quién la pide. */
 export interface Contexto {
   operador: Operador;
-  caja: CajaDto;
+  caja: Pick<CajaDto, 'id' | 'clase'>;
   regla: ReglaDeAccion;
 }
 

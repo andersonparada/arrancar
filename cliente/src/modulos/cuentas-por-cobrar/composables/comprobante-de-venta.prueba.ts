@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Venta } from '../servicios/ventas.api';
-import { LEYENDA_DE_CONTROL, palabrasProhibidasEn, textoDelComprobante } from './comprobante-de-venta';
+import { atendio, LEYENDA_DE_CONTROL, palabrasProhibidasEn, textoDelComprobante } from './comprobante-de-venta';
 
 const venta: Venta = {
   id: 'v1',
@@ -20,7 +20,8 @@ const venta: Venta = {
   estado: 'vigente',
   fechaDeAnulacion: null,
   motivoDeAnulacion: null,
-  vendidaPor: 'ana',
+  vendidaPor: '3f2a9c10-1111-4222-8333-444455556666',
+  vendidaPorUsuario: 'ana',
   lineas: [
     {
       id: 'l1',
@@ -102,5 +103,13 @@ describe('las palabras prohibidas', () => {
 
   it('la leyenda fija sí puede decir «factura»', () => {
     expect(palabrasProhibidasEn(LEYENDA_DE_CONTROL)).toEqual([]);
+  });
+
+  it('dice quién atendió por su nombre de usuario, nunca por el id interno', () => {
+    const texto = textoDelComprobante(datos, formato).join('\n');
+
+    expect(atendio(venta)).toBe('Atendió: ana');
+    expect(texto).toContain('Atendió: ana');
+    expect(texto).not.toContain(venta.vendidaPor);
   });
 });

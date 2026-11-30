@@ -34,6 +34,8 @@ describe('registrar una venta de contado de control, con turno', () => {
       total: '100.00',
       nombreDelCliente: 'Cliente de mostrador',
       vendidaPor: e.vendedorId,
+      // El comprobante imprime el nombre de usuario (solo letras), nunca el id interno.
+      vendidaPorUsuario: expect.stringMatching(/^[a-z]+$/),
     });
     expect(respuesta.cuerpo.lineas[0]).toMatchObject({ cantidad: '2.0000', precioUnitario: '50.00', total: '100.00' });
     expect(respuesta.cuerpo.pagos[0]).toMatchObject({ monto: '100.00', recibido: '120.00', vuelto: '20.00' });

@@ -6598,3 +6598,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (no se hizo para no tocar el carril): ruta `GET /cuentas-por-cobrar/mostrador/:cajaId` del diseño §1360, para que quien solo vende no necesite
   los permisos `.ver` de cajas, formas, productos y medios; PDF del comprobante en servidor (hoy se imprime del navegador y se comparte como texto);
   búsqueda y alta de cliente en el mostrador (VCJ-8); existencias y bodega (VCJ-4i).
+- **2026-11-30 — VCJ-4c, correcciones de la revisión.** (1) **Bloqueo del mostrador:** la marca de bloqueo se guarda en la pestaña
+  (`sessionStorage`, `estado-de-bloqueo.ts`) y se revisa al montar el mostrador; mientras dura, todo el documento menos la pantalla de bloqueo
+  queda `inert` (`aislar-pantalla.ts`, también las ventanas de cobro y autorización que van fuera de la página) y salir de la ruta se
+  cancela. Recargar, Atrás o volver a entrar ya no lo saltan. Lo ideal sigue pendiente: que el servidor marque la sesión como bloqueada.
+  (2) **Cambio de usuario:** al entrar de nuevo se vuelve a fijar la empresa en que se vendía (`cambio-de-usuario.ts`), así el mostrador no se
+  reinicia ni cambia de empresa; si quien entra no tiene acceso a ella se cierra su sesión y se avisa. `POST /autenticacion/iniciar-sesion`
+  cierra la sesión que traía la cookie (no se acumulan sesiones de 30 días). (3) **Comprobante:** `VentaDto.vendidaPorUsuario` (nombre de
+  usuario) en vez del uuid en «Atendió». (4) **Anulación del pasado:** el cliente manda `delPasado` solo si la venta es de la caja directa
+  (sin turno) de un día anterior (`anulacion-del-pasado.ts`), como decide el servidor. (5) **Servidor:** `AnularVenta` vuelve a comprobar toda
+  autoaprobación con la regla que corresponde a la venta real (permiso común o del pasado, otras personas activas con acceso a la caja):
+  un `delPasado` falso o inexacto de la solicitud ya no abre una autoaprobación que la venta no permitía.
+  **Pendiente que bloquea la publicación:** (6) la ruta `GET /cuentas-por-cobrar/mostrador/:cajaId` (`ventas.crear`, §15.5) no existe: el
+  mostrador sigue leyendo cajas, formas, productos, medios y turnos con sus permisos `.ver`, y un cajero con solo `ventas.crear` no puede
+  abrirlo. Es una ruta de servidor nueva (carril de ventas); hasta entonces el rol del cajero necesita esos `.ver`. Pendiente menor: que
+  `SolicitarAutorizacion` deduzca `delPasado` de la venta (hoy la solicitud no lleva `ventaId`, solo el hash).

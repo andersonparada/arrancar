@@ -87,6 +87,8 @@ export interface VentaDto {
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   vendidaPor: string;
+  /** El nombre de usuario de quien vendió, para el comprobante; el id interno no se muestra. */
+  vendidaPorUsuario: string;
   lineas: LineaDeVentaDto[];
   pagos: PagoDeVentaDto[];
 }
