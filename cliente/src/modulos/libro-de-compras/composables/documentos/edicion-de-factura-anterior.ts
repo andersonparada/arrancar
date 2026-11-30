@@ -168,6 +168,24 @@ export function elegirLaFacturaQueCorrige(valor: string | null): {
   return { origenDeLaFactura: 'libro', documentoAfectadoId: valor };
 }
 
+/**
+ * La moneda que toma la nota cuando el operador elige a mano la factura que corrige: la de esa factura, o quetzales si
+ * es del sistema anterior. Sin factura elegida no cambia nada (`undefined`). Una nota que viene precargada de la
+ * bandeja no pasa por aquí: conserva su moneda y, si no coincide, el servidor la rechaza.
+ */
+export function monedaAlElegirLaFactura(
+  valor: string | null,
+  facturas: readonly { id: string; moneda: string }[],
+): string | undefined {
+  if (valor === VALOR_FACTURA_ANTERIOR) return 'GTQ';
+  return facturas.find(({ id }) => id === valor)?.moneda;
+}
+
+/** Si la nota trae una moneda distinta a la de su factura (p. ej. precargada de un archivo): hay que avisar, no corregirla. */
+export function monedaDistintaALaFactura(monedaDeLaNota: string, monedaDeLaFactura: string | undefined): boolean {
+  return monedaDeLaFactura !== undefined && monedaDeLaFactura !== monedaDeLaNota;
+}
+
 /** La opción de «factura del sistema anterior» del selector, con la fecha de inicio; no hay sin ella. */
 export function opcionDeFacturaAnterior(fechaDeInicio: string | null) {
   if (!fechaDeInicio) return [];

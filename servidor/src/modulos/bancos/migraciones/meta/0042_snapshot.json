@@ -1619,7 +1619,7 @@
         },
         "cuentas_bancarias_datos_de_tarjeta": {
           "name": "cuentas_bancarias_datos_de_tarjeta",
-          "value": "(\"bancos\".\"cuentas_bancarias\".\"tipo\" = 'tarjeta_de_credito' or (\"bancos\".\"cuentas_bancarias\".\"limite_de_credito\" is null and \"bancos\".\"cuentas_bancarias\".\"dia_de_corte\" is null\n          and \"bancos\".\"cuentas_bancarias\".\"dias_para_pagar\" is null and \"bancos\".\"cuentas_bancarias\".\"ultimos_4\" is null and \"bancos\".\"cuentas_bancarias\".\"tarjeta_principal_id\" is null))\n          and (\"bancos\".\"cuentas_bancarias\".\"tipo\" <> 'tarjeta_de_credito' or \"bancos\".\"cuentas_bancarias\".\"ultimos_4\" is not null)"
+          "value": "(\"bancos\".\"cuentas_bancarias\".\"tipo\" = 'tarjeta_de_credito' or (\"bancos\".\"cuentas_bancarias\".\"limite_de_credito\" is null and \"bancos\".\"cuentas_bancarias\".\"dia_de_corte\" is null\n        and \"bancos\".\"cuentas_bancarias\".\"dias_para_pagar\" is null and \"bancos\".\"cuentas_bancarias\".\"ultimos_4\" is null and \"bancos\".\"cuentas_bancarias\".\"tarjeta_principal_id\" is null))\n        and (\"bancos\".\"cuentas_bancarias\".\"tipo\" <> 'tarjeta_de_credito' or \"bancos\".\"cuentas_bancarias\".\"ultimos_4\" is not null)"
         }
       },
       "isRLSEnabled": false

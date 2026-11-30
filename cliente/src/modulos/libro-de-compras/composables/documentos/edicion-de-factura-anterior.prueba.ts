@@ -2,6 +2,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FacturaAnteriorSugerida } from '../../servicios/facturas-anteriores.api';
 import {
+  monedaAlElegirLaFactura,
+  monedaDistintaALaFactura,
   cuerpoDeFacturaAnterior,
   diaAnterior,
   elegirLaFacturaQueCorrige,
@@ -208,5 +210,21 @@ describe('otros ayudantes', () => {
     const textos = opcionesDeTipoDeFacturaAnterior().map(({ texto }) => texto);
     expect(textos).toHaveLength(5);
     expect(textos).toEqual([...textos].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })));
+  });
+});
+
+describe('la moneda de una nota y la de su factura', () => {
+  const facturas = [{ id: 'f1', moneda: 'USD' }];
+
+  it('al elegir a mano la factura, la nota toma su moneda', () => {
+    expect(monedaAlElegirLaFactura('f1', facturas)).toBe('USD');
+    expect(monedaAlElegirLaFactura('sistema-anterior', facturas)).toBe('GTQ');
+    expect(monedaAlElegirLaFactura(null, facturas)).toBeUndefined();
+  });
+
+  it('una nota precargada en quetzales sobre una factura en dólares no se cambia sola: se avisa', () => {
+    expect(monedaDistintaALaFactura('GTQ', 'USD')).toBe(true);
+    expect(monedaDistintaALaFactura('USD', 'USD')).toBe(false);
+    expect(monedaDistintaALaFactura('GTQ', undefined)).toBe(false);
   });
 });

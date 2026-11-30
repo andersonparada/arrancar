@@ -66,6 +66,8 @@ function documentoConciliable(fila: FilaDeDocumento): DocumentoConciliable {
     fechaEmision: fila.fechaEmision,
     periodo: fila.periodo,
     fueraDelLibro: !fila.muestraEnReportesSat,
+    moneda: fila.moneda,
+    totalEnMoneda: fila.totalEnMoneda,
     total: fila.total,
     iva: fila.iva,
     idp: fila.idp,
@@ -75,10 +77,10 @@ function documentoConciliable(fila: FilaDeDocumento): DocumentoConciliable {
 
 function filaConciliable(fila: FilaDeDte): FilaConciliable {
   const { id, autorizacionFel, tipoDte, serie, numero, fechaEmision, nitEmisor, nombreEmisor, nitReceptor } = fila;
-  const { total, iva, idp, otrosImpuestos, estadoSat, estado, motivoDeBloqueo, motivoDeDescarte } = fila;
+  const { moneda, total, iva, idp, otrosImpuestos, estadoSat, estado, motivoDeBloqueo, motivoDeDescarte } = fila;
   return {
     ...{ id, autorizacionFel, tipoDte, serie, numero, fechaEmision, nitEmisor, nombreEmisor, nitReceptor },
-    ...{ total, iva, idp, otrosImpuestos, estadoSat, estado, motivoDeBloqueo, motivoDeDescarte },
+    ...{ moneda, total, iva, idp, otrosImpuestos, estadoSat, estado, motivoDeBloqueo, motivoDeDescarte },
   };
 }
 

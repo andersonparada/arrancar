@@ -82,3 +82,11 @@ describe('lo que no se deduce', () => {
     expect(resultado).toMatchObject({ exento: '0.00', ivaDeLaFel: '108.00', avisos: [] });
   });
 });
+
+describe('DTE en otra moneda', () => {
+  it('el aviso del exento deducido nombra la moneda del DTE y no el quetzal', () => {
+    const resultado = montosPropuestosDelDte(montos({ iva: '108.00', moneda: 'USD' }), TASA);
+
+    expect(resultado.avisos).toEqual(['Se dedujo un exento de USD 112.00: revise la factura.']);
+  });
+});

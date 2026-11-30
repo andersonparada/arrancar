@@ -1,3 +1,4 @@
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DestinoDeDocumento, MotivoFueraDelLibro } from '../../servicios/documentos.api';
 import type { RetencionDeDocumento } from '../../servicios/documentos.api';
@@ -10,6 +11,7 @@ import {
 } from './edicion-de-factura-anterior';
 import { ajustesParaElCuerpo, type AjustesEnEdicion } from './ajustes-de-retenciones';
 import { lineaParaElCuerpo, lineaVacia, montoEnTexto, type LineaEnEdicion } from './lineas-del-documento';
+import { monedaParaElCuerpo } from './moneda-del-documento';
 import { conLineasUsadas } from './pendientes-del-registro';
 import { datosFiscalesContestados, type RespuestasFiscales } from './preguntas-fiscales';
 import {
@@ -56,6 +58,10 @@ export interface EdicionDeDocumento {
   ajustes: AjustesEnEdicion;
   respuestasFiscales: RespuestasFiscales;
   confirmarCambioDeRegimen: boolean;
+  /** La moneda de la factura (`GTQ` por omisión); los montos de las líneas se escriben en ella. */
+  moneda: string;
+  /** Acepta el tipo de cambio de un día anterior cuando faltó la publicación. */
+  confirmarTipoAnterior: boolean;
 }
 
 /** Para qué se arma el cuerpo: la vista previa tolera lo incompleto; registrar no. */
@@ -77,6 +83,9 @@ const sinFacturaQueCorrige = () => ({
   otraCausaSinCredito: false,
   facturaAnterior: facturaAnteriorVacia(),
 });
+
+/** Un documento nuevo es en quetzales y sin tipo de cambio anterior por confirmar. */
+const enQuetzales = () => ({ moneda: MONEDA_BASE, confirmarTipoAnterior: false, confirmarCambioDeRegimen: false });
 
 /** Un documento nuevo: factura, en el libro, emitida hoy y con una línea en blanco. */
 export function edicionVacia(hoy: Date): EdicionDeDocumento {
@@ -101,7 +110,7 @@ export function edicionVacia(hoy: Date): EdicionDeDocumento {
     lineas: [lineaVacia()],
     ajustes: {},
     respuestasFiscales: {},
-    confirmarCambioDeRegimen: false,
+    ...enQuetzales(),
   };
 }
 
@@ -206,5 +215,6 @@ export function cuerpoDeDocumento(
     ajustesDeRetenciones: ajustesParaElCuerpo(edicion.ajustes, retenciones, finalidad === 'previa'),
     datosFiscalesDelProveedor: datosFiscalesContestados(edicion.respuestasFiscales),
     confirmarCambioDeRegimen: edicion.confirmarCambioDeRegimen,
+    ...monedaParaElCuerpo(edicion.moneda, edicion.confirmarTipoAnterior),
   };
 }

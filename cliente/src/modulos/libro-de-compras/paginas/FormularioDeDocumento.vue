@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { TriangleAlert } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import AvisoSinDestinos from '../componentes/registro/AvisoSinDestinos.vue';
 import AvisosDelDteDeLaSat from '../componentes/registro/AvisosDelDteDeLaSat.vue';
 import BarraDeRegistro from '../componentes/registro/BarraDeRegistro.vue';
 import CamposDeLaFel from '../componentes/registro/CamposDeLaFel.vue';
 import CamposDelEncabezado from '../componentes/registro/CamposDelEncabezado.vue';
 import EditorDeLineas from '../componentes/registro/EditorDeLineas.vue';
 import MasDatosDelDocumento from '../componentes/registro/MasDatosDelDocumento.vue';
+import MonedaDelDocumento from '../componentes/registro/MonedaDelDocumento.vue';
 import ProblemaDelRegistro from '../componentes/registro/ProblemaDelRegistro.vue';
 import VistaPreviaDelDocumento from '../componentes/registro/VistaPreviaDelDocumento.vue';
 import { usarRegistroDeDocumento } from '../composables/documentos/usar-registro-de-documento';
 import { tituloDelRegistro } from '../composables/documentos/tipos-de-documento-sat';
 import { usarEncabezadoDeOrigen } from '../composables/documentos/usar-encabezado-de-origen';
 import { usarProblemaALaVista } from '../composables/documentos/usar-problema-a-la-vista';
-import { FORMULARIO_DE_DOCUMENTO as textos } from '../textos-del-registro';
 
 /** Registrar una factura, nota de crédito o recibo, con la vista previa del cálculo en vivo. */
 const router = useRouter();
@@ -46,14 +46,7 @@ function alPresionarEnter(evento: KeyboardEvent): void {
       :avisos="precarga.avisosDeLaFila.value"
       :pendientes="precarga.pendientes.value"
     />
-    <p
-      v-if="registro.sinDestinos.value"
-      class="mb-4 flex gap-2 rounded-2xl bg-trigo-300/40 p-4 text-sm text-tierra-900 dark:bg-trigo-500/20 dark:text-trigo-300"
-      role="status"
-    >
-      <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <span>{{ textos.sinDestinos }}</span>
-    </p>
+    <AvisoSinDestinos v-if="registro.sinDestinos.value" />
     <div v-if="registro.problema.value" ref="zonaDelProblema" class="mb-4">
       <ProblemaDelRegistro
         v-model="edicion.respuestasFiscales"
@@ -82,6 +75,13 @@ function alPresionarEnter(evento: KeyboardEvent): void {
             :errores="registro.erroresDelEncabezado.value"
             :destino-fijado="registro.destinoFijado.value"
           />
+          <MonedaDelDocumento
+            v-model="edicion"
+            class="mt-4"
+            :facturas="registro.documentos.value"
+            :errores="registro.erroresDelEncabezado.value"
+            @resuelto="registro.tipoDeCambio.value = $event"
+          />
         </TarjetaBase>
         <TarjetaBase>
           <h2 class="mb-4 font-semibold">Factura electrónica (FEL)</h2>
@@ -99,6 +99,7 @@ function alPresionarEnter(evento: KeyboardEvent): void {
             :combustibles="catalogos.combustibles.value"
             :errores="registro.erroresDeLineas.value"
             :tipo-dte="edicion.tipoDte"
+            :moneda="edicion.moneda"
           />
         </TarjetaBase>
         <MasDatosDelDocumento v-model="edicion" :errores="registro.erroresDelEncabezado.value" />

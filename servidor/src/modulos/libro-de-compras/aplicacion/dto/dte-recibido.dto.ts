@@ -42,6 +42,8 @@ export interface DteRecibidoDto {
   nitEmisor: string;
   nombreEmisor: string;
   nitReceptor: string;
+  /** Moneda del archivo; los montos de abajo vienen en ella. */
+  moneda: string;
   total: string;
   iva: string;
   idp: string;

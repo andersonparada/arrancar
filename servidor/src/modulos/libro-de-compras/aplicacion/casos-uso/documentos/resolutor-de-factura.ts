@@ -1,4 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { MONEDA_BASE } from '../../../../core/monedas/dominio/moneda.js';
+import { MonedaDistintaALaFactura } from '../../../dominio/errores-de-moneda.js';
 import { NotaSobreFacturaEspecial } from '../../../dominio/errores-de-factura-especial.js';
 import { FacturaAfectadaIncoherente } from '../../../dominio/errores-de-documento.js';
 import { exigirFacturaQueAdmiteLaNota } from '../../../dominio/factura-de-la-nota.js';
@@ -18,6 +20,8 @@ type DatosParaLaFactura = Pick<
 > & {
   /** La casilla del documento, ya resuelta: la nota y su factura van las dos en el libro o las dos fuera. */
   muestraEnReportesSat: boolean;
+  /** La moneda de la nota: la misma que la de su factura. */
+  moneda: string;
 };
 
 /** Lo de la empresa y las fechas que hace falta para ubicar una factura del sistema anterior. */
@@ -30,6 +34,12 @@ export type ContextoParaLaFactura = Pick<
 export interface FacturaResuelta {
   factura: FacturaParaNota | null;
   anterior: FacturaAnteriorResuelta | null;
+}
+
+/** La nota va en la moneda de su factura; una factura sin moneda (la del sistema anterior) es de quetzales. */
+function exigirLaMismaMoneda(monedaDeLaNota: string, factura: FacturaParaNota): void {
+  const monedaDeLaFactura = factura.moneda ?? MONEDA_BASE;
+  if (monedaDeLaNota !== monedaDeLaFactura) throw new MonedaDistintaALaFactura(monedaDeLaNota, monedaDeLaFactura);
 }
 
 const SIN_FACTURA: FacturaResuelta = { factura: null, anterior: null };
@@ -73,6 +83,7 @@ export class ResolutorDeFactura {
       ? await this.delSistemaAnterior({ ...solicitud, facturaAnterior }, contexto, bloquear)
       : { factura: await this.delLibro(documentoAfectadoId, bloquear), anterior: null };
     exigirFacturaQueAdmiteLaNota(resuelta.factura, { ...solicitud, tipo });
+    exigirLaMismaMoneda(solicitud.moneda, resuelta.factura);
     return resuelta;
   }
 

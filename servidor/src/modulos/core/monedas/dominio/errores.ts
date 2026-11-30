@@ -46,6 +46,27 @@ export class TipoDeCambioDelQuetzal extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Se usaría un tipo anterior al de la fecha (falta la publicación) y el formulario no lo confirmó. */
+export class TipoAnteriorSinConfirmar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'tipo_de_cambio_anterior_sin_confirmar';
+
+  constructor(moneda: string, fecha: string, fechaDelTipo: string) {
+    super(
+      `No hay tipo de cambio de ${moneda} publicado para el ${fecha}; se usaría el del ${fechaDelTipo}. Confírmelo para continuar.`,
+      { moneda, fecha, fechaDelTipo },
+    );
+  }
+}
+
+/** La moneda no se puede usar: está inactiva en el catálogo o el módulo Multimoneda no está activo. */
+export class MonedaNoDisponible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'moneda_no_disponible';
+
+  constructor(moneda: string) {
+    super(`La moneda ${moneda} no está disponible: está inactiva o el módulo Multimoneda no está activo.`, { moneda });
+  }
+}
+
 export class MonedaBaseNoSeDesactiva extends ReglaDeNegocioInfringida {
   readonly codigo = 'moneda_base_no_se_desactiva';
 

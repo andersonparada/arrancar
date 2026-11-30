@@ -26,6 +26,8 @@ export interface DatosParaCalcular extends DatosDeLaFacturaAfectada {
   /** Tasa del IVA en centésimas (`aCentesimasDeConfiguracion(config 'libro-de-compras.iva.tasa')`). */
   tasaDeIva: number;
   ivaDeLaFel?: number | null;
+  /** Tolerancia del IVA de la FEL en centavos de quetzal (ver `OpcionesDeCalculo`). */
+  toleranciaDeIva?: number;
   /** Primer día del mes actual (lo da quien llama): con él se avisa si el período ya pasó. */
   mesActual: string;
 }
@@ -82,6 +84,7 @@ export function calcularDocumento(datos: DatosParaCalcular): DocumentoCalculado 
     tasaDeIva: datos.tasaDeIva,
     ivaNoAcreditable: false,
     ivaDeLaFel: datos.ivaDeLaFel,
+    toleranciaDeIva: datos.toleranciaDeIva,
   });
   exigirFacturaEspecialLimpia(datos.tipo, calculadas);
   const { motivo, avisos } = determinarMotivoSinCredito({

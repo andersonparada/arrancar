@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeDocumento } from '../../composables/documentos/edicion-de-documento';
+import { marcaDeMoneda } from '../../composables/documentos/moneda-del-documento';
 import { esUnaFactura } from '../../composables/documentos/tipos-de-documento-sat';
 import { OTRA_CAUSA } from '../../textos-del-registro';
 
@@ -32,7 +33,7 @@ watch(
           v-model="edicion.ivaDeLaFel"
           tipo="number"
           paso="any"
-          etiqueta="IVA que dice la FEL (Q)"
+          :etiqueta="`IVA que dice la FEL (${marcaDeMoneda(edicion.moneda)})`"
           ayuda="Si lo escribe, el cálculo se ajusta a ese IVA (hasta unos pocos centavos de diferencia)."
           :error="errores.ivaDeLaFel"
         />

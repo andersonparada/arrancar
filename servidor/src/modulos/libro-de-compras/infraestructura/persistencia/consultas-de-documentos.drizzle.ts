@@ -54,6 +54,31 @@ function delMasReciente(filas: FilaDeRetencionAnulada[]): DocumentoAnuladoConRet
   };
 }
 
+const SIN_SUMAS = {
+  totalDeCredito: '0',
+  ivaDeCredito: '0',
+  totalDeDebito: '0',
+  ivaDeDebito: '0',
+  enMonedaDeCredito: '0',
+  enMonedaDeDebito: '0',
+};
+
+type ColumnaSumable = typeof documentos.total | typeof documentos.iva | typeof documentos.totalEnMoneda;
+
+/** Las seis sumas de las notas vigentes de una factura: total, IVA y total en moneda, de crédito y de débito. */
+function columnasDeLaSuma() {
+  const deLaFamilia = (tipo: string, columna: ColumnaSumable) =>
+    sql<string>`coalesce(sum(${columna}) filter (where ${documentos.tipo} = ${tipo}), 0)`;
+  return {
+    totalDeCredito: deLaFamilia('nota_de_credito', documentos.total),
+    ivaDeCredito: deLaFamilia('nota_de_credito', documentos.iva),
+    totalDeDebito: deLaFamilia('nota_de_debito', documentos.total),
+    ivaDeDebito: deLaFamilia('nota_de_debito', documentos.iva),
+    enMonedaDeCredito: deLaFamilia('nota_de_credito', documentos.totalEnMoneda),
+    enMonedaDeDebito: deLaFamilia('nota_de_debito', documentos.totalEnMoneda),
+  };
+}
+
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
   async buscarFacturaParaNota(id: string, bloquear: boolean): Promise<FacturaParaNota | null> {
@@ -71,9 +96,12 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
       regimenIvaDeLaEmpresa: factura.regimenIvaDeLaEmpresa,
       fechaEmision: factura.fechaEmision,
       muestraEnReportesSat: factura.muestraEnReportesSat,
+      moneda: factura.moneda,
       total: aCentavos(factura.total),
       iva: aCentavos(factura.iva),
-      ...notas,
+      ...notas.enQuetzales,
+      // Solo una factura de otra moneda se mide en ella; en quetzales rige el tope de total e IVA.
+      ...(factura.moneda === 'GTQ' ? {} : { enMoneda: { total: aCentavos(factura.totalEnMoneda), ...notas.enMoneda } }),
     };
   }
 
@@ -108,23 +136,22 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
 
   /** Lo que ya corrigieron las notas vigentes de la factura, por familia de nota, en centavos. */
   private async sumaDeNotasVigentes(facturaId: string) {
-    const deLaFamilia = (tipo: string, columna: typeof documentos.total | typeof documentos.iva) =>
-      sql<string>`coalesce(sum(${columna}) filter (where ${documentos.tipo} = ${tipo}), 0)`;
     const [suma] = await transaccionEnCurso()
-      .select({
-        totalDeCredito: deLaFamilia('nota_de_credito', documentos.total),
-        ivaDeCredito: deLaFamilia('nota_de_credito', documentos.iva),
-        totalDeDebito: deLaFamilia('nota_de_debito', documentos.total),
-        ivaDeDebito: deLaFamilia('nota_de_debito', documentos.iva),
-      })
+      .select(columnasDeLaSuma())
       .from(documentos)
       .where(and(eq(documentos.documentoAfectadoId, facturaId), eq(documentos.estado, 'vigente')));
-    const fila = suma ?? { totalDeCredito: '0', ivaDeCredito: '0', totalDeDebito: '0', ivaDeDebito: '0' };
+    const fila = suma ?? SIN_SUMAS;
     return {
-      totalDeNotasDeCredito: aCentavos(fila.totalDeCredito),
-      ivaDeNotasDeCredito: aCentavos(fila.ivaDeCredito),
-      totalDeNotasDeDebito: aCentavos(fila.totalDeDebito),
-      ivaDeNotasDeDebito: aCentavos(fila.ivaDeDebito),
+      enQuetzales: {
+        totalDeNotasDeCredito: aCentavos(fila.totalDeCredito),
+        ivaDeNotasDeCredito: aCentavos(fila.ivaDeCredito),
+        totalDeNotasDeDebito: aCentavos(fila.totalDeDebito),
+        ivaDeNotasDeDebito: aCentavos(fila.ivaDeDebito),
+      },
+      enMoneda: {
+        totalDeNotasDeCredito: aCentavos(fila.enMonedaDeCredito),
+        totalDeNotasDeDebito: aCentavos(fila.enMonedaDeDebito),
+      },
     };
   }
 }

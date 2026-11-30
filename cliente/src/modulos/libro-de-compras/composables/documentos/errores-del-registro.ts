@@ -30,6 +30,7 @@ const deLaFacturaAnterior = (respaldo: string): ErrorDeCampo => ({ campo: { resp
 
 const delTipo = (texto: (error: ErrorApi) => string): ErrorDeCampo => ({ campo: 'tipoDte', texto });
 const delaFactura = (texto: (error: ErrorApi) => string): ErrorDeCampo => ({ campo: 'documentoAfectadoId', texto });
+const deLaMoneda = (): ErrorDeCampo => ({ campo: 'moneda', texto: (error) => error.message });
 const delVendedor = (texto: (error: ErrorApi) => string): ErrorDeCampo => ({ campo: 'nitReceptor', texto });
 
 /** Los errores del tipo de documento y del vendedor de la factura especial se muestran en su campo. */
@@ -54,6 +55,11 @@ const ERRORES_DE_CAMPO: Record<string, ErrorDeCampo> = {
     () =>
       'Una nota no puede corregir una factura especial. Anule la FESP en su certificador, anule este registro y registre la nueva.',
   ),
+  moneda_no_disponible: deLaMoneda(),
+  tipo_de_cambio_no_disponible: deLaMoneda(),
+  tipo_de_cambio_anterior_sin_confirmar: deLaMoneda(),
+  combustible_en_moneda_extranjera: deLaMoneda(),
+  moneda_distinta_a_la_factura: deLaMoneda(),
   factura_afectada_incoherente: delaFactura((error) => error.message),
   factura_no_sirve_para_la_nota: delaFactura((error) => error.message),
   nota_supera_la_factura: delaFactura((error) => error.message),

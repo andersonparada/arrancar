@@ -12,6 +12,8 @@ export interface MontosDelDte {
   iva: string;
   idp: string;
   otrosImpuestos: string;
+  /** La moneda de los montos; sin ella o en `GTQ` son quetzales. */
+  moneda?: string;
 }
 
 /** Los montos de la única línea del documento propuesto; `null` es cero y se manda como si no estuviera. */
@@ -39,7 +41,8 @@ export function montosSinDeducir(montos: MontosDelDte, aviso: string): MontosPro
   return { ...base, exento: '0.00', ivaDeLaFel: null, avisos: [aviso] };
 }
 
-const avisoDeExento = (exento: number): string => `Se dedujo un exento de Q${deCentavos(exento)}: revise la factura.`;
+const avisoDeExento = (exento: number, moneda = 'GTQ'): string =>
+  `Se dedujo un exento de ${moneda === 'GTQ' ? 'Q' : `${moneda} `}${deCentavos(exento)}: revise la factura.`;
 
 function exentoDeducido(datos: { iva: number; restante: number }, tasaEnCentesimas: number): number {
   const { iva, restante } = datos;
@@ -70,5 +73,5 @@ export function montosPropuestosDelDte(montos: MontosDelDte, tasaEnCentesimas: n
   const conIva = { ...base, ivaDeLaFel: deCentavos(iva) };
   if (esNota(familia)) return { ...conIva, exento: '0.00', avisos: [] };
   const exento = exentoDeducido({ iva, restante: aCentavos(montos.total) - idp - otros }, tasaEnCentesimas);
-  return { ...conIva, exento: deCentavos(exento), avisos: exento > 0 ? [avisoDeExento(exento)] : [] };
+  return { ...conIva, exento: deCentavos(exento), avisos: exento > 0 ? [avisoDeExento(exento, montos.moneda)] : [] };
 }

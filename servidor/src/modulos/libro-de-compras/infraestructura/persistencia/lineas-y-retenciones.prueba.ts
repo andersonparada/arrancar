@@ -112,7 +112,7 @@ describe('líneas: cada check', () => {
     ['numero_positivo', { numero: 0 }],
     ['tipo_valido', { tipo: 'otro' }],
     ['descripcion_largo', { descripcion: '' }],
-    ['total_positivo', { total: '0', base: '0', iva: '0' }],
+    ['total_positivo', { total: '0', totalEnMoneda: '1', base: '0', iva: '0' }],
     ['exento_no_negativo', { exento: '-1', base: '101' }],
     ['base_no_negativa', { base: '-1', exento: '101' }],
     ['iva_no_acreditable_rango', { ivaNoAcreditable: '13' }],

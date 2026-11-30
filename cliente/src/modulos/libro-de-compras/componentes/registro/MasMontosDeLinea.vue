@@ -2,10 +2,11 @@
 import { computed } from 'vue';
 import { ChevronRight } from 'lucide-vue-next';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { marcaDeMoneda } from '../../composables/documentos/moneda-del-documento';
 import type { LineaEnEdicion } from '../../composables/documentos/lineas-del-documento';
 
 /** «Más montos de la factura»: plegado, y abierto solo si la línea ya trae un monto o un error de aquí. */
-const props = defineProps<{ errores: Record<string, string> }>();
+const props = defineProps<{ errores: Record<string, string>; moneda: string }>();
 const linea = defineModel<LineaEnEdicion>({ required: true });
 
 const abierto = computed(() => !!props.errores.otrosImpuestos || Number(linea.value.otrosImpuestos) > 0);
@@ -24,7 +25,7 @@ const abierto = computed(() => !!props.errores.otrosImpuestos || Number(linea.va
         v-model="linea.otrosImpuestos"
         tipo="number"
         paso="any"
-        etiqueta="Otros impuestos (tasa municipal, turismo, timbre…) (Q)"
+        :etiqueta="`Otros impuestos (tasa municipal, turismo, timbre…) (${marcaDeMoneda(moneda)})`"
         ayuda="Si la factura trae un impuesto que no es IVA ni IDP, escríbalo aquí. Ya está incluido en el total y no paga IVA."
         :error="errores.otrosImpuestos"
       />

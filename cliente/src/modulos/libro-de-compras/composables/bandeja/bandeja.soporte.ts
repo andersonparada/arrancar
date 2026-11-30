@@ -26,6 +26,7 @@ export function filaDte(cambios: Partial<DteRecibido> = {}): DteRecibido {
     nitEmisor: '1234567',
     nombreEmisor: 'Ferretería La Paz',
     nitReceptor: '7654321',
+    moneda: 'GTQ',
     total: '112.00',
     iva: '12.00',
     idp: '0.00',

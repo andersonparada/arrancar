@@ -126,3 +126,17 @@ describe('repartirIva', () => {
     expect(() => repartirIva([100, 100], 1200, 16)).not.toThrow();
   });
 });
+
+describe('tolerancia del IVA de la FEL en otra moneda', () => {
+  it('con la tolerancia escalada por el tipo acepta lo que con Q0.05 se rechaza', () => {
+    expect(() => repartirIva([5000, 5000], 1200, 1076 + 8)).toThrow(CorreccionDeIvaExcedida);
+    const ivas = repartirIva([5000, 5000], 1200, { iva: 1076 + 8, toleranciaEnCentavos: 39 });
+    expect(suma(ivas)).toBe(1084);
+  });
+
+  it('la tolerancia escalada también tiene tope', () => {
+    expect(() => repartirIva([5000, 5000], 1200, { iva: 1076 + 40, toleranciaEnCentavos: 39 })).toThrow(
+      CorreccionDeIvaExcedida,
+    );
+  });
+});

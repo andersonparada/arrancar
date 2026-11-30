@@ -38,6 +38,10 @@ export interface DocumentoListadoDto {
   regimenIvaDeLaEmpresa: RegimenDeIva;
   documentoAfectadoId: string | null;
   total: string;
+  /** Moneda de la factura; `total` y `retenido` están en quetzales. */
+  moneda: string;
+  /** El total de la factura en su moneda. */
+  totalEnMoneda: string;
   /** Lo retenido al proveedor (la suma de las retenciones). */
   retenido: string;
   netoAPagar: string;

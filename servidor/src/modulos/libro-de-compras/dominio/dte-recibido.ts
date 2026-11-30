@@ -18,6 +18,8 @@ export interface DatosDelDte {
   nitEmisor: string;
   nombreEmisor: string;
   nitReceptor: string;
+  /** La moneda del archivo (`GTQ`, o una disponible en Multimoneda): los montos de abajo vienen en ella. */
+  moneda: string;
   total: string;
   iva: string;
   idp: string;

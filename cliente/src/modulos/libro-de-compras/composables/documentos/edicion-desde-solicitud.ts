@@ -1,3 +1,4 @@
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { textoDeEdicion } from '@/modulos/core/utilidades/edicion';
 import type { LineaDeSolicitudDeDte, SolicitudDeDte } from '../../servicios/dte-recibidos.api';
 import { edicionVacia, type EdicionDeDocumento } from './edicion-de-documento';
@@ -57,6 +58,7 @@ export function edicionDesdeSolicitud(solicitud: SolicitudDeDte, hoy: Date): Edi
     noVinculado: solicitud.noVinculado,
     ivaDeLaFel: textoDeEdicion(solicitud.ivaDeLaFel),
     observaciones: textoDeEdicion(solicitud.observaciones),
+    moneda: solicitud.moneda ?? MONEDA_BASE,
     lineas: solicitud.lineas.length ? solicitud.lineas.map(lineaDesdeSolicitud) : [lineaVacia()],
   };
 }

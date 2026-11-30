@@ -1,4 +1,4 @@
-import { boolean, date, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, char, date, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import {
   autoria,
   deLaTransaccion,
@@ -9,6 +9,7 @@ import {
 import type { MotivoFueraDelLibro } from '../../dominio/fuera-del-libro.js';
 import { cuentas } from '../../../core/cuentas/infraestructura/persistencia/cuentas.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { monedas } from '../../../core/monedas/infraestructura/persistencia/monedas.tablas.js';
 import {
   indicesDeDocumento,
   llavesDeDocumento,
@@ -68,6 +69,15 @@ export const documentos = esquemaLibroDeCompras.table(
     claseDeCargo: text().$type<ClaseDeCargo>(),
     destino: text().$type<'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar'>().notNull(),
     procesadoEnDestinoEn: timestamp({ withTimezone: true }),
+    /** Moneda de la factura; los montos fiscales de abajo siguen en quetzales al tipo de la emisión. */
+    moneda: char({ length: 3 })
+      .notNull()
+      .default('GTQ')
+      .references(() => monedas.codigo),
+    tipoDeCambio: numeric({ precision: 16, scale: 8 }).notNull().default('1'),
+    fechaDelTipoDeCambio: date(),
+    /** El total de la factura en su moneda (en quetzales, igual a `total`). */
+    totalEnMoneda: numeric({ precision: 14, scale: 2 }).notNull(),
     total: numeric({ precision: 14, scale: 2 }).notNull(),
     base: numeric({ precision: 14, scale: 2 }).notNull(),
     iva: numeric({ precision: 14, scale: 2 }).notNull(),

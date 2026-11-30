@@ -75,6 +75,10 @@ export interface SolicitudDeDocumento {
   ajustesDeRetenciones: AjusteSolicitado[];
   datosFiscalesDelProveedor: DatosFiscalesContestados | null;
   confirmarCambioDeRegimen: boolean;
+  /** Moneda de la factura; ausente: quetzales. Los montos de las líneas se escriben en ella. */
+  moneda?: string | null;
+  /** Acepta el tipo de un día anterior cuando faltó la publicación. */
+  confirmarTipoAnterior?: boolean;
 }
 
 /** El documento calculado o registrado; en la vista previa todavía no tiene `id`. */
@@ -90,6 +94,10 @@ export type DocumentoCalculado = Pick<
   | 'netoAPagar'
   | 'lineas'
   | 'retenciones'
+  | 'moneda'
+  | 'tipoDeCambio'
+  | 'fechaDelTipoDeCambio'
+  | 'totalEnMoneda'
 > & { id: string | null };
 
 /** Lo que responden calcular y registrar: el documento y los avisos que no bloquean. */

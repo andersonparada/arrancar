@@ -1,3 +1,4 @@
+import { MONEDA_BASE } from '../../../core/monedas/dominio/moneda.js';
 import { diferenciasDeConciliacion } from './diferencias.js';
 import type { DocumentoConciliable, FilaConciliable, ItemDeConciliacion } from './tipos-de-conciliacion.js';
 
@@ -17,7 +18,9 @@ export function itemDelDocumento(documento: DocumentoConciliable, fila: FilaConc
     fechaEmision: documento.fechaEmision,
     nitEmisor: documento.nitEmisor,
     nombreEmisor: documento.nombreEmisor,
-    total: documento.total,
+    moneda: documento.moneda,
+    total: documento.totalEnMoneda,
+    monedaDelIva: MONEDA_BASE,
     iva: documento.iva,
     documentoId: documento.id,
     dteId: fila?.id ?? null,
@@ -39,7 +42,9 @@ export function itemDeLaFila(fila: FilaConciliable, documento: DocumentoConcilia
     fechaEmision: fila.fechaEmision,
     nitEmisor: fila.nitEmisor,
     nombreEmisor: fila.nombreEmisor,
+    moneda: fila.moneda,
     total: fila.total,
+    monedaDelIva: fila.moneda,
     iva: fila.iva,
     documentoId: documento?.id ?? null,
     dteId: fila.id,

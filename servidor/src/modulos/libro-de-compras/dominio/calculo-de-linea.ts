@@ -1,6 +1,6 @@
 import { aEscala, dividirRedondeando } from './aritmetica-fiscal.js';
 import { LineaInvalida } from './errores-de-calculo.js';
-import { repartirIva } from './reparto-de-iva.js';
+import { repartirIva, type CorreccionDeIva } from './reparto-de-iva.js';
 
 /** La tasa vigente del combustible, tal como la guarda la línea (textos de `numeric`). */
 export interface CombustibleDeLinea {
@@ -43,6 +43,8 @@ export interface OpcionesDeCalculo {
   ivaNoAcreditable: boolean;
   /** IVA total de la FEL, en centavos, si el usuario lo corrige (hasta `max(5, líneas)` centavos de diferencia). */
   ivaDeLaFel?: number | null;
+  /** Lo que puede apartarse el IVA de la FEL, en centavos de quetzal; por omisión `max(5, líneas)` (facturas en otra moneda la escalan). */
+  toleranciaDeIva?: number;
 }
 
 function exigirCentavos(valor: number, campo: string, minimo: number): void {
@@ -85,6 +87,15 @@ function gravadoDe(linea: LineaEscrita): { idp: number; gravado: number } {
   return { idp, gravado };
 }
 
+/** El IVA de la FEL con su tolerancia propia, si la trae. */
+function correccionDeIva({
+  ivaDeLaFel,
+  toleranciaDeIva,
+}: OpcionesDeCalculo): number | CorreccionDeIva | null | undefined {
+  if (ivaDeLaFel === null || ivaDeLaFel === undefined || toleranciaDeIva === undefined) return ivaDeLaFel;
+  return { iva: ivaDeLaFel, toleranciaEnCentavos: toleranciaDeIva };
+}
+
 /**
  * Calcula las líneas de un documento a partir de lo que escribió el usuario. El IVA se saca
  * del documento completo y se reparte entre las líneas (ver `repartirIva`), así que el
@@ -95,7 +106,7 @@ export function calcularLineas(lineas: readonly LineaEscrita[], opciones: Opcion
   const parciales = lineas.map(gravadoDe);
   const gravados = parciales.map((parcial) => parcial.gravado);
   const ivas = opciones.cobraIva
-    ? repartirIva(gravados, opciones.tasaDeIva, opciones.ivaDeLaFel)
+    ? repartirIva(gravados, opciones.tasaDeIva, correccionDeIva(opciones))
     : gravados.map(() => 0);
   return lineas.map((linea, indice) => {
     const { idp, gravado } = parciales[indice] ?? { idp: 0, gravado: 0 };

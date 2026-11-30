@@ -13,6 +13,7 @@ import {
 } from '../../composables/documentos/lineas-del-documento';
 import type { Combustible } from '../../servicios/combustibles.api';
 import type { ConceptoDeGasto } from '../../servicios/conceptos-de-gasto.api';
+import { marcaDeMoneda } from '../../composables/documentos/moneda-del-documento';
 import IdpDeLaFactura from './IdpDeLaFactura.vue';
 import MasMontosDeLinea from './MasMontosDeLinea.vue';
 
@@ -25,6 +26,8 @@ const props = defineProps<{
   puedeQuitar: boolean;
   /** Falso en la factura especial: no lleva otros impuestos ni IDP escrito. */
   conMontosExtra: boolean;
+  /** La moneda de la factura: los montos de la línea se escriben en ella. */
+  moneda: string;
 }>();
 const linea = defineModel<LineaEnEdicion>({ required: true });
 defineEmits<{ quitar: [] }>();
@@ -92,7 +95,7 @@ function elegirConcepto(id: string | null | undefined): void {
           v-model="linea.total"
           tipo="number"
           paso="any"
-          etiqueta="Total con IVA (Q)"
+          :etiqueta="`Total con IVA (${marcaDeMoneda(moneda)})`"
           requerido
           :error="errores.total"
         />
@@ -100,7 +103,7 @@ function elegirConcepto(id: string | null | undefined): void {
           v-model="linea.exento"
           tipo="number"
           paso="any"
-          etiqueta="De ese total, exento (Q)"
+          :etiqueta="`De ese total, exento (${marcaDeMoneda(moneda)})`"
           ayuda="Solo si una parte no paga IVA."
           :error="errores.exento"
         />
@@ -153,6 +156,6 @@ function elegirConcepto(id: string | null | undefined): void {
         </template>
       </div>
     </div>
-    <MasMontosDeLinea v-if="conMontosExtra" v-model="linea" class="mt-3" :errores="errores" />
+    <MasMontosDeLinea v-if="conMontosExtra" v-model="linea" class="mt-3" :errores="errores" :moneda="moneda" />
   </fieldset>
 </template>

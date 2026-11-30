@@ -100,6 +100,7 @@ async function notaQueCita(
         periodo: '2026-04-01',
         destino: 'cuentas-por-pagar',
         regimenIvaDeLaEmpresa: 'general',
+        totalEnMoneda: '100',
         total: '100',
         base: '89.29',
         iva: '10.71',

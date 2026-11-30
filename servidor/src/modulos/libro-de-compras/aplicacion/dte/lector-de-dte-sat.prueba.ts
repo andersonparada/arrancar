@@ -270,3 +270,25 @@ describe('valores de la SAT', () => {
     expect(leerMonto(texto, decimales)).toBe(esperado);
   });
 });
+
+describe('lectura del DTE de la SAT: moneda extranjera (revisar con el primer cliente: V-2)', () => {
+  const dolares = { Moneda: 'USD', 'Gran Total (Moneda Original)': '100.00', 'IVA (monto de este impuesto)': '10.71' };
+
+  it('con la moneda admitida la fila entra con su moneda y los montos como vienen', () => {
+    const { filas, rechazos } = leer([base(dolares)], { monedasAdmitidas: ['USD'] });
+
+    expect(rechazos).toEqual([]);
+    expect(filas[0]?.datos).toMatchObject({ moneda: 'USD', total: '100.00', iva: '10.71' });
+  });
+
+  it('sin la moneda entre las admitidas (o con Multimoneda apagado) se rechaza', () => {
+    expect(leer([base(dolares)]).rechazos[0]?.motivo).toBe('moneda_no_admitida');
+    expect(leer([base(dolares)], { monedasAdmitidas: ['EUR'] }).rechazos[0]?.motivo).toBe('moneda_no_admitida');
+  });
+
+  it('una fila en quetzales (o sin moneda) sigue siendo GTQ', () => {
+    const { filas } = leer([base({ Moneda: '' })], { monedasAdmitidas: ['USD'] });
+
+    expect(filas[0]?.datos.moneda).toBe('GTQ');
+  });
+});

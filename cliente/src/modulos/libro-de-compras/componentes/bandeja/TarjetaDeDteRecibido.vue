@@ -63,14 +63,15 @@ const puedeDescartar = computed(() => props.fila.estado === 'pendiente' || props
       <div class="min-w-0 flex-1">
         <div class="flex items-start justify-between gap-2">
           <p class="font-semibold">{{ titulo }}</p>
-          <p class="shrink-0 font-semibold tabular-nums">{{ formatearMonto(fila.total) }}</p>
+          <p class="shrink-0 font-semibold tabular-nums">{{ formatearMonto(fila.total, fila.moneda) }}</p>
         </div>
         <p class="truncate text-sm text-tierra-700 dark:text-tierra-200">{{ fila.nombreEmisor }}</p>
         <p class="text-xs text-tierra-500">
           NIT {{ fila.nitEmisor }} · Emitido {{ formatearFecha(fila.fechaEmision) }} · IVA
-          {{ formatearMonto(fila.iva) }}
+          {{ formatearMonto(fila.iva, fila.moneda) }}
         </p>
         <div class="mt-2 flex flex-wrap gap-1.5">
+          <InsigniaBase v-if="fila.moneda && fila.moneda !== 'GTQ'" tono="trigo">En {{ fila.moneda }}</InsigniaBase>
           <InsigniaBase v-for="insignia in insigniasDeLaFila(fila)" :key="insignia.texto" :tono="insignia.tono">
             {{ insignia.texto }}
           </InsigniaBase>

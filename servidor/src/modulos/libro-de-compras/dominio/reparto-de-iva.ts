@@ -26,10 +26,17 @@ function indiceDelMayor(gravados: readonly number[]): number {
   return gravados.reduce((mayor, gravado, indice) => (gravado > (gravados[mayor] ?? 0) ? indice : mayor), 0);
 }
 
+/** El IVA que dice la FEL, en centavos, y cuánto se puede apartar del calculado (por omisión `max(5, líneas)`). */
+export interface CorreccionDeIva {
+  iva: number;
+  /** En centavos de quetzal; en otra moneda es la tolerancia de la moneda de la factura pasada a quetzales. */
+  toleranciaEnCentavos?: number;
+}
+
 /** Aplica la diferencia con el IVA de la FEL a la línea de mayor gravado, sin salirse de `0..gravado`. */
-function corregir(ivas: number[], gravados: readonly number[], deseado: number): number[] {
-  const diferencia = deseado - ivas.reduce((suma, iva) => suma + iva, 0);
-  const tolerancia = toleranciaDeIvaEnCentavos(gravados.length);
+function corregir(ivas: number[], gravados: readonly number[], corte: CorreccionDeIva): number[] {
+  const diferencia = corte.iva - ivas.reduce((suma, iva) => suma + iva, 0);
+  const tolerancia = corte.toleranciaEnCentavos ?? toleranciaDeIvaEnCentavos(gravados.length);
   if (Math.abs(diferencia) > tolerancia) {
     throw new CorreccionDeIvaExcedida(
       `El IVA del documento se aparta más de Q${(tolerancia / 100).toFixed(2)} del calculado.`,
@@ -52,9 +59,10 @@ function corregir(ivas: number[], gravados: readonly number[], deseado: number):
 export function repartirIva(
   gravados: readonly number[],
   tasaEnCentesimas: number,
-  ivaDeLaFel?: number | null,
+  ivaDeLaFel?: number | CorreccionDeIva | null,
 ): number[] {
   const total = gravados.reduce((suma, gravado) => suma + gravado, 0);
   const ivas = repartirProporcional(ivaDelDocumento(total, tasaEnCentesimas), gravados);
-  return ivaDeLaFel === null || ivaDeLaFel === undefined ? ivas : corregir(ivas, gravados, ivaDeLaFel);
+  if (ivaDeLaFel === null || ivaDeLaFel === undefined) return ivas;
+  return corregir(ivas, gravados, typeof ivaDeLaFel === 'number' ? { iva: ivaDeLaFel } : ivaDeLaFel);
 }

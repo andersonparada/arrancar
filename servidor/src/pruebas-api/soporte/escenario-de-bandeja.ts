@@ -88,6 +88,7 @@ export function datosDeLaFila(cambios: CambiosDeLaFila = {}): DatosDelDte {
     nitEmisor: '576937K',
     nombreEmisor: 'Agro del Norte, S.A.',
     nitReceptor: NIT_DE_LA_EMPRESA,
+    moneda: 'GTQ',
     total: '1120.00',
     iva: '120.00',
     idp: '0.00',
@@ -148,10 +149,10 @@ export interface BandejaGeneral {
 
 export async function prepararBandejaGeneral(
   entorno: EntornoApi,
-  datos: { usuario: string; nitDelProveedor: string; encabezadosNoReconocidos?: string[] },
+  datos: { usuario: string; nitDelProveedor: string; encabezadosNoReconocidos?: string[]; modulos?: string[] },
 ): Promise<BandejaGeneral> {
   instalarDestinoFalso();
-  const escenario = await prepararEscenario(entorno, datos.usuario);
+  const escenario = await prepararEscenario(entorno, datos.usuario, datos.modulos);
   await configurarEmpresa(escenario.cuenta, {
     regimenIva: 'general',
     regimenIsr: 'utilidades',
