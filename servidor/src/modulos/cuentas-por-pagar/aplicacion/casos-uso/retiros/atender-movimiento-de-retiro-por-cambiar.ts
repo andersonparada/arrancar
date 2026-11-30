@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { MovimientoDeUnRetiro } from '../../../dominio/errores-de-retiros.js';
 import { numeroDelRetiro, type RetiroDeEfectivo } from '../../../dominio/retiros.js';
@@ -29,9 +30,10 @@ export class AtenderMovimientoDeRetiroPorCambiar {
    * @throws MovimientoDeUnRetiro, RetiroConPagos, RetiroLiquidado, RetiroCobrado
    */
   async ejecutar(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<void> {
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const eventos = await unidadDeTrabajo.ejecutar(operador, () => this.atender(operador, aviso));
-    await publicadorEventos.publicar(eventos);
+    await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.atender(operador, aviso),
+      eventos: (eventos) => eventos,
+    });
   }
 
   private async atender(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<EventoDominio[]> {

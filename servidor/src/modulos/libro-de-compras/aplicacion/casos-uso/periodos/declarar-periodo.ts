@@ -77,12 +77,14 @@ export class DeclararPeriodo {
   async ejecutar(operador: Operador, peticion: PeticionDeDeclaracion): Promise<ResultadoDeCambioDePeriodoDto> {
     const periodo = periodoDelLibro(peticion.periodo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, () => this.declarar(operador, peticion, periodo));
-    const rectificacion = resultado.declaracion.evento === 'rectificacion';
-    await publicadorEventos.publicar([
-      new PeriodoDeclaradoEnElLibro({ empresaId: operador.empresaId, periodo, rectificacion }),
-    ]);
-    return resultado;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const resultado = await this.declarar(operador, peticion, periodo);
+      const rectificacion = resultado.declaracion.evento === 'rectificacion';
+      await publicadorEventos.publicar([
+        new PeriodoDeclaradoEnElLibro({ empresaId: operador.empresaId, periodo, rectificacion }),
+      ]);
+      return resultado;
+    });
   }
 
   private async declarar(

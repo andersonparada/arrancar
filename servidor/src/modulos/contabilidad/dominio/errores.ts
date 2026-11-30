@@ -86,11 +86,59 @@ export class CuentaInactiva extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La cuenta tiene líneas o saldo: no cambia de naturaleza, tipo ni deja de ser de detalle, ni se inactiva con saldo. */
+export class CuentaConMovimientos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cuenta_con_movimientos';
+
+  constructor(mensaje: string) {
+    super(mensaje);
+  }
+}
+
+/** Ya hay partidas contabilizadas: la fecha de inicio de la contabilidad no se mueve. */
+export class InicioConPartidas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'inicio_con_partidas';
+
+  constructor() {
+    super('Ya hay partidas contabilizadas: la fecha de inicio de la contabilidad no se cambia.');
+  }
+}
+
 /** La cuenta está enlazada a un rol de sistema: quítele el enlace antes de inactivarla o de volverla de mayor. */
 export class CuentaConEnlaces extends ReglaDeNegocioInfringida {
   readonly codigo = 'cuenta_con_enlaces';
 
   constructor() {
     super('La cuenta está enlazada a un rol de sistema. Quite sus enlaces contables antes de inactivarla o cambiarla.');
+  }
+}
+
+/** Ya hay una partida de apertura escrita por el contador: otra importada duplicaría el balance de apertura. */
+export class AperturaDelContadorYaExiste extends ReglaDeNegocioInfringida {
+  readonly codigo = 'apertura_del_contador_ya_existe';
+
+  constructor() {
+    super('Ya hay una partida de apertura escrita. Elimine el borrador o anule la partida antes de importar otra.');
+  }
+}
+
+/** Las aperturas de los módulos ya están armadas: para armarlas otra vez, primero se cancelan (reabrir la carga). */
+export class AperturasYaArmadas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'aperturas_ya_armadas';
+
+  constructor() {
+    super('Las aperturas de los módulos ya están armadas.');
+  }
+}
+
+/** Armar las aperturas de los módulos necesita la cuenta de la puente: sin ese enlace no hay contra qué cuadrarlas. */
+export class AperturaSinEnlace extends ReglaDeNegocioInfringida {
+  readonly codigo = 'apertura_sin_enlace';
+
+  constructor(rol: string, llave: string | null) {
+    super(
+      `Falta enlazar una cuenta contable al rol «${rol}»${llave ? ` (llave ${llave})` : ''} para armar la apertura de la contabilidad.`,
+      { rol, llave },
+    );
   }
 }

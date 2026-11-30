@@ -43,7 +43,10 @@ export function inicioVacio(): FormularioDeInicio {
 /** El formulario con lo guardado. */
 export function formularioDelInicio(inicio: InicioContable): FormularioDeInicio {
   return {
-    ...inicio,
+    fecha: inicio.fecha,
+    caso: inicio.caso,
+    mascara: inicio.mascara,
+    plantilla: inicio.plantilla,
     firmaRepresentante: textoDeEdicion(inicio.firmaRepresentante),
     firmaContador: textoDeEdicion(inicio.firmaContador),
     registroDelContador: textoDeEdicion(inicio.registroDelContador),

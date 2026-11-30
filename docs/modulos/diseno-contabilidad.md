@@ -265,23 +265,74 @@ empresa. Dos casos, con el mismo mecanismo:
 - **Orden en el Diario** [validación 2026-11-19, V-1]: las aperturas por módulo del caso a se arman al cerrar la carga y
   pueden recibir un número mayor que automáticas de la misma fecha. En el Diario y en el Libro de Inventarios se ordena por
   `fecha`, luego **tipo `apertura` primero**, luego número. Con el número de Diario de P-3 b la apertura recibiría además
-  los primeros números del ejercicio **[pendiente P-3]**.
+  los primeros números del ejercicio **[P-3 = b, respondida 2026-11-29]**.
 - **Puente distinta de cero e impresión** [validación 2026-11-19, matiz de CT-P6]: la carga se sigue cerrando con motivo,
   como decidió el usuario; pero mientras la puente de apertura tenga saldo **no se imprimen en definitivo** el Libro de
   Inventarios ni el de Estados Financieros (error `puente_de_apertura_sin_cuadrar`; la copia sí, con la leyenda de la
-  diferencia), porque un balance firmado así no es «veraz» (arts. 374 y 379) **[pendiente P-4]**.
+  diferencia), porque un balance firmado así no es «veraz» (arts. 374 y 379) **[P-4 = sí, respondida 2026-11-29]**.
 - **Saldos iniciales corregidos después de cerrar la carga** [validación 2026-11-19, V-4; corrige §7 y el dictamen
   anterior]: el pago `correccion_de_error` de Cuentas por pagar (saldo inicial cancelado «contra la apertura») va a la
   transitoria **`apertura_por_regularizar`** (de balance), no a patrimonio: la contrapartida depende de la causa (error del
   mismo año, de años anteriores o condonación, que es ingreso gravado) y solo el contador la conoce. El cierre mensual la
   muestra con saldo (`pide_motivo`) y el período 13 no se cierra con saldo salvo con motivo; el contador la reclasifica con
   una partida `correccion` o `ajuste`. Es un rol propio, no `saldos_por_regularizar` (otra causa y otra cuadratura); la
-  empresa puede enlazar los dos a la misma cuenta si quiere **[pendiente P-2, confirmación]**.
+  empresa puede enlazar los dos a la misma cuenta si quiere **[P-2 = a, respondida 2026-11-29]**.
 - **Eventos anteriores al inicio** que lleguen después (una factura de antes registrada tarde): con su fecha < inicio se
   contabilizan con fecha contable = inicio (regla A); el auxiliar de la apertura no los tenía, así que mayor y auxiliar
   siguen iguales.
 - **Primera adopción de NIIF** (secc. 35): los ajustes de la empresa que venía con base fiscal van en una partida manual de
   tipo `apertura` contra resultados acumulados; no hay cálculo automático.
+
+**Lo que se programó en CT-6 (2026-11-29) y difiere de la letra de este diseño o la completa:**
+
+- **Sin migración.** La partida de apertura de un módulo es `tipo = 'apertura'` con `origen_modulo` = la clave del módulo (`bancos`,
+  `cuentas-por-pagar`) y `origen_documento_id` = el id de la empresa: la base pide los dos juntos (`partidas_origen_completo`), así
+  que no hizo falta relajarla. Las que escribe el contador son `apertura` sin `origen_modulo`.
+- **Fecha de los saldos.** Contabilidad siempre pregunta `saldos_de_auxiliares` con `fecha` = **el día anterior al inicio contable**
+  y `proposito = 'apertura'` (en el caso a es el corte de los saldos iniciales; en el b, lo que había antes de empezar). La
+  partida lleva la fecha de inicio. Bancos responde `cuenta_bancaria` (saldo en libros hasta la fecha, igual que «Saldos por
+  cuenta»); Cuentas por pagar responde `proveedores` (cargos menos notas con saldo al corte, neto de retenciones, por tercero y
+  categoría, con las reglas de los reportes) y, solo con `apertura`, **una** línea `retenciones_de_apertura` con las retenciones por
+  practicar de los saldos iniciales. Cada módulo con saldos arma **una** partida contabilizada contra la puente; sin saldos no
+  arma ninguna (y el inicio igual queda con `iniciada_en`).
+- **Cuándo se arman.** Al cerrar la carga (aviso `carga_por_cerrar`, caso a: si el inicio existe y aún no tiene `iniciada_en`); al
+  iniciar o cambiar el inicio con la carga ya cerrada (caso b, o caso a que se inicia tras cerrar); y a pedido con
+  `POST /contabilidad/inicio/aperturas` (`inicio.editar`). Como las cuentas y los enlaces solo se pueden crear **después** de
+  iniciar, un inicio guardado sin los enlaces necesarios **no falla**: queda sin aperturas (`iniciadaEn: null`) y se arman con ese
+  POST. El cierre de la carga sí falla si falta un enlace (`apertura_sin_enlace`, 422): deshace el cierre. Un error al armar
+  (mes cerrado, cuenta inactiva) se propaga.
+- **Cancelar.** `carga_por_reabrir` y el cambio de fecha o de caso del inicio **anulan** las aperturas de los módulos (cada una
+  deja `anular` en la auditoría con el motivo); si el mes de alguna está cerrado, el error vetó la reapertura. Cambiar de fecha ya
+  no se bloquea por esas aperturas (`hayPartidasContabilizadas` las deja fuera). Estas partidas no se anulan ni reversan a mano
+  (`apertura_de_modulo_no_se_cambia_a_mano`, 422).
+- **Revisión del cierre** (`empresas.revisar_cierre_de_carga`, módulo «Contabilidad»): puente = lo que la partida del contador
+  (borrador, por aprobar o contabilizada; no anulada) lleva a la cuenta de la puente menos el neto de los módulos. Distinta de
+  cero: `puente_de_apertura_no_cuadra` (`pide_motivo`, con el desglose por módulo); sin partida del contador:
+  `sin_partida_de_apertura` (aviso); roles sin cuenta: `apertura_sin_enlace` (aviso); contabilidad «desde la carga» en otra fecha:
+  `inicio_distinto_de_la_carga` (aviso; el cierre lo rechaza con `inicio_invalido`); lo que un módulo no pudo calcular
+  (`pendientes`): `apertura_con_pendientes` (aviso). Cifras: el neto de cada módulo, el total, lo que lleva el contador y la
+  diferencia. Sin la contabilidad iniciada no dice nada.
+- **API.** `GET /contabilidad/inicio/vista-previa-de-aperturas?fecha=` (`inicio.ver`: lo que armaría cada módulo, la puente y los
+  roles sin enlace; no escribe), `POST /contabilidad/inicio/aperturas`, y el Excel de la partida del contador en
+  `/contabilidad/inicio/apertura/{plantilla,importar,exportar}` con `inicio.importar` e `inicio.exportar`. El `InicioDto` trae
+  `iniciadaEn` e `iniciadaPor`.
+- **Excel de la partida del contador.** Columnas Cuenta (código), Debe, Haber, Tercero (NIT) y Descripción; cada fila es una línea
+  y todo el archivo crea **una** partida `apertura` en borrador con la fecha de inicio (la primera fila la crea, las demás le
+  agregan su línea; máximo 200 líneas). Si ya hay otra partida de apertura escrita y vigente, no importa
+  (`apertura_del_contador_ya_existe`). El borrador puede mover cuentas de control (la ruta ya pide `inicio.importar`); al
+  contabilizarla se vuelve a exigir el permiso de cuentas de control.
+- **Pendiente**: (1) **lo anterior al inicio registrado tarde**: resuelto con la regla de §5.x «Antes del inicio» (fecha = inicio
+  si la apertura ya está armada); falta que el contador la confirme. **Retenciones de saldos iniciales ya pagados**: la
+  apertura de Cuentas por pagar solo asienta en `retenciones_de_apertura` las de saldos iniciales que aún tienen saldo al
+  corte; las de los ya pagados salen como `pendiente` de la apertura (no se sabe si se enteraron) y el contador las asienta a
+  mano. Decisión provisional, a confirmar con el contador. **Candados**: quien lee el inicio con bloqueo exclusivo toma antes el
+  candado de contabilizar de la empresa (mismo orden que quien contabiliza), así no hay interbloqueo. (2) **Pagos por aplicar, efectivo para pagos y notas de Bancos para Cuentas por
+  pagar** no entran todavía en las respuestas a `saldos_de_auxiliares` (quedan para CT-7 y CT-11); si existieran antes del inicio
+  (caso b), la puente los mostraría como diferencia. (3) **«El cierre pide motivo mientras `retenciones_de_apertura` tenga saldo»**
+  es del cierre mensual (CT-7): aquí solo queda el saldo en esa cuenta y el rol; se revisa con el mayor al programar CT-7.
+  (4) Si la fecha de inicio de la carga cambia estando la contabilidad «desde la carga», nada lo impide al cambiarla: la revisión
+  y el cierre lo avisan (`inicio_distinto_de_la_carga`); escuchar `fecha_de_inicio_por_cambiar` queda para otro paso. (5) El
+  Diario ordena la apertura primero (§3.6) y P-3: son de CT-8 y CT-7.
 
 ### 3.7 Cierre mensual y cuadraturas (CT-P13)
 
@@ -299,7 +350,7 @@ empresa. Dos casos, con el mismo mecanismo:
 | Apertura por regularizar [V-4] | Saldo de `apertura_por_regularizar` distinto de cero | `pide_motivo` |
 | Reversas en un ejercicio cerrado [V-5] | Reversas del mes con líneas a `ajustes_de_ejercicios_anteriores` o a `iva_por_rectificar` | `pide_motivo` |
 | Registros tardíos del ejercicio anterior [CT-P4] | §3.5 | aviso |
-| Meses abiertos atrasados [art. 94 num. 4] | Hay meses abiertos que terminaron hace más de 2 meses calendario | aviso **[pendiente P-5]** |
+| Meses abiertos atrasados [art. 94 num. 4] | Hay meses abiertos que terminaron hace más de 2 meses calendario | aviso **[P-5 = sí, solo aviso, respondida 2026-11-29]** |
 
 **Antes de revisar se reprocesa** [validación 2026-11-19, matiz de CT-P16]: «Revisar» corre primero `ReprocesarHechos` de
 la empresa (todo evento contable del registro sin hecho, de cualquier fecha hasta el fin del mes, más los `con_error`), así
@@ -364,7 +415,7 @@ para los que llevan llave, lista los registros del otro módulo con un nombre (p
 - Marco contable `niif_pymes` / `base_fiscal` (CT-P9), **uno solo por empresa y ejercicio** [validación 2026-11-19, matiz
   de CT-P9; art. 375]: ya no es una variable de configuración sin vigencia, sino la tabla `contabilidad.marcos` (§5.11b),
   con el ejercicio desde el que rige. Solo se cambia para un ejercicio **sin partidas contabilizadas** (en la práctica, el
-  siguiente); nunca dos contabilidades en paralelo **[pendiente P-6]**. Sin fila, rige la variable de instalación
+  siguiente); nunca dos contabilidades en paralelo **[P-6 = sí, respondida 2026-11-29]**. Sin fila, rige la variable de instalación
   `contabilidad.marco_por_omision` (`niif_pymes`). Los estados dicen el marco: «Preparados sobre base fiscal» o «NIIF para
   las Pymes (IASB), <edición>»; la edición se guarda en la fila (la tercera, de 2025, rige desde los ejercicios de 2027).
 - Diferido (fase 2, CT-14): pantalla del período 13 (o trimestral) con las diferencias temporarias: las de activos fijos
@@ -665,14 +716,44 @@ definitivo y no dejaba marcar definitivos los meses al cerrar el ejercicio sin i
 | `origen_modulo`, `origen_documento_id` | text, uuid | sí | Para buscar «la partida del documento X»; juntos o ninguno; sin llave |
 | `reversa_de_id` | uuid | sí | FK compuesta a `partidas`; único parcial (una reversa por partida) |
 | `respaldo_archivo_id` | uuid | sí | FK `core.archivos` (`recurso_dueno = 'contabilidad.partidas'`); único parcial |
-| `referencia_de_respaldo` | text | sí | 1–150 (p. ej. «Contrato de arrendamiento del 3/1/2026»); el documento fehaciente cuando no se adjunta (C. Com. art. 381). **[pendiente P-1]**: con P-1 b, al contabilizar una manual de tipo `diario` se exige `respaldo_archivo_id` o `referencia_de_respaldo` (error `partida_sin_respaldo`, en el dominio y en `partida_al_contabilizar`); en `ajuste`, `reclasificacion`, `cierre`, `correccion` y `apertura` sigue opcional. La columna va en CT-3 con cualquier respuesta |
-| `numero_de_diario` | integer | sí | **[pendiente P-3]** (solo con P-3 b; migración de CT-7): correlativo del Diario por ejercicio que se da **al cerrar el mes**, en orden de `fecha`, aperturas primero y `numero`; único parcial `(empresa_id, ejercicio, numero_de_diario)`. Las del período 13 lo reciben al cerrar el 13. El número interno `numero` no cambia |
+| `referencia_de_respaldo` | text | sí | 1–150 (p. ej. «Contrato de arrendamiento del 3/1/2026»); el documento fehaciente cuando no se adjunta (C. Com. art. 381). **[P-1 = b, respondida 2026-11-29]**: con P-1 b, al contabilizar una manual de tipo `diario` se exige `respaldo_archivo_id` o `referencia_de_respaldo` (error `partida_sin_respaldo`, en el dominio y en `partida_al_contabilizar`); en `ajuste`, `reclasificacion`, `cierre`, `correccion` y `apertura` sigue opcional. La columna va en CT-3 con cualquier respuesta |
+| `numero_de_diario` | integer | sí | **[P-3 = b, respondida 2026-11-29]** (solo con P-3 b; migración de CT-7): correlativo del Diario por ejercicio que se da **al cerrar el mes**, en orden de `fecha`, aperturas primero y `numero`; único parcial `(empresa_id, ejercicio, numero_de_diario)`. Las del período 13 lo reciben al cerrar el 13. El número interno `numero` no cambia |
 | `enviada_por`, `aprobada_por`, `aprobada_en` | uuid, uuid, timestamptz | sí | `aprobada_por <> enviada_por` salvo permiso `aprobar-propias` (dominio) |
 | `anulada_en`, `anulada_por`, `motivo_de_anulacion` | | sí | `(estado = 'anulada') = (los tres no nulos)`; motivo 1–500 |
 
 Índices: `(empresa_id, fecha, numero)` (Diario), `(empresa_id, estado) where estado in ('borrador','por_aprobar')`,
 `(empresa_id, origen_modulo, origen_documento_id) where origen_documento_id is not null`, `(hecho_evento_id)`,
 `(reversa_de_id)`.
+
+**Lo que se programó en CT-3 (2026-11-25) y difiere de la letra de este diseño:**
+
+- Migraciones `0005_ct3_periodos_y_partidas` (`periodos`, `partidas`, `lineas_de_partida`) y `0006_ct3_disparadores_y_auditoria`
+  (`--custom`: los cinco disparadores de §5.10 y la auditoría permanente de `contabilidad.partidas` y `contabilidad.periodos`).
+  Corre antes de CT-4: `hecho_evento_id` es una columna sin llave foránea (la llega con `hechos`).
+- **No hay `reversada_por`**: la reversa apunta a su original con `reversa_de_id` y la original lo deduce. El único parcial de
+  la reversa vale solo para las no anuladas (`partidas_una_reversa_vigente`): si se anula la reversa, la original se puede
+  reversar de nuevo. Anular una partida que ya tiene reversa viva da `partida_ya_reversada`.
+- **Sin las columnas de Multimoneda** en las líneas (`moneda_id`, `monto_original`, `tipo_de_cambio`): el diseño decía
+  `moneda_id uuid`, pero `core.monedas` se identifica por su código; llegan con CT-11.
+- La reversa manual es de tipo `correccion` (la glosa es «Reversa de la partida N: motivo», con el motivo de hasta 450
+  caracteres), con la fecha pedida u hoy (nunca futura) en un período abierto; no copia el origen de la original.
+- Contabilizar: con `contabilidad.partidas.requieren_aprobacion` el borrador pasa por «por aprobar» (error
+  `aprobacion_requerida`); una por aprobar solo la hace efectiva quien la aprueba (`aprobar`). Enviar y aprobar no se
+  bloquean si la empresa no pide aprobación. Aprobar la propia exige `aprobar-propias` y deja `autorizar` en la auditoría.
+- El número sale de `core.correlativos` con la clave `contabilidad.partidas` y **siempre se reinicia por año**, sin mirar la
+  variable de reinicio de la empresa. Se revisa todo (cuadre, cuentas, período) antes de gastar el número.
+- El respaldo (PDF o foto) solo se adjunta al borrador (`POST …/:id/respaldo`, se abre con `GET …/:id/respaldo` y `partidas.ver`);
+  reemplazarlo borra el anterior y deja `adjuntar` en la auditoría. La **regla «respaldo obligatorio en `diario`» (P-1)** no
+  se programó: la columna `referencia_de_respaldo` ya existe y la regla es una línea del dominio y del disparador
+  `partida_al_contabilizar`.
+- El disparador `periodo_al_cambiar` mira solo los períodos que existen: como nacen al necesitarlos, cerrar un mes con
+  uno anterior sin crear no lo detecta; `CerrarPeriodo` (CT-7) debe crear los meses del ejercicio hasta el cierre.
+- Las partidas manuales no se rechazan por ser anteriores a la fecha de inicio contable (el diseño no lo dice); solo la de
+  tipo `apertura` exige la fecha de inicio. Pendiente de decidir con el contador.
+- API de CT-3: `GET/POST /contabilidad/partidas`, `GET/PUT/DELETE …/:partidaId`, `POST …/enviar|aprobar|devolver|
+  contabilizar|anular|reversar|respaldo` y `GET …/:partidaId/respaldo`. Falta `GET …/por-documento` (lo usan las fichas de
+  otros módulos, CT-5c). Permisos: `partidas.ver`, `.crear` (también enviar y respaldo), `.contabilizar`, `.aprobar`
+  (también devolver), `.aprobar-propias`, `.anular`, `.reversar` y `.en-cuentas-de-control`.
 
 ### 5.6 `contabilidad.lineas_de_partida`
 
@@ -707,6 +788,79 @@ localidad y departamento.
 Índices: `(empresa_id, estado, fecha_del_hecho) where estado in ('pendiente','con_error')`, `(empresa_id, nombre, fecha_del_hecho)`.
 Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
 
+**Lo que se programó en CT-4 (2026-11-29) y difiere de la letra de este diseño:**
+
+- Migración `0007_ct4_hechos`: la tabla, su llave a `core.registro_de_eventos` y la llave foránea
+  `partidas_hecho_fk (empresa_id, hecho_evento_id) → hechos`. RLS con leer, agregar y cambiar (sin borrar).
+- **El hecho se anota antes que la partida**: queda `pendiente` dentro de la misma transacción y, si la partida sale, pasa a
+  `contabilizado`; si falla con un error esperado de Contabilidad, el punto de guardado (`aislar`) deshace solo la partida y
+  el hecho queda `con_error` con su código. Un fallo inesperado (la base) sigue de largo y deshace la operación entera.
+- **Reglas** (Strategy): una clase por nombre de evento en `dominio/hechos/reglas/`, puras (sin base), reunidas en
+  `catalogoDeReglasDeContabilizacion()`. Hoy: Libro de compras (`documento_registrado` v2, `documento_anulado` v2,
+  `documento_eliminado` v2) y Cuentas por pagar (los tres de documentos sin partida, pagos, ajustes, reintegros y retiros).
+  El resto (Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda) llega con CT-5 y CT-11.
+- **Origen de la partida** (`origen_modulo`, `origen_documento_id`): el recurso del otro módulo (`libro-de-compras.documentos`,
+  `cuentas-por-pagar.pagos`, `.ajustes`, `.reintegros`, `.retiros`, `.liquidaciones-de-retiros`) y su id. Cancelar o reversar
+  toma **todas las partidas vigentes del origen** (contabilizadas, que no son reversas y no están reversadas). Reaplicar un
+  pago (`pago_reaplicado`) queda `sin_partida`: un pago es de un solo proveedor y de una sola categoría, así que la cuenta
+  de Proveedores no cambia.
+- **Cancelar o reversar**: `cancelar` anula la original si su período está abierto; si está cerrado o definitivo es veto
+  (`periodo_contable_cerrado` / `periodo_definitivo`, fuera del `aislar`, así que deshace la operación del otro módulo),
+  salvo `sinVeto` (anulación del libro por error de captura o por no ser de la empresa), que reversa. `reversar` siempre
+  crea otra partida automática con `reversa_de_id`, líneas inversas y fecha = primer día abierto desde la fecha del evento
+  (nunca anterior a la original). El **reproceso no veta**: lo que en línea habría sido veto se vuelve reversa. Anular y
+  reversar dejan `anular` en la auditoría con el nombre del evento en el motivo.
+- **V-5**: el evento `documento_anulado` trae `periodoDeclarado` y la reversa manda a `iva_por_rectificar` las líneas de la
+  cuenta de `iva_credito_fiscal`; si el ejercicio de la partida tiene el período 13 cerrado o definitivo, las líneas de
+  cuentas de resultados van a `ajustes_de_ejercicios_anteriores`. Sin esos enlaces, el hecho queda `con_error: falta_enlace`.
+- **Fecha contable**: `max(fecha del hecho, primer día abierto)`; la partida guarda las dos. Los meses que aún no existen
+  nacen abiertos. `es_conciliatoria` no se marca en las automáticas (queda para el cierre, CT-7, comparar las dos fechas).
+- **Antes del inicio** (§3.2 contra §3.6, resuelto en la corrección de CT-6, **sin dictamen del contador: revisar con él**):
+  con la fecha del hecho anterior al inicio, si las aperturas de los módulos **aún no están armadas** el hecho queda
+  `anterior_al_inicio` sin partida (la apertura lo recoge en los saldos al día anterior); si **ya están armadas**, una
+  partida registrada tarde se contabiliza con fecha contable = fecha de inicio (`ContextoDeReglas.aperturaArmada`,
+  `planDesdeElInicio`; el hecho conserva su fecha real). Así el mayor de Proveedores recibe lo que la apertura no tenía y
+  el saldo al corte del auxiliar cuadra. Las cancelaciones anteriores al inicio no se contabilizan.
+- **Procesar a la vez**: `buscarBloqueando` toma un `pg_advisory_xact_lock` por empresa y evento antes de leer el hecho, así
+  dos reprocesos simultáneos no duplican la partida (el segundo ve el estado que dejó el primero).
+- **E-2 y facturas anteriores al inicio**: `documentoAfectado.fechaDeEfecto` es la emisión real de la factura afectada, sin
+  subirla a la fecha de inicio; así la nota sobre una factura del sistema anterior va a `otros_ingresos`.
+- **Pendiente (decidir con el arquitecto y el contador): categoría del proveedor.** La llave de `proveedores` sale de la
+  categoría que el proveedor tiene en Terceros **al contabilizar**, no de la del momento del hecho. Si el proveedor cambia de
+  categoría (p. ej. local 2101 a exterior 2102) entre su factura y su pago, la factura abona 2101 y el pago carga 2102: Cuentas
+  por pagar dice que debe 0 pero cada cuenta queda con un saldo; un reproceso viejo también toma la categoría nueva. Además,
+  «una sola categoría» deja de ser cierta para `pago_reaplicado`. Opciones: que el evento lleve la categoría del momento, o
+  que el cambio de categoría produzca una reclasificación. No se resolvió en CT-4.
+- **Proveedores**: la línea lleva el tercero del proveedor y su categoría es la llave del enlace (sin enlace propio, el
+  general). El evento trae el id del **proveedor de Terceros** (`terceros.proveedores`), no el del tercero.
+- **Lo que quedó fuera de CT-4** (pendiente, anotado): (1) `retiro_liquidado` con faltante y `retiro_reabierto` con faltante
+  necesitan `destinoDelFaltante`, que es de CT-0d (migración de Cuentas por pagar y selector del cliente): la regla ya existe
+  y un retiro liquidado con faltante queda `con_error: destino_del_faltante_desconocido` hasta entonces; (2)
+  `reintegro_registrado` (y `retiro_liquidado`) ya traen `cuentaBancariaId` del depósito y la línea la usa como llave y
+  auxiliar (resuelto después de la revisión); (3) **resuelto** (revisión de CT-4): si una baja no encuentra partidas vigentes y el registro
+  tiene el alta del mismo origen sin hecho, `pendiente` o `con_error` (desde el inicio), la baja queda `con_error:
+  alta_por_contabilizar` y el reproceso, que va por número, contabiliza el alta y luego la cancela (límite: mira hasta
+  `LIMITE_DE_REPROCESO` eventos pendientes); y **candado por empresa** (`pg_advisory_xact_lock` «contabilizar») al empezar
+  `ProcesarEventos` (solo si trae eventos que Contabilidad contabiliza) y `ReprocesarHechos`, antes de tocar períodos o el
+  correlativo, para que un reproceso y una operación en línea no se interbloqueen; el reintegro en efectivo carga
+  `efectivo_para_pagos` (de Cuentas por pagar) y no `caja_chica` (de un módulo que puede estar apagado y sin fondo que lo
+  explique): **llevarlo al contador** para decidir si prefiere un rol propio de caja o efectivo recibido;
+  (4) `documento_registrado` v2 omite `retencionId` y `constanciaNumero` (la constancia nace después y nadie los usa aquí).
+- **CT-0a2 hecho solo para Libro de compras y Cuentas por pagar** (los que Contabilidad contabiliza): publican **dentro** de
+  su transacción con `publicadorDeEventos` (`ejecutarYPublicar` en Cuentas por pagar). Terceros y Empresas siguen con el bus
+  de después de confirmar hasta que algo los contabilice. **CT-0b hecho**: `libro-de-compras.documento_registrado` v2
+  (`fechaDeEfecto`, `periodoDelLibro`, `regimenIva`, `regimenIsr`, `serie`, `numero`, `nitEmisor`, líneas, retenciones y
+  `documentoAfectado`), `documento_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`) y `documento_eliminado` v2 (`fecha`).
+  Falta de CT-0b la consulta `contabilidad.estado_de_la_fecha` antes de eliminar (CT-5).
+- API: `GET /contabilidad/hechos` (estado, nombre, fechas, página) con `contabilidad.hechos.ver` y
+  `POST /contabilidad/hechos/reprocesar` (`contabilidad.hechos.reprocesar`; hasta 2,000 eventos por pasada). La lista de
+  partidas acepta `origenDocumentoId` (junto con `origenModulo`): es lo que usarán las fichas de otros módulos (CT-5c).
+- **Medición R-3** (`contabilidad-hechos-medicion.api.prueba.ts`; 1,000 documentos en la suite, 5,000 con
+  `MEDICION_DOCUMENTOS=5000`): 5,000 documentos del libro publicados uno por uno dentro de una sola transacción tardaron
+  unos 130 s (≈ 26 ms por documento, con dos procesos de pruebas en la máquina). Es aceptable para una importación que
+  hoy tarda más por sus propias reglas; si deja de serlo, la importación difiere la contabilización al reproceso (hecho
+  `pendiente`, ya soportado por la tabla y por `ReprocesarHechos`).
+
 ### 5.8 `contabilidad.saldos_de_periodo`
 
 `(empresa_id, ejercicio, mes, cuenta_id)` PK, `debe`, `haber` (movimiento del período, solo cuentas de detalle). Se escribe
@@ -738,13 +892,13 @@ definitivo marca los períodos `definitivo` (`definitivo_por = 'impresion'`). Un
 
 Reglas al imprimir en definitivo:
 
-- Si la habilitación tiene rango y la impresión pasa de `folio_habilitado_hasta`, **[pendiente P-7]** (recomendado:
+- Si la habilitación tiene rango y la impresión pasa de `folio_habilitado_hasta`, **[P-7 = a, respondida 2026-11-29]** (recomendado:
   error `folios_habilitados_insuficientes`, «registre la nueva habilitación»); aviso cuando queden menos de 20 folios.
 - Inventarios y Estados Financieros con la puente de apertura distinta de cero: error `puente_de_apertura_sin_cuadrar`
-  (§3.6) **[pendiente P-4]**.
+  (§3.6) **[P-4 = sí, respondida 2026-11-29]**.
 - Aviso de **libros atrasados** (C. Trib. art. 94 num. 4: Q5,000 si las operaciones no se asientan en libros habilitados
   dentro de los 2 meses calendario siguientes): en «Impresión de libros» y en el inicio del módulo, cuando el último mes
-  impreso en definitivo del Diario tenga más de 2 meses de atraso. Solo aviso **[pendiente P-5]**.
+  impreso en definitivo del Diario tenga más de 2 meses de atraso. Solo aviso **[P-5 = sí, solo aviso, respondida 2026-11-29]**.
 - Los PDF de impresiones, anexos y constancias, y los respaldos de las partidas, no se borran (arts. 376 y 382; el texto
   oficial del 382 está **[pendiente del contador]**).
 
@@ -753,7 +907,7 @@ Reglas al imprimir en definitivo:
 | Disparador | Tabla | Qué impide |
 |---|---|---|
 | `lineas_solo_en_borrador` | `lineas_de_partida` (insert, update, delete) | Tocar líneas si la partida no está en `borrador` |
-| `partida_al_contabilizar` | `partidas` (update de estado a `contabilizada`) | Σ debe ≠ Σ haber, menos de 2 líneas, `total` distinto, cuenta que no es de detalle o inactiva, período no `abierto`; con P-1 b, una manual `diario` sin respaldo ni referencia **[pendiente P-1]** |
+| `partida_al_contabilizar` | `partidas` (update de estado a `contabilizada`) | Σ debe ≠ Σ haber, menos de 2 líneas, `total` distinto, cuenta que no es de detalle o inactiva, período no `abierto`; con P-1 b, una manual `diario` sin respaldo ni referencia **[P-1 = b, respondida 2026-11-29]** |
 | `partida_inmutable` | `partidas` (update) | Cambiar fecha, glosa, tipo, origen o número de una contabilizada; solo se permite `contabilizada → anulada` (período abierto) y poner `reversada_por` |
 | `partida_solo_se_borra_en_borrador` | `partidas` (delete) | Borrar lo que no sea `borrador` o `por_aprobar` |
 | `periodo_al_cambiar` | `periodos` (update) | `definitivo → *`; cerrar con un mes anterior abierto |
@@ -769,7 +923,7 @@ después), sin disparador diferido.
 `descripcion`, `base_contable`, `base_fiscal`, `tasa numeric(5,2)`, `tipo in ('activo','pasivo')`, `reconocida boolean`,
 `partida_id`. Se diseña en detalle con CT-14.
 
-### 5.11b `contabilidad.marcos` (CT-9; validación 2026-11-19, matiz de CT-P9) **[pendiente P-6]**
+### 5.11b `contabilidad.marcos` (CT-9; validación 2026-11-19, matiz de CT-P9) **[P-6 = sí, respondida 2026-11-29]**
 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
@@ -837,14 +991,14 @@ Cada fila es una estrategia. «R(x)» = la cuenta del rol x con su llave.
 | Nota de crédito del proveedor | Proveedores (o documentos por asignar) | Lo inverso de la factura por línea; IVA siempre a R(iva_credito_fiscal) en el período de la nota. **Si el ejercicio de la factura afectada está cerrado** (`documentoAfectado.fechaDeEfecto` en un ejercicio con el 13 `cerrado` o `definitivo`, o anterior al inicio contable), **sin importar el régimen**: las líneas de gasto a R(otros_ingresos) y las de activo fijo a R(puente_compras_de_activos) (rebaja el costo del activo, secc. 17.10, no es ingreso) [validación 2026-11-19, E-2: corrige la regla anterior, que dependía del régimen sobre las utilidades] | `fechaDeEfecto` |
 | `documento_anulado` / `documento_eliminado` | Cancelar o reversar (§3.4, con los destinos de V-5 si el período está cerrado) | | `fecha` |
 | `cuentas-por-pagar.documento_autorizado`, `_desautorizado`, `_anulado` | Sin partida (`sin_partida`) | | |
-| `pago_registrado` | R(proveedores) por `montoCentavos` (con tercero); **no** usa `retencionDescontadaCentavos` | Según `efecto`: R(cuenta_bancaria), R(pagos_por_aplicar), R(efectivo_para_pagos), R(puente_de_apertura) o, en `correccion_de_error`, R(apertura_por_regularizar), la transitoria que el contador regulariza (§3.6) [validación 2026-11-19, V-4: ya no R(ajustes_de_ejercicios_anteriores)] **[pendiente P-2, confirmación]** | `fecha` (del cheque, aunque esté posfechado) |
+| `pago_registrado` | R(proveedores) por `montoCentavos` (con tercero); **no** usa `retencionDescontadaCentavos` | Según `efecto`: R(cuenta_bancaria), R(pagos_por_aplicar), R(efectivo_para_pagos), R(puente_de_apertura) o, en `correccion_de_error`, R(apertura_por_regularizar), la transitoria que el contador regulariza (§3.6) [validación 2026-11-19, V-4: ya no R(ajustes_de_ejercicios_anteriores)] **[P-2 = a, respondida 2026-11-29]** | `fecha` (del cheque, aunque esté posfechado) |
 | `pago_reaplicado` | Sin partida si `antes` y `despues` caen en la misma cuenta de Proveedores; si no, reclasificación | | `fecha` |
 | `pago_anulado` | `sin_inverso`: cancelar; lo demás: reversa | | `fecha` |
 | `ajuste_registrado` / `_anulado` | `perdida`: R(perdidas_no_deducibles) / R(proveedores); `transitoria`: R(saldos_por_regularizar) / R(proveedores); `ingreso`: R(proveedores) / R(otros_ingresos) (según el signo del saldo); anulado: reversa | | `fecha` |
 | `retiro_registrado` | R(efectivo_para_pagos) | R(cuenta_bancaria) | `fecha` |
 | `retiro_liquidado` | R(cuenta_bancaria) por lo devuelto; R(cuentas_por_cobrar_a_empleados) o R(perdidas_no_deducibles) por el faltante según `destinoDelFaltante` | R(efectivo_para_pagos) | `fecha` |
 | `retiro_reabierto`, `retiro_anulado` | Cancelar o reversa según `anulacionEnBancos` | | `fecha` |
-| `reintegro_registrado` / `_anulado` | R(cuenta_bancaria) o R(caja_chica) | R(proveedores) | `fecha` |
+| `reintegro_registrado` / `_anulado` | R(cuenta_bancaria) o R(efectivo_para_pagos) | R(proveedores) | `fecha` |
 | `bancos.movimiento_registrado`, crédito con intereses | R(cuenta_bancaria) neto; R(isr_sobre_intereses) por el ISR retenido: es **gasto** de ISR de rentas de capital (la retención del banco es pago definitivo y no se acredita contra el ISR de actividades lucrativas) | R(concepto_bancario) por el bruto (la plantilla lo sugiere en `ingresos_financieros` con tratamiento `renta_de_capital`) [validación 2026-11-19, E-3] | `fecha` |
 | Igual, otros sin origen | Crédito: R(cuenta_bancaria) / R(concepto_bancario) por cada concepto; débito y cheque: al revés. Marcado para Cuentas por pagar: R(pagos_por_aplicar) / R(cuenta_bancaria) | | `fecha` |
 | `bancos.transferencia_registrada` | R(cuenta_bancaria destino) | R(cuenta_bancaria origen) | `fecha` |
@@ -1022,7 +1176,7 @@ espacios de firma (art. 374) y el rótulo del marco del ejercicio: «Preparados 
 | R-6 | Llaves de enlaces sin llave foránea | Una cuenta bancaria eliminada deja un enlace huérfano | Los módulos inactivan en vez de eliminar; la pantalla muestra «(ya no existe)» con `llave_nombre`; el reproceso de un hecho con llave huérfana usa el enlace sin llave |
 | R-7 | Tercero de otra cuenta | La llave a `terceros.terceros` no mira la cuenta | El dominio valida el tercero con RLS de terceros (por cuenta) al crear la línea manual; las automáticas lo traen del evento de la misma cuenta |
 | R-8 | Contrato que cambia | Eventos viejos en el registro con otra forma | `version` en cada evento; cada regla declara las versiones que lee; prueba que procesa la v1 y la v2 |
-| R-9 | Orden cronológico (art. 373) | El número es por llegada, no por fecha (lo tardío entra con fecha del primer día abierto) | El Diario se ordena por fecha, aperturas primero y número; la fecha contable nunca cae en un período cerrado, así que lo impreso no cambia. No es ilegal, pero las firmas de auditoría lo observan (E-4): el número de Diario en orden de fecha al cerrar el mes lo resuelve **[pendiente P-3]** |
+| R-9 | Orden cronológico (art. 373) | El número es por llegada, no por fecha (lo tardío entra con fecha del primer día abierto) | El Diario se ordena por fecha, aperturas primero y número; la fecha contable nunca cae en un período cerrado, así que lo impreso no cambia. No es ilegal, pero las firmas de auditoría lo observan (E-4): el número de Diario en orden de fecha al cerrar el mes lo resuelve **[P-3 = b, respondida 2026-11-29]** |
 | R-10 | Multimoneda | Hoy todo en GTQ | Columnas de moneda en las líneas desde ya; se llenan con MM-E |
 | R-11 | Localidad y departamento | El libro no los tiene por línea | Solo las partidas de Activos fijos (depreciación) y las manuales los llevan en v1; pedirlos en el libro es otra decisión (anotada, §18) |
 
@@ -1035,9 +1189,9 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | Paso | Qué | Quién | Espera | Pendiente |
 |---|---|---|---|---|
 | **CT-0a** (**hecho** 2026-11-19: migración 0036 del core; `PublicadorDeEventos` junto al de hoy; contratos `core` y `contabilidad`) | Core: `EventoDominio.id/version`, `core.registro_de_eventos` (migración y RLS de solo agregar), `PublicadorDeEventos` (junto al de hoy, §4.1 «Transición»), aviso `core.eventos_registrados`, contrato de Contabilidad (roles de §3.9 con `isr_sobre_intereses`, `apertura_por_regularizar` e `iva_por_rectificar`; preguntas `estado_de_la_fecha`, `saldos_de_auxiliares`, `llaves_de_enlace`, `bases_fiscales_y_contables`); pruebas de atomicidad (se deshace → no queda), de aislamiento entre empresas y de que fuera de una transacción lanza | backend | — | — (**primer paso**) |
-| **CT-0a2** | Mover la publicación dentro de la transacción y al publicador nuevo: Terceros, Empresas, Libro de compras y Cuentas por pagar (mecánico, módulo por módulo; prueba por módulo de que el evento queda en el registro y de que, si se deshace, no queda) | backend | CT-0a | — |
+| **CT-0a2** (**hecho** 2026-11-29 solo en Libro de compras y Cuentas por pagar; Terceros y Empresas siguen con el bus hasta que algo los contabilice) | Mover la publicación dentro de la transacción y al publicador nuevo: Terceros, Empresas, Libro de compras y Cuentas por pagar (mecánico, módulo por módulo; prueba por módulo de que el evento queda en el registro y de que, si se deshace, no queda) | backend | CT-0a | — |
 | **CT-0a3** | Igual en Bancos, Caja chica, Cuentas por liquidar y Activos fijos; quitar `PublicadorEventosEnBus` de las compartidas y `PublicadorEventosTrasConfirmar` de las composiciones | backend | CT-0a | — |
-| **CT-0b** | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
+| **CT-0b** (**hecho** 2026-11-29; falta la consulta `estado_de_la_fecha` antes de eliminar, que va con CT-5) | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
 | **CT-0c** | Bancos: los 7 eventos de §4.3; pruebas por tipo (con y sin origen, intereses, transferencia, anulación con y sin inverso) | backend | CT-0a3 | — |
 | **CT-0d** | Cuentas por pagar: destino del faltante (migración, Zod, dominio, evento); cliente: selector al liquidar con la nota de CT-P8 (§4.4) | backend + frontend chico | CT-0a2 | — |
 | **CT-0e** (**hecho** 2026-11-23) | Empresas: avisos `carga_por_cerrar` y `carga_por_reabrir` | backend | — | — |
@@ -1047,14 +1201,14 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-2** (**hecho** 2026-11-23: migraciones `0003_ct2_enlaces` y `0004_ct2_auditoria_permanente_de_enlaces`; decisiones en §5.3 y en la bitácora de `docs/PLAN.md`) | `enlaces`, catálogo de roles, pregunta `llaves_de_enlace` (respuestas de Bancos, Libro de compras y Cuentas por pagar), Excel | backend | CT-1, CT-0a | — |
 | CT-2c (**hecho** 2026-11-23) | Enlaces contables | frontend | CT-2 | — |
 | **CT-1p** | Plantillas de la instalación (base, IVA general, régimen sobre las utilidades, agente de retención) con las cuentas y los **enlaces sugeridos** por rol; variable `contabilidad.plantillas.disponibles`; sembrado al iniciar | backend | CT-2 | **Plantilla de cuentas del contador** (con la cuenta de cada rol de §3.9) y los artículos de la LAT sobre los intereses |
-| **CT-3** | `periodos` (con `definitivo_por`, E-1), `partidas` (con `referencia_de_respaldo`), `lineas_de_partida`, disparadores, correlativo, partidas manuales con aprobación y respaldo, anular y reversar, auditoría permanente; pruebas de los disparadores con SQL directo | backend | CT-1 | **P-1**, solo la regla «respaldo obligatorio en `diario`» (dominio y `partida_al_contabilizar`); sin respuesta se programa el resto y la regla se agrega después |
+| **CT-3** (**hecho** 2026-11-25: migraciones `0005_ct3_periodos_y_partidas` y `0006_ct3_disparadores_y_auditoria`; decisiones en §5.5 y en la bitácora de `docs/PLAN.md`; falta la regla de P-1) | `periodos` (con `definitivo_por`, E-1), `partidas` (con `referencia_de_respaldo`), `lineas_de_partida`, disparadores, correlativo, partidas manuales con aprobación y respaldo, anular y reversar, auditoría permanente; pruebas de los disparadores con SQL directo | backend | CT-1 | **P-1**, solo la regla «respaldo obligatorio en `diario`» (dominio y `partida_al_contabilizar`); sin respuesta se programa el resto y la regla se agrega después |
 | CT-3c | Partidas (lista, nueva, ficha) | frontend | CT-3 | P-1 (si el respaldo se marca obligatorio en tipo `diario`) |
-| **CT-4** | `hechos`, procesamiento por el aviso con `aislar` y veto, reproceso, reglas del Libro de compras (con E-2 y V-5) y de Cuentas por pagar (con V-4); pruebas de cada regla, de idempotencia, de veto y de reproceso; medición con una importación de 5,000 | backend | CT-0b, CT-0d, CT-2, CT-3 | **P-2**, solo la regla del pago `correccion_de_error` (se programa con la transitoria, que es lo que corrige el contador; si el usuario elige b, cambia una línea de la estrategia) |
+| **CT-4** (**hecho** 2026-11-29: migración `0007_ct4_hechos`; decisiones y lo pendiente en §5.7; CT-0a2 solo de Libro de compras y Cuentas por pagar, CT-0b hecho, CT-0d pendiente) | `hechos`, procesamiento por el aviso con `aislar` y veto, reproceso, reglas del Libro de compras (con E-2 y V-5) y de Cuentas por pagar (con V-4); pruebas de cada regla, de idempotencia, de veto y de reproceso; medición con una importación de 5,000 | backend | CT-0b, CT-0d, CT-2, CT-3 | **P-2**, solo la regla del pago `correccion_de_error` (se programa con la transitoria, que es lo que corrige el contador; si el usuario elige b, cambia una línea de la estrategia) |
 | **CT-5** | Reglas de Bancos (con E-3) y pregunta `estado_de_la_fecha` (Bancos y Libro de compras la usan al anular y eliminar) | backend | CT-0c, CT-4 | — |
 | CT-5c | Hechos por contabilizar; «Ver partida» en las fichas de otros módulos | frontend | CT-5 | — |
-| **CT-6** | Apertura: pregunta `saldos_de_auxiliares` (respuestas de Bancos y Cuentas por pagar), respuesta a `revisar_cierre_de_carga`, avisos de la carga, caso b, Excel de la partida de apertura | backend | CT-0e, CT-4 | — |
+| **CT-6** (**hecho** 2026-11-29: sin migración; decisiones y lo pendiente al final de §3.6) | Apertura: pregunta `saldos_de_auxiliares` (respuestas de Bancos y Cuentas por pagar), respuesta a `revisar_cierre_de_carga`, avisos de la carga, caso b, Excel de la partida de apertura | backend | CT-0e, CT-4 | — |
 | CT-6c | Inicio con vista previa de aperturas | frontend | CT-6, CT-1c | — |
-| **CT-7** | Cierre mensual: reproceso al revisar, revisión con cuadraturas y las revisiones nuevas de §3.7, cerrar, reabrir, `saldos_de_periodo`, regenerar período; cierre anual (§3.8, con `definitivo_por = 'cierre_de_ejercicio'`) | backend | CT-5, CT-6 | **P-3** (`numero_de_diario` al cerrar el mes: si es b, va en este paso); **P-5** (aviso de meses abiertos atrasados) |
+| **CT-7** (**hecho** 2026-11-29: migraciones `0008_ct7_saldos_de_periodo_y_numero_de_diario` y `0009_ct7_numero_de_diario_en_el_disparador`; decisiones al final de este documento; falta el cierre anual y el aviso de atraso de impresión, que esperan a CT-10) | Cierre mensual: reproceso al revisar, revisión con cuadraturas y las revisiones nuevas de §3.7, cerrar, reabrir, `saldos_de_periodo`, regenerar período; cierre anual (§3.8, con `definitivo_por = 'cierre_de_ejercicio'`) | backend | CT-5, CT-6 | **P-3** (`numero_de_diario` al cerrar el mes: si es b, va en este paso); **P-5** (aviso de meses abiertos atrasados) |
 | CT-7c | Cierre de mes | frontend | CT-7 | P-5 |
 | **CT-8** | Reportes: Diario (orden de V-1), Mayor, Balance de comprobación, Auxiliar por tercero, Hechos sin partida, Partidas por origen, Cuadraturas | backend | CT-7 | P-3 (qué número muestra el Diario) |
 | CT-8c | Pantallas de esos reportes | frontend | CT-8 | — |
@@ -1158,3 +1312,48 @@ Ninguna bloquea el primer paso (CT-0a) ni CT-1 a CT-2; §15 dice qué parte de q
 | P-5 | ¿Aviso cuando el último mes impreso en definitivo tenga más de 2 meses de atraso, y en el cierre si hay meses abiertos tan atrasados? (C. Trib. art. 94 num. 4: Q5,000) | Sí, solo aviso / Sí, bloqueando / No | **Sí, solo aviso**: es responsabilidad de la empresa | CT-7, CT-10 |
 | P-6 | ¿El marco contable (NIIF Pymes o base fiscal) solo cambia para un ejercicio sin partidas, con vigencia por ejercicio? (art. 375: una sola contabilidad) | Sí / No | **Sí** | CT-9 |
 | P-7 | (del arquitecto) Si una impresión en definitivo necesita más folios de los que quedan en la habilitación registrada | a) Se rechaza hasta registrar la nueva habilitación; b) solo aviso | **a**: imprimir fuera del rango es imprimir en hojas no habilitadas (C. Trib. art. 85 num. 4 y art. 94 num. 5); si la empresa no registró el rango, no se revisa | CT-10 |
+
+## Respuestas del usuario a P-1 a P-7 (2026-11-29)
+
+| # | Respuesta | Efecto en el diseño |
+|---|---|---|
+| P-1 | **b** | Una partida manual de tipo `diario` exige `respaldo_archivo_id` o `referencia_de_respaldo` (`partida_sin_respaldo`); en las demás sigue opcional (§5.5) |
+| P-2 | **a** | El pago `correccion_de_error` va contra la transitoria `apertura_por_regularizar` (como ya se programó en CT-4) |
+| P-3 | **b** | Además del número al contabilizar, `partidas.numero_de_diario`: correlativo por ejercicio que se da **al cerrar el mes**, en orden de `fecha`, aperturas primero y luego `numero`; el 13 lo recibe al cerrarse. Va en CT-7 (migración `0008_ct7_cierre_mensual`); CT-8 decide cómo lo muestra el Diario |
+| P-4 | **sí** | Con la puente de apertura distinta de cero no se imprimen en definitivo los libros de Inventarios y de Estados Financieros (CT-10) |
+| P-5 | **sí, solo aviso** | Aviso en el cierre por meses abiertos atrasados (CT-7) y, en CT-10, por el último mes impreso en definitivo del Diario (necesita `impresiones`, que no existe todavía) |
+| P-6 | **sí** | El marco solo cambia en un ejercicio sin partidas, con vigencia por ejercicio (CT-9) |
+| P-7 | **a** | Se rechaza la impresión que pase del rango habilitado (`folios_habilitados_insuficientes`; CT-10) |
+
+## CT-7 programado: decisiones (2026-11-29)
+
+- **Revisar** (`GET /contabilidad/periodos/:ejercicio/:mes/revision`, `periodos.cerrar`) toma el candado de contabilizar,
+  reprocesa **todos** los hechos pendientes de la empresa (`ReprocesarHechos`, hasta 5 pasadas de 2,000) y arma la lista de
+  control con una **huella** (sha256 de hallazgos y cifras). Escribe lo que escribe el reproceso: por eso es `periodos.cerrar`.
+- **Cerrar** (`POST …/cerrar`, `{ huella, motivo? }`): crea los meses del ejercicio desde el del inicio de la contabilidad
+  (antes del inicio no existen), exige los anteriores cerrados (`mes_anterior_abierto`), arma otra vez la revisión y compara la
+  huella (`revision_cambio`). Si algún hallazgo es `pide_motivo`, el motivo es obligatorio (`motivo_de_cierre_requerido`).
+  Guarda `saldos_de_periodo` (Debe y Haber del mes por cuenta, solo las contabilizadas), da el **número de Diario** y deja el
+  período `cerrado` con `{ hallazgos, cifras, huella }` en `revision`. Audita `cerrar` en `contabilidad.periodos`.
+- **Número de Diario** (P-3 b): `partidas.numero_de_diario`, correlativo por ejercicio a continuación de los meses ya
+  cerrados, en orden `fecha`, aperturas primero y `numero`; lo reciben las contabilizadas **y las anuladas** (se quedan en el
+  Diario). El disparador `partida_inmutable` solo deja pasar el cambio de ese número (de nulo a número y de número a nulo, sin
+  tocar nada más). El número interno `numero` no cambia. La ficha de la partida lo muestra (`numeroDeDiario`).
+- **Reabrir** (`POST …/reabrir`, `{ motivo }`, `periodos.reabrir`): solo el **último** período no abierto de la empresa (de
+  cualquier ejercicio; `solo_se_reabre_el_ultimo`), nunca uno `definitivo`; borra sus saldos y los números de Diario y audita
+  `reabrir` con lo que tenía (revisión, saldos, números quitados) y el motivo.
+- **Regenerar** (`POST …/regenerar`, `hechos.reprocesar`): solo un mes abierto que exista; anula (con su auditoría `anular`)
+  las partidas automáticas contabilizadas del mes, devuelve sus hechos a `pendiente` y reprocesa. Las aperturas de los módulos y
+  las manuales no se tocan.
+- **Cuadraturas**: pregunta `contabilidad.saldos_de_auxiliares` con `proposito = 'cuadratura'` al último día del mes; cada
+  línea (rol y llave) se lleva a su cuenta enlazada y se suma por cuenta contra el mayor **acumulado** hasta el mes
+  (Debe − Haber de todo lo contabilizado hasta él). Una diferencia sigue apareciendo mes a mes hasta que se regulariza. Un
+  rol sin cuenta enlazada es un aviso. La puente de activos y los documentos por asignar (V-2) se cuadran por esta misma vía
+  cuando sus módulos respondan (CT-11); los `pendientes` de cada módulo salen como avisos.
+- **Atraso (P-5, solo aviso)**: la revisión avisa de los meses sin cerrar que terminaron hace más de dos meses calendario
+  (sin contar el que se revisa ni el 13). **Falta** el aviso del último mes impreso en definitivo del Diario: necesita la tabla
+  `impresiones` (CT-10).
+- **Fuera de este paso**: el cierre anual (`CerrarEjercicio`, §3.8, y su lista del período 13 con `definitivo_por =
+  'cierre_de_ejercicio'`), la regla P-1 (`partida_sin_respaldo`) y las pantallas (CT-7c). Cerrar el período 13 con
+  `POST …/13/cerrar` ya funciona como un cierre cualquiera, pero no marca el ejercicio definitivo.
+

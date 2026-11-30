@@ -14,3 +14,29 @@ export const esquemaInicio = z.object({
 });
 
 export type InicioSolicitado = z.infer<typeof esquemaInicio>;
+
+/** La fecha de inicio con la que se quiere ver lo que armarían las aperturas de los módulos. */
+export const esquemaVistaPrevia = z.object({ fecha: z.iso.date() });
+
+export type VistaPreviaSolicitada = z.infer<typeof esquemaVistaPrevia>;
+
+/**
+ * Una fila del Excel de la partida de apertura: la cuenta y el tercero salen resueltos de sus columnas. Los montos son
+ * texto con decimales; que sean positivos y que lleve solo uno de los dos lo revisa la partida.
+ */
+export const esquemaLineaDeAperturaDeExcel = z.object({
+  cuentaId: z.uuid(),
+  debe: z
+    .string()
+    .nullish()
+    .transform((valor) => valor ?? null),
+  haber: z
+    .string()
+    .nullish()
+    .transform((valor) => valor ?? null),
+  terceroId: z
+    .uuid()
+    .nullish()
+    .transform((valor) => valor ?? null),
+  descripcion: textoOpcional(300),
+});

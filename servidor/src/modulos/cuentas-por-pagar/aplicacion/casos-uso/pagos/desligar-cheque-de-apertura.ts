@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import { PagoNoEsChequeDeApertura } from '../../../dominio/errores-de-cheque-de-apertura.js';
@@ -38,11 +39,10 @@ export class DesligarChequeDeApertura {
   /** @throws MotivoInvalido, RecursoNoEncontrado, PagoYaAnulado, PagoNoEsChequeDeApertura y lo que rechace Bancos. */
   async ejecutar(operador: Operador, pedido: PeticionParaDesligar): Promise<PagoDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.desligar(operador, { ...pedido, motivo }),
-    );
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.desligar(operador, { ...pedido, motivo }),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 

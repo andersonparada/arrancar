@@ -36,6 +36,41 @@
       "when": 1795474897118,
       "tag": "0004_ct2_auditoria_permanente_de_enlaces",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795586534714,
+      "tag": "0005_ct3_periodos_y_partidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795586542295,
+      "tag": "0006_ct3_disparadores_y_auditoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795977219469,
+      "tag": "0007_ct4_hechos",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796012571767,
+      "tag": "0008_ct7_saldos_de_periodo_y_numero_de_diario",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796012575213,
+      "tag": "0009_ct7_numero_de_diario_en_el_disparador",
+      "breakpoints": true
     }
   ]
 }

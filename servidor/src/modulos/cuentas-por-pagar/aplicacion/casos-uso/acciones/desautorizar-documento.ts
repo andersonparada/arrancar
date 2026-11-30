@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { exigirAutorizado, motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import { DocumentoDesautorizado } from '../../../dominio/eventos.js';
 import { REGLAS_PARA_DESAUTORIZAR, type ReglaDeBaja } from '../../../dominio/reglas-de-baja.js';
@@ -25,12 +26,13 @@ export class DesautorizarDocumento {
    */
   async ejecutar(operador: Operador, pedido: { id: string; motivo: string }): Promise<DocumentoPorPagarDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, async () => ({
-      evento: await this.desautorizar(operador, pedido.id, motivo),
-      dto: (await dtosDe(this.dependencias, operador, [pedido.id]))[0]!,
-    }));
-    await publicadorEventos.publicar([resultado.evento]);
+    const resultado = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: async () => ({
+        evento: await this.desautorizar(operador, pedido.id, motivo),
+        dto: (await dtosDe(this.dependencias, operador, [pedido.id]))[0]!,
+      }),
+      eventos: (resultado) => [resultado.evento],
+    });
     return resultado.dto;
   }
 

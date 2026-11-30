@@ -1,3 +1,5 @@
+import type { ContextoDelEventoDeRegistro } from '../../../dominio/datos-del-evento-de-registro.js';
+import { contextoDelEventoDe } from './contexto-del-evento.js';
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { retencionesAjustadas } from '../../../dominio/ajuste-de-retenciones.js';
@@ -81,6 +83,8 @@ export interface DocumentoPreparado {
   retencionesEnCero: PropuestaEnCero[];
   /** La nota corrige una factura del sistema anterior: su fila se crea o se corrige al registrar. */
   facturaAnterior: FacturaAnteriorResuelta | null;
+  /** Lo que el evento de documento registrado necesita y el documento no guarda. */
+  contextoDelEvento: ContextoDelEventoDeRegistro;
 }
 
 /**
@@ -128,6 +132,7 @@ export class PreparadorDeDocumento {
       regimenDelProveedor: contexto.datosDelProveedor.instantanea().regimenIva,
       retencionesEnCero: resuelto.practicada.enCero,
       facturaAnterior: resuelto.anterior,
+      contextoDelEvento: contextoDelEventoDe(contexto, resuelto),
     };
   }
 

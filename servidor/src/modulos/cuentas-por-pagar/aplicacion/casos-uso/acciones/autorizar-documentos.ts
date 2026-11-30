@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { esDeLoPropio, exigirRegistrado } from '../../../dominio/ciclo-de-vida.js';
 import type { DocumentoConAplicaciones, DocumentoPorPagar } from '../../../dominio/documento-por-pagar.js';
 import { DocumentoAutorizadoEvento } from '../../../dominio/eventos.js';
@@ -32,13 +33,14 @@ export class AutorizarDocumentos {
    */
   async ejecutar(operador: Operador, peticion: PeticionDeAutorizacion): Promise<DocumentoPorPagarDto[]> {
     const ids = [...new Set(peticion.ids)].sort();
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const eventos: DocumentoAutorizadoEvento[] = [];
-      for (const id of ids) eventos.push(await this.autorizar(operador, id, peticion.puedeAutorizarPropios));
-      return { eventos, dtos: await dtosDe(this.dependencias, operador, ids) };
+    const resultado = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: async () => {
+        const eventos: DocumentoAutorizadoEvento[] = [];
+        for (const id of ids) eventos.push(await this.autorizar(operador, id, peticion.puedeAutorizarPropios));
+        return { eventos, dtos: await dtosDe(this.dependencias, operador, ids) };
+      },
+      eventos: (resultado) => resultado.eventos,
     });
-    await publicadorEventos.publicar(resultado.eventos);
     return resultado.dtos;
   }
 

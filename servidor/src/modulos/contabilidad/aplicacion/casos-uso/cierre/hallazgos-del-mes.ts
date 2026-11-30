@@ -1,0 +1,118 @@
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
+import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
+import { MES_DE_CIERRE, type ClaveDePeriodo } from '../../../dominio/periodo.js';
+
+const quetzales = (centavos: number) => `Q ${deCentavos(centavos)}`;
+const plural = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
+
+/** Hechos sin partida: lo que sigue con error después del reproceso y los eventos que nadie ha procesado. */
+export function hallazgoDeHechos(datos: { sinResolver: number; sinHecho: number }): HallazgoDeCierre[] {
+  const { sinResolver, sinHecho } = datos;
+  if (sinResolver + sinHecho === 0) return [];
+  return [
+    {
+      codigo: 'hechos_sin_partida',
+      nivel: 'pide_motivo',
+      mensaje:
+        `Hay ${plural(sinResolver, 'hecho con error o pendiente', 'hechos con error o pendientes')} del mes y ` +
+        `${plural(sinHecho, 'evento sin procesar', 'eventos sin procesar')} que no tienen partida. ` +
+        'Revise la bandeja de hechos: sin partida, lo registrado en otros módulos no está en la contabilidad.',
+    },
+  ];
+}
+
+export function hallazgoDePartidasSinContabilizar(cantidad: number): HallazgoDeCierre[] {
+  if (cantidad === 0) return [];
+  return [
+    {
+      codigo: 'partidas_sin_contabilizar',
+      nivel: 'aviso',
+      mensaje: `Hay ${plural(cantidad, 'partida', 'partidas')} del mes en borrador o por aprobar: no cuentan en el cierre.`,
+    },
+  ];
+}
+
+export function hallazgoDeRegistrosTardios(cantidad: number): HallazgoDeCierre[] {
+  if (cantidad === 0) return [];
+  return [
+    {
+      codigo: 'registros_tardios_del_ejercicio_anterior',
+      nivel: 'aviso',
+      mensaje:
+        `${plural(cantidad, 'partida automática', 'partidas automáticas')} del mes corresponden a hechos de un ` +
+        'ejercicio anterior (llegaron con ese ejercicio ya cerrado): el contador decide si las reclasifica.',
+    },
+  ];
+}
+
+export function hallazgoDeReversas(cantidad: number): HallazgoDeCierre[] {
+  if (cantidad === 0) return [];
+  return [
+    {
+      codigo: 'reversas_en_un_ejercicio_cerrado',
+      nivel: 'pide_motivo',
+      mensaje:
+        `${plural(cantidad, 'reversa', 'reversas')} del mes ${cantidad === 1 ? 'mueve' : 'mueven'} «Ajustes de ejercicios ` +
+        'anteriores» o «IVA por rectificar»: corrigen un ejercicio ya cerrado o una declaración presentada.',
+    },
+  ];
+}
+
+/** La puente de apertura debe quedar en cero; lo que queda en «apertura por regularizar» lo regulariza el contador. */
+export function hallazgoDeSaldoPendiente(datos: {
+  codigo: 'puente_de_apertura_con_saldo' | 'apertura_por_regularizar_con_saldo' | 'retenciones_de_apertura_con_saldo';
+  cuenta: string;
+  saldoCentavos: number;
+  motivo: string;
+}): HallazgoDeCierre[] {
+  if (datos.saldoCentavos === 0) return [];
+  return [
+    {
+      codigo: datos.codigo,
+      nivel: 'pide_motivo',
+      mensaje: `La cuenta ${datos.cuenta} tiene un saldo de ${quetzales(datos.saldoCentavos)}. ${datos.motivo}`,
+    },
+  ];
+}
+
+/** Lo que cada módulo dijo que no pudo calcular o dejó sin resolver (depreciación, cierre cambiario, documentos viejos). */
+export function hallazgosDePendientes(respuestas: ReadonlyArray<{ nombre: string; pendientes: string[] }>) {
+  return respuestas.flatMap(({ nombre, pendientes }) =>
+    pendientes.map<HallazgoDeCierre>((pendiente) => ({
+      codigo: 'pendiente_de_un_modulo',
+      nivel: 'aviso',
+      mensaje: `${nombre}: ${pendiente}`,
+    })),
+  );
+}
+
+/** C. Trib. art. 94 num. 4 (P-5): solo aviso; es responsabilidad de la empresa. */
+export function hallazgoDeMesesAtrasados(atrasados: readonly ClaveDePeriodo[]): HallazgoDeCierre[] {
+  if (atrasados.length === 0) return [];
+  const lista = atrasados.map(etiquetaDeClave).join(', ');
+  return [
+    {
+      codigo: 'meses_abiertos_atrasados',
+      nivel: 'aviso',
+      mensaje:
+        `${plural(atrasados.length, 'mes abierto terminó', 'meses abiertos terminaron')} hace más de dos meses ` +
+        `calendario (${lista}). Las operaciones se asientan en libros habilitados dentro de los dos meses siguientes ` +
+        '(C. Trib. art. 94 num. 4: multa de Q5,000).',
+    },
+  ];
+}
+
+/** Una factura de diciembre que llega con diciembre cerrado cae en enero: se recuerda dejarlo abierto hasta el corte. */
+export function hallazgoDelCorteDeProveedores({ mes }: ClaveDePeriodo): HallazgoDeCierre[] {
+  if (mes !== 12 && mes !== MES_DE_CIERRE) return [];
+  return [
+    {
+      codigo: 'corte_de_proveedores',
+      nivel: 'aviso',
+      mensaje:
+        'Cierre de fin de año: deje abierto el período hasta el corte de proveedores (enero o febrero), porque una ' +
+        'factura de diciembre que llega con diciembre cerrado se registra en enero.',
+    },
+  ];
+}
