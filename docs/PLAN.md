@@ -6497,3 +6497,49 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `requiereModulo`: «Por recibir» y «Autorizaciones del libro» salen del menú y su ruta lleva a «sin permiso». El artículo no
   muestra ni pide el concepto de gasto (formulario, tarjeta y ficha). La salida por consumo nace con destino `consumo_interno`,
   sin concepto y con un texto que explica el destino; con el libro activo sigue el gasto con su concepto.
+- **2026-11-30 — CXC-1 (Ventas y cobros, servidor): documentos por cobrar y condiciones de crédito.** Sin migraciones (las tablas
+  son de VYC-E2). Orden `cuentas-por-cobrar.recibir_documento` (`RecibirDocumento`): idempotente por `documentoId`, cargo con
+  vencimiento = emisión + días de crédito del cliente **en la empresa** (o los meses por omisión; contado vence el mismo día) y
+  abono sin vencimiento, ligado a su factura (la del libro o el saldo inicial que cita); aviso, sin bloquear, si el cliente pasa su
+  límite; solo quetzales por ahora. **Cartera apagada (§24.8-A, VU-P5):** una factura nueva se rechaza (`cartera_apagada`: el
+  libro ya no la manda), pero la nota sobre una factura que ya estaba se acepta como excepción con la alerta «Hay saldo a
+  favor…». Condiciones de crédito por empresa (VU-P9): `GET`/`PUT /cuentas-por-cobrar/clientes/:clienteId/condiciones-de-credito`
+  con `condiciones-de-credito.editar` y auditoría `corregir` (antes y después). Documentos: lista y ficha con saldo calculado
+  (`documentos.ver`), `PUT …/documentos/:id/vencimiento` (auditoría `corregir`, aviso si ya está saldado) y
+  `PUT …/documentos/contrasena-del-cliente` (varias facturas del mismo cliente a la vez; corregir una existente se audita).
+  Avisos de Libro de ventas: `documento_por_anular` anula el cargo y lo audita (rechaza con cobros, notas aplicadas, castigos o
+  ajustes vigentes; un abono suelta sus aplicaciones) y `documento_por_eliminar` **siempre rechaza** un documento que ya está
+  aquí (`documento_en_cartera`): las tablas no admiten `delete` y la llave hacia el libro lo impediría, así que solo se anula.
+  **Pendientes:** las notas recibidas no se aplican solas a su factura (CXC-2); el saldo del aviso del límite es provisional
+  (cargos menos abonos y cobros aplicados, sin castigos ni ajustes) hasta los saldos derivados de CXC-2; `admite_documentos_nuevos`
+  sigue sin quien lo responda (VYC-F); falta la prueba de RLS entre dos empresas de una cuenta (S8) para los documentos y las condiciones.
+- **2026-11-30 — CXC-2 (Ventas y cobros, servidor): abonos, aplicaciones y saldos derivados.** Sin migraciones. Una nota de
+  crédito o de abono recibida se **aplica sola** a su factura (`AplicarAbonoRecibido`, dentro de `recibir_documento`) hasta lo que
+  falta cobrar; lo que sobra queda libre con un aviso, y la primera aplicación marca el cargo como procesado en Libro de ventas
+  (`marcar_procesado`). A mano: `POST /cuentas-por-cobrar/abonos/:id/aplicar` (todo o nada, bloqueando el abono y luego los cargos
+  por id; fecha no futura ni anterior a las emisiones) y `POST /cuentas-por-cobrar/aplicaciones-de-abonos/:id/quitar` (motivo,
+  auditoría `quitar`, la aplicación queda no vigente), ambos con `cobros.aplicar`. Lecturas con `documentos.ver`:
+  `GET …/documentos/:id/aplicaciones` y `GET …/clientes/:clienteId/saldos?corte=` (deuda, saldo a favor y neto con el detalle).
+  **Saldo derivado** en `saldos.sql.ts`: cargo = base − cobros − notas − retenciones − ajustes − castigos + recuperaciones; abono =
+  total − aplicado − devuelto; con corte cada movimiento cuenta desde su fecha y hasta el día en que se anuló o desactivó (los
+  documentos anulados o sustituidos, igual). La lista y la ficha de documentos y el aviso del límite usan ya esta misma fórmula.
+  **Pendientes:** las aplicaciones y las retenciones aplicadas no guardan la fecha de baja: con corte se toma el día de su
+  `actualizado_en` (si algún día se actualizan por otra razón, un corte pasado se desviaría; lo limpio sería una columna
+  `desactivada_en`, que pide una migración); las aplicaciones de abonos no distinguen automáticas de manuales, así que cualquiera
+  se puede quitar con motivo; el aviso «Hay saldo a favor…» de la cartera apagada se mantiene aunque ahora la nota se aplique
+  sola a su factura; falta la ruta de «cargos propuestos para aplicar» (el cliente usa `documentos?conSaldo=true&clase=cargo`);
+  la ruta de quitar es `/aplicaciones-de-abonos/:id/quitar` (no `/aplicaciones/:id/quitar`) para no chocar con las de cobros de CXC-3.
+- Cartera, corte por fecha de baja del cobro: el saldo a una fecha de corte da de baja la aplicación de un cobro por
+  `coalesce(fecha_de_rechazo, fecha_de_anulacion, día de actualizado_en)` y la retención aplicada por
+  `coalesce(fecha_de_anulacion, día de actualizado_en)` (en el rechazo la retención se queda, V-7), no por el día en que
+  se registró la acción; pruebas de corte en `saldos-al-corte.prueba.ts`.
+- **2026-11-30 — CXC-2, ronda 2 (Ventas y cobros, servidor).** Sin migraciones. `AplicarAbono` avisa con
+  `CargoYaAplicadoPorEsteAbono` (campo `aplicaciones.N.cargoId`) si el abono ya tiene una aplicación vigente al mismo
+  cargo, en vez de dejar que la base responda 23505; para quitar y reaplicar con el total, se quita la anterior. En
+  `saldos.sql.ts` la baja de una aplicación de cobro o retención usa `least(fecha del cobro, día de actualizado_en)`: una
+  aplicación quitada antes de que el cobro se anule o se rechace da de baja el día en que se quitó (ya no cuenta dos
+  veces al reaplicar). Pruebas en `aplicaciones.prueba.ts` y `saldos-al-corte-quitada.prueba.ts`.
+- **2026-11-30 — CXC-2, ronda 3 (Ventas y cobros, servidor).** Sin migraciones. `QuitarAplicacionDeAbono` rechaza con
+  `AplicacionAutomaticaNoSeQuita` la aplicación de una nota a la factura que corrige (`documentoAfectadoId` = cargo), como
+  `AplicacionNoSeQuita` de cuentas por pagar. `exigirCargoDisponible` rechaza con `ClasesDistintasSinCruce` aplicar un
+  abono fiscal a un cargo `venta_de_control` o al revés (solo un documento de cruce los une, §24.8-I).

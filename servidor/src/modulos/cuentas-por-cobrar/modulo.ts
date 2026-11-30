@@ -1,5 +1,8 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { rutasDeAplicacionesComponidas } from './composicion/aplicaciones.js';
+import { rutasDeCondicionesComponidas } from './composicion/condiciones.js';
+import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
@@ -32,6 +35,9 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   ],
   configuracion: configuracionDeCuentasPorCobrar,
   rutas: rutasDelModulo([
+    rutasDeDocumentosComponidas(),
+    rutasDeCondicionesComponidas(),
+    rutasDeAplicacionesComponidas(),
     // generador: rutas
   ]),
 };
