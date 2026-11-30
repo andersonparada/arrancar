@@ -83,6 +83,14 @@ export const esquemaFiltrosDeKardex = z.object({
 
 export const esquemaMetodo = z.object({ metodo: opcionObligatoria(['promedio_ponderado', 'peps']) });
 
+/** El número y la fecha de la autorización de la SAT; `desde` no se pide: lo calcula el servidor (V-1). */
+export const esquemaCambioDeMetodo = z.object({
+  metodo: opcionObligatoria(['promedio_ponderado', 'peps']),
+  autorizacionSatNumero: textoObligatorio(60),
+  autorizacionSatFecha: fechaObligatoria(),
+  motivo: textoOpcional(500),
+});
+
 export type EntradaSolicitada = z.infer<typeof esquemaEntrada>;
 export type SalidaSolicitada = z.infer<typeof esquemaSalida>;
 export type AnulacionSolicitada = z.infer<typeof esquemaAnulacion>;
@@ -92,3 +100,4 @@ export type FiltrosDeDocumentosSolicitados = z.infer<typeof esquemaFiltrosDeDocu
 export type FiltrosDeExistenciasSolicitados = z.infer<typeof esquemaFiltrosDeExistencias>;
 export type FiltrosDeKardexSolicitados = z.infer<typeof esquemaFiltrosDeKardex>;
 export type MetodoSolicitado = z.infer<typeof esquemaMetodo>;
+export type CambioDeMetodoSolicitado = z.infer<typeof esquemaCambioDeMetodo>;

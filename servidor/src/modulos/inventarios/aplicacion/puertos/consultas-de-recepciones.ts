@@ -1,3 +1,4 @@
+import type { EntradaPesable } from '../../dominio/costo-adicional.js';
 import type { EntradaDevolvible } from '../../dominio/devolucion.js';
 import type { EntradaParaRepartir } from '../../dominio/rebaja.js';
 
@@ -13,6 +14,11 @@ export interface ConsultasDeRecepciones {
   entradasDevolvibles(movimientoIds: readonly string[]): Promise<EntradaDevolvible[]>;
   /** Las entradas vigentes de las recepciones de una factura del libro, en el orden del kardex. */
   entradasDeLaFactura(documentoDeCompraId: string): Promise<EntradaParaRepartir[]>;
+  /**
+   * Las entradas de recepciones **vigentes** pedidas, con el peso de su artículo, para repartirles un costo adicional.
+   * Las que no existen, no son de una recepción vigente o son de una bodega que el usuario no ve, no salen.
+   */
+  entradasDeRecepciones(movimientoIds: readonly string[]): Promise<EntradaPesable[]>;
   /** Los documentos vigentes que dependen del documento (devoluciones y rebajas de sus entradas): su número y clase. */
   documentosQueDependenDe(documentoId: string): Promise<string[]>;
   /** Los documentos vigentes de Inventarios nacidos de una factura o nota del libro: su número y clase. */

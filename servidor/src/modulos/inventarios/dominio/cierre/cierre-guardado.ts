@@ -8,8 +8,11 @@ export interface CierreGuardado {
   estado: EstadoDeCierre;
   cerradoEn: Date;
   cerradoPor: string;
+  /** Nombre de quien cerró; nulo si no se pudo resolver. */
+  cerradoPorNombre: string | null;
   reabiertoEn: Date | null;
   reabiertoPor: string | null;
+  reabiertoPorNombre: string | null;
   motivoDeReapertura: string | null;
   metodo: MetodoDeCosteo;
   regimenIsr: string | null;

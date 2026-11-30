@@ -72,3 +72,12 @@ export class BodegaConExistencias extends ReglaDeNegocioInfringida {
     super('La bodega tiene existencias. Sáquelas o trasládelas antes de inactivarla.');
   }
 }
+
+/** El concepto de gasto lleva el costo a inventario o a activo fijo: no sirve para una salida a gasto. */
+export class ConceptoDeGastoNoPermitido extends DatoInvalido {
+  readonly codigo = 'concepto_de_gasto_no_permitido';
+
+  constructor() {
+    super('El concepto de gasto lleva el costo a inventario o a activo fijo. Elija uno que no sea de esos.');
+  }
+}

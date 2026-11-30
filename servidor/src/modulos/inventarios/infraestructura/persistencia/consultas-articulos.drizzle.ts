@@ -6,6 +6,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import type { ArticuloDto, SolicitudDeArticulo } from '../../aplicacion/dto/articulo.dto.js';
 import type { ConsultasArticulos } from '../../aplicacion/puertos/consultas-articulos.js';
+import { exigirConceptoDeGasto } from './exigir-concepto-de-gasto.js';
 import { mapeadorDeArticulo } from './articulo.mapeador.js';
 import { articulos } from './articulos.tablas.js';
 import { categorias } from './categorias.tablas.js';
@@ -37,8 +38,7 @@ export class ConsultasArticulosDrizzle implements ConsultasArticulos {
   async exigirReferencias(solicitud: SolicitudDeArticulo): Promise<void> {
     await exigirQueExista(categorias, solicitud.categoriaId, 'La categoría');
     await exigirQueExista(unidades, solicitud.unidadBaseId, 'La unidad de medida');
-    if (solicitud.conceptoDeGastoId)
-      await exigirQueExista(conceptosDeGasto, solicitud.conceptoDeGastoId, 'El concepto de gasto');
+    await exigirConceptoDeGasto(solicitud.conceptoDeGastoId ?? null);
   }
 
   async existeCodigo(codigo: string): Promise<boolean> {

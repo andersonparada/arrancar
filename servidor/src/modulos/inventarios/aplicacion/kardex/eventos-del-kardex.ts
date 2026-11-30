@@ -4,6 +4,7 @@ import {
   CostoRecalculado,
   DocumentoDeInventarioAnulado,
   EntradaRegistrada,
+  SalidaEspecialRegistrada,
   SalidaRegistrada,
   TrasladoRegistrado,
 } from '../../dominio/eventos.js';
@@ -64,6 +65,19 @@ export function eventoDeSalida(datos: DatosParaEventos): SalidaRegistrada {
   });
 }
 
+/** El evento de una salida especial (retiro, donación o muestra) con su marca de factura y la FEL anotada. */
+export function eventoDeSalidaEspecial(datos: DatosParaEventos): SalidaEspecialRegistrada {
+  const { documento } = datos;
+  return new SalidaEspecialRegistrada({
+    ...comunes(datos),
+    causa: documento.causa ?? '',
+    requiereFactura: documento.requiereFactura,
+    serieFel: documento.serieFel,
+    numeroFel: documento.numeroFel,
+    autorizacionFel: documento.autorizacionFel,
+  });
+}
+
 /** El evento de un traslado: sin dinero, con lo que salió y si ya está en el destino. */
 export function eventoDeTraslado(
   datos: Omit<DatosParaEventos, 'documento'> & { salida: DocumentoGuardado },
@@ -95,7 +109,7 @@ export function eventoDeAnulacion(empresaId: string, documento: DocumentoGuardad
 export function eventoDeRecalculo(datos: {
   empresaId: string;
   causa: string;
-  documentoId: string;
+  documentoId: string | null;
   diferencias: readonly DiferenciaDeSalida[];
   repartos?: readonly DiferenciaDeRepartoGuardado[];
 }): CostoRecalculado | null {

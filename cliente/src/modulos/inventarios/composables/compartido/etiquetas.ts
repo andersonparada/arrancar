@@ -2,6 +2,7 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { TipoDeInventario } from '../../servicios/articulos.api';
 import type {
   CausaDeEntrada,
+  CausaDeSalidaEspecial,
   ClaseDeDocumento,
   DestinoDeSalida,
   EstadoDeDocumento,
@@ -15,13 +16,30 @@ export const ETIQUETAS_DE_CLASE: Record<ClaseDeDocumento, string> = {
   recepcion_de_compra: 'Recepción de compra',
   devolucion_a_proveedor: 'Devolución a proveedor',
   rebaja_de_costo: 'Rebaja de costo',
+  salida_de_traslado: 'Traslado',
+  entrada_de_traslado: 'Recepción de traslado',
+  salida_especial: 'Salida especial',
+  ajuste: 'Ajuste',
+  costo_adicional: 'Costo adicional',
 };
 
-export const ETIQUETAS_DE_CAUSA: Record<CausaDeEntrada, string> = {
+export const ETIQUETAS_DE_CAUSA_DE_ENTRADA: Record<CausaDeEntrada, string> = {
   produccion_propia: 'Producción propia',
   donacion_recibida: 'Donación recibida',
   aporte: 'Aporte',
   otra: 'Otra causa',
+};
+
+export const ETIQUETAS_DE_CAUSA_DE_SALIDA_ESPECIAL: Record<CausaDeSalidaEspecial, string> = {
+  retiro_del_dueno: 'Retiro del dueño',
+  donacion: 'Donación entregada',
+  muestra: 'Muestra',
+};
+
+/** Cualquier causa que un documento puede llevar: la de una entrada o la de una salida especial. */
+export const ETIQUETAS_DE_CAUSA: Record<CausaDeEntrada | CausaDeSalidaEspecial, string> = {
+  ...ETIQUETAS_DE_CAUSA_DE_ENTRADA,
+  ...ETIQUETAS_DE_CAUSA_DE_SALIDA_ESPECIAL,
 };
 
 export const ETIQUETAS_DE_DESTINO: Record<DestinoDeSalida, string> = {

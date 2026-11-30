@@ -1,0 +1,77 @@
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { KardexDelArticulo } from '../aplicacion/casos-uso/movimientos/kardex-del-articulo.js';
+import type { CasoDeReporte, DependenciasDeReportes } from '../aplicacion/reportes/dependencias-de-reportes.js';
+import { ExportarReporte } from '../aplicacion/reportes/exportar-reporte.js';
+import { ReporteDeAjustesYFaltantes } from '../aplicacion/reportes/reporte-de-ajustes-y-faltantes.js';
+import { ReporteDeArticulosPorVencer } from '../aplicacion/reportes/reporte-de-articulos-por-vencer.js';
+import { ReporteDeConsumosPorDestino } from '../aplicacion/reportes/reporte-de-consumos-por-destino.js';
+import { ReporteDeCuadreDelKardex } from '../aplicacion/reportes/reporte-de-cuadre-del-kardex.js';
+import { ReporteDeExistenciasValuadas } from '../aplicacion/reportes/reporte-de-existencias-valuadas.js';
+import { ReporteDeKardex } from '../aplicacion/reportes/reporte-de-kardex.js';
+import { ReporteDeRotacion } from '../aplicacion/reportes/reporte-de-rotacion.js';
+import { ReporteDelLibroDeInventarios } from '../aplicacion/reportes/reporte-del-libro.js';
+import { ReporteSemestral } from '../aplicacion/reportes/reporte-semestral.js';
+import { ReportesControlador, type CasosDeUnReporte } from '../http/reportes.controlador.js';
+import type { ClaveDeReporteHttp } from '../http/reportes.esquemas-http.js';
+import { rutasDeReportes } from '../http/reportes.rutas.js';
+import { DiasDeAvisoEnConfiguracion } from '../infraestructura/dias-de-aviso-en-configuracion.js';
+import { EscritorDeReporteExceljs } from '../infraestructura/escritor-de-reporte.exceljs.js';
+import { ConsultasDelKardexDrizzle } from '../infraestructura/persistencia/consultas-del-kardex.drizzle.js';
+import { LecturasDeCuadreDrizzle } from '../infraestructura/persistencia/lecturas-de-cuadre.drizzle.js';
+import { LecturasDeExistenciasValuadasDrizzle } from '../infraestructura/persistencia/lecturas-de-existencias-valuadas.drizzle.js';
+import { LecturasDeLibroYSemestralDrizzle } from '../infraestructura/persistencia/lecturas-de-libro-y-semestral.drizzle.js';
+import {
+  LecturasDeAjustesDelReporteDrizzle,
+  LecturasDeConsumosDrizzle,
+  LecturasDeRotacionDrizzle,
+  LecturasDeVencimientosDrizzle,
+} from '../infraestructura/persistencia/lecturas-de-periodo.drizzle.js';
+import { RepositorioDeCierresDrizzle } from '../infraestructura/persistencia/repositorio-de-cierres.drizzle.js';
+
+function dependenciasDeReportes(): DependenciasDeReportes {
+  const compartidas = dependenciasCompartidas();
+  return {
+    unidadDeTrabajo: compartidas.unidadDeTrabajo,
+    reloj: compartidas.reloj,
+    cierres: new RepositorioDeCierresDrizzle(),
+    existenciasValuadas: new LecturasDeExistenciasValuadasDrizzle(),
+    vencimientos: new LecturasDeVencimientosDrizzle(),
+    rotacion: new LecturasDeRotacionDrizzle(),
+    consumos: new LecturasDeConsumosDrizzle(),
+    ajustes: new LecturasDeAjustesDelReporteDrizzle(),
+    cuadre: new LecturasDeCuadreDrizzle(),
+    libro: new LecturasDeLibroYSemestralDrizzle(),
+    diasDeAviso: new DiasDeAvisoEnConfiguracion(),
+  };
+}
+
+/** Cada reporte con su Excel: el mismo reporte, escrito por el mismo escritor. */
+function casosDe(reporte: CasoDeReporte<never>, escritor: EscritorDeReporteExceljs): CasosDeUnReporte {
+  return { ver: reporte, exportar: new ExportarReporte(reporte, escritor) };
+}
+
+function reportesDe(dependencias: DependenciasDeReportes): Record<ClaveDeReporteHttp, CasoDeReporte<never>> {
+  const kardex = new KardexDelArticulo({
+    unidadDeTrabajo: dependencias.unidadDeTrabajo,
+    consultas: new ConsultasDelKardexDrizzle(),
+  });
+  return {
+    kardex: new ReporteDeKardex(kardex),
+    existenciasValuadas: new ReporteDeExistenciasValuadas(dependencias),
+    semestral: new ReporteSemestral(dependencias),
+    libroDeInventarios: new ReporteDelLibroDeInventarios(dependencias),
+    articulosPorVencer: new ReporteDeArticulosPorVencer(dependencias),
+    rotacion: new ReporteDeRotacion(dependencias),
+    consumosPorDestino: new ReporteDeConsumosPorDestino(dependencias),
+    ajustesYFaltantes: new ReporteDeAjustesYFaltantes(dependencias),
+    cuadreDelKardex: new ReporteDeCuadreDelKardex(dependencias),
+  };
+}
+
+/** Raíz de composición de los reportes de Inventarios (§13): solo lectura, cada uno con su Excel. */
+export function rutasDeReportesDeInventarios() {
+  const escritor = new EscritorDeReporteExceljs();
+  const reportes = reportesDe(dependenciasDeReportes());
+  const casos = Object.fromEntries(Object.entries(reportes).map(([clave, caso]) => [clave, casosDe(caso, escritor)]));
+  return rutasDeReportes(new ReportesControlador(casos));
+}

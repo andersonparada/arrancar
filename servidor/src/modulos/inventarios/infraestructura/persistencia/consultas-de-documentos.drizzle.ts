@@ -116,8 +116,8 @@ type DatosDelDocumento = Omit<
   'bodegaNombre' | 'conceptoDeGastoNombre' | 'bodegaDeDestinoNombre' | 'avisos' | 'costoTotal' | 'renglones'
 >;
 
-/** Solo lo que la pantalla necesita del documento: nada de la autoría ni de las llaves internas. */
-function datosDelDocumento(d: Cabecera['documento']): DatosDelDocumento {
+/** Lo que identifica al documento y lo que lo ubica: nada de la autoría ni de las llaves internas. */
+function datosDeIdentidad(d: Cabecera['documento']) {
   return {
     id: d.id,
     clase: d.clase,
@@ -128,6 +128,14 @@ function datosDelDocumento(d: Cabecera['documento']): DatosDelDocumento {
     documentoRelacionadoId: d.documentoRelacionadoId,
     bodegaDeDestinoId: d.bodegaDeDestinoId,
     estadoDeTraslado: d.estadoDeTraslado,
+    ajusteId: d.ajusteId,
+  };
+}
+
+/** Solo lo que la pantalla necesita del documento. */
+function datosDelDocumento(d: Cabecera['documento']): DatosDelDocumento {
+  return {
+    ...datosDeIdentidad(d),
     causa: d.causa,
     destino: d.destino,
     conceptoDeGastoId: d.conceptoDeGastoId,
@@ -137,6 +145,9 @@ function datosDelDocumento(d: Cabecera['documento']): DatosDelDocumento {
     soporte: d.soporte,
     observaciones: d.observaciones,
     requiereFactura: d.requiereFactura,
+    serieFel: d.serieFel,
+    numeroFel: d.numeroFel,
+    autorizacionFel: d.autorizacionFel,
     estado: d.estado,
     motivoDeAnulacion: d.motivoDeAnulacion,
   };

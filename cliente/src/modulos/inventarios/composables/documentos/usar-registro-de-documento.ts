@@ -14,14 +14,16 @@ interface Registro {
 
 /**
  * Registrar un documento: revisa lo escrito, pide confirmar con el resumen, lo envía y lleva a la ficha. Los avisos
- * del servidor (recomendaciones que no impidieron guardar) se muestran al guardar y quedan en la ficha.
+ * del servidor (recomendaciones que no impidieron guardar) se muestran al guardar y quedan en la ficha, que por
+ * omisión es la del movimiento (los traslados tienen la suya).
  */
-export function usarRegistroDeDocumento() {
+export function usarRegistroDeDocumento(rutaDeLaFicha = 'inventarios.movimientos.ficha') {
   const router = useRouter();
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
 
   async function registrar({ errores: revisar, resumen, titulo, enviar: mandar }: Registro): Promise<void> {
+    avisos.cerrarErrores();
     const faltantes = revisar();
     errores.value = faltantes;
     if (Object.keys(faltantes).length) {
@@ -35,7 +37,7 @@ export function usarRegistroDeDocumento() {
     if (!guardado) return;
     avisos.exito(`Documento n.º ${guardado.numero} registrado.`);
     guardado.avisos.forEach((aviso) => avisos.info(aviso));
-    await router.push({ name: 'inventarios.movimientos.ficha', params: { documentoId: guardado.id } });
+    await router.push({ name: rutaDeLaFicha, params: { documentoId: guardado.id } });
   }
 
   return { enviando, errores, registrar };

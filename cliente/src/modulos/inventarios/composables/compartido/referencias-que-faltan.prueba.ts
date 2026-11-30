@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDeReferencias } from './referencias-que-faltan';
+import { avisoDeConceptosDeGasto, avisoDeReferencias } from './referencias-que-faltan';
 
 const puedeCon =
   (...permisos: string[]) =>
@@ -21,5 +21,18 @@ describe('avisoDeReferencias', () => {
 
   it('nombra todos los que faltan', () => {
     expect(avisoDeReferencias(puedeCon(), ['articulos', 'bodegas'])).toMatch(/ver los artículos y ver las bodegas/);
+  });
+});
+
+describe('avisoDeConceptosDeGasto', () => {
+  it('avisa cuando no hay ningún concepto para elegir', () => {
+    const aviso = avisoDeConceptosDeGasto({ cargando: false, fallo: false, cantidad: 0 });
+    expect(aviso).toContain('Cree en el Libro de compras');
+  });
+
+  it('no avisa mientras carga, si falló o si hay conceptos', () => {
+    expect(avisoDeConceptosDeGasto({ cargando: true, fallo: false, cantidad: 0 })).toBeNull();
+    expect(avisoDeConceptosDeGasto({ cargando: false, fallo: true, cantidad: 0 })).toBeNull();
+    expect(avisoDeConceptosDeGasto({ cargando: false, fallo: false, cantidad: 2 })).toBeNull();
   });
 });

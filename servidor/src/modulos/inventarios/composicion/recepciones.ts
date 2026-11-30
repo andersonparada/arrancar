@@ -21,7 +21,7 @@ import { LineasDeCompraDrizzle } from '../infraestructura/persistencia/lineas-de
 import { RepositorioDeDescartesDrizzle } from '../infraestructura/persistencia/repositorio-de-descartes.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
 
-function dependenciasDeRecepciones(): DependenciasDeRecepciones {
+export function dependenciasDeRecepciones(): DependenciasDeRecepciones {
   return {
     ...dependenciasDelKardex(),
     lineas: new LineasDeCompraDrizzle(),

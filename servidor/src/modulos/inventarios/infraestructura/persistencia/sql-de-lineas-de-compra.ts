@@ -8,10 +8,20 @@ import { repartosDeCosto } from './repartos-de-costo.tablas.js';
 /** Lo que costó la línea para el inventario: `total − iva + iva no acreditable` (el IVA no acreditable y el IDP van al costo). */
 export const costoDeLineaSql = sql<string>`(${lineasDeDocumento.total} - ${lineasDeDocumento.iva} + ${lineasDeDocumento.ivaNoAcreditable})`;
 
-/** Lo recibido de una línea de factura: Σ del costo de sus entradas vigentes. */
-const recibidoSql = sql`(select coalesce(sum(${movimientos.costoTotal}), 0) from ${movimientos}
+/** Lo repartido de una línea de factura como costo adicional: Σ del monto de sus repartos vigentes. */
+const repartidoSql = sql`(select coalesce(sum(${repartosDeCosto.monto}), 0) from ${repartosDeCosto}
+  join ${movimientos} on ${movimientos.documentoId} = ${repartosDeCosto.documentoId}
+    and ${movimientos.movimientoDeOrigenId} = ${repartosDeCosto.movimientoDeEntradaId}
   where ${movimientos.lineaDeDocumentoDeCompraId} = ${lineasDeDocumento.id} and ${movimientos.vigente}
-    and ${movimientos.tipo} = 'entrada')`;
+    and ${movimientos.tipo} = 'valor')`;
+
+/**
+ * Lo recibido de una línea de factura: Σ del costo de sus entradas vigentes, más lo que se repartió de ella como costo
+ * adicional (una línea de flete facturado se aplica repartiéndola, no recibiéndola).
+ */
+const recibidoSql = sql`((select coalesce(sum(${movimientos.costoTotal}), 0) from ${movimientos}
+  where ${movimientos.lineaDeDocumentoDeCompraId} = ${lineasDeDocumento.id} and ${movimientos.vigente}
+    and ${movimientos.tipo} = 'entrada') + ${repartidoSql})`;
 
 /** Lo que una nota de crédito aplicó a su línea: el costo de sus devoluciones más sus rebajas, vigentes y en positivo. */
 const aplicadoDeNotaSql = sql`((select coalesce(-sum(${movimientos.costoTotal}), 0) from ${movimientos}

@@ -57,7 +57,10 @@ function usarMensajesEmergentes() {
     setTimeout(() => cerrar(id), duracionDeAviso(mensaje, enlace !== undefined));
   }
 
-  return { avisos, mostrar, cerrar };
+  /** Retira los errores a la vista: al volver a intentar, el error del intento anterior ya no vale. */
+  const cerrarErrores = () => (avisos.value = avisos.value.filter((aviso) => aviso.tipo !== 'error'));
+
+  return { avisos, mostrar, cerrar, cerrarErrores };
 }
 
 /** Una pregunta de sí o no que espera la respuesta del usuario. */
@@ -80,13 +83,14 @@ function usarConfirmaciones() {
 
 /** Mensajes emergentes y confirmaciones de la aplicación. */
 export const usarAvisos = defineStore('avisos', () => {
-  const { avisos, mostrar, cerrar } = usarMensajesEmergentes();
+  const { avisos, mostrar, cerrar, cerrarErrores } = usarMensajesEmergentes();
   return {
     avisos,
     exito: (mensaje: string, enlace?: EnlaceDeAviso) => mostrar('exito', mensaje, enlace),
     error: (mensaje: string) => mostrar('error', mensaje),
     info: (mensaje: string) => mostrar('info', mensaje),
     cerrar,
+    cerrarErrores,
     ...usarConfirmaciones(),
   };
 });

@@ -4,7 +4,7 @@ import { metodoDelDia } from '../../kardex/metodo-de-la-empresa.js';
 import type { MetodoGuardado } from '../../puertos/repositorio-de-metodos.js';
 import type { DependenciasDeMetodo } from './dependencias-de-metodo.js';
 
-const aFila = (fila: MetodoGuardado): FilaDeMetodoDto => ({
+export const aFila = (fila: MetodoGuardado): FilaDeMetodoDto => ({
   id: fila.id,
   metodo: fila.metodo,
   desde: fila.desde,

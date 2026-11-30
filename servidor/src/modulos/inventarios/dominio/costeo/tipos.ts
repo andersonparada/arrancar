@@ -18,6 +18,11 @@ export interface RepartoDeCosto {
   readonly entradaId: string;
   /** Con signo: negativa en una rebaja. */
   readonly parte: bigint;
+  /**
+   * Solo lo pone el recorrido por tramos: el factor que la entrada ya traía del promedio cuando su capa pasó a una
+   * apertura PEPS; se multiplica por la fracción restante de la apertura.
+   */
+  readonly factorPrevio?: Factor;
 }
 
 /** Devolución a proveedor: sale al costo unitario (millonésimas) de la entrada que devuelve (§7.4). */
