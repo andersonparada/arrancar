@@ -15,6 +15,10 @@ export const VENTANAS_ACTIVOS_FIJOS = {
     nuevo: 'Nuevo activo',
     ficha: 'Ficha del activo',
   },
+  etiquetas: {
+    titulo: 'Etiquetas con QR',
+    descripcion: 'Imprima etiquetas con código QR para pegar en los activos, en hoja carta o en rollo.',
+  },
   boleta: {
     titulo: 'Boleta de traslado',
   },

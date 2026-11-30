@@ -5,7 +5,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiFormatosDeCheque } from '../../servicios/formatos-de-cheque.api';
 import type { ClaveDePlantilla, PruebaDeAlineacion } from '../../servicios/tipos-de-formatos-de-cheque';
 import { reglaDePagina } from './estilos-de-impresion-de-cheque';
-import { usarPapelImpreso } from './usar-papel-impreso';
+import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 
 /** Qué se prueba: un formato guardado o una plantilla de fábrica sin guardar. */
 export interface OrigenDeLaPrueba {

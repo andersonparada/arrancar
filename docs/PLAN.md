@@ -5454,3 +5454,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-29 — VYC-S0 (core): el mapa de privilegios acepta tablas de módulo.** Opción A de §24.10-S3: `RESTRICCIONES_DE_PRIVILEGIOS`
   puede clasificar `<modulo>.<tabla>` (el migrador ya filtraba por esquema). La prueba `seguridad-de-core.prueba.ts` revisa los
   privilegios de las tablas de módulo del mapa y exige que un módulo con alguna entrada las tenga todas. Sin tablas nuevas.
+- **2026-11-29 — AF-11c (Activos fijos, cliente): etiquetas con QR.** Pantalla «Etiquetas con QR» (Operación) y botón
+  «Imprimir etiqueta» en la ficha: se eligen activos, se escoge hoja carta (30 o 10 por hoja) o rollo de 50 × 30 mm y se
+  imprime con el navegador. El QR lleva solo `<origen>/activos-fijos/activos/<id>`. Dependencia nueva del cliente: `uqr`
+  0.1.3 (MIT, sin dependencias, sin red ni rastreo, de unjs, mantenida; solo se usa `encode` y el SVG se dibuja a mano, sin
+  `v-html`). Queda pendiente la revisión de `seguridad` (§18) y la lectura de QR del inventario (AF-12). No se programó
+  `GET /activos-fijos/etiquetas` del servidor: el cliente arma las etiquetas con la lista de activos.

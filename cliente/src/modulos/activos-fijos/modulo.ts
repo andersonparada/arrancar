@@ -1,7 +1,7 @@
 import { Landmark } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_ACTIVOS_FIJOS } from './textos';
-import { CalendarCheck, Inbox, Package, Scale, Shapes } from 'lucide-vue-next';
+import { CalendarCheck, Inbox, Package, QrCode, Scale, Shapes } from 'lucide-vue-next';
 import { VENTANAS_ACTIVOS_FIJOS } from './textos';
 // generador: importaciones
 
@@ -33,6 +33,12 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
       component: () => import('./paginas/FichaDeActivo.vue'),
       props: true,
       meta: { permiso: 'activos-fijos.activos.ver', titulo: VENTANAS_ACTIVOS_FIJOS.activos.titulo },
+    },
+    {
+      path: '/activos-fijos/etiquetas',
+      name: 'activos-fijos.etiquetas',
+      component: () => import('./paginas/EtiquetasDeActivos.vue'),
+      meta: { permiso: 'activos-fijos.activos.ver', titulo: VENTANAS_ACTIVOS_FIJOS.etiquetas.titulo },
     },
     {
       path: '/activos-fijos/traslados/:grupoId/boleta',
@@ -84,6 +90,13 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
           titulo: VENTANAS_ACTIVOS_FIJOS.activos.titulo,
           ruta: '/activos-fijos/activos',
           icono: Package,
+          seccion: 'operacion',
+          permiso: 'activos-fijos.activos.ver',
+        },
+        {
+          titulo: VENTANAS_ACTIVOS_FIJOS.etiquetas.titulo,
+          ruta: '/activos-fijos/etiquetas',
+          icono: QrCode,
           seccion: 'operacion',
           permiso: 'activos-fijos.activos.ver',
         },

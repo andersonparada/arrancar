@@ -7,7 +7,7 @@ import { onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
  */
 export function usarPapelImpreso(reglas: () => string): void {
   const estilo = document.createElement('style');
-  estilo.dataset.papelDelCheque = '';
+  estilo.dataset.papelImpreso = '';
   document.head.append(estilo);
   document.documentElement.classList.add('impresion-exacta');
   watchEffect(() => (estilo.textContent = reglas()));
