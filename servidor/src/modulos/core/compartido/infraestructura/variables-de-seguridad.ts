@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { Transaccion } from '../../base-datos/conexion.js';
+import { fijarTiemposDeEspera } from '../../base-datos/tiempos-de-espera.js';
 import type { ContextoEmpresa } from '../aplicacion/contexto-empresa.js';
 
 /**
@@ -18,7 +19,8 @@ export async function fijarVariablesDeSeguridad(transaccion: Transaccion, contex
                set_config('app.usuario_id', ${contexto.usuarioId}, true),
                set_config('app.alcance_total', ${alcanceTotal}, true),
                set_config('app.alcance_para_asignar', ${paraAsignar}, true),
-               set_config('app.sin_asignar_al_crear', ${sinAsignar}, true)`,
+               set_config('app.sin_asignar_al_crear', ${sinAsignar}, true),
+               ${fijarTiemposDeEspera}`,
   );
 }
 
@@ -32,6 +34,7 @@ export async function fijarVariablesDeCuenta(
 ): Promise<void> {
   await transaccion.execute(
     sql`select set_config('app.cuenta_id', ${origen.cuentaId}, true),
-               set_config('app.usuario_id', ${origen.usuarioId ?? ''}, true)`,
+               set_config('app.usuario_id', ${origen.usuarioId ?? ''}, true),
+               ${fijarTiemposDeEspera}`,
   );
 }

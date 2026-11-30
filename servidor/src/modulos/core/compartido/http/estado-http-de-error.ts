@@ -1,6 +1,7 @@
 import {
   AccesoDenegado,
   NoAutenticado,
+  OperacionOcupada,
   RecursoDuplicado,
   RecursoEnUso,
   RecursoNoEncontrado,
@@ -22,6 +23,7 @@ const ESTADO_POR_FAMILIA: ReadonlyArray<readonly [FamiliaDeError, number]> = [
   [RecursoNoEncontrado, 404],
   [RecursoDuplicado, 409],
   [RecursoEnUso, 409],
+  [OperacionOcupada, 409],
   [ReglaDeNegocioInfringida, 422],
   [CargaDemasiadoGrande, 413],
   [DemasiadasSolicitudes, 429],
