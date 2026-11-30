@@ -6158,3 +6158,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Corrección: la diferencia de «por revisar» sale con signo neutro («+Q 50.00 más en quetzales», sin color de ganancia o pérdida, porque
   depende de si la operación es activo o pasivo); el diferencial muestra por naturaleza realizado, no realizado, reversión (método C),
   ganancias, pérdidas y resultado. Pendiente: el Excel del diferencial no trae los totales por naturaleza (servidor).
+- **2026-11-29 — LV-5r (Libro de ventas): foliación según el régimen (VC-P25 = c; VC-P24 = No).** Solo el régimen general emite el
+  libro con folios. En primario y pecuario y en el pequeño contribuyente el libro es un auxiliar: emitir responde 422
+  `libro_auxiliar_sin_folios` sin gastar folios ni crear emisión, el libro del período informa `auxiliar` y `nota`, y el PDF (ruta
+  del borrador, archivo `...-auxiliar.pdf`) lleva el sello «AUXILIAR — sin folios»; el del pequeño contribuyente, la nota «Su libro
+  habilitado es uno solo de compras y ventas». Libro de compras hace lo mismo solo para el pequeño contribuyente (sin tocar sus
+  migraciones). Sin migraciones: el sello y la nota viven en `core/impresion`. LV-8 descartado; LV-7 sin programar hasta el primer
+  cliente agropecuario. Diseño `diseno-cuentas-por-cobrar-y-ventas.md` con las dos respuestas. Pendiente: la pantalla (LV-5c) debe
+  ocultar «Emitir» cuando `auxiliar` y ofrecer «Bajar PDF auxiliar».

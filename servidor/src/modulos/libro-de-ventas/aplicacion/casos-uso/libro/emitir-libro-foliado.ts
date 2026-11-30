@@ -3,8 +3,9 @@ import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacio
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { dtoDeEmision, type EmisionDelLibroDto } from '../../dto/emision-del-libro.dto.js';
+import { esLibroAuxiliar } from '../../../dominio/libro/tipo-de-libro.js';
 import { dtoDelLibro } from '../../dto/libro.dto.js';
-import { EmisionSinCambios, MotivoDeEmisionObligatorio } from '../../errores-de-emision.js';
+import { EmisionSinCambios, LibroAuxiliarSinFolios, MotivoDeEmisionObligatorio } from '../../errores-de-emision.js';
 import type { RepositorioDeEmisiones, RepositorioDeFoliacion } from '../../puertos/emisiones-del-libro.js';
 import type { DatosDelPdfDelLibro, GeneradorDePdfDelLibro, LibroArmado } from '../../puertos/puertos-del-libro.js';
 import { armarLibro, periodoDelLibro, type DependenciasParaArmarElLibro } from './armar-libro.js';
@@ -51,6 +52,7 @@ export class EmitirLibroFoliado {
 
   private async emitir(contexto: ContextoDeEmision): Promise<EmisionDelLibroDto> {
     const { operador, armado, ultimoFolio, motivo } = contexto;
+    if (esLibroAuxiliar(armado.regimenIva)) throw new LibroAuxiliarSinFolios(armado.regimenIva);
     const datos = libroParaImprimir(armado, ultimoFolio + 1);
     const huella = huellaDelLibro(armado);
     await this.validarQueSeaNueva(armado.periodo, huella, motivo);

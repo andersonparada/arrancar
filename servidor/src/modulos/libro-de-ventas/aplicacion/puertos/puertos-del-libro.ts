@@ -36,6 +36,10 @@ export interface DatosDelPdfDelLibro {
   resumen: ResumenDelLibro;
   /** El folio de la primera hoja; nulo en el borrador, que dice «BORRADOR — sin folio». */
   primerFolio: number | null;
+  /** Libro auxiliar: el sello dice «AUXILIAR — sin folios» y nunca lleva folio. */
+  auxiliar: boolean;
+  /** Nota al pie del auxiliar; nula si no lleva. */
+  nota: string | null;
 }
 
 /** Dibuja el PDF del libro; la aplicación no sabe con qué librería. */

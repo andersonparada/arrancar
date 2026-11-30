@@ -24,7 +24,8 @@ export function libroParaImprimir(armado: LibroArmado, primerFolio: number | nul
     libro: paginarLibro(libro.filas),
     resumen: libro.resumen,
     leyenda: LEYENDA_DE_MOTIVOS,
-    primerFolio,
+    primerFolio: armado.auxiliar ? null : primerFolio,
+    auxiliar: armado.auxiliar,
   };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dibujarPieDeHoja, dibujarSelloDeFolio, hojaConFolio } from './hoja-con-folio.js';
+import { dibujarNotaDelAuxiliar, dibujarPieDeHoja, dibujarSelloDeFolio, hojaConFolio } from './hoja-con-folio.js';
 import type { PincelDelPdf } from './pincel-del-pdf.js';
 
 function pincelDoble() {
@@ -37,5 +37,15 @@ describe('hoja con folio', () => {
       { x: 30, y: 584, ancho: 876 },
       { tamano: 7, alinear: 'center', color: '#444444' },
     ]);
+  });
+
+  it('un libro auxiliar dice «AUXILIAR — sin folios» aunque tenga folio, y lleva su nota', () => {
+    const { pincel, llamadas } = pincelDoble();
+    dibujarSelloDeFolio(pincel, hojaConFolio(0, 2, 7), true);
+    dibujarNotaDelAuxiliar(pincel, 'Su libro habilitado es uno solo.');
+
+    expect(llamadas[0]?.[0]).toBe('AUXILIAR — sin folios');
+    expect(llamadas[0]?.[2]).toMatchObject({ color: '#444444' });
+    expect(llamadas[1]?.[0]).toBe('Su libro habilitado es uno solo.');
   });
 });

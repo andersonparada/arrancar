@@ -28,7 +28,7 @@ function fila(numero: number, total = 100): FilaDelLibro {
 
 function armado(filas: FilaDelLibro[]): LibroArmado {
   const libro = { ...libroDelPeriodo([], 'completo'), filas };
-  return { libro, periodo: '2026-10-01', empresa: { nombre: 'Rancho', nit: '123' } };
+  return { libro, periodo: '2026-10-01', empresa: { nombre: 'Rancho', nit: '123' }, auxiliar: false };
 }
 
 describe('libroParaImprimir', () => {

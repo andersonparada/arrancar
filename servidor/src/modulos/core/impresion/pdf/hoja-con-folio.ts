@@ -17,15 +17,28 @@ export function hojaConFolio(indice: number, total: number, primerFolio: number 
   return { numero: indice + 1, total, folio: primerFolio === null ? null : primerFolio + indice };
 }
 
-/** El folio de la hoja arriba a la derecha, o «BORRADOR — sin folio» en rojo si todavía no se emite. */
-export function dibujarSelloDeFolio(pincel: PincelDelPdf, hoja: HojaConFolio): void {
-  const folio = hoja.folio === null ? 'BORRADOR — sin folio' : `Folio ${hoja.folio}`;
-  const color = hoja.folio === null ? '#B00020' : '#000000';
+function selloDe(hoja: HojaConFolio, auxiliar: boolean): { texto: string; color: string } {
+  if (auxiliar) return { texto: 'AUXILIAR — sin folios', color: '#444444' };
+  if (hoja.folio === null) return { texto: 'BORRADOR — sin folio', color: '#B00020' };
+  return { texto: `Folio ${hoja.folio}`, color: '#000000' };
+}
+
+/**
+ * El folio de la hoja arriba a la derecha, o «BORRADOR — sin folio» en rojo si todavía no se emite. Un libro
+ * auxiliar nunca se folia: dice «AUXILIAR — sin folios» en gris.
+ */
+export function dibujarSelloDeFolio(pincel: PincelDelPdf, hoja: HojaConFolio, auxiliar = false): void {
+  const { texto, color } = selloDe(hoja, auxiliar);
   pincel.texto(
-    folio,
+    texto,
     { x: MARGEN + ANCHO_UTIL - 250, y: 30, ancho: 250 },
     { tamano: 13, negrita: true, alinear: 'right', color },
   );
+}
+
+/** Una nota sobre el pie de hoja (por ejemplo, que el libro habilitado es uno solo). */
+export function dibujarNotaDelAuxiliar(pincel: PincelDelPdf, nota: string): void {
+  pincel.texto(nota, { x: MARGEN, y: 568, ancho: ANCHO_UTIL }, { tamano: 8, alinear: 'center', negrita: true });
 }
 
 /** El pie «Hoja N de M de este libro». */

@@ -8,6 +8,7 @@ import { dtoDeEmision, type EmisionesDelLibroDto } from '../../dto/emision-del-l
 import { EmisionNoEncontrada } from '../../errores-de-emision.js';
 import type { RepositorioDeEmisiones, RepositorioDeFoliacion } from '../../puertos/emisiones-del-libro.js';
 import type { GeneradorDePdfDelLibro } from '../../puertos/puertos-del-libro.js';
+import { esLibroAuxiliar } from '../../../dominio/libro/tipo-de-libro.js';
 import { armarLibro, periodoDelLibro, type DependenciasParaArmarElLibro } from './armar-libro.js';
 import { RECURSO_DE_EMISIONES } from './emitir-libro-foliado.js';
 import { libroParaImprimir } from './libro-para-imprimir.js';
@@ -62,19 +63,28 @@ export class AbrirEmisionDelLibro {
   }
 }
 
+export interface PdfDelBorrador {
+  contenido: Buffer;
+  auxiliar: boolean;
+}
+
 interface DependenciasDelBorrador extends DependenciasParaArmarElLibro {
   unidadDeTrabajo: UnidadDeTrabajo;
   generador: GeneradorDePdfDelLibro;
 }
 
-/** El mismo PDF con «BORRADOR — sin folio» en lugar del número; no guarda nada ni gasta folios. */
+/**
+ * El mismo PDF con «BORRADOR — sin folio» en lugar del número; no guarda nada ni gasta folios. En primario y pecuario y
+ * en el pequeño contribuyente es el PDF auxiliar: «AUXILIAR — sin folios».
+ */
 export class GenerarBorradorDelLibro {
   constructor(private readonly dependencias: DependenciasDelBorrador) {}
 
-  async ejecutar(operador: Operador, periodo: string): Promise<Buffer> {
+  async ejecutar(operador: Operador, periodo: string): Promise<PdfDelBorrador> {
     const armado = await this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
       armarLibro(this.dependencias, operador, periodoDelLibro(periodo)),
     );
-    return this.dependencias.generador.generar(libroParaImprimir(armado, null));
+    const contenido = await this.dependencias.generador.generar(libroParaImprimir(armado, null));
+    return { contenido, auxiliar: esLibroAuxiliar(armado.regimenIva) };
   }
 }

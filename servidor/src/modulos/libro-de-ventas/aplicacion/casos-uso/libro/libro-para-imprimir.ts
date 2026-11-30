@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { COLUMNAS_DE_DINERO, type FilaDelLibro } from '../../../dominio/libro/fila-del-libro.js';
 import { paginarLibro } from '../../../dominio/libro/paginacion-del-libro.js';
+import { esLibroAuxiliar, notaDelAuxiliar } from '../../../dominio/libro/tipo-de-libro.js';
 import { LibroConDemasiadasFilas } from '../../errores-de-emision.js';
 import type { DatosDelPdfDelLibro, LibroArmado } from '../../puertos/puertos-del-libro.js';
 
@@ -22,7 +23,9 @@ export function libroParaImprimir(armado: LibroArmado, primerFolio: number | nul
     tipoDeLibro: libro.tipoDeLibro,
     libro: paginarLibro(libro.filas),
     resumen: libro.resumen,
-    primerFolio,
+    primerFolio: esLibroAuxiliar(armado.regimenIva) ? null : primerFolio,
+    auxiliar: esLibroAuxiliar(armado.regimenIva),
+    nota: notaDelAuxiliar(armado.regimenIva),
   };
 }
 

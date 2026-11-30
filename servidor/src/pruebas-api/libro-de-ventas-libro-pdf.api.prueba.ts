@@ -1,7 +1,7 @@
 /**
  * El PDF del libro de ventas con folios (LV-5) por la API: borrador, emisión que gasta folios, copia, reemisión con
  * motivo, corrección del último folio con auditoría, folios seguidos con dos emisiones a la vez, foliación separada de
- * la de compras y el título del auxiliar de un régimen sin libro habilitado propio.
+ * la de compras y el PDF auxiliar sin folios de los regímenes sin libro habilitado propio (VC-P25 c).
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hayQpdf } from '../modulos/core/archivos/pruebas/soporte-de-qpdf.js';
@@ -174,22 +174,60 @@ describe('corregir el último folio', () => {
   });
 });
 
-describe('régimen sin libro habilitado propio', () => {
-  it.skipIf(!hayQpdf)('el libro de primario y pecuario se emite como auxiliar y guarda su régimen', async () => {
+describe('régimen sin libro habilitado propio (VC-P25 c)', () => {
+  const foliosDe = async (donde: EscenarioDeVentas) =>
+    consultar<{ ultimo_folio: number }>(
+      'select ultimo_folio from libro_de_ventas.foliacion_del_libro where empresa_id = $1',
+      [donde.cuenta.empresaId],
+    );
+
+  it('primario y pecuario: el libro dice auxiliar, no se emite y el PDF sale sin folios', async () => {
     const primario = await prepararEscenarioDeVentas(entorno, 'ventaspdfprimario');
     await configurarEmpresa(primario.cuenta, { regimenIva: 'primario_pecuario', agenteDeRetencionIva: 'ninguno' });
     await registrar({ tipo: 'factura_primario_pecuario', serie: 'P', numero: '1' }, primario);
+    const { propietario: dueno } = primario.cuenta;
 
-    const vista = await primario.cuenta.propietario.get(`${RUTA}/${PERIODO}`);
-    const emision = await primario.cuenta.propietario.post(`${RUTA}/${PERIODO}/emitir`, {});
+    const vista = await dueno.get(`${RUTA}/${PERIODO}`);
+    const emision = await dueno.post(`${RUTA}/${PERIODO}/emitir`, {});
+    const pdf = await dueno.get(`${RUTA}/${PERIODO}/pdf`);
 
     expect(vista.cuerpo).toMatchObject({
       regimenIva: 'primario_pecuario',
       tipoDeLibro: 'primario_pecuario',
       titulo: 'Auxiliar: el libro legal es el electrónico de la SAT',
+      auxiliar: true,
+      nota: null,
     });
     expect(vista.cuerpo.resumen.totales.ventasLocales).toBe('1120.00');
-    expect(emision.estado, JSON.stringify(emision.cuerpo)).toBe(201);
-    expect(emision.cuerpo).toMatchObject({ regimenIva: 'primario_pecuario', tipoDeLibro: 'primario_pecuario' });
+    expect(emision.estado).toBe(422);
+    expect(emision.cuerpo.error.codigo).toBe('libro_auxiliar_sin_folios');
+    expect(pdf.estado).toBe(200);
+    expect(pdf.cabeceras['content-disposition']).toContain('auxiliar');
+    expect(await foliosDe(primario)).toEqual([]);
+  });
+
+  it('pequeño contribuyente: auxiliar con la nota del libro único, sin gastar folios', async () => {
+    const pequeno = await prepararEscenarioDeVentas(entorno, 'ventaspdfpequeno');
+    await configurarEmpresa(pequeno.cuenta, { regimenIva: 'pequeno_contribuyente', agenteDeRetencionIva: 'ninguno' });
+    await registrar({}, pequeno);
+    const { propietario: dueno } = pequeno.cuenta;
+
+    const vista = await dueno.get(`${RUTA}/${PERIODO}`);
+    const emision = await dueno.post(`${RUTA}/${PERIODO}/emitir`, {});
+
+    expect(vista.cuerpo).toMatchObject({
+      regimenIva: 'pequeno_contribuyente',
+      auxiliar: true,
+      nota: 'Su libro habilitado es uno solo de compras y ventas.',
+    });
+    expect(emision.estado).toBe(422);
+    expect((await dueno.get(`${RUTA}/${PERIODO}/pdf`)).estado).toBe(200);
+    expect(await foliosDe(pequeno)).toEqual([]);
+  });
+
+  it('el régimen general sigue con su foliación: no es auxiliar', async () => {
+    const vista = await propietario.get(`${RUTA}/${PERIODO}`);
+
+    expect(vista.cuerpo).toMatchObject({ auxiliar: false, nota: null });
   });
 });

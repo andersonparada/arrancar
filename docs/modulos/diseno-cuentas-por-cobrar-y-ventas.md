@@ -237,8 +237,10 @@ lleva aviso (§4.5).
 **Libro de cada régimen** **[validación 2026-11-19, V-10]**: en el régimen general son dos libros habilitados (compras y
 ventas) y la foliación propia de ventas es la legal. En **primario y pecuario** el libro legal es el **electrónico de la
 SAT**: el de Arrancar se titula «Auxiliar: el libro legal es el electrónico de la SAT». En el **pequeño contribuyente** el
-libro habilitado es **uno solo** de compras y ventas. Cómo se folia en esos dos regímenes es la pregunta nueva VC-P25
-(choca con la respuesta VC-P23 a); mientras no se responda, rige VC-P23 a (foliación propia) con el título de auxiliar.
+libro habilitado es **uno solo** de compras y ventas. **Respuesta VC-P25 = c (2026-11-29):** en esos dos regímenes el PDF
+es **auxiliar y sin folios** (no se emite ni gasta la foliación; solo se baja el PDF, que dice «AUXILIAR — sin folios»); el
+del pequeño contribuyente lleva además la nota «Su libro habilitado es uno solo de compras y ventas», y lo mismo el PDF
+auxiliar de Libro de compras para ese régimen. La foliación propia (VC-P23 a) queda solo para el régimen general.
 
 ### 3.5 Retenciones recibidas (dictamen §4.3)
 
@@ -501,8 +503,10 @@ and constancia_id is null and descontada_en is not null`** (el reporte diario de
 `libro_de_ventas.foliacion_del_libro` y `libro_de_ventas.emisiones_del_libro` iguales a las de compras (una por empresa;
 solo agregar; exclusión de traslapes en migración propia). Foliación **separada** de la de compras (VC-P23 a), que el
 contador confirmó para el **régimen general** (V-10). Para el pequeño contribuyente (un solo libro habilitado de compras
-y ventas) y el primario y pecuario (libro electrónico de la SAT, sin folios) la corrección del contador choca con VC-P23 a:
-queda como pregunta nueva **VC-P25**; mientras tanto rige VC-P23 a, y el PDF de esos regímenes se titula «Auxiliar» (§3.4).
+y ventas) y el primario y pecuario (libro electrónico de la SAT, sin folios) rige **VC-P25 = c** (2026-11-29): el PDF se
+titula «Auxiliar», no se emite con folios (`libro_auxiliar_sin_folios`, 422) y no toca `foliacion_del_libro` ni
+`emisiones_del_libro`, que por eso no cambian (sin migración). Se baja el mismo PDF del borrador, con el sello
+«AUXILIAR — sin folios».
 `emisiones_del_libro` guarda el régimen del período (`regimen_iva`) para que una respuesta posterior no cambie lo ya
 emitido.
 
@@ -755,7 +759,8 @@ clave: la ley es una sola y soporte la cambia en un lugar (VC-P9). Solo `iva_tar
   el régimen del mes. Emitir con folios igual que compras (PDF de `core/impresion`, emisión que solo se agrega, huella de
   datos). **[validación 2026-11-19]**: las **notas de abono** van en un anexo fuera de los totales (V-5); las **facturas
   especiales recibidas**, en la columna «Ventas con factura especial (IVA retenido en su totalidad)», fuera del débito
-  (V-1); en primario y pecuario y en el pequeño contribuyente el PDF se titula «Auxiliar» (§3.4, VC-P25).
+  (V-1); en primario y pecuario y en el pequeño contribuyente el PDF se titula «Auxiliar», sin folios y sin emisión (§3.4,
+  VC-P25 c; el pequeño contribuyente con la nota del libro único; el libro del período informa `auxiliar` y `nota`).
 - **Cuadre SAT contra libro** (`libro.ver`): con lo importado del mes: DTE de la SAT sin registrar, registrados que la SAT
   no tiene (manuales), anulados en la SAT y vigentes en el libro, montos distintos. Recomendado por el dictamen §2. Un DTE
   anulado en la SAT de un mes **ya declarado** lleva «hay que rectificar ese mes» (V-11); un archivo importado antes del
@@ -1148,8 +1153,8 @@ siguiente al programar.
 | **LV-5b** (hecho 2026-11-29, servidor y pantalla) | Cuadre SAT contra libro (con el «rectifique ese mes» de V-11) | backend y frontend | LV-4, LV-5 | Lo de LV-4 |
 | **LV-6** (servidor hecho 2026-11-29) | Reportes de §14.1 | backend | LV-5 | — |
 | LV-6c (hecho 2026-11-29; el libro del período queda en LV-5c) | Pantallas de reportes | frontend | LV-6 | — |
-| LV-7 | (Solo si VC-P24 dice que sí) ICT: cálculo con `libro-de-ventas.ict.*`, margen del intermediario de bovinos | backend y frontend | LV-5 | **Sí: VC-P24** |
-| LV-8 | (Solo si VC-P25 elige la foliación única) Libro único de compras y ventas del pequeño contribuyente | backend y frontend | LV-5 | **Sí: VC-P25** |
+| LV-7 | (**No se hace por ahora:** VC-P24 = No, 2026-11-29; se revisa con el primer cliente en el régimen agropecuario) ICT: cálculo con `libro-de-ventas.ict.*`, margen del intermediario de bovinos | backend y frontend | LV-5 | **Sí: VC-P24** |
+| LV-8 | (**Descartado:** VC-P25 = c, 2026-11-29; no hay foliación única) Libro único de compras y ventas del pequeño contribuyente | backend y frontend | LV-5 | **Sí: VC-P25** |
 | **CXC-1** | Esqueleto, `0001`, condiciones (sección), `recibir_documento`, documentos, vencimiento, contraseña del cliente, avisos de anular/eliminar; pruebas | backend | LV-2 | — |
 | CXC-1c | Por cobrar, estado de cuenta, sección del cliente | frontend | CXC-1 | — |
 | **CXC-2** | Abonos (NCRE y NABN), aplicación automática y manual, saldos derivados; pruebas de saldo con fechas de corte | backend | CXC-1 | — |
@@ -1174,7 +1179,7 @@ siguiente al programar.
 **En paralelo desde ya:** VC-0a, VC-0b, VC-0c1 y VC-0d no dependen de nada ni entre sí (tocan módulos distintos:
 Terceros, Bancos, Libro de compras y core), pero **dos migraciones del mismo módulo no van en paralelo** (VC-0c1 y VC-0c2
 en fila). LV-1 empieza en cuanto entra VC-0a. Los pasos `c` corren detrás de su paso de servidor. CXC-1 puede ir en
-paralelo con LV-3 y LV-4. Lo único que espera datos del usuario es LV-4 (y LV-5b), LV-7, LV-8 y CXC-5t: el resto del
+paralelo con LV-3 y LV-4. Lo único que espera datos del usuario es LV-4 (y LV-5b), LV-7 (VC-P24 = No hasta el primer cliente) y CXC-5t: el resto del
 camino crítico (VC-0a → LV-1 → LV-2 → LV-3 → LV-5 y CXC-1 → CXC-3 → …) no se detiene.
 
 ## 17. Preguntas para el usuario
@@ -1316,6 +1321,19 @@ no se detiene.
 | VC-P27 | ¿Alguna empresa cobra con **tarjeta (POS)**? (VC-P10 lo dejó para «si alguien la usa») | Sí (cuál) / No. Si sí: mande una liquidación real de la adquirente y una constancia de su retención (sin datos sensibles), y confirme que la adquirente se registre como **cliente** en Terceros (es quien retiene y quien liquida) | Si nadie la usa, CXC-5t no se programa; el modelo ya queda abierto desde la `0003`. La liquidación cierra también V-3 |
 | VC-P28 | ¿Alguna empresa recibe **facturas especiales** de sus compradores? ¿Está inscrita en el IVA o es una persona individual sin inscripción? | Sí (cuál y régimen) / No | Es informativa: el diseño ya cubre los dos casos (aviso si está inscrita). Sirve para probar con un caso real |
 | VC-P29 | Pendiente desde L5: una **captura** del SAT-2237 y del SAT-1311 vigentes | — | Con ellas se fijan la casilla del remanente de retenciones, si la nota de abono cuenta en las operaciones y si el tramo de Q30,000 del ISR mensual es del total del mes. No bloquea: VC-0c2 y LV-5 guardan las cifras y se ajusta la casilla después |
+
+## Respuestas del usuario (2026-11-29)
+
+- **VC-P25 = c.** En el régimen general sigue la foliación propia del libro de ventas (VC-P23 a). En el **primario y pecuario**
+  el PDF es auxiliar y **sin folios**. En el **pequeño contribuyente** salen **dos PDF auxiliares sin folios** (compras y
+  ventas), cada uno con la nota «Su libro habilitado es uno solo de compras y ventas». Se programó como **LV-5r**: el libro
+  de ventas informa `auxiliar` y `nota`; emitir con folios un libro auxiliar responde 422 `libro_auxiliar_sin_folios`
+  (también en Libro de compras para el pequeño contribuyente) y el PDF auxiliar se baja por la ruta del borrador, con el
+  sello «AUXILIAR — sin folios». Sin migraciones: los libros auxiliares no crean emisión ni gastan folios. LV-8 queda
+  descartado. Los regímenes derogados y el no afiliado siguen como estaban (no entraron en la respuesta).
+- **VC-P24 = No.** Todavía no hay clientes en el régimen agropecuario (ni primario y pecuario, ni intermediarios de bovinos).
+  LV-7 (ICT y margen bovino) no se programa; se revisa con el primer cliente que lo necesite. LV-5 sigue guardando las
+  cifras separadas de ventas locales y exportaciones.
 
 ## Remisión a Ventas y cobros (2026-11-23)
 
