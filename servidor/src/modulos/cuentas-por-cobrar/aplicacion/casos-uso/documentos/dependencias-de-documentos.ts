@@ -21,8 +21,12 @@ export interface DependenciasDeEdicion extends DependenciasDeConsultas {
 }
 
 /** @throws RecursoNoEncontrado si no existe o es de otra empresa. */
-export async function documentoBloqueado(documentos: RepositorioDeDocumentos, id: string): Promise<DocumentoPorCobrar> {
-  const documento = await documentos.buscarPorId(id, true);
+export async function documentoBloqueado(
+  documentos: RepositorioDeDocumentos,
+  id: string,
+  bloquear = true,
+): Promise<DocumentoPorCobrar> {
+  const documento = await documentos.buscarPorId(id, bloquear);
   if (!documento) throw new RecursoNoEncontrado('El documento');
   return documento;
 }

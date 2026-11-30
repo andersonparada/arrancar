@@ -16,6 +16,12 @@ export function alertaDeNotaConCarteraApagada(clase: ClaseDeDocumento): string {
     : 'La nota de débito sube lo que el cliente debe: encienda la cartera para cobrarla.';
 }
 
+/** Aviso (no bloquea) de lo que le sobró a una nota al aplicarse sola: queda libre como saldo a favor del cliente. */
+export function avisoDeSaldoLibre(etiquetaDelAbono: string, libreCentavos: number): string[] {
+  if (libreCentavos <= 0) return [];
+  return [`La nota ${etiquetaDelAbono} dejó Q${deCentavos(libreCentavos)} de saldo a favor del cliente.`];
+}
+
 /** Una nota sobre una factura del sistema anterior que no está cargada como saldo inicial queda sin aplicar. */
 export const AVISO_DE_FACTURA_ANTERIOR_NO_CARGADA =
   'La factura del sistema anterior que corrige la nota no está cargada como saldo inicial: la nota queda sin aplicar.';

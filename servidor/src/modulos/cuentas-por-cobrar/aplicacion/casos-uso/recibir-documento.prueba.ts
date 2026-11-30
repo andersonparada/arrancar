@@ -9,6 +9,7 @@ import {
   PlazoFijo,
   SaldosEnMemoria,
 } from '../../pruebas/dobles-de-cartera.js';
+import { AplicadorEnMemoria } from '../../pruebas/dobles-de-aplicaciones.js';
 import { RecibirDocumento } from './recibir-documento.js';
 
 const CLIENTE = crypto.randomUUID();
@@ -18,6 +19,7 @@ let documentos: DocumentosEnMemoria;
 let condiciones: CondicionesEnMemoria;
 let funciones: FuncionesEnMemoria;
 let saldos: SaldosEnMemoria;
+let aplicador: AplicadorEnMemoria;
 let recibir: RecibirDocumento;
 
 const llega = (cambios: Partial<DocumentoDeVentaParaDestino> = {}): DocumentoDeVentaParaDestino => ({
@@ -39,6 +41,7 @@ beforeEach(() => {
   condiciones = new CondicionesEnMemoria();
   funciones = new FuncionesEnMemoria(true);
   saldos = new SaldosEnMemoria();
+  aplicador = new AplicadorEnMemoria();
   recibir = new RecibirDocumento({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     documentos,
@@ -47,6 +50,7 @@ beforeEach(() => {
     saldos,
     libro: new DatosDelLibroEnMemoria(),
     plazo: new PlazoFijo(1),
+    aplicador,
   });
 });
 
@@ -198,5 +202,26 @@ describe('RecibirDocumento con la cartera apagada (§24.8-A, VU-P5)', () => {
     );
     expect(documentos.lista).toHaveLength(2);
     expect(avisos[0]).toContain('nota de débito');
+  });
+});
+
+describe('RecibirDocumento: la aplicación de los abonos', () => {
+  it('le pide al aplicador que aplique la nota ya guardada y suma sus avisos a los suyos', async () => {
+    const factura = documentos.sembrar({ clienteId: CLIENTE });
+    aplicador.avisos = ['La nota FACE-77 dejó Q10.00 de saldo a favor del cliente.'];
+    const { avisos } = await recibir.ejecutar(
+      operador,
+      llega({ tipo: 'nota_de_credito', clase: 'abono', documentoAfectadoId: factura.documentoId }),
+    );
+    expect(aplicador.recibidos).toHaveLength(1);
+    expect(aplicador.recibidos[0]).toMatchObject({ clase: 'abono', documentoAfectadoId: factura.id });
+    expect(avisos).toEqual(aplicador.avisos);
+  });
+
+  it('un documento repetido no se aplica otra vez', async () => {
+    const entrante = llega();
+    await recibir.ejecutar(operador, entrante);
+    await recibir.ejecutar(operador, entrante);
+    expect(aplicador.recibidos).toHaveLength(1);
   });
 });

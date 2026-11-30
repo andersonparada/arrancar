@@ -11,17 +11,10 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-consultas.js';
 import { mapeadorDeDocumentoPorCobrar } from './documento-por-cobrar.mapeador.js';
 import { documentosDeCartera as documentos } from './documentos-de-cartera.tablas.js';
+import { aplicadoSql, saldoSql } from './saldos.sql.js';
 
-const aplicado = sql`case ${documentos.clase}
-  when 'cargo' then
-    coalesce((select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_cobros a
-      where a.cargo_id = ${documentos.id} and a.vigente), 0)
-    + coalesce((select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_abonos a
-      where a.cargo_id = ${documentos.id} and a.vigente), 0)
-  else coalesce((select sum(a.monto) from cuentas_por_cobrar.aplicaciones_de_abonos a
-      where a.abono_id = ${documentos.id} and a.vigente), 0) end`;
-
-const saldo = sql`coalesce(${documentos.saldoAlInicio}, ${documentos.total}) - (${aplicado})`;
+const aplicado = aplicadoSql();
+const saldo = saldoSql();
 
 /** Las condiciones de la lista; lo que no viene en el filtro no limita. */
 function condicionesDe(filtro: FiltroDeDocumentos, hoy: string): (SQL | undefined)[] {

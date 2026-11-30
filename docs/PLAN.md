@@ -6348,3 +6348,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   **Pendientes:** las notas recibidas no se aplican solas a su factura (CXC-2); el saldo del aviso del límite es provisional
   (cargos menos abonos y cobros aplicados, sin castigos ni ajustes) hasta los saldos derivados de CXC-2; `admite_documentos_nuevos`
   sigue sin quien lo responda (VYC-F); falta la prueba de RLS entre dos empresas de una cuenta (S8) para los documentos y las condiciones.
+- **2026-11-30 — CXC-2 (Ventas y cobros, servidor): abonos, aplicaciones y saldos derivados.** Sin migraciones. Una nota de
+  crédito o de abono recibida se **aplica sola** a su factura (`AplicarAbonoRecibido`, dentro de `recibir_documento`) hasta lo que
+  falta cobrar; lo que sobra queda libre con un aviso, y la primera aplicación marca el cargo como procesado en Libro de ventas
+  (`marcar_procesado`). A mano: `POST /cuentas-por-cobrar/abonos/:id/aplicar` (todo o nada, bloqueando el abono y luego los cargos
+  por id; fecha no futura ni anterior a las emisiones) y `POST /cuentas-por-cobrar/aplicaciones-de-abonos/:id/quitar` (motivo,
+  auditoría `quitar`, la aplicación queda no vigente), ambos con `cobros.aplicar`. Lecturas con `documentos.ver`:
+  `GET …/documentos/:id/aplicaciones` y `GET …/clientes/:clienteId/saldos?corte=` (deuda, saldo a favor y neto con el detalle).
+  **Saldo derivado** en `saldos.sql.ts`: cargo = base − cobros − notas − retenciones − ajustes − castigos + recuperaciones; abono =
+  total − aplicado − devuelto; con corte cada movimiento cuenta desde su fecha y hasta el día en que se anuló o desactivó (los
+  documentos anulados o sustituidos, igual). La lista y la ficha de documentos y el aviso del límite usan ya esta misma fórmula.
+  **Pendientes:** las aplicaciones y las retenciones aplicadas no guardan la fecha de baja: con corte se toma el día de su
+  `actualizado_en` (si algún día se actualizan por otra razón, un corte pasado se desviaría; lo limpio sería una columna
+  `desactivada_en`, que pide una migración); las aplicaciones de abonos no distinguen automáticas de manuales, así que cualquiera
+  se puede quitar con motivo; el aviso «Hay saldo a favor…» de la cartera apagada se mantiene aunque ahora la nota se aplique
+  sola a su factura; falta la ruta de «cargos propuestos para aplicar» (el cliente usa `documentos?conSaldo=true&clase=cargo`);
+  la ruta de quitar es `/aplicaciones-de-abonos/:id/quitar` (no `/aplicaciones/:id/quitar`) para no chocar con las de cobros de CXC-3.

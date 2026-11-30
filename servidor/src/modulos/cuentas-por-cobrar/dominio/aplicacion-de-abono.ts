@@ -1,0 +1,90 @@
+import { etiquetaDe, type DocumentoPorCobrar } from './documento-por-cobrar.js';
+import {
+  AplicacionMayorQueElSaldo,
+  AplicacionMayorQueElSaldoLibre,
+  CargoNoDisponible,
+  CargoRepetido,
+  FechaDeAplicacionInvalida,
+  MontoDeAplicacionInvalido,
+  MotivoInvalido,
+  NoEsAbonoConSaldo,
+} from './errores-de-aplicaciones.js';
+import type { AplicacionACargo } from './reparto-de-abono.js';
+
+const MAXIMO_DEL_MOTIVO = 300;
+
+/** Un cargo con lo que todavía se debe de él, en centavos. */
+export interface CargoConSaldoParaAplicar {
+  documento: DocumentoPorCobrar;
+  saldoCentavos: number;
+}
+
+/** Un abono con su saldo libre, en centavos. */
+export interface AbonoConSaldoParaAplicar {
+  documento: DocumentoPorCobrar;
+  saldoLibreCentavos: number;
+}
+
+/**
+ * Los montos pedidos, ya en centavos y sin repetir cargo.
+ * @throws MontoDeAplicacionInvalido si algún monto no es mayor que cero.
+ * @throws CargoRepetido si un cargo aparece dos veces.
+ */
+export function exigirLineasValidas(lineas: readonly AplicacionACargo[]): void {
+  const vistos = new Set<string>();
+  lineas.forEach(({ cargoId, montoCentavos }, indice) => {
+    if (montoCentavos <= 0) throw new MontoDeAplicacionInvalido(indice);
+    if (vistos.has(cargoId)) throw new CargoRepetido(indice);
+    vistos.add(cargoId);
+  });
+}
+
+/** @throws NoEsAbonoConSaldo si no es un abono vigente. */
+export function exigirAbonoQueSeAplica(abono: DocumentoPorCobrar): void {
+  if (abono.clase !== 'abono' || abono.estado !== 'vigente') throw new NoEsAbonoConSaldo(etiquetaDe(abono));
+}
+
+/** @throws CargoNoDisponible si no es un cargo vigente del mismo cliente del abono. */
+export function exigirCargoDisponible(abono: DocumentoPorCobrar, cargo: DocumentoPorCobrar, indice: number): void {
+  const disponible = cargo.clase === 'cargo' && cargo.estado === 'vigente' && cargo.clienteId === abono.clienteId;
+  if (!disponible) throw new CargoNoDisponible(etiquetaDe(cargo), indice);
+}
+
+/**
+ * Cada monto cabe en el saldo de su cargo y la suma cabe en el saldo libre del abono.
+ * @throws AplicacionMayorQueElSaldo, AplicacionMayorQueElSaldoLibre
+ */
+export function exigirMontosQueCaben(
+  abono: AbonoConSaldoParaAplicar,
+  cargos: ReadonlyMap<string, CargoConSaldoParaAplicar>,
+  lineas: readonly AplicacionACargo[],
+): void {
+  lineas.forEach(({ cargoId, montoCentavos }, indice) => {
+    const cargo = cargos.get(cargoId)!;
+    if (montoCentavos > cargo.saldoCentavos) {
+      throw new AplicacionMayorQueElSaldo(etiquetaDe(cargo.documento), cargo.saldoCentavos, indice);
+    }
+  });
+  const suma = lineas.reduce((total, { montoCentavos }) => total + montoCentavos, 0);
+  if (suma > abono.saldoLibreCentavos) {
+    throw new AplicacionMayorQueElSaldoLibre(etiquetaDe(abono.documento), abono.saldoLibreCentavos);
+  }
+}
+
+/** La emisión más reciente de los documentos: desde ahí la aplicación puede rebajar. */
+export function fechaMinimaDeAplicacion(documentos: readonly Pick<DocumentoPorCobrar, 'fechaEmision'>[]): string {
+  return documentos.reduce((mayor, { fechaEmision }) => (fechaEmision > mayor ? fechaEmision : mayor), '0000-01-01');
+}
+
+/** La fecha del acuerdo: no futura y no anterior a la emisión de ningún documento que toca. @throws FechaDeAplicacionInvalida */
+export function exigirFechaDeAplicacion(fecha: string, hoy: string, documentos: readonly DocumentoPorCobrar[]): void {
+  const minima = fechaMinimaDeAplicacion(documentos);
+  if (fecha > hoy || fecha < minima) throw new FechaDeAplicacionInvalida(minima);
+}
+
+/** El motivo sin espacios sobrantes: de 1 a 300 caracteres. @throws MotivoInvalido */
+export function motivoValido(motivo: string): string {
+  const limpio = motivo.trim();
+  if (limpio.length === 0 || limpio.length > MAXIMO_DEL_MOTIVO) throw new MotivoInvalido();
+  return limpio;
+}

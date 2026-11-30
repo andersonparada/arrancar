@@ -182,13 +182,15 @@ export class MovimientosEnMemoria implements MovimientosDeDocumentos {
 export class ConsultasEnMemoria implements ConsultasDeDocumentos {
   /** Ids de los cargos que ya no tienen saldo. */
   saldados = new Set<string>();
+  /** El saldo que se quiere para un documento, si no es su total. */
+  saldos = new Map<string, number>();
 
   constructor(private readonly documentos: DocumentosEnMemoria) {}
 
   async buscar(id: string): Promise<FilaDeDocumento | null> {
     const documento = await this.documentos.buscarPorId(id);
     if (!documento) return null;
-    const saldoCentavos = this.saldados.has(id) ? 0 : documento.totalCentavos;
+    const saldoCentavos = this.saldos.get(id) ?? (this.saldados.has(id) ? 0 : documento.totalCentavos);
     return { documento, clienteNombre: 'Cliente de prueba', aplicadoCentavos: 0, saldoCentavos };
   }
 

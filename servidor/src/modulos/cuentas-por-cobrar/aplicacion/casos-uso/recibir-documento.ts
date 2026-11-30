@@ -13,6 +13,7 @@ import {
 import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
 import { FacturaDeLaNotaNoRecibida, NotaDeOtroCliente, SoloQuetzalesPorAhora } from '../../dominio/errores.js';
 import { proponerVencimiento } from '../../dominio/vencimiento.js';
+import type { AplicadorDeAbonoRecibido } from './aplicaciones/aplicar-abono-recibido.js';
 import type { CondicionesDeClientes } from '../puertos/puertos-de-condiciones.js';
 import type {
   DatosDelLibro,
@@ -30,6 +31,7 @@ interface Dependencias {
   condiciones: CondicionesDeClientes;
   saldos: SaldosDeClientes;
   plazo: PlazoPorOmision;
+  aplicador: AplicadorDeAbonoRecibido;
 }
 
 /** La factura que corrige la nota, ya traducida a esta cartera. */
@@ -50,8 +52,8 @@ export interface ResultadoDeRecibir {
  * se registra nada. Es idempotente por `documentoId`. Guarda el cargo con su vencimiento (la emisión más los días de
  * crédito del cliente en esta empresa, o los meses por omisión; contado vence el mismo día) o el abono sin vencimiento.
  * Con la cartera apagada solo acepta una nota sobre una factura que ya estaba aquí (§24.8-A). El límite de crédito
- * excedido es un aviso: el documento ya existe en la SAT. Las aplicaciones de los abonos llegan con CXC-2. No audita
- * (es un alta) ni marca el documento como procesado (eso pasa con la primera aplicación).
+ * excedido es un aviso: el documento ya existe en la SAT. Un abono con su cargo en la cartera se aplica solo hasta lo que falta cobrar (`AplicarAbonoRecibido`). No audita
+ * (es un alta) ni marca el documento como procesado (eso lo hace la aplicación del abono).
  */
 export class RecibirDocumento {
   constructor(private readonly dependencias: Dependencias) {}
@@ -73,7 +75,8 @@ export class RecibirDocumento {
         throw new FacturaDeLaNotaNoRecibida();
       }
       const guardado = await this.guardar(operador, documento, factura);
-      return { avisos: await this.avisosDe({ guardado, factura, admision }) };
+      const avisosDeAplicar = await this.dependencias.aplicador.ejecutar(operador, guardado);
+      return { avisos: [...(await this.avisosDe({ guardado, factura, admision })), ...avisosDeAplicar] };
     });
   }
 
