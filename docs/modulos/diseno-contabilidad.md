@@ -1391,8 +1391,10 @@ solo con ella, RLS por empresa) y `0011_ct9_auditoria_permanente_de_marcos` (cat
 `contabilidad.marco_por_omision` (`niif_pymes`).
 
 - **Marcos** (`GET /contabilidad/marcos`, `PUT /contabilidad/marcos/:ejercicio` con `{ marco, edicion? }`; `inicio.ver` e
-  `inicio.editar`): el `GET` trae las filas con su rótulo y el marco por omisión. `CambiarMarco` completa la edición (2025 desde el
-  ejercicio 2027, 2015 antes), rechaza `base_fiscal` con edición (`marco_invalido`) y exige que ese ejercicio y los siguientes no
+  `inicio.editar`): el `GET` trae las filas con su rótulo y el marco por omisión. `CambiarMarco` completa la edición cuando no viene: la 2025 si ya
+  se adoptó en un ejercicio anterior o igual, y si no la del ejercicio (2025 desde 2027, 2015 antes). La 2015 se rechaza desde
+  2027; la 2025 se puede aplicar desde 2025 y entonces el rótulo dice «aplicada anticipadamente»; una vez adoptada la 2025 no se
+  vuelve a la 2015 (NIIF para las Pymes 10.8). `marcoVigente` da la 2025 desde 2027 aunque la fila diga 2015. Rechaza `base_fiscal` con edición (`marco_invalido`) y exige que ese ejercicio y los siguientes no
   tengan partidas contabilizadas (`marco_con_partidas_en_el_ejercicio`; no cuentan las aperturas de los módulos, como en el
   inicio). Pedir lo que ya rige no hace nada. Cambiar una fila que existe audita `corregir` con la anterior (registro
   `<empresa>:<ejercicio>`); crear una no deja rastro porque nada se pierde. El marco que rige en un ejercicio es el de la fila más
@@ -1423,6 +1425,10 @@ solo con ella, RLS por empresa) y `0011_ct9_auditoria_permanente_de_marcos` (cat
   contabilizadas, cuenta por cuenta) y `balanceDetallado` al 31 de diciembre (cada cuenta de detalle de balance con saldo, en
   activo, pasivo y patrimonio; el resultado sin cerrar entra al patrimonio como línea del sistema sin cuenta), con los
   `firmantes` y el rótulo. No toma el folio ni genera PDF: eso es CT-10.
+- **Resultados de la apertura** (dictamen del contador, 2026-11-30): si la contabilidad empieza a mitad de año, los resultados que
+  trae la apertura son del ejercicio: entran al estado de resultados y a «Resultado del ejercicio», y el inventario inicial dice
+  «Resultado del ejercicio AAAA (1-ene al d-mes)». Si empieza el 1 de enero, son de ejercicios anteriores en todos los estados,
+  igual que en el Libro de Inventarios.
 - **Fuera de este paso**: exportar a Excel, encabezado con NIT, nombre y razón social, notas a los estados, estados mensuales
   guardados al cerrar (hoy se calculan al vuelo desde las partidas), pantallas (CT-9c) e impresión con folios (CT-10; ahí se aplica
   P-4, la puente de apertura distinta de cero impide imprimir en definitivo).

@@ -6513,6 +6513,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la cuentan como efectivo y patrimonio iniciales, `saldosAlInicio`); al iniciar la contabilidad se fija la fila del marco del
   ejercicio con el marco por omisión de ese momento (`FijarMarcoDelEjercicio`). **Pendiente:** las empresas con inicio previo
   a este cambio siguen sin fila hasta que alguien fije su marco.
+  Correcciones tras el dictamen del contador: la edición 2015 se rechaza desde 2027, la 2025 puede aplicarse antes (rótulo
+  «aplicada anticipadamente») y no se vuelve de ella a la 2015; los resultados de una apertura a mitad de año son del ejercicio y
+  los de una apertura al 1 de enero, de ejercicios anteriores (detalle en el diseño, «CT-9 programado»).
 
 - **2026-11-30 — CT-10 (Contabilidad, servidor): impresión con folios.** Migraciones `0012_ct10_impresiones` (tablas `folios` con la
   habilitación e `impresiones` con anexo y constancia, y la llave `periodos_impresion_fk`) y `0013_ct10_auditoria_permanente_de_impresiones`.
