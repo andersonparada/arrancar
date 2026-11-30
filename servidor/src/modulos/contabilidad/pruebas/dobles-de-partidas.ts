@@ -70,18 +70,15 @@ export class PartidasEnMemoria implements RepositorioPartidas, ConsultasPartidas
   async obtener(partidaId: string): Promise<PartidaDto> {
     const partida = this.registros.get(partidaId);
     if (!partida) throw new RecursoNoEncontrado('La partida');
-    const {
-      id,
-      empresaId: _empresa,
-      reversaDeId,
-      lineas,
-      total,
-      aprobadaEn,
-      anuladaEn,
-      ...datos
-    } = partida.instantanea();
+    const { lineas, ...resto } = this.sinLineas(partida);
+    return { ...resto, lineas: await Promise.all(lineas.map((linea) => this.lineaDto(linea))) };
+  }
+
+  private sinLineas(partida: Partida) {
+    const { id, empresaId: _empresa, reversaDeId, total, aprobadaEn, anuladaEn, ...datos } = partida.instantanea();
     return {
       ...datos,
+      numeroDeDiario: null,
       id: id.valor,
       total: deCentavos(total),
       reversaDeId: reversaDeId?.valor ?? null,
@@ -89,7 +86,6 @@ export class PartidasEnMemoria implements RepositorioPartidas, ConsultasPartidas
       tieneArchivoDeRespaldo: datos.respaldoArchivoId !== null,
       aprobadaEn: aTexto(aprobadaEn),
       anuladaEn: aTexto(anuladaEn),
-      lineas: await Promise.all(lineas.map((linea) => this.lineaDto(linea))),
     };
   }
 

@@ -2,9 +2,13 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeCuentas } from './composicion/cuentas.js';
 import { rutasDeEnlaces } from './composicion/enlaces.js';
+import { rutasDeEstados } from './composicion/estados.js';
 import { rutasDeHechos } from './composicion/hechos.js';
 import { rutasDeInicio } from './composicion/inicio.js';
+import { rutasDeMarcos } from './composicion/marcos.js';
 import { rutasDePartidas } from './composicion/partidas.js';
+import { rutasDePeriodos } from './composicion/periodos.js';
+import { rutasDeReportes } from './composicion/reportes.js';
 import { configuracionDeContabilidad } from './configuracion.js';
 // generador: importaciones
 
@@ -63,16 +67,41 @@ export const moduloContabilidad: DefinicionModulo = {
       clave: 'contabilidad.hechos.ver',
       descripcion: 'Ver la bandeja de hechos contables (lo que se contabilizó y lo que falló)',
     },
-    { clave: 'contabilidad.hechos.reprocesar', descripcion: 'Reprocesar los hechos que no se pudieron contabilizar' },
+    {
+      clave: 'contabilidad.hechos.reprocesar',
+      descripcion:
+        'Reprocesar los hechos que no se pudieron contabilizar y regenerar las partidas automáticas de un mes',
+    },
+    {
+      clave: 'contabilidad.periodos.ver',
+      descripcion: 'Ver los períodos contables (abiertos, cerrados y definitivos)',
+    },
+    {
+      clave: 'contabilidad.periodos.cerrar',
+      descripcion: 'Revisar y cerrar los meses de la contabilidad (también el período de cierre del ejercicio)',
+    },
+    {
+      clave: 'contabilidad.periodos.reabrir',
+      descripcion: 'Reabrir el último mes cerrado de la contabilidad, con su motivo',
+    },
+    {
+      clave: 'contabilidad.reportes.ver',
+      descripcion:
+        'Ver los reportes contables: Diario, Mayor, Balance de comprobación, auxiliar por tercero, hechos sin partida, partidas por origen, cuadraturas, estados financieros y Libro de Inventarios',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeContabilidad,
   rutas: rutasDelModulo([
     rutasDeInicio(),
+    rutasDeMarcos(),
     rutasDeCuentas(),
     rutasDeEnlaces(),
     rutasDePartidas(),
     rutasDeHechos(),
+    rutasDePeriodos(),
+    rutasDeReportes(),
+    rutasDeEstados(),
     // generador: rutas
   ]),
 };

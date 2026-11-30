@@ -19,6 +19,7 @@ export function aResumenDePartida(fila: FilaDePartida): PartidaResumenDto {
     id: fila.id,
     numero: fila.numero,
     anioDeNumero: fila.anioDeNumero,
+    numeroDeDiario: fila.numeroDeDiario,
     tipo: fila.tipo,
     estado: fila.estado,
     fecha: fila.fecha,
