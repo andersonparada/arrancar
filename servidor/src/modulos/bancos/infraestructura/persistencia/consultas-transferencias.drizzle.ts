@@ -27,6 +27,7 @@ const columnas = {
   anioDeNumero: transferencias.anioDeNumero,
   referencia: transferencias.referencia,
   observaciones: transferencias.observaciones,
+  conceptoId: transferencias.conceptoId,
   anuladaEn: transferencias.anuladaEn,
   motivoDeAnulacion: transferencias.motivoDeAnulacion,
   movimientoOrigenId: movimientoOrigen.id,

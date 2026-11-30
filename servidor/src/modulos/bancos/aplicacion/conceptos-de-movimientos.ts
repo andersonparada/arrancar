@@ -12,6 +12,8 @@ interface EleccionOpcional {
   actual?: string;
   /** Los módulos activos (P3, CCL-B1): un concepto reservado por un módulo activo no se elige a mano. */
   modulosActivos?: ReadonlySet<string>;
+  /** Si la cuenta del movimiento es una tarjeta de crédito (el consumo por documentar solo va en tarjetas). */
+  esTarjeta?: boolean;
 }
 
 /**
@@ -36,16 +38,20 @@ export class ConceptosDeMovimientos {
   /**
    * El concepto que eligió el usuario para una nota o un cheque original.
    * @throws ConceptoObligatorio si no eligió; RecursoNoEncontrado si no existe o es de otra empresa.
-   * @throws ConceptoDeSistemaNoSeElige, ConceptoReservadoPorSuModulo, ConceptoInactivo o ConceptoIncompatible.
+   * @throws ConceptoDeSistemaNoSeElige, ConceptoReservadoPorSuModulo, ConceptoSoloDeTarjeta, ConceptoInactivo o ConceptoIncompatible.
    */
   async elegido(
     conceptoId: string | undefined,
     tipo: TipoDeMovimiento,
-    { actual, modulosActivos }: EleccionOpcional = {},
+    { actual, modulosActivos, esTarjeta }: EleccionOpcional = {},
   ): Promise<Concepto> {
     if (!conceptoId) throw new ConceptoObligatorio();
     const concepto = await this.existente(conceptoId);
-    exigirConceptoElegible(concepto.instantanea(), tipo, { yaAsignado: actual === conceptoId, modulosActivos });
+    exigirConceptoElegible(concepto.instantanea(), tipo, {
+      yaAsignado: actual === conceptoId,
+      modulosActivos,
+      esTarjeta,
+    });
     return concepto;
   }
 

@@ -65,12 +65,16 @@ const columnasDeTotales = {
 };
 
 /** Solo lo vigente (los anulados a la antigua no cuentan, como en el saldo), en el rango y la cuenta elegidos. */
-const condicionesDeLosMovimientos = ({ desde, hasta, cuentaBancariaId }: FiltroDeTotalesPorConcepto) => [
+const condicionesDeLosMovimientos = ({ desde, hasta, cuentaBancariaId, sinTarjetas }: FiltroDeTotalesPorConcepto) => [
   isNull(movimientos.anuladoEn),
   gte(movimientos.fecha, desde),
   lte(movimientos.fecha, hasta),
   cuentaBancariaId ? eq(movimientos.cuentaBancariaId, cuentaBancariaId) : undefined,
+  sinTarjetas ? noEsDeTarjeta : undefined,
 ];
+
+/** El movimiento no es de una tarjeta de crédito. */
+const noEsDeTarjeta = sql`${movimientos.cuentaBancariaId} not in (select id from ${cuentasBancarias} where tipo = 'tarjeta_de_credito')`;
 
 /**
  * Agregaciones en la base para los reportes por concepto: una consulta por reporte, sin traer movimientos. El
@@ -100,7 +104,12 @@ export class ConsultasDeTotalesPorConceptoDrizzle implements ConsultasDeTotalesP
       .orderBy(asc(conceptos.nombre));
   }
 
-  async saldosDelRango({ desde, hasta, cuentaBancariaId }: FiltroDeTotalesPorConcepto): Promise<SaldosDelRango> {
+  async saldosDelRango({
+    desde,
+    hasta,
+    cuentaBancariaId,
+    sinTarjetas,
+  }: FiltroDeTotalesPorConcepto): Promise<SaldosDelRango> {
     const [fila] = await transaccionEnCurso()
       .select({
         saldoAlInicio: saldoHasta(sql`${movimientos.fecha} < ${desde}`),
@@ -111,6 +120,7 @@ export class ConsultasDeTotalesPorConceptoDrizzle implements ConsultasDeTotalesP
         and(
           isNull(movimientos.anuladoEn),
           cuentaBancariaId ? eq(movimientos.cuentaBancariaId, cuentaBancariaId) : undefined,
+          sinTarjetas ? noEsDeTarjeta : undefined,
         ),
       );
     return fila ?? { saldoAlInicio: '0.00', saldoAlFinal: '0.00' };

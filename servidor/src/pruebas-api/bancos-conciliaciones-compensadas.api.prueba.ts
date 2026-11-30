@@ -60,6 +60,7 @@ describe('conciliar un original y su inverso que nunca pasaron por el banco, por
       otrosDebitosEnTransito: [],
       creditosEnTransito: [],
       cobradosAntesDeSuFecha: [],
+      cuotasPorFacturar: [],
     });
     expect(marcada.cuerpo.saldoQueDebeMostrarElEstadoDeCuenta).toBe('1000.00');
   });

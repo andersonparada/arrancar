@@ -3,6 +3,7 @@ import {
   decimalObligatorio,
   fechaObligatoria,
   idObligatorio,
+  idOpcional,
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
@@ -38,6 +39,7 @@ export const esquemaSolicitud = z.discriminatedUnion('tipo', [
   z.object({
     ...comunes,
     tipo: z.literal('transferencia'),
+    conceptoId: idOpcional(),
     cuentaOrigenId: idObligatorio(),
     cuentaDestinoId: idObligatorio(),
   }),

@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { decimalOpcional, idObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
 
+/** Las cuentas comunes se concilian por mes (`anio` y `mes`); una tarjeta de crédito, por corte (`corteId`). */
 export const esquemaInicioDeConciliacion = z.object({
   cuentaBancariaId: idObligatorio(),
-  anio: z.number().int().min(2000).max(2100),
-  mes: z.number().int().min(1).max(12),
+  anio: z.number().int().min(2000).max(2100).optional(),
+  mes: z.number().int().min(1).max(12).optional(),
+  corteId: z.uuid().optional(),
 });
 
-export const esquemaMarcas = z.object({ movimientoIds: z.array(z.uuid()) });
+/** `cuotaIds` solo en las tarjetas: la lista completa de cuotas marcadas; sin ella las cuotas no cambian. */
+export const esquemaMarcas = z.object({ movimientoIds: z.array(z.uuid()), cuotaIds: z.array(z.uuid()).optional() });
 
 /** El saldo final del estado de cuenta; sin valor o `null` lo borra. Puede ser negativo (sobregiro). */
 export const esquemaSaldoDelEstadoDeCuenta = z.object({ saldoEstadoDeCuenta: decimalOpcional(2) });

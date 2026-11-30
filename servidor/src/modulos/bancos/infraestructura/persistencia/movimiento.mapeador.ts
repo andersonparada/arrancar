@@ -1,6 +1,6 @@
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { accionesDeMovimiento, moduloMarcado } from '../../aplicacion/acciones-posibles.js';
-import type { LineaDeDesgloseDto, MovimientoDto } from '../../aplicacion/dto/movimiento.dto.js';
+import type { CuotaDeMovimientoDto, LineaDeDesgloseDto, MovimientoDto } from '../../aplicacion/dto/movimiento.dto.js';
 import { Movimiento } from '../../dominio/movimiento.js';
 import { hechosDeLaFila } from './hechos-de-movimiento.js';
 import type { movimientos } from './movimientos.tablas.js';
@@ -16,6 +16,7 @@ interface DatosDeLaConsulta extends Pick<
   cuentaConConciliaciones: boolean;
   claveDelConcepto: string | null;
   desglose: LineaDeDesgloseDto[];
+  cuotas: CuotaDeMovimientoDto[];
 }
 
 /** La parte de apertura viaja en el DTO; la cabecera de la que cuelga, no. */

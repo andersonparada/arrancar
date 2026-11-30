@@ -74,7 +74,7 @@ export class AnularMovimiento {
     if (!apertura) movimiento.exigirClase(false);
     const anterior = await consultas.obtener(movimientoId);
     const fechaDelInverso = await this.fechaDelInverso(operador, anterior, { fecha, deLaApertura: !!apertura });
-    await this.revisarElOrigen(operador, anterior, { motivo, fecha: fechaDelInverso, pedidoPor });
+    await this.revisarAntesDeAnular(operador, anterior, { motivo, fecha: fechaDelInverso, pedidoPor });
     const inverso = await this.revertir(operador, movimiento, { motivo, fecha: fechaDelInverso, apertura });
     const { cuentaBancariaId, motivoDeReversion } = movimiento.instantanea();
     await reglas.revisar(operador, {
@@ -87,6 +87,20 @@ export class AnularMovimiento {
     await repositorio.agregar(inverso);
     await auditoria.registrar({ ...AUDITORIA, registroId: movimientoId, anterior, motivo: motivoDeReversion });
     return consultas.obtener(movimientoId);
+  }
+
+  /**
+   * El módulo de origen revisa la anulación y, si el cargo tiene cuotas, ninguna puede estar ya facturada; sus cuotas se
+   * quitan porque nunca llegarán al emisor.
+   */
+  private async revisarAntesDeAnular(
+    operador: Operador,
+    movimiento: MovimientoDto,
+    datos: Pick<AnulacionDeMovimiento, 'motivo' | 'fecha' | 'pedidoPor'>,
+  ): Promise<void> {
+    await this.revisarElOrigen(operador, movimiento, datos);
+    await this.dependencias.cuotas.exigirSinFacturar(movimiento.id);
+    await this.dependencias.cuotas.quitar(operador, movimiento.id);
   }
 
   private async revertir(

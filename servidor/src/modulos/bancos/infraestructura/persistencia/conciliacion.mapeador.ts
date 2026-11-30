@@ -13,6 +13,7 @@ function fotoDesdeLaFila(fila: Fila): FotoDelCalculo | null {
     totalOtrosDebitosEnTransito: fila.fotoTotalOtrosDebitosEnTransito ?? '0.00',
     totalCreditosEnTransito: fila.fotoTotalCreditosEnTransito ?? '0.00',
     totalCobradosAntesDeSuFecha: fila.fotoTotalCobradosAntesDeSuFecha ?? '0.00',
+    totalCuotasPorFacturar: fila.fotoTotalCuotasPorFacturar,
   };
 }
 
@@ -23,6 +24,7 @@ const SIN_FOTO = {
   fotoTotalOtrosDebitosEnTransito: null,
   fotoTotalCreditosEnTransito: null,
   fotoTotalCobradosAntesDeSuFecha: null,
+  fotoTotalCuotasPorFacturar: null,
 };
 
 function columnasDeLaFoto(foto: FotoDelCalculo | null) {
@@ -34,13 +36,14 @@ function columnasDeLaFoto(foto: FotoDelCalculo | null) {
     fotoTotalOtrosDebitosEnTransito: foto.totalOtrosDebitosEnTransito,
     fotoTotalCreditosEnTransito: foto.totalCreditosEnTransito,
     fotoTotalCobradosAntesDeSuFecha: foto.totalCobradosAntesDeSuFecha,
+    fotoTotalCuotasPorFacturar: foto.totalCuotasPorFacturar ?? null,
   };
 }
 
 function propiedadesDeLaEntidad(fila: Fila) {
   const { id, empresaId, cuentaBancariaId, anio, mes, estado, elaboradaPor, elaboradaEn } = fila;
   const { autorizadaPor, autorizadaEn, saldoEstadoDeCuenta, previaAlSaldoTranscrito } = fila;
-  const { estadoDeCuentaArchivoId } = fila;
+  const { estadoDeCuentaArchivoId, hasta, corteId } = fila;
   return {
     id: Identificador.desde<'Conciliacion'>(id),
     empresaId: Identificador.desde<'Empresa'>(empresaId),
@@ -55,10 +58,12 @@ function propiedadesDeLaEntidad(fila: Fila) {
     saldoEstadoDeCuenta,
     previaAlSaldoTranscrito,
     estadoDeCuentaArchivoId,
+    hasta,
+    corteId,
   };
 }
 
-/** Traduce entre la fila de la tabla y la entidad; la foto viaja en seis columnas planas. */
+/** Traduce entre la fila de la tabla y la entidad; la foto viaja en siete columnas planas. */
 export const mapeadorDeConciliacion = {
   aEntidad(fila: Fila): Conciliacion {
     return Conciliacion.reconstruir({ ...propiedadesDeLaEntidad(fila), foto: fotoDesdeLaFila(fila) });

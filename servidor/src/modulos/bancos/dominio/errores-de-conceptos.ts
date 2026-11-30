@@ -28,6 +28,15 @@ export class ConceptoDeSistemaNoSeElige extends ReglaDeNegocioInfringida {
   }
 }
 
+/** «Consumos de tarjeta por documentar» es un cargo del estado de cuenta del emisor: solo va en tarjetas de crédito. */
+export class ConceptoSoloDeTarjeta extends ReglaDeNegocioInfringida {
+  readonly codigo = 'concepto_solo_de_tarjeta';
+
+  constructor() {
+    super('Ese concepto es solo de las tarjetas de crédito: elija otro para esta cuenta.');
+  }
+}
+
 /** Un concepto inactivo no se elige para clasificar nada nuevo. */
 export class ConceptoInactivo extends ReglaDeNegocioInfringida {
   readonly codigo = 'concepto_inactivo';

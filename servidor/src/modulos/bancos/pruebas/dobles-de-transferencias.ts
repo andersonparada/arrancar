@@ -2,7 +2,7 @@ import { accionesDeTransferencia, type AccionesDeTransferencia } from '../aplica
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { CuentaBancariaDto } from '../aplicacion/dto/cuenta-bancaria.dto.js';
 import type { FiltroDeTransferencias, TransferenciaDto } from '../aplicacion/dto/transferencia.dto.js';
-import type { ConsultasCuentasBancarias } from '../aplicacion/puertos/consultas-cuentas-bancarias.js';
+import type { ConsultasCuentasBancarias, UsoDeLaCuenta } from '../aplicacion/puertos/consultas-cuentas-bancarias.js';
 import type { ConsultasTransferencias } from '../aplicacion/puertos/consultas-transferencias.js';
 import type { RepositorioTransferencias } from '../aplicacion/puertos/repositorio-transferencias.js';
 import { Transferencia, type TransferenciaId } from '../dominio/transferencia.js';
@@ -21,6 +21,10 @@ export class NombresDeCuentaEnMemoria implements ConsultasCuentasBancarias {
   }
 
   async exigirReferencias(): Promise<void> {}
+
+  async usoDe(): Promise<UsoDeLaCuenta> {
+    return { movimientos: false, chequeras: false, secundarias: false };
+  }
 
   async nombreDe(cuentaBancariaId: string): Promise<string> {
     const nombre = this.nombres.get(cuentaBancariaId);

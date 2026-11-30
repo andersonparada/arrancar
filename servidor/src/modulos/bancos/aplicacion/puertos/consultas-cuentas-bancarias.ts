@@ -1,5 +1,14 @@
 import type { CuentaBancariaDto, SolicitudDeCuentaBancaria } from '../dto/cuenta-bancaria.dto.js';
 
+/** Lo que la cuenta ya tiene: sirve para decidir si se le puede cambiar el tipo o dar una tarjeta principal. */
+export interface UsoDeLaCuenta {
+  /** Algún movimiento, vigente o anulado. */
+  movimientos: boolean;
+  chequeras: boolean;
+  /** Otras tarjetas que la tienen como principal. */
+  secundarias: boolean;
+}
+
 /** Lecturas para pantallas: devuelven datos planos, sin reconstruir entidades. */
 export interface ConsultasCuentasBancarias {
   listar(): Promise<CuentaBancariaDto[]>;
@@ -9,4 +18,5 @@ export interface ConsultasCuentasBancarias {
   exigirReferencias(solicitud: SolicitudDeCuentaBancaria): Promise<void>;
   /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
   nombreDe(cuentaBancariaId: string): Promise<string>;
+  usoDe(cuentaBancariaId: string): Promise<UsoDeLaCuenta>;
 }

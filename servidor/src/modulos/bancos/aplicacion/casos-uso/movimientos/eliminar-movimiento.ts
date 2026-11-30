@@ -18,7 +18,8 @@ export class EliminarMovimiento {
    * @throws ModuloDeOrigenInactivo o lo que rechace el módulo de origen si es de otro módulo o está marcado (CP4);
    *   MovimientoDeOtroModulo si lo generó otro módulo y su módulo no lo rechazó.
    * @throws NoSeEliminaUnInverso o NoSeEliminaUnMovimientoRevertido si no está limpio por su historia.
-   * @throws MovimientoMarcadoEnConciliacion si está marcado en alguna conciliación.
+   * @throws MovimientoMarcadoEnConciliacion si está marcado en alguna conciliación; CuotasYaFacturadas si alguna de
+   *   sus cuotas lo está.
    * @throws MesConciliado si su fecha cae en un mes ya conciliado; SaldoInsuficiente si al quitarlo
    *   la cuenta queda en negativo sin sobregiro permitido.
    */
@@ -31,6 +32,7 @@ export class EliminarMovimiento {
       await this.dependencias.revisor.revisar(operador, { movimiento: anterior, cambio: 'eliminar', motivo });
       movimiento.exigirEliminable();
       movimiento.exigirNoMarcadoEnConciliacion(anterior.conciliacionId);
+      await this.dependencias.cuotas.exigirSinFacturar(movimientoId);
       const { cuentaBancariaId, fecha } = movimiento.instantanea();
       await reglas.revisar(operador, { cuentaBancariaId, fechas: [fecha], diferencia: -movimiento.efectoEnCentavos });
       await repositorio.eliminar(movimiento.id);

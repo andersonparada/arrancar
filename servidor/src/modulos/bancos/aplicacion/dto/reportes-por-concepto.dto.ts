@@ -7,6 +7,8 @@ export interface FiltroDeTotalesPorConcepto {
   hasta: string;
   cuentaBancariaId?: string;
   conceptoIds?: string[];
+  /** El flujo de efectivo deja fuera las tarjetas de crédito: comprar con tarjeta no es salida de efectivo. */
+  sinTarjetas?: boolean;
 }
 
 /**

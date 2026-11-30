@@ -1,18 +1,17 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import { finDelMesDe } from '../../dominio/conciliacion.js';
 import { conciliaciones } from './conciliaciones.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 
-/** Fin de mes de la última conciliación autorizada de la cuenta; `null` si no tiene ninguna. */
+/** Fin del período (el fin de mes o, en una tarjeta, la fecha de corte) de la última conciliación autorizada; `null` si no hay. */
 export async function conciliadaHastaDe(cuentaBancariaId: string): Promise<string | null> {
   const [fila] = await transaccionEnCurso()
-    .select({ anio: conciliaciones.anio, mes: conciliaciones.mes })
+    .select({ hasta: conciliaciones.hasta })
     .from(conciliaciones)
     .where(and(eq(conciliaciones.cuentaBancariaId, cuentaBancariaId), eq(conciliaciones.estado, 'autorizada')))
-    .orderBy(desc(conciliaciones.anio), desc(conciliaciones.mes))
+    .orderBy(desc(conciliaciones.hasta))
     .limit(1);
-  return fila ? finDelMesDe(fila) : null;
+  return fila?.hasta ?? null;
 }
 
 /** Si el movimiento está marcado en una conciliación ya autorizada. */

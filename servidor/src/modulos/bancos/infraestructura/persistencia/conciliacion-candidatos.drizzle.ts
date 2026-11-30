@@ -1,11 +1,12 @@
-import { and, eq, getTableColumns, gt, gte, isNull, lte, ne, or, sql, type AnyColumn } from 'drizzle-orm';
+import { and, eq, getTableColumns, gt, isNull, lte, ne, or, sql, type AnyColumn } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { MovimientoParaConciliar } from '../../aplicacion/calculo-de-conciliacion.js';
 import type { MovimientoConMarcaDto } from '../../aplicacion/dto/conciliacion.dto.js';
-import { finDelMesDe, inicioDelMesDe, type Periodo } from '../../dominio/conciliacion.js';
+import type { Periodo } from '../../dominio/conciliacion.js';
 import { cheques } from './cheques.tablas.js';
 import { conciliaciones } from './conciliaciones.tablas.js';
+import { cuotasDeTarjeta } from './cuotas-de-tarjeta.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 
 const chequeDelMovimiento = alias(cheques, 'cheque_de_conciliacion');
@@ -27,19 +28,22 @@ const marcadoDespuesDe = (finDelMes: string) =>
   sql`exists (
     select 1 from ${conciliaciones}
     where ${conciliaciones.id} = ${movimientos.conciliacionId}
-      and make_date(${conciliaciones.anio}, ${conciliaciones.mes}, 1) > ${finDelMes}::date
+      and ${conciliaciones.hasta} > ${finDelMes}::date
   )`;
 
-/** Marcado en una conciliación de un mes anterior al de `finDelMes`. */
+/** Marcado en una conciliación de un período que terminó antes de `finDelMes`. */
 const marcadoAntesDe = (finDelMes: string) =>
   sql`exists (
     select 1 from ${conciliaciones}
     where ${conciliaciones.id} = ${movimientos.conciliacionId}
-      and make_date(${conciliaciones.anio}, ${conciliaciones.mes}, 1) < date_trunc('month', ${finDelMes}::date)
+      and ${conciliaciones.hasta} < ${finDelMes}::date
   )`;
 
 /** El saldo del estado de cuenta de la carga inicial no se marca: es lo que el banco ya había visto al corte. */
 const noEsElSaldoDelBanco = (columna: AnyColumn) => or(isNull(columna), ne(columna, 'saldo_del_banco'));
+
+/** Un cargo en cuotas no se marca: lo son sus cuotas (ver `conciliacion-cuotas.drizzle.ts`). */
+const tieneCuotas = sql`exists (select 1 from ${cuotasDeTarjeta} where ${cuotasDeTarjeta.movimientoId} = ${movimientos.id})`;
 
 /**
  * Vigentes, de la cuenta, con fecha hasta el fin de mes, que no se marcaron en
@@ -52,6 +56,7 @@ const candidatosDe = (cuentaBancariaId: string, finDelMes: string, conciliacionI
     eq(movimientos.cuentaBancariaId, cuentaBancariaId),
     isNull(movimientos.anuladoEn),
     noEsElSaldoDelBanco(movimientos.parteDeApertura),
+    sql`not ${tieneCuotas}`,
     or(lte(movimientos.fecha, finDelMes), and(eq(movimientos.tipo, 'cheque'), gt(movimientos.fecha, finDelMes))),
     or(isNull(movimientos.conciliacionId), eq(movimientos.conciliacionId, conciliacionId), marcadoDespuesDe(finDelMes)),
   );
@@ -139,13 +144,12 @@ export async function candidatosConMarcaDe(
 }
 
 /**
- * Los vigentes con fecha dentro de este mes y posterior a `despuesDe` (el corte, si cae dentro del mes), para el lado
- * de libros; `marcado` no aplica y va en `false`.
+ * Los vigentes con fecha posterior a `despuesDe` (el corte de la carga o el fin del período anterior) y hasta el fin
+ * del período, para el lado de libros; `marcado` no aplica y va en `false`.
  */
 export async function movimientosDelMesDe(
   cuentaBancariaId: string,
-  periodo: Periodo,
-  despuesDe: string,
+  periodo: { despuesDe: string; hasta: string },
 ): Promise<MovimientoParaConciliar[]> {
   const filas = await transaccionEnCurso()
     .select(columnasDeMovimiento)
@@ -155,9 +159,8 @@ export async function movimientosDelMesDe(
       and(
         eq(movimientos.cuentaBancariaId, cuentaBancariaId),
         isNull(movimientos.anuladoEn),
-        gte(movimientos.fecha, inicioDelMesDe(periodo)),
-        gt(movimientos.fecha, despuesDe),
-        lte(movimientos.fecha, finDelMesDe(periodo)),
+        gt(movimientos.fecha, periodo.despuesDe),
+        lte(movimientos.fecha, periodo.hasta),
       ),
     );
   return filas.map((fila) => aMovimientoParaConciliar(aMovimientoConMarca(fila, '')));
