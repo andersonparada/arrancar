@@ -882,3 +882,9 @@ Comprobado por `seguridad` y sin hallazgo: las llaves foráneas compuestas no pa
 igual para todos; la asignación de formato a la chequera sigue buscando el formato con la RLS de la cuenta; CSRF (todo lo
 que cambia es `POST` o `PATCH`); la función de uso (solo conteos, solo soporte); el esquema estricto sin texto libre ni
 listas; P-13.8 (pedir confirmación; lo «dañado» sigue bloqueando).
+
+### 13.13 Respuestas del usuario (2026-11-29)
+
+P-13.1 = A (cada formato queda fijo en su versión de la base; la nueva se adopta con un clic y obliga a volver a probar). P-13.2 =
+por chequera, copiado a la chequera nueva de la misma cuenta bancaria. Todas las demás (P-13.3 a P-13.6 y P-13.8 a P-13.14) = la
+recomendación de §13.12; P-13.7 ya la resolvió seguridad (S-3).
