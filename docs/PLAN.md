@@ -5517,3 +5517,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   iniciales) sigue por mes; el aviso «Pago de contado del último corte» (§4.5) se arma en el cliente con el primer corte de
   `GET /bancos/cuentas-bancarias/:id/cortes`, y el «último corte» dentro de Saldos por cuenta (§4.7) queda sin hacer. Pruebas: unitarias de `corte-de-tarjeta`, `cuotas-de-tarjeta`, `conciliacion-de-tarjeta` y
   `calculo-de-conciliacion-de-tarjeta`; API `pruebas-api/bancos-tarjetas-cortes.api.prueba.ts` y `bancos-tarjetas-cuotas.api.prueba.ts`. Sigue TC-4.
+- 2026-11-30 · TC-3 (corrección de revisión): el concepto de sistema «Consumos de tarjeta por documentar» solo se elige en
+  tarjetas de crédito (diseño de Bancos §4.2): al crear, corregir, desmarcar, reclasificar y en solicitudes de notas se
+  rechaza en cuentas que no son tarjeta (`concepto_solo_de_tarjeta`), y siempre en cheques. Las sugerencias no revisan la
+  cuenta (no la conocen); si ofrecen el concepto en una cuenta que no es tarjeta, elegirlo igual se rechaza.

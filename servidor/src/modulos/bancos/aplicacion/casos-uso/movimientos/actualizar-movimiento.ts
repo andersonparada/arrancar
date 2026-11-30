@@ -1,3 +1,4 @@
+import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { MovimientoDto, SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import type { Movimiento } from '../../../dominio/movimiento.js';
@@ -119,7 +120,7 @@ export class ActualizarMovimiento {
     movimiento: Movimiento,
     { solicitud, marcada }: { solicitud: SolicitudDeMovimiento; marcada: boolean },
   ): Promise<{ conceptoId: string; pideIntereses: boolean; pideAprobacion: boolean }> {
-    const { conceptoId: actual, saldoInicial, tipo } = movimiento.instantanea();
+    const { conceptoId: actual, saldoInicial, tipo, cuentaBancariaId } = movimiento.instantanea();
     if (marcada && solicitud.tipo !== tipo) throw new NotaNoMarcable();
     if (saldoInicial) return { conceptoId: actual, pideIntereses: false, pideAprobacion: false };
     if (marcada) {
@@ -127,9 +128,11 @@ export class ActualizarMovimiento {
       return { conceptoId: actual, pideIntereses: false, pideAprobacion };
     }
     const modulosActivos = await this.dependencias.modulosDeOrigen.activos(operador);
+    const esTarjeta = await cuentaEsTarjeta(this.dependencias.consultas, cuentaBancariaId);
     const elegido = await this.dependencias.conceptos.elegido(solicitud.conceptoId, solicitud.tipo, {
       actual,
       modulosActivos,
+      esTarjeta,
     });
     const { pideDatosDeIntereses, pideAprobacion } = elegido.instantanea();
     return { conceptoId: elegido.id.valor, pideIntereses: pideDatosDeIntereses, pideAprobacion };

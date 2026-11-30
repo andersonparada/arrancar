@@ -1,3 +1,4 @@
+import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -41,7 +42,7 @@ export class ValidadorDeSolicitud {
     if (!chequera.estaActiva) throw new ChequeraInactiva();
     const { cuentaBancariaId } = chequera.instantanea();
     await this.exigirCuentasActivas([cuentaBancariaId]);
-    await this.elegirConcepto(operador, pedido.conceptoId, 'cheque');
+    await this.elegirConcepto(operador, pedido.conceptoId, { tipo: 'cheque', cuentaBancariaId });
     await this.revisarLaFecha(operador, cuentaBancariaId, pedido.fecha);
     const { tipo, fecha, monto, beneficiario, referencia, observaciones, noNegociable, paraAbonoEnCuenta } = pedido;
     const datos = { tipo, fecha, monto, beneficiario, referencia, observaciones, noNegociable, paraAbonoEnCuenta };
@@ -63,7 +64,9 @@ export class ValidadorDeSolicitud {
   ): Promise<SolicitudValidada> {
     const { cuentaBancariaId, conceptoId, tipo, fecha, monto, beneficiario, referencia, observaciones } = pedido;
     await this.exigirCuentasActivas([cuentaBancariaId]);
-    const { pideAprobacion } = (await this.elegirConcepto(operador, conceptoId, 'debito')).instantanea();
+    const { pideAprobacion } = (
+      await this.elegirConcepto(operador, conceptoId, { tipo: 'debito', cuentaBancariaId })
+    ).instantanea();
     await this.revisarLaFecha(operador, cuentaBancariaId, fecha);
     const datos = { tipo, fecha, monto, beneficiario, referencia, observaciones, cuentaBancariaId, conceptoId };
     return { datos: { ...datos, cuentaDestinoId: null, ...SIN_LO_DEL_CHEQUE }, pideElConcepto: pideAprobacion };
@@ -83,9 +86,14 @@ export class ValidadorDeSolicitud {
     return { datos: { ...datos, ...propios, ...SIN_LO_DEL_CHEQUE }, pideElConcepto: true };
   }
 
-  private async elegirConcepto(operador: Operador, conceptoId: string, tipo: 'cheque' | 'debito'): Promise<Concepto> {
+  private async elegirConcepto(
+    operador: Operador,
+    conceptoId: string,
+    { tipo, cuentaBancariaId }: { tipo: 'cheque' | 'debito'; cuentaBancariaId: string },
+  ): Promise<Concepto> {
     const modulosActivos = await this.dependencias.modulosDeOrigen.activos(operador);
-    return this.dependencias.conceptos.elegido(conceptoId, tipo, { modulosActivos });
+    const esTarjeta = await cuentaEsTarjeta(this.dependencias.consultasMovimientos, cuentaBancariaId);
+    return this.dependencias.conceptos.elegido(conceptoId, tipo, { modulosActivos, esTarjeta });
   }
 
   private async exigirCuentasActivas(cuentas: string[]): Promise<void> {

@@ -1,3 +1,4 @@
+import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirConceptoElegible, type TipoDeMovimiento } from '../../../dominio/asignacion-de-concepto.js';
 import type { Concepto } from '../../../dominio/concepto.js';
@@ -53,7 +54,7 @@ export class ReclasificadorDeUnMovimiento {
       await this.revisarNotaMarcada(operador, anterior);
     }
     const conceptoAnterior = movimiento.reclasificar(concepto.id.valor);
-    await this.exigirConceptoElegible(operador, concepto, anterior.tipo);
+    await this.exigirConceptoElegible(operador, concepto, anterior);
     if (conceptoAnterior === concepto.id.valor) return false;
     await repositorio.guardar(movimiento);
     const sufijo = porSugerencia ? SUFIJO_DE_SUGERENCIA_ACEPTADA : '';
@@ -80,9 +81,14 @@ export class ReclasificadorDeUnMovimiento {
   }
 
   /** Un concepto reservado por un módulo se puede elegir si ese módulo no está activo (P3, CCL-B1). */
-  private async exigirConceptoElegible(operador: Operador, concepto: Concepto, tipo: TipoDeMovimiento) {
+  private async exigirConceptoElegible(
+    operador: Operador,
+    concepto: Concepto,
+    { tipo, cuentaBancariaId }: { tipo: TipoDeMovimiento; cuentaBancariaId: string },
+  ) {
     const modulosActivos = await this.dependencias.modulosDeOrigen.activos(operador);
-    exigirConceptoElegible(concepto.instantanea(), tipo, { modulosActivos });
+    const esTarjeta = await cuentaEsTarjeta(this.dependencias.consultas, cuentaBancariaId);
+    exigirConceptoElegible(concepto.instantanea(), tipo, { modulosActivos, esTarjeta });
   }
 
   private async arrastrarAlInverso(original: Movimiento, concepto: Concepto): Promise<void> {

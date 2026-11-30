@@ -1,3 +1,4 @@
+import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CuentaBancariaInactiva } from '../../../dominio/errores.js';
@@ -150,10 +151,11 @@ export class CrearMovimiento {
 
   /** Una nota marcada lleva el concepto «Pago a proveedores» (la marca); las demás, el que eligió el usuario. */
   private async conceptoDeLaNota(operador: Operador, solicitud: SolicitudDeMovimiento) {
-    const { conceptos, modulosDeOrigen } = this.dependencias;
+    const { conceptos, modulosDeOrigen, consultas } = this.dependencias;
     if (!solicitud.marcarParaCuentasPorPagar) {
       const modulosActivos = await modulosDeOrigen.activos(operador);
-      return conceptos.elegido(solicitud.conceptoId, solicitud.tipo, { modulosActivos });
+      const esTarjeta = await cuentaEsTarjeta(consultas, solicitud.cuentaBancariaId);
+      return conceptos.elegido(solicitud.conceptoId, solicitud.tipo, { modulosActivos, esTarjeta });
     }
     if (solicitud.tipo !== 'debito') throw new NotaNoMarcable();
     if (!(await modulosDeOrigen.estaActivo(operador, MODULO_CUENTAS_POR_PAGAR))) throw new CuentasPorPagarInactivo();
