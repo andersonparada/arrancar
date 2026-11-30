@@ -37,7 +37,7 @@ function crearPeticion<F, R>(estado: EstadoDeReporte<F, R>, opciones: OpcionesDe
     estado.error.value = null;
     try {
       const nueva = await opciones.traer(filtros, pagina);
-      if (mio !== turno) return;
+      if (mio !== turno) return false;
       const anterior = estado.reporte.value;
       estado.reporte.value = pagina > 1 && anterior && opciones.unir ? opciones.unir(anterior, nueva) : nueva;
       estado.usados.value = filtros;

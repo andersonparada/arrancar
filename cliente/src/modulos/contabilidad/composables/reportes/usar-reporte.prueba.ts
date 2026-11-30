@@ -60,6 +60,24 @@ describe('usarReporte', () => {
     expect(r.reporte.value).toBe(2);
   });
 
+  it('una petición superada no hace avanzar la página', async () => {
+    const respuestas: Array<(v: number[]) => void> = [];
+    const traer = vi.fn(
+      (_f: object, _p: number): Promise<number[]> => new Promise((resolver) => respuestas.push(resolver)),
+    );
+    const r = usarReporte({}, { validar: sinErrores, traer, unir: (a, b) => [...a, ...b] });
+    const primera = r.generar();
+    const segunda = r.generar();
+    respuestas[1]?.([1]);
+    respuestas[0]?.([9]);
+    await Promise.all([primera, segunda]);
+    const mas = r.verMas();
+    respuestas[2]?.([2]);
+    await mas;
+    expect(traer).toHaveBeenLastCalledWith({}, 2);
+    expect(r.reporte.value).toEqual([1, 2]);
+  });
+
   it('un «ver reporte» fallido no desfasa la página: «ver más» pide la siguiente de lo que se ve', async () => {
     let falla = false;
     const traer = vi.fn(async (_f: object, pagina: number) => {
