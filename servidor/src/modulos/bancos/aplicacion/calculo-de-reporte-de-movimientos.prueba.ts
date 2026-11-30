@@ -36,6 +36,7 @@ function movimiento(datos: Partial<MovimientoDto> & Pick<MovimientoDto, 'tipo' |
     puedeEliminar: false,
     marcadaParaModulo: null,
     desglose: [],
+    cuotas: [],
     puedeMarcar: false,
     puedeDesmarcar: false,
     ...datos,

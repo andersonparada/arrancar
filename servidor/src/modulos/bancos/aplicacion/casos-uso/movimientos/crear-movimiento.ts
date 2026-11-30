@@ -31,6 +31,7 @@ export class CrearMovimiento {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { movimiento, reparto, ...delConcepto } = await this.nuevoMovimiento(operador, solicitud);
       const avisos = await this.revisarLaCuenta(operador, solicitud, delConcepto);
+      await this.exigirCuotasPosibles(solicitud);
       await consultas.exigirReferencias(solicitud);
       if (!(await consultas.cuentaEstaActiva(solicitud.cuentaBancariaId))) throw new CuentaBancariaInactiva();
       await reglas.revisar(operador, {
@@ -42,6 +43,7 @@ export class CrearMovimiento {
       await numerarSiCorresponde(correlativos, movimiento);
       await repositorio.agregar(movimiento);
       if (reparto) await this.guardarElReparto(operador, movimiento, reparto);
+      await this.guardarLasCuotas(operador, movimiento, solicitud.cuotas);
       const registrado = await consultas.obtener(movimiento.id.valor);
       return avisos.length > 0 ? { ...registrado, avisos } : registrado;
     });
@@ -84,6 +86,20 @@ export class CrearMovimiento {
       monto,
       beneficiario,
     });
+  }
+
+  private async exigirCuotasPosibles(solicitud: SolicitudDeMovimiento): Promise<void> {
+    const { tipo, saldoInicial, origen } = solicitud;
+    const cuentaEsTarjeta =
+      (await this.dependencias.consultas.perfilDe(solicitud.cuentaBancariaId)).tipo === TIPO_TARJETA;
+    this.dependencias.cuotas.exigirQueSeAdmitan(solicitud.cuotas, {
+      ...{ cuentaEsTarjeta, tipo, saldoInicial, deOtroModulo: origen !== undefined },
+    });
+  }
+
+  private guardarLasCuotas(operador: Operador, movimiento: Movimiento, cantidad: number | null | undefined) {
+    const { id, monto } = movimiento.instantanea();
+    return this.dependencias.cuotas.registrar(operador, { movimientoId: id.valor, monto, cantidad });
   }
 
   private guardarElReparto(operador: Operador, movimiento: Movimiento, reparto: RepartoResuelto) {

@@ -6,6 +6,8 @@ export interface ResumenDeLaUltimaConciliacion {
   anio: number;
   mes: number;
   estado: EstadoDeConciliacion;
+  /** Fin de su período: el último día del mes o, en una tarjeta, la fecha de corte. */
+  hasta: string;
 }
 
 export interface RepositorioConciliaciones {
@@ -18,11 +20,13 @@ export interface RepositorioConciliaciones {
   agregar(conciliacion: Conciliacion): Promise<void>;
   guardar(conciliacion: Conciliacion): Promise<void>;
   eliminar(id: ConciliacionId): Promise<void>;
-  /** La más reciente (por año y mes) de la cuenta; `null` si no tiene ninguna. */
+  /** La más reciente (por el fin de su período) de la cuenta; `null` si no tiene ninguna. */
   ultimaDeLaCuenta(cuentaBancariaId: string): Promise<ResumenDeLaUltimaConciliacion | null>;
   /**
    * Reemplaza las marcas de la conciliación por `movimientoIds`: marca los que
-   * llegan y suelta (`conciliacion_id = null`) los que ya no vienen.
+   * llegan y suelta (`conciliacion_id = null`) los que ya no vienen. Con `cuotaIds` (solo tarjetas) hace lo mismo con
+   * las cuotas, y el cargo de una compra en cuotas queda conciliado cuando se marca su última cuota; sin ellas, las
+   * cuotas no cambian.
    */
-  guardarMarcas(conciliacionId: string, movimientoIds: string[]): Promise<void>;
+  guardarMarcas(conciliacionId: string, movimientoIds: string[], cuotaIds?: string[]): Promise<void>;
 }

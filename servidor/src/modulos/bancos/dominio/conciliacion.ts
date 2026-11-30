@@ -1,6 +1,7 @@
 import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { aCentavos, deCentavos } from './centavos.js';
 import { exigirEvidenciaParaTerminar, exigirSaldoQueCoincide, SaldoTranscrito } from './estado-de-cuenta.js';
 import { AutorizaQuienElaboro, ConciliacionNoEstaElaborada, ConciliacionNoEstaEnProceso } from './errores.js';
 
@@ -29,6 +30,8 @@ export interface FotoDelCalculo {
   totalCreditosEnTransito: string;
   /** Cheques de fecha posterior marcados (§2.6); cero en las autorizadas antes de existir esta partida. */
   totalCobradosAntesDeSuFecha: string;
+  /** Solo en la conciliación de una tarjeta: las cuotas que el emisor aún no facturó al corte; `null` en las demás. */
+  totalCuotasPorFacturar?: string | null;
 }
 
 /** Quien autoriza: el superacceso no queda sujeto a la separación de funciones. */
@@ -52,6 +55,18 @@ export interface PropiedadesDeConciliacion extends DatosDeConciliacion {
   previaAlSaldoTranscrito: boolean;
   /** El archivo del estado de cuenta (`core.archivos`); lo adjunta quien elabora mientras está en proceso. */
   estadoDeCuentaArchivoId: string | null;
+  /** Fin del período: el último día del mes en las cuentas comunes; la fecha de corte en las tarjetas. */
+  hasta: string;
+  /** El corte del emisor que concilia: obligatorio en las tarjetas y nulo en las demás. */
+  corteId: string | null;
+}
+
+/** Del corte del emisor, lo que la conciliación de una tarjeta copia al iniciar. */
+export interface CorteParaConciliar {
+  id: string;
+  fechaDeCorte: string;
+  /** Como lo dice el emisor (positivo = a cargo de la empresa). */
+  saldoAlCorte: string;
 }
 
 /** Lo que se revisa al terminar la conciliación. */
@@ -60,6 +75,11 @@ export interface EvidenciaParaTerminar {
   saldoCalculado: string;
   /** Lo dice la variable de la empresa: si es `true`, hace falta el archivo del estado de cuenta. */
   exigeEstadoDeCuenta: boolean;
+}
+
+/** El saldo del emisor (lo que se debe, positivo) con el signo de los libros de una tarjeta (un pasivo, negativo). */
+function conSignoDeLibros(saldoDelEmisor: string): string {
+  return deCentavos(-aCentavos(saldoDelEmisor));
 }
 
 /** El año o el mes de una conciliación no son válidos. */
@@ -127,7 +147,25 @@ export class Conciliacion extends Entidad<ConciliacionId> {
       saldoEstadoDeCuenta: null,
       previaAlSaldoTranscrito: false,
       estadoDeCuentaArchivoId: null,
+      hasta: finDelMesDe(datos),
+      corteId: null,
     });
+  }
+
+  /**
+   * La conciliación de una tarjeta: su período termina en la fecha de corte y su mes es el de esa fecha. El saldo del
+   * estado de cuenta ya es el del corte, con el signo de los libros (el emisor dice lo que se debe; los libros, un saldo negativo).
+   */
+  static crearDeCorte(empresaId: Identificador<'Empresa'>, cuentaBancariaId: string, corte: CorteParaConciliar) {
+    const [anio = 0, mes = 0] = corte.fechaDeCorte.split('-').map(Number);
+    const conciliacion = Conciliacion.crear(empresaId, { cuentaBancariaId, anio, mes });
+    conciliacion.propiedades = {
+      ...conciliacion.propiedades,
+      hasta: corte.fechaDeCorte,
+      corteId: corte.id,
+      saldoEstadoDeCuenta: conSignoDeLibros(corte.saldoAlCorte),
+    };
+    return conciliacion;
   }
 
   static reconstruir(propiedades: PropiedadesDeConciliacion): Conciliacion {
@@ -137,7 +175,8 @@ export class Conciliacion extends Entidad<ConciliacionId> {
   /** Guarda el saldo del estado de cuenta (o lo borra con `null`). @throws ConciliacionNoEstaEnProceso */
   transcribirSaldo(saldo: string | null): void {
     this.exigirEnProceso();
-    const saldoEstadoDeCuenta = saldo === null ? null : SaldoTranscrito.desde(saldo).texto;
+    const transcrito = saldo === null ? null : SaldoTranscrito.desde(saldo).texto;
+    const saldoEstadoDeCuenta = transcrito !== null && this.esDeTarjeta ? conSignoDeLibros(transcrito) : transcrito;
     this.propiedades = { ...this.propiedades, saldoEstadoDeCuenta };
   }
 
@@ -242,9 +281,14 @@ export class Conciliacion extends Entidad<ConciliacionId> {
     return { anio, mes };
   }
 
-  /** El último día de su mes, `AAAA-MM-DD`. */
-  finDelMes(): string {
-    return finDelMesDe(this.periodo);
+  /** Si concilia el corte de una tarjeta de crédito. */
+  get esDeTarjeta(): boolean {
+    return this.propiedades.corteId !== null;
+  }
+
+  /** El último día de su período (el fin de su mes o la fecha de corte), `AAAA-MM-DD`. */
+  finDelPeriodo(): string {
+    return this.propiedades.hasta;
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

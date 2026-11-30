@@ -7,6 +7,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Conciliacion } from '../../../dominio/conciliacion.js';
 import type { CargaInicial } from '../../puertos/carga-inicial.js';
+import type { ConsultasDeCortes } from '../../puertos/cortes-de-tarjeta.js';
 import type { ConsultasConciliaciones } from '../../puertos/consultas-conciliaciones.js';
 import type { PoliticaDeEstadoDeCuenta } from '../../puertos/politica-de-estado-de-cuenta.js';
 import type { ConciliacionDto } from '../../dto/conciliacion.dto.js';
@@ -23,6 +24,8 @@ export interface DependenciasDeConciliaciones {
   reloj: Reloj;
   documentos: DocumentosProtegidos;
   politicaDeEstadoDeCuenta: PoliticaDeEstadoDeCuenta;
+  /** Los cortes de las tarjetas: una tarjeta se concilia por corte. */
+  cortes: ConsultasDeCortes;
   /** La fecha de inicio de la empresa: fija el mes de la primera conciliación de una cuenta con saldo del banco. */
   cargaInicial: CargaInicial;
 }

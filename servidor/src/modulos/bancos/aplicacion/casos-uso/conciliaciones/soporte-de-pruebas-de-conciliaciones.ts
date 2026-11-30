@@ -9,6 +9,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { randomUUID } from 'node:crypto';
 import type { ParteDeApertura } from '../../../dominio/partes-de-apertura.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
+import { CortesEnMemoria } from '../../../pruebas/dobles-de-cortes.js';
 import { ConciliacionesEnMemoria } from '../../../pruebas/dobles-de-conciliaciones.js';
 import { DocumentosEnMemoria, PoliticaDeEstadoDeCuentaFija } from '../../../pruebas/dobles-de-estado-de-cuenta.js';
 import {
@@ -86,11 +87,9 @@ const reglasSinSobregiro = (movimientos: MovimientosEnMemoria) =>
     cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
   });
 
-function dependenciasDePrueba(dobles: DoblesDePrueba) {
-  const { movimientos, conciliaciones, auditoria, documentos, politicaDeEstadoDeCuenta, cargaInicial } = dobles;
-  const reglas = reglasSinSobregiro(movimientos);
-  const comunes = dependenciasComunes(auditoria);
-  const deConciliaciones = {
+function dependenciasDeConciliacionesDe(dobles: DoblesDePrueba, comunes: ReturnType<typeof dependenciasComunes>) {
+  const { movimientos, conciliaciones, documentos, politicaDeEstadoDeCuenta, cargaInicial } = dobles;
+  return {
     ...comunes,
     repositorio: conciliaciones,
     consultas: conciliaciones,
@@ -98,7 +97,15 @@ function dependenciasDePrueba(dobles: DoblesDePrueba) {
     documentos,
     politicaDeEstadoDeCuenta,
     cargaInicial,
+    cortes: new CortesEnMemoria(conciliaciones),
   };
+}
+
+function dependenciasDePrueba(dobles: DoblesDePrueba) {
+  const { movimientos, auditoria } = dobles;
+  const reglas = reglasSinSobregiro(movimientos);
+  const comunes = dependenciasComunes(auditoria);
+  const deConciliaciones = dependenciasDeConciliacionesDe(dobles, comunes);
   const deMovimientos = {
     ...comunes,
     repositorio: movimientos,
@@ -152,7 +159,8 @@ export function casosDeUsoDeConciliaciones(cargaInicial: CargaInicial = CARGA_SI
     crearMovimiento: new CrearMovimiento(deMovimientos),
     anularMovimiento: new AnularMovimiento(deMovimientos),
   };
-  return { casos, movimientos, conciliaciones, auditoria, documentos, politicaDeEstadoDeCuenta };
+  const { cortes } = deConciliaciones;
+  return { casos, movimientos, conciliaciones, auditoria, documentos, politicaDeEstadoDeCuenta, cortes };
 }
 
 export async function agregarMovimiento(

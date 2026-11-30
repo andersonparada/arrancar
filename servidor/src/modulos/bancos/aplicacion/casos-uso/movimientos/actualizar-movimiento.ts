@@ -41,7 +41,9 @@ export class ActualizarMovimiento {
       movimiento.exigirClase(esSaldoInicial);
       const anterior = await consultas.obtener(movimientoId);
       await this.dependencias.revisor.revisar(operador, { movimiento: anterior, cambio: 'corregir' });
+      await this.dependencias.cuotas.exigirSinFacturar(movimientoId);
       await this.corregirYGuardar(operador, movimiento, { solicitud, marcada: anterior.marcadaParaModulo !== null });
+      await this.repartirEnCuotas(operador, movimiento, solicitud);
       await auditoria.registrar({
         recurso: 'bancos.movimientos',
         registroId: movimientoId,
@@ -50,6 +52,16 @@ export class ActualizarMovimiento {
       });
       return consultas.obtener(movimientoId);
     });
+  }
+
+  /** Las cuotas se rehacen con el monto corregido; sin `cuotas` en la solicitud, el cargo deja de estar en cuotas. */
+  private async repartirEnCuotas(operador: Operador, movimiento: Movimiento, solicitud: SolicitudDeMovimiento) {
+    const { cuentaBancariaId, id, monto, tipo, saldoInicial } = movimiento.instantanea();
+    const { cuotas } = this.dependencias;
+    const { tipo: tipoDeCuenta } = await this.dependencias.consultas.perfilDe(cuentaBancariaId);
+    const cuentaEsTarjeta = tipoDeCuenta === TIPO_TARJETA;
+    cuotas.exigirQueSeAdmitan(solicitud.cuotas, { cuentaEsTarjeta, tipo, saldoInicial, deOtroModulo: false });
+    await cuotas.registrar(operador, { movimientoId: id.valor, monto, cantidad: solicitud.cuotas });
   }
 
   private async corregirYGuardar(

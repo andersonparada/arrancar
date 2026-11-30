@@ -97,9 +97,11 @@ export class ConciliacionesEnMemoria implements RepositorioConciliaciones, Consu
       ordenDescendente(a.instantanea(), b.instantanea()),
     )[0];
     if (!ultima) return null;
-    const { id, anio, mes, estado } = ultima.instantanea();
-    return { id: id.valor, anio, mes, estado };
+    const { id, anio, mes, estado, hasta } = ultima.instantanea();
+    return { id: id.valor, anio, mes, estado, hasta };
   }
+
+  idsDeCuotasCandidatas = async (): Promise<string[]> => [];
 
   async guardarMarcas(conciliacionId: string, movimientoIds: string[]): Promise<void> {
     this.marcas.set(conciliacionId, new Set(movimientoIds));
@@ -150,9 +152,8 @@ export class ConciliacionesEnMemoria implements RepositorioConciliaciones, Consu
   }
 
   private async calcularDocumento(conciliacion: Conciliacion) {
-    const { id, cuentaBancariaId, anio, mes } = conciliacion.instantanea();
+    const { id, cuentaBancariaId, anio, mes, hasta: finDelMes } = conciliacion.instantanea();
     const periodo = { anio, mes };
-    const finDelMes = finDelMesDe(periodo);
     const todos = await this.candidatosConMarca(cuentaBancariaId, finDelMes, id.valor);
     const marcadosAntes = marcadosAntesDeEnMemoria(this.marcas, this.registros, finDelMes);
     const partida = await this.puntoDePartida(cuentaBancariaId, periodo);

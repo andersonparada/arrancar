@@ -1,5 +1,9 @@
 import type { PropiedadesDeConcepto } from './concepto.js';
-import { CONCEPTO_QUE_MARCA_PARA_MODULO, CONCEPTOS_RESERVADOS_POR_MODULO } from './conceptos-reservados.js';
+import {
+  CLAVE_DE_CONSUMO_POR_DOCUMENTAR,
+  CONCEPTO_QUE_MARCA_PARA_MODULO,
+  CONCEPTOS_RESERVADOS_POR_MODULO,
+} from './conceptos-reservados.js';
 import {
   ConceptoDeSistemaNoSeElige,
   ConceptoIncompatible,
@@ -27,7 +31,8 @@ export const CLAVE_DE_PAGO_A_PROVEEDORES = 'pago_a_proveedor';
 
 /**
  * Las reglas para elegir el concepto de una nota o un cheque **original** (informe del contador, C2 y C5):
- * no de sistema (así `sin_clasificar` nunca se elige; la excepción son los reservados de un módulo inactivo), activo y compatible con `aplica_a`. Los inversos
+ * no de sistema (así `sin_clasificar` nunca se elige; las excepciones son los reservados de un módulo inactivo y el
+ * consumo de tarjeta por documentar), activo y compatible con `aplica_a`. Los inversos
  * no pasan por aquí: heredan el concepto de su original sin validar nada.
  * @throws ConceptoDeSistemaNoSeElige, ConceptoInactivo o ConceptoIncompatible.
  */
@@ -52,7 +57,7 @@ function exigirQueSeaElegible(
   tipo: TipoDeMovimiento,
   modulosActivos: Tolerancias['modulosActivos'],
 ): void {
-  if (clave === null) return;
+  if (clave === null || clave === CLAVE_DE_CONSUMO_POR_DOCUMENTAR) return;
   const modulo = CONCEPTOS_RESERVADOS_POR_MODULO[clave];
   if (modulo === undefined || modulosActivos === undefined) throw new ConceptoDeSistemaNoSeElige();
   // Un concepto que marca (VC-0b) solo se elige en un cheque (P3); en una nota es la marca del módulo, que se pone

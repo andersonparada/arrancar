@@ -60,6 +60,7 @@ export class ConciliacionesControlador {
     this.casosDeUso.marcar.ejecutar(operadorDe(solicitud), {
       conciliacionId: solicitud.params.conciliacionId,
       movimientoIds: solicitud.body.movimientoIds,
+      cuotaIds: solicitud.body.cuotaIds,
     });
 
   transcribirSaldo = (

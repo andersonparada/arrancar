@@ -44,6 +44,7 @@ describe('calcularConciliacion', () => {
       otrosDebitosEnTransito: [],
       creditosEnTransito: [],
       cobradosAntesDeSuFecha: [],
+      cuotasPorFacturar: [],
     });
   });
 

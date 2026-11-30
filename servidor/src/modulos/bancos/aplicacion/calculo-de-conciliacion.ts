@@ -19,6 +19,15 @@ export interface MovimientoParaConciliar {
   parteDeApertura: string | null;
   /** Un cheque de fecha posterior marcado en una conciliación anterior: el banco ya lo pagó y su fecha aún no llega. */
   cobradoEnMesAnterior?: boolean;
+  /** Si es una cuota de un cargo de tarjeta: el cargo, su número y cuántas son (el cargo mismo no es candidato). */
+  cuota?: DatosDeCuota;
+}
+
+/** De qué cargo es una cuota y cuál es. */
+export interface DatosDeCuota {
+  cargoId: string;
+  numero: number;
+  total: number;
 }
 
 /** Saldo inicial, ingresos, egresos y saldo final de un lado (libros o banco) del cuadro cuadrático. */
@@ -40,6 +49,8 @@ export interface Partida {
   /** Viene de la carga inicial: la pantalla la agrupa como «De la carga inicial». */
   deApertura: boolean;
   parteDeApertura: string | null;
+  /** Solo en las cuotas de un cargo de tarjeta. */
+  cuota?: DatosDeCuota;
 }
 
 export interface PartidasDeConciliacion {
@@ -48,6 +59,8 @@ export interface PartidasDeConciliacion {
   creditosEnTransito: Partida[];
   /** Cheques de fecha posterior al fin de mes que el banco ya pagó (marcados): restan del saldo del estado de cuenta. */
   cobradosAntesDeSuFecha: Partida[];
+  /** Cuotas de cargos de tarjeta que el emisor aún no facturó al corte: restan del saldo por pagar en libros. */
+  cuotasPorFacturar: Partida[];
 }
 
 export interface ResultadoDeCalculo {
@@ -55,15 +68,17 @@ export interface ResultadoDeCalculo {
   banco: Cuadratica;
   partidas: PartidasDeConciliacion;
   /**
-   * Saldo según libros + cheques en circulación + otros débitos en tránsito − créditos en tránsito − cheques
-   * cobrados antes de su fecha.
+   * Saldo según libros + cheques en circulación + otros débitos en tránsito + cuotas por facturar − créditos en
+   * tránsito − cheques cobrados antes de su fecha.
    */
   saldoQueDebeMostrarElEstadoDeCuenta: string;
 }
 
 function aPartida(movimiento: MovimientoParaConciliar): Partida {
   const { id, fecha, monto, numeroDeCheque, beneficiario, referencia, deApertura, parteDeApertura } = movimiento;
-  return { movimientoId: id, fecha, monto, numeroDeCheque, beneficiario, referencia, deApertura, parteDeApertura };
+  const partida = { movimientoId: id, fecha, monto, numeroDeCheque, beneficiario, referencia };
+  const { cuota } = movimiento;
+  return { ...partida, deApertura, parteDeApertura, ...(cuota ? { cuota } : {}) };
 }
 
 function sumaEnCentavos(movimientos: readonly MovimientoParaConciliar[]): number {
@@ -96,10 +111,12 @@ const esPosfechado = (m: MovimientoParaConciliar, finDelMes: string) => m.tipo =
 function calcularPartidas(candidatos: readonly MovimientoParaConciliar[], finDelMes: string): PartidasDeConciliacion {
   const anticipados = candidatos.filter((m) => esPosfechado(m, finDelMes) && (m.marcado || m.cobradoEnMesAnterior));
   const pendientes = candidatos.filter((m) => !m.marcado && !esPosfechado(m, finDelMes));
+  const sinCuotas = pendientes.filter((m) => !m.cuota);
   return {
     cobradosAntesDeSuFecha: anticipados.map(aPartida),
-    chequesEnCirculacion: pendientes.filter((m) => m.tipo === 'cheque').map(aPartida),
-    otrosDebitosEnTransito: pendientes.filter((m) => m.tipo === 'debito').map(aPartida),
+    cuotasPorFacturar: pendientes.filter((m) => m.cuota).map(aPartida),
+    chequesEnCirculacion: sinCuotas.filter((m) => m.tipo === 'cheque').map(aPartida),
+    otrosDebitosEnTransito: sinCuotas.filter((m) => m.tipo === 'debito').map(aPartida),
     creditosEnTransito: pendientes.filter((m) => m.tipo === 'credito').map(aPartida),
   };
 }
@@ -112,7 +129,8 @@ function calcularSaldoDelEstadoDeCuenta(saldoLibrosFinal: string, partidas: Part
   const centavos =
     aCentavos(saldoLibrosFinal) +
     sumaDePartidas(partidas.chequesEnCirculacion) +
-    sumaDePartidas(partidas.otrosDebitosEnTransito) -
+    sumaDePartidas(partidas.otrosDebitosEnTransito) +
+    sumaDePartidas(partidas.cuotasPorFacturar) -
     sumaDePartidas(partidas.creditosEnTransito) -
     sumaDePartidas(partidas.cobradosAntesDeSuFecha);
   return deCentavos(centavos);

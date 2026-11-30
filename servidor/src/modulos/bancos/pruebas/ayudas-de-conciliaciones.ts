@@ -4,8 +4,8 @@ import { Conciliacion } from '../dominio/conciliacion.js';
 
 export const copia = (conciliacion: Conciliacion) => Conciliacion.reconstruir(conciliacion.instantanea());
 
-export function ordenDescendente(a: { anio: number; mes: number }, b: { anio: number; mes: number }): number {
-  return b.anio - a.anio || b.mes - a.mes;
+export function ordenDescendente(a: { hasta: string }, b: { hasta: string }): number {
+  return b.hasta.localeCompare(a.hasta);
 }
 
 export function aMovimientoParaConciliar(m: MovimientoConMarcaDto): MovimientoParaConciliar {
@@ -15,19 +15,31 @@ export function aMovimientoParaConciliar(m: MovimientoConMarcaDto): MovimientoPa
 }
 
 export function aResumen(conciliacion: Conciliacion): ConciliacionResumenDto {
-  const { id, anio, mes, estado, estadoDeCuentaArchivoId } = conciliacion.instantanea();
+  const { id, anio, mes, estado, estadoDeCuentaArchivoId, hasta, corteId } = conciliacion.instantanea();
   const tieneEstadoDeCuenta = estadoDeCuentaArchivoId !== null;
-  return { id: id.valor, anio, mes, estado, elaboradaEn: null, autorizadaEn: null, tieneEstadoDeCuenta };
+  return {
+    id: id.valor,
+    anio,
+    mes,
+    estado,
+    elaboradaEn: null,
+    autorizadaEn: null,
+    tieneEstadoDeCuenta,
+    hasta,
+    corteId,
+  };
 }
 
 /** El encabezado de un documento de conciliación en memoria: sin nombres ni personas. */
 export function aEncabezado(conciliacion: Conciliacion) {
-  const { id, cuentaBancariaId, anio, mes, estado, saldoEstadoDeCuenta, previaAlSaldoTranscrito } =
+  const { id, cuentaBancariaId, anio, mes, estado, saldoEstadoDeCuenta, previaAlSaldoTranscrito, hasta } =
     conciliacion.instantanea();
   const sinNombres = { cuentaBancariaNombre: null, bancoNombre: null, numeroDeCuenta: null, empresaNombre: null };
   const sinPersonas = { elaboradaPorNombre: null, elaboradaEn: null, autorizadaPorNombre: null, autorizadaEn: null };
   return {
-    ...{ id: id.valor, cuentaBancariaId, anio, mes, estado, saldoEstadoDeCuenta, previaAlSaldoTranscrito },
+    ...{ id: id.valor, cuentaBancariaId, anio, mes, estado, saldoEstadoDeCuenta, previaAlSaldoTranscrito, hasta },
+    corte: null,
+    cuotasCandidatas: [],
     ...sinNombres,
     ...sinPersonas,
   };

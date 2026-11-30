@@ -20,7 +20,7 @@ import {
   marcadoEnLaPrimeraConciliacionDe,
 } from './marcas-de-conciliacion.drizzle.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
-import { desgloseDelMovimiento } from './desglose-del-movimiento.sql.js';
+import { detallesDelMovimiento } from './detalles-del-movimiento.sql.js';
 import { cuentaConConciliacionesDe, hayCabeceraDeSaldoInicial, mesConciliadoDe } from './hechos-de-movimiento.js';
 import { mapeadorDeMovimiento } from './movimiento.mapeador.js';
 import { perfilDeLaCuenta } from './perfil-de-la-cuenta.drizzle.js';
@@ -41,7 +41,7 @@ const columnas = {
   numero: sql<number | null>`coalesce(${movimientos.numero}, ${transferencias.numero})`,
   anioDeNumero: sql<number>`case when ${movimientos.numero} is null and ${transferencias.numero} is not null then ${transferencias.anioDeNumero} else ${movimientos.anioDeNumero} end`,
   claveDelConcepto: conceptos.claveDeSistema,
-  desglose: desgloseDelMovimiento,
+  ...detallesDelMovimiento,
   mesConciliado: mesConciliadoDe(movimientos.cuentaBancariaId, movimientos.fecha),
   cuentaConConciliaciones: cuentaConConciliacionesDe(movimientos.cuentaBancariaId),
 };
