@@ -52,3 +52,35 @@ export async function exigirPrincipalValida(
     throw new TarjetaInvalida('Esta tarjeta ya es la principal de otra: no puede ser secundaria.');
   }
 }
+
+/**
+ * Una tarjeta que es principal de otras debe seguir siendo tarjeta y del mismo emisor: si no, sus secundarias
+ * quedarían apuntando a una principal inválida.
+ * @throws TarjetaInvalida
+ */
+async function exigirSecundariasSigueValidas(
+  { consultas }: Pick<Puertos, 'consultas'>,
+  cambio: { cuentaBancariaId: string; antes: { tipo: TipoDeCuenta; bancoId: string }; despues: SolicitudDeTipoYBanco },
+): Promise<void> {
+  const { antes, despues } = cambio;
+  if (antes.tipo === despues.tipo && antes.bancoId === despues.bancoId) return;
+  if (!(await consultas.usoDe(cambio.cuentaBancariaId)).secundarias) return;
+  if (despues.tipo !== TIPO_TARJETA || despues.bancoId !== antes.bancoId) {
+    throw new TarjetaInvalida('Esta tarjeta es la principal de otras: debe seguir siendo tarjeta y del mismo emisor.');
+  }
+}
+
+interface SolicitudDeTipoYBanco {
+  tipo: TipoDeCuenta;
+  bancoId: string;
+}
+
+/** Reúne las reglas de tipo y de emisor que se revisan al editar una cuenta. */
+export async function exigirCambioDeTarjetaPermitido(
+  puertos: Pick<Puertos, 'consultas'>,
+  cambio: { cuentaBancariaId: string; antes: SolicitudDeTipoYBanco; despues: SolicitudDeTipoYBanco },
+): Promise<void> {
+  const { cuentaBancariaId, antes, despues } = cambio;
+  await exigirCambioDeTipoPermitido(puertos, { cuentaBancariaId, antes: antes.tipo, despues: despues.tipo });
+  await exigirSecundariasSigueValidas(puertos, cambio);
+}

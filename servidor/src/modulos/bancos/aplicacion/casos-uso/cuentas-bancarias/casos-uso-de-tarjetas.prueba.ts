@@ -153,6 +153,26 @@ describe('la tarjeta principal de una tarjeta bimonetaria', () => {
     await expect(cambio).rejects.toThrow(TarjetaInvalida);
   });
 
+  it('una principal de otras no puede dejar de ser tarjeta ni cambiar de emisor', async () => {
+    const principal = await crear.ejecutar(operador, tarjeta());
+    await crear.ejecutar(
+      operador,
+      tarjeta({ nombre: 'Segunda', numero: '9988776656', tarjetaPrincipalId: principal.id }),
+    );
+
+    const aMonetaria = actualizar.ejecutar(operador, {
+      cuentaBancariaId: principal.id,
+      solicitud: monetaria({ nombre: principal.nombre }),
+    });
+    const deBanco = actualizar.ejecutar(operador, {
+      cuentaBancariaId: principal.id,
+      solicitud: tarjeta({ bancoId: '00000000-0000-4000-8000-000000000002' }),
+    });
+
+    await expect(aMonetaria).rejects.toThrow(TarjetaInvalida);
+    await expect(deBanco).rejects.toThrow(TarjetaInvalida);
+  });
+
   it('una principal que no existe responde que no existe', async () => {
     const inexistente = tarjeta({ tarjetaPrincipalId: '00000000-0000-4000-8000-0000000000ff' });
 
