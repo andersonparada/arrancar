@@ -165,3 +165,7 @@ Salió de la ronda de correcciones (workflow `wf_a9dc1b60-752`). Las cadenas ret
 | Activos fijos: quién usa el costo documentado al vender un bien de control | Lo decide la casilla «Lleva contabilidad completa (agente de retención del ISR)» de los datos fiscales (criterio del contador, ISR art. 89). Marcada, o sin datos fiscales: costo fiscal cero. |
 | Libro de ventas: documento anulado porque no corresponde a la empresa | Su número **queda libre** en la misma empresa, con aviso y auditoría. |
 | Libro de ventas: factura de papel anulada en el talonario | Se amplía el texto de la causa a «Anulado por el emisor (SAT o talonario)»; sin causa nueva. |
+
+## Pendiente: NABN en el resumen de la bandeja (LV-4c)
+
+La barra y la ventana «Registrar» suman la NABN en positivo (total e IVA), aunque no entra en el débito (V-5, solo va informativa en el anexo). Falta que `contador-guatemala` diga si «por cuánto» debe excluirla o mostrarla aparte; no se cambió sin su respuesta.

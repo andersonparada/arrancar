@@ -5424,3 +5424,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   esperada e informada); ajustar y anular siguen solo para esperada e informada. El filtro «Sin constancia» ya la incluye (el
   servidor filtra por `constancia_id` nulo); un filtro propio «Descontadas sin constancia» y usarlo por omisión quedan como
   desviación del diseño, pendiente de decidir (pedirá un valor nuevo en el filtro del servidor).
+- **2026-11-29 — LV-4c (Libro de ventas, cliente): bandeja «DTE emitidos (SAT)».** Pantalla en `/libro-de-ventas/dte-emitidos`
+  (sección Operación, permiso `documentos.importar`; cuatro pestañas: Pendientes, Registrados, Descartados y Bloqueados).
+  Cargar el archivo (resumen del lote con rechazos y avisos), filtros (texto, tipo, estado en la SAT y fechas), marcar la
+  página o todo el filtro (se conserva entre páginas), barra fija con lo que se registraría y por cuánto (la nota de crédito
+  resta; los anulados en la SAT no cuentan), «Completar» en lote (concepto, bien o servicio, clase, cartera si el módulo
+  está activo, y «usar la propuesta» de concepto y clase; cliente y factura de la nota solo con una fila), «Registrar» con
+  resumen previo (documentos, total, IVA, clientes nuevos por NIT que el usuario confirma como persona o empresa; sin
+  `clientes.crear` se dejan fuera con el motivo), envío en tandas de 100 con avance, resultados por fila con el camino para
+  corregir cada error, descartar con motivo y restaurar. Los bloqueos se explican en palabras. No hay vista previa ni
+  «abrir en el formulario» (el servidor no los ofrece): lo que falta se dice en la tarjeta y el servidor decide al
+  registrar. Anular desde la ficha usa el texto «Anulado por el emisor (SAT o talonario)» (ya estaba). 7 archivos de
+  pruebas nuevos de la lógica pura. Pendiente: filtro «ocultar anteriores» y cuadre contra el libro (LV-5b, servidor aún
+  sin hacer), y **revisar con el primer cliente** el mapa de columnas del archivo (supuesto del servidor).
