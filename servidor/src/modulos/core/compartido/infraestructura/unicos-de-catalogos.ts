@@ -14,6 +14,7 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   },
   bodegas_codigo_unico: { mensaje: 'Ya existe una bodega con ese código.', campo: 'codigo' },
   bodegas_nombre_unico: { mensaje: 'Ya existe una bodega con ese nombre.', campo: 'nombre' },
+  cajas_nombre_unico: { mensaje: 'Ya existe una caja con ese nombre.', campo: 'nombre' },
   categorias_nombre_unico: { mensaje: 'Ya existe una categoría con ese nombre.', campo: 'nombre' },
   unidades_nombre_unico: { mensaje: 'Ya existe una unidad con ese nombre.', campo: 'nombre' },
   unidades_simbolo_unico: { mensaje: 'Ya existe una unidad con ese símbolo.', campo: 'simbolo' },

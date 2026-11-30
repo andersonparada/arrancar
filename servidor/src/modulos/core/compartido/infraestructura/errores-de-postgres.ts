@@ -60,6 +60,7 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   facturas_anteriores_del_proveedor_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   facturas_anteriores_autorizacion_fel_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   datos_fiscales_de_empresa_vigencia_unica: 'Ya hay un régimen registrado desde ese mes.',
+  turnos_uno_abierto: 'Otra persona acaba de abrir un turno en esa caja; vuelva a revisar.',
   ...MENSAJES_DE_UNICOS_DE_CATALOGOS,
 };
 

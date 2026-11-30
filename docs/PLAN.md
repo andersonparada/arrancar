@@ -6470,3 +6470,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   elegir); la foto del producto y el menú del día (VCJ-6); pasar un producto a «vender sin control de existencia» y «vincular a
   un artículo»; que «producto con ventas» no dependa de la seguridad por caja pide una función `security definer` en una
   migración de Ventas y cobros; el aviso de «se queda sin numeración» al inactivar es de la pantalla.
+- **2026-11-30 — VCJ-2 (Ventas y cobros, servidor): cajas con alcance, caja directa y turnos.** Cajas (`/api/cuentas-por-cobrar/cajas`):
+  alta, lectura, edición, inactivar y reactivar, eliminar y Excel, con alcance por `accesos_a_cajas` (la ventana de accesos copia
+  la de Inventarios: `cajas.asignar`, con auditoría de cada `asignar` y `quitar`). La caja directa la ven todos y es intocable
+  (`caja_directa_intocable`: ni se edita, ni se inactiva, ni se elimina; no abre turnos, `caja_sin_turnos`). Una caja con turno
+  abierto no se inactiva: la fila se bloquea con `for update` al cambiarla y con `for share` al abrir turno, para que no se crucen.
+  Turnos (`/api/cuentas-por-cobrar/turnos`): abrir, listar y obtener; el correlativo es `cuentas-por-cobrar.turnos` (con el reinicio
+  anual de la empresa), la fecha de operación sale del reloj de la empresa y el fondo viaja en centavos enteros. Abrir a nombre de
+  otra persona exige que ella use la caja y que haya aceptado (`aceptar_turno`): la aceptación se gasta con un solo `update`
+  condicionado a caja, personas, hash y vigencia. El hash es sha-256 de `aceptar_turno|caja|responsable|centavos del fondo`.
+  Pruebas de RLS con dos cajeros (cada uno ve su caja y la directa; el turno ajeno responde 404; quitar el acceso lo oculta) y de
+  carrera (tres aperturas a la vez en una caja: una sola gana). **Quedan para otros pasos:** cerrar y reabrir turno, con arqueo
+  (VCJ-5); crear la aceptación con credencial (VCJ-3b: debe usar el hash de arriba); el aviso `usuario_sin_bodega_de_la_caja` al
+  asignar (VCJ-4); y las pantallas (VCJ-2c).
