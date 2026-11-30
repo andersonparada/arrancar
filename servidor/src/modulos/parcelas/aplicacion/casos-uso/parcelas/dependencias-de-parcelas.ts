@@ -5,6 +5,12 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import {
+  avisosDeMadreConUso,
+  avisosDePorcionesDeLaParcela,
+  avisosDePorcionesDelInmueble,
+  type InmuebleConPorciones,
+} from '../../../dominio/avisos-de-porciones.js';
 import type { Parcela } from '../../../dominio/parcela.js';
 import type { FichaDeParcelaDto } from '../../dto/parcela.dto.js';
 import type { ConsultasParcelas } from '../../puertos/consultas-parcelas.js';
@@ -48,18 +54,38 @@ export async function parcelaExistente(
   return parcela;
 }
 
-/** La parcela con sus mediciones y usos, los inmuebles que abarca y cuántas subparcelas activas tiene. */
+/** La parcela con sus mediciones y usos, los inmuebles que abarca, sus subparcelas activas y los avisos que no bloquean. */
 export async function fichaDeParcela(
   dependencias: Pick<DependenciasDeParcelas, 'consultas' | 'consultasDeMediciones' | 'consultasDeUsos' | 'ligas'>,
   parcelaId: string,
 ): Promise<FichaDeParcelaDto> {
   const { consultas, consultasDeMediciones, consultasDeUsos, ligas } = dependencias;
   const parcela = await consultas.obtener(parcelaId);
-  return {
+  const ficha = {
     ...parcela,
     mediciones: await consultasDeMediciones.listar(parcelaId),
     usos: await consultasDeUsos.listar(parcelaId),
     inmuebles: await ligas.listar(parcelaId),
     hijasActivas: await consultas.contarHijasActivas(parcelaId),
   };
+  const porciones = await ligas.porcionesPorInmueble(parcelaId);
+  return { ...ficha, avisos: [...parcela.avisos, ...avisosDeLaFicha(ficha, porciones)] };
+}
+
+/** Los avisos de §3.1 y §4.2 que dependen de lo que cuelga de la parcela. */
+function avisosDeLaFicha(
+  ficha: Pick<FichaDeParcelaDto, 'superficieTotalM2' | 'usos' | 'inmuebles' | 'hijasActivas'>,
+  porciones: InmuebleConPorciones[],
+): string[] {
+  return [
+    ...avisosDePorcionesDelInmueble(porciones),
+    ...avisosDePorcionesDeLaParcela({
+      superficieTotalM2: ficha.superficieTotalM2,
+      porciones: ficha.inmuebles.map(({ superficieM2 }) => superficieM2),
+    }),
+    ...avisosDeMadreConUso(
+      ficha.hijasActivas,
+      ficha.usos.some(({ hasta }) => hasta === null),
+    ),
+  ];
 }

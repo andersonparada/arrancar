@@ -48,9 +48,9 @@ export class ReporteDeCalendarioDeRentas {
     const { desde, hasta, ...filtros } = filtro;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       if (desde && hasta && desde > hasta) throw new PeriodoDeReporteInvertido();
-      const cuotas = (await consultasDeCuotas.listar({ ...filtros, venceAntesDe: hasta })).filter(
-        (cuota) => desde === undefined || cuota.vencimiento >= desde,
-      );
+      const cuotas = (
+        await consultasDeCuotas.listar({ ...filtros, venceAntesDe: hasta, sinContratosAnulados: true })
+      ).filter((cuota) => desde === undefined || cuota.vencimiento >= desde);
       return {
         soloLocalidadesAsignadas: await lecturasDeParcelas.alcanceLimitado(),
         desde: desde ?? null,

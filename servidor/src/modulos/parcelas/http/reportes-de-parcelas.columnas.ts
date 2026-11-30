@@ -37,7 +37,9 @@ export function aFilasDeSuperficie(reporte: ReporteDeSuperficieDto): FilaExporta
     localidad: localidadNombre,
     uso: esTotal ? 'Total de la localidad' : rotulo(ROTULOS.usos, uso),
   }));
-  return reporte.soloLocalidadesAsignadas ? [...filas, { ...SIN_SUPERFICIE, localidad: NOTA_DE_ALCANCE }] : filas;
+  const notas = reporte.notas.map((nota) => ({ ...SIN_SUPERFICIE, localidad: nota }));
+  const alcance = reporte.soloLocalidadesAsignadas ? [{ ...SIN_SUPERFICIE, localidad: NOTA_DE_ALCANCE }] : [];
+  return [...filas, ...notas, ...alcance];
 }
 
 export const columnasDeSuperficie: Columna[] = [

@@ -1,3 +1,4 @@
+import type { InmuebleConPorciones } from '../../dominio/avisos-de-porciones.js';
 import type { Parcela, ParcelaId } from '../../dominio/parcela.js';
 import type { InmuebleDeParcelaDto, LigaConInmueble } from '../dto/parcela.dto.js';
 
@@ -15,6 +16,8 @@ export interface RepositorioParcelas {
 /** Los inmuebles registrales que abarca cada parcela (N:M). */
 export interface LigasDeInmuebles {
   listar(parcelaId: string): Promise<InmuebleDeParcelaDto[]>;
+  /** Por cada inmueble de la parcela, lo que suman las porciones de todas las parcelas que el operador ve. */
+  porcionesPorInmueble(parcelaId: string): Promise<InmuebleConPorciones[]>;
   /** Los nombres de los inmuebles de cada parcela que el operador ve (para exportar a Excel). */
   nombresPorParcela(): Promise<Map<string, string[]>>;
   /** Deja solo las ligas dadas y devuelve las que se quitaron, para la auditoría. */

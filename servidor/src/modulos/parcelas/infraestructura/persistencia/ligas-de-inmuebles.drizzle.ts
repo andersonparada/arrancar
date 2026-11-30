@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { inmuebles } from '../../../empresas/infraestructura/persistencia/inmuebles.tablas.js';
 import type { InmuebleDeParcelaDto, LigaConInmueble } from '../../aplicacion/dto/parcela.dto.js';
+import type { InmuebleConPorciones } from '../../dominio/avisos-de-porciones.js';
 import type { LigasDeInmuebles } from '../../aplicacion/puertos/repositorio-parcelas.js';
 import { parcelasDeInmuebles } from './parcelas-de-inmuebles.tablas.js';
 
@@ -15,6 +17,22 @@ const columnas = {
 export class LigasDeInmueblesDrizzle implements LigasDeInmuebles {
   async listar(parcelaId: string): Promise<InmuebleDeParcelaDto[]> {
     return this.consulta().where(eq(parcelasDeInmuebles.parcelaId, parcelaId)).orderBy(asc(inmuebles.nombre));
+  }
+
+  async porcionesPorInmueble(parcelaId: string): Promise<InmuebleConPorciones[]> {
+    const todas = alias(parcelasDeInmuebles, 'todas_las_porciones');
+    return transaccionEnCurso()
+      .select({
+        inmuebleNombre: inmuebles.nombre,
+        superficieRegistralM2: inmuebles.superficieRegistralM2,
+        sumaDePorcionesM2: sql<string>`coalesce(sum(${todas.superficieM2}), 0)::text`,
+      })
+      .from(parcelasDeInmuebles)
+      .innerJoin(inmuebles, eq(parcelasDeInmuebles.inmuebleId, inmuebles.id))
+      .innerJoin(todas, eq(todas.inmuebleId, inmuebles.id))
+      .where(eq(parcelasDeInmuebles.parcelaId, parcelaId))
+      .groupBy(inmuebles.id)
+      .orderBy(asc(inmuebles.nombre));
   }
 
   async nombresPorParcela(): Promise<Map<string, string[]>> {

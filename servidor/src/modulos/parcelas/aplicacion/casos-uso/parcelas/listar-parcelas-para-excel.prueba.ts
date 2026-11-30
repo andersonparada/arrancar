@@ -30,7 +30,7 @@ function casoDeUso(medicion: MedicionDto) {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     consultas: { listar: async () => [parcela] },
     consultasDeMediciones: { vigentesPorParcela: async () => new Map([['p1', medicion]]) },
-    ligas: { nombresPorParcela: async () => new Map() },
+    ligas: { nombresPorParcela: async () => new Map(), porcionesPorInmueble: async () => [] },
     configuracion: new ConfiguracionDeParcelasFija(),
   } as unknown as DependenciasDeParcelas;
   return new ListarParcelasParaExcel(dependencias);

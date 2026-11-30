@@ -10,10 +10,8 @@ import {
 } from './soporte/escenario-de-parcelas.js';
 
 /**
- * Avisos que `docs/modulos/diseno-parcelas.md` promete (§4.2 sobre porciones registrales y §3.1 sobre el uso de una
- * madre con hijas) y que la QA de punta a punta no encontró en el servidor. Cada prueba usa `it.fails`: hoy el aviso
- * no existe, así que la prueba «falla» y la corrida pasa; cuando se programe el aviso la prueba empezará a fallar y
- * habrá que quitar el `.fails`.
+ * Avisos de Parcelas que la QA de punta a punta echó de menos: las porciones registrales (`docs/modulos/diseno-parcelas.md`
+ * §4.2) y la madre con subparcelas activas y uso vigente (§3.1). Ninguno bloquea: solo aparecen en la ficha.
  */
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -45,8 +43,8 @@ const fincaRegistral = async (superficieRegistralM2: string) =>
 const avisosDe = async (id: string): Promise<string[]> =>
   ((await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo.avisos ?? []) as string[];
 
-describe('avisos que el diseño promete y faltan (QA de Parcelas)', () => {
-  it.fails('avisa si la porción de una parcela pasa la superficie registral de su finca', async () => {
+describe('avisos de porciones registrales y de madre con uso vigente', () => {
+  it('avisa si la porción de una parcela pasa la superficie registral de su finca', async () => {
     const finca = await fincaRegistral('1000.00');
     const creada = await cuenta.propietario.post(
       RUTA,
@@ -61,7 +59,7 @@ describe('avisos que el diseño promete y faltan (QA de Parcelas)', () => {
     expect((await avisosDe(creada.cuerpo.id)).length).toBeGreaterThan(0);
   });
 
-  it.fails('avisa si la suma de las porciones no coincide con la superficie total de la parcela', async () => {
+  it('avisa si la suma de las porciones no coincide con la superficie total de la parcela', async () => {
     const finca = await fincaRegistral('100000.00');
     const creada = await cuenta.propietario.post(
       RUTA,
@@ -77,7 +75,7 @@ describe('avisos que el diseño promete y faltan (QA de Parcelas)', () => {
     expect((await avisosDe(creada.cuerpo.id)).length).toBeGreaterThan(0);
   });
 
-  it.fails('avisa en la ficha de una madre con hijas activas que ella tiene un uso vigente', async () => {
+  it('avisa en la ficha de una madre con hijas activas que ella tiene un uso vigente', async () => {
     const madre = await cuenta.propietario.post(
       RUTA,
       cuerpoDeParcela(base, { codigo: 'AV-3', nombre: 'Madre con uso' }),

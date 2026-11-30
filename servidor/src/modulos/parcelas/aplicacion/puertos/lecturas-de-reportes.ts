@@ -63,6 +63,11 @@ export interface FiltroDeInmueblesLeido {
 export interface LecturasDeReportesDeParcelas {
   /** Las parcelas activas sin subparcelas activas, con su medición vigente y su uso a la fecha. */
   hojasDeSuperficie(filtro: FiltroDeSuperficieLeido): Promise<HojaDeSuperficie[]>;
+  /**
+   * Los códigos de las parcelas activas con medición vigente a la fecha que tienen subparcelas hoja activas sin
+   * medición a esa fecha (el reporte de superficie cuenta solo las hojas).
+   */
+  madresConHijasSinMedicion(filtro: Pick<FiltroDeSuperficieLeido, 'fecha' | 'localidadId'>): Promise<string[]>;
   /** Los períodos de uso que se traslapan con el intervalo pedido, por parcela y fecha. */
   historialDeUsos(filtro: FiltroDeHistorialLeido): Promise<FilaDeHistorialDeUsoDto[]>;
   /** Las parcelas activas sin inmueble ligado o sin medición vigente. */
