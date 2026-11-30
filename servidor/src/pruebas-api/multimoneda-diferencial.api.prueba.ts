@@ -114,6 +114,7 @@ beforeAll(async () => {
     partidas: [partidaDeCuentaPorPagar, conversion],
   }));
   mediador.responder('terceros', 'multimoneda.operaciones_con_tipo_por_revisar', async () => ({ operaciones }));
+  mediador.retirarManejadoresDe('libro-de-compras');
   mediador.atender('terceros', 'libro-de-compras.regimen_en_la_fecha', async () => regimen);
 });
 
