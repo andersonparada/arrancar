@@ -3830,6 +3830,139 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   abortaba una de las dos con 500. Ahora `MesesCerrados.hayAlgunoSinCandado()` (la misma consulta, sin candado) lo usa
   `ValidarFechaDeInicioEnInventarios`: la fila de la carga ya serializa ambos caminos. `exigirCargaAbierta` conserva
   `hayAlguno()` con candado. Prueba de API de concurrencia (`inventarios-cierres-fecha-de-inicio-concurrencia`): solo 200 o 422.
+- **2026-11-24 — INV-9 (Inventarios, servidor): ajustes con aprobación, soportes, regla de IVA, error de registro y salidas
+  especiales.** Migraciones `0012_inv9_ajustes_y_salidas_especiales` (tablas `ajustes` con alcance por bodega y
+  `lineas_de_ajuste`; en `documentos`: clases `salida_especial` y `ajuste`, causas `retiro_del_dueno`/`donacion`/`muestra`,
+  `serie_fel`, `numero_fel`, `autorizacion_fel`, `ajuste_id` único, soporte obligatorio también en la salida especial y checks
+  por clase) y `0013_inv9_entradas_para_sobrantes` (función `security definer` `inventarios.entradas_del_articulo`, con
+  `execute` solo para `arrancar_app`: el costo de un sobrante sale de las entradas de **todas** las bodegas aunque quien aprueba
+  no las vea). **Dominio:** `regla-de-iva.ts` (`REGIMENES_DE_IVA_CON_DEBITO = ['general']`, V-3; sin datos fiscales asume el
+  general y avisa), `ajuste.ts` (causas, signo, segregación de funciones), `correccion-de-salida.ts` (V-6, INV-A16),
+  `costo-del-sobrante.ts` (V-5, sobre `costeo/sobrante.ts` y `ultima-entrada.ts`, que ya existían) y `salida-especial.ts` (avisos
+  de V-7). **Casos de uso:** `RegistrarAjuste` (nace `por_aprobar`; con `requiere_aprobacion = false` aprueba en el mismo paso
+  y exige también `ajustes.aprobar`, 403), `AprobarAjuste`/`RechazarAjuste`/`AnularAjuste`, `SubirSoporteDeAjuste` y
+  `AbrirSoporteDeAjuste` (revisión fuera de la transacción, dueño `inventarios.ajustes`, solo mientras el ajuste espera),
+  `RegistrarSalidaEspecial`, `AnotarFelDeSalidaEspecial` y la anulación de ambas con `AnularDocumento`. Un ajuste aprobado crea un
+  solo documento `ajuste` con renglones que entran o salen (`RenglonDePlan.sentido`); el faltante sale al costo del método, el
+  sobrante entra a costo fijo y el `error_de_registro` entra al costo de la salida que corrige, con `costo_del_metodo = false`.
+  El soporte exceptúa del IVA un faltante solo con número **y** archivo. Eventos `inventarios.salida_especial` e
+  `inventarios.ajuste_aprobado` (en los errores de registro lleva la salida corregida y su destino original, y no el destino del
+  sobrante). Auditoría: aprobar = `autorizar`, rechazar = `descartar`, anular = `anular`, soporte = `adjuntar`, FEL = `corregir`.
+  Rutas `/api/inventarios/ajustes…` y `/api/inventarios/salidas-especiales…`; permisos nuevos `ajustes.ver|crear|aprobar|anular`
+  y `salidas-especiales.crear|editar|anular`. **Decisiones propias:** (1) no se anula una salida o un faltante que un error de
+  registro vigente corrige (`documento_con_correcciones`): primero se anula la corrección; (2) el costo escrito de un sobrante sin
+  referencia (§7.4 punto 4) se guarda en `lineas_de_ajuste.costo_total` mientras el ajuste espera, y al aprobar lo reemplaza el
+  del movimiento; (3) `lineas_de_ajuste.orden` guarda el orden en que se escribieron las líneas; (4) `ajustes` aún no lleva
+  `origen` ni `conteo_id` (llegan con INV-10); (5) el DTO de documento suma `serieFel`, `numeroFel`, `autorizacionFel` y
+  `ajusteId`; (6) la revisión del cierre ya avisa de los ajustes por aprobar con fecha del mes o anterior (`ajustes_por_aprobar`,
+  §6.11); (7) `destinoOriginal` de un error de registro sobre una salida especial o un faltante lleva `clase` y `destino: null`.
+  Pendiente: INV-9c (pantallas) y los ajustes por conteo (INV-10). Pruebas: dominio, casos de uso en memoria y API (flujo, permisos y
+  concurrencia, correcciones con mes cerrado, soportes, salidas especiales y tablas).
+- **2026-11-24 — INV-9, correcciones de la revisión.** (1) Un `error_de_registro` solo corrige una salida de **la misma bodega** del
+  ajuste (`SalidaCorregible.bodegaId`; si no, `error_de_registro_sin_salida`). (2) Con `inventarios.ajustes.requiere_aprobacion = false`
+  ya no se aprueba al registrar un ajuste con un faltante de causa exceptuada (perecedero, caso fortuito, robo): como el archivo del
+  soporte se sube después, queda `por_aprobar` hasta tenerlo y se aprueba con el soporte, y así no viaja con `requiere_factura`
+  falso. **Decisión provisional por la más simple (el arquitecto no estaba disponible); confirmar con él.**
+  (3) Con la aprobación apagada, `AprobarAjuste` deja aprobar lo propio (`permitido = aprobarLoPropio || !requiereAprobacion`), para que
+  el faltante exceptuado no quede atascado en `por_aprobar` (§6.9). **Pendiente de decisión del arquitecto:** la FEL del faltante de
+  un ajuste sin causa exceptuada (§0, §10.2, §13). Hoy el check `documentos_fel_de_salida_especial` solo la admite en la clase
+  `salida_especial` y no hay caso de uso ni ruta `PUT …/fel` para un ajuste; el reporte de ajustes de INV-13 no podrá distinguir
+  «FEL anotada» de «pendiente» hasta que se defina dónde se guarda (en el ajuste o en la línea) y su permiso.
+- **2026-11-24 — INV-10 (Inventarios, servidor): inventario físico.** Migraciones `0014_inv10_conteos` (tablas `conteos`, con
+  alcance por bodega y un solo conteo `en_curso` por bodega, y `lineas_de_conteo`; en `ajustes`, `origen` y `conteo_id` con
+  FK compuesta, check `(origen = 'conteo') = (conteo_id is not null)` y único parcial: un ajuste por conteo) y
+  `0015_inv10_bodega_en_conteo` (función `security definer` `inventarios.bodega_en_conteo(uuid)`, solo la empresa activa y
+  solo «sí/no», con `execute` para `arrancar_app`: **PARA REVISIÓN DE SEGURIDAD**, porque el bloqueo debe alcanzar a quien no
+  ve esa bodega). **Dominio:** `conteo.ts` (estados, `diferenciasDelConteo`: faltante `sin_causa_exceptuada`, sobrante
+  `sobrante`, lo no contado cuenta cero) y `errores-de-conteo.ts` (`bodega_en_conteo`, `conteo_en_curso_en_la_bodega`,
+  `conteo_no_en_curso`, `conteo_con_pendientes`, `conteo_invalido`, `bodega_con_conteo_en_curso`,
+  `articulo_en_conteo_en_curso`). **Casos de uso:** `AbrirConteo` (copia las existencias de la bodega o de una categoría con
+  `congelado_en = now()`; copia al conteo `bloquea_la_bodega` de `inventarios.conteos.bloquear_bodega`, para que lo pactado no
+  cambie con la configuración), `ContarArticulo` (por id, código o código de barras, en cualquier unidad del artículo; gana la
+  última lectura; un artículo fuera de la lista entra con teórica 0 y en un conteo parcial debe ser de la categoría),
+  `CerrarConteo` (los no contados exigen `confirmarNoContados`; crea el ajuste `por_aprobar` con origen `conteo`, sin ajuste si no
+  hay diferencias), `AnularConteo` (solo en curso; audita `anular` con lo contado), `ListarConteos`, `ObtenerConteo` y
+  `ObtenerActaDeConteo` (con la nota de si la bodega siguió en movimiento) y, para lo que §6.10 pide («quien aprueba la cambia y
+  adjunta el soporte»), `CorregirLineaDeAjuste` (`PUT /api/inventarios/ajustes/:id/lineas/:lineaId`, con `ajustes.aprobar`: causa,
+  número del soporte y, en un sobrante, su costo; solo ajustes de conteo por aprobar). **Bloqueo:** `RegistradorDeDocumento` y
+  `AnularDocumento` llaman a `BodegasEnConteo.exigirLibre`, que toma el candado compartido de la bodega (el conteo toma el
+  exclusivo al abrir, así un movimiento en camino termina antes y uno posterior ve el conteo) y pregunta a la función. **Cierre
+  del mes:** avisos `conteos_en_curso` y, en diciembre, `sin_conteo_en_el_ano` (art. 42 num. 3); `hayConteos` del cierre de la
+  carga inicial ya mira los conteos cerrados. Inactivar una bodega o un artículo con un conteo en curso se rechaza. Rutas
+  `/api/inventarios/conteos` (abrir, `:id/contar`, `:id/cerrar`, `:id/anular`, `GET`, `:id`, `:id/acta`); permisos `conteos.ver|crear|contar|cerrar|anular`.
+  **Decisiones propias:** (1) la existencia «al cerrar» es la de la tabla `existencias` en ese momento (es lo mismo que la teórica
+  más los movimientos registrados después de congelarla y no depende de reconstruirlos; sin bloqueo, el acta lo dice con
+  `bloqueaLaBodega = false`); (2) el ajuste nace siempre `por_aprobar`, aunque la empresa apague la aprobación (§6.10); (3) el
+  conteo guarda `bloquea_la_bodega` y `existencia_al_cerrar` por línea, columnas que el diseño no listaba; (4) el bloqueo también
+  rechaza anular un documento de la bodega, incluido un ajuste aprobado; (5) el conteo toma `fecha` al abrirse (por omisión hoy);
+  (6) el ajuste de un conteo no lleva el tope de 200 líneas del ajuste manual. Pruebas: dominio, casos de uso en memoria y API
+  (flujo, bloqueo, permisos, alcance, aviso del cierre y carrera entre abrir y un movimiento). Pendiente: INV-10c (pantalla de
+  conteo con lector) y el acta imprimible del cliente.
+- **2026-11-24 — INV-10b (Inventarios): correcciones de la revisión del conteo.** (1) `AbrirConteo` exige el mes de la fecha
+  abierto (`mes_cerrado`) y, con fecha pasada, que la bodega no tenga movimientos vigentes posteriores
+  (`conteo_con_movimientos_posteriores`): la teórica es la de hoy y no sirve para una fecha anterior. (2) `CerrarConteo`, si hay
+  diferencias, rechaza con `mes_cerrado` cuando el mes de la fecha del conteo se cerró mientras se contaba (no nace un ajuste que
+  no se podría aprobar). (3) `RetiradorDeSaldos.tomar` llama a `exigirLibre`: eliminar o corregir un saldo inicial respeta el
+  bloqueo de la bodega (INV-A8). (4) y (5) **Cambia la regla escrita en §6.10:** la existencia «al cerrar» de cada línea ya no es
+  la de la tabla `existencias` filtrada por categoría, sino la teórica más los movimientos vigentes de la bodega, artículo y
+  lote con `creado_en` entre `congelado_en` y `contado_en` (para la no contada, el cierre): lo que se mueve después de contar
+  no es diferencia y un cambio de categoría no la inventa. Puerto `existenciaDeLasLineas`. **Pendiente:** que `contador-guatemala`
+  confirme la regla; un movimiento anulado después de contado deja de verse (no se guarda cuándo se anuló), con lo que su efecto
+  se trata como si nunca hubiera ocurrido; y `creado_en` es la hora de inicio de la transacción del movimiento.
+- **2026-11-24 — INV-10c (Inventarios): horas de la base en el conteo sin bloqueo.** (1) La existencia «al cerrar» resta los
+  movimientos ya incluidos en la teórica (`creado_en <= congelado_en`) cuyo documento se anuló entre `congelado_en` y
+  `contado_en` (o el cierre), con `documentos.anulado_en`: anular durante el conteo una entrada que ya estaba en la teórica no
+  crea un faltante falso. (2) `movimientos.creado_en` ahora es `clock_timestamp()` (migración 0016), `conteos.congelado_en` se
+  toma con `clock_timestamp()` ya bajo el candado exclusivo de la bodega y `documentos.anulado_en` también; así un movimiento
+  que empezó su transacción antes de abrir el conteo pero se registró después queda después de congelar. Pendiente: sin
+  prueba de concurrencia real (solo se revisa el valor por omisión y la hora de congelado).
+- **2026-11-24 — INV-11 (Inventarios, servidor): costos adicionales.** Migración `0017_inv11_costos_adicionales` (la clase
+  `costo_adicional` en el `check` de clases; sin bodega; o factura del libro o soporte escrito, nunca los dos o ninguno).
+  `POST /inventarios/costos-adicionales` (`inventarios.costos-adicionales.crear`) y `POST …/:id/anular` (`.anular`, con auditoría
+  `inventarios.costos-adicionales`): el monto se reparte entre recepciones elegidas por valor, cantidad, peso (cantidad por
+  `peso_kg_por_unidad_base`, en enteros) o a mano (las partes suman el monto); el motor existente de V-2 decide el absorbido (factor
+  exacto con promedio, capa en su posición con PEPS) y lo demás va a resultados, y una salida anterior registrada o anulada después
+  vuelve a repartir con su rastro en `recalculos` y en `costo_recalculado`. Con una línea de factura del libro (flete facturado, que
+  debe estar marcada inventario) la línea queda aplicada por el monto: `aplicadoSql` suma los repartos y no se pasa de su costo;
+  anular o eliminar esa factura en el libro se rechaza como con las recepciones (R-1). El evento `costo_ajustado` lleva ahora
+  `documentoDeCompraId` nulo y `soporte` (en positivo para el costo adicional). Se corrigió un error de la lectura de movimientos:
+  la subconsulta del monto del reparto comparaba una columna consigo misma y fallaba (más de una fila) cuando una entrada recibía
+  dos repartos. Pendiente: INV-11c (pantalla «Costo adicional»).
+
+- **2026-11-24 — INV-9c (Inventarios, cliente): pantallas de Ajustes y salida especial.** **Ajustes** (Operación, `inventarios.ajustes.ver`):
+  lista (abre en «Por aprobar», filtros de estado, bodega y fechas, «Quitar filtros» muestra todos), formulario en página
+  (`CamposDeAjuste`, `SeccionDeLineasDeAjuste`, `FilaDeLineaDeAjuste`) y ficha con aprobar (confirmación que dice qué cambia),
+  rechazar y anular (con motivo) y, línea por línea, adjuntar o abrir el soporte (acta o denuncia, PDF o foto, solo mientras el
+  ajuste espera). Cada línea elige «falta» o «sobra» (el cliente manda la cantidad con signo), la causa según el tipo (P-3 a: sin
+  causa de merma normal), el número del acta y, en un `error_de_registro`, la salida que corrige (INV-A16 a: no se ofrecen las salidas
+  a obra o uso propio); en un sobrante, el costo solo si se ve `costos.ver`. **Salida especial:** formulario en página
+  (retiro del dueño, donación, muestra; soporte obligatorio, aviso del IVA según la causa con el texto de §6.6 y FEL opcional),
+  botón «Salida especial» en Movimientos y, en la ficha del movimiento, «Anotar o corregir factura FEL» (`salidas-especiales.editar`)
+  y la anulación con su propio permiso. El documento de un ajuste enlaza al ajuste y no ofrece «Anular» (se anula desde el ajuste).
+  Lógica pura con pruebas: `edicion-de-ajuste`, `detalles-de-ajuste`, `opciones-de-salidas-corregibles`, `edicion-de-salida-especial` y
+  `detalles-de-documento`. **Pendientes:** (1) el DTO del ajuste no dice si quien mira puede aprobarlo (aprobar lo propio): el botón
+  «Aprobar» se ve con el permiso y el servidor responde por qué no; convendría un `puedeAprobar` en el DTO; (2) el selector de la
+  salida que corrige no ofrece los faltantes de un ajuste (el DTO de documento no indica el sentido del renglón) ni sabe si el mes ya
+  está cerrado: lo dice el servidor al guardar; (3) la FEL del faltante de un ajuste sigue pendiente de decisión (ver INV-9);
+  (4) el bloque «Sin clase de la SAT» (INV-P14 c) es del reporte semestral de INV-13, no de esta pantalla.
+  Corrección de la revisión: la ficha avisa (`avisosDeLaFicha`) de los faltantes de causa exceptuada sin número de acta, que el servidor grava con IVA aunque tengan archivo; el número no se agrega después (hay que rechazar y registrar de nuevo), y la ayuda del campo del formulario lo dice.
+
+- **2026-11-24 — INV-10c (Inventarios, cliente): inventario físico desde el teléfono.** Pantallas `Inventario físico` (lista con
+  filtros y «Abrir inventario físico»), conteo (`/inventarios/conteos/:conteoId`) y acta imprimible; menú de Operación, permisos
+  `conteos.ver|crear|contar|cerrar|anular`. **Pieza compartida con AF-12c** en el core: `LectorDeCodigos.vue`,
+  `usarLectorDeCodigos` y `utilidades/lector-de-codigos.ts` (códigos de barras y QR con la cámara trasera). **Decisión propia:**
+  sin dependencia nueva, solo `BarcodeDetector` del navegador (Chrome y Android); donde no existe (Safari en iPhone, Firefox) o no hay
+  https, la pantalla lo dice y se escribe el código o se usa un lector de mano (que teclea y envía Enter). Lo que Activos fijos
+  decida sobre una librería de respaldo (revisada por `seguridad`) se agrega dentro de `usarLectorDeCodigos` sin tocar las pantallas.
+  **Decisiones de interfaz:** se cuenta a ciegas (mientras está en curso no se ve la existencia esperada ni la diferencia; salen
+  al cerrar y en el acta); un código con varios lotes pide elegir el lote; un código que no está en la lista se envía al servidor
+  para que lo busque (código de barras) y lo agregue con existencia 0; volver a contar avisa que reemplaza lo anterior; cerrar
+  muestra el resumen (contados, sin contar, faltantes, sobrantes, cuadran), exige confirmar los no contados y dice que el ajuste
+  nace por aprobar. Cantidad contada en la unidad base. **Pendiente:** contar en otra unidad de medida; el selector de bodega de
+  «Abrir» necesita `bodegas.ver`; la pantalla de ajustes (enlace desde el cierre) llega con su paso; sin prueba en navegador real
+  de la cámara (la lógica pura tiene pruebas; el acceso a cámara no).
+- **2026-11-25 — INV-10c (Inventarios, cliente): correcciones de la revisión.** La línea del conteo trae `articuloCodigoDeBarras` y la lectura la busca (antes solo el código interno, y el EAN de un artículo ya listado se tomaba por nuevo). La cantidad rechaza lo que parece un código (8 o más dígitos o igual al código leído). Tras anotar o cancelar el foco vuelve a «Código o nombre» (lector de mano). `usarLectorDeCodigos` acepta `pausado()` y `LectorDeCodigos` la prop `pausado`: la cámara no lee mientras hay una lectura sin anotar o en envío (reutilizable en AF-12c).
+- **2026-11-25 — INV-10c (Inventarios, cliente): segunda ronda de correcciones.** Una cantidad válida ya no se bloquea: igualar el código leído o ser un entero de 8 dígitos o más es una advertencia (`advertenciaDeLaCantidad`) que se confirma pulsando Anotar otra vez, y solo se compara con lo que de verdad se leyó o escribió (no con el código que pone «Contar» de la tarjeta). Un artículo con lotes siempre pide el lote (aunque la lista tenga uno solo) y ofrece «Otro lote» (`SelectorDeLoteDeConteo`: lotes del artículo, filtro por código); un lote fuera de la lista se cuenta con existencia esperada 0. Un código fuera de la lista se reconoce con la lista de artículos y, si lleva lotes, pide el lote. Crear un lote nuevo desde el conteo no se hace: se registra antes en la ficha del artículo.
 - **2026-11-18, Multimoneda MM-4 (Plataforma: monedas y tipos de cambio).** **Servidor (lo que MM-3b dejó):**
   `GET /api/tipos-de-cambio/consultas?limite=&moneda=` (soporte): `{ hoy, series, consultas }` con el estado de cada moneda
   con código (última fecha con tipo, días de atraso y `atrasada`: el dólar con más de 1 día de calendario, las demás con más de
@@ -5470,3 +5603,164 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no en un día sin cálculo), `usarTipoVigente`, `ApiTiposDeCambio.vigente` y la lógica pura `conversion-de-montos.ts`,
   `tipo-de-la-operacion.ts` y `opciones-de-moneda.ts`, con pruebas. El reparto por mayor residuo desempata a favor de la
   primera parte; debe revisarse contra el del servidor cuando MM-L2 lo programe.
+- **2026-11-25 — INV-12 (Inventarios, servidor): deterioro a valor neto realizable (INV-P10 a, manual al cierre).** Migración
+  `0018_inv12_deterioros` (tabla `inventarios.deterioros`, §5.20, con RLS por empresa, `numero` correlativo, checks de monto, cantidad,
+  VNR, clase, estado y anulación completa). Casos de uso `RegistrarDeterioro`, `AnularDeterioro`, `ListarDeterioros` y
+  `ObtenerDeterioro`; permisos `inventarios.deterioros.ver`, `.crear` y `.anular`; rutas `GET/POST /inventarios/deterioros`,
+  `GET …/:id` y `POST …/:id/anular`. La fecha es el último día de un mes abierto (no futuro, no anterior al inicio). Sin monto,
+  el servidor propone `max(0, valor del kardex − cantidad × VNR) − estimación vigente` (deterioro si falta, reversión si sobra);
+  con monto se pide la clase. La estimación vigente (Σ deterioros − Σ reversiones) queda entre 0 y el valor del artículo en el
+  kardex a la fecha (`deterioro_mayor_que_el_valor`, `reversion_mayor_que_la_estimacion`), con candado por artículo; anular
+  aplica la misma regla a lo que quedaría y audita `anular` con el DTO anterior. Eventos `deterioro_registrado`,
+  `deterioro_revertido` y `deterioro_anulado` con `noDeducible: true`. No toca `movimientos` ni `saldos_de_articulos`. Pendiente:
+  INV-12c (pantalla) y el aviso de «deterioros sin revisar» del cierre de diciembre (§6.11), que el diseño no define con precisión.
+- **2026-11-25 — INV-12 (corrección de revisión).** La cantidad evaluada debe ser toda la existencia de la empresa a la
+  fecha (`cantidad_evaluada_distinta_de_la_existencia`; se lee `saldo_cantidad` del kardex). La estimación vigente se calcula
+  hasta la fecha del registro y no se registra ni se anula con deterioros vigentes en fechas posteriores
+  (`deterioro_posterior_vigente`). Registrar y anular exigen alcance total de bodegas y `costos.ver`
+  (`deterioro_sin_vision_completa`); listar y obtener devuelven `monto` y `valorNetoRealizableUnitario` en `null` y sin
+  `estimacionVigente` sin `costos.ver`.
+- **2026-11-25 — INV-12 (segunda corrección de revisión).** Un artículo sin existencia ya puede revertir lo estimado:
+  `cantidadEvaluada` admite 0 (el check de la base pasó a `deterioros_cantidad_no_negativa`, migración 0019) y el artículo
+  inactivo solo se rechaza cuando el registro sería un deterioro, no una reversión. Listar y obtener, sin alcance a todas
+  las bodegas, devuelven `cantidadEvaluada`, `monto` y `valorNetoRealizableUnitario` en `null` y sin `estimacionVigente`
+  (la existencia y el valor son de la empresa entera).
+- **2026-11-25 — INV-14 (Inventarios, servidor y pantalla): cambio de método con autorización de la SAT.** Caso de uso
+  `CambiarMetodoDeCosteo` (`POST /inventarios/metodo-de-costeo/cambiar`, permiso nuevo `inventarios.metodo-de-costeo.cambiar`).
+  `desde` lo calcula el dominio (`desdeDelCambio`: 1 de enero del año siguiente a la autorización, V-1), nunca llega del cliente;
+  la autorización (número y fecha, no futura) es obligatoria. Con movimientos desde esa fecha exige meses abiertos y costea de
+  nuevo cada artículo (causa `cambio_de_metodo`, fila en `recalculos` con `metodo_de_costeo_id`); con algún mes cerrado responde
+  `cambio_de_metodo_con_meses_cerrados` con la lista de meses por reabrir (puerto `MesesCerrados.cerradosDesde`). Sin ajuste de
+  valor (P-1 = a): la existencia pasa con el mismo valor (promedio a PEPS: una sola capa de apertura al costo promedio, con el id
+  de la última entrada anterior; PEPS a promedio: valor de las capas entre su cantidad) y el aviso de la pantalla remite al
+  contador. Motor: `recalcularPorTramos` (`dominio/costeo/tramos-de-metodo.ts`); `RecalculadorDeArticulo` ahora lee la historia
+  del método, así que todo recálculo (registro con fecha anterior, anulación, saldo inicial) respeta los cambios. Auditoría
+  `cambiar_metodo` con la fila anterior; eventos `inventarios.metodo_cambiado` y `costo_recalculado` (su `documentoId` pasa a
+  poder ser nulo). Pantalla: «Cambiar método» en Política de costeo, con «Rige desde el 1 de enero de AAAA». Pendientes: el archivo
+  adjunto de la autorización (la tabla aún no tiene la columna) y los repartos de costo con entrada anterior al cambio en un
+  tramo de promedio posterior a PEPS (fallan con `factor_inicial_faltante`).
+- **2026-11-29 — INV-12, correcciones del cambio de método.** (1) Al pasar de PEPS a promedio el motor siembra el factor de cada capa viva
+  (`restante/inicial`, 0 si se agotó) y lo conserva si vuelve a PEPS y otra vez a promedio (lo anterior a una apertura apunta a ella):
+  el flete o DAI de una recepción anterior al cambio ya no falla con `factor_inicial_faltante` (se cierra el pendiente anterior).
+  (2) El cambio de método toma primero el candado del kardex entero (`AlmacenDelKardex.bloquearTodoElKardex`, el del cierre en
+  modo exclusivo; quien registra lo toma compartido en `bloquear`) y luego el de la política: ningún registro en curso puede costear
+  con el método viejo un artículo que el cambio no vio. Pendiente: el «cuadre de capas» de las pruebas de API no entiende que tras
+  pasar a promedio las capas quedan en cero por diseño.
+- 2026-11-29 · Inventarios, cambio de método: al pasar de promedio a PEPS, un costo adicional posterior sobre una entrada anterior
+  al cambio ya no pierde el factor que la entrada traía del promedio. El recorrido por tramos guarda ese factor por entrada
+  (`factorPrevio` en el reparto) y PEPS y promedio lo multiplican por la fracción restante de la apertura. Pruebas de dominio y de API.
+- **2026-11-29 — INV-13 (Inventarios, servidor): reportes de §13 y autorizaciones del libro.** Migraciones `0020_inv13_autorizaciones_del_libro`
+  (tabla con `check` de folios `1 <= desde <= hasta`) y `0021_inv13_folios_sin_traslape` (exclusión con `btree_gist`, mensaje en
+  `errores-de-postgres.ts`); recurso `autorizaciones-del-libro` generado (sin Excel: se definió en `operacion`; el cliente generado se
+  descartó, es de INV-13c). Permisos nuevos `inventarios.reportes.ver` y `.exportar` y `inventarios.autorizaciones-del-libro.*`.
+  Nueve reportes con una sola forma (`ReporteDto`: encabezado, avisos, columnas, filas con grupo y totales, firmas) en
+  `GET /inventarios/reportes/<reporte>` y `…/exportar` (un Excel de una hoja que sale del mismo DTO): kardex, existencias valuadas
+  (de la foto del cierre si el corte es el último día de un mes cerrado, y si no de los movimientos, con el tránsito interno para quien ve
+  todas), semestral, detalle del Libro de inventarios, por vencer, rotación, consumos por destino, ajustes y faltantes, y cuadre. Sin
+  `costos.ver` el servidor quita las columnas de montos; semestral, libro y cuadre exigen alcance total; los demás respetan la bodega
+  del usuario y lo dicen. Dominio: `CLASE_SAT_POR_TIPO` (V-4; suministros y repuestos en «Sin clase de la SAT», INV-P14 = c) y el corte
+  del semestre. «Mercadería en tránsito» = líneas del libro marcadas como inventario, de facturas vigentes emitidas hasta el corte, sin
+  entrada vigente a esa fecha ni descarte; sale aparte y no suma al total. Pendientes: las columnas definitivas del semestral (INV-P8)
+  y su clasificación final esperan la plantilla de la SAT (revisar con el primer cliente); el activo fijo de los consumos por destino
+  espera INV-AF; la pantalla es INV-13c.
+- **2026-11-29 — INV-13, correcciones de revisión.** La «mercadería en tránsito» muestra el costo pendiente de cada línea
+  (costo menos entradas y repartos de costo adicional vigentes hasta el corte), así que respeta la recepción en partes y no
+  mantiene en tránsito los fletes ya repartidos. La rotación de quien no ve todas las bodegas se limita a las bodegas que ve
+  (unión con `inventarios.bodegas`), para que un traslado recibido no reste lo que salió de la bodega ajena. Pruebas en
+  `inventarios-reportes-en-transito` e `inventarios-reportes-aislamiento`.
+- **2026-11-29 — INV-13, apertura del Libro de inventarios.** Los saldos iniciales llevan la fecha del día anterior al inicio,
+  así que la apertura de un año los toma por la fecha más un día (con inicio el 1 de enero salían vacíos). Si la apertura
+  queda sin renglones, el detalle lo avisa. Prueba en `inventarios-reportes.api.prueba.ts` con inicio el 2025-01-01.
+
+- **2026-11-24 — INV-6c (Inventarios, cliente): pantalla de Traslados con y sin tránsito, y boleta imprimible.** Rutas
+  `/inventarios/traslados` (lista), `…/nuevo` (formulario en página) y `…/:documentoId` (ficha = boleta), con la entrada
+  «Traslados» en Operación. **Lista:** una tarjeta por traslado (su salida), abre en «En tránsito (por recibir)»; filtros de
+  situación (en tránsito, recibidos, anulados, todos), «Sale de», «Va a» y fechas (usa `estadoDeTraslado` y `bodegaDeDestinoId` de
+  `GET /inventarios/documentos`); cada tarjeta ofrece «Ver boleta» y, si el traslado está vigente y en tránsito y el usuario
+  tiene `traslados.recibir`, «Recibir» sin salir de la lista (ventana con fecha de hoy, nota y el resumen: entra completo; lo que
+  faltó se ajusta, INV-9). **Formulario:** fecha, «Sale de la bodega» (las que el usuario ve), «Va a la bodega» (de
+  `GET /inventarios/traslados/destinos`, sin la de origen y por nombre), «Lo lleva», observaciones y renglones con lector de
+  código y lote propuesto desde el origen; confirma con un resumen que explica los dos caminos (con tránsito o sin él), que el
+  costo no cambia y que se puede anular, y lleva a la boleta. **Boleta:** hoja carta siempre blanca (como el recibo de
+  reintegro), con la empresa, número, fecha, origen, destino, artículos y cantidades **sin costos**, estado escrito, quién
+  entrega y quién recibió (o «Pendiente de recibir») y líneas de firma; botones Recibir, Imprimir y Anular (con motivo, y el aviso
+  de que un traslado recibido se anula completo). Se puede abrir con el id de la salida o de la recepción (la boleta devuelve
+  siempre el de la salida, que es el que recibe y anula). En «Movimientos» los traslados se ven como «Traslado» y «Recepción
+  de traslado», con «Hacia <destino>», y llevan a la boleta. Sin Excel (es operación). Pruebas: 4 archivos nuevos o ampliados
+  (edición, filtros, boleta, destino de la ficha): 27 pruebas entre esos archivos; cliente completo 2531 verdes.
+  **Pendiente / para el coordinador:** (1) `inventarios.traslados.con_transito` no es pública, así que el cliente no puede
+  decir de antemano si el traslado quedará en tránsito: el resumen explica ambos casos y la ficha muestra en cuál quedó; si se
+  quiere un texto exacto, basta marcarla `publica: true` en el servidor. (2) Ni el documento ni la boleta traen un indicador
+  «puede recibir» (que el usuario vea el destino): «Recibir» se muestra con el permiso y el estado, y si el usuario no ve el
+  destino el servidor responde con su mensaje. (3) No hay anular solo la recepción (decisión de INV-6) y el ajuste por
+  diferencia es INV-9.
+
+- **2026-11-24 — Inventarios, cliente de INV-7c: «Saldos iniciales de inventario».** Pantalla de Administración
+  (`/inventarios/saldos-iniciales`, permiso `inventarios.saldos-iniciales.ver`; ruta y menú en `rutas-de-saldos-iniciales.ts`
+  para no pasar de 200 líneas `modulo.ts`) sobre la API de INV-7, sin tocar el servidor. **Lista:** un panel con el día del saldo
+  (fecha de inicio menos un día), el método de costeo y el resumen («N renglones de M artículos por Q x»), y los renglones
+  **agrupados por bodega** (por nombre, con su valor), con búsqueda por artículo, código, lote o bodega. **Estado de la carga**
+  (`estadoDeLaCarga`, solo ordena lo que se explica; lo decide el servidor): sin fecha de inicio, cerrada (todo en lectura), sin
+  método (se ofrece elegirlo ahí mismo con `ElegirMetodoDeCosteo`, confirmación incluida, con `metodo-de-costeo.elegir`) o
+  abierta. **Ventana de renglón** (agregar, corregir, «Guardar y agregar otro» que conserva la bodega): artículo y bodega por
+  nombre, lote por código (si el artículo maneja lotes; propone el vencimiento de un lote que ya existe y lista los existentes),
+  vencimiento (si lo maneja), cantidad con su unidad, costo total y, solo con PEPS, la fecha de la compra con tope en el día del
+  saldo; corregir y eliminar confirman diciendo que el costo se recalcula si el artículo ya tuvo movimientos. Los errores del
+  servidor caen en su campo. **Excel** con `AccionesDeIntercambio` y `VentanaDeImportacion` (exportar con `.exportar` y
+  `costos.ver`; importar con `.importar`, `costos.ver` y la carga abierta). **Decisión de interfaz sobre costos (pendiente de INV-7
+  atendido):** sin `inventarios.costos.ver` la pantalla muestra cantidades, no agrega, corrige ni importa (cada renglón lleva su
+  costo) y solo deja eliminar; el servidor sigue siendo quien valida. Los artículos `repuestos` y `suministros` llevan en la ventana
+  la ayuda fija de que lo permanente va a los saldos iniciales de Activos fijos. **Pendiente:** el aviso con el monto del umbral de
+  capitalización (AFI-9, necesita la orden de Activos fijos) y la pregunta del contador sobre la plantilla oficial (INV-P14) no
+  afecta a esta pantalla. Pruebas: `edicion-de-saldo`, `agrupar-saldos` y `textos-de-saldos` (21 pruebas nuevas).
+- **2026-11-24 — Inventarios, INV-7c, corrección de revisión:** el vencimiento propuesto para un lote existente se quita cuando el código deja de coincidir (L-1 / L-12); lo que escribe la persona no se toca. Lógica pura `vencimientoPropuesto` con 2 pruebas nuevas en `edicion-de-saldo.prueba.ts`.
+
+- **2026-11-24 — INV-8c (Inventarios, cliente): pantalla de Cierre de inventario.** Ruta `/inventarios/cierres` (sección Operación, `inventarios.cierres.ver`):
+  tarjeta del siguiente mes por cerrar con «Revisar y cerrar» (`cierres.cerrar`), lista de meses con su valor, método y quién cerró, «Ver existencias»
+  en los cerrados y «Reabrir» (`cierres.reabrir`) solo en el último cerrado, con motivo y el resumen de lo que pasa (la foto deja de ser vigente).
+  La ventana de revisión (como la de Activos fijos) muestra valor, artículos y valor por tipo, los hallazgos (bloqueos en rojo y avisos en ámbar,
+  con lo afectado) y la frase de lo que se guardará; «Cerrar el mes» solo aparece si el servidor dice `puedeCerrar`, manda la huella y, si algo cambió,
+  vuelve a revisar. Ruta `/inventarios/cierres/:periodo`: existencias al cierre por tipo de inventario con búsqueda y bodega; el renglón «En tránsito
+  interno» lleva su marca y «Sale de <bodega>». Sin `costos.ver` no se muestra dinero y sin alcance total no se muestra el conteo de la empresa.
+  Archivos nuevos: `servicios/cierres.api.ts`, `composables/cierres/` (`logica-de-cierre`, `existencias-al-cierre`, `usar-*`), `componentes/cierres/`,
+  `cierres-del-modulo.ts` (rutas y menú aparte porque `modulo.ts` llegó al límite de 200 líneas). 20 pruebas nuevas de lógica pura.
+  **Pendiente:** el DTO de existencias al cierre no trae el nombre de la unidad base ni la clase de la SAT (INV-P14 = c: el bloque «Sin clase de la SAT»
+  entra con los reportes); los avisos de ajustes, conteos y deterioros llegan con INV-9, INV-10 e INV-12 y la pantalla los muestra sola.
+- **2026-11-24 — INV-8c, correcciones de la revisión.** (1) `CierreDto` trae `cerradoPorNombre` y `reabiertoPorNombre` (join a `core.usuarios` en
+  `RepositorioDeCierresDrizzle`, nulos si no se resuelven); la tarjeta muestra «por <nombre>» y, sin nombre, solo la fecha, nunca el id. (2) `usarCarga`
+  expone `fallo`; Cierre de inventario y Existencias al cierre muestran un estado de error con «Reintentar» en vez de «sin existencias» o «no hay mes por cerrar».
+  **Pendiente:** Depreciación de activos fijos tiene el mismo defecto del id en «Cerrado por» (`cerradoPor`/`reabiertoPor`); no se tocó aquí.
+
+- **2026-11-29 — INV-10c (correcciones de la revisión): cantidad del conteo y permiso de lotes.** La cantidad se escribe en un
+  campo de texto con teclado decimal (antes `type=number` entregaba un número y `trim()` fallaba al anotar; además se perdían los
+  ceros a la izquierda al comparar con el código). «Otro lote» y su búsqueda necesitan `inventarios.articulos.ver` (las rutas de
+  lotes y artículos lo exigen): sin él se ocultan y se explica que solo valen los lotes de la lista. Pendiente: servir los lotes
+  del artículo desde una ruta del conteo con `conteos.contar` (y no cargar todo el catálogo en el teléfono), junto con el
+  pendiente de `bodegas.ver`.
+
+- **2026-11-25 — INV-11c (Inventarios, cliente): pantalla «Costo adicional».** Página `FormularioDeCostoAdicional`
+  (`/inventarios/movimientos/costo-adicional`, permiso `inventarios.costos-adicionales.crear`; botón en Movimientos). Origen:
+  línea de factura del libro (bandeja «Por recibir», sin notas de crédito, ordenadas por nombre; al elegirla el monto propone
+  su pendiente) u otro documento escrito (DUCA). Base de reparto (valor, cantidad, peso, a mano) y lista de entradas de las
+  recepciones vigentes (por omisión, últimos 90 días) con búsqueda sin tildes, «marcar las que se ven» y, a mano, la parte de
+  cada entrada con «falta repartir / sobran». Confirma con el resumen (cuánto sube el valor, lo que ya salió va a resultados,
+  no mueve cantidades). La ficha del movimiento ya la anula con `costos-adicionales.anular` y no muestra cantidades en cero.
+  Pruebas del cliente de la edición, las partes a mano y la selección.
+
+- **2026-11-25 — INV-12c (pantalla de Deterioro).** Cliente de Inventarios, sección Operación: lista de deterioros y
+  reversiones con filtros (artículo, estado, fechas), ventana «Registrar» (artículo, fecha de cierre propuesta como el último
+  día del mes anterior, cantidad evaluada propuesta con la existencia actual, VNR unitario y motivo; el monto y la clase los
+  calcula el servidor y se informan al guardar con la estimación vigente) y «Anular» con motivo. Sin `costos.ver` no se
+  muestran montos ni VNR; sin alcance total, tampoco la cantidad. No se ofrece escribir el monto a mano (el servidor lo
+  admite): queda para cuando el contador lo pida.
+
+- **2026-11-29 — INV-13c (Inventarios, cliente): pantallas de reportes.** Una sola página (`ReporteDeInventarios`, ruta
+  `/inventarios/reportes/:ruta`) arma los nueve reportes de §13 desde `DEFINICIONES_DE_REPORTES` (filtros de cada uno, validación y
+  consulta, con pruebas) y el `ReporteDto` del servidor: filtros con «Ver reporte» (Enter), errores que dicen cómo corregir, aviso del
+  servidor si el reporte no se puede armar (alcance), tabla en pantallas anchas y tarjetas en el celular, avisos y encabezado, firmas e
+  impresión con empresa y NIT (`EncabezadoDeImpresion`), y Excel con los filtros del reporte a la vista (`reportes.exportar`; la sección
+  Reportes imprime y exporta, no importa). El kardex pide artículo (acepta `?articuloId=`), y sin alcance total elige una bodega suya
+  (no ofrece «Toda la empresa»); los selectores van por nombre y un catálogo sin permiso de ver no ofrece su filtro. Se agregó el
+  catálogo «Autorizaciones del libro» (generado, sin Excel, en Administración). Pendientes: el kardex de quien no puede listar bodegas
+  no tiene qué elegir (la pantalla de Existencias sí lo resuelve con las existencias del artículo); las columnas del semestral siguen
+  esperando la plantilla de la SAT (revisar con el primer cliente).

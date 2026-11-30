@@ -1,11 +1,11 @@
 import { nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
-import { usarErrorDescartable } from './usar-formulario';
+import { crearErrores, usarErrorDescartable } from './usar-formulario';
 
 /** Hallazgo de la QA de Multimoneda (2026-11-19): el mismo error de nuevo no vuelve a verse. */
 describe('usarErrorDescartable: el mismo error en un segundo envío', () => {
-  it.fails('vuelve a mostrarse si el usuario corrige a otro valor inválido y envía otra vez', async () => {
-    const errores = ref<Record<string, string>>({});
+  it('vuelve a mostrarse si el usuario corrige a otro valor inválido y envía otra vez', async () => {
+    const errores = crearErrores();
     const valor = ref('0');
     const visible = usarErrorDescartable(
       () => errores.value['referencia'],

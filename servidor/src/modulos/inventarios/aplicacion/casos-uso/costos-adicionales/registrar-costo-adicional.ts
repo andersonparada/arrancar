@@ -1,0 +1,102 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import {
+  planDeCostoAdicional,
+  type EntradaElegida,
+  type EntradaPesable,
+  type OrigenDeCostoAdicional,
+} from '../../../dominio/costo-adicional.js';
+import { aCentavosEnteros } from '../../../dominio/decimales.js';
+import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
+import { exigirCapacidadDeLinea, exigirRecibible } from '../../../dominio/linea-de-compra.js';
+import type { SolicitudDeCostoAdicional } from '../../dto/costo-adicional.dto.js';
+import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
+import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
+import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
+import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
+import type { DependenciasDeRecepciones } from '../recepciones/dependencias-de-recepciones.js';
+
+export class RegistrarCostoAdicional {
+  private readonly registrador: RegistradorDeDocumento;
+
+  constructor(private readonly dependencias: DependenciasDeRecepciones) {
+    this.registrador = new RegistradorDeDocumento(dependencias);
+  }
+
+  /**
+   * Un gasto que llega después de la recepción (flete, DAI, seguro) sube el costo de las entradas elegidas (§6.3, §7.5):
+   * el monto se reparte entre ellas por su valor, cantidad, peso o a mano, y el motor decide cuánto absorbe la
+   * existencia (sube el valor del artículo) y cuánto va a resultados (lo que ya salió). Nace de una línea de factura del
+   * libro (que queda aplicada por ese monto) o de un soporte escrito. No tiene bodega ni mueve existencias. Publica
+   * `costo_ajustado`.
+   * @throws RecursoNoEncontrado si una entrada no existe, no es de una recepción vigente o no se ve su bodega.
+   * @throws LineaNoRecibible, LineaDescartada si la línea no se puede aplicar; LineaSobrerrecibida si el monto pasa de lo
+   *   que falta de la línea.
+   * @throws DocumentoInvalido si el monto, la base, el peso, las partes o la fecha no cumplen.
+   */
+  async ejecutar(
+    operador: Operador,
+    solicitud: SolicitudDeCostoAdicional,
+    vista: VistaDelKardex,
+  ): Promise<DocumentoDto> {
+    const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
+    const { registro, articulos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+      const { plan, articulos } = await this.planear(solicitud);
+      const registro = await this.registrador.registrar(operador, { plan, articulos });
+      return { registro, articulos, dto: await consultas.documento(registro.documento.id) };
+    });
+    const { documento, movimientos } = registro;
+    await publicadorEventos.publicar([
+      eventoDeCostoAjustado({ empresaId: operador.empresaId, documento, movimientos, articulos }),
+      ...registro.eventosDeRecalculo,
+    ]);
+    return documentoSegunLaVista(dto, vista);
+  }
+
+  private async planear(solicitud: SolicitudDeCostoAdicional) {
+    const { lineas, almacen, catalogos } = this.dependencias;
+    const montoCentavos = aCentavosEnteros(solicitud.monto);
+    if (solicitud.lineaId) await lineas.bloquear([solicitud.lineaId]);
+    const ids = solicitud.entradas.map((entrada) => entrada.movimientoDeEntradaId);
+    await almacen.bloquear((await this.entradas(ids)).map((entrada) => entrada.articuloId));
+    const entradas = await this.entradas(ids);
+    const origen = await this.origen(solicitud, montoCentavos);
+    const articulos = new Map(
+      (await catalogos.articulos([...new Set(entradas.map((entrada) => entrada.articuloId))])).map((a) => [a.id, a]),
+    );
+    const plan = planDeCostoAdicional({
+      fecha: solicitud.fecha,
+      origen,
+      montoCentavos,
+      base: solicitud.base,
+      observaciones: solicitud.observaciones,
+      entradas: this.elegidas(solicitud, entradas),
+    });
+    return { plan, articulos };
+  }
+
+  /** Las entradas pedidas (cada una una vez): si falta alguna, la solicitud no se puede armar. */
+  private async entradas(ids: readonly string[]): Promise<EntradaPesable[]> {
+    const unicos = [...new Set(ids)];
+    const entradas = await this.dependencias.recepciones.entradasDeRecepciones(unicos);
+    if (entradas.length !== unicos.length) throw new RecursoNoEncontrado('La entrada');
+    return entradas;
+  }
+
+  private elegidas(solicitud: SolicitudDeCostoAdicional, entradas: readonly EntradaPesable[]): EntradaElegida[] {
+    const porId = new Map(entradas.map((entrada) => [entrada.movimientoId, entrada]));
+    return solicitud.entradas.map(({ movimientoDeEntradaId, parte }) => ({
+      entrada: porId.get(movimientoDeEntradaId)!,
+      parteManual: parte === null ? null : aCentavosEnteros(parte),
+    }));
+  }
+
+  private async origen(solicitud: SolicitudDeCostoAdicional, monto: bigint): Promise<OrigenDeCostoAdicional> {
+    if (!solicitud.lineaId) return { tipo: 'soporte', soporte: solicitud.soporte ?? '' };
+    const [linea] = await this.dependencias.lineas.buscar([solicitud.lineaId]);
+    if (!linea) throw new LineaNoRecibible();
+    exigirRecibible(linea);
+    exigirCapacidadDeLinea(linea, monto);
+    return { tipo: 'linea', documentoDeCompraId: linea.documentoId, lineaDeCompraId: linea.lineaId };
+  }
+}

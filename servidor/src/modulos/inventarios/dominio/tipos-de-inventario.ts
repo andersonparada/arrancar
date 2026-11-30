@@ -13,3 +13,14 @@ export const TIPOS_DE_INVENTARIO = [
 ] as const;
 
 export type TipoDeInventario = (typeof TIPOS_DE_INVENTARIO)[number];
+
+/** Cómo se nombra cada tipo en pantallas y reportes. */
+export const ETIQUETA_DE_TIPO_DE_INVENTARIO: Readonly<Record<TipoDeInventario, string>> = {
+  mercaderia: 'Mercadería',
+  materia_prima: 'Materia prima',
+  suministros: 'Suministros',
+  producto_en_proceso: 'Producto en proceso',
+  producto_terminado: 'Producto terminado',
+  repuestos: 'Repuestos',
+  empaques: 'Empaques',
+};

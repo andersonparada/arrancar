@@ -2,10 +2,12 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeRecepciones } from '../../aplicacion/puertos/consultas-de-recepciones.js';
+import type { EntradaPesable } from '../../dominio/costo-adicional.js';
 import { aCentavosEnteros, aDiezmilesimas } from '../../dominio/decimales.js';
 import type { EntradaDevolvible } from '../../dominio/devolucion.js';
 import { NOMBRE_DE_CLASE } from '../../dominio/documento.js';
 import type { EntradaParaRepartir } from '../../dominio/rebaja.js';
+import { articulos } from './articulos.tablas.js';
 import { documentos } from './documentos.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 
@@ -34,6 +36,16 @@ const columnasDeEntrada = {
   devuelta: devueltaSql,
 };
 
+const columnasConPeso = {
+  movimientoId: movimientos.id,
+  articuloId: movimientos.articuloId,
+  articuloNombre: articulos.nombre,
+  pesoKg: articulos.pesoKgPorUnidadBase,
+  fecha: movimientos.fecha,
+  cantidad: movimientos.cantidad,
+  costoTotal: movimientos.costoTotal,
+};
+
 /** Las entradas de las recepciones y los documentos que dependen de ellas, para devoluciones, rebajas y avisos del libro. */
 export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
   async entradasDevolvibles(movimientoIds: readonly string[]): Promise<EntradaDevolvible[]> {
@@ -57,6 +69,29 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
       documentoDeCompraId: documentoDeCompraId!,
       cantidad: aDiezmilesimas(cantidad),
       devuelta: aDiezmilesimas(devuelta),
+    }));
+  }
+
+  async entradasDeRecepciones(movimientoIds: readonly string[]): Promise<EntradaPesable[]> {
+    if (movimientoIds.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .select(columnasConPeso)
+      .from(movimientos)
+      .innerJoin(documentos, eq(documentos.id, movimientos.documentoId))
+      .innerJoin(articulos, eq(articulos.id, movimientos.articuloId))
+      .where(
+        and(
+          inArray(movimientos.id, [...movimientoIds]),
+          eq(movimientos.vigente, true),
+          eq(movimientos.tipo, 'entrada'),
+          eq(documentos.clase, 'recepcion_de_compra'),
+        ),
+      );
+    return filas.map(({ pesoKg, ...fila }) => ({
+      ...fila,
+      cantidad: aDiezmilesimas(fila.cantidad),
+      costoTotal: aCentavosEnteros(fila.costoTotal),
+      pesoKgPorUnidadBase: pesoKg === null ? null : aDiezmilesimas(pesoKg),
     }));
   }
 

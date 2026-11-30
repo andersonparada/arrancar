@@ -24,3 +24,8 @@ export interface PoliticaDeCosteoDto {
 export interface SolicitudDeMetodo {
   metodo: MetodoDeCosteo;
 }
+
+/** Lo que respondió el cambio: la política nueva y cuántos artículos se costearon de nuevo (V-1). */
+export interface CambioDeMetodoDto extends PoliticaDeCosteoDto {
+  articulosRecalculados: number;
+}

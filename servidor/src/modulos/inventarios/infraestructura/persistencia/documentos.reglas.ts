@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
+  CAUSAS_DE_DOCUMENTO,
   CAUSAS_DE_ENTRADA,
+  CAUSAS_DE_SALIDA_ESPECIAL,
   CLASES_DE_DOCUMENTO,
   CLASES_DEL_LIBRO,
   DESTINOS_DE_SALIDA,
@@ -16,6 +18,10 @@ type Columnas = Record<
   | 'bodegaDeDestinoId'
   | 'estadoDeTraslado'
   | 'causa'
+  | 'serieFel'
+  | 'numeroFel'
+  | 'autorizacionFel'
+  | 'ajusteId'
   | 'destino'
   | 'conceptoDeGastoId'
   | 'activoFijoId'
@@ -40,8 +46,6 @@ export function reglasDeDocumento(t: Columnas) {
     check('documentos_clase_valida', sql`${t.clase} in (${enSql(CLASES_DE_DOCUMENTO)})`),
     check('documentos_numero_positivo', sql`${t.numero} > 0`),
     check('documentos_estado', sql`${t.estado} in ('vigente', 'anulado')`),
-    check('documentos_causa_segun_clase', sql`(${t.clase} = 'entrada_manual') = (${t.causa} is not null)`),
-    check('documentos_causa_valida', sql`${t.causa} is null or ${t.causa} in (${enSql(CAUSAS_DE_ENTRADA)})`),
     check('documentos_destino_segun_clase', sql`(${t.clase} = 'salida_por_consumo') = (${t.destino} is not null)`),
     check('documentos_destino_valido', sql`${t.destino} is null or ${t.destino} in (${enSql(DESTINOS_DE_SALIDA)})`),
     check(
@@ -84,11 +88,17 @@ export function reglasDeTraslado(t: Columnas) {
 /** Soporte, textos y anulación. */
 export function reglasDeTextoYAnulacion(t: Columnas) {
   return [
-    check('documentos_soporte_de_entrada', sql`${t.clase} <> 'entrada_manual' or ${t.soporte} is not null`),
-    check('documentos_bodega_segun_clase', sql`(${t.clase} = 'rebaja_de_costo') = (${t.bodegaId} is null)`),
+    check(
+      'documentos_bodega_segun_clase',
+      sql`(${t.clase} in ('rebaja_de_costo', 'costo_adicional')) = (${t.bodegaId} is null)`,
+    ),
     check(
       'documentos_compra_segun_clase',
-      sql`(${t.clase} in (${enSql(CLASES_DEL_LIBRO)})) = (${t.documentoDeCompraId} is not null)`,
+      sql`${t.clase} = 'costo_adicional' or (${t.clase} in (${enSql(CLASES_DEL_LIBRO)})) = (${t.documentoDeCompraId} is not null)`,
+    ),
+    check(
+      'documentos_origen_del_costo_adicional',
+      sql`${t.clase} <> 'costo_adicional' or (${t.documentoDeCompraId} is null) = (${t.soporte} is not null)`,
     ),
     check('documentos_soporte_largo', sql`${largo(t.soporte, 150)}`),
     check('documentos_entregado_a_largo', sql`${largo(t.entregadoA, 150)}`),
@@ -98,5 +108,31 @@ export function reglasDeTextoYAnulacion(t: Columnas) {
       sql`(${t.estado} = 'anulado') = (${t.anuladoEn} is not null and ${t.anuladoPor} is not null and ${t.motivoDeAnulacion} is not null)`,
     ),
     check('documentos_motivo_largo', sql`${largo(t.motivoDeAnulacion, 300)}`),
+  ];
+}
+
+/** Lo propio de la entrada manual, la salida especial y el ajuste: su causa, su soporte, su FEL y el ajuste de que nace. */
+export function reglasDeCausaYSoporte(t: Columnas) {
+  return [
+    check(
+      'documentos_causa_segun_clase',
+      sql`(${t.clase} in ('entrada_manual', 'salida_especial')) = (${t.causa} is not null)`,
+    ),
+    check('documentos_causa_valida', sql`${t.causa} is null or ${t.causa} in (${enSql(CAUSAS_DE_DOCUMENTO)})`),
+    check(
+      'documentos_causa_valida_para_la_clase',
+      sql`${t.causa} is null or (${t.clase} = 'entrada_manual' and ${t.causa} in (${enSql(CAUSAS_DE_ENTRADA)})) or (${t.clase} = 'salida_especial' and ${t.causa} in (${enSql(CAUSAS_DE_SALIDA_ESPECIAL)}))`,
+    ),
+    check(
+      'documentos_soporte_obligatorio',
+      sql`${t.clase} not in ('entrada_manual', 'salida_especial') or ${t.soporte} is not null`,
+    ),
+    check('documentos_ajuste_segun_clase', sql`(${t.clase} = 'ajuste') = (${t.ajusteId} is not null)`),
+    check(
+      'documentos_fel_de_salida_especial',
+      sql`${t.clase} = 'salida_especial' or (${t.serieFel} is null and ${t.numeroFel} is null and ${t.autorizacionFel} is null)`,
+    ),
+    check('documentos_serie_fel_largo', sql`${largo(t.serieFel, 60)}`),
+    check('documentos_numero_fel_largo', sql`${largo(t.numeroFel, 60)}`),
   ];
 }

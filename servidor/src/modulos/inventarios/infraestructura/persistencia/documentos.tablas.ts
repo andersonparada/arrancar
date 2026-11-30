@@ -20,15 +20,21 @@ import { localidades } from '../../../empresas/infraestructura/persistencia/loca
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import { documentos as documentosDeCompra } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import type {
-  CausaDeEntrada,
+  CausaDeDocumento,
   ClaseDeDocumento,
   DestinoDeSalida,
   EstadoDeDocumento,
   EstadoDeTraslado,
 } from '../../dominio/documento.js';
 import { ALCANCE_DE_BODEGAS } from './alcance-de-bodegas.js';
+import { ajustes } from './ajustes.tablas.js';
 import { bodegas } from './bodegas.tablas.js';
-import { reglasDeDocumento, reglasDeTextoYAnulacion, reglasDeTraslado } from './documentos.reglas.js';
+import {
+  reglasDeCausaYSoporte,
+  reglasDeDocumento,
+  reglasDeTextoYAnulacion,
+  reglasDeTraslado,
+} from './documentos.reglas.js';
 import { esquemaInventarios } from './esquema.tablas.js';
 
 const columnas = {
@@ -45,7 +51,7 @@ const columnas = {
   bodegaDeDestinoId: uuid(),
   estadoDeTraslado: text().$type<EstadoDeTraslado>(),
   documentoDeCompraId: uuid(),
-  causa: text().$type<CausaDeEntrada>(),
+  causa: text().$type<CausaDeDocumento>(),
   destino: text().$type<DestinoDeSalida>(),
   conceptoDeGastoId: uuid(),
   localidadId: uuid(),
@@ -55,6 +61,12 @@ const columnas = {
   entregadoA: text(),
   soporte: text(),
   requiereFactura: boolean().default(false).notNull(),
+  /** La factura que la empresa emitió afuera por una salida especial: se anota al guardar o después (INV-P7 a). */
+  serieFel: text(),
+  numeroFel: text(),
+  autorizacionFel: uuid(),
+  /** Solo en la clase `ajuste`: el ajuste aprobado del que nace. */
+  ajusteId: uuid(),
   observaciones: text(),
   estado: text().$type<EstadoDeDocumento>().notNull().default('vigente'),
   anuladoEn: timestamp({ withTimezone: true }),
@@ -81,6 +93,15 @@ const llavesDeBodegaYCompra = (t: Columnas) => [
     name: 'documentos_bodega_destino_fk',
     columns: [t.bodegaDeDestinoId, t.empresaId],
     foreignColumns: [bodegas.id, bodegas.empresaId],
+  }),
+];
+
+/** El ajuste aprobado y la factura del libro de las que nace el documento. */
+const llavesDeOrigen = (t: Columnas) => [
+  foreignKey({
+    name: 'documentos_ajuste_fk',
+    columns: [t.ajusteId, t.empresaId],
+    foreignColumns: [ajustes.id, ajustes.empresaId],
   }),
   foreignKey({
     name: 'documentos_compra_fk',
@@ -109,7 +130,7 @@ const llavesDelCentroDeCosto = (t: Columnas) => [
 
 const conValor = (columna: AnyPgColumn) => sql`${columna} is not null`;
 
-const indices = (t: Columnas) => [
+const indicesDeBusqueda = (t: Columnas) => [
   unique('documentos_numero_unico').on(t.empresaId, t.clase, t.numero),
   unique('documentos_id_empresa_unico').on(t.id, t.empresaId),
   index('documentos_fecha_idx').on(t.empresaId, t.fecha, t.clase),
@@ -120,6 +141,10 @@ const indices = (t: Columnas) => [
   index('documentos_departamento_idx').on(t.departamentoId).where(conValor(t.departamentoId)),
   index('documentos_relacionado_idx').on(t.documentoRelacionadoId).where(conValor(t.documentoRelacionadoId)),
   index('documentos_bodega_destino_idx').on(t.bodegaDeDestinoId).where(conValor(t.bodegaDeDestinoId)),
+];
+
+const indicesUnicos = (t: Columnas) => [
+  uniqueIndex('documentos_ajuste_unico').on(t.ajusteId).where(conValor(t.ajusteId)),
   uniqueIndex('documentos_recepcion_de_traslado_unica')
     .on(t.documentoRelacionadoId)
     .where(sql`${t.clase} = 'entrada_de_traslado' and ${t.estado} = 'vigente'`),
@@ -136,9 +161,12 @@ const indices = (t: Columnas) => [
  */
 export const documentos = esquemaInventarios.table('documentos', columnas, (t) => [
   ...llavesDeBodegaYCompra(t),
+  ...llavesDeOrigen(t),
   ...llavesDelCentroDeCosto(t),
-  ...indices(t),
+  ...indicesDeBusqueda(t),
+  ...indicesUnicos(t),
   ...reglasDeDocumento(t),
+  ...reglasDeCausaYSoporte(t),
   ...reglasDeTextoYAnulacion(t),
   ...reglasDeTraslado(t),
   politicaPorEmpresa(),

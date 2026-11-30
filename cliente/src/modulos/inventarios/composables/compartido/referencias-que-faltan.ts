@@ -30,3 +30,16 @@ export function usarAvisoDeReferencias() {
   const sesion = usarSesion();
   return computed(() => avisoDeReferencias(sesion.puede, ['articulos', 'bodegas']));
 }
+
+/**
+ * El aviso cuando la empresa no tiene ningún concepto de gasto para elegir en una salida (los de inventario y de activo
+ * fijo no sirven), o `null` mientras se cargan, si falló la carga o si hay alguno.
+ */
+export function avisoDeConceptosDeGasto(estado: {
+  cargando: boolean;
+  fallo: boolean;
+  cantidad: number;
+}): string | null {
+  if (estado.cargando || estado.fallo || estado.cantidad > 0) return null;
+  return 'No hay conceptos de gasto para elegir. Cree en el Libro de compras uno que no lleve el costo a inventario ni a activo fijo; sin él no se puede registrar una salida.';
+}

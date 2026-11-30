@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import CambiarMetodoDeCosteo from '../componentes/costeo/CambiarMetodoDeCosteo.vue';
 import ElegirMetodoDeCosteo from '../componentes/costeo/ElegirMetodoDeCosteo.vue';
 import HistoriaDelMetodo from '../componentes/costeo/HistoriaDelMetodo.vue';
 import { usarPoliticaDeCosteo } from '../composables/metodo-de-costeo/usar-politica-de-costeo';
 import { VENTANAS_INVENTARIOS } from '../textos';
 
 const ventana = VENTANAS_INVENTARIOS.politicaDeCosteo;
-const { politica, cargando, elegido, enviando, resumen, sePuedeElegir, hayCambio, guardar } = usarPoliticaDeCosteo();
+const { politica, cargando, elegido, enviando, resumen, sePuedeElegir, hayCambio, guardar, cambio } =
+  usarPoliticaDeCosteo();
+const { edicion, errores, metodoNuevo, cuandoRige, hoy, enviando: cambiando, guardar: cambiar } = cambio;
 </script>
 
 <template>
@@ -27,6 +30,17 @@ const { politica, cargando, elegido, enviando, resumen, sePuedeElegir, hayCambio
           :hay-cambio="hayCambio"
           :enviando="enviando"
           @guardar="guardar"
+        />
+      </div>
+      <div v-else-if="metodoNuevo" v-permiso="'inventarios.metodo-de-costeo.cambiar'">
+        <CambiarMetodoDeCosteo
+          v-model="edicion"
+          :metodo-nuevo="metodoNuevo"
+          :cuando-rige="cuandoRige"
+          :hoy="hoy"
+          :errores="errores"
+          :enviando="cambiando"
+          @guardar="cambiar"
         />
       </div>
       <HistoriaDelMetodo :historia="politica.historia" />

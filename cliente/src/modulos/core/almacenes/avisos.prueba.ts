@@ -41,4 +41,14 @@ describe('avisos emergentes', () => {
 
     expect(avisos.avisos.map((aviso) => aviso.enlace?.ruta)).toEqual(['/cheques/a', '/cheques/b']);
   });
+
+  it('cerrarErrores retira solo los errores', () => {
+    const avisos = usarAvisos();
+    avisos.error('No se pudo.');
+    avisos.info('Ojo.');
+
+    avisos.cerrarErrores();
+
+    expect(avisos.avisos.map((aviso) => aviso.tipo)).toEqual(['info']);
+  });
 });

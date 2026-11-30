@@ -1,0 +1,2 @@
+ALTER TABLE "inventarios"."deterioros" DROP CONSTRAINT "deterioros_cantidad_positiva";--> statement-breakpoint
+ALTER TABLE "inventarios"."deterioros" ADD CONSTRAINT "deterioros_cantidad_no_negativa" CHECK ("inventarios"."deterioros"."cantidad_evaluada" >= 0);

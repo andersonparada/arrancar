@@ -8,10 +8,22 @@ import { rutasDeBodegas } from './composicion/bodegas.js';
 import { rutasDeAccesosABodegas } from './composicion/accesos-a-bodegas.js';
 import { rutasDeMovimientos } from './composicion/movimientos.js';
 import { rutasDeRecepciones } from './composicion/recepciones.js';
+import { rutasDeCostosAdicionales } from './composicion/costos-adicionales.js';
 import { rutasDeTraslados } from './composicion/traslados.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeCierres } from './composicion/cierres.js';
+import { rutasDeAjustes } from './composicion/ajustes.js';
+import { rutasDeConteos } from './composicion/conteos.js';
+import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
+import { rutasDeDeterioros } from './composicion/deterioros.js';
+import { permisosDeMetodoDeCosteo } from './permisos-de-metodo-de-costeo.js';
+import { permisosDeConteos } from './permisos-de-conteos.js';
+import { permisosDeDeterioros } from './permisos-de-deterioros.js';
+import { permisosDeAutorizacionesDelLibro } from './permisos-de-autorizaciones-del-libro.js';
+import { permisosDeReportes } from './permisos-de-reportes.js';
+import { rutasDeReportesDeInventarios } from './composicion/reportes.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
+import { rutasDeAutorizacionesDelLibro } from './composicion/autorizaciones-del-libro.js';
 // generador: importaciones
 
 /** Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa Ver `docs/modulos/inventarios.md`. */
@@ -67,11 +79,7 @@ export const moduloInventarios: DefinicionModulo = {
       clave: 'inventarios.costos.ver',
       descripcion: 'Ver los costos y valores del inventario (sin este permiso solo ve cantidades)',
     },
-    { clave: 'inventarios.metodo-de-costeo.ver', descripcion: 'Ver la política de costeo del inventario' },
-    {
-      clave: 'inventarios.metodo-de-costeo.elegir',
-      descripcion: 'Elegir el método de costeo antes del primer movimiento',
-    },
+    ...permisosDeMetodoDeCosteo,
     { clave: 'inventarios.entradas.crear', descripcion: 'Registrar entradas manuales de mercadería' },
     { clave: 'inventarios.entradas.anular', descripcion: 'Anular entradas manuales de mercadería' },
     { clave: 'inventarios.salidas.crear', descripcion: 'Registrar salidas de mercadería por consumo' },
@@ -90,6 +98,11 @@ export const moduloInventarios: DefinicionModulo = {
       descripcion:
         'Descartar líneas de la bandeja «Por recibir» y devolverlas a ella (también quita o pone la marca de inventario en el libro)',
     },
+    {
+      clave: 'inventarios.costos-adicionales.crear',
+      descripcion: 'Registrar costos adicionales (flete, DAI) y repartirlos entre las recepciones elegidas',
+    },
+    { clave: 'inventarios.costos-adicionales.anular', descripcion: 'Anular costos adicionales de las recepciones' },
     { clave: 'inventarios.traslados.crear', descripcion: 'Trasladar mercadería entre bodegas de la empresa' },
     {
       clave: 'inventarios.traslados.recibir',
@@ -126,6 +139,29 @@ export const moduloInventarios: DefinicionModulo = {
       clave: 'inventarios.cierres.reabrir',
       descripcion: 'Reabrir el último mes cerrado del inventario, con su motivo (exige ver todas las bodegas)',
     },
+    {
+      clave: 'inventarios.salidas-especiales.crear',
+      descripcion: 'Registrar salidas especiales de mercadería: retiro del dueño, donación o muestra',
+    },
+    {
+      clave: 'inventarios.salidas-especiales.editar',
+      descripcion: 'Anotar o corregir la factura (FEL) emitida por una salida especial',
+    },
+    { clave: 'inventarios.salidas-especiales.anular', descripcion: 'Anular salidas especiales de mercadería' },
+    { clave: 'inventarios.ajustes.ver', descripcion: 'Ver los ajustes de faltantes y sobrantes y sus soportes' },
+    {
+      clave: 'inventarios.ajustes.crear',
+      descripcion: 'Registrar ajustes de faltantes y sobrantes y subir sus soportes',
+    },
+    {
+      clave: 'inventarios.ajustes.aprobar',
+      descripcion: 'Aprobar o rechazar los ajustes de faltantes y sobrantes (aprobar mueve el inventario)',
+    },
+    { clave: 'inventarios.ajustes.anular', descripcion: 'Anular ajustes de faltantes y sobrantes ya aprobados' },
+    ...permisosDeConteos,
+    ...permisosDeDeterioros,
+    ...permisosDeReportes,
+    ...permisosDeAutorizacionesDelLibro,
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -146,9 +182,16 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeAccesosABodegas(),
     rutasDeMovimientos(),
     rutasDeRecepciones(),
+    rutasDeCostosAdicionales(),
     rutasDeTraslados(),
     rutasDeSaldosIniciales(),
     rutasDeCierres(),
+    rutasDeSalidasEspeciales(),
+    rutasDeAjustes(),
+    rutasDeConteos(),
+    rutasDeDeterioros(),
+    rutasDeReportesDeInventarios(),
+    rutasDeAutorizacionesDelLibro(),
     // generador: rutas
   ]),
 };

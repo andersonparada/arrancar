@@ -1,0 +1,46 @@
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { AprobarAjuste } from '../aplicacion/casos-uso/ajustes/aprobar-ajuste.js';
+import type { DependenciasDeAjustes } from '../aplicacion/casos-uso/ajustes/dependencias-de-ajustes.js';
+import { CorregirLineaDeAjuste } from '../aplicacion/casos-uso/ajustes/corregir-linea-de-ajuste.js';
+import { ListarAjustes, ObtenerAjuste } from '../aplicacion/casos-uso/ajustes/obtener-y-listar-ajustes.js';
+import { AnularAjuste, RechazarAjuste } from '../aplicacion/casos-uso/ajustes/rechazar-y-anular-ajuste.js';
+import { RegistrarAjuste } from '../aplicacion/casos-uso/ajustes/registrar-ajuste.js';
+import { AbrirSoporteDeAjuste, SubirSoporteDeAjuste } from '../aplicacion/casos-uso/ajustes/soportes-de-ajuste.js';
+import { AjustesControlador } from '../http/ajustes.controlador.js';
+import { rutasAjustes } from '../http/ajustes.rutas.js';
+import { PoliticaDeAjustesEnConfiguracion } from '../infraestructura/politica-de-ajustes-en-configuracion.js';
+import { ConsultasDeAjustesDrizzle } from '../infraestructura/persistencia/consultas-de-ajustes.drizzle.js';
+import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
+import { DatosFiscalesParaIvaDrizzle } from '../infraestructura/persistencia/datos-fiscales-para-iva.drizzle.js';
+import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
+import { dependenciasDelKardex } from './movimientos.js';
+
+function dependenciasDeAjustes(): DependenciasDeAjustes {
+  return {
+    ...dependenciasDelKardex(),
+    ajustes: new RepositorioDeAjustesDrizzle(),
+    consultasDeAjustes: new ConsultasDeAjustesDrizzle(),
+    correcciones: new ConsultasDeCorreccionesDrizzle(),
+    fiscal: new DatosFiscalesParaIvaDrizzle(),
+    politica: new PoliticaDeAjustesEnConfiguracion(),
+    soportes: dependenciasCompartidas().documentos,
+  };
+}
+
+/** Raíz de composición de los ajustes de faltantes y sobrantes con su aprobación y sus soportes. */
+export function rutasDeAjustes() {
+  const dependencias = dependenciasDeAjustes();
+  return rutasAjustes(
+    new AjustesControlador({
+      registrar: new RegistrarAjuste(dependencias),
+      aprobar: new AprobarAjuste(dependencias),
+      rechazar: new RechazarAjuste(dependencias),
+      anular: new AnularAjuste(dependencias),
+      corregirLinea: new CorregirLineaDeAjuste(dependencias),
+      listar: new ListarAjustes(dependencias),
+      obtener: new ObtenerAjuste(dependencias),
+      subirSoporte: new SubirSoporteDeAjuste(dependencias),
+      abrirSoporte: new AbrirSoporteDeAjuste(dependencias),
+    }),
+  );
+}

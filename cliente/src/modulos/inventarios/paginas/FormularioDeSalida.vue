@@ -23,6 +23,7 @@ const volver = {
   <form class="space-y-4" novalidate @submit.prevent="guardar">
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :volver="volver" />
     <AvisoDeReferencias :texto="avisoDeReferencias" />
+    <AvisoDeReferencias :texto="destinos.avisoDeConceptos.value" />
     <TarjetaBase>
       <CamposDeSalida
         v-model="edicion"

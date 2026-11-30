@@ -1,4 +1,4 @@
-import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, customRef, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '../almacenes/avisos';
 import { ErrorApi } from '../servicios/cliente-http';
 
@@ -25,6 +25,29 @@ export function quitarErrorAlCambiar(errores: Ref<Record<string, string>>, campo
 }
 
 /**
+ * Cuenta cuántas veces se asignaron errores a un formulario. Un campo recibe su error por una prop: si se vuelve a
+ * asignar el mismo texto la prop no cambia y el campo no se entera; con este contador sí.
+ */
+const asignacionesDeErrores = ref(0);
+
+/** Los errores de un formulario por campo: cada asignación de un objeto nuevo avisa a los campos, aunque el texto sea igual. */
+export function crearErrores(): Ref<Record<string, string>> {
+  let valor: Record<string, string> = {};
+  return customRef((seguir, avisar) => ({
+    get() {
+      seguir();
+      return valor;
+    },
+    set(nuevo) {
+      if (nuevo === valor) return;
+      valor = nuevo;
+      asignacionesDeErrores.value++;
+      avisar();
+    },
+  }));
+}
+
+/**
  * El error de un campo, que deja de verse en cuanto el usuario cambia el valor del campo y vuelve
  * si llega un error nuevo. Lo usan los campos del core, así todo formulario lo recibe sin tocarlo.
  */
@@ -35,7 +58,11 @@ export function usarErrorDescartable(
   const descartado = ref(false);
   // El del valor va primero: si cambian en el mismo ciclo, el error nuevo gana.
   watch(valor, () => (descartado.value = true));
-  watch(error, () => (descartado.value = false));
+  // Reemplazar los errores con el mismo texto también cuenta como error nuevo (por eso se mira el contador).
+  watch(
+    () => [error(), asignacionesDeErrores.value],
+    () => (descartado.value = false),
+  );
   return computed(() => (descartado.value ? undefined : error()));
 }
 
@@ -46,7 +73,7 @@ export function usarErrorDescartable(
 export function usarFormulario() {
   const avisos = usarAvisos();
   const enviando = ref(false);
-  const errores = ref<Record<string, string>>({});
+  const errores = crearErrores();
 
   /**
    * Ejecuta `accion` y reparte los errores de validación entre los campos.

@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { aliasedTable, and, asc, desc, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type {
   CierreNuevo,
   ExistenciaAlCierreGuardada,
@@ -19,6 +20,25 @@ import { existenciasAlCierre } from './existencias-al-cierre.tablas.js';
 /** La clave lleva la empresa de la transacción: cada empresa tiene su propio candado (el mismo que toman los documentos). */
 export const CLAVE_DEL_CANDADO_DEL_CIERRE = sql`hashtextextended('inventarios.cierre:' || current_setting('app.empresa_id', true), 0)`;
 
+const reabridores = aliasedTable(usuarios, 'reabridores');
+
+const nombreDe = (nombres: string | null, apellidos: string | null): string | null =>
+  nombres ? `${nombres} ${apellidos ?? ''}`.trim() : null;
+
+type FilaConNombres = {
+  cierre: typeof cierres.$inferSelect;
+  cerroNombres: string | null;
+  cerroApellidos: string | null;
+  reabrioNombres: string | null;
+  reabrioApellidos: string | null;
+};
+
+const aCierreConNombres = (fila: FilaConNombres): CierreGuardado =>
+  mapeadorDeCierre.aCierre(fila.cierre, {
+    cerro: nombreDe(fila.cerroNombres, fila.cerroApellidos),
+    reabrio: nombreDe(fila.reabrioNombres, fila.reabrioApellidos),
+  });
+
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
   async bloquear(): Promise<void> {
@@ -36,13 +56,28 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
   }
 
   async buscar(periodo: string): Promise<CierreGuardado | null> {
-    const [fila] = await transaccionEnCurso().select().from(cierres).where(eq(cierres.periodo, periodo));
-    return fila ? mapeadorDeCierre.aCierre(fila) : null;
+    const [fila] = await this.conNombres().where(eq(cierres.periodo, periodo));
+    return fila ? aCierreConNombres(fila) : null;
   }
 
   async listar(): Promise<CierreGuardado[]> {
-    const filas = await transaccionEnCurso().select().from(cierres).orderBy(desc(cierres.periodo));
-    return filas.map((fila) => mapeadorDeCierre.aCierre(fila));
+    const filas = await this.conNombres().orderBy(desc(cierres.periodo));
+    return filas.map(aCierreConNombres);
+  }
+
+  /** Los cierres con el nombre de quien cerró y de quien reabrió (los usuarios son de la cuenta, no de la empresa). */
+  private conNombres() {
+    return transaccionEnCurso()
+      .select({
+        cierre: cierres,
+        cerroNombres: usuarios.nombres,
+        cerroApellidos: usuarios.apellidos,
+        reabrioNombres: reabridores.nombres,
+        reabrioApellidos: reabridores.apellidos,
+      })
+      .from(cierres)
+      .leftJoin(usuarios, eq(usuarios.id, cierres.cerradoPor))
+      .leftJoin(reabridores, eq(reabridores.id, cierres.reabiertoPor));
   }
 
   async guardar(nuevo: CierreNuevo): Promise<void> {

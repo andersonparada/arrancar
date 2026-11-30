@@ -18,6 +18,8 @@ const props = defineProps<{
   soloLectura?: boolean;
   /** Para números: `any` acepta decimales; sin él, el navegador solo acepta enteros. */
   paso?: string;
+  /** Teclado que ofrece el celular (p. ej. `decimal` para cantidades escritas como texto). */
+  modoDeEntrada?: 'text' | 'decimal' | 'numeric' | 'search';
   /** Para fechas: la última que deja elegir el navegador (`AAAA-MM-DD`). */
   maximo?: string;
   /** Tope de caracteres que deja escribir el navegador (el servidor lo valida igual). */
@@ -68,6 +70,7 @@ const alEscribir = (evento: Event): void => (evento.target as HTMLInputElement).
       v-model="modelo"
       :type="tipo ?? 'text'"
       :step="paso"
+      :inputmode="modoDeEntrada"
       :max="maximo"
       :required="requerido"
       :placeholder="placeholder"

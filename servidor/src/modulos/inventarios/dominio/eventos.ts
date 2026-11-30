@@ -6,10 +6,15 @@ export type DatosDeEntradaRegistrada = EventosDominio['inventarios.entrada_regis
 export type DatosDeSalidaRegistrada = EventosDominio['inventarios.salida_registrada'];
 export type DatosDeDevolucionAProveedor = EventosDominio['inventarios.devolucion_a_proveedor'];
 export type DatosDeCostoAjustado = EventosDominio['inventarios.costo_ajustado'];
+export type DatosDeSalidaEspecial = EventosDominio['inventarios.salida_especial'];
+export type DatosDeAjusteAprobado = EventosDominio['inventarios.ajuste_aprobado'];
 export type DatosDeTrasladoRegistrado = EventosDominio['inventarios.traslado_registrado'];
 export type DatosDeDocumentoAnulado = EventosDominio['inventarios.documento_anulado'];
 export type DatosDeCostoRecalculado = EventosDominio['inventarios.costo_recalculado'];
+export type DatosDeMetodoCambiado = EventosDominio['inventarios.metodo_cambiado'];
 export type DatosDeMes = EventosDominio['inventarios.mes_cerrado'];
+export type DatosDeDeterioro = EventosDominio['inventarios.deterioro_registrado'];
+export type DatosDeDeterioroAnulado = EventosDominio['inventarios.deterioro_anulado'];
 
 /** Entró mercadería por una recepción o una entrada manual. Se publica tras confirmar. */
 export class EntradaRegistrada extends EventoDominio<DatosDeEntradaRegistrada> {
@@ -25,6 +30,24 @@ export class SalidaRegistrada extends EventoDominio<DatosDeSalidaRegistrada> {
   readonly nombre = 'inventarios.salida_registrada';
 
   constructor(datos: DatosDeSalidaRegistrada) {
+    super(datos);
+  }
+}
+
+/** Salió mercadería por retiro del dueño, donación o muestra. Se publica tras confirmar. */
+export class SalidaEspecialRegistrada extends EventoDominio<DatosDeSalidaEspecial> {
+  readonly nombre = 'inventarios.salida_especial';
+
+  constructor(datos: DatosDeSalidaEspecial) {
+    super(datos);
+  }
+}
+
+/** Se aprobó un ajuste de faltantes y sobrantes. Se publica tras confirmar. */
+export class AjusteAprobado extends EventoDominio<DatosDeAjusteAprobado> {
+  readonly nombre = 'inventarios.ajuste_aprobado';
+
+  constructor(datos: DatosDeAjusteAprobado) {
     super(datos);
   }
 }
@@ -74,6 +97,15 @@ export class CostoRecalculado extends EventoDominio<DatosDeCostoRecalculado> {
   }
 }
 
+/** La SAT autorizó otro método de costeo (rige desde el 1 de enero siguiente). Se publica tras confirmar. */
+export class MetodoDeCosteoCambiado extends EventoDominio<DatosDeMetodoCambiado> {
+  readonly nombre = 'inventarios.metodo_cambiado';
+
+  constructor(datos: DatosDeMetodoCambiado) {
+    super(datos);
+  }
+}
+
 /** Se cerró un mes del inventario. Se publica tras confirmar. */
 export class MesDeInventarioCerrado extends EventoDominio<DatosDeMes> {
   readonly nombre = 'inventarios.mes_cerrado';
@@ -88,6 +120,33 @@ export class MesDeInventarioReabierto extends EventoDominio<DatosDeMes> {
   readonly nombre = 'inventarios.mes_reabierto';
 
   constructor(datos: DatosDeMes) {
+    super(datos);
+  }
+}
+
+/** Se registró una estimación de deterioro a valor neto realizable. Se publica tras confirmar. */
+export class DeterioroRegistrado extends EventoDominio<DatosDeDeterioro> {
+  readonly nombre = 'inventarios.deterioro_registrado';
+
+  constructor(datos: DatosDeDeterioro) {
+    super(datos);
+  }
+}
+
+/** Se revirtió parte de la estimación de deterioro. Se publica tras confirmar. */
+export class DeterioroRevertido extends EventoDominio<DatosDeDeterioro> {
+  readonly nombre = 'inventarios.deterioro_revertido';
+
+  constructor(datos: DatosDeDeterioro) {
+    super(datos);
+  }
+}
+
+/** Se anuló un deterioro o una reversión. Se publica tras confirmar. */
+export class DeterioroAnulado extends EventoDominio<DatosDeDeterioroAnulado> {
+  readonly nombre = 'inventarios.deterioro_anulado';
+
+  constructor(datos: DatosDeDeterioroAnulado) {
     super(datos);
   }
 }

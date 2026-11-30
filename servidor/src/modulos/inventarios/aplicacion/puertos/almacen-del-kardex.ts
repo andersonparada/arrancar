@@ -41,7 +41,10 @@ export interface NuevoMovimiento {
 export interface NuevoRecalculo {
   articuloId: string;
   desdeFecha: string;
-  documentoCausaId: string;
+  /** Nulo solo en un cambio de método. */
+  documentoCausaId: string | null;
+  /** Solo en un cambio de método. */
+  metodoDeCosteoId?: string | null;
   causa: CausaDeRecalculo;
   salidasAfectadas: number;
   diferenciaDeCosto: bigint;
@@ -61,6 +64,11 @@ export interface AlmacenDelKardex {
    * mismos artículos no se esperan en círculo).
    */
   bloquear(articuloIds: readonly string[]): Promise<void>;
+  /**
+   * Toma el candado del cierre en modo exclusivo: nadie registra, anula ni recalcula movimientos hasta que termine
+   * la transacción (cada uno toma ese candado compartido en `bloquear`). Se toma antes que los de los artículos.
+   */
+  bloquearTodoElKardex(): Promise<void>;
   /** Los vigentes del artículo con sus saldos, en cualquier orden (el motor los ordena). */
   movimientosVigentes(articuloId: string): Promise<MovimientoDelKardex[]>;
   /** Los movimientos de un documento, también los anulados. */
@@ -77,6 +85,8 @@ export interface AlmacenDelKardex {
   reemplazarCapas(articuloId: string, derivado: DerivadoDePeps): Promise<void>;
   guardarSaldo(articuloId: string, saldo: SaldoDelArticulo): Promise<void>;
   agregarRecalculo(recalculo: NuevoRecalculo): Promise<void>;
+  /** Los artículos con algún movimiento vigente con fecha `>= fecha` (los que un cambio de método obliga a recalcular). */
+  articulosConMovimientosDesde(fecha: string): Promise<string[]>;
 }
 
 export interface DerivadoDePeps {

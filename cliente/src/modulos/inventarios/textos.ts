@@ -43,6 +43,32 @@ export const VENTANAS_INVENTARIOS = {
     titulo: 'Nueva salida',
     descripcion: 'Mercadería que sale de una bodega para consumirse como gasto.',
   },
+  traslados: {
+    titulo: 'Traslados',
+    descripcion: 'Mercadería que pasa de una bodega a otra de la empresa, con su boleta.',
+  },
+  traslado: {
+    titulo: 'Nuevo traslado',
+    descripcion: 'Mercadería que pasa de una bodega a otra. No cambia el costo ni el valor del inventario.',
+  },
+  salidaEspecial: {
+    titulo: 'Nueva salida especial',
+    descripcion: 'Mercadería que sale sin consumirse ni venderse: retiro del dueño, donación o muestra.',
+  },
+  ajustes: {
+    titulo: 'Ajustes',
+    descripcion: 'Faltantes, sobrantes y correcciones de salidas registradas de más, con su aprobación y su soporte.',
+  },
+  ajusteNuevo: {
+    titulo: 'Nuevo ajuste',
+    descripcion:
+      'Registre lo que falta o sobra en una bodega y por qué. Hasta que se apruebe, el inventario no cambia.',
+  },
+  costoAdicional: {
+    titulo: 'Nuevo costo adicional',
+    descripcion:
+      'Un flete, un arancel u otro gasto de traer la mercadería que llega después de recibirla: se reparte entre las entradas que elija.',
+  },
   politicaDeCosteo: {
     titulo: 'Política de costeo',
     descripcion: 'Cómo se calcula el costo de lo que sale del inventario.',
@@ -50,6 +76,32 @@ export const VENTANAS_INVENTARIOS = {
   porRecibir: {
     titulo: 'Por recibir',
     descripcion: 'Compras del Libro de compras que todavía no han entrado a una bodega.',
+  },
+  saldosIniciales: {
+    titulo: 'Saldos iniciales de inventario',
+    descripcion: 'Lo que la empresa ya tenía en sus bodegas el día anterior a su fecha de inicio.',
+  },
+
+  cierres: {
+    titulo: 'Cierre de inventario',
+    descripcion: 'Revise y cierre cada mes para guardar las existencias valuadas; solo se reabre el último.',
+  },
+
+  conteos: {
+    titulo: 'Inventario físico',
+    descripcion: 'Contar lo que hay en una bodega y compararlo con lo que dice el sistema.',
+  },
+
+  deterioros: {
+    titulo: 'Deterioro',
+    descripcion: 'Estimación al cierre de lo que los artículos valen menos de lo que costaron, y su reversión.',
+  },
+
+  autorizacionesDelLibro: {
+    titulo: 'Autorizaciones del libro',
+    descripcion: 'Las autorizaciones del libro de la empresa.',
+    nuevo: 'Nueva autorización del libro',
+    editar: 'Editar autorización del libro',
   },
   // generador: ventanas
 } as const;

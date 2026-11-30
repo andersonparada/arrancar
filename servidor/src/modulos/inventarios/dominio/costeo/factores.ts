@@ -13,6 +13,11 @@ function reducir(factor: Factor): Factor {
   return divisor <= 1n ? factor : { numerador: factor.numerador / divisor, denominador: factor.denominador / divisor };
 }
 
+/** Producto exacto de dos factores. */
+export function multiplicarFactores(a: Factor, b: Factor): Factor {
+  return reducir({ numerador: a.numerador * b.numerador, denominador: a.denominador * b.denominador });
+}
+
 /**
  * Factor exacto del promedio (§7.5): `f = Π (1 − q_s / C_s)` sobre las salidas desde que entró cada entrada,
  * como fracción de enteros (numerador `Π (C_s − q_s)`, denominador `Π C_s`) sin coma flotante. Solo sigue a las

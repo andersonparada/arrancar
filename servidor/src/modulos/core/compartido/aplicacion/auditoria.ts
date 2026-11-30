@@ -11,6 +11,7 @@
  * `reimprimir`: se volvió a imprimir un cheque o su comprobante, con su motivo; `anterior` lleva el cheque y sus impresiones (Bancos).
  * `inutilizar`: el pago de un cheque pasó a otro formulario porque el papel quedó inservible; `anterior` lleva el cheque como estaba (Bancos).
  * `cambiar_vencimiento`: se movió el vencimiento de un cargo, con el antes y el después (Cuentas por pagar).
+ * `cambiar_metodo`: la SAT autorizó otro método de costeo; `anterior` lleva la fila del método anterior (Inventarios).
  * `configurar`: se cambió una configuración de la empresa; `anterior` lleva los valores de antes y de después (Cuentas por pagar: avisos de pago).
  */
 export type AccionAuditada =
@@ -32,6 +33,7 @@ export type AccionAuditada =
   | 'cambiar_vencimiento'
   | 'reimprimir'
   | 'inutilizar'
+  | 'cambiar_metodo'
   | 'configurar';
 
 /** Una baja (o su reversa): qué registro, qué se hizo, por qué y cómo estaba antes. */
