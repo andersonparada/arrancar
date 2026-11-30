@@ -1,0 +1,72 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { VentaRegistrada } from '../../../dominio/eventos-de-ventas.js';
+import { RECURSO_DE_VENTAS } from './dependencias-de-ventas.js';
+import type { VentaPreparada } from './venta-preparada.js';
+
+/** La venta ya guardada con lo que hace falta para dejar su rastro. */
+export interface VentaGuardada {
+  ventaId: string;
+  empresaId: string;
+  preparada: VentaPreparada;
+}
+
+/**
+ * Deja en la auditoría lo que se salió de lo normal: registrar con otra fecha (S-24) y un descuento sobre el tope
+ * (§14.2). Dentro de la unidad de trabajo de la venta.
+ */
+export async function auditarLoExcepcional(auditoria: Auditoria, { ventaId, preparada }: VentaGuardada) {
+  const { retrofecha, descuentoAutorizado, fecha } = preparada;
+  if (retrofecha) {
+    await auditoria.registrar({
+      recurso: RECURSO_DE_VENTAS,
+      registroId: ventaId,
+      accion: 'ajustar',
+      motivo: retrofecha.motivo,
+      anterior: { fechaRegistrada: fecha.fecha, deAnioAnterior: retrofecha.deAnioAnterior },
+    });
+  }
+  if (descuentoAutorizado) {
+    await auditoria.registrar({
+      recurso: RECURSO_DE_VENTAS,
+      registroId: ventaId,
+      accion: 'ajustar',
+      anterior: {
+        descuentoSobreElTope: descuentoAutorizado.montoEnCentavos,
+        autorizadoPor: descuentoAutorizado.usuarioId,
+        autoaprobado: descuentoAutorizado.autoaprobado,
+      },
+    });
+  }
+}
+
+const lineasDelEvento = ({ calculo }: VentaPreparada) =>
+  calculo.lineas.map((linea) => ({
+    productoId: linea.productoId,
+    tipo: linea.tipo,
+    claseFiscal: linea.claseFiscal,
+    conceptoDeIngresoId: linea.conceptoDeIngresoId,
+    totalCentavos: aCentavos(linea.total),
+    esComponenteDeCombo: linea.ordenDelCombo !== null,
+  }));
+
+/** El evento que Contabilidad y los demás escuchan: dinero en centavos. */
+export function eventoDeVentaRegistrada({ ventaId, empresaId, preparada }: VentaGuardada): VentaRegistrada {
+  const { calculo, forma, cliente, motivo } = preparada;
+  return new VentaRegistrada({
+    empresaId,
+    fecha: preparada.fecha.fecha,
+    ventaId,
+    clase: 'control',
+    formaId: forma.id.valor,
+    condicion: 'contado',
+    entrega: 'entregada',
+    clienteId: cliente.id,
+    totalCentavos: calculo.totalEnCentavos,
+    descuentoCentavos: calculo.descuentoEnCentavos,
+    inscrita: preparada.inscrita,
+    motivoDeControl: motivo.motivo,
+    lineas: lineasDelEvento(preparada),
+    pagos: preparada.pagos.map((pago) => ({ medioId: pago.medioId, montoCentavos: aCentavos(pago.monto) })),
+  });
+}

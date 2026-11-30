@@ -1,63 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
-import { ProductoConVentas, ProductoInvalido } from '../../../dominio/producto.js';
-import { ProductosEnMemoria, ReferenciasDeProductoEnMemoria } from '../../../pruebas/dobles-de-productos.js';
+import { ProductoInvalido } from '../../../dominio/producto.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
-import { ActualizarProducto } from './actualizar-producto.js';
-import { CrearProducto } from './crear-producto.js';
-import { EliminarProducto } from './eliminar-producto.js';
-import { ListarProductos } from './listar-productos.js';
-import { ObtenerProducto } from './obtener-producto.js';
-
-const operador = operadorDePrueba();
-const ARTICULO = randomUUID();
-const TERMINADO = randomUUID();
-
-const servicio = (cambios: Partial<SolicitudDeProducto> = {}): SolicitudDeProducto => ({
-  nombre: 'Corte de cabello',
-  codigo: null,
-  tipo: 'servicio',
-  articuloId: null,
-  descarga: null,
-  precio: '50.00',
-  categoriaDeVenta: null,
-  conceptoDeIngresoId: null,
-  claseFiscal: 'gravada',
-  activo: true,
-  componentes: [],
-  ...cambios,
-});
-
-let auditoria: AuditoriaEnMemoria;
-let registros: ProductosEnMemoria;
-
-function casosDeUso() {
-  registros = new ProductosEnMemoria();
-  const referencias = new ReferenciasDeProductoEnMemoria(registros);
-  referencias.articulos.set(ARTICULO, { id: ARTICULO, tipoDeInventario: 'mercaderia' });
-  referencias.articulos.set(TERMINADO, { id: TERMINADO, tipoDeInventario: 'producto_terminado' });
-  auditoria = new AuditoriaEnMemoria();
-  const dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    repositorio: registros,
-    consultas: registros,
-    referencias,
-    auditoria,
-  };
-  return {
-    listar: new ListarProductos(dependencias),
-    obtener: new ObtenerProducto(dependencias),
-    crear: new CrearProducto(dependencias),
-    actualizar: new ActualizarProducto(dependencias),
-    eliminar: new EliminarProducto(dependencias),
-  };
-}
+import { ARTICULO, TERMINADO, casosDeUso, operador, servicio } from './casos-uso-de-productos.soporte.js';
 
 let casos: ReturnType<typeof casosDeUso>;
 
@@ -243,71 +189,5 @@ describe('combos', () => {
     );
 
     await expect(raro).rejects.toThrow('Solo un combo');
-  });
-});
-
-describe('cambios, precios auditados y bajas', () => {
-  it('cambiar el precio queda en la auditoría como corrección con el antes y el después', async () => {
-    const creado = await casos.crear.ejecutar(operador, servicio());
-
-    const cambiado = await casos.actualizar.ejecutar(operador, {
-      productoId: creado.id,
-      solicitud: servicio({ precio: '60.00' }),
-    });
-
-    expect(cambiado.precio).toBe('60.00');
-    expect(auditoria.acciones()).toEqual(['cuentas-por-cobrar.productos:corregir']);
-    expect(auditoria.entradas[0]!.anterior).toMatchObject({ antes: { precio: '50.00' }, despues: { precio: '60.00' } });
-  });
-
-  it('cambiar otro dato no audita nada', async () => {
-    const creado = await casos.crear.ejecutar(operador, servicio());
-
-    await casos.actualizar.ejecutar(operador, {
-      productoId: creado.id,
-      solicitud: servicio({ categoriaDeVenta: 'Cabello' }),
-    });
-
-    expect(auditoria.acciones()).toEqual([]);
-  });
-
-  it('se inactiva y se reactiva con auditoría', async () => {
-    const creado = await casos.crear.ejecutar(operador, servicio());
-
-    await casos.actualizar.ejecutar(operador, { productoId: creado.id, solicitud: servicio({ activo: false }) });
-    await casos.actualizar.ejecutar(operador, { productoId: creado.id, solicitud: servicio({ activo: true }) });
-
-    expect(auditoria.acciones()).toEqual([
-      'cuentas-por-cobrar.productos:inactivar',
-      'cuentas-por-cobrar.productos:reactivar',
-    ]);
-  });
-
-  it('con ventas ya no cambia su tipo, pero sí su precio y su nombre', async () => {
-    const creado = await casos.crear.ejecutar(operador, servicio());
-    registros.conVentas.add(creado.id);
-
-    const cambioDeTipo = casos.actualizar.ejecutar(operador, {
-      productoId: creado.id,
-      solicitud: servicio({ tipo: 'bien_sin_existencia' }),
-    });
-    const cambioDePrecio = await casos.actualizar.ejecutar(operador, {
-      productoId: creado.id,
-      solicitud: servicio({ nombre: 'Corte', precio: '55.00' }),
-    });
-
-    await expect(cambioDeTipo).rejects.toThrow(ProductoConVentas);
-    expect(cambioDePrecio).toMatchObject({ nombre: 'Corte', precio: '55.00' });
-  });
-
-  it('elimina un producto y queda en la auditoría con cómo estaba', async () => {
-    const creado = await casos.crear.ejecutar(operador, servicio());
-
-    await casos.eliminar.ejecutar(operador, creado.id);
-
-    expect(await casos.listar.ejecutar(operador)).toEqual([]);
-    expect(auditoria.entradas).toEqual([
-      { recurso: 'cuentas-por-cobrar.productos', registroId: creado.id, accion: 'eliminar', anterior: creado },
-    ]);
   });
 });

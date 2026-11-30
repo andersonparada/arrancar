@@ -1,0 +1,135 @@
+import { and, eq, sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  DatosDeAnulacion,
+  RepositorioDeVentas,
+  VentaConClave,
+  VentaParaAnular,
+  VentaParaGuardar,
+} from '../../aplicacion/puertos/puertos-de-ventas.js';
+import { lineasDeVenta } from './lineas-de-venta.tablas.js';
+import { pagosDeVenta } from './pagos-de-venta.tablas.js';
+import { regularizacionVentas } from './regularizaciones.tablas.js';
+import { turnos } from './turnos.tablas.js';
+import { ventas } from './ventas.tablas.js';
+
+/** Las tablas tienen seguridad por empresa y por alcance de la caja (RLS): ninguna consulta necesita filtrar. */
+export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
+  async buscarPorClave(clave: {
+    cajaId: string;
+    vendidaPor: string;
+    claveDeIdempotencia: string;
+  }): Promise<VentaConClave | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: ventas.id, hashDelContenido: ventas.hashDelContenido })
+      .from(ventas)
+      .where(
+        and(
+          eq(ventas.cajaId, clave.cajaId),
+          eq(ventas.vendidaPor, clave.vendidaPor),
+          eq(ventas.claveDeIdempotencia, clave.claveDeIdempotencia),
+        ),
+      );
+    return fila ?? null;
+  }
+
+  /** Con `on conflict do nothing` sobre la clave: el reintento a la vez espera a quien la guarda y no guarda nada. */
+  async agregar(venta: VentaParaGuardar): Promise<boolean> {
+    const { lineas, pagos, ...cabecera } = venta;
+    const guardada = await transaccionEnCurso()
+      .insert(ventas)
+      .values({
+        ...cabecera,
+        clase: 'control',
+        entrega: 'entregada',
+        entregadaEn: venta.vendidaEn,
+        condicion: 'contado',
+        estadoFiscal: 'no_aplica',
+      })
+      .onConflictDoNothing({
+        target: [ventas.empresaId, ventas.cajaId, ventas.vendidaPor, ventas.claveDeIdempotencia],
+      })
+      .returning({ id: ventas.id });
+    if (guardada.length === 0) return false;
+    await this.agregarLineas(venta);
+    await this.agregarPagos(venta);
+    return true;
+  }
+
+  private async agregarLineas({ id: ventaId, empresaId, cajaId, lineas }: VentaParaGuardar): Promise<void> {
+    await transaccionEnCurso()
+      .insert(lineasDeVenta)
+      .values(
+        lineas.map(({ ordenDelCombo: _combo, descuentoSobreElTope: _tope, ...linea }) => ({
+          ...linea,
+          ventaId,
+          empresaId,
+          cajaId,
+          estadoDeDescarga: 'no_aplica' as const,
+        })),
+      );
+  }
+
+  private async agregarPagos({ id: ventaId, empresaId, cajaId, turnoId, claseDeCaja, pagos }: VentaParaGuardar) {
+    await transaccionEnCurso()
+      .insert(pagosDeVenta)
+      .values(pagos.map((pago) => ({ ...pago, ventaId, empresaId, cajaId, turnoId, claseDeCaja })));
+  }
+
+  async bloquearParaAnular(ventaId: string): Promise<VentaParaAnular | null> {
+    const tx = transaccionEnCurso();
+    const [fila] = await tx
+      .select({
+        id: ventas.id,
+        clase: ventas.clase,
+        estado: ventas.estado,
+        condicion: ventas.condicion,
+        cargoId: ventas.cargoId,
+        cajaId: ventas.cajaId,
+        claseDeCaja: ventas.claseDeCaja,
+        turnoId: ventas.turnoId,
+        fecha: ventas.fecha,
+        total: ventas.total,
+        vendidaPor: ventas.vendidaPor,
+      })
+      .from(ventas)
+      .where(eq(ventas.id, ventaId))
+      .for('update');
+    if (!fila) return null;
+    const { turnoId, ...resto } = fila;
+    return { ...resto, estadoDelTurno: turnoId ? await this.estadoDelTurno(turnoId) : null };
+  }
+
+  private async estadoDelTurno(turnoId: string): Promise<'abierto' | 'cerrado' | null> {
+    const [turno] = await transaccionEnCurso()
+      .select({ estado: turnos.estado })
+      .from(turnos)
+      .where(eq(turnos.id, turnoId));
+    return turno?.estado ?? null;
+  }
+
+  async anular(ventaId: string, datos: DatosDeAnulacion): Promise<void> {
+    const tx = transaccionEnCurso();
+    await tx
+      .update(ventas)
+      .set({
+        estado: 'anulada',
+        anuladoEn: sql`now()`,
+        anuladoPor: datos.anuladoPor,
+        motivoDeAnulacion: datos.motivo,
+        fechaDeAnulacion: datos.fechaDeAnulacion,
+        autorizacionDeAnulacionId: datos.autorizacionId,
+      })
+      .where(eq(ventas.id, ventaId));
+    await tx.update(pagosDeVenta).set({ vigente: false }).where(eq(pagosDeVenta.ventaId, ventaId));
+  }
+
+  async estaRegularizada(ventaId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: regularizacionVentas.id })
+      .from(regularizacionVentas)
+      .where(and(eq(regularizacionVentas.ventaId, ventaId), eq(regularizacionVentas.vigente, true)))
+      .limit(1);
+    return fila !== undefined;
+  }
+}

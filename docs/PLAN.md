@@ -6500,3 +6500,25 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Sin migraciones. **Quedan:** `aceptar_devolucion` (no se ofrece: el diseño no dice su permiso); que la anulación de un turno cerrado
   exija `anular-turno-cerrado` en quien autoriza (VCJ-4); el límite de intentos en la base si algún día hay varios procesos; y la pantalla
   de autorización del Mostrador (VCJ-4c).
+- **2026-11-30 — VCJ-4 (Ventas y cobros, servidor): `RegistrarVenta` de contado de control sin descarga y `AnularVenta`.** `POST
+  /api/cuentas-por-cobrar/ventas` registra una venta de contado con una forma de control, de servicios, bienes sin existencia y combos de
+  ellos, con turno abierto o en la caja directa. **El servidor pone todo:** precios (el cliente manda producto, cantidad y descuento),
+  centavos enteros con medio centavo hacia arriba, reparto del combo entre sus componentes, número (numeración elegida con `for share`
+  y vuelta a elegir en otra sentencia, §25.4; error `numeracion_cambiada`), `numero_impreso`, `vendida_en` y fecha. Idempotencia por
+  `(caja, vendedor, clave)` con hash sha-256 del contenido: mismo contenido responde la venta ya creada, otro contenido es 409
+  `clave_de_idempotencia_reutilizada`, y la carrera se resuelve con `on conflict do nothing` y deshaciendo la transacción (el número
+  también). Reglas: permisos `ventas.vender-control` y, en la directa, `ventas.vender-sin-turno`; caja encendida (con turno) o apagada
+  (directa); turno abierto con `for share`; forma activa y permitida a la caja y al usuario; descuento por línea (monto o porcentaje) hasta
+  el tope sin permiso, y sobre él `ventas.descontar` o la autorización de un encargado (`descuento`, ligada a la venta y al monto del
+  descuento) a cuyo nombre queda, sin pasar nunca del máximo ni dejar la línea en cero; pagos que suman exactamente el total, con vuelto,
+  referencia y banco del cheque; motivo de control obligatorio en empresa inscrita; retrofecha con `ventas.retrofechar`, motivo y
+  auditoría `ajustar`, y a un año anterior con reinicio anual la autorización `retrofechar_a_anio_cerrado`; máximo 500 líneas (NC-P12).
+  `POST …/ventas/:id/anular` (con `ventas.anular`) exige la autorización de una segunda persona (`anular_venta`, ligada a la venta y a su
+  total), el motivo, y deja la venta anulada con su número, sus pagos no vigentes, la auditoría `anular` con la venta como estaba y el
+  evento `venta_anulada`; rechaza ventas formales, con cargo, regularizadas o ya anuladas. Eventos `venta_registrada` y `venta_anulada`
+  (`core/contratos/cuentas-por-cobrar-ventas.contratos.ts`). Sin migraciones. Los permisos se leen **antes** de abrir la transacción
+  porque `PermisosDeUsuario` usa su propia conexión del grupo y 20 ventas a la vez agotaban las 10 conexiones. **Quedan:** descuento por
+  total; `articulo`, `platillo` y combos con descarga (VCJ-4i); anular de un turno cerrado o de un día anterior (falta el movimiento de
+  devolución, VCJ-5; hoy responde `anulacion_de_turno_cerrado_no_disponible` tras comprobar el permiso); crédito, mixto y pedidos
+  (VCJ-8); `fel_externa` y `consolidar_al_cierre` como motivos; `exigirFuncion` en lugar de la lectura simple de las funciones (VYC-F);
+  la prueba de dos transacciones cruzadas con los recibos (CXC-3); y la pantalla (VCJ-4c).

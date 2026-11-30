@@ -81,6 +81,21 @@ export class FormaDeVenta extends Entidad<FormaDeVentaId> {
     return new FormaDeVenta(propiedades);
   }
 
+  get activa(): boolean {
+    return this.propiedades.activa;
+  }
+
+  /**
+   * Si la forma se ofrece a esa caja y a ese usuario (§3.3): se deben cumplir las dos condiciones, y «sin filas» es
+   * nadie: nunca se deduce «todas» de una lista vacía.
+   */
+  admiteVenderEn({ cajaId, usuarioId }: { cajaId: string; usuarioId: string }): boolean {
+    const { aplicaATodasLasCajas, aplicaATodosLosUsuarios, cajas, usuarios } = this.propiedades;
+    const enLaCaja = aplicaATodasLasCajas || cajas.some((caja) => caja.cajaId === cajaId);
+    const delUsuario = aplicaATodosLosUsuarios || usuarios.includes(usuarioId);
+    return enLaCaja && delUsuario;
+  }
+
   cambiarDatos(datos: DatosDeForma): void {
     this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
   }

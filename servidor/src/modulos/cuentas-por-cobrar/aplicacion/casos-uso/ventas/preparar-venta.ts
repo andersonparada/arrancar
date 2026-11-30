@@ -1,0 +1,113 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { CalculoDeLineas, type CalculoDeVenta, type ProductoParaVender } from '../../../dominio/calculo-de-lineas.js';
+import type { Caja } from '../../../dominio/caja.js';
+import {
+  CajaDirectaConCajaEncendida,
+  FormaInactiva,
+  FormaNoPermitida,
+  FuncionApagada,
+  FuncionesSinConfigurar,
+  TurnoNoAbierto,
+  VentaInvalida,
+} from '../../../dominio/errores-de-ventas.js';
+import type { PropiedadesDeForma } from '../../../dominio/forma-de-venta.js';
+import { motivoDeControl } from '../../../dominio/motivo-y-fecha-de-venta.js';
+import { revisarPagos, type PagoCalculado } from '../../../dominio/pagos-de-venta.js';
+import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
+import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
+import type { ResolutorDeDescuento } from './resolutor-de-descuento.js';
+import type { ResolutorDeFecha } from './resolutor-de-fecha.js';
+import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
+import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
+
+/** Revisa y calcula una venta de contado de control: todo menos el número, que se toma al final (§25.4). */
+export class PrepararVenta {
+  constructor(
+    private readonly dependencias: DependenciasDeVentas,
+    private readonly descuentos: ResolutorDeDescuento,
+    private readonly fechas: ResolutorDeFecha,
+  ) {}
+
+  async preparar(entrada: EntradaDeVenta): Promise<VentaPreparada> {
+    const { operador, solicitud, caja } = entrada;
+    const funciones = await this.funcionesDe(caja);
+    const turnoId = await this.turnoDe(caja);
+    const forma = await this.formaDe(entrada);
+    const calculo = await this.calcular(entrada, funciones);
+    const pagos = await this.pagosDe(solicitud, calculo);
+    const inscrita = await this.dependencias.paraVender.estaInscrita(operador.empresaId);
+    const motivo = motivoDeControl(
+      { motivo: solicitud.motivoDeControl, texto: solicitud.motivoDeControlTexto },
+      { inscrita },
+    );
+    const { fecha, retrofecha } = await this.fechas.resolver(entrada);
+    const descuentoAutorizado = await this.descuentos.resolver({ entrada, calculo });
+    const cliente = await this.clienteDe(solicitud.clienteId);
+    return { caja, turnoId, forma, calculo, pagos, fecha, retrofecha, motivo, inscrita, cliente, descuentoAutorizado };
+  }
+
+  /** Con la caja encendida se vende con turno; la directa solo se usa con la caja apagada (§24.3). */
+  private async funcionesDe(caja: Caja): Promise<FuncionesDeLaEmpresa> {
+    const funciones = await this.dependencias.paraVender.funciones();
+    if (!funciones) throw new FuncionesSinConfigurar('La empresa no tiene configuradas sus funciones de ventas.');
+    if (caja.esDirecta && funciones.caja) {
+      throw new CajaDirectaConCajaEncendida('Con la caja encendida, la venta directa solo se hace a crédito sin pago.');
+    }
+    if (!caja.esDirecta && !funciones.caja) {
+      throw new FuncionApagada('La caja está apagada para esta empresa: venda en la caja «Venta directa».');
+    }
+    return funciones;
+  }
+
+  private async turnoDe(caja: Caja): Promise<string | null> {
+    if (caja.esDirecta) return null;
+    const turnoId = await this.dependencias.paraVender.turnoAbierto(caja.id.valor);
+    if (!turnoId) throw new TurnoNoAbierto('La caja no tiene un turno abierto: ábralo para vender.');
+    return turnoId;
+  }
+
+  /** La forma de control, activa y permitida para esa caja y ese usuario (§3.3). */
+  private async formaDe({ operador, solicitud, caja }: EntradaDeVenta): Promise<Readonly<PropiedadesDeForma>> {
+    const forma = await this.dependencias.formas.buscar(Identificador.desde(solicitud.formaId));
+    if (!forma) throw new RecursoNoEncontrado('La forma de venta');
+    if (!forma.activa) throw new FormaInactiva('La forma de venta está inactiva.');
+    if (!forma.admiteVenderEn({ cajaId: caja.id.valor, usuarioId: operador.usuarioId })) {
+      throw new FormaNoPermitida('Esa forma de venta no se ofrece a esta caja o a este usuario.');
+    }
+    return forma.instantanea();
+  }
+
+  private async calcular({ operador, solicitud }: EntradaDeVenta, funciones: FuncionesDeLaEmpresa) {
+    const { paraVender, controles } = this.dependencias;
+    const ids = [...new Set(solicitud.lineas.map((linea) => linea.productoId))];
+    const productos = await paraVender.productos(ids);
+    const controlaExistencias =
+      funciones.controlDeExistencias && (await paraVender.inventariosContratados(operador.cuentaId));
+    const { topeDeDescuentoSinPermiso, topeMaximoDeDescuento } = await controles.de(operador);
+    const calculadora = new CalculoDeLineas({
+      controlaExistencias,
+      topes: {
+        sinPermisoEnCentesimas: Math.round(topeDeDescuentoSinPermiso * 100),
+        maximoEnCentesimas: Math.round(topeMaximoDeDescuento * 100),
+      },
+    });
+    return calculadora.calcular(solicitud.lineas, new Map<string, ProductoParaVender>(productos.map((p) => [p.id, p])));
+  }
+
+  private async pagosDe(solicitud: SolicitudDeVenta, calculo: CalculoDeVenta): Promise<PagoCalculado[]> {
+    const ids = [...new Set(solicitud.pagos.map((pago) => pago.medioId))];
+    const medios = await this.dependencias.paraVender.mediosDePago(ids);
+    return revisarPagos(
+      { totalEnCentavos: calculo.totalEnCentavos, pagos: solicitud.pagos },
+      new Map(medios.map((medio) => [medio.id.valor, medio])),
+    );
+  }
+
+  private async clienteDe(clienteId: string | null): Promise<{ id: string | null; nombre: string }> {
+    if (!clienteId) return { id: null, nombre: 'Cliente de mostrador' };
+    const cliente = await this.dependencias.paraVender.cliente(clienteId);
+    if (!cliente) throw new VentaInvalida('El cliente elegido no existe.');
+    return { id: clienteId, nombre: cliente.nombre };
+  }
+}
