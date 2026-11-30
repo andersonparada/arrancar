@@ -6313,3 +6313,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   certificación de una venta formal (H3); ni la certificación ni su origen se actualizan. Ambas tablas están en
   `RESTRICCIONES_DE_PRIVILEGIOS` (sin `delete`). **Quedan al dominio** (VCJ-9): que la suma de montos cuadre con el total, que la
   venta sea de control y del mismo cliente, y que la venta de control con DTE externo reuse su certificación.
+- **2026-11-30 — CXC-1 (Ventas y cobros, servidor): documentos por cobrar y condiciones de crédito.** Sin migraciones (las tablas
+  son de VYC-E2). Orden `cuentas-por-cobrar.recibir_documento` (`RecibirDocumento`): idempotente por `documentoId`, cargo con
+  vencimiento = emisión + días de crédito del cliente **en la empresa** (o los meses por omisión; contado vence el mismo día) y
+  abono sin vencimiento, ligado a su factura (la del libro o el saldo inicial que cita); aviso, sin bloquear, si el cliente pasa su
+  límite; solo quetzales por ahora. **Cartera apagada (§24.8-A, VU-P5):** una factura nueva se rechaza (`cartera_apagada`: el
+  libro ya no la manda), pero la nota sobre una factura que ya estaba se acepta como excepción con la alerta «Hay saldo a
+  favor…». Condiciones de crédito por empresa (VU-P9): `GET`/`PUT /cuentas-por-cobrar/clientes/:clienteId/condiciones-de-credito`
+  con `condiciones-de-credito.editar` y auditoría `corregir` (antes y después). Documentos: lista y ficha con saldo calculado
+  (`documentos.ver`), `PUT …/documentos/:id/vencimiento` (auditoría `corregir`, aviso si ya está saldado) y
+  `PUT …/documentos/contrasena-del-cliente` (varias facturas del mismo cliente a la vez; corregir una existente se audita).
+  Avisos de Libro de ventas: `documento_por_anular` anula el cargo y lo audita (rechaza con cobros, notas aplicadas, castigos o
+  ajustes vigentes; un abono suelta sus aplicaciones) y `documento_por_eliminar` **siempre rechaza** un documento que ya está
+  aquí (`documento_en_cartera`): las tablas no admiten `delete` y la llave hacia el libro lo impediría, así que solo se anula.
+  **Pendientes:** las notas recibidas no se aplican solas a su factura (CXC-2); el saldo del aviso del límite es provisional
+  (cargos menos abonos y cobros aplicados, sin castigos ni ajustes) hasta los saldos derivados de CXC-2; `admite_documentos_nuevos`
+  sigue sin quien lo responda (VYC-F); falta la prueba de RLS entre dos empresas de una cuenta (S8) para los documentos y las condiciones.

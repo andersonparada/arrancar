@@ -1,0 +1,58 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { etiquetaDe } from '../../../dominio/documento-por-cobrar.js';
+import { CargoConMovimientos } from '../../../dominio/errores.js';
+import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
+import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
+import { DESTINO_PROPIO } from './destino-propio.js';
+
+interface Dependencias {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  documentos: RepositorioDeDocumentos;
+  movimientos: MovimientosDeDocumentos;
+  auditoria: Auditoria;
+}
+
+/** Lo que trae el aviso `libro-de-ventas.documento_por_anular`. */
+export interface AvisoDeAnulacion {
+  /** El id del documento en Libro de ventas. */
+  documentoId: string;
+  destino: string;
+  motivo: string;
+}
+
+const LARGO_MAXIMO_DEL_MOTIVO = 300;
+
+/**
+ * Responde al aviso `libro-de-ventas.documento_por_anular`, que llega dentro de la transacción de Libro de ventas antes
+ * de que anule nada (§8.8 de cartera). Es idempotente: sin documento aquí, o ya anulado, no hace nada. Un cargo con
+ * cobros, notas aplicadas o castigos vigentes lo rechaza (y un abono con devoluciones vigentes también); un abono
+ * suelta sus aplicaciones y los cargos vuelven a deber. Lo anula y lo audita con el documento como estaba, en la misma transacción.
+ */
+export class AnularPorAviso {
+  constructor(private readonly dependencias: Dependencias) {}
+
+  /** @throws CargoConMovimientos si el cargo tiene cobros, notas aplicadas o castigos vigentes, o el abono, devoluciones. */
+  ejecutar(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {
+    if (aviso.destino !== DESTINO_PROPIO) return Promise.resolve();
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, aviso));
+  }
+
+  private async anular(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {
+    const { documentos, movimientos, auditoria } = this.dependencias;
+    const documento = await documentos.buscarPorDocumentoDeLibro(aviso.documentoId, true);
+    if (!documento || documento.estado !== 'vigente') return;
+    if (await movimientos.tieneMovimientosVigentes(documento)) throw new CargoConMovimientos(etiquetaDe(documento));
+    if (documento.clase === 'abono') await movimientos.soltarAplicacionesDelAbono(documento.id);
+    const motivo = aviso.motivo.trim().slice(0, LARGO_MAXIMO_DEL_MOTIVO) || 'Anulado en Libro de ventas';
+    await auditoria.registrar({
+      recurso: 'cuentas-por-cobrar.documentos',
+      registroId: documento.id,
+      accion: 'anular',
+      anterior: datosDeDocumentoDto(documento),
+      motivo,
+    });
+    await documentos.anular(documento.id, { anuladoPor: operador.usuarioId, motivo });
+  }
+}
