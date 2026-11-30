@@ -67,6 +67,14 @@ describe('Balance de comprobación', () => {
     expect(balance.cuadra).toBe(true);
   });
 
+  it('el año siguiente, sin cierre anual, el resultado sin cerrar se arrastra y el balance cuadra', async () => {
+    const balance = await pedir('balance-de-comprobacion', 'hasta=2027-01-31');
+
+    expect(fila(balance, '2.1').saldoInicial).toEqual({ deudor: '900.00', acreedor: '0.00' });
+    expect(balance.cuadra).toBe(true);
+    expect(balance.totales.saldoInicial.deudor).toBe(balance.totales.saldoInicial.acreedor);
+  });
+
   it('pide la fecha de corte', async () => {
     const respuesta = await escenario.cuenta.propietario.get(`${RUTA_DE_REPORTES}/balance-de-comprobacion`);
 

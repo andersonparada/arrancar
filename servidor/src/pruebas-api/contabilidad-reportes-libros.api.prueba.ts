@@ -124,11 +124,12 @@ describe('Mayor', () => {
     expect(mayor.cuentas[0]).toMatchObject({ saldoAnterior: '-1020.00', movimientos: [], saldoFinal: '-1020.00' });
   });
 
-  it('el año siguiente las cuentas de resultados empiezan en cero y las de balance arrastran', async () => {
+  it('el año siguiente, sin cierre anual, las cuentas de resultados siguen arrastrando su saldo', async () => {
     const mayor = await pedir('mayor', 'desde=2027-01-01&hasta=2027-12-31');
 
     const porCodigo = Object.fromEntries(mayor.cuentas.map((c: { codigo: string }) => [c.codigo, c]));
-    expect(Object.keys(porCodigo).sort()).toEqual(['1.1', '1.2', '1.3']);
+    expect(Object.keys(porCodigo).sort()).toEqual(['1.1', '1.2', '1.3', '2.1']);
+    expect(porCodigo['2.1']).toMatchObject({ saldoAnterior: '900.00', saldoFinal: '900.00' });
     expect(porCodigo['1.2']).toMatchObject({ saldoAnterior: '170.00', saldoFinal: '170.00' });
     expect(porCodigo['1.3']).toMatchObject({ saldoAnterior: '-50.00' });
   });

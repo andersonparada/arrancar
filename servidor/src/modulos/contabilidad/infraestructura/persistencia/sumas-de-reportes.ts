@@ -3,7 +3,6 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { LineaDeLibro, RangoDeFechas } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import type { TipoDePartida } from '../../dominio/tipos-de-partida.js';
-import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
 
@@ -42,13 +41,12 @@ export function lineaDeLibro(fila: FilaDeLineaDeLibro): LineaDeLibro {
 }
 
 /**
- * El saldo inicial con signo al `desde`: las cuentas de balance arrastran todo lo anterior y las de resultados solo
- * lo de su ejercicio (lo de años anteriores se cerró contra el patrimonio).
+ * El saldo inicial con signo al `desde`: todo lo anterior, de balance y de resultados. Las cuentas de resultados de un
+ * ejercicio ya cerrado suman cero (su partida de cierre las llevó al patrimonio); las de uno aún sin cerrar siguen
+ * arrastrando su saldo, para que el balance cuadre mientras no se cierre.
  */
-export const inicialDe = ({ desde }: RangoDeFechas): SQL<string> => {
-  const ejercicio = Number(desde.slice(0, 4));
-  return sql<string>`coalesce(sum(case when ${partidas.fecha} < ${desde}::date and (${cuentas.tipo} = 'balance' or ${partidas.ejercicio} = ${ejercicio}) then ${lineasDePartida.debe} - ${lineasDePartida.haber} else 0 end), 0)`;
-};
+export const inicialDe = ({ desde }: RangoDeFechas): SQL<string> =>
+  sql<string>`coalesce(sum(case when ${partidas.fecha} < ${desde}::date then ${lineasDePartida.debe} - ${lineasDePartida.haber} else 0 end), 0)`;
 
 const sumaDelRango = (columna: PgColumn, { desde, hasta }: RangoDeFechas): SQL<string> =>
   sql<string>`coalesce(sum(case when ${partidas.fecha} between ${desde}::date and ${hasta}::date then ${columna} else 0 end), 0)`;
