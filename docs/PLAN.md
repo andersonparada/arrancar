@@ -5300,3 +5300,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   oculto en el vale de un provisional, el aviso del tope mayor que el fondo y el faltante rotulado con arqueo y destino. Sin
   hacer, por falta de dato del servidor: el motivo del faltante en la hoja de reposición (el comprobante no lo trae) y saber si un
   vale provisional tiene comprobantes para ocultar «Anular» (hoy lo valida el servidor).
+- **2026-11-29 — MM-6 (Multimoneda, cliente): menú, reporte y piezas comunes.** Menú Multimoneda → Reportes → «Tipos de
+  cambio» (`/multimoneda/tipos-de-cambio`, permiso `.ver`; Excel con `.exportar`; imprime). El reporte arranca en dólares
+  (o la primera moneda disponible) con los últimos 30 días, valida el rango (máximo 366 días) antes de pedir, muestra tarjetas
+  en celular y tabla desde `sm`, y lleva «Fuente: Banco de Guatemala». Piezas del core: `almacenes/monedas.ts`
+  (`usarMonedas`: catálogo una vez por sesión, `multimonedaActivo`, `disponibles`, `opciones`, `simbolo`), `CampoDeMoneda`
+  (no aparece con el módulo inactivo; si el registro ya está en otra moneda se ve bloqueado), `TipoDeCambioDeLaOperacion`
+  (lectura o `acordado` con referencia y diferencia en %; casilla `confirmarTipoAnterior` solo cuando faltó la publicación,
+  no en un día sin cálculo), `usarTipoVigente`, `ApiTiposDeCambio.vigente` y la lógica pura `conversion-de-montos.ts`,
+  `tipo-de-la-operacion.ts` y `opciones-de-moneda.ts`, con pruebas. El reparto por mayor residuo desempata a favor de la
+  primera parte; debe revisarse contra el del servidor cuando MM-L2 lo programe.

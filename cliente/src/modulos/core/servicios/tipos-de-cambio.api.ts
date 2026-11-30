@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from './cliente-http';
+import type { TipoVigenteDeLaOperacion } from '../utilidades/tipo-de-la-operacion';
 import type { CargaIniciada, ConvencionDelBanguat, ResultadoDeConsulta } from './monedas.api';
 
 /** Un tipo de cambio de la serie de un día (la versión vigente). Los decimales viajan como texto. */
@@ -87,6 +88,11 @@ export class ApiTiposDeCambio {
 
   serie(moneda: string, desde: string, hasta: string) {
     return this.http.obtener<TipoDeLaSerie[]>('/tipos-de-cambio', { moneda, desde, hasta });
+  }
+
+  /** El tipo que rige en una fecha; no falla si no hay: `utilizable` lo dice. */
+  vigente(moneda: string, fecha: string) {
+    return this.http.obtener<TipoVigenteDeLaOperacion>('/tipos-de-cambio/vigente', { moneda, fecha });
   }
 
   versiones(moneda: string, fecha: string) {
