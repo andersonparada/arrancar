@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, numeric, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
-import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
+import { politicaPorAlcanceOSi } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas } from './cajas.tablas.js';
-import { lista } from './compartido.js';
+import { lista, usuarioActual } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 
 /** Acciones que una segunda persona autoriza (§4.8, §24.8-M y SEG-NC3). */
@@ -28,6 +28,9 @@ export const ACCIONES_AUTORIZABLES = [
   'retrofechar_a_anio_cerrado',
 ] as const;
 export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
+
+/** En la caja directa, que nadie tiene asignada, cada quien pide y ve las autorizaciones que solicitó (§24.4). */
+const LAS_PROPIAS_EN_LA_DIRECTA = `caja_id in (select c.id from cuentas_por_cobrar.cajas c where c.clase = 'directa') and solicitada_por = ${usuarioActual}`;
 
 /**
  * La autorización de una segunda persona para una operación de caja (§4.8). Se liga a la operación con un hash y se
@@ -75,6 +78,6 @@ export const autorizacionesDeCaja = esquemaCuentasPorCobrar.table(
       sql`${t.autoaprobada} = (${t.autorizadaPor} = ${t.solicitadaPor})`,
     ),
     politicaPorEmpresa(),
-    politicaPorAlcance(ALCANCE_DE_CAJAS, 'caja_id'),
+    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', LAS_PROPIAS_EN_LA_DIRECTA),
   ],
 );

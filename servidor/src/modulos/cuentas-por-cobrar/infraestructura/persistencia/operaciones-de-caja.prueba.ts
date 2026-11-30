@@ -210,6 +210,37 @@ describe('autorizaciones de una segunda persona', () => {
     expect(await constraintDe(crear(ajustados as never))).toBe(restriccion);
   });
 
+  it('en la caja directa cada vendedor pide y ve solo sus autorizaciones, sin tener la caja asignada', async () => {
+    const deA = enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) =>
+      tx
+        .insert(autorizacionesDeCaja)
+        .values(autorizacion({ cajaId: e.cajaDirectaId, solicitadaPor: e.usuarioA, autorizadaPor: e.usuarioB }))
+        .returning(),
+    );
+    const aNombreDeOtro = enTransaccionSegura(contextoDe(e, e.usuarioB), (tx) =>
+      tx
+        .insert(autorizacionesDeCaja)
+        .values(autorizacion({ cajaId: e.cajaDirectaId, solicitadaPor: e.usuarioA, autorizadaPor: e.usuarioB }))
+        .returning(),
+    );
+
+    expect(await deA).toHaveLength(1);
+    expect(await codigoDe(aNombreDeOtro)).toBe('42501');
+    const deB = await enTransaccionSegura(contextoDe(e, e.usuarioB), (tx) =>
+      tx
+        .insert(autorizacionesDeCaja)
+        .values(autorizacion({ cajaId: e.cajaDirectaId, solicitadaPor: e.usuarioB, autorizadaPor: e.usuarioA }))
+        .returning(),
+    );
+    const vistas = (usuarioId: string) =>
+      enTransaccionSegura(contextoDe(e, usuarioId), (tx) =>
+        tx.select().from(autorizacionesDeCaja).where(eq(autorizacionesDeCaja.cajaId, e.cajaDirectaId)),
+      );
+
+    expect((await vistas(e.usuarioA)).map((a) => a.solicitadaPor)).toEqual([e.usuarioA]);
+    expect((await vistas(e.usuarioB)).map((a) => a.id)).toEqual([deB[0]!.id]);
+  });
+
   it('solo se marca como usada: ni se borra ni se cambia nada más', async () => {
     const [fila] = await crear({ accion: 'retrofechar_a_anio_cerrado' });
     const cambiar = (cambios: Partial<typeof autorizacionesDeCaja.$inferInsert>) =>

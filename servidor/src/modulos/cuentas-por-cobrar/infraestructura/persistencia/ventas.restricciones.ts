@@ -146,7 +146,7 @@ export const restriccionesDeNumeracion = (t: T) => [
   ),
   check(
     'ventas_numero_impreso_es_el_numero',
-    sql`${t.numeroImpreso} is null or right(${t.numeroImpreso}, greatest(6, length(${t.numero}::text))) = lpad(${t.numero}::text, greatest(6, length(${t.numero}::text)), '0')`,
+    sql`${t.numeroImpreso} is null or ${t.numeroImpreso} ~ ('-0*' || ${t.numero}::text || '$')`,
   ),
   check(
     'ventas_numero_impreso_con_el_anio',

@@ -15,6 +15,13 @@
       "when": 1796005826027,
       "tag": "0001_vyc_e1_funciones_y_auditoria",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796008193608,
+      "tag": "0002_alcance_directa_y_numero_impreso",
+      "breakpoints": true
     }
   ]
 }

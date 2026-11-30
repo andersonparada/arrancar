@@ -70,6 +70,11 @@ describe('una venta de control', () => {
     ['de empresa inscrita sin motivo', { inscritaAlVender: true }, 'ventas_motivo_en_empresa_inscrita'],
     ['sin numeración', { numeracionId: null, numeroImpreso: null }, 'ventas_numeracion_segun_clase'],
     ['con un número impreso que no es su número', { numeroImpreso: 'CV-000002' }, 'ventas_numero_impreso_es_el_numero'],
+    [
+      'con un dígito de más a la izquierda del número',
+      { numero: 123, numeroImpreso: 'CV-1000123' },
+      'ventas_numero_impreso_es_el_numero',
+    ],
     ['con un número impreso mal formado', { numeroImpreso: 'cv-000001' }, 'ventas_numero_impreso_formato'],
     ['con año de numeración y sin el año impreso', { anioDeNumero: 2026 }, 'ventas_numero_impreso_con_el_anio'],
     ['con estado fiscal de una formal', { estadoFiscal: 'por_certificar' }, 'ventas_estado_fiscal_segun_clase'],
