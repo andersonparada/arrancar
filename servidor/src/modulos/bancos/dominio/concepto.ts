@@ -2,6 +2,7 @@ import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { ConceptoDeSistema } from './errores-de-conceptos.js';
+import { CONCEPTOS_RESERVADOS_POR_MODULO } from './conceptos-reservados.js';
 
 export type ConceptoId = Identificador<'Concepto'>;
 
@@ -15,13 +16,32 @@ export interface DatosDeConcepto {
   pideDatosDeIntereses: boolean;
   admiteFactura: boolean;
   activo: boolean;
+  /**
+   * Si una nota de débito con este concepto pasa por aprobación. Sin él, al crear nace en `true` (o según
+   * `pideAprobacionPorOmision` si es de sistema) y al editar no cambia; ponerlo en `false` lo decide quien aprueba.
+   */
+  pideAprobacion?: boolean;
 }
 
 export interface PropiedadesDeConcepto extends DatosDeConcepto {
+  pideAprobacion: boolean;
   id: ConceptoId;
   empresaId: Identificador<'Empresa'>;
   /** Solo los conceptos que el sistema usa por su cuenta la tienen; el usuario nunca la escribe. */
   claveDeSistema: string | null;
+}
+
+/**
+ * Si una nota de débito con este concepto pasa por aprobación al sembrarlo: no pasan los cargos del banco ni los de
+ * sistema que nunca se eligen a mano (el dinero ya salió o no es una decisión de pago); los reservados por un módulo sí. La empresa lo ajusta después.
+ */
+export function pideAprobacionPorOmision({
+  claveDeSistema,
+  esCargoBancario,
+}: Pick<PropiedadesDeConcepto, 'claveDeSistema' | 'esCargoBancario'>): boolean {
+  if (esCargoBancario) return false;
+  // Los reservados por un módulo apagado se eligen a mano en una nota de débito: son pagos reales y sí se aprueban.
+  return claveDeSistema === null || claveDeSistema in CONCEPTOS_RESERVADOS_POR_MODULO;
 }
 
 /** Un dato del concepto no cumple sus reglas. */
@@ -66,12 +86,25 @@ export class Concepto extends Entidad<ConceptoId> {
 
   /** Un concepto que el usuario registra: nunca es de sistema. */
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeConcepto): Concepto {
-    return new Concepto({ ...datosValidos(datos), empresaId, id: Identificador.nuevo(), claveDeSistema: null });
+    return new Concepto({
+      ...datosValidos(datos),
+      pideAprobacion: datos.pideAprobacion ?? true,
+      empresaId,
+      id: Identificador.nuevo(),
+      claveDeSistema: null,
+    });
   }
 
   /** Un concepto que el sistema usa por su cuenta (semilla); se reconoce por su clave. */
   static crearDeSistema(empresaId: Identificador<'Empresa'>, clave: string, datos: DatosDeConcepto): Concepto {
-    return new Concepto({ ...datosValidos(datos), empresaId, id: Identificador.nuevo(), claveDeSistema: clave });
+    const pideAprobacion = pideAprobacionPorOmision({ claveDeSistema: clave, esCargoBancario: datos.esCargoBancario });
+    return new Concepto({
+      ...datosValidos(datos),
+      pideAprobacion,
+      empresaId,
+      id: Identificador.nuevo(),
+      claveDeSistema: clave,
+    });
   }
 
   static reconstruir(propiedades: PropiedadesDeConcepto): Concepto {
@@ -85,7 +118,8 @@ export class Concepto extends Entidad<ConceptoId> {
   /** @throws ConceptoDeSistema si lo usa el sistema. */
   cambiarDatos(datos: DatosDeConcepto): void {
     this.exigirQueNoSeaDeSistema();
-    this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+    const pideAprobacion = datos.pideAprobacion ?? this.propiedades.pideAprobacion;
+    this.propiedades = { ...this.propiedades, ...datosValidos(datos), pideAprobacion };
   }
 
   /** @throws ConceptoDeSistema si lo usa el sistema. */

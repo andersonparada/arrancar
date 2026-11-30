@@ -1,0 +1,43 @@
+import { computed, ref, watch } from 'vue';
+import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { apiSolicitudes, type PaginaDeSolicitudes, type Solicitud } from '../../servicios/solicitudes.api';
+import {
+  conLasAprobablesPrimero,
+  filtroDePestana,
+  totalDePaginas,
+  type ClaveDePestana,
+} from './pestanas-de-solicitudes';
+import { usarResolucionesDeSolicitud } from './usar-resoluciones-de-solicitud';
+
+const PAGINA_VACIA: PaginaDeSolicitudes = { solicitudes: [], total: 0, pagina: 1, porPagina: 50, avisos: [] };
+
+/** La bandeja de solicitudes: la pestaña y la página elegidas, la lista con lo que se puede aprobar primero y las acciones. */
+export function usarBandejaDeSolicitudes() {
+  const pestana = ref<ClaveDePestana>('pendientes');
+  const pagina = ref(1);
+  const { datos, cargando, cargar } = usarCarga(
+    () => apiSolicitudes.listar(filtroDePestana(pestana.value, pagina.value)),
+    PAGINA_VACIA,
+    'No se pudieron cargar las solicitudes.',
+  );
+  const resoluciones = usarResolucionesDeSolicitud(cargar);
+  const ficha = ref<Solicitud | null>(null);
+
+  watch(pestana, () => {
+    pagina.value = 1;
+    void cargar();
+  });
+  watch(pagina, cargar);
+
+  const solicitudes = computed(() =>
+    pestana.value === 'pendientes' ? conLasAprobablesPrimero(datos.value.solicitudes) : datos.value.solicitudes,
+  );
+  const paginas = computed(() => totalDePaginas(datos.value.total, datos.value.porPagina));
+
+  function pedirReferencia(solicitud: Solicitud): void {
+    resoluciones.referencia.abrir(solicitud);
+    resoluciones.referencia.motivo = '';
+  }
+
+  return { pestana, pagina, paginas, datos, solicitudes, cargando, ficha, resoluciones, pedirReferencia };
+}

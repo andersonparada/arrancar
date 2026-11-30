@@ -3,6 +3,7 @@ import type { MovimientoDto, SolicitudDeMovimiento } from '../../dto/movimiento.
 import type { Movimiento } from '../../../dominio/movimiento.js';
 import { NotaNoMarcable } from '../../../dominio/errores-de-origen.js';
 import { exigirInteresesCoherentes } from '../../../dominio/intereses.js';
+import { exigirCorreccionSinAprobacion } from '../../correccion-sin-aprobacion.js';
 import { numerarSiCorresponde } from '../../numeracion-de-comprobantes.js';
 import { movimientoExistente, type DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
 
@@ -25,6 +26,7 @@ export class ActualizarMovimiento {
    * @throws MovimientoAnulado si está anulado; NoEsUnaNota o NoEsUnSaldoInicial si no es de la clase esperada.
    * @throws ModuloDeOrigenInactivo o lo que rechace el módulo de origen si es de otro módulo o está marcado (CP4);
    *   MovimientoDeOtroModulo si lo generó otro módulo y su módulo no lo rechazó.
+   * @throws CorreccionRequiereAprobacion si sube el monto o cambia el beneficiario de una nota que pide aprobación.
    * @throws SaldoInicialRepetido, SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente.
    */
   ejecutar(
@@ -56,11 +58,7 @@ export class ActualizarMovimiento {
     const { repositorio, reglas } = this.dependencias;
     const efectoAnterior = movimiento.efectoEnCentavos;
     const { fecha: fechaAnterior, tipo: tipoAnterior } = movimiento.instantanea();
-    const { conceptoId, pideIntereses } = await this.conceptoDeLaCorreccion(operador, movimiento, {
-      solicitud,
-      marcada,
-    });
-    exigirInteresesCoherentes(solicitud, pideIntereses);
+    const conceptoId = await this.conceptoRevisado(operador, movimiento, { solicitud, marcada });
     movimiento.corregir({ ...solicitud, conceptoId });
     if (solicitud.tipo !== tipoAnterior) await numerarSiCorresponde(this.dependencias.correlativos, movimiento);
     const { cuentaBancariaId, fecha, saldoInicial } = movimiento.instantanea();
@@ -74,6 +72,24 @@ export class ActualizarMovimiento {
     await repositorio.guardar(movimiento);
   }
 
+  /** El concepto con el que queda la corrección, ya revisado con los intereses y con la aprobación (Q-A8). */
+  private async conceptoRevisado(
+    operador: Operador,
+    movimiento: Movimiento,
+    { solicitud, marcada }: { solicitud: SolicitudDeMovimiento; marcada: boolean },
+  ): Promise<string> {
+    const { conceptoId, pideIntereses, pideAprobacion } = await this.conceptoDeLaCorreccion(operador, movimiento, {
+      solicitud,
+      marcada,
+    });
+    exigirInteresesCoherentes(solicitud, pideIntereses);
+    await exigirCorreccionSinAprobacion(this.dependencias.aprobaciones, operador, {
+      anterior: movimiento.instantanea(),
+      nueva: { ...solicitud, pideElConcepto: pideAprobacion },
+    });
+    return conceptoId;
+  }
+
   /**
    * El saldo inicial y la nota marcada conservan su concepto de sistema (la marca solo se quita con «Desmarcar»); una
    * nota lleva el elegido, que se revisa con su nuevo tipo.
@@ -82,15 +98,20 @@ export class ActualizarMovimiento {
     operador: Operador,
     movimiento: Movimiento,
     { solicitud, marcada }: { solicitud: SolicitudDeMovimiento; marcada: boolean },
-  ): Promise<{ conceptoId: string; pideIntereses: boolean }> {
+  ): Promise<{ conceptoId: string; pideIntereses: boolean; pideAprobacion: boolean }> {
     const { conceptoId: actual, saldoInicial, tipo } = movimiento.instantanea();
     if (marcada && solicitud.tipo !== tipo) throw new NotaNoMarcable();
-    if (saldoInicial || marcada) return { conceptoId: actual, pideIntereses: false };
+    if (saldoInicial) return { conceptoId: actual, pideIntereses: false, pideAprobacion: false };
+    if (marcada) {
+      const { pideAprobacion } = (await this.dependencias.conceptos.existente(actual)).instantanea();
+      return { conceptoId: actual, pideIntereses: false, pideAprobacion };
+    }
     const modulosActivos = await this.dependencias.modulosDeOrigen.activos(operador);
     const elegido = await this.dependencias.conceptos.elegido(solicitud.conceptoId, solicitud.tipo, {
       actual,
       modulosActivos,
     });
-    return { conceptoId: elegido.id.valor, pideIntereses: elegido.instantanea().pideDatosDeIntereses };
+    const { pideDatosDeIntereses, pideAprobacion } = elegido.instantanea();
+    return { conceptoId: elegido.id.valor, pideIntereses: pideDatosDeIntereses, pideAprobacion };
   }
 }

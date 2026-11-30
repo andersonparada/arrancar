@@ -35,6 +35,7 @@ export class EmitirCheque {
    * @throws ChequeraInactiva si su chequera está inactiva; CuentaBancariaInactiva si la cuenta está inactiva.
    * @throws BeneficiarioObligatorio si no se escribió el beneficiario.
    * @throws ConceptoObligatorio, ConceptoDeSistemaNoSeElige, ConceptoReservadoPorSuModulo, ConceptoInactivo o ConceptoIncompatible.
+   * @throws RequiereAprobacion si el cheque pide aprobación (`bancos.aprobaciones.*`): se envía como solicitud.
    * @throws SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeEmisionDeCheque): Promise<ChequeEmitidoDto> {
@@ -45,6 +46,7 @@ export class EmitirCheque {
       const chequera = await this.chequeraActiva(cheque.instantanea().chequeraId);
       const { cuentaBancariaId } = chequera.instantanea();
       if (!(await consultasMovimientos.cuentaEstaActiva(cuentaBancariaId))) throw new CuentaBancariaInactiva();
+      await this.exigirSinAprobacion(operador, solicitud);
 
       const { movimiento, reparto } = await this.nuevoMovimientoRevisado(operador, solicitud, { chequera, cheque });
       const avisos = await this.fondos.avisos(operador, {
@@ -58,6 +60,20 @@ export class EmitirCheque {
       await repositorio.guardar(cheque);
       if (reparto) await this.guardarElReparto(operador, movimiento, reparto);
       return { ...(await consultasMovimientos.obtener(movimiento.id.valor)), avisos };
+    });
+  }
+
+  /** Lo que emite otro módulo y lo que ya aprobó una solicitud no vuelven a pasar por la aprobación. */
+  private async exigirSinAprobacion(operador: Operador, solicitud: SolicitudDeEmisionDeCheque): Promise<void> {
+    if (solicitud.origen || solicitud.desdeSolicitud) return;
+    const { fecha, monto, beneficiario } = solicitud;
+    await this.dependencias.aprobaciones.exigirQueNoPida(operador, {
+      tipo: 'cheque',
+      pideElConcepto: true,
+      cuentaDestinoId: null,
+      fecha,
+      monto,
+      beneficiario,
     });
   }
 

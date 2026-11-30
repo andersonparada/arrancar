@@ -28,6 +28,8 @@ import { rutasDeSaldosPorCuenta } from './composicion/saldos-por-cuenta.js';
 import { rutasDeCorrelativosDeCheques } from './composicion/correlativos-de-cheques.js';
 import { rutasDeImpresionDeCheques } from './composicion/impresion-de-cheques.js';
 import { rutasDeFormatosDeCheque } from './composicion/formatos-de-cheque.js';
+import { configuracionDeAprobaciones, permisosDeAprobaciones } from './aprobaciones.modulo.js';
+import { rutasDeSolicitudes } from './composicion/solicitudes.js';
 import { configuracionDeImpresionDeCheques, permisosDeImpresionDeCheques } from './impresion-de-cheques.modulo.js';
 // generador: importaciones
 
@@ -99,10 +101,12 @@ export const moduloBancos: DefinicionModulo = {
     { clave: 'bancos.intereses.ver', descripcion: 'Ver el reporte de intereses y retenciones' },
     { clave: 'bancos.intereses.exportar', descripcion: 'Exportar el reporte de intereses y retenciones a Excel' },
     ...permisosDeImpresionDeCheques,
+    ...permisosDeAprobaciones,
     // generador: permisos
   ],
   configuracion: [
     ...configuracionDeImpresionDeCheques,
+    ...configuracionDeAprobaciones,
     definirConfiguracion({
       clave: 'bancos.cuentas.permitir_sobregiro',
       descripcion: 'Permite que el saldo de una cuenta bancaria quede negativo.',
@@ -189,6 +193,7 @@ export const moduloBancos: DefinicionModulo = {
     rutasDeReportesPorConcepto(),
     rutasDeSaldosPorCuenta(),
     rutasDeIntereses(),
+    rutasDeSolicitudes(),
     ordenesDeBancos(),
     escuchasDeFechaDeInicioDeBancos(),
     respuestaDeLlavesDeEnlaceComponida(),

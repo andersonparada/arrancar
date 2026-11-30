@@ -24,6 +24,9 @@ import {
   conceptosDeMovimientosDe,
   conceptosSembrados,
 } from '../../../pruebas/conceptos-de-prueba.js';
+import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
+import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
+import type { Dobles, EntornoDeCheques, OpcionesDelEntorno } from './soporte-de-pruebas-de-cheques.tipos.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import { CrearChequera } from '../chequeras/crear-chequera.js';
 import { ActualizarMovimiento } from '../movimientos/actualizar-movimiento.js';
@@ -58,20 +61,6 @@ async function conSaldoInicial(movimientos: MovimientosEnMemoria): Promise<void>
   );
 }
 
-interface OpcionesDelEntorno {
-  permiteSobregiro: boolean;
-  reloj: Reloj;
-  /** Si el módulo Cuentas por pagar está activo en la cuenta de la prueba (P3). */
-  cuentasPorPagarActivo: boolean;
-}
-
-interface Dobles {
-  movimientos: MovimientosEnMemoria;
-  cheques: ChequesEnMemoria;
-  chequeras: ChequerasEnMemoria;
-  auditoria: AuditoriaEnMemoria;
-}
-
 async function armarDobles(): Promise<Dobles> {
   const movimientos = new MovimientosEnMemoria();
   await conSaldoInicial(movimientos);
@@ -98,17 +87,9 @@ function dependenciasDeChequeras(
   };
 }
 
-/** Lo que cambia según la prueba y arma las dependencias de los cheques. */
-interface EntornoDeCheques {
-  unidadDeTrabajo: UnidadDeTrabajo;
-  reglas: ReglasDeLaCuenta;
-  reloj: Reloj;
-  cuentasPorPagarActivo: boolean;
-}
-
 function dependenciasDeCheques(
   { movimientos, cheques, chequeras, auditoria }: Dobles,
-  { unidadDeTrabajo, reglas, reloj, cuentasPorPagarActivo }: EntornoDeCheques,
+  { unidadDeTrabajo, reglas, reloj, cuentasPorPagarActivo, aprobaciones }: EntornoDeCheques,
   publicadorEventos: PublicadorEventosEnMemoria,
 ) {
   const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
@@ -126,13 +107,19 @@ function dependenciasDeCheques(
     reloj,
     publicadorEventos,
     conceptos,
+    aprobaciones,
     ...piezasDeOrigenEnMemoria(conceptos, cuentasPorPagar),
   };
 }
 
 function dependenciasDeMovimientos(
   { movimientos, auditoria }: Dobles,
-  { unidadDeTrabajo, reglas, reloj }: { unidadDeTrabajo: UnidadDeTrabajo; reglas: ReglasDeLaCuenta; reloj: Reloj },
+  {
+    unidadDeTrabajo,
+    reglas,
+    reloj,
+    aprobaciones,
+  }: { unidadDeTrabajo: UnidadDeTrabajo; reglas: ReglasDeLaCuenta; reloj: Reloj; aprobaciones: PuertaDeAprobacion },
 ) {
   return {
     unidadDeTrabajo,
@@ -144,11 +131,15 @@ function dependenciasDeMovimientos(
     reloj,
     conceptos: conceptosDeMovimientosDe(conceptosSembrados()),
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(),
+    aprobaciones,
     ...piezasDeOrigenEnMemoria(conceptosDeMovimientosDe(conceptosSembrados()), new CuentasPorPagarFijo(false)),
   };
 }
 
-function dependenciasDe(dobles: Dobles, { permiteSobregiro, reloj, cuentasPorPagarActivo }: OpcionesDelEntorno) {
+function dependenciasDe(
+  dobles: Dobles,
+  { permiteSobregiro, reloj, cuentasPorPagarActivo, reglasDeAprobacion }: OpcionesDelEntorno,
+) {
   const unidadDeTrabajo = new UnidadDeTrabajoEnMemoria();
   const eventos = new PublicadorEventosEnMemoria();
   const politicaDeSobregiro = new PoliticaDeSobregiroFija(permiteSobregiro);
@@ -157,11 +148,14 @@ function dependenciasDe(dobles: Dobles, { permiteSobregiro, reloj, cuentasPorPag
     politicaDeSobregiro,
     cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
   });
+  const { puerta, ...aprobaciones } = puertaDeAprobacionDePrueba(reglasDeAprobacion);
+  const entorno = { unidadDeTrabajo, reglas, reloj, aprobaciones: puerta };
   return {
     eventos,
+    aprobaciones,
     deChequeras: dependenciasDeChequeras(dobles, unidadDeTrabajo),
-    deCheques: dependenciasDeCheques(dobles, { unidadDeTrabajo, reglas, reloj, cuentasPorPagarActivo }, eventos),
-    deMovimientos: dependenciasDeMovimientos(dobles, { unidadDeTrabajo, reglas, reloj }),
+    deCheques: dependenciasDeCheques(dobles, { ...entorno, cuentasPorPagarActivo }, eventos),
+    deMovimientos: dependenciasDeMovimientos(dobles, entorno),
   };
 }
 
@@ -176,15 +170,17 @@ async function primeraChequera(dobles: Dobles, deChequeras: ReturnType<typeof de
 /** Todo lo que las pruebas de cheques necesitan: los casos de uso y los dobles con que se armaron. */
 export async function armarEntorno(opciones: Partial<OpcionesDelEntorno> = {}) {
   const dobles = await armarDobles();
-  const { eventos, deChequeras, deCheques, deMovimientos } = dependenciasDe(dobles, {
+  const { eventos, aprobaciones, deChequeras, deCheques, deMovimientos } = dependenciasDe(dobles, {
     permiteSobregiro: false,
     reloj: new RelojFijo(),
     cuentasPorPagarActivo: false,
+    reglasDeAprobacion: {},
     ...opciones,
   });
   return {
     ...dobles,
     eventos,
+    aprobaciones,
     ...(await primeraChequera(dobles, deChequeras)),
     emitir: new EmitirCheque(deCheques),
     anular: new AnularCheque(deCheques),

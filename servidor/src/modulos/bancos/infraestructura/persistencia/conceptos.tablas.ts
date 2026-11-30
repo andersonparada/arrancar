@@ -20,6 +20,11 @@ export const conceptos = esquemaBancos.table(
     esCargoBancario: boolean().default(false).notNull(),
     pideDatosDeIntereses: boolean().default(false).notNull(),
     admiteFactura: boolean().default(false).notNull(),
+    /**
+     * Solo se mira en notas de débito: `false` en los cargos del banco y los conceptos de sistema (el dinero ya salió o
+     * no es una decisión de pago). Quien la cambia necesita `bancos.solicitudes.aprobar`.
+     */
+    pideAprobacion: boolean().default(true).notNull(),
     claveDeSistema: text(),
     activo: boolean().default(true).notNull(),
     ...marcasDeTiempo,

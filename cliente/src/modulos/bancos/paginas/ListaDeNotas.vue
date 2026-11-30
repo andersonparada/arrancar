@@ -18,8 +18,10 @@ import { VENTANAS_BANCOS } from '../textos';
 const ventana = VENTANAS_BANCOS.notas;
 const { registros, cargando, filtros, cargar } = usarListaDeNotas();
 const { campos: referencias, filtroDeCuenta: opcionesDeCuenta } = usarReferenciasDeCuenta();
+const formulario = usarFormularioDeNota(cargar);
 const { edicion, enviando, errores, opcionesDeConceptos, pideIntereses, sugerencia, nueva, editar, guardar } =
-  usarFormularioDeNota(cargar);
+  formulario;
+const { requerida, solicitar } = formulario;
 const { anulacion, eliminacion, anular, textoDeAnulacion, ayudaDeFecha } = usarBajasDeNota(cargar);
 const { marcar, desmarcado } = usarMarcasDeNota(cargar);
 </script>
@@ -53,10 +55,12 @@ const { marcar, desmarcado } = usarMarcasDeNota(cargar);
       :opciones-de-concepto="opcionesDeConceptos"
       :pide-intereses="pideIntereses"
       :sugerencia="sugerencia"
+      :aprobacion="requerida"
       :errores="errores"
       :enviando="enviando"
       @cerrar="edicion.abierta = false"
       @guardar="guardar"
+      @solicitar="solicitar"
     />
     <VentanaDeDesmarcar
       v-model:motivo="desmarcado.motivo"

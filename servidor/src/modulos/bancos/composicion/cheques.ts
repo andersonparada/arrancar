@@ -10,7 +10,6 @@ import { ListarChequesDeLaEmpresa } from '../aplicacion/casos-uso/cheques/listar
 import { SiguienteChequeDisponible } from '../aplicacion/casos-uso/cheques/siguiente-cheque-disponible.js';
 import { ReclasificarMovimientos } from '../aplicacion/casos-uso/movimientos/reclasificar-movimientos.js';
 import { casosDeSugerencias } from './sugerencias.js';
-import { ReglasDeLaCuenta } from '../aplicacion/reglas-de-la-cuenta.js';
 import { ChequesControlador } from '../http/cheques.controlador.js';
 import { rutasCheques } from '../http/cheques.rutas.js';
 import { ConsultasChequesDrizzle } from '../infraestructura/persistencia/consultas-cheques.drizzle.js';
@@ -18,15 +17,14 @@ import { ConsultasMovimientosDrizzle } from '../infraestructura/persistencia/con
 import { RepositorioChequerasDrizzle } from '../infraestructura/persistencia/repositorio-chequeras.drizzle.js';
 import { RepositorioChequesDrizzle } from '../infraestructura/persistencia/repositorio-cheques.drizzle.js';
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
+import { puertaDeAprobacion } from './aprobaciones.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
-import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
-import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
 
 /** Las dependencias de los casos de uso de cheques; también las usa la anulación en lote de caducos. */
 export function dependenciasDeCheques() {
   const { unidadDeTrabajo, auditoria, correlativos, reloj, publicadorEventos } = dependenciasCompartidas();
   const consultasMovimientos = new ConsultasMovimientosDrizzle();
-  const politicaDeSobregiro = new PoliticaDeSobregiroEnConfiguracion();
   const conceptos = new ConceptosDeMovimientos(new RepositorioConceptosDrizzle());
   return {
     unidadDeTrabajo,
@@ -36,16 +34,13 @@ export function dependenciasDeCheques() {
     publicadorEventos,
     conceptos,
     ...piezasDeOrigen(conceptos),
+    aprobaciones: puertaDeAprobacion(),
     repositorio: new RepositorioChequesDrizzle(),
     repositorioChequeras: new RepositorioChequerasDrizzle(),
     repositorioMovimientos: new RepositorioMovimientosDrizzle(),
     consultas: new ConsultasChequesDrizzle(),
     consultasMovimientos,
-    reglas: new ReglasDeLaCuenta({
-      consultas: consultasMovimientos,
-      politicaDeSobregiro,
-      cargaInicial: new CargaInicialEnMediador(),
-    }),
+    reglas: reglasDeLaCuentaReales(consultasMovimientos),
   };
 }
 

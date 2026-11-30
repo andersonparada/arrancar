@@ -42,7 +42,10 @@ export type SolicitudDeTransferencia = Omit<
   | 'conciliacionDestinoId'
   | 'puedeAnular'
   | 'puedeEliminar'
->;
+> & {
+  /** Solo lo pasa la aprobación de una solicitud (nunca la API): ya pasó por el evaluador, no vuelve a evaluarse. */
+  desdeSolicitud?: boolean;
+};
 
 /** Qué transferencias listar: de una cuenta (como origen o como destino) y entre dos fechas (incluidas); incluye anuladas. */
 export interface FiltroDeTransferencias {

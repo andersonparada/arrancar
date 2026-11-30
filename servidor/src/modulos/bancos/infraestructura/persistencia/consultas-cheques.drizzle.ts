@@ -106,12 +106,16 @@ export class ConsultasChequesDrizzle implements ConsultasCheques {
     return mapeadorDeCheque.aDto(fila);
   }
 
+  /** Bloquea el cheque que devuelve; otra transacción que pida el siguiente al mismo tiempo recibe el que sigue. */
   async siguienteDeLaChequera(chequeraId: string): Promise<ChequeDto | null> {
-    const [fila] = await consultaBase()
+    const [fila] = await transaccionEnCurso()
+      .select({ id: cheques.id })
+      .from(cheques)
       .where(and(eq(cheques.chequeraId, chequeraId), eq(cheques.estado, 'disponible')))
       .orderBy(asc(cheques.numero))
-      .limit(1);
-    return fila ? mapeadorDeCheque.aDto(fila) : null;
+      .limit(1)
+      .for('update', { skipLocked: true });
+    return fila ? this.obtener(fila.id) : null;
   }
 
   /** El menor disponible por serie y número entre las chequeras activas de la cuenta. */
