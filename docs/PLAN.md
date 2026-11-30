@@ -6345,3 +6345,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   carrera (tres aperturas a la vez en una caja: una sola gana). **Quedan para otros pasos:** cerrar y reabrir turno, con arqueo
   (VCJ-5); crear la aceptación con credencial (VCJ-3b: debe usar el hash de arriba); el aviso `usuario_sin_bodega_de_la_caja` al
   asignar (VCJ-4); y las pantallas (VCJ-2c).
+- 2026-11-30: **VCJ-2c** (cliente de Ventas y cobros): «Cajas» en administración y «Turnos de caja» en operación. Cajas: lista con
+  Excel (importar y exportar), formulario en página (nombre, localidad, bodega solo si Inventarios está activo y se ve), ficha con
+  los usuarios con acceso y la ventana «Accesos» (copia la de bodegas: elegir usuario, marcar cajas, resumen de cambios, aviso si
+  se asigna a sí mismo; la caja de venta directa no se lista porque la ven todos). La caja directa lleva su insignia y no ofrece
+  editar ni eliminar (lo que dice `clase`). Turnos: lista con «Abiertos» por omisión y filtro por caja, y la ventana «Abrir turno»:
+  caja (ya elegida si hay una sola; no se ofrecen las inactivas ni las que ya tienen turno), fondo con teclado decimal, revisión
+  del monto con el mensaje de cómo corregirlo y una frase de lo que va a pasar. Pruebas: 16 de lógica pura. **Pendiente:** abrir a
+  nombre de otra persona (necesita VCJ-3b para crear la aceptación; hoy responde quien abre), cerrar y arqueo (VCJ-5) y ficha del turno.
