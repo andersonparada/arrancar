@@ -30,6 +30,12 @@ export function datosValidos(datos: DatosDeMovimiento): DatosDeMovimiento & Requ
   return { ...datos, interesBruto: datos.interesBruto ?? null, isrRetenido: datos.isrRetenido ?? null };
 }
 
+/** Los datos corregidos sobre las propiedades: la cuenta y `saldoInicial` no cambian. @throws MontoInvalido */
+export function corregirDatos(propiedades: PropiedadesDeMovimiento, datos: DatosDeMovimiento): PropiedadesDeMovimiento {
+  const { cuentaBancariaId, saldoInicial } = propiedades;
+  return { ...propiedades, ...datosValidos({ ...datos, cuentaBancariaId, saldoInicial }) };
+}
+
 const MAXIMO_DEL_MOTIVO = 500;
 
 /**

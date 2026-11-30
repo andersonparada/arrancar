@@ -52,6 +52,18 @@ export const restriccionesDeSaldoInicial = (t: T) => [
   ),
 ];
 
+/** El cargo de un cheque de apertura anulado (§2.5): una factura o nota de débito sin retenciones, fuera del libro. */
+const restriccionesDeChequeAnulado = (t: T) => [
+  check(
+    'documentos_cheque_anulado_sin_retenciones',
+    sql`${t.origen} <> 'cheque_de_apertura_anulado' or ${t.retenciones} = 0`,
+  ),
+  check(
+    'documentos_cheque_anulado_es_cargo',
+    sql`${t.origen} <> 'cheque_de_apertura_anulado' or ${t.tipo} <> 'nota_de_credito'`,
+  ),
+];
+
 /** La referencia, las notas y el estado de un saldo inicial, y la forma de serie y número. */
 export const restriccionesDeTextoYEstado = (t: T) => [
   check('documentos_referencia_de_saldos', sql`${t.origen} = 'saldo_inicial' or ${t.referencia} is null`),
@@ -65,10 +77,15 @@ export const restriccionesDeTextoYEstado = (t: T) => [
   ),
   check(
     'documentos_saldo_inicial_completado',
-    sql`${t.origen} = 'libro_de_compras' or ${t.estado} in ('registrado', 'autorizado')`,
+    sql`${t.origen} = 'libro_de_compras' or ${t.estado} in ('registrado', 'autorizado') or (${t.origen} = 'cheque_de_apertura_anulado' and ${t.estado} = 'anulado')`,
   ),
   check('documentos_serie_de_compra_valida', sql`${t.serie} is null or (${textoDeCompra(t.serie)})`),
-  check('documentos_numero_de_compra_valido', textoDeCompra(t.numero)),
+  // El cargo de un cheque anulado se llama «Cheque <n> de apertura» por omisión: texto libre de 1 a 50 sin espacios al borde.
+  check(
+    'documentos_numero_de_compra_valido',
+    sql`(${t.origen} = 'cheque_de_apertura_anulado' and char_length(${t.numero}) between 1 and 50 and ${t.numero} = btrim(${t.numero})) or (${textoDeCompra(t.numero)})`,
+  ),
+  ...restriccionesDeChequeAnulado(t),
 ];
 
 /**

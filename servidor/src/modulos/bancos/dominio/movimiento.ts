@@ -26,11 +26,11 @@ import {
 } from './errores.js';
 import { MovimientoDeOtroModulo } from './errores-de-origen.js';
 import { exigirClaseDeMovimiento, exigirNotaMarcable } from './exigencias-de-movimiento.js';
-import { desligarDelOrigen, ligarAlOrigen } from './ligadura-de-cheque-de-apertura.js';
+import * as ligadura from './ligadura-de-cheque-de-apertura.js';
 import type { OrigenDeMovimiento } from './origen-de-movimiento.js';
 import {
   datosDeLasPropiedades,
-  datosValidos,
+  corregirDatos,
   exigirAbonoEnCuentaSoloEnCheque,
   motivoValido,
   propiedadesDeUnMovimientoNuevo,
@@ -85,8 +85,7 @@ export class Movimiento extends Entidad<MovimientoId> {
     if (this.esInverso) throw new NoSeCorrigeUnInverso();
     this.exigirSinOrigen();
     this.exigirSuelto();
-    const { cuentaBancariaId, saldoInicial } = this.propiedades;
-    this.propiedades = { ...this.propiedades, ...datosValidos({ ...datos, cuentaBancariaId, saldoInicial }) };
+    this.propiedades = corregirDatos(this.propiedades, datos);
   }
 
   /**
@@ -116,8 +115,7 @@ export class Movimiento extends Entidad<MovimientoId> {
   corregirPartida(datos: DatosDeMovimiento): void {
     if (this.propiedades.parteDeApertura === null) throw new NoEsUnSaldoInicial();
     this.exigirVigente();
-    const { cuentaBancariaId, saldoInicial } = this.propiedades;
-    this.propiedades = { ...this.propiedades, ...datosValidos({ ...datos, cuentaBancariaId, saldoInicial }) };
+    this.propiedades = corregirDatos(this.propiedades, datos);
   }
 
   /**
@@ -160,12 +158,22 @@ export class Movimiento extends Entidad<MovimientoId> {
 
   /** Liga el posfechado de la carga inicial al documento de otro módulo (ver `ligarAlOrigen`). */
   ligarChequeDeApertura(origen: OrigenDeMovimiento, conceptoId: string): void {
-    this.propiedades = ligarAlOrigen(this.propiedades, origen, conceptoId);
+    this.propiedades = ligadura.ligarAlOrigen(this.propiedades, origen, conceptoId);
   }
 
   /** Desliga el posfechado de ese documento; sigue vigente (ver `desligarDelOrigen`). */
   desligarChequeDeApertura(origen: OrigenDeMovimiento, conceptoId: string): void {
-    this.propiedades = desligarDelOrigen(this.propiedades, origen, conceptoId);
+    this.propiedades = ligadura.desligarDelOrigen(this.propiedades, origen, conceptoId);
+  }
+
+  /** Desliga el pago sustituto de esa decisión; sigue vigente (ver `desligarPagoSustituto`). */
+  desligarPagoSustituto(origen: OrigenDeMovimiento, conceptoId: string): void {
+    this.propiedades = ligadura.desligarPagoSustituto(this.propiedades, origen, conceptoId);
+  }
+
+  /** Liga el pago sustituto de un cheque de apertura anulado a la decisión de otro módulo (ver `ligarPagoSustituto`). */
+  ligarPagoSustituto(datos: { origen: OrigenDeMovimiento; conceptoId: string; primerDia: string }): void {
+    this.propiedades = ligadura.ligarPagoSustituto(this.propiedades, datos);
   }
 
   /** El inverso sigue a su original cuando este se reclasifica (hereda el concepto, sin validar nada, C2). */
@@ -264,12 +272,9 @@ export class Movimiento extends Entidad<MovimientoId> {
     exigirNotaMarcable(this.propiedades, ['debito', 'credito']);
   }
 
-  /** @throws MovimientoMarcadoEnConciliacion si `conciliacionId` no es nulo. */
-  exigirNoMarcadoEnConciliacion(
-    conciliacionId: string | null,
-    accion: 'eliminar' | 'anular' | 'corregir' = 'eliminar',
-  ): void {
-    if (conciliacionId) throw new MovimientoMarcadoEnConciliacion(accion);
+  /** @throws MovimientoMarcadoEnConciliacion si `conciliacion` no es nulo. */
+  exigirNoMarcadoEnConciliacion(conciliacion: string | null, accion: 'eliminar' | 'anular' | 'corregir' = 'eliminar') {
+    if (conciliacion) throw new MovimientoMarcadoEnConciliacion(accion);
   }
 
   /**

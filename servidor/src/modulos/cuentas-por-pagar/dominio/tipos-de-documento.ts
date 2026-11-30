@@ -23,8 +23,8 @@ export const TIPOS_DE_FACTURA = [
   'factura_especial',
 ] as const satisfies readonly TipoDeDocumentoDeCompra[];
 
-/** De dónde viene un documento por pagar: del Libro de compras o cargado como saldo inicial. */
-export const ORIGENES_DE_DOCUMENTO = ['libro_de_compras', 'saldo_inicial'] as const;
+/** De dónde viene un documento por pagar: del Libro de compras, cargado como saldo inicial o reconocido desde un cheque de apertura anulado. */
+export const ORIGENES_DE_DOCUMENTO = ['libro_de_compras', 'saldo_inicial', 'cheque_de_apertura_anulado'] as const;
 export type OrigenDeDocumento = (typeof ORIGENES_DE_DOCUMENTO)[number];
 
 export type TipoDeDocumento = TipoDeDocumentoDeCompra;
