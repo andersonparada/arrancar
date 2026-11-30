@@ -1208,7 +1208,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-5c | Hechos por contabilizar; «Ver partida» en las fichas de otros módulos | frontend | CT-5 | — |
 | **CT-6** (**hecho** 2026-11-29: sin migración; decisiones y lo pendiente al final de §3.6) | Apertura: pregunta `saldos_de_auxiliares` (respuestas de Bancos y Cuentas por pagar), respuesta a `revisar_cierre_de_carga`, avisos de la carga, caso b, Excel de la partida de apertura | backend | CT-0e, CT-4 | — |
 | CT-6c | Inicio con vista previa de aperturas | frontend | CT-6, CT-1c | — |
-| **CT-7** | Cierre mensual: reproceso al revisar, revisión con cuadraturas y las revisiones nuevas de §3.7, cerrar, reabrir, `saldos_de_periodo`, regenerar período; cierre anual (§3.8, con `definitivo_por = 'cierre_de_ejercicio'`) | backend | CT-5, CT-6 | **P-3** (`numero_de_diario` al cerrar el mes: si es b, va en este paso); **P-5** (aviso de meses abiertos atrasados) |
+| **CT-7** (**hecho** 2026-11-29: migraciones `0008_ct7_saldos_de_periodo_y_numero_de_diario` y `0009_ct7_numero_de_diario_en_el_disparador`; decisiones al final de este documento; falta el cierre anual y el aviso de atraso de impresión, que esperan a CT-10) | Cierre mensual: reproceso al revisar, revisión con cuadraturas y las revisiones nuevas de §3.7, cerrar, reabrir, `saldos_de_periodo`, regenerar período; cierre anual (§3.8, con `definitivo_por = 'cierre_de_ejercicio'`) | backend | CT-5, CT-6 | **P-3** (`numero_de_diario` al cerrar el mes: si es b, va en este paso); **P-5** (aviso de meses abiertos atrasados) |
 | CT-7c | Cierre de mes | frontend | CT-7 | P-5 |
 | **CT-8** | Reportes: Diario (orden de V-1), Mayor, Balance de comprobación, Auxiliar por tercero, Hechos sin partida, Partidas por origen, Cuadraturas | backend | CT-7 | P-3 (qué número muestra el Diario) |
 | CT-8c | Pantallas de esos reportes | frontend | CT-8 | — |
@@ -1324,3 +1324,36 @@ Ninguna bloquea el primer paso (CT-0a) ni CT-1 a CT-2; §15 dice qué parte de q
 | P-5 | **sí, solo aviso** | Aviso en el cierre por meses abiertos atrasados (CT-7) y, en CT-10, por el último mes impreso en definitivo del Diario (necesita `impresiones`, que no existe todavía) |
 | P-6 | **sí** | El marco solo cambia en un ejercicio sin partidas, con vigencia por ejercicio (CT-9) |
 | P-7 | **a** | Se rechaza la impresión que pase del rango habilitado (`folios_habilitados_insuficientes`; CT-10) |
+
+## CT-7 programado: decisiones (2026-11-29)
+
+- **Revisar** (`GET /contabilidad/periodos/:ejercicio/:mes/revision`, `periodos.cerrar`) toma el candado de contabilizar,
+  reprocesa **todos** los hechos pendientes de la empresa (`ReprocesarHechos`, hasta 5 pasadas de 2,000) y arma la lista de
+  control con una **huella** (sha256 de hallazgos y cifras). Escribe lo que escribe el reproceso: por eso es `periodos.cerrar`.
+- **Cerrar** (`POST …/cerrar`, `{ huella, motivo? }`): crea los meses del ejercicio desde el del inicio de la contabilidad
+  (antes del inicio no existen), exige los anteriores cerrados (`mes_anterior_abierto`), arma otra vez la revisión y compara la
+  huella (`revision_cambio`). Si algún hallazgo es `pide_motivo`, el motivo es obligatorio (`motivo_de_cierre_requerido`).
+  Guarda `saldos_de_periodo` (Debe y Haber del mes por cuenta, solo las contabilizadas), da el **número de Diario** y deja el
+  período `cerrado` con `{ hallazgos, cifras, huella }` en `revision`. Audita `cerrar` en `contabilidad.periodos`.
+- **Número de Diario** (P-3 b): `partidas.numero_de_diario`, correlativo por ejercicio a continuación de los meses ya
+  cerrados, en orden `fecha`, aperturas primero y `numero`; lo reciben las contabilizadas **y las anuladas** (se quedan en el
+  Diario). El disparador `partida_inmutable` solo deja pasar el cambio de ese número (de nulo a número y de número a nulo, sin
+  tocar nada más). El número interno `numero` no cambia. La ficha de la partida lo muestra (`numeroDeDiario`).
+- **Reabrir** (`POST …/reabrir`, `{ motivo }`, `periodos.reabrir`): solo el **último** período no abierto de la empresa (de
+  cualquier ejercicio; `solo_se_reabre_el_ultimo`), nunca uno `definitivo`; borra sus saldos y los números de Diario y audita
+  `reabrir` con lo que tenía (revisión, saldos, números quitados) y el motivo.
+- **Regenerar** (`POST …/regenerar`, `hechos.reprocesar`): solo un mes abierto que exista; anula (con su auditoría `anular`)
+  las partidas automáticas contabilizadas del mes, devuelve sus hechos a `pendiente` y reprocesa. Las aperturas de los módulos y
+  las manuales no se tocan.
+- **Cuadraturas**: pregunta `contabilidad.saldos_de_auxiliares` con `proposito = 'cuadratura'` al último día del mes; cada
+  línea (rol y llave) se lleva a su cuenta enlazada y se suma por cuenta contra el mayor **acumulado** hasta el mes
+  (Debe − Haber de todo lo contabilizado hasta él). Una diferencia sigue apareciendo mes a mes hasta que se regulariza. Un
+  rol sin cuenta enlazada es un aviso. La puente de activos y los documentos por asignar (V-2) se cuadran por esta misma vía
+  cuando sus módulos respondan (CT-11); los `pendientes` de cada módulo salen como avisos.
+- **Atraso (P-5, solo aviso)**: la revisión avisa de los meses sin cerrar que terminaron hace más de dos meses calendario
+  (sin contar el que se revisa ni el 13). **Falta** el aviso del último mes impreso en definitivo del Diario: necesita la tabla
+  `impresiones` (CT-10).
+- **Fuera de este paso**: el cierre anual (`CerrarEjercicio`, §3.8, y su lista del período 13 con `definitivo_por =
+  'cierre_de_ejercicio'`), la regla P-1 (`partida_sin_respaldo`) y las pantallas (CT-7c). Cerrar el período 13 con
+  `POST …/13/cerrar` ya funciona como un cierre cualquiera, pero no marca el ejercicio definitivo.
+

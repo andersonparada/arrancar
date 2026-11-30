@@ -5,6 +5,7 @@ import { rutasDeEnlaces } from './composicion/enlaces.js';
 import { rutasDeHechos } from './composicion/hechos.js';
 import { rutasDeInicio } from './composicion/inicio.js';
 import { rutasDePartidas } from './composicion/partidas.js';
+import { rutasDePeriodos } from './composicion/periodos.js';
 import { configuracionDeContabilidad } from './configuracion.js';
 // generador: importaciones
 
@@ -63,7 +64,23 @@ export const moduloContabilidad: DefinicionModulo = {
       clave: 'contabilidad.hechos.ver',
       descripcion: 'Ver la bandeja de hechos contables (lo que se contabilizó y lo que falló)',
     },
-    { clave: 'contabilidad.hechos.reprocesar', descripcion: 'Reprocesar los hechos que no se pudieron contabilizar' },
+    {
+      clave: 'contabilidad.hechos.reprocesar',
+      descripcion:
+        'Reprocesar los hechos que no se pudieron contabilizar y regenerar las partidas automáticas de un mes',
+    },
+    {
+      clave: 'contabilidad.periodos.ver',
+      descripcion: 'Ver los períodos contables (abiertos, cerrados y definitivos)',
+    },
+    {
+      clave: 'contabilidad.periodos.cerrar',
+      descripcion: 'Revisar y cerrar los meses de la contabilidad (también el período de cierre del ejercicio)',
+    },
+    {
+      clave: 'contabilidad.periodos.reabrir',
+      descripcion: 'Reabrir el último mes cerrado de la contabilidad, con su motivo',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeContabilidad,
@@ -73,6 +90,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDeEnlaces(),
     rutasDePartidas(),
     rutasDeHechos(),
+    rutasDePeriodos(),
     // generador: rutas
   ]),
 };

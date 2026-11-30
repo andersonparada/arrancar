@@ -181,6 +181,55 @@ describe('partida_inmutable', () => {
   });
 });
 
+describe('número de Diario (P-3 b)', () => {
+  const poner = (id: string, valor: string) =>
+    ejecutar(a.contexto, `update contabilidad.partidas set numero_de_diario = ${valor} where id = '${id}'`);
+  const numeroDe = async (id: string) =>
+    (await ejecutar(a.contexto, `select numero_de_diario from contabilidad.partidas where id = '${id}'`))[0]!
+      .numero_de_diario;
+
+  it('una contabilizada recibe el número de Diario y lo pierde, pero no lo cambia por otro', async () => {
+    const id = await partidaContabilizada(a);
+
+    await poner(id, '7');
+    expect(await numeroDe(id)).toBe(7);
+    expect(await mensajeDe(poner(id, '8'))).toMatch(/no se modifica/);
+    await poner(id, 'null');
+    expect(await numeroDe(id)).toBeNull();
+  });
+
+  it('al ponerlo no se puede cambiar nada más a la vez', async () => {
+    const id = await partidaContabilizada(a);
+
+    const conOtroCambio = `update contabilidad.partidas set numero_de_diario = 3, glosa = 'Otra' where id = '${id}'`;
+
+    expect(await mensajeDe(ejecutar(a.contexto, conOtroCambio))).toMatch(/no se modifica/);
+  });
+
+  it('una anulada también conserva su lugar en el Diario, y un borrador no lo recibe', async () => {
+    const id = await partidaContabilizada(a);
+    await ejecutar(
+      a.contexto,
+      `update contabilidad.partidas set estado = 'anulada', anulada_en = now(),
+       anulada_por = '${a.contexto.usuarioId}', motivo_de_anulacion = 'Error' where id = '${id}'`,
+    );
+    const borrador = await partidaEnBorrador(a, [[a.caja, 1, 0]]);
+
+    await poner(id, '4');
+    expect(await numeroDe(id)).toBe(4);
+    expect(await mensajeDe(poner(borrador, '1'))).toMatch(/partidas_diario_solo_con_numero/);
+  });
+
+  it('el número es único dentro del ejercicio de la empresa', async () => {
+    const primera = await partidaContabilizada(a);
+    const segunda = await partidaContabilizada(a);
+    await poner(primera, '90');
+
+    expect(await mensajeDe(poner(segunda, '90'))).toMatch(/partidas_numero_de_diario_unico/);
+    await poner(primera, 'null');
+  });
+});
+
 describe('partida_solo_se_borra_en_borrador', () => {
   it('se borra el borrador con sus líneas, y la contabilizada o anulada no', async () => {
     const borrador = await partidaEnBorrador(a, [[a.caja, 1, 0]]);

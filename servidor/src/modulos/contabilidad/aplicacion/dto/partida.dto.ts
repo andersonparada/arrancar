@@ -19,6 +19,8 @@ export interface PartidaResumenDto {
   id: string;
   numero: number | null;
   anioDeNumero: number | null;
+  /** El correlativo del Diario por ejercicio, en orden de fecha; nulo hasta que se cierra el mes (P-3 b). */
+  numeroDeDiario: number | null;
   tipo: TipoDePartida;
   estado: EstadoDePartida;
   fecha: string;

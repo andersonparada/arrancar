@@ -1,0 +1,128 @@
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { fechasDeClave, mesesAtrasados, mesesDesdeElInicio } from '../../../dominio/cierre/calendario-de-cierre.js';
+import type { CifraDeCierre, RevisionDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
+import { exigeMotivo } from '../../../dominio/cierre/revision-de-cierre.js';
+import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
+import type { InicioContable } from '../../../dominio/inicio.js';
+import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
+import type { ResultadoDeReproceso } from '../../dto/hecho.dto.js';
+import { LIMITE_DE_REPROCESO } from '../hechos/dependencias-de-hechos.js';
+import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
+import {
+  hallazgoDeHechos,
+  hallazgoDeMesesAtrasados,
+  hallazgoDePartidasSinContabilizar,
+  hallazgoDeRegistrosTardios,
+  hallazgoDelCorteDeProveedores,
+} from './hallazgos-del-mes.js';
+import { huellaDeLaRevision } from './huella-de-la-revision.js';
+import { RevisorDeCuentas } from './revisor-de-cuentas.js';
+
+/** Cuántas veces se reprocesa de una vez antes de revisar: cada pasada resuelve hasta un tope de eventos. */
+const PASADAS_DE_REPROCESO = 5;
+
+/** La revisión armada, con su huella y lo que el reproceso previo hizo. */
+export interface RevisionArmada {
+  revision: RevisionDeCierre;
+  huella: string;
+  exigeMotivo: boolean;
+  reproceso: ResultadoDeReproceso;
+}
+
+const resueltos = (resultado: ResultadoDeReproceso) => resultado.revisados - resultado.conError;
+
+/** Suma dos pasadas; lo que sigue con error es lo que dejó la última. */
+const sumar = (anterior: ResultadoDeReproceso, ultima: ResultadoDeReproceso): ResultadoDeReproceso => ({
+  revisados: anterior.revisados + ultima.revisados,
+  contabilizados: anterior.contabilizados + ultima.contabilizados,
+  sinPartida: anterior.sinPartida + ultima.sinPartida,
+  anterioresAlInicio: anterior.anterioresAlInicio + ultima.anterioresAlInicio,
+  conError: ultima.conError,
+});
+
+const cifra = (clave: string, etiqueta: string, valor: string | number): CifraDeCierre => ({
+  clave,
+  etiqueta,
+  valor: String(valor),
+});
+
+/**
+ * Arma la lista de control de un mes (§3.7): primero reprocesa los hechos (ningún período se cierra sin haber
+ * procesado lo que llegó mientras Contabilidad estaba apagada) y luego revisa el mes. Escribe solo lo que el reproceso
+ * escribe: corre dentro de la transacción de quien revisa o cierra, con el candado de contabilizar ya tomado.
+ */
+export class ArmadorDeRevision {
+  private readonly cuentas: RevisorDeCuentas;
+
+  constructor(private readonly dependencias: DependenciasDeCierre) {
+    this.cuentas = new RevisorDeCuentas(dependencias);
+  }
+
+  /** @throws ContabilidadSinIniciar si la empresa aún no tiene fecha de inicio. */
+  async armar(operador: Operador, clave: ClaveDePeriodo): Promise<RevisionArmada> {
+    const inicio = await this.dependencias.inicios.obtener('compartido');
+    if (!inicio) throw new ContabilidadSinIniciar();
+    const reproceso = await this.reprocesar(operador);
+    const revision: RevisionDeCierre = {
+      periodo: clave,
+      hallazgos: [
+        ...(await this.delMes(clave)),
+        ...(await this.cuentas.revisar(operador, clave)),
+        ...(await this.delCalendario(operador, { clave, inicio })),
+      ],
+      cifras: await this.cifras(clave),
+    };
+    return { revision, huella: huellaDeLaRevision(revision), exigeMotivo: exigeMotivo(revision.hallazgos), reproceso };
+  }
+
+  private async reprocesar(operador: Operador): Promise<ResultadoDeReproceso> {
+    const { reprocesador } = this.dependencias;
+    let ultima = await reprocesador.ejecutar(operador);
+    let total = ultima;
+    for (let pasada = 1; pasada < PASADAS_DE_REPROCESO && resueltos(ultima) >= LIMITE_DE_REPROCESO; pasada += 1) {
+      ultima = await reprocesador.ejecutar(operador);
+      total = sumar(total, ultima);
+    }
+    return total;
+  }
+
+  private async delMes(clave: ClaveDePeriodo) {
+    const { consultas, nombresDeEventos } = this.dependencias;
+    const fechas = fechasDeClave(clave);
+    return [
+      ...hallazgoDeHechos({
+        sinResolver: await consultas.hechosSinResolver(fechas),
+        sinHecho: await consultas.eventosSinHecho(nombresDeEventos),
+      }),
+      ...hallazgoDePartidasSinContabilizar(await consultas.partidasSinContabilizar(fechas)),
+      ...hallazgoDeRegistrosTardios(await consultas.registrosTardios(clave)),
+    ];
+  }
+
+  /** Meses abiertos atrasados (P-5, solo aviso) y el recordatorio del corte de proveedores. */
+  private async delCalendario(operador: Operador, datos: { clave: ClaveDePeriodo; inicio: InicioContable }) {
+    const { periodos, reloj } = this.dependencias;
+    const { clave, inicio } = datos;
+    const noAbiertos = new Set(
+      (await periodos.listar())
+        .filter(({ estado }) => estado !== 'abierto')
+        .map(({ ejercicio, mes }) => `${ejercicio}-${mes}`),
+    );
+    const hoy = await reloj.hoy(operador);
+    const sinCerrar = mesesDesdeElInicio({ fechaDeInicio: inicio.fecha, hoy }).filter(
+      (mes) =>
+        !noAbiertos.has(`${mes.ejercicio}-${mes.mes}`) && !(mes.ejercicio === clave.ejercicio && mes.mes === clave.mes),
+    );
+    return [...hallazgoDeMesesAtrasados(mesesAtrasados(sinCerrar, hoy)), ...hallazgoDelCorteDeProveedores(clave)];
+  }
+
+  private async cifras(clave: ClaveDePeriodo): Promise<CifraDeCierre[]> {
+    const resumen = await this.dependencias.consultas.resumenDelMes(clave);
+    return [
+      cifra('partidas_contabilizadas', 'Partidas contabilizadas del mes', resumen.partidas),
+      cifra('total_debe', 'Total del Debe del mes', deCentavos(resumen.debeCentavos)),
+      cifra('total_haber', 'Total del Haber del mes', deCentavos(resumen.haberCentavos)),
+    ];
+  }
+}
