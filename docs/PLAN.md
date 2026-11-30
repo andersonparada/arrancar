@@ -4887,3 +4887,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y un corte anterior al primer mes cerrado da 422 (`reporte_corte_anterior_al_primer_cierre`); el ISO queda en `null` si diciembre es anterior al primer cierre.
   Segunda corrección de la revisión: la depreciación fiscal del año del cuadro es el total deducible (V-4) y la cuota de los ociosos va aparte como «de la cual»; los bienes de control salen con valor en libros 0 en bodega, existencias y revisión; y el mes de la carga inicial vale como corte (y para el ISO del primer año) cuando es el anterior al primer cierre.
   Tercera corrección: «En bodega o sin asignar» y el hallazgo `bodega_antigua` cuentan desde que el bien quedó disponible (la fila de alta usa `greatest(fecha, inicio de uso)`), no desde la adquisición.
+- **2026-11-24 — AF-10c y AFI-7c (cliente de Activos fijos):** sección Reportes del menú con nueve reportes de una sola página
+  genérica (`ReporteDeActivos.vue`, armada por definiciones en `composables/reportes/definiciones.ts`; cada reporte convierte su
+  respuesta en tablas con `armado-de-*.ts`, puro y con pruebas) y la **responsiva por responsable** con hoja imprimible por persona
+  (`ResponsivaPorResponsable.vue`, una hoja por página al imprimir, con firmas de quien entrega y quien recibe). Filtros: cortes y
+  meses solo de meses cerrados, clases y localidades por nombre; cada pantalla imprime (encabezado con empresa y filtros) y exporta
+  a Excel con el mismo filtro. Sin dependencias nuevas. Pendiente: etiquetas y actas (otros pasos).
