@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { opcionesDeClientes, opcionesDeCuentas } from './usar-datos-del-cobro';
 
 describe('opciones de la pantalla Cobrar', () => {
@@ -22,5 +22,24 @@ describe('opciones de la pantalla Cobrar', () => {
     ]);
     expect(opciones.map(({ valor }) => valor)).toEqual([null, 'a']);
     expect(opciones[1]!.texto).toBe('Monetaria · Banrural');
+  });
+});
+
+describe('usarCuentaDelCliente', () => {
+  it('si falla traer las facturas guarda el fallo y reintentar lo limpia', async () => {
+    const { ref, nextTick } = await import('vue');
+    const { apiCobros } = await import('../../servicios/cobros.api');
+    const { usarCuentaDelCliente } = await import('./usar-datos-del-cobro');
+    const { createPinia, setActivePinia } = await import('pinia');
+    setActivePinia(createPinia());
+    const cargos = vi.spyOn(apiCobros, 'cargosDelCliente').mockRejectedValueOnce(new Error('Sin red'));
+    vi.spyOn(apiCobros, 'retencionesDelCliente').mockResolvedValue([]);
+    const cuenta = usarCuentaDelCliente(ref<string | null>('c1'));
+    await vi.waitFor(() => expect(cuenta.cargando.value).toBe(false));
+    await nextTick();
+    expect(cuenta.fallo.value).toBe('Sin red');
+    cargos.mockResolvedValueOnce([]);
+    await cuenta.reintentar();
+    expect(cuenta.fallo.value).toBeNull();
   });
 });

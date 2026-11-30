@@ -81,31 +81,40 @@ async function traerLaCuenta(clienteId: string) {
   return { cargos, retenciones };
 }
 
+/** Lo que se sabe de la cuenta del cliente elegido; `fallo` dice por qué no se pudo traer. */
+function estadoDeLaCuenta() {
+  return {
+    cargos: ref<CargoParaCobrar[]>([]),
+    retenciones: ref<RetencionPorDescontar[]>([]),
+    cargando: ref(false),
+    fallo: ref<string | null>(null),
+  };
+}
+
 /** Las facturas con saldo y las retenciones por descontar del cliente elegido; solo vale la respuesta del último cliente. */
 export function usarCuentaDelCliente(clienteId: Ref<string | null>) {
-  const avisos = usarAvisos();
-  const cargos = ref<CargoParaCobrar[]>([]);
-  const retenciones = ref<RetencionPorDescontar[]>([]);
-  const cargando = ref(false);
+  const estado = estadoDeLaCuenta();
   let ultimo = 0;
 
   async function cargar(id: string | null): Promise<void> {
     const peticion = ++ultimo;
-    cargos.value = [];
-    retenciones.value = [];
-    cargando.value = id !== null;
+    estado.cargos.value = [];
+    estado.retenciones.value = [];
+    estado.fallo.value = null;
+    estado.cargando.value = id !== null;
     if (!id) return;
     try {
       const cuenta = await traerLaCuenta(id);
       if (peticion !== ultimo) return;
-      cargos.value = cuenta.cargos;
-      retenciones.value = cuenta.retenciones;
+      estado.cargos.value = cuenta.cargos;
+      estado.retenciones.value = cuenta.retenciones;
     } catch (error) {
-      if (peticion === ultimo) avisos.error(mensajeDe(error, 'No se pudo traer lo que debe el cliente.'));
+      if (peticion !== ultimo) return;
+      estado.fallo.value = mensajeDe(error, 'No se pudo traer lo que debe el cliente.');
     }
-    if (peticion === ultimo) cargando.value = false;
+    estado.cargando.value = false;
   }
 
   watch(clienteId, cargar, { immediate: true });
-  return { cargos, retenciones, cargando };
+  return { ...estado, reintentar: () => cargar(clienteId.value) };
 }

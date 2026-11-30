@@ -17,6 +17,7 @@ interface Elegibles {
   clientes: Ref<ClienteParaCobrar[]>;
   cuentas: Ref<CuentaParaDepositar[]>;
   cargos: Ref<CargoParaCobrar[]>;
+  fallo: Ref<string | null>;
   resumen: ComputedRef<ResumenDelCobro>;
 }
 
@@ -37,7 +38,7 @@ export function usarRegistroDeCobro(edicion: EdicionDeCobro, elegibles: Elegible
   const resultado = ref<CobroConDetalle | null>(null);
 
   async function registrar(): Promise<boolean> {
-    errores.value = erroresDelCobro(edicion, elegibles.cargos.value);
+    errores.value = erroresDelCobro(edicion, elegibles.cargos.value, elegibles.fallo.value !== null);
     if (Object.keys(errores.value).length > 0) return false;
     const aceptado = await avisos.confirmar({
       titulo: 'Confirmar el cobro',

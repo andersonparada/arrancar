@@ -58,9 +58,11 @@ const mensajesDeError = computed(() => Object.values(errores.value));
             v-model="edicion.aplicado"
             :cargos="cuenta.cargos.value"
             :cargando="cuenta.cargando.value"
+            :fallo="cuenta.fallo.value"
             :errores="errores"
             :puede-repartir="cuenta.cargos.value.length > 0"
             @repartir="cobro.repartir"
+            @reintentar="cuenta.reintentar"
           />
         </TarjetaBase>
         <TarjetaBase>

@@ -73,6 +73,7 @@ export function usarNuevoCobro(clienteInicial: string | null) {
     clientes: datos.clientes.clientes,
     cuentas: datos.cuentas.cuentas,
     cargos,
+    fallo: cuenta.fallo,
     resumen,
   });
   return {

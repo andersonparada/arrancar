@@ -55,6 +55,12 @@ describe('errores del cobro', () => {
     expect(erroresDelCobro(edicion({ aplicado: { '1': 'abc' }, monto: '5' }), cargos)).toHaveProperty(['cargo-1']);
   });
 
+  it('si falló traer las facturas del cliente no deja registrar el cobro como anticipo', () => {
+    const errores = erroresDelCobro(edicion({ monto: '1000', naturaleza: 'bien' }), [], true);
+    expect(Object.keys(errores)).toEqual(['cargos']);
+    expect(errores.cargos).toMatch(/Reintentar/);
+  });
+
   it('sin facturas ni monto dice qué falta', () => {
     expect(erroresDelCobro(edicion(), cargos).aplicaciones).toMatch(/cuánto cobra/);
   });

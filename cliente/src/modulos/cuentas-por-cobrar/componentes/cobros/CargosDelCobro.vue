@@ -11,11 +11,12 @@ import FilaDeCargoDeCobro from './FilaDeCargoDeCobro.vue';
 defineProps<{
   cargos: CargoParaCobrar[];
   cargando: boolean;
+  fallo: string | null;
   errores: Record<string, string>;
   puedeRepartir: boolean;
 }>();
 const aplicado = defineModel<Record<string, string>>({ required: true });
-defineEmits<{ repartir: [] }>();
+defineEmits<{ repartir: []; reintentar: [] }>();
 const actualizar = (id: string, monto: string): void => {
   aplicado.value = { ...aplicado.value, [id]: monto };
 };
@@ -30,6 +31,14 @@ const actualizar = (id: string, monto: string): void => {
       </BotonBase>
     </div>
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Buscando lo que debe el cliente…</p>
+    <div
+      v-else-if="fallo"
+      class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300"
+      role="alert"
+    >
+      <span>No se pudo traer lo que debe el cliente: {{ fallo }}</span>
+      <BotonBase variante="secundario" pequeno @click="$emit('reintentar')">Reintentar</BotonBase>
+    </div>
     <p
       v-else-if="cargos.length === 0"
       class="rounded-lg bg-tierra-100 p-3 text-sm text-tierra-700 dark:bg-tierra-800 dark:text-tierra-200"

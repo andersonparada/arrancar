@@ -63,14 +63,24 @@ function erroresDelAnticipo(edicion: EdicionDeCobro): Errores {
   return {};
 }
 
+const MENSAJE_DE_CUENTA_FALLIDA =
+  'No se pudo traer lo que debe el cliente. Pulse «Reintentar» antes de registrar el cobro.';
+
 /** Lo que no hace falta mandar al servidor para saber que está mal. */
-export function erroresDelCobro(edicion: EdicionDeCobro, cargos: CargoParaCobrar[]): Errores {
+export function erroresDelCobro(edicion: EdicionDeCobro, cargos: CargoParaCobrar[], fallaLaCuenta = false): Errores {
+  if (fallaLaCuenta && edicion.clienteId) return { cargos: MENSAJE_DE_CUENTA_FALLIDA };
   const errores: Errores = {
     ...erroresDeLoBasico(edicion),
     ...erroresDelMedio(edicion),
     ...erroresDeLasFacturas(edicion, cargos),
     ...erroresDelAnticipo(edicion),
   };
+  return { ...errores, ...erroresDelDinero(edicion) };
+}
+
+/** Lo recibido contra lo aplicado: que haya con qué cobrar y que no se cobre de más. */
+function erroresDelDinero(edicion: EdicionDeCobro): Errores {
+  const errores: Errores = {};
   const resumen = resumenDelCobro(edicion);
   const conRetenciones = edicion.retencionesElegidas.length + edicion.retencionesNuevas.length > 0;
   if (edicion.forma === 'solo_retenciones' && !conRetenciones) {
