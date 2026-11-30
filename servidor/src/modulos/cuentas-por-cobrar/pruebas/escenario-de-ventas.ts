@@ -152,6 +152,7 @@ export class EscenarioDeVentasEnMemoria {
       motivoDeRetrofecha: null,
       autorizacionDeDescuentoId: null,
       autorizacionDeRetrofechaId: null,
+      autorizacionDeCobroDirectoId: null,
       ...cambios,
     };
   }

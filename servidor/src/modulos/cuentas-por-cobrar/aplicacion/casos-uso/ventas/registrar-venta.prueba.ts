@@ -174,6 +174,7 @@ describe('RegistrarVenta: quién y dónde', () => {
     e.darPermisos(`${P}.ventas.vender-sin-turno`);
     await expect(registrar({ cajaId })).rejects.toThrow(CajaDirectaConCajaEncendida);
     e.paraVender.funcionesDeLaEmpresa = { caja: false, credito: true, cartera: true, controlDeExistencias: false };
+    e.paraVender.topeDirecto = 100_000;
     const venta = await registrar({ cajaId });
 
     expect(venta.turnoId).toBeNull();

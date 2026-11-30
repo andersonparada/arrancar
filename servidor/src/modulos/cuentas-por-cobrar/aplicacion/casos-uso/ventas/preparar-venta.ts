@@ -16,17 +16,24 @@ import { motivoDeControl } from '../../../dominio/motivo-y-fecha-de-venta.js';
 import { revisarPagos, type PagoCalculado } from '../../../dominio/pagos-de-venta.js';
 import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
+import type { ResolutorDeCobroDirecto } from './resolutor-de-cobro-directo.js';
 import type { ResolutorDeDescuento } from './resolutor-de-descuento.js';
 import type { ResolutorDeFecha } from './resolutor-de-fecha.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
 
+/** Los resolutores que deciden lo que una venta necesita más allá de sus líneas. */
+export interface ResolutoresDeVenta {
+  descuentos: ResolutorDeDescuento;
+  fechas: ResolutorDeFecha;
+  cobrosDirectos: ResolutorDeCobroDirecto;
+}
+
 /** Revisa y calcula una venta de contado de control: todo menos el número, que se toma al final (§25.4). */
 export class PrepararVenta {
   constructor(
     private readonly dependencias: DependenciasDeVentas,
-    private readonly descuentos: ResolutorDeDescuento,
-    private readonly fechas: ResolutorDeFecha,
+    private readonly resolutores: ResolutoresDeVenta,
   ) {}
 
   async preparar(entrada: EntradaDeVenta): Promise<VentaPreparada> {
@@ -41,10 +48,15 @@ export class PrepararVenta {
       { motivo: solicitud.motivoDeControl, texto: solicitud.motivoDeControlTexto },
       { inscrita },
     );
-    const { fecha, retrofecha } = await this.fechas.resolver(entrada);
-    const descuentoAutorizado = await this.descuentos.resolver({ entrada, calculo });
+    const { fecha, retrofecha } = await this.resolutores.fechas.resolver(entrada);
+    const descuentoAutorizado = await this.resolutores.descuentos.resolver({ entrada, calculo });
     const cliente = await this.clienteDe(solicitud.clienteId);
-    return { caja, turnoId, forma, calculo, pagos, fecha, retrofecha, motivo, inscrita, cliente, descuentoAutorizado };
+    const cobroDirecto = await this.resolutores.cobrosDirectos.resolver({ entrada, calculo });
+    return {
+      ...{ caja, turnoId, forma, calculo, pagos, fecha, retrofecha, motivo, inscrita, cliente },
+      descuentoAutorizado,
+      cobroDirecto,
+    };
   }
 
   /** Con la caja encendida se vende con turno; la directa solo se usa con la caja apagada (§24.3). */

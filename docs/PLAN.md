@@ -6521,4 +6521,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   total; `articulo`, `platillo` y combos con descarga (VCJ-4i); anular de un turno cerrado o de un día anterior (falta el movimiento de
   devolución, VCJ-5; hoy responde `anulacion_de_turno_cerrado_no_disponible` tras comprobar el permiso); crédito, mixto y pedidos
   (VCJ-8); `fel_externa` y `consolidar_al_cierre` como motivos; `exigirFuncion` en lugar de la lectura simple de las funciones (VYC-F);
-  la prueba de dos transacciones cruzadas con los recibos (CXC-3); y la pantalla (VCJ-4c).
+  la prueba de dos transacciones cruzadas con los recibos (CXC-3); y la pantalla (VCJ-4c). **Caja directa (§24.8-E):** con Bancos contratado solo admite efectivo (`cobro_directo_no_disponible`); sobre `cobros.tope_directo` (0 por omisión) pide la autorización `cobro_directo_sobre_tope` de una segunda persona; y toda venta directa deja auditoría con monto, medios, cliente y quién autorizó. Faltan el reporte «Cobrado sin caja ni banco» y el cobro `directo` en sí (CXC-3).

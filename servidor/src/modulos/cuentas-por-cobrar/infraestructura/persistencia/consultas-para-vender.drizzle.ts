@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { cuentaModulos } from '../../../core/cuentas/infraestructura/persistencia/cuentas.tablas.js';
+import { configuracion } from '../../../core/configuracion/contexto.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
@@ -39,11 +40,24 @@ export class ConsultasParaVenderDrizzle implements ConsultasParaVender {
     return fila ?? null;
   }
 
-  async inventariosContratados(cuentaId: string): Promise<boolean> {
+  inventariosContratados(cuentaId: string): Promise<boolean> {
+    return this.moduloContratado(cuentaId, 'inventarios');
+  }
+
+  bancosContratados(cuentaId: string): Promise<boolean> {
+    return this.moduloContratado(cuentaId, 'bancos');
+  }
+
+  async topeDeCobroDirectoEnCentavos(destino: { cuentaId: string; empresaId: string }): Promise<number> {
+    const tope = await configuracion.lector.obtener('cuentas-por-cobrar.cobros.tope_directo', destino);
+    return Math.round(Number(tope) * 100);
+  }
+
+  private async moduloContratado(cuentaId: string, clave: string): Promise<boolean> {
     const [fila] = await transaccionEnCurso()
       .select({ clave: cuentaModulos.moduloClave })
       .from(cuentaModulos)
-      .where(and(eq(cuentaModulos.cuentaId, cuentaId), eq(cuentaModulos.moduloClave, 'inventarios')));
+      .where(and(eq(cuentaModulos.cuentaId, cuentaId), eq(cuentaModulos.moduloClave, clave)));
     return fila !== undefined;
   }
 

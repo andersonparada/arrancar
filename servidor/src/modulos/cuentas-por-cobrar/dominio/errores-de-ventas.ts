@@ -70,6 +70,11 @@ export class FuncionApagada extends ReglaDeNegocioInfringida {
   readonly codigo: string = 'funcion_apagada';
 }
 
+/** Con Bancos activo, la caja directa solo admite efectivo (§24.8-E): lo demás debe entrar por un depósito o por Bancos. */
+export class CobroDirectoNoDisponible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cobro_directo_no_disponible';
+}
+
 /** Con la caja encendida, la caja directa solo recibe ventas a crédito sin pago (§24.3). */
 export class CajaDirectaConCajaEncendida extends FuncionApagada {
   override readonly codigo: string = 'caja_directa_con_caja_encendida';

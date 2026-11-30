@@ -43,7 +43,7 @@ export function hashDelContenido(solicitud: SolicitudDeVenta): string {
 }
 
 /** Las acciones de una venta que autoriza una segunda persona. */
-export type AccionDeVenta = 'descuento' | 'retrofechar_a_anio_cerrado' | 'anular_venta';
+export type AccionDeVenta = 'descuento' | 'retrofechar_a_anio_cerrado' | 'anular_venta' | 'cobro_directo_sobre_tope';
 
 /** A qué se liga la autorización: la acción, la caja y la venta (la clave al registrar, el id al anular) y el monto. */
 export interface OperacionDeVenta {
@@ -51,7 +51,7 @@ export interface OperacionDeVenta {
   cajaId: string;
   /** `claveDeIdempotencia` al registrar; `ventaId` al anular. */
   referencia: string;
-  /** El descuento en centavos (`descuento`) o el total de la venta en centavos (`anular_venta`); nulo en la retrofecha. */
+  /** El descuento en centavos (`descuento`) o el total de la venta en centavos (`anular_venta`, `cobro_directo_sobre_tope`); nulo en la retrofecha. */
   montoEnCentavos: number | null;
 }
 

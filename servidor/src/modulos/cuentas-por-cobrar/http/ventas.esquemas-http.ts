@@ -48,6 +48,7 @@ export const esquemaRegistrarVenta = z.object({
   motivoDeRetrofecha: textoOpcional(200),
   autorizacionDeDescuentoId: idOpcional(),
   autorizacionDeRetrofechaId: idOpcional(),
+  autorizacionDeCobroDirectoId: idOpcional(),
 });
 
 export const esquemaAnularVenta = z.object({

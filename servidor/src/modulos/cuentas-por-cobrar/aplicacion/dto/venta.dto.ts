@@ -21,6 +21,8 @@ export interface SolicitudDeVenta {
   autorizacionDeDescuentoId: string | null;
   /** La autorización de una segunda persona para retrofechar a un año anterior (`retrofechar_a_anio_cerrado`). */
   autorizacionDeRetrofechaId: string | null;
+  /** La autorización de una segunda persona para una venta de la caja directa sobre el tope (`cobro_directo_sobre_tope`). */
+  autorizacionDeCobroDirectoId: string | null;
 }
 
 /** Lo que se recibe para anular una venta. */

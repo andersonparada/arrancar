@@ -15,6 +15,7 @@ import { ElegirNumeracion } from './elegir-numeracion.js';
 import { hashDelContenido } from './hashes-de-venta.js';
 import { PrepararVenta } from './preparar-venta.js';
 import { auditarLoExcepcional, eventoDeVentaRegistrada, type VentaGuardada } from './rastro-de-venta.js';
+import { ResolutorDeCobroDirecto } from './resolutor-de-cobro-directo.js';
 import { ResolutorDeDescuento } from './resolutor-de-descuento.js';
 import { ResolutorDeFecha } from './resolutor-de-fecha.js';
 import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
@@ -28,11 +29,11 @@ export class RegistrarVenta {
 
   constructor(private readonly dependencias: DependenciasDeVentas) {
     const autorizaciones = new AutorizacionesDeVenta(dependencias.autorizaciones);
-    this.preparador = new PrepararVenta(
-      dependencias,
-      new ResolutorDeDescuento(autorizaciones),
-      new ResolutorDeFecha(dependencias, autorizaciones),
-    );
+    this.preparador = new PrepararVenta(dependencias, {
+      descuentos: new ResolutorDeDescuento(autorizaciones),
+      fechas: new ResolutorDeFecha(dependencias, autorizaciones),
+      cobrosDirectos: new ResolutorDeCobroDirecto(dependencias, autorizaciones),
+    });
     this.numeraciones = new ElegirNumeracion(dependencias.numeraciones);
   }
 

@@ -132,6 +132,9 @@ export class ParaVenderEnMemoria implements ConsultasParaVender {
     controlDeExistencias: false,
   };
   inventarios = false;
+  bancos = false;
+  /** El tope de cobro directo en centavos; 0 es el predeterminado. */
+  topeDirecto = 0;
   turno: string | null = crypto.randomUUID();
   inscrita = false;
   readonly catalogo = new Map<string, ProductoParaVender>();
@@ -144,6 +147,14 @@ export class ParaVenderEnMemoria implements ConsultasParaVender {
 
   async inventariosContratados(): Promise<boolean> {
     return this.inventarios;
+  }
+
+  async bancosContratados(): Promise<boolean> {
+    return this.bancos;
+  }
+
+  async topeDeCobroDirectoEnCentavos(): Promise<number> {
+    return this.topeDirecto;
   }
 
   async turnoAbierto(): Promise<string | null> {

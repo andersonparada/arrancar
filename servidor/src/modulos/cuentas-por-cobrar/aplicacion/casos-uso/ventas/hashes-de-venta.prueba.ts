@@ -15,6 +15,7 @@ const solicitud = (cambios: Partial<SolicitudDeVenta> = {}): SolicitudDeVenta =>
   motivoDeRetrofecha: null,
   autorizacionDeDescuentoId: null,
   autorizacionDeRetrofechaId: null,
+  autorizacionDeCobroDirectoId: null,
   ...cambios,
 });
 

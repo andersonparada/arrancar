@@ -115,6 +115,7 @@ export async function prepararVentas(entorno: EntornoApi, nombre: string): Promi
     `${P}.ventas.descontar`,
     `${P}.ventas.retrofechar`,
     `${P}.ventas.anular-turno-cerrado`,
+    `${P}.cobros.directo`,
   ]);
   const asignador = await nuevo('Asigna', [`${P}.cajas.asignar`]);
   const cajaId = (
