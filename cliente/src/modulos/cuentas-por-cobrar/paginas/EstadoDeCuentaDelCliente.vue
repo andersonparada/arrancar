@@ -4,7 +4,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import ListaDeDocumentosPorCobrar from '../componentes/ListaDeDocumentosPorCobrar.vue';
-import { AVISO_DE_TOTALES_PARCIALES, detallesDeTotales, totalesSiEstaCompleto } from '../composables/estado-de-cuenta';
+import { AVISO_DE_TOTALES_PARCIALES, detallesDeTotales, totalesDelResultado } from '../composables/estado-de-cuenta';
 import { cantidadDeFiltros } from '../composables/filtros-de-documentos';
 import { usarContrasenaDelCliente } from '../composables/usar-contrasena-del-cliente';
 import { usarListaDeDocumentos } from '../composables/usar-lista-de-documentos';
@@ -19,7 +19,13 @@ const lista = usarListaDeDocumentos(() => props.clienteId, MAXIMO_POR_PAGINA);
 const contrasena = usarContrasenaDelCliente(lista.documentos, lista.recargar);
 const sinFiltros = computed(() => cantidadDeFiltros(lista.filtros) === 0);
 const totales = computed(() =>
-  sinFiltros.value ? totalesSiEstaCompleto(lista.documentos.value, lista.total.value) : null,
+  totalesDelResultado({
+    cargando: lista.cargando.value,
+    fallo: lista.fallo.value,
+    resultadoSinFiltros: lista.resultadoSinFiltros.value,
+    documentos: lista.documentos.value,
+    total: lista.total.value,
+  }),
 );
 const cliente = computed(() => lista.documentos.value[0]?.clienteNombre ?? '');
 const volver = {
@@ -40,7 +46,10 @@ const volver = {
       <p v-else-if="!sinFiltros" class="text-sm text-tierra-600 dark:text-tierra-300">
         Los totales se muestran con los filtros habituales (vigentes con saldo).
       </p>
-      <p v-else-if="lista.documentos.value.length > 0" class="text-sm text-trigo-700 dark:text-trigo-300">
+      <p
+        v-else-if="sinFiltros && !lista.cargando.value && !lista.fallo.value && lista.documentos.value.length > 0"
+        class="text-sm text-trigo-700 dark:text-trigo-300"
+      >
         {{ AVISO_DE_TOTALES_PARCIALES }}
       </p>
     </div>

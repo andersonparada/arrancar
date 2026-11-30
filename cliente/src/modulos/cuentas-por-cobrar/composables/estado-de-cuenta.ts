@@ -41,6 +41,22 @@ export function totalesSiEstaCompleto(
   return documentos.length >= total ? totalesDelEstadoDeCuenta(documentos) : null;
 }
 
+/** Estado de la lista que decide si los totales se pueden mostrar. */
+export interface ResultadoParaTotales {
+  cargando: boolean;
+  fallo: boolean;
+  /** Si los documentos que hay se pidieron sin filtros. */
+  resultadoSinFiltros: boolean;
+  documentos: readonly DocumentoPorCobrar[];
+  total: number;
+}
+
+/** Totales solo si la lista terminó de cargar sin fallar, con documentos pedidos sin filtros y completos. */
+export function totalesDelResultado(r: ResultadoParaTotales): TotalesDelEstadoDeCuenta | null {
+  if (r.cargando || r.fallo || !r.resultadoSinFiltros) return null;
+  return totalesSiEstaCompleto(r.documentos, r.total);
+}
+
 export function detallesDeTotales(totales: TotalesDelEstadoDeCuenta): DetalleDeRegistro[] {
   return [
     { etiqueta: 'Por cobrar', valor: formatearMonto(totales.porCobrar) },
