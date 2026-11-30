@@ -10,6 +10,8 @@ export interface NotaParaLigar {
   /** El correlativo de la nota; nulo si Bancos no le dio uno. */
   numero: number | null;
   beneficiario: string | null;
+  /** Quien registró la nota en Bancos (`creado_por`). */
+  creadoPor: string | null;
   /** Es una nota de débito suelta, vigente y marcada para Cuentas por pagar. */
   ligable: boolean;
 }

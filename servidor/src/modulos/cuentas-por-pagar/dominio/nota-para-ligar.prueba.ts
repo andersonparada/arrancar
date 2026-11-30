@@ -16,6 +16,7 @@ const nota = (cambios: Partial<NotaParaLigar> = {}): NotaParaLigar => ({
   montoCentavos: 100_000,
   numero: 7,
   beneficiario: null,
+  creadoPor: null,
   ligable: true,
   ...cambios,
 });

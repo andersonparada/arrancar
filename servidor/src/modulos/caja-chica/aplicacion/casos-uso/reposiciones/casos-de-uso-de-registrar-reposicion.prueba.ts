@@ -221,6 +221,25 @@ describe('RegistrarReposicion: la separación de funciones', () => {
     expect(m.reposiciones.filas.size).toBe(0);
   });
 
+  it('con «avisar» y la aprobación de Bancos, el custodio no repone su fondo y no se ordena nada', async () => {
+    m.bancos.pideAprobacion = true;
+    const gasto = await sembrarComprobante(m);
+
+    await expect(reponer(enCheque([gasto.id]))).rejects.toMatchObject({ codigo: 'separacion_de_funciones' });
+
+    expect(m.bancos.cheques).toHaveLength(0);
+    expect(m.reposiciones.filas.size).toBe(0);
+  });
+
+  it('con la aprobación de Bancos, otra persona repone sin problema', async () => {
+    m.bancos.pideAprobacion = true;
+    const gasto = await sembrarComprobante(m);
+
+    const dto = await reponer(enCheque([gasto.id]), operadorDePrueba());
+
+    expect(dto.laHizoElCustodio).toBe(false);
+  });
+
   it('otra persona repone sin aviso aunque esté en «bloquear»', async () => {
     m.control.separacion = 'bloquear';
     const gasto = await sembrarComprobante(m);

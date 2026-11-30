@@ -53,9 +53,26 @@ export interface MovimientoCreado {
   avisos: AvisoDeBancos[];
 }
 
+/** Lo que Bancos necesita para decir si el pago pide aprobación. */
+export interface PagoPorEvaluar {
+  tipo: 'cheque' | 'nota_de_debito';
+  cuentaBancariaId?: string;
+  beneficiario: string;
+  montoCentavos: number;
+  fecha: string;
+  excluirMovimientoId?: string;
+}
+
+export interface DecisionDeAprobacionEnBancos {
+  aplica: boolean;
+  aprobadores: 0 | 1 | 2;
+}
+
 /** Las órdenes a Bancos (por el mediador): este módulo no lo importa. */
 export interface PagosEnBancos {
   medios(operador: Operador, fecha: string): Promise<MediosDePago>;
+  /** Si el pago pasaría por la aprobación de Bancos y de cuántas personas (no crea nada). */
+  evaluarAprobacion(operador: Operador, pago: PagoPorEvaluar): Promise<DecisionDeAprobacionEnBancos>;
   emitirCheque(operador: Operador, cheque: ChequeAEmitir): Promise<MovimientoCreado>;
   registrarNotaDeDebito(operador: Operador, nota: NotaDeDebitoARegistrar): Promise<MovimientoCreado>;
   /** El depósito de lo que sobró de un retiro, con el retiro como origen. */

@@ -6552,3 +6552,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   folios (CT-10).
 
 - **2026-11-30 · Parcelas, avisos que faltaron según la QA.** E1: la ficha de la parcela avisa (sin bloquear) si las porciones ligadas a un inmueble, sumadas entre todas las parcelas que el operador ve, pasan su superficie registral, y si las porciones de la parcela no suman su superficie total (no se compara sin medición ni con alguna porción sin escribir). E2: aviso de «madre con subparcelas activas y uso vigente». Todo en `dominio/avisos-de-porciones.ts`, armado en `fichaDeParcela`. E3: el reporte «Superficie por localidad y uso» trae `notas` (también en el Excel y en la pantalla) con las madres medidas cuyas subparcelas hoja no tienen medición, y el calendario de rentas deja fuera las cuotas de contratos anulados (`sinContratosAnulados`). Pruebas de la QA sin `.fails` (`parcelas-avisos-de-ficha`) y una por cada error. Sin migraciones.
+
+- **2026-11-30 — AB-4 (Bancos, Cuentas por pagar y Caja chica, servidor): quien autorizó no paga.** Orden nueva
+  `bancos.evaluar_aprobacion` (`EvaluarAprobacion`, sin migración): responde `{ aplica, aprobadores }` con el mismo
+  `PuertaDeAprobacion` de la pantalla (el concepto de una orden siempre pide aprobación) y no crea nada. Cuentas por pagar:
+  `RevisorDeAutorizador` en `RegistrarPago` (cheque y nota de débito) y en `LigarNotaDeDebito`; solo pregunta a Bancos si quien
+  paga autorizó algún cargo; rechazo `AutorizadorNoPaga` (403, `autorizador_no_paga`) con la regla igual para uno y dos
+  aprobadores. En la nota ligada la regla corre solo si quien paga registró la nota (`NotaParaLigar.creadoPor`; si otra persona
+  la registró ya hay dos personas) y la evalúa con el monto y la fecha de la nota, sin sumarla a sí misma
+  (`excluirMovimientoId`). Caja chica: `separacionDeLaReposicion` vuelve «bloquear» la separación de funciones del custodio
+  cuando Bancos dice que la reposición pide aprobación (mismo error `SeparacionDeFunciones`). Interpretaciones: la orden recibe
+  `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
+  (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
+  TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.

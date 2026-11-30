@@ -40,6 +40,7 @@ const columnas = {
   monto: movimientos.monto,
   numero: movimientos.numero,
   beneficiario: movimientos.beneficiario,
+  creadoPor: movimientos.creadoPor,
   ligable: esLigable,
 };
 
@@ -50,6 +51,7 @@ type FilaDeNota = {
   monto: string;
   numero: number | null;
   beneficiario: string | null;
+  creadoPor: string | null;
   ligable: boolean;
 };
 

@@ -8,11 +8,13 @@ import type {
   ChequeAEmitir,
   ChequeDeAperturaADesligar,
   ChequeDeAperturaALigar,
+  DecisionDeAprobacionEnBancos,
   DesgloseDelMovimiento,
   MovimientoCreado,
   NotaDeCreditoARegistrar,
   MovimientosDePagos,
   NotaDeDebitoARegistrar,
+  PagoPorEvaluar,
   PagosEnBancos,
 } from '../aplicacion/puertos/puertos-de-pagos.js';
 
@@ -23,6 +25,10 @@ export class PagosEnBancosEnMediador implements PagosEnBancos {
 
   medios(operador: Operador, fecha: string): Promise<MediosDePago> {
     return mediador.enviar(operador, 'bancos.medios_de_pago', { fecha });
+  }
+
+  evaluarAprobacion(operador: Operador, pago: PagoPorEvaluar): Promise<DecisionDeAprobacionEnBancos> {
+    return mediador.enviar(operador, 'bancos.evaluar_aprobacion', pago);
   }
 
   async emitirCheque(operador: Operador, cheque: ChequeAEmitir): Promise<MovimientoCreado> {

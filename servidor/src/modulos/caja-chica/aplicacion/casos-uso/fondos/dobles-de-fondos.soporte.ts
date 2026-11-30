@@ -124,6 +124,12 @@ export class BancosFalso implements FondosEnBancos {
   cheques: ChequeAEmitir[] = [];
   notas: NotaARegistrar[] = [];
   fallar = false;
+  /** Lo que Bancos contesta a «¿pide aprobación?». */
+  pideAprobacion = false;
+
+  async evaluarAprobacion() {
+    return this.pideAprobacion ? { aplica: true, aprobadores: 1 as const } : { aplica: false, aprobadores: 0 as const };
+  }
 
   async emitirCheque(_operador: unknown, cheque: ChequeAEmitir) {
     if (this.fallar) throw new Error('Saldo insuficiente');
