@@ -5,6 +5,8 @@ import type { FormaDeCobro, MedioDeCobro } from '../../servicios/tipos-de-cobros
 export interface EntornoDelCobro {
   bancosActivo: boolean;
   puedeCobrarDirecto: boolean;
+  /** Hay forma de conseguir la autorización de una segunda persona (VCJ-3b); sin ella, sobre el tope el servidor rechaza. */
+  hayAutorizacionDeCaja?: boolean;
 }
 
 export interface OpcionDeForma {
@@ -13,13 +15,17 @@ export interface OpcionDeForma {
 }
 
 /**
- * Las formas que se ofrecen: el depósito solo con Bancos, el cobro directo solo con su permiso y «solo retenciones»
+ * Las formas que se ofrecen: el depósito solo con Bancos, el cobro directo solo con su permiso y cuando exista cómo obtener la autorización de la segunda persona, y «solo retenciones»
  * siempre. Ligar un depósito que ya está en Bancos se suma cuando el servidor dé la lista de notas por ligar.
  */
-export function formasDisponibles({ bancosActivo, puedeCobrarDirecto }: EntornoDelCobro): OpcionDeForma[] {
+export function formasDisponibles({
+  bancosActivo,
+  puedeCobrarDirecto,
+  hayAutorizacionDeCaja = false,
+}: EntornoDelCobro): OpcionDeForma[] {
   const formas: FormaDeCobro[] = [];
   if (bancosActivo) formas.push('deposito');
-  if (puedeCobrarDirecto) formas.push('directo');
+  if (puedeCobrarDirecto && hayAutorizacionDeCaja) formas.push('directo');
   formas.push('solo_retenciones');
   return formas.map((valor) => ({ valor, texto: NOMBRES_DE_FORMA[valor] }));
 }

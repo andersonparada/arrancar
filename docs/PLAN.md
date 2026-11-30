@@ -6570,3 +6570,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   informa retenciones, pide la naturaleza del anticipo cuando el dinero no cubre facturas y confirma con un resumen.
   Quedan para el servidor: ligar una nota ya marcada en Bancos (falta la lista de notas por ligar), anular un cobro
   (falta la ruta) y un catálogo de lo que admite cada empresa para el cobro directo.
+  - Pendiente (hallazgo de revisión): el «Cobro directo» no se ofrece en «Cobrar» porque el servidor aún no emite la autorización de una segunda persona (`autorizaciones_de_caja`, VCJ-3b) y `tope_directo` vale 0 por omisión (todo directo se rechazaría). Al existir la emisión, el entorno manda `hayAutorizacionDeCaja` y la pantalla suma su paso y el `autorizacionId`.
