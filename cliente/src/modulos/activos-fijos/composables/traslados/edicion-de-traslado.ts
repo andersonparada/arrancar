@@ -86,8 +86,13 @@ export function erroresDeTraslado(edicion: EdicionDeTraslado): Record<string, st
 }
 
 /** Lo que se manda al servidor: lo vacío como `null` y la marca de ocio solo si va a la bodega. */
-export function datosDeTraslado(activos: ActivoPorTrasladar[], edicion: EdicionDeTraslado): DatosDeTraslado {
+export function datosDeTraslado(
+  activos: ActivoPorTrasladar[],
+  edicion: EdicionDeTraslado,
+  inventarioId: string | null = null,
+): DatosDeTraslado {
   return {
+    ...(inventarioId ? { inventarioId } : {}),
     fecha: edicion.fecha,
     localidadId: edicion.localidadId,
     departamentoId: edicion.departamentoId,

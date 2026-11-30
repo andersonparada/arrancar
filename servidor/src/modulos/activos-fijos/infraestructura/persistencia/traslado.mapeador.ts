@@ -21,6 +21,7 @@ export const mapeadorDeTraslado = {
       recibidoPor: fila.recibidoPor!,
       motivo: fila.motivo!,
       aBodega: fila.aBodega,
+      inventarioId: fila.inventarioId,
       estado: fila.estado,
       anuladoEn: fila.anuladoEn,
       anuladoPor: fila.anuladoPor,

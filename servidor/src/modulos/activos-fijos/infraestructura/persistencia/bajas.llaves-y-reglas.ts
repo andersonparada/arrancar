@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, uniqueIndex, type AnyPgColumn, type ExtraConfigColumn } from 'drizzle-orm/pg-core';
 import { activos } from './activos.tablas.js';
+import { inventarios } from './inventarios.tablas.js';
 
 type Columnas = Record<
   | 'empresaId'
@@ -12,6 +13,7 @@ type Columnas = Record<
   | 'autorizadaPor'
   | 'destinoDelBien'
   | 'numeroDeDenuncia'
+  | 'inventarioId'
   | 'actaArchivoId'
   | 'denunciaArchivoId'
   | 'tipoDeActa'
@@ -41,13 +43,18 @@ type Columnas = Record<
 > &
   Record<'fecha', ExtraConfigColumn>;
 
-/** El activo es de la misma empresa que la baja. */
+/** El activo (y el inventario que propuso un faltante) son de la misma empresa que la baja. */
 export function llavesDeBaja(t: Columnas) {
   return [
     foreignKey({
       name: 'bajas_activo_fk',
       columns: [t.activoId, t.empresaId],
       foreignColumns: [activos.id, activos.empresaId],
+    }),
+    foreignKey({
+      name: 'bajas_inventario_fk',
+      columns: [t.inventarioId, t.empresaId],
+      foreignColumns: [inventarios.id, inventarios.empresaId],
     }),
   ];
 }
@@ -72,7 +79,17 @@ export function indicesDeBaja(t: Columnas) {
 
 /** Los checks de §5.12 que la base garantiza aunque se escriba sin pasar por el dominio. */
 export function reglasDeBaja(t: Columnas) {
-  return [...reglasDeTexto(t), ...reglasDeCifras(t), ...reglasDeVenta(t)];
+  return [...reglasDeTexto(t), ...reglasDeCifras(t), ...reglasDeVenta(t), ...reglasDelInventario(t)];
+}
+
+/** La baja por faltante va ligada al inventario que la propuso, y solo ella. */
+function reglasDelInventario(t: Columnas) {
+  return [
+    check(
+      'bajas_faltante_con_inventario',
+      sql`(${t.causa} = 'faltante_de_inventario') = (${t.inventarioId} is not null)`,
+    ),
+  ];
 }
 
 function reglasDeTexto(t: Columnas) {

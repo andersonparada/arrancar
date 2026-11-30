@@ -7,6 +7,7 @@ import { rutasDeClases } from './composicion/clases.js';
 import { rutasDeBandeja, rutasDeCostos } from './composicion/costos.js';
 import { rutasDeDepreciacion } from './composicion/depreciacion.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
+import { rutasDeInventarios } from './composicion/inventarios.js';
 import { rutasDeMejoras } from './composicion/mejoras.js';
 import { rutasDeReportes } from './composicion/reportes.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
@@ -109,6 +110,11 @@ export const moduloActivosFijos: DefinicionModulo = {
         'Ver e imprimir los reportes de activos fijos: registro, depreciación, cuadro fiscal y contable, movimientos, existencias, bodega y responsiva',
     },
     { clave: 'activos-fijos.reportes.exportar', descripcion: 'Exportar a Excel los reportes de activos fijos' },
+    { clave: 'activos-fijos.inventarios.ver', descripcion: 'Ver los inventarios físicos y lo que proponen' },
+    { clave: 'activos-fijos.inventarios.crear', descripcion: 'Abrir inventarios físicos de activos' },
+    { clave: 'activos-fijos.inventarios.contar', descripcion: 'Contar activos y anotar sobrantes en un inventario' },
+    { clave: 'activos-fijos.inventarios.cerrar', descripcion: 'Cerrar inventarios físicos y ver sus propuestas' },
+    { clave: 'activos-fijos.inventarios.anular', descripcion: 'Anular inventarios físicos en curso' },
     // generador: permisos
   ],
   configuracion: configuracionDeActivosFijos,
@@ -124,6 +130,7 @@ export const moduloActivosFijos: DefinicionModulo = {
     rutasDeBajas(),
     rutasDeDivisiones(),
     rutasDeReportes(),
+    rutasDeInventarios(),
     // generador: rutas
   ]),
 };

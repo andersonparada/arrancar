@@ -65,5 +65,7 @@ export interface SolicitudDeTraslado {
   aBodega: boolean;
   /** Solo con `aBodega`: marca los bienes como ociosos (con la fecha y el motivo del traslado). */
   marcarOcioso: boolean;
+  /** El inventario cerrado que propuso el traslado (los activos hallados en otra localidad), si lo hay. */
+  inventarioId?: string | null;
   renglones: RenglonDeTraslado[];
 }

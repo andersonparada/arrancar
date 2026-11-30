@@ -22,6 +22,8 @@ export interface DatosDeTraslado extends DestinoDeTraslado {
   fecha: string;
   recibidoPor: string;
   motivo: string;
+  /** El inventario cerrado que propuso el traslado, si lo hay. */
+  inventarioId?: string | null;
 }
 
 /** La boleta a la que pertenece el traslado: su grupo y el número que le tocó del correlativo. */
@@ -35,6 +37,7 @@ export interface PropiedadesDeTraslado extends DatosDeTraslado, BoletaDeTraslado
   id: TrasladoId;
   empresaId: Identificador<'Empresa'>;
   activoId: string;
+  inventarioId: string | null;
   estado: EstadoDeTraslado;
   anuladoEn: Date | null;
   anuladoPor: string | null;
@@ -73,6 +76,7 @@ export class Traslado extends Entidad<TrasladoId> {
       localidadId,
       departamentoId,
       aBodega,
+      inventarioId: datos.inventarioId ?? null,
       id: Identificador.nuevo(),
       responsable: textoOpcional(datos.responsable, 'Responsable', 150),
       recibidoPor: textoObligatorio(datos.recibidoPor, { nombre: 'quien recibe', maximo: RECIBIDO_POR_MAXIMO }),

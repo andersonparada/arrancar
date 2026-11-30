@@ -41,5 +41,10 @@ export const VENTANAS_ACTIVOS_FIJOS = {
     nuevo: 'Cargar saldo inicial',
     editar: 'Corregir saldo inicial',
   },
+  inventarios: {
+    titulo: 'Inventario físico',
+    descripcion: 'Conteo de los activos de una localidad desde el teléfono, comparado con la lista del sistema.',
+    nuevo: 'Abrir inventario',
+  },
   // generador: ventanas
 } as const;

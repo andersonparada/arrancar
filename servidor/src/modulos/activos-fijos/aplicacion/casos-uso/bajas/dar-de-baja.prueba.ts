@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CausaDeBajaNoPermitida } from '../../../dominio/errores-de-baja.js';
 import { armarBajas, solicitudDeBaja, type EscenarioDeBajas } from '../../../pruebas/escenario-de-bajas.soporte.js';
+import { inventarioCerrado } from '../../../pruebas/inventario-cerrado.soporte.js';
 
 let e: EscenarioDeBajas;
 
@@ -193,7 +194,8 @@ describe('DarDeBaja: avisos', () => {
 
     const robo = await e.darDeBaja(solicitudDeBaja(robado, { causa: 'robo' }));
     const donacion = await e.darDeBaja(solicitudDeBaja(donado, { causa: 'donacion', destinoDelBien: 'Escuela' }));
-    const falta = await e.darDeBaja(solicitudDeBaja(faltante, { causa: 'faltante_de_inventario' }));
+    const inventarioId = await inventarioCerrado(e.inventarios, [{ activo: faltante, resultado: 'no_encontrado' }]);
+    const falta = await e.darDeBaja(solicitudDeBaja(faltante, { causa: 'faltante_de_inventario', inventarioId }));
 
     expect(robo.avisos.map((aviso) => aviso.codigo)).toEqual(['sin_acta', 'sin_denuncia']);
     expect(donacion.avisos.map((aviso) => aviso.codigo)).toEqual(['sin_acta', 'donacion_con_iva']);

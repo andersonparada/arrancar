@@ -35,6 +35,8 @@ export interface DatosDeBaja {
   activoId: string;
   /** Solo si se da de baja una parte del grupo: el servidor lo divide. */
   cantidad?: number;
+  /** Solo en la causa `faltante_de_inventario`: el inventario cerrado que lo propuso. */
+  inventarioId?: string;
   fecha: string;
   causa: CausaDeBaja;
   descripcion: string;

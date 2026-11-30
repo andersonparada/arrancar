@@ -1,7 +1,7 @@
 import { Landmark } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_ACTIVOS_FIJOS } from './textos';
-import { CalendarCheck, Inbox, Package, QrCode, Scale, Shapes } from 'lucide-vue-next';
+import { CalendarCheck, ClipboardList, Inbox, Package, QrCode, Scale, Shapes } from 'lucide-vue-next';
 import { VENTANAS_ACTIVOS_FIJOS } from './textos';
 import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 // generador: importaciones
@@ -87,6 +87,19 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
       meta: { permiso: 'activos-fijos.saldos-iniciales.editar', titulo: VENTANAS_ACTIVOS_FIJOS.saldosIniciales.editar },
     },
     ...RUTAS_DE_REPORTES,
+    {
+      path: '/activos-fijos/inventarios',
+      name: 'activos-fijos.inventarios',
+      component: () => import('./paginas/ListaDeInventarios.vue'),
+      meta: { permiso: 'activos-fijos.inventarios.ver', titulo: VENTANAS_ACTIVOS_FIJOS.inventarios.titulo },
+    },
+    {
+      path: '/activos-fijos/inventarios/:inventarioId',
+      name: 'activos-fijos.inventarios.inventario',
+      component: () => import('./paginas/PantallaDeInventario.vue'),
+      props: true,
+      meta: { permiso: 'activos-fijos.inventarios.ver', titulo: VENTANAS_ACTIVOS_FIJOS.inventarios.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -122,6 +135,13 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
           icono: CalendarCheck,
           seccion: 'operacion',
           permiso: 'activos-fijos.depreciacion.ver',
+        },
+        {
+          titulo: VENTANAS_ACTIVOS_FIJOS.inventarios.titulo,
+          ruta: '/activos-fijos/inventarios',
+          icono: ClipboardList,
+          seccion: 'operacion',
+          permiso: 'activos-fijos.inventarios.ver',
         },
         {
           titulo: VENTANAS_ACTIVOS_FIJOS.saldosIniciales.titulo,

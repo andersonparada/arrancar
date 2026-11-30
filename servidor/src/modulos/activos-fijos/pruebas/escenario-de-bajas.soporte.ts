@@ -14,6 +14,7 @@ import type { Activo } from '../dominio/activo.js';
 import type { IncisoFiscal } from '../dominio/incisos-fiscales.js';
 import { BajasEnMemoria, DatosFiscalesEnMemoria } from './dobles-de-bajas.js';
 import { DocumentosDePrueba } from './dobles-de-boleta-firmada.js';
+import { InventariosEnMemoria } from './dobles-de-inventarios.js';
 import { HistorialEnMemoria, MejorasEnMemoria } from './dobles-de-mejoras.js';
 import { armarUso, operador, uso } from './escenario-de-uso.soporte.js';
 
@@ -65,6 +66,7 @@ export function armarBajas() {
   const documentos = new DocumentosDePrueba();
   const mejoras = new MejorasEnMemoria(base.costos);
   const separador = new SeparadorEnMemoria(base.activos);
+  const inventarios = new InventariosEnMemoria(base.activos);
   const dependencias = {
     ...base.dependencias,
     consultas: base.activos,
@@ -74,6 +76,7 @@ export function armarBajas() {
     consultasDeBajas: bajas,
     datosFiscales: new DatosFiscalesEnMemoria(bajas),
     consultasDeMejoras: mejoras,
+    consultasDeInventarios: inventarios,
     consultasDeDivisiones: { fechaDeLaUltimaDeActivo: async () => null },
     separador,
   };
@@ -95,6 +98,7 @@ export function armarBajas() {
     bajas,
     mejoras,
     separador,
+    inventarios,
     historial,
     documentos,
     activoEnUso,

@@ -22,6 +22,14 @@ interface ContextoDeTraslado {
   activos: Ref<ActivoPorTrasladar[]>;
   ventanaAbierta: Ref<boolean>;
   destino: () => DestinoElegido;
+  /** El inventario cerrado que propuso este traslado, si lo hay. */
+  inventarioId: Ref<string | null>;
+}
+
+/** Un traslado que propone un inventario cerrado: a qué localidad y de cuál inventario. */
+export interface TrasladoPropuesto {
+  inventarioId: string;
+  localidadId: string;
 }
 
 /** El aviso de éxito, con el enlace para ver e imprimir la boleta. */
@@ -46,7 +54,7 @@ function usarEnvioDeTraslado(
     if (Object.keys(formulario.errores.value).length > 0) return;
     const mensaje = mensajeDeTraslado(activos.value, edicion.value, contexto.destino());
     if (!(await avisos.confirmar({ titulo: 'Confirmar traslado', mensaje, textoConfirmar: 'Trasladar' }))) return;
-    const solicitud = datosDeTraslado(activos.value, edicion.value);
+    const solicitud = datosDeTraslado(activos.value, edicion.value, contexto.inventarioId.value);
     let boleta = { grupoId: '', numero: '' };
     const aceptado = await formulario.enviar(async () => {
       const creada = await apiTraslados.trasladar(solicitud);
@@ -66,14 +74,17 @@ function usarEstadoDeTraslado() {
   const edicion = ref(edicionDeTrasladoNueva(hoy()));
   const activos = ref<ActivoPorTrasladar[]>([]);
   const ventanaAbierta = ref(false);
+  const inventarioId = ref<string | null>(null);
 
-  function empezar(porTrasladar: ActivoPorTrasladar[]): void {
+  function empezar(porTrasladar: ActivoPorTrasladar[], propuesto?: TrasladoPropuesto): void {
     activos.value = porTrasladar;
     edicion.value = edicionDeTrasladoNueva(hoy(), porTrasladar);
+    inventarioId.value = propuesto?.inventarioId ?? null;
+    if (propuesto) Object.assign(edicion.value, { localidadId: propuesto.localidadId, departamentoId: null });
     ventanaAbierta.value = true;
   }
 
-  return { edicion, activos, ventanaAbierta, empezar };
+  return { edicion, activos, ventanaAbierta, inventarioId, empezar };
 }
 
 /**
@@ -86,8 +97,9 @@ export function usarTrasladoDeActivos(alTrasladar: () => Promise<void>) {
   const destinos = usarDestinosDeTraslado(estado.edicion);
   const trasladar = usarEnvioDeTraslado({ ...estado, destino: destinos.elegido }, formulario, alTrasladar);
 
-  async function abrir(porTrasladar: ActivoPorTrasladar[]): Promise<void> {
-    empezar(porTrasladar);
+  /** `propuesto`: lo que un inventario cerrado propone (el destino ya viene elegido y el traslado va ligado a él). */
+  async function abrir(porTrasladar: ActivoPorTrasladar[], propuesto?: TrasladoPropuesto): Promise<void> {
+    empezar(porTrasladar, propuesto);
     formulario.errores.value = {};
     formulario.errores.value = await destinos.cargar();
   }

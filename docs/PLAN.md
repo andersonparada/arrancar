@@ -6313,3 +6313,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   certificación de una venta formal (H3); ni la certificación ni su origen se actualizan. Ambas tablas están en
   `RESTRICCIONES_DE_PRIVILEGIOS` (sin `delete`). **Quedan al dominio** (VCJ-9): que la suma de montos cuadre con el total, que la
   venta sea de control y del mismo cliente, y que la venta de control con DTE externo reuse su certificación.
+- **2026-11-29 — AF-12 y AFI-8 (Activos fijos, servidor): inventario físico.** Migración `0012_af12_inventarios` con `inventarios`,
+  `inventario_lineas` e `inventario_sobrantes`, y las llaves de `bajas.inventario_id` y `traslados.inventario_id`. Abrir copia la lista
+  esperada (con la cantidad de cada activo), contar por id (QR) o código con cantidad encontrada en los grupos, sobrantes, cerrar
+  con confirmación de pendientes y anular (audita). Al cerrar se proponen, sin guardarlas, la baja del faltante (dividiendo el grupo:
+  2 de 50 sillas) y el traslado de lo hallado en otra localidad; las hacen `bajas` y `traslados` con `inventarioId` y exigen un
+  inventario cerrado que las proponga. La baja por faltante ya exige su inventario. Permisos `activos-fijos.inventarios.*`. Pruebas:
+  44 de dominio y casos de uso, y 9 de API; pendientes el hallazgo del cierre, el acta y la foto del sobrante, y AF-12c (pantallas).
+- 2026-11-29: **AF-12c** (cliente de Activos fijos): «Inventario físico» en el menú de operación. Lista con filtro por estado y
+  ventana para abrir (localidad o toda la empresa, quiénes cuentan). Pantalla de conteo para el teléfono con el lector de códigos
+  del core (`usarLectorDeCodigos`, que suelta la cámara si la pantalla se cierra antes de que llegue el permiso) y escritura con
+  Enter: el QR trae la URL de la ficha y de ahí sale el id. Una pieza se anota de una vez; un grupo pide las unidades encontradas
+  (avisa si son más de las esperadas); «Está aquí / En otra localidad / No lo encontré»; lo que no es de la lista se confirma antes
+  de anotarlo como sobrante. Cierre con resumen y confirmación de pendientes; anulación con motivo. Ya cerrado, las propuestas:
+  dar de baja los faltantes elegidos con una sola fecha, descripción y autorización (una baja con acta por cada uno, ligadas al
+  inventario) y un traslado con boleta por localidad de destino (reusa la ventana de traslado). Pruebas: 25 nuevas de lógica pura.
+  Pendiente: acta imprimible, foto y regularización del sobrante, y que `GET …/ubicaciones` admita `inventarios.crear` (hoy exige
+  `activos.ver`: quien abre o cuenta sin ese permiso ve el inventario como de toda la empresa y sin localidades).
+

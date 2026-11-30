@@ -14,6 +14,7 @@ import { conCostoFiscal, exigirIvaSegunElRegimen, type CifrasConCostoFiscal } fr
 import { costosParaRepartir, datosDeBajaDe, datosDelActivo, ventasPorActivo } from './datos-de-baja.js';
 import { CORRELATIVO_DE_BAJAS, RECURSO_DE_BAJAS, type DependenciasDeBajas } from './dependencias-de-bajas.js';
 import { eventoDeBaja } from './eventos-de-bajas.js';
+import { exigirFaltantePropuesto } from './faltante-de-inventario.js';
 
 /** Lo que se calcula de cada activo antes de armar su baja. */
 interface ActivoConCifras extends CifrasConCostoFiscal {
@@ -40,6 +41,7 @@ export class RegistradorDeBajas {
     await exigirMesAbierto(cierres, solicitud.fecha);
     const [original] = await this.dependencias.repositorio.buscarBloqueando([solicitud.activoId]);
     if (!original) throw new RecursoNoEncontrado('El activo');
+    await exigirFaltantePropuesto(this.dependencias.consultasDeInventarios, solicitud, original);
     const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_BAJAS, solicitud.fecha);
     const acta = { numero, anioDeNumero: anio };
     const eventosDeDivision: EventoDominio[] = [];
@@ -83,12 +85,13 @@ export class RegistradorDeBajas {
       throw new BajaInvalida(`${codigo} tiene ${delActivo} unidades: no se pueden dar de baja ${pedida}.`);
     if (pedida === delActivo) return original;
     const numero = `${acta.anioDeNumero}-${String(acta.numero).padStart(4, '0')}`;
+    const porFaltante = solicitud.causa === 'faltante_de_inventario';
     const parte = await this.dependencias.separador.separar(operador, {
       origen: original,
       cantidad: pedida,
       fecha: solicitud.fecha,
-      motivo: `Baja parcial, acta ${numero}`,
-      causa: 'baja',
+      motivo: `${porFaltante ? 'Faltante de inventario' : 'Baja parcial'}, acta ${numero}`,
+      causa: porFaltante ? 'inventario' : 'baja',
     });
     pedido.eventosDeDivision.push(parte.evento);
     return parte.nuevo;

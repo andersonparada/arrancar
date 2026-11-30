@@ -17,6 +17,7 @@ import { ConsultasActivosDrizzle } from '../infraestructura/persistencia/consult
 import { ConsultasDivisionesDrizzle } from '../infraestructura/persistencia/consultas-divisiones.drizzle.js';
 import { ConsultasMejorasDrizzle } from '../infraestructura/persistencia/consultas-mejoras.drizzle.js';
 import { ConsultasBajasDrizzle } from '../infraestructura/persistencia/consultas-bajas.drizzle.js';
+import { ConsultasInventariosDrizzle } from '../infraestructura/persistencia/consultas-inventarios.drizzle.js';
 import { DatosFiscalesDrizzle } from '../infraestructura/persistencia/datos-fiscales-en.js';
 import { HistorialDeDepreciacionDrizzle } from '../infraestructura/persistencia/historial-de-depreciacion.drizzle.js';
 import { RepositorioActivosDrizzle } from '../infraestructura/persistencia/repositorio-activos.drizzle.js';
@@ -60,6 +61,7 @@ function consultasDeBajas() {
     consultasDeMejoras: new ConsultasMejorasDrizzle(),
     consultasDeDivisiones: new ConsultasDivisionesDrizzle(),
     datosFiscales: new DatosFiscalesDrizzle(),
+    consultasDeInventarios: new ConsultasInventariosDrizzle(),
   };
 }
 

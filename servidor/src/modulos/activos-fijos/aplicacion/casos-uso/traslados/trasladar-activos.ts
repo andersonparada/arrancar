@@ -13,6 +13,7 @@ import type { BoletaDto, SolicitudDeTraslado } from '../../dto/traslado.dto.js';
 import { validarUbicacion } from '../activos/comprobaciones-de-activo.js';
 import { exigirMesAbierto, IncisosDeClases, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
 import { eventoDeTraslado } from './eventos-de-traslados.js';
+import { exigirTrasladosPropuestos } from './traslado-de-inventario.js';
 
 /** El número del correlativo `activos-fijos.traslados`: uno por boleta, no por activo. */
 export const CLAVE_DEL_CORRELATIVO = 'activos-fijos.traslados';
@@ -41,6 +42,7 @@ export class TrasladarActivos {
    * @throws TrasladoInvalido (también) si la cantidad pedida supera la del activo.
    * @throws DivisionNoPermitida, CantidadASepararInvalida si el activo no se puede dividir para trasladar una parte.
    * @throws ActivoDadoDeBaja o ActivoNoEnUso (al marcar ocioso) si el activo no admite el cambio.
+   * @throws TrasladoNoPropuesto si se liga a un inventario que no propone ese traslado.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeTraslado): Promise<BoletaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
@@ -56,6 +58,7 @@ export class TrasladarActivos {
     await validarUbicacion({ ubicaciones }, solicitud);
     await exigirMesAbierto(cierres, solicitud.fecha);
     const pedidos = await this.bloquearPedidos(solicitud);
+    await exigirTrasladosPropuestos(this.dependencias.consultasDeInventarios, { solicitud, pedidos });
     const boleta = await this.numerarBoleta(solicitud.fecha);
     const contexto = {
       operador,

@@ -43,6 +43,8 @@ export interface DatosDeTraslado {
   motivo: string;
   aBodega: boolean;
   marcarOcioso: boolean;
+  /** Solo si el inventario cerrado propuso este traslado. */
+  inventarioId?: string;
   /** `cantidad` solo si se traslada una parte del grupo: el servidor lo divide. */
   renglones: { activoId: string; cantidad?: number }[];
 }
