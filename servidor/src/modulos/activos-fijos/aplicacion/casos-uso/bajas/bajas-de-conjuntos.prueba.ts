@@ -16,6 +16,7 @@ import {
   solicitudDeVenta,
   type EscenarioDeBajas,
 } from '../../../pruebas/escenario-de-bajas.soporte.js';
+import { inventarioCerrado } from '../../../pruebas/inventario-cerrado.soporte.js';
 import { costosParaRepartir, ventasPorActivo } from './datos-de-baja.js';
 
 let e: EscenarioDeBajas;
@@ -103,10 +104,13 @@ describe('vender un principal con un componente sin libros', () => {
     const { principal, clase } = await principalConComponente();
     await e.activoConCosto(clase, null, { ...deTerceros, activoPadreId: principal.id.valor });
 
+    const inventarioId = await inventarioCerrado(e.inventarios, [{ activo: principal, resultado: 'no_encontrado' }]);
     for (const causa of ['robo', 'faltante_de_inventario', 'destruccion'] as const)
-      await expect(e.darDeBaja(solicitudDeBaja(principal, { causa }))).rejects.toBeInstanceOf(
-        BienDeTercerosSinConfirmar,
-      );
+      await expect(
+        e.darDeBaja(
+          solicitudDeBaja(principal, causa === 'faltante_de_inventario' ? { causa, inventarioId } : { causa }),
+        ),
+      ).rejects.toBeInstanceOf(BienDeTercerosSinConfirmar);
     expect(e.bajas.registros.size).toBe(0);
   });
 
@@ -114,9 +118,11 @@ describe('vender un principal con un componente sin libros', () => {
     const { principal, clase } = await principalConComponente();
     const prestado = await e.activoConCosto(clase, null, { ...deTerceros, activoPadreId: principal.id.valor });
 
+    const inventarioId = await inventarioCerrado(e.inventarios, [{ activo: principal, resultado: 'no_encontrado' }]);
     await e.darDeBaja(
       solicitudDeBaja(principal, {
         causa: 'faltante_de_inventario',
+        inventarioId,
         tercerosConfirmados: [prestado.instantanea().codigo],
       }),
     );
@@ -128,7 +134,8 @@ describe('vender un principal con un componente sin libros', () => {
     const clase = await e.claseDe('herramientas', '25.00');
     const prestado = await e.activoConCosto(clase, null, deTerceros);
 
-    await e.darDeBaja(solicitudDeBaja(prestado, { causa: 'faltante_de_inventario' }));
+    const inventarioId = await inventarioCerrado(e.inventarios, [{ activo: prestado, resultado: 'no_encontrado' }]);
+    await e.darDeBaja(solicitudDeBaja(prestado, { causa: 'faltante_de_inventario', inventarioId }));
 
     expect(bajasPorActivo().get(prestado.id.valor)!.causa).toBe('faltante_de_inventario');
   });

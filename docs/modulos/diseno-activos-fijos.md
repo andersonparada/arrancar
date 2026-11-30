@@ -1365,8 +1365,8 @@ dos decimales.
 | AF-10c | Pantallas de reportes | frontend | |
 | AFI-7c (con AF-10c) | Pantallas de los tres reportes e impresión de la responsiva | frontend | |
 | AF-11c | Etiquetas con QR (dependencia nueva, revisada por `seguridad`) | frontend | |
-| **AF-12** | Inventario físico | backend | |
-| **AFI-8** (con AF-12) | Cantidad esperada y encontrada; propuesta de división y baja por faltante | backend | |
+| **AF-12** | Inventario físico | backend | **Programado** (2026-11-29; migración `0012_af12_inventarios`; notas abajo) |
+| **AFI-8** (con AF-12) | Cantidad esperada y encontrada; propuesta de división y baja por faltante | backend | **Programado** (2026-11-29, junto con AF-12) |
 | AF-12c | Conteo desde el teléfono con escáner (dependencia nueva; cantidad encontrada en los grupos) | frontend | |
 | **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (§6.12); el resto del paso es de Inventarios (`diseno-inventarios.md` §16) | backend | |
 | AF-QA | Punta a punta en el navegador (compra → bandeja → uso → cierres → traslado → venta; saldos iniciales → cierre de la carga) | pruebas-qa | |
@@ -1450,6 +1450,29 @@ dos decimales.
   solo con `bajas.costo-fiscal-manual` y en un bien de control, el costo fiscal del contador con su motivo). La confirmación
   resume lo que pasará y `VentanaDeResultadoDeBaja` muestra el resultado, el origen del costo fiscal y los avisos del servidor.
   Falta de AF-9c: subir y abrir el acta y la denuncia, imprimir el acta y la anulación de la baja desde la pantalla.
+
+**Notas de lo programado en AF-12 y AFI-8 (servidor, migración `0012_af12_inventarios`):**
+
+- Tablas `inventarios`, `inventario_lineas` e `inventario_sobrantes` (§5.13) con sus checks, la llave compuesta con la empresa y
+  RLS por empresa; `bajas.inventario_id` y `traslados.inventario_id` ganan su llave a `inventarios`, y `bajas` el check
+  `(causa = 'faltante_de_inventario') = (inventario_id is not null)`. Uno en curso por localidad (índice único parcial con
+  `coalesce`, y pregunta previa que responde `inventario_en_curso_en_la_localidad`). Correlativo `activos-fijos.inventarios`.
+- Rutas `GET/POST /activos-fijos/inventarios`, `GET …/:id`, `POST …/:id/contar`, `…/sobrantes`, `…/cerrar` (`{ confirmarPendientes }`)
+  y `…/anular`, con `inventarios.ver`, `.crear`, `.contar` (también los sobrantes), `.cerrar` y `.anular`. Abrir copia los activos
+  no dados de baja de la localidad (o de toda la empresa) con su cantidad; contar pide el id (QR) o el código, se puede repetir y
+  en un grupo exige `cantidadEncontrada` (>= 1; sin hallar nada se marca `no_encontrado`); lo que no es de la lista (otra
+  localidad o código desconocido) queda como sobrante con aviso. Cerrar deja los pendientes como no encontrados solo con
+  confirmación, anota como sobrante las unidades de más de un grupo y devuelve `propuestas`. Anular solo en curso, audita `anular`
+  con el DTO y el conteo.
+- Las propuestas no se guardan: se calculan al leer (`proponerAcciones`) con lo que el activo es hoy. Faltante = todas las
+  unidades si no se encontró, o `cantidad actual − encontrada` en un grupo; traslado = encontrado en otra localidad y todavía no
+  allá. Al hacer la baja o el traslado la propuesta desaparece sola. Se hacen con `POST …/bajas` (`causa: 'faltante_de_inventario'`,
+  `inventarioId`, `cantidad`) y `POST …/traslados` (`inventarioId`), con sus permisos de siempre; el servidor exige un inventario
+  **cerrado** que las proponga (`faltante_no_propuesto`, `traslado_no_propuesto`) y la división del grupo lleva la causa `inventario`.
+  `faltante_de_inventario` sin `inventario_id` ya no se acepta (`baja_invalida`), ni el id con otra causa.
+- No incluido: el hallazgo «inventario en curso» del cierre de depreciación (§6.9), subir la foto del sobrante y regularizarlo
+  con un alta (la columna `regularizado_con_activo_id` existe), el acta imprimible del inventario y que `GET …/ubicaciones` admita
+  `inventarios.crear`. Contar un código repetido de otra localidad crea otro sobrante cada vez. Falta AF-12c para las pantallas.
 
 **Notas de lo programado en AFI-6 (servidor, sin migración):**
 

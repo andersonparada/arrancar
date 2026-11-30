@@ -66,6 +66,15 @@ function ventaValida(venta: DatosDeVenta): DatosDeVenta {
   };
 }
 
+/** Una baja por faltante se liga al inventario que la propuso, y solo ella (§5.12). */
+function exigirInventarioSegunLaCausa(datos: DatosDeBaja): void {
+  const porFaltante = datos.causa === 'faltante_de_inventario';
+  if (porFaltante && !datos.inventarioId)
+    throw new BajaInvalida('Una baja por faltante de inventario se liga al inventario que la propuso.');
+  if (!porFaltante && datos.inventarioId)
+    throw new BajaInvalida('Solo una baja por faltante de inventario se liga a un inventario.');
+}
+
 /**
  * Valida y limpia los datos de una baja o venta (§5.12): la fecha no futura ni anterior al uso, la causa del tipo de bien,
  * y la venta completa si y solo si la causa es `venta`.
@@ -78,6 +87,7 @@ export function datosDeBajaValidos(datos: DatosDeBaja, contexto: ContextoDeBaja)
   if (fechaDeInicioDeUso && datos.fecha < fechaDeInicioDeUso)
     throw new FechaDeBajaAnteriorAlUso(codigoDelActivo, fechaDeInicioDeUso);
   exigirCausaDelBien(datos.causa, contexto.tipoDeRegistro);
+  exigirInventarioSegunLaCausa(datos);
   if ((datos.causa === 'venta') !== (datos.venta !== null))
     throw new BajaInvalida(datos.venta ? 'Los datos de venta solo van en una venta.' : 'Faltan los datos de la venta.');
   return {

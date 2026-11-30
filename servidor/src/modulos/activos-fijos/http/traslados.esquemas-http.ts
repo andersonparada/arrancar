@@ -26,6 +26,7 @@ export const esquemaTraslado = z.object({
   motivo: textoObligatorio(300),
   aBodega: z.boolean().default(false),
   marcarOcioso: z.boolean().default(false),
+  inventarioId: idOpcional(),
   renglones: z.array(esquemaRenglonDeTraslado).min(1).max(RENGLONES_MAXIMOS),
 });
 

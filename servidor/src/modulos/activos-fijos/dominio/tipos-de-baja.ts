@@ -58,7 +58,7 @@ export interface DatosDeBaja {
   autorizadaPor: string;
   destinoDelBien: string | null;
   numeroDeDenuncia: string | null;
-  /** El inventario que propuso el faltante (llega con AF-12). */
+  /** El inventario cerrado que propuso el faltante: obligatorio con la causa `faltante_de_inventario` y solo con ella. */
   inventarioId: string | null;
   venta: DatosDeVenta | null;
 }

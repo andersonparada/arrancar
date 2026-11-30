@@ -9,6 +9,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
 import { activoEnUsoDe, baja, venta } from './soporte/escenario-de-bajas-de-activos.js';
 import { instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
+import { cerrarInventarioConFaltante } from './soporte/escenario-de-inventario-fisico.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { crearImagenPng } from './soporte/imagenes.js';
 
@@ -165,7 +166,12 @@ describe('bienes de terceros', () => {
     await nuevaCuenta();
     const creado = await cuenta.propietario.post(ACTIVOS, datosDeActivo(vehiculosId, deTerceros));
 
-    const respuesta = await cuenta.propietario.post(BAJAS, baja(creado.cuerpo.id, { causa: 'faltante_de_inventario' }));
+    const inventarioId = await cerrarInventarioConFaltante(cuenta, creado.cuerpo.id);
+
+    const respuesta = await cuenta.propietario.post(
+      BAJAS,
+      baja(creado.cuerpo.id, { causa: 'faltante_de_inventario', inventarioId }),
+    );
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     expect(respuesta.cuerpo.causa).toBe('faltante_de_inventario');
@@ -183,10 +189,15 @@ describe('bienes de terceros', () => {
     );
     const codigo = hijo.cuerpo.codigo as string;
 
-    const sinConfirmar = await cuenta.propietario.post(BAJAS, baja(principal, { causa: 'faltante_de_inventario' }));
+    const inventarioId = await cerrarInventarioConFaltante(cuenta, principal);
+
+    const sinConfirmar = await cuenta.propietario.post(
+      BAJAS,
+      baja(principal, { causa: 'faltante_de_inventario', inventarioId }),
+    );
     const confirmada = await cuenta.propietario.post(
       BAJAS,
-      baja(principal, { causa: 'faltante_de_inventario', tercerosConfirmados: [codigo] }),
+      baja(principal, { causa: 'faltante_de_inventario', inventarioId, tercerosConfirmados: [codigo] }),
     );
 
     expect([sinConfirmar.estado, sinConfirmar.cuerpo.error.codigo]).toEqual([422, 'bien_de_terceros_sin_confirmar']);

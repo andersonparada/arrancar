@@ -9,6 +9,7 @@ import { rutasTraslados } from '../http/traslados.rutas.js';
 import { RepositorioBoletasFirmadasDrizzle } from '../infraestructura/persistencia/repositorio-boletas-firmadas.drizzle.js';
 import { CierresDrizzle } from '../infraestructura/persistencia/cierres.drizzle.js';
 import { ConsultasActivosDrizzle } from '../infraestructura/persistencia/consultas-activos.drizzle.js';
+import { ConsultasInventariosDrizzle } from '../infraestructura/persistencia/consultas-inventarios.drizzle.js';
 import { ConsultasTrasladosDrizzle } from '../infraestructura/persistencia/consultas-traslados.drizzle.js';
 import { RepositorioActivosDrizzle } from '../infraestructura/persistencia/repositorio-activos.drizzle.js';
 import { RepositorioClasesDrizzle } from '../infraestructura/persistencia/repositorio-clases.drizzle.js';
@@ -34,6 +35,7 @@ function dependenciasDeTraslados() {
     consultasDeTraslados: new ConsultasTrasladosDrizzle(),
     boletasFirmadas: new RepositorioBoletasFirmadasDrizzle(),
     separador: separadorDePartes(),
+    consultasDeInventarios: new ConsultasInventariosDrizzle(),
   };
 }
 

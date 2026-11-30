@@ -7,6 +7,7 @@ import { rutasDeClases } from './composicion/clases.js';
 import { rutasDeBandeja, rutasDeCostos } from './composicion/costos.js';
 import { rutasDeDepreciacion } from './composicion/depreciacion.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
+import { rutasDeInventarios } from './composicion/inventarios.js';
 import { rutasDeMejoras } from './composicion/mejoras.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeTraslados } from './composicion/traslados.js';
@@ -102,6 +103,11 @@ export const moduloActivosFijos: DefinicionModulo = {
       descripcion: 'Dividir activos con cantidad y separarlos en unidades (a mano)',
     },
     { clave: 'activos-fijos.divisiones.anular', descripcion: 'Anular divisiones de activos' },
+    { clave: 'activos-fijos.inventarios.ver', descripcion: 'Ver los inventarios físicos y lo que proponen' },
+    { clave: 'activos-fijos.inventarios.crear', descripcion: 'Abrir inventarios físicos de activos' },
+    { clave: 'activos-fijos.inventarios.contar', descripcion: 'Contar activos y anotar sobrantes en un inventario' },
+    { clave: 'activos-fijos.inventarios.cerrar', descripcion: 'Cerrar inventarios físicos y ver sus propuestas' },
+    { clave: 'activos-fijos.inventarios.anular', descripcion: 'Anular inventarios físicos en curso' },
     // generador: permisos
   ],
   configuracion: configuracionDeActivosFijos,
@@ -116,6 +122,7 @@ export const moduloActivosFijos: DefinicionModulo = {
     rutasDeTraslados(),
     rutasDeBajas(),
     rutasDeDivisiones(),
+    rutasDeInventarios(),
     // generador: rutas
   ]),
 };

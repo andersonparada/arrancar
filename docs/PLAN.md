@@ -5289,3 +5289,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   resumen avisa que el grupo se divide y el resultado de la baja dice qué activo nuevo quedó dado de baja. Con varios activos en una
   boleta no se pide cantidad. Sin cambios de servidor. La ficha de un activo cuya división fue de un traslado o baja parcial no se
   puede anular después (pendiente de decisión de AFI-6): el servidor lo dice al intentarlo.
+- **2026-11-29 — AF-12 y AFI-8 (Activos fijos, servidor): inventario físico.** Migración `0012_af12_inventarios` con `inventarios`,
+  `inventario_lineas` e `inventario_sobrantes`, y las llaves de `bajas.inventario_id` y `traslados.inventario_id`. Abrir copia la lista
+  esperada (con la cantidad de cada activo), contar por id (QR) o código con cantidad encontrada en los grupos, sobrantes, cerrar
+  con confirmación de pendientes y anular (audita). Al cerrar se proponen, sin guardarlas, la baja del faltante (dividiendo el grupo:
+  2 de 50 sillas) y el traslado de lo hallado en otra localidad; las hacen `bajas` y `traslados` con `inventarioId` y exigen un
+  inventario cerrado que las proponga. La baja por faltante ya exige su inventario. Permisos `activos-fijos.inventarios.*`. Pruebas:
+  44 de dominio y casos de uso, y 9 de API; pendientes el hallazgo del cierre, el acta y la foto del sobrante, y AF-12c (pantallas).

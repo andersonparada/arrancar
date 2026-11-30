@@ -3,6 +3,7 @@ import { check, foreignKey, index, uniqueIndex, type AnyPgColumn, type ExtraConf
 import { departamentos } from '../../../empresas/infraestructura/persistencia/departamentos.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { activos } from './activos.tablas.js';
+import { inventarios } from './inventarios.tablas.js';
 
 type Columnas = Record<
   | 'empresaId'
@@ -14,6 +15,7 @@ type Columnas = Record<
   | 'fecha'
   | 'localidadId'
   | 'departamentoId'
+  | 'inventarioId'
   | 'responsableUsuarioId'
   | 'recibidoPor'
   | 'motivo'
@@ -41,6 +43,11 @@ export function llavesDeTraslado(t: Columnas) {
       name: 'traslados_departamento_fk',
       columns: [t.departamentoId, t.empresaId],
       foreignColumns: [departamentos.id, departamentos.empresaId],
+    }),
+    foreignKey({
+      name: 'traslados_inventario_fk',
+      columns: [t.inventarioId, t.empresaId],
+      foreignColumns: [inventarios.id, inventarios.empresaId],
     }),
   ];
 }

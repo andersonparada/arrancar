@@ -3,6 +3,7 @@ import { ObtenerBoleta } from '../aplicacion/casos-uso/traslados/obtener-boleta.
 import { TrasladarActivos } from '../aplicacion/casos-uso/traslados/trasladar-activos.js';
 import type { SolicitudDeTraslado } from '../aplicacion/dto/traslado.dto.js';
 import type { Activo } from '../dominio/activo.js';
+import { InventariosEnMemoria } from './dobles-de-inventarios.js';
 import { SeparadorEnMemoria } from './dobles-de-separador.js';
 import {
   armarUso,
@@ -39,11 +40,13 @@ export function armarTraslados() {
   const base = armarUso();
   const { traslados, ubicaciones, publicador, reloj } = base;
   const separador = new SeparadorEnMemoria(base.activos);
+  const inventarios = new InventariosEnMemoria(base.activos);
   const dependencias = {
     ...base.dependencias,
     consultas: base.activos,
     consultasDeTraslados: traslados,
     separador,
+    consultasDeInventarios: inventarios,
   };
   const trasladar = new TrasladarActivos(dependencias);
   const anular = new AnularTraslado(dependencias);
@@ -65,6 +68,7 @@ export function armarTraslados() {
     publicador,
     reloj,
     separador,
+    inventarios,
     activo,
     trasladar: (solicitud: SolicitudDeTraslado) => trasladar.ejecutar(operador, solicitud),
     anular: (grupoId: string, motivo = 'Se registró por error') => anular.ejecutar(operador, { grupoId, motivo }),

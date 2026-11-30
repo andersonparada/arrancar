@@ -7,6 +7,7 @@ import type { ConsultasMejoras } from '../../puertos/consultas-mejoras.js';
 import type { SeparadorDePartes } from '../../puertos/separador-de-partes.js';
 import type { RepositorioBajas } from '../../puertos/repositorio-bajas.js';
 import type { RepositorioTraslados } from '../../puertos/repositorio-traslados.js';
+import type { ConsultasDeInventarioParaBajas } from './faltante-de-inventario.js';
 import type { DependenciasDeCambioDeLibros } from '../mejoras/dependencias-de-mejoras.js';
 
 /** El recurso de la auditoría de las bajas y el `recurso_dueno` de sus archivos (acta y denuncia). */
@@ -30,4 +31,6 @@ export interface DependenciasDeBajas extends DependenciasDeCambioDeLibros {
   datosFiscales: LectorDeDatosFiscales;
   /** Divide un grupo cuando se da de baja solo una parte (AFI-6). */
   separador: SeparadorDePartes;
+  /** El inventario que propuso un faltante: la baja por esa causa solo vale si él la propone (AF-12). */
+  consultasDeInventarios: ConsultasDeInventarioParaBajas;
 }
