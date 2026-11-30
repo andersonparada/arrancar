@@ -1,6 +1,12 @@
 import { DatabaseError } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { OperacionOcupada, RecursoDuplicado, RecursoEnUso, RecursoNoEncontrado } from '../aplicacion/errores.js';
+import {
+  CertificacionFelInmutable,
+  OperacionOcupada,
+  RecursoDuplicado,
+  RecursoEnUso,
+  RecursoNoEncontrado,
+} from '../aplicacion/errores.js';
 import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
 import { interpretarErrorDePostgres } from './errores-de-postgres.js';
 
@@ -88,6 +94,20 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
   it('un privilegio negado es un error de programación: no se interpreta (sale como fallo inesperado)', () => {
     const mensaje = 'permission denied for table empresas';
     expect(interpretarErrorDePostgres(errorDePostgres('42501', undefined, mensaje))).toBeNull();
+  });
+
+  it('el disparador de las certificaciones FEL (AR002) es un conflicto, sin el texto de PostgreSQL', () => {
+    const error = interpretarErrorDePostgres(errorDePostgres('AR002', undefined, 'certificacion_fel_inmutable'));
+
+    expect(error).toBeInstanceOf(CertificacionFelInmutable);
+    expect(error).toMatchObject({ codigo: 'certificacion_fel_inmutable' });
+    expect(error?.message).not.toContain('certificacion_fel_inmutable');
+  });
+
+  it('un error de un disparador de otro tipo (preparar_empresa) sale como fallo inesperado, nunca como dato inválido', () => {
+    const error = errorDePostgres('P0001', undefined, 'preparar_empresa: falta la caja directa');
+
+    expect(interpretarErrorDePostgres(error)).toBeNull();
   });
 
   it('cualquier otro error no se interpreta', () => {

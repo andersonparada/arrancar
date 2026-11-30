@@ -327,6 +327,11 @@ copiarse fuera. Lo mínimo es copiar `mensuales/` cada mes (los diarios, si se p
 Cada cierto tiempo hay que **probar una restauración**
 (`pg_restore -d <base> archivo.dump`) y comprobar que la copia externa abre.
 
+**Restaurar solo los datos** en una base ya migrada (no un `pg_restore` completo) hace correr los disparadores: por
+ejemplo `cuentas_por_cobrar.preparar_empresa` crearía la fila de funciones y la caja directa antes del `COPY` y este
+chocaría con su llave primaria. Se hace como dueño de la base y con `pg_restore --data-only --disable-triggers`, o se
+usa la restauración completa, que crea los disparadores después de cargar los datos.
+
 La ubicación elegida por cliente queda pendiente de decidir con el usuario.
 
 **Antes de restaurar una base más vieja que los archivos**, apague la limpieza de archivos
@@ -5280,6 +5285,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-29 — VYC-S0 (core): el mapa de privilegios acepta tablas de módulo.** Opción A de §24.10-S3: `RESTRICCIONES_DE_PRIVILEGIOS`
   puede clasificar `<modulo>.<tabla>` (el migrador ya filtraba por esquema). La prueba `seguridad-de-core.prueba.ts` revisa los
   privilegios de las tablas de módulo del mapa y exige que un módulo con alguna entrada las tenga todas. Sin tablas nuevas.
+- **2026-11-29 — VYC-E1 (Ventas y cobros, servidor): las tablas del primer bloque.** Módulo `cuentas-por-cobrar` («Ventas y
+  cobros», esquema `cuentas_por_cobrar`, `dependeDe: ['terceros']` y `usaTablasDe` de Inventarios, Libro de ventas, Libro de
+  compras y Bancos), con permisos y configuración declarados. Migración `0000`: cajas y accesos, medios, conceptos, formas
+  de venta, numeraciones de control, productos, combos, menús, funciones de la empresa, inventarios periódicos, turnos,
+  arqueos, autorizaciones, movimientos de caja, lotes de importación, certificaciones FEL, ventas, líneas y pagos
+  (sin las llaves a la cartera ni `regularizaciones`: E2 y E3). Migración `0001` (`--custom`): `preparar_empresa` (fila de
+  funciones, caja directa y numeraciones `RC` y `RP`, también para las empresas que ya existían), disparadores de las cajas
+  y de las certificaciones (SQLSTATE `AR002` = 409 `certificacion_fel_inmutable`) y la auditoría permanente. RLS por caja con
+  `politicaPorAlcanceOSi` (core): en la directa cada vendedor ve solo lo suyo. Todas las tablas clasificadas en
+  `RESTRICCIONES_DE_PRIVILEGIOS` (`cajas` en `null`: la protegen disparadores). Pruebas de checks, RLS, disparadores y alta.
 - **2026-11-29 — VYC-P (conexiones, corrección general).** El grupo de conexiones tiene `connectionTimeoutMillis` de 10 s y cada
   transacción fija `lock_timeout` de 5 s e `idle_in_transaction_session_timeout` de 60 s (`core/base-datos/tiempos-de-espera.ts`,
   junto con las variables de seguridad). `ModulosActivosDeLaCuentaEnRegistro` y las lecturas de `RepositorioConfiguracionesDrizzle`

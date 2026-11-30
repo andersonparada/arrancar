@@ -1,0 +1,42 @@
+import { sql } from 'drizzle-orm';
+import { check, text, timestamp, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { usuarioDeLaTransaccion } from '../../../core/base-datos/columnas.js';
+
+/** Las columnas de una tabla que una función de restricciones necesita, por su nombre en TypeScript. */
+export type Cols<N extends string> = Record<N, AnyPgColumn>;
+
+/** Valores de una lista cerrada, para `in (…)` dentro de un `check`. */
+export const lista = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
+
+/** Condición SQL: el usuario de la transacción (para las políticas que miran al autor del registro). */
+export const usuarioActual = `(select ${usuarioDeLaTransaccion})`;
+
+/** Las columnas de la anulación completa (§9): cuándo, quién y por qué. El `estado` lo declara cada tabla. */
+export const columnasDeAnulacion = () => ({
+  anuladoEn: timestamp({ withTimezone: true }),
+  anuladoPor: uuid(),
+  motivoDeAnulacion: text(),
+});
+
+/** `(estado = 'anulada') = (los tres no nulos)` y el largo del motivo (1 a 300). */
+export const restriccionesDeAnulacion = (
+  prefijo: string,
+  t: Cols<'estado' | 'anuladoEn' | 'anuladoPor' | 'motivoDeAnulacion'>,
+) => [
+  check(
+    `${prefijo}_anulacion_completa`,
+    sql`(${t.estado} = 'anulada') = (num_nonnulls(${t.anuladoEn}, ${t.anuladoPor}, ${t.motivoDeAnulacion}) = 3)`,
+  ),
+  check(
+    `${prefijo}_motivo_de_anulacion_largo`,
+    sql`${t.motivoDeAnulacion} is null or char_length(btrim(${t.motivoDeAnulacion})) between 1 and 300`,
+  ),
+];
+
+/** Largo de un texto obligatorio (1 a `maximo` caracteres sin contar los espacios de las puntas). */
+export const largo = (nombre: string, columna: AnyPgColumn, maximo: number) =>
+  check(nombre, sql`char_length(btrim(${columna})) between 1 and ${sql.raw(String(maximo))}`);
+
+/** Largo de un texto opcional. */
+export const largoOpcional = (nombre: string, columna: AnyPgColumn, maximo: number) =>
+  check(nombre, sql`${columna} is null or char_length(btrim(${columna})) between 1 and ${sql.raw(String(maximo))}`);
