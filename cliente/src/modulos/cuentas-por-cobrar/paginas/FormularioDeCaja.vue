@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { TriangleAlert } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CamposDeCaja from '../componentes/cajas/CamposDeCaja.vue';
 import { usarFormularioDeCaja } from '../composables/cajas/usar-formulario-de-caja';
@@ -12,7 +14,7 @@ const props = defineProps<{ cajaId?: string }>();
 
 const router = useRouter();
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.cajas;
-const { edicion, cargando, enviando, errores, referencias, conflicto, guardar } = usarFormularioDeCaja(
+const { edicion, cargando, fallo, recargar, enviando, errores, referencias, conflicto, guardar } = usarFormularioDeCaja(
   props.cajaId ?? null,
 );
 const volver = props.cajaId
@@ -36,7 +38,16 @@ async function guardarYVerFicha(): Promise<void> {
     >
       {{ conflicto }}
     </p>
-    <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
+    <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
+    <EstadoVacio
+      v-else-if="fallo"
+      :icono="TriangleAlert"
+      titulo="No se pudo cargar la caja"
+      descripcion="No se guardó nada. Para no borrar los datos de la caja, el formulario no se muestra hasta que carguen. Vuelva a intentarlo."
+      role="alert"
+    >
+      <BotonBase variante="secundario" @click="recargar">Reintentar</BotonBase>
+    </EstadoVacio>
     <TarjetaBase v-else>
       <CamposDeCaja
         v-model="edicion"
@@ -49,7 +60,7 @@ async function guardarYVerFicha(): Promise<void> {
 
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" @click="router.push(volver.ruta)">Cancelar</BotonBase>
-      <BotonBase tipo="submit" :cargando="enviando">Guardar</BotonBase>
+      <BotonBase tipo="submit" :cargando="enviando" :deshabilitado="cargando || fallo">Guardar</BotonBase>
     </div>
   </form>
 </template>

@@ -25,7 +25,7 @@ const apertura = usarAperturaDeTurno(lista.recargar);
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
       <BotonBase
-        v-permiso="'cuentas-por-cobrar.turnos.abrir'"
+        v-if="apertura.puedeAbrir.value"
         :icono="LockOpen"
         :cargando="apertura.preparando.value"
         @click="apertura.abrir"
@@ -33,6 +33,10 @@ const apertura = usarAperturaDeTurno(lista.recargar);
         {{ ventana.abrir }}
       </BotonBase>
     </EncabezadoPagina>
+    <p v-if="apertura.faltaVerCajas.value" role="note" class="mb-4 text-sm text-tierra-500">
+      Puede abrir turnos, pero también necesita el permiso para ver las cajas y así elegir en cuál abrir. Pídaselo a su
+      administrador.
+    </p>
 
     <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <CampoSelector v-model="lista.estado.value" etiqueta="Mostrar" :opciones="ESTADOS" />

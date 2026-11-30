@@ -43,3 +43,12 @@ export const resumenDeApertura = (cajaNombre: string, fondoConFormato: string): 
 /** Los turnos más recientes primero. */
 export const masRecientesPrimero = (turnos: Turno[]): Turno[] =>
   [...turnos].sort((a, b) => b.abiertoEn.localeCompare(a.abiertoEn));
+
+/** Lo que el usuario puede hacer para abrir un turno: abrir exige además ver las cajas, de donde se elige la caja. */
+export type AccesoParaAbrir = 'completo' | 'sin-ver-cajas' | 'ninguno';
+
+/** @param puede Pregunta si la sesión tiene un permiso. */
+export function accesoParaAbrir(puede: (permiso: string) => boolean): AccesoParaAbrir {
+  if (!puede('cuentas-por-cobrar.turnos.abrir')) return 'ninguno';
+  return puede('cuentas-por-cobrar.cajas.ver') ? 'completo' : 'sin-ver-cajas';
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Caja } from '../../servicios/cajas.api';
 import type { Turno } from '../../servicios/turnos.api';
 import {
+  accesoParaAbrir,
   cajasParaAbrir,
   masRecientesPrimero,
   opcionesDeCajas,
@@ -79,5 +80,19 @@ describe('opciones y resumen', () => {
   it('ordena los turnos del más reciente al más antiguo', () => {
     const turnos = [turno('1', 'a', '2026-11-29T08:00:00Z'), turno('2', 'a', '2026-11-30T08:00:00Z')];
     expect(masRecientesPrimero(turnos).map((t) => t.id)).toEqual(['2', '1']);
+  });
+});
+
+describe('accesoParaAbrir', () => {
+  const con =
+    (...permisos: string[]) =>
+    (p: string) =>
+      permisos.includes(p);
+  it('abrir sin poder ver las cajas no ofrece el botón y avisa qué falta', () => {
+    expect(accesoParaAbrir(con('cuentas-por-cobrar.turnos.abrir'))).toBe('sin-ver-cajas');
+  });
+  it('con abrir y ver cajas es completo; sin abrir no hay nada que decir', () => {
+    expect(accesoParaAbrir(con('cuentas-por-cobrar.turnos.abrir', 'cuentas-por-cobrar.cajas.ver'))).toBe('completo');
+    expect(accesoParaAbrir(con('cuentas-por-cobrar.cajas.ver'))).toBe('ninguno');
   });
 });

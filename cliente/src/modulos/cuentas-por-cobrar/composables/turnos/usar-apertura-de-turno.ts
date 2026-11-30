@@ -1,10 +1,11 @@
 import { computed, ref, watch, type Ref } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiCajas, type Caja } from '../../servicios/cajas.api';
 import { apiTurnos } from '../../servicios/turnos.api';
-import { cajasParaAbrir, opcionesDeCajas, resumenDeApertura, revisarFondo } from './edicion-de-turno';
+import { accesoParaAbrir, cajasParaAbrir, opcionesDeCajas, resumenDeApertura, revisarFondo } from './edicion-de-turno';
 
 /** Trae las cajas y los turnos abiertos del momento para no ofrecer una caja ocupada. */
 function usarCajasParaAbrir() {
@@ -86,6 +87,22 @@ function leerApertura(datos: ReturnType<typeof usarDatosDeApertura>, envio: Retu
   return { cajaId: datos.cajaId, fondo: datos.fondo, resumen: datos.resumen, enviando: envio.enviando };
 }
 
+/** Las cajas que se ofrecen como opciones y si hay alguna. */
+const ofertaDeCajas = (cajas: Ref<Caja[]>) => ({
+  opciones: computed(() => opcionesDeCajas(cajas.value, 'Elija una caja')),
+  hayCajas: computed(() => cajas.value.length > 0),
+});
+
+/** Qué permisos tiene quien abre: abrir turno y, para elegir la caja, ver las cajas. */
+function usarAccesoParaAbrir() {
+  const sesion = usarSesion();
+  const acceso = computed(() => accesoParaAbrir((permiso) => sesion.puede(permiso)));
+  return {
+    puedeAbrir: computed(() => acceso.value === 'completo'),
+    faltaVerCajas: computed(() => acceso.value === 'sin-ver-cajas'),
+  };
+}
+
 /**
  * La ventana de abrir turno: elige la caja (si hay una sola, ya viene elegida), escribe el fondo y ve en una frase
  * lo que va a pasar. Responde quien abre; abrir a nombre de otra persona llega con VCJ-3b.
@@ -107,9 +124,9 @@ export function usarAperturaDeTurno(alAbrir: () => Promise<void>) {
     ...leerApertura(datos, envio),
     abierta,
     preparando,
+    ...usarAccesoParaAbrir(),
     errores: envio.erroresVisibles,
-    opciones: computed(() => opcionesDeCajas(cajas.value, 'Elija una caja')),
-    hayCajas: computed(() => cajas.value.length > 0),
+    ...ofertaDeCajas(cajas),
     abrir,
     cerrar: () => (abierta.value = false),
     confirmar: async () => {
