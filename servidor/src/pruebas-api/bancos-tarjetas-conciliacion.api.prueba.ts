@@ -117,6 +117,34 @@ describe('la conciliación de una tarjeta por corte', () => {
     expect(despuesDelCorte.estado).toBe(201);
   });
 
+  it('un movimiento posterior al corte, dentro del mismo mes, se puede eliminar', async () => {
+    const tarjetaId = await crearTarjeta(cuenta.propietario, bancoId);
+    const cargo = await cargoEnTarjeta(cuenta.propietario, {
+      cuentaBancariaId: tarjetaId,
+      conceptoId,
+      fecha: '2026-02-05',
+      monto: '100.00',
+    });
+    const corte = await registrarCorte(cuenta.propietario, {
+      cuentaBancariaId: tarjetaId,
+      fechaDeCorte: '2026-02-14',
+      saldoAlCorte: '100.00',
+    });
+    const iniciada = await iniciarConciliacionDelCorte(cuenta.propietario, tarjetaId, corte.cuerpo.id);
+    await cuenta.propietario.put(`${conciliacion(iniciada.cuerpo.id)}/marcas`, { movimientoIds: [cargo.cuerpo.id] });
+    await terminarYAutorizar(iniciada.cuerpo.id);
+    const posterior = await cargoEnTarjeta(cuenta.propietario, {
+      cuentaBancariaId: tarjetaId,
+      conceptoId,
+      fecha: '2026-02-20',
+      monto: '50.00',
+    });
+
+    const leido = await cuenta.propietario.get(`/api/bancos/movimientos/${posterior.cuerpo.id}`);
+
+    expect(leido.cuerpo).toMatchObject({ puedeEliminar: true });
+  });
+
   it('el siguiente corte arranca del saldo del anterior y no se salta ningún corte', async () => {
     const tarjetaId = await crearTarjeta(cuenta.propietario, bancoId);
     const primero = await cargoEnTarjeta(cuenta.propietario, {

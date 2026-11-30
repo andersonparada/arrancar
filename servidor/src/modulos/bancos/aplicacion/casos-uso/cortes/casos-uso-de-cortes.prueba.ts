@@ -98,6 +98,21 @@ describe('los cortes de una tarjeta', () => {
     expect(corregido).toMatchObject({ fechaDeCorte: '2026-02-20', pagoMinimo: '150.00' });
   });
 
+  it('corregir deja en la auditoría el corte como estaba', async () => {
+    const corte = await registrar.ejecutar(operador, { cuentaBancariaId: TARJETA, corte: solicitud() });
+
+    await corregir.ejecutar(operador, { corteId: corte.id, corte: solicitud({ saldoAlCorte: '15000.00' }) });
+
+    expect(auditoria.entradas).toEqual([
+      expect.objectContaining({
+        recurso: 'bancos.cortes-de-tarjeta',
+        accion: 'corregir',
+        registroId: corte.id,
+        anterior: expect.objectContaining({ saldoAlCorte: '1500.00' }),
+      }),
+    ]);
+  });
+
   it('eliminar deja en la auditoría el corte como estaba y el motivo', async () => {
     const corte = await registrar.ejecutar(operador, { cuentaBancariaId: TARJETA, corte: solicitud() });
 

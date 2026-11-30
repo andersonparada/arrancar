@@ -49,6 +49,29 @@ describe('los cortes de una tarjeta', () => {
     expect(lista.cuerpo).toHaveLength(1);
   });
 
+  it('corregir un corte deja en la auditoría cómo estaba', async () => {
+    const tarjetaId = await crearTarjeta(cuenta.propietario, bancoId);
+    const corte = await registrarCorte(cuenta.propietario, {
+      cuentaBancariaId: tarjetaId,
+      fechaDeCorte: '2026-06-14',
+      saldoAlCorte: '1500.00',
+    });
+
+    const corregido = await cuenta.propietario.put(`/api/bancos/cortes-de-tarjeta/${corte.cuerpo.id}`, {
+      fechaDeCorte: '2026-06-15',
+      fechaLimiteDePago: '2026-07-06',
+      saldoAlCorte: '15000.00',
+    });
+    const [auditoria] = await comoPropietario<{ accion: string; anterior: { saldoAlCorte: string } }>(
+      `select accion, anterior from core.auditoria where recurso = 'bancos.cortes-de-tarjeta' and registro_id = $1`,
+      [corte.cuerpo.id],
+    );
+
+    expect(corregido.estado).toBe(200);
+    expect(auditoria?.accion).toBe('corregir');
+    expect(auditoria?.anterior.saldoAlCorte).toBe('1500.00');
+  });
+
   it('rechaza dos cortes en un mes, una fecha límite anterior y una cuenta que no es tarjeta', async () => {
     const tarjetaId = await crearTarjeta(cuenta.propietario, bancoId);
     await registrarCorte(cuenta.propietario, {
