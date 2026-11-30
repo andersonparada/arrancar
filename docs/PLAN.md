@@ -6391,3 +6391,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   continuación (con tope de 12 renglones por celda) y cuentan para las hojas; al seguir una tabla en otra hoja se repite su título con
   «(continúa)» y ninguna hoja termina en un título o encabezado sin filas; y los Estados Financieros (acumulados) ya no exigen no
   cruzar meses ni orden entre impresiones. **Pendiente:** esta última es decisión del programador, validarla con `contador-guatemala`.
+- **2026-11-30 — CT-10c (Contabilidad, cliente): impresión de libros.** Pantalla «Impresión de libros» (operación, `contabilidad.impresiones.ver`,
+  `/contabilidad/impresion-de-libros`): libro (selector por nombre), ejercicio, meses con su estado (si el usuario ve períodos) y modo del Diario;
+  «Ver copia de prueba» (PDF sin folio, sin gastar nada) e «Imprimir en definitivo» con confirmación que resume libro, rango, folio de inicio,
+  habilitación y que los meses quedan definitivos; al imprimir se baja el PDF. Tarjetas de folios por libro (siguiente, que quedan, resolución)
+  con ventana para registrar, cambiar o quitar la habilitación; historial de impresiones con PDF, anexo y constancia, y anular con motivo (baja la
+  constancia). Avisos de libros atrasados (P-5) y de pocos folios en la pantalla y en el inicio de la contabilidad. El Libro de Inventarios fija
+  los meses 1 a 13 en el formulario (regla del servidor, que la valida igual). Lógica pura con 20 pruebas (`edicion-de-impresion`).
+  **Pendiente:** exportar a Excel y el aviso en el inicio solo ve las impresiones si el usuario tiene `impresiones.ver`.

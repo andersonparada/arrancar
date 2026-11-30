@@ -22,6 +22,23 @@ export const VENTANAS_CONTABILIDAD = {
     editar: 'Editar partida',
     ficha: 'Partida',
   },
+  impresiones: {
+    titulo: 'Impresión de libros',
+    descripcion:
+      'Imprima el Diario, el Mayor, el de Inventarios y el de Estados Financieros en las hojas habilitadas, con su folio.',
+  },
+} as const;
+
+export const NOMBRES_DE_LIBROS = {
+  diario: 'Libro Diario',
+  mayor: 'Libro Mayor',
+  inventarios: 'Libro de Inventarios',
+  estados_financieros: 'Libro de Estados Financieros',
+} as const;
+
+export const MODOS_DE_IMPRESION = {
+  detallado: 'Detallado',
+  resumido: 'Resumido por mes y cuenta (con anexo)',
 } as const;
 
 export const NATURALEZAS = { deudora: 'Deudora', acreedora: 'Acreedora' } as const;

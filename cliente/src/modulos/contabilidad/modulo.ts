@@ -1,4 +1,4 @@
-import { BookOpenCheck, BookText, Flag, Link2, ListTree } from 'lucide-vue-next';
+import { BookOpenCheck, BookText, Flag, Link2, ListTree, Printer } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_CONTABILIDAD, VENTANAS_CONTABILIDAD } from './textos';
 // generador: importaciones
@@ -51,6 +51,12 @@ export const moduloContabilidad: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'contabilidad.partidas.crear', titulo: VENTANAS_CONTABILIDAD.partidas.editar },
     },
+    {
+      path: '/contabilidad/impresion-de-libros',
+      name: 'contabilidad.impresiones',
+      component: () => import('./paginas/ImpresionDeLibros.vue'),
+      meta: { permiso: 'contabilidad.impresiones.ver', titulo: VENTANAS_CONTABILIDAD.impresiones.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -86,6 +92,13 @@ export const moduloContabilidad: DefinicionModuloCliente = {
           icono: BookText,
           seccion: 'operacion',
           permiso: 'contabilidad.partidas.ver',
+        },
+        {
+          titulo: VENTANAS_CONTABILIDAD.impresiones.titulo,
+          ruta: '/contabilidad/impresion-de-libros',
+          icono: Printer,
+          seccion: 'operacion',
+          permiso: 'contabilidad.impresiones.ver',
         },
         // generador: menu
       ],
