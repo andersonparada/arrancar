@@ -1,7 +1,8 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiNumeraciones, type Numeracion } from '../../servicios/numeraciones.api';
+import { avisoDeSinNumeracion, consecuenciaDeInactivar } from './aviso-de-sin-numeracion';
 import {
   datosAlternandoActiva,
   datosDeReemplazo,
@@ -69,7 +70,7 @@ function usarNumeroInicial(cargar: () => Promise<void>) {
 }
 
 /** Inactivar o reactivar, con la confirmación que dice lo que va a pasar. */
-function usarInactivacion(cargar: () => Promise<void>) {
+function usarInactivacion(cargar: () => Promise<void>, registros: Ref<Numeracion[]>) {
   const avisos = usarAvisos();
   const { enviar } = usarFormulario();
 
@@ -77,7 +78,7 @@ function usarInactivacion(cargar: () => Promise<void>) {
     const activar = !numeracion.activa;
     const consecuencia = activar
       ? 'Volverá a ofrecerse para numerar documentos nuevos.'
-      : 'Dejará de numerar documentos nuevos; lo ya emitido se conserva tal como está.';
+      : consecuenciaDeInactivar(numeracion, registros.value);
     const confirmado = await avisos.confirmar({
       titulo: activar ? 'Reactivar numeración' : 'Inactivar numeración',
       mensaje: `${numeracion.nombre} (${numeracion.prefijo}). ${consecuencia}`,
@@ -96,14 +97,15 @@ function usarInactivacion(cargar: () => Promise<void>) {
 }
 
 /** Eliminar una numeración, después de confirmarlo: solo si todavía no tiene documentos. */
-function usarEliminacion(cargar: () => Promise<void>) {
+function usarEliminacion(cargar: () => Promise<void>, registros: Ref<Numeracion[]>) {
   const avisos = usarAvisos();
   const { enviar } = usarFormulario();
 
   async function eliminar(numeracion: Numeracion): Promise<void> {
+    const aviso = avisoDeSinNumeracion(numeracion, registros.value);
     const confirmado = await avisos.confirmar({
       titulo: 'Eliminar numeración',
-      mensaje: `¿Eliminar "${numeracion.nombre}" (${numeracion.prefijo})? Solo se puede si todavía no tiene documentos. Esta acción no se puede deshacer.`,
+      mensaje: `¿Eliminar "${numeracion.nombre}" (${numeracion.prefijo})? Solo se puede si todavía no tiene documentos. Esta acción no se puede deshacer.${aviso ? ` ${aviso}` : ''}`,
       textoConfirmar: 'Eliminar',
       peligroso: true,
     });
@@ -116,11 +118,11 @@ function usarEliminacion(cargar: () => Promise<void>) {
 }
 
 /** Las acciones de una numeración fuera de la ventana de edición. */
-export function usarAccionesDeNumeracion(cargar: () => Promise<void>) {
+export function usarAccionesDeNumeracion(cargar: () => Promise<void>, registros: Ref<Numeracion[]>) {
   return {
     ...usarReemplazo(cargar),
     ...usarNumeroInicial(cargar),
-    ...usarInactivacion(cargar),
-    ...usarEliminacion(cargar),
+    ...usarInactivacion(cargar, registros),
+    ...usarEliminacion(cargar, registros),
   };
 }

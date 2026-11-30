@@ -12,7 +12,9 @@ const props = defineProps<{ productoId?: string }>();
 
 const router = useRouter();
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.productos;
-const { edicion, cargando, enviando, errores, guardar } = usarFormularioDeProducto(props.productoId ?? null);
+const { edicion, cargando, fallo, cargar, enviando, errores, guardar } = usarFormularioDeProducto(
+  props.productoId ?? null,
+);
 const volver = props.productoId
   ? {
       texto: 'Volver a la ficha',
@@ -31,13 +33,19 @@ async function guardarYVerFicha(): Promise<void> {
     <EncabezadoPagina :titulo="productoId ? ventana.editar : ventana.nuevo" :volver="volver" />
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
+    <TarjetaBase v-else-if="fallo">
+      <p role="alert" class="mb-3 text-sm">
+        No se pudo cargar el producto, así que no se puede editar. Vuelva a intentarlo.
+      </p>
+      <BotonBase variante="secundario" @click="cargar">Reintentar</BotonBase>
+    </TarjetaBase>
     <TarjetaBase v-else>
       <CamposDeProducto v-model="edicion" :errores="errores" />
     </TarjetaBase>
 
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" @click="router.push(volver.ruta)">Cancelar</BotonBase>
-      <BotonBase tipo="submit" :cargando="enviando">Guardar</BotonBase>
+      <BotonBase tipo="submit" :cargando="enviando" :deshabilitado="cargando || fallo">Guardar</BotonBase>
     </div>
   </form>
 </template>

@@ -11,14 +11,20 @@ const guardarProducto = (id: string | null, datos: DatosProducto) =>
 export function usarFormularioDeProducto(productoId: string | null) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
-  const { datos: edicion, cargando } = usarCarga(
+  const {
+    datos: edicion,
+    cargando,
+    fallo,
+    cargar,
+  } = usarCarga(
     async () => edicionDe(productoId ? await apiProductos.obtener(productoId) : undefined),
     edicionDe(),
     'No se pudo cargar el producto.',
   );
 
-  /** @returns El producto guardado, o `null` si el servidor no lo aceptó. */
+  /** @returns El producto guardado, o `null` si el servidor no lo aceptó o el producto no se pudo cargar. */
   async function guardar(): Promise<Producto | null> {
+    if (fallo.value) return null;
     let guardado: Producto | null = null;
     const aceptado = await enviar(async () => {
       guardado = await guardarProducto(productoId, datosDeProducto(edicion.value));
@@ -27,5 +33,5 @@ export function usarFormularioDeProducto(productoId: string | null) {
     return guardado;
   }
 
-  return { edicion, cargando, enviando, errores, guardar };
+  return { edicion, cargando, fallo, cargar, enviando, errores, guardar };
 }

@@ -1,4 +1,4 @@
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
@@ -7,6 +7,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiCajasParaElegir, type CajaParaElegir } from '../../servicios/cajas-para-elegir.api';
 import { apiFormas, type FormaDeVenta } from '../../servicios/formas.api';
 import { apiNumeraciones, type Numeracion } from '../../servicios/numeraciones.api';
+import { avisoDeSinNumeracion, consecuenciaDeInactivar } from './aviso-de-sin-numeracion';
 import { opcionesDeCajas, opcionesDeFormas } from './opciones-de-numeracion';
 import { usarAccionesDeNumeracion } from './usar-acciones-de-numeracion';
 import { datosDeCambio, datosDeNumeracionNueva, edicionDe, type EdicionDeNumeracion } from './edicion-de-numeracion';
@@ -38,8 +39,23 @@ function usarOpcionesDeNumeracion() {
   };
 }
 
+/** Al apagar «Activa» de una numeración existente, avisa si se quedaría sin numerar ventas. */
+async function confirmarInactivacion(
+  edicion: EdicionDeNumeracion,
+  registros: Numeracion[],
+  avisos: ReturnType<typeof usarAvisos>,
+): Promise<boolean> {
+  const original = registros.find((registro) => registro.id === edicion.id);
+  if (!original || edicion.activa || !original.activa || !avisoDeSinNumeracion(original, registros)) return true;
+  return avisos.confirmar({
+    titulo: 'Inactivar numeración',
+    mensaje: `${original.nombre} (${original.prefijo}). ${consecuenciaDeInactivar(original, registros)}`,
+    textoConfirmar: 'Inactivar',
+  });
+}
+
 /** La ventana de las numeraciones: abrirla y guardar lo escrito, avisando y recargando la lista. */
-function usarVentanaDeNumeraciones(cargar: () => Promise<void>) {
+function usarVentanaDeNumeraciones(cargar: () => Promise<void>, registros: Ref<Numeracion[]>) {
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeNumeracion>({ ...edicionDe(), abierta: false });
@@ -51,6 +67,7 @@ function usarVentanaDeNumeraciones(cargar: () => Promise<void>) {
 
   async function guardar(): Promise<void> {
     const esNueva = edicion.value.id === null;
+    if (!(await confirmarInactivacion(edicion.value, registros.value, avisos))) return;
     if (!(await enviar(() => guardarNumeracion(edicion.value)))) return;
     avisos.exito(esNueva ? 'Numeración registrada.' : 'Numeración actualizada.');
     edicion.value.abierta = false;
@@ -73,7 +90,7 @@ export function usarNumeraciones() {
     cargando,
     intercambio: usarIntercambio(apiNumeraciones.intercambio, cargar),
     ...usarOpcionesDeNumeracion(),
-    ...usarVentanaDeNumeraciones(cargar),
-    ...usarAccionesDeNumeracion(cargar),
+    ...usarVentanaDeNumeraciones(cargar, registros),
+    ...usarAccionesDeNumeracion(cargar, registros),
   };
 }

@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { detallesCompletosDeProducto } from '../composables/productos/detalles-de-producto';
@@ -12,7 +13,7 @@ import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 const props = defineProps<{ productoId: string }>();
 
 const ventana = VENTANAS_CUENTAS_POR_COBRAR.productos;
-const { registro, cargando, editar, eliminar } = usarFichaDeProducto(props.productoId);
+const { registro, cargando, fallo, cargar, editar, eliminar } = usarFichaDeProducto(props.productoId);
 const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'cuentas-por-cobrar.productos' } };
 </script>
 
@@ -54,4 +55,12 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'cuentas-por
     </TarjetaBase>
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
+  <div v-else-if="fallo" class="space-y-4">
+    <EncabezadoPagina titulo="Producto" :volver="volver" />
+    <TarjetaBase>
+      <p role="alert" class="mb-3 text-sm">No se pudo cargar el producto. Revise la conexión y vuelva a intentarlo.</p>
+      <BotonBase variante="secundario" @click="cargar">Reintentar</BotonBase>
+    </TarjetaBase>
+  </div>
+  <FichaNoEncontrada v-else titulo="Producto" :volver="volver" />
 </template>
