@@ -237,12 +237,8 @@
           "tableFrom": "cuentas",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -251,12 +247,8 @@
           "tableFrom": "cuentas",
           "tableTo": "monedas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "moneda_codigo"
-          ],
-          "columnsTo": [
-            "codigo"
-          ],
+          "columnsFrom": ["moneda_codigo"],
+          "columnsTo": ["codigo"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -265,14 +257,8 @@
           "tableFrom": "cuentas",
           "tableTo": "cuentas",
           "schemaTo": "contabilidad",
-          "columnsFrom": [
-            "padre_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["padre_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -282,18 +268,12 @@
         "cuentas_codigo_unico": {
           "name": "cuentas_codigo_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "codigo"
-          ]
+          "columns": ["empresa_id", "codigo"]
         },
         "cuentas_id_empresa_unico": {
           "name": "cuentas_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -301,9 +281,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -476,12 +454,8 @@
           "tableFrom": "enlaces",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -490,14 +464,8 @@
           "tableFrom": "enlaces",
           "tableTo": "cuentas",
           "schemaTo": "contabilidad",
-          "columnsFrom": [
-            "cuenta_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["cuenta_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -509,9 +477,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -632,12 +598,8 @@
           "tableFrom": "inicios",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -649,9 +611,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
