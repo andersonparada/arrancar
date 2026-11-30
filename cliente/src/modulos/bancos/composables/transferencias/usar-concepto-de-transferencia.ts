@@ -1,6 +1,4 @@
 import { computed, watch, type Ref } from 'vue';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { liberarReservados } from '../conceptos/opciones-de-concepto';
 import { usarCatalogoDeConceptos } from '../conceptos/usar-catalogo-de-conceptos';
 import type { CuentaBancaria } from '../../servicios/cuentas-bancarias.api';
 import {
@@ -26,9 +24,8 @@ export function usarConceptoDeTransferencia(
   cuentasBancarias: Ref<CuentaBancaria[]>,
   edicion: Ref<EdicionDeTransferencia>,
 ) {
-  const sesion = usarSesion();
-  const { conceptos: catalogo } = usarCatalogoDeConceptos();
-  const conceptos = computed(() => liberarReservados(catalogo.value, sesion.moduloActivo));
+  // Sin liberar reservados: el servidor no recibe los módulos activos y rechaza todo concepto de sistema distinto del propuesto.
+  const { conceptos } = usarCatalogoDeConceptos();
   const movimiento = computed(() => movimientoDeCuentas(cuentasBancarias.value, edicion.value));
   const opciones = computed(() =>
     movimiento.value ? opcionesDeConceptoDeTransferencia(conceptos.value, movimiento.value) : [],

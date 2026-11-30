@@ -26,7 +26,6 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
       etiqueta="Límite de crédito"
       tipo="number"
       paso="any"
-      requerido
       :ayuda="TEXTOS_DE_TARJETA.limite.texto"
       :error="errores.limiteDeCredito"
     />
@@ -35,7 +34,6 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
         v-model="edicion.diaDeCorte"
         etiqueta="Día de corte"
         tipo="number"
-        requerido
         :ayuda="TEXTOS_DE_TARJETA.diaDeCorte.texto"
         :error="errores.diaDeCorte"
       />
@@ -43,7 +41,6 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
         v-model="edicion.diasParaPagar"
         etiqueta="Días para pagar"
         tipo="number"
-        requerido
         :ayuda="TEXTOS_DE_TARJETA.diasParaPagar.texto"
         :error="errores.diasParaPagar"
       />

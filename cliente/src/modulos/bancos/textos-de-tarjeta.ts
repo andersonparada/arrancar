@@ -12,7 +12,7 @@ export const TEXTOS_DE_TARJETA = {
   /** Del campo «Número de cuenta» cuando el tipo es tarjeta. */
   numeroDeCuenta: {
     texto:
-      'Escriba una referencia que no sea el número completo de la tarjeta (por ejemplo «Visa empresarial»). Los últimos 4 dígitos van en su propio campo.',
+      'No escriba el número completo de la tarjeta: use el número de cuenta del estado de cuenta; los últimos 4 dígitos van en su campo.',
     pendienteDeCotejo: false,
   },
   limite: {

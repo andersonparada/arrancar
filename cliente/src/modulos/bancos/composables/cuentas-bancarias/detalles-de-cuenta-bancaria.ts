@@ -21,7 +21,10 @@ const detallesDeTarjeta = (registro: CuentaBancaria): DetalleDeRegistro[] => [
  */
 export const detallesDeCuentaBancaria = (registro: CuentaBancaria): DetalleDeRegistro[] => [
   { etiqueta: 'Banco', valor: formatearTexto(registro.bancoNombre) },
-  { etiqueta: esTarjeta(registro) ? 'Referencia' : 'Número de cuenta', valor: formatearTexto(registro.numero) },
+  {
+    etiqueta: esTarjeta(registro) ? 'Número de cuenta del estado de cuenta' : 'Número de cuenta',
+    valor: formatearTexto(registro.numero),
+  },
   { etiqueta: 'Tipo', valor: formatearOpcion(OPCIONES_DE_TIPO, registro.tipo) },
   ...(esTarjeta(registro) ? detallesDeTarjeta(registro) : []),
   { etiqueta: 'Observaciones', valor: formatearTexto(registro.observaciones) },

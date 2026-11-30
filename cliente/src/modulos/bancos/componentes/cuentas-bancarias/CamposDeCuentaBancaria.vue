@@ -37,7 +37,7 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
     />
     <CampoTexto
       v-model="edicion.numero"
-      :etiqueta="esTarjeta(edicion) ? 'Referencia de la tarjeta' : 'Número de cuenta'"
+      :etiqueta="esTarjeta(edicion) ? 'Número de cuenta del estado de cuenta' : 'Número de cuenta'"
       requerido
       :ayuda="esTarjeta(edicion) ? TEXTOS_DE_TARJETA.numeroDeCuenta.texto : undefined"
       :error="errores.numero"
