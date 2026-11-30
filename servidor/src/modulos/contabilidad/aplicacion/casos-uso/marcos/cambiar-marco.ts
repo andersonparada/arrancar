@@ -19,6 +19,7 @@ export class CambiarMarco {
     const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const nuevo = { desdeEjercicio: ejercicio, ...marcoValido(ejercicio, solicitud) };
+      await repositorio.bloquearContabilizacion();
       const anterior = await repositorio.obtener(ejercicio);
       if (anterior && anterior.marco === nuevo.marco && anterior.edicion === nuevo.edicion) return marcoADto(anterior);
       if (await repositorio.hayPartidasDesde(ejercicio)) throw new MarcoConPartidasEnElEjercicio(ejercicio);

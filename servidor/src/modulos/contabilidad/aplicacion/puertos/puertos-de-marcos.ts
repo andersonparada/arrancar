@@ -4,6 +4,8 @@ import type { MarcoDesde } from '../../dominio/marcos/marco-vigente.js';
 
 /** Guarda y recupera los marcos contables de la empresa activa (una fila por ejercicio desde el que rigen). */
 export interface RepositorioDeMarcos {
+  /** Toma el candado de contabilizar de la empresa (dura la transacción), antes de leer o escribir. */
+  bloquearContabilizacion(): Promise<void>;
   /** Todas las filas, de la más antigua a la más reciente. */
   listar(): Promise<MarcoDesde[]>;
   obtener(desdeEjercicio: number): Promise<MarcoDesde | null>;

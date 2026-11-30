@@ -39,7 +39,7 @@ export class ArmadorDeEstados {
     const rango = { desde: primerDiaDelEjercicio(Number(corte.slice(0, 4))), hasta: corte };
     const delEjercicio = suma(
       deResultados(cuentas),
-      await this.consultas.movimientosDelRango(rango, { incluirCierre: true }),
+      await this.consultas.movimientosDelRango(rango, { incluirCierre: true, incluirApertura: true }),
     );
     const acumulado = suma(deResultados(cuentas), saldos);
     return { delEjercicioCentavos: -delEjercicio, deEjerciciosAnterioresCentavos: -(acumulado - delEjercicio) };
@@ -60,12 +60,18 @@ export class ArmadorDeEstados {
   }
 
   async resultadosDelRango(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<EstadoDeResultados> {
-    const movimientos = await this.consultas.movimientosDelRango(rango, { incluirCierre: false });
+    const movimientos = await this.consultas.movimientosDelRango(rango, {
+      incluirCierre: false,
+      incluirApertura: true,
+    });
     return armarEstadoDeResultados(saldosPorRubro(deResultados(cuentas), movimientos));
   }
 
   async flujoDelRango(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<FlujoConEfectivo> {
-    const movimientos = await this.consultas.movimientosDelRango(rango, { incluirCierre: false });
+    const movimientos = await this.consultas.movimientosDelRango(rango, {
+      incluirCierre: false,
+      incluirApertura: false,
+    });
     const deEfectivo = cuentas.filter((c) => c.tipo === 'balance' && c.claseDeFlujo === 'efectivo');
     const alInicio = await this.consultas.saldosAlInicio(rango);
     const alFinal = await this.consultas.saldosAFecha(rango.hasta);

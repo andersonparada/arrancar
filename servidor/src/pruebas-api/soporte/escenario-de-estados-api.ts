@@ -63,7 +63,7 @@ const NOMENCLATURA: DefinicionDeCuenta[] = [
   { ...mayor('4.3', 'Gasto por depreciación', 'resultados'), rubro: 'gastos_de_administracion' },
 ];
 
-async function crearCuentas(cuenta: CuentaDePrueba): Promise<Record<string, string>> {
+export async function crearCuentas(cuenta: CuentaDePrueba): Promise<Record<string, string>> {
   const ids: Record<string, string> = {};
   for (const definicion of NOMENCLATURA) {
     const creada = await cuenta.propietario.post('/api/contabilidad/cuentas', {
@@ -77,7 +77,7 @@ async function crearCuentas(cuenta: CuentaDePrueba): Promise<Record<string, stri
 }
 
 /** Escribe y contabiliza una partida manual de dos líneas: lo que se debita y lo que se acredita, por Q`monto`. */
-async function partida(
+export async function partida(
   escenario: EscenarioDeEstados,
   datos: { tipo: string; fecha: string; debe: string; haber: string; monto: string },
 ) {

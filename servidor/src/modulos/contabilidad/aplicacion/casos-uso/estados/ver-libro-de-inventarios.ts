@@ -43,7 +43,7 @@ export class VerLibroDeInventarios {
     const { consultas } = this.dependencias;
     const cuentas = await consultas.cuentas();
     const saldos = await consultas.saldosDeLaApertura();
-    // Una apertura no trae resultados del ejercicio; si trajera de años anteriores, el sistema los suma al patrimonio.
+    // Una apertura puede traer resultados (inicio a mitad de año): en el inventario inicial se suman al patrimonio.
     const deResultados = cuentas.filter((c) => c.tipo === 'resultados');
     const anteriores = -deResultados.reduce((total, c) => total + (saldos.get(c.id) ?? 0), 0);
     const resultados = { delEjercicioCentavos: 0, deEjerciciosAnterioresCentavos: anteriores };

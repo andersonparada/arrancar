@@ -111,6 +111,7 @@ describe('VerEstadoDeResultados', () => {
       ['utilidad_neta', '21000.00', '0.00'],
     ]);
     expect(escenario.consultas.rangosConCierre).toEqual([]);
+    expect(escenario.consultas.rangosConApertura).toEqual(['2026-01-01|2026-12-31', '2025-01-01|2025-12-31']);
   });
 
   it('rechaza un rango al revés', async () => {

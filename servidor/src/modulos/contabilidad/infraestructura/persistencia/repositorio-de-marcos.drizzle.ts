@@ -4,6 +4,7 @@ import type { RepositorioDeMarcos } from '../../aplicacion/puertos/puertos-de-ma
 import type { MarcoDesde } from '../../dominio/marcos/marco-vigente.js';
 import { marcos } from './marcos.tablas.js';
 import { partidas } from './partidas.tablas.js';
+import { tomarCandadoDeContabilizar } from './repositorio-de-hechos.drizzle.js';
 
 /** Las aperturas de los módulos no cuentan: las arma el inicio, no son partidas del ejercicio. */
 const deAperturaDeModulo = sql`(${partidas.tipo} = 'apertura' and ${partidas.origenModulo} is not null)`;
@@ -12,6 +13,10 @@ const columnas = { desdeEjercicio: marcos.desdeEjercicio, marco: marcos.marco, e
 
 /** La tabla tiene seguridad por empresa (RLS): solo se ven los marcos de la empresa activa. */
 export class RepositorioDeMarcosDrizzle implements RepositorioDeMarcos {
+  async bloquearContabilizacion(): Promise<void> {
+    await tomarCandadoDeContabilizar();
+  }
+
   listar(): Promise<MarcoDesde[]> {
     return transaccionEnCurso().select(columnas).from(marcos).orderBy(asc(marcos.desdeEjercicio));
   }

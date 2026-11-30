@@ -16,7 +16,10 @@ export interface ConsultasDeEstados {
    * Debe − Haber de lo contabilizado en el rango, por cuenta, sin las partidas de apertura (son saldo inicial);
    * con `incluirCierre: false` deja fuera también las partidas de cierre.
    */
-  movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean }): Promise<Map<string, number>>;
+  movimientosDelRango(
+    rango: RangoDeFechas,
+    opciones: { incluirCierre: boolean; incluirApertura: boolean },
+  ): Promise<Map<string, number>>;
   /** Debe − Haber de las partidas de apertura contabilizadas (el inventario inicial), por cuenta. */
   saldosDeLaApertura(): Promise<Map<string, number>>;
 }

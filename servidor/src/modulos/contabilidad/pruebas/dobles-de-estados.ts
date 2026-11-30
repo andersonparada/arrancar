@@ -20,6 +20,8 @@ export class ConsultasDeEstadosFijas implements ConsultasDeEstados {
   apertura = new Map<string, number>();
   /** Si el rango se pidió con las partidas de cierre. */
   readonly rangosConCierre: string[] = [];
+  /** Si el rango se pidió con las partidas de apertura. */
+  readonly rangosConApertura: string[] = [];
 
   async cuentas() {
     return this.cuentasDeLaEmpresa;
@@ -40,9 +42,10 @@ export class ConsultasDeEstadosFijas implements ConsultasDeEstados {
     return this.saldosAFecha(dia.toISOString().slice(0, 10));
   }
 
-  async movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean }) {
+  async movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean; incluirApertura: boolean }) {
     const llave = `${rango.desde}|${rango.hasta}`;
     if (opciones.incluirCierre) this.rangosConCierre.push(llave);
+    if (opciones.incluirApertura) this.rangosConApertura.push(llave);
     return this.movimientosPorRango.get(llave) ?? new Map<string, number>();
   }
 
@@ -56,6 +59,13 @@ export class MarcosEnMemoria implements RepositorioDeMarcos {
   filas: MarcoDesde[] = [];
   /** Las pruebas ponen aquí si hay partidas contabilizadas desde el ejercicio. */
   conPartidasDesde: number | null = null;
+
+  /** Cuántas veces se tomó el candado de contabilizar. */
+  candados = 0;
+
+  async bloquearContabilizacion() {
+    this.candados += 1;
+  }
 
   async listar() {
     return [...this.filas].sort((a, b) => a.desdeEjercicio - b.desdeEjercicio);

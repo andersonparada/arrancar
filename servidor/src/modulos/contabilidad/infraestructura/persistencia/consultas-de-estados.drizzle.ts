@@ -55,12 +55,15 @@ export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
     );
   }
 
-  movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean }): Promise<Map<string, number>> {
+  movimientosDelRango(
+    rango: RangoDeFechas,
+    opciones: { incluirCierre: boolean; incluirApertura: boolean },
+  ): Promise<Map<string, number>> {
     return saldosDe(
       and(
         contabilizadasHasta(rango.hasta),
         sql`${partidas.fecha} >= ${rango.desde}::date`,
-        ne(partidas.tipo, 'apertura'),
+        opciones.incluirApertura ? undefined : ne(partidas.tipo, 'apertura'),
         opciones.incluirCierre ? undefined : ne(partidas.tipo, 'cierre'),
       ),
     );

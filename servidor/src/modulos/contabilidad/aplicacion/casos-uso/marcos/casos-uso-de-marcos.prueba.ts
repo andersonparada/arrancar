@@ -20,6 +20,14 @@ describe('CambiarMarco', () => {
     expect(auditoria.entradas).toHaveLength(0);
   });
 
+  it('toma el candado de contabilizar antes de revisar las partidas', async () => {
+    const { dependencias, repositorio } = armarDependenciasDeMarcos();
+
+    await new CambiarMarco(dependencias).ejecutar(operador, 2027, { marco: 'niif_pymes' });
+
+    expect(repositorio.candados).toBe(1);
+  });
+
   it('cambiar una fila que existe guarda la anterior en la auditoría (corregir)', async () => {
     const { dependencias, repositorio, auditoria } = armarDependenciasDeMarcos();
     repositorio.filas = [{ desdeEjercicio: 2027, marco: 'niif_pymes', edicion: '2025' }];
