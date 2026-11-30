@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, unique, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { MOTIVOS_SIN_CREDITO, TIPOS_DE_DOCUMENTO } from '../../dominio/tipos-de-documento.js';
+import { restriccionesDeMoneda } from './documentos.restricciones-de-moneda.js';
 import { facturasAnteriores } from './facturas-anteriores.tablas.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 
@@ -33,6 +34,10 @@ export type ColumnasDeDocumento = Record<
   | 'documentoAfectadoId'
   | 'facturaAnteriorId'
   | 'destino'
+  | 'moneda'
+  | 'tipoDeCambio'
+  | 'fechaDelTipoDeCambio'
+  | 'totalEnMoneda'
   | 'total'
   | 'base'
   | 'iva'
@@ -106,6 +111,7 @@ export const restriccionesDeMontos = (t: T) => [
     'documentos_totales_cuadran',
     sql`${t.total} = ${t.base} + ${t.iva} + ${t.idp} + ${t.exento} + ${t.otrosImpuestos}`,
   ),
+  ...restriccionesDeMoneda(t),
 ];
 
 /** Fechas, periodo y plazo del crédito fiscal. La nota de crédito hereda el motivo de su factura, así que no se revisa su plazo. */
@@ -199,6 +205,9 @@ export const indicesDeDocumento = (t: T) => [
   index('documentos_libro_idx').on(t.empresaId, t.periodo),
   index('documentos_proveedor_reciente_idx').on(t.empresaId, t.proveedorId, sql`${t.creadoEn} desc`),
   index('documentos_emision_idx').on(t.empresaId, t.fechaEmision),
+  index('documentos_moneda_idx')
+    .on(t.empresaId, t.moneda)
+    .where(sql`${t.moneda} <> 'GTQ'`),
   index('documentos_proveedor_idx').on(t.proveedorId),
   index('documentos_afectado_idx')
     .on(t.documentoAfectadoId)

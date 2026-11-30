@@ -225,6 +225,7 @@ export async function crearDocumentoDeLibro(escenario: Escenario, contexto = con
         periodo: '2026-03-01',
         destino: 'caja-chica',
         regimenIvaDeLaEmpresa: 'general',
+        totalEnMoneda: '112',
         total: '112',
         base: '100',
         iva: '12',

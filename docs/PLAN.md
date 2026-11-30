@@ -5470,3 +5470,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no en un día sin cálculo), `usarTipoVigente`, `ApiTiposDeCambio.vigente` y la lógica pura `conversion-de-montos.ts`,
   `tipo-de-la-operacion.ts` y `opciones-de-moneda.ts`, con pruebas. El reparto por mayor residuo desempata a favor de la
   primera parte; debe revisarse contra el del servidor cuando MM-L2 lo programe.
+
+- **2026-11-29 · MM-L1 (migración de §6.4 en Libro de compras).** `0043_multimoneda`: `documentos` con `moneda`, `tipo_de_cambio`, `fecha_del_tipo_de_cambio` y `total_en_moneda` (más sus tres `check` y el índice parcial `documentos_moneda_idx`); `lineas_de_documento.total_en_moneda`; `dte_recibidos.moneda`. Las filas existentes se rellenan con `total`. Los montos fiscales siguen en quetzales. El mapeador escribe `total_en_moneda = total` mientras MM-L2 no lleve la moneda al dominio; el de la bandeja descarta `moneda` al rehidratar. Sin cambios en `retenciones` ni `facturas_anteriores`.

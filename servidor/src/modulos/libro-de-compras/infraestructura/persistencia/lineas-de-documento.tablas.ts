@@ -32,6 +32,7 @@ type Columnas = Record<
   | 'galones'
   | 'idpPorGalon'
   | 'porcentajeDeEtanol'
+  | 'totalEnMoneda'
   | 'total'
   | 'exento'
   | 'otrosImpuestos'
@@ -73,6 +74,7 @@ const restriccionesDeMontosDeLinea = (t: Columnas) => [
     sql`${t.descripcion} is null or char_length(btrim(${t.descripcion})) between 1 and 300`,
   ),
   check('lineas_de_documento_total_positivo', sql`${t.total} > 0`),
+  check('lineas_de_documento_total_en_moneda_positivo', sql`${t.totalEnMoneda} > 0`),
   check('lineas_de_documento_exento_no_negativo', sql`${t.exento} >= 0`),
   check('lineas_de_documento_idp_no_negativo', sql`${t.idp} >= 0`),
   check('lineas_de_documento_base_no_negativa', sql`${t.base} >= 0`),
@@ -128,6 +130,8 @@ export const lineasDeDocumento = esquemaLibroDeCompras.table(
     galones: numeric({ precision: 12, scale: 3 }),
     idpPorGalon: numeric({ precision: 8, scale: 2 }),
     porcentajeDeEtanol: numeric({ precision: 5, scale: 2 }),
+    /** El total de la línea en la moneda del documento (en quetzales, igual a `total`). */
+    totalEnMoneda: numeric({ precision: 14, scale: 2 }).notNull(),
     total: numeric({ precision: 14, scale: 2 }).notNull(),
     exento: numeric({ precision: 14, scale: 2 }).default('0').notNull(),
     otrosImpuestos: numeric({ precision: 14, scale: 2 }).default('0').notNull(),
