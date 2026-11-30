@@ -2,9 +2,12 @@
 import { computed } from 'vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { esTarjeta, saldoPorPagar } from '../../composables/cuentas-bancarias/tarjeta-de-credito';
 import {
+  cifrasDeLaCuenta,
   detalleDeCuenta,
   estadoDeConciliacion,
+  rotuloDeSaldoSegunBanco,
   TEXTO_FONDOS_INSUFICIENTES,
 } from '../../composables/saldos-por-cuenta/textos-de-saldos';
 import type { SaldoDeCuenta, TotalEnTransito } from '../../servicios/saldos-por-cuenta.api';
@@ -13,6 +16,10 @@ import PartidasEnTransito from './PartidasEnTransito.vue';
 /** Una cuenta con su saldo en libros, lo comprometido, lo disponible y lo que el banco aún no ve. */
 const props = defineProps<{ cuenta: SaldoDeCuenta }>();
 
+const cifras = computed(() => cifrasDeLaCuenta(props.cuenta));
+const saldoSegunBanco = computed(() =>
+  esTarjeta(props.cuenta) ? saldoPorPagar(props.cuenta.saldoSegunBanco) : props.cuenta.saldoSegunBanco,
+);
 const conciliacion = computed(() => estadoDeConciliacion(props.cuenta));
 const transito = computed<{ etiqueta: string; total: TotalEnTransito }[]>(() => [
   { etiqueta: 'Cheques en circulación', total: props.cuenta.chequesEnCirculacion },
@@ -55,21 +62,13 @@ const CLASE_DE_AVISO = 'rounded-full px-2 py-0.5 text-xs font-medium';
     </div>
 
     <dl class="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-      <div>
-        <dt class="text-xs text-tierra-500">Saldo en libros</dt>
-        <dd class="text-lg font-semibold tabular-nums">{{ formatearMonto(cuenta.saldoEnLibros) }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs text-tierra-500">Cheques posfechados</dt>
-        <dd class="text-lg tabular-nums">{{ formatearMonto(cuenta.chequesPosfechados) }}</dd>
-      </div>
-      <div>
-        <dt class="text-xs text-tierra-500">Disponible después de posfechados</dt>
+      <div v-for="cifra in cifras" :key="cifra.etiqueta">
+        <dt class="text-xs text-tierra-500">{{ cifra.etiqueta }}</dt>
         <dd
-          class="text-lg font-semibold tabular-nums"
-          :class="cuenta.fondosInsuficientes ? 'text-red-700 dark:text-red-300' : ''"
+          class="text-lg tabular-nums"
+          :class="[cifra.destacada ? 'font-semibold' : '', cifra.alerta ? 'text-red-700 dark:text-red-300' : '']"
         >
-          {{ formatearMonto(cuenta.disponible) }}
+          {{ formatearMonto(cifra.monto) }}
         </dd>
       </div>
     </dl>
@@ -85,8 +84,8 @@ const CLASE_DE_AVISO = 'rounded-full px-2 py-0.5 text-xs font-medium';
         <dd class="tabular-nums">{{ formatearMonto(linea.total.monto) }}</dd>
       </div>
       <div class="flex justify-between gap-3 font-medium sm:col-span-2">
-        <dt>Saldo que debería mostrar el banco</dt>
-        <dd class="tabular-nums">{{ formatearMonto(cuenta.saldoSegunBanco) }}</dd>
+        <dt>{{ rotuloDeSaldoSegunBanco(cuenta) }}</dt>
+        <dd class="tabular-nums">{{ formatearMonto(saldoSegunBanco) }}</dd>
       </div>
     </dl>
     <PartidasEnTransito :partidas="cuenta.partidas" />

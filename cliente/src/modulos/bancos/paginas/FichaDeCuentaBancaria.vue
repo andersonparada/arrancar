@@ -6,8 +6,8 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import SeccionDeChequeras from '../componentes/chequeras/SeccionDeChequeras.vue';
+import SaldoDeLaCuenta from '../componentes/cuentas-bancarias/SaldoDeLaCuenta.vue';
 import SeccionDeSaldoInicial from '../componentes/cuentas-bancarias/SeccionDeSaldoInicial.vue';
 import { detallesDeCuentaBancaria } from '../composables/cuentas-bancarias/detalles-de-cuenta-bancaria';
 import { usarFichaDeCuentaBancaria } from '../composables/cuentas-bancarias/usar-ficha-de-cuenta-bancaria';
@@ -30,10 +30,7 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'bancos.cuen
     </EncabezadoPagina>
 
     <TarjetaBase class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <p class="text-xs text-tierra-500">Saldo</p>
-        <p class="text-2xl font-semibold">{{ formatearMonto(registro.saldo) }}</p>
-      </div>
+      <SaldoDeLaCuenta :cuenta="registro" grande />
       <RouterLink
         v-permiso="'bancos.movimientos.ver'"
         :to="{ name: 'bancos.movimientos', query: { cuenta: cuentaBancariaId } }"
@@ -47,7 +44,7 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'bancos.cuen
 
     <SeccionDeSaldoInicial :cuenta-bancaria-id="cuentaBancariaId" />
 
-    <SeccionDeChequeras :cuenta-bancaria-id="cuentaBancariaId" />
+    <SeccionDeChequeras v-if="registro.tipo !== 'tarjeta_de_credito'" :cuenta-bancaria-id="cuentaBancariaId" />
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
 </template>

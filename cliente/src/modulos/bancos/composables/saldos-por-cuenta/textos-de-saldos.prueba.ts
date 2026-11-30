@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detalleDeCuenta, estadoDeConciliacion } from './textos-de-saldos';
+import { cifrasDeLaCuenta, detalleDeCuenta, estadoDeConciliacion } from './textos-de-saldos';
 import { errorDeLaFecha, filtroDeLaConsulta, filtrosPorOmision } from './filtros-de-saldos';
 
 describe('textos de saldos por cuenta', () => {
@@ -28,5 +28,48 @@ describe('filtros de saldos por cuenta', () => {
       fecha: '2026-11-05',
       cuentaBancariaId: undefined,
     });
+  });
+});
+
+describe('cifras de la cuenta', () => {
+  const cuenta = {
+    tipo: 'monetaria',
+    limiteDeCredito: null,
+    saldoEnLibros: '500.00',
+    chequesPosfechados: '100.00',
+    disponible: '400.00',
+    fondosInsuficientes: false,
+  } as never;
+
+  it('en una cuenta de depósito: saldo, posfechados y disponible', () => {
+    expect(cifrasDeLaCuenta(cuenta).map((cifra) => cifra.etiqueta)).toEqual([
+      'Saldo en libros',
+      'Cheques posfechados',
+      'Disponible después de posfechados',
+    ]);
+  });
+
+  it('en una tarjeta: saldo por pagar positivo, límite y disponible de crédito, sin posfechados', () => {
+    const tarjeta = {
+      ...(cuenta as object),
+      tipo: 'tarjeta_de_credito',
+      limiteDeCredito: '5000.00',
+      saldoEnLibros: '-1200.50',
+    } as never;
+    expect(cifrasDeLaCuenta(tarjeta)).toEqual([
+      { etiqueta: 'Saldo por pagar', monto: '1200.50', destacada: true },
+      { etiqueta: 'Límite de crédito', monto: '5000.00' },
+      { etiqueta: 'Disponible de crédito', monto: '3799.50', destacada: true, alerta: false },
+    ]);
+  });
+
+  it('avisa si lo debido pasa el límite', () => {
+    const tarjeta = {
+      ...(cuenta as object),
+      tipo: 'tarjeta_de_credito',
+      limiteDeCredito: '1000.00',
+      saldoEnLibros: '-1200.00',
+    } as never;
+    expect(cifrasDeLaCuenta(tarjeta)[2]).toMatchObject({ monto: '-200.00', alerta: true });
   });
 });

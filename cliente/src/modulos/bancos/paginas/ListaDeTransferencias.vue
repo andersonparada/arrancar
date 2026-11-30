@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { ArrowLeftRight, Inbox } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -19,8 +18,7 @@ const ventana = VENTANAS_BANCOS.transferencias;
 const { registros, cargando, filtros, cargar } = usarListaDeTransferencias();
 const { filtroDeCuenta: opcionesDeCuenta, cuentasBancarias } = usarReferenciasDeCuenta();
 const { edicion, enviando, errores, nueva, guardar, requerida, solicitar } = usarFormularioDeTransferencia(cargar);
-const origenElegido = computed(() => edicion.value.cuentaOrigenId);
-const referencias = usarReferenciasDeTransferencia(cuentasBancarias, origenElegido);
+const { referencias, concepto } = usarReferenciasDeTransferencia(cuentasBancarias, edicion);
 const { anulacion, eliminacion } = usarBajasDeTransferencia(cargar);
 </script>
 
@@ -49,6 +47,7 @@ const { anulacion, eliminacion } = usarBajasDeTransferencia(cargar);
     <VentanaDeTransferencia
       v-model="edicion"
       :referencias="referencias"
+      :concepto="concepto"
       :aprobacion="requerida"
       :errores="errores"
       :enviando="enviando"

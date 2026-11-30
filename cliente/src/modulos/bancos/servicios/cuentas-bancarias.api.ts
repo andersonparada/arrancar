@@ -1,13 +1,22 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 
+export type TipoDeCuenta = 'monetaria' | 'ahorro' | 'tarjeta_de_credito';
+
 /** Cuenta bancaria tal como lo manda el servidor. */
 export interface CuentaBancaria {
   id: string;
   nombre: string;
   bancoId: string;
   numero: string;
-  tipo: 'monetaria' | 'ahorro';
+  tipo: TipoDeCuenta;
+  /** Solo en una tarjeta de crédito; en las demás cuentas vienen `null`. */
+  limiteDeCredito: string | null;
+  diaDeCorte: number | null;
+  diasParaPagar: number | null;
+  ultimos4: string | null;
+  /** La tarjeta en la otra moneda de una tarjeta bimonetaria. */
+  tarjetaPrincipalId: string | null;
   observaciones: string | null;
   activo: boolean;
   bancoNombre: string | null;

@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
+import type { TipoDeCuenta } from './cuentas-bancarias.api';
 import type { MesDeConciliacion } from './movimientos.api';
 
 export type CategoriaEnTransito =
@@ -30,6 +31,10 @@ export interface SaldoDeCuenta {
   bancoNombre: string | null;
   numero: string;
   activo: boolean;
+  tipo: TipoDeCuenta;
+  /** Solo tarjetas de crédito. */
+  limiteDeCredito: string | null;
+  /** En una tarjeta sale negativo cuando se debe: la pantalla lo muestra como «Saldo por pagar». */
   saldoEnLibros: string;
   chequesPosfechados: string;
   disponible: string;
@@ -58,6 +63,10 @@ export interface ReporteDeSaldosPorCuenta {
   cuentas: SaldoDeCuenta[];
   bancos: TotalDeSaldos;
   sobregiros: TotalDeSaldos;
+  /** Tarjetas de crédito que se deben, sin compensar: `saldoEnLibros` es lo que se debe y `disponible`, lo que queda del límite. */
+  tarjetas: TotalDeSaldos;
+  /** Tarjetas con saldo a favor. */
+  tarjetasConSaldoAFavor: TotalDeSaldos;
   nota: string;
 }
 

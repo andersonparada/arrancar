@@ -9,6 +9,8 @@ const REPORTE_VACIO: ReporteDeSaldosPorCuenta = {
   cuentas: [],
   bancos: SIN_TOTAL,
   sobregiros: SIN_TOTAL,
+  tarjetas: SIN_TOTAL,
+  tarjetasConSaldoAFavor: SIN_TOTAL,
   nota: '',
 };
 

@@ -14,6 +14,7 @@ const base: Transferencia = {
   cuentaDestinoNombre: 'Cuenta destino',
   fecha: '2026-09-27',
   monto: '250.00',
+  conceptoId: null,
   referencia: 'Boleta 9',
   observaciones: null,
   anuladaEn: null,

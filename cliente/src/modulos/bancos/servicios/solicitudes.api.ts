@@ -85,7 +85,13 @@ export type DatosDeSolicitud =
       paraAbonoEnCuenta: boolean;
     })
   | (DatosComunes & { tipo: 'nota_de_debito'; cuentaBancariaId: string; beneficiario: string; conceptoId: string })
-  | (DatosComunes & { tipo: 'transferencia'; cuentaOrigenId: string; cuentaDestinoId: string });
+  | (DatosComunes & {
+      tipo: 'transferencia';
+      cuentaOrigenId: string;
+      cuentaDestinoId: string;
+      /** Solo si una de las dos cuentas es una tarjeta de crédito. */
+      conceptoId?: string | null;
+    });
 
 /** Lo que responde solicitar: la solicitud creada y los avisos que no bloquean. */
 export type SolicitudEnviada = Pick<Solicitud, 'id' | 'numero' | 'anioDeNumero' | 'aprobacionesRequeridas'> & {

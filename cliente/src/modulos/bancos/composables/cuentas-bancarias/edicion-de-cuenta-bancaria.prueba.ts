@@ -7,10 +7,23 @@ const datos: DatosCuentaBancaria = {
   bancoId: '00000000-0000-4000-8000-000000000001',
   numero: 'Registro de prueba',
   tipo: 'monetaria',
+  limiteDeCredito: null,
+  diaDeCorte: null,
+  diasParaPagar: null,
+  ultimos4: null,
+  tarjetaPrincipalId: null,
   observaciones: 'Una nota de prueba.',
   activo: true,
 };
 const cuentaBancaria: CuentaBancaria = { id: 'registro-1', ...datos, bancoNombre: null, saldo: '0.00' };
+const tarjeta: CuentaBancaria = {
+  ...cuentaBancaria,
+  tipo: 'tarjeta_de_credito',
+  limiteDeCredito: '25000.00',
+  diaDeCorte: 15,
+  diasParaPagar: 20,
+  ultimos4: '4242',
+};
 
 describe('ventana de cuentas bancarias', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {
@@ -24,5 +37,25 @@ describe('ventana de cuentas bancarias', () => {
 
   it('lo que no se llena se manda como null', () => {
     expect(datosDeCuentaBancaria(edicionDe())).toMatchObject({ observaciones: null });
+  });
+
+  it('una tarjeta manda su límite, corte, días y últimos 4 como números y texto', () => {
+    expect(datosDeCuentaBancaria(edicionDe(tarjeta))).toMatchObject({
+      limiteDeCredito: '25000.00',
+      diaDeCorte: 15,
+      diasParaPagar: 20,
+      ultimos4: '4242',
+    });
+  });
+
+  it('al dejar de ser tarjeta los datos de tarjeta escritos no se mandan', () => {
+    const edicion = { ...edicionDe(tarjeta), tipo: 'monetaria' as const };
+    expect(datosDeCuentaBancaria(edicion)).toMatchObject({
+      limiteDeCredito: null,
+      diaDeCorte: null,
+      diasParaPagar: null,
+      ultimos4: null,
+      tarjetaPrincipalId: null,
+    });
   });
 });

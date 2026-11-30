@@ -61,7 +61,13 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <TarjetaDeSaldoDeCuenta v-for="cuenta in reporte.cuentas" :key="cuenta.cuentaBancariaId" :cuenta="cuenta" />
       </div>
-      <TotalesDeSaldos :bancos="reporte.bancos" :sobregiros="reporte.sobregiros" :nota="reporte.nota" />
+      <TotalesDeSaldos
+        :bancos="reporte.bancos"
+        :sobregiros="reporte.sobregiros"
+        :tarjetas="reporte.tarjetas"
+        :tarjetas-con-saldo-a-favor="reporte.tarjetasConSaldoAFavor"
+        :nota="reporte.nota"
+      />
     </template>
   </div>
 </template>

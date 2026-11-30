@@ -6413,3 +6413,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pagar» (aumenta = débito guardado, reduce = crédito), solo de tarjetas; en una tarjeta «Error del banco que suma / resta» se
   rechaza por fila (`clase_de_error_no_corresponde_a_la_cuenta`) y viceversa; el exportado usa la clase de su tipo de cuenta.
   Las notas de ambos Excel explican el signo en tarjetas. Prueba: `pruebas-api/bancos-saldos-iniciales-tarjeta-excel.api.prueba.ts`.
+- **2026-11-29, TC-6 (cliente de Bancos para la tarjeta de crédito).** Cuentas bancarias: tipo «Tarjeta de crédito» con límite, día de corte,
+  días para pagar, últimos 4 y tarjeta principal (mismo emisor, sin secundarias, por nombre; `CamposDeTarjeta`), ayuda del número («no escriba
+  el número completo»), saldo rotulado «Saldo por pagar»/«Saldo a favor» con el disponible de crédito (`SaldoDeLaCuenta`) y sin chequeras en la
+  ficha. Transferencia: con una tarjeta en una de las dos cuentas aparece el concepto (propuesto elegido, solo opciones que el servidor acepta,
+  actividad del flujo y la ayuda de **P-1 b, texto provisional** en `textos-de-tarjeta.ts`); también viaja en la solicitud de aprobación.
+  Reportes: Saldos por cuenta con las cifras de tarjeta y los totales «Tarjetas de crédito» (y con saldo a favor) sin compensar; estado de
+  cuenta con «Cargos», «Abonos» y «Saldo por pagar»; leyenda en el flujo de efectivo. Lógica pura con pruebas (`tarjeta-de-credito`,
+  `concepto-de-transferencia`, `reparto-de-cuotas`, cifras de saldos, edición de cuenta y transferencia). **Pendiente:** la casilla «En cuotas»
+  (`CuotasDeLaNota`, con la ayuda del interés de V-10 y la vista del reparto) está hecha y probada pero **no montada** en la ventana de la nota
+  hasta que TC-3 reciba las cuotas en el servidor (hoy no existe el campo); revisar el reparto contra el del servidor; falta mostrar el nombre del
+  concepto en la ficha de la transferencia (el DTO solo trae el id); la lista de cuentas del filtro del flujo aún ofrece tarjetas; el Excel
+  de cuentas con tarjetas se revisa con el primer cliente.
