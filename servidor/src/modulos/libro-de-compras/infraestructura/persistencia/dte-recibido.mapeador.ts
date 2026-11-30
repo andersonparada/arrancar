@@ -15,6 +15,8 @@ export const mapeadorDeDteRecibido = {
     actualizadoEn,
     creadoPor,
     actualizadoPor,
+    // La moneda llega a la entidad con MM-L2; hasta entonces la bandeja solo admite quetzales.
+    moneda: _moneda,
     ...campos
   }: Fila): DteRecibido {
     return DteRecibido.reconstruir({

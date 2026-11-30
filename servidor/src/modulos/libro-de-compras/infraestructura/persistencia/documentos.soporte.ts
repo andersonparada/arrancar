@@ -155,7 +155,11 @@ export function documentoValido(escenario: Escenario, cambios: Record<string, un
     exento: '0',
     ...cambios,
   } as typeof documentos.$inferInsert;
-  return { tipoDte: tipoDteDe(valores), ...valores };
+  return {
+    tipoDte: tipoDteDe(valores),
+    ...valores,
+    totalEnMoneda: (cambios.totalEnMoneda as string | undefined) ?? valores.total,
+  };
 }
 
 /** El primer código DTE de la familia si el documento tiene FEL (`documentos_tipo_dte_con_fel`); nulo si no. */
@@ -166,7 +170,7 @@ function tipoDteDe({ tipo, autorizacionFel }: typeof documentos.$inferInsert): T
 
 /** Una línea válida de Q112 con IVA, sin combustible. */
 export function lineaValida(escenario: Escenario, documentoId: string, cambios: Record<string, unknown> = {}) {
-  return {
+  const valores = {
     empresaId: escenario.empresaA1,
     documentoId,
     numero: 1,
@@ -180,6 +184,7 @@ export function lineaValida(escenario: Escenario, documentoId: string, cambios: 
     exento: '0',
     ...cambios,
   } as typeof lineasDeDocumento.$inferInsert;
+  return { ...valores, totalEnMoneda: (cambios.totalEnMoneda as string | undefined) ?? valores.total };
 }
 
 export const contextoDe = (escenario: Escenario, empresaId: string, cuentaId: string): ContextoEmpresa => ({

@@ -33,6 +33,7 @@ function filaDeLinea(documento: DocumentoDeCompra, linea: LineaDeDocumento): Fil
     esActivoFijo: linea.esActivoFijo,
     esInventario: linea.esInventario,
     ...columnasDeCombustible(linea.combustible),
+    totalEnMoneda: deCentavos(linea.total),
     total: deCentavos(linea.total),
     exento: deCentavos(linea.exento),
     otrosImpuestos: deCentavos(linea.otrosImpuestos),
@@ -64,6 +65,8 @@ function filaDeEncabezado(documento: DocumentoDeCompra): FilaDeDocumento {
   return {
     ...encabezado,
     facturaAnteriorId: facturaAnterior?.id ?? null,
+    // Moneda extranjera llega con MM-L2; mientras tanto todo es quetzales.
+    totalEnMoneda: deCentavos(totales.total),
     total: deCentavos(totales.total),
     base: deCentavos(totales.base),
     iva: deCentavos(totales.iva),

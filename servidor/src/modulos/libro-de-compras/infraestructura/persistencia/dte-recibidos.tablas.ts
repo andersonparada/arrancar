@@ -1,4 +1,4 @@
-import { boolean, date, jsonb, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, char, date, jsonb, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import {
   autoria,
   deLaTransaccion,
@@ -6,6 +6,7 @@ import {
   marcasDeTiempo,
   politicaPorEmpresa,
 } from '../../../core/base-datos/columnas.js';
+import { monedas } from '../../../core/monedas/infraestructura/persistencia/monedas.tablas.js';
 import { cuentas } from '../../../core/cuentas/infraestructura/persistencia/cuentas.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { EstadoDeDte, EstadoDeDteEnLaSat, MotivoDeBloqueo } from '../../dominio/estado-de-dte.js';
@@ -47,6 +48,11 @@ export const dteRecibidos = esquemaLibroDeCompras.table(
     nitEmisor: text().notNull(),
     nombreEmisor: text().notNull(),
     nitReceptor: text().notNull(),
+    /** La moneda en que viene el archivo; los montos quedan como vienen y se convierten al registrar. */
+    moneda: char({ length: 3 })
+      .notNull()
+      .default('GTQ')
+      .references(() => monedas.codigo),
     total: monto().notNull(),
     iva: monto().notNull(),
     idp: monto().notNull().default('0'),
