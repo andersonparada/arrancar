@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { Baja } from './bajas.api';
 import type { Clase } from './clases.api';
 import type { Division } from './divisiones.api';
 
@@ -97,6 +98,8 @@ export interface ActivoFicha extends Activo {
   traslados: Traslado[];
   tramos: TramoDeActivo[];
   divisiones: Division[];
+  /** La baja o venta vigente, si el activo está dado de baja. */
+  baja: Baja | null;
 }
 
 /** Lo que se manda para dar de alta un activo a mano; sin código, el servidor propone el siguiente. */

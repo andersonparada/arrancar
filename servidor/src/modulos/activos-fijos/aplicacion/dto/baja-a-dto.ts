@@ -2,12 +2,17 @@ import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { avisosDeBaja, type DatosParaLosAvisos } from '../../dominio/avisos-de-baja.js';
 import type { PropiedadesDeBaja } from '../../dominio/baja.js';
 import type { CifrasDeBaja } from '../../dominio/tipos-de-baja.js';
+import { actoDeBaja } from './acto-de-baja.js';
 import type { ActivoDeBajaDto, BajaDto, ComponenteDeBajaDto } from './baja.dto.js';
 
 /** Lo que la baja no sabe de sí misma: el activo, sus componentes y datos de la empresa para los avisos. */
 export interface ContextoDeBajaDto {
   activo: ActivoDeBajaDto;
   componentes: ComponenteDeBajaDto[];
+  /** Cuántos de los demás bienes del acto son componentes de este activo (sus hijos): el aviso solo habla de ellos. */
+  hijos: number;
+  /** Todas las bajas del acto (vigentes o anuladas según la de este DTO), con la propia dentro. */
+  delActo: PropiedadesDeBaja[];
   incisoFiscal: DatosParaLosAvisos['incisoFiscal'];
   tipoDePersona: DatosParaLosAvisos['tipoDePersona'];
   regimenDeIva: DatosParaLosAvisos['regimenDeIva'];
@@ -63,6 +68,16 @@ function costoFiscalADto({ costoFiscalDeLaVenta }: PropiedadesDeBaja) {
   };
 }
 
+/** El resultado fiscal que juzgan los avisos: el del acto entero si tiene ventas (el que ven el acta y el panel). */
+export function resultadoFiscalParaAvisos(
+  baja: PropiedadesDeBaja,
+  delActo: readonly PropiedadesDeBaja[],
+): number | null {
+  if (baja.resultadoFiscalCentavos === null) return null;
+  const ventas = delActo.filter((fila) => fila.venta !== null && fila.id.valor !== baja.id.valor);
+  return ventas.reduce((total, fila) => total + (fila.resultadoFiscalCentavos ?? 0), baja.resultadoFiscalCentavos);
+}
+
 function avisosDe(baja: PropiedadesDeBaja, contexto: ContextoDeBajaDto): BajaDto['avisos'] {
   if (baja.estado === 'anulada') return [];
   return avisosDeBaja({
@@ -76,10 +91,10 @@ function avisosDe(baja: PropiedadesDeBaja, contexto: ContextoDeBajaDto): BajaDto
     regimenDeIsr: contexto.regimenDeIsr,
     esDeControl: contexto.esDeControl,
     origenDelCostoFiscal: baja.costoFiscalDeLaVenta?.origen ?? null,
-    componentes: contexto.componentes.length,
+    componentes: contexto.hijos,
     incisoFiscal: contexto.incisoFiscal,
     tipoDePersona: contexto.tipoDePersona,
-    resultadoFiscalCentavos: baja.resultadoFiscalCentavos,
+    resultadoFiscalCentavos: resultadoFiscalParaAvisos(baja, contexto.delActo),
   });
 }
 
@@ -101,6 +116,7 @@ export function bajaADto(baja: PropiedadesDeBaja, contexto: ContextoDeBajaDto): 
     anuladaEn: baja.anuladaEn?.toISOString() ?? null,
     motivoDeAnulacion: baja.motivoDeAnulacion,
     componentes: contexto.componentes,
+    acto: actoDeBaja(baja, contexto.delActo),
     avisos: avisosDe(baja, contexto),
   };
 }

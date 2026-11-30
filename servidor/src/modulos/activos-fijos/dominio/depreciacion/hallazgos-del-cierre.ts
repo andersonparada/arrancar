@@ -23,12 +23,15 @@ export interface GrupoDeActivos {
 export interface DatosParaHallazgos {
   lineasEnLaBandeja: number;
   enConstruccionAntiguos: GrupoDeActivos;
+  /** Bienes en la bodega de activos desde hace más de `mesesDeBodega` meses (AFI-7, NIIF sección 27). */
+  enBodegaMuchoTiempo: GrupoDeActivos;
   enUsoSinLocalidad: GrupoDeActivos;
   edificiosSinValores: GrupoDeActivos;
   conCostosDeDocumentosAnulados: GrupoDeActivos;
   conSaldoInicial: boolean;
   cargaInicialAbierta: boolean;
   mesesDeConstruccion: number;
+  mesesDeBodega: number;
 }
 
 const concordar = (cantidad: number, uno: string, varios: string): string =>
@@ -57,6 +60,11 @@ function avisoDeObras(obras: GrupoDeActivos, meses: number): Hallazgo[] {
   return deGrupo(obras, { nivel: 'aviso', codigo: 'construccion_antigua', mensaje });
 }
 
+function avisoDeBodega(bodega: GrupoDeActivos, meses: number): Hallazgo[] {
+  const mensaje = `${concordar(bodega.cantidad, 'bien lleva', 'bienes llevan')} más de ${meses} meses en la bodega de activos: revise si se usarán o si hay deterioro (NIIF, sección 27).`;
+  return deGrupo(bodega, { nivel: 'aviso', codigo: 'bodega_antigua', mensaje });
+}
+
 function avisosDeUbicacionYValores(datos: DatosParaHallazgos): Hallazgo[] {
   const { enUsoSinLocalidad: sinLocalidad, edificiosSinValores: edificios } = datos;
   const sinCentro = `${concordar(sinLocalidad.cantidad, 'activo en uso no tiene', 'activos en uso no tienen')} localidad: su cuota no tendrá centro de costo.`;
@@ -72,6 +80,7 @@ function avisosDeActivos(datos: DatosParaHallazgos): Hallazgo[] {
   return [
     ...avisoDeBandeja(datos.lineasEnLaBandeja),
     ...avisoDeObras(datos.enConstruccionAntiguos, datos.mesesDeConstruccion),
+    ...avisoDeBodega(datos.enBodegaMuchoTiempo, datos.mesesDeBodega),
     ...avisosDeUbicacionYValores(datos),
   ];
 }

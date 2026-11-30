@@ -5010,6 +5010,22 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-23**: VCJ-0d, correcciones de la revisión. `RepositorioEmpresas.buscarEnCuenta` bloquea la fila (`for no key update`: serializa a dos editores sin chocar con el `for key share` de las inserciones con llave foránea a la empresa; el acceso a la empresa se valida antes de bloquear): ya no se
   puede deshacer una corrección de NIT con una edición simultánea sin permiso, motivo ni rastro (prueba de concurrencia). Las pruebas de API del NIT ahora dan al editor acceso a las empresas que crean (antes daban 404).
   **Orden de unión:** Bancos `0040` se regeneró sobre la `0039` de VC-0b (`prevId` 9fc19450…, `when` posterior); **VC-0b (`0039`) se une antes que VCJ-0d**: sin ella `0040` no encadena (en esta rama `drizzle-kit` solo cuadra con la `0039` presente). Se agrega el paso VCJ-0e (cliente de Empresas con el motivo del NIT).
+- **2026-11-24**: AF-10 y AFI-7 (servidor de Activos fijos), reportes de §13. Permisos `activos-fijos.reportes.ver` y `.exportar`; diez reportes en
+  `GET /activos-fijos/reportes/<reporte>` y `…/exportar` (registro, depreciación del período, cuadro fiscal y contable con el activo neto contable
+  del cierre del año anterior para el ISO y la cuota fiscal de ociosos aparte, por localidad y responsable, movimientos, totalmente depreciados,
+  obras, existencias de bienes de uso, en bodega o sin asignar y responsiva). Los de corte exigen un mes cerrado (422). Nueva configuración
+  `activos-fijos.bodega.meses_de_aviso` (6) y hallazgo `bodega_antigua` en la revisión del cierre. Sin migración. Detalle en
+  `docs/modulos/diseno-activos-fijos.md` (notas de AF-10).
+  Corrección de la revisión: al corte las divisiones del mes siguiente no cuentan (ni el activo nuevo), el estado se deduce al corte (no el de hoy)
+  y un corte anterior al primer mes cerrado da 422 (`reporte_corte_anterior_al_primer_cierre`); el ISO queda en `null` si diciembre es anterior al primer cierre.
+  Segunda corrección de la revisión: la depreciación fiscal del año del cuadro es el total deducible (V-4) y la cuota de los ociosos va aparte como «de la cual»; los bienes de control salen con valor en libros 0 en bodega, existencias y revisión; y el mes de la carga inicial vale como corte (y para el ISO del primer año) cuando es el anterior al primer cierre.
+  Tercera corrección: «En bodega o sin asignar» y el hallazgo `bodega_antigua` cuentan desde que el bien quedó disponible (la fila de alta usa `greatest(fecha, inicio de uso)`), no desde la adquisición.
+- **2026-11-24 — AF-10c y AFI-7c (cliente de Activos fijos):** sección Reportes del menú con nueve reportes de una sola página
+  genérica (`ReporteDeActivos.vue`, armada por definiciones en `composables/reportes/definiciones.ts`; cada reporte convierte su
+  respuesta en tablas con `armado-de-*.ts`, puro y con pruebas) y la **responsiva por responsable** con hoja imprimible por persona
+  (`ResponsivaPorResponsable.vue`, una hoja por página al imprimir, con firmas de quien entrega y quien recibe). Filtros: cortes y
+  meses solo de meses cerrados, clases y localidades por nombre; cada pantalla imprime (encabezado con empresa y filtros) y exporta
+  a Excel con el mismo filtro. Sin dependencias nuevas. Pendiente: etiquetas y actas (otros pasos).
 - **2026-11-23 — VC-0d (servidor) hecho: piezas del PDF y foliación genérica en `core/impresion/pdf`.** Se mudaron con
   `git mv` `pincel-del-pdf`, `monto-del-pdf`, `texto-para-el-pdf` (y su prueba); `tabla-del-pdf` quedó genérica
   (`ColumnaDeTabla<F, M>`: cada columna dice cómo leer su texto o monto) y las columnas del libro de compras
@@ -5916,3 +5932,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Solo las localidades asignadas» cuando el servidor lo dice. Contratos, calendario de rentas e inmuebles aparecen solo con el permiso
   de su pantalla de origen además de `parcelas.reportes.ver` (el menú y la ruta piden el de origen; la página avisa si falta el de
   reportes). Las cifras de superficie y las cantidades en especie pasan por `Formatos.cantidad` (separador de miles y decimales de la empresa: m² 2, ha y mz 4); «Inmuebles y valores» desglosa cada valor vigente (terreno, construcciones, cultivos permanentes) y trae matrícula fiscal y código catastral. Sin PA-20 a PA-23.
+- **2026-11-25 — AF-9c (Activos fijos, cliente): actas de baja y venta.** Pantalla `ActaDeBaja` (`/activos-fijos/bajas/:bajaId/acta`)
+  con la hoja imprimible (bien, causa, cifras al día de la baja, venta con factura, costo fiscal y su origen, firmas), botón
+  Imprimir, «Anular baja» (`bajas.anular`, con motivo y lo que pasará), los avisos del servidor y los documentos: acta firmada con su
+  tipo (administrativa o notarial, a elegir antes de subir) y denuncia (se ofrece en robo y extravío o si ya hay número), PDF o foto
+  sin HEIC, abiertos en otra pestaña; una baja anulada no admite subidas. La ficha del activo dado de baja muestra el panel de la
+  baja con el enlace al acta, y la ventana de resultado enlaza al acta y recuerda registrar el cobro en Bancos. Con esto AF-9c queda
+  completo; la baja parcial y la cantidad en bajas siguen en AFI-6c.
+  Corrección de revisión: el DTO de la baja trae `acto` (causa del acto, totales de costo, depreciación, valor en libros y costo
+  fiscal, y precio, IVA y resultados de todas las bajas del mismo número de acta y estado); el acta, el panel y la ventana de
+  resultado lo imprimen en vez de la parte de una sola fila (venta con componentes) y la baja «otra» de un componente de una venta
+  se rotula como venta. Una subida rechazada con detalles en arreglo (PDF con formularios) ahora dice el motivo en la tarjeta.
+  Un principal de control con componente con libros no llega a registrarse (el servidor lo rechaza), así que ese caso no ocurre.

@@ -500,7 +500,7 @@ Se intercalan en los pasos ya previstos de Activos fijos e Inventarios.
 | **AFI-5** | `00xx_afi_divisiones`: tabla, costos y tramos de división, `acumuladaAl`, dividir, separar en unidades y anular; eventos; auditoría permanente; pruebas puras con el ejemplo de §4.2 y de integración (cierre después de dividir, baja después de dividir, anular) | backend | Después de AF-7 y AF-8 |
 | **AFI-6** | Traslado y baja con cantidad parcial (división automática) | backend | Después de AFI-5 y AF-9. **Programado** (2026-11-25) |
 | AFI-6c | Dividir en la ficha, cantidad en traslados y bajas | frontend | |
-| **AFI-7** | Reportes de §3.9, configuración de §10 y hallazgo del cierre | backend | AF-10 |
+| **AFI-7** | Reportes de §3.9, configuración de §10 y hallazgo del cierre | backend | AF-10 (**programado**, 2026-11-24, junto con AF-10) |
 | AFI-7c | Pantallas de los tres reportes e impresión de la responsiva | frontend | AF-10c |
 | **AFI-8** | Cantidad esperada y encontrada en el inventario físico; propuesta de división y baja | backend | AF-12 |
 | **AFI-9** | Inventarios: orden del umbral y aviso D5 (recepción, entrada manual, saldo inicial); texto del destino de obra; ayuda de las casillas del libro | backend + frontend | INV-AF e INV-0c |

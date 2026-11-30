@@ -7,6 +7,7 @@ import { RevisarCierre } from '../aplicacion/casos-uso/depreciacion/revisar-cier
 import { DepreciacionControlador } from '../http/depreciacion.controlador.js';
 import { rutasDepreciacion } from '../http/depreciacion.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { MesesDeBodegaEnConfiguracion } from '../infraestructura/meses-de-bodega-en-configuracion.js';
 import { MesesDeConstruccionEnConfiguracion } from '../infraestructura/meses-de-construccion-en-configuracion.js';
 import { PrimerMesEnConfiguracion } from '../infraestructura/primer-mes-en-configuracion.js';
 import { CierresDrizzle } from '../infraestructura/persistencia/cierres.drizzle.js';
@@ -28,6 +29,7 @@ function dependenciasDeCierre(): DependenciasDeCierre {
     cargaInicial: new CargaInicialEnMediador(),
     primerMes: new PrimerMesEnConfiguracion(),
     mesesDeConstruccion: new MesesDeConstruccionEnConfiguracion(),
+    mesesDeBodega: new MesesDeBodegaEnConfiguracion(),
   };
 }
 

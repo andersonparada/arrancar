@@ -1359,9 +1359,11 @@ dos decimales.
 | **AF-9** | Bajas y ventas con archivos, tipo de acta, costo fiscal y resultados (A1), avisos de donación y reproductor (V-10, V-12) | backend | **Programado** (2026-11-23; migración `0009_af9_bajas`; sin la baja parcial, que es AFI-6; notas abajo) |
 | **AFI-6** (después de AFI-5 y AF-9) | Traslado y baja con cantidad parcial (división automática) | backend | **Programado** (2026-11-25; sin migración; notas abajo) |
 | AF-9c | Baja y venta (ventanas, actas imprimibles) | frontend | |
+| **AFI-6** (después de AFI-5 y AF-9) | Traslado y baja con cantidad parcial (división automática) | backend | |
+| AF-9c | Baja y venta (ventanas, actas imprimibles) | frontend | **Programado** (2026-11-25; ventana en AF-9b, acta y documentos en AF-9c) |
 | AFI-6c | Dividir y separar en la ficha; cantidad en traslados y bajas | frontend | |
-| **AF-10** | Reportes de §13 (consultas y exportar; ISO con el activo neto contable del cierre del año anterior, A2; línea de ociosos, V-4) | backend | |
-| **AFI-7** (con AF-10) | Reportes Existencias de bienes de uso, En bodega o sin asignar y Responsiva; configuración `nombre_de_responsiva` y `bodega.meses_de_aviso`; hallazgo de meses en bodega en el cierre | backend | |
+| **AF-10** | Reportes de §13 (consultas y exportar; ISO con el activo neto contable del cierre del año anterior, A2; línea de ociosos, V-4) | backend | **Programado** (2026-11-24; sin migración; notas abajo) |
+| **AFI-7** (con AF-10) | Reportes Existencias de bienes de uso, En bodega o sin asignar y Responsiva; configuración `nombre_de_responsiva` y `bodega.meses_de_aviso`; hallazgo de meses en bodega en el cierre | backend | **Programado** (2026-11-24, junto con AF-10) |
 | AF-10c | Pantallas de reportes | frontend | |
 | AFI-7c (con AF-10c) | Pantallas de los tres reportes e impresión de la responsiva | frontend | |
 | AF-11c | Etiquetas con QR (dependencia nueva, revisada por `seguridad`) | frontend | hecho (uqr) |
@@ -1391,6 +1393,38 @@ dos decimales.
   correlativo. Las unidades de una asignación comparten `alta_conjunta_id` solo si son más de una.
 - El archivo del costo manual (`archivo_id`) tiene su columna, pero la ruta de subida queda pendiente (revisión de `seguridad`).
 - La lista de costos de un activo y su ficha usan `activos.ver`; la ficha trae `costo` (Σ de los vigentes).
+
+**Notas de lo programado en AF-10 y AFI-7 (servidor, sin migración):**
+
+- Permisos `activos-fijos.reportes.ver` y `.exportar` (ver no da derecho a llevarse el Excel). Rutas `GET /activos-fijos/reportes/<reporte>` y
+  `…/<reporte>/exportar`, con el mismo filtro en la consulta: `registro-de-activos`, `depreciacion-del-periodo`,
+  `cuadro-fiscal-y-contable`, `activos-por-localidad-y-responsable`, `movimientos-del-periodo`, `totalmente-depreciados`,
+  `obras-en-construccion`, `existencias-de-bienes-de-uso`, `en-bodega` y `responsiva`. Etiquetas y documentos (boleta, actas) no son
+  parte de este paso.
+- **Corte**: registro, cuadro, totalmente depreciados y obras toman `corte` (`aaaa-mm-01`) o, sin él, el último mes cerrado; sin meses
+  cerrados responden 422 `reporte_sin_mes_cerrado` y con un corte posterior al último cerrado, 422 `reporte_corte_sin_cerrar`. Costos hasta
+  el último día del mes; acumuladas con `acumuladasAntesDe` (saldo inicial, cuotas vigentes y divisiones). Los de AFI (existencias,
+  bodega, responsiva) y «por localidad y responsable» muestran el estado de hoy, con todo lo depreciado hasta el último cierre; los dados de
+  baja no aparecen.
+- **Cuadro**: valor en libros, valor fiscal por depreciar (base fiscal menos acumulada fiscal) y diferencia temporaria (libros menos
+  fiscal). Con el régimen del cierre del corte en `utilidades` agrega `isr`: depreciación fiscal del año hasta el corte (total, deducible
+  por omisión, V-4), de la cual la cuota de los ociosos aparte como riesgo de no deducibilidad, y el activo neto contable de diciembre
+  del año anterior (A2), que es `null` si ese mes no está cerrado; cuenta como cerrado el mes de la carga inicial cuando es el
+  inmediato anterior al primer cierre (el corte de los reportes lo acepta también). Los bienes de control y de terceros salen con
+  valor en libros 0 (no están en el balance), con su costo de referencia. Solo cifras: no calcula el impuesto.
+- **Depreciación del período**: `desde` y `hasta` son meses cerrados (`hasta` no puede pasar del último cerrado); cuotas por activo y mes
+  con los dos libros (o uno, con `libro`), totales por clase, localidad y departamento (el centro de costo con que se cerró cada mes) y la
+  cuota fiscal de los ociosos en línea aparte.
+- **Movimientos**: altas, costos (sin los de mejoras), mejoras, cambios de matrícula, traslados (sin el alta), bajas y ventas entre dos
+  fechas, con costo fiscal, precio y resultados contable y fiscal de la baja o venta; filtro `tipo`.
+- **En bodega o sin asignar**: activos `en_uso` con `en_bodega` o sin responsable; «desde» es el último traslado vigente a la bodega (o el
+  inicio de uso) y, si no está en bodega, el último traslado; meses de calendario hasta hoy; resalta los que **pasan de**
+  `activos-fijos.bodega.meses_de_aviso` (6 por omisión, empresa e instalación).
+- **Responsiva**: un bloque por responsable (texto o usuario) con sus bienes, sin lo que está en la bodega, con título
+  `nombre_de_responsiva`; el Excel lleva el título, un total de unidades por persona y una línea de firma. La impresión es del cliente (AFI-7c).
+- **Hallazgo del cierre** `bodega_antigua` (aviso): bienes en bodega con más de `bodega.meses_de_aviso` meses al mes revisado.
+- Pendiente: el Excel de cada reporte es una hoja plana con filas de total (sin estilos de impresión); los reportes con corte usan el
+  régimen que quedó guardado en el cierre.
 
 **Notas de lo programado en AF-9 (servidor, migración `0009_af9_bajas`):**
 

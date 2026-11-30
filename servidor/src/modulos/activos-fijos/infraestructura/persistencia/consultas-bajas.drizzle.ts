@@ -1,4 +1,4 @@
-import { and, asc, eq, type SQL } from 'drizzle-orm';
+import { and, asc, eq, ne, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { bajaADto } from '../../aplicacion/dto/baja-a-dto.js';
@@ -14,10 +14,15 @@ import { clases } from './clases.tablas.js';
 
 type FilaDeBaja = typeof bajas.$inferSelect;
 
-/** Los componentes que se dieron de baja junto con el activo: las bajas de su acta cuyo activo es hijo suyo. */
-async function componentesDe(baja: FilaDeBaja): Promise<ComponenteDeBajaDto[]> {
+/** Los demás bienes del acto (el principal y sus componentes, sin el propio): los que se dieron de baja con el activo. */
+async function componentesDe(baja: FilaDeBaja): Promise<Array<ComponenteDeBajaDto & { padreId: string | null }>> {
   return transaccionEnCurso()
-    .select({ activoId: activos.id, codigo: activos.codigo, descripcion: activos.descripcion })
+    .select({
+      activoId: activos.id,
+      codigo: activos.codigo,
+      descripcion: activos.descripcion,
+      padreId: activos.activoPadreId,
+    })
     .from(bajas)
     .innerJoin(activos, eq(activos.id, bajas.activoId))
     .where(
@@ -25,10 +30,21 @@ async function componentesDe(baja: FilaDeBaja): Promise<ComponenteDeBajaDto[]> {
         eq(bajas.numero, baja.numero),
         eq(bajas.anioDeNumero, baja.anioDeNumero),
         eq(bajas.estado, baja.estado),
-        eq(activos.activoPadreId, baja.activoId),
+        ne(bajas.activoId, baja.activoId),
       ),
     )
     .orderBy(asc(activos.codigo));
+}
+
+/** Las bajas del acto del mismo estado, como propiedades (para los totales del acta). */
+async function delActoDe(baja: FilaDeBaja): Promise<PropiedadesDeBaja[]> {
+  const filas = await transaccionEnCurso()
+    .select()
+    .from(bajas)
+    .where(
+      and(eq(bajas.numero, baja.numero), eq(bajas.anioDeNumero, baja.anioDeNumero), eq(bajas.estado, baja.estado)),
+    );
+  return filas.map((fila) => mapeadorDeBaja.aEntidad(fila).instantanea());
 }
 
 /** La baja con el acta y la denuncia del acto: las de un componente son las que subió el principal. */
@@ -61,13 +77,16 @@ export class ConsultasBajasDrizzle implements ConsultasBajas {
       .where(donde);
     if (!fila) return null;
     const { activo, baja } = fila;
+    const demas = await componentesDe(baja);
     return bajaADto(await conDocumentosDelActo(baja), {
       activo: {
         ...{ id: activo.id, codigo: activo.codigo, descripcion: activo.descripcion, cantidad: activo.cantidad },
         ...{ marca: activo.marca, modelo: activo.modelo, numeroDeSerie: activo.numeroDeSerie, placa: activo.placa },
         claseNombre: fila.claseNombre,
       },
-      componentes: await componentesDe(baja),
+      componentes: demas.map(({ padreId: _padre, ...resto }) => resto),
+      hijos: demas.filter((otro) => otro.padreId === activo.id).length,
+      delActo: await delActoDe(baja),
       incisoFiscal: fila.incisoFiscal,
       ...(await datosFiscalesEn(baja.fecha)),
       esDeTerceros: activo.tipoDeRegistro === 'de_terceros',

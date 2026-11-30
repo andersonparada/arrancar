@@ -3,6 +3,7 @@ import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_ACTIVOS_FIJOS } from './textos';
 import { CalendarCheck, Inbox, Package, QrCode, Scale, Shapes } from 'lucide-vue-next';
 import { VENTANAS_ACTIVOS_FIJOS } from './textos';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 // generador: importaciones
 
 /** Rutas y menú del módulo Activos fijos. Un grupo sin opciones no se muestra. */
@@ -48,6 +49,13 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
       meta: { permiso: 'activos-fijos.activos.ver', titulo: VENTANAS_ACTIVOS_FIJOS.boleta.titulo },
     },
     {
+      path: '/activos-fijos/bajas/:bajaId/acta',
+      name: 'activos-fijos.acta-de-baja',
+      component: () => import('./paginas/ActaDeBaja.vue'),
+      props: true,
+      meta: { permiso: 'activos-fijos.activos.ver', titulo: VENTANAS_ACTIVOS_FIJOS.actaDeBaja.titulo },
+    },
+    {
       path: '/activos-fijos/por-capitalizar',
       name: 'activos-fijos.por-capitalizar',
       component: () => import('./paginas/PorCapitalizar.vue'),
@@ -78,6 +86,7 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'activos-fijos.saldos-iniciales.editar', titulo: VENTANAS_ACTIVOS_FIJOS.saldosIniciales.editar },
     },
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -128,6 +137,7 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
           seccion: 'administracion',
           permiso: 'activos-fijos.clases.ver',
         },
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },

@@ -5,6 +5,8 @@ export type ModoDeCandadoDelCierre = 'compartido' | 'exclusivo';
 export interface Cierres {
   /** El período (`aaaa-mm-01`) del último mes cerrado, o `null` si no hay cierres. */
   ultimoMesCerrado(): Promise<string | null>;
+  /** El período (`aaaa-mm-01`) del primer mes cerrado vigente, o `null` si no hay cierres. */
+  primerMesCerrado(): Promise<string | null>;
   /** Si algún cierre vigente usó los tramos del activo (tiene cuotas vigentes). */
   usaronTramosDelActivo(activoId: string): Promise<boolean>;
   /** Si algún cierre vigente usó los tramos que creó la mejora. */

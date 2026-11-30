@@ -11,12 +11,14 @@ const vacio: GrupoDeActivos = { cantidad: 0, codigos: [] };
 const sinNada: DatosParaHallazgos = {
   lineasEnLaBandeja: 0,
   enConstruccionAntiguos: vacio,
+  enBodegaMuchoTiempo: vacio,
   enUsoSinLocalidad: vacio,
   edificiosSinValores: vacio,
   conCostosDeDocumentosAnulados: vacio,
   conSaldoInicial: false,
   cargaInicialAbierta: false,
   mesesDeConstruccion: 12,
+  mesesDeBodega: 6,
 };
 const calculado = (cambios: Partial<CierreCalculado> = {}): CierreCalculado => ({
   cuotas: [],
@@ -51,6 +53,20 @@ describe('hallazgos del cierre', () => {
     const obra = hallazgosDelCierre(datos, calculado()).find((h) => h.codigo === 'construccion_antigua')!;
     expect(obra).toMatchObject({ cantidad: 1, detalle: ['AF-0007'] });
     expect(obra.mensaje).toContain('más de 12 meses');
+  });
+
+  it('los bienes que llevan mucho en la bodega de activos son un aviso con los meses de la empresa (AFI-7)', () => {
+    const datos = { ...sinNada, enBodegaMuchoTiempo: { cantidad: 2, codigos: ['AF-0010', 'AF-0011'] } };
+
+    const [aviso] = hallazgosDelCierre(datos, calculado());
+
+    expect(aviso).toMatchObject({
+      nivel: 'aviso',
+      codigo: 'bodega_antigua',
+      cantidad: 2,
+      detalle: ['AF-0010', 'AF-0011'],
+    });
+    expect(aviso!.mensaje).toContain('2 bienes llevan más de 6 meses en la bodega de activos');
   });
 
   it('la carga inicial abierta bloquea solo si hay activos de saldo inicial', () => {
