@@ -7,6 +7,7 @@ import type {
   ClienteParaVender,
   ConsultasDeVentas,
   ConsultasParaVender,
+  FotoFiscalDeLaEmpresa,
   DatosDeAnulacion,
   FuncionesDeLaEmpresa,
   NumeracionElegida,
@@ -171,6 +172,12 @@ export class ParaVenderEnMemoria implements ConsultasParaVender {
 
   async estaInscrita(): Promise<boolean> {
     return this.inscrita;
+  }
+
+  fiscal: FotoFiscalDeLaEmpresa = { nit: '1234567', nombre: 'Empresa de prueba', regimenIva: null, regimenIsr: null };
+
+  async fotoFiscalDeLaEmpresa(): Promise<FotoFiscalDeLaEmpresa> {
+    return this.fiscal;
   }
 
   async cliente(clienteId: string): Promise<ClienteParaVender | null> {

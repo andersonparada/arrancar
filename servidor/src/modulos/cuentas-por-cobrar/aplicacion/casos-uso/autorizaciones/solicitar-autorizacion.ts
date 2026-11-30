@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CredencialIncorrecta } from '../../../../core/identidad/dominio/errores.js';
-import { REGLAS_DE_ACCION } from '../../../dominio/acciones-autorizables.js';
+import { reglaDeLaSolicitud } from '../../../dominio/acciones-autorizables.js';
 import { AutorizacionRechazada } from '../../../dominio/errores-de-autorizaciones.js';
 import type { AutorizacionConcedidaDto, SolicitudDeAutorizacion } from '../../dto/autorizacion.dto.js';
 import type { AutorizacionEmitida } from '../../puertos/puertos-de-autorizaciones.js';
@@ -49,7 +49,7 @@ export class SolicitarAutorizacion {
         claveDeLimite: caja.id,
       });
       const autoaprobada = await this.comprobar(
-        { operador, caja, regla: REGLAS_DE_ACCION[solicitud.accion] },
+        { operador, caja, regla: reglaDeLaSolicitud(solicitud) },
         autorizadorId,
       );
       const concedida = { solicitud, operador, autorizadorId, autoaprobada };

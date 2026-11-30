@@ -15,6 +15,7 @@ export const esquemaSolicitarAutorizacion = z.object({
     .nullish()
     .transform((valor) => valor ?? null),
   fondoInicial: decimalOpcional(2),
+  delPasado: z.boolean().optional(),
 });
 
 export type SolicitarAutorizacionSolicitado = z.infer<typeof esquemaSolicitarAutorizacion>;

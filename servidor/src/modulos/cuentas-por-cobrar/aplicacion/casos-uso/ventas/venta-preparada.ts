@@ -6,6 +6,7 @@ import type { PropiedadesDeForma } from '../../../dominio/forma-de-venta.js';
 import type { FechaDeVenta, MotivoDeControlPedido } from '../../../dominio/motivo-y-fecha-de-venta.js';
 import type { PagoCalculado } from '../../../dominio/pagos-de-venta.js';
 import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
+import type { FotoFiscalDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
 
 /** Lo que ya se sabe de quién vende y dónde antes de revisar la venta. */
 export interface EntradaDeVenta {
@@ -49,6 +50,8 @@ export interface VentaPreparada {
   retrofecha: RetrofechaDeVenta | null;
   motivo: MotivoDeControlPedido;
   inscrita: boolean;
+  /** NIT, nombre y régimen del mes de la empresa, copiados al vender (§3.6). */
+  fiscal: FotoFiscalDeLaEmpresa;
   cliente: { id: string | null; nombre: string };
   /** Quien da los descuentos de las líneas que pasan del tope sin permiso. */
   descuentoAutorizado: DescuentoAutorizado | null;

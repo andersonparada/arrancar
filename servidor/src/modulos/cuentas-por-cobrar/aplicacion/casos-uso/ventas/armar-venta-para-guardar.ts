@@ -33,7 +33,7 @@ function lineasParaGuardar(datos: DatosParaArmar): LineaParaGuardar[] {
 }
 
 /** Lo que la venta recuerda de la forma y de la empresa al venderse; la venta nunca relee la forma (§3.6). */
-function fotoFiscal({ forma, inscrita, retrofecha }: VentaPreparada): Record<string, unknown> {
+function fotoFiscal({ forma, inscrita, retrofecha, fiscal }: VentaPreparada): Record<string, unknown> {
   return {
     forma: {
       id: forma.id.valor,
@@ -42,6 +42,7 @@ function fotoFiscal({ forma, inscrita, retrofecha }: VentaPreparada): Record<str
       tituloDelComprobante: forma.tituloDelComprobante,
       plantilla: forma.plantilla,
     },
+    empresa: { nit: fiscal.nit, nombre: fiscal.nombre },
     inscrita,
     retrofechada: retrofecha !== null,
   };
@@ -95,6 +96,8 @@ export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
     ...numeroDeLaVenta(datos),
     ...importes(preparada),
     inscritaAlVender: preparada.inscrita,
+    regimenIva: preparada.fiscal.regimenIva,
+    regimenIsr: preparada.fiscal.regimenIsr,
     motivoDeControl: preparada.motivo.motivo,
     motivoDeControlTexto: preparada.motivo.texto,
     fotoFiscal: fotoFiscal(preparada),

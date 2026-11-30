@@ -37,6 +37,8 @@ export interface VentaParaGuardar {
   descuento: string;
   total: string;
   inscritaAlVender: boolean;
+  regimenIva: string | null;
+  regimenIsr: string | null;
   motivoDeControl: MotivoAdmitido | null;
   motivoDeControlTexto: string | null;
   fotoFiscal: Record<string, unknown>;
@@ -49,6 +51,14 @@ export interface VentaParaGuardar {
 export interface VentaConClave {
   id: string;
   hashDelContenido: string;
+}
+
+/** Lo de la empresa que la venta copia al venderse; el régimen es nulo si la empresa no tiene historial fiscal. */
+export interface FotoFiscalDeLaEmpresa {
+  nit: string | null;
+  nombre: string;
+  regimenIva: string | null;
+  regimenIsr: string | null;
 }
 
 /** Lo que hace falta de una venta para anularla; la fila queda bloqueada hasta el fin de la transacción. */
@@ -126,6 +136,8 @@ export interface ConsultasParaVender {
   mediosDePago(ids: readonly string[]): Promise<PropiedadesDeMedioDePago[]>;
   /** §3.9: la empresa tiene NIT de contribuyente o historial fiscal. */
   estaInscrita(empresaId: string): Promise<boolean>;
+  /** §3.6: NIT, nombre y régimen de IVA e ISR de la empresa en el mes de la venta, para copiarlos a ella. */
+  fotoFiscalDeLaEmpresa(empresaId: string, fecha: string): Promise<FotoFiscalDeLaEmpresa>;
   cliente(clienteId: string): Promise<ClienteParaVender | null>;
 }
 

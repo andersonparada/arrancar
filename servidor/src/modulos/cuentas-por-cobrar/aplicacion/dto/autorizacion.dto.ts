@@ -11,6 +11,11 @@ export interface SolicitudDeAutorizacion {
   hashDeOperacion: string | null;
   /** Solo para `aceptar_turno`: con él y la caja el servidor calcula el hash. */
   fondoInicial: string | null;
+  /**
+   * Solo para `anular_venta`: la venta es de un turno cerrado o de un día anterior, y quien autoriza necesita
+   * `ventas.anular-turno-cerrado`. Quien anula lo revisa de nuevo al gastar la autorización.
+   */
+  delPasado?: boolean;
 }
 
 export interface AutorizacionConcedidaDto {

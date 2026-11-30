@@ -49,11 +49,12 @@ export class PrepararVenta {
       { inscrita },
     );
     const { fecha, retrofecha } = await this.resolutores.fechas.resolver(entrada);
+    const fiscal = await this.dependencias.paraVender.fotoFiscalDeLaEmpresa(operador.empresaId, fecha.fecha);
     const descuentoAutorizado = await this.resolutores.descuentos.resolver({ entrada, calculo });
     const cliente = await this.clienteDe(solicitud.clienteId);
     const cobroDirecto = await this.resolutores.cobrosDirectos.resolver({ entrada, calculo });
     return {
-      ...{ caja, turnoId, forma, calculo, pagos, fecha, retrofecha, motivo, inscrita, cliente },
+      ...{ caja, turnoId, forma, calculo, pagos, fecha, retrofecha, motivo, inscrita, fiscal, cliente },
       descuentoAutorizado,
       cobroDirecto,
     };

@@ -7,12 +7,14 @@ import { clientes } from '../../../terceros/infraestructura/persistencia/cliente
 import type {
   ClienteParaVender,
   ConsultasParaVender,
+  FotoFiscalDeLaEmpresa,
   FuncionesDeLaEmpresa,
 } from '../../aplicacion/puertos/puertos-de-ventas.js';
 import type { ProductoParaVender } from '../../dominio/calculo-de-lineas.js';
 import type { PropiedadesDeMedioDePago } from '../../dominio/medio-de-pago.js';
 import { mediosDePago } from './catalogos-de-caja.tablas.js';
 import { mapeadorDeMedioDePago } from './medio-de-pago.mapeador.js';
+import { FotoFiscalDeLaEmpresaDrizzle } from './foto-fiscal-de-la-empresa.drizzle.js';
 import { funcionesDeEmpresa } from './funciones-de-empresa.tablas.js';
 import { ProductosParaVenderDrizzle } from './productos-para-vender.drizzle.js';
 import { ReferenciasDeFormaDrizzle } from './referencias-de-forma.drizzle.js';
@@ -86,6 +88,10 @@ export class ConsultasParaVenderDrizzle implements ConsultasParaVender {
 
   estaInscrita(empresaId: string): Promise<boolean> {
     return this.referencias.estaInscrita(empresaId);
+  }
+
+  fotoFiscalDeLaEmpresa(empresaId: string, fecha: string): Promise<FotoFiscalDeLaEmpresa> {
+    return new FotoFiscalDeLaEmpresaDrizzle().de(empresaId, fecha);
   }
 
   async cliente(clienteId: string): Promise<ClienteParaVender | null> {

@@ -9,6 +9,7 @@ import {
   VentaRegularizada,
   VentaYaAnulada,
 } from '../../../dominio/errores-de-ventas.js';
+import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
 import type { VentaDto } from '../../dto/venta.dto.js';
@@ -138,7 +139,20 @@ describe('AnularVenta: turno cerrado o día anterior', () => {
   it('una venta directa de un día anterior se anula con el permiso: no hay turno que revertir', async () => {
     e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
     e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
+    e.permisos.darPermisos(OTRO, [`${P}.ventas.anular-turno-cerrado`]);
 
+    expect((await anular()).estado).toBe('anulada');
+  });
+
+  it('quien autoriza también necesita el permiso del momento', async () => {
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
+    e.permisos.darPermisos(OTRO, [`${P}.ventas.anular`]);
+
+    await expect(anular()).rejects.toThrow(AutorizadorSinPermiso);
+    expect(e.ventas.anuladas.size).toBe(0);
+
+    e.permisos.darPermisos(OTRO, [`${P}.ventas.anular`, `${P}.ventas.anular-turno-cerrado`]);
     expect((await anular()).estado).toBe('anulada');
   });
 

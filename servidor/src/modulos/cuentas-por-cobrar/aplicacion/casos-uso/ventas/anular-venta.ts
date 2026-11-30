@@ -2,6 +2,7 @@ import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
 import {
   AnulacionDeTurnoCerradoNoDisponible,
   AnulacionSoloDesdeElOrigen,
@@ -67,17 +68,9 @@ export class AnularVenta {
     const motivo = this.motivoValido(solicitud.motivo);
     const venta = await this.ventaAnulable(solicitud.ventaId);
     const hoy = await reloj.hoy(operador);
-    this.exigirPermisoDelMomento({ venta, hoy, asignaciones });
+    const delPasado = this.exigirPermisoDelMomento({ venta, hoy, asignaciones });
     const anterior = await consultas.obtener(venta.id);
-    await this.autorizaciones.gastar(operador, {
-      autorizacionId: solicitud.autorizacionId,
-      operacion: {
-        accion: 'anular_venta',
-        cajaId: venta.cajaId,
-        referencia: venta.id,
-        montoEnCentavos: aCentavos(venta.total),
-      },
-    });
+    await this.autorizar({ operador, venta, solicitud, delPasado });
     await this.anular({ operador, venta, anterior }, { motivo, hoy, autorizacionId: solicitud.autorizacionId });
     return consultas.obtener(venta.id);
   }
@@ -90,6 +83,31 @@ export class AnularVenta {
     return motivo;
   }
 
+  /** Gasta la autorización; si la venta es del pasado, quien autorizó también necesita el permiso del momento. */
+  private async autorizar(datos: {
+    operador: Operador;
+    venta: VentaParaAnular;
+    solicitud: SolicitudDeAnulacion;
+    delPasado: boolean;
+  }): Promise<void> {
+    const { operador, venta, solicitud, delPasado } = datos;
+    const consumida = await this.autorizaciones.gastar(operador, {
+      autorizacionId: solicitud.autorizacionId,
+      operacion: {
+        accion: 'anular_venta',
+        cajaId: venta.cajaId,
+        referencia: venta.id,
+        montoEnCentavos: aCentavos(venta.total),
+      },
+    });
+    if (!delPasado || consumida.autorizadaPor === operador.usuarioId) return;
+    const deQuienAutorizo = await this.dependencias.permisosDeUsuario.enCuenta(
+      consumida.autorizadaPor,
+      operador.cuentaId,
+    );
+    if (!tienePermiso(deQuienAutorizo, PERMISO_ANULAR_TURNO_CERRADO)) throw new AutorizadorSinPermiso();
+  }
+
   private async ventaAnulable(ventaId: string): Promise<VentaParaAnular> {
     const venta = await this.dependencias.ventas.bloquearParaAnular(ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');
@@ -100,20 +118,21 @@ export class AnularVenta {
     return venta;
   }
 
-  /** Un turno cerrado, o una venta directa de un día anterior, exige su permiso propio (§24.8-M). */
+  /** Un turno cerrado, o una venta directa de un día anterior, exige su permiso propio (§24.8-M). @returns si es del pasado. */
   private exigirPermisoDelMomento(datos: {
     venta: VentaParaAnular;
     hoy: string;
     asignaciones: AsignacionesDelUsuario;
-  }): void {
+  }): boolean {
     const { venta, hoy, asignaciones } = datos;
     const delPasado = venta.estadoDelTurno === 'cerrado' || (venta.claseDeCaja === 'directa' && venta.fecha < hoy);
-    if (!delPasado) return;
+    if (!delPasado) return false;
     if (!tienePermiso(asignaciones, PERMISO_ANULAR_TURNO_CERRADO)) {
       throw new AccesoDenegado('Anular una venta de un turno cerrado o de un día anterior exige un permiso especial.');
     }
     // La directa no tiene turno ni movimientos de caja que revertir (§24.8-M.2): se anula con el permiso.
     if (venta.claseDeCaja !== 'directa') throw new AnulacionDeTurnoCerradoNoDisponible();
+    return true;
   }
 
   private async anular(
