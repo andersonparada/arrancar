@@ -5296,3 +5296,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   2 de 50 sillas) y el traslado de lo hallado en otra localidad; las hacen `bajas` y `traslados` con `inventarioId` y exigen un
   inventario cerrado que las proponga. La baja por faltante ya exige su inventario. Permisos `activos-fijos.inventarios.*`. Pruebas:
   44 de dominio y casos de uso, y 9 de API; pendientes el hallazgo del cierre, el acta y la foto del sobrante, y AF-12c (pantallas).
+- 2026-11-29: **AF-12c** (cliente de Activos fijos): «Inventario físico» en el menú de operación. Lista con filtro por estado y
+  ventana para abrir (localidad o toda la empresa, quiénes cuentan). Pantalla de conteo para el teléfono con el lector de códigos
+  del core (`usarLectorDeCodigos`, que suelta la cámara si la pantalla se cierra antes de que llegue el permiso) y escritura con
+  Enter: el QR trae la URL de la ficha y de ahí sale el id. Una pieza se anota de una vez; un grupo pide las unidades encontradas
+  (avisa si son más de las esperadas); «Está aquí / En otra localidad / No lo encontré»; lo que no es de la lista se confirma antes
+  de anotarlo como sobrante. Cierre con resumen y confirmación de pendientes; anulación con motivo. Ya cerrado, las propuestas:
+  dar de baja los faltantes elegidos con una sola fecha, descripción y autorización (una baja con acta por cada uno, ligadas al
+  inventario) y un traslado con boleta por localidad de destino (reusa la ventana de traslado). Pruebas: 25 nuevas de lógica pura.
+  Pendiente: acta imprimible, foto y regularización del sobrante, y que `GET …/ubicaciones` admita `inventarios.crear` (hoy exige
+  `activos.ver`: quien abre o cuenta sin ese permiso ve el inventario como de toda la empresa y sin localidades).
+

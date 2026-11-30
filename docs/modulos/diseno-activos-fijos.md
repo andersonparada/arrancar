@@ -1367,7 +1367,7 @@ dos decimales.
 | AF-11c | Etiquetas con QR (dependencia nueva, revisada por `seguridad`) | frontend | |
 | **AF-12** | Inventario físico | backend | **Programado** (2026-11-29; migración `0012_af12_inventarios`; notas abajo) |
 | **AFI-8** (con AF-12) | Cantidad esperada y encontrada; propuesta de división y baja por faltante | backend | **Programado** (2026-11-29, junto con AF-12) |
-| AF-12c | Conteo desde el teléfono con escáner (dependencia nueva; cantidad encontrada en los grupos) | frontend | |
+| **AF-12c** | Conteo desde el teléfono con escáner (reusa el lector del core, sin dependencia nueva; cantidad encontrada en los grupos) | frontend | **Programado** (2026-11-29) |
 | **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (§6.12); el resto del paso es de Inventarios (`diseno-inventarios.md` §16) | backend | |
 | AF-QA | Punta a punta en el navegador (compra → bandeja → uso → cierres → traslado → venta; saldos iniciales → cierre de la carga) | pruebas-qa | |
 | AF-QA-b | Hallazgos bajos de la QA del 2026-11-19: valor como ganado común solo en reproductores, terreno no es bien de control, ficha del ocioso con fecha y motivo, ficha inexistente con estado vacío y «Volver»; eliminar un activo con costo manual vigente se queda como está (§6.3: solo bloquean los costos de líneas del libro; lo confirma el contador con un cliente real) | backend y frontend | **Hecho** (2026-11-19) |
