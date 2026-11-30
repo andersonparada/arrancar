@@ -13,6 +13,7 @@ import { LigarPagoSustitutoDeApertura } from '../aplicacion/casos-uso/ordenes/li
 import type { CargaInicial } from '../aplicacion/puertos/carga-inicial.js';
 import { ConsultasDeSugerenciasDrizzle } from '../infraestructura/persistencia/consultas-de-sugerencias.drizzle.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { EvaluarAprobacion } from '../aplicacion/casos-uso/ordenes/evaluar-aprobacion.js';
 import { EmitirChequeDeOrigen } from '../aplicacion/casos-uso/ordenes/emitir-cheque-de-origen.js';
 import { FijarDesgloseDeConceptos } from '../aplicacion/casos-uso/ordenes/fijar-desglose-de-conceptos.js';
 import { MediosDePagoDeBancos } from '../aplicacion/casos-uso/ordenes/medios-de-pago.js';
@@ -20,6 +21,7 @@ import { RegistrarNotaDeOrigen } from '../aplicacion/casos-uso/ordenes/registrar
 import { ConsultasChequerasDrizzle } from '../infraestructura/persistencia/consultas-chequeras.drizzle.js';
 import { ConsultasChequesDrizzle } from '../infraestructura/persistencia/consultas-cheques.drizzle.js';
 import { ConsultasCuentasBancariasDrizzle } from '../infraestructura/persistencia/consultas-cuentas-bancarias.drizzle.js';
+import { puertaDeAprobacion } from './aprobaciones.js';
 import { dependenciasDeCheques } from './cheques.js';
 import { dependenciasDeNotas } from './notas.js';
 
@@ -47,6 +49,11 @@ function atenderOrdenes(): void {
   mediador.atender(MODULO, 'bancos.fijar_desglose_de_conceptos', (datos, operador) =>
     fijarDesglose.ejecutar(operador, datos),
   );
+  const evaluar = new EvaluarAprobacion({
+    unidadDeTrabajo: deCheques.unidadDeTrabajo,
+    aprobaciones: puertaDeAprobacion(),
+  });
+  mediador.atender(MODULO, 'bancos.evaluar_aprobacion', (datos, operador) => evaluar.ejecutar(operador, datos));
   atenderChequesDeApertura(deNotas);
 }
 

@@ -52,8 +52,19 @@ export interface MovimientoAnulado {
   fechaDelInverso: string | null;
 }
 
+/** Lo que Bancos necesita para decir si el pago pide aprobación. */
+export interface PagoPorEvaluar {
+  tipo: 'cheque' | 'nota_de_debito';
+  cuentaBancariaId?: string;
+  beneficiario: string;
+  montoCentavos: number;
+  fecha: string;
+}
+
 /** Las órdenes a Bancos (por el mediador): Caja chica no importa nada de ese módulo. */
 export interface FondosEnBancos {
+  /** Si el pago pasaría por la aprobación de Bancos y de cuántas personas (no crea nada). */
+  evaluarAprobacion(operador: Operador, pago: PagoPorEvaluar): Promise<{ aplica: boolean; aprobadores: 0 | 1 | 2 }>;
   emitirCheque(operador: Operador, cheque: ChequeAEmitir): Promise<MovimientoCreado>;
   registrarNota(operador: Operador, nota: NotaARegistrar): Promise<MovimientoCreado>;
   anularMovimiento(operador: Operador, anulacion: AnulacionDeMovimiento): Promise<MovimientoAnulado>;

@@ -8,6 +8,7 @@ import type {
   MovimientoAnulado,
   MovimientoCreado,
   NotaARegistrar,
+  PagoPorEvaluar,
 } from '../aplicacion/puertos/puertos-de-bancos.js';
 import type { MovimientosDeFondos } from '../aplicacion/puertos/puertos-de-fondos.js';
 
@@ -15,6 +16,10 @@ import type { MovimientosDeFondos } from '../aplicacion/puertos/puertos-de-fondo
 export class FondosEnBancosEnMediador implements FondosEnBancos {
   /** La fecha del inverso no viene en la respuesta de Bancos: se lee de sus movimientos. */
   constructor(private readonly movimientos: MovimientosDeFondos) {}
+
+  evaluarAprobacion(operador: Operador, pago: PagoPorEvaluar): Promise<{ aplica: boolean; aprobadores: 0 | 1 | 2 }> {
+    return mediador.enviar(operador, 'bancos.evaluar_aprobacion', pago);
+  }
 
   async emitirCheque(operador: Operador, cheque: ChequeAEmitir): Promise<MovimientoCreado> {
     const emitido = await mediador.enviar(operador, 'bancos.emitir_cheque_de_origen', cheque);

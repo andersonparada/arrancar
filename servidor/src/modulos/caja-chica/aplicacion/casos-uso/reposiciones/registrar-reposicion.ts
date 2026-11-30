@@ -23,6 +23,7 @@ import {
   type ComprobanteFirmado,
 } from './armado-de-la-reposicion.js';
 import type { DependenciasDeReposiciones } from './dependencias-de-reposiciones.js';
+import { separacionDeLaReposicion } from './separacion-de-la-reposicion.js';
 import { ordenarLaReposicion, type FormaDePagoDeLaReposicion } from './orden-de-reposicion.js';
 
 /** La clave del correlativo de las reposiciones. */
@@ -137,7 +138,7 @@ export class RegistrarReposicion {
     por: { fondo: Fondo; pedido: PeticionDeReposicion; firmados: readonly ComprobanteFirmado[] },
   ): Promise<PlanDeLaReposicion> {
     const { fondo, pedido, firmados } = por;
-    const { reloj, referencias, configuracion } = this.dependencias;
+    const { reloj, referencias } = this.dependencias;
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     const comprobantes = firmados.map(({ comprobante }) => comprobante);
@@ -145,8 +146,10 @@ export class RegistrarReposicion {
     const montoCentavos = exigirReposicionConMonto(totalDe(firmados));
     if (pedido.forma === 'nota_de_debito') await referencias.exigirCuentaBancaria(pedido.cuentaBancariaId);
     const { custodio, elCustodioRepone } = await this.custodioDe(operador, fondo);
-    const aviso = revisarLaSeparacionDeFunciones(elCustodioRepone, await configuracion.separacionDeFunciones(operador));
     const beneficiario = pedido.forma === 'cheque' ? beneficiarioDelFondo(pedido.beneficiario, custodio) : custodio;
+    const reposicion = { pago: pedido, fecha, montoCentavos, beneficiario };
+    const separacion = await separacionDeLaReposicion(this.dependencias, operador, { elCustodioRepone, reposicion });
+    const aviso = revisarLaSeparacionDeFunciones(elCustodioRepone, separacion);
     return { fecha, montoCentavos, desglose: desgloseDe(firmados), custodio, elCustodioRepone, beneficiario, aviso };
   }
 

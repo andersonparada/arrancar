@@ -21,6 +21,7 @@ import type { DependenciasDeRegistrarPago, LineaRevisada } from './dependencias-
 import { DesgloseDelPago } from './desglose-del-pago.js';
 import { GuardadorDelPago, type PagoPorGuardar, type PagoYSusEventos } from './guardador-del-pago.js';
 import type { PeticionDeNotaLigada } from './peticion-de-pago.js';
+import { RevisorDeAutorizador } from './revisor-de-autorizador.js';
 import { RevisorDelPago } from './revisor-del-pago.js';
 
 const laMayor = (una: string, otra: string): string => (una > otra ? una : otra);
@@ -50,15 +51,17 @@ export class LigarNotaDeDebito {
   private readonly revisor: RevisorDelPago;
   private readonly guardador: GuardadorDelPago;
   private readonly desglose: DesgloseDelPago;
+  private readonly autorizador: RevisorDeAutorizador;
 
   constructor(private readonly dependencias: DependenciasDeRegistrarPago) {
     this.revisor = new RevisorDelPago(dependencias);
     this.guardador = new GuardadorDelPago(dependencias);
     this.desglose = new DesgloseDelPago(dependencias);
+    this.autorizador = new RevisorDeAutorizador(dependencias.bancos);
   }
 
   /**
-   * @throws MovimientoNoLigable, PagoMayorQueLaNota, FechaDeAplicacionInvalida y los del pago con cheque (cargos, montos y
+   * @throws MovimientoNoLigable, PagoMayorQueLaNota, AutorizadorNoPaga, FechaDeAplicacionInvalida y los del pago con cheque (cargos, montos y
    * diferencias).
    */
   async ejecutar(operador: Operador, pedido: PeticionDeNotaLigada): Promise<PagoDto> {
@@ -76,6 +79,7 @@ export class LigarNotaDeDebito {
     const nota = await notas.bloquear(pedido.movimientoId);
     exigirNotaLigable(nota);
     const previas = await this.revisor.revisar(pedido.proveedorId, pedidas.lineas);
+    await this.exigirOtroAutorizador(operador, { nota, previas });
     await this.exigirDiferencias(operador, previas, pedidas);
     const restante = await this.exigirQueCabe(nota, sumaDe(previas));
     const hoy = await reloj.hoy(operador);
@@ -86,6 +90,29 @@ export class LigarNotaDeDebito {
     await this.exigirDiferencias(operador, bloqueado.lineas, pedidas);
     const por = { pedido, fecha, hoy, bloqueado, diferencias: pedidas.diferencias, fechaDeInicio };
     return this.guardar(operador, nota, { ...por, restanteDeLaNotaCentavos: restante });
+  }
+
+  /**
+   * Quien registró la nota y autorizó un cargo no los junta en un pago si la nota pasaría por la aprobación de Bancos
+   * (§3.8): si otra persona registró la nota, ya hay dos personas.
+   */
+  private async exigirOtroAutorizador(
+    operador: Operador,
+    { nota, previas }: { nota: NotaParaLigar; previas: readonly LineaRevisada[] },
+  ): Promise<void> {
+    if (nota.creadoPor !== operador.usuarioId) return;
+    const beneficiario = nota.beneficiario ?? previas[0]!.fila.libro.proveedorNombre;
+    await this.autorizador.exigir(operador, {
+      lineas: previas,
+      pago: {
+        tipo: 'nota_de_debito',
+        cuentaBancariaId: nota.cuentaBancariaId,
+        beneficiario,
+        montoCentavos: nota.montoCentavos,
+        fecha: nota.fecha,
+        excluirMovimientoId: nota.movimientoId,
+      },
+    });
   }
 
   private exigirDiferencias(operador: Operador, lineas: readonly LineaRevisada[], { diferencias }: PedidoEnCentavos) {

@@ -196,6 +196,23 @@ declare module './mediador.contratos.js' {
       datos: { origen: OrigenDeMovimientoContrato; movimientoId: string; motivo: string };
       respuesta: { conceptoId: string };
     };
+    /**
+     * Si un pago que otro módulo va a registrar pasaría por la aprobación de Bancos (`bancos.aprobaciones.*`) y de
+     * cuántas personas. Usa el mismo evaluador que la pantalla (variables y acumulado por beneficiario); el concepto de
+     * una orden siempre pide aprobación. No crea nada. `cuentaBancariaId` es opcional porque un cheque se pide por su
+     * chequera y el evaluador no mira la cuenta; `excluirMovimientoId` es la nota ya registrada que no se suma a sí misma.
+     */
+    'bancos.evaluar_aprobacion': {
+      datos: {
+        tipo: 'cheque' | 'nota_de_debito';
+        cuentaBancariaId?: string;
+        beneficiario: string;
+        montoCentavos: number;
+        fecha: string;
+        excluirMovimientoId?: string;
+      };
+      respuesta: { aplica: boolean; aprobadores: 0 | 1 | 2 };
+    };
   }
   interface AvisosEntreModulos {
     /**

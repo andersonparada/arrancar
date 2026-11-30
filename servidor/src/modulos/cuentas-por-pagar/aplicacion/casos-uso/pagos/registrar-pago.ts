@@ -10,11 +10,15 @@ import {
   sumaDe,
   type PedidoEnCentavos,
 } from './comunes-del-registro.js';
+import type { PagoPorEvaluar } from '../../puertos/puertos-de-pagos.js';
 import type { DependenciasDeRegistrarPago, LineaRevisada } from './dependencias-de-pagos.js';
 import { GuardadorDelPago, type PagoYSusEventos } from './guardador-del-pago.js';
 import { conceptosDelPago, ordenarABancos } from './orden-a-bancos.js';
 import type { PeticionDePago } from './peticion-de-pago.js';
+import { RevisorDeAutorizador } from './revisor-de-autorizador.js';
 import { RevisorDelPago } from './revisor-del-pago.js';
+
+type PagoDeLaEvaluacion = Pick<PagoPorEvaluar, 'fecha' | 'beneficiario' | 'montoCentavos'>;
 
 /**
  * Paga con cheque o con nota de débito a un proveedor, hasta 100 cargos autorizados de una o varias contraseñas vigentes
@@ -26,15 +30,17 @@ import { RevisorDelPago } from './revisor-del-pago.js';
 export class RegistrarPago {
   private readonly revisor: RevisorDelPago;
   private readonly guardador: GuardadorDelPago;
+  private readonly autorizador: RevisorDeAutorizador;
 
   constructor(private readonly dependencias: DependenciasDeRegistrarPago) {
     this.revisor = new RevisorDelPago(dependencias);
     this.guardador = new GuardadorDelPago(dependencias);
+    this.autorizador = new RevisorDeAutorizador(dependencias.bancos);
   }
 
   /**
    * @throws PagoSinDocumentos, DemasiadosDocumentosEnPago, MontoDePagoInvalido, CargoRepetido, CargoNoDisponible,
-   * DocumentoFueraDeLaContrasena, DocumentoSinAutorizar, PagoMayorQueElSaldo, FechaInvalidaDelPago,
+   * DocumentoFueraDeLaContrasena, DocumentoSinAutorizar, AutorizadorNoPaga, PagoMayorQueElSaldo, FechaInvalidaDelPago,
    * ProveedorSinNombreDelNit, DiferenciaFueraDelPago, DiferenciaMayorQueElSaldo, DiferenciaDePagoSobreElTope y los de Bancos.
    */
   async ejecutar(operador: Operador, pedido: PeticionDePago): Promise<PagoDto> {
@@ -60,14 +66,26 @@ export class RegistrarPago {
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDelPago(fecha, fechaMinimaDeLasLineas(previas, fechaDeInicio));
     const beneficiario = await this.beneficiario(pedido.proveedorId, previas);
+    const montoCentavos = sumaDe(previas);
+    await this.exigirOtroAutorizador(operador, { pedido, previas, evaluado: { fecha, beneficiario, montoCentavos } });
     const pagoId = crypto.randomUUID();
-    const datos = { pagoId, fecha, montoCentavos: sumaDe(previas), beneficiario, conceptos: conceptosDelPago(previas) };
+    const datos = { pagoId, fecha, montoCentavos, beneficiario, conceptos: conceptosDelPago(previas) };
     const movimiento = await ordenarABancos(bancos, operador, { pedido, datos });
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, lineas, previas);
     await exigirDiferenciasDelPago(topeDeDiferencia, operador, { lineas: bloqueado.lineas, diferencias });
     return this.guardador.guardar(operador, {
       ...{ pedido, pagoId, fecha, hoy, beneficiario, movimiento, bloqueado, diferencias, fechaDeInicio },
     });
+  }
+
+  /** Quien autorizó un cargo no registra su pago si el pago pasaría por la aprobación de Bancos (§3.8). */
+  private exigirOtroAutorizador(
+    operador: Operador,
+    por: { pedido: PeticionDePago; previas: readonly LineaRevisada[]; evaluado: PagoDeLaEvaluacion },
+  ): Promise<void> {
+    const { pedido, previas, evaluado } = por;
+    const cuenta = pedido.forma === 'nota_de_debito' ? { cuentaBancariaId: pedido.cuentaBancariaId } : {};
+    return this.autorizador.exigir(operador, { lineas: previas, pago: { ...evaluado, ...cuenta, tipo: pedido.forma } });
   }
 
   private async beneficiario(proveedorId: string, lineas: readonly LineaRevisada[]): Promise<string> {

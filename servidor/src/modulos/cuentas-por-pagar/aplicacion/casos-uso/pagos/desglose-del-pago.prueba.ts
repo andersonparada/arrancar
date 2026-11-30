@@ -16,6 +16,7 @@ const nota: NotaParaLigar = {
   montoCentavos: 336_000,
   numero: 3,
   beneficiario: null,
+  creadoPor: null,
   ligable: true,
 };
 

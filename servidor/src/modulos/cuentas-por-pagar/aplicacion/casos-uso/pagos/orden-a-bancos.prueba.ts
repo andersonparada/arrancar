@@ -14,6 +14,9 @@ const linea = (montoCentavos: number, tieneActivoFijo: boolean): LineaRevisada =
 class BancosFalso implements PagosEnBancos {
   cheque: ChequeAEmitir | null = null;
   nota: NotaDeDebitoARegistrar | null = null;
+  async evaluarAprobacion() {
+    return { aplica: false, aprobadores: 0 as const };
+  }
   async medios() {
     return { cuentas: [] };
   }
