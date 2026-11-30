@@ -1,6 +1,7 @@
 import { normalizarTexto, type OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import type { ArticuloParaVender, ConceptoDeIngresoParaElegir } from '../../servicios/opciones-de-producto.api';
 import type { Producto, TipoDeProducto } from '../../servicios/productos.api';
+import { OPCIONES_DE_DESCARGA, OPCIONES_DE_TIPO } from './edicion-de-producto';
 
 const porTexto = (a: { texto: string }, b: { texto: string }) => a.texto.localeCompare(b.texto, 'es');
 
@@ -57,4 +58,29 @@ export function filtrarProductos(productos: Producto[], filtro: FiltroDeProducto
         normalizarTexto([producto.nombre, producto.codigo, producto.categoriaDeVenta].join(' ')).includes(buscado),
     )
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+/** Los tipos que dependen de Inventarios: sin ese módulo no se ofrecen. */
+const TIPOS_DE_INVENTARIOS: TipoDeProducto[] = ['articulo', 'platillo'];
+
+/**
+ * Los tipos de producto que la empresa puede usar. Sin Inventarios no se ofrecen artículo ni platillo, salvo el tipo
+ * que el producto ya tiene al editarlo.
+ */
+export function tiposDisponibles(conInventarios: boolean, actual: TipoDeProducto): Record<string, string> {
+  const tipos = Object.keys(OPCIONES_DE_TIPO) as TipoDeProducto[];
+  return Object.fromEntries(
+    tipos
+      .filter((tipo) => conInventarios || tipo === actual || !TIPOS_DE_INVENTARIOS.includes(tipo))
+      .map((tipo) => [tipo, OPCIONES_DE_TIPO[tipo]]),
+  );
+}
+
+/** Las formas de descargar un platillo: la receta solo se ofrece con el módulo de producción (o si ya la tiene). */
+export function descargasDisponibles(conProduccion: boolean, actual: string): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(OPCIONES_DE_DESCARGA).filter(
+      ([clave]) => conProduccion || clave !== 'receta' || actual === 'receta',
+    ),
+  );
 }

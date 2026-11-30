@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -10,15 +11,15 @@ import {
   AYUDA_DE_TIPO,
   llevaArticulo,
   OPCIONES_DE_CLASE_FISCAL,
-  OPCIONES_DE_DESCARGA,
-  OPCIONES_DE_TIPO,
   quitarComponente,
   type EdicionDeProducto,
 } from '../../composables/productos/edicion-de-producto';
 import {
+  descargasDisponibles,
   opcionesDeArticulos,
   opcionesDeComponentes,
   opcionesDeConceptos,
+  tiposDisponibles,
 } from '../../composables/productos/opciones-de-producto';
 import { usarOpcionesDeProducto } from '../../composables/productos/usar-opciones-de-producto';
 import ComponentesDelCombo from './ComponentesDelCombo.vue';
@@ -27,6 +28,7 @@ import ComponentesDelCombo from './ComponentesDelCombo.vue';
 defineProps<{ errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeProducto>({ required: true });
 const { articulos, conceptos, productos } = usarOpcionesDeProducto();
+const sesion = usarSesion();
 
 watch(
   () => edicion.value.tipo,
@@ -36,6 +38,12 @@ watch(
 const opcionesDeArticulo = computed(() => opcionesDeArticulos(articulos.value ?? [], edicion.value.articuloId));
 const opcionesDeConcepto = computed(() =>
   opcionesDeConceptos(conceptos.value ?? [], edicion.value.conceptoDeIngresoId),
+);
+const opcionesDeTipo = computed(() =>
+  opcionesDeLista(tiposDisponibles(sesion.moduloActivo('inventarios'), edicion.value.tipo), false),
+);
+const opcionesDeDescarga = computed(() =>
+  opcionesDeLista(descargasDisponibles(sesion.moduloActivo('produccion'), edicion.value.descarga), false),
 );
 const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, edicion.value.id, null));
 </script>
@@ -48,7 +56,7 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
       <CampoSelector
         v-model="edicion.tipo"
         etiqueta="Tipo de producto"
-        :opciones="opcionesDeLista(OPCIONES_DE_TIPO, false)"
+        :opciones="opcionesDeTipo"
         requerido
         :error="errores.tipo"
       />
@@ -77,7 +85,7 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
       v-if="edicion.tipo === 'platillo'"
       v-model="edicion.descarga"
       etiqueta="Al vender"
-      :opciones="opcionesDeLista(OPCIONES_DE_DESCARGA, false)"
+      :opciones="opcionesDeDescarga"
       requerido
       :error="errores.descarga"
     />

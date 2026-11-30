@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Producto } from '../../servicios/productos.api';
-import { filtrarProductos, opcionesDeArticulos, opcionesDeComponentes } from './opciones-de-producto';
+import { edicionDe } from './edicion-de-producto';
+import {
+  descargasDisponibles,
+  filtrarProductos,
+  tiposDisponibles,
+  opcionesDeArticulos,
+  opcionesDeComponentes,
+} from './opciones-de-producto';
 
 const base = {
   codigo: null,
@@ -68,5 +75,24 @@ describe('filtro de la lista de productos', () => {
     expect(filtrarProductos(lista, todos).map((p) => p.id)).toEqual(['2', '3', '1']);
     expect(filtrarProductos(lista, { ...todos, soloActivos: true }).map((p) => p.id)).toEqual(['2', '1']);
     expect(filtrarProductos(lista, { ...todos, tipo: 'platillo' }).map((p) => p.id)).toEqual(['2']);
+  });
+
+  it('sin Inventarios no se ofrecen artículo ni platillo, y con él salen todos los tipos', () => {
+    expect(Object.keys(tiposDisponibles(false, 'servicio'))).toEqual(['servicio', 'bien_sin_existencia', 'combo']);
+    expect(Object.keys(tiposDisponibles(true, 'servicio'))).toHaveLength(5);
+  });
+
+  it('sin Inventarios se conserva el tipo que el producto ya tiene al editarlo', () => {
+    expect(Object.keys(tiposDisponibles(false, 'articulo'))).toContain('articulo');
+  });
+
+  it('la descarga por receta solo se ofrece con producción o si ya estaba elegida', () => {
+    expect(Object.keys(descargasDisponibles(false, 'existencia'))).toEqual(['existencia']);
+    expect(Object.keys(descargasDisponibles(true, 'existencia'))).toEqual(['existencia', 'receta']);
+    expect(Object.keys(descargasDisponibles(false, 'receta'))).toContain('receta');
+  });
+
+  it('un producto nuevo empieza con un tipo que no depende de otro módulo', () => {
+    expect(edicionDe().tipo).toBe('servicio');
   });
 });

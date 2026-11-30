@@ -53,7 +53,7 @@ const COMPONENTE_NUEVO = (): ComponenteEnEdicion => ({ productoId: null, cantida
 const PRODUCTO_NUEVO = (): Omit<EdicionDeProducto, 'abierta' | 'id'> => ({
   nombre: '',
   codigo: '',
-  tipo: 'articulo',
+  tipo: 'servicio',
   articuloId: null,
   descarga: 'existencia',
   precio: '',
