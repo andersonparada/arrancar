@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { permisoParaVer } from '../compartido/referencias-que-faltan';
+import { avisoDeConceptosDeGasto, permisoParaVer } from '../compartido/referencias-que-faltan';
 import { apiArticulos, type ConceptoParaArticulo } from '../../servicios/articulos.api';
 import { apiBodegas, type Bodega } from '../../servicios/bodegas.api';
 import { apiUbicaciones, type DepartamentoParaElegir, type LocalidadParaElegir } from '../../servicios/ubicaciones.api';
@@ -55,7 +55,11 @@ function usarCentrosDeCosto(localidadId: Ref<string | null>) {
 export function usarDestinosDeSalida(localidadId: Ref<string | null>) {
   // Los conceptos de gasto los sirve el servidor con el permiso de ver artículos.
   const verConceptos = usarSesion().puede(permisoParaVer('articulos'));
-  const { datos: conceptos } = usarCarga(
+  const {
+    datos: conceptos,
+    cargando,
+    fallo,
+  } = usarCarga(
     async () => (verConceptos ? apiArticulos.conceptosDeGasto() : []),
     [] as ConceptoParaArticulo[],
     'No se pudieron cargar los conceptos de gasto.',
@@ -63,5 +67,10 @@ export function usarDestinosDeSalida(localidadId: Ref<string | null>) {
   return {
     ...usarCentrosDeCosto(localidadId),
     conceptos: computed(() => opcionesDeConceptos(conceptos.value)),
+    avisoDeConceptos: computed(() =>
+      verConceptos
+        ? avisoDeConceptosDeGasto({ cargando: cargando.value, fallo: fallo.value, cantidad: conceptos.value.length })
+        : null,
+    ),
   };
 }

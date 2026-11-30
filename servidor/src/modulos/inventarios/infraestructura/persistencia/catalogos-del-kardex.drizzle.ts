@@ -3,7 +3,6 @@ import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { departamentos } from '../../../empresas/infraestructura/persistencia/departamentos.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
-import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import type {
   ArticuloParaMovimiento,
   BodegaParaMovimiento,
@@ -14,6 +13,7 @@ import type {
 import type { ConversionDeArticulo } from '../../dominio/conversion.js';
 import type { UnidadParaConvertir } from '../../dominio/conversion-a-base.js';
 import { articulos } from './articulos.tablas.js';
+import { exigirConceptoDeGasto } from './exigir-concepto-de-gasto.js';
 import { bodegas } from './bodegas.tablas.js';
 import { conversiones } from './conversiones.tablas.js';
 import { lotes } from './lotes.tablas.js';
@@ -88,7 +88,7 @@ export class CatalogosDelKardexDrizzle implements CatalogosDelKardex {
 
   /** Lo elegido debe existir y ser de la empresa: la seguridad por filas oculta lo ajeno. */
   async exigirReferencias(referencias: ReferenciasDeSalida): Promise<void> {
-    await exigirQueExista(conceptosDeGasto, referencias.conceptoDeGastoId, 'El concepto de gasto');
+    await exigirConceptoDeGasto(referencias.conceptoDeGastoId);
     await exigirQueExista(localidades, referencias.localidadId, 'La localidad');
     await exigirQueExista(departamentos, referencias.departamentoId, 'El departamento');
   }

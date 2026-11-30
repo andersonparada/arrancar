@@ -1,7 +1,7 @@
 /**
- * Error hallado probando Inventarios de punta a punta: la lista de conceptos para el artículo y para las salidas a gasto
+ * Error corregido, hallado probando Inventarios de punta a punta: la lista de conceptos para el artículo y para las salidas a gasto
  * deja fuera los que llevan el costo a inventario o a activo fijo, pero el servidor sí los acepta al crear el artículo y al
- * registrar una salida. Cada prueba `it.fails` documenta ese hueco: al corregirlo, quitar el `.fails`.
+ * registrar una salida. Estas pruebas fijan que el servidor ya los rechaza.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -34,16 +34,17 @@ beforeAll(async () => {
 });
 
 describe('concepto de gasto que lleva el costo a inventario', () => {
-  it.fails('un artículo no puede proponer como gasto un concepto de inventario', async () => {
+  it('un artículo no puede proponer como gasto un concepto de inventario', async () => {
     const respuesta = await e.cuenta.propietario.post(
       '/api/inventarios/articulos',
       datosDeArticulo(e.referencias, { conceptoDeGastoId: conceptoDeInventarioId }),
     );
 
-    expect(respuesta.estado).toBeGreaterThanOrEqual(400);
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('concepto_de_gasto_no_permitido');
   });
 
-  it.fails('una salida a gasto no acepta un concepto de inventario', async () => {
+  it('una salida a gasto no acepta un concepto de inventario', async () => {
     const respuesta = await e.cuenta.propietario.post('/api/inventarios/salidas', {
       fecha: '2026-03-02',
       bodegaId: e.bodegaId,
@@ -56,6 +57,7 @@ describe('concepto de gasto que lleva el costo a inventario', () => {
       renglones: [{ articuloId: e.articuloId, loteId: null, unidadId: null, costoTotal: null, cantidad: '1' }],
     });
 
-    expect(respuesta.estado).toBeGreaterThanOrEqual(400);
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('concepto_de_gasto_no_permitido');
   });
 });

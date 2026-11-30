@@ -23,6 +23,7 @@ export function usarRegistroDeDocumento(rutaDeLaFicha = 'inventarios.movimientos
   const { enviando, errores, enviar } = usarFormulario();
 
   async function registrar({ errores: revisar, resumen, titulo, enviar: mandar }: Registro): Promise<void> {
+    avisos.cerrarErrores();
     const faltantes = revisar();
     errores.value = faltantes;
     if (Object.keys(faltantes).length) {

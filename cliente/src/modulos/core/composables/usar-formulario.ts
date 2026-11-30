@@ -35,7 +35,11 @@ export function usarErrorDescartable(
   const descartado = ref(false);
   // El del valor va primero: si cambian en el mismo ciclo, el error nuevo gana.
   watch(valor, () => (descartado.value = true));
-  watch(error, () => (descartado.value = false));
+  // Se observa un envoltorio nuevo en cada lectura: reemplazar los errores con el mismo texto también cuenta como error nuevo.
+  watch(
+    () => ({ texto: error() }),
+    () => (descartado.value = false),
+  );
   return computed(() => (descartado.value ? undefined : error()));
 }
 
