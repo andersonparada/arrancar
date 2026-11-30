@@ -1,0 +1,37 @@
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { ListarCajasParaAsignar } from '../aplicacion/casos-uso/accesos-a-cajas/listar-cajas-para-asignar.js';
+import { ListarUsuariosDeCaja } from '../aplicacion/casos-uso/accesos-a-cajas/listar-usuarios-de-caja.js';
+import { ListarUsuariosParaAccesos } from '../aplicacion/casos-uso/accesos-a-cajas/listar-usuarios-para-accesos.js';
+import { ObtenerAccesosDeUsuario } from '../aplicacion/casos-uso/accesos-a-cajas/obtener-accesos-de-usuario.js';
+import { ReemplazarAccesosDeUsuario } from '../aplicacion/casos-uso/accesos-a-cajas/reemplazar-accesos-de-usuario.js';
+import { AccesosACajasControlador } from '../http/accesos-a-cajas.controlador.js';
+import { rutasAccesosACajas } from '../http/accesos-a-cajas.rutas.js';
+import { AsignacionesDeCajasDrizzle } from '../infraestructura/persistencia/asignaciones-de-cajas.drizzle.js';
+import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
+import { ConsultasDeCajasDrizzle } from '../infraestructura/persistencia/consultas-de-cajas.drizzle.js';
+
+/** Raíz de composición de la ventana de accesos a cajas. */
+export function rutasDeAccesosACajas() {
+  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
+  const dependencias = {
+    unidadDeTrabajo,
+    auditoria,
+    consultas: new ConsultasDeCajasDrizzle(),
+    asignaciones: new AsignacionesDeCajasDrizzle(),
+    permisosDeUsuario,
+  };
+  return rutasAccesosACajas(
+    new AccesosACajasControlador({
+      listarCajas: new ListarCajasParaAsignar(dependencias),
+      listarUsuarios: new ListarUsuariosParaAccesos(dependencias),
+      obtenerAccesos: new ObtenerAccesosDeUsuario(dependencias),
+      reemplazarAccesos: new ReemplazarAccesosDeUsuario(dependencias),
+      listarUsuariosDeCaja: new ListarUsuariosDeCaja({
+        unidadDeTrabajo,
+        consultas: dependencias.consultas,
+        accesos: new ConsultasDeAccesosACajasDrizzle(),
+      }),
+    }),
+  );
+}
