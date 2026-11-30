@@ -4292,3 +4292,11 @@ el Decreto 4-2012, antes de VYC-0L; la deducibilidad en el ISR del IVA débito d
 
 **Pendiente de validar:** la base de costo de los retiros y donaciones (art. 12) y el art. 52 reformado, antes de VYC-0L; la Documentación Técnica
 FEL (estructura de las firmas y certificados de confianza), antes de VCJ-9x.
+
+### 25.24 Respuestas del usuario (2026-11-29, tarde)
+
+- **I-1 = b:** lo importado por **XML firmado** queda verificado al importar; lo importado por **Excel** se registra y funciona igual, pero
+  queda «sin verificar» hasta cruzarlo con la bandeja de la SAT, y quien lo importó no lo verifica. Sustituye la lectura literal de FEL-P5
+  («queda como si se hubiera emitido dentro del sistema») solo para el Excel, por el riesgo de que un Excel alterado cuele una certificación.
+- **I-11 = a:** sin aprobación de una segunda persona por lote en v1.
+- **Todas las demás** (I-2 a I-10, I-12 a I-17, P-L1 a P-L4 y P-S1) = la opción recomendada de §24.10 y §25.23.
