@@ -93,3 +93,57 @@ describe('Apertura con cuentas de resultados a mitad de año', () => {
     expect(balance.edicion).toBe('2015');
   });
 });
+
+describe('Apertura el 1 de enero con cuentas de resultados', () => {
+  let alInicioDeAnio: EscenarioDeEstados;
+
+  beforeAll(async () => {
+    const cuenta = await empresaConInicio(entorno, {
+      nombre: 'primerenero',
+      usuario: 'primerenero',
+      fechaDeInicio: '2026-01-01',
+      modulos: ['terceros', 'contabilidad'],
+    });
+    const inicio = await cuenta.propietario.put('/api/contabilidad/inicio', {
+      fecha: '2026-01-01',
+      caso: 'desde_la_carga',
+      mascara: '9.9.99.99',
+      firmaRepresentante: 'Ana Pérez',
+      firmaContador: 'Luis Gómez',
+      registroDelContador: '1234',
+    });
+    expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
+    alInicioDeAnio = { cuenta, cuentas: await crearCuentas(cuenta) };
+    await partida(alInicioDeAnio, {
+      tipo: 'apertura',
+      fecha: '2026-01-01',
+      debe: '1.2',
+      haber: '4.1',
+      monto: '50000.00',
+    });
+  });
+
+  const pedirAhi = async (ruta: string, consulta: string) => {
+    const respuesta = await alInicioDeAnio.cuenta.propietario.get(`${RUTA_DE_ESTADOS}/${ruta}?${consulta}`);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    return respuesta.cuerpo;
+  };
+
+  it('lo de la apertura es de ejercicios anteriores en todos los estados', async () => {
+    const resultados = await pedirAhi('estado-de-resultados', 'desde=2026-01-01&hasta=2026-12-31');
+    const filasDeResultados = resultados.secciones.flatMap((s: { filas: Fila[] }) => s.filas);
+    const ventas = filasDeResultados.find((f: Fila) => f.clave === 'ingresos_ordinarios');
+    expect(ventas?.actual ?? '0.00').toBe('0.00');
+
+    const balance = await pedirAhi('balance-general', 'corte=2026-12-31');
+    const filas = balance.secciones.flatMap((s: { filas: Fila[] }) => s.filas);
+    const clave = (c: string) => filas.find((f: Fila) => f.clave === c)?.actual;
+    expect(clave('resultado_del_ejercicio') ?? '0.00').toBe('0.00');
+    expect(clave('resultados_acumulados')).toBe('50000.00');
+
+    const cambios = await pedirAhi('cambios-en-el-patrimonio', 'ejercicio=2026');
+    const fila = (c: string) => cambios.filas.find((f: { clave: string }) => f.clave === c);
+    expect(fila('resultado_del_ejercicio')).toMatchObject({ inicial: '0.00', variacion: '0.00', final: '0.00' });
+    expect(fila('resultados_acumulados')).toMatchObject({ inicial: '50000.00', final: '50000.00' });
+  });
+});
