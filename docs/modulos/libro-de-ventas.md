@@ -1,6 +1,6 @@
 # Módulo `libro-de-ventas` — se muestra como **Libro de ventas**
 
-Estado: **en programación** (LV-1 y LV-2 hechos en el servidor el 2026-11-23). El diseño aprobado y sus pasos están en
+Estado: **en programación** (LV-1 y LV-2 hechos en el servidor el 2026-11-23; LV-3 en el servidor el 2026-11-25 y sus pantallas, LV-3c, el 2026-11-29). El diseño aprobado y sus pasos están en
 `docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md`; este documento resume lo que ya existe.
 
 ## Propósito

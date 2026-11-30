@@ -10,7 +10,7 @@ import {
   pideFechaDeLaSat,
   type EdicionDeAnulacion,
 } from '../../composables/documentos/reglas-de-baja-de-documento';
-import { AYUDA_DE_ANULAR } from '../../textos-de-documentos';
+import { AYUDA_DE_ANULAR, AYUDA_DE_NO_CORRESPONDE } from '../../textos-de-documentos';
 
 /** `resumen` dice qué va a pasar; `puedeEliminar` (lo dice el servidor) ofrece borrar en vez de anular. */
 defineProps<{ resumen: string; puedeEliminar: boolean; errores: Record<string, string>; enviando: boolean }>();
@@ -30,6 +30,13 @@ const causas = opcionesDeCausa();
       </p>
       <p class="text-sm">{{ resumen }}</p>
       <CampoSelector v-model="edicion.causa" etiqueta="Causa" requerido :opciones="causas" :error="errores.causa" />
+      <p
+        v-if="edicion.causa === 'no_corresponde_a_la_empresa'"
+        class="text-sm text-tierra-600 dark:text-tierra-300"
+        role="status"
+      >
+        {{ AYUDA_DE_NO_CORRESPONDE }}
+      </p>
       <CampoTexto
         v-if="pideFechaDeLaSat(edicion.causa)"
         v-model="edicion.fecha"

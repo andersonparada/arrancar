@@ -5404,3 +5404,23 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   estado vacío útil; Excel (`reportes.exportar`) e Imprimir con el encabezado de empresa, NIT, parámetros y quién emitió.
   Lógica pura con pruebas (`datos-del-reporte`, `tablas-de-reportes`). El libro del período con su PDF y los datos para
   la declaración siguen en LV-5c.
+- **2026-11-29 — LV-3c (Libro de ventas, cliente): retenciones recibidas y constancias.** Dos pantallas con pestañas
+  (`/libro-de-ventas/retenciones` y `/constancias`, sección Operación, permiso `retenciones.ver`). Retenciones: tarjetas
+  con filtros (cliente, período en que cuentan, con o sin constancia, estado; por omisión todo lo vigente), estado en
+  insignia (esperada, informada, con constancia, descontada, anulada) y marca de indebida; acciones ajustar monto,
+  cambiar período y anular en una sola ventana con motivo y resumen de lo que va a pasar; «Informar retención» de una
+  venta registrada o de un saldo inicial. Constancias en lote: se marcan retenciones (solo caben las del mismo cliente e
+  impuesto, con el porqué a la vista), la barra fija muestra cuántas y cuánto suman, y la ventana trae el total ya sumado,
+  avisa la diferencia si el papel dice otra cosa, deja adjuntar PDF o foto y, si el servidor responde
+  `periodo_de_aplicacion_declarado`, abre sola la elección de otro período con su motivo. Constancias: lista, detalle con
+  sus retenciones, ver/subir/reemplazar archivo y anular con motivo (suelta sus retenciones). La causa de anulación
+  `no_corresponde_a_la_empresa` avisa que su número queda libre (respuesta del usuario, 2026-11-24); el texto «Anulado por
+  el emisor (SAT o talonario)» ya estaba. Pruebas del cliente: validaciones, selección, filtros y textos. Pendiente: el DTE de
+  retenciones solo trae `documentoId` y `clienteId` (el cliente se nombra con el catálogo y el documento se abre con
+  enlace; pedir `serie`/`numero` al servidor mejoraría la lista); las acciones se ocultan por el `estadoVisible` y no por
+  banderas `puedeAjustar`/`puedeAnular` del servidor; el archivo de la constancia se probó solo con datos de prueba
+  (revisar con el primer cliente).
+- 2026-11-29 · LV-3c, corrección: la retención «descontada sin constancia» ya se puede marcar para una constancia (antes solo
+  esperada e informada); ajustar y anular siguen solo para esperada e informada. El filtro «Sin constancia» ya la incluye (el
+  servidor filtra por `constancia_id` nulo); un filtro propio «Descontadas sin constancia» y usarlo por omisión quedan como
+  desviación del diseño, pendiente de decidir (pedirá un valor nuevo en el filtro del servidor).
