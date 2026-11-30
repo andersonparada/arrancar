@@ -66,6 +66,8 @@ export interface ContextoDelArmado {
   cliente: (ClienteDelDocumento & { id: string }) | null;
   facturaAfectada: FacturaAfectada | null;
   destinosActivos: readonly DestinoDeDocumentoDeVenta[];
+  /** La cartera acepta documentos nuevos (`DestinosDeVenta.admitenNuevos`). */
+  admiteDocumentosNuevos: boolean;
   consumidorFinal: DestinoDelConsumidorFinal;
 }
 
@@ -141,6 +143,7 @@ function destinoDelDocumento(solicitud: SolicitudArmada, contexto: ContextoDelAr
     tipoDeIdentificacion: receptor.tipoDeIdentificacion,
     tieneCliente: contexto.cliente !== null,
     activos: contexto.destinosActivos,
+    admiteDocumentosNuevos: contexto.admiteDocumentosNuevos,
     consumidorFinal: contexto.consumidorFinal,
     destinoDeLaFactura: contexto.facturaAfectada ? contexto.facturaAfectada.destino : undefined,
   });

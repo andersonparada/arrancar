@@ -27,9 +27,11 @@ export class DatosDeLaEmpresaEnMediador implements DatosDeLaEmpresaParaVentas {
   }
 }
 
+const MODULO_DE_LA_CARTERA: DestinoDeDocumentoDeVenta = 'cuentas-por-cobrar';
+
 /**
- * El destino es un módulo que depende de este: su clave se lee de los módulos activos de la cuenta y la orden
- * `<destino>.recibir_documento` va por el mediador, dentro de la transacción en curso.
+ * La clave del destino se lee de los módulos activos de la cuenta y la orden `<destino>.recibir_documento` va por el
+ * mediador, dentro de la transacción en curso.
  */
 export class DestinosDeVentaEnMediador implements DestinosDeVenta {
   constructor(private readonly modulosActivos: ModulosActivosDeLaCuenta) {}
@@ -37,6 +39,13 @@ export class DestinosDeVentaEnMediador implements DestinosDeVenta {
   async activos({ cuentaId }: Operador): Promise<DestinoDeDocumentoDeVenta[]> {
     const activos = await this.modulosActivos.activosPara(cuentaId);
     return DESTINOS_DE_DOCUMENTO.filter((destino) => activos.has(destino));
+  }
+
+  async admitenNuevos(operador: Operador): Promise<boolean> {
+    const activos = await this.activos(operador);
+    if (!activos.includes(MODULO_DE_LA_CARTERA)) return false;
+    const { admite } = await mediador.enviar(operador, 'cuentas-por-cobrar.admite_documentos_nuevos', {});
+    return admite;
   }
 
   async recibir(

@@ -57,6 +57,7 @@ export class CargadorDeContexto {
       cliente: await this.cliente(solicitud.clienteId),
       facturaAfectada: await this.facturaAfectada(solicitud.documentoAfectadoId),
       destinosActivos: await destinos.activos(operador),
+      admiteDocumentosNuevos: await destinos.admitenNuevos(operador),
     };
   }
 

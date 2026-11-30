@@ -170,10 +170,25 @@ export const llavesDeDocumento = (t: T): ForeignKeyBuilder[] => [
  */
 const ocupaSuNumero = (t: T) => sql`(${t.causaDeAnulacion} is null or ${t.causaDeAnulacion} = 'fel_anulada_en_la_sat')`;
 
-/** Únicos e índices: el número y la FEL no se repiten (vigentes o anulados en la SAT) y cada llave tiene su índice. */
-export const indicesDeDocumento = (t: T) => [
+/** Los únicos que sirven de destino a llaves foráneas: de la empresa, del destino y la identidad FEL (LV-C). */
+const unicosDeIdentidad = (t: T) => [
   unique('documentos_id_empresa_unico').on(t.id, t.empresaId),
   unique('documentos_destino_unico').on(t.id, t.empresaId, t.destino),
+  /** La llave de identidad FEL (LV-C): las certificaciones de Ventas y cobros apuntan a ella. */
+  unique('documentos_identidad_fel_unica').on(
+    t.id,
+    t.empresaId,
+    t.autorizacionFel,
+    t.tipoDte,
+    t.serie,
+    t.numero,
+    t.fechaEmision,
+  ),
+];
+
+/** Únicos e índices: el número y la FEL no se repiten (vigentes o anulados en la SAT) y cada llave tiene su índice. */
+export const indicesDeDocumento = (t: T) => [
+  ...unicosDeIdentidad(t),
   uniqueIndex('documentos_serie_y_numero_unicos')
     .on(t.empresaId, sql`coalesce(${t.tipoDte}, ${t.tipo})`, sql`coalesce(${t.serie}, '')`, t.numero)
     .where(ocupaSuNumero(t)),

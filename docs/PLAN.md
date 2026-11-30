@@ -6171,3 +6171,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y `nota` (desde `armado.auxiliar`, igual que ventas) y el borrador del pequeño contribuyente se baja como
   `libro-de-compras-AAAA-MM-auxiliar.pdf`. Pruebas de API en `libro-de-compras-libro-auxiliar`. Pendiente: la pantalla de compras
   (`SalidasDelLibro.vue`) debe ocultar «Emitir» y «Corregir último folio» cuando `auxiliar` y ofrecer «Bajar PDF auxiliar».
+
+- **2026-11-30 — VYC-0 (y LV-C): ajustes a lo ya programado.** Nombre visible «Ventas y cobros» en Bancos y en Libro de ventas
+  (§24.6-A). Libro de ventas con la cartera apagada (§24.6-B, §24.8-A): orden `cuentas-por-cobrar.admite_documentos_nuevos`,
+  `DestinosDeVenta.admitenNuevos`, sin destino automático, `cartera_apagada` si se pide a mano y la nota conserva el destino de
+  su factura (con el módulo desactivado se registra sin enviarse). El cliente usa `usarCarteraEncendida`. LV-C: migración
+  `0007_lv_c_identidad_fel` con el único `documentos_identidad_fel_unica` y su prueba. Pendientes: la traducción
+  `documento_con_venta` al eliminar un documento ligado espera a la llave de `ventas` (VYC-E1); el ajuste de Bancos
+  (§24.6-C) es de VYC-F.

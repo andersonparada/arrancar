@@ -50,6 +50,13 @@
       "when": 1795981614520,
       "tag": "0006_lv5_isr_mensual",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796018335026,
+      "tag": "0007_lv_c_identidad_fel",
+      "breakpoints": true
     }
   ]
 }

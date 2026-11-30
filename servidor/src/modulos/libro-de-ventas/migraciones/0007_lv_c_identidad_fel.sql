@@ -1,0 +1,1 @@
+ALTER TABLE "libro_de_ventas"."documentos" ADD CONSTRAINT "documentos_identidad_fel_unica" UNIQUE("id","empresa_id","autorizacion_fel","tipo_dte","serie","numero","fecha_emision");

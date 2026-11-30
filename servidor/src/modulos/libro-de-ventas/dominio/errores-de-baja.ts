@@ -90,6 +90,15 @@ export class DestinoInactivo extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Se pidió ir a la cartera pero su interruptor está apagado: es una elección, no un hecho fiscal (§24.8-A). */
+export class CarteraApagada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cartera_apagada';
+
+  constructor() {
+    super('La cartera está apagada: enciéndala para mandar documentos a ella.');
+  }
+}
+
 /** Un destino pedido no se puede (sin cliente, o un tipo que no es cartera). */
 export class DestinoNoAdmitido extends DatoInvalido {
   readonly codigo = 'destino_no_admitido';

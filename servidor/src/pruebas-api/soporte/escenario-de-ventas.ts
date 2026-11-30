@@ -21,6 +21,8 @@ export class CarteraRechaza extends ReglaDeNegocioInfringida {
 export interface CarteraFalsa {
   recibidos: DocumentoDeVentaParaDestino[];
   rechazar: boolean;
+  /** El interruptor de la cartera: apagado, el módulo sigue activo pero no admite documentos nuevos. */
+  admite: boolean;
   instalada: boolean;
   avisosDeBaja: Array<{ aviso: 'anular' | 'eliminar'; documentoId: string; motivo?: string }>;
 }
@@ -28,7 +30,7 @@ export interface CarteraFalsa {
 /** Instala la cartera falsa: atiende `recibir_documento`, escucha los avisos de baja y hace que el módulo figure activo. */
 export function instalarCarteraFalsa(): CarteraFalsa {
   mediador.retirarManejadoresDe('cuentas-por-cobrar');
-  const cartera: CarteraFalsa = { recibidos: [], rechazar: false, instalada: true, avisosDeBaja: [] };
+  const cartera: CarteraFalsa = { recibidos: [], rechazar: false, admite: true, instalada: true, avisosDeBaja: [] };
   const baja = (aviso: 'anular' | 'eliminar', documentoId: string, motivo?: string) => {
     cartera.avisosDeBaja.push({ aviso, documentoId, motivo });
     if (cartera.rechazar) throw new CarteraRechaza('La cartera no acepta la baja.');
@@ -39,6 +41,9 @@ export function instalarCarteraFalsa(): CarteraFalsa {
   mediador.escuchar('cuentas-por-cobrar', 'libro-de-ventas.documento_por_eliminar', async (datos) =>
     baja('eliminar', datos.documentoId),
   );
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.admite_documentos_nuevos', async () => ({
+    admite: cartera.admite,
+  }));
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.recibir_documento', async (documento) => {
     cartera.recibidos.push(documento);
     if (cartera.rechazar) throw new CarteraRechaza('La cartera rechazó el documento.');

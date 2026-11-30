@@ -25,7 +25,7 @@ const base = {
 describe('marca de la nota', () => {
   it('la etiqueta de marca sale solo si no hay reversión', () => {
     expect(insigniaDeNota({ ...base, marcadaParaModulo: 'cuentas-por-pagar' })).toBe('Para Cuentas por pagar');
-    expect(insigniaDeNota({ ...base, marcadaParaModulo: 'cuentas-por-cobrar' })).toBe('Para Cuentas por cobrar');
+    expect(insigniaDeNota({ ...base, marcadaParaModulo: 'cuentas-por-cobrar' })).toBe('Para Ventas y cobros');
     expect(insigniaDeNota({ ...base, marcadaParaModulo: 'cuentas-por-pagar', revertidoEn: '2026-01-01' })).toBe(
       'Revertido',
     );

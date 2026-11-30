@@ -11,6 +11,11 @@ declare module './mediador.contratos.js' {
      * Recibe el documento registrado en el libro de ventas, dentro de su misma transacción; si lanza, no se registra
      * nada. Responde los avisos que no bloquean, que Libro de ventas suma a los suyos.
      */
+    /**
+     * Si la cartera acepta documentos nuevos (su interruptor está encendido). Solo se envía con el módulo activo
+     * (`docs/modulos/diseno-ventas-y-caja.md` §24.6-B).
+     */
+    'cuentas-por-cobrar.admite_documentos_nuevos': { datos: Record<string, never>; respuesta: { admite: boolean } };
     'cuentas-por-cobrar.recibir_documento': { datos: DocumentoDeVentaParaDestino; respuesta: { avisos: string[] } };
   }
 }

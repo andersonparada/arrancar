@@ -10,7 +10,7 @@ import type {
 } from '../../puertos/puertos-de-documentos.js';
 
 const NOMBRES_DE_DESTINO: Record<DestinoDeDocumentoDeVenta, string> = {
-  'cuentas-por-cobrar': 'Cuentas por cobrar',
+  'cuentas-por-cobrar': 'Ventas y cobros',
 };
 
 /**

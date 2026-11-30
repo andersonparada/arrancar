@@ -227,6 +227,44 @@ describe('la cartera', () => {
     expect(forzada.cuerpo.error.codigo).toBe('destino_inactivo');
   });
 
+  it('con el interruptor de la cartera apagado, lo nuevo no va a ella y pedirla a mano es cartera_apagada; la nota sí sigue a su factura (§24.8-A)', async () => {
+    const enCartera = await registrar({ serie: 'INT', numero: '1' });
+    cartera.admite = false;
+
+    const nueva = await registrar({ serie: 'INT', numero: '2' });
+    const forzada = await registrar({ serie: 'INT', numero: '3', destino: 'cuentas-por-cobrar' });
+    const nota = await registrar({
+      tipo: 'nota_de_credito',
+      serie: 'INTN',
+      numero: '1',
+      documentoAfectadoId: enCartera.cuerpo.documento.id,
+    });
+    cartera.admite = true;
+
+    expect(nueva.cuerpo.documento.destino).toBeNull();
+    expect(forzada.cuerpo.error.codigo).toBe('cartera_apagada');
+    expect(nota.estado).toBe(201);
+    expect(nota.cuerpo.documento.destino).toBe('cuentas-por-cobrar');
+  });
+
+  it('con el módulo de la cartera desactivado, la nota de una factura que fue a ella se registra sin enviarse', async () => {
+    const enCartera = await registrar({ serie: 'DES', numero: '1' });
+    const enviados = cartera.recibidos.length;
+    cartera.instalada = false;
+
+    const nota = await registrar({
+      tipo: 'nota_de_credito',
+      serie: 'DESN',
+      numero: '1',
+      documentoAfectadoId: enCartera.cuerpo.documento.id,
+    });
+    cartera.instalada = true;
+
+    expect(nota.estado).toBe(201);
+    expect(nota.cuerpo.documento.destino).toBe('cuentas-por-cobrar');
+    expect(cartera.recibidos).toHaveLength(enviados);
+  });
+
   it('la orden marcar_procesado impide eliminar el documento, y al devolverlo vuelve a poderse', async () => {
     const venta = await registrar({ serie: 'PRO', numero: '1' });
     const id = venta.cuerpo.documento.id as string;
