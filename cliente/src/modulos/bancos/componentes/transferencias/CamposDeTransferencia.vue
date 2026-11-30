@@ -12,7 +12,13 @@ defineProps<{
   errores: Record<string, string>;
   referencias: Record<'cuentaOrigenId' | 'cuentaDestinoId' | 'conceptoId', OpcionDeRegistro[]>;
   /** Si una cuenta es tarjeta: pago o adelanto, y la actividad del concepto elegido en el flujo de efectivo. */
-  concepto: { movimiento: MovimientoDeTarjeta | null; actividad: string | null };
+  concepto: {
+    movimiento: MovimientoDeTarjeta | null;
+    actividad: string | null;
+    /** Si el usuario puede elegir el concepto; si no, se aplica el propuesto. */
+    elegible: boolean;
+    propuesto: string | null;
+  };
 }>();
 const edicion = defineModel<EdicionDeTransferencia>({ required: true });
 </script>
@@ -33,7 +39,13 @@ const edicion = defineModel<EdicionDeTransferencia>({ required: true });
       requerido
       :error="errores.cuentaDestinoId"
     />
-    <template v-if="concepto.movimiento">
+    <p v-if="concepto.movimiento && !concepto.elegible" class="text-sm text-tierra-700">
+      Se usará «{{ concepto.propuesto }}».
+      <span v-if="concepto.movimiento === 'pago'" class="text-xs text-tierra-500">
+        {{ TEXTOS_DE_TARJETA.conceptoDelPago.texto }}
+      </span>
+    </p>
+    <template v-else-if="concepto.movimiento">
       <CampoSelector
         v-model="edicion.conceptoId"
         :etiqueta="

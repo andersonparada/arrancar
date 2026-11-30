@@ -4,6 +4,8 @@ import {
   actividadDelConcepto,
   conceptoPropuesto,
   conceptoVigenteDeTransferencia,
+  debeCargarConceptos,
+  nombreDelPropuesto,
   movimientoDeTarjeta,
   opcionesDeConceptoDeTransferencia,
 } from './concepto-de-transferencia';
@@ -72,5 +74,19 @@ describe('transferencia con tarjeta', () => {
     expect(actividadDelConcepto(catalogo, 'l')).toBe('Financiamiento');
     expect(actividadDelConcepto(catalogo, 'p')).toBe('Operación');
     expect(actividadDelConcepto(catalogo, null)).toBeNull();
+  });
+});
+
+describe('carga del catálogo en transferencias', () => {
+  it('solo se trae con la ventana abierta, una tarjeta y permiso', () => {
+    expect(debeCargarConceptos(true, 'pago', true)).toBe(true);
+    expect(debeCargarConceptos(false, 'pago', true)).toBe(false);
+    expect(debeCargarConceptos(true, null, true)).toBe(false);
+    expect(debeCargarConceptos(true, 'adelanto', false)).toBe(false);
+  });
+
+  it('sin permiso se dice qué concepto se usará', () => {
+    expect(nombreDelPropuesto('pago')).toBe('Pago de tarjetas de crédito');
+    expect(nombreDelPropuesto('adelanto')).toBe('Adelantos de efectivo de tarjetas');
   });
 });

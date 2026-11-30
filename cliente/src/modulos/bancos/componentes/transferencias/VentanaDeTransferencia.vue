@@ -14,7 +14,12 @@ defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   referencias: Record<'cuentaOrigenId' | 'cuentaDestinoId' | 'conceptoId', OpcionDeRegistro[]>;
-  concepto: { movimiento: MovimientoDeTarjeta | null; actividad: string | null };
+  concepto: {
+    movimiento: MovimientoDeTarjeta | null;
+    actividad: string | null;
+    elegible: boolean;
+    propuesto: string | null;
+  };
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: []; solicitar: [] }>();
 const edicion = defineModel<EdicionDeTransferencia>({ required: true });

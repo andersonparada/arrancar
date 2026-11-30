@@ -10,6 +10,21 @@ const CLAVE_DEL_PROPUESTO: Record<MovimientoDeTarjeta, string> = {
   adelanto: 'adelanto_de_tarjeta_de_credito',
 };
 
+const NOMBRE_DEL_PROPUESTO: Record<MovimientoDeTarjeta, string> = {
+  pago: 'Pago de tarjetas de crédito',
+  adelanto: 'Adelantos de efectivo de tarjetas',
+};
+
+/** El nombre del concepto que el servidor aplica solo cuando el usuario no puede ver el catálogo de conceptos. */
+export const nombreDelPropuesto = (movimiento: MovimientoDeTarjeta): string => NOMBRE_DEL_PROPUESTO[movimiento];
+
+/** Si hay que traer el catálogo: ventana abierta, una tarjeta de por medio y permiso para ver conceptos. */
+export const debeCargarConceptos = (
+  abierta: boolean,
+  movimiento: MovimientoDeTarjeta | null,
+  puede: boolean,
+): boolean => abierta && movimiento !== null && puede;
+
 const esTarjeta = (tipo: TipoDeCuenta | null): boolean => tipo === 'tarjeta_de_credito';
 
 /**
