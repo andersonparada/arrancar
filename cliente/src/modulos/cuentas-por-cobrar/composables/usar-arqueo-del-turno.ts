@@ -46,6 +46,10 @@ function crearCierre(datos: DatosDeLaCaja) {
   return { cerrando, cerrarTurno };
 }
 
+/** El conteo de efectivo y de cheques no necesita el catálogo: sin él solo falta la sección de otros medios. */
+const traerOtrosMedios = (datos: DatosDeLaCaja): Promise<boolean> =>
+  traerCatalogosConAviso(datos, 'No se pudieron traer los otros medios de pago; puede contar efectivo y cheques.');
+
 /** El arqueo (parcial o de cierre) y el cierre del turno. El cierre exige un arqueo de cierre vigente. */
 export function usarArqueoDelTurno(datos: DatosDeLaCaja) {
   const clase = ref<Clase>('parcial');
@@ -66,7 +70,8 @@ export function usarArqueoDelTurno(datos: DatosDeLaCaja) {
 
   async function abrir(nueva: Clase): Promise<void> {
     clase.value = nueva;
-    if (await traerCatalogosConAviso(datos)) ventana.abrir();
+    await traerOtrosMedios(datos);
+    ventana.abrir();
   }
 
   return { ...ventana, ...cierre, clase, abrir };

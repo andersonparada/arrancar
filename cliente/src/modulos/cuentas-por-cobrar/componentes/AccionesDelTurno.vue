@@ -8,7 +8,7 @@ import type { Arqueo, TipoManual } from '../servicios/tipos-de-caja';
  * Lo que se hace con un turno abierto. Cada botón se ve solo con su permiso; si ya hay un arqueo de cierre vigente,
  * cerrar no pide contar otra vez.
  */
-defineProps<{ cierreHecho: Arqueo | null; cerrando: boolean }>();
+defineProps<{ cierreHecho: Arqueo | null; cerrando: boolean; sinCatalogos?: boolean }>();
 const emit = defineEmits<{
   movimiento: [tipo: TipoManual];
   arqueo: [];
@@ -23,7 +23,11 @@ const emit = defineEmits<{
       <h2 id="titulo-de-movimientos" class="text-sm font-semibold text-tierra-600 dark:text-tierra-300">
         Registrar un movimiento de dinero
       </h2>
-      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      <p v-if="sinCatalogos" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
+        Los medios de pago y conceptos de caja no están disponibles todavía, así que por ahora no se pueden registrar
+        movimientos. El arqueo y el cierre sí funcionan.
+      </p>
+      <div v-else class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <span v-for="tipo in TIPOS_DE_MOVIMIENTO" :key="tipo.tipo" v-permiso="tipo.permiso" class="contents">
           <BotonBase variante="secundario" :title="tipo.resumen" @click="emit('movimiento', tipo.tipo)">
             {{ tipo.titulo }}

@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiCaja } from '../servicios/caja.api';
 import type { Movimiento, Turno } from '../servicios/tipos-de-caja';
@@ -10,16 +11,20 @@ import { usarVentanaDeAccion } from './usar-ventana-de-accion';
 const queEs = (movimiento: Movimiento): string =>
   `${ETIQUETA_DEL_MOVIMIENTO[movimiento.tipo].toLowerCase()} #${movimiento.numero} por ${formatearMonto(movimiento.monto)}`;
 
-/** Los turnos abiertos de otras cajas, por nombre de caja: donde puede entrar un traslado. */
-export const turnosDeDestino = (turnos: readonly Turno[], cajaDeOrigen: string): Turno[] =>
+/** Los turnos abiertos de otras cajas que responde `usuarioId`, por nombre de caja: donde puede entrar un traslado. */
+export const turnosDeDestino = (
+  turnos: readonly Turno[],
+  cajaDeOrigen: string,
+  usuarioId: string | undefined,
+): Turno[] =>
   turnos
-    .filter((turno) => turno.cajaId !== cajaDeOrigen)
+    .filter((turno) => turno.cajaId !== cajaDeOrigen && turno.responsableId === usuarioId)
     .sort((a, b) => a.cajaNombre.localeCompare(b.cajaNombre, 'es'));
 
 /** Los turnos abiertos donde puede entrar el traslado; si falla, avisa y devuelve `null`. */
 async function traerDestinos(movimiento: Movimiento): Promise<Turno[] | null> {
   try {
-    return turnosDeDestino(await apiCaja.turnos({ estado: 'abierto' }), movimiento.cajaId);
+    return turnosDeDestino(await apiCaja.turnos({ estado: 'abierto' }), movimiento.cajaId, usarSesion().usuario?.id);
   } catch (error) {
     usarAvisos().error(error instanceof Error ? error.message : 'No se pudieron traer los turnos abiertos.');
     return null;
@@ -91,8 +96,22 @@ const aceptarDeposito = (datos: DatosDeLaCaja, movimiento: Movimiento): Promise<
     { accion: () => apiCaja.confirmarMovimiento(movimiento.id, null), exito: 'Depósito confirmado.' },
   );
 
-const rechazar = (datos: DatosDeLaCaja, movimiento: Movimiento): Promise<void> =>
-  confirmarYHacer(
+/** El turno propio que recibe el traslado: lo pide el servidor a quien rechaza sin poder confirmar. */
+async function turnoPropioParaRechazar(movimiento: Movimiento): Promise<string | null | undefined> {
+  if (movimiento.tipo !== 'traslado' || usarSesion().puede('cuentas-por-cobrar.movimientos.confirmar')) return null;
+  const propios = await traerDestinos(movimiento);
+  if (!propios) return undefined;
+  if (propios.length) return propios[0]!.id;
+  usarAvisos().error(
+    'Para rechazar este traslado debe tener un turno abierto en la caja que lo recibe. Abra su turno e intente de nuevo.',
+  );
+  return undefined;
+}
+
+async function rechazar(datos: DatosDeLaCaja, movimiento: Movimiento): Promise<void> {
+  const turnoId = await turnoPropioParaRechazar(movimiento);
+  if (turnoId === undefined) return;
+  return confirmarYHacer(
     datos,
     {
       titulo: 'Rechazar',
@@ -100,5 +119,6 @@ const rechazar = (datos: DatosDeLaCaja, movimiento: Movimiento): Promise<void> =
       textoConfirmar: 'Rechazar',
       peligroso: true,
     },
-    { accion: () => apiCaja.rechazarMovimiento(movimiento.id), exito: 'Movimiento rechazado.' },
+    { accion: () => apiCaja.rechazarMovimiento(movimiento.id, turnoId), exito: 'Movimiento rechazado.' },
   );
+}

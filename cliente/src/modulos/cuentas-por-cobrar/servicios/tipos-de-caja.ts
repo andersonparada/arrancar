@@ -17,6 +17,8 @@ export interface Turno {
   anioDeNumero: number;
   /** Nombre de usuario de quien responde por el arqueo. */
   responsable: string;
+  /** Quién responde por el turno; solo él puede recibir un traslado en él. */
+  responsableId: string;
   abiertoEn: string;
   cerradoEn: string | null;
   fechaDeOperacion: string;

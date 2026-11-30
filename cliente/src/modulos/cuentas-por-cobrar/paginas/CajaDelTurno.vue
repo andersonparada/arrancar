@@ -34,9 +34,9 @@ const cajaElegida = computed({
     >
       Cargando la caja…
     </p>
-    <div v-else-if="caja.datos.fallo" class="space-y-3" role="alert">
+    <div v-else-if="caja.datos.fallo || caja.datos.falloDeCajas" class="space-y-3" role="alert">
       <p>No se pudo cargar la caja. Revise su conexión.</p>
-      <BotonBase variante="secundario" @click="caja.datos.recargar()">Reintentar</BotonBase>
+      <BotonBase variante="secundario" @click="caja.datos.reintentar()">Reintentar</BotonBase>
     </div>
     <EstadoVacio
       v-else-if="!caja.datos.cajas.length"
@@ -77,6 +77,7 @@ const cajaElegida = computed({
         <AccionesDelTurno
           :cierre-hecho="caja.datos.cierreHecho"
           :cerrando="caja.arqueo.cerrando"
+          :sin-catalogos="caja.datos.catalogos.faltan"
           @movimiento="caja.movimiento.abrir($event)"
           @arqueo="caja.arqueo.abrir('parcial')"
           @contar-y-cerrar="caja.arqueo.abrir('de_cierre')"

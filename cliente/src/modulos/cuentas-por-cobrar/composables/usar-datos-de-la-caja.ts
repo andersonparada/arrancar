@@ -29,6 +29,8 @@ function crearEstado() {
     enTransito: ref<Movimiento[]>([]),
     cargando: ref(true),
     fallo: ref(false),
+    /** Las cajas no se pudieron traer: no es lo mismo que no tener caja. */
+    falloDeCajas: ref(false),
   };
 }
 type Estado = ReturnType<typeof crearEstado>;
@@ -59,6 +61,7 @@ async function cargarTurno(estado: Estado, puede: Puede): Promise<void> {
 function usarCatalogos() {
   const medios = ref<MedioDePago[]>([]);
   const conceptos = ref<ConceptoDeCaja[]>([]);
+  const faltan = ref(false);
   let traidos = false;
 
   async function traer(): Promise<void> {
@@ -67,9 +70,10 @@ function usarCatalogos() {
     medios.value = losMedios.filter((medio) => medio.activo).sort(porNombre);
     conceptos.value = losConceptos.filter((concepto) => concepto.activo).sort(porNombre);
     traidos = true;
+    faltan.value = false;
   }
 
-  return { medios, conceptos, traer };
+  return { medios, conceptos, faltan, traer };
 }
 
 type Avisos = ReturnType<typeof usarAvisos>;
@@ -97,11 +101,12 @@ function crearRecarga(estado: Estado, avisos: Avisos, puede: Puede) {
 
 /** Trae las cajas al abrir; si hay una sola, la elige. */
 async function traerLasCajas(estado: Estado, avisos: Avisos): Promise<void> {
+  estado.falloDeCajas.value = false;
   try {
     estado.cajas.value = cajasConTurnos(await apiCaja.cajas());
     estado.cajaId.value = estado.cajas.value.length === 1 ? estado.cajas.value[0]!.id : null;
   } catch (error) {
-    estado.fallo.value = true;
+    estado.falloDeCajas.value = true;
     avisos.error(error instanceof Error ? error.message : 'No se pudieron traer las cajas.');
   }
 }
@@ -112,6 +117,11 @@ export function usarDatosDeLaCaja() {
   const estado = crearEstado();
   const recargar = crearRecarga(estado, avisos, usarSesion().puede);
 
+  const reintentar = async (): Promise<void> => {
+    if (estado.falloDeCajas.value) await traerLasCajas(estado, avisos);
+    await recargar();
+  };
+
   onMounted(async () => {
     await traerLasCajas(estado, avisos);
     await recargar();
@@ -119,6 +129,7 @@ export function usarDatosDeLaCaja() {
   return {
     ...estado,
     recargar,
+    reintentar,
     elegirCaja: (id: string | null) => ((estado.cajaId.value = id), recargar()),
     cierreHecho: computed(() => arqueoDeCierreVigente(estado.arqueos.value)),
     catalogos: usarCatalogos(),

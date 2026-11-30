@@ -68,8 +68,11 @@ export class ApiCaja {
     return this.http.crear<Movimiento>(`${RUTA}/movimientos/${id}/confirmar`, { turnoDestinoId });
   }
 
-  rechazarMovimiento(id: string) {
-    return this.http.crear<unknown>(`${RUTA}/movimientos/${id}/rechazar`);
+  rechazarMovimiento(id: string, turnoDestinoId: string | null = null) {
+    return this.http.crear<unknown>(
+      `${RUTA}/movimientos/${id}/rechazar`,
+      turnoDestinoId ? { turnoDestinoId } : undefined,
+    );
   }
 
   subirComprobante(archivo: File) {
