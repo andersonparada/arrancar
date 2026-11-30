@@ -1,0 +1,50 @@
+import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
+import { aCentavos } from '../../core/compartido/dominio/centavos.js';
+
+/**
+ * Los controles de ventas y caja de la empresa (§14.4, S-23). Los montos viajan como texto con dos decimales y los
+ * porcentajes como número de 0 a 100.
+ */
+export interface ControlesDeVentas {
+  /** Descuento que cualquier vendedor puede dar sin permiso especial. */
+  topeDeDescuentoSinPermiso: number;
+  /** Descuento máximo, aun con permiso. */
+  topeMaximoDeDescuento: number;
+  /** Gasto desde la caja a partir del cual hace falta comprobante y una segunda persona. */
+  topeDeGasto: string;
+  minutosDeBloqueo: number;
+  sinExistencia: 'bloquear' | 'descarga_pendiente';
+  alExcederElLimiteDeCredito: 'avisar' | 'pedir_permiso' | 'bloquear';
+  arqueoCiego: 'segun_usuarios' | 'siempre' | 'nunca';
+  /** Diferencia de caja que se acepta sin pedir motivo; máximo Q100. */
+  toleranciaDeCierre: string;
+}
+
+/** Las claves de los controles de empresa, por el nombre que tienen aquí. */
+export const CLAVES_DE_CONTROLES = {
+  topeDeDescuentoSinPermiso: 'cuentas-por-cobrar.descuentos.tope_sin_permiso',
+  topeMaximoDeDescuento: 'cuentas-por-cobrar.descuentos.tope_maximo',
+  topeDeGasto: 'cuentas-por-cobrar.movimientos.tope_de_gasto',
+  minutosDeBloqueo: 'cuentas-por-cobrar.mostrador.minutos_de_bloqueo',
+  sinExistencia: 'cuentas-por-cobrar.inventario.sin_existencia',
+  alExcederElLimiteDeCredito: 'cuentas-por-cobrar.credito.al_exceder_limite',
+  arqueoCiego: 'cuentas-por-cobrar.cierre.arqueo_ciego',
+  toleranciaDeCierre: 'cuentas-por-cobrar.cierre.tolerancia',
+} as const satisfies Record<keyof ControlesDeVentas, string>;
+
+/** Los controles no son coherentes entre sí. */
+export class ControlesInvalidos extends DatoInvalido {
+  readonly codigo = 'controles_invalidos';
+}
+
+const TOLERANCIA_MAXIMA_EN_CENTAVOS = 10_000;
+
+/** @throws ControlesInvalidos si el descuento sin permiso pasa del máximo o la tolerancia pasa de Q100. */
+export function exigirControlesCoherentes(controles: ControlesDeVentas): void {
+  if (controles.topeDeDescuentoSinPermiso > controles.topeMaximoDeDescuento) {
+    throw new ControlesInvalidos('El descuento sin permiso no puede pasar del descuento máximo.');
+  }
+  if (aCentavos(controles.toleranciaDeCierre) > TOLERANCIA_MAXIMA_EN_CENTAVOS) {
+    throw new ControlesInvalidos('La tolerancia de cierre no puede pasar de Q100.00.');
+  }
+}

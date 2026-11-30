@@ -6313,3 +6313,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   certificación de una venta formal (H3); ni la certificación ni su origen se actualizan. Ambas tablas están en
   `RESTRICCIONES_DE_PRIVILEGIOS` (sin `delete`). **Quedan al dominio** (VCJ-9): que la suma de montos cuadre con el total, que la
   venta sea de control y del mismo cliente, y que la venta de control con DTE externo reuse su certificación.
+- **2026-11-30 — VCJ-1 y VCJ-1n (Ventas y cobros, servidor): catálogos de venta, formas de control y numeraciones.** Sin
+  migraciones: las tablas ya existían. **Medios de pago** (los cuatro de sistema se siembran al primer listado o alta; no se
+  inactivan, no cambian si son efectivo ni se eliminan), **conceptos de caja** (lista inicial sin rubro) y **productos**
+  (artículo, platillo, servicio, bien sin existencia y combo con sus componentes; el artículo debe existir y un platillo apunta a
+  un «producto terminado»; con ventas ya no cambian tipo, artículo ni descarga; **todo cambio de precio queda en la auditoría
+  como `corregir`** con el antes y el después) con Excel de importar y exportar (todo o nada, artículo por código o nombre; un
+  combo no entra por Excel). `repartirCombo` (dominio, centavos enteros): un centavo a cada componente, el resto en proporción a
+  su valor y el residuo al de mayor valor. **Formas de venta (solo control):** alcance explícito, título de lista cerrada,
+  nombre sin palabras de documento tributario, prefijo con la lista de §25.6 y su normalización de dígitos; en una empresa
+  inscrita (§3.9) crear, cambiar o eliminar exige `formas.configurar-control`; cada cambio audita `configurar` con el antes y el
+  después; solo se exportan. **Numeraciones de control:** crear (la general nace con la forma), cambiar, inactivar, reactivar,
+  reemplazar, eliminar y fijar el número inicial (`numeraciones.fijar-inicio`, solo antes del primer documento y hacia arriba),
+  con `numeracion_en_uso` bajo `for update`, el alcance de caja en cada acción y el próximo número oculto para las cajas
+  ajenas; solo se exportan. **Controles de la empresa:** ruta propia con `controles.configurar` que audita `configurar`. Nuevo
+  permiso `formas.exportar`. **Pendientes:** `Correlativos` aún no asigna números (lo hace VCJ-4 con el `for share` y volver a
+  elegir); la foto del producto y el menú del día (VCJ-6); pasar un producto a «vender sin control de existencia» y «vincular a
+  un artículo»; que «producto con ventas» no dependa de la seguridad por caja pide una función `security definer` en una
+  migración de Ventas y cobros; el aviso de «se queda sin numeración» al inactivar es de la pantalla.

@@ -1,0 +1,69 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { ProductoInvalido, type Producto } from '../../../dominio/producto.js';
+import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
+import type { ConsultasProductos } from '../../puertos/consultas-productos.js';
+import type { ReferenciasDeProducto } from '../../puertos/referencias-de-producto.js';
+import type { RepositorioProductos } from '../../puertos/repositorio-productos.js';
+
+/** Lo que usan los casos de uso de los productos. */
+export interface DependenciasDeProductos {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  repositorio: RepositorioProductos;
+  consultas: ConsultasProductos;
+  referencias: ReferenciasDeProducto;
+  auditoria: Auditoria;
+}
+
+/** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
+export async function productoExistente(repositorio: RepositorioProductos, id: string): Promise<Producto> {
+  const producto = await repositorio.buscar(Identificador.desde(id));
+  if (!producto) throw new RecursoNoEncontrado('El producto');
+  return producto;
+}
+
+async function verificarArticulo(referencias: ReferenciasDeProducto, solicitud: SolicitudDeProducto): Promise<void> {
+  if (!solicitud.articuloId) return;
+  const articulo = await referencias.articulo(solicitud.articuloId);
+  if (!articulo) throw new ProductoInvalido('El artículo elegido no existe en Inventarios.');
+  if (solicitud.tipo === 'platillo' && articulo.tipoDeInventario !== 'producto_terminado') {
+    throw new ProductoInvalido('Un platillo apunta a un artículo de tipo «producto terminado».');
+  }
+}
+
+async function verificarConcepto(referencias: ReferenciasDeProducto, solicitud: SolicitudDeProducto): Promise<void> {
+  const { conceptoDeIngresoId } = solicitud;
+  if (conceptoDeIngresoId && !(await referencias.conceptoDeIngresoExiste(conceptoDeIngresoId))) {
+    throw new ProductoInvalido('El concepto de ingreso elegido no existe.');
+  }
+}
+
+async function verificarComponentes(
+  referencias: ReferenciasDeProducto,
+  solicitud: SolicitudDeProducto,
+  propioId: string | null,
+): Promise<void> {
+  const ids = solicitud.componentes.map((componente) => componente.productoId);
+  if (propioId && ids.includes(propioId)) throw new ProductoInvalido('Un combo no puede ser componente de sí mismo.');
+  const encontrados = await referencias.productos(ids);
+  if (encontrados.length !== new Set(ids).size) throw new ProductoInvalido('Un componente del combo no existe.');
+  if (encontrados.some((producto) => producto.tipo === 'combo')) {
+    throw new ProductoInvalido('Un componente no puede ser otro combo.');
+  }
+}
+
+/**
+ * Lo que el producto referencia debe existir en la empresa: el artículo, el concepto de ingreso y cada componente.
+ * @throws ProductoInvalido si algo no existe o no corresponde al tipo.
+ */
+export async function verificarReferencias(
+  referencias: ReferenciasDeProducto,
+  solicitud: SolicitudDeProducto,
+  propioId: string | null,
+): Promise<void> {
+  await verificarArticulo(referencias, solicitud);
+  await verificarConcepto(referencias, solicitud);
+  await verificarComponentes(referencias, solicitud, propioId);
+}
