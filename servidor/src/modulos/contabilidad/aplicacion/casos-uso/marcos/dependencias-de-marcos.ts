@@ -13,4 +13,7 @@ export interface DependenciasDeMarcos {
   auditoria: Auditoria;
 }
 
-export const marcoADto = (fila: MarcoDesde): MarcoDto => ({ ...fila, rotulo: rotuloDelMarco(fila) });
+export const marcoADto = (fila: MarcoDesde): MarcoDto => ({
+  ...fila,
+  rotulo: rotuloDelMarco(fila, fila.desdeEjercicio),
+});

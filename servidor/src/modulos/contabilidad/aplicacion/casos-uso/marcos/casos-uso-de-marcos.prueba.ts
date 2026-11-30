@@ -15,9 +15,19 @@ describe('CambiarMarco', () => {
     const marco = await new CambiarMarco(dependencias).ejecutar(operador, 2027, { marco: 'niif_pymes' });
 
     expect(marco).toMatchObject({ desdeEjercicio: 2027, marco: 'niif_pymes', edicion: '2025' });
-    expect(marco.rotulo).toContain('edición 2025');
+    expect(marco.rotulo).toContain('tercera edición (2025)');
     expect(repositorio.filas).toHaveLength(1);
     expect(auditoria.entradas).toHaveLength(0);
+  });
+
+  it('una vez adoptada la edición 2025 no se vuelve a la 2015', async () => {
+    const { dependencias, repositorio } = armarDependenciasDeMarcos();
+    repositorio.filas = [{ desdeEjercicio: 2026, marco: 'niif_pymes', edicion: '2025' }];
+
+    await expect(
+      new CambiarMarco(dependencias).ejecutar(operador, 2026, { marco: 'niif_pymes', edicion: '2015' }),
+    ).rejects.toThrow(MarcoInvalido);
+    expect(repositorio.filas[0]?.edicion).toBe('2025');
   });
 
   it('toma el candado de contabilizar antes de revisar las partidas', async () => {

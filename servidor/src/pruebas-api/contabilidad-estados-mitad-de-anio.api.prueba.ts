@@ -56,4 +56,40 @@ describe('Apertura con cuentas de resultados a mitad de año', () => {
     expect(clave('resultado_del_ejercicio')).toBe('50000.00');
     expect(clave('resultados_acumulados')).toBeUndefined();
   });
+
+  it('el estado de cambios en el patrimonio empieza el 1 de enero sin traspaso de resultados', async () => {
+    const cambios = await pedir('cambios-en-el-patrimonio', 'ejercicio=2026');
+
+    const fila = (c: string) => cambios.filas.find((f: { clave: string }) => f.clave === c);
+    expect(fila('resultado_del_ejercicio')).toMatchObject({
+      inicial: '0.00',
+      variacion: '50000.00',
+      final: '50000.00',
+    });
+    expect(fila('resultados_acumulados')).toMatchObject({ inicial: '0.00', variacion: '0.00', final: '0.00' });
+  });
+
+  it('el inventario inicial pone lo de enero a junio como resultado del ejercicio, no de años anteriores', async () => {
+    const libro = await pedir('libro-de-inventarios', 'ejercicio=2026');
+
+    const patrimonio = libro.inventarioInicial.grupos.find((g: { clave: string }) => g.clave === 'patrimonio');
+    expect(patrimonio.lineas.map((l: { nombre: string; importe: string }) => [l.nombre, l.importe])).toEqual([
+      ['Resultado del ejercicio 2026 (1-ene al 30-jun)', '50000.00'],
+    ]);
+  });
+
+  it('con inicio en 2026 el balance de 2027 rige con la edición 2025, sin aplicación anticipada', async () => {
+    const balance = await pedir('balance-general', 'corte=2027-03-31');
+
+    expect(balance.edicion).toBe('2025');
+    expect(balance.rotulo).toBe(
+      'Preparados conforme a la Norma de Contabilidad NIIF para las PYMES (IASB), tercera edición (2025)',
+    );
+  });
+
+  it('el balance de 2026 conserva la edición 2015', async () => {
+    const balance = await pedir('balance-general', 'corte=2026-12-31');
+
+    expect(balance.edicion).toBe('2015');
+  });
 });

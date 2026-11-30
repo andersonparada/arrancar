@@ -44,7 +44,14 @@ describe('marcos contables por API', () => {
     expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(200);
     expect(creado.cuerpo).toMatchObject({ desdeEjercicio: 2027, marco: 'niif_pymes', edicion: '2025' });
     expect(await rotuloDelBalance('2026-12-31')).toContain('edición 2015');
-    expect(await rotuloDelBalance('2027-12-31')).toContain('edición 2025');
+    expect(await rotuloDelBalance('2027-12-31')).toContain('tercera edición (2025)');
+  });
+
+  it('desde el ejercicio 2027 no acepta la edición 2015', async () => {
+    const respuesta = await propietario().put(`${RUTA_DE_MARCOS}/2028`, { marco: 'niif_pymes', edicion: '2015' });
+
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('marco_invalido');
   });
 
   it('cambiarlo deja la fila anterior en la auditoría y rotula como base fiscal', async () => {
