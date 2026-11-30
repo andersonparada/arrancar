@@ -23,6 +23,8 @@ describe('aFilasExportadasDeSaldos', () => {
     cuentas: [],
     bancos: total,
     sobregiros: total,
+    tarjetas: { ...total, cantidadDeCuentas: 0 },
+    tarjetasConSaldoAFavor: { ...total, cantidadDeCuentas: 0 },
     nota: 'Una nota',
   } as unknown as ReporteDeSaldosPorCuentaDto;
 

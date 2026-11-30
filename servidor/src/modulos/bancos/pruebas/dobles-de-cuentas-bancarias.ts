@@ -1,6 +1,6 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { CuentaBancariaDto } from '../aplicacion/dto/cuenta-bancaria.dto.js';
-import type { ConsultasCuentasBancarias } from '../aplicacion/puertos/consultas-cuentas-bancarias.js';
+import type { ConsultasCuentasBancarias, UsoDeLaCuenta } from '../aplicacion/puertos/consultas-cuentas-bancarias.js';
 import type { RepositorioCuentasBancarias } from '../aplicacion/puertos/repositorio-cuentas-bancarias.js';
 import type { CuentaBancaria, CuentaBancariaId } from '../dominio/cuenta-bancaria.js';
 
@@ -43,5 +43,15 @@ export class CuentasBancariasEnMemoria implements RepositorioCuentasBancarias, C
 
   async nombreDe(cuentaBancariaId: string): Promise<string> {
     return (await this.obtener(cuentaBancariaId)).nombre;
+  }
+
+  /** Lo que las pruebas dan por ya hecho en cada cuenta (movimientos o chequeras); las secundarias salen de los datos. */
+  readonly usos = new Map<string, Partial<UsoDeLaCuenta>>();
+
+  async usoDe(cuentaBancariaId: string): Promise<UsoDeLaCuenta> {
+    const secundarias = [...this.registros.values()].some(
+      (cuenta) => cuenta.instantanea().tarjetaPrincipalId === cuentaBancariaId,
+    );
+    return { movimientos: false, chequeras: false, secundarias, ...this.usos.get(cuentaBancariaId) };
   }
 }

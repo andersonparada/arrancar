@@ -5392,3 +5392,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   usuario. Sin casos de uso ni pantallas: `tipo` sigue siendo `monetaria | ahorro` en el dominio hasta TC-2, el mapeador de cuentas deja
   fuera las columnas nuevas y el de conciliaciones escribe `hasta` = fin de mes. Las ayudas P-1 y P-2 (sin respuesta) no aplican a este paso.
   Pruebas: `pruebas-api/bancos-tarjetas-tablas.api.prueba.ts` y `bancos-tarjetas-migracion.api.prueba.ts`. Sigue TC-2.
+- **2026-11-29, TC-2 (cuenta tarjeta de crédito y reglas de sus movimientos, servidor).** `tipo` admite `tarjeta_de_credito` con límite, día de
+  corte, días para pagar, últimos 4 (obligatorios en tarjeta) y tarjeta principal (mismo emisor, otra tarjeta, no secundaria de otra);
+  `NumeroDeTarjetaCompleto` rechaza 13 a 19 dígitos que pasan Luhn en el número de cuenta (también al importar el Excel, que suma las columnas de
+  tarjeta menos la principal); cambiar el tipo desde o hacia tarjeta con movimientos se rechaza (`TipoDeCuentaConMovimientos`) y una cuenta con
+  chequeras no pasa a tarjeta. Movimientos (§4.3): sin chequeras ni cheques (`TarjetaSinCheques`), sin revisión de sobregiro, aviso
+  `cargo_pasa_el_limite_de_la_tarjeta` (no bloquea; `avisos` solo viene si hay), cargos sin aprobación y sin intereses con ISR retenido.
+  Transferencias con concepto (§4.5): `conceptoId` opcional (también en la solicitud de aprobación); pago = concepto elegido (propuesto «Pago de
+  tarjetas de crédito») en la pata monetaria y el de pago en la tarjeta; adelanto = el elegido (propuesto «Adelantos de efectivo») en las dos patas,
+  que debe ser «ambos»; tarjeta con tarjeta y concepto entre cuentas de depósito se rechazan. El flujo de efectivo deja fuera las tarjetas;
+  Saldos por cuenta suma las tarjetas aparte (`tarjetas` = saldo por pagar y `tarjetasConSaldoAFavor`, sin compensar y sin contar como sobregiro) y
+  los medios de pago no ofrecen tarjetas (TC-5). **Texto P-1 (b) provisional** (ayuda del concepto «Operación si la tarjeta se paga de contado cada
+  mes; Financiamiento si se usa como crédito…»): es del cliente (TC-6), este paso no lo guarda. **Pendiente:** la otra moneda de la bimonetaria (Bancos
+  aún no tiene moneda; llega con Multimoneda en Bancos), el aviso «Pago de contado del último corte» (necesita los cortes, TC-3), el rótulo «Saldo
+  por pagar» del estado de cuenta (cliente) y revisar con el primer cliente la importación de tarjetas. Pruebas: unitarias de dominio, cuentas, notas,
+  cheques, transferencias y saldos; `pruebas-api/bancos-tarjetas-reglas.api.prueba.ts`. Sigue TC-3.

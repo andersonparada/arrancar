@@ -1,3 +1,4 @@
+import type { TipoDeCuenta } from '../../dominio/datos-de-tarjeta.js';
 import type { MesDeConciliacionDto } from '../dto/saldos-por-cuenta.dto.js';
 import type {
   FiltroDeMovimientos,
@@ -12,6 +13,13 @@ export interface SaldoPrincipalDeLaCuenta {
   fecha: string;
 }
 
+/** Lo de la cuenta que cambia las reglas de sus movimientos: una tarjeta de crédito no tiene sobregiro, cheques ni intereses. */
+export interface PerfilDeLaCuenta {
+  tipo: TipoDeCuenta;
+  /** Solo en tarjetas: lo que se avisa al pasarlo, nunca se bloquea. */
+  limiteDeCredito: string | null;
+}
+
 /** Lecturas para pantallas y para las reglas de la cuenta; solo cuentan los movimientos vigentes (sin anular). */
 export interface ConsultasMovimientos {
   /** De la fecha más reciente a la más antigua. */
@@ -24,6 +32,8 @@ export interface ConsultasMovimientos {
   exigirReferencias(solicitud: SolicitudDeMovimiento): Promise<void>;
   /** @throws RecursoNoEncontrado si la cuenta no existe o no es de la empresa. */
   cuentaEstaActiva(cuentaBancariaId: string): Promise<boolean>;
+  /** @throws RecursoNoEncontrado si la cuenta no existe o no es de la empresa. */
+  perfilDe(cuentaBancariaId: string): Promise<PerfilDeLaCuenta>;
   /** Créditos menos débitos vigentes, como texto con dos decimales. */
   saldoDe(cuentaBancariaId: string): Promise<string>;
   /** El saldo principal vigente de la cuenta (el del banco al corte o el global de antes), sin contar `excluir`; null si no tiene. */

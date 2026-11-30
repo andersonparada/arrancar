@@ -1,6 +1,17 @@
 import type { Columna, OpcionDeReferencia } from '../../core/intercambio/aplicacion/columnas.js';
 
-/** Las columnas del Excel de las cuentas bancarias: los mismos datos del formulario, en el mismo orden. */
+/** Lo que solo lleva una tarjeta de crédito; en las demás cuentas se deja vacío. */
+const columnasDeTarjeta: Columna[] = [
+  { clave: 'ultimos4', titulo: 'Últimos 4 dígitos (tarjeta)', requerido: false, tipo: 'texto' },
+  { clave: 'limiteDeCredito', titulo: 'Límite de crédito (tarjeta)', requerido: false, tipo: 'decimal' },
+  { clave: 'diaDeCorte', titulo: 'Día de corte (tarjeta)', requerido: false, tipo: 'entero' },
+  { clave: 'diasParaPagar', titulo: 'Días para pagar (tarjeta)', requerido: false, tipo: 'entero' },
+];
+
+/**
+ * Las columnas del Excel de las cuentas bancarias: los mismos datos del formulario, en el mismo orden. La tarjeta
+ * principal de una tarjeta bimonetaria no se importa: se elige en el formulario (revisar con el primer cliente).
+ */
 export const columnasDeCuentasBancarias = (
   opciones: Record<'bancoId', () => Promise<OpcionDeReferencia[]>>,
 ): Columna[] => [
@@ -19,8 +30,9 @@ export const columnasDeCuentasBancarias = (
     titulo: 'Tipo',
     requerido: true,
     tipo: 'lista',
-    opciones: { monetaria: 'Monetaria', ahorro: 'De ahorro' },
+    opciones: { monetaria: 'Monetaria', ahorro: 'De ahorro', tarjeta_de_credito: 'Tarjeta de crédito' },
   },
+  ...columnasDeTarjeta,
   { clave: 'observaciones', titulo: 'Observaciones', requerido: false, tipo: 'texto' },
   { clave: 'activo', titulo: 'Activo', requerido: true, tipo: 'siNo' },
 ];

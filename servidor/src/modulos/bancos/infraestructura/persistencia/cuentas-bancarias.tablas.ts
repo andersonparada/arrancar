@@ -13,6 +13,7 @@ import {
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import type { TipoDeCuenta } from '../../dominio/datos-de-tarjeta.js';
 import { esquemaBancos } from './esquema.tablas.js';
 import { bancos } from './bancos.tablas.js';
 import { restriccionesDeTarjeta } from './restricciones-de-tarjeta.js';
@@ -32,8 +33,7 @@ export const cuentasBancarias = esquemaBancos.table(
     numero: text().notNull(),
     /** Sin separadores y en mayúsculas; lo llena el repositorio y solo sirve para la unicidad. */
     numeroNormalizado: text().notNull(),
-    /** La base ya admite 'tarjeta_de_credito'; el dominio lo suma en TC-2. */
-    tipo: text().$type<'monetaria' | 'ahorro'>().notNull(),
+    tipo: text().$type<TipoDeCuenta>().notNull(),
     /** Solo tarjeta de crédito: el límite avisa, no bloquea (no hay sobregiro). */
     limiteDeCredito: numeric({ precision: 14, scale: 2 }),
     /** Solo tarjeta: referencias para proponer el corte y la fecha límite de pago. */

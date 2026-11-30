@@ -4,6 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Concepto } from '../../../dominio/concepto.js';
 import { ChequeraInactiva, CuentaBancariaInactiva } from '../../../dominio/errores.js';
 import type { DatosDeSolicitud } from '../../../dominio/solicitud.js';
+import { ConceptosDeTransferencia } from '../../conceptos-de-transferencia.js';
 import type { PedidoDeSolicitud } from '../../dto/solicitud.dto.js';
 import type { DependenciasDeSolicitudes } from './dependencias-de-solicitudes.js';
 
@@ -76,8 +77,9 @@ export class ValidadorDeSolicitud {
     await this.exigirCuentasActivas([cuentaOrigenId, cuentaDestinoId]);
     await this.revisarLaFecha(operador, cuentaOrigenId, fecha);
     await this.revisarLaFecha(operador, cuentaDestinoId, fecha);
+    const conceptos = await new ConceptosDeTransferencia(this.dependencias).resolver(operador, pedido);
     const datos = { tipo, fecha, monto, referencia, observaciones, cuentaDestinoId };
-    const propios = { cuentaBancariaId: cuentaOrigenId, beneficiario: null, conceptoId: null };
+    const propios = { cuentaBancariaId: cuentaOrigenId, beneficiario: null, conceptoId: conceptos.deLaTransferencia };
     return { datos: { ...datos, ...propios, ...SIN_LO_DEL_CHEQUE }, pideElConcepto: true };
   }
 

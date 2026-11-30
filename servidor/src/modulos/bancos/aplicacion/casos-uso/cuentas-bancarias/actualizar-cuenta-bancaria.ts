@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { datosDeCuentaBancaria } from '../../datos-de-cuenta-bancaria.js';
 import type { CuentaBancariaDto, SolicitudDeCuentaBancaria } from '../../dto/cuenta-bancaria.dto.js';
 import { cuentaBancariaExistente, type DependenciasDeCuentasBancarias } from './dependencias-de-cuentas-bancarias.js';
+import { exigirCambioDeTipoPermitido, exigirPrincipalValida } from './reglas-de-tarjeta.js';
 
 interface CambioDeCuentaBancaria {
   cuentaBancariaId: string;
@@ -12,7 +13,11 @@ interface CambioDeCuentaBancaria {
 export class ActualizarCuentaBancaria {
   constructor(private readonly dependencias: DependenciasDeCuentasBancarias) {}
 
-  /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
+  /**
+   * @throws RecursoNoEncontrado si no existe o no es de la empresa.
+   * @throws TipoDeCuentaConMovimientos si cambia desde o hacia tarjeta una cuenta con movimientos.
+   * @throws TarjetaSinCheques si la cuenta con chequeras pasa a tarjeta.
+   */
   ejecutar(operador: Operador, { cuentaBancariaId, solicitud }: CambioDeCuentaBancaria): Promise<CuentaBancariaDto> {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -20,6 +25,12 @@ export class ActualizarCuentaBancaria {
       await consultas.exigirReferencias(solicitud);
       const anterior = await consultas.obtener(cuentaBancariaId);
       cuentaBancaria.cambiarDatos(datosDeCuentaBancaria(solicitud));
+      await exigirCambioDeTipoPermitido(this.dependencias, {
+        cuentaBancariaId,
+        antes: anterior.tipo,
+        despues: solicitud.tipo,
+      });
+      await exigirPrincipalValida(this.dependencias, cuentaBancaria);
       await repositorio.guardar(cuentaBancaria);
       await auditarCambioDeEstado(this.dependencias.auditoria, {
         recurso: 'bancos.cuentas-bancarias',

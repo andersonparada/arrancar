@@ -13,6 +13,7 @@ import {
   MovimientoAntesDeLaFechaDeInicio,
 } from '../dominio/errores-de-apertura.js';
 import { fechaDeCorte } from '../dominio/apertura.js';
+import { TIPO_TARJETA } from '../dominio/datos-de-tarjeta.js';
 import type { CargaInicial } from './puertos/carga-inicial.js';
 import type { ConsultasMovimientos, SaldoPrincipalDeLaCuenta } from './puertos/consultas-movimientos.js';
 import type { PoliticaDeSobregiro } from './puertos/politica-de-sobregiro.js';
@@ -115,9 +116,11 @@ export class ReglasDeLaCuenta {
     if (fechas.some((fecha) => fecha <= fechaConciliada)) throw new MesConciliado(fechaConciliada);
   }
 
+  /** Una tarjeta de crédito no tiene sobregiro: su saldo negativo es lo que se debe, y el límite solo avisa. */
   private async revisarSobregiro(operador: Operador, { cuentaBancariaId, diferencia }: CambioEnLaCuenta) {
     const { consultas, politicaDeSobregiro } = this.dependencias;
-    if (diferencia >= 0 || (await politicaDeSobregiro.permiteSobregiro(operador))) return;
+    if (diferencia >= 0 || (await consultas.perfilDe(cuentaBancariaId)).tipo === TIPO_TARJETA) return;
+    if (await politicaDeSobregiro.permiteSobregiro(operador)) return;
     const saldoQueQueda = aCentavos(await consultas.saldoDe(cuentaBancariaId)) + diferencia;
     if (saldoQueQueda < 0) throw new SaldoInsuficiente(deCentavos(saldoQueQueda));
   }
