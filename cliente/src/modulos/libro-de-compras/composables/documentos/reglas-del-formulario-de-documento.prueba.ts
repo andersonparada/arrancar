@@ -35,6 +35,8 @@ const documento = (cambios: Partial<DocumentoEnLista>): DocumentoEnLista => ({
   estado: 'vigente',
   muestraEnReportesSat: true,
   documentoAfectadoId: null,
+  moneda: 'GTQ',
+  totalEnMoneda: '112.00',
   total: '112.00',
   retenido: '0.00',
   netoAPagar: '112.00',

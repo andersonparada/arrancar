@@ -21,6 +21,7 @@ const props = defineProps<{
   combustibles: Combustible[];
   errores: ErroresDeLineas;
   tipoDte: string;
+  moneda: string;
 }>();
 const lineas = defineModel<LineaEnEdicion[]>({ required: true });
 
@@ -46,13 +47,15 @@ async function agregar(): Promise<void> {
       :combustibles="combustibles"
       :errores="{ ...erroresLocalesDeLinea(linea), ...errores[linea.clave] }"
       :con-montos-extra="!esFacturaEspecial(props.tipoDte)"
+      :moneda="moneda"
       :puede-quitar="lineas.length > 1"
       @quitar="quitar(linea.clave)"
     />
     <div class="flex flex-wrap items-center justify-between gap-3">
       <BotonBase variante="secundario" :icono="Plus" @click="agregar">Agregar línea</BotonBase>
       <p v-if="lineas.length > 1" class="text-sm text-tierra-600 dark:text-tierra-300">
-        Suma de las líneas: <span class="font-semibold tabular-nums">{{ formatearMonto(sumaDeLineas(lineas)) }}</span>
+        Suma de las líneas:
+        <span class="font-semibold tabular-nums">{{ formatearMonto(sumaDeLineas(lineas), moneda) }}</span>
       </p>
     </div>
   </div>

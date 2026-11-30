@@ -1,10 +1,12 @@
 import { computed, reactive, ref, watch, type Ref } from 'vue';
 import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import type { TipoVigenteDeLaOperacion } from '@/modulos/core/utilidades/tipo-de-la-operacion';
 import type { RetencionDeDocumento } from '../../servicios/documentos.api';
 import type { RespuestaDeDocumento } from '../../servicios/registro-de-documentos.api';
 import { ajustesIncompletos } from './ajustes-de-retenciones';
 import { edicionVacia, pendientesDelRegistro, type EdicionDeDocumento } from './edicion-de-documento';
+import { pendientesDeMoneda } from './moneda-del-documento';
 import { erroresDeLineas, erroresDelEncabezado } from './errores-del-registro';
 import { usarCatalogosDelRegistro } from './usar-catalogos-del-registro';
 import { referenciaDeLaRuta } from './referencia-de-destino';
@@ -62,20 +64,6 @@ function usarPropuestas(edicion: EdicionDeDocumento, respuesta: Ref<RespuestaDeD
   return { periodo, fechaDeRecepcion };
 }
 
-/** Lo que falta para poder registrar, en palabras del usuario. */
-function usarPendientes(
-  edicion: EdicionDeDocumento,
-  retenciones: Ref<RetencionDeDocumento[]>,
-  sinDestinos: Ref<boolean>,
-) {
-  return computed(() => {
-    const faltan = pendientesDelRegistro(edicion);
-    if (!edicion.destino && !sinDestinos.value) faltan.push('elegir el destino');
-    if (ajustesIncompletos(edicion.ajustes, retenciones.value)) faltan.push('corregir el ajuste de retenciones');
-    return faltan;
-  });
-}
-
 interface DatosDeLasCondiciones {
   edicion: EdicionDeDocumento;
   retenciones: Ref<RetencionDeDocumento[]>;
@@ -84,13 +72,37 @@ interface DatosDeLasCondiciones {
   ocupado: Ref<boolean>;
 }
 
+/** Lo que falta para poder registrar, en palabras del usuario. */
+function usarPendientes(
+  { edicion, retenciones }: DatosDeLasCondiciones,
+  sinDestinos: Ref<boolean>,
+  tipo: Ref<TipoVigenteDeLaOperacion | null>,
+) {
+  return computed(() => {
+    const faltan = [
+      ...pendientesDelRegistro(edicion),
+      ...pendientesDeMoneda(edicion.moneda, tipo.value, edicion.confirmarTipoAnterior),
+    ];
+    if (!edicion.destino && !sinDestinos.value) faltan.push('elegir el destino');
+    if (ajustesIncompletos(edicion.ajustes, retenciones.value)) faltan.push('corregir el ajuste de retenciones');
+    return faltan;
+  });
+}
+
 /** Cuándo se puede registrar: nada pendiente, hay destino y no se está enviando ni trayendo datos del DTE. */
-function usarCondiciones({ edicion, retenciones, catalogos, ocupado }: DatosDeLasCondiciones) {
+function usarCondiciones(datos: DatosDeLasCondiciones) {
+  const { edicion, catalogos, ocupado } = datos;
   const sinDestinos = computed(() => catalogos.destinosCargados.value && catalogos.destinos.value.length === 0);
   const destinoFijado = usarDestinoFijado(edicion, catalogos.destinos);
-  const pendientes = usarPendientes(edicion, retenciones, sinDestinos);
+  /** El tipo de cambio que rige para la moneda y la fecha de emisión (`null` en quetzales o si falta). */
+  const tipoDeCambio = ref<TipoVigenteDeLaOperacion | null>(null);
+  watch(
+    () => edicion.moneda,
+    () => (tipoDeCambio.value = null),
+  );
+  const pendientes = usarPendientes(datos, sinDestinos, tipoDeCambio);
   const puedeRegistrar = computed(() => pendientes.value.length === 0 && !sinDestinos.value && !ocupado.value);
-  return { sinDestinos, destinoFijado, pendientes, puedeRegistrar };
+  return { sinDestinos, destinoFijado, pendientes, puedeRegistrar, tipoDeCambio };
 }
 
 /** Los errores por campo, de la vista previa y del envío, repartidos entre el encabezado y las líneas. */

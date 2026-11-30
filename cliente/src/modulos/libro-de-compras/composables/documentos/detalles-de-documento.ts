@@ -19,6 +19,7 @@ import {
   MOTIVOS_SIN_CREDITO,
   TIPOS_DE_DOCUMENTO,
 } from '../../textos-de-documentos';
+import { esMonedaExtranjera } from './moneda-del-documento';
 import { etiquetaDePeriodo } from './filtros-de-documentos';
 import { textoDeLaClaseDeCargo } from './notas-de-debito';
 
@@ -35,9 +36,16 @@ export const tonoDeEstado = (estado: EstadoDeDocumento): 'campo' | 'rojo' => (es
 
 /** Los datos de una tarjeta de la lista, con formato. */
 export function detallesDeTarjeta(documento: DocumentoEnLista): DetalleDeRegistro[] {
+  const enOtraMoneda = esMonedaExtranjera(documento.moneda)
+    ? [{ etiqueta: 'Total en su moneda', valor: formatearMonto(documento.totalEnMoneda, documento.moneda) }]
+    : [];
   return [
     { etiqueta: 'Fecha', valor: formatearFecha(documento.fechaEmision) },
-    { etiqueta: 'Total', valor: formatearMonto(documento.total) },
+    ...enOtraMoneda,
+    {
+      etiqueta: esMonedaExtranjera(documento.moneda) ? 'Total en quetzales' : 'Total',
+      valor: formatearMonto(documento.total),
+    },
     { etiqueta: 'Retenido', valor: formatearMonto(documento.retenido) },
     { etiqueta: 'Neto a pagar', valor: formatearMonto(documento.netoAPagar) },
   ];
@@ -56,6 +64,7 @@ export function detallesDeEncabezado(ficha: FichaDeDocumento): DetalleDeRegistro
     ['Autorización FEL', ficha.autorizacionFel],
     ['NIT del receptor', ficha.nitReceptor],
     ['Fecha de emisión', formatearFecha(ficha.fechaEmision)],
+    ['Moneda', esMonedaExtranjera(ficha.moneda) ? ficha.moneda : null],
     ['Fecha de recepción', formatearFecha(ficha.fechaRecepcion)],
     ['Período del libro', etiquetaDePeriodo(ficha.periodo)],
     ['Destino', formatearOpcion(DESTINOS_DE_DOCUMENTO, ficha.destino)],

@@ -44,6 +44,7 @@ const linea = (cambios: Partial<LineaDeDocumento> = {}): LineaDeDocumento => ({
   esActivoFijo: false,
   esInventario: false,
   combustible: null,
+  totalEnMoneda: '112.00',
   total: '112.00',
   exento: '0.00',
   otrosImpuestos: '0.00',

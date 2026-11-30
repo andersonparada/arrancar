@@ -12,6 +12,7 @@ import DocumentoQueModificaLaNota from '../componentes/documentos/DocumentoQueMo
 import LineasDelDocumento from '../componentes/documentos/LineasDelDocumento.vue';
 import MotivosDelDocumento from '../componentes/documentos/MotivosDelDocumento.vue';
 import NotasDelDocumento from '../componentes/documentos/NotasDelDocumento.vue';
+import ResumenDeMoneda from '../componentes/documentos/ResumenDeMoneda.vue';
 import RetencionesDelDocumento from '../componentes/documentos/RetencionesDelDocumento.vue';
 import SeccionDeFicha from '../componentes/documentos/SeccionDeFicha.vue';
 import TotalesDelDocumento from '../componentes/documentos/TotalesDelDocumento.vue';
@@ -85,7 +86,12 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-co
     <SeccionDeFicha titulo="Datos del documento">
       <DatosDelRegistro :detalles="detallesDeEncabezado(ficha)" />
     </SeccionDeFicha>
-    <SeccionDeFicha titulo="Totales"><TotalesDelDocumento :ficha="ficha" /></SeccionDeFicha>
+    <SeccionDeFicha titulo="Totales">
+      <div class="space-y-3">
+        <ResumenDeMoneda :ficha="ficha" />
+        <TotalesDelDocumento :ficha="ficha" />
+      </div>
+    </SeccionDeFicha>
     <SeccionDeFicha :titulo="`Líneas (${ficha.lineas.length})`">
       <LineasDelDocumento :lineas="ficha.lineas" :conceptos="conceptos" />
     </SeccionDeFicha>

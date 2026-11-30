@@ -8,6 +8,7 @@ import { sumarMontos } from '../../composables/documentos/detalles-de-documento'
 import type { RespuestaDeDocumento } from '../../servicios/registro-de-documentos.api';
 import { AYUDA_DE_LA_VISTA_PREVIA } from '../../textos-del-registro';
 import MotivosDelDocumento from '../documentos/MotivosDelDocumento.vue';
+import ResumenDeMoneda from '../documentos/ResumenDeMoneda.vue';
 import TotalesDelDocumento from '../documentos/TotalesDelDocumento.vue';
 import RetencionPropuesta from './RetencionPropuesta.vue';
 
@@ -50,6 +51,7 @@ const costo = computed(() => sumarMontos(documento.value?.lineas.map((linea) => 
         Estas cifras son del último cálculo que se pudo hacer: corrija lo señalado arriba para actualizarlas.
       </p>
       <MotivosDelDocumento :ficha="documento" />
+      <ResumenDeMoneda :ficha="documento" />
       <TotalesDelDocumento :ficha="documento" />
       <p class="text-sm">
         <span class="text-tierra-500">Costo o gasto que se registra:</span>

@@ -45,6 +45,10 @@ export interface DocumentoEnLista {
   estado: EstadoDeDocumento;
   muestraEnReportesSat: boolean;
   documentoAfectadoId: string | null;
+  /** Moneda de la factura; `total` y `retenido` están siempre en quetzales. */
+  moneda: string;
+  /** El total de la factura en su moneda (igual a `total` en quetzales). */
+  totalEnMoneda: string;
   total: string;
   retenido: string;
   netoAPagar: string;
@@ -80,6 +84,8 @@ export interface LineaDeDocumento {
   esActivoFijo: boolean;
   esInventario: boolean;
   combustible: { vigenciaDeCombustibleId: string; galones: string; idpPorGalon: string } | null;
+  /** El total de la línea en la moneda de la factura. */
+  totalEnMoneda: string;
   total: string;
   exento: string;
   otrosImpuestos: string;
@@ -154,6 +160,13 @@ export interface FichaDeDocumento {
   /** Solo en la nota de débito: qué cobra (precio, intereses u otros). */
   claseDeCargo?: ClaseDeCargo | null;
   destino: DestinoDeDocumento;
+  /** Moneda de la factura; `totales`, las líneas y las retenciones están en quetzales al tipo de la emisión. */
+  moneda: string;
+  /** Quetzales por una unidad de la moneda (`"1"` en quetzales). */
+  tipoDeCambio: string;
+  fechaDelTipoDeCambio: string | null;
+  /** El total de la factura en su moneda. */
+  totalEnMoneda: string;
   observaciones: string | null;
   totales: TotalesDeDocumento;
   netoAPagar: string;

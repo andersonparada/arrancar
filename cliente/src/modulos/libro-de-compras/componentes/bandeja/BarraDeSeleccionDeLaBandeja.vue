@@ -28,6 +28,9 @@ const frase = computed(() => fraseDeLaBarra(props.resumen));
           <template v-else>
             : {{ frase.seRegistran }} <template v-if="frase.conMonto">{{ formatearMonto(resumen.total) }}</template
             >{{ frase.noSeRegistran }}.
+            <span v-if="frase.enOtraMoneda" class="text-tierra-600 dark:text-tierra-300">
+              {{ frase.enOtraMoneda }} (no se suman al monto; se pasan a quetzales al registrar).
+            </span>
             <span v-if="resumen.conFaltantes" class="text-amber-700 dark:text-amber-400">
               A {{ resumen.conFaltantes }} le{{ resumen.conFaltantes === 1 ? '' : 's' }} falta algo.
             </span>
