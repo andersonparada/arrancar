@@ -3,8 +3,8 @@ import { CuotasInvalidas } from './errores-de-cortes.js';
 import {
   calcularCuadreDeTarjeta,
   compararConLibros,
-  totalDeTarjetas,
   totalesDeLaEmpresa,
+  totalesDeTarjetas,
   type PartidaParaElCuadre,
 } from './cuadre-de-apertura.js';
 import { hallazgosDeCierre, type CuentaParaLaRevision } from './hallazgos-de-cierre.js';
@@ -106,9 +106,12 @@ describe('cuadre de una tarjeta: saldo por pagar en libros', () => {
 });
 
 describe('las tarjetas no se compensan con Bancos ni con Sobregiros', () => {
-  it('su total va aparte y suma lo que se debe', () => {
-    expect(totalDeTarjetas(['1456.00', '-80.00', '24.50'])).toBe('1400.50');
-    expect(totalDeTarjetas([])).toBe('0.00');
+  it('su total va aparte y suma solo lo que se debe; el saldo a favor sale en otra cifra, sin compensar', () => {
+    expect(totalesDeTarjetas(['1456.00', '-80.00', '24.50'])).toEqual({
+      totalTarjetas: '1480.50',
+      totalTarjetasAFavor: '80.00',
+    });
+    expect(totalesDeTarjetas([])).toEqual({ totalTarjetas: '0.00', totalTarjetasAFavor: '0.00' });
     expect(totalesDeLaEmpresa(['100.00', '-20.00'])).toEqual({ totalBancos: '100.00', totalSobregiros: '20.00' });
   });
 

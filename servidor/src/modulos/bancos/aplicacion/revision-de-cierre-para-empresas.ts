@@ -101,6 +101,18 @@ function hallazgosDeBancos({ saldos, conSaldo, activas, posfechados }: DatosDeLo
   ];
 }
 
+/** Los totales de la empresa, cada uno aparte: Bancos, Sobregiros y tarjetas (por pagar y a favor) nunca se compensan. */
+const cifrasDeTotales = (saldos: SaldosInicialesDto) => [
+  monto({ clave: 'total_bancos', etiqueta: 'Total bancos', valor: saldos.totalBancos }),
+  monto({ clave: 'total_sobregiros', etiqueta: 'Total sobregiros', valor: saldos.totalSobregiros }),
+  monto({ clave: 'total_tarjetas', etiqueta: 'Total tarjetas de crédito por pagar', valor: saldos.totalTarjetas }),
+  monto({
+    clave: 'total_tarjetas_a_favor',
+    etiqueta: 'Total tarjetas de crédito a favor',
+    valor: saldos.totalTarjetasAFavor,
+  }),
+];
+
 /**
  * Lo que Bancos le dice a Empresas antes de cerrar la carga inicial: los hallazgos de la revisión de saldos iniciales
  * (los que piden motivo y los que avisan), un aviso si hay cuentas activas pero ninguna con saldo inicial, y las cifras
@@ -124,9 +136,7 @@ export function revisionDeCierreDeBancos(
     hallazgos,
     cifras: [
       cantidad('cuentas_con_saldo_inicial', 'Cuentas con saldo inicial', conSaldo.length),
-      monto({ clave: 'total_bancos', etiqueta: 'Total bancos', valor: saldos.totalBancos }),
-      monto({ clave: 'total_sobregiros', etiqueta: 'Total sobregiros', valor: saldos.totalSobregiros }),
-      monto({ clave: 'total_tarjetas', etiqueta: 'Total tarjetas de crédito por pagar', valor: saldos.totalTarjetas }),
+      ...cifrasDeTotales(saldos),
       ...detalle,
     ],
   };

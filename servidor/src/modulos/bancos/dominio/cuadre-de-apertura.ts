@@ -87,9 +87,19 @@ export function compararConLibros(
   return { diferencia: deCentavos(diferencia), cuadra: diferencia === 0 };
 }
 
-/** Lo que se debe en las tarjetas de crédito (saldos por pagar), aparte de Bancos y Sobregiros: nunca se compensa. */
-export const totalDeTarjetas = (saldosPorPagar: string[]): string =>
-  deCentavos(saldosPorPagar.reduce((total, saldo) => total + aCentavos(saldo), 0));
+/**
+ * Las tarjetas de crédito (saldos por pagar), aparte de Bancos y Sobregiros y sin compensar (NIIF para las Pymes 2.52):
+ * lo que se debe suma solo los saldos positivos y lo que el emisor debe a la empresa (saldo a favor, negativo) sale en
+ * su propia cifra, en valor absoluto; una tarjeta a favor no reduce lo que se debe en otra.
+ */
+export function totalesDeTarjetas(saldosPorPagar: string[]): { totalTarjetas: string; totalTarjetasAFavor: string } {
+  const centavos = saldosPorPagar.map(aCentavos);
+  const suma = (valores: number[]) => valores.reduce((total, valor) => total + valor, 0);
+  return {
+    totalTarjetas: deCentavos(suma(centavos.filter((valor) => valor > 0))),
+    totalTarjetasAFavor: deCentavos(-suma(centavos.filter((valor) => valor < 0))),
+  };
+}
 
 /**
  * Bancos y Sobregiros bancarios, sin compensar (NIIF para las Pymes 2.52): Bancos suma las cuentas con saldo positivo

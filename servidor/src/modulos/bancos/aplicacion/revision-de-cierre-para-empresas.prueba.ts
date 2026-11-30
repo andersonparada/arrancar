@@ -37,6 +37,7 @@ const saldos = (cuentas: SaldoInicialResumenDto[]): SaldosInicialesDto => ({
   totalBancos: '0.00',
   totalSobregiros: '0.00',
   totalTarjetas: '0.00',
+  totalTarjetasAFavor: '0.00',
   hallazgos: [],
 });
 
@@ -62,6 +63,7 @@ describe('revisión de Bancos para Empresas', () => {
       'total_bancos',
       'total_sobregiros',
       'total_tarjetas',
+      'total_tarjetas_a_favor',
     ]);
   });
 

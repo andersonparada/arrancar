@@ -84,8 +84,10 @@ export interface SaldosInicialesDto {
   totalBancos: string;
   /** Σ de las negativas, en valor absoluto. */
   totalSobregiros: string;
-  /** Σ del saldo por pagar de las tarjetas de crédito; nunca se suma ni se compensa con Bancos ni Sobregiros. */
+  /** Σ del saldo por pagar positivo de las tarjetas de crédito; nunca se suma ni se compensa con Bancos ni Sobregiros. */
   totalTarjetas: string;
+  /** Σ de los saldos a favor de las tarjetas (el emisor debe a la empresa), en valor absoluto; no reduce `totalTarjetas`. */
+  totalTarjetasAFavor: string;
   hallazgos: HallazgoDeCierre[];
 }
 

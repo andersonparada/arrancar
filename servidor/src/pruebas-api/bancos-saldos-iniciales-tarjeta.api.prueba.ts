@@ -191,6 +191,26 @@ describe('la revisión del cierre de la carga inicial', () => {
     expect(lista).toMatchObject({ totalBancos: '400.00', totalSobregiros: '0.00', totalTarjetas: '1000.00' });
     expect(bancos.hallazgos.map((h: { codigo: string }) => h.codigo)).not.toContain('sobregiro_sin_permiso');
   });
+
+  it('el saldo a favor de una tarjeta sale en su propia cifra y no reduce lo que se debe en otra', async () => {
+    const aparte = await empresaConInicio(entorno, { nombre: 'Tarjeta a favor', usuario: 'propietariotarjetafavor' });
+    const monetariaId = await crearCuentaSinSaldo(aparte.propietario);
+    const banco = (await aparte.propietario.get(`/api/bancos/cuentas-bancarias/${monetariaId}`)).cuerpo.bancoId;
+    const debe = await crearTarjeta(aparte.propietario, banco);
+    const aFavor = await crearTarjeta(aparte.propietario, banco);
+    await guardarSaldo(aparte.propietario, debe, '1456.00');
+    await guardarSaldo(aparte.propietario, aFavor, '-80.00');
+
+    const lista = (await aparte.propietario.get(RUTA_DE_APERTURA)).cuerpo;
+    const { cuerpo } = await aparte.propietario.get(
+      `/api/empresas/${aparte.empresaId}/carga-inicial/revision-de-cierre`,
+    );
+    const bancos = cuerpo.modulos.find((m: { nombreDelModulo: string }) => m.nombreDelModulo === 'Bancos');
+    const cifras = Object.fromEntries(bancos.cifras.map((c: { clave: string; valor: string }) => [c.clave, c.valor]));
+
+    expect(lista).toMatchObject({ totalTarjetas: '1456.00', totalTarjetasAFavor: '80.00' });
+    expect(cifras).toMatchObject({ total_tarjetas: '1456.00', total_tarjetas_a_favor: '80.00' });
+  });
 });
 
 describe('la primera conciliación de una tarjeta con saldo inicial', () => {

@@ -6321,3 +6321,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tarjeta. Aparte: `modulo.ts` de Bancos pasó de 200 líneas al unir TC-3 con aprobaciones y se movió la configuración de
   sugerencias a `sugerencias.modulo.ts`. Pruebas: `saldo-inicial-de-tarjeta.prueba.ts` y
   `pruebas-api/bancos-saldos-iniciales-tarjeta.api.prueba.ts`.
+- 2026-11-30 · TC-4, correcciones de revisión. (1) `totalesDeTarjetas` ya no compensa: `totalTarjetas` suma solo los saldos por
+  pagar positivos y el saldo a favor de las tarjetas sale aparte en `totalTarjetasAFavor` / cifra `total_tarjetas_a_favor`
+  (NIIF para las Pymes 2.52). (2) La compra en cuotas del saldo inicial entra en `PARTES_QUE_SE_ANULAN`: se anula con inverso con
+  la carga abierta o cerrada; `AnularMovimiento` ya exigía cuotas sin facturar y las quita, y con una cuota facturada responde
+  `cuotas_ya_facturadas`. Con esto se resuelve el pendiente de anular la compra en cuotas. Pruebas en
+  `saldo-inicial-de-tarjeta.prueba.ts` y `pruebas-api/bancos-saldos-iniciales-tarjeta.api.prueba.ts`.

@@ -60,6 +60,7 @@ describe('revisión de Bancos al cerrar la carga inicial', () => {
       ['total_bancos', '0.00'],
       ['total_sobregiros', '0.00'],
       ['total_tarjetas', '0.00'],
+      ['total_tarjetas_a_favor', '0.00'],
     ]);
     expect(revision.pideMotivo).toBe(false);
   });
@@ -109,6 +110,7 @@ describe('revisión de Bancos al cerrar la carga inicial', () => {
       ['total_bancos', '400.00'],
       ['total_sobregiros', '50.00'],
       ['total_tarjetas', '0.00'],
+      ['total_tarjetas_a_favor', '0.00'],
     ]);
     expect(cifrasDe(descuadrada)).toEqual([
       ['saldo_en_libros_al_corte', '100.00'],

@@ -73,7 +73,7 @@ export type CambioDeMovimiento = 'anular' | 'eliminar' | 'blanquear' | 'corregir
 
 /** Qué partida de la carga inicial se anuló; el posfechado no es partida de apertura. */
 export type ParteDeAperturaAnulada =
-  'cheque_en_circulacion' | 'deposito_en_transito' | 'debito_en_transito' | 'error_del_banco';
+  'cheque_en_circulacion' | 'deposito_en_transito' | 'debito_en_transito' | 'compra_en_cuotas' | 'error_del_banco';
 
 /**
  * Una partida de la carga inicial quedó anulada con su inverso (la fecha del inverso es posterior al corte). Sirve a

@@ -1,7 +1,7 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { fechaDeCorte } from '../dominio/apertura.js';
-import { totalDeTarjetas, totalesDeLaEmpresa } from '../dominio/cuadre-de-apertura.js';
+import { totalesDeLaEmpresa, totalesDeTarjetas } from '../dominio/cuadre-de-apertura.js';
 import { esSaldoPrincipal } from '../dominio/partes-de-apertura.js';
 import { CargaInicialCerrada, SinFechaDeInicio } from '../dominio/errores-de-apertura.js';
 import type { HallazgoDeCierre } from '../dominio/hallazgos-de-cierre.js';
@@ -85,7 +85,7 @@ export class FichaDeSaldoInicial {
       cargaCerrada: contexto.cerrada,
       cuentas,
       ...totalesDeLaEmpresa(saldosDe(cuentas.filter((cuenta) => !cuenta.esTarjeta))),
-      totalTarjetas: totalDeTarjetas(saldosDe(cuentas.filter((cuenta) => cuenta.esTarjeta))),
+      ...totalesDeTarjetas(saldosDe(cuentas.filter((cuenta) => cuenta.esTarjeta))),
       hallazgos: hallazgosDeLosResumenes(cuentas, contexto.permiteSobregiro),
     };
   }
