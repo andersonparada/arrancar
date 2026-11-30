@@ -6,6 +6,8 @@ export interface CredencialAVerificar {
   claveDeLimite: string;
   /** Quien pide la verificación: sus intentos fallidos también se limitan, sin importar la clave ni el usuario. */
   solicitanteId: string;
+  /** Empresa de quien pide: el tope global por usuario es por empresa, para que otra no pueda bloquearlo (CWE-645). */
+  empresaId: string;
   /** Si el usuario trabaja en la empresa; si no, se responde igual que a una contraseña mala (CWE-204). */
   perteneceALaEmpresa: (usuarioId: string) => Promise<boolean>;
 }

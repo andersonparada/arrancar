@@ -43,7 +43,7 @@ export class VerificarCredencial implements VerificadorDeCredencial {
     const nombre = credencial.usuario.trim().toLowerCase();
     const pedidas: Reserva[] = [
       { limite, clave: `${credencial.claveDeLimite}|${nombre}`, olvidarTodo: true },
-      { limite: limiteGlobal, clave: `usuario|${nombre}`, olvidarTodo: false },
+      { limite: limiteGlobal, clave: `usuario|${credencial.empresaId}|${nombre}`, olvidarTodo: false },
       { limite: limiteGlobal, clave: `solicitante|${credencial.solicitanteId}`, olvidarTodo: false },
     ];
     const reservadas: Reserva[] = [];

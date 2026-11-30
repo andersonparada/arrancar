@@ -26,18 +26,26 @@ let verificar: VerificarCredencial;
 let esDeLaEmpresa: boolean;
 
 const credencial = (
-  cambios: { usuario?: string; contrasena?: string; claveDeLimite?: string; solicitanteId?: string } = {},
+  cambios: {
+    usuario?: string;
+    contrasena?: string;
+    claveDeLimite?: string;
+    solicitanteId?: string;
+    empresaId?: string;
+  } = {},
 ) => ({
   usuario: 'ana',
   contrasena: 'secreta1',
   claveDeLimite: 'caja-1',
   solicitanteId: 'solicitante-1',
+  empresaId: 'empresa-1',
   perteneceALaEmpresa: async () => esDeLaEmpresa,
   ...cambios,
 });
 
-const fallar = (cambios: { usuario?: string; claveDeLimite?: string; solicitanteId?: string } = {}) =>
-  verificar.verificar(credencial({ ...cambios, contrasena: 'mala' })).catch(() => undefined);
+const fallar = (
+  cambios: { usuario?: string; claveDeLimite?: string; solicitanteId?: string; empresaId?: string } = {},
+) => verificar.verificar(credencial({ ...cambios, contrasena: 'mala' })).catch(() => undefined);
 
 beforeEach(() => {
   usuarioGuardado = usuarioDe();
@@ -123,6 +131,13 @@ describe('VerificarCredencial (A-13)', () => {
     await expect(verificar.verificar(credencial({ claveDeLimite: 'caja-nueva' }))).rejects.toBeInstanceOf(
       DemasiadosIntentosDeCredencial,
     );
+  });
+
+  it('los fallos pedidos desde otra empresa no bloquean al usuario en la mía (CWE-645)', async () => {
+    for (let i = 0; i < 6; i++)
+      await fallar({ empresaId: 'empresa-B', claveDeLimite: `caja-${i}`, solicitanteId: `x-${i}` });
+
+    await expect(verificar.verificar(credencial({ claveDeLimite: 'caja-nueva' }))).resolves.toBe('id-de-ana');
   });
 
   it('el solicitante tiene su propio tope, sin importar el usuario ni la caja', async () => {

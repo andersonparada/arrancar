@@ -48,6 +48,7 @@ export class SolicitarAutorizacion {
         contrasena: solicitud.contrasena,
         claveDeLimite: caja.id,
         solicitanteId: operador.usuarioId,
+        empresaId: operador.empresaId,
         perteneceALaEmpresa: (usuarioId) => this.dependencias.accesos.trabajaEnLaEmpresa(usuarioId),
       });
       const autoaprobada = await this.comprobar(

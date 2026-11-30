@@ -7,6 +7,8 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import type { ConsultasDeAutorizantes, PerdidaDeAcceso } from '../../aplicacion/puertos/puertos-de-autorizaciones.js';
 
 const ACCESOS_A_CAJAS = 'cuentas-por-cobrar.accesos-a-cajas';
+/** Verlas todas cuenta como usar cada caja: perderlo es perder acceso (VU-P8). */
+const VER_TODAS_LAS_CAJAS = 'cuentas-por-cobrar.cajas.ver-todas';
 const PERMISOS_DE_ROL = 'core.permisos-de-rol';
 
 /** Quién puede autorizar y a quién se le quitó un acceso hace poco (la auditoría de la ventana de accesos a cajas). */
@@ -74,12 +76,12 @@ export class ConsultasDeAutorizantesDrizzle implements ConsultasDeAutorizantes {
         and(
           eq(auditoria.recurso, 'core.permisos-de-usuario'),
           this.esDeLaEmpresa(),
-          sql`${auditoria.anterior}->>'permiso' = ${permiso}`,
+          sql`${auditoria.anterior}->>'permiso' in (${permiso}, ${VER_TODAS_LAS_CAJAS})`,
         ),
         and(
           eq(auditoria.recurso, PERMISOS_DE_ROL),
           eq(auditoria.cuentaId, deLaTransaccion.cuenta()),
-          sql`(${auditoria.anterior}->>'permiso' = ${permiso} or ${auditoria.anterior}->>'accesoTotal' = 'true')`,
+          sql`(${auditoria.anterior}->>'permiso' in (${permiso}, ${VER_TODAS_LAS_CAJAS}) or ${auditoria.anterior}->>'accesoTotal' = 'true')`,
         ),
       ),
     );
