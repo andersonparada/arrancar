@@ -28,6 +28,7 @@ export const cuentasBancarias = esquemaBancos.table(
   },
   (t) => [
     uniqueIndex('cuentas_bancarias_nombre_unico').on(t.empresaId, nombreNormalizado(t.nombre)),
+    unique('cuentas_bancarias_id_empresa_unico').on(t.id, t.empresaId),
     unique('cuentas_bancarias_numero_por_banco_unico').on(t.empresaId, t.bancoId, t.numeroNormalizado),
     index('cuentas_bancarias_banco_idx').on(t.bancoId),
     politicaPorEmpresa(),

@@ -6275,3 +6275,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-30 — LV-C completo: `documento_con_venta`.** Eliminar en Libro de ventas un documento al que apunta una llave
   (la de `ventas` o la de `certificaciones_fel`, VYC-E1) deja de dar «en uso» genérico: el repositorio traduce la violación
   de llave foránea a `DocumentoConVenta` (`documento_con_venta`, 422). Prueba de API con una tabla de apoyo que hace de llave.
+- **2026-11-30 — VYC-0B: Bancos.** `bancos.cuentas_bancarias` suma el único `(id, empresa_id)` (`cuentas_bancarias_id_empresa_unico`)
+  en la migración aditiva `0042_unico_de_cuentas_bancarias`, para que las llaves compuestas de Ventas y cobros (VYC-0L) apunten a ella.

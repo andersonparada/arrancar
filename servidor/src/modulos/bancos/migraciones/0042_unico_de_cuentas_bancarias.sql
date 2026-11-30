@@ -1,0 +1,1 @@
+ALTER TABLE "bancos"."cuentas_bancarias" ADD CONSTRAINT "cuentas_bancarias_id_empresa_unico" UNIQUE("id","empresa_id");
