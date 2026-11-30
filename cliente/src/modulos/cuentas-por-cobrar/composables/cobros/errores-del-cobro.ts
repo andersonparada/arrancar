@@ -1,0 +1,84 @@
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import type { CargoParaCobrar } from '../../servicios/tipos-de-cobros';
+import { resumenDelCobro, type EdicionDeCobro } from './edicion-de-cobro';
+
+type Errores = Record<string, string>;
+
+/** Los datos que faltan antes de poder enviar: el cliente y, si hay dinero, cómo se recibió. */
+function erroresDeLoBasico(edicion: EdicionDeCobro): Errores {
+  const errores: Errores = {};
+  if (!edicion.clienteId) errores.clienteId = 'Elija el cliente que pagó.';
+  if (edicion.forma === 'solo_retenciones') return errores;
+  if (!edicion.medio) errores.medio = 'Elija cómo se recibió el dinero.';
+  if (edicion.forma === 'deposito' && !edicion.cuentaBancariaId) {
+    errores.cuentaBancariaId = 'Elija la cuenta donde se depositó.';
+  }
+  return errores;
+}
+
+/** La referencia y el banco que piden el cheque, la transferencia y la tarjeta cuando no pasan por el banco. */
+function erroresDelMedio(edicion: EdicionDeCobro): Errores {
+  const errores: Errores = {};
+  if (edicion.forma !== 'directo' || !edicion.medio || edicion.medio === 'efectivo') return errores;
+  if (!edicion.referencia.trim())
+    errores.referencia = 'Escriba el número del cheque, de la transferencia o de la tarjeta.';
+  if (edicion.medio === 'cheque' && !edicion.bancoDelCheque.trim())
+    errores.bancoDelCheque = 'Escriba el banco del cheque.';
+  return errores;
+}
+
+/** El error del monto que se cobra a una factura, o `undefined` si está bien. */
+function errorDelMontoDeLaFactura(monto: string, cargo: CargoParaCobrar | undefined): string | undefined {
+  const centavos = aCentavos(monto);
+  if (centavos === null || centavos <= 0) return 'Escriba un monto mayor que cero, con hasta dos decimales.';
+  if (cargo && centavos > (aCentavos(cargo.saldo) ?? 0)) return 'No puede cobrar más de lo que debe esta factura.';
+  return undefined;
+}
+
+/** Lo que se cobra a cada factura: un importe válido y que no pase de lo que debe. */
+function erroresDeLasFacturas(edicion: EdicionDeCobro, cargos: CargoParaCobrar[]): Errores {
+  const errores: Errores = {};
+  if (edicion.forma === 'solo_retenciones') return errores;
+  for (const [cargoId, monto] of Object.entries(edicion.aplicado)) {
+    if (monto.trim() === '') continue;
+    const error = errorDelMontoDeLaFactura(
+      monto,
+      cargos.find(({ id }) => id === cargoId),
+    );
+    if (error) errores[`cargo-${cargoId}`] = error;
+  }
+  return errores;
+}
+
+/** El anticipo: sin facturas que cubrir, hay que decir si es de un bien o de un servicio y, en un servicio, hasta cuándo. */
+function erroresDelAnticipo(edicion: EdicionDeCobro): Errores {
+  if (!resumenDelCobro(edicion).esAnticipo) return {};
+  if (!edicion.naturaleza)
+    return {
+      naturaleza: 'Este dinero no cubre ninguna factura: diga si es un anticipo por un bien o por un servicio.',
+    };
+  if (edicion.naturaleza === 'servicio' && !edicion.fechaPactada) {
+    return { fechaPactada: 'Escriba la fecha en que se prestará el servicio.' };
+  }
+  return {};
+}
+
+/** Lo que no hace falta mandar al servidor para saber que está mal. */
+export function erroresDelCobro(edicion: EdicionDeCobro, cargos: CargoParaCobrar[]): Errores {
+  const errores: Errores = {
+    ...erroresDeLoBasico(edicion),
+    ...erroresDelMedio(edicion),
+    ...erroresDeLasFacturas(edicion, cargos),
+    ...erroresDelAnticipo(edicion),
+  };
+  const resumen = resumenDelCobro(edicion);
+  const conRetenciones = edicion.retencionesElegidas.length + edicion.retencionesNuevas.length > 0;
+  if (edicion.forma === 'solo_retenciones' && !conRetenciones) {
+    errores.aplicaciones = 'Elija o informe al menos una retención.';
+  } else if (edicion.forma !== 'solo_retenciones' && resumen.recibidoCentavos === 0) {
+    errores.aplicaciones = 'Indique cuánto cobra a cada factura o escriba el monto recibido.';
+  }
+  if (resumen.aplicaDeMas)
+    errores.monto = 'Está cobrando a las facturas más de lo que recibió: corrija el monto recibido.';
+  return errores;
+}

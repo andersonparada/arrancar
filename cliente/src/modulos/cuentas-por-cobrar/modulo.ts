@@ -1,5 +1,6 @@
 import { ShoppingCart } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
 import { NOMBRE_CUENTAS_POR_COBRAR } from './textos';
 // generador: importaciones
 
@@ -7,6 +8,7 @@ import { NOMBRE_CUENTAS_POR_COBRAR } from './textos';
 export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
   clave: 'cuentas-por-cobrar',
   rutas: [
+    ...rutasDeCobros,
     // generador: rutas
   ],
   menu: [
@@ -15,6 +17,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       titulo: NOMBRE_CUENTAS_POR_COBRAR,
       icono: ShoppingCart,
       entradas: [
+        ...entradasDeCobros,
         // generador: menu
       ],
     },

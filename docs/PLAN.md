@@ -6563,3 +6563,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   únicamente eliminar); al existir «anular cobros» (CXC-4) la anulación desde Bancos pedirá anular el cobro. Nuevo
   `GET /cuentas-por-cobrar/reportes/anticipos-de-servicio-vencidos` (permiso `reportes-de-cartera.ver`, §24.10-F3):
   anticipos de servicio vigentes con fecha pactada pasada y saldo a favor.
+- **2026-11-30** (CXC-3c, frontend de Ventas y cobros): pantallas «Cobrar» (`/cuentas-por-cobrar/cobros/nuevo`),
+  «Cobros» (lista con filtros, ficha) y recibo de cobro imprimible (original para el cliente y copia para la empresa;
+  retenciones en línea aparte, «Ampara el pago de…» y la leyenda del servidor). «Cobrar» ofrece depósito (solo con
+  Bancos activo), cobro directo (solo con `cobros.directo`) y solo retenciones; reparte desde la factura más vieja,
+  informa retenciones, pide la naturaleza del anticipo cuando el dinero no cubre facturas y confirma con un resumen.
+  Quedan para el servidor: ligar una nota ya marcada en Bancos (falta la lista de notas por ligar), anular un cobro
+  (falta la ruta) y un catálogo de lo que admite cada empresa para el cobro directo.
