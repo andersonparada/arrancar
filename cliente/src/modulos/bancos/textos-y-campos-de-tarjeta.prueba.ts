@@ -1,8 +1,13 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { detallesDeCuentaBancaria } from './composables/cuentas-bancarias/detalles-de-cuenta-bancaria';
 import { TEXTOS_DE_TARJETA } from './textos-de-tarjeta';
 import type { CuentaBancaria } from './servicios/cuentas-bancarias.api';
+
+const camposDeTarjeta = import.meta.glob<string>('./componentes/cuentas-bancarias/CamposDeTarjeta.vue', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 describe('tarjeta de crédito: número y datos opcionales', () => {
   it('la ayuda del número pide el número de cuenta del estado de cuenta, no una referencia', () => {
@@ -16,10 +21,7 @@ describe('tarjeta de crédito: número y datos opcionales', () => {
   });
 
   it('solo los últimos 4 dígitos son obligatorios', () => {
-    const fuente = readFileSync(
-      new URL('./componentes/cuentas-bancarias/CamposDeTarjeta.vue', import.meta.url),
-      'utf8',
-    );
-    expect(fuente.match(/^\s+requerido$/gm)).toHaveLength(1);
+    const fuente = camposDeTarjeta['./componentes/cuentas-bancarias/CamposDeTarjeta.vue'];
+    expect(fuente?.match(/^\s+requerido$/gm)).toHaveLength(1);
   });
 });
