@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { AVISO_DE_REINTEGRO_EN_EFECTIVO } from '../../../dominio/avisos-de-reintegros.js';
@@ -51,9 +52,10 @@ export class RegistrarReintegro {
    * NotaDeOtroProveedor, NotaEnContrasena, ReintegroMayorQueElSaldoLibre, FechaDeReintegroInvalida y lo que rechace Bancos.
    */
   async ejecutar(operador: Operador, pedido: PeticionDeReintegro): Promise<ReintegroDto> {
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.registrar(operador, pedido),
+      eventos: ({ eventos }) => eventos,
+    });
     return dto;
   }
 
@@ -73,7 +75,7 @@ export class RegistrarReintegro {
     const avisos = movimiento ? movimiento.avisos.map(({ mensaje }) => mensaje) : [AVISO_DE_REINTEGRO_EN_EFECTIVO];
     return {
       dto: await this.lector.leer(reintegro, avisos),
-      eventos: [this.evento(operador, reintegro, notas)],
+      eventos: [this.evento(operador, reintegro, { notas, cuentaBancariaId: movimiento?.cuentaBancariaId ?? null })],
     };
   }
 
@@ -135,7 +137,11 @@ export class RegistrarReintegro {
     return (await reintegros.buscar(datos.reintegroId))!;
   }
 
-  private evento(operador: Operador, reintegro: Reintegro, notas: readonly NotaRevisada[]): EventoDominio {
+  private evento(
+    operador: Operador,
+    reintegro: Reintegro,
+    { notas, cuentaBancariaId }: { notas: readonly NotaRevisada[]; cuentaBancariaId: string | null },
+  ): EventoDominio {
     return new ReintegroRegistrado({
       empresaId: operador.empresaId,
       reintegroId: reintegro.id,
@@ -145,6 +151,7 @@ export class RegistrarReintegro {
       fecha: reintegro.fecha,
       montoCentavos: reintegro.montoCentavos,
       movimientoId: reintegro.movimientoId,
+      cuentaBancariaId,
       efecto: efectoDelReintegro(reintegro),
       notas: notas.map(({ notaId, montoCentavos, deActivoFijo }) => ({
         documentoId: notaId,

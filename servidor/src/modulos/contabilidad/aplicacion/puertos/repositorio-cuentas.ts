@@ -15,6 +15,10 @@ export interface RepositorioCuentas {
   tieneHijas(id: CuentaId): Promise<boolean>;
   /** Si algún rol de sistema está enlazado a la cuenta. */
   tieneEnlaces(id: CuentaId): Promise<boolean>;
+  /** Si alguna línea de partida (no anulada) usa la cuenta. */
+  tieneLineas(id: CuentaId): Promise<boolean>;
+  /** Si el saldo de la cuenta en partidas contabilizadas es distinto de cero. */
+  tieneSaldo(id: CuentaId): Promise<boolean>;
   /** ¿Hay alguna cuenta en la empresa? La máscara de códigos no cambia desde la primera. */
   hayCuentas(): Promise<boolean>;
   agregar(cuenta: Cuenta): Promise<void>;

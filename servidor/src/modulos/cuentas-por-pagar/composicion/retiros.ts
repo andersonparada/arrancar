@@ -42,7 +42,13 @@ export function rutasDeRetirosComponidas(): FastifyPluginAsync {
 }
 
 function dependenciasDeRetiros(): DependenciasDeRetiros {
-  const { unidadDeTrabajo, reloj, correlativos, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const {
+    unidadDeTrabajo,
+    reloj,
+    correlativos,
+    auditoria,
+    publicadorDeEventos: publicadorEventos,
+  } = dependenciasCompartidas();
   const movimientos = new MovimientosDePagosDrizzle();
   return {
     unidadDeTrabajo,
