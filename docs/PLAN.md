@@ -6577,3 +6577,24 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   compras (`usaTablasDe`). Anular una venta de un turno cerrado o directa de un día anterior exige `ventas.anular-turno-cerrado` también a
   quien autoriza: `reglaDeLaSolicitud` usa esa regla si la solicitud trae `delPasado: true` (cuenta para la autoaprobación) y `AnularVenta`
   lo revisa de nuevo al gastar la autorización (`autorizador_sin_permiso`), sin migración (la acción sigue siendo `anular_venta`).
+- **2026-11-30 — VCJ-4c (Ventas y cobros, cliente): Mostrador, comprobante de control, autorización de encargado, bloqueo y cambio de
+  usuario.** Rutas `/ventas-y-cobros/mostrador` (permiso `ventas.crear`) y `/ventas-y-cobros/ventas/:ventaId` (ficha y reimpresión,
+  `ventas.ver`); entrada «Mostrador» en el menú de Operación. **Mostrador:** caja y forma arriba (con la etiqueta «Control» y el turno), buscador
+  por nombre o código sin tildes, categorías, lector de códigos con la cámara, un botón por producto y el carrito (cantidad con + y −
+  o escrita, descuento por línea en monto o porcentaje, quitar). En el celular el carrito va en una barra fija abajo (total y Cobrar) y una hoja
+  «Venta en curso»; en pantalla ancha, a la derecha. Cobrar abre una ventana con un pago en efectivo por el total (venta de dos toques), billetes
+  sugeridos y vuelto; «Agregar otro medio» reparte el cobro (mixto); tarjeta y transferencia piden referencia y el cheque, su banco. **El precio
+  nunca se manda:** la lógica pura (`edicion-de-venta.ts`, `edicion-de-cobro.ts`) solo estima el total con los mismos enteros que el servidor
+  para llenar el pago, y el servidor vuelve a calcular. **El servidor decide y el mostrador reacciona:** `descuento_sin_permiso` y
+  `autorizacion_requerida` en la caja directa abren la ventana de autorización (usuario y contraseña de quien autoriza, sin abrir su sesión; el
+  hash `accion|caja|referencia|centavos` es el del servidor, `hash-de-autorizacion.ts`) y repiten el mismo cobro; `motivo_de_control_obligatorio`
+  muestra el motivo de control. La clave de idempotencia se conserva mientras el contenido no cambie y se renueva si cambia
+  (`cobro-en-curso.ts`). **Comprobante** con leyenda fija, título de la forma y «No. …»; sin NIT, IVA ni saldos; Imprimir con el papel de la
+  forma y Compartir con la Web Share API (sin ella copia el texto); la ficha lo muestra como «Reimpresión» y, si la venta es de control, de
+  contado y vigente, ofrece **Anular** con resumen, motivo y autorización de otra persona (`delPasado` si la fecha es anterior a hoy). **Bloqueo**
+  por `mostrador.minutos_de_bloqueo` (ahora `publica: true`, único cambio de servidor) que tapa la venta sin perderla; volver pide la
+  contraseña y «Cambiar de usuario» pide usuario y contraseña, vacía el carrito y recarga el catálogo. Entra con un `ClienteHttp` aparte para que un 401 por
+  contraseña mala no cierre la sesión. Pruebas del cliente: 29 (carrito, cobro, comprobante y sus palabras prohibidas, reglas, hash). Pendiente de servidor
+  (no se hizo para no tocar el carril): ruta `GET /cuentas-por-cobrar/mostrador/:cajaId` del diseño §1360, para que quien solo vende no necesite
+  los permisos `.ver` de cajas, formas, productos y medios; PDF del comprobante en servidor (hoy se imprime del navegador y se comparte como texto);
+  búsqueda y alta de cliente en el mostrador (VCJ-8); existencias y bodega (VCJ-4i).

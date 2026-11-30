@@ -1,0 +1,68 @@
+/**
+ * El comprobante de control (§4.6): su leyenda y lo que dice son fijos y no se editan. No lleva factura, serie, DTE,
+ * autorización ni certificación (fuera de la leyenda), ni IVA desglosado, ni el NIT del emisor, ni saldos (S-26).
+ */
+import type { Venta } from '../servicios/ventas.api';
+
+export const LEYENDA_DE_CONTROL =
+  'Documento de control interno. No es factura ni documento tributario. No genera crédito fiscal.';
+
+export interface DatosDelComprobante {
+  empresa: string;
+  /** El título que eligió la forma de venta (lista cerrada). */
+  titulo: string;
+  venta: Venta;
+  /** Es una reimpresión: no la primera impresión de la venta. */
+  reimpresion: boolean;
+}
+
+/** Cómo se muestra el dinero y la fecha; lo pone la pantalla con el formato de la empresa. */
+export interface FormatosDelComprobante {
+  monto: (texto: string) => string;
+  fechaHora: (texto: string) => string;
+}
+
+const sinCero = (texto: string): boolean => Number(texto) > 0;
+
+function lineaDeDetalle(linea: Venta['lineas'][number], formato: FormatosDelComprobante): string {
+  const importe = `${linea.cantidad} x ${formato.monto(linea.precioUnitario)} = ${formato.monto(linea.total)}`;
+  const descuento = sinCero(linea.descuento) ? ` (descuento ${formato.monto(linea.descuento)})` : '';
+  return `${linea.descripcion}: ${importe}${descuento}`;
+}
+
+function lineaDePago(pago: Venta['pagos'][number], formato: FormatosDelComprobante): string {
+  const recibido = pago.recibido ? `, recibido ${formato.monto(pago.recibido)}` : '';
+  const vuelto = pago.vuelto && sinCero(pago.vuelto) ? `, vuelto ${formato.monto(pago.vuelto)}` : '';
+  return `${pago.medio}: ${formato.monto(pago.monto)}${recibido}${vuelto}`;
+}
+
+/** Las líneas de texto del comprobante, para compartirlas por WhatsApp o copiarlas. */
+export function textoDelComprobante(datos: DatosDelComprobante, formato: FormatosDelComprobante): string[] {
+  const { empresa, titulo, venta, reimpresion } = datos;
+  const encabezado = [
+    empresa,
+    `${titulo} No. ${venta.numeroImpreso ?? venta.numero}`,
+    formato.fechaHora(venta.vendidaEn),
+  ];
+  const marcas = [reimpresion ? 'Reimpresión' : null, venta.estado === 'anulada' ? 'ANULADO' : null];
+  const descuento = sinCero(venta.descuento) ? [`Descuento: ${formato.monto(venta.descuento)}`] : [];
+  return [
+    ...encabezado,
+    ...marcas.filter((marca): marca is string => marca !== null),
+    ...venta.lineas.filter((linea) => linea.lineaDeComboId === null).map((linea) => lineaDeDetalle(linea, formato)),
+    ...descuento,
+    `Total: ${formato.monto(venta.total)}`,
+    ...venta.pagos.filter((pago) => pago.vigente).map((pago) => lineaDePago(pago, formato)),
+    LEYENDA_DE_CONTROL,
+  ];
+}
+
+const PALABRAS_PROHIBIDAS = ['factura', 'serie', 'dte', 'autorizacion', 'certificacion', 'iva', 'nit'];
+
+const sinTildes = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Las palabras que un comprobante de control no puede decir, encontradas en `texto` (sin contar la leyenda fija). */
+export function palabrasProhibidasEn(texto: string): string[] {
+  const sinLeyenda = sinTildes(texto.replace(LEYENDA_DE_CONTROL, ''));
+  return PALABRAS_PROHIBIDAS.filter((palabra) => new RegExp(`\\b${palabra}\\b`).test(sinLeyenda));
+}

@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import type { Venta } from '../servicios/ventas.api';
+import { LEYENDA_DE_CONTROL, palabrasProhibidasEn, textoDelComprobante } from './comprobante-de-venta';
+
+const venta: Venta = {
+  id: 'v1',
+  cajaId: 'c1',
+  turnoId: 't1',
+  formaId: 'f1',
+  clase: 'control',
+  numero: 123,
+  numeroImpreso: 'CV-000123',
+  vendidaEn: '2026-11-30T15:00:00Z',
+  fecha: '2026-11-30',
+  nombreDelCliente: 'Cliente de mostrador',
+  condicion: 'contado',
+  subtotal: '55.00',
+  descuento: '5.00',
+  total: '50.00',
+  estado: 'vigente',
+  fechaDeAnulacion: null,
+  motivoDeAnulacion: null,
+  vendidaPor: 'ana',
+  lineas: [
+    {
+      id: 'l1',
+      orden: 1,
+      lineaDeComboId: null,
+      productoId: 'p1',
+      descripcion: 'Desayuno',
+      cantidad: '2',
+      precioUnitario: '27.50',
+      descuento: '5.00',
+      total: '50.00',
+    },
+    {
+      id: 'l2',
+      orden: 2,
+      lineaDeComboId: 'l1',
+      productoId: 'p2',
+      descripcion: 'Café',
+      cantidad: '2',
+      precioUnitario: '8.00',
+      descuento: '0.00',
+      total: '16.00',
+    },
+  ],
+  pagos: [
+    {
+      id: 'p',
+      medio: 'Efectivo',
+      monto: '50.00',
+      recibido: '100.00',
+      vuelto: '50.00',
+      referencia: null,
+      vigente: true,
+    },
+  ],
+};
+const formato = { monto: (texto: string) => `Q${texto}`, fechaHora: () => '30/11/2026 09:00' };
+const datos = { empresa: 'Comedor Los Pinos', titulo: 'Comprobante de venta', venta, reimpresion: false };
+
+describe('el texto del comprobante', () => {
+  it('lleva el número impreso, el total, los pagos y la leyenda fija', () => {
+    const texto = textoDelComprobante(datos, formato);
+    expect(texto).toContain('Comprobante de venta No. CV-000123');
+    expect(texto).toContain('Total: Q50.00');
+    expect(texto).toContain('Efectivo: Q50.00, recibido Q100.00, vuelto Q50.00');
+    expect(texto.at(-1)).toBe(LEYENDA_DE_CONTROL);
+  });
+
+  it('muestra solo la línea del combo, no sus componentes', () => {
+    const texto = textoDelComprobante(datos, formato).join('\n');
+    expect(texto).toContain('Desayuno');
+    expect(texto).not.toContain('Café');
+  });
+
+  it('marca la reimpresión y la anulación', () => {
+    const texto = textoDelComprobante({ ...datos, reimpresion: true, venta: { ...venta, estado: 'anulada' } }, formato);
+    expect(texto).toContain('Reimpresión');
+    expect(texto).toContain('ANULADO');
+  });
+
+  it('no dice nada de lo que prohíbe el dictamen, salvo en la leyenda', () => {
+    const texto = textoDelComprobante(datos, formato).join('\n');
+    expect(palabrasProhibidasEn(texto)).toEqual([]);
+  });
+});
+
+describe('las palabras prohibidas', () => {
+  it('encuentra factura, serie, DTE, autorización, certificación, IVA y NIT aunque lleven tilde o mayúsculas', () => {
+    expect(palabrasProhibidasEn('Factura serie A, DTE, Autorización, Certificación, IVA 12%, NIT 123')).toEqual([
+      'factura',
+      'serie',
+      'dte',
+      'autorizacion',
+      'certificacion',
+      'iva',
+      'nit',
+    ]);
+  });
+
+  it('la leyenda fija sí puede decir «factura»', () => {
+    expect(palabrasProhibidasEn(LEYENDA_DE_CONTROL)).toEqual([]);
+  });
+});
