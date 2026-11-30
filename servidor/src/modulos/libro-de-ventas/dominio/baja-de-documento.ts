@@ -25,7 +25,7 @@ export type CausaDeAnulacion = (typeof CAUSAS_DE_ANULACION)[number];
 
 /** La causa como se lee en pantalla y en los informes. */
 export const TEXTO_DE_CAUSA_DE_ANULACION: Record<CausaDeAnulacion, string> = {
-  fel_anulada_en_la_sat: 'La FEL se anuló en la SAT',
+  fel_anulada_en_la_sat: 'Anulado por el emisor (SAT o talonario)',
   error_de_captura: 'Error de captura',
   no_corresponde_a_la_empresa: 'No es una venta de esta empresa',
 };

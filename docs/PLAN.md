@@ -5424,3 +5424,183 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Solo las localidades asignadas» cuando el servidor lo dice. Contratos, calendario de rentas e inmuebles aparecen solo con el permiso
   de su pantalla de origen además de `parcelas.reportes.ver` (el menú y la ruta piden el de origen; la página avisa si falta el de
   reportes). Las cifras de superficie y las cantidades en especie pasan por `Formatos.cantidad` (separador de miles y decimales de la empresa: m² 2, ha y mz 4); «Inmuebles y valores» desglosa cada valor vigente (terreno, construcciones, cultivos permanentes) y trae matrícula fiscal y código catastral. Sin PA-20 a PA-23.
+- **2026-11-25 — LV-3 (Libro de ventas, servidor): retenciones recibidas y constancias.** Migración `0003_lv3_retenciones_y_constancias`
+  (`constancias_recibidas` y `retenciones_recibidas`, con RLS por empresa, llaves compuestas al cliente y al documento, únicos
+  parciales por vigente y el `documento_id` abierto a `saldo_inicial` y `liquidacion_de_tarjeta`). Dominio puro en
+  `dominio/retenciones/` con §7.3: IVA de agente (15 %, 25 %, 65 % agropecuario), 5 % al pequeño contribuyente y ISR del opcional
+  simplificado, con el régimen de la empresa en el mes (la empresa agente de IVA no sufre retención de IVA; se agregó
+  `esAgenteDeRetencionIva` a `RegimenDelMes`); las dos de la factura especial recibida con su constancia (el propio documento;
+  ahora **exige cliente**); informadas con la marca de indebida y el aviso provisional de V-3; **ajuste proporcional por nota de
+  crédito** (al registrar, anular o eliminar la nota) con la columna nueva `monto_antes_de_notas`; período de aplicación (mes de
+  la constancia en las de IVA, mes de la factura en el ISR) con `periodo_de_aplicacion_declarado` y la elección a mano con motivo
+  (auditoría `corregir`); constancias con archivo (PDF o foto, dueño `libro-de-ventas.constancias`, subida y apertura como la
+  boleta de Activos fijos). Anular un documento anula sus retenciones y deja «por resolver» la que tiene constancia; eliminar se
+  rechaza si alguna la tiene. Permisos nuevos `retenciones.ver|crear|ajustar|anular|constancias`. Órdenes
+  `registrar_retencion_recibida` (con `fecha` para el saldo inicial y `baseCentavos`), `marcar_retencion_descontada` y
+  `retenciones_del_cliente`; aviso `retencion_por_anular`. Además, la causa `fel_anulada_en_la_sat` se lee ahora «Anulado por el
+  emisor (SAT o talonario)» (respuesta del usuario; servidor y cliente). Pendiente: revisión de `seguridad` del archivo de
+  constancias antes de unir, y la ISR con `>` frente al `>=` de compras (confirmar con el contador). Pantallas: LV-3c.
+  Correcciones de revisión: la constancia del ISR no revisa el bloqueo del período (no cambia); el ajuste manual con notas
+  de crédito vigentes guarda el monto equivalente sin notas; solo se informa retención sobre facturas y notas de débito
+  (`documento_no_admite_retenciones`).
+  Segunda revisión: lo informado sobre una factura con notas de crédito guarda el monto equivalente sin notas
+  (`montoSinNotas`, compartido con el ajuste a mano); el ajuste por notas **no toca** una retención de un período ya
+  declarado (queda como se declaró y sale el aviso «rectifique su declaración»). Pendiente: confirmar con
+  `contador-guatemala` si con el control encendido debe rechazarse en vez de avisar.
+- **2026-11-29 — LV-3, tercera revisión.** El IVA de un agente sin constancia ya no se bloquea por el mes de la factura
+  (solo es con el que nace; se aplica en el mes de la constancia): ajustar, anular, cambiar período, informar y el
+  ajuste por notas lo dejan pasar (`periodoQueBloquea`); ISR, factura especial y las que ya tienen constancia siguen
+  bloqueadas. `AjustarRetencion` bloquea la factura antes que la retención y `delDocumento(…, true)` bloquea por id,
+  como `RegistrarConstancia` (sin interbloqueos). El ajuste por notas conserva `monto_propuesto` y guarda el motivo
+  manual detrás del de las notas (`motivo-del-ajuste-por-notas.ts`) para devolverlo al quitarlas.
+- **2026-11-29 — LV-4 (Libro de ventas, servidor): bandeja de DTE emitidos de la SAT.** Migración `0004_lv4_bandeja_de_dte`
+  (`lotes_de_dte`, `dte_emitidos`, `documentos.dte_emitido_id` y la función `security definer` `autorizacion_registrada_fuera`
+  con la misma regla de «ocupa su número»: vigente o anulado en la SAT). Lector con el del core (`.xls`, `.xlsx`, CSV): los valores
+  de la SAT pasaron a `core/intercambio/aplicacion/valores-de-la-sat.ts` y el mapa de «DTE emitidos» es un **supuesto** (no hay
+  archivo real; **revisar con el primer cliente**). Casos de uso: importar (lote todo o nada, auditoría `corregir`), listar con
+  propuesta (cliente por NIT, concepto del último documento, clase por IVA, localidad por establecimiento), completar, registrar
+  (una transacción por fila, con `RegistrarDocumentoDeVenta`; cliente nuevo con la orden de Terceros), descartar y restaurar
+  (auditan). Bloqueos: `factura_especial_de_compra`, `registrado_en_otra_empresa` y `anterior_a_la_fecha_de_inicio`; los DTE
+  anulados en la SAT no se registran. Las bajas devuelven la fila a `pendiente` salvo la anulación por el emisor (SAT o
+  talonario); el número de lo anulado por error o por no ser de la empresa queda libre. Permisos `documentos.importar` y
+  `dte-emitidos.descartar`. Pendiente: pantallas (LV-4c), cuadre SAT contra libro (LV-5b), filtro de anteriores y la clase
+  `exportacion` desde la columna «Exportación».
+- **2026-11-29 — LV-4, correcciones de revisión.** Eliminar una factura limpia suelta la factura afectada de los borradores de
+  nota de la bandeja que la apuntan (`soltarFacturaAfectada`, misma transacción). La bandeja propone y admite la clase `gravada`
+  con IVA 0 en las familias que nunca llevan IVA (pequeño contribuyente, primario y pecuario…; `elTipoDeDteNoLlevaIva`); en
+  una nota (hereda de la factura) se mantiene `exenta`. Pendiente: que `contador-guatemala` confirme la regla.
+- **2026-11-29 — LV-4, nota sobre factura de la bandeja.** La clase fiscal de una nota de crédito o de débito con IVA 0 se
+  decide por la familia de la factura que corrige (`ConsultasDeLaBandeja.tipoDelDocumento`): sobre pequeño contribuyente o
+  primario y pecuario es `gravada`; sobre factura con IVA, `exenta`; sin factura asignada se mantiene `exenta`. Lo aplican la
+  propuesta, `exigirBorradorValido` (al completar) y el confirmar (que usa la propuesta).
+- **2026-11-29 — LV-5 (Libro de ventas, servidor): libro del período, PDF con folios, cifras para la declaración e ISR
+  mensual.** Migraciones `0005_lv5_folios` (`foliacion_del_libro` y `emisiones_del_libro`, propias de ventas y con la
+  exclusión de traslapes agregada a mano; la emisión guarda el `regimen_iva` del período) y `0006_lv5_isr_mensual`
+  (`pagos_de_isr_mensual`). **Libro** (`GET /libro-de-ventas/libro/:periodo`, `/exportar`, `/pdf`, `POST …/emitir`,
+  `GET …/emisiones`, `PUT …/foliacion`): tres tipos de columnas según el régimen (general con débito; de ingresos para
+  pequeño contribuyente, no afiliado y derogados; primario y pecuario con ventas locales y exportaciones), título
+  «Libro de ventas y servicios prestados» en el general y «Auxiliar…» en pequeño contribuyente y primario y pecuario
+  (V-10, rige VC-P23 a mientras no se responda VC-P25). Las notas de crédito restan, las de débito suman; las **notas de abono
+  (NABN)** van al final como anexo, en su columna y fuera de totales y operaciones; la **FESP** va en su columna
+  («IVA retenido en su totalidad») con la base sin IVA, fuera del débito y de las operaciones. Los anulados «por el emisor
+  (SAT o talonario)» (`fel_anulada_en_la_sat`) salen en cero con ese texto; los anulados por error de captura o por no ser
+  de la empresa no salen (su número queda libre). Excel de tres hojas (Libro, Anexo de notas de abono, Resumen). PDF con las
+  piezas de `core/impresion/pdf` (paginación con «Vienen» y «Van», folios, borrador, copia sin gastar folios, motivo al
+  reemitir, huella con régimen y anulaciones). Permisos nuevos `libro.ver`, `.exportar`, `.emitir` e `isr-mensual.pagar`.
+  **Cifras para la declaración:** Libro de ventas responde `libro-de-compras.cifras_para_la_declaracion` con `debito`,
+  `ventas_gravadas_bienes`, `ventas_gravadas_servicios`, `ventas_exentas`, `exportaciones`, `ventas_locales`, `ingresos`,
+  `cantidad_de_operaciones`, `monto_de_operaciones` y `retenciones_de_iva` (con constancia, sin FESP); un mes sin ventas
+  da `0.00`, y `null` solo antes de la fecha de inicio de la empresa. **ISR mensual** (`GET /libro-de-ventas/isr-mensual/:periodo`,
+  `POST …/pagado` y `…/pagado/anular`): regla de V-6 (sujeta a retención si hay retención de ISR vigente y la base pasa del
+  mínimo; la nota sigue a su factura), impuesto del pago directo con el mismo cálculo por escalones de la retención sobre el
+  total del mes, vencimiento al décimo día hábil del mes siguiente, avisos de retención sin constancia (mes cerrado) y de
+  posible pago doble (con la marca de pagado; anular la marca se audita). **Límite del pequeño contribuyente:** aviso del
+  80 % y del 100 % en el libro. Pendiente: pantallas (LV-5c), aviso del límite en la lista de documentos, cuadre SAT contra
+  libro (LV-5b), reportes (LV-6); que `contador-guatemala` confirme que la FESP va por su base sin IVA, que las
+  ventas exentas de IVA del ISR mensual son solo informativas (no restan de la base) y el tramo mensual (VC-P29); revisar
+  con el primer cliente el formato real del PDF y de la bandeja.
+- **2026-11-29 — LV-5, correcciones de la revisión.** El libro de ventas, el límite anual y el ISR mensual dejan fuera
+  los documentos que no van en los reportes de la SAT (el recibo), como hace Libro de compras (`muestra_en_reportes_sat`).
+  Los otros impuestos que se cobran de paso (INGUAT, timbre, IDP) ya no entran en `ingresos`, `ventas_locales` ni
+  `exento_y_no_afecto` (solo en el total), igual que en el ISR mensual y en `ventasDelAnioHasta`. Pendiente: que
+  `contador-guatemala` confirme la regla y si el libro de ingresos del no afiliado (§3.4, RECI) debe llevar los recibos
+  (hoy no); y si los otros impuestos merecen una columna aparte (hoy solo suman al total).
+- **2026-11-29 — LV-5, el recibo del no afiliado.** Corrige la exclusión anterior: en una empresa cuyo régimen de IVA
+  copiado al documento es `no_afiliado` el recibo sí entra al libro de ingresos, a las cifras de la declaración
+  (`ingresos`) y a la base del ISR mensual y del límite anual (§3.4, V-4); en los demás regímenes sigue fuera
+  (`documentoCuentaEnReportes`). Se mantiene que el recibo no cuenta en `cantidad_de_operaciones` (pendiente de
+  `contador-guatemala` si en el no afiliado debe contarse).
+- **2026-11-29 — LV-5b (Libro de ventas): cuadre SAT contra libro, servidor y pantalla.** `GET /libro-de-ventas/cuadre/:periodo`
+  (`libro.ver`, sin migración) compara la bandeja de DTE emitidos con los documentos del mes en cuatro listas (hasta 500
+  filas y el total de cada una): DTE vigentes en la SAT sin registrar (pendientes o descartados), anulados en la SAT y
+  vigentes en el libro (con `rectificar` y el aviso «rectifique ese mes» si el mes ya se declaró, V-11), montos distintos
+  (total o IVA) y documentos vigentes con FEL que ninguna fila de la bandeja tiene. Sin nada importado del mes no compara
+  (pide subir el archivo); un archivo subido el día del vencimiento de la declaración del IVA o antes se avisa como no
+  definitivo (como L4 en compras). Pantalla «Cuadre con la SAT» (menú de reportes). El mapa de columnas del archivo sigue
+  siendo supuesto: **revisar con el primer cliente**. Pendiente: que el cuadre también liste lo anulado en el libro por
+  la SAT pero vigente en el archivo (el diseño no lo pide) y ofrecer ahí el enlace a la bandeja cuando exista LV-4c.
+- **2026-11-29 — LV-5b, correcciones del cuadre.** `sinRegistrar` también lista el DTE vigente en la SAT cuyo registro
+  del libro está anulado (p. ej. «Anulado por el emisor (SAT o talonario)» sin que la SAT lo haya anulado): ya no da
+  «cuadra». `documentosSinDte` excluye los documentos en moneda extranjera (la bandeja solo recibe quetzales; avisarlos
+  aparte queda pendiente). Pruebas de API para ambos. Revisar con el primer cliente.
+- **2026-11-29 — LV-5b, segunda ronda del cuadre.** Cada fila de `sinRegistrar` trae `razon` (`por_registrar`,
+  `anulado_en_el_libro`, `en_otro_periodo`), `documentoId` y `periodoDelLibro`: el DTE registrado en el libro de otro mes
+  (error de captura de fecha) ya no deja «cuadra» y sale de `montosDistintos`. La pantalla dice «Registrado, anulado en el
+  libro» con su texto propio y enlaza al documento. `usarCuadre` borra el resultado al cambiar de mes, descarta
+  respuestas viejas y muestra el fallo en vez del mes anterior. Pruebas de dominio, API y cliente. Revisar con el primer
+  cliente.
+- **2026-11-29 — LV-6 (Libro de ventas): reportes de §14.1, servidor.** `GET /libro-de-ventas/reportes/<reporte>` y
+  `…/exportar` (permisos nuevos `libro-de-ventas.reportes.ver` y `.exportar`; rango `desde`/`hasta` `AAAA-MM`, hasta 24
+  meses; el corte `AAAA-MM-DD` y el año `AAAA` por omisión son los de hoy). Siete reportes con la misma forma
+  (`DefinicionDeReporte`, como los análisis de compras): `debito-fiscal` (un renglón por mes, también sin ventas; bases por
+  rubro, IVA de facturas, notas de débito y de crédito; el mes cuadra con el resumen del libro),
+  `retenciones-recibidas` (vigentes por cliente, regla y mes de aplicación, con constancia o sin ella),
+  `retenciones-sin-constancia` (por cliente y antigüedad desde `descontada_en`, tramos fijos 30/60/90 días),
+  `ventas-por-cliente`, `ventas-por-concepto` (notas de crédito restando), `ventas-de-activos-fijos` (líneas del concepto
+  de sistema, con si ya llegaron a su destino) y `ventas-del-anio-del-pequeno-contribuyente` (12 meses contra el límite
+  de la instalación, con los avisos del 80 % y el 100 %). Cuentan los mismos documentos que el libro: vigentes, de los
+  reportes de la SAT, sin abonos ni factura especial recibida. El libro del período (primer renglón de §14.1) ya existía
+  (LV-5). Sin migración. La respuesta del número libre tras «no corresponde a la empresa» y el texto «Anulado por el emisor
+  (SAT o talonario)» ya venían de pasos anteriores. Pendiente: pantallas (LV-6c); el IVA por rubro (hoy solo la base por
+  rubro), tramos configurables de la antigüedad y si la factura especial recibida debe verse en ventas por cliente (hoy
+  fuera, como en el libro) los valida `contador-guatemala`; `rango-de-periodos` y `dineroEnTexto` están copiados de
+  Libro de compras (candidatos a `core`).
+- 2026-11-29: LV-6, corrección del reporte «Retenciones recibidas»: los totales van por grupo (IVA, ISR y factura
+  especial, cada uno con y sin constancia) para que el IVA con constancia coincida con el crédito del libro; el Excel
+  suma la columna «Impuesto». La fila del reporte trae `origen`.
+- **2026-11-29 — LV-6c (Libro de ventas): pantalla «Reportes de ventas».** Una página con siete pestañas (débito fiscal,
+  retenciones recibidas, sin constancia, por cliente, por concepto, activos fijos y año del pequeño contribuyente) en
+  Reportes del menú (`/libro-de-ventas/reportes`, permiso `libro-de-ventas.reportes.ver`). Cada pestaña pide solo su
+  parámetro (meses desde/hasta con tope de 24 y mensaje de cómo corregirlo, fecha de corte o año), muestra cifras
+  destacadas y una tabla genérica que se desplaza dentro de su marco (sin desplazamiento horizontal de la página), con
+  estado vacío útil; Excel (`reportes.exportar`) e Imprimir con el encabezado de empresa, NIT, parámetros y quién emitió.
+  Lógica pura con pruebas (`datos-del-reporte`, `tablas-de-reportes`). El libro del período con su PDF y los datos para
+  la declaración siguen en LV-5c.
+- **2026-11-29 — LV-3c (Libro de ventas, cliente): retenciones recibidas y constancias.** Dos pantallas con pestañas
+  (`/libro-de-ventas/retenciones` y `/constancias`, sección Operación, permiso `retenciones.ver`). Retenciones: tarjetas
+  con filtros (cliente, período en que cuentan, con o sin constancia, estado; por omisión todo lo vigente), estado en
+  insignia (esperada, informada, con constancia, descontada, anulada) y marca de indebida; acciones ajustar monto,
+  cambiar período y anular en una sola ventana con motivo y resumen de lo que va a pasar; «Informar retención» de una
+  venta registrada o de un saldo inicial. Constancias en lote: se marcan retenciones (solo caben las del mismo cliente e
+  impuesto, con el porqué a la vista), la barra fija muestra cuántas y cuánto suman, y la ventana trae el total ya sumado,
+  avisa la diferencia si el papel dice otra cosa, deja adjuntar PDF o foto y, si el servidor responde
+  `periodo_de_aplicacion_declarado`, abre sola la elección de otro período con su motivo. Constancias: lista, detalle con
+  sus retenciones, ver/subir/reemplazar archivo y anular con motivo (suelta sus retenciones). La causa de anulación
+  `no_corresponde_a_la_empresa` avisa que su número queda libre (respuesta del usuario, 2026-11-24); el texto «Anulado por
+  el emisor (SAT o talonario)» ya estaba. Pruebas del cliente: validaciones, selección, filtros y textos. Pendiente: el DTE de
+  retenciones solo trae `documentoId` y `clienteId` (el cliente se nombra con el catálogo y el documento se abre con
+  enlace; pedir `serie`/`numero` al servidor mejoraría la lista); las acciones se ocultan por el `estadoVisible` y no por
+  banderas `puedeAjustar`/`puedeAnular` del servidor; el archivo de la constancia se probó solo con datos de prueba
+  (revisar con el primer cliente).
+- 2026-11-29 · LV-3c, corrección: la retención «descontada sin constancia» ya se puede marcar para una constancia (antes solo
+  esperada e informada); ajustar y anular siguen solo para esperada e informada. El filtro «Sin constancia» ya la incluye (el
+  servidor filtra por `constancia_id` nulo); un filtro propio «Descontadas sin constancia» y usarlo por omisión quedan como
+  desviación del diseño, pendiente de decidir (pedirá un valor nuevo en el filtro del servidor).
+- **2026-11-29 — LV-4c (Libro de ventas, cliente): bandeja «DTE emitidos (SAT)».** Pantalla en `/libro-de-ventas/dte-emitidos`
+  (sección Operación, permiso `documentos.importar`; cuatro pestañas: Pendientes, Registrados, Descartados y Bloqueados).
+  Cargar el archivo (resumen del lote con rechazos y avisos), filtros (texto, tipo, estado en la SAT y fechas), marcar la
+  página o todo el filtro (se conserva entre páginas), barra fija con lo que se registraría y por cuánto (la nota de crédito
+  resta; los anulados en la SAT no cuentan), «Completar» en lote (concepto, bien o servicio, clase, cartera si el módulo
+  está activo, y «usar la propuesta» de concepto y clase; cliente y factura de la nota solo con una fila), «Registrar» con
+  resumen previo (documentos, total, IVA, clientes nuevos por NIT que el usuario confirma como persona o empresa; sin
+  `clientes.crear` se dejan fuera con el motivo), envío en tandas de 100 con avance, resultados por fila con el camino para
+  corregir cada error, descartar con motivo y restaurar. Los bloqueos se explican en palabras. No hay vista previa ni
+  «abrir en el formulario» (el servidor no los ofrece): lo que falta se dice en la tarjeta y el servidor decide al
+  registrar. Anular desde la ficha usa el texto «Anulado por el emisor (SAT o talonario)» (ya estaba). 7 archivos de
+  pruebas nuevos de la lógica pura. Pendiente: filtro «ocultar anteriores» y cuadre contra el libro (LV-5b, servidor aún
+  sin hacer), y **revisar con el primer cliente** el mapa de columnas del archivo (supuesto del servidor).
+- **2026-11-29 — LV-5c (Libro de ventas, pantallas): libro del período y datos para el ISR mensual.** Dos pantallas nuevas
+  en Operación, ambas con `libro.ver`: **Libro de ventas** (`/libro-de-ventas/libro`: tabla con las columnas que manda el
+  servidor según el régimen del mes, notas de crédito en rojo, anulados por el emisor en cero con el texto «Anulado por el
+  emisor (SAT o talonario)», anexo de notas de abono al final, avisos del servidor, resumen con débito fiscal u ingresos,
+  operaciones y documentos por tipo; Excel con `libro.exportar`; borrador PDF; emisión con folios y corrección del último
+  folio con `libro.emitir`, con el resumen de folios y el motivo al reemitir; emisiones del período con su copia) y **Datos
+  para el ISR mensual** (`/libro-de-ventas/isr-mensual`: cifras del SAT-1311, ISR por pagar, vencimiento con los días que
+  faltan, facturas con su clasificación y estado de retención en pestañas, avisos del servidor, marcar el mes como pagado
+  con fecha y número de formulario y quitar la marca con motivo, con `isr-mensual.pagar`; si la empresa no está en el
+  opcional simplificado dice por qué no aplica). El resumen del libro enlaza a «Datos para el SAT-2237» de Libro de compras
+  solo si ese módulo está activo y el usuario puede verlo. Sin Excel de importación (operación). Un mes con `aplica = false`
+  no ofrece la marca de pagado; con impuesto en cero tampoco. Las piezas de emisión con folios se copiaron de Libro de
+  compras (los módulos no se importan entre sí). Pendiente: el aviso del límite anual ya llega en los avisos del libro, pero
+  falta en la lista de documentos; cuadre SAT contra libro (LV-5b); reportes (LV-6); revisar con el primer cliente el
+  formato real del PDF y la bandeja.

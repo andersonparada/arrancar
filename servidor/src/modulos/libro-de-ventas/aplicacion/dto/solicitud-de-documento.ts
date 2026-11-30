@@ -38,6 +38,8 @@ export interface SolicitudDeDocumentoDeVenta {
   ivaDelDte: string | null;
   observaciones: string | null;
   lineas: SolicitudDeLineaDeVenta[];
+  /** La fila de la bandeja de la SAT de la que sale el documento; solo la pone el servidor, nunca el cliente. */
+  dteEmitidoId?: string | null;
 }
 
 export interface PeticionDeAnulacionDeVenta {

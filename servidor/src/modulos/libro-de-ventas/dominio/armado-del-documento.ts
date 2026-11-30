@@ -43,6 +43,8 @@ export interface SolicitudArmada extends ReceptorSolicitado {
   ivaDelDte: number | null;
   observaciones: string | null;
   lineas: LineaEscrita[];
+  /** La fila de la bandeja de la SAT de la que sale el documento (origen `bandeja_sat`). */
+  dteEmitidoId?: string | null;
 }
 
 /** La factura que corrige una nota, con lo que ya corrigieron sus notas vigentes. */
@@ -155,7 +157,8 @@ function identidadDelDocumento(solicitud: SolicitudArmada, contexto: ContextoDel
     empresaId: contexto.empresaId,
     tipo: solicitud.tipo,
     tipoDte: solicitud.tipoDte,
-    origen: 'manual' as const,
+    origen: solicitud.dteEmitidoId ? ('bandeja_sat' as const) : ('manual' as const),
+    dteEmitidoId: solicitud.dteEmitidoId ?? null,
     clienteId: contexto.cliente?.id ?? null,
     serie: identificadorLimpio(solicitud.serie, 'Serie'),
     numero,

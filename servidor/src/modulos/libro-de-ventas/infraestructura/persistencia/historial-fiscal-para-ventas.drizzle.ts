@@ -36,12 +36,20 @@ export class HistorialFiscalParaVentasDrizzle implements HistorialFiscalParaVent
 
   private async vigenciaDelMes(condicion: SQL | undefined): Promise<RegimenDelMes | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ regimenIva: datosFiscalesDeEmpresa.regimenIva, regimenIsr: datosFiscalesDeEmpresa.regimenIsr })
+      .select({
+        regimenIva: datosFiscalesDeEmpresa.regimenIva,
+        regimenIsr: datosFiscalesDeEmpresa.regimenIsr,
+        agente: datosFiscalesDeEmpresa.agenteDeRetencionIva,
+      })
       .from(datosFiscalesDeEmpresa)
       .where(condicion)
       .orderBy(sql`${datosFiscalesDeEmpresa.vigenteDesde} desc nulls last`)
       .limit(1);
     if (!fila) return null;
-    return { regimenIva: fila.regimenIva as RegimenDeIva, regimenIsr: fila.regimenIsr as RegimenDeIsr | null };
+    return {
+      regimenIva: fila.regimenIva as RegimenDeIva,
+      regimenIsr: fila.regimenIsr as RegimenDeIsr | null,
+      esAgenteDeRetencionIva: fila.agente !== 'ninguno',
+    };
   }
 }
