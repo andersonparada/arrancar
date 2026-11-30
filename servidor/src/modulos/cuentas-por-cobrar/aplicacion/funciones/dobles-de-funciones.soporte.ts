@@ -1,0 +1,112 @@
+import type { FuncionesDeEmpresa } from '../../dominio/funciones-de-empresa.js';
+import type { SaldosDeLaCartera } from '../../dominio/errores-de-funciones.js';
+import type {
+  AutorizacionDeFuncion,
+  AutorizacionesDeFunciones,
+  CredencialDeSegundaPersona,
+  NovedadesDeAcceso,
+  PerdidasDeAcceso,
+  PersonasDeLaEmpresa,
+} from '../puertos/puertos-de-autorizacion.js';
+import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from '../puertos/puertos-de-funciones.js';
+import type {
+  ConsultasParaApagar,
+  ConteoDeCambioDeControl,
+  InventariosPeriodicosDeLaEmpresa,
+} from '../puertos/puertos-para-apagar.js';
+
+/** La fila de funciones en memoria; `null` es «la fila falta». */
+export class FuncionesEnMemoria implements FuncionesDeLaEmpresa {
+  constructor(public actuales: FuncionesDeEmpresa | null) {}
+
+  async leer(): Promise<FuncionesDeEmpresa | null> {
+    return this.actuales;
+  }
+
+  async guardar(funciones: FuncionesDeEmpresa): Promise<void> {
+    this.actuales = funciones;
+  }
+}
+
+/** Anota en qué orden se tomó el candado y se leyó, para probar que el candado va primero. */
+export class CandadoEnMemoria implements CandadoDeFunciones {
+  readonly orden: string[] = [];
+
+  async tomarCompartido(): Promise<void> {
+    this.orden.push('compartido');
+  }
+
+  async tomarExclusivo(): Promise<void> {
+    this.orden.push('exclusivo');
+  }
+}
+
+/** Lo que hay en la empresa, para decidir si se puede apagar algo. Todo vacío por omisión. */
+export class ConsultasParaApagarEnMemoria implements ConsultasParaApagar {
+  turnos = 0;
+  enTransito = 0;
+  sinRetirar = 0;
+  descargas = 0;
+  existencias = false;
+  saldos: SaldosDeLaCartera = { porCobrarCentavos: 0, aFavorCentavos: 0, clientes: 0 };
+
+  turnosAbiertos = async () => this.turnos;
+  movimientosEnTransito = async () => this.enTransito;
+  cajasConEfectivoSinRetirar = async () => this.sinRetirar;
+  descargasPendientes = async () => this.descargas;
+  hayExistencias = async () => this.existencias;
+  saldosDeLaCartera = async () => this.saldos;
+}
+
+export class InventariosPeriodicosEnMemoria implements InventariosPeriodicosDeLaEmpresa {
+  readonly conteos: ConteoDeCambioDeControl[] = [];
+
+  async registrarCambioDeControl(conteo: ConteoDeCambioDeControl): Promise<void> {
+    this.conteos.push(conteo);
+  }
+}
+
+export class AutorizacionesEnMemoria implements AutorizacionesDeFunciones {
+  readonly registradas: AutorizacionDeFuncion[] = [];
+
+  async registrar(autorizacion: AutorizacionDeFuncion): Promise<string> {
+    this.registradas.push(autorizacion);
+    return `autorizacion-${this.registradas.length}`;
+  }
+}
+
+/** Quién tiene el permiso y quién se identifica con qué contraseña (`usuario:contrasena` → id). */
+export class PersonasEnMemoria implements PersonasDeLaEmpresa {
+  constructor(
+    public usuariosConPermiso: string[],
+    private readonly credenciales: Record<string, string> = {},
+  ) {}
+
+  async conElPermiso(): Promise<string[]> {
+    return this.usuariosConPermiso;
+  }
+
+  async verificarCredencial({ usuario, contrasena }: CredencialDeSegundaPersona): Promise<string | null> {
+    return this.credenciales[`${usuario}:${contrasena}`] ?? null;
+  }
+}
+
+/** Si hubo una pérdida de acceso reciente; por omisión no. Anota los días que se le preguntaron. */
+export class PerdidasDeAccesoEnMemoria implements PerdidasDeAcceso {
+  hubo = false;
+  preguntadas: number[] = [];
+
+  async huboPerdidaReciente(dias: number): Promise<boolean> {
+    this.preguntadas.push(dias);
+    return this.hubo;
+  }
+}
+
+/** Quiénes son recientes como autorizantes; por omisión nadie. */
+export class NovedadesDeAccesoEnMemoria implements NovedadesDeAcceso {
+  recientes = new Set<string>();
+
+  async huboNovedadReciente({ usuarioId }: { usuarioId: string }): Promise<boolean> {
+    return this.recientes.has(usuarioId);
+  }
+}

@@ -6280,6 +6280,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-30 — LV-C completo: `documento_con_venta`.** Eliminar en Libro de ventas un documento al que apunta una llave
   (la de `ventas` o la de `certificaciones_fel`, VYC-E1) deja de dar «en uso» genérico: el repositorio traduce la violación
   de llave foránea a `DocumentoConVenta` (`documento_con_venta`, 422). Prueba de API con una tabla de apoyo que hace de llave.
+<<<<<<< HEAD
+=======
+
+>>>>>>> worktree-wf_62f86a4e-724-1
 - **2026-11-29 — VYC-E1 (Ventas y cobros, servidor): las tablas del primer bloque.** Módulo `cuentas-por-cobrar` («Ventas y
   cobros», esquema `cuentas_por_cobrar`, `dependeDe: ['terceros']` y `usaTablasDe` de Inventarios, Libro de ventas, Libro de
   compras y Bancos), con permisos y configuración declarados. Migración `0000`: cajas y accesos, medios, conceptos, formas
@@ -6313,6 +6317,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   certificación de una venta formal (H3); ni la certificación ni su origen se actualizan. Ambas tablas están en
   `RESTRICCIONES_DE_PRIVILEGIOS` (sin `delete`). **Quedan al dominio** (VCJ-9): que la suma de montos cuadre con el total, que la
   venta sea de control y del mismo cliente, y que la venta de control con DTE externo reuse su certificación.
+<<<<<<< HEAD
 - **2026-11-29 — AF-12 y AFI-8 (Activos fijos, servidor): inventario físico.** Migración `0012_af12_inventarios` con `inventarios`,
   `inventario_lineas` e `inventario_sobrantes`, y las llaves de `bajas.inventario_id` y `traslados.inventario_id`. Abrir copia la lista
   esperada (con la cantidad de cada activo), contar por id (QR) o código con cantidad encontrada en los grupos, sobrantes, cerrar
@@ -6497,3 +6502,44 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `requiereModulo`: «Por recibir» y «Autorizaciones del libro» salen del menú y su ruta lleva a «sin permiso». El artículo no
   muestra ni pide el concepto de gasto (formulario, tarjeta y ficha). La salida por consumo nace con destino `consumo_interno`,
   sin concepto y con un texto que explica el destino; con el libro activo sigue el gasto con su concepto.
+=======
+- **2026-11-30 — VYC-F (Ventas y cobros, servidor): `CambiarFunciones` y el guardia de funciones.** `PUT/GET
+  /cuentas-por-cobrar/funciones` con `funciones.configurar` (10 cambios por minuto por usuario). `CambiarFunciones` toma el
+  candado consultivo exclusivo por empresa con espera acotada (2 s; `funciones_ocupadas`, 409), relee la fila, valida (el
+  crédito exige la cartera: `credito_sin_cartera`; la **caja** no se apaga con turnos abiertos, efectivo en tránsito ni efectivo
+  contado en el último cierre; la **cartera** no con ningún saldo por cobrar o a favor, anticipos incluidos:
+  `cartera_con_saldos`; el **crédito** siempre; el **control de existencias** no con descargas pendientes y, con mercadería,
+  pide el conteo valuado a hoy y lo deja en `inventarios_periodicos` como `cambio_de_control`), exige segunda persona para
+  apagar caja o existencias (autoaprobada si en la empresa nadie más tiene el permiso; la contraseña se verifica **antes** de
+  abrir la transacción y no abre sesión), guarda y audita `configurar` (antes, después, apagadas, encendidas) y `autorizar`.
+  Como caja y ventas se limitan por caja, apagar caja o existencias exige que quien configura vea todas las cajas
+  (`requiere_ver_todas_las_cajas`), para que la revisión no falle abierta. **Guardia §24.10-S2:** `GuardiaDeFunciones` y la
+  base `CasoDeUsoConFuncion` (cada caso de uso, manejador del mediador, suscriptor, importación o trabajo programado declara
+  `requiere('<función>')` o `exento('<razón>')`; la unidad de trabajo lo ejecuta primero: candado compartido y después lectura
+  de la fila, y sin fila falla cerrado con `funciones_sin_configurar`). Una prueba recorre `aplicacion/casos-uso`, `manejadores`,
+  `suscriptores`, `importaciones` y `trabajos` y falla si una clase no lo declara; otra, con dos conexiones, prueba que A apaga el
+  crédito y B, que esperaba el candado, recibe `credito_no_disponible`. **Sesión:** `DefinicionModulo.valoresDeSesion(contexto)`
+  corre dentro de una unidad de trabajo con la empresa activa (con la empresa A no se ven los valores de B) y entrega
+  `cuentas-por-cobrar.funciones.*`. **§24.6-C:** el módulo atiende `cuentas-por-cobrar.admite_documentos_nuevos` (la cartera
+  encendida) y `activos()` de Bancos deja fuera a Ventas y cobros con la cartera apagada (`estaActivo()` no cambia).
+  **Pendientes:** la parte de cliente de §24.6-C (`liberarReservados`) y la pantalla (VYC-Fc); la bandeja «Por cobrar sin cartera»
+  (CXC-1s); el límite de intentos de la credencial de la segunda persona es el del propio `PUT` (A-13 y `autorizaciones_de_caja`
+  completas llegan con VCJ-3b, que reemplazará `PersonasDeLaEmpresaEnIdentidad`); `cartera_con_saldos` calcula los saldos con una
+  consulta propia hasta que CXC-2 traiga los saldos derivados.
+- **2026-11-30 — VYC-F, revisión de seguridad: la credencial de la segunda persona.** `CambiarFunciones` verifica la credencial
+  solo si, según una lectura previa sin candado, el cambio apaga caja o existencias (y tras validar la coherencia); dentro de la
+  transacción se vuelve a comprobar y, si ya no hace falta, se ignora (sin cambios, la contraseña buena y la mala responden
+  igual). Cada fallo se audita en su propia transacción (`cuentas-por-cobrar.autorizaciones`, `autorizar_fallida`, quién pide y
+  usuario intentado, nunca la contraseña) y hay un límite de 5 fallos en 15 minutos por usuario intentado
+  (`demasiados_intentos_de_autorizacion`, 429; en la memoria del proceso). **§24.8-M.4:** la autoaprobación se bloquea
+  (`autoaprobacion_bloqueada`) si en los últimos 30 días la auditoría de la cuenta muestra un rol o permiso quitado, un usuario
+  inactivado o una empresa quitada (criterio conservador: a nivel de cuenta). **Pendiente:** si hay una sola persona y hubo una
+  pérdida reciente, no hay quien autorice hasta pasados los 30 días; VCJ-3b decide si soporte puede levantarlo.
+- **2026-11-30 — VYC-F, la segunda persona no se fabrica.** `CambiarContrasena` deja en la auditoría (`core.usuarios`,
+  `cambiar_contrasena`, sin el hash; el autor es quien la puso) cada cambio de contraseña. Quien autoriza con credencial es
+  rechazado (`autorizacion_invalida`, auditada como `autorizar_fallida`) si en los últimos 30 días fue creado, recibió un rol o
+  permiso directo, o un rol ganó `funciones.configurar` o el acceso total (criterio conservador: cuenta para todos), o su
+  contraseña fue puesta por otra persona y él no la ha cambiado después (`NovedadesDeAccesoDrizzle`). Sin credencial, esa
+  persona sigue contando como «otra», así que no hay autoaprobación. Efecto: un usuario nuevo con el permiso no sirve de segunda
+  persona durante 30 días. **Pendiente:** A-13/VCJ-3b, que reemplaza `PersonasDeLaEmpresaEnIdentidad`, debe conservar la regla.
+>>>>>>> worktree-wf_62f86a4e-724-1
