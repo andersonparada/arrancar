@@ -49,6 +49,7 @@ export const esquemaFiltroDeMovimientos = z.object({
 export const esquemaParamsMovimiento = z.object({ movimientoId: z.uuid() });
 export const esquemaAnularMovimiento = z.object({ motivo: textoObligatorio(300) });
 export const esquemaConfirmarMovimiento = z.object({ turnoDestinoId: idOpcional() });
+export const esquemaRechazarMovimiento = esquemaConfirmarMovimiento.nullish();
 
 export type RegistrarMovimientoSolicitado = z.infer<typeof esquemaRegistrarMovimiento>;
 export type FiltroDeMovimientosSolicitado = z.infer<typeof esquemaFiltroDeMovimientos>;

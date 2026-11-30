@@ -54,6 +54,12 @@ export class MovimientosControlador {
   confirmar = (solicitud: FastifyRequest<{ Params: ParamsMovimiento; Body: ConfirmarMovimientoSolicitado }>) =>
     this.casosDeUso.confirmar.ejecutar(operadorDe(solicitud), solicitud.params.movimientoId, solicitud.body);
 
-  rechazar = (solicitud: FastifyRequest<{ Params: ParamsMovimiento }>) =>
-    this.casosDeUso.rechazar.ejecutar(operadorDe(solicitud), solicitud.params.movimientoId);
+  rechazar = (
+    solicitud: FastifyRequest<{ Params: ParamsMovimiento; Body: ConfirmarMovimientoSolicitado | null | undefined }>,
+  ) =>
+    this.casosDeUso.rechazar.ejecutar(
+      operadorDe(solicitud),
+      solicitud.params.movimientoId,
+      solicitud.body ?? undefined,
+    );
 }

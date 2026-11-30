@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import {
   ConceptoNoCorresponde,
+  DepositoSinBoleta,
   MedioNoPermitidoEnCaja,
   MovimientoInvalido,
   MovimientoNoSeAnula,
@@ -64,7 +65,17 @@ describe('MovimientoDeCaja: lo que cada tipo exige', () => {
   it('el efectivo y el cheque salen de la caja; la tarjeta no es un medio de caja', () => {
     expect(() => registrar({ claseDelMedio: 'otro' })).toThrow(MedioNoPermitidoEnCaja);
     expect(() => gasto({ claseDelMedio: 'cheque' })).toThrow(MedioNoPermitidoEnCaja);
-    expect(() => registrar({ tipo: 'deposito', conceptoId: null, claseDelMedio: 'cheque' })).not.toThrow();
+    expect(() =>
+      registrar({ tipo: 'deposito', conceptoId: null, claseDelMedio: 'cheque', fotoArchivoId: 'boleta' }),
+    ).not.toThrow();
+  });
+
+  it('el depósito exige la foto de la boleta del banco', () => {
+    const deposito = (fotoArchivoId: string | null) =>
+      registrar({ tipo: 'deposito', conceptoId: null, tipoDelConcepto: null, fotoArchivoId });
+
+    expect(() => deposito(null)).toThrow(DepositoSinBoleta);
+    expect(() => deposito('boleta')).not.toThrow();
   });
 
   it('recorta los textos y rechaza los demasiado largos', () => {

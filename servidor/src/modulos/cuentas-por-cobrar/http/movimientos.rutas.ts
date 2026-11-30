@@ -7,6 +7,7 @@ import {
   esquemaConfirmarMovimiento,
   esquemaFiltroDeMovimientos,
   esquemaParamsMovimiento,
+  esquemaRechazarMovimiento,
   esquemaRegistrarMovimiento,
 } from './movimientos.esquemas-http.js';
 
@@ -48,7 +49,11 @@ function rutasDeEscritura(app: FastifyInstance, controlador: MovimientosControla
     preHandler: delModulo,
     handler: controlador.confirmar,
   });
-  zod.post(`${RUTA}/:movimientoId/rechazar`, { schema: porId, preHandler: delModulo, handler: controlador.rechazar });
+  zod.post(`${RUTA}/:movimientoId/rechazar`, {
+    schema: { ...porId, body: esquemaRechazarMovimiento },
+    preHandler: delModulo,
+    handler: controlador.rechazar,
+  });
 }
 
 /**

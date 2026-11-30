@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearImagenPng } from './soporte/imagenes.js';
 import {
   MOVIMIENTOS,
   TURNOS,
@@ -15,8 +16,21 @@ let cajaDeAna: string;
 let turnoDeAna: string;
 let turnoDeBeto: string;
 
-const enTransito = (tipo: 'deposito' | 'traslado', monto: string) =>
-  e.ana.post(MOVIMIENTOS, { turnoId: turnoDeAna, tipo, medioId: e.efectivo, monto, descripcion: 'Para el banco' });
+/** El depósito lleva la boleta del banco (R-17); el traslado no. */
+const enTransito = async (tipo: 'deposito' | 'traslado', monto: string) => {
+  const boleta =
+    tipo === 'deposito'
+      ? (await e.ana.subirImagen('POST', `${MOVIMIENTOS}/comprobantes`, await crearImagenPng(80, 60))).cuerpo.archivoId
+      : null;
+  return e.ana.post(MOVIMIENTOS, {
+    turnoId: turnoDeAna,
+    tipo,
+    medioId: e.efectivo,
+    monto,
+    descripcion: 'Para el banco',
+    fotoArchivoId: boleta,
+  });
+};
 
 /** Lo que el encargado ve esperado en el efectivo de un turno. */
 const esperado = async (turnoId: string) =>
@@ -45,6 +59,17 @@ describe('depósito en tránsito', () => {
     expect(confirmado.cuerpo).toMatchObject({ confirmacion: 'confirmado', confirmadoEn: expect.any(String) });
     const otra = await e.encargado.post(`${MOVIMIENTOS}/${deposito.cuerpo.id}/confirmar`, {});
     expect(otra.cuerpo.error.codigo).toBe('movimiento_ya_confirmado');
+  });
+
+  it('el depósito sin la boleta del banco no se registra', async () => {
+    const sinBoleta = await e.ana.post(MOVIMIENTOS, {
+      turnoId: turnoDeAna,
+      tipo: 'deposito',
+      medioId: e.efectivo,
+      monto: '9.00',
+    });
+
+    expect(sinBoleta.cuerpo.error.codigo).toBe('deposito_sin_boleta');
   });
 
   it('un depósito no se anula, y un ingreso no se confirma', async () => {

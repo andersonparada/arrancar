@@ -30,6 +30,8 @@ export interface ConceptoDeCaja {
   id: string;
   tipo: 'ingreso' | 'gasto';
   activo: boolean;
+  /** «Efectivo en tránsito» lo pone el sistema: no sirve en los movimientos que escribe una persona. */
+  esDeSistema?: boolean;
 }
 
 /** Los medios de pago y conceptos que usa la caja (de la empresa del operador). */

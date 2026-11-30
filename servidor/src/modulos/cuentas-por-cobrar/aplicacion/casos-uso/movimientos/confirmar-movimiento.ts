@@ -1,10 +1,8 @@
-import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { MovimientoSinTransito, TrasladoALaMismaCaja } from '../../../dominio/errores-de-movimientos.js';
+import { MovimientoSinTransito } from '../../../dominio/errores-de-movimientos.js';
 import { PERMISO_DE_CONFIRMAR } from '../../../dominio/reglas-de-movimientos.js';
 import type { Turno } from '../../../dominio/turno.js';
 import type { MovimientoDeCajaDto, SolicitudDeConfirmacion } from '../../dto/movimiento.dto.js';
-import { RECURSO_DE_CAJAS } from '../../ve-todas-las-cajas.js';
 import { exigirPermiso } from '../../exigir-permiso.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
 import {
@@ -13,6 +11,7 @@ import {
   ingresoPorTransito,
   type MovimientoPorResolver,
 } from './transito-de-movimientos.js';
+import { exigirTrasladoSiSeAmplio, operadorQueVeElTraslado, turnoQueRecibeElTraslado } from './receptor-de-traslado.js';
 
 export class ConfirmarMovimiento {
   constructor(private readonly dependencias: DependenciasDeMovimientos) {}
@@ -31,9 +30,11 @@ export class ConfirmarMovimiento {
     solicitud: SolicitudDeConfirmacion,
   ): Promise<MovimientoDeCajaDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
-    const quien = await this.operadorQueVeElTraslado(operador, solicitud);
+    const resolucion = { movimientoId, turnoDestinoId: solicitud.turnoDestinoId };
+    const quien = await operadorQueVeElTraslado(this.dependencias, operador, resolucion);
     return unidadDeTrabajo.ejecutar(quien, async () => {
       const por = await cargarParaResolver(this.dependencias, movimientoId);
+      exigirTrasladoSiSeAmplio(quien !== operador, por.propias);
       const destino = await this.turnoQueRecibe(operador, por, solicitud);
       await exigirOtraPersona(this.dependencias, operador, por);
       por.movimiento.confirmar(operador.usuarioId);
@@ -46,36 +47,21 @@ export class ConfirmarMovimiento {
     });
   }
 
-  /**
-   * El responsable de un turno abierto no tiene por qué ver la caja de donde sale el traslado (S-02): para aceptarlo
-   * la transacción abre el alcance de las cajas, solo en este caso de uso y solo si el turno indicado es suyo.
-   */
-  private async operadorQueVeElTraslado(operador: Operador, solicitud: SolicitudDeConfirmacion): Promise<Operador> {
-    const turnoId = solicitud.turnoDestinoId;
-    if (!turnoId) return operador;
-    const { unidadDeTrabajo, turnos } = this.dependencias;
-    const turno = await unidadDeTrabajo.ejecutar(operador, () => turnos.bloquear(turnoId, 'compartir'));
-    if (turno?.instantanea().responsableId !== operador.usuarioId) return operador;
-    return { ...operador, recursosAlcanceTotal: [...(operador.recursosAlcanceTotal ?? []), RECURSO_DE_CAJAS] };
-  }
-
   /** El turno que recibe un traslado; nulo en un depósito. Ahí también se revisa quién puede confirmar. */
   private async turnoQueRecibe(
     operador: Operador,
     por: MovimientoPorResolver,
     solicitud: SolicitudDeConfirmacion,
   ): Promise<Turno | null> {
-    const { permisosDeUsuario, turnos } = this.dependencias;
     if (por.propias.tipo !== 'traslado') {
-      await exigirPermiso(permisosDeUsuario, operador, PERMISO_DE_CONFIRMAR);
+      await exigirPermiso(this.dependencias.permisosDeUsuario, operador, PERMISO_DE_CONFIRMAR);
       if (por.propias.tipo !== 'deposito') throw new MovimientoSinTransito();
       return null;
     }
-    const destino = solicitud.turnoDestinoId ? await turnos.bloquear(solicitud.turnoDestinoId, 'compartir') : null;
-    if (!destino) throw new RecursoNoEncontrado('El turno que recibe');
-    destino.exigirAbierto();
-    if (destino.instantanea().cajaId === por.propias.cajaId) throw new TrasladoALaMismaCaja();
-    if (destino.instantanea().responsableId !== operador.usuarioId) throw new AccesoDenegado();
-    return destino;
+    return turnoQueRecibeElTraslado(this.dependencias, operador, {
+      movimientoId: por.propias.id.valor,
+      turnoDestinoId: solicitud.turnoDestinoId,
+      cajaDeOrigenId: por.propias.cajaId,
+    });
   }
 }

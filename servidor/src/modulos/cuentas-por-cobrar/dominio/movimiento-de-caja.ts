@@ -3,6 +3,7 @@ import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { ClaseDeMedio, TipoDeMovimientoDeCaja } from './esperado-del-turno.js';
 import {
   ConceptoNoCorresponde,
+  DepositoSinBoleta,
   MedioNoPermitidoEnCaja,
   MovimientoInvalido,
   MovimientoNoSeAnula,
@@ -85,6 +86,7 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
   /**
    * @throws MovimientoInvalido, ConceptoNoCorresponde si el monto, el concepto o los textos no cumplen.
    * @throws MedioNoPermitidoEnCaja si el medio no es de los que admite el tipo.
+   * @throws DepositoSinBoleta si el depósito no trae la foto de la boleta.
    * @throws MovimientoSinComprobante si el gasto o la compra pasan el tope sin la foto del comprobante.
    */
   static registrar(datos: DatosParaRegistrarMovimiento): MovimientoDeCaja {
@@ -94,6 +96,7 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     if (superaElTope(datos.tipo, datos.montoEnCentavos, datos.topeDeGastoEnCentavos) && !datos.fotoArchivoId) {
       throw new MovimientoSinComprobante();
     }
+    if (datos.tipo === 'deposito' && !datos.fotoArchivoId) throw new DepositoSinBoleta();
     const { claseDelMedio: _clase, tipoDelConcepto: _tipo, topeDeGastoEnCentavos: _tope, ...resto } = datos;
     return new MovimientoDeCaja({
       ...resto,

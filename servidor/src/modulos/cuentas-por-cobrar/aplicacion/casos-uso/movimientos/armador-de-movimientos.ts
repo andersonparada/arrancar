@@ -98,7 +98,9 @@ export class ArmadorDeMovimientos {
   private async tipoDelConcepto(conceptoId: string | null): Promise<'ingreso' | 'gasto' | null> {
     if (!conceptoId) return null;
     const concepto = await this.dependencias.catalogo.concepto(conceptoId);
-    if (!concepto?.activo) throw new MovimientoInvalido('El concepto no existe o está inactivo.', 'conceptoId');
+    if (!concepto?.activo || concepto.esDeSistema) {
+      throw new MovimientoInvalido('El concepto no existe o está inactivo.', 'conceptoId');
+    }
     return concepto.tipo;
   }
 

@@ -18,6 +18,15 @@ export class MovimientoSinComprobante extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Sin Bancos, quien confirma un depósito ve la boleta del banco: sin ella el faltante se taparía con un depósito inventado (§5.5). */
+export class DepositoSinBoleta extends ReglaDeNegocioInfringida {
+  readonly codigo = 'deposito_sin_boleta';
+
+  constructor() {
+    super('El depósito exige la foto de la boleta del banco.');
+  }
+}
+
 /** El efectivo no se mueve con cualquier medio: la caja cuenta efectivo y cheques. */
 export class MedioNoPermitidoEnCaja extends ReglaDeNegocioInfringida {
   readonly codigo = 'medio_no_permitido_en_caja';
