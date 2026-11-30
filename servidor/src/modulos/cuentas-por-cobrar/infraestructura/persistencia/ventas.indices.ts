@@ -5,6 +5,7 @@ import type { ColumnasDeVenta as T } from './ventas.restricciones.js';
 export const unicos = (t: T) => [
   unique('ventas_id_empresa_unico').on(t.id, t.empresaId),
   unique('ventas_id_caja_empresa_unico').on(t.id, t.cajaId, t.empresaId),
+  unique('ventas_id_empresa_cliente_unico').on(t.id, t.empresaId, t.clienteId),
   unique('ventas_idempotencia_unica').on(t.empresaId, t.cajaId, t.vendidaPor, t.claveDeIdempotencia),
   uniqueIndex('ventas_numero_con_numeracion_unico')
     .on(t.empresaId, t.numeracionId, t.anioDeNumero, t.numero)

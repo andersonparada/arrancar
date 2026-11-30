@@ -94,6 +94,7 @@ export const pagosDeVenta = esquemaCuentasPorCobrar.table(
   (t) => [
     ...llaves(t),
     unique('pagos_de_venta_id_empresa_unico').on(t.id, t.empresaId),
+    unique('pagos_de_venta_id_caja_empresa_unico').on(t.id, t.cajaId, t.empresaId),
     index('pagos_de_venta_venta_idx').on(t.ventaId),
     index('pagos_de_venta_turno_medio_idx')
       .on(t.turnoId, t.medioId)

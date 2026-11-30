@@ -81,6 +81,7 @@ const llavesAOtrosModulos = (t: T) => [
 
 const indicesYUnicos = (t: T) => [
   unique('movimientos_de_caja_id_empresa_unico').on(t.id, t.empresaId),
+  unique('movimientos_de_caja_id_caja_empresa_tipo_unico').on(t.id, t.cajaId, t.empresaId, t.tipo),
   unique('movimientos_de_caja_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
   uniqueIndex('movimientos_de_caja_idempotencia_unica')
     .on(t.empresaId, t.claveDeIdempotencia)

@@ -5485,3 +5485,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y de las certificaciones (SQLSTATE `AR002` = 409 `certificacion_fel_inmutable`) y la auditoría permanente. RLS por caja con
   `politicaPorAlcanceOSi` (core): en la directa cada vendedor ve solo lo suyo. Todas las tablas clasificadas en
   `RESTRICCIONES_DE_PRIVILEGIOS` (`cajas` en `null`: la protegen disparadores). Pruebas de checks, RLS, disparadores y alta.
+- **2026-11-29 — VYC-E2 (Ventas y cobros, servidor): las tablas de la cartera.** Migración `0003_vyc_e2_cartera` (la numeración
+  del diseño corrió un lugar: la `0002` ya era de E1): `documentos` (origen `libro_de_ventas`, `saldo_inicial`,
+  `venta_de_control` y `sin_auxiliar`; estado `sustituido`; contraseña del cliente), `cobros` (formas `caja`, `directo`, `tarjeta`;
+  recibo numerado con `documento_de_recibo` generado y llave a la numeración; llaves a la caja en una sola dirección con el tipo
+  del movimiento; rechazo sin movimiento si nunca lo tuvo; anticipos con fecha pactada y DTE por autorización, serie y número),
+  `aplicaciones_de_cobros` (con `trasladada_de_id` y `cruce_id`), `aplicaciones_de_abonos`, `retenciones_aplicadas`,
+  `retenciones_de_venta` (RLS por caja, con la directa por `creado_por`), `cruces_de_saldo`, `devoluciones` y
+  `devoluciones_de_saldo`, `ajustes_de_saldo`, `castigos` y `recuperaciones`, `condiciones_de_cliente` (por cuenta: trabajador y
+  autorización) y `condiciones_de_credito` (por empresa, VU-P9 = a). Las llaves entre ventas y cartera quedan puestas
+  (`ventas.cargo_id`, `documentos.venta_id`, con sus únicos nuevos). Migración `0004` (`--custom`): auditoría permanente
+  (`cobros`, `castigos`, `documentos`, `devoluciones`, `ajustes`, `cruces`) y las dos funciones `security definer`
+  `numeracion_en_uso` y `continuidad_de_numeracion` (SEG-NC4 a). Los permisos y la configuración de la cartera quedan
+  declarados en `modulo.ts`. Todas las tablas nuevas están en `RESTRICCIONES_DE_PRIVILEGIOS`. **Pendientes:** los montos en
+  quetzales de Multimoneda y sus llaves con moneda (hoy `moneda` y `tipo_de_cambio` con el check `solo quetzales`), y las
+  llaves de `retenciones_aplicadas` y `retenciones_de_venta` hacia `libro_de_ventas.retenciones_recibidas`, que llegan con LV-3.

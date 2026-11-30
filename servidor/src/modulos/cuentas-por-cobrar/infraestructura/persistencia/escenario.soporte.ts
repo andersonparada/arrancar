@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import pg, { DatabaseError } from 'pg';
 import { configuracion } from '../../../../configuracion.js';
-import { bd } from '../../../core/base-datos/conexion.js';
+import { bd, type Transaccion } from '../../../core/base-datos/conexion.js';
 import { migrarModulos } from '../../../core/base-datos/migrador.js';
 import { bdPropietario } from '../../../core/base-datos/sembrado-de-prueba.soporte.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
@@ -9,6 +9,8 @@ import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transac
 import { cuentas } from '../../../core/cuentas/infraestructura/persistencia/cuentas.tablas.js';
 import { empresas, empresaUsuarios } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
+import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { definicionesModulos } from '../../../indice.js';
 import { accesosACajas } from './accesos-a-cajas.tablas.js';
 import { cajas } from './cajas.tablas.js';
@@ -33,6 +35,8 @@ export interface Escenario {
   formaId: string;
   numeracionId: string;
   medioId: string;
+  clienteId: string;
+  otroClienteId: string;
 }
 
 /** El error de PostgreSQL de la causa: Drizzle envuelve el original en sus propias excepciones. */
@@ -151,7 +155,25 @@ async function sembrarCatalogos(escenario: Escenario): Promise<void> {
       .values({ empresaId: escenario.empresaId, nombre: 'Efectivo', claveDeSistema: 'efectivo', esEfectivo: true })
       .returning();
     escenario.medioId = medio!.id;
+    [escenario.clienteId, escenario.otroClienteId] = [
+      await crearCliente(tx, escenario),
+      await crearCliente(tx, escenario),
+    ];
   });
+}
+
+async function crearCliente(tx: Transaccion, escenario: Escenario): Promise<string> {
+  const { cuentaId } = escenario;
+  const nombre = `Cliente ${randomUUID().slice(0, 8)}`;
+  const [tercero] = await tx
+    .insert(terceros)
+    .values({ cuentaId, tipo: 'juridica', razonSocial: nombre, nombreMostrar: nombre })
+    .returning();
+  const [cliente] = await tx
+    .insert(clientes)
+    .values({ cuentaId, terceroId: tercero!.id, clase: 'directo' })
+    .returning();
+  return cliente!.id;
 }
 
 /**

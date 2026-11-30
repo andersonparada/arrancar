@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { CONFIGURACION_DE_CARTERA } from './configuracion-de-cartera.js';
 
 const dinero = z.number().nonnegative().multipleOf(0.01);
 const porcentaje = z.number().min(0).max(100);
@@ -108,4 +109,5 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
 export const configuracionDeCuentasPorCobrar: readonly DefinicionConfiguracion[] = [
   ...CONTROLES_DE_EMPRESA,
   ...TOPES_DE_INSTALACION,
+  ...CONFIGURACION_DE_CARTERA,
 ];

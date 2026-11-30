@@ -1,6 +1,7 @@
-import { foreignKey } from 'drizzle-orm/pg-core';
+import { foreignKey, type ForeignKeyBuilder } from 'drizzle-orm/pg-core';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { documentos as documentosDeInventario } from '../../../inventarios/infraestructura/persistencia/documentos.tablas.js';
+import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
 import { cajas } from './cajas.tablas.js';
@@ -44,6 +45,14 @@ export const llavesDeCliente = (t: T) => [
     name: 'ventas_cliente_fk',
     columns: [t.clienteId, t.cuentaId],
     foreignColumns: [clientes.id, clientes.cuentaId],
+  }),
+];
+
+export const llavesDeCartera = (t: T): ForeignKeyBuilder[] => [
+  foreignKey({
+    name: 'ventas_cargo_fk',
+    columns: [t.cargoId, t.empresaId, t.clienteId],
+    foreignColumns: [documentosDeCartera.id, documentosDeCartera.empresaId, documentosDeCartera.clienteId],
   }),
 ];
 

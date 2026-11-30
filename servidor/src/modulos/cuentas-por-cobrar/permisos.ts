@@ -1,4 +1,5 @@
 import type { DefinicionPermiso } from '../core/modulos-sistema/definicion-modulo.js';
+import { PERMISOS_DE_CARTERA } from './permisos-de-cartera.js';
 
 const P = 'cuentas-por-cobrar';
 
@@ -117,7 +118,7 @@ const PERMISOS_DE_CONSULTA: DefinicionPermiso[] = [
   { clave: `${P}.reportes-de-ventas.exportar`, descripcion: 'Exportar los reportes de ventas y caja' },
 ];
 
-/** Permisos de Ventas y cobros que corresponden a las tablas del primer bloque (los de la cartera llegan con ella). */
+/** Permisos de Ventas y cobros: ventas y caja (VYC-E1) y cartera (VYC-E2). */
 export const PERMISOS_DE_CUENTAS_POR_COBRAR: DefinicionPermiso[] = [
   ...PERMISOS_DE_VENTA,
   ...PERMISOS_DE_CAJA,
@@ -125,4 +126,5 @@ export const PERMISOS_DE_CUENTAS_POR_COBRAR: DefinicionPermiso[] = [
   ...permisosDeCatalogo('conceptos-de-caja', 'conceptos de caja'),
   ...PERMISOS_DE_CONFIGURACION,
   ...PERMISOS_DE_CONSULTA,
+  ...PERMISOS_DE_CARTERA,
 ];

@@ -48,6 +48,7 @@ export type ColumnasDeVenta = Cols<
   | 'entregadaEn'
   | 'cuentaId'
   | 'clienteId'
+  | 'cargoId'
   | 'nombreDelCliente'
   | 'nitReceptor'
   | 'condicion'
@@ -103,6 +104,7 @@ export const restriccionesDeImportes = (t: T) => [
 
 /** Cliente y régimen copiados, y la foto fiscal acotada (§3.6). */
 export const restriccionesDeCliente = (t: T) => [
+  check('ventas_cargo_con_cliente', sql`${t.cargoId} is null or ${t.clienteId} is not null`),
   largo('ventas_nombre_del_cliente_largo', t.nombreDelCliente, 200),
   check('ventas_nit_solo_en_formal', sql`${t.clase} = 'formal' or ${t.nitReceptor} is null`),
   largoOpcional('ventas_nit_receptor_largo', t.nitReceptor, 20),

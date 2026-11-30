@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { check, text, timestamp, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { char, check, numeric, text, timestamp, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { usuarioDeLaTransaccion } from '../../../core/base-datos/columnas.js';
+import { monedas } from '../../../core/monedas/infraestructura/persistencia/monedas.tablas.js';
 
 /** Las columnas de una tabla que una función de restricciones necesita, por su nombre en TypeScript. */
 export type Cols<N extends string> = Record<N, AnyPgColumn>;
@@ -18,14 +19,15 @@ export const columnasDeAnulacion = () => ({
   motivoDeAnulacion: text(),
 });
 
-/** `(estado = 'anulada') = (los tres no nulos)` y el largo del motivo (1 a 300). */
+/** `(estado = <anulada>) = (los tres no nulos)` y el largo del motivo (1 a 300). Por omisión el estado es `anulada`. */
 export const restriccionesDeAnulacion = (
   prefijo: string,
   t: Cols<'estado' | 'anuladoEn' | 'anuladoPor' | 'motivoDeAnulacion'>,
+  valorAnulado = 'anulada',
 ) => [
   check(
     `${prefijo}_anulacion_completa`,
-    sql`(${t.estado} = 'anulada') = (num_nonnulls(${t.anuladoEn}, ${t.anuladoPor}, ${t.motivoDeAnulacion}) = 3)`,
+    sql`(${t.estado} = ${sql.raw(`'${valorAnulado.replace(/[^a-z_]/g, '')}'`)}) = (num_nonnulls(${t.anuladoEn}, ${t.anuladoPor}, ${t.motivoDeAnulacion}) = 3)`,
   ),
   check(
     `${prefijo}_motivo_de_anulacion_largo`,
@@ -40,3 +42,16 @@ export const largo = (nombre: string, columna: AnyPgColumn, maximo: number) =>
 /** Largo de un texto opcional. */
 export const largoOpcional = (nombre: string, columna: AnyPgColumn, maximo: number) =>
   check(nombre, sql`${columna} is null or char_length(btrim(${columna})) between 1 and ${sql.raw(String(maximo))}`);
+
+/** Moneda y tipo de cambio de un registro de cartera, desde el primer día (§6.12 de cartera; el dominio solo admite GTQ). */
+export const columnasDeMoneda = () => ({
+  moneda: char({ length: 3 })
+    .notNull()
+    .default('GTQ')
+    .references(() => monedas.codigo),
+  tipoDeCambio: numeric({ precision: 16, scale: 8 }).notNull().default('1'),
+});
+
+/** Solo quetzales por ahora (`solo_quetzales_por_ahora`): hasta que Multimoneda llegue a la cartera. */
+export const soloQuetzales = (nombre: string, t: Cols<'moneda' | 'tipoDeCambio'>) =>
+  check(nombre, sql`${t.moneda} = 'GTQ' and ${t.tipoDeCambio} = 1`);

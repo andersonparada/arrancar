@@ -16,7 +16,13 @@ import type { ClaseDeCaja } from './cajas.tablas.js';
 import { columnasDeAnulacion, usuarioActual } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import { unicos, indices } from './ventas.indices.js';
-import { llavesDeAnulacionEInventario, llavesDeCaja, llavesDeCertificacion, llavesDeCliente } from './ventas.llaves.js';
+import {
+  llavesDeAnulacionEInventario,
+  llavesDeCaja,
+  llavesDeCartera,
+  llavesDeCertificacion,
+  llavesDeCliente,
+} from './ventas.llaves.js';
 import {
   restriccionesDeAnulacionDeVenta,
   restriccionesDeCaja,
@@ -108,6 +114,7 @@ export const ventas = esquemaCuentasPorCobrar.table(
   (t) => [
     ...llavesDeCaja(t),
     ...llavesDeCliente(t),
+    ...llavesDeCartera(t),
     ...llavesDeCertificacion(t),
     ...llavesDeAnulacionEInventario(t),
     ...unicos(t),
