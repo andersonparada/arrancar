@@ -23,6 +23,13 @@ async function saldosDe(condicion: SQL | undefined): Promise<Map<string, number>
   return new Map(filas.map((fila) => [fila.cuentaId, aCentavos(fila.saldo)]));
 }
 
+/**
+ * Una apertura del 1 de enero trae resultados de ejercicios anteriores; una apertura posterior trae los del ejercicio en
+ * curso (NIIF Pymes 6.3 c). Solo esta última cuenta como movimiento del ejercicio.
+ */
+const aperturaDentroDelEjercicio = () =>
+  sql`(${partidas.tipo} <> 'apertura' or to_char(${partidas.fecha}, 'MM-DD') <> '01-01')`;
+
 /** Las tablas tienen seguridad por empresa (RLS): solo se cuenta lo de la empresa activa. */
 export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
   async cuentas(): Promise<CuentaDeEstado[]> {
@@ -63,9 +70,15 @@ export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
       and(
         contabilizadasHasta(rango.hasta),
         sql`${partidas.fecha} >= ${rango.desde}::date`,
-        opciones.incluirApertura ? undefined : ne(partidas.tipo, 'apertura'),
+        opciones.incluirApertura ? aperturaDentroDelEjercicio() : ne(partidas.tipo, 'apertura'),
         opciones.incluirCierre ? undefined : ne(partidas.tipo, 'cierre'),
       ),
+    );
+  }
+
+  saldosDeLaAperturaDelDia(fecha: string): Promise<Map<string, number>> {
+    return saldosDe(
+      and(eq(partidas.estado, 'contabilizada'), eq(partidas.tipo, 'apertura'), sql`${partidas.fecha} = ${fecha}::date`),
     );
   }
 

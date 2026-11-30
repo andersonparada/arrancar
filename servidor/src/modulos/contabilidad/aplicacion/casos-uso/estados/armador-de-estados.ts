@@ -59,12 +59,21 @@ export class ArmadorDeEstados {
   async balanceAlInicio(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<BalanceGeneral> {
     const saldos = await this.consultas.saldosAlInicio(rango);
     const corte = diaAnterior(rango.desde);
-    const resultados = await this.resultadosSinCerrar({
-      cuentas,
-      saldos: await this.consultas.saldosAFecha(corte),
-      corte,
-    });
+    const resultados = await this.resultadosSinCerrar({ cuentas, saldos: await this.saldosParaElInicio(rango), corte });
     return armarBalanceGeneral({ saldos: saldosPorRubro(cuentas, saldos), resultados });
+  }
+
+  /**
+   * Lo contabilizado hasta el día anterior a `desde` más, si `desde` es el 1 de enero, la apertura de ese día, cuyos
+   * resultados son de ejercicios anteriores.
+   */
+  private async saldosParaElInicio(rango: RangoDeFechas): Promise<ReadonlyMap<string, number>> {
+    const previos = await this.consultas.saldosAFecha(diaAnterior(rango.desde));
+    if (!rango.desde.endsWith('-01-01')) return previos;
+    const apertura = await this.consultas.saldosDeLaAperturaDelDia(rango.desde);
+    const total = new Map(previos);
+    for (const [id, valor] of apertura) total.set(id, (total.get(id) ?? 0) + valor);
+    return total;
   }
 
   async resultadosDelRango(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<EstadoDeResultados> {

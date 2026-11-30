@@ -49,6 +49,12 @@ export class ConsultasDeEstadosFijas implements ConsultasDeEstados {
     return this.movimientosPorRango.get(llave) ?? new Map<string, number>();
   }
 
+  readonly aperturaPorDia = new Map<string, Map<string, number>>();
+
+  async saldosDeLaAperturaDelDia(fecha: string) {
+    return this.aperturaPorDia.get(fecha) ?? new Map<string, number>();
+  }
+
   async saldosDeLaApertura() {
     return this.apertura;
   }

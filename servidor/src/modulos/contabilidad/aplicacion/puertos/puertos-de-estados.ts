@@ -22,4 +22,6 @@ export interface ConsultasDeEstados {
   ): Promise<Map<string, number>>;
   /** Debe − Haber de las partidas de apertura contabilizadas (el inventario inicial), por cuenta. */
   saldosDeLaApertura(): Promise<Map<string, number>>;
+  /** Lo mismo, solo de las aperturas fechadas en ese día. */
+  saldosDeLaAperturaDelDia(fecha: string): Promise<Map<string, number>>;
 }

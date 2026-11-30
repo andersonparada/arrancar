@@ -20,8 +20,11 @@ export class CambiarMarco {
   ejecutar(operador: Operador, ejercicio: number, solicitud: SolicitudDeMarco): Promise<MarcoDto> {
     const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const nuevo = { desdeEjercicio: ejercicio, ...marcoValido(ejercicio, solicitud) };
       await repositorio.bloquearContabilizacion();
+      const nuevo = {
+        desdeEjercicio: ejercicio,
+        ...marcoValido(ejercicio, await this.completarEdicion(ejercicio, solicitud)),
+      };
       await this.rechazarVolverALa2015(nuevo);
       const anterior = await repositorio.obtener(ejercicio);
       if (anterior && anterior.marco === nuevo.marco && anterior.edicion === nuevo.edicion) return marcoADto(anterior);
@@ -36,6 +39,16 @@ export class CambiarMarco {
         });
       return marcoADto(nuevo);
     });
+  }
+
+  /** Sin edición en la solicitud, se conserva la 2025 si ya se adoptó antes (no se pide volver a la 2015). */
+  private async completarEdicion(ejercicio: number, solicitud: SolicitudDeMarco): Promise<SolicitudDeMarco> {
+    if (solicitud.marco !== 'niif_pymes' || solicitud.edicion) return solicitud;
+    const filas = await this.dependencias.repositorio.listar();
+    const adoptada = filas.some(
+      (f) => f.desdeEjercicio <= ejercicio && f.marco === 'niif_pymes' && f.edicion === '2025',
+    );
+    return adoptada ? { ...solicitud, edicion: '2025' } : solicitud;
   }
 
   private async rechazarVolverALa2015(nuevo: MarcoDesde): Promise<void> {
