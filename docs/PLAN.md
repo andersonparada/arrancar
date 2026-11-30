@@ -5410,3 +5410,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nota cuyo concepto pide datos de intereses no puede aprobarse (la solicitud no los guarda).
   Correcciones de revisión: el siguiente cheque de la chequera se bloquea (`for update skip locked`) y `buscar` del cheque
   también, así dos aprobaciones a la vez no emiten el mismo cheque; lo anulado o revertido ya no cuenta como «sin referencia».
+- **2026-11-24**: AB-5 (Bancos, aprobaciones, paso 5, cliente). Bandeja `/bancos/solicitudes` (Operación, `bancos.solicitudes.ver`)
+  con pestañas Pendientes (las que el usuario puede aprobar, primero), Mías, Aprobadas sin referencia y Todas, paginada de a
+  50, con los avisos del servidor (referencias vencidas y A-9) arriba y la ayuda «no sustituye las firmas registradas en el
+  banco»; tarjeta con tipo, monto, cuenta, quién la pidió, acumulado y «Pendiente 1 de 2»; acciones Aprobar (confirma con el
+  resumen de lo que pasará: si es la última aprobación, se registra el pago), Rechazar y Cancelar (piden motivo), Registrar o
+  Corregir referencia del banco, y «Ver historia» (ventana con quién aprobó y cuándo). Cada botón sale solo si el servidor lo
+  permite en el DTO. Flujo del 409 `requiere_aprobacion` en las ventanas de cheque, nota y transferencia: la ventana no se
+  cierra ni muestra error; explica cuántas personas aprueban y cuánto suma, y el botón pasa a «Enviar como solicitud»
+  (mismos datos, `POST /bancos/solicitudes`); cualquier cambio en la ventana vuelve a la validación normal. Lógica pura con
+  pruebas (`edicion-de-solicitud`, `pestanas-de-solicitudes`, `detalles-de-solicitud`). Pendientes: una nota con intereses o
+  marcada para Cuentas por pagar no puede enviarse como solicitud (la solicitud no guarda esos datos; la ventana lo dice); el
+  aviso en Inicio de referencias sin confirmar y el reporte «Solicitudes de pago» (servidor listo) no tienen pantalla todavía.

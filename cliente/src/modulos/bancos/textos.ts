@@ -1,5 +1,7 @@
 /** Nombres de las ventanas y del menú del módulo Bancos. */
 
+import { TEXTOS_DE_APROBACIONES } from './textos-de-aprobaciones';
+
 export const NOMBRE_BANCOS = 'Bancos';
 
 export const VENTANAS_BANCOS = {
@@ -20,6 +22,10 @@ export const VENTANAS_BANCOS = {
     descripcion: 'Notas de crédito y de débito de la empresa.',
     nuevo: 'Nueva nota',
     editar: 'Editar nota',
+  },
+  solicitudes: {
+    titulo: 'Solicitudes',
+    descripcion: TEXTOS_DE_APROBACIONES.descripcion,
   },
   transferencias: {
     titulo: 'Transferencias',

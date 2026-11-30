@@ -3,6 +3,8 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiNotas } from '../../servicios/notas.api';
 import type { Movimiento } from '../../servicios/movimientos.api';
+import { solicitudDeNotaPosible } from '../solicitudes/edicion-de-solicitud';
+import { usarAprobacionRequerida } from '../solicitudes/usar-aprobacion-requerida';
 import { datosDeNota, edicionDe, type EdicionDeNota } from './edicion-de-nota';
 import { usarConceptosDeNota } from './usar-conceptos-de-nota';
 
@@ -14,15 +16,22 @@ function usarGuardadoDeNota(edicion: Ref<EdicionDeNota>, alGuardar: () => Promis
   const avisos = usarAvisos();
   const { enviando, errores, enviar } = usarFormulario();
 
+  const { requerida, registrar, solicitar } = usarAprobacionRequerida({
+    edicion,
+    enviar,
+    datos: () => solicitudDeNotaPosible(edicion.value),
+    alTerminar: alGuardar,
+  });
+
   async function guardar(): Promise<void> {
     const esNueva = edicion.value.id === null;
-    if (!(await enviar(() => guardarNota(edicion.value)))) return;
+    if (!(await registrar(() => guardarNota(edicion.value)))) return;
     avisos.exito(esNueva ? 'Nota registrada.' : 'Nota actualizada.');
     edicion.value.abierta = false;
     await alGuardar();
   }
 
-  return { enviando, errores, guardar };
+  return { enviando, errores, guardar, requerida, solicitar };
 }
 
 /**

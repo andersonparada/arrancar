@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AvisoDeAprobacion from '../solicitudes/AvisoDeAprobacion.vue';
+import type { DetallesDeAprobacion } from '../../composables/solicitudes/edicion-de-solicitud';
 import { computed } from 'vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -8,6 +10,8 @@ import type { SugerenciaDeMovimiento } from '../../servicios/sugerencias.api';
 import CamposDeNota from './CamposDeNota.vue';
 
 defineProps<{
+  /** Lo que respondió el servidor si el pago necesita aprobación; `null` si no. */
+  aprobacion: DetallesDeAprobacion | null;
   errores: Record<string, string>;
   enviando: boolean;
   referencias: Record<'cuentaBancariaId', OpcionDeRegistro[]>;
@@ -15,7 +19,7 @@ defineProps<{
   pideIntereses: boolean;
   sugerencia: SugerenciaDeMovimiento | null;
 }>();
-const emit = defineEmits<{ cerrar: []; guardar: [] }>();
+const emit = defineEmits<{ cerrar: []; guardar: []; solicitar: [] }>();
 const edicion = defineModel<EdicionDeNota>({ required: true });
 
 /** "Corregir nota", o "Nueva nota de crédito/débito" según el tipo elegido en el encabezado. */
@@ -26,7 +30,7 @@ const titulo = computed(() =>
 
 <template>
   <VentanaModal :abierta="edicion.abierta" :titulo="titulo" @cerrar="emit('cerrar')">
-    <form id="form-nota" @submit.prevent="emit('guardar')">
+    <form id="form-nota" @submit.prevent="aprobacion ? emit('solicitar') : emit('guardar')">
       <CamposDeNota
         v-model="edicion"
         :errores="errores"
@@ -35,10 +39,13 @@ const titulo = computed(() =>
         :pide-intereses="pideIntereses"
         :sugerencia="sugerencia"
       />
+      <AvisoDeAprobacion v-if="aprobacion" :detalles="aprobacion" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="form-nota" :cargando="enviando">Guardar</BotonBase>
+      <BotonBase tipo="submit" form="form-nota" :cargando="enviando">
+        {{ aprobacion ? 'Enviar como solicitud' : 'Guardar' }}
+      </BotonBase>
     </template>
   </VentanaModal>
 </template>

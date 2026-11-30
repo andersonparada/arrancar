@@ -9,6 +9,8 @@ import { liberarReservados, opcionesDeConceptoDeCheque } from '../conceptos/opci
 import { usarCatalogoDeConceptos } from '../conceptos/usar-catalogo-de-conceptos';
 import { mensajesDeAvisos } from '../movimientos/avisos-de-bancos';
 import { enlaceParaImprimir } from '../impresion-de-cheques/enlace-de-impresion';
+import { solicitudDeChequeElegido } from '../solicitudes/edicion-de-solicitud';
+import { usarAprobacionRequerida } from '../solicitudes/usar-aprobacion-requerida';
 import { datosDeEmisionDeCheque, edicionDeCheque, type EdicionDeCheque } from './edicion-de-cheque';
 import { usarSeleccionDeCheque } from './usar-seleccion-de-cheque';
 
@@ -32,16 +34,23 @@ function usarConceptosDeCheque(edicion: Ref<EdicionDeCheque>) {
 }
 
 /** Enviar la emisión: avisar, cerrar la ventana y recargar; los errores se reparten por campo. */
-function usarEmision(edicion: Ref<EdicionDeCheque>, alGuardar: () => Promise<void>) {
+function usarEmision(edicion: Ref<EdicionDeCheque>, chequeraDe: Map<string, string>, alGuardar: () => Promise<void>) {
   const avisos = usarAvisos();
   const sesion = usarSesion();
   const { enviando, errores, enviar } = usarFormulario();
+
+  const { requerida, registrar, solicitar } = usarAprobacionRequerida({
+    edicion,
+    enviar,
+    datos: () => solicitudDeChequeElegido(edicion.value, chequeraDe),
+    alTerminar: alGuardar,
+  });
 
   async function guardar(): Promise<void> {
     const { chequeId } = edicion.value;
     if (!chequeId) return;
     let respuesta: Awaited<ReturnType<typeof apiCheques.emitir>> | null = null;
-    const emitido = await enviar(async () => {
+    const emitido = await registrar(async () => {
       respuesta = await apiCheques.emitir(chequeId, datosDeEmisionDeCheque(edicion.value));
     });
     if (!emitido) return;
@@ -51,16 +60,16 @@ function usarEmision(edicion: Ref<EdicionDeCheque>, alGuardar: () => Promise<voi
     await alGuardar();
   }
 
-  return { enviando, errores, guardar };
+  return { enviando, errores, guardar, requerida, solicitar };
 }
 
 /** La ventana de emitir un cheque desde Cheques: elegir cuenta, número y concepto, y guardarlo. */
 export function usarFormularioDeCheque(alGuardar: () => Promise<void>) {
   const edicion = ref<EdicionDeCheque>({ ...edicionDeCheque(), abierta: false });
   const cuentaElegida = computed(() => edicion.value.cuentaBancariaId);
-  const { opciones: opcionesDeCheque, sugerido } = usarSeleccionDeCheque(cuentaElegida);
+  const { opciones: opcionesDeCheque, sugerido, chequeraDe } = usarSeleccionDeCheque(cuentaElegida);
   const { opcionesDeConceptos, sugerencia } = usarConceptosDeCheque(edicion);
-  const emision = usarEmision(edicion, alGuardar);
+  const emision = usarEmision(edicion, chequeraDe, alGuardar);
 
   watch(sugerido, (chequeId) => (edicion.value.chequeId = chequeId));
 
