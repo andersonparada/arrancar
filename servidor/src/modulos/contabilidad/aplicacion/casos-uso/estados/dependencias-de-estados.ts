@@ -35,7 +35,7 @@ export async function encabezadoDeEstado(
   return {
     ejercicio,
     ...vigente,
-    rotulo: rotuloDelMarco(vigente),
+    rotulo: rotuloDelMarco(vigente, ejercicio),
     firmantes: {
       representante: firmantes?.firmaRepresentante ?? null,
       contador: firmantes?.firmaContador ?? null,
