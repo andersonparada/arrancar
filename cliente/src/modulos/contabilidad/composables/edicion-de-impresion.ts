@@ -64,10 +64,10 @@ export function descripcionDelRango(formulario: FormularioDeImpresion): string {
   return `${meses} de ${formulario.ejercicio}`;
 }
 
-/** Los ejercicios que existen, del más reciente al más antiguo; sin períodos, solo el actual. */
+/** Los ejercicios que existen, del más reciente al más antiguo; sin períodos, el actual y el anterior. */
 export function ejerciciosDisponibles(periodos: readonly Periodo[], actual: number): number[] {
   const todos = new Set(periodos.map((periodo) => periodo.ejercicio));
-  if (todos.size === 0) todos.add(actual);
+  if (todos.size === 0) [actual, actual - 1].forEach((a) => todos.add(a));
   return [...todos].sort((a, b) => b - a);
 }
 
@@ -135,7 +135,10 @@ export function formularioDeHabilitacion(folios: FoliosDelLibro): FormularioDeHa
 
 /** Falta algún dato de la habilitación (no se juzga si el rango es válido: eso lo dice el servidor). */
 export const habilitacionIncompleta = (f: FormularioDeHabilitacion): boolean =>
-  !f.resolucion.trim() || !f.folioDesde.trim() || !f.folioHasta.trim();
+  !texto(f.resolucion) || !texto(f.folioDesde) || !texto(f.folioHasta);
+
+/** Un campo `type=number` entrega número y no texto: se normaliza a texto recortado. */
+const texto = (valor: unknown): string => String(valor ?? '').trim();
 
 /** Lo que se manda al servidor; el último folio solo si el operador lo cambió. */
 export function datosDeHabilitacion(f: FormularioDeHabilitacion, folios: FoliosDelLibro) {
@@ -144,12 +147,12 @@ export function datosDeHabilitacion(f: FormularioDeHabilitacion, folios: FoliosD
     ultimoFolio?: number;
   } = {
     habilitacion: {
-      resolucion: f.resolucion.trim(),
+      resolucion: texto(f.resolucion),
       folioDesde: Number(f.folioDesde),
       folioHasta: Number(f.folioHasta),
     },
   };
-  const ultimo = f.ultimoFolio.trim();
+  const ultimo = texto(f.ultimoFolio);
   if (ultimo !== '' && Number(ultimo) !== folios.ultimoFolio) datos.ultimoFolio = Number(ultimo);
   return datos;
 }

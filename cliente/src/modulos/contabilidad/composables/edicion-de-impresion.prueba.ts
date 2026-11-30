@@ -10,6 +10,7 @@ import {
   ejerciciosDisponibles,
   formularioDeHabilitacion,
   formularioDeImpresionInicial,
+  type FormularioDeHabilitacion,
   habilitacionIncompleta,
   opcionesDeLibros,
   opcionesDeMeses,
@@ -82,8 +83,8 @@ describe('ejercicios y meses', () => {
     expect(ejerciciosDisponibles(lista, 2026)).toEqual([2026, 2025, 2024]);
   });
 
-  it('sin períodos ofrece el ejercicio actual', () => {
-    expect(ejerciciosDisponibles([], 2026)).toEqual([2026]);
+  it('sin períodos ofrece el ejercicio actual y el anterior', () => {
+    expect(ejerciciosDisponibles([], 2026)).toEqual([2026, 2025]);
   });
 
   it('abre con el actual y, si no existe, con el más reciente', () => {
@@ -166,5 +167,22 @@ describe('ejercicioVigente', () => {
   });
   it('vuelve al inicial si el elegido ya no existe', () => {
     expect(ejercicioVigente([2026, 2025], 2020, 2026)).toBe(2026);
+  });
+});
+
+describe('habilitación con campos numéricos', () => {
+  const numerico = {
+    resolucion: ' R-1 ',
+    folioDesde: 1,
+    folioHasta: 200,
+    ultimoFolio: 15,
+  } as unknown as FormularioDeHabilitacion;
+
+  it('acepta números que entrega un campo type=number', () => {
+    expect(habilitacionIncompleta(numerico)).toBe(false);
+    expect(datosDeHabilitacion(numerico, folios)).toEqual({
+      habilitacion: { resolucion: 'R-1', folioDesde: 1, folioHasta: 200 },
+      ultimoFolio: 15,
+    });
   });
 });
