@@ -63,6 +63,12 @@ describe('pagar una tarjeta de crédito (monetaria → tarjeta)', () => {
 
     await expect(pago).rejects.toThrow(ConceptoDeSistemaNoSeElige);
   });
+
+  it('no acepta «Adelantos de efectivo» al pagar una tarjeta', async () => {
+    const pago = casos.registrar.ejecutar(operador, solicitud({ conceptoId: ADELANTO }));
+
+    await expect(pago).rejects.toThrow(ConceptoDeSistemaNoSeElige);
+  });
 });
 
 describe('un adelanto de efectivo (tarjeta → monetaria)', () => {
@@ -93,6 +99,12 @@ describe('un adelanto de efectivo (tarjeta → monetaria)', () => {
     const registro = casos.registrar.ejecutar(operador, adelanto({ conceptoId: CONCEPTO_DE_CREDITO }));
 
     await expect(registro).rejects.toThrow(ConceptoIncompatible);
+  });
+
+  it('no acepta «Pago de tarjetas de crédito» al recibir un adelanto', async () => {
+    const registro = casos.registrar.ejecutar(operador, adelanto({ conceptoId: PAGO }));
+
+    await expect(registro).rejects.toThrow(ConceptoDeSistemaNoSeElige);
   });
 });
 

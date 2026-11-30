@@ -7,9 +7,6 @@ import type { ConsultasMovimientos } from './puertos/consultas-movimientos.js';
 export const CLAVE_DE_PAGO_DE_TARJETA = 'pago_de_tarjeta_de_credito';
 export const CLAVE_DE_ADELANTO_DE_TARJETA = 'adelanto_de_tarjeta_de_credito';
 
-/** Los dos conceptos de sistema que sí se pueden elegir a mano en la transferencia de una tarjeta. */
-const ELEGIBLES_DE_SISTEMA: readonly string[] = [CLAVE_DE_PAGO_DE_TARJETA, CLAVE_DE_ADELANTO_DE_TARJETA];
-
 interface Dependencias {
   conceptos: ConceptosDeMovimientos;
   consultasMovimientos: ConsultasMovimientos;
@@ -83,7 +80,7 @@ export class ConceptosDeTransferencia {
     if (!conceptoId) return (await conceptos.deSistema(operador, propuesto)).id.valor;
     const existente = await conceptos.existente(conceptoId);
     const clave = existente.instantanea().claveDeSistema;
-    if (clave !== null && ELEGIBLES_DE_SISTEMA.includes(clave)) return conceptoId;
+    if (clave === propuesto) return conceptoId;
     return (await conceptos.elegido(conceptoId, tipo)).id.valor;
   }
 }
