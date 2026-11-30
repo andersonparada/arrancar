@@ -120,3 +120,34 @@ describe('llaves foráneas entre esquemas de la base migrada', () => {
     expect(llavesNoPermitidas(llaves, definicionesModulos)).toEqual([]);
   });
 });
+
+/**
+ * Llaves de cuentas por cobrar que apuntan a una tabla con `empresa_id` sin incluirlo (§24.8-L): hay que explicarlas.
+ * `condiciones_de_cliente` es de la cuenta (no tiene `empresa_id`) y apunta a `core.archivos (id)`, que es por empresa:
+ * la autorización de descuento la adjunta una empresa y el dominio comprueba que el archivo sea suyo.
+ */
+const LLAVES_SIN_EMPRESA_EXPLICADAS = new Set(['condiciones_de_cliente_autorizacion_de_descuento_archivo_id_arc']);
+
+describe('llaves foráneas de cuentas por cobrar hacia tablas por empresa', () => {
+  it('incluyen empresa_id, salvo las explicadas', async () => {
+    const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
+    await conexion.connect();
+    try {
+      const { rows } = await conexion.query<{ llave: string }>(
+        `select f.conname as llave
+         from pg_constraint f
+         join pg_class c_origen on c_origen.oid = f.conrelid
+         join pg_namespace n_origen on n_origen.oid = c_origen.relnamespace
+         where f.contype = 'f' and n_origen.nspname = 'cuentas_por_cobrar'
+           and exists (select 1 from pg_attribute a
+                       where a.attrelid = f.confrelid and a.attname = 'empresa_id' and not a.attisdropped)
+           and not exists (select 1 from pg_attribute o
+                           where o.attrelid = f.conrelid and o.attnum = any(f.conkey) and o.attname = 'empresa_id')`,
+      );
+      const sinEmpresa = rows.map((fila) => fila.llave).filter((llave) => !LLAVES_SIN_EMPRESA_EXPLICADAS.has(llave));
+      expect(sinEmpresa).toEqual([]);
+    } finally {
+      await conexion.end();
+    }
+  });
+});

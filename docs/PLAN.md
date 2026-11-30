@@ -327,6 +327,11 @@ copiarse fuera. Lo mínimo es copiar `mensuales/` cada mes (los diarios, si se p
 Cada cierto tiempo hay que **probar una restauración**
 (`pg_restore -d <base> archivo.dump`) y comprobar que la copia externa abre.
 
+**Restaurar solo los datos** en una base ya migrada (no un `pg_restore` completo) hace correr los disparadores: por
+ejemplo `cuentas_por_cobrar.preparar_empresa` crearía la fila de funciones y la caja directa antes del `COPY` y este
+chocaría con su llave primaria. Se hace como dueño de la base y con `pg_restore --data-only --disable-triggers`, o se
+usa la restauración completa, que crea los disparadores después de cargar los datos.
+
 La ubicación elegida por cliente queda pendiente de decidir con el usuario.
 
 **Antes de restaurar una base más vieja que los archivos**, apague la limpieza de archivos
@@ -6275,3 +6280,37 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-30 — LV-C completo: `documento_con_venta`.** Eliminar en Libro de ventas un documento al que apunta una llave
   (la de `ventas` o la de `certificaciones_fel`, VYC-E1) deja de dar «en uso» genérico: el repositorio traduce la violación
   de llave foránea a `DocumentoConVenta` (`documento_con_venta`, 422). Prueba de API con una tabla de apoyo que hace de llave.
+
+- **2026-11-29 — VYC-E1 (Ventas y cobros, servidor): las tablas del primer bloque.** Módulo `cuentas-por-cobrar` («Ventas y
+  cobros», esquema `cuentas_por_cobrar`, `dependeDe: ['terceros']` y `usaTablasDe` de Inventarios, Libro de ventas, Libro de
+  compras y Bancos), con permisos y configuración declarados. Migración `0000`: cajas y accesos, medios, conceptos, formas
+  de venta, numeraciones de control, productos, combos, menús, funciones de la empresa, inventarios periódicos, turnos,
+  arqueos, autorizaciones, movimientos de caja, lotes de importación, certificaciones FEL, ventas, líneas y pagos
+  (sin las llaves a la cartera ni `regularizaciones`: E2 y E3). Migración `0001` (`--custom`): `preparar_empresa` (fila de
+  funciones, caja directa y numeraciones `RC` y `RP`, también para las empresas que ya existían), disparadores de las cajas
+  y de las certificaciones (SQLSTATE `AR002` = 409 `certificacion_fel_inmutable`) y la auditoría permanente. RLS por caja con
+  `politicaPorAlcanceOSi` (core): en la directa cada vendedor ve solo lo suyo. Todas las tablas clasificadas en
+  `RESTRICCIONES_DE_PRIVILEGIOS` (`cajas` en `null`: la protegen disparadores). Pruebas de checks, RLS, disparadores y alta.
+- **2026-11-29 — VYC-E2 (Ventas y cobros, servidor): las tablas de la cartera.** Migración `0003_vyc_e2_cartera` (la numeración
+  del diseño corrió un lugar: la `0002` ya era de E1): `documentos` (origen `libro_de_ventas`, `saldo_inicial`,
+  `venta_de_control` y `sin_auxiliar`; estado `sustituido`; contraseña del cliente), `cobros` (formas `caja`, `directo`, `tarjeta`;
+  recibo numerado con `documento_de_recibo` generado y llave a la numeración; llaves a la caja en una sola dirección con el tipo
+  del movimiento; rechazo sin movimiento si nunca lo tuvo; anticipos con fecha pactada y DTE por autorización, serie y número),
+  `aplicaciones_de_cobros` (con `trasladada_de_id` y `cruce_id`), `aplicaciones_de_abonos`, `retenciones_aplicadas`,
+  `retenciones_de_venta` (RLS por caja, con la directa por `creado_por`), `cruces_de_saldo`, `devoluciones` y
+  `devoluciones_de_saldo`, `ajustes_de_saldo`, `castigos` y `recuperaciones`, `condiciones_de_cliente` (por cuenta: trabajador y
+  autorización) y `condiciones_de_credito` (por empresa, VU-P9 = a). Las llaves entre ventas y cartera quedan puestas
+  (`ventas.cargo_id`, `documentos.venta_id`, con sus únicos nuevos). Migración `0004` (`--custom`): auditoría permanente
+  (`cobros`, `castigos`, `documentos`, `devoluciones`, `ajustes`, `cruces`) y las dos funciones `security definer`
+  `numeracion_en_uso` y `continuidad_de_numeracion` (SEG-NC4 a). Los permisos y la configuración de la cartera quedan
+  declarados en `modulo.ts`. Todas las tablas nuevas están en `RESTRICCIONES_DE_PRIVILEGIOS`. **Pendientes:** los montos en
+  quetzales de Multimoneda y sus llaves con moneda (hoy `moneda` y `tipo_de_cambio` con el check `solo quetzales`), y las
+  llaves de `retenciones_aplicadas` y `retenciones_de_venta` hacia `libro_de_ventas.retenciones_recibidas`, que llegan con LV-3.
+- **2026-11-29 — VYC-E3 (Ventas y cobros, servidor): las tablas de las regularizaciones.** Migración `0006_regularizaciones`
+  (la numeración real sigue a la de E2, no a la de §24.4): `regularizaciones` (caja única, forma formal por llave con la clase,
+  `certificacion_id` y `origen_de_certificacion` no nulos, únicos por certificación y por número, anulación completa con su
+  fecha, alcance por caja) y `regularizacion_ventas` (llave a la regularización y a la venta por la misma caja; único parcial de
+  venta vigente). Sin `dte_de_ventas`: lo absorbe `certificaciones_fel`. La base impide que una regularización tome la
+  certificación de una venta formal (H3); ni la certificación ni su origen se actualizan. Ambas tablas están en
+  `RESTRICCIONES_DE_PRIVILEGIOS` (sin `delete`). **Quedan al dominio** (VCJ-9): que la suma de montos cuadre con el total, que la
+  venta sea de control y del mismo cliente, y que la venta de control con DTE externo reuse su certificación.

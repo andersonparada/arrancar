@@ -1,0 +1,166 @@
+import { sql } from 'drizzle-orm';
+import { check, foreignKey, index, numeric, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { politicaPorAlcanceOSi } from '../../../core/base-datos/alcance.js';
+import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { conceptosDeIngreso } from '../../../libro-de-ventas/infraestructura/persistencia/conceptos-de-ingreso.tablas.js';
+import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
+import { largo, lista, usuarioActual, type Cols } from './compartido.js';
+import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
+import {
+  CLASES_FISCALES,
+  DESCARGAS_DE_PRODUCTO,
+  TIPOS_DE_PRODUCTO,
+  productos,
+  type ClaseFiscal,
+  type DescargaDeProducto,
+  type TipoDeProducto,
+} from './productos.tablas.js';
+import { ventas } from './ventas.tablas.js';
+
+export const ESTADOS_DE_DESCARGA = ['no_aplica', 'pendiente', 'hecha', 'revertida'] as const;
+export type EstadoDeDescarga = (typeof ESTADOS_DE_DESCARGA)[number];
+
+type T = Cols<
+  | 'id'
+  | 'empresaId'
+  | 'ventaId'
+  | 'cajaId'
+  | 'orden'
+  | 'productoId'
+  | 'lineaDeComboId'
+  | 'descripcion'
+  | 'tipo'
+  | 'descarga'
+  | 'articuloId'
+  | 'cantidad'
+  | 'precioUnitario'
+  | 'descuento'
+  | 'total'
+  | 'descuentoDadoPor'
+  | 'claseFiscal'
+  | 'conceptoDeIngresoId'
+  | 'estadoDeDescarga'
+>;
+
+const llaves = (t: T) => [
+  foreignKey({
+    name: 'lineas_de_venta_venta_fk',
+    columns: [t.ventaId, t.cajaId, t.empresaId],
+    foreignColumns: [ventas.id, ventas.cajaId, ventas.empresaId],
+  }),
+  foreignKey({
+    name: 'lineas_de_venta_producto_fk',
+    columns: [t.productoId, t.empresaId],
+    foreignColumns: [productos.id, productos.empresaId],
+  }),
+];
+
+const llavesDeCatalogo = (t: T) => [
+  foreignKey({
+    name: 'lineas_de_venta_articulo_fk',
+    columns: [t.articuloId, t.empresaId],
+    foreignColumns: [articulos.id, articulos.empresaId],
+  }),
+  foreignKey({
+    name: 'lineas_de_venta_concepto_de_ingreso_fk',
+    columns: [t.conceptoDeIngresoId, t.empresaId],
+    foreignColumns: [conceptosDeIngreso.id, conceptosDeIngreso.empresaId],
+  }),
+  foreignKey({
+    name: 'lineas_de_venta_combo_fk',
+    columns: [t.lineaDeComboId, t.empresaId],
+    foreignColumns: [t.id, t.empresaId],
+  }),
+];
+
+const unicosEIndices = (t: T) => [
+  unique('lineas_de_venta_id_empresa_unico').on(t.id, t.empresaId),
+  unique('lineas_de_venta_orden_unico').on(t.ventaId, t.orden),
+  index('lineas_de_venta_producto_idx').on(t.productoId),
+  index('lineas_de_venta_pendientes_idx')
+    .on(t.empresaId, t.estadoDeDescarga)
+    .where(sql`${t.estadoDeDescarga} = 'pendiente'`),
+  index('lineas_de_venta_articulo_idx')
+    .on(t.articuloId)
+    .where(sql`${t.articuloId} is not null`),
+  index('lineas_de_venta_concepto_de_ingreso_idx')
+    .on(t.conceptoDeIngresoId)
+    .where(sql`${t.conceptoDeIngresoId} is not null`),
+  index('lineas_de_venta_combo_idx')
+    .on(t.lineaDeComboId)
+    .where(sql`${t.lineaDeComboId} is not null`),
+];
+
+const checksDeCopias = (t: T) => [
+  largo('lineas_de_venta_descripcion_larga', t.descripcion, 200),
+  check('lineas_de_venta_tipo_valido', sql`${t.tipo} in (${lista(TIPOS_DE_PRODUCTO)})`),
+  check('lineas_de_venta_descarga_valida', sql`${t.descarga} in (${lista(DESCARGAS_DE_PRODUCTO)})`),
+  check('lineas_de_venta_clase_fiscal_valida', sql`${t.claseFiscal} in (${lista(CLASES_FISCALES)})`),
+  check('lineas_de_venta_estado_de_descarga_valido', sql`${t.estadoDeDescarga} in (${lista(ESTADOS_DE_DESCARGA)})`),
+];
+
+/** El importe de la línea; en un componente de combo, `total` es su parte del combo y el precio es informativo (§4.3). */
+const checksDeImportes = (t: T) => [
+  check('lineas_de_venta_cantidad_positiva', sql`${t.cantidad} > 0`),
+  check('lineas_de_venta_precio_no_negativo', sql`${t.precioUnitario} >= 0`),
+  check('lineas_de_venta_total_positivo', sql`${t.total} > 0`),
+  check(
+    'lineas_de_venta_descuento_acotado',
+    sql`${t.descuento} >= 0 and ${t.descuento} <= round(${t.cantidad} * ${t.precioUnitario}, 2)`,
+  ),
+  check(
+    'lineas_de_venta_total_cuadra',
+    sql`${t.lineaDeComboId} is not null or ${t.total} = round(${t.cantidad} * ${t.precioUnitario}, 2) - ${t.descuento}`,
+  ),
+  check('lineas_de_venta_descuento_con_autor', sql`${t.descuento} = 0 or ${t.descuentoDadoPor} is not null`),
+];
+
+/** En la caja directa cada quien ve las líneas de sus ventas (§24.8-M): `creado_por` no se puede actualizar. */
+const LAS_PROPIAS_EN_LA_DIRECTA = `caja_id in (select c.id from cuentas_por_cobrar.cajas c where c.clase = 'directa') and creado_por = ${usuarioActual}`;
+
+/**
+ * Las líneas de una venta (§9.9): lo que se vendió, con la descripción, el tipo, la descarga y la clase fiscal
+ * copiados del producto, para que el pasado no cambie. Nunca se borran (`no action` hacia la venta). Solo se actualizan
+ * el estado de la descarga y el costo, que Inventarios responde después.
+ */
+export const lineasDeVenta = esquemaCuentasPorCobrar.table(
+  'lineas_de_venta',
+  {
+    id: idPrimario(),
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    ventaId: uuid().notNull(),
+    cajaId: uuid().notNull(),
+    orden: smallint().notNull(),
+    productoId: uuid().notNull(),
+    lineaDeComboId: uuid(),
+    descripcion: text().notNull(),
+    tipo: text().$type<TipoDeProducto>().notNull(),
+    descarga: text().$type<DescargaDeProducto>().notNull(),
+    articuloId: uuid(),
+    cantidad: numeric({ precision: 14, scale: 4 }).notNull(),
+    precioUnitario: numeric({ precision: 14, scale: 2 }).notNull(),
+    descuento: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    total: numeric({ precision: 14, scale: 2 }).notNull(),
+    descuentoDadoPor: uuid().references(() => usuarios.id),
+    claseFiscal: text().$type<ClaseFiscal>().notNull(),
+    conceptoDeIngresoId: uuid(),
+    costoAlRegistrar: numeric({ precision: 14, scale: 2 }),
+    estadoDeDescarga: text().$type<EstadoDeDescarga>().notNull(),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [
+    ...llaves(t),
+    ...llavesDeCatalogo(t),
+    ...unicosEIndices(t),
+    ...checksDeCopias(t),
+    ...checksDeImportes(t),
+    politicaPorEmpresa(),
+    politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', LAS_PROPIAS_EN_LA_DIRECTA),
+  ],
+);

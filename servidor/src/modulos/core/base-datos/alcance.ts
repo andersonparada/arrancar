@@ -51,10 +51,11 @@ const nombreDePolitica = (alcance: AlcanceDeRegistros) => `alcance_${alcance.rec
  * `insert`: el registro nuevo aún no está asignado a nadie; crear lo limitan el permiso de
  * la ruta y la RLS por empresa, y el disparador `core.asignar_registro_al_creador` lo asigna.
  */
-export const politicasDelRegistroConAlcance = (alcance: AlcanceDeRegistros) => {
+export const politicasDelRegistroConAlcance = (alcance: AlcanceDeRegistros, visibleSiempreSi?: string) => {
   validar(alcance);
   const condicion = sql.raw(condicionDeAlcance(alcance, 'id'));
-  const paraVer = sql.raw(`${paraAsignarDelRecurso(alcance.recurso)} or ${condicionDeAlcance(alcance, 'id')}`);
+  const lectura = `${paraAsignarDelRecurso(alcance.recurso)} or ${condicionDeAlcance(alcance, 'id')}`;
+  const paraVer = sql.raw(visibleSiempreSi ? `${lectura} or (${visibleSiempreSi})` : lectura);
   const base = { as: 'restrictive', to: rolAplicacion } as const;
   return [
     pgPolicy('alcance_ver', { ...base, for: 'select', using: paraVer }),
@@ -90,6 +91,22 @@ function politicaSobreColumna(alcance: AlcanceDeRegistros, columnas: readonly st
  */
 export const politicaPorAlcance = (alcance: AlcanceDeRegistros, columna: string) =>
   politicaSobreColumna(alcance, [columna], false);
+
+/**
+ * Igual que `politicaPorAlcance`, y además la fila se ve y se escribe cuando cumple `alternativa` (SQL propio de la
+ * tabla, escrito por el módulo, nunca por el usuario): p. ej. las ventas de la caja directa, que cada quien ve solo
+ * las suyas aunque no tenga la caja asignada.
+ */
+export const politicaPorAlcanceOSi = (alcance: AlcanceDeRegistros, columna: string, alternativa: string) => {
+  const texto = sql.raw(`(${textoDeLaPolitica(alcance, [columna], false)}) or (${alternativa})`);
+  return pgPolicy(nombreDePolitica(alcance), {
+    as: 'restrictive',
+    for: 'all',
+    to: rolAplicacion,
+    using: texto,
+    withCheck: texto,
+  });
+};
 
 /** Igual que `politicaPorAlcance`, cuando la columna admite nulo: las filas sin registro se ven siempre. */
 export const politicaPorAlcanceOpcional = (alcance: AlcanceDeRegistros, columna: string) =>

@@ -1,0 +1,158 @@
+import { sql } from 'drizzle-orm';
+import {
+  foreignKey,
+  index,
+  integer,
+  numeric,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
+import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
+import { movimientos as movimientosDeBancos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
+import { documentos as documentosDeInventario } from '../../../inventarios/infraestructura/persistencia/documentos.tablas.js';
+import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
+import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
+import { conceptosDeCaja, mediosDePago } from './catalogos-de-caja.tablas.js';
+import { columnasDeAnulacion } from './compartido.js';
+import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
+import {
+  checksDeDatos,
+  checksDeTipo,
+  type ColumnasDeMovimiento as T,
+  type ConfirmacionDeMovimiento,
+  type TipoDeMovimientoDeCaja,
+} from './movimientos-de-caja.restricciones.js';
+import { turnos } from './turnos.tablas.js';
+
+/** Índice de una llave opcional: solo las filas que la usan. */
+const indiceParcial = (nombre: string, columna: AnyPgColumn) =>
+  index(nombre)
+    .on(columna)
+    .where(sql`${columna} is not null`);
+
+const llavesDeCatalogo = (t: T) => [
+  foreignKey({
+    name: 'movimientos_de_caja_turno_fk',
+    columns: [t.turnoId, t.cajaId, t.empresaId],
+    foreignColumns: [turnos.id, turnos.cajaId, turnos.empresaId],
+  }),
+  foreignKey({
+    name: 'movimientos_de_caja_autorizacion_fk',
+    columns: [t.autorizacionId, t.empresaId],
+    foreignColumns: [autorizacionesDeCaja.id, autorizacionesDeCaja.empresaId],
+  }),
+  foreignKey({
+    name: 'movimientos_de_caja_medio_fk',
+    columns: [t.medioId, t.empresaId],
+    foreignColumns: [mediosDePago.id, mediosDePago.empresaId],
+  }),
+  foreignKey({
+    name: 'movimientos_de_caja_concepto_fk',
+    columns: [t.conceptoId, t.empresaId],
+    foreignColumns: [conceptosDeCaja.id, conceptosDeCaja.empresaId],
+  }),
+];
+
+const llavesAOtrosModulos = (t: T) => [
+  foreignKey({
+    name: 'movimientos_de_caja_foto_fk',
+    columns: [t.fotoArchivoId, t.empresaId],
+    foreignColumns: [archivos.id, archivos.empresaId],
+  }),
+  foreignKey({
+    name: 'movimientos_de_caja_movimiento_de_banco_fk',
+    columns: [t.movimientoDeBancoId, t.empresaId],
+    foreignColumns: [movimientosDeBancos.id, movimientosDeBancos.empresaId],
+  }),
+  foreignKey({
+    name: 'movimientos_de_caja_documento_de_inventario_fk',
+    columns: [t.documentoDeInventarioId, t.empresaId],
+    foreignColumns: [documentosDeInventario.id, documentosDeInventario.empresaId],
+  }),
+];
+
+const indicesYUnicos = (t: T) => [
+  unique('movimientos_de_caja_id_empresa_unico').on(t.id, t.empresaId),
+  unique('movimientos_de_caja_id_caja_empresa_tipo_unico').on(t.id, t.cajaId, t.empresaId, t.tipo),
+  unique('movimientos_de_caja_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
+  uniqueIndex('movimientos_de_caja_idempotencia_unica')
+    .on(t.empresaId, t.claveDeIdempotencia)
+    .where(sql`${t.claveDeIdempotencia} is not null`),
+  index('movimientos_de_caja_turno_tipo_idx').on(t.turnoId, t.tipo),
+  index('movimientos_de_caja_creado_idx').on(t.empresaId, t.creadoEn),
+  index('movimientos_de_caja_en_transito_idx')
+    .on(t.empresaId, t.confirmacion, t.creadoEn)
+    .where(sql`${t.confirmacion} = 'en_transito'`),
+];
+
+const indicesDeLlaves = (t: T) => [
+  indiceParcial('movimientos_de_caja_medio_idx', t.medioId),
+  indiceParcial('movimientos_de_caja_concepto_idx', t.conceptoId),
+  indiceParcial('movimientos_de_caja_autorizacion_idx', t.autorizacionId),
+  indiceParcial('movimientos_de_caja_foto_idx', t.fotoArchivoId),
+  indiceParcial('movimientos_de_caja_movimiento_de_banco_idx', t.movimientoDeBancoId),
+  indiceParcial('movimientos_de_caja_documento_de_inventario_idx', t.documentoDeInventarioId),
+  indiceParcial('movimientos_de_caja_relacionado_idx', t.movimientoRelacionadoId),
+];
+
+/**
+ * Lo que entra o sale de la caja fuera de una venta (§9.7): ingresos, gastos, compras, retiros, depósitos, traslados,
+ * abonos y devoluciones. El monto es positivo y el signo lo da el tipo. Depósitos y traslados quedan «en tránsito» hasta
+ * que otra persona los confirma. No se borra: se anula con motivo. El cobro que nace de un abono de cartera apunta a
+ * este movimiento desde `cobros` (una sola dirección, §24.8-L).
+ */
+export const movimientosDeCaja = esquemaCuentasPorCobrar.table(
+  'movimientos_de_caja',
+  {
+    id: idPrimario(),
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    turnoId: uuid().notNull(),
+    cajaId: uuid().notNull(),
+    numero: integer().notNull(),
+    anioDeNumero: integer().notNull(),
+    tipo: text().$type<TipoDeMovimientoDeCaja>().notNull(),
+    confirmacion: text().$type<ConfirmacionDeMovimiento>().notNull(),
+    confirmadoPor: uuid().references(() => usuarios.id),
+    confirmadoEn: timestamp({ withTimezone: true }),
+    autorizacionId: uuid(),
+    medioId: uuid().notNull(),
+    monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    conceptoId: uuid(),
+    descripcion: text(),
+    referencia: text(),
+    fotoArchivoId: uuid(),
+    movimientoDeBancoId: uuid(),
+    documentoDeInventarioId: uuid(),
+    movimientoRelacionadoId: uuid(),
+    claveDeIdempotencia: uuid(),
+    estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
+    ...columnasDeAnulacion(),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [
+    ...llavesDeCatalogo(t),
+    ...llavesAOtrosModulos(t),
+    foreignKey({
+      name: 'movimientos_de_caja_relacionado_fk',
+      columns: [t.movimientoRelacionadoId, t.empresaId],
+      foreignColumns: [t.id, t.empresaId],
+    }),
+    ...indicesYUnicos(t),
+    ...indicesDeLlaves(t),
+    ...checksDeTipo(t),
+    ...checksDeDatos(t),
+    politicaPorEmpresa(),
+    politicaPorAlcance(ALCANCE_DE_CAJAS, 'caja_id'),
+  ],
+);
