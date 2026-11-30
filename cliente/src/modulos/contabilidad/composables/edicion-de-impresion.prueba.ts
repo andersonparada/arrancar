@@ -36,6 +36,11 @@ const periodo = (ejercicio: number, mes: number, estado: Periodo['estado'] = 'ab
   desde: '',
   hasta: '',
   estado,
+  vecesReabierto: 0,
+  definitivoPor: null,
+  cerradoEn: null,
+  cerradoPor: null,
+  motivoDeCierre: null,
 });
 
 describe('formulario de impresión', () => {

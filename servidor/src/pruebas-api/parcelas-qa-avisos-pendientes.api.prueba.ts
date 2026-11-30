@@ -46,7 +46,7 @@ const avisosDe = async (id: string): Promise<string[]> =>
   ((await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo.avisos ?? []) as string[];
 
 describe('avisos que el diseño promete y faltan (QA de Parcelas)', () => {
-  it.fails('avisa si la porción de una parcela pasa la superficie registral de su finca', async () => {
+  it('avisa si la porción de una parcela pasa la superficie registral de su finca', async () => {
     const finca = await fincaRegistral('1000.00');
     const creada = await cuenta.propietario.post(
       RUTA,
@@ -61,7 +61,7 @@ describe('avisos que el diseño promete y faltan (QA de Parcelas)', () => {
     expect((await avisosDe(creada.cuerpo.id)).length).toBeGreaterThan(0);
   });
 
-  it.fails('avisa si la suma de las porciones no coincide con la superficie total de la parcela', async () => {
+  it('avisa si la suma de las porciones no coincide con la superficie total de la parcela', async () => {
     const finca = await fincaRegistral('100000.00');
     const creada = await cuenta.propietario.post(
       RUTA,
@@ -77,7 +77,7 @@ describe('avisos que el diseño promete y faltan (QA de Parcelas)', () => {
     expect((await avisosDe(creada.cuerpo.id)).length).toBeGreaterThan(0);
   });
 
-  it.fails('avisa en la ficha de una madre con hijas activas que ella tiene un uso vigente', async () => {
+  it('avisa en la ficha de una madre con hijas activas que ella tiene un uso vigente', async () => {
     const madre = await cuenta.propietario.post(
       RUTA,
       cuerpoDeParcela(base, { codigo: 'AV-3', nombre: 'Madre con uso' }),

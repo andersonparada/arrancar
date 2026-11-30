@@ -1,10 +1,14 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hayQpdf } from '../modulos/core/archivos/pruebas/soporte-de-qpdf.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar } from './soporte/escenario-de-documentos.js';
 import { partida, prepararEscenarioDeEstados, type EscenarioDeEstados } from './soporte/escenario-de-estados-api.js';
 import { cerrarMes } from './soporte/escenario-de-cierre-mensual.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+
+/** Se cierran meses hasta el 13 de 2026: el reloj va a enero de 2027 para que todos hayan terminado. */
+vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-20T18:00:00Z') });
+afterAll(() => vi.useRealTimers());
 
 const entorno = usarEntornoApi();
 const RUTA = '/api/contabilidad/impresiones';

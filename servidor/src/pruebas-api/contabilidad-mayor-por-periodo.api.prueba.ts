@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Operador } from '../modulos/core/compartido/aplicacion/operador.js';
 import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
 import type { RangoDeFechas } from '../modulos/contabilidad/aplicacion/puertos/puertos-de-reportes.js';
@@ -7,6 +7,10 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar } from './soporte/escenario-de-documentos.js';
 import { cerrarMes } from './soporte/escenario-de-cierre-mensual.js';
 import { partida, prepararEscenarioDeEstados, type EscenarioDeEstados } from './soporte/escenario-de-estados-api.js';
+
+/** Se cierran meses hasta el 13 de 2026: el reloj va a enero de 2027 para que todos hayan terminado. */
+vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-20T18:00:00Z') });
+afterAll(() => vi.useRealTimers());
 
 const entorno = usarEntornoApi();
 let escenario: EscenarioDeEstados;
