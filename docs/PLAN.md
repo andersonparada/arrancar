@@ -5353,3 +5353,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `contabilidad.inicio.editar` y la fecha del formulario sin cambios sobre lo guardado, ofrece «Armar las aperturas»
   (`POST …/inicio/aperturas`) con confirmación que resume los módulos; si no, muestra «Armada». Nada de reglas en el
   cliente: todo sale de la respuesta. Corrección menor: el formulario ya no arrastra `iniciadaEn`/`iniciadaPor` al guardar.
+
+- **2026-11-29 — CT-3c (Contabilidad, cliente): Partidas (lista, nueva, ficha).** Rutas `/contabilidad/partidas`, `…/nueva`,
+  `…/:partidaId` y `…/:partidaId/editar` (sección Operación, sin Excel). Lista con filtros (texto, tipo, estado, fechas) y «ver
+  más»; formulario con líneas, cuadre en vivo, «Agregar línea» que trae lo que falta y salidas «Guardar borrador», «Guardar y
+  enviar a aprobar» o «Guardar y contabilizar» según `requieren_aprobacion` y permisos, con resumen de confirmación; ficha con
+  acciones por estado, motivo al anular o reversar (con fecha), respaldo adjunto y enlaces entre original y reversa. Pruebas de
+  la lógica pura (montos, cuadre, acciones, filtros, opciones). Sin cambios de servidor. Decisiones y pendientes: el selector
+  de tercero de las líneas llama a `GET /terceros` con un servicio propio de Contabilidad (`terceros-para-partidas.api.ts`)
+  porque los módulos no se importan: **revisar si conviene un selector de terceros en el core**; las cuentas se ordenan por
+  código; la regla P-1 (respaldo obligatorio en `diario`) no se programó en servidor, así que el cliente no la anticipa;
+  `GET …/por-documento` sigue pendiente (CT-5c); los errores por línea del servidor se muestran juntos sobre el cuadre.
