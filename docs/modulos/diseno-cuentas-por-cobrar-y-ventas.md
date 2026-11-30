@@ -489,7 +489,7 @@ nuevas, repetidas, rechazadas, `jsonb` de errores acotado). Solo se agrega.
 | `periodo_de_aplicacion` | date | no | Primer día del mes (check); propuesto según §3.5 |
 | `descontada_en` | date | sí | Lo pone la cartera; con `cobro_id` |
 | `cobro_id` | uuid | sí | Sin llave (el cobro vive en un módulo que depende de este); `(descontada_en is null) = (cobro_id is null)` |
-| `estado` + anulación completa | | | `vigente`/`anulada` |
+| `estado` + anulación completa | | | `vigente`/`anulada`. **[2026-11-29, V-L3]** suma `por_anular_por_el_agente` y `anulacion_del_agente_fecha`: ver `diseno-ventas-y-caja.md` §24.10-L6 (paso LV-3b) |
 
 Únicos: parcial `(documento_id, regla) where estado = 'vigente'`. Índices: `(empresa_id, periodo_de_aplicacion) where
 vigente`; **`retenciones_descontadas_sin_constancia_idx (empresa_id, cliente_id, descontada_en) where estado = 'vigente'
