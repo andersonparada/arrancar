@@ -22,6 +22,11 @@ export const VENTANAS_CONTABILIDAD = {
     editar: 'Editar partida',
     ficha: 'Partida',
   },
+  cierre: {
+    titulo: 'Cierre de mes',
+    descripcion:
+      'Revise cada mes antes de cerrarlo, ciérrelo para fijar sus saldos y el número de Diario, o reábralo si hay que corregir.',
+  },
 } as const;
 
 /** Los reportes de contabilidad: título del menú y de la pantalla, y para qué sirven. */

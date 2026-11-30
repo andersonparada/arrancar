@@ -1,4 +1,4 @@
-import { BookOpenCheck, BookText, Flag, Link2, ListTree } from 'lucide-vue-next';
+import { BookOpenCheck, BookText, CalendarCheck, Flag, Link2, ListTree } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { NOMBRE_CONTABILIDAD, VENTANAS_CONTABILIDAD } from './textos';
@@ -53,6 +53,12 @@ export const moduloContabilidad: DefinicionModuloCliente = {
       meta: { permiso: 'contabilidad.partidas.crear', titulo: VENTANAS_CONTABILIDAD.partidas.editar },
     },
     ...RUTAS_DE_REPORTES,
+    {
+      path: '/contabilidad/cierre',
+      name: 'contabilidad.cierre',
+      component: () => import('./paginas/CierreDeMes.vue'),
+      meta: { permiso: 'contabilidad.periodos.ver', titulo: VENTANAS_CONTABILIDAD.cierre.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -90,6 +96,13 @@ export const moduloContabilidad: DefinicionModuloCliente = {
           permiso: 'contabilidad.partidas.ver',
         },
         ...ENTRADAS_DE_REPORTES,
+        {
+          titulo: VENTANAS_CONTABILIDAD.cierre.titulo,
+          ruta: '/contabilidad/cierre',
+          icono: CalendarCheck,
+          seccion: 'operacion',
+          permiso: 'contabilidad.periodos.ver',
+        },
         // generador: menu
       ],
     },

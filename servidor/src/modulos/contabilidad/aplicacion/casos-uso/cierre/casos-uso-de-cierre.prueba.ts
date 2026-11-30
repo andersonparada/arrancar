@@ -246,3 +246,17 @@ describe('reabrir un mes', () => {
     });
   });
 });
+
+describe('cerrar un mes que no ha terminado', () => {
+  it('rechaza el mes en curso y deja cerrar el que ya pasó', async () => {
+    escenario.reloj.fecha = '2026-03-31';
+    await cerrarConSuHuella(escenario, 1);
+    await cerrarConSuHuella(escenario, 2);
+    await expect(cerrarConSuHuella(escenario, 3)).rejects.toMatchObject({
+      codigo: 'mes_sin_terminar',
+      detalles: { periodo: '2026-03', hasta: '2026-03-31' },
+    });
+    escenario.reloj.fecha = '2026-04-01';
+    await expect(cerrarConSuHuella(escenario, 3)).resolves.toBeDefined();
+  });
+});
