@@ -10,6 +10,11 @@ import {
   normalizarMonto,
   textoDeDiferencia,
 } from '../../composables/conciliaciones/comparacion-de-saldo';
+import {
+  delEmisorALibros,
+  saldoSegunElEmisor,
+  textoDeDiferenciaDeTarjeta,
+} from '../../composables/conciliaciones/saldo-de-tarjeta';
 import type { Conciliacion } from '../../servicios/conciliaciones.api';
 
 /** El saldo final del estado de cuenta del banco, transcrito por el usuario y comparado en vivo con el calculado. */
@@ -17,12 +22,12 @@ const props = defineProps<{ conciliacion: Conciliacion; guardando?: boolean; err
 const emit = defineEmits<{ guardar: [saldo: string | null] }>();
 
 const sesion = usarSesion();
-const texto = ref(props.conciliacion.saldoEstadoDeCuenta ?? '');
+/** En una tarjeta el saldo se escribe y se ve como lo dice el emisor; el servidor lo guarda con el signo de los libros. */
+const esTarjeta = computed(() => !!props.conciliacion.corte);
+const guardado = computed(() => saldoSegunElEmisor(props.conciliacion.saldoEstadoDeCuenta, esTarjeta.value));
+const texto = ref(guardado.value ?? '');
 const formatoInvalido = ref(false);
-watch(
-  () => props.conciliacion.saldoEstadoDeCuenta,
-  (saldo) => (texto.value = saldo ?? ''),
-);
+watch(guardado, (saldo) => (texto.value = saldo ?? ''));
 
 const editable = computed(
   () =>
@@ -30,12 +35,18 @@ const editable = computed(
     !props.conciliacion.previaAlSaldoTranscrito &&
     sesion.puede('bancos.conciliaciones.conciliar'),
 );
+const enLibros = (escrito: string): string | null => (esTarjeta.value ? delEmisorALibros(escrito) : escrito);
 const comparacion = computed(() =>
   compararSaldo(
-    editable.value ? texto.value : props.conciliacion.saldoEstadoDeCuenta,
+    editable.value ? enLibros(texto.value) : props.conciliacion.saldoEstadoDeCuenta,
     props.conciliacion.saldoQueDebeMostrarElEstadoDeCuenta,
   ),
 );
+const textoDeLaDiferencia = computed(() => {
+  if (comparacion.value.estado !== 'difiere') return '';
+  const { diferencia } = comparacion.value;
+  return esTarjeta.value ? textoDeDiferenciaDeTarjeta(diferencia) : textoDeDiferencia(diferencia);
+});
 const errorVisible = computed(
   () => props.error ?? (formatoInvalido.value ? 'Escriba el saldo como 1250.50 (hasta 2 decimales).' : undefined),
 );
@@ -45,14 +56,16 @@ function guardar(): void {
   const vacio = texto.value.trim() === '';
   const monto = vacio ? null : normalizarMonto(texto.value);
   formatoInvalido.value = !vacio && monto === null;
-  if (formatoInvalido.value || monto === props.conciliacion.saldoEstadoDeCuenta) return;
+  if (formatoInvalido.value || monto === guardado.value) return;
   emit('guardar', monto);
 }
 </script>
 
 <template>
   <TarjetaBase class="space-y-3">
-    <h3 class="text-base font-semibold">Saldo del estado de cuenta del banco</h3>
+    <h3 class="text-base font-semibold">
+      {{ esTarjeta ? 'Saldo por pagar del estado de cuenta del emisor' : 'Saldo del estado de cuenta del banco' }}
+    </h3>
     <p v-if="conciliacion.previaAlSaldoTranscrito" class="text-sm text-tierra-600 dark:text-tierra-300">
       Esta conciliación se elaboró antes de que se pidiera transcribir el saldo del estado de cuenta, por eso no lo
       tiene. No se puede autorizar así: devuélvala para que quien la elaboró escriba el saldo.
@@ -62,10 +75,14 @@ function guardar(): void {
         <div class="min-w-0 flex-1 basis-48">
           <CampoTexto
             v-model="texto"
-            etiqueta="Saldo final que muestra el banco (Q)"
+            :etiqueta="esTarjeta ? 'Saldo por pagar que dice el emisor (Q)' : 'Saldo final que muestra el banco (Q)'"
             sin-correccion
             :error="errorVisible"
-            ayuda="Cópielo tal como aparece en el estado de cuenta. Se guarda al salir del campo."
+            :ayuda="
+              esTarjeta
+                ? 'Viene del corte registrado: cámbielo solo si lo copió mal. Se guarda al salir del campo.'
+                : 'Cópielo tal como aparece en el estado de cuenta. Se guarda al salir del campo.'
+            "
             @focusout="guardar"
           />
         </div>
@@ -76,7 +93,7 @@ function guardar(): void {
         :class="{ 'hidden print:block': editable }"
         class="text-2xl font-bold"
       >
-        {{ formatearMonto(conciliacion.saldoEstadoDeCuenta) }}
+        {{ formatearMonto(guardado ?? conciliacion.saldoEstadoDeCuenta) }}
       </p>
       <p v-else-if="!editable" class="text-sm text-tierra-500">No se transcribió el saldo.</p>
       <p
@@ -91,7 +108,7 @@ function guardar(): void {
         role="status"
         class="text-sm font-medium text-red-700 dark:text-red-400"
       >
-        {{ textoDeDiferencia(comparacion.diferencia) }}
+        {{ textoDeLaDiferencia }}
       </p>
     </template>
   </TarjetaBase>

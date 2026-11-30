@@ -3,6 +3,7 @@ import { formatearFecha } from '@/modulos/core/utilidades/formato';
 export const ROTULO_DE_CARGA_INICIAL = 'De la carga inicial';
 export const TITULO_DE_POSFECHADOS = 'Cheques con fecha posterior (posfechados)';
 export const TITULO_DE_COBRADOS_ANTES = 'Cheques cobrados antes de su fecha';
+export const TITULO_DE_CUOTAS_POR_FACTURAR = 'Cuotas por facturar del emisor';
 
 /** Si el día siguiente a la fecha (`aaaa-mm-dd`) es día 1: el corte cayó en fin de mes. */
 export function esFinDeMes(fecha: string): boolean {

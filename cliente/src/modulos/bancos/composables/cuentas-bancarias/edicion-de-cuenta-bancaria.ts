@@ -10,7 +10,7 @@ export interface EdicionDeCuentaBancaria {
   nombre: string;
   bancoId: string | null;
   numero: string;
-  tipo: 'monetaria' | 'ahorro';
+  tipo: CuentaBancaria['tipo'];
   observaciones: string;
   activo: boolean;
 }

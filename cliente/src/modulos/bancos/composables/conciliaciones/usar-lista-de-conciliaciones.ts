@@ -2,9 +2,12 @@ import { computed, type Ref, watch } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiConciliaciones, type ListaDeConciliaciones } from '../../servicios/conciliaciones.api';
 
-const VACIA: ListaDeConciliaciones = { conciliaciones: [], periodoSiguiente: null };
+const VACIA: ListaDeConciliaciones = { conciliaciones: [], periodoSiguiente: null, corteSiguiente: null };
 
-/** Las conciliaciones de la cuenta elegida y el periodo que propone el servidor; recarga al cambiar la cuenta. */
+/**
+ * Las conciliaciones de la cuenta elegida y lo que propone el servidor para la siguiente (el mes, o el corte en una
+ * tarjeta); recarga al cambiar la cuenta.
+ */
 export function usarListaDeConciliaciones(cuentaBancariaId: Ref<string | null>) {
   const { datos, cargando, cargar } = usarCarga(
     () =>
@@ -15,5 +18,6 @@ export function usarListaDeConciliaciones(cuentaBancariaId: Ref<string | null>) 
   watch(cuentaBancariaId, cargar);
   const conciliaciones = computed(() => datos.value.conciliaciones);
   const periodoSiguiente = computed(() => datos.value.periodoSiguiente);
-  return { conciliaciones, periodoSiguiente, cargando, cargar };
+  const corteSiguiente = computed(() => datos.value.corteSiguiente ?? null);
+  return { conciliaciones, periodoSiguiente, corteSiguiente, cargando, cargar };
 }

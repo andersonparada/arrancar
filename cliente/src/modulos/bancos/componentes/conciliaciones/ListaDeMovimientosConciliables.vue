@@ -24,7 +24,7 @@ const descripcion = (m: MovimientoConMarca): string =>
 
 <template>
   <template v-if="posfechados && !movimientos.length" />
-  <EstadoVacio v-else-if="!movimientos.length" :icono="Inbox" titulo="No hay documentos para marcar en este mes" />
+  <EstadoVacio v-else-if="!movimientos.length" :icono="Inbox" titulo="No hay documentos para marcar en este período" />
   <TarjetaBase v-else class="divide-y divide-tierra-100 p-0 dark:divide-tierra-800">
     <p v-if="posfechados" class="px-4 py-3 text-sm font-semibold">{{ TITULO_DE_POSFECHADOS }}</p>
     <label

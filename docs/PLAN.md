@@ -6301,3 +6301,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tarjetas de crédito (diseño de Bancos §4.2): al crear, corregir, desmarcar, reclasificar y en solicitudes de notas se
   rechaza en cuentas que no son tarjeta (`concepto_solo_de_tarjeta`), y siempre en cheques. Las sugerencias no revisan la
   cuenta (no la conocen); si ofrecen el concepto en una cuenta que no es tarjeta, elegirlo igual se rechaza.
+- **2026-11-30, TC-7 (cliente de Bancos: cortes y conciliación por corte).** En Conciliaciones, al elegir una tarjeta de crédito aparece
+  la sección «Cortes de la tarjeta» (`SeccionDeCortes`, `PanelDeCortes`, `VentanaDeCorte`): registrar, corregir y eliminar con motivo el estado
+  de cuenta del emisor (la fecha de corte propone el mismo día del mes siguiente al último corte y la fecha límite suma los días para
+  pagar de la tarjeta, ambas editables; el usuario manda el saldo como lo dice el emisor) y «Conciliar» en el corte que toca
+  (`corteSiguiente`), con confirmación que resume el corte y paso directo a la conciliación. La conciliación de una tarjeta muestra los datos
+  del corte, el saldo calculado y el transcrito como «saldo por pagar» con el signo del emisor (el servidor los guarda con el de los libros;
+  `saldo-de-tarjeta.ts`), las cuotas candidatas con casilla (`PUT …/marcas` manda `cuotaIds` solo en tarjetas) y la partida «Cuotas por
+  facturar del emisor»; el texto de diferencia dice si el emisor pide más o menos. La página `ConciliarCuenta` pasó parte de su armado a
+  `ColumnaDeLosLibros`. Lógica pura con pruebas: `edicion-de-corte`, `detalles-de-corte`, `saldo-de-tarjeta`, `usar-marcado-de-cuotas`.
+  **Pendientes:** el archivo del estado de cuenta del corte (`archivo_id`) no se sube aún (la conciliación sí lo adjunta); el selector de
+  cuenta de Conciliaciones ofrece todas las cuentas y el tipo `tarjeta_de_credito` se agregó al tipo de `CuentaBancaria` (TC-6 completa el
+  formulario de cuentas); la impresión de la conciliación de tarjeta usa la misma pantalla, sin formato propio; la lista de cortes
+  no avisa «Pago de contado del último corte» (es de TC-6); revisar con el primer cliente el flujo con un estado de cuenta real.
+  Servidor: `permisos-de-partes.ts` junta los permisos de las partes de Bancos para que `modulo.ts` no pase de 200 líneas.

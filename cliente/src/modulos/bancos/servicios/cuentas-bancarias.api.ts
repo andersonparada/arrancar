@@ -7,7 +7,11 @@ export interface CuentaBancaria {
   nombre: string;
   bancoId: string;
   numero: string;
-  tipo: 'monetaria' | 'ahorro';
+  tipo: 'monetaria' | 'ahorro' | 'tarjeta_de_credito';
+  /** Solo en una tarjeta de crédito: referencia para proponer la fecha límite de pago del corte. */
+  diasParaPagar?: number | null;
+  /** Solo en una tarjeta de crédito: referencia para proponer la fecha de corte. */
+  diaDeCorte?: number | null;
   observaciones: string | null;
   activo: boolean;
   bancoNombre: string | null;

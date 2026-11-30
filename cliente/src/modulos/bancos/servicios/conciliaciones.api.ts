@@ -1,6 +1,7 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AvisoDeBancos } from '../composables/movimientos/avisos-de-bancos';
 import type { Movimiento } from './movimientos.api';
+import type { CorteDeTarjeta } from './cortes-de-tarjeta.api';
 import type { DatosDeDesmarcado } from './notas.api';
 
 export type EstadoDeConciliacion = 'en_proceso' | 'elaborada' | 'autorizada';
@@ -15,6 +16,10 @@ export interface ConciliacionResumen {
   autorizadaEn: string | null;
   /** Si ya tiene el archivo del estado de cuenta (para el ícono de la lista). */
   tieneEstadoDeCuenta: boolean;
+  /** Fin del período: el último día del mes o, en una tarjeta, la fecha de corte. */
+  hasta: string;
+  /** El corte del emisor que concilia (solo tarjetas); `null` en las demás cuentas. */
+  corteId: string | null;
 }
 
 /** El archivo del estado de cuenta; nunca trae la ruta ni el id: solo se abre por la ruta de la conciliación. */
@@ -44,6 +49,8 @@ export interface Periodo {
 export interface ListaDeConciliaciones {
   conciliaciones: ConciliacionResumen[];
   periodoSiguiente: Periodo | null;
+  /** Solo en una tarjeta de crédito (se concilia por corte): el corte que toca conciliar; si no, `null`. */
+  corteSiguiente?: CorteDeTarjeta | null;
 }
 
 export interface Cuadratica {
@@ -63,6 +70,8 @@ export interface Partida {
   /** Viene de la carga inicial (saldos iniciales). */
   deApertura?: boolean;
   parteDeApertura?: string | null;
+  /** Solo en las cuotas de un cargo de tarjeta. */
+  cuota?: { cargoId: string; numero: number; total: number };
 }
 
 export interface PartidasDeConciliacion {
@@ -71,6 +80,34 @@ export interface PartidasDeConciliacion {
   creditosEnTransito: Partida[];
   /** Cheques con fecha posterior que el banco ya pagó: restan en el saldo que debe mostrar el estado de cuenta. */
   cobradosAntesDeSuFecha?: Partida[];
+  /** Cuotas de cargos de tarjeta que el emisor aún no facturó al corte (solo tarjetas). */
+  cuotasPorFacturar?: Partida[];
+}
+
+/** Una cuota de un cargo de tarjeta que se marca en la conciliación del corte en que el emisor la facturó. */
+export interface CuotaConMarca {
+  id: string;
+  /** El cargo por el total, del que es cuota. */
+  movimientoId: string;
+  numero: number;
+  totalDeCuotas: number;
+  /** La fecha del cargo. */
+  fecha: string;
+  monto: string;
+  beneficiario: string | null;
+  referencia: string | null;
+  marcada: boolean;
+}
+
+/** El estado de cuenta del emisor que se concilia, como se transcribió al registrar el corte. */
+export interface CorteDeLaConciliacion {
+  id: string;
+  fechaDeCorte: string;
+  fechaLimiteDePago: string;
+  /** Como lo dice el emisor: positivo = a cargo de la empresa. */
+  saldoAlCorte: string;
+  pagoMinimo: string | null;
+  pagoDeContado: string | null;
 }
 
 /** El documento de conciliación completo: encabezado, cuadro cuadrático, partidas y candidatos, ya resuelto por el servidor. */
@@ -93,6 +130,12 @@ export interface Conciliacion {
   posfechadosCandidatos?: MovimientoConMarca[];
   /** El saldo del banco de la carga inicial, solo en la primera conciliación de la cuenta; `null` en las demás. */
   saldoInicialDelBancoDeLaApertura?: { fecha: string; monto: string } | null;
+  /** Fin del período: el último día del mes o, en una tarjeta, la fecha de corte. */
+  hasta?: string;
+  /** Solo en la conciliación de una tarjeta; en ella los saldos van con el signo de los libros (negativo = por pagar). */
+  corte?: CorteDeLaConciliacion | null;
+  /** Las cuotas de la tarjeta que se pueden marcar; vacío en las demás cuentas. */
+  cuotasCandidatas?: CuotaConMarca[];
   cuadratica: { libros: Cuadratica; banco: Cuadratica };
   partidas: PartidasDeConciliacion;
   saldoQueDebeMostrarElEstadoDeCuenta: string;
@@ -108,10 +151,12 @@ export interface Conciliacion {
   avisos?: AvisoDeBancos[];
 }
 
+/** Las cuentas comunes se concilian por mes; una tarjeta de crédito, por corte. */
 export interface DatosDeInicioDeConciliacion {
   cuentaBancariaId: string;
-  anio: number;
-  mes: number;
+  anio?: number;
+  mes?: number;
+  corteId?: string;
 }
 
 /** Conciliación mensual por cuenta: sin Excel, todo desde la pantalla de conciliar; el usuario no escribe ningún saldo. */
@@ -131,8 +176,12 @@ export class ApiConciliaciones {
     return this.http.crear<Conciliacion>('/bancos/conciliaciones', datos);
   }
 
-  guardarMarcas(conciliacionId: string, movimientoIds: string[]) {
-    return this.http.reemplazar<Conciliacion>(`/bancos/conciliaciones/${conciliacionId}/marcas`, { movimientoIds });
+  /** `cuotaIds` solo en las tarjetas: la lista completa de cuotas marcadas; sin ella las cuotas no cambian. */
+  guardarMarcas(conciliacionId: string, movimientoIds: string[], cuotaIds?: string[]) {
+    return this.http.reemplazar<Conciliacion>(`/bancos/conciliaciones/${conciliacionId}/marcas`, {
+      movimientoIds,
+      ...(cuotaIds ? { cuotaIds } : {}),
+    });
   }
 
   /** Transcribe el saldo final del estado de cuenta (`null` lo borra); solo en proceso. */
