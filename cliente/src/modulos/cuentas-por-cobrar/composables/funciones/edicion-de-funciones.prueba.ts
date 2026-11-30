@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aplicarCambios,
   armarCambio,
   cambiosEntre,
   conFuncion,
   datosVacios,
   hayCambios,
+  mismasFunciones,
   pedidoPorElError,
   resumenDeCambios,
 } from './edicion-de-funciones';
@@ -52,5 +54,22 @@ describe('edición de funciones', () => {
     expect(pedidoPorElError('existencias_sin_conteo')).toEqual({ pideConteo: true });
     expect(pedidoPorElError('autorizacion_requerida')).toEqual({ pideSegundaPersona: true });
     expect(pedidoPorElError('otro')).toEqual({});
+  });
+});
+
+describe('cambios a la vez de dos personas', () => {
+  it('detecta que el servidor ya no es lo que se mostró', () => {
+    expect(mismasFunciones(todas, { ...todas })).toBe(true);
+    expect(mismasFunciones(todas, { ...todas, caja: false })).toBe(false);
+  });
+
+  it('aplica solo lo elegido sobre el estado vigente y no reenciende lo que otro apagó', () => {
+    const vigentes = { ...todas, caja: false };
+    expect(aplicarCambios(vigentes, { enciende: [], apaga: ['cartera'] })).toEqual({
+      ...vigentes,
+      cartera: false,
+      credito: false,
+    });
+    expect(aplicarCambios(vigentes, { enciende: [], apaga: ['controlDeExistencias'] }).caja).toBe(false);
   });
 });

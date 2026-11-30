@@ -46,6 +46,24 @@ export function cambiosEntre(antes: Funciones, despues: Funciones): CambiosVisto
   };
 }
 
+/** Aviso de que otra persona cambió las funciones mientras esta pantalla estaba abierta. */
+export class FuncionesCambiaron extends Error {
+  constructor() {
+    super(
+      'Otra persona cambió las funciones mientras tenía la pantalla abierta. No se guardó nada: revise y vuelva a elegir.',
+    );
+  }
+}
+
+export const mismasFunciones = (a: Funciones, b: Funciones): boolean =>
+  ORDEN_DE_FUNCIONES.every((nombre) => a[nombre] === b[nombre]);
+
+/** Aplica solo lo que el operador eligió (`cambios`) sobre el estado vigente del servidor. */
+export function aplicarCambios(vigentes: Funciones, cambios: CambiosVistos): Funciones {
+  const encendidas = cambios.enciende.reduce((f, nombre) => conFuncion(f, nombre, true), vigentes);
+  return cambios.apaga.reduce((f, nombre) => conFuncion(f, nombre, false), encendidas);
+}
+
 export const hayCambios = (cambios: CambiosVistos): boolean => cambios.enciende.length + cambios.apaga.length > 0;
 
 /** Lo que el operador escribe además de los interruptores. */

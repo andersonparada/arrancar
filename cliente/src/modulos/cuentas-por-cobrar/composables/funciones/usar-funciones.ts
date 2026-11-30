@@ -7,11 +7,14 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiFunciones } from '../../servicios/funciones.api';
 import type { Funciones, NombreDeFuncion } from '../../servicios/tipos-de-funciones';
 import {
+  aplicarCambios,
   armarCambio,
   cambiosEntre,
   conFuncion,
   datosVacios,
+  FuncionesCambiaron,
   hayCambios,
+  mismasFunciones,
   pedidoPorElError,
   resumenDeCambios,
   type CambiosVistos,
@@ -20,18 +23,40 @@ import {
 
 const APAGADAS: Funciones = { caja: false, credito: false, cartera: false, controlDeExistencias: false };
 
-/** Manda el cambio; si el servidor pide el conteo o a la segunda persona, deja la pantalla lista para pedirlos. */
-async function enviarCambio(funciones: Funciones, datos: DatosDelCambio): Promise<void> {
+/**
+ * Vuelve a leer el servidor justo antes de enviar: si ya no es lo que se mostró, no guarda (se perdería el cambio de
+ * otra persona); si es igual, aplica solo lo elegido sobre ese estado. Si el servidor pide el conteo o a la segunda
+ * persona, deja la pantalla lista para pedirlos.
+ */
+async function enviarCambio(estado: EstadoDelCambio, actuales: Funciones): Promise<void> {
+  const { datos, cambios } = estado;
+  const vigentes = await apiFunciones.obtener();
+  if (!mismasFunciones(vigentes, actuales)) throw new FuncionesCambiaron();
   try {
-    await apiFunciones.cambiar(armarCambio(funciones, datos));
+    await apiFunciones.cambiar(armarCambio(aplicarCambios(vigentes, cambios.value), datos));
   } catch (error) {
     if (error instanceof ErrorApi) Object.assign(datos, pedidoPorElError(error.codigo));
     throw error;
   }
 }
 
+type Enviar = (accion: () => Promise<unknown>) => Promise<boolean>;
+
+/** Envía el cambio e informa si falló porque otra persona cambió las funciones (entonces hay que recargar). */
+async function enviarVigilando(estado: EstadoDelCambio, enviar: Enviar) {
+  const visto = { ...estado.actuales.value };
+  let cambiaron = false;
+  const registrar = (error: unknown): never => {
+    cambiaron = error instanceof FuncionesCambiaron;
+    throw error;
+  };
+  const enviado = await enviar(() => enviarCambio(estado, visto).catch(registrar));
+  return { enviado, cambiaron };
+}
+
 interface EstadoDelCambio {
   funciones: ComputedRef<Funciones>;
+  actuales: Ref<Funciones>;
   cambios: ComputedRef<CambiosVistos>;
   datos: DatosDelCambio;
   descartar: () => void;
@@ -44,17 +69,24 @@ function usarGuardado(estado: EstadoDelCambio) {
   const sesion = usarSesion();
   const formulario = usarFormulario();
 
+  async function recargarTodo(): Promise<void> {
+    estado.descartar();
+    await Promise.all([estado.recargar(), sesion.cargar()]);
+  }
+
   async function guardar(): Promise<void> {
-    const { cambios, funciones, datos } = estado;
+    const { cambios } = estado;
     const confirmado = await avisos.confirmar({
       titulo: 'Cambiar las funciones',
       mensaje: resumenDeCambios(cambios.value).join('\n'),
       textoConfirmar: 'Cambiar funciones',
       peligroso: cambios.value.apaga.length > 0,
     });
-    if (!confirmado || !(await formulario.enviar(() => enviarCambio(funciones.value, datos)))) return;
-    estado.descartar();
-    await Promise.all([estado.recargar(), sesion.cargar()]);
+    if (!confirmado) return;
+    const { enviado, cambiaron } = await enviarVigilando(estado, formulario.enviar);
+    if (cambiaron) await recargarTodo();
+    if (!enviado) return;
+    await recargarTodo();
     avisos.exito('Las funciones quedaron guardadas.');
   }
 
@@ -73,7 +105,7 @@ export function usarFunciones() {
     elegidas.value = null;
     Object.assign(datos, datosVacios());
   };
-  const guardado = usarGuardado({ funciones, cambios, datos, descartar, recargar: cargar });
+  const guardado = usarGuardado({ funciones, actuales, cambios, datos, descartar, recargar: cargar });
   const cambiarFuncion = (nombre: NombreDeFuncion, encendida: boolean): void => {
     elegidas.value = conFuncion(funciones.value, nombre, encendida);
   };
