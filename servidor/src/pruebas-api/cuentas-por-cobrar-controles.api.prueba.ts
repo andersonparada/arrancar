@@ -91,6 +91,29 @@ describe('controles de ventas y caja por API', () => {
     expect(opcion.estado).toBe(400);
   });
 
+  it('un monto negativo se rechaza sin cambiar nada ni auditar', async () => {
+    const antes = (await cuenta.propietario.get(RUTA)).cuerpo;
+    const registrosAntes = await comoPropietario(
+      `select id from core.auditoria where recurso = 'cuentas-por-cobrar.controles' and registro_id = $1`,
+      [cuenta.empresaId],
+    );
+
+    const gasto = await cuenta.propietario.put(RUTA, controles({ topeDeDescuentoSinPermiso: 9, topeDeGasto: '-5.00' }));
+    const tolerancia = await cuenta.propietario.put(
+      RUTA,
+      controles({ topeDeDescuentoSinPermiso: 9, toleranciaDeCierre: '-1' }),
+    );
+
+    expect(gasto.cuerpo.error.codigo).toBe('controles_invalidos');
+    expect(tolerancia.cuerpo.error.codigo).toBe('controles_invalidos');
+    expect((await cuenta.propietario.get(RUTA)).cuerpo).toEqual(antes);
+    const registrosDespues = await comoPropietario(
+      `select id from core.auditoria where recurso = 'cuentas-por-cobrar.controles' and registro_id = $1`,
+      [cuenta.empresaId],
+    );
+    expect(registrosDespues).toHaveLength(registrosAntes.length);
+  });
+
   it('solo quien tiene controles.configurar los ve y los cambia', async () => {
     const lector = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Sin',

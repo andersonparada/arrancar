@@ -39,8 +39,17 @@ export class ControlesInvalidos extends DatoInvalido {
 
 const TOLERANCIA_MAXIMA_EN_CENTAVOS = 10_000;
 
-/** @throws ControlesInvalidos si el descuento sin permiso pasa del máximo o la tolerancia pasa de Q100. */
+/**
+ * @throws ControlesInvalidos si el descuento sin permiso pasa del máximo, un monto es negativo o la tolerancia pasa de
+ * Q100. Todo se revisa antes de escribir, para no dejar la configuración a medias.
+ */
 export function exigirControlesCoherentes(controles: ControlesDeVentas): void {
+  if (aCentavos(controles.topeDeGasto) < 0) {
+    throw new ControlesInvalidos('El tope de gasto no puede ser negativo.');
+  }
+  if (aCentavos(controles.toleranciaDeCierre) < 0) {
+    throw new ControlesInvalidos('La tolerancia de cierre no puede ser negativa.');
+  }
   if (controles.topeDeDescuentoSinPermiso > controles.topeMaximoDeDescuento) {
     throw new ControlesInvalidos('El descuento sin permiso no puede pasar del descuento máximo.');
   }

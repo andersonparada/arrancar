@@ -28,4 +28,9 @@ describe('controles de ventas', () => {
     expect(() => exigirControlesCoherentes(controles({ toleranciaDeCierre: '100.00' }))).not.toThrow();
     expect(() => exigirControlesCoherentes(controles({ toleranciaDeCierre: '100.01' }))).toThrow(ControlesInvalidos);
   });
+
+  it('rechaza el tope de gasto y la tolerancia negativos', () => {
+    expect(() => exigirControlesCoherentes(controles({ topeDeGasto: '-5.00' }))).toThrow(ControlesInvalidos);
+    expect(() => exigirControlesCoherentes(controles({ toleranciaDeCierre: '-1.00' }))).toThrow(ControlesInvalidos);
+  });
 });
