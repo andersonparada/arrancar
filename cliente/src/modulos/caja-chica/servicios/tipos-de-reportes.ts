@@ -2,6 +2,8 @@
 
 export type ClaseDeComprobante = 'documento' | 'vale_de_gasto' | 'faltante' | 'sobrante';
 
+export type SituacionDelDocumento = 'por_resolver' | 'en_disputa' | 'resuelto';
+
 export interface FilaDeComprobante {
   id: string;
   clase: ClaseDeComprobante;
@@ -13,12 +15,16 @@ export interface FilaDeComprobante {
   monto: string;
   /** Solo en CC-R3. */
   motivo: string | null;
+  /** Si su documento lo anuló el emisor: en qué va; `null` si no. */
+  situacionDelDocumento: SituacionDelDocumento | null;
 }
 
 export interface GrupoDeFondo {
   fondoId: string;
   fondoNombre: string;
   cantidad: number;
+  /** Con su documento anulado por el emisor sin resolver. */
+  porResolver: number;
   deducible: string;
   noDeducible: string;
   total: string;
@@ -27,6 +33,7 @@ export interface GrupoDeFondo {
 
 export interface TotalDeComprobantes {
   cantidad: number;
+  porResolver: number;
   deducible: string;
   noDeducible: string;
   total: string;
@@ -80,7 +87,7 @@ export interface ReporteDeReposiciones {
   desde: string;
   hasta: string;
   fondos: FondoDeReposiciones[];
-  total: TotalDeComprobantes;
+  total: Omit<TotalDeComprobantes, 'porResolver'>;
   leyendas: string[];
 }
 

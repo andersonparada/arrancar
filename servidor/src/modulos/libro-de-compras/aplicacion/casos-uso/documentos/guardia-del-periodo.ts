@@ -15,9 +15,13 @@ import type { ControlDePeriodos } from '../../puertos/puertos-de-periodos.js';
 import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
 
 /** Anular y eliminar: con el bloqueo encendido, el período declarado no se toca. */
-export async function exigirPeriodoAbierto(control: ControlDePeriodos, periodo: string): Promise<void> {
+export async function exigirPeriodoAbierto(
+  control: ControlDePeriodos,
+  periodo: string,
+  comoSeguir: string | null = null,
+): Promise<void> {
   const estado = await control.estadoDe(periodo, 'bloquear');
-  if (estado.bloquea) throw new PeriodoDeclarado(periodo);
+  if (estado.bloquea) throw new PeriodoDeclarado(periodo, null, comoSeguir);
 }
 
 interface Dependencias {

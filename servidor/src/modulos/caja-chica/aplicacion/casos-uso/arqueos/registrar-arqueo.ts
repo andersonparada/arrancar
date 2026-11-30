@@ -69,7 +69,7 @@ export class RegistrarArqueo {
     const comprobanteId = await this.ajustar(operador, { arqueoId, numero, pedido, plan, fondoAntes });
     const arqueo = (await this.dependencias.arqueos.buscar(arqueoId))!;
     return {
-      dto: await this.lectorDeArqueos.leer(arqueo, plan.aviso ? [plan.aviso] : []),
+      dto: await this.lectorDeArqueos.leer(arqueo, [...(plan.aviso ? [plan.aviso] : []), ...plan.avisosDeDocumentos]),
       eventos: [eventoDelArqueo(operador, { pedido, plan, arqueoId, numero, comprobanteId })],
     };
   }

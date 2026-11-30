@@ -14,6 +14,8 @@ export interface FilaDeComprobanteDto {
   monto: string;
   /** Solo en CC-R3: por qué no tiene documento fiscal válido. */
   motivo: string | null;
+  /** Si su documento lo anuló el emisor: en qué va (por resolver, en disputa o resuelto); `null` si no. */
+  situacionDelDocumento: 'por_resolver' | 'en_disputa' | 'resuelto' | null;
 }
 
 /** Los comprobantes de un fondo (CC-R1 y CC-R3), con el subtotal de cada parte. */
@@ -21,6 +23,8 @@ export interface GrupoDeFondoDto {
   fondoId: string;
   fondoNombre: string;
   cantidad: number;
+  /** Cuántos tienen su documento anulado por el emisor sin resolver (por resolver o en disputa). */
+  porResolver: number;
   deducible: string;
   noDeducible: string;
   total: string;
@@ -29,6 +33,7 @@ export interface GrupoDeFondoDto {
 
 export interface TotalDeComprobantesDto {
   cantidad: number;
+  porResolver: number;
   deducible: string;
   noDeducible: string;
   total: string;

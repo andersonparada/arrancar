@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { disputasDeAnulacion } from '../../../libro-de-compras/infraestructura/persistencia/disputas-de-anulacion.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import type { Comprobante } from '../../dominio/comprobantes.js';
 import type { SeguimientoDelDocumento } from '../../dominio/documento-anulado.js';
@@ -21,8 +22,29 @@ export interface FilaDeComprobante {
     enElLibro: boolean;
     motivoFueraDelLibro: string | null;
   } | null;
+  /** La disputa abierta del documento en el libro, si la hay (CC-12): de ahí sale «en disputa». */
+  disputa: { motivo: string; pruebaDePago: string; periodoLimite: string } | null;
   reposicionNumero: number | null;
 }
+
+const columnasDeContexto = {
+  documento: {
+    tipo: documentos.tipo,
+    serie: documentos.serie,
+    numero: documentos.numero,
+    nombreEmisor: documentos.nombreEmisor,
+    fechaEmision: documentos.fechaEmision,
+    total: documentos.total,
+    enElLibro: documentos.muestraEnReportesSat,
+    motivoFueraDelLibro: documentos.motivoFueraDelLibro,
+  },
+  disputa: {
+    motivo: disputasDeAnulacion.motivo,
+    pruebaDePago: disputasDeAnulacion.pruebaDePago,
+    periodoLimite: disputasDeAnulacion.periodoLimite,
+  },
+  reposicionNumero: reposiciones.numero,
+};
 
 /**
  * La consulta base de los comprobantes: une el documento del libro (nombre, serie, número, total y si está en el libro)
@@ -30,22 +52,16 @@ export interface FilaDeComprobante {
  */
 export function comprobantesConSuContexto() {
   return transaccionEnCurso()
-    .select({
-      comprobante: comprobantes,
-      documento: {
-        tipo: documentos.tipo,
-        serie: documentos.serie,
-        numero: documentos.numero,
-        nombreEmisor: documentos.nombreEmisor,
-        fechaEmision: documentos.fechaEmision,
-        total: documentos.total,
-        enElLibro: documentos.muestraEnReportesSat,
-        motivoFueraDelLibro: documentos.motivoFueraDelLibro,
-      },
-      reposicionNumero: reposiciones.numero,
-    })
+    .select({ comprobante: comprobantes, ...columnasDeContexto })
     .from(comprobantes)
     .leftJoin(documentos, eq(documentos.id, comprobantes.documentoDeCompraId))
+    .leftJoin(
+      disputasDeAnulacion,
+      and(
+        eq(disputasDeAnulacion.documentoId, comprobantes.documentoDeCompraId),
+        eq(disputasDeAnulacion.situacion, 'abierta'),
+      ),
+    )
     .leftJoin(
       reposicionComprobantes,
       and(eq(reposicionComprobantes.comprobanteId, comprobantes.id), eq(reposicionComprobantes.vigente, true)),
@@ -101,21 +117,30 @@ function datosDelVale(c: FilaDeComprobante['comprobante']) {
   };
 }
 
-/** El seguimiento del documento anulado por su emisor, si lo hay. */
-function aSeguimiento(c: FilaDeComprobante['comprobante']): SeguimientoDelDocumento | null {
+/** El último día del período con crédito: hasta ahí se puede tomar el crédito si se aclara. */
+function ultimoDiaDelPeriodo(periodoLimite: string): string {
+  const [anio, mes] = periodoLimite.split('-').map(Number) as [number, number];
+  const dia = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  return `${periodoLimite.slice(0, 8)}${String(dia).padStart(2, '0')}`;
+}
+
+/** El seguimiento del documento anulado por su emisor, si lo hay; «en disputa» sale de la disputa abierta del libro. */
+function aSeguimiento(fila: FilaDeComprobante): SeguimientoDelDocumento | null {
+  const { comprobante: c } = fila;
   if (c.situacionDelDocumento === null) return null;
-  const disputa =
-    c.motivoDeLaDisputa === null || c.pruebaDePago === null || c.disputaHasta === null
-      ? null
-      : { motivo: c.motivoDeLaDisputa, prueba: c.pruebaDePago, hasta: c.disputaHasta };
+  const disputa = c.situacionDelDocumento === 'por_resolver' ? fila.disputa : null;
   return {
-    situacion: c.situacionDelDocumento,
+    situacion: disputa ? 'en_disputa' : c.situacionDelDocumento,
     salida: c.salidaDelDocumento,
     documentoAnuladoId: c.documentoAnuladoId,
     motivoDeLaResolucion: c.motivoDeLaResolucion,
     montoCentavos: c.montoDeLaSalida === null ? null : aCentavos(c.montoDeLaSalida),
     destino: c.destinoDeLaSalida,
-    disputa,
+    disputa: disputa && {
+      motivo: disputa.motivo,
+      prueba: disputa.pruebaDePago,
+      hasta: ultimoDiaDelPeriodo(disputa.periodoLimite),
+    },
   };
 }
 
@@ -131,12 +156,13 @@ const aDocumento = (documento: NonNullable<FilaDeComprobante['documento']>) => (
 });
 
 /** La fila de la consulta como el comprobante del dominio. */
-export function aComprobante({ comprobante, documento, reposicionNumero }: FilaDeComprobante): Comprobante {
+export function aComprobante(fila: FilaDeComprobante): Comprobante {
+  const { comprobante, documento, reposicionNumero } = fila;
   return {
     ...datosDelDocumento(comprobante),
     ...marcasDelComprobante(comprobante),
     ...datosDelVale(comprobante),
-    seguimiento: aSeguimiento(comprobante),
+    seguimiento: aSeguimiento(fila),
     reposicionNumero,
     documento: documento && aDocumento(documento),
   };

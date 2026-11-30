@@ -42,8 +42,18 @@ export class ApoyoDelDocumentoAnulado {
     motivo: string;
   }): Promise<ComprobanteDto> {
     const { anterior, seguimiento, accion, motivo } = por;
+    await this.dependencias.comprobantes.guardarSeguimiento(anterior.id, seguimiento);
+    return this.auditar({ anterior, accion, motivo });
+  }
+
+  /** Audita sin guardar nada en el comprobante (la disputa se guardó en el libro) y devuelve el comprobante tal como se lee. */
+  async auditar(por: {
+    anterior: Comprobante;
+    accion: Extract<AccionAuditada, 'corregir' | 'ajustar'>;
+    motivo: string;
+  }): Promise<ComprobanteDto> {
+    const { anterior, accion, motivo } = por;
     const { comprobantes, auditoria } = this.dependencias;
-    await comprobantes.guardarSeguimiento(anterior.id, seguimiento);
     await auditoria.registrar({
       recurso: RECURSO_DE_COMPROBANTES,
       registroId: anterior.id,

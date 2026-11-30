@@ -18,17 +18,14 @@ import { comprobantes } from './comprobantes.tablas.js';
 import { reposicionComprobantes } from './reposicion-comprobantes.tablas.js';
 
 /** El seguimiento del documento anulado como columnas de `comprobantes`. */
-function columnasDelSeguimiento({ disputa, montoCentavos, ...seguimiento }: SeguimientoDelDocumento) {
+function columnasDelSeguimiento({ montoCentavos, ...seguimiento }: SeguimientoDelDocumento) {
   return {
-    situacionDelDocumento: seguimiento.situacion,
+    situacionDelDocumento: seguimiento.situacion === 'en_disputa' ? ('por_resolver' as const) : seguimiento.situacion,
     salidaDelDocumento: seguimiento.salida,
     documentoAnuladoId: seguimiento.documentoAnuladoId,
     motivoDeLaResolucion: seguimiento.motivoDeLaResolucion,
     montoDeLaSalida: montoCentavos === null ? null : deCentavos(montoCentavos),
     destinoDeLaSalida: seguimiento.destino,
-    motivoDeLaDisputa: disputa?.motivo ?? null,
-    pruebaDePago: disputa?.prueba ?? null,
-    disputaHasta: disputa?.hasta ?? null,
   };
 }
 
