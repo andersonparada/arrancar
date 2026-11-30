@@ -13,6 +13,8 @@ interface SolicitudDeMarcas {
   conciliacionId: string;
   /** La lista completa de movimientos marcados: reemplaza las marcas anteriores. */
   movimientoIds: string[];
+  /** Solo tarjetas: la lista completa de cuotas marcadas; sin ella (`undefined`) las cuotas no cambian. */
+  cuotaIds?: string[];
 }
 
 /** Guarda las marcas de la conciliación (qué documentos aparecen en el estado de cuenta del banco). */
@@ -26,25 +28,39 @@ export class MarcarMovimientos {
    * @throws MovimientoNoConciliable si algún id no es un candidato válido (otra cuenta, anulado, fecha
    *   posterior al fin de mes, o marcado en otra conciliación).
    */
-  ejecutar(operador: Operador, { conciliacionId, movimientoIds }: SolicitudDeMarcas): Promise<ConciliacionDto> {
+  ejecutar(
+    operador: Operador,
+    { conciliacionId, movimientoIds, cuotaIds }: SolicitudDeMarcas,
+  ): Promise<ConciliacionDto> {
     const { unidadDeTrabajo, repositorio } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const conciliacion = await conciliacionExistente(repositorio, conciliacionId);
       if (!conciliacion.estaEnProceso) throw new ConciliacionNoEstaEnProceso();
       const marcados = await this.marcadosValidos(conciliacion, movimientoIds);
       const antes = await documentoDeLaConciliacion(operador, this.dependencias, conciliacionId);
-      await repositorio.guardarMarcas(conciliacionId, marcados);
+      await this.exigirCuotasConciliables(conciliacion, cuotaIds);
+      await repositorio.guardarMarcas(conciliacionId, marcados, cuotaIds);
       const despues = await documentoDeLaConciliacion(operador, this.dependencias, conciliacionId);
       const avisos = await this.avisos(operador, conciliacion, { antes, despues });
       return avisos.length > 0 ? { ...despues, avisos } : despues;
     });
   }
 
+  /** @throws MovimientoNoConciliable si alguna cuota no es candidata (de otra cuenta, de un cargo anulado o ya facturada antes). */
+  private async exigirCuotasConciliables(conciliacion: Conciliacion, cuotaIds: string[] | undefined): Promise<void> {
+    if (!cuotaIds?.length) return;
+    const { id, cuentaBancariaId } = conciliacion.instantanea();
+    const validas = new Set(
+      await this.dependencias.consultas.idsDeCuotasCandidatas(cuentaBancariaId, conciliacion.finDelPeriodo(), id.valor),
+    );
+    if (cuotaIds.some((cuotaId) => !validas.has(cuotaId))) throw new MovimientoNoConciliable();
+  }
+
   /** Los ids pedidos más los pares compensados, que se marcan juntos aunque el usuario no los haya elegido. */
   private async marcadosValidos(conciliacion: Conciliacion, movimientoIds: string[]): Promise<string[]> {
     const { consultas } = this.dependencias;
     const { id, cuentaBancariaId } = conciliacion.instantanea();
-    const finDelMes = conciliacion.finDelMes();
+    const finDelMes = conciliacion.finDelPeriodo();
     const validos = new Set(await consultas.idsDeCandidatos(cuentaBancariaId, finDelMes, id.valor));
     if (movimientoIds.some((movimientoId) => !validos.has(movimientoId))) throw new MovimientoNoConciliable();
     // Un original y su inverso que nunca pasaron por el banco no son partidas en tránsito.

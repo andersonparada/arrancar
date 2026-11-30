@@ -26,6 +26,8 @@ export const esquemaNota = z
     isrRetenido: decimalOpcional(2),
     /** Registrar la nota de débito ya marcada para Cuentas por pagar (exige ese módulo activo). */
     marcarParaCuentasPorPagar: z.boolean().optional(),
+    /** Solo un cargo de tarjeta de crédito: en cuántas cuotas (2 a 60) se reparte la compra; el interés va en otro cargo. */
+    cuotas: z.number().int().min(2).max(60).nullish(),
   })
   .refine((nota) => nota.marcarParaCuentasPorPagar || nota.conceptoId, {
     path: ['conceptoId'],

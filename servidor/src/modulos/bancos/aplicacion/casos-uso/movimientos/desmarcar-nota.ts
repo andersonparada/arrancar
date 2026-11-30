@@ -1,3 +1,4 @@
+import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { MotivoObligatorio, NotaNoMarcada } from '../../../dominio/errores-de-origen.js';
 import type { MovimientoDto } from '../../dto/movimiento.dto.js';
@@ -35,7 +36,7 @@ export class DesmarcarNota {
       movimiento.exigirNotaSueltaVigente();
       const anterior = await consultas.obtener(movimientoId);
       if (!anterior.marcadaParaModulo) throw new NotaNoMarcada();
-      const nuevo = await this.conceptoElegido(operador, { conceptoId, tipo: anterior.tipo });
+      const nuevo = await this.conceptoElegido(operador, conceptoId, anterior);
       await revisor.revisar(operador, { movimiento: anterior, cambio: 'desmarcar', motivo: motivoLimpio });
       movimiento.reclasificar(nuevo.id.valor);
       await repositorio.guardar(movimiento);
@@ -54,11 +55,14 @@ export class DesmarcarNota {
   /** El concepto nuevo de la nota: uno reservado por un módulo se elige solo si ese módulo no está activo. */
   private async conceptoElegido(
     operador: Operador,
-    { conceptoId, tipo }: { conceptoId: string; tipo: MovimientoDto['tipo'] },
+    conceptoId: string,
+    { tipo, cuentaBancariaId }: Pick<MovimientoDto, 'tipo' | 'cuentaBancariaId'>,
   ) {
     const modulosActivos = await this.dependencias.modulosDeOrigen.activos(operador);
+    const esTarjeta = await cuentaEsTarjeta(this.dependencias.consultas, cuentaBancariaId);
     return this.dependencias.conceptos.elegido(conceptoId, tipo === 'credito' ? 'credito' : 'debito', {
       modulosActivos,
+      esTarjeta,
     });
   }
 }

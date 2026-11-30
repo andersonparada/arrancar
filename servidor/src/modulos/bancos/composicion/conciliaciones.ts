@@ -1,3 +1,4 @@
+import { rutasDelModulo } from '../../core/modulos-sistema/rutas-del-modulo.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AbrirEstadoDeCuenta } from '../aplicacion/casos-uso/conciliaciones/abrir-estado-de-cuenta.js';
 import { AutorizarConciliacion } from '../aplicacion/casos-uso/conciliaciones/autorizar-conciliacion.js';
@@ -15,11 +16,13 @@ import { TranscribirSaldo } from '../aplicacion/casos-uso/conciliaciones/transcr
 import { DesmarcarNota } from '../aplicacion/casos-uso/movimientos/desmarcar-nota.js';
 import { ConciliacionesControlador } from '../http/conciliaciones.controlador.js';
 import { rutasConciliaciones } from '../http/conciliaciones.rutas.js';
+import { rutasDeTarjetas } from './tarjetas.js';
 import { dependenciasDeNotas } from './notas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { PoliticaDeEstadoDeCuentaEnConfiguracion } from '../infraestructura/politica-de-estado-de-cuenta.configuracion.js';
 import { ConsultasConciliacionesDrizzle } from '../infraestructura/persistencia/consultas-conciliaciones.drizzle.js';
 import { ConsultasMovimientosDrizzle } from '../infraestructura/persistencia/consultas-movimientos.drizzle.js';
+import { CortesDeTarjetaDrizzle } from '../infraestructura/persistencia/cortes-de-tarjeta.drizzle.js';
 import { RepositorioConciliacionesDrizzle } from '../infraestructura/persistencia/repositorio-conciliaciones.drizzle.js';
 
 function dependenciasDeConciliaciones() {
@@ -34,10 +37,14 @@ function dependenciasDeConciliaciones() {
     consultas: new ConsultasConciliacionesDrizzle(),
     consultasMovimientos: new ConsultasMovimientosDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
+    cortes: new CortesDeTarjetaDrizzle(),
   };
 }
 
-/** Raíz de composición de las conciliaciones: el único lugar donde se eligen las implementaciones concretas. */
+/**
+ * Raíz de composición de las conciliaciones y de los cortes de las tarjetas (que se concilian por corte): el único lugar
+ * donde se eligen las implementaciones concretas.
+ */
 export function rutasDeConciliaciones() {
   const dependencias = dependenciasDeConciliaciones();
   const casos = {
@@ -58,5 +65,5 @@ export function rutasDeConciliaciones() {
       desmarcarNota: new DesmarcarNota(dependenciasDeNotas()),
     }),
   };
-  return rutasConciliaciones(new ConciliacionesControlador(casos));
+  return rutasDelModulo([rutasConciliaciones(new ConciliacionesControlador(casos)), rutasDeTarjetas()]);
 }

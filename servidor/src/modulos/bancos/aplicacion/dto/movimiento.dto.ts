@@ -1,4 +1,4 @@
-import type { LineaDeConcepto } from '../../../core/contratos/bancos.contratos.js';
+import type { AvisoDeBancos, LineaDeConcepto } from '../../../core/contratos/bancos.contratos.js';
 import type { OrigenDeMovimiento } from '../../dominio/origen-de-movimiento.js';
 import type { ParteDeApertura } from '../../dominio/partes-de-apertura.js';
 
@@ -7,6 +7,13 @@ export interface LineaDeDesgloseDto {
   conceptoId: string;
   concepto: string;
   monto: string;
+}
+
+/** Una cuota de un cargo de tarjeta: cuánto es y si ya la marcó una conciliación (el emisor ya la facturó). */
+export interface CuotaDeMovimientoDto {
+  numero: number;
+  monto: string;
+  conciliada: boolean;
 }
 
 /** Movimiento tal como lo ve el usuario en pantalla. */
@@ -66,10 +73,15 @@ export interface MovimientoDto {
   marcadaParaModulo: string | null;
   /** El reparto por concepto cuando no es «todo al concepto del movimiento»; vacío si no lo hay. */
   desglose: LineaDeDesgloseDto[];
+  /** Las cuotas de una compra con tarjeta (cargo por el total repartido); vacío si no es una compra en cuotas. */
+  cuotas: CuotaDeMovimientoDto[];
   /** Lo calcula el servidor (estructural: al marcar también se exige Cuentas por pagar activo). */
   puedeMarcar: boolean;
   puedeDesmarcar: boolean;
 }
+
+/** La nota registrada; `avisos` solo viene si hay alguno que no bloquea (el cargo de una tarjeta pasa su límite de crédito). */
+export type MovimientoRegistradoDto = MovimientoDto & { avisos?: AvisoDeBancos[] };
 
 /** Lo que se recibe para registrar o corregir un movimiento, ya validado en su forma. La API nunca acepta `tipo: 'cheque'`. */
 export type SolicitudDeMovimiento = Omit<
@@ -96,6 +108,7 @@ export type SolicitudDeMovimiento = Omit<
   | 'puedeReclasificar'
   | 'marcadaParaModulo'
   | 'desglose'
+  | 'cuotas'
   | 'puedeMarcar'
   | 'puedeDesmarcar'
   | 'conceptoId'
@@ -104,6 +117,8 @@ export type SolicitudDeMovimiento = Omit<
   | 'isrRetenido'
 > & {
   tipo: 'credito' | 'debito';
+  /** Solo un cargo de tarjeta de crédito: en cuántas cuotas se reparte (2 a 60); sin valor, no es una compra en cuotas. */
+  cuotas?: number | null;
   /** Solo con un concepto que pide datos de intereses (H8); si no, van vacíos. */
   interesBruto?: string | null;
   isrRetenido?: string | null;

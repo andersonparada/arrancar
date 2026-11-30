@@ -28,13 +28,13 @@ type AliasDeMovimientos = Pick<
   | 'fecha'
 >;
 
-/** Si `fecha` cae en un mes ya conciliado (autorizado) de la cuenta. */
+/** Si `fecha` cae en un período ya conciliado (autorizado, hasta `conciliaciones.hasta`) de la cuenta. */
 export const mesConciliadoDe = (cuentaBancariaId: AnyColumn, fecha: AnyColumn) =>
   sql<boolean>`exists (
     select 1 from ${conciliaciones}
     where ${conciliaciones.cuentaBancariaId} = ${cuentaBancariaId}
       and ${conciliaciones.estado} = 'autorizada'
-      and (make_date(${conciliaciones.anio}, ${conciliaciones.mes}, 1) + interval '1 month' - interval '1 day')::date >= ${fecha}
+      and ${conciliaciones.hasta} >= ${fecha}
   )`;
 
 /** Si la cuenta tiene alguna conciliación, de cualquier estado. */

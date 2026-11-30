@@ -116,8 +116,8 @@ let anioDeConciliacion = 2000;
 export async function conciliarElMovimiento(movimientoId: string): Promise<void> {
   anioDeConciliacion += 1;
   const [conciliacion] = await comoPropietario<{ id: string }>(
-    `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, estado, previa_al_saldo_transcrito)
-     select empresa_id, cuenta_bancaria_id, $2::int, 3, 'autorizada', true from bancos.movimientos where id = $1
+    `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, hasta, estado, previa_al_saldo_transcrito)
+     select empresa_id, cuenta_bancaria_id, $2::int, 3, make_date($2::int, 3, 31), 'autorizada', true from bancos.movimientos where id = $1
      returning id`,
     [movimientoId, anioDeConciliacion],
   );

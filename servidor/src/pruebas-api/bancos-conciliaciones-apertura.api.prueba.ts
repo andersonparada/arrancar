@@ -122,7 +122,11 @@ describe('la primera conciliación de una cuenta con saldo del banco es del mes 
       expect(rechazada.cuerpo.error.codigo).toBe('primera_conciliacion_de_otro_mes');
       expect(rechazada.cuerpo.error.mensaje).toContain('01/2026');
       const lista = await cuenta.propietario.get(`/api/bancos/cuentas-bancarias/${cuentaBancariaId}/conciliaciones`);
-      expect(lista.cuerpo).toEqual({ conciliaciones: [], periodoSiguiente: { anio: 2026, mes: 1 } });
+      expect(lista.cuerpo).toEqual({
+        conciliaciones: [],
+        periodoSiguiente: { anio: 2026, mes: 1 },
+        corteSiguiente: null,
+      });
     }
     expect((await cuenta.propietario.post(RUTA, { cuentaBancariaId: enCero, anio: 2026, mes: 1 })).estado).toBe(201);
   });

@@ -5,6 +5,7 @@ import {
   ConceptoIncompatible,
   ConceptoInactivo,
   ConceptoReservadoPorSuModulo,
+  ConceptoSoloDeTarjeta,
 } from './errores-de-conceptos.js';
 
 const concepto = (cambios: Partial<Parameters<typeof exigirConceptoElegible>[0]> = {}) => ({
@@ -164,6 +165,25 @@ describe('exigirConceptoElegible', () => {
       expect(() => exigirConceptoElegible(cobro, 'credito', { modulosActivos: sinModulos })).toThrow(
         ConceptoDeSistemaNoSeElige,
       );
+    });
+  });
+
+  describe('consumo por documentar', () => {
+    const consumo = concepto({ claveDeSistema: 'consumo_por_documentar', aplicaA: 'debito' });
+
+    it('se elige en una nota de una tarjeta de crédito', () => {
+      expect(() => exigirConceptoElegible(consumo, 'debito', { esTarjeta: true })).not.toThrow();
+    });
+
+    it('se rechaza en una nota de una cuenta que no es tarjeta, también al corregir', () => {
+      expect(() => exigirConceptoElegible(consumo, 'debito', { esTarjeta: false })).toThrow(ConceptoSoloDeTarjeta);
+      expect(() => exigirConceptoElegible(consumo, 'debito', { esTarjeta: false, yaAsignado: true })).toThrow(
+        ConceptoSoloDeTarjeta,
+      );
+    });
+
+    it('se rechaza en un cheque, que nunca es de tarjeta', () => {
+      expect(() => exigirConceptoElegible(consumo, 'cheque')).toThrow(ConceptoSoloDeTarjeta);
     });
   });
 });

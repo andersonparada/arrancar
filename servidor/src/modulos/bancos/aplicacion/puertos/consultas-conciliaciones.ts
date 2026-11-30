@@ -34,6 +34,8 @@ export interface ConsultasConciliaciones {
    * conciliación (incluye los ya marcados en esta). Nunca el saldo del banco de la carga inicial.
    */
   idsDeCandidatos(cuentaBancariaId: string, finDelMes: string, conciliacionId: string): Promise<string[]>;
+  /** Lo mismo para las cuotas de los cargos de una tarjeta (el cargo en cuotas no se marca; sus cuotas, sí). */
+  idsDeCuotasCandidatas(cuentaBancariaId: string, finDelMes: string, conciliacionId: string): Promise<string[]>;
   /** Si la cuenta ya tiene alguna conciliación (de cualquier estado). */
   tieneAlguna(cuentaBancariaId: string): Promise<boolean>;
   /**

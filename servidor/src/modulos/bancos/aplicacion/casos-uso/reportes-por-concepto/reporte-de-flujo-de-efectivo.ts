@@ -11,7 +11,8 @@ export interface FiltroDelFlujoDeEfectivo {
 }
 
 /**
- * El flujo de efectivo (método directo) de un rango: dos lecturas agregadas, sin recorrer movimientos. Las reglas
+ * El flujo de efectivo (método directo) de un rango: dos lecturas agregadas, sin recorrer movimientos y sin las
+ * tarjetas de crédito (pasivo financiero: su pago es la pata de la cuenta monetaria). Las reglas
  * de cada línea y el control de cuadre están en `armarFlujoDeEfectivo`.
  */
 export class ReporteDeFlujoDeEfectivo {
@@ -21,8 +22,9 @@ export class ReporteDeFlujoDeEfectivo {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       if (filtro.cuentaBancariaId) await consultas.exigirCuenta(filtro.cuentaBancariaId);
-      const totales = await consultas.totalesPorConcepto(filtro);
-      const saldos = await consultas.saldosDelRango(filtro);
+      const sinTarjetas = { ...filtro, sinTarjetas: true };
+      const totales = await consultas.totalesPorConcepto(sinTarjetas);
+      const saldos = await consultas.saldosDelRango(sinTarjetas);
       const { desde, hasta, cuentaBancariaId = null } = filtro;
       return armarFlujoDeEfectivo(totales, saldos, { desde, hasta, cuentaBancariaId });
     });

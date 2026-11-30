@@ -1,7 +1,10 @@
+import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { MovimientoDto, SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import type { Movimiento } from '../../../dominio/movimiento.js';
 import { NotaNoMarcable } from '../../../dominio/errores-de-origen.js';
+import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
+import { InteresesNoAplicanATarjeta } from '../../../dominio/errores-de-tarjeta.js';
 import { exigirInteresesCoherentes } from '../../../dominio/intereses.js';
 import { exigirCorreccionSinAprobacion } from '../../correccion-sin-aprobacion.js';
 import { numerarSiCorresponde } from '../../numeracion-de-comprobantes.js';
@@ -39,7 +42,9 @@ export class ActualizarMovimiento {
       movimiento.exigirClase(esSaldoInicial);
       const anterior = await consultas.obtener(movimientoId);
       await this.dependencias.revisor.revisar(operador, { movimiento: anterior, cambio: 'corregir' });
+      await this.dependencias.cuotas.exigirSinFacturar(movimientoId);
       await this.corregirYGuardar(operador, movimiento, { solicitud, marcada: anterior.marcadaParaModulo !== null });
+      await this.repartirEnCuotas(operador, movimiento, solicitud);
       await auditoria.registrar({
         recurso: 'bancos.movimientos',
         registroId: movimientoId,
@@ -48,6 +53,16 @@ export class ActualizarMovimiento {
       });
       return consultas.obtener(movimientoId);
     });
+  }
+
+  /** Las cuotas se rehacen con el monto corregido; sin `cuotas` en la solicitud, el cargo deja de estar en cuotas. */
+  private async repartirEnCuotas(operador: Operador, movimiento: Movimiento, solicitud: SolicitudDeMovimiento) {
+    const { cuentaBancariaId, id, monto, tipo, saldoInicial } = movimiento.instantanea();
+    const { cuotas } = this.dependencias;
+    const { tipo: tipoDeCuenta } = await this.dependencias.consultas.perfilDe(cuentaBancariaId);
+    const cuentaEsTarjeta = tipoDeCuenta === TIPO_TARJETA;
+    cuotas.exigirQueSeAdmitan(solicitud.cuotas, { cuentaEsTarjeta, tipo, saldoInicial, deOtroModulo: false });
+    await cuotas.registrar(operador, { movimientoId: id.valor, monto, cantidad: solicitud.cuotas });
   }
 
   private async corregirYGuardar(
@@ -83,6 +98,12 @@ export class ActualizarMovimiento {
       marcada,
     });
     exigirInteresesCoherentes(solicitud, pideIntereses);
+    const { cuentaBancariaId } = movimiento.instantanea();
+    const { tipo } = await this.dependencias.consultas.perfilDe(cuentaBancariaId);
+    if (tipo === TIPO_TARJETA) {
+      if (pideIntereses) throw new InteresesNoAplicanATarjeta();
+      return conceptoId;
+    }
     await exigirCorreccionSinAprobacion(this.dependencias.aprobaciones, operador, {
       anterior: movimiento.instantanea(),
       nueva: { ...solicitud, pideElConcepto: pideAprobacion },
@@ -99,7 +120,7 @@ export class ActualizarMovimiento {
     movimiento: Movimiento,
     { solicitud, marcada }: { solicitud: SolicitudDeMovimiento; marcada: boolean },
   ): Promise<{ conceptoId: string; pideIntereses: boolean; pideAprobacion: boolean }> {
-    const { conceptoId: actual, saldoInicial, tipo } = movimiento.instantanea();
+    const { conceptoId: actual, saldoInicial, tipo, cuentaBancariaId } = movimiento.instantanea();
     if (marcada && solicitud.tipo !== tipo) throw new NotaNoMarcable();
     if (saldoInicial) return { conceptoId: actual, pideIntereses: false, pideAprobacion: false };
     if (marcada) {
@@ -107,9 +128,11 @@ export class ActualizarMovimiento {
       return { conceptoId: actual, pideIntereses: false, pideAprobacion };
     }
     const modulosActivos = await this.dependencias.modulosDeOrigen.activos(operador);
+    const esTarjeta = await cuentaEsTarjeta(this.dependencias.consultas, cuentaBancariaId);
     const elegido = await this.dependencias.conceptos.elegido(solicitud.conceptoId, solicitud.tipo, {
       actual,
       modulosActivos,
+      esTarjeta,
     });
     const { pideDatosDeIntereses, pideAprobacion } = elegido.instantanea();
     return { conceptoId: elegido.id.valor, pideIntereses: pideDatosDeIntereses, pideAprobacion };

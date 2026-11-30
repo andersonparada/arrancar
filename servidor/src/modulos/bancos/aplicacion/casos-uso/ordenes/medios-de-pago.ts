@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { ChequeraParaPagar, CuentaParaPagar, MediosDePago } from '../../../../core/contratos/bancos.contratos.js';
 import { aCentavos } from '../../../dominio/centavos.js';
+import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
 import type { ChequeraDto } from '../../dto/chequera.dto.js';
 import type { CuentaBancariaDto } from '../../dto/cuenta-bancaria.dto.js';
 import type { ConsultasChequeras } from '../../puertos/consultas-chequeras.js';
@@ -18,7 +19,7 @@ export interface DependenciasDeMediosDePago {
 }
 
 /**
- * La orden `bancos.medios_de_pago`: las cuentas activas con su saldo a la fecha, y de cada una sus chequeras activas
+ * La orden `bancos.medios_de_pago`: las cuentas activas (sin tarjetas de crédito) con su saldo a la fecha, y de cada una sus chequeras activas
  * con el siguiente cheque disponible. Es lo que otro módulo muestra en su ventana de pago.
  */
 export class MediosDePagoDeBancos {
@@ -27,7 +28,8 @@ export class MediosDePagoDeBancos {
   ejecutar(operador: Operador, { fecha }: { fecha: string }): Promise<MediosDePago> {
     const { unidadDeTrabajo, cuentas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const activas = (await cuentas.listar()).filter((cuenta) => cuenta.activo);
+      // Las tarjetas de crédito no tienen cheques ni chequeras: pagar con ellas llega con la forma `tarjeta` de Cuentas por pagar (TC-5).
+      const activas = (await cuentas.listar()).filter((cuenta) => cuenta.activo && cuenta.tipo !== TIPO_TARJETA);
       return { cuentas: await Promise.all(activas.map((cuenta) => this.cuentaParaPagar(cuenta, fecha))) };
     });
   }

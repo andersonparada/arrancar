@@ -6250,3 +6250,54 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   porque los módulos no se importan: **revisar si conviene un selector de terceros en el core**; las cuentas se ordenan por
   código; la regla P-1 (respaldo obligatorio en `diario`) no se programó en servidor, así que el cliente no la anticipa;
   `GET …/por-documento` sigue pendiente (CT-5c); los errores por línea del servidor se muestran juntos sobre el cuadre.
+
+- **2026-11-29, TC-1 (datos de Bancos para la tarjeta de crédito).** Migración Bancos `0042_tarjetas_de_credito` (§4.2 del diseño):
+  `cuentas_bancarias.tipo` admite `tarjeta_de_credito` con `limite_de_credito`, `dia_de_corte`, `dias_para_pagar`, `ultimos_4` (obligatorio
+  en tarjeta) y `tarjeta_principal_id`, con sus checks (los checks viven en `restricciones-de-tarjeta.ts`); tablas `cortes_de_tarjeta` y
+  `cuotas_de_tarjeta` (cuotas en cascada con su cargo); `conciliaciones` suma `hasta` (relleno con el último día del mes, luego `not null`),
+  `corte_id` único y `foto_total_cuotas_por_facturar`; `transferencias.concepto_id` con llave compuesta; parte de apertura
+  `compra_en_cuotas` (débito); tres conceptos de sistema (`pago_de_tarjeta_de_credito`, `adelanto_de_tarjeta_de_credito`,
+  `consumo_por_documentar`, ninguno pide aprobación) y permisos `bancos.consumos-por-documentar.ver` y `.exportar` repartidos por rol y por
+  usuario. Sin casos de uso ni pantallas: `tipo` sigue siendo `monetaria | ahorro` en el dominio hasta TC-2, el mapeador de cuentas deja
+  fuera las columnas nuevas y el de conciliaciones escribe `hasta` = fin de mes. Las ayudas P-1 y P-2 (sin respuesta) no aplican a este paso.
+  Pruebas: `pruebas-api/bancos-tarjetas-tablas.api.prueba.ts` y `bancos-tarjetas-migracion.api.prueba.ts`. Sigue TC-2.
+- **2026-11-29, TC-2 (cuenta tarjeta de crédito y reglas de sus movimientos, servidor).** `tipo` admite `tarjeta_de_credito` con límite, día de
+  corte, días para pagar, últimos 4 (obligatorios en tarjeta) y tarjeta principal (mismo emisor, otra tarjeta, no secundaria de otra);
+  `NumeroDeTarjetaCompleto` rechaza 13 a 19 dígitos que pasan Luhn en el número de cuenta (también al importar el Excel, que suma las columnas de
+  tarjeta menos la principal); cambiar el tipo desde o hacia tarjeta con movimientos se rechaza (`TipoDeCuentaConMovimientos`) y una cuenta con
+  chequeras no pasa a tarjeta. Movimientos (§4.3): sin chequeras ni cheques (`TarjetaSinCheques`), sin revisión de sobregiro, aviso
+  `cargo_pasa_el_limite_de_la_tarjeta` (no bloquea; `avisos` solo viene si hay), cargos sin aprobación y sin intereses con ISR retenido.
+  Transferencias con concepto (§4.5): `conceptoId` opcional (también en la solicitud de aprobación); pago = concepto elegido (propuesto «Pago de
+  tarjetas de crédito») en la pata monetaria y el de pago en la tarjeta; adelanto = el elegido (propuesto «Adelantos de efectivo») en las dos patas,
+  que debe ser «ambos»; tarjeta con tarjeta y concepto entre cuentas de depósito se rechazan. El flujo de efectivo deja fuera las tarjetas;
+  Saldos por cuenta suma las tarjetas aparte (`tarjetas` = saldo por pagar y `tarjetasConSaldoAFavor`, sin compensar y sin contar como sobregiro) y
+  los medios de pago no ofrecen tarjetas (TC-5). **Texto P-1 (b) provisional** (ayuda del concepto «Operación si la tarjeta se paga de contado cada
+  mes; Financiamiento si se usa como crédito…»): es del cliente (TC-6), este paso no lo guarda. **Pendiente:** la otra moneda de la bimonetaria (Bancos
+  aún no tiene moneda; llega con Multimoneda en Bancos), el aviso «Pago de contado del último corte» (necesita los cortes, TC-3), el rótulo «Saldo
+  por pagar» del estado de cuenta (cliente) y revisar con el primer cliente la importación de tarjetas. Pruebas: unitarias de dominio, cuentas, notas,
+  cheques, transferencias y saldos; `pruebas-api/bancos-tarjetas-reglas.api.prueba.ts`. Sigue TC-3.
+- **2026-11-29, TC-3 (cortes, conciliación por corte, cuotas y consumos por documentar, servidor).** Sin migración nueva (las tablas son de
+  TC-1). **Cortes** (`cortes_de_tarjeta`): registrar, corregir, listar, obtener y eliminar (con motivo y auditoría `bancos.cortes-de-tarjeta`);
+  verlos usa `conciliaciones.ver` y el resto `conciliaciones.conciliar`; un corte por mes (`CorteRepetidoEnElMes`), fecha límite no anterior al
+  corte, cualquier día de la semana; con conciliación, la fecha y el saldo quedan fijos y el corte no se elimina. **Conciliación por corte:**
+  `POST /bancos/conciliaciones` recibe `corteId` en una tarjeta (el mes sigue en las demás); el período va del día siguiente al corte anterior
+  hasta la fecha de corte, el corte debe haber llegado y ser el siguiente al último conciliado (y este autorizado); el saldo del estado de
+  cuenta se toma del corte con el signo de los libros (`−saldo_al_corte`; al transcribirlo de nuevo se escribe con el signo del emisor y se
+  guarda negado); `hasta` manda en el período conciliado, los candidatos y el punto de partida (en las cuentas comunes es el fin de mes, sin
+  cambio). La lista de conciliaciones de una tarjeta trae `corteSiguiente` en vez de `periodoSiguiente`. **Cuotas:** una nota de débito de una
+  tarjeta admite `cuotas` (2 a 60; la última absorbe el redondeo; el interés va en otro cargo); el cargo deja de ser candidato y lo son sus
+  cuotas (`cuotasCandidatas`, `PUT …/marcas` acepta `cuotaIds`); las cuotas sin marcar salen como partida «cuotas por facturar» que se suma al
+  saldo del emisor, la foto guarda `foto_total_cuotas_por_facturar`, y el cargo queda conciliado en la conciliación de su última cuota. Con
+  alguna cuota marcada el cargo no se corrige, anula ni elimina (`CuotasYaFacturadas`); anular uno sin marcar quita sus cuotas; corregir lo
+  rehace según `cuotas` (sin él, deja de estar en cuotas). **Consumos por documentar:** `consumo_por_documentar` pasa a ser el único
+  concepto de sistema que se elige a mano en una nota (cualquier cuenta; el reporte filtra por concepto); `GET /bancos/consumos-por-documentar`
+  y `…/exportar` (permisos de TC-1). **Pendientes / decisiones:** el archivo del estado de cuenta del corte (`archivo_id`) no se sube todavía
+  (la conciliación sí adjunta el suyo); la fecha límite se manda siempre (proponerla con los días para pagar es del cliente, TC-7); la
+  primera conciliación de una tarjeta con saldo inicial no revisa la regla del mes de inicio (TC-4); `condiciones-en-transito` (saldos
+  iniciales) sigue por mes; el aviso «Pago de contado del último corte» (§4.5) se arma en el cliente con el primer corte de
+  `GET /bancos/cuentas-bancarias/:id/cortes`, y el «último corte» dentro de Saldos por cuenta (§4.7) queda sin hacer. Pruebas: unitarias de `corte-de-tarjeta`, `cuotas-de-tarjeta`, `conciliacion-de-tarjeta` y
+  `calculo-de-conciliacion-de-tarjeta`; API `pruebas-api/bancos-tarjetas-cortes.api.prueba.ts` y `bancos-tarjetas-cuotas.api.prueba.ts`. Sigue TC-4.
+- 2026-11-30 · TC-3 (corrección de revisión): el concepto de sistema «Consumos de tarjeta por documentar» solo se elige en
+  tarjetas de crédito (diseño de Bancos §4.2): al crear, corregir, desmarcar, reclasificar y en solicitudes de notas se
+  rechaza en cuentas que no son tarjeta (`concepto_solo_de_tarjeta`), y siempre en cheques. Las sugerencias no revisan la
+  cuenta (no la conocen); si ofrecen el concepto en una cuenta que no es tarjeta, elegirlo igual se rechaza.

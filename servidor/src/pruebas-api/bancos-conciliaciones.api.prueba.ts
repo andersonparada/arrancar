@@ -87,6 +87,7 @@ describe('conciliaciones por API', () => {
       otrosDebitosEnTransito: [],
       creditosEnTransito: [],
       cobradosAntesDeSuFecha: [],
+      cuotasPorFacturar: [],
     });
 
     // Termina el propietario: pasa a elaborada.

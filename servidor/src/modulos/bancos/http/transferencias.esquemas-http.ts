@@ -3,6 +3,7 @@ import {
   decimalObligatorio,
   fechaObligatoria,
   idObligatorio,
+  idOpcional,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 
@@ -14,6 +15,8 @@ export const esquemaTransferencia = z.object({
   monto: decimalObligatorio(2),
   referencia: textoOpcional(150),
   observaciones: textoOpcional(2000),
+  /** Solo al pagar una tarjeta o recibir un adelanto: el concepto de la pata de la cuenta monetaria. */
+  conceptoId: idOpcional(),
 });
 
 export const esquemaParamsTransferencia = z.object({ transferenciaId: z.uuid() });

@@ -1,11 +1,22 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { AvisoDeBancos } from '../../../../core/contratos/bancos.contratos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CuentaBancariaInactiva } from '../../../dominio/errores.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
 import { Transferencia } from '../../../dominio/transferencia.js';
+import { AvisoDeLimiteDeTarjeta } from '../../aviso-de-limite-de-tarjeta.js';
+import { ConceptosDeTransferencia, type ConceptosDeLasNotas } from '../../conceptos-de-transferencia.js';
 import { CLAVE_DE_TRANSFERENCIAS } from '../../numeracion-de-comprobantes.js';
-import type { SolicitudDeTransferencia, TransferenciaDto } from '../../dto/transferencia.dto.js';
+import type { SolicitudDeTransferencia, TransferenciaRegistradaDto } from '../../dto/transferencia.dto.js';
 import type { DependenciasDeTransferencias } from './dependencias-de-transferencias.js';
+
+/** Lo que cambia entre las dos notas de una transferencia. */
+interface DatosPropiosDeLaNota {
+  tipo: 'debito' | 'credito';
+  conceptoId: string;
+  cuentaBancariaId: string;
+  beneficiario: string;
+}
 
 interface NotasDeLaTransferencia {
   debito: Movimiento;
@@ -14,15 +25,20 @@ interface NotasDeLaTransferencia {
 
 /** Registra, en una sola operación, un débito en la cuenta de origen y un crédito en la de destino. */
 export class RegistrarTransferencia {
-  constructor(private readonly dependencias: DependenciasDeTransferencias) {}
+  private readonly conceptos: ConceptosDeTransferencia;
+
+  constructor(private readonly dependencias: DependenciasDeTransferencias) {
+    this.conceptos = new ConceptosDeTransferencia(dependencias);
+  }
 
   /**
    * @throws TransferenciaALaMismaCuenta si origen y destino son la misma cuenta; MontoInvalido si el monto no es mayor que cero.
    * @throws CuentaBancariaInactiva si alguna de las dos cuentas está inactiva.
+   * @throws TransferenciaEntreTarjetas o ConceptoDeTransferenciaNoAplica si las cuentas y el concepto no van juntos (§4.5).
    * @throws RequiereAprobacion si la transferencia pide aprobación (`bancos.aprobaciones.*`): se envía como solicitud.
    * @throws SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente (del origen).
    */
-  ejecutar(operador: Operador, solicitud: SolicitudDeTransferencia): Promise<TransferenciaDto> {
+  ejecutar(operador: Operador, solicitud: SolicitudDeTransferencia): Promise<TransferenciaRegistradaDto> {
     const { unidadDeTrabajo, repositorio, repositorioMovimientos, consultas, correlativos } = this.dependencias;
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -30,18 +46,31 @@ export class RegistrarTransferencia {
       const transferencia = Transferencia.crear(empresaId, datos);
       await this.exigirCuentasActivas(solicitud);
       if (!desdeSolicitud) await this.exigirSinAprobacion(operador, solicitud);
-      const concepto = await this.dependencias.conceptos.deSistema(operador, 'transferencia');
-      const notas = await this.crearNotas(
-        empresaId,
-        { transferenciaId: transferencia.id.valor, conceptoId: concepto.id.valor },
-        solicitud,
-      );
+      const conceptos = await this.conceptos.resolver(operador, solicitud);
+      transferencia.fijarConcepto(conceptos.deLaTransferencia);
+      const notas = await this.crearNotas(empresaId, { transferenciaId: transferencia.id.valor, conceptos }, solicitud);
       await this.revisarReglas(operador, solicitud, notas);
+      const avisos = await this.avisosDelLimite(solicitud, conceptos);
       transferencia.numerar(await correlativos.siguiente(CLAVE_DE_TRANSFERENCIAS, solicitud.fecha));
       await repositorio.agregar(transferencia);
       await repositorioMovimientos.agregar(notas.debito);
       await repositorioMovimientos.agregar(notas.credito);
-      return consultas.obtener(transferencia.id.valor);
+      const registrada = await consultas.obtener(transferencia.id.valor);
+      return avisos.length > 0 ? { ...registrada, avisos } : registrada;
+    });
+  }
+
+  /** Un adelanto de efectivo carga la tarjeta: avisa (sin bloquear) si pasa su límite de crédito. */
+  private async avisosDelLimite(
+    solicitud: SolicitudDeTransferencia,
+    { cargaLaTarjeta }: ConceptosDeLasNotas,
+  ): Promise<AvisoDeBancos[]> {
+    if (!cargaLaTarjeta) return [];
+    const { cuentaOrigenId: cuentaBancariaId, fecha, monto } = solicitud;
+    return new AvisoDeLimiteDeTarjeta(this.dependencias.consultasMovimientos).avisos({
+      cuentaBancariaId,
+      fecha,
+      monto,
     });
   }
 
@@ -68,26 +97,26 @@ export class RegistrarTransferencia {
 
   private async crearNotas(
     empresaId: Identificador<'Empresa'>,
-    { transferenciaId, conceptoId }: { transferenciaId: string; conceptoId: string },
+    { transferenciaId, conceptos }: { transferenciaId: string; conceptos: ConceptosDeLasNotas },
     solicitud: SolicitudDeTransferencia,
   ): Promise<NotasDeLaTransferencia> {
     const { nombreOrigen, nombreDestino } = await this.nombresDeLasCuentas(solicitud);
-    const comunes = { ...this.datosComunes(solicitud), conceptoId };
-    const debito = {
-      ...comunes,
-      cuentaBancariaId: solicitud.cuentaOrigenId,
-      tipo: 'debito' as const,
-      beneficiario: `Transferencia a ${nombreDestino}`,
-    };
-    const credito = {
-      ...comunes,
-      cuentaBancariaId: solicitud.cuentaDestinoId,
-      tipo: 'credito' as const,
-      beneficiario: `Transferencia desde ${nombreOrigen}`,
-    };
+    const comunes = this.datosComunes(solicitud);
+    const nota = (propios: DatosPropiosDeLaNota) =>
+      Movimiento.crear(empresaId, { ...comunes, ...propios }, { transferenciaId });
     return {
-      debito: Movimiento.crear(empresaId, debito, { transferenciaId }),
-      credito: Movimiento.crear(empresaId, credito, { transferenciaId }),
+      debito: nota({
+        tipo: 'debito',
+        conceptoId: conceptos.debito,
+        cuentaBancariaId: solicitud.cuentaOrigenId,
+        beneficiario: `Transferencia a ${nombreDestino}`,
+      }),
+      credito: nota({
+        tipo: 'credito',
+        conceptoId: conceptos.credito,
+        cuentaBancariaId: solicitud.cuentaDestinoId,
+        beneficiario: `Transferencia desde ${nombreOrigen}`,
+      }),
     };
   }
 

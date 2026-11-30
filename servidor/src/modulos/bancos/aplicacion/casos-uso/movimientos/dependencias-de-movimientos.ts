@@ -7,6 +7,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Movimiento } from '../../../dominio/movimiento.js';
 import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.js';
 import type { RepositorioMovimientos } from '../../puertos/repositorio-movimientos.js';
+import type { CuotasDelCargo } from '../../cuotas-del-cargo.js';
 import type { DesgloseDeMovimientos } from '../../desglose-de-movimientos.js';
 import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { ModulosDeOrigen } from '../../puertos/modulos-de-origen.js';
@@ -28,6 +29,8 @@ export interface DependenciasDeMovimientos {
   revisor: RevisorDeCambios;
   /** El reparto por concepto de lo que registra otro módulo o de una nota marcada (CP4). */
   desglose: DesgloseDeMovimientos;
+  /** Las cuotas de una compra con tarjeta de crédito. */
+  cuotas: CuotasDelCargo;
   /** Si la nota de débito pide aprobación (`bancos.aprobaciones.*`): en ese caso se envía como solicitud. */
   aprobaciones: PuertaDeAprobacion;
 }

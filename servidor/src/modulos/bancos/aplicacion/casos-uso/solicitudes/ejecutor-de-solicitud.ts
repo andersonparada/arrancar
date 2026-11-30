@@ -71,10 +71,11 @@ export class EjecutorDeSolicitud {
   }
 
   private async transferencia(operador: Operador, solicitud: Readonly<PropiedadesDeSolicitud>, fecha: string) {
-    const { cuentaBancariaId, cuentaDestinoId, monto, referencia, observaciones } = solicitud;
+    const { cuentaBancariaId, cuentaDestinoId, monto, referencia, observaciones, conceptoId } = solicitud;
     const creada = await this.casos.registrarTransferencia.ejecutar(operador, {
       cuentaOrigenId: cuentaBancariaId,
       cuentaDestinoId: cuentaDestinoId!,
+      conceptoId,
       fecha,
       monto,
       referencia,

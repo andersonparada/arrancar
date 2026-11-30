@@ -95,6 +95,7 @@ export function armarEntorno(opciones: Opciones = {}) {
     aprobaciones: dependencias.manejadorDeAprobaciones,
     avisos: dependencias.avisos,
     desgloses: dependencias.desgloses,
+    cuotas: dependencias.cuotasGuardadas,
     marcar: new MarcarNota(dependencias),
     desmarcar: new DesmarcarNota(dependencias),
     listar: new ListarMovimientos(dependencias),

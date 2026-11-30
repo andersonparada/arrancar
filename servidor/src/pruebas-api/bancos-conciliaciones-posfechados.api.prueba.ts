@@ -107,7 +107,11 @@ describe('cuentas con el saldo global de antes y conciliaciones anteriores a la 
     const usuario = sinInicio.propietario;
     const cuentaId = await crearCuentaSinSaldo(usuario);
     const lista = `/api/bancos/cuentas-bancarias/${cuentaId}/conciliaciones`;
-    expect((await usuario.get(lista)).cuerpo).toEqual({ conciliaciones: [], periodoSiguiente: null });
+    expect((await usuario.get(lista)).cuerpo).toEqual({
+      conciliaciones: [],
+      periodoSiguiente: null,
+      corteSiguiente: null,
+    });
     await usuario.post('/api/bancos/saldos-iniciales', {
       ...{ cuentaBancariaId: cuentaId, tipo: 'credito', fecha: '2026-01-01', monto: '1000.00' },
       ...{ referencia: null, observaciones: null },

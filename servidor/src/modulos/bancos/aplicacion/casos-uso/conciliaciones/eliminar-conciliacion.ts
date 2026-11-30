@@ -30,7 +30,7 @@ export class EliminarConciliacion {
       if (ultima?.id !== conciliacionId) throw new SoloSeEliminaLaUltima();
 
       const anterior = await documentoDeLaConciliacion(operador, this.dependencias, conciliacionId);
-      await repositorio.guardarMarcas(conciliacionId, []);
+      await repositorio.guardarMarcas(conciliacionId, [], []);
       await repositorio.eliminar(conciliacion.id);
       if (estadoDeCuentaArchivoId) await documentos.eliminar(estadoDeCuentaArchivoId, RECURSO_DE_ESTADOS_DE_CUENTA);
       await auditoria.registrar({

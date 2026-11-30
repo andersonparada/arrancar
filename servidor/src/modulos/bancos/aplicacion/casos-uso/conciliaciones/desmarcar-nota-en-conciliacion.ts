@@ -39,7 +39,11 @@ export class DesmarcarNotaEnConciliacion {
       const conciliacion = await conciliacionBloqueada(repositorio, conciliacionId);
       if (!conciliacion.estaEnProceso) throw new ConciliacionNoEstaEnProceso();
       const { cuentaBancariaId } = conciliacion.instantanea();
-      const candidatos = await consultas.idsDeCandidatos(cuentaBancariaId, conciliacion.finDelMes(), conciliacionId);
+      const candidatos = await consultas.idsDeCandidatos(
+        cuentaBancariaId,
+        conciliacion.finDelPeriodo(),
+        conciliacionId,
+      );
       if (!candidatos.includes(paraLaNota.movimientoId)) throw new MovimientoNoConciliable();
       return desmarcarNota.ejecutar(operador, paraLaNota);
     });
