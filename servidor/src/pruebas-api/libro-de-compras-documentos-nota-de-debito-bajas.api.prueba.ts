@@ -144,4 +144,18 @@ describe('bajas de la nota de débito', () => {
 
     expect(rechazada.cuerpo.error.codigo).toBe('nota_de_debito_sostiene_notas_de_credito');
   });
+
+  it('en quetzales también se revisa el tope del IVA: no se anula si el IVA que queda no cubre la nota de crédito', async () => {
+    const factura = await registrar({
+      lineas: [{ conceptoId: escenario.conceptoId, total: '1120.00', exento: '1008.00' }],
+    });
+    const ndeb = await registrarNota('NDEB', factura, '1120.00');
+    await registrarNota('NCRE', factura, '1120.00');
+
+    const anulada = await anular(ndeb);
+
+    expect(anulada.estado).toBe(422);
+    expect(anulada.cuerpo.error.codigo).toBe('nota_de_debito_sostiene_notas_de_credito');
+    expect(await estadoEnLaBase(ndeb)).toBe('vigente');
+  });
 });

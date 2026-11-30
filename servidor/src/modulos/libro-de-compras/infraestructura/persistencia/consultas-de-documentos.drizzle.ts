@@ -100,7 +100,8 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
       total: aCentavos(factura.total),
       iva: aCentavos(factura.iva),
       ...notas.enQuetzales,
-      enMoneda: { total: aCentavos(factura.totalEnMoneda), ...notas.enMoneda },
+      // Solo una factura de otra moneda se mide en ella; en quetzales rige el tope de total e IVA.
+      ...(factura.moneda === 'GTQ' ? {} : { enMoneda: { total: aCentavos(factura.totalEnMoneda), ...notas.enMoneda } }),
     };
   }
 
