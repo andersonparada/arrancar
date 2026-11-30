@@ -2,8 +2,10 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeCuentas } from './composicion/cuentas.js';
 import { rutasDeEnlaces } from './composicion/enlaces.js';
+import { rutasDeEstados } from './composicion/estados.js';
 import { rutasDeHechos } from './composicion/hechos.js';
 import { rutasDeInicio } from './composicion/inicio.js';
+import { rutasDeMarcos } from './composicion/marcos.js';
 import { rutasDePartidas } from './composicion/partidas.js';
 import { rutasDePeriodos } from './composicion/periodos.js';
 import { rutasDeReportes } from './composicion/reportes.js';
@@ -85,19 +87,21 @@ export const moduloContabilidad: DefinicionModulo = {
     {
       clave: 'contabilidad.reportes.ver',
       descripcion:
-        'Ver los reportes contables: Diario, Mayor, Balance de comprobación, auxiliar por tercero, hechos sin partida, partidas por origen y cuadraturas',
+        'Ver los reportes contables: Diario, Mayor, Balance de comprobación, auxiliar por tercero, hechos sin partida, partidas por origen, cuadraturas, estados financieros y Libro de Inventarios',
     },
     // generador: permisos
   ],
   configuracion: configuracionDeContabilidad,
   rutas: rutasDelModulo([
     rutasDeInicio(),
+    rutasDeMarcos(),
     rutasDeCuentas(),
     rutasDeEnlaces(),
     rutasDePartidas(),
     rutasDeHechos(),
     rutasDePeriodos(),
     rutasDeReportes(),
+    rutasDeEstados(),
     // generador: rutas
   ]),
 };

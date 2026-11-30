@@ -6272,3 +6272,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   auxiliar por tercero, hechos sin partida, partidas por origen y cuadraturas al vuelo (comparten con el cierre el `EnlazadorDeSaldos`).
   El saldo inicial arrastra todo lo anterior al `desde`, también en las cuentas de resultados, hasta que su ejercicio se cierre (entonces quedan en cero); corregido en el diseño y el TSDoc. Los totales del Balance suman por separado la columna deudora y la acreedora de las cuentas de detalle. Quedan para CT-8c y CT-10: exportar (`reportes.exportar`), encabezado
   de la empresa, Diario resumido y pantallas. Decisiones en el diseño, «Lo que se programó en CT-8».
+
+- **2026-11-30 — CT-9 (Contabilidad, servidor): estados financieros, Libro de Inventarios y marcos.** Respuesta P-6 = sí: tabla
+  `contabilidad.marcos` (migraciones `0010_ct9_marcos` y `0011_ct9_auditoria_permanente_de_marcos`) con el marco por ejercicio
+  (NIIF Pymes con su edición o base fiscal), `GET /contabilidad/marcos` y `PUT …/:ejercicio` (`inicio.ver` / `inicio.editar`;
+  `marco_con_partidas_en_el_ejercicio`; la fila cambiada se audita `corregir`); variable de instalación
+  `contabilidad.marco_por_omision`. Estados bajo `/contabilidad/reportes/` con `reportes.ver`: `balance-general`,
+  `estado-de-resultados`, `flujo-de-efectivo` (indirecto), `cambios-en-el-patrimonio` y `libro-de-inventarios`, cada uno con el
+  rótulo del marco del ejercicio y los firmantes del inicio; los tres primeros con el comparativo del año anterior. Mientras el
+  cierre anual no exista, el balance suma él el resultado sin cerrar al patrimonio. Pruebas: dominio
+  (`dominio/estados`, `dominio/marcos`), casos de uso (`casos-uso/estados`, `casos-uso/marcos`) y API
+  (`pruebas-api/contabilidad-estados` y `contabilidad-marcos`). **Pendiente:** pantallas (CT-9c), impresión con folios (CT-10),
+  cierre anual, exportar a Excel, notas a los estados y el encabezado con NIT y razón social. Decisiones en el diseño, «CT-9
+  programado».

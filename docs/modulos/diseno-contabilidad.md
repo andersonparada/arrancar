@@ -1238,7 +1238,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-7c | Cierre de mes | frontend | CT-7 | P-5 |
 | **CT-8** | Reportes: Diario (orden de V-1), Mayor, Balance de comprobación, Auxiliar por tercero, Hechos sin partida, Partidas por origen, Cuadraturas | backend | CT-7 | P-3 (qué número muestra el Diario) |
 | CT-8c | Pantallas de esos reportes | frontend | CT-8 | — |
-| **CT-9** | Estados financieros con comparativos y rótulo del marco, Libro de Inventarios, flujo indirecto, firmas; tabla `marcos` (§5.11b) | backend | CT-8 | **P-6** (marco por ejercicio) |
+| **CT-9** (**hecho** 2026-11-30: migraciones `0010_ct9_marcos` y `0011_ct9_auditoria_permanente_de_marcos`; decisiones al final de este documento) | Estados financieros con comparativos y rótulo del marco, Libro de Inventarios, flujo indirecto, firmas; tabla `marcos` (§5.11b) | backend | CT-8 | **P-6** (marco por ejercicio) |
 | CT-9c | Pantallas de los estados; marco por ejercicio en Inicio | frontend | CT-9 | P-6 |
 | **CT-10** | Impresión con folios (PDF, `impresiones`, `folios` con la habilitación, anexo del resumido, constancia de anulación, definitivo, bloqueo por la puente, aviso de libros atrasados) | backend | CT-9 | **P-4**, **P-5**, **P-7**; del contador (no bloquea, según él): texto oficial del art. 382 y canal vigente de la habilitación |
 | CT-10c | Impresión de libros | frontend | CT-10 | P-5 |
@@ -1383,3 +1383,46 @@ Ninguna bloquea el primer paso (CT-0a) ni CT-1 a CT-2; §15 dice qué parte de q
   'cierre_de_ejercicio'`), la regla P-1 (`partida_sin_respaldo`) y las pantallas (CT-7c). Cerrar el período 13 con
   `POST …/13/cerrar` ya funciona como un cierre cualquiera, pero no marca el ejercicio definitivo.
 
+
+## CT-9 programado: decisiones (2026-11-30)
+
+Solo servidor (las pantallas son CT-9c). Migraciones `0010_ct9_marcos` (tabla `marcos`, check de que la edición va con NIIF Pymes y
+solo con ella, RLS por empresa) y `0011_ct9_auditoria_permanente_de_marcos` (catálogo del core). Variable de instalación nueva
+`contabilidad.marco_por_omision` (`niif_pymes`).
+
+- **Marcos** (`GET /contabilidad/marcos`, `PUT /contabilidad/marcos/:ejercicio` con `{ marco, edicion? }`; `inicio.ver` e
+  `inicio.editar`): el `GET` trae las filas con su rótulo y el marco por omisión. `CambiarMarco` completa la edición (2025 desde el
+  ejercicio 2027, 2015 antes), rechaza `base_fiscal` con edición (`marco_invalido`) y exige que ese ejercicio y los siguientes no
+  tengan partidas contabilizadas (`marco_con_partidas_en_el_ejercicio`; no cuentan las aperturas de los módulos, como en el
+  inicio). Pedir lo que ya rige no hace nada. Cambiar una fila que existe audita `corregir` con la anterior (registro
+  `<empresa>:<ejercicio>`); crear una no deja rastro porque nada se pierde. El marco que rige en un ejercicio es el de la fila más
+  reciente que no lo pase; sin fila, el de la instalación (`marcoVigente`).
+- **Estados** (`GET /contabilidad/reportes/<estado>`, `reportes.ver`): `balance-general?corte=`, `estado-de-resultados?desde=&hasta=`,
+  `flujo-de-efectivo?desde=&hasta=`, `cambios-en-el-patrimonio?ejercicio=` y `libro-de-inventarios?ejercicio=`. Todos traen el
+  `ejercicio`, el marco, su `rotulo` y los `firmantes` del inicio (nulos si aún no hay inicio). El ejercicio es el año calendario y el
+  del estado es el de su fecha de corte o final. Balance, resultados y flujo traen el **comparativo** de la misma fecha un año antes
+  (el último día de un mes sigue siendo el último día de ese mes) y quitan los rubros que están en cero en los dos períodos.
+- **Balance general**: una sección por activo corriente, activo no corriente, pasivo corriente, pasivo no corriente y patrimonio,
+  con una fila por rubro (el neto de sus cuentas: la depreciación acumulada resta de su rubro). Activo en saldo deudor; pasivo y
+  patrimonio en saldo acreedor. Mientras el cierre anual no lleve el resultado al patrimonio, el balance lo suma él: lo de lo que
+  va del ejercicio del corte en «Resultado del ejercicio» y lo de años anteriores sin cerrar en «Resultados acumulados». Con el
+  cierre hecho (partida `cierre`) las cuentas de resultados quedan en cero y esa suma da cero. `cuadra` compara el activo con
+  pasivo más patrimonio.
+- **Estado de resultados**: secciones ingresos, costos, gastos de operación, otros ingresos y gastos e ISR; el importe de cada rubro
+  es su efecto en el resultado (ingresos positivos, costos y gastos negativos) y trae las utilidades bruta, de operación, antes del
+  ISR y neta. No cuenta las partidas `cierre`.
+- **Flujo indirecto**: resultado neto (sin partidas `cierre`) más la variación, con el signo al revés, de las cuentas de balance
+  por su `clase_de_flujo` y rubro (operación, inversión, financiamiento); las cuentas sin clase se muestran aparte
+  (`sinClasificar`, debe ser cero). `cuadra` compara lo que arma el método con lo que variaron las cuentas de clase `efectivo`. **No
+  separa** «partidas sin efectivo» (como la depreciación): quedan dentro de la variación de su rubro en la actividad que tenga su
+  cuenta; el contador decide la clase de la depreciación acumulada (operación para que sume en esa sección).
+- **Estado de cambios en el patrimonio**: por rubro del patrimonio, lo que había el día anterior al ejercicio, la variación y lo
+  que hay al terminarlo (las mismas cifras del balance general, de modo que el resultado del año anterior sin cerrar baja de
+  «Resultado del ejercicio» y sube en «Resultados acumulados»).
+- **Libro de Inventarios**: `inventarioInicial` (solo en el ejercicio del inicio de la contabilidad: las partidas de apertura
+  contabilizadas, cuenta por cuenta) y `balanceDetallado` al 31 de diciembre (cada cuenta de detalle de balance con saldo, en
+  activo, pasivo y patrimonio; el resultado sin cerrar entra al patrimonio como línea del sistema sin cuenta), con los
+  `firmantes` y el rótulo. No toma el folio ni genera PDF: eso es CT-10.
+- **Fuera de este paso**: exportar a Excel, encabezado con NIT, nombre y razón social, notas a los estados, estados mensuales
+  guardados al cerrar (hoy se calculan al vuelo desde las partidas), pantallas (CT-9c) e impresión con folios (CT-10; ahí se aplica
+  P-4, la puente de apertura distinta de cero impide imprimir en definitivo).

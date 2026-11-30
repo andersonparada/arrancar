@@ -1,0 +1,114 @@
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { AuditoriaEnMemoria, UnidadDeTrabajoEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import type { DependenciasDeEstados } from '../aplicacion/casos-uso/estados/dependencias-de-estados.js';
+import type { DependenciasDeMarcos } from '../aplicacion/casos-uso/marcos/dependencias-de-marcos.js';
+import type { ConsultasDeEstados } from '../aplicacion/puertos/puertos-de-estados.js';
+import type { ConfiguracionDeMarco, RepositorioDeMarcos } from '../aplicacion/puertos/puertos-de-marcos.js';
+import type { RangoDeFechas } from '../aplicacion/puertos/puertos-de-reportes.js';
+import { cuentasDeEjemplo } from '../dominio/estados/cuentas-de-estado.soporte.js';
+import type { CuentaDeEstado } from '../dominio/estados/estado.js';
+import { InicioContable } from '../dominio/inicio.js';
+import type { Marco } from '../dominio/marcos/marco.js';
+import type { MarcoDesde } from '../dominio/marcos/marco-vigente.js';
+import { IniciosEnMemoria } from './dobles-de-inicio.js';
+
+/** Saldos fijos: cada corte y cada rango dicen lo que la prueba les ponga; lo demás es cero. */
+export class ConsultasDeEstadosFijas implements ConsultasDeEstados {
+  cuentasDeLaEmpresa: CuentaDeEstado[] = cuentasDeEjemplo();
+  readonly saldosPorCorte = new Map<string, Map<string, number>>();
+  readonly movimientosPorRango = new Map<string, Map<string, number>>();
+  apertura = new Map<string, number>();
+  /** Si el rango se pidió con las partidas de cierre. */
+  readonly rangosConCierre: string[] = [];
+
+  async cuentas() {
+    return this.cuentasDeLaEmpresa;
+  }
+
+  async saldosAFecha(corte: string) {
+    return this.saldosPorCorte.get(corte) ?? new Map<string, number>();
+  }
+
+  async movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean }) {
+    const llave = `${rango.desde}|${rango.hasta}`;
+    if (opciones.incluirCierre) this.rangosConCierre.push(llave);
+    return this.movimientosPorRango.get(llave) ?? new Map<string, number>();
+  }
+
+  async saldosDeLaApertura() {
+    return this.apertura;
+  }
+}
+
+/** Los marcos de una empresa, en memoria. */
+export class MarcosEnMemoria implements RepositorioDeMarcos {
+  filas: MarcoDesde[] = [];
+  /** Las pruebas ponen aquí si hay partidas contabilizadas desde el ejercicio. */
+  conPartidasDesde: number | null = null;
+
+  async listar() {
+    return [...this.filas].sort((a, b) => a.desdeEjercicio - b.desdeEjercicio);
+  }
+
+  async obtener(desdeEjercicio: number) {
+    return this.filas.find((fila) => fila.desdeEjercicio === desdeEjercicio) ?? null;
+  }
+
+  async guardar(_empresaId: string, fila: MarcoDesde) {
+    this.filas = [...this.filas.filter((f) => f.desdeEjercicio !== fila.desdeEjercicio), fila];
+  }
+
+  async hayPartidasDesde(ejercicio: number) {
+    return this.conPartidasDesde !== null && this.conPartidasDesde >= ejercicio;
+  }
+}
+
+export class MarcoPorOmisionFijo implements ConfiguracionDeMarco {
+  constructor(public marco: Marco = 'niif_pymes') {}
+
+  async marcoPorOmision() {
+    return this.marco;
+  }
+}
+
+export function armarDependenciasDeMarcos() {
+  const dependencias: DependenciasDeMarcos = {
+    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    repositorio: new MarcosEnMemoria(),
+    configuracion: new MarcoPorOmisionFijo(),
+    auditoria: new AuditoriaEnMemoria(),
+  };
+  return {
+    dependencias,
+    repositorio: dependencias.repositorio as MarcosEnMemoria,
+    auditoria: dependencias.auditoria as AuditoriaEnMemoria,
+    configuracion: dependencias.configuracion as MarcoPorOmisionFijo,
+  };
+}
+
+/** Las dependencias de los estados con dobles en memoria y la contabilidad iniciada el 1 de enero de 2026. */
+export async function armarDependenciasDeEstados() {
+  const consultas = new ConsultasDeEstadosFijas();
+  const inicios = new IniciosEnMemoria();
+  const marcos = new MarcosEnMemoria();
+  const configuracion = new MarcoPorOmisionFijo();
+  await inicios.agregar(
+    InicioContable.crear(Identificador.desde(crypto.randomUUID()), {
+      fecha: '2026-01-01',
+      caso: 'desde_la_carga',
+      mascara: '9.9.99.99',
+      plantilla: null,
+      firmaRepresentante: 'Ana Pérez',
+      firmaContador: 'Luis Gómez',
+      registroDelContador: '1234',
+    }),
+  );
+  const dependencias: DependenciasDeEstados = {
+    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    consultas,
+    inicios,
+    marcos,
+    configuracion,
+  };
+  return { dependencias, consultas, inicios, marcos, configuracion };
+}
