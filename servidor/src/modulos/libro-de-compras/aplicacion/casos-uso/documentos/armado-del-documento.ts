@@ -17,6 +17,7 @@ import type { ContextoFiscal } from './cargador-de-contexto-fiscal.js';
 import type { EncabezadoResuelto } from './encabezado-del-documento.js';
 import type { FacturaAnteriorResuelta } from './resolutor-de-factura-anterior.js';
 import type { LineasResueltas } from './resolutor-de-lineas.js';
+import type { ConversionDelDocumento } from './resolutor-de-moneda.js';
 
 /** Todo lo que se resolvió y calculó de un documento, antes de armarlo. */
 export interface DocumentoResuelto {
@@ -29,6 +30,8 @@ export interface DocumentoResuelto {
   retenciones: RetencionDeDocumento[];
   /** Lo que el sistema dejó en cero por una retención ya practicada en un documento anulado, y su aviso. */
   practicada: Pick<RetencionesConPracticada, 'enCero' | 'avisos'>;
+  /** La moneda del documento y el tipo con que se pasó a quetzales. */
+  conversion: ConversionDelDocumento;
 }
 
 /** Lo que el cálculo necesita saber del régimen de la empresa: solo dos booleanos. */
@@ -37,11 +40,18 @@ const regimenDeLaEmpresa = (contexto: ContextoFiscal) => ({
   empresaConIsrSobreUtilidades: contexto.datosDeLaEmpresa.tieneIsrSobreUtilidades(),
 });
 
+/** El IVA que dice la FEL viene en la moneda de la factura: se pasa a quetzales con el tipo del documento (V-2). */
+function ivaDeLaFelEnQuetzales(iva: string | null, conversion: ConversionDelDocumento): number | null {
+  if (iva === null) return null;
+  const centavos = aCentavos(iva);
+  return conversion.tipo ? conversion.tipo.aQuetzales(centavos) : centavos;
+}
+
 /** Calcula líneas, IVA y motivo del documento con lo que ya se resolvió (reglas de `calcularDocumento`). */
 export function calcularElDocumento(
   solicitud: SolicitudDeDocumento,
   contexto: ContextoFiscal,
-  resuelto: Pick<DocumentoResuelto, 'encabezado' | 'lineas' | 'factura'>,
+  resuelto: Pick<DocumentoResuelto, 'encabezado' | 'lineas' | 'factura' | 'conversion'>,
 ): DocumentoCalculado {
   const { factura } = resuelto;
   return calcularDocumento({
@@ -55,7 +65,7 @@ export function calcularElDocumento(
     periodo: contexto.periodo,
     lineas: resuelto.lineas.escritas,
     tasaDeIva: contexto.configuracion.tasaDeIva,
-    ivaDeLaFel: solicitud.ivaDeLaFel === null ? null : aCentavos(solicitud.ivaDeLaFel),
+    ivaDeLaFel: ivaDeLaFelEnQuetzales(solicitud.ivaDeLaFel, resuelto.conversion),
     mesActual: primerDiaDelMes(contexto.hoy),
     ...(factura && datosDeLaFactura(factura)),
   });
@@ -103,7 +113,10 @@ export function retencionesDelDocumento(
   return { retenciones: fijarRetenciones(propuestas, ajustes, fechas), practicada };
 }
 
-type EncabezadoDeDocumento = Omit<DocumentoDeCompra, 'totales' | 'lineas' | 'retenciones'>;
+type EncabezadoDeDocumento = Omit<
+  DocumentoDeCompra,
+  'totales' | 'lineas' | 'retenciones' | keyof ReturnType<typeof monedaDelDocumento>
+>;
 type DatosDelEncabezado = { contexto: ContextoFiscal } & Pick<
   DocumentoResuelto,
   'encabezado' | 'calculado' | 'anterior'
@@ -164,6 +177,16 @@ function condicionesDelDocumento(
   };
 }
 
+/** La moneda del documento y su total en ella (en quetzales, igual al total fiscal). */
+function monedaDelDocumento({ conversion, lineas }: Pick<DocumentoResuelto, 'conversion' | 'lineas'>) {
+  return {
+    moneda: conversion.moneda,
+    tipoDeCambio: conversion.tipoDeCambio,
+    fechaDelTipoDeCambio: conversion.fechaDelTipoDeCambio,
+    totalEnMoneda: lineas.totalesEnMoneda.reduce((suma, total) => suma + total, 0),
+  };
+}
+
 /** Junta lo resuelto y calculado en el documento que se guarda: encabezado, totales, líneas y retenciones. */
 export function armarDocumento(
   operador: Operador,
@@ -174,8 +197,13 @@ export function armarDocumento(
   return {
     ...identidadDelDocumento(operador, solicitud, datos),
     ...condicionesDelDocumento(solicitud, datos),
+    ...monedaDelDocumento(datos),
     totales: calculado.totales,
-    lineas: lineas.descripciones.map((descripcion, indice) => ({ ...descripcion, ...calculado.lineas[indice]! })),
+    lineas: lineas.descripciones.map((descripcion, indice) => ({
+      ...descripcion,
+      ...calculado.lineas[indice]!,
+      totalEnMoneda: lineas.totalesEnMoneda[indice]!,
+    })),
     retenciones,
   };
 }

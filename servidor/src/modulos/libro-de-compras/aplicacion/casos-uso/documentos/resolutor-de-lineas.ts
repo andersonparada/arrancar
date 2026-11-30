@@ -31,7 +31,10 @@ export interface DescripcionDeLinea {
 }
 
 export interface LineasResueltas {
+  /** Lo que se calcula: en quetzales (si el documento es de otra moneda, ya convertido). */
   escritas: LineaEscrita[];
+  /** El total de cada línea tal como lo escribió el usuario, en la moneda del documento. */
+  totalesEnMoneda: number[];
   descripciones: DescripcionDeLinea[];
   /** Para la retención del exportador: si el concepto es agropecuario y el tipo de cada línea. */
   paraRetencion: DatosDeLineaParaRetencion[];
@@ -62,8 +65,10 @@ export class ResolutorDeLineas {
     const catalogos = await this.cargar(lineas, fechaDeEmision);
     const resueltas = lineas.map((linea, indice) => describir(linea, indice + 1, { catalogos, fechaDeEmision }));
     const descripciones = resueltas.map((resuelta) => resuelta.descripcion);
+    const escritas = lineas.map((linea, indice) => escribir(linea, descripciones[indice]));
     return {
-      escritas: lineas.map((linea, indice) => escribir(linea, descripciones[indice])),
+      escritas,
+      totalesEnMoneda: escritas.map((escrita) => escrita.total),
       descripciones,
       avisos: resueltas.flatMap((resuelta) => resuelta.avisos),
       paraRetencion: descripciones.map((descripcion) => ({

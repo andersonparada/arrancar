@@ -88,6 +88,7 @@ function importador(documentos: Documentos, bandeja: Bandeja): ImportarDteRecibi
     lector: crearLectorDeFilas(),
     configuracion: new ConfiguracionDeImportacionEnConfiguracion(),
     datosDeLaEmpresa: documentos.empresa,
+    monedas: documentos.monedas,
     reloj: documentos.reloj,
     lotes: new RepositorioDeLotesDeDteDrizzle(),
     carga: new RepositorioParaImportarDrizzle(),

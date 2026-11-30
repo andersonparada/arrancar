@@ -43,6 +43,7 @@ const CLAVES_DE_LA_SAT = [
   'nitEmisor',
   'nombreEmisor',
   'nitReceptor',
+  'moneda',
   'total',
   'iva',
   'idp',

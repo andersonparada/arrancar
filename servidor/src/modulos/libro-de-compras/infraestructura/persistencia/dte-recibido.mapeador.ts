@@ -15,8 +15,6 @@ export const mapeadorDeDteRecibido = {
     actualizadoEn,
     creadoPor,
     actualizadoPor,
-    // La moneda llega a la entidad con MM-L2; hasta entonces la bandeja solo admite quetzales.
-    moneda: _moneda,
     ...campos
   }: Fila): DteRecibido {
     return DteRecibido.reconstruir({
@@ -46,11 +44,11 @@ export const mapeadorDeDteRecibido = {
   aDatosDeLaSat(dte: DteRecibido): Partial<FilaNueva> {
     const { autorizacionFel, tipoDte, serie, numero, fechaEmision, nitEmisor, nombreEmisor, nitReceptor } =
       dte.instantanea();
-    const { total, iva, idp, otrosImpuestos, otrosImpuestosDetalle, filaOriginal } = dte.instantanea();
+    const { moneda, total, iva, idp, otrosImpuestos, otrosImpuestosDetalle, filaOriginal } = dte.instantanea();
     const { estadoSat, anuladoEnLaSatEl, loteId } = dte.instantanea();
     return {
       ...{ autorizacionFel, tipoDte, serie, numero, fechaEmision, nitEmisor, nombreEmisor, nitReceptor },
-      ...{ total, iva, idp, otrosImpuestos, otrosImpuestosDetalle, filaOriginal },
+      ...{ moneda, total, iva, idp, otrosImpuestos, otrosImpuestosDetalle, filaOriginal },
       ...{ estadoSat, anuladoEnLaSatEl, loteId },
     };
   },

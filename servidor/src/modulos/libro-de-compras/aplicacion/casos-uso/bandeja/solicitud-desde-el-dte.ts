@@ -75,6 +75,7 @@ function datosDelDocumento(dte: DteRecibido) {
     numero: d.numero,
     autorizacionFel: d.autorizacionFel,
     nitReceptor: d.nitReceptor,
+    moneda: d.moneda,
     motivoFueraDelLibro: FAMILIA_DEL_TIPO_DTE[d.tipoDte] === 'recibo' ? ('recibo_fel' as const) : null,
     fechaEmision: d.fechaEmision,
     noVinculado: d.noVinculado,

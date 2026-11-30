@@ -71,6 +71,7 @@ export class ConsultasDeDocumentosDrizzle implements ConsultasDeDocumentos {
       regimenIvaDeLaEmpresa: factura.regimenIvaDeLaEmpresa,
       fechaEmision: factura.fechaEmision,
       muestraEnReportesSat: factura.muestraEnReportesSat,
+      moneda: factura.moneda,
       total: aCentavos(factura.total),
       iva: aCentavos(factura.iva),
       ...notas,

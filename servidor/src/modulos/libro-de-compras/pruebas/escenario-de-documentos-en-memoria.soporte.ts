@@ -16,6 +16,7 @@ import type {
   CompletadorDeNit,
   RepositorioDeDocumentos,
 } from '../aplicacion/puertos/puertos-de-documentos.js';
+import { MonedasEnMemoria, TiposDeCambioEnMemoria } from './dobles-de-moneda.js';
 import { FacturasAnterioresEnMemoria } from './dobles-de-facturas-anteriores.js';
 import { DocumentosGuardadosEnMemoria } from './dobles-de-bajas-de-documentos.js';
 import { ConsultasDeEnterosEnMemoria, RetencionesDeUnDocumentoEnMemoria } from './dobles-de-retenciones.js';
@@ -121,6 +122,8 @@ export function crearEscenario() {
   const guardados = new DocumentosGuardadosEnMemoria();
   const enteros = new ConsultasDeEnterosEnMemoria();
   const retenciones = new RetencionesDeUnDocumentoEnMemoria();
+  const monedas = new MonedasEnMemoria();
+  const tiposDeCambio = new TiposDeCambioEnMemoria();
   const dependencias: DependenciasDelPreparador & {
     unidadDeTrabajo: UnidadDeTrabajoEnMemoria;
     repositorio: RepositorioDeDocumentos;
@@ -143,6 +146,8 @@ export function crearEscenario() {
     consultas,
     facturasAnteriores,
     destinos,
+    monedas,
+    tiposDeCambio,
     control,
     repositorio,
     completadorDeNit,
@@ -172,6 +177,8 @@ export function crearEscenario() {
     guardados,
     enteros,
     retenciones,
+    monedas,
+    tiposDeCambio,
     dependencias,
   };
 }

@@ -68,6 +68,8 @@ export interface FacturaParaNota {
   regimenIvaDeLaEmpresa: RegimenDeIva;
   fechaEmision: string;
   muestraEnReportesSat: boolean;
+  /** Moneda de la factura; ausente: quetzales (la factura del sistema anterior). */
+  moneda?: string;
   total: number;
   iva: number;
   totalDeNotasDeCredito: number;

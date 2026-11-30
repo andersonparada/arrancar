@@ -72,18 +72,26 @@ function leerIdentidad(celda: (campo: CampoDelDte) => string, opciones: Opciones
   };
 }
 
-/** El receptor debe ser la empresa y la moneda, quetzales; lo que el archivo no trae se supone. */
-function exigirReceptorYMoneda(celda: (campo: CampoDelDte) => string, opciones: OpcionesDeConversion): string {
+/**
+ * El receptor debe ser la empresa y la moneda, quetzales o una admitida (Multimoneda); lo que el archivo no trae se
+ * supone quetzales.
+ */
+function leerReceptorYMoneda(
+  celda: (campo: CampoDelDte) => string,
+  opciones: OpcionesDeConversion,
+): { nitReceptor: string; moneda: string } {
   const crudo = celda('nitReceptor');
   const receptor = crudo === '' ? opciones.nitDeLaEmpresa : leerNit(crudo);
   if (receptor !== opciones.nitDeLaEmpresa) {
     throw new FilaRechazada('nit_receptor_distinto', 'El receptor no es la empresa.');
   }
-  const moneda = celda('moneda').toUpperCase();
-  if (moneda !== '' && !MONEDAS_DE_QUETZALES.has(moneda)) {
-    throw new FilaRechazada('moneda_no_admitida', `Moneda «${moneda.slice(0, 10)}»`);
-  }
-  return receptor;
+  return { nitReceptor: receptor, moneda: leerMoneda(celda('moneda').toUpperCase(), opciones) };
+}
+
+function leerMoneda(moneda: string, opciones: OpcionesDeConversion): string {
+  if (moneda === '' || MONEDAS_DE_QUETZALES.has(moneda)) return 'GTQ';
+  if (opciones.monedasAdmitidas?.includes(moneda)) return moneda;
+  throw new FilaRechazada('moneda_no_admitida', `Moneda «${moneda.slice(0, 10)}»`);
 }
 
 /** Un monto opcional: vacío es cero. */
@@ -196,11 +204,11 @@ export function convertirFila(
 ): FilaConvertida {
   const celda = (campo: CampoDelDte) => textoDe(celdas, columnas.campos[campo]);
   const identidad = leerIdentidad(celda, opciones);
-  const nitReceptor = exigirReceptorYMoneda(celda, opciones);
+  const receptorYMoneda = leerReceptorYMoneda(celda, opciones);
   const { ivaAjustadoPorRedondeo, ...montos } = leerMontos(celdas, columnas, opciones);
   const datos: DatosDelDte = {
     ...identidad,
-    nitReceptor,
+    ...receptorYMoneda,
     ...montos,
     ...leerEstado(celda, opciones),
     filaOriginal: filaOriginalDe(celdas, columnas.encabezados),

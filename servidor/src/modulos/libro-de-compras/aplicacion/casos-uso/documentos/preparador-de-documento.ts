@@ -1,38 +1,22 @@
-import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { retencionesAjustadas } from '../../../dominio/ajuste-de-retenciones.js';
 import type {
   DatosFiscalesDeProveedor,
   RegimenDeIvaDeProveedor,
 } from '../../../dominio/datos-fiscales-de-proveedor.js';
 import type { DestinoDeDocumento } from '../../../dominio/destinos-de-documento.js';
-import {
-  normalizarSerieONumero,
-  type DocumentoDeCompra,
-  type RetencionDeDocumento,
-} from '../../../dominio/documento-de-compra.js';
+import type { DocumentoDeCompra } from '../../../dominio/documento-de-compra.js';
 import { DestinoNoDisponible } from '../../../dominio/errores-de-documento.js';
-import { exigirFechaDeLaFamilia, resolverTipoDeDocumento } from '../../../dominio/familia-del-documento.js';
-import { AVISO_DE_PERIODO_PASADO } from '../../../dominio/periodo-del-libro.js';
 import { esNota } from '../../../dominio/tipos-de-documento.js';
 import { exigirOtraCausaCoherente } from '../../../dominio/otra-causa-sin-credito.js';
-import { exigirQueLaNotaNoSupereLaFactura } from '../../../dominio/tope-de-notas.js';
 import type { PropuestaEnCero } from '../../../dominio/retencion-practicada.js';
 import type { SolicitudDeDocumento, SolicitudSinResolver } from '../../dto/solicitud-de-documento.js';
 import type {
   CatalogosParaDocumentos,
   ConsultasDeDocumentos,
   DestinosDeDocumentos,
-  FacturaParaNota,
 } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeFacturasAnteriores } from '../../puertos/puertos-de-facturas-anteriores.js';
-import {
-  armarDocumento,
-  calcularElDocumento,
-  retencionesDelDocumento,
-  type DocumentoResuelto,
-} from './armado-del-documento.js';
-import type { DocumentoCalculado } from '../../../dominio/calculo-de-documento.js';
+import { armarDocumento, retencionesDelDocumento, type DocumentoResuelto } from './armado-del-documento.js';
 import { avisosDelDocumento } from './avisos-del-documento.js';
 import {
   CargadorDeContextoFiscal,
@@ -41,11 +25,25 @@ import {
 } from './cargador-de-contexto-fiscal.js';
 import { GuardiaDelPeriodo } from './guardia-del-periodo.js';
 import { resolverEncabezado, type EncabezadoResuelto } from './encabezado-del-documento.js';
-import { ResolutorDeFactura, type ContextoParaLaFactura } from './resolutor-de-factura.js';
+import {
+  calcularConTope,
+  deLaFactura,
+  exigirLaFechaDeLaFamilia,
+  exigirPermisoDeAjuste,
+  normalizar,
+  sinElAvisoGenerico,
+} from './pasos-del-preparador.js';
+import { ResolutorDeFactura } from './resolutor-de-factura.js';
 import type { FacturaAnteriorResuelta } from './resolutor-de-factura-anterior.js';
 import { ResolutorDeLineas } from './resolutor-de-lineas.js';
+import {
+  convertirLineas,
+  ResolutorDeMoneda,
+  type ConversionDelDocumento,
+  type DependenciasDelResolutorDeMoneda,
+} from './resolutor-de-moneda.js';
 
-export interface DependenciasDelPreparador extends DependenciasDelCargador {
+export interface DependenciasDelPreparador extends DependenciasDelCargador, DependenciasDelResolutorDeMoneda {
   catalogos: CatalogosParaDocumentos;
   consultas: ConsultasDeDocumentos;
   destinos: DestinosDeDocumentos;
@@ -61,6 +59,13 @@ export interface OpcionesDePreparacion {
   exigirDestino: boolean;
   /** Al registrar, el período se toma y, si está declarado y bloqueado, se rechaza; la vista previa solo avisa. */
   bloquearPeriodo: boolean;
+}
+
+/** Lo que el paso de resolver necesita además de la solicitud. */
+interface EntornoDeResolucion {
+  contexto: ContextoFiscal;
+  opciones: OpcionesDePreparacion;
+  conversion: ConversionDelDocumento;
 }
 
 /** El documento calculado, listo para guardar, con sus avisos y lo que falta hacerle al proveedor. */
@@ -93,11 +98,13 @@ export class PreparadorDeDocumento {
   private readonly lineas: ResolutorDeLineas;
   private readonly facturas: ResolutorDeFactura;
   private readonly periodos: GuardiaDelPeriodo;
+  private readonly moneda: ResolutorDeMoneda;
 
   constructor(private readonly dependencias: DependenciasDelPreparador) {
     this.periodos = new GuardiaDelPeriodo(dependencias);
     this.cargador = new CargadorDeContextoFiscal(dependencias);
     this.lineas = new ResolutorDeLineas(dependencias.catalogos);
+    this.moneda = new ResolutorDeMoneda(dependencias);
     this.facturas = new ResolutorDeFactura(dependencias.consultas, dependencias.facturasAnteriores);
   }
 
@@ -115,38 +122,33 @@ export class PreparadorDeDocumento {
     const contexto = await this.cargador.cargar(operador, solicitud, { bloquear: opciones.bloquearFactura });
     const avisoDelDestino = await this.revisarDestino(operador, solicitud.destino, opciones.exigirDestino);
     const periodo = await this.periodos.revisar(operador, { solicitud, ...contexto }, opciones.bloquearPeriodo);
-    const resuelto = await this.resolver(solicitud, contexto, opciones);
+    const conversion = await this.moneda.resolver(operador, solicitud);
+    const resuelto = await this.resolver(solicitud, { contexto, opciones, conversion });
     const documento = armarDocumento(operador, solicitud, { contexto, ...resuelto });
-    const avisos = avisosDelDocumento(solicitud, contexto, resuelto);
+    const avisosDelCalculo = avisosDelDocumento(solicitud, contexto, resuelto);
+    const avisos = periodo.declarado ? sinElAvisoGenerico(avisosDelCalculo) : avisosDelCalculo;
     return {
+      ...datosPorCompletar(contexto, resuelto),
       documento,
-      avisos: [...(periodo.declarado ? sinElAvisoGenerico(avisos) : avisos), ...periodo.avisos, ...avisoDelDestino],
-      nitParaCompletar: resuelto.encabezado.emisor.nitParaCompletar,
-      dpiParaCompletar: resuelto.encabezado.dpiParaCompletar,
-      datosFiscalesPorGuardar: contexto.datosDelProveedorPorGuardar,
-      cambioDeRegimenConfirmado: resuelto.encabezado.cambioDeRegimenConfirmado,
-      regimenDelProveedor: contexto.datosDelProveedor.instantanea().regimenIva,
-      retencionesEnCero: resuelto.practicada.enCero,
-      facturaAnterior: resuelto.anterior,
+      avisos: [...avisos, ...periodo.avisos, ...avisoDelDestino, ...conversion.avisos],
     };
   }
 
   /** Encabezado, líneas, factura de la nota, cálculo y retenciones, en ese orden. */
   private async resolver(
     solicitud: SolicitudDeDocumento,
-    contexto: ContextoFiscal,
-    opciones: OpcionesDePreparacion,
+    { contexto, opciones, conversion }: EntornoDeResolucion,
   ): Promise<DocumentoResuelto> {
     const encabezado = resolverEncabezado(solicitud, contexto);
-    const lineas = await this.lineas.resolver(solicitud.lineas, solicitud.fechaEmision);
+    const lineas = convertirLineas(await this.lineas.resolver(solicitud.lineas, solicitud.fechaEmision), conversion);
     exigirOtraCausaCoherente(solicitud);
     const { factura, anterior } = await this.facturas.resolver(
-      { ...solicitud, muestraEnReportesSat: encabezado.muestraEnReportesSat },
+      { ...solicitud, moneda: conversion.moneda, muestraEnReportesSat: encabezado.muestraEnReportesSat },
       deLaFactura(contexto),
       opciones.bloquearFactura,
     );
     exigirLaFechaDeLaFamilia(solicitud, contexto, factura);
-    const calculado = calcularConTope(solicitud, contexto, { encabezado, lineas, factura });
+    const calculado = calcularConTope(solicitud, contexto, { encabezado, lineas, factura, conversion });
     const anulado = await this.buscarAnulado(solicitud, encabezado);
     const { retenciones, practicada } = retencionesDelDocumento(solicitud, contexto, {
       encabezado,
@@ -154,8 +156,8 @@ export class PreparadorDeDocumento {
       calculado,
       anulado,
     });
-    exigirPermisoDeAjuste(retenciones, opciones);
-    return { encabezado, lineas, factura, anterior, calculado, retenciones, practicada };
+    exigirPermisoDeAjuste(retenciones, opciones.puedeAjustarRetenciones);
+    return { encabezado, lineas, factura, anterior, calculado, retenciones, practicada, conversion };
   }
 
   /** El documento anulado con la misma FEL (o NIT, tipo, serie y número) que ya retuvo algo; las notas no retienen. */
@@ -186,54 +188,18 @@ export class PreparadorDeDocumento {
   }
 }
 
-/**
- * Resuelve la familia y el código de la SAT, y deja la serie y el número en mayúsculas y sin espacios, como los guarda
- * la tabla; la serie vacía es ninguna.
- */
-function normalizar(solicitud: SolicitudSinResolver): SolicitudDeDocumento {
-  const serie = solicitud.serie ? normalizarSerieONumero(solicitud.serie) : '';
-  const tipo = resolverTipoDeDocumento(solicitud);
-  return { ...solicitud, ...tipo, serie: serie || null, numero: normalizarSerieONumero(solicitud.numero) };
-}
-
-/** Calcula el documento y, si es una nota de crédito, revisa que no pase del total de su factura. */
-function calcularConTope(
-  solicitud: SolicitudDeDocumento,
+/** Lo que falta hacerle al proveedor y a su fila de la bandeja al registrar el documento preparado. */
+function datosPorCompletar(
   contexto: ContextoFiscal,
-  resuelto: Pick<DocumentoResuelto, 'encabezado' | 'lineas' | 'factura'>,
-): DocumentoCalculado {
-  const calculado = calcularElDocumento(solicitud, contexto, resuelto);
-  const { factura } = resuelto;
-  if (factura && esNota(solicitud.tipo)) {
-    exigirQueLaNotaNoSupereLaFactura(factura, { tipo: solicitud.tipo, total: calculado.totales.total });
-  }
-  return calculado;
-}
-
-/** Lo del contexto fiscal que hace falta para ubicar una factura del sistema anterior. */
-const deLaFactura = (contexto: ContextoFiscal): ContextoParaLaFactura => ({
-  fechaDeRecepcion: contexto.fechaDeRecepcion,
-  fechaDeInicio: contexto.fechaDeInicio,
-  regimenDeLaEmpresa: contexto.datosDeLaEmpresa.instantanea().regimenIva,
-});
-
-/** El documento se mide con su fecha; la nota de crédito, con la familia y la fecha de su factura. */
-function exigirLaFechaDeLaFamilia(
-  solicitud: SolicitudDeDocumento,
-  contexto: ContextoFiscal,
-  factura: FacturaParaNota | null,
-): void {
-  const medido = factura
-    ? { tipo: factura.tipo, fechaDeEmision: factura.fechaEmision }
-    : { tipo: solicitud.tipo, fechaDeEmision: solicitud.fechaEmision };
-  exigirFechaDeLaFamilia(medido, contexto.configuracion.fechaDeDerogacion);
-}
-
-/** Cuando se sabe que el período sí se declaró, el aviso preciso reemplaza al de «puede estar declarado». */
-const sinElAvisoGenerico = (avisos: string[]): string[] => avisos.filter((aviso) => aviso !== AVISO_DE_PERIODO_PASADO);
-
-function exigirPermisoDeAjuste(retenciones: RetencionDeDocumento[], opciones: OpcionesDePreparacion): void {
-  if (retencionesAjustadas(retenciones).length > 0 && !opciones.puedeAjustarRetenciones) {
-    throw new AccesoDenegado('No tiene permiso para cambiar o quitar retenciones.');
-  }
+  resuelto: DocumentoResuelto,
+): Omit<DocumentoPreparado, 'documento' | 'avisos'> {
+  return {
+    nitParaCompletar: resuelto.encabezado.emisor.nitParaCompletar,
+    dpiParaCompletar: resuelto.encabezado.dpiParaCompletar,
+    datosFiscalesPorGuardar: contexto.datosDelProveedorPorGuardar,
+    cambioDeRegimenConfirmado: resuelto.encabezado.cambioDeRegimenConfirmado,
+    regimenDelProveedor: contexto.datosDelProveedor.instantanea().regimenIva,
+    retencionesEnCero: resuelto.practicada.enCero,
+    facturaAnterior: resuelto.anterior,
+  };
 }
