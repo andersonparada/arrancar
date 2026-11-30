@@ -6266,3 +6266,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-29 — CT-7, correcciones de la revisión.** «Hechos sin partida» cuenta los hechos `pendiente` o `con_error` de cualquier
   fecha hasta el fin del mes (antes solo los del mes, y perdía los de meses cerrados). Nuevo hallazgo
   `retenciones_de_apertura_con_saldo` (`pide_motivo`), como `apertura_por_regularizar`.
+
+- **2026-11-29 — CT-7c (Contabilidad, cliente): Cierre de mes.** Ruta `/contabilidad/cierre` (menú Operación, permiso
+  `contabilidad.periodos.ver`). La pantalla muestra el siguiente mes por cerrar y los períodos por ejercicio (el 13 se llama
+  «Cierre del ejercicio»). «Revisar y cerrar» abre la lista de control (cifras, hallazgos con texto además del color, el
+  reproceso previo) y pide el motivo solo si algún hallazgo lo exige; envía la huella y, si algo cambió o falló, vuelve a
+  revisar. «Reabrir» solo en el último cerrado no definitivo (motivo obligatorio, con lo que se deshace) y «Regenerar» en meses
+  abiertos (confirma con resumen y avisa lo anulado y contabilizado). Lógica pura con pruebas en `logica-de-cierre.ts`.
+  **Pendiente:** el cierre anual («Cerrar ejercicio» en el 13) y el aviso del Diario impreso (CT-10); el servidor solo envía el
+  id de quien cerró, por eso la tarjeta muestra cuándo y no quién.
