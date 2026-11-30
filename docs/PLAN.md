@@ -6314,3 +6314,26 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   certificación de una venta formal (H3); ni la certificación ni su origen se actualizan. Ambas tablas están en
   `RESTRICCIONES_DE_PRIVILEGIOS` (sin `delete`). **Quedan al dominio** (VCJ-9): que la suma de montos cuadre con el total, que la
   venta sea de control y del mismo cliente, y que la venta de control con DTE externo reuse su certificación.
+- **2026-11-30 — VYC-F (Ventas y cobros, servidor): `CambiarFunciones` y el guardia de funciones.** `PUT/GET
+  /cuentas-por-cobrar/funciones` con `funciones.configurar` (10 cambios por minuto por usuario). `CambiarFunciones` toma el
+  candado consultivo exclusivo por empresa con espera acotada (2 s; `funciones_ocupadas`, 409), relee la fila, valida (el
+  crédito exige la cartera: `credito_sin_cartera`; la **caja** no se apaga con turnos abiertos, efectivo en tránsito ni efectivo
+  contado en el último cierre; la **cartera** no con ningún saldo por cobrar o a favor, anticipos incluidos:
+  `cartera_con_saldos`; el **crédito** siempre; el **control de existencias** no con descargas pendientes y, con mercadería,
+  pide el conteo valuado a hoy y lo deja en `inventarios_periodicos` como `cambio_de_control`), exige segunda persona para
+  apagar caja o existencias (autoaprobada si en la empresa nadie más tiene el permiso; la contraseña se verifica **antes** de
+  abrir la transacción y no abre sesión), guarda y audita `configurar` (antes, después, apagadas, encendidas) y `autorizar`.
+  Como caja y ventas se limitan por caja, apagar caja o existencias exige que quien configura vea todas las cajas
+  (`requiere_ver_todas_las_cajas`), para que la revisión no falle abierta. **Guardia §24.10-S2:** `GuardiaDeFunciones` y la
+  base `CasoDeUsoConFuncion` (cada caso de uso, manejador del mediador, suscriptor, importación o trabajo programado declara
+  `requiere('<función>')` o `exento('<razón>')`; la unidad de trabajo lo ejecuta primero: candado compartido y después lectura
+  de la fila, y sin fila falla cerrado con `funciones_sin_configurar`). Una prueba recorre `aplicacion/casos-uso`, `manejadores`,
+  `suscriptores`, `importaciones` y `trabajos` y falla si una clase no lo declara; otra, con dos conexiones, prueba que A apaga el
+  crédito y B, que esperaba el candado, recibe `credito_no_disponible`. **Sesión:** `DefinicionModulo.valoresDeSesion(contexto)`
+  corre dentro de una unidad de trabajo con la empresa activa (con la empresa A no se ven los valores de B) y entrega
+  `cuentas-por-cobrar.funciones.*`. **§24.6-C:** el módulo atiende `cuentas-por-cobrar.admite_documentos_nuevos` (la cartera
+  encendida) y `activos()` de Bancos deja fuera a Ventas y cobros con la cartera apagada (`estaActivo()` no cambia).
+  **Pendientes:** la parte de cliente de §24.6-C (`liberarReservados`) y la pantalla (VYC-Fc); la bandeja «Por cobrar sin cartera»
+  (CXC-1s); el límite de intentos de la credencial de la segunda persona es el del propio `PUT` (A-13 y `autorizaciones_de_caja`
+  completas llegan con VCJ-3b, que reemplazará `PersonasDeLaEmpresaEnIdentidad`); `cartera_con_saldos` calcula los saldos con una
+  consulta propia hasta que CXC-2 traiga los saldos derivados.

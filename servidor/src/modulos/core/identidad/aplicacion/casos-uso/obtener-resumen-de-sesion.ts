@@ -1,15 +1,17 @@
+import type { ContextoEmpresa } from '../../../compartido/aplicacion/contexto-empresa.js';
 import type {
   ContextoDeSesion,
   EmpresaSesion,
   UsuarioSesion,
 } from '../../../compartido/aplicacion/contexto-de-sesion.js';
-import type { ConfiguracionPublica } from '../puertos/contextos-vecinos.js';
+import type { ConfiguracionPublica, ValoresDeSesionDeModulos } from '../puertos/contextos-vecinos.js';
 import type { EmpresasDeLaSesion } from '../puertos/empresas-de-la-sesion.js';
 import type { CambiarEmpresaActiva } from './cambiar-empresa-activa.js';
 
 interface Dependencias {
   empresas: EmpresasDeLaSesion;
   configuracion: ConfiguracionPublica;
+  valoresDeModulos: ValoresDeSesionDeModulos;
   cambiarEmpresa: CambiarEmpresaActiva;
 }
 
@@ -50,9 +52,23 @@ export class ObtenerResumenDeSesion {
     };
   }
 
-  private configuracionPublica({ empresa, modulosActivos }: ContextoDeSesion): Promise<Record<string, unknown>> {
-    if (!empresa) return Promise.resolve({});
+  /** Los valores públicos de configuración y, encima, los de solo lectura que suman los módulos activos. */
+  private async configuracionPublica(contexto: ContextoDeSesion): Promise<Record<string, unknown>> {
+    const { empresa, modulosActivos } = contexto;
+    if (!empresa) return {};
     const destino = { cuentaId: empresa.cuentaId, empresaId: empresa.id };
-    return this.dependencias.configuracion.valoresPublicos({ destino, modulosActivos });
+    const publicos = await this.dependencias.configuracion.valoresPublicos({ destino, modulosActivos });
+    const deModulos = await this.dependencias.valoresDeModulos.valores(
+      contextoDeEmpresa(contexto, empresa),
+      modulosActivos,
+    );
+    return { ...publicos, ...deModulos };
   }
+}
+
+function contextoDeEmpresa(
+  { usuario, recursosAlcanceTotal }: ContextoDeSesion,
+  empresa: EmpresaSesion,
+): ContextoEmpresa {
+  return { empresaId: empresa.id, cuentaId: empresa.cuentaId, usuarioId: usuario.id, recursosAlcanceTotal };
 }
