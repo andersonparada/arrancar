@@ -1,0 +1,20 @@
+import { z } from 'zod';
+import { decimalOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
+import { ACCIONES_SOLICITABLES } from '../dominio/acciones-autorizables.js';
+
+/** Forma de lo que llega al pedir la autorización de otra persona; los permisos los revisa el caso de uso. */
+export const esquemaSolicitarAutorizacion = z.object({
+  cajaId: z.uuid(),
+  accion: z.enum(ACCIONES_SOLICITABLES),
+  usuario: textoObligatorio(60),
+  contrasena: z.string().min(1, 'Campo obligatorio.').max(200),
+  monto: decimalOpcional(2),
+  hashDeOperacion: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, 'Debe ser un sha-256 en hexadecimal.')
+    .nullish()
+    .transform((valor) => valor ?? null),
+  fondoInicial: decimalOpcional(2),
+});
+
+export type SolicitarAutorizacionSolicitado = z.infer<typeof esquemaSolicitarAutorizacion>;

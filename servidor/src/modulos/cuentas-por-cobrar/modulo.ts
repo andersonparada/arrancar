@@ -1,6 +1,7 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
+import { rutasDeAutorizaciones } from './composicion/autorizaciones.js';
 import { rutasDeAccesosACajas } from './composicion/accesos-a-cajas.js';
 import { rutasDeCajas } from './composicion/cajas.js';
 import { rutasDeTurnos } from './composicion/turnos.js';
@@ -40,6 +41,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeCajas(),
     rutasDeAccesosACajas(),
     rutasDeTurnos(),
+    rutasDeAutorizaciones(),
     // generador: rutas
   ]),
 };

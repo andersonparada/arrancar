@@ -21,6 +21,7 @@ import { ListarUsuarios } from './aplicacion/casos-uso/listar-usuarios.js';
 import { ObtenerPermisosDeUsuario } from './aplicacion/casos-uso/obtener-permisos-de-usuario.js';
 import { ObtenerResumenDeSesion } from './aplicacion/casos-uso/obtener-resumen-de-sesion.js';
 import { SugerirNombreDeUsuario } from './aplicacion/casos-uso/sugerir-nombre-de-usuario.js';
+import { VerificarCredencial } from './aplicacion/casos-uso/verificar-credencial.js';
 import { ValidarSesion } from './aplicacion/casos-uso/validar-sesion.js';
 import { ResolverOperadorDeUsuario } from './aplicacion/casos-uso/resolver-operador-de-usuario.js';
 import { ResolutorDeAcceso } from './aplicacion/resolutor-de-acceso.js';
@@ -38,6 +39,7 @@ import { ConsultasUsuariosDrizzle } from './infraestructura/persistencia/consult
 import { EmpresasDeLaSesionDrizzle } from './infraestructura/persistencia/empresas-de-la-sesion.drizzle.js';
 import { RepositorioSesionesDrizzle } from './infraestructura/persistencia/repositorio-sesiones.drizzle.js';
 import { RepositorioUsuariosDrizzle } from './infraestructura/persistencia/repositorio-usuarios.drizzle.js';
+import { LimiteDeIntentosEnMemoria } from './infraestructura/limite-de-intentos-en-memoria.js';
 import { TokensAleatorios } from './infraestructura/tokens-aleatorios.js';
 
 export { cifradorDeContrasenas };
@@ -61,6 +63,16 @@ export const operadorDeUsuario = new ResolverOperadorDeUsuario({
     modulos: new CatalogoDeModulosEnRegistro(),
     permisosDeUsuario,
   }),
+});
+
+/**
+ * A-13: verifica la contraseña de una segunda persona sin abrir sesión. Cinco fallos por usuario y clave (la caja) en
+ * diez minutos lo bloquean hasta que el más viejo salga de la ventana.
+ */
+export const verificadorDeCredencial = new VerificarCredencial({
+  usuarios: usuariosSinTransaccion,
+  cifrador: cifradorDeContrasenas,
+  limite: new LimiteDeIntentosEnMemoria({ maximo: 5, ventanaEnSegundos: 600 }),
 });
 
 /** El servidor la ejecuta cada hora. */
