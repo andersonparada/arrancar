@@ -21,12 +21,12 @@ const registrar = async (cambios: Record<string, unknown>) => {
   return respuesta.cuerpo.documento.id as string;
 };
 const registrarFactura = () => registrar({});
-const registrarNota = (tipoDte: 'NCRE' | 'NDEB', facturaId: string, total: string, exento?: string) =>
+const registrarNota = (tipoDte: 'NCRE' | 'NDEB', facturaId: string, total: string) =>
   registrar({
     tipoDte,
     documentoAfectadoId: facturaId,
     serie: tipoDte === 'NDEB' ? 'D' : 'N',
-    lineas: [{ conceptoId: escenario.conceptoId, total, ...(exento ? { exento } : {}) }],
+    lineas: [{ conceptoId: escenario.conceptoId, total }],
   });
 const anular = (id: string) =>
   propietario().post(`${RUTA_DOCUMENTOS}/${id}/anular`, { causa: 'error_de_captura', motivo: 'Se registró por error' });
