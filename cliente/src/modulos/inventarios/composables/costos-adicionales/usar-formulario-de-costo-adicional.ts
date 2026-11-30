@@ -1,4 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiDocumentos } from '../../servicios/documentos.api';
 import { apiRecepciones, type LineaPorRecibir } from '../../servicios/recepciones.api';
@@ -37,9 +38,9 @@ function usarEntradasDisponibles() {
 }
 
 /** Las líneas de factura del libro con algo pendiente; al elegir una, el monto propuesto es lo que le falta aplicar. */
-function usarLineasDelLibro(edicion: Ref<EdicionDeCostoAdicional>) {
+function usarLineasDelLibro(edicion: Ref<EdicionDeCostoAdicional>, conLibro: boolean) {
   const { datos, cargando } = usarCarga(
-    () => apiRecepciones.listar(),
+    () => (conLibro ? apiRecepciones.listar() : Promise.resolve({ lineas: [] as LineaPorRecibir[] })),
     { lineas: [] as LineaPorRecibir[] },
     'No se pudieron cargar las facturas del libro.',
   );
@@ -64,9 +65,10 @@ function usarMarcas(edicion: Ref<EdicionDeCostoAdicional>, visibles: () => strin
 
 /** El formulario de un costo adicional: origen, monto, base, entradas que lo reciben y confirmación con resumen. */
 export function usarFormularioDeCostoAdicional() {
-  const edicion = ref(costoAdicionalNuevo());
+  const conLibro = usarSesion().moduloActivo('libro-de-compras');
+  const edicion = ref(costoAdicionalNuevo(undefined, conLibro));
   const entradas = usarEntradasDisponibles();
-  const lineas = usarLineasDelLibro(edicion);
+  const lineas = usarLineasDelLibro(edicion, conLibro);
   const registro = usarRegistroDeDocumento();
   const guardar = () =>
     registro.registrar({
@@ -79,6 +81,7 @@ export function usarFormularioDeCostoAdicional() {
 
   return {
     edicion,
+    conLibro,
     entradas,
     opcionesDeLineas: lineas.opciones,
     enviando: registro.enviando,

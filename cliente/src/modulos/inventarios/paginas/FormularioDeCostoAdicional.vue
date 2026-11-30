@@ -11,8 +11,18 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 
 const router = useRouter();
 const ventana = VENTANAS_INVENTARIOS.costoAdicional;
-const { edicion, entradas, opcionesDeLineas, enviando, errores, alternar, marcarVisibles, desmarcarVisibles, guardar } =
-  usarFormularioDeCostoAdicional();
+const {
+  edicion,
+  conLibro,
+  entradas,
+  opcionesDeLineas,
+  enviando,
+  errores,
+  alternar,
+  marcarVisibles,
+  desmarcarVisibles,
+  guardar,
+} = usarFormularioDeCostoAdicional();
 const volver = {
   texto: `Volver a ${VENTANAS_INVENTARIOS.movimientos.titulo}`,
   ruta: { name: 'inventarios.movimientos' },
@@ -23,7 +33,12 @@ const volver = {
   <form class="space-y-4" novalidate @submit.prevent="guardar">
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :volver="volver" />
     <TarjetaBase>
-      <CamposDeCostoAdicional v-model="edicion" :errores="errores" :opciones-de-lineas="opcionesDeLineas" />
+      <CamposDeCostoAdicional
+        v-model="edicion"
+        :errores="errores"
+        :opciones-de-lineas="opcionesDeLineas"
+        :con-libro="conLibro"
+      />
     </TarjetaBase>
     <TarjetaBase class="space-y-4">
       <ElegirBaseDelReparto v-model="edicion.base" />

@@ -5,7 +5,7 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeCostoAdicional } from '../../composables/costos-adicionales/edicion-de-costo-adicional';
 
 /** El encabezado del costo adicional: cuándo, qué lo respalda y cuánto es. */
-defineProps<{ errores: Record<string, string>; opcionesDeLineas: OpcionDeRegistro[] }>();
+defineProps<{ errores: Record<string, string>; opcionesDeLineas: OpcionDeRegistro[]; conLibro: boolean }>();
 const edicion = defineModel<EdicionDeCostoAdicional>({ required: true });
 </script>
 
@@ -20,7 +20,7 @@ const edicion = defineModel<EdicionDeCostoAdicional>({ required: true });
       requerido
       :error="errores.monto"
     />
-    <fieldset class="space-y-2 sm:col-span-2">
+    <fieldset v-if="conLibro" class="space-y-2 sm:col-span-2">
       <legend class="text-sm font-medium">Qué respalda el costo</legend>
       <div class="grid gap-2 sm:grid-cols-2">
         <label
@@ -39,7 +39,7 @@ const edicion = defineModel<EdicionDeCostoAdicional>({ required: true });
     </fieldset>
     <div class="sm:col-span-2">
       <CampoSelector
-        v-if="edicion.origen === 'linea'"
+        v-if="conLibro && edicion.origen === 'linea'"
         v-model="edicion.lineaId"
         etiqueta="Línea de la factura"
         :opciones="opcionesDeLineas"
