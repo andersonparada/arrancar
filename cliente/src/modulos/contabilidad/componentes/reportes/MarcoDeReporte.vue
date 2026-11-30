@@ -56,6 +56,9 @@ const imprimir = (): void => window.print();
     </div>
 
     <div v-if="hayReporte" :class="{ 'opacity-60': cargando }" :aria-busy="cargando">
+      <p class="hidden border border-tierra-500 px-2 py-1 text-center text-xs font-bold uppercase print:block">
+        COPIA — sin validez de folio
+      </p>
       <EncabezadoDeImpresion :titulo="titulo" :lineas="lineasDeImpresion" />
       <slot />
     </div>

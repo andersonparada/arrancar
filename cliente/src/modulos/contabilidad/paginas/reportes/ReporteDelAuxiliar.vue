@@ -58,7 +58,12 @@ const lineas = computed(() => {
         :errores="r.errores.value"
         requerido
       />
-      <AvisoDeCuentas :ver="cuentas.puedeVer" :fallo="cuentas.fallo.value" @reintentar="cuentas.reintentar" />
+      <AvisoDeCuentas
+        obligatoria
+        :ver="cuentas.puedeVer"
+        :fallo="cuentas.fallo.value"
+        @reintentar="cuentas.reintentar"
+      />
     </template>
 
     <div v-if="r.reporte.value" class="space-y-4">

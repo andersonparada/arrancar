@@ -31,7 +31,7 @@ function crearEstado<F, R>(): EstadoDeReporte<F, R> {
 /** La petición de una página: lleva su turno y, si llega tarde, su respuesta se descarta. */
 function crearPeticion<F, R>(estado: EstadoDeReporte<F, R>, opciones: OpcionesDeReporte<F, R>) {
   let turno = 0;
-  return async (pagina: number, filtros: F): Promise<void> => {
+  return async (pagina: number, filtros: F): Promise<boolean> => {
     const mio = ++turno;
     estado.cargando.value = true;
     estado.error.value = null;
@@ -41,11 +41,13 @@ function crearPeticion<F, R>(estado: EstadoDeReporte<F, R>, opciones: OpcionesDe
       const anterior = estado.reporte.value;
       estado.reporte.value = pagina > 1 && anterior && opciones.unir ? opciones.unir(anterior, nueva) : nueva;
       estado.usados.value = filtros;
+      return true;
     } catch (fallo) {
       if (mio === turno) estado.error.value = mensajeDeFallo(fallo);
     } finally {
       if (mio === turno) estado.cargando.value = false;
     }
+    return false;
   };
 }
 
@@ -62,12 +64,12 @@ export function usarReporte<F, R>(filtros: F, opciones: OpcionesDeReporte<F, R>)
   async function generar(): Promise<void> {
     estado.errores.value = opciones.validar(filtros);
     if (Object.values(estado.errores.value).some(Boolean)) return;
-    pagina = 1;
-    await pedir(1, { ...filtros });
+    if (await pedir(1, { ...filtros })) pagina = 1;
   }
 
   const verMas = async (): Promise<void> => {
-    if (estado.usados.value) await pedir(++pagina, estado.usados.value);
+    const siguiente = pagina + 1;
+    if (estado.usados.value && (await pedir(siguiente, estado.usados.value))) pagina = siguiente;
   };
 
   return { ...estado, generar, verMas };

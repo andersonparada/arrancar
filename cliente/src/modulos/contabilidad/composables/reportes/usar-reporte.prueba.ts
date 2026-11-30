@@ -59,4 +59,37 @@ describe('usarReporte', () => {
     await Promise.all([primera, segunda]);
     expect(r.reporte.value).toBe(2);
   });
+
+  it('un «ver reporte» fallido no desfasa la página: «ver más» pide la siguiente de lo que se ve', async () => {
+    let falla = false;
+    const traer = vi.fn(async (_f: object, pagina: number) => {
+      if (falla && pagina === 1) throw new Error('Sin conexión');
+      return [pagina];
+    });
+    const r = usarReporte({}, { validar: sinErrores, traer, unir: (a, b) => [...a, ...b] });
+    await r.generar();
+    await r.verMas();
+    falla = true;
+    await r.generar();
+    falla = false;
+    await r.verMas();
+    expect(traer).toHaveBeenLastCalledWith({}, 3);
+    expect(r.reporte.value).toEqual([1, 2, 3]);
+  });
+
+  it('un «ver más» fallido se reintenta con la misma página', async () => {
+    let falla = false;
+    const traer = vi.fn(async (_f: object, pagina: number) => {
+      if (falla && pagina === 2) throw new Error('Sin conexión');
+      return [pagina];
+    });
+    const r = usarReporte({}, { validar: sinErrores, traer, unir: (a, b) => [...a, ...b] });
+    await r.generar();
+    falla = true;
+    await r.verMas();
+    falla = false;
+    await r.verMas();
+    expect(traer).toHaveBeenLastCalledWith({}, 2);
+    expect(r.reporte.value).toEqual([1, 2]);
+  });
 });
