@@ -83,9 +83,8 @@ export class ReemplazarDocumentoAnulado {
       anterior: comprobanteDto(nuevo),
       motivo: `Reemplaza al documento anulado del comprobante ${etiquetaDelComprobante(anulado)}`,
     });
-    await comprobantes.eliminar(nuevo.id);
-    await comprobantes.ponerDocumento(anulado.id, nuevo.documentoDeCompraId!);
-    if (anulado.reposicionNumero !== null) await this.libro.marcarProcesado(operador, nuevo.documentoDeCompraId!, true);
+    await this.aclararLaDisputaAbierta(operador, { anulado, nuevo, motivo: pedido.motivo });
+    await this.moverAlNuevo(operador, { anulado, nuevo });
     const seguimiento = aReemplazo(anulado, {
       motivo: pedido.motivo,
       documentoAnuladoId: anulado.documentoDeCompraId!,
@@ -93,6 +92,28 @@ export class ReemplazarDocumentoAnulado {
     const motivo = `Documento anulado reemplazado por ${etiquetaDelComprobante(nuevo)}: ${pedido.motivo}`;
     const dto = await this.apoyo.guardar({ anterior: anulado, seguimiento, accion: 'corregir', motivo });
     return { dto, evento: await this.evento(operador, { anulado, nuevo }) };
+  }
+
+  /** El comprobante de la bandeja desaparece y el anulado apunta a la FEL nueva (procesada si ya estaba repuesto). */
+  private async moverAlNuevo(operador: Operador, { anulado, nuevo }: { anulado: Comprobante; nuevo: Comprobante }) {
+    const { comprobantes } = this.dependencias;
+    await comprobantes.eliminar(nuevo.id);
+    await comprobantes.ponerDocumento(anulado.id, nuevo.documentoDeCompraId!);
+    if (anulado.reposicionNumero !== null) await this.libro.marcarProcesado(operador, nuevo.documentoDeCompraId!, true);
+  }
+
+  /** Con la disputa abierta, la FEL nueva la aclara a favor: el libro la cierra apuntando a ella (con el motivo tal cual: el libro admite 300). */
+  private async aclararLaDisputaAbierta(
+    operador: Operador,
+    por: { anulado: Comprobante; nuevo: Comprobante; motivo: string },
+  ): Promise<void> {
+    const { anulado, nuevo, motivo } = por;
+    if (anulado.seguimiento?.situacion !== 'en_disputa') return;
+    await this.dependencias.disputas.aclarar(operador, {
+      documentoId: anulado.documentoDeCompraId!,
+      documentoNuevoId: nuevo.documentoDeCompraId!,
+      motivo,
+    });
   }
 
   private async evento(operador: Operador, por: { anulado: Comprobante; nuevo: Comprobante }) {

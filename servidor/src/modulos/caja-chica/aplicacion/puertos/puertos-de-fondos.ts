@@ -104,6 +104,8 @@ export interface DatosDeLectura {
   aperturaAnulada: boolean;
   /** Comprobantes vigentes con un documento anulado por su emisor, por resolver o en disputa. */
   documentosPorResolver: number;
+  /** De ellos, los que están en disputa con el plazo del libro vencido: ya no dan crédito fiscal. */
+  disputasVencidas: number;
 }
 
 export interface ConsultasDeFondos {

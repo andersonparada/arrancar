@@ -21,6 +21,8 @@ import {
   lineasDeImpresionDePeriodo,
 } from './filtros-de-reportes';
 import {
+  avisoDeLosPorResolver,
+  textoDeLaSituacion,
   totalesDeArqueos,
   totalesDeEstadoDeFondos,
   totalesDePendientes,
@@ -86,7 +88,8 @@ describe('filtros del período (CC-R2, CC-R3 y CC-R5)', () => {
   });
 });
 
-const totalDeComprobantes = { cantidad: 3, deducible: '75.00', noDeducible: '50.00', total: '125.00' };
+const totalDeReposiciones = { cantidad: 3, deducible: '75.00', noDeducible: '50.00', total: '125.00' };
+const totalDeComprobantes = { cantidad: 3, porResolver: 0, deducible: '75.00', noDeducible: '50.00', total: '125.00' };
 
 describe('cifras de arriba', () => {
   it('CC-R1 destaca lo pendiente y separa lo deducible', () => {
@@ -100,9 +103,18 @@ describe('cifras de arriba', () => {
     ]);
   });
 
+  it('CC-R1 suma una cifra cuando hay facturas anuladas por resolver', () => {
+    const cifras = totalesDePendientes({ total: { ...totalDeComprobantes, porResolver: 2 } } as ReporteDePendientes);
+    expect(cifras.at(-1)).toEqual({ etiqueta: 'Facturas anuladas por resolver', valor: '2' });
+    expect(textoDeLaSituacion('en_disputa')).toBe('Factura anulada por el emisor · En disputa');
+    expect(textoDeLaSituacion(null)).toBeNull();
+    expect(avisoDeLosPorResolver(0)).toBeNull();
+    expect(avisoDeLosPorResolver(1)).toContain('no dan crédito fiscal');
+  });
+
   it('CC-R2 habla de reposiciones en singular y plural', () => {
-    const una = totalesDeReposiciones({ total: { ...totalDeComprobantes, cantidad: 1 } } as ReporteDeReposiciones);
-    const varias = totalesDeReposiciones({ total: totalDeComprobantes } as ReporteDeReposiciones);
+    const una = totalesDeReposiciones({ total: { ...totalDeReposiciones, cantidad: 1 } } as ReporteDeReposiciones);
+    const varias = totalesDeReposiciones({ total: totalDeReposiciones } as ReporteDeReposiciones);
     expect(una[3]!.etiqueta).toBe('Reposición');
     expect(varias[3]!.etiqueta).toBe('Reposiciones');
   });

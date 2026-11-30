@@ -112,6 +112,7 @@ export const consultas = (cifras: Partial<DatosDeLectura> = {}): ConsultasDeFond
           ultimoArqueo: null,
           aperturaAnulada: false,
           documentosPorResolver: 0,
+          disputasVencidas: 0,
           ...cifras,
         },
       ]),

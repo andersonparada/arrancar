@@ -13,20 +13,17 @@ export type DestinoDeLaSalida = 'proveedor' | 'custodio';
 /** La causa con la que el libro avisa que el emisor anuló la FEL en la SAT. */
 export const FEL_ANULADA_POR_EL_EMISOR = 'fel_anulada_por_el_emisor';
 
-/** Los meses que el crédito fiscal puede esperar a la factura de reemplazo (Ley del IVA art. 20). */
-const MESES_PARA_LA_DISPUTA = 2;
-
 export interface DisputaDelDocumento {
   motivo: string;
   /** Dónde está la prueba de pago (referencia del cheque, voucher, estado de cuenta…). */
   prueba: string;
-  /** Hasta cuándo se puede tomar el crédito si se aclara: la fecha del documento más dos meses. */
+  /** Hasta cuándo se puede tomar el crédito si se aclara: el último día del último período con crédito (lo fija el libro). */
   hasta: string;
 }
 
 /**
  * En qué va un documento anulado por su emisor (dictamen del 2026-11-24): `por_resolver` y `en_disputa` están
- * pendientes; `resuelto` lleva la salida elegida. El efectivo no cambia en ningún caso: lo gastado ya salió.
+ * pendientes (`en_disputa` se arma al leer, desde la disputa abierta del Libro de compras); `resuelto` lleva la salida elegida. El efectivo no cambia en ningún caso: lo gastado ya salió.
  */
 export interface SeguimientoDelDocumento {
   situacion: SituacionDelDocumento;
@@ -62,17 +59,6 @@ export const estaPorResolver = ({ seguimiento }: Pick<Comprobante, 'seguimiento'
 export const sinRespaldoFiscal = ({ motivoDocumentoAnulado, seguimiento }: ConSeguimiento): boolean =>
   motivoDocumentoAnulado !== null && seguimiento?.salida !== 'reemplazo';
 
-/** La fecha de emisión más dos meses (último día del mes si el destino no tiene ese día). */
-export function fechaLimiteDeLaDisputa(fechaDeEmision: string): string {
-  const [anio, mes, dia] = fechaDeEmision.split('-').map(Number) as [number, number, number];
-  const indice = anio * 12 + (mes - 1) + MESES_PARA_LA_DISPUTA;
-  const anioFinal = Math.floor(indice / 12);
-  const mesFinal = (indice % 12) + 1;
-  const ultimoDia = new Date(Date.UTC(anioFinal, mesFinal, 0)).getUTCDate();
-  const texto = (numero: number): string => String(numero).padStart(2, '0');
-  return `${anioFinal}-${texto(mesFinal)}-${texto(Math.min(dia, ultimoDia))}`;
-}
-
 /** @throws ComprobanteSinDocumentoAnulado */
 export function exigirDocumentoAnulado(comprobante: Comprobante): SeguimientoDelDocumento {
   if (comprobante.estado !== 'vigente' || comprobante.seguimiento === null) throw new ComprobanteSinDocumentoAnulado();
@@ -88,23 +74,22 @@ export function exigirPendiente(comprobante: Comprobante): SeguimientoDelDocumen
   return seguimiento;
 }
 
-/** Pasa a disputa lo que está «por resolver». @throws SituacionDelDocumentoNoPermite */
-export function aDisputa(comprobante: Comprobante, por: { motivo: string; prueba: string }): SeguimientoDelDocumento {
+/** Solo se pone en disputa lo «por resolver». @throws SituacionDelDocumentoNoPermite */
+export function exigirParaDisputa(comprobante: Comprobante): SeguimientoDelDocumento {
   const seguimiento = exigirPendiente(comprobante);
   if (seguimiento.situacion === 'en_disputa') {
     throw new SituacionDelDocumentoNoPermite('El documento anulado ya está en disputa.');
   }
-  const emision = comprobante.documento?.fechaEmision ?? comprobante.fecha;
-  return { ...seguimiento, situacion: 'en_disputa', disputa: { ...por, hasta: fechaLimiteDeLaDisputa(emision) } };
+  return seguimiento;
 }
 
-/** Vuelve a «por resolver» lo que está en disputa. @throws SituacionDelDocumentoNoPermite */
-export function sinDisputa(comprobante: Comprobante): SeguimientoDelDocumento {
+/** Solo se retira lo que está en disputa. @throws SituacionDelDocumentoNoPermite */
+export function exigirEnDisputa(comprobante: Comprobante): SeguimientoDelDocumento {
   const seguimiento = exigirPendiente(comprobante);
   if (seguimiento.situacion !== 'en_disputa') {
     throw new SituacionDelDocumentoNoPermite('El documento anulado no está en disputa.');
   }
-  return { ...seguimiento, situacion: 'por_resolver', disputa: null };
+  return seguimiento;
 }
 
 export interface SalidaPedida {

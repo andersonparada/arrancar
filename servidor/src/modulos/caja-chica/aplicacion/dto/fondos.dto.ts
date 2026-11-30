@@ -41,6 +41,8 @@ export interface FondoResumenDto {
   ultimoArqueo: string | null;
   /** Comprobantes con un documento anulado por su emisor, por resolver o en disputa. */
   documentosPorResolver: number;
+  /** De ellos, los que están en disputa con el plazo vencido. */
+  disputasVencidas: number;
   avisos: string[];
 }
 

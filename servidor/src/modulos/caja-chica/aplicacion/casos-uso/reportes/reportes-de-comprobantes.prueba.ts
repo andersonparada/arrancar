@@ -23,7 +23,13 @@ describe('CC-R1: pendientes de reponer al corte', () => {
     expect(central).toMatchObject({ cantidad: 3, deducible: '75.00', noDeducible: '50.00', total: '125.00' });
     expect(central.filas[1]).toMatchObject({ monto: '-25.00', deducible: true });
     expect(central.filas[2]).toMatchObject({ documento: 'Vale 5', deducible: false, proveedor: 'Pedro López' });
-    expect(reporte.total).toEqual({ cantidad: 4, deducible: '82.00', noDeducible: '50.00', total: '132.00' });
+    expect(reporte.total).toEqual({
+      cantidad: 4,
+      porResolver: 0,
+      deducible: '82.00',
+      noDeducible: '50.00',
+      total: '132.00',
+    });
   });
 
   it('pide el corte y el fondo a la lectura, y sin datos da un reporte vacío', async () => {

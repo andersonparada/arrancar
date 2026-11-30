@@ -16,6 +16,8 @@ defineProps<{
   puedeCambiar: boolean;
   /** Cuántos documentos anulados por su emisor siguen sin resolver en el fondo. */
   porResolver: number;
+  /** De ellos, las disputas cuyo plazo para tomar el crédito ya venció. */
+  disputasVencidas?: number;
 }>();
 const estado = defineModel<VistaDeComprobantes>('estado', { required: true });
 const emit = defineEmits<{
@@ -63,7 +65,9 @@ const opciones = [
       class="flex flex-wrap items-center gap-2 text-sm"
       role="status"
     >
-      {{ porResolver }} factura(s) anulada(s) por su emisor esperan que las resuelva.
+      {{ porResolver }} factura(s) anulada(s) por su emisor esperan que las resuelva<template v-if="disputasVencidas"
+        >; en {{ disputasVencidas }} venció el plazo de la disputa</template
+      >.
       <BotonBase variante="secundario" pequeno @click="estado = 'por_resolver'">Verlas</BotonBase>
     </p>
     <div class="max-w-xs">

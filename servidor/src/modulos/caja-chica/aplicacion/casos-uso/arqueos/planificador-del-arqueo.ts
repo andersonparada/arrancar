@@ -10,6 +10,7 @@ import {
   exigirFechaDelArqueo,
   revisarLaSeparacionEnElArqueo,
 } from '../../../dominio/reglas-de-arqueos.js';
+import { avisoDeDocumentosPorResolver } from '../fondos/armado-del-fondo.js';
 import { custodioVigente } from '../fondos/lector-del-fondo.js';
 import type { DependenciasDeArqueos } from './dependencias-de-arqueos.js';
 import { diaDelConteo } from './dia-del-arqueo.js';
@@ -49,6 +50,8 @@ export interface PlanDelArqueo {
   custodio: { nombre: string; usuarioId: string | null };
   elCustodioArquea: boolean;
   aviso: string | null;
+  /** Los documentos anulados por su emisor sin resolver y las disputas vencidas del fondo al contar. */
+  avisosDeDocumentos: string[];
 }
 
 type Dependencias = Pick<
@@ -68,9 +71,10 @@ export class PlanificadorDelArqueo {
     const { fondo, pedido } = por;
     const { fecha, realizadoEn } = await this.fechar(operador, { fondo, pedido });
     const conteo = normalizarElConteo(pedido.conteo);
-    const cifras = await this.cifrasDe(fondo.id);
+    const { cifras, avisosDeDocumentos } = await this.cifrasDe(fondo.id);
     const control = await this.controlDelCustodio(operador, fondo);
-    return { ...control, ...this.diferencia(pedido, { conteo, cifras }), realizadoEn, fecha, conteo, cifras };
+    const diferencia = this.diferencia(pedido, { conteo, cifras });
+    return { ...control, ...diferencia, realizadoEn, fecha, conteo, cifras, avisosDeDocumentos };
   }
 
   /** Lo contado, la diferencia contra lo esperado y lo que la explica. */
@@ -100,12 +104,15 @@ export class PlanificadorDelArqueo {
     return { fecha, realizadoEn };
   }
 
-  /** Lo que decía el sistema: monto, pendiente, vales y el efectivo esperado. */
-  private async cifrasDe(fondoId: string): Promise<CifrasDelArqueo> {
+  /** Lo que decía el sistema (monto, pendiente, vales y el efectivo esperado) y lo que hay por resolver. */
+  private async cifrasDe(fondoId: string): Promise<{ cifras: CifrasDelArqueo; avisosDeDocumentos: string[] }> {
     const lectura = (await this.dependencias.consultasDeFondos.datosDeLectura([fondoId])).get(fondoId);
     if (!lectura) throw new RecursoNoEncontrado('El fondo');
     const { montoCentavos, pendienteCentavos, valesCentavos } = lectura;
-    return { montoCentavos, pendienteCentavos, valesCentavos, esperadoCentavos: efectivoEsperado(lectura) };
+    return {
+      cifras: { montoCentavos, pendienteCentavos, valesCentavos, esperadoCentavos: efectivoEsperado(lectura) },
+      avisosDeDocumentos: avisoDeDocumentosPorResolver(lectura.documentosPorResolver, lectura.disputasVencidas),
+    };
   }
 
   /** El custodio vigente (o el nombre del fondo si no hay), si es quien arquea y el aviso o bloqueo que corresponde. */
