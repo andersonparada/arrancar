@@ -6364,3 +6364,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   se puede quitar con motivo; el aviso «Hay saldo a favor…» de la cartera apagada se mantiene aunque ahora la nota se aplique
   sola a su factura; falta la ruta de «cargos propuestos para aplicar» (el cliente usa `documentos?conSaldo=true&clase=cargo`);
   la ruta de quitar es `/aplicaciones-de-abonos/:id/quitar` (no `/aplicaciones/:id/quitar`) para no chocar con las de cobros de CXC-3.
+- Cartera, corte por fecha de baja del cobro: el saldo a una fecha de corte da de baja la aplicación de un cobro por
+  `coalesce(fecha_de_rechazo, fecha_de_anulacion, día de actualizado_en)` y la retención aplicada por
+  `coalesce(fecha_de_anulacion, día de actualizado_en)` (en el rechazo la retención se queda, V-7), no por el día en que
+  se registró la acción; pruebas de corte en `saldos-al-corte.prueba.ts`.

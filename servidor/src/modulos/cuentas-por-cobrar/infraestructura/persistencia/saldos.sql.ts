@@ -11,12 +11,27 @@ import { documentosDeCartera as documentos } from './documentos-de-cartera.tabla
 const ZONA = "'America/Guatemala'";
 
 /** El día de Guatemala de una marca de tiempo. */
-const dia = (columna: string): SQL => sql.raw(`(${columna} at time zone ${ZONA})::date`);
+const diaTexto = (columna: string): string => `(${columna} at time zone ${ZONA})::date`;
+const dia = (columna: string): SQL => sql.raw(diaTexto(columna));
 
-/** Una aplicación (de cobro, de abono o de retención) cuenta si está vigente o, con corte, si se desactivó después de él. */
-function vigenteAlCorte(alias: string, fecha: string, corte: string | null): SQL {
+/** Cómo se lee la vigencia de una aplicación: su alias, su fecha de inicio y, si lo hay, el día en que vale su baja. */
+interface OrigenDeVigencia {
+  alias: string;
+  fecha: string;
+  /** Expresión SQL de la fecha de baja; sin ella, el día de la última actualización. */
+  baja?: string;
+}
+
+/**
+ * Una aplicación (de cobro, de abono o de retención) cuenta si está vigente o, con corte, si se desactivó después de él.
+ * La baja vale desde la fecha del hecho (rechazo o anulación del cobro) y, si no la hay, desde la última actualización.
+ */
+function vigenteAlCorte(origen: OrigenDeVigencia, corte: string | null): SQL {
+  const { alias, fecha } = origen;
   if (corte === null) return sql.raw(`${alias}.vigente`);
-  return sql`${sql.raw(`${fecha} <= `)}${corte}::date and (${sql.raw(`${alias}.vigente or `)}${dia(`${alias}.actualizado_en`)} > ${corte}::date)`;
+  const ultima = diaTexto(`${alias}.actualizado_en`);
+  const baja = sql.raw(origen.baja === undefined ? ultima : `coalesce(${origen.baja}, ${ultima})`);
+  return sql`${sql.raw(`${fecha} <= `)}${corte}::date and (${sql.raw(`${alias}.vigente or `)}${baja} > ${corte}::date)`;
 }
 
 /** Un registro con `estado` (ajuste, castigo, recuperación, devolución) cuenta si está vigente o se anuló después del corte. */
@@ -35,19 +50,19 @@ const DE = (tabla: string) => `cuentas_por_cobrar.${tabla} a`;
 /** Lo que baja o sube el saldo de un cargo (sin su base). */
 function movimientosDeUnCargo(corte: string | null): SQL {
   const cobros = sumaDe({
-    desde: DE('aplicaciones_de_cobros'),
+    desde: `${DE('aplicaciones_de_cobros')} join cuentas_por_cobrar.cobros c on c.id = a.cobro_id`,
     llave: 'a.cargo_id',
-    cuenta: vigenteAlCorte('a', 'a.fecha', corte),
+    cuenta: vigenteAlCorte({ alias: 'a', fecha: 'a.fecha', baja: 'c.fecha_de_rechazo, c.fecha_de_anulacion' }, corte),
   });
   const notas = sumaDe({
     desde: DE('aplicaciones_de_abonos'),
     llave: 'a.cargo_id',
-    cuenta: vigenteAlCorte('a', 'a.fecha', corte),
+    cuenta: vigenteAlCorte({ alias: 'a', fecha: 'a.fecha' }, corte),
   });
   const retenciones = sumaDe({
     desde: `${DE('retenciones_aplicadas')} join cuentas_por_cobrar.cobros c on c.id = a.cobro_id`,
     llave: 'a.cargo_id',
-    cuenta: vigenteAlCorte('a', 'c.fecha', corte),
+    cuenta: vigenteAlCorte({ alias: 'a', fecha: 'c.fecha', baja: 'c.fecha_de_anulacion' }, corte),
   });
   const ajustes = sumaDe({ desde: DE('ajustes_de_saldo'), llave: 'a.documento_id', cuenta: estadoAlCorte('a', corte) });
   const castigos = sumaDe({ desde: DE('castigos'), llave: 'a.cargo_id', cuenta: estadoAlCorte('a', corte) });
@@ -64,7 +79,7 @@ function usosDeUnAbono(corte: string | null): SQL {
   const aplicado = sumaDe({
     desde: DE('aplicaciones_de_abonos'),
     llave: 'a.abono_id',
-    cuenta: vigenteAlCorte('a', 'a.fecha', corte),
+    cuenta: vigenteAlCorte({ alias: 'a', fecha: 'a.fecha' }, corte),
   });
   const devuelto = sumaDe({
     desde: `${DE('devoluciones_de_saldo')} join cuentas_por_cobrar.devoluciones d on d.id = a.devolucion_id`,

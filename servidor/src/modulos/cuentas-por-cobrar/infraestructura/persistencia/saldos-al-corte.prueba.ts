@@ -20,6 +20,8 @@ let e: Escenario;
 let cargoId: string;
 let abonoId: string;
 let cargoAnuladoId: string;
+let cargoRechazadoId: string;
+let cargoSinCobroId: string;
 
 beforeAll(async () => {
   e = await armarEscenario('saldosalcorte');
@@ -76,6 +78,56 @@ async function sembrarMovimientos(): Promise<void> {
   await sembrarCobrosYRetencion();
   await sembrarAplicacionDelAbono();
   await sembrarAjusteYCastigo();
+  await sembrarCobrosRechazadoYAnulado();
+}
+
+/** Un cobro de 100 aplicado el 10 de marzo: rechazado el 12 (registrado el 2 de abril) y otro anulado el 15 (registrado el 3 de abril). */
+async function sembrarCobrosRechazadoYAnulado(): Promise<void> {
+  const registrado = (dia: string) => new Date(`${dia}T18:00:00Z`);
+  const motivo = { motivo: 'Prueba' };
+  const [rechazado] = await insertarDocumento(
+    e,
+    documentoDeCartera(e, { fechaEmision: '2026-03-01', total: '100.00', saldoAlInicio: '100.00' }),
+  );
+  const [anulado] = await insertarDocumento(
+    e,
+    documentoDeCartera(e, { fechaEmision: '2026-03-01', total: '100.00', saldoAlInicio: '100.00' }),
+  );
+  cargoRechazadoId = rechazado!.id;
+  cargoSinCobroId = anulado!.id;
+  const [cobroRechazado] = await insertarCobro(
+    e,
+    cobroDeCartera(e, {
+      fecha: '2026-03-10',
+      monto: '100.00',
+      estado: 'rechazado',
+      rechazadoEn: registrado('2026-04-02'),
+      rechazadoPor: e.usuarioA,
+      motivoDeRechazo: 'Sin fondos',
+      fechaDeRechazo: '2026-03-12',
+      ...motivo,
+    }),
+  );
+  const [cobroAnulado] = await insertarCobro(
+    e,
+    cobroDeCartera(e, {
+      fecha: '2026-03-10',
+      monto: '100.00',
+      estado: 'anulado',
+      fechaDeAnulacion: '2026-03-15',
+      ...anulacion('2026-04-03'),
+    }),
+  );
+  const comun = {
+    empresaId: e.empresaId,
+    clienteId: e.clienteId,
+    monto: '100.00',
+    fecha: '2026-03-10',
+    vigente: false,
+  };
+  const baja = { actualizadoEn: registrado('2026-04-02') };
+  await meter(aplicacionesDeCobros, { ...comun, ...baja, cobroId: cobroRechazado!.id, cargoId: cargoRechazadoId });
+  await meter(aplicacionesDeCobros, { ...comun, ...baja, cobroId: cobroAnulado!.id, cargoId: cargoSinCobroId });
 }
 
 async function sembrarCobrosYRetencion(): Promise<void> {
@@ -171,5 +223,27 @@ describe('saldo libre de un abono a una fecha de corte', () => {
   ] as const)('%s', async (_caso, corte, esperado) => {
     const saldo = (await saldosAl(corte)).get(abonoId);
     expect(saldo).toBe(esperado === undefined ? undefined : aCentavos(esperado));
+  });
+});
+
+describe('baja de un cobro por su fecha, no por el día en que se registró', () => {
+  it.each([
+    { caso: 'rechazado: pagado antes del rechazo', cual: 'rechazado', corte: '2026-03-11', esperado: '0.00' },
+    {
+      caso: 'rechazado: debe todo desde el rechazo, aunque se registró en abril',
+      cual: 'rechazado',
+      corte: '2026-03-31',
+      esperado: '100.00',
+    },
+    { caso: 'anulado: pagado antes de su anulación', cual: 'anulado', corte: '2026-03-14', esperado: '0.00' },
+    {
+      caso: 'anulado: debe todo desde su fecha de anulación',
+      cual: 'anulado',
+      corte: '2026-03-31',
+      esperado: '100.00',
+    },
+  ])('$caso', async ({ cual, corte, esperado }) => {
+    const id = cual === 'rechazado' ? cargoRechazadoId : cargoSinCobroId;
+    expect((await saldosAl(corte)).get(id)).toBe(aCentavos(esperado));
   });
 });
