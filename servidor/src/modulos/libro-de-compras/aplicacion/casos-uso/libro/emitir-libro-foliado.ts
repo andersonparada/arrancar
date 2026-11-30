@@ -4,7 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { dtoDeEmision, type EmisionDelLibroDto } from '../../dto/emision-del-libro.dto.js';
 import { dtoDelLibro } from '../../dto/libro.dto.js';
-import { EmisionSinCambios, MotivoDeEmisionObligatorio } from '../../errores-de-emision.js';
+import { EmisionSinCambios, LibroAuxiliarSinFolios, MotivoDeEmisionObligatorio } from '../../errores-de-emision.js';
 import type { RepositorioDeEmisiones, RepositorioDeFoliacion } from '../../puertos/emisiones-del-libro.js';
 import type { DatosDelPdfDelLibro, GeneradorDePdfDelLibro } from '../../puertos/generador-de-pdf-del-libro.js';
 import { armarLibro, periodoDelLibro, type DependenciasParaArmarElLibro, type LibroArmado } from './consultar-libro.js';
@@ -44,6 +44,7 @@ export class EmitirLibroFoliado {
 
   private async emitir(contexto: ContextoDeEmision): Promise<EmisionDelLibroDto> {
     const { operador, armado, ultimoFolio, motivo } = contexto;
+    if (armado.auxiliar) throw new LibroAuxiliarSinFolios();
     const datos = libroParaImprimir(armado, ultimoFolio + 1);
     const huella = huellaDelLibro(armado.libro.filas);
     await this.validarQueSeaNueva(armado.periodo, huella, motivo);

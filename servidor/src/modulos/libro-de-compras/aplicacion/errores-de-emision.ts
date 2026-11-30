@@ -43,6 +43,17 @@ export class FolioMenorQueLoEmitido extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El libro del pequeño contribuyente es un auxiliar: se baja el PDF sin folios, pero no se emite ni gasta la foliación. */
+export class LibroAuxiliarSinFolios extends ReglaDeNegocioInfringida {
+  readonly codigo = 'libro_auxiliar_sin_folios';
+
+  constructor() {
+    super(
+      'El libro de este régimen es un auxiliar y no lleva folios: baje el PDF auxiliar, que no gasta la foliación.',
+    );
+  }
+}
+
 export class EmisionNoEncontrada extends RecursoNoEncontrado {
   constructor() {
     super('La emisión');

@@ -1,5 +1,5 @@
-import { computed, onMounted, onScopeDispose, reactive, ref, watch } from 'vue';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { onMounted, onScopeDispose, reactive, ref, watch } from 'vue';
+import { usarCarteraEncendida } from '../cartera-encendida';
 import { apiConceptosDeIngreso, type ConceptoDeIngreso } from '../../servicios/conceptos-de-ingreso.api';
 import { apiDocumentos, type ClienteParaVentas } from '../../servicios/documentos.api';
 import { ordenarPorNombre } from '../comunes/cambio-de-estado';
@@ -97,11 +97,10 @@ function usarFacturasDeLaNota(edicion: EdicionDeDocumento) {
 
 /** Todo lo que el formulario necesita leer: clientes, conceptos, búsqueda de las facturas de las notas y si hay cartera. */
 export function usarCatalogosDelRegistro(edicion: EdicionDeDocumento) {
-  const sesion = usarSesion();
   return {
     ...usarClientes(),
     ...usarConceptos(),
     ...usarFacturasDeLaNota(edicion),
-    conCartera: computed(() => sesion.moduloActivo('cuentas-por-cobrar')),
+    conCartera: usarCarteraEncendida(),
   };
 }

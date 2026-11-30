@@ -6250,3 +6250,28 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   porque los módulos no se importan: **revisar si conviene un selector de terceros en el core**; las cuentas se ordenan por
   código; la regla P-1 (respaldo obligatorio en `diario`) no se programó en servidor, así que el cliente no la anticipa;
   `GET …/por-documento` sigue pendiente (CT-5c); los errores por línea del servidor se muestran juntos sobre el cuadre.
+- **2026-11-29 — LV-5r (Libro de ventas): foliación según el régimen (VC-P25 = c; VC-P24 = No).** Solo el régimen general emite el
+  libro con folios. En primario y pecuario y en el pequeño contribuyente el libro es un auxiliar: emitir responde 422
+  `libro_auxiliar_sin_folios` sin gastar folios ni crear emisión, el libro del período informa `auxiliar` y `nota`, y el PDF (ruta
+  del borrador, archivo `...-auxiliar.pdf`) lleva el sello «AUXILIAR — sin folios»; el del pequeño contribuyente, la nota «Su libro
+  habilitado es uno solo de compras y ventas». Libro de compras hace lo mismo solo para el pequeño contribuyente (sin tocar sus
+  migraciones). Sin migraciones: el sello y la nota viven en `core/impresion`. LV-8 descartado; LV-7 sin programar hasta el primer
+  cliente agropecuario. Diseño `diseno-cuentas-por-cobrar-y-ventas.md` con las dos respuestas. Pendiente: la pantalla (LV-5c) debe
+  ocultar «Emitir» cuando `auxiliar` y ofrecer «Bajar PDF auxiliar».
+
+- **2026-11-29 — LV-5r (hallazgo de revisión): el libro de compras informa que es auxiliar.** `LibroDto` de compras gana `auxiliar`
+  y `nota` (desde `armado.auxiliar`, igual que ventas) y el borrador del pequeño contribuyente se baja como
+  `libro-de-compras-AAAA-MM-auxiliar.pdf`. Pruebas de API en `libro-de-compras-libro-auxiliar`. Pendiente: la pantalla de compras
+  (`SalidasDelLibro.vue`) debe ocultar «Emitir» y «Corregir último folio» cuando `auxiliar` y ofrecer «Bajar PDF auxiliar».
+
+- **2026-11-30 — VYC-0 (y LV-C): ajustes a lo ya programado.** Nombre visible «Ventas y cobros» en Bancos y en Libro de ventas
+  (§24.6-A). Libro de ventas con la cartera apagada (§24.6-B, §24.8-A): orden `cuentas-por-cobrar.admite_documentos_nuevos`,
+  `DestinosDeVenta.admitenNuevos`, sin destino automático, `cartera_apagada` si se pide a mano y la nota conserva el destino de
+  su factura (con el módulo desactivado se registra sin enviarse). El cliente usa `usarCarteraEncendida`. LV-C: migración
+  `0007_lv_c_identidad_fel` con el único `documentos_identidad_fel_unica` y su prueba. Pendientes: la traducción
+  `documento_con_venta` al eliminar un documento ligado espera a la llave de `ventas` (VYC-E1); el ajuste de Bancos
+  (§24.6-C) es de VYC-F.
+
+- **2026-11-30 — LV-C completo: `documento_con_venta`.** Eliminar en Libro de ventas un documento al que apunta una llave
+  (la de `ventas` o la de `certificaciones_fel`, VYC-E1) deja de dar «en uso» genérico: el repositorio traduce la violación
+  de llave foránea a `DocumentoConVenta` (`documento_con_venta`, 422). Prueba de API con una tabla de apoyo que hace de llave.

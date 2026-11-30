@@ -1,6 +1,7 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { COLUMNAS_DEL_LIBRO, esCampoDeTexto } from '../../dominio/libro/columnas-del-libro.js';
 import { COLUMNAS_DE_DINERO, type FilaDelLibro, type MontosDelLibro } from '../../dominio/libro/fila-del-libro.js';
+import { esLibroAuxiliar, notaDelAuxiliar } from '../../dominio/libro/tipo-de-libro.js';
 import type { LibroArmado } from '../puertos/puertos-del-libro.js';
 
 type MontosEnTexto = Record<keyof MontosDelLibro, string>;
@@ -24,6 +25,10 @@ export interface LibroDto {
   regimenIva: string;
   tipoDeLibro: string;
   titulo: string;
+  /** Auxiliar sin folios (primario y pecuario, pequeño contribuyente): solo el PDF sin emitir. */
+  auxiliar: boolean;
+  /** Nota que el PDF auxiliar lleva al pie; nula si no lleva. */
+  nota: string | null;
   empresa: { nombre: string; nit: string | null };
   columnas: Array<{ titulo: string; campo: string; esTexto: boolean }>;
   filas: FilaDelLibroDto[];
@@ -76,6 +81,8 @@ export function dtoDelLibro(armado: LibroArmado, avisos: string[]): LibroDto {
     regimenIva: armado.regimenIva,
     tipoDeLibro: libro.tipoDeLibro,
     titulo: armado.titulo,
+    auxiliar: esLibroAuxiliar(armado.regimenIva),
+    nota: notaDelAuxiliar(armado.regimenIva),
     empresa,
     columnas: COLUMNAS_DEL_LIBRO[libro.tipoDeLibro].map((c) => ({
       titulo: c.titulo,

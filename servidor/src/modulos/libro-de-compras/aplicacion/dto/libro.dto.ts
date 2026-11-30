@@ -8,6 +8,7 @@ import {
 } from '../../dominio/libro/fila-del-libro.js';
 import type { LibroDelPeriodo } from '../../dominio/libro/libro-del-periodo.js';
 import { LEYENDA_DE_MOTIVOS } from '../../dominio/libro/motivos-del-libro.js';
+import { NOTA_DEL_LIBRO_UNICO } from '../../dominio/libro/tipo-de-libro.js';
 import type { MotivoSinCredito } from '../../dominio/tipos-de-documento.js';
 
 /** Los montos de la fila y del resumen viajan como texto con dos decimales y con signo. */
@@ -18,6 +19,10 @@ export interface LibroDto {
   tipoDeLibro: 'completo' | 'simplificado';
   periodo: string;
   empresa: { nombre: string; nit: string | null };
+  /** El PDF es un auxiliar sin folios (pequeño contribuyente): la pantalla no ofrece emitir ni corregir folio. */
+  auxiliar: boolean;
+  /** Nota que el PDF auxiliar lleva al pie; nula si no lleva. */
+  nota: string | null;
   filas: FilaDelLibroDto[];
   resumen: {
     totales: MontosEnTexto;
@@ -64,12 +69,14 @@ function resumenEnTexto(resumen: LibroDelPeriodo['resumen']): LibroDto['resumen'
 /** El libro del período en la forma que sale por la API. */
 export function dtoDelLibro(
   libro: LibroDelPeriodo,
-  contexto: { periodo: string; empresa: LibroDto['empresa'] },
+  contexto: { periodo: string; empresa: LibroDto['empresa']; auxiliar: boolean },
 ): LibroDto {
   return {
     tipoDeLibro: libro.tipoDeLibro,
     periodo: contexto.periodo,
     empresa: contexto.empresa,
+    auxiliar: contexto.auxiliar,
+    nota: contexto.auxiliar ? NOTA_DEL_LIBRO_UNICO : null,
     filas: libro.filas.map(filaEnTexto),
     resumen: resumenEnTexto(libro.resumen),
     avisos: libro.avisos,

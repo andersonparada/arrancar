@@ -11,7 +11,7 @@ const NOMBRES_DE_MODULOS: Readonly<Record<string, string>> = {
   [MODULO_CAJA_CHICA]: 'Caja chica',
   [MODULO_CUENTAS_POR_LIQUIDAR]: 'Cuentas por liquidar',
   [MODULO_CUENTAS_POR_PAGAR]: 'Cuentas por pagar',
-  [MODULO_CUENTAS_POR_COBRAR]: 'Cuentas por cobrar',
+  [MODULO_CUENTAS_POR_COBRAR]: 'Ventas y cobros',
 };
 
 /** El nombre del módulo para mostrarlo; si no se conoce, su clave. */

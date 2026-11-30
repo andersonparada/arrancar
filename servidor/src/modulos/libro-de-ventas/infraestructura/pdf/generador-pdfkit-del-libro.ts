@@ -4,6 +4,7 @@ import {
   MARGEN,
   TAMANO_DE_HOJA,
   dibujarPieDeHoja,
+  dibujarNotaDelAuxiliar,
   dibujarSelloDeFolio,
   hojaConFolio,
   type HojaConFolio,
@@ -22,7 +23,7 @@ function dibujarEncabezado(pincel: PincelDelPdf, datos: DatosDelPdfDelLibro, hoj
   pincel.texto(`NIT: ${empresa.nit ?? 'sin NIT'}`, { x: MARGEN, y: 46, ancho: 600 }, { tamano: 8, maximo: 40 });
   pincel.texto(titulo, { x: MARGEN, y: 60, ancho: 700 }, { tamano: 10, negrita: true });
   pincel.texto(`Período: ${periodoParaElPdf(periodo)}`, { x: MARGEN, y: 74, ancho: 600 }, { tamano: 8 });
-  dibujarSelloDeFolio(pincel, hoja);
+  dibujarSelloDeFolio(pincel, hoja, datos.auxiliar);
 }
 
 function dibujarLibro(pincel: PincelDelPdf, datos: DatosDelPdfDelLibro): void {
@@ -37,6 +38,7 @@ function dibujarLibro(pincel: PincelDelPdf, datos: DatosDelPdfDelLibro): void {
       dibujarEncabezadoDeLaTabla(pincel, columnas);
       dibujarFilasDeLaHoja(pincel, columnas, pagina);
     } else dibujarHojaDeResumen(pincel, datos);
+    if (datos.nota) dibujarNotaDelAuxiliar(pincel, datos.nota);
     dibujarPieDeHoja(pincel, hoja);
   }
 }

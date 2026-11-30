@@ -38,7 +38,7 @@ export class EliminarDocumentoDeVenta {
 
   /**
    * @throws RecursoNoEncontrado, DocumentoYaAnulado, DocumentoProcesado, DocumentoConNotas,
-   *   NotaDeDebitoSostieneNotasDeCredito, PeriodoDeclarado, DestinoInactivo, o el error de la cartera si lo rechaza.
+   *   NotaDeDebitoSostieneNotasDeCredito, DocumentoConVenta (llave de Ventas y cobros), PeriodoDeclarado, DestinoInactivo, o el error de la cartera si lo rechaza.
    */
   async ejecutar(operador: Operador, documentoId: string): Promise<EliminacionDeDocumentoDeVentaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;

@@ -1,5 +1,5 @@
 import { computed, onMounted, ref } from 'vue';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarCarteraEncendida } from '../cartera-encendida';
 import { apiConceptosDeIngreso, type ConceptoDeIngreso } from '../../servicios/conceptos-de-ingreso.api';
 import { apiDocumentos, type ClienteParaVentas } from '../../servicios/documentos.api';
 import {
@@ -46,6 +46,6 @@ export function usarCatalogosDeLaBandeja() {
       tiposDeLinea: opcionesDeTipoDeLinea(),
       destinos: opcionesDeDestinos(),
     })),
-    conCartera: computed(() => usarSesion().moduloActivo('cuentas-por-cobrar')),
+    conCartera: usarCarteraEncendida(),
   };
 }

@@ -54,6 +54,7 @@ const contexto = (cambios: Partial<ContextoDelArmado> = {}): ContextoDelArmado =
   cliente: CLIENTE,
   facturaAfectada: null,
   destinosActivos: [],
+  admiteDocumentosNuevos: true,
   consumidorFinal: 'sin_cartera',
   ...cambios,
 });

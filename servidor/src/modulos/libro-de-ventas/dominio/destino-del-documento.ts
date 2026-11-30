@@ -1,5 +1,5 @@
 import type { DestinoDeDocumentoDeVenta } from '../../core/contratos/libro-de-ventas.contratos.js';
-import { DestinoInactivo, DestinoNoAdmitido } from './errores-de-baja.js';
+import { CarteraApagada, DestinoInactivo, DestinoNoAdmitido } from './errores-de-baja.js';
 import { tieneCartera, type TipoDeDocumento } from './tipos-de-documento.js';
 import type { TipoDeIdentificacion } from './receptor.js';
 
@@ -18,6 +18,8 @@ export interface DatosDelDestino {
   tieneCliente: boolean;
   /** Los destinos instalados y activos en la cuenta. */
   activos: readonly DestinoDeDocumentoDeVenta[];
+  /** La cartera acepta documentos nuevos: el módulo está activo y su interruptor encendido (§24.8-A). */
+  admiteDocumentosNuevos: boolean;
   consumidorFinal: DestinoDelConsumidorFinal;
   /** El destino de la factura que corrige la nota: la nota va al mismo; `undefined` si no corrige una del libro. */
   destinoDeLaFactura?: DestinoDeDocumentoDeVenta | null;
@@ -30,43 +32,39 @@ function exigirDestinoPosible(destino: DestinoDeDocumentoDeVenta, datos: DatosDe
   }
   if (!datos.tieneCliente)
     throw new DestinoNoAdmitido('Para ir a Cuentas por cobrar el documento necesita un cliente.');
-  if (!datos.activos.includes(destino)) throw new DestinoInactivo('Cuentas por cobrar');
+  if (!datos.activos.includes(destino)) throw new DestinoInactivo('Ventas y cobros');
+  if (!datos.admiteDocumentosNuevos) throw new CarteraApagada();
 }
 
-/** El destino que sale solo: la cartera, si está activa, el documento es cartera, hay cliente y no es CF a «sin cartera». */
+/** El destino que sale solo: la cartera, si admite documentos nuevos, el documento es cartera, hay cliente y no es CF a «sin cartera». */
 function destinoAutomatico(datos: DatosDelDestino): DestinoDeDocumentoDeVenta | null {
   const [destino] = datos.activos;
-  if (!destino || !tieneCartera(datos.tipo) || !datos.tieneCliente) return null;
+  if (!destino || !datos.admiteDocumentosNuevos || !tieneCartera(datos.tipo) || !datos.tieneCliente) return null;
   const esConsumidorFinal = datos.tipoDeIdentificacion === 'cf';
   return esConsumidorFinal && datos.consumidorFinal === 'sin_cartera' ? null : destino;
 }
 
-/** La nota va al mismo destino que su factura; pedir otro es error, y el destino debe seguir activo. */
+/** La nota va al mismo destino que su factura (aunque la cartera esté apagada: es un hecho fiscal); pedir otro es error. */
 function destinoDeLaNota(
   pedido: DestinoDeDocumentoDeVenta | null | undefined,
-  datos: DatosDelDestino & { destinoDeLaFactura: DestinoDeDocumentoDeVenta | null },
+  destinoDeLaFactura: DestinoDeDocumentoDeVenta | null,
 ): DestinoDeDocumentoDeVenta | null {
-  const { destinoDeLaFactura } = datos;
   if (pedido !== undefined && pedido !== destinoDeLaFactura) {
     throw new DestinoNoAdmitido(
       `La nota debe ir al mismo destino que su factura (${destinoDeLaFactura ?? 'ninguno'}).`,
     );
   }
-  if (destinoDeLaFactura && !datos.activos.includes(destinoDeLaFactura))
-    throw new DestinoInactivo('Cuentas por cobrar');
   return destinoDeLaFactura;
 }
 
 /**
  * A dónde va el documento (VC-P5): la cartera si hay cliente identificado y el módulo está activo; a consumidor final,
- * según la configuración. Una nota va al mismo destino que su factura. Pedir uno imposible es error.
- * @throws DestinoNoAdmitido o DestinoInactivo.
+ * según la configuración. Con la cartera apagada nada nuevo va a ella. Una nota va al mismo destino que su factura. Pedir uno imposible es error.
+ * @throws DestinoNoAdmitido, DestinoInactivo o CarteraApagada.
  */
 export function resolverDestino(datos: DatosDelDestino): DestinoDeDocumentoDeVenta | null {
   const pedido = datos.solicitado === 'ninguno' ? null : (datos.solicitado ?? undefined);
+  if (datos.destinoDeLaFactura !== undefined) return destinoDeLaNota(pedido, datos.destinoDeLaFactura);
   if (pedido) exigirDestinoPosible(pedido, datos);
-  if (datos.destinoDeLaFactura !== undefined) {
-    return destinoDeLaNota(pedido, { ...datos, destinoDeLaFactura: datos.destinoDeLaFactura });
-  }
   return pedido === undefined ? destinoAutomatico(datos) : pedido;
 }

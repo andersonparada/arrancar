@@ -36,6 +36,7 @@ function datos(filas: FilaDelLibro[], primerFolio: number | null = 1): DatosDelP
     resumen: resumenDelLibro(filas),
     leyenda: LEYENDA_DE_MOTIVOS,
     primerFolio,
+    auxiliar: false,
   };
 }
 

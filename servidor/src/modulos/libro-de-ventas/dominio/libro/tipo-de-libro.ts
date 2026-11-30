@@ -19,6 +19,19 @@ const TIPO_POR_REGIMEN: Record<RegimenDeIva, TipoDeLibro> = {
 
 export const tipoDeLibroDe = (regimen: RegimenDeIva): TipoDeLibro => TIPO_POR_REGIMEN[regimen];
 
+/** Regímenes cuyo PDF es un auxiliar sin folios (VC-P25 c): el libro legal no es el que Arrancar imprime. */
+const REGIMENES_AUXILIARES: readonly RegimenDeIva[] = ['primario_pecuario', 'pequeno_contribuyente'];
+
+/** `true` si el PDF del libro es auxiliar: no se emite con folios ni gasta la foliación (VC-P25 c). */
+export const esLibroAuxiliar = (regimen: RegimenDeIva): boolean => REGIMENES_AUXILIARES.includes(regimen);
+
+/** La nota que lleva el auxiliar del pequeño contribuyente, igual en compras y en ventas. */
+export const NOTA_DEL_LIBRO_UNICO = 'Su libro habilitado es uno solo de compras y ventas.';
+
+/** La nota del auxiliar según el régimen; nula si no lleva. */
+export const notaDelAuxiliar = (regimen: RegimenDeIva): string | null =>
+  regimen === 'pequeno_contribuyente' ? NOTA_DEL_LIBRO_UNICO : null;
+
 /**
  * El título del PDF según el régimen (§3.4, V-10). En el régimen general la foliación propia es la legal; en primario y
  * pecuario el libro legal es el electrónico de la SAT, y el pequeño contribuyente habilita un solo libro de compras y

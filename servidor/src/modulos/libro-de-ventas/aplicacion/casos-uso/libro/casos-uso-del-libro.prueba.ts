@@ -15,7 +15,12 @@ import {
   IdentidadEnMemoria,
 } from '../../../pruebas/dobles-del-libro.soporte.js';
 import { AVISO_DEL_100_DEL_LIMITE } from '../../../dominio/libro/limite-del-pequeno-contribuyente.js';
-import { EmisionSinCambios, FolioMenorQueLoEmitido, MotivoDeEmisionObligatorio } from '../../errores-de-emision.js';
+import {
+  EmisionSinCambios,
+  FolioMenorQueLoEmitido,
+  LibroAuxiliarSinFolios,
+  MotivoDeEmisionObligatorio,
+} from '../../errores-de-emision.js';
 import { ConsultarLibro } from './consultar-libro.js';
 import { CorregirUltimoFolio } from './corregir-ultimo-folio.js';
 import { EmitirLibroFoliado } from './emitir-libro-foliado.js';
@@ -98,13 +103,27 @@ describe('emitir el libro con folios', () => {
   });
 
   it('el título sale del régimen del mes', async () => {
-    consultas.documentos = [documentoDelLibro({ regimenIvaDeLaEmpresa: 'primario_pecuario' })];
+    consultas.documentos = [documentoDelLibro({ regimenIvaDeLaEmpresa: 'no_afiliado' })];
 
     const emision = await emitir().ejecutar(operador, { periodo: '2026-11' });
 
-    expect(emision.tipoDeLibro).toBe('primario_pecuario');
-    expect(generador.pedidos[0]!.titulo).toBe('Auxiliar: el libro legal es el electrónico de la SAT');
+    expect(emision.tipoDeLibro).toBe('de_ingresos');
+    expect(generador.pedidos[0]!.titulo).toBe('Libro de ingresos (no afiliado al IVA)');
   });
+
+  it.each(['primario_pecuario', 'pequeno_contribuyente'] as const)(
+    'el libro de %s es un auxiliar: no se emite ni gasta folios',
+    async (regimen) => {
+      foliacion.ultimo = 10;
+      consultas.documentos = [documentoDelLibro({ regimenIvaDeLaEmpresa: regimen })];
+
+      await expect(emitir().ejecutar(operador, { periodo: '2026-11' })).rejects.toThrow(LibroAuxiliarSinFolios);
+
+      expect(foliacion.ultimo).toBe(10);
+      expect(emisiones.guardadas).toHaveLength(0);
+      expect(generador.pedidos).toHaveLength(0);
+    },
+  );
 });
 
 describe('corregir el último folio', () => {

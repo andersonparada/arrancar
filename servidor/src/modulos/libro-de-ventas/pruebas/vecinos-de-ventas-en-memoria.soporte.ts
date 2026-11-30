@@ -115,8 +115,15 @@ export class DestinosEnMemoria implements DestinosDeVenta {
   readonly recibidos: DocumentoDeVentaParaDestino[] = [];
   readonly avisosDeBaja: Array<{ aviso: 'anular' | 'eliminar'; documentoId: string; motivo?: string }> = [];
 
+  /** El interruptor de la cartera: con él apagado, el módulo sigue activo pero no admite documentos nuevos. */
+  admiteNuevos = true;
+
   async activos() {
     return this.activosDeLaCuenta;
+  }
+
+  async admitenNuevos() {
+    return this.activosDeLaCuenta.length > 0 && this.admiteNuevos;
   }
 
   async recibir(_operador: Operador, _destino: DestinoDeDocumentoDeVenta, documento: DocumentoDeVentaParaDestino) {

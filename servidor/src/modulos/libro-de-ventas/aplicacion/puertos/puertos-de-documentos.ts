@@ -130,6 +130,8 @@ export interface DatosDeLaEmpresaParaVentas {
 /** El módulo de destino (la cartera) y las órdenes y avisos que se le mandan. */
 export interface DestinosDeVenta {
   activos(operador: Operador): Promise<DestinoDeDocumentoDeVenta[]>;
+  /** La cartera acepta documentos nuevos: módulo activo y su interruptor encendido. `activos` no cambia: protege anular y eliminar. */
+  admitenNuevos(operador: Operador): Promise<boolean>;
   recibir(
     operador: Operador,
     destino: DestinoDeDocumentoDeVenta,

@@ -10,12 +10,14 @@ import {
   MARGEN,
   TAMANO_DE_HOJA,
   dibujarPieDeHoja,
+  dibujarNotaDelAuxiliar,
   dibujarSelloDeFolio,
   hojaConFolio,
   type HojaConFolio,
 } from '../../../core/impresion/pdf/hoja-con-folio.js';
 import { dibujarEncabezadoDeLaTabla, dibujarFilasDeLaHoja } from '../../../core/impresion/pdf/tabla-del-pdf.js';
 import { textoParaElPdf } from '../../../core/impresion/pdf/texto-para-el-pdf.js';
+import { NOTA_DEL_LIBRO_UNICO } from '../../dominio/libro/tipo-de-libro.js';
 import { columnasDeLaTabla } from './columnas-de-la-tabla.js';
 import { dibujarHojaDeResumen } from './hoja-de-resumen.js';
 
@@ -28,7 +30,7 @@ function dibujarEncabezado(pincel: PincelDelPdf, datos: DatosDelPdfDelLibro, hoj
   const nombre = tipoDeLibro === 'completo' ? NOMBRE_DEL_LIBRO : `${NOMBRE_DEL_LIBRO} (simplificado)`;
   pincel.texto(nombre, { x: MARGEN, y: 60, ancho: 600 }, { tamano: 10, negrita: true });
   pincel.texto(`Período: ${periodoParaElPdf(periodo)}`, { x: MARGEN, y: 74, ancho: 600 }, { tamano: 8 });
-  dibujarSelloDeFolio(pincel, hoja);
+  dibujarSelloDeFolio(pincel, hoja, datos.auxiliar);
 }
 
 function dibujarLibro(pincel: PincelDelPdf, datos: DatosDelPdfDelLibro): void {
@@ -43,6 +45,7 @@ function dibujarLibro(pincel: PincelDelPdf, datos: DatosDelPdfDelLibro): void {
       dibujarEncabezadoDeLaTabla(pincel, columnas);
       dibujarFilasDeLaHoja(pincel, columnas, pagina);
     } else dibujarHojaDeResumen(pincel, datos);
+    if (datos.auxiliar) dibujarNotaDelAuxiliar(pincel, NOTA_DEL_LIBRO_UNICO);
     dibujarPieDeHoja(pincel, hoja);
   }
 }

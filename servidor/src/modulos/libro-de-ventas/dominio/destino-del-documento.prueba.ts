@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolverDestino, type DatosDelDestino } from './destino-del-documento.js';
-import { DestinoInactivo, DestinoNoAdmitido } from './errores-de-baja.js';
+import { CarteraApagada, DestinoInactivo, DestinoNoAdmitido } from './errores-de-baja.js';
 import {
   avisosDeLaFechaDeInicio,
   AVISO_DE_MES_INCOMPLETO,
@@ -14,6 +14,7 @@ const datos = (cambios: Partial<DatosDelDestino> = {}): DatosDelDestino => ({
   tipoDeIdentificacion: 'nit',
   tieneCliente: true,
   activos: ['cuentas-por-cobrar'],
+  admiteDocumentosNuevos: true,
   consumidorFinal: 'sin_cartera',
   ...cambios,
 });
@@ -74,11 +75,22 @@ describe('destino de un documento', () => {
     expect(() => resolverDestino(sobreContado)).toThrow(DestinoNoAdmitido);
   });
 
-  it('si la factura está en la cartera y la cartera se apagó, la nota no se registra', () => {
-    const intento = () =>
-      resolverDestino(datos({ tipo: 'nota_de_credito', destinoDeLaFactura: 'cuentas-por-cobrar', activos: [] }));
+  it('con la cartera apagada o el módulo desactivado, la nota conserva el destino de su factura (§24.8-A)', () => {
+    const nota = { tipo: 'nota_de_credito', destinoDeLaFactura: 'cuentas-por-cobrar' } as const;
 
-    expect(intento).toThrow(DestinoInactivo);
+    expect(resolverDestino(datos({ ...nota, activos: [] }))).toBe('cuentas-por-cobrar');
+    expect(resolverDestino(datos({ ...nota, admiteDocumentosNuevos: false }))).toBe('cuentas-por-cobrar');
+  });
+
+  it('con la cartera apagada un documento nuevo no tiene destino automático', () => {
+    expect(resolverDestino(datos({ admiteDocumentosNuevos: false }))).toBeNull();
+  });
+
+  it('con la cartera apagada, pedirla a mano se rechaza con cartera_apagada; «ninguno» sí se admite', () => {
+    const apagada = datos({ admiteDocumentosNuevos: false });
+
+    expect(() => resolverDestino({ ...apagada, solicitado: 'cuentas-por-cobrar' })).toThrow(CarteraApagada);
+    expect(resolverDestino({ ...apagada, solicitado: 'ninguno' })).toBeNull();
   });
 });
 

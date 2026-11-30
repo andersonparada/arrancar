@@ -83,8 +83,8 @@ export class LibroControlador {
     respuesta: FastifyReply,
   ) => {
     const { periodo } = solicitud.query;
-    const pdf = await this.casosDeUso.borrador.ejecutar(operadorDe(solicitud), periodo);
-    return enviarPdf(respuesta, `libro-de-compras-${periodo}-borrador.pdf`, pdf);
+    const { contenido, auxiliar } = await this.casosDeUso.borrador.ejecutar(operadorDe(solicitud), periodo);
+    return enviarPdf(respuesta, `libro-de-compras-${periodo}-${auxiliar ? 'auxiliar' : 'borrador'}.pdf`, contenido);
   };
 
   emitir = async (solicitud: FastifyRequest<{ Body: EmisionDelLibroSolicitada }>, respuesta: FastifyReply) =>

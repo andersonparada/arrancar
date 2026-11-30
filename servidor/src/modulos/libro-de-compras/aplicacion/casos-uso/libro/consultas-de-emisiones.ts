@@ -68,14 +68,20 @@ interface DependenciasDelBorrador extends DependenciasParaArmarElLibro {
   generador: GeneradorDePdfDelLibro;
 }
 
+export interface PdfDelBorrador {
+  contenido: Buffer;
+  auxiliar: boolean;
+}
+
 /** El mismo PDF con «BORRADOR — sin folio» en lugar del número; no guarda nada ni gasta folios. */
 export class GenerarBorradorDelLibro {
   constructor(private readonly dependencias: DependenciasDelBorrador) {}
 
-  async ejecutar(operador: Operador, periodo: string): Promise<Buffer> {
+  async ejecutar(operador: Operador, periodo: string): Promise<PdfDelBorrador> {
     const armado = await this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
       armarLibro(this.dependencias, operador, periodoDelLibro(periodo)),
     );
-    return this.dependencias.generador.generar(libroParaImprimir(armado, null));
+    const contenido = await this.dependencias.generador.generar(libroParaImprimir(armado, null));
+    return { contenido, auxiliar: armado.auxiliar };
   }
 }

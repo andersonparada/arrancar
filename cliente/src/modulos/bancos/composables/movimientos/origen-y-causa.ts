@@ -2,7 +2,7 @@ import type { CausaDeAnulacion } from '../../servicios/cheques.api';
 
 const NOMBRES_DE_MODULO: Record<string, string> = {
   'cuentas-por-pagar': 'Cuentas por pagar',
-  'cuentas-por-cobrar': 'Cuentas por cobrar',
+  'cuentas-por-cobrar': 'Ventas y cobros',
   'libro-de-compras': 'Libro de compras',
   'libro-de-ventas': 'Libro de ventas',
   planilla: 'Planilla',

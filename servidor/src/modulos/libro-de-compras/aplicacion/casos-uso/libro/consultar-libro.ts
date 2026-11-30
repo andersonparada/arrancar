@@ -1,7 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { libroDelPeriodo, type LibroDelPeriodo } from '../../../dominio/libro/libro-del-periodo.js';
-import { tipoDeLibroDe } from '../../../dominio/libro/tipo-de-libro.js';
+import { esLibroAuxiliar, tipoDeLibroDe } from '../../../dominio/libro/tipo-de-libro.js';
+import type { RegimenDeIva } from '../../../dominio/datos-fiscales-de-empresa.js';
 import { dtoDeAnulado, dtoDelLibro, type AnuladoDelLibroDto, type LibroDto } from '../../dto/libro.dto.js';
 import type { ConsultasDelLibro, IdentidadDeLaEmpresa } from '../../puertos/consultas-del-libro.js';
 import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
@@ -22,11 +23,17 @@ export interface LibroArmado {
   libro: LibroDelPeriodo;
   periodo: string;
   empresa: { nombre: string; nit: string | null };
+  /** El PDF es un auxiliar sin folios (pequeño contribuyente, VC-P25 c). */
+  auxiliar: boolean;
 }
 
-async function tipoVigente(dependencias: DependenciasParaArmarElLibro, empresaId: string, periodo: string) {
+async function regimenVigente(
+  dependencias: DependenciasParaArmarElLibro,
+  empresaId: string,
+  periodo: string,
+): Promise<RegimenDeIva | null> {
   const datos = await dependencias.datosFiscalesDeEmpresa.vigenteEn(empresaId, periodo);
-  return datos ? tipoDeLibroDe(datos.instantanea().regimenIva) : 'completo';
+  return datos ? datos.instantanea().regimenIva : null;
 }
 
 /**
@@ -40,13 +47,14 @@ export async function armarLibro(
 ): Promise<LibroArmado> {
   const { consultas, identidad } = dependencias;
   const documentos = await consultas.documentosDelPeriodo(operador.empresaId, primerDia);
-  const tipo = documentos[0]
-    ? tipoDeLibroDe(documentos[0].regimenIvaDeLaEmpresa)
-    : await tipoVigente(dependencias, operador.empresaId, primerDia);
+  const regimen = documentos[0]
+    ? documentos[0].regimenIvaDeLaEmpresa
+    : await regimenVigente(dependencias, operador.empresaId, primerDia);
   return {
-    libro: libroDelPeriodo(documentos, tipo),
+    libro: libroDelPeriodo(documentos, regimen ? tipoDeLibroDe(regimen) : 'completo'),
     periodo: primerDia,
     empresa: await identidad.datos(operador),
+    auxiliar: regimen !== null && esLibroAuxiliar(regimen),
   };
 }
 

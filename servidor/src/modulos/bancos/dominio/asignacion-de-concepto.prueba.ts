@@ -142,7 +142,7 @@ describe('exigirConceptoElegible', () => {
       expect(() => exigirConceptoElegible(deActivo, 'credito', { modulosActivos: sinModulos })).not.toThrow();
       expect(() =>
         exigirConceptoElegible(deActivo, 'credito', { modulosActivos: new Set(['cuentas-por-cobrar']) }),
-      ).toThrow(/Cuentas por cobrar/);
+      ).toThrow(/Ventas y cobros/);
     });
 
     it('«Cheque rechazado» se elige a mano sin Cuentas por cobrar, se conserva al corregir y con el módulo activo lo registra él', () => {
@@ -157,7 +157,7 @@ describe('exigirConceptoElegible', () => {
       ).not.toThrow();
       expect(() =>
         exigirConceptoElegible(rechazado, 'debito', { modulosActivos: new Set(['cuentas-por-cobrar']) }),
-      ).toThrow(/Cuentas por cobrar/);
+      ).toThrow(/Ventas y cobros/);
     });
 
     it('«Cobros a clientes» marca la nota: no se elige a mano en una nota, solo al marcarla', () => {

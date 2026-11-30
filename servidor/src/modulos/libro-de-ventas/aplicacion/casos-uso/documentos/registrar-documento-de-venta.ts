@@ -82,7 +82,7 @@ export class RegistrarDocumentoDeVenta {
   private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta) {
     const { repositorio, retencionesAlRegistrar } = this.dependencias;
     const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, primerDiaDelMes(solicitud.fechaEmision));
-    const { armado, tieneVentaDeActivo, regimen } = await this.armar(operador, solicitud);
+    const { armado, tieneVentaDeActivo, regimen, destinosActivos } = await this.armar(operador, solicitud);
     const { documento } = armado;
     const claveRepetida = claveDe(documento);
     await this.exigirQueNoEsteRepetido(claveRepetida);
@@ -92,7 +92,7 @@ export class RegistrarDocumentoDeVenta {
     await this.enlazarConLaBandeja(documento);
     await retencionesAlRegistrar.guardar(retenciones);
     const avisosDeLasNotas = await this.reajustarLasRetencionesDeLaFactura(documento);
-    const avisosDelDestino = await this.enviarAlDestino(operador, documento, tieneVentaDeActivo);
+    const avisosDelDestino = await this.enviarAlDestino(operador, documento, { tieneVentaDeActivo, destinosActivos });
     const guardado = await repositorio.buscar(documento.id, false);
     const avisos = [
       ...avisosDelPeriodo,
@@ -125,12 +125,19 @@ export class RegistrarDocumentoDeVenta {
     const contexto = await this.cargador.cargar(operador, solicitud);
     const { lineas, tieneVentaDeActivo } = await resolverLineas(this.dependencias.catalogos, solicitud.lineas);
     const armado = armarDocumentoDeVenta(solicitudArmada(solicitud, { tipo, tipoDte, lineas }), contexto);
-    return { armado, tieneVentaDeActivo, regimen: contexto.regimen };
+    return { armado, tieneVentaDeActivo, regimen: contexto.regimen, destinosActivos: contexto.destinosActivos };
   }
 
-  /** Si va a la cartera, se la manda en la misma transacción; sus avisos se suman a los del registro. */
-  private async enviarAlDestino(operador: Operador, documento: DocumentoDeVenta, tieneVentaDeActivo: boolean) {
-    if (!documento.destino) return [];
+  /**
+   * Si va a la cartera, se la manda en la misma transacción; sus avisos se suman a los del registro. Una nota de una
+   * factura que fue a un módulo desactivado se registra igual y se queda sin enviar: la bandeja la ingresa al reactivar.
+   */
+  private async enviarAlDestino(
+    operador: Operador,
+    documento: DocumentoDeVenta,
+    { tieneVentaDeActivo, destinosActivos }: { tieneVentaDeActivo: boolean; destinosActivos: readonly string[] },
+  ) {
+    if (!documento.destino || !destinosActivos.includes(documento.destino)) return [];
     return this.dependencias.destinos.recibir(
       operador,
       documento.destino,
