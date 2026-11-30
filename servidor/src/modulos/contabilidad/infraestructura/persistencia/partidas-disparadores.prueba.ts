@@ -220,6 +220,31 @@ describe('número de Diario (P-3 b)', () => {
     expect(await mensajeDe(poner(borrador, '1'))).toMatch(/partidas_diario_solo_con_numero/);
   });
 
+  it('en un período definitivo el número de Diario no se pone ni se quita', async () => {
+    await periodo(a, 2024, 2);
+    const id = await partidaEnBorrador(
+      a,
+      [
+        [a.caja, 100, 0],
+        [a.banco, 0, 100],
+      ],
+      { fecha: '2024-02-10' },
+    );
+    await contabilizar(a, id);
+    await poner(id, '11');
+    await ejecutar(
+      a.contexto,
+      `update contabilidad.periodos set estado = 'cerrado', cerrado_en = now() where ejercicio = 2024 and mes = 2`,
+    );
+    await ejecutar(
+      a.contexto,
+      `update contabilidad.periodos set estado = 'definitivo', definitivo_por = 'cierre_de_ejercicio' where ejercicio = 2024 and mes = 2`,
+    );
+
+    expect(await mensajeDe(poner(id, 'null'))).toMatch(/no se renumera/);
+    expect(await numeroDe(id)).toBe(11);
+  });
+
   it('el número es único dentro del ejercicio de la empresa', async () => {
     const primera = await partidaContabilizada(a);
     const segunda = await partidaContabilizada(a);

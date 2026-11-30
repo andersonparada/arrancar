@@ -71,3 +71,15 @@ export class MotivoDeReaperturaRequerido extends DatoInvalido {
     super('Escriba el motivo de la reapertura.');
   }
 }
+
+/** Una partida automática del mes tiene su reversa en otro mes: regenerar dejaría la reversa sin su original. */
+export class ReversaEnOtroPeriodo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reversa_en_otro_periodo';
+
+  constructor(periodo: string) {
+    super(
+      `El período ${periodo} tiene partidas automáticas con su reversa en otro mes: no se regenera, porque la reversa quedaría sin su original.`,
+      { periodo },
+    );
+  }
+}

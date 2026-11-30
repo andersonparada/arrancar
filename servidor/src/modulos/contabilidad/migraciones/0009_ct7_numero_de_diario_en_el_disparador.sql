@@ -1,5 +1,5 @@
 -- CT-7 (P-3 b): el número de Diario lo da el cierre del mes y lo quita su reapertura. Es lo único que cambia en una
--- partida contabilizada o anulada que no sea la anulación: de nulo a un número, o de un número a nulo, sin tocar nada más.
+-- partida contabilizada o anulada que no sea la anulación: de nulo a un número, o de un número a nulo, sin tocar nada más y nunca en un período definitivo (su Diario ya está impreso).
 -- El resto de la función es la de la migración 0006.
 CREATE OR REPLACE FUNCTION contabilidad.partida_inmutable() RETURNS trigger
 LANGUAGE plpgsql
@@ -15,6 +15,11 @@ BEGIN
      AND NEW.numero_de_diario IS DISTINCT FROM OLD.numero_de_diario
      AND (OLD.numero_de_diario IS NULL OR NEW.numero_de_diario IS NULL)
      AND (to_jsonb(NEW) - ajeno - del_diario) = (to_jsonb(OLD) - ajeno - del_diario) THEN
+    SELECT p.estado INTO estado_del_periodo FROM contabilidad.periodos p
+    WHERE p.empresa_id = OLD.empresa_id AND p.ejercicio = OLD.ejercicio AND p.mes = OLD.mes FOR SHARE;
+    IF estado_del_periodo = 'definitivo' THEN
+      RAISE EXCEPTION 'El Diario de un período definitivo no se renumera' USING ERRCODE = 'check_violation';
+    END IF;
     RETURN NEW;
   END IF;
   IF OLD.estado = 'anulada' THEN

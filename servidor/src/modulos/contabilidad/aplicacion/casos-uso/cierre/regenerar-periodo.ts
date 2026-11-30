@@ -1,5 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ReversaEnOtroPeriodo } from '../../../dominio/cierre/errores-de-cierre.js';
 import { etiquetaDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import type { Partida } from '../../../dominio/partida.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
@@ -26,7 +27,8 @@ export interface DependenciasDeRegeneracion extends DependenciasDeCierre {
 export class RegenerarPeriodo {
   constructor(private readonly dependencias: DependenciasDeRegeneracion) {}
 
-  /** @throws RecursoNoEncontrado si el mes no existe, PeriodoContableCerrado o PeriodoDefinitivo si no está abierto. */
+  /** @throws RecursoNoEncontrado si el mes no existe, PeriodoContableCerrado o PeriodoDefinitivo si no está abierto,
+   * ReversaEnOtroPeriodo si una partida del mes tiene su reversa en otro mes (la transacción se deshace). */
   ejecutar(operador: Operador, clave: ClaveDePeriodo): Promise<RegeneracionDto> {
     const { unidadDeTrabajo, inicios, periodos, automaticas, hechos, reprocesador } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -36,9 +38,18 @@ export class RegenerarPeriodo {
       bloqueado.periodo.exigirAbierto();
       const vigentes = await automaticas.vigentes(clave);
       for (const partida of vigentes) await this.anular(operador, { partida, clave });
+      await this.exigirSinReversasAjenas(vigentes, clave);
       await hechos.volverAPendiente(eventosDe(vigentes));
       return { ...clave, anuladas: vigentes.length, reproceso: await reprocesador.ejecutar(operador) };
     });
+  }
+
+  /** Las reversas del mismo mes ya se anularon (van primero): si a alguna original le queda reversa, está en otro mes. */
+  private async exigirSinReversasAjenas(vigentes: readonly Partida[], clave: ClaveDePeriodo): Promise<void> {
+    for (const partida of vigentes) {
+      if (await this.dependencias.partidas.tieneReversa(partida.id))
+        throw new ReversaEnOtroPeriodo(etiquetaDeClave(clave));
+    }
   }
 
   private async anular(operador: Operador, datos: { partida: Partida; clave: ClaveDePeriodo }): Promise<void> {
