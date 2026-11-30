@@ -5439,3 +5439,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   resumen avisa que el grupo se divide y el resultado de la baja dice qué activo nuevo quedó dado de baja. Con varios activos en una
   boleta no se pide cantidad. Sin cambios de servidor. La ficha de un activo cuya división fue de un traslado o baja parcial no se
   puede anular después (pendiente de decisión de AFI-6): el servidor lo dice al intentarlo.
+- **2026-11-29 — VYC-P (conexiones, corrección general).** El grupo de conexiones tiene `connectionTimeoutMillis` de 10 s y cada
+  transacción fija `lock_timeout` de 5 s e `idle_in_transaction_session_timeout` de 60 s (`core/base-datos/tiempos-de-espera.ts`,
+  junto con las variables de seguridad). `ModulosActivosDeLaCuentaEnRegistro` y las lecturas de `RepositorioConfiguracionesDrizzle`
+  usan la transacción en curso (`core/compartido/infraestructura/ejecutor-actual.ts`, que la de monedas reexporta): antes cada
+  transacción tomaba una segunda conexión para el mediador y 10 a la vez agotaban el grupo (la prueba de 12 transacciones lo
+  reproducía: «timeout exceeded when trying to connect»). Los SQLSTATE `55P03` y `40P01` salen como 409 `operacion_ocupada`
+  (`OperacionOcupada`).

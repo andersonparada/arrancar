@@ -1,5 +1,5 @@
 import { DatabaseError } from 'pg';
-import { RecursoDuplicado, RecursoEnUso, RecursoNoEncontrado } from '../aplicacion/errores.js';
+import { OperacionOcupada, RecursoDuplicado, RecursoEnUso, RecursoNoEncontrado } from '../aplicacion/errores.js';
 import { ReglaDeNegocioInfringida, type ErrorEsperado } from '../dominio/errores.js';
 
 import { CAMPOS_DE_UNICOS_DE_CATALOGOS, MENSAJES_DE_UNICOS_DE_CATALOGOS } from './unicos-de-catalogos.js';
@@ -8,6 +8,8 @@ const VIOLACION_DE_UNICIDAD = '23505';
 const VIOLACION_DE_LLAVE_FORANEA = '23503';
 const VIOLACION_DE_POLITICA_RLS = '42501';
 const VIOLACION_DE_EXCLUSION = '23P01';
+const ESPERA_DE_BLOQUEO_AGOTADA = '55P03';
+const BLOQUEO_EN_CRUZ = '40P01';
 const PROFUNDIDAD_MAXIMA_DE_CAUSAS = 5;
 
 const PEDIR_ACCESO_A_LOCALIDADES = 'Si no la ve, pida acceso a quien administra las localidades.';
@@ -114,13 +116,15 @@ const INTERPRETES_POR_CODIGO: Readonly<Record<string, (error: DatabaseError) => 
   [VIOLACION_DE_LLAVE_FORANEA]: ({ constraint: restriccion = '' }) => new RecursoEnUso(MENSAJES_DE_LLAVE[restriccion]),
   [VIOLACION_DE_EXCLUSION]: ({ constraint: restriccion = '' }) =>
     new RangoTraslapado(MENSAJES_DE_EXCLUSION[restriccion] ?? 'El registro se traslapa con otro.'),
+  [ESPERA_DE_BLOQUEO_AGOTADA]: () => new OperacionOcupada(),
+  [BLOQUEO_EN_CRUZ]: () => new OperacionOcupada(),
   [VIOLACION_DE_POLITICA_RLS]: ({ message }) =>
     esDePoliticaRls(message) ? new RecursoNoEncontrado('El registro') : null,
 };
 
 /**
  * Convierte en error esperado lo que la base de datos rechaza por sus
- * restricciones (valores únicos, llaves foráneas y rangos traslapados) o por las políticas RLS
+ * restricciones (valores únicos, llaves foráneas y rangos traslapados), por esperas de bloqueo agotadas o bloqueos en cruz (sin detalle de SQL) o por las políticas RLS
  * (fila fuera del alcance: se responde como no encontrada, sin revelar nada; un privilegio negado no); cualquier otro error sigue
  * siendo un fallo inesperado.
  */

@@ -26,6 +26,15 @@ export class RecursoEnUso extends ErrorEsperado {
   }
 }
 
+/** Otra operación tiene tomado lo que esta necesita (espera agotada o bloqueo en cruz): conviene reintentar (HTTP 409). */
+export class OperacionOcupada extends ErrorEsperado {
+  readonly codigo: string = 'operacion_ocupada';
+
+  constructor(mensaje = 'Otra operación está usando lo mismo; intente de nuevo.') {
+    super(mensaje);
+  }
+}
+
 /** No hay una sesión válida: el cliente vuelve a la pantalla de inicio de sesión. */
 export class NoAutenticado extends ErrorEsperado {
   readonly codigo: string = 'no_autenticado';
