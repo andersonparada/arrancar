@@ -9,7 +9,26 @@ import { hallazgosDeCuadratura } from './hallazgos-de-cuadratura.js';
 import { hallazgoDeReversas, hallazgoDeSaldoPendiente, hallazgosDePendientes } from './hallazgos-del-mes.js';
 import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
 
-type Especiales = Record<'puente' | 'porRegularizar' | 'ajustes' | 'ivaPorRectificar', string | null>;
+type Especiales = Record<'puente' | 'porRegularizar' | 'ajustes' | 'ivaPorRectificar' | 'retenciones', string | null>;
+
+const REGLAS_DE_SALDO = [
+  {
+    codigo: 'puente_de_apertura_con_saldo',
+    clave: 'puente',
+    motivo: 'La puente de apertura debe quedar en cero: lo que sobra es una diferencia de la carga inicial.',
+  },
+  {
+    codigo: 'apertura_por_regularizar_con_saldo',
+    clave: 'porRegularizar',
+    motivo: 'Es lo que el contador debe regularizar contra su causa (error del año, de años anteriores o condonación).',
+  },
+  {
+    codigo: 'retenciones_de_apertura_con_saldo',
+    clave: 'retenciones',
+    motivo:
+      'Son retenciones de la apertura que no se sabe si se enteraron: el contador debe enterarlas o regularizarlas.',
+  },
+] as const;
 
 const unicos = (ids: Array<string | null>): string[] => [...new Set(ids.filter((id): id is string => id !== null))];
 
@@ -73,23 +92,15 @@ export class RevisorDeCuentas {
     etiquetas: Map<string, string>;
   }): HallazgoDeCierre[] {
     const { especiales, mayor, etiquetas } = datos;
-    const saldoDe = (id: string | null) => (id === null ? 0 : (mayor.get(id) ?? 0));
-    const nombreDe = (id: string | null) => (id === null ? '' : (etiquetas.get(id) ?? id));
-    return [
-      ...hallazgoDeSaldoPendiente({
-        codigo: 'puente_de_apertura_con_saldo',
-        cuenta: nombreDe(especiales.puente),
-        saldoCentavos: saldoDe(especiales.puente),
-        motivo: 'La puente de apertura debe quedar en cero: lo que sobra es una diferencia de la carga inicial.',
-      }),
-      ...hallazgoDeSaldoPendiente({
-        codigo: 'apertura_por_regularizar_con_saldo',
-        cuenta: nombreDe(especiales.porRegularizar),
-        saldoCentavos: saldoDe(especiales.porRegularizar),
-        motivo:
-          'Es lo que el contador debe regularizar contra su causa (error del año, de años anteriores o condonación).',
-      }),
-    ];
+    return REGLAS_DE_SALDO.flatMap(({ codigo, clave, motivo }) => {
+      const id = especiales[clave];
+      return hallazgoDeSaldoPendiente({
+        codigo,
+        cuenta: id === null ? '' : (etiquetas.get(id) ?? id),
+        saldoCentavos: id === null ? 0 : (mayor.get(id) ?? 0),
+        motivo,
+      });
+    });
   }
 
   private async enlazar(respuestas: readonly SaldosDeUnModulo[]): Promise<SaldoDeAuxiliarEnlazado[]> {
@@ -121,6 +132,7 @@ export class RevisorDeCuentas {
       porRegularizar: await de('apertura_por_regularizar'),
       ajustes: await de('ajustes_de_ejercicios_anteriores'),
       ivaPorRectificar: await de('iva_por_rectificar'),
+      retenciones: await de('retenciones_de_apertura'),
     };
   }
 }

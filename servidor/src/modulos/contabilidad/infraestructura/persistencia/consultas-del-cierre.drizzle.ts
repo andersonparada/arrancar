@@ -56,12 +56,12 @@ export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
     return new Map(filas.map((f) => [f.cuentaId, aCentavos(f.debe ?? '0') - aCentavos(f.haber ?? '0')]));
   }
 
-  hechosSinResolver({ desde, hasta }: { desde: string; hasta: string }): Promise<number> {
+  hechosSinResolver({ hasta }: { hasta: string }): Promise<number> {
     return contar(
       transaccionEnCurso()
         .select({ total: count() })
         .from(hechos)
-        .where(and(inArray(hechos.estado, ['pendiente', 'con_error']), between(hechos.fechaDelHecho, desde, hasta))),
+        .where(and(inArray(hechos.estado, ['pendiente', 'con_error']), lte(hechos.fechaDelHecho, hasta))),
     );
   }
 

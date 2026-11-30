@@ -61,7 +61,7 @@ export function hallazgoDeReversas(cantidad: number): HallazgoDeCierre[] {
 
 /** La puente de apertura debe quedar en cero; lo que queda en «apertura por regularizar» lo regulariza el contador. */
 export function hallazgoDeSaldoPendiente(datos: {
-  codigo: 'puente_de_apertura_con_saldo' | 'apertura_por_regularizar_con_saldo';
+  codigo: 'puente_de_apertura_con_saldo' | 'apertura_por_regularizar_con_saldo' | 'retenciones_de_apertura_con_saldo';
   cuenta: string;
   saldoCentavos: number;
   motivo: string;

@@ -89,8 +89,8 @@ export interface ConsultasDelCierre {
   resumenDelMes(clave: ClaveDePeriodo): Promise<ResumenDelMes>;
   /** Debe − Haber de cada cuenta hasta el fin del período (de todo lo contabilizado hasta él), en centavos. */
   mayorAlCierre(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<Map<string, number>>;
-  /** Hechos `pendiente` o `con_error` con fecha del hecho dentro del mes. */
-  hechosSinResolver(fechas: { desde: string; hasta: string }): Promise<number>;
+  /** Hechos `pendiente` o `con_error` con fecha del hecho de cualquier fecha hasta el fin del mes (§3.7). */
+  hechosSinResolver(fechas: { hasta: string }): Promise<number>;
   /** Eventos contables del registro que aún no tienen hecho. */
   eventosSinHecho(nombres: readonly string[]): Promise<number>;
   /** Partidas en borrador o por aprobar con fecha dentro del mes. */

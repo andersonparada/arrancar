@@ -107,3 +107,20 @@ describe('regenerar un período', () => {
     expect(inexistente.estado).toBe(404);
   });
 });
+
+describe('un hecho con error de un mes ya cerrado', () => {
+  it('sigue pidiendo motivo en el mes que se revisa después', async () => {
+    const [enlaceDelIva] = await consultar<{ id: string }>(
+      `select id from contabilidad.enlaces where empresa_id = $1 and rol = 'iva_credito_fiscal'`,
+      [escenario.cuenta.empresaId],
+    );
+    await propietario().delete(`/api/contabilidad/enlaces/${enlaceDelIva!.id}`);
+    await documentos.registrar({ fechaRecepcion: ENERO });
+
+    const revision = await revisar(propietario(), 3);
+
+    expect(revision.hallazgos).toContainEqual(
+      expect.objectContaining({ codigo: 'hechos_sin_partida', nivel: 'pide_motivo' }),
+    );
+  });
+});

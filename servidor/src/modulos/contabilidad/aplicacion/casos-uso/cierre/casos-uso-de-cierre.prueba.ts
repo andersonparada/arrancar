@@ -106,6 +106,22 @@ describe('revisar el cierre', () => {
     expect(revision.hallazgos.filter((h) => h.nivel === 'pide_motivo')).toHaveLength(3);
   });
 
+  it('las retenciones de apertura con saldo piden motivo; sin saldo, no', async () => {
+    escenario.enlaces.cuentas = { retenciones_de_apertura: escenario.banco.id };
+    escenario.consultas.mayor.set(escenario.banco.id, -50_000);
+
+    const conSaldo = await escenario.revisar.ejecutar(operador, enero);
+
+    const hallazgo = conSaldo.hallazgos.find((h) => h.codigo === 'retenciones_de_apertura_con_saldo');
+    expect(hallazgo).toMatchObject({ nivel: 'pide_motivo' });
+    expect(hallazgo?.mensaje).toContain('Q -500.00');
+    expect(conSaldo.exigeMotivo).toBe(true);
+    escenario.consultas.mayor.set(escenario.banco.id, 0);
+    expect(codigos(await escenario.revisar.ejecutar(operador, enero))).not.toContain(
+      'retenciones_de_apertura_con_saldo',
+    );
+  });
+
   it('en diciembre y en el período 13 recuerda el corte de proveedores', async () => {
     escenario.reloj.fecha = '2027-01-10';
     const diciembre = await escenario.revisar.ejecutar(operador, { ejercicio: 2026, mes: 12 });
