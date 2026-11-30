@@ -20,4 +20,6 @@ export interface ReferenciasDeProducto {
   articulo(id: string): Promise<ArticuloReferido | null>;
   conceptoDeIngresoExiste(id: string): Promise<boolean>;
   productos(ids: readonly string[]): Promise<ProductoReferido[]>;
+  /** Si el producto ya forma parte de algún combo de la empresa. */
+  esComponenteDeCombo(id: string): Promise<boolean>;
 }

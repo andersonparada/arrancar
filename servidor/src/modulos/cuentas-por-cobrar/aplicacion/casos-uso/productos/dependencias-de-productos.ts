@@ -54,6 +54,19 @@ async function verificarComponentes(
   }
 }
 
+/** Un combo es de un solo nivel: quien ya es componente de otro combo no puede pasar a serlo.
+ * @throws ProductoInvalido si se quiere volver combo un producto que ya es componente.
+ */
+export async function verificarQueNoSeaComponente(
+  referencias: ReferenciasDeProducto,
+  solicitud: SolicitudDeProducto,
+  propioId: string,
+): Promise<void> {
+  if (solicitud.tipo === 'combo' && (await referencias.esComponenteDeCombo(propioId))) {
+    throw new ProductoInvalido('El producto ya es componente de un combo: no puede ser combo a la vez.');
+  }
+}
+
 /**
  * Lo que el producto referencia debe existir en la empresa: el artículo, el concepto de ingreso y cada componente.
  * @throws ProductoInvalido si algo no existe o no corresponde al tipo.

@@ -76,6 +76,11 @@ export class ReferenciasDeProductoEnMemoria implements ReferenciasDeProducto {
     return this.conceptos.has(id);
   }
 
+  async esComponenteDeCombo(id: string): Promise<boolean> {
+    const lista = await this.productosDeLaEmpresa.listar();
+    return lista.some((producto) => producto.componentes.some((componente) => componente.productoId === id));
+  }
+
   async productos(ids: readonly string[]): Promise<ProductoReferido[]> {
     const lista = await this.productosDeLaEmpresa.listar();
     return lista.filter((producto) => ids.includes(producto.id)).map(({ id, tipo }) => ({ id, tipo }));

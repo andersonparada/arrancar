@@ -7,6 +7,7 @@ import type {
   ProductoReferido,
   ReferenciasDeProducto,
 } from '../../aplicacion/puertos/referencias-de-producto.js';
+import { componentesDeCombo } from './combos-y-menus.tablas.js';
 import { productos } from './productos.tablas.js';
 
 /** Lee lo que un producto referencia con la RLS de la empresa de la transacción en curso. */
@@ -24,6 +25,15 @@ export class ReferenciasDeProductoDrizzle implements ReferenciasDeProducto {
       .select({ id: conceptosDeIngreso.id })
       .from(conceptosDeIngreso)
       .where(eq(conceptosDeIngreso.id, id));
+    return fila !== undefined;
+  }
+
+  async esComponenteDeCombo(id: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: componentesDeCombo.productoId })
+      .from(componentesDeCombo)
+      .where(eq(componentesDeCombo.productoId, id))
+      .limit(1);
     return fila !== undefined;
   }
 

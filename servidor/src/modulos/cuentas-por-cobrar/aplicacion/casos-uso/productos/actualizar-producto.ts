@@ -2,7 +2,12 @@ import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/au
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { datosDeProducto } from '../../datos-de-producto.js';
 import type { ProductoDto, SolicitudDeProducto } from '../../dto/producto.dto.js';
-import { productoExistente, verificarReferencias, type DependenciasDeProductos } from './dependencias-de-productos.js';
+import {
+  productoExistente,
+  verificarQueNoSeaComponente,
+  verificarReferencias,
+  type DependenciasDeProductos,
+} from './dependencias-de-productos.js';
 
 interface CambioDeProducto {
   productoId: string;
@@ -23,6 +28,7 @@ export class ActualizarProducto {
       const producto = await productoExistente(repositorio, productoId);
       const anterior = await consultas.obtener(productoId);
       await verificarReferencias(referencias, solicitud, productoId);
+      await verificarQueNoSeaComponente(referencias, solicitud, productoId);
       const conVentas = await repositorio.tieneVentas(producto.id);
       producto.cambiarDatos(datosDeProducto(solicitud), { conVentas });
       await repositorio.guardar(producto);

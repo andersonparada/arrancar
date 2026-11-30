@@ -1,5 +1,8 @@
-import { asc, eq } from 'drizzle-orm';
-import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { asc, eq, sql } from 'drizzle-orm';
+import {
+  contextoEnCurso,
+  transaccionEnCurso,
+} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioProductos } from '../../aplicacion/puertos/repositorio-productos.js';
 import type { Producto, ProductoId } from '../../dominio/producto.js';
 import { componentesDeCombo } from './combos-y-menus.tablas.js';
@@ -39,13 +42,24 @@ export class RepositorioProductosDrizzle implements RepositorioProductos {
     await tx.delete(productos).where(eq(productos.id, producto.id.valor));
   }
 
+  /**
+   * «Tiene ventas» no puede depender de las cajas que ve quien pregunta (las líneas se ven por caja): se lee con el
+   * alcance de las cajas abierto solo para esta consulta, y se devuelve únicamente el booleano.
+   */
   async tieneVentas(id: ProductoId): Promise<boolean> {
-    const [fila] = await transaccionEnCurso()
-      .select({ id: lineasDeVenta.id })
-      .from(lineasDeVenta)
-      .where(eq(lineasDeVenta.productoId, id.valor))
-      .limit(1);
-    return fila !== undefined;
+    const tx = transaccionEnCurso();
+    const propio = contextoEnCurso().recursosAlcanceTotal ?? [];
+    await fijarAlcance(propio.includes(CAJAS) ? propio : [...propio, CAJAS]);
+    try {
+      const [fila] = await tx
+        .select({ id: lineasDeVenta.id })
+        .from(lineasDeVenta)
+        .where(eq(lineasDeVenta.productoId, id.valor))
+        .limit(1);
+      return fila !== undefined;
+    } finally {
+      await fijarAlcance(propio);
+    }
   }
 
   private async escribirComponentes(producto: Producto): Promise<void> {
@@ -59,4 +73,10 @@ export class RepositorioProductosDrizzle implements RepositorioProductos {
     }));
     await transaccionEnCurso().insert(componentesDeCombo).values(filas);
   }
+}
+
+const CAJAS = 'cuentas-por-cobrar.cajas';
+
+async function fijarAlcance(recursos: readonly string[]): Promise<void> {
+  await transaccionEnCurso().execute(sql`select set_config('app.alcance_total', ${recursos.join(',')}, true)`);
 }
