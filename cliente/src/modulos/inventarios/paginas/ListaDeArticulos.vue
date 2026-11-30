@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Inbox, Plus } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -18,6 +19,7 @@ const PERMISOS_DE_INTERCAMBIO = {
   exportar: 'inventarios.articulos.exportar',
 };
 const router = useRouter();
+const conLibroDeCompras = usarSesion().moduloActivo('libro-de-compras');
 const { registros, totalDeArticulos, busqueda, cargando, intercambio } = usarListaDeArticulos();
 </script>
 
@@ -58,7 +60,7 @@ const { registros, totalDeArticulos, busqueda, cargando, intercambio } = usarLis
       <li v-for="registro in registros" :key="registro.id">
         <TarjetaDeRegistro
           :titulo="String(registro.codigo)"
-          :detalles="detallesDeArticulo(registro)"
+          :detalles="detallesDeArticulo(registro, conLibroDeCompras)"
           permiso="inventarios.articulos.editar"
           :inactivo="!registro.activo"
           :destino="{ name: 'inventarios.articulos.ficha', params: { articuloId: registro.id } }"

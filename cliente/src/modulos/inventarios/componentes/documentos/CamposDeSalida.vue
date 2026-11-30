@@ -2,11 +2,13 @@
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { TEXTO_DE_CONSUMO_INTERNO } from '../../textos';
 import type { EdicionDeSalida } from '../../composables/documentos/edicion-de-documento';
 
 /**
- * El encabezado de una salida por consumo. El destino es siempre gasto: sale de la bodega y se carga al concepto de
- * gasto elegido (de ahí sale la cuenta contable); localidad y departamento son el centro de costo, opcionales.
+ * El encabezado de una salida por consumo. Con destino gasto se carga al concepto elegido (de ahí sale la cuenta
+ * contable); con destino consumo interno (Libro de compras apagado) no lleva concepto. Localidad y departamento son el
+ * centro de costo, opcionales.
  */
 defineProps<{
   errores: Record<string, string>;
@@ -31,12 +33,16 @@ const edicion = defineModel<EdicionDeSalida>({ required: true });
       :error="errores.bodegaId"
     />
     <CampoSelector
+      v-if="edicion.destino === 'gasto'"
       v-model="edicion.conceptoDeGastoId"
       etiqueta="Concepto de gasto"
       :opciones="conceptos"
       requerido
       :error="errores.conceptoDeGastoId"
     />
+    <p v-else class="self-end text-sm text-tierra-600 dark:text-tierra-300" data-prueba="aviso-consumo-interno">
+      {{ TEXTO_DE_CONSUMO_INTERNO }}
+    </p>
     <CampoTexto v-model="edicion.entregadoA" etiqueta="Entregado a" :error="errores.entregadoA" />
     <CampoSelector
       v-if="verLocalidades"

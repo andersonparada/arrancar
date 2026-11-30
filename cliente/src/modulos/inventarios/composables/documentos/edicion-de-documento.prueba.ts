@@ -43,6 +43,13 @@ describe('salida por consumo', () => {
     });
   });
 
+  it('con el Libro de compras apagado el destino es consumo interno, sin concepto de gasto', () => {
+    const salida = { ...salidaNueva('2026-11-23', false), bodegaId: 'b1', conceptoDeGastoId: 'viejo' };
+    expect(salida.destino).toBe('consumo_interno');
+    expect(erroresDeSalida(salida)).toEqual({});
+    expect(datosDeSalida(salida)).toMatchObject({ destino: 'consumo_interno', conceptoDeGastoId: null });
+  });
+
   it('no manda costos en los renglones', () => {
     const salida = { ...salidaNueva(), bodegaId: 'b1', conceptoDeGastoId: 'c1' };
     salida.renglones[0] = { ...salida.renglones[0]!, articuloId: 'a1', cantidad: '2', costoTotal: '99' };

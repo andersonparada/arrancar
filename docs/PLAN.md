@@ -5771,3 +5771,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   apagado (con él, `DocumentoInvalido`); el puerto `LibroDeComprasActivo` lo dice. El cierre mensual no revisa la bandeja sin el
   libro. Prueba de API `inventarios-sin-libro-de-compras` (catálogo, entrada, consumo interno, traslado, conteo, cierre).
   Pendiente para VCJ-0c (cliente): ocultar bandeja y concepto, ofrecer el destino nuevo.
+
+- **2026-11-29 — VCJ-0c (Inventarios, cliente): con el Libro de compras apagado.** `EntradaMenu` y `RouteMeta` ganan
+  `requiereModulo`: «Por recibir» y «Autorizaciones del libro» salen del menú y su ruta lleva a «sin permiso». El artículo no
+  muestra ni pide el concepto de gasto (formulario, tarjeta y ficha). La salida por consumo nace con destino `consumo_interno`,
+  sin concepto y con un texto que explica el destino; con el libro activo sigue el gasto con su concepto.

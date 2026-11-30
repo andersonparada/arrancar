@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { PackageSearch, Pencil } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -18,12 +19,15 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 const props = defineProps<{ articuloId: string }>();
 
 const router = useRouter();
+const sesion = usarSesion();
 const ventana = VENTANAS_INVENTARIOS.articulos;
 const { registro, cargando, editar, cambiarEstado, eliminar, conversiones, lotes } = usarFichaDeArticulo(
   props.articuloId,
 );
 const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'inventarios.articulos' } };
-const detalles = computed(() => (registro.value ? detallesDeArticulo(registro.value) : []));
+const detalles = computed(() =>
+  registro.value ? detallesDeArticulo(registro.value, sesion.moduloActivo('libro-de-compras')) : [],
+);
 </script>
 
 <template>

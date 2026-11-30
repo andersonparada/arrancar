@@ -34,7 +34,11 @@ function grupoPermitido(grupo: GrupoMenu, modulo: string, filtro: FiltroMenu): b
 }
 
 function seccionesVisibles(grupo: GrupoMenu, filtro: FiltroMenu): SeccionVisible[] {
-  const permitidas = grupo.entradas.filter((entrada) => !entrada.permiso || filtro.puede(entrada.permiso));
+  const permitidas = grupo.entradas.filter(
+    (entrada) =>
+      (!entrada.permiso || filtro.puede(entrada.permiso)) &&
+      (!entrada.requiereModulo || filtro.moduloActivo(entrada.requiereModulo)),
+  );
   return ORDEN_DE_SECCIONES.map((seccion) => ({
     clave: `${grupo.clave}/${seccion}`,
     titulo: SECCIONES_DEL_MENU[seccion],
