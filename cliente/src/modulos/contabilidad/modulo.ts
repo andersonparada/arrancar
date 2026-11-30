@@ -1,5 +1,6 @@
 import { BookOpenCheck, BookText, Flag, Link2, ListTree } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { NOMBRE_CONTABILIDAD, VENTANAS_CONTABILIDAD } from './textos';
 // generador: importaciones
 
@@ -51,6 +52,7 @@ export const moduloContabilidad: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'contabilidad.partidas.crear', titulo: VENTANAS_CONTABILIDAD.partidas.editar },
     },
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -87,6 +89,7 @@ export const moduloContabilidad: DefinicionModuloCliente = {
           seccion: 'operacion',
           permiso: 'contabilidad.partidas.ver',
         },
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },

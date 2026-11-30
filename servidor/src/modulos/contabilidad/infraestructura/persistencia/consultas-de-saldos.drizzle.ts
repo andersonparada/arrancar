@@ -1,0 +1,91 @@
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { ConsultasDeSaldos, LineaDeLibro, RangoDeFechas } from '../../aplicacion/puertos/puertos-de-reportes.js';
+import type { CuentaDelBalance, MovimientoDeCuenta } from '../../dominio/reportes/balance-de-comprobacion.js';
+import { compararCodigos } from '../../dominio/reportes/seleccion-de-cuentas.js';
+import { cuentas } from './cuentas.tablas.js';
+import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { partidas } from './partidas.tablas.js';
+import {
+  columnasDeLineaDeLibro,
+  contabilizadasHasta,
+  debeDelRango,
+  haberDelRango,
+  inicialDe,
+  lineaDeLibro,
+  ordenDelDiario,
+} from './sumas-de-reportes.js';
+
+/** Las tablas tienen seguridad por empresa (RLS): solo se cuenta lo de la empresa activa. */
+export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
+  async cuentas(): Promise<CuentaDelBalance[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        id: cuentas.id,
+        codigo: cuentas.codigo,
+        nombre: cuentas.nombre,
+        padreId: cuentas.padreId,
+        nivel: cuentas.nivel,
+        esDeDetalle: cuentas.esDeDetalle,
+      })
+      .from(cuentas);
+    return filas.sort((a, b) => compararCodigos(a.codigo, b.codigo));
+  }
+
+  async movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[] }): Promise<MovimientoDeCuenta[]> {
+    const { rango, cuentaIds } = datos;
+    if (cuentaIds?.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .select({
+        cuentaId: lineasDePartida.cuentaId,
+        inicial: inicialDe(rango),
+        debe: debeDelRango(rango),
+        haber: haberDelRango(rango),
+      })
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
+      .where(and(contabilizadasHasta(rango.hasta), cuentaIds && inArray(lineasDePartida.cuentaId, [...cuentaIds])))
+      .groupBy(lineasDePartida.cuentaId);
+    return filas.map(({ cuentaId, inicial, debe, haber }) => ({
+      cuentaId,
+      inicialCentavos: aCentavos(inicial),
+      debeCentavos: aCentavos(debe),
+      haberCentavos: aCentavos(haber),
+    }));
+  }
+
+  async lineas(datos: { rango: RangoDeFechas; cuentaIds: readonly string[]; tope: number }): Promise<LineaDeLibro[]> {
+    const { rango, cuentaIds, tope } = datos;
+    if (cuentaIds.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .select(columnasDeLineaDeLibro)
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(
+        and(
+          contabilizadasHasta(rango.hasta),
+          sql`${partidas.fecha} >= ${rango.desde}::date`,
+          inArray(lineasDePartida.cuentaId, [...cuentaIds]),
+        ),
+      )
+      .orderBy(asc(lineasDePartida.cuentaId), ...ordenDelDiario.map((columna) => asc(columna)))
+      .limit(tope + 1);
+    return filas.map(lineaDeLibro);
+  }
+
+  async saldoAFecha(corte: string, cuentaIds: readonly string[]): Promise<Map<string, number>> {
+    if (cuentaIds.length === 0) return new Map();
+    const filas = await transaccionEnCurso()
+      .select({
+        cuentaId: lineasDePartida.cuentaId,
+        saldo: sql<string>`coalesce(sum(${lineasDePartida.debe} - ${lineasDePartida.haber}), 0)`,
+      })
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(and(contabilizadasHasta(corte), inArray(lineasDePartida.cuentaId, [...cuentaIds])))
+      .groupBy(lineasDePartida.cuentaId);
+    return new Map(filas.map(({ cuentaId, saldo }) => [cuentaId, aCentavos(saldo)]));
+  }
+}

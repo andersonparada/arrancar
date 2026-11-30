@@ -6448,3 +6448,32 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-29 · MM-L3 (Multimoneda, Libro de compras, cliente §15).** Formulario del documento: `MonedaDelDocumento` (`CampoDeMoneda` + `TipoDeCambioDeLaOperacion` con el tipo de la fecha de emisión; aparece solo con Multimoneda activo). Una nota sobre una factura del libro toma la moneda de la factura y no se cambia; sobre una del sistema anterior es siempre GTQ. Los montos de las líneas, el exento, otros impuestos y el IVA de la FEL se rotulan con la moneda (`Q` o `USD`). No se puede registrar sin tipo utilizable ni, si es de un día anterior por falta de publicación, sin confirmarlo (`pendientesDeMoneda`); en quetzales no se manda `moneda`. Errores del servidor de moneda salen en el campo Moneda. La vista previa y la ficha muestran `ResumenDeMoneda` (total en moneda = quetzales, tipo y fecha, línea por línea); la lista y la ficha traen moneda y total en moneda. Bandeja: montos con su moneda, insignia «En USD», y la barra de marcados no suma en quetzales lo que viene en otra moneda (lo avisa). Lógica pura con pruebas (`moneda-del-documento`, barra). Pendientes: la conciliación no muestra moneda (su DTO no la trae); la vista previa pide el tipo anterior confirmado antes de calcular (si no, el servidor la rechaza hasta marcar la casilla); revisar con el primer cliente un DTE real en dólares (V-2).
 
 - **2026-11-29 · MM-L3, correcciones de revisión.** (1) La nota toma la moneda de su factura solo cuando el operador la elige a mano (`monedaAlElegirLaFactura` en el selector de `CamposDelEncabezado`); `MonedaDelDocumento` ya no la pone sola, así una nota precargada de la bandeja conserva su moneda y, si no coincide con la de la factura, se muestra un aviso y el servidor la rechaza (`monedaDistintaALaFactura`). (2) La conciliación lleva la moneda: `ItemDeConciliacion` suma `moneda` y `monedaDelIva` (en el documento, el total va en la moneda del documento y el IVA en quetzales) y la diferencia por monedas distintas manda `monedaArrancar`/`monedaSat` con valores numéricos en vez de texto con el código pegado; el cliente los escribe con `textoDeLaDiferencia`. Nota: `vue-tsc` del cliente falla en activos-fijos por el paquete `uqr` sin instalar en este árbol (ajeno a este cambio).
+- **2026-11-29 — CT-7 (Contabilidad, servidor): cierre mensual.** Respuestas del usuario P-1 a P-7 anotadas en el diseño (P-3 = b,
+  P-5 = solo aviso). Migraciones `0008_ct7_saldos_de_periodo_y_numero_de_diario` (tabla `saldos_de_periodo` con RLS y
+  `partidas.numero_de_diario` único por ejercicio) y `0009_ct7_numero_de_diario_en_el_disparador` (`partida_inmutable` deja
+  poner y quitar ese número). API: `GET /contabilidad/periodos`, `GET …/:ejercicio/:mes/revision` (reprocesa antes, lista de
+  control de §3.7 con huella: hechos sin partida, borradores, cuadraturas contra los módulos, puente de apertura, apertura por
+  regularizar, reversas de ejercicios cerrados, registros tardíos, pendientes de los módulos y meses abiertos atrasados),
+  `POST …/cerrar` (huella y motivo si hay hallazgos que lo piden; guarda saldos y numera el Diario en orden de fecha),
+  `POST …/reabrir` (solo el último, con motivo) y `POST …/regenerar` (anula las automáticas del mes y reprocesa). Permisos
+  nuevos `contabilidad.periodos.ver`, `.cerrar` y `.reabrir`. Pruebas: dominio (`dominio/cierre/*.prueba.ts`), casos de uso
+  (`aplicacion/casos-uso/cierre/casos-uso-de-cierre.prueba.ts`), disparador (`partidas-disparadores.prueba.ts`) y API
+  (`pruebas-api/contabilidad-cierre-mensual*.api.prueba.ts`). **Pendiente:** cierre anual (§3.8), aviso de atraso de la
+  impresión (CT-10), regla P-1 en servidor y pantallas (CT-7c). Decisiones en el diseño, «CT-7 programado».
+
+- **2026-11-29 — CT-7, correcciones de la revisión.** «Hechos sin partida» cuenta los hechos `pendiente` o `con_error` de cualquier
+  fecha hasta el fin del mes (antes solo los del mes, y perdía los de meses cerrados). Nuevo hallazgo
+  `retenciones_de_apertura_con_saldo` (`pide_motivo`), como `apertura_por_regularizar`.
+
+- **2026-11-29 — CT-8 (Contabilidad, servidor): reportes.** Siete reportes de lectura bajo `/contabilidad/reportes/` con el permiso
+  nuevo `contabilidad.reportes.ver`: Diario (apertura primero, V-1, con el número de Diario de P-3 b), Mayor, Balance de comprobación,
+  auxiliar por tercero, hechos sin partida, partidas por origen y cuadraturas al vuelo (comparten con el cierre el `EnlazadorDeSaldos`).
+  El saldo inicial arrastra todo lo anterior al `desde`, también en las cuentas de resultados, hasta que su ejercicio se cierre (entonces quedan en cero); corregido en el diseño y el TSDoc. Los totales del Balance suman por separado la columna deudora y la acreedora de las cuentas de detalle. Quedan para CT-8c y CT-10: exportar (`reportes.exportar`), encabezado
+  de la empresa, Diario resumido y pantallas. Decisiones en el diseño, «Lo que se programó en CT-8».
+
+- **2026-11-30 — CT-8c (Contabilidad, cliente): pantallas de los siete reportes.** Un grupo de siete entradas en la sección Reportes del
+  menú (`contabilidad.reportes.ver`): Libro Diario, Libro Mayor, Balance de comprobación, Auxiliar por tercero, Hechos sin partida, Partidas por
+  origen y Cuadraturas. Todas comparten `MarcoDeReporte` (filtros con Enter o «Ver reporte», estados de carga y fallo, encabezado de papel con
+  la empresa y su NIT) y `usarReporte` (valida antes de pedir, descarta respuestas atrasadas, «Ver más» por páginas). Los saldos con signo salen
+  como «1,200.00 D» o «80.00 A». El número de Diario (P-3 b) se muestra en cada partida y, mientras el mes no se cierra, dice «mes sin cerrar».
+  Imprimir sí; **Excel no**: espera el permiso `contabilidad.reportes.exportar` y su ruta del servidor (CT-10).

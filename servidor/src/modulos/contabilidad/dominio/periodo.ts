@@ -1,3 +1,4 @@
+import { PeriodoNoEstaCerrado, PeriodoYaCerrado } from './cierre/errores-de-cierre.js';
 import { PartidaInvalida, PeriodoContableCerrado, PeriodoDefinitivo } from './errores-de-partida.js';
 
 export const ESTADOS_DE_PERIODO = ['abierto', 'cerrado', 'definitivo'] as const;
@@ -89,6 +90,18 @@ export class Periodo {
   exigirAbierto(): void {
     if (this.propiedades.estado === 'cerrado') throw new PeriodoContableCerrado(this.etiqueta);
     if (this.propiedades.estado === 'definitivo') throw new PeriodoDefinitivo(this.etiqueta);
+  }
+
+  /** @throws PeriodoDefinitivo o PeriodoYaCerrado si el mes ya no está abierto: no hay nada que cerrar. */
+  exigirCerrable(): void {
+    if (this.propiedades.estado === 'definitivo') throw new PeriodoDefinitivo(this.etiqueta);
+    if (this.propiedades.estado === 'cerrado') throw new PeriodoYaCerrado(this.etiqueta);
+  }
+
+  /** @throws PeriodoDefinitivo si ya se imprimió o se cerró el ejercicio; PeriodoNoEstaCerrado si está abierto. */
+  exigirReabrible(): void {
+    if (this.propiedades.estado === 'definitivo') throw new PeriodoDefinitivo(this.etiqueta);
+    if (this.propiedades.estado === 'abierto') throw new PeriodoNoEstaCerrado(this.etiqueta);
   }
 
   instantanea(): Readonly<PropiedadesDePeriodo> {

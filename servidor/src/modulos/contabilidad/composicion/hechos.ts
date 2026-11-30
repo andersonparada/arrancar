@@ -24,7 +24,8 @@ import { RepositorioPartidasDrizzle } from '../infraestructura/persistencia/repo
 import { RepositorioPeriodosDrizzle } from '../infraestructura/persistencia/repositorio-periodos.drizzle.js';
 import { ResolutorDeEnlacesDrizzle } from '../infraestructura/persistencia/resolutor-de-enlaces.drizzle.js';
 
-function dependenciasDeHechos(): DependenciasDeHechos {
+/** Lo que usan los casos de uso de los hechos; también el cierre mensual, que reprocesa antes de revisar. */
+export function dependenciasDeHechos(): DependenciasDeHechos {
   const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
   const partidas = new RepositorioPartidasDrizzle();
   return {
