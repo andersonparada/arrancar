@@ -1,4 +1,4 @@
-import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
+import { and, eq, ne, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeEstados } from '../../aplicacion/puertos/puertos-de-estados.js';
@@ -46,11 +46,21 @@ export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
     return saldosDe(contabilizadasHasta(corte));
   }
 
+  saldosAlInicio(rango: RangoDeFechas): Promise<Map<string, number>> {
+    return saldosDe(
+      and(
+        contabilizadasHasta(rango.hasta),
+        or(sql`${partidas.fecha} < ${rango.desde}::date`, eq(partidas.tipo, 'apertura')),
+      ),
+    );
+  }
+
   movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean }): Promise<Map<string, number>> {
     return saldosDe(
       and(
         contabilizadasHasta(rango.hasta),
         sql`${partidas.fecha} >= ${rango.desde}::date`,
+        ne(partidas.tipo, 'apertura'),
         opciones.incluirCierre ? undefined : ne(partidas.tipo, 'cierre'),
       ),
     );

@@ -51,6 +51,14 @@ export class ArmadorDeEstados {
     return armarBalanceGeneral({ saldos: saldosPorRubro(cuentas, saldos), resultados });
   }
 
+  /** El balance con que arranca un rango: lo anterior a `desde` y las aperturas del rango, que son saldo inicial. */
+  async balanceAlInicio(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<BalanceGeneral> {
+    const saldos = await this.consultas.saldosAlInicio(rango);
+    const corte = diaAnterior(rango.desde);
+    const resultados = await this.resultadosSinCerrar({ cuentas, saldos, corte });
+    return armarBalanceGeneral({ saldos: saldosPorRubro(cuentas, saldos), resultados });
+  }
+
   async resultadosDelRango(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<EstadoDeResultados> {
     const movimientos = await this.consultas.movimientosDelRango(rango, { incluirCierre: false });
     return armarEstadoDeResultados(saldosPorRubro(deResultados(cuentas), movimientos));
@@ -59,7 +67,7 @@ export class ArmadorDeEstados {
   async flujoDelRango(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<FlujoConEfectivo> {
     const movimientos = await this.consultas.movimientosDelRango(rango, { incluirCierre: false });
     const deEfectivo = cuentas.filter((c) => c.tipo === 'balance' && c.claseDeFlujo === 'efectivo');
-    const alInicio = await this.consultas.saldosAFecha(diaAnterior(rango.desde));
+    const alInicio = await this.consultas.saldosAlInicio(rango);
     const alFinal = await this.consultas.saldosAFecha(rango.hasta);
     return {
       flujo: armarFlujoDeEfectivo({ cuentas, movimientos }),

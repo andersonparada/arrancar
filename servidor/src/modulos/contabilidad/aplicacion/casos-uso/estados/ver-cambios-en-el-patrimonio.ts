@@ -1,11 +1,7 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { armarCambiosEnElPatrimonio } from '../../../dominio/estados/cambios-en-el-patrimonio.js';
-import {
-  diaAnterior,
-  primerDiaDelEjercicio,
-  ultimoDiaDelEjercicio,
-} from '../../../dominio/estados/fechas-de-estados.js';
+import { primerDiaDelEjercicio, ultimoDiaDelEjercicio } from '../../../dominio/estados/fechas-de-estados.js';
 import type { SeccionDeEstado } from '../../../dominio/estados/estado.js';
 import type { CambiosEnElPatrimonioDto } from '../../dto/estados.dto.js';
 import { ArmadorDeEstados } from './armador-de-estados.js';
@@ -45,7 +41,7 @@ export class VerCambiosEnElPatrimonio {
     const hasta = ultimoDiaDelEjercicio(filtro.ejercicio);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const cuentas = await this.dependencias.consultas.cuentas();
-      const inicial = await this.armador.balanceAl(diaAnterior(desde), cuentas);
+      const inicial = await this.armador.balanceAlInicio({ desde, hasta }, cuentas);
       const final = await this.armador.balanceAl(hasta, cuentas);
       const cambios = armarCambiosEnElPatrimonio(patrimonioDe(inicial.secciones), patrimonioDe(final.secciones));
       return {

@@ -3,6 +3,7 @@ import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-com
 import { MarcoConPartidasEnElEjercicio, MarcoInvalido } from '../../../dominio/marcos/marco.js';
 import { armarDependenciasDeMarcos } from '../../../pruebas/dobles-de-estados.js';
 import { CambiarMarco } from './cambiar-marco.js';
+import { FijarMarcoDelEjercicio } from './fijar-marco-del-ejercicio.js';
 import { ListarMarcos } from './listar-marcos.js';
 
 const operador = operadorDePrueba();
@@ -87,5 +88,26 @@ describe('ListarMarcos', () => {
     expect(lista.marcos.map((m) => m.desdeEjercicio)).toEqual([2026, 2028]);
     expect(lista.marcos[0]!.rotulo).toBe('Preparados sobre base fiscal');
     expect(lista.marcoPorOmision).toBe('base_fiscal');
+  });
+});
+
+describe('FijarMarcoDelEjercicio', () => {
+  it('no toca un ejercicio que ya está cubierto por una fila', async () => {
+    const { dependencias, repositorio, configuracion } = armarDependenciasDeMarcos();
+    repositorio.filas = [{ desdeEjercicio: 2025, marco: 'base_fiscal', edicion: null }];
+    configuracion.marco = 'niif_pymes';
+
+    await new FijarMarcoDelEjercicio(dependencias).ejecutar(operador, 2026);
+
+    expect(repositorio.filas).toEqual([{ desdeEjercicio: 2025, marco: 'base_fiscal', edicion: null }]);
+  });
+
+  it('un cambio posterior de la variable ya no mueve el marco del ejercicio fijado', async () => {
+    const { dependencias, repositorio, configuracion } = armarDependenciasDeMarcos();
+    configuracion.marco = 'base_fiscal';
+    await new FijarMarcoDelEjercicio(dependencias).ejecutar(operador, 2026);
+    configuracion.marco = 'niif_pymes';
+
+    expect(await repositorio.listar()).toEqual([{ desdeEjercicio: 2026, marco: 'base_fiscal', edicion: null }]);
   });
 });

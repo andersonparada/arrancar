@@ -6285,3 +6285,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`pruebas-api/contabilidad-estados` y `contabilidad-marcos`). **Pendiente:** pantallas (CT-9c), impresión con folios (CT-10),
   cierre anual, exportar a Excel, notas a los estados y el encabezado con NIT y razón social. Decisiones en el diseño, «CT-9
   programado».
+  Correcciones de la revisión: la apertura es saldo inicial y no un movimiento (flujo de efectivo y cambios en el patrimonio
+  la cuentan como efectivo y patrimonio iniciales, `saldosAlInicio`); al iniciar la contabilidad se fija la fila del marco del
+  ejercicio con el marco por omisión de ese momento (`FijarMarcoDelEjercicio`). **Pendiente:** las empresas con inicio previo
+  a este cambio siguen sin fila hasta que alguien fije su marco.

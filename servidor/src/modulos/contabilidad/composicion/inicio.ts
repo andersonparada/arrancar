@@ -6,6 +6,7 @@ import {
   ListarLineasDeAperturaParaExcel,
 } from '../aplicacion/casos-uso/apertura/apertura-del-contador-de-excel.js';
 import { ArmarAperturasDelInicio } from '../aplicacion/casos-uso/inicio/armar-aperturas-del-inicio.js';
+import { FijarMarcoDelEjercicio } from '../aplicacion/casos-uso/marcos/fijar-marco-del-ejercicio.js';
 import { GuardarInicio } from '../aplicacion/casos-uso/inicio/guardar-inicio.js';
 import { ObtenerInicio } from '../aplicacion/casos-uso/inicio/obtener-inicio.js';
 import { CrearPartida } from '../aplicacion/casos-uso/partidas/crear-partida.js';
@@ -25,6 +26,7 @@ import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repos
 import { TercerosPorNitDrizzle } from '../infraestructura/persistencia/terceros-por-nit.drizzle.js';
 import { VerificadorDeAuxiliaresDrizzle } from '../infraestructura/persistencia/verificador-de-auxiliares.drizzle.js';
 import { aperturasDelInicio, dependenciasDeApertura } from './apertura.js';
+import { dependenciasDeMarcos } from './marcos.js';
 
 /** Los casos de uso de las partidas que escribe el borrador de la apertura del contador al importar el Excel. */
 function partidasParaImportar(apertura: ReturnType<typeof dependenciasDeApertura>) {
@@ -69,6 +71,7 @@ export function rutasDeInicio() {
     cuentas: new RepositorioCuentasDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
     aperturas: { armar, cancelar },
+    marco: new FijarMarcoDelEjercicio(dependenciasDeMarcos()),
   };
   const casos = {
     obtener: new ObtenerInicio(dependencias),

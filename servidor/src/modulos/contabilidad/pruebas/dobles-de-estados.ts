@@ -29,6 +29,17 @@ export class ConsultasDeEstadosFijas implements ConsultasDeEstados {
     return this.saldosPorCorte.get(corte) ?? new Map<string, number>();
   }
 
+  /** Por omisión, lo de la apertura más los saldos del corte anterior a `desde`; la prueba puede fijarlo por rango. */
+  readonly saldosAlInicioPorRango = new Map<string, Map<string, number>>();
+
+  async saldosAlInicio(rango: RangoDeFechas) {
+    const fijo = this.saldosAlInicioPorRango.get(`${rango.desde}|${rango.hasta}`);
+    if (fijo) return fijo;
+    const dia = new Date(`${rango.desde}T00:00:00Z`);
+    dia.setUTCDate(dia.getUTCDate() - 1);
+    return this.saldosAFecha(dia.toISOString().slice(0, 10));
+  }
+
   async movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean }) {
     const llave = `${rango.desde}|${rango.hasta}`;
     if (opciones.incluirCierre) this.rangosConCierre.push(llave);

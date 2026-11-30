@@ -21,11 +21,14 @@ beforeAll(async () => {
 });
 
 describe('marcos contables por API', () => {
-  it('sin filas rige el de la instalación', async () => {
+  it('al iniciar la contabilidad el marco del ejercicio queda fijado con el de la instalación de ese momento', async () => {
     const lista = await propietario().get(RUTA_DE_MARCOS);
 
     expect(lista.estado).toBe(200);
-    expect(lista.cuerpo).toEqual({ marcos: [], marcoPorOmision: 'niif_pymes' });
+    expect(lista.cuerpo).toMatchObject({
+      marcos: [{ desdeEjercicio: 2026, marco: 'niif_pymes', edicion: '2015' }],
+      marcoPorOmision: 'niif_pymes',
+    });
   });
 
   it('con partidas en el ejercicio no se puede fijar el marco', async () => {
@@ -60,7 +63,8 @@ describe('marcos contables por API', () => {
   it('la lista trae el rótulo de cada marco', async () => {
     const lista = await propietario().get(RUTA_DE_MARCOS);
 
-    expect(lista.cuerpo.marcos).toEqual([
+    expect(lista.cuerpo.marcos).toMatchObject([
+      { desdeEjercicio: 2026, marco: 'niif_pymes', edicion: '2015' },
       { desdeEjercicio: 2027, marco: 'base_fiscal', edicion: null, rotulo: 'Preparados sobre base fiscal' },
     ]);
   });

@@ -7,7 +7,15 @@ export interface ConsultasDeEstados {
   cuentas(): Promise<CuentaDeEstado[]>;
   /** Debe − Haber acumulado de todo lo contabilizado hasta la fecha (con las partidas de cierre), por cuenta con movimiento. */
   saldosAFecha(corte: string): Promise<Map<string, number>>;
-  /** Debe − Haber de lo contabilizado en el rango, por cuenta; con `incluirCierre: false` deja fuera las partidas de cierre. */
+  /**
+   * Debe − Haber con que arranca el rango: lo contabilizado antes de `desde` más las aperturas del rango, que son el
+   * saldo inicial y no un movimiento (NIIF Pymes secc. 6 y 7).
+   */
+  saldosAlInicio(rango: RangoDeFechas): Promise<Map<string, number>>;
+  /**
+   * Debe − Haber de lo contabilizado en el rango, por cuenta, sin las partidas de apertura (son saldo inicial);
+   * con `incluirCierre: false` deja fuera también las partidas de cierre.
+   */
   movimientosDelRango(rango: RangoDeFechas, opciones: { incluirCierre: boolean }): Promise<Map<string, number>>;
   /** Debe − Haber de las partidas de apertura contabilizadas (el inventario inicial), por cuenta. */
   saldosDeLaApertura(): Promise<Map<string, number>>;

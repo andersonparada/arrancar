@@ -102,7 +102,7 @@ describe('Estado de resultados', () => {
 });
 
 describe('Flujo de efectivo indirecto', () => {
-  it('arranca con el resultado neto, reparte por actividad y cuadra con la caja', async () => {
+  it('la apertura es el efectivo inicial y no un flujo de financiamiento; arranca con el resultado neto y cuadra con la caja', async () => {
     const flujo = await pedir('flujo-de-efectivo', 'desde=2026-01-01&hasta=2026-12-31');
 
     expect(flujo.operacion.filas.map((f: Fila) => [f.clave, f.actual])).toEqual([
@@ -114,10 +114,10 @@ describe('Flujo de efectivo indirecto', () => {
     expect(flujo).toMatchObject({
       operacion: { actual: '-20000.00' },
       inversion: { actual: '-60000.00' },
-      financiamiento: { actual: '120000.00' },
+      financiamiento: { actual: '20000.00' },
       sinClasificar: { actual: '0.00' },
-      variacionDelEfectivo: { actual: '40000.00' },
-      efectivoAlInicio: { actual: '0.00' },
+      variacionDelEfectivo: { actual: '-60000.00' },
+      efectivoAlInicio: { actual: '100000.00' },
       efectivoAlFinal: { actual: '40000.00' },
       cuadra: true,
     });
@@ -125,12 +125,12 @@ describe('Flujo de efectivo indirecto', () => {
 });
 
 describe('Estado de cambios en el patrimonio', () => {
-  it('trae lo que había, la variación y lo que hay por rubro', async () => {
+  it('el capital de la apertura es lo que había, no un aporte del ejercicio; trae la variación y lo que hay por rubro', async () => {
     const cambios = await pedir('cambios-en-el-patrimonio', 'ejercicio=2026');
 
     expect(cambios.filas.find((f: { clave: string }) => f.clave === 'capital')).toMatchObject({
-      inicial: '0.00',
-      variacion: '100000.00',
+      inicial: '100000.00',
+      variacion: '0.00',
       final: '100000.00',
     });
     expect(cambios.total.final).toBe('121000.00');
