@@ -1,4 +1,4 @@
-import { DatoInvalido, ReglaDeNegocioInfringida } from '../../compartido/dominio/errores.js';
+import { DatoInvalido, DemasiadasSolicitudes, ReglaDeNegocioInfringida } from '../../compartido/dominio/errores.js';
 
 /** Quien administra no puede quitarse el acceso ni cambiarse sus roles y permisos: se daría poder a través de sí mismo. */
 export class NoPuedeCambiarseASiMismo extends ReglaDeNegocioInfringida {
@@ -55,5 +55,23 @@ export class ContrasenaActualIncorrecta extends DatoInvalido {
 
   constructor() {
     super('La contraseña actual no es correcta.');
+  }
+}
+
+/** El usuario o la contraseña escritos para autorizar no coinciden; nunca dice cuál de los dos falló (A-13). */
+export class CredencialIncorrecta extends ReglaDeNegocioInfringida {
+  readonly codigo = 'credencial_incorrecta';
+
+  constructor() {
+    super('Usuario o contraseña incorrectos.');
+  }
+}
+
+/** Se agotaron los intentos de verificar una credencial (HTTP 429). */
+export class DemasiadosIntentosDeCredencial extends DemasiadasSolicitudes {
+  readonly codigo = 'demasiados_intentos_de_credencial';
+
+  constructor(override readonly reintentarEnSegundos: number) {
+    super('Demasiados intentos fallidos. Espere unos minutos e inténtelo de nuevo.');
   }
 }

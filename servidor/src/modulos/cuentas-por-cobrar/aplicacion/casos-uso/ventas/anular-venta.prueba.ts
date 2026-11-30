@@ -1,0 +1,164 @@
+import { randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import {
+  AnulacionDeTurnoCerradoNoDisponible,
+  AnulacionSoloDesdeElOrigen,
+  VentaConCargo,
+  VentaInvalida,
+  VentaRegularizada,
+  VentaYaAnulada,
+} from '../../../dominio/errores-de-ventas.js';
+import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
+import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
+import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
+import type { VentaDto } from '../../dto/venta.dto.js';
+import { hashDeAutorizacionDeVenta } from './hashes-de-venta.js';
+
+let e: EscenarioDeVentasEnMemoria;
+let venta: VentaDto;
+const OTRO = randomUUID();
+
+/** La autorización de otra persona para anular esa venta, ligada a la venta y a su total. */
+async function autorizar(ventaId = venta.id, totalEnCentavos = 5000): Promise<string> {
+  const emitida = await e.autorizaciones.emitir({
+    empresaId: e.operador.empresaId,
+    cajaId: e.cajaId,
+    accion: 'anular_venta',
+    hashDeOperacion: hashDeAutorizacionDeVenta({
+      accion: 'anular_venta',
+      cajaId: e.cajaId,
+      referencia: ventaId,
+      montoEnCentavos: totalEnCentavos,
+    }),
+    monto: (totalEnCentavos / 100).toFixed(2),
+    solicitadaPor: e.operador.usuarioId,
+    autorizadaPor: OTRO,
+    autoaprobada: false,
+  });
+  return emitida.id;
+}
+
+const anular = async (cambios: { motivo?: string; autorizacionId?: string } = {}) =>
+  e.anular.ejecutar(e.operador, {
+    ventaId: venta.id,
+    motivo: cambios.motivo ?? 'Se cobró dos veces',
+    autorizacionId: cambios.autorizacionId ?? (await autorizar()),
+  });
+
+beforeEach(async () => {
+  e = await new EscenarioDeVentasEnMemoria().preparar();
+  venta = await e.registrar.ejecutar(e.operador, e.solicitud());
+  e.publicador.publicados.length = 0;
+});
+
+describe('AnularVenta: lo que hace', () => {
+  it('anula con la autorización de otra persona, deja la venta tal como estaba en la auditoría y avisa', async () => {
+    const respuesta = await anular({ motivo: ' Error de registro ' });
+
+    expect(respuesta).toMatchObject({
+      estado: 'anulada',
+      motivoDeAnulacion: 'Error de registro',
+      fechaDeAnulacion: '2026-11-20',
+    });
+    expect(respuesta.pagos.every((pago) => !pago.vigente)).toBe(true);
+    const [rastro] = e.auditoria.entradas;
+    expect(rastro).toMatchObject({
+      recurso: `${P}.ventas`,
+      registroId: venta.id,
+      accion: 'anular',
+      motivo: 'Error de registro',
+    });
+    expect((rastro!.anterior as VentaDto).estado).toBe('vigente');
+    expect(e.publicador.nombres()).toEqual(['cuentas-por-cobrar.venta_anulada']);
+    expect(e.ventas.anuladas.get(venta.id)).toMatchObject({ anuladoPor: e.operador.usuarioId });
+  });
+
+  it('sin autorización, o con una que no es de esta venta, no se anula', async () => {
+    const deOtra = await autorizar(randomUUID());
+
+    await expect(anular({ autorizacionId: '' })).rejects.toThrow(AutorizacionRequerida);
+    await expect(anular({ autorizacionId: deOtra })).rejects.toThrow(AutorizacionInvalida);
+    await expect(anular({ autorizacionId: randomUUID() })).rejects.toThrow(AutorizacionInvalida);
+    expect(e.ventas.anuladas.size).toBe(0);
+  });
+
+  it('la autorización se gasta una sola vez', async () => {
+    const autorizacionId = await autorizar();
+    await anular({ autorizacionId });
+
+    await expect(anular({ autorizacionId })).rejects.toThrow(VentaYaAnulada);
+  });
+
+  it('el motivo es obligatorio y una venta que no existe no se anula', async () => {
+    await expect(anular({ motivo: '   ' })).rejects.toThrow(VentaInvalida);
+    await expect(
+      e.anular.ejecutar(e.operador, { ventaId: randomUUID(), motivo: 'x', autorizacionId: randomUUID() }),
+    ).rejects.toThrow(RecursoNoEncontrado);
+  });
+});
+
+describe('AnularVenta: lo que no se anula aquí', () => {
+  it('una venta formal va por su documento', async () => {
+    e.ventas.paraAnular = { clase: 'formal' };
+
+    await expect(anular()).rejects.toThrow(AnulacionSoloDesdeElOrigen);
+  });
+
+  it('una venta con cargo o a crédito se anula desde la cartera', async () => {
+    e.ventas.paraAnular = { cargoId: randomUUID() };
+    await expect(anular()).rejects.toThrow(VentaConCargo);
+
+    e.ventas.paraAnular = { condicion: 'credito' };
+    await expect(anular()).rejects.toThrow(VentaConCargo);
+  });
+
+  it('una venta regularizada se anula después de anular su regularización', async () => {
+    e.ventas.regularizadas.add(venta.id);
+
+    await expect(anular()).rejects.toThrow(VentaRegularizada);
+  });
+});
+
+describe('AnularVenta: turno cerrado o día anterior', () => {
+  it('exige su permiso propio y, hasta que lleguen los movimientos, no está disponible', async () => {
+    e.ventas.paraAnular = { estadoDelTurno: 'cerrado' };
+    await expect(anular()).rejects.toThrow(AccesoDenegado);
+
+    e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
+    await expect(anular()).rejects.toThrow(AnulacionDeTurnoCerradoNoDisponible);
+    expect(e.ventas.anuladas.size).toBe(0);
+  });
+
+  it('una venta directa de un día anterior se trata igual', async () => {
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+
+    await expect(anular()).rejects.toThrow(AccesoDenegado);
+  });
+
+  it('una venta directa de un día anterior se anula con el permiso: no hay turno que revertir', async () => {
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
+    e.permisos.darPermisos(OTRO, [`${P}.ventas.anular-turno-cerrado`]);
+
+    expect((await anular()).estado).toBe('anulada');
+  });
+
+  it('quien autoriza también necesita el permiso del momento', async () => {
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
+    e.permisos.darPermisos(OTRO, [`${P}.ventas.anular`]);
+
+    await expect(anular()).rejects.toThrow(AutorizadorSinPermiso);
+    expect(e.ventas.anuladas.size).toBe(0);
+
+    e.permisos.darPermisos(OTRO, [`${P}.ventas.anular`, `${P}.ventas.anular-turno-cerrado`]);
+    expect((await anular()).estado).toBe('anulada');
+  });
+
+  it('una venta directa de hoy se anula como una del turno abierto', async () => {
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null };
+
+    expect((await anular()).estado).toBe('anulada');
+  });
+});
