@@ -19,9 +19,12 @@ export interface DatosDeTransferencia {
   monto: string;
   referencia: string | null;
   observaciones: string | null;
+  /** El concepto de la pata de la cuenta monetaria al pagar una tarjeta o recibir un adelanto; nulo en las demás. */
+  conceptoId?: string | null;
 }
 
 export interface PropiedadesDeTransferencia extends DatosDeTransferencia {
+  conceptoId: string | null;
   id: TransferenciaId;
   empresaId: Identificador<'Empresa'>;
   anuladaEn: Date | null;
@@ -54,6 +57,7 @@ export class Transferencia extends Entidad<TransferenciaId> {
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeTransferencia): Transferencia {
     return new Transferencia({
       ...datosValidos(datos),
+      conceptoId: datos.conceptoId ?? null,
       empresaId,
       id: Identificador.nuevo(),
       anuladaEn: null,
@@ -70,6 +74,11 @@ export class Transferencia extends Entidad<TransferenciaId> {
   /** Le asigna su número correlativo; lo pide quien la registra, junto con sus dos notas. */
   numerar({ numero, anio }: Numeracion): void {
     this.propiedades = { ...this.propiedades, numero, anioDeNumero: anio };
+  }
+
+  /** El concepto de la pata de la cuenta monetaria, ya revisado por quien la registra; nulo si ninguna cuenta es tarjeta. */
+  fijarConcepto(conceptoId: string | null): void {
+    this.propiedades = { ...this.propiedades, conceptoId };
   }
 
   /** @throws TransferenciaAnulada si ya está anulada; MotivoDeAnulacionInvalido si falta el motivo. */

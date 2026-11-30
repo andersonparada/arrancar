@@ -23,6 +23,7 @@ import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { desgloseDelMovimiento } from './desglose-del-movimiento.sql.js';
 import { cuentaConConciliacionesDe, hayCabeceraDeSaldoInicial, mesConciliadoDe } from './hechos-de-movimiento.js';
 import { mapeadorDeMovimiento } from './movimiento.mapeador.js';
+import { perfilDeLaCuenta } from './perfil-de-la-cuenta.drizzle.js';
 import { mesesDeConciliacionesAutorizadas } from './meses-de-conciliaciones.drizzle.js';
 import { movimientos } from './movimientos.tablas.js';
 import { saldoVigente } from './saldo-vigente.js';
@@ -111,6 +112,8 @@ export class ConsultasMovimientosDrizzle implements ConsultasMovimientos {
     if (!fila) throw new RecursoNoEncontrado('La cuenta bancaria');
     return fila.activo;
   }
+
+  perfilDe = perfilDeLaCuenta;
 
   async saldoDe(cuentaBancariaId: string): Promise<string> {
     const [fila] = await transaccionEnCurso()

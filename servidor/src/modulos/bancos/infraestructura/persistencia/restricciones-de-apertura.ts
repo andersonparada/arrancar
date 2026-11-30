@@ -38,7 +38,7 @@ const checkDelTipoDeLaParte = (t: ColumnasDeApertura) =>
         or (${t.parteDeApertura} in ('saldo_del_banco', 'saldo_global', 'error_del_banco') and ${t.tipo} in ('credito', 'debito'))
         or (${t.parteDeApertura} in ('cheque_en_circulacion', 'cheque_posfechado') and ${t.tipo} = 'cheque')
         or (${t.parteDeApertura} = 'deposito_en_transito' and ${t.tipo} = 'credito')
-        or (${t.parteDeApertura} = 'debito_en_transito' and ${t.tipo} = 'debito')`,
+        or (${t.parteDeApertura} in ('debito_en_transito', 'compra_en_cuotas') and ${t.tipo} = 'debito')`,
   );
 
 /**

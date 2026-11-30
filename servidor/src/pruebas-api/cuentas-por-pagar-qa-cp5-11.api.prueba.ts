@@ -46,8 +46,8 @@ beforeAll(async () => {
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
   const [conciliacion] = await consultar<{ id: string }>(
-    `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, estado, previa_al_saldo_transcrito)
-     values ($1, $2, 2026, 4, 'autorizada', true) returning id`,
+    `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, hasta, estado, previa_al_saldo_transcrito)
+     values ($1, $2, 2026, 4, '2026-04-30', 'autorizada', true) returning id`,
     [cuenta.empresaId, e.cuentaBancariaId],
   );
   conciliacionDeAbril = conciliacion!.id;

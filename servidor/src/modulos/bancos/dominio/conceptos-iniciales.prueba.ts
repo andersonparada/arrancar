@@ -29,12 +29,14 @@ describe('conceptos iniciales', () => {
     const claves = CONCEPTOS_INICIALES.map((c) => c.claveDeSistema).filter(Boolean);
 
     expect(claves.sort()).toEqual([
+      'adelanto_de_tarjeta_de_credito',
       'anticipo_no_liquidado',
       'anticipo_por_liquidar',
       'anulacion_de_apertura',
       'cheque_rechazado',
       'cobro_a_cliente',
       'cobro_a_cliente_de_activo',
+      'consumo_por_documentar',
       'devolucion_a_cliente',
       'devolucion_de_anticipo',
       'devolucion_de_efectivo_para_pagos',
@@ -46,6 +48,7 @@ describe('conceptos iniciales', () => {
       'gasto_de_anticipo_de_activo',
       'pago_a_proveedor',
       'pago_a_proveedor_de_activo',
+      'pago_de_tarjeta_de_credito',
       'reintegro_de_caja_chica',
       'reintegro_de_caja_chica_de_activo',
       'reintegro_de_proveedor',

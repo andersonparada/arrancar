@@ -1,5 +1,6 @@
 import { aCentavos, deCentavos } from '../dominio/centavos.js';
 import { finDelMesDe } from '../dominio/conciliacion.js';
+import { TIPO_TARJETA } from '../dominio/datos-de-tarjeta.js';
 import type {
   CategoriaEnTransito,
   ReporteDeSaldosPorCuentaDto,
@@ -43,12 +44,18 @@ export function estaAtrasada(cuenta: LecturaDeCuenta, finDelMesAnterior: string)
   return finDelMesDe(cuenta.ultimaConciliacion) < finDelMesAnterior;
 }
 
+/** Una tarjeta de crédito dispone de lo que le queda del límite (sin límite, nada); las demás, libros menos posfechados. */
+function disponibleDe(cuenta: LecturaDeCuenta, disponibleComun: number): number {
+  if (cuenta.tipo !== TIPO_TARJETA) return disponibleComun;
+  return cuenta.limiteDeCredito === null ? 0 : aCentavos(cuenta.limiteDeCredito) + aCentavos(cuenta.libros);
+}
+
 function saldosDeLaCuenta(cuenta: LecturaDeCuenta, lectura: LecturaDeSaldos, finDelMesAnterior: string) {
   const sumas = lectura.sumas.filter((s) => s.cuentaBancariaId === cuenta.cuentaBancariaId);
   const libros = aCentavos(cuenta.libros);
   const posfechados = aCentavos(cuenta.posfechados);
   const efectoEnTransito = sumas.reduce((total, s) => total + aCentavos(s.efecto), 0);
-  const disponible = libros - posfechados;
+  const disponible = disponibleDe(cuenta, libros - posfechados);
   return {
     sumas,
     libros,
@@ -72,6 +79,8 @@ export function armarSaldoDeCuenta(
     bancoNombre: cuenta.bancoNombre,
     numero: cuenta.numero,
     activo: cuenta.activo,
+    tipo: cuenta.tipo,
+    limiteDeCredito: cuenta.limiteDeCredito,
     saldoEnLibros: deCentavos(calculo.libros),
     chequesPosfechados: deCentavos(calculo.posfechados),
     disponible: deCentavos(calculo.disponible),
@@ -102,10 +111,39 @@ function sumarLado(cuentas: readonly SaldoDeCuentaDto[], signo: 1 | -1): TotalDe
   };
 }
 
+/** El saldo por pagar va en valor absoluto, pero lo que queda del límite de crédito no cambia de signo. */
+function sumarTarjetas(cuentas: readonly SaldoDeCuentaDto[], signo: 1 | -1): TotalDeSaldosDto {
+  const disponible = cuentas.reduce((total, c) => total + aCentavos(c.disponible), 0);
+  return { ...sumarLado(cuentas, signo), disponible: deCentavos(disponible) };
+}
+
+const esTarjeta = (cuenta: SaldoDeCuentaDto): boolean => cuenta.tipo === TIPO_TARJETA;
+const debe = (cuenta: SaldoDeCuentaDto): boolean => aCentavos(cuenta.saldoEnLibros) < 0;
+
+/** Los totales sin compensar: bancos, sobregiros y las dos puntas de las tarjetas (lo que se debe y el saldo a favor). */
+function totalesDelReporte(cuentas: readonly SaldoDeCuentaDto[]) {
+  const depositos = cuentas.filter((cuenta) => !esTarjeta(cuenta));
+  const tarjetas = cuentas.filter(esTarjeta);
+  const aFavor = (cuenta: SaldoDeCuentaDto) => aCentavos(cuenta.saldoEnLibros) > 0;
+  return {
+    bancos: sumarLado(
+      depositos.filter((cuenta) => !debe(cuenta)),
+      1,
+    ),
+    sobregiros: sumarLado(depositos.filter(debe), -1),
+    tarjetas: sumarTarjetas(
+      tarjetas.filter((cuenta) => !aFavor(cuenta)),
+      -1,
+    ),
+    tarjetasConSaldoAFavor: sumarTarjetas(tarjetas.filter(aFavor), 1),
+  };
+}
+
 /**
- * El reporte a la fecha: cada cuenta y los totales **sin compensar**: Bancos (libros de cero o positivos) y
- * Sobregiros bancarios (libros negativos, en valor absoluto). Una cuenta sobregirada con posfechados compromete más:
- * su disponible en valor absoluto es el sobregiro más los posfechados.
+ * El reporte a la fecha: cada cuenta y los totales **sin compensar**: Bancos (libros de cero o positivos), Sobregiros
+ * bancarios (libros negativos, en valor absoluto) y las tarjetas de crédito aparte (lo que se debe y el saldo a favor):
+ * una tarjeta con saldo por pagar es un pasivo financiero, no un sobregiro. Una cuenta sobregirada con posfechados
+ * compromete más: su disponible en valor absoluto es el sobregiro más los posfechados.
  */
 export function armarReporteDeSaldos(
   lectura: LecturaDeSaldos,
@@ -114,15 +152,5 @@ export function armarReporteDeSaldos(
   const cuentas = lectura.cuentas
     .map((cuenta) => armarSaldoDeCuenta(cuenta, lectura, contexto.finDelMesAnterior))
     .filter(aportaAlReporte);
-  const esSobregiro = (c: SaldoDeCuentaDto) => aCentavos(c.saldoEnLibros) < 0;
-  return {
-    fecha: contexto.fecha,
-    cuentas,
-    bancos: sumarLado(
-      cuentas.filter((c) => !esSobregiro(c)),
-      1,
-    ),
-    sobregiros: sumarLado(cuentas.filter(esSobregiro), -1),
-    nota: NOTA_DE_SALDOS_POR_CUENTA,
-  };
+  return { fecha: contexto.fecha, cuentas, ...totalesDelReporte(cuentas), nota: NOTA_DE_SALDOS_POR_CUENTA };
 }

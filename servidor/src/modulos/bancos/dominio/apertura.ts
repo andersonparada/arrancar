@@ -49,7 +49,7 @@ export interface AvisoDePartida {
 }
 
 interface PartidaParaAvisar {
-  parte: ParteQueSeAgrega | 'saldo_del_banco' | 'saldo_global';
+  parte: ParteQueSeAgrega | 'saldo_del_banco' | 'saldo_global' | 'compra_en_cuotas';
   fecha: string;
   numeroDeCheque: number | null;
 }

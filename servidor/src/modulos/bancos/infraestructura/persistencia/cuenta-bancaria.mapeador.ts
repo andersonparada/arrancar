@@ -7,9 +7,9 @@ type Fila = typeof cuentasBancarias.$inferSelect;
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeCuentaBancaria = {
-  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos }: Fila): CuentaBancaria {
+  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...propias }: Fila): CuentaBancaria {
     return CuentaBancaria.reconstruir({
-      ...campos,
+      ...propias,
       id: Identificador.desde(id),
       empresaId: Identificador.desde(empresaId),
     });

@@ -1,26 +1,34 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import {
+  datosDeTarjetaValidos,
+  exigirQueNoSeaElNumeroDeTarjeta,
+  TIPO_TARJETA,
+  type DatosDeTarjeta,
+  type TipoDeCuenta,
+} from './datos-de-tarjeta.js';
 import { normalizarNumeroDeCuenta } from './numero-de-cuenta.js';
 
 export type CuentaBancariaId = Identificador<'CuentaBancaria'>;
 
-/** Lo que el usuario puede escribir de una cuenta bancaria. */
-export interface DatosDeCuentaBancaria {
+/** Lo que el usuario puede escribir de una cuenta bancaria; los datos de tarjeta solo van en una tarjeta de crédito. */
+export type DatosDeCuentaBancaria = {
   nombre: string;
   bancoId: string;
   numero: string;
-  tipo: 'monetaria' | 'ahorro';
+  tipo: TipoDeCuenta;
   observaciones: string | null;
   activo: boolean;
-}
+} & Partial<DatosDeTarjeta>;
 
-export interface PropiedadesDeCuentaBancaria extends DatosDeCuentaBancaria {
-  id: CuentaBancariaId;
-  empresaId: Identificador<'Empresa'>;
-  /** El número sin separadores y en mayúsculas: solo sirve para la unicidad y para comparar. */
-  numeroNormalizado: string;
-}
+export type PropiedadesDeCuentaBancaria = Omit<DatosDeCuentaBancaria, keyof DatosDeTarjeta> &
+  DatosDeTarjeta & {
+    id: CuentaBancariaId;
+    empresaId: Identificador<'Empresa'>;
+    /** El número sin separadores y en mayúsculas: solo sirve para la unicidad y para comparar. */
+    numeroNormalizado: string;
+  };
 
 /** Un dato de la cuenta bancaria no cumple sus reglas. */
 export class CuentaBancariaInvalido extends DatoInvalido {
@@ -44,11 +52,18 @@ function textoObligatorio(texto: string, campo: string): string {
 }
 
 /** Los textos obligatorios no pueden quedar vacíos; el número guarda además su forma normalizada. */
-function datosValidos(datos: DatosDeCuentaBancaria): DatosDeCuentaBancaria & { numeroNormalizado: string } {
+function datosValidos(datos: DatosDeCuentaBancaria): Omit<PropiedadesDeCuentaBancaria, 'id' | 'empresaId'> {
   const numero = textoObligatorio(datos.numero, 'Número de cuenta');
   const numeroNormalizado = normalizarNumeroDeCuenta(numero);
   if (!numeroNormalizado) throw new CuentaBancariaInvalido('El número de cuenta debe tener letras o dígitos.');
-  return { ...datos, nombre: textoObligatorio(datos.nombre, 'Nombre corto'), numero, numeroNormalizado };
+  if (datos.tipo === TIPO_TARJETA) exigirQueNoSeaElNumeroDeTarjeta(numero);
+  return {
+    ...datos,
+    ...datosDeTarjetaValidos(datos.tipo, datos),
+    nombre: textoObligatorio(datos.nombre, 'Nombre corto'),
+    numero,
+    numeroNormalizado,
+  };
 }
 
 /** Cuenta bancaria de la empresa. Sus reglas van aquí, en el dominio. */
@@ -67,6 +82,10 @@ export class CuentaBancaria extends Entidad<CuentaBancariaId> {
 
   cambiarDatos(datos: DatosDeCuentaBancaria): void {
     this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+  }
+
+  get esTarjeta(): boolean {
+    return this.propiedades.tipo === TIPO_TARJETA;
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */
