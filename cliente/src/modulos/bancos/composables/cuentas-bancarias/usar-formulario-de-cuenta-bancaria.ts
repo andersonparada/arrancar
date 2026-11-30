@@ -21,7 +21,7 @@ export function usarFormularioDeCuentaBancaria(cuentaBancariaId: string | null) 
     edicionDe(),
     'No se pudo cargar la cuenta bancaria.',
   );
-  const referencias = usarReferenciasDeCuentaBancaria();
+  const referencias = usarReferenciasDeCuentaBancaria(edicion);
 
   /** @returns La cuenta bancaria guardada, o `null` si el servidor no lo aceptó. */
   async function guardar(): Promise<CuentaBancaria | null> {

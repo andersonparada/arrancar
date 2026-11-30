@@ -8,6 +8,8 @@ export interface EdicionDeTransferencia {
   cuentaDestinoId: string | null;
   fecha: string;
   monto: string | number;
+  /** Solo si una de las dos cuentas es una tarjeta de crédito; en las demás, `null`. */
+  conceptoId: string | null;
   referencia: string;
   observaciones: string;
 }
@@ -20,6 +22,7 @@ export function edicionDe(): EdicionDeTransferencia {
     cuentaDestinoId: null,
     fecha: '',
     monto: '',
+    conceptoId: null,
     referencia: '',
     observaciones: '',
   };
@@ -31,6 +34,7 @@ export const datosDeTransferencia = (edicion: EdicionDeTransferencia): DatosTran
   cuentaDestinoId: edicion.cuentaDestinoId ?? '',
   fecha: edicion.fecha,
   monto: textoDeEdicion(edicion.monto),
+  conceptoId: edicion.conceptoId,
   referencia: textoONulo(edicion.referencia),
   observaciones: textoONulo(edicion.observaciones),
 });

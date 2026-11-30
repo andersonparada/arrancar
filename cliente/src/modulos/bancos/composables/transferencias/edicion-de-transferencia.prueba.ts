@@ -33,6 +33,12 @@ describe('ventana de transferencias', () => {
       monto: '250.00',
       referencia: 'Boleta 9',
       observaciones: 'Una nota.',
+      conceptoId: null,
     });
+  });
+
+  it('manda el concepto elegido para pagar una tarjeta', () => {
+    const edicion = { ...edicionDe(), cuentaOrigenId: 'a', cuentaDestinoId: 'b', conceptoId: 'concepto-1' };
+    expect(datosDeTransferencia(edicion)).toMatchObject({ conceptoId: 'concepto-1' });
   });
 });

@@ -60,6 +60,7 @@ export const solicitudDeTransferencia = (edicion: EdicionDeTransferencia): Datos
   tipo: 'transferencia',
   cuentaOrigenId: edicion.cuentaOrigenId ?? '',
   cuentaDestinoId: edicion.cuentaDestinoId ?? '',
+  conceptoId: edicion.conceptoId,
 });
 
 /**

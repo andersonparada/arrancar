@@ -10,6 +10,8 @@ export interface Transferencia {
   cuentaDestinoNombre: string | null;
   fecha: string;
   monto: string;
+  /** El concepto de la pata de la cuenta monetaria al pagar una tarjeta o recibir un adelanto; `null` en las demás. */
+  conceptoId: string | null;
   referencia: string | null;
   observaciones: string | null;
   anuladaEn: string | null;

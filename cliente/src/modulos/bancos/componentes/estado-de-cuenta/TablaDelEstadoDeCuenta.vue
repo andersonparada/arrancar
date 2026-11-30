@@ -3,6 +3,7 @@ import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/u
 import { formatearNumeroDeComprobante } from '../../composables/comunes/numero-de-comprobante';
 import { textoDeConciliado } from '../../composables/comunes/mes-de-conciliacion';
 import { marcaDeReversion } from '../../composables/movimientos/estado-de-reversion';
+import { saldoComoPasivo } from '../../composables/cuentas-bancarias/tarjeta-de-credito';
 import { INSIGNIA_DE_APERTURA } from '../../composables/comunes/de-apertura';
 import {
   creditoDeFila,
@@ -13,8 +14,14 @@ import {
 } from '../../composables/movimientos/fila-del-reporte';
 import type { ReporteDeMovimientos } from '../../servicios/movimientos.api';
 
-/** Saldo anterior, los movimientos con su saldo corrido y su mes de conciliación, y saldo final. */
-defineProps<{ reporte: ReporteDeMovimientos }>();
+/**
+ * Saldo anterior, los movimientos con su saldo corrido y su mes de conciliación, y saldo final. En una tarjeta de crédito
+ * rotula «Cargos» y «Abonos» y el saldo como «Saldo por pagar».
+ */
+const props = defineProps<{ reporte: ReporteDeMovimientos; tarjeta?: boolean }>();
+/** En una tarjeta (un pasivo) los saldos se leen como lo que se debe. */
+const saldo = (valor: string | null): string | null =>
+  props.tarjeta && valor !== null ? saldoComoPasivo(valor) : valor;
 
 const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
 </script>
@@ -29,9 +36,11 @@ const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
           <th class="px-4 py-3 print:px-2 print:py-1.5 font-medium">Fecha</th>
           <th class="px-4 py-3 print:px-2 print:py-1.5 font-medium">No.</th>
           <th class="px-4 py-3 print:px-2 print:py-1.5 font-medium print:w-2/5">Concepto</th>
-          <th class="px-4 py-3 print:px-2 print:py-1.5 text-right font-medium">Débito</th>
-          <th class="px-4 py-3 print:px-2 print:py-1.5 text-right font-medium">Crédito</th>
-          <th class="px-4 py-3 print:px-2 print:py-1.5 text-right font-medium">Saldo</th>
+          <th class="px-4 py-3 print:px-2 print:py-1.5 text-right font-medium">{{ tarjeta ? 'Cargos' : 'Débito' }}</th>
+          <th class="px-4 py-3 print:px-2 print:py-1.5 text-right font-medium">{{ tarjeta ? 'Abonos' : 'Crédito' }}</th>
+          <th class="px-4 py-3 print:px-2 print:py-1.5 text-right font-medium">
+            {{ tarjeta ? 'Saldo por pagar' : 'Saldo' }}
+          </th>
           <th class="px-4 py-3 print:px-2 print:py-1.5 font-medium">Conciliación</th>
         </tr>
       </thead>
@@ -39,7 +48,7 @@ const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
         <tr :class="FILA_DE_SALDO">
           <td class="px-4 py-2.5 print:px-2 print:py-1" colspan="5">Saldo anterior</td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-right tabular-nums">
-            {{ formatearMonto(reporte.saldoAnterior) }}
+            {{ formatearMonto(saldo(reporte.saldoAnterior)) }}
           </td>
           <td></td>
         </tr>
@@ -69,7 +78,7 @@ const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
             {{ formatearMonto(creditoDeFila(fila)) }}
           </td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-right whitespace-nowrap tabular-nums">
-            {{ formatearMonto(fila.saldo) }}
+            {{ formatearMonto(saldo(fila.saldo)) }}
           </td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-xs whitespace-nowrap no-underline">
             {{ textoDeConciliado(fila.conciliadoEn) }}
@@ -81,7 +90,7 @@ const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
         <tr :class="FILA_DE_SALDO">
           <td class="px-4 py-2.5 print:px-2 print:py-1" colspan="5">Saldo final</td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-right tabular-nums">
-            {{ formatearMonto(reporte.saldoFinal) }}
+            {{ formatearMonto(saldo(reporte.saldoFinal)) }}
           </td>
           <td></td>
         </tr>

@@ -12,6 +12,7 @@ import FiltrosDelEstadoDeCuenta from '../componentes/estado-de-cuenta/FiltrosDel
 import TablaDelEstadoDeCuenta from '../componentes/estado-de-cuenta/TablaDelEstadoDeCuenta.vue';
 import TotalesDelEstado from '../componentes/estado-de-cuenta/TotalesDelEstado.vue';
 import { usarReferenciasDeCuenta } from '../composables/cuentas-bancarias/referencias-de-cuenta';
+import { esTarjeta } from '../composables/cuentas-bancarias/tarjeta-de-credito';
 import { totalesDelEstado } from '../composables/estado-de-cuenta/totales-del-estado-de-cuenta';
 import { usarEstadoDeCuenta } from '../composables/estado-de-cuenta/usar-estado-de-cuenta';
 import { filtroDeLaConsulta } from '../composables/movimientos/filtros-de-movimientos';
@@ -70,7 +71,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       />
       <p v-if="cargando" class="text-sm text-tierra-500 print:hidden">Cargando…</p>
       <template v-else>
-        <TablaDelEstadoDeCuenta :reporte="reporte" />
+        <TablaDelEstadoDeCuenta :reporte="reporte" :tarjeta="esTarjeta(cuenta)" />
         <TotalesDelEstado :totales="totales" />
       </template>
     </template>

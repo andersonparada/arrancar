@@ -12,10 +12,12 @@ import FiltrosDelFlujo from '../componentes/flujo-de-efectivo/FiltrosDelFlujo.vu
 import LineasAparteDelFlujo from '../componentes/flujo-de-efectivo/LineasAparteDelFlujo.vue';
 import SeccionDeActividad from '../componentes/flujo-de-efectivo/SeccionDeActividad.vue';
 import { usarReferenciasDeCuenta } from '../composables/cuentas-bancarias/referencias-de-cuenta';
+import { hayTarjetasActivas } from '../composables/cuentas-bancarias/tarjeta-de-credito';
 import { filtroDeLaConsulta } from '../composables/flujo-de-efectivo/filtros-del-flujo';
 import { usarReporteDelFlujo } from '../composables/flujo-de-efectivo/usar-reporte-del-flujo';
 import { apiFlujoDeEfectivo } from '../servicios/flujo-de-efectivo.api';
 import { VENTANAS_BANCOS } from '../textos';
+import { TEXTOS_DE_TARJETA } from '../textos-de-tarjeta';
 
 const PERMISOS_DE_INTERCAMBIO = { exportar: 'bancos.flujo-de-efectivo.exportar' };
 const ventana = VENTANAS_BANCOS.flujoDeEfectivo;
@@ -27,6 +29,7 @@ const intercambio = usarIntercambio(apiFlujoDeEfectivo.intercambio, async () => 
 const cuentaElegida = computed(
   () => cuentasBancarias.value.find((cuenta) => cuenta.id === filtros.cuentaBancariaId)?.nombre ?? 'Todas las cuentas',
 );
+const conTarjetas = computed(() => hayTarjetasActivas(cuentasBancarias.value));
 const periodo = computed(() => `${formatearFecha(filtros.desde)} — ${formatearFecha(filtros.hasta)}`);
 
 const imprimir = (): void => window.print();
@@ -58,6 +61,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       <LineasAparteDelFlujo v-if="reporte.lineasAparte.length" :lineas="reporte.lineasAparte" />
       <ControlDeCuadre :control="reporte.control" />
       <p v-if="reporte.leyenda" class="text-sm text-tierra-600">{{ reporte.leyenda }}</p>
+      <p v-if="conTarjetas" class="text-sm text-tierra-600">{{ TEXTOS_DE_TARJETA.flujoSinTarjetas }}</p>
     </template>
   </div>
 </template>
