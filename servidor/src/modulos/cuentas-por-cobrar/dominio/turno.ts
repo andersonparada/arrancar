@@ -1,7 +1,7 @@
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import { TurnoInvalido } from './errores-de-turnos.js';
+import { TurnoInvalido, TurnoNoAbierto, TurnoNoEstaCerrado } from './errores-de-turnos.js';
 
 export type TurnoId = Identificador<'Turno'>;
 
@@ -41,9 +41,9 @@ function fondoEnCentavos(texto: string): number {
   return centavos;
 }
 
-/** Un turno de caja: de que alguien abre hasta que cierra con su arqueo (el cierre llega con VCJ-5). */
+/** Un turno de caja: de que alguien abre hasta que cierra con su arqueo, y se reabre si hace falta. */
 export class Turno extends Entidad<TurnoId> {
-  private constructor(private readonly propiedades: PropiedadesDeTurno) {
+  private constructor(private propiedades: PropiedadesDeTurno) {
     super(propiedades.id);
   }
 
@@ -59,6 +59,23 @@ export class Turno extends Entidad<TurnoId> {
 
   static reconstruir(propiedades: PropiedadesDeTurno): Turno {
     return new Turno(propiedades);
+  }
+
+  /** @throws TurnoNoAbierto si el turno ya se cerró: después del cierre no recibe nada. */
+  exigirAbierto(): void {
+    if (this.propiedades.estado !== 'abierto') throw new TurnoNoAbierto();
+  }
+
+  /** @throws TurnoNoAbierto si ya estaba cerrado. */
+  cerrar(): void {
+    this.exigirAbierto();
+    this.propiedades = { ...this.propiedades, estado: 'cerrado' };
+  }
+
+  /** @throws TurnoNoEstaCerrado si el turno sigue abierto. */
+  reabrir(): void {
+    if (this.propiedades.estado !== 'cerrado') throw new TurnoNoEstaCerrado();
+    this.propiedades = { ...this.propiedades, estado: 'abierto' };
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarlo. */

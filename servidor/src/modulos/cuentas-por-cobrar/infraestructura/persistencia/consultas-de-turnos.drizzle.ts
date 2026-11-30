@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { FiltroDeTurnos, TurnoDto } from '../../aplicacion/dto/turno.dto.js';
 import type { ConsultasDeTurnos } from '../../aplicacion/puertos/puertos-de-turnos.js';
+import type { FotoDeCierre } from '../../dominio/foto-de-cierre.js';
 import { cajas } from './cajas.tablas.js';
 import { turnos } from './turnos.tablas.js';
 
@@ -45,6 +46,15 @@ export class ConsultasDeTurnosDrizzle implements ConsultasDeTurnos {
     const [fila] = await this.filas(eq(turnos.id, turnoId), 1);
     if (!fila) throw new RecursoNoEncontrado('El turno');
     return aDto(fila);
+  }
+
+  async fotoDeCierre(turnoId: string): Promise<FotoDeCierre | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ foto: turnos.fotoDeCierre })
+      .from(turnos)
+      .where(eq(turnos.id, turnoId));
+    if (!fila) throw new RecursoNoEncontrado('El turno');
+    return (fila.foto as FotoDeCierre | null) ?? null;
   }
 
   filas(condicion: SQL | undefined, limite: number) {

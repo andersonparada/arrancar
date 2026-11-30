@@ -6534,3 +6534,25 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   síncrono por dentro) y se devuelve al acertar, así una ráfaga no se salta el límite. El bloqueo de 30 días de VU-P8 cuenta también,
   según la auditoría, inactivar al usuario, sacarlo de la empresa, quitarle el rol o el permiso y quitar el permiso a un rol (sin saber
   a quién: bloquea, por seguridad), aunque ya no esté activo ni tenga el permiso, también en la caja directa. Sin migraciones.
+- **2026-11-30 — VCJ-5 (Ventas y cobros, servidor): movimientos de caja, arqueos, cierre y reabrir.** Movimientos
+  (`/api/cuentas-por-cobrar/movimientos`): ingreso, gasto, compra de inventario, retiro, depósito y traslado; una sola ruta que pide la
+  sesión y el módulo y el caso de uso exige el permiso de su tipo (`ingresar`, `gastar`, `comprar`, `retirar`, `depositar`,
+  `trasladar`). El retiro exige la autorización de otra persona desde el primer centavo y el gasto o la compra sobre
+  `movimientos.tope_de_gasto` (por omisión Q0), con la foto del comprobante; el hash de la autorización es
+  `sha256(accion|cajaId|turnoId|medioId|montoEnCentavos)`. Doble toque con `claveDeIdempotencia`. Depósitos y traslados salen de la
+  caja desde que se registran y quedan «en tránsito»: los confirma otra persona (`movimientos.confirmar`; en un negocio de una sola
+  persona, quien los registró), el traslado lo acepta quien indica su turno abierto en otra caja (nace un ingreso ligado con el concepto
+  de sistema «Efectivo en tránsito») y al rechazarlos el dinero vuelve como ingreso al turno abierto de la caja de origen. Anular
+  (`movimientos.anular`, con motivo y auditoría) solo vale para lo que no es de tránsito ni compra. Arqueos
+  (`/turnos/:id/arqueos`, `/arqueos`): conteo por denominación y cheques uno por uno; el servidor recalcula contado, esperado
+  (`esperadoDelTurno`, §5.2: pagos de venta efectivo y cheque aparte, ingresos, abonos, gastos, retiros, depósitos, traslados y
+  devoluciones) y diferencias; fuera de la tolerancia exige motivo. Con el arqueo ciego (`arqueo_ciego`) la API no devuelve esperado
+  ni diferencias a quien no tiene `arqueos.ver-esperado` (tampoco en el resumen del turno). Anular un arqueo exige la autorización de otra
+  persona (`anular_arqueo`, hash `sha256(anular_arqueo|cajaId|arqueoId)`). Cerrar (`/turnos/:id/cerrar`) toma el bloqueo para
+  actualizar el turno, exige el arqueo de cierre vigente y que lo esperado no haya cambiado desde el arqueo (si cambió,
+  `arqueo_desactualizado`), y deja la foto de los totales en `turnos.foto_de_cierre` y en la auditoría. Reabrir (`turnos.reabrir`, con
+  motivo) solo el último turno de la caja; anula su arqueo de cierre en la misma transacción. La compra de inventario desde la caja solo se
+  ofrece con `controla_existencias`, pero la orden `inventarios.registrar_compra_sin_factura` la atiende VCJ-3 (aún sin unir):
+  mientras, `ComprasDeInventarioPendiente` responde `compra_sin_factura_no_disponible` sin registrar nada. Sin migraciones ni eventos
+  (`turno_cerrado`, `movimiento_de_caja_registrado`… quedan para Contabilidad, VCJ-12). Pruebas: dominio, casos de uso, API (tres archivos)
+  y la consulta de partidas contra PostgreSQL.
