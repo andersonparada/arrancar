@@ -265,18 +265,18 @@ empresa. Dos casos, con el mismo mecanismo:
 - **Orden en el Diario** [validación 2026-11-19, V-1]: las aperturas por módulo del caso a se arman al cerrar la carga y
   pueden recibir un número mayor que automáticas de la misma fecha. En el Diario y en el Libro de Inventarios se ordena por
   `fecha`, luego **tipo `apertura` primero**, luego número. Con el número de Diario de P-3 b la apertura recibiría además
-  los primeros números del ejercicio **[pendiente P-3]**.
+  los primeros números del ejercicio **[P-3 = b, respondida 2026-11-29]**.
 - **Puente distinta de cero e impresión** [validación 2026-11-19, matiz de CT-P6]: la carga se sigue cerrando con motivo,
   como decidió el usuario; pero mientras la puente de apertura tenga saldo **no se imprimen en definitivo** el Libro de
   Inventarios ni el de Estados Financieros (error `puente_de_apertura_sin_cuadrar`; la copia sí, con la leyenda de la
-  diferencia), porque un balance firmado así no es «veraz» (arts. 374 y 379) **[pendiente P-4]**.
+  diferencia), porque un balance firmado así no es «veraz» (arts. 374 y 379) **[P-4 = sí, respondida 2026-11-29]**.
 - **Saldos iniciales corregidos después de cerrar la carga** [validación 2026-11-19, V-4; corrige §7 y el dictamen
   anterior]: el pago `correccion_de_error` de Cuentas por pagar (saldo inicial cancelado «contra la apertura») va a la
   transitoria **`apertura_por_regularizar`** (de balance), no a patrimonio: la contrapartida depende de la causa (error del
   mismo año, de años anteriores o condonación, que es ingreso gravado) y solo el contador la conoce. El cierre mensual la
   muestra con saldo (`pide_motivo`) y el período 13 no se cierra con saldo salvo con motivo; el contador la reclasifica con
   una partida `correccion` o `ajuste`. Es un rol propio, no `saldos_por_regularizar` (otra causa y otra cuadratura); la
-  empresa puede enlazar los dos a la misma cuenta si quiere **[pendiente P-2, confirmación]**.
+  empresa puede enlazar los dos a la misma cuenta si quiere **[P-2 = a, respondida 2026-11-29]**.
 - **Eventos anteriores al inicio** que lleguen después (una factura de antes registrada tarde): con su fecha < inicio se
   contabilizan con fecha contable = inicio (regla A); el auxiliar de la apertura no los tenía, así que mayor y auxiliar
   siguen iguales.
@@ -350,7 +350,7 @@ empresa. Dos casos, con el mismo mecanismo:
 | Apertura por regularizar [V-4] | Saldo de `apertura_por_regularizar` distinto de cero | `pide_motivo` |
 | Reversas en un ejercicio cerrado [V-5] | Reversas del mes con líneas a `ajustes_de_ejercicios_anteriores` o a `iva_por_rectificar` | `pide_motivo` |
 | Registros tardíos del ejercicio anterior [CT-P4] | §3.5 | aviso |
-| Meses abiertos atrasados [art. 94 num. 4] | Hay meses abiertos que terminaron hace más de 2 meses calendario | aviso **[pendiente P-5]** |
+| Meses abiertos atrasados [art. 94 num. 4] | Hay meses abiertos que terminaron hace más de 2 meses calendario | aviso **[P-5 = sí, solo aviso, respondida 2026-11-29]** |
 
 **Antes de revisar se reprocesa** [validación 2026-11-19, matiz de CT-P16]: «Revisar» corre primero `ReprocesarHechos` de
 la empresa (todo evento contable del registro sin hecho, de cualquier fecha hasta el fin del mes, más los `con_error`), así
@@ -415,7 +415,7 @@ para los que llevan llave, lista los registros del otro módulo con un nombre (p
 - Marco contable `niif_pymes` / `base_fiscal` (CT-P9), **uno solo por empresa y ejercicio** [validación 2026-11-19, matiz
   de CT-P9; art. 375]: ya no es una variable de configuración sin vigencia, sino la tabla `contabilidad.marcos` (§5.11b),
   con el ejercicio desde el que rige. Solo se cambia para un ejercicio **sin partidas contabilizadas** (en la práctica, el
-  siguiente); nunca dos contabilidades en paralelo **[pendiente P-6]**. Sin fila, rige la variable de instalación
+  siguiente); nunca dos contabilidades en paralelo **[P-6 = sí, respondida 2026-11-29]**. Sin fila, rige la variable de instalación
   `contabilidad.marco_por_omision` (`niif_pymes`). Los estados dicen el marco: «Preparados sobre base fiscal» o «NIIF para
   las Pymes (IASB), <edición>»; la edición se guarda en la fila (la tercera, de 2025, rige desde los ejercicios de 2027).
 - Diferido (fase 2, CT-14): pantalla del período 13 (o trimestral) con las diferencias temporarias: las de activos fijos
@@ -716,8 +716,8 @@ definitivo y no dejaba marcar definitivos los meses al cerrar el ejercicio sin i
 | `origen_modulo`, `origen_documento_id` | text, uuid | sí | Para buscar «la partida del documento X»; juntos o ninguno; sin llave |
 | `reversa_de_id` | uuid | sí | FK compuesta a `partidas`; único parcial (una reversa por partida) |
 | `respaldo_archivo_id` | uuid | sí | FK `core.archivos` (`recurso_dueno = 'contabilidad.partidas'`); único parcial |
-| `referencia_de_respaldo` | text | sí | 1–150 (p. ej. «Contrato de arrendamiento del 3/1/2026»); el documento fehaciente cuando no se adjunta (C. Com. art. 381). **[pendiente P-1]**: con P-1 b, al contabilizar una manual de tipo `diario` se exige `respaldo_archivo_id` o `referencia_de_respaldo` (error `partida_sin_respaldo`, en el dominio y en `partida_al_contabilizar`); en `ajuste`, `reclasificacion`, `cierre`, `correccion` y `apertura` sigue opcional. La columna va en CT-3 con cualquier respuesta |
-| `numero_de_diario` | integer | sí | **[pendiente P-3]** (solo con P-3 b; migración de CT-7): correlativo del Diario por ejercicio que se da **al cerrar el mes**, en orden de `fecha`, aperturas primero y `numero`; único parcial `(empresa_id, ejercicio, numero_de_diario)`. Las del período 13 lo reciben al cerrar el 13. El número interno `numero` no cambia |
+| `referencia_de_respaldo` | text | sí | 1–150 (p. ej. «Contrato de arrendamiento del 3/1/2026»); el documento fehaciente cuando no se adjunta (C. Com. art. 381). **[P-1 = b, respondida 2026-11-29]**: con P-1 b, al contabilizar una manual de tipo `diario` se exige `respaldo_archivo_id` o `referencia_de_respaldo` (error `partida_sin_respaldo`, en el dominio y en `partida_al_contabilizar`); en `ajuste`, `reclasificacion`, `cierre`, `correccion` y `apertura` sigue opcional. La columna va en CT-3 con cualquier respuesta |
+| `numero_de_diario` | integer | sí | **[P-3 = b, respondida 2026-11-29]** (solo con P-3 b; migración de CT-7): correlativo del Diario por ejercicio que se da **al cerrar el mes**, en orden de `fecha`, aperturas primero y `numero`; único parcial `(empresa_id, ejercicio, numero_de_diario)`. Las del período 13 lo reciben al cerrar el 13. El número interno `numero` no cambia |
 | `enviada_por`, `aprobada_por`, `aprobada_en` | uuid, uuid, timestamptz | sí | `aprobada_por <> enviada_por` salvo permiso `aprobar-propias` (dominio) |
 | `anulada_en`, `anulada_por`, `motivo_de_anulacion` | | sí | `(estado = 'anulada') = (los tres no nulos)`; motivo 1–500 |
 
@@ -892,13 +892,13 @@ definitivo marca los períodos `definitivo` (`definitivo_por = 'impresion'`). Un
 
 Reglas al imprimir en definitivo:
 
-- Si la habilitación tiene rango y la impresión pasa de `folio_habilitado_hasta`, **[pendiente P-7]** (recomendado:
+- Si la habilitación tiene rango y la impresión pasa de `folio_habilitado_hasta`, **[P-7 = a, respondida 2026-11-29]** (recomendado:
   error `folios_habilitados_insuficientes`, «registre la nueva habilitación»); aviso cuando queden menos de 20 folios.
 - Inventarios y Estados Financieros con la puente de apertura distinta de cero: error `puente_de_apertura_sin_cuadrar`
-  (§3.6) **[pendiente P-4]**.
+  (§3.6) **[P-4 = sí, respondida 2026-11-29]**.
 - Aviso de **libros atrasados** (C. Trib. art. 94 num. 4: Q5,000 si las operaciones no se asientan en libros habilitados
   dentro de los 2 meses calendario siguientes): en «Impresión de libros» y en el inicio del módulo, cuando el último mes
-  impreso en definitivo del Diario tenga más de 2 meses de atraso. Solo aviso **[pendiente P-5]**.
+  impreso en definitivo del Diario tenga más de 2 meses de atraso. Solo aviso **[P-5 = sí, solo aviso, respondida 2026-11-29]**.
 - Los PDF de impresiones, anexos y constancias, y los respaldos de las partidas, no se borran (arts. 376 y 382; el texto
   oficial del 382 está **[pendiente del contador]**).
 
@@ -907,7 +907,7 @@ Reglas al imprimir en definitivo:
 | Disparador | Tabla | Qué impide |
 |---|---|---|
 | `lineas_solo_en_borrador` | `lineas_de_partida` (insert, update, delete) | Tocar líneas si la partida no está en `borrador` |
-| `partida_al_contabilizar` | `partidas` (update de estado a `contabilizada`) | Σ debe ≠ Σ haber, menos de 2 líneas, `total` distinto, cuenta que no es de detalle o inactiva, período no `abierto`; con P-1 b, una manual `diario` sin respaldo ni referencia **[pendiente P-1]** |
+| `partida_al_contabilizar` | `partidas` (update de estado a `contabilizada`) | Σ debe ≠ Σ haber, menos de 2 líneas, `total` distinto, cuenta que no es de detalle o inactiva, período no `abierto`; con P-1 b, una manual `diario` sin respaldo ni referencia **[P-1 = b, respondida 2026-11-29]** |
 | `partida_inmutable` | `partidas` (update) | Cambiar fecha, glosa, tipo, origen o número de una contabilizada; solo se permite `contabilizada → anulada` (período abierto) y poner `reversada_por` |
 | `partida_solo_se_borra_en_borrador` | `partidas` (delete) | Borrar lo que no sea `borrador` o `por_aprobar` |
 | `periodo_al_cambiar` | `periodos` (update) | `definitivo → *`; cerrar con un mes anterior abierto |
@@ -923,7 +923,7 @@ después), sin disparador diferido.
 `descripcion`, `base_contable`, `base_fiscal`, `tasa numeric(5,2)`, `tipo in ('activo','pasivo')`, `reconocida boolean`,
 `partida_id`. Se diseña en detalle con CT-14.
 
-### 5.11b `contabilidad.marcos` (CT-9; validación 2026-11-19, matiz de CT-P9) **[pendiente P-6]**
+### 5.11b `contabilidad.marcos` (CT-9; validación 2026-11-19, matiz de CT-P9) **[P-6 = sí, respondida 2026-11-29]**
 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
@@ -991,7 +991,7 @@ Cada fila es una estrategia. «R(x)» = la cuenta del rol x con su llave.
 | Nota de crédito del proveedor | Proveedores (o documentos por asignar) | Lo inverso de la factura por línea; IVA siempre a R(iva_credito_fiscal) en el período de la nota. **Si el ejercicio de la factura afectada está cerrado** (`documentoAfectado.fechaDeEfecto` en un ejercicio con el 13 `cerrado` o `definitivo`, o anterior al inicio contable), **sin importar el régimen**: las líneas de gasto a R(otros_ingresos) y las de activo fijo a R(puente_compras_de_activos) (rebaja el costo del activo, secc. 17.10, no es ingreso) [validación 2026-11-19, E-2: corrige la regla anterior, que dependía del régimen sobre las utilidades] | `fechaDeEfecto` |
 | `documento_anulado` / `documento_eliminado` | Cancelar o reversar (§3.4, con los destinos de V-5 si el período está cerrado) | | `fecha` |
 | `cuentas-por-pagar.documento_autorizado`, `_desautorizado`, `_anulado` | Sin partida (`sin_partida`) | | |
-| `pago_registrado` | R(proveedores) por `montoCentavos` (con tercero); **no** usa `retencionDescontadaCentavos` | Según `efecto`: R(cuenta_bancaria), R(pagos_por_aplicar), R(efectivo_para_pagos), R(puente_de_apertura) o, en `correccion_de_error`, R(apertura_por_regularizar), la transitoria que el contador regulariza (§3.6) [validación 2026-11-19, V-4: ya no R(ajustes_de_ejercicios_anteriores)] **[pendiente P-2, confirmación]** | `fecha` (del cheque, aunque esté posfechado) |
+| `pago_registrado` | R(proveedores) por `montoCentavos` (con tercero); **no** usa `retencionDescontadaCentavos` | Según `efecto`: R(cuenta_bancaria), R(pagos_por_aplicar), R(efectivo_para_pagos), R(puente_de_apertura) o, en `correccion_de_error`, R(apertura_por_regularizar), la transitoria que el contador regulariza (§3.6) [validación 2026-11-19, V-4: ya no R(ajustes_de_ejercicios_anteriores)] **[P-2 = a, respondida 2026-11-29]** | `fecha` (del cheque, aunque esté posfechado) |
 | `pago_reaplicado` | Sin partida si `antes` y `despues` caen en la misma cuenta de Proveedores; si no, reclasificación | | `fecha` |
 | `pago_anulado` | `sin_inverso`: cancelar; lo demás: reversa | | `fecha` |
 | `ajuste_registrado` / `_anulado` | `perdida`: R(perdidas_no_deducibles) / R(proveedores); `transitoria`: R(saldos_por_regularizar) / R(proveedores); `ingreso`: R(proveedores) / R(otros_ingresos) (según el signo del saldo); anulado: reversa | | `fecha` |
@@ -1176,7 +1176,7 @@ espacios de firma (art. 374) y el rótulo del marco del ejercicio: «Preparados 
 | R-6 | Llaves de enlaces sin llave foránea | Una cuenta bancaria eliminada deja un enlace huérfano | Los módulos inactivan en vez de eliminar; la pantalla muestra «(ya no existe)» con `llave_nombre`; el reproceso de un hecho con llave huérfana usa el enlace sin llave |
 | R-7 | Tercero de otra cuenta | La llave a `terceros.terceros` no mira la cuenta | El dominio valida el tercero con RLS de terceros (por cuenta) al crear la línea manual; las automáticas lo traen del evento de la misma cuenta |
 | R-8 | Contrato que cambia | Eventos viejos en el registro con otra forma | `version` en cada evento; cada regla declara las versiones que lee; prueba que procesa la v1 y la v2 |
-| R-9 | Orden cronológico (art. 373) | El número es por llegada, no por fecha (lo tardío entra con fecha del primer día abierto) | El Diario se ordena por fecha, aperturas primero y número; la fecha contable nunca cae en un período cerrado, así que lo impreso no cambia. No es ilegal, pero las firmas de auditoría lo observan (E-4): el número de Diario en orden de fecha al cerrar el mes lo resuelve **[pendiente P-3]** |
+| R-9 | Orden cronológico (art. 373) | El número es por llegada, no por fecha (lo tardío entra con fecha del primer día abierto) | El Diario se ordena por fecha, aperturas primero y número; la fecha contable nunca cae en un período cerrado, así que lo impreso no cambia. No es ilegal, pero las firmas de auditoría lo observan (E-4): el número de Diario en orden de fecha al cerrar el mes lo resuelve **[P-3 = b, respondida 2026-11-29]** |
 | R-10 | Multimoneda | Hoy todo en GTQ | Columnas de moneda en las líneas desde ya; se llenan con MM-E |
 | R-11 | Localidad y departamento | El libro no los tiene por línea | Solo las partidas de Activos fijos (depreciación) y las manuales los llevan en v1; pedirlos en el libro es otra decisión (anotada, §18) |
 
@@ -1312,3 +1312,15 @@ Ninguna bloquea el primer paso (CT-0a) ni CT-1 a CT-2; §15 dice qué parte de q
 | P-5 | ¿Aviso cuando el último mes impreso en definitivo tenga más de 2 meses de atraso, y en el cierre si hay meses abiertos tan atrasados? (C. Trib. art. 94 num. 4: Q5,000) | Sí, solo aviso / Sí, bloqueando / No | **Sí, solo aviso**: es responsabilidad de la empresa | CT-7, CT-10 |
 | P-6 | ¿El marco contable (NIIF Pymes o base fiscal) solo cambia para un ejercicio sin partidas, con vigencia por ejercicio? (art. 375: una sola contabilidad) | Sí / No | **Sí** | CT-9 |
 | P-7 | (del arquitecto) Si una impresión en definitivo necesita más folios de los que quedan en la habilitación registrada | a) Se rechaza hasta registrar la nueva habilitación; b) solo aviso | **a**: imprimir fuera del rango es imprimir en hojas no habilitadas (C. Trib. art. 85 num. 4 y art. 94 num. 5); si la empresa no registró el rango, no se revisa | CT-10 |
+
+## Respuestas del usuario a P-1 a P-7 (2026-11-29)
+
+| # | Respuesta | Efecto en el diseño |
+|---|---|---|
+| P-1 | **b** | Una partida manual de tipo `diario` exige `respaldo_archivo_id` o `referencia_de_respaldo` (`partida_sin_respaldo`); en las demás sigue opcional (§5.5) |
+| P-2 | **a** | El pago `correccion_de_error` va contra la transitoria `apertura_por_regularizar` (como ya se programó en CT-4) |
+| P-3 | **b** | Además del número al contabilizar, `partidas.numero_de_diario`: correlativo por ejercicio que se da **al cerrar el mes**, en orden de `fecha`, aperturas primero y luego `numero`; el 13 lo recibe al cerrarse. Va en CT-7 (migración `0008_ct7_cierre_mensual`); CT-8 decide cómo lo muestra el Diario |
+| P-4 | **sí** | Con la puente de apertura distinta de cero no se imprimen en definitivo los libros de Inventarios y de Estados Financieros (CT-10) |
+| P-5 | **sí, solo aviso** | Aviso en el cierre por meses abiertos atrasados (CT-7) y, en CT-10, por el último mes impreso en definitivo del Diario (necesita `impresiones`, que no existe todavía) |
+| P-6 | **sí** | El marco solo cambia en un ejercicio sin partidas, con vigencia por ejercicio (CT-9) |
+| P-7 | **a** | Se rechaza la impresión que pase del rango habilitado (`folios_habilitados_insuficientes`; CT-10) |
