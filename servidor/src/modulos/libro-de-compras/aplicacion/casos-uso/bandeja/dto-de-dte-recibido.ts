@@ -7,7 +7,7 @@ import type { DteRecibido } from '../../../dominio/dte-recibido.js';
 import type { BorradorDeDteDto, DteRecibidoDto, PropuestaDeDteDto } from '../../dto/dte-recibido.dto.js';
 
 type Identidad = Pick<DteRecibidoDto, 'id' | 'autorizacionFel' | 'tipoDte' | 'serie' | 'numero' | 'fechaEmision'>;
-type Emisor = Pick<DteRecibidoDto, 'nitEmisor' | 'nombreEmisor' | 'nitReceptor'>;
+type Emisor = Pick<DteRecibidoDto, 'nitEmisor' | 'nombreEmisor' | 'nitReceptor' | 'moneda'>;
 type Montos = Pick<DteRecibidoDto, 'total' | 'iva' | 'idp' | 'otrosImpuestos' | 'otrosImpuestosDetalle'>;
 type DeLaSat = Pick<DteRecibidoDto, 'estadoSat' | 'anuladoEnLaSatEl' | 'loteId'>;
 type Situacion = Pick<
@@ -21,8 +21,8 @@ function identidad(dte: DteRecibido): Identidad {
 }
 
 function emisor(dte: DteRecibido): Emisor {
-  const { nitEmisor, nombreEmisor, nitReceptor } = dte.instantanea();
-  return { nitEmisor, nombreEmisor, nitReceptor };
+  const { nitEmisor, nombreEmisor, nitReceptor, moneda } = dte.instantanea();
+  return { nitEmisor, nombreEmisor, nitReceptor, moneda };
 }
 
 function montos(dte: DteRecibido): Montos {

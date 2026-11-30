@@ -1,4 +1,5 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { MONEDA_BASE } from '../../../core/monedas/dominio/moneda.js';
 import type {
   CampoComparado,
   DiferenciaDeConciliacion,
@@ -8,6 +9,7 @@ import type {
 
 const CAMPOS_DE_TEXTO = ['autorizacionFel', 'tipoDte', 'nitEmisor', 'serie', 'numero', 'fechaEmision'] as const;
 const CAMPOS_DE_MONTO = ['total', 'iva', 'idp', 'otrosImpuestos'] as const;
+type CampoDeMonto = (typeof CAMPOS_DE_MONTO)[number];
 
 function textoIgual(arrancar: string | null, sat: string): boolean {
   return arrancar !== null && arrancar.toLowerCase() === sat.toLowerCase();
@@ -28,8 +30,23 @@ export function diferenciasDeConciliacion(
   const deTexto = CAMPOS_DE_TEXTO.filter((campo) => !textoIgual(documento[campo], fila[campo])).map((campo) =>
     diferencia(campo, documento[campo], fila[campo]),
   );
-  const deMonto = CAMPOS_DE_MONTO.filter((campo) => aCentavos(documento[campo]) !== aCentavos(fila[campo])).map(
-    (campo) => diferencia(campo, documento[campo], fila[campo]),
-  );
-  return [...deTexto, ...deMonto];
+  return [...deTexto, ...diferenciasDeMonto(documento, fila)];
+}
+
+/**
+ * Los montos: en quetzales se comparan los cuatro; en otra moneda solo el total, en la moneda del documento (el IVA, el
+ * IDP y los otros impuestos del documento están en quetzales y los del DTE en la moneda original). Si las monedas no
+ * coinciden, el total se informa con su moneda.
+ */
+function diferenciasDeMonto(documento: DocumentoConciliable, fila: FilaConciliable): DiferenciaDeConciliacion[] {
+  if (documento.moneda !== fila.moneda) {
+    return [diferencia('total', `${documento.totalEnMoneda} ${documento.moneda}`, `${fila.total} ${fila.moneda}`)];
+  }
+  const enQuetzales = documento.moneda === MONEDA_BASE;
+  const campos = enQuetzales ? CAMPOS_DE_MONTO : (['total'] as const);
+  const valorDelDocumento = (campo: CampoDeMonto): string =>
+    campo === 'total' ? documento.totalEnMoneda : documento[campo];
+  return campos
+    .filter((campo) => aCentavos(valorDelDocumento(campo)) !== aCentavos(fila[campo]))
+    .map((campo) => diferencia(campo, valorDelDocumento(campo), fila[campo]));
 }

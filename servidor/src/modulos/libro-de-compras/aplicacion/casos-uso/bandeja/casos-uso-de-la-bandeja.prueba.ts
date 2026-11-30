@@ -27,6 +27,7 @@ const DATOS: DatosDelDte = {
   nitEmisor: '1234567',
   nombreEmisor: 'Proveedor',
   nitReceptor: '7654321',
+  moneda: 'GTQ',
   total: '112.00',
   iva: '12.00',
   idp: '0',

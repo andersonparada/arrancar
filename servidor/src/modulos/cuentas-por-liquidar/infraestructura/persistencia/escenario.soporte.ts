@@ -201,6 +201,7 @@ export async function crearDocumentoDeLibro(escenario: Escenario): Promise<strin
         periodo: '2026-03-01',
         destino: 'cuentas-por-liquidar',
         regimenIvaDeLaEmpresa: 'general',
+        totalEnMoneda: '112',
         total: '112',
         base: '100',
         iva: '12',

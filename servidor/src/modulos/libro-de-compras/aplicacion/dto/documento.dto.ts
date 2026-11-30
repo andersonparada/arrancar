@@ -20,6 +20,8 @@ export interface LineaDeDocumentoDto {
     idpPorGalon: string;
     porcentajeDeEtanol: string;
   } | null;
+  /** El total de la línea en la moneda de la factura (en quetzales, igual a `total`). */
+  totalEnMoneda: string;
   total: string;
   exento: string;
   otrosImpuestos: string;
@@ -84,6 +86,14 @@ export interface DocumentoDto {
   claseDeCargo: ClaseDeCargo | null;
   destino: DestinoDeDocumento;
   observaciones: string | null;
+  /** Moneda de la factura; `totales` y las retenciones están siempre en quetzales (al tipo de la emisión). */
+  moneda: string;
+  /** Quetzales por una unidad de la moneda (`"1"` en quetzales). */
+  tipoDeCambio: string;
+  /** El día del tipo usado; `null` en quetzales. */
+  fechaDelTipoDeCambio: string | null;
+  /** El total de la factura en su moneda. */
+  totalEnMoneda: string;
   totales: TotalesDeDocumentoDto;
   /** Derivado: el total menos lo retenido. */
   netoAPagar: string;

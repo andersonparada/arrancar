@@ -1,3 +1,4 @@
+import { TipoDeCambio } from '../../core/compartido/dominio/tipo-de-cambio.js';
 import type { DocumentoParaDestino } from '../../core/contratos/libro-de-compras.contratos.js';
 import type { LineaCalculada } from './calculo-de-linea.js';
 import type { RegimenDeIva } from './datos-fiscales-de-empresa.js';
@@ -26,6 +27,8 @@ export interface LineaDeDocumento extends LineaCalculada {
   esActivoFijo: boolean;
   esInventario: boolean;
   combustible: CombustibleDeLineaGuardada | null;
+  /** El total de la línea en la moneda de la factura (en quetzales, igual a `total`). */
+  totalEnMoneda: number;
 }
 
 /** Una retención fijada al registrar. Centavos enteros; el porcentaje, en centésimas. */
@@ -70,6 +73,14 @@ export interface DocumentoDeCompra {
   /** Solo en la nota de débito: qué cobra. Los intereses no cuentan como compra en los análisis. */
   claseDeCargo: ClaseDeCargo | null;
   destino: DestinoDeDocumento;
+  /** Moneda de la factura; los montos fiscales de `totales` y las retenciones siguen en quetzales al tipo de la emisión. */
+  moneda: string;
+  /** Quetzales por una unidad de `moneda` (texto decimal); `"1"` en quetzales. */
+  tipoDeCambio: string;
+  /** El día del tipo usado; `null` en quetzales. */
+  fechaDelTipoDeCambio: string | null;
+  /** El total de la factura en su moneda, en centavos (en quetzales, igual a `totales.total`). */
+  totalEnMoneda: number;
   totales: TotalesDelDocumento;
   observaciones: string | null;
   lineas: LineaDeDocumento[];
@@ -87,9 +98,29 @@ export function normalizarSerieONumero(texto: string): string {
   return texto.replace(/\s+/g, '').toUpperCase();
 }
 
+/** Lo retenido en la moneda de la factura: el equivalente en quetzales al tipo del documento, sin pasar del total. */
+function retencionesEnMoneda(documento: DocumentoDeCompra, retencionesEnQuetzales: number): number {
+  if (documento.moneda === 'GTQ') return retencionesEnQuetzales;
+  const convertido = TipoDeCambio.crear(documento.tipoDeCambio).aMoneda(retencionesEnQuetzales);
+  return Math.min(convertido, documento.totalEnMoneda);
+}
+
+/** La moneda del documento tal como la ve el destino: moneda, tipo y totales en ella. */
+function datosDeMoneda(documento: DocumentoDeCompra, retencionesEnQuetzales: number) {
+  return {
+    moneda: documento.moneda,
+    tipoDeCambio: documento.tipoDeCambio,
+    fechaDelTipoDeCambio: documento.fechaDelTipoDeCambio,
+    totalEnMonedaCentavos: documento.totalEnMoneda,
+    retencionesEnMonedaCentavos: retencionesEnMoneda(documento, retencionesEnQuetzales),
+  };
+}
+
 /** Lo que recibe el destino en `<destino>.recibir_documento` y lo que lleva el evento de documento registrado. */
 export function paraElDestino(documento: DocumentoDeCompra): DocumentoParaDestino {
+  const retenciones = documento.retenciones.reduce((suma, retencion) => suma + retencion.monto, 0);
   return {
+    ...datosDeMoneda(documento, retenciones),
     documentoId: documento.id,
     tipo: documento.tipo,
     proveedorId: documento.proveedorId,
@@ -104,7 +135,7 @@ export function paraElDestino(documento: DocumentoDeCompra): DocumentoParaDestin
       : null,
     fechaEmision: documento.fechaEmision,
     totalCentavos: documento.totales.total,
-    retencionesCentavos: documento.retenciones.reduce((suma, retencion) => suma + retencion.monto, 0),
+    retencionesCentavos: retenciones,
     tieneActivoFijo: documento.lineas.some((linea) => linea.esActivoFijo),
   };
 }

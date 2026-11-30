@@ -93,6 +93,14 @@ export const esquemaDocumento = z.object({
   otraCausaSinCredito: z.boolean().default(false),
   /** Solo en la nota de débito; no se guarda. */
   claseDeCargo: opcionOpcional(CLASES_DE_CARGO),
+  /** Código de la moneda de la factura (`USD`); ausente: quetzales. Los montos de las líneas van en esa moneda. */
+  moneda: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{3}$/, 'La moneda es un código de tres letras.')
+    .nullish(),
+  /** Confirma que se use el tipo de un día anterior porque falta el publicado para la fecha de emisión. */
+  confirmarTipoAnterior: z.boolean().default(false),
   ivaDeLaFel: decimalOpcional(2),
   observaciones: textoOpcional(500),
   lineas: z.array(esquemaLinea).min(1).max(MAXIMO_DE_LINEAS),

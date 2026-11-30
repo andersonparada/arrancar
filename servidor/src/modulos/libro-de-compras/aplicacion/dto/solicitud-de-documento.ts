@@ -92,6 +92,13 @@ export interface SolicitudDeDocumento {
   otraCausaSinCredito?: boolean;
   /** Solo en la nota de débito: por qué cobra. No se guarda; sirve para avisar (intereses). */
   claseDeCargo?: ClaseDeCargo | null;
+  /**
+   * Moneda de la factura; ausente o `null`: quetzales. Con otra, los montos de las líneas van en esa moneda y el
+   * servidor los convierte al tipo de la fecha de emisión (requiere el módulo Multimoneda).
+   */
+  moneda?: string | null;
+  /** El usuario confirma que se use el tipo de un día anterior porque falta el publicado para la fecha de emisión. */
+  confirmarTipoAnterior?: boolean;
   /** IVA que dice la FEL, para corregir el calculado (hasta `max(5, líneas)` centavos de diferencia). */
   ivaDeLaFel: string | null;
   observaciones: string | null;

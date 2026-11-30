@@ -33,6 +33,7 @@ function filaDeLinea(documento: DocumentoDeCompra, linea: LineaDeDocumento): Fil
     esActivoFijo: linea.esActivoFijo,
     esInventario: linea.esInventario,
     ...columnasDeCombustible(linea.combustible),
+    totalEnMoneda: deCentavos(linea.totalEnMoneda),
     total: deCentavos(linea.total),
     exento: deCentavos(linea.exento),
     otrosImpuestos: deCentavos(linea.otrosImpuestos),
@@ -64,6 +65,7 @@ function filaDeEncabezado(documento: DocumentoDeCompra): FilaDeDocumento {
   return {
     ...encabezado,
     facturaAnteriorId: facturaAnterior?.id ?? null,
+    totalEnMoneda: deCentavos(documento.totalEnMoneda),
     total: deCentavos(totales.total),
     base: deCentavos(totales.base),
     iva: deCentavos(totales.iva),

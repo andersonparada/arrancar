@@ -27,6 +27,7 @@ import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeDocumentosGuardadosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-guardados.drizzle.js';
 import { RepositorioDeDatosFiscalesDeEmpresaDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-fiscales-de-empresa.drizzle.js';
 import { RepositorioDeDatosFiscalesDeProveedorDrizzle } from '../infraestructura/persistencia/repositorios-de-datos-fiscales.drizzle.js';
+import { MonedasEnMediador, TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import {
   CompletadorDeDpiEnMediador,
   CompletadorDeNitEnMediador,
@@ -43,6 +44,9 @@ const vecinosDelDocumento = () => ({
   enteros: new ConsultasDeEnterosDrizzle(),
   retenciones: new RetencionesDeUnDocumentoDrizzle(),
   bandeja: new EnlaceDeLaBandeja(new RepositorioDeDteRecibidosDrizzle()),
+  // Las monedas disponibles (Multimoneda, por el mediador) y el tipo de cambio de cada fecha (núcleo).
+  monedas: new MonedasEnMediador(),
+  tiposDeCambio: new TiposDeCambioEnElNucleo(),
 });
 
 /** Lo que usan el registro y las bajas de documentos; también lo usa la bandeja de DTE para confirmar con el mismo registro. */

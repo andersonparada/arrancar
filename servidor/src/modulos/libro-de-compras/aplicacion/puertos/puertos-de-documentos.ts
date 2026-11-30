@@ -1,5 +1,6 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { TotalesEnMoneda } from '../../dominio/tope-de-notas.js';
 import type { DocumentoParaDestino } from '../../../core/contratos/libro-de-compras.contratos.js';
 import type { CausaDeAnulacion } from '../../dominio/baja-de-documento.js';
 import type { RegimenDeIva } from '../../dominio/datos-fiscales-de-empresa.js';
@@ -68,12 +69,16 @@ export interface FacturaParaNota {
   regimenIvaDeLaEmpresa: RegimenDeIva;
   fechaEmision: string;
   muestraEnReportesSat: boolean;
+  /** Moneda de la factura; ausente: quetzales (la factura del sistema anterior). */
+  moneda?: string;
   total: number;
   iva: number;
   totalDeNotasDeCredito: number;
   ivaDeNotasDeCredito: number;
   totalDeNotasDeDebito: number;
   ivaDeNotasDeDebito: number;
+  /** Los totales en la moneda de la factura (con los de sus notas vigentes); ausente: la del sistema anterior. */
+  enMoneda?: TotalesEnMoneda;
 }
 
 /** La clave con que se busca un documento ya registrado en la empresa. */

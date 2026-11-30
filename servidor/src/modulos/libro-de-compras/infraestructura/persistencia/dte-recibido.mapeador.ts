@@ -44,11 +44,11 @@ export const mapeadorDeDteRecibido = {
   aDatosDeLaSat(dte: DteRecibido): Partial<FilaNueva> {
     const { autorizacionFel, tipoDte, serie, numero, fechaEmision, nitEmisor, nombreEmisor, nitReceptor } =
       dte.instantanea();
-    const { total, iva, idp, otrosImpuestos, otrosImpuestosDetalle, filaOriginal } = dte.instantanea();
+    const { moneda, total, iva, idp, otrosImpuestos, otrosImpuestosDetalle, filaOriginal } = dte.instantanea();
     const { estadoSat, anuladoEnLaSatEl, loteId } = dte.instantanea();
     return {
       ...{ autorizacionFel, tipoDte, serie, numero, fechaEmision, nitEmisor, nombreEmisor, nitReceptor },
-      ...{ total, iva, idp, otrosImpuestos, otrosImpuestosDetalle, filaOriginal },
+      ...{ moneda, total, iva, idp, otrosImpuestos, otrosImpuestosDetalle, filaOriginal },
       ...{ estadoSat, anuladoEnLaSatEl, loteId },
     };
   },

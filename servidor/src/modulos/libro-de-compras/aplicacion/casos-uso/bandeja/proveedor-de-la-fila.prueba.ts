@@ -48,6 +48,7 @@ const agregar = async (cambios: Partial<DatosDelDte> = {}) => {
       nitEmisor: NIT,
       nombreEmisor: 'RONALD ABEL , PENSAMIENTO MONTES',
       nitReceptor: '7654321',
+      moneda: 'GTQ',
       total: '112.00',
       iva: '12.00',
       idp: '0',

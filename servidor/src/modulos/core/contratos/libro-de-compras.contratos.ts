@@ -56,9 +56,21 @@ export interface DocumentoParaDestino {
   referenciaDeDestino?: string | null;
   /** `AAAA-MM-DD`. */
   fechaEmision: string;
+  /** En quetzales, siempre (también en un documento en otra moneda). */
   totalCentavos: number;
+  /** En quetzales, siempre. */
   retencionesCentavos: number;
   tieneActivoFijo: boolean;
+  /** Moneda de la factura (MM-L2); ausente al leer: quetzales. */
+  moneda?: string;
+  /** Quetzales por una unidad de `moneda` (texto decimal, el de la emisión); ausente: `"1"`. */
+  tipoDeCambio?: string;
+  /** El día del tipo usado; `null` o ausente en quetzales. */
+  fechaDelTipoDeCambio?: string | null;
+  /** El total de la factura en su moneda; ausente: igual a `totalCentavos`. */
+  totalEnMonedaCentavos?: number;
+  /** Lo retenido en la moneda de la factura; ausente: igual a `retencionesCentavos`. */
+  retencionesEnMonedaCentavos?: number;
 }
 
 /** Qué pierde la empresa si un pago en efectivo no está bancarizado: el crédito fiscal del IVA y/o el costo del ISR. */
@@ -136,8 +148,9 @@ declare module './mediador.contratos.js' {
   }
   interface OrdenesEntreModulos {
     /**
-     * El régimen de IVA e ISR vigente de la empresa en una fecha, según el historial fiscal del libro (`null` si no hay
-     * régimen cargado). Lo usa Multimoneda para la sugerencia fiscal del diferencial cambiario.
+     * El régimen de IVA y de ISR de la empresa que rige en una fecha (historial fiscal del libro), para la sugerencia
+     * fiscal del diferencial cambiario de Multimoneda. `null` si la empresa no tiene datos fiscales guardados.
+     * `regimenIsr` es `null` cuando el ISR no aplica al régimen.
      */
     'libro-de-compras.regimen_en_la_fecha': {
       datos: { fecha: string };

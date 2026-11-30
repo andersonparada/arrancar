@@ -40,6 +40,15 @@ const accionesDeLaFila = (fila: FilaDeDocumento, notas: NotasDeUnaFactura) =>
     notasEnTotal: notas.enTotal,
   });
 
+/** Las fechas del documento y su moneda (el `total` de la lista está siempre en quetzales). */
+const fechasYMonedaDeLaFila = (fila: FilaDeDocumento) => ({
+  fechaEmision: fila.fechaEmision,
+  fechaRecepcion: fila.fechaRecepcion,
+  periodo: fila.periodo,
+  moneda: fila.moneda,
+  totalEnMoneda: fila.totalEnMoneda,
+});
+
 function filaDeLista(fila: FilaDeDocumento, notas: NotasDeUnaFactura, retenido: number): DocumentoListadoDto {
   const total = aCentavos(fila.total);
   return {
@@ -50,9 +59,7 @@ function filaDeLista(fila: FilaDeDocumento, notas: NotasDeUnaFactura, retenido: 
     nombreEmisor: fila.nombreEmisor,
     serie: fila.serie,
     numero: fila.numero,
-    fechaEmision: fila.fechaEmision,
-    fechaRecepcion: fila.fechaRecepcion,
-    periodo: fila.periodo,
+    ...fechasYMonedaDeLaFila(fila),
     destino: fila.destino,
     estado: fila.estado,
     muestraEnReportesSat: fila.muestraEnReportesSat,

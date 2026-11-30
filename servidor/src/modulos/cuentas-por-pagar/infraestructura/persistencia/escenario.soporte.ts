@@ -126,6 +126,7 @@ export async function crearDocumentoDeLibro(
         periodo: '2026-03-01',
         destino,
         regimenIvaDeLaEmpresa: 'general',
+        totalEnMoneda: '112',
         total: '112',
         base: '100',
         iva: '12',

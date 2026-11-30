@@ -12,6 +12,7 @@ import { interpretarEncabezadosAdicionales } from '../../dte/encabezados-adicion
 import { leerDteDeLaSat, type ResultadoDeLaLectura } from '../../dte/lector-de-dte-sat.js';
 import { construirMapa, type MapaDeEncabezados } from '../../dte/mapa-de-encabezados-sat.js';
 import type { DatosDeLaEmpresaParaDocumentos } from '../../puertos/puertos-de-documentos.js';
+import type { MonedasDelDocumento } from '../../puertos/puertos-de-moneda.js';
 import type {
   ConfiguracionDeLaImportacion,
   ConsultasParaImportar,
@@ -42,6 +43,8 @@ interface Dependencias {
   lector: LectorDeFilas;
   configuracion: LectorDeConfiguracionDeImportacion;
   datosDeLaEmpresa: DatosDeLaEmpresaParaDocumentos;
+  /** Con Multimoneda activo, los DTE en las monedas disponibles entran a la bandeja con su moneda. */
+  monedas: MonedasDelDocumento;
   reloj: Reloj;
   lotes: RepositorioDeLotesDeDte;
   carga: RepositorioParaImportar;
@@ -133,6 +136,7 @@ export class ImportarDteRecibidos {
     const leidas = leerDteDeLaSat(lectura.archivo, {
       mapa: lectura.mapa,
       nitDeLaEmpresa: await this.nitDeLaEmpresa(operador),
+      monedasAdmitidas: await this.dependencias.monedas.disponibles(operador),
       zonaHoraria: lectura.configuracion.zonaHoraria,
       decimales: lectura.configuracion.decimales,
       hoy,

@@ -302,6 +302,13 @@
       "when": 1795586808318,
       "tag": "0042_permiso_disputar",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796004499586,
+      "tag": "0043_multimoneda",
+      "breakpoints": true
     }
   ]
 }

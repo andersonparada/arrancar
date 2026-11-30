@@ -29,6 +29,11 @@ export interface ColumnasDelArchivo {
 export interface OpcionesDeConversion {
   /** NIT de la empresa, normalizado: el receptor de todo DTE recibido. */
   nitDeLaEmpresa: string;
+  /**
+   * Monedas extranjeras que se aceptan (las disponibles en Multimoneda, sin GTQ); ausente o vacío: solo quetzales y el
+   * resto se rechaza con `moneda_no_admitida`.
+   */
+  monedasAdmitidas?: readonly string[];
   zonaHoraria: string;
   /** Decimales de la configuración (`core.regional.decimales_montos`); nunca se usan menos de dos. */
   decimales: number;
