@@ -29,7 +29,9 @@ export type ClaveDeConceptoDeSistema =
   | 'gasto_de_anticipo'
   | 'gasto_de_anticipo_de_activo'
   | 'anticipo_no_liquidado'
-  | 'devolucion_de_anticipo';
+  | 'devolucion_de_anticipo'
+  | 'cobro_a_cliente'
+  | 'cobro_a_cliente_de_activo';
 
 /** Una parte del movimiento clasificada con un concepto de sistema; las partes suman el monto. */
 export interface LineaDeConcepto {

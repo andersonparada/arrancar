@@ -1,0 +1,69 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import {
+  ListarCobros,
+  ObtenerCobro,
+  ObtenerReciboDeCobro,
+  ReporteDeCobrosDirectos,
+} from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
+import { CobrosControlador } from '../http/cobros.controlador.js';
+import { rutasDeCobros } from '../http/cobros.rutas.js';
+import {
+  EntornoDelCobroEnElSistema,
+  ConfiguracionDeCobrosEnElSistema,
+} from '../infraestructura/entorno-y-configuracion-del-cobro.js';
+import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
+import {
+  OrdenesAlBancoEnMediador,
+  RetencionesDelLibroEnMediador,
+} from '../infraestructura/ordenes-de-cobros-en-mediador.js';
+import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistencia/autorizaciones-de-operacion.drizzle.js';
+import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
+import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
+import { NotasDeBancosDrizzle } from '../infraestructura/persistencia/notas-de-bancos.drizzle.js';
+import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
+import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
+import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
+
+/** Lo que necesita registrar un cobro, con las implementaciones reales. */
+function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
+  const { unidadDeTrabajo, publicadorDeEventos, auditoria, reloj, correlativos } = dependenciasCompartidas();
+  return {
+    unidadDeTrabajo,
+    publicadorEventos: publicadorDeEventos,
+    auditoria,
+    reloj,
+    documentos: new RepositorioDeDocumentosDrizzle(),
+    consultas: new ConsultasDeDocumentosDrizzle(),
+    cobros: new RepositorioDeCobrosDrizzle(),
+    lecturas,
+    numerador: new NumeradorDeRecibosDrizzle(correlativos),
+    notas: new NotasDeBancosDrizzle(),
+    banco: new OrdenesAlBancoEnMediador(),
+    retenciones: new RetencionesDelLibroEnMediador(),
+    libro: new LibroDeVentasEnMediador(),
+    entorno: new EntornoDelCobroEnElSistema(),
+    configuracion: new ConfiguracionDeCobrosEnElSistema(),
+    autorizaciones: new AutorizacionesDeOperacionDrizzle(),
+  };
+}
+
+/**
+ * Raíz de composición de los cobros: registrar (depósito, nota ligada, solo retenciones y directo), listar, ver, el
+ * recibo y el reporte de lo cobrado sin caja ni banco. La publicación del evento va dentro de la transacción del cobro.
+ */
+export function rutasDeCobrosComponidas(): FastifyPluginAsync {
+  const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
+  const lecturas = new ConsultasDeCobrosDrizzle();
+  const paraLeer = { unidadDeTrabajo, cobros: lecturas, reloj };
+  return rutasDeCobros(
+    new CobrosControlador({
+      registrar: new RegistrarCobro(dependenciasDeCobrar(lecturas)),
+      listar: new ListarCobros(paraLeer),
+      obtener: new ObtenerCobro(paraLeer),
+      recibo: new ObtenerReciboDeCobro(paraLeer),
+      reporteDeDirectos: new ReporteDeCobrosDirectos(paraLeer),
+    }),
+  );
+}

@@ -6543,3 +6543,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `AplicacionAutomaticaNoSeQuita` la aplicación de una nota a la factura que corrige (`documentoAfectadoId` = cargo), como
   `AplicacionNoSeQuita` de cuentas por pagar. `exigirCargoDisponible` rechaza con `ClasesDistintasSinCruce` aplicar un
   abono fiscal a un cargo `venta_de_control` o al revés (solo un documento de cruce los une, §24.8-I).
+- **2026-11-30 — CXC-3 (Ventas y cobros, servidor).** Sin migraciones en `cuentas-por-cobrar`: usa las tablas de VYC-E2.
+  `POST /cuentas-por-cobrar/cobros` registra, todo o nada, un cobro con cuatro formas: `deposito` (ordena a Bancos la nota
+  de crédito «Cobros a clientes» con `bancos.registrar_nota_de_origen`; `cobro_a_cliente` se suma a
+  `ClaveDeConceptoDeSistema`), `nota_ligada` (nota de crédito ya marcada, por su monto completo y un solo cobro),
+  `solo_retenciones` (baja el saldo sin dinero) y `directo` (§24.8-E: medios por caja y Bancos, referencia, cheque con banco,
+  segunda persona sobre `cobros.tope_directo` —con 0, todos— consumiendo `autorizaciones_de_caja` con el hash de
+  `hashDelCobroDirecto`, auditoría `crear` y reporte «Cobrado sin caja ni banco»). Retenciones: las ya registradas en Libro
+  de ventas (por id) y las que se informan al cobrar (`retencionesNuevas`); cada una baja su cargo y queda descontada.
+  Anticipos (VU-P6 b, §24.10-F): sin cargos el cobro es anticipo y dice si es bien o servicio; servicio lleva fecha pactada;
+  recibo de anticipo por autorización, serie y número (único); `factura_obligatoria` rechaza el de un bien; aviso de dos ramas
+  y la de eventos solo con régimen general. Recibo de cobro `RC-000123` desde la numeración activa (`for share` y reelección,
+  §25.4) y `GET …/cobros/:id/recibo`. Evento `cuentas-por-cobrar.cobro_registrado`. `AccionAuditada` suma `crear`.
+  Pendiente: anular y rechazar cobros, diferencia menor, aplicar saldo a favor (CXC-4), partir el cobro entre
+  `cobro_a_cliente` y `cobro_a_cliente_de_activo`, marcar una nota de crédito en Bancos, emitir autorizaciones (VCJ-3b),
+  depositar «Valores por depositar» y el conteo mensual del efectivo, y la pantalla (CXC-3c).

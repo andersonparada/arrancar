@@ -1,0 +1,62 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import '../../core/contratos/bancos.contratos.js';
+import '../../core/contratos/libro-de-ventas.contratos.js';
+import { ModuloNoDisponible } from '../../core/mediador/aplicacion/errores.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import type {
+  DepositoPorRegistrar,
+  OrdenesAlBanco,
+  RetencionesDelLibro,
+  RetencionPorInformar,
+} from '../aplicacion/puertos/puertos-de-cobros.js';
+import { BancosNoDisponible } from '../dominio/cobros/errores-de-cobros.js';
+
+const MODULO_DE_ORIGEN = 'cuentas-por-cobrar';
+
+/** La orden a Bancos va por el mediador: este módulo no importa nada del otro. */
+export class OrdenesAlBancoEnMediador implements OrdenesAlBanco {
+  async registrarDeposito(operador: Operador, deposito: DepositoPorRegistrar): Promise<{ movimientoId: string }> {
+    try {
+      const { movimientoId } = await mediador.enviar(operador, 'bancos.registrar_nota_de_origen', {
+        origen: { modulo: MODULO_DE_ORIGEN, documentoId: deposito.cobroId },
+        cuentaBancariaId: deposito.cuentaBancariaId,
+        tipo: 'credito',
+        fecha: deposito.fecha,
+        montoCentavos: deposito.montoCentavos,
+        beneficiario: deposito.beneficiario,
+        conceptos: [{ claveDeSistema: 'cobro_a_cliente', montoCentavos: deposito.montoCentavos }],
+        ...(deposito.referencia !== null && { referencia: deposito.referencia }),
+      });
+      return { movimientoId };
+    } catch (error) {
+      if (error instanceof ModuloNoDisponible) throw new BancosNoDisponible();
+      throw error;
+    }
+  }
+}
+
+/** Las órdenes a Libro de ventas para las retenciones del cliente, por el mediador. */
+export class RetencionesDelLibroEnMediador implements RetencionesDelLibro {
+  delCliente(operador: Operador, clienteId: string) {
+    return mediador.enviar(operador, 'libro-de-ventas.retenciones_del_cliente', { clienteId, documentoIds: [] });
+  }
+
+  async informar(operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string }> {
+    const { retencionId } = await mediador.enviar(operador, 'libro-de-ventas.registrar_retencion_recibida', {
+      documentoId: retencion.documentoId,
+      clienteId: retencion.clienteId,
+      regla: retencion.regla,
+      baseCentavos: retencion.baseCentavos,
+      montoCentavos: retencion.montoCentavos,
+      ...(retencion.motivo !== undefined && { motivo: retencion.motivo }),
+    });
+    return { retencionId };
+  }
+
+  marcarDescontada(
+    operador: Operador,
+    { retencionId, cobroId, fecha }: { retencionId: string; cobroId: string; fecha: string },
+  ) {
+    return mediador.enviar(operador, 'libro-de-ventas.marcar_retencion_descontada', { retencionId, cobroId, fecha });
+  }
+}

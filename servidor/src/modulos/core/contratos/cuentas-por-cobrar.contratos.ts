@@ -5,6 +5,47 @@ import type { DocumentoDeVentaParaDestino } from './libro-de-ventas.contratos.js
  * un documento que va a la cartera; el módulo que la atiende llega en CXC-1
  * (`docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` §10.1).
  */
+/** Dónde quedó el dinero de un cobro hasta que otro hecho lo lleve al banco (§24.10-L4). */
+export type DestinoDelDineroDeUnCobro = 'banco' | 'valores_por_depositar' | 'tarjeta_por_liquidar' | 'sin_dinero';
+
+/** Lo que un cobro rebaja de un cargo, en centavos. */
+export interface AplicacionDeCobroRegistrada {
+  cargoId: string;
+  montoCentavos: number;
+}
+
+/** Una retención recibida que el cobro descontó de un cargo, en centavos. */
+export interface RetencionDeCobroRegistrada {
+  retencionRecibidaId: string;
+  cargoId: string;
+  montoCentavos: number;
+}
+
+/** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
+declare module '../eventos/bus-eventos.js' {
+  interface EventosDominio {
+    /**
+     * Un cobro quedó registrado: Bancos o Valores por depositar, más las retenciones por aplicar, contra Clientes y,
+     * si sobró, Anticipos de clientes. Se publica dentro de la transacción del cobro.
+     */
+    'cuentas-por-cobrar.cobro_registrado': {
+      cobroId: string;
+      empresaId: string;
+      clienteId: string;
+      forma: string;
+      medio: string | null;
+      fecha: string;
+      montoCentavos: number;
+      movimientoId: string | null;
+      destinoDelDinero: DestinoDelDineroDeUnCobro;
+      aplicaciones: AplicacionDeCobroRegistrada[];
+      retenciones: RetencionDeCobroRegistrada[];
+      saldoAFavorCentavos: number;
+      esAnticipo: boolean;
+    };
+  }
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
