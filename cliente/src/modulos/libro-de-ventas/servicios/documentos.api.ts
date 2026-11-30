@@ -149,6 +149,8 @@ export interface DatosDeDocumento {
   ivaDelDte: string | null;
   observaciones: string | null;
   lineas: DatosDeLinea[];
+  /** La confirmación expresa de una factura especial recibida por una empresa persona jurídica (§25.24). */
+  confirmar?: { motivo: string };
 }
 
 export interface RegistroDeDocumento {

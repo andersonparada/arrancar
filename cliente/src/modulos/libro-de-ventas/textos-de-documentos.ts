@@ -132,3 +132,11 @@ export const REFLEJAR_ANULACION = {
   exito: 'Anulación de la SAT reflejada en el libro.',
   pendiente: 'Anulación pendiente en el destino',
 } as const;
+
+export const VENTANA_DE_FESP_A_PERSONA_JURIDICA = {
+  titulo: 'Factura especial de una persona jurídica',
+  explicacion:
+    'La factura especial es para ventas de personas individuales (art. 52); una empresa persona jurídica no suele ser la vendedora. Si aun así debe registrarla, escriba el motivo: quedará en la auditoría.',
+  motivo: 'Motivo',
+  confirmar: 'Registrar de todos modos',
+} as const;
