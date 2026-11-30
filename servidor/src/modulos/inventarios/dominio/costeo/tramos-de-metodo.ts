@@ -73,8 +73,9 @@ class RecorredorPorTramos {
 
   private correrTramo(metodo: MetodoDeCosteo, movimientos: MovimientoDeCosto[], hayCambio: boolean): void {
     const apertura = hayCambio ? this.pasarA(metodo) : null;
+    if (apertura) this.registrarApertura(apertura);
     const propios = apertura
-      ? movimientos.map((m) => this.apuntarALaApertura(m, apertura))
+      ? movimientos.map((m) => this.apuntarALaApertura(m))
       : this.conAliasDePeps(metodo, movimientos);
     if (metodo === 'peps') this.correrPeps(propios);
     else this.correrPromedio(propios);
@@ -124,11 +125,15 @@ class RecorredorPorTramos {
     return entrada;
   }
 
-  private apuntarALaApertura(m: MovimientoDeCosto, apertura: Capa): MovimientoDeCosto {
-    const anteriores = new Set(this.entradasVistas.map((e) => e.id));
+  /** Una sola vez por apertura: si se repitiera por movimiento, el factor del reparto se multiplicaría de más. */
+  private registrarApertura(apertura: Capa): void {
+    const anteriores = this.entradasVistas.map((e) => e.id);
     for (const id of anteriores) this.factorPrevioDe.set(id, this.factorAcumulado(id));
     for (const id of anteriores) this.aperturaDe.set(id, apertura.id);
-    return this.redirigir(m, (id) => (anteriores.has(id) ? apertura.id : id));
+  }
+
+  private apuntarALaApertura(m: MovimientoDeCosto): MovimientoDeCosto {
+    return this.redirigir(m, (id) => this.aperturaDe.get(id) ?? id);
   }
 
   /** Lo que lleva la entrada del promedio: lo previo de aperturas anteriores por el factor de su capa vigente. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nextTick, ref } from 'vue';
-import { usarErrorDescartable } from './usar-formulario';
+import { crearErrores, usarErrorDescartable } from './usar-formulario';
 
 /**
  * Error corregido, hallado probando Inventarios de punta a punta: en «Recibir mercadería» se deja la cantidad vacía (sale el mensaje
@@ -10,7 +10,7 @@ import { usarErrorDescartable } from './usar-formulario';
  */
 describe('usarErrorDescartable: volver a validar con el mismo error', () => {
   it('un valor nuevo que sigue mal vuelve a mostrar el mismo mensaje al reemplazar los errores', async () => {
-    const errores = ref<Record<string, string>>({});
+    const errores = crearErrores();
     const cantidad = ref('');
     const visible = usarErrorDescartable(
       () => errores.value.cantidad,
