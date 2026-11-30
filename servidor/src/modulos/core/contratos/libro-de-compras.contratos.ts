@@ -136,6 +136,14 @@ declare module './mediador.contratos.js' {
   }
   interface OrdenesEntreModulos {
     /**
+     * El régimen de IVA e ISR vigente de la empresa en una fecha, según el historial fiscal del libro (`null` si no hay
+     * régimen cargado). Lo usa Multimoneda para la sugerencia fiscal del diferencial cambiario.
+     */
+    'libro-de-compras.regimen_en_la_fecha': {
+      datos: { fecha: string };
+      respuesta: { regimenIva: string; regimenIsr: string | null } | null;
+    };
+    /**
      * Evalúa la bancarización de un pago en efectivo con lo pagado por todos los módulos. Primero toma el bloqueo por
      * proveedor (`libro-de-compras.bancarizacion:<empresa>:<proveedor>`), así que quien llama ya queda en su turno.
      */

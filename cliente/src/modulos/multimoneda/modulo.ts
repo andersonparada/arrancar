@@ -1,4 +1,4 @@
-import { Coins, LineChart } from 'lucide-vue-next';
+import { Coins, LineChart, ListChecks, Scale } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_MULTIMONEDA, VENTANAS_MULTIMONEDA } from './textos';
 // generador: importaciones
@@ -12,6 +12,18 @@ export const moduloMultimoneda: DefinicionModuloCliente = {
       name: 'multimoneda.tipos-de-cambio',
       component: () => import('./paginas/ReporteDeTiposDeCambio.vue'),
       meta: { permiso: 'multimoneda.tipos-de-cambio.ver', titulo: VENTANAS_MULTIMONEDA.tiposDeCambio.titulo },
+    },
+    {
+      path: '/multimoneda/diferencial',
+      name: 'multimoneda.diferencial',
+      component: () => import('./paginas/ReporteDelDiferencial.vue'),
+      meta: { permiso: 'multimoneda.diferencial.ver', titulo: VENTANAS_MULTIMONEDA.diferencial.titulo },
+    },
+    {
+      path: '/multimoneda/por-revisar',
+      name: 'multimoneda.por-revisar',
+      component: () => import('./paginas/OperacionesPorRevisar.vue'),
+      meta: { permiso: 'multimoneda.diferencial.ver', titulo: VENTANAS_MULTIMONEDA.porRevisar.titulo },
     },
     // generador: rutas
   ],
@@ -27,6 +39,20 @@ export const moduloMultimoneda: DefinicionModuloCliente = {
           icono: LineChart,
           seccion: 'reportes',
           permiso: 'multimoneda.tipos-de-cambio.ver',
+        },
+        {
+          titulo: VENTANAS_MULTIMONEDA.diferencial.titulo,
+          ruta: '/multimoneda/diferencial',
+          icono: Scale,
+          seccion: 'reportes',
+          permiso: 'multimoneda.diferencial.ver',
+        },
+        {
+          titulo: VENTANAS_MULTIMONEDA.porRevisar.titulo,
+          ruta: '/multimoneda/por-revisar',
+          icono: ListChecks,
+          seccion: 'reportes',
+          permiso: 'multimoneda.diferencial.ver',
         },
         // generador: menu
       ],

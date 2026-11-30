@@ -10,10 +10,12 @@ describe('módulo de Multimoneda', () => {
     expect(() => new RegistroModulos(definicionesModulos)).not.toThrow();
   });
 
-  it('declara un permiso por acción del reporte de tipos de cambio, sin gestionar', () => {
+  it('declara un permiso por acción de cada reporte, sin gestionar', () => {
     expect(moduloMultimoneda.permisos.map((permiso) => permiso.clave)).toEqual([
       'multimoneda.tipos-de-cambio.ver',
       'multimoneda.tipos-de-cambio.exportar',
+      'multimoneda.diferencial.ver',
+      'multimoneda.diferencial.exportar',
     ]);
   });
 

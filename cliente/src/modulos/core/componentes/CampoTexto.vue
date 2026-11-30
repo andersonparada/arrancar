@@ -6,7 +6,7 @@ import { mensajeDeValidacionNativa } from '../utilidades/validacion-nativa';
 
 const props = defineProps<{
   etiqueta: string;
-  tipo?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'date';
+  tipo?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'date' | 'month';
   error?: string;
   ayuda?: string;
   requerido?: boolean;

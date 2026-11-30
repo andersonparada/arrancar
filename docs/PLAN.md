@@ -6124,3 +6124,37 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   compras (los módulos no se importan entre sí). Pendiente: el aviso del límite anual ya llega en los avisos del libro, pero
   falta en la lista de documentos; cuadre SAT contra libro (LV-5b); reportes (LV-6); revisar con el primer cliente el
   formato real del PDF y la bandeja.
+- **2026-11-29 — MM-D1 (Multimoneda, servidor): calculadora del diferencial cambiario B y C, reporte y lista por revisar.**
+  `preguntarATodos` ya existía (EM-2). Contrato en `core/contratos/multimoneda.contratos.ts`: preguntas
+  `multimoneda.partidas_en_moneda_extranjera` y `multimoneda.operaciones_con_tipo_por_revisar` (`PartidaEnMonedaExtranjera`,
+  `OperacionConTipoPorRevisar`) y, en `libro-de-compras.contratos.ts`, la orden `libro-de-compras.regimen_en_la_fecha` (solo el
+  tipo: la atiende MM-L2). Dominio de `multimoneda` (`dominio/`): `calcularDiferencial` con dos estrategias (`MetodoAcumulativo`
+  y `MetodoConReversion`, fondo, partida y realizado puntual), `sugerirTratoFiscal` (cuadro del dictamen §5), totales por
+  naturaleza y `revisarOperacion`. Casos de uso `ReporteDelDiferencial` y `OperacionesPorRevisar` sobre puertos; rutas
+  `GET /api/multimoneda/diferencial`, `…/exportar` y `…/por-revisar` con los permisos nuevos `multimoneda.diferencial.ver` y
+  `.exportar`. Decisiones: lo realizado se mide contra el valor en libros de la partida repartido en proporción a lo liquidado
+  (la última liquidación se lleva el resto, sin residuo de redondeo); el método C reparte el valor original igual, por saldo
+  acumulado; una partida con hechos que no cuadran (`PartidaIncoherente`) o sin tipo de cierre (`TipoDeCierreFaltante`) corta
+  el reporte con 422; sin Libro de compras o sin régimen el reporte dice «sin régimen, no se sugiere». Pruebas: unidad del
+  dominio con 300 escenarios al azar por sentido (invariantes de §8.3 y cruce de año), de los casos de uso y de API con módulos
+  de prueba que responden por el mediador. Pendiente: MM-B5 y MM-C6 (respuestas reales), MM-D2 (cliente).
+- **2026-11-29 — MM-D1, correcciones de revisión.** (1) Con el método C el reporte contaba el no realizado acumulado como
+  efecto del mes: ahora cada línea trae `reversionCentavos` (el no realizado del cierre anterior, valor original contra el
+  tipo de inicio, con signo de efecto; cero con B y en partidas nacidas en el mes), `resultadoCentavos` es realizado + no
+  realizado + reversión, los totales la suman, la sugerencia fiscal del no realizado usa el efecto del mes y el Excel tiene su
+  columna; la suma mensual del resultado de C es lo realizado (prueba de invariantes). (2) `tipo_anterior` solo si el tipo
+  vigente hoy es de una fecha posterior a la del tipo usado (`revisarOperacion` recibe fecha y tipo; sin vigente no se marca
+  nada); así un pago de sábado con el tipo del viernes ya no sale por revisar. Diseño §8.6 ajustado. Pendiente: el cliente
+  (MM-D2) debe mostrar la columna de reversión con el método C.
+- **2026-11-29 — MM-D1, corrección en cuentas bancarias con C.** La reversión del no realizado del cierre anterior se calculaba como cero con saldo cero al inicio aunque el costo histórico dejara residuo (se contaba dos veces); ahora se calcula siempre salvo que la cuenta nazca en el mes (con saldo cero el valor al inicio es 0). Prueba de invariantes de fondos B = C con meses en saldo cero.
+- **2026-11-29 — MM-D2 (Multimoneda, cliente): reportes «Diferencial cambiario» y «Operaciones por revisar».** Menú Multimoneda →
+  Reportes, ambos con `multimoneda.diferencial.ver`; el Excel del diferencial con `.exportar`. Diferencial: filtro de mes (campo
+  `month`, nuevo tipo de `CampoTexto`) y moneda (por nombre, «Todas»); cifras (realizado, no realizado, reversión solo con el método C,
+  ganancias, pérdidas y resultado), resultado por naturaleza, tarjetas en celular y tabla desde `xl` y en papel, la sugerencia fiscal
+  bajo cada partida, avisos, tipos de cierre, fuente y leyenda fiscal al pie; imprime con el encabezado común. Ganancia y pérdida llevan
+  texto además del color. Por revisar: rango de fechas (90 días por omisión), tarjetas con tipo usado, vigente, diferencia en quetzales
+  y motivo en palabras; no corrige nada y enlaza a la operación. Lógica pura con pruebas (`filtros-del-diferencial`,
+  `etiquetas-del-diferencial`, `filtros-por-revisar`, `etiquetas-por-revisar`, `cargador-de-consulta`).
+  Corrección: la diferencia de «por revisar» sale con signo neutro («+Q 50.00 más en quetzales», sin color de ganancia o pérdida, porque
+  depende de si la operación es activo o pasivo); el diferencial muestra por naturaleza realizado, no realizado, reversión (método C),
+  ganancias, pérdidas y resultado. Pendiente: el Excel del diferencial no trae los totales por naturaleza (servidor).
