@@ -6326,3 +6326,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   definitivo lo cerrado (los meses quedan `definitivo`), los mismos meses no se imprimen dos veces mientras la impresión vigente exista y
   Inventarios se imprime por ejercicio completo. **Pendiente:** pantallas (CT-10c), aviso en el inicio del módulo, texto oficial del
   art. 382 y canal de la habilitación (del contador). Decisiones en el diseño, «CT-10 programado».
+- 2026-11-30 — Contabilidad CT-10, correcciones de la revisión: el Libro de Estados Financieros corta el estado de cambios en el
+  patrimonio en el último mes pedido; el Mayor impreso lee por período (el 13 no se mezcla con diciembre; `RangoDeFechas.porPeriodo`);
+  el Diario resumido agrupa por el mes de la partida (`PartidaDelDiarioDto.mes`); y los libros se imprimen en orden cronológico
+  (`impresion_con_hueco`: la solicitud no puede empezar después del primer mes sin imprimir; Inventarios, anual, queda fuera), con el
+  aviso de P-5 apuntando al primer mes sin imprimir y no al siguiente al último impreso.

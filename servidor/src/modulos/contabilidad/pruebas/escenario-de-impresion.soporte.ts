@@ -98,6 +98,7 @@ export function partidaDelDiario(numero: number, lineas = 2): PartidaDelDiarioDt
     numero,
     numeroDeDiario: numero,
     fecha: '2026-01-15',
+    mes: 1,
     tipo: 'diario',
     anulada: false,
     glosa: `Partida ${numero}`,

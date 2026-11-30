@@ -53,7 +53,7 @@ export class VerMayor {
 
   private async armar(filtro: FiltroDelMayor): Promise<MayorDto> {
     const { saldos } = this.dependencias;
-    const rango = { desde: filtro.desde, hasta: filtro.hasta };
+    const rango = { desde: filtro.desde, hasta: filtro.hasta, porPeriodo: filtro.porPeriodo };
     const todas = await saldos.cuentas();
     if (filtro.cuentaId && !todas.some((cuenta) => cuenta.id === filtro.cuentaId))
       throw new RecursoNoEncontrado('La cuenta');

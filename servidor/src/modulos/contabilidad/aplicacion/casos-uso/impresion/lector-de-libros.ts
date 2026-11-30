@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { MES_DE_CIERRE } from '../../../dominio/periodo.js';
 import { fechasDeClave } from '../../../dominio/cierre/calendario-de-cierre.js';
 import { ReporteDemasiadoGrande } from '../../../dominio/reportes/errores-de-reportes.js';
 import type { LibroDeInventariosDto } from '../../dto/estados.dto.js';
@@ -42,7 +43,10 @@ export function fechasDelRango({ ejercicio, desdeMes, hastaMes }: RangoDeMeses):
   };
 }
 
-/** Lee lo que imprime cada libro con los mismos reportes y estados que ven las pantallas, sin tocar sus reglas. */
+/**
+ * Lee lo que imprime cada libro con los mismos reportes y estados que ven las pantallas, sin tocar sus reglas. El Mayor
+ * se pide por período (`porPeriodo`): el 13 no se mezcla con diciembre; el patrimonio se corta en el último mes.
+ */
 export class LectorDeLibrosDeLaContabilidad implements LectorDeLibros {
   constructor(private readonly casos: CasosDeUsoDeLectura) {}
 
@@ -53,7 +57,10 @@ export class LectorDeLibrosDeLaContabilidad implements LectorDeLibros {
   }
 
   async mayor(operador: Operador, datos: RangoDeMeses): Promise<MayorDeCuentaDto[]> {
-    const rango = fechasDelRango(datos);
+    const rango = {
+      ...fechasDelRango(datos),
+      porPeriodo: { desdeEsCierre: datos.desdeMes === MES_DE_CIERRE, hastaEsCierre: datos.hastaMes === MES_DE_CIERRE },
+    };
     const cuentas: MayorDeCuentaDto[] = [];
     for (let pagina = 1; ; pagina++) {
       const tanda = await this.casos.mayor.ejecutar(operador, { ...rango, pagina, tamano: CUENTAS_POR_TANDA });
@@ -72,7 +79,7 @@ export class LectorDeLibrosDeLaContabilidad implements LectorDeLibros {
       balance: await this.casos.balance.ejecutar(operador, { corte: rango.hasta }),
       resultados: await this.casos.resultados.ejecutar(operador, rango),
       flujo: await this.casos.flujo.ejecutar(operador, rango),
-      patrimonio: await this.casos.patrimonio.ejecutar(operador, { ejercicio: datos.ejercicio }),
+      patrimonio: await this.casos.patrimonio.ejecutar(operador, { ejercicio: datos.ejercicio, hasta: rango.hasta }),
     };
   }
 }

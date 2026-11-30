@@ -81,11 +81,11 @@ const COLUMNAS_DEL_RESUMEN = [
   columna('Haber', 15, 'right'),
 ];
 
-/** Lo que movió cada cuenta en cada mes, solo de las partidas contabilizadas, en orden de mes y de código. */
+/** Lo que movió cada cuenta en cada período (el 13 aparte de diciembre), solo de las partidas contabilizadas, en orden de mes y de código. */
 function sumasPorMesYCuenta(partidas: readonly PartidaDelDiarioDto[]): Map<string, Map<string, [number, number]>> {
   const porMes = new Map<string, Map<string, [number, number]>>();
   for (const partida of partidas.filter(({ anulada }) => !anulada)) {
-    const mes = partida.fecha.slice(0, 7);
+    const mes = `${partida.fecha.slice(0, 4)}-${String(partida.mes).padStart(2, '0')}`;
     const cuentas = porMes.get(mes) ?? new Map<string, [number, number]>();
     for (const linea of partida.lineas) {
       const llave = `${linea.cuentaCodigo} ${linea.cuentaNombre}`;

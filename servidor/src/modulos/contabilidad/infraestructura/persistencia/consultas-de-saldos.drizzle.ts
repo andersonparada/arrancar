@@ -10,6 +10,8 @@ import { partidas } from './partidas.tablas.js';
 import {
   columnasDeLineaDeLibro,
   contabilizadasHasta,
+  contabilizadasHastaElFinDe,
+  desdeDelRango,
   debeDelRango,
   haberDelRango,
   inicialDe,
@@ -46,7 +48,7 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
-      .where(and(contabilizadasHasta(rango.hasta), cuentaIds && inArray(lineasDePartida.cuentaId, [...cuentaIds])))
+      .where(and(contabilizadasHastaElFinDe(rango), cuentaIds && inArray(lineasDePartida.cuentaId, [...cuentaIds])))
       .groupBy(lineasDePartida.cuentaId);
     return filas.map(({ cuentaId, inicial, debe, haber }) => ({
       cuentaId,
@@ -64,11 +66,7 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .where(
-        and(
-          contabilizadasHasta(rango.hasta),
-          sql`${partidas.fecha} >= ${rango.desde}::date`,
-          inArray(lineasDePartida.cuentaId, [...cuentaIds]),
-        ),
+        and(contabilizadasHastaElFinDe(rango), desdeDelRango(rango), inArray(lineasDePartida.cuentaId, [...cuentaIds])),
       )
       .orderBy(asc(lineasDePartida.cuentaId), ...ordenDelDiario.map((columna) => asc(columna)))
       .limit(tope + 1);

@@ -8,7 +8,6 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-impresion.js';
 import type { FirmantesDto } from '../../aplicacion/dto/estados.dto.js';
 import type { Libro } from '../../dominio/impresion/libros.js';
-import type { ClaveDePeriodo } from '../../dominio/periodo.js';
 import { impresiones } from './impresiones.tablas.js';
 
 type Fila = typeof impresiones.$inferSelect;
@@ -96,15 +95,5 @@ export class RepositorioDeImpresionesDrizzle implements RepositorioDeImpresiones
 
   async marcarAnulada(id: string, datos: DatosDeAnulacion): Promise<void> {
     await transaccionEnCurso().update(impresiones).set(datos).where(eq(impresiones.id, id));
-  }
-
-  async ultimoMesDelDiario(): Promise<ClaveDePeriodo | null> {
-    const [fila] = await transaccionEnCurso()
-      .select({ ejercicio: impresiones.ejercicio, mes: impresiones.hastaMes })
-      .from(impresiones)
-      .where(and(eq(impresiones.libro, 'diario'), isNull(impresiones.anuladaEn)))
-      .orderBy(desc(impresiones.ejercicio), desc(impresiones.hastaMes))
-      .limit(1);
-    return fila ?? null;
   }
 }

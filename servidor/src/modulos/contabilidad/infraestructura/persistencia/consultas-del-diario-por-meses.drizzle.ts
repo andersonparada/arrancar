@@ -7,7 +7,7 @@ import { partidas } from './partidas.tablas.js';
 
 type Fila = Pick<
   typeof partidas.$inferSelect,
-  'id' | 'numero' | 'numeroDeDiario' | 'fecha' | 'tipo' | 'estado' | 'glosa' | 'total'
+  'id' | 'numero' | 'numeroDeDiario' | 'fecha' | 'mes' | 'tipo' | 'estado' | 'glosa' | 'total'
 >;
 
 const aPartidaDelDiario = (fila: Fila, lineas: LineaDelDiarioDto[]): PartidaDelDiarioDto => ({
@@ -15,6 +15,7 @@ const aPartidaDelDiario = (fila: Fila, lineas: LineaDelDiarioDto[]): PartidaDelD
   numero: fila.numero ?? 0,
   numeroDeDiario: fila.numeroDeDiario,
   fecha: fila.fecha,
+  mes: fila.mes,
   tipo: fila.tipo,
   anulada: fila.estado === 'anulada',
   glosa: fila.glosa,
@@ -47,6 +48,7 @@ export class ConsultasDelDiarioPorMesesDrizzle implements ConsultasDelDiarioPorM
         numero: partidas.numero,
         numeroDeDiario: partidas.numeroDeDiario,
         fecha: partidas.fecha,
+        mes: partidas.mes,
         tipo: partidas.tipo,
         estado: partidas.estado,
         glosa: partidas.glosa,

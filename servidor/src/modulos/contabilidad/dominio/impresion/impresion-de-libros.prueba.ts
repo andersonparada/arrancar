@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisoDeLibrosAtrasados } from './atraso-de-libros.js';
+import { exigirContinuidad } from './continuidad-de-impresion.js';
 import { LINEAS_POR_HOJA, paginarDocumento, type DocumentoImpreso } from './documento-impreso.js';
 import { FoliosHabilitadosInsuficientes, HabilitacionInvalida } from './errores-de-impresion.js';
 import {
@@ -114,17 +115,52 @@ describe('solicitud de un libro', () => {
   });
 });
 
+const hasta = (ejercicio: number, hastaMes: number, desdeMes = 1) => ({ ejercicio, desdeMes, hastaMes });
+
 describe('avisoDeLibrosAtrasados (P-5)', () => {
   const datos = { fechaDeInicio: '2026-01-01', hoy: '2026-09-29' };
 
   it('sin impresiones, avisa si el mes del inicio terminó hace más de dos meses', () => {
-    expect(avisoDeLibrosAtrasados({ ...datos, ultimoImpreso: null })).toContain('desde 2026-01');
-    expect(avisoDeLibrosAtrasados({ fechaDeInicio: '2026-07-01', hoy: '2026-09-29', ultimoImpreso: null })).toBeNull();
+    expect(avisoDeLibrosAtrasados({ ...datos, impresos: [] })).toContain('desde 2026-01');
+    expect(avisoDeLibrosAtrasados({ fechaDeInicio: '2026-07-01', hoy: '2026-09-29', impresos: [] })).toBeNull();
   });
 
   it('con impresiones, mira el mes que sigue al último impreso; después de diciembre, enero', () => {
-    expect(avisoDeLibrosAtrasados({ ...datos, ultimoImpreso: { ejercicio: 2026, mes: 5 } })).toContain('2026-06');
-    expect(avisoDeLibrosAtrasados({ ...datos, ultimoImpreso: { ejercicio: 2026, mes: 6 } })).toBeNull();
-    expect(avisoDeLibrosAtrasados({ ...datos, ultimoImpreso: { ejercicio: 2025, mes: 13 } })).toContain('2026-01');
+    expect(avisoDeLibrosAtrasados({ ...datos, impresos: [hasta(2026, 5)] })).toContain('2026-06');
+    expect(avisoDeLibrosAtrasados({ ...datos, impresos: [hasta(2026, 6)] })).toBeNull();
+    expect(avisoDeLibrosAtrasados({ ...datos, fechaDeInicio: '2025-01-01', impresos: [hasta(2025, 13)] })).toContain(
+      '2026-01',
+    );
+  });
+
+  it('con un hueco avisa del primer mes sin imprimir, no del siguiente al mayor impreso', () => {
+    const impresos = [hasta(2026, 3, 3)];
+    expect(avisoDeLibrosAtrasados({ ...datos, impresos })).toContain('desde 2026-01');
+    expect(avisoDeLibrosAtrasados({ ...datos, impresos: [hasta(2026, 2), hasta(2026, 8, 4)] })).toContain('2026-03');
+  });
+});
+
+describe('exigirContinuidad', () => {
+  const base = { fechaDeInicio: '2026-03-01' };
+  const pedir = (primeroPedido: { ejercicio: number; mes: number }, impresos: ReturnType<typeof hasta>[] = []) =>
+    exigirContinuidad({ ...base, primeroPedido, impresos });
+
+  it('el primer libro empieza en el mes del inicio de la contabilidad', () => {
+    expect(() => pedir({ ejercicio: 2026, mes: 3 })).not.toThrow();
+    expect(() => pedir({ ejercicio: 2026, mes: 4 })).toThrow('2026-03');
+  });
+
+  it('sigue al último mes impreso y no deja huecos; un mes anterior (una anulada) sí se repone', () => {
+    const impresos = [hasta(2026, 5, 3)];
+    expect(() => pedir({ ejercicio: 2026, mes: 6 }, impresos)).not.toThrow();
+    expect(() => pedir({ ejercicio: 2026, mes: 7 }, impresos)).toThrow('2026-06');
+    expect(() => pedir({ ejercicio: 2026, mes: 4 }, impresos)).not.toThrow();
+  });
+
+  it('tras diciembre sigue enero, o el 13 si ya se imprimió', () => {
+    const impresos = [hasta(2026, 12, 3)];
+    expect(() => pedir({ ejercicio: 2027, mes: 1 }, impresos)).not.toThrow();
+    expect(() => pedir({ ejercicio: 2027, mes: 2 }, impresos)).toThrow('2027-01');
+    expect(() => pedir({ ejercicio: 2027, mes: 1 }, [...impresos, hasta(2026, 13, 13)])).not.toThrow();
   });
 });

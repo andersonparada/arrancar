@@ -1,22 +1,13 @@
 import { etiquetaDeClave, mesesAtrasados } from '../cierre/calendario-de-cierre.js';
-import type { ClaveDePeriodo } from '../periodo.js';
-import { mesDeInicioDe } from './solicitud-de-libro.js';
-
-/** El mes que sigue al último impreso (después de diciembre, enero); sin impresiones, el mes del inicio. */
-function primerMesSinImprimir(datos: { ultimoImpreso: ClaveDePeriodo | null; fechaDeInicio: string }): ClaveDePeriodo {
-  const { ultimoImpreso, fechaDeInicio } = datos;
-  if (!ultimoImpreso) return mesDeInicioDe(fechaDeInicio);
-  if (ultimoImpreso.mes >= 12) return { ejercicio: ultimoImpreso.ejercicio + 1, mes: 1 };
-  return { ejercicio: ultimoImpreso.ejercicio, mes: ultimoImpreso.mes + 1 };
-}
+import { primerMesSinImprimir, type MesesImpresos } from './continuidad-de-impresion.js';
 
 /**
  * El aviso de libros atrasados (C. Trib. art. 94 num. 4: Q5,000 si las operaciones no se asientan en libros
  * habilitados dentro de los dos meses calendario siguientes). Si el primer mes que falta imprimir en definitivo en el
- * Libro Diario terminó hace más de dos meses, dice cuál es. Solo aviso (P-5 = sí, solo aviso).
+ * Libro Diario (el primero sin cubrir desde el inicio, no el siguiente al último impreso) terminó hace más de dos meses, dice cuál es. Solo aviso (P-5 = sí, solo aviso).
  */
 export function avisoDeLibrosAtrasados(datos: {
-  ultimoImpreso: ClaveDePeriodo | null;
+  impresos: readonly MesesImpresos[];
   fechaDeInicio: string;
   hoy: string;
 }): string | null {

@@ -74,3 +74,14 @@ export class ImpresionYaAnulada extends ReglaDeNegocioInfringida {
     super('Esta impresión ya está anulada.');
   }
 }
+
+/** La solicitud salta meses que aún no se imprimen: el libro habilitado sigue el orden cronológico. */
+export class SolicitudConHuecoEnElLibro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'impresion_con_hueco';
+
+  constructor(pendiente: string) {
+    super(`Imprima primero en definitivo desde el período ${pendiente}: el libro se imprime en orden cronológico.`, {
+      pendiente,
+    });
+  }
+}

@@ -23,7 +23,6 @@ import type {
   SaldoDeLaPuente,
 } from '../aplicacion/puertos/puertos-de-impresion.js';
 import type { Libro } from '../dominio/impresion/libros.js';
-import type { ClaveDePeriodo } from '../dominio/periodo.js';
 
 /** Los folios de una empresa, en memoria; vacíos hasta que se bloquean por primera vez. */
 export class FoliosEnMemoria implements RepositorioDeFolios {
@@ -95,13 +94,6 @@ export class ImpresionesEnMemoria implements RepositorioDeImpresiones {
   async marcarAnulada(id: string, datos: DatosDeAnulacion): Promise<void> {
     const indice = this.filas.findIndex((fila) => fila.id === id);
     this.filas[indice] = { ...this.filas[indice]!, ...datos };
-  }
-
-  async ultimoMesDelDiario(): Promise<ClaveDePeriodo | null> {
-    const diarios = this.filas
-      .filter((f) => f.libro === 'diario' && f.anuladaEn === null)
-      .sort((a, b) => b.ejercicio - a.ejercicio || b.hastaMes - a.hastaMes);
-    return diarios[0] ? { ejercicio: diarios[0].ejercicio, mes: diarios[0].hastaMes } : null;
   }
 }
 

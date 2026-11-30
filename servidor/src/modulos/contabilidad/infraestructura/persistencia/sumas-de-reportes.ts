@@ -45,14 +45,33 @@ export function lineaDeLibro(fila: FilaDeLineaDeLibro): LineaDeLibro {
  * ejercicio ya cerrado suman cero (su partida de cierre las llevó al patrimonio); las de uno aún sin cerrar siguen
  * arrastrando su saldo, para que el balance cuadre mientras no se cierre.
  */
-export const inicialDe = ({ desde }: RangoDeFechas): SQL<string> =>
-  sql<string>`coalesce(sum(case when ${partidas.fecha} < ${desde}::date then ${lineasDePartida.debe} - ${lineasDePartida.haber} else 0 end), 0)`;
+export const inicialDe = (rango: RangoDeFechas): SQL<string> =>
+  sql<string>`coalesce(sum(case when not (${desdeDelRango(rango)}) then ${lineasDePartida.debe} - ${lineasDePartida.haber} else 0 end), 0)`;
 
-const sumaDelRango = (columna: PgColumn, { desde, hasta }: RangoDeFechas): SQL<string> =>
-  sql<string>`coalesce(sum(case when ${partidas.fecha} between ${desde}::date and ${hasta}::date then ${columna} else 0 end), 0)`;
+const sumaDelRango = (columna: PgColumn, rango: RangoDeFechas): SQL<string> =>
+  sql<string>`coalesce(sum(case when ${desdeDelRango(rango)} and ${hastaDelRango(rango)} then ${columna} else 0 end), 0)`;
 
 export const debeDelRango = (rango: RangoDeFechas) => sumaDelRango(lineasDePartida.debe, rango);
 export const haberDelRango = (rango: RangoDeFechas) => sumaDelRango(lineasDePartida.haber, rango);
+
+/** Posición de la partida en el tiempo: su fecha y, a igual fecha, si es del período 13 (que va después de diciembre). */
+const posicionDeLaPartida = sql`(${partidas.fecha}, ${partidas.mes} = 13)`;
+
+/** La partida es del inicio del rango en adelante (por período, si el rango lo pide). */
+export function desdeDelRango({ desde, porPeriodo }: RangoDeFechas): SQL {
+  if (!porPeriodo) return sql`${partidas.fecha} >= ${desde}::date`;
+  return sql`${posicionDeLaPartida} >= (${desde}::date, ${porPeriodo.desdeEsCierre}::boolean)`;
+}
+
+/** La partida es del fin del rango hacia atrás (por período, si el rango lo pide). */
+export function hastaDelRango({ hasta, porPeriodo }: RangoDeFechas): SQL {
+  if (!porPeriodo) return sql`${partidas.fecha} <= ${hasta}::date`;
+  return sql`${posicionDeLaPartida} <= (${hasta}::date, ${porPeriodo.hastaEsCierre}::boolean)`;
+}
+
+/** Las contabilizadas hasta el fin del rango. */
+export const contabilizadasHastaElFinDe = (rango: RangoDeFechas): SQL | undefined =>
+  and(eq(partidas.estado, 'contabilizada'), hastaDelRango(rango));
 
 /** Las líneas de partidas contabilizadas hasta una fecha, con su cuenta. */
 export const contabilizadasHasta = (hasta: string): SQL | undefined =>

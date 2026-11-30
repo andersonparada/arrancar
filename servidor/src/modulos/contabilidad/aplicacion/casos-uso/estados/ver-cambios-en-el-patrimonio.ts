@@ -9,6 +9,8 @@ import { encabezadoDeEstado, type DependenciasDeEstados } from './dependencias-d
 
 export interface FiltroDeCambiosEnElPatrimonio {
   ejercicio: number;
+  /** Corte dentro del ejercicio (para un libro impreso hasta cierto mes); sin él, todo el ejercicio. */
+  hasta?: string;
 }
 
 interface ImportesDeCambios {
@@ -38,7 +40,7 @@ export class VerCambiosEnElPatrimonio {
    */
   ejecutar(operador: Operador, filtro: FiltroDeCambiosEnElPatrimonio): Promise<CambiosEnElPatrimonioDto> {
     const desde = primerDiaDelEjercicio(filtro.ejercicio);
-    const hasta = ultimoDiaDelEjercicio(filtro.ejercicio);
+    const hasta = filtro.hasta ?? ultimoDiaDelEjercicio(filtro.ejercicio);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const cuentas = await this.dependencias.consultas.cuentas();
       const inicial = await this.armador.balanceAlInicio({ desde, hasta }, cuentas);

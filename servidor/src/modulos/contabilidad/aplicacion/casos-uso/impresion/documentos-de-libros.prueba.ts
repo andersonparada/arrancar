@@ -13,7 +13,7 @@ const celdasDe = (documento: { bloques: Array<{ filas: Array<{ celdas: string[] 
 
 describe('documento del Diario', () => {
   const anulada: PartidaDelDiarioDto = { ...partidaDelDiario(2), anulada: true };
-  const febrero: PartidaDelDiarioDto = { ...partidaDelDiario(3), fecha: '2026-02-10' };
+  const febrero: PartidaDelDiarioDto = { ...partidaDelDiario(3), fecha: '2026-02-10', mes: 2 };
   const partidas = [partidaDelDiario(1), anulada, febrero];
 
   it('detallado: cada partida con sus líneas, las anuladas marcadas y sin sumar, y los totales al final', () => {
@@ -37,6 +37,22 @@ describe('documento del Diario', () => {
       ['febrero de 2026', '1.1.01 Cuenta 1', '0.00', '1.00'],
       ['', 'Suma de febrero de 2026', '1.00', '1.00'],
       ['', 'Totales', '2.00', '2.00'],
+    ]);
+  });
+});
+
+describe('documento del Diario resumido con el período 13', () => {
+  it('el cierre del 31 de diciembre no se suma a diciembre y se rotula aparte', () => {
+    const diciembre = { ...partidaDelDiario(1), fecha: '2026-12-31', mes: 12 };
+    const cierre = { ...partidaDelDiario(2), fecha: '2026-12-31', mes: 13, tipo: 'cierre' as const };
+
+    const filas = celdasDe(
+      documentoDelDiarioResumido({ ejercicio: 2026, desdeMes: 12, hastaMes: 13, partidas: [cierre, diciembre] }),
+    );
+
+    expect(filas.map((f) => f[1]).filter((c) => c?.startsWith('Suma de'))).toEqual([
+      'Suma de diciembre de 2026',
+      'Suma de cierre del ejercicio de 2026',
     ]);
   });
 });

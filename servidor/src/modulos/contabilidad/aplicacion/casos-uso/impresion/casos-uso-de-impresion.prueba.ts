@@ -138,6 +138,37 @@ describe('ImprimirLibroEnDefinitivo', () => {
   });
 });
 
+describe('continuidad entre impresiones', () => {
+  it('no se imprime marzo con enero y febrero sin imprimir, y el aviso nombra el primer mes atrasado', async () => {
+    const marzo = solicitudDelDiario({ desdeMes: 3, hastaMes: 3 });
+
+    await expect(escenario.imprimir.ejecutar(operador, marzo)).rejects.toMatchObject({
+      codigo: 'impresion_con_hueco',
+      detalles: { pendiente: '2026-01' },
+    });
+    expect(escenario.impresiones.filas).toHaveLength(0);
+  });
+
+  it('en orden sí, y cada libro lleva su propio orden', async () => {
+    await escenario.imprimir.ejecutar(operador, solicitudDelDiario({ desdeMes: 1, hastaMes: 1 }));
+    await escenario.imprimir.ejecutar(operador, solicitudDelDiario({ desdeMes: 2, hastaMes: 3 }));
+
+    await expect(
+      escenario.imprimir.ejecutar(operador, solicitudDelDiario({ libro: 'mayor', desdeMes: 2, hastaMes: 2 })),
+    ).rejects.toMatchObject({ codigo: 'impresion_con_hueco' });
+  });
+
+  it('un mes de una impresión anulada se repone aunque haya impresiones posteriores', async () => {
+    const primera = await escenario.imprimir.ejecutar(operador, solicitudDelDiario({ desdeMes: 1, hastaMes: 2 }));
+    await escenario.imprimir.ejecutar(operador, solicitudDelDiario({ desdeMes: 3, hastaMes: 3 }));
+    await escenario.anular.ejecutar(operador, primera.impresion.id, { motivo: 'Hoja manchada' });
+
+    await expect(
+      escenario.imprimir.ejecutar(operador, solicitudDelDiario({ desdeMes: 1, hastaMes: 2 })),
+    ).resolves.toBeDefined();
+  });
+});
+
 describe('GenerarCopiaDeLibro', () => {
   it('saca el PDF con «COPIA», sin guardar nada ni gastar folios, y de meses abiertos', async () => {
     const copia = await escenario.copia.ejecutar(operador, solicitudDelDiario({ desdeMes: 4, hastaMes: 5 }));

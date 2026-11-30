@@ -2,7 +2,6 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { HojaImpresa } from '../../dominio/impresion/documento-impreso.js';
 import type { EstadoDeFolios } from '../../dominio/impresion/habilitacion-de-folios.js';
 import type { Libro, ModoDeImpresion } from '../../dominio/impresion/libros.js';
-import type { ClaveDePeriodo } from '../../dominio/periodo.js';
 import type { EstadosParaImprimir } from '../casos-uso/impresion/documento-de-estados.js';
 import type { FirmantesDto, LibroDeInventariosDto } from '../dto/estados.dto.js';
 import type { MayorDeCuentaDto, PartidaDelDiarioDto } from '../dto/reporte.dto.js';
@@ -87,8 +86,6 @@ export interface RepositorioDeImpresiones {
   /** El mayor folio que el libro ha impreso (anuladas incluidas: un folio no se reusa); 0 si ninguno. */
   mayorFolioImpreso(libro: Libro): Promise<number>;
   marcarAnulada(id: string, datos: DatosDeAnulacion): Promise<void>;
-  /** El último mes impreso en definitivo del Libro Diario (el de mayor ejercicio y mes), de las vigentes. */
-  ultimoMesDelDiario(): Promise<ClaveDePeriodo | null>;
 }
 
 /** Las partidas del Diario de un rango de meses del ejercicio (1 a 13), en el orden de V-1, para imprimirlas. */

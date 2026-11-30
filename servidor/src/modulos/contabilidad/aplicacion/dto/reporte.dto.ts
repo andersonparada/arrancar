@@ -22,6 +22,8 @@ export interface PartidaDelDiarioDto {
   /** El correlativo del Diario en orden de fecha (P-3 b); `null` mientras su mes no está cerrado. */
   numeroDeDiario: number | null;
   fecha: string;
+  /** El período de la partida (1 a 13): el 13 lleva fecha 31 de diciembre y no se mezcla con diciembre. */
+  mes: number;
   tipo: TipoDePartida;
   anulada: boolean;
   glosa: string;

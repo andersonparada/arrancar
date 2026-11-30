@@ -36,7 +36,7 @@ export class ListarImpresiones {
     const inicio = await inicios.obtener('compartido');
     if (!inicio) return [];
     const aviso = avisoDeLibrosAtrasados({
-      ultimoImpreso: await impresiones.ultimoMesDelDiario(),
+      impresos: (await impresiones.listar()).filter((i) => i.libro === 'diario' && i.anuladaEn === null),
       fechaDeInicio: inicio.fecha,
       hoy: await reloj.hoy(operador),
     });
