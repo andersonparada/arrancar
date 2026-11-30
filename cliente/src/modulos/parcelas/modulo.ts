@@ -1,7 +1,8 @@
-import { LandPlot, MapPinned, Shapes } from 'lucide-vue-next';
+import { CalendarClock, FileSignature, LandPlot, MapPinned, Shapes } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PARCELAS } from './textos';
 import { VENTANAS_PARCELAS } from './textos';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 // generador: importaciones
 
 /** Rutas y menú del módulo Parcelas. Un grupo sin opciones no se muestra. */
@@ -40,6 +41,39 @@ export const moduloParcelas: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'parcelas.parcelas.editar', titulo: VENTANAS_PARCELAS.parcelas.editar },
     },
+    {
+      path: '/parcelas/contratos',
+      name: 'parcelas.contratos',
+      component: () => import('./paginas/ListaDeContratos.vue'),
+      meta: { permiso: 'parcelas.contratos.ver', titulo: VENTANAS_PARCELAS.contratos.titulo },
+    },
+    {
+      path: '/parcelas/contratos/nuevo',
+      name: 'parcelas.contratos.nuevo',
+      component: () => import('./paginas/FormularioDeContrato.vue'),
+      meta: { permiso: 'parcelas.contratos.crear', titulo: VENTANAS_PARCELAS.contratos.nuevo },
+    },
+    {
+      path: '/parcelas/contratos/:contratoId',
+      name: 'parcelas.contratos.ficha',
+      component: () => import('./paginas/FichaDeContrato.vue'),
+      props: true,
+      meta: { permiso: 'parcelas.contratos.ver', titulo: VENTANAS_PARCELAS.contratos.titulo },
+    },
+    {
+      path: '/parcelas/contratos/:contratoId/editar',
+      name: 'parcelas.contratos.editar',
+      component: () => import('./paginas/FormularioDeContrato.vue'),
+      props: true,
+      meta: { permiso: 'parcelas.contratos.editar', titulo: VENTANAS_PARCELAS.contratos.editar },
+    },
+    {
+      path: '/parcelas/rentas',
+      name: 'parcelas.rentas',
+      component: () => import('./paginas/ListaDeRentas.vue'),
+      meta: { permiso: 'parcelas.rentas.ver', titulo: VENTANAS_PARCELAS.rentas.titulo },
+    },
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -62,6 +96,21 @@ export const moduloParcelas: DefinicionModuloCliente = {
           seccion: 'administracion',
           permiso: 'parcelas.tipos-de-parcela.ver',
         },
+        {
+          titulo: VENTANAS_PARCELAS.contratos.titulo,
+          ruta: '/parcelas/contratos',
+          icono: FileSignature,
+          seccion: 'administracion',
+          permiso: 'parcelas.contratos.ver',
+        },
+        {
+          titulo: VENTANAS_PARCELAS.rentas.titulo,
+          ruta: '/parcelas/rentas',
+          icono: CalendarClock,
+          seccion: 'operacion',
+          permiso: 'parcelas.rentas.ver',
+        },
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },

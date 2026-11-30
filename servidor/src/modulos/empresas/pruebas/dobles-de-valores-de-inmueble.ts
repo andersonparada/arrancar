@@ -28,6 +28,17 @@ export class ValoresDeInmuebleEnMemoria implements RepositorioValoresDeInmueble,
     this.registros.delete(valorId);
   }
 
+  async archivoBloqueando(valorId: string): Promise<string | null> {
+    const valor = this.registros.get(valorId);
+    if (!valor) throw new RecursoNoEncontrado('El valor del inmueble');
+    return valor.archivoId;
+  }
+
+  async ponerArchivo(valorId: string, archivoId: string): Promise<void> {
+    const valor = this.registros.get(valorId);
+    if (valor) this.registros.set(valorId, { ...valor, archivoId });
+  }
+
   async existe(datos: { inmuebleId: InmuebleId; fuente: FuenteDeValor; vigenteDesde: string }): Promise<boolean> {
     return [...this.registros.values()].some(
       (valor) =>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Plus, Trash2 } from 'lucide-vue-next';
+import BotonesDeDocumento from '@/modulos/core/componentes/archivos/BotonesDeDocumento.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
@@ -8,8 +9,18 @@ import { OPCIONES_DE_FUENTE } from '../../composables/inmuebles/valores/edicion-
 import type { FuenteDeValor, ValorDeInmueble } from '../../servicios/valores-de-inmueble.api';
 
 /** Una serie de valores del inmueble (su matrícula fiscal o su catastro), del más reciente al más antiguo. */
-defineProps<{ fuente: FuenteDeValor; valores: ValorDeInmueble[]; vigente: ValorDeInmueble | null }>();
-const emit = defineEmits<{ registrar: []; eliminar: [valor: ValorDeInmueble] }>();
+defineProps<{
+  fuente: FuenteDeValor;
+  valores: ValorDeInmueble[];
+  vigente: ValorDeInmueble | null;
+  enviandoDocumento: string | null;
+  direccionDelDocumento: (valorId: string) => string;
+}>();
+const emit = defineEmits<{
+  registrar: [];
+  eliminar: [valor: ValorDeInmueble];
+  subirDocumento: [valorId: string, archivo: File];
+}>();
 </script>
 
 <template>
@@ -31,6 +42,14 @@ const emit = defineEmits<{ registrar: []; eliminar: [valor: ValorDeInmueble] }>(
           sin-editar
         >
           <template #acciones-extra>
+            <BotonesDeDocumento
+              nombre="el documento"
+              :tiene="valor.archivoId !== null"
+              :direccion="direccionDelDocumento(valor.id)"
+              permiso="empresas.inmuebles.editar"
+              :enviando="enviandoDocumento === valor.id"
+              @subir="emit('subirDocumento', valor.id, $event)"
+            />
             <BotonBase
               v-permiso="'empresas.inmuebles.editar'"
               variante="fantasma"

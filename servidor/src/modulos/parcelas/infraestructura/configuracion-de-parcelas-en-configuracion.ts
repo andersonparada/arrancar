@@ -1,6 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import type { ConfiguracionDeParcelas } from '../aplicacion/puertos/configuracion-y-avisos.js';
+import type { UmbralesDeInscripcion } from '../dominio/aviso-de-inscripcion.js';
 import type { FactoresDeSuperficie } from '../dominio/superficie.js';
 
 /** Lee de la configuración por niveles (empresa, instalación) lo que Parcelas necesita. */
@@ -20,6 +21,14 @@ export class ConfiguracionDeParcelasEnConfiguracion implements ConfiguracionDePa
 
   varasPorLadoDeCuerda(operador: Operador): Promise<number> {
     return this.leer<number>(operador, 'parcelas.unidades.varas_por_lado_de_cuerda');
+  }
+
+  async umbralesDeInscripcion(operador: Operador): Promise<UmbralesDeInscripcion> {
+    const [mesesParaInscribir, mesesDeAnticipo] = await Promise.all([
+      this.leer<number>(operador, 'parcelas.contratos.meses_para_inscribir'),
+      this.leer<number>(operador, 'parcelas.contratos.meses_de_anticipo_para_inscribir'),
+    ]);
+    return { mesesParaInscribir, mesesDeAnticipo };
   }
 
   private leer<Valor>({ cuentaId, empresaId }: Operador, clave: string): Promise<Valor> {

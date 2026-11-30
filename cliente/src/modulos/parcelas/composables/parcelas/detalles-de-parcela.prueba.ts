@@ -41,6 +41,7 @@ const parcela: FichaDeParcela = {
   observaciones: null,
   avisos: [],
   mediciones: [],
+  usos: [],
   inmuebles: [],
   hijasActivas: 0,
 };
@@ -100,6 +101,7 @@ describe('tarjeta de la medición', () => {
     unidadOriginal: 'cuerda',
     varasPorLadoDeCuerda: 25,
     documento: 'Plano 2019',
+    archivoId: null,
     estado: 'vigente',
     anuladaEn: null,
     motivoDeAnulacion: null,

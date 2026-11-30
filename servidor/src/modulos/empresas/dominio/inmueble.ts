@@ -18,6 +18,8 @@ export interface PropiedadesDeInmueble extends DatosDeInmueble {
   id: InmuebleId;
   empresaId: Identificador<'Empresa'>;
   activo: boolean;
+  /** La escritura escaneada (`core.archivos`, recurso `empresas.inmuebles`); no es parte de los datos que se editan. */
+  escrituraArchivoId: string | null;
 }
 
 /** Recorta los textos y revisa las reglas del registro, la titularidad, la ubicación y la escritura. */
@@ -52,7 +54,13 @@ export class Inmueble extends Entidad<InmuebleId> {
   }
 
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeInmueble): Inmueble {
-    return new Inmueble({ ...datosValidos(datos), empresaId, id: Identificador.nuevo(), activo: true });
+    return new Inmueble({
+      ...datosValidos(datos),
+      empresaId,
+      id: Identificador.nuevo(),
+      activo: true,
+      escrituraArchivoId: null,
+    });
   }
 
   static reconstruir(propiedades: PropiedadesDeInmueble): Inmueble {
@@ -61,6 +69,13 @@ export class Inmueble extends Entidad<InmuebleId> {
 
   cambiarDatos(datos: DatosDeInmueble): void {
     this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+  }
+
+  /** Pone la escritura nueva y devuelve el archivo que había (para borrarlo), si lo había. */
+  adjuntarEscritura(archivoId: string): string | null {
+    const anterior = this.propiedades.escrituraArchivoId;
+    this.propiedades = { ...this.propiedades, escrituraArchivoId: archivoId };
+    return anterior;
   }
 
   inactivar(): void {

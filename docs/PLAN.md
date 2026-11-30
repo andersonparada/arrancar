@@ -5764,3 +5764,155 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   catálogo «Autorizaciones del libro» (generado, sin Excel, en Administración). Pendientes: el kardex de quien no puede listar bodegas
   no tiene qué elegir (la pantalla de Existencias sí lo resuelve con las existencias del artículo); las columnas del semestral siguen
   esperando la plantilla de la SAT (revisar con el primer cliente).
+- **2026-11-24 — Parcelas PA-2: usos de la parcela (servidor).** Tabla `parcelas.usos` (§5.7) en la migración `0001_pa2_usos` y la
+  exclusión `usos_sin_traslape` (`gist` sobre `parcela_id` y `daterange(desde, hasta, '[]')`; `hasta` nulo = sin fin) en
+  `0002_pa2_usos_sin_traslape` (`--custom`): **los números son 0001 y 0002, no 0002 y 0003 como decía el diseño**, porque el generador
+  no creó una `0000_esquema` aparte (PA-1 quedó en una sola `0000`). `contrato_id` ya existe sin llave: PA-3 se la pone. Dominio:
+  `Uso`, `periodos-de-uso.ts` (traslape con extremos incluidos, víspera, qué vigente se cierra al abrir) y `avisos-de-uso.ts`.
+  Casos de uso: `AbrirUso` (si queda sin fecha final cierra el vigente la víspera; un período histórico con fecha final no cierra
+  nada; la parcela se bloquea, así que dos aperturas a la vez se atienden una tras otra y la segunda ve el traslape con
+  `usos_traslapados`), `CerrarUso` (cerrar uno ya cerrado con otra fecha audita `corregir`; la misma fecha no hace nada),
+  `EliminarUso` (audita `eliminar` con el DTO) y `AbrirUsoDeExcel` (usos históricos: la parcela por su código; solo plantilla e
+  importar, `parcelas.usos.importar`). La ficha de la parcela trae `usos` (el más reciente primero) y cada uno lleva `avisos`:
+  **aviso del INAB** al pasar de bosque, plantación forestal o conservación a un uso que no es de bosque (texto sin cita del artículo,
+  V-5; no se repite si se anotó la `licenciaInab`) y, desde una plantación forestal, el de los incentivos PROBOSQUE y PINPEP; nunca
+  bloquea. Inactivar la parcela termina su uso vigente en la fecha de la baja; eliminarla exige que no tenga usos
+  (`parcela_con_registros`). `obtener_parcela_en_fecha` ya devuelve `uso`, `detalleDeUso` y `cedidaATerceros`. Mediador:
+  avisos nuevos `parcelas.uso_por_cerrar` (al cerrar, adelantar el cierre, eliminar el vigente o reemplazarlo; Cultivos puede
+  rechazar) y `parcelas.superficie_por_cambiar` (al registrar o anular una medición que baja la útil). Evento
+  `parcelas.uso_cambiado` (abrir, cerrar, eliminar, inactivar), que se publica con `publicadorDeEventos` **dentro de la unidad de
+  trabajo** (queda en `core.registro_de_eventos` y el ensayo de la importación no deja nada). Permisos `parcelas.usos.crear`
+  (abrir y cerrar), `.eliminar` e `.importar`. Pruebas: dominio, casos de uso y tres de API (`parcelas-usos`, `-tablas` con la
+  exclusión, los checks, la concurrencia y el Excel, y `-permisos`). **Pendiente:** la pestaña de Usos (PA-2c), que el formulario de
+  crear parcela traiga su primer uso (§6.2), el filtro de la lista por «uso vigente» (§11), que el uso de un contrato otorgado no
+  se corrija a mano (PA-3) y el cálculo de superficie por uso solo en hojas (reportes).
+
+- **2026-11-24 — Parcelas PA-3: contratos de tenencia (servidor).** Migración `0003_pa3_contratos` (**el número es 0003, no
+  0004 como decía el diseño**, porque las anteriores son 0000 a 0002): `parcelas.contratos` (§5.8, con `tipo_de_documento`; sin
+  `archivo_id`, que llega con PA-AR), `parcelas.parcelas_de_contratos` (§5.9; la parcela es de la localidad del contrato por
+  llave compuesta, y la parcela con contratos no se elimina: `parcela_con_registros`) y la llave `usos_contrato_fk`. Checks de la
+  renta con `coalesce` para que no se salten cuando no hay forma de renta (el SQL del diseño lo dejaba pasar: `null = bool` es
+  nulo). RLS por empresa y por localidad en `contratos`. Dominio: `Contrato` (registrar, corregir, terminar, anular),
+  `renta-de-contrato.ts` (coherencia con la clase: el comodato no lleva renta; el arrendamiento y la aparcería la necesitan; solo
+  los campos de su forma), `aviso-de-inscripcion.ts` (**por fecha**, `>=` 36 meses y anticipo `> 12`; usufructo siempre;
+  escritura pública art. 1576; `sumarMeses` como PostgreSQL; el aviso suave de PA-22 para indefinidos y prórrogas **no** está
+  programado: espera la respuesta) y
+  `notas-de-contrato.ts` (nota fiscal V-7/C-10, arrendador sin FEL R-5 y la del IUSI por pacto). Casos de uso: registrar
+  (correlativo `parcelas.contratos`, nombre de la contraparte congelado, parcelas de la localidad, uso `cedida_a_terceros` en los
+  otorgados desde el inicio y sin fin: se cierra al terminar), editar (la localidad, la clase y el lado no cambian; si abrió el uso cedido, tampoco las parcelas ni el inicio: `contrato_cambio_descuadra_el_uso_cedido`; audita
+  `corregir`), terminar (audita `cerrar`; cierra el uso cedido), anular (quita el uso cedido; audita `anular`), eliminar (solo
+  vigente; audita `eliminar`), listar y obtener (ficha con avisos y notas), y Excel (una fila por contrato: contraparte por NIT o
+  nombre, parcelas por código con «;», sin abrir el uso cedido). El uso abierto por un contrato no se cierra ni se elimina a mano
+  (`uso_de_un_contrato`). Avisos de ficha: inscripción y otro contrato recibido vigente sobre la misma parcela. Eventos
+  `parcelas.contrato_registrado` (con `cuotas: []` hasta PA-4), `contrato_terminado` y `contrato_anulado`, dentro de la unidad de
+  trabajo. Permisos `parcelas.contratos.ver, .crear, .editar, .terminar, .anular, .eliminar, .importar, .exportar`. Pruebas:
+  dominio (aviso con los casos del diseño, renta y ciclo de vida), casos de uso con dobles y cuatro de API (`parcelas-contratos`,
+  `-permisos` con el alcance por localidad, `-tablas` con los checks y las llaves, y `-excel`). **Pendiente:** el calendario de
+  cuotas y su generación al registrar, editar o terminar (PA-4); el documento adjunto (PA-AR); la pestaña de Contratos en la ficha
+  de la parcela, el aviso «arrendada sin contrato» y el de contratos vigentes al inactivar (PA-3c); el aviso suave de inscripción
+  (PA-22, sin responder); el aviso de contratos sin inscribir en la carga inicial (PA-18).
+- **2026-11-24 — Parcelas PA-4: calendario de rentas (servidor).** Migración `0004_pa4_cuotas_de_renta` (el diseño decía `0005`: las
+  anteriores llegan a `0003`): `parcelas.cuotas_de_renta` (§5.10) con llave compuesta al contrato (`on delete cascade`),
+  `(contrato_id, numero)` único, los dos índices y los checks (una sola medida, marca completa, referencia solo documentada, motivo solo
+  omitida); RLS por empresa y, para leer, siempre unida al contrato, que filtra por localidad. Dominio puro:
+  `calendario-de-renta.ts` (vencimientos por periodicidad desde el inicio, día del inicio conservado con fin de mes, período cubierto,
+  última cuota sin prorratear, `por_cosecha` y `unica` en una sola cuota, tope de 1,200 cuotas), `calendario-del-contrato.ts` (horizonte
+  de 24 meses para indefinidos o con prórroga, y `cuotasQueFaltan` para regenerar o extender sin duplicar lo ya cubierto) y `CuotaDeRenta`
+  (marcar, desmarcar, omitir). Registrar genera las cuotas y el evento `contrato_registrado` ya las lleva; editar reemplaza solo las
+  pendientes que vencen desde hoy (la auditoría `corregir` guarda el contrato con sus cuotas); terminar omite las pendientes que empiezan
+  después de la fecha («Contrato terminado»); anular omite todas las pendientes y se rechaza con una documentada
+  (`contrato_con_cuotas_documentadas`); eliminar se rechaza con documentadas o vencidas sin documentar (`contrato_con_cuotas_vencidas`, PA-17 b);
+  listar contratos extiende de 24 en 24 meses el calendario de los indefinidos o con prórroga al quedarles menos de 12 (idempotente).
+  Casos de uso `MarcarCuota`, `DesmarcarCuota` (audita `devolver`), `OmitirCuota` (audita `anular`) y `ListarCuotas`; evento nuevo
+  `parcelas.cuota_marcada`. Rutas `GET /parcelas/rentas` y `POST /parcelas/rentas/:id/marcar|desmarcar|omitir`; la ficha del contrato trae
+  `cuotas`. Permisos `parcelas.rentas.ver` y `.marcar`. **Decisiones:** una cuota omitida no se desmarca (solo la documentada); si el
+  día de vencimiento ya pasó dentro del primer período, vence el mes siguiente; sin día, vence el primer día de lo que cubre. **Pendiente:**
+  la respuesta a `empresas.revisar_cierre_de_carga` con los mensajes de C-7 (PA-18); un evento al extender el calendario;
+  las pantallas (PA-4c).
+- **2026-11-24 — Parcelas PA-AR: archivos del inmueble, del valor, de la medición y del contrato (servidor).** Pieza común nueva en
+  `core/compartido`: `AdjuntadorDeDocumento` (tres tiempos: falla rápido, `revisar` con qpdf fuera de toda transacción, y una unidad que
+  bloquea el registro, guarda con `guardarRevisado`, borra el archivo anterior y audita `adjuntar` con `habiaArchivo`),
+  `abrirDocumentoAdjunto`, `enviarDocumento` (cabeceras seguras, nombre armado por el servidor) y el doble `DocumentosEnMemoria`. Cada
+  archivo es del recurso de su dueño (`recurso_dueno`) y solo se abre por la ruta del módulo, con `limitarSubidas` al subir. **Empresas**
+  (migración `0016_pa_ar_escritura_del_inmueble`): `inmuebles.escritura_archivo_id` con único parcial; `POST|GET
+  /empresas/inmuebles/:id/escritura` y `POST|GET /empresas/inmuebles/:id/valores/:valorId/documento` (el valor no se edita: solo se le
+  adjunta su documento; la columna ya existía de PA-0b); subir pide `empresas.inmuebles.editar`, abrir `.ver`; eliminar el valor o el
+  inmueble borra sus archivos. **Parcelas** (migración `0005_pa_ar_documento_del_contrato`): `contratos.archivo_id` con único parcial;
+  `POST|GET /parcelas/mediciones/:id/archivo` (sube `mediciones.crear`, abre `parcelas.ver`) y `POST|GET /parcelas/contratos/:id/documento`
+  (sube `contratos.editar`, abre `contratos.ver`); eliminar un contrato vigente o una parcela con mediciones anuladas borra sus archivos
+  (`eliminarAnuladasDe` ahora devuelve los ids). **Decisiones:** la medición anulada conserva su plano pero no recibe otro
+  (`medicion_ya_anulada`); el contrato terminado todavía admite su documento y el anulado no (`contrato_no_vigente`), porque el diseño no
+  lo dice; no hay ruta para quitar un archivo, solo reemplazarlo; los DTO traen el id del archivo (no sirve fuera de la ruta del dueño).
+  **Pendiente:** la revisión de `seguridad` (§18) y las pantallas (PA-ARc).
+- **2026-11-25 — Parcelas PA-5: reportes de §13 (servidor).** Seis reportes de solo lectura bajo `/parcelas/reportes/<reporte>` y su Excel
+  en `…/<reporte>/exportar` (mismo filtro que la pantalla, sin importar): `superficie-por-localidad-y-uso`, `historial-de-usos`,
+  `contratos-de-tenencia`, `calendario-de-rentas`, `inmuebles-y-valores` (las dos series, la antigüedad del avalúo en meses completos, la
+  categoría del IUSI del valor de matrícula vigente y quién paga el IUSI según los contratos que rigen) y `parcelas-incompletas`. Permisos
+  nuevos `parcelas.reportes.ver` y `.exportar`. Sin migración: lecturas con SQL directo (`LecturasDeReportesDeParcelas` y `…DeTenencia`) dentro de
+  la transacción, así que el alcance por localidad (RLS) ya limita lo que sale, y cada respuesta trae `soloLocalidadesAsignadas`
+  (lee `app.alcance_total`); el Excel lo anota al final con «Solo las localidades asignadas». Dominio puro con pruebas:
+  `superficie-por-localidad-y-uso.ts` (suma en centésimas de m² y convierte a ha y mz con los factores de la instalación; cuenta solo
+  parcelas hoja activas para no sumar dos veces), `totales-de-renta.ts` (centavos para dinero y milésimas para especie, por moneda y por producto
+  con su unidad) y `vigencia-de-contrato.ts` (rige entre inicio y fin o terminación; «vence pronto» a 90 días). **Decisiones:** los reportes de
+  contratos y de rentas exigen además `parcelas.contratos.ver` y `parcelas.rentas.ver`, y el de inmuebles `empresas.inmuebles.ver` (ver
+  reportes no abre las rentas ni los valores que la pantalla de origen protege); el reporte de contratos no extiende calendarios (solo lee);
+  las parcelas sin uso a la fecha se agrupan como «sin_uso»; el reporte solo trae inmuebles activos. **Pendiente:** las pantallas (PA-5c).
+- **2026-11-29 — Parcelas PA-4/PA-5: la cuota guarda su moneda y producto, y los totales separan lo que se paga de lo que se cobra.**
+  `parcelas.cuotas_de_renta` lleva ahora `moneda`, `producto` y `unidad_de_especie` (migración `0006_pa_cuotas_con_su_moneda_y_producto`, con
+  relleno desde el contrato): la lista de rentas, el calendario y el evento `parcelas.contrato_registrado` (cada cuota con su moneda, producto y
+  unidad) usan lo pactado al generar la cuota, así que editar un contrato a otra moneda ya no reetiqueta las cuotas documentadas o vencidas que se
+  conservan. Los totales del calendario (`totales-de-renta.ts` y su Excel) se agrupan también por `lado` (recibido: se paga; otorgado: se cobra).
+- **2026-11-29 — Parcelas PA-4/PA-5: la cuota también guarda la forma de renta y el porcentaje de la cosecha.**
+  La misma migración `0006` suma `forma_de_renta` (obligatoria, con relleno desde el contrato) y `porcentaje_de_cosecha` a
+  `cuotas_de_renta`; `CuotaDeRenta.desdeElCalendario` los toma y la lista de rentas, el calendario de la ficha, el reporte del calendario y su Excel
+  los leen de la cuota, no del contrato de hoy. El mensaje C-7 (cuotas en porcentaje de la cosecha) debe contarlas por `forma_de_renta` de la cuota.
+
+- **2026-11-24 — Parcelas PA-2c: pestaña Usos de la ficha (cliente).** Pestaña «Usos» entre Mediciones e Inmuebles: línea de
+  tiempo del período más reciente al más antiguo (punto verde y «Vigente» en el abierto; avisos del INAB que manda el servidor
+  en cada período), «Cambiar uso» (uso por lista ordenada por nombre con «Otro» al final y su detalle obligatorio, desde hoy,
+  «Hasta» solo para períodos del pasado, licencia del INAB, observaciones) que antes de guardar dice cuál uso vigente se cerrará
+  y qué día, «Cerrar» o «Corregir cierre» (ventana de último día), «Quitar» con confirmación que explica que es solo para
+  corregir errores, e importar usos históricos (`parcelas.usos.importar`; sin exportar). Los avisos del servidor al abrir salen
+  también como mensaje. Acciones con `v-permiso`; el servidor decide los traslapes. Pruebas de la lógica pura (víspera, línea de
+  tiempo, resumen, avisos, detalles). **Pendiente:** el primer uso en el formulario de crear parcela, el filtro de la lista por
+  uso vigente y el uso vigente en la tarjeta (unidad), que dependen de lo que PA-1c/PA-QA decidan.
+
+
+- **2026-11-24 — Parcelas PA-3c: contratos de tenencia (cliente).** Lista (`/parcelas/contratos`, con Excel de administración),
+  formulario en página (`CamposDeContrato`, `CamposDeRenta`, `CamposDelDocumentoDeContrato`, `EditorDeParcelasDelContrato`) y ficha
+  (datos, parcelas, avisos del servidor, notas fiscales fijas, Terminar, Anular y Eliminar con resumen y motivo), más la pestaña
+  **Contratos** de la ficha de la parcela (solo con `parcelas.contratos.ver`; registrar desde ahí abre el formulario con la parcela
+  marcada). La lista abre en «Vigentes»; etiquetas «Debe inscribirse» (la calcula el servidor), «Vence en N días» (60) y «Plazo
+  vencido»; filtro «por vencer» mandado como fecha tope. La renta se pregunta según la clase (el comodato no lleva; arrendamiento y
+  aparcería la exigen; usufructo y «otro» pueden ser gratuitos). Servidor, un añadido: `GET /parcelas/contratos/catalogos`
+  (localidades y terceros activos por nombre; pide `contratos.ver` y `crear` o `editar`) para elegir la contraparte sin pedir
+  `terceros.ver`. **Pendiente:** el calendario de cuotas en la ficha (PA-4c), el documento adjunto (PA-AR), el aviso «arrendada sin
+  contrato» y el de contratos vigentes al inactivar la parcela (el servidor aún no los manda), el aviso suave de PA-22 (sin
+  responder) y la pestaña de Usos (PA-2c, otro paso).
+
+- **2026-11-24 · Parcelas PA-4c (cliente: Rentas).** Pantalla **Rentas** (operación, sin Excel, `parcelas.rentas.ver`): cuotas por mes de
+  vencimiento (por omisión las pendientes), filtros de estado, lado, localidad y «solo las vencidas», tarjetas con «Venció hace N
+  días / Vence en N días» y acciones **Ya llegó la factura / Ya se cobró** (referencia opcional), **Omitir** (motivo obligatorio) y
+  **Devolver a pendiente** (con confirmación que dice qué se pierde), solo con `parcelas.rentas.marcar` y según el estado de la cuota.
+  Componente `CalendarioDeRentas` (recibe `contratoId`) listo para la ficha del contrato. Pruebas puras de `edicion-de-rentas.ts`.
+  **Pendiente:** montar `CalendarioDeRentas` en la ficha del contrato (no existe: PA-3c no está programado); «por vencer» usa 15 días
+  fijos porque `parcelas.contratos.dias_de_aviso_de_renta` no es pública; PA-20 a PA-23 sin programar.
+
+- **2026-11-25 — Parcelas PA-ARc: subir y ver los archivos en las fichas (cliente).** Piezas comunes nuevas en `core`:
+  `BotonesDeDocumento` (abrir en otra pestaña y subir o reemplazar, con `v-permiso`), `usarSubidaDeDocumento` (revisa tipo y tamaño
+  antes de enviar, un envío a la vez, avisa con el mensaje del servidor y vuelve a leer) y las reglas `PDF_O_FOTO` (PDF 10 MB, foto
+  15 MB, sin HEIC) en `utilidades/documentos.ts`. **Pantallas:** la escritura en la ficha del inmueble (sección propia), el documento en
+  cada tarjeta de valor y el plano en cada tarjeta de medición de la ficha de la parcela. **Decisiones:** como el DTO solo trae el id del
+  archivo (sin nombre, tamaño ni huella), se ofrece «Ver» en otra pestaña y no el visor con metadatos; no hay «Quitar» porque el servidor
+  no lo tiene; el plano solo se ofrece en mediciones vigentes (el servidor rechaza las anuladas con `medicion_ya_anulada`); los errores
+  salen como aviso. **Pendiente:** la pestaña de Contratos de la ficha no existe aún en el cliente (PA-5c), así que el documento del
+  contrato se conecta allí con los mismos `BotonesDeDocumento` y `usarSubidaDeDocumento`.
+
+- **2026-11-25 — Parcelas PA-5c: pantallas de reportes (cliente).** Seis reportes en la sección Reportes del menú de Parcelas
+  (`/parcelas/reportes/<reporte>`), todos con la misma página `ReporteDeParcelas.vue` y una definición por reporte
+  (`definiciones-de-reportes.ts`: filtros, vista y permiso). Filtros por fecha, intervalo, localidad (por nombre) y listas cerradas;
+  un intervalo al revés se avisa en el campo y no consulta; se recarga al cambiar cada filtro y se descarta la respuesta vieja.
+  Imprimir con encabezado (empresa, NIT, filtros, quién y cuándo), Excel con los mismos filtros (`parcelas.reportes.exportar`), aviso
+  «Solo las localidades asignadas» cuando el servidor lo dice. Contratos, calendario de rentas e inmuebles aparecen solo con el permiso
+  de su pantalla de origen además de `parcelas.reportes.ver` (el menú y la ruta piden el de origen; la página avisa si falta el de
+  reportes). Las cifras de superficie y las cantidades en especie pasan por `Formatos.cantidad` (separador de miles y decimales de la empresa: m² 2, ha y mz 4); «Inmuebles y valores» desglosa cada valor vigente (terreno, construcciones, cultivos permanentes) y trae matrícula fiscal y código catastral. Sin PA-20 a PA-23.

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { esBaseDePruebasDelPrefijo, validarCantidadDeWorkers, validarPrefijoDeBases } from './nombres-de-bases.js';
+import {
+  carpetaDeArchivosDelWorker,
+  esBaseDePruebasDelPrefijo,
+  validarCantidadDeWorkers,
+  validarPrefijoDeBases,
+} from './nombres-de-bases.js';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('validarPrefijoDeBases', () => {
   it.each(['arrancar_pruebas', 'arrancar_pruebas_par', 'a', 'x1_y2'])('acepta %s', (prefijo) => {
@@ -62,5 +69,12 @@ describe('validarCantidadDeWorkers', () => {
 
   it.each(['50%', 'abc', '', '0', '-1', '1.5', 0, Number.NaN])('rechaza %s', (valor) => {
     expect(() => validarCantidadDeWorkers(valor, 'X')).toThrow(/entero positivo/);
+  });
+});
+
+describe('carpetaDeArchivosDelWorker', () => {
+  it('queda dentro de servidor/ aunque vitest corra desde otra carpeta', () => {
+    const servidor = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..');
+    expect(carpetaDeArchivosDelWorker('base_1')).toBe(`${servidor}/almacenamiento-pruebas/base_1`);
   });
 });

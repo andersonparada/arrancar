@@ -1,4 +1,5 @@
 import type { Auditoria } from '../../../../../core/compartido/aplicacion/auditoria.js';
+import type { DocumentosProtegidos } from '../../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import type { UnidadDeTrabajo } from '../../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type {
   AvisosDeValorDeInmueble,
@@ -15,4 +16,6 @@ export interface DependenciasDeValores {
   consultas: ConsultasValoresDeInmueble;
   avisos: AvisosDeValorDeInmueble;
   auditoria: Auditoria;
+  /** Para borrar el documento del valor cuando se elimina. */
+  documentos: DocumentosProtegidos;
 }

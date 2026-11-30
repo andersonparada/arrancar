@@ -4,6 +4,8 @@ import type { MedicionDto } from '../aplicacion/dto/medicion.dto.js';
 import type { InmuebleDeParcelaDto, LigaConInmueble, ParcelaDto } from '../aplicacion/dto/parcela.dto.js';
 import type {
   AvisoDeBajaDeParcela,
+  AvisoDeCierreDeUso,
+  AvisoDeSuperficieUtil,
   AvisosDeParcela,
   ConfiguracionDeParcelas,
 } from '../aplicacion/puertos/configuracion-y-avisos.js';
@@ -102,6 +104,14 @@ export class MedicionesEnMemoria implements RepositorioMediciones, ConsultasMedi
     return this.registros.get(id.valor) ?? null;
   }
 
+  /** Las mediciones que se leyeron con la fila bloqueada. */
+  readonly bloqueadas: string[] = [];
+
+  async buscarBloqueando(id: MedicionId): Promise<Medicion | null> {
+    this.bloqueadas.push(id.valor);
+    return this.buscar(id);
+  }
+
   async agregar(medicion: Medicion): Promise<void> {
     this.registros.set(medicion.id.valor, medicion);
   }
@@ -110,11 +120,15 @@ export class MedicionesEnMemoria implements RepositorioMediciones, ConsultasMedi
     this.registros.set(medicion.id.valor, medicion);
   }
 
-  async eliminarAnuladasDe(parcelaId: string): Promise<void> {
+  async eliminarAnuladasDe(parcelaId: string): Promise<string[]> {
+    const archivos: string[] = [];
     for (const [id, medicion] of this.registros) {
-      const { parcelaId: deLaMedicion, estado } = medicion.instantanea();
-      if (deLaMedicion === parcelaId && estado === 'anulada') this.registros.delete(id);
+      const { parcelaId: deLaMedicion, estado, archivoId } = medicion.instantanea();
+      if (deLaMedicion !== parcelaId || estado !== 'anulada') continue;
+      this.registros.delete(id);
+      if (archivoId) archivos.push(archivoId);
     }
+    return archivos;
   }
 
   async listar(parcelaId: string): Promise<MedicionDto[]> {
@@ -152,7 +166,7 @@ export class MedicionesEnMemoria implements RepositorioMediciones, ConsultasMedi
   }
 
   private aDto(medicion: Medicion): MedicionDto {
-    const { id, empresaId, archivoId, anuladaPor, anuladaEn, ...datos } = medicion.instantanea();
+    const { id, empresaId, anuladaPor, anuladaEn, ...datos } = medicion.instantanea();
     return { ...datos, id: id.valor, anuladaEn: anuladaEn?.toISOString() ?? null };
   }
 }
@@ -195,6 +209,10 @@ export class ConfiguracionDeParcelasFija implements ConfiguracionDeParcelas {
   async varasPorLadoDeCuerda(): Promise<number> {
     return 25;
   }
+
+  async umbralesDeInscripcion() {
+    return { mesesParaInscribir: 36, mesesDeAnticipo: 12 };
+  }
 }
 
 /** Anota los avisos de baja y, si se le pide, los rechaza como lo haría un módulo de rubro. */
@@ -209,6 +227,16 @@ export class AvisosDeParcelaEnMemoria implements AvisosDeParcela {
 
   async porEliminar(_operador: Operador, aviso: { parcelaId: string }): Promise<void> {
     this.recibidos.push(`eliminar:${aviso.parcelaId}`);
+    if (this.rechazarCon) throw this.rechazarCon;
+  }
+
+  async porCerrarUso(_operador: Operador, aviso: AvisoDeCierreDeUso): Promise<void> {
+    this.recibidos.push(`cerrar_uso:${aviso.uso}:${aviso.hasta}`);
+    if (this.rechazarCon) throw this.rechazarCon;
+  }
+
+  async superficiePorCambiar(_operador: Operador, aviso: AvisoDeSuperficieUtil): Promise<void> {
+    this.recibidos.push(`superficie:${aviso.superficieUtilM2}:${aviso.desde}`);
     if (this.rechazarCon) throw this.rechazarCon;
   }
 }

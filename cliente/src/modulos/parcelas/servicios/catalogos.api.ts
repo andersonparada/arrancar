@@ -23,6 +23,11 @@ export class ApiCatalogosDeParcelas {
   obtener() {
     return this.http.obtener<CatalogosDeParcelas>('/parcelas/catalogos');
   }
+
+  /** Solo las localidades, para los filtros de los reportes: pide `parcelas.reportes.ver`. */
+  localidadesDeReportes() {
+    return this.http.obtener<{ localidades: OpcionDeCatalogo[] }>('/parcelas/catalogos/localidades');
+  }
 }
 
 export const apiCatalogosDeParcelas = new ApiCatalogosDeParcelas(clienteHttp);

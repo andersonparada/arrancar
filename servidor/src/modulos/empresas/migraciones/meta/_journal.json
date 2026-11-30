@@ -113,6 +113,13 @@
       "when": 1795469007401,
       "tag": "0015_valores_de_inmueble",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795583409615,
+      "tag": "0016_pa_ar_escritura_del_inmueble",
+      "breakpoints": true
     }
   ]
 }

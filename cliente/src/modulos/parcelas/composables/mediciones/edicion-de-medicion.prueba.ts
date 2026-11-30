@@ -27,6 +27,7 @@ const medicion = (id: string, vigenteDesde: string, estado: Medicion['estado'] =
   unidadOriginal: 'manzana',
   varasPorLadoDeCuerda: null,
   documento: null,
+  archivoId: null,
   estado,
   anuladaEn: null,
   motivoDeAnulacion: null,

@@ -16,6 +16,8 @@ export interface Medicion {
   unidadOriginal: UnidadOriginal;
   varasPorLadoDeCuerda: number | null;
   documento: string | null;
+  /** El plano (PDF o foto); se sube con su propia acción. */
+  archivoId: string | null;
   estado: 'vigente' | 'anulada';
   anuladaEn: string | null;
   motivoDeAnulacion: string | null;
@@ -32,6 +34,16 @@ export class ApiMediciones {
   /** Una medición no se borra: se anula con su motivo. */
   anular(medicionId: string, motivo: string) {
     return this.http.crear<Medicion>(`/parcelas/mediciones/${medicionId}/anular`, { motivo });
+  }
+
+  /** Sube el plano de una medición vigente, o reemplaza el que tenía. */
+  subirPlano(medicionId: string, archivo: File) {
+    return this.http.subir<unknown>(`/parcelas/mediciones/${medicionId}/archivo`, archivo);
+  }
+
+  /** Desde donde se abre el plano en otra pestaña. */
+  direccionDelPlano(medicionId: string): string {
+    return `/api/parcelas/mediciones/${medicionId}/archivo`;
   }
 }
 

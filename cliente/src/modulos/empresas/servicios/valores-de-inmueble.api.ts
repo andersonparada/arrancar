@@ -39,6 +39,16 @@ export class ApiValoresDeInmueble {
   eliminar(inmuebleId: string, valorId: string) {
     return this.http.eliminar(`${ruta(inmuebleId)}/${valorId}`);
   }
+
+  /** Sube el documento del valor (el avalúo o la boleta), o reemplaza el que tenía. */
+  subirDocumento(inmuebleId: string, valorId: string, archivo: File) {
+    return this.http.subir<ValorDeInmueble>(`${ruta(inmuebleId)}/${valorId}/documento`, archivo);
+  }
+
+  /** Desde donde se abre el documento del valor en otra pestaña. */
+  direccionDelDocumento(inmuebleId: string, valorId: string): string {
+    return `/api${ruta(inmuebleId)}/${valorId}/documento`;
+  }
 }
 
 export const apiValoresDeInmueble = new ApiValoresDeInmueble(clienteHttp);

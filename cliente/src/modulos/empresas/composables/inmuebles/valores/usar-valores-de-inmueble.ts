@@ -2,6 +2,7 @@ import { computed, ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { usarSubidaDeDocumento } from '@/modulos/core/composables/usar-subida-de-documento';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import {
   apiValoresDeInmueble,
@@ -57,6 +58,19 @@ function usarEliminacionDeValor(inmuebleId: string, cargar: () => Promise<void>)
   return { eliminar };
 }
 
+/** Subir o reemplazar el documento de un valor, y la dirección desde la que se abre. */
+function usarDocumentoDeValor(inmuebleId: string, cargar: () => Promise<void>) {
+  const subida = usarSubidaDeDocumento(
+    (valorId, archivo) => apiValoresDeInmueble.subirDocumento(inmuebleId, valorId, archivo),
+    cargar,
+    'Documento del valor guardado.',
+  );
+  return {
+    ...subida,
+    direccion: (valorId: string) => apiValoresDeInmueble.direccionDelDocumento(inmuebleId, valorId),
+  };
+}
+
 /** Los valores del inmueble en sus dos series (matrícula fiscal y catastro): verlos, registrar uno y eliminarlo. */
 export function usarValoresDeInmueble(inmuebleId: string) {
   const {
@@ -78,6 +92,7 @@ export function usarValoresDeInmueble(inmuebleId: string) {
   return {
     series,
     cargando,
+    documento: usarDocumentoDeValor(inmuebleId, cargar),
     ...usarVentanaDeValor(inmuebleId, cargar),
     ...usarEliminacionDeValor(inmuebleId, cargar),
   };

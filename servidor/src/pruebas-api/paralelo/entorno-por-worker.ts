@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { bdDelWorker, urlDeLaAplicacion, urlDelPropietario } from './nombres-de-bases.js';
+import { join } from 'node:path';
+import { bdDelWorker, carpetaDeArchivosDelWorker, urlDeLaAplicacion, urlDelPropietario } from './nombres-de-bases.js';
 
 /**
  * Se ejecuta antes de cada archivo de pruebas: apunta la aplicación a la base, la carpeta
@@ -14,7 +14,7 @@ process.env.DATABASE_URL = urlDeLaAplicacion(base);
 process.env.DATABASE_URL_PROPIETARIO = urlDelPropietario(base);
 // Las pruebas no necesitan esperar el flush a disco de cada commit (con la máquina cargada pesa mucho).
 process.env.PGOPTIONS = '-c synchronous_commit=off';
-process.env.RUTA_ALMACENAMIENTO = resolve(`./almacenamiento-pruebas/${base}`);
+process.env.RUTA_ALMACENAMIENTO = carpetaDeArchivosDelWorker(base);
 
 if (!process.env.TMPDIR?.includes('arrancar-pruebas-')) {
   const temporal = join(tmpdir(), `arrancar-pruebas-${base}`);

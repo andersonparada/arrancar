@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
-import { inmuebleExistente } from '../dependencias-de-inmuebles.js';
+import { inmuebleExistente, RECURSO_DE_INMUEBLES } from '../dependencias-de-inmuebles.js';
 import type { DependenciasDeValores } from './dependencias-de-valores.js';
 
 interface ValorAEliminar {
@@ -16,10 +16,11 @@ export class EliminarValorDeInmueble {
    * @throws RecursoNoEncontrado si el inmueble o el valor no existen, o el operador no ve el inmueble.
    */
   ejecutar(operador: Operador, datos: ValorAEliminar): Promise<void> {
-    const { unidadDeTrabajo, inmuebles, repositorio, consultas, avisos, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, inmuebles, repositorio, consultas, avisos, auditoria, documentos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await inmuebleExistente(inmuebles, datos.inmuebleId);
-      const anterior = await consultas.obtener(datos);
+      const archivoId = await repositorio.archivoBloqueando(datos.valorId);
+      const anterior = { ...(await consultas.obtener(datos)), archivoId };
       await avisos.porEliminar(operador, {
         inmuebleId: datos.inmuebleId,
         valorId: datos.valorId,
@@ -27,8 +28,9 @@ export class EliminarValorDeInmueble {
         vigenteDesde: anterior.vigenteDesde,
       });
       await repositorio.eliminar(datos.valorId);
+      if (archivoId) await documentos.eliminar(archivoId, RECURSO_DE_INMUEBLES);
       await auditoria.registrar({
-        recurso: 'empresas.inmuebles',
+        recurso: RECURSO_DE_INMUEBLES,
         registroId: datos.valorId,
         accion: 'eliminar',
         anterior,

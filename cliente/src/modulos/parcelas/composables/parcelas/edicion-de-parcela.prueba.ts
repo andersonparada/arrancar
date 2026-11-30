@@ -42,6 +42,7 @@ const ficha: FichaDeParcela = {
   observaciones: null,
   avisos: [],
   mediciones: [],
+  usos: [],
   inmuebles: [{ inmuebleId: 'inm-1', inmuebleNombre: 'Finca 123', superficieM2: '5000.00' }],
   hijasActivas: 0,
 };

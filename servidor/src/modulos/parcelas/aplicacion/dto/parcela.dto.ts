@@ -1,5 +1,6 @@
 import type { DatosDeParcela, FormaDeTenencia } from '../../dominio/datos-de-parcela.js';
 import type { MedicionDto, SolicitudDeMedicion } from './medicion.dto.js';
+import type { UsoDto } from './uso.dto.js';
 
 /** Parcela tal como la ve el usuario en pantalla. Las superficies viajan como texto, en m² con dos decimales. */
 export interface ParcelaDto {
@@ -41,9 +42,11 @@ export interface LigaConInmueble {
   superficieM2: string | null;
 }
 
-/** La ficha de una parcela: sus datos, sus mediciones vigentes y los inmuebles que abarca. */
+/** La ficha de una parcela: sus datos, sus mediciones, sus períodos de uso y los inmuebles que abarca. */
 export interface FichaDeParcelaDto extends ParcelaDto {
   mediciones: MedicionDto[];
+  /** El más reciente primero; el que no tiene fecha final es el vigente. */
+  usos: UsoDto[];
   inmuebles: InmuebleDeParcelaDto[];
   /** Subparcelas activas: la ficha avisa si la suma de su superficie pasa la de esta parcela. */
   hijasActivas: number;

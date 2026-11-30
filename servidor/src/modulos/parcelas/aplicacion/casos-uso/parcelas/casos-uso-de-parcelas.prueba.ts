@@ -22,6 +22,7 @@ import {
   MedicionesEnMemoria,
   ParcelasEnMemoria,
 } from '../../../pruebas/dobles-de-parcelas.js';
+import { usosYEventosEnMemoria } from '../../../pruebas/dobles-de-usos.js';
 import type { SolicitudDeMedicion } from '../../dto/medicion.dto.js';
 import type { SolicitudDeParcela } from '../../dto/parcela.dto.js';
 import { AnularMedicion } from '../mediciones/anular-medicion.js';
@@ -83,6 +84,7 @@ function casosDeUso() {
     ligas: new LigasEnMemoria(),
     mediciones,
     consultasDeMediciones: mediciones,
+    ...usosYEventosEnMemoria(),
     configuracion: new ConfiguracionDeParcelasFija(2),
     avisos,
     reloj: new RelojFijo('2026-11-23'),
