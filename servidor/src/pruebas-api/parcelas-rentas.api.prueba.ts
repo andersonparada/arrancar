@@ -120,6 +120,39 @@ describe('el calendario en la ficha', () => {
     expect(cuotas[0]).toMatchObject({ estado: 'documentada', moneda: 'GTQ', monto: '1500.00' });
     expect(cuotas[1]).toMatchObject({ estado: 'pendiente', moneda: 'USD', monto: '200.00' });
   });
+
+  it('la cuota documentada conserva su forma de renta y su porcentaje aunque el contrato se edite', async () => {
+    const porcentaje = {
+      ...FUTURO,
+      formaDeRenta: 'especie_porcentaje',
+      periodicidad: 'anual',
+      porcentajeDeCosecha: '30',
+      producto: 'Maíz',
+      montoPorPeriodo: null,
+      moneda: null,
+      montoIncluyeIva: null,
+    };
+    const contrato = await registrar(porcentaje);
+    const parcelaIds = (await cuenta.propietario.get(`${RUTA}/${contrato.id}`)).cuerpo.parcelas.map(
+      ({ parcelaId }: { parcelaId: string }) => parcelaId,
+    );
+    await cuenta.propietario.post(`${RENTAS}/${contrato.cuotas[0]!.id}/marcar`, { referencia: 'Acta 1' });
+    const editado = await cuenta.propietario.put(
+      `${RUTA}/${contrato.id}`,
+      cuerpoDeContrato({ ...base, parcelaIds }, { ...FUTURO, periodicidad: 'anual' }),
+    );
+    expect(editado.estado, JSON.stringify(editado.cuerpo)).toBe(200);
+    const lista = await cuenta.propietario.get(`${RENTAS}?contratoId=${contrato.id}`);
+    const cuotas = lista.cuerpo.filas ?? lista.cuerpo;
+
+    expect(cuotas[0]).toMatchObject({
+      estado: 'documentada',
+      formaDeRenta: 'especie_porcentaje',
+      porcentajeDeCosecha: '30.00',
+      monto: null,
+      moneda: null,
+    });
+  });
 });
 
 describe('marcar, desmarcar y omitir', () => {
