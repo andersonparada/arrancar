@@ -2,6 +2,8 @@ import type { BloqueImpreso, ColumnaImpresa, FilaImpresa } from './documento-imp
 
 /** Cuántos caracteres caben en el ancho útil de una hoja con el tamaño de letra de las filas (cálculo conservador). */
 export const CARACTERES_POR_LINEA = 205;
+/** Lo más que dibuja el pincel en una celda (`maximo` de `dibujarCeldas`): un renglón más largo se cortaría con «…». */
+export const CARACTERES_MAXIMOS_POR_CELDA = 119;
 /** Cuántos caracteres caben en una línea de título de una tabla (letra más grande; el pincel corta a 120). */
 export const CARACTERES_POR_TITULO = 110;
 
@@ -46,7 +48,9 @@ function partirConSangria(texto: string, ancho: number): string[] {
 
 function anchosEnCaracteres(columnas: readonly ColumnaImpresa[]): number[] {
   const total = columnas.reduce((suma, c) => suma + c.peso, 0);
-  return columnas.map((c) => Math.floor((CARACTERES_POR_LINEA * c.peso) / total) - 3);
+  return columnas.map((c) =>
+    Math.min(CARACTERES_MAXIMOS_POR_CELDA, Math.floor((CARACTERES_POR_LINEA * c.peso) / total) - 3),
+  );
 }
 
 /** Una fila cuyo texto no cabe en una línea se reparte en varias; las de continuación llevan solo lo que sobra. */

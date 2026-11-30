@@ -51,11 +51,19 @@ export class ArmadorDeEstados {
     return armarBalanceGeneral({ saldos: saldosPorRubro(cuentas, saldos), resultados });
   }
 
-  /** El balance con que arranca un rango: lo anterior a `desde` y las aperturas del rango, que son saldo inicial. */
+  /**
+   * El balance con que arranca un rango: lo anterior a `desde` y las aperturas del rango, que son saldo inicial. Los
+   * resultados que trae una apertura dentro del ejercicio son del ejercicio en curso (NIIF Pymes 6.3 c): no son
+   * saldo inicial de resultados, así que solo se miden con lo contabilizado antes de `desde`.
+   */
   async balanceAlInicio(rango: RangoDeFechas, cuentas: readonly CuentaDeEstado[]): Promise<BalanceGeneral> {
     const saldos = await this.consultas.saldosAlInicio(rango);
     const corte = diaAnterior(rango.desde);
-    const resultados = await this.resultadosSinCerrar({ cuentas, saldos, corte });
+    const resultados = await this.resultadosSinCerrar({
+      cuentas,
+      saldos: await this.consultas.saldosAFecha(corte),
+      corte,
+    });
     return armarBalanceGeneral({ saldos: saldosPorRubro(cuentas, saldos), resultados });
   }
 

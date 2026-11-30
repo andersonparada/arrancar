@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { MarcoConPartidasEnElEjercicio, marcoValido } from '../../../dominio/marcos/marco.js';
+import { MarcoConPartidasEnElEjercicio, MarcoInvalido, marcoValido } from '../../../dominio/marcos/marco.js';
+import type { MarcoDesde } from '../../../dominio/marcos/marco-vigente.js';
 import type { MarcoDto, SolicitudDeMarco } from '../../dto/marco.dto.js';
 import { marcoADto, type DependenciasDeMarcos } from './dependencias-de-marcos.js';
 
@@ -12,7 +13,8 @@ export class CambiarMarco {
    * Fija el marco contable que rige desde un ejercicio. Solo se puede si ese ejercicio y los siguientes no tienen
    * partidas contabilizadas (una sola contabilidad, C. Com. art. 375). Cambiar una fila que ya existe deja la anterior
    * en la auditoría.
-   * @throws MarcoInvalido si la edición no corresponde al marco.
+   * Una vez adoptada la edición 2025 no se vuelve a la 2015 (uniformidad de las políticas, NIIF Pymes 10.8).
+   * @throws MarcoInvalido si la edición no corresponde al marco o se vuelve a la 2015 después de la 2025.
    * @throws MarcoConPartidasEnElEjercicio si ya hay partidas desde ese ejercicio.
    */
   ejecutar(operador: Operador, ejercicio: number, solicitud: SolicitudDeMarco): Promise<MarcoDto> {
@@ -20,6 +22,7 @@ export class CambiarMarco {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const nuevo = { desdeEjercicio: ejercicio, ...marcoValido(ejercicio, solicitud) };
       await repositorio.bloquearContabilizacion();
+      await this.rechazarVolverALa2015(nuevo);
       const anterior = await repositorio.obtener(ejercicio);
       if (anterior && anterior.marco === nuevo.marco && anterior.edicion === nuevo.edicion) return marcoADto(anterior);
       if (await repositorio.hayPartidasDesde(ejercicio)) throw new MarcoConPartidasEnElEjercicio(ejercicio);
@@ -33,5 +36,12 @@ export class CambiarMarco {
         });
       return marcoADto(nuevo);
     });
+  }
+
+  private async rechazarVolverALa2015(nuevo: MarcoDesde): Promise<void> {
+    if (nuevo.edicion !== '2015') return;
+    const filas = await this.dependencias.repositorio.listar();
+    if (filas.some((f) => f.desdeEjercicio <= nuevo.desdeEjercicio && f.edicion === '2025'))
+      throw new MarcoInvalido('Ya se adoptó la edición 2025 de la NIIF para las Pymes: no se vuelve a la 2015.');
   }
 }

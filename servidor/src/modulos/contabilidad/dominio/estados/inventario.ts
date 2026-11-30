@@ -43,9 +43,12 @@ const lineaDeSistema = (nombre: string, importeCentavos: number): LineaDeInventa
   importeCentavos === 0 ? [] : [{ cuentaId: null, codigo: null, nombre, rubro: null, importeCentavos }];
 
 /** Lo que el sistema suma al patrimonio para que cuadre: el resultado que las cuentas de resultados no han cerrado. */
-const resultadosDelSistema = ({ delEjercicioCentavos, deEjerciciosAnterioresCentavos }: ResultadosSinCerrar) => [
+const resultadosDelSistema = (
+  { delEjercicioCentavos, deEjerciciosAnterioresCentavos }: ResultadosSinCerrar,
+  rotuloDelEjercicio: string,
+) => [
   ...lineaDeSistema('Resultados de ejercicios anteriores sin cerrar', deEjerciciosAnterioresCentavos),
-  ...lineaDeSistema('Resultado del ejercicio', delEjercicioCentavos),
+  ...lineaDeSistema(rotuloDelEjercicio, delEjercicioCentavos),
 ];
 
 /**
@@ -56,6 +59,8 @@ export function armarInventario(datos: {
   cuentas: readonly CuentaDeEstado[];
   saldos: ReadonlyMap<string, number>;
   resultados: ResultadosSinCerrar;
+  /** Cómo se llama la línea del resultado del ejercicio (por omisión «Resultado del ejercicio»). */
+  rotuloDelResultado?: string;
 }): Inventario {
   const grupos = GRUPOS.map(({ clave, nombre, rubros, signo }) => {
     const lineas: LineaDeInventario[] = datos.cuentas
@@ -68,7 +73,8 @@ export function armarInventario(datos: {
         importeCentavos: signo * (datos.saldos.get(c.id) ?? 0),
       }))
       .filter((linea) => linea.importeCentavos !== 0);
-    if (clave === 'patrimonio') lineas.push(...resultadosDelSistema(datos.resultados));
+    if (clave === 'patrimonio')
+      lineas.push(...resultadosDelSistema(datos.resultados, datos.rotuloDelResultado ?? 'Resultado del ejercicio'));
     return { clave, nombre, lineas, totalCentavos: lineas.reduce((total, l) => total + l.importeCentavos, 0) };
   });
   const [activo, pasivo, patrimonio] = grupos as [GrupoDeInventario, GrupoDeInventario, GrupoDeInventario];
