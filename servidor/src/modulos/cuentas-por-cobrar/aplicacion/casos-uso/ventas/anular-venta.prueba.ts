@@ -135,6 +135,13 @@ describe('AnularVenta: turno cerrado o día anterior', () => {
     await expect(anular()).rejects.toThrow(AccesoDenegado);
   });
 
+  it('una venta directa de un día anterior se anula con el permiso: no hay turno que revertir', async () => {
+    e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null, fecha: '2026-11-19' };
+    e.darPermisos(`${P}.ventas.anular-turno-cerrado`);
+
+    expect((await anular()).estado).toBe('anulada');
+  });
+
   it('una venta directa de hoy se anula como una del turno abierto', async () => {
     e.ventas.paraAnular = { claseDeCaja: 'directa', estadoDelTurno: null };
 

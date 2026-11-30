@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Caja } from '../../../dominio/caja.js';
-import { CobroDirectoNoDisponible } from '../../../dominio/errores-de-ventas.js';
+import { CobroDirectoNoDisponible, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import { MedioDePago } from '../../../dominio/medio-de-pago.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
@@ -71,6 +71,24 @@ describe('venta en la caja directa (§24.8-E)', () => {
 
     e.paraVender.bancos = false;
     await expect(registrar(conTarjeta())).resolves.toMatchObject({ turnoId: null });
+  });
+
+  it('todo pago que no es efectivo lleva referencia, aunque el medio no la pida', async () => {
+    e.paraVender.topeDirecto = 100_000;
+    e.paraVender.bancos = false;
+    const libre = MedioDePago.crear(
+      e.empresa,
+      { nombre: 'Transferencia', esEfectivo: false, pideReferencia: false, activo: true },
+      'transferencia',
+    ).instantanea();
+    e.paraVender.medios.set(libre.id.valor, libre);
+    const pagos = (referencia: string | null) => [
+      { medioId: libre.id.valor, monto: '50.00', recibido: null, referencia, bancoDelCheque: null },
+    ];
+
+    await expect(registrar({ pagos: pagos(null) })).rejects.toThrow(VentaInvalida);
+    await expect(registrar({ pagos: pagos('  ') })).rejects.toThrow(VentaInvalida);
+    await expect(registrar({ pagos: pagos('T-1') })).resolves.toMatchObject({ turnoId: null });
   });
 
   it('sobre el tope pide la autorización de una segunda persona, ligada a la clave y al monto', async () => {

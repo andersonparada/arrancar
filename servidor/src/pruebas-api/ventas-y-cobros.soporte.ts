@@ -207,3 +207,10 @@ export async function autorizarVenta(
   });
   return respuesta.cuerpo.autorizacionId as string;
 }
+
+/** Fija el tope de cobro directo de la empresa del escenario, en quetzales (por omisión vale 0). */
+export async function fijarTopeDeCobroDirecto(entorno: EntornoApi, empresaId: string, valor: number): Promise<void> {
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId });
+  const cambio = await entorno.soporte.put(`/api/configuracion/${P}.cobros.tope_directo`, { nivel: 'empresa', valor });
+  if (cambio.estado !== 204) throw new Error(`No se pudo fijar el tope: ${JSON.stringify(cambio.cuerpo)}`);
+}

@@ -7,6 +7,7 @@ import {
   P,
   VENTAS,
   autorizarVenta,
+  fijarTopeDeCobroDirecto,
   prepararVentas,
   ventaDe,
   type EscenarioDeVentas,
@@ -224,6 +225,7 @@ describe('caja directa: vender sin turno', () => {
     const nuevo = (nombres: string) =>
       crearUsuarioConPermisos(entorno, e.cuenta, { nombres, apellidos: 'Directa', permisos: permisosDeDirecta });
     [dina, dario] = [await nuevo('Dina'), await nuevo('Dario')];
+    await fijarTopeDeCobroDirecto(entorno, e.cuenta.empresaId, 100_000);
   });
 
   it('con la caja encendida la directa no recibe ventas de contado', async () => {

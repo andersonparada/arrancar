@@ -1,5 +1,5 @@
 import type { CalculoDeVenta } from '../../../dominio/calculo-de-lineas.js';
-import { CobroDirectoNoDisponible } from '../../../dominio/errores-de-ventas.js';
+import { CobroDirectoNoDisponible, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import type { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 import type { CobroDirecto, EntradaDeVenta } from './venta-preparada.js';
@@ -39,11 +39,20 @@ export class ResolutorDeCobroDirecto {
 
   private async revisarMedios(entrada: EntradaDeVenta) {
     const medios = await this.mediosDe(entrada);
+    this.exigirReferencias(entrada, medios);
     const hayBancos = await this.dependencias.paraVender.bancosContratados(entrada.operador.cuentaId);
     if (hayBancos && medios.some((medio) => !medio.esEfectivo)) {
       throw new CobroDirectoNoDisponible('Con Bancos, la venta directa solo se cobra en efectivo.');
     }
     return medios;
+  }
+
+  /** Todo pago directo que no es efectivo lleva su referencia, aunque el medio no la pida (§24.8-E.1). */
+  private exigirReferencias({ solicitud }: EntradaDeVenta, medios: { id: string; esEfectivo: boolean }[]): void {
+    const sinEfectivo = new Set(medios.filter((medio) => !medio.esEfectivo).map((medio) => medio.id));
+    const sinReferencia = solicitud.pagos.some((pago) => sinEfectivo.has(pago.medioId) && !pago.referencia?.trim());
+    if (sinReferencia)
+      throw new VentaInvalida('En la venta directa, todo pago que no es efectivo lleva su referencia.');
   }
 
   private gastarLaAutorizacion({ operador, solicitud }: EntradaDeVenta, montoEnCentavos: number) {

@@ -45,7 +45,7 @@ export class AnularVenta {
    * @throws RecursoNoEncontrado si no existe o el operador no la ve.
    * @throws VentaYaAnulada, AnulacionSoloDesdeElOrigen, VentaConCargo o VentaRegularizada según su estado.
    * @throws AccesoDenegado si es de un turno cerrado o de un día anterior y falta el permiso.
-   * @throws AnulacionDeTurnoCerradoNoDisponible porque la devolución del dinero llega con los movimientos de caja.
+   * @throws AnulacionDeTurnoCerradoNoDisponible si es de un turno cerrado: la devolución llega con los movimientos de caja.
    * @throws VentaInvalida si el motivo falta o es demasiado largo.
    * @throws AutorizacionRequerida o AutorizacionInvalida si la autorización falta o no sirve.
    */
@@ -112,7 +112,8 @@ export class AnularVenta {
     if (!tienePermiso(asignaciones, PERMISO_ANULAR_TURNO_CERRADO)) {
       throw new AccesoDenegado('Anular una venta de un turno cerrado o de un día anterior exige un permiso especial.');
     }
-    throw new AnulacionDeTurnoCerradoNoDisponible();
+    // La directa no tiene turno ni movimientos de caja que revertir (§24.8-M.2): se anula con el permiso.
+    if (venta.claseDeCaja !== 'directa') throw new AnulacionDeTurnoCerradoNoDisponible();
   }
 
   private async anular(
