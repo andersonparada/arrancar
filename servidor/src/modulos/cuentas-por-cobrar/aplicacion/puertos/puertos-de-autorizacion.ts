@@ -23,3 +23,9 @@ export interface AutorizacionDeFuncion {
 export interface AutorizacionesDeFunciones {
   registrar(autorizacion: AutorizacionDeFuncion): Promise<string>;
 }
+
+/** Si en la cuenta alguien perdió acceso hace poco. Lee con la transacción en curso (la auditoría es de la cuenta). */
+export interface PerdidasDeAcceso {
+  /** `true` si en los últimos `dias` se quitó un rol o permiso, se inactivó un usuario o se le quitó una empresa. */
+  huboPerdidaReciente(dias: number): Promise<boolean>;
+}

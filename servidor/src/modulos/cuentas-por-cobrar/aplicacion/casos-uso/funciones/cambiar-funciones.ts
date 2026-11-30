@@ -15,7 +15,8 @@ import type { FuncionesDto, SolicitudDeCambioDeFunciones } from '../../dto/funci
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { huellaDeApagar } from '../../funciones/huella-de-la-operacion.js';
 import type { RevisorAlApagar } from '../../funciones/revisor-al-apagar.js';
-import { SegundaPersona, type AutorizacionPrevia, type Autorizante } from '../../funciones/segunda-persona.js';
+import type { PreparadorDeAutorizacion } from '../../funciones/preparador-de-autorizacion.js';
+import type { AutorizacionPrevia, Autorizante } from '../../funciones/segunda-persona.js';
 import type { AutorizacionesDeFunciones } from '../../puertos/puertos-de-autorizacion.js';
 import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from '../../puertos/puertos-de-funciones.js';
 import type { InventariosPeriodicosDeLaEmpresa } from '../../puertos/puertos-para-apagar.js';
@@ -25,15 +26,14 @@ interface Dependencias {
   funciones: FuncionesDeLaEmpresa;
   candado: CandadoDeFunciones;
   revisor: RevisorAlApagar;
-  segundaPersona: SegundaPersona;
+  autorizacion: PreparadorDeAutorizacion;
   autorizaciones: AutorizacionesDeFunciones;
   inventarios: InventariosPeriodicosDeLaEmpresa;
   auditoria: Auditoria;
   reloj: Reloj;
 }
 
-/** Sin nadie que autorice (todavía): la que se usa cuando el cambio no apaga caja ni existencias. */
-const SIN_AUTORIZACION: AutorizacionPrevia = { hayOtras: false, autorizadaPor: null };
+const LECTURA_PREVIA = exento('Lectura previa sin candado: solo decide si hace falta verificar la credencial');
 
 /** Lo que `correr` arma paso a paso y la auditoría guarda. */
 interface Constancias {
@@ -52,7 +52,7 @@ interface Constancias {
 export class CambiarFunciones extends CasoDeUsoConFuncion<
   SolicitudDeCambioDeFunciones,
   FuncionesDto,
-  AutorizacionPrevia
+  AutorizacionPrevia | null
 > {
   readonly requisito = exento('Es quien cambia las funciones: toma el candado exclusivo en lugar del compartido');
 
@@ -60,15 +60,27 @@ export class CambiarFunciones extends CasoDeUsoConFuncion<
     super(dependencias.guardia);
   }
 
+  /**
+   * Verifica la credencial solo si el cambio de verdad apaga caja o existencias, según una lectura previa sin candado
+   * (así quien no cambia nada no puede adivinar contraseñas). Dentro de la transacción se vuelve a comprobar con la
+   * fila bloqueada: si ya no hace falta, la credencial se ignora; si ahora sí hace falta y no se preparó, se pide.
+   */
   protected override async antesDeAbrir(operador: Operador, solicitud: SolicitudDeCambioDeFunciones) {
-    if (solicitud.caja && solicitud.controlDeExistencias) return SIN_AUTORIZACION;
-    return this.dependencias.segundaPersona.preparar(operador, solicitud.segundaPersona);
+    const { guardia, funciones, autorizacion } = this.dependencias;
+    const antes = await guardia.ejecutar(operador, LECTURA_PREVIA, () => funciones.leer());
+    if (!antes) return null;
+    const despues = soloLasFunciones(solicitud);
+    const cambios = cambiosEntre(antes, despues);
+    if (!hayCambios(cambios)) return null;
+    exigirCoherencia(despues);
+    if (!exigeSegundaPersona(cambios)) return null;
+    return autorizacion.preparar(operador, cambios, solicitud.segundaPersona);
   }
 
   protected async correr(
     operador: Operador,
     solicitud: SolicitudDeCambioDeFunciones,
-    previa: AutorizacionPrevia,
+    previa: AutorizacionPrevia | null,
   ): Promise<FuncionesDto> {
     const { candado, funciones, revisor } = this.dependencias;
     await candado.tomarExclusivo();
@@ -79,15 +91,19 @@ export class CambiarFunciones extends CasoDeUsoConFuncion<
     if (!hayCambios(cambios)) return antes;
     exigirCoherencia(despues);
     const revision = await revisor.revisar(cambios, operador);
-    const autorizante = this.autorizante(operador, cambios, previa);
+    const autorizante = await this.autorizante(operador, cambios, previa);
     const constancias = await this.dejarConstancias({ operador, solicitud, cambios, autorizante }, revision.pideConteo);
     await funciones.guardar(despues);
     await this.auditar({ operador, solicitud, antes, cambios, constancias });
     return despues;
   }
 
-  private autorizante(operador: Operador, cambios: CambiosDeFunciones, previa: AutorizacionPrevia): Autorizante | null {
-    return exigeSegundaPersona(cambios) ? SegundaPersona.resolver(operador.usuarioId, previa) : null;
+  private async autorizante(
+    operador: Operador,
+    cambios: CambiosDeFunciones,
+    previa: AutorizacionPrevia | null,
+  ): Promise<Autorizante | null> {
+    return exigeSegundaPersona(cambios) ? this.dependencias.autorizacion.resolver(operador, previa) : null;
   }
 
   private async dejarConstancias(contexto: ContextoDeConstancias, pideConteo: boolean): Promise<Constancias> {

@@ -6337,3 +6337,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (CXC-1s); el límite de intentos de la credencial de la segunda persona es el del propio `PUT` (A-13 y `autorizaciones_de_caja`
   completas llegan con VCJ-3b, que reemplazará `PersonasDeLaEmpresaEnIdentidad`); `cartera_con_saldos` calcula los saldos con una
   consulta propia hasta que CXC-2 traiga los saldos derivados.
+- **2026-11-30 — VYC-F, revisión de seguridad: la credencial de la segunda persona.** `CambiarFunciones` verifica la credencial
+  solo si, según una lectura previa sin candado, el cambio apaga caja o existencias (y tras validar la coherencia); dentro de la
+  transacción se vuelve a comprobar y, si ya no hace falta, se ignora (sin cambios, la contraseña buena y la mala responden
+  igual). Cada fallo se audita en su propia transacción (`cuentas-por-cobrar.autorizaciones`, `autorizar_fallida`, quién pide y
+  usuario intentado, nunca la contraseña) y hay un límite de 5 fallos en 15 minutos por usuario intentado
+  (`demasiados_intentos_de_autorizacion`, 429; en la memoria del proceso). **§24.8-M.4:** la autoaprobación se bloquea
+  (`autoaprobacion_bloqueada`) si en los últimos 30 días la auditoría de la cuenta muestra un rol o permiso quitado, un usuario
+  inactivado o una empresa quitada (criterio conservador: a nivel de cuenta). **Pendiente:** si hay una sola persona y hubo una
+  pérdida reciente, no hay quien autorice hasta pasados los 30 días; VCJ-3b decide si soporte puede levantarlo.

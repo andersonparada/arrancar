@@ -4,6 +4,7 @@ import type {
   AutorizacionDeFuncion,
   AutorizacionesDeFunciones,
   CredencialDeSegundaPersona,
+  PerdidasDeAcceso,
   PersonasDeLaEmpresa,
 } from '../puertos/puertos-de-autorizacion.js';
 import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from '../puertos/puertos-de-funciones.js';
@@ -86,5 +87,16 @@ export class PersonasEnMemoria implements PersonasDeLaEmpresa {
 
   async verificarCredencial({ usuario, contrasena }: CredencialDeSegundaPersona): Promise<string | null> {
     return this.credenciales[`${usuario}:${contrasena}`] ?? null;
+  }
+}
+
+/** Si hubo una pérdida de acceso reciente; por omisión no. Anota los días que se le preguntaron. */
+export class PerdidasDeAccesoEnMemoria implements PerdidasDeAcceso {
+  hubo = false;
+  preguntadas: number[] = [];
+
+  async huboPerdidaReciente(dias: number): Promise<boolean> {
+    this.preguntadas.push(dias);
+    return this.hubo;
   }
 }

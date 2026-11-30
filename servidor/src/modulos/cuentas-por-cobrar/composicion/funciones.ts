@@ -6,6 +6,8 @@ import { mediador } from '../../core/mediador/contexto.js';
 import { CambiarFunciones } from '../aplicacion/casos-uso/funciones/cambiar-funciones.js';
 import { ObtenerFunciones } from '../aplicacion/casos-uso/funciones/obtener-funciones.js';
 import { RevisorAlApagar } from '../aplicacion/funciones/revisor-al-apagar.js';
+import { LimiteDeFallosPorUsuario } from '../aplicacion/funciones/limite-de-fallos-por-usuario.js';
+import { PreparadorDeAutorizacion } from '../aplicacion/funciones/preparador-de-autorizacion.js';
 import { SegundaPersona } from '../aplicacion/funciones/segunda-persona.js';
 import { GuardiaDeFunciones } from '../aplicacion/guardia-de-funciones.js';
 import { ResponderAdmiteDocumentosNuevos } from '../aplicacion/manejadores/responder-admite-documentos-nuevos.js';
@@ -15,11 +17,15 @@ import { rutasDeFunciones } from '../http/funciones.rutas.js';
 import { PersonasDeLaEmpresaEnIdentidad } from '../infraestructura/personas-de-la-empresa-en-identidad.js';
 import { AutorizacionesDeFuncionesDrizzle } from '../infraestructura/persistencia/autorizaciones-de-funciones.drizzle.js';
 import { CandadoDeFuncionesDrizzle } from '../infraestructura/persistencia/candado-de-funciones.drizzle.js';
+import { PerdidasDeAccesoDrizzle } from '../infraestructura/persistencia/perdidas-de-acceso.drizzle.js';
 import { ConsultasParaApagarDrizzle } from '../infraestructura/persistencia/consultas-para-apagar.drizzle.js';
 import { FuncionesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-la-empresa.drizzle.js';
 import { InventariosPeriodicosDrizzle } from '../infraestructura/persistencia/inventarios-periodicos.drizzle.js';
 
 const PERMISO_PARA_CONFIGURAR = 'cuentas-por-cobrar.funciones.configurar';
+
+/** Un solo contador de fallos para todo el proceso: es lo que frena a varios atacantes sobre el mismo usuario. */
+const limiteDeFallos = new LimiteDeFallosPorUsuario();
 
 /** El guardia que todo caso de uso de Ventas y cobros recibe: comprueba su función antes de hacer nada. */
 export function guardiaDeFunciones(): GuardiaDeFunciones {
@@ -37,7 +43,13 @@ function casoDeUsoParaCambiar(guardia: GuardiaDeFunciones): CambiarFunciones {
     funciones: new FuncionesDeLaEmpresaDrizzle(),
     candado: new CandadoDeFuncionesDrizzle(),
     revisor: new RevisorAlApagar(new ConsultasParaApagarDrizzle()),
-    segundaPersona: new SegundaPersona(new PersonasDeLaEmpresaEnIdentidad(), PERMISO_PARA_CONFIGURAR),
+    autorizacion: new PreparadorDeAutorizacion({
+      guardia,
+      segundaPersona: new SegundaPersona(new PersonasDeLaEmpresaEnIdentidad(), PERMISO_PARA_CONFIGURAR),
+      perdidas: new PerdidasDeAccesoDrizzle(),
+      limite: limiteDeFallos,
+      auditoria,
+    }),
     autorizaciones: new AutorizacionesDeFuncionesDrizzle(),
     inventarios: new InventariosPeriodicosDrizzle(),
     auditoria,

@@ -1,4 +1,4 @@
-import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { DemasiadasSolicitudes, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import type { NombreDeFuncion } from './funciones-de-empresa.js';
 
 /** La empresa no tiene su fila de funciones: nunca se asume un valor, así que lo que mueve dinero se rechaza. */
@@ -131,5 +131,26 @@ export class AutorizacionInvalida extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('No se pudo autorizar: revise el usuario y la contraseña de la otra persona.');
+  }
+}
+
+/** Hubo cambios de acceso en la cuenta hace poco: apagar sin segunda persona sería una ventana sin control (§24.8-M.4). */
+export class AutoaprobacionBloqueada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'autoaprobacion_bloqueada';
+
+  constructor(dias: number) {
+    super(
+      `En los últimos ${dias} días alguien perdió acceso o permisos. Para apagar esto se necesita la autorización de otra persona con permiso; si no la hay, espere a que pasen los ${dias} días.`,
+      { dias },
+    );
+  }
+}
+
+/** Demasiados intentos fallidos de autorizar con el mismo usuario (HTTP 429). */
+export class DemasiadosIntentosDeAutorizacion extends DemasiadasSolicitudes {
+  readonly codigo = 'demasiados_intentos_de_autorizacion';
+
+  constructor(override readonly reintentarEnSegundos: number) {
+    super('Demasiados intentos fallidos con ese usuario. Espere unos minutos antes de volver a intentarlo.');
   }
 }

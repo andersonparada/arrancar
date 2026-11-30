@@ -14,9 +14,12 @@ import {
   ConsultasParaApagarEnMemoria,
   FuncionesEnMemoria,
   InventariosPeriodicosEnMemoria,
+  PerdidasDeAccesoEnMemoria,
   PersonasEnMemoria,
 } from '../../funciones/dobles-de-funciones.soporte.js';
 import { RevisorAlApagar } from '../../funciones/revisor-al-apagar.js';
+import { LimiteDeFallosPorUsuario } from '../../funciones/limite-de-fallos-por-usuario.js';
+import { PreparadorDeAutorizacion } from '../../funciones/preparador-de-autorizacion.js';
 import { SegundaPersona } from '../../funciones/segunda-persona.js';
 import { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { CambiarFunciones } from './cambiar-funciones.js';
@@ -54,7 +57,13 @@ beforeEach(() => {
     funciones,
     candado,
     revisor: new RevisorAlApagar(consultas),
-    segundaPersona: new SegundaPersona(personas, 'cuentas-por-cobrar.funciones.configurar'),
+    autorizacion: new PreparadorDeAutorizacion({
+      guardia,
+      segundaPersona: new SegundaPersona(personas, 'cuentas-por-cobrar.funciones.configurar'),
+      perdidas: new PerdidasDeAccesoEnMemoria(),
+      limite: new LimiteDeFallosPorUsuario(),
+      auditoria,
+    }),
     autorizaciones,
     inventarios,
     auditoria,
