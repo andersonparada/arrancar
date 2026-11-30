@@ -1,4 +1,5 @@
 import type { ContextoDeReglas, EventoParaRegla, OrigenDePartida } from '../../../dominio/hechos/plan-de-hecho.js';
+import { planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 
@@ -20,14 +21,11 @@ export class BuscadorDeAltaPendiente {
   private esAltaDe(origen: OrigenDePartida, datos: { evento: EventoParaRegla; contexto: ContextoDeReglas }): boolean {
     const { evento, contexto } = datos;
     try {
-      const plan = this.dependencias.catalogo.de(evento.nombre)?.planear(evento, contexto);
+      const planeado = this.dependencias.catalogo.de(evento.nombre)?.planear(evento, contexto);
+      const plan = planeado && planDesdeElInicio(planeado, contexto, evento);
       if (plan?.tipo !== 'partida') return false;
-      const { origen: propio, fechaDelHecho } = plan.partida;
-      return (
-        propio.modulo === origen.modulo &&
-        propio.documentoId === origen.documentoId &&
-        fechaDelHecho >= contexto.fechaDeInicio
-      );
+      const { origen: propio } = plan.partida;
+      return propio.modulo === origen.modulo && propio.documentoId === origen.documentoId;
     } catch (error) {
       if (error instanceof ErrorEsperado) return false;
       throw error;
