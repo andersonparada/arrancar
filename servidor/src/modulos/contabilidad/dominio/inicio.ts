@@ -95,6 +95,11 @@ export class InicioContable {
     return this.propiedades.iniciadaEn !== null;
   }
 
+  /** Cuándo se armaron las aperturas; `null` si están por armar. */
+  get armadaEn(): Date | null {
+    return this.propiedades.iniciadaEn;
+  }
+
   get mascara(): MascaraDeCuentas {
     return MascaraDeCuentas.desde(this.propiedades.mascara);
   }

@@ -11,7 +11,7 @@ export async function cargarContextoDeReglas(dependencias: {
   if (!inicio) return null;
   return {
     fechaDeInicio: inicio.fecha,
-    aperturaArmada: inicio.tieneLaAperturaArmada,
+    aperturaArmadaEn: inicio.armadaEn,
     ejerciciosCerrados: await dependencias.calendario.ejerciciosCerrados(),
   };
 }

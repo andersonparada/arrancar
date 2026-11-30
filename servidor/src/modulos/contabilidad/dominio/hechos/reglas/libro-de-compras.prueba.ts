@@ -12,7 +12,7 @@ import { ReglaDeDocumentoRegistrado } from './libro-de-compras-registrado.js';
 
 const CONTEXTO: ContextoDeReglas = {
   fechaDeInicio: '2026-01-01',
-  aperturaArmada: false,
+  aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
 };
 

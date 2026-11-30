@@ -147,11 +147,10 @@ describe('cancelar las aperturas de los módulos', () => {
   it('anula lo anterior al inicio registrado tarde y lo deja como anterior al inicio, para no contarlo dos veces', async () => {
     const inicio = await e.inicio();
     await e.armar.ejecutar(operador, inicio);
-    const evento = eventoRegistrado(
-      'libro-de-compras.documento_registrado',
-      datosDeFactura({ fechaDeEfecto: '2025-12-31' }),
-      2,
-    );
+    const evento = {
+      ...eventoRegistrado('libro-de-compras.documento_registrado', datosDeFactura({ fechaDeEfecto: '2025-12-31' }), 2),
+      ocurridoEn: new Date(),
+    };
     await e.avisar(evento);
     expect(e.partidasAutomaticas()[0]!.instantanea()).toMatchObject({ fecha: '2026-01-01', estado: 'contabilizada' });
 

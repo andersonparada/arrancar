@@ -1,6 +1,6 @@
 import type { ContextoDeReglas, EventoParaRegla, OrigenDePartida } from '../../../dominio/hechos/plan-de-hecho.js';
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
-import { LIMITE_DE_REPROCESO, type DependenciasDeHechos } from './dependencias-de-hechos.js';
+import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 
 /**
  * Busca, entre los eventos del registro que aún no tienen hecho resuelto (sin hecho, `pendiente` o `con_error`), el alta
@@ -12,7 +12,7 @@ export class BuscadorDeAltaPendiente {
 
   async existe(origen: OrigenDePartida, contexto: ContextoDeReglas): Promise<boolean> {
     const { pendientes, catalogo } = this.dependencias;
-    const eventos = await pendientes.pendientes(catalogo.nombres, LIMITE_DE_REPROCESO);
+    const eventos = await pendientes.pendientesDeDocumento(catalogo.nombres, origen.documentoId);
     return eventos.some((evento) => this.esAltaDe(origen, { evento, contexto }));
   }
 

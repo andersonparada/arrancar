@@ -46,8 +46,10 @@ export interface ConsultasDeHechos {
 
 /** Los eventos del registro que Contabilidad aún no resolvió, en el orden en que llegaron. */
 export interface EventosPorProcesar {
-  /** Sin hecho o con hecho `pendiente` o `con_error`, de los eventos de esos nombres. */
-  pendientes(nombres: readonly string[], limite: number): Promise<EventoParaRegla[]>;
+  /** Sin hecho o con hecho `pendiente` o `con_error`, de los eventos de esos nombres, en orden de llegada. */
+  pendientes(nombres: readonly string[], opciones: { limite: number; despuesDe?: number }): Promise<EventoParaRegla[]>;
+  /** Los mismos eventos pendientes, sin límite, cuyos datos mencionan ese documento (la búsqueda es por su id). */
+  pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]>;
 }
 
 /** Busca la cuenta del enlace de un rol: el de su llave y, si no hay, el general del rol. */

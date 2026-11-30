@@ -61,10 +61,10 @@ export interface ContextoDeReglas {
   /** Fecha de inicio de la contabilidad. */
   fechaDeInicio: string;
   /**
-   * Si las aperturas de los módulos ya están armadas: lo anterior al inicio que se registra después no lo tenían, así que
-   * se contabiliza con fecha = inicio (§3.6); antes de armarlas, la apertura lo recoge sola.
+   * Cuándo se armaron las aperturas de los módulos (`null` si aún no): lo anterior al inicio que se registra después de
+   * ese momento no lo tenían, así que se contabiliza con fecha = inicio (§3.6); lo registrado antes lo recogió la apertura.
    */
-  aperturaArmada: boolean;
+  aperturaArmadaEn: Date | null;
   /** Los ejercicios cuyo período 13 está cerrado o es definitivo. */
   ejerciciosCerrados: ReadonlySet<number>;
 }
@@ -76,6 +76,8 @@ export interface EventoParaRegla {
   version: number;
   datos: object;
   ocurridoEn: Date;
+  /** El orden de llegada al registro; sirve de cursor al reprocesar. */
+  numero?: number;
 }
 
 /** Una estrategia por nombre de evento (patrón Strategy): decide qué hacer con él, sin tocar la base. */
@@ -87,9 +89,13 @@ export interface ReglaDeHecho {
 
 /**
  * El plan que se contabiliza con respecto al inicio: lo de antes del inicio no lleva partida, salvo una partida registrada
- * tarde cuando la apertura ya está armada, que va con fecha = inicio. `null` si queda `anterior_al_inicio`.
+ * tarde (el evento ocurrió después de armar la apertura), que va con fecha = inicio. `null` si queda `anterior_al_inicio`.
  */
-export function planDesdeElInicio(plan: PlanDeHecho, contexto: ContextoDeReglas): PlanDeHecho | null {
+export function planDesdeElInicio(
+  plan: PlanDeHecho,
+  contexto: ContextoDeReglas,
+  evento: EventoParaRegla,
+): PlanDeHecho | null {
   const fecha =
     plan.tipo === 'partida'
       ? plan.partida.fechaDelHecho
@@ -97,7 +103,8 @@ export function planDesdeElInicio(plan: PlanDeHecho, contexto: ContextoDeReglas)
         ? plan.cancelacion.fechaDelHecho
         : plan.fechaDelHecho;
   if (fecha >= contexto.fechaDeInicio) return plan;
-  if (plan.tipo !== 'partida' || !contexto.aperturaArmada) return null;
+  if (plan.tipo !== 'partida' || !contexto.aperturaArmadaEn) return null;
+  if (evento.ocurridoEn < contexto.aperturaArmadaEn) return null;
   return { tipo: 'partida', partida: { ...plan.partida, fechaDelHecho: contexto.fechaDeInicio } };
 }
 

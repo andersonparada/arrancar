@@ -25,8 +25,10 @@ function contar(resultado: ResultadoDeReproceso, estado: EstadoDeHecho | null): 
 
 /**
  * Vuelve a procesar los eventos del registro que no tienen hecho o lo tienen pendiente o con error, en el orden en que
- * llegaron (después de enlazar una cuenta que faltaba, o de iniciar la contabilidad). Hace como máximo
- * `LIMITE_DE_REPROCESO` eventos por pasada; un reproceso no veta: cancelar algo de un período cerrado se convierte en reversa.
+ * llegaron (después de enlazar una cuenta que faltaba, o de iniciar la contabilidad). Avanza por páginas de
+ * `LIMITE_DE_REPROCESO` con un cursor por orden de llegada, así los que siguen con error no traban a los demás; se detiene
+ * al resolver ese tanto de eventos (si quedan más, se vuelve a pedir). Un reproceso no veta: cancelar algo de un período
+ * cerrado se convierte en reversa.
  */
 export class ReprocesarHechos {
   private readonly procesador: ProcesadorDeEvento;
@@ -41,13 +43,18 @@ export class ReprocesarHechos {
       await this.dependencias.hechos.bloquearContabilizacion();
       const contexto = await cargarContextoDeReglas(this.dependencias);
       if (!contexto) throw new ContabilidadSinIniciar();
-      const eventos = await this.dependencias.pendientes.pendientes(
-        this.dependencias.catalogo.nombres,
-        LIMITE_DE_REPROCESO,
-      );
       const resultado = vacio();
-      for (const evento of eventos) {
-        contar(resultado, await this.procesador.procesar(operador, evento, { reproceso: true, contexto }));
+      let despuesDe = 0;
+      while (resultado.revisados - resultado.conError < LIMITE_DE_REPROCESO) {
+        const eventos = await this.dependencias.pendientes.pendientes(this.dependencias.catalogo.nombres, {
+          limite: LIMITE_DE_REPROCESO,
+          despuesDe,
+        });
+        if (eventos.length === 0) break;
+        for (const evento of eventos) {
+          contar(resultado, await this.procesador.procesar(operador, evento, { reproceso: true, contexto }));
+        }
+        despuesDe = eventos[eventos.length - 1]?.numero ?? Number.MAX_SAFE_INTEGER;
       }
       return resultado;
     });

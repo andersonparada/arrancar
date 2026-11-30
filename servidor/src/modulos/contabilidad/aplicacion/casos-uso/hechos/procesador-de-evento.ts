@@ -93,7 +93,7 @@ export class ProcesadorDeEvento {
     const { evento, opciones } = datos;
     const fecha = fechaDelPlan(datos.plan);
     if (datos.plan.tipo === 'sin_partida') return this.anotar(hechoDe(evento, fecha, 'sin_partida'));
-    const plan = planDesdeElInicio(datos.plan, opciones.contexto);
+    const plan = planDesdeElInicio(datos.plan, opciones.contexto, evento);
     if (!plan) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
     if (plan.tipo === 'cancelacion' && !opciones.reproceso)
       await this.canceladorDePartidas.exigirSinVeto(plan.cancelacion);

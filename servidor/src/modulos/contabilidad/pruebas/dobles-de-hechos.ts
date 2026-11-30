@@ -109,13 +109,26 @@ export class EventosEnMemoria implements EventosPorProcesar {
 
   constructor(private readonly hechos: HechosEnMemoria) {}
 
-  async pendientes(nombres: readonly string[], limite: number): Promise<EventoParaRegla[]> {
+  async pendientes(
+    nombres: readonly string[],
+    opciones: { limite: number; despuesDe?: number },
+  ): Promise<EventoParaRegla[]> {
+    return this.sinResolver(nombres)
+      .filter((evento) => (evento.numero ?? 0) > (opciones.despuesDe ?? 0))
+      .slice(0, opciones.limite);
+  }
+
+  async pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]> {
+    return this.sinResolver(nombres).filter((evento) => JSON.stringify(evento.datos).includes(documentoId));
+  }
+
+  private sinResolver(nombres: readonly string[]): EventoParaRegla[] {
     return this.eventos
+      .map((evento, indice) => ({ ...evento, numero: indice + 1 }))
       .filter((evento) => nombres.includes(evento.nombre))
       .filter((evento) => {
         const hecho = this.hechos.de(evento.id);
         return !hecho || hecho.estado === 'pendiente' || hecho.estado === 'con_error';
-      })
-      .slice(0, limite);
+      });
   }
 }
