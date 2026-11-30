@@ -1,0 +1,37 @@
+import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
+import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { configuracionDeCuentasPorCobrar } from './configuracion.js';
+import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
+import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
+// generador: importaciones
+
+/**
+ * Ventas y cobros: ventas de mostrador y de control, caja con turnos, crédito y cartera de clientes. Un solo módulo
+ * con funciones que cada empresa enciende (caja, crédito, cartera, control de existencias). Inventarios, Libro de
+ * ventas, Libro de compras y Bancos son opcionales: sus tablas se leen y se les apunta, pero pueden estar apagados.
+ * Ver `docs/modulos/diseno-ventas-y-caja.md` (§24).
+ */
+export const moduloCuentasPorCobrar: DefinicionModulo = {
+  clave: 'cuentas-por-cobrar',
+  nombre: 'Ventas y cobros',
+  descripcion: 'Ventas de mostrador y de control, caja, crédito y cartera de clientes',
+  dependeDe: ['terceros'],
+  usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos'],
+  permisos: [
+    ...PERMISOS_DE_CUENTAS_POR_COBRAR,
+    // generador: permisos
+  ],
+  recursosConAlcance: [
+    {
+      clave: 'cuentas-por-cobrar.cajas',
+      descripcion: 'Cajas',
+      permisoVerTodos: 'cuentas-por-cobrar.cajas.ver-todas',
+      permisoAsignar: 'cuentas-por-cobrar.cajas.asignar',
+      alcance: ALCANCE_DE_CAJAS,
+    },
+  ],
+  configuracion: configuracionDeCuentasPorCobrar,
+  rutas: rutasDelModulo([
+    // generador: rutas
+  ]),
+};

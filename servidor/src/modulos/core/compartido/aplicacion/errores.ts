@@ -26,6 +26,18 @@ export class RecursoEnUso extends ErrorEsperado {
   }
 }
 
+/**
+ * La base rechazó cambiar un DTE ya registrado o la certificación de una venta (disparadores de Ventas y cobros,
+ * SQLSTATE `AR002`; HTTP 409). El mensaje nunca lleva el texto de PostgreSQL.
+ */
+export class CertificacionFelInmutable extends RecursoEnUso {
+  override readonly codigo: string = 'certificacion_fel_inmutable';
+
+  constructor() {
+    super('La certificación del DTE no se puede cambiar así: ya está verificada, anulada o ligada a una venta.');
+  }
+}
+
 /** Otra operación tiene tomado lo que esta necesita (espera agotada o bloqueo en cruz): conviene reintentar (HTTP 409). */
 export class OperacionOcupada extends ErrorEsperado {
   readonly codigo: string = 'operacion_ocupada';
