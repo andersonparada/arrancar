@@ -131,8 +131,8 @@ describe('R7: cheques posfechados al corte', () => {
 
   beforeAll(async () => {
     const [conciliacion] = await consultar<{ id: string }>(
-      `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, estado, previa_al_saldo_transcrito)
-       select empresa_id, cuenta_bancaria_id, 2026, 3, 'autorizada', true from bancos.movimientos where id = $1
+      `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, hasta, estado, previa_al_saldo_transcrito)
+       select empresa_id, cuenta_bancaria_id, 2026, 3, '2026-03-31', 'autorizada', true from bancos.movimientos where id = $1
        returning id`,
       [movimientoId],
     );

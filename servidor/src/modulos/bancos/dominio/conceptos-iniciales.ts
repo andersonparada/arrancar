@@ -88,6 +88,16 @@ export const CONCEPTOS_DE_SISTEMA: readonly ConceptoInicial[] = [
     ...operacion('Cobros a clientes'),
     esCargoBancario: true,
   }),
+  // TC-1: tarjetas de crédito (las tarjetas no entran al flujo de efectivo; su pago sí, con la política que elija la empresa).
+  concepto('pago_de_tarjeta_de_credito', 'Pago de tarjetas de crédito', {
+    aplicaA: 'ambos',
+    ...operacion('Pagos de tarjetas de crédito'),
+  }),
+  concepto('adelanto_de_tarjeta_de_credito', 'Adelantos de efectivo de tarjetas', {
+    aplicaA: 'ambos',
+    ...financiamiento('Adelantos de tarjetas de crédito'),
+  }),
+  concepto('consumo_por_documentar', 'Consumos de tarjeta por documentar', { aplicaA: 'debito', ...sinFlujo }),
   concepto('saldo_inicial', 'Saldo inicial', { aplicaA: 'ambos', ...sinFlujo }),
   concepto('anulacion_de_apertura', 'Partidas de apertura anuladas', { aplicaA: 'ambos', ...sinFlujo }),
   concepto('sin_clasificar', 'Sin clasificar', { aplicaA: 'ambos', ...sinFlujo }),

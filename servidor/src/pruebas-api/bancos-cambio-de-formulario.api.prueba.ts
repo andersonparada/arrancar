@@ -127,8 +127,8 @@ describe('pasar a otro formulario', () => {
     const { chequeId, movimientoId } = await e.emitir(9);
     await imprimir(e.propietario, [chequeId]);
     const [conciliacion] = await comoPropietario<{ id: string }>(
-      `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, estado)
-       values ($1, $2, 2026, 2, 'en_proceso') returning id`,
+      `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, hasta, estado)
+       values ($1, $2, 2026, 2, '2026-02-28', 'en_proceso') returning id`,
       [e.cuenta.empresaId, e.cuentaBancariaId],
     );
     await comoPropietario('update bancos.movimientos set conciliacion_id = $1 where id = $2', [

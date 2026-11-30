@@ -5382,3 +5382,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Q30,000) se muestran tras reconocer. La ruta y el menú de Plazos pasaron a `plazos-del-modulo.ts` para que `modulo.ts` no pase de 200
   líneas. Pruebas: `composables/cheques-anulados/edicion-de-decision.prueba.ts`. Pendiente: AP-7 (QA).
 - 2026-11-29 · AP-6 (corrección): la vía «Ya se pagó» en efectivo pide un código (UUID) que ninguna ficha muestra. Ahora la ayuda del campo dice, por módulo, de dónde copiarlo (final de la dirección de la página; en Caja chica, del fondo, reposición o vale) y avisa que en la app instalada la dirección no se ve. **Pendiente para AP-7:** mostrar y copiar el código en las fichas e impresos de Caja chica, Cuentas por liquidar, Activos fijos e Inventarios.
+- **2026-11-29, TC-1 (datos de Bancos para la tarjeta de crédito).** Migración Bancos `0042_tarjetas_de_credito` (§4.2 del diseño):
+  `cuentas_bancarias.tipo` admite `tarjeta_de_credito` con `limite_de_credito`, `dia_de_corte`, `dias_para_pagar`, `ultimos_4` (obligatorio
+  en tarjeta) y `tarjeta_principal_id`, con sus checks (los checks viven en `restricciones-de-tarjeta.ts`); tablas `cortes_de_tarjeta` y
+  `cuotas_de_tarjeta` (cuotas en cascada con su cargo); `conciliaciones` suma `hasta` (relleno con el último día del mes, luego `not null`),
+  `corte_id` único y `foto_total_cuotas_por_facturar`; `transferencias.concepto_id` con llave compuesta; parte de apertura
+  `compra_en_cuotas` (débito); tres conceptos de sistema (`pago_de_tarjeta_de_credito`, `adelanto_de_tarjeta_de_credito`,
+  `consumo_por_documentar`, ninguno pide aprobación) y permisos `bancos.consumos-por-documentar.ver` y `.exportar` repartidos por rol y por
+  usuario. Sin casos de uso ni pantallas: `tipo` sigue siendo `monetaria | ahorro` en el dominio hasta TC-2, el mapeador de cuentas deja
+  fuera las columnas nuevas y el de conciliaciones escribe `hasta` = fin de mes. Las ayudas P-1 y P-2 (sin respuesta) no aplican a este paso.
+  Pruebas: `pruebas-api/bancos-tarjetas-tablas.api.prueba.ts` y `bancos-tarjetas-migracion.api.prueba.ts`. Sigue TC-2.

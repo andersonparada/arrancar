@@ -1,4 +1,4 @@
-/** Las siete partes en que se descompone el saldo inicial de una cuenta (docs/modulos/diseno-bancos-segunda-parte.md §2). */
+/** Las ocho partes en que se descompone el saldo inicial de una cuenta (docs/modulos/diseno-bancos-segunda-parte.md §2). */
 export const PARTES_DE_APERTURA = [
   'saldo_del_banco',
   'cheque_en_circulacion',
@@ -7,6 +7,8 @@ export const PARTES_DE_APERTURA = [
   'error_del_banco',
   'saldo_global',
   'cheque_posfechado',
+  /** Solo en tarjetas de crédito: consumo en cuotas que el emisor aún no facturó al corte. */
+  'compra_en_cuotas',
 ] as const;
 
 export type ParteDeApertura = (typeof PARTES_DE_APERTURA)[number];

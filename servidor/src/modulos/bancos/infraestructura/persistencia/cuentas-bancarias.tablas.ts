@@ -1,9 +1,21 @@
-import { boolean, index, text, type AnyPgColumn, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  char,
+  index,
+  numeric,
+  smallint,
+  text,
+  type AnyPgColumn,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { esquemaBancos } from './esquema.tablas.js';
 import { bancos } from './bancos.tablas.js';
+import { restriccionesDeTarjeta } from './restricciones-de-tarjeta.js';
 
 /** Las cuentas bancarias de cada empresa; la seguridad por empresa (RLS) oculta las de otras. */
 export const cuentasBancarias = esquemaBancos.table(
@@ -20,7 +32,17 @@ export const cuentasBancarias = esquemaBancos.table(
     numero: text().notNull(),
     /** Sin separadores y en mayúsculas; lo llena el repositorio y solo sirve para la unicidad. */
     numeroNormalizado: text().notNull(),
+    /** La base ya admite 'tarjeta_de_credito'; el dominio lo suma en TC-2. */
     tipo: text().$type<'monetaria' | 'ahorro'>().notNull(),
+    /** Solo tarjeta de crédito: el límite avisa, no bloquea (no hay sobregiro). */
+    limiteDeCredito: numeric({ precision: 14, scale: 2 }),
+    /** Solo tarjeta: referencias para proponer el corte y la fecha límite de pago. */
+    diaDeCorte: smallint(),
+    diasParaPagar: smallint(),
+    /** Obligatorio en tarjeta; el número completo de la tarjeta nunca se guarda (lo rechaza el dominio). */
+    ultimos4: char('ultimos_4', { length: 4 }),
+    /** La tarjeta en la otra moneda de una tarjeta bimonetaria; el dominio exige mismo emisor y otra moneda. */
+    tarjetaPrincipalId: uuid().references((): AnyPgColumn => cuentasBancarias.id),
     observaciones: text(),
     activo: boolean().default(true).notNull(),
     ...marcasDeTiempo,
@@ -30,6 +52,9 @@ export const cuentasBancarias = esquemaBancos.table(
     uniqueIndex('cuentas_bancarias_nombre_unico').on(t.empresaId, nombreNormalizado(t.nombre)),
     unique('cuentas_bancarias_numero_por_banco_unico').on(t.empresaId, t.bancoId, t.numeroNormalizado),
     index('cuentas_bancarias_banco_idx').on(t.bancoId),
+    /** Para las llaves compuestas con la empresa (cortes de tarjeta). */
+    unique('cuentas_bancarias_id_empresa_unico').on(t.id, t.empresaId),
+    ...restriccionesDeTarjeta(t),
     politicaPorEmpresa(),
   ],
 );
