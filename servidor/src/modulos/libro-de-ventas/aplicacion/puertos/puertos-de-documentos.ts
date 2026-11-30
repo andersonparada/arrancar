@@ -143,4 +143,9 @@ export interface DestinosDeVenta {
     operador: Operador,
     aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta },
   ): Promise<void>;
+  /** Antes de anular una retención: la cartera lanza su error si ya la aplicó a un cobro. */
+  avisarRetencionPorAnular(
+    operador: Operador,
+    aviso: { retencionId: string; destino: DestinoDeDocumentoDeVenta; motivo: string },
+  ): Promise<void>;
 }

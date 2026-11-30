@@ -2,6 +2,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { EnlaceDeLaBandeja } from '../aplicacion/casos-uso/bandeja/enlace-de-la-bandeja.js';
 import { AnularDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/anular-documento-de-venta.js';
 import {
   ListarDocumentosDeVenta,
@@ -18,11 +19,13 @@ import { CatalogosParaDocumentosDrizzle } from '../infraestructura/persistencia/
 import { ConsultasDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/consultas-de-documentos-de-venta.drizzle.js';
 import { ControlDePeriodosParaVentasDrizzle } from '../infraestructura/persistencia/control-de-periodos-para-ventas.drizzle.js';
 import { HistorialFiscalParaVentasDrizzle } from '../infraestructura/persistencia/historial-fiscal-para-ventas.drizzle.js';
+import { RepositorioDeDteEmitidosDrizzle } from '../infraestructura/persistencia/repositorio-de-dte-emitidos.drizzle.js';
 import { RepositorioDeDocumentosDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos-de-venta.drizzle.js';
 import { DatosDeLaEmpresaEnMediador, DestinosDeVentaEnMediador } from '../infraestructura/vecinos-en-mediador.js';
+import { dependenciasDeRetenciones, retencionesDeLosDocumentos } from './dependencias-de-retenciones.js';
 
 /** Todo lo que usan el registro y las bajas de documentos: las implementaciones concretas se eligen aquí. */
-function dependenciasDeDocumentos() {
+export function dependenciasDeDocumentos() {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
@@ -37,7 +40,9 @@ function dependenciasDeDocumentos() {
     configuracion: new ConfiguracionDeVentasEnConfiguracion(),
     empresa: new DatosDeLaEmpresaEnMediador(),
     destinos: new DestinosDeVentaEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+    bandeja: new EnlaceDeLaBandeja(new RepositorioDeDteEmitidosDrizzle()),
     calendario: new CalendarioDeFeriados(),
+    ...retencionesDeLosDocumentos(dependenciasDeRetenciones()),
   };
 }
 

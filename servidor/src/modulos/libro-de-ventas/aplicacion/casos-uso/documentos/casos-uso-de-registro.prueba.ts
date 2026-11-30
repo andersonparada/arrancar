@@ -59,7 +59,7 @@ describe('registrar una factura', () => {
   it('sin datos fiscales para el mes o sin NIT no se registra', async () => {
     e.historial.regimen = null;
     await expect(registrar()).rejects.toThrow(EmpresaSinDatosFiscales);
-    e.historial.regimen = { regimenIva: 'general', regimenIsr: 'utilidades' };
+    e.historial.regimen = { regimenIva: 'general', regimenIsr: 'utilidades', esAgenteDeRetencionIva: false };
     e.empresa.datos.nit = '  ';
     await expect(registrar()).rejects.toThrow(EmpresaSinNit);
     expect(e.repositorio.guardados.size).toBe(0);
@@ -142,7 +142,7 @@ describe('períodos declarados', () => {
 
 describe('derogación y fecha de inicio', () => {
   it('el régimen derogado se rechaza desde la fecha de la configuración, no una fija', async () => {
-    e.historial.regimen = { regimenIva: 'contribuyente_agropecuario', regimenIsr: null };
+    e.historial.regimen = { regimenIva: 'contribuyente_agropecuario', regimenIsr: null, esAgenteDeRetencionIva: false };
     await expect(registrar({ fechaEmision: '2025-08-01' })).rejects.toThrow(RegimenDerogado);
 
     e.configuracion.configuracion = { ...e.configuracion.configuracion, fechaDeDerogacion: '2026-01-01' };
@@ -250,7 +250,7 @@ describe('notas', () => {
   it('una nota sin factura es error, y con factura del sistema anterior se acepta', async () => {
     await expect(registrar({ tipo: 'nota_de_credito' })).rejects.toThrow(NotaSinFactura);
     e.empresa.datos.fechaDeInicio = '2026-01-01';
-    e.historial.regimenConVigencia = { regimenIva: 'general', regimenIsr: 'utilidades' };
+    e.historial.regimenConVigencia = { regimenIva: 'general', regimenIsr: 'utilidades', esAgenteDeRetencionIva: false };
 
     const { documento, avisos } = await registrar({
       tipo: 'nota_de_credito',

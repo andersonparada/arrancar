@@ -161,7 +161,7 @@ describe('factura especial recibida', () => {
     const respuesta = await registrar({ tipo: 'factura_especial_recibida', serie: 'FES', numero: '1' });
 
     expect(respuesta.estado).toBe(201);
-    expect(respuesta.cuerpo.avisos).toEqual([expect.stringContaining('art. 52')]);
+    expect(respuesta.cuerpo.avisos).toContainEqual(expect.stringContaining('art. 52'));
     expect(respuesta.cuerpo.documento).toMatchObject({ destino: null, muestraEnReportesSat: true });
   });
 
