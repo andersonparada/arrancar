@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { RESTRICCIONES_DE_VENTAS_Y_COBROS } from './restricciones-de-ventas-y-cobros.js';
 
 /** Lo que `arrancar_app` nunca debe hacer en una tabla, aunque las variables de la transacción estén bien puestas. */
 export interface RestriccionDePrivilegios {
@@ -77,6 +78,7 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
   'core.correos_salientes': null,
   'core.destinatarios_de_correos': null,
   'core.intentos_de_correos': null,
+  ...RESTRICCIONES_DE_VENTAS_Y_COBROS,
 };
 
 function tablaCitada(tabla: string): string {

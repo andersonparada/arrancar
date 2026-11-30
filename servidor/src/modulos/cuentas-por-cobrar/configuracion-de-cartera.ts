@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+
+/** Variables de la cartera de clientes (§11.3 de cartera y §24.8-E), solo en los niveles empresa e instalación. */
+export const CONFIGURACION_DE_CARTERA: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.vencimientos.meses_por_omision',
+    descripcion: 'Meses de plazo de un cliente que no tiene días de crédito propios.',
+    esquema: z.number().int().min(0).max(12),
+    predeterminado: 1,
+    niveles: ['empresa', 'instalacion'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.antiguedad.tramos',
+    descripcion: 'Días de cada tramo del reporte de antigüedad de saldos.',
+    esquema: z.array(z.number().int().positive().max(3650)).min(1).max(6),
+    predeterminado: [30, 60, 90],
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.ajustes.tope_diferencia_menor',
+    descripcion: 'Diferencia (en quetzales) que se puede ajustar al cobrar sin otro documento.',
+    esquema: z.number().nonnegative().multipleOf(0.01),
+    predeterminado: 1,
+    niveles: ['empresa', 'instalacion'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.cobros.tope_directo',
+    descripcion: 'Monto de un cobro directo (sin caja ni banco) a partir del cual hace falta una segunda persona.',
+    esquema: z.number().nonnegative().multipleOf(0.01),
+    predeterminado: 0,
+    niveles: ['empresa'],
+  }),
+];

@@ -1,0 +1,102 @@
+import { sql } from 'drizzle-orm';
+import { date, integer, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  autoria,
+  deLaTransaccion,
+  idPrimario,
+  marcasDeTiempo,
+  politicaPorEmpresa,
+} from '../../../core/base-datos/columnas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { indicesDeCobro, llavesDeBancos, llavesDeCaja, llavesDeCobro, unicosDeCobro } from './cobros.llaves.js';
+import {
+  restriccionesDeAnticipo,
+  restriccionesDeCaja,
+  restriccionesDeEstado,
+  restriccionesDeForma,
+  restriccionesDeNumeracion,
+  restriccionesDeReferencia,
+  type ClaseDeRecibo,
+  type EstadoDeCobro,
+  type FormaDeCobro,
+  type MedioDeCobro,
+  type NaturalezaDeAnticipo,
+} from './cobros.restricciones.js';
+import { columnasDeMoneda } from './compartido.js';
+import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
+
+/**
+ * Un cobro (§6.3 de cartera, con §12, §24.8-E/F/L y §25.3): el dinero que un cliente entrega, con su recibo numerado.
+ * Entra por un depósito o una nota de Bancos, por la caja (un movimiento o el pago de una venta), directo (sin caja
+ * ni banco) o sin dinero (retenciones, saldo inicial, cuenta de apertura). Las aplicaciones a los cargos van aparte.
+ * Nunca se borra. La llave hacia la caja va en una sola dirección: de aquí hacia el movimiento o el pago. Las
+ * restricciones viven en `cobros.restricciones.ts` y las llaves y únicos en `cobros.llaves.ts`.
+ */
+export const cobros = esquemaCuentasPorCobrar.table(
+  'cobros',
+  {
+    id: idPrimario(),
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    cuentaId: uuid().notNull().default(deLaTransaccion.cuenta()),
+    clienteId: uuid().notNull(),
+    claseDeRecibo: text().$type<ClaseDeRecibo>().notNull().default('cobro'),
+    numeracionId: uuid(),
+    documentoDeRecibo: text().generatedAlwaysAs(
+      sql`case clase_de_recibo when 'cobro' then 'recibo_de_cobro' else 'recibo_de_pago' end`,
+    ),
+    numero: integer().notNull(),
+    anioDeNumero: integer().notNull(),
+    numeroImpreso: text(),
+    forma: text().$type<FormaDeCobro>().notNull(),
+    medio: text().$type<MedioDeCobro>(),
+    fecha: date().notNull(),
+    monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    movimientoId: uuid(),
+    referencia: text(),
+    bancoDelCheque: text(),
+    /** Solo tarjeta: la comisión de la adquirente, informativa. */
+    comision: numeric({ precision: 14, scale: 2 }),
+    motivo: text(),
+    ...columnasDeMoneda(),
+    estado: text().$type<EstadoDeCobro>().notNull().default('vigente'),
+    fechaDeAnulacion: date(),
+    anuladoEn: timestamp({ withTimezone: true }),
+    anuladoPor: uuid(),
+    motivoDeAnulacion: text(),
+    rechazadoEn: timestamp({ withTimezone: true }),
+    rechazadoPor: uuid(),
+    motivoDeRechazo: text(),
+    fechaDeRechazo: date(),
+    movimientoDeRechazoId: uuid(),
+    /** Los recibos de un mismo pago de dos clases (uno por recibo). */
+    grupoDePagoId: uuid(),
+    cajaId: uuid(),
+    movimientoDeCajaId: uuid(),
+    tipoDeMovimientoDeCaja: text(),
+    pagoDeVentaId: uuid(),
+    naturalezaDeAnticipo: text().$type<NaturalezaDeAnticipo>(),
+    referenciaDeContrato: text(),
+    fechaPactadaDePrestacion: date(),
+    autorizacionFelDeAnticipo: uuid(),
+    serieDeAnticipo: text(),
+    numeroDeAnticipo: text(),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [
+    ...llavesDeCobro(t),
+    ...llavesDeCaja(t),
+    ...llavesDeBancos(t),
+    ...unicosDeCobro(t),
+    ...indicesDeCobro(t),
+    ...restriccionesDeForma(t),
+    ...restriccionesDeReferencia(t),
+    ...restriccionesDeNumeracion(t),
+    ...restriccionesDeEstado(t),
+    ...restriccionesDeCaja(t),
+    ...restriccionesDeAnticipo(t),
+    politicaPorEmpresa(),
+  ],
+);

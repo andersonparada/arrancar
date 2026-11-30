@@ -1,0 +1,79 @@
+import { sql } from 'drizzle-orm';
+import { check } from 'drizzle-orm/pg-core';
+import { largoOpcional, lista, restriccionesDeAnulacion, type Cols } from './compartido.js';
+
+export const TIPOS_DE_MOVIMIENTO_DE_CAJA = [
+  'ingreso',
+  'gasto',
+  'compra_de_inventario',
+  'retiro',
+  'deposito',
+  'traslado',
+  'abono_de_cartera',
+  'devolucion',
+] as const;
+export const CONFIRMACIONES = ['no_aplica', 'en_transito', 'confirmado', 'rechazado'] as const;
+export type TipoDeMovimientoDeCaja = (typeof TIPOS_DE_MOVIMIENTO_DE_CAJA)[number];
+export type ConfirmacionDeMovimiento = (typeof CONFIRMACIONES)[number];
+
+export type ColumnasDeMovimiento = Cols<
+  | 'id'
+  | 'empresaId'
+  | 'turnoId'
+  | 'cajaId'
+  | 'anioDeNumero'
+  | 'numero'
+  | 'tipo'
+  | 'confirmacion'
+  | 'confirmadoPor'
+  | 'confirmadoEn'
+  | 'autorizacionId'
+  | 'medioId'
+  | 'monto'
+  | 'conceptoId'
+  | 'descripcion'
+  | 'referencia'
+  | 'fotoArchivoId'
+  | 'movimientoDeBancoId'
+  | 'documentoDeInventarioId'
+  | 'movimientoRelacionadoId'
+  | 'claveDeIdempotencia'
+  | 'creadoEn'
+  | 'estado'
+  | 'anuladoEn'
+  | 'anuladoPor'
+  | 'motivoDeAnulacion'
+>;
+
+type T = ColumnasDeMovimiento;
+
+export const checksDeTipo = (t: T) => [
+  check('movimientos_de_caja_tipo_valido', sql`${t.tipo} in (${lista(TIPOS_DE_MOVIMIENTO_DE_CAJA)})`),
+  check('movimientos_de_caja_confirmacion_valida', sql`${t.confirmacion} in (${lista(CONFIRMACIONES)})`),
+  check(
+    'movimientos_de_caja_confirmacion_segun_tipo',
+    sql`(${t.tipo} in ('deposito', 'traslado')) = (${t.confirmacion} <> 'no_aplica')`,
+  ),
+  check(
+    'movimientos_de_caja_confirmado_coherente',
+    sql`(${t.confirmacion} in ('confirmado', 'rechazado')) = (num_nonnulls(${t.confirmadoPor}, ${t.confirmadoEn}) = 2)`,
+  ),
+  check('movimientos_de_caja_confirmado_completo', sql`(${t.confirmadoPor} is null) = (${t.confirmadoEn} is null)`),
+  check(
+    'movimientos_de_caja_concepto_en_ingreso_y_gasto',
+    sql`${t.tipo} not in ('ingreso', 'gasto') or ${t.conceptoId} is not null`,
+  ),
+  check('movimientos_de_caja_banco_solo_en_deposito', sql`${t.movimientoDeBancoId} is null or ${t.tipo} = 'deposito'`),
+  check(
+    'movimientos_de_caja_inventario_solo_en_compra',
+    sql`${t.documentoDeInventarioId} is null or ${t.tipo} = 'compra_de_inventario'`,
+  ),
+];
+
+export const checksDeDatos = (t: T) => [
+  check('movimientos_de_caja_monto_positivo', sql`${t.monto} > 0`),
+  check('movimientos_de_caja_estado_valido', sql`${t.estado} in ('vigente', 'anulada')`),
+  largoOpcional('movimientos_de_caja_descripcion_largo', t.descripcion, 200),
+  largoOpcional('movimientos_de_caja_referencia_largo', t.referencia, 60),
+  ...restriccionesDeAnulacion('movimientos_de_caja', t),
+];
