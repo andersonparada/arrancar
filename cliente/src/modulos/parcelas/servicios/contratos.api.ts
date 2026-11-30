@@ -94,6 +94,8 @@ export interface Contrato extends RentaDeContrato {
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
   observaciones: string | null;
+  /** El documento del contrato (PDF o foto); se sube con su propia acción, no con el formulario. */
+  archivoId: string | null;
   parcelas: ParcelaDeContrato[];
   /** Lo calcula el servidor con la regla de inscripción; nunca bloquea. */
   debeInscribirse: boolean;
@@ -186,6 +188,16 @@ export class ApiContratos {
 
   eliminar(id: string) {
     return this.http.eliminar(`${RUTA}/${id}`);
+  }
+
+  /** Sube el documento del contrato, o reemplaza el que tenía. */
+  subirDocumento(id: string, archivo: File) {
+    return this.http.subir<FichaDeContrato>(`${RUTA}/${id}/documento`, archivo);
+  }
+
+  /** Desde donde se abre el documento en otra pestaña (la sesión viaja en la cookie). */
+  direccionDelDocumento(id: string): string {
+    return `/api${RUTA}/${id}/documento`;
   }
 }
 

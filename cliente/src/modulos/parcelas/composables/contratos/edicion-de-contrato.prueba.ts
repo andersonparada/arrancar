@@ -39,6 +39,7 @@ const ficha: FichaDeContrato = {
   anuladoEn: null,
   motivoDeAnulacion: null,
   observaciones: null,
+  archivoId: null,
   parcelas: [{ parcelaId: 'p-1', codigo: 'P-1', nombre: 'Potrero 1', superficieM2: '2500.00' }],
   debeInscribirse: false,
   avisos: [],

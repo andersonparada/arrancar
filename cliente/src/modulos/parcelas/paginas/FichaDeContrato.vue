@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Ban, CalendarX2, Pencil, Trash2 } from 'lucide-vue-next';
+import BotonesDeDocumento from '@/modulos/core/componentes/archivos/BotonesDeDocumento.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import CalendarioDeRentas from '../componentes/rentas/CalendarioDeRentas.vue';
 import AvisosDelContrato from '../componentes/contratos/AvisosDelContrato.vue';
 import EtiquetasDeContrato from '../componentes/contratos/EtiquetasDeContrato.vue';
 import ParcelasDelContrato from '../componentes/contratos/ParcelasDelContrato.vue';
@@ -17,7 +19,7 @@ import { VENTANAS_PARCELAS } from '../textos';
 const props = defineProps<{ contratoId: string }>();
 
 const ficha = usarFichaDeContrato(props.contratoId);
-const { registro, cargando, terminacion, anulacion } = ficha;
+const { registro, cargando, terminacion, anulacion, documento } = ficha;
 const { mostrar } = usarAjustesDeSuperficie();
 const volver = { texto: `Volver a ${VENTANAS_PARCELAS.contratos.titulo}`, ruta: { name: 'parcelas.contratos' } };
 </script>
@@ -59,6 +61,22 @@ const volver = { texto: `Volver a ${VENTANAS_PARCELAS.contratos.titulo}`, ruta: 
       :mostrar="mostrar"
       :puede-ver-parcelas="ficha.puedeVerParcelas"
     />
+    <section class="space-y-2" aria-label="Documento del contrato">
+      <h2 class="text-lg font-semibold">Documento</h2>
+      <BotonesDeDocumento
+        nombre="el documento del contrato"
+        :tiene="registro.archivoId !== null"
+        :direccion="documento.direccion"
+        permiso="parcelas.contratos.editar"
+        :puede-subir="registro.estado !== 'anulado'"
+        :enviando="documento.enviando.value"
+        @subir="documento.subir"
+      />
+    </section>
+    <section v-if="ficha.puedeVerRentas" class="space-y-2">
+      <h2 class="text-lg font-semibold">Calendario de rentas</h2>
+      <CalendarioDeRentas :contrato-id="contratoId" />
+    </section>
 
     <VentanaDeCierreDeContrato
       v-model="terminacion.cierre.value"

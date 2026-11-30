@@ -49,6 +49,7 @@ const contrato: Contrato = {
   anuladoEn: null,
   motivoDeAnulacion: null,
   observaciones: null,
+  archivoId: null,
   parcelas: [
     { parcelaId: 'p-1', codigo: 'P-1', nombre: 'Potrero 1', superficieM2: null },
     { parcelaId: 'p-2', codigo: 'P-2', nombre: 'Potrero 2', superficieM2: null },
