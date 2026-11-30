@@ -1,4 +1,6 @@
 import { availableParallelism } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const SERVIDOR = 'localhost:5433';
 const FORMA_DEL_PREFIJO = /^[a-z][a-z0-9_]{0,40}$/;
@@ -64,4 +66,11 @@ export function validarCantidadDeWorkers(valor: unknown, origen: string): number
     );
   }
   return cantidad;
+}
+
+const RAIZ_DEL_SERVIDOR = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..');
+
+/** Carpeta de archivos del worker: siempre dentro de `servidor/`, sin importar desde dónde se corra vitest. */
+export function carpetaDeArchivosDelWorker(base: string): string {
+  return join(RAIZ_DEL_SERVIDOR, 'almacenamiento-pruebas', base);
 }
