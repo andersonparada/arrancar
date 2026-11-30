@@ -10,6 +10,7 @@ import SeccionDeCortes from '../componentes/cortes/SeccionDeCortes.vue';
 import TarjetaDeConciliacion from '../componentes/conciliaciones/TarjetaDeConciliacion.vue';
 import VentanaDeInicioDeConciliacion from '../componentes/conciliaciones/VentanaDeInicioDeConciliacion.vue';
 import { usarEliminacionDeConciliacion } from '../composables/conciliaciones/usar-eliminacion-de-conciliacion';
+import { descripcionDelVacio, textoDeEliminacion } from '../composables/conciliaciones/textos-de-eliminacion';
 import { usarInicioDeConciliacion } from '../composables/conciliaciones/usar-inicio-de-conciliacion';
 import { usarListaDeConciliaciones } from '../composables/conciliaciones/usar-lista-de-conciliaciones';
 import { usarOpcionesDeCuenta } from '../composables/conciliaciones/usar-opciones-de-cuenta';
@@ -19,6 +20,7 @@ const cuentaBancariaId = ref<string | null>(null);
 const { conciliaciones, periodoSiguiente, corteSiguiente, cargando, cargar } =
   usarListaDeConciliaciones(cuentaBancariaId);
 const cuentaElegida = computed(() => cuentasBancarias.value.find((c) => c.id === cuentaBancariaId.value) ?? null);
+const versionDeCortes = ref(0);
 const esTarjeta = computed(() => cuentaElegida.value?.tipo === 'tarjeta_de_credito');
 
 const {
@@ -39,17 +41,14 @@ const {
   abrir: abrirEliminar,
   cerrar: cerrarEliminar,
   confirmar: confirmarEliminar,
-} = usarEliminacionDeConciliacion(cargar);
-const ultimaId = computed(() => conciliaciones.value[0]?.id ?? null);
-const descripcionDelVacio = computed(() => {
-  if (esTarjeta.value) return 'Registre el corte de su estado de cuenta y concílielo desde su tarjeta.';
-  return periodoSiguiente.value ? undefined : 'No hay movimientos ni saldo inicial por conciliar.';
-});
-const textoDeEliminar = computed(() =>
-  esTarjeta.value
-    ? 'Solo se elimina la última: el corte vuelve a quedar sin conciliar. Esta acción no se puede deshacer.'
-    : 'Solo se elimina la última: el mes vuelve a estar abierto. Esta acción no se puede deshacer.',
+} = usarEliminacionDeConciliacion(
+  async () => {
+    await cargar();
+    versionDeCortes.value += 1;
+  },
+  () => esTarjeta.value,
 );
+const ultimaId = computed(() => conciliaciones.value[0]?.id ?? null);
 </script>
 
 <template>
@@ -75,7 +74,13 @@ const textoDeEliminar = computed(() =>
       :ayuda="!cuentasBancarias.length ? 'Todavía no hay cuentas bancarias.' : undefined"
     />
 
-    <SeccionDeCortes v-if="esTarjeta" :cuenta="cuentaElegida" :corte-siguiente="corteSiguiente" @cambio="cargar" />
+    <SeccionDeCortes
+      v-if="esTarjeta"
+      :key="versionDeCortes"
+      :cuenta="cuentaElegida"
+      :corte-siguiente="corteSiguiente"
+      @cambio="cargar"
+    />
 
     <template v-if="cuentaBancariaId">
       <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
@@ -83,7 +88,7 @@ const textoDeEliminar = computed(() =>
         v-else-if="!conciliaciones.length"
         :icono="Inbox"
         titulo="Esta cuenta todavía no tiene conciliaciones"
-        :descripcion="descripcionDelVacio"
+        :descripcion="descripcionDelVacio(esTarjeta, !!periodoSiguiente)"
       />
       <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
         <li v-for="registro in conciliaciones" :key="registro.id">
@@ -110,7 +115,7 @@ const textoDeEliminar = computed(() =>
       :abierta="!!conciliacionAEliminar"
       titulo="Eliminar conciliación"
       accion="Eliminar"
-      :texto="textoDeEliminar"
+      :texto="textoDeEliminacion(esTarjeta)"
       :errores="erroresDeEliminar"
       :enviando="eliminando"
       @cerrar="cerrarEliminar"
