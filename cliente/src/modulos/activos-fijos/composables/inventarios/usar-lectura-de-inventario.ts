@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { normalizarCodigo } from '@/modulos/core/utilidades/lector-de-codigos';
 import {
@@ -82,18 +82,19 @@ function usarEnvioDeConteo(inventario: Ref<Inventario | null>, { estado, ultima,
   return async function mandar(datos: DatosDeConteoDeActivo): Promise<void> {
     const antes = inventario.value;
     if (!antes) return;
+    const lecturaMandada = estado.lectura.value;
     const salida: { resultado?: ResultadoDelConteo } = {};
     const aceptado = await formulario.enviar(async () => {
       salida.resultado = await apiInventarios.contar(antes.id, datos);
     });
     if (!aceptado || !salida.resultado) return;
     const hecho = salida.resultado;
-    inventario.value = conResultadoDelConteo(antes, hecho);
+    inventario.value = conResultadoDelConteo(inventario.value ?? antes, hecho);
     ultima.value =
       hecho.tipo === 'linea'
         ? { texto: describirLoAnotado(hecho.linea), esAviso: false }
         : { texto: hecho.aviso, esAviso: true };
-    estado.reiniciar();
+    if (estado.lectura.value === lecturaMandada) estado.reiniciar();
   };
 }
 
@@ -156,6 +157,39 @@ function usarDerivados(estado: Estado) {
 }
 
 /**
+ * Lo que se pide mientras un conteo sigue en camino (otra lectura, «Contar» en una tarjeta) espera su turno y corre al
+ * terminar, en orden: así no se pierde ni pisa el formulario que está en pantalla.
+ */
+function usarTurnos(enviando: Ref<boolean>) {
+  const espera: Array<() => Promise<void> | void> = [];
+  let corriendo = false;
+
+  async function vaciar(): Promise<void> {
+    if (corriendo) return;
+    corriendo = true;
+    while (espera.length) await espera.shift()?.();
+    corriendo = false;
+  }
+
+  return async (accion: () => Promise<void> | void): Promise<void> => {
+    espera.push(accion);
+    if (!enviando.value) await vaciar();
+    else if (!corriendo) void esperarFin(enviando).then(vaciar);
+  };
+}
+
+/** Resuelve cuando termina el envío en curso. */
+function esperarFin(enviando: Ref<boolean>): Promise<void> {
+  return new Promise((resolver) => {
+    const parar = watch(enviando, (ahora) => {
+      if (ahora) return;
+      parar();
+      resolver();
+    });
+  });
+}
+
+/**
  * Lo que pasa al leer un código (cámara, lector de mano o escrito con Enter): si es de la lista y es una sola pieza, se
  * anota como encontrado de una vez; si es un grupo, se pide la cantidad; si no es de la lista, se pregunta antes de
  * anotarlo como sobrante.
@@ -166,16 +200,19 @@ export function usarLecturaDeInventario(inventario: Ref<Inventario | null>) {
   const ultima = ref<UltimaAnotacion | null>(null);
   const { guardar, anotarComoSobrante } = usarAnotacion(inventario, { estado, ultima, formulario });
 
+  const turno = usarTurnos(formulario.enviando);
+  const leer = usarLeer(inventario, estado, guardar);
+
   return {
     ...estado,
     ...usarDerivados(estado),
     ultima,
     enviando: formulario.enviando,
     errores: formulario.errores,
-    leer: usarLeer(inventario, estado, guardar),
+    leer: (texto: string, escrito = false) => turno(() => leer(texto, escrito)),
     guardar,
     anotarComoSobrante,
     cancelar: estado.reiniciar,
-    contarLinea: (linea: LineaDeInventario) => estado.elegir(linea, null),
+    contarLinea: (linea: LineaDeInventario) => turno(() => estado.elegir(linea, null)),
   };
 }

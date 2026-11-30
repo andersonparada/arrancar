@@ -55,7 +55,7 @@ watch(
     const campo = actual && props.linea ? 'input[type=number]' : 'input[type=search]';
     const numero = raiz.value?.querySelector<HTMLInputElement>(campo);
     if (numero) return numero.focus();
-    if (actual) enfocarLaLectura();
+    if (actual && !props.enviando) enfocarLaLectura();
   },
 );
 </script>
