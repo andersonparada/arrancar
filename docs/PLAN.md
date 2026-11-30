@@ -5446,3 +5446,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   transacción tomaba una segunda conexión para el mediador y 10 a la vez agotaban el grupo (la prueba de 12 transacciones lo
   reproducía: «timeout exceeded when trying to connect»). Los SQLSTATE `55P03` y `40P01` salen como 409 `operacion_ocupada`
   (`OperacionOcupada`).
+- **2026-11-29 — NUM-0 (core): `proximo` y `fijarProximo` en `Correlativos`.** `proximo` lee sin bloquear (1 si no hay fila) y
+  `fijarProximo` fija el próximo número de 1 a 9 999 999 y solo hacia arriba (`NumeroDeCorrelativoFueraDeRango`,
+  `CorrelativoNoPuedeBajar`), en Postgres y en el doble. `core.correlativos` queda sin `delete` y con `update` solo en `siguiente`;
+  la migración `--custom` 0038 agrega el disparador `correlativos_nunca_baja` (SQLSTATE `AR001`). El doble de Inventarios
+  ahora reutiliza el compartido (§25.11 de `diseno-ventas-y-caja.md`).
+- **2026-11-29 — VYC-S0 (core): el mapa de privilegios acepta tablas de módulo.** Opción A de §24.10-S3: `RESTRICCIONES_DE_PRIVILEGIOS`
+  puede clasificar `<modulo>.<tabla>` (el migrador ya filtraba por esquema). La prueba `seguridad-de-core.prueba.ts` revisa los
+  privilegios de las tablas de módulo del mapa y exige que un módulo con alguna entrada las tenga todas. Sin tablas nuevas.

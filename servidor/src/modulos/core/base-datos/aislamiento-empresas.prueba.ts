@@ -85,16 +85,10 @@ describe('aislamiento entre empresas (RLS)', () => {
     ).rejects.toThrow();
   });
 
-  it('no permite modificar ni borrar filas de otra empresa', async () => {
-    const resultado = await enTransaccionSegura({ empresaId: empresaA, cuentaId, usuarioId }, async (tx) => {
-      const actualizadas = await tx
-        .update(correlativos)
-        .set({ clave: 'modificado' })
-        .where(eq(correlativos.clave, 'dato.de.b'))
-        .returning();
-      const borradas = await tx.delete(correlativos).where(eq(correlativos.clave, 'dato.de.b')).returning();
-      return { actualizadas: actualizadas.length, borradas: borradas.length };
-    });
-    expect(resultado).toEqual({ actualizadas: 0, borradas: 0 });
+  it('no permite modificar filas de otra empresa (y borrar no se permite a nadie)', async () => {
+    const actualizadas = await enTransaccionSegura({ empresaId: empresaA, cuentaId, usuarioId }, (tx) =>
+      tx.update(correlativos).set({ siguiente: 50 }).where(eq(correlativos.clave, 'dato.de.b')).returning(),
+    );
+    expect(actualizadas).toEqual([]);
   });
 });

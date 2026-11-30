@@ -1,5 +1,6 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Correlativos, NumeroAsignado, PoliticaDeReinicioAnual } from '../aplicacion/correlativos.js';
+import { CorrelativoNoPuedeBajar, exigirNumeroDeCorrelativoEnRango } from '../dominio/numero-de-correlativo.js';
 import { correlativos } from './persistencia/correlativos.tablas.js';
 import { contextoEnCurso, transaccionEnCurso } from './unidad-de-trabajo-postgres.js';
 
@@ -18,7 +19,7 @@ export class CorrelativosPostgres implements Correlativos {
 
   async siguiente(clave: string, fecha: string): Promise<NumeroAsignado> {
     const contexto = contextoEnCurso();
-    const anio = (await this.reinicioAnual.aplica(contexto)) ? anioDe(fecha) : ANIO_SIN_REINICIO;
+    const anio = await this.anioDelDocumento(fecha);
     const [fila] = await transaccionEnCurso()
       .insert(correlativos)
       .values({ empresaId: contexto.empresaId, clave, anio, siguiente: 2 })
@@ -28,5 +29,39 @@ export class CorrelativosPostgres implements Correlativos {
       })
       .returning({ numero: sql<number>`${correlativos.siguiente} - 1` });
     return { numero: fila!.numero, anio };
+  }
+
+  async proximo(clave: string, fecha: string): Promise<NumeroAsignado> {
+    const anio = await this.anioDelDocumento(fecha);
+    const [fila] = await transaccionEnCurso()
+      .select({ siguiente: correlativos.siguiente })
+      .from(correlativos)
+      .where(
+        and(
+          eq(correlativos.empresaId, contextoEnCurso().empresaId),
+          eq(correlativos.clave, clave),
+          eq(correlativos.anio, anio),
+        ),
+      );
+    return { numero: fila?.siguiente ?? 1, anio };
+  }
+
+  async fijarProximo(clave: string, fecha: string, numero: number): Promise<void> {
+    exigirNumeroDeCorrelativoEnRango(numero);
+    const anio = await this.anioDelDocumento(fecha);
+    const filas = await transaccionEnCurso()
+      .insert(correlativos)
+      .values({ empresaId: contextoEnCurso().empresaId, clave, anio, siguiente: numero })
+      .onConflictDoUpdate({
+        target: [correlativos.empresaId, correlativos.clave, correlativos.anio],
+        set: { siguiente: numero },
+        setWhere: sql`${correlativos.siguiente} <= ${numero}`,
+      })
+      .returning({ siguiente: correlativos.siguiente });
+    if (filas.length === 0) throw new CorrelativoNoPuedeBajar((await this.proximo(clave, fecha)).numero, numero);
+  }
+
+  private async anioDelDocumento(fecha: string): Promise<number> {
+    return (await this.reinicioAnual.aplica(contextoEnCurso())) ? anioDe(fecha) : ANIO_SIN_REINICIO;
   }
 }

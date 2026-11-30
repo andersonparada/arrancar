@@ -53,46 +53,65 @@ async function codigoDeError(consulta: Promise<unknown>): Promise<string | undef
 const unaFila = async (consulta: string, valores: unknown[] = []): Promise<string> =>
   (await propietario.query<{ id: string }>(consulta, valores)).rows[0]!.id;
 
-async function tablasDeCore(): Promise<{ tabla: string; rls: boolean }[]> {
+async function tablasDeEsquema(esquema: string): Promise<{ tabla: string; rls: boolean }[]> {
   const { rows } = await propietario.query<{ tabla: string; rls: boolean }>(
     `select c.relname as tabla, c.relrowsecurity as rls from pg_class c join pg_namespace n on n.oid = c.relnamespace
-     where n.nspname = 'core' and c.relkind = 'r' order by 1`,
+     where n.nspname = $1 and c.relkind = 'r' order by 1`,
+    [esquema],
   );
   return rows;
 }
 
-async function privilegiosDeTabla(tabla: string): Promise<string[]> {
+const tablasDeCore = (): Promise<{ tabla: string; rls: boolean }[]> => tablasDeEsquema('core');
+
+/** Esquemas distintos de `core` que el mapa ya clasifica (las tablas de módulo, opción A de §24.10-S3). */
+const esquemasDeModulo = (): string[] => [
+  ...new Set(
+    Object.keys(RESTRICCIONES_DE_PRIVILEGIOS)
+      .map((clave) => clave.split('.')[0]!)
+      .filter((esquema) => esquema !== 'core'),
+  ),
+];
+
+async function privilegiosDeTabla(clave: string): Promise<string[]> {
   const { rows } = await propietario.query<{ p: string }>(
     `select lower(privilege_type) as p from information_schema.role_table_grants
-     where table_schema = 'core' and table_name = $1 and grantee = 'arrancar_app' order by 1`,
-    [tabla],
+     where table_schema = split_part($1, '.', 1) and table_name = split_part($1, '.', 2) and grantee = 'arrancar_app' order by 1`,
+    [clave],
   );
   return rows.map((fila) => fila.p);
 }
 
-async function columnasActualizables(tabla: string): Promise<string[]> {
+async function columnasActualizables(clave: string): Promise<string[]> {
   const { rows } = await propietario.query<{ columna: string }>(
     `select column_name as columna from information_schema.column_privileges
-     where table_schema = 'core' and table_name = $1 and grantee = 'arrancar_app' and privilege_type = 'UPDATE'
+     where table_schema = split_part($1, '.', 1) and table_name = split_part($1, '.', 2) and grantee = 'arrancar_app' and privilege_type = 'UPDATE'
      order by 1`,
-    [tabla],
+    [clave],
   );
   return rows.map((fila) => fila.columna);
 }
 
-function esperadoDe(tabla: string): { tabla: string[]; columnas: string[] | null } {
-  const restriccion = RESTRICCIONES_DE_PRIVILEGIOS[`core.${tabla}`];
+function esperadoDe(clave: string): { tabla: string[]; columnas: string[] | null } {
+  const restriccion = RESTRICCIONES_DE_PRIVILEGIOS[clave];
   const sin = new Set<string>(restriccion?.sin ?? []);
   if (restriccion?.actualizarSolo) sin.add('update');
   return { tabla: TODOS.filter((p) => !sin.has(p)), columnas: restriccion?.actualizarSolo?.toSorted() ?? null };
 }
 
+/** Todas las tablas clasificadas en el mapa que existen: las de `core` y las de los módulos con esquema. */
+async function tablasClasificadas(): Promise<string[]> {
+  const esquemas = ['core', ...esquemasDeModulo()];
+  const listas = await Promise.all(esquemas.map((esquema) => tablasDeEsquema(esquema)));
+  return listas.flatMap((tablas, i) => tablas.map((fila) => `${esquemas[i]}.${fila.tabla}`));
+}
+
 async function revisarPrivilegios(): Promise<void> {
-  for (const { tabla } of await tablasDeCore()) {
-    const esperado = esperadoDe(tabla);
-    expect(await privilegiosDeTabla(tabla), `privilegios de core.${tabla}`).toEqual(esperado.tabla);
+  for (const clave of await tablasClasificadas()) {
+    const esperado = esperadoDe(clave);
+    expect(await privilegiosDeTabla(clave), `privilegios de ${clave}`).toEqual(esperado.tabla);
     if (esperado.columnas)
-      expect(await columnasActualizables(tabla), `columnas de core.${tabla}`).toEqual(esperado.columnas);
+      expect(await columnasActualizables(clave), `columnas de ${clave}`).toEqual(esperado.columnas);
   }
 }
 
@@ -119,7 +138,18 @@ describe('clasificación de las tablas de core', () => {
   it('toda tabla de core está en el mapa de privilegios y el mapa no tiene tablas que no existen', async () => {
     const existentes = (await tablasDeCore()).map((fila) => `core.${fila.tabla}`).sort();
 
-    expect(Object.keys(RESTRICCIONES_DE_PRIVILEGIOS).sort()).toEqual(existentes);
+    const clavesDeCore = Object.keys(RESTRICCIONES_DE_PRIVILEGIOS).filter((clave) => clave.startsWith('core.'));
+
+    expect(clavesDeCore.sort()).toEqual(existentes);
+  });
+
+  it('toda tabla de módulo del mapa existe en su esquema y ese esquema está completo', async () => {
+    for (const esquema of esquemasDeModulo()) {
+      const existentes = (await tablasDeEsquema(esquema)).map((fila) => `${esquema}.${fila.tabla}`);
+      const clasificadas = Object.keys(RESTRICCIONES_DE_PRIVILEGIOS).filter((clave) => clave.startsWith(`${esquema}.`));
+
+      expect(clasificadas.sort(), `tablas de ${esquema}`).toEqual(existentes.sort());
+    }
   });
 
   it('solo las tablas esperadas tienen RLS', async () => {
