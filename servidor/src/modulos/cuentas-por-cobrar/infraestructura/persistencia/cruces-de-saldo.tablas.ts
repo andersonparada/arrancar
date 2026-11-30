@@ -44,6 +44,7 @@ export const crucesDeSaldo = esquemaCuentasPorCobrar.table(
       foreignColumns: [documentosDeCartera.id, documentosDeCartera.empresaId, documentosDeCartera.clienteId],
     }),
     unique('cruces_de_saldo_id_empresa_unico').on(t.id, t.empresaId),
+    unique('cruces_de_saldo_id_cobro_cargo_unico').on(t.id, t.empresaId, t.cobroId, t.cargoId),
     unique('cruces_de_saldo_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
     index('cruces_de_saldo_cobro_idx').on(t.cobroId),
     index('cruces_de_saldo_cargo_idx').on(t.cargoId),

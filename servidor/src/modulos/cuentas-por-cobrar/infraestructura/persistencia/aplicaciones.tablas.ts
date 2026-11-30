@@ -58,8 +58,8 @@ const llavesAplicacionesDeCobros = (t: TAplicacionesDeCobros): ForeignKeyBuilder
   }),
   foreignKey({
     name: 'aplicaciones_de_cobros_cruce_fk',
-    columns: [t.cruceId, t.empresaId],
-    foreignColumns: [crucesDeSaldo.id, crucesDeSaldo.empresaId],
+    columns: [t.cruceId, t.empresaId, t.cobroId, t.cargoId],
+    foreignColumns: [crucesDeSaldo.id, crucesDeSaldo.empresaId, crucesDeSaldo.cobroId, crucesDeSaldo.cargoId],
   }),
 ];
 const indicesAplicacionesDeCobros = (t: TAplicacionesDeCobros) => [
@@ -87,7 +87,7 @@ const restriccionesAplicacionesDeCobros = (t: TAplicacionesDeCobros) => [
  * Lo que un cobro paga de un cargo (§6.4 de cartera). La base garantiza que el cargo es del cliente del cobro; que el
  * monto no pase del saldo ni la suma del cobro lo cuida el dominio con las filas bloqueadas. `vigente` pasa a falso al
  * anular o rechazar el cobro o al quitar la aplicación. `trasladada_de_id` dice de qué aplicación viene (al trasladar
- * la deuda a una factura, §6.4); `cruce_id` es el cruce que autorizó pagar un cargo de otra clase (§24.8-I).
+ * la deuda a una factura, §6.4); `cruce_id` es el cruce que autorizó pagar un cargo de otra clase (§24.8-I); la llave lo ata al mismo cobro y cargo.
  */
 export const aplicacionesDeCobros = esquemaCuentasPorCobrar.table(
   'aplicaciones_de_cobros',

@@ -186,6 +186,26 @@ describe('un cobro', () => {
     expect(await constraintDe(insertarCobro(e, conRecibo(141, dte)))).toBe('cobros_dte_de_anticipo_unico');
   });
 
+  it('la fecha pactada de prestación y la referencia del contrato no se corrigen', async () => {
+    const [cobro] = await insertarCobro(
+      e,
+      conRecibo(145, {
+        naturalezaDeAnticipo: 'servicio',
+        fechaPactadaDePrestacion: '2026-12-31',
+        autorizacionFelDeAnticipo: randomUUID(),
+        serieDeAnticipo: 'A',
+        numeroDeAnticipo: '78',
+      }),
+    );
+    const cambiar = (valores: Partial<typeof cobros.$inferInsert>) =>
+      enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) =>
+        tx.update(cobros).set(valores).where(eq(cobros.id, cobro!.id)),
+      );
+
+    expect((await errorDePostgres(cambiar({ fechaPactadaDePrestacion: '2027-01-31' })))?.code).toBe('42501');
+    expect((await errorDePostgres(cambiar({ referenciaDeContrato: 'C-2' })))?.code).toBe('42501');
+  });
+
   it('no se borra, no cambia su monto ni el recibo, y otro cliente de otra cuenta no pasa la llave', async () => {
     const [cobro] = await insertarCobro(e, conRecibo(150));
     const cambiar = (valores: Partial<typeof cobros.$inferInsert>) =>

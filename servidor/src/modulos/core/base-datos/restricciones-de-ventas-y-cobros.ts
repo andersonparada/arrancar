@@ -126,8 +126,6 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   'cuentas_por_cobrar.cobros': {
     sin: ['delete'],
     actualizarSolo: [
-      'referencia_de_contrato',
-      'fecha_pactada_de_prestacion',
       'rechazado_en',
       'rechazado_por',
       'motivo_de_rechazo',

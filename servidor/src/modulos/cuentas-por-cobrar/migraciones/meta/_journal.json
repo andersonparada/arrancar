@@ -36,6 +36,13 @@
       "when": 1796009569006,
       "tag": "0004_vyc_e2_auditoria_y_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796011380753,
+      "tag": "0005_cruce_atado_a_cobro_y_cargo",
+      "breakpoints": true
     }
   ]
 }

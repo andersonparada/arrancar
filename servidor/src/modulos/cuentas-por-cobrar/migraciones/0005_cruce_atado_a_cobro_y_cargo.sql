@@ -1,0 +1,3 @@
+ALTER TABLE "cuentas_por_cobrar"."aplicaciones_de_cobros" DROP CONSTRAINT "aplicaciones_de_cobros_cruce_fk";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."cruces_de_saldo" ADD CONSTRAINT "cruces_de_saldo_id_cobro_cargo_unico" UNIQUE("id","empresa_id","cobro_id","cargo_id");--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."aplicaciones_de_cobros" ADD CONSTRAINT "aplicaciones_de_cobros_cruce_fk" FOREIGN KEY ("cruce_id","empresa_id","cobro_id","cargo_id") REFERENCES "cuentas_por_cobrar"."cruces_de_saldo"("id","empresa_id","cobro_id","cargo_id") ON DELETE no action ON UPDATE no action;
