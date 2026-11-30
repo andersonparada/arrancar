@@ -27,6 +27,8 @@ export interface ContextoDeLaAnulacion {
   /** Lo que aún se debe de `por_cobrar_sin_cartera`, en centavos. */
   saldoPendienteSinCartera: number;
   tieneBancos: boolean;
+  /** La anulación ocurre dentro de un turno abierto; sin él, la caja se devuelve por valores por depositar. */
+  conTurno?: boolean;
 }
 
 /** Los componentes del saldo de «Clientes sin auxiliar» de un documento (§24.10-L1), en centavos. */
@@ -85,10 +87,14 @@ function referenciaValida(referencia: string | null): string | null {
   return limpia;
 }
 
+/** Sin turno no hay caja que devolver: el efectivo sale de valores por depositar. */
+const devolucionSegunElTurno = (clase: ClaseDeLiquidacion, contexto: ContextoDeLaAnulacion): ClaseDeLiquidacion =>
+  clase === 'devuelto_caja' && !contexto.conTurno ? 'devuelto_valores_por_depositar' : clase;
+
 /** La devolución de lo que entró por una clase de contado: la clase la fija el dominio según el medio. */
 function devolucionDe(fila: LiquidacionDeDocumento, contexto: ContextoDeLaAnulacion): Contrapartida {
   const eleccion = contexto.eleccion!;
-  const clase = claseDeDevolucion(fila.clase)!;
+  const clase = devolucionSegunElTurno(claseDeDevolucion(fila.clase)!, contexto);
   const cuenta =
     contexto.tieneBancos && clase === 'devuelto_banco' ? (eleccion.cuentaBancariaId ?? fila.cuentaBancariaId) : null;
   if (contexto.tieneBancos && clase === 'devuelto_banco' && cuenta === null) throw new CuentaBancariaRequerida();

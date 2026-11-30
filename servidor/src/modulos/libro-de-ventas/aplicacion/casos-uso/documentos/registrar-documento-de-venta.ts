@@ -44,6 +44,8 @@ interface Dependencias extends DependenciasDelCargador, DependenciasDeLiquidacio
 export interface OpcionesDeRegistro {
   /** Tiene `libro-de-ventas.documentos.liquidar-sin-dinero`. */
   puedeLiquidarSinDinero?: boolean;
+  /** Solo lo fija Ventas y cobros con un turno abierto; la ruta HTTP nunca lo pone. */
+  conTurno?: boolean;
 }
 
 const claveDe = (documento: DocumentoDeVenta): ClaveDeDocumentoDeVenta => ({
@@ -135,6 +137,7 @@ export class RegistrarDocumentoDeVenta {
       pedidas: solicitud.liquidacion,
       retencionesCentavos: retenciones.retenciones.reduce((suma, retencion) => suma + retencion.monto, 0),
       puedeLiquidarSinDinero: opciones.puedeLiquidarSinDinero ?? false,
+      conTurno: opciones.conTurno ?? false,
     });
   }
 

@@ -10,13 +10,23 @@ import {
   pideFechaDeLaSat,
   type EdicionDeAnulacion,
 } from '../../composables/documentos/reglas-de-baja-de-documento';
-import { AYUDA_DE_ANULAR, AYUDA_DE_NO_CORRESPONDE } from '../../textos-de-documentos';
+import { AYUDA_DE_ANULAR, AYUDA_DE_NO_CORRESPONDE, DESTINOS_DEL_DINERO } from '../../textos-de-documentos';
 
 /** `resumen` dice qué va a pasar; `puedeEliminar` (lo dice el servidor) ofrece borrar en vez de anular. */
-defineProps<{ resumen: string; puedeEliminar: boolean; errores: Record<string, string>; enviando: boolean }>();
+defineProps<{
+  resumen: string;
+  puedeEliminar: boolean;
+  conDinero: boolean;
+  errores: Record<string, string>;
+  enviando: boolean;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: []; eliminar: [] }>();
 const edicion = defineModel<EdicionDeAnulacion>({ required: true });
 const causas = opcionesDeCausa();
+const destinosDelDinero = [
+  { valor: '', texto: 'Decidir después (queda por clasificar)' },
+  ...Object.entries(DESTINOS_DEL_DINERO).map(([valor, texto]) => ({ valor, texto })),
+];
 </script>
 
 <template>
@@ -46,6 +56,13 @@ const causas = opcionesDeCausa();
         :maximo="edicion.hasta"
         ayuda="La que dice el DTE anulado en la SAT. No cambia el mes: el IVA sale del mes de la emisión."
         :error="errores.fechaDeAnulacion"
+      />
+      <CampoSelector
+        v-if="conDinero"
+        v-model="edicion.destinoDelDinero"
+        etiqueta="Lo cobrado de contado"
+        :opciones="destinosDelDinero"
+        ayuda="Si lo devuelve, sale por el mismo medio por donde entró; sin turno de caja, el efectivo se devuelve de valores por depositar."
       />
       <CampoTexto
         v-model="edicion.motivo"

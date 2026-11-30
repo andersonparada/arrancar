@@ -26,7 +26,7 @@ let conBancos: EscenarioDeVentas;
 let cartera: CarteraFalsa;
 
 const propietario = (): ClienteApi => escenario.cuenta.propietario;
-const caja = (monto = '1120.00') => ({ clase: 'contado_caja', monto });
+const caja = (monto = '1120.00') => ({ clase: 'valores_por_depositar', monto });
 
 const registrar = (liquidacion: unknown, cambios: Record<string, unknown> = {}, de = escenario) =>
   de.cuenta.propietario.post(RUTA, documentoDeVentaDePrueba(de, { liquidacion, ...cambios }));
@@ -59,9 +59,19 @@ describe('registrar con su liquidación', () => {
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     expect(respuesta.cuerpo.documento.liquidaciones).toHaveLength(2);
     expect(await filasDe(respuesta.cuerpo.documento.id)).toEqual([
-      expect.objectContaining({ momento: 'registro', clase: 'contado_caja', monto: '1000.00' }),
       expect.objectContaining({ momento: 'registro', clase: 'por_cobrar_sin_cartera', monto: '120.00' }),
+      expect.objectContaining({ momento: 'registro', clase: 'valores_por_depositar', monto: '1000.00' }),
     ]);
+  });
+
+  it('las clases de caja no se aceptan desde la ruta: solo llegan con turno desde Ventas y cobros', async () => {
+    const contado = await registrar([{ clase: 'contado_caja', monto: '1120.00' }], { serie: 'LQ', numero: 'caja1' });
+    const devolucion = await registrar([{ clase: 'devuelto_caja', monto: '1120.00' }]);
+
+    expect(contado.estado).toBe(400);
+    expect(contado.cuerpo.error.codigo).toBe('clase_de_caja_sin_turno');
+    expect(devolucion.estado).toBe(400);
+    expect(devolucion.cuerpo.error.codigo).toBe('clase_de_liquidacion_no_corresponde');
   });
 
   it('sin liquidación el documento se registra como siempre', async () => {
@@ -120,15 +130,15 @@ describe('anular un documento liquidado', () => {
     propietario().post(`${RUTA}/${id}/anular`, { causa: 'error_de_captura', motivo: 'Prueba', ...cuerpo });
 
   it('lo cobrado se devuelve con la clase del medio y la ficha trae la contrapartida', async () => {
-    const original = (await registrar([caja('600.00'), { clase: 'valores_por_depositar', monto: '520.00' }])).cuerpo
+    const original = (await registrar([caja('600.00'), { clase: 'tarjeta_por_liquidar', monto: '520.00' }])).cuerpo
       .documento;
 
     const respuesta = await anular(original.id, { liquidacion: { destinoDelDinero: 'devolver' } });
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect((await filasDe(original.id)).filter((f) => f.momento === 'anulacion').map((f) => f.clase)).toEqual([
-      'devuelto_caja',
       'devuelto_valores_por_depositar',
+      'reverso_tarjeta_por_liquidar',
     ]);
     expect(respuesta.cuerpo.documento.liquidaciones).toHaveLength(4);
   });
@@ -140,7 +150,10 @@ describe('anular un documento liquidado', () => {
     await anular(aFavor.id, { liquidacion: { destinoDelDinero: 'saldo_a_favor' } });
     const respuesta = await anular(sinElegir.id);
 
-    expect((await filasDe(aFavor.id)).map((f) => f.clase)).toEqual(['saldo_a_favor_sin_cartera', 'contado_caja']);
+    expect((await filasDe(aFavor.id)).map((f) => f.clase)).toEqual([
+      'saldo_a_favor_sin_cartera',
+      'valores_por_depositar',
+    ]);
     expect(respuesta.cuerpo.documento.estado).toBe('anulado');
     expect(await filasDe(sinElegir.id)).toHaveLength(1);
   });

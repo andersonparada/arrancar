@@ -8,7 +8,7 @@ const FACTURA: DocumentoALiquidar = {
   total: 11200,
   destino: null,
 };
-const SIN_RETENCIONES = { retencionesCentavos: 0, tieneBancos: false };
+const SIN_RETENCIONES = { retencionesCentavos: 0, tieneBancos: false, conTurno: true };
 
 const entrada = (cambios: Partial<EntradaDeLiquidacion> = {}): EntradaDeLiquidacion => ({
   clase: 'contado_caja',
@@ -21,6 +21,15 @@ const entrada = (cambios: Partial<EntradaDeLiquidacion> = {}): EntradaDeLiquidac
 });
 
 describe('armarLiquidaciones', () => {
+  it('sin turno rechaza la clase de caja y admite valores por depositar', () => {
+    const sinTurno = { ...SIN_RETENCIONES, conTurno: false };
+    expect(() => armarLiquidaciones(FACTURA, [entrada()], sinTurno)).toThrow(
+      expect.objectContaining({ codigo: 'clase_de_caja_sin_turno' }),
+    );
+    const [valores] = armarLiquidaciones(FACTURA, [entrada({ clase: 'valores_por_depositar' })], sinTurno);
+    expect(valores?.clase).toBe('valores_por_depositar');
+  });
+
   it('sin entradas no arma nada', () => {
     expect(armarLiquidaciones(FACTURA, [], SIN_RETENCIONES)).toEqual([]);
   });
@@ -32,7 +41,9 @@ describe('armarLiquidaciones', () => {
 
   it('lo liquidado más las retenciones de la misma transacción es el total', () => {
     const entradas = [entrada({ monto: 10000 })];
-    expect(armarLiquidaciones(FACTURA, entradas, { retencionesCentavos: 1200, tieneBancos: false })).toHaveLength(1);
+    expect(
+      armarLiquidaciones(FACTURA, entradas, { retencionesCentavos: 1200, tieneBancos: false, conTurno: true }),
+    ).toHaveLength(1);
     expect(() => armarLiquidaciones(FACTURA, entradas, SIN_RETENCIONES)).toThrow(
       expect.objectContaining({ codigo: 'liquidacion_no_cuadra' }),
     );
@@ -84,10 +95,14 @@ describe('armarLiquidaciones', () => {
 
     it('con Bancos activo la clase de banco la exige', () => {
       const sinCuenta = entrada({ clase: 'contado_banco' });
-      expect(() => armarLiquidaciones(FACTURA, [sinCuenta], { retencionesCentavos: 0, tieneBancos: true })).toThrow(
-        expect.objectContaining({ codigo: 'cuenta_bancaria_requerida' }),
-      );
-      const [liquidacion] = armarLiquidaciones(FACTURA, [banco], { retencionesCentavos: 0, tieneBancos: true });
+      expect(() =>
+        armarLiquidaciones(FACTURA, [sinCuenta], { retencionesCentavos: 0, tieneBancos: true, conTurno: true }),
+      ).toThrow(expect.objectContaining({ codigo: 'cuenta_bancaria_requerida' }));
+      const [liquidacion] = armarLiquidaciones(FACTURA, [banco], {
+        retencionesCentavos: 0,
+        tieneBancos: true,
+        conTurno: true,
+      });
       expect(liquidacion!.cuentaBancariaId).toBe('c1');
     });
 
@@ -100,9 +115,9 @@ describe('armarLiquidaciones', () => {
 
     it('otra clase no lleva cuenta', () => {
       const conCuenta = entrada({ cuentaBancariaId: 'c1' });
-      expect(() => armarLiquidaciones(FACTURA, [conCuenta], { retencionesCentavos: 0, tieneBancos: true })).toThrow(
-        expect.objectContaining({ codigo: 'cuenta_bancaria_no_aplica' }),
-      );
+      expect(() =>
+        armarLiquidaciones(FACTURA, [conCuenta], { retencionesCentavos: 0, tieneBancos: true, conTurno: true }),
+      ).toThrow(expect.objectContaining({ codigo: 'cuenta_bancaria_no_aplica' }));
     });
 
     it('una venta puede caer en dos cuentas bancarias', () => {
@@ -110,7 +125,9 @@ describe('armarLiquidaciones', () => {
         entrada({ clase: 'contado_banco', cuentaBancariaId: 'c1', monto: 5600 }),
         entrada({ clase: 'contado_banco', cuentaBancariaId: 'c2', monto: 5600 }),
       ];
-      expect(armarLiquidaciones(FACTURA, dos, { retencionesCentavos: 0, tieneBancos: true })).toHaveLength(2);
+      expect(
+        armarLiquidaciones(FACTURA, dos, { retencionesCentavos: 0, tieneBancos: true, conTurno: true }),
+      ).toHaveLength(2);
     });
   });
 
@@ -165,7 +182,9 @@ describe('armarLiquidaciones', () => {
 
     it('carga como cualquier factura, con Σ + IVA retenido + ISR retenido = total', () => {
       const parcial = [entrada({ monto: 9000 })];
-      expect(armarLiquidaciones(fesp, parcial, { retencionesCentavos: 2200, tieneBancos: false })).toHaveLength(1);
+      expect(
+        armarLiquidaciones(fesp, parcial, { retencionesCentavos: 2200, tieneBancos: false, conTurno: true }),
+      ).toHaveLength(1);
     });
 
     it('sin sus retenciones no se registra', () => {

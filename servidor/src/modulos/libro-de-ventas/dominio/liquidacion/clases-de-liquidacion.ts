@@ -28,6 +28,9 @@ export type ClaseDeLiquidacion = (typeof CLASES_DE_LIQUIDACION)[number];
 /** Las liquidaciones sin dinero: exigen un permiso propio. */
 export const CLASES_SIN_DINERO: readonly ClaseDeLiquidacion[] = ['compensacion', 'en_especie', 'sin_contraprestacion'];
 
+/** Las clases de caja: solo existen con turno abierto (L4); sin turno, el efectivo y los cheques van a valores por depositar. */
+export const CLASES_DE_CAJA: readonly ClaseDeLiquidacion[] = ['contado_caja', 'devuelto_caja'];
+
 /** Las únicas clases que llevan cuenta bancaria. */
 export const CLASES_CON_CUENTA: readonly ClaseDeLiquidacion[] = ['contado_banco', 'devuelto_banco'];
 
@@ -84,5 +87,6 @@ export const claseDeCargoEquivalente = (clase: ClaseDeLiquidacion): ClaseDeLiqui
   CLASE_DE_CARGO_EQUIVALENTE[clase] ?? clase;
 
 export const esClaseSinDinero = (clase: ClaseDeLiquidacion): boolean => CLASES_SIN_DINERO.includes(clase);
+export const esClaseDeCaja = (clase: ClaseDeLiquidacion): boolean => CLASES_DE_CAJA.includes(clase);
 export const llevaCuentaBancaria = (clase: ClaseDeLiquidacion): boolean => CLASES_CON_CUENTA.includes(clase);
 export const esClaseDeContado = (clase: ClaseDeLiquidacion): boolean => claseDeDevolucion(clase) !== null;

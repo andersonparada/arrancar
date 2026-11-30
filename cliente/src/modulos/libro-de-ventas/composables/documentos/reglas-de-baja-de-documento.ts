@@ -1,5 +1,6 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CausaDeAnulacion, DatosDeAnulacion, FichaDeDocumento } from '../../servicios/documentos.api';
+import type { DestinoDelDinero } from '../../servicios/liquidaciones.tipos';
 import { CAUSAS_DE_ANULACION } from '../../textos-de-documentos';
 import { tituloDeDocumento } from './tipos-de-documento';
 
@@ -14,6 +15,8 @@ export interface EdicionDeAnulacion {
   causa: CausaDeAnulacion | '';
   motivo: string;
   fecha: string;
+  /** Solo si el documento se cobró de contado; vacío es «todavía no escogió» (queda por clasificar). */
+  destinoDelDinero: DestinoDelDinero | '';
   desde: string;
   hasta: string;
 }
@@ -23,6 +26,7 @@ export const edicionDeAnulacionVacia = (): EdicionDeAnulacion => ({
   causa: '',
   motivo: '',
   fecha: '',
+  destinoDelDinero: '',
   desde: '',
   hasta: '',
 });
@@ -68,8 +72,9 @@ export function erroresDeAnulacion(edicion: EdicionDeAnulacion): Record<string, 
 }
 
 /** El cuerpo de la solicitud; solo se llama con la edición ya validada. */
-export function datosDeAnulacion({ causa, motivo, fecha }: EdicionDeAnulacion): DatosDeAnulacion {
-  const datos = { causa: causa as CausaDeAnulacion, motivo: motivo.trim() };
+export function datosDeAnulacion({ causa, motivo, fecha, destinoDelDinero }: EdicionDeAnulacion): DatosDeAnulacion {
+  const base = { causa: causa as CausaDeAnulacion, motivo: motivo.trim() };
+  const datos = destinoDelDinero ? { ...base, liquidacion: { destinoDelDinero } } : base;
   return pideFechaDeLaSat(causa) ? { ...datos, fechaDeAnulacion: fecha } : datos;
 }
 

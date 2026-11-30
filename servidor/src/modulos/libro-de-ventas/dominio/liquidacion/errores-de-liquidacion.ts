@@ -9,6 +9,15 @@ export class LiquidacionConDestino extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Las clases de caja son de lo que llega con turno desde Ventas y cobros, nunca del registro a mano. */
+export class ClaseDeCajaSinTurno extends DatoInvalido {
+  readonly codigo = 'clase_de_caja_sin_turno';
+
+  constructor(clase: string) {
+    super(`La clase «${clase}» solo existe con un turno de caja abierto: sin turno, use «valores por depositar».`);
+  }
+}
+
 /** El recibo no se liquida. */
 export class DocumentoNoSeLiquida extends ReglaDeNegocioInfringida {
   readonly codigo = 'documento_no_se_liquida';

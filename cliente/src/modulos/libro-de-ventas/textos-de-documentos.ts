@@ -6,6 +6,7 @@ import type {
   TipoDeIdentificacion,
   TipoDeLinea,
 } from './servicios/documentos.api';
+import type { ClaseDeLiquidacion } from './servicios/liquidaciones.tipos';
 
 export const VENTANA_DE_DOCUMENTOS = {
   titulo: 'Documentos de venta',
@@ -98,4 +99,36 @@ export const FORMULARIO_DE_DOCUMENTO = {
     'No se pudieron leer las facturas. Revise su conexión y pulse «Reintentar»; si sigue igual, use los datos de una factura anterior.',
   hayMasFacturas: 'Se muestran las más recientes. Para otra, escriba su serie o número en el buscador.',
   derogado: 'Ese tipo de documento ya no existe: solo se registra si el documento es de antes de su derogación.',
+} as const;
+
+/** Cómo se liquidó el documento, como lo lee el usuario. */
+export const CLASES_DE_LIQUIDACION: Record<ClaseDeLiquidacion, string> = {
+  contado_caja: 'Cobrado en caja',
+  valores_por_depositar: 'Efectivo o cheques por depositar',
+  contado_banco: 'Cobrado por banco',
+  tarjeta_por_liquidar: 'Tarjeta por liquidar',
+  por_cobrar_sin_cartera: 'Por cobrar sin cartera',
+  compensacion: 'Compensación',
+  en_especie: 'En especie',
+  sin_contraprestacion: 'Sin contraprestación',
+  devuelto_caja: 'Devuelto de caja',
+  devuelto_valores_por_depositar: 'Devuelto de efectivo o cheques por depositar',
+  devuelto_banco: 'Devuelto por banco',
+  reverso_tarjeta_por_liquidar: 'Reverso de tarjeta por liquidar',
+  rebaja_por_cobrar_sin_cartera: 'Rebaja de lo por cobrar sin cartera',
+  saldo_a_favor_sin_cartera: 'Saldo a favor del cliente',
+};
+
+export const DESTINOS_DEL_DINERO = {
+  devolver: 'Devolver el dinero',
+  saldo_a_favor: 'Dejarlo a favor del cliente',
+} as const;
+
+export const REFLEJAR_ANULACION = {
+  boton: 'Reflejar anulación de la SAT',
+  titulo: 'Reflejar anulación de la SAT',
+  mensaje:
+    'La SAT ya anuló este DTE y la cartera de Ventas y cobros está apagada. Se anulará el registro en el libro; el cargo en la cartera lo resolverá ella al reactivarse. Solo se acepta si la bandeja de la SAT trae el DTE como anulado.',
+  exito: 'Anulación de la SAT reflejada en el libro.',
+  pendiente: 'Anulación pendiente en el destino',
 } as const;

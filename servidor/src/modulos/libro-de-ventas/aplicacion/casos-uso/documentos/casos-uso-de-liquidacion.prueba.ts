@@ -21,12 +21,19 @@ const pago = (cambios: Partial<SolicitudDeLiquidacion> = {}): SolicitudDeLiquida
 });
 
 const registrar = (liquidacion: SolicitudDeLiquidacion[] | null, cambios = {}, opciones = {}) =>
-  e.registrar.ejecutar(e.operador, solicitudDeVenta({ liquidacion, ...cambios }), opciones);
+  e.registrar.ejecutar(e.operador, solicitudDeVenta({ liquidacion, ...cambios }), { conTurno: true, ...opciones });
 
 const anular = (documentoId: string, liquidacion?: Parameters<typeof e.anular.ejecutar>[1]['liquidacion']) =>
   e.anular.ejecutar(e.operador, { documentoId, causa: 'error_de_captura', motivo: 'Mal capturada', liquidacion });
 
 describe('registrar con liquidación', () => {
+  it('sin turno rechaza la clase de caja y no deja nada guardado', async () => {
+    await expect(registrar([pago()], {}, { conTurno: false })).rejects.toMatchObject({
+      codigo: 'clase_de_caja_sin_turno',
+    });
+    expect(e.liquidaciones.filas).toEqual([]);
+  });
+
   it('guarda cómo se liquidó el documento sin destino y lo lleva en el evento', async () => {
     const { documento } = await registrar([pago()]);
 
@@ -169,7 +176,7 @@ describe('anular un documento liquidado', () => {
 
     const clases = (id: string) =>
       e.liquidaciones.filas.filter((f) => f.documentoId === id && f.momento === 'anulacion').map((f) => f.clase);
-    expect(clases(devuelto.documento.id)).toEqual(['devuelto_caja', 'devuelto_valores_por_depositar']);
+    expect(clases(devuelto.documento.id)).toEqual(['devuelto_valores_por_depositar']);
     expect(clases(aFavor.documento.id)).toEqual(['saldo_a_favor_sin_cartera']);
   });
 

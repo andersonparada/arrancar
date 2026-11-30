@@ -76,12 +76,24 @@ describe('armarLiquidacionesDeAnulacion', () => {
       fila('tarjeta_por_liquidar', 1000),
     ];
 
+    it('sin turno, el efectivo de caja se devuelve por valores por depositar; con turno, por caja', () => {
+      const efectivo = [fila('contado_caja', 3000)];
+      const sinTurno = armarLiquidacionesDeAnulacion(efectivo, { ...SIN_ELECCION, eleccion: devolver });
+      const conTurno = armarLiquidacionesDeAnulacion(efectivo, { ...SIN_ELECCION, eleccion: devolver, conTurno: true });
+      expect(sinTurno.map((r) => r.clase)).toEqual(['devuelto_valores_por_depositar']);
+      expect(conTurno.map((r) => r.clase)).toEqual(['devuelto_caja']);
+    });
+
     it('sin elección no escribe nada: queda por clasificar', () => {
       expect(armarLiquidacionesDeAnulacion(recibido, SIN_ELECCION)).toEqual([]);
     });
 
     it('al devolver, el dominio fija la clase según el medio', () => {
-      const resultado = armarLiquidacionesDeAnulacion(recibido, { ...SIN_ELECCION, eleccion: devolver });
+      const resultado = armarLiquidacionesDeAnulacion(recibido, {
+        ...SIN_ELECCION,
+        eleccion: devolver,
+        conTurno: true,
+      });
       expect(resultado.map((r) => [r.clase, r.monto])).toEqual([
         ['devuelto_caja', 3000],
         ['devuelto_valores_por_depositar', 2000],

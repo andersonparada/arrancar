@@ -31,6 +31,7 @@ export interface OpcionesDeLiquidacion {
   pedidas: readonly SolicitudDeLiquidacion[] | null | undefined;
   retencionesCentavos: number;
   puedeLiquidarSinDinero: boolean;
+  conTurno: boolean;
 }
 
 const aEntrada = (pedida: SolicitudDeLiquidacion): EntradaDeLiquidacion => ({
@@ -69,7 +70,7 @@ export class LiquidacionesDelDocumento {
     if (!pedidas?.length) return [];
     const tieneBancos = await this.dependencias.bancos.estaActivo(operador);
     const aLiquidar = { ...documento, total: documento.totales.total };
-    const contexto = { retencionesCentavos: opciones.retencionesCentavos, tieneBancos };
+    const contexto = { retencionesCentavos: opciones.retencionesCentavos, tieneBancos, conTurno: opciones.conTurno };
     const liquidaciones = armarLiquidaciones(aLiquidar, pedidas.map(aEntrada), contexto);
     if (liquidaciones.some((l) => esClaseSinDinero(l.clase)) && !opciones.puedeLiquidarSinDinero) {
       throw new LiquidarSinDineroSinPermiso();

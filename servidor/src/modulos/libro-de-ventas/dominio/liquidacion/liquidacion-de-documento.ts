@@ -4,12 +4,14 @@ import {
   CLASES_CON_MOTIVO,
   MOTIVOS_SIN_CONTRAPRESTACION,
   clasesQueAdmite,
+  esClaseDeCaja,
   llevaCuentaBancaria,
   type ClaseDeLiquidacion,
   type MomentoDeLiquidacion,
   type MotivoSinContraprestacion,
 } from './clases-de-liquidacion.js';
 import {
+  ClaseDeCajaSinTurno,
   ClaseDeLiquidacionNoCorresponde,
   CuentaBancariaNoAplica,
   CuentaBancariaRequerida,
@@ -68,6 +70,8 @@ export interface ContextoDeLiquidacion {
   retencionesCentavos: number;
   /** Bancos está activo: la cuenta es obligatoria en las clases de banco. */
   tieneBancos: boolean;
+  /** La liquidación llega de Ventas y cobros con un turno abierto: solo así valen las clases de caja. */
+  conTurno?: boolean;
 }
 
 const sinEspacios = (texto: string | null) => (texto === null ? null : texto.trim() || null);
@@ -114,6 +118,7 @@ function validarLaEntrada(
   contexto: ContextoDeLiquidacion,
 ): LiquidacionDeDocumento {
   const clase = claseQueAdmite(documento, entrada);
+  if (esClaseDeCaja(clase) && !contexto.conTurno) throw new ClaseDeCajaSinTurno(clase);
   validarLaCuenta(clase, entrada, contexto.tieneBancos);
   return {
     id: crypto.randomUUID(),

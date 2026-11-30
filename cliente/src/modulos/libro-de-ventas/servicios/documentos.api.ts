@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { DestinoDelDinero, LiquidacionDeVenta } from './liquidaciones.tipos';
 
 export type TipoDeDocumento =
   | 'factura'
@@ -115,6 +116,9 @@ export interface FichaDeDocumento extends DocumentoEnLista {
   lineas: LineaDeLaFicha[];
   notas: NotaDeLaFactura[];
   anulacion: AnulacionDeVenta | null;
+  liquidaciones: LiquidacionDeVenta[];
+  /** Se anuló en la SAT con la cartera apagada y ésta aún no lo resuelve (ISO); `null` si no. */
+  anulacionPendienteEnDestinoEn: string | null;
 }
 
 /** Lo que se manda por cada línea; el total incluye el IVA y nada viene calculado. */
@@ -157,6 +161,8 @@ export interface DatosDeAnulacion {
   causa: CausaDeAnulacion;
   motivo: string;
   fechaDeAnulacion?: string | null;
+  /** Qué hacer con lo recibido de contado; sin dato, la anulación queda «por clasificar». */
+  liquidacion?: { destinoDelDinero: DestinoDelDinero } | null;
 }
 
 export interface ConsultaDeDocumentos {
@@ -205,6 +211,11 @@ export class ApiDocumentos {
 
   anular(id: string, datos: DatosDeAnulacion) {
     return this.http.crear<RegistroDeDocumento>(`${RUTA}/${id}/anular`, datos);
+  }
+
+  /** Refleja en el libro que la SAT ya anuló el DTE cuando la cartera está apagada; el motivo es opcional. */
+  reflejarAnulacionSat(id: string, motivo?: string) {
+    return this.http.crear<RegistroDeDocumento>(`${RUTA}/${id}/reflejar-anulacion-sat`, motivo ? { motivo } : {});
   }
 
   /** Responde `{ avisos }`: el período puede estar declarado. */
