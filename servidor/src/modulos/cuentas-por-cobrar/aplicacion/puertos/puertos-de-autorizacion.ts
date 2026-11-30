@@ -24,6 +24,15 @@ export interface AutorizacionesDeFunciones {
   registrar(autorizacion: AutorizacionDeFuncion): Promise<string>;
 }
 
+/**
+ * Si alguien es una persona de confianza reciente para autorizar: lo crearon, le dieron el permiso (rol, permiso o acceso
+ * total) o otra persona le puso la contraseña hace poco. Cualquiera de esas vías permite fabricar a la segunda persona.
+ * Lee con la transacción en curso (la auditoría es de la cuenta).
+ */
+export interface NovedadesDeAcceso {
+  huboNovedadReciente(consulta: { usuarioId: string; permiso: string; dias: number }): Promise<boolean>;
+}
+
 /** Si en la cuenta alguien perdió acceso hace poco. Lee con la transacción en curso (la auditoría es de la cuenta). */
 export interface PerdidasDeAcceso {
   /** `true` si en los últimos `dias` se quitó un rol o permiso, se inactivó un usuario o se le quitó una empresa. */

@@ -4,6 +4,7 @@ import type {
   AutorizacionDeFuncion,
   AutorizacionesDeFunciones,
   CredencialDeSegundaPersona,
+  NovedadesDeAcceso,
   PerdidasDeAcceso,
   PersonasDeLaEmpresa,
 } from '../puertos/puertos-de-autorizacion.js';
@@ -98,5 +99,14 @@ export class PerdidasDeAccesoEnMemoria implements PerdidasDeAcceso {
   async huboPerdidaReciente(dias: number): Promise<boolean> {
     this.preguntadas.push(dias);
     return this.hubo;
+  }
+}
+
+/** Quiénes son recientes como autorizantes; por omisión nadie. */
+export class NovedadesDeAccesoEnMemoria implements NovedadesDeAcceso {
+  recientes = new Set<string>();
+
+  async huboNovedadReciente({ usuarioId }: { usuarioId: string }): Promise<boolean> {
+    return this.recientes.has(usuarioId);
   }
 }

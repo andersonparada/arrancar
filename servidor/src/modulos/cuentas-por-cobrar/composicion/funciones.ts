@@ -17,6 +17,7 @@ import { rutasDeFunciones } from '../http/funciones.rutas.js';
 import { PersonasDeLaEmpresaEnIdentidad } from '../infraestructura/personas-de-la-empresa-en-identidad.js';
 import { AutorizacionesDeFuncionesDrizzle } from '../infraestructura/persistencia/autorizaciones-de-funciones.drizzle.js';
 import { CandadoDeFuncionesDrizzle } from '../infraestructura/persistencia/candado-de-funciones.drizzle.js';
+import { NovedadesDeAccesoDrizzle } from '../infraestructura/persistencia/novedades-de-acceso.drizzle.js';
 import { PerdidasDeAccesoDrizzle } from '../infraestructura/persistencia/perdidas-de-acceso.drizzle.js';
 import { ConsultasParaApagarDrizzle } from '../infraestructura/persistencia/consultas-para-apagar.drizzle.js';
 import { FuncionesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-la-empresa.drizzle.js';
@@ -47,6 +48,8 @@ function casoDeUsoParaCambiar(guardia: GuardiaDeFunciones): CambiarFunciones {
       guardia,
       segundaPersona: new SegundaPersona(new PersonasDeLaEmpresaEnIdentidad(), PERMISO_PARA_CONFIGURAR),
       perdidas: new PerdidasDeAccesoDrizzle(),
+      novedades: new NovedadesDeAccesoDrizzle(),
+      permiso: PERMISO_PARA_CONFIGURAR,
       limite: limiteDeFallos,
       auditoria,
     }),

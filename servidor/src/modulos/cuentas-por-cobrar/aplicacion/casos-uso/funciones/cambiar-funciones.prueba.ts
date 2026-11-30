@@ -14,6 +14,7 @@ import {
   ConsultasParaApagarEnMemoria,
   FuncionesEnMemoria,
   InventariosPeriodicosEnMemoria,
+  NovedadesDeAccesoEnMemoria,
   PerdidasDeAccesoEnMemoria,
   PersonasEnMemoria,
 } from '../../funciones/dobles-de-funciones.soporte.js';
@@ -61,6 +62,8 @@ beforeEach(() => {
       guardia,
       segundaPersona: new SegundaPersona(personas, 'cuentas-por-cobrar.funciones.configurar'),
       perdidas: new PerdidasDeAccesoEnMemoria(),
+      novedades: new NovedadesDeAccesoEnMemoria(),
+      permiso: 'cuentas-por-cobrar.funciones.configurar',
       limite: new LimiteDeFallosPorUsuario(),
       auditoria,
     }),

@@ -6346,3 +6346,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`autoaprobacion_bloqueada`) si en los últimos 30 días la auditoría de la cuenta muestra un rol o permiso quitado, un usuario
   inactivado o una empresa quitada (criterio conservador: a nivel de cuenta). **Pendiente:** si hay una sola persona y hubo una
   pérdida reciente, no hay quien autorice hasta pasados los 30 días; VCJ-3b decide si soporte puede levantarlo.
+- **2026-11-30 — VYC-F, la segunda persona no se fabrica.** `CambiarContrasena` deja en la auditoría (`core.usuarios`,
+  `cambiar_contrasena`, sin el hash; el autor es quien la puso) cada cambio de contraseña. Quien autoriza con credencial es
+  rechazado (`autorizacion_invalida`, auditada como `autorizar_fallida`) si en los últimos 30 días fue creado, recibió un rol o
+  permiso directo, o un rol ganó `funciones.configurar` o el acceso total (criterio conservador: cuenta para todos), o su
+  contraseña fue puesta por otra persona y él no la ha cambiado después (`NovedadesDeAccesoDrizzle`). Sin credencial, esa
+  persona sigue contando como «otra», así que no hay autoaprobación. Efecto: un usuario nuevo con el permiso no sirve de segunda
+  persona durante 30 días. **Pendiente:** A-13/VCJ-3b, que reemplaza `PersonasDeLaEmpresaEnIdentidad`, debe conservar la regla.

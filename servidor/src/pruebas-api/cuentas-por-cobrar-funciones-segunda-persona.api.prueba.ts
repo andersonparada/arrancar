@@ -4,6 +4,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import {
   cambio,
+  envejecerElAcceso,
   leerFila,
   MODULOS_DE_VENTAS,
   PERMISO_DE_FUNCIONES,
@@ -42,6 +43,7 @@ describe('segunda persona y control de existencias', () => {
     });
     usuarioDeLaSegunda = (await segunda.get('/api/sesion')).cuerpo.usuario.usuario;
     sinVerCajas = segunda;
+    await envejecerElAcceso(cuenta.cuentaId, cuenta.empresaId);
   });
 
   it('con otra persona con el permiso, apagar existencias pide su autorización', async () => {

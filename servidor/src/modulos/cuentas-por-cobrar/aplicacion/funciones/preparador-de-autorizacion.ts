@@ -7,7 +7,11 @@ import {
 } from '../../dominio/errores-de-funciones.js';
 import type { CambiosDeFunciones } from '../../dominio/funciones-de-empresa.js';
 import { exento, type GuardiaDeFunciones } from '../guardia-de-funciones.js';
-import type { CredencialDeSegundaPersona, PerdidasDeAcceso } from '../puertos/puertos-de-autorizacion.js';
+import type {
+  CredencialDeSegundaPersona,
+  NovedadesDeAcceso,
+  PerdidasDeAcceso,
+} from '../puertos/puertos-de-autorizacion.js';
 import type { LimiteDeFallosPorUsuario } from './limite-de-fallos-por-usuario.js';
 import { SegundaPersona, type AutorizacionPrevia, type Autorizante } from './segunda-persona.js';
 
@@ -15,6 +19,9 @@ interface Dependencias {
   guardia: GuardiaDeFunciones;
   segundaPersona: SegundaPersona;
   perdidas: PerdidasDeAcceso;
+  novedades: NovedadesDeAcceso;
+  /** El permiso con el que se autoriza. */
+  permiso: string;
   limite: LimiteDeFallosPorUsuario;
   auditoria: Auditoria;
 }
@@ -40,11 +47,24 @@ export class PreparadorDeAutorizacion {
     if (!credencial) return segundaPersona.preparar(operador);
     limite.exigirDisponible(credencial.usuario);
     try {
-      return await segundaPersona.preparar(operador, credencial);
+      const previa = await segundaPersona.preparar(operador, credencial);
+      await this.exigirQueNoSeaReciente(operador, previa.autorizadaPor);
+      return previa;
     } catch (error) {
       if (error instanceof AutorizacionInvalida) await this.registrarFallo(operador, cambios, credencial.usuario);
       throw error;
     }
+  }
+
+  /** Quien acaba de ser creado, de recibir el permiso o de que le pongan la contraseña no autoriza (§24.8-K). */
+  private async exigirQueNoSeaReciente(operador: Operador, autorizante: string | null): Promise<void> {
+    if (!autorizante) return;
+    const { guardia, novedades, permiso } = this.dependencias;
+    const consulta = { usuarioId: autorizante, permiso, dias: DIAS_SIN_AUTOAPROBAR };
+    const reciente = await guardia.ejecutar(operador, exento('Lectura de la auditoría en su propia transacción'), () =>
+      novedades.huboNovedadReciente(consulta),
+    );
+    if (reciente) throw new AutorizacionInvalida();
   }
 
   /** Dentro de la transacción y con el candado tomado. */

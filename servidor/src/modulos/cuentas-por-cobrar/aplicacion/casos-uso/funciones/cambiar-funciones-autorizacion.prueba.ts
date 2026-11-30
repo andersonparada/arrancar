@@ -14,6 +14,7 @@ import {
   ConsultasParaApagarEnMemoria,
   FuncionesEnMemoria,
   InventariosPeriodicosEnMemoria,
+  NovedadesDeAccesoEnMemoria,
   PerdidasDeAccesoEnMemoria,
   PersonasEnMemoria,
 } from '../../funciones/dobles-de-funciones.soporte.js';
@@ -32,6 +33,7 @@ const OTRA = 'usuario-otra';
 let funciones: FuncionesEnMemoria;
 let personas: PersonasEnMemoria;
 let perdidas: PerdidasDeAccesoEnMemoria;
+let novedades: NovedadesDeAccesoEnMemoria;
 let auditoria: AuditoriaEnMemoria;
 let autorizaciones: AutorizacionesEnMemoria;
 let verificadas: string[];
@@ -48,6 +50,7 @@ beforeEach(() => {
     return verificar(credencial);
   };
   perdidas = new PerdidasDeAccesoEnMemoria();
+  novedades = new NovedadesDeAccesoEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   autorizaciones = new AutorizacionesEnMemoria();
   const candado = new CandadoEnMemoria();
@@ -61,6 +64,8 @@ beforeEach(() => {
       guardia,
       segundaPersona: new SegundaPersona(personas, 'cuentas-por-cobrar.funciones.configurar'),
       perdidas,
+      novedades,
+      permiso: 'cuentas-por-cobrar.funciones.configurar',
       limite: new LimiteDeFallosPorUsuario({ maximo: 3 }),
       auditoria,
     }),
@@ -172,6 +177,33 @@ describe('CambiarFunciones: la autoaprobación y los cambios de acceso recientes
     perdidas.hubo = true;
     personas.usuariosConPermiso = [YO, OTRA];
 
+    await cambiar.ejecutar(operador, intento('clave-de-otra'));
+
+    expect(funciones.actuales).toEqual(SIN_CAJA);
+  });
+});
+
+describe('CambiarFunciones: una persona de confianza reciente no autoriza (§24.8-K)', () => {
+  it('quien fue creado, recibió el permiso o le pusieron la contraseña es rechazado como los demás fallos', async () => {
+    novedades.recientes.add(OTRA);
+
+    await expect(cambiar.ejecutar(operador, intento('clave-de-otra'))).rejects.toMatchObject({
+      codigo: 'autorizacion_invalida',
+    });
+
+    expect(funciones.actuales).toEqual(CON_CAJA);
+    expect(auditoria.entradas).toMatchObject([{ accion: 'autorizar_fallida', anterior: { usuarioIntentado: 'otra' } }]);
+  });
+
+  it('sin credencial tampoco se autoaprueba: la persona reciente cuenta como otra y la autorización se pide', async () => {
+    novedades.recientes.add(OTRA);
+
+    await expect(cambiar.ejecutar(operador, solicitud({ caja: false }))).rejects.toMatchObject({
+      codigo: 'autorizacion_requerida',
+    });
+  });
+
+  it('una persona que ya no es reciente sí autoriza', async () => {
     await cambiar.ejecutar(operador, intento('clave-de-otra'));
 
     expect(funciones.actuales).toEqual(SIN_CAJA);

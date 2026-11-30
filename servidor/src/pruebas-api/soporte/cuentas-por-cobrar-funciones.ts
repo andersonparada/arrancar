@@ -34,3 +34,18 @@ export const auditoriaDe = (recurso: string, empresaId: string) =>
     'select accion, registro_id, anterior, motivo from core.auditoria where recurso = $1 and empresa_id = $2 order by creado_en',
     [recurso, empresaId],
   );
+
+/**
+ * Hace «viejos» a los usuarios de la empresa y sus cambios de acceso (40 días atrás): quien acaba de ser creado o de
+ * recibir el permiso no sirve de segunda persona (§24.8-K), y las pruebas que sí quieren una la envejecen.
+ */
+export async function envejecerElAcceso(cuentaId: string, empresaId: string): Promise<void> {
+  await comoPropietario(
+    `update core.usuarios set creado_en = creado_en - interval '40 days'
+       where id in (select usuario_id from core.empresa_usuarios where empresa_id = $1)`,
+    [empresaId],
+  );
+  await comoPropietario("update core.auditoria set creado_en = creado_en - interval '40 days' where cuenta_id = $1", [
+    cuentaId,
+  ]);
+}
