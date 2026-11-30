@@ -5,6 +5,8 @@
  * de después de confirmar van al bus; el dinero siempre viaja en centavos enteros.
  */
 
+import type { DatosDeDisputaAbierta, DatosDeDisputaCerrada } from './libro-de-compras-disputas.contratos.js';
+
 /** Los módulos a donde puede ir un documento del libro. */
 export type DestinoDeDocumento = 'cuentas-por-pagar' | 'caja-chica' | 'cuentas-por-liquidar';
 
@@ -291,25 +293,8 @@ declare module '../eventos/bus-eventos.js' {
     'libro-de-compras.documento_registrado': DatosDeDocumentoRegistrado;
     'libro-de-compras.documento_anulado': DatosDeDocumentoAnulado;
     'libro-de-compras.documento_eliminado': DatosDeBajaDeDocumentoDeCompra;
-    /** Se abrió la disputa de una anulación del emisor (`fecha` `AAAA-MM-DD`; el IVA que no se toma, en centavos). */
-    'libro-de-compras.disputa_abierta': {
-      disputaId: string;
-      documentoId: string;
-      empresaId: string;
-      destino: DestinoDeDocumento;
-      fecha: string;
-      ivaEnReclamoCentavos: number;
-    };
-    /** La disputa se retiró o se aclaró (con el documento nuevo). */
-    'libro-de-compras.disputa_cerrada': {
-      disputaId: string;
-      documentoId: string;
-      empresaId: string;
-      destino: DestinoDeDocumento;
-      fecha: string;
-      resultado: 'retirada' | 'aclarada';
-      documentoNuevoId: string | null;
-    };
+    'libro-de-compras.disputa_abierta': DatosDeDisputaAbierta;
+    'libro-de-compras.disputa_cerrada': DatosDeDisputaCerrada;
     /** Un período del libro se declaró o se rectificó (`periodo` es el primer día del mes). */
     'libro-de-compras.periodo_declarado': { empresaId: string; periodo: string; rectificacion: boolean };
     /** Un período declarado se reabrió. */

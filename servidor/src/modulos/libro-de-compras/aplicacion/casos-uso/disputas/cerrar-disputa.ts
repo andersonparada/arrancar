@@ -63,8 +63,10 @@ export class CerrarDisputa {
   async ejecutar(operador: Operador, peticion: PeticionDeCierre): Promise<void> {
     const motivo = textoDeDisputaValido(peticion.motivo, 'el motivo del cierre');
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const evento = await unidadDeTrabajo.ejecutar(operador, () => this.cerrar(operador, { ...peticion, motivo }));
-    await publicadorEventos.publicar([evento]);
+    await unidadDeTrabajo.ejecutar(operador, async () => {
+      const evento = await this.cerrar(operador, { ...peticion, motivo });
+      await publicadorEventos.publicar([evento]);
+    });
   }
 
   private async cerrar(operador: Operador, peticion: PeticionDeCierre) {

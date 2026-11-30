@@ -61,11 +61,11 @@ export class AbrirDisputa {
     const motivo = textoDeDisputaValido(peticion.motivo, 'el motivo de la disputa');
     const pruebaDePago = textoDeDisputaValido(peticion.pruebaDePago, 'la prueba de pago');
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.abrir(operador, { ...peticion, motivo, pruebaDePago }),
-    );
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.abrir(operador, { ...peticion, motivo, pruebaDePago });
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async abrir(operador: Operador, peticion: PeticionDeDisputa) {
