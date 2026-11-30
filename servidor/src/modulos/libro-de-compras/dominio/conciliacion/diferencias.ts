@@ -36,11 +36,17 @@ export function diferenciasDeConciliacion(
 /**
  * Los montos: en quetzales se comparan los cuatro; en otra moneda solo el total, en la moneda del documento (el IVA, el
  * IDP y los otros impuestos del documento están en quetzales y los del DTE en la moneda original). Si las monedas no
- * coinciden, el total se informa con su moneda.
+ * coinciden, el total se informa con la moneda de cada lado.
  */
 function diferenciasDeMonto(documento: DocumentoConciliable, fila: FilaConciliable): DiferenciaDeConciliacion[] {
   if (documento.moneda !== fila.moneda) {
-    return [diferencia('total', `${documento.totalEnMoneda} ${documento.moneda}`, `${fila.total} ${fila.moneda}`)];
+    return [
+      {
+        ...diferencia('total', documento.totalEnMoneda, fila.total),
+        monedaArrancar: documento.moneda,
+        monedaSat: fila.moneda,
+      },
+    ];
   }
   const enQuetzales = documento.moneda === MONEDA_BASE;
   const campos = enQuetzales ? CAMPOS_DE_MONTO : (['total'] as const);

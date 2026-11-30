@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { diferenciasDeConciliacion } from './diferencias.js';
+import { itemDeLaFila, itemDelDocumento } from './items-de-conciliacion.js';
 import type { DocumentoConciliable, FilaConciliable } from './tipos-de-conciliacion.js';
 
 const documento = (cambios: Partial<DocumentoConciliable> = {}): DocumentoConciliable => ({
@@ -58,7 +59,9 @@ describe('diferencias de conciliación con moneda', () => {
   it('monedas distintas se informan con su moneda', () => {
     const resultado = diferenciasDeConciliacion(documento(), fila({ moneda: 'GTQ', total: '1000.00' }));
 
-    expect(resultado).toEqual([{ campo: 'total', arrancar: '1000.00 USD', sat: '1000.00 GTQ' }]);
+    expect(resultado).toEqual([
+      { campo: 'total', arrancar: '1000.00', sat: '1000.00', monedaArrancar: 'USD', monedaSat: 'GTQ' },
+    ]);
   });
 
   it('en quetzales se siguen comparando los cuatro montos', () => {
@@ -67,5 +70,19 @@ describe('diferencias de conciliación con moneda', () => {
     const resultado = diferenciasDeConciliacion(enQuetzales, fila({ moneda: 'GTQ', total: '1120.00', iva: '119.00' }));
 
     expect(resultado).toEqual([{ campo: 'iva', arrancar: '120.00', sat: '119.00' }]);
+  });
+});
+
+describe('la moneda de las líneas de conciliación', () => {
+  it('la línea de un DTE en dólares lleva su moneda y su IVA en la misma', () => {
+    const item = itemDeLaFila(fila(), null);
+
+    expect(item).toMatchObject({ moneda: 'USD', monedaDelIva: 'USD', total: '1000.00' });
+  });
+
+  it('la línea de un documento en dólares muestra su total en dólares y su IVA en quetzales', () => {
+    const item = itemDelDocumento(documento({ total: '7800.00', totalEnMoneda: '1000.00' }), null);
+
+    expect(item).toMatchObject({ moneda: 'USD', monedaDelIva: 'GTQ', total: '1000.00' });
   });
 });

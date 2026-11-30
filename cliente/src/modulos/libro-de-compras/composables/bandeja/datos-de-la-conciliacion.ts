@@ -1,6 +1,8 @@
 import type { RouteLocationRaw } from 'vue-router';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type {
   CampoComparado,
+  DiferenciaDeConciliacion,
   ClaveDeResultado,
   ConciliacionDelPeriodo,
   ItemDeConciliacion,
@@ -16,6 +18,24 @@ export type TipoDeValor = 'dinero' | 'fecha' | 'texto';
 export function tipoDeValorDelCampo(campo: CampoComparado): TipoDeValor {
   if (CAMPOS_DE_DINERO.includes(campo)) return 'dinero';
   return CAMPOS_DE_FECHA.includes(campo) ? 'fecha' : 'texto';
+}
+
+/**
+ * El valor de un lado de una diferencia, listo para mostrar. El dinero va en la moneda de ese lado (la de la diferencia
+ * si las monedas no coinciden; si no, la del total o la del IVA de la línea); vacío se muestra como raya.
+ */
+export function textoDeLaDiferencia(
+  diferencia: DiferenciaDeConciliacion,
+  lado: 'arrancar' | 'sat',
+  item: Pick<ItemDeConciliacion, 'moneda' | 'monedaDelIva'>,
+): string {
+  const valor = diferencia[lado];
+  if (valor === null || valor === '') return '—';
+  const tipo = tipoDeValorDelCampo(diferencia.campo);
+  if (tipo === 'fecha') return formatearFecha(valor);
+  if (tipo === 'texto') return valor;
+  const propia = lado === 'arrancar' ? diferencia.monedaArrancar : diferencia.monedaSat;
+  return formatearMonto(valor, propia ?? (diferencia.campo === 'total' ? item.moneda : item.monedaDelIva));
 }
 
 /** Cuántas líneas hay que revisar: lo que no cuadra o falta de algún lado. */

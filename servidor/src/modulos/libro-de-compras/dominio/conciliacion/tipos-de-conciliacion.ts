@@ -64,6 +64,9 @@ export interface DiferenciaDeConciliacion {
   campo: CampoComparado;
   arrancar: string | null;
   sat: string | null;
+  /** Solo cuando las monedas del documento y del DTE no coinciden: la moneda de cada valor. */
+  monedaArrancar?: string;
+  monedaSat?: string;
 }
 
 /** Una línea de cualquiera de los resultados; lo que no aplica a ese resultado va en `null`. */
@@ -75,7 +78,12 @@ export interface ItemDeConciliacion {
   fechaEmision: string;
   nitEmisor: string | null;
   nombreEmisor: string;
+  /** La moneda de `total`: la del documento o la del DTE. */
+  moneda: string;
+  /** `total` está en `moneda` (en el documento, su total en la moneda del documento, no en quetzales). */
   total: string;
+  /** La moneda de `iva`: la del DTE, o quetzales si la línea viene de un documento. */
+  monedaDelIva: string;
   iva: string;
   documentoId: string | null;
   dteId: string | null;

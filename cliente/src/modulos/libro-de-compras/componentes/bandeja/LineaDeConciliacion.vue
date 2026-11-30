@@ -5,7 +5,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   accionesDelItem,
-  tipoDeValorDelCampo,
+  textoDeLaDiferencia,
   tituloDelItem,
 } from '../../composables/bandeja/datos-de-la-conciliacion';
 import { ANTERIORES_A_LA_FECHA_DE_INICIO as anteriores } from '../../textos-de-anteriores';
@@ -32,13 +32,6 @@ const PERMISO_DE_LA_ACCION: Record<AccionDeConciliacion, string> = {
 };
 const enPlazo = computed(() => props.clave === 'anterioresALaFechaDeInicio' && props.item.enPlazoDeCredito);
 
-function valorDeDiferencia(campo: keyof typeof CAMPOS_COMPARADOS, valor: string | null): string {
-  if (valor === null || valor === '') return '—';
-  const tipo = tipoDeValorDelCampo(campo);
-  if (tipo === 'dinero') return formatearMonto(valor);
-  return tipo === 'fecha' ? formatearFecha(valor) : valor;
-}
-
 const nota = computed(() => {
   const { motivoDeBloqueo, motivoDeDescarte, periodoDelDocumento, documentoFueraDelLibro } = props.item;
   const partes = [
@@ -60,12 +53,12 @@ const nota = computed(() => {
   >
     <div class="flex items-start justify-between gap-2">
       <p class="font-semibold">{{ tituloDelItem(item) }}</p>
-      <p class="shrink-0 font-semibold tabular-nums">{{ formatearMonto(item.total) }}</p>
+      <p class="shrink-0 font-semibold tabular-nums">{{ formatearMonto(item.total, item.moneda) }}</p>
     </div>
     <p class="truncate text-sm text-tierra-700 dark:text-tierra-200">{{ item.nombreEmisor }}</p>
     <p class="text-xs text-tierra-500">
       <template v-if="item.nitEmisor">NIT {{ item.nitEmisor }} · </template>Emitido
-      {{ formatearFecha(item.fechaEmision) }} · IVA {{ formatearMonto(item.iva) }}
+      {{ formatearFecha(item.fechaEmision) }} · IVA {{ formatearMonto(item.iva, item.monedaDelIva) }}
     </p>
     <InsigniaBase v-if="item.estadoEnLaBandeja === 'bloqueado'" tono="tierra" class="mt-2">Bloqueado</InsigniaBase>
     <p v-if="enPlazo" class="mt-2 text-sm font-medium text-amber-800 dark:text-amber-300">{{ anteriores.enPlazo }}</p>
@@ -91,9 +84,9 @@ const nota = computed(() => {
         >
           <th scope="row" class="py-1 pr-2 text-left font-medium">{{ CAMPOS_COMPARADOS[diferencia.campo] }}</th>
           <td class="py-1 pr-2 tabular-nums break-all">
-            {{ valorDeDiferencia(diferencia.campo, diferencia.arrancar) }}
+            {{ textoDeLaDiferencia(diferencia, 'arrancar', item) }}
           </td>
-          <td class="py-1 tabular-nums break-all">{{ valorDeDiferencia(diferencia.campo, diferencia.sat) }}</td>
+          <td class="py-1 tabular-nums break-all">{{ textoDeLaDiferencia(diferencia, 'sat', item) }}</td>
         </tr>
       </tbody>
     </table>

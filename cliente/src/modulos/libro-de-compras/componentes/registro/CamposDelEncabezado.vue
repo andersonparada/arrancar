@@ -18,6 +18,7 @@ import {
 import { textoInicialDeLasFacturas } from '../../composables/documentos/texto-de-las-facturas';
 import {
   elegirLaFacturaQueCorrige,
+  monedaAlElegirLaFactura,
   opcionDeFacturaAnterior,
   valorDelSelectorDeFactura,
 } from '../../composables/documentos/edicion-de-factura-anterior';
@@ -67,7 +68,10 @@ const facturasDeLaNota = computed(() => {
 /** El selector «Factura que corrige» elige entre una factura del libro y «una factura del sistema anterior». */
 const facturaElegida = computed({
   get: () => valorDelSelectorDeFactura(edicion.value.origenDeLaFactura, edicion.value.documentoAfectadoId),
-  set: (valor: string | null) => Object.assign(edicion.value, elegirLaFacturaQueCorrige(valor)),
+  set: (valor: string | null) => {
+    Object.assign(edicion.value, elegirLaFacturaQueCorrige(valor));
+    edicion.value.moneda = monedaAlElegirLaFactura(valor, props.facturas) ?? edicion.value.moneda;
+  },
 });
 const esDeSistemaAnterior = computed(() => edicion.value.origenDeLaFactura === 'anterior');
 const periodos = computed(() =>

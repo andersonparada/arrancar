@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { ClaveDeResultado, ItemDeConciliacion } from '../../servicios/conciliacion.api';
 import {
   accionesDelItem,
@@ -8,6 +9,7 @@ import {
   numeroDelItem,
   rutaDeLaAccion,
   tipoDeValorDelCampo,
+  textoDeLaDiferencia,
   tituloDelItem,
 } from './datos-de-la-conciliacion';
 
@@ -36,7 +38,9 @@ const item = (cambios: Partial<ItemDeConciliacion> = {}): ItemDeConciliacion => 
   fechaEmision: '2026-09-10',
   nitEmisor: '1234567',
   nombreEmisor: 'Ferretería La Paz',
+  moneda: 'GTQ',
   total: '112.00',
+  monedaDelIva: 'GTQ',
   iva: '12.00',
   documentoId: 'd1',
   dteId: 'f1',
@@ -160,5 +164,37 @@ describe('textos de una línea', () => {
     expect(tipoDeValorDelCampo('otrosImpuestos')).toBe('dinero');
     expect(tipoDeValorDelCampo('fechaEmision')).toBe('fecha');
     expect(tipoDeValorDelCampo('nitEmisor')).toBe('texto');
+  });
+
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('un total en dólares se muestra en dólares, no en quetzales', () => {
+    const enDolares = item({ moneda: 'USD', monedaDelIva: 'USD' });
+    const diferencia = { campo: 'total' as const, arrancar: '100.00', sat: '99.00' };
+
+    expect(textoDeLaDiferencia(diferencia, 'sat', enDolares)).toContain('99.00');
+    expect(textoDeLaDiferencia(diferencia, 'sat', enDolares)).not.toBe(textoDeLaDiferencia(diferencia, 'sat', item()));
+  });
+
+  it('con monedas distintas cada lado lleva la suya y no se pierde el valor', () => {
+    const diferencia = {
+      campo: 'total' as const,
+      arrancar: '764.49',
+      sat: '100.00',
+      monedaArrancar: 'GTQ',
+      monedaSat: 'USD',
+    };
+
+    const arrancar = textoDeLaDiferencia(diferencia, 'arrancar', item());
+    const sat = textoDeLaDiferencia(diferencia, 'sat', item());
+
+    expect(arrancar).toContain('764.49');
+    expect(sat).toContain('100.00');
+    expect(sat).not.toBe('—');
+    expect(sat).not.toBe(textoDeLaDiferencia({ ...diferencia, monedaSat: 'GTQ' }, 'sat', item()));
+  });
+
+  it('un valor vacío se muestra como raya', () => {
+    expect(textoDeLaDiferencia({ campo: 'iva', arrancar: null, sat: '1.00' }, 'arrancar', item())).toBe('—');
   });
 });

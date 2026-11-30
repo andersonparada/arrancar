@@ -32,6 +32,9 @@ export interface DiferenciaDeConciliacion {
   campo: CampoComparado;
   arrancar: string | null;
   sat: string | null;
+  /** Solo cuando las monedas no coinciden: la moneda de cada valor. */
+  monedaArrancar?: string;
+  monedaSat?: string;
 }
 
 /** Una línea de cualquiera de los resultados; lo que no aplica a ese resultado viene en `null`. */
@@ -43,7 +46,11 @@ export interface ItemDeConciliacion {
   fechaEmision: string;
   nitEmisor: string | null;
   nombreEmisor: string;
+  /** La moneda de `total`. */
+  moneda: string;
   total: string;
+  /** La moneda de `iva`. */
+  monedaDelIva: string;
   iva: string;
   documentoId: string | null;
   dteId: string | null;
