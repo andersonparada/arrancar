@@ -14,6 +14,7 @@ const tags = ['Ventas y cobros'];
 export function rutasDeCobros(controlador: CobrosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(lecturas(controlador));
+    await app.register(reportes(controlador));
     await app.register(acciones(controlador));
   };
 }
@@ -36,10 +37,21 @@ function lecturas(controlador: CobrosControlador): FastifyPluginAsyncZod {
       preHandler: ver,
       handler: controlador.recibo,
     });
+  };
+}
+
+/** Los reportes de cobros: los dos controles que no se pueden apagar. */
+function reportes(controlador: CobrosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
     app.get('/cuentas-por-cobrar/reportes/cobrado-sin-caja-ni-banco', {
       schema: { tags, querystring: esquemaRangoDelReporte },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.reportes-de-cartera.ver' }),
       handler: controlador.reporteDeDirectos,
+    });
+    app.get('/cuentas-por-cobrar/reportes/anticipos-de-servicio-vencidos', {
+      schema: { tags },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.reportes-de-cartera.ver' }),
+      handler: controlador.reporteDeAnticiposVencidos,
     });
   };
 }

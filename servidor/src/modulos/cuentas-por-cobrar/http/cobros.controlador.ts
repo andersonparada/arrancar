@@ -7,6 +7,7 @@ import type {
   ObtenerReciboDeCobro,
   ReporteDeCobrosDirectos,
 } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import type { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import type { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import type {
   ListarCobrosSolicitado,
@@ -23,6 +24,7 @@ export interface CasosDeUsoDeCobros {
   obtener: ObtenerCobro;
   recibo: ObtenerReciboDeCobro;
   reporteDeDirectos: ReporteDeCobrosDirectos;
+  reporteDeAnticiposVencidos: ReporteDeAnticiposDeServicioVencidos;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -51,4 +53,7 @@ export class CobrosControlador {
 
   reporteDeDirectos = (solicitud: FastifyRequest<{ Querystring: RangoDelReporteSolicitado }>) =>
     this.casosDeUso.reporteDeDirectos.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  reporteDeAnticiposVencidos = (solicitud: FastifyRequest) =>
+    this.casosDeUso.reporteDeAnticiposVencidos.ejecutar(operadorDe(solicitud));
 }

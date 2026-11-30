@@ -153,3 +153,17 @@ export class NumeracionCambiada extends ReglaDeNegocioInfringida {
     super('La numeración cambió mientras se guardaba; intente de nuevo.');
   }
 }
+
+/**
+ * Bancos quiere cambiar, anular, eliminar, reclasificar o desmarcar la nota de un cobro. Mientras no se pueda anular
+ * un cobro, la nota de un cobro vigente no cambia: el dinero y la deuda del cliente dependen de ella.
+ */
+export class MovimientoDeUnCobro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'movimiento_de_un_cobro';
+
+  constructor(numeroImpreso: string | null, cambio: string) {
+    super(
+      `La nota de Bancos respalda el cobro ${numeroImpreso ?? 'sin número'} de Ventas y cobros: no se puede ${cambio} mientras ese cobro siga vigente.`,
+    );
+  }
+}

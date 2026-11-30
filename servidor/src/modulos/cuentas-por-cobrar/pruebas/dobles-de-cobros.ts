@@ -4,6 +4,7 @@ import type {
   AplicacionLeida,
   AutorizacionesDeOperacion,
   AutorizacionPorConsumir,
+  CobroDeUnMovimiento,
   ConfiguracionDeCobros,
   ConsultasDeCobros,
   DepositoPorRegistrar,
@@ -105,6 +106,23 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   async directosDelRango({ desde, hasta }: { desde: string; hasta: string }): Promise<FilaDeCobro[]> {
     const filas = (await this.listar()).filas;
     return filas.filter(({ cobro }) => cobro.forma === 'directo' && cobro.fecha >= desde && cobro.fecha <= hasta);
+  }
+
+  async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
+    return this.cobros
+      .filter((cobro) => cobro.movimientoId === movimientoId)
+      .map(({ id, numeroImpreso, estado }) => ({ id, numeroImpreso, estado }));
+  }
+
+  async anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]> {
+    const filas = (await this.listar()).filas;
+    return filas.filter(
+      ({ cobro, saldoAFavorCentavos }) =>
+        cobro.estado === 'vigente' &&
+        cobro.anticipo?.naturaleza === 'servicio' &&
+        (cobro.anticipo.fechaPactadaDePrestacion ?? hoy) < hoy &&
+        saldoAFavorCentavos > 0,
+    );
   }
 
   private leida(cargoId: string): Omit<AplicacionLeida, 'id' | 'montoCentavos'> {

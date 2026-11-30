@@ -1,4 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { mediador } from '../../core/mediador/contexto.js';
+import '../../core/contratos/bancos.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import {
   ListarCobros,
@@ -6,6 +8,8 @@ import {
   ObtenerReciboDeCobro,
   ReporteDeCobrosDirectos,
 } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.js';
+import { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
 import { CobrosControlador } from '../http/cobros.controlador.js';
 import { rutasDeCobros } from '../http/cobros.rutas.js';
@@ -51,12 +55,17 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
 
 /**
  * Raíz de composición de los cobros: registrar (depósito, nota ligada, solo retenciones y directo), listar, ver, el
- * recibo y el reporte de lo cobrado sin caja ni banco. La publicación del evento va dentro de la transacción del cobro.
+ * recibo, el reporte de lo cobrado sin caja ni banco y el de anticipos de servicio vencidos. También atiende el aviso de
+ * Bancos antes de cambiar la nota de un cobro. La publicación del evento va dentro de la transacción del cobro.
  */
 export function rutasDeCobrosComponidas(): FastifyPluginAsync {
   const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
   const lecturas = new ConsultasDeCobrosDrizzle();
   const paraLeer = { unidadDeTrabajo, cobros: lecturas, reloj };
+  const atender = new AtenderMovimientoPorCambiar({ unidadDeTrabajo, cobros: new RepositorioDeCobrosDrizzle() });
+  mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
+    atender.ejecutar(operador, aviso),
+  );
   return rutasDeCobros(
     new CobrosControlador({
       registrar: new RegistrarCobro(dependenciasDeCobrar(lecturas)),
@@ -64,6 +73,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
       obtener: new ObtenerCobro(paraLeer),
       recibo: new ObtenerReciboDeCobro(paraLeer),
       reporteDeDirectos: new ReporteDeCobrosDirectos(paraLeer),
+      reporteDeAnticiposVencidos: new ReporteDeAnticiposDeServicioVencidos(paraLeer),
     }),
   );
 }

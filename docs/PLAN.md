@@ -6558,3 +6558,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Pendiente: anular y rechazar cobros, diferencia menor, aplicar saldo a favor (CXC-4), partir el cobro entre
   `cobro_a_cliente` y `cobro_a_cliente_de_activo`, marcar una nota de crédito en Bancos, emitir autorizaciones (VCJ-3b),
   depositar «Valores por depositar» y el conteo mensual del efectivo, y la pantalla (CXC-3c).
+  Corrección de revisión: Ventas y cobros escucha `bancos.movimiento_por_cambiar` y rechaza (`movimiento_de_un_cobro`)
+  corregir, eliminar, reclasificar, desmarcar y anular la nota de un cobro vigente o rechazado (con solo cobros anulados,
+  únicamente eliminar); al existir «anular cobros» (CXC-4) la anulación desde Bancos pedirá anular el cobro. Nuevo
+  `GET /cuentas-por-cobrar/reportes/anticipos-de-servicio-vencidos` (permiso `reportes-de-cartera.ver`, §24.10-F3):
+  anticipos de servicio vigentes con fecha pactada pasada y saldo a favor.

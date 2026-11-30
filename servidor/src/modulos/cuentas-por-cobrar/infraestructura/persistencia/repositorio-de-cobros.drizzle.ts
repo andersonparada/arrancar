@@ -1,10 +1,14 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
   transaccionEnCurso,
 } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { NuevaAplicacionDeCobro, RepositorioDeCobros } from '../../aplicacion/puertos/puertos-de-cobros.js';
+import type {
+  CobroDeUnMovimiento,
+  NuevaAplicacionDeCobro,
+  RepositorioDeCobros,
+} from '../../aplicacion/puertos/puertos-de-cobros.js';
 import type { Cobro, CobroNuevo } from '../../dominio/cobros/cobro.js';
 import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
@@ -111,5 +115,12 @@ export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
       )
       .limit(1);
     return filas.length > 0;
+  }
+
+  async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
+    return transaccionEnCurso()
+      .select({ id: cobros.id, numeroImpreso: cobros.numeroImpreso, estado: cobros.estado })
+      .from(cobros)
+      .where(or(eq(cobros.movimientoId, movimientoId), eq(cobros.movimientoDeRechazoId, movimientoId)));
   }
 }

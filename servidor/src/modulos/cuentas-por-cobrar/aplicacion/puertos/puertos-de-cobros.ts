@@ -119,6 +119,14 @@ export interface RepositorioDeCobros {
   notaLigada(movimientoId: string): Promise<boolean>;
   /** Hay otro cobro con ese recibo de anticipo. */
   dteDeAnticipoUsado(autorizacionFel: string): Promise<boolean>;
+  /** Los cobros cuyo depósito, nota o rechazo es ese movimiento de Bancos, de cualquier estado. */
+  delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]>;
+}
+
+export interface CobroDeUnMovimiento {
+  id: string;
+  numeroImpreso: string | null;
+  estado: Cobro['estado'];
 }
 
 /** Un cobro con lo que se calcula al leerlo: nunca se guarda. */
@@ -168,4 +176,6 @@ export interface ConsultasDeCobros {
   retencionesDe(cobroId: string): Promise<RetencionLeida[]>;
   /** Los cobros directos vigentes del rango (§24.8-E, reporte «Cobrado sin caja ni banco»). */
   directosDelRango(rango: { desde: string; hasta: string }): Promise<FilaDeCobro[]>;
+  /** Anticipos de servicio vigentes con saldo a favor y fecha pactada anterior a `hoy` (§24.10-F3). */
+  anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]>;
 }
