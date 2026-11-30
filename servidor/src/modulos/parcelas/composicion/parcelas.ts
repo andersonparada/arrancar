@@ -100,6 +100,21 @@ function casosDeMediciones(dependencias: Dependencias) {
   };
 }
 
+function rutasDeCatalogosDeParcelas(dependencias: ReturnType<typeof dependenciasDeParcelas>) {
+  const { unidadDeTrabajo } = dependencias;
+  const consultas = new ConsultasDeCatalogosDrizzle();
+  return rutasDeCatalogos(
+    new ObtenerCatalogos({
+      unidadDeTrabajo,
+      consultas,
+      consultasDeTipos: new ConsultasTiposDeParcelaDrizzle(),
+      repositorioDeTipos: new RepositorioTiposDeParcelaDrizzle(),
+    }),
+    new ObtenerCatalogosDeContratos({ unidadDeTrabajo, consultas }),
+    new ObtenerLocalidadesDeReportes({ unidadDeTrabajo, consultas }),
+  );
+}
+
 /** Raíz de composición de las parcelas, sus mediciones y sus usos: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeParcelas() {
   const dependencias = dependenciasDeParcelas();
@@ -111,21 +126,6 @@ export function rutasDeParcelas() {
     rutasDeUsos(dependencias),
     rutasDeContratos(dependencias),
     rutasDeCuotas(dependencias),
-    rutasDeCatalogos(
-      new ObtenerCatalogos({
-        unidadDeTrabajo: dependencias.unidadDeTrabajo,
-        consultas: new ConsultasDeCatalogosDrizzle(),
-        consultasDeTipos: new ConsultasTiposDeParcelaDrizzle(),
-        repositorioDeTipos: new RepositorioTiposDeParcelaDrizzle(),
-      }),
-      new ObtenerCatalogosDeContratos({
-        unidadDeTrabajo: dependencias.unidadDeTrabajo,
-        consultas: new ConsultasDeCatalogosDrizzle(),
-      }),
-      new ObtenerLocalidadesDeReportes({
-        unidadDeTrabajo: dependencias.unidadDeTrabajo,
-        consultas: new ConsultasDeCatalogosDrizzle(),
-      }),
-    ),
+    rutasDeCatalogosDeParcelas(dependencias),
   ]);
 }

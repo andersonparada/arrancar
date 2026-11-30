@@ -10,12 +10,9 @@ import PestanasDeParcela from '../componentes/parcelas/PestanasDeParcela.vue';
 import MedicionesDeLaParcela from '../componentes/mediciones/MedicionesDeLaParcela.vue';
 import VentanaDeAnulacionDeMedicion from '../componentes/mediciones/VentanaDeAnulacionDeMedicion.vue';
 import VentanaDeMedicion from '../componentes/mediciones/VentanaDeMedicion.vue';
-import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import UsosDeLaParcela from '../componentes/usos/UsosDeLaParcela.vue';
-import VentanaDeCierreDeUso from '../componentes/usos/VentanaDeCierreDeUso.vue';
-import VentanaDeUso from '../componentes/usos/VentanaDeUso.vue';
-import { usoVigente } from '../composables/usos/edicion-de-uso';
-import { PESTANAS_DE_PARCELA, usarFichaDeParcela } from '../composables/parcelas/usar-ficha-de-parcela';
+import VentanasDeUsos from '../componentes/usos/VentanasDeUsos.vue';
+import { usarFichaDeParcela } from '../composables/parcelas/usar-ficha-de-parcela';
 import { VENTANAS_PARCELAS } from '../textos';
 
 const props = defineProps<{ parcelaId: string }>();
@@ -107,29 +104,7 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'parcelas.pa
       @cerrar="mediciones.anulacion.value.abierta = false"
       @anular="mediciones.anular"
     />
-    <VentanaDeUso
-      v-model="usos.edicion.value"
-      :errores="usos.errores.value"
-      :enviando="usos.enviando.value"
-      :vigente="usoVigente(registro.usos)"
-      @cerrar="usos.edicion.value.abierta = false"
-      @guardar="usos.guardar"
-    />
-    <VentanaDeCierreDeUso
-      v-model="usos.cierre.value"
-      :errores="usos.erroresDeCierre.value"
-      :enviando="usos.cerrandoEnviando.value"
-      @cerrar="usos.cierre.value.abierta = false"
-      @guardar="usos.cerrar"
-    />
-    <VentanaDeImportacion
-      :estado="usos.intercambio.estado"
-      titulo="Importar usos históricos"
-      @elegir="usos.intercambio.elegir"
-      @plantilla="usos.intercambio.bajarPlantilla"
-      @importar="usos.intercambio.importar"
-      @cerrar="usos.intercambio.cerrar"
-    />
+    <VentanasDeUsos :usos="usos" :registros="registro.usos" />
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
 </template>
