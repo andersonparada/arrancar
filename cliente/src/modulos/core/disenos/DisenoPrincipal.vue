@@ -21,6 +21,7 @@ const grupos = computed(() =>
   construirMenu(modulosCliente, {
     moduloActivo: sesion.moduloActivo,
     puede: sesion.puede,
+    funcionEncendida: sesion.funcionEncendida,
     esSuperacceso: sesion.esSuperacceso,
   }),
 );
