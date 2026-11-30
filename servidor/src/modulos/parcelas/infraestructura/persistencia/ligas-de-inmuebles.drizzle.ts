@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { inmuebles } from '../../../empresas/infraestructura/persistencia/inmuebles.tablas.js';
 import type { InmuebleDeParcelaDto, LigaConInmueble } from '../../aplicacion/dto/parcela.dto.js';
 import type { InmuebleConPorciones } from '../../dominio/avisos-de-porciones.js';
 import type { LigasDeInmuebles } from '../../aplicacion/puertos/repositorio-parcelas.js';
+import { parcelas } from './parcelas.tablas.js';
 import { parcelasDeInmuebles } from './parcelas-de-inmuebles.tablas.js';
 
 const columnas = {
@@ -30,7 +31,10 @@ export class LigasDeInmueblesDrizzle implements LigasDeInmuebles {
       .from(parcelasDeInmuebles)
       .innerJoin(inmuebles, eq(parcelasDeInmuebles.inmuebleId, inmuebles.id))
       .innerJoin(todas, eq(todas.inmuebleId, inmuebles.id))
-      .where(eq(parcelasDeInmuebles.parcelaId, parcelaId))
+      .innerJoin(parcelas, eq(parcelas.id, todas.parcelaId))
+      .where(
+        and(eq(parcelasDeInmuebles.parcelaId, parcelaId), or(eq(parcelas.activo, true), eq(parcelas.id, parcelaId))),
+      )
       .groupBy(inmuebles.id)
       .orderBy(asc(inmuebles.nombre));
   }

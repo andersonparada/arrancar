@@ -92,4 +92,21 @@ describe('avisos de porciones registrales y de madre con uso vigente', () => {
 
     expect((await avisosDe(madre.cuerpo.id)).length).toBeGreaterThan(0);
   });
+
+  it('no cuenta las porciones de parcelas inactivas al sumar las de una finca', async () => {
+    const finca = await fincaRegistral('1200.00');
+    const porcion = [{ inmuebleId: finca, superficieM2: '800.00' }];
+    const vieja = await cuenta.propietario.post(
+      RUTA,
+      cuerpoDeParcela(base, { codigo: 'AV-4', nombre: 'Porción vieja', inmuebles: porcion }),
+    );
+    await cuenta.propietario.post(`${RUTA}/${vieja.cuerpo.id}/inactivar`, {});
+    const nueva = await cuenta.propietario.post(
+      RUTA,
+      cuerpoDeParcela(base, { codigo: 'AV-5', nombre: 'Porción nueva', inmuebles: porcion }),
+    );
+    expect(nueva.estado).toBe(201);
+
+    expect(await avisosDe(nueva.cuerpo.id)).toEqual([]);
+  });
 });
