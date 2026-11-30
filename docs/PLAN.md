@@ -6179,3 +6179,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `0007_lv_c_identidad_fel` con el único `documentos_identidad_fel_unica` y su prueba. Pendientes: la traducción
   `documento_con_venta` al eliminar un documento ligado espera a la llave de `ventas` (VYC-E1); el ajuste de Bancos
   (§24.6-C) es de VYC-F.
+
+- **2026-11-30 — LV-C completo: `documento_con_venta`.** Eliminar en Libro de ventas un documento al que apunta una llave
+  (la de `ventas` o la de `certificaciones_fel`, VYC-E1) deja de dar «en uso» genérico: el repositorio traduce la violación
+  de llave foránea a `DocumentoConVenta` (`documento_con_venta`, 422). Prueba de API con una tabla de apoyo que hace de llave.

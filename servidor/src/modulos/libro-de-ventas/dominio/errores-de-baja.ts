@@ -61,6 +61,15 @@ export class DocumentoConNotas extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Una venta o su certificación FEL (Ventas y cobros) apunta al documento: se anula, no se elimina (§25.17.8). */
+export class DocumentoConVenta extends ReglaDeNegocioInfringida {
+  readonly codigo = 'documento_con_venta';
+
+  constructor() {
+    super('El documento está ligado a una venta o a su certificación FEL: no se puede eliminar, anúlelo.');
+  }
+}
+
 /** La cartera ya procesó el documento: no se elimina (se anula, y la cartera revierte lo suyo). */
 export class DocumentoProcesado extends ReglaDeNegocioInfringida {
   readonly codigo = 'documento_procesado';

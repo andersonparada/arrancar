@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { RecursoEnUso } from '../../../core/compartido/aplicacion/errores.js';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { interpretarErrorDePostgres } from '../../../core/compartido/infraestructura/errores-de-postgres.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { NotaDeLaFacturaDto } from '../../aplicacion/dto/documento-de-venta.dto.js';
 import { retencionADto, type RetencionRecibidaDto } from '../../aplicacion/dto/retenciones.dto.js';
@@ -11,6 +13,7 @@ import type {
   FacturaConNotasGuardada,
   RepositorioDeDocumentosDeVenta,
 } from '../../aplicacion/puertos/puertos-de-documentos.js';
+import { DocumentoConVenta } from '../../dominio/errores-de-baja.js';
 import type { DocumentoDeVenta } from '../../dominio/documento-de-venta.js';
 import { conceptosDeIngreso } from './conceptos-de-ingreso.tablas.js';
 import { mapeadorDeDocumentoDeVenta } from './documento-de-venta.mapeador.js';
@@ -205,13 +208,16 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
   }
 
   async eliminar(documentoId: string): Promise<void> {
-    await transaccionEnCurso().delete(documentos).where(eq(documentos.id, documentoId));
+    try {
+      await transaccionEnCurso().delete(documentos).where(eq(documentos.id, documentoId));
+    } catch (error) {
+      if (interpretarErrorDePostgres(error) instanceof RecursoEnUso) throw new DocumentoConVenta();
+      throw error;
+    }
   }
 
   async marcarProcesado(documentoId: string, procesado: boolean): Promise<void> {
-    await transaccionEnCurso()
-      .update(documentos)
-      .set({ procesadoEnDestinoEn: procesado ? new Date() : null, ...cambioDeAutoria() })
-      .where(eq(documentos.id, documentoId));
+    const cambios = { procesadoEnDestinoEn: procesado ? new Date() : null, ...cambioDeAutoria() };
+    await transaccionEnCurso().update(documentos).set(cambios).where(eq(documentos.id, documentoId));
   }
 }
