@@ -6556,3 +6556,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mientras, `ComprasDeInventarioPendiente` responde `compra_sin_factura_no_disponible` sin registrar nada. Sin migraciones ni eventos
   (`turno_cerrado`, `movimiento_de_caja_registrado`… quedan para Contabilidad, VCJ-12). Pruebas: dominio, casos de uso, API (tres archivos)
   y la consulta de partidas contra PostgreSQL.
+- **2026-11-30 — VCJ-5c (Ventas y cobros, cliente): pantalla Caja.** Ruta `/cuentas-por-cobrar/caja` (sección Operación, permiso
+  `turnos.ver`): elegir la caja (por nombre; sola si es una), ver el turno abierto con su fondo, el efectivo y los cheques esperados y lo
+  movido por origen (con arqueo ciego solo aparece el aviso, nada de totales), registrar ingreso, gasto, retiro, depósito y traslado
+  (cada botón con su permiso), hacer arqueos parciales, contar y cerrar (arqueo de cierre, confirmación con resumen y cierre; si el conteo ya
+  está hecho, solo «Cerrar el turno»), anular movimientos y arqueos con motivo, reabrir el último turno cerrado y aceptar o rechazar el
+  dinero en tránsito (el traslado pide el turno que lo recibe). El cliente no adivina cuándo hace falta una segunda persona: intenta, y si
+  el servidor responde `autorizacion_requerida` abre la ventana de usuario y contraseña de quien autoriza (sin abrir su sesión), calcula en el
+  navegador el sha-256 de la operación (`hash-de-operacion.ts`, probado con vectores fijos) y repite con la autorización; el doble toque
+  se evita con `claveDeIdempotencia`. Comprobante o boleta por foto o PDF (`POST /movimientos/comprobantes`). Sin migraciones. Falta:
+  la compra de inventario desde la caja (espera el selector de artículos y VCJ-3), abrir turnos (VCJ-2c) y los catálogos de medios y
+  conceptos de caja (VCJ-1: la pantalla ya pide `GET /medios-de-pago` y `/conceptos-de-caja`). Pruebas: 15 nuevas del cliente.
