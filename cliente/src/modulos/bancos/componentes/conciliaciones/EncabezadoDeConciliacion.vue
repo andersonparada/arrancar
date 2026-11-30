@@ -11,7 +11,10 @@ defineProps<{ conciliacion: Conciliacion }>();
 <template>
   <TarjetaBase class="space-y-3 print:shadow-none print:ring-0">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 class="text-lg font-semibold">Conciliación bancaria · {{ periodoDeConciliacion(conciliacion) }}</h2>
+      <h2 class="text-lg font-semibold">
+        {{ conciliacion.corte ? 'Conciliación de tarjeta' : 'Conciliación bancaria' }} ·
+        {{ periodoDeConciliacion(conciliacion) }}
+      </h2>
       <span class="text-sm font-medium text-tierra-600 dark:text-tierra-300">
         {{ TEXTO_DEL_ESTADO[conciliacion.estado] }}
       </span>
@@ -26,7 +29,7 @@ defineProps<{ conciliacion: Conciliacion }>();
         <dd>{{ formatearTexto(conciliacion.cuentaBancariaNombre) }}</dd>
       </div>
       <div>
-        <dt class="text-xs text-tierra-500">Banco</dt>
+        <dt class="text-xs text-tierra-500">{{ conciliacion.corte ? 'Emisor' : 'Banco' }}</dt>
         <dd>{{ formatearTexto(conciliacion.bancoNombre) }}</dd>
       </div>
       <div>

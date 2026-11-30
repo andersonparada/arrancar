@@ -9,6 +9,8 @@ defineProps<{
   libros: Cuadratica;
   banco: Cuadratica;
   saldoInicialDelBanco?: { fecha: string; monto: string } | null;
+  /** En una tarjeta los saldos van con el signo de los libros: negativo es saldo por pagar. */
+  tarjeta?: boolean;
 }>();
 
 const FILAS: { clave: keyof Cuadratica; etiqueta: string }[] = [
@@ -41,6 +43,9 @@ const FILAS: { clave: keyof Cuadratica; etiqueta: string }[] = [
         </tr>
       </tbody>
     </table>
+    <p v-if="tarjeta" class="mt-2 text-xs text-tierra-600 dark:text-tierra-300">
+      En una tarjeta de crédito, un saldo negativo es saldo por pagar al emisor.
+    </p>
     <p v-if="saldoInicialDelBanco" class="mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       Saldo inicial según banco: {{ rotuloDelSaldoInicialDelBanco(saldoInicialDelBanco.fecha) }},
       {{ formatearMonto(saldoInicialDelBanco.monto) }}.

@@ -11,11 +11,13 @@ function usarMarcasGuardadas(
   enviar: (accion: () => Promise<unknown>) => Promise<boolean>,
 ) {
   const avisosDeMarcas = ref<string[]>([]);
-  function guardarMarcas(marcados: ReadonlySet<string>): Promise<boolean> {
+  /** `cuotas` solo cuenta en la conciliación de una tarjeta; en las demás no se mandan. */
+  function guardarMarcas(marcados: ReadonlySet<string>, cuotas?: ReadonlySet<string>): Promise<boolean> {
     const id = conciliacion.value?.id;
     if (!id) return Promise.resolve(false);
     return enviar(async () => {
-      conciliacion.value = await apiConciliaciones.guardarMarcas(id, [...marcados]);
+      const cuotaIds = conciliacion.value?.corte && cuotas ? [...cuotas] : undefined;
+      conciliacion.value = await apiConciliaciones.guardarMarcas(id, [...marcados], cuotaIds);
       avisosDeMarcas.value = juntarAvisosDeMarcas(avisosDeMarcas.value, mensajesDeAvisos(conciliacion.value));
     });
   }

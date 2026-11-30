@@ -6,16 +6,22 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
+import SeccionDeCortes from '../componentes/cortes/SeccionDeCortes.vue';
 import TarjetaDeConciliacion from '../componentes/conciliaciones/TarjetaDeConciliacion.vue';
 import VentanaDeInicioDeConciliacion from '../componentes/conciliaciones/VentanaDeInicioDeConciliacion.vue';
 import { usarEliminacionDeConciliacion } from '../composables/conciliaciones/usar-eliminacion-de-conciliacion';
+import { descripcionDelVacio, textoDeEliminacion } from '../composables/conciliaciones/textos-de-eliminacion';
 import { usarInicioDeConciliacion } from '../composables/conciliaciones/usar-inicio-de-conciliacion';
 import { usarListaDeConciliaciones } from '../composables/conciliaciones/usar-lista-de-conciliaciones';
 import { usarOpcionesDeCuenta } from '../composables/conciliaciones/usar-opciones-de-cuenta';
 
 const { cuentasBancarias, opciones } = usarOpcionesDeCuenta();
 const cuentaBancariaId = ref<string | null>(null);
-const { conciliaciones, periodoSiguiente, cargando, cargar } = usarListaDeConciliaciones(cuentaBancariaId);
+const { conciliaciones, periodoSiguiente, corteSiguiente, cargando, cargar } =
+  usarListaDeConciliaciones(cuentaBancariaId);
+const cuentaElegida = computed(() => cuentasBancarias.value.find((c) => c.id === cuentaBancariaId.value) ?? null);
+const versionDeCortes = ref(0);
+const esTarjeta = computed(() => cuentaElegida.value?.tipo === 'tarjeta_de_credito');
 
 const {
   abierta,
@@ -35,7 +41,13 @@ const {
   abrir: abrirEliminar,
   cerrar: cerrarEliminar,
   confirmar: confirmarEliminar,
-} = usarEliminacionDeConciliacion(cargar);
+} = usarEliminacionDeConciliacion(
+  async () => {
+    await cargar();
+    versionDeCortes.value += 1;
+  },
+  () => esTarjeta.value,
+);
 const ultimaId = computed(() => conciliaciones.value[0]?.id ?? null);
 </script>
 
@@ -43,7 +55,7 @@ const ultimaId = computed(() => conciliaciones.value[0]?.id ?? null);
   <div class="space-y-4">
     <EncabezadoPagina
       titulo="Conciliaciones"
-      descripcion="Conciliación mensual de cada cuenta con su estado de cuenta."
+      descripcion="Conciliación mensual de cada cuenta (las tarjetas de crédito, por corte) con su estado de cuenta."
     >
       <BotonBase
         v-if="cuentaBancariaId && periodoSiguiente"
@@ -62,13 +74,21 @@ const ultimaId = computed(() => conciliaciones.value[0]?.id ?? null);
       :ayuda="!cuentasBancarias.length ? 'Todavía no hay cuentas bancarias.' : undefined"
     />
 
+    <SeccionDeCortes
+      v-if="esTarjeta"
+      :key="versionDeCortes"
+      :cuenta="cuentaElegida"
+      :corte-siguiente="corteSiguiente"
+      @cambio="cargar"
+    />
+
     <template v-if="cuentaBancariaId">
       <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
       <EstadoVacio
         v-else-if="!conciliaciones.length"
         :icono="Inbox"
         titulo="Esta cuenta todavía no tiene conciliaciones"
-        :descripcion="periodoSiguiente ? undefined : 'No hay movimientos ni saldo inicial por conciliar.'"
+        :descripcion="descripcionDelVacio(esTarjeta, !!periodoSiguiente)"
       />
       <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
         <li v-for="registro in conciliaciones" :key="registro.id">
@@ -95,7 +115,7 @@ const ultimaId = computed(() => conciliaciones.value[0]?.id ?? null);
       :abierta="!!conciliacionAEliminar"
       titulo="Eliminar conciliación"
       accion="Eliminar"
-      texto="Solo se elimina la última: el mes vuelve a estar abierto. Esta acción no se puede deshacer."
+      :texto="textoDeEliminacion(esTarjeta)"
       :errores="erroresDeEliminar"
       :enviando="eliminando"
       @cerrar="cerrarEliminar"

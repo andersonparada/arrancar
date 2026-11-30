@@ -1,23 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import AccionesDeConciliacion from '../componentes/conciliaciones/AccionesDeConciliacion.vue';
+import ColumnaDeLosLibros from '../componentes/conciliaciones/ColumnaDeLosLibros.vue';
 import ColumnaDelEstadoDeCuenta from '../componentes/conciliaciones/ColumnaDelEstadoDeCuenta.vue';
 import CuadroCuadratico from '../componentes/conciliaciones/CuadroCuadratico.vue';
+import DatosDelCorteConciliado from '../componentes/conciliaciones/DatosDelCorteConciliado.vue';
 import EncabezadoDeConciliacion from '../componentes/conciliaciones/EncabezadoDeConciliacion.vue';
-import AvisosDeLaConciliacion from '../componentes/conciliaciones/AvisosDeLaConciliacion.vue';
-import CandidatosDeConciliacion from '../componentes/conciliaciones/CandidatosDeConciliacion.vue';
-import NotasMarcadasEnConciliacion from '../componentes/conciliaciones/NotasMarcadasEnConciliacion.vue';
-import PartidasDeConciliacion from '../componentes/conciliaciones/PartidasDeConciliacion.vue';
-import SaldoDelEstadoDeCuenta from '../componentes/conciliaciones/SaldoDelEstadoDeCuenta.vue';
-
 import VentanaDeDevolucion from '../componentes/conciliaciones/VentanaDeDevolucion.vue';
-import { periodoDeConciliacion } from '../composables/conciliaciones/detalles-de-conciliacion';
+import { tituloDeConciliar } from '../composables/conciliaciones/detalles-de-conciliacion';
 import { usarDevolucionDeConciliacion } from '../composables/conciliaciones/usar-devolucion-de-conciliacion';
 import { usarGuardadoDeConciliacion } from '../composables/conciliaciones/usar-guardado-de-conciliacion';
 import { usarEstadoDeCuenta } from '../composables/conciliaciones/usar-estado-de-cuenta';
+import { usarMarcadoDeCuotas } from '../composables/conciliaciones/usar-marcado-de-cuotas';
 import { usarMarcadoDeMovimientos } from '../composables/conciliaciones/usar-marcado-de-movimientos';
 import { apiConciliaciones, type Conciliacion } from '../servicios/conciliaciones.api';
 
@@ -28,24 +25,9 @@ const { datos: conciliacion, cargando } = usarCarga(
   'No se pudo cargar la conciliación.',
 );
 const { marcados, candidatosConMarca, posfechadosConMarca, alternar } = usarMarcadoDeMovimientos(conciliacion);
-const {
-  guardando,
-  errores: erroresDelGuardado,
-  avisosDeMarcas,
-  guardarMarcas,
-  guardarSaldo,
-  terminar,
-  autorizar,
-} = usarGuardadoDeConciliacion(conciliacion);
-const {
-  abierta: devolucionAbierta,
-  motivo: devolucionMotivo,
-  enviando: devolviendo,
-  errores: erroresDeDevolucion,
-  abrir: abrirDevolucion,
-  cerrar: cerrarDevolucion,
-  confirmar: confirmarDevolucion,
-} = usarDevolucionDeConciliacion(conciliacion);
+const { cuotasMarcadas, cuotas, alternarCuota } = usarMarcadoDeCuotas(conciliacion);
+const guardado = reactive(usarGuardadoDeConciliacion(conciliacion));
+const devolucion = reactive(usarDevolucionDeConciliacion(conciliacion));
 
 const archivo = usarEstadoDeCuenta(conciliacion);
 const enProceso = computed(() => conciliacion.value?.estado === 'en_proceso');
@@ -57,50 +39,38 @@ const imprimir = (): void => window.print();
   <div class="space-y-4">
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <template v-else-if="conciliacion">
-      <EncabezadoPagina
-        :titulo="`Conciliar ${periodoDeConciliacion(conciliacion)}`"
-        :volver="volver"
-        class="print:hidden"
-      >
+      <EncabezadoPagina :titulo="tituloDeConciliar(conciliacion)" :volver="volver" class="print:hidden">
         <BotonBase variante="secundario" @click="imprimir">Imprimir</BotonBase>
       </EncabezadoPagina>
 
       <EncabezadoDeConciliacion :conciliacion="conciliacion" />
+      <DatosDelCorteConciliado v-if="conciliacion.corte" :corte="conciliacion.corte" />
       <CuadroCuadratico
         :libros="conciliacion.cuadratica.libros"
         :banco="conciliacion.cuadratica.banco"
         :saldo-inicial-del-banco="conciliacion.saldoInicialDelBancoDeLaApertura"
+        :tarjeta="!!conciliacion.corte"
       />
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start print:grid-cols-1">
-        <div class="min-w-0 space-y-4">
-          <SaldoDelEstadoDeCuenta :saldo="conciliacion.saldoQueDebeMostrarElEstadoDeCuenta" />
-          <PartidasDeConciliacion :partidas="conciliacion.partidas" />
-          <NotasMarcadasEnConciliacion :conciliacion="conciliacion" />
-          <div v-if="enProceso" v-permiso="'bancos.conciliaciones.conciliar'" class="flex justify-end print:hidden">
-            <button
-              type="button"
-              class="text-sm font-medium text-campo-700 hover:underline dark:text-campo-400"
-              @click="guardarMarcas(marcados)"
-            >
-              Guardar marcas
-            </button>
-          </div>
-          <AvisosDeLaConciliacion :avisos="avisosDeMarcas" />
-          <CandidatosDeConciliacion
-            :movimientos="candidatosConMarca"
-            :posfechados="posfechadosConMarca"
-            :editable="enProceso"
-            @alternar="alternar"
-          />
-        </div>
+        <ColumnaDeLosLibros
+          :conciliacion="conciliacion"
+          :candidatos="candidatosConMarca"
+          :posfechados="posfechadosConMarca"
+          :cuotas="cuotas"
+          :avisos="guardado.avisosDeMarcas"
+          :editable="enProceso"
+          @alternar="alternar"
+          @alternar-cuota="alternarCuota"
+          @guardar="guardado.guardarMarcas(marcados, cuotasMarcadas)"
+        />
         <ColumnaDelEstadoDeCuenta
           :conciliacion="conciliacion"
           :direccion="archivo.direccion.value"
-          :guardando-saldo="guardando"
-          :error-del-saldo="erroresDelGuardado.saldoEstadoDeCuenta"
+          :guardando-saldo="guardado.guardando"
+          :error-del-saldo="guardado.errores.saldoEstadoDeCuenta"
           :enviando-archivo="archivo.enviando.value"
           :error-del-archivo="archivo.error.value"
-          @guardar-saldo="guardarSaldo"
+          @guardar-saldo="guardado.guardarSaldo"
           @subir="archivo.subir"
           @quitar="archivo.quitar"
         />
@@ -108,20 +78,20 @@ const imprimir = (): void => window.print();
 
       <AccionesDeConciliacion
         :conciliacion="conciliacion"
-        :guardando="guardando"
-        @terminar="terminar"
-        @devolver="abrirDevolucion"
-        @autorizar="autorizar"
+        :guardando="guardado.guardando"
+        @terminar="guardado.terminar"
+        @devolver="devolucion.abrir"
+        @autorizar="guardado.autorizar"
       />
     </template>
 
     <VentanaDeDevolucion
-      v-model:motivo="devolucionMotivo"
-      :abierta="devolucionAbierta"
-      :enviando="devolviendo"
-      :errores="erroresDeDevolucion"
-      @cerrar="cerrarDevolucion"
-      @devolver="confirmarDevolucion"
+      v-model:motivo="devolucion.motivo"
+      :abierta="devolucion.abierta"
+      :enviando="devolucion.enviando"
+      :errores="devolucion.errores"
+      @cerrar="devolucion.cerrar"
+      @devolver="devolucion.confirmar"
     />
   </div>
 </template>
