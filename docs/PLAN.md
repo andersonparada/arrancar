@@ -6374,3 +6374,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `saldos.sql.ts` la baja de una aplicación de cobro o retención usa `least(fecha del cobro, día de actualizado_en)`: una
   aplicación quitada antes de que el cobro se anule o se rechace da de baja el día en que se quitó (ya no cuenta dos
   veces al reaplicar). Pruebas en `aplicaciones.prueba.ts` y `saldos-al-corte-quitada.prueba.ts`.
+- **2026-11-30 — CXC-2, ronda 3 (Ventas y cobros, servidor).** Sin migraciones. `QuitarAplicacionDeAbono` rechaza con
+  `AplicacionAutomaticaNoSeQuita` la aplicación de una nota a la factura que corrige (`documentoAfectadoId` = cargo), como
+  `AplicacionNoSeQuita` de cuentas por pagar. `exigirCargoDisponible` rechaza con `ClasesDistintasSinCruce` aplicar un
+  abono fiscal a un cargo `venta_de_control` o al revés (solo un documento de cruce los une, §24.8-I).

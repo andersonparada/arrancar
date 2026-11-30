@@ -4,6 +4,7 @@ import {
   AplicacionMayorQueElSaldoLibre,
   CargoNoDisponible,
   CargoRepetido,
+  ClasesDistintasSinCruce,
   FechaDeAplicacionInvalida,
   MontoDeAplicacionInvalido,
   MotivoInvalido,
@@ -44,10 +45,16 @@ export function exigirAbonoQueSeAplica(abono: DocumentoPorCobrar): void {
   if (abono.clase !== 'abono' || abono.estado !== 'vigente') throw new NoEsAbonoConSaldo(etiquetaDe(abono));
 }
 
-/** @throws CargoNoDisponible si no es un cargo vigente del mismo cliente del abono. */
+const esDeControl = (documento: DocumentoPorCobrar): boolean => documento.origen === 'venta_de_control';
+
+/**
+ * @throws CargoNoDisponible si no es un cargo vigente del mismo cliente del abono.
+ * @throws ClasesDistintasSinCruce si uno es de control y el otro fiscal.
+ */
 export function exigirCargoDisponible(abono: DocumentoPorCobrar, cargo: DocumentoPorCobrar, indice: number): void {
   const disponible = cargo.clase === 'cargo' && cargo.estado === 'vigente' && cargo.clienteId === abono.clienteId;
   if (!disponible) throw new CargoNoDisponible(etiquetaDe(cargo), indice);
+  if (esDeControl(abono) !== esDeControl(cargo)) throw new ClasesDistintasSinCruce(etiquetaDe(cargo), indice);
 }
 
 /**

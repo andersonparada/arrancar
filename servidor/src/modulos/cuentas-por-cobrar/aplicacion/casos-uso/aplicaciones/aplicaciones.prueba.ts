@@ -196,6 +196,19 @@ describe('QuitarAplicacionDeAbono', () => {
     expect(libro.ordenes).toEqual([{ documentoId: cargo.documentoId, procesado: false }]);
   });
 
+  it('no quita la aplicación automática de la nota a la factura que corrige', async () => {
+    const cargo = factura();
+    const abono = nota({ documentoAfectadoId: cargo.id });
+    await aplicaciones.agregar([
+      { abonoId: abono.id, cargoId: cargo.id, clienteId: CLIENTE, montoCentavos: 5000, fecha: '2026-03-20' },
+    ]);
+    await expect(
+      quitar().ejecutar(operador, { aplicacionId: aplicaciones.lista[0]!.id, motivo: 'Error' }),
+    ).rejects.toMatchObject({ codigo: 'aplicacion_automatica_no_se_quita' });
+    expect(aplicaciones.vigentes()).toHaveLength(1);
+    expect(auditoria.entradas).toHaveLength(0);
+  });
+
   it('si el cargo conserva otros movimientos, Libro de ventas lo sigue teniendo como procesado', async () => {
     const { cargo, aplicacion } = await aplicacionHecha();
     movimientos.conMovimientos.add(cargo.id);

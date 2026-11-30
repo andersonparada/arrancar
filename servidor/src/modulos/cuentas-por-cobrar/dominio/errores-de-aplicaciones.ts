@@ -98,6 +98,27 @@ export class AplicacionNoVigente extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La nota ya rebajó, en lo fiscal, la factura que corrige: esa aplicación no se quita ni se cambia de cargo. */
+export class AplicacionAutomaticaNoSeQuita extends ReglaDeNegocioInfringida {
+  readonly codigo = 'aplicacion_automatica_no_se_quita';
+
+  constructor() {
+    super('La nota rebaja la factura que corrige: esa aplicación no se puede quitar.');
+  }
+}
+
+/** Un saldo fiscal no paga una venta de control ni al revés, salvo con un documento de cruce. */
+export class ClasesDistintasSinCruce extends DatoDeAplicacionInvalido {
+  readonly codigo = 'clases_distintas_sin_cruce';
+
+  constructor(etiqueta: string, indice: number) {
+    super(
+      `El documento ${etiqueta} es de otra clase (fiscal o de control) que el abono: solo se cruzan con un documento de cruce.`,
+      `aplicaciones.${indice}.cargoId`,
+    );
+  }
+}
+
 /** El corte pedido es una fecha futura. */
 export class CorteFuturo extends DatoInvalido {
   readonly codigo = 'corte_futuro';

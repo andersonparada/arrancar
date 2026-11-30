@@ -22,6 +22,7 @@ let escenario: EscenarioDeVentas;
 let facturaUno: { libro: string; cartera: string };
 let facturaDos: { libro: string; cartera: string };
 let nota: string;
+let notaLibre: string;
 
 const propietario = () => escenario.cuenta.propietario;
 const registrar = (cambios: Record<string, unknown> = {}) =>
@@ -107,14 +108,47 @@ describe('la nota recibida se aplica sola', () => {
 });
 
 describe('quitar una aplicación y aplicarla a mano', () => {
-  it('quitarla pide motivo, deja el saldo libre en el abono y se audita', async () => {
+  const aplicar = (abono: string, aplicaciones: Array<{ cargoId: string; monto: string }>) =>
+    propietario().post(`${RUTA}/abonos/${abono}/aplicar`, { aplicaciones });
+
+  it('la aplicación automática de la nota a su factura no se quita', async () => {
     const [aplicacion] = await aplicacionesDe(nota);
+    const quitada = await propietario().post(`${RUTA}/aplicaciones-de-abonos/${aplicacion!.id}/quitar`, {
+      motivo: 'Quiero otra factura',
+    });
+    expect(quitada.cuerpo.error.codigo).toBe('aplicacion_automatica_no_se_quita');
+    expect(await documento(facturaUno.cartera)).toMatchObject({ saldo: '1008.00' });
+  });
+
+  it('un abono sin factura propia se aplica a mano; quitarla pide motivo, libera el saldo y se audita', async () => {
+    const chica = await registrar({
+      serie: 'B',
+      numero: '3',
+      lineas: [{ conceptoDeIngresoId: escenario.conceptoId, total: '112.00' }],
+    });
+    expect(chica.estado, JSON.stringify(chica.cuerpo)).toBe(201);
+    const respuesta = await registrar({
+      tipo: 'nota_de_credito',
+      serie: 'N',
+      numero: '2',
+      documentoAfectadoId: chica.cuerpo.documento.id,
+      lineas: [{ conceptoDeIngresoId: escenario.conceptoId, total: '112.00' }],
+    });
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    notaLibre = await idDeCartera(respuesta.cuerpo.documento.id);
+    // Deja el abono con saldo libre: como si la aplicación automática no existiera.
+    await comoPropietario('update cuentas_por_cobrar.aplicaciones_de_abonos set vigente = false where abono_id = $1', [
+      notaLibre,
+    ]);
+    const hecha = await aplicar(notaLibre, [{ cargoId: facturaDos.cartera, monto: '112.00' }]);
+    expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(200);
+    const aplicacion = (await aplicacionesDe(notaLibre)).find(({ monto }) => monto === '112.00');
     const ruta = `${RUTA}/aplicaciones-de-abonos/${aplicacion!.id}/quitar`;
     expect((await propietario().post(ruta, { motivo: '  ' })).estado).toBe(400);
     const quitada = await propietario().post(ruta, { motivo: 'Era de la otra factura' });
     expect(quitada.estado, JSON.stringify(quitada.cuerpo)).toBe(204);
-    expect(await documento(nota)).toMatchObject({ saldo: '112.00' });
-    expect(await documento(facturaUno.cartera)).toMatchObject({ saldo: '1120.00' });
+    expect(await documento(notaLibre)).toMatchObject({ saldo: '112.00' });
+    expect(await documento(facturaDos.cartera)).toMatchObject({ saldo: '1120.00' });
     const auditado = await comoPropietario<{ motivo: string }>(
       "select motivo from core.auditoria where recurso = 'cuentas-por-cobrar.aplicaciones-de-abonos' and accion = 'quitar' and registro_id = $1",
       [aplicacion!.id],
@@ -126,17 +160,15 @@ describe('quitar una aplicación y aplicarla a mano', () => {
   });
 
   it('el saldo libre se aplica a mano a otra factura, todo o nada, sin pasarse', async () => {
-    const aplicar = (aplicaciones: Array<{ cargoId: string; monto: string }>) =>
-      propietario().post(`${RUTA}/abonos/${nota}/aplicar`, { aplicaciones });
-    const demasiado = await aplicar([{ cargoId: facturaDos.cartera, monto: '112.01' }]);
+    const demasiado = await aplicar(notaLibre, [{ cargoId: facturaDos.cartera, monto: '112.01' }]);
     expect(demasiado.cuerpo.error.codigo).toBe('aplicacion_excede_el_abono');
-    const aMano = await aplicar([{ cargoId: facturaDos.cartera, monto: '100.00' }]);
+    const aMano = await aplicar(notaLibre, [{ cargoId: facturaDos.cartera, monto: '100.00' }]);
     expect(aMano.estado, JSON.stringify(aMano.cuerpo)).toBe(200);
-    expect(aMano.cuerpo).toMatchObject({ id: nota, aplicado: '100.00', saldo: '12.00' });
+    expect(aMano.cuerpo).toMatchObject({ id: notaLibre, aplicado: '100.00', saldo: '12.00' });
     expect(await documento(facturaDos.cartera)).toMatchObject({ saldo: '1020.00' });
-    const sobrante = await aplicar([{ cargoId: facturaDos.cartera, monto: '12.01' }]);
+    const sobrante = await aplicar(notaLibre, [{ cargoId: facturaDos.cartera, monto: '12.01' }]);
     expect(sobrante.cuerpo.error.codigo).toBe('aplicacion_excede_el_abono');
-    expect((await aplicacionesDe(nota)).map(({ monto }) => monto)).toEqual(['100.00']);
+    expect((await aplicacionesDe(notaLibre)).map(({ monto }) => monto).sort()).toEqual(['100.00']);
   });
 
   it('no aplica a un cargo que no es de este cliente ni a un documento que no es abono', async () => {

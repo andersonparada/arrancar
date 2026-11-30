@@ -1,7 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
-import { AplicacionNoVigente } from '../../../dominio/errores-de-aplicaciones.js';
+import { AplicacionNoVigente, AplicacionAutomaticaNoSeQuita } from '../../../dominio/errores-de-aplicaciones.js';
 import { dtoDeAplicacion } from '../../dto/aplicaciones.dto.js';
 import type { AplicacionDeAbono } from '../../puertos/puertos-de-aplicaciones.js';
 import { documentoBloqueado } from '../documentos/dependencias-de-documentos.js';
@@ -25,6 +25,7 @@ export class QuitarAplicacionDeAbono {
    * @throws MotivoInvalido si falta el motivo o pasa de 300 caracteres.
    * @throws RecursoNoEncontrado si la aplicación no existe.
    * @throws AplicacionNoVigente si ya se quitó.
+   * @throws AplicacionAutomaticaNoSeQuita si es la de la nota a la factura que corrige.
    */
   async ejecutar(operador: Operador, { aplicacionId, motivo }: PeticionParaQuitar): Promise<void> {
     const motivoLimpio = motivoValido(motivo);
@@ -48,10 +49,11 @@ export class QuitarAplicacionDeAbono {
     const { aplicaciones, documentos } = this.dependencias;
     const previa = await aplicaciones.buscar(aplicacionId, false);
     if (!previa) throw new RecursoNoEncontrado('La aplicación');
-    await documentoBloqueado(documentos, previa.abonoId);
+    const abono = await documentoBloqueado(documentos, previa.abonoId);
     await documentoBloqueado(documentos, previa.cargoId);
     const aplicacion = await aplicaciones.buscar(aplicacionId, true);
     if (!aplicacion?.vigente) throw new AplicacionNoVigente();
+    if (abono.documentoAfectadoId === aplicacion.cargoId) throw new AplicacionAutomaticaNoSeQuita();
     return aplicacion;
   }
 
