@@ -10,6 +10,11 @@ export interface RepositorioInicios {
    * `exclusivo` también toma antes el candado de contabilizar de la empresa (mismo orden que quien contabiliza).
    */
   obtener(bloqueo?: BloqueoDelInicio): Promise<InicioContable | null>;
+  /**
+   * Toma el candado de contabilizar de la empresa (dura lo que la transacción; repetirlo no espera). Quien hace
+   * efectiva una partida lo toma ANTES de leer el inicio y de tocar períodos o correlativos.
+   */
+  bloquearContabilizacion(): Promise<void>;
   /** Si ya hay alguna partida contabilizada en la empresa. */
   hayPartidasContabilizadas(): Promise<boolean>;
   agregar(inicio: InicioContable): Promise<void>;

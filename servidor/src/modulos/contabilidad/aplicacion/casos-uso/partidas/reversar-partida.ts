@@ -40,6 +40,7 @@ export class ReversarPartida {
   ejecutar(operador: Operador, partidaId: string, pedido: PedidoDeReversa): Promise<PartidaDto> {
     const { unidadDeTrabajo, partidas, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await this.contabilizador.bloquear();
       const original = await cargarPartidaParaCambiar(this.dependencias, partidaId);
       await this.contabilizador.exigirPermisoParaCambiar(original, pedido.permisos);
       if (await partidas.tieneReversa(Identificador.desde(partidaId) as PartidaId)) throw new PartidaYaReversada();

@@ -41,6 +41,10 @@ export class RepositorioIniciosDrizzle implements RepositorioInicios {
     return fila ? aEntidad(fila) : null;
   }
 
+  async bloquearContabilizacion(): Promise<void> {
+    await tomarCandadoDeContabilizar();
+  }
+
   async hayPartidasContabilizadas(): Promise<boolean> {
     const [fila] = await transaccionEnCurso()
       .select({ id: partidas.id })

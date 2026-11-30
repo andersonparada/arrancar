@@ -14,7 +14,11 @@ import { cuentas as cuentasDeSuscriptor } from '../../../core/cuentas/infraestru
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { definicionesModulos } from '../../../indice.js';
+import { CorrelativosPostgres } from '../../../core/compartido/infraestructura/correlativos-postgres.js';
+import { ContabilizadorDePartida } from '../../aplicacion/casos-uso/partidas/contabilizador-de-partida.js';
 import { inicios } from './inicios.tablas.js';
+import { periodoDeFecha } from '../../dominio/periodo.js';
+import { RepositorioPeriodosDrizzle } from './repositorio-periodos.drizzle.js';
 import { RepositorioDeHechosDrizzle } from './repositorio-de-hechos.drizzle.js';
 import { RepositorioIniciosDrizzle } from './repositorio-inicios.drizzle.js';
 
@@ -117,5 +121,39 @@ describe('orden de candados: candado de contabilizar y luego el inicio', () => {
     await Promise.all([cambiaElInicio, contabiliza]);
 
     expect(avisos).toEqual(['inicio', 'contabiliza']);
+  });
+});
+
+describe('reproceso contra contabilización a mano (CT-4, sin interbloqueo)', () => {
+  const periodos = new RepositorioPeriodosDrizzle();
+  const correlativos = new CorrelativosPostgres({ aplica: async () => true });
+  const contabilizador = new ContabilizadorDePartida({
+    inicios: new RepositorioIniciosDrizzle(),
+    periodos,
+    correlativos,
+  } as never);
+
+  it('el reproceso (octubre y luego noviembre) y una partida a mano de noviembre terminan los dos', async () => {
+    const unidad = dependenciasCompartidas().unidadDeTrabajo;
+    let avisarCorrelativo!: () => void;
+    const tomoElCorrelativo = new Promise<void>((resolver) => (avisarCorrelativo = resolver));
+    const reproceso = unidad.ejecutar(operador, async () => {
+      await new RepositorioDeHechosDrizzle().bloquearContabilizacion();
+      await periodos.bloquearParaEscribir(periodoDeFecha('2026-10-15', false));
+      await correlativos.siguiente('contabilidad.partidas', '2026-10-15');
+      avisarCorrelativo();
+      await espera(600);
+      await periodos.bloquearParaEscribir(periodoDeFecha('2026-11-15', false));
+      await correlativos.siguiente('contabilidad.partidas', '2026-11-15');
+    });
+    await tomoElCorrelativo;
+    const aMano = unidad.ejecutar(operador, async () => {
+      await contabilizador.bloquear();
+      await new RepositorioIniciosDrizzle().obtener('compartido');
+      await periodos.bloquearParaEscribir(periodoDeFecha('2026-11-15', false));
+      await correlativos.siguiente('contabilidad.partidas', '2026-11-20');
+    });
+
+    await expect(Promise.all([reproceso, aMano])).resolves.toBeDefined();
   });
 });

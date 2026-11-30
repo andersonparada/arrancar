@@ -26,6 +26,7 @@ export class ContabilizarPartida {
   ): Promise<PartidaDto> {
     const { unidadDeTrabajo, consultas, configuracion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await this.contabilizador.bloquear();
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
       if (partida.estado === 'por_aprobar') {
         throw new EstadoDePartidaInvalido('contabilizar (la hace efectiva quien la aprueba)', partida.estado);

@@ -25,6 +25,7 @@ export class AprobarPartida {
   ): Promise<PartidaDto> {
     const { unidadDeTrabajo, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await this.contabilizador.bloquear();
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
       const anterior = await consultas.obtener(partidaId);
       const aprobador = { usuarioId: operador.usuarioId, puedeAprobarPropias: permisos.aprobarPropias };

@@ -128,3 +128,38 @@ describe('con aprobación', () => {
     await expect(e.devolver.ejecutar(otraPersona, id)).rejects.toBeInstanceOf(EstadoDePartidaInvalido);
   });
 });
+
+describe('candado de contabilizar antes de leer el inicio (CT-4)', () => {
+  const pedirOrden = async (
+    hacer: (id: string) => Promise<unknown>,
+    preparar: (id: string) => Promise<unknown> = async () => undefined,
+  ) => {
+    const { id } = await e.crear.ejecutar(operador, pedido());
+    await preparar(id);
+    e.inicios.bitacora.length = 0;
+    await hacer(id);
+    return e.inicios.bitacora;
+  };
+
+  it('contabilizar toma el candado antes de leer el inicio', async () => {
+    const bitacora = await pedirOrden((id) => e.contabilizar.ejecutar(operador, id, SIN_PERMISOS));
+    expect(bitacora[0]).toBe('candado');
+  });
+
+  it('aprobar toma el candado antes de leer el inicio', async () => {
+    e.configuracion.aprobacion = true;
+    const bitacora = await pedirOrden(
+      (id) => e.aprobar.ejecutar(otraPersona, id, { ...SIN_PERMISOS, aprobarPropias: false }),
+      (id) => e.enviar.ejecutar(operador, id),
+    );
+    expect(bitacora[0]).toBe('candado');
+  });
+
+  it('reversar a mano toma el candado antes de leer el inicio', async () => {
+    const bitacora = await pedirOrden(
+      (id) => e.reversar.ejecutar(operador, id, { motivo: 'Error de captura', permisos: SIN_PERMISOS }),
+      (id) => e.contabilizar.ejecutar(operador, id, SIN_PERMISOS),
+    );
+    expect(bitacora[0]).toBe('candado');
+  });
+});

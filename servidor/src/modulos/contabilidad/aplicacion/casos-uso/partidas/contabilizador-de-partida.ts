@@ -42,6 +42,14 @@ export async function cargarPartidaParaCambiar(
 export class ContabilizadorDePartida {
   constructor(private readonly dependencias: DependenciasDelContabilizador) {}
 
+  /**
+   * Toma el candado de contabilizar de la empresa. Va lo primero del caso de uso, antes de leer el inicio, los
+   * períodos o el correlativo: es el mismo orden del reproceso y evita que dos transacciones se esperen en cruz.
+   */
+  bloquear(): Promise<void> {
+    return this.dependencias.inicios.bloquearContabilizacion();
+  }
+
   /** Revisa lo que se puede revisar antes de gastar un número (cuentas de detalle y activas, cuadre y período). */
   async revisar(partida: Partida): Promise<void> {
     const cuentas = await this.cuentasDe(partida);
