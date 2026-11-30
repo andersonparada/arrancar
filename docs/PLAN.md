@@ -4893,3 +4893,411 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`ResponsivaPorResponsable.vue`, una hoja por página al imprimir, con firmas de quien entrega y quien recibe). Filtros: cortes y
   meses solo de meses cerrados, clases y localidades por nombre; cada pantalla imprime (encabezado con empresa y filtros) y exporta
   a Excel con el mismo filtro. Sin dependencias nuevas. Pendiente: etiquetas y actas (otros pasos).
+- **2026-11-23 — VC-0d (servidor) hecho: piezas del PDF y foliación genérica en `core/impresion/pdf`.** Se mudaron con
+  `git mv` `pincel-del-pdf`, `monto-del-pdf`, `texto-para-el-pdf` (y su prueba); `tabla-del-pdf` quedó genérica
+  (`ColumnaDeTabla<F, M>`: cada columna dice cómo leer su texto o monto) y las columnas del libro de compras
+  pasaron a `libro-de-compras/infraestructura/pdf/columnas-de-la-tabla.ts`. La paginación con «Vienen»/«Van» y
+  `foliosQueGasta` son ahora `paginarConSubtotales` (core, con su prueba); `paginarLibro` de compras es un envoltorio
+  con las mismas firmas. El PDF del libro de compras no cambia (sus pruebas pasan sin tocarse). Libro de ventas (LV-5)
+  ya puede emitir con folios sin importar a compras.
+  Corrección de la revisión: también subieron a `core/impresion/pdf/hoja-con-folio.ts` el tamaño de hoja, el cálculo del
+  folio por hoja, el sello «Folio N» / «BORRADOR — sin folio» y el pie «Hoja N de M» (sin cambiar los bytes del PDF), y se
+  agregó una prueba de caracterización de la tabla con un pincel doble (columnas de ambos libros, Vienen/Van/Total,
+  ceros omitidos en filas y visibles en subtotales).
+- **2026-11-23 — LV-1 (servidor) hecho: esqueleto del módulo `libro-de-ventas`.** Módulo generado con
+  `dependeDe: ['libro-de-compras']` (trae Terceros). Migraciones `0000_conceptos_de_ingreso` (esquema y tabla, del
+  generador) y `0001_lv1_conceptos_y_datos_de_cliente` (clave de sistema, único por nombre normalizado, `check`s, llave
+  `(id, empresa_id)`, tabla `datos_fiscales_de_cliente` por cuenta con llave compuesta a `terceros.clientes` y la
+  auditoría permanente de `libro-de-ventas.documentos` y `.retenciones` con el motivo corregido). Conceptos de ingreso
+  (recurso generado, con semilla perezosa de cuatro conceptos —uno de sistema, `venta_de_activo_fijo`, que no se edita,
+  inactiva ni elimina—, eliminar con auditoría y Excel). Datos fiscales de cliente: escucha de
+  `terceros.cliente_guardado`, sección `libro-de-ventas` validada por campo, auditoría `corregir` al cambiar y
+  `GET /api/libro-de-ventas/clientes/:clienteId/datos-fiscales` (`terceros.ver`). Configuración declarada: las tres
+  `ict.*`, `pequeno_contribuyente.limites_anuales`, `destino.consumidor_final` y `anticipos.tratamiento` (las de la
+  tarjeta se declaran en CXC-5). Pruebas de tablas (RLS, `check`s, llave compuesta, auditoría permanente), dominio, casos
+  de uso, módulo/configuración y API (permisos, aislamiento entre cuentas, módulo apagado). Pendiente: el eliminar del
+  concepto revisa «líneas de documentos» recién en LV-2 (`enUso` devuelve falso mientras no exista la tabla); el cliente
+  generado de conceptos de ingreso (lista y ventana) ya está; LV-1c le suma el eliminar y la sección «Datos fiscales
+  (ventas)» de Clientes.
+- **2026-11-23 — LV-1: corrección de la semilla de conceptos de ingreso.** El concepto de sistema
+  `venta_de_activo_fijo` ya no depende de que alguien liste primero: `AsegurarConceptosDeSistema` lo deja en la empresa
+  al crear o importar (que no exigen `.ver`) y al listar con el catálogo ya sembrado. Si la empresa traía un concepto
+  manual con ese nombre normalizado, este cede el nombre y pasa a «… (manual)». La lista sugerida sigue sembrándose solo
+  con el catálogo vacío. Pruebas: casos de uso (crear antes de listar, renombrado) y API (crear antes de abrir; datos
+  heredados).
+- **2026-11-23 — LV-2 (servidor) hecho: documentos de venta y sus líneas (registrar, anular, eliminar).** Migración
+  `0002_lv2_documentos_y_lineas` de `libro-de-ventas`: `documentos` (receptor, régimen del mes copiado, totales por
+  columna del libro, nota que corrige una factura del libro o del sistema anterior, destino, anulación completa, moneda
+  en quetzales con las columnas de Multimoneda) y `lineas_de_documento` (clase fiscal; solo la gravada lleva IVA), con
+  RLS por empresa, llaves compuestas (cliente por cuenta; factura corregida, localidad y concepto por empresa) y los
+  `check` de la forma. Casos de uso `RegistrarDocumentoDeVenta`, `AnularDocumentoDeVenta`, `EliminarDocumentoDeVenta`,
+  `ListarDocumentosDeVenta`, `ObtenerDocumentoDeVenta` y la orden `libro-de-ventas.marcar_procesado`; el armado fiscal es
+  dominio puro (`armarDocumentoDeVenta`). Reglas de §7.1 y §7.2 con la validación del contador: régimen **del mes del
+  documento** (con `for share` del historial), `regimen_derogado` (régimen o familia derogados desde la variable
+  `libro-de-compras.regimenes.fecha_de_derogacion`; antes vale como histórico), fecha de inicio (rechazo y aviso de mes
+  incompleto), período declarado (rechazo con el control encendido, aviso apagado; lee `libro_de_compras.periodos`), notas
+  (factura del libro o del sistema anterior, mismo cliente, tope de total e IVA con las notas de débito, plazo de dos
+  meses con aviso, `nota_sobre_factura_especial`, aviso de la nota de abono sin IVA), factura especial recibida con aviso
+  de empresa inscrita, plazo de anulación en la SAT (vencimiento de la declaración corrido al día hábil, solo aviso) y
+  avisos a la cartera (`documento_por_anular` / `_por_eliminar`, `cuentas-por-cobrar.recibir_documento`; sin escucha
+  todavía, la cartera llega en CXC-1). Contratos nuevos `core/contratos/libro-de-ventas.contratos.ts` y
+  `cuentas-por-cobrar.contratos.ts`. Auditoría `anular` y `eliminar` con la ficha anterior (recurso permanente de la
+  `0001`). El eliminar de conceptos de ingreso ya revisa las líneas (`enUso`). Pruebas: dominio, casos de uso con dobles,
+  tablas (RLS, `check`s, únicos, llaves) y API (registro, consultas, permisos, aislamiento, régimen del mes, fecha de
+  inicio, períodos declarados, notas, cartera falsa). Decisiones de LV-2 en `docs/modulos/libro-de-ventas.md`.
+  Pendiente: las retenciones esperadas, el ajuste proporcional por nota de crédito y la comprobación de «constancias» al
+  eliminar llegan en LV-3; la bandeja (`dte_emitido_id`, el origen `bandeja_sat` y «anulado en la SAT») en LV-4; las
+  pantallas en LV-2c.
+- **2026-11-23 — LV-2: correcciones de la revisión.** (1) El IVA de un documento sale de su **familia**, no del régimen
+  del mes (`cobraIva({ regimen, tipo, tipoDeLaFactura })`): llevan IVA la factura, la cambiaria y la especial; no la
+  de pequeño contribuyente, agropecuario o primario, el recibo ni la nota de abono. Un tipo que no corresponde al
+  régimen solo avisa y respeta el IVA del DTE. (2) La nota de crédito o de débito hereda el tratamiento de la factura
+  del libro que corrige; si la factura es del sistema anterior (no se conoce su familia) se usa el régimen del mes
+  (pendiente de validar con `contador-guatemala`). (3) La nota de crédito que agota el total de la factura tolera hasta
+  Q0.05 de IVA de más por el redondeo de cada documento; si no agota el total, el tope del IVA es exacto. (4) Un cliente
+  con NIT `CF` se factura como consumidor final por omisión (tipo `cf`), también con solo `tipoDeIdentificacion: 'cf'`
+  o `nitReceptor: 'CF'`. Con pruebas de dominio y de API.
+- **2026-11-23 — LV-2: segunda ronda de correcciones.** (1) La nota sobre una factura del **sistema anterior** ya no
+  toma el IVA del régimen del mes de la nota: manda el IVA del DTE (`ivaDelDte`; con aviso si no concuerda con el
+  régimen de la empresa en el mes de la factura); sin él, decide el régimen del historial en `facturaAnterior.fecha`
+  (solo el general carga IVA, `ContextoDelArmado.regimenDeLaFacturaAnterior`); sin historial de ese mes se usa el de la
+  nota con aviso (`tratamientoDeLaNotaSobreFacturaAnterior`; ver la corrección del 2026-11-24: sin historial se pide
+  el IVA). (2) y (3) El tope de las notas de crédito es una sola regla (`dominio/tope-de-notas.ts`,
+  `medirElTopeDeNotasDeCredito`) que comparten registrar una nota y anular o eliminar una nota de débito: dos topes
+  absolutos e independientes (total acumulado ≤ total de la factura más sus notas de débito; IVA acumulado ≤ su IVA más
+  `max(Q0.05, Q0.01 por nota de crédito vigente, contando la nueva)`); no hay tope proporcional. Validado por el
+  contador el 2026-11-24.
+- **2026-11-24 — Libro de ventas: dictamen del contador y correcciones de la revisión (servidor).** (1) Dictamen:
+  los dos topes absolutos y la tolerancia son correctos (el libro refleja el DTE tal como se emitió, Ley del IVA art. 37;
+  la tolerancia del registro cuenta líneas y la del tope cuenta notas, no se unifican sin criterio); la nota de crédito
+  que pasa del total se bloquea con el mensaje de anular el DTE en la SAT y consultar al contador. (2) **Número y
+  autorización FEL**: los ocupan lo vigente y lo anulado en la SAT; lo anulado por `error_de_captura` o
+  `no_corresponde_a_la_empresa` es un registro interno equivocado y no los ocupa (e8a32cee se conserva). Diseño,
+  `libro-de-ventas.md` y el TSDoc de `AnularDocumentoDeVenta` corregidos. Al volver a registrar un DTE con un registro
+  anulado por error interno sale el aviso «confirme en la Agencia Virtual que sigue vigente». **Regla para LV-3 y
+  `arquitecto-de-datos`:** el libro y los reportes para la SAT filtran `estado = 'vigente' or causa_de_anulacion =
+  'fel_anulada_en_la_sat'`. (3) **IVA de la nota sobre factura anterior** (respuesta del usuario): sin IVA en el DTE y sin
+  historial del mes de la factura ya no se presume el régimen de la nota: se rechaza con `iva_de_la_nota_requerido` y se
+  pide el IVA (0 es válido). La nota de abono nunca carga IVA (b18b640d) y la fecha de la SAT al anular es obligatoria
+  en el servidor. (4) Prueba inestable de `documentos-restricciones.prueba.ts` arreglada (cada inserción se espera por
+  turno). **Pendiente del usuario:** si `no_corresponde_a_la_empresa` libera el número (hoy sí, con aviso), cómo
+  anular una factura de papel anulada en el talonario, si el aviso de nuevo registro exige confirmar, y a futuro (LV-4)
+  cruzar con la bandeja de DTE emitidos.
+- **2026-11-24 — Libro de ventas: IVA de la nota pedido en el formulario (cliente).** Si el servidor responde
+  `iva_de_la_nota_requerido`, el formulario muestra «IVA que dice la nota» dentro del bloque de la factura anterior
+  (con ayuda «escriba 0 si no lleva»), lo vuelve obligatorio (`pendientesDelIvaDeLaNota`) y esconde el mismo campo de
+  «Más datos». El aviso de nuevo registro llega por los avisos del servidor, sin cambios en el cliente.
+- **2026-11-23 — LV-1c y LV-2c (cliente de Libro de ventas) hechos.** (1) **Clientes recibe secciones de otros módulos**
+  como Proveedores: `DondeSeAporta` suma `'cliente'`; el formulario en página, la ventana del papel y la ficha de
+  Clientes muestran las secciones activas y las envían en `secciones` (alta y edición; `asignarCliente` las acepta).
+  (2) **«Datos fiscales (ventas)»** (`SeccionFiscalDeCliente` y su ficha): agente de retención del IVA (por nombre),
+  exporta productos agropecuarios, retiene ISR y retiene IVA a pequeños contribuyentes; lo que no cabe se apaga solo
+  (sin agente no hay retención de pequeño contribuyente; solo un exportador exporta) y una nota explica qué se
+  propondrá al vender sin calcular nada en el cliente. (3) **Conceptos de ingreso** completos: orden por nombre,
+  inactivar/reactivar y eliminar con confirmación, concepto de sistema solo lectura. (4) **Documentos de venta**: lista
+  con filtros (período, cliente, tipo, destino, estado, búsqueda) y páginas; formulario en página con líneas (concepto,
+  total con IVA, clase fiscal), receptor, FEL, nota con la factura que corrige (o factura anterior), destino si hay
+  cartera, «Registrar y seguir con otro» y aviso al salir con cambios; ficha con totales por columna, líneas, notas,
+  anular (causa y motivo) y eliminar según `puedeAnular`/`puedeEliminar` del servidor. Los motivos de rechazo del
+  servidor quedan a la vista con foco. Pruebas de cliente: lógica pura de datos fiscales, filtros, líneas, edición,
+  baja, detalles y avisos. **Pendientes:** la etiqueta «Con retención» y las retenciones en la ficha llegan con LV-3
+  (el servidor aún no las envía); localidad del DTE y IVA calculado en vivo no se ofrecen (no hay endpoint de vista
+  previa en LV-2); probar de punta a punta en el navegador (`pruebas-qa`).
+- **2026-11-23 — Correcciones de la revisión de LV-1c y LV-2c.** (1) **Notas a consumidor final**: la lista del
+  servidor acepta `sinCliente=true` (`cliente_id is null`, combinable con `texto`, `estado`, etc.); el selector de
+  «Factura que corrige» ya no exige cliente: sin cliente busca las facturas de consumidor final. (2) **Búsqueda de la
+  factura**: campo «Buscar la factura» por serie o número (en el servidor, con espera de 300 ms), 50 por búsqueda con
+  aviso si hay más, conserva la factura ya elegida, y un fallo de lectura se dice (con «Reintentar») en vez de pasar
+  por «sin facturas». (3) **Anular con la causa «Se anuló en la SAT»** pide la fecha del DTE (hoy por omisión, entre la
+  emisión y hoy) y la envía como `fechaDeAnulacion`; el error sale en su campo. Pruebas: `busqueda-de-facturas`,
+  `reglas-de-baja-de-documento` y la API de consultas (`sinCliente`).
+- **2026-11-23 — Segunda ronda de correcciones de LV-1c y LV-2c.** (1) La fecha de la SAT al anular ya no empieza en
+  hoy: la ventana la abre vacía y obliga a escribirla (una fecha de hoy por descuido viajaba en `documento_anulado`
+  hacia el reverso contable). (2) La búsqueda de documentos (lista y selector de «Factura que corrige») también
+  compara `serie-numero` (`concat_ws('-', serie, numero)`), así «A-123» encuentra la factura como se muestra. Pruebas:
+  `reglas-de-baja-de-documento` y la API de consultas («LISTA-2»).
+- **2026-11-24 — Libro de ventas (servidor): correcciones de la revisión del IVA de la nota y del mensaje del tope.**
+  (1) La nota sobre una factura del sistema anterior sin IVA del DTE ya no presume el régimen de la fila base del
+  historial (`vigente_desde` nulo, «rige desde el inicio»): para meses anteriores a la fecha de inicio de la empresa
+  solo cuenta una vigencia con fecha (`regimenConVigenciaEn`); sin ella se pide el IVA de la nota (0 es válido,
+  `iva_de_la_nota_requerido`). Prueba de API del rechazo y del registro con IVA 0. (2) `NotaExcedeLaFactura` dice ahora
+  qué hacer («anúlelo en la SAT dentro del plazo y emita el correcto; consulte a su contador») y la anulación de una
+  nota de débito que sostiene notas de crédito tiene su propio texto; con pruebas. **Pendiente del usuario (pregunta 4
+  del contador):** ¿se mantiene el bloqueo de la nota que pasa del total o se registra con aviso fuerte y un motivo?
+  Quedan también las preguntas 1 a 3 del dictamen (liberar `no_corresponde_a_la_empresa`, texto de la causa para el
+  talonario y aviso que solo informa o exige confirmar).
+
+- **2026-11-23 (CT-0e y CT-0f, Contabilidad)**:
+  - CT-0e (Empresas, sin migración): avisos `empresas.carga_por_cerrar` y `empresas.carga_por_reabrir`
+    (`{ empresaId, fechaDeInicio }`) declarados en `core/contratos/empresas.contratos.ts`. Puerto nuevo `AvisosDeLaCarga`
+    (`empresas/aplicacion/puertos/avisos-de-empresa.ts`), implementado por `AvisosDeEmpresaEnMediador`. `CerrarCargaInicial`
+    avisa después de guardar el cierre y antes de auditar, y `ReabrirCargaInicial` después de guardar la reapertura, los dos
+    dentro de la transacción, con el operador de la empresa de la carga: un error del que escucha deshace todo (veto del
+    período cerrado). Pruebas unitarias (`avisos-de-la-carga.prueba.ts`) y de API
+    (`pruebas-api/empresas-avisos-de-la-carga.api.prueba.ts`). Nadie escucha todavía: Contabilidad lo hará en CT-6.
+  - CT-0f (documentación): `diseno-cp5-reportes.md` §2.3 corregido: un documento eliminado sí estaba provisionado y
+    eliminarlo cancela su partida. Corregido en la revisión: eliminar un documento sí cambia el saldo neto y el total de
+    los cortes pasados; hoy solo se elimina un documento no autorizado y con el Libro de compras abierto, y «período
+    contable abierto» es regla futura con Contabilidad. Leyenda nueva en `LEYENDAS_DE_SALDOS` («Un documento eliminado
+    después del corte ya no aparece…»), por validar con el contador. La prueba de API de CT-0e no se pudo correr aquí
+    (ECONNRESET a PostgreSQL :5433 desde el entorno del agente): correrla antes de unir.
+
+- **2026-11-23 (CT-1, Contabilidad: esqueleto, inicio y nomenclatura)**:
+  - Módulo `contabilidad` (`dependeDe: ['terceros']`) creado con el generador y registrado en `modulos/indice.ts`; la
+    cuenta salió de `generador/definiciones/contabilidad/cuenta.ts` y se completó a mano (el cliente generado se quitó:
+    las pantallas son de CT-1c). Migraciones `0000_ct1_cuentas_e_inicios` (tablas `inicios` y `cuentas`, RLS por empresa,
+    únicos, `check`, árbol con llave compuesta) y `0001_ct1_hoja_de_detalle_y_auditoria` (disparador
+    `cuentas_hoja_de_detalle` y auditoría permanente de `contabilidad.cuentas` y `contabilidad.inicio`).
+  - Dominio: `MascaraDeCuentas`, `Cuenta` (la cuenta superior y el nivel salen del código; rubros completos de §5.2 en
+    `rubros.ts`), `InicioContable`. Casos de uso: `GuardarInicio` y `ObtenerInicio`; `CrearCuenta`, `ActualizarCuenta`
+    (inactivar y reactivar con auditoría), `EliminarCuenta` (auditoría `eliminar`), `ListarCuentas` y `ObtenerCuenta`. API:
+    `GET/PUT /contabilidad/inicio` y `/contabilidad/cuentas` con Excel (exportar, plantilla e importar todo o nada). La
+    carga inicial se consulta por el mediador (`empresas.obtener_carga_inicial`).
+  - Decisiones: `activo` en vez de `activa`; el código de una cuenta no cambia; `corriente` no nulo; `moneda_codigo`
+    (`char(3)`, FK a `core.monedas`) solo como columna; lo que revisa tablas que aún no existen (saldo cero, enlaces,
+    líneas, partidas contabilizadas) queda para CT-2 y CT-3. Detalle en `diseno-contabilidad.md` §5.2. Sin plantillas
+    (CT-1p espera la del contador).
+  - Pruebas: 101 de Contabilidad (dominio, casos de uso, tablas y disparador contra PostgreSQL, API de inicio y de
+    cuentas con Excel) y 80 de seguridad y registro de módulos. Nota del entorno: desde el entorno del agente el puerto
+    publicado :5433 responde `ECONNRESET`; las pruebas se corrieron en un contenedor que comparte la red de la base de
+    desarrollo (`docker run --network container:arrancar-dev-postgres-1 …` con un reenviador :5433 a :5432).
+  - Corrección de la revisión de CT-1 (migración `0002_bloqueo_del_padre_en_hoja_de_detalle`): (1) `GuardarInicio` solo
+    valida la fecha y el caso contra la carga al crear el inicio o cuando cambian; los firmantes se cambian siempre.
+    (2) El disparador `cuentas_hoja_de_detalle` bloquea la cuenta superior (`FOR SHARE`) antes de revisar si es de detalle
+    (prueba con dos conexiones). (3) `RepositorioInicios.obtener(bloqueo)`: `exclusivo` al guardar el inicio y
+    `compartido` al crear cuentas, para que una máscara nueva y la primera cuenta no se crucen sin verse. Pendiente de
+    decisión: qué pasa con `inicios.fecha` cuando la empresa cambia su fecha de inicio (hoy queda distinta sin aviso y
+    solo se detecta al cambiar la fecha del inicio; opciones: vetar el cambio o avisar por el mediador).
+  - Segunda corrección de la revisión de CT-1: la regla «`tipo` igual al del padre» tenía la misma carrera. `ActualizarCuenta`
+    lee la cuenta con `buscarParaCambiar` (`FOR NO KEY UPDATE`) antes de `tieneHijas`, y al crear se lee al padre con
+    `buscarPorCodigoParaCompartir` (`FOR SHARE`), que choca con el bloqueo del otro lado. Pruebas con dos conexiones.
+- **2026-11-23 (CT-2, Contabilidad: enlaces de roles y llaves)**:
+  - Tabla `contabilidad.enlaces` (migración `0003_ct2_enlaces`: RLS por empresa, único `(empresa_id, rol, coalesce(llave, ''))`,
+    llave compuesta con la cuenta, `check` del rol y de la llave) y `0004_ct2_auditoria_permanente_de_enlaces` (`--custom`).
+    Catálogo de roles con metadatos en `dominio/roles-de-enlace.ts`; entidad `Enlace` (cuenta de detalle y activa, llave solo
+    en roles que la llevan).
+  - Casos de uso: `ListarEnlaces` (roles de los módulos activos), `ListarLlavesDeEnlace`, `GuardarEnlace` (crea o cambia la
+    cuenta; audita `corregir`; marca de control la cuenta de un rol de auxiliar), `QuitarEnlace` (audita `quitar`) y las dos
+    piezas del Excel. API `GET/PUT/DELETE /contabilidad/enlaces…` con Excel y permisos `ver`, `editar`, `importar`, `exportar`.
+  - Pregunta `contabilidad.llaves_de_enlace` respondida por Bancos (cuentas y conceptos), Libro de compras (reglas de
+    retención y conceptos de gasto) y Cuentas por pagar (categorías de proveedor). Los nombres de las reglas pasaron a
+    `dominio/nombres-de-reglas-de-retencion.ts` (los usa también el Excel de retenciones).
+  - Se cerró lo de CT-1 sobre enlaces: una cuenta enlazada no se inactiva ni se vuelve de mayor (`cuenta_con_enlaces`).
+    Detalle y decisiones en `diseno-contabilidad.md` §5.3.
+  - Pruebas: 47 nuevas (dominio y catálogo, casos de uso, tabla contra PostgreSQL, API con Excel y permisos, y las tres
+    respuestas); 369 en las carpetas tocadas, en verde. Nota del entorno: el puerto :5433 sigue respondiendo `ECONNRESET`
+    al agente; las pruebas se corrieron en un contenedor propio con `SERVIDOR` de `nombres-de-bases.ts` apuntando a su
+    puerto, cambio local que no se confirmó.
+- **2026-11-23 (CT-2, segunda ronda de correcciones)**:
+  - `QuitarEnlace` lee el enlace con `for update` por id (`buscarParaQuitar`): si otra transacción lo cambia o lo quita, espera
+    y audita lo que de verdad borra (antes podía dejar `anterior` viejo o un segundo `quitar` falso). Pruebas de dos
+    conexiones en `enlace-concurrente.prueba.ts` (cambio de cuenta contra quitar; dos quitar a la vez; ambas fallan sin el cambio).
+  - `retencion_por_pagar` es rol de auxiliar (§5.3 y prueba del conjunto): el dictamen del contador
+    (`dictamen-contabilidad-2026-11-18.md` §8: «Retenciones por pagar: mayor = constancias pendientes»; cuentas de control) y §4.4
+    (Cuentas por pagar responde las retenciones pendientes de saldo inicial) la ponen entre las cuentas que cuadran con un auxiliar.
+    Decisión del programador con ese dictamen ya vigente: no se pudo consultar de nuevo a `contador-guatemala` desde este paso.
+    **Pendiente para el contador:** si `iva_credito_fiscal` (cuadra con el libro) y los puentes
+    (`puente_compras_de_activos`, `puente_de_apertura`), que el §8 de su dictamen también cuadra, deben ser de control.
+- **2026-11-23 (CT-2, correcciones de la revisión)**:
+  - `GuardarEnlace` lee la cuenta con `for no key update` (`buscarParaCambiar`): quien la renombra o inactiva espera y ya no
+    se pierde su cambio ni queda un enlace a una cuenta inactiva. Prueba de dos conexiones en
+    `infraestructura/persistencia/enlace-concurrente.prueba.ts`.
+  - Importar enlaces rechaza en su fila el par rol + llave repetido dentro del archivo (gana la última sin aviso era un
+    error de datos): gancho opcional `revisarLote` del motor de intercambio (sin estado entre solicitudes), con pruebas
+    unitarias y de API.
+  - `saldos_por_regularizar` es rol de auxiliar (§5.3 y prueba del conjunto). Pendiente: que `contador-guatemala` valide la
+    lista de auxiliares, incluido si `retencion_por_pagar` lo es por las retenciones pendientes de saldo inicial (§4.4);
+    por ahora no lo es.
+  - Entorno: el puerto :5433 sigue sin responder al agente; las pruebas corrieron en un contenedor propio (ya borrado).
+- **2026-11-23 (CT-1c y CT-2c, Contabilidad: pantallas de Inicio, Nomenclatura y Enlaces contables)**:
+  - Tres pantallas de Administración en `cliente/src/modulos/contabilidad/`: **Inicio de la contabilidad** (caso con su
+    explicación, fecha, máscara con ejemplo del código, firmantes; la máscara queda fija si ya hay cuentas; cambiar fecha o caso
+    pide confirmación), **Nomenclatura** (árbol plegable con búsqueda por código o nombre sin tildes, ver u ocultar inactivas,
+    abrir y plegar todo, «agregar cuenta inferior» con el código siguiente propuesto y naturaleza y tipo heredados, ventana
+    `CamposDeCuenta` que muestra solo lo que aplica a la cuenta, eliminar con confirmación, Excel de importar y exportar) y
+    **Enlaces contables** (roles agrupados por módulo, resumen de lo que falta con interruptor «solo lo que falta», un selector
+    de cuenta por fila que guarda al instante, confirmación al cambiar o quitar, enlaces huérfanos señalados, Excel).
+  - Sin vista previa del caso b (de CT-6). El campo «plantilla» del inicio no se edita aún: se conserva lo guardado hasta CT-1p.
+  - Quitar la marca de «cuenta de control» a una cuenta que es la de un rol de auxiliar pide confirmación con los roles afectados
+    (el aviso al desmarcar que dejó pendiente CT-2).
+  - Lógica pura con pruebas (37 en el módulo): máscara y código propuesto, árbol y filtro, filas y faltantes de enlaces, inicio.
+    Sin cambios en el servidor.
+  - Pendiente de cliente: la lista de cuentas se trae completa (sin paginar); está bien hasta unos miles de cuentas.
+  - **Correcciones de la revisión (2026-11-23)**: (1) la Nomenclatura ya no pide `inicio.ver`: nuevo `GET /contabilidad/cuentas/mascara`
+    (`cuentas.ver`) devuelve `{ mascara }`, nulo si no se ha iniciado; el árbol carga con solo ver cuentas. (2) Un fallo al cargar
+    (500, red) ya no se confunde con «sin iniciar»: Inicio y Nomenclatura muestran un estado de error con «Reintentar» y sin
+    formulario editable (así no se pisa lo guardado). (3) Un rol con llave sin cuenta general y sin registros conocidos cuenta como
+    faltante. (4) El catálogo de roles trae `opcional` (hoy solo `iva_no_acreditable`): no cuenta como faltante y la tarjeta explica
+    que sin cuenta va al costo de la línea. (5) Si fallan las llaves de un rol, se distinguen de «ninguna»: se avisa y no se marca
+    ningún enlace como huérfano. Pruebas: cliente 29 → 37 en el módulo, servidor con casos de máscara y `opcional`.
+  - **Segunda corrección (2026-11-23)**: (1) Enlaces usa `marcarFalloDeCarga`: un fallo al cargar muestra un estado de error con
+    «Reintentar», sin el resumen de faltantes ni «Todos los roles tienen su cuenta». (2) Un rol con llave sin cuenta general falta
+    si no se conocen sus registros (`null`) o si ningún registro conocido tiene enlace: un enlace huérfano no cubre el rol y un
+    enlace en un solo registro sin conocer los demás sigue faltando, así «solo lo que falta» no lo oculta. (3) «Quitar el enlace»
+    explica la consecuencia real (`consecuenciaDeQuitar`, función pura): opcional va al costo de cada línea, con cuenta general
+    el registro pasa a usarla, sin respaldo queda por contabilizar con error. Pruebas del módulo: 37 → 42.
+- **2026-11-24 (Contabilidad, servidor: retenciones de apertura)**: el usuario eligió la opción A. Rol nuevo
+  `retenciones_de_apertura` (Cuentas por pagar; de balance, sin auxiliar, sin llave; obligatorio de enlazar al principio, corregido abajo) en el contrato,
+  en el catálogo de roles, en el CHECK `enlaces_rol_valido` (migración 0003 y snapshots, sin cambiar sus id) y en §5.3. Queda
+  fijado para CT-3: el cierre da `pide_motivo` mientras tenga saldo y Cuentas por pagar responde `retenciones_por_practicar`
+  solo con `proposito = apertura`; hoy nadie responde `saldos_de_auxiliares` ni hay cierre contable. Los dos hallazgos de
+  `edicion-de-enlaces.ts` son del cliente y no se tocaron aquí.
+- **2026-11-24 (Contabilidad, cliente: Enlaces)**: (1) `sinElegirSegunOperacion` y `totalSegunOperacionSinElegir` reciben las
+  llaves: un rol «según la operación» con llave y sin cuenta general queda «sin elegir» si no se pudo traer la lista de
+  registros o si queda alguno activo sin enlace (un huérfano no cubre), sin sumarlo a los faltantes obligatorios; así
+  `retencion_por_pagar` con un enlace solo en la regla r1 ya no sale en verde ni se oculta con «solo lo que falta».
+  (2) `consecuenciaDeQuitar` cubre el registro sin cuenta general: lo de ese registro queda por contabilizar con error y los
+  demás siguen igual. El rol `retenciones_de_apertura` llega por la API y es obligatorio de enlazar; no requirió código propio.
+  Cuatro pruebas nuevas en el archivo (29 en total).
+- **2026-11-24 (Contabilidad, servidor: corrección de `retenciones_de_apertura`)**: el rol era obligatorio de enlazar sin que lo
+  decidiera el usuario ni lo validara el contador; contradecía a `retencion_por_pagar` y el criterio de no asumir agente
+  retenedor (una empresa que nunca retuvo veía un faltante imposible de resolver). Ahora es `segunOperacion` (se exige al llegar
+  el primer hecho). Prueba de `enlace.prueba.ts` ajustada y §5.3 corregida.
+- **2026-11-24**: VCJ-0d, cliente. La ventana de empresas pide el motivo al quitar o cambiar un NIT existente (no al agregarlo por primera vez) y manda `motivoDelNit`; sin `empresas.nit.corregir` el campo NIT queda de solo lectura con la explicación. El 400 `motivo_del_cambio_de_nit_requerido` se marca en el campo del motivo y el 403 sale como aviso. Pruebas en `edicion-de-empresa.prueba.ts`.
+- **2026-11-23 (CC-11, QA de Caja chica):** recorrido en el navegador (escritorio y celular, claro y oscuro, impresión y Excel) de abrir con
+  cheque no negociable, factura desde la ficha, factura con retención (bandeja; asignada con permiso y motivo), vale sobre el tope, reponer
+  con desglose en Bancos, arqueo con faltante, custodio que repone (aviso), usuario sin el fondo asignado, bancarización con un cheque de
+  Cuentas por pagar y una factura de caja chica del mismo proveedor, vales provisionales, anular reposición y arqueo, cerrar, accesos y
+  los reportes CC-R1 a CC-R5; todo cuadra a mano (informe `docs/modulos/informe-qa-caja-chica-2026-11-23.md`). Errores: (media) se puede
+  anular el gasto sin factura de un vale liquidado, o su factura desde el libro, y el vale deja de cuadrar (dos `it.fails`); (baja) el acta
+  de arqueo imprime el uuid de quien arqueó (`it.fails`), la ficha repite cinco avisos si el fondo no se ve, el mensaje de un monto negativo
+  habla de decimales, la etiqueta del aviso de bancarización («Caja chica, A-1»). Corregidos: la ficha de un fondo cerrado ya no ofrece
+  «Asignar con retención» y «Cheque Cheque 3» del reporte de reposiciones. Prueba nueva de la bancarización compartida (cheque de Cuentas
+  por pagar más factura de caja chica). Observaciones para decidir: tope por comprobante mayor que el monto del fondo y rótulo del faltante.
+  **Corrección posterior:** el error medio ya no existe: el anulador compartido rechaza (`comprobante_de_un_vale_no_se_anula`, 422) el comprobante
+  de un vale provisional, tanto desde «Anular vale» como desde el aviso de anulación del libro; la ficha oculta el botón en esos gastos y las dos
+  pruebas pasaron de `it.fails` a normales (el efectivo esperado tras liquidar es Q2,650.00, no Q2,800.00).
+  **Segunda corrección (revisión):** `EliminarPorAviso` también rechaza (`comprobante_de_un_vale_no_se_anula`) la factura de un vale liquidado cuando el
+  libro la elimina (antes respondía 200 y el efectivo esperado subía de Q2,650.00 a Q2,950.00); prueba nueva. Queda **pendiente de decidir con
+  `contador-guatemala`** el camino para una factura de un vale liquidado que el emisor anula en la SAT (hoy el libro responde 422 y la factura sigue
+  vigente): por ejemplo reabrir o revertir la liquidación del vale con auditoría. Se corrigió el informe, que decía que anular el vale era la salida.
+  Entorno: el puerto 5433 del PostgreSQL de desarrollo no se alcanzaba desde el equipo (puente de Docker viejo con la misma red 172.19.0.0/16
+  que `arrancar-dev_default`): la QA usó un PostgreSQL propio y desechable.
+
+- **2026-11-24 (CC-11, servidor: factura anulada por el emisor, disputa y tope):** con el dictamen del contador sobre la regla del
+  usuario. Se **cambió** «anular el movimiento bancario y volver la liquidación a guardada» por «Reemplazar el documento anulado»:
+  la caja, el banco, el vale y la reposición no se tocan, solo cambia la clasificación del gasto. Con la FEL anulada por el emisor, un
+  comprobante que está en un fondo (también uno vigente sin reponer: antes se anulaba y el efectivo esperado subía, dando un faltante
+  falso) queda vigente y «por resolver»; la auditoría ahora dice `corregir`. Corregido el hallazgo alto: CC-R1, CC-R2, CC-R3 y los eventos
+  de reposición lo tratan como no deducible (CC-R3 lo trae con su motivo). Migración `0007` (situación, salida, factura anulada,
+  monto y destino de la salida, disputa). Rutas nuevas con el permiso `caja-chica.comprobantes.resolver`:
+  `POST /caja-chica/comprobantes/:id/documento-anulado/{resolver,reemplazar,disputa,retirar-disputa}`; resolver audita `ajustar`
+  (devolución, cobro o sin recuperación; monto y destino, sin pasar de lo gastado), el reemplazo exige la FEL nueva en la bandeja, del
+  mismo proveedor, monto y clase (otro monto se resuelve con devolución o cobro) y marca la nueva como procesada si ya estaba repuesto;
+  la disputa lleva motivo, prueba de pago y fecha límite de dos meses. Un fondo con documentos por resolver o en disputa no se cierra
+  sin el permiso nuevo `caja-chica.fondos.cerrar-con-documentos-por-resolver` (la excepción queda en el motivo de la auditoría); la
+  ficha trae `documentosPorResolver` y un aviso. El tope por comprobante mayor que el fondo se acepta con el aviso «el tope es mayor
+  que el fondo y no tendrá efecto». Evento nuevo `caja-chica.documento_anulado_resuelto` (nadie lo escucha todavía). Corregida la
+  prueba en rojo de `causa` en el libro y el fallo de CC-R4 (la prueba sembraba el vale con la fecha de la base en UTC, no la de
+  Guatemala). Sin hacer, por decisión o por ser de otra parte: la marca de disputa en el documento del Libro de compras, la prueba de
+  pago como PDF adjunto, las partidas de Contabilidad, el aviso en el arqueo y todo el cliente.
+- **2026-11-24 (CC-11, cliente: factura anulada por el emisor, disputa y tope):** la ficha del fondo muestra en cada comprobante con
+  documento anulado su estado (por resolver, en disputa con la fecha límite y si venció, o resuelto) y, con el permiso
+  `caja-chica.comprobantes.resolver`, «Resolver» (una ventana con reemplazo por una FEL nueva de la bandeja del mismo proveedor y
+  monto, devolución, cobro o no se recupera, con resumen de que el efectivo no cambia), «No reconozco la anulación» (motivo y prueba
+  de pago) y «Retirar la disputa»; funciona también en un fondo cerrado. Vista nueva «Facturas anuladas por resolver» y un enlace
+  desde el aviso. La ventana de cierre avisa de los pendientes y, sin el permiso de excepción, bloquea el botón. El arqueo avisa de
+  ellos (servidor). Al escribir un tope mayor que el monto del fondo (alta y edición) se avisa antes de guardar. El faltante y el
+  sobrante dejan de verse como «Faltante · —»: llevan el arqueo y el destino. Sin hacer: el motivo de la diferencia del arqueo en la
+  hoja (el comprobante no lo trae), la salida del gasto sin factura de un vale liquidado y el botón «Anular vale» de ese caso.
+
+- **2026-11-24** (Caja chica, QA CC-11): el reemplazo del documento anulado por una FEL de otro monto sigue sin permitirse, pero el mensaje ya no manda a una devolución o cobro (camino que dejaba la FEL suelta en la bandeja y el comprobante sin respaldo fiscal). Pendiente de decisión del usuario (pregunta 2 del dictamen): aceptar un monto menor y registrar la diferencia como devolución o cobro en la misma operación, sin cambiar la reposición.
+- **2026-11-23**:
+  - VC-0c1 (Libro de compras para Ventas): pregunta `libro-de-compras.cifras_para_la_declaracion` (`core/contratos`) y
+    `foto.ventas` en `DeclararPeriodo` (la declaración y la rectificación; la diferencia y el aviso «cambió después de
+    declarar» comparan también las cifras de ventas; sin módulo de ventas activo la foto sale como antes). Migración
+    `0040_factura_especial_de_venta`: motivo de bloqueo nuevo y bloqueo de las `FESP` pendientes de la bandeja. Toda `FESP`
+    recibida es una venta: entra bloqueada en la carga, no se confirma (`dte_es_una_venta`) y vuelve bloqueada al
+    restaurarla o soltarla de su documento. La `FESP` ya registrada como compra no se toca: el cuadre de compras la lista
+    aparte («factura especial de venta registrada como compra», por revisar) y las `FESP` bloqueadas no salen como
+    faltantes de la SAT. Falta: VC-0c2 (remanentes) y VC-0c-c (pantallas).
+
+- **2026-11-23 — VC-0c1, correcciones de revisión.** (1) La conciliación ya no pone en «anteriores a la fecha de inicio»
+  las facturas especiales bloqueadas como venta (`factura_especial_de_venta`), y la bandeja no las marca como anteriores
+  ni «en plazo de crédito»: una venta no es una compra con crédito fiscal posible. (2) `diferenciaDeFotos` compara las
+  cifras de ventas de un módulo solo si las dos fotos traen respuesta de ese módulo; sin respuesta no hay punto de
+  comparación (antes se tomaba como cero y desactivar Libro de ventas inventaba «cambió después de declarar»).
+  Pendiente: informar aparte en la pantalla que un módulo de ventas no tiene punto de comparación.
+- **2026-11-23 — VC-0c1, segunda corrección de revisión.** La exclusión de la factura especial (FESP) en la conciliación
+  y en las marcas de la bandeja se decide por `tipoDte === 'FESP'` y no por el motivo de bloqueo: descartar limpia el
+  motivo y un bloqueo previo `registrado_en_otra_empresa` tampoco lo tenía, y así una venta salía como compra con crédito
+  posible. Una FESP descartada sigue en el grupo `descartado` para poder restaurarla. Con pruebas de ambos casos.
+- **2026-11-23 — VC-0c2 y VC-0c-c (remanente de retenciones y pantallas).** Sin migración: todo vive en el `jsonb` de la
+  foto. `foto.remanentes` (`formulario`, `retencionesDelPeriodo`, `remanenteAnterior`, `impuestoDelMes`, `impuestoAPagar`,
+  `remanenteAlSiguiente`) lo calcula Libro de compras con `calcularRemanentesDeRetenciones` (dominio puro, centavos): SAT-2237,
+  máx(0, retenciones + anterior − (débito − crédito fiscal)); SAT-2046, lo mismo con las constancias y el 5 % de los ingresos.
+  Las cifras de ventas que lee son las de la respuesta `ventas`: `debito`, `retenciones_de_iva` e `ingresos` (contrato para
+  Libro de ventas, LV-5). El anterior sale de la foto del mes previo (del mismo formulario); sin ella, del campo
+  `remanenteDeRetencionesAnterior` de `POST …/declarar` (primer mes); sin él, del que ya traía la última declaración del
+  mismo período (rectificar no lo pierde) o 0. La diferencia de la rectificación y el «cambió después de declarar» comparan
+  el remanente solo si las dos fotos lo traen. `GET …/libro/sat-2237` trae `ventas` y `remanentes` (también para el
+  SAT-2046). Cliente: `SeccionDeVentas` en «Datos para el SAT-2237» y en la página del SAT-2046 (con selector de período) y
+  el campo del remanente anterior en la ventana de declarar. La casilla exacta del SAT-2237 sigue por confirmar con una
+  captura (VC-P29): no bloquea. Pendiente: sumar la sección de ventas al Excel del SAT-2237; el remanente del crédito
+  fiscal anterior no se rastrea (lo llena la SAT), así que el impuesto del mes lo ignora; las pruebas de API nuevas
+  (`libro-de-compras-periodos-remanentes`) no pudieron correrse en el entorno del agente (la base rechazaba la conexión:
+  ECONNRESET): correr con la base de desarrollo levantada.
+- **2026-11-23 — Correcciones de la revisión de VC-0c2 y VC-0c.** (1) El remanente del crédito fiscal sí se rastrea ahora:
+  `foto.remanentes` suma `creditoAnterior` y `creditoAlSiguiente`; el impuesto del SAT-2237 es máx(0, débito − crédito −
+  remanente de crédito anterior) y lo que sobra pasa al mes siguiente (antes se descartaba). El valor inicial del primer mes
+  se escribe en `remanenteDeCreditoAnterior` de `POST …/declarar`. Las fotos viejas sin esos campos cuentan como 0.
+  (2) El impuesto del SAT-2046 no baja de cero (ingresos netos negativos ya no crean saldo a favor). (3) «Cambió después de
+  declarar» recalcula con el remanente vigente del mes previo, no con el de su propia foto: al rectificar un mes, el
+  siguiente ya declarado muestra `remanentes.remanenteAnterior` cambiado. Solo avisa un mes de distancia: el mes de después
+  se avisa cuando se rectifica el intermedio. (4) Sin respuesta de ventas la foto guarda `saldosIniciales` (formulario,
+  retenciones y crédito escritos), y una rectificación con ventas los recupera. (5) Página del SAT-2046: el selector de
+  período siempre se ve, con aviso si el mes no es del SAT-2046 o sin ventas. (6) El pequeño contribuyente electrónico
+  (derogado, SAT-2241) no lleva cálculo de remanentes, ni en pantalla ni en la foto (`llevaCalculoDeRemanente`). Las
+  pruebas de API corrieron con una base propia (la 5433 compartida rechazaba conexiones).
+- **2026-11-23 — Segunda corrección de la revisión de VC-0c2 y VC-0c.** (1) Un mes declarado sin ventas ya no pierde sus
+  saldos: el mes siguiente toma los `saldosIniciales` del previo (mismo formulario) tal cual, sin sumarles el crédito del
+  mes, porque sin ventas no hay débito conocido; también en el detalle (`remanentesVigentes`). Queda por confirmar con
+  `contador-guatemala` si el crédito de un mes sin ventas debe pasar al siguiente; no bloquea. (2) Al declarar, cada saldo
+  que el usuario deja vacío conserva el de la declaración anterior del mismo período (antes el vacío pasaba a 0). (3) La
+  tabla «cambió después de declarar» nombra las cifras `remanentes.*` en español y, con el SAT-2046, habla de constancias.
+- **2026-11-24 — Tercera corrección de la revisión de VC-0c2 y VC-0c.** Respuesta del usuario a la consulta del contador: un
+  mes sin débito conocido deja su saldo al siguiente «sin determinar» y el saldo se escribe en el mes siguiente con los
+  campos de «remanente del mes anterior» (opción A); mientras falte, ese mes muestra sus cifras por confirmar. Ya estaba
+  programado. Falta cerrar un camino: el cero del primer mes en Arrancar (sin declaraciones anteriores) se guardaba como
+  dato y una rectificación posterior, ya con un mes previo declarado, lo reutilizaba sin aviso. Ahora ese cero se marca
+  como supuesto (`supuestos` en `remanentes`; en `saldosIniciales` se guarda `null`), se usa solo al calcular y la
+  rectificación lo vuelve a evaluar: con un mes previo queda sin dato con el aviso. La marca no entra en la tabla de
+  cambios. Sin migración.
+- **2026-11-24 — Parte de cliente de la tercera corrección de VC-0c2 y VC-0c.** Las pantallas de datos del SAT-2237 y del
+  SAT-2046 reciben `avisoDeSaldos` y, cuando falta el saldo del mes anterior (el remanente no se calcula), muestran el
+  aviso y «Por confirmar» en el impuesto por pagar y en lo que pasa al mes siguiente, con la indicación de escribir el saldo
+  del formulario presentado en «Remanente del mes anterior» al declarar. Opción A del contador (captura en el mes
+  siguiente), sin campos nuevos. Pendiente del servidor: exponer el saldo vigente en el detalle del período para
+  mostrarlo en la ventana de rectificar.
+- **2026-11-24 — Libro de compras: un cierre nacido de un cero supuesto no pasa al mes siguiente.** Si el mes previo se
+  calculó con un saldo supuesto en cero y ya hay declaraciones anteriores a él, el mes siguiente queda sin dato con un
+  aviso que pide rectificar el previo o escribir el saldo (`remanentes-del-periodo.ts`); con prueba de tres meses.
+- **2026-11-24 — AF-9b (Activos fijos, servidor): venta de bienes de control.** Según las respuestas del usuario y el dictamen
+  de `contador-guatemala`, un bien de control se vende con su resultado: valor en libros cero, `resultado_contable = precio` (a
+  otros ingresos) y `costo_fiscal` por el criterio de «lleva contabilidad completa» (casilla de los datos fiscales, no el
+  régimen): cero si la lleva; el costo documentado de sus costos de referencia si no; cero sin documento; o el que escriba el
+  contador con el permiso nuevo `activos-fijos.bajas.costo-fiscal-manual`, con motivo y rastro `corregir` en la auditoría.
+  Migración `0011_af9b_costo_fiscal_de_venta` (columnas `origen_del_costo_fiscal` y `motivo_del_costo_fiscal`, tres checks y
+  relleno `en_libros`). Avisos propios de IVA (general y pequeño contribuyente) e ISR (utilidades, simplificado, pequeño). Se
+  ajustan §3.2, §3.4, §5.12 y §6.8 del diseño. Pendiente AF-9c (ventana).
+- **2026-11-24 — AF-9b (Activos fijos, cliente): ventana de baja y venta.** Botón «Dar de baja o vender» en la ficha, con la causa,
+  los datos de la venta (IVA 0.00 para el pequeño contribuyente), el costo fiscal del contador solo con su permiso, confirmación con
+  resumen y ventana de resultado con el origen del costo fiscal y los avisos de IVA e ISR. Quedan para AF-9c el acta y la denuncia
+  (subir, abrir, imprimir) y anular la baja desde la pantalla.
+- **2026-11-24 — AF-9b (Activos fijos, servidor): correcciones de la revisión.** Un principal de control con componentes con
+  libros se vende: el precio y el IVA se reparten entre los componentes y el principal se va como «otra» causa, sin costo fiscal
+  propio (`vendeControl` exige que el principal reciba la venta). Con régimen de IVA de pequeño contribuyente a la fecha, el
+  servidor rechaza `iva > 0` con `BajaInvalida` en el campo `venta.iva`; la ayuda de la ventana lo explica.
+
+- **2026-11-25 — AF-9c (Activos fijos, cliente): actas de baja y venta.** Pantalla `ActaDeBaja` (`/activos-fijos/bajas/:bajaId/acta`)
+  con la hoja imprimible (bien, causa, cifras al día de la baja, venta con factura, costo fiscal y su origen, firmas), botón
+  Imprimir, «Anular baja» (`bajas.anular`, con motivo y lo que pasará), los avisos del servidor y los documentos: acta firmada con su
+  tipo (administrativa o notarial, a elegir antes de subir) y denuncia (se ofrece en robo y extravío o si ya hay número), PDF o foto
+  sin HEIC, abiertos en otra pestaña; una baja anulada no admite subidas. La ficha del activo dado de baja muestra el panel de la
+  baja con el enlace al acta, y la ventana de resultado enlaza al acta y recuerda registrar el cobro en Bancos. Con esto AF-9c queda
+  completo; la baja parcial y la cantidad en bajas siguen en AFI-6c.
+  Corrección de revisión: el DTO de la baja trae `acto` (causa del acto, totales de costo, depreciación, valor en libros y costo
+  fiscal, y precio, IVA y resultados de todas las bajas del mismo número de acta y estado); el acta, el panel y la ventana de
+  resultado lo imprimen en vez de la parte de una sola fila (venta con componentes) y la baja «otra» de un componente de una venta
+  se rotula como venta. Una subida rechazada con detalles en arreglo (PDF con formularios) ahora dice el motivo en la tarjeta.
+  Un principal de control con componente con libros no llega a registrarse (el servidor lo rechaza), así que ese caso no ocurre.

@@ -43,6 +43,13 @@ export const moduloActivosFijos: DefinicionModuloCliente = {
       meta: { permiso: 'activos-fijos.activos.ver', titulo: VENTANAS_ACTIVOS_FIJOS.boleta.titulo },
     },
     {
+      path: '/activos-fijos/bajas/:bajaId/acta',
+      name: 'activos-fijos.acta-de-baja',
+      component: () => import('./paginas/ActaDeBaja.vue'),
+      props: true,
+      meta: { permiso: 'activos-fijos.activos.ver', titulo: VENTANAS_ACTIVOS_FIJOS.actaDeBaja.titulo },
+    },
+    {
       path: '/activos-fijos/por-capitalizar',
       name: 'activos-fijos.por-capitalizar',
       component: () => import('./paginas/PorCapitalizar.vue'),

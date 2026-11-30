@@ -166,6 +166,23 @@ describe('DarDeBaja: otros tipos de bien y componentes', () => {
     expect(e.estadoDe(otro).estado).toBe('en_uso');
   });
 
+  it('la baja de un componente lista a su principal y a su hermano, pero no avisa que tenga componentes', async () => {
+    const principal = await e.activoEnUso();
+    const clase = await e.claseDe('maquinaria_y_vehiculos', '20.00');
+    const motor = await e.activoConCosto(clase, '10000.00', { activoPadreId: principal.id.valor });
+    const llanta = await e.activoConCosto(clase, '5000.00', { activoPadreId: principal.id.valor });
+    await e.poner(motor);
+    await e.poner(llanta);
+    await e.darDeBaja(solicitudDeBaja(principal));
+
+    const bajaDelMotor = await e.bajas.deActivo(motor.id.valor);
+    const bajaDelPrincipal = await e.bajas.deActivo(principal.id.valor);
+
+    expect(bajaDelMotor?.componentes).toHaveLength(2);
+    expect(bajaDelMotor?.avisos.map((aviso) => aviso.codigo)).not.toContain('con_componentes');
+    expect(bajaDelPrincipal?.avisos.map((aviso) => aviso.codigo)).toContain('con_componentes');
+  });
+
   it('un componente se puede dar de baja solo', async () => {
     const principal = await e.activoEnUso();
     const clase = await e.claseDe('maquinaria_y_vehiculos', '20.00');
