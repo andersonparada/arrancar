@@ -31,30 +31,37 @@ function crearEstado() {
     fallo: ref(false),
     /** Las cajas no se pudieron traer: no es lo mismo que no tener caja. */
     falloDeCajas: ref(false),
+    /** Número de la última carga pedida: lo que llega de una anterior se descarta. */
+    carga: { numero: 0 },
   };
 }
 type Estado = ReturnType<typeof crearEstado>;
 
 /** Lo del turno abierto que la persona puede ver; cada lectura pide su permiso. */
 async function cargarLoDelTurno(estado: Estado, turnoId: string, puede: Puede): Promise<void> {
+  const numero = estado.carga.numero;
   const [resumen, movimientos, arqueos] = await Promise.all([
     puede(`${P}.turnos.ver`) ? apiCaja.resumen(turnoId) : null,
     puede(`${P}.movimientos.ver`) ? apiCaja.movimientos({ turnoId }) : [],
     puede(`${P}.arqueos.ver`) ? apiCaja.arqueos(turnoId) : [],
   ]);
+  if (numero !== estado.carga.numero) return;
   [estado.resumen.value, estado.movimientos.value, estado.arqueos.value] = [resumen, movimientos, arqueos];
 }
 
 /** El turno abierto de la caja elegida; si no hay, el último cerrado para quien puede reabrirlo. */
-async function cargarTurno(estado: Estado, puede: Puede): Promise<void> {
+async function cargarTurno(estado: Estado, puede: Puede, numero: number): Promise<void> {
   const cajaId = estado.cajaId.value;
   estado.turno.value = estado.turnoParaReabrir.value = estado.resumen.value = null;
   estado.movimientos.value = estado.arqueos.value = [];
   if (!cajaId) return;
-  estado.turno.value = (await apiCaja.turnos({ cajaId, estado: 'abierto' }))[0] ?? null;
-  if (estado.turno.value) return cargarLoDelTurno(estado, estado.turno.value.id, puede);
+  const abierto = (await apiCaja.turnos({ cajaId, estado: 'abierto' }))[0] ?? null;
+  if (numero !== estado.carga.numero) return;
+  estado.turno.value = abierto;
+  if (abierto) return cargarLoDelTurno(estado, abierto.id, puede);
   if (!puede(`${P}.turnos.reabrir`)) return;
-  estado.turnoParaReabrir.value = ultimoTurnoCerrado(await apiCaja.turnos({ cajaId, estado: 'cerrado' }));
+  const cerrados = await apiCaja.turnos({ cajaId, estado: 'cerrado' });
+  if (numero === estado.carga.numero) estado.turnoParaReabrir.value = ultimoTurnoCerrado(cerrados);
 }
 
 /** Los catálogos que piden las ventanas: se traen al abrir la primera y se conservan. */
@@ -81,20 +88,22 @@ type Avisos = ReturnType<typeof usarAvisos>;
 /** Vuelve a pedir todo lo del turno y lo que está en tránsito; si falla avisa con el mensaje del servidor. */
 function crearRecarga(estado: Estado, avisos: Avisos, puede: Puede) {
   return async function recargar(): Promise<void> {
+    const numero = ++estado.carga.numero;
     estado.cargando.value = true;
     estado.fallo.value = false;
     try {
       const verTransito = puede(`${P}.movimientos.ver`);
       const [, enTransito] = await Promise.all([
-        cargarTurno(estado, puede),
+        cargarTurno(estado, puede, numero),
         verTransito ? apiCaja.movimientos({ confirmacion: 'en_transito' }) : [],
       ]);
-      estado.enTransito.value = enTransito;
+      if (numero === estado.carga.numero) estado.enTransito.value = enTransito;
     } catch (error) {
+      if (numero !== estado.carga.numero) return;
       estado.fallo.value = true;
       avisos.error(error instanceof Error ? error.message : 'No se pudo cargar la caja. Intente de nuevo.');
     } finally {
-      estado.cargando.value = false;
+      if (numero === estado.carga.numero) estado.cargando.value = false;
     }
   };
 }
