@@ -37,6 +37,17 @@ export class CargoRepetido extends DatoDeAplicacionInvalido {
   }
 }
 
+export class CargoYaAplicadoPorEsteAbono extends DatoDeAplicacionInvalido {
+  readonly codigo = 'cargo_ya_aplicado_por_este_abono';
+
+  constructor(indice: number) {
+    super(
+      'Este abono ya tiene una aplicación vigente a ese documento: quítela y vuelva a aplicar con el monto total.',
+      `aplicaciones.${indice}.cargoId`,
+    );
+  }
+}
+
 export class MontoDeAplicacionInvalido extends DatoDeAplicacionInvalido {
   readonly codigo = 'monto_de_aplicacion_invalido';
 

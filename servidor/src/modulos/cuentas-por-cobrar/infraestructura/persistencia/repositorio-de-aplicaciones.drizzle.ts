@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import {
   contextoEnCurso,
@@ -34,6 +34,14 @@ export class RepositorioDeAplicacionesDrizzle implements RepositorioDeAplicacion
     await transaccionEnCurso()
       .insert(aplicacionesDeAbonos)
       .values(nuevas.map(({ montoCentavos, ...resto }) => ({ ...resto, empresaId, monto: deCentavos(montoCentavos) })));
+  }
+
+  async cargosConAplicacionVigente(abonoId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ cargoId: aplicacionesDeAbonos.cargoId })
+      .from(aplicacionesDeAbonos)
+      .where(and(eq(aplicacionesDeAbonos.abonoId, abonoId), eq(aplicacionesDeAbonos.vigente, true)));
+    return filas.map(({ cargoId }) => cargoId);
   }
 
   async buscar(id: string, bloquear: boolean): Promise<AplicacionDeAbono | null> {

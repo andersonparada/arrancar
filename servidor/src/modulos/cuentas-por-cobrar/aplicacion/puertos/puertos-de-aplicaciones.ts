@@ -25,6 +25,8 @@ export interface AplicacionConDocumentos {
 
 export interface RepositorioDeAplicaciones {
   agregar(nuevas: readonly NuevaAplicacionDeAbono[]): Promise<void>;
+  /** Los cargos a los que el abono ya tiene una aplicación vigente (la base no admite dos por par). */
+  cargosConAplicacionVigente(abonoId: string): Promise<string[]>;
   /** Con `bloquear` deja la fila para este caso de uso. */
   buscar(id: string, bloquear: boolean): Promise<AplicacionDeAbono | null>;
   /** Pasa la aplicación a no vigente: el cargo vuelve a deber y el abono recupera su saldo libre. */

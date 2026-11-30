@@ -109,6 +109,19 @@ describe('AplicarAbono: la aplicación a mano', () => {
     expect(libro.ordenes).toHaveLength(2);
   });
 
+  it('avisa con su campo si el abono ya tiene una aplicación vigente a ese cargo', async () => {
+    const abono = nota({ totalCentavos: 10000 });
+    const cargo = factura(30000);
+    await aplicar().ejecutar(operador, { abonoId: abono.id, aplicaciones: [{ cargoId: cargo.id, monto: '40.00' }] });
+    await expect(
+      aplicar().ejecutar(operador, { abonoId: abono.id, aplicaciones: [{ cargoId: cargo.id, monto: '20.00' }] }),
+    ).rejects.toMatchObject({
+      codigo: 'cargo_ya_aplicado_por_este_abono',
+      detalles: { campo: 'aplicaciones.0.cargoId' },
+    });
+    expect(aplicaciones.vigentes()).toHaveLength(1);
+  });
+
   it('rechaza pasarse del saldo libre y no guarda nada', async () => {
     const abono = nota({ totalCentavos: 3000 });
     const cargo = factura();

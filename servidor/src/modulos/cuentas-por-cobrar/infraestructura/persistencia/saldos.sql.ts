@@ -30,7 +30,7 @@ function vigenteAlCorte(origen: OrigenDeVigencia, corte: string | null): SQL {
   const { alias, fecha } = origen;
   if (corte === null) return sql.raw(`${alias}.vigente`);
   const ultima = diaTexto(`${alias}.actualizado_en`);
-  const baja = sql.raw(origen.baja === undefined ? ultima : `coalesce(${origen.baja}, ${ultima})`);
+  const baja = sql.raw(origen.baja === undefined ? ultima : `least(${origen.baja}, ${ultima})`);
   return sql`${sql.raw(`${fecha} <= `)}${corte}::date and (${sql.raw(`${alias}.vigente or `)}${baja} > ${corte}::date)`;
 }
 

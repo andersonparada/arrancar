@@ -9,7 +9,7 @@ import {
   type AbonoConSaldoParaAplicar,
   type CargoConSaldoParaAplicar,
 } from '../../../dominio/aplicacion-de-abono.js';
-import { CargoNoDisponible } from '../../../dominio/errores-de-aplicaciones.js';
+import { CargoNoDisponible, CargoYaAplicadoPorEsteAbono } from '../../../dominio/errores-de-aplicaciones.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
 import { dtoDelDocumento, documentoBloqueado } from '../documentos/dependencias-de-documentos.js';
 import type { DocumentoPorCobrarDto } from '../../dto/documento-por-cobrar.dto.js';
@@ -41,7 +41,7 @@ export class AplicarAbono {
 
   /**
    * @throws RecursoNoEncontrado si el abono no existe.
-   * @throws NoEsAbonoConSaldo, CargoNoDisponible, CargoRepetido, MontoDeAplicacionInvalido, AplicacionMayorQueElSaldo,
+   * @throws NoEsAbonoConSaldo, CargoNoDisponible, CargoYaAplicadoPorEsteAbono, CargoRepetido, MontoDeAplicacionInvalido, AplicacionMayorQueElSaldo,
    * AplicacionMayorQueElSaldoLibre, FechaDeAplicacionInvalida
    */
   ejecutar(operador: Operador, pedido: PeticionDeAplicacion): Promise<DocumentoPorCobrarDto> {
@@ -52,6 +52,7 @@ export class AplicarAbono {
       const abono = await this.cargarAbono(pedido.abonoId);
       const cargos = await this.cargarCargos(abono, lineas);
       exigirMontosQueCaben(abono, cargos, lineas);
+      await this.exigirSinAplicacionPrevia(abono, lineas);
       await this.guardar(operador, { abono, cargos, lineas, fechaPedida: pedido.fecha });
       return dtoDelDocumento(this.dependencias, operador, abono.documento.id);
     });
@@ -76,6 +77,16 @@ export class AplicarAbono {
     for (const { documento } of cargos.values()) {
       if (documento.documentoId) await libro.marcar(operador, documento.documentoId, true);
     }
+  }
+
+  /** La base no admite dos aplicaciones vigentes del mismo abono al mismo cargo: se avisa antes de insertar. */
+  private async exigirSinAplicacionPrevia(
+    abono: AbonoConSaldoParaAplicar,
+    lineas: readonly AplicacionACargo[],
+  ): Promise<void> {
+    const previos = new Set(await this.dependencias.aplicaciones.cargosConAplicacionVigente(abono.documento.id));
+    const indice = lineas.findIndex(({ cargoId }) => previos.has(cargoId));
+    if (indice >= 0) throw new CargoYaAplicadoPorEsteAbono(indice);
   }
 
   private async cargarAbono(abonoId: string): Promise<AbonoConSaldoParaAplicar> {

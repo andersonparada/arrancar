@@ -6368,3 +6368,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `coalesce(fecha_de_rechazo, fecha_de_anulacion, día de actualizado_en)` y la retención aplicada por
   `coalesce(fecha_de_anulacion, día de actualizado_en)` (en el rechazo la retención se queda, V-7), no por el día en que
   se registró la acción; pruebas de corte en `saldos-al-corte.prueba.ts`.
+- **2026-11-30 — CXC-2, ronda 2 (Ventas y cobros, servidor).** Sin migraciones. `AplicarAbono` avisa con
+  `CargoYaAplicadoPorEsteAbono` (campo `aplicaciones.N.cargoId`) si el abono ya tiene una aplicación vigente al mismo
+  cargo, en vez de dejar que la base responda 23505; para quitar y reaplicar con el total, se quita la anterior. En
+  `saldos.sql.ts` la baja de una aplicación de cobro o retención usa `least(fecha del cobro, día de actualizado_en)`: una
+  aplicación quitada antes de que el cobro se anule o se rechace da de baja el día en que se quitó (ya no cuenta dos
+  veces al reaplicar). Pruebas en `aplicaciones.prueba.ts` y `saldos-al-corte-quitada.prueba.ts`.

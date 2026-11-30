@@ -26,6 +26,12 @@ export class AplicacionesEnMemoria implements RepositorioDeAplicaciones {
     for (const nueva of nuevas) this.lista.push({ ...nueva, id: crypto.randomUUID(), vigente: true });
   }
 
+  async cargosConAplicacionVigente(abonoId: string): Promise<string[]> {
+    return this.vigentes()
+      .filter((aplicacion) => aplicacion.abonoId === abonoId)
+      .map(({ cargoId }) => cargoId);
+  }
+
   async buscar(id: string): Promise<AplicacionDeAbono | null> {
     return this.lista.find((aplicacion) => aplicacion.id === id) ?? null;
   }
