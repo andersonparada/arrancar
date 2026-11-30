@@ -93,7 +93,8 @@ beforeEach(async () => {
     auditoria: new AuditoriaEnMemoria(),
     reloj: new RelojFijo('2026-11-20'),
     correlativos: new CorrelativosEnMemoria(true),
-    fotos: { exigir: async () => {} },
+    documentos: {} as never,
+    comprobantes: { exigirNuevo: async () => {} },
     permisosDeUsuario: {
       enCuenta: async () => ({ roles: [{ rolId: 'r', nombre: 'R', accesoTotal: false, permisos }], directos: [] }),
     },

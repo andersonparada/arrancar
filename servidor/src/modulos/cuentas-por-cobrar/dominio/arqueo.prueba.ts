@@ -26,6 +26,15 @@ const registrar = (cambios: Partial<DatosParaRegistrarArqueo> = {}) =>
     ...cambios,
   });
 
+describe('Arqueo ciego: no revela si cuadra', () => {
+  it('guarda el arqueo con diferencia aunque no traiga motivo; el que no es ciego sí lo exige', () => {
+    const faltante = { conteo: [{ denominacionCentavos: 10000, cantidad: 1 }] };
+
+    expect(registrar({ ...faltante, eraCiego: true }).diferenciaEnCentavos).toBe(-10000);
+    expect(() => registrar({ ...faltante, eraCiego: false })).toThrow(MotivoDeDiferenciaObligatorio);
+  });
+});
+
 describe('Arqueo: lo contado lo recalcula el servidor', () => {
   it('suma denominación por cantidad y no guarda las líneas en cero, de mayor a menor', () => {
     const arqueo = registrar({

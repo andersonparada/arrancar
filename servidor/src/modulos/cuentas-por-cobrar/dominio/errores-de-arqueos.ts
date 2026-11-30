@@ -27,7 +27,7 @@ export class OtrosMediosInvalidos extends DatoInvalido {
   }
 }
 
-/** Con una diferencia fuera de la tolerancia el arqueo dice por qué. No revela el monto: el arqueo puede ser ciego. */
+/** Con una diferencia fuera de la tolerancia el arqueo dice por qué. Solo se pide en un arqueo que no es ciego: en el ciego avisar de la diferencia la revelaría. */
 export class MotivoDeDiferenciaObligatorio extends DatoInvalido {
   readonly codigo = 'motivo_de_diferencia_obligatorio';
 

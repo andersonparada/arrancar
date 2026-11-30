@@ -65,3 +65,13 @@ export interface FuncionesDeEmpresa {
   /** Con Inventarios activo en la cuenta y el control de existencias encendido en la empresa (§24.2). */
   controlaExistencias(cuentaId: string): Promise<boolean>;
 }
+
+/** Los comprobantes (PDF o foto) que respaldan los movimientos: cada uno se usa en un solo movimiento (R-17). */
+export interface ComprobantesDeMovimientos {
+  /**
+   * Reclama el comprobante para el movimiento que se está registrando: debe ser de la empresa, haberse subido para
+   * movimientos de caja y no respaldar ya otro. Si es nulo no hay nada que revisar.
+   * @throws ComprobanteNoValido
+   */
+  exigirNuevo(archivoId: string | null): Promise<void>;
+}

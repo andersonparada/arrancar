@@ -2,13 +2,14 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import type { VerificadorDeFotos } from '../../../../core/compartido/aplicacion/verificador-de-fotos.js';
+import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { AutorizacionesDeCaja } from '../../puertos/puertos-de-autorizaciones.js';
 import type { ControlesDeCaja } from '../../puertos/puertos-de-arqueos.js';
 import type { ConsultasDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type {
   CatalogoDeCaja,
+  ComprobantesDeMovimientos,
   ComprasDeInventarioDesdeCaja,
   ConsultasDeMovimientos,
   FuncionesDeEmpresa,
@@ -29,7 +30,8 @@ export interface DependenciasDeMovimientos {
   auditoria: Auditoria;
   reloj: Reloj;
   correlativos: Correlativos;
-  fotos: VerificadorDeFotos;
+  documentos: DocumentosProtegidos;
+  comprobantes: ComprobantesDeMovimientos;
   permisosDeUsuario: PermisosDeUsuario;
   turnos: RepositorioDeTurnos;
   movimientos: RepositorioDeMovimientos;

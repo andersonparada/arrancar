@@ -89,3 +89,14 @@ export class RequiereInventarios extends ReglaDeNegocioInfringida {
     super('Esta empresa no controla existencias: no se registran compras de inventario desde la caja.');
   }
 }
+
+/** El comprobante elegido no existe, no se subió para un movimiento de caja o ya respalda otro movimiento. */
+export class ComprobanteNoValido extends DatoInvalido {
+  readonly codigo = 'comprobante_no_valido';
+
+  constructor() {
+    super('El comprobante elegido no existe o ya se usó en otro movimiento. Súbalo de nuevo.', {
+      campo: 'fotoArchivoId',
+    });
+  }
+}

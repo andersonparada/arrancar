@@ -75,7 +75,7 @@ export class Arqueo extends Entidad<ArqueoId> {
 
   /**
    * @throws ConteoInvalido, ChequesInvalidos u OtrosMediosInvalidos si lo contado no cumple su forma.
-   * @throws MotivoDeDiferenciaObligatorio si el efectivo se aparta más que la tolerancia o los cheques no cuadran.
+   * @throws MotivoDeDiferenciaObligatorio (solo si el arqueo no es ciego) si el efectivo se aparta más que la tolerancia o los cheques no cuadran.
    */
   static registrar(datos: DatosParaRegistrarArqueo): Arqueo {
     const conteo = normalizarElConteo(datos.conteo);
@@ -99,7 +99,7 @@ export class Arqueo extends Entidad<ArqueoId> {
       eraCiego: datos.eraCiego,
       estado: 'vigente',
     });
-    if (arqueo.fueraDeTolerancia(datos.toleranciaEnCentavos) && !motivo) throw new MotivoDeDiferenciaObligatorio();
+    arqueo.exigirMotivoSiHaceFalta(datos);
     return arqueo;
   }
 
@@ -115,6 +115,13 @@ export class Arqueo extends Entidad<ArqueoId> {
   /** Contado menos esperado en cheques, en centavos. */
   get diferenciaDeChequesEnCentavos(): number {
     return this.propiedades.chequesContadosEnCentavos - this.propiedades.chequesEsperadosEnCentavos;
+  }
+
+  /** Un arqueo ciego nunca responde distinto según cuadre o no: la diferencia la ve quien tiene `arqueos.ver-esperado`. */
+  private exigirMotivoSiHaceFalta(datos: DatosParaRegistrarArqueo): void {
+    const { eraCiego, motivoDeDiferencia } = this.propiedades;
+    if (eraCiego || motivoDeDiferencia || !this.fueraDeTolerancia(datos.toleranciaEnCentavos)) return;
+    throw new MotivoDeDiferenciaObligatorio();
   }
 
   private fueraDeTolerancia(toleranciaEnCentavos: number): boolean {

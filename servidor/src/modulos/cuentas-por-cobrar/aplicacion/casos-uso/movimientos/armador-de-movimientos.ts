@@ -67,7 +67,7 @@ export class ArmadorDeMovimientos {
   }
 
   private async preparar(operador: Operador, solicitud: SolicitudDeMovimiento): Promise<Preparado> {
-    const { turnos, reloj, controles, fotos } = this.dependencias;
+    const { turnos, reloj, controles, comprobantes } = this.dependencias;
     const turno = await turnos.bloquear(solicitud.turnoId, 'compartir');
     if (!turno) throw new RecursoNoEncontrado('El turno');
     turno.exigirAbierto();
@@ -75,7 +75,7 @@ export class ArmadorDeMovimientos {
     const monto = centavosDelMonto(solicitud.monto);
     const necesitaAutorizacion = exigeSegundaPersona(solicitud.tipo, monto, tope);
     if (necesitaAutorizacion && !solicitud.autorizacionId) throw new AutorizacionRequerida();
-    await fotos.exigir(solicitud.fotoArchivoId);
+    await comprobantes.exigirNuevo(solicitud.fotoArchivoId);
     return { turno, solicitud, monto, tope, necesitaAutorizacion, fecha: await reloj.hoy(operador) };
   }
 

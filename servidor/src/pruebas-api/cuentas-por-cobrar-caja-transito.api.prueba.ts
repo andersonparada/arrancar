@@ -66,7 +66,7 @@ describe('traslado entre cajas', () => {
     expect(Number(await esperado(turnoDeAna))).toBe(antesA - 20);
     expect(await esperado(turnoDeBeto)).toBe('0.00');
 
-    const aceptado = await e.encargado.post(`${MOVIMIENTOS}/${traslado.cuerpo.id}/confirmar`, {
+    const aceptado = await e.beto.post(`${MOVIMIENTOS}/${traslado.cuerpo.id}/confirmar`, {
       turnoDestinoId: turnoDeBeto,
     });
 
@@ -80,12 +80,29 @@ describe('traslado entre cajas', () => {
 
   it('no se acepta en la misma caja, ni sin turno, ni dos veces', async () => {
     const traslado = await enTransito('traslado', '1.00');
-    const aceptar = (cuerpo: object) => e.encargado.post(`${MOVIMIENTOS}/${traslado.cuerpo.id}/confirmar`, cuerpo);
+    const aceptar = (cuerpo: object) => e.beto.post(`${MOVIMIENTOS}/${traslado.cuerpo.id}/confirmar`, cuerpo);
 
-    expect((await aceptar({ turnoDestinoId: turnoDeAna })).cuerpo.error.codigo).toBe('traslado_a_la_misma_caja');
+    const enLaMisma = await e.ana.post(`${MOVIMIENTOS}/${traslado.cuerpo.id}/confirmar`, {
+      turnoDestinoId: turnoDeAna,
+    });
+    expect(enLaMisma.cuerpo.error.codigo).toBe('traslado_a_la_misma_caja');
     expect((await aceptar({})).estado).toBe(404);
     expect((await aceptar({ turnoDestinoId: turnoDeBeto })).estado).toBe(200);
     expect((await aceptar({ turnoDestinoId: turnoDeBeto })).cuerpo.error.codigo).toBe('movimiento_ya_confirmado');
+  });
+
+  it('solo lo acepta el responsable del turno que recibe, aunque no vea la caja de origen', async () => {
+    const traslado = await enTransito('traslado', '2.00');
+    const aceptar = (cliente: typeof e.beto) =>
+      cliente.post(`${MOVIMIENTOS}/${traslado.cuerpo.id}/confirmar`, { turnoDestinoId: turnoDeBeto });
+
+    expect((await aceptar(e.encargado)).estado).toBe(403);
+    expect((await e.beto.get(`${MOVIMIENTOS}/${traslado.cuerpo.id}`)).estado).toBe(404);
+    expect((await aceptar(e.beto)).cuerpo).toMatchObject({
+      confirmacion: 'confirmado',
+      confirmadoPor: expect.any(String),
+    });
+    expect(await esperado(turnoDeBeto)).not.toBe('0.00');
   });
 
   it('al rechazarlo el dinero vuelve a la caja de origen como un ingreso ligado', async () => {

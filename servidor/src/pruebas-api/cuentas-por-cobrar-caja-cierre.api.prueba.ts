@@ -196,15 +196,20 @@ describe('arqueo ciego (se oculta en la API, no solo en la pantalla)', () => {
     expect((await e.encargado.get(`${TURNOS}/${turnoId}/resumen`)).cuerpo.efectivoEsperado).toBe('150.00');
   });
 
-  it('el arqueo ciego pide motivo sin decir cuánto es la diferencia', async () => {
+  it('el arqueo ciego responde igual cuadre o no, para no poder probar conteos hasta cuadrar', async () => {
     const { cajaId, turnoId } = await turnoConIngreso('Caja ciega sin motivo');
     const beto = (await e.beto.get('/api/sesion')).cuerpo.usuario.id as string;
     await e.cuenta.propietario.put(`${CAJAS}/accesos/${beto}`, { cajaIds: [cajaId] });
 
-    const respuesta = await arquear(turnoId, { conteo: billetes(['100.00', 1]) });
+    const sinCuadrar = await arquear(turnoId, { clase: 'parcial', conteo: billetes(['100.00', 1]) });
+    const cuadrando = await arquear(turnoId, { clase: 'parcial' });
 
-    expect(respuesta.cuerpo.error.codigo).toBe('motivo_de_diferencia_obligatorio');
-    expect(JSON.stringify(respuesta.cuerpo)).not.toMatch(/50\.00|-?\d+\.\d\d/);
+    expect(sinCuadrar.estado).toBe(201);
+    expect(cuadrando.estado).toBe(201);
+    expect(Object.keys(sinCuadrar.cuerpo)).toEqual(Object.keys(cuadrando.cuerpo));
+    expect(sinCuadrar.cuerpo).toMatchObject({ diferencia: null, efectivoEsperado: null, motivoDeDiferencia: null });
+    const supervisor = await e.encargado.get(`/api/cuentas-por-cobrar/arqueos/${sinCuadrar.cuerpo.id}`);
+    expect(supervisor.cuerpo).toMatchObject({ diferencia: '-50.00' });
   });
 });
 
