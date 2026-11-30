@@ -1,0 +1,21 @@
+import { deCentavos } from '../../core/compartido/dominio/centavos.js';
+import type { ClaseDeDocumento } from './documento-por-cobrar.js';
+
+/** Aviso (no bloquea: el documento ya existe en la SAT) si el cliente pasa su límite de crédito. */
+export function avisoDeLimite(saldoCentavos: number, limiteCentavos: number | null): string[] {
+  if (limiteCentavos === null || saldoCentavos <= limiteCentavos) return [];
+  return [
+    `El cliente debe Q${deCentavos(saldoCentavos)} y pasa su límite de crédito de Q${deCentavos(limiteCentavos)}.`,
+  ];
+}
+
+/** Alerta de una nota que entró con la cartera apagada (§24.8-A): su efecto queda sin atender hasta encenderla. */
+export function alertaDeNotaConCarteraApagada(clase: ClaseDeDocumento): string {
+  return clase === 'abono'
+    ? 'Hay saldo a favor: encienda la cartera para devolverlo o aplicarlo.'
+    : 'La nota de débito sube lo que el cliente debe: encienda la cartera para cobrarla.';
+}
+
+/** Una nota sobre una factura del sistema anterior que no está cargada como saldo inicial queda sin aplicar. */
+export const AVISO_DE_FACTURA_ANTERIOR_NO_CARGADA =
+  'La factura del sistema anterior que corrige la nota no está cargada como saldo inicial: la nota queda sin aplicar.';
