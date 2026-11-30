@@ -24,6 +24,41 @@ export const VENTANAS_CONTABILIDAD = {
   },
 } as const;
 
+/** Los reportes de contabilidad: título del menú y de la pantalla, y para qué sirven. */
+export const REPORTES_DE_CONTABILIDAD = {
+  diario: {
+    titulo: 'Libro Diario',
+    descripcion:
+      'Las partidas contabilizadas del rango, en orden de fecha, con sus líneas. Las anuladas se ven marcadas y no suman.',
+  },
+  mayor: {
+    titulo: 'Libro Mayor',
+    descripcion: 'Por cuenta: saldo anterior, movimientos con su saldo corrido y saldo final.',
+  },
+  balance: {
+    titulo: 'Balance de comprobación',
+    descripcion: 'Saldos iniciales, movimientos y saldos finales de todas las cuentas a una fecha de corte.',
+  },
+  auxiliar: {
+    titulo: 'Auxiliar por tercero',
+    descripcion: 'El movimiento de una cuenta separado por cliente, proveedor u otro tercero.',
+  },
+  hechos: {
+    titulo: 'Hechos sin partida',
+    descripcion:
+      'Lo que los demás módulos registraron y todavía no llegó a la contabilidad: errores, pendientes y eventos sin procesar.',
+  },
+  origenes: {
+    titulo: 'Partidas por origen',
+    descripcion: 'Qué partida hizo cada documento de los demás módulos, incluidas las reversas.',
+  },
+  cuadraturas: {
+    titulo: 'Cuadraturas',
+    descripcion:
+      'Si los saldos de los módulos (compras, pagos, bancos…) coinciden con el Mayor, calculado ahora mismo.',
+  },
+} as const;
+
 export const NATURALEZAS = { deudora: 'Deudora', acreedora: 'Acreedora' } as const;
 
 export const TIPOS_DE_CUENTA = { balance: 'Balance', resultados: 'Resultados' } as const;

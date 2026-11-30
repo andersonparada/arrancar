@@ -6272,3 +6272,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   auxiliar por tercero, hechos sin partida, partidas por origen y cuadraturas al vuelo (comparten con el cierre el `EnlazadorDeSaldos`).
   El saldo inicial arrastra todo lo anterior al `desde`, también en las cuentas de resultados, hasta que su ejercicio se cierre (entonces quedan en cero); corregido en el diseño y el TSDoc. Los totales del Balance suman por separado la columna deudora y la acreedora de las cuentas de detalle. Quedan para CT-8c y CT-10: exportar (`reportes.exportar`), encabezado
   de la empresa, Diario resumido y pantallas. Decisiones en el diseño, «Lo que se programó en CT-8».
+
+- **2026-11-30 — CT-8c (Contabilidad, cliente): pantallas de los siete reportes.** Un grupo de siete entradas en la sección Reportes del
+  menú (`contabilidad.reportes.ver`): Libro Diario, Libro Mayor, Balance de comprobación, Auxiliar por tercero, Hechos sin partida, Partidas por
+  origen y Cuadraturas. Todas comparten `MarcoDeReporte` (filtros con Enter o «Ver reporte», estados de carga y fallo, encabezado de papel con
+  la empresa y su NIT) y `usarReporte` (valida antes de pedir, descarta respuestas atrasadas, «Ver más» por páginas). Los saldos con signo salen
+  como «1,200.00 D» o «80.00 A». El número de Diario (P-3 b) se muestra en cada partida y, mientras el mes no se cierra, dice «mes sin cerrar».
+  Imprimir sí; **Excel no**: espera el permiso `contabilidad.reportes.exportar` y su ruta del servidor (CT-10).
