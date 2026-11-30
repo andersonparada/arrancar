@@ -43,6 +43,13 @@
       "when": 1796011380753,
       "tag": "0005_cruce_atado_a_cobro_y_cargo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796012572452,
+      "tag": "0006_regularizaciones",
+      "breakpoints": true
     }
   ]
 }

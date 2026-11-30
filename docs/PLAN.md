@@ -5500,3 +5500,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   declarados en `modulo.ts`. Todas las tablas nuevas están en `RESTRICCIONES_DE_PRIVILEGIOS`. **Pendientes:** los montos en
   quetzales de Multimoneda y sus llaves con moneda (hoy `moneda` y `tipo_de_cambio` con el check `solo quetzales`), y las
   llaves de `retenciones_aplicadas` y `retenciones_de_venta` hacia `libro_de_ventas.retenciones_recibidas`, que llegan con LV-3.
+- **2026-11-29 — VYC-E3 (Ventas y cobros, servidor): las tablas de las regularizaciones.** Migración `0006_regularizaciones`
+  (la numeración real sigue a la de E2, no a la de §24.4): `regularizaciones` (caja única, forma formal por llave con la clase,
+  `certificacion_id` y `origen_de_certificacion` no nulos, únicos por certificación y por número, anulación completa con su
+  fecha, alcance por caja) y `regularizacion_ventas` (llave a la regularización y a la venta por la misma caja; único parcial de
+  venta vigente). Sin `dte_de_ventas`: lo absorbe `certificaciones_fel`. La base impide que una regularización tome la
+  certificación de una venta formal (H3); ni la certificación ni su origen se actualizan. Ambas tablas están en
+  `RESTRICCIONES_DE_PRIVILEGIOS` (sin `delete`). **Quedan al dominio** (VCJ-9): que la suma de montos cuadre con el total, que la
+  venta sea de control y del mismo cliente, y que la venta de control con DTE externo reuse su certificación.
