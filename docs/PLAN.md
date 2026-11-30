@@ -6275,3 +6275,43 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-30 — LV-C completo: `documento_con_venta`.** Eliminar en Libro de ventas un documento al que apunta una llave
   (la de `ventas` o la de `certificaciones_fel`, VYC-E1) deja de dar «en uso» genérico: el repositorio traduce la violación
   de llave foránea a `DocumentoConVenta` (`documento_con_venta`, 422). Prueba de API con una tabla de apoyo que hace de llave.
+
+- **2026-11-29 — CT-7 (Contabilidad, servidor): cierre mensual.** Respuestas del usuario P-1 a P-7 anotadas en el diseño (P-3 = b,
+  P-5 = solo aviso). Migraciones `0008_ct7_saldos_de_periodo_y_numero_de_diario` (tabla `saldos_de_periodo` con RLS y
+  `partidas.numero_de_diario` único por ejercicio) y `0009_ct7_numero_de_diario_en_el_disparador` (`partida_inmutable` deja
+  poner y quitar ese número). API: `GET /contabilidad/periodos`, `GET …/:ejercicio/:mes/revision` (reprocesa antes, lista de
+  control de §3.7 con huella: hechos sin partida, borradores, cuadraturas contra los módulos, puente de apertura, apertura por
+  regularizar, reversas de ejercicios cerrados, registros tardíos, pendientes de los módulos y meses abiertos atrasados),
+  `POST …/cerrar` (huella y motivo si hay hallazgos que lo piden; guarda saldos y numera el Diario en orden de fecha),
+  `POST …/reabrir` (solo el último, con motivo) y `POST …/regenerar` (anula las automáticas del mes y reprocesa). Permisos
+  nuevos `contabilidad.periodos.ver`, `.cerrar` y `.reabrir`. Pruebas: dominio (`dominio/cierre/*.prueba.ts`), casos de uso
+  (`aplicacion/casos-uso/cierre/casos-uso-de-cierre.prueba.ts`), disparador (`partidas-disparadores.prueba.ts`) y API
+  (`pruebas-api/contabilidad-cierre-mensual*.api.prueba.ts`). **Pendiente:** cierre anual (§3.8), aviso de atraso de la
+  impresión (CT-10), regla P-1 en servidor y pantallas (CT-7c). Decisiones en el diseño, «CT-7 programado».
+
+- **2026-11-29 — CT-7, correcciones de la revisión.** «Hechos sin partida» cuenta los hechos `pendiente` o `con_error` de cualquier
+  fecha hasta el fin del mes (antes solo los del mes, y perdía los de meses cerrados). Nuevo hallazgo
+  `retenciones_de_apertura_con_saldo` (`pide_motivo`), como `apertura_por_regularizar`.
+
+- **2026-11-29 — CT-8 (Contabilidad, servidor): reportes.** Siete reportes de lectura bajo `/contabilidad/reportes/` con el permiso
+  nuevo `contabilidad.reportes.ver`: Diario (apertura primero, V-1, con el número de Diario de P-3 b), Mayor, Balance de comprobación,
+  auxiliar por tercero, hechos sin partida, partidas por origen y cuadraturas al vuelo (comparten con el cierre el `EnlazadorDeSaldos`).
+  El saldo inicial arrastra todo lo anterior al `desde`, también en las cuentas de resultados, hasta que su ejercicio se cierre (entonces quedan en cero); corregido en el diseño y el TSDoc. Los totales del Balance suman por separado la columna deudora y la acreedora de las cuentas de detalle. Quedan para CT-8c y CT-10: exportar (`reportes.exportar`), encabezado
+  de la empresa, Diario resumido y pantallas. Decisiones en el diseño, «Lo que se programó en CT-8».
+
+- **2026-11-30 — CT-9 (Contabilidad, servidor): estados financieros, Libro de Inventarios y marcos.** Respuesta P-6 = sí: tabla
+  `contabilidad.marcos` (migraciones `0010_ct9_marcos` y `0011_ct9_auditoria_permanente_de_marcos`) con el marco por ejercicio
+  (NIIF Pymes con su edición o base fiscal), `GET /contabilidad/marcos` y `PUT …/:ejercicio` (`inicio.ver` / `inicio.editar`;
+  `marco_con_partidas_en_el_ejercicio`; la fila cambiada se audita `corregir`); variable de instalación
+  `contabilidad.marco_por_omision`. Estados bajo `/contabilidad/reportes/` con `reportes.ver`: `balance-general`,
+  `estado-de-resultados`, `flujo-de-efectivo` (indirecto), `cambios-en-el-patrimonio` y `libro-de-inventarios`, cada uno con el
+  rótulo del marco del ejercicio y los firmantes del inicio; los tres primeros con el comparativo del año anterior. Mientras el
+  cierre anual no exista, el balance suma él el resultado sin cerrar al patrimonio. Pruebas: dominio
+  (`dominio/estados`, `dominio/marcos`), casos de uso (`casos-uso/estados`, `casos-uso/marcos`) y API
+  (`pruebas-api/contabilidad-estados` y `contabilidad-marcos`). **Pendiente:** pantallas (CT-9c), impresión con folios (CT-10),
+  cierre anual, exportar a Excel, notas a los estados y el encabezado con NIT y razón social. Decisiones en el diseño, «CT-9
+  programado».
+  Correcciones de la revisión: la apertura es saldo inicial y no un movimiento (flujo de efectivo y cambios en el patrimonio
+  la cuentan como efectivo y patrimonio iniciales, `saldosAlInicio`); al iniciar la contabilidad se fija la fila del marco del
+  ejercicio con el marco por omisión de ese momento (`FijarMarcoDelEjercicio`). **Pendiente:** las empresas con inicio previo
+  a este cambio siguen sin fila hasta que alguien fije su marco.

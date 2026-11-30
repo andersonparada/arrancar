@@ -14,6 +14,11 @@ export interface AperturasDelInicio {
   cancelar: { ejecutar(operador: Operador, datos: { inicio: InicioContable; motivo: string }): Promise<number> };
 }
 
+/** Fija el marco del ejercicio del inicio al iniciar (casos de uso de `casos-uso/marcos`). */
+export interface MarcoDelInicio {
+  ejecutar(operador: Operador, ejercicio: number): Promise<void>;
+}
+
 /** Lo que usan los casos de uso del inicio de la contabilidad. */
 export interface DependenciasDeInicio {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -22,6 +27,7 @@ export interface DependenciasDeInicio {
   cargaInicial: CargaInicial;
   auditoria: Auditoria;
   aperturas: AperturasDelInicio;
+  marco: MarcoDelInicio;
 }
 
 /** El inicio como lo ve el usuario. */
