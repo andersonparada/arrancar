@@ -5575,3 +5575,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`pruebas-api/contabilidad-cierre-mensual*.api.prueba.ts`). **Pendiente:** cierre anual (§3.8), aviso de atraso de la
   impresión (CT-10), regla P-1 en servidor y pantallas (CT-7c). Decisiones en el diseño, «CT-7 programado».
 
+- **2026-11-29 — CT-7, correcciones de la revisión.** «Hechos sin partida» cuenta los hechos `pendiente` o `con_error` de cualquier
+  fecha hasta el fin del mes (antes solo los del mes, y perdía los de meses cerrados). Nuevo hallazgo
+  `retenciones_de_apertura_con_saldo` (`pide_motivo`), como `apertura_por_regularizar`.
