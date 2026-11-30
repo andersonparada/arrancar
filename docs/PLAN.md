@@ -6158,3 +6158,111 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Corrección: la diferencia de «por revisar» sale con signo neutro («+Q 50.00 más en quetzales», sin color de ganancia o pérdida, porque
   depende de si la operación es activo o pasivo); el diferencial muestra por naturaleza realizado, no realizado, reversión (método C),
   ganancias, pérdidas y resultado. Pendiente: el Excel del diferencial no trae los totales por naturaleza (servidor).
+- **2026-11-25 — CT-3 (Contabilidad, servidor): períodos, partidas y líneas.** Migraciones `0005_ct3_periodos_y_partidas` y
+  `0006_ct3_disparadores_y_auditoria` (disparadores `lineas_solo_en_borrador`, `partida_al_contabilizar`, `partida_inmutable`,
+  `partida_solo_se_borra_en_borrador` y `periodo_al_cambiar`, y auditoría permanente de partidas y períodos). Partidas
+  manuales con borrador, envío, aprobación opcional (`contabilidad.partidas.requieren_aprobacion`), contabilizar con número
+  correlativo por año, anular (período abierto) y reversar (otra partida `correccion` con líneas inversas), respaldo
+  (archivo o referencia escrita) y los permisos de §9.1. Pruebas de los disparadores con SQL directo. Decisiones y
+  diferencias con el diseño en §5.5 del diseño; pendiente la regla de P-1 (respaldo obligatorio en `diario`) y el cliente
+  (CT-3c).
+  Correcciones de la revisión: la cuenta con líneas no cambia de naturaleza, tipo ni deja de ser de detalle y con saldo no
+  se inactiva (`cuenta_con_movimientos`, 422); la fecha de inicio no cambia con partidas contabilizadas
+  (`inicio_con_partidas`, 422); la reversa no lleva fecha anterior a la original (`fecha_anterior_a_la_original`, 400).
+  Se dejaron de versionar los archivos de `almacenamiento-pruebas/` de la raíz.
+
+  Contabilizar y aprobar vuelven a revisar las líneas con el estado actual de las cuentas (auxiliares, cuentas de
+  control con permiso) y recalculan `es_conciliatoria`; la reversa copia el valor de la original.
+
+  Carreras con las cuentas y el inicio: las cuentas de las líneas se leen con `for share` (por id) al crear, editar,
+  contabilizar, aprobar y reversar; contabilizar y aprobar leen el inicio con bloqueo compartido y revisan de nuevo la
+  fecha (no anterior al inicio; la apertura, en el inicio). Una partida manual no lleva fecha anterior al inicio ni la
+  reversa (`fecha_anterior_al_inicio`, 400); si el contador permite lo contrario, se decide en §5.5 del diseño.
+
+- **2026-11-29 — CT-3: anular y reversar piden `en-cuentas-de-control`.** `AnularPartida` y `ReversarPartida` reciben los
+  permisos de quien opera y, si alguna línea cae en una cuenta de control (con el estado actual de las cuentas), exigen
+  `contabilidad.partidas.en-cuentas-de-control` (`cuenta_de_control_sin_permiso`). Las partidas de tipo `automatica` se
+  rechazan en ambas (`partida_automatica_no_se_cambia_a_mano`, 422): las cancela o reversa su hecho (CT-4). La reversa
+  no revisa auxiliares nuevos de las cuentas (copia las líneas de la original). Pruebas de casos de uso y de API.
+
+- **2026-11-29 — CT-4 (Contabilidad, servidor): hechos, procesamiento por el aviso y reglas de Libro de compras y Cuentas por
+  pagar.** Migración `0007_ct4_hechos` (tabla `hechos` con RLS de leer, agregar y cambiar, y la llave foránea de
+  `partidas.hecho_evento_id`). Contabilidad escucha `core.eventos_registrados` dentro de la transacción de quien publica:
+  anota el hecho, arma la partida automática en un punto de guardado (`aislar`) y, si falla con un error esperado, deja el
+  hecho `con_error` sin romper la operación; cancelar algo de un período cerrado es veto (`periodo_contable_cerrado`) y el
+  reproceso (`POST /contabilidad/hechos/reprocesar`, `GET /contabilidad/hechos`) convierte esos vetos en reversas. Reglas puras
+  (Strategy) de `documento_registrado` v2 (con E-2), `documento_anulado` v2 y `documento_eliminado` v2 (con V-5), y de Cuentas
+  por pagar (pagos con V-4, ajustes, reintegros, retiros; autorizar y desautorizar sin partida). Prerrequisitos hechos aquí:
+  **CT-0a2** en Libro de compras y Cuentas por pagar (publican con `publicadorDeEventos` dentro de la transacción; en Cuentas
+  por pagar con `ejecutarYPublicar`) y **CT-0b** (los tres eventos de Libro de compras en versión 2). Pendiente: **CT-0d**
+  (destino del faltante: la liquidación con faltante queda `con_error: destino_del_faltante_desconocido`), la cuenta
+  bancaria del depósito en `reintegro_registrado` (usa el enlace general, revisar con el primer cliente) y la contradicción
+  §3.2/§3.6 sobre lo anterior al inicio (se siguió §3.2; decidir al programar CT-6). La lista de partidas acepta
+  `origenDocumentoId`. Pruebas: reglas, casos de uso con dobles, API de punta a punta (registrar, eliminar, anular, veto,
+  falta de enlace y reproceso, pagos, aislamiento, permisos) y medición de R-3: 5,000 documentos del libro en una sola transacción, ≈ 130 s (26 ms cada uno). Detalle en §5.7 del diseño.
+  Correcciones de la revisión: E-2 con la emisión real de la factura anterior al inicio; candado por evento contra dos reprocesos
+  a la vez; `cuentaBancariaId` en `retiro_liquidado` y `reintegro_registrado`; y anotado en §5.7 el pendiente de la categoría del
+  proveedor (la llave sale de la categoría al contabilizar, decidir con el arquitecto y el contador).
+  Segunda revisión de CT-4: candado por empresa («contabilizar») antes de tocar períodos o correlativo, contra el interbloqueo
+  entre un reproceso y una operación en línea; una baja que llega antes que su alta queda `con_error: alta_por_contabilizar`
+  y se reprocesa tras el alta (cierra el pendiente 3 de §5.7); el reintegro en efectivo usa `efectivo_para_pagos` en vez de
+  `caja_chica` (pendiente: el contador decide si hace falta un rol propio).
+- **2026-11-29 — CT-6 (Contabilidad, servidor): apertura de la contabilidad.** Bancos y Cuentas por pagar responden
+  `contabilidad.saldos_de_auxiliares` (Bancos: saldo en libros por cuenta bancaria; Cuentas por pagar: Proveedores neto por
+  tercero y categoría con las reglas de los reportes y, solo con `proposito = apertura`, las retenciones por practicar como
+  `retenciones_de_apertura`). Contabilidad pregunta siempre al día anterior al inicio contable y arma una partida `apertura`
+  contabilizada por módulo contra la puente (sin migración: `origen_modulo` = módulo, `origen_documento_id` = la empresa); responde
+  `empresas.revisar_cierre_de_carga` con lo que quedaría en la puente (`puente_de_apertura_no_cuadra` pide motivo,
+  `sin_partida_de_apertura` avisa) y atiende `carga_por_cerrar` (arma) y `carga_por_reabrir` (anula con rastro; veto si el mes
+  está cerrado). Caso b al iniciar o al cambiar la fecha o el caso, con vista previa
+  (`GET /contabilidad/inicio/vista-previa-de-aperturas`) y `POST /contabilidad/inicio/aperturas` para armarlas cuando aún faltaban
+  las cuentas y los enlaces (el inicio no falla por eso). Excel de la partida del contador en `/contabilidad/inicio/apertura/…`
+  (cada fila una línea de una sola partida en borrador; permisos `inicio.importar` e `inicio.exportar`). Las aperturas de los
+  módulos no se anulan ni se reversan a mano. Pendiente: lo anterior al inicio registrado tarde (§3.2 contra §3.6, decide el
+  contador), pagos por aplicar y efectivo para pagos en las respuestas, y el cierre mensual con `retenciones_de_apertura` con
+  saldo (CT-7). Detalle al final de §3.6 del diseño.
+- 2026-11-29 · Corrección de CT-6: (1) el inicio leído con bloqueo exclusivo toma antes el candado de contabilizar de la
+  empresa, igual que quien contabiliza (se evita el interbloqueo 40P01 con un pago); (2) la apertura de Cuentas por pagar
+  solo asienta las retenciones de saldos iniciales con saldo al corte, y avisa como pendiente las de los ya pagados; (3) lo
+  anterior al inicio registrado tarde se contabiliza con fecha = inicio cuando la apertura ya está armada. (2) y (3) son
+  decisiones provisionales: confirmar con el contador.
+- 2026-11-29 · Corrección de CT-6 (ronda 2): (1) un módulo sin saldos pero con pendientes (p. ej. Cuentas por pagar con todo
+  pagado al corte y retenciones por practicar) ya no pierde su aviso: queda en la apertura con `lineas` vacías, no arma
+  partida y sale en la vista previa y en la revisión del cierre; (2) al cancelar las aperturas (reapertura de la carga o cambio
+  del inicio) se anulan también las partidas de hechos anteriores al inicio registrados tarde (con fecha = inicio) y esos hechos
+  quedan `anterior_al_inicio`, para no contarlos dos veces al volver a armar con los saldos al corte.
+- 2026-11-29 · CT-6c (Contabilidad, cliente): Inicio con vista previa de aperturas. La pantalla Inicio muestra el panel
+  «Apertura de los módulos» (`PanelDeAperturas`): con la fecha del formulario pide `GET …/inicio/vista-previa-de-aperturas`
+  (espera 400 ms a que termine de escribirse; gana la última pedida) y lista por módulo sus líneas (debe o haber), el saldo
+  neto y la diferencia de la puente, con avisos (enlaces que faltan por nombre de rol, pendientes de cada módulo, partida
+  del contador ausente o puente descuadrada). Si el inicio está guardado y el servidor no ha puesto `iniciadaEn`, con
+  `contabilidad.inicio.editar` y la fecha del formulario sin cambios sobre lo guardado, ofrece «Armar las aperturas»
+  (`POST …/inicio/aperturas`) con confirmación que resume los módulos; si no, muestra «Armada». Nada de reglas en el
+  cliente: todo sale de la respuesta. Corrección menor: el formulario ya no arrastra `iniciadaEn`/`iniciadaPor` al guardar.
+
+- **2026-11-29 — CT-3c (Contabilidad, cliente): Partidas (lista, nueva, ficha).** Rutas `/contabilidad/partidas`, `…/nueva`,
+  `…/:partidaId` y `…/:partidaId/editar` (sección Operación, sin Excel). Lista con filtros (texto, tipo, estado, fechas) y «ver
+  más»; formulario con líneas, cuadre en vivo, «Agregar línea» que trae lo que falta y salidas «Guardar borrador», «Guardar y
+  enviar a aprobar» o «Guardar y contabilizar» según `requieren_aprobacion` y permisos, con resumen de confirmación; ficha con
+  acciones por estado, motivo al anular o reversar (con fecha), respaldo adjunto y enlaces entre original y reversa. Pruebas de
+  la lógica pura (montos, cuadre, acciones, filtros, opciones). Sin cambios de servidor. Decisiones y pendientes: el selector
+  de tercero de las líneas llama a `GET /terceros` con un servicio propio de Contabilidad (`terceros-para-partidas.api.ts`)
+  porque los módulos no se importan: **revisar si conviene un selector de terceros en el core**; las cuentas se ordenan por
+  código; la regla P-1 (respaldo obligatorio en `diario`) no se programó en servidor, así que el cliente no la anticipa;
+  `GET …/por-documento` sigue pendiente (CT-5c); los errores por línea del servidor se muestran juntos sobre el cuadre.
+- **2026-11-29 — CT-7 (Contabilidad, servidor): cierre mensual.** Respuestas del usuario P-1 a P-7 anotadas en el diseño (P-3 = b,
+  P-5 = solo aviso). Migraciones `0008_ct7_saldos_de_periodo_y_numero_de_diario` (tabla `saldos_de_periodo` con RLS y
+  `partidas.numero_de_diario` único por ejercicio) y `0009_ct7_numero_de_diario_en_el_disparador` (`partida_inmutable` deja
+  poner y quitar ese número). API: `GET /contabilidad/periodos`, `GET …/:ejercicio/:mes/revision` (reprocesa antes, lista de
+  control de §3.7 con huella: hechos sin partida, borradores, cuadraturas contra los módulos, puente de apertura, apertura por
+  regularizar, reversas de ejercicios cerrados, registros tardíos, pendientes de los módulos y meses abiertos atrasados),
+  `POST …/cerrar` (huella y motivo si hay hallazgos que lo piden; guarda saldos y numera el Diario en orden de fecha),
+  `POST …/reabrir` (solo el último, con motivo) y `POST …/regenerar` (anula las automáticas del mes y reprocesa). Permisos
+  nuevos `contabilidad.periodos.ver`, `.cerrar` y `.reabrir`. Pruebas: dominio (`dominio/cierre/*.prueba.ts`), casos de uso
+  (`aplicacion/casos-uso/cierre/casos-uso-de-cierre.prueba.ts`), disparador (`partidas-disparadores.prueba.ts`) y API
+  (`pruebas-api/contabilidad-cierre-mensual*.api.prueba.ts`). **Pendiente:** cierre anual (§3.8), aviso de atraso de la
+  impresión (CT-10), regla P-1 en servidor y pantallas (CT-7c). Decisiones en el diseño, «CT-7 programado».
+
+- **2026-11-29 — CT-7, correcciones de la revisión.** «Hechos sin partida» cuenta los hechos `pendiente` o `con_error` de cualquier
+  fecha hasta el fin del mes (antes solo los del mes, y perdía los de meses cerrados). Nuevo hallazgo
+  `retenciones_de_apertura_con_saldo` (`pide_motivo`), como `apertura_por_regularizar`.

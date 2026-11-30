@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import type { Reintegro } from '../../../dominio/reintegros.js';
 import type { ReintegroDto } from '../../dto/reintegros.dto.js';
@@ -33,16 +34,17 @@ export class AnularReintegro {
   /** @throws MotivoInvalido, RecursoNoEncontrado, ReintegroYaAnulado y lo que rechace Bancos (mes conciliado, nota conciliada). */
   async ejecutar(operador: Operador, pedido: PeticionParaAnularReintegro): Promise<ReintegroDto> {
     const motivo = motivoValido(pedido.motivo);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const reintegro = await reintegroBloqueado(this.dependencias, pedido.reintegroId);
-      this.anulador.revisar(reintegro);
-      const enBancos = await this.anularEnBancos(operador, reintegro, { motivo, fecha: pedido.fecha });
-      const eventos = await this.anulador.anular(operador, reintegro, { motivo, ...enBancos });
-      const anulado = (await this.dependencias.reintegros.buscar(reintegro.id))!;
-      return { dto: await this.lector.leer(anulado), eventos };
+    const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: async () => {
+        const reintegro = await reintegroBloqueado(this.dependencias, pedido.reintegroId);
+        this.anulador.revisar(reintegro);
+        const enBancos = await this.anularEnBancos(operador, reintegro, { motivo, fecha: pedido.fecha });
+        const eventos = await this.anulador.anular(operador, reintegro, { motivo, ...enBancos });
+        const anulado = (await this.dependencias.reintegros.buscar(reintegro.id))!;
+        return { dto: await this.lector.leer(anulado), eventos };
+      },
+      eventos: ({ eventos }) => eventos,
     });
-    await publicadorEventos.publicar(eventos);
     return dto;
   }
 

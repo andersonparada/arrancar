@@ -74,14 +74,23 @@ export class AnularDocumento {
     const causa = causaDeAnulacionValida(peticion.causa);
     const motivo = motivoDeAnulacionValido(peticion.motivo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.anular(operador, { ...peticion, causa, motivo }),
-    );
-    const { id, destino } = resultado.documento;
-    await publicadorEventos.publicar([
-      new DocumentoAnulado({ documentoId: id, empresaId: operador.empresaId, destino }),
-    ]);
-    return resultado;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const resultado = await this.anular(operador, { ...peticion, causa, motivo });
+      await publicadorEventos.publicar([await this.evento(operador, resultado.documento, causa)]);
+      return resultado;
+    });
+  }
+
+  /** `documento_anulado` versión 2: la fecha contable de la anulación (hoy) y si el período del libro está declarado. */
+  private async evento(
+    operador: Operador,
+    { id, destino, periodo }: AnulacionDeDocumentoDto['documento'],
+    causa: CausaDeAnulacion,
+  ): Promise<DocumentoAnulado> {
+    const { reloj, control } = this.dependencias;
+    const { declarado } = await control.estadoDe(periodo, 'consultar');
+    const datos = { documentoId: id, empresaId: operador.empresaId, destino, causa, periodoDeclarado: declarado };
+    return new DocumentoAnulado({ ...datos, fecha: await reloj.hoy(operador) });
   }
 
   private async anular(

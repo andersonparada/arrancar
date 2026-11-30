@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { DocumentoAnulado, type DatosDeDocumentoAnulado } from '../../../dominio/eventos.js';
@@ -25,7 +26,7 @@ export interface AvisoDeAnulacion {
 /**
  * Responde al aviso `libro-de-compras.documento_por_anular`, que llega dentro de la transacción de Libro de compras antes
  * de que anule nada. Es idempotente: sin documento aquí, o ya anulado, no hace nada. Si las reglas de baja lo rechazan,
- * lanza su error y Libro de compras no anula. Si no, lo anula (ver `anularLoGuardado`) y, tras confirmar la transacción
+ * lanza su error y Libro de compras no anula. Si no, lo anula (ver `anularLoGuardado`) y, dentro de la transacción
  * de quien avisa, publica `documento_anulado` (con `estabaAutorizado`, para que Contabilidad revierta la provisión).
  */
 export class AnularPorAviso {
@@ -34,9 +35,10 @@ export class AnularPorAviso {
   /** @throws el error de la regla de baja que lo rechace. */
   async ejecutar(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {
     if (aviso.destino !== DESTINO_PROPIO) return;
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const anulado = await unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, aviso));
-    if (anulado) await publicadorEventos.publicar([new DocumentoAnulado(anulado)]);
+    await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.anular(operador, aviso),
+      eventos: (anulado) => (anulado ? [new DocumentoAnulado(anulado)] : []),
+    });
   }
 
   private async anular(operador: Operador, aviso: AvisoDeAnulacion): Promise<DatosDeDocumentoAnulado | null> {

@@ -5,13 +5,22 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
-import { CargaInicialAbierta, InicioInvalido, MascaraConCuentas } from '../../../dominio/errores.js';
+import {
+  AperturaSinEnlace,
+  AperturasYaArmadas,
+  CargaInicialAbierta,
+  InicioConPartidas,
+  InicioInvalido,
+  MascaraConCuentas,
+} from '../../../dominio/errores.js';
 import { CuentasEnMemoria } from '../../../pruebas/dobles-de-cuentas.js';
 import { CargaInicialFija, IniciosEnMemoria } from '../../../pruebas/dobles-de-inicio.js';
 import { Cuenta } from '../../../dominio/cuenta.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { InicioContable } from '../../../dominio/inicio.js';
 import { MascaraDeCuentas } from '../../../dominio/mascara-de-cuentas.js';
 import type { SolicitudDeInicio } from '../../dto/inicio.dto.js';
+import { ArmarAperturasDelInicio } from './armar-aperturas-del-inicio.js';
 import { GuardarInicio } from './guardar-inicio.js';
 import { ObtenerInicio } from './obtener-inicio.js';
 
@@ -31,19 +40,48 @@ const solicitud = (cambios: Partial<SolicitudDeInicio> = {}): SolicitudDeInicio 
 let auditoria: AuditoriaEnMemoria;
 let cuentas: CuentasEnMemoria;
 let carga: CargaInicialFija;
+let inicios: IniciosEnMemoria;
+/** Lo que el inicio le pidió a las aperturas de los módulos, en orden: `armar` o `cancelar` con la fecha del inicio. */
+let pedidos: string[];
+/** Si no es nulo, armar las aperturas falla con él (por ejemplo, por un enlace que falta). */
+let falloAlArmar: Error | null;
 
 function casosDeUso() {
   auditoria = new AuditoriaEnMemoria();
   cuentas = new CuentasEnMemoria();
   carga = new CargaInicialFija();
+  inicios = new IniciosEnMemoria();
+  pedidos = [];
+  falloAlArmar = null;
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    repositorio: new IniciosEnMemoria(),
+    repositorio: inicios,
     cuentas,
     cargaInicial: carga,
     auditoria,
+    aperturas: {
+      armar: {
+        ejecutar: async (_operador: unknown, inicio: InicioContable) => {
+          if (falloAlArmar) throw falloAlArmar;
+          pedidos.push(`armar ${inicio.fecha}`);
+          inicio.marcarIniciada({ en: new Date('2026-09-29T12:00:00Z'), por: 'usuario-1' });
+          return 1;
+        },
+      },
+      cancelar: {
+        ejecutar: async (_operador: unknown, datos: { inicio: InicioContable }) => {
+          pedidos.push(`cancelar ${datos.inicio.fecha}`);
+          datos.inicio.desmarcarIniciada();
+          return 1;
+        },
+      },
+    },
   };
-  return { obtener: new ObtenerInicio(dependencias), guardar: new GuardarInicio(dependencias) };
+  return {
+    obtener: new ObtenerInicio(dependencias),
+    guardar: new GuardarInicio(dependencias),
+    armarAperturas: new ArmarAperturasDelInicio(dependencias),
+  };
 }
 
 let casos: ReturnType<typeof casosDeUso>;
@@ -140,5 +178,92 @@ describe('cambiar el inicio', () => {
       MascaraConCuentas,
     );
     expect(await casos.guardar.ejecutar(operador, solicitud({ mascara: '9.9.99.99' }))).toBeTruthy();
+  });
+});
+
+describe('inicio con partidas contabilizadas', () => {
+  it('no cambia la fecha, pero sí los firmantes', async () => {
+    await casos.guardar.ejecutar(operador, solicitud());
+    inicios.conPartidasContabilizadas = true;
+    carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
+
+    const otraFecha = () => casos.guardar.ejecutar(operador, solicitud({ fecha: '2026-03-01', caso: 'posterior' }));
+    const firmantes = await casos.guardar.ejecutar(operador, solicitud({ firmaRepresentante: 'Ana' }));
+
+    await expect(otraFecha()).rejects.toThrow(InicioConPartidas);
+    expect(firmantes.firmaRepresentante).toBe('Ana');
+  });
+});
+
+describe('las aperturas de los módulos al iniciar', () => {
+  it('desde la carga todavía abierta, no arma nada: lo hará el cierre de la carga', async () => {
+    const guardado = await casos.guardar.ejecutar(operador, solicitud());
+
+    expect(pedidos).toEqual([]);
+    expect(guardado.iniciadaEn).toBeNull();
+  });
+
+  it('con la carga ya cerrada arma las aperturas y deja constancia', async () => {
+    carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
+
+    const guardado = await casos.guardar.ejecutar(operador, solicitud({ caso: 'posterior', fecha: '2026-07-01' }));
+
+    expect(pedidos).toEqual(['armar 2026-07-01']);
+    expect(guardado.iniciadaEn).toEqual(new Date('2026-09-29T12:00:00Z'));
+    expect(guardado.iniciadaPor).toBe('usuario-1');
+  });
+
+  it('cambiar la fecha cancela las aperturas armadas y las arma otra vez con la fecha nueva', async () => {
+    carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
+    await casos.guardar.ejecutar(operador, solicitud({ caso: 'posterior', fecha: '2026-07-01' }));
+
+    await casos.guardar.ejecutar(operador, solicitud({ caso: 'posterior', fecha: '2026-08-01' }));
+
+    expect(pedidos).toEqual(['armar 2026-07-01', 'cancelar 2026-07-01', 'armar 2026-08-01']);
+  });
+
+  it('cambiar solo los firmantes no toca las aperturas', async () => {
+    carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
+    await casos.guardar.ejecutar(operador, solicitud({ caso: 'posterior', fecha: '2026-07-01' }));
+
+    await casos.guardar.ejecutar(
+      operador,
+      solicitud({ caso: 'posterior', fecha: '2026-07-01', firmaContador: 'Luis', registroDelContador: '9' }),
+    );
+
+    expect(pedidos).toEqual(['armar 2026-07-01']);
+  });
+});
+
+describe('cuando todavía faltan los enlaces', () => {
+  const posterior = () => solicitud({ caso: 'posterior', fecha: '2026-07-01' });
+
+  it('el inicio se guarda sin las aperturas, y se arman después con el caso de uso propio', async () => {
+    carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
+    falloAlArmar = new AperturaSinEnlace('puente_de_apertura', null);
+
+    const guardado = await casos.guardar.ejecutar(operador, posterior());
+    falloAlArmar = null;
+    const armado = await casos.armarAperturas.ejecutar(operador);
+
+    expect(guardado.iniciadaEn).toBeNull();
+    expect(armado.iniciadaEn).not.toBeNull();
+    expect(pedidos).toEqual(['armar 2026-07-01']);
+  });
+
+  it('otro error al armar sí se propaga y deshace el inicio', async () => {
+    carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
+    falloAlArmar = new Error('se cayó');
+
+    await expect(casos.guardar.ejecutar(operador, posterior())).rejects.toThrow('se cayó');
+  });
+
+  it('armarlas exige el inicio, la carga cerrada y que no estén ya armadas', async () => {
+    await expect(casos.armarAperturas.ejecutar(operador)).rejects.toThrow(RecursoNoEncontrado);
+    await casos.guardar.ejecutar(operador, solicitud());
+    await expect(casos.armarAperturas.ejecutar(operador)).rejects.toThrow(CargaInicialAbierta);
+    carga.estado = { fechaDeInicio: '2026-01-01', cerrada: true };
+    await casos.armarAperturas.ejecutar(operador);
+    await expect(casos.armarAperturas.ejecutar(operador)).rejects.toThrow(AperturasYaArmadas);
   });
 });

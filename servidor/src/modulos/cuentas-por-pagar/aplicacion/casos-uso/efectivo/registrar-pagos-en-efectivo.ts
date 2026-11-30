@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
 import { RetiroNoDisponible } from '../../../dominio/errores-de-pagos-en-efectivo.js';
@@ -57,9 +58,10 @@ export class RegistrarPagosEnEfectivo {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeReparto): Promise<RepartoDto> {
     exigirRepartoValido(pedido.pagos);
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { reparto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.repartir(operador, pedido));
-    await publicadorEventos.publicar(eventos);
+    const { reparto } = await ejecutarYPublicar(this.dependencias, operador, {
+      trabajo: () => this.repartir(operador, pedido),
+      eventos: ({ eventos }) => eventos,
+    });
     return reparto;
   }
 

@@ -1,0 +1,55 @@
+import { ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
+import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+
+/** Una línea de la partida usa un rol que la empresa no ha enlazado a una cuenta. El hecho queda con error visible. */
+export class FaltaEnlace extends ReglaDeNegocioInfringida {
+  readonly codigo = 'falta_enlace';
+
+  constructor(rol: RolDeCuenta, llave: string | null) {
+    super(`Falta enlazar una cuenta contable al rol «${rol}»${llave ? ` (llave ${llave})` : ''}.`, { rol, llave });
+  }
+}
+
+/** Contabilidad no sabe leer esa versión del evento. */
+export class VersionNoSoportada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'version_no_soportada';
+
+  constructor(nombre: string, version: number) {
+    super(`Contabilidad no sabe leer la versión ${version} del evento ${nombre}.`, { nombre, version });
+  }
+}
+
+/** Al evento le falta un dato que la regla necesita para armar la partida. */
+export class HechoIncompleto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'hecho_incompleto';
+
+  constructor(nombre: string, dato: string) {
+    super(`El evento ${nombre} no trae «${dato}», necesario para contabilizarlo.`, { nombre, dato });
+  }
+}
+
+/**
+ * Una baja llegó antes de que se contabilizara su alta (sin hecho, pendiente o con error): deshacer ahora no deshace nada
+ * y el reproceso contabilizaría después un documento ya dado de baja. Queda con error y se reprocesa tras el alta.
+ */
+export class AltaPorContabilizar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'alta_por_contabilizar';
+
+  constructor(nombre: string) {
+    super(
+      `El evento ${nombre} cancela un documento cuyo alta aún no se contabiliza; se vuelve a procesar tras el alta.`,
+      {
+        nombre,
+      },
+    );
+  }
+}
+
+/** La liquidación de un retiro con faltante necesita saber si es pérdida o cuenta por cobrar al custodio (CT-0d). */
+export class DestinoDelFaltanteDesconocido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'destino_del_faltante_desconocido';
+
+  constructor() {
+    super('El retiro se liquidó con faltante y el evento no dice si es pérdida o cuenta por cobrar al custodio.');
+  }
+}
