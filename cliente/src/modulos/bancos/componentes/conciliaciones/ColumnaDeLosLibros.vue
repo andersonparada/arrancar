@@ -22,7 +22,7 @@ const emit = defineEmits<{ alternar: [movimientoId: string]; alternarCuota: [cuo
 <template>
   <div class="min-w-0 space-y-4">
     <SaldoDelEstadoDeCuenta :saldo="conciliacion.saldoQueDebeMostrarElEstadoDeCuenta" :tarjeta="!!conciliacion.corte" />
-    <PartidasDeConciliacion :partidas="conciliacion.partidas" />
+    <PartidasDeConciliacion :partidas="conciliacion.partidas" :tarjeta="!!conciliacion.corte" />
     <NotasMarcadasEnConciliacion :conciliacion="conciliacion" />
     <div v-if="editable" v-permiso="'bancos.conciliaciones.conciliar'" class="flex justify-end print:hidden">
       <button
