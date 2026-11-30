@@ -2,12 +2,14 @@ import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opcio
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CargoParaPagar, FormaDePagoNuevo, MediosDePago, ProveedorPorPagar } from '../../servicios/tipos-de-pagos';
 import { textoDeCentavos } from '../dinero';
+import { esFormaDeApertura } from './edicion-de-pago';
 
 export const ETIQUETAS_DE_FORMA: Record<FormaDePagoNuevo, string> = {
   cheque: 'Cheque',
   nota_de_debito: 'Transferencia o débito',
   nota_ligada: 'Nota ya registrada',
   cuenta_de_apertura: 'Cuenta de apertura',
+  cheque_de_apertura: 'Cheque de apertura',
 };
 
 /** El permiso que el servidor pide en la ruta de cada forma. */
@@ -16,12 +18,19 @@ export const PERMISO_DE_FORMA: Record<FormaDePagoNuevo, string> = {
   nota_de_debito: 'cuentas-por-pagar.pagos.emitir',
   nota_ligada: 'cuentas-por-pagar.pagos.ligar-notas-de-debito',
   cuenta_de_apertura: 'cuentas-por-pagar.pagos.aplicar-a-apertura',
+  cheque_de_apertura: 'cuentas-por-pagar.pagos.ligar-cheques-de-apertura',
 };
 
-const ORDEN_DE_FORMAS: FormaDePagoNuevo[] = ['cheque', 'nota_de_debito', 'nota_ligada', 'cuenta_de_apertura'];
+const ORDEN_DE_FORMAS: FormaDePagoNuevo[] = [
+  'cheque',
+  'nota_de_debito',
+  'nota_ligada',
+  'cheque_de_apertura',
+  'cuenta_de_apertura',
+];
 
 /**
- * Las pestañas que el usuario puede usar: por permiso y, la apertura, solo si el proveedor elegido tiene saldos
+ * Las pestañas que el usuario puede usar: por permiso y, las dos de apertura, solo si el proveedor elegido tiene saldos
  * iniciales por pagar. Con `cargos` en `null` (todavía sin proveedor) solo cuenta el permiso.
  */
 export function formasDisponibles(
@@ -29,9 +38,7 @@ export function formasDisponibles(
   cargos: readonly CargoParaPagar[] | null,
 ): FormaDePagoNuevo[] {
   const hayInicial = cargos === null || cargos.some(({ origen }) => origen === 'saldo_inicial');
-  return ORDEN_DE_FORMAS.filter(
-    (forma) => puede(PERMISO_DE_FORMA[forma]) && (forma !== 'cuenta_de_apertura' || hayInicial),
-  );
+  return ORDEN_DE_FORMAS.filter((forma) => puede(PERMISO_DE_FORMA[forma]) && (!esFormaDeApertura(forma) || hayInicial));
 }
 
 const porTexto = (a: { texto: string }, b: { texto: string }): number =>

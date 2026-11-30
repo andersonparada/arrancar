@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/bancos.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import {
+  ListarChequesDeApertura,
   ListarNotasParaLigar,
   ListarProveedoresPorPagar,
   ObtenerMediosDePago,
@@ -71,10 +72,18 @@ function casosDeUso(): CasosDeUsoDePagos {
     aplicarAApertura: new AplicarACuentaDeApertura(piezasParaRegistrar(paraConsultar, bancos)),
     registrarConChequeDeApertura: new RegistrarPagoConChequeDeApertura(piezasParaRegistrar(paraConsultar, bancos)),
     desligarChequeDeApertura: new DesligarChequeDeApertura(paraCambiar),
+    ...consultas(paraConsultar),
+    medios: new ObtenerMediosDePago({ unidadDeTrabajo, bancos, reloj }),
+  };
+}
+
+/** Los casos de uso de solo lectura que alimentan la ventana de pago. */
+function consultas(paraConsultar: ReturnType<typeof piezasParaConsultar>) {
+  return {
     notasParaLigar: new ListarNotasParaLigar(paraConsultar),
+    chequesDeApertura: new ListarChequesDeApertura(paraConsultar),
     paraPagar: new ListarCargosParaPagar(paraConsultar),
     proveedoresPorPagar: new ListarProveedoresPorPagar(paraConsultar),
-    medios: new ObtenerMediosDePago({ unidadDeTrabajo, bancos, reloj }),
   };
 }
 

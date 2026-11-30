@@ -67,8 +67,8 @@ const volver = texto(route.query.contrasenaId)
         class="rounded-lg bg-trigo-100 p-3 text-sm text-tierra-800 dark:bg-tierra-800 dark:text-tierra-100"
         role="status"
       >
-        Este proveedor no tiene saldos iniciales por pagar, y su permiso solo le deja pagarlos con cuenta de apertura.
-        Pida a quien administra los permisos que le habilite pagar con cheque o nota de débito.
+        Este proveedor no tiene saldos iniciales por pagar, y su permiso solo le deja pagarlos con cheque de apertura o
+        cuenta de apertura. Pida a quien administra los permisos que le habilite pagar con cheque o nota de débito.
       </p>
       <template v-else-if="datos">
         <PestanasDeFormaDePago v-model="edicion.forma" :formas="pago.formas.value" />
@@ -96,6 +96,11 @@ const volver = texto(route.query.contrasenaId)
             :errores="pago.errores.value"
             :cargando="pago.cargandoCatalogos.value"
             :beneficiario="datos.beneficiario"
+            :cheques="pago.cheques.value"
+            :cargando-cheques="pago.cargandoCheques.value"
+            :error-de-cheques="pago.errorDeCheques.value"
+            :total="pago.total.value"
+            @reintentar-cheques="pago.recargarCheques"
           />
           <CamposDelPago
             v-model="pago.edicion"

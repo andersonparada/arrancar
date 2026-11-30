@@ -111,6 +111,9 @@ export const esquemaNotasParaLigar = z.object({
   limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).default(LIMITE_POR_OMISION),
 });
 
+/** Los cheques de la carga inicial para elegir; con `proveedorId`, los de su nombre salen primero. */
+export const esquemaChequesDeApertura = z.object({ proveedorId: z.uuid().optional() });
+
 export const esquemaProveedoresPorPagar = z.object({
   buscar: z.string().trim().min(1).optional(),
   pagina: z.coerce.number().int().min(1).default(1),
@@ -122,6 +125,7 @@ export type PagoLigadoSolicitado = z.infer<typeof esquemaPagoLigado>;
 export type PagoDeAperturaSolicitado = z.infer<typeof esquemaPagoDeApertura>;
 export type PagoConChequeDeAperturaSolicitado = z.infer<typeof esquemaPagoConChequeDeApertura>;
 export type DesligarChequeDeAperturaSolicitado = z.infer<typeof esquemaDesligarChequeDeApertura>;
+export type ChequesDeAperturaSolicitado = z.infer<typeof esquemaChequesDeApertura>;
 export type NotasParaLigarSolicitado = z.output<typeof esquemaNotasParaLigar>;
 export type ParaPagarSolicitado = z.infer<typeof esquemaParaPagar>;
 export type MediosSolicitado = z.infer<typeof esquemaMedios>;

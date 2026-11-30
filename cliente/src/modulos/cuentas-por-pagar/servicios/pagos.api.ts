@@ -11,6 +11,7 @@ import type {
 } from './tipos-de-consulta-de-pagos';
 import type { AvisoDePago, SolicitudDeAviso } from './tipos-de-avisos-de-pago';
 import type {
+  ChequeDeApertura,
   FormaDePagoNuevo,
   MediosDePago,
   NotaParaLigar,
@@ -34,6 +35,7 @@ const RUTA_POR_FORMA: Record<FormaDePagoNuevo, string> = {
   nota_de_debito: `${RUTA}/pagos`,
   nota_ligada: `${RUTA}/pagos/ligar`,
   cuenta_de_apertura: `${RUTA}/pagos/apertura`,
+  cheque_de_apertura: `${RUTA}/pagos/cheque-de-apertura`,
 };
 
 export class ApiPagos {
@@ -63,6 +65,23 @@ export class ApiPagos {
       ...filtro,
       limite: LIMITE_DE_PAGINA,
     });
+  }
+
+  /** Los posfechados de la carga inicial sin ligar; los del nombre del proveedor vienen primero. */
+  chequesDeApertura(proveedorId: string) {
+    return this.http.obtener<{ elementos: ChequeDeApertura[] }>(`${RUTA}/cheques-de-apertura`, { proveedorId });
+  }
+
+  /** Los cheques en circulación de la carga inicial, para el campo informativo de la cuenta de apertura. */
+  chequesEnCirculacion(proveedorId: string) {
+    return this.http.obtener<{ elementos: ChequeDeApertura[] }>(`${RUTA}/cheques-de-apertura/en-circulacion`, {
+      proveedorId,
+    });
+  }
+
+  /** Suelta el pago de su cheque de apertura sin anularlo en Bancos: el pago queda anulado y sus cargos, pendientes. */
+  desligar(id: string, motivo: string) {
+    return this.http.crear<PagoRegistrado>(`${RUTA}/pagos/${id}/desligar`, { motivo });
   }
 
   registrar(solicitud: SolicitudDePago) {

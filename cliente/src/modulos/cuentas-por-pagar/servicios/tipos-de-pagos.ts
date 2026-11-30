@@ -3,7 +3,8 @@ import type { ChequesDeAperturaSinLigar, OrigenDelDocumento, TipoDeDocumento } f
 export type * from './tipos-de-consulta-de-pagos';
 
 /** Las formas que se registran desde «Nuevo pago»; el efectivo tiene su propia pantalla. */
-export type FormaDePagoNuevo = 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cuenta_de_apertura';
+export type FormaDePagoNuevo =
+  'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cuenta_de_apertura' | 'cheque_de_apertura';
 export type FormaDePago = FormaDePagoNuevo | 'efectivo';
 export type EstadoDeUnPago = 'vigente' | 'anulado';
 /** Los cinco estados de pago de un cargo, iguales en la lista, la ficha, la contraseña y los reportes. */
@@ -149,7 +150,30 @@ export type SolicitudDePago =
     })
   | (SolicitudBase & { forma: 'nota_de_debito'; cuentaBancariaId: string })
   | (SolicitudBase & { forma: 'nota_ligada'; movimientoId: string })
-  | (Omit<SolicitudBase, 'diferencias'> & { forma: 'cuenta_de_apertura'; motivo: string });
+  | (Omit<SolicitudBase, 'diferencias'> & {
+      forma: 'cuenta_de_apertura';
+      motivo: string;
+      /** Solo informativo: el cheque en circulación de la carga inicial con que se pagó lo mismo (AP-5). */
+      chequeDeAperturaReferidoId?: string;
+    })
+  /** El monto y la fecha son los del cheque: no se mandan. */
+  | (Pick<SolicitudBase, 'proveedorId' | 'observaciones' | 'aplicaciones'> & {
+      forma: 'cheque_de_apertura';
+      movimientoId: string;
+    });
+
+/** Un cheque de la carga inicial para elegirlo (posfechado sin ligar, o en circulación para el campo informativo). */
+export interface ChequeDeApertura {
+  movimientoId: string;
+  cuentaBancariaId: string;
+  cuentaBancariaNombre: string;
+  fecha: string;
+  numero: number | null;
+  beneficiario: string | null;
+  monto: string;
+  /** El beneficiario coincide con el nombre del proveedor: la lista los trae primero. */
+  delMismoNombre: boolean;
+}
 
 /** El pago registrado; `avisos` son los que no bloquean (los de Cuentas por pagar y los de Bancos). */
 export interface PagoRegistrado {

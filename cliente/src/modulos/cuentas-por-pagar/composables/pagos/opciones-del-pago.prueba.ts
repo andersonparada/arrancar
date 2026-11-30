@@ -1,8 +1,10 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MediosDePago } from '../../servicios/tipos-de-pagos';
+import { cargoDeEjemplo } from './ejemplos-de-pago';
 import {
   conProveedorElegido,
+  formasDisponibles,
   juntarCuentasDeNotas,
   opcionesDeCuentasParaNotas,
   opcionesDeProveedores,
@@ -68,5 +70,28 @@ describe('proveedor elegido en el selector', () => {
   it('no agrega nada si no hay elegido', () => {
     const lista = [proveedor('y')];
     expect(conProveedorElegido(lista, undefined)).toBe(lista);
+  });
+});
+
+describe('formas de pago disponibles', () => {
+  const inicial = cargoDeEjemplo('i', { origen: 'saldo_inicial' });
+  const delLibro = cargoDeEjemplo('a');
+  const todos = () => true;
+
+  it('el cheque de apertura va antes de la cuenta de apertura y pide su permiso', () => {
+    expect(formasDisponibles(todos, [inicial])).toEqual([
+      'cheque',
+      'nota_de_debito',
+      'nota_ligada',
+      'cheque_de_apertura',
+      'cuenta_de_apertura',
+    ]);
+    const soloLiga = (permiso: string) => permiso === 'cuentas-por-pagar.pagos.ligar-cheques-de-apertura';
+    expect(formasDisponibles(soloLiga, [inicial])).toEqual(['cheque_de_apertura']);
+  });
+
+  it('las dos formas de apertura solo se ofrecen si el proveedor tiene saldos iniciales', () => {
+    expect(formasDisponibles(todos, [delLibro])).toEqual(['cheque', 'nota_de_debito', 'nota_ligada']);
+    expect(formasDisponibles(todos, null)).toContain('cheque_de_apertura');
   });
 });

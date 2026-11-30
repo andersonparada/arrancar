@@ -6,6 +6,7 @@ import { esquemaParamsDeProveedor } from './documentos.esquemas-http.js';
 import type { PagosControlador } from './pagos.controlador.js';
 import {
   esquemaAnularPago,
+  esquemaChequesDeApertura,
   esquemaDesligarChequeDeApertura,
   esquemaMedios,
   esquemaPagoConChequeDeApertura,
@@ -105,6 +106,16 @@ function ligar(app: FastifyInstance, controlador: PagosControlador): void {
 
 /** Pagar saldos iniciales con el posfechado de apertura que ya está en Bancos, o desligarlo de su pago (§2.3). */
 function chequeDeApertura(app: FastifyInstance, controlador: PagosControlador): void {
+  app.get(`${RUTA}/cheques-de-apertura`, {
+    schema: { tags, querystring: esquemaChequesDeApertura },
+    preHandler: proteger({ permiso: 'cuentas-por-pagar.pagos.ligar-cheques-de-apertura' }),
+    handler: controlador.posfechadosDeApertura,
+  });
+  app.get(`${RUTA}/cheques-de-apertura/en-circulacion`, {
+    schema: { tags, querystring: esquemaChequesDeApertura },
+    preHandler: proteger({ permiso: 'cuentas-por-pagar.pagos.aplicar-a-apertura' }),
+    handler: controlador.chequesEnCirculacion,
+  });
   app.post(`${RUTA}/pagos/cheque-de-apertura`, {
     schema: { tags, body: esquemaPagoConChequeDeApertura },
     preHandler: proteger({ permiso: 'cuentas-por-pagar.pagos.ligar-cheques-de-apertura' }),

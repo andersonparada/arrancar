@@ -81,6 +81,7 @@ describe('pestañas por permiso', () => {
       'cheque',
       'nota_de_debito',
       'nota_ligada',
+      'cheque_de_apertura',
       'cuenta_de_apertura',
     ]);
     const solo = (permiso: string) => permiso === 'cuentas-por-pagar.pagos.ligar-notas-de-debito';

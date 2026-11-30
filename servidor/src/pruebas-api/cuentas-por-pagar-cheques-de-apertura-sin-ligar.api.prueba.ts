@@ -10,6 +10,7 @@ import {
   registrarProveedor,
   type EscenarioDeDocumentos,
 } from './soporte/escenario-de-documentos.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearCuentaSinSaldo } from './soporte/escenarios-de-apertura.js';
 import { guardarSaldo } from './soporte/apertura-por-api.js';
 import { crearPosfechadoDeApertura, ligarPosfechadoComoPropietario } from './soporte/posfechados-de-apertura.js';
@@ -92,5 +93,37 @@ describe('posfechados de apertura sin ligar en el saldo del proveedor', () => {
 
     expect(estado, JSON.stringify(cuerpo)).toBe(200);
     expect(cuerpo.chequesDeAperturaSinLigar).toEqual({ cantidad: 2, total: '380.00' });
+  });
+});
+
+describe('la lista de posfechados de apertura para elegir (AP-5)', () => {
+  const RUTA = '/api/cuentas-por-pagar/cheques-de-apertura';
+
+  it('trae los sin ligar, con los del nombre del proveedor primero, y deja fuera los ligados', async () => {
+    const { estado, cuerpo } = await propietario().get(`${RUTA}?proveedorId=${escenario.proveedorId}`);
+
+    expect(estado, JSON.stringify(cuerpo)).toBe(200);
+    const montos = cuerpo.elementos.map((c: { monto: string }) => c.monto);
+    expect(montos).toEqual(['300.00', '80.00']);
+    expect(cuerpo.elementos[0]).toMatchObject({ delMismoNombre: true, cuentaBancariaId });
+    expect(cuerpo.elementos[1].delMismoNombre).toBe(false);
+  });
+
+  it('pide el permiso de ligar cheques de apertura', async () => {
+    const usuario = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
+      nombres: 'Solo ve',
+      apellidos: 'Pagos',
+      permisos: ['cuentas-por-pagar.pagos.ver'],
+    });
+
+    expect((await usuario.get(RUTA)).estado).toBe(403);
+    expect((await usuario.get(`${RUTA}/en-circulacion`)).estado).toBe(403);
+  });
+
+  it('los cheques en circulación se listan aparte', async () => {
+    const { estado, cuerpo } = await propietario().get(`${RUTA}/en-circulacion`);
+
+    expect(estado, JSON.stringify(cuerpo)).toBe(200);
+    expect(cuerpo.elementos).toEqual([]);
   });
 });

@@ -12,6 +12,9 @@ import type { FiltroDeNotas } from '../composables/pagos/filtro-de-notas';
 import type { EdicionDePago } from '../composables/pagos/edicion-de-pago';
 import type { MediosDePago, NotaParaLigar } from '../servicios/tipos-de-pagos';
 import type { CuentaDeNota } from '../composables/pagos/opciones-del-pago';
+import type { ChequeDeApertura } from '../servicios/tipos-de-pagos';
+import ChequeReferidoDeApertura from './ChequeReferidoDeApertura.vue';
+import ChequesDeAperturaParaLigar from './ChequesDeAperturaParaLigar.vue';
 import NotasParaLigar from './NotasParaLigar.vue';
 
 /** Con qué se paga: la chequera (cheque), la cuenta (nota de débito) o la nota que ya está en Bancos. */
@@ -27,7 +30,14 @@ const props = defineProps<{
   cargando: boolean;
   /** El nombre del NIT del proveedor, que irá en el cheque o la nota; `null` si hay que escribirlo en Terceros. */
   beneficiario: string | null;
+  /** Los cheques de la carga inicial que ofrece la forma: posfechados sin ligar, o en circulación (informativo). */
+  cheques: ChequeDeApertura[];
+  cargandoCheques: boolean;
+  errorDeCheques?: string;
+  /** Lo que suman hoy los documentos escritos, en centavos. */
+  total: number;
 }>();
+const emit = defineEmits<{ reintentarCheques: [] }>();
 const edicion = defineModel<EdicionDePago>({ required: true });
 const filtroDeNotas = defineModel<FiltroDeNotas>('filtroDeNotas', { required: true });
 
@@ -50,6 +60,22 @@ const sinCuentas = computed(() => !props.cargando && opciones.value.length === 0
       :error="errores.movimientoId"
     />
   </div>
+  <ChequesDeAperturaParaLigar
+    v-else-if="edicion.forma === 'cheque_de_apertura'"
+    v-model="edicion.movimientoId"
+    :cheques="cheques"
+    :total="total"
+    :cargando="cargandoCheques"
+    :error-de-carga="errorDeCheques"
+    :error="errores.movimientoId"
+    @reintentar="emit('reintentarCheques')"
+  />
+  <ChequeReferidoDeApertura
+    v-else-if="edicion.forma === 'cuenta_de_apertura' && cheques.length > 0"
+    v-model="edicion.chequeReferidoId"
+    :cheques="cheques"
+    :error="errores.chequeDeAperturaReferidoId"
+  />
   <div v-else-if="edicion.forma !== 'cuenta_de_apertura'" class="space-y-2">
     <CampoSelector
       v-model="edicion.medio"

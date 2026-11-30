@@ -4,13 +4,13 @@ import { useRouter } from 'vue-router';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
-import VentanaDeCancelacionDeCorreo from '@/modulos/core/componentes/correo/VentanaDeCancelacionDeCorreo.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AccionesDelPago from '../componentes/AccionesDelPago.vue';
 import LineasDelPago from '../componentes/LineasDelPago.vue';
 import SeccionDeFicha from '../componentes/SeccionDeFicha.vue';
 import SeccionDelAvisoDePago from '../componentes/SeccionDelAvisoDePago.vue';
-import VentanaDeAvisoDePago from '../componentes/VentanaDeAvisoDePago.vue';
+import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
+import VentanasDelAvisoDePago from '../componentes/VentanasDelAvisoDePago.vue';
 import VentanaDeAnulacionDePago from '../componentes/VentanaDeAnulacionDePago.vue';
 import VentanaDeReaplicacion from '../componentes/VentanaDeReaplicacion.vue';
 import {
@@ -41,6 +41,7 @@ const comprobante = () => router.push({ name: 'cuentas-por-pagar.pagos.comproban
         :ficha="ficha"
         @comprobante="comprobante"
         @reaplicar="pago.reaplicar.abrir"
+        @desligar="pago.desligar.abrir"
         @anular="pago.anular.abrir"
       />
     </EncabezadoPagina>
@@ -76,25 +77,16 @@ const comprobante = () => router.push({ name: 'cuentas-por-pagar.pagos.comproban
       @cerrar="pago.anular.cerrar"
       @guardar="pago.anular.confirmar"
     />
-    <template v-if="aviso.aviso.value">
-      <VentanaDeAvisoDePago
-        v-model="aviso.envio.edicion.value"
-        :aviso="aviso.aviso.value"
-        :enviando="aviso.envio.enviando.value"
-        @cerrar="aviso.envio.cerrar"
-        @alternar="aviso.envio.alternar"
-        @enviar="aviso.envio.confirmar"
-      />
-      <VentanaDeCancelacionDeCorreo
-        v-model="aviso.cancelacion.motivo.value"
-        :abierta="aviso.cancelacion.abierta.value"
-        :asunto="aviso.aviso.value.vistaPrevia.asunto"
-        :errores="aviso.cancelacion.errores.value"
-        :enviando="aviso.cancelacion.enviando.value"
-        @cerrar="aviso.cancelacion.cerrar"
-        @confirmar="aviso.cancelacion.confirmar"
-      />
-    </template>
+    <VentanasDelAvisoDePago :acciones="aviso" />
+    <VentanaDeMotivo
+      v-model="pago.desligar.edicion.value"
+      :titulo="`Desligar el pago ${ficha.numero} de su cheque`"
+      texto-del-boton="Desligar"
+      :errores="pago.desligar.errores.value"
+      :enviando="pago.desligar.enviando.value"
+      @cerrar="pago.desligar.cerrar"
+      @guardar="pago.desligar.confirmar"
+    />
     <VentanaDeReaplicacion
       v-model="pago.reaplicar.edicion.value"
       :numero="ficha.numero"
