@@ -124,6 +124,6 @@ export function rutasDeSaldosIniciales() {
   const heredado = new SaldosGlobalesControlador(saldosGlobalesHeredados());
   return rutasSaldosIniciales(new SaldosInicialesControlador(casos), heredado, {
     saldos: intercambioDeSaldosIniciales(casos),
-    partidas: intercambioDePartidas(casos),
+    partidas: intercambioDePartidas(casos, (cuentaId) => new ConsultasDeSaldosInicialesDrizzle().esTarjeta(cuentaId)),
   });
 }

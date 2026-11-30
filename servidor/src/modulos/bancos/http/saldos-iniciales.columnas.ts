@@ -44,6 +44,6 @@ export type SaldoInicialDeExcel = z.output<typeof esquemaDeSaldoInicialEnExcel>;
 
 export const NOTAS_DE_SALDOS_INICIALES = [
   'Solo crea el saldo inicial de las cuentas que todavía no lo tienen; para corregir uno use la pantalla de Saldos iniciales.',
-  'El saldo según estado de cuenta es el del banco a la fecha de corte (el día anterior a la fecha de inicio); si el banco cobra de más, va con signo negativo.',
+  'El saldo según estado de cuenta es el del banco a la fecha de corte (el día anterior a la fecha de inicio); si el banco cobra de más, va con signo negativo. En una tarjeta de crédito es el saldo por pagar del emisor: positivo si se debe, negativo si hay saldo a favor.',
   'El saldo de la cuenta contable en los libros anteriores es solo para comparar: no cambia ningún saldo.',
 ];

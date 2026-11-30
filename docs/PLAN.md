@@ -6327,3 +6327,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la carga abierta o cerrada; `AnularMovimiento` ya exigía cuotas sin facturar y las quita, y con una cuota facturada responde
   `cuotas_ya_facturadas`. Con esto se resuelve el pendiente de anular la compra en cuotas. Pruebas en
   `saldo-inicial-de-tarjeta.prueba.ts` y `pruebas-api/bancos-saldos-iniciales-tarjeta.api.prueba.ts`.
+- 2026-11-30 · TC-4, signo del error del emisor en el Excel de partidas. El Excel daba el error con el signo de una cuenta de
+  banco, al revés en una tarjeta (saldo por pagar). Dos clases nuevas, «Error del emisor que aumenta / reduce el saldo por
+  pagar» (aumenta = débito guardado, reduce = crédito), solo de tarjetas; en una tarjeta «Error del banco que suma / resta» se
+  rechaza por fila (`clase_de_error_no_corresponde_a_la_cuenta`) y viceversa; el exportado usa la clase de su tipo de cuenta.
+  Las notas de ambos Excel explican el signo en tarjetas. Prueba: `pruebas-api/bancos-saldos-iniciales-tarjeta-excel.api.prueba.ts`.
