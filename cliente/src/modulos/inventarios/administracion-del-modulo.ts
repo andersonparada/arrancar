@@ -17,6 +17,7 @@ export const RUTAS_DE_ADMINISTRACION: RouteRecordRaw[] = [
     component: () => import('./paginas/ListaDeAutorizacionesDelLibro.vue'),
     meta: {
       permiso: 'inventarios.autorizaciones-del-libro.ver',
+      requiereModulo: 'libro-de-compras',
       titulo: VENTANAS_INVENTARIOS.autorizacionesDelLibro.titulo,
     },
   },
@@ -36,5 +37,6 @@ export const ENTRADAS_DE_ADMINISTRACION: EntradaMenu[] = [
     icono: BookOpenCheck,
     seccion: 'administracion',
     permiso: 'inventarios.autorizaciones-del-libro.ver',
+    requiereModulo: 'libro-de-compras',
   },
 ];

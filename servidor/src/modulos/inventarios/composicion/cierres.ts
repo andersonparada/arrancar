@@ -7,7 +7,11 @@ import { ReabrirMes } from '../aplicacion/casos-uso/cierres/reabrir-mes.js';
 import { RevisarCierre } from '../aplicacion/casos-uso/cierres/revisar-cierre.js';
 import { CierresControlador } from '../http/cierres.controlador.js';
 import { rutasCierres } from '../http/cierres.rutas.js';
-import { CargaInicialEnMediador, MetodoInicialEnConfiguracion } from '../infraestructura/entorno-del-kardex.js';
+import {
+  CargaInicialEnMediador,
+  LibroDeComprasEnModulosActivos,
+  MetodoInicialEnConfiguracion,
+} from '../infraestructura/entorno-del-kardex.js';
 import { PreguntasDelCierreEnMediador } from '../infraestructura/preguntas-del-cierre-en-mediador.js';
 import { ConsultasDeCierreDrizzle } from '../infraestructura/persistencia/consultas-de-cierre.drizzle.js';
 import { ConsultasPorRecibirDrizzle } from '../infraestructura/persistencia/consultas-por-recibir.drizzle.js';
@@ -28,6 +32,7 @@ function dependenciasDeCierres(): DependenciasDeCierres {
     cargaInicial: new CargaInicialEnMediador(),
     metodos: new RepositorioDeMetodosDrizzle(),
     metodoInicial: new MetodoInicialEnConfiguracion(),
+    libroDeCompras: new LibroDeComprasEnModulosActivos(),
   };
 }
 

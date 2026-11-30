@@ -7,6 +7,7 @@ const sesion = (cambios: Partial<SesionParaAcceso> = {}): SesionParaAcceso => ({
   esSuperacceso: false,
   empresa: { id: 'e1' },
   puede: () => true,
+  moduloActivo: () => true,
   ...cambios,
 });
 const ir = (meta: RouteMeta, name = 'pagina') => ({ meta, name, fullPath: '/pagina' });
@@ -33,6 +34,12 @@ describe('reglas de acceso', () => {
       name: 'sin-permiso',
     });
     expect(resolverAcceso(ir({ soloSuperacceso: true }), sesion())).toEqual({ name: 'sin-permiso' });
+  });
+
+  it('una pantalla de un módulo apagado muestra "sin permiso"', () => {
+    const sinLibro = sesion({ moduloActivo: (clave) => clave !== 'libro-de-compras' });
+    expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sinLibro)).toEqual({ name: 'sin-permiso' });
+    expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sesion())).toBe(true);
   });
 
   it('con todo en regla, entra', () => {

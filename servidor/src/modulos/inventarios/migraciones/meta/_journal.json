@@ -155,6 +155,13 @@
       "when": 1795979728986,
       "tag": "0021_inv13_folios_sin_traslape",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796012687433,
+      "tag": "0022_vcj0b_consumo_interno",
+      "breakpoints": true
     }
   ]
 }

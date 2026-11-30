@@ -18,6 +18,14 @@ const modulos: DefinicionModuloCliente[] = [
           { titulo: 'Proveedores', ruta: '/proveedores', icono, seccion: 'administracion', permiso: 'terceros.ver' },
           { titulo: 'Buscar contacto', ruta: '/contactos', icono, seccion: 'operacion', permiso: 'terceros.ver' },
           {
+            titulo: 'Por recibir',
+            ruta: '/por-recibir',
+            icono,
+            seccion: 'operacion',
+            permiso: 'terceros.ver',
+            requiereModulo: 'libro-de-compras',
+          },
+          {
             titulo: 'Categorías',
             ruta: '/categorias',
             icono,
@@ -62,6 +70,15 @@ describe('menú por módulo', () => {
     const [clientes] = construirMenu(modulos, propietario);
 
     expect(clientes?.secciones.flatMap((s) => s.entradas.map((e) => e.titulo))).not.toContain('Categorías');
+  });
+
+  it('oculta la entrada de un módulo apagado y la muestra si está activo', () => {
+    const titulos = (filtro: FiltroMenu) =>
+      construirMenu(modulos, filtro).flatMap((g) => g.secciones.flatMap((s) => s.entradas.map((e) => e.titulo)));
+    const sinLibro = { ...propietario, moduloActivo: (clave: string) => clave !== 'libro-de-compras' };
+
+    expect(titulos(propietario)).toContain('Por recibir');
+    expect(titulos(sinLibro)).not.toContain('Por recibir');
   });
 
   it('no muestra módulos inactivos ni grupos vacíos', () => {

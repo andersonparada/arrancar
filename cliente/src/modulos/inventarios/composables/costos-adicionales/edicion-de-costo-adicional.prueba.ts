@@ -46,6 +46,11 @@ describe('costo adicional: formulario', () => {
     expect(costoAdicionalNuevo('2026-11-24')).toMatchObject({ origen: 'linea', base: 'valor', elegidas: [] });
   });
 
+  it('sin el Libro de compras abre con otro documento como origen', () => {
+    expect(costoAdicionalNuevo('2026-11-24', false)).toMatchObject({ origen: 'soporte', lineaId: null });
+    expect(erroresDeCostoAdicional(costoAdicionalNuevo('2026-11-24', false))).not.toHaveProperty('lineaId');
+  });
+
   it('pide origen, monto y entradas con el mensaje de qué hacer', () => {
     const errores = erroresDeCostoAdicional(costoAdicionalNuevo('2026-11-24'));
     expect(Object.keys(errores).sort()).toEqual(['entradas', 'lineaId', 'monto']);

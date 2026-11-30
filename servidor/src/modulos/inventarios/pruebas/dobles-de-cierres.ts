@@ -29,7 +29,7 @@ import type { CierreGuardado } from '../dominio/cierre/cierre-guardado.js';
 import type { ArticuloAlCorte, RenglonDelCierre, TotalesDelCierre } from '../dominio/cierre/existencias-del-cierre.js';
 import type { Hallazgo } from '../dominio/cierre/hallazgos-del-cierre.js';
 import { deCentavosEnteros, deDiezmilesimas, deMillonesimas } from '../dominio/decimales.js';
-import { CargaInicialFija, MetodoInicialFijo } from './dobles-del-entorno.js';
+import { CargaInicialFija, LibroDeComprasFijo, MetodoInicialFijo } from './dobles-del-entorno.js';
 
 /** Un renglón de la foto como lo leería la pantalla: con los nombres que se muestran. */
 function filaDeFoto(r: RenglonDelCierre): ExistenciaAlCierreGuardada {
@@ -198,6 +198,7 @@ export class EscenarioDeCierres {
   readonly bandeja = new BandejaFija();
   readonly preguntas = new PreguntasFijas();
   readonly carga = new CargaInicialFija();
+  readonly libroDeCompras = new LibroDeComprasFijo();
   readonly auditoria = new AuditoriaEnMemoria();
   readonly publicador = new PublicadorEventosEnMemoria();
   readonly reloj = new RelojFijo('2026-11-23');
@@ -213,6 +214,7 @@ export class EscenarioDeCierres {
     cargaInicial: this.carga,
     metodos: new MetodosVacios(),
     metodoInicial: new MetodoInicialFijo(),
+    libroDeCompras: this.libroDeCompras,
   };
   readonly armador = new ArmadorDelCierre(this.dependencias);
   readonly listar = new ListarCierres(this.dependencias);

@@ -37,9 +37,10 @@ export interface EntradaARepartir {
   costoTotal: string | null;
 }
 
-export const costoAdicionalNuevo = (hoy: string = fechaDeHoy()): EdicionDeCostoAdicional => ({
+/** Sin el Libro de compras no hay líneas de factura que elegir: el costo se respalda con otro documento. */
+export const costoAdicionalNuevo = (hoy: string = fechaDeHoy(), conLibro = true): EdicionDeCostoAdicional => ({
   fecha: hoy,
-  origen: 'linea',
+  origen: conLibro ? 'linea' : 'soporte',
   lineaId: null,
   soporte: '',
   monto: '',

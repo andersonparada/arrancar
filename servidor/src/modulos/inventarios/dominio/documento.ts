@@ -33,8 +33,13 @@ export const CAUSAS_DE_DOCUMENTO = [...CAUSAS_DE_ENTRADA, ...CAUSAS_DE_SALIDA_ES
 
 export type CausaDeDocumento = (typeof CAUSAS_DE_DOCUMENTO)[number];
 
-/** Para qué sale la mercadería (§3.7); los destinos de Activos fijos llegan con su integración. */
-export const DESTINOS_DE_SALIDA = ['gasto', 'obra_de_activo_fijo', 'mantenimiento_de_activo_fijo'] as const;
+/** Para qué sale la mercadería (§3.7); los destinos de Activos fijos llegan con su integración y `consumo_interno` solo se ofrece con Libro de compras apagado (VCJ-0b). */
+export const DESTINOS_DE_SALIDA = [
+  'gasto',
+  'obra_de_activo_fijo',
+  'mantenimiento_de_activo_fijo',
+  'consumo_interno',
+] as const;
 
 export type DestinoDeSalida = (typeof DESTINOS_DE_SALIDA)[number];
 

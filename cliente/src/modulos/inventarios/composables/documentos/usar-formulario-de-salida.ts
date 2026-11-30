@@ -1,3 +1,5 @@
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { fechaDeHoy } from '../compartido/fechas';
 import { ref, toRef, watch, type Ref } from 'vue';
 import { apiDocumentos } from '../../servicios/documentos.api';
 import { datosDeSalida, erroresDeSalida, salidaNueva, type EdicionDeSalida } from './edicion-de-documento';
@@ -18,9 +20,14 @@ function usarDestinosSincronizados(edicion: Ref<EdicionDeSalida>) {
   return destinos;
 }
 
+/** Pone el concepto que propone el artículo, solo en un destino gasto y si el usuario no eligió ya uno. */
+function proponerConcepto(edicion: EdicionDeSalida, propuesto: string | null | undefined): void {
+  if (edicion.destino === 'gasto' && propuesto && !edicion.conceptoDeGastoId) edicion.conceptoDeGastoId = propuesto;
+}
+
 /** El formulario de una salida por consumo: destino con su concepto de gasto, renglones y confirmación con resumen. */
 export function usarFormularioDeSalida() {
-  const edicion = ref(salidaNueva());
+  const edicion = ref(salidaNueva(fechaDeHoy(), usarSesion().moduloActivo('libro-de-compras')));
   const { registrar, resumen, renglones, catalogo, ...base } = usarBaseDeDocumento(edicion, 'salida');
 
   const destinos = usarDestinosSincronizados(edicion);
@@ -28,8 +35,7 @@ export function usarFormularioDeSalida() {
   /** El artículo propone su concepto de gasto, salvo que el usuario ya haya elegido uno. */
   async function elegirArticulo(renglon: EdicionDeRenglon): Promise<void> {
     await renglones.alElegirArticulo(renglon);
-    const propuesto = catalogo.articuloDe(renglon.articuloId)?.conceptoDeGastoId;
-    if (propuesto && !edicion.value.conceptoDeGastoId) edicion.value.conceptoDeGastoId = propuesto;
+    proponerConcepto(edicion.value, catalogo.articuloDe(renglon.articuloId)?.conceptoDeGastoId);
   }
 
   const guardar = () =>

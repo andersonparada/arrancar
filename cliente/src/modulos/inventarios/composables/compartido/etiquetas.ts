@@ -44,6 +44,7 @@ export const ETIQUETAS_DE_CAUSA: Record<CausaDeEntrada | CausaDeSalidaEspecial, 
 
 export const ETIQUETAS_DE_DESTINO: Record<DestinoDeSalida, string> = {
   gasto: 'Gasto (consumo)',
+  consumo_interno: 'Consumo interno',
   obra_de_activo_fijo: 'Obra o uso propio (activo en construcción)',
   mantenimiento_de_activo_fijo: 'Mantenimiento de un activo fijo',
 };

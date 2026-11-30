@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiArticulos, type ConceptoParaArticulo } from '../../servicios/articulos.api';
 import { apiCategorias, type Categoria } from '../../servicios/categorias.api';
@@ -18,7 +19,8 @@ export function usarReferenciasDeArticulo() {
     'No se pudieron cargar las unidades de medida.',
   );
   const { datos: conceptos } = usarCarga(
-    () => apiArticulos.conceptosDeGasto(),
+    // Los conceptos de gasto son del Libro de compras: apagado, no se piden.
+    async () => (usarSesion().moduloActivo('libro-de-compras') ? apiArticulos.conceptosDeGasto() : []),
     [] as ConceptoParaArticulo[],
     'No se pudieron cargar los conceptos de gasto.',
   );

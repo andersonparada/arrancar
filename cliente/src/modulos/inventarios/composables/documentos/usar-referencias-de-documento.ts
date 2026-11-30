@@ -53,8 +53,9 @@ function usarCentrosDeCosto(localidadId: Ref<string | null>) {
 
 /** Lo que la salida necesita para su destino: conceptos de gasto del libro y, si se ven, el centro de costo. */
 export function usarDestinosDeSalida(localidadId: Ref<string | null>) {
-  // Los conceptos de gasto los sirve el servidor con el permiso de ver artículos.
-  const verConceptos = usarSesion().puede(permisoParaVer('articulos'));
+  // Los conceptos de gasto son del Libro de compras (apagado, no hay) y los sirve el servidor con el permiso de ver artículos.
+  const sesion = usarSesion();
+  const verConceptos = sesion.moduloActivo('libro-de-compras') && sesion.puede(permisoParaVer('articulos'));
   const {
     datos: conceptos,
     cargando,

@@ -11,6 +11,8 @@ export interface EntradaMenu {
   icono: Component;
   seccion: SeccionMenu;
   permiso?: string;
+  /** La entrada solo se muestra si este módulo está activo en la empresa (p. ej. `libro-de-compras`). */
+  requiereModulo?: string;
 }
 
 /** Grupo plegable del menú; normalmente uno por módulo, con el nombre que ve el usuario. */
@@ -63,6 +65,8 @@ declare module 'vue-router' {
     /** Requiere haber elegido una empresa. Por defecto es `true`. */
     requiereEmpresa?: boolean;
     permiso?: string;
+    /** Clave de un módulo que debe estar activo; si no, la ruta lleva a «sin permiso». */
+    requiereModulo?: string;
     soloSuperacceso?: boolean;
     titulo?: string;
   }

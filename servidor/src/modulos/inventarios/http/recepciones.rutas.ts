@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
+import { exigirLibroDeCompras } from './exigir-libro-de-compras.js';
 import { esquemaAnulacion, esquemaParamsDocumento } from './movimientos.esquemas-http.js';
 import type { RecepcionesControlador } from './recepciones.controlador.js';
 import {
@@ -21,24 +22,24 @@ const conId = { tags, params: esquemaParamsDocumento, body: esquemaAnulacion };
 function rutasDeLaBandeja(app: Aplicacion, controlador: RecepcionesControlador) {
   app.get('/inventarios/por-recibir', {
     schema: { tags, querystring: esquemaFiltrosDePorRecibir },
-    preHandler: proteger({ permiso: 'inventarios.recepciones.ver' }),
+    preHandler: [proteger({ permiso: 'inventarios.recepciones.ver' }), exigirLibroDeCompras],
     handler: controlador.listar,
   });
   app.post('/inventarios/por-recibir/:lineaId/descartar', {
     schema: { tags, params: esquemaParamsLinea, body: esquemaDescarte },
-    preHandler: proteger({ permiso: 'inventarios.recepciones.descartar' }),
+    preHandler: [proteger({ permiso: 'inventarios.recepciones.descartar' }), exigirLibroDeCompras],
     handler: controlador.descartar,
   });
   app.post('/inventarios/por-recibir/:lineaId/devolver', {
     schema: { tags, params: esquemaParamsLinea },
-    preHandler: proteger({ permiso: 'inventarios.recepciones.descartar' }),
+    preHandler: [proteger({ permiso: 'inventarios.recepciones.descartar' }), exigirLibroDeCompras],
     handler: controlador.devolverALaBandeja,
   });
 }
 
 const permisos = () => ({
-  crear: proteger({ permiso: 'inventarios.recepciones.crear' }),
-  anular: proteger({ permiso: 'inventarios.recepciones.anular' }),
+  crear: [proteger({ permiso: 'inventarios.recepciones.crear' }), exigirLibroDeCompras],
+  anular: [proteger({ permiso: 'inventarios.recepciones.anular' }), exigirLibroDeCompras],
 });
 
 /** Recepciones: ver las de una factura y crear (`recepciones.crear`) y anular (`recepciones.anular`). */

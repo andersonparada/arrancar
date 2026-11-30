@@ -6,6 +6,7 @@ export interface SesionParaAcceso {
   esSuperacceso: boolean;
   empresa: unknown;
   puede(permiso: string): boolean;
+  moduloActivo(clave: string): boolean;
 }
 
 type Destino = Pick<RouteLocationNormalized, 'meta' | 'name' | 'fullPath'>;
@@ -30,8 +31,11 @@ const exigeEmpresa: Regla = ({ meta }, sesion) =>
 const exigePermiso: Regla = ({ meta }, sesion) =>
   meta.permiso && !sesion.puede(meta.permiso) ? { name: 'sin-permiso' } : undefined;
 
+const exigeModulo: Regla = ({ meta }, sesion) =>
+  meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo) ? { name: 'sin-permiso' } : undefined;
+
 /** En este orden: la primera regla que decide gana. */
-const REGLAS: Regla[] = [paginaPublica, exigeSesion, exigeSuperacceso, exigeEmpresa, exigePermiso];
+const REGLAS: Regla[] = [paginaPublica, exigeSesion, exigeSuperacceso, exigeEmpresa, exigePermiso, exigeModulo];
 
 /**
  * Decide a dónde ir antes de entrar a una ruta: inicio de sesión, elegir

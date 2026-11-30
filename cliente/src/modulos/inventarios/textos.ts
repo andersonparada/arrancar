@@ -41,7 +41,8 @@ export const VENTANAS_INVENTARIOS = {
   },
   salida: {
     titulo: 'Nueva salida',
-    descripcion: 'Mercadería que sale de una bodega para consumirse como gasto.',
+    descripcion:
+      'Mercadería que sale de una bodega para consumirse: como gasto o, sin Libro de compras, como consumo interno.',
   },
   traslados: {
     titulo: 'Traslados',
@@ -113,3 +114,7 @@ export const AVISO_DE_DESCARTE_DE_NOTA =
 /** Lo que se le dice a quien va a descartar una línea (V-8): el efecto en el libro y qué hacer con un bien de uso. */
 export const AVISO_DE_DESCARTE =
   'La línea dejará de ser inventario en el Libro de compras y volverá a ser gasto con su concepto. Si en realidad es un bien de uso, la marca de activo fijo no se pone desde aquí: se corrige en el libro (anular y registrar de nuevo, si importa la casilla del SAT-2237). Úsela también si la línea ya estaba en el saldo inicial.';
+
+/** Lo que se dice en la salida cuando el Libro de compras está apagado: el destino es consumo interno y no hay concepto de gasto. */
+export const TEXTO_DE_CONSUMO_INTERNO =
+  'Destino: consumo interno. Sale de la bodega con su costo y no lleva concepto de gasto, porque esta empresa no usa el Libro de compras.';

@@ -8,6 +8,7 @@ import type { CatalogosDelKardex } from '../puertos/catalogos-del-kardex.js';
 import type { ConsultasDelKardex } from '../puertos/consultas-del-kardex.js';
 import type {
   BodegasEnConteo,
+  LibroDeComprasActivo,
   CargaInicial,
   LectorDelMetodoInicial,
   MesesCerrados,
@@ -34,4 +35,5 @@ export interface DependenciasDelKardex {
   /** Una bodega en inventario físico con bloqueo no admite movimientos. */
   conteoEnCurso: BodegasEnConteo;
   metodoInicial: LectorDelMetodoInicial;
+  libroDeCompras: LibroDeComprasActivo;
 }

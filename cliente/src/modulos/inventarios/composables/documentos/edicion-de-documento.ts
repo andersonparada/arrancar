@@ -35,10 +35,14 @@ export const entradaNueva = (hoy: string = fechaDeHoy()): EdicionDeEntrada => ({
   renglones: [renglonNuevo()],
 });
 
-export const salidaNueva = (hoy: string = fechaDeHoy()): EdicionDeSalida => ({
+/**
+ * La salida en blanco. Con el Libro de compras apagado el destino es consumo interno, sin concepto de gasto; con el
+ * libro activo, gasto con su concepto.
+ */
+export const salidaNueva = (hoy: string = fechaDeHoy(), conLibroDeCompras = true): EdicionDeSalida => ({
   fecha: hoy,
   bodegaId: null,
-  destino: 'gasto',
+  destino: conLibroDeCompras ? 'gasto' : 'consumo_interno',
   conceptoDeGastoId: null,
   localidadId: null,
   departamentoId: null,
@@ -61,7 +65,7 @@ export const datosDeSalida = (edicion: EdicionDeSalida): DatosDeSalida => ({
   fecha: edicion.fecha,
   bodegaId: edicion.bodegaId ?? '',
   destino: edicion.destino,
-  conceptoDeGastoId: edicion.conceptoDeGastoId,
+  conceptoDeGastoId: edicion.destino === 'gasto' ? edicion.conceptoDeGastoId : null,
   localidadId: edicion.localidadId,
   departamentoId: edicion.departamentoId,
   entregadoA: textoONulo(edicion.entregadoA),

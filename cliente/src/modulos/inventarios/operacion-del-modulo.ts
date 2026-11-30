@@ -54,7 +54,11 @@ export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
     path: '/inventarios/por-recibir',
     name: 'inventarios.por-recibir',
     component: () => import('./paginas/PorRecibir.vue'),
-    meta: { permiso: 'inventarios.recepciones.ver', titulo: VENTANAS_INVENTARIOS.porRecibir.titulo },
+    meta: {
+      permiso: 'inventarios.recepciones.ver',
+      requiereModulo: 'libro-de-compras',
+      titulo: VENTANAS_INVENTARIOS.porRecibir.titulo,
+    },
   },
   ...RUTAS_DE_TRASLADOS,
 ];
@@ -88,6 +92,7 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     icono: PackageCheck,
     seccion: 'operacion',
     permiso: 'inventarios.recepciones.ver',
+    requiereModulo: 'libro-de-compras',
   },
   {
     titulo: VENTANAS_INVENTARIOS.traslados.titulo,

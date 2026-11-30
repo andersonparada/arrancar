@@ -31,7 +31,8 @@ export const moduloInventarios: DefinicionModulo = {
   clave: 'inventarios',
   nombre: 'Inventarios',
   descripcion: 'Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa',
-  dependeDe: ['libro-de-compras'],
+  dependeDe: [],
+  usaTablasDe: ['libro-de-compras'],
   permisos: [
     { clave: 'inventarios.unidades.ver', descripcion: 'Ver unidades de medida' },
     { clave: 'inventarios.unidades.crear', descripcion: 'Registrar unidades de medida' },

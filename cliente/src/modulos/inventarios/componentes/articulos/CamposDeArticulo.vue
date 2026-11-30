@@ -2,6 +2,7 @@
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { OPCIONES_DE_TIPO_DE_INVENTARIO } from '../../composables/articulos/edicion-de-articulo';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
@@ -13,6 +14,7 @@ defineProps<{
   referencias: Record<'categoriaId' | 'unidadBaseId' | 'conceptoDeGastoId', OpcionDeRegistro[]>;
 }>();
 const edicion = defineModel<EdicionDeArticulo>({ required: true });
+const sesion = usarSesion();
 </script>
 
 <template>
@@ -57,6 +59,7 @@ const edicion = defineModel<EdicionDeArticulo>({ required: true });
       :error="errores.codigoDeBarras"
     />
     <CampoSelector
+      v-if="sesion.moduloActivo('libro-de-compras')"
       v-model="edicion.conceptoDeGastoId"
       etiqueta="Concepto de gasto"
       :opciones="referencias.conceptoDeGastoId"

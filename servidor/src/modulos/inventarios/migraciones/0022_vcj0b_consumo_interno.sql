@@ -1,0 +1,2 @@
+ALTER TABLE "inventarios"."documentos" DROP CONSTRAINT "documentos_destino_valido";--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_destino_valido" CHECK ("inventarios"."documentos"."destino" is null or "inventarios"."documentos"."destino" in ('gasto', 'obra_de_activo_fijo', 'mantenimiento_de_activo_fijo', 'consumo_interno'));

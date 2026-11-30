@@ -32,6 +32,7 @@ const salida = (cambios: Partial<SalidaEscrita> = {}): SalidaEscrita => ({
   localidadId: null,
   departamentoId: null,
   entregadoA: ' Pedro ',
+  conLibroDeCompras: true,
   observaciones: null,
   renglones: [renglon()],
   ...cambios,
@@ -85,6 +86,13 @@ describe('salida por consumo', () => {
 
   it('a gasto exige el concepto de gasto', () => {
     expect(() => planDeSalida(salida({ conceptoDeGastoId: null }))).toThrow(DocumentoInvalido);
+  });
+
+  it('el consumo interno solo se admite sin Libro de compras y no lleva concepto', () => {
+    const consumo = salida({ destino: 'consumo_interno', conLibroDeCompras: false });
+
+    expect(() => planDeSalida({ ...consumo, conLibroDeCompras: true })).toThrow(DocumentoInvalido);
+    expect(planDeSalida(consumo)).toMatchObject({ destino: 'consumo_interno', conceptoDeGastoId: null });
   });
 
   it('los destinos de Activos fijos todavía no están disponibles', () => {

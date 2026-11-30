@@ -16,14 +16,19 @@ export interface SalidaEscrita extends EscritoComun {
   departamentoId: string | null;
   /** Quien recibe lo que sale (firma de la boleta). */
   entregadoA: string | null;
+  /** Si Libro de compras está activo en la cuenta: define si vale `gasto` (con libro) o `consumo_interno` (sin él). */
+  conLibroDeCompras: boolean;
 }
 
 /** Los destinos que ya se pueden usar: los de Activos fijos llegan con su integración (§4.3). */
-const DESTINOS_DISPONIBLES: readonly DestinoDeSalida[] = ['gasto'];
+const DESTINOS_DISPONIBLES: readonly DestinoDeSalida[] = ['gasto', 'consumo_interno'];
 
-function exigirDestino({ destino, conceptoDeGastoId }: SalidaEscrita): void {
+function exigirDestino({ destino, conceptoDeGastoId, conLibroDeCompras }: SalidaEscrita): void {
   if (!DESTINOS_DE_SALIDA.includes(destino)) throw new DocumentoInvalido('El destino de la salida no es válido.');
   if (!DESTINOS_DISPONIBLES.includes(destino)) throw new DestinoNoDisponible();
+  if (destino === 'consumo_interno' && conLibroDeCompras) {
+    throw new DocumentoInvalido('El consumo interno solo se usa sin Libro de compras: con él, saque a gasto.');
+  }
   if (destino === 'gasto' && !conceptoDeGastoId) {
     throw new DocumentoInvalido('Elija el concepto de gasto: la salida a gasto lo necesita.');
   }
@@ -46,7 +51,7 @@ export function planDeSalida(datos: SalidaEscrita): PlanDeDocumento {
     bodegaId: datos.bodegaId,
     causa: null,
     destino: datos.destino,
-    conceptoDeGastoId: datos.conceptoDeGastoId,
+    conceptoDeGastoId: datos.destino === 'consumo_interno' ? null : datos.conceptoDeGastoId,
     localidadId: datos.localidadId,
     departamentoId: datos.departamentoId,
     activoFijoId: null,
