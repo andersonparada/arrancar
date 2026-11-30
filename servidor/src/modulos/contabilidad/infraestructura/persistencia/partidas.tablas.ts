@@ -37,6 +37,8 @@ const columnasDePartidas = {
     .references(() => empresas.id, { onDelete: 'cascade' }),
   numero: integer(),
   anioDeNumero: integer(),
+  /** El correlativo del Diario por ejercicio, en orden de fecha: lo da el cierre del mes y lo quita su reapertura (P-3 b). */
+  numeroDeDiario: integer(),
   tipo: text().$type<TipoDePartida>().notNull(),
   estado: text().$type<EstadoDePartida>().notNull().default('borrador'),
   fecha: date({ mode: 'string' }).notNull(),
@@ -101,6 +103,9 @@ const indices = (t: Columnas) => [
   uniqueIndex('partidas_respaldo_unico')
     .on(t.respaldoArchivoId)
     .where(sql`${t.respaldoArchivoId} is not null`),
+  uniqueIndex('partidas_numero_de_diario_unico')
+    .on(t.empresaId, t.ejercicio, t.numeroDeDiario)
+    .where(sql`${t.numeroDeDiario} is not null`),
   index('partidas_diario_idx').on(t.empresaId, t.fecha, t.numero),
   index('partidas_pendientes_idx')
     .on(t.empresaId, t.estado)
@@ -118,6 +123,8 @@ const estadosYFechas = (t: Columnas) => [
   check('partidas_estado_valido', sql`${t.estado} in (${enSql(ESTADOS_DE_PARTIDA)})`),
   check('partidas_numero_segun_estado', sql`(${t.numero} is null) = (${t.estado} in ('borrador', 'por_aprobar'))`),
   check('partidas_anio_con_numero', sql`(${t.numero} is null) = (${t.anioDeNumero} is null)`),
+  check('partidas_diario_solo_con_numero', sql`${t.numeroDeDiario} is null or ${t.numero} is not null`),
+  check('partidas_diario_positivo', sql`${t.numeroDeDiario} is null or ${t.numeroDeDiario} > 0`),
   check('partidas_ejercicio_de_la_fecha', sql`${t.ejercicio} = extract(year from ${t.fecha})`),
   check(
     'partidas_mes_de_la_fecha',

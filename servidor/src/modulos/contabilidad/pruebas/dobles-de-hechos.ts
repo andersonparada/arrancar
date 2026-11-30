@@ -41,6 +41,14 @@ export class HechosEnMemoria implements RepositorioDeHechos {
     this.guardados.set(hecho.eventoId, { ...hecho, intentos: previo?.intentos ?? 1 });
   }
 
+  async volverAPendiente(eventoIds: readonly string[]): Promise<void> {
+    for (const eventoId of eventoIds) {
+      const previo = this.guardados.get(eventoId);
+      if (previo)
+        this.guardados.set(eventoId, { ...previo, estado: 'pendiente', errorCodigo: null, errorDetalle: null });
+    }
+  }
+
   de(eventoId: string) {
     return this.guardados.get(eventoId);
   }

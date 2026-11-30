@@ -1,0 +1,113 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { PropositoDeSaldos } from '../../core/contratos/contabilidad.contratos.js';
+import type { DependenciasDeReportes } from '../aplicacion/casos-uso/reportes/dependencias-de-reportes.js';
+import type { SaldosDeUnModulo } from '../aplicacion/puertos/puertos-de-apertura.js';
+import type {
+  ConsultasDelAuxiliar,
+  ConsultasDeSaldos,
+  LineaDeLibro,
+  RangoDeFechas,
+  SaldoDeTercero,
+} from '../aplicacion/puertos/puertos-de-reportes.js';
+import type { CuentaDelBalance, MovimientoDeCuenta } from '../dominio/reportes/balance-de-comprobacion.js';
+import { UnidadDeTrabajoEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { EnlacesFijos } from './dobles-de-cierre.js';
+
+export const cuentaDeReporte = (
+  id: string,
+  codigo: string,
+  cambios: Partial<CuentaDelBalance> = {},
+): CuentaDelBalance => ({
+  id,
+  codigo,
+  nombre: `Cuenta ${codigo}`,
+  padreId: null,
+  nivel: 1,
+  esDeDetalle: true,
+  ...cambios,
+});
+
+export const lineaDeLibro = (cambios: Partial<LineaDeLibro>): LineaDeLibro => ({
+  cuentaId: 'caja',
+  partidaId: 'partida-1',
+  numero: 1,
+  numeroDeDiario: null,
+  fecha: '2026-01-10',
+  tipo: 'diario',
+  glosa: 'Una partida',
+  descripcion: null,
+  debeCentavos: 0,
+  haberCentavos: 0,
+  terceroId: null,
+  ...cambios,
+});
+
+/** Saldos y líneas fijos; guarda el rango con que se le preguntó. */
+export class SaldosFijos implements ConsultasDeSaldos {
+  cuentasDeLaEmpresa: CuentaDelBalance[] = [];
+  movimientosFijos: MovimientoDeCuenta[] = [];
+  lineasFijas: LineaDeLibro[] = [];
+  mayorAFecha = new Map<string, number>();
+  ultimoRango: RangoDeFechas | null = null;
+
+  async cuentas() {
+    return this.cuentasDeLaEmpresa;
+  }
+
+  async movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[] }) {
+    this.ultimoRango = datos.rango;
+    return this.movimientosFijos.filter(({ cuentaId }) => !datos.cuentaIds || datos.cuentaIds.includes(cuentaId));
+  }
+
+  async lineas(datos: { cuentaIds: readonly string[]; tope: number }) {
+    return this.lineasFijas.filter(({ cuentaId }) => datos.cuentaIds.includes(cuentaId)).slice(0, datos.tope + 1);
+  }
+
+  async saldoAFecha() {
+    return this.mayorAFecha;
+  }
+}
+
+export class AuxiliarFijo implements ConsultasDelAuxiliar {
+  saldosFijos: SaldoDeTercero[] = [];
+  lineasFijas: LineaDeLibro[] = [];
+
+  async saldos(datos: { terceroId?: string }) {
+    return this.saldosFijos.filter(({ terceroId }) => !datos.terceroId || terceroId === datos.terceroId);
+  }
+
+  async lineas(datos: { terceroIds: readonly string[] }) {
+    return this.lineasFijas.filter(({ terceroId }) => terceroId !== null && datos.terceroIds.includes(terceroId));
+  }
+}
+
+/** Lo que dicen los módulos al preguntarles por sus saldos. */
+export class ModulosQueResponden {
+  respuestas: SaldosDeUnModulo[] = [];
+  ultimaPregunta: { fecha: string; proposito: PropositoDeSaldos } | null = null;
+
+  async preguntar(_operador: Operador, datos: { fecha: string; proposito: PropositoDeSaldos }) {
+    this.ultimaPregunta = datos;
+    return this.respuestas;
+  }
+}
+
+/** Las dependencias de los reportes con dobles en memoria; lo que no se usa en la prueba queda vacío. */
+export function armarDependenciasDeReportes() {
+  const saldos = new SaldosFijos();
+  const auxiliar = new AuxiliarFijo();
+  const modulos = new ModulosQueResponden();
+  const enlaces = new EnlacesFijos();
+  const dependencias: DependenciasDeReportes = {
+    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    diario: { listar: async () => ({ partidas: [], total: 0, debe: '0.00', haber: '0.00' }) },
+    saldos,
+    auxiliar,
+    hechosSinPartida: { listar: async () => ({ elementos: [], total: 0 }) },
+    origenes: { listar: async () => ({ elementos: [], total: 0 }) },
+    modulos,
+    enlaces,
+    nombresDeEventos: [],
+  };
+  return { dependencias, saldos, auxiliar, modulos, enlaces };
+}

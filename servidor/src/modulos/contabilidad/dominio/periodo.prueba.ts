@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PartidaInvalida, PeriodoContableCerrado, PeriodoDefinitivo } from './errores-de-partida.js';
+import { PeriodoNoEstaCerrado, PeriodoYaCerrado } from './cierre/errores-de-cierre.js';
 import { Periodo, periodoDeFecha } from './periodo.js';
 
 describe('el período de una fecha', () => {
@@ -42,5 +43,14 @@ describe('escribir en un período', () => {
 
   it('se nombra con el ejercicio y el mes', () => {
     expect(periodo('abierto').etiqueta).toBe('2026-09');
+  });
+
+  it('solo se cierra uno abierto y solo se reabre uno cerrado', () => {
+    expect(() => periodo('abierto').exigirCerrable()).not.toThrow();
+    expect(() => periodo('cerrado').exigirCerrable()).toThrow(PeriodoYaCerrado);
+    expect(() => periodo('definitivo').exigirCerrable()).toThrow(PeriodoDefinitivo);
+    expect(() => periodo('cerrado').exigirReabrible()).not.toThrow();
+    expect(() => periodo('abierto').exigirReabrible()).toThrow(PeriodoNoEstaCerrado);
+    expect(() => periodo('definitivo').exigirReabrible()).toThrow(PeriodoDefinitivo);
   });
 });

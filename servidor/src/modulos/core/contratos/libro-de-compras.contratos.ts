@@ -287,6 +287,15 @@ export type DatosDeDocumentoAnulado = DatosDeBajaDeDocumentoDeCompra & {
   periodoDeclarado: boolean;
 };
 
+/** Lo que comparten los eventos de una disputa. */
+interface DatosDeDisputa {
+  disputaId: string;
+  documentoId: string;
+  empresaId: string;
+  destino: DestinoDeDocumento;
+  fecha: string;
+}
+
 /** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
