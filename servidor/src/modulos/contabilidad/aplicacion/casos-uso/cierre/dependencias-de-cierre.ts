@@ -1,0 +1,42 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { ResultadoDeReproceso } from '../../dto/hecho.dto.js';
+import type { SaldosDeLosModulos } from '../../puertos/puertos-de-apertura.js';
+import type {
+  ConsultasDelCierre,
+  NumeracionDelDiario,
+  PeriodosDelCierre,
+  SaldosDePeriodo,
+} from '../../puertos/puertos-de-cierre.js';
+import type { ResolutorDeEnlaces } from '../../puertos/puertos-de-hechos.js';
+import type { CuentasParaPartidas } from '../../puertos/puertos-de-partidas.js';
+import type { RepositorioInicios } from '../../puertos/repositorio-inicios.js';
+
+/** El recurso de la auditoría del cierre y la reapertura de los meses. */
+export const RECURSO_DE_PERIODOS = 'contabilidad.periodos';
+
+/** Vuelve a procesar los eventos del registro que no tienen partida (`ReprocesarHechos`, cableado en la composición). */
+export interface Reprocesador {
+  ejecutar(operador: Operador): Promise<ResultadoDeReproceso>;
+}
+
+/** Lo que usan los casos de uso del cierre mensual. */
+export interface DependenciasDeCierre {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  auditoria: Auditoria;
+  reloj: Reloj;
+  inicios: RepositorioInicios;
+  periodos: PeriodosDelCierre;
+  saldos: SaldosDePeriodo;
+  diario: NumeracionDelDiario;
+  consultas: ConsultasDelCierre;
+  /** Lo que dicen los demás módulos de sus saldos (cuadraturas y pendientes). */
+  modulos: SaldosDeLosModulos;
+  enlaces: ResolutorDeEnlaces;
+  cuentas: CuentasParaPartidas;
+  reprocesador: Reprocesador;
+  /** Los nombres de los eventos que Contabilidad sabe contabilizar. */
+  nombresDeEventos: readonly string[];
+}
