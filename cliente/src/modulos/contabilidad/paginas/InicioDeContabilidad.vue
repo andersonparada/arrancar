@@ -9,8 +9,10 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CamposDelInicio from '../componentes/CamposDelInicio.vue';
 import PanelDeAperturas from '../componentes/PanelDeAperturas.vue';
+import PanelDeMarcos from '../componentes/PanelDeMarcos.vue';
 import { usarAperturas } from '../composables/usar-aperturas';
 import { usarInicio } from '../composables/usar-inicio';
+import { usarMarcos } from '../composables/usar-marcos';
 import { VENTANAS_CONTABILIDAD } from '../textos';
 
 const sesion = usarSesion();
@@ -19,6 +21,7 @@ const puedeEditar = computed(() => sesion.puede('contabilidad.inicio.editar'));
 const esNuevo = computed(() => i.datos.value.inicio === null);
 const inicioGuardado = computed(() => i.datos.value.inicio);
 const ap = usarAperturas(() => i.formulario.value.fecha, inicioGuardado, i.cargar);
+const marcos = usarMarcos(inicioGuardado);
 </script>
 
 <template>
@@ -77,6 +80,14 @@ const ap = usarAperturas(() => i.formulario.value.fecha, inicioGuardado, i.carga
       :armando="ap.armando.value"
       @armar="ap.armar"
       @reintentar="ap.traer"
+    />
+    <PanelDeMarcos
+      v-if="!i.cargando.value && !i.fallo.value && !esNuevo"
+      v-model="marcos.formulario.value"
+      v-bind="marcos.panel.value"
+      :puede-editar="puedeEditar"
+      @guardar="marcos.guardar"
+      @reintentar="marcos.reintentar"
     />
   </div>
 </template>

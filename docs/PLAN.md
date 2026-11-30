@@ -6314,3 +6314,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la cuentan como efectivo y patrimonio iniciales, `saldosAlInicio`); al iniciar la contabilidad se fija la fila del marco del
   ejercicio con el marco por omisión de ese momento (`FijarMarcoDelEjercicio`). **Pendiente:** las empresas con inicio previo
   a este cambio siguen sin fila hasta que alguien fije su marco.
+- **2026-11-30 — CT-9c (Contabilidad, cliente): pantallas de los estados y marco por ejercicio.** Cinco pantallas en la sección
+  Reportes del menú (`contabilidad.reportes.ver`): Balance general, Estado de resultados, Flujo de efectivo, Cambios en el
+  patrimonio y Libro de Inventarios, todas sobre un mismo marco (`MarcoDeEstado`: filtros de corte, rango o ejercicio que
+  consultan solos al cambiar, rótulo del marco, comparativo del año anterior, avisos si el servidor dice que no cuadra o que hay
+  cuentas sin clase de flujo, espacios de firma y encabezado de impresión; imprimir con el navegador). En Inicio de la
+  contabilidad, panel «Marco contable por ejercicio» (lista con vigencias y formulario con confirmación; el servidor explica por
+  qué rechaza un cambio). Lógica pura con pruebas (`estados-de-pantalla`, `armado-de-estados`, `edicion-de-marco`).
+  **Pendiente:** exportar a Excel (el servidor aún no lo ofrece), aviso de libros atrasados (P-5, con CT-10) y la impresión con
+  folios (CT-10).
