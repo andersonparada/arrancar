@@ -6,8 +6,11 @@ export type Marco = (typeof MARCOS)[number];
 export const EDICIONES_NIIF = ['2015', '2025'] as const;
 export type EdicionNiif = (typeof EDICIONES_NIIF)[number];
 
-/** Primer ejercicio que rige por omisión con la tercera edición de la NIIF para las Pymes (2025). */
-const PRIMER_EJERCICIO_CON_LA_EDICION_2025 = 2027;
+/** Primer ejercicio en que la tercera edición (2025) se puede aplicar antes de que sea obligatoria. */
+const PRIMER_EJERCICIO_PERMITIDO_CON_LA_EDICION_2025 = 2025;
+
+/** Primer ejercicio en que la tercera edición (2025) es obligatoria: los períodos que empiezan desde el 1-1-2027. */
+export const PRIMER_EJERCICIO_CON_LA_EDICION_2025 = 2027;
 
 /** El marco no cumple sus reglas: la edición va con NIIF Pymes y no con la base fiscal. */
 export class MarcoInvalido extends DatoInvalido {
@@ -46,12 +49,24 @@ export function marcoValido(
     if (datos.edicion) throw new MarcoInvalido('La base fiscal no lleva edición de la NIIF para las Pymes.');
     return { marco: 'base_fiscal', edicion: null };
   }
-  return { marco: 'niif_pymes', edicion: datos.edicion ?? edicionPorOmision(ejercicio) };
+  const edicion = datos.edicion ?? edicionPorOmision(ejercicio);
+  if (edicion === '2015' && ejercicio >= PRIMER_EJERCICIO_CON_LA_EDICION_2025)
+    throw new MarcoInvalido(`Desde el ejercicio ${PRIMER_EJERCICIO_CON_LA_EDICION_2025} solo rige la edición 2025.`);
+  if (edicion === '2025' && ejercicio < PRIMER_EJERCICIO_PERMITIDO_CON_LA_EDICION_2025)
+    throw new MarcoInvalido(
+      `La edición 2025 se puede aplicar desde el ejercicio ${PRIMER_EJERCICIO_PERMITIDO_CON_LA_EDICION_2025}.`,
+    );
+  return { marco: 'niif_pymes', edicion };
 }
 
-/** La leyenda que se imprime en los estados financieros (§5.11b). */
-export function rotuloDelMarco({ marco, edicion }: MarcoDelEjercicio): string {
-  return marco === 'base_fiscal'
-    ? 'Preparados sobre base fiscal'
-    : `Preparados conforme a la NIIF para las Pymes (IASB), edición ${edicion}`;
+/**
+ * La leyenda que se imprime en los estados financieros (§5.11b). Con la edición 2025 antes del ejercicio en que es
+ * obligatoria, dice que se aplicó anticipadamente (revelación que pide la norma).
+ */
+export function rotuloDelMarco({ marco, edicion }: MarcoDelEjercicio, ejercicio?: number): string {
+  if (marco === 'base_fiscal') return 'Preparados sobre base fiscal';
+  if (edicion === '2015') return 'Preparados conforme a la NIIF para las Pymes (IASB), edición 2015';
+  const base = 'Preparados conforme a la Norma de Contabilidad NIIF para las PYMES (IASB), tercera edición (2025)';
+  const anticipada = ejercicio !== undefined && ejercicio < PRIMER_EJERCICIO_CON_LA_EDICION_2025;
+  return anticipada ? `${base}, aplicada anticipadamente` : base;
 }

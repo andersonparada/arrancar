@@ -1,10 +1,18 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { ejercicioDe, ultimoDiaDelEjercicio } from '../../../dominio/estados/fechas-de-estados.js';
+import { diaAnterior, ejercicioDe, ultimoDiaDelEjercicio } from '../../../dominio/estados/fechas-de-estados.js';
 import { armarInventario } from '../../../dominio/estados/inventario.js';
 import type { LibroDeInventariosDto } from '../../dto/estados.dto.js';
 import { ArmadorDeEstados } from './armador-de-estados.js';
 import { encabezadoDeEstado, type DependenciasDeEstados } from './dependencias-de-estados.js';
 import { inventarioADto } from './formato-de-estados.js';
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** «1-ene al 30-jun»: del inicio del ejercicio al día anterior a la apertura. */
+function rangoDelResultado(fecha: string): string {
+  const fin = diaAnterior(fecha);
+  return `1-ene al ${Number(fin.slice(8, 10))}-${MESES[Number(fin.slice(5, 7)) - 1]}`;
+}
 
 export interface FiltroDelLibroDeInventarios {
   ejercicio: number;
@@ -43,10 +51,16 @@ export class VerLibroDeInventarios {
     const { consultas } = this.dependencias;
     const cuentas = await consultas.cuentas();
     const saldos = await consultas.saldosDeLaApertura();
-    // Una apertura puede traer resultados (inicio a mitad de año): en el inventario inicial se suman al patrimonio.
-    const deResultados = cuentas.filter((c) => c.tipo === 'resultados');
-    const anteriores = -deResultados.reduce((total, c) => total + (saldos.get(c.id) ?? 0), 0);
-    const resultados = { delEjercicioCentavos: 0, deEjerciciosAnterioresCentavos: anteriores };
-    return inventarioADto(fecha, armarInventario({ cuentas, saldos, resultados }));
+    const neto = -cuentas
+      .filter((c) => c.tipo === 'resultados')
+      .reduce((total, c) => total + (saldos.get(c.id) ?? 0), 0);
+    // Con la apertura dentro del ejercicio, lo que traen los resultados es del ejercicio en curso; al 1 de enero
+    // son del ejercicio anterior (NIIF Pymes 6.3 c).
+    const dentroDelEjercicio = !fecha.endsWith('-01-01');
+    const resultados = dentroDelEjercicio
+      ? { delEjercicioCentavos: neto, deEjerciciosAnterioresCentavos: 0 }
+      : { delEjercicioCentavos: 0, deEjerciciosAnterioresCentavos: neto };
+    const rotuloDelResultado = `Resultado del ejercicio ${ejercicioDe(fecha)} (${rangoDelResultado(fecha)})`;
+    return inventarioADto(fecha, armarInventario({ cuentas, saldos, resultados, rotuloDelResultado }));
   }
 }
