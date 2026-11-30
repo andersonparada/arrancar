@@ -65,7 +65,7 @@ const emit = defineEmits<{ editar: []; eliminar: [] }>();
           <dd :class="detalle.largo ? 'wrap-break-word' : 'truncate'">{{ detalle.valor }}</dd>
         </div>
       </dl>
-      <div v-if="!destino && !soloLectura" class="mt-auto flex justify-end gap-1">
+      <div v-if="!destino && !soloLectura" class="mt-auto flex flex-wrap justify-end gap-1">
         <template v-if="!sinEditar">
           <span v-permiso="permiso" class="contents">
             <BotonBase variante="fantasma" pequeno :icono="Pencil" @click="emit('editar')">Editar</BotonBase>

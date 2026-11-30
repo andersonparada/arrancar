@@ -5405,3 +5405,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Componente `CalendarioDeRentas` (recibe `contratoId`) listo para la ficha del contrato. Pruebas puras de `edicion-de-rentas.ts`.
   **Pendiente:** montar `CalendarioDeRentas` en la ficha del contrato (no existe: PA-3c no está programado); «por vencer» usa 15 días
   fijos porque `parcelas.contratos.dias_de_aviso_de_renta` no es pública; PA-20 a PA-23 sin programar.
+
+- **2026-11-25 — Parcelas PA-ARc: subir y ver los archivos en las fichas (cliente).** Piezas comunes nuevas en `core`:
+  `BotonesDeDocumento` (abrir en otra pestaña y subir o reemplazar, con `v-permiso`), `usarSubidaDeDocumento` (revisa tipo y tamaño
+  antes de enviar, un envío a la vez, avisa con el mensaje del servidor y vuelve a leer) y las reglas `PDF_O_FOTO` (PDF 10 MB, foto
+  15 MB, sin HEIC) en `utilidades/documentos.ts`. **Pantallas:** la escritura en la ficha del inmueble (sección propia), el documento en
+  cada tarjeta de valor y el plano en cada tarjeta de medición de la ficha de la parcela. **Decisiones:** como el DTO solo trae el id del
+  archivo (sin nombre, tamaño ni huella), se ofrece «Ver» en otra pestaña y no el visor con metadatos; no hay «Quitar» porque el servidor
+  no lo tiene; el plano solo se ofrece en mediciones vigentes (el servidor rechaza las anuladas con `medicion_ya_anulada`); los errores
+  salen como aviso. **Pendiente:** la pestaña de Contratos de la ficha no existe aún en el cliente (PA-5c), así que el documento del
+  contrato se conecta allí con los mismos `BotonesDeDocumento` y `usarSubidaDeDocumento`.

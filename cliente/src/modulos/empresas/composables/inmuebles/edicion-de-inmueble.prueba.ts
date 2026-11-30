@@ -29,7 +29,13 @@ const datos: DatosInmueble = {
   localidadId: '00000000-0000-4000-8000-000000000001',
   observaciones: 'Una nota de prueba.',
 };
-const inmueble: Inmueble = { id: 'registro-1', ...datos, activo: true, localidadNombre: 'Finca' };
+const inmueble: Inmueble = {
+  id: 'registro-1',
+  ...datos,
+  activo: true,
+  localidadNombre: 'Finca',
+  escrituraArchivoId: null,
+};
 
 describe('formulario de inmuebles', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {

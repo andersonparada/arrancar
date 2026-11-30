@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Plus, Ruler, X } from 'lucide-vue-next';
+import BotonesDeDocumento from '@/modulos/core/componentes/archivos/BotonesDeDocumento.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
@@ -14,8 +15,14 @@ import type { Medicion } from '../../servicios/mediciones.api';
  * La pestaña «Mediciones» de la ficha: el historial de la superficie, de la más reciente a la más antigua. Una medición
  * no se edita ni se borra: se registra otra con otra fecha, o se anula con su motivo.
  */
-const props = defineProps<{ mediciones: Medicion[]; mostrar: MostrarSuperficie }>();
-const emit = defineEmits<{ registrar: []; anular: [medicion: Medicion] }>();
+const props = defineProps<{
+  mediciones: Medicion[];
+  mostrar: MostrarSuperficie;
+  /** La medición cuyo plano se está subiendo, si hay alguna. */
+  enviandoPlano: string | null;
+  direccionDelPlano: (medicionId: string) => string;
+}>();
+const emit = defineEmits<{ registrar: []; anular: [medicion: Medicion]; subirPlano: [id: string, archivo: File] }>();
 
 const quienRige = computed(() => medicionQueRige(props.mediciones, hoyEnIso())?.id);
 const insigniaDe = (medicion: Medicion): string | undefined => {
@@ -48,6 +55,15 @@ const insigniaDe = (medicion: Medicion): string | undefined => {
           sin-editar
         >
           <template #acciones-extra>
+            <BotonesDeDocumento
+              nombre="el plano"
+              :tiene="medicion.archivoId !== null"
+              :direccion="direccionDelPlano(medicion.id)"
+              permiso="parcelas.mediciones.crear"
+              :puede-subir="medicion.estado === 'vigente'"
+              :enviando="enviandoPlano === medicion.id"
+              @subir="emit('subirPlano', medicion.id, $event)"
+            />
             <span v-if="medicion.estado === 'vigente'" v-permiso="'parcelas.mediciones.anular'" class="contents">
               <BotonBase variante="fantasma" pequeno :icono="X" @click="emit('anular', medicion)">Anular</BotonBase>
             </span>

@@ -5,6 +5,7 @@ import {
   formatearTamano,
   huellaCorta,
   problemaDelDocumento,
+  PDF_O_FOTO,
   SOLO_PDF,
 } from './documentos';
 
@@ -38,6 +39,19 @@ describe('problemaDelDocumento', () => {
   it('usa el tope propio de cada tipo', () => {
     const reglas = { ...SOLO_PDF, tipos: ['image/png'], topes: { 'image/png': 1000 } };
     expect(problemaDelDocumento(archivo('image/png', 2000), reglas)).toContain('máximo es 1000 B');
+  });
+});
+
+describe('PDF_O_FOTO', () => {
+  it('acepta PDF y fotos dentro de sus topes', () => {
+    expect(problemaDelDocumento(archivo('application/pdf', 10 * MB), PDF_O_FOTO)).toBeNull();
+    expect(problemaDelDocumento(archivo('image/jpeg', 15 * MB), PDF_O_FOTO)).toBeNull();
+  });
+
+  it('dice cómo corregir un tipo o un tamaño que no sirve', () => {
+    expect(problemaDelDocumento(archivo('image/heic'), PDF_O_FOTO)).toContain('JPEG');
+    expect(problemaDelDocumento(archivo('application/pdf', 11 * MB), PDF_O_FOTO)).toContain('máximo es 10.0 MB');
+    expect(problemaDelDocumento(archivo('image/png', 16 * MB), PDF_O_FOTO)).toContain('máximo es 15.0 MB');
   });
 });
 

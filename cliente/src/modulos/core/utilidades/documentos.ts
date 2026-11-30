@@ -30,6 +30,17 @@ export const SOLO_PDF: ReglasDeDocumento = {
   mensajeDeTipo: 'Adjunte el archivo en PDF; si lo tiene en papel, escanéelo como PDF.',
 };
 
+/** PDF (hasta 10 MB) o foto JPEG, PNG o WebP (hasta 15 MB): lo que acepta el servidor para escrituras, planos y contratos. */
+export const PDF_O_FOTO: ReglasDeDocumento = {
+  tipos: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+  topes: { 'application/pdf': 10 * MB },
+  porOmision: 15 * MB,
+  mensajeDeTipo: 'Solo se aceptan PDF o fotos JPEG, PNG o WebP. Si la foto es HEIC, tómela o compártala como JPEG.',
+};
+
+/** Lo que acepta el selector de archivos para `PDF_O_FOTO`. */
+export const ACEPTAR_PDF_O_FOTO = PDF_O_FOTO.tipos.join(',');
+
 /** El tamaño en la unidad que se entiende a simple vista: `850 KB`, `2.4 MB`. */
 export function formatearTamano(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
