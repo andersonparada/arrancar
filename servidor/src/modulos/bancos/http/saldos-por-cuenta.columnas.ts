@@ -73,11 +73,21 @@ const deNota = (nota: string): FilaExportadaDeSaldos => ({
   observacion: nota,
 });
 
-/** Las cuentas y, al final, los dos totales sin compensar; la última fila repite la nota del disponible. */
+/** Los totales de las tarjetas de crédito solo salen si hay tarjetas de ese lado: sin ellas el Excel queda como antes. */
+const totalesDeTarjetas = (reporte: ReporteDeSaldosPorCuentaDto): FilaExportadaDeSaldos[] =>
+  [
+    { nombre: 'Total Tarjetas de crédito (saldo por pagar)', total: reporte.tarjetas },
+    { nombre: 'Total Tarjetas de crédito con saldo a favor', total: reporte.tarjetasConSaldoAFavor },
+  ]
+    .filter(({ total }) => total.cantidadDeCuentas > 0)
+    .map(({ nombre, total }) => deTotal(nombre, total));
+
+/** Las cuentas y, al final, los totales sin compensar; la última fila repite la nota del disponible. */
 export const aFilasExportadasDeSaldos = (reporte: ReporteDeSaldosPorCuentaDto): FilaExportadaDeSaldos[] => [
   ...reporte.cuentas.map(deCuenta),
   deTotal('Total Bancos', reporte.bancos),
   deTotal('Total Sobregiros bancarios', reporte.sobregiros),
+  ...totalesDeTarjetas(reporte),
   deNota(reporte.nota),
 ];
 

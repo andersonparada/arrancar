@@ -63,6 +63,8 @@ export class ConsultasDeSaldosPorCuentaDrizzle implements ConsultasDeSaldosPorCu
         nombre: cuentasBancarias.nombre,
         numero: cuentasBancarias.numero,
         activo: cuentasBancarias.activo,
+        tipo: cuentasBancarias.tipo,
+        limiteDeCredito: cuentasBancarias.limiteDeCredito,
         bancoNombre: bancos.nombre,
       })
       .from(cuentasBancarias)

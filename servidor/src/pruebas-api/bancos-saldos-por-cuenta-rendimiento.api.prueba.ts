@@ -30,8 +30,8 @@ const COLUMNAS = '(empresa_id, cuenta_bancaria_id, tipo, fecha, monto, concepto_
 async function sembrar(conceptoId: string): Promise<void> {
   const parametros = [cuenta.empresaId, cuentaBancariaId, conceptoId];
   await comoPropietario(
-    `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, estado, previa_al_saldo_transcrito)
-     select $1, $2, 2026, m, 'autorizada', true from generate_series(1, 10) m`,
+    `insert into bancos.conciliaciones (empresa_id, cuenta_bancaria_id, anio, mes, hasta, estado, previa_al_saldo_transcrito)
+     select $1, $2, 2026, m, (make_date(2026, m, 1) + interval '1 month' - interval '1 day')::date, 'autorizada', true from generate_series(1, 10) m`,
     parametros.slice(0, 2),
   );
   await comoPropietario(

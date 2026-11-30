@@ -75,10 +75,11 @@ export class GuardarSaldoInicial {
       solicitud,
     }: { cabecera: CabeceraDeSaldoInicial; corte: string; solicitud: SolicitudDeSaldoInicial },
   ) {
-    const { repositorioMovimientos, armador } = this.dependencias;
+    const { repositorioMovimientos, armador, consultas } = this.dependencias;
     const { cuentaBancariaId, saldoSegunEstadoDeCuenta: saldo } = solicitud;
     if (esCero(saldo)) return;
-    const datos = await armador.datosDelSaldoDelBanco(operador, { cuentaBancariaId, corte, saldo });
+    const esTarjeta = await consultas.esTarjeta(cuentaBancariaId);
+    const datos = await armador.datosDelSaldoDelBanco(operador, { cuentaBancariaId, corte, saldo, esTarjeta });
     const apertura = { parte: 'saldo_del_banco', saldoInicialId: cabecera.id } as const;
     await repositorioMovimientos.agregar(
       Movimiento.crear(Identificador.desde<'Empresa'>(operador.empresaId), datos, { apertura }),
@@ -117,7 +118,8 @@ export class GuardarSaldoInicial {
     const { consultas, consultasConciliaciones } = this.dependencias;
     const { cuentaBancariaId, saldoSegunEstadoDeCuenta: saldo } = solicitud;
     const principal = (await consultas.partidas(cuentaBancariaId)).find(esElSaldoPrincipal);
-    if (principal ? esElMismoSaldo(principal, saldo) : esCero(saldo)) return;
+    const esTarjeta = await consultas.esTarjeta(cuentaBancariaId);
+    if (principal ? esElMismoSaldo(principal, { saldo, esTarjeta }) : esCero(saldo)) return;
     await exigirSinConciliaciones(consultasConciliaciones, cuentaBancariaId);
     if (principal?.parte === 'saldo_global') await this.exigirSinMovimientosAnteriores(cuentaBancariaId, corte);
     if (!principal) return this.agregarElSaldoDelBanco(operador, { cabecera, corte, solicitud });
@@ -129,12 +131,13 @@ export class GuardarSaldoInicial {
     operador: Operador,
     { principal, corte, solicitud }: { principal: PartidaDeLaBase; corte: string; solicitud: SolicitudDeSaldoInicial },
   ) {
-    const { repositorioMovimientos, armador } = this.dependencias;
+    const { repositorioMovimientos, armador, consultas } = this.dependencias;
     const { cuentaBancariaId, saldoSegunEstadoDeCuenta: saldo } = solicitud;
     const movimiento = await repositorioMovimientos.buscar(Identificador.desde(principal.movimientoId));
     if (!movimiento) return;
     if (esCero(saldo)) return repositorioMovimientos.eliminar(movimiento.id);
-    const datos = await armador.datosDelSaldoDelBanco(operador, { cuentaBancariaId, corte, saldo });
+    const esTarjeta = await consultas.esTarjeta(cuentaBancariaId);
+    const datos = await armador.datosDelSaldoDelBanco(operador, { cuentaBancariaId, corte, saldo, esTarjeta });
     if (principal.parte === 'saldo_global') movimiento.convertirASaldoDelBanco(datos);
     else movimiento.corregirPartida(datos);
     await repositorioMovimientos.guardar(movimiento);
@@ -148,8 +151,8 @@ export class GuardarSaldoInicial {
 
 const esCero = (saldo: string) => aCentavos(saldo) === 0;
 
-const esElMismoSaldo = (principal: PartidaDeLaBase, saldo: string) => {
-  const nuevo = saldoDelBancoComoMovimiento(saldo);
+const esElMismoSaldo = (principal: PartidaDeLaBase, { saldo, esTarjeta }: { saldo: string; esTarjeta: boolean }) => {
+  const nuevo = saldoDelBancoComoMovimiento(saldo, esTarjeta);
   return principal.parte === 'saldo_del_banco' && principal.tipo === nuevo.tipo && principal.monto === nuevo.monto;
 };
 

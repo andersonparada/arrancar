@@ -62,7 +62,7 @@ export function marcadosAntesDeEnMemoria(
   const anteriores = new Set<string>();
   for (const [id, movimientoIds] of marcas) {
     const conciliacion = registros.get(id);
-    if (!conciliacion || conciliacion.finDelMes() >= finDelMes) continue;
+    if (!conciliacion || conciliacion.finDelPeriodo() >= finDelMes) continue;
     for (const movimientoId of movimientoIds) anteriores.add(movimientoId);
   }
   return anteriores;

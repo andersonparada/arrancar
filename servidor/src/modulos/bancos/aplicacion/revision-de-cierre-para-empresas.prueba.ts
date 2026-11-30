@@ -8,12 +8,14 @@ const cuenta = (cambios: Partial<SaldoInicialResumenDto> = {}): SaldoInicialResu
   cuentaNombre: 'Cuenta',
   bancoNombre: 'Banco',
   activa: true,
+  esTarjeta: false,
   forma: 'con_partidas',
   fechaDeCorte: '2025-12-31',
   saldoSegunEstadoDeCuenta: '100.00',
   totalDepositosEnTransito: '0.00',
   totalChequesEnCirculacion: '0.00',
   totalDebitosEnTransito: '0.00',
+  totalComprasEnCuotas: '0.00',
   totalErroresDelBanco: '0.00',
   saldoEnLibrosAlCorte: '100.00',
   saldoSegunLibrosAnteriores: '90.00',
@@ -34,6 +36,8 @@ const saldos = (cuentas: SaldoInicialResumenDto[]): SaldosInicialesDto => ({
   cuentas,
   totalBancos: '0.00',
   totalSobregiros: '0.00',
+  totalTarjetas: '0.00',
+  totalTarjetasAFavor: '0.00',
   hallazgos: [],
 });
 
@@ -58,6 +62,8 @@ describe('revisión de Bancos para Empresas', () => {
       'cuentas_con_saldo_inicial',
       'total_bancos',
       'total_sobregiros',
+      'total_tarjetas',
+      'total_tarjetas_a_favor',
     ]);
   });
 

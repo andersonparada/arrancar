@@ -7,6 +7,7 @@ import type {
 import type { Conciliacion, ConciliacionId } from '../../dominio/conciliacion.js';
 import { mapeadorDeConciliacion } from './conciliacion.mapeador.js';
 import { conciliaciones } from './conciliaciones.tablas.js';
+import { conciliarCargosCompletos, guardarMarcasDeCuotasDe } from './marcas-de-cuotas.drizzle.js';
 import { movimientos } from './movimientos.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
@@ -47,10 +48,11 @@ export class RepositorioConciliacionesDrizzle implements RepositorioConciliacion
         anio: conciliaciones.anio,
         mes: conciliaciones.mes,
         estado: conciliaciones.estado,
+        hasta: conciliaciones.hasta,
       })
       .from(conciliaciones)
       .where(eq(conciliaciones.cuentaBancariaId, cuentaBancariaId))
-      .orderBy(desc(conciliaciones.anio), desc(conciliaciones.mes))
+      .orderBy(desc(conciliaciones.hasta))
       .limit(1);
     return fila
       ? {
@@ -58,11 +60,12 @@ export class RepositorioConciliacionesDrizzle implements RepositorioConciliacion
           anio: fila.anio,
           mes: fila.mes,
           estado: fila.estado as 'en_proceso' | 'elaborada' | 'autorizada',
+          hasta: fila.hasta,
         }
       : null;
   }
 
-  async guardarMarcas(conciliacionId: string, movimientoIds: string[]): Promise<void> {
+  async guardarMarcas(conciliacionId: string, movimientoIds: string[], cuotaIds?: string[]): Promise<void> {
     const transaccion = transaccionEnCurso();
     if (movimientoIds.length > 0) {
       await transaccion.update(movimientos).set({ conciliacionId }).where(inArray(movimientos.id, movimientoIds));
@@ -76,5 +79,6 @@ export class RepositorioConciliacionesDrizzle implements RepositorioConciliacion
           movimientoIds.length > 0 ? notInArray(movimientos.id, movimientoIds) : undefined,
         ),
       );
+    await (cuotaIds ? guardarMarcasDeCuotasDe(conciliacionId, cuotaIds) : conciliarCargosCompletos(conciliacionId));
   }
 }

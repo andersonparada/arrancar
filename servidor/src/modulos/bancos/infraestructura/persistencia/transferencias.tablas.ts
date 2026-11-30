@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   date,
+  foreignKey,
   index,
   integer,
   numeric,
@@ -13,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { conceptos } from './conceptos.tablas.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { esquemaBancos } from './esquema.tablas.js';
 
@@ -35,6 +37,8 @@ export const transferencias = esquemaBancos.table(
       .notNull(),
     fecha: date().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** Concepto de la pata de la cuenta monetaria al pagar una tarjeta o recibir un adelanto; nulo en las demás (lo cuida el dominio). */
+    conceptoId: uuid(),
     referencia: text(),
     observaciones: text(),
     /** Número correlativo de la empresa, con `anio_de_numero` si reinicia cada año. */
@@ -51,6 +55,11 @@ export const transferencias = esquemaBancos.table(
     uniqueIndex('transferencias_numero_unico')
       .on(t.empresaId, t.anioDeNumero, t.numero)
       .where(sql`${t.numero} is not null`),
+    foreignKey({
+      name: 'transferencias_concepto_de_la_empresa_fk',
+      columns: [t.conceptoId, t.empresaId],
+      foreignColumns: [conceptos.id, conceptos.empresaId],
+    }),
     check('transferencias_monto_positivo', sql`${t.monto} > 0`),
     check('transferencias_cuentas_distintas', sql`${t.cuentaOrigenId} <> ${t.cuentaDestinoId}`),
     politicaPorEmpresa(),

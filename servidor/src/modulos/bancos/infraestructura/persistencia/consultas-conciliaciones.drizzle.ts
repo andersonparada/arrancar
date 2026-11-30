@@ -6,13 +6,14 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { calcularConciliacion } from '../../aplicacion/calculo-de-conciliacion.js';
 import type {
+  CuotaConMarcaDto,
   MovimientoConMarcaDto,
   ConciliacionDto,
   ConciliacionResumenDto,
   EstadoDeConciliacionDto,
 } from '../../aplicacion/dto/conciliacion.dto.js';
 import type { ConsultasConciliaciones } from '../../aplicacion/puertos/consultas-conciliaciones.js';
-import { finDelMesDe, type Periodo } from '../../dominio/conciliacion.js';
+import type { Periodo } from '../../dominio/conciliacion.js';
 import { diferenciaConElEstadoDeCuenta } from '../../dominio/estado-de-cuenta.js';
 import { bancos } from './bancos.tablas.js';
 import {
@@ -31,6 +32,9 @@ import {
   puntoDePartidaDe,
 } from './conciliacion-punto-de-partida.drizzle.js';
 import { conciliaciones } from './conciliaciones.tablas.js';
+import { cuotaParaConciliar, cuotasCandidatasDe, idsDeCuotasCandidatasDe } from './conciliacion-cuotas.drizzle.js';
+import { corteDeLaConciliacion } from './corte-de-la-conciliacion.drizzle.js';
+import { aResumen } from './resumen-de-conciliacion.js';
 import { estadoDeCuentaDeLaConciliacion } from './estado-de-cuenta.consulta.drizzle.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 
@@ -40,26 +44,6 @@ const nombreDe = (nombres: AnyPgColumn, apellidos: AnyPgColumn) =>
   sql<string | null>`trim(${nombres} || ' ' || ${apellidos})`;
 
 type FilaEncabezado = Awaited<ReturnType<typeof filaDeLaConciliacion>>;
-
-function aResumen(fila: {
-  id: string;
-  anio: number;
-  mes: number;
-  estado: string;
-  elaboradaEn: Date | null;
-  autorizadaEn: Date | null;
-  tieneEstadoDeCuenta: boolean;
-}): ConciliacionResumenDto {
-  return {
-    id: fila.id,
-    anio: fila.anio,
-    mes: fila.mes,
-    estado: fila.estado as EstadoDeConciliacionDto,
-    elaboradaEn: fila.elaboradaEn ? fila.elaboradaEn.toISOString() : null,
-    autorizadaEn: fila.autorizadaEn ? fila.autorizadaEn.toISOString() : null,
-    tieneEstadoDeCuenta: fila.tieneEstadoDeCuenta,
-  };
-}
 
 function aEncabezado(fila: FilaEncabezado) {
   return {
@@ -71,6 +55,7 @@ function aEncabezado(fila: FilaEncabezado) {
     empresaNombre: fila.empresaNombre,
     anio: fila.anio,
     mes: fila.mes,
+    hasta: fila.hasta,
     estado: fila.estado as EstadoDeConciliacionDto,
     elaboradaPorNombre: fila.elaboradaPorNombre,
     elaboradaEn: fila.elaboradaEn ? fila.elaboradaEn.toISOString() : null,
@@ -122,26 +107,34 @@ async function filaDeLaConciliacion(conciliacionId: string) {
   return fila;
 }
 
-/** Arma el cálculo del documento: candidatos (los posfechados aparte), punto de partida y partidas. */
+/** Los candidatos del cálculo: los movimientos, las cuotas de tarjeta y los posfechados ya cobrados en meses anteriores. */
+async function candidatosParaCalcular(
+  fila: FilaEncabezado,
+  deLaPantalla: MovimientoConMarcaDto[],
+  cuotas: CuotaConMarcaDto[],
+) {
+  const cobrados = await cobradosEnMesesAnterioresDe(fila.cuentaBancariaId, fila.hasta);
+  return [...deLaPantalla.map(aMovimientoParaConciliar), ...cuotas.map(cuotaParaConciliar), ...cobrados];
+}
+
+/** Arma el cálculo del documento: candidatos (los posfechados aparte), cuotas, punto de partida y partidas. */
 async function documentoDe(fila: FilaEncabezado, fechaDeInicio: string | null) {
-  const periodo = { anio: fila.anio, mes: fila.mes };
-  const finDelMes = finDelMesDe(periodo);
-  const todos = await candidatosConMarcaDe(fila.cuentaBancariaId, finDelMes, fila.id);
-  const partida = await puntoDePartidaDe(fila.cuentaBancariaId, periodo, fechaDeInicio);
+  const { cuentaBancariaId, hasta: finDelMes } = fila;
+  const todos = await candidatosConMarcaDe(cuentaBancariaId, finDelMes, fila.id);
+  const cuotas = await cuotasCandidatasDe(cuentaBancariaId, finDelMes, fila.id);
+  const partida = await puntoDePartidaDe({ ...fila, esDeTarjeta: fila.corteId !== null }, fechaDeInicio);
   const resultado = calcularConciliacion({
     saldoInicialLibrosEnCentavos: partida.librosEnCentavos,
     saldoInicialBancoEnCentavos: partida.bancoEnCentavos,
-    movimientosDelMes: await movimientosDelMesDe(fila.cuentaBancariaId, periodo, partida.despuesDe),
-    candidatos: [
-      ...todos.map(aMovimientoParaConciliar),
-      ...(await cobradosEnMesesAnterioresDe(fila.cuentaBancariaId, finDelMes)),
-    ],
+    movimientosDelMes: await movimientosDelMesDe(cuentaBancariaId, { despuesDe: partida.despuesDe, hasta: finDelMes }),
+    candidatos: await candidatosParaCalcular(fila, todos, cuotas),
     finDelMes,
   });
   const esPosfechado = (m: MovimientoConMarcaDto) => m.tipo === 'cheque' && m.fecha > finDelMes;
   return {
     resultado,
     saldoInicialDelBancoDeLaApertura: partida.saldoInicialDelBancoDeLaApertura,
+    cuotasCandidatas: cuotas,
     candidatos: {
       candidatos: todos.filter((m) => !esPosfechado(m)),
       posfechadosCandidatos: todos.filter(esPosfechado),
@@ -161,10 +154,12 @@ export class ConsultasConciliacionesDrizzle implements ConsultasConciliaciones {
         elaboradaEn: conciliaciones.elaboradaEn,
         autorizadaEn: conciliaciones.autorizadaEn,
         tieneEstadoDeCuenta: sql<boolean>`${conciliaciones.estadoDeCuentaArchivoId} is not null`,
+        hasta: conciliaciones.hasta,
+        corteId: conciliaciones.corteId,
       })
       .from(conciliaciones)
       .where(eq(conciliaciones.cuentaBancariaId, cuentaBancariaId))
-      .orderBy(desc(conciliaciones.anio), desc(conciliaciones.mes));
+      .orderBy(desc(conciliaciones.hasta));
     return filas.map(aResumen);
   }
 
@@ -175,6 +170,8 @@ export class ConsultasConciliacionesDrizzle implements ConsultasConciliaciones {
       ...aEncabezado(fila),
       estadoDeCuenta: await estadoDeCuentaDeLaConciliacion(conciliacionId),
       ...documento.candidatos,
+      corte: await corteDeLaConciliacion(fila.corteId),
+      cuotasCandidatas: documento.cuotasCandidatas,
       saldoInicialDelBancoDeLaApertura: documento.saldoInicialDelBancoDeLaApertura,
       cuadratica: { libros: documento.resultado.libros, banco: documento.resultado.banco },
       partidas: documento.resultado.partidas,
@@ -188,6 +185,10 @@ export class ConsultasConciliacionesDrizzle implements ConsultasConciliaciones {
 
   idsDeCandidatos(cuentaBancariaId: string, finDelMes: string, conciliacionId: string): Promise<string[]> {
     return idsDeCandidatosDe(cuentaBancariaId, finDelMes, conciliacionId);
+  }
+
+  idsDeCuotasCandidatas(cuentaBancariaId: string, finDelMes: string, conciliacionId: string): Promise<string[]> {
+    return idsDeCuotasCandidatasDe(cuentaBancariaId, finDelMes, conciliacionId);
   }
 
   tieneAlguna(cuentaBancariaId: string): Promise<boolean> {

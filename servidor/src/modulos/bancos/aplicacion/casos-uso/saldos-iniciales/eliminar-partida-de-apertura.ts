@@ -14,7 +14,7 @@ export class EliminarPartidaDeApertura {
   constructor(private readonly dependencias: DependenciasDeSaldosIniciales) {}
 
   /**
-   * @throws RecursoNoEncontrado, MotivoDeAnulacionInvalido, MovimientoDeOtroModulo (posfechado ligado), MovimientoMarcadoEnConciliacion, MesConciliado,
+   * @throws RecursoNoEncontrado, CuotasYaFacturadas, MotivoDeAnulacionInvalido, MovimientoDeOtroModulo (posfechado ligado), MovimientoMarcadoEnConciliacion, MesConciliado,
    *   SinFechaDeInicio o CargaInicialCerrada.
    */
   ejecutar(
@@ -29,6 +29,7 @@ export class EliminarPartidaDeApertura {
       const movimiento = await movimientoExistente(repositorioMovimientos, movimientoId);
       movimiento.exigirNoMarcadoEnConciliacion(base.conciliacionId);
       movimiento.exigirSinOrigen();
+      await this.dependencias.cuotas.exigirSinFacturar(movimientoId);
       await reglas.revisar(operador, { cuentaBancariaId, fechas: [base.fecha], diferencia: 0 });
       await auditoria.registrar({
         recurso: RECURSO_DE_PARTIDAS,

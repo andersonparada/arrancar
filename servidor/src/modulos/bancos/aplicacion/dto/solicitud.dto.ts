@@ -61,6 +61,8 @@ export type PedidoDeSolicitud =
     })
   | (PedidoBase & {
       tipo: 'transferencia';
+      /** Solo con una tarjeta de crédito en la transferencia (§4.5). */
+      conceptoId?: string | null;
       cuentaOrigenId: string;
       cuentaDestinoId: string;
     });

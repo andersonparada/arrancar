@@ -39,6 +39,8 @@ export interface PartidaDeAperturaDto {
   puedeEliminar: boolean;
   /** Se anula con un inverso: cheque en circulación, depósito o débito en tránsito y error del banco vigentes, sin marcar en una conciliación (§5.3). */
   puedeAnular: boolean;
+  /** Solo en la compra en cuotas: cuántas cuotas faltan por facturar (0 en las demás partes). */
+  cuotas: number;
 }
 
 /** Una cuenta con el cuadre de su saldo inicial (§2.2 y §6.3). Las que no tienen saldo salen con ceros. */
@@ -48,12 +50,16 @@ export interface SaldoInicialResumenDto {
   bancoNombre: string | null;
   /** Si la cuenta bancaria está activa (la revisión del cierre solo cuenta las activas). */
   activa: boolean;
+  /** Una tarjeta de crédito es un pasivo: sus cifras son «saldo por pagar» con el signo del emisor (positivo es lo que se debe). */
+  esTarjeta: boolean;
   forma: FormaDelSaldoInicial;
   fechaDeCorte: string | null;
   saldoSegunEstadoDeCuenta: string | null;
   totalDepositosEnTransito: string;
   totalChequesEnCirculacion: string;
   totalDebitosEnTransito: string;
+  /** Solo en tarjetas: las cuotas que el emisor aún no facturó al corte. */
+  totalComprasEnCuotas: string;
   /** Con signo: positivo suma al saldo en libros. */
   totalErroresDelBanco: string;
   saldoEnLibrosAlCorte: string;
@@ -78,6 +84,10 @@ export interface SaldosInicialesDto {
   totalBancos: string;
   /** Σ de las negativas, en valor absoluto. */
   totalSobregiros: string;
+  /** Σ del saldo por pagar positivo de las tarjetas de crédito; nunca se suma ni se compensa con Bancos ni Sobregiros. */
+  totalTarjetas: string;
+  /** Σ de los saldos a favor de las tarjetas (el emisor debe a la empresa), en valor absoluto; no reduce `totalTarjetas`. */
+  totalTarjetasAFavor: string;
   hallazgos: HallazgoDeCierre[];
 }
 
@@ -111,6 +121,8 @@ export interface SolicitudDePartida {
   beneficiario: string | null;
   referencia: string | null;
   observaciones: string | null;
+  /** Solo en la compra en cuotas: cuántas cuotas faltan por facturar al corte (de 1 a 60). */
+  cuotas?: number | null;
 }
 
 export interface SaldoInicialGuardadoDto {

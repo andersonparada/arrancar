@@ -20,9 +20,10 @@ import {
   marcadoEnLaPrimeraConciliacionDe,
 } from './marcas-de-conciliacion.drizzle.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
-import { desgloseDelMovimiento } from './desglose-del-movimiento.sql.js';
+import { detallesDelMovimiento } from './detalles-del-movimiento.sql.js';
 import { cuentaConConciliacionesDe, hayCabeceraDeSaldoInicial, mesConciliadoDe } from './hechos-de-movimiento.js';
 import { mapeadorDeMovimiento } from './movimiento.mapeador.js';
+import { perfilDeLaCuenta } from './perfil-de-la-cuenta.drizzle.js';
 import { mesesDeConciliacionesAutorizadas } from './meses-de-conciliaciones.drizzle.js';
 import { movimientos } from './movimientos.tablas.js';
 import { saldoVigente } from './saldo-vigente.js';
@@ -40,7 +41,7 @@ const columnas = {
   numero: sql<number | null>`coalesce(${movimientos.numero}, ${transferencias.numero})`,
   anioDeNumero: sql<number>`case when ${movimientos.numero} is null and ${transferencias.numero} is not null then ${transferencias.anioDeNumero} else ${movimientos.anioDeNumero} end`,
   claveDelConcepto: conceptos.claveDeSistema,
-  desglose: desgloseDelMovimiento,
+  ...detallesDelMovimiento,
   mesConciliado: mesConciliadoDe(movimientos.cuentaBancariaId, movimientos.fecha),
   cuentaConConciliaciones: cuentaConConciliacionesDe(movimientos.cuentaBancariaId),
 };
@@ -111,6 +112,8 @@ export class ConsultasMovimientosDrizzle implements ConsultasMovimientos {
     if (!fila) throw new RecursoNoEncontrado('La cuenta bancaria');
     return fila.activo;
   }
+
+  perfilDe = perfilDeLaCuenta;
 
   async saldoDe(cuentaBancariaId: string): Promise<string> {
     const [fila] = await transaccionEnCurso()

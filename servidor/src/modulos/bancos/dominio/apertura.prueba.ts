@@ -122,4 +122,9 @@ describe('el saldo según el estado de cuenta como movimiento', () => {
     expect(saldoDelBancoComoMovimiento('1500.50')).toEqual({ tipo: 'credito', monto: '1500.50' });
     expect(saldoDelBancoComoMovimiento('-200.05')).toEqual({ tipo: 'debito', monto: '200.05' });
   });
+
+  it('en una tarjeta el signo es el del emisor: positivo es lo que se debe y entra como débito', () => {
+    expect(saldoDelBancoComoMovimiento('1500.50', true)).toEqual({ tipo: 'debito', monto: '1500.50' });
+    expect(saldoDelBancoComoMovimiento('-200.05', true)).toEqual({ tipo: 'credito', monto: '200.05' });
+  });
 });

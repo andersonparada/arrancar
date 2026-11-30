@@ -1,5 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import { periodoDeLaFechaDeInicio } from '../dominio/apertura.js';
+import { fechaDeCorte, periodoDeLaFechaDeInicio } from '../dominio/apertura.js';
 import type { Periodo } from '../dominio/conciliacion.js';
 import type { CargaInicial } from './puertos/carga-inicial.js';
 import type { ConsultasConciliaciones } from './puertos/consultas-conciliaciones.js';
@@ -22,6 +22,23 @@ export async function periodoObligadoDeLaPrimera(
   if (!(await consultas.conSaldoDelBanco(cuentaBancariaId))) return null;
   const { fechaDeInicio } = await cargaInicial.obtener(operador);
   return fechaDeInicio === null ? null : periodoDeLaFechaDeInicio(fechaDeInicio);
+}
+
+/**
+ * Hasta dónde llegan los cortes de una tarjeta que ya no cuentan para conciliar: el `hasta` de su última conciliación o,
+ * sin ninguna, el corte de la carga inicial si la tarjeta tiene saldo del estado de cuenta (el emisor ya le cobró lo
+ * anterior). `null` si todos los cortes cuentan. En una tarjeta la primera conciliación es la del primer corte posterior.
+ */
+export async function conciliadoHastaDeLaTarjeta(
+  operador: Operador,
+  dependencias: Dependencias,
+  { cuentaBancariaId, hastaDeLaUltima }: { cuentaBancariaId: string; hastaDeLaUltima: string | null },
+): Promise<string | null> {
+  if (hastaDeLaUltima !== null) return hastaDeLaUltima;
+  const { consultas, cargaInicial } = dependencias;
+  if (!(await consultas.conSaldoDelBanco(cuentaBancariaId))) return null;
+  const { fechaDeInicio } = await cargaInicial.obtener(operador);
+  return fechaDeInicio === null ? null : fechaDeCorte(fechaDeInicio);
 }
 
 /**

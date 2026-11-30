@@ -38,6 +38,9 @@ export const CONCEPTOS_RESERVADOS_POR_MODULO: Readonly<Record<string, string>> =
   cheque_rechazado: MODULO_CUENTAS_POR_COBRAR,
 };
 
+/** La clave del cargo de tarjeta que nadie ha documentado: a diferencia de los demás conceptos de sistema, se elige a mano. */
+export const CLAVE_DE_CONSUMO_POR_DOCUMENTAR = 'consumo_por_documentar';
+
 /** Lo que marca un concepto: el módulo y la dirección de la nota suelta que lo lleva (la marca solo vale en esa dirección). */
 export interface MarcaDeConcepto {
   modulo: string;

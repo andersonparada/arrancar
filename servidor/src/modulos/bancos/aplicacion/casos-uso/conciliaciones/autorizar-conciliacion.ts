@@ -19,6 +19,7 @@ function fotoDe(dto: ConciliacionDto): FotoDelCalculo {
     totalOtrosDebitosEnTransito: sumaDePartidas(dto.partidas.otrosDebitosEnTransito),
     totalCreditosEnTransito: sumaDePartidas(dto.partidas.creditosEnTransito),
     totalCobradosAntesDeSuFecha: sumaDePartidas(dto.partidas.cobradosAntesDeSuFecha),
+    totalCuotasPorFacturar: dto.corte ? sumaDePartidas(dto.partidas.cuotasPorFacturar) : null,
   };
 }
 

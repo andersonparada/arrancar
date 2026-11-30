@@ -10,7 +10,7 @@ import {
   MESES_MAXIMOS_DE_VENCIMIENTO,
   MESES_MINIMOS_DE_VENCIMIENTO,
 } from './dominio/cheques-en-circulacion.js';
-import { CONFIANZA_MINIMA_POR_OMISION, VIDA_MEDIA_POR_OMISION } from './dominio/sugerencias/constantes.js';
+import { configuracionDeSugerencias } from './sugerencias.modulo.js';
 import { rutasDeConciliaciones } from './composicion/conciliaciones.js';
 import { rutasDeCorrelativos } from './composicion/correlativos.js';
 import { rutasDeCuentasBancarias } from './composicion/cuentas-bancarias.js';
@@ -30,6 +30,7 @@ import { rutasDeCorrelativosDeCheques } from './composicion/correlativos-de-cheq
 import { rutasDeImpresionDeCheques } from './composicion/impresion-de-cheques.js';
 import { rutasDeFormatosDeCheque } from './composicion/formatos-de-cheque.js';
 import { configuracionDeAprobaciones, permisosDeAprobaciones } from './aprobaciones.modulo.js';
+import { permisosDeTarjetas } from './tarjetas.modulo.js';
 import { rutasDeSolicitudes } from './composicion/solicitudes.js';
 import { configuracionDeImpresionDeCheques, permisosDeImpresionDeCheques } from './impresion-de-cheques.modulo.js';
 // generador: importaciones
@@ -103,6 +104,7 @@ export const moduloBancos: DefinicionModulo = {
     { clave: 'bancos.intereses.exportar', descripcion: 'Exportar el reporte de intereses y retenciones a Excel' },
     ...permisosDeImpresionDeCheques,
     ...permisosDeAprobaciones,
+    ...permisosDeTarjetas,
     // generador: permisos
   ],
   configuracion: [
@@ -158,22 +160,7 @@ export const moduloBancos: DefinicionModulo = {
       niveles: ['instalacion', 'empresa'],
       publica: true,
     }),
-    definirConfiguracion({
-      clave: 'bancos.sugerencias.vida_media_dias',
-      descripcion: 'Días tras los cuales un movimiento clasificado pesa la mitad al sugerir el concepto de otro.',
-      esquema: z.number().int().min(30).max(1095),
-      predeterminado: VIDA_MEDIA_POR_OMISION,
-      niveles: ['instalacion', 'empresa'],
-      publica: false,
-    }),
-    definirConfiguracion({
-      clave: 'bancos.sugerencias.confianza_minima',
-      descripcion: 'Confianza (en %) desde la que un concepto se muestra como sugerido.',
-      esquema: z.number().int().min(30).max(95),
-      predeterminado: CONFIANZA_MINIMA_POR_OMISION,
-      niveles: ['instalacion', 'empresa'],
-      publica: false,
-    }),
+    ...configuracionDeSugerencias,
   ],
   rutas: rutasDelModulo([
     rutasDeBancos(),

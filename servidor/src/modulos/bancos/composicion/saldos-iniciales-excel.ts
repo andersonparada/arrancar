@@ -6,6 +6,7 @@ import type { AgregarPartidaDeApertura } from '../aplicacion/casos-uso/saldos-in
 import type { GuardarSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/guardar-saldo-inicial.js';
 import type { ListarPartidasDeApertura } from '../aplicacion/casos-uso/saldos-iniciales/listar-partidas-de-apertura.js';
 import type { ListarSaldosIniciales } from '../aplicacion/casos-uso/saldos-iniciales/listar-saldos-iniciales.js';
+import { exigirClaseDeErrorDelTipoDeCuenta } from '../dominio/clases-de-error-en-excel.js';
 import type { AvisoDeApertura } from '../aplicacion/dto/saldo-inicial.dto.js';
 import {
   columnasDePartidasDeApertura,
@@ -77,8 +78,26 @@ export function intercambioDeSaldosIniciales(casos: CasosDeExcelDeSaldosIniciale
   });
 }
 
+/** Si la cuenta es una tarjeta de crédito (dentro de la transacción en curso). */
+type EsTarjeta = (cuentaBancariaId: string) => Promise<boolean>;
+
+/** Las partidas de todas las cuentas con su clase de Excel (en tarjetas, la del emisor). */
+async function partidasParaExportar(
+  casos: CasosDeExcelDeSaldosIniciales,
+  operador: Parameters<ListarSaldosIniciales['ejecutar']>[0],
+) {
+  const partidas = await casos.listarPartidas.ejecutar(operador);
+  const { cuentas } = await casos.listar.ejecutar(operador);
+  const tarjetas = new Map(cuentas.map((cuenta) => [cuenta.cuentaBancariaId, cuenta.esTarjeta]));
+  return partidas.map((partida) => ({
+    ...partida,
+    clase: laClaseDe(partida.parte, partida.tipo, tarjetas.get(partida.cuentaBancariaId)),
+    cuotas: partida.cuotas || null,
+  }));
+}
+
 /** Excel de las partidas de apertura (las seis clases): cada fila pasa por `AgregarPartidaDeApertura`, como el formulario. */
-export function intercambioDePartidas(casos: CasosDeExcelDeSaldosIniciales) {
+export function intercambioDePartidas(casos: CasosDeExcelDeSaldosIniciales, esTarjeta: EsTarjeta) {
   return crearIntercambio<RegistroDeExcel, PartidaDeExcel>({
     nombre: 'Partidas de apertura',
     columnas: columnasDePartidasDeApertura({
@@ -87,12 +106,11 @@ export function intercambioDePartidas(casos: CasosDeExcelDeSaldosIniciales) {
     }),
     notasDeInstrucciones: NOTAS_DE_PARTIDAS_DE_APERTURA,
     validar: validadorDeZod(esquemaDePartidaEnExcel),
-    listar: async (operador) =>
-      (await casos.listarPartidas.ejecutar(operador)).map((partida) => ({
-        ...partida,
-        clase: laClaseDe(partida.parte, partida.tipo),
-      })),
+    listar: (operador) => partidasParaExportar(casos, operador),
     avisarDeFila: (_solicitud, creado) => avisoDeLaPartida(creado as { avisos: AvisoDeApertura[] }),
-    crear: (operador, solicitud) => casos.agregarPartida.ejecutar(operador, solicitud),
+    crear: async (operador, { clase, ...solicitud }) => {
+      exigirClaseDeErrorDelTipoDeCuenta(clase, await esTarjeta(solicitud.cuentaBancariaId));
+      return casos.agregarPartida.ejecutar(operador, solicitud);
+    },
   });
 }

@@ -1,17 +1,28 @@
 import { z } from 'zod';
 import {
+  decimalOpcional,
+  enteroOpcional,
   idObligatorio,
+  idOpcional,
   opcionObligatoria,
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 
-/** Forma de lo que llega al registrar o cambiar una cuenta bancaria; las reglas de negocio las revisa el dominio. */
+/**
+ * Forma de lo que llega al registrar o cambiar una cuenta bancaria; las reglas de negocio las revisa el dominio.
+ * Los datos de tarjeta de crédito solo se mandan en una tarjeta.
+ */
 export const esquemaCuentaBancaria = z.object({
   nombre: textoObligatorio(150),
   bancoId: idObligatorio(),
   numero: textoObligatorio(150),
-  tipo: opcionObligatoria(['monetaria', 'ahorro']),
+  tipo: opcionObligatoria(['monetaria', 'ahorro', 'tarjeta_de_credito']),
+  limiteDeCredito: decimalOpcional(2),
+  diaDeCorte: enteroOpcional(),
+  diasParaPagar: enteroOpcional(),
+  ultimos4: textoOpcional(4),
+  tarjetaPrincipalId: idOpcional(),
   observaciones: textoOpcional(2000),
   activo: z.boolean().default(true),
 });

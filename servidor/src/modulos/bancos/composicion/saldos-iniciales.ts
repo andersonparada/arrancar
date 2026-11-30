@@ -20,6 +20,7 @@ import { RevisarCierreDeCargaEnBancos } from '../aplicacion/casos-uso/saldos-ini
 import { ArmadorDePartidas } from '../aplicacion/armador-de-partidas.js';
 import { AvisoDeFondosDePosfechados } from '../aplicacion/aviso-de-fondos-de-posfechados.js';
 import { ChequesDeApertura } from '../aplicacion/cheques-de-apertura.js';
+import { CuotasDelCargo } from '../aplicacion/cuotas-del-cargo.js';
 import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.js';
 import { FichaDeSaldoInicial } from '../aplicacion/ficha-de-saldo-inicial.js';
 import { ReglasDeLaCuenta } from '../aplicacion/reglas-de-la-cuenta.js';
@@ -32,6 +33,7 @@ import { ConsultasConciliacionesDrizzle } from '../infraestructura/persistencia/
 import { ConsultasDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-iniciales.drizzle.js';
 import { ConsultasMovimientosDrizzle } from '../infraestructura/persistencia/consultas-movimientos.drizzle.js';
 import { RepositorioChequesDrizzle } from '../infraestructura/persistencia/repositorio-cheques.drizzle.js';
+import { RepositorioDeCuotasDrizzle } from '../infraestructura/persistencia/repositorio-de-cuotas.drizzle.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { RepositorioDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/repositorio-de-saldos-iniciales.drizzle.js';
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
@@ -56,6 +58,9 @@ function fichaDeSaldoInicial(consultas: ConsultasDeSaldosInicialesDrizzle, carga
 const chequesDeApertura = () =>
   new ChequesDeApertura({ chequeras: new ChequerasDeAperturaDrizzle(), cheques: new RepositorioChequesDrizzle() });
 
+const reglasDeLaCuenta = (consultas: ConsultasMovimientosDrizzle, cargaInicial: CargaInicialEnMediador) =>
+  new ReglasDeLaCuenta({ consultas, politicaDeSobregiro: new PoliticaDeSobregiroEnConfiguracion(), cargaInicial });
+
 function dependenciasDeSaldosIniciales() {
   const { unidadDeTrabajo, auditoria, reloj, documentos } = dependenciasCompartidas();
   const consultas = new ConsultasDeSaldosInicialesDrizzle();
@@ -63,7 +68,6 @@ function dependenciasDeSaldosIniciales() {
   const cargaInicial = new CargaInicialEnMediador();
   const conceptos = new ConceptosDeMovimientos(new RepositorioConceptosDrizzle());
   const { modulosDeOrigen } = piezasDeOrigen(conceptos);
-  const politicaDeSobregiro = new PoliticaDeSobregiroEnConfiguracion();
   return {
     unidadDeTrabajo,
     auditoria,
@@ -74,10 +78,11 @@ function dependenciasDeSaldosIniciales() {
     cabeceras: new RepositorioDeSaldosInicialesDrizzle(),
     consultasConciliaciones: new ConsultasConciliacionesDrizzle(),
     repositorioMovimientos: new RepositorioMovimientosDrizzle(),
-    reglas: new ReglasDeLaCuenta({ consultas: consultasMovimientos, politicaDeSobregiro, cargaInicial }),
+    reglas: reglasDeLaCuenta(consultasMovimientos, cargaInicial),
     ficha: fichaDeSaldoInicial(consultas, cargaInicial),
     armador: new ArmadorDePartidas({ conceptos, modulosDeOrigen }),
     chequesDeApertura: chequesDeApertura(),
+    cuotas: new CuotasDelCargo(new RepositorioDeCuotasDrizzle()),
     fondos: new AvisoDeFondosDePosfechados({ consultas: consultasMovimientos, reloj }),
   };
 }
@@ -119,6 +124,6 @@ export function rutasDeSaldosIniciales() {
   const heredado = new SaldosGlobalesControlador(saldosGlobalesHeredados());
   return rutasSaldosIniciales(new SaldosInicialesControlador(casos), heredado, {
     saldos: intercambioDeSaldosIniciales(casos),
-    partidas: intercambioDePartidas(casos),
+    partidas: intercambioDePartidas(casos, (cuentaId) => new ConsultasDeSaldosInicialesDrizzle().esTarjeta(cuentaId)),
   });
 }

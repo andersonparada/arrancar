@@ -7,6 +7,7 @@ import { empresaConInicio, fichaDe, RUTA_DE_APERTURA } from './soporte/apertura-
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearCuentaSinSaldo } from './soporte/escenarios-de-apertura.js';
 import { type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearTarjeta } from './soporte/escenarios-de-tarjetas.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -65,5 +66,18 @@ describe('rutas heredadas del saldo inicial «de antes» (hasta BS-5)', () => {
 
     expect(corregido.cuerpo.error.codigo).toBe('no_es_un_saldo_inicial');
     expect(eliminado.cuerpo.error.codigo).toBe('no_es_un_saldo_inicial');
+  });
+
+  it('una tarjeta de crédito no admite el saldo global: ni al crearlo ni al corregirlo (TC-4)', async () => {
+    const monetariaId = await crearCuentaSinSaldo(usuario());
+    const { bancoId } = (await usuario().get(`/api/bancos/cuentas-bancarias/${monetariaId}`)).cuerpo;
+    const tarjetaId = await crearTarjeta(usuario(), bancoId);
+    const datos = { cuentaBancariaId: tarjetaId, tipo: 'credito', fecha: '2025-12-01', monto: '500.00' };
+
+    const creado = await usuario().post(RUTA_DE_APERTURA, datos);
+
+    expect(creado.estado).toBe(422);
+    expect(creado.cuerpo.error.codigo).toBe('parte_no_admitida_en_tarjeta');
+    expect((await fichaDe(usuario(), tarjetaId)).forma).toBe('sin_saldo');
   });
 });

@@ -1,3 +1,4 @@
+import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CuentaBancariaInactiva } from '../../../dominio/errores.js';
@@ -5,9 +6,14 @@ import { CuentasPorPagarInactivo, NotaNoMarcable } from '../../../dominio/errore
 import { CLAVE_DE_PAGO_A_PROVEEDORES } from '../../../dominio/asignacion-de-concepto.js';
 import { MODULO_CUENTAS_POR_PAGAR } from '../../../dominio/conceptos-reservados.js';
 import { exigirInteresesCoherentes } from '../../../dominio/intereses.js';
+import { exigirParteAdmitida } from '../../../dominio/partes-en-tarjeta.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
 import { numerarSiCorresponde } from '../../numeracion-de-comprobantes.js';
-import type { MovimientoDto, SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
+import type { AvisoDeBancos } from '../../../../core/contratos/bancos.contratos.js';
+import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
+import { InteresesNoAplicanATarjeta } from '../../../dominio/errores-de-tarjeta.js';
+import { AvisoDeLimiteDeTarjeta } from '../../aviso-de-limite-de-tarjeta.js';
+import type { MovimientoRegistradoDto, SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import type { RepartoResuelto } from '../../desglose-de-movimientos.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
 
@@ -20,13 +26,15 @@ export class CrearMovimiento {
    * @throws ConceptoObligatorio, ConceptoDeSistemaNoSeElige, ConceptoInactivo o ConceptoIncompatible si el concepto no sirve.
    * @throws DatosDeInteresesObligatorios, DatosDeInteresesNoAplican o InteresesNoCuadran si los intereses no van con el concepto.
    * @throws RequiereAprobacion si es una nota de débito que pide aprobación (`bancos.aprobaciones.*`): se envía como solicitud.
+   * @throws ParteNoAdmitidaEnTarjeta si es el saldo global de una tarjeta de crédito.
    * @throws SaldoInicialRepetido, SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente.
    */
-  ejecutar(operador: Operador, solicitud: SolicitudDeMovimiento): Promise<MovimientoDto> {
+  ejecutar(operador: Operador, solicitud: SolicitudDeMovimiento): Promise<MovimientoRegistradoDto> {
     const { unidadDeTrabajo, repositorio, consultas, reglas, correlativos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { movimiento, reparto, pideAprobacion } = await this.nuevoMovimiento(operador, solicitud);
-      await this.exigirSinAprobacion(operador, solicitud, pideAprobacion);
+      const { movimiento, reparto, ...delConcepto } = await this.nuevoMovimiento(operador, solicitud);
+      const avisos = await this.revisarLaCuenta(operador, solicitud, delConcepto);
+      await this.exigirCuotasPosibles(solicitud);
       await consultas.exigirReferencias(solicitud);
       if (!(await consultas.cuentaEstaActiva(solicitud.cuentaBancariaId))) throw new CuentaBancariaInactiva();
       await reglas.revisar(operador, {
@@ -38,8 +46,32 @@ export class CrearMovimiento {
       await numerarSiCorresponde(correlativos, movimiento);
       await repositorio.agregar(movimiento);
       if (reparto) await this.guardarElReparto(operador, movimiento, reparto);
-      return consultas.obtener(movimiento.id.valor);
+      await this.guardarLasCuotas(operador, movimiento, solicitud.cuotas);
+      const registrado = await consultas.obtener(movimiento.id.valor);
+      return avisos.length > 0 ? { ...registrado, avisos } : registrado;
     });
+  }
+
+  /**
+   * Una tarjeta de crédito no pide aprobación, no lleva intereses con ISR retenido y avisa (sin bloquear) si el cargo
+   * pasa su límite; las demás cuentas pasan por la aprobación.
+   */
+  private async revisarLaCuenta(
+    operador: Operador,
+    solicitud: SolicitudDeMovimiento,
+    { pideAprobacion, pideIntereses }: { pideAprobacion: boolean; pideIntereses: boolean },
+  ): Promise<AvisoDeBancos[]> {
+    const { consultas } = this.dependencias;
+    const { tipo } = await consultas.perfilDe(solicitud.cuentaBancariaId);
+    if (tipo !== TIPO_TARJETA) {
+      await this.exigirSinAprobacion(operador, solicitud, pideAprobacion);
+      return [];
+    }
+    if (solicitud.saldoInicial) exigirParteAdmitida('saldo_global', true);
+    if (pideIntereses) throw new InteresesNoAplicanATarjeta();
+    if (solicitud.tipo !== 'debito' || solicitud.saldoInicial) return [];
+    const { cuentaBancariaId, fecha, monto } = solicitud;
+    return new AvisoDeLimiteDeTarjeta(consultas).avisos({ cuentaBancariaId, fecha, monto });
   }
 
   /** Solo las notas de débito de un usuario piden aprobación: no el saldo inicial, ni lo de otro módulo, ni lo ya aprobado. */
@@ -60,6 +92,20 @@ export class CrearMovimiento {
     });
   }
 
+  private async exigirCuotasPosibles(solicitud: SolicitudDeMovimiento): Promise<void> {
+    const { tipo, saldoInicial, origen } = solicitud;
+    const cuentaEsTarjeta =
+      (await this.dependencias.consultas.perfilDe(solicitud.cuentaBancariaId)).tipo === TIPO_TARJETA;
+    this.dependencias.cuotas.exigirQueSeAdmitan(solicitud.cuotas, {
+      ...{ cuentaEsTarjeta, tipo, saldoInicial, deOtroModulo: origen !== undefined },
+    });
+  }
+
+  private guardarLasCuotas(operador: Operador, movimiento: Movimiento, cantidad: number | null | undefined) {
+    const { id, monto } = movimiento.instantanea();
+    return this.dependencias.cuotas.registrar(operador, { movimientoId: id.valor, monto, cantidad });
+  }
+
   private guardarElReparto(operador: Operador, movimiento: Movimiento, reparto: RepartoResuelto) {
     return this.dependencias.desglose.guardar(operador, {
       movimientoId: movimiento.id.valor,
@@ -72,7 +118,12 @@ export class CrearMovimiento {
   private async nuevoMovimiento(
     operador: Operador,
     solicitud: SolicitudDeMovimiento,
-  ): Promise<{ movimiento: Movimiento; reparto: RepartoResuelto | null; pideAprobacion: boolean }> {
+  ): Promise<{
+    movimiento: Movimiento;
+    reparto: RepartoResuelto | null;
+    pideAprobacion: boolean;
+    pideIntereses: boolean;
+  }> {
     const { conceptoId, pideIntereses, pideAprobacion, reparto } = await this.conceptoDe(operador, solicitud);
     exigirInteresesCoherentes(solicitud, pideIntereses);
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
@@ -84,7 +135,7 @@ export class CrearMovimiento {
       ...datos
     } = solicitud;
     const movimiento = Movimiento.crear(empresaId, { ...datos, conceptoId }, { origen });
-    return { movimiento, reparto, pideAprobacion };
+    return { movimiento, reparto, pideAprobacion, pideIntereses };
   }
 
   private async conceptoDe(operador: Operador, solicitud: SolicitudDeMovimiento) {
@@ -103,10 +154,11 @@ export class CrearMovimiento {
 
   /** Una nota marcada lleva el concepto «Pago a proveedores» (la marca); las demás, el que eligió el usuario. */
   private async conceptoDeLaNota(operador: Operador, solicitud: SolicitudDeMovimiento) {
-    const { conceptos, modulosDeOrigen } = this.dependencias;
+    const { conceptos, modulosDeOrigen, consultas } = this.dependencias;
     if (!solicitud.marcarParaCuentasPorPagar) {
       const modulosActivos = await modulosDeOrigen.activos(operador);
-      return conceptos.elegido(solicitud.conceptoId, solicitud.tipo, { modulosActivos });
+      const esTarjeta = await cuentaEsTarjeta(consultas, solicitud.cuentaBancariaId);
+      return conceptos.elegido(solicitud.conceptoId, solicitud.tipo, { modulosActivos, esTarjeta });
     }
     if (solicitud.tipo !== 'debito') throw new NotaNoMarcable();
     if (!(await modulosDeOrigen.estaActivo(operador, MODULO_CUENTAS_POR_PAGAR))) throw new CuentasPorPagarInactivo();

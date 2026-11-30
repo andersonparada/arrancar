@@ -8,6 +8,7 @@ import type {
   PartidaDeLaBase,
   SaldoPrincipal,
 } from '../../aplicacion/puertos/consultas-de-saldos-iniciales.js';
+import { TIPO_TARJETA } from '../../dominio/datos-de-tarjeta.js';
 import { bancos } from './bancos.tablas.js';
 import { cheques } from './cheques.tablas.js';
 import { chequeras } from './chequeras.tablas.js';
@@ -15,6 +16,8 @@ import { conceptos } from './conceptos.tablas.js';
 import { conciliaciones } from './conciliaciones.tablas.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { cuentaConConciliacionesDe } from './hechos-de-movimiento.js';
+import { cuotasDeTarjeta } from './cuotas-de-tarjeta.tablas.js';
+import { perfilDeLaCuenta } from './perfil-de-la-cuenta.drizzle.js';
 import { movimientos } from './movimientos.tablas.js';
 import { archivoDeLaEvidenciaDe, evidenciaDeLaCuenta } from './evidencia-de-apertura.consulta.drizzle.js';
 import { saldosIniciales } from './saldos-iniciales.tablas.js';
@@ -39,6 +42,7 @@ const columnasDeLaPartida = {
   mes: conciliaciones.mes,
   anuladoEn: movimientos.anuladoEn,
   revertidoEn: movimientos.revertidoEn,
+  cuotas: sql<number>`(select count(*)::int from ${cuotasDeTarjeta} where ${cuotasDeTarjeta.movimientoId} = ${movimientos.id})`,
 };
 
 /** Lecturas de los saldos iniciales; la seguridad por empresa (RLS) limita lo que se ve. */
@@ -50,6 +54,7 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
         cuentaNombre: cuentasBancarias.nombre,
         bancoNombre: bancos.nombre,
         activa: cuentasBancarias.activo,
+        esTarjeta: sql<boolean>`${cuentasBancarias.tipo} = ${TIPO_TARJETA}`,
         cabeceraId: saldosIniciales.id,
         saldoSegunLibrosAnteriores: saldosIniciales.saldoSegunLibrosAnteriores,
         observaciones: saldosIniciales.observaciones,
@@ -60,6 +65,10 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
       .innerJoin(bancos, eq(bancos.id, cuentasBancarias.bancoId))
       .leftJoin(saldosIniciales, eq(saldosIniciales.cuentaBancariaId, cuentasBancarias.id))
       .orderBy(asc(cuentasBancarias.nombre));
+  }
+
+  async esTarjeta(cuentaBancariaId: string): Promise<boolean> {
+    return (await perfilDeLaCuenta(cuentaBancariaId)).tipo === TIPO_TARJETA;
   }
 
   async partidas(cuentaBancariaId?: string): Promise<PartidaDeLaBase[]> {

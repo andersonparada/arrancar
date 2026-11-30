@@ -2,7 +2,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Cheque } from '../../../dominio/cheque.js';
 import { Chequera } from '../../../dominio/chequera.js';
+import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
 import { CuentaBancariaInactiva, RangoDeChequesTraslapado } from '../../../dominio/errores.js';
+import { TarjetaSinCheques } from '../../../dominio/errores-de-tarjeta.js';
 import type { ChequeraDto, SolicitudDeChequera } from '../../dto/chequera.dto.js';
 import type { DependenciasDeChequeras } from './dependencias-de-chequeras.js';
 
@@ -23,6 +25,8 @@ export class CrearChequera {
       if (!(await consultasMovimientos.cuentaEstaActiva(solicitud.cuentaBancariaId))) {
         throw new CuentaBancariaInactiva();
       }
+      const { tipo } = await consultasMovimientos.perfilDe(solicitud.cuentaBancariaId);
+      if (tipo === TIPO_TARJETA) throw new TarjetaSinCheques();
       await this.exigirSinTraslape(solicitud);
       const maximo = await limiteDeChequera.maximoDeCheques(operador);
       const chequera = Chequera.crear(empresaId, solicitud, maximo);

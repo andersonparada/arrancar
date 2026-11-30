@@ -11,6 +11,9 @@ export class ConsultasEnMemoria implements ConsultasDeSaldosIniciales {
   cuentasDeLaEmpresa: CuentaConSuCabecera[] = [];
   partidasDeLaEmpresa: PartidaDeLaBase[] = [];
 
+  async esTarjeta(cuentaBancariaId: string) {
+    return this.cuentasDeLaEmpresa.find((c) => c.cuentaBancariaId === cuentaBancariaId)?.esTarjeta ?? false;
+  }
   async cuentas() {
     return this.cuentasDeLaEmpresa;
   }
@@ -49,6 +52,7 @@ export const cuenta = (id: string, cambios: Partial<CuentaConSuCabecera> = {}): 
   cuentaNombre: `Cuenta ${id}`,
   bancoNombre: 'Banco',
   activa: true,
+  esTarjeta: false,
   cabeceraId: `cabecera-${id}`,
   saldoSegunLibrosAnteriores: null,
   observaciones: null,
@@ -78,5 +82,6 @@ export const parte = (
     conciliadaEn: null,
     anulada: false,
     revertida: false,
+    cuotas: 0,
     ...p,
   }) as PartidaDeLaBase;

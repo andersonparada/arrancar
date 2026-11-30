@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lt, lte, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PuntoDePartida, SaldoDelBancoDeLaApertura } from '../../aplicacion/puertos/consultas-conciliaciones.js';
 import { aCentavos, deCentavos, efectoEnCentavos } from '../../dominio/centavos.js';
@@ -26,11 +26,11 @@ async function saldoDeLibrosAlFinDe(cuentaBancariaId: string, fecha: string): Pr
   return aCentavos(fila?.saldo ?? '0.00');
 }
 
-/** El saldo calculado del estado de cuenta de la conciliación de ese periodo exacto; `null` si no existe. */
-async function fotoDelPeriodoAnterior(cuentaBancariaId: string, periodo: Periodo): Promise<string | null> {
+/** La conciliación de ese periodo exacto (mes por mes); `null` si no existe. */
+async function fotoDelPeriodoAnterior(cuentaBancariaId: string, periodo: Periodo): Promise<ElAnterior | null> {
   const anterior = periodoAnterior(periodo);
   const [fila] = await transaccionEnCurso()
-    .select({ foto: conciliaciones.fotoSaldoCalculadoEstadoDeCuenta })
+    .select({ foto: conciliaciones.fotoSaldoCalculadoEstadoDeCuenta, hasta: conciliaciones.hasta })
     .from(conciliaciones)
     .where(
       and(
@@ -39,8 +39,36 @@ async function fotoDelPeriodoAnterior(cuentaBancariaId: string, periodo: Periodo
         eq(conciliaciones.mes, anterior.mes),
       ),
     );
-  return fila?.foto ?? null;
+  return fila ?? null;
 }
+
+/** La conciliación inmediata anterior de una tarjeta: la de su corte previo, de cualquier mes. */
+async function fotoDelCorteAnterior(cuentaBancariaId: string, hasta: string): Promise<ElAnterior | null> {
+  const [fila] = await transaccionEnCurso()
+    .select({ foto: conciliaciones.fotoSaldoCalculadoEstadoDeCuenta, hasta: conciliaciones.hasta })
+    .from(conciliaciones)
+    .where(and(eq(conciliaciones.cuentaBancariaId, cuentaBancariaId), lt(conciliaciones.hasta, hasta)))
+    .orderBy(desc(conciliaciones.hasta))
+    .limit(1);
+  return fila ?? null;
+}
+
+/** El saldo calculado del estado de cuenta de la conciliación anterior y dónde terminó su período. */
+interface ElAnterior {
+  foto: string | null;
+  hasta: string;
+}
+
+/** La conciliación cuyo punto de partida se busca. */
+export interface ConciliacionParaPartir extends Periodo {
+  cuentaBancariaId: string;
+  hasta: string;
+  /** Una tarjeta parte de su corte anterior, no del mes anterior. */
+  esDeTarjeta: boolean;
+}
+
+/** Antes del primer corte de una tarjeta no hay nada que descontar: todo lo anterior cuenta. */
+const SIN_FECHA = '1900-01-01';
 
 /** El saldo del estado de cuenta al corte (con su signo) de la carga inicial de la cuenta; `null` si no tiene. */
 export async function saldoDelBancoDeLaAperturaDe(cuentaBancariaId: string): Promise<SaldoDelBancoDeLaApertura | null> {
@@ -103,18 +131,29 @@ export async function fechaDelPrimerMovimientoDe(cuentaBancariaId: string): Prom
  * mitad del mes, el mes se toma desde el día siguiente al corte; si cae antes, desde el principio del mes.
  */
 export async function puntoDePartidaDe(
-  cuentaBancariaId: string,
-  periodo: Periodo,
+  conciliacion: ConciliacionParaPartir,
   fechaDeInicio: string | null,
 ): Promise<PuntoDePartida> {
-  const finDelMesAnterior = finDelMesDe(periodoAnterior(periodo));
-  const foto = await fotoDelPeriodoAnterior(cuentaBancariaId, periodo);
+  const { cuentaBancariaId } = conciliacion;
+  const { foto, finDelAnterior } = await anteriorDe(conciliacion);
   const delBanco = foto ? null : await saldoDelBancoOEnCeroDe(cuentaBancariaId, fechaDeInicio);
-  const despuesDe = delBanco && delBanco.fecha > finDelMesAnterior ? delBanco.fecha : finDelMesAnterior;
+  const despuesDe = delBanco && delBanco.fecha > finDelAnterior ? delBanco.fecha : finDelAnterior;
   return {
     librosEnCentavos: await saldoDeLibrosAlFinDe(cuentaBancariaId, despuesDe),
     bancoEnCentavos: aCentavos(foto ?? delBanco?.monto ?? '0.00'),
     despuesDe,
     saldoInicialDelBancoDeLaApertura: delBanco,
   };
+}
+
+/** El saldo del estado de cuenta de la conciliación anterior (si existe) y dónde terminó su período. */
+async function anteriorDe(
+  conciliacion: ConciliacionParaPartir,
+): Promise<{ foto: string | null; finDelAnterior: string }> {
+  const { cuentaBancariaId, hasta, esDeTarjeta } = conciliacion;
+  const anterior = esDeTarjeta
+    ? await fotoDelCorteAnterior(cuentaBancariaId, hasta)
+    : await fotoDelPeriodoAnterior(cuentaBancariaId, conciliacion);
+  const sinAnterior = esDeTarjeta ? SIN_FECHA : finDelMesDe(periodoAnterior(conciliacion));
+  return { foto: anterior?.foto ?? null, finDelAnterior: anterior?.hasta ?? sinAnterior };
 }

@@ -20,7 +20,7 @@ export class CorregirPartidaDeApertura {
   constructor(private readonly dependencias: DependenciasDeSaldosIniciales) {}
 
   /**
-   * @throws RecursoNoEncontrado, MovimientoDeOtroModulo (posfechado ligado), MovimientoMarcadoEnConciliacion, MesConciliado, SinFechaDeInicio, CargaInicialCerrada
+   * @throws RecursoNoEncontrado, CuotasYaFacturadas, CuotasInvalidas, MovimientoDeOtroModulo (posfechado ligado), MovimientoMarcadoEnConciliacion, MesConciliado, SinFechaDeInicio, CargaInicialCerrada
    *   y los errores de revisión de la partida (como al agregarla).
    */
   ejecutar(operador: Operador, correccion: CorreccionDePartida): Promise<PartidaGuardadaDto> {
@@ -48,6 +48,7 @@ export class CorregirPartidaDeApertura {
     const movimiento = await movimientoExistente(repositorioMovimientos, movimientoId);
     movimiento.exigirNoMarcadoEnConciliacion(anterior.base.conciliacionId, 'corregir');
     movimiento.exigirSinOrigen();
+    await this.cambiarLasCuotas(operador, partida, movimientoId);
     await reglas.revisar(operador, { cuentaBancariaId, fechas: [anterior.base.fecha, partida.fecha], diferencia: 0 });
     const conceptoActual = movimiento.instantanea().conceptoId;
     movimiento.corregirPartida(await armador.datos(operador, partida, { corte, conceptoActual }));
@@ -59,6 +60,14 @@ export class CorregirPartidaDeApertura {
       accion: 'corregir',
       anterior: anterior.dto,
     });
+  }
+
+  /** La compra en cuotas se vuelve a repartir, mientras el emisor no haya facturado ninguna cuota. */
+  private async cambiarLasCuotas(operador: Operador, partida: PartidaNormalizada, movimientoId: string) {
+    if (partida.parte !== 'compra_en_cuotas') return;
+    const { cuotas } = this.dependencias;
+    await cuotas.exigirSinFacturar(movimientoId);
+    await cuotas.registrarPendientes(operador, { movimientoId, monto: partida.monto, cantidad: partida.cuotas });
   }
 
   private async cambiarElCheque(operador: Operador, partida: PartidaNormalizada, movimientoId: string) {

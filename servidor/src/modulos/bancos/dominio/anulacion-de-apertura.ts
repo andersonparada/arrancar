@@ -11,6 +11,7 @@ export const PARTES_QUE_SE_ANULAN = [
   'cheque_en_circulacion',
   'deposito_en_transito',
   'debito_en_transito',
+  'compra_en_cuotas',
   'error_del_banco',
 ] as const;
 

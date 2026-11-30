@@ -2,6 +2,8 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { BeneficiarioObligatorio, ChequeraInactiva, CuentaBancariaInactiva } from '../../../dominio/errores.js';
+import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
+import { TarjetaSinCheques } from '../../../dominio/errores-de-tarjeta.js';
 import { referenciaAutomaticaDeCheque, type Cheque } from '../../../dominio/cheque.js';
 import type { Chequera } from '../../../dominio/chequera.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
@@ -46,6 +48,7 @@ export class EmitirCheque {
       const chequera = await this.chequeraActiva(cheque.instantanea().chequeraId);
       const { cuentaBancariaId } = chequera.instantanea();
       if (!(await consultasMovimientos.cuentaEstaActiva(cuentaBancariaId))) throw new CuentaBancariaInactiva();
+      if ((await consultasMovimientos.perfilDe(cuentaBancariaId)).tipo === TIPO_TARJETA) throw new TarjetaSinCheques();
       await this.exigirSinAprobacion(operador, solicitud);
 
       const { movimiento, reparto } = await this.nuevoMovimientoRevisado(operador, solicitud, { chequera, cheque });
