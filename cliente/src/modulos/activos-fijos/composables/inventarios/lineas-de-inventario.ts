@@ -55,13 +55,14 @@ export function filtrarLineas(lineas: LineaDeInventario[], vista: VistaDeLineas,
     .sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }));
 }
 
-/**
- * La línea a la que apunta lo que se escribió con Enter: la del código exacto o, si no hay, la única que coincide con
- * lo escrito. Con varias coincidencias no se adivina.
- */
+/** La línea a la que apunta lo escrito o leído: solo por id de QR o por código exacto; es lo único que se anota sin preguntar. */
 export function lineaDeLaEntrada(lineas: LineaDeInventario[], texto: string): LineaDeInventario | null {
-  const exacta = lineaDeLaLectura(lineas, interpretarLectura(texto));
-  if (exacta) return exacta;
+  return lineaDeLaLectura(lineas, interpretarLectura(texto));
+}
+
+/** La única línea que contiene lo escrito (código o descripción), sin ser el código exacto; con varias no se adivina. Se confirma antes de anotar. */
+export function lineaParecida(lineas: LineaDeInventario[], texto: string): LineaDeInventario | null {
+  if (lineaDeLaEntrada(lineas, texto)) return null;
   const parecidas = filtrarLineas(lineas, 'todas', texto);
   return parecidas.length === 1 ? (parecidas[0] ?? null) : null;
 }

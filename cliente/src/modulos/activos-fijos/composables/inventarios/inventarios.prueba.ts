@@ -20,9 +20,11 @@ import {
   interpretarLectura,
   lineaDeLaEntrada,
   lineaDeLaLectura,
+  lineaParecida,
   porcentajeContado,
 } from './lineas-de-inventario';
 import {
+  avisosSinRepetir,
   bajasPropuestas,
   datosDeBajaPorFaltante,
   erroresDeFaltantes,
@@ -95,11 +97,19 @@ describe('interpretar lo que se lee', () => {
     expect(lineaDeLaLectura(lineas, interpretarLectura('AF-9999'))).toBeNull();
   });
 
-  it('lo escrito sin código exacto vale solo si coincide con una línea', () => {
-    const lineas = [linea(), linea({ activoId: ID_B, codigo: 'AF-0002', descripcion: 'Silla' })];
-    expect(lineaDeLaEntrada(lineas, 'silla')?.codigo).toBe('AF-0002');
-    expect(lineaDeLaEntrada(lineas, 'AF-000')).toBeNull();
-    expect(lineaDeLaEntrada(lineas, 'nada')).toBeNull();
+  it('con Enter solo el código exacto o el id se anota de una vez', () => {
+    const lineas = [linea({ codigo: 'AF-120' }), linea({ activoId: ID_B, codigo: 'AF-0002', descripcion: 'Silla' })];
+    expect(lineaDeLaEntrada(lineas, 'af-0002')?.codigo).toBe('AF-0002');
+    expect(lineaDeLaEntrada(lineas, 'AF-12')).toBeNull();
+    expect(lineaDeLaEntrada(lineas, 'silla')).toBeNull();
+  });
+
+  it('lo parecido solo se propone si es una sola línea y no es un código exacto', () => {
+    const lineas = [linea({ codigo: 'AF-120' }), linea({ activoId: ID_B, codigo: 'AF-0002', descripcion: 'Silla' })];
+    expect(lineaParecida(lineas, 'silla')?.codigo).toBe('AF-0002');
+    expect(lineaParecida(lineas, 'AF-12')?.codigo).toBe('AF-120');
+    expect(lineaParecida(lineas, 'AF-0002')).toBeNull();
+    expect(lineaParecida(lineas, 'AF-')).toBeNull();
   });
 });
 
@@ -250,5 +260,19 @@ describe('lo que propone el inventario cerrado', () => {
     expect(mensajeDeFaltantes([baja, entera], edicion)).toContain('2 piezas de AF-1, AF-2');
     expect(mensajeDeFaltantes([baja, entera], edicion)).toContain('activo nuevo');
     expect(mensajeDeFaltantes([entera], edicion)).not.toContain('activo nuevo');
+  });
+});
+
+describe('los avisos de las bajas por faltante', () => {
+  const iva = { codigo: 'faltante_con_iva', mensaje: 'Genera débito de IVA.' };
+  const dueno = { codigo: 'posible_responsabilidad_ante_el_dueno', mensaje: 'Del dueño.' };
+
+  it('se juntan sin repetir los de igual código', () => {
+    expect(avisosSinRepetir([{ avisos: [iva] }, { avisos: [iva, dueno] }, { avisos: [] }])).toEqual([iva, dueno]);
+  });
+
+  it('la confirmación advierte del débito de IVA antes de mandar', () => {
+    const texto = mensajeDeFaltantes([], { ...faltantesVacios(), fecha: '2027-03-05' });
+    expect(texto).toContain('débito de IVA');
   });
 });

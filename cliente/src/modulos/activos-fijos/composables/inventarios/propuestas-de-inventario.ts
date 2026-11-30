@@ -1,5 +1,5 @@
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import type { DatosDeBaja } from '../../servicios/bajas.api';
+import type { AvisoDeBaja, Baja, DatosDeBaja } from '../../servicios/bajas.api';
 import type {
   Inventario,
   PropuestaDeBaja,
@@ -89,8 +89,18 @@ export function mensajeDeFaltantes(propuestas: PropuestaDeBaja[], edicion: Edici
     : '';
   return (
     `Se dan de baja por faltante de inventario, con fecha ${formatearFecha(edicion.fecha)}: ${lista}.${divide} ` +
-    'Cada baja genera su acta numerada y el activo deja de depreciarse. Una baja se puede anular, pero quedará registrada.'
+    'Cada baja genera su acta numerada y el activo deja de depreciarse. Una baja se puede anular, pero quedará registrada. ' +
+    'Atención: un faltante sin causa comprobada genera débito de IVA aunque tenga acta (Ley del IVA, art. 3, num. 7), ' +
+    'y en los bienes de terceros puede haber responsabilidad ante el dueño; al terminar se muestran los avisos de cada baja.'
   );
+}
+
+/** Los avisos fiscales de todas las bajas hechas, sin repetir los que tienen el mismo código. */
+export function avisosSinRepetir(bajas: Pick<Baja, 'avisos'>[]): AvisoDeBaja[] {
+  const vistos = new Map<string, AvisoDeBaja>();
+  for (const baja of bajas)
+    for (const aviso of baja.avisos) if (!vistos.has(aviso.codigo)) vistos.set(aviso.codigo, aviso);
+  return [...vistos.values()];
 }
 
 /** Las bajas que se mandan, una por propuesta elegida. */

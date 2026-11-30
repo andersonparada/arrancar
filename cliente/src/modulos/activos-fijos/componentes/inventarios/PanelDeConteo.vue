@@ -39,6 +39,13 @@ function alEnviarLaBusqueda(): void {
   if (busqueda.value.trim()) emit('escrito', busqueda.value);
 }
 
+/** En una pieza individual no hay campo de cantidad: lleva a la vista y al foco el formulario de lo que se encontró. */
+function enfocarLaLectura(): void {
+  const grupo = raiz.value?.querySelector<HTMLElement>('[role=group][aria-label="Qué encontró"]');
+  grupo?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  grupo?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+}
+
 // Al leer algo, el cursor pasa a lo único que falta (la cantidad); al terminar, vuelve a la búsqueda: el siguiente
 // código del lector de mano entra ahí.
 watch(
@@ -46,7 +53,9 @@ watch(
   async (actual) => {
     await nextTick();
     const campo = actual && props.linea ? 'input[type=number]' : 'input[type=search]';
-    raiz.value?.querySelector<HTMLInputElement>(campo)?.focus();
+    const numero = raiz.value?.querySelector<HTMLInputElement>(campo);
+    if (numero) return numero.focus();
+    if (actual) enfocarLaLectura();
   },
 );
 </script>

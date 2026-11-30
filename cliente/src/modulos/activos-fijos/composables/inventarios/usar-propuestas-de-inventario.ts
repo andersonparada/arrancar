@@ -1,12 +1,13 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { apiBajas } from '../../servicios/bajas.api';
+import { apiBajas, type Baja } from '../../servicios/bajas.api';
 import type { Inventario, PropuestaDeBaja, PropuestaDeTraslado } from '../../servicios/inventarios.api';
 import { fechaDeHoyEn } from '../activos/fecha-de-hoy';
 import { usarTrasladoDeActivos } from '../traslados/usar-traslado-de-activo';
 import {
   bajasDeFaltantes,
+  avisosSinRepetir,
   bajasPropuestas,
   faltantesAbiertos,
   type EdicionDeFaltantes,
@@ -32,19 +33,25 @@ function usarSeleccion(inventario: Ref<Inventario | null>) {
   return { propuestas, elegidas, alternar, estaElegida: (id: string) => !quitados.value.has(id) };
 }
 
-/** Manda las bajas una por una; si una falla, para y dice cuántas se hicieron y cuál falló. */
+/** Muestra los avisos fiscales de las bajas hechas, sin repetir los iguales. */
+function mostrarAvisosDeBajas(hechas: Baja[]): void {
+  for (const aviso of avisosSinRepetir(hechas)) usarAvisos().info(aviso.mensaje);
+}
+
+/** Manda las bajas una por una; si una falla, para y dice cuántas se hicieron y cuál falló. Siempre muestra los avisos de las hechas. */
 async function mandarBajas(bajas: ReturnType<typeof bajasDeFaltantes>, codigos: string[]): Promise<boolean> {
-  let hechas = 0;
+  const hechas: Baja[] = [];
   try {
-    for (const baja of bajas) {
-      await apiBajas.registrar(baja);
-      hechas += 1;
-    }
+    for (const baja of bajas) hechas.push(await apiBajas.registrar(baja));
     return true;
   } catch (error) {
     const motivo = error instanceof Error ? error.message : 'Error desconocido.';
-    usarAvisos().error(`Se dieron de baja ${hechas} de ${bajas.length}. Falló ${codigos[hechas]}: ${motivo}`);
+    usarAvisos().error(
+      `Se dieron de baja ${hechas.length} de ${bajas.length}. Falló ${codigos[hechas.length]}: ${motivo}`,
+    );
     return false;
+  } finally {
+    mostrarAvisosDeBajas(hechas);
   }
 }
 

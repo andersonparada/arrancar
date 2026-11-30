@@ -18,6 +18,7 @@ import {
   esGrupo,
   interpretarLectura,
   lineaDeLaEntrada,
+  lineaParecida,
   lineaDeLaLectura,
   type Lectura,
   type ConteoEscrito,
@@ -117,21 +118,28 @@ function usarAnotacion(inventario: Ref<Inventario | null>, contexto: Contexto) {
   return { guardar, anotarComoSobrante };
 }
 
-/** Lee un código: busca su línea; una pieza se anota de una vez y un grupo espera la cantidad. */
+/** La línea de lo leído (por id o código exacto) y, solo si se escribió, la única parecida que se confirma antes de anotar. */
+function buscarLinea(lineas: LineaDeInventario[], texto: string, escrito: boolean) {
+  const lectura = interpretarLectura(texto);
+  const exacta = escrito ? lineaDeLaEntrada(lineas, texto) : lineaDeLaLectura(lineas, lectura);
+  const parecida = escrito && !exacta ? lineaParecida(lineas, texto) : null;
+  return { lectura, linea: exacta ?? parecida, anotarYa: exacta !== null && !esGrupo(exacta) };
+}
+
+/** Lee un código: una pieza exacta se anota de una vez, un grupo o lo parecido esperan confirmación. */
 function usarLeer(inventario: Ref<Inventario | null>, estado: Estado, guardar: () => Promise<void>) {
   return async (texto: string, escrito = false): Promise<void> => {
     const limpio = normalizarCodigo(texto);
     const lineas = inventario.value?.lineas;
     if (!limpio || !lineas) return;
-    const lectura = interpretarLectura(limpio);
-    const halladas = escrito ? lineaDeLaEntrada(lineas, limpio) : lineaDeLaLectura(lineas, lectura);
+    const { lectura, linea, anotarYa } = buscarLinea(lineas, limpio, escrito);
     estado.reiniciar();
-    if (!halladas) {
+    if (!linea) {
       estado.lectura.value = lectura;
       return;
     }
-    estado.elegir(halladas, lectura);
-    if (!esGrupo(halladas)) await guardar();
+    estado.elegir(linea, lectura);
+    if (anotarYa) await guardar();
   };
 }
 
