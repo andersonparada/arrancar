@@ -132,7 +132,9 @@ export class AutorizacionInvalida extends ReglaDeNegocioInfringida {
   readonly codigo = 'autorizacion_invalida';
 
   constructor() {
-    super('No se pudo autorizar: revise el usuario y la contraseña de la otra persona.');
+    super(
+      'No se pudo autorizar: revise el usuario y la contraseña de la otra persona. Si esa persona recibió su contraseña de quien creó o administra su usuario, primero debe cambiarla en «Mi contraseña».',
+    );
   }
 }
 

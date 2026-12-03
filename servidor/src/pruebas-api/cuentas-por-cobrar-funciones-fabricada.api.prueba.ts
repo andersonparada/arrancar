@@ -91,4 +91,32 @@ describe('la segunda persona no se puede fabricar (§24.8-K)', () => {
     expect(propia.estado).toBe(204);
     expect((await apagar(cuenta, usuario, 'la-suya-propia-456')).estado).toBe(200);
   });
+
+  it('una segunda persona sin usuarios.editar cambia su propia contraseña por «Mi contraseña» y entonces sirve', async () => {
+    const cuenta = await darDeAltaCuenta(entorno, {
+      nombre: 'SinEditar',
+      usuario: 'sineditarcuenta',
+      modulos: MODULOS_DE_VENTAS,
+    });
+    const segunda = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Supervisor',
+      apellidos: 'Confianza',
+      permisos: [PERMISO_DE_FUNCIONES],
+    });
+    const { id, usuario } = (await segunda.get('/api/sesion')).cuerpo.usuario;
+    const ruta = `/api/usuarios/${id}/contrasena`;
+    const nueva = { contrasena: 'la-suya-sin-permisos-789', contrasenaActual: CONTRASENA_DE_PRUEBA };
+
+    expect((await segunda.put(ruta, nueva)).estado).toBe(403);
+    expect((await apagar(cuenta, usuario, CONTRASENA_DE_PRUEBA)).cuerpo.error.codigo).toBe('autorizacion_invalida');
+    const equivocada = await segunda.put('/api/sesion/contrasena', { ...nueva, contrasenaActual: 'otra-cualquiera' });
+    expect(equivocada.cuerpo.error.codigo).toBe('contrasena_actual_incorrecta');
+    expect((await segunda.put('/api/sesion/contrasena', { contrasena: nueva.contrasena })).estado).toBe(400);
+
+    expect((await segunda.put('/api/sesion/contrasena', nueva)).estado).toBe(204);
+    await segunda.iniciarSesion(usuario, nueva.contrasena);
+    await segunda.get('/api/sesion');
+    await envejecerElAcceso(cuenta.cuentaId, cuenta.empresaId);
+    expect((await apagar(cuenta, usuario, nueva.contrasena)).estado).toBe(200);
+  });
 });
