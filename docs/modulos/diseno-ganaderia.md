@@ -7,6 +7,9 @@ Aterriza el punto 9 de `docs/HOJA-DE-RUTA.md` («Parcelas primero… y después 
 pesajes, sanidad y planes de levante). Lo que el arquitecto no comparte del dictamen, o que el código ya resolvió de otra
 forma, va marcado **[corrige el dictamen]** y está en §18 para que lo valide el contador._
 
+**Adenda del 2026-12-02 (§22):** cerdos, ovejas y cabras, aves y caballos y mulas entran como **segunda fase** del mismo
+módulo; la primera fase deja listas las tablas (§22.4).
+
 **Nada de esto se programa hasta que el usuario responda §17.** El primer paso (GAN-1) no espera ninguna respuesta salvo
 GP-1 (separar la fase operativa de la de valoración).
 
@@ -44,7 +47,7 @@ y, cuando hay un documento fiscal, lo **liga** en lugar de capturarlo otra vez (
 - **El animal** es el centro: arete de la finca (obligatorio, salvo el ternero recién nacido), DIIO oficial opcional,
   fierros con historial, especie, sexo, raza, madre y padre, y **tres ejes separados** (dictamen §6): **propósito**
   (cría, leche, doble propósito, engorde, trabajo), **categoría** por edad y sexo (ternero, destete, novillo, novilla,
-  vaca, toro…) con **historial** de vigencias, y la **clase contable** (consumible o productor), que no se guarda en
+  vaca, toro…; por especie, §22.3) con **historial** de vigencias, y la **clase contable** (consumible o productor), que no se guarda en
   GA-1 y se deriva en GA-2.
 - **Lotes** de manejo con meta (los **planes de levante**: peso meta, GDP meta, fecha objetivo). Un animal está en un lote
   a la vez o en ninguno (G-4 c). Las existencias se cuentan siempre **por cabeza**.
@@ -70,7 +73,7 @@ y, cuando hay un documento fiscal, lo **liga** en lugar de capturarlo otra vez (
 - **Celular primero**: buscar por arete con teclado numérico, «Manga» (jornada en serie), «Ordeño del día» y «Mover
   lote» en tres toques. Todo con conexión (GP-2), con clave de idempotencia para los reintentos.
 - **Fuera de GA-1**: valoración y partidas (GA-2), plan sanitario con recordatorios, genealogía e índices genéticos,
-  conexión con SINART/Trazar Agro, lectores RFID y básculas, otras especies (GP-3), captura sin conexión (GP-2 b).
+  conexión con SINART/Trazar Agro, lectores RFID y básculas, otras especies (segunda fase, §22), captura sin conexión (GP-2 b).
 
 ## 1. Lo encontrado en el código y la base (verificado contra `main` el 2026-12-02)
 
@@ -174,7 +177,7 @@ y, cuando hay un documento fiscal, lo **liga** en lugar de capturarlo otra vez (
 | Eje | Valores | Cómo cambia |
 |---|---|---|
 | `proposito` | `cria`, `leche`, `doble_proposito`, `engorde`, `trabajo`, `reproductor`, `descarte` | Lo decide el ganadero (manual, con fecha) |
-| `categoria` | Hembras: `ternera`, `destete_hembra`, `novilla`, `vaca`; machos: `ternero`, `destete_macho`, `torete`, `novillo` (castrado), `toro`; otras especies: `cria`, `juvenil`, `adulto` | El dominio la **propone** por eventos (destete, castración, primer parto, edad) y el usuario confirma; nunca la cambia en silencio |
+| `categoria` | Hembras: `ternera`, `destete_hembra`, `novilla`, `vaca`; machos: `ternero`, `destete_macho`, `torete`, `novillo` (castrado), `toro`; otras especies: las suyas (§22.3; se quita la lista genérica `cria`, `juvenil`, `adulto`) | El dominio la **propone** por eventos (destete, castración, primer parto, edad) y el usuario confirma; nunca la cambia en silencio |
 | Clase contable | `consumible` o `productor` (dictamen §2.1) | **No se guarda en GA-1.** En GA-2 se deriva de propósito y categoría (una novilla que pare pasa a productora) con una tabla de reglas por empresa |
 
 La categoría y el propósito viven juntos en `categorias_de_animales` con vigencias sin traslape: el **movimiento del hato**
@@ -537,7 +540,7 @@ Parcelas no ofrece (§1.2); se edita en la pantalla Potreros de Ganadería.
 | `arete` | text | sí | 1–20, `^[A-Z0-9-]+$` (mayúsculas); check `arete is not null or origen = 'nacimiento'` (§3.4); único parcial `animales_arete_en_hato (empresa_id, arete) where estado = 'en_hato'` (GP-5) |
 | `diio` | text | sí | `^[0-9]{6,15}$` (dictamen §5.2; formato por confirmar con el manual del SINART); único parcial `(empresa_id, diio) where estado = 'en_hato'` |
 | `nombre` | text | sí | 1–60 (las lecheras suelen tenerlo) |
-| `especie` | text | no | `in ('bovino','bubalino')` en GA-1 (GP-3; la lista crece por migración) |
+| `especie` | text | no | Del catálogo `dominio/especies.ts` (todas menos `ave`); habilitadas en GA-1 `bovino` y `bubalino` (§22.2, §22.4) |
 | `sexo` | text | no | `in ('hembra','macho')` |
 | `castrado` | boolean | no | `default false`; check `not castrado or sexo = 'macho'` |
 | `raza_id` | uuid | sí | FK compuesta a `razas`; índice parcial |
@@ -635,7 +638,7 @@ boolean, `clave_de_captura` uuid nulo (idempotencia, §12.3; único parcial `(em
 `(animal_id, fecha)` (un pesaje por día; corregirlo es editar). Índice `(animal_id, fecha desc)`, `(jornada_id)`. RLS:
 empresa + padre `animales` (§5).
 
-**`ganaderia.pesajes_de_lote`** (G-4 c): `lote_id`, `fecha`, `cabezas` integer `> 0`, `peso_total_kg` numeric(10,2)
+**`ganaderia.pesajes_de_lote`** (G-4 c): `lote_id`, `fecha`, `cabezas_pesadas` (§22.4) integer `> 0`, `peso_total_kg` numeric(10,2)
 `> 0`, `observaciones`. Único `(lote_id, fecha)`. RLS: empresa + padre `lotes`. El GDP del lote sale de la diferencia de
 pesos promedio (`dominio/ganancia-diaria.ts`).
 
@@ -645,8 +648,8 @@ pesos promedio (`dominio/ganancia-diaria.ts`).
 |---|---|---|
 | `servicios` | `hembra_id` (FK animal), `fecha`, `tipo` (`in ('monta_natural','inseminacion','transferencia')`), `toro_id` (FK animal, nulo), `toro_externo` text (pajilla, toro ajeno), `responsable`, `jornada_id`, `clave_de_captura` | Check: `toro_id` o `toro_externo` o los dos nulos (monta en potrero con varios toros); índice `(hembra_id, fecha desc)` |
 | `diagnosticos` | `hembra_id`, `fecha`, `metodo` (`in ('palpacion','ecografia','otro')`), `resultado` (`in ('prenada','vacia','dudosa')`), `dias_de_gestacion` smallint (0–300), `fecha_probable_de_parto` date (calculada y guardada), `servicio_id` nulo, `jornada_id`, `clave_de_captura` | `(resultado = 'prenada') = (dias_de_gestacion is not null)` |
-| `partos` | `madre_id`, `fecha`, `tipo` (`in ('normal','asistido','cesarea','aborto','nacido_muerto')`), `crias_vivas` smallint 0–4, `crias_muertas` smallint 0–4, `servicio_id` nulo, `estado` + anulación completa | Check `tipo in ('aborto','nacido_muerto') → crias_vivas = 0`; `crias_vivas + crias_muertas >= 1` salvo aborto; único parcial `(madre_id, fecha) where estado = 'vigente'` |
-| `lactancias` | `vaca_id`, `parto_id` (FK compuesta, nulo en la carga inicial), `desde`, `hasta` (secado), `motivo_de_cierre` (`in ('secado','baja','otro')`) | Exclusión por vaca (como §5.8) |
+| `partos` | `madre_id`, `fecha`, `tipo` (`in ('normal','asistido','cesarea','aborto','nacido_muerto')`), `crias_vivas` smallint 0–30, `crias_muertas` smallint 0–30 (máximo por especie en el dominio), `crias_momificadas` (§22.4), `servicio_id` nulo, `estado` + anulación completa | Check `tipo in ('aborto','nacido_muerto') → crias_vivas = 0`; `crias_vivas + crias_muertas >= 1` salvo aborto; único parcial `(madre_id, fecha) where estado = 'vigente'` |
+| `lactancias` | `hembra_id` (§22.4), `parto_id` (FK compuesta, nulo en la carga inicial), `desde`, `hasta` (secado), `motivo_de_cierre` (`in ('secado','baja','otro')`) | Exclusión por vaca (como §5.8) |
 
 Parto: las crías vivas se crean en el mismo caso de uso (`animales` con `origen = 'nacimiento'`, `parto_id`,
 `fecha_de_alta = fecha_de_nacimiento = fecha del parto`, ubicación y lote de la madre, categoría inicial `ternera` o
@@ -682,8 +685,9 @@ otras fincas aunque use el índice por empresa.
 |---|---|---|---|
 | `localidad_id` | uuid | no | FK compuesta; alcance |
 | `fecha` | date | no | |
-| `turno` | text | no | `in ('manana','tarde','unico')`; único `(empresa_id, localidad_id, fecha, turno)` |
-| `vacas_ordenadas` | smallint | sí | `>= 0` |
+| `especie` | text | no | `default 'bovino'`; especies que se ordeñan (§22.4) |
+| `turno` | text | no | `in ('manana','tarde','unico')`; único `(empresa_id, localidad_id, fecha, turno, especie)` |
+| `hembras_ordenadas` | smallint | sí | `>= 0` |
 | `litros_totales` | numeric(10,2) | no | `> 0` |
 | `litros_entregados`, `litros_a_terneros`, `litros_consumo_interno`, `litros_descartados`, `litros_merma` | numeric(10,2) | no | `default 0`, `>= 0`; check: la suma es igual a `litros_totales` |
 | `observaciones` | text | sí | 1–300 |
@@ -695,7 +699,7 @@ RLS: empresa + alcance. Corregir es editar (auditoría `corregir` con el anterio
 text (boleta de la planta). Dominio: Σ entregas = `litros_entregados` del ordeño (se guardan juntos). Índice
 `(comprador_id)`. RLS: empresa + padre `ordenos`.
 
-**`ganaderia.controles_lecheros`** (GP-6): `vaca_id`, `fecha`, `litros` numeric(6,2) `> 0`, `destino` (`in
+**`ganaderia.controles_lecheros`** (GP-6): `hembra_id` (§22.4), `fecha`, `litros` numeric(6,2) `> 0`, `destino` (`in
 ('venta','terneros','descarte')`, `default 'venta'`), `retiro_forzado` boolean `default false` (§3.7; solo el caso de
 uso), `jornada_id`, `clave_de_captura`. Único `(vaca_id, fecha)`. RLS: empresa + padre `animales`. Corregirlo es editar
 (auditoría `corregir`); eliminarlo, auditoría `eliminar` con su DTO. No sustituye al ordeño (el tanque manda para el
@@ -766,7 +770,7 @@ vacío, limitada a la empresa de la transacción, solo toca `documento_anulado`,
 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
-| `animal_id` | uuid | no | FK compuesta; único parcial `(animal_id) where estado = 'vigente'` |
+| `animal_id` | uuid | sí | FK compuesta; único parcial `(animal_id) where estado = 'vigente'`; con `lote_id`, `cabezas` y `categoria` para las bajas de lote (§22.4, GAN-9) |
 | `fecha` | date | no | `>= fecha_de_alta` del animal (dominio) |
 | `tipo` | text | no | `in ('venta','muerte','robo','extravio','consumo_interno','donacion','devolucion_al_propietario')`; el último solo para animales `de_tercero` (dominio) y sin avisos fiscales (§3.10). La permuta **no** es un tipo (§3.9) |
 | `venta_id` | uuid | sí | FK compuesta a `ventas`; `(tipo = 'venta') = (venta_id is not null)` |
@@ -850,7 +854,7 @@ por la orden interna `CierreDeGanaderia.fechaVigente()`, que usan todos los caso
 alcance. Índice `(empresa_id, localidad_id, fecha desc)`.
 
 **`ganaderia.lineas_de_conteo`**: `conteo_id` (FK compuesta, on delete cascade), `parcela_id` nulo (FK compuesta con la
-localidad del conteo), `categoria`, `propiedad`, `cabezas_contadas` integer `>= 0`, `cabezas_en_sistema` integer nulo
+localidad del conteo), `especie`, `lote_id` nulo (§22.4), `categoria`, `propiedad`, `cabezas_contadas` integer `>= 0`, `cabezas_en_sistema` integer nulo
 (foto al cerrar; solo servidor), único `(conteo_id, parcela_id, categoria, propiedad)` con `nulls not distinct`. RLS:
 empresa + padre `conteos`.
 
@@ -871,7 +875,7 @@ perezosa de razas. Errores `*_en_uso` al traducir la llave (409).
 - `Reclasificar`: cierra la categoría vigente y abre otra (propuesta por el dominio o manual).
 - `EliminarAnimal`: solo si se registró por error: sin eventos (salvo su pesaje de alta), sin crías, sin baja; auditoría
   `eliminar` con el DTO. Un animal con historia se da de **baja**, no se borra.
-- `RegistrarHerraje`: fierro propio o ajeno con fecha.
+- `RegistrarFierro` (antes `RegistrarHerraje`; «herraje» queda para los caballos, §22.6.4): fierro propio o ajeno con fecha.
 - Editar `sexo`, `especie`, `castrado`, `fecha_de_nacimiento`, `fecha_de_alta`, `madre_id` o `padre_id` cambia la
   categoría, el movimiento del hato y el inventario fiscal: auditoría `corregir` con el anterior (recurso
   `ganaderia.animales`, permanente) y revisión del cierre (§3.11).
@@ -1116,11 +1120,11 @@ para lo que RLS oculta.
 | `ganaderia.unidades.litros_por_botella` | instalación | `0.75` | Para mostrar botellas; `publica: true` |
 | `ganaderia.unidades.leche_para_mostrar` | empresa, instalación | `litro` | `litro` o `botella`; `publica: true` |
 | `ganaderia.carga.kg_por_unidad_animal` | empresa, instalación | `450` | UA |
-| `ganaderia.categorias.meses_para_novilla` / `meses_para_toro` / `meses_de_destete` | empresa, instalación | `15` / `24` / `8` | Propuesta de categoría y aviso de destete atrasado |
-| `ganaderia.reproduccion.dias_de_gestacion_bovino` / `_bubalino` | instalación | `283` / `310` | Fecha probable de parto |
-| `ganaderia.reproduccion.dias_para_diagnostico` | empresa, instalación | `45` | Lista «Por palpar» |
-| `ganaderia.reproduccion.dias_antes_del_parto_para_secar` | empresa, instalación | `60` | Lista «Por secar» |
-| `ganaderia.reproduccion.dias_minimos_entre_partos` | instalación | `280` | Aviso de parto repetido |
+| ~~`ganaderia.categorias.meses_para_novilla` / `meses_para_toro` / `meses_de_destete`~~ | — | — | **Reemplazadas por registros por especie (§22.4.2)** |
+| ~~`ganaderia.reproduccion.dias_de_gestacion_bovino` / `_bubalino`~~ | — | — | **Reemplazadas por `ganaderia.reproduccion.dias_de_gestacion` por especie (§22.4.2)** |
+| `ganaderia.reproduccion.dias_para_diagnostico` | empresa, instalación | `45` (por especie, §22.4.2) | Lista «Por palpar» |
+| `ganaderia.reproduccion.dias_antes_del_parto_para_secar` | empresa, instalación | `60` (por especie, §22.4.2) | Lista «Por secar» |
+| `ganaderia.reproduccion.dias_minimos_entre_partos` | instalación | `280` (por especie, §22.4.2) | Aviso de parto repetido |
 | `ganaderia.ventas.dias_para_ligar_documento` | empresa, instalación | `15` | Solo marca **en rojo** la venta sin documento; aparece en «Ventas sin documento» desde el día siguiente (la ley exige el documento al entregar, §3.9) |
 | `ganaderia.leche.control_por_vaca` | empresa, instalación | `false` | GP-6; `publica: true` |
 
@@ -1239,36 +1243,38 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 |---|---|---|---|---|
 | **GAN-0d** | Adendas en otros diseños: INV-GA en `diseno-inventarios.md` §3.7 y §9; orden `cuentas-por-cobrar.obtener_venta` en `diseno-ventas-y-caja.md` §13; nota de roles futuros en `diseno-contabilidad.md` §3.9 | arquitecto | — | GP-7 (solo la de Ventas) |
 | **GAN-1a** | Core: `politicaPorPadreConAlcance` y `politicasDeDosLocalidades` en `core/base-datos/alcance.ts` (con `validar()`), con sus pruebas de aislamiento sobre tablas de prueba | backend | — | — |
-| **GAN-1** | Esqueleto de `ganaderia` (`dependeDe: ['parcelas']`, `usaTablasDe: ['libro-de-compras', 'inventarios']`), configuración (§11.4), `establecimientos` (con `tenencia` y titular), `fierros` (sin archivos), `razas` (semilla perezosa), `productos_sanitarios` (con `articulo_id`), migración `0000`, `RESTRICCIONES_DE_GANADERIA` (§5.20, crece en cada paso), permisos de catálogos, Excel de catálogos, contratos vacíos; pruebas de tablas, aislamiento por finca y llaves entre esquemas | backend | GAN-1a | GP-1, GP-3 |
+| **GAN-1** | Esqueleto de `ganaderia` (`dependeDe: ['parcelas']`, `usaTablasDe: ['libro-de-compras', 'inventarios']`), configuración (§11.4), `establecimientos` (con `tenencia` y titular), `fierros` (sin archivos), `razas` (semilla perezosa), `productos_sanitarios` (con `articulo_id`), migración `0000`, `RESTRICCIONES_DE_GANADERIA` (§5.20, crece en cada paso), permisos de catálogos, Excel de catálogos, contratos vacíos; pruebas de tablas, aislamiento por finca y llaves entre esquemas **+ §22.4** | backend | GAN-1a | GP-1, GP-3 |
 | GAN-1c | Catálogos (generador): Fierros, Razas, Productos sanitarios, Establecimientos | frontend | GAN-1 | — |
-| **GAN-2** | `animales`, `categorias_de_animales`, `ubicaciones` (sin traslados aún), `fierros_de_animales`, `cambios_de_identificacion` (y `propiedades_de_animales` si GP-13 = a) (`0001`, `0002 --custom`); políticas de padre en cada historial; alta, edición (auditoría `corregir` de los datos que fijan la categoría), cambio de identificación, reclasificación, eliminación; aviso de DIIO ya existido; `categoria-propuesta.ts`; Excel de inventario inicial (medido contra el `statement_timeout`); recurso permanente `ganaderia.animales`; prueba de los únicos parciales (sin datos del otro animal en el mensaje), de las copias y del aislamiento por tabla | backend | GAN-1 | GP-4, GP-5, GP-13 |
+| **GAN-2** | `animales`, `categorias_de_animales`, `ubicaciones` (sin traslados aún), `fierros_de_animales`, `cambios_de_identificacion` (y `propiedades_de_animales` si GP-13 = a) (`0001`, `0002 --custom`); políticas de padre en cada historial; alta, edición (auditoría `corregir` de los datos que fijan la categoría), cambio de identificación, reclasificación, eliminación; aviso de DIIO ya existido; `categoria-propuesta.ts`; Excel de inventario inicial (medido contra el `statement_timeout`); recurso permanente `ganaderia.animales`; prueba de los únicos parciales (sin datos del otro animal en el mensaje), de las copias y del aislamiento por tabla **+ §22.4** | backend | GAN-1 | GP-4, GP-5, GP-13 |
 | GAN-2c | Hato (lista y buscador), ficha (Datos y Línea de tiempo), formulario de alta; Administración → Animales con Excel; conversión kg/lb | frontend | GAN-2, GAN-1c | — |
-| **GAN-3** | `potreros`; escuchas de `parcela_por_inactivar` y `parcela_por_eliminar`; `carga-animal.ts`; orden `ganaderia.animales_en_parcela` | backend | GAN-2 | — |
-| **GAN-4** | `lotes`, `animales_en_lotes` (`--custom`), `traslados`, `jornadas`; mover lote o animales, interno o entre fincas, anular traslado; `politicasDeDosLocalidades` en traslados (prueba: trasladar a una finca ajena y anular un traslado ajeno sin dejar filas); límites de arreglo y de solicitudes; eliminar jornada con su auditoría; recurso permanente `ganaderia.traslados` | backend | GAN-3 | — |
+| GAN-1e, GAN-2e | **Solo si** GAN-1 o GAN-2 se unieron sin §22.4: pasos de ajuste (§22.4.1) | backend | GAN-1, GAN-2 | — |
+| **GAN-3** | `potreros`; escuchas de `parcela_por_inactivar` y `parcela_por_eliminar`; `carga-animal.ts`; orden `ganaderia.animales_en_parcela` **+ §22.4** | backend | GAN-2 | — |
+| **GAN-4** | `lotes`, `animales_en_lotes` (`--custom`), `traslados`, `jornadas`; mover lote o animales, interno o entre fincas, anular traslado; `politicasDeDosLocalidades` en traslados (prueba: trasladar a una finca ajena y anular un traslado ajeno sin dejar filas); límites de arreglo y de solicitudes; eliminar jornada con su auditoría; recurso permanente `ganaderia.traslados` **+ §22.4** | backend | GAN-3 | — |
 | GAN-4c | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
-| **GAN-5** | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie | backend | GAN-4 | — |
+| **GAN-5** | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
 | GAN-5c | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
-| **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` | backend | GAN-5 | — |
+| **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
 | GAN-6c | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
-| **GAN-7** | Sanidad: `aplicaciones`, retiros, `ganaderia.retiros.forzar` (la regla del retiro de carne se aplica en GAN-9) | backend | GAN-5 | — |
+| **GAN-7** | Sanidad: `aplicaciones`, retiros, `ganaderia.retiros.forzar` (la regla del retiro de carne se aplica en GAN-9) **+ §22.4** | backend | GAN-5 | — |
 | GAN-7c | Manga (sanidad, «aplicar a todo el lote»), pestaña Sanidad, En retiro | frontend | GAN-7, GAN-5c | — |
-| **GAN-8** | Leche: `ordenos`, `entregas_de_leche`, `controles_lecheros` (con `retiro_forzado`); aviso de retiro y de consumo gravado (art. 3 num. 6 y 9) con `regimen_en_la_fecha`; `balance-de-leche.ts` con litros entregados por comprador y período | backend | GAN-7 | GP-6 |
+| **GAN-8** | Leche: `ordenos`, `entregas_de_leche`, `controles_lecheros` (con `retiro_forzado`); aviso de retiro y de consumo gravado (art. 3 num. 6 y 9) con `regimen_en_la_fecha`; `balance-de-leche.ts` con litros entregados por comprador y período **+ §22.4** | backend | GAN-7 | GP-6 |
 | GAN-8c | Ordeño del día, pestaña Leche | frontend | GAN-8, GAN-7c | — |
 | **GAN-9a** | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
-| **GAN-9** | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
+| **GAN-9** | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
 | GAN-9c | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte) | frontend | GAN-9, GAN-4c | — |
 | **INV-GA** | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen | backend | VCJ-3 en `main`, GAN-0d | — |
-| **GAN-10** | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) | backend | INV-GA, GAN-7 | — |
+| **GAN-10** | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
 | GAN-10c | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
 | **GAN-AR** | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
-| **GAN-12** | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja | backend | GAN-9 | — |
+| **GAN-12** | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4** | backend | GAN-9 | — |
 | GAN-12c | Pantalla Conteo y Manga de conteo | frontend | GAN-12, GAN-9c | — |
-| **GAN-11** | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
+| **GAN-11** | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4** | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | GAN-11c | Pantallas de reportes | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
+| GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9) | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **Primer paso programable: GAN-1a** (core, no espera nada) y después **GAN-1** (espera GP-1 y GP-3). El contador dio por
 buenos GAN-1 a GAN-8; GAN-9 espera GAN-9a y GP-13 a GP-16. GAN-3 a GAN-8 van en serie en el servidor y cada pantalla
@@ -1322,7 +1328,7 @@ IVA (certeza B, fuente secundaria) y el momento del IVA de la leche entregada (a
 - SINART / Trazar Agro cuando el MAGA publique sus manuales; formato definitivo del DIIO.
 - Sección del potrero dentro del formulario de Parcelas (`parcelas.parcela_guardada`), si se quiere editar en un solo lugar.
 - Foto del animal.
-- Otras especies (GP-3) y lotes anónimos (GP-4 b).
+- Otras especies y lotes con cabezas sin identificar: segunda fase, §22.
 - GA-2 completa (§10) con su propio diseño (GAV-0d).
 - Liga de las entregas de leche con la liquidación quincenal de la planta (GA-2; en GA-1 el balance por comprador).
 - Pantalla «Permuta» (GP-16 b).
@@ -1384,3 +1390,412 @@ muere), GP-16 (permutas). **Pasos nuevos**: GAN-1a, GAN-9a, GAN-12 y GAN-12c.
 - **GP-12:** los cuatro rubros pesan igual (cría, lechería, engorde y levante, doble propósito): se sigue el orden de pasos del diseño.
 - **GP-13 = a:** hay ganado ajeno y ganado propio en fincas ajenas: la propiedad del animal se registra desde GAN-2.
 - **GP-10:** sin respuesta todavía (régimen pecuario y procesamiento de leche); no cambia GA-1 y se pregunta antes de GA-2.
+
+## 22. Adenda: otras especies (2026-12-02)
+
+_Agente `arquitecto-de-datos`. **Decisión del usuario (2026-12-02):** Ganadería cubre también **cerdos, ovejas y cabras,
+aves (pollos de engorde y gallinas de postura) y caballos y mulas**, como **segunda fase dentro del mismo módulo** (no un
+módulo aparte). La primera versión sigue siendo bovinos y búfalos (GP-3 a, GP-4 a), pero las tablas quedan preparadas desde
+ya. Esta adenda **no** reabre GP-3 ni GP-4: la fase 1 sigue registrando **cada bovino y búfalo como una fila**; la fila por
+cabeza deja de ser la **única** forma de existencia del módulo (los lotes sin identificar llegan en la fase 2, §22.5)._
+
+### 22.1 Criterio: qué se prepara ya y qué no
+
+No todo se adelanta. Agregar una columna con valor por omisión o ensanchar un `check` es barato después (una migración de
+una línea, sin convertir datos). Lo caro es lo que **cambia llaves, únicos, nombres o datos guardados**, o lo que queda
+escrito para siempre. Eso es lo que entra en la fase 1:
+
+| Caro de cambiar después | Por qué | Se resuelve en |
+|---|---|---|
+| Únicos que no llevan la especie (`ordenos`, `lineas_de_conteo`) | Con datos, cambiar un único exige revisar duplicados | GAN-8, GAN-12 |
+| Nombres de columnas y de configuración con «vaca» o «bovino» (`vaca_id`, `vacas_ordenadas`, `dias_de_gestacion_bovino`) | Renombrar una columna rompe consultas, DTO y Excel; una clave de configuración ya guardada por empresa exige migrar valores | GAN-1, GAN-6, GAN-8 |
+| **Eventos del registro del core** (§9.2) | Quedan guardados para siempre y GA-2 los lee desde el inicio: si no llevan especie ni cabezas, GA-2 tendría que adivinarlas | GAN-2 en adelante |
+| Reglas de dominio escritas para bovino (gestación, destete, categorías, crías por parto) | Cada regla con un número fijo se vuelve un `if (especie)` repartido por el código | GAN-1 (catálogo), GAN-2, GAN-6 |
+| Reportes que cuentan filas de `animales` (movimiento del hato, existencias, mortalidad, conteo) | Con lotes sin identificar, las cabezas también salen de otra tabla | GAN-11, GAN-12 (consultas por un puerto de «cabezas») |
+| La baja como «un animal» (`bajas.animal_id not null`) | La política de padre, el único parcial y los DTO de la baja cambian si después también puede ser de N cabezas de un lote | GAN-9 (todavía no se programa) |
+
+Y queda **para la fase 2** (aditivo, sin rehacer): instalaciones (galpones y corrales), movimientos y existencias de lote,
+registro diario, aplicaciones por lote, retiro de huevos, esquila, cuidado de cascos, camadas, y las categorías de cada
+especie nueva (se agregan al catálogo y se regenera el `check`).
+
+### 22.2 Catálogo de especies (en el código, `dominio/especies.ts`)
+
+**Opciones:** (a) tabla por empresa con semilla, como `razas`; (b) tabla global del esquema sin `empresa_id`;
+(c) **catálogo cerrado en el código**, del que salen los `check` de la base y los parámetros por omisión.
+**Recomendación: (c).** El comportamiento de cada especie (cómo se maneja, qué produce, si se reproduce, qué categorías
+tiene) es **código**: una especie inventada por el usuario no tendría pantallas ni reglas. (a) dejaría crear especies que
+el sistema no sabe manejar; (b) no tiene precedente en los esquemas de módulo (la prueba `politicas-de-los-modulos` exige RLS
+en toda tabla y habría que inventar una política de lectura global). Los `check` se generan de las constantes con el
+ayudante `enSql` que ya usa Inventarios (`inventarios/infraestructura/persistencia/documentos.reglas.ts`), que GAN-1 sube a
+`core/base-datos/restricciones.ts` para no copiarlo otra vez. Lo que sí es de la empresa (qué especies maneja y los
+umbrales) es **configuración** (§22.4.2).
+
+| Clave | Nombre | Manejo | Produce | Reproducción en el sistema | Parámetros por omisión (configurables) | Fase |
+|---|---|---|---|---|---|---|
+| `bovino` | Bovinos | `individual` | leche, carne, crías | Sí | Gestación 283 d; destete 240 d; crías por parto ≤ 4; pastorea | 1 |
+| `bubalino` | Búfalos | `individual` | leche, carne, crías | Sí | Gestación 310 d; destete 240 d; ≤ 2; pastorea | 1 |
+| `porcino` | Cerdos | `mixta` (madres y verracos por animal; lechones y engorde por lote) | carne, crías | Sí (madres) | Gestación 114 d; destete 21 d; ≤ 25 por camada; entre partos ≥ 135 d; no pastorea | 2 |
+| `ovino` | Ovejas | `individual` | carne, lana, leche (poca), crías | Sí | Gestación 150 d; destete 75 d; ≤ 5; pastorea | 2 |
+| `caprino` | Cabras | `individual` | leche, carne, crías | Sí | Gestación 150 d; destete 75 d; ≤ 5; pastorea | 2 |
+| `ave` | Aves de corral (pollos y gallinas) | `por_lote` (nunca por animal) | carne, huevos | **No** (la incubación queda fuera; las aves entran compradas o como pollitas) | Sin gestación; no pastorea; finalidad del lote `engorde` o `postura` | 2 |
+| `equino` | Caballos | `individual` | trabajo | Sí | Gestación 340 d; destete 180 d; ≤ 2; pastorea | 2 |
+| `asnal` | Burros | `individual` | trabajo | Sí (el garañón es el padre de la mula) | Gestación 365 d; destete 180 d; ≤ 2; pastorea | 2 (ver GP-17) |
+| `mular` | Mulas y machos | `individual` | trabajo | **No** (estériles) | Pastorea | 2 |
+
+Cada entrada del catálogo lleva además: categorías (§22.3), finalidades de lote permitidas, si tiene lactancia que se ordeña
+(bovino, bubalino, caprino, ovino), si se esquila (ovino), si se hierra el casco (equino, asnal, mular), el peso típico por
+categoría (para la carga animal, §3.5), las crías máximas por parto y el **destino de las crías** (`individual`, salvo
+porcino: `lote`, §22.6.1). Los valores agronómicos son los típicos de la literatura y se pueden cambiar por configuración;
+`ave` comprende pollos y gallinas porque son la misma especie: la diferencia es la **finalidad del lote**. Un pavo o un pato
+serían claves nuevas del catálogo.
+
+`habilitada` por fase: en la fase 1 solo `bovino` y `bubalino`. Una especie de la fase 2 **existe** en las constantes y en
+los `check` desde GAN-1, pero el caso de uso la rechaza (`especie_no_habilitada`) hasta que su paso GAN-E la habilite. Así
+ningún paso de la fase 2 vuelve a tocar `establecimientos.especies`, `razas.especie`, `lotes.especie` ni `ordenos.especie`.
+
+### 22.3 Categorías por especie
+
+La categoría sigue siendo texto con `check` (§3.2), pero la lista es **por especie** y la valida un `check` de pares sobre
+la copia en `animales`: `check ((especie, categoria) in (('bovino','vaca'), …))`, generado del catálogo. El historial
+(`categorias_de_animales`) valida la unión de todas las categorías y el par lo revisa el dominio; como cada cambio de
+historial actualiza la copia en la misma transacción, el `check` de `animales` atrapa un par imposible. **Se quita** de §3.2
+la lista genérica «otras especies: `cria`, `juvenil`, `adulto`»: no sirve para el movimiento del hato de ninguna especie
+real.
+
+| Especie | Hembras | Machos | Sin sexo (lotes o crías) |
+|---|---|---|---|
+| `bovino` | `ternera`, `destete_hembra`, `novilla`, `vaca` | `ternero`, `destete_macho`, `torete`, `novillo`, `toro` | — |
+| `bubalino` | las de `bovino` (en pantalla: bucerra, búfala…) | las de `bovino` (bucerro, búfalo…) | — |
+| `porcino` | `primeriza`, `cerda` | `verraco` | `lechon`, `destetado` (precebo), `cerdo_de_engorde` |
+| `ovino` | `cordera`, `borrega`, `oveja` | `cordero`, `borrego`, `carnero`, `capon` | — |
+| `caprino` | `cabrita`, `cabra_de_reemplazo`, `cabra` | `cabrito`, `macho_joven`, `macho_cabrio`, `castrado` | — |
+| `ave` | — | — | `pollo_de_engorde`; `pollita`, `polla` (levante), `gallina` (postura); `gallo` |
+| `equino` | `potranca`, `yegua` | `potro`, `caballo` (entero o castrado, por `castrado`), `semental` | — |
+| `asnal` | `burra` | `burro`, `garanon` | `cria_de_burro` |
+| `mular` | `mula` | `macho_mular` | `muleto` |
+
+Las claves son estables; los nombres en pantalla van en el catálogo y se pueden ajustar sin migración. Las categorías de
+la fase 2 se **confirman con el usuario y el contador en GAN-E0d** antes de ensanchar el `check` (entran por migración en el
+paso de cada especie). Las reglas de `categoria-propuesta.ts` pasan a ser **una tabla de reglas por especie** (evento o
+edad → categoría), no `if` por bovino; los umbrales de edad son configuración por especie (§22.4.2).
+
+### 22.4 Lo que entra YA en la primera fase
+
+#### 22.4.1 Cambios por paso (filas de §16)
+
+Las filas de §16 conservan su texto y sus columnas; se les agrega al final «**+ §22.4**». Lo que cada una suma es esto:
+
+| Paso | Qué agrega (además de lo ya escrito en §16) |
+|---|---|
+| **GAN-1** | `dominio/especies.ts` (§22.2, las 9 claves, solo dos habilitadas) y sus categorías de bovino y búfalo (§22.3); `enSql` en `core/base-datos/restricciones.ts`; `check` de `establecimientos.especies` (`<@` de las 9) y de `razas.especie` (las 9) generados del catálogo; semilla perezosa de razas **por especie habilitada** (la de cerdos, ovejas, aves y caballos llega con su paso GAN-E); configuración por especie como registros (§22.4.2), que **reemplaza** `dias_de_gestacion_bovino`/`_bubalino`, `meses_para_novilla`, `meses_para_toro` y `meses_de_destete`; `ganaderia.especies.habilitadas`; error `especie_no_habilitada` |
+| **GAN-2** | `animales.especie`: `check` con las especies de manejo `individual` o `mixta` (todas menos `ave`, que nunca es fila de `animales`); el caso de uso rechaza las no habilitadas. `check` de pares `(especie, categoria)` en `animales` (§22.3). `categoria-propuesta.ts` por tabla de reglas por especie. **Eventos con forma de cabezas**: cada elemento de `ganaderia.animales_dados_de_alta`, `alta_anulada`, `animal_reclasificado` y `animales_trasladados` lleva `especie` y `cabezas` (1 en la fase 1) y `animalId` **opcional** (en la fase 2 el mismo evento lleva `loteId` y `cabezas` > 1), así GA-2 lee un solo formato desde el primer evento. Se renombra el caso de uso `RegistrarHerraje` (§6.2, poner el fierro) a **`RegistrarFierro`**: «herraje» queda para las herraduras de los caballos (§22.6.4) |
+| **GAN-3** | `carga-animal.ts` toma el peso típico **por especie y categoría** del catálogo y solo cuenta especies que pastorean (`ave` y `porcino` no) |
+| **GAN-4** | `lotes.especie` text not null (`check` de las 9; **una especie por lote**); el dominio rechaza meter un animal de otra especie (`especie_distinta_del_lote`). La lista de `finalidad` sale del catálogo (en la fase 1, la misma de §5.5) |
+| **GAN-5** | `pesajes_de_lote.cabezas` se llama **`cabezas_pesadas`**: el promedio sale de las pesadas, que pueden ser todas (bovinos en la manga) o una muestra (100 pollos de un galpón de 10,000) |
+| **GAN-6** | `partos.crias_vivas` y `crias_muertas`: `check` 0–30 y el máximo **por especie** en el dominio (`crias_por_parto_fuera_de_rango`); columna `crias_momificadas smallint not null default 0` (`>= 0`; se usa en cerdos, en bovinos queda en 0); `lactancias.vaca_id` se llama **`hembra_id`**; la lactancia se abre solo si la especie tiene lactancia que se ordeña; la cría hereda la especie de la madre (el cruce yegua × garañón → `mular` llega en GAN-E6); `fecha-probable-de-parto.ts`, `estado-reproductivo.ts` e `indicadores-reproductivos.ts` reciben los parámetros de la especie, nunca un número fijo |
+| **GAN-7** | `retiro.ts` recibe los **días ya resueltos** (el caso de uso los toma del producto; en GAN-E2 primero de `retiros_por_especie`); nada más cambia |
+| **GAN-8** | `ordenos.especie` text not null `default 'bovino'` (`check`: especies con lactancia que se ordeña); único **`(empresa_id, localidad_id, fecha, turno, especie)`** (la leche de cabra y la de vaca van a tanques y compradores distintos); `vacas_ordenadas` se llama **`hembras_ordenadas`**; `controles_lecheros.vaca_id` se llama **`hembra_id`**; balance de leche por especie |
+| **GAN-9** | `bajas` queda lista para lotes: `animal_id` **nulo**, `lote_id` uuid nulo (FK compuesta a `lotes (id, empresa_id)`), `cabezas integer not null default 1` (`> 0`), `categoria` text nulo; checks `num_nonnulls(animal_id, lote_id) = 1`, `animal_id is null or cabezas = 1`, `lote_id is null or categoria is not null`. RLS: dos políticas de padre **opcionales** (`politicaPorPadreConAlcance('animales', 'animal_id', true)` y `('lotes', 'lote_id', true)`); las dos son restrictivas, así que valen juntas y el `check` exige que haya exactamente una. Único parcial `(animal_id) where estado = 'vigente'` sin cambio (los nulos no chocan). En la fase 1 el caso de uso solo crea bajas por animal (`lote_id` siempre nulo) |
+| **GAN-10** | `suministros` lleva `kilos numeric(12,2)` nulo además de la cantidad en la unidad del artículo (un saco de 46 kg): es la base de la **conversión alimenticia** de la fase 2 |
+| **GAN-11** | Los reportes de cabezas (movimiento del hato, existencias, mortalidad, conteo, carga) leen por un puerto `CabezasDelHato` que devuelve filas normalizadas `{ especie, categoria, propiedad, localidadId, loteId?, fecha, tipo, cabezas }`; en la fase 1 su única fuente es `animales` con sus historiales y bajas; en GAN-E1 se suma la fuente de lotes **sin tocar** `movimiento-del-hato.ts`. Columna y filtro de especie en todos |
+| **GAN-12** | `lineas_de_conteo` lleva `especie` (not null) y `lote_id` (nulo, FK compuesta); único `(conteo_id, especie, parcela_id, lote_id, categoria, propiedad)` `nulls not distinct`; la foto del sistema sale de `CabezasDelHato` |
+
+Los pasos de pantalla (`…c`) solo agregan el selector de especie donde ya hay un filtro de categoría, y lo ocultan si la
+empresa tiene una sola especie habilitada.
+
+**Si un cambio llega tarde.** GAN-1 y GAN-2 pueden estar programándose. No se reescriben: si ya están unidos sin esta
+adenda, lo que falte va en dos pasos de ajuste (en §16, después de GAN-2c):
+
+| Paso | Qué | Quién | Depende de | Espera |
+|---|---|---|---|---|
+| **GAN-1e** | Solo si GAN-1 se unió sin §22.4: `dominio/especies.ts`, `enSql` al core, `check` de especies ensanchados por migración, configuración por especie (reemplaza las claves viejas; si alguna empresa ya guardó un valor, la migración lo pasa a la clave nueva con su especie) | backend | GAN-1 | — |
+| **GAN-2e** | Solo si GAN-2 se unió sin §22.4: `check` de pares, reglas de categoría por especie, forma de cabezas en los eventos (los ya guardados en `core.registro_de_eventos` se dejan como están y GA-2 los lee con `cabezas = 1` y la especie del animal), renombre a `RegistrarFierro` | backend | GAN-2, GAN-1e | — |
+
+GAN-3 en adelante aún no se programa: sus cambios van **dentro** del paso, sin pasos de ajuste.
+
+#### 22.4.2 Configuración por especie (sustituye filas de §11.4)
+
+Cada umbral es **un registro por especie** (`z.record(z.enum(ESPECIES), …)` parcial, como
+`libro-de-ventas.pequeno_contribuyente.limites_anuales`); lo que la empresa no da, lo pone el catálogo. Un lector del dominio,
+`parametroDeEspecie(clave, especie)`, junta los dos. Solo niveles empresa e instalación, declarados en `configuracion.ts`.
+
+| Clave | Nivel | Por omisión | Sustituye a |
+|---|---|---|---|
+| `ganaderia.especies.habilitadas` | empresa, instalación | `['bovino','bubalino']` (el esquema solo acepta las habilitadas por fase) | — (nueva; `publica: true`: el menú oculta Ordeño, Registro diario o Cascos si no aplican) |
+| `ganaderia.reproduccion.dias_de_gestacion` | instalación | del catálogo (§22.2) | `dias_de_gestacion_bovino`, `_bubalino` |
+| `ganaderia.reproduccion.dias_minimos_entre_partos` | instalación | `{ bovino: 280, bubalino: 300 }` + catálogo | la clave del mismo nombre (escalar) |
+| `ganaderia.reproduccion.dias_para_diagnostico` | empresa, instalación | `{ bovino: 45, bubalino: 45 }` + catálogo (cerdas 25) | la clave escalar |
+| `ganaderia.reproduccion.dias_antes_del_parto_para_secar` | empresa, instalación | `{ bovino: 60, bubalino: 60 }` (cabras 60) | la clave escalar |
+| `ganaderia.categorias.dias_de_destete` | empresa, instalación | `{ bovino: 240, bubalino: 240 }` + catálogo (lechones 21) | `meses_de_destete` (en días porque el lechón se desteta a las 3 semanas) |
+| `ganaderia.categorias.meses_hembra_de_reemplazo` | empresa, instalación | `{ bovino: 15, bubalino: 18 }` | `meses_para_novilla` |
+| `ganaderia.categorias.meses_macho_reproductor` | empresa, instalación | `{ bovino: 24, bubalino: 30 }` | `meses_para_toro` |
+
+`kg_por_unidad_animal`, las unidades para mostrar y `control_por_vaca` no cambian (el último se lee como «control por
+hembra»; la clave se queda, su descripción se ajusta).
+
+### 22.5 Fase 2, el núcleo: lotes con cabezas sin identificar (GP-4 b)
+
+Para cerdos de engorde y aves (y para un engorde bovino grande, si algún día se habilita) un lote puede tener **animales
+identificados** (filas de `animales`, como hoy), **cabezas sin identificar** (un número por categoría) o las dos cosas.
+
+**Opciones:** (a) una fila de `animales` por pollo (10,000 filas por galpón, cada 6 semanas); (b) un **saldo de cabezas
+por lote y categoría** con su libro de movimientos; (c) solo un número en el lote, sin historia. **Recomendación: (b).**
+(a) no se sostiene (un millón de filas al año en una granja mediana, y nadie arete un pollo); (c) pierde el movimiento del
+hato que pide el auditor (§3.12, dictamen §7).
+
+**`ganaderia.instalaciones`** (galpones, corrales, maternidades, caballerizas; GP-19):
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `localidad_id` | uuid | no | FK compuesta a `empresas.localidades`; alcance |
+| `codigo` | text | no | 1–20, `^[A-Z0-9-]+$`; único `(empresa_id, codigo)` |
+| `nombre` | text | no | 1–120 |
+| `tipo` | text | no | `in ('galpon','corral','maternidad','precebo','aprisco','caballeriza','establo','otro')` |
+| `especies` | text[] | no | `<@` las 9 |
+| `capacidad_cabezas` | integer | sí | `> 0` |
+| `area_m2` | numeric(10,2) | sí | `> 0` (densidad: cabezas/m²) |
+| `activo` | boolean | no | `default true` |
+
+Único `instalaciones_id_empresa_localidad_unico (id, empresa_id, localidad_id)`. RLS: empresa + alcance por localidad.
+`lotes`, `ubicaciones` y `animales` ganan `instalacion_id` uuid nulo con FK compuesta `(instalacion_id, empresa_id,
+localidad_id)` (la instalación es de la finca del animal o del lote, por llave, como el potrero); check: potrero **o**
+instalación, no los dos.
+
+**`lotes`** (columnas nuevas): `manejo` text not null `default 'identificado'` `in ('identificado','sin_identificar','mixto')`;
+`propiedad`, `propietario_id`, `propietario`, `porcentaje_propio` (las cabezas sin identificar comparten la propiedad del
+lote, con los mismos `check` de §5.8); `cabezas_sin_identificar integer not null default 0` (`>= 0`; copia que solo escribe
+el servidor); `linea_genetica` text 1–80 (Cobb 500, Ross 308, Hy-Line…; la raza del lote), `fecha_de_alojamiento` date nulo.
+
+**`ganaderia.existencias_de_lote`** (saldo, copia): `lote_id` (FK compuesta, on delete cascade), `categoria`, `cabezas
+integer not null` **`check (cabezas >= 0)`**: la base misma impide vender o matar más de lo que hay. Único `(lote_id,
+categoria)`. RLS: empresa + padre `lotes`. Solo la escribe el caso de uso que crea el movimiento, en la misma transacción
+y con `select … for update` de la fila del lote (dos celulares registrando mortalidad a la vez no dejan el saldo mal).
+Prueba de coherencia: el saldo es la suma de los movimientos vigentes (como R-4).
+
+**`ganaderia.movimientos_de_lote`** (el libro de cabezas):
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `lote_id` | uuid | no | FK compuesta; índice `(lote_id, fecha)` |
+| `fecha` | date | no | No futura; revisa el cierre (§3.11) |
+| `tipo` | text | no | Entradas: `alta_inicial`, `nacimiento`, `compra`, `otra_alta`, `recibido_de_tercero`, `traslado_entrada`, `reclasificacion_entrada`; salidas: `mortalidad` (normal, del registro diario), `descarte` (eliminados, del registro diario), `baja` (con fila en `bajas`), `traslado_salida`, `reclasificacion_salida`, `identificacion` (la cabeza pasa a ser un animal: una primeriza elegida del engorde) |
+| `categoria` | text | no | Del catálogo de la especie del lote |
+| `cabezas` | integer | no | `> 0`; el signo sale del tipo |
+| `peso_total_kg` | numeric(10,2) | sí | `> 0` |
+| `parto_id`, `compra_id`, `baja_id`, `traslado_id`, `registro_diario_id`, `animal_id` | uuid | sí | FK compuestas; un `check` por tipo exige la suya (`nacimiento` ↔ `parto_id`, `compra` ↔ `compra_id`, `baja` ↔ `baja_id`, `traslado_*` ↔ `traslado_id`, `mortalidad`/`descarte` ↔ `registro_diario_id`, `identificacion` ↔ `animal_id`) |
+| `par_id` | uuid | sí | Une la salida y la entrada de una reclasificación o de un paso entre lotes |
+| `estado` + anulación completa | | | Nunca se borra |
+
+RLS: empresa + padre `lotes`. Privilegios (§5.20): `sin: ['delete']`, `actualizarSolo: [...ANULACION, ...SELLO]`.
+
+Cómo encaja con lo de la fase 1:
+- **Compras, ventas, traslados**: los encabezados ya cuentan `cabezas`. Una compra de 5,000 pollitos crea un movimiento
+  `compra`; una venta de 300 cerdos crea **una** baja con `lote_id` y `cabezas = 300` (§22.4.1, GAN-9) y su movimiento
+  `baja`; un traslado de cabezas crea el par `traslado_salida`/`traslado_entrada`. Los documentos de respaldo (§5.18) y el
+  soporte de la baja (§3.9) funcionan igual.
+- **Identificar** una cabeza: movimiento `identificacion` (−1) y animal nuevo con origen nuevo `de_lote` (no es alta del
+  hato: el movimiento del hato lo trata como cambio de forma, no como entrada).
+- **Reclasificar el lote** (pollitas → pollas, lechones → destetados): un par por categoría, en una operación.
+- **Movimiento del hato y existencias**: `CabezasDelHato` (§22.4.1, GAN-11) suma la fuente de lotes; nada más cambia.
+- **Conteo** (§3.12): una línea por lote y categoría; el faltante va a baja con `lote_id`.
+- **Eventos**: los mismos de §9.2 con `loteId` y `cabezas` (ya previstos en GAN-2).
+
+### 22.6 Fase 2 por especie
+
+#### 22.6.1 Cerdos (`porcino`, manejo mixto)
+
+- **Cerdas, primerizas y verracos**: filas de `animales` (arete o muesca), con servicios, diagnósticos (ecografía a los
+  ~25 días) y partos de §5.12 con los parámetros de la especie.
+- **Parto = camada.** `partos` gana `lote_de_crias_id` (FK compuesta a `lotes`, nulo) y `peso_de_la_camada_kg`
+  numeric(7,2) nulo. Si el destino de las crías de la especie es `lote` (catálogo), los nacidos vivos **no** crean filas de
+  `animales`: crean un movimiento `nacimiento` de `lechon` en el lote de maternidad (uno por camada o uno por sala; lo elige
+  el usuario). Los nacidos muertos y momificados quedan en el parto (no son nacimientos del hato, como el aborto en §3.6).
+- **`ganaderia.destetes_de_camada`**: `parto_id` (FK compuesta; único: una camada se desteta una vez), `fecha`,
+  `cabezas_destetadas` integer `>= 0`, `peso_total_kg`, `lote_de_destino_id`. Crea el par de movimientos maternidad →
+  precebo con reclasificación `lechon` → `destetado`. Si faltan cabezas (nacidos vivos − destetados − ya registrados como
+  mortalidad), la pantalla pide registrarlas como mortalidad antes de guardar: el saldo nunca se ajusta en silencio.
+  RLS: empresa + padre `partos`.
+- **Engorde por lote** en corrales (`instalaciones`), con registro diario (§22.6.3, la misma tabla) y pesajes por lote.
+- **Conversión alimenticia** (`dominio/conversion-alimenticia.ts`): kg de alimento del período (suministros de GAN-10 o el
+  registro diario) ÷ kg ganados (peso final − peso inicial del lote + peso de lo que salió vendido o muerto, si se pesó).
+- **Indicadores**: partos por cerda al año, nacidos vivos y destetados por camada, lechones destetados por cerda al año,
+  mortalidad por fase (maternidad, precebo, engorde), conversión y GDP por lote.
+- **Sanidad**: aplicaciones por animal (madres) o por lote (§22.6.3, `aplicaciones_de_lote`).
+- Establecimiento: `establecimientos.registro_de_granja` text 1–40 nulo (registro sanitario de granja porcina o avícola ante
+  el MAGA; **nombre y obligatoriedad a validar**, V-E8).
+
+#### 22.6.2 Ovejas y cabras (`ovino`, `caprino`, individual)
+
+Funcionan **como bovinos**: arete, categorías propias (§22.3), reproducción con 150 días de gestación y partos de 1 a 3
+(máximo 5), pesajes, sanidad, ventas y bajas por animal. Lo nuevo:
+
+- **Leche de cabra (y de oveja)**: el ordeño de §5.14 ya lleva `especie` desde GAN-8; nada que crear. Control por hembra
+  igual.
+- **`ganaderia.esquilas`** (lana; en Guatemala solo las razas de lana del altiplano, las de pelo como Pelibuey no se
+  esquilan): `localidad_id` (alcance), `fecha`, `lote_id` nulo, `cabezas_esquiladas` integer `> 0`, `kg_de_lana`
+  numeric(10,2) `> 0`, `destino` `in ('venta','consumo_interno','existencia')`, `observaciones`; opcional
+  **`esquilas_de_animales`** (`esquila_id`, `animal_id`, `kg` numeric(5,2)) si se pesa el vellón por animal. RLS: empresa +
+  alcance (y padre `animales` en la segunda).
+
+#### 22.6.3 Aves (`ave`, solo por lote)
+
+Nunca hay filas de `animales` de aves (`check` de GAN-2). Todo es por lote, con `finalidad` `engorde` o `postura` (y
+`levante` para las pollitas antes de la postura).
+
+- **Engorde** (ciclo de 5 a 7 semanas): el lote se aloja con una compra de pollitos (movimiento `compra`, línea genética,
+  instalación, densidad), lleva registro diario, pesajes por muestra semanales y se **cierra** con la venta (bajas con
+  `lote_id`) y los días de vacío sanitario del galpón. Indicadores al cierre: viabilidad, mortalidad, peso promedio, GDP en
+  gramos, conversión e índice de eficiencia productiva (IEP = viabilidad % × peso kg ÷ (edad días × conversión) × 100).
+- **Postura**: pollitas → pollas (levante, ~18 semanas) → gallinas (postura, hasta ~80 semanas) → descarte (venta de
+  gallina de desecho). Indicadores: % de postura (huevos ÷ gallinas presentes), huevos por gallina alojada, mortalidad
+  acumulada, kg de alimento por docena de huevos.
+- **`ganaderia.registros_diarios_de_lote`** (aves y cerdos; la pantalla «Registro diario»):
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `lote_id` | uuid | no | FK compuesta; único `(lote_id, fecha)` |
+| `fecha` | date | no | No futura |
+| `muertes`, `descartes` | integer | no | `default 0`, `>= 0`; crean los movimientos `mortalidad` y `descarte` (por categoría del lote) |
+| `alimento_kg` | numeric(12,2) | sí | `>= 0`; si GAN-10 está activo, la pantalla propone el suministro del día |
+| `agua_litros` | numeric(12,2) | sí | `>= 0` (alerta temprana de enfermedad) |
+| `huevos_buenos`, `huevos_sucios`, `huevos_rotos` | integer | no | `default 0`, `>= 0`; solo en lotes de `postura` (check con el lote: dominio) |
+| `clave_de_captura` | uuid | sí | Idempotencia (§12.3) |
+| `observaciones` | text | sí | 1–300 |
+
+  RLS: empresa + padre `lotes`. Corregir es editar (auditoría `corregir`, **recurso permanente**: cambia existencias);
+  eliminar, con auditoría. Revisa el cierre.
+- **Huevos y sus destinos** (como la leche, §3.8): **`ganaderia.producciones_de_huevo`** por finca y fecha: `localidad_id`,
+  `fecha`, `huevos_totales` (suma de los registros diarios del día, copia), destinos `huevos_vendidos`, `huevos_consumo_interno`,
+  `huevos_descartados` (rotos y en retiro), `huevos_merma` con `check` de suma; **`entregas_de_huevo`** por comprador
+  (`comprador_id`, `comprador`, `huevos`, `referencia`). La pantalla muestra cartones (`ganaderia.unidades.huevos_por_carton`,
+  instalación, `30`). La clasificación por tamaño y el paso a Inventarios como producto terminado es GP-20.
+- **`ganaderia.aplicaciones_de_lote`** (aves, cerdos de engorde y cualquier lote): `lote_id`, `fecha`, `producto_id`,
+  `cabezas` integer `> 0`, `via` (las de §5.13 más `agua_de_bebida`, `aspersion`, `ocular`), `dosis`, `unidad_de_dosis`,
+  `retiro_de_carne_hasta`, `retiro_de_huevos_hasta` (nuevo), `jornada_id`, `documento_de_inventario_id`, `estado` +
+  anulación. Un lote en retiro de carne bloquea su venta (`lote_en_retiro`, mismo forzado de §3.7); un lote en retiro de
+  huevos lleva los huevos del día a descarte (aviso, como la leche). RLS: empresa + padre `lotes`.
+- **`ganaderia.retiros_por_especie`**: `producto_id` (FK compuesta, on delete cascade), `especie`, `dias_de_retiro_de_leche`,
+  `_de_carne`, `_de_huevos` smallint 0–365; único `(producto_id, especie)`. Si no hay fila, valen los días del producto
+  (§5.4). La etiqueta de un mismo producto da retiros distintos por especie (la ivermectina no tiene el mismo retiro en
+  bovino que en cerdo, y en aves de postura muchos productos están prohibidos). RLS: empresa.
+- **Mortalidad diaria y fraude**: registrar 300 «muertes» en lugar de una venta sin factura es el fraude típico de una
+  granja. Por eso (a validar, V-E10 y GP-18): si la mortalidad del día supera el umbral
+  `ganaderia.lotes.mortalidad_diaria_para_baja` (% por especie, empresa e instalación; `{ ave: 0.5, porcino: 1 }`), el
+  registro diario no la acepta como `mortalidad` normal y pide una **baja** con causa y soporte (§3.9). El reporte
+  «Mortalidad por lote» compara con la curva esperada.
+
+#### 22.6.4 Caballos, burros y mulas (`equino`, `asnal`, `mular`, individual, trabajo)
+
+- Filas de `animales` con propósito `trabajo` (ya existe), `reproductor` o `cria`; arete opcional para estas especies (en la
+  migración de GAN-E6 el `check` de `arete` de §5.7 pasa a `arete is not null or origen = 'nacimiento' or especie in
+  ('equino','asnal','mular')`, y para esas especies se exige `nombre` o `arete`: a un caballo se le conoce por su nombre;
+  `medio_de_identificacion` text nulo `in ('arete','microchip','fierro','marca','otro')` para el microchip).
+- **Sin producción**: no hay leche, huevos ni lana. Sanidad igual (vacunas, desparasitación).
+- **`ganaderia.cuidados_de_cascos`** (el **herraje**): `animal_id` (FK compuesta), `fecha`, `tipo` `in
+  ('herraje_completo','manos','patas','recorte','cambio_de_herraduras')`, `herrador` text 1–120, `proximo` date nulo
+  (propuesto con `ganaderia.cascos.dias_entre_herrajes`, empresa e instalación, `45`), `observaciones`, `jornada_id`,
+  `clave_de_captura`. RLS: empresa + padre `animales`. Pendientes: «Herraje vencido».
+- **Reproducción**: yeguas y burras con los parámetros de su especie; la mula no se reproduce (el caso de uso rechaza un
+  servicio en `mular`). **Cruce**: la cría de una yegua servida por un garañón (o un padre externo marcado `asnal`) nace
+  `mular`; la de una burra con un caballo, también (`burdégano`, mismo `mular`). Regla del catálogo `especieDeLaCria(madre,
+  padre)`; `partos` no cambia.
+- **Activos fijos**: un caballo o una mula de trabajo es «semoviente de trabajo» en Activos fijos (AF-P9 b). Para no
+  contarlo dos veces, en estas especies la liga `activo_fijo_id` (GP-9 b, hasta hoy solo para reproductores de raza) pasa a
+  ser la forma normal: GAN-E6 agrega `activos-fijos` a `usaTablasDe` y la llave compuesta de §5.7; el reporte de
+  Existencias los muestra aparte, como §10.4. A validar (V-E6).
+
+### 22.7 Pantallas para el celular (fase 2)
+
+| Pantalla | Para quién | Forma |
+|---|---|---|
+| **Registro diario** | Galponero, encargado de la porqueriza | Elegir lote (los abiertos de su finca, con su edad en días) → muertes, descartes (botones +/−), alimento (sacos o kg), huevos buenos/sucios/rotos (solo postura) → Guardar. Meta: **menos de 10 segundos por galpón**. Arriba: % de postura de ayer, mortalidad acumulada, días del lote. Avisa el umbral de mortalidad y el retiro de huevos |
+| **Camada** | Encargado de maternidad | Desde la ficha de la cerda: nacidos vivos, muertos, momificados, peso de la camada, lote de maternidad → Guardar; «Destetar camada» con cabezas, peso y lote de destino |
+| **Ficha del lote** | Todos | Existencias por categoría, línea de tiempo de movimientos, curva de peso (muestras), indicadores de la especie (conversión, IEP, % postura), «Reclasificar lote», «Mover cabezas», «Vender», «Cerrar lote» |
+| **Huevos del día** | Encargado | Como el Ordeño del día: total del día (de los registros), destinos con la merma calculada, entregas por comprador, en cartones |
+| **Esquila** | Encargado | Finca, lote, cabezas, kg de lana, destino |
+| **Herraje** | Caballerango | Desde la Manga (por nombre o arete) o la ficha: tipo y herrador, en dos toques; Pendientes «Herraje vencido» |
+| **Manga** | Igual que hoy | Sirve sin cambios para cerdas, ovejas, cabras y caballos (pesaje, sanidad, palpación, conteo) |
+
+Mismas reglas de §12.2 (48 px, teclado numérico, nunca fecha futura) y de §12.3 (clave de captura en el registro diario,
+la camada y el herraje).
+
+### 22.8 Permisos, auditoría, privilegios y Excel (fase 2)
+
+| Recurso | Permisos |
+|---|---|
+| Instalaciones | `ganaderia.instalaciones.ver`, `.crear`, `.editar`, `.eliminar`, `.importar`, `.exportar` |
+| Cabezas de lote | Altas de cabezas: `ganaderia.animales.crear`; reclasificar, mover e identificar: `ganaderia.lotes.editar`; bajas: `ganaderia.bajas.crear`; anular un movimiento: **`ganaderia.lotes.anular`** (nuevo) |
+| Registro diario | `ganaderia.registros-diarios.ver`, `.crear`, `.editar`, `.eliminar` |
+| Huevos y lana | `ganaderia.produccion.ver`, `.crear`, `.editar`, `.eliminar` (la leche sigue en `ganaderia.leche`) |
+| Sanidad de lote, retiros por especie | Los de `ganaderia.sanidad` y `ganaderia.productos-sanitarios` |
+| Camadas y destetes | Los de `ganaderia.reproduccion` |
+| Cascos | `ganaderia.cascos.ver`, `.crear`, `.editar`, `.eliminar` |
+
+Auditoría: anular un movimiento de lote (`ganaderia.lotes`, `anular`), corregir o eliminar un registro diario
+(`ganaderia.registros-diarios`, `corregir`/`eliminar`), corregir o eliminar huevos y esquilas (`ganaderia.produccion`),
+eliminar cuidados de cascos (`ganaderia.cascos`). **Permanentes** nuevos: `ganaderia.lotes` y `ganaderia.registros-diarios`
+(cambian existencias). Privilegios (§5.20): `movimientos_de_lote` como en §22.5; `existencias_de_lote` queda en `null`
+(el caso de uso la inserta y actualiza; su defensa es el `check (cabezas >= 0)` y la prueba de coherencia); las demás
+tablas nuevas, `null`.
+
+Excel: **Administración → Instalaciones** importa y exporta; **Administración → Lotes** suma columnas opcionales
+«categoría» y «cabezas» para el **inventario inicial de lotes** (una fila por lote y categoría; crea movimientos
+`alta_inicial`; todo o nada, el mismo caso de uso); **Administración → Productos sanitarios** suma la hoja de retiros por
+especie. Registro diario, camadas, huevos, esquilas y herrajes son Operación: no importan ni exportan; van en Reportes.
+
+Reportes nuevos (imprimir y exportar): **Lote de engorde** (cierre con indicadores), **Postura** (% por semana contra la
+curva de la línea), **Productividad de cerdas**, **Mortalidad por lote y fase**, **Conversión alimenticia**, **Balance de
+huevos** (por comprador y período, como la leche), **Lana**, **Herrajes**. Los de §13 ganan la fuente de lotes por
+`CabezasDelHato` y el filtro de especie.
+
+### 22.9 Pasos de la fase 2 (un commit cada uno)
+
+| Paso | Qué | Quién | Depende de | Espera |
+|---|---|---|---|---|
+| **GAN-E0d** | Validación de §22.10 con el contador; categorías de cada especie confirmadas; adenda de Inventarios si GP-20 = b | arquitecto + contador | GAN-11 | GP-17 a GP-20 |
+| **GAN-E5** | Ovejas y cabras: habilitar `ovino` y `caprino` (catálogo, `check` de pares, semilla de razas), parámetros, `esquilas` (+ por animal), ordeño de cabras, permisos `produccion.*` | backend | GAN-E0d, GAN-8 | — |
+| GAN-E5c | Selector de especie en el Hato y la Manga; Esquila; Ordeño por especie | frontend | GAN-E5 | — |
+| **GAN-E6** | Caballos, burros y mulas: habilitar, `check` de arete/nombre, `medio_de_identificacion`, `cuidados_de_cascos`, cruce `mular`, `usaTablasDe` + `activos-fijos` y la llave `activo_fijo_id` | backend | GAN-E0d, GAN-9 | GP-17 |
+| GAN-E6c | Herraje, Pendientes «Herraje vencido», liga con Activos fijos | frontend | GAN-E6 | — |
+| **GAN-E1** | Núcleo de lotes: `instalaciones`, columnas de `lotes`, `existencias_de_lote`, `movimientos_de_lote`, bajas con `lote_id`, compras/ventas/traslados de cabezas, identificar, reclasificar lote, conteo por lote, fuente de lotes en `CabezasDelHato`; `RESTRICCIONES_DE_GANADERIA` ampliadas; prueba de saldo nunca negativo con dos transacciones a la vez y de aislamiento por finca | backend | GAN-E0d, GAN-12 | GP-19 |
+| GAN-E1c | Instalaciones (catálogo), Ficha del lote, Mover cabezas, inventario inicial de lotes por Excel | frontend | GAN-E1 | — |
+| **GAN-E2** | `registros_diarios_de_lote`, `aplicaciones_de_lote`, `retiros_por_especie`, `retiro_de_huevos_hasta`, umbral de mortalidad, `conversion-alimenticia.ts` | backend | GAN-E1, GAN-10 | GP-18 |
+| GAN-E2c | Registro diario, sanidad por lote | frontend | GAN-E2 | — |
+| **GAN-E3** | Cerdos: habilitar `porcino`, partos con camada a lote, `destetes_de_camada`, indicadores de cerdas, `registro_de_granja` | backend | GAN-E2 | — |
+| GAN-E3c | Camada, destete de camada, Productividad de cerdas | frontend | GAN-E3 | — |
+| **GAN-E4** | Aves: habilitar `ave`, finalidades `engorde`/`levante`/`postura`, cierre de lote de engorde con IEP, `producciones_de_huevo`, `entregas_de_huevo`, cartones | backend | GAN-E2 | GP-20 |
+| GAN-E4c | Huevos del día, Ficha del lote de aves, reportes de engorde y postura | frontend | GAN-E4 | — |
+| **GAN-E7** | Reportes de §22.8 (consultas, exportar, límites de solicitudes) | backend | GAN-E3, GAN-E4, GAN-E5, GAN-E6 | — |
+| GAN-E7c | Pantallas de reportes | frontend | GAN-E7 | — |
+| GAN-EQA | Punta a punta en el celular: galpón de 5,000 pollitos con registro diario 6 semanas, vacuna en agua y venta bloqueada por retiro; cerda con camada de 12, destete de 11 y uno a mortalidad; cabras con ordeño; caballo con herraje; conteo por lote con faltante; usuario de una sola finca | pruebas-qa | todo lo anterior | — |
+
+Orden recomendado (GP-17): **primero GAN-E5 y GAN-E6** (especies por animal: casi todo ya existe, son pasos pequeños) y
+después el núcleo de lotes con cerdos y aves (GAN-E1 a GAN-E4), que es el trabajo grande. GA-2 (GAV) puede ir antes, en
+medio o después: los eventos ya traen especie y cabezas.
+
+### 22.10 Contable y fiscal por especie (**todo a validar por el contador** en GAN-E0d)
+
+Ganadería sigue sin calcular impuestos (§0). Lo que sigue cambia **GA-2** (valoración) y algunos avisos; no cambia las
+tablas de la fase 1.
+
+| # | Punto | Propuesta del arquitecto |
+|---|---|---|
+| V-E1 | **Activos biológicos por lote** | NIIF Pymes 34 permite reconocer y medir **grupos** de animales; el lote (con su saldo por categoría) es la unidad de costo de cerdos de engorde y aves. El informe de inventarios a la SAT al 30-06 y 31-12 se da en cabezas por categoría y lote (¿basta así para aves y cerdos?) |
+| V-E2 | **Pollos de engorde (corta vida)** | Activo biológico consumible **corriente** al costo acumulado del lote (pollito, alimento, vacunas, mano de obra, gas, cama), sin depreciación; al vender el lote, costo de ventas. Un lote que empieza y termina entre dos fechas de informe no aparece en ninguna existencia: ¿está bien? |
+| V-E3 | **Gallinas de postura** | Activo biológico **productor**: el costo de la pollita y del levante se acumula hasta el inicio de la postura y se deprecia durante el ciclo (≈ 60 semanas) hasta el valor de la gallina de descarte. ¿Método (línea recta o por huevos producidos)? |
+| V-E4 | **Huevos, leche (de vaca, búfala y cabra) y lana** | Producto agrícola **en el punto de cosecha** (NIIF Pymes 34): pasa a inventario (Sección 13) al costo o a valor razonable menos costos de venta; Ganadería solo da cantidades por destino. Huevos rotos y descartados: merma normal. ¿El consumo interno de huevos en régimen general es retiro gravado como la leche (Ley del IVA art. 3 num. 6)? |
+| V-E5 | **Cerdos** | Cerdas y verracos, productores; lechones, precebo y engorde, consumibles. ¿Los nacidos muertos y momificados quedan fuera del hato (como el aborto, V-5)? |
+| V-E6 | **Caballos, burros y mulas de trabajo** | Propiedad, planta y equipo (Sección 17), no activo biológico; en Activos fijos como «semoviente de trabajo» con depreciación fiscal (Decreto 10-2012, porcentaje de semovientes del art. 28, **por confirmar**); fuera de las existencias de ganado. ¿Y el potro que se cría para trabajo, antes de empezar a trabajar? |
+| V-E7 | **Régimen pecuario y ventas** | ¿El régimen pecuario (GP-10) alcanza a la avicultura y la porcicultura, o solo al ganado mayor? ¿Hay tratamiento propio del IVA para huevos, aves o cerdos vivos? (Ganadería solo avisaría; lo aplican Ventas y cobros y Libro de compras) |
+| V-E8 | **Registros sanitarios** | Registro de granjas avícolas y porcinas ante el MAGA, guía de movilización de cerdos y aves, programas oficiales (peste porcina clásica, Newcastle, influenza aviar): nombre exacto del registro para `registro_de_granja` y si la guía es la misma de §5.9 |
+| V-E9 | **Sacrificio sanitario de aves o cerdos** | La orden del MAGA (`orden_o_acta_del_maga`) como soporte suficiente de una baja masiva por lote (§3.9), con su posible indemnización en el detalle |
+| V-E10 | **Mortalidad normal sin acta** | La mortalidad diaria normal de aves y lechones se absorbe en el costo del lote (no es pérdida separada ni pide acta notarial); solo la que pasa el umbral es baja con soporte. ¿Es deducible así para el ISR y no causa IVA por faltante (art. 3 num. 7)? |
+
+### 22.11 Preguntas para el usuario
+
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| GP-17 | ¿En qué orden entran las especies de la fase 2, y sumamos **burros**? | a) Ovejas y cabras, y caballos, mulas y burros primero (por animal, pasos pequeños); después cerdos y aves (necesitan el núcleo de lotes); b) cerdos y aves primero; c) según el primer cliente que lo pida | **a**, con burros incluidos: el garañón es el padre de la mula y el burro de carga es común en las fincas; agregarlo cuesta una entrada del catálogo |
+| GP-18 | ¿Cómo se registra la **mortalidad diaria** de aves y lechones? | a) En el registro diario, sin soporte, solo con el reporte contra la curva esperada; b) cada muerte como una baja con causa y soporte, como un bovino; c) a, pero si la mortalidad del día pasa un umbral configurable exige una baja con causa y soporte | **c**: la mortalidad normal de una granja es diaria y en cientos (b no es práctico), y el umbral frena el fraude de esconder ventas como muertes (sujeto a V-E10) |
+| GP-19 | ¿Dónde viven los **galpones y corrales**? | a) Catálogo propio «Instalaciones» en Ganadería (código, tipo, capacidad, m²); b) como parcelas de Parcelas con un uso «instalación» | **a**: un galpón no es un terreno con usos y contratos; Parcelas queda para potreros y siembras, y la densidad (cabezas/m²) es un dato ganadero |
+| GP-20 | ¿Qué se hace con los **huevos** después de recogerlos? | a) Ganadería registra la producción diaria, los destinos y las entregas por comprador (como la leche), y la venta se factura en Ventas y cobros; b) a, más clasificación por tamaño y entrada a Inventarios como producto terminado (cartones) para vender desde la bodega | **a** en GAN-E4; **b** como paso posterior si un cliente vende por tamaño desde bodega (pide una adenda de Inventarios) |
