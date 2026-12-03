@@ -2,8 +2,14 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
 import { rutasDeFuncionesComponidas, valoresDeSesionDeFunciones } from './composicion/funciones.js';
+import { rutasDeAutorizaciones } from './composicion/autorizaciones.js';
+import { rutasDeAccesosACajas } from './composicion/accesos-a-cajas.js';
+import { rutasDeCajas } from './composicion/cajas.js';
+import { rutasDeTurnos } from './composicion/turnos.js';
+import { rutasDeVentas } from './composicion/ventas.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
+import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
 // generador: importaciones
 
 /**
@@ -35,6 +41,12 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   valoresDeSesion: valoresDeSesionDeFunciones,
   rutas: rutasDelModulo([
     rutasDeFuncionesComponidas(),
+    ...rutasDeCatalogosDeVenta(),
+    rutasDeCajas(),
+    rutasDeAccesosACajas(),
+    rutasDeTurnos(),
+    rutasDeAutorizaciones(),
+    rutasDeVentas(),
     // generador: rutas
   ]),
 };

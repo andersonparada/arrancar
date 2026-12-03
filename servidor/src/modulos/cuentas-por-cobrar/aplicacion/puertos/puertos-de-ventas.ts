@@ -1,0 +1,154 @@
+import type { LineaCalculada, ProductoParaVender } from '../../dominio/calculo-de-lineas.js';
+import type { ClaseDeCaja } from '../../dominio/caja.js';
+import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
+import type { PropiedadesDeMedioDePago } from '../../dominio/medio-de-pago.js';
+import type { PagoCalculado } from '../../dominio/pagos-de-venta.js';
+import type { VentaDto } from '../dto/venta.dto.js';
+
+export interface LineaParaGuardar extends LineaCalculada {
+  id: string;
+  lineaDeComboId: string | null;
+  descuentoDadoPor: string | null;
+}
+
+export interface PagoParaGuardar extends PagoCalculado {
+  id: string;
+}
+
+/** Una venta de contado de control lista para guardarse, con sus líneas y sus pagos. */
+export interface VentaParaGuardar {
+  id: string;
+  empresaId: string;
+  claveDeIdempotencia: string;
+  hashDelContenido: string;
+  cajaId: string;
+  turnoId: string | null;
+  claseDeCaja: ClaseDeCaja;
+  formaId: string;
+  numeracionId: string;
+  numero: number;
+  anioDeNumero: number;
+  numeroImpreso: string;
+  vendidaEn: Date;
+  fecha: string;
+  clienteId: string | null;
+  nombreDelCliente: string;
+  subtotal: string;
+  descuento: string;
+  total: string;
+  inscritaAlVender: boolean;
+  regimenIva: string | null;
+  regimenIsr: string | null;
+  motivoDeControl: MotivoAdmitido | null;
+  motivoDeControlTexto: string | null;
+  fotoFiscal: Record<string, unknown>;
+  vendidaPor: string;
+  lineas: LineaParaGuardar[];
+  pagos: PagoParaGuardar[];
+}
+
+/** Lo que se sabe de una venta ya guardada para decidir si un reintento es el mismo. */
+export interface VentaConClave {
+  id: string;
+  hashDelContenido: string;
+}
+
+/** Lo de la empresa que la venta copia al venderse; el régimen es nulo si la empresa no tiene historial fiscal. */
+export interface FotoFiscalDeLaEmpresa {
+  nit: string | null;
+  nombre: string;
+  regimenIva: string | null;
+  regimenIsr: string | null;
+}
+
+/** Lo que hace falta de una venta para anularla; la fila queda bloqueada hasta el fin de la transacción. */
+export interface VentaParaAnular {
+  id: string;
+  clase: 'formal' | 'control';
+  estado: 'vigente' | 'anulada';
+  condicion: 'contado' | 'credito' | 'mixto';
+  cargoId: string | null;
+  cajaId: string;
+  claseDeCaja: ClaseDeCaja;
+  fecha: string;
+  total: string;
+  vendidaPor: string;
+  /** El estado del turno de la venta; nulo en la caja directa. */
+  estadoDelTurno: 'abierto' | 'cerrado' | null;
+}
+
+export interface DatosDeAnulacion {
+  anuladoPor: string;
+  motivo: string;
+  fechaDeAnulacion: string;
+  autorizacionId: string;
+}
+
+/** Guarda las ventas. La seguridad por empresa y por alcance de la caja (RLS) limita lo que se ve. */
+export interface RepositorioDeVentas {
+  /** La venta de esa caja y vendedor con esa clave, si ya existe. */
+  buscarPorClave(clave: {
+    cajaId: string;
+    vendidaPor: string;
+    claveDeIdempotencia: string;
+  }): Promise<VentaConClave | null>;
+  /** @returns `false` si otra venta ya tenía la clave (el reintento a la vez): no se guardó nada. */
+  agregar(venta: VentaParaGuardar): Promise<boolean>;
+  bloquearParaAnular(ventaId: string): Promise<VentaParaAnular | null>;
+  /** Anula la venta y deja sus pagos como no vigentes. */
+  anular(ventaId: string, datos: DatosDeAnulacion): Promise<void>;
+  /** Si la venta ya forma parte de una regularización vigente. */
+  estaRegularizada(ventaId: string): Promise<boolean>;
+}
+
+/** La venta completa para mostrarla y para auditar cómo estaba. */
+export interface ConsultasDeVentas {
+  /** @throws RecursoNoEncontrado si no existe o el operador no la ve. */
+  obtener(ventaId: string): Promise<VentaDto>;
+}
+
+/** Qué usa la empresa de Ventas y cobros (§24.3). */
+export interface FuncionesDeLaEmpresa {
+  caja: boolean;
+  credito: boolean;
+  cartera: boolean;
+  controlDeExistencias: boolean;
+}
+
+export interface ClienteParaVender {
+  nombre: string;
+}
+
+/** Lo que una venta lee de otras partes del módulo y de otros módulos (siempre con la seguridad de la transacción). */
+export interface ConsultasParaVender {
+  /** La fila de funciones de la empresa; nula si no se ve (se falla cerrado). */
+  funciones(): Promise<FuncionesDeLaEmpresa | null>;
+  /** Si el módulo Inventarios está contratado por la cuenta (aunque la función esté apagada). */
+  inventariosContratados(cuentaId: string): Promise<boolean>;
+  /** Si el módulo Bancos está contratado por la cuenta (§24.8-E: con Bancos, la caja directa solo recibe efectivo). */
+  bancosContratados(cuentaId: string): Promise<boolean>;
+  /** `cuentas-por-cobrar.cobros.tope_directo` de la empresa, en centavos: sobre ese monto se pide una segunda persona. */
+  topeDeCobroDirectoEnCentavos(destino: { cuentaId: string; empresaId: string }): Promise<number>;
+  /** El id del turno abierto de la caja, con la fila bloqueada para que nadie lo cierre mientras se vende. */
+  turnoAbierto(cajaId: string): Promise<string | null>;
+  /** Los productos pedidos con sus componentes; los que no existen no vienen. */
+  productos(ids: readonly string[]): Promise<ProductoParaVender[]>;
+  mediosDePago(ids: readonly string[]): Promise<PropiedadesDeMedioDePago[]>;
+  /** §3.9: la empresa tiene NIT de contribuyente o historial fiscal. */
+  estaInscrita(empresaId: string): Promise<boolean>;
+  /** §3.6: NIT, nombre y régimen de IVA e ISR de la empresa en el mes de la venta, para copiarlos a ella. */
+  fotoFiscalDeLaEmpresa(empresaId: string, fecha: string): Promise<FotoFiscalDeLaEmpresa>;
+  cliente(clienteId: string): Promise<ClienteParaVender | null>;
+}
+
+/** La numeración de control elegida para vender. */
+export interface NumeracionElegida {
+  id: string;
+  prefijo: string;
+}
+
+/** Elige la numeración de las ventas de una forma en una caja y la bloquea para compartir (§25.4). */
+export interface NumeracionesParaVender {
+  /** La de la caja o, si no hay, la general de la forma; activa, con `for share`. Nula si no hay ninguna. */
+  elegir(destino: { formaId: string; cajaId: string }): Promise<NumeracionElegida | null>;
+}

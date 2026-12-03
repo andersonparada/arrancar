@@ -6642,3 +6642,137 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él
   mismo. (3) Apagar caja o existencias exige ver todas las cajas (`requiere_ver_todas_las_cajas`), documentado. (4) Un segundo conteo
   periódico del mismo día anula el anterior (auditado) y vale el nuevo.
+
+- **2026-11-30 — VCJ-1, correcciones de revisión (Ventas y cobros).** `tieneVentas` de productos ya no depende de las cajas
+  que ve quien pregunta: lee las líneas con el alcance de cajas abierto solo en esa consulta (sin migración, por la regla de los
+  carriles; **pendiente:** pasarlo a una función `security definer` como `numeracion_en_uso` cuando se pueda migrar el módulo).
+  Un producto que ya es componente de un combo no puede volverse combo (`ActualizarProducto`), para que el combo siga de un nivel.
+- **2026-11-30 — VCJ-1 y VCJ-1n (Ventas y cobros, servidor): catálogos de venta, formas de control y numeraciones.** Sin
+  migraciones: las tablas ya existían. **Medios de pago** (los cuatro de sistema se siembran al primer listado o alta; no se
+  inactivan, no cambian si son efectivo ni se eliminan), **conceptos de caja** (lista inicial sin rubro) y **productos**
+  (artículo, platillo, servicio, bien sin existencia y combo con sus componentes; el artículo debe existir y un platillo apunta a
+  un «producto terminado»; con ventas ya no cambian tipo, artículo ni descarga; **todo cambio de precio queda en la auditoría
+  como `corregir`** con el antes y el después) con Excel de importar y exportar (todo o nada, artículo por código o nombre; un
+  combo no entra por Excel). `repartirCombo` (dominio, centavos enteros): un centavo a cada componente, el resto en proporción a
+  su valor y el residuo al de mayor valor. **Formas de venta (solo control):** alcance explícito, título de lista cerrada,
+  nombre sin palabras de documento tributario, prefijo con la lista de §25.6 y su normalización de dígitos; en una empresa
+  inscrita (§3.9) crear, cambiar o eliminar exige `formas.configurar-control`; cada cambio audita `configurar` con el antes y el
+  después; solo se exportan. **Numeraciones de control:** crear (la general nace con la forma), cambiar, inactivar, reactivar,
+  reemplazar, eliminar y fijar el número inicial (`numeraciones.fijar-inicio`, solo antes del primer documento y hacia arriba),
+  con `numeracion_en_uso` bajo `for update`, el alcance de caja en cada acción y el próximo número oculto para las cajas
+  ajenas; solo se exportan. **Controles de la empresa:** ruta propia con `controles.configurar` que audita `configurar`. Nuevo
+  permiso `formas.exportar`. **Pendientes:** `Correlativos` aún no asigna números (lo hace VCJ-4 con el `for share` y volver a
+  elegir); la foto del producto y el menú del día (VCJ-6); pasar un producto a «vender sin control de existencia» y «vincular a
+  un artículo»; que «producto con ventas» no dependa de la seguridad por caja pide una función `security definer` en una
+  migración de Ventas y cobros; el aviso de «se queda sin numeración» al inactivar es de la pantalla.
+- **2026-11-30 — VCJ-2 (Ventas y cobros, servidor): cajas con alcance, caja directa y turnos.** Cajas (`/api/cuentas-por-cobrar/cajas`):
+  alta, lectura, edición, inactivar y reactivar, eliminar y Excel, con alcance por `accesos_a_cajas` (la ventana de accesos copia
+  la de Inventarios: `cajas.asignar`, con auditoría de cada `asignar` y `quitar`). La caja directa la ven todos y es intocable
+  (`caja_directa_intocable`: ni se edita, ni se inactiva, ni se elimina; no abre turnos, `caja_sin_turnos`). Una caja con turno
+  abierto no se inactiva: la fila se bloquea con `for update` al cambiarla y con `for share` al abrir turno, para que no se crucen.
+  Turnos (`/api/cuentas-por-cobrar/turnos`): abrir, listar y obtener; el correlativo es `cuentas-por-cobrar.turnos` (con el reinicio
+  anual de la empresa), la fecha de operación sale del reloj de la empresa y el fondo viaja en centavos enteros. Abrir a nombre de
+  otra persona exige que ella use la caja y que haya aceptado (`aceptar_turno`): la aceptación se gasta con un solo `update`
+  condicionado a caja, personas, hash y vigencia. El hash es sha-256 de `aceptar_turno|caja|responsable|centavos del fondo`.
+  Pruebas de RLS con dos cajeros (cada uno ve su caja y la directa; el turno ajeno responde 404; quitar el acceso lo oculta) y de
+  carrera (tres aperturas a la vez en una caja: una sola gana). **Quedan para otros pasos:** cerrar y reabrir turno, con arqueo
+  (VCJ-5); crear la aceptación con credencial (VCJ-3b: debe usar el hash de arriba); el aviso `usuario_sin_bodega_de_la_caja` al
+  asignar (VCJ-4); y las pantallas (VCJ-2c).
+- **2026-11-30 — VCJ-3b (Ventas y cobros, servidor): credencial de una segunda persona y autorizaciones de caja.** A-13 en el core:
+  `VerificarCredencial` (`core/identidad`, exportado como `verificadorDeCredencial`) comprueba usuario y contraseña de otra persona
+  **sin abrir sesión**, con la misma respuesta (`credencial_incorrecta`) sea cual sea el dato que falle (también si está inactiva o es de
+  soporte). Límite de intentos por usuario y caja: 5 fallos en 10 minutos (429 `demasiados_intentos_de_credencial` con `Retry-After`),
+  en la memoria del proceso (`LimiteDeIntentosEnMemoria`; un reinicio lo borra). En Ventas y cobros: `POST /api/cuentas-por-cobrar/autorizaciones`
+  (sesión, empresa y módulo; no pide permiso a quien pide: la caja la limita la RLS y el permiso lo debe tener quien autoriza; 20
+  solicitudes por minuto por usuario). Guarda una fila de `autorizaciones_de_caja` de un solo uso, ligada a acción, operación (hash) y monto,
+  que vence a los 2 minutos medidos por la base. Cada acción exige a quien autoriza su permiso (`REGLAS_DE_ACCION`; `retrofechar_a_anio_cerrado`,
+  SEG-NC3, exige `ventas.retrofechar`) y usar la caja (en la directa basta trabajar en la empresa). `aceptar_turno` calcula el hash en el
+  servidor con `hashDeAceptacionDeTurno`, así que ya se puede abrir un turno a nombre de otra persona de punta a punta. Autoaprobación:
+  solo si no hay otra persona activa con el permiso y la caja (VJ-P12), nunca en `aceptar_turno` ni `devolver_saldo_directo`, y se bloquea
+  30 días si en ese plazo se quitó el acceso a otra persona que aún tiene el permiso (VU-P8, leído de la auditoría de accesos a cajas).
+  Cada intento queda en `core.auditoria` (`cuentas-por-cobrar.autorizaciones`, `autorizar`), concedido o rechazado, sin contraseñas.
+  `AutorizacionesDeCaja.consumir` (un `update` condicionado a acción, caja, solicitante, hash y monto) queda listo para VCJ-4.
+  Sin migraciones. **Quedan:** `aceptar_devolucion` (no se ofrece: el diseño no dice su permiso); que la anulación de un turno cerrado
+  exija `anular-turno-cerrado` en quien autoriza (VCJ-4); el límite de intentos en la base si algún día hay varios procesos; y la pantalla
+  de autorización del Mostrador (VCJ-4c).
+- **2026-11-30 — VCJ-4 (Ventas y cobros, servidor): `RegistrarVenta` de contado de control sin descarga y `AnularVenta`.** `POST
+  /api/cuentas-por-cobrar/ventas` registra una venta de contado con una forma de control, de servicios, bienes sin existencia y combos de
+  ellos, con turno abierto o en la caja directa. **El servidor pone todo:** precios (el cliente manda producto, cantidad y descuento),
+  centavos enteros con medio centavo hacia arriba, reparto del combo entre sus componentes, número (numeración elegida con `for share`
+  y vuelta a elegir en otra sentencia, §25.4; error `numeracion_cambiada`), `numero_impreso`, `vendida_en` y fecha. Idempotencia por
+  `(caja, vendedor, clave)` con hash sha-256 del contenido: mismo contenido responde la venta ya creada, otro contenido es 409
+  `clave_de_idempotencia_reutilizada`, y la carrera se resuelve con `on conflict do nothing` y deshaciendo la transacción (el número
+  también). Reglas: permisos `ventas.vender-control` y, en la directa, `ventas.vender-sin-turno`; caja encendida (con turno) o apagada
+  (directa); turno abierto con `for share`; forma activa y permitida a la caja y al usuario; descuento por línea (monto o porcentaje) hasta
+  el tope sin permiso, y sobre él `ventas.descontar` o la autorización de un encargado (`descuento`, ligada a la venta y al monto del
+  descuento) a cuyo nombre queda, sin pasar nunca del máximo ni dejar la línea en cero; pagos que suman exactamente el total, con vuelto,
+  referencia y banco del cheque; motivo de control obligatorio en empresa inscrita; retrofecha con `ventas.retrofechar`, motivo y
+  auditoría `ajustar`, y a un año anterior con reinicio anual la autorización `retrofechar_a_anio_cerrado`; máximo 500 líneas (NC-P12).
+  `POST …/ventas/:id/anular` (con `ventas.anular`) exige la autorización de una segunda persona (`anular_venta`, ligada a la venta y a su
+  total), el motivo, y deja la venta anulada con su número, sus pagos no vigentes, la auditoría `anular` con la venta como estaba y el
+  evento `venta_anulada`; rechaza ventas formales, con cargo, regularizadas o ya anuladas. Eventos `venta_registrada` y `venta_anulada`
+  (`core/contratos/cuentas-por-cobrar-ventas.contratos.ts`). Sin migraciones. Los permisos se leen **antes** de abrir la transacción
+  porque `PermisosDeUsuario` usa su propia conexión del grupo y 20 ventas a la vez agotaban las 10 conexiones. **Quedan:** descuento por
+  total; `articulo`, `platillo` y combos con descarga (VCJ-4i); anular de un turno cerrado o de un día anterior (falta el movimiento de
+  devolución, VCJ-5; hoy responde `anulacion_de_turno_cerrado_no_disponible` tras comprobar el permiso); crédito, mixto y pedidos
+  (VCJ-8); `fel_externa` y `consolidar_al_cierre` como motivos; `exigirFuncion` en lugar de la lectura simple de las funciones (VYC-F);
+  la prueba de dos transacciones cruzadas con los recibos (CXC-3); y la pantalla (VCJ-4c). **Caja directa (§24.8-E):** con Bancos contratado solo admite efectivo (`cobro_directo_no_disponible`); sobre `cobros.tope_directo` (0 por omisión) pide la autorización `cobro_directo_sobre_tope` de una segunda persona; y toda venta directa deja auditoría con monto, medios, cliente y quién autorizó. Faltan el reporte «Cobrado sin caja ni banco» y el cobro `directo` en sí (CXC-3).
+- **2026-11-30 — VCJ-4 (correcciones): foto fiscal completa y segunda persona en la anulación del pasado.** La venta copia al venderse
+  el NIT y el nombre de la empresa (en `foto_fiscal.empresa`) y el régimen de IVA e ISR del mes de su fecha (`ventas.regimen_iva` y
+  `regimen_isr`; nulos si no hay historial fiscal), leídos con `ConsultasParaVender.fotoFiscalDeLaEmpresa` sobre las tablas de Libro de
+  compras (`usaTablasDe`). Anular una venta de un turno cerrado o directa de un día anterior exige `ventas.anular-turno-cerrado` también a
+  quien autoriza: `reglaDeLaSolicitud` usa esa regla si la solicitud trae `delPasado: true` (cuenta para la autoaprobación) y `AnularVenta`
+  lo revisa de nuevo al gastar la autorización (`autorizador_sin_permiso`), sin migración (la acción sigue siendo `anular_venta`).
+- **2026-11-30 — VCJ-4c (Ventas y cobros, cliente): Mostrador, comprobante de control, autorización de encargado, bloqueo y cambio de
+  usuario.** Rutas `/ventas-y-cobros/mostrador` (permiso `ventas.crear`) y `/ventas-y-cobros/ventas/:ventaId` (ficha y reimpresión,
+  `ventas.ver`); entrada «Mostrador» en el menú de Operación. **Mostrador:** caja y forma arriba (con la etiqueta «Control» y el turno), buscador
+  por nombre o código sin tildes, categorías, lector de códigos con la cámara, un botón por producto y el carrito (cantidad con + y −
+  o escrita, descuento por línea en monto o porcentaje, quitar). En el celular el carrito va en una barra fija abajo (total y Cobrar) y una hoja
+  «Venta en curso»; en pantalla ancha, a la derecha. Cobrar abre una ventana con un pago en efectivo por el total (venta de dos toques), billetes
+  sugeridos y vuelto; «Agregar otro medio» reparte el cobro (mixto); tarjeta y transferencia piden referencia y el cheque, su banco. **El precio
+  nunca se manda:** la lógica pura (`edicion-de-venta.ts`, `edicion-de-cobro.ts`) solo estima el total con los mismos enteros que el servidor
+  para llenar el pago, y el servidor vuelve a calcular. **El servidor decide y el mostrador reacciona:** `descuento_sin_permiso` y
+  `autorizacion_requerida` en la caja directa abren la ventana de autorización (usuario y contraseña de quien autoriza, sin abrir su sesión; el
+  hash `accion|caja|referencia|centavos` es el del servidor, `hash-de-autorizacion.ts`) y repiten el mismo cobro; `motivo_de_control_obligatorio`
+  muestra el motivo de control. La clave de idempotencia se conserva mientras el contenido no cambie y se renueva si cambia
+  (`cobro-en-curso.ts`). **Comprobante** con leyenda fija, título de la forma y «No. …»; sin NIT, IVA ni saldos; Imprimir con el papel de la
+  forma y Compartir con la Web Share API (sin ella copia el texto); la ficha lo muestra como «Reimpresión» y, si la venta es de control, de
+  contado y vigente, ofrece **Anular** con resumen, motivo y autorización de otra persona (`delPasado` si la fecha es anterior a hoy). **Bloqueo**
+  por `mostrador.minutos_de_bloqueo` (ahora `publica: true`, único cambio de servidor) que tapa la venta sin perderla; volver pide la
+  contraseña y «Cambiar de usuario» pide usuario y contraseña, vacía el carrito y recarga el catálogo. Entra con un `ClienteHttp` aparte para que un 401 por
+  contraseña mala no cierre la sesión. Pruebas del cliente: 29 (carrito, cobro, comprobante y sus palabras prohibidas, reglas, hash). Pendiente de servidor
+  (no se hizo para no tocar el carril): ruta `GET /cuentas-por-cobrar/mostrador/:cajaId` del diseño §1360, para que quien solo vende no necesite
+  los permisos `.ver` de cajas, formas, productos y medios; PDF del comprobante en servidor (hoy se imprime del navegador y se comparte como texto);
+  búsqueda y alta de cliente en el mostrador (VCJ-8); existencias y bodega (VCJ-4i).
+  **Corrección del bloqueo (2026-11-30):** la marca pasa de `sessionStorage` a `localStorage` (la comparten las pestañas nuevas y sobrevive al cierre de la PWA) y una guardia global del enrutador (`desvioPorBloqueo`) manda al mostrador cualquier ruta mientras la sesión esté bloqueada. Sigue pendiente que el servidor marque la sesión como bloqueada.
+- **2026-11-30 — VCJ-4c, correcciones de la revisión.** (1) **Bloqueo del mostrador:** la marca de bloqueo se guarda en la pestaña
+  (`sessionStorage`, `estado-de-bloqueo.ts`) y se revisa al montar el mostrador; mientras dura, todo el documento menos la pantalla de bloqueo
+  queda `inert` (`aislar-pantalla.ts`, también las ventanas de cobro y autorización que van fuera de la página) y salir de la ruta se
+  cancela. Recargar, Atrás o volver a entrar ya no lo saltan. Lo ideal sigue pendiente: que el servidor marque la sesión como bloqueada.
+  (2) **Cambio de usuario:** al entrar de nuevo se vuelve a fijar la empresa en que se vendía (`cambio-de-usuario.ts`), así el mostrador no se
+  reinicia ni cambia de empresa; si quien entra no tiene acceso a ella se cierra su sesión y se avisa. `POST /autenticacion/iniciar-sesion`
+  cierra la sesión que traía la cookie (no se acumulan sesiones de 30 días). (3) **Comprobante:** `VentaDto.vendidaPorUsuario` (nombre de
+  usuario) en vez del uuid en «Atendió». (4) **Anulación del pasado:** el cliente manda `delPasado` solo si la venta es de la caja directa
+  (sin turno) de un día anterior (`anulacion-del-pasado.ts`), como decide el servidor. (5) **Servidor:** `AnularVenta` vuelve a comprobar toda
+  autoaprobación con la regla que corresponde a la venta real (permiso común o del pasado, otras personas activas con acceso a la caja):
+  un `delPasado` falso o inexacto de la solicitud ya no abre una autoaprobación que la venta no permitía.
+  **Pendiente que bloquea la publicación:** (6) la ruta `GET /cuentas-por-cobrar/mostrador/:cajaId` (`ventas.crear`, §15.5) no existe: el
+  mostrador sigue leyendo cajas, formas, productos, medios y turnos con sus permisos `.ver`, y un cajero con solo `ventas.crear` no puede
+  abrirlo. Es una ruta de servidor nueva (carril de ventas); hasta entonces el rol del cajero necesita esos `.ver`. Pendiente menor: que
+  `SolicitarAutorizacion` deduzca `delPasado` de la venta (hoy la solicitud no lleva `ventaId`, solo el hash).
+- **2026-11-30 — VCJ-1c (Ventas y cobros, cliente): Formas, Productos, Medios, Conceptos, Numeraciones y Controles.** Medios de pago y
+  conceptos de caja salen del generador (solo el lado del cliente, porque las tablas y el servidor ya existían) y se completaron a
+  mano: eliminar con confirmación, estado vacío con acción, y los cuatro medios de sistema se ven con sus interruptores bloqueados
+  (los dice el servidor con `claveDeSistema`). **Productos** (lista, formulario y ficha): el formulario cambia según el tipo
+  (artículo y platillo piden artículo de Inventarios; el platillo, además, la descarga; el combo, sus componentes con cantidad), la
+  lista tiene búsqueda por nombre, código y categoría, filtro por tipo y por activos, y los selectores van por nombre. **Formas
+  de venta**: ventana con título de lista cerrada, papel, prefijo al crear, cajas (con «se ofrece» y «primera») y usuarios con
+  casillas, y sus numeraciones a la vista con enlace. **Numeraciones de control**: lista y ventana, y por tarjeta «Reemplazar»,
+  «Empezar en…», inactivar o reactivar y eliminar, cada una con el resumen de lo que va a pasar; el próximo número solo se ve si
+  el servidor lo manda. **Controles de ventas y caja**: una pantalla con los ocho controles agrupados por lo que cuidan. Excel:
+  medios, conceptos y productos importan y exportan; formas y numeraciones solo exportan. **Pendientes:** las cajas se leen de
+  `GET /cuentas-por-cobrar/cajas` (VCJ-2): mientras no exista la pantalla lo explica y la forma se ofrece en todas; la tarjeta de la
+  numeración no sabe si ya se usó (el servidor responde `numeracion_en_uso` con su mensaje), conviene que el DTO traiga `enUso`;
+  la sección de numeraciones dentro del formulario de la forma queda como lista con enlace, no editable; `npm run revisar` falla
+  en dos archivos de prueba del servidor de VCJ-1 (`casos-uso-de-productos.prueba.ts` por tamaño y `repositorio-productos.prueba.ts`
+  por `tx` sin usar), no tocados aquí.
