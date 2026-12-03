@@ -1,4 +1,4 @@
-import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/plantillas.js';
+import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/clave-de-plantilla.js';
 import type { FormatoDeCheque } from '../../dominio/formatos-de-cheque/tipos.js';
 
 /** Un formato de impresión de cheques de la cuenta, como lo ve la pantalla. */

@@ -1,5 +1,6 @@
 import { FormatoDeChequeDañado, FormatoDeChequeInvalido } from '../../dominio/errores-de-impresion.js';
-import { plantillaDeFabrica, type ClaveDePlantilla } from '../../dominio/formatos-de-cheque/plantillas.js';
+import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/clave-de-plantilla.js';
+import { plantillaDeFabrica } from '../../dominio/formatos-de-cheque/semilla-de-plantillas.js';
 import type { FormatoDeCheque } from '../../dominio/formatos-de-cheque/tipos.js';
 import { esquemaDeFormatoDeCheque } from './esquema-de-formato.js';
 

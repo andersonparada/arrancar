@@ -1,5 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/plantillas.js';
+import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/clave-de-plantilla.js';
 import type { FormatoDeCheque } from '../../dominio/formatos-de-cheque/tipos.js';
 import type { DetalleDelOrigenDto, ImpresionRegistradaDto } from '../dto/impresion-de-cheque.dto.js';
 

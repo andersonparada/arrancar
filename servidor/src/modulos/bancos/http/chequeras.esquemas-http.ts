@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { textoOpcional } from '../../core/compartido/http/esquemas-comunes.js';
-import { CLAVES_DE_PLANTILLA } from '../dominio/formatos-de-cheque/plantillas.js';
+import { CLAVES_DE_PLANTILLA } from '../dominio/formatos-de-cheque/semilla-de-plantillas.js';
 
 /** Forma de lo que llega al crear una chequera; las reglas de negocio las revisa el dominio. */
 export const esquemaChequera = z.object({

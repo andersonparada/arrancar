@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CLAVES_DE_PLANTILLA } from '../dominio/formatos-de-cheque/plantillas.js';
+import { CLAVES_DE_PLANTILLA } from '../dominio/formatos-de-cheque/semilla-de-plantillas.js';
 
 /**
  * Lo que llega al crear o cambiar un formato. Los ajustes se revisan completos contra el esquema estricto
