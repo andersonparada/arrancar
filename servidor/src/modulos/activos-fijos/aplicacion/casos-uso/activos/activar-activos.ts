@@ -2,7 +2,10 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import type { Activo } from '../../../dominio/activo.js';
+import { ActivoPuestoEnUso } from '../../../dominio/eventos.js';
+import type { Activo, PropiedadesDeActivo } from '../../../dominio/activo.js';
+import type { PropiedadesDeCosto } from '../../../dominio/costo.js';
+import type { IncisoFiscal } from '../../../dominio/incisos-fiscales.js';
 import { ComponenteSeTrasladaConSuPrincipal } from '../../../dominio/errores-de-traslado.js';
 import type { PrimerMes } from '../../../dominio/depreciacion/meses.js';
 import type { ActivoFichaDto, SolicitudDePonerEnUso, UbicacionAlPonerEnUso } from '../../dto/activo.dto.js';
@@ -31,6 +34,27 @@ interface ContextoDeActivar {
   operador: Operador;
   pedido: PedidoDeActivar;
   reglas: ReglasDeLaEmpresa;
+}
+
+/** El aviso a Contabilidad: la fecha de uso y la suma de los costos vigentes, que pasan de «construcciones en curso» a su clase. */
+function eventoDePuestaEnUso(datos: {
+  propiedades: Readonly<PropiedadesDeActivo>;
+  incisoFiscal: IncisoFiscal;
+  costos: readonly PropiedadesDeCosto[];
+  fecha: string;
+}): ActivoPuestoEnUso {
+  const { propiedades, incisoFiscal, costos, fecha } = datos;
+  return new ActivoPuestoEnUso({
+    empresaId: propiedades.empresaId.valor,
+    activoId: propiedades.id.valor,
+    claseId: propiedades.claseId,
+    incisoFiscal,
+    localidadId: propiedades.localidadId,
+    departamentoId: propiedades.departamentoId,
+    fecha,
+    periodo: `${fecha.slice(0, 7)}-01`,
+    costoCentavos: costos.reduce((total, costo) => total + costo.montoCentavos, 0),
+  });
 }
 
 /** Un componente no puede cambiar de ubicación sin su principal en el lote. */
@@ -72,11 +96,10 @@ export class ActivadorDeActivos {
     if (pedido.ubicacion) await validarUbicacion({ ubicaciones }, pedido.ubicacion);
     const activos = await this.cargar(pedido.activoIds);
     if (pedido.ubicacion) exigirPrincipalConComponentes(activos);
-    for (const activo of activos) await this.ponerUno(activo, contexto);
+    const eventos: EventoDominio[] = [];
+    for (const activo of activos) eventos.push(await this.ponerUno(activo, contexto));
     const { fechaDeInicioDeUso: fecha, ubicacion } = pedido;
-    const eventos: EventoDominio[] = ubicacion
-      ? await this.ubicador.ubicar({ operador, activos, fecha, ubicacion })
-      : [];
+    if (ubicacion) eventos.push(...(await this.ubicador.ubicar({ operador, activos, fecha, ubicacion })));
     const fichas = await Promise.all(pedido.activoIds.map((id) => consultas.obtener(id)));
     return { fichas, eventos };
   }
@@ -87,7 +110,7 @@ export class ActivadorDeActivos {
     return ids.map((id) => bloqueados.find((activo) => activo.id.valor === id)!);
   }
 
-  private async ponerUno(activo: Activo, { operador, pedido, reglas }: ContextoDeActivar): Promise<void> {
+  private async ponerUno(activo: Activo, { operador, pedido, reglas }: ContextoDeActivar): Promise<EventoDominio> {
     const { repositorio, clases, costos, tramos, cierres, saldos } = this.dependencias;
     activo.exigirEnConstruccion();
     const propiedades = activo.instantanea();
@@ -95,10 +118,11 @@ export class ActivadorDeActivos {
     const clase = await clases.buscar(Identificador.desde(propiedades.claseId));
     if (!clase) throw new RecursoNoEncontrado('La clase de activo');
     const { incisoFiscal } = clase.instantanea();
+    const vigentes = (await costos.vigentesDeActivo(activoId)).map((costo) => costo.instantanea());
     const plan = planearUso({
       activo: propiedades,
       clase: clase.instantanea(),
-      costos: (await costos.vigentesDeActivo(activoId)).map((costo) => costo.instantanea()),
+      costos: vigentes,
       saldoInicial: await saldos.fiscalDeActivo(activoId),
       solicitud: pedido.solicitudDe(activoId),
       primerMes: reglas.primerMes,
@@ -108,5 +132,6 @@ export class ActivadorDeActivos {
     activo.ponerEnUso(plan.datos);
     await repositorio.guardar(activo);
     await tramos.agregarVarios({ empresaId: operador.empresaId, activoId, tramos: plan.tramos });
+    return eventoDePuestaEnUso({ propiedades, incisoFiscal, costos: vigentes, fecha: pedido.fechaDeInicioDeUso });
   }
 }

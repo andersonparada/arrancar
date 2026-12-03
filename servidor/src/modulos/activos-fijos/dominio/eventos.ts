@@ -13,6 +13,8 @@ export type DatosDeActivoTrasladado = EventosDominio['activos-fijos.activo_trasl
 export type DatosDeTrasladoAnulado = EventosDominio['activos-fijos.traslado_anulado'];
 export type DatosDeActivoDadoDeBaja = EventosDominio['activos-fijos.activo_dado_de_baja'];
 export type DatosDeActivoVendido = EventosDominio['activos-fijos.activo_vendido'];
+export type DatosDeActivoPuestoEnUso = EventosDominio['activos-fijos.activo_puesto_en_uso'];
+export type DatosDeActivoDevueltoAConstruccion = EventosDominio['activos-fijos.activo_devuelto_a_construccion'];
 export type DatosDeBajaAnulada = EventosDominio['activos-fijos.baja_anulada'];
 export type DatosDeDepreciacionCerrada = EventosDominio['activos-fijos.depreciacion_cerrada'];
 export type DatosDeDepreciacionReabierta = EventosDominio['activos-fijos.depreciacion_reabierta'];
@@ -130,6 +132,24 @@ export class DivisionAnulada extends EventoDominio<DatosDeDivisionAnulada> {
   readonly nombre = 'activos-fijos.division_anulada';
 
   constructor(datos: DatosDeDivisionAnulada) {
+    super(datos);
+  }
+}
+
+/** Un activo en construcción se puso en uso: Contabilidad reclasifica su costo. Se publica dentro de la transacción. */
+export class ActivoPuestoEnUso extends EventoDominio<DatosDeActivoPuestoEnUso> {
+  readonly nombre = 'activos-fijos.activo_puesto_en_uso';
+
+  constructor(datos: DatosDeActivoPuestoEnUso) {
+    super(datos);
+  }
+}
+
+/** Se deshizo «poner en uso»: el activo volvió a construcción. Se publica dentro de la transacción. */
+export class ActivoDevueltoAConstruccion extends EventoDominio<DatosDeActivoDevueltoAConstruccion> {
+  readonly nombre = 'activos-fijos.activo_devuelto_a_construccion';
+
+  constructor(datos: DatosDeActivoDevueltoAConstruccion) {
     super(datos);
   }
 }

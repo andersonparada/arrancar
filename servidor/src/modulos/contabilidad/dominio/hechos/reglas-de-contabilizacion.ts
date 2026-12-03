@@ -1,3 +1,31 @@
+import { ReglaDeActivoDadoDeBaja, ReglaDeActivoVendido, ReglaDeBajaAnulada } from './reglas/activos-fijos-bajas.js';
+import {
+  ReglaDeActivoCapitalizado,
+  ReglaDeActivoDevueltoAConstruccion,
+  ReglaDeActivoPuestoEnUso,
+  ReglaDeCostoAnulado,
+  ReglaDeMejoraCapitalizada,
+} from './reglas/activos-fijos-costos.js';
+import { ReglaDeDepreciacionCerrada, ReglaDeDepreciacionReabierta } from './reglas/activos-fijos-depreciacion.js';
+import { ReglaDeActivosFijosSinPartida } from './reglas/activos-fijos-sin-partida.js';
+import { ReglaDeComprobanteAsignado, ReglaDeComprobanteQuitado } from './reglas/caja-chica-comprobantes.js';
+import {
+  ReglaDeCajaChicaSinPartida,
+  ReglaDeCambioDeMontoAnulado,
+  ReglaDeFondoAbierto,
+  ReglaDeFondoCerrado,
+  ReglaDeMontoDelFondoCambiado,
+} from './reglas/caja-chica-fondos.js';
+import {
+  ReglaDeArqueoAnulado,
+  ReglaDeArqueoRegistrado,
+  ReglaDeReposicionAnulada,
+  ReglaDeReposicionRegistrada,
+} from './reglas/caja-chica-reposiciones.js';
+import { ReglaDeAnticipoAnulado, ReglaDeAnticipoEntregado } from './reglas/cuentas-por-liquidar-anticipos.js';
+import { ReglaDeGastoAsignado, ReglaDeGastoQuitado } from './reglas/cuentas-por-liquidar-gastos.js';
+import { ReglaDeAnticipoLiquidado, ReglaDeAnticipoReabierto } from './reglas/cuentas-por-liquidar-liquidacion.js';
+import { ReglaDeCierreCambiarioAnulado, ReglaDeCierreCambiarioRegistrado } from './reglas/multimoneda-cierre.js';
 import { CatalogoDeReglas } from './catalogo-de-reglas.js';
 import { ReglaDeAjusteAnulado, ReglaDeAjusteRegistrado } from './reglas/cuentas-por-pagar-ajustes.js';
 import { ReglaDePagoAnulado, ReglaDePagoReaplicado, ReglaDePagoRegistrado } from './reglas/cuentas-por-pagar-pagos.js';
@@ -10,9 +38,10 @@ import {
 } from './reglas/cuentas-por-pagar-retiros.js';
 import { ReglaDeDocumentoPorPagarSinPartida } from './reglas/cuentas-por-pagar-sin-partida.js';
 import { ReglaDeDocumentoAnulado, ReglaDeDocumentoEliminado } from './reglas/libro-de-compras-bajas.js';
+import type { ReglaDeHecho } from './plan-de-hecho.js';
 import { ReglaDeDocumentoRegistrado } from './reglas/libro-de-compras-registrado.js';
 
-/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras y Cuentas por pagar; las demás llegan con CT-5 y CT-11). */
+/** Todas las reglas que Contabilidad sabe aplicar hoy (Bancos llega con CT-5; las de Caja chica, Cuentas por liquidar, Activos fijos y Multimoneda son de CT-11). */
 export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
   return new CatalogoDeReglas([
     new ReglaDeDocumentoRegistrado(),
@@ -30,5 +59,53 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
     new ReglaDeRetiroAnulado(),
     new ReglaDeRetiroLiquidado(),
     new ReglaDeRetiroReabierto(),
+    ...reglasDeCajaChica(),
+    ...reglasDeCuentasPorLiquidar(),
+    ...reglasDeActivosFijos(),
+    new ReglaDeCierreCambiarioRegistrado(),
+    new ReglaDeCierreCambiarioAnulado(),
   ]);
+}
+
+function reglasDeCajaChica(): ReglaDeHecho[] {
+  return [
+    new ReglaDeFondoAbierto(),
+    new ReglaDeMontoDelFondoCambiado(),
+    new ReglaDeCambioDeMontoAnulado(),
+    new ReglaDeFondoCerrado(),
+    new ReglaDeCajaChicaSinPartida(),
+    new ReglaDeComprobanteAsignado(),
+    new ReglaDeComprobanteQuitado(),
+    new ReglaDeReposicionRegistrada(),
+    new ReglaDeReposicionAnulada(),
+    new ReglaDeArqueoRegistrado(),
+    new ReglaDeArqueoAnulado(),
+  ];
+}
+
+function reglasDeCuentasPorLiquidar(): ReglaDeHecho[] {
+  return [
+    new ReglaDeAnticipoEntregado(),
+    new ReglaDeAnticipoAnulado(),
+    new ReglaDeAnticipoLiquidado(),
+    new ReglaDeAnticipoReabierto(),
+    new ReglaDeGastoAsignado(),
+    new ReglaDeGastoQuitado(),
+  ];
+}
+
+function reglasDeActivosFijos(): ReglaDeHecho[] {
+  return [
+    new ReglaDeActivoCapitalizado(),
+    new ReglaDeCostoAnulado(),
+    new ReglaDeActivoPuestoEnUso(),
+    new ReglaDeActivoDevueltoAConstruccion(),
+    new ReglaDeMejoraCapitalizada(),
+    new ReglaDeActivoDadoDeBaja(),
+    new ReglaDeActivoVendido(),
+    new ReglaDeBajaAnulada(),
+    new ReglaDeDepreciacionCerrada(),
+    new ReglaDeDepreciacionReabierta(),
+    new ReglaDeActivosFijosSinPartida(),
+  ];
 }

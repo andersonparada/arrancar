@@ -6577,3 +6577,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de partidas de apertura, que publican al final **dentro** de su transacción. `PublicadorEventosEnBus` no se quita de las
   compartidas: es el bus que usa `PublicadorDeEventos`, y el campo `publicadorEventos` sigue para Terceros, Empresas, Inventarios
   y Libro de ventas (ver el diseño de Contabilidad, CT-0a3). Sin migraciones.
+
+- **2026-12-02 — CT-11 (Contabilidad, servidor): reglas de Caja chica, Cuentas por liquidar, Activos fijos y Multimoneda, y sus respuestas.**
+  Sin migración. Reglas nuevas en `contabilidad/dominio/hechos/reglas/` (V-2: el gasto de caja chica y de anticipos se reconoce al asignar el
+  comprobante o el gasto, contra `documentos_por_asignar`; la reposición solo devuelve el efectivo): fondos, comprobantes, reposiciones y arqueos
+  de Caja chica; anticipos, gastos y liquidación de Cuentas por liquidar; costos, puesta en uso, mejoras, bajas, ventas y depreciación de Activos
+  fijos (el cierre de depreciación usa un uuid calculado de la empresa y el mes como origen); y el cierre cambiario de Multimoneda. Eventos que
+  faltaban: Activos fijos publica `activo_puesto_en_uso` y `activo_devuelto_a_construccion` y trae `enConstruccion` en `activo_capitalizado` y
+  `costo_anulado`; `anticipo_liquidado` trae las cuentas bancarias de la devolución y el reembolso; el contrato del cierre cambiario de Multimoneda
+  (MM-E) quedó declarado pero nadie lo publica. Respuestas: Caja chica y Cuentas por liquidar dan sus saldos (`caja_chica` por fondo,
+  `anticipos_por_liquidar`, y siempre `documentos_por_asignar`, con los de más de 30 días en `pendientes`); Caja chica sin alcance total sobre los
+  fondos no informa las líneas por fondo; Activos fijos da las clases como llave de sus tres roles, los saldos iniciales para la apertura, el aviso
+  de la depreciación del mes sin cerrar y las bases contable y fiscal (CT-P18). Decisiones conservadoras y lo pendiente (renta del trabajo sin regla,
+  cuadratura de la puente de activos, costos manuales contra la puente, `documento_anulado_resuelto` sin partida, sin tercero en anticipos), en el
+  diseño de Contabilidad, «CT-11 programado».

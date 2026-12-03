@@ -38,8 +38,8 @@ export class EscenarioDeGastos {
     readonly usuarios: UsuariosDeGastos,
   ) {}
 
-  static async preparar(entorno: EntornoApi, usuario: string): Promise<EscenarioDeGastos> {
-    const anticipos = await EscenarioDeAnticipos.preparar(entorno, usuario);
+  static async preparar(entorno: EntornoApi, usuario: string, modulos?: string[]): Promise<EscenarioDeGastos> {
+    const anticipos = await EscenarioDeAnticipos.preparar(entorno, usuario, modulos);
     await configurarEmpresa(anticipos.cuenta, {
       agenteDeRetencionIva: 'contribuyente_especial',
       esAgenteDeRetencionIsr: true,

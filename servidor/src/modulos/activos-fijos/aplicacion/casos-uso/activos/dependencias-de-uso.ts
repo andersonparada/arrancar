@@ -26,5 +26,5 @@ export interface DependenciasDeUso extends Pick<
   publicadorEventos: PublicadorEventos;
 }
 
-/** Quitar de uso no mueve activos de lugar: no necesita los traslados ni los eventos. */
-export type DependenciasDeQuitarDeUso = Omit<DependenciasDeUso, 'traslados' | 'publicadorEventos'>;
+/** Quitar de uso no mueve activos de lugar: no necesita los traslados, pero sí avisa a Contabilidad. */
+export type DependenciasDeQuitarDeUso = Omit<DependenciasDeUso, 'traslados'>;

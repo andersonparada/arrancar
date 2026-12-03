@@ -10,7 +10,7 @@ import { cuentaConChequera } from './ordenes-de-bancos.js';
 export const RUTA_DE_FONDOS = '/api/caja-chica/fondos';
 export const RUTA_DE_ACCESOS = '/api/caja-chica/accesos-a-fondos';
 
-const MODULOS = ['terceros', 'libro-de-compras', 'bancos', 'caja-chica'];
+export const MODULOS_DE_CAJA_CHICA = ['terceros', 'libro-de-compras', 'bancos', 'caja-chica'];
 
 /** Una cuenta con Caja chica y Bancos, y una cuenta bancaria con fondos y su chequera. */
 export class EscenarioDeCajaChica {
@@ -20,8 +20,12 @@ export class EscenarioDeCajaChica {
     readonly chequeraId: string,
   ) {}
 
-  static async preparar(entorno: EntornoApi, usuario: string): Promise<EscenarioDeCajaChica> {
-    const cuenta = await darDeAltaCuenta(entorno, { nombre: usuario, usuario, modulos: MODULOS });
+  static async preparar(
+    entorno: EntornoApi,
+    usuario: string,
+    modulos: string[] = MODULOS_DE_CAJA_CHICA,
+  ): Promise<EscenarioDeCajaChica> {
+    const cuenta = await darDeAltaCuenta(entorno, { nombre: usuario, usuario, modulos });
     const { cuentaBancariaId, chequeraId } = await cuentaConChequera(cuenta.propietario, 'Cuenta del fondo');
     const deposito = await cuenta.propietario.post('/api/bancos/notas', {
       cuentaBancariaId,

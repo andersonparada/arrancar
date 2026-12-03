@@ -18,6 +18,9 @@ export interface LineaPlanificada {
   proveedorId?: string | null;
   cuentaBancariaId?: string | null;
   documentoId?: string | null;
+  /** Dónde ocurrió (centro de costo): la depreciación lleva la ubicación del activo. */
+  localidadId?: string | null;
+  departamentoId?: string | null;
   /** Si el enlace del rol no existe (ni el general), la línea usa este rol: así `iva_no_acreditable` va al costo. */
   alternativa?: { rol: RolDeCuenta; llave?: string | null };
 }

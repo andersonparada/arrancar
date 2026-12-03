@@ -7,6 +7,7 @@ import { rutasDeClases } from './composicion/clases.js';
 import { rutasDeBandeja, rutasDeCostos } from './composicion/costos.js';
 import { rutasDeDepreciacion } from './composicion/depreciacion.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
+import { respuestasAContabilidadComponidas } from './composicion/contabilidad.js';
 import { rutasDeInventarios } from './composicion/inventarios.js';
 import { rutasDeMejoras } from './composicion/mejoras.js';
 import { rutasDeReportes } from './composicion/reportes.js';
@@ -130,6 +131,7 @@ export const moduloActivosFijos: DefinicionModulo = {
     rutasDeBajas(),
     rutasDeDivisiones(),
     rutasDeReportes(),
+    respuestasAContabilidadComponidas(),
     rutasDeInventarios(),
     // generador: rutas
   ]),

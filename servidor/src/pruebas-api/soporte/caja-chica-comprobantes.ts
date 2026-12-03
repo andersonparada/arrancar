@@ -32,8 +32,8 @@ export class EscenarioDeComprobantes {
     readonly libro: EscenarioDeDocumentos,
   ) {}
 
-  static async preparar(entorno: EntornoApi, usuario: string): Promise<EscenarioDeComprobantes> {
-    const caja = await EscenarioDeCajaChica.preparar(entorno, usuario);
+  static async preparar(entorno: EntornoApi, usuario: string, modulos?: string[]): Promise<EscenarioDeComprobantes> {
+    const caja = await EscenarioDeCajaChica.preparar(entorno, usuario, modulos);
     const { cuenta } = caja;
     await configurarEmpresa(cuenta, { agenteDeRetencionIva: 'contribuyente_especial', esAgenteDeRetencionIsr: true });
     const { proveedorId, terceroId } = await registrarProveedor(cuenta, 'Veterinaria El Quiroa');

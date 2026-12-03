@@ -18,6 +18,7 @@ const codigos = (avisos: { codigo: string }[]) => avisos.map((aviso) => aviso.co
 describe('RegistrarVenta: resultados', () => {
   it('guarda la venta y calcula el resultado contable contra el valor en libros y el fiscal contra lo que faltaba deducir', async () => {
     const camioneta = await e.activoEnUso();
+    e.publicador.publicados.length = 0;
 
     const venta = await e.vender(solicitudDeVenta(camioneta));
 

@@ -29,6 +29,7 @@ export function eventoDeCapitalizacion(contexto: ContextoDelActivo, costos: read
   return new ActivoCapitalizado({
     ...datosDelActivo(contexto, hoy),
     altaConjuntaId: contexto.activo.instantanea().altaConjuntaId,
+    enConstruccion: contexto.activo.instantanea().estado === 'en_construccion',
     costos: costos.map((costo) => {
       const c = costo.instantanea();
       return {
@@ -48,5 +49,10 @@ export function eventoDeCapitalizacion(contexto: ContextoDelActivo, costos: read
 /** El evento de que se anuló un costo. */
 export function eventoDeCostoAnulado(contexto: ContextoDelActivo, costo: Costo, hoy: string) {
   const { id, montoCentavos } = costo.instantanea();
-  return new CostoAnulado({ ...datosDelActivo(contexto, hoy), costoId: id.valor, montoCentavos });
+  return new CostoAnulado({
+    ...datosDelActivo(contexto, hoy),
+    costoId: id.valor,
+    montoCentavos,
+    enConstruccion: contexto.activo.instantanea().estado === 'en_construccion',
+  });
 }

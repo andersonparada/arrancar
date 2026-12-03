@@ -154,11 +154,15 @@ export class LiquidarAnticipo {
     ];
     return {
       dto: await this.lector.leer(operador, liquidado, avisos),
-      evento: this.evento(operador, liquidado, lista.gastos),
+      evento: this.evento(operador, liquidado, { gastos: lista.gastos, movimientos }),
     };
   }
 
-  private evento(operador: Operador, anticipo: Anticipo, gastos: RepartoDeLosGastos): EventoDominio {
+  private evento(
+    operador: Operador,
+    anticipo: Anticipo,
+    { gastos, movimientos }: { gastos: RepartoDeLosGastos; movimientos: MovimientosDeLaLiquidacion },
+  ): EventoDominio {
     return new AnticipoLiquidado({
       empresaId: operador.empresaId,
       anticipoId: anticipo.id,
@@ -170,8 +174,10 @@ export class LiquidarAnticipo {
       gastadoCentavos: gastos.totalCentavos,
       devueltoCentavos: anticipo.devueltoCentavos,
       movimientoDeDevolucionId: anticipo.movimientoDeDevolucionId,
+      cuentaBancariaDeDevolucionId: movimientos.deposito?.cuentaBancariaId ?? null,
       reembolsadoCentavos: anticipo.reembolsadoCentavos,
       movimientoDeReembolsoId: anticipo.movimientoDeReembolsoId,
+      cuentaBancariaDeReembolsoId: movimientos.reembolso?.cuentaBancariaId ?? null,
       noLiquidadoCentavos: anticipo.noLiquidadoCentavos,
       destinoDeNoLiquidado: anticipo.destinoDeNoLiquidado,
       cuotas: anticipo.cuotas,
