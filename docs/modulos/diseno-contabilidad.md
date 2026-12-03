@@ -835,7 +835,7 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   general). El evento trae el id del **proveedor de Terceros** (`terceros.proveedores`), no el del tercero.
 - **Lo que quedó fuera de CT-4** (pendiente, anotado): (1) `retiro_liquidado` con faltante y `retiro_reabierto` con faltante
   necesitan `destinoDelFaltante`, que es de CT-0d (migración de Cuentas por pagar y selector del cliente): la regla ya existe
-  y un retiro liquidado con faltante queda `con_error: destino_del_faltante_desconocido` hasta entonces; (2)
+  y resuelto en la revisión de CT-0d (ver «CT-0d programado»); (2)
   `reintegro_registrado` (y `retiro_liquidado`) ya traen `cuentaBancariaId` del depósito y la línea la usa como llave y
   auxiliar (resuelto después de la revisión); (3) **resuelto** (revisión de CT-4): si una baja no encuentra partidas vigentes y el registro
   tiene el alta del mismo origen sin hecho, `pendiente` o `con_error` (desde el inicio), la baja queda `con_error:
@@ -1505,6 +1505,8 @@ Migración `0016_ct0d_destino_del_faltante` de Cuentas por pagar; sin permisos n
   **informativa** (Contabilidad no la usa); se reutilizó `AplicacionDelPagoEnElEvento` en `pago_registrado` para no pasar de 200 líneas.
 - **Cliente**: la ventana de liquidar muestra, con faltante, el selector «¿Qué se hace con el faltante?» (obligatorio) y la nota de
   CT-P8 con las palabras del contador; la ficha del retiro liquidado muestra «Destino del faltante»; el resumen de confirmar lo nombra.
-- **Pendiente (CT-4)**: `ReglaDeRetiroLiquidado` de Contabilidad sigue lanzando `destino_del_faltante_desconocido` con faltante: falta
-  que lea el nuevo campo y arme la línea (R(cuentas_por_cobrar_a_empleados) o R(perdidas_no_deducibles), §5.7) y que `ReglaDeRetiroReabierto`
-  reverse con ese destino. No se tocó Contabilidad en este paso (el alcance del 0d era migración, Zod, dominio, evento y cliente).
+- **Resuelto después (2026-12-02, revisión de Opus)**: `ReglaDeRetiroLiquidado` lee `destinoDelFaltante` y arma la línea
+  (R(cuentas_por_cobrar_a_empleados) o R(perdidas_no_deducibles)); lo devuelto y el faltante se cargan y todo se abona a
+  R(efectivo_para_pagos). `ReglaDeRetiroReabierto` no necesita el destino: cancela o reversa por el origen. Un evento anterior a
+  CT-0d (sin el campo) con faltante sigue `con_error: destino_del_faltante_desconocido`; no se adivina `perdida` (pendiente: si
+  aparece alguno, se corrige el evento o se reprocesa a mano).

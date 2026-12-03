@@ -176,7 +176,7 @@ describe('retiros de efectivo y documentos por pagar', () => {
     ]);
   });
 
-  it('liquidar lo devuelto lo regresa al banco; con faltante queda a la espera del destino (CT-0d)', () => {
+  it('liquidar lo devuelto lo regresa al banco; el faltante va a su destino y sin destino queda con error', () => {
     const regla = new ReglaDeRetiroLiquidado();
     const liquidacion = {
       retiroId: 'ret-1',
@@ -184,17 +184,27 @@ describe('retiros de efectivo y documentos por pagar', () => {
       fecha: '2026-05-30',
       devueltoCentavos: 5_000,
       cuentaBancariaId: 'banco-2',
+      destinoDelFaltante: null,
     };
+    const planear = (cambios: object) =>
+      lineasDe(regla.planear(evento('cuentas-por-pagar.retiro_liquidado', { ...liquidacion, ...cambios })));
 
-    expect(
-      lineasDe(regla.planear(evento('cuentas-por-pagar.retiro_liquidado', { ...liquidacion, faltanteCentavos: 0 }))),
-    ).toMatchObject([
+    expect(planear({ faltanteCentavos: 0 })).toMatchObject([
       { rol: 'cuenta_bancaria', llave: 'banco-2', cuentaBancariaId: 'banco-2', debe: 5_000 },
       { rol: 'efectivo_para_pagos', haber: 5_000 },
     ]);
-    expect(() =>
-      regla.planear(evento('cuentas-por-pagar.retiro_liquidado', { ...liquidacion, faltanteCentavos: 100 })),
-    ).toThrow(DestinoDelFaltanteDesconocido);
+    expect(planear({ faltanteCentavos: 100, destinoDelFaltante: 'perdida' })).toMatchObject([
+      { rol: 'cuenta_bancaria', debe: 5_000 },
+      { rol: 'perdidas_no_deducibles', debe: 100 },
+      { rol: 'efectivo_para_pagos', haber: 5_100 },
+    ]);
+    expect(
+      planear({ faltanteCentavos: 100, devueltoCentavos: 0, destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' }),
+    ).toMatchObject([
+      { rol: 'cuentas_por_cobrar_a_empleados', debe: 100 },
+      { rol: 'efectivo_para_pagos', haber: 100 },
+    ]);
+    expect(() => planear({ faltanteCentavos: 100 })).toThrow(DestinoDelFaltanteDesconocido);
   });
 
   it('anular o reabrir un retiro decide entre cancelar y reversar según Bancos', () => {
