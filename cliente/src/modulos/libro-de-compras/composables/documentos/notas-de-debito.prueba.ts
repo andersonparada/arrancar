@@ -15,6 +15,7 @@ const concepto = (id: string, nombre: string, activo = true): ConceptoDeGasto =>
   esProductoAgropecuario: false,
   esActivoFijo: false,
   esInventario: false,
+  noAsignableAProduccion: false,
   activo,
 });
 

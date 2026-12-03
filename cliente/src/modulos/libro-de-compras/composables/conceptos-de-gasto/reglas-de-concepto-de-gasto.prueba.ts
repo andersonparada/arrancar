@@ -10,6 +10,7 @@ const concepto: ConceptoDeGasto = {
   esProductoAgropecuario: true,
   esActivoFijo: false,
   esInventario: false,
+  noAsignableAProduccion: false,
   activo: true,
 };
 

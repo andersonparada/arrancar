@@ -12,6 +12,7 @@ export interface EdicionDeConceptoDeGasto {
   esProductoAgropecuario: boolean;
   esActivoFijo: boolean;
   esInventario: boolean;
+  noAsignableAProduccion: boolean;
   activo: boolean;
 }
 
@@ -21,6 +22,7 @@ const CONCEPTO_DE_GASTO_NUEVO: Omit<EdicionDeConceptoDeGasto, 'abierta' | 'id'> 
   esProductoAgropecuario: false,
   esActivoFijo: false,
   esInventario: false,
+  noAsignableAProduccion: false,
   activo: true,
 };
 
@@ -35,6 +37,7 @@ export function edicionDe(conceptoDeGasto?: ConceptoDeGasto): EdicionDeConceptoD
     esProductoAgropecuario: conceptoDeGasto.esProductoAgropecuario,
     esActivoFijo: conceptoDeGasto.esActivoFijo,
     esInventario: conceptoDeGasto.esInventario,
+    noAsignableAProduccion: conceptoDeGasto.noAsignableAProduccion,
     activo: conceptoDeGasto.activo,
   };
 }
@@ -46,5 +49,6 @@ export const datosDeConceptoDeGasto = (edicion: EdicionDeConceptoDeGasto): Datos
   esProductoAgropecuario: edicion.esProductoAgropecuario,
   esActivoFijo: edicion.esActivoFijo,
   esInventario: edicion.esInventario,
+  noAsignableAProduccion: edicion.noAsignableAProduccion,
   activo: edicion.activo,
 });

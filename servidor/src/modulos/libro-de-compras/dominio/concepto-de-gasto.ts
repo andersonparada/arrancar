@@ -11,6 +11,8 @@ export interface DatosDeConceptoDeGasto {
   esProductoAgropecuario: boolean;
   esActivoFijo: boolean;
   esInventario: boolean;
+  /** Si es `true`, Cultivos no deja asignar sus líneas a la producción (`concepto_no_asignable`). */
+  noAsignableAProduccion: boolean;
   activo: boolean;
 }
 

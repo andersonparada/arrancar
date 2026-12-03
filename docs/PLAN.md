@@ -6568,3 +6568,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+
+- **2026-12-02 — CU-0d (Libro de compras y Bancos, servidor y formularios): marca `no_asignable_a_produccion`.** Columna
+  booleana (falso por omisión) en `libro_de_compras.conceptos_de_gasto` y `bancos.conceptos` (migraciones `0044` y `0043`), en
+  el DTO, el Zod, el Excel, las definiciones del generador y los formularios de ambos conceptos. La semilla y la migración solo
+  marcan «Intereses y recargos a proveedores» y «Comisiones bancarias» (intereses y cargos son gasto, NIIF 25.2); publicidad,
+  administración y otros los marca la empresa. Cultivos la leerá en CU-5 (`concepto_no_asignable`). Sin tablas nuevas, así que
+  no cambia la clasificación de privilegios.

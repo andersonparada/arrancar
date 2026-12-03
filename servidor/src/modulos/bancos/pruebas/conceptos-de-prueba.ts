@@ -27,6 +27,7 @@ const base: DatosDeConcepto = {
   esCargoBancario: false,
   pideDatosDeIntereses: false,
   admiteFactura: false,
+  noAsignableAProduccion: false,
   activo: true,
 };
 
