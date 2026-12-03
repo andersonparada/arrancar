@@ -6269,6 +6269,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `libro-de-compras-AAAA-MM-auxiliar.pdf`. Pruebas de API en `libro-de-compras-libro-auxiliar`. Pendiente: la pantalla de compras
   (`SalidasDelLibro.vue`) debe ocultar «Emitir» y «Corregir último folio» cuando `auxiliar` y ofrecer «Bajar PDF auxiliar».
 
+- **2026-11-30 — VYC-Fc (Ventas y cobros, cliente): «Funciones de Ventas y cobros» y menú según interruptores.** Pantalla `/cuentas-por-cobrar/funciones` (permiso `funciones.configurar`, sección Administración): cuatro interruptores con su ayuda; apagar la cartera apaga el crédito a la vista y el crédito se bloquea sin cartera (el servidor valida igual). Al cambiar aparece «Lo que va a pasar» (qué se enciende, qué se apaga y qué implica) y el motivo; guardar pide confirmación con el mismo resumen. El conteo valuado y la segunda persona **no se adivinan**: aparecen solo cuando el servidor responde `existencias_sin_conteo` o `autorizacion_requerida`. Al guardar se recarga la sesión para que el menú cambie al instante. Core: `EntradaMenu.requiereFuncion` y `RouteMeta.requiereFuncion` (clave de configuración booleana, p. ej. `cuentas-por-cobrar.funciones.caja`) ocultan la entrada y mandan la ruta a «sin permiso»; `sesion.funcionEncendida(clave)`. Los otros carriles solo ponen `requiereFuncion` en sus entradas y rutas.
 - **2026-11-30 — VYC-0 (y LV-C): ajustes a lo ya programado.** Nombre visible «Ventas y cobros» en Bancos y en Libro de ventas
   (§24.6-A). Libro de ventas con la cartera apagada (§24.6-B, §24.8-A): orden `cuentas-por-cobrar.admite_documentos_nuevos`,
   `DestinosDeVenta.admitenNuevos`, sin destino automático, `cartera_apagada` si se pide a mano y la nota conserva el destino de
@@ -6596,3 +6597,48 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   sin liquidación porque el formulario de liquidación del cliente y la acción de clasificar después (`clasificar-liquidacion`) aún
   no existen; exigirla en el servidor dejaría sin poder registrar desde la pantalla. Se cierra al sumar esa pantalla (paso
   posterior de VYC-0L/VYC-1): entonces el registro de un documento sin destino que se liquida exige `liquidacion`.
+- **2026-11-30 — VYC-F (Ventas y cobros, servidor): `CambiarFunciones` y el guardia de funciones.** `PUT/GET
+  /cuentas-por-cobrar/funciones` con `funciones.configurar` (10 cambios por minuto por usuario). `CambiarFunciones` toma el
+  candado consultivo exclusivo por empresa con espera acotada (2 s; `funciones_ocupadas`, 409), relee la fila, valida (el
+  crédito exige la cartera: `credito_sin_cartera`; la **caja** no se apaga con turnos abiertos, efectivo en tránsito ni efectivo
+  contado en el último cierre; la **cartera** no con ningún saldo por cobrar o a favor, anticipos incluidos:
+  `cartera_con_saldos`; el **crédito** siempre; el **control de existencias** no con descargas pendientes y, con mercadería,
+  pide el conteo valuado a hoy y lo deja en `inventarios_periodicos` como `cambio_de_control`), exige segunda persona para
+  apagar caja o existencias (autoaprobada si en la empresa nadie más tiene el permiso; la contraseña se verifica **antes** de
+  abrir la transacción y no abre sesión), guarda y audita `configurar` (antes, después, apagadas, encendidas) y `autorizar`.
+  Como caja y ventas se limitan por caja, apagar caja o existencias exige que quien configura vea todas las cajas
+  (`requiere_ver_todas_las_cajas`), para que la revisión no falle abierta. **Guardia §24.10-S2:** `GuardiaDeFunciones` y la
+  base `CasoDeUsoConFuncion` (cada caso de uso, manejador del mediador, suscriptor, importación o trabajo programado declara
+  `requiere('<función>')` o `exento('<razón>')`; la unidad de trabajo lo ejecuta primero: candado compartido y después lectura
+  de la fila, y sin fila falla cerrado con `funciones_sin_configurar`). Una prueba recorre `aplicacion/casos-uso`, `manejadores`,
+  `suscriptores`, `importaciones` y `trabajos` y falla si una clase no lo declara; otra, con dos conexiones, prueba que A apaga el
+  crédito y B, que esperaba el candado, recibe `credito_no_disponible`. **Sesión:** `DefinicionModulo.valoresDeSesion(contexto)`
+  corre dentro de una unidad de trabajo con la empresa activa (con la empresa A no se ven los valores de B) y entrega
+  `cuentas-por-cobrar.funciones.*`. **§24.6-C:** el módulo atiende `cuentas-por-cobrar.admite_documentos_nuevos` (la cartera
+  encendida) y `activos()` de Bancos deja fuera a Ventas y cobros con la cartera apagada (`estaActivo()` no cambia).
+  **Pendientes:** la parte de cliente de §24.6-C (`liberarReservados`) y la pantalla (VYC-Fc); la bandeja «Por cobrar sin cartera»
+  (CXC-1s); el límite de intentos de la credencial de la segunda persona es el del propio `PUT` (A-13 y `autorizaciones_de_caja`
+  completas llegan con VCJ-3b, que reemplazará `PersonasDeLaEmpresaEnIdentidad`); `cartera_con_saldos` calcula los saldos con una
+  consulta propia hasta que CXC-2 traiga los saldos derivados.
+- **2026-11-30 — VYC-F, revisión de seguridad: la credencial de la segunda persona.** `CambiarFunciones` verifica la credencial
+  solo si, según una lectura previa sin candado, el cambio apaga caja o existencias (y tras validar la coherencia); dentro de la
+  transacción se vuelve a comprobar y, si ya no hace falta, se ignora (sin cambios, la contraseña buena y la mala responden
+  igual). Cada fallo se audita en su propia transacción (`cuentas-por-cobrar.autorizaciones`, `autorizar_fallida`, quién pide y
+  usuario intentado, nunca la contraseña) y hay un límite de 5 fallos en 15 minutos por usuario intentado
+  (`demasiados_intentos_de_autorizacion`, 429; en la memoria del proceso). **§24.8-M.4:** la autoaprobación se bloquea
+  (`autoaprobacion_bloqueada`) si en los últimos 30 días la auditoría de la cuenta muestra un rol o permiso quitado, un usuario
+  inactivado o una empresa quitada (criterio conservador: a nivel de cuenta). **Pendiente:** si hay una sola persona y hubo una
+  pérdida reciente, no hay quien autorice hasta pasados los 30 días; VCJ-3b decide si soporte puede levantarlo.
+- **2026-11-30 — VYC-F, la segunda persona no se fabrica.** `CambiarContrasena` deja en la auditoría (`core.usuarios`,
+  `cambiar_contrasena`, sin el hash; el autor es quien la puso) cada cambio de contraseña. Quien autoriza con credencial es
+  rechazado (`autorizacion_invalida`, auditada como `autorizar_fallida`) si en los últimos 30 días fue creado, recibió un rol o
+  permiso directo, o un rol ganó `funciones.configurar` o el acceso total (criterio conservador: cuenta para todos), o su
+  contraseña fue puesta por otra persona y él no la ha cambiado después (`NovedadesDeAccesoDrizzle`). Sin credencial, esa
+  persona sigue contando como «otra», así que no hay autoaprobación. Efecto: un usuario nuevo con el permiso no sirve de segunda
+  persona durante 30 días. **Pendiente:** A-13/VCJ-3b, que reemplaza `PersonasDeLaEmpresaEnIdentidad`, debe conservar la regla.
+
+- **2026-12-02 — VYC-F (Ventas y cobros): decisiones del usuario sobre apagar funciones** (`diseno-ventas-y-caja.md` §24.10-Z). (1) Apagar la
+  caja también cuenta los cheques del último arqueo de cierre («efectivo o cheques»). (2) La segunda persona no tiene ventana de 30 días:
+  `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él
+  mismo. (3) Apagar caja o existencias exige ver todas las cajas (`requiere_ver_todas_las_cajas`), documentado. (4) Un segundo conteo
+  periódico del mismo día anula el anterior (auditado) y vale el nuevo.

@@ -2829,6 +2829,23 @@ permutas usa `libro-de-ventas.documentos.liquidar-sin-dinero`. Reportes nuevos d
 apagan): «Retenciones de documentos anulados» y «Permutas por liquidar», con `libro-de-ventas.clientes-sin-auxiliar.ver` y `.exportar` (mismo
 público que el otro reporte de conciliación).
 
+#### Z. Decisiones del usuario del 2026-12-02 sobre apagar funciones (corrigen §24.8-K y §24.3)
+
+1. **Cheques también cuentan al apagar la caja.** La revisión «caja con valores sin retirar» mira el último arqueo de cierre de cada caja:
+   `efectivo_contado > 0` **o** `cheques_contados > 0` (§24.10-A4: los cheques se quedan en la caja y se cuentan aparte). Error
+   `caja_con_efectivo_sin_retirar`, con el mensaje «…cerraron con efectivo o cheques. Deposítelos o retírelos antes de apagar la caja».
+2. **Segunda persona: sin ventana de tiempo.** Se quita el plazo de 30 días de la contraseña puesta por otro. `CrearUsuario` deja la contraseña
+   inicial en la auditoría como `cambiar_contrasena` (recurso `core.usuarios`, con su autor, nunca el hash). La regla mira el **último** cambio
+   de contraseña: si lo hizo otra persona (el administrador al crearlo o al reiniciarla), ese usuario no autoriza con su credencial hasta que
+   la cambie él mismo; sigue contando como «otra persona», así que tampoco hay autoaprobación. Lo de «usuario creado hace poco» y «permiso
+   recién dado» conserva su ventana de días (§24.8-M.4). Los usuarios anteriores a este cambio no tienen el registro inicial: se les aplica la
+   ventana de creación como antes.
+3. **Apagar la caja o el control de existencias exige ver todas las cajas.** Se deja como está: quien configura sin `cajas.ver-todas` recibe
+   `requiere_ver_todas_las_cajas` (`ReglaDeNegocioInfringida`), porque con la seguridad por caja la revisión vería cero filas y fallaría abierta.
+4. **Un segundo conteo periódico el mismo día reemplaza al anterior.** El conteo vigente del día y tipo se anula (estado `anulada`, motivo
+   «Reemplazado por un conteo posterior del mismo día») en la misma transacción, con `auditoria.registrar` (`cuentas-por-cobrar.inventarios-periodicos`,
+   acción `anular`, con el conteo como estaba) y vale el nuevo. Ya no hay error de unicidad genérico.
+
 ## 25. Numeración por resoluciones y serie FEL al certificar (2026-11-29)
 
 _Pedido del usuario (2026-11-25): «sobre las series y números, sería bueno que se hicieran digamos resoluciones pero solo cuando no son facturas
