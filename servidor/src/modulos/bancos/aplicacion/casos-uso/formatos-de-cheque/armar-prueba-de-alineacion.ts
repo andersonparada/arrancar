@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { armarCheque, type ChequeArmado } from '../../../dominio/impresion-de-cheque.js';
-import { esClaveDePlantilla, plantillaDeFabrica } from '../../../dominio/formatos-de-cheque/plantillas.js';
+import { esClaveDePlantilla, plantillaDeFabrica } from '../../../dominio/formatos-de-cheque/semilla-de-plantillas.js';
 import type { FormatoDeCheque } from '../../../dominio/formatos-de-cheque/tipos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { resolverFormatoGuardado } from '../../formatos-de-cheque/resolucion-de-formato.js';

@@ -1,6 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { FormatoDeChequeInvalido } from '../../../dominio/errores-de-impresion.js';
-import { plantillasDeFabrica, type PlantillaDeCheque } from '../../../dominio/formatos-de-cheque/plantillas.js';
+import {
+  plantillasDeFabrica,
+  type PlantillaDeCheque,
+} from '../../../dominio/formatos-de-cheque/semilla-de-plantillas.js';
 import type { FormatoDeChequeDetalleDto, FormatoDeChequeDto } from '../../dto/formato-de-cheque.dto.js';
 import { resolverFormato } from '../../formatos-de-cheque/resolucion-de-formato.js';
 import type { DependenciasDeFormatosDeCheque } from './dependencias-de-formatos-de-cheque.js';

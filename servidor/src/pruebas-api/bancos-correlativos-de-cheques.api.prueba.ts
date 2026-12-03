@@ -88,7 +88,7 @@ describe('el reporte', () => {
     await e.emitir(703, {}, deApertura);
     await comoPropietario('delete from bancos.cheques where chequera_id = $1 and numero <> 703', [deApertura]);
     await comoPropietario(
-      'update bancos.chequeras set de_apertura = true, activa = false, plantilla_de_cheque = null, formato_de_cheque_id = null where id = $1',
+      'update bancos.chequeras set de_apertura = true, activa = false, plantilla_de_cheque = null, version_de_plantilla = null, formato_de_cheque_id = null where id = $1',
       [deApertura],
     );
 
