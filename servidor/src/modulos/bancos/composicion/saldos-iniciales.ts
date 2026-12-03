@@ -100,7 +100,7 @@ const casosDeUso = (dependencias: Dependencias) => ({
   anularPartida: new AnularPartidaDeApertura(dependencias, {
     anularCheque: new AnularCheque(dependenciasDeCheques()),
     anularMovimiento: new AnularMovimiento(dependenciasDeNotas()),
-    publicadorEventos: dependenciasCompartidas().publicadorEventos,
+    publicadorEventos: dependenciasCompartidas().publicadorDeEventos,
   }),
   revisarCierre: new RevisarCierreDeCargaEnBancos(dependencias),
   listarPartidas: new ListarPartidasDeApertura(dependencias),

@@ -75,9 +75,11 @@ export class AbrirFondo {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeApertura): Promise<FondoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.abrir(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.abrir(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async abrir(operador: Operador, pedido: PeticionDeApertura) {

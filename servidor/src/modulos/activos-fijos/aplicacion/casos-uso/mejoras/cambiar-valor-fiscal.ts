@@ -40,9 +40,11 @@ export class CambiarValorFiscalDelInmueble {
    */
   async ejecutar(operador: Operador, pedido: CambioPedido): Promise<ActivoFichaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { evento, ficha } = await unidadDeTrabajo.ejecutar(operador, () => this.cambiar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return ficha;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { evento, ficha } = await this.cambiar(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return ficha;
+    });
   }
 
   private async cambiar(operador: Operador, { activoId, solicitud }: CambioPedido) {

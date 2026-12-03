@@ -38,8 +38,10 @@ export class AtenderMovimientoDeAnticipoPorCambiar {
   /** @throws MovimientoDeCuentasPorLiquidar, AnticipoConGastos, AnticipoLiquidado, AnticipoCobrado, AnticipoNoLiquidado */
   async ejecutar(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<void> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const eventos = await unidadDeTrabajo.ejecutar(operador, () => this.atender(operador, aviso));
-    await publicadorEventos.publicar(eventos);
+    await unidadDeTrabajo.ejecutar(operador, async () => {
+      const eventos = await this.atender(operador, aviso);
+      await publicadorEventos.publicar(eventos);
+    });
   }
 
   private async atender(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<EventoDominio[]> {

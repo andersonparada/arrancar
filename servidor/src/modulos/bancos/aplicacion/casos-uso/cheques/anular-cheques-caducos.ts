@@ -59,21 +59,17 @@ export class AnularChequesCaducos {
   /** @throws AnulacionEnLoteConProblemas si algún cheque no se puede anular (la transacción se deshace). */
   ejecutar(operador: Operador, solicitud: AnulacionEnLote): Promise<ResultadoDeAnulacionEnLote> {
     const { unidadDeTrabajo, reloj, publicadorEventos } = this.dependencias;
-    return unidadDeTrabajo
-      .ejecutar(operador, async () => {
-        const hoy = await reloj.hoy(operador);
-        const fecha = solicitud.fecha ?? hoy;
-        if (fecha > hoy) throw new FechaDeAnulacionFutura();
-        const caducos = await this.caducosDe(operador, solicitud.chequeIds, hoy);
-        const { problemas, eventos } = await this.anularUnoPorUno(operador, { ...solicitud, fecha }, caducos);
-        if (problemas.length > 0) throw new AnulacionEnLoteConProblemas(problemas);
-        const centavos = [...caducos.values()].reduce((suma, { monto }) => suma + aCentavos(monto), 0);
-        return { resultado: { totalDeCheques: caducos.size, montoTotal: deCentavos(centavos), fecha }, eventos };
-      })
-      .then(async ({ resultado, eventos }) => {
-        await publicadorEventos.publicar(eventos);
-        return resultado;
-      });
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const hoy = await reloj.hoy(operador);
+      const fecha = solicitud.fecha ?? hoy;
+      if (fecha > hoy) throw new FechaDeAnulacionFutura();
+      const caducos = await this.caducosDe(operador, solicitud.chequeIds, hoy);
+      const { problemas, eventos } = await this.anularUnoPorUno(operador, { ...solicitud, fecha }, caducos);
+      if (problemas.length > 0) throw new AnulacionEnLoteConProblemas(problemas);
+      const centavos = [...caducos.values()].reduce((suma, { monto }) => suma + aCentavos(monto), 0);
+      await publicadorEventos.publicar(eventos);
+      return { totalDeCheques: caducos.size, montoTotal: deCentavos(centavos), fecha };
+    });
   }
 
   private async caducosDe(

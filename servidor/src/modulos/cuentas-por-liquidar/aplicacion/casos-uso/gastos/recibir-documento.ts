@@ -37,9 +37,11 @@ export class RecibirDocumento {
   /** @throws DocumentoYaRecibido, FacturaDeLaNotaNoRecibida */
   async ejecutar(operador: Operador, documento: DocumentoParaDestino): Promise<ResultadoDeRecibir> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { avisos, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.recibir(operador, documento));
-    await publicadorEventos.publicar(eventos);
-    return { avisos };
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { avisos, eventos } = await this.recibir(operador, documento);
+      await publicadorEventos.publicar(eventos);
+      return { avisos };
+    });
   }
 
   private async recibir(operador: Operador, documento: DocumentoParaDestino) {

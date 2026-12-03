@@ -72,9 +72,11 @@ export class CerrarFondo {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeCierre): Promise<FondoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias.fondos;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.cerrar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.cerrar(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async cerrar(operador: Operador, pedido: PeticionDeCierre) {

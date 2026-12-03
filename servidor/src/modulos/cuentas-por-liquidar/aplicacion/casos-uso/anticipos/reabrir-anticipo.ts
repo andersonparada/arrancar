@@ -34,18 +34,14 @@ export class ReabrirAnticipo {
   async ejecutar(operador: Operador, pedido: PeticionParaReabrirAnticipo): Promise<AnticipoDto> {
     const motivo = motivoValido(pedido.motivo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    return unidadDeTrabajo.ejecutar(operador, async () => {
       const anticipo = await anticipoBloqueado(this.dependencias, pedido.anticipoId);
       this.reabridor.revisar(anticipo);
       const anulacion = await this.anularElMovimiento(operador, anticipo, { motivo, fecha: pedido.fecha });
       const eventos = await this.reabridor.reabrir(operador, anticipo, { motivo, ...anulacion });
-      return {
-        dto: await this.lector.leer(operador, (await this.dependencias.anticipos.buscar(anticipo.id))!),
-        eventos,
-      };
+      await publicadorEventos.publicar(eventos);
+      return this.lector.leer(operador, (await this.dependencias.anticipos.buscar(anticipo.id))!);
     });
-    await publicadorEventos.publicar(eventos);
-    return dto;
   }
 
   /** La orden a Bancos si el anticipo tiene depósito o reembolso; si no, no hay nada que anular allá. */

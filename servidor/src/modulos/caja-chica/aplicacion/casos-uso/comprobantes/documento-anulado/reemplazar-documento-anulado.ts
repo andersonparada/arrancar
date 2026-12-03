@@ -64,9 +64,11 @@ export class ReemplazarDocumentoAnulado {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeReemplazo): Promise<ComprobanteDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.reemplazar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.reemplazar(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async reemplazar(operador: Operador, pedido: PeticionDeReemplazo) {

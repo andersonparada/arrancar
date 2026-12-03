@@ -57,11 +57,11 @@ export class ActivadorDeActivos {
   async ejecutar(operador: Operador, pedido: PedidoDeActivar): Promise<ActivoFichaDto[]> {
     const { unidadDeTrabajo, topes, primerMes, publicadorEventos } = this.dependencias;
     const reglas = { topes: await topes.paraEmpresa(operador), primerMes: await primerMes.paraEmpresa(operador) };
-    const { fichas, eventos } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.activar({ operador, pedido, reglas }),
-    );
-    await publicadorEventos.publicar(eventos);
-    return fichas;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { fichas, eventos } = await this.activar({ operador, pedido, reglas });
+      await publicadorEventos.publicar(eventos);
+      return fichas;
+    });
   }
 
   private async activar(contexto: ContextoDeActivar) {

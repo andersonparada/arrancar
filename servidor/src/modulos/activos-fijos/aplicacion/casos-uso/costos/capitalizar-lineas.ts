@@ -47,9 +47,11 @@ export class CapitalizarLineas {
     exigirUnSoloDestino(solicitud.asignaciones);
     exigirTopeDeUnidades(solicitud.asignaciones);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.capitalizar(operador, solicitud));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.capitalizar(operador, solicitud);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async capitalizar(

@@ -23,7 +23,8 @@ import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
 
 /** Las dependencias de los casos de uso de cheques; también las usa la anulación en lote de caducos. */
 export function dependenciasDeCheques() {
-  const { unidadDeTrabajo, auditoria, correlativos, reloj, publicadorEventos } = dependenciasCompartidas();
+  const compartidas = dependenciasCompartidas();
+  const { unidadDeTrabajo, auditoria, correlativos, reloj } = compartidas;
   const consultasMovimientos = new ConsultasMovimientosDrizzle();
   const conceptos = new ConceptosDeMovimientos(new RepositorioConceptosDrizzle());
   return {
@@ -31,7 +32,7 @@ export function dependenciasDeCheques() {
     auditoria,
     correlativos,
     reloj,
-    publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     conceptos,
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),

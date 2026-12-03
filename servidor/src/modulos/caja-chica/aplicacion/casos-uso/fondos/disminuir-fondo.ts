@@ -53,9 +53,11 @@ export class DisminuirFondo {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeDisminucion): Promise<FondoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.disminuir(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.disminuir(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async disminuir(operador: Operador, pedido: PeticionDeDisminucion) {
