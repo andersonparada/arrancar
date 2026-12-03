@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import {
+  adoptarSuContrasena,
   auditoriaDe,
   cambio,
   envejecerElAcceso,
@@ -23,7 +24,7 @@ describe('la segunda persona no se puede fabricar (§24.8-K)', () => {
       cambio({ controlDeExistencias: false, segundaPersona: credencial(usuario, contrasena) }),
     );
 
-  it('un usuario recién creado con el permiso no sirve de segunda persona, y uno antiguo sí', async () => {
+  it('quien creó al usuario le puso la contraseña: no sirve de segunda persona, ni a los 31 días, hasta que la cambie él', async () => {
     const cuenta = await darDeAltaCuenta(entorno, {
       nombre: 'Ficticio',
       usuario: 'ficticiocuenta',
@@ -32,7 +33,7 @@ describe('la segunda persona no se puede fabricar (§24.8-K)', () => {
     const segunda = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Ficticio',
       apellidos: 'Reciente',
-      permisos: [PERMISO_DE_FUNCIONES],
+      permisos: [PERMISO_DE_FUNCIONES, 'usuarios.editar'],
     });
     const nombre = (await segunda.get('/api/sesion')).cuerpo.usuario.usuario;
 
@@ -44,7 +45,11 @@ describe('la segunda persona no se puede fabricar (§24.8-K)', () => {
     expect(fallos.filter((fila) => fila.accion === 'autorizar_fallida')).toHaveLength(1);
 
     await envejecerElAcceso(cuenta.cuentaId, cuenta.empresaId);
-    expect((await apagar(cuenta, nombre, CONTRASENA_DE_PRUEBA)).estado).toBe(200);
+    const alos31Dias = await apagar(cuenta, nombre, CONTRASENA_DE_PRUEBA);
+    expect(alos31Dias.cuerpo.error.codigo).toBe('autorizacion_invalida');
+
+    const suya = await adoptarSuContrasena(segunda);
+    expect((await apagar(cuenta, suya.usuario, suya.contrasena)).estado).toBe(200);
   });
 
   it('ponerle la contraseña a un colega deja rastro y lo invalida, hasta que él la cambie', async () => {
@@ -71,8 +76,8 @@ describe('la segunda persona no se puede fabricar (§24.8-K)', () => {
       "select accion, usuario_id, anterior from core.auditoria where recurso = 'core.usuarios' and registro_id = $1 and accion = 'cambiar_contrasena'",
       [id],
     );
-    expect(rastro).toHaveLength(1);
-    expect(rastro[0]!.usuario_id).not.toBe(id);
+    expect(rastro).toHaveLength(2);
+    expect(rastro.map((fila) => fila.usuario_id)).not.toContain(id);
     expect(JSON.stringify(rastro)).not.toContain('puesta-por-otro-123');
     const rechazada = await apagar(cuenta, usuario, 'puesta-por-otro-123');
     expect(rechazada.cuerpo.error.codigo).toBe('autorizacion_invalida');

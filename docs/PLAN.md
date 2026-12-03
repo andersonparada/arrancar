@@ -6544,3 +6544,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   persona sigue contando como «otra», así que no hay autoaprobación. Efecto: un usuario nuevo con el permiso no sirve de segunda
   persona durante 30 días. **Pendiente:** A-13/VCJ-3b, que reemplaza `PersonasDeLaEmpresaEnIdentidad`, debe conservar la regla.
 >>>>>>> worktree-wf_62f86a4e-724-1
+
+- **2026-12-02 — VYC-F (Ventas y cobros): decisiones del usuario sobre apagar funciones** (`diseno-ventas-y-caja.md` §24.10-Z). (1) Apagar la
+  caja también cuenta los cheques del último arqueo de cierre («efectivo o cheques»). (2) La segunda persona no tiene ventana de 30 días:
+  `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él
+  mismo. (3) Apagar caja o existencias exige ver todas las cajas (`requiere_ver_todas_las_cajas`), documentado. (4) Un segundo conteo
+  periódico del mismo día anula el anterior (auditado) y vale el nuevo.

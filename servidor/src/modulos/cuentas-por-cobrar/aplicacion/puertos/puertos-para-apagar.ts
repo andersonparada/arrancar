@@ -26,6 +26,20 @@ export interface ConteoDeCambioDeControl {
   motivo: string;
 }
 
+/** El conteo del mismo día que quedó anulado porque otro lo reemplaza, tal como estaba (para la auditoría). */
+export interface ConteoReemplazado {
+  id: string;
+  fecha: string;
+  valorCentavos: number;
+  contadoPor: string;
+  autorizadoPor: string;
+  motivo: string;
+}
+
 export interface InventariosPeriodicosDeLaEmpresa {
-  registrarCambioDeControl(conteo: ConteoDeCambioDeControl): Promise<void>;
+  /**
+   * Guarda el conteo. Si ese día ya había uno vigente del mismo tipo, lo anula (con el motivo del nuevo) y lo devuelve:
+   * vale el nuevo (decisión del 2026-12-02).
+   */
+  registrarCambioDeControl(conteo: ConteoDeCambioDeControl): Promise<ConteoReemplazado | null>;
 }

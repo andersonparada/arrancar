@@ -11,15 +11,15 @@ const MOVIMIENTOS_EN_TRANSITO = sql`
   select count(*)::int as n from cuentas_por_cobrar.movimientos_de_caja
   where estado = 'vigente' and confirmacion = 'en_transito'`;
 
-/** Por cada caja con turnos, su último turno cerrado: si el arqueo de cierre contó efectivo, quedó sin retirar. */
+/** Por cada caja con turnos, su último turno cerrado: si el arqueo de cierre contó efectivo o cheques, quedaron sin retirar. */
 const CAJAS_CON_EFECTIVO_SIN_RETIRAR = sql`
   select count(*)::int as n from (
-    select distinct on (t.caja_id) a.efectivo_contado
+    select distinct on (t.caja_id) a.efectivo_contado, a.cheques_contados
     from cuentas_por_cobrar.turnos t
     join cuentas_por_cobrar.arqueos a on a.turno_id = t.id and a.clase = 'de_cierre' and a.estado = 'vigente'
     where t.estado = 'cerrado'
     order by t.caja_id, t.cerrado_en desc
-  ) ultimo where ultimo.efectivo_contado > 0`;
+  ) ultimo where ultimo.efectivo_contado > 0 or ultimo.cheques_contados > 0`;
 
 const DESCARGAS_PENDIENTES = sql`
   select count(*)::int as n

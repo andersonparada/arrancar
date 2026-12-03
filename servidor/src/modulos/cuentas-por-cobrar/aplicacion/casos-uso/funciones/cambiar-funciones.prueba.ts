@@ -253,4 +253,18 @@ describe('CambiarFunciones: apagar el control de existencias', () => {
     ]);
     expect(auditoria.entradas.at(-1)?.anterior).toMatchObject({ conteoCentavos: 123_450 });
   });
+  it('un segundo conteo del mismo día reemplaza al anterior y deja el rastro de la anulación', async () => {
+    consultas.existencias = true;
+    await cambiar.ejecutar(operador, apagarExistencias({ conteo: { valor: '100.00' } }));
+    funciones.actuales = CON_CAJA;
+
+    await cambiar.ejecutar(operador, apagarExistencias({ conteo: { valor: '120.00' } }));
+
+    const anulacion = auditoria.entradas.find((entrada) => entrada.accion === 'anular');
+    expect(anulacion).toMatchObject({
+      recurso: 'cuentas-por-cobrar.inventarios-periodicos',
+      anterior: { valorCentavos: 10_000 },
+    });
+    expect(inventarios.conteos.at(-1)).toMatchObject({ valorCentavos: 12_000 });
+  });
 });

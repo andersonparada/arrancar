@@ -48,8 +48,11 @@ export class NovedadesDeAccesoDrizzle implements NovedadesDeAcceso {
     return filas.length > 0;
   }
 
-  /** Vale el último cambio: si lo hizo el mismo usuario, la contraseña ya es suya. */
-  private async leSuplantaronLaContrasena({ usuarioId, dias }: Consulta): Promise<boolean> {
+  /**
+   * Vale el último cambio, sin ventana de tiempo (decisión del 2026-12-02): si lo hizo otra persona, incluido quien
+   * lo creó, la contraseña no es suya hasta que la cambie él mismo.
+   */
+  private async leSuplantaronLaContrasena({ usuarioId }: Consulta): Promise<boolean> {
     const [ultimo] = await transaccionEnCurso()
       .select({ autor: auditoria.usuarioId })
       .from(auditoria)
@@ -58,7 +61,6 @@ export class NovedadesDeAccesoDrizzle implements NovedadesDeAcceso {
           eq(auditoria.recurso, 'core.usuarios'),
           eq(auditoria.registroId, usuarioId),
           eq(auditoria.accion, 'cambiar_contrasena'),
-          gt(auditoria.creadoEn, desde(dias)),
         ),
       )
       .orderBy(desc(auditoria.creadoEn))

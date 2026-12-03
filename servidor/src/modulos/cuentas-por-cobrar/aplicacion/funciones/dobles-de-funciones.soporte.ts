@@ -12,6 +12,7 @@ import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from '../puertos/puerto
 import type {
   ConsultasParaApagar,
   ConteoDeCambioDeControl,
+  ConteoReemplazado,
   InventariosPeriodicosDeLaEmpresa,
 } from '../puertos/puertos-para-apagar.js';
 
@@ -61,8 +62,11 @@ export class ConsultasParaApagarEnMemoria implements ConsultasParaApagar {
 export class InventariosPeriodicosEnMemoria implements InventariosPeriodicosDeLaEmpresa {
   readonly conteos: ConteoDeCambioDeControl[] = [];
 
-  async registrarCambioDeControl(conteo: ConteoDeCambioDeControl): Promise<void> {
+  async registrarCambioDeControl(conteo: ConteoDeCambioDeControl): Promise<ConteoReemplazado | null> {
+    const previo = this.conteos.find((c) => c.fecha === conteo.fecha);
     this.conteos.push(conteo);
+    if (!previo) return null;
+    return { id: 'conteo-previo', ...previo };
   }
 }
 

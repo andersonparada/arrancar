@@ -19,7 +19,7 @@ import type { PreparadorDeAutorizacion } from '../../funciones/preparador-de-aut
 import type { AutorizacionPrevia, Autorizante } from '../../funciones/segunda-persona.js';
 import type { AutorizacionesDeFunciones } from '../../puertos/puertos-de-autorizacion.js';
 import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from '../../puertos/puertos-de-funciones.js';
-import type { InventariosPeriodicosDeLaEmpresa } from '../../puertos/puertos-para-apagar.js';
+import type { ConteoReemplazado, InventariosPeriodicosDeLaEmpresa } from '../../puertos/puertos-para-apagar.js';
 
 interface Dependencias {
   guardia: GuardiaDeFunciones;
@@ -136,14 +136,25 @@ export class CambiarFunciones extends CasoDeUsoConFuncion<
   private async registrarConteo({ operador, solicitud, autorizante }: ContextoDeConstancias): Promise<number> {
     if (!solicitud.conteo) throw new ExistenciasSinConteo();
     const valorCentavos = aCentavos(solicitud.conteo.valor);
-    await this.dependencias.inventarios.registrarCambioDeControl({
+    const reemplazado = await this.dependencias.inventarios.registrarCambioDeControl({
       fecha: await this.dependencias.reloj.hoy(operador),
       valorCentavos,
       contadoPor: operador.usuarioId,
       autorizadoPor: autorizante?.autorizadaPor ?? operador.usuarioId,
       motivo: solicitud.motivo,
     });
+    if (reemplazado) await this.auditarConteoReemplazado(reemplazado, solicitud.motivo);
     return valorCentavos;
+  }
+
+  private async auditarConteoReemplazado({ id, ...anterior }: ConteoReemplazado, motivo: string): Promise<void> {
+    await this.dependencias.auditoria.registrar({
+      recurso: 'cuentas-por-cobrar.inventarios-periodicos',
+      registroId: id,
+      accion: 'anular',
+      motivo,
+      anterior: { id, ...anterior },
+    });
   }
 
   private async auditar(datos: DatosDeAuditoria): Promise<void> {

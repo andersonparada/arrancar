@@ -4,6 +4,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import {
   cambio,
+  adoptarSuContrasena,
   envejecerElAcceso,
   leerFila,
   MODULOS_DE_VENTAS,
@@ -28,6 +29,7 @@ let cuenta: CuentaDePrueba;
 describe('segunda persona y control de existencias', () => {
   let segunda: ClienteApi;
   let usuarioDeLaSegunda: string;
+  let contrasenaDeLaSegunda: string;
   let sinVerCajas: ClienteApi;
 
   beforeAll(async () => {
@@ -39,9 +41,9 @@ describe('segunda persona y control de existencias', () => {
     segunda = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Segunda',
       apellidos: 'Persona',
-      permisos: [PERMISO_DE_FUNCIONES],
+      permisos: [PERMISO_DE_FUNCIONES, 'usuarios.editar'],
     });
-    usuarioDeLaSegunda = (await segunda.get('/api/sesion')).cuerpo.usuario.usuario;
+    ({ usuario: usuarioDeLaSegunda, contrasena: contrasenaDeLaSegunda } = await adoptarSuContrasena(segunda));
     sinVerCajas = segunda;
     await envejecerElAcceso(cuenta.cuentaId, cuenta.empresaId);
   });
@@ -79,7 +81,7 @@ describe('segunda persona y control de existencias', () => {
       RUTA_DE_FUNCIONES,
       cambio({
         controlDeExistencias: false,
-        segundaPersona: { usuario: usuarioDeLaSegunda, contrasena: CONTRASENA_DE_PRUEBA },
+        segundaPersona: { usuario: usuarioDeLaSegunda, contrasena: contrasenaDeLaSegunda },
       }),
     );
 

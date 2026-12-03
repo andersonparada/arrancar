@@ -81,7 +81,7 @@ function controladorDeUsuarios({ unidadDeTrabajo, auditoria }: DependenciasCompa
   return new UsuariosControlador({
     listar: new ListarUsuarios({ unidadDeTrabajo, consultas: new ConsultasUsuariosDrizzle() }),
     sugerirNombre: new SugerirNombreDeUsuario({ unidadDeTrabajo, asignador }),
-    crear: new CrearUsuario({ unidadDeTrabajo, repositorio, empresas, permisos, asignador, cifrador }),
+    crear: new CrearUsuario({ unidadDeTrabajo, repositorio, empresas, permisos, asignador, cifrador, auditoria }),
     actualizar: new ActualizarUsuario({ unidadDeTrabajo, repositorio, empresas, sesiones, auditoria }),
     cambiarContrasena: new CambiarContrasena({ unidadDeTrabajo, repositorio, cifrador, sesiones, auditoria }),
     obtenerPermisos: new ObtenerPermisosDeUsuario({

@@ -75,7 +75,9 @@ export class CajaConEfectivoSinRetirar extends ReglaDeNegocioInfringida {
   readonly codigo = 'caja_con_efectivo_sin_retirar';
 
   constructor(cajas: number) {
-    super(`${cajas} caja(s) cerraron con efectivo. Deposítelo o retírelo antes de apagar la caja.`, { cajas });
+    super(`${cajas} caja(s) cerraron con efectivo o cheques. Deposítelos o retírelos antes de apagar la caja.`, {
+      cajas,
+    });
   }
 }
 

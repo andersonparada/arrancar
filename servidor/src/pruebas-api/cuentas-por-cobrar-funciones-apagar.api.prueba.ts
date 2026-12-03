@@ -146,9 +146,22 @@ describe('apagar la caja', () => {
     expect(respuesta.cuerpo.error.codigo).toBe('caja_con_efectivo_sin_retirar');
   });
 
+  it('con el efectivo en cero pero cheques sin depositar, tampoco se apaga', async () => {
+    await comoPropietario(
+      `update cuentas_por_cobrar.arqueos set efectivo_contado = 0, efectivo_esperado = 0,
+         cheques_contados = 5000.00, cheques_esperados = 5000.00, diferencia_de_cheques = 0 where caja_id = $1`,
+      [cajaId],
+    );
+
+    const respuesta = await cuenta.propietario.put(RUTA_DE_FUNCIONES, cambio({ caja: false }));
+
+    expect(respuesta.cuerpo.error.codigo).toBe('caja_con_efectivo_sin_retirar');
+    expect(respuesta.cuerpo.error.mensaje).toContain('efectivo o cheques');
+  });
+
   it('con el efectivo retirado se apaga; en un negocio de una persona queda autoaprobada y auditada', async () => {
     await comoPropietario(
-      `update cuentas_por_cobrar.arqueos set efectivo_contado = 0, efectivo_esperado = 0 where caja_id = $1`,
+      `update cuentas_por_cobrar.arqueos set cheques_contados = 0, cheques_esperados = 0 where caja_id = $1`,
       [cajaId],
     );
 

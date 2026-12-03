@@ -1,4 +1,6 @@
+import type { ClienteApi } from './cliente-api.js';
 import { comoPropietario } from './consultas-de-propietario.js';
+import { CONTRASENA_DE_PRUEBA } from './escenarios.js';
 
 export const RUTA_DE_FUNCIONES = '/api/cuentas-por-cobrar/funciones';
 export const PERMISO_DE_FUNCIONES = 'cuentas-por-cobrar.funciones.configurar';
@@ -48,4 +50,25 @@ export async function envejecerElAcceso(cuentaId: string, empresaId: string): Pr
   await comoPropietario("update core.auditoria set creado_en = creado_en - interval '40 days' where cuenta_id = $1", [
     cuentaId,
   ]);
+}
+
+export const CONTRASENA_PROPIA = 'la-suya-propia-456';
+
+/**
+ * Quien fue creado por el administrador no autoriza con la contraseña que este le puso (§24.8-K): cambia la suya,
+ * vuelve a entrar y devuelve la contraseña nueva, con la que ya sirve de segunda persona.
+ */
+export async function adoptarSuContrasena(
+  usuario: ClienteApi,
+  actual: string = CONTRASENA_DE_PRUEBA,
+): Promise<{ usuario: string; contrasena: string }> {
+  const { id, usuario: nombre } = (await usuario.get('/api/sesion')).cuerpo.usuario;
+  const cambio = await usuario.put(`/api/usuarios/${id}/contrasena`, {
+    contrasena: CONTRASENA_PROPIA,
+    contrasenaActual: actual,
+  });
+  if (cambio.estado !== 204) throw new Error(`No se pudo cambiar la contraseña: ${JSON.stringify(cambio.cuerpo)}`);
+  await usuario.iniciarSesion(nombre, CONTRASENA_PROPIA);
+  await usuario.get('/api/sesion');
+  return { usuario: nombre, contrasena: CONTRASENA_PROPIA };
 }
