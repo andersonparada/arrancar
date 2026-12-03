@@ -1799,3 +1799,13 @@ tablas de la fase 1.
 | GP-18 | ¿Cómo se registra la **mortalidad diaria** de aves y lechones? | a) En el registro diario, sin soporte, solo con el reporte contra la curva esperada; b) cada muerte como una baja con causa y soporte, como un bovino; c) a, pero si la mortalidad del día pasa un umbral configurable exige una baja con causa y soporte | **c**: la mortalidad normal de una granja es diaria y en cientos (b no es práctico), y el umbral frena el fraude de esconder ventas como muertes (sujeto a V-E10) |
 | GP-19 | ¿Dónde viven los **galpones y corrales**? | a) Catálogo propio «Instalaciones» en Ganadería (código, tipo, capacidad, m²); b) como parcelas de Parcelas con un uso «instalación» | **a**: un galpón no es un terreno con usos y contratos; Parcelas queda para potreros y siembras, y la densidad (cabezas/m²) es un dato ganadero |
 | GP-20 | ¿Qué se hace con los **huevos** después de recogerlos? | a) Ganadería registra la producción diaria, los destinos y las entregas por comprador (como la leche), y la venta se factura en Ventas y cobros; b) a, más clasificación por tamaño y entrada a Inventarios como producto terminado (cartones) para vender desde la bodega | **a** en GAN-E4; **b** como paso posterior si un cliente vende por tamaño desde bodega (pide una adenda de Inventarios) |
+
+### 22.12 Respuestas del usuario (2026-12-02)
+
+- **GP-17 = a:** primero ovejas y cabras, y caballos, mulas y **burros** (se confirman los burros); después el núcleo de lotes con
+  cerdos y aves.
+- **GP-18 = c:** mortalidad diaria de aves y lechones en el registro diario; si pasa el umbral configurable del día, se exige una
+  baja con causa y soporte (sujeto a V-E10 del contador).
+- **GP-19 = a:** catálogo propio «Instalaciones» (galpones y corrales) en Ganadería, dentro de una finca de Parcelas.
+- **GP-20 = a:** huevos como la leche (producción diaria, destinos y entregas por comprador; factura en Ventas y cobros). La
+  clasificación por tamaño y la entrada a bodega, después, si un cliente la pide.
