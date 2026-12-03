@@ -1,0 +1,126 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Cobro, CobroNuevo } from '../../../dominio/cobros/cobro.js';
+import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
+import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
+import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js';
+import { datosDeCobroDto, type CobroConDetalleDto } from '../../dto/cobro.dto.js';
+import { armarElCobro } from './armar-el-cobro.js';
+import { ControlesDelDirecto } from './controles-del-directo.js';
+import type { DependenciasDeCobrar } from './dependencias-de-cobros.js';
+import { detalleDelCobro } from './detalle-del-cobro.js';
+import { lineasEnCentavos, type PeticionDeCobro } from './peticion-de-cobro.js';
+import { OrigenDelDinero } from './origen-del-dinero.js';
+import { RevisorDelCobro, type CobroRevisado } from './revisor-del-cobro.js';
+
+/**
+ * Registra un cobro (§8.3 de cartera, §24.8-E y §24.10-F): el dinero que entregó un cliente, aplicado a sus cargos y
+ * con las retenciones que descontó. Es todo o nada, en una sola transacción. Cuatro formas: un **depósito** (ordena
+ * a Bancos la nota de crédito «Cobros a clientes»), una **nota ligada** (usa una nota que Bancos ya tenía marcada),
+ * **solo retenciones** (baja el saldo sin dinero) y **directo** (sin caja ni banco: con sus controles). Lo que sobra
+ * de lo cobrado queda a favor del cliente; sin cargos es un anticipo, con su aviso. Numera el recibo lo más tarde
+ * posible, para que la espera del correlativo dure poco (§25.4).
+ */
+export class RegistrarCobro {
+  private readonly revisor: RevisorDelCobro;
+  private readonly origen: OrigenDelDinero;
+  private readonly directo: ControlesDelDirecto;
+
+  constructor(private readonly dependencias: DependenciasDeCobrar) {
+    this.revisor = new RevisorDelCobro(dependencias);
+    this.origen = new OrigenDelDinero(dependencias);
+    this.directo = new ControlesDelDirecto(dependencias);
+  }
+
+  /**
+   * @throws RecursoNoEncontrado si el cliente no existe; AccesoDenegado si cobra directo sin su permiso.
+   * @throws las reglas de cobros y anticipos (`dominio/cobros/errores-*`), las de aplicaciones y CobroDirectoSinSegundaPersona.
+   */
+  ejecutar(operador: Operador, pedido: PeticionDeCobro): Promise<CobroConDetalleDto> {
+    const lineas = lineasEnCentavos(pedido);
+    exigirLineasValidas(lineas);
+    const { unidadDeTrabajo, publicadorEventos, lecturas } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const revisado = await this.revisor.revisar(operador, pedido, lineas);
+      const { cobro, evento } = await this.guardar(operador, pedido, revisado);
+      await publicadorEventos.publicar([evento]);
+      return detalleDelCobro(lecturas, cobro.id, revisado.avisos);
+    });
+  }
+
+  private async guardar(operador: Operador, pedido: PeticionDeCobro, revisado: CobroRevisado) {
+    const { cobros } = this.dependencias;
+    const cobroId = crypto.randomUUID();
+    const movimientoId = await this.movimientoDelCobro(operador, { pedido, revisado, cobroId });
+    const numero = await this.dependencias.numerador.siguiente(operador, revisado.fecha);
+    const cobro: CobroNuevo = armarElCobro({ pedido, revisado, cobroId, movimientoId, numero });
+    if (pedido.forma === 'directo') await this.controlarElDirecto(operador, cobro, pedido);
+    await cobros.agregar(cobro);
+    await cobros.agregarAplicaciones(
+      cobro,
+      revisado.lineas.map((linea) => ({ ...linea, fecha: cobro.fecha })),
+    );
+    await cobros.agregarRetenciones(cobro, revisado.retenciones);
+    await this.avisarALibroDeVentas(operador, cobro, revisado);
+    return { cobro, evento: this.evento(operador, cobro, revisado) };
+  }
+
+  /** El movimiento de Bancos: el que se crea para un depósito, la nota que se liga o ninguno. */
+  private async movimientoDelCobro(
+    operador: Operador,
+    { pedido, revisado, cobroId }: { pedido: PeticionDeCobro; revisado: CobroRevisado; cobroId: string },
+  ): Promise<string | null> {
+    if (pedido.forma === 'nota_ligada') return revisado.dinero.nota!.movimientoId;
+    if (pedido.forma !== 'deposito') return null;
+    return this.origen.registrarElDeposito(
+      operador,
+      { cobroId, pedido, fecha: revisado.fecha },
+      { montoCentavos: revisado.dinero.montoCentavos, beneficiario: revisado.clienteNombre },
+    );
+  }
+
+  /** Segunda persona sobre el tope y rastro de la creación (§24.8-E, condiciones 2 y 4). */
+  private async controlarElDirecto(operador: Operador, cobro: CobroNuevo, pedido: PeticionDeCobro): Promise<void> {
+    const operacion = {
+      clienteId: cobro.clienteId,
+      montoCentavos: cobro.montoCentavos,
+      medio: cobro.medio!,
+      fecha: cobro.fecha,
+    };
+    await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
+    await this.directo.auditarLaCreacion(datosDeCobroDto({ ...cobro, estado: 'vigente' }));
+  }
+
+  /** Cada cargo cobrado ya tiene aplicaciones (no se puede eliminar en el libro) y cada retención queda descontada. */
+  private async avisarALibroDeVentas(operador: Operador, cobro: CobroNuevo, revisado: CobroRevisado): Promise<void> {
+    const { libro, retenciones } = this.dependencias;
+    for (const { documento } of revisado.cargos.values()) {
+      if (documento.documentoId) await libro.marcar(operador, documento.documentoId, true);
+    }
+    for (const { retencionId } of revisado.retenciones) {
+      await retenciones.marcarDescontada(operador, { retencionId, cobroId: cobro.id, fecha: cobro.fecha });
+    }
+  }
+
+  private evento(operador: Operador, cobro: Omit<Cobro, 'estado'>, revisado: CobroRevisado): CobroRegistrado {
+    const aFavor = saldoAFavorDelCobro(cobro.montoCentavos, revisado.lineas);
+    return new CobroRegistrado({
+      cobroId: cobro.id,
+      empresaId: operador.empresaId,
+      clienteId: cobro.clienteId,
+      forma: cobro.forma,
+      medio: cobro.medio,
+      fecha: cobro.fecha,
+      montoCentavos: cobro.montoCentavos,
+      movimientoId: cobro.movimientoId,
+      destinoDelDinero: destinoDelDinero(cobro),
+      aplicaciones: revisado.lineas.map(({ cargoId, montoCentavos }) => ({ cargoId, montoCentavos })),
+      retenciones: revisado.retenciones.map(({ retencionId, cargoId, montoCentavos }) => ({
+        retencionRecibidaId: retencionId,
+        cargoId,
+        montoCentavos,
+      })),
+      saldoAFavorCentavos: aFavor,
+      esAnticipo: revisado.anticipo !== null,
+    });
+  }
+}

@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { LineaDelCarrito, TotalesDelCarrito } from '../composables/edicion-de-venta';
+import type { ProductoDelMostrador } from '../servicios/mostrador.api';
+import CarritoDeVenta from './CarritoDeVenta.vue';
+import RejillaDeProductos from './RejillaDeProductos.vue';
+
+/**
+ * La venta a la vista: productos a la izquierda y venta a la derecha en pantallas anchas; en el celular, productos con
+ * una barra fija abajo (total y Cobrar) y la venta completa en una hoja que se abre con «Ver venta».
+ */
+defineProps<{
+  productos: ProductoDelMostrador[];
+  categorias: string[];
+  hayProductos: boolean;
+  pausado: boolean;
+  lineas: LineaDelCarrito[];
+  totales: TotalesDelCarrito;
+  problema: string | null;
+  puedeCobrar: boolean;
+}>();
+const texto = defineModel<string>('texto', { required: true });
+const categoria = defineModel<string | null>('categoria', { required: true });
+const emit = defineEmits<{
+  elegir: [producto: ProductoDelMostrador];
+  leido: [codigo: string];
+  sumar: [productoId: string, delta: number];
+  cantidad: [productoId: string, texto: string];
+  descuento: [productoId: string];
+  quitar: [productoId: string];
+  vaciar: [];
+  cobrar: [];
+}>();
+
+const hojaAbierta = ref(false);
+const cobrar = () => {
+  hojaAbierta.value = false;
+  emit('cobrar');
+};
+</script>
+
+<template>
+  <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6 print:hidden">
+    <RejillaDeProductos
+      v-model:texto="texto"
+      v-model:categoria="categoria"
+      :productos="productos"
+      :categorias="categorias"
+      :hay-productos="hayProductos"
+      :pausado="pausado"
+      @elegir="emit('elegir', $event)"
+      @leido="emit('leido', $event)"
+    />
+    <aside
+      class="hidden rounded-xl bg-white p-4 ring-1 ring-tierra-200 lg:sticky lg:top-4 lg:block dark:bg-tierra-900 dark:ring-tierra-700"
+    >
+      <CarritoDeVenta
+        :lineas="lineas"
+        :totales="totales"
+        :problema="problema"
+        :puede-cobrar="puedeCobrar"
+        @sumar="(id, delta) => emit('sumar', id, delta)"
+        @cantidad="(id, valor) => emit('cantidad', id, valor)"
+        @descuento="emit('descuento', $event)"
+        @quitar="emit('quitar', $event)"
+        @vaciar="emit('vaciar')"
+        @cobrar="cobrar"
+      />
+    </aside>
+
+    <div
+      v-if="lineas.length > 0"
+      class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-tierra-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden dark:border-tierra-700 dark:bg-tierra-900"
+    >
+      <button type="button" class="min-w-0 flex-1 text-left" @click="hojaAbierta = true">
+        <span class="block text-xs text-tierra-600 dark:text-tierra-300"
+          >{{ lineas.length }} en la venta · Ver venta</span
+        >
+        <span class="block text-xl font-bold tabular-nums">{{ formatearMonto(centavosATexto(totales.total)) }}</span>
+      </button>
+      <BotonBase class="px-6 py-3 text-base" :deshabilitado="!puedeCobrar || !!problema" @click="cobrar"
+        >Cobrar</BotonBase
+      >
+    </div>
+
+    <VentanaModal :abierta="hojaAbierta" titulo="Venta en curso" @cerrar="hojaAbierta = false">
+      <CarritoDeVenta
+        :lineas="lineas"
+        :totales="totales"
+        :problema="problema"
+        :puede-cobrar="puedeCobrar"
+        @sumar="(id, delta) => emit('sumar', id, delta)"
+        @cantidad="(id, valor) => emit('cantidad', id, valor)"
+        @descuento="emit('descuento', $event)"
+        @quitar="emit('quitar', $event)"
+        @vaciar="emit('vaciar')"
+        @cobrar="cobrar"
+      />
+    </VentanaModal>
+  </div>
+</template>

@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodType } from 'zod';
 import type { AlcanceDeRegistros } from '../base-datos/alcance.js';
+import type { ContextoEmpresa } from '../compartido/aplicacion/contexto-empresa.js';
 
 export interface DefinicionPermiso {
   /** Clave con forma `<modulo>.<recurso>.<accion>` o `<modulo>.<accion>`. */
@@ -77,6 +78,13 @@ export interface DefinicionModulo {
   recursosConAlcance?: readonly DefinicionRecursoConAlcance[];
   configuracion?: readonly DefinicionConfiguracion[];
   rutas?: FastifyPluginAsync;
+  /**
+   * Valores de solo lectura que el módulo suma a los públicos de configuración de la sesión (por ejemplo, las
+   * funciones que la empresa tiene encendidas). Corre **dentro de una unidad de trabajo** con la empresa activa ya
+   * validada, así que lee con la seguridad por filas de esa empresa y nunca ve la de otra. Solo se llama si el
+   * módulo está activo en la cuenta.
+   */
+  valoresDeSesion?(contexto: ContextoEmpresa): Promise<Record<string, unknown>>;
 }
 
 /** Ayuda a declarar una variable conservando el tipo de su valor. */

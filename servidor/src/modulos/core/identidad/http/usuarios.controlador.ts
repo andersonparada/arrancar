@@ -11,6 +11,7 @@ import type { SugerirNombreDeUsuario } from '../aplicacion/casos-uso/sugerir-nom
 import type {
   AsignacionesSolicitadas,
   CambioContrasena,
+  CambioDeMiContrasena,
   CambioUsuario,
   NuevoUsuarioSolicitado,
   ParamsUsuario,
@@ -60,6 +61,12 @@ export class UsuariosControlador {
       contrasena: solicitud.body.contrasena,
       contrasenaActual: solicitud.body.contrasenaActual,
     });
+    return respuesta.status(204).send();
+  };
+
+  cambiarMiContrasena = async (solicitud: FastifyRequest<{ Body: CambioDeMiContrasena }>, respuesta: FastifyReply) => {
+    const operador = operadorDe(solicitud);
+    await this.casosDeUso.cambiarContrasena.ejecutar(operador, { usuarioId: operador.usuarioId, ...solicitud.body });
     return respuesta.status(204).send();
   };
 

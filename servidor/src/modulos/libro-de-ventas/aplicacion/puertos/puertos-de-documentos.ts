@@ -44,6 +44,8 @@ export interface DatosDeAnulacionGuardada {
   motivo: string;
   causa: CausaDeAnulacion;
   fecha: string;
+  /** Con el destino desactivado: se anuló en la SAT y la cartera lo resuelve al reactivarse. */
+  pendienteEnElDestino?: boolean;
 }
 
 /** Guarda y recupera documentos con sus líneas; RLS limita todo a la empresa de la transacción. */

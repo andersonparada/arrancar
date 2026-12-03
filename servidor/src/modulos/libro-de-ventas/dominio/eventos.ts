@@ -2,6 +2,7 @@ import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type {
   DestinoDeDocumentoDeVenta,
   LineaDeVentaRegistrada,
+  LiquidacionEnEvento,
   TipoDeDocumentoDeVenta,
 } from '../../core/contratos/libro-de-ventas.contratos.js';
 
@@ -16,6 +17,8 @@ export interface DatosDelDocumentoRegistrado {
   moneda: string;
   destino: DestinoDeDocumentoDeVenta | null;
   lineas: LineaDeVentaRegistrada[];
+  /** Cómo se liquidó un documento sin destino; vacío si va a la cartera. */
+  liquidacion: LiquidacionEnEvento[];
 }
 
 /** Un documento quedó registrado en el libro de ventas (lo escucha Contabilidad, cuando exista). Se publica tras confirmar. */
@@ -36,6 +39,8 @@ export interface DatosDeAnulacion {
   /** El mes de la emisión (primer día): el débito anulado sale de ese mes, no del de la anulación. */
   periodo: string;
   fechaDeEmision: string;
+  /** La contrapartida de la liquidación (`momento = 'anulacion'`); vacía si no hay o si queda «por clasificar». */
+  liquidacion: LiquidacionEnEvento[];
 }
 
 /** Un documento quedó anulado (sigue en el libro como rastro, con montos en cero). Se publica tras confirmar. */
