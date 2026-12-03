@@ -6568,3 +6568,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+- **2026-12-02 — GAN-1a (Ganadería, core): políticas para tablas hijas y traslados.** `politicaPorPadreConAlcance` (la fila
+  solo se ve y se escribe si su padre es visible; `opcional` deja pasar el nulo; una política por columna) y
+  `politicasDeDosLocalidades` (`select` con origen o destino, escritura con las dos) en `core/base-datos/alcance.ts`, con
+  pruebas de aislamiento sobre tablas de prueba (lectura directa, `insert` con padre o localidad ajenos sin dejar filas,
+  actualizar y borrar). El padre se pasa con esquema. Sin migraciones. Sigue GAN-1.

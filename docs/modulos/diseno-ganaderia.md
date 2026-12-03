@@ -1238,7 +1238,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | Paso | Qué | Quién | Depende de | Espera |
 |---|---|---|---|---|
 | **GAN-0d** | Adendas en otros diseños: INV-GA en `diseno-inventarios.md` §3.7 y §9; orden `cuentas-por-cobrar.obtener_venta` en `diseno-ventas-y-caja.md` §13; nota de roles futuros en `diseno-contabilidad.md` §3.9 | arquitecto | — | GP-7 (solo la de Ventas) |
-| **GAN-1a** | Core: `politicaPorPadreConAlcance` y `politicasDeDosLocalidades` en `core/base-datos/alcance.ts` (con `validar()`), con sus pruebas de aislamiento sobre tablas de prueba | backend | — | — |
+| **GAN-1a** (HECHO 2026-12-02) | Core: `politicaPorPadreConAlcance` y `politicasDeDosLocalidades` en `core/base-datos/alcance.ts` (con `validar()`), con sus pruebas de aislamiento sobre tablas de prueba | backend | — | — |
 | **GAN-1** | Esqueleto de `ganaderia` (`dependeDe: ['parcelas']`, `usaTablasDe: ['libro-de-compras', 'inventarios']`), configuración (§11.4), `establecimientos` (con `tenencia` y titular), `fierros` (sin archivos), `razas` (semilla perezosa), `productos_sanitarios` (con `articulo_id`), migración `0000`, `RESTRICCIONES_DE_GANADERIA` (§5.20, crece en cada paso), permisos de catálogos, Excel de catálogos, contratos vacíos; pruebas de tablas, aislamiento por finca y llaves entre esquemas | backend | GAN-1a | GP-1, GP-3 |
 | GAN-1c | Catálogos (generador): Fierros, Razas, Productos sanitarios, Establecimientos | frontend | GAN-1 | — |
 | **GAN-2** | `animales`, `categorias_de_animales`, `ubicaciones` (sin traslados aún), `fierros_de_animales`, `cambios_de_identificacion` (y `propiedades_de_animales` si GP-13 = a) (`0001`, `0002 --custom`); políticas de padre en cada historial; alta, edición (auditoría `corregir` de los datos que fijan la categoría), cambio de identificación, reclasificación, eliminación; aviso de DIIO ya existido; `categoria-propuesta.ts`; Excel de inventario inicial (medido contra el `statement_timeout`); recurso permanente `ganaderia.animales`; prueba de los únicos parciales (sin datos del otro animal en el mensaje), de las copias y del aislamiento por tabla | backend | GAN-1 | GP-4, GP-5, GP-13 |
@@ -1269,6 +1269,16 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
+
+**GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance(tablaPadre, columna, opcional?)` y
+`politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en
+`alcance-por-padre.prueba.ts` (tablas `prueba.hijos` y `prueba.traslados`). Decisiones: (1) `tablaPadre` se pasa **con
+esquema** (`ganaderia.animales`); la política valida el nombre y una consulta sin esquema no depende del `search_path`.
+(2) La política compara el padre con la empresa de la transacción (`app.empresa_id`), no con `empresa_id` de la fila:
+dentro de la subconsulta esa columna sin calificar sería la del padre; con `politicaPorEmpresa()` en la hija es lo mismo.
+(3) Se llama `padre_<columna>`; así una tabla con varios dueños (`documentos_de_respaldo`) lleva una por columna, todas
+`opcional`, y quedan unidas como «o» porque cada una deja pasar el nulo. (4) `politicasDeDosLocalidades` devuelve cuatro
+políticas restrictivas (`dos_localidades_ver|crear|cambiar|eliminar`): `select` con origen **o** destino; las demás, con ambas.
 
 **Primer paso programable: GAN-1a** (core, no espera nada) y después **GAN-1** (espera GP-1 y GP-3). El contador dio por
 buenos GAN-1 a GAN-8; GAN-9 espera GAN-9a y GP-13 a GP-16. GAN-3 a GAN-8 van en serie en el servidor y cada pantalla

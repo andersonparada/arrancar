@@ -142,3 +142,45 @@ export const politicasDeTablaDeAccesos = (alcance: AlcanceDeRegistros) => {
  */
 export const politicaPorAlcanceOpcionalOEn = (alcance: AlcanceDeRegistros, columna: string, otraColumna: string) =>
   politicaSobreColumna(alcance, [columna, otraColumna], true);
+
+/**
+ * Política restrictiva de una tabla **hija** sin `localidad_id` propio: la fila solo se ve y se escribe si su padre
+ * (`tablaPadre`, con esquema: `ganaderia.animales`) es visible para el usuario, es decir, si pasa el alcance del padre
+ * y es de la empresa activa. Cubre las consultas que no pasan por el padre y los `insert` con un padre ajeno (las
+ * llaves foráneas se revisan sin RLS). Con `opcional`, una `columna` nula también pasa. Una tabla con varios dueños
+ * posibles lleva una política por columna, todas opcionales (cada una se llama distinto). No hay recursión: el padre
+ * consulta los accesos, nunca a la hija.
+ */
+export const politicaPorPadreConAlcance = (tablaPadre: string, columna: string, opcional = false) => {
+  if (!/^[a-z_]+(\.[a-z_]+)?$/.test(tablaPadre) || !/^[a-z_]+$/.test(columna)) {
+    throw new Error(`Padre inválido para la política: ${tablaPadre}.${columna}`);
+  }
+  const empresa = `p.empresa_id = (select ${empresaDeLaTransaccion})`;
+  const existe = `exists (select 1 from ${tablaPadre} p where p.id = ${columna} and ${empresa})`;
+  const texto = sql.raw(opcional ? `${columna} is null or ${existe}` : existe);
+  return pgPolicy(`padre_${columna}`, {
+    as: 'restrictive',
+    for: 'all',
+    to: rolAplicacion,
+    using: texto,
+    withCheck: texto,
+  });
+};
+
+/**
+ * Políticas de una tabla con **dos** localidades (origen y destino de un traslado): `select` si el usuario alcanza el
+ * origen **o** el destino; `insert`, `update` y `delete` exigen **las dos**. Así quien solo tiene el origen no puede
+ * crear ni anular un traslado hacia una finca ajena.
+ */
+export const politicasDeDosLocalidades = (alcance: AlcanceDeRegistros, origen: string, destino: string) => {
+  [origen, destino].forEach((columna) => validar(alcance, columna));
+  const ambas = sql.raw(`(${condicionDeAlcance(alcance, origen)}) and (${condicionDeAlcance(alcance, destino)})`);
+  const alguna = sql.raw(`(${condicionDeAlcance(alcance, origen)}) or (${condicionDeAlcance(alcance, destino)})`);
+  const base = { as: 'restrictive', to: rolAplicacion } as const;
+  return [
+    pgPolicy('dos_localidades_ver', { ...base, for: 'select', using: alguna }),
+    pgPolicy('dos_localidades_crear', { ...base, for: 'insert', withCheck: ambas }),
+    pgPolicy('dos_localidades_cambiar', { ...base, for: 'update', using: ambas, withCheck: ambas }),
+    pgPolicy('dos_localidades_eliminar', { ...base, for: 'delete', using: ambas }),
+  ];
+};
