@@ -51,7 +51,8 @@ de archivos (`almacenamiento-pruebas/<base>`) y su `TMPDIR`
 (`servidor/src/pruebas-api/paralelo/`). Cada agente usa su prefijo con `BD_PRUEBAS=<prefijo>` (se valida: minúsculas, dígitos y `_`, hasta 41
 caracteres, nunca `arrancar`; basta elegirlo, las bases se crean solas) y no corre dos suites a la vez con el mismo.
 Si el historial de migraciones de las bases no concuerda con el código, `globalSetup` las vuelve a crear. Workers: `--maxWorkers` o `VITEST_MAX_WORKERS` (esta solo acepta un número entero; para un porcentaje: `npm run probar -w servidor -- --maxWorkers=50%`; por omisión la mitad de los
-núcleos, máximo 8); se crean tantas bases como workers. Para borrar las bases sobrantes de un prefijo:
+núcleos, máximo 8); se crean tantas bases como workers. **Al terminar sus pruebas, cada agente borra las bases
+de su prefijo** (pedido del usuario: no llenar el disco ni alargar la recuperación de PostgreSQL):
 `BD_PRUEBAS=<prefijo> npm run bd:limpiar-pruebas -w servidor` (con la máquina cargada puede tardar
 mucho: córralo en segundo plano). Una prueba nueva no debe depender de
 datos de otro archivo ni de recursos globales (puertos, carpetas fijas).
