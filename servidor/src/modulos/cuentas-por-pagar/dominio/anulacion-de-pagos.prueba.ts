@@ -39,6 +39,7 @@ describe('el efecto del pago para Contabilidad', () => {
     expect(efectoDelPago({ forma: 'nota_ligada', conCargaCerrada: null })).toBe('transitoria_por_aplicar');
     expect(efectoDelPago({ forma: 'efectivo', conCargaCerrada: null })).toBe('efectivo');
     expect(efectoDelPago({ forma: 'cheque_de_apertura', conCargaCerrada: null })).toBe('banco');
+    expect(efectoDelPago({ forma: 'tarjeta', conCargaCerrada: null })).toBe('tarjeta');
     expect(efectoDelPago({ forma: 'cuenta_de_apertura', conCargaCerrada: false })).toBe('apertura');
     expect(efectoDelPago({ forma: 'cuenta_de_apertura', conCargaCerrada: true })).toBe('correccion_de_error');
   });

@@ -113,6 +113,13 @@
       "when": 1795974095988,
       "tag": "0015_cp_ap_bandeja_de_anulados",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796262329367,
+      "tag": "0016_pago_con_tarjeta",
+      "breakpoints": true
     }
   ]
 }
