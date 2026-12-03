@@ -6590,3 +6590,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Corrección de la revisión: `segundaLinea` del monto en letras también se revisa contra el papel; pruebas de caso de uso y de API
   de «solo al guardar» y de «el formato viejo se sigue leyendo».
   Segunda corrección: el decimal de las medidas se exige solo al guardar (`exigirUnDecimal`); un formato guardado con 30.25 se lee sin quedar dañado.
+
+- **2026-12-02 — IC-14 (Bancos, servidor, soporte): las bases de cheque de la instalación.** Casos de uso y rutas de soporte bajo
+  `/bancos/plantillas-de-cheque` (listar con uso, crear o copiar, historia y versión, publicar con `basadaEn`, inactivar, reactivar,
+  «de fábrica» y hoja de prueba de una versión) con `proteger({ soloSuperacceso: true })` sin empresa, `bodyLimit` de 32 KB y una
+  transacción que solo fija `app.usuario_id` (`operadorDeSoporteDe`). `GET …/formatos-de-cheque/plantillas` ya sale de la base: la última
+  versión activa de cada clave, sin autor ni uso. Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.16.

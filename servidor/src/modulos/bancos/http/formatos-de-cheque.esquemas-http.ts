@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FORMA_DE_CLAVE_DE_PLANTILLA } from '../dominio/formatos-de-cheque/clave-de-plantilla.js';
 import { CLAVES_DE_PLANTILLA } from '../dominio/formatos-de-cheque/semilla-de-plantillas.js';
 
 /**
@@ -15,7 +16,7 @@ export const esquemaFormatoDeCheque = z.object({
 export const esquemaEliminacionDeFormatoDeCheque = z.object({ motivo: z.string().trim().min(1).max(500) });
 
 export const esquemaParamsFormatoDeCheque = z.object({ formatoId: z.uuid() });
-export const esquemaParamsPlantillaDeCheque = z.object({ clave: z.enum(CLAVES_DE_PLANTILLA) });
+export const esquemaParamsPlantillaDeCheque = z.object({ clave: z.string().regex(FORMA_DE_CLAVE_DE_PLANTILLA) });
 
 export type FormatoDeChequeSolicitado = z.infer<typeof esquemaFormatoDeCheque>;
 export type EliminacionDeFormatoDeCheque = z.infer<typeof esquemaEliminacionDeFormatoDeCheque>;

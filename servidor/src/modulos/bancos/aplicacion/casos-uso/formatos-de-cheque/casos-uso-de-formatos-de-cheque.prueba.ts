@@ -9,6 +9,7 @@ import {
 import { CampoFueraDelPapel } from '../../../dominio/errores-de-formatos-de-cheque.js';
 import { FormatoDeChequeEnUso, FormatoDeChequeInvalido } from '../../../dominio/errores-de-impresion.js';
 import { FormatosDeChequeEnMemoria, LugarDeEmisionFijo } from '../../../pruebas/dobles-de-formatos-de-cheque.js';
+import { PlantillasDeChequeEnMemoria } from '../../../pruebas/dobles-de-plantillas-de-cheque.js';
 import { ActualizarFormatoDeCheque } from './actualizar-formato-de-cheque.js';
 import { ArmarPruebaDeAlineacion } from './armar-prueba-de-alineacion.js';
 import { CambiarEstadoDeFormatoDeCheque } from './cambiar-estado-de-formato-de-cheque.js';
@@ -27,6 +28,7 @@ function armar() {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: formatos,
     consultas: formatos,
+    plantillas: new PlantillasDeChequeEnMemoria(),
     auditoria,
     reloj: new RelojFijo('2026-11-18'),
     lugarDeEmision: new LugarDeEmisionFijo(),

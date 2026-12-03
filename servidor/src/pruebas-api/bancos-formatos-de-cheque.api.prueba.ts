@@ -224,13 +224,18 @@ describe('la prueba de alineación y las plantillas', () => {
   it('lista las cuatro plantillas de fábrica con sus medidas aproximadas', async () => {
     const plantillas = await e.propietario.get(`${RUTA}/plantillas`);
 
-    expect(plantillas.cuerpo.map((p: { clave: string }) => p.clave)).toEqual([
-      'voucher_carta_arriba',
-      'voucher_carta_en_medio',
-      'cheque_suelto',
-      'cheque_suelto_casillas',
-    ]);
-    expect(plantillas.cuerpo[2].descripcion).toContain('Medidas aproximadas');
+    const claves = plantillas.cuerpo.map((p: { clave: string }) => p.clave);
+    expect(claves).toEqual(
+      expect.arrayContaining([
+        'cheque_suelto',
+        'cheque_suelto_casillas',
+        'voucher_carta_arriba',
+        'voucher_carta_en_medio',
+      ]),
+    );
+    const suelto = plantillas.cuerpo.find((p: { clave: string }) => p.clave === 'cheque_suelto');
+    expect(suelto).toMatchObject({ version: 1, motivo: null });
+    expect(suelto.descripcion).toContain('Medidas aproximadas');
   });
 
   it('arma la hoja de prueba de un formato y de una plantilla sin marcar nada', async () => {
@@ -247,7 +252,8 @@ describe('la prueba de alineación y las plantillas', () => {
     );
     expect(dePlantilla.cuerpo.cheque.campos.map((c: { clave: string }) => c.clave)).toContain('dia');
     expect((await e.propietario.get(`${RUTA}/${formato.id}`)).cuerpo.probadoEn).toBeNull();
-    expect((await e.propietario.get(`${RUTA}/plantillas/inventada/prueba`)).estado).toBe(400);
+    expect((await e.propietario.get(`${RUTA}/plantillas/inventada/prueba`)).estado).toBe(404);
+    expect((await e.propietario.get(`${RUTA}/plantillas/Mal-Escrita/prueba`)).estado).toBe(400);
   });
 });
 

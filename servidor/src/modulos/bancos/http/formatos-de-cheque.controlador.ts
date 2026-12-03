@@ -77,7 +77,7 @@ export class FormatosDeChequeControlador {
     return respuesta.status(204).send();
   };
 
-  plantillas = () => this.casosDeUso.plantillas.ejecutar();
+  plantillas = (solicitud: FastifyRequest) => this.casosDeUso.plantillas.ejecutar(operadorDe(solicitud));
 
   prueba = (solicitud: ConId) => this.casosDeUso.prueba.deUnFormato(operadorDe(solicitud), solicitud.params.formatoId);
 
