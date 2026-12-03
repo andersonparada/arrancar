@@ -1450,8 +1450,8 @@ Contabilidad escucha los eventos de §13.3 con el mecanismo CT-0 (registro de ev
 | A-11 | Core, privilegios | Clasificar las tablas de `ventas_y_caja` en `RESTRICCIONES_DE_PRIVILEGIOS` y extender su prueba y su TSDoc (§9.0). El migrador no cambia | No | VCJ-2 |
 | A-12 | Core, auditoría | Índice `(empresa_id, recurso, creado_en)` en `core.auditoria` (§14.2) | No | VCJ-7 |
 | A-13 | Core, identidad | Puerto para verificar la contraseña de otro usuario **sin abrir sesión**, con límite de intentos (§4.8) | No | VCJ-4 |
-| A-14 | Inventarios, Libro, Cartera | Un documento con origen en otro módulo solo se anula por la orden de ese origen, aunque el módulo esté apagado (§12, S-21) | No | VCJ-3 y VCJ-8 |
-| A-15 | `diseno-inventarios.md`, motor de costeo | `devolucion_de_venta` sigue el costo recalculado de su salida (§7.1, CV-7) | No: clase nueva | VCJ-3 |
+| A-14 | Inventarios, Libro, Cartera | Un documento con origen en otro módulo solo se anula por la orden de ese origen, aunque el módulo esté apagado (§12, S-21) | No | VCJ-3 (**hecho**, Inventarios) y VCJ-8 |
+| A-15 | `diseno-inventarios.md`, motor de costeo | `devolucion_de_venta` sigue el costo recalculado de su salida (§7.1, CV-7) | No: clase nueva | VCJ-3 (**hecho**) |
 
 ## 19. Convivencia y riesgos
 
@@ -1498,7 +1498,7 @@ _**La tabla vigente de VCJ-\* y CXC-\* está en §24.5.** Esta se conserva por t
 | VCJ-1c | Formas, Productos, Medios, Conceptos | frontend | VCJ-1 | — |
 | **VCJ-2** | Cajas con alcance, accesos, turnos, abrir y cerrar, responsable con aceptación; privilegios (A-11); llaves `(turno, caja, empresa)`; pruebas de RLS con dos cajeros y de un solo turno abierto | backend | VCJ-1 | VJ-P8 |
 | VCJ-2c | Cajas, abrir turno | frontend | VCJ-2 | — |
-| **VCJ-3** | Inventarios: clases de venta, columnas de origen, órdenes de salida, devolución y anulación, idempotencia, **costo de la devolución (A-15)** y **anular solo desde el origen (A-14)**; prueba de que el motor no las toma como devolución a proveedor y prueba venta → compra anterior → devolución | backend | VCJ-0b | — |
+| **VCJ-3** | Inventarios: clases de venta, columnas de origen, órdenes de salida, devolución y anulación, idempotencia, **costo de la devolución (A-15)** y **anular solo desde el origen (A-14)**; prueba de que el motor no las toma como devolución a proveedor y prueba venta → compra anterior → devolución | backend — **hecho** (2026-12-02, migración `0023_vcj3_origen_de_ventas` de Inventarios; decisiones y pendientes en la bitácora de `PLAN.md`) | VCJ-0b | — |
 | **VCJ-3b** | Core: verificar credencial sin abrir sesión (A-13); `autorizaciones_de_caja` y su caso de uso (§4.8) | backend | VCJ-2 | VJ-P12 |
 | **VCJ-4** | `RegistrarVenta` de contado de control: idempotencia con hash, correlativo, precios del servidor, checks por línea, combo, motivo, foto, fechas del servidor; `AnularVenta` con segunda persona y «¿volvió?»; pruebas de concurrencia | backend | VCJ-2, VCJ-3, VCJ-3b | VJ-P1, VJ-P3, VJ-P4, VJ-P12 |
 | VCJ-4c | **Mostrador** en celular, comprobante, compartir, autorización de encargado, bloqueo y cambio de usuario | frontend | VCJ-4 | — |
@@ -1907,7 +1907,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-1c | Formas, Productos, Medios, Conceptos | frontend | VCJ-1 | VCJ-2 | — |
 | **VCJ-2** | Cajas con alcance, **caja directa**, turnos, responsable; pruebas de RLS con dos cajeros | backend | VYC-E1 | VCJ-1, CXC-1 | — |
 | VCJ-2c | Cajas, abrir turno | frontend | VCJ-2 | CXC-1c | — |
-| **VCJ-3** | Inventarios: clases de venta, órdenes, idempotencia, A-14, A-15, **origen por línea** (§24.2) | backend | VCJ-0b | VCJ-3b, VCJ-4 | — |
+| **VCJ-3** | Inventarios: clases de venta, órdenes, idempotencia, A-14, A-15, **origen por línea** (§24.2) | backend — **hecho** (2026-12-02; el origen por línea es un `documentoDeOrigenId` distinto con la misma clase y módulo, que VCJ-4i usa en la descarga posterior) | VCJ-0b | VCJ-3b, VCJ-4 | — |
 | **VCJ-3b** | Verificar credencial sin abrir sesión (A-13); autorizaciones | backend | VCJ-2 | VCJ-3 | — |
 | **VCJ-4** | `RegistrarVenta` de contado de control **sin descarga** (`servicio`, `bien_sin_existencia`), con turno o en caja directa; `AnularVenta` con §24.8-M; concurrencia. La regla de retenciones (§24.8-C) entra con la primera venta formal (VCJ-9) | backend | VCJ-1, VCJ-2, VCJ-3b | VCJ-3, CXC-2 | VU-P2, VU-P8 |
 | **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |

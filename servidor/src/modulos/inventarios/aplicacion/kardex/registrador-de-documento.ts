@@ -38,6 +38,19 @@ export interface ResultadoDeRegistro {
   eventosDeRecalculo: EventoDominio[];
 }
 
+/** A qué otros documentos se liga el nuevo; lo que el plan no dice queda en nulo. */
+function vinculosDelPlan(plan: Omit<PlanDeDocumento, 'renglones' | 'avisos'>) {
+  return {
+    documentoDeCompraId: plan.documentoDeCompraId ?? null,
+    documentoRelacionadoId: plan.documentoRelacionadoId ?? null,
+    bodegaDeDestinoId: plan.bodegaDeDestinoId ?? null,
+    estadoDeTraslado: plan.estadoDeTraslado ?? null,
+    ajusteId: plan.ajusteId ?? null,
+    moduloDeOrigen: plan.moduloDeOrigen ?? null,
+    documentoDeOrigenId: plan.documentoDeOrigenId ?? null,
+  };
+}
+
 export const periodoDe = (fecha: string): string => `${fecha.slice(0, 7)}-01`;
 
 /**
@@ -101,17 +114,13 @@ export class RegistradorDeDocumento {
     const { renglones, avisos, ...datos } = plan;
     const documento: DocumentoGuardado = {
       ...datos,
-      documentoDeCompraId: datos.documentoDeCompraId ?? null,
-      documentoRelacionadoId: datos.documentoRelacionadoId ?? null,
-      bodegaDeDestinoId: datos.bodegaDeDestinoId ?? null,
-      estadoDeTraslado: datos.estadoDeTraslado ?? null,
+      ...vinculosDelPlan(datos),
       id: randomUUID(),
       numero,
       requiereFactura: datos.requiereFactura ?? false,
       serieFel: null,
       numeroFel: null,
       autorizacionFel: null,
-      ajusteId: datos.ajusteId ?? null,
       estado: 'vigente',
     };
     await documentos.agregar(documento);

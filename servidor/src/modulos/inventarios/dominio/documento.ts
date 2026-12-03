@@ -14,6 +14,8 @@ export const CLASES_DE_DOCUMENTO = [
   'entrada_de_traslado',
   'salida_especial',
   'ajuste',
+  'salida_por_venta',
+  'devolucion_de_venta',
 ] as const;
 
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
@@ -67,6 +69,8 @@ export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   entrada_de_traslado: 'traslado',
   salida_especial: 'salida',
   ajuste: 'mixto',
+  salida_por_venta: 'salida',
+  devolucion_de_venta: 'entrada',
 } as const satisfies Record<ClaseDeDocumento, 'entrada' | 'salida' | 'valor' | 'traslado' | 'mixto'>;
 
 /** Cómo se llama cada clase en los mensajes («Recepción 3»). */
@@ -82,7 +86,21 @@ export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
   entrada_de_traslado: 'Recepción de traslado',
   salida_especial: 'Salida especial',
   ajuste: 'Ajuste',
+  salida_por_venta: 'Salida por venta',
+  devolucion_de_venta: 'Devolución de venta',
 };
+
+/**
+ * Las clases que nacen de otro módulo (Ventas y cobros, hoy): llevan `modulo_de_origen` y `documento_de_origen_id`, y
+ * solo se anulan por la orden de ese origen (A-14). Producción sumará las suyas (REC-2).
+ */
+export const CLASES_CON_ORIGEN = [
+  'salida_por_venta',
+  'devolucion_de_venta',
+] as const satisfies readonly ClaseDeDocumento[];
+
+export const tieneOrigen = (clase: ClaseDeDocumento): boolean =>
+  (CLASES_CON_ORIGEN as readonly string[]).includes(clase);
 
 /** Las clases que nacen de una factura o nota del Libro de compras (llevan `documento_de_compra_id`). */
 export const CLASES_DEL_LIBRO = ['recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo'] as const;

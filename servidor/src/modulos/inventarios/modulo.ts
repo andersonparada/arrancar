@@ -24,6 +24,7 @@ import { permisosDeReportes } from './permisos-de-reportes.js';
 import { rutasDeReportesDeInventarios } from './composicion/reportes.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 import { rutasDeAutorizacionesDelLibro } from './composicion/autorizaciones-del-libro.js';
+import { atenderOrdenesDeVenta } from './composicion/ventas.js';
 // generador: importaciones
 
 /** Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa Ver `docs/modulos/inventarios.md`. */
@@ -193,6 +194,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeDeterioros(),
     rutasDeReportesDeInventarios(),
     rutasDeAutorizacionesDelLibro(),
+    atenderOrdenesDeVenta(),
     // generador: rutas
   ]),
 };

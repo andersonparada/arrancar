@@ -4,6 +4,7 @@ import {
   CAUSAS_DE_DOCUMENTO,
   CAUSAS_DE_ENTRADA,
   CAUSAS_DE_SALIDA_ESPECIAL,
+  CLASES_CON_ORIGEN,
   CLASES_DE_DOCUMENTO,
   CLASES_DEL_LIBRO,
   DESTINOS_DE_SALIDA,
@@ -22,6 +23,8 @@ type Columnas = Record<
   | 'numeroFel'
   | 'autorizacionFel'
   | 'ajusteId'
+  | 'moduloDeOrigen'
+  | 'documentoDeOrigenId'
   | 'destino'
   | 'conceptoDeGastoId'
   | 'activoFijoId'
@@ -108,6 +111,18 @@ export function reglasDeTextoYAnulacion(t: Columnas) {
       sql`(${t.estado} = 'anulado') = (${t.anuladoEn} is not null and ${t.anuladoPor} is not null and ${t.motivoDeAnulacion} is not null)`,
     ),
     check('documentos_motivo_largo', sql`${largo(t.motivoDeAnulacion, 300)}`),
+  ];
+}
+
+/** Las clases que ordena otro módulo llevan quién y con qué documento; las demás, ninguno (A-14, §7.1). */
+export function reglasDeOrigen(t: Columnas) {
+  return [
+    check(
+      'documentos_origen_segun_clase',
+      sql`(${t.clase} in (${enSql(CLASES_CON_ORIGEN)})) = (${t.moduloDeOrigen} is not null)`,
+    ),
+    check('documentos_origen_completo', sql`(${t.moduloDeOrigen} is null) = (${t.documentoDeOrigenId} is null)`),
+    check('documentos_modulo_de_origen_largo', sql`${largo(t.moduloDeOrigen, 60)}`),
   ];
 }
 
