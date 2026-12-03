@@ -1,7 +1,12 @@
 import { montoEnLetras } from '../../../../core/compartido/dominio/monto-en-letras.js';
 import { deCentavos } from '../../../dominio/centavos.js';
 import { MODULO_CUENTAS_POR_PAGAR } from '../../../dominio/origen-de-movimiento.js';
-import type { ComprobanteDeEgresoDto, DetalleDelOrigenDto } from '../../dto/impresion-de-cheque.dto.js';
+import { AYUDA_DE_LAS_FIRMAS } from '../../../textos-de-aprobaciones.js';
+import type {
+  ComprobanteDeEgresoDto,
+  DetalleDelOrigenDto,
+  FirmaDelComprobanteDto,
+} from '../../dto/impresion-de-cheque.dto.js';
 import type { ChequeParaImprimir } from '../../puertos/impresion-de-cheques.js';
 
 export const LEYENDA_DEL_COMPROBANTE = 'Documento interno de control; no es un documento tributario.';
@@ -36,12 +41,20 @@ const datosDelCheque = (cheque: ChequeParaImprimir): ComprobanteDeEgresoDto['che
   };
 };
 
-const firmasDelComprobante = (elaboro: string | null): ComprobanteDeEgresoDto['firmas'] => [
-  { rotulo: 'Elaboró', nombre: elaboro, conDpiYFecha: false },
-  { rotulo: 'Revisó', nombre: null, conDpiYFecha: false },
-  { rotulo: 'Autorizó', nombre: null, conDpiYFecha: false },
-  { rotulo: 'Recibí conforme', nombre: null, conDpiYFecha: true },
-];
+/**
+ * Con solicitud (A-6): «Elaboró» es quien la pidió y hay un «Autorizó» por cada aprobador. Sin solicitud, «Elaboró» es
+ * quien emitió el cheque y «Autorizó» queda en blanco para firmar a mano.
+ */
+function firmasDelComprobante(movimiento: NonNullable<ChequeParaImprimir['movimiento']>): FirmaDelComprobanteDto[] {
+  const { solicitud } = movimiento;
+  const aprobadores = solicitud?.aprobadores.length ? solicitud.aprobadores : [null];
+  return [
+    { rotulo: 'Elaboró', nombre: solicitud ? solicitud.solicitante : movimiento.elaboro, conDpiYFecha: false },
+    { rotulo: 'Revisó', nombre: null, conDpiYFecha: false },
+    ...aprobadores.map((nombre) => ({ rotulo: 'Autorizó', nombre, conDpiYFecha: false })),
+    { rotulo: 'Recibí conforme', nombre: null, conDpiYFecha: true },
+  ];
+}
 
 interface DatosDelComprobante {
   cheque: ChequeParaImprimir;
@@ -71,7 +84,7 @@ export function armarComprobanteDeEgreso({
     cheque: datosDelCheque(cheque),
     origen: origenDelComprobante(movimiento.moduloDeOrigen, detalle),
     aplicacionContable: { renglonesEnBlanco: RENGLONES_DE_APLICACION_CONTABLE },
-    firmas: firmasDelComprobante(movimiento.elaboro),
-    leyenda: LEYENDA_DEL_COMPROBANTE,
+    firmas: firmasDelComprobante(movimiento),
+    leyenda: movimiento.solicitud ? `${LEYENDA_DEL_COMPROBANTE} ${AYUDA_DE_LAS_FIRMAS}` : LEYENDA_DEL_COMPROBANTE,
   };
 }

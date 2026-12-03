@@ -6568,3 +6568,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+- **2026-12-02 — AB-6 (Bancos, servidor y cliente): firmas del comprobante de egreso (A-6).** Sin migración. La consulta de
+  impresión (`ConsultasDeImpresionDeChequesDrizzle`) lee la solicitud por `movimiento_id` y sus aprobaciones (lectura interna de
+  Bancos) y `ChequeParaImprimir.movimiento.solicitud` trae `{ solicitante, aprobadores }`. Con solicitud: «Elaboró» es quien la pidió,
+  hay una firma «Autorizó» por cada aprobador (en el orden en que aprobaron) y la leyenda del comprobante agrega «La aprobación en
+  Arrancar no sustituye las firmas registradas en el banco». Sin solicitud: «Elaboró» sigue siendo quien emitió el cheque (IC-5) y
+  «Autorizó» queda en blanco para firmar a mano. Cliente: `ComprobanteDeEgreso.vue` usa llave por posición (dos «Autorizó»).
+  Pruebas: `comprobante-de-egreso.prueba.ts` y `bancos-aprobaciones-firmas-del-comprobante.api.prueba.ts`.

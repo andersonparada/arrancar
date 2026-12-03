@@ -491,6 +491,10 @@ Con el cheque nacido de una solicitud: «Elaboró» = nombre del solicitante, «
 dos). Sin solicitud: en blanco para firmar a mano. Lectura interna de Bancos (`solicitudes` por `movimiento_id`). La ayuda
 dice: «La aprobación en Arrancar no sustituye las firmas registradas en el banco» (dictamen §1.3).
 
+**[AB-6, HECHO 2026-12-02]** Decisiones: con dos aprobadores hay dos firmas «Autorizó» (una por persona, en el orden en que
+aprobaron); la frase del banco se agrega a la leyenda del comprobante solo cuando el cheque nació de una solicitud; sin
+solicitud «Elaboró» conserva a quien emitió el cheque (IC-5) y solo «Autorizó» queda en blanco.
+
 ### 3.8 Órdenes de los módulos: quien autorizó no paga (A-1, Q-A3) y lo que queda fuera (Q-A6)
 
 Orden nueva de Bancos (sin migración):
@@ -948,7 +952,7 @@ La columna «Espera» dice qué respuesta del usuario (§19) necesita el paso; �
 | **AB-3** (servidor) | Aprobar (con ejecución), rechazar, cancelar, referencia, superacceso, A-9, reporte y Excel, auditoría | Autoaprobación (rechazo aun con todos los permisos), superacceso, dos aprobadores (el mismo dos veces falla), ejecución que falla por sobregiro (se deshace todo), fecha de hoy y posfechado conservado, mes conciliado al aprobar, número de cheque sin huecos, concurrencia, referencia sin y con auditoría, 403 | AB-2 | — |
 | **AB-4** (servidor, CP y Caja chica) | Orden `evaluar_aprobacion` y la regla de §3.8 | CP: autorizó y paga (rechazo con la variable; pasa sin ella o bajo el umbral); nota ligada; Caja chica: custodio repone con `avisar` (rechazo si aplica) | AB-2 | — |
 | **AB-5** (cliente, Bancos) | Bandeja de solicitudes, flujo del 409 en las tres ventanas, referencia, avisos y ayuda de §3.9 | Lógica pura | AB-3 | — |
-| **AB-6** (servidor y cliente) | Firmas del comprobante (A-6): ajusta el comprobante de IC-5, que ya está en `main` | Con uno y dos aprobadores, sin solicitud | AB-3 | — |
+| **AB-6** (servidor y cliente) **[HECHO 2026-12-02]** | Firmas del comprobante (A-6): ajusta el comprobante de IC-5, que ya está en `main` | Con uno y dos aprobadores, sin solicitud | AB-3 | — |
 | **AB-7** (QA) | Dos niveles, fraccionamiento, rechazo, referencia vencida, CP con autorizador, Caja chica, celular; textos cotejados | — | AB-4, AB-5, AB-6 | — |
 | **TC-1** (servidor, datos Bancos) | Migración de §4.2 | Checks, relleno de `hasta` (conciliaciones iguales), cuotas en cascada, Luhn no va en la base (dominio), RLS | MM-B1 y MM-B2 (Multimoneda en Bancos; **no** están en `main`); no a la vez que AB-1 | — |
 | **TC-2** (servidor) | Cuenta tarjeta (Luhn, tipo con movimientos, principal), reglas de movimientos (§4.3), transferencias con concepto y su ayuda (§4.5), flujo sin tarjetas, Saldos por cuenta y estado de cuenta, medios de pago | Cheque en tarjeta (rechazo), límite (aviso), sin sobregiro, pago de tarjeta en el flujo como Operación y adelanto como Financiamiento, compra con tarjeta fuera del flujo, grupos de saldos sin compensar, Excel de cuentas | TC-1 | P-1 (solo el texto) |
