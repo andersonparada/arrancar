@@ -1,0 +1,39 @@
+import type {
+  ClaseFiscalDeProducto,
+  ComponenteDeCombo,
+  DescargaDeProducto,
+  TipoDeProducto,
+} from '../../dominio/producto.js';
+
+/** Un componente de un combo, con el nombre del producto para mostrarlo. */
+export interface ComponenteDeComboDto extends ComponenteDeCombo {
+  productoNombre: string;
+}
+
+/** Producto tal como lo ve el usuario en pantalla. */
+export interface ProductoDto {
+  id: string;
+  nombre: string;
+  codigo: string | null;
+  tipo: TipoDeProducto;
+  articuloId: string | null;
+  articuloNombre: string | null;
+  descarga: DescargaDeProducto;
+  precio: string;
+  categoriaDeVenta: string | null;
+  conceptoDeIngresoId: string | null;
+  conceptoDeIngresoNombre: string | null;
+  claseFiscal: ClaseFiscalDeProducto;
+  activo: boolean;
+  componentes: ComponenteDeComboDto[];
+}
+
+/** Lo que se recibe para registrar o cambiar un producto, ya validado en su forma. */
+export interface SolicitudDeProducto extends Omit<
+  ProductoDto,
+  'id' | 'articuloNombre' | 'conceptoDeIngresoNombre' | 'componentes' | 'descarga'
+> {
+  /** Solo se escribe en un platillo (existencia o receta); en los demás tipos la fija el tipo. */
+  descarga: DescargaDeProducto | null;
+  componentes: ComponenteDeCombo[];
+}

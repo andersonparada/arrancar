@@ -1,0 +1,25 @@
+import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
+import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
+import '../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
+
+export type DatosDeVentaRegistrada = EventosDominio['cuentas-por-cobrar.venta_registrada'];
+
+/** Se registró una venta (la escuchará Contabilidad). */
+export class VentaRegistrada extends EventoDominio<DatosDeVentaRegistrada> {
+  readonly nombre = 'cuentas-por-cobrar.venta_registrada';
+
+  constructor(datos: DatosDeVentaRegistrada) {
+    super(datos);
+  }
+}
+
+export type DatosDeVentaAnulada = EventosDominio['cuentas-por-cobrar.venta_anulada'];
+
+/** Se anuló una venta: lo que registró queda revertido. */
+export class VentaAnulada extends EventoDominio<DatosDeVentaAnulada> {
+  readonly nombre = 'cuentas-por-cobrar.venta_anulada';
+
+  constructor(datos: DatosDeVentaAnulada) {
+    super(datos);
+  }
+}

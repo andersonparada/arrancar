@@ -101,6 +101,8 @@ function fichaDe(guardado: Guardado, notas: Guardado[]): DocumentoDeVentaFichaDt
       estado: nota.estado,
     })),
     retenciones: [],
+    liquidaciones: [],
+    anulacionPendienteEnDestinoEn: guardado.anulacion?.pendienteEnElDestino ? '2026-01-01T00:00:00.000Z' : null,
     anulacion: guardado.anulacion
       ? {
           anuladoEn: '2026-01-01T00:00:00.000Z',

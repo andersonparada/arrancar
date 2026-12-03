@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import {
+  agregarAlCarrito,
+  cantidadComoTexto,
+  cantidadEnDiezmilesimas,
+  descuentoDeLinea,
+  importeBruto,
+  lineasPedidas,
+  ponerCantidad,
+  ponerDescuento,
+  problemaDelCarrito,
+  sumarCantidad,
+  totalesDelCarrito,
+  type LineaDelCarrito,
+} from './edicion-de-venta';
+
+const gaseosa = { id: 'g', nombre: 'Gaseosa', precioEnCentavos: 750 };
+const corte = { id: 'c', nombre: 'Corte de cabello', precioEnCentavos: 3500 };
+
+describe('cantidades', () => {
+  it('lee hasta cuatro decimales y rechaza lo demás', () => {
+    expect(cantidadEnDiezmilesimas('1')).toBe(10_000);
+    expect(cantidadEnDiezmilesimas('2.5')).toBe(25_000);
+    expect(cantidadEnDiezmilesimas('0.0001')).toBe(1);
+    expect(cantidadEnDiezmilesimas('0')).toBeNull();
+    expect(cantidadEnDiezmilesimas('1.00001')).toBeNull();
+    expect(cantidadEnDiezmilesimas('-1')).toBeNull();
+    expect(cantidadEnDiezmilesimas('')).toBeNull();
+  });
+
+  it('las escribe sin ceros de más', () => {
+    expect(cantidadComoTexto(15_000)).toBe('1.5');
+    expect(cantidadComoTexto(30_000)).toBe('3');
+    expect(cantidadComoTexto(1)).toBe('0.0001');
+  });
+
+  it('el importe redondea el medio centavo hacia arriba', () => {
+    expect(importeBruto(750, 20_000)).toBe(1500);
+    expect(importeBruto(333, 5_000)).toBe(167);
+  });
+});
+
+describe('el carrito', () => {
+  it('agregar el mismo producto suma uno y quitar el último lo saca', () => {
+    let carrito = agregarAlCarrito([], gaseosa);
+    carrito = agregarAlCarrito(carrito, gaseosa);
+    expect(carrito).toHaveLength(1);
+    expect(carrito[0]?.cantidad).toBe('2');
+    carrito = sumarCantidad(carrito, 'g', -1);
+    expect(carrito[0]?.cantidad).toBe('1');
+    expect(sumarCantidad(carrito, 'g', -1)).toEqual([]);
+  });
+
+  it('suma subtotal, descuentos y total de varias líneas', () => {
+    let carrito = agregarAlCarrito(agregarAlCarrito([], gaseosa), corte);
+    carrito = ponerCantidad(carrito, 'g', '3');
+    carrito = ponerDescuento(carrito, 'c', { tipo: 'monto', valor: '5' });
+    expect(totalesDelCarrito(carrito)).toEqual({ subtotal: 2250 + 3500, descuento: 500, total: 5250 });
+  });
+
+  it('el descuento en porcentaje se calcula sobre la línea', () => {
+    const linea: LineaDelCarrito = {
+      productoId: 'c',
+      nombre: 'Corte',
+      precioEnCentavos: 3500,
+      cantidad: '1',
+      descuento: { tipo: 'porcentaje', valor: '10' },
+    };
+    expect(descuentoDeLinea(linea)).toBe(350);
+    expect(descuentoDeLinea({ ...linea, descuento: { tipo: 'porcentaje', valor: '12.5' } })).toBe(438);
+    expect(descuentoDeLinea({ ...linea, descuento: { tipo: 'porcentaje', valor: 'abc' } })).toBe(0);
+  });
+});
+
+describe('qué corregir antes de cobrar', () => {
+  it('un carrito vacío invita a empezar', () => {
+    expect(problemaDelCarrito([])).toMatch(/Toque un producto/);
+  });
+
+  it('señala la cantidad inválida con el nombre del producto', () => {
+    const carrito = ponerCantidad(agregarAlCarrito([], gaseosa), 'g', '0');
+    expect(problemaDelCarrito(carrito)).toMatch(/«Gaseosa»/);
+  });
+
+  it('no deja un descuento que vacía la línea', () => {
+    const carrito = ponerDescuento(agregarAlCarrito([], gaseosa), 'g', { tipo: 'monto', valor: '7.50' });
+    expect(problemaDelCarrito(carrito)).toMatch(/sin total/);
+    const bien = ponerDescuento(carrito, 'g', { tipo: 'monto', valor: '1' });
+    expect(problemaDelCarrito(bien)).toBeNull();
+  });
+});
+
+describe('lo que se manda', () => {
+  it('lleva producto, cantidad y descuento, nunca el precio', () => {
+    const carrito = ponerDescuento(agregarAlCarrito([], gaseosa), 'g', { tipo: 'monto', valor: ' 1 ' });
+    expect(lineasPedidas(carrito)).toEqual([
+      { productoId: 'g', cantidad: '1', descuento: { tipo: 'monto', valor: '1' } },
+    ]);
+  });
+});

@@ -151,4 +151,21 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
   },
   'cuentas_por_cobrar.regularizacion_ventas': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.cruces_de_saldo': { sin: ['delete'], actualizarSolo: [...ANULACION, ...SELLO] },
+  // Libro de ventas (§24.10-S3): el esquema completo; solo las dos tablas nuevas restringen algo.
+  'libro_de_ventas.liquidaciones_de_documento': { sin: ['update', 'delete'] },
+  'libro_de_ventas.bajas_sin_cartera': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+  },
+  'libro_de_ventas.conceptos_de_ingreso': null,
+  'libro_de_ventas.constancias_recibidas': null,
+  'libro_de_ventas.datos_fiscales_de_cliente': null,
+  'libro_de_ventas.documentos': null,
+  'libro_de_ventas.dte_emitidos': null,
+  'libro_de_ventas.emisiones_del_libro': null,
+  'libro_de_ventas.foliacion_del_libro': null,
+  'libro_de_ventas.lineas_de_documento': null,
+  'libro_de_ventas.lotes_de_dte': null,
+  'libro_de_ventas.pagos_de_isr_mensual': null,
+  'libro_de_ventas.retenciones_recibidas': null,
 };

@@ -6,6 +6,8 @@ export const VENTANA_DEL_LIBRO = {
   exportar: 'Exportar a Excel',
   borrador: 'Ver borrador (PDF)',
   borradorAyuda: 'El borrador no lleva número de folio y no gasta hojas.',
+  borradorAuxiliar: 'Bajar PDF auxiliar',
+  borradorAuxiliarAyuda: 'Este régimen no emite con folios: el PDF auxiliar es el que se lleva al contador.',
   emitir: 'Emitir con folios',
   corregirFolio: 'Corregir el último folio',
   isrMensual: 'Datos para el ISR mensual',

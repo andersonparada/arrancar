@@ -1,0 +1,55 @@
+import { ref, type ComputedRef, type Ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { apiCobros } from '../../servicios/cobros.api';
+import type {
+  CargoParaCobrar,
+  ClienteParaCobrar,
+  CobroConDetalle,
+  CuentaParaDepositar,
+} from '../../servicios/tipos-de-cobros';
+import type { EdicionDeCobro, ResumenDelCobro } from './edicion-de-cobro';
+import { solicitudDeCobro } from './edicion-de-cobro';
+import { erroresDelCobro } from './errores-del-cobro';
+import { resumenDeConfirmacion } from './resumen-del-cobro';
+
+interface Elegibles {
+  clientes: Ref<ClienteParaCobrar[]>;
+  cuentas: Ref<CuentaParaDepositar[]>;
+  cargos: Ref<CargoParaCobrar[]>;
+  fallo: Ref<string | null>;
+  resumen: ComputedRef<ResumenDelCobro>;
+}
+
+/** El texto de confirmación con los nombres que el usuario eligió (cliente y cuenta). */
+function mensajeDeConfirmacion(edicion: EdicionDeCobro, { clientes, cuentas, resumen }: Elegibles): string {
+  return resumenDeConfirmacion(edicion, resumen.value, {
+    cliente: clientes.value.find(({ id }) => id === edicion.clienteId)?.nombre ?? '',
+    cuenta: cuentas.value.find(({ id }) => id === edicion.cuentaBancariaId)?.nombre ?? null,
+    facturas: Object.keys(edicion.aplicado).filter((id) => edicion.aplicado[id]).length,
+    retenciones: edicion.retencionesNuevas.length + edicion.retencionesElegidas.length,
+  });
+}
+
+/** Revisar lo escrito, confirmar con el resumen de lo que va a pasar y enviar; los errores del servidor vuelven a su campo. */
+export function usarRegistroDeCobro(edicion: EdicionDeCobro, elegibles: Elegibles) {
+  const avisos = usarAvisos();
+  const { enviando, errores, enviar } = usarFormulario();
+  const resultado = ref<CobroConDetalle | null>(null);
+
+  async function registrar(): Promise<boolean> {
+    errores.value = erroresDelCobro(edicion, elegibles.cargos.value, elegibles.fallo.value !== null);
+    if (Object.keys(errores.value).length > 0) return false;
+    const aceptado = await avisos.confirmar({
+      titulo: 'Confirmar el cobro',
+      mensaje: mensajeDeConfirmacion(edicion, elegibles),
+      textoConfirmar: 'Registrar el cobro',
+    });
+    if (!aceptado) return false;
+    return enviar(async () => {
+      resultado.value = await apiCobros.registrar(solicitudDeCobro(edicion));
+    });
+  }
+
+  return { registrar, resultado, errores, enviando };
+}

@@ -22,6 +22,8 @@ function lecturasDelResumen(resumen: Ref<ResumenSesion | null>) {
     /** Indica si el usuario tiene el permiso en la empresa activa. */
     puede: (permiso: string) => permisos.value.has(permiso),
     moduloActivo: (clave: string) => modulosActivos.value.has(clave),
+    /** Si una función de la empresa (variable pública booleana) está encendida; sin dato, apagada. */
+    funcionEncendida: (clave: string) => resumen.value?.configuracion[clave] === true,
     /** Valor efectivo de una variable de configuración pública, o `predeterminado` si no llegó. */
     config: <T>(clave: string, predeterminado: T): T => {
       const valor = resumen.value?.configuracion[clave];

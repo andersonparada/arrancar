@@ -65,6 +65,8 @@ export function fichaDeDocumento(cambios: Partial<FichaDeDocumento> = {}): Ficha
     ],
     notas: [],
     anulacion: null,
+    liquidaciones: [],
+    anulacionPendienteEnDestinoEn: null,
     ...cambios,
   };
 }

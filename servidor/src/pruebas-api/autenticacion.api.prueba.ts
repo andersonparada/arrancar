@@ -34,6 +34,19 @@ describe('inicio de sesión', () => {
     expect(contrasenaMala.cuerpo.error.mensaje).toBe(usuarioInexistente.cuerpo.error.mensaje);
   });
 
+  it('al entrar de nuevo desde un equipo con sesión, cierra la sesión anterior', async () => {
+    const navegador = entorno.nuevoCliente();
+    await navegador.iniciarSesion('jlopez', CONTRASENA_DE_PRUEBA);
+    const anterior = navegador['cookieSesion'];
+
+    await navegador.iniciarSesion('jlopez', CONTRASENA_DE_PRUEBA);
+    const viejo = entorno.nuevoCliente();
+    viejo['cookieSesion'] = anterior;
+
+    expect((await navegador.get('/api/sesion')).estado).toBe(200);
+    expect((await viejo.get('/api/sesion')).estado).toBe(401);
+  });
+
   it('pide los datos que faltan', async () => {
     const respuesta = await entorno.nuevoCliente().post('/api/autenticacion/iniciar-sesion', { usuario: 'jlopez' });
 

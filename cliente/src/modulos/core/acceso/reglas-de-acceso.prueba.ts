@@ -42,6 +42,14 @@ describe('reglas de acceso', () => {
     expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sesion())).toBe(true);
   });
 
+  it('una pantalla de una función apagada muestra "sin permiso"', () => {
+    const meta = { requiereFuncion: 'cuentas-por-cobrar.funciones.caja' };
+    const encendida = sesion({ funcionEncendida: (clave) => clave === 'cuentas-por-cobrar.funciones.caja' });
+    expect(resolverAcceso(ir(meta), sesion({ funcionEncendida: () => false }))).toEqual({ name: 'sin-permiso' });
+    expect(resolverAcceso(ir(meta), sesion())).toEqual({ name: 'sin-permiso' });
+    expect(resolverAcceso(ir(meta), encendida)).toBe(true);
+  });
+
   it('con todo en regla, entra', () => {
     expect(resolverAcceso(ir({ permiso: 'roles.ver' }), sesion())).toBe(true);
   });

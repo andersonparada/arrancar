@@ -47,6 +47,14 @@ describe('anular un documento', () => {
     expect(erroresDeAnulacion(anulacion({ causa: 'error_de_captura', motivo: 'Duplicado' }))).toEqual({});
   });
 
+  it('con lo cobrado de contado exige escoger el destino del dinero', () => {
+    const edicion = anulacion({ causa: 'error_de_captura', motivo: 'Duplicado' });
+
+    expect(erroresDeAnulacion(edicion, true).destinoDelDinero).toContain('Escoja');
+    expect(erroresDeAnulacion({ ...edicion, destinoDelDinero: 'devolver' }, true)).toEqual({});
+    expect(erroresDeAnulacion(edicion, false)).toEqual({});
+  });
+
   it('el motivo no pasa del máximo', () => {
     const largo = 'x'.repeat(MAXIMO_DEL_MOTIVO + 1);
 

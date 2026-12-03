@@ -1,3 +1,4 @@
+import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { AccesoDenegado } from '../../../compartido/aplicacion/errores.js';
@@ -18,13 +19,16 @@ interface Dependencias {
   permisos: AsignadorDePermisos;
   asignador: AsignadorDeNombreDeUsuario;
   cifrador: CifradorDeContrasenas;
+  auditoria: Auditoria;
 }
 
 /**
  * Crea el usuario y le da acceso a las empresas indicadas (y, si quien lo crea puede
  * asignar permisos, a los roles y permisos directos). Nunca reutiliza uno existente:
  * el nombre de usuario no prueba identidad, así que un dueño no puede apropiarse de
- * alguien de otra cuenta escribiendo su nombre.
+ * alguien de otra cuenta escribiendo su nombre. La contraseña inicial la pone quien lo crea: queda en la auditoría
+ * como `cambiar_contrasena` con su autor, y así ese usuario no sirve de segunda persona hasta que la cambie él
+ * mismo (§24.8-K).
  */
 export class CrearUsuario {
   constructor(private readonly dependencias: Dependencias) {}
@@ -53,7 +57,23 @@ export class CrearUsuario {
       await this.dependencias.empresas.reemplazar(persona, solicitud.empresaIds);
       if (rolIds.length + permisos.length > 0)
         await this.dependencias.permisos.reemplazar(persona, { rolIds, permisos });
+      await this.auditarContrasenaInicial(persona);
       return { id: persona.usuarioId, usuario: nombre };
+    });
+  }
+
+  private async auditarContrasenaInicial({
+    usuarioId,
+    usuario,
+  }: {
+    usuarioId: string;
+    usuario: string;
+  }): Promise<void> {
+    await this.dependencias.auditoria.registrar({
+      recurso: 'core.usuarios',
+      registroId: usuarioId,
+      accion: 'cambiar_contrasena',
+      anterior: { usuarioId, usuario, porSiMismo: false, inicial: true },
     });
   }
 }

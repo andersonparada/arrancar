@@ -33,6 +33,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
     descripcion: 'Minutos de inactividad después de los cuales el mostrador se bloquea.',
     esquema: z.number().int().min(1).max(60),
     predeterminado: 5,
+    publica: true,
     niveles: ['empresa'],
   }),
   definirConfiguracion({

@@ -1,0 +1,148 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { exigirAnulable, fechaDeAnulacionValida, motivoDeAnulacionValido } from '../../../dominio/baja-de-documento.js';
+import { DocumentoDeVentaAnulado } from '../../../dominio/eventos.js';
+import type { AnulacionDeDocumentoDeVentaDto, DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
+import { AnulacionNoConfirmadaPorLaSat, DestinoActivoParaReflejar } from '../../errores.js';
+import type {
+  ControlDePeriodosParaVentas,
+  DestinosDeVenta,
+  DocumentoGuardadoDeVenta,
+  RepositorioDeDocumentosDeVenta,
+} from '../../puertos/puertos-de-documentos.js';
+import type { RepositorioDeDteEmitidos } from '../../puertos/puertos-de-la-bandeja.js';
+import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-bajas.js';
+import { exigirQueLasNotasSigaCabiendo } from './bajas-con-el-destino.js';
+import { revisarElPeriodo } from './guardia-del-periodo.js';
+
+const CAUSA = 'fel_anulada_en_la_sat';
+const MOTIVO_POR_OMISION = 'Anulado por el emisor en la SAT';
+
+interface Dependencias {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  repositorio: RepositorioDeDocumentosDeVenta;
+  destinos: DestinosDeVenta;
+  filasDeLaBandeja: RepositorioDeDteEmitidos;
+  control: ControlDePeriodosParaVentas;
+  auditoria: Auditoria;
+  publicadorEventos: PublicadorEventos;
+  reloj: Reloj;
+  retencionesDeLasBajas: RetencionesDeLasBajas;
+}
+
+/**
+ * «Reflejar anulación de la SAT» (`docs/modulos/diseno-ventas-y-caja.md` §24.8-A): el DTE ya está anulado en la SAT y su
+ * destino (la cartera) está desactivado, así que el libro lo anula sin avisarle. Solo se acepta si la bandeja trae ese
+ * DTE como anulado: la fecha es la de la SAT, nunca se presume. Es la **única excepción** a que un documento de un
+ * destino inactivo no se anule. No toca venta, cargo ni existencias; deja `anulacion_pendiente_en_destino_en` para que
+ * el destino lo resuelva al reactivarse (mientras tanto ese cargo no admite cobros).
+ */
+export class ReflejarAnulacionDeLaSat {
+  constructor(private readonly dependencias: Dependencias) {}
+
+  /**
+   * @throws RecursoNoEncontrado, DocumentoYaAnulado, DocumentoConNotasVigentes, DestinoActivoParaReflejar,
+   *   AnulacionNoConfirmadaPorLaSat, MotivoDeAnulacionInvalido, FechaDeAnulacionInvalida, PeriodoDeclarado.
+   */
+  async ejecutar(
+    operador: Operador,
+    peticion: { documentoId: string; motivo?: string | null },
+  ): Promise<AnulacionDeDocumentoDeVentaDto> {
+    const motivo = motivoDeAnulacionValido(peticion.motivo ?? MOTIVO_POR_OMISION);
+    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
+    const salida = await unidadDeTrabajo.ejecutar(operador, () =>
+      this.reflejar(operador, peticion.documentoId, motivo),
+    );
+    const { id, destino, anulacion, periodo, fechaEmision } = salida.documento;
+    await publicadorEventos.publicar([
+      new DocumentoDeVentaAnulado({
+        documentoId: id,
+        empresaId: operador.empresaId,
+        destino,
+        fechaDeAnulacion: anulacion!.fecha,
+        periodo,
+        fechaDeEmision: fechaEmision,
+        liquidacion: [],
+      }),
+    ]);
+    return salida;
+  }
+
+  private async reflejar(
+    operador: Operador,
+    documentoId: string,
+    motivo: string,
+  ): Promise<AnulacionDeDocumentoDeVentaDto> {
+    const { repositorio, control, retencionesDeLasBajas } = this.dependencias;
+    const guardado = await this.cargar(operador, documentoId);
+    const { ficha } = guardado;
+    const fecha = await this.fechaValida(operador, ficha);
+    const avisosDelPeriodo = await revisarElPeriodo(control, ficha.periodo);
+    await exigirQueLasNotasSigaCabiendo(repositorio, guardado);
+    await this.anular(operador, ficha, { motivo, fecha });
+    const avisos = await retencionesDeLasBajas.alAnular(operador, ficha, motivo);
+    const anulado = await repositorio.buscar(ficha.id, false);
+    return { documento: anulado!.ficha, avisos: [...avisosDelPeriodo, ...avisos] };
+  }
+
+  /** El documento bloqueado, anulable y con su destino desactivado. */
+  private async cargar(operador: Operador, documentoId: string): Promise<DocumentoGuardadoDeVenta> {
+    const guardado = await this.dependencias.repositorio.buscar(documentoId, true);
+    if (!guardado) throw new RecursoNoEncontrado('El documento');
+    exigirAnulable(guardado.hechos);
+    await this.exigirDestinoDesactivado(operador, guardado.ficha);
+    return guardado;
+  }
+
+  private async fechaValida(operador: Operador, ficha: DocumentoDeVentaFichaDto): Promise<string> {
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const fechaDeLaSat = await this.fechaDeLaSat(ficha);
+    return fechaDeAnulacionValida({ causa: CAUSA, fecha: fechaDeLaSat }, { emision: ficha.fechaEmision, hoy });
+  }
+
+  private async anular(
+    operador: Operador,
+    ficha: DocumentoDeVentaFichaDto,
+    baja: { motivo: string; fecha: string },
+  ): Promise<void> {
+    const { repositorio, auditoria } = this.dependencias;
+    const { motivo, fecha } = baja;
+    await repositorio.anular(ficha.id, {
+      anuladoPor: operador.usuarioId,
+      motivo,
+      causa: CAUSA,
+      fecha,
+      pendienteEnElDestino: true,
+    });
+    await auditoria.registrar({
+      recurso: 'libro-de-ventas.documentos',
+      registroId: ficha.id,
+      accion: 'anular',
+      anterior: ficha,
+      motivo: `${CAUSA}: ${motivo}`,
+    });
+  }
+
+  /** Solo un documento que va a un destino que hoy está desactivado se refleja; con el destino activo se anula normalmente. */
+  private async exigirDestinoDesactivado(operador: Operador, ficha: DocumentoDeVentaFichaDto): Promise<void> {
+    const activos = await this.dependencias.destinos.activos(operador);
+    if (ficha.destino === null || activos.includes(ficha.destino)) throw new DestinoActivoParaReflejar();
+  }
+
+  /** La fecha en que la SAT anuló ese DTE, según la bandeja; sin esa fila anulada no se refleja nada. */
+  private async fechaDeLaSat(ficha: DocumentoDeVentaFichaDto): Promise<string> {
+    const autorizacion = ficha.autorizacionFel;
+    const fila = autorizacion
+      ? await this.dependencias.filasDeLaBandeja.buscarPorAutorizacion(autorizacion, true)
+      : null;
+    const datos = fila?.instantanea();
+    if (!datos || datos.estadoSat !== 'anulado' || datos.anuladoEnLaSatEl === null) {
+      throw new AnulacionNoConfirmadaPorLaSat();
+    }
+    return datos.anuladoEnLaSatEl;
+  }
+}

@@ -3,6 +3,7 @@
  * piezas (autorización, configuración y bitácora); identidad no conoce su código.
  */
 
+import type { ContextoEmpresa } from '../../../compartido/aplicacion/contexto-empresa.js';
 import type { AsignacionesDelUsuario } from '../permisos-efectivos.js';
 
 export interface PermisosDeUsuario {
@@ -19,4 +20,9 @@ export interface ConfiguracionPublica {
 
 export interface BitacoraDeSoporte {
   registrarEntrada(entrada: { usuarioId: string; empresaId: string; direccionIp: string | null }): Promise<void>;
+}
+
+/** Lo que los módulos activos suman a la sesión (ver `DefinicionModulo.valoresDeSesion`). */
+export interface ValoresDeSesionDeModulos {
+  valores(contexto: ContextoEmpresa, modulosActivos: ReadonlySet<string>): Promise<Record<string, unknown>>;
 }

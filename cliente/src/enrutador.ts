@@ -4,6 +4,12 @@ import { usarApariencia } from './modulos/core/almacenes/apariencia';
 import { usarSesion } from './modulos/core/almacenes/sesion';
 import { clienteHttp } from './modulos/core/servicios/cliente-http';
 import DisenoPrincipal from './modulos/core/disenos/DisenoPrincipal.vue';
+import {
+  RUTA_DEL_MOSTRADOR,
+  almacenDeBloqueo,
+  desvioPorBloqueo,
+  quitarBloqueo,
+} from './modulos/cuentas-por-cobrar/composables/estado-de-bloqueo';
 import { modulosCliente } from './modulos/indice';
 import { VENTANAS_CORE } from './modulos/core/textos';
 
@@ -43,7 +49,15 @@ export const enrutador = createRouter({
 enrutador.beforeEach(async (destino) => {
   const sesion = usarSesion();
   if (!sesion.cargada) await sesion.cargar();
-  return resolverAcceso(destino, sesion);
+  if (destino.name === 'iniciar-sesion' && !sesion.autenticado) quitarBloqueo(almacenDeBloqueo());
+  const acceso = resolverAcceso(destino, sesion);
+  if (acceso !== true) return acceso;
+  const desvio = desvioPorBloqueo(almacenDeBloqueo(), sesion.usuario?.id, {
+    destino: destino.name,
+    mostradorAccesible:
+      resolverAcceso({ ...enrutador.resolve({ name: RUTA_DEL_MOSTRADOR }), name: RUTA_DEL_MOSTRADOR }, sesion) === true,
+  });
+  return desvio ? { name: desvio } : acceso;
 });
 
 enrutador.afterEach((destino) => {
@@ -54,6 +68,7 @@ enrutador.afterEach((destino) => {
 clienteHttp.alPerderLaSesion(() => {
   const sesion = usarSesion();
   if (!sesion.autenticado) return;
+  quitarBloqueo(almacenDeBloqueo());
   sesion.limpiar();
   void enrutador.push({ name: 'iniciar-sesion' });
 });

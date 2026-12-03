@@ -1,0 +1,96 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type {
+  CargoParaCobrar,
+  ClienteParaCobrar,
+  CobroConDetalle,
+  ConsultaDeCobros,
+  CuentaParaDepositar,
+  PaginaDeCobros,
+  ReciboDeCobro,
+  RetencionPorDescontar,
+  SolicitudDeCobro,
+} from './tipos-de-cobros';
+
+export type * from './tipos-de-cobros';
+
+const RUTA = '/cuentas-por-cobrar';
+/** El máximo que el servidor deja pedir de una vez. */
+export const LIMITE_MAXIMO = 200;
+
+interface TerceroConCliente {
+  nombreMostrar: string;
+  nit: string | null;
+  cliente: { id: string; activo: boolean } | null;
+}
+
+interface RetencionDeLibro {
+  id: string;
+  documentoId: string | null;
+  nombreDeLaRegla: string;
+  monto: string;
+  descontadaEn: string | null;
+  cobroId: string | null;
+}
+
+interface PaginaDeCargos {
+  elementos: CargoParaCobrar[];
+  total: number;
+}
+
+/** Cobros a clientes: registrar, consultar y el recibo. Lo que se elige (clientes, cargos, cuentas) se lee de su dueño. */
+export class ApiCobros {
+  constructor(private readonly http: ClienteHttp) {}
+
+  listar(consulta: ConsultaDeCobros) {
+    return this.http.obtener<PaginaDeCobros>(`${RUTA}/cobros`, { ...consulta });
+  }
+
+  obtener(id: string) {
+    return this.http.obtener<CobroConDetalle>(`${RUTA}/cobros/${id}`);
+  }
+
+  recibo(id: string) {
+    return this.http.obtener<ReciboDeCobro>(`${RUTA}/cobros/${id}/recibo`);
+  }
+
+  registrar(solicitud: SolicitudDeCobro) {
+    return this.http.crear<CobroConDetalle>(`${RUTA}/cobros`, solicitud);
+  }
+
+  /** Los clientes activos de la cuenta. */
+  async clientes(): Promise<ClienteParaCobrar[]> {
+    const terceros = await this.http.obtener<TerceroConCliente[]>('/terceros', { papel: 'cliente' });
+    return terceros.flatMap(({ nombreMostrar, nit, cliente }) =>
+      cliente?.activo ? [{ id: cliente.id, nombre: nombreMostrar, nit }] : [],
+    );
+  }
+
+  /** Los cargos vigentes del cliente que todavía deben algo. */
+  async cargosDelCliente(clienteId: string): Promise<CargoParaCobrar[]> {
+    const pagina = await this.http.obtener<PaginaDeCargos>(`${RUTA}/documentos`, {
+      clienteId,
+      clase: 'cargo',
+      conSaldo: true,
+      limite: LIMITE_MAXIMO,
+    });
+    return pagina.elementos;
+  }
+
+  /** Las retenciones que el cliente practicó, ya informadas en Libro de ventas, y que ningún cobro descontó. */
+  async retencionesDelCliente(clienteId: string): Promise<RetencionPorDescontar[]> {
+    const retenciones = await this.http.obtener<RetencionDeLibro[]>('/libro-de-ventas/retenciones', {
+      clienteId,
+      estado: 'vigente',
+    });
+    return retenciones
+      .filter(({ descontadaEn, cobroId }) => descontadaEn === null && cobroId === null)
+      .map(({ id, documentoId, nombreDeLaRegla, monto }) => ({ id, documentoId, nombreDeLaRegla, monto }));
+  }
+
+  /** Las cuentas bancarias donde se puede depositar (solo con Bancos activo). */
+  cuentasParaDepositar() {
+    return this.http.obtener<CuentaParaDepositar[]>('/bancos/cuentas-bancarias');
+  }
+}
+
+export const apiCobros = new ApiCobros(clienteHttp);

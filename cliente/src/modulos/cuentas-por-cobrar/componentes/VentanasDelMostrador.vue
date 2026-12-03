@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { Credenciales, DatosDelCobro } from '../composables/usar-cobro';
+import type { DescuentoEnEdicion, LineaDelCarrito } from '../composables/edicion-de-venta';
+import type { MedioParaCobrar } from '../composables/edicion-de-cobro';
+import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
+import VentanaDeAutorizacion from './VentanaDeAutorizacion.vue';
+import VentanaDeCobro from './VentanaDeCobro.vue';
+import VentanaDeDescuento from './VentanaDeDescuento.vue';
+
+/** Las tres ventanas del mostrador: cobrar, el descuento de una línea y la autorización de un encargado. */
+const props = defineProps<{
+  lineas: LineaDelCarrito[];
+  totalEnCentavos: number;
+  medios: MedioParaCobrar[];
+  motivoPedido: boolean;
+  cobrando: boolean;
+  autorizacion: AccionAAutorizar | null;
+  montoAutorizado: string;
+  autorizando: boolean;
+  erroresDeAutorizacion: Record<string, string>;
+}>();
+const cobroAbierto = defineModel<boolean>('cobroAbierto', { required: true });
+/** El producto de la línea cuyo descuento se edita. */
+const productoConDescuento = defineModel<string | null>('productoConDescuento', { required: true });
+const emit = defineEmits<{
+  cobrar: [datos: DatosDelCobro];
+  autorizar: [credenciales: Credenciales];
+  cancelarAutorizacion: [];
+  descontar: [productoId: string, descuento: DescuentoEnEdicion | null];
+}>();
+
+const lineaConDescuento = computed(
+  () => props.lineas.find((linea) => linea.productoId === productoConDescuento.value) ?? null,
+);
+
+function descontar(descuento: DescuentoEnEdicion | null): void {
+  if (productoConDescuento.value) emit('descontar', productoConDescuento.value, descuento);
+  productoConDescuento.value = null;
+}
+</script>
+
+<template>
+  <VentanaDeCobro
+    :abierta="cobroAbierto"
+    :total-en-centavos="totalEnCentavos"
+    :medios="medios"
+    :motivo-pedido="motivoPedido"
+    :cobrando="cobrando"
+    @cobrar="emit('cobrar', $event)"
+    @cerrar="cobroAbierto = false"
+  />
+  <VentanaDeDescuento :linea="lineaConDescuento" @guardar="descontar" @cerrar="productoConDescuento = null" />
+  <VentanaDeAutorizacion
+    :accion="autorizacion"
+    :monto="montoAutorizado"
+    :enviando="autorizando"
+    :errores="erroresDeAutorizacion"
+    @autorizar="emit('autorizar', $event)"
+    @cerrar="emit('cancelarAutorizacion')"
+  />
+</template>
