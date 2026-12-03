@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { MovimientoSinTransito } from '../../../dominio/errores-de-movimientos.js';
+import { DepositoSeConfirmaEnBancos, MovimientoSinTransito } from '../../../dominio/errores-de-movimientos.js';
 import { PERMISO_DE_CONFIRMAR } from '../../../dominio/reglas-de-movimientos.js';
 import type { Turno } from '../../../dominio/turno.js';
 import type { MovimientoDeCajaDto, SolicitudDeConfirmacion } from '../../dto/movimiento.dto.js';
@@ -17,11 +17,12 @@ export class ConfirmarMovimiento {
   constructor(private readonly dependencias: DependenciasDeMovimientos) {}
 
   /**
-   * Confirma un depósito (sin Bancos, con el permiso `movimientos.confirmar`) o acepta un traslado: lo acepta solo el
+   * Confirma un depósito (solo en una cuenta sin Bancos, dato de antes de que la caja lo exigiera; con Bancos se
+   * confirma en Bancos y aquí se rechaza; permiso `movimientos.confirmar`) o acepta un traslado: lo acepta solo el
    * responsable del turno abierto que recibe, que indica su turno y el dinero entra a él como un ingreso ligado al
    * traslado. Otra persona distinta de quien lo registró, salvo en un negocio de una sola.
    * @throws RecursoNoEncontrado si el movimiento o el turno no existen o el operador no los ve.
-   * @throws AccesoDenegado, MovimientoYaConfirmado, MovimientoSinTransito, TurnoNoAbierto, TrasladoALaMismaCaja.
+   * @throws AccesoDenegado, DepositoSeConfirmaEnBancos, MovimientoYaConfirmado, MovimientoSinTransito, TurnoNoAbierto, TrasladoALaMismaCaja.
    * @throws AutoaprobacionNoPermitida si lo registró quien intenta confirmarlo y hay otra persona que puede hacerlo.
    */
   async ejecutar(
@@ -56,6 +57,7 @@ export class ConfirmarMovimiento {
     if (por.propias.tipo !== 'traslado') {
       await exigirPermiso(this.dependencias.permisosDeUsuario, operador, PERMISO_DE_CONFIRMAR);
       if (por.propias.tipo !== 'deposito') throw new MovimientoSinTransito();
+      if (await this.dependencias.funciones.bancosActivo(operador.cuentaId)) throw new DepositoSeConfirmaEnBancos();
       return null;
     }
     return turnoQueRecibeElTraslado(this.dependencias, operador, {

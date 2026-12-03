@@ -20,6 +20,10 @@ export class CatalogoDeModulosEnRegistro implements CatalogoDeModulos {
     obtenerRegistroModulos().validarDesactivacion(modulo, activos);
   }
 
+  exigirQueNingunoLoNecesite(modulo: string, activos: ReadonlySet<string>, cuentaId: string): Promise<void> {
+    return obtenerRegistroModulos().validarDatosAlDesactivar(modulo, activos, cuentaId);
+  }
+
   estados(activos: ReadonlySet<string>): EstadoDeModuloDto[] {
     return obtenerRegistroModulos()
       .listar()

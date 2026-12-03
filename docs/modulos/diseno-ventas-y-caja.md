@@ -2846,6 +2846,20 @@ público que el otro reporte de conciliación).
    «Reemplazado por un conteo posterior del mismo día») en la misma transacción, con `auditoria.registrar` (`cuentas-por-cobrar.inventarios-periodicos`,
    acción `anular`, con el conteo como estaba) y vale el nuevo. Ya no hay error de unicidad genérico.
 
+5. **La función Caja exige el módulo Bancos (VYC-F2).** Encender la caja en una cuenta sin Bancos activo se rechaza con `caja_sin_bancos`
+   (`RevisorAlEncender`, dentro de `CambiarFunciones`, con el candado tomado). **Bancos no se desactiva** mientras alguna empresa de la
+   cuenta tenga la caja encendida: `ModuloEnUso` con el número de empresas. Mecanismo: `DefinicionModulo.impedimentosAlDesactivar`
+   (la clave es el módulo a desactivar; solo se consulta con el módulo que lo declara activo) y, en Ventas y cobros, la función
+   `security definer` `cuentas_por_cobrar.empresas_con_caja_encendida(cuenta)` (migración `0007`), que devuelve solo un conteo. Fiar,
+   crédito y cartera siguen sin Bancos. En la pantalla de Funciones el interruptor de la caja queda deshabilitado, con la explicación, si
+   Bancos no está activo (una caja ya encendida de antes sí se puede apagar).
+   **Caminos «sin Bancos» que se quitan:** con Bancos activo, `ConfirmarMovimiento` rechaza un **depósito** con
+   `deposito_se_confirma_en_bancos`: ya no lo confirma una segunda persona sin la nota de Bancos (solo se puede rechazar); se confirmará al
+   ligar la nota de Bancos (VCJ-10, aún sin programar). **Datos existentes:** una empresa con la caja encendida antes de esta decisión en
+   una cuenta sin Bancos conserva su caja y sigue confirmando depósitos con segunda persona (no se rompe nada ni se apaga sola); el cobro
+   `directo` sin Bancos con la caja encendida sigue admitiendo cheque, transferencia y tarjeta por la misma razón. Esos dos caminos solo
+   existen para esos datos y se pueden retirar cuando no quede ninguno.
+
 ## 25. Numeración por resoluciones y serie FEL al certificar (2026-11-29)
 
 _Pedido del usuario (2026-11-25): «sobre las series y números, sería bueno que se hicieran digamos resoluciones pero solo cuando no son facturas

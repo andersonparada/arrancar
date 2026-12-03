@@ -15,4 +15,8 @@ export class FuncionesDeEmpresaDrizzle implements FuncionesDeEmpresa {
     if (!fila?.controla) return false;
     return (await this.modulosActivos.activosPara(cuentaId)).has('inventarios');
   }
+
+  async bancosActivo(cuentaId: string): Promise<boolean> {
+    return (await this.modulosActivos.activosPara(cuentaId)).has('bancos');
+  }
 }

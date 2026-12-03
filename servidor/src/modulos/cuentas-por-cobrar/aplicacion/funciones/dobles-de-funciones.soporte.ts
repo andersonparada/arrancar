@@ -8,6 +8,7 @@ import type {
   PerdidasDeAcceso,
   PersonasDeLaEmpresa,
 } from '../puertos/puertos-de-autorizacion.js';
+import type { ModulosParaEncender } from './revisor-al-encender.js';
 import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from '../puertos/puertos-de-funciones.js';
 import type {
   ConsultasParaApagar,
@@ -26,6 +27,15 @@ export class FuncionesEnMemoria implements FuncionesDeLaEmpresa {
 
   async guardar(funciones: FuncionesDeEmpresa): Promise<void> {
     this.actuales = funciones;
+  }
+}
+
+/** Si Bancos está activo en la cuenta; por omisión sí. */
+export class ModulosParaEncenderEnMemoria implements ModulosParaEncender {
+  constructor(public bancos = true) {}
+
+  async bancosActivo(): Promise<boolean> {
+    return this.bancos;
   }
 }
 

@@ -63,6 +63,18 @@ export class MovimientoSinTransito extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * Con Bancos activo, un depósito de caja se confirma con la nota que lo ligue en Bancos, no con una segunda persona
+ * (decisión del 2026-12-02). Solo se rechaza desde aquí.
+ */
+export class DepositoSeConfirmaEnBancos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'deposito_se_confirma_en_bancos';
+
+  constructor() {
+    super('Este depósito se confirma en Bancos, al ligarlo con su nota. Aquí solo se puede rechazar.');
+  }
+}
+
 /** El movimiento ya se anuló. */
 export class MovimientoYaAnulado extends ReglaDeNegocioInfringida {
   readonly codigo = 'movimiento_ya_anulado';

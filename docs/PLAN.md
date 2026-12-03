@@ -6642,6 +6642,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   las recomendaciones y respondió su operación: hay ganado ajeno (GP-13 a), los cuatro rubros ganaderos pesan igual, hay
   plantaciones (CU-P13 a), renta en especie o aparcería (CU-P14 a), jornaleros con IGSS (CU-P15 a) y ventas con anticipos de
   habilitación (CU-P11 fase 2 con diseño propio). Respuestas en §21 de cada diseño.
+- **2026-12-02 — VYC-F2 (Ventas y cobros): la caja exige Bancos** (`diseno-ventas-y-caja.md` §24.10-Z.5). Encender la caja sin Bancos
+  activo: `caja_sin_bancos`. Bancos no se desactiva con la caja encendida en alguna empresa de la cuenta: nuevo gancho genérico
+  `DefinicionModulo.impedimentosAlDesactivar` (core) y función `security definer` `cuentas_por_cobrar.empresas_con_caja_encendida`
+  (migración `0007_vyc_f2_caja_exige_bancos`, sin tablas nuevas). Con Bancos activo, el depósito de caja ya no lo confirma una segunda persona
+  (`deposito_se_confirma_en_bancos`; queda a la espera de VCJ-10). Lo existente no se rompe: la caja ya encendida sin Bancos y sus depósitos
+  siguen funcionando. Pantalla de Funciones: la caja explica por qué no se enciende. Fiar, crédito y cartera siguen sin Bancos.
 - **2026-12-02 — VYC-F (Ventas y cobros): decisiones del usuario sobre apagar funciones** (`diseno-ventas-y-caja.md` §24.10-Z). (1) Apagar la
   caja también cuenta los cheques del último arqueo de cierre («efectivo o cheques»). (2) La segunda persona no tiene ventana de 30 días:
   `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él

@@ -135,6 +135,20 @@ export class RegistroModulos {
     }
   }
 
+  /**
+   * Pregunta a los módulos activos si alguna empresa de la cuenta aún necesita el que se desactiva (por sus datos, no
+   * por dependencia): `impedimentosAlDesactivar`.
+   * @throws ModuloEnUso con el motivo del primer impedimento.
+   */
+  async validarDatosAlDesactivar(clave: string, activos: ReadonlySet<string>, cuentaId: string): Promise<void> {
+    const modulo = this.obtenerObligatorio(clave);
+    for (const otro of this.listar().filter((m) => activos.has(m.clave))) {
+      const revisar = otro.impedimentosAlDesactivar?.[clave];
+      const motivo = revisar ? await revisar(cuentaId) : null;
+      if (motivo) throw new ModuloEnUso(`No se puede desactivar ${modulo.nombre}: ${motivo}`, { modulo: otro.clave });
+    }
+  }
+
   private registrar(definicion: DefinicionModulo): void {
     if (this.modulos.has(definicion.clave)) {
       throw new Error(`El módulo "${definicion.clave}" está registrado dos veces.`);

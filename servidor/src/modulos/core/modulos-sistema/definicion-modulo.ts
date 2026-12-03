@@ -74,6 +74,13 @@ export interface DefinicionModulo {
    * llaves entre esquemas, no para activar ni desactivar.
    */
   usaTablasDe?: readonly string[];
+  /**
+   * Impedimentos por datos para desactivar **otro** módulo que este usa de forma opcional (`usaTablasDe`): la clave es
+   * el módulo que se quiere desactivar y la función recibe la cuenta y devuelve el motivo si alguna empresa de ella
+   * todavía lo necesita, o `null`. Solo se consulta con este módulo activo y no puede leer filas de otras empresas:
+   * va por una función `security definer` que devuelva un conteo.
+   */
+  impedimentosAlDesactivar?: Readonly<Record<string, (cuentaId: string) => Promise<string | null>>>;
   permisos: readonly DefinicionPermiso[];
   recursosConAlcance?: readonly DefinicionRecursoConAlcance[];
   configuracion?: readonly DefinicionConfiguracion[];

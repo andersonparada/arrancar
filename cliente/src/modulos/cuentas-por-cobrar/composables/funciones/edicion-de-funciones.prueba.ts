@@ -5,8 +5,10 @@ import {
   cambiosEntre,
   conFuncion,
   datosVacios,
+  descripcionDe,
   hayCambios,
   mismasFunciones,
+  noSePuedeEncender,
   pedidoPorElError,
   resumenDeCambios,
 } from './edicion-de-funciones';
@@ -16,6 +18,15 @@ const todas = { caja: true, credito: true, cartera: true, controlDeExistencias: 
 describe('edición de funciones', () => {
   it('apagar la cartera apaga también el crédito', () => {
     expect(conFuncion(todas, 'cartera', false)).toEqual({ ...todas, cartera: false, credito: false });
+  });
+
+  it('la caja no se enciende sin Bancos, pero una ya encendida sí se apaga', () => {
+    const apagada = { ...todas, caja: false };
+    expect(noSePuedeEncender('caja', apagada, false)).toBe(true);
+    expect(descripcionDe('caja', apagada, false)).toContain('módulo Bancos');
+    expect(noSePuedeEncender('caja', apagada, true)).toBe(false);
+    expect(noSePuedeEncender('caja', todas, false)).toBe(false);
+    expect(noSePuedeEncender('cartera', apagada, false)).toBe(false);
   });
 
   it('apagar otra función no toca el resto', () => {

@@ -66,6 +66,8 @@ export interface ComprasDeInventarioDesdeCaja {
 export interface FuncionesDeEmpresa {
   /** Con Inventarios activo en la cuenta y el control de existencias encendido en la empresa (§24.2). */
   controlaExistencias(cuentaId: string): Promise<boolean>;
+  /** Si el módulo Bancos está activo en la cuenta: con él, el depósito de caja se confirma en Bancos. */
+  bancosActivo(cuentaId: string): Promise<boolean>;
 }
 
 /** Los comprobantes (PDF o foto) que respaldan los movimientos: cada uno se usa en un solo movimiento (R-17). */

@@ -22,7 +22,9 @@ export class DesactivarModulo {
   async ejecutar({ cuentaId, modulo }: ModuloDeLaCuenta): Promise<EstadoDeModuloDto[]> {
     const { repositorio, catalogo, listarModulos } = this.dependencias;
     const cuenta = await cuentaExistente(repositorio, cuentaId);
-    catalogo.exigirQueSePuedaDesactivar(modulo, catalogo.activos(await repositorio.modulosContratados(cuenta.id)));
+    const activos = catalogo.activos(await repositorio.modulosContratados(cuenta.id));
+    catalogo.exigirQueSePuedaDesactivar(modulo, activos);
+    await catalogo.exigirQueNingunoLoNecesite(modulo, activos, cuentaId);
     await repositorio.dejarDeContratar(cuenta.id, modulo);
     return listarModulos.ejecutar(cuentaId);
   }

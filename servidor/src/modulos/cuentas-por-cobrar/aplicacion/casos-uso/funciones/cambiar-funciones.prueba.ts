@@ -14,11 +14,13 @@ import {
   ConsultasParaApagarEnMemoria,
   FuncionesEnMemoria,
   InventariosPeriodicosEnMemoria,
+  ModulosParaEncenderEnMemoria,
   NovedadesDeAccesoEnMemoria,
   PerdidasDeAccesoEnMemoria,
   PersonasEnMemoria,
 } from '../../funciones/dobles-de-funciones.soporte.js';
 import { RevisorAlApagar } from '../../funciones/revisor-al-apagar.js';
+import { RevisorAlEncender } from '../../funciones/revisor-al-encender.js';
 import { LimiteDeFallosPorUsuario } from '../../funciones/limite-de-fallos-por-usuario.js';
 import { PreparadorDeAutorizacion } from '../../funciones/preparador-de-autorizacion.js';
 import { SegundaPersona } from '../../funciones/segunda-persona.js';
@@ -34,6 +36,7 @@ let funciones: FuncionesEnMemoria;
 let candado: CandadoEnMemoria;
 let consultas: ConsultasParaApagarEnMemoria;
 let personas: PersonasEnMemoria;
+let modulos: ModulosParaEncenderEnMemoria;
 let autorizaciones: AutorizacionesEnMemoria;
 let inventarios: InventariosPeriodicosEnMemoria;
 let auditoria: AuditoriaEnMemoria;
@@ -44,6 +47,7 @@ beforeEach(() => {
   funciones = new FuncionesEnMemoria(CON_CAJA);
   candado = new CandadoEnMemoria();
   consultas = new ConsultasParaApagarEnMemoria();
+  modulos = new ModulosParaEncenderEnMemoria();
   personas = new PersonasEnMemoria([YO, OTRA], { 'otra:clave-de-otra': OTRA, 'yo:clave-de-yo': YO });
   autorizaciones = new AutorizacionesEnMemoria();
   inventarios = new InventariosPeriodicosEnMemoria();
@@ -58,6 +62,7 @@ beforeEach(() => {
     funciones,
     candado,
     revisor: new RevisorAlApagar(consultas),
+    encendido: new RevisorAlEncender(modulos),
     autorizacion: new PreparadorDeAutorizacion({
       guardia,
       segundaPersona: new SegundaPersona(personas, 'cuentas-por-cobrar.funciones.configurar'),
@@ -100,6 +105,26 @@ describe('CambiarFunciones: encender y reglas generales', () => {
       motivo: 'Abrimos caja',
       anterior: { antes: DE_FABRICA, despues: CON_CAJA, apaga: [], enciende: ['caja'] },
     });
+  });
+
+  it('encender la caja sin Bancos se rechaza con caja_sin_bancos y no cambia nada', async () => {
+    funciones.actuales = DE_FABRICA;
+    modulos.bancos = false;
+
+    await expect(cambiar.ejecutar(operador, solicitud({ caja: true }))).rejects.toMatchObject({
+      codigo: 'caja_sin_bancos',
+    });
+    expect(funciones.actuales).toEqual(DE_FABRICA);
+    expect(auditoria.entradas).toHaveLength(0);
+  });
+
+  it('sin Bancos, fiar y la cartera siguen cambiándose, aun con una caja encendida de antes', async () => {
+    modulos.bancos = false;
+    funciones.actuales = { ...CON_CAJA, credito: false, cartera: false };
+
+    await cambiar.ejecutar(operador, solicitud({ credito: true, cartera: true }));
+
+    expect(funciones.actuales).toEqual(CON_CAJA);
   });
 
   it('si nada cambia no guarda ni audita', async () => {

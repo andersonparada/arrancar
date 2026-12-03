@@ -166,10 +166,17 @@ export class ControlesFijos implements ControlesDeCaja {
 }
 
 export class FuncionesFijas implements FuncionesDeEmpresa {
-  constructor(public controla = true) {}
+  constructor(
+    public controla = true,
+    public bancos = false,
+  ) {}
 
   async controlaExistencias(): Promise<boolean> {
     return this.controla;
+  }
+
+  async bancosActivo(): Promise<boolean> {
+    return this.bancos;
   }
 }
 
