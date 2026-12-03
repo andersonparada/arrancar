@@ -90,6 +90,11 @@ export const documentos = esquemaLibroDeVentas.table(
     causaDeAnulacion: text().$type<CausaDeAnulacion>(),
     /** La fecha de la anulación en la SAT, o la del día en que se anuló el registro. */
     fechaDeAnulacion: date(),
+    /**
+     * Se anuló en la SAT con el destino desactivado (§24.8-A): la cartera no se enteró y lo resuelve al reactivarse. No
+     * toca la venta, el cargo ni las existencias.
+     */
+    anulacionPendienteEnDestinoEn: timestamp({ withTimezone: true }),
     ...marcasDeTiempo,
     ...autoria,
   },

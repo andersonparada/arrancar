@@ -1,0 +1,95 @@
+/** Acciones que una segunda persona autoriza (§4.8, §24.8-M y SEG-NC3). Las acepta la restricción de la tabla. */
+export const ACCIONES_AUTORIZABLES = [
+  'anular_venta',
+  'anular_recibo',
+  'anular_arqueo',
+  'retiro',
+  'gasto',
+  'descuento',
+  'exceder_limite',
+  'devolver_otro_medio',
+  'aceptar_turno',
+  'aceptar_devolucion',
+  'anular_cobro_directo',
+  'cobro_directo_sobre_tope',
+  'devolver_saldo_directo',
+  'apagar_funcion',
+  'retrofechar_a_anio_cerrado',
+] as const;
+export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
+
+/**
+ * Las que ya se pueden pedir. `aceptar_devolucion` está en la restricción de la tabla pero el diseño aún no dice a qué
+ * permiso corresponde: no se ofrece hasta que se defina.
+ */
+export const ACCIONES_SOLICITABLES = [
+  'anular_venta',
+  'anular_recibo',
+  'anular_arqueo',
+  'retiro',
+  'gasto',
+  'descuento',
+  'exceder_limite',
+  'devolver_otro_medio',
+  'aceptar_turno',
+  'anular_cobro_directo',
+  'cobro_directo_sobre_tope',
+  'devolver_saldo_directo',
+  'apagar_funcion',
+  'retrofechar_a_anio_cerrado',
+] as const satisfies readonly AccionAutorizable[];
+export type AccionSolicitable = (typeof ACCIONES_SOLICITABLES)[number];
+
+/** Qué exige cada acción de quien la autoriza. */
+export interface ReglaDeAccion {
+  /** Permiso que debe tener quien autoriza; `null` si basta con usar la caja (aceptar un turno). */
+  permiso: string | null;
+  /** Nunca se autoaprueba, aunque sea el único con el permiso. */
+  soloOtraPersona: boolean;
+  /** Si es una anulación: al autoaprobarla se responde `autoanulacion_no_permitida`. */
+  esAnulacion: boolean;
+}
+
+const P = 'cuentas-por-cobrar';
+
+const regla = (permiso: string | null, cambios: Partial<ReglaDeAccion> = {}): ReglaDeAccion => ({
+  permiso,
+  soloOtraPersona: false,
+  esAnulacion: false,
+  ...cambios,
+});
+
+const anulacion = (permiso: string): ReglaDeAccion => regla(permiso, { esAnulacion: true });
+
+/** El permiso de cada acción es el de hacerla por cuenta propia (el tope lo cobra la caja, no el permiso). */
+export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>> = {
+  anular_venta: anulacion(`${P}.ventas.anular`),
+  anular_recibo: anulacion(`${P}.pagos.anular`),
+  anular_arqueo: anulacion(`${P}.arqueos.anular`),
+  anular_cobro_directo: anulacion(`${P}.cobros.anular`),
+  retiro: regla(`${P}.movimientos.retirar`),
+  gasto: regla(`${P}.movimientos.gastar`),
+  descuento: regla(`${P}.ventas.descontar`),
+  exceder_limite: regla(`${P}.ventas.exceder-limite`),
+  devolver_otro_medio: regla(`${P}.ventas.anular`),
+  cobro_directo_sobre_tope: regla(`${P}.cobros.directo`),
+  apagar_funcion: regla(`${P}.funciones.configurar`),
+  retrofechar_a_anio_cerrado: regla(`${P}.ventas.retrofechar`),
+  devolver_saldo_directo: regla(`${P}.devoluciones.crear`, { soloOtraPersona: true }),
+  aceptar_turno: regla(null, { soloOtraPersona: true }),
+};
+
+/** Anular una venta de un turno cerrado o de un día anterior exige a quien autoriza su permiso propio (§24.8-M.1). */
+const ANULAR_VENTA_DEL_PASADO = anulacion(`${P}.ventas.anular-turno-cerrado`);
+
+/** La regla que rige una solicitud: la de su acción, o la más estricta si anula una venta del pasado. */
+export function reglaDeLaSolicitud(solicitud: { accion: AccionSolicitable; delPasado?: boolean }): ReglaDeAccion {
+  if (solicitud.accion === 'anular_venta' && solicitud.delPasado) return ANULAR_VENTA_DEL_PASADO;
+  return REGLAS_DE_ACCION[solicitud.accion];
+}
+
+/** Cuánto vale una autorización antes de usarse (§4.8). */
+export const VIGENCIA_DE_AUTORIZACION_EN_SEGUNDOS = 120;
+
+/** Días que se bloquea la autoaprobación después de quitarle el acceso a otro usuario con el permiso (VU-P8). */
+export const DIAS_DE_BLOQUEO_DE_AUTOAPROBACION = 30;

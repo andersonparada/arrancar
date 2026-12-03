@@ -1,0 +1,202 @@
+import { textoONulo } from '@/modulos/core/utilidades/edicion';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import type {
+  AnticipoSolicitado,
+  FormaDeCobro,
+  MedioDeCobro,
+  NaturalezaDeAnticipo,
+  ReglaDeRetencionInformada,
+  RetencionNuevaSolicitada,
+  RetencionPorDescontar,
+  SolicitudDeCobro,
+} from '../../servicios/tipos-de-cobros';
+
+/** Una retención que el cliente practicó y que se informa al cobrar; los montos se escriben como texto. */
+export interface RetencionNuevaEditada {
+  cargoId: string | null;
+  regla: ReglaDeRetencionInformada | null;
+  base: string;
+  monto: string;
+  motivo: string;
+}
+
+/** Lo que el usuario escribe en «Cobrar». Los montos son texto: el servidor valida y avisa por campo. */
+export interface EdicionDeCobro {
+  clienteId: string | null;
+  forma: FormaDeCobro;
+  medio: MedioDeCobro | null;
+  fecha: string;
+  /** Vacío significa «lo mismo que se aplica a las facturas». */
+  monto: string;
+  cuentaBancariaId: string | null;
+  referencia: string;
+  bancoDelCheque: string;
+  /** Lo que se cobra a cada cargo (por id del cargo); solo están los que se marcaron. */
+  aplicado: Record<string, string>;
+  retencionesElegidas: string[];
+  retencionesNuevas: RetencionNuevaEditada[];
+  naturaleza: NaturalezaDeAnticipo | null;
+  referenciaDeContrato: string;
+  fechaPactada: string;
+  autorizacionDelRecibo: string;
+  serieDelRecibo: string;
+  numeroDelRecibo: string;
+}
+
+export function edicionInicialDeCobro(clienteId: string | null = null): EdicionDeCobro {
+  return {
+    clienteId,
+    forma: 'deposito',
+    medio: null,
+    fecha: '',
+    monto: '',
+    cuentaBancariaId: null,
+    referencia: '',
+    bancoDelCheque: '',
+    aplicado: {},
+    retencionesElegidas: [],
+    retencionesNuevas: [],
+    naturaleza: null,
+    referenciaDeContrato: '',
+    fechaPactada: '',
+    autorizacionDelRecibo: '',
+    serieDelRecibo: '',
+    numeroDelRecibo: '',
+  };
+}
+
+export function retencionNuevaVacia(cargoId: string | null = null): RetencionNuevaEditada {
+  return { cargoId, regla: null, base: '', monto: '', motivo: '' };
+}
+
+/** Lo que el cobro reparte, en centavos; lo que no se pueda leer como importe cuenta cero. */
+export interface ResumenDelCobro {
+  recibidoCentavos: number;
+  aplicadoCentavos: number;
+  retenidoCentavos: number;
+  /** Lo recibido que no se aplica a ninguna factura. */
+  aFavorCentavos: number;
+  /** Dinero recibido sin factura que cubrir: el servidor lo trata como anticipo. */
+  esAnticipo: boolean;
+  /** Se aplica más de lo que se recibió. */
+  aplicaDeMas: boolean;
+}
+
+const centavosDe = (texto: string): number => aCentavos(texto) ?? 0;
+
+const sumar = (montos: string[]): number => montos.reduce((total, monto) => total + centavosDe(monto), 0);
+
+/** Cuántos cargos tienen un monto escrito mayor que cero. */
+export const cargosConMonto = (edicion: EdicionDeCobro): string[] =>
+  Object.entries(edicion.aplicado)
+    .filter(([, monto]) => centavosDe(monto) > 0)
+    .map(([cargoId]) => cargoId);
+
+export function resumenDelCobro(edicion: EdicionDeCobro, disponibles: RetencionPorDescontar[] = []): ResumenDelCobro {
+  const sinDinero = edicion.forma === 'solo_retenciones';
+  const aplicadoCentavos = sinDinero ? 0 : sumar(cargosConMonto(edicion).map((id) => edicion.aplicado[id]!));
+  const elegidas = disponibles.filter(({ id }) => edicion.retencionesElegidas.includes(id));
+  const retenidoCentavos = sumar([...edicion.retencionesNuevas, ...elegidas].map(({ monto }) => monto));
+  if (sinDinero) {
+    return {
+      recibidoCentavos: 0,
+      aplicadoCentavos,
+      retenidoCentavos,
+      aFavorCentavos: 0,
+      esAnticipo: false,
+      aplicaDeMas: false,
+    };
+  }
+  const recibidoCentavos = edicion.monto.trim() === '' ? aplicadoCentavos : centavosDe(edicion.monto);
+  return {
+    recibidoCentavos,
+    aplicadoCentavos,
+    retenidoCentavos,
+    aFavorCentavos: Math.max(recibidoCentavos - aplicadoCentavos, 0),
+    esAnticipo: recibidoCentavos > 0 && aplicadoCentavos === 0,
+    aplicaDeMas: aplicadoCentavos > recibidoCentavos,
+  };
+}
+
+/** Un cargo con lo que todavía debe, para repartir. */
+export interface SaldoDeCargo {
+  id: string;
+  fechaEmision: string;
+  saldo: string;
+}
+
+/**
+ * Reparte `centavos` entre los cargos empezando por el más viejo, sin pasar el saldo de ninguno. Solo ayuda a llenar
+ * los montos: el servidor valida el reparto.
+ */
+export function aplicarAlMasViejo(cargos: SaldoDeCargo[], centavos: number): Record<string, string> {
+  const ordenados = [...cargos].sort((a, b) => a.fechaEmision.localeCompare(b.fechaEmision));
+  const reparto: Record<string, string> = {};
+  let restante = centavos;
+  for (const cargo of ordenados) {
+    if (restante <= 0) break;
+    const parte = Math.min(restante, centavosDe(cargo.saldo));
+    if (parte > 0) reparto[cargo.id] = centavosATexto(parte);
+    restante -= parte;
+  }
+  return reparto;
+}
+
+function anticipoDe(edicion: EdicionDeCobro): AnticipoSolicitado | undefined {
+  if (!edicion.naturaleza) return undefined;
+  const anticipo: AnticipoSolicitado = { naturaleza: edicion.naturaleza };
+  const textos = {
+    referenciaDeContrato: textoONulo(edicion.referenciaDeContrato),
+    fechaPactadaDePrestacion: textoONulo(edicion.fechaPactada),
+    autorizacionFel: textoONulo(edicion.autorizacionDelRecibo),
+    serie: textoONulo(edicion.serieDelRecibo),
+    numero: textoONulo(edicion.numeroDelRecibo),
+  };
+  for (const [campo, valor] of Object.entries(textos)) {
+    if (valor !== null) (anticipo as unknown as Record<string, string>)[campo] = valor;
+  }
+  return anticipo;
+}
+
+function retencionSolicitada(retencion: RetencionNuevaEditada): RetencionNuevaSolicitada {
+  return {
+    cargoId: retencion.cargoId ?? '',
+    regla: retencion.regla ?? ('' as ReglaDeRetencionInformada),
+    base: retencion.base.trim(),
+    monto: retencion.monto.trim(),
+    ...(textoONulo(retencion.motivo) ? { motivo: retencion.motivo.trim() } : {}),
+  };
+}
+
+/** Lo que se manda al servidor: nada de lo que quedó vacío ni lo que no corresponde a la forma elegida. */
+export function solicitudDeCobro(edicion: EdicionDeCobro): SolicitudDeCobro {
+  const conDinero = edicion.forma !== 'solo_retenciones';
+  const solicitud: SolicitudDeCobro = {
+    clienteId: edicion.clienteId ?? '',
+    forma: edicion.forma,
+    aplicaciones: (conDinero ? cargosConMonto(edicion) : []).map((cargoId) => ({
+      cargoId,
+      monto: edicion.aplicado[cargoId]!.trim(),
+    })),
+    retenciones: edicion.retencionesElegidas.map((retencionId) => ({ retencionId })),
+    retencionesNuevas: edicion.retencionesNuevas.map(retencionSolicitada),
+  };
+  if (edicion.fecha) solicitud.fecha = edicion.fecha;
+  if (!conDinero) return solicitud;
+  const resumen = resumenDelCobro(edicion);
+  Object.assign(solicitud, datosDelDinero(edicion, resumen.recibidoCentavos));
+  const anticipo = resumen.esAnticipo ? anticipoDe(edicion) : undefined;
+  return anticipo ? { ...solicitud, anticipo } : solicitud;
+}
+
+function datosDelDinero(edicion: EdicionDeCobro, recibidoCentavos: number): Partial<SolicitudDeCobro> {
+  const escrito = edicion.monto.trim();
+  const datos: Partial<SolicitudDeCobro> = { monto: escrito || centavosATexto(recibidoCentavos) };
+  if (edicion.medio) datos.medio = edicion.medio;
+  if (edicion.forma === 'deposito' && edicion.cuentaBancariaId) datos.cuentaBancariaId = edicion.cuentaBancariaId;
+  const referencia = textoONulo(edicion.referencia);
+  if (referencia) datos.referencia = referencia;
+  const banco = textoONulo(edicion.bancoDelCheque);
+  if (banco && edicion.medio === 'cheque') datos.bancoDelCheque = banco;
+  return datos;
+}

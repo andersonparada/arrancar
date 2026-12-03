@@ -1,0 +1,61 @@
+import { and, eq } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { MovimientosDeDocumentos } from '../../aplicacion/puertos/puertos-de-documentos.js';
+import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
+import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
+import { aplicacionesDeAbonos, aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { castigos } from './castigos.tablas.js';
+import { devolucionesDeSaldo } from './devoluciones.tablas.js';
+
+/** Lo que cuelga de un documento de la cartera y le impide darse de baja. La seguridad por empresa (RLS) limita las filas. */
+export class MovimientosDeDocumentosDrizzle implements MovimientosDeDocumentos {
+  async tieneMovimientosVigentes({ id, clase }: Pick<DocumentoPorCobrar, 'id' | 'clase'>): Promise<boolean> {
+    const hallazgos = clase === 'cargo' ? await this.deUnCargo(id) : await this.deUnAbono(id);
+    return hallazgos.some((filas) => filas.length > 0);
+  }
+
+  async soltarAplicacionesDelAbono(abonoId: string): Promise<number> {
+    const soltadas = await transaccionEnCurso()
+      .update(aplicacionesDeAbonos)
+      .set({ vigente: false, actualizadoEn: new Date() })
+      .where(and(eq(aplicacionesDeAbonos.abonoId, abonoId), eq(aplicacionesDeAbonos.vigente, true)))
+      .returning({ id: aplicacionesDeAbonos.id });
+    return soltadas.length;
+  }
+
+  private deUnCargo(cargoId: string) {
+    const tx = transaccionEnCurso();
+    return Promise.all([
+      tx
+        .select({ id: aplicacionesDeCobros.id })
+        .from(aplicacionesDeCobros)
+        .where(and(eq(aplicacionesDeCobros.cargoId, cargoId), eq(aplicacionesDeCobros.vigente, true)))
+        .limit(1),
+      tx
+        .select({ id: aplicacionesDeAbonos.id })
+        .from(aplicacionesDeAbonos)
+        .where(and(eq(aplicacionesDeAbonos.cargoId, cargoId), eq(aplicacionesDeAbonos.vigente, true)))
+        .limit(1),
+      tx
+        .select({ id: castigos.id })
+        .from(castigos)
+        .where(and(eq(castigos.cargoId, cargoId), eq(castigos.estado, 'vigente')))
+        .limit(1),
+      tx
+        .select({ id: ajustesDeSaldo.id })
+        .from(ajustesDeSaldo)
+        .where(and(eq(ajustesDeSaldo.documentoId, cargoId), eq(ajustesDeSaldo.estado, 'vigente')))
+        .limit(1),
+    ]);
+  }
+
+  private deUnAbono(abonoId: string) {
+    return Promise.all([
+      transaccionEnCurso()
+        .select({ id: devolucionesDeSaldo.id })
+        .from(devolucionesDeSaldo)
+        .where(and(eq(devolucionesDeSaldo.abonoId, abonoId), eq(devolucionesDeSaldo.vigente, true)))
+        .limit(1),
+    ]);
+  }
+}

@@ -1,0 +1,67 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { proteger } from '../../core/compartido/http/guardias.js';
+import type { CobrosControlador } from './cobros.controlador.js';
+import {
+  esquemaListarCobros,
+  esquemaParamsDeCobro,
+  esquemaRangoDelReporte,
+  esquemaRegistrarCobro,
+} from './cobros.esquemas-http.js';
+
+const tags = ['Ventas y cobros'];
+
+/** Registrar y ver cobros, su recibo y el reporte de lo cobrado sin caja ni banco. */
+export function rutasDeCobros(controlador: CobrosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    await app.register(lecturas(controlador));
+    await app.register(reportes(controlador));
+    await app.register(acciones(controlador));
+  };
+}
+
+function lecturas(controlador: CobrosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const ver = proteger({ permiso: 'cuentas-por-cobrar.cobros.ver' });
+    app.get('/cuentas-por-cobrar/cobros', {
+      schema: { tags, querystring: esquemaListarCobros },
+      preHandler: ver,
+      handler: controlador.listar,
+    });
+    app.get('/cuentas-por-cobrar/cobros/:id', {
+      schema: { tags, params: esquemaParamsDeCobro },
+      preHandler: ver,
+      handler: controlador.obtener,
+    });
+    app.get('/cuentas-por-cobrar/cobros/:id/recibo', {
+      schema: { tags, params: esquemaParamsDeCobro },
+      preHandler: ver,
+      handler: controlador.recibo,
+    });
+  };
+}
+
+/** Los reportes de cobros: los dos controles que no se pueden apagar. */
+function reportes(controlador: CobrosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.get('/cuentas-por-cobrar/reportes/cobrado-sin-caja-ni-banco', {
+      schema: { tags, querystring: esquemaRangoDelReporte },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.reportes-de-cartera.ver' }),
+      handler: controlador.reporteDeDirectos,
+    });
+    app.get('/cuentas-por-cobrar/reportes/anticipos-de-servicio-vencidos', {
+      schema: { tags },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.reportes-de-cartera.ver' }),
+      handler: controlador.reporteDeAnticiposVencidos,
+    });
+  };
+}
+
+function acciones(controlador: CobrosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.post('/cuentas-por-cobrar/cobros', {
+      schema: { tags, body: esquemaRegistrarCobro },
+      preHandler: proteger({ permiso: 'cuentas-por-cobrar.cobros.crear' }),
+      handler: controlador.registrar,
+    });
+  };
+}

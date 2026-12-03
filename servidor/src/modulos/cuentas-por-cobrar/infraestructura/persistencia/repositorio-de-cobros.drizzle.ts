@@ -1,0 +1,126 @@
+import { and, eq, inArray, or } from 'drizzle-orm';
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import {
+  contextoEnCurso,
+  transaccionEnCurso,
+} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  CobroDeUnMovimiento,
+  NuevaAplicacionDeCobro,
+  RepositorioDeCobros,
+} from '../../aplicacion/puertos/puertos-de-cobros.js';
+import type { Cobro, CobroNuevo } from '../../dominio/cobros/cobro.js';
+import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
+import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
+import { cobros } from './cobros.tablas.js';
+import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
+
+/** Las columnas del anticipo, en plano; sin anticipo, todas nulas. */
+function columnasDelAnticipo(anticipo: CobroNuevo['anticipo']) {
+  if (anticipo === null) {
+    return {
+      naturalezaDeAnticipo: null,
+      referenciaDeContrato: null,
+      fechaPactadaDePrestacion: null,
+      autorizacionFelDeAnticipo: null,
+      serieDeAnticipo: null,
+      numeroDeAnticipo: null,
+    };
+  }
+  return {
+    naturalezaDeAnticipo: anticipo.naturaleza,
+    referenciaDeContrato: anticipo.referenciaDeContrato,
+    fechaPactadaDePrestacion: anticipo.fechaPactadaDePrestacion,
+    autorizacionFelDeAnticipo: anticipo.dte === null ? null : anticipo.dte.autorizacionFel,
+    serieDeAnticipo: anticipo.dte === null ? null : anticipo.dte.serie,
+    numeroDeAnticipo: anticipo.dte === null ? null : anticipo.dte.numero,
+  };
+}
+
+/** Las columnas del cobro: dinero como texto y las del anticipo, en plano. */
+export function columnasDelCobro({ montoCentavos, anticipo, ...cobro }: CobroNuevo) {
+  return { ...cobro, monto: deCentavos(montoCentavos), ...columnasDelAnticipo(anticipo) };
+}
+
+/** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
+export class RepositorioDeCobrosDrizzle implements RepositorioDeCobros {
+  async agregar(cobro: CobroNuevo): Promise<void> {
+    const { empresaId } = contextoEnCurso();
+    await transaccionEnCurso()
+      .insert(cobros)
+      .values({ ...columnasDelCobro(cobro), empresaId });
+  }
+
+  async agregarAplicaciones(
+    cobro: Pick<Cobro, 'id' | 'clienteId'>,
+    lineas: readonly NuevaAplicacionDeCobro[],
+  ): Promise<void> {
+    if (lineas.length === 0) return;
+    const { empresaId } = contextoEnCurso();
+    await transaccionEnCurso()
+      .insert(aplicacionesDeCobros)
+      .values(
+        lineas.map(({ cargoId, montoCentavos, fecha }) => ({
+          empresaId,
+          cobroId: cobro.id,
+          clienteId: cobro.clienteId,
+          cargoId,
+          monto: deCentavos(montoCentavos),
+          fecha,
+        })),
+      );
+  }
+
+  async agregarRetenciones(
+    cobro: Pick<Cobro, 'id' | 'clienteId'>,
+    retenciones: readonly RetencionPorAplicar[],
+  ): Promise<void> {
+    if (retenciones.length === 0) return;
+    const { empresaId } = contextoEnCurso();
+    await transaccionEnCurso()
+      .insert(retencionesAplicadas)
+      .values(
+        retenciones.map(({ retencionId, cargoId, montoCentavos }) => ({
+          empresaId,
+          cobroId: cobro.id,
+          clienteId: cobro.clienteId,
+          cargoId,
+          retencionRecibidaId: retencionId,
+          monto: deCentavos(montoCentavos),
+        })),
+      );
+  }
+
+  async notaLigada(movimientoId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: cobros.id })
+      .from(cobros)
+      .where(
+        and(
+          eq(cobros.movimientoId, movimientoId),
+          eq(cobros.forma, 'nota_ligada'),
+          inArray(cobros.estado, ['vigente', 'rechazado']),
+        ),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async dteDeAnticipoUsado(autorizacionFel: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: cobros.id })
+      .from(cobros)
+      .where(
+        and(eq(cobros.autorizacionFelDeAnticipo, autorizacionFel), inArray(cobros.estado, ['vigente', 'rechazado'])),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]> {
+    return transaccionEnCurso()
+      .select({ id: cobros.id, numeroImpreso: cobros.numeroImpreso, estado: cobros.estado })
+      .from(cobros)
+      .where(or(eq(cobros.movimientoId, movimientoId), eq(cobros.movimientoDeRechazoId, movimientoId)));
+  }
+}

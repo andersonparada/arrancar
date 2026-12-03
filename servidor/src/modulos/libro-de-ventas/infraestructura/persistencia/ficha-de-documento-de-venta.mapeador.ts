@@ -6,6 +6,7 @@ import type {
   NotaDeLaFacturaDto,
   TotalesDeVentaDto,
 } from '../../aplicacion/dto/documento-de-venta.dto.js';
+import type { LiquidacionDeVentaDto } from '../../aplicacion/dto/liquidacion.dto.js';
 import type { RetencionRecibidaDto } from '../../aplicacion/dto/retenciones.dto.js';
 import type { documentos } from './documentos.tablas.js';
 
@@ -80,18 +81,9 @@ function facturaAnteriorDe(fila: FilaDeDocumento): DocumentoDeVentaFichaDto['fac
   return { serie: fila.facturaAnteriorSerie, numero: fila.facturaAnteriorNumero, fecha: fila.facturaAnteriorFecha! };
 }
 
-/** La ficha completa: encabezado, totales por columna, líneas, notas y anulación. */
-export function fichaDe(
-  fila: FilaDeDocumento,
-  partes: {
-    lineas: FilaDeLinea[];
-    notas: NotaDeLaFacturaDto[];
-    retenciones: RetencionRecibidaDto[];
-    hechos: HechosDeUnDocumento;
-  },
-): DocumentoDeVentaFichaDto {
+/** Lo propio del encabezado de la ficha, además de lo que comparte con la lista. */
+function encabezadoDe(fila: FilaDeDocumento) {
   return {
-    ...listadoDe(fila, partes.hechos),
     origen: fila.origen,
     autorizacionFel: fila.autorizacionFel,
     localidadId: fila.localidadId,
@@ -100,9 +92,28 @@ export function fichaDe(
     moneda: fila.moneda,
     observaciones: fila.observaciones,
     totales: totalesDe(fila),
+    anulacion: anulacionDe(fila),
+    anulacionPendienteEnDestinoEn: fila.anulacionPendienteEnDestinoEn?.toISOString() ?? null,
+  };
+}
+
+/** La ficha completa: encabezado, totales por columna, líneas, notas, retenciones, liquidaciones y anulación. */
+export function fichaDe(
+  fila: FilaDeDocumento,
+  partes: {
+    lineas: FilaDeLinea[];
+    notas: NotaDeLaFacturaDto[];
+    retenciones: RetencionRecibidaDto[];
+    liquidaciones: LiquidacionDeVentaDto[];
+    hechos: HechosDeUnDocumento;
+  },
+): DocumentoDeVentaFichaDto {
+  return {
+    ...listadoDe(fila, partes.hechos),
+    ...encabezadoDe(fila),
     lineas: partes.lineas,
     notas: partes.notas,
     retenciones: partes.retenciones,
-    anulacion: anulacionDe(fila),
+    liquidaciones: partes.liquidaciones,
   };
 }

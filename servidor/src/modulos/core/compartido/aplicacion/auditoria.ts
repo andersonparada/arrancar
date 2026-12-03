@@ -12,7 +12,11 @@
  * `inutilizar`: el pago de un cheque pasó a otro formulario porque el papel quedó inservible; `anterior` lleva el cheque como estaba (Bancos).
  * `cambiar_vencimiento`: se movió el vencimiento de un cargo, con el antes y el después (Cuentas por pagar).
  * `cambiar_metodo`: la SAT autorizó otro método de costeo; `anterior` lleva la fila del método anterior (Inventarios).
+ * `autorizar_fallida`: alguien intentó autorizar con una credencial que no sirvió; nunca guarda la contraseña (Ventas y cobros).
+ * `cambiar_contrasena`: se puso o cambió una contraseña; `anterior` lleva el usuario, nunca el hash (Identidad). Quien la pone consta como autor.
  * `configurar`: se cambió una configuración de la empresa; `anterior` lleva los valores de antes y de después (Cuentas por pagar: avisos de pago).
+ * `confirmar`: el usuario confirmó expresamente, con su motivo, un registro que va contra la regla general (Libro de ventas: factura especial de una persona jurídica).
+ * `crear`: se creó un registro que por su riesgo deja rastro aunque no se borre (Ventas y cobros: cobro directo, sin caja ni banco); `anterior` lleva el registro como quedó.
  */
 export type AccionAuditada =
   | 'eliminar'
@@ -34,7 +38,11 @@ export type AccionAuditada =
   | 'reimprimir'
   | 'inutilizar'
   | 'cambiar_metodo'
-  | 'configurar';
+  | 'autorizar_fallida'
+  | 'cambiar_contrasena'
+  | 'configurar'
+  | 'confirmar'
+  | 'crear';
 
 /** Una baja (o su reversa): qué registro, qué se hizo, por qué y cómo estaba antes. */
 export interface EntradaDeAuditoria {

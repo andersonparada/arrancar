@@ -85,6 +85,29 @@ describe('el régimen del mes del documento', () => {
   });
 });
 
+describe('factura especial recibida por una empresa persona jurídica', () => {
+  const especial = (cambios: Record<string, unknown>) =>
+    registrarEn(cambiante, { tipo: 'factura_especial_recibida', serie: 'FESJ', ...cambios });
+
+  it('sin confirmar avisa y no registra; con su motivo se registra y queda auditada', async () => {
+    const sinConfirmar = await especial({ numero: '1' });
+    const sinMotivo = await especial({ numero: '2', confirmar: { motivo: '  ' } });
+    const confirmada = await especial({ numero: '3', confirmar: { motivo: 'El proveedor no emite factura' } });
+
+    expect(sinConfirmar.estado, JSON.stringify(sinConfirmar.cuerpo)).toBe(422);
+    expect(sinConfirmar.cuerpo.error.codigo).toBe('fesp_a_persona_juridica');
+    expect(sinMotivo.estado).toBe(400);
+    expect(confirmada.estado, JSON.stringify(confirmada.cuerpo)).toBe(201);
+    const auditoria = await consultar(
+      "select accion, motivo from core.auditoria where recurso = 'libro-de-ventas.documentos' and registro_id = $1",
+      [confirmada.cuerpo.documento.id],
+    );
+    expect(auditoria).toEqual([
+      { accion: 'confirmar', motivo: expect.stringContaining('El proveedor no emite factura') },
+    ]);
+  });
+});
+
 describe('el IVA sale de la familia del documento', () => {
   it('una factura de pequeño contribuyente en un mes general se guarda sin IVA con el IVA 0 del DTE, y avisa', async () => {
     const respuesta = await registrarEn(cambiante, {

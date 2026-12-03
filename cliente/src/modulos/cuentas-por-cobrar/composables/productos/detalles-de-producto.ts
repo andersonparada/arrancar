@@ -1,0 +1,26 @@
+import { formatearMonto, formatearOpcion, formatearTexto } from '@/modulos/core/utilidades/formato';
+import type { DetalleDeRegistro } from '@/modulos/core/tipos';
+import type { Producto } from '../../servicios/productos.api';
+import { OPCIONES_DE_CLASE_FISCAL, OPCIONES_DE_DESCARGA, OPCIONES_DE_TIPO } from './edicion-de-producto';
+
+const DESCRIPCION_DE_DESCARGA = {
+  ...OPCIONES_DE_DESCARGA,
+  ninguna: 'No descuenta nada',
+};
+
+/** Lo de la tarjeta de la lista: lo justo para reconocer el producto sin abrirlo. */
+export const detallesDeProducto = (registro: Producto): DetalleDeRegistro[] => [
+  { etiqueta: 'Tipo', valor: formatearOpcion(OPCIONES_DE_TIPO, registro.tipo) },
+  { etiqueta: 'Precio', valor: formatearMonto(registro.precio) },
+  { etiqueta: 'Código', valor: formatearTexto(registro.codigo) },
+  { etiqueta: 'Categoría', valor: formatearTexto(registro.categoriaDeVenta) },
+];
+
+/** Todo lo del producto, para su ficha. */
+export const detallesCompletosDeProducto = (registro: Producto): DetalleDeRegistro[] => [
+  ...detallesDeProducto(registro),
+  { etiqueta: 'Artículo de Inventarios', valor: formatearTexto(registro.articuloNombre) },
+  { etiqueta: 'Al vender', valor: formatearOpcion(DESCRIPCION_DE_DESCARGA, registro.descarga) },
+  { etiqueta: 'Clase fiscal', valor: formatearOpcion(OPCIONES_DE_CLASE_FISCAL, registro.claseFiscal) },
+  { etiqueta: 'Concepto de ingreso', valor: formatearTexto(registro.conceptoDeIngresoNombre) },
+];

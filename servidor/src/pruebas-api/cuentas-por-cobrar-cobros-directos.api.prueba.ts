@@ -1,0 +1,162 @@
+/**
+ * CXC-3: cobros solo con retenciones, cobro directo (sin caja ni banco, con segunda persona sobre el tope, rastro en la
+ * auditoría y su reporte) y los permisos de cobrar.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { hashDelCobroDirecto } from '../modulos/cuentas-por-cobrar/dominio/cobros/controles-del-directo.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { HOY } from './soporte/escenario-de-documentos.js';
+import { EscenarioDeCobrosApi, RUTA_DE_CARTERA as RUTA } from './soporte/escenario-de-cobros.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+
+const entorno = usarEntornoApi();
+let e: EscenarioDeCobrosApi;
+
+beforeAll(async () => {
+  e = await EscenarioDeCobrosApi.preparar(entorno, 'cobroscxcdirectos');
+});
+
+describe('cobro solo con retenciones', () => {
+  it('descuenta la retención esperada del cargo, sin dinero, y la deja descontada una sola vez', async () => {
+    const factura = await e.facturar('11200.00');
+    const retencion = factura.retencion!;
+    const respuesta = await e.cobrar({ forma: 'solo_retenciones', retenciones: [{ retencionId: retencion.id }] });
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    expect(respuesta.cuerpo).toMatchObject({
+      monto: '0.00',
+      medio: null,
+      retenido: retencion.monto,
+      movimientoId: null,
+    });
+    expect(respuesta.cuerpo.retenciones).toEqual([expect.objectContaining({ monto: retencion.monto })]);
+    const esperado = (11200 - Number(retencion.monto)).toFixed(2);
+    expect(await e.documento(factura.id)).toMatchObject({ saldo: esperado });
+    const otra = await e.cobrar({ forma: 'solo_retenciones', retenciones: [{ retencionId: retencion.id }] });
+    expect(otra.cuerpo.error.codigo).toBe('retencion_no_disponible');
+    expect((await e.cobrar({ forma: 'solo_retenciones' })).cuerpo.error.codigo).toBe('cobro_sin_nada');
+  });
+
+  it('informa una retención nueva al cobrar y la aplica junto con el dinero', async () => {
+    const factura = await e.facturar('1000.00');
+    const respuesta = await e.cobrar({
+      forma: 'deposito',
+      medio: 'transferencia',
+      monto: '900.00',
+      cuentaBancariaId: e.cuentaBancariaId,
+      aplicaciones: [{ cargoId: factura.id, monto: '900.00' }],
+      retencionesNuevas: [{ cargoId: factura.id, regla: 'iva_otro_agente', base: '892.86', monto: '100.00' }],
+    });
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    expect(respuesta.cuerpo).toMatchObject({ aplicado: '900.00', retenido: '100.00' });
+    expect(await e.documento(factura.id)).toMatchObject({ saldo: '0.00' });
+  });
+
+  it('lleva en la respuesta el aviso de Libro de ventas cuando la retención informada es indebida', async () => {
+    const factura = await e.facturar('1000.00');
+    const respuesta = await e.cobrar({
+      forma: 'solo_retenciones',
+      retencionesNuevas: [{ cargoId: factura.id, regla: 'iva_pequeno_contribuyente', base: '892.86', monto: '44.64' }],
+    });
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    expect(respuesta.cuerpo.avisos).toEqual([expect.stringContaining('Retención indebida')]);
+  });
+});
+
+describe('cobro directo con Bancos activo y la caja apagada', () => {
+  /** La autorización de una segunda persona (la emite VCJ-3b; aquí se siembra como el dueño de la base). */
+  async function autorizar(montoCentavos: number): Promise<string> {
+    const empresaId = e.escenario.cuenta.empresaId;
+    const [usuario] = await comoPropietario<{ id: string }>('select id from core.usuarios where usuario = $1', [
+      e.escenario.cuenta.usuario,
+    ]);
+    const [caja] = await comoPropietario<{ id: string }>(
+      "select id from cuentas_por_cobrar.cajas where empresa_id = $1 and clase = 'directa'",
+      [empresaId],
+    );
+    const hash = hashDelCobroDirecto({ clienteId: e.clienteId, montoCentavos, medio: 'efectivo', fecha: HOY });
+    const [fila] = await comoPropietario<{ id: string }>(
+      `insert into cuentas_por_cobrar.autorizaciones_de_caja
+         (empresa_id, caja_id, accion, hash_de_operacion, monto, solicitada_por, autorizada_por, autoaprobada, expira_en)
+       values ($1, $2, 'cobro_directo_sobre_tope', $3, $4, $5, $5, true, now() + interval '2 minutes') returning id`,
+      [empresaId, caja!.id, hash, (montoCentavos / 100).toFixed(2), usuario!.id],
+    );
+    return fila!.id;
+  }
+
+  it('solo admite efectivo y, sobre el tope (cero por omisión), pide la autorización de una segunda persona', async () => {
+    const factura = await e.facturar('400.00');
+    const aplicaciones = [{ cargoId: factura.id, monto: '400.00' }];
+    const cuerpo = { forma: 'directo', medio: 'efectivo', monto: '400.00', aplicaciones };
+    const cheque = await e.cobrar({ ...cuerpo, medio: 'cheque', referencia: '10', bancoDelCheque: 'Banrural' });
+    expect(cheque.cuerpo.error.codigo).toBe('medio_de_cobro_no_admitido');
+    expect((await e.cobrar(cuerpo)).cuerpo.error.codigo).toBe('cobro_directo_sin_segunda_persona');
+    const autorizacionId = await autorizar(40000);
+    const cobro = await e.cobrar({ ...cuerpo, autorizacionId });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    expect(cobro.cuerpo).toMatchObject({
+      forma: 'directo',
+      medio: 'efectivo',
+      movimientoId: null,
+      saldoAFavor: '0.00',
+    });
+    expect(await e.documento(factura.id)).toMatchObject({ saldo: '0.00' });
+    const otra = await e.facturar('400.00');
+    const reusada = await e.cobrar({
+      ...cuerpo,
+      aplicaciones: [{ cargoId: otra.id, monto: '400.00' }],
+      autorizacionId,
+    });
+    expect(reusada.cuerpo.error.codigo).toBe('cobro_directo_sin_segunda_persona');
+    const [rastro] = await comoPropietario<{ accion: string }>(
+      "select accion from core.auditoria where recurso = 'cuentas-por-cobrar.cobros' and accion = 'crear' and registro_id = $1",
+      [cobro.cuerpo.id],
+    );
+    expect(rastro).toBeDefined();
+  });
+
+  it('el reporte «Cobrado sin caja ni banco» suma lo cobrado y el efectivo por depositar', async () => {
+    const reporte = await e.propietario.get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);
+    expect(reporte.estado, JSON.stringify(reporte.cuerpo)).toBe(200);
+    expect(reporte.cuerpo).toMatchObject({
+      valoresPorDepositar: '400.00',
+      totalesPorMedio: expect.objectContaining({ efectivo: '400.00' }),
+    });
+    expect(reporte.cuerpo.cobros).toHaveLength(1);
+    expect(reporte.cuerpo.cobros[0]).toMatchObject({ vendedores: [], clases: ['formal'] });
+  });
+
+  it('el saldo de «Valores por depositar» es a la fecha de corte: sigue en el reporte de un período posterior', async () => {
+    await comoPropietario("update cuentas_por_cobrar.cobros set fecha = fecha - 40 where forma = 'directo'", []);
+    const reporte = await e.propietario.get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);
+    expect(reporte.estado, JSON.stringify(reporte.cuerpo)).toBe(200);
+    expect(reporte.cuerpo).toMatchObject({ valoresPorDepositar: '400.00', efectivoYChequesDelPeriodo: '0.00' });
+    expect(reporte.cuerpo.cobros).toHaveLength(0);
+  });
+});
+
+describe('permisos', () => {
+  it('cobrar directo exige su permiso propio, y cobrar y ver los suyos', async () => {
+    const cuenta = e.escenario.cuenta;
+    const sinDirecto = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Cajera',
+      apellidos: 'Sin directo',
+      permisos: ['cuentas-por-cobrar.cobros.crear', 'cuentas-por-cobrar.cobros.ver'],
+    });
+    const cuerpo = {
+      clienteId: e.clienteId,
+      forma: 'directo',
+      medio: 'efectivo',
+      monto: '10.00',
+      anticipo: { naturaleza: 'bien' },
+    };
+    expect((await sinDirecto.post(`${RUTA}/cobros`, cuerpo)).estado).toBe(403);
+    const soloVer = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Lectora',
+      apellidos: 'De cobros',
+      permisos: ['cuentas-por-cobrar.cobros.ver'],
+    });
+    expect((await soloVer.post(`${RUTA}/cobros`, cuerpo)).estado).toBe(403);
+    expect((await soloVer.get(`${RUTA}/cobros`)).estado).toBe(200);
+  });
+});

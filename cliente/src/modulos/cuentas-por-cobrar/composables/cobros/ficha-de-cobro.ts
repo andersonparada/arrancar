@@ -1,0 +1,43 @@
+import type { DetalleDeRegistro } from '@/modulos/core/tipos';
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { NOMBRES_DE_ESTADO, NOMBRES_DE_FORMA, NOMBRES_DE_NATURALEZA } from '../../textos-de-cobros';
+import type { CobroResumen } from '../../servicios/tipos-de-cobros';
+import { textoDelMedioConReferencia } from './lista-de-cobros';
+
+const hayMonto = (monto: string): boolean => (aCentavos(monto) ?? 0) > 0;
+
+/** Los datos del anticipo que se ven en la ficha, si el cobro lo es. */
+function detallesDelAnticipo({ anticipo }: Pick<CobroResumen, 'anticipo'>): DetalleDeRegistro[] {
+  if (!anticipo) return [];
+  const detalles: DetalleDeRegistro[] = [
+    { etiqueta: 'Anticipo por', valor: NOMBRES_DE_NATURALEZA[anticipo.naturaleza] },
+  ];
+  if (anticipo.referenciaDeContrato) detalles.push({ etiqueta: 'Contrato', valor: anticipo.referenciaDeContrato });
+  if (anticipo.fechaPactadaDePrestacion) {
+    detalles.push({ etiqueta: 'Fecha pactada', valor: formatearFecha(anticipo.fechaPactadaDePrestacion) });
+  }
+  if (anticipo.serie && anticipo.numero) {
+    detalles.push({ etiqueta: 'Recibo de anticipo', valor: `${anticipo.serie}-${anticipo.numero}` });
+  }
+  return detalles;
+}
+
+/** Los datos de la ficha de un cobro, ya con formato. */
+export function detallesDeLaFicha(cobro: CobroResumen): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [
+    { etiqueta: 'Cliente', valor: cobro.clienteNombre },
+    { etiqueta: 'Fecha', valor: formatearFecha(cobro.fecha) },
+    { etiqueta: 'Estado', valor: NOMBRES_DE_ESTADO[cobro.estado] },
+    { etiqueta: 'Forma', valor: NOMBRES_DE_FORMA[cobro.forma] },
+    { etiqueta: 'Medio', valor: textoDelMedioConReferencia(cobro) },
+    { etiqueta: 'Monto recibido', valor: formatearMonto(cobro.monto) },
+    { etiqueta: 'Aplicado a facturas', valor: formatearMonto(cobro.aplicado) },
+  ];
+  if (hayMonto(cobro.retenido)) detalles.push({ etiqueta: 'Retenciones', valor: formatearMonto(cobro.retenido) });
+  if (hayMonto(cobro.saldoAFavor))
+    detalles.push({ etiqueta: 'Queda a favor', valor: formatearMonto(cobro.saldoAFavor) });
+  if (cobro.bancoDelCheque) detalles.push({ etiqueta: 'Banco del cheque', valor: cobro.bancoDelCheque });
+  if (cobro.registradoPor) detalles.push({ etiqueta: 'Registrado por', valor: cobro.registradoPor });
+  return [...detalles, ...detallesDelAnticipo(cobro)];
+}
