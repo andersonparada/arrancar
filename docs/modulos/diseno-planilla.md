@@ -1673,3 +1673,13 @@ jornaleros de Cultivos; trabajadores en la jornada de Ganadería.
 | P-15 | Un trabajador dado de alta **sin DPI**, ¿cuánto tiempo puede seguir cobrando así? | a) Sin plazo: solo el aviso y el reporte; b) plazo por empresa (30 días por omisión): pasado el plazo, aprobar una planilla que lo incluya pide un **motivo** (como el salario bajo el mínimo), y sin DPI nunca se le registra cuenta bancaria; c) pasado el plazo no se le paga | **b**: no frena la cosecha y obliga a que alguien firme por qué sigue sin documento; c) dejaría a la persona sin su pago, y la ley no lo permite |
 | P-16 | ¿A quién se le paga una cuadrilla de corte o cosecha? | a) Solo **propias**: la empresa es el patrono y paga al encargado, que reparte; b) solo de **contratista**: factura en el Libro de compras y pago en Cuentas por pagar; c) **las dos**, elegidas por cuadrilla | **c**, sujeto a lo que diga el contador (§18.8): las dos existen en las fincas, y la diferencia legal (patrono, intermediario o contratista) cambia quién responde por el IGSS y las prestaciones |
 | P-17 | ¿Dónde se manejan los **trabajadores por servicios** (técnicos o profesionales con factura)? | A) Libro de compras y Cuentas por pagar; Planilla solo los muestra y avisa el riesgo de relación encubierta; B) Planilla los registra con su pago pactado y manda el cargo a Cuentas por pagar; C) A, más un catálogo de contratos de servicio en Planilla solo para control | **A**: la factura y sus retenciones ya tienen su módulo y no se duplican; el aviso de riesgo sale en los dos lugares (§21.7) |
+
+### 21.11 Respuestas del usuario a P-15 a P-17 (2026-12-02)
+
+- **P-15:** el usuario explica que las cuadrillas sin DPI «como es por cosecha, realmente están máximo un mes por año». Queda un
+  plazo **por persona y por año calendario** (30 días pagados sin DPI, configurable por empresa en
+  `planilla.sin_dpi.dias_por_anio`): mientras no lo pase, solo aviso y reporte; pasado el plazo, aprobar la planilla pide motivo.
+- **P-16 = las dos formas:** cuadrilla propia (en planilla, liquidada al encargado) o de contratista (compra de servicios con
+  factura); cada cuadrilla dice cuál es, con los riesgos que valida el contador.
+- **P-17 = a:** los trabajadores por servicios viven en Libro de compras y Cuentas por pagar, con el aviso
+  `posible_relacion_laboral`; su costo llega a Cultivos y Ganadería como cualquier compra.
