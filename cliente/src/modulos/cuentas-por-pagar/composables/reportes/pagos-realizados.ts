@@ -29,6 +29,7 @@ export interface FiltrosDePagos {
 export const TEXTOS_DE_FORMA: Record<FormaDelPago, string> = {
   cheque: 'Cheque',
   nota_de_debito: 'Nota de débito',
+  tarjeta: 'Tarjeta de crédito',
   nota_ligada: 'Nota de débito ligada',
   cuenta_de_apertura: 'Cuenta de apertura',
   cheque_de_apertura: 'Cheque de apertura',

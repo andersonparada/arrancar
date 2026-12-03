@@ -6592,3 +6592,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2026-12-02 · TC-5, corrección de la revisión de Opus: prueba de API de la bancarización con tarjeta
   (`cuentas-por-pagar-pagos-tarjeta-bancarizacion`): lo pagado con tarjeta cuenta en el umbral del mes y bloquea el efectivo
   que lo pasa (422 `efectivo_sobre_el_umbral`); quitar `tarjeta` de `FORMAS_DEL_MES` la hace fallar. Sin cambios de código.
+- 2026-12-02 · TC-8 (cliente, Cuentas por pagar): forma «Tarjeta de crédito» en «Nuevo pago». Pestaña con su permiso
+  (`pagar-con-tarjeta`), selector de tarjeta por nombre con lo por pagar y el disponible (el servidor las manda con
+  `conTarjetas`), fecha del consumo sin futuro, resumen que dice que no descuenta retenciones, y la forma en filtros, ficha
+  (anular como nota de débito), reportes y detalle. Cheque, nota de débito y filtros de notas nunca ofrecen una tarjeta. Textos
+  en `textos-de-tarjeta.ts` (el de retención, P-2 b, `pendienteDeCotejo`: Decreto 20-2006). Antes de confirmar se avisa de
+  retención solo si algún documento la tiene, sin adivinar el impuesto: el aviso exacto por IVA o ISR lo da el servidor al
+  registrar. Pruebas: `pago-con-tarjeta.prueba.ts`.

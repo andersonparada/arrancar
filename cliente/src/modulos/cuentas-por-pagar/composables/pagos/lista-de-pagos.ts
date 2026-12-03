@@ -42,6 +42,7 @@ export const OPCIONES_DE_POSFECHADO: { valor: '' | 'si'; texto: string }[] = [
 const FORMAS: FormaDePago[] = [
   'cheque',
   'nota_de_debito',
+  'tarjeta',
   'nota_ligada',
   'cuenta_de_apertura',
   'cheque_de_apertura',
