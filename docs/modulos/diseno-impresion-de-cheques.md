@@ -931,6 +931,10 @@ Solo servidor, lógica pura, sin migración. Archivos nuevos en `bancos`: `aplic
 - Límites del papel: `exigirQueCabeEnElPapel`, con la altura `tamanoPt × 0.3528 × 1.2` y el desplazamiento; solo campos
   visibles. Se llama al guardar en `CrearFormatoDeCheque` y `ActualizarFormatoDeCheque`; nunca al leer.
 - Pruebas: huella con los ejemplos de la RFC 8785, capas, huérfanos, `__proto__` y límites.
+- Corrección tras la revisión: la segunda línea del monto en letras (`montoEnLetras.segundaLinea`, caja propia) también se revisa
+  contra el papel cuando las letras son visibles (usa el tamaño de `montoEnLetras`). Pruebas de caso de uso y de API: crear y
+  actualizar responden 400 `campo_fuera_del_papel` con la lista de campos y no guardan; un formato viejo fuera del papel (cambiado
+  directo en la base) se lee, se lista y arma su prueba sin quedar dañado.
 
 Pendientes: IC-15 debe llamar `exigirQueCabeEnElPapel` también sobre las chequeras de otras empresas (adoptar, editar ajustes) y
 al guardar el ajuste fino; en la cuenta, un ajuste de `talon*` o `segundaLinea` que estaba en `null` en la base debe traer la

@@ -6587,3 +6587,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   validada antes de mezclar (`esquemaDeAjustesDeCuenta`, `esquemaDeAjusteDeChequera`), `fundir` sin prototipos, ajustes huérfanos, límites
   del papel solo al guardar (`CampoFueraDelPapel`), medidas de ajustes con un decimal y huella JCS con los ejemplos de la RFC 8785.
   Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.15.
+  Corrección de la revisión: `segundaLinea` del monto en letras también se revisa contra el papel; pruebas de caso de uso y de API
+  de «solo al guardar» y de «el formato viejo se sigue leyendo».

@@ -28,7 +28,16 @@ function camposDelFormato(formato: FormatoDeCheque): [string, CampoDeCheque][] {
     ['talonMonto', formato.talonMonto],
     ['talonConcepto', formato.talonConcepto],
   ];
-  return [...deLaFecha, ...demas].filter((par): par is [string, CampoDeCheque] => par[1] !== null);
+  const todos = [...deLaFecha, ...demas, ...segundaLineaDelMonto(formato)];
+  return todos.filter((par): par is [string, CampoDeCheque] => par[1] !== null);
+}
+
+/** La segunda línea del monto en letras es una caja propia: solo cuenta si las letras son visibles. */
+function segundaLineaDelMonto(formato: FormatoDeCheque): [string, CampoDeCheque | null][] {
+  const { montoEnLetras } = formato;
+  const segunda = montoEnLetras.segundaLinea;
+  if (!montoEnLetras.visible || segunda === null) return [];
+  return [['montoEnLetras.segundaLinea', { ...montoEnLetras, ...segunda }]];
 }
 
 function cabe(formato: FormatoDeCheque, campo: CampoDeCheque): boolean {

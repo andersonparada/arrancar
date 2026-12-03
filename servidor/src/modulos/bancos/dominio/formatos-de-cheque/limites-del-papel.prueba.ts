@@ -22,4 +22,15 @@ describe('límites del papel', () => {
 
     expect(camposFueraDelPapel(oculto)).toEqual([]);
   });
+
+  it('la segunda línea del monto en letras también debe caber', () => {
+    const formato = plantillaDeFabrica('cheque_suelto').formato;
+    const { montoEnLetras } = formato;
+    const ancha = { ...montoEnLetras, segundaLinea: { xMm: 150, yMm: 40, anchoMm: 100 } };
+    const baja = { ...montoEnLetras, segundaLinea: { xMm: 25, yMm: 390, anchoMm: 100 } };
+
+    expect(camposFueraDelPapel({ ...formato, montoEnLetras: ancha })).toEqual(['montoEnLetras.segundaLinea']);
+    expect(camposFueraDelPapel({ ...formato, montoEnLetras: baja })).toEqual(['montoEnLetras.segundaLinea']);
+    expect(camposFueraDelPapel({ ...formato, montoEnLetras: { ...ancha, visible: false } })).toEqual([]);
+  });
 });
