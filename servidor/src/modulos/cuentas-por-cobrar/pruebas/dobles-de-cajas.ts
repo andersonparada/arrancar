@@ -15,6 +15,7 @@ import type {
   RepositorioDeTurnos,
 } from '../aplicacion/puertos/puertos-de-turnos.js';
 import type { Caja, CajaId } from '../dominio/caja.js';
+import type { FotoDeCierre } from '../dominio/foto-de-cierre.js';
 import type { Turno } from '../dominio/turno.js';
 
 const aDto = (caja: Caja): CajaDto => {
@@ -105,13 +106,44 @@ const aDtoDeTurno = (turno: Turno, cajaNombre: string): TurnoDto => {
 /** Los turnos en memoria. */
 export class TurnosEnMemoria implements RepositorioDeTurnos, ConsultasDeTurnos {
   readonly registros: Turno[] = [];
+  readonly fotos = new Map<string, FotoDeCierre>();
+  readonly bloqueos: ModoDeBloqueo[] = [];
 
   async hayAbierto(cajaId: string): Promise<boolean> {
-    return this.registros.some((turno) => turno.instantanea().cajaId === cajaId);
+    return (await this.abiertoDeLaCaja(cajaId)) !== null;
   }
 
   async agregar(turno: Turno): Promise<void> {
     this.registros.push(turno);
+  }
+
+  async bloquear(turnoId: string, modo: ModoDeBloqueo): Promise<Turno | null> {
+    this.bloqueos.push(modo);
+    return this.registros.find((turno) => turno.id.valor === turnoId) ?? null;
+  }
+
+  async abiertoDeLaCaja(cajaId: string): Promise<Turno | null> {
+    const abiertos = this.registros.filter(
+      (t) => t.instantanea().cajaId === cajaId && t.instantanea().estado !== 'cerrado',
+    );
+    return abiertos[0] ?? null;
+  }
+
+  async ultimoDeLaCaja(cajaId: string): Promise<string | null> {
+    const deLaCaja = this.registros.filter((turno) => turno.instantanea().cajaId === cajaId);
+    return deLaCaja.at(-1)?.id.valor ?? null;
+  }
+
+  async guardarCierre(turno: Turno, foto: FotoDeCierre): Promise<void> {
+    this.fotos.set(turno.id.valor, foto);
+  }
+
+  async guardarReapertura(turno: Turno): Promise<void> {
+    this.fotos.delete(turno.id.valor);
+  }
+
+  async fotoDeCierre(turnoId: string): Promise<FotoDeCierre | null> {
+    return this.fotos.get(turnoId) ?? null;
   }
 
   async listar(_filtro: FiltroDeTurnos): Promise<TurnoDto[]> {

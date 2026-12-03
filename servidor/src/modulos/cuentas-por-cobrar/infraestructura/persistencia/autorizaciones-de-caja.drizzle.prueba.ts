@@ -22,8 +22,10 @@ afterAll(async () => {
   await grupoConexiones.end();
 });
 
+const limpiarAuditoria = () => comoPropietario('delete from core.auditoria where cuenta_id = $1', [e.cuentaId]);
 const comoA = <R>(trabajo: () => Promise<R>) =>
   enTransaccionSegura(contextoDe(e, e.usuarioA, ['cuentas-por-cobrar.cajas']), trabajo);
+const PERMISO = 'cuentas-por-cobrar.ventas.anular';
 const HASH = 'b'.repeat(64);
 
 const nueva = (cambios: Partial<NuevaAutorizacionDeCaja> = {}): NuevaAutorizacionDeCaja => ({
@@ -121,7 +123,8 @@ describe('consultas de autorizantes', () => {
     expect(despues).toEqual([e.usuarioA]);
   });
 
-  it('a quién se le quitó un acceso: solo lo auditado como «quitar» dentro del plazo', async () => {
+  it('quién perdió una caja: solo lo auditado como «quitar» dentro del plazo', async () => {
+    await limpiarAuditoria();
     const quitado = randomUUID();
     const insertar = (accion: string, usuarioId: string, dias: number) =>
       comoPropietario(
@@ -133,9 +136,46 @@ describe('consultas de autorizantes', () => {
     await insertar('quitar', e.usuarioB, 40);
     await insertar('asignar', e.usuarioA, 1);
 
-    expect(await comoA(() => consultas.usuariosConAccesoQuitadoEnLosUltimosDias(30))).toEqual([quitado]);
-    expect((await comoA(() => consultas.usuariosConAccesoQuitadoEnLosUltimosDias(60))).sort()).toEqual(
-      [quitado, e.usuarioB].sort(),
-    );
+    const consulta = (dias: number) => ({ dias, permiso: PERMISO });
+    const cajas = (dias: number) => comoA(() => consultas.perdidasDeAccesoEnLosUltimosDias(consulta(dias)));
+    expect(await cajas(30)).toEqual([{ usuarioId: quitado, soloSiSigueConPermiso: true }]);
+    expect((await cajas(60)).map((perdida) => perdida.usuarioId).sort()).toEqual([quitado, e.usuarioB].sort());
+  });
+
+  it('también cuenta inactivar, sacar de la empresa, quitar el rol o el permiso, aunque ya no tenga nada', async () => {
+    const insertar = (recurso: string, registroId: string, anterior: object) =>
+      comoPropietario(
+        `insert into core.auditoria (cuenta_id, empresa_id, recurso, registro_id, accion, anterior)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [
+          e.cuentaId,
+          e.empresaId,
+          recurso,
+          registroId,
+          recurso === 'core.usuarios' ? 'inactivar' : 'quitar',
+          JSON.stringify(anterior),
+        ],
+      );
+    await limpiarAuditoria();
+    const otra = randomUUID();
+    await insertar('core.usuarios', e.usuarioB, {});
+    await insertar('core.empresas-de-usuario', e.usuarioA, { empresaId: e.empresaId });
+    await insertar('core.empresas-de-usuario', otra, { empresaId: randomUUID() });
+    await insertar('core.roles-de-usuario', e.usuarioA, {});
+    await insertar('core.permisos-de-usuario', e.usuarioB, { permiso: PERMISO });
+    await insertar('core.permisos-de-usuario', e.usuarioB, { permiso: 'otro.permiso' });
+    await insertar('core.permisos-de-rol', randomUUID(), { permiso: PERMISO });
+    await insertar('core.permisos-de-rol', randomUUID(), { permiso: 'otro.permiso' });
+
+    const perdidas = await comoA(() => consultas.perdidasDeAccesoEnLosUltimosDias({ dias: 30, permiso: PERMISO }));
+
+    expect(perdidas.every((perdida) => !perdida.soloSiSigueConPermiso)).toBe(true);
+    expect(perdidas.filter((perdida) => perdida.usuarioId === null)).toHaveLength(1);
+    expect(
+      perdidas
+        .map((perdida) => perdida.usuarioId)
+        .filter(Boolean)
+        .sort(),
+    ).toEqual([e.usuarioA, e.usuarioB].sort());
   });
 });

@@ -7,6 +7,8 @@ import { rutasDeAccesosACajas } from './composicion/accesos-a-cajas.js';
 import { rutasDeCajas } from './composicion/cajas.js';
 import { rutasDeTurnos } from './composicion/turnos.js';
 import { rutasDeVentas } from './composicion/ventas.js';
+import { rutasDeArqueos } from './composicion/arqueos.js';
+import { rutasDeMovimientos } from './composicion/movimientos.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
@@ -45,6 +47,8 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeCajas(),
     rutasDeAccesosACajas(),
     rutasDeTurnos(),
+    rutasDeArqueos(),
+    rutasDeMovimientos(),
     rutasDeAutorizaciones(),
     rutasDeVentas(),
     // generador: rutas

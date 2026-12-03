@@ -12,6 +12,7 @@ import type {
   ConsultasDeAutorizantes,
   ConsumoDeAutorizacion,
   NuevaAutorizacionDeCaja,
+  PerdidaDeAcceso,
 } from '../aplicacion/puertos/puertos-de-autorizaciones.js';
 
 /** Las credenciales que existen: usuario → contraseña e id. */
@@ -23,6 +24,7 @@ export class VerificadorEnMemoria implements VerificadorDeCredencial {
     this.llamadas.push(credencial);
     const cuenta = this.cuentas.get(credencial.usuario);
     if (!cuenta || cuenta.contrasena !== credencial.contrasena) throw new CredencialIncorrecta();
+    if (!(await credencial.perteneceALaEmpresa(cuenta.id))) throw new CredencialIncorrecta();
     return cuenta.id;
   }
 }
@@ -73,13 +75,19 @@ export class AutorizacionesDeCajaEnMemoria implements AutorizacionesDeCaja {
 /** Quiénes trabajan en la empresa y a quién se le quitó un acceso hace poco. */
 export class AutorizantesEnMemoria implements ConsultasDeAutorizantes {
   activos: string[] = [];
+  /** Se les quitó una caja: cuentan si siguen activos y con el permiso. */
   quitados: string[] = [];
+  /** Perdieron la empresa, el rol, el permiso o fueron inactivados: cuentan siempre. */
+  bajas: Array<string | null> = [];
 
   async usuariosActivosDeLaEmpresa(): Promise<string[]> {
     return this.activos;
   }
 
-  async usuariosConAccesoQuitadoEnLosUltimosDias(): Promise<string[]> {
-    return this.quitados;
+  async perdidasDeAccesoEnLosUltimosDias(): Promise<PerdidaDeAcceso[]> {
+    return [
+      ...this.quitados.map((usuarioId) => ({ usuarioId, soloSiSigueConPermiso: true })),
+      ...this.bajas.map((usuarioId) => ({ usuarioId, soloSiSigueConPermiso: false })),
+    ];
   }
 }

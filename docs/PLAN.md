@@ -6776,3 +6776,52 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la sección de numeraciones dentro del formulario de la forma queda como lista con enlace, no editable; `npm run revisar` falla
   en dos archivos de prueba del servidor de VCJ-1 (`casos-uso-de-productos.prueba.ts` por tamaño y `repositorio-productos.prueba.ts`
   por `tx` sin usar), no tocados aquí.
+- **2026-11-30 · VCJ-3b, correcciones de la revisión de seguridad.** La credencial de la segunda persona (`VerificarCredencial`)
+  ahora recibe quién pide y si el usuario trabaja en la empresa: quien no es de la empresa responde `credencial_incorrecta` y cuenta
+  como fallo (sin pistas de contraseñas de otras cuentas). Además del límite por caja y usuario (5 en 10 minutos) hay un límite
+  global por usuario y otro por solicitante (20 por hora cada uno). El intento se reserva antes de verificar (`LimiteDeIntentos.reservar`,
+  síncrono por dentro) y se devuelve al acertar, así una ráfaga no se salta el límite. El bloqueo de 30 días de VU-P8 cuenta también,
+  según la auditoría, inactivar al usuario, sacarlo de la empresa, quitarle el rol o el permiso y quitar el permiso a un rol (sin saber
+  a quién: bloquea, por seguridad), aunque ya no esté activo ni tenga el permiso, también en la caja directa. Sin migraciones.
+- **2026-11-30 — VCJ-5 (Ventas y cobros, servidor): movimientos de caja, arqueos, cierre y reabrir.** Movimientos
+  (`/api/cuentas-por-cobrar/movimientos`): ingreso, gasto, compra de inventario, retiro, depósito y traslado; una sola ruta que pide la
+  sesión y el módulo y el caso de uso exige el permiso de su tipo (`ingresar`, `gastar`, `comprar`, `retirar`, `depositar`,
+  `trasladar`). El retiro exige la autorización de otra persona desde el primer centavo y el gasto o la compra sobre
+  `movimientos.tope_de_gasto` (por omisión Q0), con la foto del comprobante; el hash de la autorización es
+  `sha256(accion|cajaId|turnoId|medioId|montoEnCentavos)`. Doble toque con `claveDeIdempotencia`. Depósitos y traslados salen de la
+  caja desde que se registran y quedan «en tránsito»: los confirma otra persona (`movimientos.confirmar`; en un negocio de una sola
+  persona, quien los registró), el traslado lo acepta quien indica su turno abierto en otra caja (nace un ingreso ligado con el concepto
+  de sistema «Efectivo en tránsito») y al rechazarlos el dinero vuelve como ingreso al turno abierto de la caja de origen. Anular
+  (`movimientos.anular`, con motivo y auditoría) solo vale para lo que no es de tránsito ni compra. Arqueos
+  (`/turnos/:id/arqueos`, `/arqueos`): conteo por denominación y cheques uno por uno; el servidor recalcula contado, esperado
+  (`esperadoDelTurno`, §5.2: pagos de venta efectivo y cheque aparte, ingresos, abonos, gastos, retiros, depósitos, traslados y
+  devoluciones) y diferencias; fuera de la tolerancia exige motivo. Con el arqueo ciego (`arqueo_ciego`) la API no devuelve esperado
+  ni diferencias a quien no tiene `arqueos.ver-esperado` (tampoco en el resumen del turno). Anular un arqueo exige la autorización de otra
+  persona (`anular_arqueo`, hash `sha256(anular_arqueo|cajaId|arqueoId)`). Cerrar (`/turnos/:id/cerrar`) toma el bloqueo para
+  actualizar el turno, exige el arqueo de cierre vigente y que lo esperado no haya cambiado desde el arqueo (si cambió,
+  `arqueo_desactualizado`), y deja la foto de los totales en `turnos.foto_de_cierre` y en la auditoría. Reabrir (`turnos.reabrir`, con
+  motivo) solo el último turno de la caja; anula su arqueo de cierre en la misma transacción. La compra de inventario desde la caja solo se
+  ofrece con `controla_existencias`, pero la orden `inventarios.registrar_compra_sin_factura` la atiende VCJ-3 (aún sin unir):
+  mientras, `ComprasDeInventarioPendiente` responde `compra_sin_factura_no_disponible` sin registrar nada. Sin migraciones ni eventos
+  (`turno_cerrado`, `movimiento_de_caja_registrado`… quedan para Contabilidad, VCJ-12). Pruebas: dominio, casos de uso, API (tres archivos)
+  y la consulta de partidas contra PostgreSQL.
+- **2026-11-30 — VCJ-5c (Ventas y cobros, cliente): pantalla Caja.** Ruta `/cuentas-por-cobrar/caja` (sección Operación, permiso
+  `turnos.ver`): elegir la caja (por nombre; sola si es una), ver el turno abierto con su fondo, el efectivo y los cheques esperados y lo
+  movido por origen (con arqueo ciego solo aparece el aviso, nada de totales), registrar ingreso, gasto, retiro, depósito y traslado
+  (cada botón con su permiso), hacer arqueos parciales, contar y cerrar (arqueo de cierre, confirmación con resumen y cierre; si el conteo ya
+  está hecho, solo «Cerrar el turno»), anular movimientos y arqueos con motivo, reabrir el último turno cerrado y aceptar o rechazar el
+  dinero en tránsito (el traslado pide el turno que lo recibe). El cliente no adivina cuándo hace falta una segunda persona: intenta, y si
+  el servidor responde `autorizacion_requerida` abre la ventana de usuario y contraseña de quien autoriza (sin abrir su sesión), calcula en el
+  navegador el sha-256 de la operación (`hash-de-operacion.ts`, probado con vectores fijos) y repite con la autorización; el doble toque
+  se evita con `claveDeIdempotencia`. Comprobante o boleta por foto o PDF (`POST /movimientos/comprobantes`). Sin migraciones. Falta:
+  la compra de inventario desde la caja (espera el selector de artículos y VCJ-3), abrir turnos (VCJ-2c) y los catálogos de medios y
+  conceptos de caja (VCJ-1: la pantalla ya pide `GET /medios-de-pago` y `/conceptos-de-caja`). Pruebas: 15 nuevas del cliente.
+- **2026-11-30 — VCJ-5c, correcciones de revisión.** El arqueo se abre aunque falle el catálogo de medios (sin «otros medios»); si los catálogos faltan, la pantalla explica que los movimientos aún no se pueden registrar en vez de dejar botones que fallan. Si fallan las cajas, la pantalla muestra el error (no «no tiene caja») y «Reintentar» vuelve a pedirlas. Rechazar un traslado sin `movimientos.confirmar` envía el turno propio del receptor, y los destinos se filtran a los turnos que responde la persona. **Pendiente (servidor/VCJ-1):** exponer `GET /medios-de-pago` y `GET /conceptos-de-caja` (con `.ver`), y un listado de traslados por recibir que incluya los de cajas que el receptor no ve (hoy `GET /movimientos?confirmacion=en_transito` no los devuelve).
+- 2026-11-30: **VCJ-2c** (cliente de Ventas y cobros): «Cajas» en administración y «Turnos de caja» en operación. Cajas: lista con
+  Excel (importar y exportar), formulario en página (nombre, localidad, bodega solo si Inventarios está activo y se ve), ficha con
+  los usuarios con acceso y la ventana «Accesos» (copia la de bodegas: elegir usuario, marcar cajas, resumen de cambios, aviso si
+  se asigna a sí mismo; la caja de venta directa no se lista porque la ven todos). La caja directa lleva su insignia y no ofrece
+  editar ni eliminar (lo que dice `clase`). Turnos: lista con «Abiertos» por omisión y filtro por caja, y la ventana «Abrir turno»:
+  caja (ya elegida si hay una sola; no se ofrecen las inactivas ni las que ya tienen turno), fondo con teclado decimal, revisión
+  del monto con el mensaje de cómo corregirlo y una frase de lo que va a pasar. Pruebas: 16 de lógica pura. **Pendiente:** abrir a
+  nombre de otra persona (necesita VCJ-3b para crear la aceptación; hoy responde quien abre), cerrar y arqueo (VCJ-5) y ficha del turno.

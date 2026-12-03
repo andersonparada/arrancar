@@ -9,27 +9,67 @@ import type { CredencialAVerificar, VerificadorDeCredencial } from '../puertos/v
 interface Dependencias {
   usuarios: RepositorioUsuarios;
   cifrador: CifradorDeContrasenas;
+  /** Por usuario y clave (la caja). */
   limite: LimiteDeIntentos;
+  /** Por usuario (en todas las claves) y por solicitante; una ventana más larga que la de `limite`. */
+  limiteGlobal: LimiteDeIntentos;
 }
 
-/** A-13: verifica la contraseña de otra persona sin abrir sesión, con límite de intentos por usuario y clave. */
+/** Un intento reservado en un límite: se libera si la credencial resulta buena. */
+interface Reserva {
+  limite: LimiteDeIntentos;
+  clave: string;
+  olvidarTodo: boolean;
+}
+
+/**
+ * A-13: verifica la contraseña de otra persona sin abrir sesión. Reserva el intento antes de verificar (así una ráfaga
+ * no se salta el límite) en tres claves: usuario y caja, usuario en general y solicitante. Quien no trabaja en la
+ * empresa se rechaza igual que una contraseña mala, para no dar pistas de contraseñas de otras cuentas (CWE-204).
+ */
 export class VerificarCredencial implements VerificadorDeCredencial {
   constructor(private readonly dependencias: Dependencias) {}
 
   async verificar(credencial: CredencialAVerificar): Promise<string> {
-    const { limite, cifrador } = this.dependencias;
-    const clave = `${credencial.claveDeLimite}|${credencial.usuario.trim().toLowerCase()}`;
-    const espera = await limite.segundosDeEspera(clave);
-    if (espera !== null) throw new DemasiadosIntentosDeCredencial(espera);
+    const reservas = await this.reservar(credencial);
+    const usuarioId = await this.comprobar(credencial);
+    if (usuarioId === null) throw new CredencialIncorrecta();
+    for (const reserva of reservas) await this.devolver(reserva);
+    return usuarioId;
+  }
 
-    const usuario = await this.buscar(credencial.usuario);
-    const coincide = await cifrador.coincide(usuario?.instantanea().hashContrasena ?? null, credencial.contrasena);
-    if (!usuario || !coincide || !this.puedeAutorizar(usuario)) {
-      await limite.registrarFallo(clave);
-      throw new CredencialIncorrecta();
+  private async reservar(credencial: CredencialAVerificar): Promise<Reserva[]> {
+    const { limite, limiteGlobal } = this.dependencias;
+    const nombre = credencial.usuario.trim().toLowerCase();
+    const pedidas: Reserva[] = [
+      { limite, clave: `${credencial.claveDeLimite}|${nombre}`, olvidarTodo: true },
+      { limite: limiteGlobal, clave: `usuario|${credencial.empresaId}|${nombre}`, olvidarTodo: false },
+      { limite: limiteGlobal, clave: `solicitante|${credencial.solicitanteId}`, olvidarTodo: false },
+    ];
+    const reservadas: Reserva[] = [];
+    for (const reserva of pedidas) {
+      const espera = await reserva.limite.reservar(reserva.clave);
+      if (espera !== null) {
+        for (const hecha of reservadas) await hecha.limite.liberar(hecha.clave);
+        throw new DemasiadosIntentosDeCredencial(espera);
+      }
+      reservadas.push(reserva);
     }
-    await limite.limpiar(clave);
-    return usuario.id.valor;
+    return reservadas;
+  }
+
+  private devolver({ limite, clave, olvidarTodo }: Reserva): Promise<void> {
+    return olvidarTodo ? limite.limpiar(clave) : limite.liberar(clave);
+  }
+
+  /** @returns el id del usuario, o `null` si no sirve por cualquier motivo. */
+  private async comprobar(credencial: CredencialAVerificar): Promise<string | null> {
+    const usuario = await this.buscar(credencial.usuario);
+    const [coincide, pertenece] = await Promise.all([
+      this.dependencias.cifrador.coincide(usuario?.instantanea().hashContrasena ?? null, credencial.contrasena),
+      usuario ? credencial.perteneceALaEmpresa(usuario.id.valor) : false,
+    ]);
+    return usuario && coincide && pertenece && this.puedeAutorizar(usuario) ? usuario.id.valor : null;
   }
 
   /** Soporte no autoriza operaciones de una empresa y un usuario inactivo tampoco. */

@@ -112,13 +112,13 @@ describe('SolicitarAutorizacion: otra persona autoriza', () => {
     await expect(e.pedir({ cajaId: otraCaja })).resolves.toMatchObject({ autorizadaPor: ENCARGADO });
   });
 
-  it('quien no trabaja en la empresa no autoriza aunque la credencial sea buena', async () => {
+  it('quien no trabaja en la empresa responde como una contraseña mala, aunque la credencial sea buena', async () => {
     const forastero = randomUUID();
     e.entrar('forastero', forastero);
     e.permisos.darPermisos(forastero, [ANULAR]);
 
     await expect(e.pedir({ usuario: 'forastero', contrasena: 'clave-del-forastero' })).rejects.toBeInstanceOf(
-      AutorizadorSinAccesoALaCaja,
+      CredencialIncorrecta,
     );
   });
 

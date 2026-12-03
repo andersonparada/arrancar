@@ -45,10 +45,24 @@ export interface AutorizacionesDeCaja {
   consumir(consumo: ConsumoDeAutorizacion): Promise<AutorizacionConsumida | null>;
 }
 
+/** Alguien que perdió, hace poco, la posibilidad de autorizar una acción (VU-P8). */
+export interface PerdidaDeAcceso {
+  /** `null` cuando se quitó el permiso a un rol entero y no se sabe a quién. */
+  usuarioId: string | null;
+  /**
+   * `true` si solo cuenta cuando esa persona sigue activa y con el permiso (se le quitó una caja y todavía pudo
+   * autorizar); `false` si ya perdió el permiso o la empresa y cuenta siempre.
+   */
+  soloSiSigueConPermiso: boolean;
+}
+
 /** Lecturas de quién puede autorizar (con la seguridad de la empresa del operador). */
 export interface ConsultasDeAutorizantes {
   /** Los usuarios activos (no de soporte) que trabajan en la empresa. */
   usuariosActivosDeLaEmpresa(): Promise<string[]>;
-  /** A quiénes se les quitó el acceso a una caja en los últimos días, según la auditoría. */
-  usuariosConAccesoQuitadoEnLosUltimosDias(dias: number): Promise<string[]>;
+  /**
+   * Quiénes perdieron el acceso en los últimos días, según la auditoría: una caja, la empresa, un rol, el permiso
+   * o su usuario inactivado. Ante la duda (un rol sin saber a quién) cuenta: es la opción segura.
+   */
+  perdidasDeAccesoEnLosUltimosDias(consulta: { dias: number; permiso: string }): Promise<PerdidaDeAcceso[]>;
 }
