@@ -964,7 +964,7 @@ La columna «Espera» dice qué respuesta del usuario (§19) necesita el paso; �
 | **TC-5** (servidor, CP) **[HECHO 2026-12-02; decisiones en la bitácora de `docs/PLAN.md`]** | Migración y forma `tarjeta`, nota de débito rechaza tarjeta, avisos de retención separados por impuesto (§4.6), evento | Empresa agente de IVA y no agente (aviso de IVA solo en la primera), régimen simplificado (aviso de ISR), los dos a la vez, bancarización, anular, quien autorizó no paga | TC-2, AB-4 | P-2 (solo el texto) |
 | **TC-6** (cliente, Bancos) | Cuentas, notas con cuotas (ayuda del interés), transferencia con concepto y su ayuda, ficha de la tarjeta, reportes | Lógica pura (reparto de cuotas, signos) | TC-2 | P-1 (solo el texto) |
 | **TC-7** (cliente, conciliación) | Cortes y conciliación por corte | Lógica pura | TC-3 (BS-7 en `main`) | — |
-| **TC-8** (cliente, CP) **[HECHO 2026-12-02; decisiones en la bitácora de `docs/PLAN.md`]** | Forma tarjeta | Lógica pura | TC-5 | P-2 (solo el texto) |
+| **TC-8** (cliente, CP) **[HECHO 2026-12-02, corregido tras la revisión; decisiones en la bitácora de `docs/PLAN.md`]** | Forma tarjeta | Lógica pura | TC-5 | P-2 (solo el texto) |
 | **TC-9** (QA) | Tarjeta bimonetaria, compras en cuotas, consumo sin documento, pago desde monetaria, conciliación de dos cortes, saldo inicial, CP con tarjeta; textos cotejados | — | TC-6 a TC-8 | — |
 
 **Primer paso programable: AP-0** (servidor, después su cliente): no espera ningún paso ni respuesta. Sin bloqueos también:

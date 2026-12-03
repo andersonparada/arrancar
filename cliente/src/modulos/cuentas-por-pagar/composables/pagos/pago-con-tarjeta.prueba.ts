@@ -8,6 +8,7 @@ import { lineasDelPago, solicitudDePago } from './edicion-de-pago';
 import { cargoDeEjemplo, datosDeEjemplo, edicionDeEjemplo } from './ejemplos-de-pago';
 import { erroresDelPago } from './errores-del-pago';
 import { errorDeLaFecha, fechaMaximaDelPago } from './fechas-del-pago';
+import { retencionDeLaVista } from './vista-del-pago';
 import {
   formasDisponibles,
   opcionesDeChequeras,
@@ -135,5 +136,23 @@ describe('avisos de la tarjeta', () => {
   it('el texto que cita la ley queda marcado para cotejar', () => {
     expect(TEXTOS_DE_PAGO_CON_TARJETA.retencion.pendienteDeCotejo).toBe(true);
     expect(TEXTOS_DE_PAGO_CON_TARJETA.retencion.cita).toMatch(/20-2006/);
+  });
+});
+
+describe('retención que la pantalla anuncia', () => {
+  const lineas = () => {
+    const datos = datosDeEjemplo([cargoDeEjemplo('a', { retencionPorDescontar: '15.00' })]);
+    return lineasDelPago(edicionDeEjemplo({ montos: { a: '100.00' } }), datos);
+  };
+
+  it('con tarjeta o apertura no dice que descuenta; con las demás formas sí', () => {
+    expect(retencionDeLaVista('tarjeta', lineas())).toBe(0);
+    expect(retencionDeLaVista('cuenta_de_apertura', lineas())).toBe(0);
+    expect(retencionDeLaVista('cheque', lineas())).toBe(1500);
+  });
+
+  it('el aviso previo no habla de IVA ni manda quitar la retención', () => {
+    const texto = TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto;
+    expect(texto).not.toMatch(/IVA|corríjala/);
   });
 });

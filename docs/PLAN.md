@@ -6599,3 +6599,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en `textos-de-tarjeta.ts` (el de retención, P-2 b, `pendienteDeCotejo`: Decreto 20-2006). Antes de confirmar se avisa de
   retención solo si algún documento la tiene, sin adivinar el impuesto: el aviso exacto por IVA o ISR lo da el servidor al
   registrar. Pruebas: `pago-con-tarjeta.prueba.ts`.
+- 2026-12-02 · TC-8, corrección de la revisión de Opus: con tarjeta la barra del total y la fila del cargo ya no dicen que
+  se descuenta una retención (`retencionDeLaVista` y `descuentaRetencion` en `vista-del-pago.ts`; el servidor fuerza 0). El
+  aviso previo pasó a un texto neutro: no habla de IVA ni pide quitar retenciones, porque `para-pagar` no entrega por
+  cargo el impuesto (IVA, ISR del régimen opcional simplificado o factura especial, que hace la empresa). Pendiente (en
+  «pendientes»): que `para-pagar` entregue por cargo el impuesto de sus retenciones para mostrar los dos avisos del §4.6
+  antes de confirmar; mientras, lo conservador es el texto neutro. Pruebas en `pago-con-tarjeta.prueba.ts`.

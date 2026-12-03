@@ -9,12 +9,12 @@ export const TEXTOS_DE_PAGO_CON_TARJETA = {
   ayudaDeLaTarjeta:
     'Registra un cargo en la tarjeta (sube lo que se debe al emisor) y da por pagadas las facturas. No sale dinero de las cuentas bancarias hasta que se pague la tarjeta.',
   /**
-   * Antes de confirmar, si algún documento tiene retención. El servidor dice al registrar cuál aplica (IVA o ISR);
-   * aquí no se adivina el impuesto.
+   * Antes de confirmar, si algún documento tiene retención. Neutro a propósito: el servidor no entrega por cargo qué
+   * impuesto aplica (IVA, ISR o factura especial), así que aquí no se adivina ni se pide quitar retenciones (P-2 b).
    */
   retencion: {
     texto:
-      'Pagada con tarjeta, este pago no descuenta retenciones: el emisor cobrará el total de la factura. La retención de IVA la practica el emisor de la tarjeta, así que no la registre en esa factura. Revise con su contador y, si ya registró una retención, corríjala en Libro de compras antes de pagar.',
+      'Pagada con tarjeta, este pago no descuenta retenciones: el emisor de la tarjeta cobrará el total de la factura. Qué retención corresponde en cada factura lo confirma el servidor al registrar; no cambie ninguna retención ya registrada sin consultar a su contador.',
     pendienteDeCotejo: true,
     cita: 'Decreto 20-2006, art. 2 y su reglamento (retención del emisor de la tarjeta)',
   },
