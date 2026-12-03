@@ -6568,3 +6568,31 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+- **2026-11-30 — VYC-0B: Bancos.** `bancos.cuentas_bancarias` suma el único `(id, empresa_id)` (`cuentas_bancarias_id_empresa_unico`)
+  en la migración aditiva `0042_unico_de_cuentas_bancarias`, para que las llaves compuestas de Ventas y cobros (VYC-0L) apunten a ella.
+- **2026-11-30 — VYC-0L: liquidaciones de documentos sin destino (Libro de ventas).** Migración aditiva `0008_lv_l_liquidaciones_y_bajas`:
+  `liquidaciones_de_documento` (clases de cargo y de abono según §24.10-L2, `momento` registro/anulación, cuenta bancaria con llave
+  compuesta a Bancos, `motivo_sin_contraprestacion` con las cinco opciones de la lista cerrada), `bajas_sin_cartera` (solo la
+  tabla: la escribe CXC-1s) y `documentos.anulacion_pendiente_en_destino_en`. `usaTablasDe: ['bancos']`; todo el esquema
+  `libro_de_ventas` entra al mapa de privilegios (`liquidaciones_de_documento` sin `update` ni `delete`; `bajas_sin_cartera` sin
+  `delete`). El registro acepta `liquidacion` (valida clase por tipo, Σ + retenciones = total, cuenta de la empresa, rebaja de
+  notas contra el saldo de «Clientes sin auxiliar» y la FESP con sus retenciones); anular escribe la contrapartida (L6: la
+  devolución la fija el dominio, lo sin dinero va con la misma clase, lo por cobrar sin cartera por su saldo, y sin elección queda
+  «por clasificar»). Los eventos `documento_registrado` y `documento_anulado` llevan `liquidacion`. Nueva acción «Reflejar anulación de la
+  SAT» (`libro-de-ventas.documentos.reflejar-anulacion-sat`) y permiso `…liquidar-sin-dinero`. En la pantalla del libro del
+  período, un libro auxiliar oculta «Emitir» y ofrece «Bajar PDF auxiliar». Pendiente: `permutas_ligadas`, clasificar lo «por
+  clasificar», reportes de L7, `retenciones_recibidas.por_anular_por_el_agente` (LV-3b), liquidación en Excel y en la bandeja, y
+  la pantalla de liquidación del formulario de documentos.
+- **2026-11-30 — VYC-0L (correcciones de revisión).** Factura especial recibida por una empresa persona jurídica: si el régimen
+  del mes del documento dice `tipo_de_persona = 'juridica'`, el registro se rechaza con `fesp_a_persona_juridica` (422) hasta que
+  llegue `confirmar: { motivo }` (1–300); entonces se registra y se audita (`libro-de-ventas.documentos`, acción nueva `confirmar`).
+  Anular a mano un documento cobrado de contado exige `liquidacion` (`destino_del_dinero_requerido`, campo `liquidacion`): ya no
+  queda «por clasificar» desde la ventana; esa clase de anulación queda solo para la bandeja de la SAT y la FESP que anula el
+  comprador. La ventana de anulación quita la opción vacía y marca el campo como obligatorio.
+- **2026-11-30 — VYC-0L (segunda corrección de revisión).** Anular una nota con `saldo_a_favor_sin_cartera` ya no escribe
+  `por_cobrar_sin_cartera`: se cancela con la misma clase y `momento = 'anulacion'` (como lo sin dinero), para que Contabilidad
+  baje el pasivo y la conciliación 2 de L7 cuadre. El botón «Reflejar anulación de la SAT» se ofrece solo si el **módulo** del
+  destino está desactivado (no basta la cartera apagada). **Pendiente acordado:** el registro manual sigue aceptando un documento
+  sin liquidación porque el formulario de liquidación del cliente y la acción de clasificar después (`clasificar-liquidacion`) aún
+  no existen; exigirla en el servidor dejaría sin poder registrar desde la pantalla. Se cierra al sumar esa pantalla (paso
+  posterior de VYC-0L/VYC-1): entonces el registro de un documento sin destino que se liquida exige `liquidacion`.

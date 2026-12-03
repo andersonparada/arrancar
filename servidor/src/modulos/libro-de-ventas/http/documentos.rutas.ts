@@ -6,6 +6,7 @@ import {
   esquemaDocumento,
   esquemaFiltroDeDocumentos,
   esquemaParamsDeDocumento,
+  esquemaReflejoDeAnulacion,
 } from './documentos.esquemas-http.js';
 
 const tags = ['Libro de ventas'];
@@ -13,7 +14,8 @@ const RUTA = '/libro-de-ventas/documentos';
 
 /**
  * Documentos de venta (§12 del diseño): la lista y la ficha exigen `documentos.ver`; registrar, `documentos.crear`;
- * anular, `documentos.anular`; eliminar, `documentos.eliminar`.
+ * anular, `documentos.anular`; reflejar la anulación de la SAT, `documentos.reflejar-anulacion-sat`; eliminar,
+ * `documentos.eliminar`.
  */
 export function rutasDeDocumentos(controlador: DocumentosControlador): FastifyPluginAsyncZod {
   return async (app) => {
@@ -27,6 +29,11 @@ export function rutasDeDocumentos(controlador: DocumentosControlador): FastifyPl
       schema: { tags, params: esquemaParamsDeDocumento, body: esquemaAnulacionDeDocumento },
       preHandler: proteger({ permiso: 'libro-de-ventas.documentos.anular' }),
       handler: controlador.anular,
+    });
+    app.post(`${RUTA}/:documentoId/reflejar-anulacion-sat`, {
+      schema: { tags, params: esquemaParamsDeDocumento, body: esquemaReflejoDeAnulacion },
+      preHandler: proteger({ permiso: 'libro-de-ventas.documentos.reflejar-anulacion-sat' }),
+      handler: controlador.reflejarAnulacion,
     });
     app.delete(`${RUTA}/:documentoId`, {
       schema: { tags, params: esquemaParamsDeDocumento },

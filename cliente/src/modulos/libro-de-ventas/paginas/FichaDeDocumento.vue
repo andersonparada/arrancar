@@ -6,6 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import BotonReflejarAnulacion from '../componentes/documentos/BotonReflejarAnulacion.vue';
 import AvisosDelRegistro from '../componentes/documentos/AvisosDelRegistro.vue';
 import LineasDelDocumento from '../componentes/documentos/LineasDelDocumento.vue';
 import NotasDelDocumento from '../componentes/documentos/NotasDelDocumento.vue';
@@ -20,6 +21,7 @@ import {
   tonoDeEstado,
 } from '../composables/documentos/detalles-de-documento';
 import { explicacionesDeAcciones, resumenDeAnulacion } from '../composables/documentos/reglas-de-baja-de-documento';
+import { detallesDeLiquidaciones, recibioDeContado } from '../composables/documentos/reglas-de-liquidacion';
 import { tituloDeDocumento } from '../composables/documentos/tipos-de-documento';
 import { usarBajaDeDocumento } from '../composables/documentos/usar-baja-de-documento';
 import { usarFichaDeDocumento } from '../composables/documentos/usar-ficha-de-documento';
@@ -51,6 +53,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
       >
         Anular el registro
       </BotonBase>
+      <BotonReflejarAnulacion :ficha="ficha" @reflejada="reemplazar" />
       <BotonBase
         v-if="ficha.puedeEliminar"
         v-permiso="'libro-de-ventas.documentos.eliminar'"
@@ -81,6 +84,9 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
     <SeccionDeFicha :titulo="`Líneas (${ficha.lineas.length})`"
       ><LineasDelDocumento :lineas="ficha.lineas"
     /></SeccionDeFicha>
+    <SeccionDeFicha v-if="ficha.liquidaciones.length" titulo="Cómo se liquidó">
+      <DatosDelRegistro :detalles="detallesDeLiquidaciones(ficha)" />
+    </SeccionDeFicha>
     <SeccionDeFicha v-if="ficha.notas.length" titulo="Notas que la corrigen">
       <NotasDelDocumento :notas="ficha.notas" />
     </SeccionDeFicha>
@@ -89,6 +95,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
       v-model="baja.edicion.value"
       :resumen="resumenDeAnulacion(ficha)"
       :puede-eliminar="ficha.puedeEliminar"
+      :con-dinero="recibioDeContado(ficha)"
       :errores="baja.errores.value"
       :enviando="baja.enviando.value"
       @cerrar="baja.edicion.value.abierta = false"
