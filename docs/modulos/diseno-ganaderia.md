@@ -1242,7 +1242,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | Paso | Qué | Quién | Depende de | Espera |
 |---|---|---|---|---|
 | **GAN-0d** | Adendas en otros diseños: INV-GA en `diseno-inventarios.md` §3.7 y §9; orden `cuentas-por-cobrar.obtener_venta` en `diseno-ventas-y-caja.md` §13; nota de roles futuros en `diseno-contabilidad.md` §3.9 | arquitecto | — | GP-7 (solo la de Ventas) |
-| **GAN-1** | Esqueleto de `ganaderia` (`dependeDe: ['parcelas']`, `usaTablasDe: ['libro-de-compras', 'inventarios']`), configuración (§11.4), `establecimientos` (con `tenencia` y titular), `fierros` (sin archivos), `razas` (semilla perezosa), `productos_sanitarios` (con `articulo_id`), migración `0000`, `RESTRICCIONES_DE_GANADERIA` (§5.20, crece en cada paso), permisos de catálogos, Excel de catálogos, contratos vacíos; pruebas de tablas, aislamiento por finca y llaves entre esquemas **+ §22.4** | backend | GAN-1a | GP-1, GP-3 |
+| **GAN-1** (HECHO 2026-12-02) | Esqueleto de `ganaderia` (`dependeDe: ['parcelas']`, `usaTablasDe: ['libro-de-compras', 'inventarios']`), configuración (§11.4), `establecimientos` (con `tenencia` y titular), `fierros` (sin archivos), `razas` (semilla perezosa), `productos_sanitarios` (con `articulo_id`), migración `0000`, `RESTRICCIONES_DE_GANADERIA` (§5.20, crece en cada paso), permisos de catálogos, Excel de catálogos, contratos vacíos; pruebas de tablas, aislamiento por finca y llaves entre esquemas **+ §22.4** | backend | GAN-1a | GP-1, GP-3 |
 | **GAN-1a** (HECHO 2026-12-02) | Core: `politicaPorPadreConAlcance` y `politicasDeDosLocalidades` en `core/base-datos/alcance.ts` (con `validar()`), con sus pruebas de aislamiento sobre tablas de prueba | backend | — | — |
 | GAN-1c | Catálogos (generador): Fierros, Razas, Productos sanitarios, Establecimientos | frontend | GAN-1 | — |
 | **GAN-2** | `animales`, `categorias_de_animales`, `ubicaciones` (sin traslados aún), `fierros_de_animales`, `cambios_de_identificacion` (y `propiedades_de_animales` si GP-13 = a) (`0001`, `0002 --custom`); políticas de padre en cada historial; alta, edición (auditoría `corregir` de los datos que fijan la categoría), cambio de identificación, reclasificación, eliminación; aviso de DIIO ya existido; `categoria-propuesta.ts`; Excel de inventario inicial (medido contra el `statement_timeout`); recurso permanente `ganaderia.animales`; prueba de los únicos parciales (sin datos del otro animal en el mensaje), de las copias y del aislamiento por tabla **+ §22.4** | backend | GAN-1 | GP-4, GP-5, GP-13 |
@@ -1290,6 +1290,44 @@ sobre la llave primaria, así PostgreSQL busca solo el padre de la fila (medido 
 `columna in (select p.id from padre …)` tardaba 29-35 ms porque recorría todos los padres). Por eso el ayudante recibe también la
 tabla hija (con o sin esquema). La columna de la hija va calificada con su tabla, de modo que un padre con una columna homónima
 (`partos.madre_id` con `animales.madre_id`) no la tapa; la prueba deja `registro_id` también en el padre (`prueba.registros`).
+
+**GAN-1 (hecho, 2026-12-02).** Esqueleto de `ganaderia` (`dependeDe: ['parcelas']`, `usaTablasDe: ['libro-de-compras',
+'inventarios']`), configuración de §11.4 y §22.4.2, los cuatro catálogos, `RESTRICCIONES_DE_GANADERIA`, contratos vacíos y la
+migración `0000_gan1_catalogos` (las cuatro tablas con RLS por empresa; `establecimientos` además por alcance de localidades).
+Fierros, razas, productos sanitarios y establecimientos salieron de `npm run generar -- recurso` (definiciones en
+`generador/definiciones/ganaderia/`) y se completaron a mano. Decisiones:
+
+1. **Sin pantallas.** El generador también escribe el cliente, pero las pantallas son GAN-1c (`establecimientos` tiene la finca, el
+   titular y las especies, que el generador no sabe pintar): se borró lo generado y el cliente queda con `modulo.ts` y `textos.ts`
+   del esqueleto.
+2. **Eliminar con permiso propio** en fierros, razas y productos (el generador, con baja por inactivación, no lo trae): caso de uso
+   `Eliminar…`, ruta `DELETE`, auditoría `eliminar` con el registro como estaba y `RecursoEnUso` (409) si una llave lo impide
+   (desde GAN-2 las razas y fierros tendrán animales).
+3. **Especies** (§22.2): `dominio/especies.ts` (nueve claves, con manejo, producción, reproducción y parámetros por omisión),
+   `categorias.ts` (bovino y búfalo; las demás entran por migración en su paso GAN-E), `habilitacion-de-especies.ts`
+   (`especie_no_habilitada`, un `DatoInvalido`: 400, el cliente escogió mal) y `parametros-de-especie.ts`
+   (`parametroDeEspecie(clave, especie, configurado)`: lo configurado y, si falta, el catálogo). Los `check` de la base salen de
+   las constantes con `enSql`, que **subió a `core/base-datos/restricciones.ts`** (Inventarios dejó de tener tres copias).
+4. **Configuración** (`configuracion.ts`): cada umbral es un registro por especie (`z.partialRecord`), con el catálogo como valor por
+   omisión; `ganaderia.especies.habilitadas` solo acepta bovino y búfalo y al menos una; solo niveles empresa e instalación.
+5. **Establecimientos:** la llave de negocio es la finca (`unico (empresa_id, localidad_id)`, llave compuesta a
+   `empresas.localidades`); el CUE es opcional (13 dígitos, único parcial); `titular_id` (tercero leído por su repositorio) da el
+   nombre de `titular`, que **nunca** sale del cuerpo si hay tercero (con tercero ajeno, `RecursoNoEncontrado`); la inscripción en el
+   MAGA y su fecha van juntas; arrendada o ajena exige titular; las especies solo se revisan al agregarlas (una ya guardada no
+   impide editar). **Solo se exporta** (§14: pocas filas): sin permiso ni ruta de importar; el Excel lleva la finca por nombre y las
+   especies en una celda (`soloExportar`).
+6. **Razas:** nombre único por `(empresa, especie)` normalizado; la semilla perezosa corre al listar si la empresa **no tiene
+   ninguna** y solo siembra las especies habilitadas (como `tipos_de_parcela`: una vez sembrada, manda la empresa).
+7. **Productos sanitarios:** días de retiro `smallint` 0 a 365, dosis `numeric(10,3)` positiva y siempre con su unidad;
+   `articulo_id` es llave compuesta a `inventarios.articulos` (único por empresa y con índice), se lee por el puerto
+   `ArticulosDeInventarios` dentro de la transacción (otra empresa o cuenta es `RecursoNoEncontrado`); en Excel el artículo se
+   escribe por código o nombre.
+8. **Fechas no futuras** (fecha del fierro y de la inscripción): las revisa el caso de uso con el `Reloj` de la empresa
+   (`FechaFutura`, `fecha_futura`); una base no puede revisarlo (`now()` no es inmutable).
+9. **Llaves para GAN-2:** `fierros`, `razas` y `productos_sanitarios` ya llevan `unique (id, empresa_id)` (destino de las llaves
+   compuestas de animales, fierros de animales y aplicaciones), así GAN-2 no toca estas tablas.
+10. Los esquemas Zod de entrada son `strict` (una clave de más es 400, S-10). Los mensajes de unicidad están en
+    `unicos-de-catalogos.ts` y no dicen de qué finca es el dato repetido (S-13).
 
 **Primer paso programable: GAN-1a** (core, no espera nada) y después **GAN-1** (espera GP-1 y GP-3). El contador dio por
 buenos GAN-1 a GAN-8; GAN-9 espera GAN-9a y GP-13 a GP-16. GAN-3 a GAN-8 van en serie en el servidor y cada pantalla
