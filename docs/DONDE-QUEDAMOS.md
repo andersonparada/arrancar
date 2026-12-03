@@ -1,6 +1,6 @@
 # Dónde quedamos
 
-Última sesión: **2026-11-30**. Este archivo se reescribe al final de cada paso.
+Última sesión: **2026-12-02/03**. Este archivo se reescribe al final de cada paso.
 
 Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de su
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
@@ -59,6 +59,34 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   agrega PLN. Sin consulta a la SAT.
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
+
+**Cierre del 2026-12-03 (madrugada). El usuario pidió cancelar todo y seguir mañana; retomar aquí.**
+- **`main`:** sin código nuevo desde `d5603ccb`; sí docs: diseños aprobados de **Ganadería** (`diseno-ganaderia.md`, §21 y §22.12
+  respuestas, §22 adenda de otras especies: fase 2 ovejas, cabras, equinos y burros primero, luego cerdos y aves), **Cultivos**
+  (`diseno-cultivos.md`, §21, §22 adenda de la finca real —tabaco, milpa silo/grano, papaya, venta a coyotes, jornaleros con o sin
+  IGSS— y §22.11) y **Planilla** (`diseno-planilla.md`: puestos, jornaleros, cuadrillas propias o de contratista, alta sin DPI
+  hasta 30 días por persona al año, servicios por Libro de compras y CP; §21.11). CLAUDE.md: cada agente borra sus bases al terminar.
+- **`integracion` (sin unir a main):** cheques de apertura anulados con prescripción (`7f8-18`), VYC-0B/VYC-0L (la única de
+  cuentas bancarias ya venía con tarjetas: sin migración) y los cuatro carriles de Ventas y cobros corregidos (`724-38`, `-59`,
+  `-67`, `-70`). La suite dio **8 fallas reales** (funciones sin declarar en ~100 clases de cuentas-por-cobrar, pruebas de factura
+  especial sin confirmación de VYC-0L, constancias de retención de CP en null, libro y reportes del Libro de ventas). El arreglo
+  (`wf_0048e765-96e`) se canceló sin terminar: **relanzarlo primero mañana**, suite completa y unir a main.
+- **Flujos cancelados (ramas con trabajo; revisar veredicto de Opus en cada journal antes de unir):**
+  - Contabilidad y cheques (`wf_dad6eedf-569`): CT-12 `-3`, CT-0d `-2`, IC-12 `-4`, IC-14 `-21` aprobados; CT-0a3 `-1`, CT-0c
+    `-22`, CT-11 `-23`, IC-13 `-12`, IC-16 `-5` en corrección; faltan CT-5, IC-15, IC-17, IC-18, IC-19.
+  - Multimoneda, tarjeta, Bancos e Inventarios (`wf_85a83d5d-706`): MM-B1 `-1`/`-20`, TC-5 `-2`, INV-AF+AFI-9 `-5`, AFI-4c `-6`
+    aprobados o casi; AB-5 `-3`, AB-6 `-4`, TC-8 `-18`, MM-C1 `-30` en corrección; faltan MM-B2..B5 y MM-C2..C6.
+  - Ganadería y Cultivos (`wf_535ed3f2-5e7`): GAN-1a `-1`, GAN-1 `-18`, CU-0b `-3`, CU-0c `-4`, CU-0d `-5`. **CU-0a estaba bloqueado**
+    porque faltaban VCJ-3 y REC-2 de Inventarios.
+  - VCJ-3 (`wf_7e2d1585-aed-1`) aprobado por Opus; REC-2 sin empezar. Después: CU-0a y la cadena de Cultivos con la adenda §22.
+  - Ventas y cobros (`wf_4763107a-1ef`): VYC-F2 (caja exige Bancos) `-1` y CXC-3d (efectivo directo ligado al depósito) `-2` en
+    corrección; CXC-2c (pantalla Aplicar nota de crédito) sin empezar.
+  - Ganadería tiene que sumar GAN-1e y GAN-2e (adenda de especies §22) porque GAN-1 se programó antes de la adenda.
+- **Decisiones del usuario de hoy:** caja exige Bancos (fiar y cobrar sin Bancos sí); efectivo directo se liga a su depósito;
+  pantalla para aplicar notas de crédito; segunda persona: contraseña puesta por otro no autoriza hasta cambiarla; apagar caja o
+  existencias exige ver todas las cajas; segundo conteo del día anula el anterior; prescripción con plazos y «Prescrito».
+- **PostgreSQL:** se cayó por /dev/shm de 64 MB (el contenedor nunca se recreó); se recreó con `shm_size: 1gb` (ya activo). Se
+  borraron ~990 bases de prueba sin uso.
 
 **Cierre del 2026-11-30 (noche). El usuario pidió terminar por hoy; retomar aquí.**
 - **`main` (`d5603ccb`, con push y migraciones):** Contabilidad CT-7 y CT-7c (cierre mensual), CT-8 y CT-8c (reportes), CT-9 y CT-9c
