@@ -6577,3 +6577,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de partidas de apertura, que publican al final **dentro** de su transacción. `PublicadorEventosEnBus` no se quita de las
   compartidas: es el bus que usa `PublicadorDeEventos`, y el campo `publicadorEventos` sigue para Terceros, Empresas, Inventarios
   y Libro de ventas (ver el diseño de Contabilidad, CT-0a3). Sin migraciones.
+
+- **2026-12-02 — CT-0c (Bancos, servidor): los 7 eventos de movimientos para Contabilidad.** `bancos.movimiento_registrado`,
+  `transferencia_registrada`, `movimiento_anulado`, `transferencia_anulada`, `movimiento_eliminado`, `movimiento_corregido` y
+  `movimiento_reclasificado` (contrato en `core/contratos/bancos-movimientos.contratos.ts`) se publican dentro de la transacción
+  de cada caso de uso con `EventosDeMovimientos`, solo para movimientos **sin origen** y fuera de la carga inicial y del saldo
+  inicial (esa carga sigue con `partida_de_apertura_anulada`). Cada concepto viaja con su `claveDeSistema` y `actividadDeFlujo`; el
+  dinero, en centavos. Eliminar una transferencia publica un `movimiento_eliminado` por nota (con `transferenciaId`) porque §4.3 no
+  define un evento propio: pendiente de llevarlo al contador. Los cheques no publican `movimiento_corregido` (no cambian monto ni
+  fecha). Pruebas por tipo en `eventos-de-movimientos.prueba.ts`, `eventos-de-transferencias.prueba.ts` y
+  `eventos-de-cheques.prueba.ts`. Sin migraciones ni tablas nuevas.

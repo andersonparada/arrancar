@@ -43,6 +43,7 @@ export class EliminarMovimiento {
         anterior,
         motivo,
       });
+      await this.dependencias.eventos.eliminado(operador, anterior, { causa: 'eliminacion', motivo });
     });
   }
 }

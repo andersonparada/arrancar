@@ -27,6 +27,7 @@ import {
 import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
 import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { Dobles, EntornoDeCheques, OpcionesDelEntorno } from './soporte-de-pruebas-de-cheques.tipos.js';
+import { EventosDeMovimientos } from '../../eventos-de-movimientos.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import { CrearChequera } from '../chequeras/crear-chequera.js';
 import { ActualizarMovimiento } from '../movimientos/actualizar-movimiento.js';
@@ -106,6 +107,7 @@ function dependenciasDeCheques(
     correlativos: new CorrelativosEnMemoria(),
     reloj,
     publicadorEventos,
+    eventos: new EventosDeMovimientos(publicadorEventos, conceptos, reloj),
     conceptos,
     aprobaciones,
     ...piezasDeOrigenEnMemoria(conceptos, cuentasPorPagar),
@@ -121,7 +123,9 @@ function dependenciasDeMovimientos(
     aprobaciones,
   }: { unidadDeTrabajo: UnidadDeTrabajo; reglas: ReglasDeLaCuenta; reloj: Reloj; aprobaciones: PuertaDeAprobacion },
 ) {
+  const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
   return {
+    eventos: new EventosDeMovimientos(new PublicadorEventosEnMemoria(), conceptos, reloj),
     unidadDeTrabajo,
     repositorio: movimientos,
     consultas: movimientos,
@@ -129,10 +133,10 @@ function dependenciasDeMovimientos(
     auditoria,
     correlativos: new CorrelativosEnMemoria(),
     reloj,
-    conceptos: conceptosDeMovimientosDe(conceptosSembrados()),
+    conceptos,
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(),
     aprobaciones,
-    ...piezasDeOrigenEnMemoria(conceptosDeMovimientosDe(conceptosSembrados()), new CuentasPorPagarFijo(false)),
+    ...piezasDeOrigenEnMemoria(conceptos, new CuentasPorPagarFijo(false)),
   };
 }
 

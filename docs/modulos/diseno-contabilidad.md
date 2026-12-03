@@ -493,6 +493,33 @@ Eventos (solo de movimientos **sin origen**; los que tienen `modulo_de_origen` l
 | `bancos.movimiento_corregido` | Cambio de monto o fecha (notas y cheques sin origen) | Antes y después |
 | `bancos.movimiento_reclasificado` | Cambio de concepto o desglose | `conceptos` antes y después, `fecha` = hoy |
 
+**Hecho (CT-0c, 2026-12-02).** Contrato en `core/contratos/bancos-movimientos.contratos.ts`; clases en
+`bancos/dominio/eventos-de-bancos.ts`; la publica `EventosDeMovimientos` (`bancos/aplicacion/eventos-de-movimientos.ts`),
+dentro de la transacción de cada caso de uso. Decisiones:
+
+- **Quién publica qué.** `movimiento_registrado`: `CrearMovimiento` y `EmitirCheque`; `transferencia_registrada`:
+  `RegistrarTransferencia` (las dos notas de la transferencia **no** publican `movimiento_registrado`);
+  `movimiento_anulado`: `AnularMovimiento` (siempre `con_inverso`) y `AnularCheque` (`sin_inverso` con la fecha de hoy en la
+  zona de la empresa, o `con_inverso` con la fecha del inverso, también en la anulación en lote de caducos);
+  `transferencia_anulada`: `AnularTransferencia`; `movimiento_eliminado`: `EliminarMovimiento` (`causa: eliminacion`),
+  `BlanquearCheque` (`cheque_blanqueado`) y `EliminarTransferencia` (`transferencia_eliminada`, **un evento por nota**, con
+  `transferenciaId`: §4.3 no define un evento propio de transferencia eliminada; **llevarlo al contador**);
+  `movimiento_corregido`: `ActualizarMovimiento` (notas); `movimiento_reclasificado`: el paso común de reclasificar
+  (`ReclasificadorDeUnMovimiento`, que usan «Reclasificar» y la aceptación de sugerencias), con `fecha` = hoy.
+- **Qué no publica.** Lo que tiene `modulo_de_origen` (aunque lo pida otro módulo por una orden), el saldo inicial y todas las
+  partidas de la carga inicial (la anulación de una partida de apertura sigue publicando `bancos.partida_de_apertura_anulada`
+  y no `movimiento_anulado`). La regla vive en un solo lugar: `EventosDeMovimientos.aplica`.
+- **Datos.** `conceptos` trae el desglose del movimiento si lo tiene (nota marcada) y si no, todo el monto a su concepto, con la
+  `claveDeSistema` y la `actividadDeFlujo` del concepto; `montoCentavos` es lo que movió el banco (en intereses, el neto, con
+  `interesBrutoCentavos` e `isrRetenidoCentavos`); `numero` es el de la nota o el del cheque; `marcadoParaCuentasPorPagar` sale de
+  `marcadaParaModulo`. `movimiento_corregido` trae `antes` y `despues` completos. `movimiento_reclasificado` trae
+  `conceptosAntes` y `conceptosDespues`; el inverso de un movimiento revertido que sigue al original **no** publica el suyo
+  (su partida es la reversa de la del original).
+- **`movimiento_corregido` en cheques.** Los cheques no cambian monto ni fecha después de emitirse (solo «No negociable» y «Para
+  abono en cuenta», que no tienen efecto contable), así que no publican este evento.
+- La anulación y la corrección publican siempre, aunque el cambio no toque lo contable (por ejemplo solo la referencia):
+  Contabilidad compara `antes` y `despues`.
+
 El **saldo inicial** no publica evento (lo da la pregunta de saldos, §3.6). Bancos responde
 `contabilidad.saldos_de_auxiliares` (saldo en libros por cuenta, rol `cuenta_bancaria`; las notas marcadas para Cuentas por
 pagar sin aplicar, rol `pagos_por_aplicar`) y `contabilidad.llaves_de_enlace` (cuentas y conceptos). Al anular o eliminar
@@ -851,7 +878,7 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   que avisa). **Interpretación conservadora**: `PublicadorEventosEnBus` **no** se quitó de `dependencias-compartidas.ts`, porque
   es el bus en memoria que usa `PublicadorDeEventos` por dentro, y el campo `publicadorEventos` sigue para los módulos que nadie
   contabiliza todavía y que publican fuera de una transacción (Terceros, Empresas, Inventarios y Libro de ventas); se quita cuando
-  esos pasen al nuevo publicador. Bancos aún no publica eventos de movimientos (los 7 de §4.3 son CT-0c).
+  esos pasen al nuevo publicador. Los 7 eventos de movimientos de §4.3 los publicó CT-0c (2026-12-02).
 - **CT-0a2 hecho solo para Libro de compras y Cuentas por pagar** (los que Contabilidad contabiliza): publican **dentro** de
   su transacción con `publicadorDeEventos` (`ejecutarYPublicar` en Cuentas por pagar). Terceros y Empresas siguen con el bus
   de después de confirmar hasta que algo los contabilice. **CT-0b hecho**: `libro-de-compras.documento_registrado` v2
@@ -1224,7 +1251,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-0a2** (**hecho** 2026-11-29 solo en Libro de compras y Cuentas por pagar; Terceros y Empresas siguen con el bus hasta que algo los contabilice) | Mover la publicación dentro de la transacción y al publicador nuevo: Terceros, Empresas, Libro de compras y Cuentas por pagar (mecánico, módulo por módulo; prueba por módulo de que el evento queda en el registro y de que, si se deshace, no queda) | backend | CT-0a | — |
 | **CT-0a3** (**hecho** 2026-12-02; decisiones en §4.1 y en la bitácora de `docs/PLAN.md`) | Igual en Bancos, Caja chica, Cuentas por liquidar y Activos fijos; quitar `PublicadorEventosEnBus` de las compartidas y `PublicadorEventosTrasConfirmar` de las composiciones | backend | CT-0a | — |
 | **CT-0b** (**hecho** 2026-11-29; falta la consulta `estado_de_la_fecha` antes de eliminar, que va con CT-5) | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
-| **CT-0c** | Bancos: los 7 eventos de §4.3; pruebas por tipo (con y sin origen, intereses, transferencia, anulación con y sin inverso) | backend | CT-0a3 | — |
+| **CT-0c** (**hecho** 2026-12-02; decisiones en §4.3 y en la bitácora de `docs/PLAN.md`) | Bancos: los 7 eventos de §4.3; pruebas por tipo (con y sin origen, intereses, transferencia, anulación con y sin inverso) | backend | CT-0a3 | — |
 | **CT-0d** | Cuentas por pagar: destino del faltante (migración, Zod, dominio, evento); cliente: selector al liquidar con la nota de CT-P8 (§4.4) | backend + frontend chico | CT-0a2 | — |
 | **CT-0e** (**hecho** 2026-11-23) | Empresas: avisos `carga_por_cerrar` y `carga_por_reabrir` | backend | — | — |
 | CT-0f (**hecho** 2026-11-23) | Corregir `diseno-cp5-reportes.md` §2.3 (documentación) | arquitecto | — | — |

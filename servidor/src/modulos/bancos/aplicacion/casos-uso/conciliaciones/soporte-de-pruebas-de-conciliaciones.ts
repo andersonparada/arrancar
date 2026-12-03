@@ -24,6 +24,7 @@ import {
 } from '../../../pruebas/conceptos-de-prueba.js';
 import { CuentasPorPagarFijo } from '../../../pruebas/dobles-de-cheques.js';
 import { piezasDeOrigenEnMemoria } from '../../../pruebas/dobles-de-origen.js';
+import { eventosDePrueba } from '../../../pruebas/dobles-de-eventos.js';
 import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import { AnularMovimiento } from '../movimientos/anular-movimiento.js';
@@ -114,6 +115,7 @@ function dependenciasDePrueba(dobles: DoblesDePrueba) {
     correlativos: new CorrelativosEnMemoria(),
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(),
     aprobaciones: puertaDeAprobacionDePrueba().puerta,
+    ...eventosDePrueba(comunes.conceptos),
     ...piezasDeOrigenEnMemoria(comunes.conceptos, new CuentasPorPagarFijo(false)),
   };
   return { deConciliaciones, deMovimientos };

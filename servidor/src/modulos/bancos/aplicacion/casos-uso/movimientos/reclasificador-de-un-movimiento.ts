@@ -14,7 +14,7 @@ import { movimientoExistente, type DependenciasDeMovimientos } from './dependenc
 
 export type DependenciasDelReclasificador = Pick<
   DependenciasDeMovimientos,
-  'repositorio' | 'consultas' | 'auditoria' | 'conceptos' | 'revisor'
+  'repositorio' | 'consultas' | 'auditoria' | 'conceptos' | 'revisor' | 'eventos'
 > & { modulosDeOrigen: ModulosDeOrigen };
 
 /**
@@ -61,6 +61,7 @@ export class ReclasificadorDeUnMovimiento {
     const nombre = concepto.instantanea().nombre;
     await this.auditar(movimientoId, anterior, `Reclasificado de «${anterior.conceptoNombre}» a «${nombre}»${sufijo}`);
     await this.arrastrarAlInverso(movimiento, concepto);
+    await this.dependencias.eventos.reclasificado(operador, anterior, await consultas.obtener(movimientoId));
     return true;
   }
 

@@ -60,8 +60,21 @@ export class AnularTransferencia {
       await this.revisarReglas(operador, { anterior, inversos, fecha: fechaDeLosInversos });
       await this.guardarTodo(transferencia, notas, inversos);
       await this.auditar(transferenciaId, anterior, transferencia.instantanea().motivoDeAnulacion);
+      await this.publicar(operador, anterior, { inversos, fecha: fechaDeLosInversos, motivo });
       return consultas.obtener(transferenciaId);
     });
+  }
+
+  private publicar(
+    operador: Operador,
+    anterior: TransferenciaDto,
+    { inversos, fecha, motivo }: { inversos: Inversos; fecha: string; motivo: string },
+  ): Promise<void> {
+    return this.dependencias.eventos.transferenciaAnulada(
+      operador,
+      { transferencia: anterior },
+      { fecha, inversoOrigenId: inversos.origen.id.valor, inversoDestinoId: inversos.destino.id.valor, motivo },
+    );
   }
 
   /** Misma fecha en ambos inversos, solo si ninguna de las dos cuentas tiene ya conciliado el mes de la transferencia. */

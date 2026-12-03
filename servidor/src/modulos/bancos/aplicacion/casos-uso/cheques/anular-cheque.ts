@@ -7,6 +7,7 @@ import { eventoDeAperturaAnulada } from '../../evento-de-apertura-anulada.js';
 import { numerarSiCorresponde } from '../../numeracion-de-comprobantes.js';
 import type { OrigenDeMovimiento } from '../../../dominio/origen-de-movimiento.js';
 import type { ChequeDto } from '../../dto/cheque.dto.js';
+import type { MovimientoDto } from '../../dto/movimiento.dto.js';
 import { movimientoExistente } from '../movimientos/dependencias-de-movimientos.js';
 import { chequeExistente, type DependenciasDeCheques } from './dependencias-de-cheques.js';
 
@@ -96,13 +97,31 @@ export class AnularCheque {
       deLaApertura || conInversoSiempre === true || (await this.estaConciliado(movimiento, movimientoId));
     const fechaDelInverso = conInverso ? await this.fechaDelInverso(operador, { fecha, deLaApertura }) : undefined;
     await this.avisarAlOrigen(operador, { ...solicitud, movimientoId, fecha: fechaDelInverso });
+    const original = await this.dependencias.consultasMovimientos.obtener(movimientoId);
     if (!fechaDelInverso) {
       await this.anularALaAntigua(operador, movimiento, motivo);
+      await this.publicarLaAnulacion(operador, original, { motivo });
       return [];
     }
     const inverso = await this.revertir(operador, movimiento, { motivo, fecha: fechaDelInverso, deLaApertura });
+    await this.publicarLaAnulacion(operador, original, { motivo, fecha: fechaDelInverso, inversoId: inverso.id.valor });
     if (!deLaApertura) return [];
     return [eventoDeAperturaAnulada(movimiento, inverso, { numeroDeCheque: solicitud.numero, pagador: null })];
+  }
+
+  /** El evento de la anulación; sin inverso (`inversoId` ausente) la fecha es la de hoy. La carga inicial publica el suyo. */
+  private async publicarLaAnulacion(
+    operador: Operador,
+    original: MovimientoDto,
+    { motivo, fecha, inversoId }: { motivo: string; fecha?: string; inversoId?: string },
+  ): Promise<void> {
+    const forma = inversoId ? 'con_inverso' : 'sin_inverso';
+    await this.dependencias.eventos.anulado(operador, original, {
+      forma,
+      fecha: fecha ?? (await this.dependencias.eventos.hoy(operador)),
+      inversoId: inversoId ?? null,
+      motivo,
+    });
   }
 
   /** Una partida de la carga marcada en una conciliación no se anula (igual que desde Saldos iniciales): primero se desmarca. */
