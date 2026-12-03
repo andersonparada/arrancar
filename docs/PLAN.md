@@ -6589,3 +6589,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.15.
   Corrección de la revisión: `segundaLinea` del monto en letras también se revisa contra el papel; pruebas de caso de uso y de API
   de «solo al guardar» y de «el formato viejo se sigue leyendo».
+  Segunda corrección: el decimal de las medidas se exige solo al guardar (`exigirUnDecimal`); un formato guardado con 30.25 se lee sin quedar dañado.

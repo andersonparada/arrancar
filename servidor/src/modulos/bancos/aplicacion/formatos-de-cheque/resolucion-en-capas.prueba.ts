@@ -69,9 +69,8 @@ describe('cada capa se valida antes de mezclar', () => {
     expect(() => resolver({}, null)).toThrow(FormatoDeChequeInvalido);
   });
 
-  it('las medidas se escriben con un decimal', () => {
-    expect(() => resolver({ beneficiario: { xMm: 30.25 } })).toThrow(FormatoDeChequeInvalido);
-    expect(resolver({ beneficiario: { xMm: 30.3 } }).formato.beneficiario.xMm).toBe(30.3);
+  it('al leer, una medida de dos decimales se acepta (el decimal se exige solo al guardar)', () => {
+    expect(resolver({ beneficiario: { xMm: 30.25 } }).formato.beneficiario.xMm).toBe(30.25);
   });
 });
 

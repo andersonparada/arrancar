@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-/** Medidas de los ajustes: se escriben con un decimal (0.1 mm). Los mismos límites que el formato completo. */
-const medida = (minimo: number, maximo: number) => z.number().min(minimo).max(maximo).multipleOf(0.1);
+/** Medidas de los ajustes (el decimal se exige solo al guardar: `exigirUnDecimal`). Los mismos límites que el formato completo. */
+const medida = (minimo: number, maximo: number) => z.number().min(minimo).max(maximo);
 const posicion = medida(0, 400);
 const ancho = medida(1, 300);
 const letra = medida(6, 16);

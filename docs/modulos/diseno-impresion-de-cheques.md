@@ -926,8 +926,9 @@ Solo servidor, lógica pura, sin migración. Archivos nuevos en `bancos`: `aplic
   (IC-15 lo cambia por la versión guardada).
 - `fundir` y la aplicación del ajuste fino trabajan sobre `Object.create(null)` y saltan `__proto__`, `constructor` y `prototype`.
   Un `__proto__` en un `jsonb` ya no pasa ni siquiera la validación estricta de la capa.
-- Decimal de las medidas (P-13.5): `multipleOf(0.1)` solo en los esquemas de **ajustes** (cuenta y chequera). El esquema del
-  formato completo no lo exige para no dejar «dañado» al leer un formato viejo.
+- Decimal de las medidas (P-13.5): se exige solo **al guardar** con `exigirUnDecimal`
+  (`exigir-un-decimal.ts`, lo llaman Crear y Actualizar). Ningún esquema usa `multipleOf`: al leer, un formato viejo con
+  dos decimales (el editor de hoy usa `paso="any"`) no queda «dañado» y se imprime tal cual.
 - Límites del papel: `exigirQueCabeEnElPapel`, con la altura `tamanoPt × 0.3528 × 1.2` y el desplazamiento; solo campos
   visibles. Se llama al guardar en `CrearFormatoDeCheque` y `ActualizarFormatoDeCheque`; nunca al leer.
 - Pruebas: huella con los ejemplos de la RFC 8785, capas, huérfanos, `__proto__` y límites.
@@ -936,6 +937,10 @@ Solo servidor, lógica pura, sin migración. Archivos nuevos en `bancos`: `aplic
   actualizar responden 400 `campo_fuera_del_papel` con la lista de campos y no guardan; un formato viejo fuera del papel (cambiado
   directo en la base) se lee, se lista y arma su prueba sin quedar dañado.
 
-Pendientes: IC-15 debe llamar `exigirQueCabeEnElPapel` también sobre las chequeras de otras empresas (adoptar, editar ajustes) y
+- Corrección tras la segunda revisión: `resolverEnCapas` ya no exige el decimal (antes `multipleOf(0.1)` dejaba dañado un formato
+  guardado con `30.25`). Pruebas: lectura de 30.25 sin daño, impresión y rechazo al guardar (unitaria, caso de uso y API).
+
+Pendientes: el editor del cliente debe cambiar su paso a 0.1 (P-13.5); mientras tanto, guardar 30.25 responde 400
+`formato_de_cheque_invalido` con «un decimal». IC-15 debe llamar `exigirQueCabeEnElPapel` también sobre las chequeras de otras empresas (adoptar, editar ajustes) y
 al guardar el ajuste fino; en la cuenta, un ajuste de `talon*` o `segundaLinea` que estaba en `null` en la base debe traer la
 hoja completa (si trae solo una parte, falla la validación final: lo más conservador).

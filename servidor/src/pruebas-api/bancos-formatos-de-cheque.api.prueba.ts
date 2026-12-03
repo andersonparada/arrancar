@@ -85,6 +85,26 @@ describe('crear, ver y cambiar', () => {
     expect((await e.propietario.get(`${RUTA}/${formato.id}/prueba`)).estado).toBe(200);
   });
 
+  it('un formato guardado con dos decimales se lee sin quedar dañado y se imprime; guardar así se rechaza', async () => {
+    const formato = await crear();
+    await comoPropietario(
+      `update bancos.formatos_de_cheque set ajustes = '{"beneficiario":{"xMm":30.25}}'::jsonb where id = $1`,
+      [formato.id],
+    );
+
+    const detalle = await e.propietario.get(`${RUTA}/${formato.id}`);
+    const alGuardar = await e.propietario.patch(
+      `${RUTA}/${formato.id}`,
+      cuerpo({ ajustes: { beneficiario: { xMm: 30.25 } } }),
+    );
+
+    expect(detalle.cuerpo).toMatchObject({ danado: false });
+    expect(detalle.cuerpo.resuelto.beneficiario.xMm).toBe(30.25);
+    expect((await e.propietario.get(`${RUTA}/${formato.id}/prueba`)).estado).toBe(200);
+    expect(alGuardar.estado).toBe(400);
+    expect(alGuardar.cuerpo.error.codigo).toBe('formato_de_cheque_invalido');
+  });
+
   it('el nombre es único en la cuenta; otra cuenta puede repetirlo pero no ve ni toca los ajenos', async () => {
     const formato = await crear({ nombre: 'Cheque Banrural' });
 

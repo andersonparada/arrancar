@@ -107,6 +107,16 @@ describe('crear y actualizar', () => {
     expect((await casos.obtener.ejecutar(operador, creado.id)).resuelto?.desplazamiento).toEqual({ xMm: 0, yMm: 0 });
   });
 
+  it('al guardar se exige un decimal en las medidas, al crear y al actualizar', async () => {
+    const dosDecimales = { ajustes: { beneficiario: { xMm: 30.25 } } };
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await expect(casos.crear.ejecutar(operador, solicitud(dosDecimales))).rejects.toThrow(FormatoDeChequeInvalido);
+    await expect(
+      casos.actualizar.ejecutar(operador, { formatoId: creado.id, solicitud: solicitud(dosDecimales) }),
+    ).rejects.toThrow(FormatoDeChequeInvalido);
+  });
+
   it('un formato que no existe no se actualiza', async () => {
     await expect(
       casos.actualizar.ejecutar(operador, { formatoId: crypto.randomUUID(), solicitud: solicitud() }),
