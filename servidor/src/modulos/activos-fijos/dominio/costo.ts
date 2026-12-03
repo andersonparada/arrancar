@@ -19,6 +19,8 @@ export interface PropiedadesDeCosto {
   mejoraId: string | null;
   /** La división que lo creó (AFI-5); nulo en los demás. */
   divisionId: string | null;
+  /** El documento de Inventarios (salida a obra) que lo creó; solo con `origen = 'inventario'`, sin llave (INV-AF). */
+  referenciaDeOrigen: string | null;
   fecha: string;
   montoCentavos: number;
   aplicaAlLibroFiscal: boolean;
@@ -67,6 +69,7 @@ function datosFiscalesValidos({ aplicaAlLibroFiscal, motivoFueraDelLibroFiscal }
 const PROPIEDADES_INICIALES = {
   mejoraId: null,
   divisionId: null,
+  referenciaDeOrigen: null,
   noEsEdificacion: false,
   documentoDeSoporte: null,
   archivoId: null,
@@ -177,6 +180,13 @@ export class Costo extends Entidad<CostoId> {
     this.marcarAnulado(entrada);
   }
 
+  /** Anula el costo que llegó de una salida de Inventarios: solo lo hace la anulación de esa salida. */
+  anularPorSalidaDeInventario(entrada: { motivo: string; usuarioId: string; ahora: Date }): void {
+    if (this.propiedades.origen !== 'inventario' || this.propiedades.estado === 'anulado')
+      throw new CostoNoAnulable('Solo el costo vigente de una salida de Inventarios se anula con ella.');
+    this.marcarAnulado(entrada);
+  }
+
   /** Anula el costo de una división: solo lo hace la anulación de la división. */
   anularPorDivision(entrada: { motivo: string; usuarioId: string; ahora: Date }): void {
     if (this.propiedades.origen !== 'division' || this.propiedades.estado === 'anulado')
@@ -198,6 +208,8 @@ export class Costo extends Entidad<CostoId> {
     if (origen === 'saldo_inicial')
       throw new CostoNoAnulable('El costo del saldo inicial se corrige en Saldos iniciales.');
     if (origen === 'division') throw new CostoNoAnulable('El costo de una división se deshace anulando la división.');
+    if (origen === 'inventario')
+      throw new CostoNoAnulable('El costo de una salida de Inventarios se deshace anulando la salida allá.');
   }
 
   instantanea(): Readonly<PropiedadesDeCosto> {

@@ -213,6 +213,13 @@ declare module './mediador.contratos.js' {
       respuesta: { nombreDelModulo: string; hallazgos: HallazgoDeOtroModuloEnElCierre[] } | null;
     };
   }
+  interface AvisosEntreModulos {
+    /**
+     * Una salida de Inventarios hacia un activo en construcción (`obra_de_activo_fijo`) está por anularse: Activos fijos
+     * anula su costo o lanza su error (por ejemplo, si el activo ya se puso en uso); el error deshace la anulación.
+     */
+    'inventarios.salida_por_anular': { documentoId: string; activoId: string };
+  }
 }
 
 export {};

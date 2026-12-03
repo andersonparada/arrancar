@@ -1275,8 +1275,8 @@ texto.
 | **INV-13** | Reportes de §13 y autorizaciones del libro; correspondencia tipo → clase de la SAT y «mercadería en tránsito» desde la bandeja (el reporte semestral, cuando se tenga la plantilla, INV-P8 e INV-P14) | backend — **hecho** (2026-11-29, migraciones `0020_inv13_autorizaciones_del_libro` y `0021_inv13_folios_sin_traslape`; el semestral sale con columnas provisionales hasta ver la plantilla: ver la bitácora de `PLAN.md`) |
 | INV-13c | Pantallas de reportes | frontend — **hecho** (2026-11-29; ver la bitácora de `PLAN.md`) |
 | **INV-14** | Cambio de método con autorización de la SAT: `desde` calculado (1 de enero del año siguiente), autorización tarde con recálculo o con la lista de meses por reabrir (V-1); sin ajuste de valor (P-1 = a: lo hace el contador en Contabilidad) | backend y frontend — **hecho** (2026-11-25; falta el archivo adjunto de la autorización) |
-| **INV-AF** | Órdenes con Activos fijos (§4.3); cambio del `check` de `activos_fijos.costos.origen`; texto «Obra o uso propio (activo en construcción)» | backend (después de AF-3) |
-| **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (la atiende Activos fijos) y el aviso del umbral en la recepción, la entrada manual y el saldo inicial; ayuda fija en el artículo de tipo `repuestos` | backend + frontend |
+| **INV-AF** | Órdenes con Activos fijos (§4.3); cambio del `check` de `activos_fijos.costos.origen`; texto «Obra o uso propio (activo en construcción)» | backend (después de AF-3) — **hecho** (2026-12-02, junto con AFI-9; ver las notas debajo de la tabla y la bitácora de `PLAN.md`) |
+| **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (la atiende Activos fijos) y el aviso del umbral en la recepción, la entrada manual y el saldo inicial; ayuda fija en el artículo de tipo `repuestos` | backend + frontend — **hecho** (2026-12-02; migración `0013_invaf_costos_de_inventario` de Activos fijos; ver las notas) |
 | INV-QA | Punta a punta (factura en el libro → por recibir → salida → traslado con tránsito → conteo → ajuste → cierre; saldos iniciales → cierre de la carga) | pruebas-qa |
 | INV-QA-b | Hallazgos bajos de la QA del 2026-11-19: una conversión con unidad de la misma magnitud que la base (con factor a la referencia) se rechaza porque ya se convierte sola; el error de un código, nombre, símbolo o código de barras repetido nombra la columna que choca (también en la importación) | backend | **Hecho** (2026-11-19) |
 
@@ -1285,6 +1285,36 @@ INV-1 e INV-2. INV-7 puede adelantarse a INV-5 si se quiere cargar saldos primer
 antes de programar (validación §6) ya está en este diseño: V-2 y los traslados antes de **INV-3**; V-3 y V-6 antes de
 **INV-9**; V-4 antes de **INV-13**; V-1 antes de **INV-14**. P-1, P-3 e INV-A16 ya están respondidas (2026-11-23). Queda
 abierta INV-P14, solo antes del reporte semestral de INV-13.
+
+**Notas de lo programado en INV-AF y AFI-9 (2026-12-02):**
+
+- **Destinos.** `RegistrarSalida` ofrece `obra_de_activo_fijo` y `mantenimiento_de_activo_fijo` solo con Activos fijos activo
+  en la cuenta (puerto `ActivosFijosDeInventarios`, adaptador `ActivosFijosEnMediador`; sin él, `destino_no_disponible`). La
+  solicitud trae `activoFijoId`. A **obra o uso propio**: el activo debe estar `en_construccion` y ser del balance (si no,
+  `activo_de_salida_invalido`); sin concepto de gasto; tras guardar manda `activos-fijos.recibir_costo_de_inventario` con la
+  suma de los costos de los movimientos (valor absoluto, centavos) en la misma transacción; una salida de costo cero no manda
+  nada (un costo no puede ser cero). A **mantenimiento**: el activo no debe estar dado de baja, lleva concepto de gasto
+  (el del artículo si no se elige) y no suma al costo del activo. `mantenimiento` exige Libro de compras (necesita concepto).
+- **Anular** una salida a obra manda el aviso `inventarios.salida_por_anular`; Activos fijos anula el costo (auditoría `anular`
+  y evento `costo_anulado`) o lanza `salida_de_obra_no_anulable` si el activo ya no está en construcción, y toda la anulación
+  se deshace. Anular una salida a mantenimiento no avisa (no dejó costo).
+- **Costo `origen = 'inventario'`** (migración `0013_invaf_costos_de_inventario` de Activos fijos): columna
+  `referencia_de_origen` sin llave, índice parcial y los checks `costos_origen` (con el valor nuevo) y
+  `costos_de_inventario_completo`. Clase de costo `construccion`, siempre al libro fiscal. **No se anula a mano** en Activos
+  fijos (`costo_no_anulable`): se deshace anulando la salida (decisión conservadora sobre INV-A16: el costo y el kardex no
+  pueden quedar descuadrados).
+- **Aviso del umbral (AFI-9).** `avisoDeUmbral` (dominio): artículo `repuestos` o `suministros` cuyo costo por unidad escrita
+  (monto ÷ cantidad, en enteros) es **mayor** que el umbral. Se arma en la recepción, la entrada manual y el saldo inicial
+  (`AvisadorDelUmbral`, `avisos` del documento; en el saldo, `avisos` del renglón registrado). La orden responde `null` si el
+  umbral es 0 y el adaptador toma `ModuloNoDisponible` como «sin aviso». La ayuda fija del artículo `repuestos` está en el
+  formulario del artículo.
+- **Cliente.** En la salida aparece el selector de destino (solo con Activos fijos activo y `activos-fijos.activos.ver`), el
+  activo (en construcción para obra; no dados de baja para mantenimiento) y un texto de ayuda por destino. Los avisos del
+  umbral salen como avisos al guardar (recepción, entrada, saldo). En Costos del activo, el origen `inventario` se
+  llama «Salida de Inventarios» y no ofrece «Anular».
+- **Pendientes:** si el costo de una salida a obra cambia después por un recálculo (una entrada con fecha anterior), el costo
+  en Activos fijos no se actualiza; la ficha del movimiento muestra el `activoFijoId` en el DTO pero no el código del activo;
+  el reporte de consumos por destino no distingue por activo.
 
 ## 17. Preguntas para el usuario
 

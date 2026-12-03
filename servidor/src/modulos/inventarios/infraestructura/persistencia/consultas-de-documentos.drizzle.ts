@@ -139,6 +139,7 @@ function datosDelDocumento(d: Cabecera['documento']): DatosDelDocumento {
     causa: d.causa,
     destino: d.destino,
     conceptoDeGastoId: d.conceptoDeGastoId,
+    activoFijoId: d.activoFijoId,
     localidadId: d.localidadId,
     departamentoId: d.departamentoId,
     entregadoA: d.entregadoA,

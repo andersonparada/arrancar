@@ -71,6 +71,7 @@ export async function armarCostos() {
   };
   const deBandeja = { ...dependencias, bandeja: { listar: async () => [] }, umbral: new UmbralFijo(), descartes };
   return {
+    dependencias,
     claseId,
     edificiosId,
     activos,

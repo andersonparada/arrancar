@@ -1,5 +1,8 @@
-/** De dónde viene un costo: una línea del Libro de compras, un soporte escrito a mano, el saldo inicial o una división. */
-export const ORIGENES_DE_COSTO = ['linea_de_compra', 'manual', 'saldo_inicial', 'division'] as const;
+/**
+ * De dónde viene un costo: una línea del Libro de compras, un soporte escrito a mano, el saldo inicial, una división o
+ * una salida de Inventarios hacia una obra (INV-AF).
+ */
+export const ORIGENES_DE_COSTO = ['linea_de_compra', 'manual', 'saldo_inicial', 'division', 'inventario'] as const;
 export type OrigenDeCosto = (typeof ORIGENES_DE_COSTO)[number];
 
 /** Las clases que se eligen a mano (aporte y donación van como «adquisición», con su soporte escrito). */

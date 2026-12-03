@@ -6568,3 +6568,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+
+- **2026-12-02 — INV-AF y AFI-9 (Inventarios y Activos fijos, servidor y cliente): salidas a obra y mantenimiento, costo al
+  activo y aviso del umbral.** Activos fijos atiende por el mediador `obtener_umbral_de_capitalizacion` (`null` si es 0),
+  `obtener_activo` y `recibir_costo_de_inventario`, y escucha `inventarios.salida_por_anular`. Migración `0013_invaf_costos_de_inventario`
+  de Activos fijos: `costos.referencia_de_origen` (sin llave), origen `inventario` en el `check` y `costos_de_inventario_completo`.
+  Inventarios ofrece `obra_de_activo_fijo` («Obra o uso propio (activo en construcción)») y `mantenimiento_de_activo_fijo` solo con
+  Activos fijos activo: a obra exige un activo del balance en construcción, manda el costo (suma de los movimientos, centavos) en la
+  misma transacción y, al anular la salida, avisa para que Activos fijos anule el costo o rechace
+  (`salida_de_obra_no_anulable` si el activo ya está en uso; la salida sigue vigente); a mantenimiento exige concepto de gasto y el
+  activo no dado de baja, y no suma costo. El aviso «¿es un bien de uso?» (repuestos y suministros con costo por unidad mayor que el
+  umbral, NIIF 17.5) sale en la recepción, la entrada manual y el saldo inicial; solo aviso. Cliente: selector de destino y de activo
+  en la salida, ayuda fija en el artículo de tipo repuestos, avisos al guardar y origen «Salida de Inventarios» en los costos del
+  activo (sin «Anular»). **Decisiones conservadoras:** el costo `inventario` no se anula a mano en Activos fijos (INV-A16 decía «se
+  corrige en Activos fijos»: así el kardex y el activo no se descuadran); clase de costo `construccion`, siempre al libro fiscal;
+  una salida a obra de costo cero no manda costo; mantenimiento requiere Libro de compras (su concepto es obligatorio).
+  **Pendiente:** un recálculo posterior del costo de la salida no actualiza el costo en Activos fijos; la ficha del movimiento no
+  muestra el código del activo; la ayuda de las casillas del libro (INV-0c) no está hecha; el reporte de consumos por destino no
+  distingue activos.

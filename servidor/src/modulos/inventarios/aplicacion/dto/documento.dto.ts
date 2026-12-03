@@ -46,6 +46,8 @@ export interface DocumentoDto {
   destino: DestinoDeSalida | null;
   conceptoDeGastoId: string | null;
   conceptoDeGastoNombre: string | null;
+  /** El activo de una salida a obra o a mantenimiento (INV-AF), sin llave: su código lo da Activos fijos. */
+  activoFijoId: string | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string | null;
@@ -114,6 +116,8 @@ export interface SolicitudDeSalida {
   conceptoDeGastoId: string | null;
   localidadId: string | null;
   departamentoId: string | null;
+  /** Solo con `obra_de_activo_fijo` (un activo en construcción) o `mantenimiento_de_activo_fijo` (INV-AF). */
+  activoFijoId: string | null;
   entregadoA: string | null;
   observaciones: string | null;
   renglones: RenglonSolicitado[];

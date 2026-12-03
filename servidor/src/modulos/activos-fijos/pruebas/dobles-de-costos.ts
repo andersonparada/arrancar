@@ -83,6 +83,13 @@ export class CostosEnMemoria implements RepositorioCostos, ConsultasCostos {
     return this.vigentes().filter((costo) => costo.instantanea().divisionId === divisionId);
   }
 
+  async vigentesDeSalidaDeInventario(documentoId: string, activoId: string): Promise<Costo[]> {
+    return this.vigentes().filter((costo) => {
+      const c = costo.instantanea();
+      return c.referenciaDeOrigen === documentoId && c.activoId === activoId;
+    });
+  }
+
   /** En memoria no hay divisiones: ningún costo es anterior a una. */
   async esAnteriorAUnaDivisionVigente(_costoId: string): Promise<boolean> {
     return false;

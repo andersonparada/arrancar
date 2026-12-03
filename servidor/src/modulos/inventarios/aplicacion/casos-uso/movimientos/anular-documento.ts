@@ -83,6 +83,7 @@ export class AnularDocumento {
   async anularEnLaTransaccion(operador: Operador, pedido: AnulacionPedida): Promise<EventoDominio[]> {
     const { almacen, documentos, existencias, consultas } = this.dependencias;
     const { documento, movimientos } = await this.cargarYBloquear(pedido.documentoId);
+    await this.avisarALaObra(operador, documento);
     const anterior = await consultas.documento(documento.id);
     await almacen.desactivarMovimientosDelDocumento(documento.id);
     const eventos = await this.recalcular(operador, { documento, movimientos });
@@ -96,6 +97,18 @@ export class AnularDocumento {
       motivo: pedido.motivo,
     });
     return [eventoDeAnulacion(operador.empresaId, documento), ...eventos];
+  }
+
+  /**
+   * La salida a obra o uso propio ya le dio su costo a un activo en construcción (§4.3): Activos fijos lo anula con ella o
+   * lanza su error (el activo ya se puso en uso o se dio de baja) y la anulación entera se deshace.
+   */
+  private async avisarALaObra(operador: Operador, documento: DocumentoGuardado): Promise<void> {
+    if (documento.destino !== 'obra_de_activo_fijo' || !documento.activoFijoId) return;
+    await this.dependencias.activosFijos.avisarSalidaPorAnular(operador, {
+      documentoId: documento.id,
+      activoId: documento.activoFijoId,
+    });
   }
 
   /** Toma los candados antes de revisar el estado: otra anulación del mismo documento espera y lo ve ya anulado. */

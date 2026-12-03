@@ -1,7 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiSaldosIniciales, type SaldoInicial } from '../../servicios/saldos-iniciales.api';
+import { apiSaldosIniciales, type DatosDeSaldoInicial, type SaldoInicial } from '../../servicios/saldos-iniciales.api';
 import { fechaDeHoy } from '../compartido/fechas';
 import { usarAvisoDeReferencias } from '../compartido/referencias-que-faltan';
 import { textoDeLote } from '../documentos/opciones-de-renglon';
@@ -92,6 +92,12 @@ interface Contexto {
   recargar: () => Promise<void>;
 }
 
+/** Registra o corrige el renglón y devuelve los avisos del servidor (el umbral de Activos fijos, AFI-9). */
+async function guardarRenglon(id: string | null, datos: DatosDeSaldoInicial): Promise<string[]> {
+  const guardado = await (id ? apiSaldosIniciales.corregir(id, datos) : apiSaldosIniciales.registrar(datos));
+  return guardado.avisos ?? [];
+}
+
 /**
  * La ventana para agregar o corregir un renglón de saldo inicial. «Guardar y agregar otro» deja la misma bodega para
  * cargar seguido lo que hay en ella. Al corregir se confirma con lo que va a pasar.
@@ -109,9 +115,13 @@ export function usarVentanaDeSaldo({ recargar }: Contexto) {
     const { id, bodegaId } = edicion.value;
     const datos = datosDeSaldo(edicion.value, base.reglas.value);
     if (id && !(await avisos.confirmar({ titulo: 'Corregir saldo inicial', mensaje: MENSAJE_DE_CORREGIR }))) return;
-    const alta = () => (id ? apiSaldosIniciales.corregir(id, datos) : apiSaldosIniciales.registrar(datos));
+    let delServidor: string[] = [];
+    const alta = async () => {
+      delServidor = await guardarRenglon(id, datos);
+    };
     if (!(await enviar(alta))) return;
     avisos.exito(id ? 'Renglón corregido.' : 'Renglón agregado al saldo inicial.');
+    delServidor.forEach((aviso) => avisos.info(aviso));
     await recargar();
     if (agregarOtro && !id) manejo.abrirNuevo(bodegaId);
     else manejo.cerrar();

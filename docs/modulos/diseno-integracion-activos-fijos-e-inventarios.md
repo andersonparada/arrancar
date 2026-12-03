@@ -503,7 +503,7 @@ Se intercalan en los pasos ya previstos de Activos fijos e Inventarios.
 | **AFI-7** | Reportes de §3.9, configuración de §10 y hallazgo del cierre | backend | AF-10 (**programado**, 2026-11-24, junto con AF-10) |
 | AFI-7c | Pantallas de los tres reportes e impresión de la responsiva | frontend | AF-10c |
 | **AFI-8** | Cantidad esperada y encontrada en el inventario físico; propuesta de división y baja | backend | AF-12 |
-| **AFI-9** | Inventarios: orden del umbral y aviso D5 (recepción, entrada manual, saldo inicial); texto del destino de obra; ayuda de las casillas del libro | backend + frontend | INV-AF e INV-0c |
+| **AFI-9** | Inventarios: orden del umbral y aviso D5 (recepción, entrada manual, saldo inicial); texto del destino de obra; ayuda de las casillas del libro | backend + frontend | INV-AF e INV-0c — **hecho** (2026-12-02) salvo la ayuda de las casillas del libro, que es de INV-0c |
 | AFI-QA | Factura de 3 tractores y 50 sillas → bandeja en unidades y grupo → disponibles en bodega → entregar 1 tractor y 20 sillas → cierre → devolver a bodega → baja de 3 sillas → reportes de existencias y responsiva | pruebas-qa | AF-QA |
 
 ## 12. Preguntas para el usuario

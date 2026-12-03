@@ -92,6 +92,13 @@
       "when": 1796004724819,
       "tag": "0012_af12_inventarios",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796261881161,
+      "tag": "0013_invaf_costos_de_inventario",
+      "breakpoints": true
     }
   ]
 }
