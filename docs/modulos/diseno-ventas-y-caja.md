@@ -2133,7 +2133,7 @@ Condiciones, todas obligatorias (VU-P2):
 **Depósito del efectivo directo (decisión del usuario, 2026-12-02; CXC-3d).** El cobro `directo` en efectivo nace **pendiente de
 depósito** y se liga al depositarlo. Acción «Depositar efectivo» (`cobros.depositar-efectivo`, solo con Bancos activo): elige uno o
 varios recibos directos en efectivo, vigentes y sin depósito, de la empresa y de una misma moneda (hasta 200), y ordena a Bancos la
-nota de crédito (`bancos.registrar_nota_de_origen`, origen = el depósito, concepto «Cobros a clientes» por ahora). Lo depositado
+nota de crédito (`bancos.registrar_nota_de_origen`, origen = el depósito, concepto propio `deposito_de_efectivo_cobrado`, ver abajo). Lo depositado
 debe **cuadrar** con la suma de los recibos o llevar la **diferencia** (`depositado − recibos`) con su motivo; la fecha no es futura
 ni anterior al recibo más reciente. Datos: `depositos_de_efectivo` (cuenta, movimiento, totales, diferencia, estado y anulación) y
 `cobros.deposito_de_efectivo_id` (solo efectivo directo). **Concurrencia:** los recibos se bloquean `for update` en orden de id y
@@ -2143,8 +2143,21 @@ inverso y los recibos vuelven a pendientes; todo en la misma transacción y con 
 vigente. **Reporte «Efectivo sin depositar»** (`reportes-de-cartera.ver`): recibos pendientes con días y tramo (hasta 2, 3 a 7, 8 a 30,
 más de 30 días); el saldo de «Valores por depositar» de «Cobrado sin caja ni banco» solo cuenta lo no depositado a la fecha. Sin
 Bancos no hay a dónde depositar: el cobro directo en efectivo se conserva (VU-P2) y queda como efectivo por depositar sin acción de
-depósito. Pendientes: concepto propio en Bancos, segunda persona para anular un depósito y que `AnularCobro` rechace un recibo
+depósito. Pendientes: segunda persona para anular un depósito y que `AnularCobro` rechace un recibo
 depositado.
+
+*Correcciones de revisión (2026-12-02).* (1) **Concepto propio de Bancos** `deposito_de_efectivo_cobrado` («Depósito de efectivo
+cobrado», crédito, operación «Cobros a clientes»; migración `bancos/0043`, `conceptos-iniciales.ts`, reservado a Ventas y cobros en
+`conceptos-reservados.ts`; **no marca** la nota para el módulo): el cobro directo ya acreditó a Clientes contra «Valores por
+depositar», y con el concepto `cobro_a_cliente` Contabilidad habría acreditado al cliente dos veces. (2) **Liga histórica**
+`depositos_de_efectivo_recibos` (depósito, recibo y monto; solo se agrega; migración `0009`, con relleno de los depósitos vigentes):
+`cobros.deposito_de_efectivo_id` solo dice dónde está hoy el recibo y queda nulo al anular, pero el depósito anulado conserva sus
+recibos (`recibosDe`, `cobroIds`, la auditoría). El corte de «Efectivo sin depositar» a la fecha `f` cuenta un recibo como depositado
+si algún depósito suyo es de `f` o antes y era vigente a `f` o se anuló después de `f` (`fecha_de_anulacion > f`); así el dinero que
+Bancos ya tenía entre el depósito y su inverso no se cuenta dos veces. (3) **Pantalla:** la lista de depósitos se pagina y cada
+tarjeta lleva a la **ficha del depósito** (`/cuentas-por-cobrar/depositos-de-efectivo/:id`: cuenta donde se depositó, boleta,
+diferencia, anulación y los recibos con su enlace; ahí se anula); la ficha del cobro dice «Depositado el <fecha> en <cuenta>» con
+enlace al depósito, o «Por depositar».
 
 #### F. Anticipos de servicios (corrige un criterio anterior)
 

@@ -27,6 +27,13 @@ export const rutasDeCobros: RouteRecordRaw[] = [
     meta: { permiso: PERMISO_DE_VER, titulo: VENTANAS_DE_DEPOSITOS.titulo },
   },
   {
+    path: '/cuentas-por-cobrar/depositos-de-efectivo/:id',
+    name: 'cuentas-por-cobrar.depositos-de-efectivo.ficha',
+    component: () => import('./paginas/FichaDeDepositoDeEfectivo.vue'),
+    props: ({ params }) => ({ id: String(params.id) }),
+    meta: { permiso: PERMISO_DE_VER, titulo: VENTANAS_DE_DEPOSITOS.ficha },
+  },
+  {
     path: '/cuentas-por-cobrar/cobros/:id',
     name: 'cuentas-por-cobrar.cobros.ficha',
     component: () => import('./paginas/FichaDeCobro.vue'),

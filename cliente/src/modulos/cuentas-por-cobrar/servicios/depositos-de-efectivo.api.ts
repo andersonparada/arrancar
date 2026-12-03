@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type {
+  DepositoConRecibos,
   DepositoDeEfectivo,
   EfectivoSinDepositar,
   PaginaDeDepositos,
@@ -23,12 +24,17 @@ export class ApiDepositosDeEfectivo {
     return this.http.obtener<PaginaDeDepositos>(RUTA, { pagina, limite });
   }
 
+  /** El depósito con los recibos que cubrió. */
+  obtener(id: string) {
+    return this.http.obtener<DepositoConRecibos>(`${RUTA}/${id}`);
+  }
+
   depositar(solicitud: SolicitudDeDeposito) {
     return this.http.crear<DepositoDeEfectivo>(RUTA, solicitud);
   }
 
   anular(id: string, motivo: string) {
-    return this.http.crear<DepositoDeEfectivo>(`${RUTA}/${id}/anular`, { motivo });
+    return this.http.crear<DepositoConRecibos>(`${RUTA}/${id}/anular`, { motivo });
   }
 }
 

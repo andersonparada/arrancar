@@ -51,6 +51,11 @@ export interface DepositoDeEfectivo {
   cobroIds: string[];
 }
 
+/** La ficha de un depósito: lo del depósito y los recibos que cubrió (también si se anuló). */
+export interface DepositoConRecibos extends DepositoDeEfectivo {
+  recibos: ReciboDeDeposito[];
+}
+
 export interface PaginaDeDepositos {
   filas: DepositoDeEfectivo[];
   total: number;

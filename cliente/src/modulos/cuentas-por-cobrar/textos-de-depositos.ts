@@ -5,6 +5,7 @@ export const VENTANAS_DE_DEPOSITOS = {
   boton: 'Depositar efectivo',
   titulo: 'Depósitos de efectivo',
   descripcionDeLaLista: 'El efectivo cobrado directo que ya se llevó al banco, y los recibos que cubrió cada depósito.',
+  ficha: 'Depósito de efectivo',
   ventana: 'Depositar efectivo',
   resumenDeLaVentana:
     'Marque los recibos de efectivo que se llevan al banco. Se anota la nota de crédito en Bancos y los recibos quedan ligados al depósito.',

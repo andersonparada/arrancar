@@ -6650,9 +6650,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   antigüedad y tramos, y «Cobrado sin caja ni banco» ya no cuenta como por depositar lo depositado a la fecha. Pantalla: botón
   «Depositar efectivo» en Cobros (ventana con tarjetas para el celular), marca «Por depositar» y lista «Depósitos de efectivo».
   **Con Bancos apagado no hay a dónde depositar:** por VU-P2 el cobro directo en efectivo sigue existiendo y queda como efectivo
-  por depositar sin acción de depósito (la decisión del usuario se aplica con Bancos activo). **Pendientes:** concepto propio de
-  Bancos para el depósito (hoy usa «Cobros a clientes»), segunda persona para anular un depósito, y que `AnularCobro` rechace un
-  recibo ya depositado.
+  por depositar sin acción de depósito (la decisión del usuario se aplica con Bancos activo). **Pendientes:** segunda persona para
+  anular un depósito, y que `AnularCobro` rechace un recibo ya depositado.
+- **2026-12-02 — CXC-3d, correcciones de revisión (Ventas y cobros).** (1) Concepto propio de Bancos `deposito_de_efectivo_cobrado`
+  para la nota del depósito (migración `bancos/0043`; reservado a Ventas y cobros; no marca la nota): con `cobro_a_cliente` el cliente
+  quedaría acreditado dos veces al pasar los conceptos a Contabilidad. (2) Tabla `depositos_de_efectivo_recibos` (solo se agrega;
+  migración `cuentas-por-cobrar/0009`, clasificada en `restricciones-de-ventas-y-cobros.ts`): el depósito anulado conserva sus recibos
+  y el corte de «Cobrado sin caja ni banco» a una fecha intermedia ya no cuenta dos veces el efectivo depositado entre el depósito y su
+  anulación (usa `fecha_de_anulacion`). (3) Cliente: lista de depósitos paginada, ficha del depósito (cuenta, boleta, recibos, anular)
+  y, en la ficha del cobro, en qué cuenta se depositó. Detalle en `diseno-ventas-y-caja.md` §24.8-E.
 - **2026-12-02 — Diseños de Ganadería y Cultivos (módulos de rubro).** `docs/modulos/diseno-ganaderia.md` y `diseno-cultivos.md`,
   con dictamen del contador, validación del contador y revisión de seguridad aplicadas (§20 de cada uno). El usuario aceptó todas
   las recomendaciones y respondió su operación: hay ganado ajeno (GP-13 a), los cuatro rubros ganaderos pesan igual, hay

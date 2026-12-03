@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { Ban, Banknote, RefreshCw } from 'lucide-vue-next';
+import { Banknote, RefreshCw } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
-import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
+import PaginacionDeLista from '../componentes/PaginacionDeLista.vue';
 import { detallesDelDeposito, marcaDelDeposito, tituloDelDeposito } from '../composables/depositos/lista-de-depositos';
 import { usarDepositos } from '../composables/depositos/usar-depositos';
 import { VENTANAS_DE_DEPOSITOS } from '../textos-de-depositos';
 
-/** Los depósitos de efectivo: una tarjeta por depósito, con la acción de anularlo si se tiene el permiso. */
+/** Los depósitos de efectivo: una tarjeta por depósito, paginada; cada una lleva a su ficha (recibos y anulación). */
 const lista = usarDepositos();
-const anulacion = lista.anulacion;
 const volver = { texto: 'Cobros', ruta: { name: 'cuentas-por-cobrar.cobros' } };
 </script>
 
@@ -21,17 +20,6 @@ const volver = { texto: 'Cobros', ruta: { name: 'cuentas-por-cobrar.cobros' } };
       :titulo="VENTANAS_DE_DEPOSITOS.titulo"
       :descripcion="VENTANAS_DE_DEPOSITOS.descripcionDeLaLista"
       :volver="volver"
-    />
-    <VentanaDeMotivo
-      v-model="anulacion.edicion.value"
-      :abierta="anulacion.abierta.value"
-      :titulo="VENTANAS_DE_DEPOSITOS.anular"
-      :resumen="VENTANAS_DE_DEPOSITOS.resumenDeAnular"
-      texto-del-boton="Anular depósito"
-      :enviando="anulacion.enviando.value"
-      :errores="anulacion.errores.value"
-      @cerrar="anulacion.cerrar"
-      @guardar="anulacion.guardar"
     />
     <p v-if="lista.cargando.value && lista.depositos.value.length === 0" class="text-sm text-tierra-500" role="status">
       Cargando…
@@ -57,22 +45,16 @@ const volver = { texto: 'Cobros', ruta: { name: 'cuentas-por-cobrar.cobros' } };
           :detalles="detallesDelDeposito(deposito)"
           permiso="cuentas-por-cobrar.cobros.ver"
           :insignia="marcaDelDeposito(deposito)"
-          sin-editar
+          :destino="{ name: 'cuentas-por-cobrar.depositos-de-efectivo.ficha', params: { id: deposito.id } }"
           :class="{ 'opacity-80': deposito.estado !== 'vigente' }"
-        >
-          <template #acciones-extra>
-            <BotonBase
-              v-if="lista.puedeAnular.value && deposito.estado === 'vigente'"
-              variante="fantasma"
-              pequeno
-              :icono="Ban"
-              @click="lista.pedirAnular(deposito)"
-            >
-              Anular
-            </BotonBase>
-          </template>
-        </TarjetaDeRegistro>
+        />
       </li>
     </ul>
+    <PaginacionDeLista
+      v-model="lista.pagina.value"
+      :paginas="lista.paginas.value"
+      :limite="lista.limite"
+      :total="lista.total.value"
+    />
   </div>
 </template>

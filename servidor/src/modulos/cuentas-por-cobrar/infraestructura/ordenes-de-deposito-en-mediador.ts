@@ -23,7 +23,7 @@ export class OrdenesDeDepositoAlBancoEnMediador implements OrdenesDeDepositoAlBa
         fecha: deposito.fecha,
         montoCentavos: deposito.montoCentavos,
         beneficiario: BENEFICIARIO,
-        conceptos: [{ claveDeSistema: 'cobro_a_cliente', montoCentavos: deposito.montoCentavos }],
+        conceptos: [{ claveDeSistema: 'deposito_de_efectivo_cobrado', montoCentavos: deposito.montoCentavos }],
         ...(deposito.referencia !== null && { referencia: deposito.referencia }),
       });
       return { movimientoId };

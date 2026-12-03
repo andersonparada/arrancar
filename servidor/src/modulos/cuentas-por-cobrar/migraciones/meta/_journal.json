@@ -64,6 +64,13 @@
       "when": 1796268828140,
       "tag": "0008_cxc_3d_auditoria_de_depositos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796273685338,
+      "tag": "0009_depositos_de_efectivo_recibos",
+      "breakpoints": true
     }
   ]
 }

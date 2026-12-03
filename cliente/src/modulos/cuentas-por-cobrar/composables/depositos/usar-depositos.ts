@@ -1,22 +1,24 @@
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiDepositosDeEfectivo } from '../../servicios/depositos-de-efectivo.api';
 import type { DepositoDeEfectivo } from '../../servicios/tipos-de-depositos';
-import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
+import { paginasEnTotal } from '../filtros-de-documentos';
 import { DEPOSITOS_POR_PAGINA } from './lista-de-depositos';
 
-/** Trae los depósitos; si falla avisa y, sin nada que mostrar, deja el aviso de reintentar. */
-function usarListaDeDepositos() {
+/** Trae una página de depósitos; si falla avisa y, sin nada que mostrar, deja el aviso de reintentar. */
+function usarPaginaDeDepositos(pagina: { value: number }) {
   const avisos = usarAvisos();
   const depositos = ref<DepositoDeEfectivo[]>([]);
+  const total = ref(0);
   const cargando = ref(true);
   const fallo = ref(false);
 
   async function cargar(): Promise<void> {
     cargando.value = true;
     try {
-      depositos.value = (await apiDepositosDeEfectivo.listar(1, DEPOSITOS_POR_PAGINA)).filas;
+      const respuesta = await apiDepositosDeEfectivo.listar(pagina.value, DEPOSITOS_POR_PAGINA);
+      depositos.value = respuesta.filas;
+      total.value = respuesta.total;
       fallo.value = false;
     } catch (error) {
       fallo.value = true;
@@ -25,33 +27,15 @@ function usarListaDeDepositos() {
       cargando.value = false;
     }
   }
-
-  onMounted(cargar);
-  return { depositos, cargando, fallo, cargar };
+  return { depositos, total, cargando, fallo, cargar };
 }
 
-/** La ventana que pide el motivo para anular el depósito elegido. */
-function usarAnulacion(aAnular: { value: DepositoDeEfectivo | null }, alTerminar: () => unknown) {
-  return usarVentanaDeAccion<{ motivo: string }, DepositoDeEfectivo>({
-    inicial: () => ({ motivo: '' }),
-    validar: ({ motivo }): Record<string, string> =>
-      motivo.trim() ? {} : { motivo: 'Escriba el motivo: queda registrado en la auditoría.' },
-    enviar: ({ motivo }) => apiDepositosDeEfectivo.anular(aAnular.value!.id, motivo.trim()),
-    exito: 'Depósito anulado: los recibos vuelven a estar por depositar.',
-    alTerminar,
-  });
-}
-
-/** La pantalla «Depósitos de efectivo»: la lista y la anulación de un depósito con su motivo. */
+/** La pantalla «Depósitos de efectivo»: la lista paginada. */
 export function usarDepositos() {
-  const sesion = usarSesion();
-  const lista = usarListaDeDepositos();
-  const aAnular = ref<DepositoDeEfectivo | null>(null);
-  const anulacion = usarAnulacion(aAnular, lista.cargar);
-  const pedirAnular = (deposito: DepositoDeEfectivo): void => {
-    aAnular.value = deposito;
-    anulacion.abrir();
-  };
-  const puedeAnular = computed(() => sesion.puede('cuentas-por-cobrar.cobros.anular-deposito-de-efectivo'));
-  return { ...lista, anulacion, puedeAnular, pedirAnular };
+  const pagina = ref(1);
+  const lista = usarPaginaDeDepositos(pagina);
+  watch(pagina, lista.cargar);
+  onMounted(lista.cargar);
+  const paginas = computed(() => paginasEnTotal(lista.total.value, DEPOSITOS_POR_PAGINA));
+  return { ...lista, pagina, paginas, limite: DEPOSITOS_POR_PAGINA };
 }

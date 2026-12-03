@@ -13,6 +13,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-depositos.js';
 import { cobros } from './cobros.tablas.js';
 import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
+import { depositosDeEfectivoRecibos } from './depositos-de-efectivo-recibos.tablas.js';
 import { depositoDeFila } from './repositorio-de-depositos-de-efectivo.drizzle.js';
 
 const quien = (usuario: typeof depositosDeEfectivo.creadoPor | typeof cobros.creadoPor) =>
@@ -47,10 +48,11 @@ export class ConsultasDeDepositosDeEfectivoDrizzle implements ConsultasDeDeposit
         clienteNombre: terceros.nombreMostrar,
         monto: cobros.monto,
       })
-      .from(cobros)
+      .from(depositosDeEfectivoRecibos)
+      .innerJoin(cobros, eq(cobros.id, depositosDeEfectivoRecibos.cobroId))
       .innerJoin(clientes, eq(clientes.id, cobros.clienteId))
       .innerJoin(terceros, eq(terceros.id, clientes.terceroId))
-      .where(eq(cobros.depositoDeEfectivoId, depositoId))
+      .where(eq(depositosDeEfectivoRecibos.depositoId, depositoId))
       .orderBy(asc(cobros.fecha), asc(cobros.numero));
     return filas.map(({ monto, ...resto }) => ({ ...resto, montoCentavos: aCentavos(monto) }));
   }
@@ -101,11 +103,11 @@ export class ConsultasDeDepositosDeEfectivoDrizzle implements ConsultasDeDeposit
     registradoPor: string | null;
   }): Promise<FilaDeDeposito> {
     const ligados = await transaccionEnCurso()
-      .select({ id: cobros.id })
-      .from(cobros)
-      .where(eq(cobros.depositoDeEfectivoId, deposito.id))
-      .orderBy(asc(cobros.id));
-    const cobroIds = ligados.map(({ id }) => id);
+      .select({ cobroId: depositosDeEfectivoRecibos.cobroId })
+      .from(depositosDeEfectivoRecibos)
+      .where(eq(depositosDeEfectivoRecibos.depositoId, deposito.id))
+      .orderBy(asc(depositosDeEfectivoRecibos.cobroId));
+    const cobroIds = ligados.map(({ cobroId }) => cobroId);
     return {
       deposito: depositoDeFila(deposito, cobroIds),
       cuentaBancariaNombre,

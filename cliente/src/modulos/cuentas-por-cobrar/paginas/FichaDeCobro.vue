@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { HandCoins, Printer, RefreshCw } from 'lucide-vue-next';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -16,7 +16,7 @@ import { NOMBRES_DE_ESTADO, VENTANAS_DE_COBROS } from '../textos-de-cobros';
 /** La ficha de un cobro: sus datos, lo que cubrió en cada factura y el recibo para imprimir. */
 const props = defineProps<{ id: string }>();
 const router = useRouter();
-const { cobro, cargando, fallo, cargar } = usarFichaDeCobro(() => props.id);
+const { cobro, deposito, renglonDelDeposito, cargando, fallo, cargar } = usarFichaDeCobro(() => props.id);
 const volver = { texto: VENTANAS_DE_COBROS.titulo, ruta: { name: 'cuentas-por-cobrar.cobros' } };
 const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', params: { id: props.id } });
 </script>
@@ -30,7 +30,14 @@ const verRecibo = () => router.push({ name: 'cuentas-por-cobrar.cobros.recibo', 
       <InsigniaBase v-else-if="cobro.anticipo" class="self-center" tono="trigo">Anticipo</InsigniaBase>
       <BotonBase :icono="Printer" @click="verRecibo">Imprimir el recibo</BotonBase>
     </EncabezadoPagina>
-    <DatosDelRegistro :detalles="detallesDeLaFicha(cobro)" />
+    <DatosDelRegistro :detalles="[...detallesDeLaFicha(cobro), ...(renglonDelDeposito ? [renglonDelDeposito] : [])]" />
+    <RouterLink
+      v-if="deposito"
+      class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300"
+      :to="{ name: 'cuentas-por-cobrar.depositos-de-efectivo.ficha', params: { id: deposito.id } }"
+    >
+      Ver el depósito y sus recibos
+    </RouterLink>
     <TarjetaBase class="space-y-5">
       <LineasDelCobro
         titulo="Facturas que cubrió con dinero"

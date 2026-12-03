@@ -11,6 +11,7 @@ import type {
 import type { DepositoDeEfectivo, ReciboPorDepositar } from '../../dominio/cobros/deposito-de-efectivo.js';
 import { cobros } from './cobros.tablas.js';
 import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
+import { depositosDeEfectivoRecibos } from './depositos-de-efectivo-recibos.tablas.js';
 
 /** El depósito en el dominio (el dinero en centavos enteros); `cobroIds` se lee aparte. */
 export function depositoDeFila(fila: typeof depositosDeEfectivo.$inferSelect, cobroIds: string[]): DepositoDeEfectivo {
@@ -74,11 +75,17 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
   }
 
   async ligarRecibos(depositoId: string, cobroIds: readonly string[]): Promise<number> {
-    const ligados = await transaccionEnCurso()
+    const tx = transaccionEnCurso();
+    const { empresaId } = contextoEnCurso();
+    const ligados = await tx
       .update(cobros)
       .set({ depositoDeEfectivoId: depositoId })
       .where(and(inArray(cobros.id, [...cobroIds]), isNull(cobros.depositoDeEfectivoId), eq(cobros.estado, 'vigente')))
-      .returning({ id: cobros.id });
+      .returning({ id: cobros.id, monto: cobros.monto });
+    if (ligados.length === 0) return 0;
+    await tx
+      .insert(depositosDeEfectivoRecibos)
+      .values(ligados.map(({ id, monto }) => ({ empresaId, depositoId, cobroId: id, monto })));
     return ligados.length;
   }
 
@@ -87,16 +94,17 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
     const [fila] = await tx.select().from(depositosDeEfectivo).where(eq(depositosDeEfectivo.id, id)).for('update');
     if (!fila) return null;
     const ligados = await tx
-      .select({ id: cobros.id })
-      .from(cobros)
-      .where(eq(cobros.depositoDeEfectivoId, id))
-      .orderBy(asc(cobros.id));
+      .select({ cobroId: depositosDeEfectivoRecibos.cobroId })
+      .from(depositosDeEfectivoRecibos)
+      .where(eq(depositosDeEfectivoRecibos.depositoId, id))
+      .orderBy(asc(depositosDeEfectivoRecibos.cobroId));
     return depositoDeFila(
       fila,
-      ligados.map(({ id: cobroId }) => cobroId),
+      ligados.map(({ cobroId }) => cobroId),
     );
   }
 
+  /** Los recibos quedan pendientes (`cobros.deposito_de_efectivo_id` nulo); la liga histórica del depósito se conserva. */
   async soltarRecibos(depositoId: string): Promise<void> {
     await transaccionEnCurso()
       .update(cobros)

@@ -80,6 +80,12 @@ describe('depositar el efectivo cobrado directo', () => {
       [respuesta.cuerpo.movimientoId],
     );
     expect(nota).toEqual({ modulo: 'cuentas-por-cobrar', documento: respuesta.cuerpo.id });
+    const [concepto] = await comoPropietario<{ clave: string }>(
+      `select c.clave_de_sistema as clave from bancos.movimientos m join bancos.conceptos c on c.id = m.concepto_id
+       where m.id = $1`,
+      [respuesta.cuerpo.movimientoId],
+    );
+    expect(concepto?.clave).toBe('deposito_de_efectivo_cobrado');
     const despues = await e.propietario.get(`${RUTA_DEPOSITOS}/pendientes`);
     expect(despues.cuerpo.recibos.map((r: { cobroId: string }) => r.cobroId)).not.toContain(a);
     expect((await e.propietario.get(`${RUTA}/cobros/${a}`)).cuerpo).toMatchObject({
@@ -181,6 +187,34 @@ describe('anular un depósito de efectivo', () => {
     );
     expect(acciones.map((fila) => fila.accion)).toEqual(['crear', 'anular']);
     expect((await depositar({ cobroIds: [a], montoDepositado: '33.00' })).estado).toBe(201);
+  });
+});
+
+describe('el depósito anulado conserva sus recibos', () => {
+  it('muestra qué recibos cubría y el corte a una fecha intermedia cuenta el efectivo como depositado', async () => {
+    const a = await cobroDirecto('41.00');
+    const deposito = (await depositar({ cobroIds: [a], montoDepositado: '41.00' })).cuerpo;
+    const valoresAl = async () =>
+      Number(
+        (await e.propietario.get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`)).cuerpo
+          .valoresPorDepositar,
+      );
+    const conDeposito = await valoresAl();
+    const anulado = await e.propietario.post(`${RUTA_DEPOSITOS}/${deposito.id}/anular`, {
+      motivo: 'Boleta equivocada',
+    });
+    expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+    expect(anulado.cuerpo.cobroIds).toEqual([a]);
+    expect(anulado.cuerpo.recibos).toHaveLength(1);
+    const ficha = await e.propietario.get(`${RUTA_DEPOSITOS}/${deposito.id}`);
+    expect(ficha.cuerpo.recibos.map((r: { cobroId: string }) => r.cobroId)).toEqual([a]);
+    expect(await valoresAl()).toBeCloseTo(conDeposito + 41, 2);
+
+    await comoPropietario(
+      'update cuentas_por_cobrar.depositos_de_efectivo set fecha_de_anulacion = fecha_de_anulacion + 10 where id = $1',
+      [deposito.id],
+    );
+    expect(await valoresAl()).toBeCloseTo(conDeposito, 2);
   });
 });
 
