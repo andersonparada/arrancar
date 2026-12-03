@@ -76,12 +76,19 @@ describe('politicaPorPadreConAlcance', () => {
   });
 
   it('genera una política restrictiva por columna y valida los nombres', () => {
-    const politica = politicaPorPadreConAlcance('ganaderia.animales', 'animal_id', true);
+    const politica = politicaPorPadreConAlcance({
+      padre: 'ganaderia.animales',
+      hija: 'pesajes',
+      columna: 'animal_id',
+      opcional: true,
+    });
     expect(politica.name).toBe('padre_animal_id');
     const texto = dialecto.sqlToQuery(politica.using as ReturnType<typeof sql.raw>).sql;
-    expect(texto).toContain('animal_id is null or animal_id in (select p.id');
-    expect(() => politicaPorPadreConAlcance("x'; drop table y; --", 'a')).toThrow();
-    expect(() => politicaPorPadreConAlcance('animales', 'a b')).toThrow();
+    expect(texto).toContain(
+      'pesajes.animal_id is null or exists (select 1 from ganaderia.animales p where p.id = pesajes.animal_id',
+    );
+    expect(() => politicaPorPadreConAlcance({ padre: "x'; drop table y; --", hija: 'h', columna: 'a' })).toThrow();
+    expect(() => politicaPorPadreConAlcance({ padre: 'animales', hija: 'h', columna: 'a b' })).toThrow();
   });
 });
 

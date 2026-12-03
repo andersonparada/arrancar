@@ -82,8 +82,13 @@ async function crearEsquemaDePrueba(): Promise<void> {
     ${politicas('prueba.accesos_a_registros', politicasDeTablaDeAccesos(ALCANCE))}
     ${politicas('prueba.dependientes', [politicaPorAlcanceOpcional(ALCANCE, 'registro_id')])}
     ${politicas('prueba.hijos', [
-      politicaPorPadreConAlcance('prueba.registros', 'registro_id'),
-      politicaPorPadreConAlcance('prueba.registros', 'otro_id', true),
+      politicaPorPadreConAlcance({ padre: 'prueba.registros', hija: 'prueba.hijos', columna: 'registro_id' }),
+      politicaPorPadreConAlcance({
+        padre: 'prueba.registros',
+        hija: 'prueba.hijos',
+        columna: 'otro_id',
+        opcional: true,
+      }),
     ])}
     ${politicas('prueba.traslados', politicasDeDosLocalidades(ALCANCE, 'origen_id', 'destino_id'))}
     create policy por_empresa on prueba.hijos to arrancar_app

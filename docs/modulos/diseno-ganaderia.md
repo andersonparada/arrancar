@@ -418,8 +418,8 @@ revisiones de llaves foráneas se saltan la RLS). Por eso, además de `politicaP
 exists (select 1 from ganaderia.<padre> p where p.id = <tabla>.<columna> and p.empresa_id = <tabla>.empresa_id)
 ```
 
-Se construye con un ayudante nuevo en `core/base-datos/alcance.ts`, `politicaPorPadreConAlcance(tablaPadre, columna,
-opcional?)`, con la validación de nombres de `validar()` (con `opcional`, la regla es `<columna> is null or exists …`).
+Se construye con un ayudante nuevo en `core/base-datos/alcance.ts`, `politicaPorPadreConAlcance({ padre, hija,
+columna, opcional? })`, con la validación de nombres de `validar()` (con `opcional`, la regla es `<columna> is null or exists …`).
 No hay recursión: la tabla padre consulta `empresas.accesos_a_localidades`, nunca a la hija. Se mantiene R-2: el
 encargado de la finca nueva ve la historia del animal trasladado (la regla mira dónde está **hoy** el animal).
 
@@ -580,7 +580,7 @@ Las cuatro llevan `animal_id` con FK compuesta a `animales (id, empresa_id)` **o
 animal registrado por error y sin eventos, §6.2), `desde date not null`, `hasta date null` (`>= desde`; nula = vigente) y
 una **exclusión** `EXCLUDE USING gist (animal_id WITH =, daterange(desde, hasta, '[]') WITH &&)` en migración `--custom`
 (como `parcelas/0002_pa2_usos_sin_traslape.sql`; `btree_gist` ya está). Índice `(animal_id, desde desc)`. RLS: empresa
-+ `politicaPorPadreConAlcance('animales', 'animal_id')` (§5, convenciones).
++ `politicaPorPadreConAlcance({ padre: 'ganaderia.animales', hija: 'categorias_de_animales', columna: 'animal_id' })` (§5, convenciones).
 
 | Tabla | Columnas propias |
 |---|---|
@@ -1270,7 +1270,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
 
-**GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance(tablaPadre, columna, opcional?)` y
+**GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
 `politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en
 `alcance-por-padre.prueba.ts` (tablas `prueba.hijos` y `prueba.traslados`). Decisiones: (1) `tablaPadre` se pasa **con
 esquema** (`ganaderia.animales`); la política valida el nombre y una consulta sin esquema no depende del `search_path`.
@@ -1279,9 +1279,11 @@ dentro de la subconsulta esa columna sin calificar sería la del padre; con `pol
 (3) Se llama `padre_<columna>`; así una tabla con varios dueños (`documentos_de_respaldo`) lleva una por columna, todas
 `opcional`, y quedan unidas como «o» porque cada una deja pasar el nulo. (4) `politicasDeDosLocalidades` devuelve cuatro
 políticas restrictivas (`dos_localidades_ver|crear|cambiar|eliminar`): `select` con origen **o** destino; las demás, con ambas.
-(5) La columna de la hija va **fuera** de la subconsulta (`columna in (select p.id from padre p where …)`): dentro, un padre con una
-columna homónima (`partos.madre_id` con `animales.madre_id`) la taparía y la política nunca dejaría pasar nada; la prueba
-deja `registro_id` también en el padre (`prueba.registros`).
+(5) La política es `exists (select 1 from padre p where p.id = <hija>.<columna> and p.empresa_id = (select app.empresa_id))`: correlacionada
+sobre la llave primaria, así PostgreSQL busca solo el padre de la fila (medido con 50,000 padres: 0.7 ms por insert; la forma
+`columna in (select p.id from padre …)` tardaba 29-35 ms porque recorría todos los padres). Por eso el ayudante recibe también la
+tabla hija (con o sin esquema). La columna de la hija va calificada con su tabla, de modo que un padre con una columna homónima
+(`partos.madre_id` con `animales.madre_id`) no la tapa; la prueba deja `registro_id` también en el padre (`prueba.registros`).
 
 **Primer paso programable: GAN-1a** (core, no espera nada) y después **GAN-1** (espera GP-1 y GP-3). El contador dio por
 buenos GAN-1 a GAN-8; GAN-9 espera GAN-9a y GP-13 a GP-16. GAN-3 a GAN-8 van en serie en el servidor y cada pantalla

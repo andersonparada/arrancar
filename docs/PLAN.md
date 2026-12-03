@@ -6572,4 +6572,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo se ve y se escribe si su padre es visible; `opcional` deja pasar el nulo; una política por columna) y
   `politicasDeDosLocalidades` (`select` con origen o destino, escritura con las dos) en `core/base-datos/alcance.ts`, con
   pruebas de aislamiento sobre tablas de prueba (lectura directa, `insert` con padre o localidad ajenos sin dejar filas,
-  actualizar y borrar). El padre se pasa con esquema. Sin migraciones. Sigue GAN-1. Corrección de la revisión: la columna de la hija sale de la subconsulta para que un padre con columna homónima no la tape.
+  actualizar y borrar). El padre se pasa con esquema. Sin migraciones. Sigue GAN-1. Correcciones de la revisión: la columna de la hija va calificada con su tabla (un padre con columna homónima no la tapa) y la política usa `exists` correlacionado sobre la llave primaria en vez de `in (select …)` (0.7 ms contra 30 ms con 50,000 padres); el ayudante recibe `{ padre, hija, columna, opcional }`.
