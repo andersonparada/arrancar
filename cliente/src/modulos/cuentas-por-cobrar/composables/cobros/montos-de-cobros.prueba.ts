@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import dineroDelCobro from '../../componentes/cobros/DineroDelCobro.vue?raw';
+import filaDeRetencion from '../../componentes/cobros/FilaDeRetencionNueva.vue?raw';
 import { describe, expect, it } from 'vitest';
 import { edicionInicialDeCobro, resumenDelCobro, retencionNuevaVacia, solicitudDeCobro } from './edicion-de-cobro';
 
-const leer = (nombre: string): string =>
-  readFileSync(fileURLToPath(new URL(`../../componentes/cobros/${nombre}`, import.meta.url)), 'utf8');
+const fuentes: Record<string, string> = {
+  'DineroDelCobro.vue': dineroDelCobro,
+  'FilaDeRetencionNueva.vue': filaDeRetencion,
+};
 
 describe('el dinero que se escribe en el cobro viaja como texto', () => {
   it('lo que se escribe en el monto y en la retención nueva se lee como importe', () => {
@@ -23,8 +25,8 @@ describe('el dinero que se escribe en el cobro viaja como texto', () => {
   it.each(['DineroDelCobro.vue', 'FilaDeRetencionNueva.vue'])(
     '%s no usa campos tipo number, porque Vue los convertiría a número',
     (archivo) => {
-      expect(leer(archivo)).not.toContain('tipo="number"');
-      expect(leer(archivo)).toContain('modo-de-entrada="decimal"');
+      expect(fuentes[archivo]).not.toContain('tipo="number"');
+      expect(fuentes[archivo]).toContain('modo-de-entrada="decimal"');
     },
   );
 });
