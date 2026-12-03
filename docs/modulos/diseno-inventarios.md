@@ -1312,8 +1312,15 @@ abierta INV-P14, solo antes del reporte semestral de INV-13.
   activo (en construcción para obra; no dados de baja para mantenimiento) y un texto de ayuda por destino. Los avisos del
   umbral salen como avisos al guardar (recepción, entrada, saldo). En Costos del activo, el origen `inventario` se
   llama «Salida de Inventarios» y no ofrece «Anular».
-- **Pendientes:** si el costo de una salida a obra cambia después por un recálculo (una entrada con fecha anterior), el costo
-  en Activos fijos no se actualiza; la ficha del movimiento muestra el `activoFijoId` en el DTO pero no el código del activo;
+- **Revisión de Opus (2026-12-02).** (1) Eliminar un activo se rechaza (`activo_con_movimientos`) si tiene costos vigentes de
+  origen `inventario`: antes se llevaba los costos y dejaba la salida vigente en el kardex. Con la salida anulada sí se puede.
+  (2) El recálculo (`RecalculadorDeArticulo`) **rechaza** el registro que cambiaría el costo de una salida a obra de un activo
+  (`recalculo_cambia_salida_de_obra`, 422; puerto `documentosDeObraDeActivo`), antes de escribir nada y sin importar el estado
+  del activo: el costo se manda una sola vez y el kardex y el activo no pueden quedar con montos distintos. Cubre entrada o
+  recepción con fecha anterior, anulación, costo adicional, saldo inicial y cambio de método. Para registrarlo, se anula la
+  salida a obra, se registra y se vuelve a registrar la salida. Decisión conservadora (la más simple de las tres); reenviar la
+  diferencia como ajuste al activo en construcción queda como mejora posible.
+- **Pendientes:** la ficha del movimiento muestra el `activoFijoId` en el DTO pero no el código del activo;
   el reporte de consumos por destino no distingue por activo.
 
 ## 17. Preguntas para el usuario

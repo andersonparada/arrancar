@@ -6593,3 +6593,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de una salida ya enviada sigue sin sincronizarse con el activo; opciones: reenviar la diferencia como costo de ajuste, bloquear
   recálculos que toquen una salida a obra de un activo ya en uso, o rechazar entradas con fecha anterior. Mientras tanto no se
   cambia nada (lo conservador).
+
+- **2026-12-02 — Correcciones de la revisión de Opus de INV-AF y AFI-9.** Eliminar un activo con costos vigentes de origen
+  `inventario` se rechaza (`activo_con_movimientos`); el recálculo del kardex rechaza (`recalculo_cambia_salida_de_obra`) todo registro
+  que cambiaría el costo de una salida a obra ya enviada al activo (anular la salida, registrar y volver a registrarla). Decisión
+  conservadora de la bitácora «pendiente del arquitecto»; reenviar la diferencia como ajuste queda como mejora. Con pruebas de caso de
+  uso y de API.

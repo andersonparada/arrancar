@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ActivoDeSalidaInvalido } from '../../../dominio/errores-de-activo-fijo.js';
+import { ActivoDeSalidaInvalido, RecalculoCambiaSalidaDeObra } from '../../../dominio/errores-de-activo-fijo.js';
 import { DestinoNoDisponible, DocumentoInvalido } from '../../../dominio/errores-de-kardex.js';
 import { ARTICULO, BODEGA, EscenarioDelKardex } from '../../../pruebas/escenario-del-kardex.js';
 
@@ -69,6 +69,24 @@ describe('salida a obra o uso propio', () => {
     await e.anular('salida_por_consumo', documento.id);
     expect(e.activosFijos.avisosDeAnulacion).toEqual([{ documentoId: documento.id, activoId: ACTIVO }]);
     expect(e.kardex.existenciaDe(...ubicacion())).toBe(1_000_000n);
+  });
+});
+
+describe('recálculo de una salida a obra', () => {
+  it('rechaza una entrada anterior que cambiaría su costo', async () => {
+    await aObra();
+
+    const cambiaElCosto = e.registrarEntrada({ fecha: '2026-08-31', renglones: e.compra('100', '400.00') });
+
+    await expect(cambiaElCosto).rejects.toThrow(RecalculoCambiaSalidaDeObra);
+  });
+
+  it('acepta una entrada anterior que no cambia su costo', async () => {
+    const documento = await aObra();
+
+    await e.registrarEntrada({ fecha: '2026-08-31', renglones: e.compra('100', '200.00') });
+
+    expect(await e.kardex.movimientosDelDocumento(documento.id)).toHaveLength(1);
   });
 });
 

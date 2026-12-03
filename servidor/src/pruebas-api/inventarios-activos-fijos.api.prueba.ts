@@ -131,6 +131,34 @@ describe('salida a obra o uso propio', () => {
     expect((await costosDe(activoId))[0]).toMatchObject({ estado: 'vigente' });
   });
 
+  it('rechaza una entrada con fecha anterior que cambiaría el costo de una salida a obra, y no deja nada a medias', async () => {
+    const activoId = await activoEnConstruccion();
+    await salidaA('obra_de_activo_fijo', activoId, '6');
+
+    const tarde = await entrada(propietario(), {
+      bodegaId: e.bodegaId,
+      fecha: '2026-01-31',
+      renglones: [{ articuloId: e.articuloId, cantidad: '100', costoTotal: '900.00' }],
+    });
+
+    expect(tarde.estado).toBe(422);
+    expect(tarde.cuerpo.error.codigo).toBe('recalculo_cambia_salida_de_obra');
+    expect(await costosDe(activoId)).toHaveLength(1);
+  });
+
+  it('no deja eliminar un activo con costo vigente de una salida; sí cuando la salida se anuló', async () => {
+    const activoId = await activoEnConstruccion();
+    const salida = await salidaA('obra_de_activo_fijo', activoId, '5');
+
+    const rechazado = await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`);
+    await propietario().post(`/api/inventarios/salidas/${salida.cuerpo.id}/anular`, { motivo: 'Error de obra' });
+    const aceptado = await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`);
+
+    expect(rechazado.estado).toBe(422);
+    expect(rechazado.cuerpo.error.codigo).toBe('activo_con_movimientos');
+    expect(aceptado.estado, JSON.stringify(aceptado.cuerpo)).toBe(204);
+  });
+
   it('rechaza un activo que no existe, que ya está en uso o una salida sin activo', async () => {
     const enUso = await activoEnConstruccion();
     await propietario().post(`/api/activos-fijos/activos/${enUso}/costos`, {

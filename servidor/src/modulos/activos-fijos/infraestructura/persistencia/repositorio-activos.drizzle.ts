@@ -139,7 +139,11 @@ export class RepositorioActivosDrizzle implements RepositorioActivos {
       hay(traslados, and(eq(traslados.activoId, id.valor), ne(traslados.esAlta, true))),
       hay(
         costos,
-        and(eq(costos.activoId, id.valor), eq(costos.estado, 'vigente'), isNotNull(costos.lineaDeDocumentoId)),
+        and(
+          eq(costos.activoId, id.valor),
+          eq(costos.estado, 'vigente'),
+          or(isNotNull(costos.lineaDeDocumentoId), eq(costos.origen, 'inventario')),
+        ),
       ),
       hay(cuotas, eq(cuotas.activoId, id.valor)),
       hay(mejoras, eq(mejoras.activoId, id.valor)),
