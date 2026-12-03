@@ -6583,3 +6583,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   dominio. **Puentes hasta IC-15** (el dominio aún no sabe de versiones ni huellas): los mapeadores fijan `version_de_base` y
   `version_de_plantilla` en 1, y «probado» guarda una huella provisional (`v1:` y ceros) con `probado_por` del contexto.
 
+- **2026-12-02 — IC-13 (Bancos, servidor, dominio): formatos de cheque en tres capas.** Resolución versión → cuenta → chequera con cada capa
+  validada antes de mezclar (`esquemaDeAjustesDeCuenta`, `esquemaDeAjusteDeChequera`), `fundir` sin prototipos, ajustes huérfanos, límites
+  del papel solo al guardar (`CampoFueraDelPapel`), medidas de ajustes con un decimal y huella JCS con los ejemplos de la RFC 8785.
+  Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.15.
