@@ -69,7 +69,7 @@ export interface RetencionPorInformar {
 export interface RetencionesDelLibro {
   /** Las retenciones vigentes y sin descontar del cliente, de todos sus documentos. */
   delCliente(operador: Operador, clienteId: string): Promise<RetencionDelClienteParaDestino[]>;
-  informar(operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string }>;
+  informar(operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string; avisos: string[] }>;
   marcarDescontada(
     operador: Operador,
     retencion: { retencionId: string; cobroId: string; fecha: string },

@@ -158,15 +158,19 @@ export class NumeradorEnMemoria implements NumeradorDeRecibos {
 export class RetencionesEnMemoria implements RetencionesDelLibro {
   disponibles: RetencionDelClienteParaDestino[] = [];
   informadas: RetencionPorInformar[] = [];
+  avisosAlInformar: string[] = [];
   descontadas: Array<{ retencionId: string; cobroId: string; fecha: string }> = [];
 
   async delCliente(): Promise<RetencionDelClienteParaDestino[]> {
     return this.disponibles;
   }
 
-  async informar(_operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string }> {
+  async informar(
+    _operador: Operador,
+    retencion: RetencionPorInformar,
+  ): Promise<{ retencionId: string; avisos: string[] }> {
     this.informadas.push(retencion);
-    return { retencionId: crypto.randomUUID() };
+    return { retencionId: crypto.randomUUID(), avisos: this.avisosAlInformar };
   }
 
   async marcarDescontada(_operador: Operador, retencion: { retencionId: string; cobroId: string; fecha: string }) {

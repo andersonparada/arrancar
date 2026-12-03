@@ -12,6 +12,12 @@ import type { RetencionesDelLibro } from '../../puertos/puertos-de-cobros.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { PeticionDeCobro } from './peticion-de-cobro.js';
 
+/** Las retenciones del cobro y los avisos fiscales que Libro de ventas dio al registrar las nuevas. */
+export interface RetencionesResueltas {
+  retenciones: RetencionPorAplicar[];
+  avisos: string[];
+}
+
 interface Dependencias {
   documentos: RepositorioDeDocumentos;
   retenciones: RetencionesDelLibro;
@@ -26,10 +32,10 @@ export class RetencionesDelCobro {
   constructor(private readonly dependencias: Dependencias) {}
 
   /** @throws RetencionNoDisponible, RetencionDeOtroCargo, CargoNoDisponible, CargoSinDocumentoDeLibro */
-  async resolver(operador: Operador, pedido: PeticionDeCobro): Promise<RetencionPorAplicar[]> {
+  async resolver(operador: Operador, pedido: PeticionDeCobro): Promise<RetencionesResueltas> {
     const existentes = await this.existentes(operador, pedido);
     const nuevas = await this.nuevas(operador, pedido);
-    return [...existentes, ...nuevas];
+    return { retenciones: [...existentes, ...nuevas.retenciones], avisos: nuevas.avisos };
   }
 
   private async existentes(operador: Operador, pedido: PeticionDeCobro): Promise<RetencionPorAplicar[]> {
@@ -53,15 +59,16 @@ export class RetencionesDelCobro {
     return resueltas;
   }
 
-  private async nuevas(operador: Operador, pedido: PeticionDeCobro): Promise<RetencionPorAplicar[]> {
+  private async nuevas(operador: Operador, pedido: PeticionDeCobro): Promise<RetencionesResueltas> {
     const { documentos, retenciones } = this.dependencias;
     const resueltas: RetencionPorAplicar[] = [];
+    const avisos: string[] = [];
     for (const [indice, nueva] of pedido.retencionesNuevas.entries()) {
       const cargo = await documentos.buscarPorId(nueva.cargoId, false);
       if (!cargo || cargo.clienteId !== pedido.clienteId) throw new CargoNoDisponible(null, indice);
       if (!cargo.documentoId) throw new CargoSinDocumentoDeLibro(indice);
       const montoCentavos = aCentavos(nueva.monto);
-      const { retencionId } = await retenciones.informar(operador, {
+      const informada = await retenciones.informar(operador, {
         documentoId: cargo.documentoId,
         clienteId: pedido.clienteId,
         regla: nueva.regla,
@@ -69,8 +76,9 @@ export class RetencionesDelCobro {
         montoCentavos,
         motivo: nueva.motivo,
       });
-      resueltas.push({ retencionId, cargoId: cargo.id, montoCentavos });
+      resueltas.push({ retencionId: informada.retencionId, cargoId: cargo.id, montoCentavos });
+      avisos.push(...informada.avisos);
     }
-    return resueltas;
+    return { retenciones: resueltas, avisos };
   }
 }

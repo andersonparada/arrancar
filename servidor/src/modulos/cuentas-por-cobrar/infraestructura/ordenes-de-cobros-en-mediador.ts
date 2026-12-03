@@ -41,8 +41,11 @@ export class RetencionesDelLibroEnMediador implements RetencionesDelLibro {
     return mediador.enviar(operador, 'libro-de-ventas.retenciones_del_cliente', { clienteId, documentoIds: [] });
   }
 
-  async informar(operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string }> {
-    const { retencionId } = await mediador.enviar(operador, 'libro-de-ventas.registrar_retencion_recibida', {
+  async informar(
+    operador: Operador,
+    retencion: RetencionPorInformar,
+  ): Promise<{ retencionId: string; avisos: string[] }> {
+    const { retencionId, avisos } = await mediador.enviar(operador, 'libro-de-ventas.registrar_retencion_recibida', {
       documentoId: retencion.documentoId,
       clienteId: retencion.clienteId,
       regla: retencion.regla,
@@ -50,7 +53,7 @@ export class RetencionesDelLibroEnMediador implements RetencionesDelLibro {
       montoCentavos: retencion.montoCentavos,
       ...(retencion.motivo !== undefined && { motivo: retencion.motivo }),
     });
-    return { retencionId };
+    return { retencionId, avisos };
   }
 
   marcarDescontada(

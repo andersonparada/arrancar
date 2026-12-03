@@ -164,4 +164,18 @@ describe('cobro solo con retenciones', () => {
     ]);
     expect(cobro).toMatchObject({ aplicado: '100.00', retenido: '12.00' });
   });
+
+  it('lleva a la respuesta los avisos fiscales que Libro de ventas dio al informar la retención', async () => {
+    e.retenciones.avisosAlInformar = ['Retención indebida: el régimen de la empresa no la admite.'];
+    const cargo = e.factura();
+    const cobro = await e.caso().ejecutar(
+      operador,
+      e.pedido({
+        monto: '100.00',
+        aplicaciones: [{ cargoId: cargo.id, monto: '100.00' }],
+        retencionesNuevas: [{ cargoId: cargo.id, regla: 'iva_otro_agente', base: '100.00', monto: '12.00' }],
+      }),
+    );
+    expect(cobro.avisos).toContain('Retención indebida: el régimen de la empresa no la admite.');
+  });
 });

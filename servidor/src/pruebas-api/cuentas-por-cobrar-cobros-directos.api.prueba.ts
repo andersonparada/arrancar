@@ -51,6 +51,16 @@ describe('cobro solo con retenciones', () => {
     expect(respuesta.cuerpo).toMatchObject({ aplicado: '900.00', retenido: '100.00' });
     expect(await e.documento(factura.id)).toMatchObject({ saldo: '0.00' });
   });
+
+  it('lleva en la respuesta el aviso de Libro de ventas cuando la retención informada es indebida', async () => {
+    const factura = await e.facturar('1000.00');
+    const respuesta = await e.cobrar({
+      forma: 'solo_retenciones',
+      retencionesNuevas: [{ cargoId: factura.id, regla: 'iva_pequeno_contribuyente', base: '892.86', monto: '44.64' }],
+    });
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    expect(respuesta.cuerpo.avisos).toEqual([expect.stringContaining('Retención indebida')]);
+  });
 });
 
 describe('cobro directo con Bancos activo y la caja apagada', () => {

@@ -72,14 +72,15 @@ export class RevisorDelCobro {
     const clienteNombre = await this.nombreDelCliente(pedido.clienteId);
     const medio = await this.medio(operador, pedido);
     const dinero = await this.origen.preparar(pedido);
-    const retenciones = await this.retenciones.resolver(operador, pedido);
+    const { retenciones, avisos: avisosFiscales } = await this.retenciones.resolver(operador, pedido);
     exigirMontoDelCobro(pedido.forma, dinero.montoCentavos, { lineas, retenciones });
     const cargos = await this.cargos.cargar(pedido.clienteId, indicesDe(lineas, retenciones));
     exigirQueCabenEnCadaCargo(cargos, { lineas, retenciones });
     const fechas = [...[...cargos.values()].map(({ documento }) => documento.fechaEmision), dinero.nota?.fecha ?? null];
     exigirFechaDelCobro(fecha, { hoy, minima: fechaMinimaDelCobro(fechas.filter((f): f is string => f !== null)) });
     const { anticipo, avisos } = await this.anticipo(operador, pedido, { lineas, dinero, fecha });
-    return { fecha, clienteNombre, medio, dinero, lineas, retenciones, cargos, anticipo, avisos };
+    const avisosTodos = [...avisosFiscales, ...avisos];
+    return { fecha, clienteNombre, medio, dinero, lineas, retenciones, cargos, anticipo, avisos: avisosTodos };
   }
 
   private async nombreDelCliente(clienteId: string): Promise<string> {

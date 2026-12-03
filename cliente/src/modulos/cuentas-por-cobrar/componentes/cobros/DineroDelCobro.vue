@@ -27,8 +27,7 @@ const sugerido = computed(() => (props.aplicadoCentavos > 0 ? centavosATexto(pro
     <CampoTexto
       v-model="edicion.monto"
       etiqueta="Monto recibido"
-      tipo="number"
-      paso="0.01"
+      modo-de-entrada="decimal"
       :placeholder="sugerido"
       :ayuda="
         sugerido
