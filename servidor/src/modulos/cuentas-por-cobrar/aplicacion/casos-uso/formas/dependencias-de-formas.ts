@@ -1,5 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { FormaInvalida, type FormaDeVenta, type FormaEnCaja } from '../../../dominio/forma-de-venta.js';
@@ -84,4 +85,18 @@ export async function alcanceDeFormaAlCambiar(
     throw new FormaInvalida('Algún usuario elegido no pertenece a la empresa.');
   }
   return { ...solicitud, cajas: [...solicitud.cajas, ...conservadas] };
+}
+
+/**
+ * Poner o quitar «todas las cajas» a una forma afecta también a las cajas que quien edita no ve (§25.9): solo lo cambia
+ * quien ve todas las cajas (`cajas.ver-todas`).
+ * @throws AccesoDenegado
+ */
+export function exigirVerTodasParaCambiarElAlcanceGeneral(
+  operador: Operador,
+  { anterior, solicitud }: { anterior: { aplicaATodasLasCajas: boolean }; solicitud: SolicitudDeForma },
+): void {
+  if (anterior.aplicaATodasLasCajas === solicitud.aplicaATodasLasCajas) return;
+  if (operador.recursosAlcanceTotal?.includes('cuentas-por-cobrar.cajas')) return;
+  throw new AccesoDenegado('Cambiar «todas las cajas» afecta a cajas que no ve: hace falta ver todas las cajas.');
 }

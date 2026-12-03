@@ -50,12 +50,11 @@ export function hayBloqueo(almacen: AlmacenDeBloqueo | null, usuarioId: string |
 /** Nombre de la ruta del mostrador, la única que se puede ver con la sesión bloqueada. */
 export const RUTA_DEL_MOSTRADOR = 'cuentas-por-cobrar.mostrador';
 
-/** Pantallas a las que nunca se desvía: son las que resuelven por qué no se puede entrar a otra (sesión, empresa, permiso). */
-const RUTAS_SIN_DESVIO: ReadonlySet<string | symbol | undefined> = new Set([
-  'iniciar-sesion',
-  'elegir-empresa',
-  'sin-permiso',
-]);
+/**
+ * Pantallas a las que nunca se desvía: la de iniciar sesión. Elegir empresa y «sin permiso» sí se desvían cuando el mostrador
+ * es accesible (ya hay empresa y permiso, así que no hay ciclo), o serían una salida del bloqueo.
+ */
+const RUTAS_SIN_DESVIO: ReadonlySet<string | symbol | undefined> = new Set(['iniciar-sesion']);
 
 /** Lo que decide el desvío: adónde va el usuario y si puede entrar en el mostrador. */
 export interface PasoBloqueado {

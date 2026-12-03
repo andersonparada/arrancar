@@ -85,8 +85,14 @@ describe('estado de bloqueo del mostrador', () => {
     marcarBloqueo(almacen, 'u1');
     const sinAcceso = { destino: 'inicio', mostradorAccesible: false };
     expect(desvioPorBloqueo(almacen, 'u1', sinAcceso)).toBeNull();
-    for (const destino of ['elegir-empresa', 'sin-permiso', 'iniciar-sesion']) {
-      expect(desvioPorBloqueo(almacen, 'u1', { destino, mostradorAccesible: true })).toBeNull();
+    expect(desvioPorBloqueo(almacen, 'u1', { destino: 'iniciar-sesion', mostradorAccesible: true })).toBeNull();
+  });
+
+  it('con el mostrador accesible, elegir empresa y sin permiso también desvían al mostrador', () => {
+    const almacen = almacenEnMemoria();
+    marcarBloqueo(almacen, 'u1');
+    for (const destino of ['elegir-empresa', 'sin-permiso']) {
+      expect(desvioPorBloqueo(almacen, 'u1', { destino, mostradorAccesible: true })).toBe(RUTA_DEL_MOSTRADOR);
     }
   });
 });

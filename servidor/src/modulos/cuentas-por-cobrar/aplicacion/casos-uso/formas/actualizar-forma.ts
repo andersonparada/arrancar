@@ -5,6 +5,7 @@ import {
   exigirPermisoDeControl,
   formaExistente,
   alcanceDeFormaAlCambiar,
+  exigirVerTodasParaCambiarElAlcanceGeneral,
   type DependenciasDeFormas,
   type PermisosParaForma,
 } from './dependencias-de-formas.js';
@@ -29,6 +30,7 @@ export class ActualizarForma {
       const forma = await formaExistente(repositorio, formaId);
       const anterior = await consultas.obtener(formaId);
       await exigirPermisoDeControl(referencias, operador.empresaId, permisos);
+      exigirVerTodasParaCambiarElAlcanceGeneral(operador, { anterior, solicitud });
       const cajasDeAntes = anterior.cajas;
       forma.cambiarDatos(await alcanceDeFormaAlCambiar(referencias, operador.empresaId, { cajasDeAntes, solicitud }));
       await repositorio.guardar(forma);

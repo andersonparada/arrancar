@@ -8,6 +8,7 @@ import {
 import { FormasEnMemoria, ReferenciasDeFormaEnMemoria } from '../../../pruebas/dobles-de-formas.js';
 import { NumeracionesEnMemoria } from '../../../pruebas/dobles-de-numeraciones.js';
 import type { SolicitudDeFormaNueva } from '../../dto/forma-de-venta.dto.js';
+import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import { CajaNoEncontrada } from '../../errores-de-numeracion.js';
 import { ActualizarForma } from './actualizar-forma.js';
 import { CrearForma } from './crear-forma.js';
@@ -105,5 +106,35 @@ describe('cambiar una forma sin ver todas sus cajas', () => {
     const intento = actualizar.ejecutar(operador, { formaId: forma.id, solicitud: solicitud({}), ...PERMISO });
 
     await expect(intento).rejects.toThrow(CajaNoEncontrada);
+  });
+
+  it('sin ver todas las cajas no puede poner «todas las cajas» a una forma de una sola', async () => {
+    const { actualizar, forma } = await formaConUnaCajaOculta();
+    const cambio = solicitud({ aplicaATodasLasCajas: true, cajas: [{ cajaId: CAJA_A, predeterminada: false }] });
+
+    const intento = actualizar.ejecutar(operador, { formaId: forma.id, solicitud: cambio, ...PERMISO });
+
+    await expect(intento).rejects.toThrow(AccesoDenegado);
+  });
+
+  it('sin ver todas las cajas no puede quitar «todas las cajas» a una forma', async () => {
+    const { actualizar, crear } = armar();
+    const general = solicitud({ aplicaATodasLasCajas: true, cajas: [] });
+    const forma = await crear.ejecutar(operador, { solicitud: general, ...PERMISO });
+    const cambio = solicitud({ aplicaATodasLasCajas: false, cajas: [{ cajaId: CAJA_A, predeterminada: false }] });
+
+    const intento = actualizar.ejecutar(operador, { formaId: forma.id, solicitud: cambio, ...PERMISO });
+
+    await expect(intento).rejects.toThrow(AccesoDenegado);
+  });
+
+  it('viendo todas las cajas sí puede cambiar «todas las cajas»', async () => {
+    const { actualizar, forma } = await formaConUnaCajaOculta();
+    const jefe = operadorDePrueba({ recursosAlcanceTotal: ['cuentas-por-cobrar.cajas'] });
+    const cambio = solicitud({ aplicaATodasLasCajas: true, cajas: [] });
+
+    const actual = await actualizar.ejecutar(jefe, { formaId: forma.id, solicitud: cambio, ...PERMISO });
+
+    expect(actual.aplicaATodasLasCajas).toBe(true);
   });
 });
