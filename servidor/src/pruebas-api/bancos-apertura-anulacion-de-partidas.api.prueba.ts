@@ -63,6 +63,11 @@ describe('depósito en tránsito rechazado', () => {
       numeroDeCheque: null,
       cuentaBancariaId: cuentaId,
     });
+    const enElRegistro = await comoPropietario(
+      "select 1 from core.registro_de_eventos where nombre = 'bancos.partida_de_apertura_anulada' and datos->>'movimientoId' = $1",
+      [movimientoId],
+    );
+    expect(enElRegistro).toHaveLength(1);
     expect((await fichaDe(usuario(), cuentaId)).saldoEnLibrosAlCorte).toBe('1300.00');
   });
 

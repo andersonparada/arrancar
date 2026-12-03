@@ -81,9 +81,11 @@ export class RegistrarReposicion {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeReposicion): Promise<ReposicionDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.reponer(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.reponer(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async reponer(operador: Operador, pedido: PeticionDeReposicion) {

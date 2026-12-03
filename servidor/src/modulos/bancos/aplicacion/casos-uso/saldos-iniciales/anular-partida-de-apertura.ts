@@ -47,9 +47,11 @@ export class AnularPartidaDeApertura {
    */
   async ejecutar(operador: Operador, solicitud: AnulacionDePartida): Promise<PartidaAnuladaDto> {
     const { unidadDeTrabajo } = this.dependencias;
-    const { anulada, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, solicitud));
-    await this.anuladores.publicadorEventos.publicar(eventos);
-    return anulada;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { anulada, eventos } = await this.anular(operador, solicitud);
+      await this.anuladores.publicadorEventos.publicar(eventos);
+      return anulada;
+    });
   }
 
   private async anular(operador: Operador, solicitud: AnulacionDePartida) {

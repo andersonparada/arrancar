@@ -42,8 +42,10 @@ export class AtenderBajaDeDocumento {
   private async dar(operador: Operador, aviso: AvisoDeBajaDeDocumento, baja: 'anular' | 'eliminar'): Promise<void> {
     if (aviso.destino !== 'cuentas-por-liquidar') return;
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const eventos = await unidadDeTrabajo.ejecutar(operador, () => this.bajar(operador, aviso, baja));
-    await publicadorEventos.publicar(eventos);
+    await unidadDeTrabajo.ejecutar(operador, async () => {
+      const eventos = await this.bajar(operador, aviso, baja);
+      await publicadorEventos.publicar(eventos);
+    });
   }
 
   private async bajar(operador: Operador, aviso: AvisoDeBajaDeDocumento, baja: 'anular' | 'eliminar') {

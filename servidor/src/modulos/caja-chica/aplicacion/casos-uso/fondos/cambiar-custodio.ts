@@ -40,9 +40,11 @@ export class CambiarCustodio {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeCustodio): Promise<FondoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.cambiar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.cambiar(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async cambiar(operador: Operador, pedido: PeticionDeCustodio) {

@@ -31,9 +31,11 @@ export class AtenderMovimientoDeReposicionPorCambiar {
   /** @throws MovimientoDeCajaChica, FondoNoDisponible, ReposicionDelCierre, ReposicionCobrada, ComprobantesMayoresQueElEfectivo */
   async ejecutar(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<boolean> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const atendido = await unidadDeTrabajo.ejecutar(operador, () => this.atender(operador, aviso));
-    await publicadorEventos.publicar(atendido.eventos);
-    return atendido.eraDeUnaReposicion;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const atendido = await this.atender(operador, aviso);
+      await publicadorEventos.publicar(atendido.eventos);
+      return atendido.eraDeUnaReposicion;
+    });
   }
 
   private async atender(operador: Operador, aviso: AvisoDeMovimientoPorCambiar) {
