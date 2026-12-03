@@ -9,7 +9,7 @@ import FiltrosDeActivos from '../componentes/activos/FiltrosDeActivos.vue';
 import TarjetaDeActivo from '../componentes/activos/TarjetaDeActivo.vue';
 import VentanaDeTraslado from '../componentes/traslados/VentanaDeTraslado.vue';
 import { usarListaDeActivos } from '../composables/activos/usar-lista-de-activos';
-import { sePuedeSeleccionar } from '../composables/traslados/seleccion-de-activos';
+import { motivoDeNoSeleccion, sePuedeSeleccionar } from '../composables/traslados/seleccion-de-activos';
 import { usarSeleccionDeActivos } from '../composables/traslados/usar-seleccion-de-activos';
 import { VENTANAS_ACTIVOS_FIJOS } from '../textos';
 
@@ -56,7 +56,7 @@ const { traslado } = seleccion;
                 class="size-5 accent-campo-600"
                 :checked="seleccion.elegidos.value.includes(registro.id)"
                 :disabled="!sePuedeSeleccionar(registro)"
-                :title="sePuedeSeleccionar(registro) ? undefined : 'Un activo dado de baja no se traslada'"
+                :title="motivoDeNoSeleccion(registro)"
                 :aria-label="`Seleccionar ${registro.codigo}`"
                 @change="seleccion.alternar(registro.id)"
               />

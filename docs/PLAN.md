@@ -6571,4 +6571,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-02, AFI-4c (cliente de Activos fijos: entregar y devolver, completo).** Selección múltiple en la lista de activos con
   barra pegada («Seleccionar todos», conteo, «Trasladar») que abre la ventana de traslado con una sola boleta, y subir o reemplazar el
   escaneo firmado en la pantalla de la boleta (PDF o foto, revisado antes de subir). Solo cliente: sin migración ni cambios del servidor.
-  Un activo dado de baja no se marca; las demás reglas las dice el servidor. Detalle en `docs/modulos/diseno-activos-fijos.md`.
+  Un activo dado de baja o un componente no se marca y la selección topa en 200 (máximo por boleta; revisión de Opus, 2026-12-02); las demás reglas las dice el servidor. Detalle en `docs/modulos/diseno-activos-fijos.md`.

@@ -6,20 +6,44 @@ import {
   alternarSeleccion,
   alternarTodos,
   estanTodosElegidos,
+  MAXIMO_POR_BOLETA,
+  motivoDeNoSeleccion,
   podarSeleccion,
   sePuedeSeleccionar,
   textoDeSeleccion,
 } from './seleccion-de-activos';
 
 const registros = [
-  { id: 'a', estado: 'en_uso' },
-  { id: 'b', estado: 'dado_de_baja' },
-  { id: 'c', estado: 'en_construccion' },
+  { id: 'a', estado: 'en_uso', activoPadreId: null },
+  { id: 'b', estado: 'dado_de_baja', activoPadreId: null },
+  { id: 'c', estado: 'en_construccion', activoPadreId: null },
 ] as Activo[];
 
 describe('selección de activos', () => {
   it('un dado de baja no se selecciona', () => {
     expect(registros.map(sePuedeSeleccionar)).toEqual([true, false, true]);
+  });
+
+  it('un componente no se selecciona y dice por qué', () => {
+    const componente = { id: 'd', estado: 'en_uso', activoPadreId: 'a' } as Activo;
+    expect(sePuedeSeleccionar(componente)).toBe(false);
+    expect(motivoDeNoSeleccion(componente)).toBe('Se traslada con su activo principal');
+    expect(motivoDeNoSeleccion(registros[1]!)).toBe('Un activo dado de baja no se traslada');
+    expect(motivoDeNoSeleccion(registros[0]!)).toBeUndefined();
+    expect(alternarTodos([], [...registros, componente])).toEqual(['a', 'c']);
+  });
+
+  it('no pasa del máximo por boleta', () => {
+    const muchos = Array.from(
+      { length: 250 },
+      (_, i) => ({ id: `x${i}`, estado: 'en_uso', activoPadreId: null }) as Activo,
+    );
+    const todos = alternarTodos([], muchos);
+    expect(todos).toHaveLength(MAXIMO_POR_BOLETA);
+    expect(estanTodosElegidos(todos, muchos)).toBe(true);
+    expect(alternarSeleccion(todos, 'x240')).toEqual(todos);
+    expect(alternarSeleccion(todos, 'x0')).toHaveLength(MAXIMO_POR_BOLETA - 1);
+    expect(alternarTodos(todos, muchos)).toEqual([]);
   });
 
   it('marca y desmarca sin mover los demás', () => {

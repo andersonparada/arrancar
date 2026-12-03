@@ -1625,8 +1625,10 @@ dos decimales.
 - Selección múltiple en `ListaDeActivos`: cada tarjeta lleva una casilla (con `traslados.crear`; área táctil de 40 px, con
   `aria-label` «Seleccionar <código>») y la `BarraDeSeleccion` queda pegada arriba con «Seleccionar todos», el conteo (aviso
   `aria-live`), «Quitar selección» y «Trasladar». Abre la misma `VentanaDeTraslado` con todos los activos y una sola boleta; con
-  varios el destino parte vacío (regla de `edicionDeTrasladoNueva`). Un activo dado de baja no se puede marcar (igual que su ficha);
-  lo demás (componentes sueltos, mes cerrado, etc.) lo decide el servidor y su mensaje se muestra. Al recargar la lista queda solo
+  varios el destino parte vacío (regla de `edicionDeTrasladoNueva`). Un activo dado de baja y un componente (`activoPadreId` no nulo, viaja con su principal) no se pueden marcar: la casilla
+  queda desactivada con su motivo. La selección tiene tope de 200 (el máximo de renglones por boleta del servidor): «Seleccionar todos»
+  toma los primeros 200 y la barra avisa que se traslade y se marque el resto. Lo demás (mes cerrado, etc.) lo decide el servidor
+  y su mensaje se muestra. Al recargar la lista queda solo
   lo que sigue a la vista; tras trasladar la selección se limpia. Lógica pura en `seleccion-de-activos.ts` con sus pruebas.
 - Boleta firmada: `PanelDeFirmada` en la pantalla de la boleta (oculto al imprimir) sobre `DocumentoAdjunto`: «Subir boleta
   firmada» o «Reemplazar archivo» (con `traslados.crear` y solo si la boleta está vigente), «Ver» (otra pestaña, con `activos.ver`),

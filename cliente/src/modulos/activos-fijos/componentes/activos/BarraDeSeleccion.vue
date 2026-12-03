@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRightLeft, X } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { textoDeSeleccion } from '../../composables/traslados/seleccion-de-activos';
+import { MAXIMO_POR_BOLETA, textoDeSeleccion } from '../../composables/traslados/seleccion-de-activos';
 
 /**
  * Seleccionar activos de la lista para trasladarlos juntos con una sola boleta. Se queda pegada arriba al bajar
@@ -24,6 +24,9 @@ const emit = defineEmits<{ todos: []; trasladar: []; limpiar: [] }>();
     </label>
     <p class="text-sm text-tierra-600 dark:text-tierra-300" role="status" aria-live="polite">
       {{ cantidad ? textoDeSeleccion(cantidad) : 'Marque activos para trasladarlos juntos.' }}
+    </p>
+    <p v-if="cantidad >= MAXIMO_POR_BOLETA" class="text-sm text-trigo-700 dark:text-trigo-300" role="status">
+      Máximo {{ MAXIMO_POR_BOLETA }} activos por boleta: traslade estos y luego marque el resto.
     </p>
     <div v-if="cantidad" class="ml-auto flex flex-wrap gap-2">
       <BotonBase variante="fantasma" pequeno :icono="X" @click="emit('limpiar')">Quitar selección</BotonBase>
