@@ -61,6 +61,10 @@ export class ReferenciasDeFormaEnMemoria implements ReferenciasDeForma {
     return ids.every((id) => this.cajas.has(id));
   }
 
+  async cajasVisibles(ids: readonly string[]): Promise<string[]> {
+    return ids.filter((id) => this.cajas.has(id));
+  }
+
   async sonDeLaEmpresa(usuarioIds: readonly string[]): Promise<boolean> {
     return usuarioIds.every((id) => this.usuarios.has(id));
   }

@@ -50,15 +50,30 @@ export function hayBloqueo(almacen: AlmacenDeBloqueo | null, usuarioId: string |
 /** Nombre de la ruta del mostrador, la única que se puede ver con la sesión bloqueada. */
 export const RUTA_DEL_MOSTRADOR = 'cuentas-por-cobrar.mostrador';
 
+/** Pantallas a las que nunca se desvía: son las que resuelven por qué no se puede entrar a otra (sesión, empresa, permiso). */
+const RUTAS_SIN_DESVIO: ReadonlySet<string | symbol | undefined> = new Set([
+  'iniciar-sesion',
+  'elegir-empresa',
+  'sin-permiso',
+]);
+
+/** Lo que decide el desvío: adónde va el usuario y si puede entrar en el mostrador. */
+export interface PasoBloqueado {
+  destino: string | symbol | undefined;
+  mostradorAccesible: boolean;
+}
+
 /**
- * Guardia global: con la sesión bloqueada solo se puede ir al mostrador (donde está la pantalla de desbloqueo).
+ * Guardia global: con la sesión bloqueada solo se puede ir al mostrador (donde está la pantalla de desbloqueo), pero
+ * solo si el usuario puede entrar en él; si no, se deja pasar para no formar un ciclo de redirecciones.
  * @returns el nombre de ruta al que hay que mandar, o `null` si el paso está permitido.
  */
 export function desvioPorBloqueo(
   almacen: AlmacenDeBloqueo | null,
   usuarioId: string | undefined,
-  destino: string | symbol | undefined,
+  { destino, mostradorAccesible }: PasoBloqueado,
 ): string | null {
+  if (!mostradorAccesible || RUTAS_SIN_DESVIO.has(destino)) return null;
   if (!hayBloqueo(almacen, usuarioId)) return null;
   return destino === RUTA_DEL_MOSTRADOR ? null : RUTA_DEL_MOSTRADOR;
 }

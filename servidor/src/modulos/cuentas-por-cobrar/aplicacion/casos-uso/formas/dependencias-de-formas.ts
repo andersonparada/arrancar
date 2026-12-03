@@ -2,7 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { FormaInvalida, type FormaDeVenta } from '../../../dominio/forma-de-venta.js';
+import { FormaInvalida, type FormaDeVenta, type FormaEnCaja } from '../../../dominio/forma-de-venta.js';
 import { CajaNoEncontrada } from '../../errores-de-numeracion.js';
 import type { SolicitudDeForma } from '../../dto/forma-de-venta.dto.js';
 import type { ConsultasFormas, ReferenciasDeForma, RepositorioFormas } from '../../puertos/puertos-de-formas.js';
@@ -61,4 +61,27 @@ export async function verificarAlcanceDeForma(
   if (!(await referencias.sonDeLaEmpresa(solicitud.usuarios, empresaId))) {
     throw new FormaInvalida('Algún usuario elegido no pertenece a la empresa.');
   }
+}
+
+/**
+ * Al cambiar una forma, las cajas que quien edita no ve (§25.9) no se tocan: si no llegan se conservan tal como estaban,
+ * y no se puede ponerlas, quitarlas ni cambiarles la predeterminada. Devuelve la solicitud con esas cajas ya puestas.
+ * @throws CajaNoEncontrada si intenta cambiar una caja que no ve; FormaInvalida si algún usuario no es de la empresa.
+ */
+export async function alcanceDeFormaAlCambiar(
+  referencias: ReferenciasDeForma,
+  empresaId: string,
+  { cajasDeAntes, solicitud }: { cajasDeAntes: readonly FormaEnCaja[]; solicitud: SolicitudDeForma },
+): Promise<SolicitudDeForma> {
+  const visibles = new Set(await referencias.cajasVisibles([...cajasDeAntes, ...solicitud.cajas].map((c) => c.cajaId)));
+  const ocultasAntes = cajasDeAntes.filter((caja) => !visibles.has(caja.cajaId));
+  const sinCambio = (caja: FormaEnCaja) =>
+    ocultasAntes.some((o) => o.cajaId === caja.cajaId && o.predeterminada === caja.predeterminada);
+  if (solicitud.cajas.some((caja) => !visibles.has(caja.cajaId) && !sinCambio(caja))) throw new CajaNoEncontrada();
+  const enviadas = new Set(solicitud.cajas.map((caja) => caja.cajaId));
+  const conservadas = ocultasAntes.filter((caja) => !enviadas.has(caja.cajaId));
+  if (!(await referencias.sonDeLaEmpresa(solicitud.usuarios, empresaId))) {
+    throw new FormaInvalida('Algún usuario elegido no pertenece a la empresa.');
+  }
+  return { ...solicitud, cajas: [...solicitud.cajas, ...conservadas] };
 }

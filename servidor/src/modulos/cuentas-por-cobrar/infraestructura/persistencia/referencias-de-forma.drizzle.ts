@@ -14,6 +14,10 @@ export class ReferenciasDeFormaDrizzle implements ReferenciasDeForma {
     return (await this.cajas.cuantasExisten(ids)) === ids.length;
   }
 
+  async cajasVisibles(ids: readonly string[]): Promise<string[]> {
+    return this.cajas.visibles(ids);
+  }
+
   async sonDeLaEmpresa(usuarioIds: readonly string[], empresaId: string): Promise<boolean> {
     if (usuarioIds.length === 0) return true;
     const filas = await transaccionEnCurso()

@@ -22,6 +22,8 @@ export interface ConsultasFormas {
 export interface ReferenciasDeForma {
   /** Si todas estas cajas existen y se ven. */
   cajasExisten(ids: readonly string[]): Promise<boolean>;
+  /** Cuáles de estas cajas ve quien consulta (las que existen y su alcance deja ver). */
+  cajasVisibles(ids: readonly string[]): Promise<string[]>;
   /** Si todos estos usuarios pertenecen a la empresa. */
   sonDeLaEmpresa(usuarioIds: readonly string[], empresaId: string): Promise<boolean>;
   /** §3.9: tiene NIT de contribuyente o historial fiscal, aunque Libro de compras esté apagado. */

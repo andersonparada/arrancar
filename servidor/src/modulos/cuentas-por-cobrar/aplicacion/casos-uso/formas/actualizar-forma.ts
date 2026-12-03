@@ -4,7 +4,7 @@ import type { FormaDeVentaDto, SolicitudDeForma } from '../../dto/forma-de-venta
 import {
   exigirPermisoDeControl,
   formaExistente,
-  verificarAlcanceDeForma,
+  alcanceDeFormaAlCambiar,
   type DependenciasDeFormas,
   type PermisosParaForma,
 } from './dependencias-de-formas.js';
@@ -19,7 +19,7 @@ export class ActualizarForma {
 
   /**
    * Cambia nombre, título, plantilla, crédito, cajas y usuarios, o inactiva o reactiva; sin tocar las ventas pasadas, que
-   * guardan su foto. Todo cambio queda en la auditoría (`configurar`) con el antes y el después. El prefijo se cambia en
+   * guardan su foto. Las cajas que quien edita no ve se conservan y no se pueden cambiar. Todo cambio queda en la auditoría (`configurar`) con el antes y el después. El prefijo se cambia en
    * la numeración, no aquí.
    * @throws RecursoNoEncontrado, FormaInvalida, TituloNoPermitido, CajaNoEncontrada o AccesoDenegado.
    */
@@ -29,8 +29,8 @@ export class ActualizarForma {
       const forma = await formaExistente(repositorio, formaId);
       const anterior = await consultas.obtener(formaId);
       await exigirPermisoDeControl(referencias, operador.empresaId, permisos);
-      await verificarAlcanceDeForma(referencias, operador.empresaId, solicitud);
-      forma.cambiarDatos(solicitud);
+      const cajasDeAntes = anterior.cajas;
+      forma.cambiarDatos(await alcanceDeFormaAlCambiar(referencias, operador.empresaId, { cajasDeAntes, solicitud }));
       await repositorio.guardar(forma);
       const actual = await consultas.obtener(formaId);
       const entrada = { recurso: 'cuentas-por-cobrar.formas', registroId: formaId };

@@ -71,11 +71,22 @@ describe('estado de bloqueo del mostrador', () => {
 
   it('con bloqueo, cualquier otra ruta desvía al mostrador; el mostrador y sin bloqueo pasan', () => {
     const almacen = almacenEnMemoria();
-    expect(desvioPorBloqueo(almacen, 'u1', 'inicio')).toBeNull();
+    const paso = (destino: string | undefined, mostradorAccesible = true) => ({ destino, mostradorAccesible });
+    expect(desvioPorBloqueo(almacen, 'u1', paso('inicio'))).toBeNull();
     marcarBloqueo(almacen, 'u1');
-    expect(desvioPorBloqueo(almacen, 'u1', 'inicio')).toBe(RUTA_DEL_MOSTRADOR);
-    expect(desvioPorBloqueo(almacen, 'u1', undefined)).toBe(RUTA_DEL_MOSTRADOR);
-    expect(desvioPorBloqueo(almacen, 'u1', RUTA_DEL_MOSTRADOR)).toBeNull();
-    expect(desvioPorBloqueo(almacen, 'u2', 'inicio')).toBeNull();
+    expect(desvioPorBloqueo(almacen, 'u1', paso('inicio'))).toBe(RUTA_DEL_MOSTRADOR);
+    expect(desvioPorBloqueo(almacen, 'u1', paso(undefined))).toBe(RUTA_DEL_MOSTRADOR);
+    expect(desvioPorBloqueo(almacen, 'u1', paso(RUTA_DEL_MOSTRADOR))).toBeNull();
+    expect(desvioPorBloqueo(almacen, 'u2', paso('inicio'))).toBeNull();
+  });
+
+  it('no desvía si el usuario no puede entrar en el mostrador ni hacia las pantallas que lo explican', () => {
+    const almacen = almacenEnMemoria();
+    marcarBloqueo(almacen, 'u1');
+    const sinAcceso = { destino: 'inicio', mostradorAccesible: false };
+    expect(desvioPorBloqueo(almacen, 'u1', sinAcceso)).toBeNull();
+    for (const destino of ['elegir-empresa', 'sin-permiso', 'iniciar-sesion']) {
+      expect(desvioPorBloqueo(almacen, 'u1', { destino, mostradorAccesible: true })).toBeNull();
+    }
   });
 });

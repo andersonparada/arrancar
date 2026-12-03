@@ -22,12 +22,17 @@ export class AccesoACajasDrizzle implements AccesoACajas {
 
   /** Cuántas de estas cajas existen y se ven. */
   async cuantasExisten(ids: readonly string[]): Promise<number> {
-    if (ids.length === 0) return 0;
+    return (await this.visibles(ids)).length;
+  }
+
+  /** Cuáles de estas cajas existen y se ven con el alcance de quien consulta. */
+  async visibles(ids: readonly string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
     const filas = await transaccionEnCurso()
       .select({ id: cajas.id })
       .from(cajas)
       .where(inArray(cajas.id, [...ids]));
-    return filas.length;
+    return filas.map((fila) => fila.id);
   }
 }
 
