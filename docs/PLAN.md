@@ -6642,6 +6642,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   las recomendaciones y respondió su operación: hay ganado ajeno (GP-13 a), los cuatro rubros ganaderos pesan igual, hay
   plantaciones (CU-P13 a), renta en especie o aparcería (CU-P14 a), jornaleros con IGSS (CU-P15 a) y ventas con anticipos de
   habilitación (CU-P11 fase 2 con diseño propio). Respuestas en §21 de cada diseño.
+- **2026-12-02 — VYC-F2 (corrección): el depósito con Bancos queda en tránsito hasta VCJ-10.** En la caja, con Bancos activo, solo los traslados muestran «Aceptar»; el depósito explica que se confirmará en Bancos y «Rechazar» sirve solo si el dinero nunca llegó al banco (vuelve a la caja como ingreso, con rastro). Mientras VCJ-10 no exista, esos depósitos siguen en tránsito (impiden apagar la caja). Documentado en `diseno-ventas-y-caja.md` §24.10-Z.5.
 - **2026-12-02 — VYC-F2 (Ventas y cobros): la caja exige Bancos** (`diseno-ventas-y-caja.md` §24.10-Z.5). Encender la caja sin Bancos
   activo: `caja_sin_bancos`. Bancos no se desactiva con la caja encendida en alguna empresa de la cuenta: nuevo gancho genérico
   `DefinicionModulo.impedimentosAlDesactivar` (core) y función `security definer` `cuentas_por_cobrar.empresas_con_caja_encendida`

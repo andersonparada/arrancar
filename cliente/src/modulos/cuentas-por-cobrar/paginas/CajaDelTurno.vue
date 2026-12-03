@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
 import AccionesDelTurno from '../componentes/AccionesDelTurno.vue';
 import ListasDelTurno from '../componentes/ListasDelTurno.vue';
@@ -16,6 +17,7 @@ import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 /** El turno de una caja: lo que se espera, los movimientos de dinero, el arqueo y el cierre. */
 const caja = reactive(usarCaja());
+const bancosActivo = usarSesion().moduloActivo('bancos');
 const textos = VENTANAS_CUENTAS_POR_COBRAR.caja;
 const opcionesDeCajas = computed(() => opcionesDeRegistros(caja.datos.cajas, (c) => c.nombre, true));
 const cajaElegida = computed({
@@ -104,6 +106,7 @@ const cajaElegida = computed({
       <SeccionEnTransito
         :movimientos="caja.datos.enTransito"
         :puede-confirmar="caja.permisos.confirmar"
+        :bancos-activo="bancosActivo"
         @aceptar="caja.transito.aceptar($event)"
         @rechazar="caja.transito.rechazar($event)"
       />
