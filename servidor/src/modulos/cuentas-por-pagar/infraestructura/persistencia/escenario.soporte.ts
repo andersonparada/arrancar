@@ -16,6 +16,7 @@ import { documentos as documentosDeCompras } from '../../../libro-de-compras/inf
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { documentos } from './documentos.tablas.js';
+import { conEquivalentesDelDocumento } from './quetzales.soporte.js';
 import { bdPropietario } from '../../../core/base-datos/sembrado-de-prueba.soporte.js';
 
 export interface Escenario {
@@ -145,7 +146,7 @@ export function documentoValido(
   documentoId: string,
   cambios: Record<string, unknown> = {},
 ): typeof documentos.$inferInsert {
-  return {
+  return conEquivalentesDelDocumento({
     empresaId: escenario.empresaA1,
     documentoId,
     serie: 'A',
@@ -156,5 +157,5 @@ export function documentoValido(
     total: '112',
     vencimiento: '2026-04-10',
     ...cambios,
-  };
+  });
 }

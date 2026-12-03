@@ -6592,3 +6592,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2026-12-02 · TC-5, corrección de la revisión de Opus: prueba de API de la bancarización con tarjeta
   (`cuentas-por-pagar-pagos-tarjeta-bancarizacion`): lo pagado con tarjeta cuenta en el umbral del mes y bloquea el efectivo
   que lo pasa (422 `efectivo_sobre_el_umbral`); quitar `tarjeta` de `FORMAS_DEL_MES` la hace fallar. Sin cambios de código.
+- 2026-12-02 · MM-C1 (migración de §6.5 en Cuentas por pagar). `0017_multimoneda`: moneda, tipo y equivalentes en quetzales
+  en documentos, contraseñas, notas, pagos y sus líneas, ajustes y reintegros; llaves compuestas con moneda (contraseña y
+  documento, nota y cargo, línea y cargo, línea y pago con `moneda_de_los_cargos`, ajuste y reintegro con su nota); checks
+  de «quetzales sin cambio», de cruces solo con cheque o nota de débito y de efectivo solo en GTQ. Lo existente se rellena
+  en GTQ. Un disparador transitorio completa el equivalente de lo escrito solo en quetzales; MM-C2 y MM-C3 los escriben
+  explícitos. Sin cambios de comportamiento. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-C1: lo
+  programado»).

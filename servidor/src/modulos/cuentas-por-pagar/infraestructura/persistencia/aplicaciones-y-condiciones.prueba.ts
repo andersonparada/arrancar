@@ -21,6 +21,7 @@ import {
   prepararEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { conMontoEnQuetzales } from './quetzales.soporte.js';
 
 let e: Escenario;
 const contexto = () => contextoDe(e, e.empresaA1, e.cuentaA);
@@ -59,7 +60,9 @@ const aplicar = (notaId: string, cargoId: string, opciones: OpcionesDeAplicar = 
   return enTransaccionSegura(contexto(), (tx) =>
     tx
       .insert(aplicacionesDeNotas)
-      .values({ empresaId: e.empresaA1, proveedorId, notaId, cargoId, monto, forma, referencia, fecha }),
+      .values(
+        conMontoEnQuetzales({ empresaId: e.empresaA1, proveedorId, notaId, cargoId, monto, forma, referencia, fecha }),
+      ),
   );
 };
 

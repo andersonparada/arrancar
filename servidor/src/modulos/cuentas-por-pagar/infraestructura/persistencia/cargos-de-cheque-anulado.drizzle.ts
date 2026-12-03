@@ -25,6 +25,9 @@ export class CargosDeChequeAnuladoDrizzle implements CargosDeChequeAnulado {
         fechaEmision: cargo.fecha,
         vencimiento: cargo.fecha,
         total: deCentavos(cargo.totalCentavos),
+        // Solo quetzales hasta MM-C2: el equivalente es el mismo monto.
+        totalEnQuetzales: deCentavos(cargo.totalCentavos),
+        retencionesEnQuetzales: '0',
         estado: 'registrado',
         registradoEn: sql`now()`,
         registradoPor: cargo.registradoPor,

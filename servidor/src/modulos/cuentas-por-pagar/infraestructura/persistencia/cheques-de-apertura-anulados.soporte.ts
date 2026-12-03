@@ -3,6 +3,7 @@ import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transac
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import { documentos } from './documentos.tablas.js';
 import type { Escenario } from './escenario.soporte.js';
+import { conEquivalentesDelDocumento } from './quetzales.soporte.js';
 
 export type NuevoDocumento = typeof documentos.$inferInsert;
 
@@ -11,7 +12,7 @@ let secuencia = 0;
 /** Un cargo de un cheque anulado: fuera del libro, sin retenciones y con el nombre por omisión de la bandeja. */
 export function cargoValidoDeChequeAnulado(e: Escenario, cambios: Partial<NuevoDocumento> = {}): NuevoDocumento {
   secuencia += 1;
-  return {
+  return conEquivalentesDelDocumento({
     empresaId: e.empresaA1,
     origen: 'cheque_de_apertura_anulado',
     documentoId: null,
@@ -25,7 +26,7 @@ export function cargoValidoDeChequeAnulado(e: Escenario, cambios: Partial<NuevoD
     registradoEn: new Date(),
     registradoPor: e.usuarioId,
     ...cambios,
-  };
+  });
 }
 
 /** Guarda ese cargo y lo devuelve. */
