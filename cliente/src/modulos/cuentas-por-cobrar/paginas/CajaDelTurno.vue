@@ -58,6 +58,13 @@ const cajaElegida = computed({
         titulo="Elija una caja"
         descripcion="Verá su turno abierto, sus movimientos y su arqueo."
       />
+      <p
+        v-else-if="caja.datos.cargando && !caja.datos.turno"
+        class="text-tierra-600 dark:text-tierra-300"
+        role="status"
+      >
+        Cargando el turno…
+      </p>
       <EstadoVacio
         v-else-if="!caja.datos.turno"
         :icono="LockOpen"

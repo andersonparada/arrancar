@@ -31,4 +31,35 @@ describe('datos de la caja', () => {
     expect(datos.resumen.value).toMatchObject({ turnoId: 'tB' });
     expect(datos.cargando.value).toBe(false);
   });
+
+  it('conserva el turno y sus datos mientras recarga y no mezcla respuestas viejas', async () => {
+    const datos = usarDatosDeLaCaja();
+    const primera = datos.elegirCaja('C');
+    pendientes.get('C:abierto')!([{ id: 'tC' }]);
+    await primera;
+    const vistos: unknown[] = [];
+    const segunda = datos.recargar();
+    vistos.push(datos.turno.value, datos.resumen.value);
+    expect(datos.cargando.value).toBe(true);
+    pendientes.get('C:abierto')!([{ id: 'tC2' }]);
+    await segunda;
+    expect(vistos[0]).toMatchObject({ id: 'tC' });
+    expect(vistos[1]).toMatchObject({ turnoId: 'tC' });
+    expect(datos.turno.value).toMatchObject({ id: 'tC2' });
+  });
+
+  it('al recargar sin turno abierto lo vacía, y al cambiar de caja vacía de inmediato', async () => {
+    const datos = usarDatosDeLaCaja();
+    const primera = datos.elegirCaja('D');
+    pendientes.get('D:abierto')!([{ id: 'tD' }]);
+    await primera;
+    const otra = datos.elegirCaja('E');
+    expect(datos.turno.value).toBeNull();
+    expect(datos.resumen.value).toBeNull();
+    pendientes.get('E:abierto')!([]);
+    await vi.waitFor(() => expect(pendientes.has('E:cerrado')).toBe(true));
+    pendientes.get('E:cerrado')!([]);
+    await otra;
+    expect(datos.turno.value).toBeNull();
+  });
 });

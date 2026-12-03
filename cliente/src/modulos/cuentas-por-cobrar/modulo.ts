@@ -1,5 +1,7 @@
 import { Wallet, ShoppingCart } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_CAJAS, RUTAS_DE_CAJAS } from './rutas-de-cajas';
+import { ENTRADAS_DE_TURNOS, RUTAS_DE_TURNOS } from './rutas-de-turnos';
 import { NOMBRE_CUENTAS_POR_COBRAR, VENTANAS_CUENTAS_POR_COBRAR } from './textos';
 // generador: importaciones
 
@@ -13,6 +15,8 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       component: () => import('./paginas/CajaDelTurno.vue'),
       meta: { permiso: 'cuentas-por-cobrar.turnos.ver', titulo: VENTANAS_CUENTAS_POR_COBRAR.caja.titulo },
     },
+    ...RUTAS_DE_CAJAS,
+    ...RUTAS_DE_TURNOS,
     // generador: rutas
   ],
   menu: [
@@ -21,6 +25,8 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
       titulo: NOMBRE_CUENTAS_POR_COBRAR,
       icono: ShoppingCart,
       entradas: [
+        ...ENTRADAS_DE_TURNOS,
+        ...ENTRADAS_DE_CAJAS,
         {
           titulo: VENTANAS_CUENTAS_POR_COBRAR.caja.titulo,
           ruta: '/cuentas-por-cobrar/caja',

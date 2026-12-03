@@ -8,6 +8,17 @@ export const VENTANAS_CUENTAS_POR_COBRAR = {
     titulo: 'Caja',
     descripcion: 'El turno de la caja: lo que se espera, los movimientos, el arqueo y el cierre.',
   },
+  cajas: {
+    titulo: 'Cajas',
+    descripcion: 'Las cajas donde se cobra. Cada cajero ve solo las que se le asignaron.',
+    nuevo: 'Nueva caja',
+    editar: 'Editar caja',
+  },
+  turnos: {
+    titulo: 'Turnos de caja',
+    descripcion: 'Cada turno es el periodo en que una persona responde por el dinero de una caja.',
+    abrir: 'Abrir turno',
+  },
   // generador: ventanas
 } as const;
 

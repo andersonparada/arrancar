@@ -49,16 +49,25 @@ async function cargarLoDelTurno(estado: Estado, turnoId: string, puede: Puede): 
   [estado.resumen.value, estado.movimientos.value, estado.arqueos.value] = [resumen, movimientos, arqueos];
 }
 
-/** El turno abierto de la caja elegida; si no hay, el último cerrado para quien puede reabrirlo. */
-async function cargarTurno(estado: Estado, puede: Puede, numero: number): Promise<void> {
-  const cajaId = estado.cajaId.value;
+/** Deja la pantalla sin turno ni nada que cuelgue de él. */
+function vaciarElTurno(estado: Estado): void {
   estado.turno.value = estado.turnoParaReabrir.value = estado.resumen.value = null;
   estado.movimientos.value = estado.arqueos.value = [];
-  if (!cajaId) return;
+}
+
+/**
+ * El turno abierto de la caja elegida; si no hay, el último cerrado para quien puede reabrirlo. */
+async function cargarTurno(estado: Estado, puede: Puede, numero: number): Promise<void> {
+  const cajaId = estado.cajaId.value;
+  if (!cajaId) return vaciarElTurno(estado);
   const abierto = (await apiCaja.turnos({ cajaId, estado: 'abierto' }))[0] ?? null;
   if (numero !== estado.carga.numero) return;
-  estado.turno.value = abierto;
-  if (abierto) return cargarLoDelTurno(estado, abierto.id, puede);
+  if (abierto) {
+    estado.turnoParaReabrir.value = null;
+    estado.turno.value = abierto;
+    return cargarLoDelTurno(estado, abierto.id, puede);
+  }
+  vaciarElTurno(estado);
   if (!puede(`${P}.turnos.reabrir`)) return;
   const cerrados = await apiCaja.turnos({ cajaId, estado: 'cerrado' });
   if (numero === estado.carga.numero) estado.turnoParaReabrir.value = ultimoTurnoCerrado(cerrados);
@@ -139,7 +148,11 @@ export function usarDatosDeLaCaja() {
     ...estado,
     recargar,
     reintentar,
-    elegirCaja: (id: string | null) => ((estado.cajaId.value = id), recargar()),
+    elegirCaja: (id: string | null) => {
+      estado.cajaId.value = id;
+      vaciarElTurno(estado);
+      return recargar();
+    },
     cierreHecho: computed(() => arqueoDeCierreVigente(estado.arqueos.value)),
     catalogos: usarCatalogos(),
   };
