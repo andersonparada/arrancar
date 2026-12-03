@@ -6568,3 +6568,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+- **2026-12-02 — CT-12 (Contabilidad, servidor y cliente): aviso al desactivar el módulo en Plataforma.** `DefinicionModulo.avisoAlDesactivar` (opcional) llega en el estado de cada módulo (`avisoAlDesactivar`) y la ventana de módulos de la cuenta lo muestra en una confirmación antes de apagarlo; Contabilidad declara el texto de R-1 (art. 94 num. 4 del Código Tributario, reactivar contabiliza lo pendiente). Sin migraciones. Pruebas del catálogo y del composable.

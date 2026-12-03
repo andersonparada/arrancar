@@ -22,6 +22,10 @@ export const moduloContabilidad: DefinicionModulo = {
   nombre: 'Contabilidad',
   descripcion: 'Nomenclatura, partidas, períodos y libros contables por empresa',
   dependeDe: ['terceros'],
+  avisoAlDesactivar:
+    'Mientras esté apagada no habrá partidas ni veto, y los libros dejarán de estar al día: el Código Tributario ' +
+    '(art. 94 num. 4) multa si las operaciones no se asientan en libros habilitados dentro de los 2 meses ' +
+    'siguientes. Al reactivarla se contabiliza lo pendiente.',
   permisos: [
     { clave: 'contabilidad.inicio.ver', descripcion: 'Ver el inicio de la contabilidad (fecha, máscara y firmantes)' },
     {

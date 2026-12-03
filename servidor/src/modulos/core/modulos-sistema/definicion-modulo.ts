@@ -64,6 +64,11 @@ export interface DefinicionModulo {
   descripcion: string;
   /** Siempre activo en todas las cuentas; no se puede desactivar. */
   esencial?: boolean;
+  /**
+   * Aviso que Plataforma muestra al confirmar la desactivación del módulo en una cuenta (consecuencias de
+   * dejarlo apagado). Sin aviso, se desactiva sin confirmar.
+   */
+  avisoAlDesactivar?: string;
   /** Claves de los módulos que deben estar activos para usar este. */
   dependeDe?: readonly string[];
   /**
