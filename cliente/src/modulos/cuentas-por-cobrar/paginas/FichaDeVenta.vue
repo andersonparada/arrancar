@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { Ban } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
+import VentanaDeAnulacion from '../componentes/VentanaDeAnulacion.vue';
+import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
+import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
+
+const props = defineProps<{ ventaId: string }>();
+const sesion = usarSesion();
+const { venta, forma, cargando, anulable, anulacion } = usarFichaDeVenta(props.ventaId);
+const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cuentas-por-cobrar.mostrador' } };
+</script>
+
+<template>
+  <p v-if="cargando" role="status" class="py-10 text-center text-tierra-600 dark:text-tierra-300">Cargando la venta…</p>
+  <div v-else-if="venta" class="space-y-4">
+    <EncabezadoPagina
+      class="print:hidden"
+      :titulo="`${forma.tituloDelComprobante} No. ${venta.numeroImpreso ?? venta.numero}`"
+      :descripcion="venta.estado === 'anulada' ? 'Venta anulada' : 'Venta de contado, comprobante de control'"
+      :volver="volver"
+    />
+    <ComprobanteDeVenta
+      :venta="venta"
+      :empresa="sesion.empresa?.nombre ?? ''"
+      :titulo="forma.tituloDelComprobante"
+      :plantilla="forma.plantilla"
+      reimpresion
+    >
+      <template #acciones>
+        <RouterLink
+          v-permiso="'cuentas-por-cobrar.ventas.crear'"
+          class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ring-tierra-200 dark:ring-tierra-700"
+          :to="{ name: 'cuentas-por-cobrar.mostrador' }"
+        >
+          Nueva venta
+        </RouterLink>
+        <BotonBase
+          v-if="anulable"
+          v-permiso="'cuentas-por-cobrar.ventas.anular'"
+          variante="peligro"
+          :icono="Ban"
+          @click="anulacion.abierta.value = true"
+        >
+          Anular
+        </BotonBase>
+      </template>
+    </ComprobanteDeVenta>
+    <VentanaDeAnulacion
+      :abierta="anulacion.abierta.value"
+      :venta="venta"
+      :enviando="anulacion.anulando.value"
+      :errores="anulacion.errores.value"
+      @anular="anulacion.anular"
+      @cerrar="anulacion.abierta.value = false"
+    />
+  </div>
+  <FichaNoEncontrada v-else :titulo="textos.venta.ficha" :volver="volver" />
+</template>

@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/anular-documento-de-venta.js';
 import type {
@@ -6,12 +7,14 @@ import type {
   ObtenerDocumentoDeVenta,
 } from '../aplicacion/casos-uso/documentos/consultar-documentos-de-venta.js';
 import type { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
+import type { ReflejarAnulacionDeLaSat } from '../aplicacion/casos-uso/documentos/reflejar-anulacion-de-la-sat.js';
 import type { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/registrar-documento-de-venta.js';
 import type {
   AnulacionDeDocumentoSolicitada,
   DocumentoSolicitado,
   FiltroDeDocumentosSolicitado,
   ParamsDeDocumento,
+  ReflejoDeAnulacionSolicitado,
 } from './documentos.esquemas-http.js';
 
 export interface CasosDeUsoDeDocumentos {
@@ -20,14 +23,20 @@ export interface CasosDeUsoDeDocumentos {
   obtener: ObtenerDocumentoDeVenta;
   anular: AnularDocumentoDeVenta;
   eliminar: EliminarDocumentoDeVenta;
+  reflejarAnulacion: ReflejarAnulacionDeLaSat;
 }
+
+const PERMISO_DE_LIQUIDAR_SIN_DINERO = 'libro-de-ventas.documentos.liquidar-sin-dinero';
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
 export class DocumentosControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeDocumentos) {}
 
   registrar = async (solicitud: FastifyRequest<{ Body: DocumentoSolicitado }>, respuesta: FastifyReply) => {
-    const registrado = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);
+    const puedeLiquidarSinDinero = contextoDe(solicitud).permisos.has(PERMISO_DE_LIQUIDAR_SIN_DINERO);
+    const registrado = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body, {
+      puedeLiquidarSinDinero,
+    });
     return respuesta.status(201).send(registrado);
   };
 
@@ -43,6 +52,12 @@ export class DocumentosControlador {
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
       documentoId: solicitud.params.documentoId,
       ...solicitud.body,
+    });
+
+  reflejarAnulacion = (solicitud: FastifyRequest<{ Params: ParamsDeDocumento; Body: ReflejoDeAnulacionSolicitado }>) =>
+    this.casosDeUso.reflejarAnulacion.ejecutar(operadorDe(solicitud), {
+      documentoId: solicitud.params.documentoId,
+      motivo: solicitud.body.motivo,
     });
 
   /** Responde 200 con `{ avisos }` (no 204) para poder avisar que el período puede estar declarado. */

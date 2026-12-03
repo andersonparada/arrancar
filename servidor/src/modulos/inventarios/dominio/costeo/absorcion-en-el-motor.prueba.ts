@@ -103,7 +103,7 @@ describe('absorción con promedio: factor exacto (validación del contador §2.2
 
   it('recalcular desde un punto usa los factores del estado anterior', () => {
     const previos = [entrada('A', [100, 20_000n], ['2026-01-01', 1]), salida('s', 50, ['2026-01-02', 2])];
-    const antes = recalcularPromedio(previos, undefined, ['A']);
+    const antes = recalcularPromedio(previos, undefined, { entradasSeguidas: ['A'] });
     const r = recalcularPromedio([flete('f', ['A', 3_000n], ['2026-01-03', 3])], antes.estado);
     expect(resultadoDe(r, 'f')).toMatchObject({ costo: 1_500n, aResultados: 1_500n });
   });

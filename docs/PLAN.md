@@ -6269,6 +6269,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `libro-de-compras-AAAA-MM-auxiliar.pdf`. Pruebas de API en `libro-de-compras-libro-auxiliar`. Pendiente: la pantalla de compras
   (`SalidasDelLibro.vue`) debe ocultar «Emitir» y «Corregir último folio» cuando `auxiliar` y ofrecer «Bajar PDF auxiliar».
 
+- **2026-11-30 — VYC-Fc (Ventas y cobros, cliente): «Funciones de Ventas y cobros» y menú según interruptores.** Pantalla `/cuentas-por-cobrar/funciones` (permiso `funciones.configurar`, sección Administración): cuatro interruptores con su ayuda; apagar la cartera apaga el crédito a la vista y el crédito se bloquea sin cartera (el servidor valida igual). Al cambiar aparece «Lo que va a pasar» (qué se enciende, qué se apaga y qué implica) y el motivo; guardar pide confirmación con el mismo resumen. El conteo valuado y la segunda persona **no se adivinan**: aparecen solo cuando el servidor responde `existencias_sin_conteo` o `autorizacion_requerida`. Al guardar se recarga la sesión para que el menú cambie al instante. Core: `EntradaMenu.requiereFuncion` y `RouteMeta.requiereFuncion` (clave de configuración booleana, p. ej. `cuentas-por-cobrar.funciones.caja`) ocultan la entrada y mandan la ruta a «sin permiso»; `sesion.funcionEncendida(clave)`. Los otros carriles solo ponen `requiereFuncion` en sus entradas y rutas.
 - **2026-11-30 — VYC-0 (y LV-C): ajustes a lo ya programado.** Nombre visible «Ventas y cobros» en Bancos y en Libro de ventas
   (§24.6-A). Libro de ventas con la cartera apagada (§24.6-B, §24.8-A): orden `cuentas-por-cobrar.admite_documentos_nuevos`,
   `DestinosDeVenta.admitenNuevos`, sin destino automático, `cartera_apagada` si se pide a mano y la nota conserva el destino de
@@ -6568,3 +6569,379 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+- **2026-11-30 — VYC-0B: Bancos.** `bancos.cuentas_bancarias` suma el único `(id, empresa_id)` (`cuentas_bancarias_id_empresa_unico`)
+  en la migración aditiva `0042_unico_de_cuentas_bancarias`, para que las llaves compuestas de Ventas y cobros (VYC-0L) apunten a ella.
+- **2026-11-30 — VYC-0L: liquidaciones de documentos sin destino (Libro de ventas).** Migración aditiva `0008_lv_l_liquidaciones_y_bajas`:
+  `liquidaciones_de_documento` (clases de cargo y de abono según §24.10-L2, `momento` registro/anulación, cuenta bancaria con llave
+  compuesta a Bancos, `motivo_sin_contraprestacion` con las cinco opciones de la lista cerrada), `bajas_sin_cartera` (solo la
+  tabla: la escribe CXC-1s) y `documentos.anulacion_pendiente_en_destino_en`. `usaTablasDe: ['bancos']`; todo el esquema
+  `libro_de_ventas` entra al mapa de privilegios (`liquidaciones_de_documento` sin `update` ni `delete`; `bajas_sin_cartera` sin
+  `delete`). El registro acepta `liquidacion` (valida clase por tipo, Σ + retenciones = total, cuenta de la empresa, rebaja de
+  notas contra el saldo de «Clientes sin auxiliar» y la FESP con sus retenciones); anular escribe la contrapartida (L6: la
+  devolución la fija el dominio, lo sin dinero va con la misma clase, lo por cobrar sin cartera por su saldo, y sin elección queda
+  «por clasificar»). Los eventos `documento_registrado` y `documento_anulado` llevan `liquidacion`. Nueva acción «Reflejar anulación de la
+  SAT» (`libro-de-ventas.documentos.reflejar-anulacion-sat`) y permiso `…liquidar-sin-dinero`. En la pantalla del libro del
+  período, un libro auxiliar oculta «Emitir» y ofrece «Bajar PDF auxiliar». Pendiente: `permutas_ligadas`, clasificar lo «por
+  clasificar», reportes de L7, `retenciones_recibidas.por_anular_por_el_agente` (LV-3b), liquidación en Excel y en la bandeja, y
+  la pantalla de liquidación del formulario de documentos.
+- **2026-11-30 — VYC-0L (correcciones de revisión).** Factura especial recibida por una empresa persona jurídica: si el régimen
+  del mes del documento dice `tipo_de_persona = 'juridica'`, el registro se rechaza con `fesp_a_persona_juridica` (422) hasta que
+  llegue `confirmar: { motivo }` (1–300); entonces se registra y se audita (`libro-de-ventas.documentos`, acción nueva `confirmar`).
+  Anular a mano un documento cobrado de contado exige `liquidacion` (`destino_del_dinero_requerido`, campo `liquidacion`): ya no
+  queda «por clasificar» desde la ventana; esa clase de anulación queda solo para la bandeja de la SAT y la FESP que anula el
+  comprador. La ventana de anulación quita la opción vacía y marca el campo como obligatorio.
+- **2026-11-30 — VYC-0L (segunda corrección de revisión).** Anular una nota con `saldo_a_favor_sin_cartera` ya no escribe
+  `por_cobrar_sin_cartera`: se cancela con la misma clase y `momento = 'anulacion'` (como lo sin dinero), para que Contabilidad
+  baje el pasivo y la conciliación 2 de L7 cuadre. El botón «Reflejar anulación de la SAT» se ofrece solo si el **módulo** del
+  destino está desactivado (no basta la cartera apagada). **Pendiente acordado:** el registro manual sigue aceptando un documento
+  sin liquidación porque el formulario de liquidación del cliente y la acción de clasificar después (`clasificar-liquidacion`) aún
+  no existen; exigirla en el servidor dejaría sin poder registrar desde la pantalla. Se cierra al sumar esa pantalla (paso
+  posterior de VYC-0L/VYC-1): entonces el registro de un documento sin destino que se liquida exige `liquidacion`.
+- **2026-11-30 — VYC-F (Ventas y cobros, servidor): `CambiarFunciones` y el guardia de funciones.** `PUT/GET
+  /cuentas-por-cobrar/funciones` con `funciones.configurar` (10 cambios por minuto por usuario). `CambiarFunciones` toma el
+  candado consultivo exclusivo por empresa con espera acotada (2 s; `funciones_ocupadas`, 409), relee la fila, valida (el
+  crédito exige la cartera: `credito_sin_cartera`; la **caja** no se apaga con turnos abiertos, efectivo en tránsito ni efectivo
+  contado en el último cierre; la **cartera** no con ningún saldo por cobrar o a favor, anticipos incluidos:
+  `cartera_con_saldos`; el **crédito** siempre; el **control de existencias** no con descargas pendientes y, con mercadería,
+  pide el conteo valuado a hoy y lo deja en `inventarios_periodicos` como `cambio_de_control`), exige segunda persona para
+  apagar caja o existencias (autoaprobada si en la empresa nadie más tiene el permiso; la contraseña se verifica **antes** de
+  abrir la transacción y no abre sesión), guarda y audita `configurar` (antes, después, apagadas, encendidas) y `autorizar`.
+  Como caja y ventas se limitan por caja, apagar caja o existencias exige que quien configura vea todas las cajas
+  (`requiere_ver_todas_las_cajas`), para que la revisión no falle abierta. **Guardia §24.10-S2:** `GuardiaDeFunciones` y la
+  base `CasoDeUsoConFuncion` (cada caso de uso, manejador del mediador, suscriptor, importación o trabajo programado declara
+  `requiere('<función>')` o `exento('<razón>')`; la unidad de trabajo lo ejecuta primero: candado compartido y después lectura
+  de la fila, y sin fila falla cerrado con `funciones_sin_configurar`). Una prueba recorre `aplicacion/casos-uso`, `manejadores`,
+  `suscriptores`, `importaciones` y `trabajos` y falla si una clase no lo declara; otra, con dos conexiones, prueba que A apaga el
+  crédito y B, que esperaba el candado, recibe `credito_no_disponible`. **Sesión:** `DefinicionModulo.valoresDeSesion(contexto)`
+  corre dentro de una unidad de trabajo con la empresa activa (con la empresa A no se ven los valores de B) y entrega
+  `cuentas-por-cobrar.funciones.*`. **§24.6-C:** el módulo atiende `cuentas-por-cobrar.admite_documentos_nuevos` (la cartera
+  encendida) y `activos()` de Bancos deja fuera a Ventas y cobros con la cartera apagada (`estaActivo()` no cambia).
+  **Pendientes:** la parte de cliente de §24.6-C (`liberarReservados`) y la pantalla (VYC-Fc); la bandeja «Por cobrar sin cartera»
+  (CXC-1s); el límite de intentos de la credencial de la segunda persona es el del propio `PUT` (A-13 y `autorizaciones_de_caja`
+  completas llegan con VCJ-3b, que reemplazará `PersonasDeLaEmpresaEnIdentidad`); `cartera_con_saldos` calcula los saldos con una
+  consulta propia hasta que CXC-2 traiga los saldos derivados.
+- **2026-11-30 — VYC-F, revisión de seguridad: la credencial de la segunda persona.** `CambiarFunciones` verifica la credencial
+  solo si, según una lectura previa sin candado, el cambio apaga caja o existencias (y tras validar la coherencia); dentro de la
+  transacción se vuelve a comprobar y, si ya no hace falta, se ignora (sin cambios, la contraseña buena y la mala responden
+  igual). Cada fallo se audita en su propia transacción (`cuentas-por-cobrar.autorizaciones`, `autorizar_fallida`, quién pide y
+  usuario intentado, nunca la contraseña) y hay un límite de 5 fallos en 15 minutos por usuario intentado
+  (`demasiados_intentos_de_autorizacion`, 429; en la memoria del proceso). **§24.8-M.4:** la autoaprobación se bloquea
+  (`autoaprobacion_bloqueada`) si en los últimos 30 días la auditoría de la cuenta muestra un rol o permiso quitado, un usuario
+  inactivado o una empresa quitada (criterio conservador: a nivel de cuenta). **Pendiente:** si hay una sola persona y hubo una
+  pérdida reciente, no hay quien autorice hasta pasados los 30 días; VCJ-3b decide si soporte puede levantarlo.
+- **2026-11-30 — VYC-F, la segunda persona no se fabrica.** `CambiarContrasena` deja en la auditoría (`core.usuarios`,
+  `cambiar_contrasena`, sin el hash; el autor es quien la puso) cada cambio de contraseña. Quien autoriza con credencial es
+  rechazado (`autorizacion_invalida`, auditada como `autorizar_fallida`) si en los últimos 30 días fue creado, recibió un rol o
+  permiso directo, o un rol ganó `funciones.configurar` o el acceso total (criterio conservador: cuenta para todos), o su
+  contraseña fue puesta por otra persona y él no la ha cambiado después (`NovedadesDeAccesoDrizzle`). Sin credencial, esa
+  persona sigue contando como «otra», así que no hay autoaprobación. Efecto: un usuario nuevo con el permiso no sirve de segunda
+  persona durante 30 días. **Pendiente:** A-13/VCJ-3b, que reemplaza `PersonasDeLaEmpresaEnIdentidad`, debe conservar la regla.
+
+- **2026-12-02 — Diseños de Ganadería y Cultivos (módulos de rubro).** `docs/modulos/diseno-ganaderia.md` y `diseno-cultivos.md`,
+  con dictamen del contador, validación del contador y revisión de seguridad aplicadas (§20 de cada uno). El usuario aceptó todas
+  las recomendaciones y respondió su operación: hay ganado ajeno (GP-13 a), los cuatro rubros ganaderos pesan igual, hay
+  plantaciones (CU-P13 a), renta en especie o aparcería (CU-P14 a), jornaleros con IGSS (CU-P15 a) y ventas con anticipos de
+  habilitación (CU-P11 fase 2 con diseño propio). Respuestas en §21 de cada diseño.
+- **2026-12-02 — VYC-F (Ventas y cobros): decisiones del usuario sobre apagar funciones** (`diseno-ventas-y-caja.md` §24.10-Z). (1) Apagar la
+  caja también cuenta los cheques del último arqueo de cierre («efectivo o cheques»). (2) La segunda persona no tiene ventana de 30 días:
+  `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él
+  mismo. (3) Apagar caja o existencias exige ver todas las cajas (`requiere_ver_todas_las_cajas`), documentado. (4) Un segundo conteo
+  periódico del mismo día anula el anterior (auditado) y vale el nuevo.
+- **2026-12-02 — VCJ-3 (Inventarios para Ventas y cobros, servidor).** Migración `0023_vcj3_origen_de_ventas`. Clases nuevas
+  `salida_por_venta` (salida, costo del método) y `devolucion_de_venta` (**entrada** con `movimiento_de_origen_id` a la salida, costo
+  que sigue el de su salida); columnas `modulo_de_origen` y `documento_de_origen_id` (sin llave) con el único parcial
+  `documentos_origen_unico (empresa_id, clase, modulo_de_origen, documento_de_origen_id) where modulo_de_origen is not null and estado =
+  'vigente'` y checks (las dos clases exigen origen, las demás lo dejan nulo; las dos columnas juntas). Tres órdenes del mediador
+  (`core/contratos/inventarios.contratos.ts`, sin ruta ni permiso propio): `inventarios.registrar_salida_por_venta`,
+  `registrar_devolucion_de_venta` (responden `{ documentoId, numero, costoCentavos, porLinea }`) y `anular_documento_de_origen`. Son
+  **idempotentes por origen**: toman los candados de los artículos y luego buscan el documento vigente del origen, así dos órdenes
+  iguales a la vez dejan uno solo. **A-14:** un documento con `modulo_de_origen` solo se anula con ese módulo
+  (`AnularDocumento` rechaza con `documento_de_otro_modulo` desde la ruta de Inventarios; la regla vive en Inventarios, no en un aviso),
+  y la salida con devoluciones vigentes no se anula (`salida_con_devoluciones`). **A-15 (CV-7):** `CostosDeSalidas` anota lo que
+  costó cada salida en el recorrido (compartido entre los tramos de método) y la entrada de una devolución de venta vale la parte
+  del costo **ya recalculado** de su salida, con promedio y con PEPS (una capa nueva a ese valor); el recálculo le guarda el costo
+  y el unitario. Prueba obligatoria (unitaria y de API): venta, compra con fecha anterior, devolución; el saldo queda como si la venta
+  nunca hubiera salido. **Decisiones:** (1) la devolución de venta es una entrada, pero dentro del día se ordena **con las salidas**
+  (`orden_del_dia = 2`, `enOrdenDeSalida` en el motor), para que una devolución del mismo día vaya después de su venta y el
+  motor no dependa de un costo que aún no calculó; (2) el motor distingue la devolución de venta de la entrada con origen de un
+  `error_de_registro` por `costo_del_metodo = true` en una entrada (ninguna otra lo tiene) y no la toma como devolución a
+  proveedor (esa es una **salida** con origen); (3) las órdenes llevan `origen: { modulo, documentoId }` (como Bancos) en vez de
+  `ventaId`, y el origen de una devolución es la devolución del otro módulo, no la venta, para poder devolver en partes; (4) no se
+  publican eventos nuevos de Inventarios: salen `documento_anulado` y `costo_recalculado`, y Ventas y cobros publica el costo en
+  sus propios eventos (§13.3). **Pendientes:** el `costo_recalculado` no lista los cambios de costo de las devoluciones de venta
+  (solo los de salidas); VCJ-4i debe conectar la venta de Ventas y cobros a estas órdenes (la descarga posterior usa como origen
+  la línea, §24.2) y guardar el `movimientoId` de cada renglón; Producción (REC-2) suma sus dos clases al mismo `check`
+  (`CLASES_CON_ORIGEN`); la conciliación del libro (VCJ-8) aplica A-14 a Libro y Cartera. Cliente: las dos clases se nombran en
+  pantalla y no tienen botón de anular.
+
+- **2026-11-30 — VCJ-1, correcciones de revisión (Ventas y cobros).** `tieneVentas` de productos ya no depende de las cajas
+  que ve quien pregunta: lee las líneas con el alcance de cajas abierto solo en esa consulta (sin migración, por la regla de los
+  carriles; **pendiente:** pasarlo a una función `security definer` como `numeracion_en_uso` cuando se pueda migrar el módulo).
+  Un producto que ya es componente de un combo no puede volverse combo (`ActualizarProducto`), para que el combo siga de un nivel.
+- **2026-11-30 — VCJ-1 y VCJ-1n (Ventas y cobros, servidor): catálogos de venta, formas de control y numeraciones.** Sin
+  migraciones: las tablas ya existían. **Medios de pago** (los cuatro de sistema se siembran al primer listado o alta; no se
+  inactivan, no cambian si son efectivo ni se eliminan), **conceptos de caja** (lista inicial sin rubro) y **productos**
+  (artículo, platillo, servicio, bien sin existencia y combo con sus componentes; el artículo debe existir y un platillo apunta a
+  un «producto terminado»; con ventas ya no cambian tipo, artículo ni descarga; **todo cambio de precio queda en la auditoría
+  como `corregir`** con el antes y el después) con Excel de importar y exportar (todo o nada, artículo por código o nombre; un
+  combo no entra por Excel). `repartirCombo` (dominio, centavos enteros): un centavo a cada componente, el resto en proporción a
+  su valor y el residuo al de mayor valor. **Formas de venta (solo control):** alcance explícito, título de lista cerrada,
+  nombre sin palabras de documento tributario, prefijo con la lista de §25.6 y su normalización de dígitos; en una empresa
+  inscrita (§3.9) crear, cambiar o eliminar exige `formas.configurar-control`; cada cambio audita `configurar` con el antes y el
+  después; solo se exportan. **Numeraciones de control:** crear (la general nace con la forma), cambiar, inactivar, reactivar,
+  reemplazar, eliminar y fijar el número inicial (`numeraciones.fijar-inicio`, solo antes del primer documento y hacia arriba),
+  con `numeracion_en_uso` bajo `for update`, el alcance de caja en cada acción y el próximo número oculto para las cajas
+  ajenas; solo se exportan. **Controles de la empresa:** ruta propia con `controles.configurar` que audita `configurar`. Nuevo
+  permiso `formas.exportar`. **Pendientes:** `Correlativos` aún no asigna números (lo hace VCJ-4 con el `for share` y volver a
+  elegir); la foto del producto y el menú del día (VCJ-6); pasar un producto a «vender sin control de existencia» y «vincular a
+  un artículo»; que «producto con ventas» no dependa de la seguridad por caja pide una función `security definer` en una
+  migración de Ventas y cobros; el aviso de «se queda sin numeración» al inactivar es de la pantalla.
+- **2026-11-30 — VCJ-2 (Ventas y cobros, servidor): cajas con alcance, caja directa y turnos.** Cajas (`/api/cuentas-por-cobrar/cajas`):
+  alta, lectura, edición, inactivar y reactivar, eliminar y Excel, con alcance por `accesos_a_cajas` (la ventana de accesos copia
+  la de Inventarios: `cajas.asignar`, con auditoría de cada `asignar` y `quitar`). La caja directa la ven todos y es intocable
+  (`caja_directa_intocable`: ni se edita, ni se inactiva, ni se elimina; no abre turnos, `caja_sin_turnos`). Una caja con turno
+  abierto no se inactiva: la fila se bloquea con `for update` al cambiarla y con `for share` al abrir turno, para que no se crucen.
+  Turnos (`/api/cuentas-por-cobrar/turnos`): abrir, listar y obtener; el correlativo es `cuentas-por-cobrar.turnos` (con el reinicio
+  anual de la empresa), la fecha de operación sale del reloj de la empresa y el fondo viaja en centavos enteros. Abrir a nombre de
+  otra persona exige que ella use la caja y que haya aceptado (`aceptar_turno`): la aceptación se gasta con un solo `update`
+  condicionado a caja, personas, hash y vigencia. El hash es sha-256 de `aceptar_turno|caja|responsable|centavos del fondo`.
+  Pruebas de RLS con dos cajeros (cada uno ve su caja y la directa; el turno ajeno responde 404; quitar el acceso lo oculta) y de
+  carrera (tres aperturas a la vez en una caja: una sola gana). **Quedan para otros pasos:** cerrar y reabrir turno, con arqueo
+  (VCJ-5); crear la aceptación con credencial (VCJ-3b: debe usar el hash de arriba); el aviso `usuario_sin_bodega_de_la_caja` al
+  asignar (VCJ-4); y las pantallas (VCJ-2c).
+- **2026-11-30 — VCJ-3b (Ventas y cobros, servidor): credencial de una segunda persona y autorizaciones de caja.** A-13 en el core:
+  `VerificarCredencial` (`core/identidad`, exportado como `verificadorDeCredencial`) comprueba usuario y contraseña de otra persona
+  **sin abrir sesión**, con la misma respuesta (`credencial_incorrecta`) sea cual sea el dato que falle (también si está inactiva o es de
+  soporte). Límite de intentos por usuario y caja: 5 fallos en 10 minutos (429 `demasiados_intentos_de_credencial` con `Retry-After`),
+  en la memoria del proceso (`LimiteDeIntentosEnMemoria`; un reinicio lo borra). En Ventas y cobros: `POST /api/cuentas-por-cobrar/autorizaciones`
+  (sesión, empresa y módulo; no pide permiso a quien pide: la caja la limita la RLS y el permiso lo debe tener quien autoriza; 20
+  solicitudes por minuto por usuario). Guarda una fila de `autorizaciones_de_caja` de un solo uso, ligada a acción, operación (hash) y monto,
+  que vence a los 2 minutos medidos por la base. Cada acción exige a quien autoriza su permiso (`REGLAS_DE_ACCION`; `retrofechar_a_anio_cerrado`,
+  SEG-NC3, exige `ventas.retrofechar`) y usar la caja (en la directa basta trabajar en la empresa). `aceptar_turno` calcula el hash en el
+  servidor con `hashDeAceptacionDeTurno`, así que ya se puede abrir un turno a nombre de otra persona de punta a punta. Autoaprobación:
+  solo si no hay otra persona activa con el permiso y la caja (VJ-P12), nunca en `aceptar_turno` ni `devolver_saldo_directo`, y se bloquea
+  30 días si en ese plazo se quitó el acceso a otra persona que aún tiene el permiso (VU-P8, leído de la auditoría de accesos a cajas).
+  Cada intento queda en `core.auditoria` (`cuentas-por-cobrar.autorizaciones`, `autorizar`), concedido o rechazado, sin contraseñas.
+  `AutorizacionesDeCaja.consumir` (un `update` condicionado a acción, caja, solicitante, hash y monto) queda listo para VCJ-4.
+  Sin migraciones. **Quedan:** `aceptar_devolucion` (no se ofrece: el diseño no dice su permiso); que la anulación de un turno cerrado
+  exija `anular-turno-cerrado` en quien autoriza (VCJ-4); el límite de intentos en la base si algún día hay varios procesos; y la pantalla
+  de autorización del Mostrador (VCJ-4c).
+- **2026-11-30 — VCJ-4 (Ventas y cobros, servidor): `RegistrarVenta` de contado de control sin descarga y `AnularVenta`.** `POST
+  /api/cuentas-por-cobrar/ventas` registra una venta de contado con una forma de control, de servicios, bienes sin existencia y combos de
+  ellos, con turno abierto o en la caja directa. **El servidor pone todo:** precios (el cliente manda producto, cantidad y descuento),
+  centavos enteros con medio centavo hacia arriba, reparto del combo entre sus componentes, número (numeración elegida con `for share`
+  y vuelta a elegir en otra sentencia, §25.4; error `numeracion_cambiada`), `numero_impreso`, `vendida_en` y fecha. Idempotencia por
+  `(caja, vendedor, clave)` con hash sha-256 del contenido: mismo contenido responde la venta ya creada, otro contenido es 409
+  `clave_de_idempotencia_reutilizada`, y la carrera se resuelve con `on conflict do nothing` y deshaciendo la transacción (el número
+  también). Reglas: permisos `ventas.vender-control` y, en la directa, `ventas.vender-sin-turno`; caja encendida (con turno) o apagada
+  (directa); turno abierto con `for share`; forma activa y permitida a la caja y al usuario; descuento por línea (monto o porcentaje) hasta
+  el tope sin permiso, y sobre él `ventas.descontar` o la autorización de un encargado (`descuento`, ligada a la venta y al monto del
+  descuento) a cuyo nombre queda, sin pasar nunca del máximo ni dejar la línea en cero; pagos que suman exactamente el total, con vuelto,
+  referencia y banco del cheque; motivo de control obligatorio en empresa inscrita; retrofecha con `ventas.retrofechar`, motivo y
+  auditoría `ajustar`, y a un año anterior con reinicio anual la autorización `retrofechar_a_anio_cerrado`; máximo 500 líneas (NC-P12).
+  `POST …/ventas/:id/anular` (con `ventas.anular`) exige la autorización de una segunda persona (`anular_venta`, ligada a la venta y a su
+  total), el motivo, y deja la venta anulada con su número, sus pagos no vigentes, la auditoría `anular` con la venta como estaba y el
+  evento `venta_anulada`; rechaza ventas formales, con cargo, regularizadas o ya anuladas. Eventos `venta_registrada` y `venta_anulada`
+  (`core/contratos/cuentas-por-cobrar-ventas.contratos.ts`). Sin migraciones. Los permisos se leen **antes** de abrir la transacción
+  porque `PermisosDeUsuario` usa su propia conexión del grupo y 20 ventas a la vez agotaban las 10 conexiones. **Quedan:** descuento por
+  total; `articulo`, `platillo` y combos con descarga (VCJ-4i); anular de un turno cerrado o de un día anterior (falta el movimiento de
+  devolución, VCJ-5; hoy responde `anulacion_de_turno_cerrado_no_disponible` tras comprobar el permiso); crédito, mixto y pedidos
+  (VCJ-8); `fel_externa` y `consolidar_al_cierre` como motivos; `exigirFuncion` en lugar de la lectura simple de las funciones (VYC-F);
+  la prueba de dos transacciones cruzadas con los recibos (CXC-3); y la pantalla (VCJ-4c). **Caja directa (§24.8-E):** con Bancos contratado solo admite efectivo (`cobro_directo_no_disponible`); sobre `cobros.tope_directo` (0 por omisión) pide la autorización `cobro_directo_sobre_tope` de una segunda persona; y toda venta directa deja auditoría con monto, medios, cliente y quién autorizó. Faltan el reporte «Cobrado sin caja ni banco» y el cobro `directo` en sí (CXC-3).
+- **2026-11-30 — VCJ-4 (correcciones): foto fiscal completa y segunda persona en la anulación del pasado.** La venta copia al venderse
+  el NIT y el nombre de la empresa (en `foto_fiscal.empresa`) y el régimen de IVA e ISR del mes de su fecha (`ventas.regimen_iva` y
+  `regimen_isr`; nulos si no hay historial fiscal), leídos con `ConsultasParaVender.fotoFiscalDeLaEmpresa` sobre las tablas de Libro de
+  compras (`usaTablasDe`). Anular una venta de un turno cerrado o directa de un día anterior exige `ventas.anular-turno-cerrado` también a
+  quien autoriza: `reglaDeLaSolicitud` usa esa regla si la solicitud trae `delPasado: true` (cuenta para la autoaprobación) y `AnularVenta`
+  lo revisa de nuevo al gastar la autorización (`autorizador_sin_permiso`), sin migración (la acción sigue siendo `anular_venta`).
+- **2026-11-30 — VCJ-4c (Ventas y cobros, cliente): Mostrador, comprobante de control, autorización de encargado, bloqueo y cambio de
+  usuario.** Rutas `/ventas-y-cobros/mostrador` (permiso `ventas.crear`) y `/ventas-y-cobros/ventas/:ventaId` (ficha y reimpresión,
+  `ventas.ver`); entrada «Mostrador» en el menú de Operación. **Mostrador:** caja y forma arriba (con la etiqueta «Control» y el turno), buscador
+  por nombre o código sin tildes, categorías, lector de códigos con la cámara, un botón por producto y el carrito (cantidad con + y −
+  o escrita, descuento por línea en monto o porcentaje, quitar). En el celular el carrito va en una barra fija abajo (total y Cobrar) y una hoja
+  «Venta en curso»; en pantalla ancha, a la derecha. Cobrar abre una ventana con un pago en efectivo por el total (venta de dos toques), billetes
+  sugeridos y vuelto; «Agregar otro medio» reparte el cobro (mixto); tarjeta y transferencia piden referencia y el cheque, su banco. **El precio
+  nunca se manda:** la lógica pura (`edicion-de-venta.ts`, `edicion-de-cobro.ts`) solo estima el total con los mismos enteros que el servidor
+  para llenar el pago, y el servidor vuelve a calcular. **El servidor decide y el mostrador reacciona:** `descuento_sin_permiso` y
+  `autorizacion_requerida` en la caja directa abren la ventana de autorización (usuario y contraseña de quien autoriza, sin abrir su sesión; el
+  hash `accion|caja|referencia|centavos` es el del servidor, `hash-de-autorizacion.ts`) y repiten el mismo cobro; `motivo_de_control_obligatorio`
+  muestra el motivo de control. La clave de idempotencia se conserva mientras el contenido no cambie y se renueva si cambia
+  (`cobro-en-curso.ts`). **Comprobante** con leyenda fija, título de la forma y «No. …»; sin NIT, IVA ni saldos; Imprimir con el papel de la
+  forma y Compartir con la Web Share API (sin ella copia el texto); la ficha lo muestra como «Reimpresión» y, si la venta es de control, de
+  contado y vigente, ofrece **Anular** con resumen, motivo y autorización de otra persona (`delPasado` si la fecha es anterior a hoy). **Bloqueo**
+  por `mostrador.minutos_de_bloqueo` (ahora `publica: true`, único cambio de servidor) que tapa la venta sin perderla; volver pide la
+  contraseña y «Cambiar de usuario» pide usuario y contraseña, vacía el carrito y recarga el catálogo. Entra con un `ClienteHttp` aparte para que un 401 por
+  contraseña mala no cierre la sesión. Pruebas del cliente: 29 (carrito, cobro, comprobante y sus palabras prohibidas, reglas, hash). Pendiente de servidor
+  (no se hizo para no tocar el carril): ruta `GET /cuentas-por-cobrar/mostrador/:cajaId` del diseño §1360, para que quien solo vende no necesite
+  los permisos `.ver` de cajas, formas, productos y medios; PDF del comprobante en servidor (hoy se imprime del navegador y se comparte como texto);
+  búsqueda y alta de cliente en el mostrador (VCJ-8); existencias y bodega (VCJ-4i).
+  **Corrección del bloqueo (2026-11-30):** la marca pasa de `sessionStorage` a `localStorage` (la comparten las pestañas nuevas y sobrevive al cierre de la PWA) y una guardia global del enrutador (`desvioPorBloqueo`) manda al mostrador cualquier ruta mientras la sesión esté bloqueada. Sigue pendiente que el servidor marque la sesión como bloqueada.
+- **2026-11-30 — VCJ-4c, correcciones de la revisión.** (1) **Bloqueo del mostrador:** la marca de bloqueo se guarda en la pestaña
+  (`sessionStorage`, `estado-de-bloqueo.ts`) y se revisa al montar el mostrador; mientras dura, todo el documento menos la pantalla de bloqueo
+  queda `inert` (`aislar-pantalla.ts`, también las ventanas de cobro y autorización que van fuera de la página) y salir de la ruta se
+  cancela. Recargar, Atrás o volver a entrar ya no lo saltan. Lo ideal sigue pendiente: que el servidor marque la sesión como bloqueada.
+  (2) **Cambio de usuario:** al entrar de nuevo se vuelve a fijar la empresa en que se vendía (`cambio-de-usuario.ts`), así el mostrador no se
+  reinicia ni cambia de empresa; si quien entra no tiene acceso a ella se cierra su sesión y se avisa. `POST /autenticacion/iniciar-sesion`
+  cierra la sesión que traía la cookie (no se acumulan sesiones de 30 días). (3) **Comprobante:** `VentaDto.vendidaPorUsuario` (nombre de
+  usuario) en vez del uuid en «Atendió». (4) **Anulación del pasado:** el cliente manda `delPasado` solo si la venta es de la caja directa
+  (sin turno) de un día anterior (`anulacion-del-pasado.ts`), como decide el servidor. (5) **Servidor:** `AnularVenta` vuelve a comprobar toda
+  autoaprobación con la regla que corresponde a la venta real (permiso común o del pasado, otras personas activas con acceso a la caja):
+  un `delPasado` falso o inexacto de la solicitud ya no abre una autoaprobación que la venta no permitía.
+  **Pendiente que bloquea la publicación:** (6) la ruta `GET /cuentas-por-cobrar/mostrador/:cajaId` (`ventas.crear`, §15.5) no existe: el
+  mostrador sigue leyendo cajas, formas, productos, medios y turnos con sus permisos `.ver`, y un cajero con solo `ventas.crear` no puede
+  abrirlo. Es una ruta de servidor nueva (carril de ventas); hasta entonces el rol del cajero necesita esos `.ver`. Pendiente menor: que
+  `SolicitarAutorizacion` deduzca `delPasado` de la venta (hoy la solicitud no lleva `ventaId`, solo el hash).
+- **2026-11-30 — VCJ-1c (Ventas y cobros, cliente): Formas, Productos, Medios, Conceptos, Numeraciones y Controles.** Medios de pago y
+  conceptos de caja salen del generador (solo el lado del cliente, porque las tablas y el servidor ya existían) y se completaron a
+  mano: eliminar con confirmación, estado vacío con acción, y los cuatro medios de sistema se ven con sus interruptores bloqueados
+  (los dice el servidor con `claveDeSistema`). **Productos** (lista, formulario y ficha): el formulario cambia según el tipo
+  (artículo y platillo piden artículo de Inventarios; el platillo, además, la descarga; el combo, sus componentes con cantidad), la
+  lista tiene búsqueda por nombre, código y categoría, filtro por tipo y por activos, y los selectores van por nombre. **Formas
+  de venta**: ventana con título de lista cerrada, papel, prefijo al crear, cajas (con «se ofrece» y «primera») y usuarios con
+  casillas, y sus numeraciones a la vista con enlace. **Numeraciones de control**: lista y ventana, y por tarjeta «Reemplazar»,
+  «Empezar en…», inactivar o reactivar y eliminar, cada una con el resumen de lo que va a pasar; el próximo número solo se ve si
+  el servidor lo manda. **Controles de ventas y caja**: una pantalla con los ocho controles agrupados por lo que cuidan. Excel:
+  medios, conceptos y productos importan y exportan; formas y numeraciones solo exportan. **Pendientes:** las cajas se leen de
+  `GET /cuentas-por-cobrar/cajas` (VCJ-2): mientras no exista la pantalla lo explica y la forma se ofrece en todas; la tarjeta de la
+  numeración no sabe si ya se usó (el servidor responde `numeracion_en_uso` con su mensaje), conviene que el DTO traiga `enUso`;
+  la sección de numeraciones dentro del formulario de la forma queda como lista con enlace, no editable; `npm run revisar` falla
+  en dos archivos de prueba del servidor de VCJ-1 (`casos-uso-de-productos.prueba.ts` por tamaño y `repositorio-productos.prueba.ts`
+  por `tx` sin usar), no tocados aquí.
+- **2026-11-30 · VCJ-3b, correcciones de la revisión de seguridad.** La credencial de la segunda persona (`VerificarCredencial`)
+  ahora recibe quién pide y si el usuario trabaja en la empresa: quien no es de la empresa responde `credencial_incorrecta` y cuenta
+  como fallo (sin pistas de contraseñas de otras cuentas). Además del límite por caja y usuario (5 en 10 minutos) hay un límite
+  global por usuario y otro por solicitante (20 por hora cada uno). El intento se reserva antes de verificar (`LimiteDeIntentos.reservar`,
+  síncrono por dentro) y se devuelve al acertar, así una ráfaga no se salta el límite. El bloqueo de 30 días de VU-P8 cuenta también,
+  según la auditoría, inactivar al usuario, sacarlo de la empresa, quitarle el rol o el permiso y quitar el permiso a un rol (sin saber
+  a quién: bloquea, por seguridad), aunque ya no esté activo ni tenga el permiso, también en la caja directa. Sin migraciones.
+- **2026-11-30 — VCJ-5 (Ventas y cobros, servidor): movimientos de caja, arqueos, cierre y reabrir.** Movimientos
+  (`/api/cuentas-por-cobrar/movimientos`): ingreso, gasto, compra de inventario, retiro, depósito y traslado; una sola ruta que pide la
+  sesión y el módulo y el caso de uso exige el permiso de su tipo (`ingresar`, `gastar`, `comprar`, `retirar`, `depositar`,
+  `trasladar`). El retiro exige la autorización de otra persona desde el primer centavo y el gasto o la compra sobre
+  `movimientos.tope_de_gasto` (por omisión Q0), con la foto del comprobante; el hash de la autorización es
+  `sha256(accion|cajaId|turnoId|medioId|montoEnCentavos)`. Doble toque con `claveDeIdempotencia`. Depósitos y traslados salen de la
+  caja desde que se registran y quedan «en tránsito»: los confirma otra persona (`movimientos.confirmar`; en un negocio de una sola
+  persona, quien los registró), el traslado lo acepta quien indica su turno abierto en otra caja (nace un ingreso ligado con el concepto
+  de sistema «Efectivo en tránsito») y al rechazarlos el dinero vuelve como ingreso al turno abierto de la caja de origen. Anular
+  (`movimientos.anular`, con motivo y auditoría) solo vale para lo que no es de tránsito ni compra. Arqueos
+  (`/turnos/:id/arqueos`, `/arqueos`): conteo por denominación y cheques uno por uno; el servidor recalcula contado, esperado
+  (`esperadoDelTurno`, §5.2: pagos de venta efectivo y cheque aparte, ingresos, abonos, gastos, retiros, depósitos, traslados y
+  devoluciones) y diferencias; fuera de la tolerancia exige motivo. Con el arqueo ciego (`arqueo_ciego`) la API no devuelve esperado
+  ni diferencias a quien no tiene `arqueos.ver-esperado` (tampoco en el resumen del turno). Anular un arqueo exige la autorización de otra
+  persona (`anular_arqueo`, hash `sha256(anular_arqueo|cajaId|arqueoId)`). Cerrar (`/turnos/:id/cerrar`) toma el bloqueo para
+  actualizar el turno, exige el arqueo de cierre vigente y que lo esperado no haya cambiado desde el arqueo (si cambió,
+  `arqueo_desactualizado`), y deja la foto de los totales en `turnos.foto_de_cierre` y en la auditoría. Reabrir (`turnos.reabrir`, con
+  motivo) solo el último turno de la caja; anula su arqueo de cierre en la misma transacción. La compra de inventario desde la caja solo se
+  ofrece con `controla_existencias`, pero la orden `inventarios.registrar_compra_sin_factura` la atiende VCJ-3 (aún sin unir):
+  mientras, `ComprasDeInventarioPendiente` responde `compra_sin_factura_no_disponible` sin registrar nada. Sin migraciones ni eventos
+  (`turno_cerrado`, `movimiento_de_caja_registrado`… quedan para Contabilidad, VCJ-12). Pruebas: dominio, casos de uso, API (tres archivos)
+  y la consulta de partidas contra PostgreSQL.
+- **2026-11-30 — VCJ-5c (Ventas y cobros, cliente): pantalla Caja.** Ruta `/cuentas-por-cobrar/caja` (sección Operación, permiso
+  `turnos.ver`): elegir la caja (por nombre; sola si es una), ver el turno abierto con su fondo, el efectivo y los cheques esperados y lo
+  movido por origen (con arqueo ciego solo aparece el aviso, nada de totales), registrar ingreso, gasto, retiro, depósito y traslado
+  (cada botón con su permiso), hacer arqueos parciales, contar y cerrar (arqueo de cierre, confirmación con resumen y cierre; si el conteo ya
+  está hecho, solo «Cerrar el turno»), anular movimientos y arqueos con motivo, reabrir el último turno cerrado y aceptar o rechazar el
+  dinero en tránsito (el traslado pide el turno que lo recibe). El cliente no adivina cuándo hace falta una segunda persona: intenta, y si
+  el servidor responde `autorizacion_requerida` abre la ventana de usuario y contraseña de quien autoriza (sin abrir su sesión), calcula en el
+  navegador el sha-256 de la operación (`hash-de-operacion.ts`, probado con vectores fijos) y repite con la autorización; el doble toque
+  se evita con `claveDeIdempotencia`. Comprobante o boleta por foto o PDF (`POST /movimientos/comprobantes`). Sin migraciones. Falta:
+  la compra de inventario desde la caja (espera el selector de artículos y VCJ-3), abrir turnos (VCJ-2c) y los catálogos de medios y
+  conceptos de caja (VCJ-1: la pantalla ya pide `GET /medios-de-pago` y `/conceptos-de-caja`). Pruebas: 15 nuevas del cliente.
+- **2026-11-30 — VCJ-5c, correcciones de revisión.** El arqueo se abre aunque falle el catálogo de medios (sin «otros medios»); si los catálogos faltan, la pantalla explica que los movimientos aún no se pueden registrar en vez de dejar botones que fallan. Si fallan las cajas, la pantalla muestra el error (no «no tiene caja») y «Reintentar» vuelve a pedirlas. Rechazar un traslado sin `movimientos.confirmar` envía el turno propio del receptor, y los destinos se filtran a los turnos que responde la persona. **Pendiente (servidor/VCJ-1):** exponer `GET /medios-de-pago` y `GET /conceptos-de-caja` (con `.ver`), y un listado de traslados por recibir que incluya los de cajas que el receptor no ve (hoy `GET /movimientos?confirmacion=en_transito` no los devuelve).
+- 2026-11-30: **VCJ-2c** (cliente de Ventas y cobros): «Cajas» en administración y «Turnos de caja» en operación. Cajas: lista con
+  Excel (importar y exportar), formulario en página (nombre, localidad, bodega solo si Inventarios está activo y se ve), ficha con
+  los usuarios con acceso y la ventana «Accesos» (copia la de bodegas: elegir usuario, marcar cajas, resumen de cambios, aviso si
+  se asigna a sí mismo; la caja de venta directa no se lista porque la ven todos). La caja directa lleva su insignia y no ofrece
+  editar ni eliminar (lo que dice `clase`). Turnos: lista con «Abiertos» por omisión y filtro por caja, y la ventana «Abrir turno»:
+  caja (ya elegida si hay una sola; no se ofrecen las inactivas ni las que ya tienen turno), fondo con teclado decimal, revisión
+  del monto con el mensaje de cómo corregirlo y una frase de lo que va a pasar. Pruebas: 16 de lógica pura. **Pendiente:** abrir a
+  nombre de otra persona (necesita VCJ-3b para crear la aceptación; hoy responde quien abre), cerrar y arqueo (VCJ-5) y ficha del turno.
+- **2026-11-30 — CXC-1 (Ventas y cobros, servidor): documentos por cobrar y condiciones de crédito.** Sin migraciones (las tablas
+  son de VYC-E2). Orden `cuentas-por-cobrar.recibir_documento` (`RecibirDocumento`): idempotente por `documentoId`, cargo con
+  vencimiento = emisión + días de crédito del cliente **en la empresa** (o los meses por omisión; contado vence el mismo día) y
+  abono sin vencimiento, ligado a su factura (la del libro o el saldo inicial que cita); aviso, sin bloquear, si el cliente pasa su
+  límite; solo quetzales por ahora. **Cartera apagada (§24.8-A, VU-P5):** una factura nueva se rechaza (`cartera_apagada`: el
+  libro ya no la manda), pero la nota sobre una factura que ya estaba se acepta como excepción con la alerta «Hay saldo a
+  favor…». Condiciones de crédito por empresa (VU-P9): `GET`/`PUT /cuentas-por-cobrar/clientes/:clienteId/condiciones-de-credito`
+  con `condiciones-de-credito.editar` y auditoría `corregir` (antes y después). Documentos: lista y ficha con saldo calculado
+  (`documentos.ver`), `PUT …/documentos/:id/vencimiento` (auditoría `corregir`, aviso si ya está saldado) y
+  `PUT …/documentos/contrasena-del-cliente` (varias facturas del mismo cliente a la vez; corregir una existente se audita).
+  Avisos de Libro de ventas: `documento_por_anular` anula el cargo y lo audita (rechaza con cobros, notas aplicadas, castigos o
+  ajustes vigentes; un abono suelta sus aplicaciones) y `documento_por_eliminar` **siempre rechaza** un documento que ya está
+  aquí (`documento_en_cartera`): las tablas no admiten `delete` y la llave hacia el libro lo impediría, así que solo se anula.
+  **Pendientes:** las notas recibidas no se aplican solas a su factura (CXC-2); el saldo del aviso del límite es provisional
+  (cargos menos abonos y cobros aplicados, sin castigos ni ajustes) hasta los saldos derivados de CXC-2; `admite_documentos_nuevos`
+  sigue sin quien lo responda (VYC-F); falta la prueba de RLS entre dos empresas de una cuenta (S8) para los documentos y las condiciones.
+- **2026-11-30 — CXC-2 (Ventas y cobros, servidor): abonos, aplicaciones y saldos derivados.** Sin migraciones. Una nota de
+  crédito o de abono recibida se **aplica sola** a su factura (`AplicarAbonoRecibido`, dentro de `recibir_documento`) hasta lo que
+  falta cobrar; lo que sobra queda libre con un aviso, y la primera aplicación marca el cargo como procesado en Libro de ventas
+  (`marcar_procesado`). A mano: `POST /cuentas-por-cobrar/abonos/:id/aplicar` (todo o nada, bloqueando el abono y luego los cargos
+  por id; fecha no futura ni anterior a las emisiones) y `POST /cuentas-por-cobrar/aplicaciones-de-abonos/:id/quitar` (motivo,
+  auditoría `quitar`, la aplicación queda no vigente), ambos con `cobros.aplicar`. Lecturas con `documentos.ver`:
+  `GET …/documentos/:id/aplicaciones` y `GET …/clientes/:clienteId/saldos?corte=` (deuda, saldo a favor y neto con el detalle).
+  **Saldo derivado** en `saldos.sql.ts`: cargo = base − cobros − notas − retenciones − ajustes − castigos + recuperaciones; abono =
+  total − aplicado − devuelto; con corte cada movimiento cuenta desde su fecha y hasta el día en que se anuló o desactivó (los
+  documentos anulados o sustituidos, igual). La lista y la ficha de documentos y el aviso del límite usan ya esta misma fórmula.
+  **Pendientes:** las aplicaciones y las retenciones aplicadas no guardan la fecha de baja: con corte se toma el día de su
+  `actualizado_en` (si algún día se actualizan por otra razón, un corte pasado se desviaría; lo limpio sería una columna
+  `desactivada_en`, que pide una migración); las aplicaciones de abonos no distinguen automáticas de manuales, así que cualquiera
+  se puede quitar con motivo; el aviso «Hay saldo a favor…» de la cartera apagada se mantiene aunque ahora la nota se aplique
+  sola a su factura; falta la ruta de «cargos propuestos para aplicar» (el cliente usa `documentos?conSaldo=true&clase=cargo`);
+  la ruta de quitar es `/aplicaciones-de-abonos/:id/quitar` (no `/aplicaciones/:id/quitar`) para no chocar con las de cobros de CXC-3.
+- Cartera, corte por fecha de baja del cobro: el saldo a una fecha de corte da de baja la aplicación de un cobro por
+  `coalesce(fecha_de_rechazo, fecha_de_anulacion, día de actualizado_en)` y la retención aplicada por
+  `coalesce(fecha_de_anulacion, día de actualizado_en)` (en el rechazo la retención se queda, V-7), no por el día en que
+  se registró la acción; pruebas de corte en `saldos-al-corte.prueba.ts`.
+- **2026-11-30 — CXC-2, ronda 2 (Ventas y cobros, servidor).** Sin migraciones. `AplicarAbono` avisa con
+  `CargoYaAplicadoPorEsteAbono` (campo `aplicaciones.N.cargoId`) si el abono ya tiene una aplicación vigente al mismo
+  cargo, en vez de dejar que la base responda 23505; para quitar y reaplicar con el total, se quita la anterior. En
+  `saldos.sql.ts` la baja de una aplicación de cobro o retención usa `least(fecha del cobro, día de actualizado_en)`: una
+  aplicación quitada antes de que el cobro se anule o se rechace da de baja el día en que se quitó (ya no cuenta dos
+  veces al reaplicar). Pruebas en `aplicaciones.prueba.ts` y `saldos-al-corte-quitada.prueba.ts`.
+- **2026-11-30 — CXC-2, ronda 3 (Ventas y cobros, servidor).** Sin migraciones. `QuitarAplicacionDeAbono` rechaza con
+  `AplicacionAutomaticaNoSeQuita` la aplicación de una nota a la factura que corrige (`documentoAfectadoId` = cargo), como
+  `AplicacionNoSeQuita` de cuentas por pagar. `exigirCargoDisponible` rechaza con `ClasesDistintasSinCruce` aplicar un
+  abono fiscal a un cargo `venta_de_control` o al revés (solo un documento de cruce los une, §24.8-I).
+- **2026-11-30 — CXC-3 (Ventas y cobros, servidor).** Sin migraciones en `cuentas-por-cobrar`: usa las tablas de VYC-E2.
+  `POST /cuentas-por-cobrar/cobros` registra, todo o nada, un cobro con cuatro formas: `deposito` (ordena a Bancos la nota
+  de crédito «Cobros a clientes» con `bancos.registrar_nota_de_origen`; `cobro_a_cliente` se suma a
+  `ClaveDeConceptoDeSistema`), `nota_ligada` (nota de crédito ya marcada, por su monto completo y un solo cobro),
+  `solo_retenciones` (baja el saldo sin dinero) y `directo` (§24.8-E: medios por caja y Bancos, referencia, cheque con banco,
+  segunda persona sobre `cobros.tope_directo` —con 0, todos— consumiendo `autorizaciones_de_caja` con el hash de
+  `hashDelCobroDirecto`, auditoría `crear` y reporte «Cobrado sin caja ni banco»). Retenciones: las ya registradas en Libro
+  de ventas (por id) y las que se informan al cobrar (`retencionesNuevas`); cada una baja su cargo y queda descontada.
+  Anticipos (VU-P6 b, §24.10-F): sin cargos el cobro es anticipo y dice si es bien o servicio; servicio lleva fecha pactada;
+  recibo de anticipo por autorización, serie y número (único); `factura_obligatoria` rechaza el de un bien; aviso de dos ramas
+  y la de eventos solo con régimen general. Recibo de cobro `RC-000123` desde la numeración activa (`for share` y reelección,
+  §25.4) y `GET …/cobros/:id/recibo`. Evento `cuentas-por-cobrar.cobro_registrado`. `AccionAuditada` suma `crear`.
+  Pendiente: anular y rechazar cobros, diferencia menor, aplicar saldo a favor (CXC-4), partir el cobro entre
+  `cobro_a_cliente` y `cobro_a_cliente_de_activo`, marcar una nota de crédito en Bancos, emitir autorizaciones (VCJ-3b),
+  depositar «Valores por depositar» y el conteo mensual del efectivo, y la pantalla (CXC-3c).
+  Corrección de revisión: Ventas y cobros escucha `bancos.movimiento_por_cambiar` y rechaza (`movimiento_de_un_cobro`)
+  corregir, eliminar, reclasificar, desmarcar y anular la nota de un cobro vigente o rechazado (con solo cobros anulados,
+  únicamente eliminar); al existir «anular cobros» (CXC-4) la anulación desde Bancos pedirá anular el cobro. Nuevo
+  `GET /cuentas-por-cobrar/reportes/anticipos-de-servicio-vencidos` (permiso `reportes-de-cartera.ver`, §24.10-F3):
+  anticipos de servicio vigentes con fecha pactada pasada y saldo a favor.
+- **2026-11-30** (CXC-3c, frontend de Ventas y cobros): pantallas «Cobrar» (`/cuentas-por-cobrar/cobros/nuevo`),
+  «Cobros» (lista con filtros, ficha) y recibo de cobro imprimible (original para el cliente y copia para la empresa;
+  retenciones en línea aparte, «Ampara el pago de…» y la leyenda del servidor). «Cobrar» ofrece depósito (solo con
+  Bancos activo), cobro directo (solo con `cobros.directo`) y solo retenciones; reparte desde la factura más vieja,
+  informa retenciones, pide la naturaleza del anticipo cuando el dinero no cubre facturas y confirma con un resumen.
+  Quedan para el servidor: ligar una nota ya marcada en Bancos (falta la lista de notas por ligar), anular un cobro
+  (falta la ruta) y un catálogo de lo que admite cada empresa para el cobro directo.
+  - Pendiente (hallazgo de revisión): el «Cobro directo» no se ofrece en «Cobrar» porque el servidor aún no emite la autorización de una segunda persona (`autorizaciones_de_caja`, VCJ-3b) y `tope_directo` vale 0 por omisión (todo directo se rechazaría). Al existir la emisión, el entorno manda `hayAutorizacionDeCaja` y la pantalla suma su paso y el `autorizacionId`.
+- **2026-11-30 — CXC-1c (Ventas y cobros, cliente): Por cobrar, estado de cuenta y sección del cliente.** Pantallas sobre lo que
+  CXC-1 ya expone, sin tocar el servidor. «Por cobrar» (`/cuentas-por-cobrar/documentos`): tarjetas de documentos con filtros
+  (cargos o notas a favor, estado, solo con saldo —por omisión—, solo vencidos, sin contraseña), paginación y **contraseña del
+  cliente en lote** (casillas solo en cargos vigentes y de un mismo cliente, barra fija, ventana con resumen de lo que va a pasar
+  y aviso si reemplaza una anterior). Ficha del documento con datos, montos, contraseña y «Cambiar vencimiento» (muestra los
+  avisos del servidor). **Estado de cuenta** del cliente (`/cuentas-por-cobrar/clientes/:clienteId/estado-de-cuenta`): sus
+  documentos y tres totales (por cobrar, vencido, notas a favor sin aplicar) que suman lo que el servidor ya calculó; solo se
+  muestran con los filtros habituales y si caben todos los documentos (hasta 200), para no dar una suma parcial. Sección «Crédito
+  y cobro» en la ficha y el formulario de Clientes: días y límite de crédito con «Cambiar condiciones» (se guardan aparte, con su
+  propio botón, porque son de la empresa activa) y enlace al estado de cuenta. **Pendientes:** un resumen por cliente (saldo,
+  vencido, a favor, próximo vencimiento) y un selector de cliente para filtrar «Por cobrar» necesitan un endpoint de CXC (hoy
+  la lista de Clientes no trae el id del cliente); el servidor no escucha `terceros.cliente_guardado`, así que las condiciones
+  no viajan en `secciones` del formulario; los documentos no traen qué acciones permite el servidor (el cliente muestra
+  «Cambiar vencimiento» a cargos vigentes y el servidor rechaza el resto); movimientos con saldo corrido, cobros y recibos
+  llegan con CXC-2/CXC-3.

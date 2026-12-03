@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import type { LineaDeCobro, ReciboDeCobro } from '../../servicios/tipos-de-cobros';
+import { formaDeRecibirElDinero, textoDeLoQueAmpara, textoDelAnticipo, totalesDelRecibo } from './recibo-de-cobro';
+
+const linea = (monto: string, cambios: Partial<LineaDeCobro> = {}): LineaDeCobro => ({
+  id: monto,
+  cargoId: 'c',
+  documento: 'A-123',
+  tipo: 'FACT',
+  autorizacionFel: null,
+  monto,
+  vigente: true,
+  ...cambios,
+});
+
+describe('recibo de cobro', () => {
+  it('dice qué factura ampara, con la autorización si la tiene', () => {
+    expect(textoDeLoQueAmpara(linea('1'))).toBe('Factura A-123');
+    expect(textoDeLoQueAmpara(linea('1', { autorizacionFel: 'ABC-1' }))).toBe('Factura A-123 · autorización ABC-1');
+    expect(textoDeLoQueAmpara(linea('1', { tipo: 'XYZ' }))).toBe('XYZ A-123');
+  });
+
+  it('suma el dinero y las retenciones por separado y luego lo que cubre', () => {
+    const totales = totalesDelRecibo({
+      aplicaciones: [linea('100.50'), linea('50')],
+      retenciones: [{ ...linea('15.25'), retencionRecibidaId: 'r' }],
+    });
+    expect(totales).toEqual({ dinero: '150.50', retenido: '15.25', cubierto: '165.75', conRetenciones: true });
+  });
+
+  it('sin retenciones lo dice para no imprimir la línea', () => {
+    expect(totalesDelRecibo({ aplicaciones: [linea('10')], retenciones: [] }).conRetenciones).toBe(false);
+  });
+
+  it('describe cómo se recibió el dinero con referencia y banco', () => {
+    const recibo = {
+      forma: 'deposito',
+      medio: 'cheque',
+      referencia: '4521',
+      bancoDelCheque: 'Banrural',
+    } as ReciboDeCobro;
+    expect(formaDeRecibirElDinero(recibo)).toBe('Depósito en el banco · Cheque 4521 (Banrural)');
+    expect(formaDeRecibirElDinero({ forma: 'solo_retenciones', medio: null } as ReciboDeCobro)).toBe(
+      'Solo retenciones',
+    );
+  });
+
+  it('el anticipo menciona el contrato y el recibo de anticipo', () => {
+    const lineas = textoDelAnticipo({
+      naturaleza: 'servicio',
+      referenciaDeContrato: 'C-9',
+      fechaPactadaDePrestacion: '2027-01-01',
+      autorizacionFel: 'AUT',
+      serie: 'S',
+      numero: '4',
+    });
+    expect(lineas).toEqual([
+      'Anticipo por un servicio.',
+      'Contrato: C-9.',
+      'Recibo de anticipo S-4, autorización AUT.',
+    ]);
+  });
+});

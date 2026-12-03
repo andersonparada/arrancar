@@ -8,6 +8,7 @@ import {
 import { EnlaceDeLaBandeja } from '../aplicacion/casos-uso/bandeja/enlace-de-la-bandeja.js';
 import { AnularDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/anular-documento-de-venta.js';
 import { ObtenerDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/consultar-documentos-de-venta.js';
+import { ReflejarAnulacionDeLaSat } from '../aplicacion/casos-uso/documentos/reflejar-anulacion-de-la-sat.js';
 import { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
 import { MarcarDocumentoDeVentaProcesado } from '../aplicacion/casos-uso/documentos/marcar-documento-de-venta-procesado.js';
 import { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/registrar-documento-de-venta.js';
@@ -33,6 +34,7 @@ import { RetencionesDeLasBajas } from '../aplicacion/casos-uso/retenciones/reten
 import { DatosFiscalesDeClienteEnMemoria } from './dobles-de-datos-fiscales-de-cliente.js';
 import { RepositorioDeDteEmitidosEnMemoria } from './dobles-de-la-bandeja.soporte.js';
 import { RepositorioDeDocumentosDeVentaEnMemoria } from './dobles-de-documentos-de-venta.soporte.js';
+import { BancosEnMemoria, RepositorioDeLiquidacionesEnMemoria } from './dobles-de-liquidaciones.soporte.js';
 import {
   ConfiguracionDeRetencionesEnMemoria,
   ConsultasDeRetencionesEnMemoria,
@@ -79,6 +81,9 @@ export function armarEscenarioDeVentas() {
     empresa: new DatosDeLaEmpresaEnMemoria(),
     destinos: new DestinosEnMemoria(),
     bandeja: new EnlaceDeLaBandeja(filasDeLaBandeja),
+    filasDeLaBandeja,
+    liquidaciones: new RepositorioDeLiquidacionesEnMemoria(),
+    bancos: new BancosEnMemoria(),
     calendario: new FuenteDeLunesAViernes(),
     retencionesAlRegistrar: new RetencionesAlRegistrar({
       datosFiscales,
@@ -109,7 +114,6 @@ export function armarEscenarioDeVentas() {
   const informar = new RegistrarRetencionInformada(deRetenciones);
   return {
     operador,
-    filasDeLaBandeja,
     ...deRetenciones,
     informar,
     informarPorOrden: new RegistrarRetencionRecibidaPorOrden(informar),
@@ -124,6 +128,7 @@ export function armarEscenarioDeVentas() {
     retencionesDelCliente: new RetencionesDelCliente(deRetenciones),
     registrar: new RegistrarDocumentoDeVenta(dependencias),
     anular: new AnularDocumentoDeVenta(dependencias),
+    reflejarAnulacion: new ReflejarAnulacionDeLaSat(dependencias),
     eliminar: new EliminarDocumentoDeVenta(dependencias),
     obtener: new ObtenerDocumentoDeVenta(dependencias),
     marcarProcesado: new MarcarDocumentoDeVentaProcesado(dependencias),

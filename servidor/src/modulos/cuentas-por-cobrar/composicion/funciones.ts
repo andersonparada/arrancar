@@ -1,0 +1,86 @@
+import type { FastifyPluginAsync } from 'fastify';
+import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import '../../core/contratos/cuentas-por-cobrar.contratos.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import { CambiarFunciones } from '../aplicacion/casos-uso/funciones/cambiar-funciones.js';
+import { ObtenerFunciones } from '../aplicacion/casos-uso/funciones/obtener-funciones.js';
+import { RevisorAlApagar } from '../aplicacion/funciones/revisor-al-apagar.js';
+import { LimiteDeFallosPorUsuario } from '../aplicacion/funciones/limite-de-fallos-por-usuario.js';
+import { PreparadorDeAutorizacion } from '../aplicacion/funciones/preparador-de-autorizacion.js';
+import { SegundaPersona } from '../aplicacion/funciones/segunda-persona.js';
+import { GuardiaDeFunciones } from '../aplicacion/guardia-de-funciones.js';
+import { ResponderAdmiteDocumentosNuevos } from '../aplicacion/manejadores/responder-admite-documentos-nuevos.js';
+import { valoresDeSesionDe } from '../dominio/funciones-de-empresa.js';
+import { FuncionesControlador } from '../http/funciones.controlador.js';
+import { rutasDeFunciones } from '../http/funciones.rutas.js';
+import { PersonasDeLaEmpresaEnIdentidad } from '../infraestructura/personas-de-la-empresa-en-identidad.js';
+import { AutorizacionesDeFuncionesDrizzle } from '../infraestructura/persistencia/autorizaciones-de-funciones.drizzle.js';
+import { CandadoDeFuncionesDrizzle } from '../infraestructura/persistencia/candado-de-funciones.drizzle.js';
+import { NovedadesDeAccesoDrizzle } from '../infraestructura/persistencia/novedades-de-acceso.drizzle.js';
+import { PerdidasDeAccesoDrizzle } from '../infraestructura/persistencia/perdidas-de-acceso.drizzle.js';
+import { ConsultasParaApagarDrizzle } from '../infraestructura/persistencia/consultas-para-apagar.drizzle.js';
+import { FuncionesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-la-empresa.drizzle.js';
+import { InventariosPeriodicosDrizzle } from '../infraestructura/persistencia/inventarios-periodicos.drizzle.js';
+
+const PERMISO_PARA_CONFIGURAR = 'cuentas-por-cobrar.funciones.configurar';
+
+/** Un solo contador de fallos para todo el proceso: es lo que frena a varios atacantes sobre el mismo usuario. */
+const limiteDeFallos = new LimiteDeFallosPorUsuario();
+
+/** El guardia que todo caso de uso de Ventas y cobros recibe: comprueba su función antes de hacer nada. */
+export function guardiaDeFunciones(): GuardiaDeFunciones {
+  return new GuardiaDeFunciones({
+    unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+    funciones: new FuncionesDeLaEmpresaDrizzle(),
+    candado: new CandadoDeFuncionesDrizzle(),
+  });
+}
+
+function casoDeUsoParaCambiar(guardia: GuardiaDeFunciones): CambiarFunciones {
+  const { auditoria, reloj } = dependenciasCompartidas();
+  return new CambiarFunciones({
+    guardia,
+    funciones: new FuncionesDeLaEmpresaDrizzle(),
+    candado: new CandadoDeFuncionesDrizzle(),
+    revisor: new RevisorAlApagar(new ConsultasParaApagarDrizzle()),
+    autorizacion: new PreparadorDeAutorizacion({
+      guardia,
+      segundaPersona: new SegundaPersona(new PersonasDeLaEmpresaEnIdentidad(), PERMISO_PARA_CONFIGURAR),
+      perdidas: new PerdidasDeAccesoDrizzle(),
+      novedades: new NovedadesDeAccesoDrizzle(),
+      permiso: PERMISO_PARA_CONFIGURAR,
+      limite: limiteDeFallos,
+      auditoria,
+    }),
+    autorizaciones: new AutorizacionesDeFuncionesDrizzle(),
+    inventarios: new InventariosPeriodicosDrizzle(),
+    auditoria,
+    reloj,
+  });
+}
+
+/** Raíz de composición de las funciones de la empresa: sus rutas y la respuesta a `admite_documentos_nuevos`. */
+export function rutasDeFuncionesComponidas(): FastifyPluginAsync {
+  const guardia = guardiaDeFunciones();
+  const funciones = new FuncionesDeLaEmpresaDrizzle();
+  const responder = new ResponderAdmiteDocumentosNuevos({ guardia, funciones });
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.admite_documentos_nuevos', (_datos, operador) =>
+    responder.ejecutar(operador, {}),
+  );
+  return rutasDeFunciones(
+    new FuncionesControlador({
+      obtener: new ObtenerFunciones({ guardia, funciones }),
+      cambiar: casoDeUsoParaCambiar(guardia),
+    }),
+  );
+}
+
+/**
+ * Lo que la sesión sabe de las funciones, para que el cliente oculte el menú. Corre dentro de una unidad de trabajo
+ * con la empresa activa (`DefinicionModulo.valoresDeSesion`); sin fila no dice nada y el cliente asume «apagado».
+ */
+export async function valoresDeSesionDeFunciones(_contexto: ContextoEmpresa): Promise<Record<string, unknown>> {
+  const funciones = await new FuncionesDeLaEmpresaDrizzle().leer();
+  return funciones ? valoresDeSesionDe(funciones) : {};
+}

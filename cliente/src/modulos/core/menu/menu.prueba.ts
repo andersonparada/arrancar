@@ -81,6 +81,32 @@ describe('menú por módulo', () => {
     expect(titulos(sinLibro)).not.toContain('Por recibir');
   });
 
+  it('oculta la entrada de una función apagada y la muestra si está encendida', () => {
+    const conFuncion: DefinicionModuloCliente[] = [
+      {
+        clave: 'ventas',
+        rutas: [],
+        menu: [
+          {
+            clave: 'ventas',
+            titulo: 'Ventas',
+            icono,
+            entradas: [
+              { titulo: 'Turnos', ruta: '/turnos', icono, seccion: 'operacion', requiereFuncion: 'ventas.caja' },
+              { titulo: 'Ventas', ruta: '/ventas', icono, seccion: 'operacion' },
+            ],
+          },
+        ],
+      },
+    ];
+    const titulos = (filtro: FiltroMenu) =>
+      construirMenu(conFuncion, filtro).flatMap((g) => g.secciones.flatMap((s) => s.entradas.map((e) => e.titulo)));
+
+    expect(titulos({ ...propietario, funcionEncendida: () => true })).toEqual(['Turnos', 'Ventas']);
+    expect(titulos({ ...propietario, funcionEncendida: () => false })).toEqual(['Ventas']);
+    expect(titulos(propietario)).toEqual(['Ventas']);
+  });
+
   it('no muestra módulos inactivos ni grupos vacíos', () => {
     const sinClientes = { ...propietario, moduloActivo: (clave: string) => clave !== 'terceros' };
 

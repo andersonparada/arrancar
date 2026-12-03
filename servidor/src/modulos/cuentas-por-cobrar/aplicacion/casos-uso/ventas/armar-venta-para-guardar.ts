@@ -1,0 +1,107 @@
+import { randomUUID } from 'node:crypto';
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { LineaCalculada } from '../../../dominio/calculo-de-lineas.js';
+import type { NumeroAsignado } from '../../../../core/compartido/aplicacion/correlativos.js';
+import { numeroImpreso } from '../../../dominio/numero-impreso.js';
+import type { LineaParaGuardar, VentaParaGuardar } from '../../puertos/puertos-de-ventas.js';
+import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
+
+/** Todo lo que hace falta para armar la venta que se guarda. */
+export interface DatosParaArmar {
+  entrada: EntradaDeVenta;
+  preparada: VentaPreparada;
+  numeracion: { id: string; prefijo: string; asignado: NumeroAsignado };
+  hashDelContenido: string;
+  vendidaEn: Date;
+}
+
+/** Quién dio el descuento de una línea: el autorizado si pasa del tope sin permiso; si no, quien vende. */
+function descuentoDadoPor(linea: LineaCalculada, { entrada, preparada }: DatosParaArmar): string | null {
+  if (linea.descuento === '0.00') return null;
+  const autorizado = preparada.descuentoAutorizado;
+  return linea.descuentoSobreElTope && autorizado ? autorizado.usuarioId : entrada.operador.usuarioId;
+}
+
+function lineasParaGuardar(datos: DatosParaArmar): LineaParaGuardar[] {
+  const ids = new Map(datos.preparada.calculo.lineas.map((linea) => [linea.orden, randomUUID()]));
+  return datos.preparada.calculo.lineas.map((linea) => ({
+    ...linea,
+    id: ids.get(linea.orden)!,
+    lineaDeComboId: linea.ordenDelCombo === null ? null : ids.get(linea.ordenDelCombo)!,
+    descuentoDadoPor: descuentoDadoPor(linea, datos),
+  }));
+}
+
+/** Lo que la venta recuerda de la forma y de la empresa al venderse; la venta nunca relee la forma (§3.6). */
+function fotoFiscal({ forma, inscrita, retrofecha, fiscal }: VentaPreparada): Record<string, unknown> {
+  return {
+    forma: {
+      id: forma.id.valor,
+      nombre: forma.nombre,
+      clase: 'control',
+      tituloDelComprobante: forma.tituloDelComprobante,
+      plantilla: forma.plantilla,
+    },
+    empresa: { nit: fiscal.nit, nombre: fiscal.nombre },
+    inscrita,
+    retrofechada: retrofecha !== null,
+  };
+}
+
+/** Las cifras de la venta, ya redondeadas a centavos. */
+function importes({ calculo }: VentaPreparada) {
+  return {
+    subtotal: deCentavos(calculo.subtotalEnCentavos),
+    descuento: deCentavos(calculo.descuentoEnCentavos),
+    total: deCentavos(calculo.totalEnCentavos),
+  };
+}
+
+/** El número que la venta recibió de su numeración, y cómo se imprime. */
+function numeroDeLaVenta({ numeracion }: DatosParaArmar) {
+  const { numero, anio } = numeracion.asignado;
+  return {
+    numeracionId: numeracion.id,
+    numero,
+    anioDeNumero: anio,
+    numeroImpreso: numeroImpreso(numeracion.prefijo, { numero, anio }),
+  };
+}
+
+/** Quién, dónde y cuándo: la caja, el turno, la forma, el cliente y las fechas. */
+function contextoDeLaVenta({ entrada, preparada, vendidaEn }: DatosParaArmar) {
+  const { caja, cliente } = preparada;
+  return {
+    empresaId: entrada.operador.empresaId,
+    cajaId: caja.id.valor,
+    turnoId: preparada.turnoId,
+    claseDeCaja: caja.esDirecta ? ('directa' as const) : ('con_turno' as const),
+    formaId: preparada.forma.id.valor,
+    clienteId: cliente.id,
+    nombreDelCliente: cliente.nombre,
+    vendidaEn,
+    fecha: preparada.fecha.fecha,
+    vendidaPor: entrada.operador.usuarioId,
+  };
+}
+
+/** Une lo preparado con el número y la hora para dar la venta lista para guardarse. */
+export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
+  const { entrada, preparada, hashDelContenido } = datos;
+  return {
+    id: randomUUID(),
+    claveDeIdempotencia: entrada.solicitud.claveDeIdempotencia,
+    hashDelContenido,
+    ...contextoDeLaVenta(datos),
+    ...numeroDeLaVenta(datos),
+    ...importes(preparada),
+    inscritaAlVender: preparada.inscrita,
+    regimenIva: preparada.fiscal.regimenIva,
+    regimenIsr: preparada.fiscal.regimenIsr,
+    motivoDeControl: preparada.motivo.motivo,
+    motivoDeControlTexto: preparada.motivo.texto,
+    fotoFiscal: fotoFiscal(preparada),
+    lineas: lineasParaGuardar(datos),
+    pagos: preparada.pagos.map((pago) => ({ ...pago, id: randomUUID() })),
+  };
+}

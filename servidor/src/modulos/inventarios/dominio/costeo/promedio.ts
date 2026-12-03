@@ -1,4 +1,5 @@
 import { absorberConFactor } from './absorcion.js';
+import { CostosDeSalidas } from './costos-de-salidas.js';
 import { ExistenciaNegativa } from './errores.js';
 import { costoUnitarioDe, proporcion, valorDe } from './escalas.js';
 import { SeguimientoDeFactores, multiplicarFactores } from './factores.js';
@@ -28,7 +29,11 @@ class CalculadorDePromedio {
   private valor: bigint;
   private readonly factores: SeguimientoDeFactores;
 
-  constructor(inicial: EstadoDePromedio, objetivos: ReadonlySet<string>) {
+  constructor(
+    inicial: EstadoDePromedio,
+    objetivos: ReadonlySet<string>,
+    private readonly costos: CostosDeSalidas,
+  ) {
     this.cantidad = inicial.cantidad;
     this.valor = inicial.valor;
     this.factores = new SeguimientoDeFactores(objetivos, inicial.factores);
@@ -40,6 +45,7 @@ class CalculadorDePromedio {
 
   aplicar(m: MovimientoDeCosto): ResultadoDeMovimiento {
     const paso = this.mover(m);
+    this.costos.anotar(m, paso.costo);
     return {
       id: m.id,
       costo: paso.costo,
@@ -58,10 +64,11 @@ class CalculadorDePromedio {
   }
 
   private entrar(m: MovimientoDeCosto): Paso {
+    const valor = this.costos.valorDe(m);
     this.cantidad += m.cantidad;
-    this.valor += m.valor;
+    this.valor += valor;
     this.factores.alEntrar(m.id);
-    return { costo: m.valor, aResultados: 0n };
+    return { costo: valor, aResultados: 0n };
   }
 
   private ajustarValor(m: MovimientoDeCosto): Paso {
@@ -116,6 +123,13 @@ function objetivosDeReparto(movimientos: readonly MovimientoDeCosto[]): Set<stri
   return ids;
 }
 
+export interface OpcionesDelPromedio {
+  /** Las entradas anteriores al punto de partida cuyo factor se lleva y se devuelve en `estado.factores`. */
+  entradasSeguidas?: readonly string[];
+  /** Lo que costaron las salidas de los tramos anteriores (para el valor de las devoluciones de venta). */
+  costos?: CostosDeSalidas;
+}
+
 /**
  * Recorre en el orden del kardex los movimientos que siguen a `inicial` (el saldo del movimiento vigente
  * anterior, o cero) con promedio ponderado móvil. Lanza `ExistenciaNegativa` si en algún punto no alcanza.
@@ -126,11 +140,11 @@ function objetivosDeReparto(movimientos: readonly MovimientoDeCosto[]): Set<stri
 export function recalcularPromedio(
   movimientos: readonly MovimientoDeCosto[],
   inicial: EstadoDePromedio = { cantidad: 0n, valor: 0n },
-  entradasSeguidas: readonly string[] = [],
+  opciones: OpcionesDelPromedio = {},
 ): Recorrido<EstadoDePromedio> {
   const objetivos = objetivosDeReparto(movimientos);
-  for (const id of entradasSeguidas) objetivos.add(id);
-  const calculador = new CalculadorDePromedio(inicial, objetivos);
+  for (const id of opciones.entradasSeguidas ?? []) objetivos.add(id);
+  const calculador = new CalculadorDePromedio(inicial, objetivos, opciones.costos ?? new CostosDeSalidas());
   const resultados = ordenarKardex(movimientos).map((m) => calculador.aplicar(m));
   return { resultados, estado: calculador.estado() };
 }

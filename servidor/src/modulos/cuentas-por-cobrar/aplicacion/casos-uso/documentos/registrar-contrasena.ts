@@ -1,0 +1,61 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { validarContrasena, type ContrasenaDelCliente } from '../../../dominio/contrasena-del-cliente.js';
+import { etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
+import { ContrasenaDeVariosClientes } from '../../../dominio/errores.js';
+import { datosDeDocumentoDto, type DocumentoPorCobrarDto } from '../../dto/documento-por-cobrar.dto.js';
+import { dtoDelDocumento, exigirCargoVigente, type DependenciasDeEdicion } from './dependencias-de-documentos.js';
+
+interface Dependencias extends DependenciasDeEdicion {
+  auditoria: Auditoria;
+}
+
+/**
+ * Anota la contraseña que entregó el cliente (número, fecha y fecha probable de pago) en una o varias facturas a la vez
+ * (VC-P16: basta con anotarla, no es un documento aparte). Todas deben ser cargos vigentes del mismo cliente. Si alguna
+ * ya tenía contraseña, la corrige y lo audita (`corregir`, con cómo estaba).
+ */
+export class RegistrarContrasenaDelCliente {
+  constructor(private readonly dependencias: Dependencias) {}
+
+  /**
+   * @throws RecursoNoEncontrado si algún documento no existe.
+   * @throws DocumentoNoEditable si alguno es un abono o no está vigente.
+   * @throws ContrasenaDeVariosClientes si los documentos son de clientes distintos.
+   * @throws ContrasenaInvalida si el número o las fechas no valen.
+   */
+  ejecutar(
+    operador: Operador,
+    pedido: { documentoIds: readonly string[]; contrasena: ContrasenaDelCliente },
+  ): Promise<DocumentoPorCobrarDto[]> {
+    const { unidadDeTrabajo, documentos } = this.dependencias;
+    const ids = [...new Set(pedido.documentoIds)];
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const guardados = await this.cargar(ids);
+      const contrasena = validarContrasena(pedido.contrasena, guardados);
+      await this.auditarLasCorregidas(guardados);
+      await documentos.guardarContrasena(ids, contrasena);
+      return Promise.all(ids.map((id) => dtoDelDocumento(this.dependencias, operador, id)));
+    });
+  }
+
+  private async cargar(ids: readonly string[]): Promise<DocumentoPorCobrar[]> {
+    const guardados = await this.dependencias.documentos.buscarVarios(ids);
+    if (guardados.length !== ids.length) throw new RecursoNoEncontrado('El documento');
+    guardados.forEach((documento) => exigirCargoVigente(documento, etiquetaDe(documento)));
+    if (new Set(guardados.map(({ clienteId }) => clienteId)).size > 1) throw new ContrasenaDeVariosClientes();
+    return guardados;
+  }
+
+  private async auditarLasCorregidas(guardados: readonly DocumentoPorCobrar[]): Promise<void> {
+    for (const documento of guardados.filter(({ contrasenaDelCliente }) => contrasenaDelCliente !== null)) {
+      await this.dependencias.auditoria.registrar({
+        recurso: 'cuentas-por-cobrar.documentos',
+        registroId: documento.id,
+        accion: 'corregir',
+        anterior: datosDeDocumentoDto(documento),
+      });
+    }
+  }
+}

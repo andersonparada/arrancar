@@ -45,6 +45,12 @@ export const esquemaSugerenciaUsuario = z.object(nombresYApellidos);
 
 export const esquemaCambioContrasena = z.object({ contrasena, contrasenaActual: z.string().max(200).optional() });
 
+/** Quien cambia la suya siempre escribe la actual. */
+export const esquemaCambioDeMiContrasena = z.object({
+  contrasena,
+  contrasenaActual: z.string().min(1, 'Escriba su contraseña actual.').max(200),
+});
+
 export const esquemaParamsUsuario = z.object({ usuarioId: z.uuid() });
 
 export type NuevoUsuarioSolicitado = z.infer<typeof esquemaNuevoUsuario>;
@@ -52,4 +58,5 @@ export type CambioUsuario = z.infer<typeof esquemaCambioUsuario>;
 export type AsignacionesSolicitadas = z.infer<typeof esquemaAsignaciones>;
 export type SugerenciaUsuario = z.infer<typeof esquemaSugerenciaUsuario>;
 export type CambioContrasena = z.infer<typeof esquemaCambioContrasena>;
+export type CambioDeMiContrasena = z.infer<typeof esquemaCambioDeMiContrasena>;
 export type ParamsUsuario = z.infer<typeof esquemaParamsUsuario>;

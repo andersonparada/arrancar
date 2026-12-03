@@ -1,5 +1,6 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CausaDeAnulacion, DatosDeAnulacion, FichaDeDocumento } from '../../servicios/documentos.api';
+import type { DestinoDelDinero } from '../../servicios/liquidaciones.tipos';
 import { CAUSAS_DE_ANULACION } from '../../textos-de-documentos';
 import { tituloDeDocumento } from './tipos-de-documento';
 
@@ -14,6 +15,8 @@ export interface EdicionDeAnulacion {
   causa: CausaDeAnulacion | '';
   motivo: string;
   fecha: string;
+  /** Solo si el documento se cobró de contado, y entonces es obligatorio; vacío es «todavía no escogió». */
+  destinoDelDinero: DestinoDelDinero | '';
   desde: string;
   hasta: string;
 }
@@ -23,6 +26,7 @@ export const edicionDeAnulacionVacia = (): EdicionDeAnulacion => ({
   causa: '',
   motivo: '',
   fecha: '',
+  destinoDelDinero: '',
   desde: '',
   hasta: '',
 });
@@ -54,22 +58,30 @@ export function opcionesDeCausa(): { valor: CausaDeAnulacion | ''; texto: string
   return [{ valor: '', texto: 'Escoja la causa' }, ...causas];
 }
 
-/** Errores por campo antes de molestar al servidor; vacío si todo está bien. */
-export function erroresDeAnulacion(edicion: EdicionDeAnulacion): Record<string, string> {
-  const { causa, motivo } = edicion;
-  const errores: Record<string, string> = {};
-  if (!causa) errores.causa = 'Escoja por qué se anula el registro.';
+function errorDelMotivo(motivo: string): string | null {
   const largo = motivo.trim().length;
-  if (largo === 0) errores.motivo = 'Cuente brevemente qué pasó; así queda claro para quien revise el libro.';
-  else if (largo > MAXIMO_DEL_MOTIVO) errores.motivo = `Acórtelo a ${MAXIMO_DEL_MOTIVO} caracteres o menos.`;
-  const errorFecha = pideFechaDeLaSat(causa) ? errorDeFecha(edicion) : null;
+  if (largo === 0) return 'Cuente brevemente qué pasó; así queda claro para quien revise el libro.';
+  return largo > MAXIMO_DEL_MOTIVO ? `Acórtelo a ${MAXIMO_DEL_MOTIVO} caracteres o menos.` : null;
+}
+
+/** Errores por campo antes de molestar al servidor; vacío si todo está bien. `conDinero`: se cobró de contado y hay que escoger el destino. */
+export function erroresDeAnulacion(edicion: EdicionDeAnulacion, conDinero = false): Record<string, string> {
+  const errores: Record<string, string> = {};
+  if (!edicion.causa) errores.causa = 'Escoja por qué se anula el registro.';
+  const errorMotivo = errorDelMotivo(edicion.motivo);
+  if (errorMotivo) errores.motivo = errorMotivo;
+  const errorFecha = pideFechaDeLaSat(edicion.causa) ? errorDeFecha(edicion) : null;
   if (errorFecha) errores.fechaDeAnulacion = errorFecha;
+  if (conDinero && !edicion.destinoDelDinero) {
+    errores.destinoDelDinero = 'Escoja si devuelve lo cobrado o lo deja a favor del cliente.';
+  }
   return errores;
 }
 
 /** El cuerpo de la solicitud; solo se llama con la edición ya validada. */
-export function datosDeAnulacion({ causa, motivo, fecha }: EdicionDeAnulacion): DatosDeAnulacion {
-  const datos = { causa: causa as CausaDeAnulacion, motivo: motivo.trim() };
+export function datosDeAnulacion({ causa, motivo, fecha, destinoDelDinero }: EdicionDeAnulacion): DatosDeAnulacion {
+  const base = { causa: causa as CausaDeAnulacion, motivo: motivo.trim() };
+  const datos = destinoDelDinero ? { ...base, liquidacion: { destinoDelDinero } } : base;
   return pideFechaDeLaSat(causa) ? { ...datos, fechaDeAnulacion: fecha } : datos;
 }
 

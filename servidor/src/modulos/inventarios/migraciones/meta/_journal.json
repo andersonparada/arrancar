@@ -162,6 +162,13 @@
       "when": 1796012687433,
       "tag": "0022_vcj0b_consumo_interno",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796269923922,
+      "tag": "0023_vcj3_origen_de_ventas",
+      "breakpoints": true
     }
   ]
 }

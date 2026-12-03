@@ -1,0 +1,103 @@
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { DetalleDeRegistro } from '@/modulos/core/tipos';
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import { NOMBRES_DE_ESTADO, NOMBRES_DE_FORMA, NOMBRES_DE_MEDIO } from '../../textos-de-cobros';
+import type {
+  CobroResumen,
+  ConsultaDeCobros,
+  EstadoDeCobro,
+  FormaDeCobro,
+  MedioDeCobro,
+} from '../../servicios/tipos-de-cobros';
+
+export const COBROS_POR_PAGINA = 50;
+
+/** Lo que se escoge en la lista; el texto vacío es «todos». */
+export interface FiltrosDeCobros {
+  clienteId: string;
+  forma: FormaDeCobro | '';
+  medio: MedioDeCobro | '';
+  estado: EstadoDeCobro | '';
+  desde: string;
+  hasta: string;
+}
+
+export const filtrosInicialesDeCobros = (): FiltrosDeCobros => ({
+  clienteId: '',
+  forma: '',
+  medio: '',
+  estado: '',
+  desde: '',
+  hasta: '',
+});
+
+/** Lo que se manda al servidor: nada de lo que quedó en «todos». */
+export function consultaDeCobros(filtros: FiltrosDeCobros, pagina: number): ConsultaDeCobros {
+  const consulta: ConsultaDeCobros = { pagina, limite: COBROS_POR_PAGINA };
+  if (filtros.clienteId) consulta.clienteId = filtros.clienteId;
+  if (filtros.forma) consulta.forma = filtros.forma;
+  if (filtros.medio) consulta.medio = filtros.medio;
+  if (filtros.estado) consulta.estado = filtros.estado;
+  if (filtros.desde) consulta.desde = filtros.desde;
+  if (filtros.hasta) consulta.hasta = filtros.hasta;
+  return consulta;
+}
+
+export const cantidadDeFiltrosDeCobros = (filtros: FiltrosDeCobros): number =>
+  Object.values(filtros).filter((valor) => valor !== '').length;
+
+export const paginasDeCobros = (total: number): number => Math.max(1, Math.ceil(total / COBROS_POR_PAGINA));
+
+const OPCION_TODOS = (texto: string) => ({ valor: '', texto });
+
+export const OPCIONES_DE_FORMA_EN_LISTA = [
+  OPCION_TODOS('Todas las formas'),
+  ...(['deposito', 'nota_ligada', 'solo_retenciones', 'directo'] as const).map((valor) => ({
+    valor,
+    texto: NOMBRES_DE_FORMA[valor],
+  })),
+];
+
+export const OPCIONES_DE_MEDIO_EN_LISTA = [
+  OPCION_TODOS('Todos los medios'),
+  ...(Object.keys(NOMBRES_DE_MEDIO) as MedioDeCobro[]).map((valor) => ({ valor, texto: NOMBRES_DE_MEDIO[valor] })),
+];
+
+export const OPCIONES_DE_ESTADO_EN_LISTA = [
+  OPCION_TODOS('Todos los estados'),
+  ...(Object.keys(NOMBRES_DE_ESTADO) as EstadoDeCobro[]).map((valor) => ({ valor, texto: NOMBRES_DE_ESTADO[valor] })),
+];
+
+/** El título de la tarjeta de un cobro: su número de recibo, o el correlativo si aún no lo tiene. */
+export const tituloDelCobro = (cobro: Pick<CobroResumen, 'numero' | 'numeroImpreso'>): string =>
+  `Recibo ${cobro.numeroImpreso ?? cobro.numero}`;
+
+/** El medio con su referencia, p. ej. «Cheque 4521». */
+export function textoDelMedioConReferencia(cobro: Pick<CobroResumen, 'medio' | 'referencia'>): string {
+  if (!cobro.medio) return 'Sin dinero';
+  const medio = NOMBRES_DE_MEDIO[cobro.medio];
+  return cobro.referencia ? `${medio} ${cobro.referencia}` : medio;
+}
+
+/** Los datos de la tarjeta de un cobro en la lista. */
+export function detallesDelCobro(cobro: CobroResumen): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [
+    { etiqueta: 'Cliente', valor: cobro.clienteNombre },
+    { etiqueta: 'Fecha', valor: formatearFecha(cobro.fecha) },
+    { etiqueta: 'Monto', valor: formatearMonto(cobro.monto) },
+    { etiqueta: 'Forma', valor: NOMBRES_DE_FORMA[cobro.forma] },
+    { etiqueta: 'Medio', valor: textoDelMedioConReferencia(cobro) },
+  ];
+  if ((aCentavos(cobro.retenido) ?? 0) > 0)
+    detalles.push({ etiqueta: 'Retenciones', valor: formatearMonto(cobro.retenido) });
+  if ((aCentavos(cobro.saldoAFavor) ?? 0) > 0) {
+    detalles.push({ etiqueta: 'Queda a favor', valor: formatearMonto(cobro.saldoAFavor) });
+  }
+  return detalles;
+}
+
+/** La marca de la tarjeta: solo lo que no es normal (anulado, rechazado, anticipo). */
+export function marcaDelCobro(cobro: Pick<CobroResumen, 'estado' | 'anticipo'>): string | undefined {
+  if (cobro.estado !== 'vigente') return NOMBRES_DE_ESTADO[cobro.estado];
+  return cobro.anticipo ? 'Anticipo' : undefined;
+}
