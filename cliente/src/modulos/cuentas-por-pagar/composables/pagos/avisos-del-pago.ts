@@ -68,7 +68,9 @@ function avisosDeLaLineaConTarjeta({ cargo }: LineaDelPago, fecha: string, datos
 }
 
 const avisoDeRetencionConTarjeta = (lineas: readonly LineaDelPago[]): string[] =>
-  lineas.some(({ cargo }) => tieneRetencion(cargo)) ? [TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto] : [];
+  lineas.some(({ cargo }) => tieneRetencion(cargo))
+    ? [TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto(formatearMonto(textoDeCentavos(totalDelPago(lineas))))]
+    : [];
 
 function avisoDelPosfechado(edicion: EdicionDePago, hoy: string): string[] {
   if (edicion.forma === 'cuenta_de_apertura' || !esPosfechado(edicion.fecha, hoy)) return [];

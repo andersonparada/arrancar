@@ -68,10 +68,12 @@ export function resumenDelPago(
   return partes.join('\n');
 }
 
-/** Con tarjeta no se descuenta retención (el emisor cobra el total); la apertura tampoco; las demás, la que viene rebajada. */
+/** Con tarjeta el cargo es el neto y el pago no descuenta retención aparte; la apertura tampoco; las demás, la que viene rebajada. */
 function lineaDeRetencion(edicion: EdicionDePago, lineas: readonly LineaDelPago[]): string[] {
   if (edicion.forma === 'tarjeta') {
-    return ['No descuenta retenciones: el emisor de la tarjeta cobrará el total de la factura.'];
+    return [
+      `No descuenta retenciones aparte: el cargo en la tarjeta es el neto (${montoDeCentavos(totalDelPago(lineas))}). Si alguna retención es de IVA, la practica el emisor: corríjala en Libro de compras antes de registrar.`,
+    ];
   }
   const retencion = esFormaDeApertura(edicion.forma) ? 0 : retencionDelPago(lineas);
   return retencion > 0

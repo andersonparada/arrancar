@@ -85,7 +85,8 @@ describe('solicitud, resumen y errores de la tarjeta', () => {
     const conRetencion = datosDeEjemplo([cargoDeEjemplo('a', { retencionPorDescontar: '15.00' })]);
     const resumen = resumenDelPago(edicion(), { datos: conRetencion, nota: null, hoy });
     expect(resumen).toMatch(/cargo en la tarjeta de crédito/);
-    expect(resumen).toMatch(/No descuenta retenciones/);
+    expect(resumen).toMatch(/No descuenta retenciones aparte/);
+    expect(resumen).toMatch(/antes de registrar/);
     expect(resumen).not.toMatch(/Descuenta Q/);
     expect(resumen).not.toMatch(/Beneficiario/);
     expect(textoDelBoton('tarjeta')).toBe('Registrar el pago con tarjeta');
@@ -121,7 +122,9 @@ describe('avisos de la tarjeta', () => {
 
   it('con retención avisa una sola vez que el emisor la practica, sin hablar de constancias', () => {
     const avisos = avisosDe(conRetencion, 'tarjeta');
-    expect(avisos).toEqual([TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto]);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toMatch(/será Q\s?100\.00 y no el total/);
+    expect(avisos[0]).toMatch(/antes de registrar este pago/);
     expect(avisos.join(' ')).not.toMatch(/constancia/i);
   });
 
@@ -151,8 +154,10 @@ describe('retención que la pantalla anuncia', () => {
     expect(retencionDeLaVista('cheque', lineas())).toBe(1500);
   });
 
-  it('el aviso previo no habla de IVA ni manda quitar la retención', () => {
-    const texto = TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto;
-    expect(texto).not.toMatch(/IVA|corríjala/);
+  it('el aviso previo es condicional y manda a corregir antes de registrar, con el neto', () => {
+    const texto = TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto('Q985.00');
+    expect(texto).toMatch(/^Si alguna retención es de IVA/);
+    expect(texto).toMatch(/corríjala en Libro de compras antes de registrar este pago/);
+    expect(texto).toMatch(/Q985\.00 y no el total/);
   });
 });

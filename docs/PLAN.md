@@ -6605,3 +6605,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cargo el impuesto (IVA, ISR del régimen opcional simplificado o factura especial, que hace la empresa). Pendiente (en
   «pendientes»): que `para-pagar` entregue por cargo el impuesto de sus retenciones para mostrar los dos avisos del §4.6
   antes de confirmar; mientras, lo conservador es el texto neutro. Pruebas en `pago-con-tarjeta.prueba.ts`.
+- 2026-12-02 · TC-8, segunda corrección de la revisión de Opus (opción a): el aviso previo ya no manda esperar al
+  servidor. Es condicional («si alguna retención es de IVA, la practica el emisor: corríjala en Libro de compras antes de
+  registrar este pago») y dice el cargo neto que quedará en la tarjeta (total menos retenciones, como lo calcula el
+  servidor) y que el estado de cuenta puede traer otro monto; el resumen previo repite la corrección. Pruebas en
+  `pago-con-tarjeta.prueba.ts` (fallan si el aviso no lleva a corregir antes de registrar). Sigue pendiente la opción (b).
