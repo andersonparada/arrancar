@@ -6497,6 +6497,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `requiereModulo`: «Por recibir» y «Autorizaciones del libro» salen del menú y su ruta lleva a «sin permiso». El artículo no
   muestra ni pide el concepto de gasto (formulario, tarjeta y ficha). La salida por consumo nace con destino `consumo_interno`,
   sin concepto y con un texto que explica el destino; con el libro activo sigue el gasto con su concepto.
+
 - **2026-11-30 — VCJ-1, correcciones de revisión (Ventas y cobros).** `tieneVentas` de productos ya no depende de las cajas
   que ve quien pregunta: lee las líneas con el alcance de cajas abierto solo en esa consulta (sin migración, por la regla de los
   carriles; **pendiente:** pasarlo a una función `security definer` como `numeracion_en_uso` cuando se pueda migrar el módulo).
@@ -6614,3 +6615,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mostrador sigue leyendo cajas, formas, productos, medios y turnos con sus permisos `.ver`, y un cajero con solo `ventas.crear` no puede
   abrirlo. Es una ruta de servidor nueva (carril de ventas); hasta entonces el rol del cajero necesita esos `.ver`. Pendiente menor: que
   `SolicitarAutorizacion` deduzca `delPasado` de la venta (hoy la solicitud no lleva `ventaId`, solo el hash).
+- **2026-11-30 — VCJ-1c (Ventas y cobros, cliente): Formas, Productos, Medios, Conceptos, Numeraciones y Controles.** Medios de pago y
+  conceptos de caja salen del generador (solo el lado del cliente, porque las tablas y el servidor ya existían) y se completaron a
+  mano: eliminar con confirmación, estado vacío con acción, y los cuatro medios de sistema se ven con sus interruptores bloqueados
+  (los dice el servidor con `claveDeSistema`). **Productos** (lista, formulario y ficha): el formulario cambia según el tipo
+  (artículo y platillo piden artículo de Inventarios; el platillo, además, la descarga; el combo, sus componentes con cantidad), la
+  lista tiene búsqueda por nombre, código y categoría, filtro por tipo y por activos, y los selectores van por nombre. **Formas
+  de venta**: ventana con título de lista cerrada, papel, prefijo al crear, cajas (con «se ofrece» y «primera») y usuarios con
+  casillas, y sus numeraciones a la vista con enlace. **Numeraciones de control**: lista y ventana, y por tarjeta «Reemplazar»,
+  «Empezar en…», inactivar o reactivar y eliminar, cada una con el resumen de lo que va a pasar; el próximo número solo se ve si
+  el servidor lo manda. **Controles de ventas y caja**: una pantalla con los ocho controles agrupados por lo que cuidan. Excel:
+  medios, conceptos y productos importan y exportan; formas y numeraciones solo exportan. **Pendientes:** las cajas se leen de
+  `GET /cuentas-por-cobrar/cajas` (VCJ-2): mientras no exista la pantalla lo explica y la forma se ofrece en todas; la tarjeta de la
+  numeración no sabe si ya se usó (el servidor responde `numeracion_en_uso` con su mensaje), conviene que el DTO traiga `enUso`;
+  la sección de numeraciones dentro del formulario de la forma queda como lista con enlace, no editable; `npm run revisar` falla
+  en dos archivos de prueba del servidor de VCJ-1 (`casos-uso-de-productos.prueba.ts` por tamaño y `repositorio-productos.prueba.ts`
+  por `tx` sin usar), no tocados aquí.

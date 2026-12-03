@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { ProductoInvalido } from '../../../dominio/producto.js';
+import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
-import { ARTICULO, TERMINADO, casosDeUso, operador, servicio } from './casos-uso-de-productos.soporte.js';
+import { ProductoInvalido } from '../../../dominio/producto.js';
+import { ARTICULO, TERMINADO, armarCasosDeProductos, servicio } from './preparacion-de-productos.soporte.js';
 
-let casos: ReturnType<typeof casosDeUso>;
+const operador = operadorDePrueba();
+let casos: ReturnType<typeof armarCasosDeProductos>;
 
 beforeEach(() => {
-  casos = casosDeUso();
+  casos = armarCasosDeProductos();
 });
 
 describe('productos', () => {
