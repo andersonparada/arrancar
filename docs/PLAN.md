@@ -6568,3 +6568,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+- **2026-12-02 — CU-0c (Contabilidad, servidor): lo que Cultivos necesita de Contabilidad.** Diez roles de cuenta nuevos
+  (`cultivos_en_proceso`, `plantaciones_en_formacion`, `jornales_por_pagar`, `costos_agricolas_por_distribuir`,
+  `perdidas_agricolas`, `variacion_de_produccion_agricola`, `costos_agricolas_no_absorbidos`, `cargas_laborales_por_pagar`,
+  `ingresos_por_produccion_en_formacion`, `renta_en_especie_por_pagar`) con los nombres NIIF del contador; migración
+  `contabilidad/0014_cu0c_roles_de_cultivos`. Regla general: un documento de Inventarios o de Activos fijos con
+  `moduloDeOrigen` queda sin partida (lo contabiliza su origen). La revisión del cierre avisa, en diciembre y en el
+  período 13, de la bolsa agrícola con saldo y de la cosecha al costo con el marco NIIF. Pruebas de roles, de la regla, de los
+  avisos y de la API de enlaces. Pendiente: los nombres NIIF van a la plantilla de cuentas cuando exista CT-1p.

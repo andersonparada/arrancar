@@ -8,6 +8,9 @@ import { RevisarCierre } from '../aplicacion/casos-uso/cierre/revisar-cierre.js'
 import { ReprocesarHechos } from '../aplicacion/casos-uso/hechos/reprocesar-hechos.js';
 import { PeriodosControlador } from '../http/periodos.controlador.js';
 import { rutasPeriodos } from '../http/periodos.rutas.js';
+import { ConfiguracionDeMarcoEnConfiguracion } from '../infraestructura/configuracion-de-marco-en-configuracion.js';
+import { ModulosActivosEnRegistro } from '../infraestructura/modulos-activos-en-registro.js';
+import { RepositorioDeMarcosDrizzle } from '../infraestructura/persistencia/repositorio-de-marcos.drizzle.js';
 import { SaldosDeLosModulosEnMediador } from '../infraestructura/saldos-de-los-modulos-en-mediador.js';
 import { ConsultasDelCierreDrizzle } from '../infraestructura/persistencia/consultas-del-cierre.drizzle.js';
 import { CuentasParaPartidasDrizzle } from '../infraestructura/persistencia/cuentas-para-partidas.drizzle.js';
@@ -35,6 +38,9 @@ function dependenciasDeCierre() {
     enlaces: new ResolutorDeEnlacesDrizzle(),
     cuentas: new CuentasParaPartidasDrizzle(),
     reprocesador: new ReprocesarHechos(hechos),
+    marcos: new RepositorioDeMarcosDrizzle(),
+    configuracionDeMarco: new ConfiguracionDeMarcoEnConfiguracion(),
+    modulosActivos: new ModulosActivosEnRegistro(),
     nombresDeEventos: hechos.catalogo.nombres,
   };
   return { cierre, hechos };

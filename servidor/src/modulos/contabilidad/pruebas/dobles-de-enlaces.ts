@@ -74,7 +74,7 @@ export class LlavesFijas implements LlavesDeEnlaceDeLosModulos {
 
 /** Los módulos activos, dados de antemano. */
 export class ModulosActivosFijos implements ModulosActivosDeLaCuentaActual {
-  constructor(private readonly activos: string[]) {}
+  constructor(readonly activos: string[]) {}
 
   async de(): Promise<ReadonlySet<string>> {
     return new Set(this.activos);
