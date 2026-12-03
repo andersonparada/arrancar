@@ -8,6 +8,9 @@ certeza A/M/B). Lo que el arquitecto no comparte del dictamen o del pedido va ma
 _Revisado el mismo día por el contador (C1 a C16) y por `seguridad` (S1 a S18): las correcciones ya están dentro del texto
 y su lista, con dónde quedó cada una, en §20. Las marcas **[C n]** y **[S n]** remiten a esa lista._
 
+_Adenda del mismo día (§21): catálogo de **puestos** por empresa y **jornaleros** como ciudadanos de primera. Las secciones
+que cambian llevan la marca **[§21]**; donde §21 y el texto anterior no coincidan, manda §21._
+
 Planilla es un **módulo general** activable (no de rubro): sirve a un comercio con tres empleados en planilla del IGSS y a
 una finca con cuarenta jornaleros pagados por semana, unos afiliados y otros no. No asume rubro, régimen de IVA ni de ISR.
 Reemplaza la «planilla de campo» provisional de Cultivos cuando la empresa la activa (`diseno-cultivos.md` §3.9).
@@ -47,6 +50,10 @@ Reemplaza la «planilla de campo» provisional de Cultivos cuando la empresa la 
 - **Trabajador → relación laboral → condiciones**: la ficha (persona, afiliación al IGSS sí/no con número, datos del libro de
   salarios), cada relación de trabajo con su alta, baja y causa, y dentro de ella las **condiciones con vigencia** (grupo de
   pago, localidad, departamento, puesto, jornada, actividad, salario base y **conceptos asignados** con su valor).
+- **[§21] Catálogo de puestos** por empresa: cada puesto trae por omisión actividad, tipo de pago (sueldo, jornal, destajo,
+  mixto), periodicidad, salario o jornal, jornada y conceptos con su valor. La condición apunta al puesto y **copia** esos
+  valores; después se ajustan para la persona sin tocar el puesto. Los **jornaleros** (jornal diario o destajo, planilla
+  semanal o catorcenal, con o sin IGSS) son un caso normal del mismo modelo.
 - **Trabajador sin IGSS** = **excepción de riesgo**, no régimen (dictamen §0, D2): se permite con motivo, sale con
   advertencia en la ficha, en el recibo y en un reporte de contingencia, y **sus prestaciones se calculan igual** (D3).
 - **Grupos de pago** (mensual, quincenal, catorcenal, semanal) y **planillas** por período con su ciclo **borrador →
@@ -129,6 +136,7 @@ Reemplaza la «planilla de campo» provisional de Cultivos cuando la empresa la 
 | Concepto | Una clase de pago o descuento: «Sueldo ordinario», «Bonificación incentivo», «Horas extra», «Embargo» | `conceptos`, `conceptos_base` |
 | Trabajador | La persona (tercero) como trabajador de **una** empresa | `trabajadores` |
 | Relación laboral | Cada vez que la persona entra y sale de la empresa (antigüedad, causa de la baja) | `relaciones_laborales` |
+| Puesto [§21] | Plantilla por empresa de lo que se pacta con quien ocupa el puesto: actividad, tipo de pago, periodicidad, salario o jornal, jornada y conceptos por omisión | `puestos`, `conceptos_de_puesto` |
 | Condición | Lo pactado desde una fecha: grupo, lugar, puesto, jornada, salario y conceptos | `condiciones`, `conceptos_de_condicion` |
 | Grupo de pago | Trabajadores que se pagan juntos con la misma periodicidad («Oficina mensual», «Cuadrilla finca El Roble semanal») | `grupos_de_pago` (+ `accesos_a_grupos_de_pago` si P-7 = b) |
 | Planilla | Un período de un grupo (o una especial: complementaria; en fase 2 aguinaldo, bono 14, finiquito) | `planillas` |
@@ -310,15 +318,17 @@ indemnización).
 
 - Una **condición** rige desde una fecha hasta la siguiente (`vigente_hasta` se pone sola al crear la siguiente; exclusión
   sin traslape por relación). Lleva: grupo de pago, localidad (obligatoria: da la circunscripción y el alcance),
-  departamento interno opcional, puesto, **actividad para el mínimo** (`agricola`, `no_agricola`, `exportadora_maquila`),
-  jornada (`diurna`, `mixta`, `nocturna`, `parcial` con horas semanales), forma de remuneración (`por_tiempo`,
-  `por_unidad`, `mixta`), **salario base** y su unidad (`mes`, `quincena`, `semana`, `dia`, `hora`), y el **destino del
-  costo** (`administracion`, `ventas`, `produccion`).
+  departamento interno opcional, **puesto del catálogo** [§21], **actividad para el mínimo** (`agricola`, `no_agricola`,
+  `exportadora_maquila`), jornada (`diurna`, `mixta`, `nocturna`, `parcial` con horas semanales), **tipo de pago**
+  (`sueldo`, `jornal`, `destajo`, `mixto`; reemplaza la forma de remuneración, §21.3), **salario base** y su unidad (`mes`,
+  `quincena`, `semana`, `dia`, `hora`), y el **destino del costo** (`administracion`, `ventas`, `produccion`). Al elegir el
+  puesto se copian sus valores y conceptos por omisión; luego se ajustan para la persona (§21.2).
 - **Conceptos de la condición**: cada concepto que se paga o descuenta en cada período con su valor (si el valor es nulo se
-  usa el del concepto). La plantilla de una condición nueva propone los conceptos «de oficio» del tipo de remuneración: por
-  tiempo, sueldo ordinario + bonificación incentivo; por jornal, jornal + séptimo día + bonificación incentivo proporcional;
-  por unidad, destajo + séptimo día (promedio) + bonificación. Los conceptos `sistema` (IGSS, aportes, provisiones) **no** se
-  asignan: el motor los pone según la afiliación y los datos patronales.
+  usa el del concepto). **[§21]** Los propone el **puesto** (sus conceptos por omisión); los conceptos «de oficio» por tipo de
+  pago (sueldo: sueldo ordinario + bonificación incentivo; jornal: jornal + séptimo día + bonificación incentivo
+  proporcional; destajo: destajo + séptimo día (promedio) + bonificación) pasan a ser la propuesta al **crear un puesto**.
+  Los conceptos `sistema` (IGSS, aportes, provisiones) **no** se asignan: el motor los pone según la afiliación y los datos
+  patronales (salvo los de §21.3, que corrige §5.11).
 - Una condición con planillas aprobadas no se edita: se crea otra desde una fecha nueva (los recibos la guardan). Una sin
   usar se corrige o se elimina.
 - El salario mínimo se revisa al guardar la condición (aviso, D8) y otra vez al calcular, con la jornada efectiva.
@@ -394,6 +404,8 @@ Para cada trabajador con condición vigente en el período (si cambió de condic
 
 1. **Días**: días del período (30 por mes para los mensuales y quincenales, `planilla.calculo.dias_por_mes`; reales para
    semanales y catorcenales), días pagados = días en la relación − ausencias sin goce; días laborados de las novedades.
+   **[§21.4]** Con tipo de pago `jornal` o `destajo`, los días pagados salen de lo **laborado** (novedades `dias` y
+   `unidades`) más séptimos y asuetos ganados, no del calendario; sin nada devengado no hay recibo.
 2. **Ingresos de la condición y de las novedades**, en el orden del grafo (§3.3). Séptimo día: al jornalero, un día por cada
    semana con al menos los días que exige el parámetro (CT art. 126; promedio diario al destajista; M).
 3. **Bonificación incentivo**: el monto del parámetro proporcional a los días pagados y a la jornada; nunca más de lo que
@@ -727,6 +739,10 @@ concepto_base_id)`, check distintos. El dominio revisa ciclos con todo el grafo.
 | `cuenta_cambiada_en`, `cuenta_cambiada_por` | timestamptz, uuid | sí | Los pone el caso de uso al cambiar la cuenta; aviso de cuenta reciente [S1] |
 | `activo` | boolean | no | Falso sin relación vigente (lo mantiene el caso de uso) |
 
+**[§21.5] Con P-13 = a y el alta rápida**: `tipo_de_documento`, pasaporte, permiso de trabajo y `autorizacion_de_menor` no se
+crean en fase 1 (solo guatemaltecos; el documento es el `dpi` del tercero, **opcional**); `sexo` y `fecha_de_nacimiento`
+pasan a nulos, con la columna `datos_incompletos` y su aviso (§21.5).
+
 Índices: `(tercero_id, cuenta_id)`, `(localidad_id)`, `(grupo_de_pago_id)`, `(empresa_id, banco, numero_de_cuenta)` **no
 único** (aviso de cuenta repetida, S1), único parcial `(empresa_id, numero_de_afiliacion)` donde no nulo. El mensaje de
 `trabajador_ya_existe` no dice localidad ni datos (los únicos revelan que existe alguien fuera del alcance; canal menor
@@ -748,13 +764,15 @@ daterange(inicio, fin, '[]') with &&)`. `localidad_id` copiado del trabajador pa
 | `grupo_de_pago_id` | uuid | no | FK compuesta; si el grupo tiene localidad, la misma (dominio) |
 | `localidad_id` | uuid | no | Alcance |
 | `departamento_id` | uuid | sí | FK compuesta `empresas.departamentos (id, empresa_id)` |
-| `puesto` | text | no | 1–80 |
+| `puesto_id` [§21] | uuid | no | FK compuesta `(puesto_id, empresa_id)` → `planilla.puestos` (`no action`); índice `(puesto_id) where vigente_hasta is null` |
+| `nombre_del_puesto` [§21] | text | no | 1–80; **foto** del nombre del puesto al crear la condición (libro de salarios); reemplaza `puesto` text |
+| `ajustada` [§21] | boolean | no | default `false`; `true` si al crearla algún valor o concepto difiere del puesto (lo pone el caso de uso) |
 | `actividad` | text | no | Mínimo |
 | `jornada` | text | no | `in ('diurna','mixta','nocturna','parcial')` |
 | `horas_semanales` | numeric(4,1) | sí | Obligatorio con `parcial`; `> 0` y `< 48` |
-| `remuneracion` | text | no | `in ('por_tiempo','por_unidad','mixta')` |
-| `salario_base` | numeric(14,2) | sí | `>= 0`; obligatorio salvo `por_unidad` |
-| `unidad_del_salario` | text | sí | `in ('mes','quincena','semana','dia','hora')`; con el salario |
+| `tipo_de_pago` [§21] | text | no | `in ('sueldo','jornal','destajo','mixto')` (reemplaza `remuneracion`) |
+| `salario_base` | numeric(14,2) | sí | `>= 0`; obligatorio salvo `destajo` |
+| `unidad_del_salario` | text | sí | `in ('mes','quincena','semana','dia','hora')`; con el salario; check por tipo de pago (§21.3) |
 | `destino_del_costo` | text | no | `in ('administracion','ventas','produccion')` |
 
 ### 5.11 `planilla.conceptos_de_condicion`
@@ -762,7 +780,13 @@ daterange(inicio, fin, '[]') with &&)`. `localidad_id` copiado del trabajador pa
 `condicion_id` (`cascade`), `concepto_id` (`no action`), `valor numeric(14,4) null`, `cantidad numeric(10,2) null`,
 `consentimiento_en date null` (obligatorio con `especie_alimentos_campo`, dominio; C1), `localidad_id` y (P-7 = b)
 `grupo_de_pago_id` copiados con FK compuesta a `condiciones` y alcance restrictivo (S4). PK `(condicion_id, concepto_id)`.
-Check de dominio: no admite conceptos `sistema`, salvo el ISR (`monto_mensual`, C10).
+Check de dominio: no admite conceptos `sistema`, salvo el ISR (`monto_mensual`, C10) y los de §21.3 (bonificación incentivo y
+séptimo día, que el motor calcula). **[§21]** Suma `del_puesto boolean not null default false` (la línea vino del puesto;
+la usa «Aplicar a condiciones vigentes»).
+
+### 5.10b `planilla.puestos` y `planilla.conceptos_de_puesto` [§21]
+
+Detalle en §21.3. Cuadrillas (`cuadrillas`, `jornadas_de_cuadrilla`, `liquidaciones_de_cuadrilla`): §21.6.
 
 ### 5.12 `planilla.grupos_de_pago` (y `accesos_a_grupos_de_pago` si P-7 = b)
 
@@ -911,7 +935,8 @@ grupo fuera de borrador o calculada, y aprobar con un interviniente (S1).
 |---|---|
 | `novedades` | Cambiar o borrar una novedad tomada por una planilla aprobada, pagada o anulada (salvo liberar `planilla_id` al anular la planilla) |
 | `descuentos_programados` | Cambiar `monto_total`, `cuota`, `porcentaje`, `beneficiario_tercero_id`, `clase`, número y fecha de la orden si ya tiene líneas en planillas aprobadas (solo `estado` y `motivo`) |
-| `condiciones`, `conceptos_de_condicion` | Cambiar `salario_base`, conceptos o valores de una condición con recibos (solo `vigente_hasta`, que se pone al crear la siguiente) |
+| `condiciones`, `conceptos_de_condicion` | Cambiar `salario_base`, `puesto_id`, `nombre_del_puesto`, `tipo_de_pago`, conceptos o valores de una condición con recibos (solo `vigente_hasta`, que se pone al crear la siguiente) [§21] |
+| `jornadas_de_cuadrilla`, `liquidaciones_de_cuadrilla` [§21.6] | Cambiar o borrar lo tomado por una planilla aprobada, pagada o anulada |
 | `declaraciones_de_igss` | Cambiar las cifras de una declaración presentada o pagada |
 | `pagos_de_recibos` | `monto` distinto del `neto` del recibo (S16) |
 
@@ -939,7 +964,9 @@ cambio de origen es por fecha (§3.14).
 | Empresa | `GuardarDatosPatronales` |
 | Conceptos | `SembrarConceptosDeLey`, `CrearConcepto`, `EditarConcepto`, `AjustarAfectaciones`, `InactivarConcepto`, `ReactivarConcepto`, `EliminarConcepto` (sin uso), `ProbarFormula` (evalúa con datos de ejemplo, sin guardar) |
 | Trabajadores | `CrearTrabajador` (con su primera relación y condición), `EditarTrabajador`, `CambiarAfiliacion` (auditada), `IniciarRelacion` (reingreso), `TerminarRelacion`, `AnularTerminacion` (si no hay planillas posteriores), `EliminarTrabajador` (sin recibos) |
-| Condiciones | `CrearCondicion` (cierra la anterior), `CorregirCondicion` (sin recibos), `EliminarCondicion` (sin recibos; reabre la anterior) |
+| Condiciones | `CrearCondicion` (cierra la anterior; copia el puesto, §21.2), `CorregirCondicion` (sin recibos), `EliminarCondicion` (sin recibos; reabre la anterior) |
+| Puestos [§21] | `CrearPuesto`, `EditarPuesto`, `InactivarPuesto`, `ReactivarPuesto`, `EliminarPuesto` (sin condiciones), `CondicionesVigentesDelPuesto` (consulta), `AplicarPuestoACondiciones` |
+| Alta rápida y cuadrillas [§21] | `AltaRapidaDeTrabajadores` (lote, solo nombre), `CompletarDatosDelTrabajador`, `CrearCuadrilla`, `EditarCuadrilla`, `CerrarCuadrilla`, `RegistrarJornadasDeCuadrilla`, `AnularJornadaDeCuadrilla`, `IdentificarIntegrantes` |
 | Grupos | `CrearGrupo`, `EditarGrupo`, `InactivarGrupo`, `ReactivarGrupo`, `EliminarGrupo` |
 | Planillas | `CrearPlanilla`, `CrearComplementaria`, `AgregarTrabajadorAPlanilla`, `QuitarTrabajadorDePlanilla`, `CalcularPlanilla`, `AjustarLinea`, `VolverABorrador`, `AprobarPlanilla`, `AnularPlanilla`, `DescartarPlanilla` (borrador o calculada), `CambiosDesdeLaUltimaAprobada` (consulta para la ficha de aprobación, S1) |
 | Novedades | `RegistrarNovedades` (lote, para la grilla y el celular), `AnularNovedad`, `TraerJornalesDeCultivos` |
@@ -1042,6 +1069,8 @@ la provisión de indemnización (D5) queda como nota para `contabilidad.marcos` 
 | Conceptos | `planilla.conceptos.ver`, `.crear`, `.editar`, `.eliminar`, `.importar`, `.exportar`, **`.ajustar-afectaciones`** |
 | Trabajadores (con relaciones y condiciones) | `planilla.trabajadores.ver`, `.crear`, `.editar` (incluye terminar la relación y nuevas condiciones), `.eliminar`, `.importar`, `.exportar`; **`.cuenta-bancaria`** (ver completa y cambiar la cuenta del trabajador, separado de editar; S1, S13) |
 | Grupos de pago | `planilla.grupos-de-pago.ver`, `.crear`, `.editar`, `.eliminar`, `.importar`, `.exportar`, `.asignar` (si P-7 = b) |
+| Puestos [§21] | `planilla.puestos.ver`, `.crear`, `.editar` (incluye inactivar y reactivar), `.eliminar`, `.importar`, `.exportar`, **`.aplicar`** (aplicar a condiciones vigentes; además exige `montos.ver`). Los montos del puesto siguen `planilla.montos.ver` |
+| Cuadrillas [§21.6] | `planilla.cuadrillas.ver`, `.crear`, `.editar` (incluye cerrar), `.eliminar` (sin jornadas); registrar jornadas = `.crear`; alta rápida = `planilla.trabajadores.crear` |
 | Planillas | `planilla.planillas.ver`, `.crear`, **`.calcular`** (incluye novedades y traer jornales), **`.aprobar`**, **`.ajustar-linea`**, **`.anular`** |
 | Novedades | `planilla.novedades.ver`, `.crear` (incluye anular las no tomadas) |
 | Descuentos | `planilla.descuentos.ver`, `.crear`, `.editar`, `.anular`, `.importar`, `.exportar`; el detalle de un embargo (tipo, beneficiario, número de orden) según P-14: **`planilla.embargos.ver`** (recomendado) o `montos.ver` (S13) |
@@ -1055,17 +1084,18 @@ Alcance: `empresas.localidades` (trabajadores, relaciones, condiciones, novedade
 grupos de pago. Calcular, aprobar o anular una planilla exige ver **todos** sus recibos (si el usuario no ve alguna
 localidad o grupo del período: `planilla_fuera_de_alcance`).
 
-### 10.2 Auditoría (en la unidad de trabajo; recursos **permanentes**: `planilla.conceptos`, `planilla.trabajadores`, `planilla.condiciones`, `planilla.planillas`, `planilla.descuentos`, `planilla.pagos`, `planilla.declaraciones`, `planilla.datos-patronales`, `planilla.parametros`)
+### 10.2 Auditoría (en la unidad de trabajo; recursos **permanentes**: `planilla.puestos` [§21], `planilla.cuadrillas` [§21], `planilla.conceptos`, `planilla.trabajadores`, `planilla.condiciones`, `planilla.planillas`, `planilla.descuentos`, `planilla.pagos`, `planilla.declaraciones`, `planilla.datos-patronales`, `planilla.parametros`)
 
 | Caso de uso | `accion` | `anterior` |
 |---|---|---|
-| Eliminar o inactivar/reactivar concepto, grupo, trabajador, condición | `eliminar` / `inactivar` / `reactivar` | DTO completo (con montos; quien no tiene `montos.ver` lo ve sin `anterior`, abajo) |
+| Eliminar o inactivar/reactivar concepto, grupo, trabajador, condición, puesto [§21], cuadrilla [§21] | `eliminar` / `inactivar` / `reactivar` | DTO completo (con montos; quien no tiene `montos.ver` lo ve sin `anterior`, abajo) |
 | `AjustarAfectaciones`, `CambiarAfiliacion`, `GuardarDatosPatronales`, `AjustarLinea` | `corregir` | Antes y después, con motivo |
 | `TerminarRelacion`, `AnularTerminacion` | `cerrar` / `reabrir` | Relación |
 | `AprobarPlanilla` | `autorizar` | Totales y, si hubo, el motivo bajo el mínimo |
 | `AnularPlanilla`, `DescartarPlanilla`, `AnularPago`, `AnularRetiro`, `AnularDescuento`, `AnularDeclaracion`, `AnularNovedad` | `anular` / `eliminar` | DTO |
 | **[S1, S15]** `CrearTrabajador`, `EditarTrabajador` (en especial la cuenta bancaria, enmascarada), `CrearCondicion`, `CorregirCondicion` (salario y conceptos), `EditarConcepto` (valor o fórmula), `RegistrarNovedades` de clase `monto` | `crear` / `corregir` | Antes y después |
 | **[S15]** `VolverABorrador`, `MarcarPresentada`, `PagarDeclaracion`, `RegistrarAnticipo`, `PagarPorTransferencia`, `PagarConCheques`, `AbrirRetiro`, `RepartirRetiro`, `MarcarEntregado`, `LiquidarRetiro`, `PagarSinBanco`, `PagarRetencionATercero`, `PagarIsrRetenido`, `GenerarArchivoDeBanca` | `corregir` / `autorizar` / `pagar` | Lo registrado (ids y montos calculados en el servidor) |
+| **[§21]** `EditarPuesto` (montos, conceptos, tipo de pago), `AplicarPuestoACondiciones` (una entrada `corregir` en `planilla.puestos` con la vigencia y los ids, más la de cada condición creada en `planilla.condiciones`), `CompletarDatosDelTrabajador`, `AnularJornadaDeCuadrilla` | `corregir` / `anular` | Antes y después |
 | **[S2]** Cambios de configuración de Planilla marcados `auditada` | `corregir` | Valor anterior, nuevo y motivo (lo registra el core) |
 
 Los parámetros legales no van aquí: no tienen empresa y se registran en `core.bitacora_superacceso` (S3). Recursos
@@ -1087,7 +1117,10 @@ filtra, con una prueba.
 `misma_persona_calcula_y_aprueba`, `planilla_fuera_de_alcance`, `motivo_bajo_minimo_requerido`, `mes_de_igss_presentado`,
 `periodo_contable_cerrado`, `recibo_ya_pagado`, `retiro_sin_saldo`, `planilla_con_pagos`, `labor_en_planilla_aprobada`,
 `descuento_sin_autorizacion`, `montos_sin_permiso` (400 si llegan montos sin `montos.ver`, nunca se ignoran),
-`requiere_bancos`, `requiere_cultivos`.
+`requiere_bancos`, `requiere_cultivos`. **[§21]** `puesto_ya_existe`, `puesto_inactivo`, `puesto_en_uso`,
+`concepto_no_admitido_en_puesto`, `aplicacion_con_planilla_aprobada`, `demasiadas_condiciones` (tope de 500 por aplicación),
+`cuadrilla_cerrada`, `cuadrilla_con_jornadas`. Avisos (no errores): `puesto_bajo_minimo`, `periodo_de_pago_mayor_al_legal`,
+`datos_incompletos`, `jornalero_sin_dias`, `posible_relacion_laboral` (§21.7).
 
 ### 10.4 Configuración (`configuracion.ts`; solo `empresa` e `instalacion`)
 
@@ -1110,7 +1143,9 @@ filtra, con una prueba.
 
 `/planilla/parametros` (GET; POST soporte), `/planilla/datos-patronales` (GET, PUT), `/planilla/conceptos` (CRUD,
 `…/:id/afectaciones` PUT, `…/probar-formula` POST, intercambio), `/planilla/trabajadores` (CRUD, `…/:id/relaciones`,
-`…/:id/condiciones`, `…/:id/terminar`, intercambio), `/planilla/grupos-de-pago` (CRUD, intercambio, accesos si P-7 = b),
+`…/:id/condiciones`, `…/:id/terminar`, intercambio; `…/alta-rapida` POST lote, `…/datos-incompletos` GET),
+`/planilla/puestos` (CRUD, `…/:id/condiciones-vigentes` GET, `…/:id/aplicar` POST con idempotencia, intercambio) [§21],
+`/planilla/cuadrillas` (CRUD, `…/:id/jornadas` GET/POST, `…/:id/jornadas/:jornadaId/anular`) [§21], `/planilla/grupos-de-pago` (CRUD, intercambio, accesos si P-7 = b),
 `/planilla/planillas` (GET, POST, `…/:id/calcular`, `…/:id/aprobar`, `…/:id/anular`, `…/:id/volver-a-borrador`,
 `…/:id/novedades` GET/POST, `…/:id/traer-jornales`, `…/:id/recibos`, `…/:id/recibos/:reciboId/lineas/:lineaId` PATCH,
 `…/:id/recibos.pdf`), `/planilla/novedades/campo` (POST lote, celular), `/planilla/descuentos` (CRUD, intercambio),
@@ -1130,7 +1165,7 @@ o documentos llevan `Cache-Control: no-store`.
 | Sección | Pantallas |
 |---|---|
 | Operación | **Planillas** (lista por grupo y estado; ficha con pestañas Recibos, Novedades, Avisos, Costo, Pagos; botones Calcular, Aprobar, Anular según el estado y el permiso), **Novedades** (grilla por planilla: trabajadores × días, horas extra y unidades, con atajos de teclado), **Pagos y retiros**, **Declaración del IGSS** |
-| Administración | **Trabajadores** (lista; formulario en página; ficha con Datos, Relaciones, Condiciones con conceptos, Descuentos, Recibos), **Conceptos** (lista con la naturaleza y la marca de ajuste; formulario con el editor de fórmula y «Probar»), **Grupos de pago**, **Datos patronales**, **Saldos iniciales** |
+| Administración | **Puestos** [§21] (lista con tipo de pago y periodicidad; formulario en página con los conceptos por omisión; ficha con «Quiénes lo ocupan» y «Aplicar a condiciones vigentes»), **Cuadrillas** [§21.6], **Trabajadores** (lista con el filtro «Datos incompletos»; formulario en página donde el puesto llena la condición; «Alta rápida» de varios por nombre; ficha con Datos, Relaciones, Condiciones con conceptos, Descuentos, Recibos), **Conceptos** (lista con la naturaleza y la marca de ajuste; formulario con el editor de fórmula y «Probar»), **Grupos de pago**, **Datos patronales**, **Saldos iniciales** |
 | Reportes | §13 |
 | Soporte | **Parámetros legales** (solo superacceso; agregar vigencias) |
 
@@ -1141,7 +1176,7 @@ o documentos llevan `Cache-Control: no-store`.
 - «Recibos para firmar»: la lista de recibos de la planilla aprobada con el neto (con permiso) para entregar el efectivo, y la
   marca «entregado», que solo pone el custodio del retiro (S14).
 
-Componentes: `CamposDeConcepto`, `CamposDeTrabajador`, `CamposDeCondicion`, `EditorDeFormula`, `TablaDeNovedades`,
+Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§21], `CamposDeConcepto`, `CamposDeTrabajador`, `CamposDeCondicion`, `EditorDeFormula`, `TablaDeNovedades`,
 `ReciboDePlanilla`. Lógica pura en `edicion-de-formula.ts` y `edicion-de-novedades.ts` con pruebas.
 
 ## 13. Reportes (sección Reportes: imprimir y exportar)
@@ -1152,7 +1187,9 @@ Componentes: `CamposDeConcepto`, `CamposDeTrabajador`, `CamposDeCondicion`, `Edi
 | Recibos (boletas) | Uno por trabajador para firmar, con el aviso «sin IGSS» si aplica | 1 |
 | Libro de salarios (equivalente) | Columnas del formato del MINTRAB (AM 124-2019) por trabajador y período | 1 (formato oficial: 2) |
 | Resumen del IGSS del mes | Base y cuotas por trabajador afiliado | 1 (archivo oficial: 2) |
-| Contingencia laboral | Empresa no inscrita (C4), trabajadores sin IGSS, salario bajo el mínimo, relaciones sin contrato escrito, extranjeros sin permiso de trabajo vigente y menores con jornada completa (C3), conceptos de productividad documentada (C5), con las cuotas que se habrían pagado (y la provisión, si la empresa eligió provisionar, C16) | 1 |
+| Trabajadores con datos incompletos [§21.5] | Quiénes no tienen DPI, NIT, sexo o fecha de nacimiento, desde cuándo y en qué planillas cobraron | 1 |
+| Cuadrillas [§21.6] | Jornadas por cuadrilla, labor y período; personas sin identificar; pagos al encargado o al contratista | 1 |
+| Contingencia laboral | Empresa no inscrita (C4), trabajadores sin IGSS, cuadrillas propias con personas sin identificar y cuadrillas de contratista sin factura [§21.6], salario bajo el mínimo, relaciones sin contrato escrito, extranjeros sin permiso de trabajo vigente y menores con jornada completa (C3), conceptos de productividad documentada (C5), con las cuotas que se habrían pagado (y la provisión, si la empresa eligió provisionar, C16) | 1 |
 | Costo de la mano de obra | Por destino, localidad, departamento, ciclo y labor; saldo de `mano_de_obra_por_asignar` | 1 |
 | Saldos de provisiones y de descuentos | Por trabajador (referencia del finiquito) | 1 |
 | Sueldos pagados y por pagar | Por planilla y forma de pago; retiros abiertos | 1 |
@@ -1165,7 +1202,9 @@ Componentes: `CamposDeConcepto`, `CamposDeTrabajador`, `CamposDeCondicion`, `Edi
 | Pantalla | Sección | Importar | Exportar |
 |---|---|---|---|
 | Conceptos | Administración | sí (sin conceptos de sistema; fórmula en texto) | sí |
-| Trabajadores (con su relación y condición vigente) | Administración | sí (tercero por DPI; si no existe, se rechaza la fila: se crean en Terceros) | sí (montos con `montos.ver`) |
+| Puestos [§21] | Administración | sí (sin conceptos: se proponen los de oficio del tipo de pago; montos con `montos.ver`) | sí (los conceptos en una columna de texto, solo informativa) |
+| Cuadrillas [§21.6] | Administración | sí (el catálogo; las jornadas no: son operación) | sí |
+| Trabajadores (con su relación y condición vigente) | Administración | sí (**puesto por su nombre**, obligatorio; los montos que no traiga la fila salen del puesto; tercero por DPI y, si no tiene DPI o no existe, se crea con el alta rápida, §21.5) [§21] | sí (montos con `montos.ver`) |
 | Grupos de pago | Administración | sí | sí |
 | Descuentos programados | Administración | sí | sí |
 | Saldos iniciales | Administración | sí | sí |
@@ -1219,14 +1258,17 @@ Componentes: `CamposDeConcepto`, `CamposDeTrabajador`, `CamposDeCondicion`, `Edi
 | **PL-0e** | Core: marca `auditada` en `definirConfiguracion` (S2), registro de recursos con datos sensibles para lectores de `core.auditoria` (S15) y `redact` de pino (S13) | backend | — | — |
 | PL-0ac | Soporte → Parámetros legales | frontend | PL-0a | — |
 | **PL-0b** | Bancos: claves de concepto de sistema de §4.1 y su semilla | backend | — | — |
-| PL-0c | Adenda a `diseno-cultivos.md` (§4.2) y nota en `diseno-ganaderia.md` | arquitecto | — | P-11 |
+| **PL-0f** [§21] | Terceros: orden `terceros.registrar_personas_individuales` (lote; solo nombres y apellidos, DPI y NIT opcionales, Terceros valida y deduplica por DPI) para el alta rápida (§21.5) | backend | — | — |
+| PL-0c | Adenda a `diseno-cultivos.md` (§4.2 **y §21.8**: vínculo `jornaleros.trabajador_id`, cuadrilla en la labor) y a `diseno-ganaderia.md` (§21.8: trabajadores y cuadrillas en la jornada, orden `ganaderia.jornales_del_periodo`) | arquitecto | — | P-11 |
 | **PL-1** | `datos_patronales` (con el aviso de empresa no inscrita, C4), `conceptos`, `conceptos_base`, `dominio/naturalezas.ts` con la matriz corregida (C1, C5, C6, `cancela_provision`), semilla perezosa, CRUD, ajuste de afectaciones con permiso y auditoría permanente (`0004 --custom`), Excel sin afectaciones (S9) | backend | PL-0a, PL-0e | P-1, P-8 |
 | **PL-2** | Fórmula acotada: analizador, evaluador, ciclos, `ProbarFormula` (dominio puro y ruta) con los controles de S8 | backend | PL-1 | — |
 | PL-1c | Conceptos (lista, formulario con editor de fórmula y «Probar»), Datos patronales | frontend | PL-1, PL-2 | — |
-| **PL-3** | `trabajadores` (documento, permiso de trabajo, cuenta con fecha de cambio; `cuenta_id` y FK compuesta a Terceros), `relaciones_laborales`, `condiciones`, `conceptos_de_condicion` (alcance copiado), `grupos_de_pago` (y accesos si P-7 = b); casos de uso de §6 con su auditoría (S1); alcance por localidad (y grupo); **proyector de DTO y prueba de contrato de `montos.ver`** (S6); función `tercero_con_trabajador_activo`; Excel (S9) | backend | PL-1, PL-0d | P-2, P-7, P-13; revisión de `seguridad` del paso |
-| PL-3c | Trabajadores (formulario, ficha con relaciones y condiciones), Grupos de pago | frontend | PL-3, PL-1c | — |
+| **PL-PU** [§21] | `puestos`, `conceptos_de_puesto` (§21.3): CRUD, conceptos de oficio por tipo de pago, reglas de conceptos admitidos (sin especie, ISR ni descuentos), aviso `puesto_bajo_minimo` y `periodo_de_pago_mayor_al_legal`, montos con `montos.ver` en el proyector, auditoría permanente, Excel | backend | PL-1 | — |
+| PL-PUc [§21] | Puestos (lista, formulario con conceptos por omisión, ficha con quiénes lo ocupan) | frontend | PL-PU, PL-1c | — |
+| **PL-3** | `trabajadores` (DPI opcional y `datos_incompletos` [§21.5], cuenta con fecha de cambio; `cuenta_id` y FK compuesta a Terceros), `relaciones_laborales`, `condiciones` (**con `puesto_id`, `nombre_del_puesto`, `tipo_de_pago` y `ajustada`; copia del puesto** [§21.2]), `conceptos_de_condicion` (alcance copiado, `del_puesto`), `grupos_de_pago` (y accesos si P-7 = b); casos de uso de §6 con su auditoría (S1); **alta rápida** por la orden de PL-0f; **`AplicarPuestoACondiciones`** [§21.2]; alcance por localidad (y grupo); **proyector de DTO y prueba de contrato de `montos.ver`** (S6); función `tercero_con_trabajador_activo`; Excel con el puesto por nombre (S9) | backend | PL-1, PL-0d, **PL-PU, PL-0f** | P-15 (§21.10); revisión de `seguridad` del paso (alta sin DPI y aplicar en lote) |
+| PL-3c | Trabajadores (formulario donde el puesto llena la condición y marca lo ajustado, alta rápida, filtro de datos incompletos, ficha con relaciones y condiciones), Grupos de pago, «Aplicar a condiciones vigentes» en la ficha del puesto [§21] | frontend | PL-3, PL-1c, PL-PUc | — |
 | **PL-4** | `planillas`, `intervinientes_de_planilla`, `novedades` (topes, S14), `recibos`, `lineas_de_recibo`, `costos_de_recibo` (alcance copiado); crear, novedades (lote y celular), disparador de protección, hermanos (S10) y exclusiones (`0003 --custom`) | backend | PL-3 | — |
-| **PL-5** | Motor de cálculo (§3.9-§3.11, §7) con los casos del contador; `monto_mensual` (C10), especie (C1), suspensión sin IGSS (C11), cuotas omitidas (C16) | backend | PL-2, PL-4 | §18 (casos de referencia y C7) |
+| **PL-5** | Motor de cálculo (§3.9-§3.11, §7) con los casos del contador; `monto_mensual` (C10), especie (C1), suspensión sin IGSS (C11), cuotas omitidas (C16); **jornal, destajo y mixto: días pagados de lo laborado, sin recibo si no devengó, bonificación y séptimo del jornalero** [§21.4] | backend | PL-2, PL-4 | §18 (casos de referencia, C7 y §18.8) |
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
 | PL-6c | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla | backend + frontend | PL-6 | — |
@@ -1236,18 +1278,25 @@ Componentes: `CamposDeConcepto`, `CamposDeTrabajador`, `CamposDeCondicion`, `Edi
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** | `declaraciones_de_igss`: preparar, presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
 | PL-10c | Declaración del IGSS | frontend | PL-10 | — |
-| **PL-11** | Integración con Cultivos: traer jornales, reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
+| **PL-CU** [§21.6] | `cuadrillas`, `jornadas_de_cuadrilla`, `liquidaciones_de_cuadrilla`: catálogo, jornadas (celular), liquidación de la cuadrilla propia dentro de la planilla y su pago (retiro o cheque al encargado), cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia | backend | PL-6, PL-9 | P-16 (§21.10); validación del contador (§21.9) |
+| PL-CUc [§21.6] | Cuadrillas (catálogo; «Jornada de la cuadrilla» en el celular; liquidación en la ficha de la planilla) | frontend | PL-CU, PL-6c | — |
+| **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
+| **PL-11** | Integración con Cultivos: traer jornales **por trabajador vinculado y por cuadrilla** [§21.8], reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
 | **PL-CT** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. Debe estar en `main` antes del primer diciembre con Planilla en uso | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
-| **PL-12** | Reportes de §13 (fase 1) y su exportación | backend | PL-10 | — |
+| **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
+| **PL-12** | Reportes de §13 (fase 1, con los de §21) y su exportación | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
 | **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial | backend + frontend | PL-3 | — |
-| PL-QA | Punta a punta: conceptos con un bono propio ajustado → trabajador afiliado, uno sin IGSS y un jornalero → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
+| PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
 
-**Primeros pasos programables**: PL-0a, PL-0b, PL-0d y PL-0e (no esperan nada salvo una cifra de la semilla); PL-1 en
+**Primeros pasos programables**: PL-0a, PL-0b, PL-0d, PL-0e y PL-0f (no esperan nada salvo una cifra de la semilla); PL-1 en
 cuanto se respondan P-1 y P-8 (P-8 decide si se siembran activas las dos naturalezas de especie).
 
 ## 17. Preguntas para el usuario
+
+**[§21.1] El usuario respondió el 2026-12-02**: acepta todas las recomendaciones, salvo P-8 (c, con comida y vivienda
+opcionales por trabajador) y P-13 (a, pero con DPI opcional); las preguntas nuevas, P-15 a P-17, están en §21.10.
 
 Catorce preguntas, ordenadas por cuánto cambian las tablas. Con las revisiones del 2026-12-02 se sumaron P-13 y P-14 y se
 juntaron en P-2, P-3, P-8 y P-11 las preguntas nuevas del contador y de `seguridad`.
@@ -1287,6 +1336,10 @@ juntaron en P-2, P-3, P-8 y P-11 las preguntas nuevas del contador y de `segurid
    el cargo a la provisión de lo pagado por prestaciones (C2) y `gasto_no_deducible_de_planilla` (C16).
 6. **Casos de referencia** numéricos para las pruebas del motor (§7), con los nuevos de C1, C6, C10, C11 y C12.
 7. `seguridad` revisa PL-3 y PL-9 al programarlos (el diseño ya pasó su revisión, §20).
+8. **[§21] Adenda de puestos, jornaleros, cuadrillas y servicios**: días pagados, séptimo y bonificación del jornalero y
+   del mixto; plazo máximo de pago al trabajador manual (CT art. 92); cuadrilla propia sin identificar; contratista o
+   intermediario (CT art. 5); relación laboral encubierta (CT arts. 18 y 19); y la inconsistencia de §21.3 sobre la
+   bonificación incentivo como concepto asignable.
 
 ## 19. Pendientes que este diseño deja anotados
 
@@ -1355,3 +1408,268 @@ las políticas de alcance restrictivas (AND). `npm audit --omit=dev` solo da `te
 | S16 | Baja | Pagos: montos del servidor, archivo auditado, `evaluar_aprobacion`, sin banco marcado | §3.12, §5.19, §6 |
 | S17 | Baja | Límites de solicitudes, idempotencia acotada, PDF con pdfkit, `no-store` | §11 |
 | S18 | Baja | Recibo escaneado (fase 2) por la canalización de archivos | §19 |
+
+## 21. Adenda: catálogo de puestos y jornaleros (2026-12-02)
+
+_Agente `arquitecto-de-datos`. Pedidos del usuario del 2026-12-02: «en planilla debemos configurar los puestos», «recuerde
+que se pueden tener empleados por jornales» y «recuerda los trabajadores por servicios», con sus respuestas a P-1 a P-14
+(§21.1). Lo que esta sección cambia en el texto anterior lleva la marca **[§21]** allí. Donde no coincidan, manda esta
+sección. No hay código ni migraciones de Planilla: todo entra en `0001_planilla` y no hay datos que convertir._
+
+### 21.1 Respuestas del usuario (2026-12-02)
+
+| # | Respuesta | Efecto en el diseño |
+|---|---|---|
+| P-1 a P-12, P-14 | **Acepta la recomendación** de cada una (P-1 b, P-7 b, P-6 b con la opción apagada, P-11 a, P-3 a, P-4 a, P-5 b, P-9 a, P-10 b, P-12 b, P-14 a y d) | Las condiciones «si P-n = …» del texto quedan resueltas así: el alcance por grupo de pago (P-7 = b) y `planilla.embargos.ver` (P-14 = d) entran |
+| P-8 | **c**: se paga por día **y** a destajo o tarea. La comida y la vivienda son **opcionales por trabajador** | Tipo de pago `mixto` (§21.3). Las dos naturalezas de especie se siembran inactivas (recomendación), pero se asignan **solo en la condición** de quien las recibe: el puesto no las admite (`concepto_no_admitido_en_puesto`) |
+| P-13 | **a**, con un cambio: solo guatemaltecos, sin extranjeros ni menores, **pero el DPI no es obligatorio** («vienen cuadrillas a cortar o cosechar y no da tiempo de meter a todos, y si se meten no traen el DPI») | Sin `tipo_de_documento`, pasaporte, permiso de trabajo ni autorización de menor en fase 1 (C3 queda como reserva). Alta rápida con solo el nombre y cuadrillas (§21.5 y §21.6). Menor de 18 con fecha de nacimiento conocida: `edad_minima` |
+| P-2 | **c**, con «revelar» por omisión | Como §3.5. La cuadrilla propia sin identificar entra en la contingencia (§21.6) |
+
+### 21.2 El puesto: plantilla que se copia, no regla viva
+
+- **Qué es.** Un catálogo por empresa (`planilla.puestos`) con lo que normalmente se pacta con quien ocupa el puesto:
+  departamento interno, actividad para el salario mínimo, tipo de pago, periodicidad, salario o jornal, jornada, destino del
+  costo y **conceptos por omisión** con su valor (p. ej. «Secretaria»: sueldo ordinario Q4,000 mensual + bonificación
+  incentivo; «Cortador de café»: jornal Q110 + destajo Q35 por quintal + séptimo día + bonificación, semanal).
+- **[corrige el pedido] Dos ejes, no una lista.** El pedido junta en una lista «mensual, quincenal, semanal, catorcenal, por
+  jornal diario, a destajo». Son dos datos distintos: **cómo se mide el pago** (`tipo_de_pago`: `sueldo`, `jornal`,
+  `destajo`, `mixto`) y **cada cuánto se paga** (`periodicidad`: `mensual`, `quincenal`, `catorcenal`, `semanal`). Un
+  jornalero puede cobrar semanal o catorcenal; un sueldo puede ser semanal. Con una sola lista no se podría decir «jornal
+  pagado cada catorce días». La periodicidad del puesto solo **propone** el grupo de pago (el que manda es el grupo, §3.7);
+  si no coinciden, aviso.
+- **La condición apunta al puesto y copia.** `condiciones.puesto_id` es obligatorio. Al elegir el puesto, el formulario (o
+  el servidor, en Excel, en el alta rápida y al aplicar) **copia** actividad, tipo de pago, salario y unidad, jornada,
+  departamento, destino y conceptos con su valor (`conceptos_de_condicion.del_puesto = true`). La persona se ajusta
+  después en su condición sin tocar el puesto; si algo difiere del puesto al guardarla, la condición queda `ajustada =
+  true`. El nombre se guarda como **foto** (`nombre_del_puesto`): el libro de salarios muestra el puesto que tenía cuando
+  cobró, aunque después se renombre.
+- **Cambiar un puesto no cambia a nadie.** `EditarPuesto` solo cambia el catálogo (auditado). Para llevar el cambio a quienes
+  lo ocupan existe la acción aparte **«Aplicar a condiciones vigentes»** (`AplicarPuestoACondiciones`, permiso
+  `planilla.puestos.aplicar` + `planilla.montos.ver`):
+  1. `CondicionesVigentesDelPuesto` lista las condiciones vigentes **que el usuario ve** (RLS de localidad y de grupo), con
+     lo de hoy y lo que quedaría; las `ajustada = false` vienen marcadas y las ajustadas no (el usuario decide).
+  2. El usuario elige la fecha de vigencia y qué llevar: salario y conceptos del puesto (siempre), jornada y actividad
+     (opcionales). Los conceptos propios de la persona (`del_puesto = false`: comida, vivienda, ISR, un bono personal) se
+     conservan.
+  3. En **una** transacción, cada condición elegida pasa por `CrearCondicion` (cierra la vigente y crea la nueva desde la
+     fecha), con sus reglas, su auditoría con antes y después y su interviniente `cambio_de_salario` (S1). Todo o nada;
+     tope de 500 condiciones (`demasiadas_condiciones`); un id que el usuario no ve da «no encontrado» y no se aplica nada.
+     Si la fecha cae en un período con planilla aprobada del grupo, `aplicacion_con_planilla_aprobada`: lo retroactivo va
+     con una complementaria (§3.7).
+  4. Una entrada `corregir` en `planilla.puestos` con la vigencia, los campos y los ids de las condiciones creadas.
+- **Montos del puesto**: siguen `planilla.montos.ver` como los salarios (proyector único, S6). Crear o editar un puesto con
+  montos sin ese permiso da `montos_sin_permiso`. Quien no ve montos **puede** dar de alta a un trabajador con el puesto
+  (p. ej. el caporal): el servidor copia los montos del puesto sin mostrarlos y la persona no puede cambiarlos; ajustar
+  exige `montos.ver`. Queda como interviniente `alta_de_trabajador` (S1).
+- **Puesto con una sola persona** (gerente): ver su monto en el catálogo revela su salario a quien tiene `puestos.ver` y
+  `montos.ver`, aunque el alcance por grupo (P-7 = b) le oculte la ficha. Por eso el salario del puesto es **opcional**: un
+  puesto confidencial se deja sin monto y el salario se pone en la condición. La pantalla lo explica.
+- **Salario mínimo en el puesto**: al guardarlo, aviso `puesto_bajo_minimo` si el salario por jornada de su actividad queda
+  bajo el mínimo de alguna circunscripción (el puesto no tiene localidad; el aviso dice cuál). La revisión de §3.11 sigue
+  en la condición y al calcular.
+
+### 21.3 Tablas
+
+**`planilla.puestos`** (`politicaPorEmpresa()`; sin alcance: es un catálogo de la empresa)
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `nombre` | text | no | 1–80; único `(empresa_id, nombreNormalizado(nombre))` (`puestos_nombre_unico`) |
+| `descripcion` | text | sí | 1–300 (funciones, para el contrato) |
+| `departamento_id` | uuid | sí | FK compuesta `(departamento_id, empresa_id)` → `empresas.departamentos`; índice |
+| `actividad` | text | no | `in ('agricola','no_agricola','exportadora_maquila')`; la propone `datos_patronales.actividad_predeterminada` |
+| `tipo_de_pago` | text | no | `in ('sueldo','jornal','destajo','mixto')` |
+| `periodicidad` | text | no | `in ('mensual','quincenal','catorcenal','semanal')` |
+| `salario_base` | numeric(14,2) | sí | `> 0`; nulo en `destajo` (check) y opcional en los demás (puesto confidencial) |
+| `unidad_del_salario` | text | sí | `(salario_base is null) = (unidad is null)`; `sueldo` → `in ('mes','quincena','semana')`; `jornal` y `mixto` → `in ('dia','hora')` o los de sueldo en `mixto` (check) |
+| `jornada` | text | no | `in ('diurna','mixta','nocturna','parcial')` |
+| `horas_semanales` | numeric(4,1) | sí | Obligatorio con `parcial`; `> 0` y `< 48` |
+| `destino_del_costo` | text | no | `in ('administracion','ventas','produccion')`; default `administracion` |
+| `activo` | boolean | no | default `true` |
+
+`unique (id, empresa_id)` (destino de la FK de `condiciones`). Índice `(empresa_id, activo)`. Inactivo: no se ofrece para
+condiciones nuevas (`puesto_inactivo`); las existentes siguen. Se elimina solo sin condiciones (`puesto_en_uso`; la FK de
+`condiciones` es `no action`).
+
+**`planilla.conceptos_de_puesto`** (`politicaPorEmpresa()`)
+
+`puesto_id` (FK compuesta, `cascade`), `concepto_id` (FK compuesta, `no action`; índice), `valor numeric(14,4) null`,
+`cantidad numeric(10,2) null`. PK `(puesto_id, concepto_id)`. Reglas del dominio (`concepto_no_admitido_en_puesto`): solo
+ingresos; no admite el ISR (es de la persona y exige NIT, C10), las naturalezas de especie (`especie_alimentos_campo` y
+`ventaja_economica`: opcionales por trabajador según P-8, y la primera exige el consentimiento de cada uno, C1),
+descuentos ni conceptos inactivos. Al **crear** un puesto se proponen los conceptos de oficio de su tipo de pago (§3.6).
+
+**Cambios en `condiciones` y `conceptos_de_condicion`**: los de §5.10 y §5.11 (`puesto_id`, `nombre_del_puesto`,
+`ajustada`, `tipo_de_pago` en lugar de `remuneracion`, `del_puesto`). El check de `unidad_del_salario` por tipo de pago es el
+mismo que en `puestos`; `destajo` sin salario base.
+
+**[corrige §5.11] Bonificación incentivo y séptimo día.** §3.3 los pone como forma `sistema`, §3.6 los propone «de oficio»
+en la condición y §5.11 prohíbe asignar conceptos `sistema` salvo el ISR: el texto se contradecía. Se resuelve así: la
+condición y el puesto **admiten** los de clave `bonificacion_incentivo` y `septimo_dia` con `valor` nulo (el monto lo
+calcula el motor con el parámetro); una condición sin bonificación incentivo da el aviso `sin_bonificacion_incentivo` (es
+obligatoria para todo trabajador del sector privado, Decreto 37-2001; certeza M). El contador confirma (§18.8) si debe ser
+automática para todos en lugar de asignable.
+
+### 21.4 Jornaleros: lo que ya estaba y lo que cambia
+
+Ya resuelto en el diseño (no se repite):
+
+| Tema | Dónde |
+|---|---|
+| Afiliación al IGSS sí o no **por trabajador**, con motivo, aviso y reporte; prestaciones igual | §3.5 (D2, D3, C4, C16), P-2 = c |
+| Planilla semanal o catorcenal | §3.7 (grupos de pago) |
+| Días, horas y tareas como novedades; asistencia de la cuadrilla en el celular | §3.8, §12 |
+| Días y tareas de Cultivos (labores) | §3.14, §4.2 (y §21.8 para el catálogo de jornaleros de Cultivos) |
+| Séptimo día y bonificación proporcional con tope mensual | §3.9 pasos 2 y 3 |
+| Salario mínimo diario agrícola y su aviso; al destajista, devengado entre días laborados | §3.11 (D8), §5.2 |
+| Comida en especie hasta el 30 % solo en actividad agrícola y con consentimiento | §3.2 (C1), §3.11 |
+| Prestaciones y provisiones sobre lo devengado (base ordinaria del recibo) | §3.9 paso 8 (D3), C2 |
+| Contrato verbal admitido en labores agrícolas y ganaderas | §3.5 (CT art. 27) |
+
+Lo nuevo:
+
+1. **Tipo de pago en el puesto y en la condición** (`jornal`, `destajo`, `mixto` = por día **y** por tarea, P-8 = c). En
+   `mixto` la novedad de cada fecha dice si fue día (`dias`) o tarea (`unidades`); las dos en la misma fecha y persona dan
+   aviso, no error (medio día de jornal y una tarea es posible).
+2. **Días pagados del jornalero** (§3.9 paso 1): con `jornal`, `destajo` o `mixto`, los días pagados salen de lo laborado
+   (novedades) más séptimos y asuetos ganados, no del calendario. La bonificación proporcional y las provisiones usan esos
+   días y ese devengado. El contador confirma la regla (§18.8).
+3. **Sin días, sin recibo.** Un jornalero con relación vigente que no laboró en el período no recibe recibo ni sale como
+   recibo en cero; la planilla lo lista en Avisos (`jornalero_sin_dias`, sin cifras). Así el que trabaja por temporadas no
+   tiene que terminar y reingresar cada semana: la relación sigue y solo cobra cuando trabaja.
+4. **Periodo de pago del trabajador manual** (CT art. 92: no mayor de una quincena para trabajadores manuales; certeza M,
+   §18.8): un puesto o condición `jornal`, `destajo` o `mixto` en un grupo `mensual` da el aviso
+   `periodo_de_pago_mayor_al_legal`.
+5. **Alta rápida y cuadrillas** para quien llega sin DPI o sin tiempo de registrarlo: §21.5 y §21.6.
+
+### 21.5 Alta rápida y datos incompletos (P-13 = a con DPI opcional)
+
+- **`AltaRapidaDeTrabajadores`** (lote de hasta 200, `planilla.trabajadores.crear`, con idempotencia): por persona,
+  nombres (obligatorio), apellidos, DPI y NIT opcionales; para todo el lote, localidad, puesto, grupo de pago y fecha de
+  inicio. En una transacción: la orden `terceros.registrar_personas_individuales` (paso PL-0f; Terceros valida, crea la
+  persona individual y, si trae DPI, reutiliza la que ya exista con ese DPI), el trabajador, su relación (contrato verbal,
+  plazo u obra) y la condición copiada del puesto. Sin DPI: `afiliado_igss = false` con el motivo fijo «Alta rápida sin
+  documento» (editable) y `datos_incompletos = true`.
+- **`planilla.trabajadores`** (cambia §5.8): `sexo` y `fecha_de_nacimiento` pasan a nulos; suma `datos_incompletos boolean not
+  null default false` e `incompleto_desde date null` (check `datos_incompletos = (incompleto_desde is not null)`); los
+  mantiene el caso de uso cuando falta DPI (en el tercero), sexo o fecha de nacimiento. Índice parcial `(empresa_id) where
+  datos_incompletos`. Afiliado al IGSS sin DPI: aviso (el IGSS identifica por DPI).
+- **Aviso y reporte**: la ficha, cada recibo y la ficha de aprobación muestran `datos_incompletos`; el reporte
+  «Trabajadores con datos incompletos» (§13) dice quién, desde cuándo y en qué planillas cobró. `CompletarDatosDelTrabajador`
+  (auditado `corregir`) lo resuelve.
+- **Control antifraude** (a revisar por `seguridad` en PL-3): un alta con solo un nombre es la forma más fácil de un
+  trabajador fantasma (S1). Por eso: no se registra cuenta bancaria a un trabajador sin DPI (se le paga en efectivo por retiro
+  o con cheque a su nombre); la ficha de aprobación separa «altas sin documento desde la última planilla aprobada»; y lo que
+  decida P-15 sobre el plazo para completar.
+
+### 21.6 Cuadrillas de corte o cosecha
+
+- **Qué es.** Un grupo de personas que trabaja unos días (corte de café, cosecha, chapeo) con un **encargado** o un
+  **contratista**, del que se registra **cuántas personas** y **cuántos días o tareas**, sin exigir dar de alta a cada
+  persona. Las personas que sí se identifican (con el alta rápida) cobran como cualquier trabajador; el resto queda en la
+  cuadrilla.
+- **Dos clases** (P-16):
+  - `propia`: la empresa es el patrono; paga por día o por tarea **al encargado**, que reparte y entrega la lista firmada. Es
+    planilla: entra en la planilla de su grupo como una **liquidación de cuadrilla** (devengo, bonificación proporcional por
+    jornal, provisiones; sin IGSS porque no hay a quién afiliar).
+  - `contratista`: un tercero (persona o empresa) presta el servicio con su gente y **factura** (o la empresa le emite
+    factura especial si no está inscrito). No es planilla: el documento va al **Libro de compras** y el pago a **Cuentas por
+    pagar**, con sus retenciones; Planilla solo registra las cantidades para el control y el costeo.
+- **Riesgos, todos «a validar por el contador»** (§18.8): con la cuadrilla propia, cada persona es trabajador (CT arts. 18 y
+  19): no se reporta al IGSS, el libro de salarios queda incompleto, las prestaciones se deben por persona y el gasto puede
+  no ser deducible sin planilla del IGSS. Con el contratista, si no tiene elementos propios ni capacidad económica es un
+  **intermediario** y la empresa responde solidariamente por los salarios y prestaciones (CT art. 5); si factura como
+  pequeño contribuyente o con factura especial, el contador revisa la retención. Los dos casos salen en el reporte de
+  contingencia.
+
+**Tablas** (todas con `politicaPorEmpresa()`, alcance por localidad y, con P-7 = b, por grupo):
+
+| Tabla | Columnas | Reglas |
+|---|---|---|
+| `planilla.cuadrillas` | `nombre` (1–80, único normalizado), `clase in ('propia','contratista')`, `encargado_trabajador_id uuid null` (FK compuesta a `trabajadores`), `cuenta_id` + `contratista_tercero_id uuid null` (FK compuesta `(contratista_tercero_id, cuenta_id)` → `terceros.terceros`, S11), `localidad_id`, `grupo_de_pago_id null`, `puesto_id` (FK compuesta; da actividad, tipo de pago y tarifas por omisión), `tarifa_diaria numeric(14,2) null`, `tarifa_por_unidad numeric(14,4) null`, `unidad text null`, `vigente_desde date`, `vigente_hasta date null`, `estado in ('abierta','cerrada')`, `observaciones` | `propia` → encargado y grupo obligatorios, sin contratista; `contratista` → contratista obligatorio, sin grupo (check). Al menos una tarifa en `propia`. Índices de cada FK |
+| `planilla.jornadas_de_cuadrilla` | `cuadrilla_id`, `localidad_id` (copiada, FK compuesta `(cuadrilla_id, localidad_id, empresa_id)`), `fecha`, `personas smallint > 0` (sin identificar), `jornales numeric(8,2)` (múltiplo de 0.5, `<= personas`), `unidades numeric(12,2) null`, `origen in ('manual','cultivos','ganaderia')`, `modulo_de_origen`, `documento_de_origen_id`, `planilla_id null` (tomada), `estado in ('vigente','anulada')`, `observaciones` | Único parcial `(empresa_id, modulo_de_origen, documento_de_origen_id, cuadrilla_id)` donde vigente (idempotencia). Índices `(cuadrilla_id, fecha)`, `(planilla_id)` |
+| `planilla.liquidaciones_de_cuadrilla` (solo `propia`) | `planilla_id`, `cuadrilla_id`, `localidad_id`, `grupo_de_pago_id`, `jornales`, `unidades`, `devengado`, `bonificacion`, `provisiones`, `neto` (numeric(14,2)), `avisos jsonb`, `estado_de_pago in ('pendiente','pagado')` | Único `(planilla_id, cuadrilla_id)`; `cascade` desde la planilla solo en borrador (el disparador de §5.24 la protege como a `recibos`) |
+| `planilla.pagos_de_liquidaciones` | Como `pagos_de_recibos` (§5.19) con `liquidacion_id` | Único parcial `(liquidacion_id)` donde vigente; monto = neto (disparador, S16). Solo retiro (al encargado como custodio) o cheque al encargado |
+
+- **Captura**: «Jornada de la cuadrilla» en el celular (fecha, cuántas personas, jornales o tareas; de las personas, cuáles
+  ya están dadas de alta, que pasan como novedades individuales). La cuadrilla de contratista se captura igual, sin montos.
+- **Contabilidad**: la liquidación va en el evento `planilla_aprobada` como líneas agregadas por concepto con la llave de la
+  cuadrilla (no hay auxiliar por persona); las provisiones de la cuadrilla propia, contra la provisión con llave de
+  cuadrilla (a validar). El contratista no genera eventos de Planilla.
+- **Costo a Cultivos y Ganadería**:
+  - **Propia**: la labor de Cultivos (o la jornada de Ganadería) registra `cuadrilla_id` con sus jornales o tareas; Planilla
+    los trae como jornadas de cuadrilla (origen `cultivos` o `ganaderia`) y, al aprobar, reparte el costo de la liquidación
+    entre esas labores con la misma orden agregada `cultivos.asignar_costo_de_planilla` (§3.14); en Ganadería, a
+    `mano_de_obra_por_asignar` con llave de localidad hasta GA-2.
+  - **Contratista**: el costo es la **factura** en el Libro de compras, que Cultivos asigna al ciclo o a la bolsa como
+    cualquier compra (`cultivos.asignaciones`) y Ganadería, en GA-2, como costo de origen compra. Las cantidades de la
+    cuadrilla sirven para revisar la factura y repartirla; no se costean dos veces (Planilla no manda orden de costo).
+
+### 21.7 Trabajadores por servicios (técnicos o profesionales)
+
+Personas contratadas por servicios, sin relación laboral: sin IGSS ni prestaciones; cobran con factura (o la empresa emite
+factura especial si no están inscritas), con retención de ISR y quizá de IVA según el régimen de cada parte.
+
+| Opción | Cómo | A favor | En contra |
+|---|---|---|---|
+| **A** | Quedan en **Libro de compras** (la factura y sus retenciones, que ese módulo ya calcula según la configuración) y **Cuentas por pagar** (el pago). Planilla no los calcula; su reporte de contingencia los **muestra** con una pregunta por el mediador a Libro de compras (si está activo): personas individuales con servicios facturados en varios meses seguidos | Una sola puerta para el documento fiscal; no duplica retenciones; funciona sin Planilla | El «pago periódico pactado» no tiene ficha propia |
+| B | Planilla registra «prestadores de servicios» con el pago pactado y su periodicidad, y cada período manda una orden para crear el cargo en Cuentas por pagar, ligado a la factura del Libro de compras | Ve en un lugar a todos los que cobran «sueldo» | Dos módulos con el mismo pago; la factura llega después del cargo; más casos de anular |
+| C | A, más un catálogo de **contratos de servicio** en Planilla solo de control (tercero, objeto, monto y periodicidad pactados, vigencia) con aviso si un mes no tiene factura | Control del contrato sin tocar el pago | Otra tabla para algo que el Libro de compras ya muestra |
+
+**Recomendación: A** (P-17). Con ella, el **aviso de riesgo de relación laboral encubierta** (`posible_relacion_laboral`,
+«a validar por el contador»): un contrato es laboral por la realidad, no por el nombre (CT arts. 18 y 19: prestación
+personal, dependencia continuada y dirección; indicios: horario fijo, subordinación, exclusividad, pago periódico igual).
+Se muestra en el reporte de contingencia de Planilla y, como adenda a Libro de compras, al registrar la tercera factura de
+servicios seguida de la misma persona individual (texto fijo, no bloquea). Una persona que es a la vez trabajador y
+prestador de servicios en la misma empresa también da el aviso. **Costo**: la factura se asigna a Cultivos (ciclo o bolsa,
+`cultivos.asignaciones`) y a Ganadería (GA-2, origen compra) como cualquier compra; Planilla no interviene.
+
+### 21.8 Jornaleros de Cultivos y días de Ganadería
+
+- **Cultivos ya diseñó `cultivos.jornaleros`** (su §22.1), que dice que Planilla «lo absorberá con una migración». **[corrige
+  `diseno-cultivos.md` §22.9]** No se puede absorber: Cultivos tiene que funcionar sin Planilla (es activable). Se propone un
+  **vínculo**: `cultivos.jornaleros.trabajador_id uuid null` (FK compuesta a `planilla.trabajadores (id, empresa_id)`,
+  `usaTablasDe: ['planilla']`, único parcial e índice), puesto por la orden `cultivos.vincular_jornalero`. Con origen
+  `planilla` (§3.14), el renglón de la labor exige un jornalero vinculado (o una cuadrilla, `labores.cuadrilla_id` con FK
+  compuesta a `planilla.cuadrillas`), copia `trabajador_id` como dice §4.2 y no calcula cargas; la afiliación que vale es la
+  de Planilla. El paso **PL-JC** es un asistente que vincula por DPI o nombre y crea por alta rápida a los que falten.
+- **Ganadería** (adenda a `diseno-ganaderia.md`, en PL-0c): sus jornadas son sesiones de captura de eventos con un
+  `responsable` en texto; no registran quién trabajó. Para que los días lleguen de Ganadería, la jornada suma
+  `ganaderia.trabajadores_de_jornada` (`jornada_id`, `localidad_id` copiada, `trabajador_id` o `cuadrilla_id` con FK
+  compuesta a Planilla, `jornales numeric(8,2)`, `unidades null`; `usaTablasDe: ['planilla']`), la actividad `trabajo`
+  (chapeo, cercas, potreros: jornadas sin eventos de animales) y la orden `ganaderia.jornales_del_periodo`, igual que la de
+  Cultivos, con las reglas de S12. Planilla las trae como novedades o jornadas de cuadrilla con origen `ganaderia` (paso
+  PL-GA) y el costo queda en `mano_de_obra_por_asignar` hasta GA-2 (§3.14). Sin esto, los vaqueros y jornaleros de la finca
+  ganadera se registran igual con la asistencia de la cuadrilla en el celular (§12).
+
+### 21.9 Permisos, auditoría, privilegios, RLS, Excel y migraciones (resumen; el detalle está en cada sección)
+
+- **Permisos** (§10.1): `planilla.puestos.*` con `.aplicar`; `planilla.cuadrillas.*`. Ninguno `soloSuperacceso`.
+- **Auditoría** (§10.2): recursos permanentes nuevos `planilla.puestos` y `planilla.cuadrillas`; aplicar, editar un puesto
+  con montos, completar datos y anular una jornada de cuadrilla registran antes y después.
+- **Privilegios** (`restricciones-de-planilla.ts`, §5.24): `puestos`, `conceptos_de_puesto` y `cuadrillas` sin restricción;
+  `jornadas_de_cuadrilla` sin `delete` (se anulan; columnas actualizables `estado`, `planilla_id`, `observaciones`);
+  `liquidaciones_de_cuadrilla` como `recibos`; `pagos_de_liquidaciones` como `pagos_de_recibos`. Los disparadores hermanos
+  suman las cuadrillas y las columnas nuevas de `condiciones` (§5.24).
+- **RLS**: `puestos` y `conceptos_de_puesto` solo por empresa; las tres de cuadrillas, por empresa más alcance de localidad
+  (y de grupo), copiado con FK compuesta en las hijas (S4).
+- **Excel** (§14): Puestos y Cuadrillas en Administración (importan y exportan); Trabajadores con el puesto por nombre y
+  alta sin DPI; las jornadas de cuadrilla son Operación (no importan). Reportes nuevos en §13.
+- **Configuración** (solo si P-15 = b): `planilla.trabajadores.dias_para_completar` (empresa, `30`).
+- **Migraciones**: todo en `0001_planilla`; `0004_auditoria_permanente` suma los dos recursos. Fuera: Terceros (PL-0f, sin
+  tablas), y las adendas de Cultivos y Ganadería sin migración (no tienen código).
+- **Para el contador** (§18.8) y **para `seguridad`** (alta rápida sin DPI, aplicar en lote, cuadrilla pagada al
+  encargado, en la revisión de PL-3 y PL-CU).
+
+**Tomado con la recomendación del arquitecto** (el usuario puede objetarlo): los dos ejes tipo de pago y periodicidad;
+puesto obligatorio en la condición con foto del nombre; aplicar preselecciona las condiciones no ajustadas; quien no ve
+montos puede usar los del puesto sin cambiarlos; destino del costo por omisión en el puesto; vínculo (no absorción) de los
+jornaleros de Cultivos; trabajadores en la jornada de Ganadería.
+
+### 21.10 Preguntas para el usuario
+
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| P-15 | Un trabajador dado de alta **sin DPI**, ¿cuánto tiempo puede seguir cobrando así? | a) Sin plazo: solo el aviso y el reporte; b) plazo por empresa (30 días por omisión): pasado el plazo, aprobar una planilla que lo incluya pide un **motivo** (como el salario bajo el mínimo), y sin DPI nunca se le registra cuenta bancaria; c) pasado el plazo no se le paga | **b**: no frena la cosecha y obliga a que alguien firme por qué sigue sin documento; c) dejaría a la persona sin su pago, y la ley no lo permite |
+| P-16 | ¿A quién se le paga una cuadrilla de corte o cosecha? | a) Solo **propias**: la empresa es el patrono y paga al encargado, que reparte; b) solo de **contratista**: factura en el Libro de compras y pago en Cuentas por pagar; c) **las dos**, elegidas por cuadrilla | **c**, sujeto a lo que diga el contador (§18.8): las dos existen en las fincas, y la diferencia legal (patrono, intermediario o contratista) cambia quién responde por el IGSS y las prestaciones |
+| P-17 | ¿Dónde se manejan los **trabajadores por servicios** (técnicos o profesionales con factura)? | A) Libro de compras y Cuentas por pagar; Planilla solo los muestra y avisa el riesgo de relación encubierta; B) Planilla los registra con su pago pactado y manda el cargo a Cuentas por pagar; C) A, más un catálogo de contratos de servicio en Planilla solo para control | **A**: la factura y sus retenciones ya tienen su módulo y no se duplican; el aviso de riesgo sale en los dos lugares (§21.7) |
