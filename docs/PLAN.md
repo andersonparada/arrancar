@@ -6589,3 +6589,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `saldoPorPagarCentavos`; `GET /cuentas-por-pagar/pagos/medios?conTarjetas=true` lo pide para TC-8.
   `registrar_nota_de_origen` ya devuelve el aviso de límite de la tarjeta. Aviso de pago al proveedor y comprobante
   admiten la forma.
+- 2026-12-02 · TC-5, corrección de la revisión de Opus: prueba de API de la bancarización con tarjeta
+  (`cuentas-por-pagar-pagos-tarjeta-bancarizacion`): lo pagado con tarjeta cuenta en el umbral del mes y bloquea el efectivo
+  que lo pasa (422 `efectivo_sobre_el_umbral`); quitar `tarjeta` de `FORMAS_DEL_MES` la hace fallar. Sin cambios de código.

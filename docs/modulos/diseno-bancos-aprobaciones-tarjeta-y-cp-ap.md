@@ -741,6 +741,7 @@ una política y úsela siempre.» No cambia datos: el concepto ya es editable.
   una empresa que no es agente no tiene retención de IVA en el libro y no recibe el aviso. «Quien autorizó no paga» evalúa
   la tarjeta como `nota_de_debito`. `medios_de_pago` solo ofrece tarjetas con `conTarjetas` para no cambiar a Cuentas por
   liquidar ni a la ventana actual. Texto de P-2 sigue provisional hasta cotejar el reglamento del Decreto 20-2006.
+  Prueba de bancarización con tarjeta: `cuentas-por-pagar-pagos-tarjeta-bancarizacion.api.prueba.ts`.
 - **`bancos.medios_de_pago`** suma `tipo` en `CuentaParaPagar` (y `limiteDeCreditoCentavos`, `saldoPorPagarCentavos`).
 - **Consumos sin documento** (dictamen §2.3): en la conciliación, un consumo del estado de cuenta que nadie registró se
   registra (como toda nota del banco antes de conciliar) con `consumo_por_documentar`. Reporte **«Consumos de tarjeta por
