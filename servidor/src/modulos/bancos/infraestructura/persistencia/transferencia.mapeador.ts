@@ -6,19 +6,7 @@ type Fila = typeof transferencias.$inferSelect;
 
 /** Traduce entre la fila de la tabla y la entidad. */
 export const mapeadorDeTransferencia = {
-  aEntidad({
-    id,
-    empresaId,
-    creadoEn,
-    actualizadoEn,
-    creadoPor,
-    actualizadoPor,
-    monedaOrigen: _monedaOrigen,
-    monedaDestino: _monedaDestino,
-    montoDestino: _montoDestino,
-    diferencialEnQuetzales: _diferencialEnQuetzales,
-    ...campos
-  }: Fila): Transferencia {
+  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos }: Fila): Transferencia {
     return Transferencia.reconstruir({
       ...campos,
       id: Identificador.desde(id),
@@ -28,6 +16,6 @@ export const mapeadorDeTransferencia = {
 
   aFila(transferencia: Transferencia): typeof transferencias.$inferInsert {
     const { id, empresaId, ...datos } = transferencia.instantanea();
-    return { ...datos, id: id.valor, empresaId: empresaId.valor, montoDestino: datos.monto };
+    return { ...datos, id: id.valor, empresaId: empresaId.valor };
   },
 };

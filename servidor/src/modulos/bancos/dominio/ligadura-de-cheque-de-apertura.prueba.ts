@@ -36,6 +36,10 @@ const posfechado = (cambios: Partial<PropiedadesDeMovimiento> = {}): Movimiento 
     parteDeApertura: 'cheque_posfechado',
     saldoInicialId: '00000000-0000-4000-8000-000000000020',
     paraAbonoEnCuenta: false,
+    moneda: 'GTQ',
+    tipoDeCambio: '1',
+    montoEnQuetzales: '50.00',
+    fechaDelTipoDeCambio: null,
     ...cambios,
   });
 

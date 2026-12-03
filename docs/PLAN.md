@@ -6575,3 +6575,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   equivalente = monto. Un disparador completa el equivalente solo cuando se deriva (quetzales o misma moneda) para que lo que no
   conoce la multimoneda siga insertando hasta MM-B2; en moneda extranjera no adivina. Sin cambios de API ni de reglas. Detalle en
   `docs/modulos/diseno-multimoneda.md` («MM-B1: lo programado»).
+- **2026-12-02 · MM-B2 (Multimoneda, Bancos, servidor): reglas.** `ConversionDeMoneda` decide la moneda de cada movimiento (la de su
+  cuenta) y su equivalente en quetzales: referencia del día, tipo anterior de hasta 7 días con confirmación, o lo acordado por el
+  módulo de origen. La cuenta bancaria suma `moneda` (solo con Multimoneda activo; cambia sin movimientos y queda auditada; con
+  movimientos, `moneda_de_cuenta_con_movimientos`, 409). Notas, cheques, saldo inicial y partidas de apertura (al tipo del corte)
+  guardan tipo y equivalente; el cheque posfechado en moneda extranjera se rechaza; corregir fecha o monto recalcula; el inverso copia
+  el valor del original. Transferencias entre monedas: `montoDestino`, patas a la referencia, diferencial, confirmación si lo
+  escrito se aleja más del 2 %. Las órdenes de Bancos reciben `monedaEsperada` (por omisión GTQ), tipo y quetzales acordados y
+  responden la moneda; `medios_de_pago` suma `moneda`. El cuadre del saldo inicial compara el equivalente en quetzales y los totales
+  de la empresa suman quetzales. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B2: lo programado»). Pendientes:
+  V-5, V-7 y V-9 siguen sin dictamen del contador (se aplicó lo conservador del diseño); falta el umbral de aprobaciones en
+  quetzales y la regla de la tarjeta bimonetaria.
+

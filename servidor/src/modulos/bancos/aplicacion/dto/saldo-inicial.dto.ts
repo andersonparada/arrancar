@@ -23,6 +23,8 @@ export interface PartidaDeAperturaDto {
   tipo: 'credito' | 'debito' | 'cheque';
   fecha: string;
   monto: string;
+  /** Lo que vale en quetzales al tipo del corte (igual a `monto` en una cuenta en quetzales). */
+  montoEnQuetzales: string;
   serie: string | null;
   numeroDeCheque: number | null;
   beneficiario: string | null;
@@ -52,6 +54,8 @@ export interface SaldoInicialResumenDto {
   activa: boolean;
   /** Una tarjeta de crédito es un pasivo: sus cifras son «saldo por pagar» con el signo del emisor (positivo es lo que se debe). */
   esTarjeta: boolean;
+  /** La moneda de la cuenta: todas las cifras de la cuenta van en ella, salvo el equivalente en quetzales. */
+  moneda: string;
   forma: FormaDelSaldoInicial;
   fechaDeCorte: string | null;
   saldoSegunEstadoDeCuenta: string | null;
@@ -63,6 +67,11 @@ export interface SaldoInicialResumenDto {
   /** Con signo: positivo suma al saldo en libros. */
   totalErroresDelBanco: string;
   saldoEnLibrosAlCorte: string;
+  /**
+   * El saldo en libros al corte en quetzales, al tipo del corte (igual a `saldoEnLibrosAlCorte` en una cuenta en quetzales):
+   * es el que se compara con los libros anteriores y el que suma en los totales de la empresa.
+   */
+  saldoEnLibrosAlCorteEnQuetzales: string;
   saldoSegunLibrosAnteriores: string | null;
   diferencia: string | null;
   cuadra: boolean;
@@ -106,6 +115,8 @@ export interface SolicitudDeSaldoInicial {
   saldoSegunEstadoDeCuenta: string;
   saldoSegunLibrosAnteriores: string | null;
   observaciones: string | null;
+  /** En una cuenta en moneda extranjera: acepta el tipo de cambio anterior al del corte si falta su publicación. */
+  confirmarTipoAnterior?: boolean;
 }
 
 /** Lo que se escribe de una partida; lo que no aplica a su parte se ignora. */
@@ -123,6 +134,8 @@ export interface SolicitudDePartida {
   observaciones: string | null;
   /** Solo en la compra en cuotas: cuántas cuotas faltan por facturar al corte (de 1 a 60). */
   cuotas?: number | null;
+  /** En una cuenta en moneda extranjera: acepta el tipo de cambio anterior al del corte si falta su publicación. */
+  confirmarTipoAnterior?: boolean;
 }
 
 export interface SaldoInicialGuardadoDto {

@@ -764,7 +764,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 | Paso | Qué | Depende de |
 |---|---|---|
 | **MM-B1** (servidor, datos) — hecho | Migración de §6.3 con rellenos y mensajes | MM-1 |
-| **MM-B2** (servidor, reglas) | §7.2 puntos 1 a 7, órdenes con moneda, DTO y auditoría | MM-B1, MM-5 |
+| **MM-B2** (servidor, reglas) — hecho | §7.2 puntos 1 a 7, órdenes con moneda, DTO y auditoría | MM-B1, MM-5 |
 | **MM-B3** (servidor, reportes) | Saldos por cuenta, Flujo de efectivo (GTQ, línea de efecto del tipo, cuadre), Movimientos, por concepto, cheques caducos, intereses; Excel de cuentas con Moneda; monto en letras con moneda | MM-B2 |
 | **MM-B4** (cliente) | §15 Bancos | MM-B3, MM-6 |
 | **MM-B5** (servidor) | Respuestas de Bancos a las preguntas de §9.2 (fondo y conversiones; por revisar) | MM-B2, MM-D1 |
@@ -1808,3 +1808,68 @@ conocer la multimoneda siguen funcionando hasta MM-B2, que escribirá los valore
 `movimientos-de-bancos.soporte` de Cuentas por pagar) escriben `montoEnQuetzales`. Pruebas: `bancos-multimoneda-tablas.api.prueba.ts`
 (moneda del catálogo, cambio con y sin movimientos, checks, llaves compuestas, disparador) y el mensaje en
 `errores-de-postgres.prueba.ts`.
+
+### MM-B2: lo programado
+
+Reglas de Bancos con moneda (§7.2 puntos 1 a 7, órdenes con moneda, DTO y auditoría), sin migración nueva.
+
+**Pieza central.** `ConversionDeMoneda` (`bancos/aplicacion/conversion-de-moneda.ts`) es el único lugar de Bancos que habla con
+`tiposDeCambio` (por el puerto `TiposDeCambioDeBancos`; las monedas disponibles, por `multimoneda.monedas_disponibles`). La moneda
+sale de la cuenta (`perfilDe` suma `moneda`). Una cuenta en quetzales no consulta nada. En una extranjera: `vigente(moneda, fecha)`
+(exacto, o anterior de hasta 7 días: `falta_publicacion` sin `confirmarTipoAnterior` es `TipoAnteriorSinConfirmar`, y con
+confirmación el movimiento guarda `fecha_del_tipo_de_cambio` y avisa `tipo_de_cambio_anterior`). El dominio nuevo:
+`conversion-de-movimiento.ts` (`enQuetzales`, `convertirMonto`, `tipoDeCambioDeducido`), `patas-de-transferencia.ts`,
+`reparto-en-quetzales.ts` (mayor residuo) y `errores-de-moneda.ts`.
+
+**Punto 1 (cuenta).** `CuentaBancaria` y su DTO suman `moneda` (por omisión `GTQ`; el esquema la pide opcional, de tres letras). Crear o
+cambiar a una moneda extranjera exige que `multimoneda.monedas_disponibles` la incluya (`MonedaNoDisponible`, 422; con el módulo
+inactivo solo quetzales). Cambiarla con movimientos, aunque estén anulados, es `MonedaDeCuentaConMovimientos` (409, antes de llegar
+a la base) y sin movimientos queda en la auditoría como `corregir` de `bancos.cuentas-bancarias` con la cuenta como estaba. En una
+edición sin `moneda` se conserva la que tiene.
+
+**Punto 2 (notas, cheques, depósitos).** `Movimiento` guarda `moneda`, `tipoDeCambio`, `montoEnQuetzales` y `fechaDelTipoDeCambio`
+(propiedades, mapeador y DTO). `CrearMovimiento` y `EmitirCheque` los resuelven con la fecha del movimiento. `ActualizarMovimiento`
+solo vuelve a calcular si cambia la fecha o el monto; si no, conserva los suyos. Un cheque posfechado (fecha posterior a hoy) en
+una cuenta extranjera es `PosfechadoEnMonedaExtranjera` (422), antes de pedir el tipo. Los cuerpos de notas, cheques, saldos
+iniciales y transferencias aceptan `confirmarTipoAnterior`.
+
+**Punto 3 (saldo inicial).** El saldo del banco y todas las partidas de apertura de una cuenta extranjera van al tipo de la
+**fecha de corte** (también las anteriores al corte: V-7), con el cheque posfechado rechazado igual que arriba. El resumen de la
+cuenta suma `moneda` y `saldoEnLibrosAlCorteEnQuetzales`: con ese equivalente se compara contra `saldoSegunLibrosAnteriores` (el
+aviso `no_cuadra` lo dice) y con él suman `totalBancos` y `totalSobregiros` de la empresa (nunca se suman monedas distintas). Cada
+partida trae `montoEnQuetzales`.
+
+**Puntos 4 y 5 (transferencias).** `montoDestino` (opcional en el cuerpo): obligatorio si las monedas difieren
+(`MontoDestinoObligatorio`, 400), igual a `monto` si son la misma (`MontoDestinoNoCoincide`, 400). Cada pata extranjera va a la
+referencia del día; la de quetzales, a su monto; `diferencialEnQuetzales = equivalente(destino) − equivalente(origen)`, también entre
+dos monedas extranjeras distintas. Si el equivalente de lo que entró se aleja más del **2 %** del de lo que salió,
+`TipoRealDistintoDeLaReferencia` (422, con el tipo real deducido y el porcentaje en `detalles`) hasta que el cuerpo traiga
+`confirmarDiferencia`. La transferencia y su DTO suman `monedaOrigen`, `monedaDestino`, `montoDestino` y `diferencialEnQuetzales`; cada
+nota lleva su moneda y su equivalente. El inverso (de una nota o de las dos patas de una transferencia anulada) **copia** moneda, tipo,
+equivalente y fecha del tipo del original (`vinculosDelInverso`; V-9).
+
+**Punto 6 (órdenes).** `emitir_cheque_de_origen` y `registrar_nota_de_origen` aceptan `monedaEsperada`, `tipoDeCambio?` (texto) y
+`montoEnQuetzalesCentavos?`, y responden `moneda`, `tipoDeCambio` y `montoEnQuetzalesCentavos`. **Sin `monedaEsperada` se espera
+`GTQ`**: un módulo que no conoce la multimoneda nunca registra en una cuenta extranjera sin saberlo (`MonedaDeLaCuentaDistinta`,
+422). Lo acordado se usa solo en cuentas extranjeras: con tipo y quetzales mandan los quetzales (que son lo que de verdad salió); con
+solo los quetzales, el tipo se deduce (quetzales ÷ monto, 8 decimales); con solo el tipo, se convierte con él; en una cuenta en
+quetzales se ignora. `bancos.medios_de_pago` suma `moneda` a cada cuenta. La API HTTP nunca acepta `monedaEsperada` ni lo acordado
+(el esquema Zod los descarta). Cuentas por pagar y los demás módulos todavía no los envían (MM-C3).
+
+**Reparto por concepto (§6.3).** `DesgloseDeMovimientos.guardar` recibe el equivalente del movimiento y, si difiere del monto,
+reparte `monto_en_quetzales` entre las líneas por mayor residuo (la suma cuadra al centavo); en quetzales no escribe nada nuevo.
+
+**Punto 7 (intereses con ISR).** `interes_bruto` e `isr_retenido` siguen en la moneda de la cuenta sin cambio de código; su
+equivalente en el reporte de intereses es de MM-B3.
+
+**Auditoría.** Solo la del punto 1 es nueva; anular, eliminar o corregir un movimiento ya audita el DTO, que ahora incluye moneda,
+tipo y equivalente. No hay permisos ni configuración nuevos.
+
+**Decisiones.** (1) Una nota de una cuenta extranjera cuyo tipo falta o está más viejo que 7 días no se registra: soporte carga el tipo
+(en un saldo inicial viejo hay que cargar antes el del corte, porque la carga automática solo rellena 45 días). (2) El umbral de las
+aprobaciones (`bancos.aprobaciones.*`) se evalúa con el monto en la moneda de la cuenta; convertirlo a quetzales queda pendiente de
+una decisión del usuario. (3) Una solicitud de pago que pasa por aprobación no conserva `confirmarTipoAnterior`: al aprobarse el
+movimiento resuelve su tipo de nuevo. (4) La regla de la tarjeta bimonetaria (la principal debe ser de otra moneda) no se tocó.
+Pruebas: unitarias del dominio (conversión, patas, reparto) y de los casos de uso de notas, cheques, transferencias y cuentas con
+dobles en memoria; de API: `bancos-multimoneda-reglas`, `-transferencias`, `-apertura` y `-ordenes`
+(`soporte/bancos-en-dolares.ts`).

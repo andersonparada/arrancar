@@ -24,16 +24,6 @@ function sinLaCabecera<T extends { saldoInicialId: unknown }>({ saldoInicialId: 
   return resto;
 }
 
-/** Los datos de moneda aún no viajan en la entidad ni en el DTO (los trae MM-B2): la fila nueva los llena en quetzales. */
-function sinLaMoneda<T extends { moneda: unknown; tipoDeCambio: unknown; montoEnQuetzales: unknown }>({
-  moneda: _moneda,
-  tipoDeCambio: _tipoDeCambio,
-  montoEnQuetzales: _montoEnQuetzales,
-  ...resto
-}: T) {
-  return resto;
-}
-
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeMovimiento = {
   aEntidad({
@@ -45,10 +35,8 @@ export const mapeadorDeMovimiento = {
     actualizadoPor,
     conciliacionId: _conciliacionId,
     beneficiarioParaComparar: _beneficiarioParaComparar,
-    fechaDelTipoDeCambio: _fechaDelTipoDeCambio,
-    ...conMoneda
+    ...campos
   }: Fila): Movimiento {
-    const campos = sinLaMoneda(conMoneda);
     return Movimiento.reconstruir({
       ...campos,
       id: Identificador.desde(id),
@@ -58,7 +46,7 @@ export const mapeadorDeMovimiento = {
 
   aFila(movimiento: Movimiento): typeof movimientos.$inferInsert {
     const { id, empresaId, ...datos } = movimiento.instantanea();
-    return { ...datos, id: id.valor, empresaId: empresaId.valor, montoEnQuetzales: datos.monto };
+    return { ...datos, id: id.valor, empresaId: empresaId.valor };
   },
 
   aDto(fila: Fila & DatosDeLaConsulta): MovimientoDto {
@@ -69,14 +57,13 @@ export const mapeadorDeMovimiento = {
       creadoPor: _creadoPor,
       actualizadoPor: _actualizadoPor,
       beneficiarioParaComparar: _beneficiarioParaComparar,
-      fechaDelTipoDeCambio: _fechaDelTipoDeCambio,
       mesConciliado: _mesConciliado,
       cuentaConConciliaciones: _cuentaConConciliaciones,
       claveDelConcepto: _claveDelConcepto,
       anuladoEn,
       revertidoEn,
       ...dto
-    } = sinLaMoneda(sinLaCabecera(fila));
+    } = sinLaCabecera(fila);
     const hechos = hechosDeLaFila(fila);
     return {
       ...dto,

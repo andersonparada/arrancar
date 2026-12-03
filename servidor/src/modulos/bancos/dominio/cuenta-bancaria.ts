@@ -8,6 +8,7 @@ import {
   type DatosDeTarjeta,
   type TipoDeCuenta,
 } from './datos-de-tarjeta.js';
+import { MONEDA_BASE } from '../../core/monedas/dominio/moneda.js';
 import { normalizarNumeroDeCuenta } from './numero-de-cuenta.js';
 
 export type CuentaBancariaId = Identificador<'CuentaBancaria'>;
@@ -20,12 +21,15 @@ export type DatosDeCuentaBancaria = {
   tipo: TipoDeCuenta;
   observaciones: string | null;
   activo: boolean;
+  /** La moneda de la cuenta (código ISO); sin ella, quetzales. Solo cambia mientras la cuenta no tenga movimientos. */
+  moneda?: string;
 } & Partial<DatosDeTarjeta>;
 
 export type PropiedadesDeCuentaBancaria = Omit<DatosDeCuentaBancaria, keyof DatosDeTarjeta> &
   DatosDeTarjeta & {
     id: CuentaBancariaId;
     empresaId: Identificador<'Empresa'>;
+    moneda: string;
     /** El número sin separadores y en mayúsculas: solo sirve para la unicidad y para comparar. */
     numeroNormalizado: string;
   };
@@ -51,6 +55,13 @@ function textoObligatorio(texto: string, campo: string): string {
   return limpio;
 }
 
+/** El código de la moneda: tres letras, en mayúsculas; sin dato, el quetzal. */
+function monedaValida(moneda: string | undefined): string {
+  const codigo = (moneda ?? MONEDA_BASE).trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(codigo)) throw new CuentaBancariaInvalido('La moneda debe ser un código de tres letras.');
+  return codigo;
+}
+
 /** Los textos obligatorios no pueden quedar vacíos; el número guarda además su forma normalizada. */
 function datosValidos(datos: DatosDeCuentaBancaria): Omit<PropiedadesDeCuentaBancaria, 'id' | 'empresaId'> {
   const numero = textoObligatorio(datos.numero, 'Número de cuenta');
@@ -59,6 +70,7 @@ function datosValidos(datos: DatosDeCuentaBancaria): Omit<PropiedadesDeCuentaBan
   if (datos.tipo === TIPO_TARJETA) exigirQueNoSeaElNumeroDeTarjeta(numero);
   return {
     ...datos,
+    moneda: monedaValida(datos.moneda),
     ...datosDeTarjetaValidos(datos.tipo, datos),
     nombre: textoObligatorio(datos.nombre, 'Nombre corto'),
     numero,
@@ -81,7 +93,10 @@ export class CuentaBancaria extends Entidad<CuentaBancariaId> {
   }
 
   cambiarDatos(datos: DatosDeCuentaBancaria): void {
-    this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+    this.propiedades = {
+      ...this.propiedades,
+      ...datosValidos({ ...datos, moneda: datos.moneda ?? this.propiedades.moneda }),
+    };
   }
 
   get esTarjeta(): boolean {

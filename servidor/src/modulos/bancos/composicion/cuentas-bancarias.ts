@@ -2,6 +2,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
+import { monedasDeBancos } from './conversion-de-moneda.js';
 import { ConsultasBancosDrizzle } from '../infraestructura/persistencia/consultas-bancos.drizzle.js';
 import { ActualizarCuentaBancaria } from '../aplicacion/casos-uso/cuentas-bancarias/actualizar-cuenta-bancaria.js';
 import { CrearCuentaBancaria } from '../aplicacion/casos-uso/cuentas-bancarias/crear-cuenta-bancaria.js';
@@ -18,6 +19,7 @@ import { RepositorioCuentasBancariasDrizzle } from '../infraestructura/persisten
 const dependenciasDeCuentasBancarias = () => ({
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   auditoria: dependenciasCompartidas().auditoria,
+  monedas: monedasDeBancos(),
   repositorio: new RepositorioCuentasBancariasDrizzle(),
   consultas: new ConsultasCuentasBancariasDrizzle(),
 });

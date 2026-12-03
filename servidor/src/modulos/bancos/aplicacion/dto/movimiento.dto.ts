@@ -22,7 +22,15 @@ export interface MovimientoDto {
   cuentaBancariaId: string;
   tipo: 'credito' | 'debito' | 'cheque';
   fecha: string;
+  /** En la moneda de su cuenta. */
   monto: string;
+  /** La moneda de su cuenta (`GTQ` o la extranjera), el tipo usado y el equivalente en quetzales, guardados al registrarlo. */
+  moneda: string;
+  /** Quetzales por una unidad de `moneda`, texto decimal; `1` en quetzales. */
+  tipoDeCambio: string;
+  montoEnQuetzales: string;
+  /** El día de la publicación del tipo usado; nulo en quetzales. */
+  fechaDelTipoDeCambio: string | null;
   saldoInicial: boolean;
   /** La parte de la carga inicial que es (saldo del banco, depósito en tránsito…); `null` si es un movimiento normal. */
   parteDeApertura: ParteDeApertura | null;
@@ -87,6 +95,10 @@ export type MovimientoRegistradoDto = MovimientoDto & { avisos?: AvisoDeBancos[]
 export type SolicitudDeMovimiento = Omit<
   MovimientoDto,
   | 'id'
+  | 'moneda'
+  | 'tipoDeCambio'
+  | 'montoEnQuetzales'
+  | 'fechaDelTipoDeCambio'
   | 'parteDeApertura'
   | 'anuladoEn'
   | 'motivoDeAnulacion'
@@ -131,7 +143,18 @@ export type SolicitudDeMovimiento = Omit<
   conceptos?: LineaDeConcepto[];
   /** Solo lo pasa la aprobación de una solicitud (nunca la API): ya pasó por el evaluador, no vuelve a evaluarse. */
   desdeSolicitud?: boolean;
+  /** En una cuenta en moneda extranjera: acepta el tipo de cambio anterior a la fecha si falta su publicación (§4.1). */
+  confirmarTipoAnterior?: boolean;
+  /** Solo lo pasan las órdenes de otro módulo (nunca la API): la moneda que esperan de la cuenta y lo que acordaron. */
+  monedaEsperada?: string;
+  acordado?: ConversionAcordada;
 };
+
+/** Lo que un módulo de origen acordó con el banco: el tipo de cambio y/o el equivalente en quetzales. */
+export interface ConversionAcordada {
+  tipoDeCambio?: string;
+  montoEnQuetzalesCentavos?: number;
+}
 
 /** Qué movimientos listar: de una cuenta y entre dos fechas (incluidas); lo que falte no filtra.
  * `clase` acota a solo notas (crédito o débito sueltas) o solo saldos iniciales; sin ella, todo (para el reporte). */
