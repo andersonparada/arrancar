@@ -1,0 +1,1357 @@
+# Diseño de Cultivos — arquitecto de datos, 2026-12-02
+
+_Agente `arquitecto-de-datos`. Base contable y fiscal: el dictamen del contador del 2026-12-02 sobre Cultivos (y los
+puntos de Ganadería), que se cita como «dictamen §n» y cuyas decisiones C1 a C9 se respetan. Lo que el arquitecto no
+comparte del dictamen, o que el código ya resolvió de otra forma, va marcado **[corrige el dictamen]**. Aterriza el punto 9 de
+`docs/HOJA-DE-RUTA.md` («Parcelas primero y después Ganadería y Cultivos») y la línea «Siembras» de `PLAN.md` §6._
+
+Cultivos es un **módulo de rubro** activable. Los módulos generales no dependen de él y él **no calcula impuestos**: el
+costo de lo que compra ya llega con el IVA no acreditable incluido (Libro de compras e Inventarios lo resuelven según el
+régimen de la empresa en la fecha), y la venta de la cosecha va por Ventas y cobros con el régimen que rija ese día.
+
+**Ya decidido y que no se vuelve a preguntar:**
+
+| Tema | Decisión | Fuente |
+|---|---|---|
+| Orden y dependencia | Cultivos depende de Parcelas; los generales no dependen de Cultivos | `HOJA-DE-RUTA.md` punto 9; `diseno-parcelas.md` §0 |
+| Parcela sin dinero | Los costos por parcela los capturan Cultivos y Ganadería, no columnas «parcela» en el libro, Caja chica o Bancos | PA-10 a (respondida 2026-11-19) |
+| Área sembrada | Cultivos revisa que el área sembrada quepa en la superficie útil con la orden `parcelas.obtener_parcela_en_fecha` y los avisos `superficie_por_cambiar`, `uso_por_cerrar`, `parcela_por_inactivar` y `parcela_por_eliminar` (ya programados) | `parcelas.contratos.ts` |
+| Unidades de superficie | m² en la base; cuerda de N varas por empresa (`parcelas.unidades.varas_por_lado_de_cuerda`) y unidad para mostrar (`parcelas.unidades.unidad_para_mostrar`) ya existen en Parcelas | `diseno-parcelas.md` §3.3, PA-5 b. **Resuelve C7 del dictamen** en lo de superficie |
+| Unidad de la cosecha | La da el artículo de Inventarios (unidad base y conversiones: quintal, arroba, libra, caja, saco) | `diseno-inventarios.md` §3.4 |
+| Inventario de insumos y de cosecha | Inventarios, con las clases reservadas `salida_a_produccion` y `entrada_de_produccion` y las columnas `modulo_de_origen` y `documento_de_origen_id` (idempotencia) | `diseno-ventas-y-caja.md` §7.1, pasos VCJ-3 y REC-2 |
+| Variación por compra con fecha anterior | La entrada de producción queda fija; la diferencia es variación (opción A validada por el contador para Producción) | `diseno-ventas-y-caja.md` §8.5 |
+| Plantación productiva en Activos fijos | Clase «Plantaciones productivas» al 15 % ya sembrada (inciso `plantaciones`); biológicos al costo con depreciación fiscal en Activos fijos, el resto en los módulos de rubro | AF-P9 b; `activos-fijos/dominio/clases-iniciales.ts` |
+| Contabilidad por eventos | Registro de eventos del core + aviso `core.eventos_registrados` dentro de la transacción; reglas por nombre de evento; roles de cuenta en `contabilidad.contratos.ts` | `diseno-contabilidad.md` §3.2 y §3.9 |
+| Configuración | Solo niveles empresa e instalación, declarada en el `modulo.ts` | Encargo |
+
+## 0. La propuesta en una página
+
+- **Un módulo nuevo**, `cultivos` (esquema `cultivos`), con `dependeDe: ['parcelas', 'inventarios']` (CU-P4) y
+  `usaTablasDe: ['libro-de-compras', 'bancos', 'activos-fijos', 'cuentas-por-cobrar']` (leer y poner llaves a líneas de
+  compra, movimientos bancarios, activos y líneas de venta, que pueden estar apagados).
+- **El ciclo es la unidad de costo** (dictamen §7). Tres clases: **anual** (milpa, frijol, tabaco, hortalizas: el ciclo
+  entero es producción en proceso), **formación** (una plantación permanente hasta que produce: se capitaliza) y
+  **campaña** (la cosecha de un año de una plantación que ya produce). Un ciclo es de **una localidad**, ocupa una o
+  varias parcelas de ella con su área sembrada, y no pasa de la superficie útil.
+- **Plantación** (café, caña, aguacate, cardamomo): ficha propia con su historia (sembrada, en formación, en producción,
+  retirada). Al empezar a producir, su costo de formación **se traslada a Activos fijos** (clase Plantaciones productivas,
+  15 %) por una orden nueva de ese módulo (C3 b).
+- **Cada costo entra al ciclo por una sola puerta y nunca se cuenta dos veces** (C4 b): un auxiliar de costos por ciclo
+  (`costos_del_ciclo`) recibe, con su **rubro** (preparación de tierra, siembra, fertilización…):
+  - **jornales** de las labores (planilla de campo informal mientras no exista Planilla; CU-P2);
+  - **insumos aplicados**: salida de bodega `salida_a_produccion` de Inventarios, valuada con su método;
+  - **costos asignados**: una línea del Libro de compras o un movimiento de Bancos que ya existen, que se **asignan** al
+    ciclo (no son gastos nuevos: Contabilidad reclasifica);
+  - **repartos** mensuales de costos comunes de la finca (riego, administrador, maquinaria) por **superficie útil
+    cultivable** × días: la parte del área no sembrada va a gasto como costo no absorbido (NIIF Pymes 13.9; C5 b, CU-P5,
+    CU-P16);
+  - **depreciación** del mes de la plantación productiva (a su campaña) y de la maquinaria propia (a la bolsa de la
+    localidad), por un cargo que reclasifica el gasto de depreciación de Activos fijos (NIIF Pymes 13.8; CU-P17);
+  - **saldos iniciales** de la carga inicial.
+- **Presupuesto de inversión** por ciclo y rubro y mes, para comparar con lo real por manzana y por quintal. No es
+  contable.
+- **Cosecha**: entra a Inventarios como `entrada_de_produccion` con un **costo provisional** y un **lote del ciclo**; al
+  **cerrar el ciclo** se liquida el costo real y la diferencia se reparte entre lo que queda en bodega y lo ya vendido con
+  la orden de costo de Inventarios (C1 a en v1: al costo; valor razonable en fase 2, CU-P1). **Esto cambia la recomendación
+  del dictamen** (C1 c: configurable con el costo por omisión) y **se aparta a sabiendas de la NIIF Pymes 34.9** si el
+  ejercicio usa el marco `niif_pymes`: Contabilidad lo avisa y el contador ajusta a mano al cierre hasta CT-14 (CU-P18).
+- **Pérdidas del cultivo en pie** (sequía, plaga, granizo) con motivo, superficie y **acta** adjunta (C6 b): salen del
+  ciclo a gasto y quedan en auditoría permanente. Las pérdidas de cosecha ya en bodega van por los ajustes de Inventarios,
+  que ya piden soporte y avisan del IVA.
+- **Rentabilidad** realizada (ventas de los lotes del ciclo menos su costo) y estimada (lo que queda en bodega a precio de
+  referencia), sin mezclarlas, por ciclo, parcela, cultivo y localidad (dictamen §7).
+- **Celular primero** en Operación: «Registrar labor», «Aplicar insumos», «Registrar cosecha» y «Registrar pérdida» en una
+  pantalla cada una, con el último ciclo y la fecha de hoy ya puestos y «Otra igual» al guardar.
+- **Contabilidad** contabiliza los eventos de Cultivos con roles nuevos (`cultivos_en_proceso`, `plantaciones_en_formacion`,
+  `jornales_por_pagar`, `cargas_laborales_por_pagar`, `costos_agricolas_por_distribuir`, `costos_agricolas_no_absorbidos`,
+  `perdidas_agricolas`, `variacion_de_produccion_agricola`; `ingresos_por_produccion_en_formacion` si CU-P13 = a).
+  Regla general nueva: **un documento de Inventarios o de Activos fijos creado por otro módulo lo contabiliza su origen**.
+- **Fuera de v1**: valor razonable (C1 b, C2 b), anticipos de habilitación y entregas a beneficio, ingenio o tabacalera
+  (C9), costo por horas de máquina, beneficiado y transformación (Producción, sección 13), mapas por ciclo, riego por turnos,
+  y (según CU-P14) la renta en especie y la aparcería.
+
+## 1. Lo encontrado en el código y la base (verificado contra `main` el 2026-12-02)
+
+1. **Módulos instalados** (`modulos/indice.ts`): core, empresas, terceros, bancos, libro-de-compras, cuentas-por-pagar,
+   caja-chica, cuentas-por-liquidar, activos-fijos, inventarios, multimoneda, parcelas, libro-de-ventas, contabilidad y
+   cuentas-por-cobrar (que es «Ventas y cobros»; sus carriles VCJ y VYC están en ramas sin unir,
+   `pendientes-ventas-y-cobros-2026-11-30.md`). **No existen** `produccion`, `planilla`, `ganaderia` ni `cultivos`.
+2. **Parcelas** (`dependeDe: ['terceros']`): `parcelas.parcelas` con `(id, empresa_id)` y `(id, empresa_id, localidad_id)`
+   únicos, superficie útil en m², usos con exclusión (`cultivo_anual`, `cultivo_permanente`…), contratos con renta en
+   dinero o especie. La orden y los cuatro avisos para Cultivos ya están en `core/contratos/parcelas.contratos.ts`. El aviso
+   `parcelas.parcela_guardada` (secciones aportadas) **no** se programó.
+3. **Inventarios** (`dependeDe: []`, `usaTablasDe: ['libro-de-compras']`): kardex con documentos, movimientos, lotes,
+   bodegas con alcance propio (`inventarios.bodegas`), tipos de inventario `mercaderia`, `materia_prima`, `suministros`,
+   `producto_en_proceso`, `producto_terminado`, `repuestos`, `empaques`. Destinos de salida por consumo: `gasto`,
+   `obra_de_activo_fijo`, `mantenimiento_de_activo_fijo`, `consumo_interno` (migración `0022`). **Todavía no** existen
+   las clases `salida_a_produccion` ni `entrada_de_produccion`, ni las columnas `modulo_de_origen` y
+   `documento_de_origen_id`, ni ninguna orden para que otro módulo saque o meta mercadería: están diseñadas en
+   `diseno-ventas-y-caja.md` §7.1 (pasos **VCJ-3** y **REC-2**). El costo adicional y la rebaja (`costo_ajustado`, §7.5)
+   ya reparten entre lo que queda (`absorbido`) y lo ya salido (`aResultados`): es el mecanismo que Cultivos necesita para
+   liquidar el costo real de la cosecha.
+4. **Libro de compras**: `lineas_de_documento` con único `(id, documento_id, empresa_id)`, destino de las llaves de
+   Inventarios y Activos fijos (`costos.llaves-y-reglas.ts`, `descartes`). Datos fiscales de la empresa con regímenes
+   `general`, `pequeno_contribuyente`, `primario`, `pecuario`… y la orden `libro-de-compras.regimen_en_la_fecha`.
+   **[corrige el dictamen C8]**: el régimen primario y pecuario **ya está** en el catálogo de Libro de compras (`primario`,
+   `pecuario`) y en Libro de ventas (`primario_pecuario`, con su factura `FARP`/`FPEC`); Cultivos **no necesita** leer el
+   régimen, porque el costo le llega ya con el IVA no acreditable. Queda anotado (§19) que los dos libros nombran distinto
+   el mismo régimen.
+5. **Activos fijos**: clase sembrada «Plantaciones productivas» (inciso `plantaciones`, 15 %) y «Reproductores» (25 %, con
+   valor como ganado común). No hay orden para que otro módulo dé de alta un activo; la `activos-fijos.dar_de_baja` para
+   Ganadería y Cultivos quedó anotada como R-8 de su diseño, sin programar.
+6. **Contabilidad**: CT-0 a CT-10 en `main`. Reglas por evento en `contabilidad/dominio/hechos/reglas/` (hoy solo Libro de
+   compras y Cuentas por pagar). Las de Inventarios y Activos fijos **no** están programadas. Roles en `ROLES_DE_CUENTA`
+   (`core/contratos/contabilidad.contratos.ts`). Marco por ejercicio (`contabilidad.marcos`: `niif_pymes` o `base_fiscal`).
+   Cualquier módulo activo puede escuchar `core.eventos_registrados` **dentro** de la transacción del que publica.
+7. **Alcance por localidad**: `ALCANCE_DE_LOCALIDADES` (`empresas/infraestructura/persistencia/alcance-de-localidades.ts`)
+   con `politicaPorAlcance` y permiso `empresas.localidades.ver-todas`; Parcelas lo usa sin alcance propio (PA-16 b).
+   (Revisado el 2026-12-02 por la observación S-15 de `seguridad`: la constante **sí** está en ese archivo; la tabla de
+   accesos está en `accesos-a-localidades.tablas.ts`.)
+10. **Terceros**: `terceros.terceros` no tiene único `(id, cuenta_id)` (sí `clientes` y `proveedores`); `core.archivos`
+    tiene `archivos_id_empresa_unico`. `AdjuntadorDeDocumento` **borra el archivo anterior** al reemplazar (S-9 f).
+11. **Libro de compras y `bancos.movimientos`** solo tienen `politicaPorEmpresa()` (sin alcance): la RLS no frena a quien
+    entra a Cultivos sin los permisos de esos módulos (S-2).
+8. **Privilegios restringidos**: hoy clasifican tablas `core` y Ventas y cobros (`restricciones-de-ventas-y-cobros.ts`).
+9. **Base de desarrollo (solo leída)**: no hay esquema `cultivos`; no hay datos que convertir. No hay clientes (al
+   2026-11-19).
+
+## 2. Alcance
+
+| Entra en v1 | No entra (y dónde va) |
+|---|---|
+| Catálogos: cultivos (anual, permanente, semipermanente), variedades, productos de cosecha (artículos de Inventarios con su papel: principal, coproducto, subproducto), rubros de costo, tipos de labor, datos fitosanitarios del insumo (carencia) | Recetas y transformación (beneficio, secado industrial, molienda): **Producción** (sección 13) |
+| Plantaciones permanentes con sus parcelas, formación y paso a producción (traslado a Activos fijos), retiro | El cálculo de la depreciación de la plantación y de la maquinaria: **Activos fijos** |
+| Cargo de la depreciación del mes al ciclo (plantación → su campaña; maquinaria → bolsa), §3.4 | Cargo automático por horas de máquina: v2 |
+| Cosechas de un ciclo de formación (si CU-P13 = a) a valor de referencia contra ingreso | Renta en especie y aparcería (si CU-P14 = c): el costo de esos ciclos sale bajo, con aviso |
+| Ciclos anual, formación y campaña, con parcelas y área sembrada, fechas, producción esperada, estados | Valor razonable del cultivo en pie (C2 b) y de la cosecha (C1 b): fase 2, con el diferido de Contabilidad (CT-14) |
+| Presupuesto por rubro y mes, copiado de otro ciclo o importado de Excel | |
+| Labores con jornales (cuadrilla o por trabajador), máquina y horas como dato | Pago y prestaciones del jornalero: **Planilla** (futuro); costo por hora de máquina: v2 (CU-P5 c) |
+| Aplicación de insumos (salida de bodega), con dosis por área, aplicador, carencia y aviso al cosechar | Receta de aplicación (mezclas de tanque) y órdenes de trabajo: v2 |
+| Asignación de líneas del Libro de compras y de movimientos de Bancos a un ciclo o a la bolsa común de la finca | Columnas «ciclo» en el libro o en Bancos (PA-10 a lo prohíbe) |
+| Reparto mensual de la bolsa común por superficie útil cultivable × días (lo no sembrado a gasto) | Reparto por horas de máquina o por jornales (v2) |
+| Cosechas parciales con lote del ciclo y costo provisional; cierre del ciclo con el costo real | Entregas a beneficio, ingenio o tabacalera con precio posterior y anticipos de habilitación (C9): v2 |
+| Pérdidas del cultivo en pie con acta | Seguro agrícola y su indemnización: v2 (es una cuenta por cobrar) |
+| Rentabilidad realizada y estimada; los 9 reportes del dictamen §8 que tocan a Cultivos | Conciliación libro–fiscal del valor razonable (reporte 8): fase 2 |
+| Carga inicial: ciclos en curso y plantaciones en formación con su costo acumulado al corte | |
+
+## 3. Modelo
+
+### 3.1 Qué es cada cosa
+
+| Concepto | Qué es | Dónde vive |
+|---|---|---|
+| **Cultivo** | Especie que la empresa siembra (Maíz, Café, Tabaco…), con su clase y sus productos de cosecha | `cultivos`, `variedades`, `productos_de_cultivo` |
+| **Rubro** | Agrupador del costo y del presupuesto (Preparación de tierra, Siembra, Fertilización, Control fitosanitario, Labores culturales, Cosecha, Arrendamiento, Riego, Transporte, Otros) | `rubros` |
+| **Tipo de labor** | Chapeo, Siembra, Fertilización, Fumigación, Corte…, con su rubro por omisión | `tipos_de_labor` |
+| **Datos fitosanitarios** | Por artículo de Inventarios: ingrediente activo, registro, días de carencia y de reingreso | `datos_de_insumos` |
+| **Plantación** | Un cultivo permanente sembrado en una o varias parcelas de una localidad, con su historia | `plantaciones`, `parcelas_de_plantaciones` |
+| **Ciclo** | La unidad de costo: anual, formación o campaña | `ciclos`, `parcelas_de_ciclos` |
+| **Presupuesto** | Lo planeado por rubro, mes y concepto | `renglones_de_presupuesto` |
+| **Labor** | Trabajo hecho en una fecha, con jornales y máquina | `labores`, `trabajadores_de_labor` |
+| **Aplicación** | Insumos sacados de bodega para un ciclo | `aplicaciones`, `renglones_de_aplicacion` |
+| **Asignación** | Parte de una compra o de un movimiento bancario que se carga a un ciclo o a la bolsa común | `asignaciones` |
+| **Reparto** | La bolsa común de un mes de una localidad, repartida entre sus ciclos | `repartos`, `lineas_de_reparto` |
+| **Cosecha** | Lo cosechado en una fecha, que entra a bodega | `cosechas`, `renglones_de_cosecha` |
+| **Pérdida** | Baja del cultivo en pie por siniestro | `perdidas` |
+| **Cierre** | La liquidación del costo real del ciclo | `cierres_de_ciclo` |
+| **Auxiliar de costos** | Una fila por cada peso que entra o sale del ciclo, con su origen | `costos_del_ciclo` |
+
+### 3.2 Clases de cultivo y de ciclo
+
+| `cultivos.clase` | Ejemplos | Ciclos que admite |
+|---|---|---|
+| `anual` | Maíz, frijol, tabaco, tomate, papa, hortalizas | `anual` |
+| `permanente` | Café, aguacate, cítricos, cardamomo, macadamia | `formacion` y `campana` (sobre una plantación) |
+| `semipermanente` | Caña (soca), plátano, piña | `formacion` (la siembra) y `campana` (cada corte), como los permanentes |
+
+```
+Plantación:  en_formacion ──(iniciar producción: traslado a Activos fijos)──► en_produccion ──(retirar)──► retirada
+                  │                                                               │
+            ciclo «formación» (se capitaliza)                        ciclos «campaña» (uno por año de cosecha)
+
+Ciclo:  planificado ──(registrar siembra o primera labor)──► en_curso ──(cerrar)──► cerrado
+            │                                                    │                     │
+            └──(anular, sin movimientos)──► anulado              │            (reabrir, período abierto)
+                                                                 └──(pérdida total)──► se cierra con la pérdida
+```
+
+- **Anual**: siembra → labores → cosechas → cierre. Todo su costo es **producción en proceso** (rol `cultivos_en_proceso`)
+  y pasa a la cosecha.
+- **Formación**: desde la siembra de la plantación hasta que produce. Su costo **no** va a ninguna cosecha: se acumula en
+  `plantaciones_en_formacion` y, al **iniciar producción**, se traslada entero a Activos fijos (dictamen §3.1, art. 28:
+  15 %). Una formación puede durar varios años: es **un** ciclo largo, con presupuesto por mes.
+  - **Cosechas antes de la producción comercial** (café, aguacate; pendiente de CU-P13): si se aceptan, una cosecha de un
+    ciclo de formación entra a Inventarios a su **valor de referencia menos costos de venta** (NIIF Pymes 34.9) contra el
+    ingreso `ingresos_por_produccion_en_formacion`, **sin** rebajar el costo que se capitaliza y sin fila en el auxiliar
+    (no sale costo del ciclo). Su venta está gravada como cualquier otra. Sin CU-P13 = a, `RegistrarCosecha` rechaza un
+    ciclo de formación (`cosecha_en_formacion`).
+  - **Cuándo empieza a producir** (respuesta del contador a §18.7): la depreciación empieza cuando la plantación es capaz
+    de dar producción comercial (NIIF Pymes 17.20), no con la primera flor. `cultivos.meses_de_formacion` (orientativo:
+    café ~36, aguacate 48–60, caña el primer corte) solo **avisa** si la fecha que pone el usuario se aparta; la fecha es
+    una política contable documentada. Fiscalmente, el 15 % del art. 28 se aplica desde que la plantación genera rentas
+    gravadas (certeza M).
+- **Campaña**: un año de cosecha de una plantación en producción. Su costo (mantenimiento, fertilización, corte) es costo
+  de su cosecha (dictamen §3.1, «mantenimiento de la plantación ya productiva»). La depreciación de la plantación la
+  **calcula** Activos fijos y **llega a la campaña** en v1 por un cargo por depreciación (§3.4, origen `depreciacion`); la
+  que cae en meses sin campaña abierta queda como gasto (NIIF Pymes 13.8; LAT art. 41, «costo de producción»).
+- **Presentación con la NIIF** (corrección 8 del contador): el cultivo en pie es **activo biológico** (sección 34), no
+  inventario, y va en su propia línea del balance (4.2); la plantación en formación es activo biológico no corriente o, con
+  la tercera edición, propiedad, planta y equipo en construcción (sección 17). «En proceso» es el nombre **fiscal** (LAT
+  art. 42 num. 3). Los roles y la semilla de cuentas lo dicen (§4.3).
+- **Fruto que cuelga al cierre del ejercicio** (tercera edición de la NIIF para las Pymes): con el modelo del costo es el
+  costo acumulado de la campaña en curso; sale en el reporte «Cultivos en proceso al cierre» (§13).
+
+### 3.3 Área sembrada
+
+- Un ciclo pertenece a **una localidad** y ocupa una o varias de sus parcelas (`parcelas_de_ciclos`) con el **área
+  sembrada en m²** de cada una (escrita en la unidad que el usuario elija y convertida con la función de Parcelas, copiada
+  en `dominio/superficie.ts` como hizo el cliente de Parcelas, con las mismas pruebas).
+- **Regla** (dominio, con bloqueo): en cada parcela, la suma del área de los ciclos **abiertos** (`planificado` o
+  `en_curso`) que se traslapan en fechas no pasa de la **superficie útil** que da `parcelas.obtener_parcela_en_fecha`.
+  Excepción: un ciclo marcado **asociado** (`asociado_a_ciclo_id`: un cultivo distinto **con costos propios** intercalado,
+  como el plátano o la sombra del café) no suma. **Regla de la milpa** (corrección 15; pendiente de CU-P19): la milpa es
+  **un** ciclo del cultivo «Milpa (maíz y frijol)» con coproductos; el ciclo asociado **no** se usa para el frijol de la
+  milpa. **Base de reparto del asociado**: como no suma área, entra al reparto de la bolsa con el área que declara en
+  `parcelas_de_ciclos` multiplicada por `factor_de_ocupacion` (0–1, por omisión 0: no recibe bolsa) y ese mismo factor
+  rebaja la base del ciclo principal, para no repartir dos veces el mismo m² (§5.12). Para
+  que dos registros simultáneos no pasen los dos, el caso de uso toma `pg_advisory_xact_lock(hashtext('cultivos.parcela:' ||
+  parcela_id))` por cada parcela, en orden de id.
+- **Uso**: la parcela debe tener en la fecha de siembra un uso `cultivo_anual` (ciclo anual) o `cultivo_permanente`
+  (formación y campaña). Si no, error `parcela_sin_uso_de_cultivo` con el uso que tiene; el usuario lo cambia en Parcelas.
+- **Avisos de Parcelas que Cultivos escucha** (los cuatro ya existen):
+  - `parcela_por_inactivar` y `parcela_por_eliminar`: error `parcela_con_ciclo_abierto` (o con plantación vigente).
+  - `uso_por_cerrar`: error si un ciclo abierto de esa parcela sigue después de `hasta`.
+  - `superficie_por_cambiar`: error `area_sembrada_mayor_que_util` si los ciclos abiertos ya no caben.
+
+### 3.4 Cómo entra cada costo (una sola puerta, C4 b)
+
+| Origen | Quién lo registra | Qué guarda Cultivos | Contrapartida contable (§9.3) |
+|---|---|---|---|
+| Jornales de una labor | Cultivos (planilla de campo, CU-P2 a) | `labores.costo_de_jornales` = jornales × tarifa | `jornales_por_pagar` (pasivo que el pago en Bancos, Caja chica o Cuentas por liquidar cancela) |
+| Insumo de bodega | Cultivos pide a Inventarios `registrar_salida_a_produccion` | `aplicaciones` con el documento y el costo que responde Inventarios | Inventario del tipo del artículo |
+| Factura del Libro de compras (arrendamiento, flete, labor alquilada, insumo comprado para aplicar directo) | El libro; Cultivos solo **asigna** una parte o toda la línea | `asignaciones` con llave a la línea | `gasto_por_concepto` del concepto de la línea (reclasificación) |
+| Movimiento de Bancos sin factura (pago a un no inscrito, flete pagado por transferencia) | Bancos; Cultivos solo asigna | `asignaciones` con llave al movimiento | `concepto_bancario` del concepto del movimiento (reclasificación) |
+| Costo común de la finca | Asignación a la **bolsa** de la localidad (sin ciclo) y reparto mensual | `asignaciones` sin ciclo, `repartos` | Bolsa: `costos_agricolas_por_distribuir`; reparto: de la bolsa al ciclo y lo no sembrado a `costos_agricolas_no_absorbidos` |
+| Depreciación del mes (plantación productiva o maquinaria propia) | Cultivos, con la depreciación del mes que da Activos fijos (orden `activos-fijos.depreciacion_del_mes`) | `cargos_por_depreciacion` (§5.11 b): plantación → su campaña abierta; maquinaria → bolsa de la localidad | Debe en proceso / en formación / bolsa; Haber `gasto_de_depreciacion` de la clase (reclasificación) |
+| Renta en especie (si CU-P14 = a) | Cultivos, con el contrato de Parcelas | `asignaciones` con origen `renta_en_especie` (cantidad × valor de mercado, devengada por mes) | Debe en proceso / bolsa; Haber `renta_en_especie_por_pagar`; la entrega es una venta con factura por Ventas y cobros |
+| Saldo inicial | Carga inicial | `costos_del_ciclo` con origen `saldo_inicial` | Apertura (Contabilidad pide el saldo por `saldos_de_auxiliares`) |
+
+- **Jornales y doble conteo** (corrección 1 del contador): con `cultivos.jornales.origen = cultivos`, el jornal ya entra
+  por la labor contra `jornales_por_pagar`, y su pago en Bancos o Caja chica **solo cancela el pasivo**. La bandeja **no**
+  ofrece los movimientos cuyo concepto bancario está ligado al rol `jornales_por_pagar` (o `cargas_laborales_por_pagar`);
+  `AsignarCosto` los rechaza con `movimiento_de_jornales_no_asignable` aunque lleguen por la API.
+- **Fecha de la asignación** (corrección 2): por omisión es la **fecha del documento** (línea del libro) o **del
+  movimiento** (Bancos), sin pasar de la fecha de cierre del ciclo (base de acumulación, NIIF Pymes 2.36 y 13.5). Si ese
+  período contable (`contabilidad.estado_de_la_fecha`) o el mes de Inventarios ya está cerrado, se usa la **primera fecha
+  abierta** y la respuesta trae el aviso `fecha_movida_a_periodo_abierto` con la fecha original. El reporte «Cultivos en
+  proceso al cierre» lista aparte las líneas del período que siguen sin asignar (§13).
+- **Aviso fijo en la bandeja** al asignar un movimiento de Bancos o una línea sin factura (corrección 3; texto, la regla no
+  cambia): «Un costo sin factura o sin Factura Especial no es deducible del ISR. Si le pagó a un productor o trabajador no
+  inscrito, debió emitir Factura Especial y retener IVA e ISR (Ley del IVA art. 52)».
+- **Misma localidad** (S-2 b): si el documento de compra tiene localidad, solo se asigna a ciclos o a la bolsa de **esa**
+  localidad (`asignacion_de_otra_localidad`). Un movimiento de Bancos sin localidad se asigna a cualquiera que el usuario
+  vea.
+
+- **Qué líneas del libro se pueden asignar**: las de un documento vigente que **no** entraron a Inventarios (sin
+  movimiento de recepción vigente ni marca de inventario pendiente) ni se capitalizaron en Activos fijos (sin costo vigente),
+  hasta su `costoDeLinea` (lo que ya incluye el IVA no acreditable). La suma de asignaciones vigentes de una línea no pasa
+  de su costo (dominio, con la línea bloqueada por `for share` de su documento y un candado consultivo por línea).
+- **Lo que no se asigna** (dictamen §3.1): administración general, ventas, intereses del crédito agrícola (sección 25.2:
+  siempre gasto). Corrección 16 (recomendada, optativa; CU-P24): el concepto de gasto del Libro de compras (y el concepto
+  bancario) lleva una marca `no_asignable_a_produccion boolean not null default false` y `AsignarCosto` **bloquea**
+  (`concepto_no_asignable`). Sin la marca, queda el aviso por nombre.
+- **Oyentes que no dependen de la localidad del operador** (S-1): si el libro anula o elimina un documento con líneas
+  asignadas, Cultivos **rechaza** (escucha `libro-de-compras.documento_por_anular` y `…_por_eliminar`, como Inventarios):
+  primero se anula la asignación. Igual con `bancos.movimiento_por_cambiar`. Quien anula la factura puede no ver la
+  localidad del ciclo, así que el oyente **no** consulta las tablas con su RLS: llama a funciones `security definer`
+  acotadas a `current_setting('app.empresa_id')`, sin `execute` para `public` (solo `arrancar_app`), que devuelven solo un
+  conteo o los ids, sin montos:
+  - `cultivos.asignaciones_vigentes_de_linea(linea_id uuid) returns integer`;
+  - `cultivos.asignaciones_vigentes_de_movimiento(movimiento_id uuid) returns integer`;
+  - `cultivos.aplicaciones_de_movimientos(ids uuid[]) returns table (aplicacion_id uuid, ciclo_id uuid, estado_del_ciclo text)`
+    (para el recálculo).
+  El mensaje del rechazo no nombra el ciclo ni su localidad («El documento tiene costos asignados en Cultivos; anule
+  primero la asignación»).
+- **La línea bloqueada**: `for share` exige `update` sobre la tabla y aplica sus políticas de `update` (PostgreSQL 16,
+  cláusula de bloqueo). `arrancar_app` tiene `update` en `libro_de_compras.documentos`; el paso CU-5 lo confirma con una
+  prueba. Si alguna vez se le quita, el candado consultivo por línea basta solo.
+
+### 3.5 El auxiliar de costos
+
+`costos_del_ciclo` es al ciclo lo que el kardex al artículo: **una fila por cada efecto**, con signo, que nunca se borra.
+Toda pantalla y reporte de costos lee de ahí; las tablas de origen guardan el detalle.
+
+| `origen` | Signo | Fila de origen |
+|---|---|---|
+| `saldo_inicial` | + | `ciclos` (carga) |
+| `jornales` | + | `labores` |
+| `insumos` | + | `aplicaciones` |
+| `asignacion` | + | `asignaciones` |
+| `reparto` | + | `lineas_de_reparto` |
+| `depreciacion` | + | `cargos_por_depreciacion` (plantación a su campaña; la de maquinaria llega por el reparto de la bolsa) |
+| `renta_en_especie` | + | `asignaciones` con ese origen (solo si CU-P14 = a) |
+| `recalculo_de_insumos` | ± | `recalculos_de_insumos` (diferencia del recálculo de Inventarios mientras el ciclo está abierto) |
+| `cosecha` | − | `cosechas` (costo provisional) |
+| `perdida` | − | `perdidas` |
+| `liquidacion` | ± | `cierres_de_ciclo` (diferencia entre lo real y lo provisional) |
+| `traslado_a_activo` | − | `plantaciones` (formación → Activos fijos) |
+
+Anular un origen agrega la **fila contraria** (no borra), con la fecha de la anulación. Un ciclo cerrado tiene saldo cero.
+
+**Costo real** (corrección 14): la suma de las filas de **cargo** del auxiliar (`saldo_inicial`, `jornales`, `insumos`,
+`asignacion`, `reparto`, `depreciacion`, `renta_en_especie`, `recalculo_de_insumos`, con sus reversas), **sin** restar
+`perdida`, `cosecha` ni `traslado_a_activo`. Así la pérdida se resta una sola vez en la liquidación (§5.15).
+
+### 3.6 Cosecha, costo provisional y cierre
+
+1. **Registrar cosecha** (`entrada_de_produccion` en Inventarios): por renglón, artículo (un producto del cultivo),
+   cantidad y unidad, calidad (texto corto: «primera», «segunda»), bodega y **lote del ciclo** (código = código del ciclo,
+   creado la primera vez; CU-P7).
+2. **Costo provisional** (CU-P6 a): `costo unitario = (costo acumulado + presupuesto pendiente) ÷ producción esperada
+   pendiente`, en la unidad base del producto principal, con el presupuesto y la producción esperada del ciclo. Sin
+   presupuesto o sin producción esperada, el costo acumulado a la fecha ÷ lo cosechado hasta la fecha. Lo calcula el
+   dominio (`dominio/costo-provisional.ts`, puro, con pruebas) y se guarda: no se recalcula al cambiar el presupuesto.
+   **Presupuesto pendiente** (corrección 13): `max(presupuesto total − costo real a la fecha, presupuesto de los meses
+   posteriores a la fecha de la cosecha, 0)`. Es un costo estándar que se liquida al cierre (NIIF Pymes 13.16; LAT art. 41,
+   «costo de producción»), aceptable solo si la liquidación se hace (R-4).
+3. **Productos conjuntos** (CU-P10 b; validado por el contador, corrección 15, respuesta a §18.2): los **coproductos**
+   (maíz y frijol de la milpa) se reparten el costo por su valor de referencia relativo **al momento de la separación** (el
+   `precio_de_referencia` vigente en la fecha de la cosecha, que se copia al renglón; no el de hoy); los **subproductos**
+   (rastrojo, broza) entran a su valor de referencia menos costos de venta, que **rebaja** el costo de los principales
+   **solo si son de poca importancia** (NIIF Pymes 13.10). Si un subproducto deja de ser de poca importancia, se cambia su
+   papel a `coproducto` en el catálogo (auditado). El dominio avisa (`subproducto_importante`) si el valor de los
+   subproductos de una cosecha pasa del 10 % del total (umbral de aviso, no de regla).
+4. **Cerrar el ciclo** (`CerrarCiclo`): suma el costo real (§3.5), resta lo provisional ya cosechado y las pérdidas, y la
+   **diferencia** se manda a Inventarios con la orden nueva `inventarios.ajustar_costo_de_origen` (un costo adicional o una
+   rebaja repartida por valor entre las entradas de producción del ciclo): Inventarios reparte entre lo que queda en bodega
+   (`absorbido`) y lo ya vendido o consumido (`aResultados`), con el mismo motor de §7.5. Una formación se cierra **solo**
+   al iniciar producción (traslado) o con pérdida total.
+   - **Fecha del cierre** (corrección 13): por omisión, hoy; se acepta la de la **última cosecha** si cae en un período
+     contable y un mes de Inventarios abiertos, para que la liquidación caiga en el mismo ejercicio que las ventas.
+   - **Ciclos que cruzan el 31-dic con cosecha vendida**: `contabilidad.revisar_cierre` (o el reporte, si Contabilidad está
+     apagada) avisa «Ciclo abierto con cosecha vendida: la diferencia del cierre caerá en el ejercicio siguiente».
+   - **Deterioro** (corrección 9): con el modelo del costo, el ciclo y la cosecha se someten a deterioro (NIIF Pymes 34.8,
+     13.19 y sección 27). La hoja de costo y «Cultivos en proceso al cierre» comparan `costo acumulado + presupuesto
+     pendiente` contra `producción esperada × precio de referencia − costos de venta` y muestran **«Deterioro posible»**.
+     Cultivos no ajusta: el ajuste es una partida de Contabilidad. Fiscalmente la provisión no es deducible hasta que la
+     pérdida se realiza (diferencia temporaria, certeza M).
+   - **Marco NIIF** (corrección 7): si el ejercicio de la fecha usa `niif_pymes` y Cultivos está activo, Contabilidad
+     muestra en el cierre del ejercicio «La cosecha está al costo; para la NIIF hace falta un ajuste de cierre al valor
+     razonable» (NIIF Pymes 34.9). El contador hace la partida manual hasta CT-14.
+5. **Después del cierre**, un recálculo de Inventarios que cambie el costo de un insumo aplicado (compra con fecha
+   anterior) **no** reabre el ciclo: la diferencia es **variación** (`variacion_de_produccion_agricola`), como en Producción
+   (opción A del contador, §8.5 de Ventas y cobros). Mientras el ciclo está abierto, la diferencia entra al auxiliar
+   (`recalculo_de_insumos`) y la absorbe la liquidación.
+6. **Reabrir** (`ReabrirCiclo`, permiso propio): solo si la fecha del cierre está en un período contable abierto
+   (`contabilidad.estado_de_la_fecha`, si Contabilidad está activa) y el mes de Inventarios está abierto; revierte el ajuste
+   con `inventarios.anular_documento_de_origen`.
+
+### 3.7 Plantación: de la formación a Activos fijos (C3 b)
+
+- `IniciarProduccion` (fecha, vida útil propuesta por la clase): cierra el ciclo de formación, pide a Activos fijos la orden
+  nueva `activos-fijos.recibir_activo_de_origen` (`{ modulo: 'cultivos', origenId: plantacionId, claseIncisoFiscal:
+  'plantaciones', descripcion, localidadId, fechaDisponible, costoCentavos }` → `{ activoId }`), guarda `activo_fijo_id` y
+  pasa la plantación a `en_produccion`. El auxiliar recibe `traslado_a_activo` por el saldo. Desde ahí, Activos fijos
+  deprecia (contable y fiscal al 15 %).
+- **Con Activos fijos apagado** (CU-P3): se rechaza con `requiere_activos_fijos` (recomendado), para no tener una plantación
+  productiva sin depreciar.
+- **Deshacer**: `AnularInicioDeProduccion` solo si Activos fijos acepta `activos-fijos.anular_activo_de_origen` (sin
+  depreciación cerrada) y el período está abierto; reabre la formación.
+- **Retirar** la plantación (renovación, zoca, plaga): Cultivos la marca `retirada` y pide `activos-fijos.dar_de_baja` (R-8
+  de Activos fijos) con la causa. Sin ciclos de campaña abiertos.
+- **Permisos de las órdenes** (S-8; pendiente de CU-P23): la orden a Activos fijos **no** revisa permisos de ese módulo;
+  basta `cultivos.plantaciones.iniciar-produccion` o `.retirar`. A cambio: la auditoría y el evento de Activos fijos llevan
+  `modulo_de_origen`, `origen_id` y el usuario; `activo_de_otro_modulo` impide editar el costo, anular o dar de baja desde
+  Activos fijos. Lo mismo con las órdenes a Inventarios (sacar insumos y meter cosecha sin `inventarios.*.crear`): el
+  documento queda con `modulo_de_origen = 'cultivos'` y solo Cultivos lo anula (S-21 de Inventarios).
+
+### 3.8 Pérdidas del cultivo en pie (C6 b)
+
+- Causa (`sequia`, `exceso_de_lluvia`, `granizo`, `helada`, `plaga`, `enfermedad`, `incendio`, `robo`, `otra` con detalle),
+  fecha, parcelas y superficie afectada, **porcentaje del costo acumulado** que se da de baja (o monto escrito, con tope del
+  saldo), documento de soporte (`acta_notarial`, `acta_de_la_sat`, `denuncia`, `informe_tecnico`, `ninguno`) y su archivo.
+- El monto sale del ciclo (`perdida`) a gasto (`perdidas_agricolas`): es pérdida anormal, no costo de la cosecha (dictamen
+  §3.1, sección 13.13).
+- **Mermas normales** (corrección 11 a): las previstas en el rendimiento **no** son pérdida: se ven como menor rendimiento y
+  siguen siendo costo de la cosecha. La pantalla lo dice: «Registre aquí solo lo anormal (siniestro). La merma normal ya
+  está en el rendimiento esperado».
+- **Aviso del IVA** (corrección 11 b y c; respuesta a §18.3, certeza B: la regla alcanza al cultivo en pie, porque es
+  existencia en proceso, LAT art. 42 num. 3, y el IVA de los insumos aplicados ya se tomó como crédito). Sale cuando el
+  soporte es `ninguno` **o solo** `informe_tecnico` (un informe técnico solo no cumple la Ley del IVA art. 3 num. 7). Para
+  `robo` el soporte esperado es `denuncia`; para las demás causas, `acta_notarial` o `acta_de_la_sat`. Texto: «Sin acta
+  notarial (sequía, granizo, plaga u otro caso fortuito) o sin denuncia (robo), la SAT puede tratar la pérdida como
+  faltante gravado con IVA y negar su deducción en el ISR. Levante el acta pronto, con fotos y el informe del agrónomo como
+  anexos». No bloquea (C6 b).
+- **Anular una pérdida no borra el acta** (corrección 11 d; S-9): la pérdida anulada conserva `archivo_id`, no acepta acta
+  nueva (`perdida_anulada`) y la anulación se audita con el DTO completo.
+- **Pérdida total**: con 100 % se ofrece cerrar el ciclo en el mismo acto.
+
+### 3.9 Jornales (CU-P2)
+
+- La labor guarda **jornales** (días-persona, `numeric(8,2)`, en medios jornales) y la **tarifa** (por omisión, la variable
+  de empresa `cultivos.jornales.tarifa_diaria`). Cambiarla exige `cultivos.costos.ver` (y `cultivos.labores.cambiar-tarifa`
+  si CU-P21 = b); si llega `tarifa` sin permiso, `tarifa_sin_permiso` (400), nunca se ignora en silencio (S-4). El costo es
+  jornales × tarifa. Opcionalmente, el detalle por trabajador (`trabajadores_de_labor`: nombre o tercero, DPI opcional
+  como respaldo, jornales, monto) para el reporte de pago de la cuadrilla.
+- **La tarifa** (respuesta del contador a §18.6, certeza M): es lo que de verdad se paga por jornal, **incluida** la parte
+  proporcional de la bonificación incentivo de Q250 al mes (Decreto 37-2001), que es costo aunque no sea salario para las
+  prestaciones. La ayuda de `tarifa_diaria` lo dice.
+- **Cargas laborales** (corrección 6; pendiente de CU-P15): variable de empresa `cultivos.jornales.factor_de_carga_laboral`
+  (porcentaje `numeric(5,2)`, 0 por omisión). Con planilla formal, la referencia es cuota patronal IGSS 10.67 %, IRTRA 1 %,
+  INTECAP 1 %, aguinaldo 8.33 % (Decreto 76-78), bono 14 8.33 % (Decreto 42-92), vacaciones 4.17 % e indemnización 9.72 %
+  (Código de Trabajo art. 82), todos de certeza M y aplicables solo a la parte salarial. La labor guarda
+  `carga_laboral = round(costo_de_jornales × factor, 2)` (con la fila `jornales` del auxiliar por el total) y Contabilidad
+  la acredita a `cargas_laborales_por_pagar` (provisión). Con factor 0, la ficha y la hoja de costo dicen «El costo del
+  jornal no incluye cuotas ni prestaciones».
+- Contablemente es un **devengo**: el ciclo contra `jornales_por_pagar`. El pago, hecho en Bancos, Caja chica o Cuentas
+  por liquidar con un concepto ligado a ese mismo pasivo, lo cancela; el reporte «Jornales devengados y pagados» muestra la
+  diferencia (si alguien paga con un concepto de gasto, el pasivo no baja y salta a la vista). Ese pago **no** es asignable
+  en la bandeja (§3.4).
+- Texto fijo en la pantalla (dictamen §5, corrección 6): «Un jornal pagado sin planilla registrada en el IGSS puede no ser
+  deducible del ISR y no libera a la empresa de las cuotas ni de las prestaciones laborales». La ayuda añade: «La planilla
+  de campo no sustituye el libro de salarios que exige el Código de Trabajo art. 102 al patrono con 10 o más
+  trabajadores» (M).
+- Cuando exista **Planilla**, la variable `cultivos.jornales.origen` (`cultivos` | `planilla`) cambia a `planilla`: la labor
+  solo guarda cantidades y el costo lo asigna Planilla por una orden; nunca los dos (C4).
+
+## 4. Cambios fuera del módulo
+
+### 4.1 Inventarios (paso CU-0a; depende de VCJ-3 y REC-2)
+
+- Usa lo que ya diseñaron VCJ-3 y REC-2: clases `salida_a_produccion` y `entrada_de_produccion`, columnas `modulo_de_origen`
+  y `documento_de_origen_id` con el único parcial que hace idempotente la orden, `anular_documento_de_origen`, el aviso
+  `inventarios.documento_por_anular` y la regla «un documento con origen solo lo anula su origen» (S-21).
+- **Orden nueva** `inventarios.ajustar_costo_de_origen`: `{ modulo, documentoDeOrigenId (el cierre), fecha, entradas:
+  documentoIds de entrada_de_produccion, montoCentavos con signo, base: 'valor' }` → `{ documentoId, repartos:
+  [{ movimientoDeEntradaId, absorbidoCentavos, aResultadosCentavos }] }`. Crea un `costo_adicional` (monto positivo) o una
+  `rebaja_de_costo` (negativo) con `modulo_de_origen`, reusando §7.5. Migración: el check de origen admite esas dos clases
+  con origen.
+- **Falla cerrada** (S-7): Inventarios comprueba que **cada** id de `entradas` existe, se ve con la RLS de la transacción,
+  es `entrada_de_produccion` vigente, tiene `modulo_de_origen = modulo` y pertenece al mismo origen (Cultivos manda también
+  `origenDeLasEntradas: cosechaIds` del ciclo, e Inventarios compara contra `documento_de_origen_id`). Si alguno falla o no
+  se ve (bodega fuera del alcance del operador), error `entradas_de_origen_invalidas` y **ningún** ajuste parcial. Lo mismo
+  `anular_documento_de_origen` (solo el documento cuyo `modulo_de_origen` y `documento_de_origen_id` coinciden). Pruebas
+  negativas: documento de otro módulo, de otro ciclo y no visible. Consecuencia: cerrar un ciclo exige ver todas las bodegas
+  donde entró su cosecha (el error lo explica sin nombrar las bodegas).
+- **Lote**: la orden de entrada acepta `lote: { codigo }` y crea el lote si no existe (único `(articulo_id, upper(codigo))`).
+  El artículo de cosecha debe manejar lotes si CU-P7 = a.
+- **Contabilidad** (regla general, CU-0c): un documento de Inventarios con `modulo_de_origen` **no** se contabiliza desde el
+  evento de Inventarios, sino desde el del origen (que trae los renglones con tipo de inventario y costo). Lo mismo para los
+  recálculos de esos documentos: los contabiliza el origen.
+
+### 4.2 Activos fijos (paso CU-0b)
+
+- Columnas nuevas en `activos_fijos.activos`: `modulo_de_origen text null`, `origen_id uuid null` (sin llave, como Bancos),
+  check «las dos o ninguna», único parcial `(empresa_id, modulo_de_origen, origen_id) where … not null and estado <>
+  'anulado'` (idempotencia).
+- Órdenes nuevas: `activos-fijos.recibir_activo_de_origen` (alta disponible con su costo y sin pasar por la bandeja del
+  libro), `activos-fijos.anular_activo_de_origen` (solo sin depreciación cerrada) y `activos-fijos.dar_de_baja` (R-8, con
+  `modulo_de_origen`). Un activo con origen no se anula ni se edita en costo desde Activos fijos (`activo_de_otro_modulo`).
+- El evento `activos-fijos.activo_capitalizado` lleva `moduloDeOrigen`; Contabilidad no lo contabiliza si viene (§4.1).
+- `anular_activo_de_origen` y `dar_de_baja` solo actúan si `modulo_de_origen` y `origen_id` coinciden con los del
+  llamador (S-7), con pruebas negativas.
+- **Orden nueva** `activos-fijos.depreciacion_del_mes` (`{ activoIds?, localidadId?, mes }` → `[{ activoId, claseIncisoFiscal,
+  localidadId, montoCentavos, cerrada }]`, corrección 4): la depreciación contable del mes por activo, para que Cultivos la
+  cargue. Si Activos fijos aún no calcula la del mes, responde `cerrada: false` y Cultivos no carga.
+
+### 4.3 Contabilidad (paso CU-0c, y CU-CT con las reglas)
+
+- `ROLES_DE_CUENTA` suma: `cultivos_en_proceso` (activo; llave: cultivo), `plantaciones_en_formacion` (activo; llave:
+  cultivo), `jornales_por_pagar` (pasivo), `costos_agricolas_por_distribuir` (activo transitorio; llave: localidad),
+  `perdidas_agricolas` (gasto), `variacion_de_produccion_agricola` (resultado), y por las revisiones del 2026-12-02:
+  `costos_agricolas_no_absorbidos` (gasto; llave: localidad), `cargas_laborales_por_pagar` (pasivo de provisión),
+  `ingresos_por_produccion_en_formacion` (ingreso; solo si CU-P13 = a) y `renta_en_especie_por_pagar` (pasivo; solo si
+  CU-P14 = a). Cultivos responde `contabilidad.llaves_de_enlace` con sus cultivos y las localidades, y
+  `contabilidad.saldos_de_auxiliares` con los saldos de los roles de balance.
+- **Nombre y presentación** (corrección 8): el rol `cultivos_en_proceso` se documenta como «Activos biológicos corrientes
+  (cultivo en pie; fiscal: producción en proceso, LAT art. 42 num. 3)» y `plantaciones_en_formacion` como «Plantaciones en
+  desarrollo (activo biológico no corriente o PPE en construcción, sección 17)». Así se llaman en la semilla de cuentas.
+- **Bolsa en cero al 31-dic** (corrección 5): `contabilidad.revisar_cierre` pregunta a Cultivos y avisa si
+  `costos_agricolas_por_distribuir` tiene saldo; lo que queda se manda a `costos_agricolas_no_absorbidos` con un reparto de
+  cierre (§5.12).
+- **Aviso NIIF** (corrección 7, §3.6): en el cierre del ejercicio con marco `niif_pymes` y Cultivos activo.
+- Regla general de §4.1 para documentos con origen (Inventarios y Activos fijos).
+- Reglas de los eventos de Cultivos (§9.3) en `contabilidad/dominio/hechos/reglas/cultivos-*.ts` (paso CU-CT).
+
+### 4.4 Sin cambios (o solo los que piden CU-P14 y CU-P24)
+
+Parcelas (ya tiene todo; si CU-P14 = a, distingue en el contrato `arrendamiento_en_especie` de `aparceria`), Libro de compras
+y Bancos (Cultivos solo los lee y escucha sus avisos existentes; si CU-P24 = a, suman la marca `no_asignable_a_produccion`
+en sus conceptos, paso CU-0d), Empresas
+(Cultivos responde `empresas.revisar_cierre_de_carga` y escucha `fecha_de_inicio_por_cambiar`), Ventas y cobros (Cultivos
+solo lee sus líneas de venta para la rentabilidad).
+
+## 5. Datos (esquema `cultivos`)
+
+Todas llevan `id` (`idPrimario`), `empresa_id` (FK a `core.empresas` on delete cascade), `...marcasDeTiempo` y
+`...autoria`, y el único `<tabla>_id_empresa_unico (id, empresa_id)` como destino de llaves compuestas. Dinero en
+`numeric(14,2)` (centavos enteros en el código); cantidades en `numeric(14,4)` en la unidad base del artículo (diezmilésimas);
+superficies en `numeric(14,2)` m² (centésimas); costos unitarios en `numeric(15,6)`. Textos con `textoRecortado`. Anulación
+con `restriccionesDeAnulacion` y `fechaDeAnulacionPosterior` (estado, `fecha_de_anulacion`, `anulado_en`, `anulado_por`,
+`motivo_de_anulacion`). **RLS**: `politicaPorEmpresa()` en todas; las que llevan `localidad_id` suman
+`politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')` (obligatoria, `for all` con `with check`).
+
+**Revisiones del 2026-12-02 que valen para todo §5:**
+
+- **Tablas hijas con localidad** (S-5): `trabajadores_de_labor`, `renglones_de_aplicacion`, `renglones_de_cosecha`,
+  `perdidas_de_parcelas`, `recalculos_de_insumos` y `lineas_de_reparto` llevan `localidad_id uuid not null` con la llave
+  compuesta al padre `(<padre>_id, empresa_id, localidad_id)` (el padre suma el único `(id, empresa_id, localidad_id)`) y
+  la política de alcance. Así ningún reporte depende de unir el padre. Solo los catálogos, `datos_de_insumos` y
+  `renglones_de_presupuesto` (que ya lleva localidad) quedan como se dijo.
+- **Llaves compuestas con `empresa_id`** (S-13 a): toda llave hacia una tabla de la empresa es compuesta
+  `(x_id, empresa_id) → (id, empresa_id)`: `movimiento_id` → `inventarios.movimientos` (`movimientos_id_empresa_unico`),
+  `lote_id` → `inventarios.lotes` (`lotes_id_empresa_unico`), `concepto_de_gasto_id` (`conceptos_de_gasto_id_empresa_unico`),
+  `bodega_id`, `articulo_id`, `rubro_id`, `tipo_de_labor_id` (únicos `(id, empresa_id)` de Cultivos) y `archivo_id` →
+  `core.archivos` (`archivos_id_empresa_unico`). Una prueba recorre las llaves de `cultivos` y falla si alguna hacia una
+  tabla con `empresa_id` no lo incluye.
+- **`tercero_id`** (S-13 b): `terceros.terceros` no tiene único `(id, cuenta_id)`; la llave queda simple a `terceros.id` y
+  el dominio **lee el tercero por la RLS** antes de guardar (`tercero_no_encontrado`). Pendiente anotado (§19): que
+  Terceros sume `terceros_id_cuenta_unico` para poder poner la llave compuesta con `cuenta_id`.
+- **Únicos que delatan** (S-13 c): `codigo_de_ciclo_repetido` y `codigo_de_plantacion_repetido` dicen solo «Ese código ya
+  está en uso en la empresa», sin localidad ni otro dato.
+- **Alcance de bodegas** (S-6; pendiente de CU-P22): con la recomendación, `aplicaciones` y `cosechas` suman
+  `politicaPorAlcance(ALCANCE_DE_BODEGAS, 'bodega_id')` (como `inventarios.ajustes` y `conteos`) y sus renglones, que
+  copian `bodega_id`, la misma.
+
+### 5.1 `cultivos.cultivos`
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `nombre` | text | no | 1–80; único normalizado por empresa |
+| `clase` | text | no | `in ('anual','permanente','semipermanente')`; no se cambia con ciclos |
+| `nombre_cientifico` | text | sí | 1–120 |
+| `dias_de_ciclo` | smallint | sí | `between 1 and 3650`; propone la fecha de cosecha |
+| `meses_de_formacion` | smallint | sí | `between 1 and 240`; solo para `permanente` y `semipermanente` (check); orientativo, solo avisa al iniciar producción (§3.2) |
+| `activo` | boolean | no | `default true` |
+
+Semilla perezosa al listar por primera vez (como los tipos de parcela): Maíz, Frijol, Milpa (maíz y frijol), Tabaco, Café,
+Caña de azúcar, Cardamomo, Tomate, Chile pimiento, Papa, Aguacate, Plátano. Sin productos (los artículos son de la empresa).
+
+### 5.2 `cultivos.variedades`
+
+`cultivo_id` (FK compuesta a `cultivos`, on delete cascade), `nombre` 1–80 (único normalizado por cultivo), `activo`.
+Único `(id, empresa_id, cultivo_id)` (para que el ciclo no mezcle variedad de otro cultivo).
+
+### 5.3 `cultivos.productos_de_cultivo`
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `cultivo_id` | uuid | no | FK compuesta a `cultivos` |
+| `articulo_id` | uuid | no | FK compuesta `(articulo_id, empresa_id) → inventarios.articulos (id, empresa_id)`; índice |
+| `papel` | text | no | `in ('principal','coproducto','subproducto')`; un solo `principal` por cultivo (único parcial) |
+| `precio_de_referencia` | numeric(15,6) | sí | `> 0`, por unidad base; obligatorio para coproductos y subproductos (check) |
+| `costos_de_venta_estimados` | numeric(5,2) | sí | `between 0 and 100` (%) para subproductos |
+
+PK `(cultivo_id, articulo_id)`. El artículo debe ser de tipo `producto_terminado` (dominio). El precio de referencia se
+actualiza a mano; `GuardarProductosDeCultivo` audita `corregir` con el antes y el después (papel y precio mueven el costo
+de la cosecha, S-11 b). El renglón de cosecha **copia** el precio vigente (valor relativo al momento de la separación,
+§3.6).
+
+### 5.4 `cultivos.rubros` y `cultivos.tipos_de_labor`
+
+- `rubros`: `nombre` 1–60 único; `orden smallint`; `activo`. Semilla: los diez de §3.1.
+- `tipos_de_labor`: `nombre` 1–60 único; `rubro_id` (FK compuesta, obligatoria); `aplica_insumos boolean`; `es_cosecha
+  boolean`; `activo`. Semilla: Preparación de suelo, Siembra, Resiembra, Fertilización, Fumigación, Control de malezas,
+  Chapeo, Riego, Poda, Corte, Acarreo.
+
+### 5.5 `cultivos.datos_de_insumos` (CU-P12)
+
+PK `(articulo_id, empresa_id)` con FK compuesta a `inventarios.articulos`. `ingrediente_activo` text 1–120 nulo;
+`registro` text 1–40 nulo; `dias_de_carencia smallint` nulo `between 0 and 365`; `dias_de_reingreso smallint` nulo
+`between 0 and 30`; `categoria_toxicologica` text nulo `in ('ia','ib','ii','iii','iv','u')`; `dosis_por_hectarea
+numeric(14,4)` nulo (unidad base). RLS: empresa. `GuardarDatosDeInsumo` audita `corregir` cuando cambia un dato que ya
+existía (la carencia sostiene la inocuidad, S-11 b).
+
+### 5.6 `cultivos.plantaciones`
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `codigo` | text | no | 1–20, `^[A-Z0-9-]+$`; único por empresa |
+| `localidad_id` | uuid | no | FK compuesta a `empresas.localidades (id, empresa_id)`; índice; alcance |
+| `cultivo_id`, `variedad_id` | uuid | no / sí | FK compuestas; variedad del mismo cultivo por llave `(variedad_id, empresa_id, cultivo_id)`; el cultivo no es `anual` (dominio) |
+| `fecha_de_siembra` | date | no | |
+| `plantas` | integer | sí | `> 0` |
+| `distanciamiento` | text | sí | 1–40 («2 × 1 m») |
+| `estado` | text | no | `in ('en_formacion','en_produccion','retirada')` |
+| `fecha_de_inicio_de_produccion` | date | sí | `(estado <> 'en_formacion') = (… is not null)`; `>= fecha_de_siembra` |
+| `activo_fijo_id` | uuid | sí | FK compuesta a `activos_fijos.activos (id, empresa_id)` (`usaTablasDe`); índice parcial; obligatorio en `en_produccion` salvo carga inicial con la plantación ya en Activos fijos (dominio) |
+| `fecha_de_retiro`, `causa_de_retiro` | date, text | sí | los dos con `retirada` |
+| `observaciones` | text | sí | 1–500 |
+
+Único `(id, empresa_id, localidad_id)` (destino de ciclos). `parcelas_de_plantaciones`: PK `(plantacion_id, parcela_id)`,
+`empresa_id`, `localidad_id`, FK compuestas `(plantacion_id, empresa_id, localidad_id) → plantaciones` (cascade) y
+`(parcela_id, empresa_id, localidad_id) → parcelas.parcelas (id, empresa_id, localidad_id)` (**la parcela es de la misma
+localidad por llave**); `superficie_m2 numeric(14,2) not null > 0`. Índice `(parcela_id)`. RLS: empresa + alcance.
+
+### 5.7 `cultivos.ciclos`
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `codigo` | text | no | 1–20, `^[A-Z0-9-]+$`; único por empresa (es el código del lote de la cosecha) |
+| `nombre` | text | no | 1–120 |
+| `localidad_id` | uuid | no | FK compuesta a localidades; alcance |
+| `clase` | text | no | `in ('anual','formacion','campana')` |
+| `cultivo_id`, `variedad_id` | uuid | no / sí | Como en plantaciones |
+| `plantacion_id` | uuid | sí | FK compuesta `(plantacion_id, empresa_id, localidad_id) → plantaciones`; check `(clase = 'anual') = (plantacion_id is null)`; único parcial `(plantacion_id) where clase = 'formacion' and estado <> 'anulado'` (una formación por plantación) |
+| `asociado_a_ciclo_id` | uuid | sí | FK compuesta `(…, empresa_id, localidad_id) → ciclos`; `<> id` |
+| `fecha_de_siembra_planeada`, `fecha_de_siembra` | date | no / sí | |
+| `fecha_de_cosecha_esperada` | date | sí | `>= fecha_de_siembra_planeada` |
+| `produccion_esperada` | numeric(14,4) | sí | `> 0`, en la unidad base del producto principal |
+| `estado` | text | no | `in ('planificado','en_curso','cerrado','anulado')` + anulación completa |
+| `fecha_de_cierre` | date | sí | `(estado = 'cerrado') = (… is not null)` |
+| `saldo_inicial_en` | date | sí | Fecha de corte si viene de la carga inicial |
+| `observaciones` | text | sí | 1–500 |
+
+Únicos `(id, empresa_id, localidad_id)`. Índices `(empresa_id, localidad_id, estado)`, `(cultivo_id)`, `(plantacion_id)
+where not null`. Una campaña exige plantación `en_produccion` en su fecha de siembra (dominio).
+
+`parcelas_de_ciclos`: PK `(ciclo_id, parcela_id)`, `empresa_id`, `localidad_id`, FK compuestas a `ciclos` (cascade solo
+mientras el ciclo esté `planificado`: el dominio no quita parcelas de un ciclo con costos) y a `parcelas.parcelas (id,
+empresa_id, localidad_id)`; `area_sembrada_m2 numeric(14,2) not null > 0`; `cantidad_original numeric(16,4)`,
+`unidad_original`, `varas_por_lado_de_cuerda` (como `parcelas.mediciones`); `factor_de_ocupacion numeric(3,2) not null default 1` (`between 0
+and 1`; en un ciclo asociado, la parte del m² que ocupa para el reparto, §3.3). Índice `(parcela_id)`. RLS: empresa + alcance.
+La llave a `ciclos` es **`no action`** (no cascade): `EliminarCiclo` borra primero sus parcelas en la misma transacción
+(S-10 b).
+
+### 5.8 `cultivos.renglones_de_presupuesto`
+
+`ciclo_id`, `localidad_id` (FK compuesta a ciclos; alcance); `rubro_id` (FK); `tipo_de_labor_id` nulo; `articulo_id`
+nulo (FK a `inventarios.articulos`); `concepto` text 1–120; `mes date` (check `extract(day from mes) = 1`); `cantidad
+numeric(14,4)` nulo; `unidad` text 1–20 nulo; `costo_unitario numeric(15,6)` nulo; `monto numeric(14,2) not null >= 0`
+(check: si hay cantidad y costo unitario, `monto = round(cantidad × costo_unitario, 2)`). Índice `(ciclo_id, mes)`. Se
+editan y eliminan libremente mientras el ciclo no esté cerrado (no es contable); eliminar audita. Duplicar desde otro
+ciclo (Prototype, `PLAN.md` §3.8) desplaza los meses según la fecha de siembra.
+
+### 5.9 `cultivos.labores` y `cultivos.trabajadores_de_labor`
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `numero` | integer | no | Correlativo por empresa y año (`Correlativos`); único |
+| `ciclo_id`, `localidad_id` | uuid | no | FK compuesta a ciclos; alcance |
+| `parcela_id` | uuid | sí | FK compuesta a `parcelas_de_ciclos (ciclo_id, parcela_id)`: solo una parcela del ciclo |
+| `fecha` | date | no | `>= fecha de siembra planeada − 120 días` (dominio: preparación de suelo antes de sembrar) y no futura |
+| `tipo_de_labor_id`, `rubro_id` | uuid | no | FK; el rubro se propone del tipo |
+| `jornales` | numeric(8,2) | no | `>= 0`, múltiplo de 0.5 (check `jornales * 2 = trunc(jornales * 2)`) |
+| `tarifa` | numeric(14,2) | sí | `>= 0`; `(jornales > 0) = (tarifa is not null)` |
+| `costo_de_jornales` | numeric(14,2) | no | `= round(jornales × coalesce(tarifa, 0), 2)` (check) |
+| `factor_de_carga_laboral` | numeric(5,2) | no | `default 0`, `between 0 and 100`; copia de la variable al registrar (§3.9) |
+| `carga_laboral` | numeric(14,2) | no | `= round(costo_de_jornales × factor_de_carga_laboral / 100, 2)` (check) |
+| `activo_fijo_id` | uuid | sí | Máquina (FK compuesta a `activos_fijos.activos`, `usaTablasDe`) |
+| `horas_de_maquina` | numeric(8,2) | sí | `> 0`; los dos o ninguno |
+| `area_trabajada_m2` | numeric(14,2) | sí | `> 0` |
+| `observaciones` | text | sí | 1–300 |
+| anulación completa | | | `vigente` / `anulada` |
+
+`trabajadores_de_labor`: `labor_id`, `localidad_id` (FK compuesta `(labor_id, empresa_id, localidad_id)`, cascade), `tercero_id`
+nulo (FK a `terceros.terceros`, el dominio lo lee por la RLS) o `nombre` text 1–120 (check: uno de los dos), `dpi` char(13)
+nulo (objeto de valor `Dpi`; respaldo del pago, corrección 6), `jornales numeric(8,2) > 0`, `monto numeric(14,2)`. Check de
+dominio: Σ jornales del detalle = jornales de la labor. RLS: empresa + alcance (S-5).
+
+### 5.10 `cultivos.aplicaciones` y `cultivos.renglones_de_aplicacion`
+
+`aplicaciones`: `numero`; `ciclo_id`, `localidad_id`; `labor_id` nulo (FK compuesta a labores, la labor de fumigar);
+`parcela_id` nulo (como en labores); `fecha`; `bodega_id` (FK compuesta a `inventarios.bodegas`); `documento_de_inventario_id`
+(FK compuesta a `inventarios.documentos (id, empresa_id)`, **no** nulo; único); `costo_total numeric(14,2)` (lo que
+respondió Inventarios; **solo** lo cambia la función del recálculo, que deja su fila en `recalculos_de_insumos`, S-10 d);
+`aplicador` text 1–120 nulo;
+`responsable_tecnico` text 1–120 nulo; `area_tratada_m2` nulo; `carencia_hasta date` nulo (la mayor fecha + días de
+carencia de sus renglones; la calcula el dominio); anulación completa.
+
+`renglones_de_aplicacion`: `aplicacion_id`, `localidad_id`, `bodega_id` (FK compuesta al padre, cascade; S-5, S-6),
+`articulo_id`, `lote_id` nulo (FK compuesta a `inventarios.lotes`), `cantidad
+numeric(14,4) > 0`, `cantidad_original`, `unidad_original_id`, `movimiento_id` (FK a `inventarios.movimientos`, único),
+`costo numeric(14,2)`, `dosis_por_hectarea numeric(14,4)` (calculada, informativa), `dias_de_carencia smallint` (copia).
+Índices `(ciclo_id, fecha)`, `(articulo_id)`.
+
+### 5.11 `cultivos.asignaciones`
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `numero` | integer | no | Correlativo |
+| `fecha` | date | no | **Corregido** (corrección 2): por omisión la del documento o del movimiento, sin pasar de la fecha de cierre del ciclo; si su período está cerrado, la primera fecha abierta (§3.4) |
+| `fecha_del_origen` | date | no | Copia de la fecha del documento o del movimiento (para el reporte de lo no asignado y para explicar el corrimiento) |
+| `localidad_id` | uuid | no | Alcance |
+| `ciclo_id` | uuid | sí | FK compuesta `(ciclo_id, empresa_id, localidad_id)`; nulo = **bolsa común** de la localidad |
+| `rubro_id` | uuid | no | |
+| `origen` | text | no | `in ('linea_de_compra','movimiento_bancario')`; `'renta_en_especie'` solo si CU-P14 = a (con `contrato_id` FK compuesta a `parcelas.contratos`, `cantidad numeric(14,4)`, `articulo_id` y `valor_unitario numeric(15,6)`) |
+| `linea_de_documento_id`, `documento_de_compra_id` | uuid | sí | FK compuesta a `libro_de_compras.lineas_de_documento (id, documento_id, empresa_id)`; `(origen = 'linea_de_compra') = (… is not null)` |
+| `movimiento_bancario_id` | uuid | sí | FK compuesta a `bancos.movimientos (id, empresa_id)`; idem con `movimiento_bancario` |
+| `monto` | numeric(14,2) | no | `> 0` |
+| `concepto_de_gasto_id` | uuid | sí | Copia del concepto de la línea (para la reclasificación); FK al libro |
+| `observaciones` | text | sí | 1–300 |
+| anulación completa | | | |
+
+Índices parciales `(linea_de_documento_id) where estado = 'vigente'`, `(movimiento_bancario_id) where …`, `(ciclo_id,
+fecha)`, `(localidad_id, fecha) where ciclo_id is null` (bolsa). Regla de dominio: Σ vigente por línea ≤ `costoDeLinea`; por
+movimiento ≤ su monto de egreso; movimiento con concepto ligado a `jornales_por_pagar` no se asigna; documento con
+localidad solo a esa localidad (§3.4).
+
+### 5.11 b `cultivos.cargos_por_depreciacion` (corrección 4)
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `activo_fijo_id` | uuid | no | FK compuesta a `activos_fijos.activos (id, empresa_id)`; índice |
+| `mes` | date | no | Día 1 (check) |
+| `localidad_id` | uuid | no | Alcance; la del activo |
+| `ciclo_id` | uuid | sí | FK compuesta `(ciclo_id, empresa_id, localidad_id)`: la campaña abierta de la plantación; nulo = bolsa de la localidad (maquinaria) |
+| `rubro_id` | uuid | no | FK compuesta; por omisión «Otros» (plantación) o «Preparación de tierra» (maquinaria), editable |
+| `monto` | numeric(14,2) | no | `> 0`; ≤ la depreciación del mes que da `activos-fijos.depreciacion_del_mes` (dominio) |
+| `forma` | text | no | `in ('automatica','manual')`: automática cuando la orden responde; manual con el activo y el mes como mínimo v1 |
+| anulación completa | | | |
+
+Único parcial `(empresa_id, activo_fijo_id, mes) where estado = 'vigente'`. RLS: empresa + alcance. Un activo que es la
+plantación de una campaña abierta va a esa campaña; si en ese mes no hay campaña abierta, **no** se carga (queda gasto).
+`RegistrarCargosDeDepreciacion` (localidad, mes) propone uno por activo de la localidad con su monto y el usuario
+confirma. Privilegios como `asignaciones`.
+
+### 5.12 `cultivos.repartos` y `cultivos.lineas_de_reparto`
+
+`repartos`: `localidad_id`; `mes date` (día 1); `base` `in ('superficie_util_por_dias','solo_sembrado','manual')`; `de_cierre
+boolean not null default false` (el de diciembre que vacía la bolsa); `monto numeric(14,2) > 0` (lo que había en la bolsa
+de ese mes, o menos); `superficie_util_m2 numeric(14,2)` (la suma de la superficie útil de las parcelas de la localidad con
+uso `cultivo_anual` o `cultivo_permanente` en el mes, por `parcelas.obtener_parcela_en_fecha`); `monto_no_absorbido
+numeric(14,2) not null default 0 >= 0`; anulación completa. Check: Σ líneas + `monto_no_absorbido` = `monto` (dominio).
+Único parcial `(empresa_id, localidad_id, mes) where estado = 'vigente' and not de_cierre`.
+
+`lineas_de_reparto`: `reparto_id`, `localidad_id` (FK compuesta al padre, cascade; S-5), `ciclo_id` (misma localidad por
+llave), `base_calculada numeric(18,4)` (m² sembrados × `factor_de_ocupacion` × días del ciclo en el mes), `monto
+numeric(14,2) > 0`; último renglón absorbe el redondeo. Solo entran ciclos abiertos en el mes (y la formación también: su
+parte se capitaliza).
+
+**Base** (corrección 5, NIIF Pymes 13.9; pendiente de CU-P16): con `superficie_util_por_dias` (por omisión), cada ciclo
+recibe `monto × base_del_ciclo ÷ (superficie útil × días del mes)` y la parte del área no sembrada es `monto_no_absorbido`,
+que va a gasto (`costos_agricolas_no_absorbidos`). Con `solo_sembrado` (opción de gestión), el denominador es la suma de
+las bases de los ciclos y la pantalla avisa «Esta base se aparta de la NIIF para las Pymes 13.9: el costo de la tierra en
+descanso se carga a lo sembrado». **Al cierre del ejercicio**, lo que quede en la bolsa va a gasto con un reparto
+`de_cierre` (todo a `monto_no_absorbido`); `costos_agricolas_por_distribuir` debe quedar en cero al 31-dic.
+
+### 5.13 `cultivos.cosechas` y `cultivos.renglones_de_cosecha`
+
+`cosechas`: `numero`; `ciclo_id`, `localidad_id`; `parcela_id` nulo; `fecha`; `bodega_id`; `documento_de_inventario_id`
+(FK, único, no nulo); `costo_total numeric(14,2)` (provisional); `valuacion text not null default 'costo'` `in
+('costo','valor_de_referencia')` (la segunda solo en un ciclo de formación, si CU-P13 = a: no deja fila en el auxiliar y
+Contabilidad la acredita a `ingresos_por_produccion_en_formacion`); `aviso_de_carencia boolean` (se cosechó antes de
+`carencia_hasta` de alguna aplicación vigente: queda marcado y sale en el reporte); anulación completa.
+
+`renglones_de_cosecha`: `cosecha_id`, `localidad_id`, `bodega_id` (FK compuesta al padre, cascade; S-5, S-6); `articulo_id`
+(debe ser producto del cultivo del ciclo, dominio); `papel` (copia); `precio_de_referencia numeric(15,6)` nulo (copia del
+catálogo en la fecha, base del reparto conjunto, §3.6); `lote_id` (FK compuesta a `inventarios.lotes`); `cantidad
+numeric(14,4) > 0`; `cantidad_original`, `unidad_original_id`; `calidad` text 1–40 nulo; `costo_unitario_provisional
+numeric(15,6)`; `costo numeric(14,2)`; `movimiento_id` (FK compuesta a `inventarios.movimientos`, único). Índices
+`(ciclo_id, fecha)`, `(articulo_id, lote_id)`.
+
+### 5.14 `cultivos.perdidas`
+
+`numero`; `ciclo_id`, `localidad_id`; `fecha`; `causa` (lista de §3.8) y `detalle` (obligatorio con `otra`);
+`superficie_afectada_m2 numeric(14,2) > 0`; `porcentaje numeric(5,2)` nulo `between 0.01 and 100`; `monto numeric(14,2) >
+0`; `soporte` `in ('acta_notarial','acta_de_la_sat','denuncia','informe_tecnico','ninguno')`; `referencia_del_soporte`
+text 1–120 nulo; `archivo_id` uuid nulo con llave **compuesta** `(archivo_id, empresa_id) → core.archivos (id, empresa_id)`
+(`archivos_id_empresa_unico`, A-9) y disparador `before insert or update of archivo_id` que exige `recurso_dueno =
+'cultivos.perdidas'` (S-9 b); único parcial; `archivo_sha256 char(64)` nulo (copia, para la auditoría permanente, S-9 f);
+anulación completa. `perdidas_de_parcelas` (PK `(perdida_id, parcela_id)`, `localidad_id`, FK compuesta al padre y a
+`parcelas_de_ciclos`, `superficie_m2`; S-5).
+
+**Acta** (S-9; paso CU-AR): se sube con `AdjuntadorDeDocumento` (`core/compartido/aplicacion/documento-adjunto.ts`) sobre
+`DocumentosProtegidos` (PDF revisado por qpdf; fotos decodificadas y recodificadas por sharp, sin EXIF ni GPS), con
+`limitarSubidas` (30/min por usuario) y el tope de tamaño del core; sin revisión propia. `GET …/:id/acta` sirve con
+`DocumentoAdjuntoAbierto` (nombre armado por el servidor, `Content-Disposition: attachment`, `X-Content-Type-Options:
+nosniff`), nunca por `/archivos/:id`. Subir o reemplazar audita `adjuntar`; quitar, `quitar`. Una pérdida `anulada` no
+acepta acta nueva. **Reemplazo** (pendiente de CU-P25): `AdjuntadorDeDocumento` hoy borra el archivo anterior; con la
+recomendación, si la pérdida está vigente con evento contabilizado, el archivo anterior **no** se borra (se desliga y queda
+con `recurso_dueno` y su `sha256` en la auditoría permanente), y quitar el acta de una pérdida vigente queda prohibido
+(solo reemplazar).
+
+### 5.15 `cultivos.cierres_de_ciclo`
+
+`ciclo_id`, `localidad_id`; `fecha`; `costo_real numeric(14,2)`; `costo_provisional numeric(14,2)`; `perdidas
+numeric(14,2)`; `diferencia numeric(14,2)` (con signo; check `diferencia = costo_real − costo_provisional − perdidas`, donde
+`costo_real` es la suma de los **cargos** del auxiliar sin restar pérdidas, §3.5, corrección 14);
+`documento_de_inventario_id` nulo (el ajuste; nulo si la diferencia es cero o es una formación); `absorbido numeric(14,2)`,
+`a_resultados numeric(14,2)` (lo que respondió Inventarios); `estado in ('vigente','revertido')` + anulación (la reapertura).
+Único parcial `(ciclo_id) where estado = 'vigente'`.
+
+### 5.16 `cultivos.costos_del_ciclo` (el auxiliar)
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `ciclo_id`, `localidad_id` | uuid | no | FK compuesta; alcance |
+| `fecha` | date | no | |
+| `rubro_id` | uuid | sí | Nulo solo en `cosecha`, `perdida`, `liquidacion`, `traslado_a_activo` (check) |
+| `origen` | text | no | Lista de §3.5 |
+| `origen_id` | uuid | no | La fila de origen (sin llave: varias tablas, como `bancos.movimientos`) |
+| `monto` | numeric(14,2) | no | `<> 0`, con signo según el origen (check por origen) |
+| `es_reversa` | boolean | no | `default false`; la fila contraria de una anulación |
+| `parcela_id` | uuid | sí | Para la rentabilidad por parcela |
+
+Único `(origen, origen_id, es_reversa)` (idempotencia). Índices `(ciclo_id, fecha)`, `(empresa_id, localidad_id, fecha)`,
+`(parcela_id) where not null`. **Sin `update` ni `delete`** para `arrancar_app` (§5.18). Costo por parcela: la fila sin
+parcela se reparte entre las parcelas del ciclo por área sembrada (en la consulta del reporte, no en la tabla).
+
+### 5.17 `cultivos.recalculos_de_insumos`
+
+`aplicacion_id`, `localidad_id` (FK compuesta a la aplicación; S-5), `movimiento_id`, `evento_id` (del registro de eventos
+del core; único con `movimiento_id`), `fecha`, `diferencia numeric(14,2)`, `tratamiento in ('al_ciclo','a_variacion')`,
+`articulo_id` (para que Contabilidad use el inventario del tipo del insumo, §9.3). Guarda cada diferencia que llegó por
+`inventarios.costo_recalculado` (§9.1).
+
+**Escritura sin depender del operador** (S-1): quien registra la compra con fecha anterior puede no ver la localidad del
+ciclo. El oyente lee con `cultivos.aplicaciones_de_movimientos(ids)` y escribe con
+`cultivos.registrar_recalculo_de_insumo(aplicacion_id, movimiento_id, evento_id, fecha, diferencia)`, `security definer`,
+acotada a `app.empresa_id`, sin `execute` para `public`: inserta solo la fila de `recalculos_de_insumos`, la fila del
+auxiliar con origen `recalculo_de_insumos` (si el ciclo está abierto) y actualiza `aplicaciones.costo_total`; nada más.
+Pruebas con un operador sin la localidad: la anulación de la factura se rechaza y el recálculo llega al auxiliar.
+
+### 5.18 Privilegios (`RESTRICCIONES_DE_PRIVILEGIOS`, nuevo `restricciones-de-cultivos.ts`)
+
+El módulo **clasifica todas sus tablas** (regla de `CLAUDE.md`):
+
+| Tablas | Sin | `update` solo en |
+|---|---|---|
+| `costos_del_ciclo`, `recalculos_de_insumos`, `lineas_de_reparto`, `renglones_de_aplicacion`, `renglones_de_cosecha`, `trabajadores_de_labor`, `perdidas_de_parcelas` | `update`, `delete` | — |
+| `labores`, `aplicaciones`, `asignaciones`, `cargos_por_depreciacion`, `repartos`, `cosechas`, `perdidas`, `cierres_de_ciclo` | `delete` | columnas de anulación (y `archivo_id`, `archivo_sha256` en pérdidas). `aplicaciones.costo_total` **no**: solo lo cambia la función del recálculo (S-10 d) |
+| `ciclos`, `plantaciones` | **`delete`** | todas salvo `id`, `empresa_id`, `codigo`, `clase`, `localidad_id`, `cultivo_id` |
+| Catálogos, `renglones_de_presupuesto`, `parcelas_de_ciclos`, `parcelas_de_plantaciones`, `datos_de_insumos` | — | — |
+
+**Revisado por S-10:**
+
+- (a) `clase`, `localidad_id` y `cultivo_id` de un ciclo **nunca** cambian (se mantiene la restricción): `EditarCiclo` no
+  los acepta; si se equivocó, se elimina (planificado sin nada) o se anula y se crea otro.
+- (b) `ciclos` y `plantaciones` quedan **sin `delete`** para `arrancar_app`: `EliminarCiclo` y `EliminarPlantacion` llaman a
+  `cultivos.eliminar_ciclo(id)` / `cultivos.eliminar_plantacion(id)`, `security definer`, acotadas a `app.empresa_id` y a
+  la localidad visible (revisan `ALCANCE_DE_LOCALIDADES` con las mismas funciones del alcance), que comprueban que no hay
+  **ninguna** fila en el auxiliar, labores, aplicaciones, asignaciones, cargos, cosechas, pérdidas, cierres ni
+  `renglones_de_presupuesto` con monto, y borran en orden `parcelas_de_ciclos` → presupuesto → ciclo. Todas las llaves
+  desde tablas con costo hacia `ciclos`/`plantaciones` son `no action` (incluidas `costos_del_ciclo`, `cierres_de_ciclo`,
+  `renglones_de_presupuesto` y `parcelas_de_ciclos`), y una prueba las recorre en el catálogo de PostgreSQL. Así un fallo
+  futuro de una llave no borra historia contable.
+- (c) `datos_de_insumos`, catálogos y presupuesto sin restricción: correcto (los cambios con efecto se auditan).
+- (e) La prueba de privilegios (CU-3 y cada paso que sume tablas) cubre **todas** las tablas de esta tabla, no solo el
+  auxiliar.
+
+### 5.19 Migraciones y datos existentes
+
+- `cultivos/migraciones/0000_cu1_catalogos`, `0001_cu2_plantaciones_y_ciclos`, `0002_cu3_labores_y_auxiliar`,
+  `0003_cu4_aplicaciones`, `0004_cu5_asignaciones`, `0005_cu6_repartos`, `0006_cu7_cosechas_y_perdidas`,
+  `0007_cu8_cierres`, `0008_cu6b_cargos_por_depreciacion`, y una `--custom` por paso para la auditoría permanente
+  (`core.recursos_de_auditoria_permanente`: `cultivos.ciclos` (incluye cierres y reaperturas, S-11 c), `cultivos.plantaciones`,
+  `cultivos.cosechas`, `cultivos.perdidas`, `cultivos.asignaciones`, `cultivos.repartos`, `cultivos.cargos-por-depreciacion`
+  y `cultivos.aplicaciones`, S-11 e) y para las funciones `security definer` (§3.4, §5.17, §5.18) con su `revoke execute
+  … from public` y `grant execute … to arrancar_app`.
+- Inventarios (`00xx_cu0a_ajuste_de_origen`), Activos fijos (`00xx_cu0b_activos_de_origen`) y Contabilidad (roles en
+  código, sin migración salvo que algún rol pida semilla de enlace).
+- **No hay datos que convertir**: ni el esquema existe ni hay clientes. La prueba de llaves entre esquemas
+  (`llaves-entre-esquemas.prueba.ts`) debe aceptar las de Cultivos hacia `parcelas` e `inventarios` (`dependeDe`) y hacia
+  `libro_de_compras`, `bancos`, `activos_fijos` y `cuentas_por_cobrar` (`usaTablasDe`).
+
+## 6. Reglas (un caso de uso por acción)
+
+### 6.1 Catálogos
+
+`CrearCultivo`, `EditarCultivo` (no cambia la clase con ciclos), `InactivarCultivo`/`ReactivarCultivo`, `EliminarCultivo`
+(sin ciclos ni plantaciones; `cultivo_en_uso`), `GuardarProductosDeCultivo` (un principal; artículos de tipo
+`producto_terminado`, activos; con lotes si CU-P7 = a), y lo mismo para variedades, rubros, tipos de labor y
+`GuardarDatosDeInsumo`.
+
+### 6.2 Plantaciones
+
+`CrearPlantacion` (parcelas con uso `cultivo_permanente` en la fecha de siembra; abre su ciclo de formación salvo carga
+inicial en producción), `EditarPlantacion` (datos descriptivos), `IniciarProduccion`, `AnularInicioDeProduccion`,
+`RetirarPlantacion`, `EliminarPlantacion` (sin ciclos con movimientos).
+
+### 6.3 Ciclos y presupuesto
+
+`CrearCiclo` (§3.3), `EditarCiclo` (**nunca** cambia clase, localidad ni cultivo, S-10 a; las parcelas y áreas sí, con la
+regla de área; con movimientos se audita `corregir` con las parcelas y el área de antes, S-11 b), `RegistrarSiembra` (fecha
+real; pasa a `en_curso`; también lo hace la primera labor, aplicación o asignación), `AnularCiclo` (sin filas en el
+auxiliar), `EliminarCiclo` (`planificado`, sin nada; por la función de §5.18), `CerrarCiclo` (§3.6: cosecha registrada o
+pérdida total; ninguna aplicación o labor con fecha posterior; con la orden de ajuste; fecha por omisión hoy o la de la
+última cosecha si su período está abierto; en una formación con cosechas a valor de referencia, estas no cuentan como
+cosecha del cierre),
+`ReabrirCiclo`, `GuardarRenglonDePresupuesto`, `EliminarRenglonDePresupuesto`, `CopiarPresupuesto` (desde otro ciclo),
+`ImportarPresupuesto` (Excel).
+
+### 6.4 Operación
+
+- `RegistrarLabor` / `AnularLabor`: tarifa por omisión de configuración; si llega `tarifa` sin `cultivos.costos.ver` (y sin
+  `cultivos.labores.cambiar-tarifa` si CU-P21 = b), error `tarifa_sin_permiso` (400), no se ignora (S-4). Copia el factor de
+  carga laboral. Fila `jornales` en el auxiliar por `costo_de_jornales + carga_laboral`.
+- `RegistrarAplicacion` / `AnularAplicacion`: pide `inventarios.registrar_salida_a_produccion` (`modulo: 'cultivos'`,
+  `documentoDeOrigenId: aplicacionId`, bodega, renglones) con la RLS de la bodega del usuario (si no la ve, Inventarios
+  responde «no encontrado»); guarda movimientos y costo; calcula dosis y carencia. Anular pide
+  `inventarios.anular_documento_de_origen`.
+- `AsignarCosto` / `AnularAsignacion`: §3.4. `ListarPorAsignar` (bandeja): líneas del libro de la empresa con saldo por
+  asignar, filtradas por fecha, proveedor, concepto y localidad del documento si la tiene; movimientos de Bancos de egreso
+  sin factura, **sin** los de conceptos ligados a `jornales_por_pagar` o `cargas_laborales_por_pagar` (corrección 1).
+  **Permisos en el caso de uso** (S-2; `proteger` admite uno solo): además de `cultivos.asignaciones.*`, exigen
+  `cultivos.costos.ver`; la parte del libro exige `libro-de-compras.documentos.ver` y la de Bancos `bancos.movimientos.ver`
+  (con `sesion.puede`, por una vista tipo `VistaDelKardex`) salvo que CU-P20 = b. Sin el permiso del módulo dueño, esa
+  parte de la bandeja no se ofrece y `AsignarCosto` responde `sin_permiso_del_origen` (403).
+- `RegistrarCargosDeDepreciacion` / `AnularCargoDeDepreciacion` (§5.11 b), con los mismos permisos de costos.
+- `RegistrarReparto` / `AnularReparto`: calcula la base (§5.12); pasar a `manual` o corregir montos exige `costos.ver` (S-4)
+  y audita `corregir` con la propuesta y lo confirmado (S-11 b).
+- `RegistrarCosecha` / `AnularCosecha` (Inventarios rechaza si la cosecha ya salió: `existencia_negativa`).
+- `RegistrarPerdida` / `AnularPerdida` / `AdjuntarActa` / `QuitarActa`: `monto` escrito (en vez de porcentaje) exige
+  `costos.ver` (`monto_sin_permiso`, S-4); el error `perdida_mayor_que_saldo` no lleva el saldo en `detalles` si el usuario
+  no tiene `costos.ver` (S-3).
+
+### 6.5 Validaciones comunes
+
+- **Fecha**: no futura; no anterior a la fecha de inicio de la empresa salvo la carga inicial; en un mes de Inventarios
+  cerrado lo rechaza Inventarios; si Contabilidad está activa y el período está cerrado, la anulación lo veta Contabilidad
+  (§3.2 de su diseño).
+- **Ciclo**: `en_curso` o `planificado` (que pasa a `en_curso`); nunca `cerrado` ni `anulado`.
+- **Concurrencia**: cada caso de uso que escribe en el auxiliar bloquea el ciclo (`select … for update` en `ciclos`).
+
+## 7. Cálculos (dominio puro, con pruebas)
+
+| Archivo | Qué | Pruebas mínimas |
+|---|---|---|
+| `dominio/superficie.ts` | Conversión de unidades (copia de Parcelas) | Las de `diseno-parcelas.md` §7 |
+| `dominio/area-disponible.ts` | Área libre de una parcela en un rango de fechas con ciclos abiertos y asociados | Traslapes en los bordes; asociado que no suma |
+| `dominio/costo-provisional.ts` | §3.6 punto 2, en millonésimas con `BigInt` | Sin presupuesto; cosecha que pasa lo esperado; última cosecha |
+| `dominio/reparto-conjunto.ts` | Coproductos por valor relativo; subproductos a valor neto que rebaja | Milpa maíz/frijol; café con broza; redondeo en el último |
+| `dominio/reparto-de-bolsa.ts` | Superficie útil × días; parte no absorbida; `solo_sembrado`; asociado con factor | Ciclo que empieza a medio mes; ciclo cerrado a medio mes; media finca en descanso (la mitad a no absorbido); reparto de cierre; asociado con factor 0 y 0.5 |
+| `dominio/liquidacion.ts` | Diferencia del cierre, con `costo_real` = cargos sin restar pérdidas | **Pérdida parcial que demuestra que no se resta dos veces**; cosecha sin costo acumulado |
+| `dominio/presupuesto-pendiente.ts` | `max(total − real, meses posteriores, 0)` | Real que pasa el presupuesto; cosecha en el último mes |
+| `dominio/deterioro.ts` | Costo + pendiente contra producción × precio − costos de venta | Sin precio de referencia (no avisa); justo en el límite |
+| `dominio/fecha-de-asignacion.ts` | Fecha del origen acotada al cierre del ciclo y al primer período abierto | Factura de diciembre asignada en enero con diciembre abierto y cerrado |
+| `dominio/rendimiento.ts` | Cantidad ÷ área en la unidad para mostrar (qq/mz, kg/ha) | Cuerdas de 25 y 40 varas |
+| `dominio/rentabilidad.ts` | Realizada y estimada (§13) | Ciclo con todo vendido; con la mitad; sin precio de referencia |
+| `dominio/carencia.ts` | Fecha hasta la que no se cosecha | Varios insumos; carencia cero |
+
+## 8. Carga inicial (EM-2)
+
+- **Ciclos en curso al corte**: Excel (Administración → Ciclos) con código, cultivo, localidad, parcelas y área, fechas,
+  producción esperada y **costo acumulado al corte por rubro** → `ciclos.saldo_inicial_en` y filas `saldo_inicial`.
+- **Plantaciones**: en formación con su costo acumulado (saldo inicial de su ciclo de formación) o en producción ligadas a un
+  activo que ya existe en Activos fijos (selector).
+- **Cosecha en bodega**: por los saldos iniciales de Inventarios (no es de Cultivos).
+- **Jornales por pagar al corte**: Contabilidad (apertura); Cultivos no los guarda.
+- Cultivos **responde** `empresas.revisar_cierre_de_carga` (avisos: ciclos en curso sin saldo inicial, plantaciones en
+  producción sin activo) y `contabilidad.saldos_de_auxiliares` (saldo por rol y llave a la fecha), y **escucha**
+  `empresas.fecha_de_inicio_por_cambiar` (rechaza si hay saldos iniciales con otra fecha).
+
+## 9. Integración (`core/contratos/cultivos.contratos.ts`)
+
+### 9.1 Mediador
+
+| Mensaje | Tipo | Cultivos | Para qué |
+|---|---|---|---|
+| `parcelas.obtener_parcela_en_fecha` | orden | pide | Uso y superficie útil |
+| `parcelas.parcela_por_inactivar`, `parcela_por_eliminar`, `uso_por_cerrar`, `superficie_por_cambiar` | aviso | escucha | §3.3 |
+| `inventarios.registrar_salida_a_produccion`, `registrar_entrada_de_produccion`, `anular_documento_de_origen` | orden | pide | Aplicaciones y cosechas (VCJ-3, REC-2) |
+| `inventarios.ajustar_costo_de_origen` | orden | pide | Cierre (nueva, CU-0a) |
+| `inventarios.documento_por_anular` | aviso | escucha | Mensaje claro («Anúlelo desde Cultivos»); la regla no depende de él (S-21) |
+| `core.eventos_registrados` | aviso | escucha | Toma `inventarios.costo_recalculado` de documentos con origen `cultivos` **dentro** de la transacción (no se pierde): al ciclo si está abierto, a variación si está cerrado; publica `cultivos.insumos_recalculados`. Lee y escribe por funciones `security definer` (§5.17, S-1), no con la RLS del operador |
+| `activos-fijos.recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` | orden | pide | Plantaciones (CU-0b) |
+| `activos-fijos.depreciacion_del_mes` | orden | pide | Cargos por depreciación (CU-0b, corrección 4) |
+| `libro-de-compras.documento_por_anular`, `documento_por_eliminar` | aviso | escucha | Rechaza con asignaciones vigentes, leyendo por la función `security definer` (S-1) |
+| `bancos.movimiento_por_cambiar` | aviso | escucha | Idem |
+| `contabilidad.estado_de_la_fecha` | orden | pide | Reabrir ciclo; fecha de la asignación y del cierre (§3.4, §3.6) |
+| `contabilidad.revisar_cierre` | pregunta | responde | Bolsa con saldo al 31-dic; ciclos abiertos con cosecha vendida; marco NIIF con cosecha al costo |
+| `contabilidad.llaves_de_enlace`, `saldos_de_auxiliares` | pregunta | responde | §4.3 |
+| `empresas.revisar_cierre_de_carga` | pregunta | responde | §8 |
+
+Si un módulo de `usaTablasDe` está apagado, su parte no se ofrece (bandeja del libro o de Bancos, máquina de Activos fijos) y
+la ruta responde `requiere_<modulo>`; los avisos de un módulo apagado no llegan, por eso las llaves (`no action`) son la
+protección real.
+
+### 9.2 Eventos (por `PublicadorDeEventos`, dentro de la transacción; dinero en centavos)
+
+Todos llevan `empresaId`, `localidadId`, `cicloId`, `cultivoId`, `claseDeCiclo` y `fecha`.
+
+| Evento | Datos propios |
+|---|---|
+| `cultivos.jornales_devengados` / `jornales_anulados` | `laborId`, `montoCentavos`, `cargaLaboralCentavos` |
+| `cultivos.depreciacion_cargada` / `cargo_de_depreciacion_anulado` | `cargoId`, `activoFijoId`, `claseDeActivoId`, `aBolsa`, `montoCentavos` |
+| `cultivos.insumos_aplicados` / `aplicacion_anulada` | `aplicacionId`, `documentoDeInventarioId`, renglones `{ movimientoId, articuloId, tipoDeInventario, costoCentavos }` |
+| `cultivos.insumos_recalculados` | `aplicacionId`, `diferenciaCentavos`, `tratamiento` (`al_ciclo` / `a_variacion`) |
+| `cultivos.costo_asignado` / `asignacion_anulada` | `asignacionId`, `origen`, `conceptoDeGastoId` o `conceptoBancarioId`, `aBolsa`, `montoCentavos` |
+| `cultivos.reparto_registrado` / `reparto_anulado` | `repartoId`, `mes`, `deCierre`, `noAbsorbidoCentavos`, líneas `{ cicloId, cultivoId, claseDeCiclo, montoCentavos }` |
+| `cultivos.cosecha_registrada` / `cosecha_anulada` | `cosechaId`, `documentoDeInventarioId`, `valuacion`, renglones con tipo de inventario y costo |
+| `cultivos.perdida_registrada` / `perdida_anulada` | `perdidaId`, `causa`, `soporte`, `montoCentavos` |
+| `cultivos.ciclo_cerrado` / `ciclo_reabierto` | `cierreId`, `diferenciaCentavos`, `absorbidoCentavos`, `aResultadosCentavos`, `documentoDeInventarioId` |
+| `cultivos.plantacion_en_produccion` / `inicio_de_produccion_anulado` | `plantacionId`, `activoFijoId`, `claseDeActivoId`, `montoCentavos` |
+| `cultivos.plantacion_retirada` | `plantacionId`, `activoFijoId`, `causa` |
+
+### 9.3 Partidas que hará Contabilidad (paso CU-CT; las valida el contador)
+
+| Evento | Debe | Haber |
+|---|---|---|
+| Jornales | `cultivos_en_proceso` (o `plantaciones_en_formacion` si es formación) | `jornales_por_pagar` y, por la carga laboral, `cargas_laborales_por_pagar` |
+| Cargo por depreciación | En proceso / en formación (plantación) o `costos_agricolas_por_distribuir` (maquinaria) | Gasto de depreciación de la clase del activo (reclasificación) |
+| Insumos aplicados | En proceso / en formación | Inventario del tipo del artículo |
+| Costo asignado a un ciclo | En proceso / en formación | `gasto_por_concepto` (concepto de la línea) o `concepto_bancario` |
+| Costo asignado a la bolsa | `costos_agricolas_por_distribuir` | Idem |
+| Reparto | En proceso / en formación por ciclo; `costos_agricolas_no_absorbidos` por la parte no sembrada y el de cierre | `costos_agricolas_por_distribuir` |
+| Cosecha | Inventario `producto_terminado` | `cultivos_en_proceso` |
+| Cosecha de un ciclo de formación (si CU-P13 = a) | Inventario `producto_terminado` (valor de referencia − costos de venta) | `ingresos_por_produccion_en_formacion` |
+| Pérdida | `perdidas_agricolas` | En proceso / en formación |
+| Cierre con diferencia positiva | Inventario (absorbido) y, por lo salido (a resultados), **la cuenta del destino de cada salida**: costo de ventas por lo vendido; gasto o costo del destino por consumo interno o autoconsumo (corrección 18) | `cultivos_en_proceso` (al revés si es negativa) |
+| Recálculo a variación | `variacion_de_produccion_agricola` | Inventario **del tipo del insumo recalculado** (no el de la cosecha; corrección 18), o al revés |
+| Plantación en producción | `activo_fijo` (clase Plantaciones) | `plantaciones_en_formacion` |
+| Renta en especie (si CU-P14 = a) | En proceso / bolsa | `renta_en_especie_por_pagar` (la entrega por Ventas y cobros la cancela como venta con IVA) |
+
+Las anulaciones son la partida contraria con la fecha de la anulación. Los costos de venta de la cosecha los contabiliza la
+regla de `salida_por_venta` (Ventas y cobros), no Cultivos.
+
+## 10. Permisos, auditoría, errores y configuración
+
+### 10.1 Permisos (PLAN §3.5; ninguno `soloSuperacceso`)
+
+| Recurso | Permisos |
+|---|---|
+| Cultivos (con variedades y productos) | `cultivos.cultivos.ver`, `.crear`, `.editar`, `.eliminar`, `.importar`, `.exportar` |
+| Rubros | `cultivos.rubros.ver`, `.crear`, `.editar`, `.eliminar`, `.importar`, `.exportar` |
+| Tipos de labor | `cultivos.tipos-de-labor.ver`, `.crear`, `.editar`, `.eliminar`, `.importar`, `.exportar` |
+| Datos de insumos | `cultivos.datos-de-insumos.ver`, `.editar`, `.importar`, `.exportar` |
+| Plantaciones | `cultivos.plantaciones.ver`, `.crear`, `.editar`, `.eliminar`, `.importar`, `.exportar`, `.iniciar-produccion` (incluye anularlo), `.retirar` |
+| Ciclos | `cultivos.ciclos.ver`, `.crear`, `.editar` (presupuesto incluido), `.eliminar`, `.anular`, `.importar`, `.exportar`, `.cerrar`, `.reabrir`, **`.cargar-saldo-inicial`** (S-3: crea costo contable sin documento; lo exige el Excel de ciclos con costo al corte, además de `.importar` y `costos.ver`) |
+| Labores | `cultivos.labores.ver`, `.crear`, `.anular`; `.cambiar-tarifa` si CU-P21 = b |
+| Aplicaciones | `cultivos.aplicaciones.ver`, `.crear`, `.anular` |
+| Asignaciones, cargos y repartos | `cultivos.asignaciones.ver`, `.crear`, `.anular`; `cultivos.cargos-por-depreciacion.ver`, `.crear`, `.anular`; `cultivos.repartos.ver`, `.crear`, `.anular` (todos exigen además `costos.ver` en el caso de uso, S-2 c) |
+| Cosechas | `cultivos.cosechas.ver`, `.crear`, `.anular` |
+| Pérdidas | `cultivos.perdidas.ver`, `.crear`, `.anular` (incluye adjuntar y reemplazar el acta) |
+| Dinero | **`cultivos.costos.ver`** (CU-P9): sin él, los DTO de ciclos, labores, aplicaciones y cosechas salen sin montos ni tarifas y no se ven presupuesto, asignaciones, repartos, cierres ni rentabilidad |
+| Reportes | `cultivos.reportes.ver`, `.exportar` (los de dinero exigen además `costos.ver`) |
+
+Alcance: el de `empresas.localidades` (sin `recursosConAlcance` propio), más el de bodegas de Inventarios al aplicar y
+cosechar (y en `aplicaciones`/`cosechas` si CU-P22 = a).
+
+**`cultivos.costos.ver` ruta por ruta** (S-3). `proteger` exige un solo permiso: el segundo lo revisa el caso de uso. Cada
+fila lleva una prueba con un usuario sin `costos.ver`.
+
+| Ruta | Sin `costos.ver` |
+|---|---|
+| `GET /cultivos/ciclos`, `GET …/:id`, labores, aplicaciones, cosechas, pérdidas (listas y fichas) | Sale sin montos, tarifas, costos unitarios ni % del presupuesto (DTO recortado) |
+| `GET …/:id/costos` (auxiliar), `GET/POST/DELETE …/presupuesto[/:renglonId]`, `…/presupuesto/copiar`, `…/presupuesto/importar` | 403 |
+| `GET …/:id/cierre`, `POST …/:id/cerrar`, `…/reabrir` | Cerrar y reabrir se permiten con su permiso (no muestran montos); el detalle del cierre, 403 |
+| Exportar ciclos | Sin columnas de costo; con `costo acumulado al corte` exige `costos.ver` |
+| Importar ciclos con costo al corte | 403 si falta `costos.ver` o `.cargar-saldo-inicial` |
+| `GET /cultivos/campo/recientes` | Sin % del presupuesto |
+| `/cultivos/por-asignar`, asignaciones, cargos por depreciación, repartos (todo) | 403 |
+| Reportes de dinero (hoja de costo, movimiento, en proceso al cierre, rentabilidad, jornales con montos) y su `…/exportar` | 403; jornales sin montos sí |
+| `POST /cultivos/labores` con `tarifa`, `POST /cultivos/perdidas` con `monto`, reparto `manual` | 400 `tarifa_sin_permiso` / `monto_sin_permiso` |
+| Errores con montos (`perdida_mayor_que_saldo`, `bolsa_sin_saldo`, `asignacion_mayor_que_la_linea`) | Mismo código, `detalles` sin montos ni porcentajes |
+| Eventos | Llevan montos, pero no llegan al cliente |
+
+### 10.2 Auditoría (en la unidad de trabajo; `core.auditoria` solo se agrega)
+
+| Caso de uso | `recurso` | `accion` | `anterior` |
+|---|---|---|---|
+`anterior` es siempre el **DTO completo, con montos**, sin importar la vista del operador (S-11 a): el caso de uso lo arma
+con el mapeador completo, no con el DTO recortado por `costos.ver`.
+
+| Caso de uso | `recurso` | `accion` | `anterior` |
+|---|---|---|---|
+| Inactivar, reactivar, eliminar un catálogo; `GuardarProductosDeCultivo` (papel o precio) y `GuardarDatosDeInsumo` (dato que ya existía) | `cultivos.<plural>` | según la acción / `corregir` | DTO de antes y de después |
+| Eliminar, anular plantación | `cultivos.plantaciones` | `eliminar` / `anular` | DTO con parcelas |
+| Iniciar producción / anular el inicio de producción / retirar | `cultivos.plantaciones` | `cerrar` (cierra la formación) / `reabrir` (vuelve a formación) / `inactivar` (retiro, con la causa) | DTO con parcelas y el activo (S-11 d: acciones del catálogo `AccionAuditada`, sin sumar nuevas) |
+| Eliminar, anular, cerrar, reabrir ciclo; quitar una parcela | `cultivos.ciclos` | `eliminar` / `anular` / `cerrar` / `reabrir` / `quitar` | DTO con parcelas y totales; en `cerrar` y `reabrir`, también el cierre (S-11 c: **el cierre se audita solo como `cultivos.ciclos`**; no existe el recurso `cultivos.cierres`) |
+| Editar un ciclo con movimientos (parcelas o área) | `cultivos.ciclos` | `corregir` | Parcelas y área de antes |
+| Eliminar un renglón de presupuesto | `cultivos.ciclos` | `eliminar` | El renglón |
+| Anular labor, aplicación, asignación, cargo por depreciación, reparto, cosecha, pérdida | `cultivos.<plural>` | `anular` | DTO |
+| Cambiar la tarifa por omisión o el monto de un reparto a `manual` | `cultivos.labores` / `cultivos.repartos` | `corregir` | Lo propuesto y lo confirmado |
+| Subir o reemplazar el acta | `cultivos.perdidas` | `adjuntar` | DTO con el archivo anterior y su `sha256` |
+| Quitar el acta de una pérdida (solo si CU-P25 lo permite) | `cultivos.perdidas` | `quitar` | DTO con el archivo y su `sha256` |
+
+Permanentes: `cultivos.ciclos` (con cierres), `cultivos.plantaciones`, `cultivos.cosechas`, `cultivos.perdidas` (el acta
+sostiene el IVA), `cultivos.asignaciones`, `cultivos.cargos-por-depreciacion` y `cultivos.repartos` (reclasifican gasto
+contable) y `cultivos.aplicaciones` (registro fitosanitario para BPA) (S-11 e).
+
+### 10.3 Errores nuevos (código propio, familias del core)
+
+`DatoInvalido`: `codigo_de_ciclo_repetido`, `variedad_de_otro_cultivo`, `producto_no_es_del_cultivo`,
+`articulo_sin_lotes`, `jornales_no_son_medios`, `tarifa_sin_permiso`, `monto_sin_permiso`, `soporte_otra_sin_detalle`,
+`tercero_no_encontrado` (en realidad `RecursoNoEncontrado`), `codigo_de_plantacion_repetido`.
+`AccesoDenegado` (403): `sin_permiso_del_origen`, `sin_permiso_de_costos`.
+`ReglaDeNegocioInfringida` (nuevos por las revisiones): `movimiento_de_jornales_no_asignable`, `asignacion_de_otra_localidad`,
+`concepto_no_asignable` (si CU-P24 = a), `cosecha_en_formacion` (si CU-P13 = b), `perdida_anulada`,
+`depreciacion_no_disponible`, `cargo_de_depreciacion_repetido`, `campana_no_abierta_en_el_mes`,
+`entradas_de_origen_invalidas` (Inventarios). Avisos (no errores): `fecha_movida_a_periodo_abierto`,
+`subproducto_importante`, `deterioro_posible`, `perdida_sin_acta`, `meses_de_formacion_distintos`.
+`ReglaDeNegocioInfringida`: `parcela_sin_uso_de_cultivo`, `area_sembrada_mayor_que_util`, `parcela_con_ciclo_abierto`,
+`ciclo_no_abierto`, `ciclo_con_movimientos`, `ciclo_sin_cosecha`, `labor_posterior_al_cierre`, `plantacion_no_productiva`,
+`formacion_ya_abierta`, `asignacion_mayor_que_la_linea`, `linea_no_asignable` (inventariada o capitalizada),
+`documento_con_asignaciones`, `movimiento_con_asignaciones`, `reparto_repetido`, `bolsa_sin_saldo`, `perdida_mayor_que_saldo`,
+`activo_de_otro_modulo` (Activos fijos), `requiere_activos_fijos`, `requiere_libro_de_compras`, `requiere_bancos`,
+`cultivo_en_uso`, `rubro_en_uso`, `tipo_de_labor_en_uso`.
+
+### 10.4 Configuración (`configuracion.ts`; solo `empresa` e `instalacion`)
+
+| Clave | Nivel | Por omisión | Para qué |
+|---|---|---|---|
+| `cultivos.jornales.tarifa_diaria` | empresa | sin valor (se exige al primer jornal con costo) | Propone la tarifa; texto de ayuda con el salario mínimo agrícola vigente y la bonificación (dictamen §5) |
+| `cultivos.jornales.origen` | empresa | `cultivos` | `planilla` cuando exista Planilla (§3.9) |
+| `cultivos.jornales.factor_de_carga_laboral` | empresa | `0` | % que se suma al costo del jornal por cuotas y prestaciones (§3.9, CU-P15) |
+| `cultivos.cosecha.valuacion` | empresa | `costo` | Reservada: `valor_razonable` en fase 2 (CU-P1) |
+| `cultivos.cosecha.costo_provisional` | empresa | `estimado` | `estimado` (§3.6) o `acumulado` |
+| `cultivos.reparto.base` | empresa | `superficie_util_por_dias` | Base por omisión del reparto; `solo_sembrado` con aviso de NIIF 13.9 (CU-P16) |
+| `cultivos.carencia.bloquear_cosecha` | empresa | `false` | Con `true`, cosechar antes de la carencia es error y no aviso |
+| `cultivos.presupuesto.porcentaje_de_desviacion` | empresa, instalación | `10` | Resalta rubros que se pasan |
+| `cultivos.ciclos.dias_para_cerrar` | empresa, instalación | `60` | Aviso «Ciclo sin cerrar» tras la última cosecha |
+
+## 11. API (todas con `proteger({ permiso })`; dinero y cantidades como texto)
+
+| Método y ruta | Permiso |
+|---|---|
+| CRUD y Excel de `/cultivos/cultivos` (con `…/:id/variedades`, `…/:id/productos`), `/cultivos/rubros`, `/cultivos/tipos-de-labor`, `/cultivos/datos-de-insumos` | `cultivos.<plural>.*` |
+| `GET/POST /cultivos/plantaciones`, `GET/PUT/DELETE …/:id`, `POST …/:id/iniciar-produccion`, `…/:id/anular-inicio`, `…/:id/retirar`, Excel | `cultivos.plantaciones.*` |
+| `GET/POST /cultivos/ciclos` (filtros: localidad, cultivo, clase, estado, parcela, año), `GET/PUT/DELETE …/:id`, `POST …/:id/siembra`, `/anular`, `/cerrar`, `/reabrir`; `GET …/:id/costos` (auxiliar), `GET/POST/DELETE …/:id/presupuesto[/:renglonId]`, `POST …/:id/presupuesto/copiar`, `…/presupuesto/importar`; Excel de ciclos con saldo inicial | `cultivos.ciclos.*` (montos con `costos.ver`) |
+| `GET/POST /cultivos/labores`, `POST …/:id/anular`; `GET /cultivos/campo/recientes` (ciclos, tipos de labor y bodegas usados por el usuario en los últimos 30 días) | `cultivos.labores.*` |
+| `GET/POST /cultivos/aplicaciones`, `POST …/:id/anular` | `cultivos.aplicaciones.*` |
+| `GET /cultivos/por-asignar` (bandeja), `GET/POST /cultivos/asignaciones`, `POST …/:id/anular` | `cultivos.asignaciones.*` (+ `costos.ver` y el `.ver` del módulo dueño en el caso de uso, S-2) |
+| `GET /cultivos/cargos-por-depreciacion/propuesta?localidad&mes`, `GET/POST /cultivos/cargos-por-depreciacion`, `POST …/:id/anular` | `cultivos.cargos-por-depreciacion.*` (+ `costos.ver`) |
+| `GET /cultivos/repartos/propuesta?localidad&mes`, `GET/POST /cultivos/repartos`, `POST …/:id/anular` | `cultivos.repartos.*` (+ `costos.ver`) |
+| `GET/POST /cultivos/cosechas`, `POST …/:id/anular` | `cultivos.cosechas.*` |
+| `GET/POST /cultivos/perdidas`, `POST …/:id/anular`, `POST/GET/DELETE …/:id/acta` (multipart) | `cultivos.perdidas.*` |
+| `GET /cultivos/reportes/<reporte>` y `…/exportar` | `cultivos.reportes.*` |
+
+El acta usa `AdjuntadorDeDocumento` con `DocumentosProtegidos` (PDF con qpdf y fotos con sharp), `limitarSubidas` y
+`recurso_dueno = 'cultivos.perdidas'`; se sirve con `DocumentoAdjuntoAbierto` y nunca por `/archivos/:id` (§5.14, S-9).
+`GET /cultivos/campo/recientes` saca las bodegas solo de lo que la RLS de Inventarios deja ver (S-6). El segundo permiso
+de cada ruta (`costos.ver`, `.cargar-saldo-inicial`, el del módulo dueño) lo revisa el caso de uso, porque `proteger`
+admite uno solo (tabla de §10.1).
+
+## 12. Cliente (`cliente/src/modulos/cultivos/`)
+
+| Sección | Pantalla | Forma |
+|---|---|---|
+| Operación | **Campo** (inicio del módulo en el celular) | Cuatro botones grandes: Labor, Insumos, Cosecha, Pérdida. Debajo, los ciclos abiertos que el usuario usó hace poco como tarjetas (código, cultivo, parcelas, días desde la siembra, % del presupuesto si ve costos) |
+| Operación | **Registrar labor** | Una columna: ciclo (el último, cambiable con buscador), fecha (hoy), tipo de labor en fichas con los 6 más usados, parcela (si el ciclo tiene más de una), jornales con botones −/+ de medio en medio, «Más datos» plegado (máquina y horas, área, trabajadores, observaciones). Guardar → aviso con el número y **«Otra igual»** (copia ciclo, tipo y fecha). Meta: 3 toques y un número |
+| Operación | **Aplicar insumos** | Ciclo, bodega (la última), renglones artículo + cantidad + unidad con la dosis por manzana calculada en vivo y la carencia («No cosechar antes del 14/01»), aplicador. Puede salir de una labor de fumigación |
+| Operación | **Registrar cosecha** | Ciclo, bodega, producto (el principal ya elegido), cantidad + unidad (qq), calidad; muestra lo cosechado acumulado y el rendimiento por manzana; aviso de carencia |
+| Operación | **Registrar pérdida** | Ciclo, causa en fichas, parcelas y superficie, porcentaje, soporte y foto del acta. Texto «Registre aquí solo lo anormal…» y aviso del IVA si el soporte es `ninguno` o solo `informe_tecnico` (§3.8) |
+| Operación | **Labores**, **Aplicaciones**, **Cosechas**, **Pérdidas** | Listas con filtros (ciclo, fecha, localidad) y anular |
+| Operación | **Asignar costos** | Bandeja (como la de Activos fijos): líneas del libro y movimientos por asignar; elegir ciclo o «Bolsa de la finca», rubro y monto (todo o parte). Solo con `costos.ver`. Aviso fijo de deducibilidad (Ley del IVA art. 52, §3.4) y aviso cuando la fecha se corre al primer período abierto |
+| Operación | **Cargos por depreciación** | Por localidad y mes: propuesta con la depreciación de cada activo (plantación → campaña; maquinaria → bolsa), confirmar |
+| Operación | **Repartos** | Por localidad y mes: propuesta calculada (lo sembrado y lo no absorbido), editar y confirmar; aviso de NIIF 13.9 con `solo_sembrado` |
+| Administración | **Ciclos** (con Excel) | Lista por localidad y estado; formulario en página (`CamposDeCiclo`) con parcelas y área (calculadora de superficie de Parcelas); ficha con pestañas Resumen (área, fechas, costo vs presupuesto, rendimiento, avisos), Presupuesto (tabla rubro × mes, copiar, importar), Costos (auxiliar por rubro y origen), Labores, Insumos, Cosechas, Pérdidas, Cierre |
+| Administración | **Plantaciones** (con Excel) | Recurso completo; ficha con su formación, campañas y activo fijo |
+| Administración | **Cultivos**, **Rubros**, **Tipos de labor**, **Datos de insumos** (con Excel) | Catálogos del generador; Cultivos con variedades y productos en la ficha |
+| Reportes | §13 | Imprimir y exportar |
+
+Notas: composables `usarCampo`, `usarRegistroDeLabor`, `usarCiclo`, `usarBandejaDeCostos`; lógica pura en
+`edicion-de-labor.ts`, `edicion-de-presupuesto.ts`, `edicion-de-superficie.ts` (la de Parcelas) y `edicion-de-cosecha.ts`
+con pruebas. El módulo **no funciona sin conexión** (el service worker no guarda datos): en el campo sin señal hay que
+anotar y registrar después. Riesgo anotado en §15.
+
+## 13. Reportes (sección Reportes: imprimir y exportar)
+
+| Reporte | Contenido | Dictamen §8 |
+|---|---|---|
+| Hoja de costo del ciclo | Por rubro: presupuesto, real, diferencia, costo por manzana y por quintal; producción y rendimiento; «Deterioro posible» (§3.6); leyenda si el jornal no incluye cargas laborales | 1 |
+| **Movimiento de activos biológicos al costo (NIIF Pymes 34.10)** | Por cultivo (clase de activo biológico): saldo inicial, costos por origen, cosechas, pérdidas, traslados a Activos fijos, saldo final; cuadra con el auxiliar y, con Contabilidad, con el Mayor | 2 |
+| Cultivos en proceso al cierre | A una fecha: ciclo, parcelas, superficie, costo acumulado; para el Libro de inventarios y el reporte semestral (LAT art. 42 num. 3, «producción en proceso»). Aparte: **líneas del período sin asignar** (libro y Bancos, por fecha del origen), saldo de la bolsa, ciclos abiertos con cosecha vendida y «Deterioro posible» | 3 |
+| Conciliación de insumos | Aplicado por ciclo contra salidas `salida_a_produccion` de Inventarios, por artículo y mes | 4 |
+| Jornales | Por labor, ciclo, parcela y trabajador; devengados contra pagados (saldo de `jornales_por_pagar` si Contabilidad está activa) | 5 |
+| Pérdidas con su soporte | Fecha, causa, monto, soporte y acta; las que no tienen acta, aparte | 6 |
+| Rentabilidad | Por ciclo, parcela, cultivo y localidad: ingresos realizados (ventas de los lotes del ciclo, de Ventas y cobros), costo de lo vendido, margen realizado; existencia del lote × precio de referencia (estimado) aparte | 9 |
+| Rendimientos | Cantidad por manzana o hectárea por ciclo, variedad, parcela y año | — |
+| Registro de aplicaciones | Fecha, parcela, producto, ingrediente activo, dosis, aplicador, carencia; cosechas dentro de la carencia (para BPA y compradores) | §5 |
+
+El reporte 7 (liquidaciones de beneficio e ingenio, anticipos) y el 8 (conciliación del valor razonable) son de fase 2.
+La rentabilidad **realizada** necesita Ventas y cobros; sin él solo sale la estimada. **Ventas de otras cajas** (S-14;
+pendiente de CU-P26): con la recomendación, la rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` **con la RLS de
+cajas** del usuario y advierte «Solo incluye las ventas de las cajas que usted ve» cuando no tiene todas.
+
+**Alcance en los reportes** (S-5): las tablas hijas llevan `localidad_id` y su política, así que «Jornales por
+trabajador», «Conciliación de insumos» y «Registro de aplicaciones» no muestran otras localidades aunque no unan al padre;
+igual cada uno tiene su prueba con un usuario de una sola localidad.
+
+## 14. Excel (según la sección del menú)
+
+- **Administración** (importa y exporta, con permisos `.importar`/`.exportar`): cultivos (con productos por nombre de
+  artículo), variedades, rubros, tipos de labor, datos de insumos, plantaciones (con parcelas por código), **ciclos** (con
+  parcelas, área en la unidad escrita y costo acumulado al corte por rubro para la carga inicial) y **presupuesto** de un
+  ciclo. Todo o nada, hasta 5,000 filas, por el mismo caso de uso que el formulario; referencias por código o nombre.
+- **Presupuesto** (S-12 a): `POST …/:id/presupuesto/importar` usa el **mismo motor** de `core/intercambio` (5 MB,
+  `ValidadorDeXlsx`, 5,000 filas, todo o nada, ensayo, 10 solicitudes por minuto por usuario) aunque no sea una ruta de
+  `rutasDeIntercambio` (se registra con sus piezas); exige `cultivos.ciclos.importar` **y** `costos.ver`.
+- **Ciclos con costo al corte**: además `.cargar-saldo-inicial` (§10.1).
+- **Referencias fuera del alcance** (S-12 b): parcelas, artículos, terceros y localidades se buscan dentro de la RLS del
+  operador; lo que no ve sale como «no existe» en su fila y columna, nunca como 42501 (500).
+- **Exportar** (S-12 c): exceljs escribe celdas de texto (no fórmulas), así un nombre u observación que empieza con `=`,
+  `+`, `-` o `@` no se ejecuta (CWE-1236). Si algún reporte se exporta en CSV, se neutralizan esos prefijos.
+- **Operación** (labores, aplicaciones, cosechas, asignaciones, cargos, repartos, pérdidas): **sin Excel**.
+- **Reportes**: imprimir y exportar.
+
+## 15. Convivencia y riesgos
+
+| # | Riesgo | Mitigación |
+|---|---|---|
+| R-1 | Doble conteo (jornal pagado como gasto y devengado en la labor; insumo comprado como gasto y además aplicado de bodega) | Una sola puerta por costo (§3.4); la línea inventariada no es asignable; el pago de jornales (concepto ligado a `jornales_por_pagar`) no es asignable; reporte de jornales devengados y pagados |
+| R-2 | Inventarios sin VCJ-3 ni REC-2 | CU-4 y CU-7 dependen de REC-2; CU-1 a CU-3 y CU-5 no |
+| R-3 | Recálculo de Inventarios perdido | Se toma de `core.eventos_registrados` dentro de la transacción, no del bus |
+| R-4 | Ciclo que nunca se cierra | Aviso a los `dias_para_cerrar`; el reporte de cultivos en proceso lo muestra |
+| R-5 | Sin conexión en el campo | La app no guarda datos sin conexión (decisión de `CLAUDE.md`). Registro rápido para cargar al volver; «Otra igual» y fecha editable |
+| R-6 | Volumen: miles de labores por finca y año | Índices `(ciclo_id, fecha)`; el auxiliar se suma por ciclo con índice; sin cachés |
+| R-7 | Cambio de régimen o marco a mitad del ciclo | Cultivos no depende de ninguno: el costo llega resuelto |
+| R-8 | Ganadería consume maíz de un ciclo | Será salida de Inventarios con origen `ganaderia` (traslado interno al costo, dictamen §4); Cultivos no interviene |
+| R-8 b | Retiro de cosecha para el dueño o su familia (corrección 19; no es de Cultivos) | Es hecho generador del IVA (Ley del IVA art. 3 num. 6): va por **Ventas y cobros con factura**, no como `consumo_interno` de Inventarios. La milpa propia que se da al ganado propio sí es traslado al costo (R-8) |
+| R-10 | Oyente o reporte que corre con la RLS de un operador sin la localidad (S-1, S-5) | Funciones `security definer` acotadas para los oyentes; `localidad_id` en las tablas hijas; pruebas con un usuario de una sola localidad |
+| R-11 | Costo subvaluado por depreciación o renta en especie que no entran | Cargos por depreciación en v1 (§5.11 b); renta en especie según CU-P14, con aviso si queda fuera |
+| R-12 | Bolsa con saldo al 31-dic o costo inflado por tierra en descanso | Reparto sobre superficie útil y reparto de cierre (§5.12); aviso en `revisar_cierre` |
+| R-9 | Dos empresas de la cuenta con la misma finca | Cada una sus ciclos (como Parcelas PA-14) |
+
+## 16. Pasos (un commit cada uno; servidor y cliente por separado, con pruebas)
+
+**«Depende de»** = pasos que deben estar en `main`. **«Espera»** = respuesta del usuario (§17) o validación del contador
+(§18) sin la cual el paso no se cierra.
+
+| Paso | Qué | Quién | Depende de | Espera |
+|---|---|---|---|---|
+| **CU-0a** | Inventarios: orden `ajustar_costo_de_origen`, lote en la entrada de producción, check de origen en costo adicional y rebaja; pruebas de reparto absorbido/a resultados con origen | backend | REC-2 (y VCJ-3) | — |
+| **CU-0b** | Activos fijos: columnas de origen, `recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` (R-8), `depreciacion_del_mes`, bloqueo `activo_de_otro_modulo`; evento con `moduloDeOrigen`; pruebas negativas de origen (S-7) | backend | AF en `main` | CU-P3, CU-P17, CU-P23 |
+| **CU-0c** | Contabilidad: roles nuevos (incluidos `costos_agricolas_no_absorbidos` y `cargas_laborales_por_pagar`), nombres NIIF en la semilla, regla «el documento con origen lo contabiliza su origen», aviso del marco NIIF y de la bolsa en `revisar_cierre` | backend | CT en `main` | — |
+| CU-0d | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 |
+| **CU-1** | Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración, permisos, catálogos (`0000`) con semillas, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4 |
+| CU-1c | Catálogos (generador), Cultivos con variedades y productos | frontend | CU-1 | — |
+| **CU-2** | Plantaciones, ciclos, parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
+| CU-2c | Plantaciones y Ciclos (lista, formulario con calculadora de superficie, ficha con Resumen y Presupuesto) | frontend | CU-2, CU-1c | — |
+| **CU-3** | Auxiliar `costos_del_ciclo`, labores (con carga laboral) y trabajadores con `localidad_id` y DPI (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18 | backend | CU-2 | CU-P2, CU-P9, CU-P15, CU-P21 |
+| CU-3c | Campo y Registrar labor (celular), lista de labores, pestañas Labores y Costos | frontend | CU-3, CU-2c | — |
+| **CU-4** | Aplicaciones (`0003`) con las órdenes de Inventarios, carencia, escucha de `core.eventos_registrados` (recálculos) por las funciones `security definer` e `inventarios.documento_por_anular`; prueba con un operador sin la localidad (S-1) | backend | CU-3, REC-2 | CU-P12, CU-P22 |
+| CU-4c | Aplicar insumos y lista | frontend | CU-4, CU-3c | — |
+| **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
+| CU-5c | Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
+| **CU-6** | Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
+| **CU-6b** | Cargos por depreciación (`0008`) | backend | CU-6, CU-0b | CU-P17 |
+| CU-6bc | Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
+| CU-6c | Repartos | frontend | CU-6 | — |
+| **CU-7** | Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`) | backend | CU-4, CU-0a | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22 |
+| CU-7c | Registrar cosecha y pérdida, listas, pestañas | frontend | CU-7, CU-4c | — |
+| **CU-8** | Cierre y reapertura (`0007`) con `costo_real` sin restar pérdidas, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-0a, CU-0b | CU-P3, CU-P23 |
+| CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación | frontend | CU-8, CU-7c | — |
+| **CU-9** | Carga inicial: saldo inicial en el Excel de ciclos, plantaciones con activo existente, `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
+| **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
+| **CU-10** | Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro; prueba de cada reporte con un usuario de una sola localidad | backend | CU-9 | CU-P26 |
+| CU-10c | Pantallas de reportes | frontend | CU-10 | — |
+| **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación) | backend | CU-0c, CU-8 | — |
+| CU-QA | Punta a punta: catálogo → plantación de café en formación → milpa anual en dos parcelas con cuerdas → labores desde el celular → aplicación con carencia → asignar una factura de arrendamiento y repartir la bolsa → cosechas parciales → venta → cierre con ajuste → rentabilidad; usuario de una sola localidad sin `costos.ver` | pruebas-qa | todo | — |
+
+**Primer paso programable: CU-1** (no depende de nada ni de Inventarios con origen). Pueden ir en paralelo CU-0b y CU-0c.
+CU-4 y CU-7 esperan a REC-2, que está detrás de VCJ-3 en Ventas y cobros: si Ventas sigue retenido, conviene adelantar
+REC-2 (no depende de las pantallas de Ventas).
+
+## 17. Preguntas para el usuario
+
+| # | Pregunta | Opciones | Recomendación | Paso |
+|---|---|---|---|---|
+| CU-P1 | (C1, C2; dictamen §10 pregunta 1) ¿Alguna empresa se audita con NIIF para las Pymes? ¿Con qué valor entra la cosecha a bodega? | a) Solo al costo de producción (fiscal, art. 41); b) configurable: costo o valor razonable menos costos de venta; c) al costo en v1 y el valor razonable en fase 2, junto con el impuesto diferido | **c**: el costo es lo que pide la SAT y lo que hace casi toda pyme; el valor razonable obliga a la conciliación fiscal y al diferido, que Contabilidad aún no tiene (CT-14). La variable ya queda reservada | CU-7 |
+| CU-P2 | (C4; pregunta 3) ¿Cómo se pagan hoy los jornales y qué hace Cultivos con ellos? | a) Cultivos registra los jornales de cada labor como planilla de campo (devengo contra «Jornales por pagar»; el pago en Bancos o Caja chica cancela ese pasivo); b) Cultivos solo cuenta días-jornal y el costo sale de asignar los pagos; c) esperar el módulo Planilla | **a**, y al llegar Planilla se pasa a ella con una variable. Es lo que el encargado sabe anotar en el campo y no cuenta dos veces si el pago se liga al pasivo | CU-3 |
+| CU-P3 | (C3; pregunta 2) ¿Qué cultivos permanentes tienen, y qué pasa si Activos fijos está apagado al empezar a producir? | a) Exigir Activos fijos para iniciar producción; b) dejar la plantación en Cultivos sin depreciar, con aviso | **a**: una plantación productiva sin depreciar infla el activo y la renta | CU-0b, CU-8 |
+| CU-P4 | ¿Cultivos exige Inventarios? | a) Sí (`dependeDe`): insumos y cosecha siempre por bodega; b) no: sin Inventarios, la cosecha es solo un dato y los insumos se asignan de facturas | **a**: Inventarios ya funciona sin Libro de compras, así que un productor informal lo puede encender; b duplicaría un inventario dentro de Cultivos | CU-1 |
+| CU-P5 | (C5) ¿Se reparten los costos comunes de la finca? | a) No en v1; b) bolsa por finca y reparto mensual por superficie y días (la base exacta, en CU-P16); c) b más horas de máquina | **b** en v1, **c** en v2: sin reparto la rentabilidad sale inflada; las horas de máquina ya se anotan en la labor | CU-6 |
+| CU-P6 | ¿Con qué costo entra cada cosecha parcial (café en varios cortes, tomate)? | a) Costo estimado: (acumulado + presupuesto pendiente) ÷ producción esperada pendiente, y el cierre ajusta; b) el acumulado a la fecha ÷ lo cosechado; c) todo a cero hasta el cierre | **a**: reparte parejo entre cortes; b carga todo el costo a los primeros cortes; c deja la bodega sin valor meses | CU-7 |
+| CU-P7 | ¿Se sigue la cosecha por un lote del ciclo hasta la venta? | a) Sí: el artículo de cosecha maneja lotes y la rentabilidad realizada es exacta; b) no: se estima con el precio promedio de venta del artículo en el período | **a**: es la única forma de tener la rentabilidad realizada por ciclo, y sirve para trazabilidad ante el comprador | CU-1, CU-7 |
+| CU-P8 | (C6) ¿Cómo se registra la pérdida del cultivo en pie? | a) Baja libre; b) con causa, superficie y soporte; aviso de IVA si falta el acta; c) b sin dejar registrar sin acta | **b** (dictamen) | CU-7 |
+| CU-P9 | ¿El encargado de campo ve los montos? | a) Sí, todos los que registran ven costos; b) permiso aparte `cultivos.costos.ver`: sin él se registra sin ver dinero | **b**, como `parcelas.contratos.ver` | CU-3 |
+| CU-P10 | ¿Un ciclo puede dar varios productos (milpa: maíz y frijol; café con broza)? | a) Uno solo por ciclo; b) varios: coproductos por valor de referencia, subproductos que rebajan el costo | **b**, sujeto a la validación del contador (§18) | CU-2, CU-7 |
+| CU-P11 | (C9; pregunta 4) ¿Venden a beneficio, ingenio o tabacalera con anticipos de habilitación o precio posterior? | a) Fase 2; b) en v1 | **a**, salvo que haya un cliente tabacalero listo: es Cuentas por cobrar y Cuentas por pagar más inventario, y merece su propio diseño | — |
+| CU-P12 | ¿Registro fitosanitario (ingrediente, carencia, aplicador) en v1? | a) Sí, con aviso al cosechar dentro de la carencia (bloqueo configurable); b) fase 2 | **a**: cuesta poco y es lo que auditan exportadores y BPA | CU-4 |
+| CU-P13 | (Corrección 10) ¿Sus plantaciones (café, aguacate u otras) dan cosechas antes de la producción comercial? Si es así, ¿se registran en v1 con valor de referencia contra un ingreso? | a) Sí: la cosecha de un ciclo de formación entra a bodega a valor de referencia − costos de venta contra «Ingresos por producción en formación», sin rebajar lo capitalizado (NIIF 34.9); b) no en v1: se rechaza y se registra por un ajuste de entrada de Inventarios | **a** si hay café o aguacate jóvenes (es común); cuesta una columna y una regla. **b** si solo siembran anuales | CU-7 |
+| CU-P14 | (Corrección 12) ¿Tienen tierras alquiladas con pago en especie (quintales al dueño) o en aparcería o medianía? | a) En v1: renta en especie como costo del ciclo valuada a mercado y devengada (origen `renta_en_especie`), entrega como venta con factura; aparcería: la parte del dueño no entra como producto y Parcelas distingue los dos contratos; b) solo aparcería en v1 (no mueve dinero: la cosecha se registra neta); c) fuera de v1, sabiendo que el costo de esos ciclos sale bajo, con aviso en la ficha | **a** si alguna empresa lo usa hoy; si no, **c** con el aviso. **b** sola no sirve si hay renta en especie | CU-5, CU-7 |
+| CU-P15 | (Corrección 6) Los jornaleros, ¿están inscritos en el IGSS y reciben prestaciones? ¿El costo del jornal suma un porcentaje de cargas laborales? | a) Sí: variable `factor_de_carga_laboral` por empresa (referencia ~43 % con planilla formal: IGSS 10.67, IRTRA 1, INTECAP 1, aguinaldo 8.33, bono 14 8.33, vacaciones 4.17, indemnización 9.72) contra una provisión; b) solo lo que se paga en efectivo (factor 0) y la ficha avisa que el costo excluye esas cargas | **a con 0 por omisión**: la empresa con planilla formal lo pone, la informal lo deja en 0 y ve el aviso. El contador valida el porcentaje de cada empresa | CU-3 |
+| CU-P16 | (Corrección 5) Cuando una parte de la finca está en descanso, ¿el costo común se reparte sobre toda la superficie cultivable o solo sobre lo sembrado? | a) Sobre la superficie útil cultivable; la parte no sembrada va a gasto (NIIF 13.9); b) solo sobre lo sembrado; c) a por omisión y b como opción de gestión por empresa, con aviso | **c**: cumple la NIIF por omisión y deja la opción de gestión a quien la quiera, avisando | CU-6 |
+| CU-P17 | (Corrección 4) ¿Hay maquinaria propia (tractor, bomba) cuya depreciación debe cargarse a los ciclos desde v1? | a) Sí: cargos por depreciación del mes (maquinaria → bolsa; plantación → campaña), con la orden de Activos fijos; b) solo la plantación productiva a su campaña; c) nada en v1 (la cosecha queda subvaluada) | **a**: el mismo mecanismo sirve para los dos y evita subvaluar la cosecha (NIIF 13.8, LAT art. 41) | CU-0b, CU-6b |
+| CU-P18 | (Corrección 7) ¿Alguna empresa que use Cultivos llevará un ejercicio con el marco NIIF para las Pymes antes de que exista el valor razonable (CT-14)? | a) Sí, y acepta que el contador haga a mano el ajuste de la cosecha al valor razonable al cierre (con el aviso de Contabilidad); b) sí, y necesita el valor razonable en v1 (adelanta CT-14 y C1 b); c) no: todas llevan base fiscal | **a** (o **c**): v1 al costo se aparta de la NIIF 34.9 a sabiendas y lo dice; **b** adelanta el diferido, que es un proyecto aparte | CU-0c, CU-7 |
+| CU-P19 | (Corrección 15) ¿La milpa se registra como un solo ciclo que da maíz y frijol, o como dos ciclos? | a) Un ciclo del cultivo «Milpa» con coproductos maíz y frijol (el costo se reparte por valor de referencia al cosechar); b) dos ciclos (maíz y frijol asociado) con costos separados, y cada labor se carga a uno | **a**: las labores de la milpa son comunes y no se pueden separar en el campo; el ciclo asociado queda para cultivos con costos propios | CU-2, CU-7 |
+| CU-P20 | (S-2 a) ¿Basta `cultivos.asignaciones.ver` para ver en la bandeja las facturas y los egresos de la empresa? | a) No: además el `.ver` de Libro de compras y de Bancos (y `costos.ver`); b) sí, documentado: quien asigna costos puede ver compras y egresos | **a**: si no, la bandeja abre el libro y Bancos a quien no tiene esos permisos | CU-5 |
+| CU-P21 | (S-4) ¿Cambiar la tarifa del jornal necesita un permiso propio? | a) Basta `costos.ver`; b) permiso `cultivos.labores.cambiar-tarifa` (ver montos y fijar el costo son derechos distintos) | **b**: el encargado puede ver costos sin poder subir la tarifa de una labor | CU-3 |
+| CU-P22 | (S-6) ¿Ver la localidad basta para ver lo que se aplicó y cosechó en ella, aunque no vea la bodega? | a) No: `aplicaciones`, `cosechas` y sus renglones suman la política del alcance de bodegas; b) sí, documentado | **a**: Cultivos no debe mostrar lo que Inventarios oculta. Consecuencia: el encargado de campo necesita la bodega para ver sus aplicaciones | CU-4, CU-7 |
+| CU-P23 | (S-8) Las órdenes de Cultivos a Activos fijos e Inventarios, ¿revisan los permisos de esos módulos? | a) No: basta el permiso de Cultivos; el documento o activo queda con `modulo_de_origen` y el usuario en su auditoría, y solo Cultivos lo anula; b) sí: iniciar producción exige además `activos-fijos.activos.crear` y aplicar insumos `inventarios.*.crear` | **a**: el encargado de campo no debe necesitar permisos de bodega ni de activos para registrar su trabajo, y el bloqueo `activo_de_otro_modulo` cierra el otro lado | CU-0b, CU-8 |
+| CU-P24 | (Corrección 16, optativa) ¿Se marca en el concepto de gasto o bancario que no es asignable a producción (intereses, administración, ventas)? | a) Sí, marca que bloquea (paso CU-0d en Libro de compras y Bancos); b) solo aviso por el nombre | **a**: los intereses son siempre gasto (NIIF 25.2) y un aviso por nombre se pasa por alto | CU-0d, CU-5 |
+| CU-P25 | (S-9 f) Al reemplazar el acta de una pérdida ya contabilizada, ¿se conserva el archivo anterior? | a) Sí: no se borra (queda desligado con su `sha256` en la auditoría permanente) y quitar el acta de una pérdida vigente se prohíbe; b) se borra y la auditoría guarda solo su `sha256` | **a**: el acta sostiene el IVA y la deducción; el costo de guardar un PDF es mínimo. Pide un ajuste pequeño a `AdjuntadorDeDocumento` (opción de no borrar) | CU-AR |
+| CU-P26 | (S-14) La rentabilidad con datos de Ventas y cobros, ¿con qué ventas se calcula? | a) Con la RLS de cajas del usuario y el aviso «Solo incluye las ventas de las cajas que usted ve»; b) con una función `security definer` que suma todas (ve ingresos que Ventas le oculta) | **a**: no abre lo que Ventas protege; quien necesita la rentabilidad completa recibe todas las cajas | CU-10 |
+
+Las preguntas 5 (ICT) y 6 (cuerda) del dictamen **no cambian este diseño**: Cultivos no calcula impuestos, y la cuerda ya se
+configura por empresa en Parcelas. Se le pueden hacer al usuario para la configuración de su empresa.
+
+## 18. Para validar con el contador antes de programar
+
+**Respondido por el contador el 2026-12-02** (veredicto: correcto con ajustes; ver «Revisiones»):
+
+1. **Costo provisional y liquidación**: aceptable (NIIF 13.16, LAT art. 41) con el presupuesto pendiente definido y la
+   liquidación hecha (§3.6 punto 2).
+2. **Productos conjuntos**: correcto (13.10), con valor relativo al momento de la separación y subproducto solo si es de
+   poca importancia (§3.6 punto 3).
+3. **Pérdida del cultivo en pie y el IVA**: la regla alcanza al cultivo en pie (certeza B); texto del aviso en §3.8.
+4. **Renta en especie y aparcería**: dos contratos distintos (certeza B); queda como CU-P14.
+5. **Partidas de §9.3**: con los dos ajustes de la corrección 18 (aplicados).
+6. **Jornal informal**: tarifa con la bonificación proporcional; cargas laborales como CU-P15; texto del aviso en §3.9.
+7. **Cuándo empieza a producir**: cuando es capaz de dar producción comercial (17.20); `meses_de_formacion` solo avisa.
+
+**Queda para el contador** (al programar CU-CT): el porcentaje de cargas laborales de cada empresa que lo active, y la
+partida manual del ajuste a valor razonable cuando el marco sea NIIF (CU-P18).
+
+## 19. Pendientes que este diseño deja anotados
+
+- El régimen primario y pecuario se llama `primario` y `pecuario` en Libro de compras y `primario_pecuario` en Libro de
+  ventas: conviene un solo catálogo o una equivalencia documentada (no es de Cultivos).
+- Ganadería usará el mismo patrón (órdenes de Inventarios con origen, activo de origen en Activos fijos para reproductores,
+  regla «lo contabiliza el origen»): su diseño debe partir de §4 de este.
+- Fase 2: valor razonable (C1 b, C2 b) con el diferido de CT-14; liquidaciones de beneficio, ingenio y tabacalera con
+  anticipos de habilitación (C9); costo por hora de máquina; cargo de depreciación sin confirmación manual (evento mensual
+  de Activos fijos); indemnización de seguro agrícola; mapa del ciclo con los polígonos de Parcelas (PA-6).
+- **Terceros**: sumar `terceros_id_cuenta_unico (id, cuenta_id)` en `terceros.terceros` para que las llaves desde otros
+  módulos garanticen la cuenta (S-13 b).
+- **Core**: `AdjuntadorDeDocumento` con opción de conservar el archivo anterior (si CU-P25 = a).
+- **Retiro de cosecha para el dueño o su familia**: por Ventas y cobros con factura (Ley del IVA art. 3 num. 6), no como
+  `consumo_interno`; conviene que Inventarios lo advierta en ese destino (corrección 19).
+- **Deterioro**: Contabilidad no tiene aún una regla para la provisión por valor neto realizable ni su diferencia
+  temporaria; hoy es partida manual.
+
+## 20. Revisiones (2026-12-02)
+
+Dictamen del contador sobre este diseño (**correcto con ajustes**; acepta las correcciones del arquitecto a C7 y C8) y
+revisión de `seguridad` (S-1 a S-15). Lo aplicado:
+
+| Observación | Dónde | Qué cambió |
+|---|---|---|
+| Contador 1 (doble conteo del jornal) | §3.4, §6.4, §15 R-1 | Fuera el ejemplo «jornal por transferencia»; la bandeja no ofrece pagos de `jornales_por_pagar`; error `movimiento_de_jornales_no_asignable` |
+| Contador 2 (fecha de la asignación) | §3.4, §5.11, §7, §13 | Fecha del documento o movimiento, acotada al cierre del ciclo y al primer período abierto con aviso; `fecha_del_origen`; reporte con lo no asignado del período |
+| Contador 3 (aviso de deducibilidad) | §3.4, §12 | Aviso fijo con la Ley del IVA art. 52 |
+| Contador 4 (depreciación) | §0, §2, §3.2, §3.4, §3.5, §4.2, §5.11 b, §9, §16 | Tabla `cargos_por_depreciacion`, origen `depreciacion`, orden `activos-fijos.depreciacion_del_mes`, paso CU-6b; CU-P17 |
+| Contador 5 (capacidad normal) | §0, §5.12, §4.3, §10.4 | Base superficie útil × días, `monto_no_absorbido`, reparto de cierre, rol `costos_agricolas_no_absorbidos`, opción `solo_sembrado` con aviso; CU-P16 |
+| Contador 6 (jornal) | §3.9, §5.9, §10.4 | Bonificación en la tarifa, `factor_de_carga_laboral` y rol `cargas_laborales_por_pagar`, textos nuevos, art. 102, DPI; CU-P15 |
+| Contador 7 (marco NIIF) | §0, §3.6, §4.3 | Dicho que v1 se aparta de la 34.9 y del C1 c; aviso de Contabilidad; CU-P18 |
+| Contador 8 (presentación) | §3.2, §4.3, §13 | Nombres NIIF en roles y semilla; reporte 2 renombrado |
+| Contador 9 (deterioro) | §3.6, §7, §13, §19 | Aviso «Deterioro posible» en hoja de costo y cultivos al cierre; ajuste en Contabilidad |
+| Contador 10 (cosechas en formación) | §2, §3.2, §5.13, §9.3 | `cosechas.valuacion`, rol `ingresos_por_produccion_en_formacion`; CU-P13 |
+| Contador 11 (pérdidas) | §3.8, §12 | Mermas normales; aviso también con solo informe técnico; texto nuevo; el acta no se borra al anular |
+| Contador 12 (renta en especie, aparcería) | §0, §2, §3.4, §4.4, §5.11, §9.3 | Origen `renta_en_especie` condicionado; CU-P14 |
+| Contador 13 (presupuesto pendiente, 31-dic) | §3.6, §6.3, §7 | Fórmula definida; fecha del cierre en la última cosecha; aviso en el cierre del ejercicio |
+| Contador 14 (`costo_real`) | §3.5, §5.15, §7 | Definido como suma de cargos; prueba de pérdida parcial |
+| Contador 15 (conjuntos y milpa) | §3.3, §3.6, §5.3, §5.13, §5.7 | Precio copiado a la cosecha; subproducto solo si es menor (aviso del 10 %); milpa = un ciclo con coproductos; `factor_de_ocupacion` del asociado; CU-P19 |
+| Contador 16 (no asignable) | §3.4, §4.4, §16 | Marca en el concepto, paso CU-0d; CU-P24 |
+| Contador 17 (inicio de producción) | §3.2, §5.1 | `meses_de_formacion` orientativo |
+| Contador 18 (partidas) | §9.3 | Variación contra el inventario del insumo; cierre contra el destino de lo salido |
+| Contador 19 (retiro para el dueño) | §15 R-8 b, §19 | Anotado: Ventas y cobros con factura |
+| S-1 (oyentes sin la localidad) | §3.4, §5.17, §9.1, §16 | Funciones `security definer` acotadas para leer y para escribir el recálculo; pruebas con operador sin la localidad |
+| S-2 (bandeja) | §3.4, §6.4, §11 | `.ver` del módulo dueño y `costos.ver` en el caso de uso; misma localidad; CU-P20 |
+| S-3 (`costos.ver`) | §10.1, §14 | Tabla ruta por ruta; permiso `.cargar-saldo-inicial`; errores sin montos |
+| S-4 (tarifa) | §3.9, §6.4 | `tarifa_sin_permiso` y `monto_sin_permiso` en vez de ignorar; manual exige `costos.ver`; CU-P21 |
+| S-5 (tablas hijas) | §5 (general), §5.9, §5.10, §5.12, §5.13, §5.14, §5.17, §13 | `localidad_id` con llave compuesta al padre y política de alcance en todas |
+| S-6 (bodegas) | §5 (general), §5.10, §5.13, §11 | `politicaPorAlcance(ALCANCE_DE_BODEGAS)` con la recomendación; `campo/recientes` por la RLS de Inventarios; CU-P22 |
+| S-7 (falla cerrada) | §4.1, §4.2 | Validación de todas las entradas y del origen; `entradas_de_origen_invalidas`; pruebas negativas |
+| S-8 (órdenes sin permisos de otro módulo) | §3.7 | Escrito como decisión pendiente con la recomendación; CU-P23 |
+| S-9 (acta) | §5.14, §10.2, §11, §16 | `AdjuntadorDeDocumento`, llave compuesta, disparador de `recurso_dueno`, `sha256`, `adjuntar`/`quitar`, anulada sin acta nueva; CU-P25 |
+| S-10 (privilegios) | §5.7, §5.18, §6.3 | Clase/localidad/cultivo nunca cambian; sin `delete` en ciclos y plantaciones (funciones); `parcelas_de_ciclos` sin cascade; `costo_total` solo por la función; prueba de todas las tablas |
+| S-11 (auditoría) | §10.2, §5.3, §5.5, §5.19 | DTO completo; casos que faltaban; cierres como `cultivos.ciclos`; acciones del catálogo; más recursos permanentes |
+| S-12 (Excel) | §14 | Motor común para el presupuesto; referencias fuera del alcance como «no existe»; celdas de texto |
+| S-13 (llaves) | §5 (general) | Llaves compuestas con `empresa_id`; tercero leído por RLS (pendiente Terceros en §19); mensajes de únicos sin datos |
+| S-14 (rentabilidad) | §13 | Con la RLS de cajas y aviso; CU-P26 |
+| S-15 (texto) | §1 punto 7, §6.4, §10.1 | **No aplicado en lo de la ruta**: verificado que `ALCANCE_DE_LOCALIDADES` sí está en `alcance-de-localidades.ts`. Aplicado: errores y avisos sin códigos, montos ni áreas de lo que el usuario no ve |
+
+## 21. Respuestas del usuario (2026-12-02)
+
+- **Todas las recomendaciones aceptadas** (CU-P1 a CU-P26), con lo que el usuario dijo de sus fincas:
+  - **Hay plantaciones** (café, aguacate…): CU-P3 = a (exigir Activos fijos para iniciar producción) y **CU-P13 = a** (las cosechas
+    de formación entran a bodega a valor de referencia menos costos de venta contra «Ingresos por producción en formación»).
+  - **Hay renta en especie o aparcería:** **CU-P14 = a** en v1 (renta en especie como costo del ciclo, valuada a mercado y devengada;
+    la entrega se factura como venta; aparcería: la parte del dueño no entra como producto; Parcelas distingue los dos contratos).
+  - **Hay jornaleros con IGSS:** **CU-P15 = a**, variable `factor_de_carga_laboral` por empresa (0 % por omisión; el contador fija el
+    de cada empresa).
+  - **Hay ventas a beneficio, ingenio o tabacalera con anticipos:** CU-P11 queda en **fase 2 con diseño propio** (es cartera, cuentas
+    por pagar e inventario); se prioriza al terminar la v1 de Cultivos.
