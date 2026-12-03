@@ -1,0 +1,76 @@
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
+import type { FilaDeDocumento } from '../puertos/puertos-de-consultas.js';
+
+/** El documento como viaja en la API y en la auditoría; el dinero va como texto con dos decimales. */
+export interface DatosDeDocumentoDto {
+  id: string;
+  origen: string;
+  documentoId: string | null;
+  clase: string;
+  tipo: string;
+  clienteId: string;
+  serie: string | null;
+  numero: string;
+  documentoAfectadoId: string | null;
+  fechaEmision: string;
+  vencimiento: string | null;
+  total: string;
+  contrasenaDelCliente: string | null;
+  fechaDeContrasena: string | null;
+  fechaProbableDePago: string | null;
+  estado: string;
+}
+
+/** Lo anterior con el cliente y lo que se calcula al leer. */
+export interface DocumentoPorCobrarDto extends DatosDeDocumentoDto {
+  clienteNombre: string;
+  aplicado: string;
+  saldo: string;
+  /** Un cargo vigente con saldo cuyo vencimiento ya pasó. */
+  vencido: boolean;
+}
+
+export function datosDeDocumentoDto(documento: DocumentoPorCobrar): DatosDeDocumentoDto {
+  return {
+    id: documento.id,
+    origen: documento.origen,
+    documentoId: documento.documentoId,
+    clase: documento.clase,
+    tipo: documento.tipo,
+    clienteId: documento.clienteId,
+    serie: documento.serie,
+    numero: documento.numero,
+    documentoAfectadoId: documento.documentoAfectadoId,
+    fechaEmision: documento.fechaEmision,
+    vencimiento: documento.vencimiento,
+    total: deCentavos(documento.totalCentavos),
+    contrasenaDelCliente: documento.contrasenaDelCliente,
+    fechaDeContrasena: documento.fechaDeContrasena,
+    fechaProbableDePago: documento.fechaProbableDePago,
+    estado: documento.estado,
+  };
+}
+
+export function dtoDeFila({ documento, clienteNombre, aplicadoCentavos, saldoCentavos }: FilaDeDocumento, hoy: string) {
+  const vencido =
+    documento.estado === 'vigente' &&
+    documento.clase === 'cargo' &&
+    saldoCentavos > 0 &&
+    documento.vencimiento !== null &&
+    documento.vencimiento < hoy;
+  return {
+    ...datosDeDocumentoDto(documento),
+    clienteNombre,
+    aplicado: deCentavos(aplicadoCentavos),
+    saldo: deCentavos(saldoCentavos),
+    vencido,
+  } satisfies DocumentoPorCobrarDto;
+}
+
+export interface PaginaDeDocumentosPorCobrarDto {
+  elementos: DocumentoPorCobrarDto[];
+  total: number;
+  pagina: number;
+  limite: number;
+}

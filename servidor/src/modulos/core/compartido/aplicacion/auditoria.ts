@@ -16,6 +16,7 @@
  * `cambiar_contrasena`: se puso o cambió una contraseña; `anterior` lleva el usuario, nunca el hash (Identidad). Quien la pone consta como autor.
  * `configurar`: se cambió una configuración de la empresa; `anterior` lleva los valores de antes y de después (Cuentas por pagar: avisos de pago).
  * `confirmar`: el usuario confirmó expresamente, con su motivo, un registro que va contra la regla general (Libro de ventas: factura especial de una persona jurídica).
+ * `crear`: se creó un registro que por su riesgo deja rastro aunque no se borre (Ventas y cobros: cobro directo, sin caja ni banco); `anterior` lleva el registro como quedó.
  */
 export type AccionAuditada =
   | 'eliminar'
@@ -40,7 +41,8 @@ export type AccionAuditada =
   | 'autorizar_fallida'
   | 'cambiar_contrasena'
   | 'configurar'
-  | 'confirmar';
+  | 'confirmar'
+  | 'crear';
 
 /** Una baja (o su reversa): qué registro, qué se hizo, por qué y cómo estaba antes. */
 export interface EntradaDeAuditoria {

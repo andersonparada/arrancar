@@ -6825,3 +6825,92 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   caja (ya elegida si hay una sola; no se ofrecen las inactivas ni las que ya tienen turno), fondo con teclado decimal, revisión
   del monto con el mensaje de cómo corregirlo y una frase de lo que va a pasar. Pruebas: 16 de lógica pura. **Pendiente:** abrir a
   nombre de otra persona (necesita VCJ-3b para crear la aceptación; hoy responde quien abre), cerrar y arqueo (VCJ-5) y ficha del turno.
+- **2026-11-30 — CXC-1 (Ventas y cobros, servidor): documentos por cobrar y condiciones de crédito.** Sin migraciones (las tablas
+  son de VYC-E2). Orden `cuentas-por-cobrar.recibir_documento` (`RecibirDocumento`): idempotente por `documentoId`, cargo con
+  vencimiento = emisión + días de crédito del cliente **en la empresa** (o los meses por omisión; contado vence el mismo día) y
+  abono sin vencimiento, ligado a su factura (la del libro o el saldo inicial que cita); aviso, sin bloquear, si el cliente pasa su
+  límite; solo quetzales por ahora. **Cartera apagada (§24.8-A, VU-P5):** una factura nueva se rechaza (`cartera_apagada`: el
+  libro ya no la manda), pero la nota sobre una factura que ya estaba se acepta como excepción con la alerta «Hay saldo a
+  favor…». Condiciones de crédito por empresa (VU-P9): `GET`/`PUT /cuentas-por-cobrar/clientes/:clienteId/condiciones-de-credito`
+  con `condiciones-de-credito.editar` y auditoría `corregir` (antes y después). Documentos: lista y ficha con saldo calculado
+  (`documentos.ver`), `PUT …/documentos/:id/vencimiento` (auditoría `corregir`, aviso si ya está saldado) y
+  `PUT …/documentos/contrasena-del-cliente` (varias facturas del mismo cliente a la vez; corregir una existente se audita).
+  Avisos de Libro de ventas: `documento_por_anular` anula el cargo y lo audita (rechaza con cobros, notas aplicadas, castigos o
+  ajustes vigentes; un abono suelta sus aplicaciones) y `documento_por_eliminar` **siempre rechaza** un documento que ya está
+  aquí (`documento_en_cartera`): las tablas no admiten `delete` y la llave hacia el libro lo impediría, así que solo se anula.
+  **Pendientes:** las notas recibidas no se aplican solas a su factura (CXC-2); el saldo del aviso del límite es provisional
+  (cargos menos abonos y cobros aplicados, sin castigos ni ajustes) hasta los saldos derivados de CXC-2; `admite_documentos_nuevos`
+  sigue sin quien lo responda (VYC-F); falta la prueba de RLS entre dos empresas de una cuenta (S8) para los documentos y las condiciones.
+- **2026-11-30 — CXC-2 (Ventas y cobros, servidor): abonos, aplicaciones y saldos derivados.** Sin migraciones. Una nota de
+  crédito o de abono recibida se **aplica sola** a su factura (`AplicarAbonoRecibido`, dentro de `recibir_documento`) hasta lo que
+  falta cobrar; lo que sobra queda libre con un aviso, y la primera aplicación marca el cargo como procesado en Libro de ventas
+  (`marcar_procesado`). A mano: `POST /cuentas-por-cobrar/abonos/:id/aplicar` (todo o nada, bloqueando el abono y luego los cargos
+  por id; fecha no futura ni anterior a las emisiones) y `POST /cuentas-por-cobrar/aplicaciones-de-abonos/:id/quitar` (motivo,
+  auditoría `quitar`, la aplicación queda no vigente), ambos con `cobros.aplicar`. Lecturas con `documentos.ver`:
+  `GET …/documentos/:id/aplicaciones` y `GET …/clientes/:clienteId/saldos?corte=` (deuda, saldo a favor y neto con el detalle).
+  **Saldo derivado** en `saldos.sql.ts`: cargo = base − cobros − notas − retenciones − ajustes − castigos + recuperaciones; abono =
+  total − aplicado − devuelto; con corte cada movimiento cuenta desde su fecha y hasta el día en que se anuló o desactivó (los
+  documentos anulados o sustituidos, igual). La lista y la ficha de documentos y el aviso del límite usan ya esta misma fórmula.
+  **Pendientes:** las aplicaciones y las retenciones aplicadas no guardan la fecha de baja: con corte se toma el día de su
+  `actualizado_en` (si algún día se actualizan por otra razón, un corte pasado se desviaría; lo limpio sería una columna
+  `desactivada_en`, que pide una migración); las aplicaciones de abonos no distinguen automáticas de manuales, así que cualquiera
+  se puede quitar con motivo; el aviso «Hay saldo a favor…» de la cartera apagada se mantiene aunque ahora la nota se aplique
+  sola a su factura; falta la ruta de «cargos propuestos para aplicar» (el cliente usa `documentos?conSaldo=true&clase=cargo`);
+  la ruta de quitar es `/aplicaciones-de-abonos/:id/quitar` (no `/aplicaciones/:id/quitar`) para no chocar con las de cobros de CXC-3.
+- Cartera, corte por fecha de baja del cobro: el saldo a una fecha de corte da de baja la aplicación de un cobro por
+  `coalesce(fecha_de_rechazo, fecha_de_anulacion, día de actualizado_en)` y la retención aplicada por
+  `coalesce(fecha_de_anulacion, día de actualizado_en)` (en el rechazo la retención se queda, V-7), no por el día en que
+  se registró la acción; pruebas de corte en `saldos-al-corte.prueba.ts`.
+- **2026-11-30 — CXC-2, ronda 2 (Ventas y cobros, servidor).** Sin migraciones. `AplicarAbono` avisa con
+  `CargoYaAplicadoPorEsteAbono` (campo `aplicaciones.N.cargoId`) si el abono ya tiene una aplicación vigente al mismo
+  cargo, en vez de dejar que la base responda 23505; para quitar y reaplicar con el total, se quita la anterior. En
+  `saldos.sql.ts` la baja de una aplicación de cobro o retención usa `least(fecha del cobro, día de actualizado_en)`: una
+  aplicación quitada antes de que el cobro se anule o se rechace da de baja el día en que se quitó (ya no cuenta dos
+  veces al reaplicar). Pruebas en `aplicaciones.prueba.ts` y `saldos-al-corte-quitada.prueba.ts`.
+- **2026-11-30 — CXC-2, ronda 3 (Ventas y cobros, servidor).** Sin migraciones. `QuitarAplicacionDeAbono` rechaza con
+  `AplicacionAutomaticaNoSeQuita` la aplicación de una nota a la factura que corrige (`documentoAfectadoId` = cargo), como
+  `AplicacionNoSeQuita` de cuentas por pagar. `exigirCargoDisponible` rechaza con `ClasesDistintasSinCruce` aplicar un
+  abono fiscal a un cargo `venta_de_control` o al revés (solo un documento de cruce los une, §24.8-I).
+- **2026-11-30 — CXC-3 (Ventas y cobros, servidor).** Sin migraciones en `cuentas-por-cobrar`: usa las tablas de VYC-E2.
+  `POST /cuentas-por-cobrar/cobros` registra, todo o nada, un cobro con cuatro formas: `deposito` (ordena a Bancos la nota
+  de crédito «Cobros a clientes» con `bancos.registrar_nota_de_origen`; `cobro_a_cliente` se suma a
+  `ClaveDeConceptoDeSistema`), `nota_ligada` (nota de crédito ya marcada, por su monto completo y un solo cobro),
+  `solo_retenciones` (baja el saldo sin dinero) y `directo` (§24.8-E: medios por caja y Bancos, referencia, cheque con banco,
+  segunda persona sobre `cobros.tope_directo` —con 0, todos— consumiendo `autorizaciones_de_caja` con el hash de
+  `hashDelCobroDirecto`, auditoría `crear` y reporte «Cobrado sin caja ni banco»). Retenciones: las ya registradas en Libro
+  de ventas (por id) y las que se informan al cobrar (`retencionesNuevas`); cada una baja su cargo y queda descontada.
+  Anticipos (VU-P6 b, §24.10-F): sin cargos el cobro es anticipo y dice si es bien o servicio; servicio lleva fecha pactada;
+  recibo de anticipo por autorización, serie y número (único); `factura_obligatoria` rechaza el de un bien; aviso de dos ramas
+  y la de eventos solo con régimen general. Recibo de cobro `RC-000123` desde la numeración activa (`for share` y reelección,
+  §25.4) y `GET …/cobros/:id/recibo`. Evento `cuentas-por-cobrar.cobro_registrado`. `AccionAuditada` suma `crear`.
+  Pendiente: anular y rechazar cobros, diferencia menor, aplicar saldo a favor (CXC-4), partir el cobro entre
+  `cobro_a_cliente` y `cobro_a_cliente_de_activo`, marcar una nota de crédito en Bancos, emitir autorizaciones (VCJ-3b),
+  depositar «Valores por depositar» y el conteo mensual del efectivo, y la pantalla (CXC-3c).
+  Corrección de revisión: Ventas y cobros escucha `bancos.movimiento_por_cambiar` y rechaza (`movimiento_de_un_cobro`)
+  corregir, eliminar, reclasificar, desmarcar y anular la nota de un cobro vigente o rechazado (con solo cobros anulados,
+  únicamente eliminar); al existir «anular cobros» (CXC-4) la anulación desde Bancos pedirá anular el cobro. Nuevo
+  `GET /cuentas-por-cobrar/reportes/anticipos-de-servicio-vencidos` (permiso `reportes-de-cartera.ver`, §24.10-F3):
+  anticipos de servicio vigentes con fecha pactada pasada y saldo a favor.
+- **2026-11-30** (CXC-3c, frontend de Ventas y cobros): pantallas «Cobrar» (`/cuentas-por-cobrar/cobros/nuevo`),
+  «Cobros» (lista con filtros, ficha) y recibo de cobro imprimible (original para el cliente y copia para la empresa;
+  retenciones en línea aparte, «Ampara el pago de…» y la leyenda del servidor). «Cobrar» ofrece depósito (solo con
+  Bancos activo), cobro directo (solo con `cobros.directo`) y solo retenciones; reparte desde la factura más vieja,
+  informa retenciones, pide la naturaleza del anticipo cuando el dinero no cubre facturas y confirma con un resumen.
+  Quedan para el servidor: ligar una nota ya marcada en Bancos (falta la lista de notas por ligar), anular un cobro
+  (falta la ruta) y un catálogo de lo que admite cada empresa para el cobro directo.
+  - Pendiente (hallazgo de revisión): el «Cobro directo» no se ofrece en «Cobrar» porque el servidor aún no emite la autorización de una segunda persona (`autorizaciones_de_caja`, VCJ-3b) y `tope_directo` vale 0 por omisión (todo directo se rechazaría). Al existir la emisión, el entorno manda `hayAutorizacionDeCaja` y la pantalla suma su paso y el `autorizacionId`.
+- **2026-11-30 — CXC-1c (Ventas y cobros, cliente): Por cobrar, estado de cuenta y sección del cliente.** Pantallas sobre lo que
+  CXC-1 ya expone, sin tocar el servidor. «Por cobrar» (`/cuentas-por-cobrar/documentos`): tarjetas de documentos con filtros
+  (cargos o notas a favor, estado, solo con saldo —por omisión—, solo vencidos, sin contraseña), paginación y **contraseña del
+  cliente en lote** (casillas solo en cargos vigentes y de un mismo cliente, barra fija, ventana con resumen de lo que va a pasar
+  y aviso si reemplaza una anterior). Ficha del documento con datos, montos, contraseña y «Cambiar vencimiento» (muestra los
+  avisos del servidor). **Estado de cuenta** del cliente (`/cuentas-por-cobrar/clientes/:clienteId/estado-de-cuenta`): sus
+  documentos y tres totales (por cobrar, vencido, notas a favor sin aplicar) que suman lo que el servidor ya calculó; solo se
+  muestran con los filtros habituales y si caben todos los documentos (hasta 200), para no dar una suma parcial. Sección «Crédito
+  y cobro» en la ficha y el formulario de Clientes: días y límite de crédito con «Cambiar condiciones» (se guardan aparte, con su
+  propio botón, porque son de la empresa activa) y enlace al estado de cuenta. **Pendientes:** un resumen por cliente (saldo,
+  vencido, a favor, próximo vencimiento) y un selector de cliente para filtrar «Por cobrar» necesitan un endpoint de CXC (hoy
+  la lista de Clientes no trae el id del cliente); el servidor no escucha `terceros.cliente_guardado`, así que las condiciones
+  no viajan en `secciones` del formulario; los documentos no traen qué acciones permite el servidor (el cliente muestra
+  «Cambiar vencimiento» a cargos vigentes y el servidor rechaza el resto); movimientos con saldo corrido, cobros y recibos
+  llegan con CXC-2/CXC-3.

@@ -1,0 +1,52 @@
+import type { DatosDeAnticipo } from './anticipos.js';
+import type { FormaQueSeRegistra, MedioDeCobro } from './medios-del-cobro.js';
+
+export type EstadoDeCobro = 'vigente' | 'anulado' | 'rechazado';
+
+/** Todas las formas que guarda la tabla; este paso registra las de `FormaQueSeRegistra`. */
+export type FormaDeCobro = FormaQueSeRegistra | 'cuenta_de_apertura' | 'saldo_inicial' | 'tarjeta' | 'caja';
+
+/** Un cobro a un cliente: el dinero que entregó, con su recibo numerado. Dinero en centavos. */
+export interface Cobro {
+  id: string;
+  clienteId: string;
+  /** Nula solo en los cobros internos (saldo inicial y cuenta de apertura). */
+  numeracionId: string | null;
+  numero: number;
+  anioDeNumero: number;
+  /** El número tal como se imprimió, con su prefijo (`RC-000123`). */
+  numeroImpreso: string | null;
+  forma: FormaDeCobro;
+  medio: MedioDeCobro | null;
+  fecha: string;
+  montoCentavos: number;
+  movimientoId: string | null;
+  referencia: string | null;
+  bancoDelCheque: string | null;
+  estado: EstadoDeCobro;
+  anticipo: DatosDeAnticipo | null;
+}
+
+/** Lo que se guarda de un cobro nuevo: todo lo anterior, con su id ya decidido y sin estado. */
+export type CobroNuevo = Omit<Cobro, 'estado' | 'numeracionId' | 'numeroImpreso' | 'forma'> & {
+  numeracionId: string;
+  numeroImpreso: string;
+  forma: FormaQueSeRegistra;
+};
+
+/** Lo que un cobro rebaja de un cargo. */
+export interface AplicacionDelCobro {
+  id: string;
+  cargoId: string;
+  montoCentavos: number;
+  vigente: boolean;
+}
+
+/** Una retención que el cobro descontó de un cargo. */
+export interface RetencionDelCobro {
+  id: string;
+  cargoId: string;
+  retencionRecibidaId: string;
+  montoCentavos: number;
+  vigente: boolean;
+}
