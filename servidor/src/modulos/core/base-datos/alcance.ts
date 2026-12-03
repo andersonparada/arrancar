@@ -156,7 +156,8 @@ export const politicaPorPadreConAlcance = (tablaPadre: string, columna: string, 
     throw new Error(`Padre inválido para la política: ${tablaPadre}.${columna}`);
   }
   const empresa = `p.empresa_id = (select ${empresaDeLaTransaccion})`;
-  const existe = `exists (select 1 from ${tablaPadre} p where p.id = ${columna} and ${empresa})`;
+  // La columna de la hija va fuera de la subconsulta: dentro, un padre con una columna homónima la taparía.
+  const existe = `${columna} in (select p.id from ${tablaPadre} p where ${empresa})`;
   const texto = sql.raw(opcional ? `${columna} is null or ${existe}` : existe);
   return pgPolicy(`padre_${columna}`, {
     as: 'restrictive',

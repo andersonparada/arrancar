@@ -59,7 +59,7 @@ async function crearEsquemaDePrueba(): Promise<void> {
     drop schema if exists prueba cascade;
     create schema prueba;
     create table prueba.registros (id uuid primary key default gen_random_uuid(), empresa_id uuid not null,
-      nombre text not null, unique (id, empresa_id));
+      nombre text not null, registro_id uuid, unique (id, empresa_id));
     create table prueba.accesos_a_registros (empresa_id uuid not null, usuario_id uuid not null, registro_id uuid not null,
       creado_por uuid, actualizado_por uuid, primary key (empresa_id, usuario_id, registro_id),
       foreign key (empresa_id, usuario_id) references core.empresa_usuarios (empresa_id, usuario_id) on delete cascade,

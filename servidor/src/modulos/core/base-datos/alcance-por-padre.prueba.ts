@@ -79,7 +79,7 @@ describe('politicaPorPadreConAlcance', () => {
     const politica = politicaPorPadreConAlcance('ganaderia.animales', 'animal_id', true);
     expect(politica.name).toBe('padre_animal_id');
     const texto = dialecto.sqlToQuery(politica.using as ReturnType<typeof sql.raw>).sql;
-    expect(texto).toContain('animal_id is null or exists');
+    expect(texto).toContain('animal_id is null or animal_id in (select p.id');
     expect(() => politicaPorPadreConAlcance("x'; drop table y; --", 'a')).toThrow();
     expect(() => politicaPorPadreConAlcance('animales', 'a b')).toThrow();
   });

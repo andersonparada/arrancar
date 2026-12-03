@@ -1279,6 +1279,9 @@ dentro de la subconsulta esa columna sin calificar sería la del padre; con `pol
 (3) Se llama `padre_<columna>`; así una tabla con varios dueños (`documentos_de_respaldo`) lleva una por columna, todas
 `opcional`, y quedan unidas como «o» porque cada una deja pasar el nulo. (4) `politicasDeDosLocalidades` devuelve cuatro
 políticas restrictivas (`dos_localidades_ver|crear|cambiar|eliminar`): `select` con origen **o** destino; las demás, con ambas.
+(5) La columna de la hija va **fuera** de la subconsulta (`columna in (select p.id from padre p where …)`): dentro, un padre con una
+columna homónima (`partos.madre_id` con `animales.madre_id`) la taparía y la política nunca dejaría pasar nada; la prueba
+deja `registro_id` también en el padre (`prueba.registros`).
 
 **Primer paso programable: GAN-1a** (core, no espera nada) y después **GAN-1** (espera GP-1 y GP-3). El contador dio por
 buenos GAN-1 a GAN-8; GAN-9 espera GAN-9a y GP-13 a GP-16. GAN-3 a GAN-8 van en serie en el servidor y cada pantalla
