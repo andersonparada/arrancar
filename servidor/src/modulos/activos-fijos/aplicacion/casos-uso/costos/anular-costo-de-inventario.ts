@@ -23,6 +23,7 @@ export class AnularCostoDeInventario {
    * no está en construcción (se puso en uso o se dio de baja) lanza su error y la anulación de la salida se deshace. Una salida
    * sin costos vigentes en el activo no hace nada.
    * @throws SalidaDeObraNoAnulable si el activo ya no está en construcción (se puso en uso o se dio de baja).
+   * @throws SalidaDeObraNoAnulable también si el costo es anterior a una división vigente (se anula primero la división).
    * @throws CostoDeActivoNegativo si el activo quedaría con costo negativo.
    */
   ejecutar(operador: Operador, aviso: SalidaPorAnular): Promise<void> {
@@ -36,9 +37,18 @@ export class AnularCostoDeInventario {
       if (estado !== 'en_construccion') throw new SalidaDeObraNoAnulable(codigo);
       const quitado = vigentes.reduce((suma, costo) => suma + costo.instantanea().montoCentavos, 0);
       const total = (await costos.totalesVigentes([aviso.activoId])).get(aviso.activoId) ?? 0;
+      await this.rechazarSiHayDivision(vigentes, codigo);
       if (total - quitado < 0) throw new CostoDeActivoNegativo(activo.instantanea().codigo);
       for (const costo of vigentes) await this.anular(operador, { costo, activo });
     });
+  }
+
+  private async rechazarSiHayDivision(vigentes: Costo[], codigoDelActivo: string): Promise<void> {
+    for (const costo of vigentes) {
+      if (await this.dependencias.costos.esAnteriorAUnaDivisionVigente(costo.id.valor)) {
+        throw new SalidaDeObraNoAnulable(codigoDelActivo);
+      }
+    }
   }
 
   private async anular(operador: Operador, { costo, activo }: { costo: Costo; activo: Activo }): Promise<void> {

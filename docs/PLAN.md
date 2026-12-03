@@ -6586,3 +6586,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   **Pendiente:** un recálculo posterior del costo de la salida no actualiza el costo en Activos fijos; la ficha del movimiento no
   muestra el código del activo; la ayuda de las casillas del libro (INV-0c) no está hecha; el reporte de consumos por destino no
   distingue activos.
+  **Revisión de Opus (2026-12-02):** (1) anular la salida también se rechaza (`salida_de_obra_no_anulable`) si su costo es
+  anterior a una división vigente del activo, igual que `AnularCosto`: se anula primero la división; (2) `activo_capitalizado` y
+  `costo_anulado` de las órdenes de Inventarios se publican con `PublicadorEventosTrasConfirmar` (si la transacción de la salida
+  se deshace, el bus no los entrega). **Decisión pendiente del arquitecto:** el recálculo (§7 de Inventarios) que cambie el costo
+  de una salida ya enviada sigue sin sincronizarse con el activo; opciones: reenviar la diferencia como costo de ajuste, bloquear
+  recálculos que toquen una salida a obra de un activo ya en uso, o rechazar entradas con fecha anterior. Mientras tanto no se
+  cambia nada (lo conservador).

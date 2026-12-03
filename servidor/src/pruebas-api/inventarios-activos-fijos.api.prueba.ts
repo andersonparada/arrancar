@@ -9,6 +9,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta } from './soporte/escenarios.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
 import { crearArticulo, crearBodega, entrada, type EscenarioDeKardex } from './soporte/escenario-de-kardex.js';
+import { busEventos } from '../modulos/core/eventos/bus-eventos.js';
 import { crearReferencias, datosDeArticulo } from './inventarios.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -82,6 +83,22 @@ describe('salida a obra o uso propio', () => {
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
     expect(despues[0]).toMatchObject({ estado: 'anulado' });
+  });
+
+  it('los eventos de capitalización y de costo anulado se publican al confirmar la transacción de la salida', async () => {
+    const nombres: string[] = [];
+    const bajas = [
+      busEventos.suscribir('activos-fijos.activo_capitalizado', async () => void nombres.push('capitalizado')),
+      busEventos.suscribir('activos-fijos.costo_anulado', async () => void nombres.push('anulado')),
+    ];
+    const activoId = await activoEnConstruccion();
+
+    const salida = await salidaA('obra_de_activo_fijo', activoId, '3');
+    expect(nombres).toEqual(['capitalizado']);
+    await propietario().post(`/api/inventarios/salidas/${salida.cuerpo.id}/anular`, { motivo: 'Error de obra' });
+    bajas.forEach((baja) => baja());
+
+    expect(nombres).toEqual(['capitalizado', 'anulado']);
   });
 
   it('el costo que viene de Inventarios no se anula a mano en Activos fijos', async () => {

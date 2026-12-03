@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/activos-fijos.contratos.js';
 import '../../core/contratos/inventarios.contratos.js';
+import { PublicadorEventosTrasConfirmar } from '../../core/compartido/infraestructura/publicador-eventos-tras-confirmar.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularCostoDeInventario } from '../aplicacion/casos-uso/costos/anular-costo-de-inventario.js';
 import { ObtenerActivoParaInventarios } from '../aplicacion/casos-uso/costos/obtener-activo-para-inventarios.js';
@@ -17,7 +18,9 @@ const MODULO = 'activos-fijos';
  * salida se va a anular. Sin rutas HTTP: con el módulo inactivo el mediador no llama al manejador.
  */
 export function ordenesDeActivosFijos(): FastifyPluginAsync {
-  const dependencias = dependenciasDeCostos();
+  const base = dependenciasDeCostos();
+  // Corren dentro de la transacción de Inventarios: los eventos esperan a que se confirme.
+  const dependencias = { ...base, publicadorEventos: new PublicadorEventosTrasConfirmar(base.publicadorEventos) };
   const umbral = new ObtenerUmbralDeCapitalizacion({
     unidadDeTrabajo: dependencias.unidadDeTrabajo,
     umbral: new UmbralEnConfiguracion(),

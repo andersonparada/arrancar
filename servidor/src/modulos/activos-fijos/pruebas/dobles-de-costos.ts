@@ -90,9 +90,11 @@ export class CostosEnMemoria implements RepositorioCostos, ConsultasCostos {
     });
   }
 
-  /** En memoria no hay divisiones: ningún costo es anterior a una. */
-  async esAnteriorAUnaDivisionVigente(_costoId: string): Promise<boolean> {
-    return false;
+  /** Los costos que la prueba marca como anteriores a una división vigente (por omisión, ninguno). */
+  readonly anterioresADivision = new Set<string>();
+
+  async esAnteriorAUnaDivisionVigente(costoId: string): Promise<boolean> {
+    return this.anterioresADivision.has(costoId);
   }
 
   async codigosDeActivosConCostosDelDocumento(documentoId: string): Promise<string[]> {

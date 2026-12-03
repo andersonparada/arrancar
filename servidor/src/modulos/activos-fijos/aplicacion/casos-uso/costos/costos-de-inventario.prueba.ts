@@ -110,6 +110,16 @@ describe('AnularCostoDeInventario', () => {
     );
     expect(await e.costos.obtener(costoId)).toMatchObject({ estado: 'vigente' });
   });
+
+  it('si el costo es anterior a una división vigente lanza su error y no anula nada', async () => {
+    const { costoId } = await recibir.ejecutar(operador, pedido());
+    e.costos.anterioresADivision.add(costoId);
+
+    await expect(anular.ejecutar(operador, { documentoId: DOCUMENTO, activoId })).rejects.toBeInstanceOf(
+      SalidaDeObraNoAnulable,
+    );
+    expect(await e.costos.obtener(costoId)).toMatchObject({ estado: 'vigente' });
+  });
 });
 
 describe('órdenes de consulta', () => {
