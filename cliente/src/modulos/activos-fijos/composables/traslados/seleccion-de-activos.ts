@@ -16,6 +16,10 @@ export const motivoDeNoSeleccion = (activo: Pick<Activo, 'estado' | 'activoPadre
   return activo.activoPadreId === null ? undefined : 'Se traslada con su activo principal';
 };
 
+/** Una casilla sin marcar se bloquea al llegar al máximo, para que no quede marcada a la vista sin estar elegida. */
+export const casillaBloqueada = (elegidos: string[], activo: ParaSeleccionar): boolean =>
+  !sePuedeSeleccionar(activo) || (elegidos.length >= MAXIMO_POR_BOLETA && !elegidos.includes(activo.id));
+
 /** Marca o desmarca un activo sin cambiar el orden de los demás; no pasa del máximo por boleta. */
 export const alternarSeleccion = (elegidos: string[], id: string): string[] => {
   if (elegidos.includes(id)) return elegidos.filter((elegido) => elegido !== id);

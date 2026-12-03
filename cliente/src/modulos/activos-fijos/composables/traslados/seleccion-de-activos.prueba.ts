@@ -4,6 +4,7 @@ import { admiteFirmada, avisoDeFirmada, mensajeDeErrorDeFirmada, problemaDeLaFir
 import {
   activosPorTrasladar,
   alternarSeleccion,
+  casillaBloqueada,
   alternarTodos,
   estanTodosElegidos,
   MAXIMO_POR_BOLETA,
@@ -98,5 +99,23 @@ describe('boleta firmada', () => {
     expect(avisoDeFirmada(true)).toBe('La boleta firmada se reemplazó.');
     expect(mensajeDeErrorDeFirmada(new Error('PDF dañado'))).toBe('PDF dañado');
     expect(mensajeDeErrorDeFirmada(null)).toMatch(/Intente de nuevo/);
+  });
+});
+
+describe('casillaBloqueada', () => {
+  const activo = { id: 'x240', estado: 'activo', activoPadreId: null } as never;
+  const lleno = Array.from({ length: MAXIMO_POR_BOLETA }, (_, i) => `x${i}`);
+
+  it('bloquea la casilla sin marcar cuando ya hay el máximo', () => {
+    expect(casillaBloqueada(lleno, activo)).toBe(true);
+  });
+
+  it('deja libre la ya marcada y la que cabe', () => {
+    expect(casillaBloqueada([...lleno.slice(1), 'x240'], activo)).toBe(false);
+    expect(casillaBloqueada(lleno.slice(1), activo)).toBe(false);
+  });
+
+  it('bloquea al que no se puede seleccionar', () => {
+    expect(casillaBloqueada([], { id: 'b', estado: 'dado_de_baja', activoPadreId: null } as never)).toBe(true);
   });
 });

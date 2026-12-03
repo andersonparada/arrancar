@@ -4,8 +4,8 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { MAXIMO_POR_BOLETA, textoDeSeleccion } from '../../composables/traslados/seleccion-de-activos';
 
 /**
- * Seleccionar activos de la lista para trasladarlos juntos con una sola boleta. Se queda pegada arriba al bajar
- * por la lista (en el celular también), con el conteo en un aviso para lectores de pantalla.
+ * Seleccionar activos de la lista para trasladarlos juntos con una sola boleta. Se queda pegada abajo, después de la lista, al recorrerla
+ * la lista (como las demás barras de selección, así el encabezado del celular no la tapa), con el conteo en un aviso para lectores de pantalla.
  */
 defineProps<{ cantidad: number; hayActivos: boolean; todosElegidos: boolean }>();
 const emit = defineEmits<{ todos: []; trasladar: []; limpiar: [] }>();
@@ -14,7 +14,7 @@ const emit = defineEmits<{ todos: []; trasladar: []; limpiar: [] }>();
 <template>
   <div
     v-if="hayActivos"
-    class="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-white/95 px-3 py-2 ring-1 ring-tierra-200 backdrop-blur dark:bg-tierra-900/95 dark:ring-tierra-700"
+    class="sticky bottom-3 z-10 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-white/95 shadow-lg px-3 py-2 ring-1 ring-tierra-200 backdrop-blur dark:bg-tierra-900/95 dark:ring-tierra-700"
     role="region"
     aria-label="Selección de activos"
   >
