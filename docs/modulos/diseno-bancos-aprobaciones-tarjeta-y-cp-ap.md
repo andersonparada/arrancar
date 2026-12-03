@@ -735,6 +735,12 @@ una política y úsela siempre.» No cambia datos: el concepto ya es editable.
   Anular: como la nota de débito (`anular_movimiento_de_origen`).
 - **Migración de Cuentas por pagar** (`00xx_pago_con_tarjeta`): `pagos_forma_valida` suma `'tarjeta'`;
   `pagos_movimiento_creado_unico` suma `'tarjeta'` a su filtro. Permiso nuevo `cuentas-por-pagar.pagos.pagar-con-tarjeta`.
+- **Decisiones de TC-5 (programado 2026-12-02).** Permiso por forma en la misma ruta (`pagar-con-tarjeta` para `tarjeta`,
+  `emitir` para las demás). El pago con tarjeta fuerza `retencionDescontada = 0`. Los avisos salen de las retenciones del
+  libro por regla (`iva_*` salvo `iva_factura_especial`; `isr_opcional_simplificado`), una vez por impuesto en cada pago;
+  una empresa que no es agente no tiene retención de IVA en el libro y no recibe el aviso. «Quien autorizó no paga» evalúa
+  la tarjeta como `nota_de_debito`. `medios_de_pago` solo ofrece tarjetas con `conTarjetas` para no cambiar a Cuentas por
+  liquidar ni a la ventana actual. Texto de P-2 sigue provisional hasta cotejar el reglamento del Decreto 20-2006.
 - **`bancos.medios_de_pago`** suma `tipo` en `CuentaParaPagar` (y `limiteDeCreditoCentavos`, `saldoPorPagarCentavos`).
 - **Consumos sin documento** (dictamen §2.3): en la conciliación, un consumo del estado de cuenta que nadie registró se
   registra (como toda nota del banco antes de conciliar) con `consumo_por_documentar`. Reporte **«Consumos de tarjeta por
@@ -954,7 +960,7 @@ La columna «Espera» dice qué respuesta del usuario (§19) necesita el paso; �
 | **TC-2** (servidor) | Cuenta tarjeta (Luhn, tipo con movimientos, principal), reglas de movimientos (§4.3), transferencias con concepto y su ayuda (§4.5), flujo sin tarjetas, Saldos por cuenta y estado de cuenta, medios de pago | Cheque en tarjeta (rechazo), límite (aviso), sin sobregiro, pago de tarjeta en el flujo como Operación y adelanto como Financiamiento, compra con tarjeta fuera del flujo, grupos de saldos sin compensar, Excel de cuentas | TC-1 | P-1 (solo el texto) |
 | **TC-3** (servidor) | Cortes, conciliación por corte, cuotas (interés aparte, §4.2), consumos por documentar | Período del corte, corte que cae en fin de semana, dos cortes en un mes (rechazo), cuotas marcadas en tres cortes y cargo conciliado al final, foto, período conciliado con `hasta`, regresión de cuentas comunes | TC-2 (BS-4 en `main`) | — |
 | **TC-4** (servidor) | Saldo inicial de tarjeta | Partes admitidas y rechazadas, cuadre con cuotas, cifra `total_tarjetas` en el cierre | TC-3 | — |
-| **TC-5** (servidor, CP) | Migración y forma `tarjeta`, nota de débito rechaza tarjeta, avisos de retención separados por impuesto (§4.6), evento | Empresa agente de IVA y no agente (aviso de IVA solo en la primera), régimen simplificado (aviso de ISR), los dos a la vez, bancarización, anular, quien autorizó no paga | TC-2, AB-4 | P-2 (solo el texto) |
+| **TC-5** (servidor, CP) **[HECHO 2026-12-02; decisiones en la bitácora de `docs/PLAN.md`]** | Migración y forma `tarjeta`, nota de débito rechaza tarjeta, avisos de retención separados por impuesto (§4.6), evento | Empresa agente de IVA y no agente (aviso de IVA solo en la primera), régimen simplificado (aviso de ISR), los dos a la vez, bancarización, anular, quien autorizó no paga | TC-2, AB-4 | P-2 (solo el texto) |
 | **TC-6** (cliente, Bancos) | Cuentas, notas con cuotas (ayuda del interés), transferencia con concepto y su ayuda, ficha de la tarjeta, reportes | Lógica pura (reparto de cuotas, signos) | TC-2 | P-1 (solo el texto) |
 | **TC-7** (cliente, conciliación) | Cortes y conciliación por corte | Lógica pura | TC-3 (BS-7 en `main`) | — |
 | **TC-8** (cliente, CP) | Forma tarjeta | Lógica pura | TC-5 | P-2 (solo el texto) |

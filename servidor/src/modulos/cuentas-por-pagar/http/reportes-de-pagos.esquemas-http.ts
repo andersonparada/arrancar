@@ -13,7 +13,15 @@ export const esquemaFiltroDePagosRealizados = z.object({
   hasta: z.iso.date().optional(),
   proveedorId: z.uuid().optional(),
   forma: z
-    .enum(['cheque', 'nota_de_debito', 'nota_ligada', 'cuenta_de_apertura', 'efectivo', 'cheque_de_apertura'])
+    .enum([
+      'cheque',
+      'nota_de_debito',
+      'nota_ligada',
+      'cuenta_de_apertura',
+      'efectivo',
+      'cheque_de_apertura',
+      'tarjeta',
+    ])
     .optional(),
   cuentaBancariaId: z.uuid().optional(),
   estado: z.enum(['vigentes', 'anulados', 'todos']).default('vigentes'),

@@ -108,7 +108,7 @@ export class PagosControlador {
     this.casosDeUso.proveedoresPorPagar.ejecutar(operadorDe(solicitud), solicitud.query);
 
   medios = (solicitud: FastifyRequest<{ Querystring: MediosSolicitado }>) =>
-    this.casosDeUso.medios.ejecutar(operadorDe(solicitud), solicitud.query.fecha);
+    this.casosDeUso.medios.ejecutar(operadorDe(solicitud), solicitud.query);
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsDePago; Body: AnularPagoSolicitado }>) =>
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), { pagoId: solicitud.params.id, ...solicitud.body });

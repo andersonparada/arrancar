@@ -16,18 +16,21 @@ export const RECURSO_DE_PAGOS = 'cuentas-por-pagar.pagos';
 
 type EfectoDePago = EventosDominio['cuentas-por-pagar.pago_registrado']['efecto'];
 
-/** De dónde sale el dinero de un pago según su efecto (§7); un pago con banco sin cuenta bancaria es un evento incompleto. */
+/**
+ * De dónde sale el dinero de un pago según su efecto (§7); un pago con banco o con tarjeta sin cuenta es un evento
+ * incompleto. Con tarjeta el haber es la cuenta de la tarjeta (un pasivo): su cuenta contable la fija la tarjeta misma.
+ */
 function haberDelPago(
   datos: EventosDominio['cuentas-por-pagar.pago_registrado'],
   nombre: string,
 ): Pick<LineaPlanificada, 'rol' | 'llave' | 'cuentaBancariaId'> {
-  const roles: Record<Exclude<EfectoDePago, 'banco'>, RolDeCuenta> = {
+  const roles: Record<Exclude<EfectoDePago, 'banco' | 'tarjeta'>, RolDeCuenta> = {
     transitoria_por_aplicar: 'pagos_por_aplicar',
     efectivo: 'efectivo_para_pagos',
     apertura: 'puente_de_apertura',
     correccion_de_error: 'apertura_por_regularizar',
   };
-  if (datos.efecto !== 'banco') return { rol: roles[datos.efecto] };
+  if (datos.efecto !== 'banco' && datos.efecto !== 'tarjeta') return { rol: roles[datos.efecto] };
   if (!datos.cuentaBancariaId) throw new HechoIncompleto(nombre, 'cuentaBancariaId');
   return { rol: 'cuenta_bancaria', llave: datos.cuentaBancariaId, cuentaBancariaId: datos.cuentaBancariaId };
 }
