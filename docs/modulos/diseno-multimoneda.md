@@ -763,7 +763,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 
 | Paso | Qué | Depende de |
 |---|---|---|
-| **MM-B1** (servidor, datos) | Migración de §6.3 con rellenos y mensajes | MM-1 |
+| **MM-B1** (servidor, datos) — hecho | Migración de §6.3 con rellenos y mensajes | MM-1 |
 | **MM-B2** (servidor, reglas) | §7.2 puntos 1 a 7, órdenes con moneda, DTO y auditoría | MM-B1, MM-5 |
 | **MM-B3** (servidor, reportes) | Saldos por cuenta, Flujo de efectivo (GTQ, línea de efecto del tipo, cuadre), Movimientos, por concepto, cheques caducos, intereses; Excel de cuentas con Moneda; monto en letras con moneda | MM-B2 |
 | **MM-B4** (cliente) | §15 Bancos | MM-B3, MM-6 |
@@ -1783,3 +1783,28 @@ y `variacion_excesiva` dice la salida: «ingrese el tipo a mano con su motivo».
 **Excel.** Las cuatro columnas y la hoja «Notas» ya los escribe el servidor (MM-3c). El reporte «Tipos de cambio» no tiene
 página en el cliente todavía (es de MM-5, rama aparte), así que **la nota impresa del reporte queda para MM-5**: debe usar
 `NOTA_DE_LA_POLITICA_DE_CRUCES` de `convenciones-del-banguat.ts`.
+
+### MM-B1: lo programado
+
+Migración `bancos/0043_multimoneda` (generada con `bd:generar`; el orden de las sentencias, los rellenos y el disparador, a
+mano) con lo de §6.3 tal cual: `cuentas_bancarias.moneda` (FK a `core.monedas`, único `(id, moneda)`, índice
+`(empresa_id, moneda)`); en `movimientos` `moneda`, `tipo_de_cambio`, `monto_en_quetzales` y `fecha_del_tipo_de_cambio`, la
+FK compuesta `movimientos_cuenta_y_moneda_fk` y los dos `check`; `desglose_de_movimientos.monto_en_quetzales`; en
+`transferencias` `moneda_origen`, `moneda_destino`, `monto_destino`, `diferencial_en_quetzales`, sus dos FK compuestas y los
+dos `check`. Las columnas sin valor posible se agregan nulas, se rellenan (`monto_en_quetzales = monto`, `monto_destino =
+monto`) y después pasan a `not null`; todo lo existente queda GTQ, tipo 1, sin diferencial. Las restricciones nuevas viven en
+`restricciones-de-moneda.ts`.
+
+**Mensajes.** `core/compartido/infraestructura/errores-de-postgres.ts` traduce las tres llaves compuestas (23503) a «La cuenta
+tiene movimientos o transferencias, aunque estén anulados, y no se puede cambiar su moneda» (`RecursoEnUso`, 409), que es lo que
+verá el usuario hasta que MM-B2 agregue `MonedaDeCuentaConMovimientos` antes de llegar a la base.
+
+**Decisiones.** (1) Un disparador `before insert` (`bancos.completar_equivalentes_de_quetzales`) llena el equivalente solo cuando
+es derivable: movimiento y desglose en quetzales (= monto) y transferencia entre cuentas de la misma moneda (`monto_destino =
+monto`). En moneda extranjera no adivina: sin el equivalente el insert falla. Así el código y las pruebas que insertan sin
+conocer la multimoneda siguen funcionando hasta MM-B2, que escribirá los valores a propósito. (2) Los mapeadores escriben
+`monto_en_quetzales = monto` y `monto_destino = monto`, y no pasan los datos de moneda a la entidad ni al DTO (los trae MM-B2).
+(3) Los ayudantes de prueba de otros módulos que insertan movimientos (`escenario.soporte` de Caja chica y Cuentas por liquidar,
+`movimientos-de-bancos.soporte` de Cuentas por pagar) escriben `montoEnQuetzales`. Pruebas: `bancos-multimoneda-tablas.api.prueba.ts`
+(moneda del catálogo, cambio con y sin movimientos, checks, llaves compuestas, disparador) y el mensaje en
+`errores-de-postgres.prueba.ts`.

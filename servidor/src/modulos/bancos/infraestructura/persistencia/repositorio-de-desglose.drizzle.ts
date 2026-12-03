@@ -14,6 +14,6 @@ export class RepositorioDeDesgloseDrizzle implements RepositorioDeDesglose {
     if (lineas.length === 0) return;
     await transaccion
       .insert(desgloseDeMovimientos)
-      .values(lineas.map((linea) => ({ ...linea, empresaId, movimientoId })));
+      .values(lineas.map((linea) => ({ ...linea, empresaId, movimientoId, montoEnQuetzales: linea.monto })));
   }
 }
