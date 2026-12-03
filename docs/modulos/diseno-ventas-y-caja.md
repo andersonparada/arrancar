@@ -2130,6 +2130,22 @@ Condiciones, todas obligatorias (VU-P2):
 
 **Cheque `directo` rechazado, sin Bancos:** se admite el rechazo sin movimiento. El check de §6.3 de cartera pasa a exigir `movimiento_de_rechazo_id` **solo si el cobro tenía `movimiento_id`**.
 
+**Depósito del efectivo directo (decisión del usuario, 2026-12-02; CXC-3d).** El cobro `directo` en efectivo nace **pendiente de
+depósito** y se liga al depositarlo. Acción «Depositar efectivo» (`cobros.depositar-efectivo`, solo con Bancos activo): elige uno o
+varios recibos directos en efectivo, vigentes y sin depósito, de la empresa y de una misma moneda (hasta 200), y ordena a Bancos la
+nota de crédito (`bancos.registrar_nota_de_origen`, origen = el depósito, concepto «Cobros a clientes» por ahora). Lo depositado
+debe **cuadrar** con la suma de los recibos o llevar la **diferencia** (`depositado − recibos`) con su motivo; la fecha no es futura
+ni anterior al recibo más reciente. Datos: `depositos_de_efectivo` (cuenta, movimiento, totales, diferencia, estado y anulación) y
+`cobros.deposito_de_efectivo_id` (solo efectivo directo). **Concurrencia:** los recibos se bloquean `for update` en orden de id y
+solo se liga el que sigue pendiente. **Anular** (`cobros.anular-deposito-de-efectivo`, con motivo): anula la nota en Bancos con su
+inverso y los recibos vuelven a pendientes; todo en la misma transacción y con rastro (`crear` y `anular`, recurso
+`cuentas-por-cobrar.depositos-de-efectivo`, auditoría permanente). Bancos no deja corregir, eliminar ni anular la nota de un depósito
+vigente. **Reporte «Efectivo sin depositar»** (`reportes-de-cartera.ver`): recibos pendientes con días y tramo (hasta 2, 3 a 7, 8 a 30,
+más de 30 días); el saldo de «Valores por depositar» de «Cobrado sin caja ni banco» solo cuenta lo no depositado a la fecha. Sin
+Bancos no hay a dónde depositar: el cobro directo en efectivo se conserva (VU-P2) y queda como efectivo por depositar sin acción de
+depósito. Pendientes: concepto propio en Bancos, segunda persona para anular un depósito y que `AnularCobro` rechace un recibo
+depositado.
+
 #### F. Anticipos de servicios (corrige un criterio anterior)
 
 El **Criterio SAT 1-2023** concluye, para servicios futuros (en particular eventos), que el anticipo aún no es remuneración, **no se factura al recibirlo** y se documenta con un DTE «Recibo de Anticipo»; al prestar el servicio se factura y se liquida. Exige contrato, subcuenta por evento y liquidación detallada. **Falta leer el texto oficial** (letra S).

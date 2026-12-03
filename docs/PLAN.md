@@ -6637,6 +6637,22 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   persona sigue contando como «otra», así que no hay autoaprobación. Efecto: un usuario nuevo con el permiso no sirve de segunda
   persona durante 30 días. **Pendiente:** A-13/VCJ-3b, que reemplaza `PersonasDeLaEmpresaEnIdentidad`, debe conservar la regla.
 
+- **2026-12-02 — CXC-3d (Ventas y cobros): depósito del efectivo cobrado directo** (`diseno-ventas-y-caja.md` §24.8-E, decisión del
+  usuario del 2026-12-02). El efectivo cobrado **directo** (sin caja) nace **pendiente de depósito** y se liga al depositarlo:
+  «Depositar efectivo» elige uno o varios recibos directos en efectivo pendientes (de la empresa, misma moneda), ordena a Bancos la
+  nota de crédito (`bancos.registrar_nota_de_origen`, origen = el depósito) y los liga. Lo depositado cuadra con la suma de los
+  recibos o lleva su **diferencia** con motivo (check `diferencia = depositado − recibos`). Tablas: `depositos_de_efectivo` y
+  `cobros.deposito_de_efectivo_id` (migración `0007`; la `0008` agrega la auditoría permanente). **Concurrencia:** los recibos se
+  bloquean `for update` en orden de id y solo se liga el que sigue pendiente (si no se ligan todos, se deshace). **Anular** el
+  depósito anula la nota en Bancos con su inverso (`bancos.anular_movimiento_de_origen`), devuelve los recibos a pendientes y deja
+  rastro `anular`; la nota de un depósito no se corrige, elimina ni anula desde Bancos (aviso `movimiento_por_cambiar`).
+  Permisos nuevos: `cobros.depositar-efectivo` y `cobros.anular-deposito-de-efectivo`. Reporte **«Efectivo sin depositar»** con
+  antigüedad y tramos, y «Cobrado sin caja ni banco» ya no cuenta como por depositar lo depositado a la fecha. Pantalla: botón
+  «Depositar efectivo» en Cobros (ventana con tarjetas para el celular), marca «Por depositar» y lista «Depósitos de efectivo».
+  **Con Bancos apagado no hay a dónde depositar:** por VU-P2 el cobro directo en efectivo sigue existiendo y queda como efectivo
+  por depositar sin acción de depósito (la decisión del usuario se aplica con Bancos activo). **Pendientes:** concepto propio de
+  Bancos para el depósito (hoy usa «Cobros a clientes»), segunda persona para anular un depósito, y que `AnularCobro` rechace un
+  recibo ya depositado.
 - **2026-12-02 — Diseños de Ganadería y Cultivos (módulos de rubro).** `docs/modulos/diseno-ganaderia.md` y `diseno-cultivos.md`,
   con dictamen del contador, validación del contador y revisión de seguridad aplicadas (§20 de cada uno). El usuario aceptó todas
   las recomendaciones y respondió su operación: hay ganado ajeno (GP-13 a), los cuatro rubros ganaderos pesan igual, hay

@@ -1,0 +1,127 @@
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import {
+  contextoEnCurso,
+  transaccionEnCurso,
+} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  AnulacionDelDeposito,
+  RepositorioDeDepositosDeEfectivo,
+} from '../../aplicacion/puertos/puertos-de-depositos.js';
+import type { DepositoDeEfectivo, ReciboPorDepositar } from '../../dominio/cobros/deposito-de-efectivo.js';
+import { cobros } from './cobros.tablas.js';
+import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
+
+/** El depósito en el dominio (el dinero en centavos enteros); `cobroIds` se lee aparte. */
+export function depositoDeFila(fila: typeof depositosDeEfectivo.$inferSelect, cobroIds: string[]): DepositoDeEfectivo {
+  return {
+    id: fila.id,
+    cuentaBancariaId: fila.cuentaBancariaId,
+    movimientoId: fila.movimientoId,
+    fecha: fila.fecha,
+    totalDeRecibosCentavos: aCentavos(fila.totalDeRecibos),
+    montoDepositadoCentavos: aCentavos(fila.montoDepositado),
+    diferenciaCentavos: aCentavos(fila.diferencia),
+    motivoDeDiferencia: fila.motivoDeDiferencia,
+    referencia: fila.referencia,
+    estado: fila.estado,
+    cobroIds,
+  };
+}
+
+/**
+ * Escribe los depósitos de efectivo y su liga con los recibos. Los recibos se bloquean (`for update`, en orden de id) y
+ * la liga solo toca los que siguen pendientes: así dos depósitos a la vez no se llevan el mismo recibo. La tabla tiene
+ * seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa.
+ */
+export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDepositosDeEfectivo {
+  async bloquearRecibos(cobroIds: readonly string[]): Promise<ReciboPorDepositar[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(cobros)
+      .where(inArray(cobros.id, [...cobroIds]))
+      .orderBy(asc(cobros.id))
+      .for('update');
+    return filas.map((fila) => ({
+      id: fila.id,
+      numeroImpreso: fila.numeroImpreso,
+      forma: fila.forma,
+      medio: fila.medio,
+      estado: fila.estado,
+      fecha: fila.fecha,
+      montoCentavos: aCentavos(fila.monto),
+      moneda: fila.moneda,
+      depositoDeEfectivoId: fila.depositoDeEfectivoId,
+    }));
+  }
+
+  async agregar(deposito: Omit<DepositoDeEfectivo, 'cobroIds' | 'estado'>): Promise<void> {
+    const { empresaId } = contextoEnCurso();
+    await transaccionEnCurso()
+      .insert(depositosDeEfectivo)
+      .values({
+        id: deposito.id,
+        empresaId,
+        cuentaBancariaId: deposito.cuentaBancariaId,
+        movimientoId: deposito.movimientoId,
+        fecha: deposito.fecha,
+        totalDeRecibos: deCentavos(deposito.totalDeRecibosCentavos),
+        montoDepositado: deCentavos(deposito.montoDepositadoCentavos),
+        diferencia: deCentavos(deposito.diferenciaCentavos),
+        motivoDeDiferencia: deposito.motivoDeDiferencia,
+        referencia: deposito.referencia,
+      });
+  }
+
+  async ligarRecibos(depositoId: string, cobroIds: readonly string[]): Promise<number> {
+    const ligados = await transaccionEnCurso()
+      .update(cobros)
+      .set({ depositoDeEfectivoId: depositoId })
+      .where(and(inArray(cobros.id, [...cobroIds]), isNull(cobros.depositoDeEfectivoId), eq(cobros.estado, 'vigente')))
+      .returning({ id: cobros.id });
+    return ligados.length;
+  }
+
+  async bloquear(id: string): Promise<DepositoDeEfectivo | null> {
+    const tx = transaccionEnCurso();
+    const [fila] = await tx.select().from(depositosDeEfectivo).where(eq(depositosDeEfectivo.id, id)).for('update');
+    if (!fila) return null;
+    const ligados = await tx
+      .select({ id: cobros.id })
+      .from(cobros)
+      .where(eq(cobros.depositoDeEfectivoId, id))
+      .orderBy(asc(cobros.id));
+    return depositoDeFila(
+      fila,
+      ligados.map(({ id: cobroId }) => cobroId),
+    );
+  }
+
+  async soltarRecibos(depositoId: string): Promise<void> {
+    await transaccionEnCurso()
+      .update(cobros)
+      .set({ depositoDeEfectivoId: null })
+      .where(eq(cobros.depositoDeEfectivoId, depositoId));
+  }
+
+  async marcarAnulado(depositoId: string, { fecha, motivo }: AnulacionDelDeposito): Promise<void> {
+    const { usuarioId } = contextoEnCurso();
+    await transaccionEnCurso()
+      .update(depositosDeEfectivo)
+      .set({
+        estado: 'anulado',
+        fechaDeAnulacion: fecha,
+        anuladoEn: sql`clock_timestamp()`,
+        anuladoPor: usuarioId,
+        motivoDeAnulacion: motivo,
+      })
+      .where(eq(depositosDeEfectivo.id, depositoId));
+  }
+
+  delMovimiento(movimientoId: string): Promise<Array<{ id: string; estado: DepositoDeEfectivo['estado'] }>> {
+    return transaccionEnCurso()
+      .select({ id: depositosDeEfectivo.id, estado: depositosDeEfectivo.estado })
+      .from(depositosDeEfectivo)
+      .where(eq(depositosDeEfectivo.movimientoId, movimientoId));
+  }
+}

@@ -12,6 +12,8 @@ import { lineasEnCentavos, type PeticionDeCobro } from './peticion-de-cobro.js';
 import { OrigenDelDinero } from './origen-del-dinero.js';
 import { RevisorDelCobro, type CobroRevisado } from './revisor-del-cobro.js';
 
+type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId'>;
+
 /**
  * Registra un cobro (§8.3 de cartera, §24.8-E y §24.10-F): el dinero que entregó un cliente, aplicado a sus cargos y
  * con las retenciones que descontó. Es todo o nada, en una sola transacción. Cuatro formas: un **depósito** (ordena
@@ -87,7 +89,7 @@ export class RegistrarCobro {
       fecha: cobro.fecha,
     };
     await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
-    await this.directo.auditarLaCreacion(datosDeCobroDto({ ...cobro, estado: 'vigente' }));
+    await this.directo.auditarLaCreacion(datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null }));
   }
 
   /** Cada cargo cobrado ya tiene aplicaciones (no se puede eliminar en el libro) y cada retención queda descontada. */
@@ -101,7 +103,7 @@ export class RegistrarCobro {
     }
   }
 
-  private evento(operador: Operador, cobro: Omit<Cobro, 'estado'>, revisado: CobroRevisado): CobroRegistrado {
+  private evento(operador: Operador, cobro: CobroSinEstado, revisado: CobroRevisado): CobroRegistrado {
     const aFavor = saldoAFavorDelCobro(cobro.montoCentavos, revisado.lineas);
     return new CobroRegistrado({
       cobroId: cobro.id,

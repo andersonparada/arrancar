@@ -31,6 +31,8 @@ export interface CobroResumen {
   bancoDelCheque: string | null;
   estado: EstadoDeCobro;
   anticipo: AnticipoDeCobro | null;
+  /** El depósito de efectivo que lo ligó; nulo si está pendiente de depositar (solo el efectivo directo). */
+  depositoDeEfectivoId: string | null;
   registradoPor: string | null;
   aplicado: string;
   retenido: string;

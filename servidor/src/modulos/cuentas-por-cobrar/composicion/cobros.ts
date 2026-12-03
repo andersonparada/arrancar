@@ -28,6 +28,7 @@ import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/co
 import { NotasDeBancosDrizzle } from '../infraestructura/persistencia/notas-de-bancos.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
+import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 
 /** Lo que necesita registrar un cobro, con las implementaciones reales. */
@@ -62,7 +63,11 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
   const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
   const lecturas = new ConsultasDeCobrosDrizzle();
   const paraLeer = { unidadDeTrabajo, cobros: lecturas, reloj };
-  const atender = new AtenderMovimientoPorCambiar({ unidadDeTrabajo, cobros: new RepositorioDeCobrosDrizzle() });
+  const atender = new AtenderMovimientoPorCambiar({
+    unidadDeTrabajo,
+    cobros: new RepositorioDeCobrosDrizzle(),
+    depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
+  });
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );

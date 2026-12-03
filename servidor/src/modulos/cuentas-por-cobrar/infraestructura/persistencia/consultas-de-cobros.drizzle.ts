@@ -1,4 +1,19 @@
-import { and, asc, count, desc, eq, getTableColumns, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -14,11 +29,12 @@ import type {
   PaginacionDeCobros,
   RetencionLeida,
 } from '../../aplicacion/puertos/puertos-de-cobros.js';
-import { etiquetaDe } from '../../dominio/documento-por-cobrar.js';
 import { documentos as documentosDeLibroDeVentas } from '../../../libro-de-ventas/infraestructura/persistencia/documentos.tablas.js';
 import { aplicacionesDeCobros } from './aplicaciones.tablas.js';
 import { cobroDeFila } from './cobro.mapeador.js';
+import { aLineaLeida, columnasLeidas } from './lineas-de-cobro-leidas.js';
 import { cobros } from './cobros.tablas.js';
+import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
 import { origenDeVentaDeLosCobros } from './origen-de-venta-de-cobros.drizzle.js';
 import { retencionesAplicadas } from './retenciones-aplicadas.tablas.js';
@@ -34,6 +50,10 @@ const columnasDelDocumento = {
 
 const aplicado = sql<string>`coalesce((select sum(a.monto) from ${aplicacionesDeCobros} a where a.cobro_id = ${cobros.id} and a.vigente), 0)::text`;
 const retenido = sql<string>`coalesce((select sum(r.monto) from ${retencionesAplicadas} r where r.cobro_id = ${cobros.id} and r.vigente), 0)::text`;
+
+/** El recibo se depositó después de esa fecha: a la fecha todavía estaba pendiente (un depósito anulado suelta sus recibos). */
+const sinDepositarAl = (hasta: string) =>
+  sql`not exists (select 1 from ${depositosDeEfectivo} d where d.id = ${cobros.depositoDeEfectivoId} and d.fecha <= ${hasta})`;
 
 /** Las condiciones de la lista; lo que no viene en el filtro no limita. */
 function condicionesDe(filtro: FiltroDeCobros): (SQL | undefined)[] {
@@ -146,6 +166,7 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
           eq(cobros.estado, 'vigente'),
           inArray(cobros.medio, ['efectivo', 'cheque']),
           lte(cobros.fecha, hasta),
+          or(isNull(cobros.depositoDeEfectivoId), sinDepositarAl(hasta)),
         ),
       );
     return aCentavos(fila?.total ?? '0');
@@ -181,30 +202,4 @@ export class ConsultasDeCobrosDrizzle implements ConsultasDeCobros {
       .innerJoin(terceros, eq(terceros.id, clientes.terceroId))
       .where(donde);
   }
-}
-
-/** Lo común de una aplicación o una retención de cobro. */
-function columnasLeidas(tabla: typeof aplicacionesDeCobros | typeof retencionesAplicadas) {
-  return { id: tabla.id, cargoId: tabla.cargoId, monto: tabla.monto, vigente: tabla.vigente };
-}
-
-function aLineaLeida(fila: {
-  id: string;
-  cargoId: string;
-  monto: string;
-  vigente: boolean;
-  serie: string | null;
-  numero: string;
-  tipo: string;
-  autorizacionFel: string | null;
-}): AplicacionLeida {
-  return {
-    id: fila.id,
-    cargoId: fila.cargoId,
-    documento: etiquetaDe(fila),
-    tipo: fila.tipo,
-    autorizacionFel: fila.autorizacionFel,
-    montoCentavos: aCentavos(fila.monto),
-    vigente: fila.vigente,
-  };
 }

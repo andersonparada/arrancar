@@ -1,0 +1,66 @@
+/** El estado de un depósito de efectivo. */
+export type EstadoDeDeposito = 'vigente' | 'anulado';
+
+/** Los tramos de antigüedad del efectivo sin depositar. */
+export type TramoDeAntiguedad = 'hasta_2_dias' | 'de_3_a_7_dias' | 'de_8_a_30_dias' | 'mas_de_30_dias';
+
+/** Un recibo de efectivo cobrado directo que aún no se deposita; el dinero viaja como texto con dos decimales. */
+export interface ReciboPendiente {
+  cobroId: string;
+  numeroImpreso: string | null;
+  fecha: string;
+  clienteNombre: string;
+  monto: string;
+  registradoPor: string | null;
+  /** Días enteros sin depositar. */
+  dias: number;
+  tramo: TramoDeAntiguedad;
+}
+
+export interface EfectivoSinDepositar {
+  hoy: string;
+  recibos: ReciboPendiente[];
+  total: string;
+  porTramo: Record<TramoDeAntiguedad, { cantidad: number; total: string }>;
+}
+
+export interface ReciboDeDeposito {
+  cobroId: string;
+  numeroImpreso: string | null;
+  fecha: string;
+  clienteNombre: string;
+  monto: string;
+}
+
+export interface DepositoDeEfectivo {
+  id: string;
+  cuentaBancariaId: string;
+  cuentaBancariaNombre: string;
+  movimientoId: string;
+  fecha: string;
+  totalDeRecibos: string;
+  montoDepositado: string;
+  /** Depositado menos cobrado: con signo. */
+  diferencia: string;
+  motivoDeDiferencia: string | null;
+  referencia: string | null;
+  estado: EstadoDeDeposito;
+  registradoPor: string | null;
+  fechaDeAnulacion: string | null;
+  motivoDeAnulacion: string | null;
+  cobroIds: string[];
+}
+
+export interface PaginaDeDepositos {
+  filas: DepositoDeEfectivo[];
+  total: number;
+}
+
+export interface SolicitudDeDeposito {
+  cuentaBancariaId: string;
+  fecha?: string;
+  cobroIds: string[];
+  montoDepositado: string;
+  motivoDeDiferencia?: string;
+  referencia?: string;
+}

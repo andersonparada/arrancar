@@ -20,6 +20,7 @@ const cobro = (cambios: Partial<CobroResumen> = {}): CobroResumen => ({
   bancoDelCheque: null,
   estado: 'vigente',
   anticipo: null,
+  depositoDeEfectivoId: null,
   registradoPor: 'Ana',
   aplicado: '100.00',
   retenido: '0.00',
