@@ -61,7 +61,14 @@ describe('errores antes de enviar', () => {
   it('un faltante pide el motivo', () => {
     const edicion = conDevuelto(abierta(), '1500');
     expect(erroresDeLaLiquidacion(edicion, HOY).motivoDeFaltante).toContain('por qué falta');
-    expect(erroresDeLaLiquidacion({ ...edicion, motivoDeFaltante: 'Se perdió un billete' }, HOY)).toEqual({});
+    const conMotivo = { ...edicion, motivoDeFaltante: 'Se perdió un billete' };
+    expect(erroresDeLaLiquidacion({ ...conMotivo, destinoDelFaltante: 'perdida' }, HOY)).toEqual({});
+  });
+
+  it('un faltante pide a dónde va', () => {
+    const edicion = { ...conDevuelto(abierta(), '1500'), motivoDeFaltante: 'Se perdió un billete' };
+    expect(erroresDeLaLiquidacion(edicion, HOY).destinoDelFaltante).toContain('a dónde va');
+    expect(erroresDeLaLiquidacion({ ...edicion, faltante: '0.00', devuelto: '1800' }, HOY)).toEqual({});
   });
 
   it('un depósito pide la cuenta y la fecha no puede ser futura', () => {
@@ -71,7 +78,12 @@ describe('errores antes de enviar', () => {
   });
 
   it('sin depósito no hace falta la cuenta', () => {
-    const todoFaltante = { ...conDevuelto(abierta(), '0'), cuentaBancariaId: '', motivoDeFaltante: 'Robo' };
+    const todoFaltante = {
+      ...conDevuelto(abierta(), '0'),
+      cuentaBancariaId: '',
+      motivoDeFaltante: 'Robo',
+      destinoDelFaltante: 'perdida' as const,
+    };
     expect(erroresDeLaLiquidacion(todoFaltante, HOY)).toEqual({});
   });
 
@@ -89,26 +101,39 @@ describe('el cuerpo para el servidor', () => {
       devuelto: '1800.00',
       faltante: '0.00',
       motivoDeFaltante: null,
+      destinoDelFaltante: null,
       cuentaBancariaId: 'b1',
       referencia: '77',
     });
   });
 
   it('con faltante manda el motivo; sin depósito no manda cuenta ni boleta', () => {
-    const edicion = { ...conDevuelto(abierta(), '0'), motivoDeFaltante: ' Robo ', referencia: 'x' };
+    const edicion = {
+      ...conDevuelto(abierta(), '0'),
+      motivoDeFaltante: ' Robo ',
+      destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' as const,
+      referencia: 'x',
+    };
     const cuerpo = solicitudDeLiquidacion(edicion);
-    expect(cuerpo).toMatchObject({ devuelto: '0.00', faltante: '1800.00', motivoDeFaltante: 'Robo', referencia: null });
+    expect(cuerpo).toMatchObject({
+      devuelto: '0.00',
+      faltante: '1800.00',
+      motivoDeFaltante: 'Robo',
+      destinoDelFaltante: 'cuenta_por_cobrar_al_custodio',
+      referencia: null,
+    });
     expect(cuerpo).not.toHaveProperty('cuentaBancariaId');
   });
 });
 
 describe('el resumen de lo que va a pasar', () => {
   it('nombra el depósito en Bancos y el faltante con su cuenta pendiente', () => {
-    const edicion = conDevuelto(abierta(), '1500');
+    const edicion = { ...conDevuelto(abierta(), '1500'), destinoDelFaltante: 'perdida' as const };
     const texto = resumenDeLaLiquidacion(edicion, 'Cuenta monetaria');
     expect(texto).toContain('depósito de Q\u00a01,500.00 en Cuenta monetaria');
     expect(texto).toContain('faltante de efectivo');
     expect(texto).toContain('Q\u00a0300.00');
+    expect(texto).toContain('asumirlo como pérdida');
   });
 
   it('si todo se usó, dice que no hay nada que devolver', () => {

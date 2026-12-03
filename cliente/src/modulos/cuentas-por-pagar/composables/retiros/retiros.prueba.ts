@@ -127,12 +127,14 @@ describe('ficha del retiro', () => {
       devuelto: '1500.00',
       faltante: '300.00',
       motivoDeFaltante: 'Se perdió',
+      destinoDelFaltante: 'perdida',
       liquidacion: { fecha: '2026-11-12', deposito: { id: 'd1', cuentaBancariaId: 'b1', numero: 88 } },
     });
     const detalles = detallesDeLaLiquidacion(liquidado);
     expect(detalles).toContainEqual({ etiqueta: 'Devuelto al banco', valor: 'Q\u00a01,500.00 · nota de crédito 88' });
     expect(detalles).toContainEqual({ etiqueta: 'Faltante', valor: 'Q\u00a0300.00' });
     expect(detalles).toContainEqual({ etiqueta: 'Por qué faltó', valor: 'Se perdió' });
+    expect(detalles).toContainEqual({ etiqueta: 'Destino del faltante', valor: 'Asumirlo como pérdida' });
   });
 
   it('la anulación muestra su fecha y su motivo', () => {

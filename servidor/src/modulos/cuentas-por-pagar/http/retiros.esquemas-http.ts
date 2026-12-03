@@ -62,6 +62,11 @@ export const esquemaLiquidarRetiro = z.object({
   referencia: textoOpcional(100, 'La referencia admite hasta 100 caracteres.'),
   faltante: monto,
   motivoDeFaltante: textoOpcional(300, 'El motivo admite hasta 300 caracteres.'),
+  /** Obligatorio con faltante (lo exige el dominio y responde por campo). */
+  destinoDelFaltante: z
+    .enum(['cuenta_por_cobrar_al_custodio', 'perdida'], { error: 'Escoja a dónde va el faltante.' })
+    .nullable()
+    .optional(),
 });
 
 /** Anular o reabrir: el motivo y, si mueve dinero en Bancos, la fecha del inverso (por omisión la decide Bancos). */

@@ -15,6 +15,7 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
+import type { DestinoDelFaltante } from '../../dominio/retiros.js';
 import { esquemaCuentasPorPagar } from './esquema.tablas.js';
 import {
   restriccionesDeEstadoDeRetiro,
@@ -58,6 +59,8 @@ export const retirosDeEfectivo = esquemaCuentasPorPagar.table(
     movimientoDeDevolucionId: uuid(),
     faltante: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     motivoDeFaltante: text(),
+    /** Con faltante, a dónde va (lo decide quien liquida; dictamen 9, CT-P8). */
+    destinoDelFaltante: text().$type<DestinoDelFaltante>(),
     /** Fecha contable de la anulación (CP5): la del inverso en Bancos, la del registro si «nunca existió» o la del día. */
     fechaDeAnulacion: date(),
     anuladoEn: timestamp({ withTimezone: true }),

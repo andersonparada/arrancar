@@ -3,12 +3,13 @@ import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RetiroLiquidadoEvento } from '../../../dominio/eventos-de-retiros.js';
 import {
+  exigirDestinoDelFaltante,
   exigirFechaDeLiquidacion,
   exigirLiquidacionCuadrada,
   type LiquidacionPedida,
 } from '../../../dominio/liquidacion-de-retiro.js';
 import { exigirRetiroAbierto } from '../../../dominio/reglas-del-retiro.js';
-import { RECURSO_DE_RETIROS, type RetiroDeEfectivo } from '../../../dominio/retiros.js';
+import { RECURSO_DE_RETIROS, type DestinoDelFaltante, type RetiroDeEfectivo } from '../../../dominio/retiros.js';
 import type { RetiroDto } from '../../dto/retiros.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
 import { avisosDeLiquidar } from './armado-del-retiro.js';
@@ -28,9 +29,10 @@ export interface PeticionParaLiquidarRetiro {
   cuentaBancariaId?: string;
   /** El número de la boleta de depósito. */
   referencia?: string | null;
-  /** Lo que falta, con dos decimales; con su motivo. */
+  /** Lo que falta, con dos decimales; con su motivo y a dónde va. */
   faltante: string;
   motivoDeFaltante?: string | null;
+  destinoDelFaltante?: DestinoDelFaltante | null;
 }
 
 /** La liquidación ya revisada: lo que se guarda y cuándo. */
@@ -56,7 +58,7 @@ export class LiquidarRetiro {
 
   /**
    * @throws RecursoNoEncontrado, RetiroYaAnulado, RetiroLiquidado, LiquidacionNoCuadra, MotivoDeFaltanteObligatorio,
-   * FechaDeLiquidacionInvalida y lo que rechace Bancos al registrar el depósito.
+   * DestinoDelFaltanteObligatorio, FechaDeLiquidacionInvalida y lo que rechace Bancos al registrar el depósito.
    */
   async ejecutar(operador: Operador, pedido: PeticionParaLiquidarRetiro): Promise<RetiroDto> {
     const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
@@ -94,6 +96,7 @@ export class LiquidarRetiro {
       movimientoDeDevolucionId: deposito?.movimientoId ?? null,
       faltanteCentavos: liquidacion.faltanteCentavos,
       motivoDeFaltante: liquidacion.motivoDeFaltante,
+      destinoDelFaltante: liquidacion.destinoDelFaltante,
     });
     const liquidado = (await retiros.buscar(retiro.id))!;
     await this.desglose.fijar(operador, liquidado);
@@ -122,13 +125,15 @@ export class LiquidarRetiro {
       devueltoCentavos: aCentavos(pedido.devuelto),
       faltanteCentavos: aCentavos(pedido.faltante),
       motivoDeFaltante: pedido.motivoDeFaltante ?? null,
+      destinoDelFaltante: pedido.destinoDelFaltante ?? null,
     };
     const motivoDeFaltante = exigirLiquidacionCuadrada(sobranteCentavos, pedida);
+    const destinoDelFaltante = exigirDestinoDelFaltante(pedida);
     const hoy = await reloj.hoy(operador);
     const minima = vigentes.reduce((mayor, { fecha }) => (fecha > mayor ? fecha : mayor), retiro.fecha);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeLiquidacion(fecha, { minima, hoy });
-    return { ...pedida, motivoDeFaltante, fecha } satisfies Liquidacion;
+    return { ...pedida, motivoDeFaltante, destinoDelFaltante, fecha } satisfies Liquidacion;
   }
 
   private async respuesta(operador: Operador, liquidado: RetiroDeEfectivo, deposito: MovimientoCreado | null) {
@@ -143,6 +148,7 @@ export class LiquidarRetiro {
       fecha: liquidado.fechaDeLiquidacion!,
       devueltoCentavos: liquidado.devueltoCentavos,
       faltanteCentavos: liquidado.faltanteCentavos,
+      destinoDelFaltante: liquidado.destinoDelFaltante,
       movimientoDeDevolucionId: liquidado.movimientoDeDevolucionId,
       cuentaBancariaId: deposito?.cuentaBancariaId ?? null,
     });

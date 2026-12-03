@@ -119,6 +119,14 @@ export class MotivoDeFaltanteObligatorio extends DatoInvalido {
   }
 }
 
+export class DestinoDelFaltanteObligatorio extends DatoInvalido {
+  readonly codigo = 'destino_del_faltante_obligatorio';
+
+  constructor() {
+    super('Diga a dónde va el faltante: al custodio o como pérdida.', { campo: 'destinoDelFaltante' });
+  }
+}
+
 export class FechaDeLiquidacionInvalida extends DatoInvalido {
   readonly codigo = 'fecha_de_liquidacion_invalida';
 

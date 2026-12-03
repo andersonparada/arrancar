@@ -1,4 +1,4 @@
-import type { EstadoDeRetiro, FormaDeRetiro, RetiroDeEfectivo } from '../../dominio/retiros.js';
+import type { DestinoDelFaltante, EstadoDeRetiro, FormaDeRetiro, RetiroDeEfectivo } from '../../dominio/retiros.js';
 import type { EstadoDeUnPago } from '../../dominio/pagos.js';
 
 /** El retiro listo para guardar: el id lo genera el caso de uso porque es el origen del movimiento de Bancos. */
@@ -31,6 +31,7 @@ export interface LiquidacionDeRetiro {
   movimientoDeDevolucionId: string | null;
   faltanteCentavos: number;
   motivoDeFaltante: string | null;
+  destinoDelFaltante: DestinoDelFaltante | null;
 }
 
 export interface RepositorioDeRetiros {

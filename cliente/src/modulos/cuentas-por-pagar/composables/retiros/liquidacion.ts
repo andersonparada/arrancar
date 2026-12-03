@@ -1,9 +1,23 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { Retiro, SolicitudDeLiquidacion } from '../../servicios/tipos-de-retiros';
+import type { DestinoDelFaltanteDeRetiro, Retiro, SolicitudDeLiquidacion } from '../../servicios/tipos-de-retiros';
 import { centavosDe, textoDeCentavos } from '../dinero';
 
 export const MAXIMO_DEL_MOTIVO_DE_FALTANTE = 300;
+
+export const TEXTOS_DE_DESTINO_DEL_FALTANTE: Record<DestinoDelFaltanteDeRetiro, string> = {
+  cuenta_por_cobrar_al_custodio: 'Cobrarlo al custodio (cuenta por cobrar)',
+  perdida: 'Asumirlo como pérdida',
+};
+
+/** La nota junto al selector (validación del contador, CT-P8). */
+export const NOTA_DEL_DESTINO_DEL_FALTANTE =
+  'Cargarlo al custodio crea una cuenta por cobrar; descontarlo del salario tiene los límites del Código de Trabajo. ' +
+  'Como pérdida, no es deducible salvo que se compruebe un delito con denuncia.';
+
+export const OPCIONES_DE_DESTINO_DEL_FALTANTE = (
+  Object.entries(TEXTOS_DE_DESTINO_DEL_FALTANTE) as [DestinoDelFaltanteDeRetiro, string][]
+).map(([valor, texto]) => ({ valor, texto }));
 
 export const AVISO_DEL_CUSTODIO = 'Usted es el custodio de este retiro: conviene que lo liquide otra persona.';
 
@@ -15,6 +29,8 @@ export interface EdicionDeLiquidacion {
   devuelto: string;
   faltante: string;
   motivoDeFaltante: string;
+  /** Obligatorio con faltante; sin elegir, vacío. */
+  destinoDelFaltante: DestinoDelFaltanteDeRetiro | '';
   fecha: string;
   cuentaBancariaId: string;
   referencia: string;
@@ -30,6 +46,7 @@ export const liquidacionCerrada = (): EdicionDeLiquidacion => ({
   devuelto: '',
   faltante: '0.00',
   motivoDeFaltante: '',
+  destinoDelFaltante: '',
   fecha: '',
   cuentaBancariaId: '',
   referencia: '',
@@ -88,6 +105,9 @@ function erroresDeLosMontos(edicion: EdicionDeLiquidacion): Record<string, strin
   if ((centavosDeCampo(edicion.faltante) ?? 0) > 0 && !edicion.motivoDeFaltante.trim()) {
     errores.motivoDeFaltante = 'Escriba por qué falta efectivo: queda en la auditoría.';
   }
+  if ((centavosDeCampo(edicion.faltante) ?? 0) > 0 && !edicion.destinoDelFaltante) {
+    errores.destinoDelFaltante = 'Diga a dónde va el faltante: al custodio o como pérdida.';
+  }
   return errores;
 }
 
@@ -111,6 +131,7 @@ export function solicitudDeLiquidacion(edicion: EdicionDeLiquidacion): Solicitud
     devuelto: textoDeCentavos(devuelto),
     faltante: textoDeCentavos(faltante),
     motivoDeFaltante: faltante > 0 ? textoONulo(edicion.motivoDeFaltante) : null,
+    destinoDelFaltante: faltante > 0 ? edicion.destinoDelFaltante || null : null,
     ...(devuelto > 0 ? { cuentaBancariaId: edicion.cuentaBancariaId } : {}),
     referencia: devuelto > 0 ? textoONulo(edicion.referencia) : null,
   };
@@ -125,9 +146,10 @@ export function resumenDeLaLiquidacion(edicion: EdicionDeLiquidacion, cuenta: st
     partes.push(`Bancos registrará un depósito de ${formatearMonto(textoDeCentavos(devuelto))} en ${cuenta}.`);
   }
   if (faltante > 0) {
+    const destino = edicion.destinoDelFaltante ? TEXTOS_DE_DESTINO_DEL_FALTANTE[edicion.destinoDelFaltante] : '';
     partes.push(
-      `Quedarán ${formatearMonto(textoDeCentavos(faltante))} como faltante de efectivo a cargo de ${edicion.custodio}: ` +
-        'queda en la auditoría y en el flujo de efectivo (operación); Contabilidad decide a qué cuenta se carga.',
+      `Quedarán ${formatearMonto(textoDeCentavos(faltante))} como faltante de efectivo de ${edicion.custodio} ` +
+        `(${destino.toLowerCase()}): queda en la auditoría y en el flujo de efectivo (operación).`,
     );
   }
   if (devuelto === 0 && faltante === 0) partes.push('Todo el efectivo se usó en pagos: no hay nada que devolver.');

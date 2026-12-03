@@ -6568,3 +6568,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+- **2026-12-02 — CT-0d (Cuentas por pagar, servidor y cliente): destino del faltante de los retiros.** Migración
+  `0016_ct0d_destino_del_faltante`: columna `destino_del_faltante` con check `(faltante > 0) = (destino is not null)` y valores
+  `cuenta_por_cobrar_al_custodio` / `perdida` (los liquidados con faltante toman `perdida` y se auditan como `ajustar`). Liquidar exige el
+  destino con faltante (`destino_del_faltante_obligatorio`); `retiro_liquidado` y `retiro_reabierto` lo llevan en el evento y el DTO lo
+  muestra. Cliente: selector con la nota de CT-P8 en la ventana de liquidar y «Destino del faltante» en la ficha. Se anotó que
+  `retencionDescontadaCentavos` es informativa. Pendiente: que las reglas de Contabilidad (`ReglaDeRetiroLiquidado` y `…Reabierto`)
+  lean el destino (hoy un retiro con faltante sigue `con_error: destino_del_faltante_desconocido`). Decisiones en
+  `docs/modulos/diseno-contabilidad.md` («CT-0d programado»).

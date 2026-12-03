@@ -52,6 +52,7 @@ class RetirosDeLaPrueba {
             movimientoDeDevolucionId: null,
             faltanteCentavos: 0,
             motivoDeFaltante: null,
+            destinoDelFaltante: null,
             fechaDeAnulacion: null,
             motivoDeAnulacion: null,
           },
