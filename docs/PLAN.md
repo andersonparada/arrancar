@@ -6281,10 +6281,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-11-30 — LV-C completo: `documento_con_venta`.** Eliminar en Libro de ventas un documento al que apunta una llave
   (la de `ventas` o la de `certificaciones_fel`, VYC-E1) deja de dar «en uso» genérico: el repositorio traduce la violación
   de llave foránea a `DocumentoConVenta` (`documento_con_venta`, 422). Prueba de API con una tabla de apoyo que hace de llave.
-<<<<<<< HEAD
-=======
-
->>>>>>> worktree-wf_62f86a4e-724-1
 - **2026-11-29 — VYC-E1 (Ventas y cobros, servidor): las tablas del primer bloque.** Módulo `cuentas-por-cobrar` («Ventas y
   cobros», esquema `cuentas_por_cobrar`, `dependeDe: ['terceros']` y `usaTablasDe` de Inventarios, Libro de ventas, Libro de
   compras y Bancos), con permisos y configuración declarados. Migración `0000`: cajas y accesos, medios, conceptos, formas
@@ -6318,7 +6314,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   certificación de una venta formal (H3); ni la certificación ni su origen se actualizan. Ambas tablas están en
   `RESTRICCIONES_DE_PRIVILEGIOS` (sin `delete`). **Quedan al dominio** (VCJ-9): que la suma de montos cuadre con el total, que la
   venta sea de control y del mismo cliente, y que la venta de control con DTE externo reuse su certificación.
-<<<<<<< HEAD
 - **2026-11-29 — AF-12 y AFI-8 (Activos fijos, servidor): inventario físico.** Migración `0012_af12_inventarios` con `inventarios`,
   `inventario_lineas` e `inventario_sobrantes`, y las llaves de `bajas.inventario_id` y `traslados.inventario_id`. Abrir copia la lista
   esperada (con la cantidad de cada activo), contar por id (QR) o código con cantidad encontrada en los grupos, sobrantes, cerrar
@@ -6503,7 +6498,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `requiereModulo`: «Por recibir» y «Autorizaciones del libro» salen del menú y su ruta lleva a «sin permiso». El artículo no
   muestra ni pide el concepto de gasto (formulario, tarjeta y ficha). La salida por consumo nace con destino `consumo_interno`,
   sin concepto y con un texto que explica el destino; con el libro activo sigue el gasto con su concepto.
-=======
 - **2026-11-30 — VYC-F (Ventas y cobros, servidor): `CambiarFunciones` y el guardia de funciones.** `PUT/GET
   /cuentas-por-cobrar/funciones` con `funciones.configurar` (10 cambios por minuto por usuario). `CambiarFunciones` toma el
   candado consultivo exclusivo por empresa con espera acotada (2 s; `funciones_ocupadas`, 409), relee la fila, valida (el
@@ -6543,7 +6537,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   contraseña fue puesta por otra persona y él no la ha cambiado después (`NovedadesDeAccesoDrizzle`). Sin credencial, esa
   persona sigue contando como «otra», así que no hay autoaprobación. Efecto: un usuario nuevo con el permiso no sirve de segunda
   persona durante 30 días. **Pendiente:** A-13/VCJ-3b, que reemplaza `PersonasDeLaEmpresaEnIdentidad`, debe conservar la regla.
->>>>>>> worktree-wf_62f86a4e-724-1
 
 - **2026-12-02 — VYC-F (Ventas y cobros): decisiones del usuario sobre apagar funciones** (`diseno-ventas-y-caja.md` §24.10-Z). (1) Apagar la
   caja también cuenta los cheques del último arqueo de cierre («efectivo o cheques»). (2) La segunda persona no tiene ventana de 30 días:
