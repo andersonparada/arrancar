@@ -28,10 +28,10 @@ describe('limitesDeLaPosicion', () => {
     expect(limites?.yMax).toBeCloseTo(76 - 4.2336, 4);
   });
 
-  it('el desplazamiento corre los límites', () => {
+  it('el desplazamiento corre el tope de la derecha y el de la izquierda nunca baja de 0', () => {
     const formato = formatoDeEjemplo();
     formato.desplazamiento = { xMm: 3, yMm: 0 };
-    expect(limitesDeLaPosicion(formato, 'beneficiario')).toMatchObject({ xMin: -3, xMax: 67 });
+    expect(limitesDeLaPosicion(formato, 'beneficiario')).toMatchObject({ xMin: 0, xMax: 67 });
   });
 
   it('un campo más ancho que el papel manda el borde izquierdo', () => {
@@ -56,6 +56,15 @@ describe('toparEn', () => {
 describe('camposFueraDelPapel', () => {
   it('un formato que cabe no tiene problemas', () => {
     expect(camposFueraDelPapel(formatoDeEjemplo())).toEqual([]);
+  });
+
+  it('una posición negativa se marca fuera del papel aunque el desplazamiento la compense', () => {
+    const formato = formatoDeEjemplo();
+    formato.desplazamiento = { xMm: 3, yMm: 0 };
+    formato.beneficiario.xMm = -2;
+    expect(camposFueraDelPapel(formato)).toEqual([
+      { clave: 'beneficiario', etiqueta: 'Beneficiario', lados: ['izquierda'] },
+    ]);
   });
 
   it('dice qué campo y por qué lado', () => {

@@ -46,8 +46,8 @@ export function ponerPosicion(formato: FormatoDeCheque, clave: string, destino: 
   const limites = limitesDeLaPosicion(formato, clave);
   if (!limites) return formato;
   return conCampoCambiado(formato, clave, {
-    xMm: toparEn(destino.xMm, limites.xMin, limites.xMax),
-    yMm: toparEn(destino.yMm, limites.yMin, limites.yMax),
+    xMm: toparEn(aUnDecimal(destino.xMm), limites.xMin, limites.xMax),
+    yMm: toparEn(aUnDecimal(destino.yMm), limites.yMin, limites.yMax),
   });
 }
 
@@ -60,7 +60,7 @@ export function moverCampo(formato: FormatoDeCheque, clave: string, mover: { dxM
 
 /**
  * La posición durante un arrastre: de dónde salió el campo más lo que recorrió el puntero (en píxeles) dividido entre
- * `PIXELES_POR_MM × escala`, redondeado a 0,5 mm y topado en el papel. Se calcula siempre desde el formato del inicio
+ * `PIXELES_POR_MM × escala`, con el recorrido redondeado a 0,5 mm (la medida de origen no se toca) y topado en el papel. Se calcula siempre desde el formato del inicio
  * del arrastre, así `Esc` solo tiene que volver a él.
  */
 export function arrastrarCampo(
@@ -69,8 +69,8 @@ export function arrastrarCampo(
   escala: number,
 ): FormatoDeCheque {
   const destino = {
-    xMm: redondearAMedioMm(inicio.origen.xMm + pixelesAMm(recorridoPx.x, escala)),
-    yMm: redondearAMedioMm(inicio.origen.yMm + pixelesAMm(recorridoPx.y, escala)),
+    xMm: inicio.origen.xMm + redondearAMedioMm(pixelesAMm(recorridoPx.x, escala)),
+    yMm: inicio.origen.yMm + redondearAMedioMm(pixelesAMm(recorridoPx.y, escala)),
   };
   return ponerPosicion(inicio.formato, inicio.clave, destino);
 }

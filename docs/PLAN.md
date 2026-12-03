@@ -6577,3 +6577,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   capa de cada hoja, quitar una hoja, ajuste mínimo de cuenta y de chequera, fantasma) y `teclas-del-editor`. Sin pantallas
   todavía (IC-17). Interpretaciones conservadoras anotadas en el diseño: `Alt`+`Mayús`+←/→ cambia el ancho 5 mm;
   `tamanoPt` de la chequera se aplica si el campo existe aunque la base no lo traiga.
+- **2026-12-02 — IC-16, correcciones de la revisión de Opus.** El arrastre redondea el recorrido a 0,5 mm y lo suma al origen (un clic ya no mueve una medida escrita a 0,1 mm); `ponerPosicion` redondea a un decimal (sin restos de coma flotante); el tope izquierdo y el de arriba son `max(0, −desplazamiento)` porque el servidor rechaza posiciones negativas, y `camposFueraDelPapel` marca también la posición negativa. Con prueba cada una.

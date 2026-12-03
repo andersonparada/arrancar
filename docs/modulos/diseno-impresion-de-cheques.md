@@ -838,6 +838,8 @@ actual) vaya antes de IC-17, para no mezclar sus hallazgos con el editor nuevo.
 | **IC-19** (cliente, chequera e impresión) | Ficha de la chequera → Formato con «Ajuste fino», prueba y «quedó alineada»; avisos nuevos en la vista previa | Lógica pura de los avisos | IC-17 |
 | **IC-20** (QA) | De punta a punta en el navegador | Chrome, Edge y Firefox, escritorio y celular: soporte publica una versión y la cuenta la adopta (o se rechaza si no cabe), ajuste fino de una chequera con su prueba, prueba del formato que vale para otra chequera sin ajuste, aviso de por qué sin probar, arrastre, flechas, medida escrita, deshacer, topes del papel, solo teclado, lector de pantalla, cruz de flechas en el celular, modo oscuro, 403 de soporte para un rol de cuenta | IC-18 e IC-19 |
 
+**IC-16 correcciones (2026-12-02)**: el arrastre suma al origen el recorrido ya redondeado a 0,5 mm; toda posición se redondea a un decimal; `xMin`/`yMin` = `max(0, −desplazamiento)` (el servidor no acepta posiciones negativas) y una posición negativa cuenta como fuera del papel.
+
 **IC-16 hecho (2026-12-02)**: lógica pura en `cliente/src/modulos/bancos/composables/formatos-de-cheque/`, con su `*.prueba.ts`
 cada una. Decisiones: (1) todo es inmutable: mover, ensanchar y escribir devuelven un formato nuevo (sirve al historial y a
 `Esc`); el arrastre se calcula siempre desde el formato del inicio. (2) Los topes del papel cuentan el desplazamiento y se

@@ -40,15 +40,15 @@ export function altoDelCampoMm(formato: FormatoDeCheque, clave: string): number 
 
 /**
  * Entre qué valores puede estar `xMm` y `yMm` del campo para que, con el desplazamiento, quede dentro del papel
- * (`0 ≤ x`, `x + ancho ≤ papel.ancho`, `0 ≤ y`, `y + alto ≤ papel.alto`). Si el campo no cabe, manda el borde de
+ * (`0 ≤ x` siempre, porque el servidor no acepta posiciones negativas; `x + ancho ≤ papel.ancho`, `0 ≤ y`, `y + alto ≤ papel.alto`). Si el campo no cabe, manda el borde de
  * arriba a la izquierda.
  */
 export function limitesDeLaPosicion(formato: FormatoDeCheque, clave: string): LimitesDeLaPosicion | null {
   const campo = leerCampo(formato, clave);
   if (!campo) return null;
   const { papel, desplazamiento } = formato;
-  const xMin = 0 - desplazamiento.xMm;
-  const yMin = 0 - desplazamiento.yMm;
+  const xMin = Math.max(0, -desplazamiento.xMm);
+  const yMin = Math.max(0, -desplazamiento.yMm);
   return {
     xMin,
     yMin,
@@ -69,9 +69,9 @@ export function ladosFueraDelPapel(formato: FormatoDeCheque, clave: string): Lad
   const x = campo.xMm + desplazamiento.xMm;
   const y = campo.yMm + desplazamiento.yMm;
   const lados: LadoDelPapel[] = [];
-  if (x < -TOLERANCIA) lados.push('izquierda');
+  if (x < -TOLERANCIA || campo.xMm < -TOLERANCIA) lados.push('izquierda');
   if (x + campo.anchoMm > papel.anchoMm + TOLERANCIA) lados.push('derecha');
-  if (y < -TOLERANCIA) lados.push('arriba');
+  if (y < -TOLERANCIA || campo.yMm < -TOLERANCIA) lados.push('arriba');
   if (y + altoDelCampoMm(formato, clave) > papel.altoMm + TOLERANCIA) lados.push('abajo');
   return lados;
 }

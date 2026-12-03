@@ -49,11 +49,19 @@ describe('moverCampo', () => {
     expect(movido.beneficiario.yMm).toBe(71.7);
   });
 
-  it('el desplazamiento cuenta para los topes', () => {
+  it('el desplazamiento cuenta para el tope de la derecha y nunca deja posiciones negativas', () => {
     const formato = formatoDeEjemplo();
     formato.desplazamiento = { xMm: 2, yMm: 1 };
     const movido = moverCampo(formato, 'beneficiario', { dxMm: -100, dyMm: -100 });
-    expect(movido.beneficiario).toMatchObject({ xMm: -2, yMm: -1 });
+    expect(movido.beneficiario).toMatchObject({ xMm: 0, yMm: 0 });
+  });
+
+  it('las flechas desde una medida de un decimal no dejan restos de coma flotante', () => {
+    const formato = formatoDeEjemplo();
+    formato.beneficiario.xMm = 0.8;
+    formato.beneficiario.yMm = 5.1;
+    const movido = moverCampo(formato, 'beneficiario', { dxMm: -0.5, dyMm: -5 });
+    expect(movido.beneficiario).toMatchObject({ xMm: 0.3, yMm: 0.1 });
   });
 
   it('un campo que no se usa no cambia nada', () => {
@@ -83,6 +91,14 @@ describe('arrastrarCampo', () => {
   it('con zoom, el mismo recorrido en píxeles es menos milímetros', () => {
     const movido = arrastrarCampo(inicio(), { x: PIXELES_POR_MM * 10, y: 0 }, 2);
     expect(movido.beneficiario.xMm).toBe(30);
+  });
+
+  it('un clic sin recorrido no toca una medida escrita a 0.1 mm', () => {
+    const datos = { ...inicio(), origen: { xMm: 25.3, yMm: 24.1 } };
+    datos.formato.beneficiario.xMm = 25.3;
+    datos.formato.beneficiario.yMm = 24.1;
+    const movido = arrastrarCampo(datos, { x: 0.1, y: 0 }, 1);
+    expect(movido.beneficiario).toMatchObject({ xMm: 25.3, yMm: 24.1 });
   });
 
   it('topa en el borde', () => {
