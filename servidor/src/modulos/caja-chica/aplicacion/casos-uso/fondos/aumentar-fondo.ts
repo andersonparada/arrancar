@@ -36,9 +36,11 @@ export class AumentarFondo {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeAumento): Promise<FondoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.aumentar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.aumentar(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async aumentar(operador: Operador, pedido: PeticionDeAumento) {

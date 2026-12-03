@@ -31,11 +31,11 @@ export class QuitarGasto {
   async ejecutar(operador: Operador, pedido: PeticionParaQuitarGasto): Promise<GastoDto> {
     const motivo = motivoValido(pedido.motivo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.quitar(operador, pedido.gastoId, motivo),
-    );
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.quitar(operador, pedido.gastoId, motivo);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async quitar(operador: Operador, gastoId: string, motivo: string) {

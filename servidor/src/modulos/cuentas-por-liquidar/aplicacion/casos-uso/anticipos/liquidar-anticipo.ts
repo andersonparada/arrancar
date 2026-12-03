@@ -70,9 +70,11 @@ export class LiquidarAnticipo {
    */
   async ejecutar(operador: Operador, pedido: PeticionParaLiquidarAnticipo): Promise<AnticipoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.liquidar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.liquidar(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async liquidar(operador: Operador, pedido: PeticionParaLiquidarAnticipo) {

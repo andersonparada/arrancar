@@ -36,9 +36,11 @@ export class AnularMejora {
    */
   async ejecutar(operador: Operador, pedido: AnulacionPedida): Promise<MejoraDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.anular(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async anular(operador: Operador, { mejoraId, motivo }: AnulacionPedida) {

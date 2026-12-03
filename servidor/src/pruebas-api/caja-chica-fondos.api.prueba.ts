@@ -157,6 +157,26 @@ describe('lo que se rechaza al abrir', () => {
     expect(lista.cuerpo.elementos.map((f: { nombre: string }) => f.nombre)).not.toContain('Caja enorme');
   });
 
+  it('el evento fondo_abierto queda en el registro al confirmar y, si Bancos rechaza, no queda ninguno', async () => {
+    const enElRegistro = async () =>
+      Number(
+        (
+          await comoPropietario<{ total: string }>(
+            "select count(*)::text as total from core.registro_de_eventos where nombre = 'caja-chica.fondo_abierto'",
+            [],
+          )
+        )[0]!.total,
+      );
+    const antes = await enElRegistro();
+
+    const rechazado = await e.propietario().post(RUTA_DE_FONDOS, e.conNota('Caja sin saldo', { monto: '9999999.00' }));
+    expect(rechazado.estado).toBeGreaterThanOrEqual(400);
+    expect(await enElRegistro()).toBe(antes);
+
+    await e.abrir(e.conNota('Caja con evento', { monto: '10.00' }));
+    expect(await enElRegistro()).toBe(antes + 1);
+  });
+
   it('una localidad que no existe da no encontrado', async () => {
     const respuesta = await e
       .propietario()

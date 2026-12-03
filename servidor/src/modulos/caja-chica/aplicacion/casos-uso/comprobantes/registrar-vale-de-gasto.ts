@@ -29,9 +29,11 @@ export class RegistrarValeDeGasto {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeVale): Promise<ResultadoDeAsignarDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.registrar(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async registrar(operador: Operador, pedido: PeticionDeVale) {

@@ -62,6 +62,11 @@ describe('capitalizar una línea en un activo nuevo', () => {
       aplicaAlLibroFiscal: true,
     });
     expect(eventos.at(-1)).toMatchObject({ activoId: creados[0].id, altaConjuntaId: null });
+    const enElRegistro = await comoPropietario<{ datos: { activoId: string } }>(
+      "select datos from core.registro_de_eventos where nombre = 'activos-fijos.activo_capitalizado' and datos->>'activoId' = $1",
+      [creados[0].id],
+    );
+    expect(enElRegistro).toHaveLength(1);
     expect(eventos.at(-1)?.costos.map((c) => c.montoCentavos)).toEqual([100_000]);
   });
 

@@ -32,7 +32,7 @@ function dependenciasDeCostos() {
     auditoria: compartidas.auditoria,
     correlativos: compartidas.correlativos,
     reloj: compartidas.reloj,
-    publicadorEventos: compartidas.publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     repositorio: new RepositorioActivosDrizzle(),
     clases: new RepositorioClasesDrizzle(),
     ubicaciones: new UbicacionesEnEmpresas(),

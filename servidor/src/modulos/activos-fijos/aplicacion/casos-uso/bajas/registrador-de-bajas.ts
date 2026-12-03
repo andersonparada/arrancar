@@ -30,9 +30,11 @@ export class RegistradorDeBajas {
 
   async ejecutar(operador: Operador, solicitud: SolicitudDeBaja): Promise<BajaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { baja, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, solicitud));
-    await publicadorEventos.publicar(eventos);
-    return baja;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { baja, eventos } = await this.registrar(operador, solicitud);
+      await publicadorEventos.publicar(eventos);
+      return baja;
+    });
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeBaja) {

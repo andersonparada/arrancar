@@ -6568,3 +6568,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+
+- **2026-12-02 — CT-0a3 (Bancos, Caja chica, Cuentas por liquidar y Activos fijos, servidor): publican dentro de la transacción.** Los
+  casos de uso de esos cuatro módulos mueven `publicadorEventos.publicar(...)` **dentro** del callback de `unidadDeTrabajo.ejecutar`
+  y sus composiciones reciben `publicadorDeEventos` (queda en `core.registro_de_eventos`; si se deshace, no queda). Se quita
+  `PublicadorEventosTrasConfirmar` (clase y prueba; Caja chica lo usaba en comprobantes, arqueos y reposiciones, ahora sus avisos
+  publican dentro de la transacción del que avisa). `AnularCheque.anularSinPublicar` sigue para la anulación en lote de caducos y
+  de partidas de apertura, que publican al final **dentro** de su transacción. `PublicadorEventosEnBus` no se quita de las
+  compartidas: es el bus que usa `PublicadorDeEventos`, y el campo `publicadorEventos` sigue para Terceros, Empresas, Inventarios
+  y Libro de ventas (ver el diseño de Contabilidad, CT-0a3). Sin migraciones.

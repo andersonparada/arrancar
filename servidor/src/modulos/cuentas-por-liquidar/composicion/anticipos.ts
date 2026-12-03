@@ -43,7 +43,13 @@ export function rutasDeAnticiposComponidas(): FastifyPluginAsync {
 }
 
 function dependenciasDeAnticipos(): DependenciasDeAnticipos {
-  const { unidadDeTrabajo, reloj, correlativos, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const {
+    unidadDeTrabajo,
+    reloj,
+    correlativos,
+    auditoria,
+    publicadorDeEventos: publicadorEventos,
+  } = dependenciasCompartidas();
   const movimientos = new MovimientosDeBancosDrizzle();
   return {
     unidadDeTrabajo,

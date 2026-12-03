@@ -68,9 +68,11 @@ export class LiquidarVale {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeLiquidarVale): Promise<ValeProvisionalDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.liquidar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.liquidar(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async liquidar(operador: Operador, pedido: PeticionDeLiquidarVale) {
