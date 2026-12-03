@@ -6568,3 +6568,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+- **2026-12-02 — AB-5 completo (Bancos, cliente): reporte «Solicitudes de pago» y ayuda de §3.9.** La bandeja, el flujo del 409 y
+  la referencia ya estaban desde el 2026-11-24; faltaban el reporte y la ayuda. Pantalla `/bancos/solicitudes-de-pago` (sección
+  Reportes, `bancos.solicitudes.ver`; imprime y exporta a Excel con `bancos.solicitudes.exportar`, ruta
+  `…/solicitudes/reporte/exportar`): filtros por cuenta, tipo, estado y fechas (por omisión del primero del mes a hoy), totales
+  por estado y tabla con quién pidió, quién aprobó, motivo y cuánto tardó («Pendiente», «5 h», «2 d 4 h»); la tabla se desliza
+  dentro de su tarjeta en el celular. La bandeja suma un «Cómo funcionan las aprobaciones» (con las dos frases fijas de §3.9: dos
+  aprobadores y anticipos de Cuentas por liquidar fuera, más el recordatorio de la referencia del banco). Lógica pura con pruebas
+  (`filtros-del-reporte-de-solicitudes`). Pendientes: el aviso en Inicio de referencias sin confirmar (Inicio no tiene todavía un
+  mecanismo de avisos por módulo; el aviso sigue en la bandeja) y la nota con intereses o ligada a Cuentas por pagar, que no se
+  puede enviar como solicitud.
