@@ -13,7 +13,7 @@ export type ColumnasDeActivo =
   | 'ocioso' | 'ociosoDesde' | 'motivoDeOcio' | 'fechaDeInicioDeUso' | 'fechaDeBaja' | 'porcentajeFiscal'
   | 'vidaUtilContableMeses' | 'valorResidual' | 'valorComoGanadoComun' | 'valorDeMatricula' | 'valorCatastral'
   | 'valoresDelInmuebleCompleto' | 'marca' | 'modelo' | 'numeroDeSerie' | 'placa' | 'cantidad'
-  | 'activoPadreId' | 'id' | 'observaciones' | 'responsable';
+  | 'activoPadreId' | 'id' | 'observaciones' | 'responsable' | 'moduloDeOrigen' | 'origenId';
 
 const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 
@@ -54,6 +54,8 @@ function reglasDeMontos(t: Record<ColumnasDeActivo, AnyPgColumn>) {
     ),
     check('activos_cantidad', sql`${t.cantidad} >= 1`),
     check('activos_padre_distinto', sql`${t.activoPadreId} <> ${t.id}`),
+    check('activos_origen_ajeno_completo', sql`(${t.moduloDeOrigen} is null) = (${t.origenId} is null)`),
+    check('activos_modulo_de_origen_largo', textoOpcional(t.moduloDeOrigen, 60)),
   ];
 }
 

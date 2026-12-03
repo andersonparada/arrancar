@@ -12,6 +12,7 @@ import { armarCostosDeMejora } from './costos-de-mejora.js';
 import type { DependenciasDeMejoras } from './dependencias-de-mejoras.js';
 import { aplicarEstimacion, eventoDeMejora } from './eventos-de-mejoras.js';
 import { planearCambioDeLibros } from './planear-cambio-de-libros.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 interface MejoraPedida {
   activoId: string;
@@ -46,6 +47,7 @@ export class RegistrarMejora {
     await cierres.bloquear('compartido');
     const [activo] = await repositorio.buscarBloqueando([activoId]);
     if (!activo) throw new RecursoNoEncontrado('El activo');
+    exigirSinOrigenAjeno(activo);
     activo.exigirAdmiteMejoras();
     await this.exigirFechaValida(operador, activo, solicitud.fecha);
     const armado = await this.armar(operador, { activo, solicitud });

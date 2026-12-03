@@ -2,6 +2,7 @@ import { CostoDeActivoNegativo, CostoInvalido } from '../../../dominio/errores-d
 import { exigirCapacidadDeLinea, exigirSignoDeLinea } from '../../../dominio/linea-capitalizable.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
 import type { ParteDeCosto, PlanDeCapitalizacion } from './plan-de-capitalizacion.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 /** Suma `montoCentavos` de las partes por la llave que dé `clave`. */
 function sumarPor(partes: readonly ParteDeCosto[], clave: (parte: ParteDeCosto) => string): Map<string, number> {
@@ -14,7 +15,9 @@ function sumarPor(partes: readonly ParteDeCosto[], clave: (parte: ParteDeCosto) 
 function revisarPartes(plan: PlanDeCapitalizacion): void {
   for (const parte of plan.partes) {
     exigirSignoDeLinea(parte.linea, parte.montoCentavos);
-    if (plan.existentes.has(parte.activo.id.valor)) parte.activo.exigirAdmiteCostos();
+    if (!plan.existentes.has(parte.activo.id.valor)) continue;
+    exigirSinOrigenAjeno(parte.activo);
+    parte.activo.exigirAdmiteCostos();
   }
 }
 

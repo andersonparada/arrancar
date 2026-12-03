@@ -92,6 +92,13 @@
       "when": 1796004724819,
       "tag": "0012_af12_inventarios",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796268437324,
+      "tag": "0013_cu_0b_origen",
+      "breakpoints": true
     }
   ]
 }

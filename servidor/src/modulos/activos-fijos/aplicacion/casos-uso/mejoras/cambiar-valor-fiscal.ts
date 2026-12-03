@@ -12,6 +12,7 @@ import type { DependenciasDeCambioDeLibros } from './dependencias-de-mejoras.js'
 import { eventoDeBaseFiscal } from './eventos-de-mejoras.js';
 import { motivoLimpio } from './motivo-de-revision.js';
 import { planearCambioDeLibros } from './planear-cambio-de-libros.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 interface CambioPedido {
   activoId: string;
@@ -66,6 +67,7 @@ export class CambiarValorFiscalDelInmueble {
     await this.dependencias.cierres.bloquear('compartido');
     const [activo] = await this.dependencias.repositorio.buscarBloqueando([activoId]);
     if (!activo) throw new RecursoNoEncontrado('El activo');
+    exigirSinOrigenAjeno(activo);
     activo.exigirAdmiteMejoras();
     return activo;
   }

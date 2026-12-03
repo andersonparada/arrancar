@@ -13,6 +13,7 @@ import {
   type ValoresDelInmuebleDeActivo,
 } from './reglas-de-activo.js';
 import type { EstadoDeActivo } from './tipos-de-activo.js';
+import { columnasDeOrigen, type OrigenAjenoDeActivo, type OrigenEntregado } from './origen-de-activo.js';
 import { SIN_HISTORIA, SIN_USO } from './vida-inicial-de-activo.js';
 
 export { ActivoInvalido };
@@ -43,7 +44,7 @@ export interface VidaDeActivo {
   fotoArchivoId: string | null;
 }
 
-export interface PropiedadesDeActivo extends DatosDeActivo, UbicacionDeActivo, VidaDeActivo {
+export interface PropiedadesDeActivo extends DatosDeActivo, UbicacionDeActivo, VidaDeActivo, OrigenAjenoDeActivo {
   id: ActivoId;
   empresaId: Identificador<'Empresa'>;
 }
@@ -54,6 +55,8 @@ export interface EntradaDeAlta {
   ubicacion: UbicacionDeActivo;
   /** Los activos que se crean juntos desde una misma asignación de la bandeja comparten este id (AFI). */
   altaConjuntaId?: string | null;
+  /** Solo lo pone la orden de otro módulo: de quién es el activo. */
+  deOrigen?: OrigenEntregado | null;
 }
 
 /** Lo que se puede cambiar al editar: el código y el tipo de registro no se cambian. */
@@ -104,7 +107,7 @@ export class Activo extends Entidad<ActivoId> {
    */
   static crear(
     empresaId: Identificador<'Empresa'>,
-    { datos, ubicacion, altaConjuntaId = null }: EntradaDeAlta,
+    { datos, ubicacion, altaConjuntaId = null, deOrigen = null }: EntradaDeAlta,
     inciso: IncisoFiscal,
   ): Activo {
     const validos = datosDeActivoValidos(datos, inciso);
@@ -119,6 +122,7 @@ export class Activo extends Entidad<ActivoId> {
       ...SIN_HISTORIA,
       fechaDeInicioDeUso: enConstruccion ? null : validos.fechaDeAdquisicion,
       altaConjuntaId,
+      ...columnasDeOrigen(deOrigen),
     });
   }
 

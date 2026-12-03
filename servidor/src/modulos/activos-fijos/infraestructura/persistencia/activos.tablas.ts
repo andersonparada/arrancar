@@ -10,7 +10,8 @@ import { esquemaActivosFijos } from './esquema.tablas.js';
 
 /**
  * Los activos de la empresa (diseño §5.3). Sin alcance por localidad: solo `politicaPorEmpresa()` (AF-P2 a). El costo
- * y la depreciación acumulada no se guardan aquí: salen de `costos`, `saldos_iniciales` y `cuotas`.
+ * y la depreciación acumulada no se guardan aquí: salen de `costos`, `saldos_iniciales` y `cuotas`. `modulo_de_origen` y
+ * `origen_id` (sin llave, como Bancos) dicen que otro módulo lo creó con su orden: solo ese módulo lo anula o lo da de baja.
  */
 export const activos = esquemaActivosFijos.table(
   'activos',
@@ -48,6 +49,8 @@ export const activos = esquemaActivosFijos.table(
     cantidad: integer().default(1).notNull(),
     enBodega: boolean().default(false).notNull(),
     altaConjuntaId: uuid(),
+    moduloDeOrigen: text(),
+    origenId: uuid(),
     localidadId: uuid(),
     departamentoId: uuid(),
     responsable: text(),
