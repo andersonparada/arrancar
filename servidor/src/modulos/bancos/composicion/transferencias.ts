@@ -18,6 +18,7 @@ import { RepositorioTransferenciasDrizzle } from '../infraestructura/persistenci
 import { PoliticaDeMismaFechaEnAnulacionEnConfiguracion } from '../infraestructura/politica-de-misma-fecha-en-anulacion.configuracion.js';
 import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { conversionDeMoneda } from './conversion-de-moneda.js';
 
 /** Las dependencias de las transferencias; también las usa la aprobación de solicitudes (`solicitudes.ts`). */
 export function dependenciasDeTransferencias() {
@@ -31,6 +32,7 @@ export function dependenciasDeTransferencias() {
     reloj,
     conceptos: new ConceptosDeMovimientos(new RepositorioConceptosDrizzle()),
     aprobaciones: puertaDeAprobacion(),
+    conversion: conversionDeMoneda(),
     repositorio: new RepositorioTransferenciasDrizzle(),
     repositorioMovimientos: new RepositorioMovimientosDrizzle(),
     consultas: new ConsultasTransferenciasDrizzle(),

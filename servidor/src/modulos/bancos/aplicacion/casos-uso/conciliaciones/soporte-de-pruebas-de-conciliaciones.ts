@@ -1,3 +1,4 @@
+import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -110,6 +111,7 @@ function dependenciasDePrueba(dobles: DoblesDePrueba) {
     ...comunes,
     repositorio: movimientos,
     consultas: movimientos,
+    conversion: conversionDePrueba(movimientos),
     reglas,
     correlativos: new CorrelativosEnMemoria(),
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(),

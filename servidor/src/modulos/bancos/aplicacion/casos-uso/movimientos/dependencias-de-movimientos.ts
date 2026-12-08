@@ -13,6 +13,7 @@ import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { ModulosDeOrigen } from '../../puertos/modulos-de-origen.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import type { RevisorDeCambios } from '../../revisor-de-cambios.js';
+import type { ConversionDeMoneda } from '../../conversion-de-moneda.js';
 
 /** Lo que usan los casos de uso de los movimientos. */
 export interface DependenciasDeMovimientos {
@@ -33,6 +34,8 @@ export interface DependenciasDeMovimientos {
   cuotas: CuotasDelCargo;
   /** Si la nota de débito pide aprobación (`bancos.aprobaciones.*`): en ese caso se envía como solicitud. */
   aprobaciones: PuertaDeAprobacion;
+  /** La moneda de la cuenta del movimiento y su equivalente en quetzales (Multimoneda, §7.2). */
+  conversion: ConversionDeMoneda;
 }
 
 /**

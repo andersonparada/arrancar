@@ -4,6 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Concepto } from '../../../dominio/concepto.js';
 import { ChequeraInactiva, CuentaBancariaInactiva } from '../../../dominio/errores.js';
+import { TransferenciaEntreMonedasNoSeSolicita } from '../../../dominio/errores-de-moneda.js';
 import type { DatosDeSolicitud } from '../../../dominio/solicitud.js';
 import { ConceptosDeTransferencia } from '../../conceptos-de-transferencia.js';
 import type { PedidoDeSolicitud } from '../../dto/solicitud.dto.js';
@@ -78,6 +79,7 @@ export class ValidadorDeSolicitud {
   ): Promise<SolicitudValidada> {
     const { cuentaOrigenId, cuentaDestinoId, tipo, fecha, monto, referencia, observaciones } = pedido;
     await this.exigirCuentasActivas([cuentaOrigenId, cuentaDestinoId]);
+    await this.exigirMismaMoneda(cuentaOrigenId, cuentaDestinoId);
     await this.revisarLaFecha(operador, cuentaOrigenId, fecha);
     await this.revisarLaFecha(operador, cuentaDestinoId, fecha);
     const conceptos = await new ConceptosDeTransferencia(this.dependencias).resolver(operador, pedido);
@@ -94,6 +96,16 @@ export class ValidadorDeSolicitud {
     const modulosActivos = await this.dependencias.modulosDeOrigen.activos(operador);
     const esTarjeta = await cuentaEsTarjeta(this.dependencias.consultasMovimientos, cuentaBancariaId);
     return this.dependencias.conceptos.elegido(conceptoId, tipo, { modulosActivos, esTarjeta });
+  }
+
+  /** La solicitud no lleva lo que entra al destino ni la confirmación del tipo de cambio: sin ellos no se podría ejecutar. */
+  private async exigirMismaMoneda(origenId: string, destinoId: string): Promise<void> {
+    const { consultasMovimientos } = this.dependencias;
+    const [origen, destino] = await Promise.all([
+      consultasMovimientos.perfilDe(origenId),
+      consultasMovimientos.perfilDe(destinoId),
+    ]);
+    if (origen.moneda !== destino.moneda) throw new TransferenciaEntreMonedasNoSeSolicita();
   }
 
   private async exigirCuentasActivas(cuentas: string[]): Promise<void> {

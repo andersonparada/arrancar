@@ -235,6 +235,7 @@ export async function crearMovimiento(escenario: Escenario): Promise<string> {
         tipo: 'cheque',
         fecha: '2026-03-10',
         monto: '100',
+        montoEnQuetzales: '100',
         conceptoId: concepto!.id,
         referencia: `CH${siguiente()}`,
       })

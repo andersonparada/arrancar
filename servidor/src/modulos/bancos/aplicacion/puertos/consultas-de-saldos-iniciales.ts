@@ -8,6 +8,8 @@ export interface CuentaConSuCabecera {
   bancoNombre: string | null;
   activa: boolean;
   esTarjeta: boolean;
+  /** La moneda de la cuenta; sus montos van en ella. */
+  moneda: string;
   /** Nulo si la cuenta no tiene saldo inicial. */
   cabeceraId: string | null;
   saldoSegunLibrosAnteriores: string | null;
@@ -24,6 +26,8 @@ export interface PartidaDeLaBase {
   tipo: 'credito' | 'debito' | 'cheque';
   fecha: string;
   monto: string;
+  /** Lo que vale en quetzales al tipo del corte (igual a `monto` en una cuenta en quetzales). */
+  montoEnQuetzales: string;
   serie: string | null;
   numeroDeCheque: number | null;
   beneficiario: string | null;

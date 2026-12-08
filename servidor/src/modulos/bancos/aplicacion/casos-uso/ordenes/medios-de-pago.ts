@@ -42,6 +42,7 @@ export class MediosDePagoDeBancos {
       nombre: cuenta.nombre,
       bancoNombre: cuenta.bancoNombre,
       numero: cuenta.numero,
+      moneda: cuenta.moneda,
       saldoCentavos: aCentavos(await movimientos.saldoAlFinDe(cuenta.id, fecha)),
       chequeras: await Promise.all(delaCuenta.map((chequera) => this.chequeraParaPagar(chequera))),
     };
