@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ChequeAnulado, PagoSustitutoPosible } from '../../servicios/tipos-de-cheques-anulados';
 import {
   ayudaDelDocumentoDelPago,
+  TEXTO_DE_NO_SE_DEBE,
   textoDePrescripcion,
   textosPendientesDeCotejo,
 } from '../../textos-de-cheques-de-apertura';
@@ -150,20 +151,26 @@ describe('listas y avisos', () => {
 });
 
 describe('textos legales', () => {
-  it('la prescripción no trae plazos fijos y advierte la interrupción por la entrega del cheque', () => {
+  it('la prescripción da los plazos del Código Civil y no da por entregado el cheque', () => {
     const { texto, pendienteDeCotejo } = textoDePrescripcion('10/01/2026');
-    expect(texto).toMatch(/no opera sola/);
-    expect(texto).toMatch(/interrumpe el reconocimiento de la deuda/);
-    expect(texto).toMatch(/10\/01\/2026/);
-    expect(texto).not.toMatch(/\b(2|5|dos|cinco) años/);
-    expect(pendienteDeCotejo).toBe(true);
+    expect(texto).toMatch(/no borra la deuda por sí sola/);
+    expect(texto).toMatch(/5 años/);
+    expect(texto).toMatch(/2 años/);
+    expect(texto).toMatch(/Código de Trabajo/);
+    expect(texto).toMatch(/cheque fechado el 10\/01\/2026/);
+    expect(pendienteDeCotejo).toBe(false);
   });
 
-  it('lista los textos que siguen sin cotejar', () => {
-    expect(textosPendientesDeCotejo().map((t) => t.cita)).toEqual([
-      'Código Civil: plazos de prescripción y su interrupción (sin plazos fijos hasta cotejar)',
-      'Ley del IVA, arts. 7.4, 16, 18 y 37 (reversión del crédito fiscal en no_se_debe)',
-    ]);
+  it('«No se debe» cita el art. 17 y no el 7.4, y separa anulación de nota de crédito', () => {
+    expect(TEXTO_DE_NO_SE_DEBE.texto).toMatch(/art\. 17/);
+    expect(TEXTO_DE_NO_SE_DEBE.texto).not.toMatch(/7\.4/);
+    expect(TEXTO_DE_NO_SE_DEBE.texto).toMatch(/anuló la factura/);
+    expect(TEXTO_DE_NO_SE_DEBE.texto).toMatch(/no tomó crédito fiscal/);
+    expect(TEXTO_DE_NO_SE_DEBE.pendienteDeCotejo).toBe(false);
+  });
+
+  it('ya no quedan textos sin cotejar', () => {
+    expect(textosPendientesDeCotejo()).toEqual([]);
   });
 });
 

@@ -1,0 +1,97 @@
+import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { Entidad } from '../../core/compartido/dominio/entidad.js';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import {
+  descargaSegunTipo,
+  exigirArticuloSegunTipo,
+  exigirComponentesSegunTipo,
+  exigirPrecio,
+  textoObligatorio,
+  textoOpcional,
+  type ComponenteDeCombo,
+  type DescargaDeProducto,
+  type TipoDeProducto,
+} from './reglas-de-producto.js';
+
+export {
+  ProductoInvalido,
+  type ComponenteDeCombo,
+  type DescargaDeProducto,
+  type TipoDeProducto,
+} from './reglas-de-producto.js';
+
+export type ProductoId = Identificador<'Producto'>;
+export type ClaseFiscalDeProducto = 'gravada' | 'exenta';
+
+/** Lo que el usuario puede escribir de un producto; `descarga` nula significa «la que corresponde al tipo». */
+export interface DatosDeProducto {
+  nombre: string;
+  codigo: string | null;
+  tipo: TipoDeProducto;
+  articuloId: string | null;
+  descarga: DescargaDeProducto | null;
+  precio: string;
+  categoriaDeVenta: string | null;
+  conceptoDeIngresoId: string | null;
+  claseFiscal: ClaseFiscalDeProducto;
+  activo: boolean;
+  componentes: ComponenteDeCombo[];
+}
+
+export interface PropiedadesDeProducto extends Omit<DatosDeProducto, 'descarga'> {
+  id: ProductoId;
+  empresaId: Identificador<'Empresa'>;
+  descarga: DescargaDeProducto;
+}
+
+/** Un producto con ventas no cambia lo que descarga: la copia de cada línea ya lo guardó (§24.2). */
+export class ProductoConVentas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'producto_con_ventas';
+}
+
+/** Revisa y normaliza lo que se escribió; el tipo manda sobre el artículo, la descarga y los componentes. */
+function datosValidos(datos: DatosDeProducto): Omit<PropiedadesDeProducto, 'id' | 'empresaId'> {
+  exigirArticuloSegunTipo(datos.tipo, datos.articuloId);
+  const precio = exigirPrecio(datos.precio);
+  exigirComponentesSegunTipo(datos.tipo, datos.componentes, precio);
+  return {
+    ...datos,
+    nombre: textoObligatorio(datos.nombre, 'Nombre'),
+    codigo: textoOpcional(datos.codigo),
+    categoriaDeVenta: textoOpcional(datos.categoriaDeVenta),
+    precio,
+    descarga: descargaSegunTipo(datos.tipo, datos.descarga),
+  };
+}
+
+/** Producto de la empresa. Sus reglas van aquí, en el dominio. */
+export class Producto extends Entidad<ProductoId> {
+  private constructor(private propiedades: PropiedadesDeProducto) {
+    super(propiedades.id);
+  }
+
+  static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeProducto): Producto {
+    return new Producto({ ...datosValidos(datos), empresaId, id: Identificador.nuevo() });
+  }
+
+  static reconstruir(propiedades: PropiedadesDeProducto): Producto {
+    return new Producto(propiedades);
+  }
+
+  /**
+   * @throws ProductoConVentas si ya tiene ventas y se cambia su tipo, su artículo o su descarga.
+   */
+  cambiarDatos(datos: DatosDeProducto, { conVentas }: { conVentas: boolean }): void {
+    const nuevos = datosValidos(datos);
+    const { tipo, articuloId, descarga } = this.propiedades;
+    if (conVentas && (nuevos.tipo !== tipo || nuevos.articuloId !== articuloId || nuevos.descarga !== descarga)) {
+      throw new ProductoConVentas('El producto ya tiene ventas: su tipo, su artículo y su descarga no se cambian.');
+    }
+    this.propiedades = { ...this.propiedades, ...nuevos };
+  }
+
+  /** Copia de solo lectura de sus propiedades, para guardarla. */
+  instantanea(): Readonly<PropiedadesDeProducto> {
+    return { ...this.propiedades, componentes: this.propiedades.componentes.map((c) => ({ ...c })) };
+  }
+}

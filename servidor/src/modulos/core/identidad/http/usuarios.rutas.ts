@@ -4,6 +4,7 @@ import type { UsuariosControlador } from './usuarios.controlador.js';
 import {
   esquemaAsignaciones,
   esquemaCambioContrasena,
+  esquemaCambioDeMiContrasena,
   esquemaCambioUsuario,
   esquemaNuevoUsuario,
   esquemaParamsUsuario,
@@ -39,6 +40,12 @@ function rutasDeCambio(app: Aplicacion, usuarios: UsuariosControlador): void {
     schema: { tags, params: esquemaParamsUsuario, body: esquemaCambioContrasena },
     preHandler: editar,
     handler: usuarios.cambiarContrasena,
+  });
+  // Sin permiso: cambiar la propia contraseña no depende de los roles (pide la actual).
+  app.put('/sesion/contrasena', {
+    schema: { tags, body: esquemaCambioDeMiContrasena },
+    preHandler: proteger(),
+    handler: usuarios.cambiarMiContrasena,
   });
 }
 

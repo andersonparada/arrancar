@@ -1,0 +1,38 @@
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type { DatosDeAnticipo } from '../../dominio/cobros/anticipos.js';
+import type { Cobro } from '../../dominio/cobros/cobro.js';
+import type { cobros } from './cobros.tablas.js';
+
+type Fila = typeof cobros.$inferSelect;
+
+function anticipoDeFila(fila: Fila): DatosDeAnticipo | null {
+  if (fila.naturalezaDeAnticipo === null) return null;
+  const { autorizacionFelDeAnticipo: autorizacionFel, serieDeAnticipo: serie, numeroDeAnticipo: numero } = fila;
+  return {
+    naturaleza: fila.naturalezaDeAnticipo,
+    referenciaDeContrato: fila.referenciaDeContrato,
+    fechaPactadaDePrestacion: fila.fechaPactadaDePrestacion,
+    dte: autorizacionFel && serie && numero ? { autorizacionFel, serie, numero } : null,
+  };
+}
+
+/** Convierte la fila al dominio (el dinero en centavos enteros); la anulación y el rechazo se ven en el estado. */
+export function cobroDeFila(fila: Fila): Cobro {
+  return {
+    id: fila.id,
+    clienteId: fila.clienteId,
+    numeracionId: fila.numeracionId,
+    numero: fila.numero,
+    anioDeNumero: fila.anioDeNumero,
+    numeroImpreso: fila.numeroImpreso,
+    forma: fila.forma,
+    medio: fila.medio,
+    fecha: fila.fecha,
+    montoCentavos: aCentavos(fila.monto),
+    movimientoId: fila.movimientoId,
+    referencia: fila.referencia,
+    bancoDelCheque: fila.bancoDelCheque,
+    estado: fila.estado,
+    anticipo: anticipoDeFila(fila),
+  };
+}

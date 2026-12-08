@@ -16,6 +16,20 @@ function tipoDelRenglon(documento: DocumentoGuardado, renglon: RenglonDePlan) {
   return renglon.sentido;
 }
 
+/**
+ * La entrada de una devolución de venta se ordena dentro del día con las salidas (después de la venta que devuelve) y su
+ * costo lo calcula el método, siguiendo el de su salida (A-15).
+ */
+const esDevolucionDeVenta = (documento: DocumentoGuardado): boolean => documento.clase === 'devolucion_de_venta';
+
+/** Dentro del día: la entrada primero, salvo la devolución de una venta, que va con las salidas. */
+const ordenDelDiaDe = (documento: DocumentoGuardado, esEntrada: boolean): 0 | 2 =>
+  esEntrada && !esDevolucionDeVenta(documento) ? ORDEN_DEL_DIA.entrada : ORDEN_DEL_DIA.salida;
+
+/** Lo que calcula el método: las salidas (menos la devolución a proveedor, que sale al costo de su entrada) y la devolución de venta. */
+const calculaElMetodo = (documento: DocumentoGuardado, esEntrada: boolean): boolean =>
+  esDevolucionDeVenta(documento) || (!esEntrada && documento.clase !== 'devolucion_a_proveedor');
+
 /** Si el renglón suma a su bodega: las entradas y la mitad de destino de un traslado; las demás restan. */
 const sumaALaBodega = (documento: DocumentoGuardado, renglon: RenglonDePlan): boolean =>
   documento.clase === 'entrada_de_traslado' || tipoDelRenglon(documento, renglon) === 'entrada';
@@ -91,14 +105,14 @@ export function nuevoMovimiento(documento: DocumentoGuardado, renglon: RenglonDe
     bodegaId: documento.bodegaId,
     loteId: renglon.loteId,
     fecha: documento.fecha,
-    ordenDelDia: esEntrada ? ORDEN_DEL_DIA.entrada : ORDEN_DEL_DIA.salida,
+    ordenDelDia: ordenDelDiaDe(documento, esEntrada),
     tipo,
     cantidad: signoDe(tipo) * renglon.cantidad,
     cantidadEscrita: renglon.cantidadEscrita,
     unidadEscritaId: renglon.unidadEscritaId,
     costoUnitario: esEntrada ? costoUnitarioDe(renglon.costoTotal, renglon.cantidad) : 0n,
     costoTotal: esEntrada ? renglon.costoTotal : 0n,
-    costoDelMetodo: !esEntrada && documento.clase !== 'devolucion_a_proveedor',
+    costoDelMetodo: calculaElMetodo(documento, esEntrada),
     ...referenciasDelLibro(documento, renglon),
   };
 }

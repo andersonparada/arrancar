@@ -32,6 +32,7 @@ import { bodegas } from './bodegas.tablas.js';
 import {
   reglasDeCausaYSoporte,
   reglasDeDocumento,
+  reglasDeOrigen,
   reglasDeTextoYAnulacion,
   reglasDeTraslado,
 } from './documentos.reglas.js';
@@ -67,6 +68,9 @@ const columnas = {
   autorizacionFel: uuid(),
   /** Solo en la clase `ajuste`: el ajuste aprobado del que nace. */
   ajusteId: uuid(),
+  /** Solo en las clases que ordena otro módulo (venta): quién y con qué documento; sin llave (puede estar apagado). */
+  moduloDeOrigen: text(),
+  documentoDeOrigenId: uuid(),
   observaciones: text(),
   estado: text().$type<EstadoDeDocumento>().notNull().default('vigente'),
   anuladoEn: timestamp({ withTimezone: true }),
@@ -148,6 +152,9 @@ const indicesUnicos = (t: Columnas) => [
   uniqueIndex('documentos_recepcion_de_traslado_unica')
     .on(t.documentoRelacionadoId)
     .where(sql`${t.clase} = 'entrada_de_traslado' and ${t.estado} = 'vigente'`),
+  uniqueIndex('documentos_origen_unico')
+    .on(t.empresaId, t.clase, t.moduloDeOrigen, t.documentoDeOrigenId)
+    .where(sql`${t.moduloDeOrigen} is not null and ${t.estado} = 'vigente'`),
   uniqueIndex('documentos_saldo_inicial_por_bodega_unico')
     .on(t.empresaId, t.bodegaId)
     .where(sql`${t.clase} = 'saldo_inicial' and ${t.estado} = 'vigente'`),
@@ -168,6 +175,7 @@ export const documentos = esquemaInventarios.table('documentos', columnas, (t) =
   ...reglasDeDocumento(t),
   ...reglasDeCausaYSoporte(t),
   ...reglasDeTextoYAnulacion(t),
+  ...reglasDeOrigen(t),
   ...reglasDeTraslado(t),
   politicaPorEmpresa(),
   politicaPorAlcanceOpcionalOEn(ALCANCE_DE_BODEGAS, 'bodega_id', 'bodega_de_destino_id'),

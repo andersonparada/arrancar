@@ -6,16 +6,8 @@ import type {
   NuevoMovimiento,
   NuevoRecalculo,
 } from '../aplicacion/puertos/almacen-del-kardex.js';
-import type {
-  ArticuloParaMovimiento,
-  BodegaParaMovimiento,
-  CatalogosDelKardex,
-  LoteParaMovimiento,
-} from '../aplicacion/puertos/catalogos-del-kardex.js';
 import type { CambioDeMovimiento, SaldoDelArticulo } from '../dominio/costeo/cambios-del-recorrido.js';
 import type { MovimientoDelKardex } from '../dominio/costeo/movimientos-del-kardex.js';
-import type { ConversionDeArticulo } from '../dominio/conversion.js';
-import type { UnidadParaConvertir } from '../dominio/conversion-a-base.js';
 import type { DocumentoDto } from '../aplicacion/dto/documento.dto.js';
 import type {
   AnulacionDeDocumento,
@@ -29,6 +21,7 @@ import type { MetodoGuardado, RepositorioDeMetodos } from '../aplicacion/puertos
 import type { MetodoDeCosteo } from '../dominio/costeo/tipos.js';
 import type { ArticuloDeKardex, ConsultasDelKardex, FilaDeKardex } from '../aplicacion/puertos/consultas-del-kardex.js';
 import type { ExistenciaDto } from '../aplicacion/dto/existencia.dto.js';
+import { CatalogosEnMemoria } from './dobles-de-catalogos-del-kardex.js';
 import { documentoDtoDe, renglonDeDocumento } from './renglon-de-documento.js';
 
 interface MovimientoGuardado extends MovimientoDelKardex {
@@ -40,13 +33,8 @@ interface MovimientoGuardado extends MovimientoDelKardex {
  * semántica que la base real salvo la seguridad por filas. Las pruebas de los casos de uso lo comparten.
  */
 export class KardexEnMemoria
-  implements
-    AlmacenDelKardex,
-    ExistenciasPorBodega,
-    RepositorioDeDocumentos,
-    RepositorioDeMetodos,
-    CatalogosDelKardex,
-    ConsultasDelKardex
+  extends CatalogosEnMemoria
+  implements AlmacenDelKardex, ExistenciasPorBodega, RepositorioDeDocumentos, RepositorioDeMetodos, ConsultasDelKardex
 {
   readonly bloqueos: string[][] = [];
   readonly movimientos: MovimientoGuardado[] = [];
@@ -56,15 +44,6 @@ export class KardexEnMemoria
   readonly capas = new Map<string, DerivadoDePeps>();
   readonly existenciasPorClave = new Map<string, bigint>();
   readonly metodos: MetodoGuardado[] = [];
-  readonly articulosDelCatalogo = new Map<string, ArticuloParaMovimiento>();
-  readonly unidadesDelCatalogo = new Map<string, UnidadParaConvertir>();
-  readonly conversiones = new Map<string, ConversionDeArticulo[]>();
-  readonly lotesDelCatalogo = new Map<string, LoteParaMovimiento>();
-  readonly bodegasDelCatalogo = new Map<string, BodegaParaMovimiento>();
-  /** Bodegas que existen pero el usuario no tiene asignadas: `bodega` no las encuentra. */
-  readonly bodegasOcultas = new Set<string>();
-  /** El orden de los candados y de la lectura de artículos, para probar que el candado va primero. */
-  readonly orden: string[] = [];
   private secuencia = 0;
 
   // AlmacenDelKardex
@@ -161,6 +140,19 @@ export class KardexEnMemoria
   }
   async bloquearSaldosInicialesDeBodegas(): Promise<void> {}
 
+  async buscarPorOrigen(origen: {
+    clase: string;
+    modulo: string;
+    documentoId: string;
+  }): Promise<DocumentoGuardado | null> {
+    const esDelOrigen = (d: DocumentoGuardado) =>
+      d.clase === origen.clase &&
+      d.moduloDeOrigen === origen.modulo &&
+      d.documentoDeOrigenId === origen.documentoId &&
+      d.estado === 'vigente';
+    return [...this.documentosGuardados.values()].find(esDelOrigen) ?? null;
+  }
+
   async anular(id: string, _anulacion: AnulacionDeDocumento): Promise<void> {
     this.documentosGuardados.get(id)!.estado = 'anulado';
   }
@@ -190,35 +182,6 @@ export class KardexEnMemoria
   }
 
   async bloquearPolitica(): Promise<void> {}
-
-  // CatalogosDelKardex
-  async articulos(ids: readonly string[]): Promise<ArticuloParaMovimiento[]> {
-    this.orden.push('leer_articulos');
-    return ids.flatMap((id) => this.articulosDelCatalogo.get(id) ?? []);
-  }
-
-  async unidades(ids: readonly string[]): Promise<UnidadParaConvertir[]> {
-    return ids.flatMap((id) => this.unidadesDelCatalogo.get(id) ?? []);
-  }
-
-  async conversionesDe(articuloIds: readonly string[]): Promise<Map<string, ConversionDeArticulo[]>> {
-    return new Map(articuloIds.map((id) => [id, this.conversiones.get(id) ?? []]));
-  }
-
-  async lotes(ids: readonly string[]): Promise<LoteParaMovimiento[]> {
-    return ids.flatMap((id) => this.lotesDelCatalogo.get(id) ?? []);
-  }
-
-  async bodega(id: string): Promise<BodegaParaMovimiento | null> {
-    return this.bodegasOcultas.has(id) ? null : (this.bodegasDelCatalogo.get(id) ?? null);
-  }
-
-  /** Las bodegas que el usuario «no ve» (las de `bodegasOcultas`) igual existen para elegirlas como destino. */
-  async bodegaParaTraslado(id: string): Promise<BodegaParaMovimiento | null> {
-    return this.bodegasDelCatalogo.get(id) ?? null;
-  }
-
-  async exigirReferencias(): Promise<void> {}
 
   // ConsultasDelKardex
   async documentos(): Promise<DocumentoDto[]> {

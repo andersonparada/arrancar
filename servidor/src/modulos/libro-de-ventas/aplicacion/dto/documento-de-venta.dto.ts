@@ -4,6 +4,7 @@ import type { ClaseFiscal, TipoDeLinea } from '../../dominio/calculo-de-lineas.j
 import type { TipoDeIdentificacion } from '../../dominio/receptor.js';
 import type { RegimenDeIsr, RegimenDeIva } from '../../dominio/regimen-de-la-empresa.js';
 import type { TipoDeDocumento, TipoDte } from '../../dominio/tipos-de-documento.js';
+import type { LiquidacionDeVentaDto } from './liquidacion.dto.js';
 import type { RetencionRecibidaDto } from './retenciones.dto.js';
 
 /** Una línea del documento; el dinero, como texto con dos decimales. */
@@ -98,7 +99,11 @@ export interface DocumentoDeVentaFichaDto extends DocumentoDeVentaListadoDto {
   notas: NotaDeLaFacturaDto[];
   /** Las retenciones del documento, vigentes y anuladas. */
   retenciones: RetencionRecibidaDto[];
+  /** Cómo se liquidó (y, si se anuló, su contrapartida); vacío si el documento va a la cartera. */
+  liquidaciones: LiquidacionDeVentaDto[];
   anulacion: AnulacionDeVentaDto | null;
+  /** Se anuló en la SAT con el destino desactivado y éste aún no lo resuelve (ISO); `null` si no. */
+  anulacionPendienteEnDestinoEn: string | null;
 }
 
 /** Los filtros de la lista; todos opcionales. */

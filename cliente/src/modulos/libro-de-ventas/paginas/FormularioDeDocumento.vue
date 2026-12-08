@@ -8,6 +8,7 @@ import CamposDeLaFel from '../componentes/registro/CamposDeLaFel.vue';
 import CamposDelEncabezado from '../componentes/registro/CamposDelEncabezado.vue';
 import EditorDeLineas from '../componentes/registro/EditorDeLineas.vue';
 import MasDatosDelDocumento from '../componentes/registro/MasDatosDelDocumento.vue';
+import VentanaDeFespAPersonaJuridica from '../componentes/registro/VentanaDeFespAPersonaJuridica.vue';
 import ProblemaDelRegistro from '../componentes/registro/ProblemaDelRegistro.vue';
 import { sumaDeLineas } from '../composables/documentos/lineas-del-documento';
 import { usarRegistroDeDocumento } from '../composables/documentos/usar-registro-de-documento';
@@ -81,6 +82,14 @@ function alPresionarEnter(evento: KeyboardEvent): void {
       :enviando="registro.enviando.value"
       @cancelar="router.back()"
       @registrar-otro="registro.registrarYOtro"
+    />
+    <VentanaDeFespAPersonaJuridica
+      v-model:motivo="registro.confirmacion.motivo.value"
+      :abierta="registro.confirmacion.abierta.value"
+      :enviando="registro.enviando.value"
+      :error="registro.confirmacion.error.value"
+      @confirmar="registro.confirmarFesp"
+      @cerrar="registro.confirmacion.cerrar"
     />
   </form>
 </template>

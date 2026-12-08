@@ -13,10 +13,12 @@ import {
 import { CAUSAS_DE_ANULACION } from '../dominio/baja-de-documento.js';
 import { CLASES_FISCALES } from '../dominio/calculo-de-lineas.js';
 import { DESTINOS_DE_DOCUMENTO } from '../dominio/destino-del-documento.js';
+import { CLASES_DE_LIQUIDACION, MOTIVOS_SIN_CONTRAPRESTACION } from '../dominio/liquidacion/clases-de-liquidacion.js';
 import { TIPOS_DE_IDENTIFICACION } from '../dominio/receptor.js';
 import { TIPOS_DE_DOCUMENTO, TIPOS_DTE } from '../dominio/tipos-de-documento.js';
 
 const MAXIMO_DE_LINEAS = 200;
+const MAXIMO_DE_LIQUIDACIONES = 20;
 const LIMITE_POR_OMISION = 50;
 const LIMITE_MAXIMO = 200;
 
@@ -27,6 +29,16 @@ const esquemaLinea = z.object({
   descripcion: textoOpcional(300),
   total: decimalObligatorio(2),
   otrosImpuestos: decimalOpcional(2),
+});
+
+/** Una fila de la liquidación de un documento sin destino (§24.10-L); el dominio revisa qué clase admite cada tipo. */
+const esquemaLiquidacion = z.object({
+  clase: z.enum(CLASES_DE_LIQUIDACION),
+  monto: decimalObligatorio(2),
+  cuentaBancariaId: idOpcional(),
+  referencia: textoOpcional(100),
+  motivoSinContraprestacion: opcionOpcional(MOTIVOS_SIN_CONTRAPRESTACION),
+  motivo: textoOpcional(300),
 });
 
 /** La factura del sistema anterior que corrige una nota: número y fecha van juntos. */
@@ -65,6 +77,10 @@ export const esquemaDocumento = z.object({
   ivaDelDte: decimalOpcional(2),
   observaciones: textoOpcional(500),
   lineas: z.array(esquemaLinea).min(1).max(MAXIMO_DE_LINEAS),
+  /** Solo en un documento sin destino; sin dato, queda sin liquidar. */
+  liquidacion: z.array(esquemaLiquidacion).max(MAXIMO_DE_LIQUIDACIONES).nullish(),
+  /** Confirmación expresa de la factura especial de una persona jurídica (§24.10-L2). */
+  confirmar: z.object({ motivo: z.string().trim().min(1, 'Campo obligatorio.').max(300) }).nullish(),
 });
 
 export const esquemaParamsDeDocumento = z.object({ documentoId: z.uuid() });
@@ -92,7 +108,19 @@ export const esquemaAnulacionDeDocumento = z.object({
   motivo: z.string().trim().min(1, 'Campo obligatorio.'),
   /** La fecha en que la SAT anuló el DTE: obligatoria con la causa `fel_anulada_en_la_sat` (el dominio lo exige) y sin efecto con las otras. */
   fechaDeAnulacion: z.iso.date().nullish(),
+  /** Qué hacer con lo recibido de contado: devolverlo o dejarlo como saldo a favor del cliente. */
+  liquidacion: z
+    .object({
+      destinoDelDinero: z.enum(['devolver', 'saldo_a_favor']),
+      cuentaBancariaId: idOpcional(),
+      referencia: textoOpcional(100),
+    })
+    .nullish(),
 });
+
+/** Reflejar la anulación de la SAT: el motivo es opcional (por omisión, «Anulado por el emisor en la SAT»). */
+export const esquemaReflejoDeAnulacion = z.object({ motivo: textoOpcional(300) });
+export type ReflejoDeAnulacionSolicitado = z.output<typeof esquemaReflejoDeAnulacion>;
 
 export type DocumentoSolicitado = z.output<typeof esquemaDocumento>;
 export type ParamsDeDocumento = z.infer<typeof esquemaParamsDeDocumento>;

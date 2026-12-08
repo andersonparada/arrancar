@@ -1,6 +1,6 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto, formatearSiNo, formatearTexto } from '@/modulos/core/utilidades/formato';
-import type { Documento } from '../../servicios/documentos.api';
+import { esDeOtroOrigen, type ClaseSinAnulacionPropia, type Documento } from '../../servicios/documentos.api';
 import {
   ETIQUETAS_DE_CAUSA,
   ETIQUETAS_DE_CLASE,
@@ -10,9 +10,9 @@ import {
 
 /**
  * El permiso que anula cada clase de documento; el servidor valida el mismo. El documento de un ajuste no se anula
- * aquí: se anula el ajuste.
+ * aquí (se anula el ajuste) ni el de una venta (la anula Ventas y cobros).
  */
-export const PERMISO_DE_ANULACION: Record<Exclude<Documento['clase'], 'ajuste'>, string> = {
+export const PERMISO_DE_ANULACION: Record<Exclude<Documento['clase'], ClaseSinAnulacionPropia>, string> = {
   entrada_manual: 'inventarios.entradas.anular',
   salida_por_consumo: 'inventarios.salidas.anular',
   recepcion_de_compra: 'inventarios.recepciones.anular',
@@ -26,7 +26,7 @@ export const PERMISO_DE_ANULACION: Record<Exclude<Documento['clase'], 'ajuste'>,
 
 /** El permiso para anular el documento desde su ficha, o `null` si esa clase se anula desde otra pantalla. */
 export const permisoParaAnularDocumento = (documento: Pick<Documento, 'clase'>): string | null =>
-  documento.clase === 'ajuste' ? null : PERMISO_DE_ANULACION[documento.clase];
+  esDeOtroOrigen(documento.clase) ? null : PERMISO_DE_ANULACION[documento.clase];
 
 /** Lo que dice la factura FEL de una salida especial, o `null` si todavía no se anotó. */
 export function textoDeLaFel(documento: Pick<Documento, 'serieFel' | 'numeroFel' | 'autorizacionFel'>): string | null {

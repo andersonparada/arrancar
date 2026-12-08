@@ -27,6 +27,7 @@ const { emision, correccion } = salidas;
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
       <SalidasDelLibro
         :ocupado="salidas.descargando.value"
+        :auxiliar="libro?.auxiliar ?? false"
         @exportar="salidas.exportar"
         @borrador="salidas.verBorrador"
         @emitir="emision.abrir"
@@ -42,6 +43,9 @@ const { emision, correccion } = salidas;
       <p v-if="cargando && !libro" class="text-sm text-tierra-500" role="status">Cargando…</p>
       <template v-else-if="libro">
         <EncabezadoDelLibro :libro="libro" />
+        <p v-if="libro.auxiliar && libro.nota" class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
+          {{ libro.nota }}
+        </p>
         <AvisosDelLibro :avisos="libro.avisos" />
         <EstadoVacio
           v-if="libro.filas.length === 0"
@@ -57,6 +61,7 @@ const { emision, correccion } = salidas;
     </div>
 
     <EmisionesDelPeriodo
+      v-if="!libro?.auxiliar || salidas.emisiones.value.length > 0"
       :emisiones="salidas.emisiones.value"
       :ultimo-folio="salidas.ultimoFolio.value"
       @copia="salidas.descargarCopia"

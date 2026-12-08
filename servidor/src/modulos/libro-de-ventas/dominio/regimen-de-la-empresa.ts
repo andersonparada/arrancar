@@ -20,6 +20,8 @@ export interface RegimenDelMes {
   regimenIsr: RegimenDeIsr | null;
   /** La empresa es agente de retención del IVA: entre agentes no se retiene (Decreto 20-2006 art. 9). */
   esAgenteDeRetencionIva: boolean;
+  /** Sin dato se toma como individual. */
+  tipoDePersona?: 'individual' | 'juridica';
 }
 
 /** Los regímenes que el Decreto 31-2024 derogó: no se admiten desde la fecha de derogación. */

@@ -56,6 +56,7 @@ export function aMovimientoDeCosto(m: MovimientoDelKardex): MovimientoDeCosto {
     cantidad: magnitud(m.cantidad),
     valor: m.tipo === 'entrada' || m.tipo === 'valor' ? m.costoTotal : 0n,
     fechaDeCapa: m.fechaDeCapa ?? null,
+    ...(esDevolucionDeVenta(m) ? { enOrdenDeSalida: true } : {}),
   };
 }
 
@@ -63,12 +64,20 @@ export function aMovimientoDeCosto(m: MovimientoDelKardex): MovimientoDeCosto {
 export const esDeReparto = (m: MovimientoDelKardex): boolean =>
   m.tipo === 'valor' && !!m.movimientoDeOrigenId && typeof m.parteDeReparto === 'bigint';
 
+/**
+ * La entrada de una devolución de venta: apunta a la salida que devuelve y su costo lo calcula el método
+ * (`costo_del_metodo`); ninguna otra entrada lo tiene.
+ */
+export const esDevolucionDeVenta = (m: MovimientoDelKardex): boolean =>
+  m.tipo === 'entrada' && m.costoDelMetodo && !!m.movimientoDeOrigenId;
+
 /** Una salida que devuelve una entrada: sale a su costo, no al del método. */
 export const esDevolucion = (m: MovimientoDelKardex): boolean => m.tipo === 'salida' && !!m.movimientoDeOrigenId;
 
 /** Lo que el motor necesita de lo guardado: además de la posición y la cantidad, el reparto o la devolución. */
 function extrasDeCosto(m: MovimientoDelKardex, porId: ReadonlyMap<string, MovimientoDelKardex>) {
   if (esDeReparto(m)) return { reparto: { entradaId: m.movimientoDeOrigenId!, parte: m.parteDeReparto! } };
+  if (esDevolucionDeVenta(m)) return { devolucionDeVenta: { salidaId: m.movimientoDeOrigenId! } };
   if (!esDevolucion(m)) return {};
   const entrada = porId.get(m.movimientoDeOrigenId!);
   if (!entrada) throw new CapaNoDisponible(m.movimientoDeOrigenId!);
@@ -90,5 +99,6 @@ export function aMovimientoDeCantidad(m: MovimientoDelKardex): MovimientoDeCanti
     tipo: tipoParaElMotor(m),
     clave: `${m.bodegaId ?? ''}|${m.loteId ?? ''}`,
     cantidad: magnitud(m.cantidad),
+    ...(esDevolucionDeVenta(m) ? { enOrdenDeSalida: true } : {}),
   };
 }

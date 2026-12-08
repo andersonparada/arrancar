@@ -129,6 +129,8 @@ function datosDeIdentidad(d: Cabecera['documento']) {
     bodegaDeDestinoId: d.bodegaDeDestinoId,
     estadoDeTraslado: d.estadoDeTraslado,
     ajusteId: d.ajusteId,
+    moduloDeOrigen: d.moduloDeOrigen,
+    documentoDeOrigenId: d.documentoDeOrigenId,
   };
 }
 

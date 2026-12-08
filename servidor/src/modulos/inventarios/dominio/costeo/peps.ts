@@ -1,6 +1,7 @@
 import { CapaNoDisponible, ExistenciaNegativa } from './errores.js';
 import { costoUnitarioDe, proporcion, valorDe } from './escalas.js';
 import { absorberConFactor } from './absorcion.js';
+import { CostosDeSalidas } from './costos-de-salidas.js';
 import { multiplicarFactores } from './factores.js';
 import { consumirParaDevolucion } from './devolucion-peps.js';
 import { compararCapas, ordenarKardex } from './orden.js';
@@ -51,14 +52,14 @@ function sumarValor(capas: readonly Capa[], m: MovimientoDeCosto): Capa[] {
   return capas.map((c) => (c === capa ? { ...c, valorRestante: c.valorRestante + m.valor } : c));
 }
 
-function capaNueva(m: MovimientoDeCosto): Capa {
+function capaNueva(m: MovimientoDeCosto, valor: bigint): Capa {
   return {
     id: m.id,
     fecha: m.fechaDeCapa ?? m.fecha,
     secuencia: m.secuencia,
     cantidadInicial: m.cantidad,
     cantidadRestante: m.cantidad,
-    valorRestante: m.valor,
+    valorRestante: valor,
   };
 }
 
@@ -100,9 +101,10 @@ function trasladar(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
   return { capas: [...capas], costo, consumos: [], aResultados: 0n };
 }
 
-function aplicar(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
+function aplicar(capas: readonly Capa[], m: MovimientoDeCosto, costos: CostosDeSalidas): PasoPeps {
   if (m.tipo === 'entrada') {
-    return { capas: [...capas, capaNueva(m)], costo: m.valor, consumos: [], aResultados: 0n };
+    const valor = costos.valorDe(m);
+    return { capas: [...capas, capaNueva(m, valor)], costo: valor, consumos: [], aResultados: 0n };
   }
   if (m.tipo === 'valor') return ajustarValor(capas, m);
   if (m.tipo === 'salida') return sacar(capas, m);
@@ -116,11 +118,13 @@ function aplicar(capas: readonly Capa[], m: MovimientoDeCosto): PasoPeps {
 export function recalcularPeps(
   movimientos: readonly MovimientoDeCosto[],
   inicial: readonly Capa[] = [],
+  costos: CostosDeSalidas = new CostosDeSalidas(),
 ): Recorrido<Capa[]> {
   let capas: Capa[] = [...inicial];
   const resultados: ResultadoDeMovimiento[] = [];
   for (const m of ordenarKardex(movimientos)) {
-    const paso = aplicar(capas, m);
+    const paso = aplicar(capas, m, costos);
+    costos.anotar(m, paso.costo);
     capas = paso.capas;
     const saldo = saldoDeCapas(capas);
     resultados.push({
