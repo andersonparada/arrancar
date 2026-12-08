@@ -6591,3 +6591,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de la depreciación del mes sin cerrar y las bases contable y fiscal (CT-P18). Decisiones conservadoras y lo pendiente (renta del trabajo sin regla,
   cuadratura de la puente de activos, costos manuales contra la puente, `documento_anulado_resuelto` sin partida, sin tercero en anticipos), en el
   diseño de Contabilidad, «CT-11 programado».
+- **2026-12-02 — CT-11, correcciones tras la revisión de Opus.** `EliminarActivo` rechaza (`activo_con_movimientos`) todo activo con algún costo
+  vigente, también manual: sus partidas ya están contabilizadas y se anulan primero con `costo_anulado` (un activo puesto en uso siempre tiene costos).
+  Activos fijos responde ahora la cuadratura: por clase el costo en uso y la depreciación acumulada contable, y las construcciones en curso, siempre una
+  línea por clase aunque esté en cero. La puente de compras de activos sigue diferida (anotado en «lo pendiente» del diseño).

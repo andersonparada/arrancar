@@ -171,17 +171,14 @@ describe('quitar de uso', () => {
     expect(otra.cuerpo.error.codigo).toBe('activo_sin_libros');
   });
 
-  it('un activo en uso sin movimientos se elimina junto con sus tramos', async () => {
+  it('un activo en uso no se elimina: sus costos ya están asentados y se anulan primero', async () => {
     const id = await activoConCosto(vehiculosId, '1000.00');
     await poner(id);
 
     const eliminado = await cuenta.propietario.delete(`${RUTA}/${id}`);
 
-    expect(eliminado.estado).toBe(204);
-    const restantes = await comoPropietario('select 1 from activos_fijos.tramos where activo_id = $1', [id]);
-    expect(restantes).toHaveLength(0);
-    const filas = await auditoria('eliminar', id);
-    expect(filas[0]!.anterior.tramos).toHaveLength(2);
+    expect(eliminado.estado).toBe(422);
+    expect(eliminado.cuerpo.error.codigo).toBe('activo_con_movimientos');
   });
 });
 

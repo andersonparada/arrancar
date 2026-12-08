@@ -78,7 +78,42 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
     expect(respuesta.pendientes).toEqual([expect.stringContaining('después de la carga inicial')]);
   });
 
-  it('en la cuadratura no informa saldos y avisa si la depreciación del mes no está cerrada', async () => {
+  it('en la cuadratura da por clase el costo y la acumulada de lo que está en uso y aparte lo que se construye', async () => {
+    const fila = (claseId: string, costo: number, acumulada: number) => ({
+      claseId,
+      costoCentavos: costo,
+      acumuladaContableCentavos: acumulada,
+    });
+    const base = dependencias();
+    const responder = new ResponderAContabilidadDeActivosFijos({
+      ...base,
+      clases: {
+        listar: async () =>
+          [
+            { id: 'vehiculos', nombre: 'Vehículos', activo: true },
+            { id: 'edificios', nombre: 'Edificios', activo: true },
+          ] as never,
+      },
+      reportes: {
+        activos: async ({ estado }) =>
+          (estado === 'en_uso'
+            ? [fila('vehiculos', 250_000, 100_000), fila('vehiculos', 50_000, 10_000)]
+            : [fila('edificios', 900_000, 0)]) as never,
+      },
+    });
+
+    const respuesta = await responder.saldos({ fecha: '2026-05-31', proposito: 'cuadratura' });
+
+    expect(respuesta.lineas).toMatchObject([
+      { rol: 'activo_fijo', llave: 'vehiculos', montoCentavos: 300_000 },
+      { rol: 'depreciacion_acumulada', llave: 'vehiculos', montoCentavos: -110_000 },
+      { rol: 'activo_fijo', llave: 'edificios', montoCentavos: 0 },
+      { rol: 'depreciacion_acumulada', llave: 'edificios', montoCentavos: 0 },
+      { rol: 'construcciones_en_curso', llave: null, montoCentavos: 900_000 },
+    ]);
+  });
+
+  it('en la cuadratura avisa si la depreciación del mes no está cerrada', async () => {
     const pendiente = await new ResponderAContabilidadDeActivosFijos(dependencias()).saldos({
       fecha: '2026-05-31',
       proposito: 'cuadratura',
@@ -87,7 +122,6 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       dependencias({ depreciacionPendienteDelMes: async () => false }),
     ).saldos({ fecha: '2026-05-31', proposito: 'cuadratura' });
 
-    expect(pendiente.lineas).toEqual([]);
     expect(pendiente.pendientes).toEqual(['La depreciación de 2026-05 no está cerrada en Activos fijos.']);
     expect(alDia.pendientes).toEqual([]);
   });

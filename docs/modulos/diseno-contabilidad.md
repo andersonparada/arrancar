@@ -1504,6 +1504,9 @@ Los orígenes de las partidas (`origen_modulo`) son `caja-chica.aperturas-de-fon
 `activos-fijos.costos`, `.mejoras`, `.puestas-en-uso` (id del activo), `.bajas`, `.cierres` (uuid calculado de la empresa y el mes, porque el
 cierre de depreciación no tiene id) y `multimoneda.cierres-cambiarios`.
 
+**Corrección tras la revisión (2026-12-02):** `EliminarActivo` ya no deja borrar un activo con **ningún costo vigente** (de línea o manual: ya están
+asentados, y puesto en uso implica tener costos); se anulan primero y esa anulación publica `costo_anulado`. Y Activos fijos responde la cuadratura (abajo).
+
 **Eventos que faltaban en los módulos (se agregaron aquí):**
 
 - **Activos fijos**: `activo_puesto_en_uso` (fecha de uso y suma de los costos vigentes; lo publica `ActivadorDeActivos`, también en «poner en uso
@@ -1556,14 +1559,18 @@ cierre de depreciación no tiene id) y `multimoneda.cierres-cambiarios`.
 - **Activos fijos**: `llaves_de_enlace` de `activo_fijo`, `depreciacion_acumulada` y `gasto_de_depreciacion` (las clases). `saldos_de_auxiliares` en la
   **apertura**: los saldos iniciales al corte por clase (`activo_fijo`, `depreciacion_acumulada` en negativo y, si seguían en construcción,
   `construcciones_en_curso`), con un `pendiente` si hay costos o cierres de depreciación posteriores a la carga (la apertura del caso b no los trae). En la
-  **cuadratura** no informa saldos y avisa en `pendientes` si el mes tiene activos en uso y su depreciación no está cerrada. `bases_fiscales_y_contables`
+  **cuadratura** (corregido tras la revisión de Opus, 2026-12-02) informa por clase el costo de los activos en uso (`activo_fijo`) y su depreciación
+  acumulada contable (`depreciacion_acumulada`, negativa), y en `construcciones_en_curso` el costo de lo que sigue en construcción, todo al último día
+  del mes (vivos ese día; bienes de control no entran) y **siempre una línea por clase**, aun en cero; avisa en `pendientes` si la depreciación del mes
+  no está cerrada. `bases_fiscales_y_contables`
   (CT-P18): por activo en uso, costo menos acumulada contable y base fiscal menos acumulada fiscal, con las cifras del reporte «cuadro fiscal y contable».
 - **Multimoneda** no responde nada (no tiene saldos de auxiliar: sus partidas son de Bancos y Cuentas por pagar).
 
 **Lo pendiente de este paso (decidir con el contador o en el paso que lo toque):**
 
-1. **Cuadratura de la puente de compras de activos y de Activos fijos**: no hay respuesta (el mayor de `activo_fijo` y de la puente no se cuadra contra
-   Activos fijos). Descartar una línea de la bandeja de Activos fijos no publica evento: la línea queda en la puente hasta que el contador la reclasifique.
+1. **Cuadratura de la puente de compras de activos**: Activos fijos ya cuadra `activo_fijo`, `depreciacion_acumulada` y `construcciones_en_curso`, pero
+   **la puente sigue sin respuesta** (diferida, lo más conservador): su saldo depende de lo pendiente de la bandeja más los costos manuales, cuya
+   contrapartida decide el contador (pendiente 2); informarla antes daría diferencias falsas. Descartar una línea de la bandeja de Activos fijos no publica evento: la línea queda en la puente hasta que el contador la reclasifique.
 2. **Costos manuales** (DUCA, planilla de obra, aporte, donación) se asientan contra la puente; el contador decide su contrapartida real.
 3. **Contabilidad no pregunta todavía `bases_fiscales_y_contables`**: la pregunta vive en la lista de control del cierre anual (§3.8), que no está
    programado. Activos fijos ya responde.

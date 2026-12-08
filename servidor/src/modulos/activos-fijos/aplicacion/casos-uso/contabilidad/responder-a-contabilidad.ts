@@ -9,6 +9,7 @@ import type {
 import type { ConsultasClases } from '../../puertos/consultas-clases.js';
 import type { ConsultasDeReportes } from '../../puertos/consultas-de-reportes.js';
 import type { ConsultasParaContabilidad, SaldoInicialDeUnaClase } from '../../puertos/consultas-para-contabilidad.js';
+import { lineasDeCuadratura } from './saldos-de-cuadratura.js';
 
 /** Los roles que llevan la clase de activo como llave del enlace. */
 const ROLES_POR_CLASE: readonly RolDeCuenta[] = ['activo_fijo', 'depreciacion_acumulada', 'gasto_de_depreciacion'];
@@ -65,11 +66,25 @@ export class ResponderAContabilidadDeActivosFijos {
     if (proposito === 'cuadratura') {
       if (await consultas.depreciacionPendienteDelMes(fecha))
         base.pendientes.push(`La depreciación de ${fecha.slice(0, 7)} no está cerrada en Activos fijos.`);
+      base.lineas = await this.lineasAlCorte(fecha);
       return base;
     }
     base.lineas = (await consultas.saldosInicialesAl(fecha)).flatMap(lineasDeLaClase);
     if (await consultas.hayMovimientosDespuesDeLaCarga(fecha)) base.pendientes.push(AVISO_DE_MOVIMIENTOS);
     return base;
+  }
+
+  /** Costo y depreciación acumulada por clase, y lo que sigue en construcción, de los activos vivos al último día del mes. */
+  private async lineasAlCorte(fecha: string): Promise<LineaDeSaldoDeAuxiliar[]> {
+    const { reportes, clases } = this.dependencias;
+    const corte = { periodo: `${fecha.slice(0, 7)}-01`, ultimoDia: fecha };
+    const pedir = (estado: 'en_uso' | 'en_construccion') =>
+      reportes.activos({ corte, estado, tiposDeRegistro: ['activo'] });
+    return lineasDeCuadratura({
+      clases: await clases.listar(),
+      enUso: await pedir('en_uso'),
+      enConstruccion: await pedir('en_construccion'),
+    });
   }
 
   /** Costo menos depreciación contable, y base fiscal menos depreciación fiscal, de los activos en uso al corte. */
