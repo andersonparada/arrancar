@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { enSql } from '../../../core/base-datos/restricciones.js';
 import { ESTADOS_DE_CONTEO } from '../../dominio/conteo.js';
 
 type ColumnasDeConteo = Record<
@@ -19,8 +20,6 @@ type ColumnasDeLinea = Record<
   'existenciaTeorica' | 'existenciaAlCerrar' | 'contado' | 'contadoEn' | 'contadoPor' | 'observacion',
   AnyPgColumn
 >;
-
-const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 
 const largo = (columna: AnyPgColumn, maximo: number) =>
   sql`${columna} is null or char_length(btrim(${columna})) between 1 and ${sql.raw(String(maximo))}`;
