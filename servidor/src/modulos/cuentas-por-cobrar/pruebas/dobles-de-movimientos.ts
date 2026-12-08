@@ -169,7 +169,12 @@ export class FuncionesFijas implements FuncionesDeEmpresa {
   constructor(
     public controla = true,
     public bancos = false,
+    public caja = true,
   ) {}
+
+  async cajaEncendida(): Promise<boolean> {
+    return this.caja;
+  }
 
   async controlaExistencias(): Promise<boolean> {
     return this.controla;

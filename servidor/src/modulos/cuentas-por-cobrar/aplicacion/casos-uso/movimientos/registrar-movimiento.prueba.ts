@@ -126,6 +126,12 @@ describe('RegistrarMovimiento: permiso, turno y numeración', () => {
     expect(turnos.bloqueos).toEqual(['compartir']);
   });
 
+  it('no registra nada si la empresa no tiene encendida la caja', async () => {
+    funciones.caja = false;
+
+    await expect(registrar.ejecutar(operador, solicitud())).rejects.toMatchObject({ codigo: 'caja_no_disponible' });
+  });
+
   it('cada tipo exige su propio permiso', async () => {
     permisos = ['cuentas-por-cobrar.movimientos.gastar'];
 

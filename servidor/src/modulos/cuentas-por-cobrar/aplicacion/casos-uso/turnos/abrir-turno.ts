@@ -12,6 +12,7 @@ import {
 } from '../../../dominio/errores-de-turnos.js';
 import { Turno } from '../../../dominio/turno.js';
 import type { SolicitudDeTurno, TurnoDto } from '../../dto/turno.dto.js';
+import { exigirCajaEncendida } from '../../exigir-caja-encendida.js';
 import { veTodasLasCajas } from '../../ve-todas-las-cajas.js';
 import { hashDeAceptacionDeTurno, CORRELATIVO_DE_TURNOS, type DependenciasDeTurnos } from './dependencias-de-turnos.js';
 
@@ -22,6 +23,7 @@ export class AbrirTurno {
    * Abre el turno de una caja con su fondo inicial. Responde quien abre, o la persona que acepte con su credencial
    * (`aceptar_turno`, §4.8): nadie carga un faltante sobre un compañero sin que lo sepa. La fila de la caja queda
    * bloqueada para que no se inactive en el medio.
+   * @throws FuncionNoDisponible si la empresa no tiene encendida la caja.
    * @throws RecursoNoEncontrado si la caja no existe o el operador no la ve.
    * @throws CajaSinTurnos si es la caja directa. @throws CajaInactiva si está inactiva.
    * @throws TurnoYaAbierto si la caja ya tiene un turno abierto.
@@ -30,8 +32,9 @@ export class AbrirTurno {
    * @throws TurnoInvalido si el fondo no es un monto válido.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeTurno): Promise<TurnoDto> {
-    const { unidadDeTrabajo, turnos, consultas } = this.dependencias;
+    const { unidadDeTrabajo, turnos, consultas, funciones } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirCajaEncendida(funciones);
       const caja = await this.cajaParaAbrir(solicitud.cajaId);
       if (await turnos.hayAbierto(solicitud.cajaId)) throw new TurnoYaAbierto();
       const responsableId = solicitud.responsableId ?? operador.usuarioId;

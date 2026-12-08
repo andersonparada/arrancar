@@ -1,3 +1,4 @@
+import { fijar } from './cuentas-por-cobrar-funciones.js';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import {
@@ -78,6 +79,8 @@ async function sembrarCatalogos(empresaId: string) {
 /** Una cuenta con tres personas (dos cajeras y un encargado), los medios de pago y los conceptos de la caja. */
 export async function armarEscenarioDeCaja(entorno: EntornoApi, nombre: string, usuario: string) {
   const cuenta = await darDeAltaCuenta(entorno, { nombre, usuario, modulos: ['terceros', 'cuentas-por-cobrar'] });
+  // La caja viene encendida «de antes» (como dueño de la base): por la API se enciende solo con Bancos.
+  await fijar(cuenta.empresaId, 'caja = true');
   const nuevo = (nombres: string, lista: string[]) =>
     crearUsuarioConPermisos(entorno, cuenta, { nombres, apellidos: 'Caja', permisos: lista });
   const [ana, beto, encargado] = [

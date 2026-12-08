@@ -5,6 +5,8 @@ import { ListarTurnos } from '../aplicacion/casos-uso/turnos/listar-turnos.js';
 import { ObtenerTurno } from '../aplicacion/casos-uso/turnos/obtener-turno.js';
 import { TurnosControlador } from '../http/turnos.controlador.js';
 import { rutasTurnos } from '../http/turnos.rutas.js';
+import { FuncionesDeEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-empresa.drizzle.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { AutorizacionesDeTurnoDrizzle } from '../infraestructura/persistencia/autorizaciones-de-turno.drizzle.js';
 import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
 import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consultas-de-turnos.drizzle.js';
@@ -20,6 +22,7 @@ export function rutasDeTurnos() {
     reloj,
     correlativos,
     permisosDeUsuario,
+    funciones: new FuncionesDeEmpresaDrizzle(new ModulosActivosDeLaCuentaEnRegistro()),
     cajas: new RepositorioDeCajasDrizzle(),
     turnos: new RepositorioDeTurnosDrizzle(),
     consultas,

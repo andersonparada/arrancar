@@ -2862,6 +2862,11 @@ público que el otro reporte de conciliación).
    **Depósito en tránsito hasta VCJ-10:** con Bancos activo la pantalla de la caja no ofrece «Confirmar depósito» (solo «Aceptar traslado» en los
    traslados) y explica que el depósito se confirmará en Bancos. El depósito queda en tránsito hasta VCJ-10 (impide apagar la caja,
    `caja_con_efectivo_en_transito`); «Rechazar» sirve solo si el dinero no llegó al banco, porque devuelve el monto a la caja como ingreso.
+   **El servidor hace cumplir la regla (corrección):** `AbrirTurno`, `RegistrarMovimiento` y `ConfirmarMovimiento` exigen la función `caja`
+   encendida de la empresa (`exigirCajaEncendida`, `caja_no_disponible`; puerto `FuncionesDeEmpresa.cajaEncendida`). Como `caja` solo se
+   enciende con Bancos, una cuenta nueva sin Bancos no abre turnos, no deposita ni confirma; la confirmación sin Bancos queda solo para la caja
+   encendida desde antes de la decisión. No se bloquean crear cajas (catálogo sin dinero) ni rechazar o anular. Migrar el resto de casos de uso
+   a `CasoDeUsoConFuncion` sigue pendiente (`declaracion-de-funciones.prueba.ts` ya fallaba antes).
 
 ## 25. Numeración por resoluciones y serie FEL al certificar (2026-11-29)
 

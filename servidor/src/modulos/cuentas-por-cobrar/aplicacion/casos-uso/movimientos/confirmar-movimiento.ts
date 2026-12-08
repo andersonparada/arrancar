@@ -3,6 +3,7 @@ import { DepositoSeConfirmaEnBancos, MovimientoSinTransito } from '../../../domi
 import { PERMISO_DE_CONFIRMAR } from '../../../dominio/reglas-de-movimientos.js';
 import type { Turno } from '../../../dominio/turno.js';
 import type { MovimientoDeCajaDto, SolicitudDeConfirmacion } from '../../dto/movimiento.dto.js';
+import { exigirCajaEncendida } from '../../exigir-caja-encendida.js';
 import { exigirPermiso } from '../../exigir-permiso.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
 import {
@@ -17,11 +18,12 @@ export class ConfirmarMovimiento {
   constructor(private readonly dependencias: DependenciasDeMovimientos) {}
 
   /**
-   * Confirma un depósito (solo en una cuenta sin Bancos, dato de antes de que la caja lo exigiera; con Bancos se
+   * Confirma un depósito (solo en una cuenta sin Bancos con la caja encendida desde antes de que la caja exigiera Bancos; con Bancos se
    * confirma en Bancos y aquí se rechaza; permiso `movimientos.confirmar`) o acepta un traslado: lo acepta solo el
    * responsable del turno abierto que recibe, que indica su turno y el dinero entra a él como un ingreso ligado al
    * traslado. Otra persona distinta de quien lo registró, salvo en un negocio de una sola.
    * @throws RecursoNoEncontrado si el movimiento o el turno no existen o el operador no los ve.
+   * @throws FuncionNoDisponible si la empresa no tiene encendida la caja.
    * @throws AccesoDenegado, DepositoSeConfirmaEnBancos, MovimientoYaConfirmado, MovimientoSinTransito, TurnoNoAbierto, TrasladoALaMismaCaja.
    * @throws AutoaprobacionNoPermitida si lo registró quien intenta confirmarlo y hay otra persona que puede hacerlo.
    */
@@ -34,6 +36,7 @@ export class ConfirmarMovimiento {
     const resolucion = { movimientoId, turnoDestinoId: solicitud.turnoDestinoId };
     const quien = await operadorQueVeElTraslado(this.dependencias, operador, resolucion);
     return unidadDeTrabajo.ejecutar(quien, async () => {
+      await exigirCajaEncendida(this.dependencias.funciones);
       const por = await cargarParaResolver(this.dependencias, movimientoId);
       exigirTrasladoSiSeAmplio(quien !== operador, por.propias);
       const destino = await this.turnoQueRecibe(operador, por, solicitud);

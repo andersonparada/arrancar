@@ -45,6 +45,7 @@ let accesos: AccesosACajasEnMemoria;
 let autorizaciones: AutorizacionesEnMemoria;
 let permisos: { veTodas: boolean };
 let abrir: AbrirTurno;
+let conCaja = true;
 
 async function nuevaCaja(cambios: { activa?: boolean; directa?: boolean } = {}): Promise<string> {
   const base = Caja.crear(Identificador.desde(operador.empresaId), {
@@ -59,6 +60,7 @@ async function nuevaCaja(cambios: { activa?: boolean; directa?: boolean } = {}):
 }
 
 beforeEach(() => {
+  conCaja = true;
   cajas = new CajasEnMemoria();
   turnos = new TurnosEnMemoria();
   accesos = new AccesosACajasEnMemoria();
@@ -71,6 +73,7 @@ beforeEach(() => {
     consultas: turnos,
     accesos,
     autorizaciones,
+    funciones: { cajaEncendida: async () => conCaja },
     permisosDeUsuario: {
       enCuenta: async () => ({
         roles: [{ rolId: 'r', nombre: 'Rol', accesoTotal: permisos.veTodas, permisos: [] }],
@@ -105,6 +108,15 @@ describe('AbrirTurno: quien abre responde', () => {
     const segundo = await abrir.ejecutar(operador, solicitud(await nuevaCaja()));
 
     expect([primero.numero, segundo.numero]).toEqual([1, 2]);
+  });
+
+  it('no abre turnos si la empresa no tiene encendida la caja', async () => {
+    conCaja = false;
+    const cajaId = await nuevaCaja();
+
+    await expect(abrir.ejecutar(operador, solicitud(cajaId))).rejects.toMatchObject({
+      codigo: 'caja_no_disponible',
+    });
   });
 
   it('no abre un segundo turno en la misma caja', async () => {

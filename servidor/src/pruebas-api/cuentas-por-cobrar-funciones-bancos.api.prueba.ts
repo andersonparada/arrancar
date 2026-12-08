@@ -9,7 +9,14 @@ import {
   MODULOS_DE_VENTAS_SIN_BANCOS,
   RUTA_DE_FUNCIONES,
 } from './soporte/cuentas-por-cobrar-funciones.js';
-import { cajaConTurno, MOVIMIENTOS, armarEscenarioDeCaja, type EscenarioDeCaja } from './soporte/escenario-de-caja.js';
+import {
+  CAJAS,
+  cajaConTurno,
+  MOVIMIENTOS,
+  TURNOS,
+  armarEscenarioDeCaja,
+  type EscenarioDeCaja,
+} from './soporte/escenario-de-caja.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { crearImagenPng } from './soporte/imagenes.js';
 
@@ -88,12 +95,15 @@ describe('el depósito de caja con Bancos activo no lo confirma una segunda pers
     e = await armarEscenarioDeCaja(entorno, 'Depósito con bancos', 'depositoconbancos');
   });
 
-  const depositar = async (cajero: ClienteApi, turnoId: string) => {
+  const datosDeDeposito = async (cajero: ClienteApi, turnoId: string) => {
     const boleta = (await cajero.subirImagen('POST', `${MOVIMIENTOS}/comprobantes`, await crearImagenPng(80, 60)))
       .cuerpo.archivoId;
     const datos = { turnoId, tipo: 'deposito', medioId: e.efectivo, monto: '10.00', descripcion: 'Al banco' };
-    return (await cajero.post(MOVIMIENTOS, { ...datos, fotoArchivoId: boleta })).cuerpo.id as string;
+    return { ...datos, fotoArchivoId: boleta };
   };
+
+  const depositar = async (cajero: ClienteApi, turnoId: string) =>
+    (await cajero.post(MOVIMIENTOS, await datosDeDeposito(cajero, turnoId))).cuerpo.id as string;
 
   it('con Bancos se rechaza su confirmación, pero sí se puede rechazar el depósito', async () => {
     const { turnoId } = await cajaConTurno(e.ana, 'Caja con Bancos', '100.00');
@@ -108,13 +118,31 @@ describe('el depósito de caja con Bancos activo no lo confirma una segunda pers
     expect(rechazado.cuerpo.confirmacion).toBe('rechazado');
   });
 
-  it('sin Bancos (datos de antes de la decisión) sigue confirmándolo otra persona', async () => {
+  it('sin Bancos (caja encendida desde antes de la decisión) sigue confirmándolo otra persona', async () => {
     const { turnoId } = await cajaConTurno(e.beto, 'Caja sin Bancos', '100.00');
+    await fijar(e.cuenta.empresaId, 'caja = false');
     await entorno.soporte.delete(modulo(e.cuenta, 'bancos'));
+    await fijar(e.cuenta.empresaId, 'caja = true');
     const deposito = await depositar(e.beto, turnoId);
 
     const confirmado = await e.encargado.post(`${MOVIMIENTOS}/${deposito}/confirmar`, {});
 
     expect(confirmado.cuerpo).toMatchObject({ confirmacion: 'confirmado' });
+  });
+
+  it('sin la caja encendida (cuenta nueva sin Bancos) no abre turno, no deposita ni confirma', async () => {
+    const { turnoId } = await cajaConTurno(e.ana, 'Caja de antes', '100.00');
+    const previo = await depositar(e.ana, turnoId);
+    const caja = await e.beto.post(CAJAS, { nombre: 'Sin caja', localidadId: null, bodegaId: null, activa: true });
+    await fijar(e.cuenta.empresaId, 'caja = false');
+
+    const turno = await e.beto.post(TURNOS, { cajaId: caja.cuerpo.id, fondoInicial: '100.00' });
+    const depositado = await e.ana.post(MOVIMIENTOS, await datosDeDeposito(e.ana, turnoId));
+    const confirmado = await e.encargado.post(`${MOVIMIENTOS}/${previo}/confirmar`, {});
+
+    expect([turno.estado, turno.cuerpo.error.codigo]).toEqual([422, 'caja_no_disponible']);
+    expect([depositado.estado, depositado.cuerpo.error.codigo]).toEqual([422, 'caja_no_disponible']);
+    expect([confirmado.estado, confirmado.cuerpo.error.codigo]).toEqual([422, 'caja_no_disponible']);
+    await fijar(e.cuenta.empresaId, 'caja = true');
   });
 });

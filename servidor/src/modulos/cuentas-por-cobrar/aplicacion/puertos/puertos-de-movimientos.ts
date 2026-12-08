@@ -68,6 +68,8 @@ export interface FuncionesDeEmpresa {
   controlaExistencias(cuentaId: string): Promise<boolean>;
   /** Si el módulo Bancos está activo en la cuenta: con él, el depósito de caja se confirma en Bancos. */
   bancosActivo(cuentaId: string): Promise<boolean>;
+  /** Si la empresa activa tiene encendida la caja con turnos (lee su fila con la transacción en curso; sin fila, no). */
+  cajaEncendida(): Promise<boolean>;
 }
 
 /** Los comprobantes (PDF o foto) que respaldan los movimientos: cada uno se usa en un solo movimiento (R-17). */
