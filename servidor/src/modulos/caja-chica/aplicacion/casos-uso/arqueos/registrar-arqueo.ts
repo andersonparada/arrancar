@@ -51,9 +51,11 @@ export class RegistrarArqueo {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeArqueo): Promise<ArqueoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.arquear(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.arquear(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async arquear(operador: Operador, pedido: PeticionDeArqueo) {

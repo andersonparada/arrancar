@@ -213,6 +213,23 @@ describe('el evento y la ficha', () => {
     expect(eventos).toMatchObject([{ montoCentavos: 1234, beneficiario: 'Ana López' }]);
   });
 
+  it('deja el evento en el registro dentro de la transacción y, si Bancos rechaza, no deja ninguno', async () => {
+    const enElRegistro = async () =>
+      (
+        await consultar<{ total: string }>(
+          "select count(*)::text as total from core.registro_de_eventos where nombre = 'cuentas-por-liquidar.anticipo_entregado'",
+        )
+      )[0]!.total;
+    const antes = Number(await enElRegistro());
+
+    const rechazado = await e.propietario().post(RUTA_DE_ANTICIPOS, e.conCheque(ana, '10.00', { fecha: haceDias(-3) }));
+    expect(rechazado.estado).toBeGreaterThanOrEqual(400);
+    expect(Number(await enElRegistro())).toBe(antes);
+
+    await e.entregar(e.conCheque(ana, '21.00'));
+    expect(Number(await enElRegistro())).toBe(antes + 1);
+  });
+
   it('guarda a quién se entregó, si es empleado y el plazo', async () => {
     const anticipo = await e.entregar(e.conCheque(ana, '40.00'));
 

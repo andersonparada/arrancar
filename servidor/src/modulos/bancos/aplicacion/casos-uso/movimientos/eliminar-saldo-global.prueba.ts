@@ -18,6 +18,7 @@ import { MovimientosEnMemoria } from '../../../pruebas/dobles-de-movimientos.js'
 import type { SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import { CuentasPorPagarFijo } from '../../../pruebas/dobles-de-cheques.js';
 import { piezasDeOrigenEnMemoria } from '../../../pruebas/dobles-de-origen.js';
+import { eventosDePrueba } from '../../../pruebas/dobles-de-eventos.js';
 import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
 import { CrearMovimiento } from './crear-movimiento.js';
 import { EliminarSaldoGlobal } from './eliminar-saldo-global.js';
@@ -64,6 +65,7 @@ beforeEach(() => {
     politicaDeSobregiro: new PoliticaDeSobregiroFija(false),
     cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
   });
+  const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: registros,
@@ -71,9 +73,10 @@ beforeEach(() => {
     reglas,
     auditoria,
     correlativos: new CorrelativosEnMemoria(),
-    conceptos: conceptosDeMovimientosDe(conceptosSembrados()),
+    conceptos,
     aprobaciones: puertaDeAprobacionDePrueba().puerta,
-    ...piezasDeOrigenEnMemoria(conceptosDeMovimientosDe(conceptosSembrados()), new CuentasPorPagarFijo(false)),
+    ...eventosDePrueba(conceptos),
+    ...piezasDeOrigenEnMemoria(conceptos, new CuentasPorPagarFijo(false)),
   };
   crear = new CrearMovimiento(dependencias);
   eliminar = new EliminarSaldoGlobal({

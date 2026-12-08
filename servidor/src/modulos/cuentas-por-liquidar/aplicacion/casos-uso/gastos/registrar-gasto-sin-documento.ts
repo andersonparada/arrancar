@@ -58,9 +58,11 @@ export class RegistrarGastoSinDocumento {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeGastoSinDocumento): Promise<GastoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.registrar(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async registrar(operador: Operador, pedido: PeticionDeGastoSinDocumento) {

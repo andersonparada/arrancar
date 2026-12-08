@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Movimiento } from '../../../dominio/movimiento.js';
+import type { MovimientoDto } from '../../dto/movimiento.dto.js';
 import type { TransferenciaDto } from '../../dto/transferencia.dto.js';
 import { movimientoExistente } from '../movimientos/dependencias-de-movimientos.js';
 import { transferenciaExistente, type DependenciasDeTransferencias } from './dependencias-de-transferencias.js';
@@ -34,6 +35,7 @@ export class EliminarTransferencia {
       const transferencia = await transferenciaExistente(repositorio, transferenciaId);
       const anterior = await consultas.obtener(transferenciaId);
       const notas = await this.notasDe(anterior);
+      const notasAntes = await this.notasComoEstaban(anterior);
 
       this.exigirLimpias(notas, anterior);
       await this.revisarReglas(operador, anterior, notas);
@@ -47,7 +49,27 @@ export class EliminarTransferencia {
         anterior,
         motivo,
       });
+      await this.publicarLaEliminacion(operador, { notasAntes, motivo });
     });
+  }
+
+  /** Cómo estaban las dos notas antes de eliminarlas, para avisar lo que se perdió. */
+  private async notasComoEstaban(transferencia: TransferenciaDto): Promise<MovimientoDto[]> {
+    const { consultasMovimientos } = this.dependencias;
+    return [
+      await consultasMovimientos.obtener(transferencia.movimientoOrigenId),
+      await consultasMovimientos.obtener(transferencia.movimientoDestinoId),
+    ];
+  }
+
+  /** Cada nota deja de existir: se avisa por nota, con la transferencia que las unía. */
+  private async publicarLaEliminacion(
+    operador: Operador,
+    { notasAntes, motivo }: { notasAntes: MovimientoDto[]; motivo: string },
+  ): Promise<void> {
+    for (const nota of notasAntes) {
+      await this.dependencias.eventos.eliminado(operador, nota, { causa: 'transferencia_eliminada', motivo });
+    }
   }
 
   private async notasDe(transferencia: TransferenciaDto): Promise<NotasDeLaTransferencia> {

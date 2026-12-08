@@ -27,7 +27,7 @@ export class DesmarcarNota {
    * @throws ModuloDeOrigenInactivo o lo que rechace Cuentas por pagar (por ejemplo, nota ligada a un pago).
    */
   ejecutar(operador: Operador, { movimientoId, motivo, conceptoId }: Desmarcado): Promise<MovimientoDto> {
-    const { unidadDeTrabajo, repositorio, consultas, auditoria, revisor, desglose } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, revisor, desglose } = this.dependencias;
     const motivoLimpio = motivo.trim();
     return unidadDeTrabajo.ejecutar(operador, async () => {
       if (!motivoLimpio || motivoLimpio.length > MAXIMO_DEL_MOTIVO) throw new MotivoObligatorio();
@@ -41,15 +41,23 @@ export class DesmarcarNota {
       movimiento.reclasificar(nuevo.id.valor);
       await repositorio.guardar(movimiento);
       await desglose.quitar(operador, movimientoId);
-      await auditoria.registrar({
-        recurso: 'bancos.movimientos',
-        registroId: movimientoId,
-        accion: 'corregir',
-        anterior,
-        motivo: motivoLimpio,
-      });
-      return consultas.obtener(movimientoId);
+      return this.dejarRastro(operador, anterior, motivoLimpio);
     });
+  }
+
+  /** Deja la auditoría y publica el cambio de concepto: quitar la marca cambia la cuenta contable de la nota. */
+  private async dejarRastro(operador: Operador, anterior: MovimientoDto, motivo: string): Promise<MovimientoDto> {
+    const { consultas, auditoria, eventos } = this.dependencias;
+    await auditoria.registrar({
+      recurso: 'bancos.movimientos',
+      registroId: anterior.id,
+      accion: 'corregir',
+      anterior,
+      motivo,
+    });
+    const despues = await consultas.obtener(anterior.id);
+    await eventos.reclasificado(operador, anterior, despues);
+    return despues;
   }
 
   /** El concepto nuevo de la nota: uno reservado por un módulo se elige solo si ese módulo no está activo. */

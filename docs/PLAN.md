@@ -6568,3 +6568,24 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+
+- **2026-12-02 — CT-0a3 (Bancos, Caja chica, Cuentas por liquidar y Activos fijos, servidor): publican dentro de la transacción.** Los
+  casos de uso de esos cuatro módulos mueven `publicadorEventos.publicar(...)` **dentro** del callback de `unidadDeTrabajo.ejecutar`
+  y sus composiciones reciben `publicadorDeEventos` (queda en `core.registro_de_eventos`; si se deshace, no queda). Se quita
+  `PublicadorEventosTrasConfirmar` (clase y prueba; Caja chica lo usaba en comprobantes, arqueos y reposiciones, ahora sus avisos
+  publican dentro de la transacción del que avisa). `AnularCheque.anularSinPublicar` sigue para la anulación en lote de caducos y
+  de partidas de apertura, que publican al final **dentro** de su transacción. `PublicadorEventosEnBus` no se quita de las
+  compartidas: es el bus que usa `PublicadorDeEventos`, y el campo `publicadorEventos` sigue para Terceros, Empresas, Inventarios
+  y Libro de ventas (ver el diseño de Contabilidad, CT-0a3). Sin migraciones.
+
+- **2026-12-02 — CT-0c (Bancos, servidor): los 7 eventos de movimientos para Contabilidad.** `bancos.movimiento_registrado`,
+  `transferencia_registrada`, `movimiento_anulado`, `transferencia_anulada`, `movimiento_eliminado`, `movimiento_corregido` y
+  `movimiento_reclasificado` (contrato en `core/contratos/bancos-movimientos.contratos.ts`) se publican dentro de la transacción
+  de cada caso de uso con `EventosDeMovimientos`, solo para movimientos **sin origen** y fuera de la carga inicial y del saldo
+  inicial (esa carga sigue con `partida_de_apertura_anulada`). Cada concepto viaja con su `claveDeSistema` y `actividadDeFlujo`; el
+  dinero, en centavos. Eliminar una transferencia publica un `movimiento_eliminado` por nota (con `transferenciaId`) porque §4.3 no
+  define un evento propio: pendiente de llevarlo al contador. Los cheques no publican `movimiento_corregido` (no cambian monto ni
+  fecha). Pruebas por tipo en `eventos-de-movimientos.prueba.ts`, `eventos-de-transferencias.prueba.ts` y
+  `eventos-de-cheques.prueba.ts`. Sin migraciones ni tablas nuevas.
+  Corrección de la revisión de Opus: `MarcarNota` y `DesmarcarNota` también publican `movimiento_reclasificado` (conceptos antes y
+  después, `fecha` = hoy), porque la marca cambia la cuenta contable de la nota.

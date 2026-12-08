@@ -48,6 +48,7 @@ export class CrearMovimiento {
       if (reparto) await this.guardarElReparto(operador, movimiento, reparto);
       await this.guardarLasCuotas(operador, movimiento, solicitud.cuotas);
       const registrado = await consultas.obtener(movimiento.id.valor);
+      await this.dependencias.eventos.registrado(operador, registrado);
       return avisos.length > 0 ? { ...registrado, avisos } : registrado;
     });
   }

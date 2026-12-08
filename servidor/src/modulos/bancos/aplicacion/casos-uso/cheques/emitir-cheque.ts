@@ -62,7 +62,9 @@ export class EmitirCheque {
       await repositorioMovimientos.agregar(movimiento);
       await repositorio.guardar(cheque);
       if (reparto) await this.guardarElReparto(operador, movimiento, reparto);
-      return { ...(await consultasMovimientos.obtener(movimiento.id.valor)), avisos };
+      const emitido = await consultasMovimientos.obtener(movimiento.id.valor);
+      await this.dependencias.eventos.registrado(operador, emitido);
+      return { ...emitido, avisos };
     });
   }
 

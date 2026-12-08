@@ -25,6 +25,7 @@ import { piezasDeOrigenEnMemoria } from '../../../pruebas/dobles-de-origen.js';
 import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
 import type { ReglasDeAprobacion } from '../../../dominio/aprobaciones/evaluador-de-aprobacion.js';
 import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
+import { eventosDePrueba } from '../../../pruebas/dobles-de-eventos.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import { ActualizarMovimiento } from '../movimientos/actualizar-movimiento.js';
 import { AnularMovimiento } from '../movimientos/anular-movimiento.js';
@@ -68,7 +69,7 @@ async function conSaldoInicial(destino: MovimientosEnMemoria): Promise<void> {
   );
 }
 
-interface Base {
+interface Base extends ReturnType<typeof eventosDePrueba> {
   movimientos: MovimientosEnMemoria;
   transferencias: TransferenciasEnMemoria;
   nombres: Map<string, string>;
@@ -87,27 +88,33 @@ const nombresDeLasCuentas = () =>
     [DESTINO, 'Cuenta destino'],
   ]);
 
+const reglasDe = (movimientos: MovimientosEnMemoria, permiteSobregiro: boolean) =>
+  new ReglasDeLaCuenta({
+    consultas: movimientos,
+    politicaDeSobregiro: new PoliticaDeSobregiroFija(permiteSobregiro),
+    cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
+  });
+
 function armarBase(
   movimientos: MovimientosEnMemoria,
   permiteSobregiro: boolean,
   aprobaciones: PuertaDeAprobacion,
 ): Base {
   const nombres = nombresDeLasCuentas();
+  const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
+  const reloj = new RelojFijo();
   return {
+    ...eventosDePrueba(conceptos, reloj),
     movimientos,
     transferencias: new TransferenciasEnMemoria(movimientos, nombres),
     nombres,
     auditoria: new AuditoriaEnMemoria(),
     correlativos: new CorrelativosEnMemoria(),
-    reloj: new RelojFijo(),
-    conceptos: conceptosDeMovimientosDe(conceptosSembrados()),
+    reloj,
+    conceptos,
     aprobaciones,
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    reglas: new ReglasDeLaCuenta({
-      consultas: movimientos,
-      politicaDeSobregiro: new PoliticaDeSobregiroFija(permiteSobregiro),
-      cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
-    }),
+    reglas: reglasDe(movimientos, permiteSobregiro),
   };
 }
 
@@ -151,6 +158,7 @@ export async function armarEntorno({
     aprobaciones,
     transferencias: base.transferencias,
     auditoria: base.auditoria,
+    publicador: base.publicador,
     registrar: new RegistrarTransferencia(deTransferencias),
     obtener: new ObtenerTransferencia(deTransferencias),
     anular: new AnularTransferencia(deTransferencias),

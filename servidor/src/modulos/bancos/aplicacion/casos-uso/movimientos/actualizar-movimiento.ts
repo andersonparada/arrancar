@@ -53,7 +53,9 @@ export class ActualizarMovimiento {
         accion: 'corregir',
         anterior,
       });
-      return consultas.obtener(movimientoId);
+      const corregido = await consultas.obtener(movimientoId);
+      await this.dependencias.eventos.corregido(operador, anterior, corregido);
+      return corregido;
     });
   }
 

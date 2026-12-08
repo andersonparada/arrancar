@@ -24,12 +24,11 @@ export class RegistrarCostoManual {
    */
   async ejecutar(operador: Operador, { activoId, solicitud }: CostoManualPedido): Promise<CostoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultasDeCostos } = this.dependencias;
-    const { costo, evento } = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const resultado = await this.registrar(operador, { activoId, solicitud });
-      return { ...resultado, costo: await consultasDeCostos.obtener(resultado.costoId) };
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { costoId, evento } = await this.registrar(operador, { activoId, solicitud });
+      await publicadorEventos.publicar([evento]);
+      return consultasDeCostos.obtener(costoId);
     });
-    await publicadorEventos.publicar([evento]);
-    return costo;
   }
 
   private async registrar(operador: Operador, { activoId, solicitud }: CostoManualPedido) {

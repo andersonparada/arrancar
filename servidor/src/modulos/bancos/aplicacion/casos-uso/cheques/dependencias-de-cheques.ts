@@ -13,6 +13,7 @@ import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.j
 import type { RepositorioCheques } from '../../puertos/repositorio-cheques.js';
 import type { RepositorioChequeras } from '../../puertos/repositorio-chequeras.js';
 import type { RepositorioMovimientos } from '../../puertos/repositorio-movimientos.js';
+import type { EventosDeMovimientos } from '../../eventos-de-movimientos.js';
 import type { DesgloseDeMovimientos } from '../../desglose-de-movimientos.js';
 import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
@@ -33,6 +34,8 @@ export interface DependenciasDeCheques {
   reloj: Reloj;
   /** Publica al confirmar lo que otros módulos escuchan (una partida de apertura anulada). */
   publicadorEventos: PublicadorEventos;
+  /** Publica a Contabilidad lo que pasa con los cheques sin origen (diseño de Contabilidad §4.3). */
+  eventos: EventosDeMovimientos;
   modulosDeOrigen: ModulosDeOrigen;
   /** Avisa al módulo de origen antes de cambiar un movimiento suyo o marcado (CP4). */
   revisor: RevisorDeCambios;

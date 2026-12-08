@@ -56,7 +56,7 @@ function dependenciasDeUso(base: ReturnType<typeof dependenciasDeActivos>) {
     topes: new TopesEnConfiguracion(),
     primerMes: new PrimerMesEnConfiguracion(),
     traslados: new RepositorioTrasladosDrizzle(),
-    publicadorEventos: dependenciasCompartidas().publicadorEventos,
+    publicadorEventos: dependenciasCompartidas().publicadorDeEventos,
   };
 }
 

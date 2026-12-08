@@ -60,9 +60,11 @@ export class SepararEnUnidades {
    */
   async ejecutar(operador: Operador, pedido: SeparacionPedida): Promise<DivisionDto[]> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dtos, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.separar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dtos;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dtos, eventos } = await this.separar(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dtos;
+    });
   }
 
   private async separar(operador: Operador, { activoId, solicitud }: SeparacionPedida) {

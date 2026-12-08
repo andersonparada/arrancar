@@ -59,7 +59,7 @@ function atenderAlLibro(dependencias: DependenciasDeGastos): void {
 }
 
 function dependenciasDeGastos(): DependenciasDeGastos {
-  const { unidadDeTrabajo, reloj, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const { unidadDeTrabajo, reloj, auditoria, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   return {
     unidadDeTrabajo,
     gastos: new RepositorioDeGastosDrizzle(),

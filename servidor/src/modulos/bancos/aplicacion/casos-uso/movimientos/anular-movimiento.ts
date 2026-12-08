@@ -69,14 +69,14 @@ export class AnularMovimiento {
     apertura?: ModoDeApertura,
   ): Promise<MovimientoDto> {
     const { movimientoId, motivo, fecha, pedidoPor } = solicitud;
-    const { repositorio, consultas, reglas, auditoria, correlativos } = this.dependencias;
+    const { repositorio, consultas, reglas, correlativos } = this.dependencias;
     const movimiento = await movimientoExistente(repositorio, movimientoId);
     if (!apertura) movimiento.exigirClase(false);
     const anterior = await consultas.obtener(movimientoId);
     const fechaDelInverso = await this.fechaDelInverso(operador, anterior, { fecha, deLaApertura: !!apertura });
     await this.revisarAntesDeAnular(operador, anterior, { motivo, fecha: fechaDelInverso, pedidoPor });
     const inverso = await this.revertir(operador, movimiento, { motivo, fecha: fechaDelInverso, apertura });
-    const { cuentaBancariaId, motivoDeReversion } = movimiento.instantanea();
+    const { cuentaBancariaId } = movimiento.instantanea();
     await reglas.revisar(operador, {
       cuentaBancariaId,
       fechas: [fechaDelInverso],
@@ -85,8 +85,21 @@ export class AnularMovimiento {
     await numerarSiCorresponde(correlativos, inverso);
     await repositorio.guardar(movimiento);
     await repositorio.agregar(inverso);
-    await auditoria.registrar({ ...AUDITORIA, registroId: movimientoId, anterior, motivo: motivoDeReversion });
+    await this.dejarRastro(operador, anterior, { movimiento, inverso, fecha: fechaDelInverso, motivo });
     return consultas.obtener(movimientoId);
+  }
+
+  /** La auditoría con el movimiento como estaba y el aviso a Contabilidad, en la misma transacción. */
+  private async dejarRastro(
+    operador: Operador,
+    anterior: MovimientoDto,
+    datos: { movimiento: Movimiento; inverso: Movimiento; fecha: string; motivo: string },
+  ): Promise<void> {
+    const { movimiento, inverso, fecha, motivo } = datos;
+    const { auditoria, eventos } = this.dependencias;
+    const { motivoDeReversion } = movimiento.instantanea();
+    await auditoria.registrar({ ...AUDITORIA, registroId: anterior.id, anterior, motivo: motivoDeReversion });
+    await eventos.anulado(operador, anterior, { forma: 'con_inverso', fecha, inversoId: inverso.id.valor, motivo });
   }
 
   /**
