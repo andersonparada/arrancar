@@ -21,7 +21,7 @@ export class MarcarNota {
    *   NotaYaMarcada si ya lo está.
    */
   ejecutar(operador: Operador, movimientoId: string): Promise<MovimientoDto> {
-    const { unidadDeTrabajo, repositorio, consultas, conceptos, auditoria, modulosDeOrigen } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, conceptos, modulosDeOrigen } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const movimiento = await movimientoExistente(repositorio, movimientoId);
       movimiento.exigirClase(false);
@@ -34,14 +34,22 @@ export class MarcarNota {
       const marca = await conceptos.deSistema(operador, CLAVE_DE_PAGO_A_PROVEEDORES);
       movimiento.reclasificar(marca.id.valor);
       await repositorio.guardar(movimiento);
-      await auditoria.registrar({
-        recurso: 'bancos.movimientos',
-        registroId: movimientoId,
-        accion: 'corregir',
-        anterior,
-        motivo: MOTIVO_DE_LA_MARCA,
-      });
-      return consultas.obtener(movimientoId);
+      return this.dejarRastro(operador, anterior);
     });
+  }
+
+  /** Deja la auditoría y publica el cambio de concepto: la marca cambia la cuenta contable de la nota. */
+  private async dejarRastro(operador: Operador, anterior: MovimientoDto): Promise<MovimientoDto> {
+    const { consultas, auditoria, eventos } = this.dependencias;
+    await auditoria.registrar({
+      recurso: 'bancos.movimientos',
+      registroId: anterior.id,
+      accion: 'corregir',
+      anterior,
+      motivo: MOTIVO_DE_LA_MARCA,
+    });
+    const despues = await consultas.obtener(anterior.id);
+    await eventos.reclasificado(operador, anterior, despues);
+    return despues;
   }
 }

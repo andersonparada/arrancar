@@ -6587,3 +6587,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   define un evento propio: pendiente de llevarlo al contador. Los cheques no publican `movimiento_corregido` (no cambian monto ni
   fecha). Pruebas por tipo en `eventos-de-movimientos.prueba.ts`, `eventos-de-transferencias.prueba.ts` y
   `eventos-de-cheques.prueba.ts`. Sin migraciones ni tablas nuevas.
+  Corrección de la revisión de Opus: `MarcarNota` y `DesmarcarNota` también publican `movimiento_reclasificado` (conceptos antes y
+  después, `fecha` = hoy), porque la marca cambia la cuenta contable de la nota.

@@ -505,7 +505,8 @@ dentro de la transacción de cada caso de uso. Decisiones:
   `BlanquearCheque` (`cheque_blanqueado`) y `EliminarTransferencia` (`transferencia_eliminada`, **un evento por nota**, con
   `transferenciaId`: §4.3 no define un evento propio de transferencia eliminada; **llevarlo al contador**);
   `movimiento_corregido`: `ActualizarMovimiento` (notas); `movimiento_reclasificado`: el paso común de reclasificar
-  (`ReclasificadorDeUnMovimiento`, que usan «Reclasificar» y la aceptación de sugerencias), con `fecha` = hoy.
+  (`ReclasificadorDeUnMovimiento`, que usan «Reclasificar» y la aceptación de sugerencias) y también `MarcarNota` y
+  `DesmarcarNota` (la marca cambia el concepto y, con él, la cuenta contable: gasto o `pagos_por_aplicar`), con `fecha` = hoy.
 - **Qué no publica.** Lo que tiene `modulo_de_origen` (aunque lo pida otro módulo por una orden), el saldo inicial y todas las
   partidas de la carga inicial (la anulación de una partida de apertura sigue publicando `bancos.partida_de_apertura_anulada`
   y no `movimiento_anulado`). La regla vive en un solo lugar: `EventosDeMovimientos.aplica`.

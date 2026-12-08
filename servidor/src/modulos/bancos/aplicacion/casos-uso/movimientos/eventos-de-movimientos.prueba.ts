@@ -181,4 +181,41 @@ describe('bancos.movimiento_reclasificado', () => {
 
     expect(casos.publicador.publicados).toEqual([]);
   });
+
+  it('marcar una nota para Cuentas por pagar publica el cambio al concepto de pago', async () => {
+    const creada = await casos.crear.ejecutar(operador, nota({ tipo: 'debito', conceptoId: CONCEPTO_DE_DEBITO }));
+    casos.publicador.publicados.length = 0;
+
+    const marcada = await casos.marcar.ejecutar(operador, creada.id);
+
+    expect(casos.publicador.nombres()).toEqual(['bancos.movimiento_reclasificado']);
+    expect(ultimo('bancos.movimiento_reclasificado')).toMatchObject({
+      movimientoId: creada.id,
+      fecha: '2026-09-29',
+      conceptosAntes: [{ conceptoId: CONCEPTO_DE_DEBITO, claveDeSistema: null, montoCentavos: 10000 }],
+      conceptosDespues: [{ conceptoId: marcada.conceptoId, claveDeSistema: 'pago_a_proveedor', montoCentavos: 10000 }],
+    });
+  });
+
+  it('desmarcar una nota publica el cambio de vuelta al concepto elegido', async () => {
+    const creada = await casos.crear.ejecutar(
+      operador,
+      nota({ tipo: 'debito', conceptoId: undefined, marcarParaCuentasPorPagar: true }),
+    );
+    casos.publicador.publicados.length = 0;
+
+    await casos.desmarcar.ejecutar(operador, {
+      movimientoId: creada.id,
+      motivo: 'Era de otro proveedor',
+      conceptoId: CONCEPTO_GENERAL,
+    });
+
+    expect(casos.publicador.nombres()).toEqual(['bancos.movimiento_reclasificado']);
+    expect(ultimo('bancos.movimiento_reclasificado')).toMatchObject({
+      movimientoId: creada.id,
+      fecha: '2026-09-29',
+      conceptosAntes: [{ claveDeSistema: 'pago_a_proveedor', montoCentavos: 10000 }],
+      conceptosDespues: [{ conceptoId: CONCEPTO_GENERAL, montoCentavos: 10000 }],
+    });
+  });
 });
