@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
-import { LogOut, Menu, X } from 'lucide-vue-next';
+import { KeyRound, LogOut, Menu, X } from 'lucide-vue-next';
 import { modulosCliente } from '@/modulos/indice';
 import { usarApariencia } from '../almacenes/apariencia';
 import { usarSesion } from '../almacenes/sesion';
+import VentanaDeContrasena from '../componentes/usuarios/VentanaDeContrasena.vue';
+import { usarMiContrasena } from '../composables/usuarios/usar-mi-contrasena';
 import LogoAplicacion from '../componentes/LogoAplicacion.vue';
 import MenuLateral from '../componentes/MenuLateral.vue';
 import SelectorEmpresa from '../componentes/SelectorEmpresa.vue';
@@ -16,11 +18,14 @@ const apariencia = usarApariencia();
 const ruta = useRoute();
 const router = useRouter();
 const menuAbierto = ref(false);
+const miContrasena = usarMiContrasena(() => router.push({ name: 'iniciar-sesion' }));
+const { cambio } = miContrasena;
 
 const grupos = computed(() =>
   construirMenu(modulosCliente, {
     moduloActivo: sesion.moduloActivo,
     puede: sesion.puede,
+    funcionEncendida: sesion.funcionEncendida,
     esSuperacceso: sesion.esSuperacceso,
   }),
 );
@@ -111,6 +116,15 @@ async function salir(): Promise<void> {
         <button
           type="button"
           class="rounded-lg p-2 text-marca-texto/75 hover:bg-marca-texto/10 hover:text-marca-texto"
+          aria-label="Mi contraseña"
+          title="Mi contraseña"
+          @click="miContrasena.abrir"
+        >
+          <KeyRound class="size-5" />
+        </button>
+        <button
+          type="button"
+          class="rounded-lg p-2 text-marca-texto/75 hover:bg-marca-texto/10 hover:text-marca-texto"
           aria-label="Cerrar sesión"
           title="Cerrar sesión"
           @click="salir"
@@ -123,5 +137,16 @@ async function salir(): Promise<void> {
     <main class="mx-auto max-w-6xl px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8">
       <RouterView :key="clavePagina" />
     </main>
+    <VentanaDeContrasena
+      v-model:contrasena="cambio.contrasena"
+      v-model:contrasena-actual="cambio.contrasenaActual"
+      pide-la-actual
+      :abierta="cambio.abierta"
+      :nombre="sesion.usuario?.nombre ?? ''"
+      :errores="miContrasena.errores.value"
+      :enviando="miContrasena.enviando.value"
+      @cerrar="cambio.abierta = false"
+      @guardar="miContrasena.guardar"
+    />
   </div>
 </template>

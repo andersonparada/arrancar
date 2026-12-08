@@ -1,0 +1,72 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import { intercambioDe } from '@/modulos/core/servicios/intercambio';
+
+export type TipoDeProducto = 'articulo' | 'platillo' | 'servicio' | 'bien_sin_existencia' | 'combo';
+export type DescargaDeProducto = 'existencia' | 'receta' | 'ninguna';
+
+/** Un componente de un combo: el producto y cuántas unidades lleva (texto con hasta 4 decimales). */
+export interface ComponenteDeCombo {
+  productoId: string;
+  productoNombre: string;
+  cantidad: string;
+}
+
+/** Producto tal como lo manda el servidor. */
+export interface Producto {
+  id: string;
+  nombre: string;
+  codigo: string | null;
+  tipo: TipoDeProducto;
+  articuloId: string | null;
+  articuloNombre: string | null;
+  descarga: DescargaDeProducto;
+  precio: string;
+  categoriaDeVenta: string | null;
+  conceptoDeIngresoId: string | null;
+  conceptoDeIngresoNombre: string | null;
+  claseFiscal: 'gravada' | 'exenta';
+  activo: boolean;
+  componentes: ComponenteDeCombo[];
+}
+
+/** Lo que se manda al guardar: `descarga` solo cuenta en un platillo; los componentes, solo en un combo. */
+export type DatosProducto = Omit<
+  Producto,
+  'id' | 'articuloNombre' | 'conceptoDeIngresoNombre' | 'componentes' | 'descarga'
+> & {
+  descarga: DescargaDeProducto | null;
+  componentes: { productoId: string; cantidad: string }[];
+};
+
+const RUTA = '/cuentas-por-cobrar/productos';
+
+export class ApiProductos {
+  constructor(private readonly http: ClienteHttp) {}
+
+  /** Exportar e importar en Excel. */
+  get intercambio() {
+    return intercambioDe(this.http, RUTA);
+  }
+
+  listar() {
+    return this.http.obtener<Producto[]>(RUTA);
+  }
+
+  obtener(id: string) {
+    return this.http.obtener<Producto>(`${RUTA}/${id}`);
+  }
+
+  crear(datos: DatosProducto) {
+    return this.http.crear<Producto>(RUTA, datos);
+  }
+
+  actualizar(id: string, datos: DatosProducto) {
+    return this.http.reemplazar<Producto>(`${RUTA}/${id}`, datos);
+  }
+
+  eliminar(id: string) {
+    return this.http.eliminar(`${RUTA}/${id}`);
+  }
+}
+
+export const apiProductos = new ApiProductos(clienteHttp);

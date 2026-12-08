@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import CamposDeControles from '../componentes/controles/CamposDeControles.vue';
+import { usarControles } from '../composables/controles/usar-controles';
+import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
+
+const ventana = VENTANAS_CUENTAS_POR_COBRAR.controles;
+const { edicion, cargando, fallo, cargar, enviando, errores, guardar } = usarControles();
+</script>
+
+<template>
+  <form class="space-y-4" @submit.prevent="guardar">
+    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" />
+
+    <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
+    <div v-else-if="fallo" class="flex items-center gap-3" role="alert">
+      <p class="text-sm">No se pudieron leer los controles.</p>
+      <BotonBase variante="secundario" @click="cargar">Reintentar</BotonBase>
+    </div>
+    <template v-else>
+      <CamposDeControles v-model="edicion" :errores="errores" />
+      <div class="flex justify-end gap-2">
+        <BotonBase tipo="submit" :cargando="enviando">Guardar controles</BotonBase>
+      </div>
+    </template>
+  </form>
+</template>

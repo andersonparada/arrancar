@@ -5,6 +5,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiDocumentos, type RegistroDeDocumento } from '../../servicios/documentos.api';
 import { avisoDeLaFalta } from './avisos-de-la-falta';
+import { pideConfirmarFesp } from './confirmacion-de-fesp';
 import { dejarAvisosDelRegistro } from './avisos-del-registro';
 import {
   datosDeDocumento,
@@ -16,6 +17,7 @@ import {
   type EdicionDeDocumento,
 } from './edicion-de-documento';
 import { usarCatalogosDelRegistro } from './usar-catalogos-del-registro';
+import { usarConfirmacionDeFesp } from './usar-confirmacion-de-fesp';
 
 /** Si lo escrito se pierde al salir, pregunta antes (una vez registrado ya no hay nada que perder). */
 function preguntarAntesDeSalir(edicion: EdicionDeDocumento, registrado: Ref<boolean>) {
@@ -44,33 +46,42 @@ function usarPedidoDeIva(edicion: EdicionDeDocumento) {
   return { pideElIva, pendientesCon };
 }
 
+function datosParaRegistrar(edicion: EdicionDeDocumento, confirmar?: { motivo: string }) {
+  return { ...datosDeDocumento(edicion), ...(confirmar ? { confirmar } : {}) };
+}
+
+function textoDelRechazo(error: unknown): string | null {
+  if (error instanceof ErrorApi && error.erroresCampos.length > 0) return 'Revise los campos marcados.';
+  return error instanceof Error ? error.message : null;
+}
+
 /** Registrar el documento: valida lo evidente, envía y deja el motivo del rechazo a la vista, no solo en un aviso. */
 function usarEnvio(edicion: EdicionDeDocumento) {
   const { enviando, errores, enviar } = usarFormulario();
   const problema = ref<string | null>(null);
   const intentado = ref(false);
   const { pideElIva, pendientesCon } = usarPedidoDeIva(edicion);
+  const confirmacion = usarConfirmacionDeFesp();
 
-  async function registrar(): Promise<RegistroDeDocumento | null> {
+  async function registrar(confirmar?: { motivo: string }): Promise<RegistroDeDocumento | null> {
     intentado.value = true;
-    const falta = pendientesCon();
-    problema.value = falta.length > 0 ? avisoDeLaFalta(falta) : null;
-    if (falta.length > 0) return null;
+    problema.value = avisoDeLaFalta(pendientesCon()) || null;
+    if (problema.value) return null;
     let creado: RegistroDeDocumento | null = null;
     await enviar(async () => {
       try {
-        creado = await apiDocumentos.registrar(datosDeDocumento(edicion));
+        creado = await apiDocumentos.registrar(datosParaRegistrar(edicion, confirmar));
       } catch (error) {
+        if (pideConfirmarFesp(error)) return confirmacion.abrir();
         pideElIva.value = error instanceof ErrorApi && error.codigo === 'iva_de_la_nota_requerido';
-        const deCampos = error instanceof ErrorApi && error.erroresCampos.length > 0;
-        problema.value = deCampos ? 'Revise los campos marcados.' : error instanceof Error ? error.message : null;
+        problema.value = textoDelRechazo(error);
         throw error;
       }
     });
     return creado;
   }
 
-  return { enviando, errores, problema, intentado, pideElIva, pendientesCon, registrar };
+  return { enviando, errores, problema, intentado, pideElIva, confirmacion, pendientesCon, registrar };
 }
 
 /** Registrar: con éxito va a la ficha; «y seguir con otro» deja el formulario listo para el próximo documento. */
@@ -79,8 +90,8 @@ function usarAcciones(edicion: EdicionDeDocumento, envio: ReturnType<typeof usar
   const avisos = usarAvisos();
   const reiniciarCambios = preguntarAntesDeSalir(edicion, registrado);
 
-  async function registrar(): Promise<void> {
-    const creado = await envio.registrar();
+  async function registrar(confirmar?: { motivo: string }): Promise<void> {
+    const creado = await envio.registrar(confirmar);
     if (!creado) return;
     registrado.value = true;
     dejarAvisosDelRegistro(creado.documento.id, creado.avisos);
@@ -88,8 +99,8 @@ function usarAcciones(edicion: EdicionDeDocumento, envio: ReturnType<typeof usar
     await router.push({ name: 'libro-de-ventas.documentos.ficha', params: { documentoId: creado.documento.id } });
   }
 
-  async function registrarYOtro(): Promise<void> {
-    const creado = await envio.registrar();
+  async function registrarYOtro(confirmar?: { motivo: string }): Promise<void> {
+    const creado = await envio.registrar(confirmar);
     if (!creado) return;
     avisos.exito(`Documento ${creado.documento.numero} registrado. Siga con el próximo.`);
     creado.avisos.forEach((aviso) => avisos.info(aviso));
@@ -101,13 +112,33 @@ function usarAcciones(edicion: EdicionDeDocumento, envio: ReturnType<typeof usar
   return { registrar, registrarYOtro };
 }
 
+/** Si el servidor pide confirmar la factura especial, reenvía con el motivo por el mismo botón con el que se intentó. */
+function usarReenvioConMotivo(envio: ReturnType<typeof usarEnvio>, acciones: ReturnType<typeof usarAcciones>) {
+  let ultima: 'registrar' | 'registrarYOtro' = 'registrar';
+  const { confirmacion } = envio;
+
+  async function confirmarFesp(): Promise<void> {
+    const motivo = confirmacion.motivoConfirmado();
+    if (!motivo) return;
+    confirmacion.cerrar();
+    await acciones[ultima]({ motivo });
+    if (!confirmacion.abierta.value) confirmacion.motivo.value = '';
+  }
+
+  return {
+    registrar: () => ((ultima = 'registrar'), acciones.registrar()),
+    registrarYOtro: () => ((ultima = 'registrarYOtro'), acciones.registrarYOtro()),
+    confirmarFesp,
+  };
+}
+
 /** El formulario de un documento nuevo: lo escrito, lo que falta y registrar (y seguir con otro). */
 export function usarRegistroDeDocumento() {
   const edicion = reactive(edicionVacia(new Date()));
   const catalogos = usarCatalogosDelRegistro(edicion);
   const envio = usarEnvio(edicion);
-  const acciones = usarAcciones(edicion, envio, ref(false));
-  const { enviando, errores, problema, intentado, pideElIva } = envio;
+  const acciones = usarReenvioConMotivo(envio, usarAcciones(edicion, envio, ref(false)));
+  const { enviando, errores, problema, intentado, pideElIva, confirmacion } = envio;
   const pendientes = computed(() => envio.pendientesCon());
   const erroresLocales = computed(() => erroresDeEdicion(edicion));
 
@@ -119,6 +150,7 @@ export function usarRegistroDeDocumento() {
     problema,
     intentado,
     pideElIva,
+    confirmacion,
     pendientes,
     erroresLocales,
     ...acciones,

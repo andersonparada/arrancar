@@ -12,6 +12,7 @@ import {
   DESTINOS_DE_DOCUMENTO,
   TIPOS_DE_LINEA,
 } from '../../textos-de-documentos';
+import { detallesDeAnulacionPendiente } from './reglas-de-liquidacion';
 import { etiquetaDePeriodo } from './filtros-de-documentos';
 
 export type TonoDeInsignia = 'campo' | 'trigo' | 'tierra' | 'rojo';
@@ -82,6 +83,7 @@ export function detallesDeAnulacion(ficha: FichaDeDocumento): DetalleDeRegistro[
     { etiqueta: 'Causa', valor: CAUSAS_DE_ANULACION[anulacion.causa] },
     { etiqueta: 'Fecha', valor: formatearFecha(anulacion.fecha) },
     { etiqueta: 'Motivo', valor: anulacion.motivo, largo: true },
+    ...detallesDeAnulacionPendiente(ficha),
   ];
 }
 

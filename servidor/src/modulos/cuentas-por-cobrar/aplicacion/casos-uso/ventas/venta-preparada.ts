@@ -1,0 +1,60 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
+import type { CalculoDeVenta } from '../../../dominio/calculo-de-lineas.js';
+import type { Caja } from '../../../dominio/caja.js';
+import type { PropiedadesDeForma } from '../../../dominio/forma-de-venta.js';
+import type { FechaDeVenta, MotivoDeControlPedido } from '../../../dominio/motivo-y-fecha-de-venta.js';
+import type { PagoCalculado } from '../../../dominio/pagos-de-venta.js';
+import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
+import type { FotoFiscalDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
+
+/** Lo que ya se sabe de quién vende y dónde antes de revisar la venta. */
+export interface EntradaDeVenta {
+  operador: Operador;
+  solicitud: SolicitudDeVenta;
+  /** La caja, bloqueada para compartir. */
+  caja: Caja;
+  asignaciones: AsignacionesDelUsuario;
+}
+
+/** La retrofecha de una venta, con su motivo. */
+export interface RetrofechaDeVenta {
+  motivo: string;
+  deAnioAnterior: boolean;
+}
+
+/** Quién dio el descuento que pasa del tope sin permiso. */
+export interface DescuentoAutorizado {
+  usuarioId: string;
+  autoaprobado: boolean;
+  montoEnCentavos: number;
+}
+
+/** Una venta de la caja directa: cobrada sin caja ni turno, con su rastro (§24.8-E). */
+export interface CobroDirecto {
+  montoEnCentavos: number;
+  medios: { id: string; nombre: string }[];
+  /** Quien autorizó el cobro sobre el tope; nulo si no pasó del tope. */
+  autorizadoPor: string | null;
+  autoaprobado: boolean;
+}
+
+/** Todo lo revisado y calculado de una venta, a falta de su número: lista para guardarse. */
+export interface VentaPreparada {
+  caja: Caja;
+  turnoId: string | null;
+  forma: Readonly<PropiedadesDeForma>;
+  calculo: CalculoDeVenta;
+  pagos: PagoCalculado[];
+  fecha: FechaDeVenta;
+  retrofecha: RetrofechaDeVenta | null;
+  motivo: MotivoDeControlPedido;
+  inscrita: boolean;
+  /** NIT, nombre y régimen del mes de la empresa, copiados al vender (§3.6). */
+  fiscal: FotoFiscalDeLaEmpresa;
+  cliente: { id: string | null; nombre: string };
+  /** Quien da los descuentos de las líneas que pasan del tope sin permiso. */
+  descuentoAutorizado: DescuentoAutorizado | null;
+  /** Solo en la caja directa. */
+  cobroDirecto: CobroDirecto | null;
+}

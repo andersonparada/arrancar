@@ -43,6 +43,33 @@ export class ConceptoDeIngresoInactivo extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Quien registra no tiene el permiso de liquidar sin dinero (compensación, permuta o retiro). */
+export class LiquidarSinDineroSinPermiso extends AccesoDenegado {
+  override readonly codigo = 'liquidar_sin_dinero_sin_permiso';
+
+  constructor() {
+    super('No puede liquidar un documento sin dinero (compensación, pago en especie o retiro): pida el permiso.');
+  }
+}
+
+/** Reflejar la anulación de la SAT solo sirve con el módulo de destino desactivado: con él activo se anula normalmente. */
+export class DestinoActivoParaReflejar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'destino_activo_para_reflejar';
+
+  constructor() {
+    super('El módulo de destino del documento está activo: anúlelo con la acción de anular.');
+  }
+}
+
+/** La bandeja de la SAT no trae ese DTE como anulado. */
+export class AnulacionNoConfirmadaPorLaSat extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anulacion_no_confirmada_por_la_sat';
+
+  constructor() {
+    super('La bandeja de la SAT no trae este DTE como anulado: cargue el archivo más reciente de la SAT.');
+  }
+}
+
 /** Aviso (no bloquea) de que el mes del documento ya se declaró y habrá que rectificar. */
 export function avisoDePeriodoDeclarado(periodo: string): string {
   return `El período ${periodo.slice(0, 7)} ya se declaró: rectifique su declaración.`;

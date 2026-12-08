@@ -1,0 +1,59 @@
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
+import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type {
+  ListarCobros,
+  ObtenerCobro,
+  ObtenerReciboDeCobro,
+  ReporteDeCobrosDirectos,
+} from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import type { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
+import type { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
+import type {
+  ListarCobrosSolicitado,
+  ParamsDeCobro,
+  RangoDelReporteSolicitado,
+  RegistrarCobroSolicitado,
+} from './cobros.esquemas-http.js';
+
+const PERMISO_DEL_DIRECTO = 'cuentas-por-cobrar.cobros.directo';
+
+export interface CasosDeUsoDeCobros {
+  registrar: RegistrarCobro;
+  listar: ListarCobros;
+  obtener: ObtenerCobro;
+  recibo: ObtenerReciboDeCobro;
+  reporteDeDirectos: ReporteDeCobrosDirectos;
+  reporteDeAnticiposVencidos: ReporteDeAnticiposDeServicioVencidos;
+}
+
+/** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
+export class CobrosControlador {
+  constructor(private readonly casosDeUso: CasosDeUsoDeCobros) {}
+
+  registrar = async (solicitud: FastifyRequest<{ Body: RegistrarCobroSolicitado }>, respuesta: FastifyReply) => {
+    const puedeCobrarDirecto = contextoDe(solicitud).permisos.has(PERMISO_DEL_DIRECTO);
+    const cobro = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), {
+      ...solicitud.body,
+      puedeCobrarDirecto,
+    });
+    return respuesta.code(201).send(cobro);
+  };
+
+  listar = (solicitud: FastifyRequest<{ Querystring: ListarCobrosSolicitado }>) => {
+    const { pagina, limite, ...filtro } = solicitud.query;
+    return this.casosDeUso.listar.ejecutar(operadorDe(solicitud), { filtro, paginacion: { pagina, limite } });
+  };
+
+  obtener = (solicitud: FastifyRequest<{ Params: ParamsDeCobro }>) =>
+    this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.id);
+
+  recibo = (solicitud: FastifyRequest<{ Params: ParamsDeCobro }>) =>
+    this.casosDeUso.recibo.ejecutar(operadorDe(solicitud), solicitud.params.id);
+
+  reporteDeDirectos = (solicitud: FastifyRequest<{ Querystring: RangoDelReporteSolicitado }>) =>
+    this.casosDeUso.reporteDeDirectos.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  reporteDeAnticiposVencidos = (solicitud: FastifyRequest) =>
+    this.casosDeUso.reporteDeAnticiposVencidos.ejecutar(operadorDe(solicitud));
+}
