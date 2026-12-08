@@ -1683,3 +1683,149 @@ jornaleros de Cultivos; trabajadores en la jornada de Ganadería.
   factura); cada cuadrilla dice cuál es, con los riesgos que valida el contador.
 - **P-17 = a:** los trabajadores por servicios viven en Libro de compras y Cuentas por pagar, con el aviso
   `posible_relacion_laboral`; su costo llega a Cultivos y Ganadería como cualquier compra.
+
+## 22. Dictamen del contador sobre §18.8 y §21 (2026-12-08)
+
+_Agente `contador-guatemala`. Resuelve lo que §18 (en especial §18.1 y §18.8) y §21 dejaron «a validar por el contador» y
+que bloquea PL-0a, PL-5, PL-CU y PL-3. Certeza: **A** = texto legal conocido y estable; **M** = texto confirmado en fuentes
+secundarias concordantes o práctica uniforme; **B** = la ley no lo dice: criterio u opinión. No se pudieron extraer en texto
+los PDF oficiales del Código de Trabajo ni de los decretos; antes de sembrar la columna `fuente` se coteja cada artículo con
+el Diario de Centro América. Donde §22 y el texto anterior no coincidan, manda §22._
+
+### 22.1 Decisiones que el diseño debe adoptar
+
+| # | Tema | Decisión | Certeza | Cambia |
+|---|---|---|---|---|
+| D22-1 | Bonificación incentivo | Concepto de sistema **automático** para todo trabajador con relación laboral y recibo: no se asigna ni se quita en el puesto ni en la condición (en las dos se muestra solo de lectura). Se quita el aviso `sin_bonificacion_incentivo` | A (obligatoria, Decreto 37-2001) | §3.6, §5.11, §21.3 |
+| D22-2 | Monto y proporción | Parámetro `bonificacion_incentivo_mensual` (Q250 con vigencia); valor diario = mensual ÷ 30; se paga por **día pagado** (laborado, séptimo, asueto, permiso con goce, vacaciones gozadas); no por ausencia injustificada, permiso sin goce ni días de suspensión con subsidio del IGSS; tope por mes calendario sumando planillas (ya en §3.9) | M (práctica Q8.33 diarios) | §3.9 paso 3 |
+| D22-3 | Afectaciones de la bonificación (cierra C7) | No cotiza IGSS, IRTRA ni INTECAP; sí ISR; no indemnización, aguinaldo ni bono 14; **sí séptimo día** («se computará como salario ordinario»); **no** vacaciones ni horas extra (el texto vigente del art. 2 del Decreto 78-89 solo exceptúa el séptimo día); no cuenta para el mínimo (art. 3) | M | §3.2 (Vacaciones queda «no»), `salario_hora` sin bonificación |
+| D22-4 | Séptimo día: a quién | Concepto de sistema **automático** para tipo de pago `jornal`, `destajo`, `mixto` y sueldo con unidad `dia` u `hora`. **No** para unidad `mes` o `quincena` (art. 129 CT: ese salario ya incluye descansos y asuetos). Unidad `semana`: se entiende que incluye el descanso (la ayuda del puesto lo explica) | A (mes y quincena); B (semana) | §3.6, §21.3 |
+| D22-5 | Séptimo día: cálculo | Por **semana de trabajo** (desde la fecha ancla del grupo): séptimo = (salarios ordinarios + extraordinarios devengados en la semana) ÷ `planilla.septimo.dias_de_la_semana` (5 o 6, «según costumbre», art. 126; por omisión 6), con tope del promedio diario de la semana. El destajo queda con la «sexta parte» del art. 126 (con 5 días el divisor favorece al trabajador y se admite). Resultado **proporcional**, sin umbral de días (P-19). La bonificación del día de séptimo sale por D22-2; no se suma otra vez al promedio | M | §3.9 paso 2; se quita `dias_para_septimo` |
+| D22-6 | Asuetos | El jornalero con relación vigente cobra el asueto (art. 127) con el promedio diario de la semana anterior (art. 129). Hace falta un calendario de asuetos de instalación y la fiesta local por localidad | A | Datos (§22.6) |
+| D22-7 | Semana que cruza períodos | El séptimo va en la planilla que contiene el último día de la semana; grupos de jornaleros semanales o catorcenales alineados a la semana. Jornalero en grupo quincenal: aviso `septimo_entre_periodos` | B | §3.7 |
+| D22-8 | Días pagados del jornalero (§21.4.2) | Se confirma: laborados (en medios días) + séptimos (fracción) + asuetos + permisos con goce + vacaciones gozadas. Sin días, sin recibo (art. 88) | M | §3.9 paso 1 |
+| D22-9 | Temporero con relación abierta | Una relación abierta entre cosechas acumula **antigüedad** y el art. 26 CT tiene por indefinidos los contratos a plazo de labores permanentes. Se recomienda contrato de **plazo u obra (temporada)** con fecha de fin estimada y el aviso `relacion_sin_actividad` tras `planilla.relaciones.dias_sin_actividad` (empresa, 30), que propone terminarla por «fin de plazo u obra» (P-21) | M | §3.5, §21.4.3 |
+| D22-10 | Plazo de pago (art. 92) | El salario del trabajador **manual** se paga en plazo no mayor de una quincena (intelectual y doméstico, un mes). El puesto suma `clase_de_trabajo` (`manual`, `intelectual`, `domestico`; con jornal, destajo o mixto se propone `manual`); aviso `periodo_de_pago_mayor_al_legal` con manual + mensual. Avisa, no bloquea | A (regla); opinión (cómo) | §21.3, §21.4.4 |
+| D22-11 | Cuadrilla propia: quién es el patrono | La empresa es **patrono directo** de cada persona; el encargado o caporal es **representante del patrono** (art. 4), no intermediario. Cada persona tiene contrato desde que empieza a trabajar (arts. 18 y 19) | A | §21.6 |
+| D22-12 | Cuadrilla propia: pago | **[corrige §21.6]** El salario se paga **directamente** al trabajador o a quien él indique por escrito (art. 94): no se liquida la cuadrilla en bloque al encargado. La cuadrilla queda como **herramienta de captura y costeo**: la jornada se registra por número de personas, pero para **calcular y aprobar** se reparten los jornales entre personas con nombre (alta rápida, §21.5) y salen **recibos individuales**. El encargado es solo **custodio** del retiro de efectivo (§3.12), con firma o huella de cada persona. Se quitan `liquidaciones_de_cuadrilla` y `pagos_de_liquidaciones` (P-18) | A | §21.6, §5, §9.3 |
+| D22-13 | Cuadrilla propia e IGSS | **[corrige §21.6]** «Sin IGSS porque no hay a quién afiliar» no es motivo legal: con la empresa inscrita se reporta a todos, también a los temporales. Cada persona sigue la regla de afiliación de §3.5 | M | §21.6 |
+| D22-14 | Cuadrilla de contratista | Solo es contratista quien trabaja «con equipos o capitales propios» (art. 5); si no, es **intermediario** y la empresa responde **solidariamente**. La cuadrilla de contratista suma: número patronal del contratista, contrato escrito, medios propios y documento con que cobra (factura o factura especial). Aviso `posible_intermediario` si falta el número patronal, no hay medios propios, cobra con factura especial o la empresa dirige el trabajo; entra en la contingencia. Pasivo **contingente**: se revela, no se provisiona salvo reclamo (NIIF Pymes 21) | A (art. 5); M (IGSS solidario) | §21.6, §13 |
+| D22-15 | Factura especial a un contratista | Posible (Ley del IVA art. 52), pero para mano de obra es la señal más fuerte de intermediación ante la SAT y el IGSS. Se recomienda exigir FEL; la especial solo con el aviso de D22-14. Retenciones, en Libro de compras | M | Adenda a Libro de compras |
+| D22-16 | Alta sin DPI: naturaleza del plazo | Los 30 días por persona y año (P-15) son un **control interno**, no un período de gracia legal; la pantalla lo dice así | A | §21.5, §21.11 |
+| D22-17 | Alta sin DPI: datos mínimos | Obligatorios: nombres y un apellido, **sexo**, **declaración de mayoría de edad** (con el usuario que la verificó; sin ella no hay alta: Constitución art. 102 l, CT arts. 148 y 150), municipio de vecindad, localidad y puesto. Fecha de nacimiento si se sabe. En cada pago, firma o **huella**. Sin cuenta bancaria. Aviso `posible_duplicado` por nombre normalizado + sexo + municipio | A (edad); M (AM 124-2019) | §21.5, §5.8 |
+| D22-18 | Sin IGSS: validez | Configurar empresa o trabajador sin IGSS **registra un incumplimiento**, no un régimen (AG 9-2023: inscripción desde el primer trabajador). Se mantiene permitido con motivo, aviso y contingencia (P-2 = c) | M | §3.5 |
+| D22-19 | Sin IGSS: retención indebida | **[nuevo]** Con la empresa **no inscrita** el motor **no** calcula ni retiene el IGSS laboral: descontar una cuota que no llega al IGSS es retención indebida. `datos_patronales.inscrita_en_igss` pasa a `estado_de_inscripcion` (`inscrita`, `en_tramite` con fecha, `no_inscrita`); en trámite sí se retiene, con aviso | A (principio); M (tipo penal) | §3.5, §3.9 paso 5, §5.5 |
+| D22-20 | Sin IGSS: ISR de la empresa | Los sueldos sin planilla del IGSS **no son deducibles** (LAT art. 23 f): ajuste de la conciliación del ISR. Reporte «Sueldos no deducibles por falta de planilla del IGSS» por mes | M | §13 |
+| D22-21 | Trabajadores por servicios (§21.7, P-17 = a) | **Correcto.** El aviso `posible_relacion_laboral` es adecuado (arts. 18 y 19); si se recalifica, se deben IGSS, prestaciones y retención del ISR como asalariado | A | — |
+
+### 22.2 §18.1: lo que bloquea PL-0a y PL-5
+
+| Pendiente | Dictamen | Certeza | Paso |
+|---|---|---|---|
+| Mínimos 2026 | Exportadora y maquila C2: **Q105.90 diarios, Q3,221.10 mensuales** (AG 256-2025, DCA 22-12-2025). Agrícola Q124.64/Q3,791.20 (C1) y Q119.21/Q3,625.89 (C2); no agrícola Q131.58/Q4,002.28 y Q125.49/Q3,816.90; maquila C1 Q112.10/Q3,409.73. Sembrar diario y mensual tal como los publica el acuerdo | M-A | PL-0a |
+| C7 | Resuelto en D22-3 | M | PL-1, PL-5 |
+| `dias_para_septimo` | Se reemplaza por `planilla.septimo.dias_de_la_semana` (D22-5) | M | PL-0a, PL-5 |
+| S14, horas extra por día | Art. 122: ordinaria + extraordinaria **≤ 12 horas al día**; prohibidas en labores insalubres o peligrosas. Parámetro `jornada_total_max_horas` = 12 en lugar de `horas_extra_max_por_dia`. Recargo 50 % (art. 121) | A | PL-0a, PL-4 |
+| C11, suspensión sin IGSS (art. 67) | Mitad del salario con tope según antigüedad (2 meses → 1 mes; 6 → 2; 9 o más → 4; **por cotejar**). Se siembra como **tabla** (antigüedad mínima → meses cubiertos → porcentaje) | M | PL-0a, PL-5 |
+| Suspensión con IGSS | El día en que empieza la incapacidad lo paga el patrono (Acuerdo 410); la novedad `suspension_igss` lo deja pagado | M | PL-5 |
+| §18.2, mes del IGSS de una semanal que cruza meses | Mes de `hasta`, editable en borrador; por confirmar con el IGSS | B | PL-10 |
+| INTECAP agrícola, exenciones de la LAT, plazo del ISR retenido, art. 99, bancarización | Pendientes; no bloquean PL-0a ni PL-5. La semilla sigue con `aplica_intecap = true` | — | — |
+
+### 22.3 Bonificación incentivo y séptimo día: ¿fijos o configurables?
+
+| Elemento | Fijo | Configurable (empresa, auditado) |
+|---|---|---|
+| Bonificación: existe y alcanza a todos | Concepto de sistema automático | — |
+| Bonificación: monto | Parámetro legal con vigencia | — |
+| Bonificación: afectaciones | Fijas en `naturalezas.ts` | — |
+| Bonificación: valor diario (÷30) y días que la generan | Fijo (D22-2) | — |
+| Bonificación en jornada parcial | — | `planilla.bonificacion.jornada_parcial` = `completa` (omisión) o `proporcional` (P-20) |
+| Bonificación sobre Q250 | — | Concepto propio (`bonificacion_voluntaria`, `bonificacion_productividad_documentada`) |
+| Séptimo: existe para jornal, destajo, mixto, día u hora | Concepto de sistema automático | — |
+| Séptimo: fórmula | Fija (arts. 126 y 129) | — |
+| Séptimo: días de la semana según costumbre | — | `planilla.septimo.dias_de_la_semana` (5 o 6) |
+| Séptimo con semana incompleta | Proporcional (D22-5) | Solo si P-19 = b |
+| Nombre en el recibo | — | Sí (§3.2) |
+
+**Por qué fijos:** son obligaciones de ley para todo trabajador; si se pudieran asignar, una plantilla de puesto mal hecha
+dejaría a una cuadrilla sin bonificación ni séptimo.
+
+**Ejemplo de prueba (§7)**, semana de 6 días y jornal de Q110:
+- 6 días laborados: séptimo Q110; bonificación 7 × Q8.33 = Q58.33.
+- 4 días laborados (2 ausencias injustificadas): séptimo Q440 ÷ 6 = Q73.33; bonificación (4 + 4/6) × Q8.33 = Q38.89.
+- Destajista con Q780 en la semana: séptimo Q130.
+- Mixto con Q330 de jornal + Q300 de destajo + Q55 de horas extra: séptimo Q685 ÷ 6 = Q114.17.
+
+### 22.4 Riesgos del alta sin DPI (para la ayuda y la ficha de aprobación)
+
+| Riesgo | Base | Mitigación |
+|---|---|---|
+| Trabajador fantasma | Fraude de nómina (S1) | Sin cuenta bancaria; huella o firma; altas sin documento separadas en la ficha de aprobación; aviso de duplicado |
+| Trabajo de menores | Constitución art. 102 l; CT arts. 148 y 150 | Declaración de mayoría de edad obligatoria con quién la verificó |
+| Extranjero sin permiso de trabajo | P-13 | Texto fijo en la ficha |
+| No se puede reportar al IGSS | AG 9-2023; Acuerdo 1118 | Contingencia (§3.5) |
+| Gasto no deducible en el ISR | LAT art. 23 f | Reporte de D22-20 |
+| Libro de salarios incompleto | CT arts. 61 a) y 102; AM 124-2019 | Reporte «Datos incompletos» (§21.5) |
+| En juicio se presume lo que afirma el trabajador | CT art. 30 | Recibos con días, tareas y firma o huella (art. 27) |
+
+### 22.5 Preguntas para el usuario
+
+| # | Pregunta | Recomendación |
+|---|---|---|
+| P-18 | Cuadrilla propia: ¿se le puede pagar al encargado un total sin los nombres? | **No**: los jornales se reparten entre personas con nombre y cada una firma o pone huella; el encargado solo lleva el efectivo (art. 94) |
+| P-19 | Séptimo del jornalero que no completa la semana | **Proporcional** (una sexta parte por día); semana de 5 o 6 días según la finca |
+| P-20 | Bonificación de quien trabaja jornada parcial | **Configurable por empresa, «completa» por omisión** |
+| P-21 | ¿La relación del jornalero de temporada se cierra al terminar la cosecha? | **Contrato por temporada** por omisión; relación abierta para los permanentes; aviso a los 30 días sin actividad |
+| P-22 | Contratista de cuadrilla sin número patronal | **Solo aviso y contingencia** |
+
+### 22.6 Cambios de datos para `arquitecto-de-datos`
+
+1. Bonificación incentivo y séptimo: los pone el motor; no se admiten en `conceptos_de_puesto` ni `conceptos_de_condicion`
+   (se revierte la excepción de §21.3 y §5.11); se quitan `sin_bonificacion_incentivo` y `dias_para_septimo`.
+2. Configuración de empresa (auditada): `planilla.septimo.dias_de_la_semana` (5 | 6, omisión 6),
+   `planilla.bonificacion.jornada_parcial` (`completa` | `proporcional`), `planilla.relaciones.dias_sin_actividad` (30).
+3. Parámetros legales: `jornada_total_max_horas` (12) en lugar de `horas_extra_max_por_dia`; suspensión sin IGSS como tabla.
+4. Calendario de asuetos de instalación que solo crece (fecha o regla de Semana Santa, medio día, fuente) y fiesta local por
+   localidad.
+5. `puestos.clase_de_trabajo` (`manual`, `intelectual`, `domestico`).
+6. Alta rápida: `sexo` obligatorio, `declara_mayoria_de_edad` + `mayoria_verificada_por`, `municipio_de_vecindad`; aviso
+   `posible_duplicado`.
+7. Cuadrillas (si P-18 = no): se quitan `liquidaciones_de_cuadrilla` y `pagos_de_liquidaciones`; la jornada de cuadrilla se
+   reparte entre trabajadores con nombre (p. ej. `asistentes_de_jornada`) que pasan como novedades; el pago va por el retiro
+   con el encargado como custodio.
+8. Cuadrilla de contratista: `numero_patronal_del_contratista`, `contrato_escrito`, `medios_propios`, `documento_de_cobro`
+   y el aviso `posible_intermediario`.
+9. `datos_patronales.estado_de_inscripcion` (`inscrita`, `en_tramite` con fecha, `no_inscrita`); con `no_inscrita` no hay
+   IGSS laboral.
+10. Reportes: «Sueldos no deducibles por falta de planilla del IGSS»; la contingencia suma `posible_intermediario` y
+    `relacion_sin_actividad`.
+
+### 22.7 Fuentes
+
+- Código de Trabajo, Decreto 1441: arts. 4, 5, 18, 19, 26, 27, 30, 61, 67, 88, 92, 94, 102, 121, 122, 126, 127, 129, 148 y
+  150. https://www.amsclae.gob.gt/wp-content/uploads/2026/08/10.-DECRETO-1441-CODIGO-DE-TRABAJO.pdf
+- Decreto 78-89 reformado (y Decreto 37-2001), bonificación incentivo.
+  https://guatemala.justia.com/nacionales/leyes/decreto-no-78-1989-dec-7-1989/gdoc
+- Constitución, arts. 102 y 106.
+- Salario mínimo 2026, AG 256-2025. https://www.ey.com/es_ce/technical/tax/tax-alerts/guatemala-salario-minimo-2026
+- AG 9-2023 (Acuerdo JD 1529 del IGSS).
+  https://consortiumlegal.com/2023/01/20/guatemala-acuerdo-gubernativo-9-2023-reglamento-de-inscripcion-en-el-regimen-de-seguridad-social/
+- IGSS, Acuerdos 1118 y 410. https://www.igssgt.org/wp-content/uploads/ley_acceso_info/pdf/inciso6/410.pdf
+- Ley de Actualización Tributaria, Decreto 10-2012, art. 23 f. Ley del IVA, art. 52. NIIF para las Pymes, sección 21.
+
+### 22.8 Veredicto
+
+**Correcto con ajustes.** Antes de programar se adoptan D22-1 a D22-5 y D22-19 (PL-5), D22-12 y D22-13 (PL-CU), D22-17
+(PL-3) y la semilla de §22.2 (PL-0a). Con P-18 a P-22 respondidas, PL-0a y PL-5 pueden programarse.
+
+### 22.9 Respuestas del usuario (2026-12-08)
+
+- **P-18 = con nombres:** la cuadrilla propia no se liquida en bloque al encargado; los jornales se reparten entre personas
+  con nombre (alta rápida), cada una firma o pone huella y el encargado solo lleva el efectivo (D22-12, §22.6 punto 7).
+- **P-19 = proporcional, semana de 6 días por omisión** (`planilla.septimo.dias_de_la_semana`, configurable a 5).
+- **P-20 = por empresa, «completa» por omisión** (`planilla.bonificacion.jornada_parcial`, auditado).
+- **P-21 = contrato por temporada** por omisión; relación abierta solo para permanentes, con aviso `relacion_sin_actividad`
+  a los 30 días.
+- **P-22 = solo aviso** `posible_intermediario` y contingencia para el contratista sin número patronal.
+
+Con esto Planilla queda lista para que `arquitecto-de-datos` ajuste §5 según §22.6 y se programe PL-0a.
