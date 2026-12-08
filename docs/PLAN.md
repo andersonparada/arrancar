@@ -6586,4 +6586,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de la empresa suman quetzales. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B2: lo programado»). Pendientes:
   V-5, V-7 y V-9 siguen sin dictamen del contador (se aplicó lo conservador del diseño); falta el umbral de aprobaciones en
   quetzales y la regla de la tarjeta bimonetaria.
+- **2026-12-02 · MM-B5 (Multimoneda, Bancos, servidor): respuestas a Multimoneda.** Bancos responde por el mediador
+  `multimoneda.partidas_en_moneda_extranjera` (cada cuenta en moneda extranjera como fondo, con saldos y equivalentes en quetzales del
+  mes, y cada transferencia entre monedas con diferencial como realizado puntual) y `multimoneda.operaciones_con_tipo_por_revisar`
+  (movimientos con tipo de referencia). Solo informa hechos; el diferencial es de Multimoneda. Sin permisos, rutas ni migraciones.
+  Detalle en `docs/modulos/diseno-multimoneda.md` («MM-B5: lo programado»). Pendiente: V-7 (saldos iniciales en dólares) sigue sin
+  dictamen del contador.
 
