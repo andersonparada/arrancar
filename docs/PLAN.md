@@ -6601,3 +6601,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de fábrica con motivo y resumen de a quién afecta, base nueva copiando otra y hoja de prueba por versión. Rutas bajo `/plataforma/plantillas-de-cheque`
   (`soloSuperacceso`, sin empresa). Las medidas se editan con `CamposDeMedidasDelFormato`, extraído del formato de la cuenta. Detalle en
   `docs/modulos/diseno-impresion-de-cheques.md` §13.17.
+- **2026-12-02 — IC-18 (corrección de la revisión de Opus): uso de la base.** La lista y la confirmación de estado de Soporte → Plantillas de cheque mostraban el uso de la última versión (casi siempre «Nadie la usa» tras publicar). Ahora suman el de todas las versiones (`usoDeLaBase` en servidor y cliente, con pruebas); la historia sigue por versión.
