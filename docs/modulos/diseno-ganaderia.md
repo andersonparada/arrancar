@@ -1247,7 +1247,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-1c | Catálogos (generador): Fierros, Razas, Productos sanitarios, Establecimientos | frontend | GAN-1 | — |
 | **GAN-2** | `animales`, `categorias_de_animales`, `ubicaciones` (sin traslados aún), `fierros_de_animales`, `cambios_de_identificacion` (y `propiedades_de_animales` si GP-13 = a) (`0001`, `0002 --custom`); políticas de padre en cada historial; alta, edición (auditoría `corregir` de los datos que fijan la categoría), cambio de identificación, reclasificación, eliminación; aviso de DIIO ya existido; `categoria-propuesta.ts`; Excel de inventario inicial (medido contra el `statement_timeout`); recurso permanente `ganaderia.animales`; prueba de los únicos parciales (sin datos del otro animal en el mensaje), de las copias y del aislamiento por tabla **+ §22.4** | backend | GAN-1 | GP-4, GP-5, GP-13 |
 | GAN-2c | Hato (lista y buscador), ficha (Datos y Línea de tiempo), formulario de alta; Administración → Animales con Excel; conversión kg/lb | frontend | GAN-2, GAN-1c | — |
-| GAN-1e, GAN-2e | **Solo si** GAN-1 o GAN-2 se unieron sin §22.4: pasos de ajuste (§22.4.1) | backend | GAN-1, GAN-2 | — |
+| GAN-1e (NO APLICA, 2026-12-08), GAN-2e | **Solo si** GAN-1 o GAN-2 se unieron sin §22.4: pasos de ajuste (§22.4.1) | backend | GAN-1, GAN-2 | — |
 | **GAN-3** | `potreros`; escuchas de `parcela_por_inactivar` y `parcela_por_eliminar`; `carga-animal.ts`; orden `ganaderia.animales_en_parcela` **+ §22.4** | backend | GAN-2 | — |
 | **GAN-4** | `lotes`, `animales_en_lotes` (`--custom`), `traslados`, `jornadas`; mover lote o animales, interno o entre fincas, anular traslado; `politicasDeDosLocalidades` en traslados (prueba: trasladar a una finca ajena y anular un traslado ajeno sin dejar filas); límites de arreglo y de solicitudes; eliminar jornada con su auditoría; recurso permanente `ganaderia.traslados` **+ §22.4** | backend | GAN-3 | — |
 | GAN-4c | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
@@ -1275,6 +1275,8 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9) | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
+
+**GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
 
 **GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
 `politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en
