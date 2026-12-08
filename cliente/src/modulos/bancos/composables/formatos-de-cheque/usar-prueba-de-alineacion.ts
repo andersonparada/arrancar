@@ -41,7 +41,8 @@ export function usarPruebaDeAlineacion(origen: OrigenDeLaPrueba) {
   async function marcarAlineada(): Promise<void> {
     const { formatoId } = origen;
     if (!formatoId || !prueba.value) return;
-    if (!(await enviar(() => apiFormatosDeCheque.marcarProbado(formatoId)))) return;
+    const { huella } = prueba.value;
+    if (!(await enviar(() => apiFormatosDeCheque.marcarProbado(formatoId, huella)))) return;
     prueba.value = { ...prueba.value, probado: true };
     avisos.exito('Listo: el formato quedó probado.');
   }

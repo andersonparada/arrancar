@@ -990,4 +990,5 @@ Pendientes:
 - «Probado» es comparar la huella actual con la guardada (formato de la cuenta o de la chequera, con `probado_por`); `probado` recibe la huella de la hoja impresa y responde 409 `PruebaDesactualizada` si ya no coincide. Cambiar ajustes no borra la prueba: deshacer la recupera. La prueba del formato no vale para chequeras con ajuste fino.
 - La versión de la base de una chequera con base directa la fija el servidor. Cambiar de formato dentro de la misma base conserva el ajuste (rechaza si no cabe); cambiar de base lo vacía, borra su prueba y lo audita como `quitar`. Un ajuste huérfano se rechaza al guardar y, ya guardado, se informa sin fallar.
 - Las impresiones guardan `huella` y `formato_probado`; el armador usa las tres capas y avisa de versión nueva, base retirada y huérfanos.
+- Corrección de la revisión: el cliente ahora manda `{ huella }` (la de la hoja de prueba) en `marcarProbado`; sin eso «La prueba quedó alineada» daba 400.
 - Pendientes: no hay «retirar versión» (P-13.12); no se revisan las chequeras al inactivar un formato.
