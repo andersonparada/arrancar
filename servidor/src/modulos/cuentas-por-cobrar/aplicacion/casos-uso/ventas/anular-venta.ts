@@ -19,7 +19,7 @@ import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
-import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
+import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
 export const PERMISO_ANULAR_TURNO_CERRADO = 'cuentas-por-cobrar.ventas.anular-turno-cerrado';
 const LARGO_MAXIMO_DEL_MOTIVO = 300;
@@ -36,8 +36,8 @@ function exigirAnulable(venta: VentaParaAnular): void {
 }
 
 export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, VentaDto, AsignacionesDelUsuario> {
-  readonly requisito = exento(
-    'Anular una venta no depende de una función: se puede aunque la caja o el crédito se hayan apagado después',
+  readonly requisito = segunLaOperacion(
+    'Anular una venta no exige una función (se puede aunque la caja se apague después), pero escribe en la caja y toma el candado',
   );
 
   private readonly autorizaciones: AutorizacionesDeVenta;

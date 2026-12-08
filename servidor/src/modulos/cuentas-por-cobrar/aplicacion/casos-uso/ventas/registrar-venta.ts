@@ -1,5 +1,5 @@
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
+import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Caja } from '../../../dominio/caja.js';
@@ -29,7 +29,7 @@ export const PERMISO_VENDER_CONTROL = 'cuentas-por-cobrar.ventas.vender-control'
 export const PERMISO_VENDER_SIN_TURNO = 'cuentas-por-cobrar.ventas.vender-sin-turno';
 
 export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaDto, AsignacionesDelUsuario> {
-  readonly requisito = exento(
+  readonly requisito = segunLaOperacion(
     'La venta decide por sí misma qué exige de caja y de crédito según las funciones encendidas (§24.3)',
   );
 

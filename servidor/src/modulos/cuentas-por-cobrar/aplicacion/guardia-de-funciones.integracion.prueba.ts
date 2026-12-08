@@ -15,7 +15,7 @@ import { RegistroModulos } from '../../core/modulos-sistema/registro-modulos.js'
 import { CandadoDeFuncionesDrizzle } from '../infraestructura/persistencia/candado-de-funciones.drizzle.js';
 import { funcionesDeEmpresa } from '../infraestructura/persistencia/funciones-de-empresa.tablas.js';
 import { FuncionesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-la-empresa.drizzle.js';
-import { CasoDeUsoConFuncion, GuardiaDeFunciones, requiere } from './guardia-de-funciones.js';
+import { CasoDeUsoConFuncion, GuardiaDeFunciones, requiere, segunLaOperacion } from './guardia-de-funciones.js';
 
 /** Vende a crédito, pero espera a que la prueba lo suelte para poder mantener tomado el candado compartido. */
 class VentaACreditoDePrueba extends CasoDeUsoConFuncion<Promise<void> | undefined, string> {
@@ -27,11 +27,21 @@ class VentaACreditoDePrueba extends CasoDeUsoConFuncion<Promise<void> | undefine
   }
 }
 
+/** Como la venta: no exige una función fija; después del candado lee si la caja está encendida. */
+class VentaSegunLasFuncionesDePrueba extends CasoDeUsoConFuncion<void, boolean> {
+  readonly requisito = segunLaOperacion('Decide por sí misma según las funciones encendidas');
+
+  protected async correr(): Promise<boolean> {
+    return (await funciones.leer())!.caja;
+  }
+}
+
 const unidadDeTrabajo = new UnidadDeTrabajoPostgres(bd);
 const funciones = new FuncionesDeLaEmpresaDrizzle();
 const candado = new CandadoDeFuncionesDrizzle();
 const guardia = new GuardiaDeFunciones({ unidadDeTrabajo, funciones, candado });
 const vender = new VentaACreditoDePrueba(guardia);
+const venderSegunFunciones = new VentaSegunLasFuncionesDePrueba(guardia);
 let operador: Operador;
 
 /** Una compuerta que la prueba abre cuando quiere. */
@@ -143,5 +153,25 @@ describe('el candado de las funciones ordena a quien opera con quien las cambia 
 
     soltarVenta.abrir();
     await ventaLarga;
+  });
+
+  it('una venta que decide según las funciones espera al candado y lee la caja ya encendida', async () => {
+    const aTieneElCandado = compuerta();
+    const soltarA = compuerta();
+    const encenderLaCaja = unidadDeTrabajo.ejecutar(operador, async () => {
+      await candado.tomarExclusivo();
+      await funciones.guardar({ caja: true, credito: true, cartera: true, controlDeExistencias: true });
+      aTieneElCandado.abrir();
+      await soltarA.abierta;
+    });
+    await aTieneElCandado.abierta;
+
+    const venta = venderSegunFunciones.ejecutar(operador);
+    const mientrasTanto = await estadoDe(venta);
+    soltarA.abrir();
+    await encenderLaCaja;
+
+    expect(mientrasTanto).toBe('pendiente');
+    await expect(venta).resolves.toBe(true);
   });
 });

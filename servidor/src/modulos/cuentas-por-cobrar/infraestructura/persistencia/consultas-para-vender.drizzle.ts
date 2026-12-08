@@ -28,7 +28,7 @@ export class ConsultasParaVenderDrizzle implements ConsultasParaVender {
   private readonly productosLeidos = new ProductosParaVenderDrizzle();
   private readonly referencias = new ReferenciasDeFormaDrizzle();
 
-  /** Todavía sin el candado de `exigirFuncion` (VYC-F): lee la fila con la transacción en curso. */
+  /** Lee la fila con la transacción en curso, después del candado compartido que toma la guardia. */
   async funciones(): Promise<FuncionesDeLaEmpresa | null> {
     const [fila] = await transaccionEnCurso()
       .select({

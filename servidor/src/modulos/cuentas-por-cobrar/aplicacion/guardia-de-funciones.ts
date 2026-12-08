@@ -6,7 +6,19 @@ import type { NombreDeFuncion } from '../dominio/funciones-de-empresa.js';
 import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from './puertos/puertos-de-funciones.js';
 
 /** Lo que un caso de uso declara sobre las funciones de la empresa (§24.10-S2): necesita una, o está exento con su razón. */
-export type RequisitoDeFuncion = { tipo: 'funcion'; funcion: NombreDeFuncion } | { tipo: 'exento'; razon: string };
+export type RequisitoDeFuncion =
+  | { tipo: 'funcion'; funcion: NombreDeFuncion }
+  | { tipo: 'segun-operacion'; razon: string }
+  | { tipo: 'exento'; razon: string };
+
+/**
+ * El caso de uso escribe en caja, crédito o cartera pero decide qué función le toca según lo que pide: toma el candado
+ * compartido antes de leer las funciones, y la lectura (posterior al candado) la hace él mismo.
+ */
+export const segunLaOperacion = (razon: string): RequisitoDeFuncion => {
+  if (razon.trim() === '') throw new Error('Un requisito según la operación necesita su razón.');
+  return { tipo: 'segun-operacion', razon };
+};
 
 /** El caso de uso solo corre si la empresa tiene encendida esta función. */
 export const requiere = (funcion: NombreDeFuncion): RequisitoDeFuncion => ({ tipo: 'funcion', funcion });
@@ -44,6 +56,7 @@ export class GuardiaDeFunciones {
   ): Promise<Resultado> {
     return this.dependencias.unidadDeTrabajo.ejecutar(contexto, async () => {
       if (requisito.tipo === 'funcion') await this.exigir(requisito.funcion);
+      if (requisito.tipo === 'segun-operacion') await this.dependencias.candado.tomarCompartido();
       return trabajo();
     });
   }
