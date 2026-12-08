@@ -89,6 +89,15 @@ describe('detalles de un documento', () => {
     expect(tituloDeDocumento(documento({ clase: 'devolucion_de_venta', numero: 1 }))).toBe('Devolución de venta n.º 1');
   });
 
+  it('los documentos de una producción se anulan solo desde su origen, con su propio nombre en pantalla', () => {
+    expect(permisoParaAnularDocumento(documento({ clase: 'salida_a_produccion' }))).toBeNull();
+    expect(permisoParaAnularDocumento(documento({ clase: 'entrada_de_produccion' }))).toBeNull();
+    expect(tituloDeDocumento(documento({ clase: 'salida_a_produccion', numero: 2 }))).toBe('Salida a producción n.º 2');
+    expect(tituloDeDocumento(documento({ clase: 'entrada_de_produccion', numero: 4 }))).toBe(
+      'Entrada de producción n.º 4',
+    );
+  });
+
   it('la FEL se muestra con serie y autorización cuando existen y no aparece si falta el número', () => {
     expect(textoDeLaFel(documento({}))).toBeNull();
     expect(textoDeLaFel(documento({ numeroFel: '88' }))).toBe('88');

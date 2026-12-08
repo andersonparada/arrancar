@@ -24,6 +24,7 @@ import { permisosDeReportes } from './permisos-de-reportes.js';
 import { rutasDeReportesDeInventarios } from './composicion/reportes.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 import { rutasDeAutorizacionesDelLibro } from './composicion/autorizaciones-del-libro.js';
+import { atenderOrdenesDeProduccion } from './composicion/produccion.js';
 import { atenderOrdenesDeVenta } from './composicion/ventas.js';
 // generador: importaciones
 
@@ -195,6 +196,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeReportesDeInventarios(),
     rutasDeAutorizacionesDelLibro(),
     atenderOrdenesDeVenta(),
+    atenderOrdenesDeProduccion(),
     // generador: rutas
   ]),
 };

@@ -1520,7 +1520,7 @@ _**La tabla vigente de VCJ-\* y CXC-\* está en §24.5.** Esta se conserva por t
 | VCJ-QA | Punta a punta: negocio sin NIT → venta de control → fiado → abono con recibo; empresa inscrita con las dos formas en la misma caja → regularizar con abono → conciliación | pruebas-qa | VCJ-9 | — |
 | **REC-1** | Esqueleto de `produccion`, recetas, versiones, ingredientes (cantidad neta), sustitutos, costo teórico con `÷ (1 − merma)`; Excel | backend | VCJ-0b | VJ-P9 |
 | REC-1c | Recetas y costo por porción | frontend | REC-1 | — |
-| **REC-2** | Inventarios: clases `salida_a_produccion` y `entrada_de_produccion`, sus órdenes | backend | VCJ-3 | — |
+| **REC-2** | Inventarios: clases `salida_a_produccion` y `entrada_de_produccion`, sus órdenes | backend — **hecho** (2026-12-02, migración `0024_rec2_clases_de_produccion` de Inventarios) | VCJ-3 | — |
 | **REC-3** | Órdenes de producción: consumo, entrada, real contra teórico, anular | backend | REC-1, REC-2 | — |
 | REC-3c | Órdenes en el celular | frontend | REC-3 | — |
 | **REC-4** | Variaciones por `costo_recalculado`, con umbral de materialidad | backend | REC-3 | Umbral del contador (§22) |

@@ -23,6 +23,8 @@ export const ETIQUETAS_DE_CLASE: Record<ClaseDeDocumento, string> = {
   costo_adicional: 'Costo adicional',
   salida_por_venta: 'Salida por venta',
   devolucion_de_venta: 'Devolución de venta',
+  salida_a_produccion: 'Salida a producción',
+  entrada_de_produccion: 'Entrada de producción',
 };
 
 export const ETIQUETAS_DE_CAUSA_DE_ENTRADA: Record<CausaDeEntrada, string> = {

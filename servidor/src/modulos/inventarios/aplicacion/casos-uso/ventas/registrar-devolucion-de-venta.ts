@@ -10,7 +10,7 @@ import {
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import { ResolutorDeRenglones } from '../../kardex/resolutor-de-renglones.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
-import { respuestaDeOrden } from './respuesta-de-orden.js';
+import { respuestaDeOrden } from '../../kardex/respuesta-de-orden.js';
 
 type Orden = OrdenesEntreModulos['inventarios.registrar_devolucion_de_venta'];
 

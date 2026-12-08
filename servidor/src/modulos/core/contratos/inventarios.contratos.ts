@@ -231,7 +231,8 @@ export interface RespuestaDeOrdenDeInventarios {
 }
 
 /** Las clases de documento que se anulan por la orden de su origen (A-14). */
-export type ClaseAnulablePorOrigen = 'salida_por_venta' | 'devolucion_de_venta';
+export type ClaseAnulablePorOrigen =
+  'salida_por_venta' | 'devolucion_de_venta' | 'salida_a_produccion' | 'entrada_de_produccion';
 
 declare module './mediador.contratos.js' {
   /**

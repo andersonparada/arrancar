@@ -6647,6 +6647,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él
   mismo. (3) Apagar caja o existencias exige ver todas las cajas (`requiere_ver_todas_las_cajas`), documentado. (4) Un segundo conteo
   periódico del mismo día anula el anterior (auditado) y vale el nuevo.
+- **2026-12-02 — REC-2 (Inventarios para Producción y Cultivos, servidor).** Migración `0024_rec2_clases_de_produccion`: suma
+  `salida_a_produccion` (salida al costo del método) y `entrada_de_produccion` (entrada al costo fijo que calcula el origen) al
+  `check` de clases y al de origen (`documentos_origen_segun_clase`, ahora con cuatro clases con origen). Dos órdenes del mediador
+  (`core/contratos/inventarios-produccion.contratos.ts`), `inventarios.registrar_salida_a_produccion` y
+  `registrar_entrada_de_produccion`, sin ruta ni permiso propio, idempotentes por `origen: { modulo, documentoId }` y respondiendo
+  `{ documentoId, numero, costoCentavos, porLinea }`; se anulan con `inventarios.anular_documento_de_origen` (A-14: solo desde su
+  origen). Se factorizó `RegistroConOrigen` (`aplicacion/kardex`) con lo común de las cuatro órdenes con origen y
+  `salida-con-origen.ts` en el dominio. Pruebas unitarias y de API (`inventarios-ordenes-de-produccion`). **Pendiente:** REC-3
+  (órdenes de producción) y CU-0a las conectan.
+
 - **2026-12-02 — VCJ-3 (Inventarios para Ventas y cobros, servidor).** Migración `0023_vcj3_origen_de_ventas`. Clases nuevas
   `salida_por_venta` (salida, costo del método) y `devolucion_de_venta` (**entrada** con `movimiento_de_origen_id` a la salida, costo
   que sigue el de su salida); columnas `modulo_de_origen` y `documento_de_origen_id` (sin llave) con el único parcial

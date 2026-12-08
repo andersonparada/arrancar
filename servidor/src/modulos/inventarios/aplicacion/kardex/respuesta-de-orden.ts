@@ -1,6 +1,6 @@
-import type { RespuestaDeOrdenDeInventarios } from '../../../../core/contratos/inventarios.contratos.js';
-import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
-import type { DocumentoGuardado } from '../../puertos/repositorio-de-documentos.js';
+import type { RespuestaDeOrdenDeInventarios } from '../../../core/contratos/inventarios.contratos.js';
+import type { MovimientoDelKardex } from '../../dominio/costeo/movimientos-del-kardex.js';
+import type { DocumentoGuardado } from '../puertos/repositorio-de-documentos.js';
 
 const centavos = (valor: bigint): number => Number(valor < 0n ? -valor : valor);
 

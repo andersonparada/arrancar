@@ -28,6 +28,8 @@ export class AnularDocumentoDeOrigen {
     this.anuladores = {
       salida_por_venta: new AnularDocumento(dependencias, 'salida_por_venta', sinDevoluciones(dependencias)),
       devolucion_de_venta: new AnularDocumento(dependencias, 'devolucion_de_venta'),
+      salida_a_produccion: new AnularDocumento(dependencias, 'salida_a_produccion'),
+      entrada_de_produccion: new AnularDocumento(dependencias, 'entrada_de_produccion'),
     };
   }
 

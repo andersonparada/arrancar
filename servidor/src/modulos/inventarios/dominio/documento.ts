@@ -16,6 +16,8 @@ export const CLASES_DE_DOCUMENTO = [
   'ajuste',
   'salida_por_venta',
   'devolucion_de_venta',
+  'salida_a_produccion',
+  'entrada_de_produccion',
 ] as const;
 
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
@@ -71,6 +73,8 @@ export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   ajuste: 'mixto',
   salida_por_venta: 'salida',
   devolucion_de_venta: 'entrada',
+  salida_a_produccion: 'salida',
+  entrada_de_produccion: 'entrada',
 } as const satisfies Record<ClaseDeDocumento, 'entrada' | 'salida' | 'valor' | 'traslado' | 'mixto'>;
 
 /** Cómo se llama cada clase en los mensajes («Recepción 3»). */
@@ -88,15 +92,19 @@ export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
   ajuste: 'Ajuste',
   salida_por_venta: 'Salida por venta',
   devolucion_de_venta: 'Devolución de venta',
+  salida_a_produccion: 'Salida a producción',
+  entrada_de_produccion: 'Entrada de producción',
 };
 
 /**
- * Las clases que nacen de otro módulo (Ventas y cobros, hoy): llevan `modulo_de_origen` y `documento_de_origen_id`, y
- * solo se anulan por la orden de ese origen (A-14). Producción sumará las suyas (REC-2).
+ * Las clases que nacen de otro módulo (Ventas y cobros, Producción y Cultivos): llevan `modulo_de_origen` y `documento_de_origen_id`, y
+ * solo se anulan por la orden de ese origen (A-14).
  */
 export const CLASES_CON_ORIGEN = [
   'salida_por_venta',
   'devolucion_de_venta',
+  'salida_a_produccion',
+  'entrada_de_produccion',
 ] as const satisfies readonly ClaseDeDocumento[];
 
 export const tieneOrigen = (clase: ClaseDeDocumento): boolean =>

@@ -29,6 +29,8 @@ const RECURSO_DE_AUDITORIA: Record<ClaseDeDocumento, string> = {
   ajuste: 'inventarios.ajustes',
   salida_por_venta: 'inventarios.salidas-por-venta',
   devolucion_de_venta: 'inventarios.devoluciones-de-venta',
+  salida_a_produccion: 'inventarios.salidas-a-produccion',
+  entrada_de_produccion: 'inventarios.entradas-de-produccion',
 };
 
 /** Revisión extra de una clase antes de anular (por ejemplo, que una recepción no tenga devoluciones vigentes). */

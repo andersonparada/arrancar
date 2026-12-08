@@ -12,16 +12,27 @@ export type ClaseDeDocumento =
   | 'ajuste'
   | 'costo_adicional'
   | 'salida_por_venta'
-  | 'devolucion_de_venta';
+  | 'devolucion_de_venta'
+  | 'salida_a_produccion'
+  | 'entrada_de_produccion';
 
 /**
  * Las clases que no se anulan desde Inventarios: el documento de un ajuste se anula anulando el ajuste, y los de una
- * venta solo por la orden de Ventas y cobros, que los creó.
+ * venta o una producción solo por la orden del módulo que los creó.
  */
-export type ClaseSinAnulacionPropia = 'ajuste' | 'salida_por_venta' | 'devolucion_de_venta';
+export type ClaseSinAnulacionPropia =
+  'ajuste' | 'salida_por_venta' | 'devolucion_de_venta' | 'salida_a_produccion' | 'entrada_de_produccion';
+
+const CLASES_DE_OTRO_ORIGEN: readonly ClaseDeDocumento[] = [
+  'ajuste',
+  'salida_por_venta',
+  'devolucion_de_venta',
+  'salida_a_produccion',
+  'entrada_de_produccion',
+];
 
 export const esDeOtroOrigen = (clase: ClaseDeDocumento): clase is ClaseSinAnulacionPropia =>
-  clase === 'ajuste' || clase === 'salida_por_venta' || clase === 'devolucion_de_venta';
+  CLASES_DE_OTRO_ORIGEN.includes(clase);
 
 /** Dónde va un traslado: salió y no ha entrado a ninguna bodega, o ya entró al destino. */
 export type EstadoDeTraslado = 'en_transito' | 'recibido';

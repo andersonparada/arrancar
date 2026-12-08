@@ -47,7 +47,12 @@ describe('clases de venta', () => {
   it('la salida sale y la devolución entra, y las dos llevan origen', () => {
     expect(TIPO_DE_MOVIMIENTO_POR_CLASE.salida_por_venta).toBe('salida');
     expect(TIPO_DE_MOVIMIENTO_POR_CLASE.devolucion_de_venta).toBe('entrada');
-    expect(CLASES_CON_ORIGEN).toEqual(['salida_por_venta', 'devolucion_de_venta']);
+    expect(CLASES_CON_ORIGEN).toEqual([
+      'salida_por_venta',
+      'devolucion_de_venta',
+      'salida_a_produccion',
+      'entrada_de_produccion',
+    ]);
     expect(tieneOrigen('salida_por_venta')).toBe(true);
     expect(tieneOrigen('salida_por_consumo')).toBe(false);
   });

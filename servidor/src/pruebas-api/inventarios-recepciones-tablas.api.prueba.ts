@@ -66,9 +66,9 @@ describe('documentos del libro', () => {
     );
   });
 
-  it('no admite una clase que todavía no existe', async () => {
+  it('no admite una clase desconocida', async () => {
     await rechaza(
-      "update inventarios.documentos set clase = 'salida_a_produccion' where id = $1",
+      "update inventarios.documentos set clase = 'clase_inventada' where id = $1",
       [recepcionId],
       'documentos_clase_valida',
     );
