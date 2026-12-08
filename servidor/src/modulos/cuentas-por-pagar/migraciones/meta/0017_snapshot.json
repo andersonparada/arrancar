@@ -902,8 +902,8 @@
           "name": "aplicaciones_de_pagos_monto_positivo",
           "value": "\"cuentas_por_pagar\".\"aplicaciones_de_pagos\".\"monto\" > 0"
         },
-        "aplicaciones_de_pagos_convertidos_positivos": {
-          "name": "aplicaciones_de_pagos_convertidos_positivos",
+        "aplicaciones_de_pagos_montos_convertidos_positivos": {
+          "name": "aplicaciones_de_pagos_montos_convertidos_positivos",
           "value": "\"cuentas_por_pagar\".\"aplicaciones_de_pagos\".\"monto_pagado\" > 0 and \"cuentas_por_pagar\".\"aplicaciones_de_pagos\".\"monto_en_quetzales\" > 0"
         },
         "aplicaciones_de_pagos_retencion_valida": {

@@ -62,11 +62,13 @@ describe('pagos con moneda', () => {
     expect(cruzado).toMatchObject({ moneda: 'GTQ', monedaDeLosCargos: 'USD', tipoDeReferencia: '7.70000000' });
   });
 
-  it('en quetzales no hay cambio, y solo cheque y nota de débito cruzan monedas', async () => {
+  it('en quetzales no hay cambio, y solo cheque, nota de débito y tarjeta cruzan monedas', async () => {
     const nota = { monedaDeLosCargos: 'USD', forma: 'nota_ligada', movimientoId: null, montoEnQuetzales: '775' };
 
     expect(await restriccion(crearPago({ tipoDeCambio: '2' }))).toBe('pagos_quetzales_sin_cambio');
     expect(await restriccion(crearPago(nota))).toBe('pagos_monedas_cruzadas_solo_con_movimiento');
+    const tarjeta = await crearPago({ monedaDeLosCargos: 'USD', forma: 'tarjeta', montoEnQuetzales: '775' });
+    expect(tarjeta).toMatchObject({ forma: 'tarjeta', monedaDeLosCargos: 'USD' });
   });
 
   it('el efectivo es siempre en quetzales', async () => {

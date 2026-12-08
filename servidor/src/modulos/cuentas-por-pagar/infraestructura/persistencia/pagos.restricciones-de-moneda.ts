@@ -18,7 +18,7 @@ type T = Record<
 
 /**
  * La moneda de un pago: `monto` está en la de los cargos; `moneda` es la de la cuenta de la que sale. Solo los pagos con
- * movimiento propio (cheque y nota de débito) cruzan monedas; el efectivo es siempre en quetzales. La llave
+ * movimiento propio (cheque, nota de débito y tarjeta; el cheque de apertura no tiene movimiento y queda en la moneda de los cargos) cruzan monedas; el efectivo es siempre en quetzales. La llave
  * `(id, empresa, proveedor, moneda de los cargos)` la usan las líneas para que todas sean de la misma moneda.
  */
 export const restriccionesDeMonedaDelPago = (t: T) => [
@@ -26,7 +26,7 @@ export const restriccionesDeMonedaDelPago = (t: T) => [
   check('pagos_tipo_de_referencia_positivo', sql`${t.tipoDeReferencia} is null or ${t.tipoDeReferencia} > 0`),
   check(
     'pagos_monedas_cruzadas_solo_con_movimiento',
-    sql`${t.moneda} = ${t.monedaDeLosCargos} or ${t.forma} in ('cheque', 'nota_de_debito')`,
+    sql`${t.moneda} = ${t.monedaDeLosCargos} or ${t.forma} in ('cheque', 'nota_de_debito', 'tarjeta')`,
   ),
   check(
     'pagos_quetzales_sin_cambio',

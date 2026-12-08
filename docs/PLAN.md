@@ -6599,3 +6599,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en GTQ. Un disparador transitorio completa el equivalente de lo escrito solo en quetzales; MM-C2 y MM-C3 los escriben
   explícitos. Sin cambios de comportamiento. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-C1: lo
   programado»).
+- 2026-12-02 · MM-C1, corrección de la revisión de Opus: `0018_tarjeta_cruza_monedas` deja cruzar monedas también a la
+  forma `tarjeta`; el snapshot de 0017 con el nombre correcto del check de `aplicaciones_de_pagos`.

@@ -1796,6 +1796,8 @@ con llave a `core.monedas`). `pagos`: `moneda`, `moneda_de_los_cargos`, `tipo_de
 `GTQ`, tipo 1 y equivalentes iguales a los montos (se agregan sin `NOT NULL`, se rellenan y luego se exige).
 `retiros_de_efectivo` no cambia (solo GTQ, lo cuidará el dominio).
 
+**Corrección de la revisión.** El check `pagos_monedas_cruzadas_solo_con_movimiento` deja cruzar monedas a `cheque`, `nota_de_debito` y `tarjeta` (los tres crean su movimiento; migración `0018_tarjeta_cruza_monedas`). `cheque_de_apertura`, `nota_ligada`, `cuenta_de_apertura` y `efectivo` no cruzan (sin movimiento propio, o solo GTQ): pendiente para MM-C3 confirmar si el cheque de apertura debe cruzar. El snapshot de 0017 llevaba mal el nombre del check de `aplicaciones_de_pagos` (corregido).
+
 **Llaves con moneda.** Únicos nuevos: `documentos_id_moneda_unico`, `contrasenas_id_moneda_unico` y
 `pagos_id_moneda_de_cargos_unico` (con `moneda_de_los_cargos`). Se reemplazan por las mismas con `moneda` al final:
 `contrasena_documentos_contrasena_fk` y `…_documento_fk`, `aplicaciones_nota_fk` y `aplicaciones_cargo_fk`,
