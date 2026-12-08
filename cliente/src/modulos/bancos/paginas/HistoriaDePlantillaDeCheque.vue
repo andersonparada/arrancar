@@ -6,7 +6,11 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeVersion from '../componentes/plantillas-de-cheque/TarjetaDeVersion.vue';
 import VentanaDeEstadoDePlantilla from '../componentes/plantillas-de-cheque/VentanaDeEstadoDePlantilla.vue';
 import VentanaDePublicacion from '../componentes/plantillas-de-cheque/VentanaDePublicacion.vue';
-import { tieneDeFabrica, type AccionDeEstado } from '../composables/plantillas-de-cheque/historia-de-plantillas';
+import {
+  tieneDeFabrica,
+  usoDeLaBase,
+  type AccionDeEstado,
+} from '../composables/plantillas-de-cheque/historia-de-plantillas';
 import { usarHistoriaDePlantilla } from '../composables/plantillas-de-cheque/usar-historia-de-plantilla';
 
 /** La historia de una base de cheque de la instalación, con su uso por versión; desde aquí se publica una nueva. */
@@ -16,7 +20,7 @@ const volver = { texto: 'Volver a las plantillas de cheque', ruta: { name: 'plat
 
 function pedirEstado(accion: AccionDeEstado): void {
   const actual = vigente.value;
-  if (actual) estado.abrir({ accion, clave: props.clave, nombre: actual.nombre, uso: actual.uso });
+  if (actual) estado.abrir({ accion, clave: props.clave, nombre: actual.nombre, uso: usoDeLaBase(versiones.value) });
 }
 </script>
 

@@ -9,6 +9,7 @@ import {
   textoDePruebas,
   textoDeUso,
   tieneDeFabrica,
+  usoDeLaBase,
 } from './historia-de-plantillas';
 
 const sinUso: UsoDeVersion = { cuentas: 0, formatos: 0, chequeras: 0, formatosProbados: 0, chequerasProbadas: 0 };
@@ -73,5 +74,18 @@ describe('historia de plantillas', () => {
   it('nombra cada acción de la historia', () => {
     expect(textoDeAccion('de_fabrica')).toBe('Vuelta a la de fábrica');
     expect(textoDeAccion('publicar')).toBe('Publicada');
+  });
+});
+
+describe('usoDeLaBase', () => {
+  it('suma el uso de todas las versiones', () => {
+    expect(usoDeLaBase([{ uso: conUso }, { uso: conUso }, { uso: sinUso }])).toEqual({
+      cuentas: 4,
+      formatos: 2,
+      chequeras: 10,
+      formatosProbados: 2,
+      chequerasProbadas: 4,
+    });
+    expect(usoDeLaBase([])).toEqual(sinUso);
   });
 });

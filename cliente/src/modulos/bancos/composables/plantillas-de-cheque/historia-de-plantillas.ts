@@ -37,6 +37,19 @@ export function textoDeUso(uso: UsoDeVersion): string {
   ].join(', ');
 }
 
+/** El uso de toda la base: la suma del uso de todas sus versiones. */
+export function usoDeLaBase(versiones: readonly { uso: UsoDeVersion }[]): UsoDeVersion {
+  const suma: UsoDeVersion = { cuentas: 0, formatos: 0, chequeras: 0, formatosProbados: 0, chequerasProbadas: 0 };
+  for (const { uso } of versiones) {
+    suma.cuentas += uso.cuentas;
+    suma.formatos += uso.formatos;
+    suma.chequeras += uso.chequeras;
+    suma.formatosProbados += uso.formatosProbados;
+    suma.chequerasProbadas += uso.chequerasProbadas;
+  }
+  return suma;
+}
+
 /** Cuántos de los formatos y chequeras que la usan ya pasaron la prueba de alineación. */
 export function textoDePruebas(uso: UsoDeVersion): string {
   const total = uso.formatos + uso.chequeras;

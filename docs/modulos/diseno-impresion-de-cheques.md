@@ -993,6 +993,7 @@ componentes en `componentes/plantillas-de-cheque/`, composables y lógica pura e
   `/plataforma/plantillas-de-cheque`; las rutas viven en Bancos con `soloSuperacceso` y `requiereEmpresa: false`. Sin permisos de cuenta (S-4).
 - **Lista**: tarjetas por nombre con versión, estado, quién la usa (cuentas, formatos, chequeras) y cuántos ya están probados; «Volver a la de fábrica» solo en
   las cuatro claves de la semilla (`CLAVES_DE_PLANTILLA`).
+- **Uso de la base (corrección de la revisión)**: la lista y las confirmaciones de estado muestran el uso de la base entera (suma de todas sus versiones: servidor `usoDeLaBase`, cliente `usoDeLaBase`), no el de la última, porque cada formato queda fijo en su versión (P-13.1=A). Una cuenta con formatos en dos versiones se cuenta en cada una (puede sobrar en «cuentas»; es lo conservador). La historia sigue mostrando el uso por versión.
 - **Publicar**: se abre con las medidas de la vigente (editor existente, extraído a `CamposDeMedidasDelFormato`), muestra el número que se publicará, que las
   cuentas no cambian solas y cuántas usan la versión actual. El motivo (300, con contador) lleva la advertencia de S-10; se muestra como texto (sin `v-html`).
   Si el servidor rechaza las medidas, las lista; 409 por `basadaEn` viejo sale como aviso del servidor.

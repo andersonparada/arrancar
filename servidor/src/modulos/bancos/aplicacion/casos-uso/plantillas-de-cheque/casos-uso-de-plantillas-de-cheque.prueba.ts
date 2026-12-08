@@ -224,7 +224,7 @@ describe('consultas y prueba', () => {
     expect(lista).toHaveLength(4);
     expect(lista.find((p) => p.clave === 'cheque_suelto')).toMatchObject({
       ultima: { numero: 2 },
-      uso: { cuentas: 0 },
+      uso: { cuentas: 2, formatos: 3, chequeras: 1 },
     });
     expect(historia.map((v) => [v.numero, v.uso.cuentas])).toEqual([
       [2, 0],
