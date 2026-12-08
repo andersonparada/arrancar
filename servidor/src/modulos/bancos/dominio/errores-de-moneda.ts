@@ -50,3 +50,14 @@ export class TipoRealDistintoDeLaReferencia extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Una transferencia entre monedas distintas no pasa por aprobación: la solicitud no guarda lo que entra al destino. */
+export class TransferenciaEntreMonedasNoSeSolicita extends ReglaDeNegocioInfringida {
+  readonly codigo = 'transferencia_entre_monedas_no_se_solicita';
+
+  constructor() {
+    super(
+      'Una transferencia entre cuentas de monedas distintas no se puede enviar a aprobación. Pida que la registre alguien que no necesite aprobación o haga la conversión en dos pasos.',
+    );
+  }
+}

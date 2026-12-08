@@ -1870,6 +1870,10 @@ tipo y equivalente. No hay permisos ni configuración nuevos.
 aprobaciones (`bancos.aprobaciones.*`) se evalúa con el monto en la moneda de la cuenta; convertirlo a quetzales queda pendiente de
 una decisión del usuario. (3) Una solicitud de pago que pasa por aprobación no conserva `confirmarTipoAnterior`: al aprobarse el
 movimiento resuelve su tipo de nuevo. (4) La regla de la tarjeta bimonetaria (la principal debe ser de otra moneda) no se tocó.
+(5) Corrección de la revisión: una transferencia entre monedas distintas que pide aprobación no se puede solicitar; la solicitud no
+guarda `montoDestino` ni `confirmarDiferencia`, y al aprobarla el registro fallaba sin salida. El validador de la solicitud la rechaza
+con `transferencia_entre_monedas_no_se_solicita` (422). Pendiente: si se quiere aprobarlas, la solicitud debe llevar `montoDestino` y
+`confirmarDiferencia` (columnas nuevas) y el ejecutor pasarlos.
 Pruebas: unitarias del dominio (conversión, patas, reparto) y de los casos de uso de notas, cheques, transferencias y cuentas con
 dobles en memoria; de API: `bancos-multimoneda-reglas`, `-transferencias`, `-apertura` y `-ordenes`
 (`soporte/bancos-en-dolares.ts`).

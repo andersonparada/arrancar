@@ -6575,7 +6575,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   equivalente = monto. Un disparador completa el equivalente solo cuando se deriva (quetzales o misma moneda) para que lo que no
   conoce la multimoneda siga insertando hasta MM-B2; en moneda extranjera no adivina. Sin cambios de API ni de reglas. Detalle en
   `docs/modulos/diseno-multimoneda.md` («MM-B1: lo programado»).
-- **2026-12-02 · MM-B2 (Multimoneda, Bancos, servidor): reglas.** `ConversionDeMoneda` decide la moneda de cada movimiento (la de su
+- **2026-12-02 · MM-B2 (Multimoneda, Bancos, servidor): reglas.** `ConversionDeMoneda` decide la moneda de cada movimiento (la de su Corrección de la revisión de Opus: una transferencia entre monedas distintas no se puede solicitar para aprobación (la solicitud no guarda `montoDestino` ni `confirmarDiferencia`, así que al aprobar fallaba sin salida); `ValidadorDeSolicitud` la rechaza con `transferencia_entre_monedas_no_se_solicita` (422). Pendiente: llevar esos dos datos en la solicitud si se quieren aprobar conversiones.
   cuenta) y su equivalente en quetzales: referencia del día, tipo anterior de hasta 7 días con confirmación, o lo acordado por el
   módulo de origen. La cuenta bancaria suma `moneda` (solo con Multimoneda activo; cambia sin movimientos y queda auditada; con
   movimientos, `moneda_de_cuenta_con_movimientos`, 409). Notas, cheques, saldo inicial y partidas de apertura (al tipo del corte)
