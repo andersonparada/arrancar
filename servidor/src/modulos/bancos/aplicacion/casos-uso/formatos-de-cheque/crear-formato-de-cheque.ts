@@ -2,6 +2,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { FormatoGuardado } from '../../../dominio/formato-guardado.js';
 import type { FormatoDeChequeDto, SolicitudDeFormatoDeCheque } from '../../dto/formato-de-cheque.dto.js';
+import { exigirQueCabeEnElPapel } from '../../../dominio/formatos-de-cheque/limites-del-papel.js';
+import { exigirUnDecimal } from '../../formatos-de-cheque/exigir-un-decimal.js';
 import { resolverFormato } from '../../formatos-de-cheque/resolucion-de-formato.js';
 import type { DependenciasDeFormatosDeCheque } from './dependencias-de-formatos-de-cheque.js';
 
@@ -16,7 +18,8 @@ export class CrearFormatoDeCheque {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeFormatoDeCheque): Promise<FormatoDeChequeDto> {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
-    resolverFormato(solicitud.base, solicitud.ajustes);
+    exigirUnDecimal(solicitud.ajustes);
+    exigirQueCabeEnElPapel(resolverFormato(solicitud.base, solicitud.ajustes));
     const formato = FormatoGuardado.crear(Identificador.desde(operador.cuentaId), solicitud);
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await repositorio.agregar(formato);

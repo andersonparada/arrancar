@@ -6,7 +6,7 @@ import {
   MontoEnNumerosNoCabe,
 } from './errores-de-impresion.js';
 import { armarCheque, type CampoArmado, type DatosParaImprimir } from './impresion-de-cheque.js';
-import { plantillaDeFabrica } from './formatos-de-cheque/plantillas.js';
+import { plantillaDeFabrica } from './formatos-de-cheque/semilla-de-plantillas.js';
 import type { FormatoDeCheque } from './formatos-de-cheque/tipos.js';
 import { capacidadDeRenglon } from './formatos-de-cheque/texto-del-cheque.js';
 

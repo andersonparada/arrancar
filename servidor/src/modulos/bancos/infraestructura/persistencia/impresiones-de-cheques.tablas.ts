@@ -40,6 +40,10 @@ export const impresionesDeCheques = esquemaBancos.table(
     motivo: text(),
     loteId: uuid(),
     formato: jsonb().notNull(),
+    /** Huella del formato resuelto con el que se imprimió; nula en las impresiones anteriores a IC-12. */
+    huella: text(),
+    /** Si el formato estaba probado al imprimir; nulo en las anteriores. */
+    formatoProbado: boolean(),
     impresoEn: timestamp({ withTimezone: true }).notNull().defaultNow(),
     impresoPor: uuid().notNull().default(deLaTransaccion.usuario()),
   },
@@ -49,6 +53,7 @@ export const impresionesDeCheques = esquemaBancos.table(
     uniqueIndex('impresiones_de_cheques_un_original')
       .on(t.chequeId)
       .where(sql`${t.tipo} = 'original'`),
+    check('impresiones_de_cheques_huella_valida', sql`${t.huella} ~ '^v[0-9]+:[0-9a-f]{64}$'`),
     check('impresiones_de_cheques_tipo_valido', sql`${t.tipo} in ('original', 'reimpresion')`),
     check(
       'impresiones_de_cheques_motivo_valido',

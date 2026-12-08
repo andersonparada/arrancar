@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FormatoDeChequeDañado, FormatoDeChequeInvalido } from '../../dominio/errores-de-impresion.js';
-import { CLAVES_DE_PLANTILLA, plantillaDeFabrica } from '../../dominio/formatos-de-cheque/plantillas.js';
+import { CLAVES_DE_PLANTILLA, plantillaDeFabrica } from '../../dominio/formatos-de-cheque/semilla-de-plantillas.js';
 import { esquemaDeFormatoDeCheque } from './esquema-de-formato.js';
 import { formatoDeFabrica, resolverFormato, resolverFormatoGuardado } from './resolucion-de-formato.js';
 

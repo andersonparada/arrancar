@@ -6,6 +6,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { FormatoGuardado } from '../../../dominio/formato-guardado.js';
 import type { ConsultasFormatosDeCheque } from '../../puertos/consultas-formatos-de-cheque.js';
 import type { LugarDeEmision } from '../../puertos/lugar-de-emision.js';
+import type { RepositorioDePlantillasDeCheque } from '../../puertos/repositorio-de-plantillas-de-cheque.js';
 import type { RepositorioFormatosDeCheque } from '../../puertos/repositorio-formatos-de-cheque.js';
 
 /** Lo que usan los casos de uso de los formatos de cheque. */
@@ -13,6 +14,7 @@ export interface DependenciasDeFormatosDeCheque {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioFormatosDeCheque;
   consultas: ConsultasFormatosDeCheque;
+  plantillas: RepositorioDePlantillasDeCheque;
   auditoria: Auditoria;
   reloj: Reloj;
   lugarDeEmision: LugarDeEmision;
