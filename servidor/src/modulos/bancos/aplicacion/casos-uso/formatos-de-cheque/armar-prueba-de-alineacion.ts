@@ -1,7 +1,9 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { FormatoDeCheque } from '../../../dominio/formatos-de-cheque/tipos.js';
+import { versionDeLaBase } from '../../formatos-de-cheque/bases-de-cheque.js';
 import { armarHojaDePrueba, type PruebaDeAlineacionDto } from '../../formatos-de-cheque/hoja-de-prueba.js';
+import { PresentadorDeFormatos } from '../../formatos-de-cheque/presentador-de-formatos.js';
 import { resolverFormatoGuardado } from '../../formatos-de-cheque/resolucion-de-formato.js';
 import type { DependenciasDeFormatosDeCheque } from './dependencias-de-formatos-de-cheque.js';
 
@@ -12,18 +14,28 @@ export type { PruebaDeAlineacionDto } from '../../formatos-de-cheque/hoja-de-pru
  * corrigen el desplazamiento o las posiciones. No marca nada ni gasta cheques.
  */
 export class ArmarPruebaDeAlineacion {
-  constructor(private readonly dependencias: DependenciasDeFormatosDeCheque) {}
+  private readonly presentador: PresentadorDeFormatos;
+
+  constructor(private readonly dependencias: DependenciasDeFormatosDeCheque) {
+    this.presentador = new PresentadorDeFormatos(dependencias.plantillas);
+  }
 
   /**
    * @throws RecursoNoEncontrado si no existe o no es de la cuenta.
    * @throws FormatoDeChequeDañado, BeneficiarioNoCabe, MontoEnLetrasNoCabe o MontoEnNumerosNoCabe si el formato no sirve.
    */
   deUnFormato(operador: Operador, formatoId: string): Promise<PruebaDeAlineacionDto> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
+    const { unidadDeTrabajo, consultas, plantillas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const formato = await consultas.obtener(formatoId);
-      const resuelto = resolverFormatoGuardado(formato);
-      return this.armar(operador, { nombre: formato.nombre, probado: formato.probadoEn !== null, formato: resuelto });
+      const guardado = await consultas.obtener(formatoId);
+      const base = await versionDeLaBase(plantillas, { clave: guardado.base, numero: guardado.versionDeBase });
+      const resuelto = resolverFormatoGuardado({
+        nombre: guardado.nombre,
+        base: base.formato,
+        ajustes: guardado.ajustes,
+      });
+      const { probado } = await this.presentador.presentarUno(guardado);
+      return this.armar(operador, { nombre: guardado.nombre, probado, formato: resuelto });
     });
   }
 

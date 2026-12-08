@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
   AuditoriaEnMemoria,
   RelojFijo,
@@ -8,15 +9,28 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { CampoFueraDelPapel } from '../../../dominio/errores-de-formatos-de-cheque.js';
 import { FormatoDeChequeEnUso, FormatoDeChequeInvalido } from '../../../dominio/errores-de-impresion.js';
-import { FormatosDeChequeEnMemoria, LugarDeEmisionFijo } from '../../../pruebas/dobles-de-formatos-de-cheque.js';
+import { ChequerasEnMemoria } from '../../../pruebas/dobles-de-chequeras.js';
+import { ChequesEnMemoria } from '../../../pruebas/dobles-de-cheques.js';
+import {
+  AjustesFinosEnMemoria,
+  FormatosDeChequeEnMemoria,
+  LugarDeEmisionFijo,
+} from '../../../pruebas/dobles-de-formatos-de-cheque.js';
 import { PlantillasDeChequeEnMemoria } from '../../../pruebas/dobles-de-plantillas-de-cheque.js';
 import { ActualizarFormatoDeCheque } from './actualizar-formato-de-cheque.js';
 import { ArmarPruebaDeAlineacion } from './armar-prueba-de-alineacion.js';
 import { CambiarEstadoDeFormatoDeCheque } from './cambiar-estado-de-formato-de-cheque.js';
 import { ObtenerFormatoDeCheque } from './consultar-formatos-de-cheque.js';
+import { PruebaDesactualizada } from '../../formatos-de-cheque/errores-de-adopcion.js';
 import { CrearFormatoDeCheque } from './crear-formato-de-cheque.js';
 import { EliminarFormatoDeCheque } from './eliminar-formato-de-cheque.js';
 import { MarcarFormatoDeChequeProbado } from './marcar-formato-de-cheque-probado.js';
+
+/** Imprime la hoja de prueba del formato y confirma que quedó alineada. */
+async function probar(id: string) {
+  const { huella } = await casos.prueba.deUnFormato(operador, id);
+  return casos.probado.ejecutar(operador, { formatoId: id, huella });
+}
 
 const operador = operadorDePrueba();
 let formatos: FormatosDeChequeEnMemoria;
@@ -32,6 +46,8 @@ function armar() {
     auditoria,
     reloj: new RelojFijo('2026-11-18'),
     lugarDeEmision: new LugarDeEmisionFijo(),
+    chequeras: new ChequerasEnMemoria(new ChequesEnMemoria()),
+    ajustesFinos: new AjustesFinosEnMemoria(),
   };
   return {
     crear: new CrearFormatoDeCheque(dependencias),
@@ -81,21 +97,39 @@ describe('crear y actualizar', () => {
     ).rejects.toThrow(FormatoDeChequeInvalido);
   });
 
-  it('al cambiar los ajustes pierde la prueba; solo el nombre, no', async () => {
+  it('la prueba vale por huella: cambiar los ajustes la deja sin probar y deshacer el cambio la recupera', async () => {
     const creado = await casos.crear.ejecutar(operador, solicitud());
-    await casos.probado.ejecutar(operador, creado.id);
+    const probado = await probar(creado.id);
+    expect(probado).toMatchObject({ probado: true, probadoEn: expect.any(String) });
+    const actualizar = (cambios: Record<string, unknown>) =>
+      casos.actualizar.ejecutar(operador, { formatoId: creado.id, solicitud: solicitud(cambios) });
 
-    const soloNombre = await casos.actualizar.ejecutar(operador, {
-      formatoId: creado.id,
-      solicitud: solicitud({ nombre: 'Otro nombre' }),
-    });
-    expect(soloNombre.probadoEn).not.toBeNull();
+    const soloNombre = await actualizar({ nombre: 'Otro nombre' });
+    const conAjustes = await actualizar({ ajustes: { desplazamiento: { xMm: 3 } } });
+    const deshecho = await actualizar({ ajustes: {} });
 
-    const conAjustes = await casos.actualizar.ejecutar(operador, {
+    expect(soloNombre.probado).toBe(true);
+    expect(conAjustes).toMatchObject({ probado: false, probadoEn: null });
+    expect(deshecho.probado).toBe(true);
+    expect(auditoria.entradas).toEqual([]);
+  });
+
+  it('confirmar «quedó alineada» guarda quién la confirmó y rechaza una huella que ya no es la del formato', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    const { huella } = await casos.prueba.deUnFormato(operador, creado.id);
+    await casos.actualizar.ejecutar(operador, {
       formatoId: creado.id,
-      solicitud: solicitud({ nombre: 'Otro nombre', ajustes: { desplazamiento: { xMm: 3 } } }),
+      solicitud: solicitud({ ajustes: { desplazamiento: { xMm: 1 } } }),
     });
-    expect(conAjustes.probadoEn).toBeNull();
+
+    await expect(casos.probado.ejecutar(operador, { formatoId: creado.id, huella })).rejects.toThrow(
+      PruebaDesactualizada,
+    );
+    await probar(creado.id);
+
+    expect((await formatos.buscar(Identificador.desde(creado.id)))!.instantanea()).toMatchObject({
+      probadoPor: operador.usuarioId,
+    });
   });
 
   it('un campo fuera del papel se rechaza al crear y al actualizar, y no se guarda', async () => {
@@ -183,7 +217,7 @@ describe('la prueba de alineación', () => {
 
   it('después de «quedó alineada» sale probado', async () => {
     const { id } = await casos.crear.ejecutar(operador, solicitud());
-    await casos.probado.ejecutar(operador, id);
+    await probar(id);
 
     expect((await casos.prueba.deUnFormato(operador, id)).probado).toBe(true);
   });

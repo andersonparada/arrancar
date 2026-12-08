@@ -13,6 +13,7 @@ import { ConsultasChequesDrizzle } from '../infraestructura/persistencia/consult
 import { ConsultasDeImpresionDeChequesDrizzle } from '../infraestructura/persistencia/consultas-de-impresion-de-cheques.drizzle.js';
 import { RepositorioChequesDrizzle } from '../infraestructura/persistencia/repositorio-cheques.drizzle.js';
 import { RepositorioDeImpresionesDeChequesDrizzle } from '../infraestructura/persistencia/repositorio-de-impresiones-de-cheques.drizzle.js';
+import { RepositorioDePlantillasDeChequeDrizzle } from '../infraestructura/persistencia/repositorio-de-plantillas-de-cheque.drizzle.js';
 import { RepositorioFormatosDeChequeDrizzle } from '../infraestructura/persistencia/repositorio-formatos-de-cheque.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 
@@ -27,6 +28,7 @@ export function rutasDeImpresionDeCheques() {
     consultas: new ConsultasDeImpresionDeChequesDrizzle(),
     impresiones: new RepositorioDeImpresionesDeChequesDrizzle(),
     formatos: new RepositorioFormatosDeChequeDrizzle(),
+    plantillas: new RepositorioDePlantillasDeChequeDrizzle(),
     lugarDeEmision: new LugarDeEmisionEnConfiguracion(),
     empresa: new DatosDeLaEmpresaParaChequesEnMediador(),
     origen: new DetallesDelOrigenEnMediador(),

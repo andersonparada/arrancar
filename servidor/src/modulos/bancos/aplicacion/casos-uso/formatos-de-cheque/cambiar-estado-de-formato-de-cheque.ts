@@ -1,6 +1,7 @@
 import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { FormatoDeChequeDto } from '../../dto/formato-de-cheque.dto.js';
+import { PresentadorDeFormatos } from '../../formatos-de-cheque/presentador-de-formatos.js';
 import { formatoExistente, type DependenciasDeFormatosDeCheque } from './dependencias-de-formatos-de-cheque.js';
 
 interface CambioDeEstadoDeFormato {
@@ -10,7 +11,11 @@ interface CambioDeEstadoDeFormato {
 
 /** Inactiva o reactiva el formato; la baja deja rastro en la auditoría, en la misma transacción. */
 export class CambiarEstadoDeFormatoDeCheque {
-  constructor(private readonly dependencias: DependenciasDeFormatosDeCheque) {}
+  private readonly presentador: PresentadorDeFormatos;
+
+  constructor(private readonly dependencias: DependenciasDeFormatosDeCheque) {
+    this.presentador = new PresentadorDeFormatos(dependencias.plantillas);
+  }
 
   /** @throws RecursoNoEncontrado si no existe o no es de la cuenta. */
   ejecutar(operador: Operador, { formatoId, activo }: CambioDeEstadoDeFormato): Promise<FormatoDeChequeDto> {
@@ -28,7 +33,7 @@ export class CambiarEstadoDeFormatoDeCheque {
         activoAntes: anterior.activo,
         activoDespues: activo,
       });
-      return consultas.obtener(formatoId);
+      return this.presentador.presentarUno(await consultas.obtener(formatoId));
     });
   }
 }

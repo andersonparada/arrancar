@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { AdoptarVersionDelFormato } from '../aplicacion/casos-uso/formatos-de-cheque/adoptar-version-del-formato.js';
 import type { ActualizarFormatoDeCheque } from '../aplicacion/casos-uso/formatos-de-cheque/actualizar-formato-de-cheque.js';
 import type { ArmarPruebaDeAlineacion } from '../aplicacion/casos-uso/formatos-de-cheque/armar-prueba-de-alineacion.js';
 import type { CambiarEstadoDeFormatoDeCheque } from '../aplicacion/casos-uso/formatos-de-cheque/cambiar-estado-de-formato-de-cheque.js';
@@ -12,6 +13,8 @@ import type { CrearFormatoDeCheque } from '../aplicacion/casos-uso/formatos-de-c
 import type { EliminarFormatoDeCheque } from '../aplicacion/casos-uso/formatos-de-cheque/eliminar-formato-de-cheque.js';
 import type { MarcarFormatoDeChequeProbado } from '../aplicacion/casos-uso/formatos-de-cheque/marcar-formato-de-cheque-probado.js';
 import type {
+  AdopcionDeVersionSolicitada,
+  ConfirmacionDeLaPruebaSolicitada,
   EliminacionDeFormatoDeCheque,
   FormatoDeChequeSolicitado,
   ParamsFormatoDeCheque,
@@ -23,6 +26,7 @@ export interface CasosDeUsoDeFormatosDeCheque {
   obtener: ObtenerFormatoDeCheque;
   crear: CrearFormatoDeCheque;
   actualizar: ActualizarFormatoDeCheque;
+  adoptar: AdoptarVersionDelFormato;
   cambiarEstado: CambiarEstadoDeFormatoDeCheque;
   eliminar: EliminarFormatoDeCheque;
   marcarProbado: MarcarFormatoDeChequeProbado;
@@ -63,8 +67,19 @@ export class FormatosDeChequeControlador {
       activo: true,
     });
 
-  marcarProbado = (solicitud: ConId) =>
-    this.casosDeUso.marcarProbado.ejecutar(operadorDe(solicitud), solicitud.params.formatoId);
+  adoptar = (solicitud: FastifyRequest<{ Params: ParamsFormatoDeCheque; Body: AdopcionDeVersionSolicitada }>) =>
+    this.casosDeUso.adoptar.ejecutar(operadorDe(solicitud), {
+      formatoId: solicitud.params.formatoId,
+      version: solicitud.body.version,
+    });
+
+  marcarProbado = (
+    solicitud: FastifyRequest<{ Params: ParamsFormatoDeCheque; Body: ConfirmacionDeLaPruebaSolicitada }>,
+  ) =>
+    this.casosDeUso.marcarProbado.ejecutar(operadorDe(solicitud), {
+      formatoId: solicitud.params.formatoId,
+      huella: solicitud.body.huella,
+    });
 
   eliminar = async (
     solicitud: FastifyRequest<{ Params: ParamsFormatoDeCheque; Body: EliminacionDeFormatoDeCheque }>,

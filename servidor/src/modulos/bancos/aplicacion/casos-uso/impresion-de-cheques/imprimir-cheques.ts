@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { ChequeYaImpreso } from '../../../dominio/errores-de-impresion.js';
 import type { VistaDeImpresionDto } from '../../dto/impresion-de-cheque.dto.js';
 import { chequeExistente } from '../cheques/dependencias-de-cheques.js';
-import { ArmadorDeLaImpresion, type ChequeArmadoParaImprimir } from './armador-de-la-impresion.js';
+import { ArmadorDeLaImpresion, evidenciaDelFormato, type ChequeArmadoParaImprimir } from './armador-de-la-impresion.js';
 import type { DependenciasDeImpresionDeCheques } from './dependencias-de-impresion-de-cheques.js';
 
 /**
@@ -40,8 +40,9 @@ export class ImprimirCheques {
     });
   }
 
-  private async registrar(operador: Operador, { datos, formato }: ChequeArmadoParaImprimir, loteId: string | null) {
+  private async registrar(operador: Operador, armado: ChequeArmadoParaImprimir, loteId: string | null) {
     const { repositorio, impresiones } = this.dependencias;
+    const { datos } = armado;
     const cheque = await chequeExistente(repositorio, datos.chequeId);
     cheque.marcarImpreso(new Date());
     await repositorio.guardar(cheque);
@@ -53,7 +54,7 @@ export class ImprimirCheques {
       conCheque: true,
       motivo: null,
       loteId,
-      formato,
+      ...evidenciaDelFormato(armado),
     });
   }
 }

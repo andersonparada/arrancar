@@ -1,9 +1,21 @@
-import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { ChequeraDemasiadoGrande } from './errores.js';
 import { ChequeraDeAperturaSinFormato } from './errores-de-impresion.js';
-import type { ClaveDePlantilla } from './formatos-de-cheque/clave-de-plantilla.js';
+import {
+  conFormatoAsignado,
+  conPruebaConfirmada,
+  enOtraVersion,
+  sinAjusteFino,
+  type AjusteFinoDeLaChequera,
+  type FormatoDeLaChequera,
+} from './formato-de-la-chequera.js';
+import type { PruebaConfirmada } from './prueba-confirmada.js';
+
+import { ChequeraInvalida } from './chequera-invalida.js';
+
+export { ChequeraInvalida };
+export type { FormatoDeLaChequera } from './formato-de-la-chequera.js';
 
 export type ChequeraId = Identificador<'Chequera'>;
 
@@ -15,27 +27,23 @@ export interface DatosDeChequera {
   hasta: number;
 }
 
-export interface PropiedadesDeChequera extends DatosDeChequera {
+export interface PropiedadesDeChequera extends DatosDeChequera, FormatoDeLaChequera, AjusteFinoDeLaChequera {
   id: ChequeraId;
   empresaId: Identificador<'Empresa'>;
   activa: boolean;
   /** La que crea el sistema para los cheques de la carga inicial: solo tiene los que se cargan y nunca está activa. */
   deApertura: boolean;
-  /** Cómo se imprimen sus cheques: un formato de la cuenta suscriptora o una plantilla de fábrica sin ajustes; a lo sumo uno. */
-  formatoDeChequeId: string | null;
-  plantillaDeCheque: ClaveDePlantilla | null;
 }
 
-/** Cómo se imprime: un formato guardado o una plantilla de fábrica (o ninguno). */
-export interface FormatoDeLaChequera {
-  formatoDeChequeId: string | null;
-  plantillaDeCheque: ClaveDePlantilla | null;
-}
-
-/** Un dato de la chequera no cumple sus reglas. */
-export class ChequeraInvalida extends DatoInvalido {
-  readonly codigo = 'chequera_invalida';
-}
+const SIN_FORMATO = {
+  formatoDeChequeId: null,
+  plantillaDeCheque: null,
+  versionDePlantilla: null,
+  ajusteDeFormato: {},
+  huellaProbada: null,
+  probadoPor: null,
+  probadoEn: null,
+} as const;
 
 /** Una serie en blanco cuenta como sin serie. */
 function serieNormalizada(serie: string | null): string | null {
@@ -73,8 +81,7 @@ export class Chequera extends Entidad<ChequeraId> {
       id: Identificador.nuevo(),
       activa: true,
       deApertura: false,
-      formatoDeChequeId: null,
-      plantillaDeCheque: null,
+      ...SIN_FORMATO,
     });
   }
 
@@ -96,8 +103,7 @@ export class Chequera extends Entidad<ChequeraId> {
       id: Identificador.nuevo(),
       activa: false,
       deApertura: true,
-      formatoDeChequeId: null,
-      plantillaDeCheque: null,
+      ...SIN_FORMATO,
     });
   }
 
@@ -107,21 +113,50 @@ export class Chequera extends Entidad<ChequeraId> {
 
   /**
    * Elige cómo se imprimen sus cheques. Un formato guardado o una plantilla, no los dos; la chequera de la carga inicial
-   * nunca se imprime.
-   * @throws ChequeraInvalida si pide los dos; ChequeraDeAperturaSinFormato si es de la carga inicial.
+   * nunca se imprime. Con plantilla, el servidor fija su versión (S-5). Quien cambia a otra base vacía el ajuste fino
+   * con `vaciarAjusteFino`.
+   * @throws ChequeraInvalida si pide los dos o una plantilla sin versión; ChequeraDeAperturaSinFormato si es de la carga inicial.
    */
-  asignarFormato({ formatoDeChequeId, plantillaDeCheque }: FormatoDeLaChequera): void {
+  asignarFormato(formato: FormatoDeLaChequera, versionDePlantilla: number | null = null): void {
+    this.exigirQueSeImprima();
+    this.propiedades = { ...this.propiedades, ...conFormatoAsignado(this.propiedades, formato, versionDePlantilla) };
+  }
+
+  /** Guarda el ajuste fino (ya revisado por quien llama); `{}` lo quita. */
+  ajustarFormato(ajuste: Record<string, unknown>): void {
+    this.exigirQueSeImprima();
+    this.propiedades = { ...this.propiedades, ajusteDeFormato: ajuste };
+  }
+
+  /** Quita el ajuste fino y la prueba que se hizo con él. */
+  vaciarAjusteFino(): void {
+    this.propiedades = { ...this.propiedades, ...sinAjusteFino(this.propiedades) };
+  }
+
+  /** Pasa a otra versión de la base directa. */
+  adoptarVersionDePlantilla(version: number): void {
+    this.propiedades = { ...this.propiedades, ...enOtraVersion(this.propiedades, version) };
+  }
+
+  /** La prueba de alineación de esta chequera quedó bien para esta huella. */
+  marcarProbada(prueba: PruebaConfirmada): void {
+    this.exigirQueSeImprima();
+    this.propiedades = { ...this.propiedades, ...conPruebaConfirmada(this.propiedades, prueba) };
+  }
+
+  private exigirQueSeImprima(): void {
     if (this.propiedades.deApertura) throw new ChequeraDeAperturaSinFormato();
-    if (formatoDeChequeId && plantillaDeCheque) {
-      throw new ChequeraInvalida('Elija un formato o una plantilla de fábrica, no los dos.');
-    }
-    this.propiedades = { ...this.propiedades, formatoDeChequeId, plantillaDeCheque };
   }
 
   /** El formato con que se imprime, o `null` si todavía no tiene. */
   get formato(): FormatoDeLaChequera {
     const { formatoDeChequeId, plantillaDeCheque } = this.propiedades;
     return { formatoDeChequeId, plantillaDeCheque };
+  }
+
+  /** `true` si lleva un ajuste fino propio. */
+  get tieneAjusteFino(): boolean {
+    return Object.keys(this.propiedades.ajusteDeFormato).length > 0;
   }
 
   inactivar(): void {

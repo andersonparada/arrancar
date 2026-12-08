@@ -1,6 +1,10 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { FormatoDeChequeDto } from '../aplicacion/dto/formato-de-cheque.dto.js';
+import type { FormatoDeChequeGuardadoDto } from '../aplicacion/dto/formato-de-cheque.dto.js';
+import type {
+  AjusteDeChequeraDelFormato,
+  AjustesDeChequerasDelFormato,
+} from '../aplicacion/puertos/ajustes-de-chequeras-del-formato.js';
 import type { ConsultasFormatosDeCheque } from '../aplicacion/puertos/consultas-formatos-de-cheque.js';
 import type { LugarDeEmision } from '../aplicacion/puertos/lugar-de-emision.js';
 import type { RepositorioFormatosDeCheque } from '../aplicacion/puertos/repositorio-formatos-de-cheque.js';
@@ -31,17 +35,17 @@ export class FormatosDeChequeEnMemoria implements RepositorioFormatosDeCheque, C
     this.registros.delete(id.valor);
   }
 
-  async listar(): Promise<FormatoDeChequeDto[]> {
+  async listar(): Promise<FormatoDeChequeGuardadoDto[]> {
     return [...this.registros.values()].map((f) => this.aDto(f)).sort((a, b) => a.nombre.localeCompare(b.nombre));
   }
 
-  async obtener(formatoId: string): Promise<FormatoDeChequeDto> {
+  async obtener(formatoId: string): Promise<FormatoDeChequeGuardadoDto> {
     const formato = this.registros.get(formatoId);
     if (!formato) throw new RecursoNoEncontrado('El formato de cheque');
     return this.aDto(formato);
   }
 
-  private aDto(formato: FormatoGuardado): FormatoDeChequeDto {
+  private aDto(formato: FormatoGuardado): FormatoDeChequeGuardadoDto {
     const { id, cuentaId: _cuentaId, probadoEn, ...datos } = formato.instantanea();
     return {
       ...datos,
@@ -58,5 +62,19 @@ export class LugarDeEmisionFijo implements LugarDeEmision {
 
   async de(_operador: Operador): Promise<string> {
     return this.lugar;
+  }
+}
+
+/** Las chequeras con ajuste fino que las pruebas dicen que usan cada formato (la función de la base, en memoria). */
+export class AjustesFinosEnMemoria implements AjustesDeChequerasDelFormato {
+  private readonly filas = new Map<string, AjusteDeChequeraDelFormato[]>();
+
+  /** Dice que una chequera (de la empresa dada) con ese ajuste usa el formato. */
+  agregar(formatoId: string, fila: AjusteDeChequeraDelFormato): void {
+    this.filas.set(formatoId, [...(this.filas.get(formatoId) ?? []), fila]);
+  }
+
+  async de(formatoId: string): Promise<AjusteDeChequeraDelFormato[]> {
+    return this.filas.get(formatoId) ?? [];
   }
 }
