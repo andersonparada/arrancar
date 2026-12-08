@@ -28,11 +28,12 @@ beforeAll(async () => {
 });
 
 async function anotarConstancias(cargoId: string): Promise<void> {
-  const [documento] = await consultar<{ documento_id: string; fecha_emision: string }>(
-    'select documento_id, fecha_emision::text from cuentas_por_pagar.documentos where id = $1',
+  const [documento] = await consultar<{ documento_id: string }>(
+    'select documento_id from cuentas_por_pagar.documentos where id = $1',
     [cargoId],
   );
-  const reporte = await reporteDelMes(e.propietario(), documento!.fecha_emision);
+  // La retención se practica al pagar: cae en el mes del pago (hoy), no en el de la emisión del documento.
+  const reporte = await reporteDelMes(e.propietario(), HOY);
   for (const [indice, fila] of filasDelDocumento(reporte, documento!.documento_id).entries()) {
     await e.propietario().put(`${RUTA_RETENCIONES}/${fila.id}/constancia`, { numero: `K-${indice + 1}`, fecha: HOY });
   }
