@@ -51,7 +51,13 @@ beforeAll(async () => {
     numero: '1',
     lineas: lineas('500.00'),
   });
-  await registrar({ tipo: 'factura_especial_recibida', serie: 'E', numero: '1', lineas: lineas('1120.00') });
+  await registrar({
+    tipo: 'factura_especial_recibida',
+    serie: 'E',
+    numero: '1',
+    confirmar: { motivo: 'Prueba de la factura especial' },
+    lineas: lineas('1120.00'),
+  });
   const anulada = await registrar({ serie: 'A', numero: '3' });
   await propietario().post(`${RUTA}/${anulada.id}/anular`, {
     causa: 'fel_anulada_en_la_sat',

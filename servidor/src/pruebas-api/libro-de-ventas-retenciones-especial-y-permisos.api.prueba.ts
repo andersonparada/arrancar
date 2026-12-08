@@ -44,7 +44,12 @@ afterAll(() => vi.restoreAllMocks());
 
 describe('factura especial recibida', () => {
   it('guarda las dos retenciones con su constancia (el propio documento) y se anulan con ella', async () => {
-    const { documento, avisos } = await registrar({ tipo: 'factura_especial_recibida', serie: 'FES', numero: '1' });
+    const { documento, avisos } = await registrar({
+      tipo: 'factura_especial_recibida',
+      serie: 'FES',
+      numero: '1',
+      confirmar: { motivo: 'Prueba de la factura especial' },
+    });
 
     const constancias = await propietario().get(CONSTANCIAS);
     const propias = (constancias.cuerpo as Array<Record<string, any>>)
@@ -72,6 +77,7 @@ describe('factura especial recibida', () => {
         serie: 'FES',
         numero: '2',
         clienteId: null,
+        confirmar: { motivo: 'Prueba de la factura especial' },
       }),
     );
 
