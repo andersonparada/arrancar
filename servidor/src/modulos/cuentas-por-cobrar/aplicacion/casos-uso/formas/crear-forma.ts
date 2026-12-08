@@ -3,20 +3,27 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { FormaDeVenta } from '../../../dominio/forma-de-venta.js';
 import { NumeracionDeControl } from '../../../dominio/numeracion-de-control.js';
 import type { FormaDeVentaDto, SolicitudDeFormaNueva } from '../../dto/forma-de-venta.dto.js';
-import { exigirNumeracionUnica } from '../numeraciones/unicidad-de-numeraciones.js';
+import { exigirNumeracionUnica } from '../../apoyo/numeraciones/unicidad-de-numeraciones.js';
 import {
   exigirPermisoDeControl,
   verificarAlcanceDeForma,
   type DependenciasDeFormas,
   type PermisosParaForma,
-} from './dependencias-de-formas.js';
+} from '../../apoyo/formas/dependencias-de-formas.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 interface AltaDeForma extends PermisosParaForma {
   solicitud: SolicitudDeFormaNueva;
 }
 
-export class CrearForma {
-  constructor(private readonly dependencias: DependenciasDeFormas) {}
+export class CrearForma extends CasoDeUsoConFuncion<AltaDeForma, FormaDeVentaDto> {
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeFormas) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Crea la forma de control y, en la misma transacción, su numeración general con el prefijo escrito (parte de la forma:
@@ -25,24 +32,22 @@ export class CrearForma {
    * @throws AccesoDenegado en una empresa inscrita sin el permiso de configurar formas de control.
    * @throws RecursoDuplicado si repite el nombre o el prefijo.
    */
-  async ejecutar(operador: Operador, { solicitud, ...permisos }: AltaDeForma): Promise<FormaDeVentaDto> {
-    const { unidadDeTrabajo, repositorio, consultas, referencias } = this.dependencias;
+  protected async correr(operador: Operador, { solicitud, ...permisos }: AltaDeForma): Promise<FormaDeVentaDto> {
+    const { repositorio, consultas, referencias } = this.dependencias;
     const { prefijo, ...datos } = solicitud;
     const forma = FormaDeVenta.crear(Identificador.desde(operador.empresaId), datos);
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirPermisoDeControl(referencias, operador.empresaId, permisos);
-      await verificarAlcanceDeForma(referencias, operador.empresaId, datos);
-      await repositorio.agregar(forma);
-      await this.crearNumeracionGeneral(forma, prefijo);
-      const creada = await consultas.obtener(forma.id.valor);
-      await this.dependencias.auditoria.registrar({
-        recurso: 'cuentas-por-cobrar.formas',
-        registroId: creada.id,
-        accion: 'configurar',
-        anterior: { antes: null, despues: creada },
-      });
-      return creada;
+    await exigirPermisoDeControl(referencias, operador.empresaId, permisos);
+    await verificarAlcanceDeForma(referencias, operador.empresaId, datos);
+    await repositorio.agregar(forma);
+    await this.crearNumeracionGeneral(forma, prefijo);
+    const creada = await consultas.obtener(forma.id.valor);
+    await this.dependencias.auditoria.registrar({
+      recurso: 'cuentas-por-cobrar.formas',
+      registroId: creada.id,
+      accion: 'configurar',
+      anterior: { antes: null, despues: creada },
     });
+    return creada;
   }
 
   private async crearNumeracionGeneral(forma: FormaDeVenta, prefijo: string): Promise<void> {

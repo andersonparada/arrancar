@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import {
   ArqueoDesactualizado,
   ArqueoYaAnulado,
@@ -27,12 +23,13 @@ import {
   ControlesFijos,
   PartidasEnMemoria,
 } from '../../../pruebas/dobles-de-movimientos.js';
-import type { DependenciasDeArqueos } from '../arqueos/dependencias-de-arqueos.js';
+import type { DependenciasDeArqueos } from '../../apoyo/arqueos/dependencias-de-arqueos.js';
 import { AnularArqueo } from '../arqueos/anular-arqueo.js';
 import { RegistrarArqueo } from '../arqueos/registrar-arqueo.js';
-import { hashDeAnulacionDeArqueo } from '../movimientos/hash-de-operaciones-de-caja.js';
+import { hashDeAnulacionDeArqueo } from '../../apoyo/movimientos/hash-de-operaciones-de-caja.js';
 import { CerrarTurno } from './cerrar-turno.js';
 import { ReabrirTurno } from './reabrir-turno.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const CAJA = randomUUID();
@@ -78,7 +75,7 @@ beforeEach(async () => {
   await turnos.agregar(turno);
   turnoId = turno.id.valor;
   dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     auditoria,
     permisosDeUsuario: { enCuenta: async () => ({ roles: [], directos: [] }) },
     turnos,
@@ -169,7 +166,7 @@ describe('ReabrirTurno', () => {
   it('reabre el último turno, anula su arqueo de cierre y audita las dos cosas con el motivo', async () => {
     await turnoCerrado();
 
-    await new ReabrirTurno(dependencias).ejecutar(operador, turnoId, { motivo: 'Faltó una venta' });
+    await new ReabrirTurno(dependencias).ejecutar(operador, { turnoId, solicitud: { motivo: 'Faltó una venta' } });
 
     expect((await turnos.bloquear(turnoId, 'actualizar'))!.instantanea().estado).toBe('abierto');
     expect(turnos.fotos.has(turnoId)).toBe(false);
@@ -181,22 +178,22 @@ describe('ReabrirTurno', () => {
   it('exige motivo y que el turno esté cerrado', async () => {
     await turnoCerrado();
 
-    await expect(new ReabrirTurno(dependencias).ejecutar(operador, turnoId, { motivo: '  ' })).rejects.toThrow(
-      MotivoObligatorio,
-    );
-    await new ReabrirTurno(dependencias).ejecutar(operador, turnoId, { motivo: 'x' });
-    await expect(new ReabrirTurno(dependencias).ejecutar(operador, turnoId, { motivo: 'x' })).rejects.toThrow(
-      TurnoNoEstaCerrado,
-    );
+    await expect(
+      new ReabrirTurno(dependencias).ejecutar(operador, { turnoId, solicitud: { motivo: '  ' } }),
+    ).rejects.toThrow(MotivoObligatorio);
+    await new ReabrirTurno(dependencias).ejecutar(operador, { turnoId, solicitud: { motivo: 'x' } });
+    await expect(
+      new ReabrirTurno(dependencias).ejecutar(operador, { turnoId, solicitud: { motivo: 'x' } }),
+    ).rejects.toThrow(TurnoNoEstaCerrado);
   });
 
   it('solo se reabre el último turno de la caja', async () => {
     await turnoCerrado();
     await turnos.agregar(nuevoTurno('0', 2));
 
-    await expect(new ReabrirTurno(dependencias).ejecutar(operador, turnoId, { motivo: 'x' })).rejects.toThrow(
-      SoloSeReabreElUltimoTurno,
-    );
+    await expect(
+      new ReabrirTurno(dependencias).ejecutar(operador, { turnoId, solicitud: { motivo: 'x' } }),
+    ).rejects.toThrow(SoloSeReabreElUltimoTurno);
   });
 });
 
@@ -205,7 +202,10 @@ describe('AnularArqueo', () => {
     await arquear([[10000, 1]]);
     const arqueoId = arqueos.registros[0]!.id.valor;
     const anular = (autorizacionId: string | null) =>
-      new AnularArqueo(dependencias).ejecutar(operador, arqueoId, { motivo: 'Conté mal', autorizacionId });
+      new AnularArqueo(dependencias).ejecutar(operador, {
+        arqueoId,
+        solicitud: { motivo: 'Conté mal', autorizacionId },
+      });
     await expect(anular(null)).rejects.toThrow(AutorizacionRequerida);
 
     const autorizacionId = randomUUID();

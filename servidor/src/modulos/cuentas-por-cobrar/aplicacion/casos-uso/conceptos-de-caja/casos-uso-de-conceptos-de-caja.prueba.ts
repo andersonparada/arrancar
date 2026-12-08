@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { ConceptoDeCajaInvalido } from '../../../dominio/concepto-de-caja.js';
 import { ConceptosDeCajaEnMemoria } from '../../../pruebas/dobles-de-conceptos-de-caja.js';
 import type { SolicitudDeConceptoDeCaja } from '../../dto/concepto-de-caja.dto.js';
@@ -14,6 +10,7 @@ import { CrearConceptoDeCaja } from './crear-concepto-de-caja.js';
 import { EliminarConceptoDeCaja } from './eliminar-concepto-de-caja.js';
 import { ListarConceptosDeCaja } from './listar-conceptos-de-caja.js';
 import { ObtenerConceptoDeCaja } from './obtener-concepto-de-caja.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 
@@ -30,7 +27,7 @@ function casosDeUso() {
   const registros = new ConceptosDeCajaEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     repositorio: registros,
     consultas: registros,
     auditoria,

@@ -16,7 +16,7 @@ import {
   EscenarioDeAutorizaciones,
   operador,
 } from '../../../pruebas/escenario-de-autorizaciones.js';
-import { hashDeAceptacionDeTurno } from '../turnos/dependencias-de-turnos.js';
+import { hashDeAceptacionDeTurno } from '../../apoyo/turnos/dependencias-de-turnos.js';
 
 let e: EscenarioDeAutorizaciones;
 

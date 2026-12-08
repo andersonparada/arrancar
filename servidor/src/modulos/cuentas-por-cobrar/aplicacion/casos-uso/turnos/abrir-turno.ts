@@ -13,10 +13,19 @@ import {
 import { Turno } from '../../../dominio/turno.js';
 import type { SolicitudDeTurno, TurnoDto } from '../../dto/turno.dto.js';
 import { veTodasLasCajas } from '../../ve-todas-las-cajas.js';
-import { hashDeAceptacionDeTurno, CORRELATIVO_DE_TURNOS, type DependenciasDeTurnos } from './dependencias-de-turnos.js';
+import {
+  hashDeAceptacionDeTurno,
+  CORRELATIVO_DE_TURNOS,
+  type DependenciasDeTurnos,
+} from '../../apoyo/turnos/dependencias-de-turnos.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
-export class AbrirTurno {
-  constructor(private readonly dependencias: DependenciasDeTurnos) {}
+export class AbrirTurno extends CasoDeUsoConFuncion<SolicitudDeTurno, TurnoDto> {
+  readonly requisito = requiere('caja');
+
+  constructor(private readonly dependencias: DependenciasDeTurnos) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Abre el turno de una caja con su fondo inicial. Responde quien abre, o la persona que acepte con su credencial
@@ -29,17 +38,15 @@ export class AbrirTurno {
    * @throws AutorizacionRequerida o AutorizacionInvalida si responde otra persona y su aceptación falta o no sirve.
    * @throws TurnoInvalido si el fondo no es un monto válido.
    */
-  ejecutar(operador: Operador, solicitud: SolicitudDeTurno): Promise<TurnoDto> {
-    const { unidadDeTrabajo, turnos, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const caja = await this.cajaParaAbrir(solicitud.cajaId);
-      if (await turnos.hayAbierto(solicitud.cajaId)) throw new TurnoYaAbierto();
-      const responsableId = solicitud.responsableId ?? operador.usuarioId;
-      await this.exigirResponsable(operador, { caja, solicitud, responsableId });
-      const turno = await this.crearTurno(operador, { caja, solicitud, responsableId });
-      await turnos.agregar(turno);
-      return consultas.obtener(turno.id.valor);
-    });
+  protected async correr(operador: Operador, solicitud: SolicitudDeTurno): Promise<TurnoDto> {
+    const { turnos, consultas } = this.dependencias;
+    const caja = await this.cajaParaAbrir(solicitud.cajaId);
+    if (await turnos.hayAbierto(solicitud.cajaId)) throw new TurnoYaAbierto();
+    const responsableId = solicitud.responsableId ?? operador.usuarioId;
+    await this.exigirResponsable(operador, { caja, solicitud, responsableId });
+    const turno = await this.crearTurno(operador, { caja, solicitud, responsableId });
+    await turnos.agregar(turno);
+    return consultas.obtener(turno.id.valor);
   }
 
   private async cajaParaAbrir(cajaId: string): Promise<Caja> {

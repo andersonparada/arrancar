@@ -10,13 +10,15 @@ import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia
 import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consultas-de-turnos.drizzle.js';
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 /** Raíz de composición de los turnos de caja. */
 export function rutasDeTurnos() {
-  const { unidadDeTrabajo, reloj, correlativos } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { reloj, correlativos } = dependenciasCompartidas();
   const consultas = new ConsultasDeTurnosDrizzle();
   const abrir = new AbrirTurno({
-    unidadDeTrabajo,
+    guardia,
     reloj,
     correlativos,
     permisosDeUsuario,
@@ -26,7 +28,7 @@ export function rutasDeTurnos() {
     accesos: new ConsultasDeAccesosACajasDrizzle(),
     autorizaciones: new AutorizacionesDeTurnoDrizzle(),
   });
-  const lectura = { unidadDeTrabajo, consultas };
+  const lectura = { guardia, consultas };
   const casos = { abrir, listar: new ListarTurnos(lectura), obtener: new ObtenerTurno(lectura) };
   return rutasTurnos(new TurnosControlador(casos));
 }

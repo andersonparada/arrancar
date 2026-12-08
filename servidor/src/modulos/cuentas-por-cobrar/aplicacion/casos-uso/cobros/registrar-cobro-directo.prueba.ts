@@ -1,13 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  operadorDePrueba,
-  RelojFijo,
-  UnidadDeTrabajoEnMemoria,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { operadorDePrueba, RelojFijo } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { hashDelCobroDirecto } from '../../../dominio/cobros/controles-del-directo.js';
 import { EscenarioDeCobros, HOY_DE_PRUEBA } from '../../../pruebas/escenario-de-cobros.js';
 import { ReporteDeCobrosDirectos } from './leer-cobros.js';
-import type { PeticionDeCobro } from './peticion-de-cobro.js';
+import type { PeticionDeCobro } from '../../apoyo/cobros/peticion-de-cobro.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 let e: EscenarioDeCobros;
@@ -112,7 +109,7 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
     await cobrar('2026-03-11');
     await cobrar('2026-03-20');
     const reporte = await new ReporteDeCobrosDirectos({
-      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      guardia: guardiaDePrueba(),
       cobros: e.cobros,
       reloj: new RelojFijo(HOY_DE_PRUEBA),
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });

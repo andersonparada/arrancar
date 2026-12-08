@@ -1,6 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { Auditoria } from '../../core/compartido/aplicacion/auditoria.js';
-import type { UnidadDeTrabajo } from '../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/cuentas-por-cobrar.contratos.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
@@ -11,7 +10,7 @@ import { CambiarVencimiento } from '../aplicacion/casos-uso/documentos/cambiar-v
 import { ListarDocumentos } from '../aplicacion/casos-uso/documentos/listar-documentos.js';
 import { ObtenerDocumento } from '../aplicacion/casos-uso/documentos/obtener-documento.js';
 import { RegistrarContrasenaDelCliente } from '../aplicacion/casos-uso/documentos/registrar-contrasena.js';
-import { AplicarAbonoRecibido } from '../aplicacion/casos-uso/aplicaciones/aplicar-abono-recibido.js';
+import { AplicarAbonoRecibido } from '../aplicacion/apoyo/aplicaciones/aplicar-abono-recibido.js';
 import { RecibirDocumento } from '../aplicacion/casos-uso/recibir-documento.js';
 import type { ConsultasDeDocumentos } from '../aplicacion/puertos/puertos-de-consultas.js';
 import type { RepositorioDeDocumentos } from '../aplicacion/puertos/puertos-de-documentos.js';
@@ -27,6 +26,8 @@ import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
+import { guardiaDeFunciones } from './funciones.js';
+import type { GuardiaDeFunciones } from '../aplicacion/guardia-de-funciones.js';
 
 /**
  * Raíz de composición de los documentos por cobrar: el único lugar donde se eligen las implementaciones concretas.
@@ -34,15 +35,16 @@ import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omi
  * transacción, sin permisos propios: el permiso lo exigió la ruta de origen) y devuelve las rutas de consulta y corrección.
  */
 export function rutasDeDocumentosComponidas(): FastifyPluginAsync {
-  const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { auditoria, reloj } = dependenciasCompartidas();
   const documentos = new RepositorioDeDocumentosDrizzle();
   const consultas = new ConsultasDeDocumentosDrizzle();
-  atenderOrdenesYAvisos({ unidadDeTrabajo, documentos, consultas, auditoria });
-  const paraEditar = { unidadDeTrabajo, documentos, consultas, reloj, auditoria };
+  atenderOrdenesYAvisos({ guardia, documentos, consultas, auditoria });
+  const paraEditar = { guardia, documentos, consultas, reloj, auditoria };
   return rutasDeDocumentos(
     new DocumentosControlador({
-      listar: new ListarDocumentos({ unidadDeTrabajo, consultas, reloj }),
-      obtener: new ObtenerDocumento({ unidadDeTrabajo, consultas, reloj }),
+      listar: new ListarDocumentos({ guardia, consultas, reloj }),
+      obtener: new ObtenerDocumento({ guardia, consultas, reloj }),
       cambiarVencimiento: new CambiarVencimiento(paraEditar),
       registrarContrasena: new RegistrarContrasenaDelCliente(paraEditar),
     }),
@@ -50,15 +52,15 @@ export function rutasDeDocumentosComponidas(): FastifyPluginAsync {
 }
 
 interface PiezasDeLasOrdenes {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   documentos: RepositorioDeDocumentos;
   consultas: ConsultasDeDocumentos;
   auditoria: Auditoria;
 }
 
-function recibirDocumento({ unidadDeTrabajo, documentos, consultas }: PiezasDeLasOrdenes): RecibirDocumento {
+function recibirDocumento({ guardia, documentos, consultas }: PiezasDeLasOrdenes): RecibirDocumento {
   return new RecibirDocumento({
-    unidadDeTrabajo,
+    guardia,
     documentos,
     condiciones: new CondicionesDeClientesDrizzle(),
     libro: new DatosDelLibroDrizzle(),
@@ -75,11 +77,11 @@ function recibirDocumento({ unidadDeTrabajo, documentos, consultas }: PiezasDeLa
 }
 
 function atenderOrdenesYAvisos(piezas: PiezasDeLasOrdenes): void {
-  const { unidadDeTrabajo, documentos, auditoria } = piezas;
+  const { guardia, documentos, auditoria } = piezas;
   const recibir = recibirDocumento(piezas);
   const movimientos = new MovimientosDeDocumentosDrizzle();
-  const anular = new AnularPorAviso({ unidadDeTrabajo, documentos, movimientos, auditoria });
-  const eliminar = new EliminarPorAviso({ unidadDeTrabajo, documentos });
+  const anular = new AnularPorAviso({ guardia, documentos, movimientos, auditoria });
+  const eliminar = new EliminarPorAviso({ guardia, documentos });
   const modulo = 'cuentas-por-cobrar';
   mediador.atender(modulo, 'cuentas-por-cobrar.recibir_documento', (documento, operador) =>
     recibir.ejecutar(operador, documento),

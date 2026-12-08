@@ -1,5 +1,4 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import { PERMISO_DE_VER_ESPERADO } from '../../../dominio/reglas-de-arqueos.js';
 import type { Turno } from '../../../dominio/turno.js';
@@ -11,6 +10,7 @@ import type { PartidasDelTurno } from '../../puertos/puertos-de-movimientos.js';
 import type { ConsultasDeTurnos, RepositorioDeTurnos } from '../../puertos/puertos-de-turnos.js';
 import { operadorTienePermiso } from '../../exigir-permiso.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con que se auditan las anulaciones de arqueos. */
 export const RECURSO_DE_ARQUEOS = 'cuentas-por-cobrar.arqueos';
@@ -20,7 +20,7 @@ export const RECURSO_DE_TURNOS = 'cuentas-por-cobrar.turnos';
 
 /** Lo que usan los casos de uso de arqueos, cierre y reapertura. */
 export interface DependenciasDeArqueos {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   auditoria: Auditoria;
   permisosDeUsuario: PermisosDeUsuario;
   turnos: RepositorioDeTurnos;

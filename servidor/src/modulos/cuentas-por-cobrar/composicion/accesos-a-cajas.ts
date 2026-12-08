@@ -10,12 +10,14 @@ import { rutasAccesosACajas } from '../http/accesos-a-cajas.rutas.js';
 import { AsignacionesDeCajasDrizzle } from '../infraestructura/persistencia/asignaciones-de-cajas.drizzle.js';
 import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
 import { ConsultasDeCajasDrizzle } from '../infraestructura/persistencia/consultas-de-cajas.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 /** Raíz de composición de la ventana de accesos a cajas. */
 export function rutasDeAccesosACajas() {
-  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { auditoria } = dependenciasCompartidas();
   const dependencias = {
-    unidadDeTrabajo,
+    guardia,
     auditoria,
     consultas: new ConsultasDeCajasDrizzle(),
     asignaciones: new AsignacionesDeCajasDrizzle(),
@@ -28,7 +30,7 @@ export function rutasDeAccesosACajas() {
       obtenerAccesos: new ObtenerAccesosDeUsuario(dependencias),
       reemplazarAccesos: new ReemplazarAccesosDeUsuario(dependencias),
       listarUsuariosDeCaja: new ListarUsuariosDeCaja({
-        unidadDeTrabajo,
+        guardia,
         consultas: dependencias.consultas,
         accesos: new ConsultasDeAccesosACajasDrizzle(),
       }),

@@ -6648,6 +6648,20 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mismo. (3) Apagar caja o existencias exige ver todas las cajas (`requiere_ver_todas_las_cajas`), documentado. (4) Un segundo conteo
   periódico del mismo día anula el anterior (auditado) y vale el nuevo.
 
+- **2026-12-03 — Unión de los carriles de Ventas y cobros: el guardia de funciones llega a todos los casos de uso.** Al unir
+  caja, catálogo y venta, y cartera con VYC-F, la prueba de §24.10-S2 señaló unas 125 clases sin declarar su función. Ahora cada
+  caso de uso de `cuentas-por-cobrar` extiende `CasoDeUsoConFuncion` y declara `requiere('caja')` (cajas, accesos, turnos,
+  arqueos y movimientos que escriben), `requiere('cartera')` (aplicar y quitar abonos, cambiar vencimiento, contraseñas y
+  cobros) o `exento('razón')` (lecturas, catálogos de configuración, ventas, `recibir_documento` por §24.8-A, avisos del dueño
+  del dato y autorizaciones). Las dependencias piden `guardia` en vez de `unidadDeTrabajo`; las clases de apoyo (dependencias,
+  armadores, resolutores) salieron de `casos-uso/` a `aplicacion/apoyo/<área>/` porque la prueba revisa toda esa carpeta. Lo que
+  se hacía antes de abrir la transacción (revisar el comprobante, leer permisos, hallar quién ve el traslado) va en
+  `antesDeAbrir`; la base ganó `contextoDe` para abrir la transacción con otro operador (traslados). Los casos de uso con tres
+  parámetros (reabrir turno, anular arqueo y movimiento, confirmar y rechazar movimiento, guardar condiciones, listar
+  documentos) reciben un objeto. Las pruebas de API que usan cajas encienden la función con `darDeAltaCuenta(..., { conCaja:
+  true })` (la caja nace apagada). Dos pruebas viejas estaban mal: las de Libro de ventas registraban factura especial de una
+  persona jurídica sin confirmar (ahora envían la confirmación), y las de constancias de Cuentas por pagar buscaban la
+  retención en el mes de emisión cuando cae en el del pago (fallaban solo cerca del cambio de mes).
 - **2026-11-30 — VCJ-1, correcciones de revisión (Ventas y cobros).** `tieneVentas` de productos ya no depende de las cajas
   que ve quien pregunta: lee las líneas con el alcance de cajas abierto solo en esa consulta (sin migración, por la regla de los
   carriles; **pendiente:** pasarlo a una función `security definer` como `numeracion_en_uso` cuando se pueda migrar el módulo).

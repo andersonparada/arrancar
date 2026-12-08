@@ -1,16 +1,16 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { ProductoInvalido, type Producto } from '../../../dominio/producto.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
 import type { ConsultasProductos } from '../../puertos/consultas-productos.js';
 import type { ReferenciasDeProducto } from '../../puertos/referencias-de-producto.js';
 import type { RepositorioProductos } from '../../puertos/repositorio-productos.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que usan los casos de uso de los productos. */
 export interface DependenciasDeProductos {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   repositorio: RepositorioProductos;
   consultas: ConsultasProductos;
   referencias: ReferenciasDeProducto;

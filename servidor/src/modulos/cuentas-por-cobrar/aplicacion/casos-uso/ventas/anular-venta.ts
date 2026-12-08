@@ -3,7 +3,7 @@ import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicaci
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { reglaDeLaSolicitud } from '../../../dominio/acciones-autorizables.js';
-import { Autorizantes } from '../autorizaciones/autorizantes.js';
+import { Autorizantes } from '../../apoyo/autorizaciones/autorizantes.js';
 import { AutorizadorSinPermiso } from '../../../dominio/errores-de-autorizaciones.js';
 import {
   AnulacionDeTurnoCerradoNoDisponible,
@@ -17,8 +17,9 @@ import { VentaAnulada } from '../../../dominio/eventos-de-ventas.js';
 import type { SolicitudDeAnulacion, VentaDto } from '../../dto/venta.dto.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
-import { RECURSO_DE_VENTAS, type DependenciasDeVentas } from './dependencias-de-ventas.js';
+import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
+import { RECURSO_DE_VENTAS, type DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 export const PERMISO_ANULAR_TURNO_CERRADO = 'cuentas-por-cobrar.ventas.anular-turno-cerrado';
 const LARGO_MAXIMO_DEL_MOTIVO = 300;
@@ -34,10 +35,15 @@ function exigirAnulable(venta: VentaParaAnular): void {
   }
 }
 
-export class AnularVenta {
+export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, VentaDto, AsignacionesDelUsuario> {
+  readonly requisito = exento(
+    'Anular una venta no depende de una función: se puede aunque la caja o el crédito se hayan apagado después',
+  );
+
   private readonly autorizaciones: AutorizacionesDeVenta;
 
   constructor(private readonly dependencias: DependenciasDeVentas) {
+    super(dependencias.guardia);
     this.autorizaciones = new AutorizacionesDeVenta(dependencias.autorizaciones);
   }
 
@@ -52,12 +58,17 @@ export class AnularVenta {
    * @throws VentaInvalida si el motivo falta o es demasiado largo.
    * @throws AutorizacionRequerida o AutorizacionInvalida si la autorización falta o no sirve.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeAnulacion): Promise<VentaDto> {
+  protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
     // Antes de abrir la transacción: `PermisosDeUsuario` usa su propia conexión del grupo.
-    const asignaciones = await this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
-      this.anularVenta({ operador, solicitud, asignaciones }),
-    );
+    return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
+  }
+
+  protected correr(
+    operador: Operador,
+    solicitud: SolicitudDeAnulacion,
+    asignaciones: AsignacionesDelUsuario,
+  ): Promise<VentaDto> {
+    return this.anularVenta({ operador, solicitud, asignaciones });
   }
 
   private async anularVenta(datos: {

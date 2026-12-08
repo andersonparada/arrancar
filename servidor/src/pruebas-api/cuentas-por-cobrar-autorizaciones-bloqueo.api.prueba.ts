@@ -18,6 +18,7 @@ const entorno = usarEntornoApi();
 /** Un negocio con su propietario y un ayudante que puede anular; los dos usan la caja directa. */
 async function negocioConAyudante(nombre: string) {
   const cuenta = await darDeAltaCuenta(entorno, {
+    conCaja: true,
     nombre,
     usuario: `propietario${nombre.toLowerCase()}`,
     modulos: ['terceros', 'cuentas-por-cobrar'],

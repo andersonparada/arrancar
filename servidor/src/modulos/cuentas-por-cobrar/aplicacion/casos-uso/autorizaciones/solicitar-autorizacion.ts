@@ -1,20 +1,32 @@
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CredencialIncorrecta } from '../../../../core/identidad/dominio/errores.js';
 import { reglaDeLaSolicitud } from '../../../dominio/acciones-autorizables.js';
 import { AutorizacionRechazada } from '../../../dominio/errores-de-autorizaciones.js';
 import type { AutorizacionConcedidaDto, SolicitudDeAutorizacion } from '../../dto/autorizacion.dto.js';
 import type { AutorizacionEmitida } from '../../puertos/puertos-de-autorizaciones.js';
-import { Autorizantes, type Contexto } from './autorizantes.js';
-import { aDto, datosAuditados, type DatosDeLaAutorizacion } from './datos-de-la-autorizacion.js';
-import { RECURSO_DE_AUTORIZACIONES, type DependenciasDeAutorizaciones } from './dependencias-de-autorizaciones.js';
-import { hashDeLaOperacion } from './hash-de-la-operacion.js';
+import { Autorizantes, type Contexto } from '../../apoyo/autorizaciones/autorizantes.js';
+import {
+  aDto,
+  datosAuditados,
+  type DatosDeLaAutorizacion,
+} from '../../apoyo/autorizaciones/datos-de-la-autorizacion.js';
+import {
+  RECURSO_DE_AUTORIZACIONES,
+  type DependenciasDeAutorizaciones,
+} from '../../apoyo/autorizaciones/dependencias-de-autorizaciones.js';
+import { hashDeLaOperacion } from '../../apoyo/autorizaciones/hash-de-la-operacion.js';
 
 type Rechazo = Error & { codigo?: string };
 
-export class SolicitarAutorizacion {
+export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutorizacion, AutorizacionConcedidaDto> {
+  readonly requisito = exento(
+    'La segunda persona también se pide con la caja directa, sin importar la función encendida',
+  );
   private readonly autorizantes: Autorizantes;
 
   constructor(private readonly dependencias: DependenciasDeAutorizaciones) {
+    super(dependencias.guardia);
     this.autorizantes = new Autorizantes(dependencias);
   }
 
@@ -28,9 +40,9 @@ export class SolicitarAutorizacion {
    * @throws AutorizacionRechazada (sin permiso, sin acceso, autoaprobación no permitida o bloqueada).
    * @throws OperacionDeAutorizacionIncompleta si falta el hash o el fondo.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
+  override async ejecutar(operador: Operador, solicitud: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
     try {
-      return await this.conceder(operador, solicitud);
+      return await super.ejecutar(operador, solicitud);
     } catch (error) {
       if (error instanceof CredencialIncorrecta || error instanceof AutorizacionRechazada) {
         await this.dejarRastroDelRechazo({ operador, solicitud, autorizadorId: null, autoaprobada: false }, error);
@@ -39,9 +51,9 @@ export class SolicitarAutorizacion {
     }
   }
 
-  private conceder(operador: Operador, solicitud: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
-    const { unidadDeTrabajo, cajas, verificador } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
+  protected async correr(operador: Operador, solicitud: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
+    const { cajas, verificador } = this.dependencias;
+    {
       const caja = await cajas.obtener(solicitud.cajaId);
       const autorizadorId = await verificador.verificar({
         usuario: solicitud.usuario,
@@ -58,7 +70,7 @@ export class SolicitarAutorizacion {
       const concedida = { solicitud, operador, autorizadorId, autoaprobada };
       const emitida = await this.guardar(concedida, hashDeLaOperacion(solicitud, autorizadorId));
       return aDto(emitida, concedida);
-    });
+    }
   }
 
   /** @returns si la autorización es una autoaprobación. */
@@ -96,7 +108,7 @@ export class SolicitarAutorizacion {
   /** En su propia transacción: la de la solicitud se deshizo con el error, pero el intento debe quedar. */
   private dejarRastroDelRechazo(datos: DatosDeLaAutorizacion, error: Rechazo): Promise<void> {
     const { operador, solicitud } = datos;
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
+    return this.dependencias.guardia.ejecutar(operador, this.requisito, () =>
       this.dependencias.auditoria.registrar({
         recurso: RECURSO_DE_AUTORIZACIONES,
         registroId: solicitud.cajaId,

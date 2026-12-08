@@ -16,18 +16,20 @@ import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SaldosAlCorteDrizzle } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 /**
  * Raíz de composición de las aplicaciones de abonos y de los saldos derivados de un cliente: aplicar un abono a mano,
  * quitar una aplicación, ver las aplicaciones de un documento y los saldos a hoy o a una fecha de corte.
  */
 export function rutasDeAplicacionesComponidas(): FastifyPluginAsync {
-  const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { auditoria, reloj } = dependenciasCompartidas();
   const documentos = new RepositorioDeDocumentosDrizzle();
   const aplicaciones = new RepositorioDeAplicacionesDrizzle();
   const libro = new LibroDeVentasEnMediador();
   const paraLeer = {
-    unidadDeTrabajo,
+    guardia,
     documentos,
     aplicaciones: new ConsultasDeAplicacionesDrizzle(),
     saldos: new SaldosAlCorteDrizzle(),
@@ -37,8 +39,8 @@ export function rutasDeAplicacionesComponidas(): FastifyPluginAsync {
   const consultas = new ConsultasDeDocumentosDrizzle();
   return rutasDeAplicaciones(
     new AplicacionesControlador({
-      aplicar: new AplicarAbono({ unidadDeTrabajo, documentos, consultas, aplicaciones, libro, reloj }),
-      quitar: new QuitarAplicacionDeAbono({ unidadDeTrabajo, documentos, aplicaciones, movimientos, libro, auditoria }),
+      aplicar: new AplicarAbono({ guardia, documentos, consultas, aplicaciones, libro, reloj }),
+      quitar: new QuitarAplicacionDeAbono({ guardia, documentos, aplicaciones, movimientos, libro, auditoria }),
       listar: new ListarAplicacionesDeDocumento(paraLeer),
       saldos: new ObtenerSaldosDelCliente(paraLeer),
     }),

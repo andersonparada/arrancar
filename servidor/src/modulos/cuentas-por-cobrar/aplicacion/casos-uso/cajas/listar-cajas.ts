@@ -1,13 +1,18 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CajaDto } from '../../dto/caja.dto.js';
-import type { DependenciasDeCajas } from './dependencias-de-cajas.js';
+import type { DependenciasDeCajas } from '../../apoyo/cajas/dependencias-de-cajas.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 /** Las cajas que el operador ve (la directa la ven todos), ordenadas por nombre. */
-export class ListarCajas {
-  constructor(private readonly dependencias: Pick<DependenciasDeCajas, 'unidadDeTrabajo' | 'consultas'>) {}
+export class ListarCajas extends CasoDeUsoConFuncion<void, CajaDto[]> {
+  readonly requisito = exento('Solo lee; no cambia nada');
 
-  ejecutar(operador: Operador): Promise<CajaDto[]> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => consultas.listar());
+  constructor(private readonly dependencias: Pick<DependenciasDeCajas, 'guardia' | 'consultas'>) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(_operador: Operador): Promise<CajaDto[]> {
+    const { consultas } = this.dependencias;
+    return consultas.listar();
   }
 }

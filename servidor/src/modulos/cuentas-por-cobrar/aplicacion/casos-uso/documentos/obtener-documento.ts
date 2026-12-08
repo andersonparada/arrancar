@@ -1,13 +1,18 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { DocumentoPorCobrarDto } from '../../dto/documento-por-cobrar.dto.js';
-import { dtoDelDocumento, type DependenciasDeConsultas } from './dependencias-de-documentos.js';
+import { dtoDelDocumento, type DependenciasDeConsultas } from '../../apoyo/documentos/dependencias-de-documentos.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 /** La ficha de un documento. */
-export class ObtenerDocumento {
-  constructor(private readonly dependencias: DependenciasDeConsultas) {}
+export class ObtenerDocumento extends CasoDeUsoConFuncion<string, DocumentoPorCobrarDto> {
+  readonly requisito = exento('Solo lee; no cambia nada');
+
+  constructor(private readonly dependencias: DependenciasDeConsultas) {
+    super(dependencias.guardia);
+  }
 
   /** @throws RecursoNoEncontrado si no existe o es de otra empresa. */
-  ejecutar(operador: Operador, id: string): Promise<DocumentoPorCobrarDto> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => dtoDelDocumento(this.dependencias, operador, id));
+  protected async correr(operador: Operador, id: string): Promise<DocumentoPorCobrarDto> {
+    return dtoDelDocumento(this.dependencias, operador, id);
   }
 }

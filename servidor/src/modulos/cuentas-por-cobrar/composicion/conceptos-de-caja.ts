@@ -13,9 +13,10 @@ import { ConceptosDeCajaControlador } from '../http/conceptos-de-caja.controlado
 import { rutasConceptosDeCaja } from '../http/conceptos-de-caja.rutas.js';
 import { ConsultasConceptosDeCajaDrizzle } from '../infraestructura/persistencia/consultas-conceptos-de-caja.drizzle.js';
 import { RepositorioConceptosDeCajaDrizzle } from '../infraestructura/persistencia/repositorio-conceptos-de-caja.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 const dependenciasDeConceptosDeCaja = () => ({
-  unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+  guardia: guardiaDeFunciones(),
   auditoria: dependenciasCompartidas().auditoria,
   repositorio: new RepositorioConceptosDeCajaDrizzle(),
   consultas: new ConsultasConceptosDeCajaDrizzle(),

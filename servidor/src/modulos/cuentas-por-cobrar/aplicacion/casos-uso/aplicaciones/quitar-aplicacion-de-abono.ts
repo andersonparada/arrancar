@@ -4,8 +4,12 @@ import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { AplicacionNoVigente, AplicacionAutomaticaNoSeQuita } from '../../../dominio/errores-de-aplicaciones.js';
 import { dtoDeAplicacion } from '../../dto/aplicaciones.dto.js';
 import type { AplicacionDeAbono } from '../../puertos/puertos-de-aplicaciones.js';
-import { documentoBloqueado } from '../documentos/dependencias-de-documentos.js';
-import { RECURSO_DE_APLICACIONES, type DependenciasDeQuitar } from './dependencias-de-aplicaciones.js';
+import { documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
+import {
+  RECURSO_DE_APLICACIONES,
+  type DependenciasDeQuitar,
+} from '../../apoyo/aplicaciones/dependencias-de-aplicaciones.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 export interface PeticionParaQuitar {
   aplicacionId: string;
@@ -18,8 +22,12 @@ export interface PeticionParaQuitar {
  * la aplicación como estaba y el motivo, en la misma transacción. Si el cargo se queda sin movimientos, Libro de ventas
  * lo vuelve a tener como pendiente.
  */
-export class QuitarAplicacionDeAbono {
-  constructor(private readonly dependencias: DependenciasDeQuitar) {}
+export class QuitarAplicacionDeAbono extends CasoDeUsoConFuncion<PeticionParaQuitar, void> {
+  readonly requisito = requiere('cartera');
+
+  constructor(private readonly dependencias: DependenciasDeQuitar) {
+    super(dependencias.guardia);
+  }
 
   /**
    * @throws MotivoInvalido si falta el motivo o pasa de 300 caracteres.
@@ -27,21 +35,19 @@ export class QuitarAplicacionDeAbono {
    * @throws AplicacionNoVigente si ya se quitó.
    * @throws AplicacionAutomaticaNoSeQuita si es la de la nota a la factura que corrige.
    */
-  async ejecutar(operador: Operador, { aplicacionId, motivo }: PeticionParaQuitar): Promise<void> {
+  protected async correr(operador: Operador, { aplicacionId, motivo }: PeticionParaQuitar): Promise<void> {
     const motivoLimpio = motivoValido(motivo);
-    const { unidadDeTrabajo, aplicaciones, auditoria } = this.dependencias;
-    await unidadDeTrabajo.ejecutar(operador, async () => {
-      const aplicacion = await this.bloqueada(aplicacionId);
-      await auditoria.registrar({
-        recurso: RECURSO_DE_APLICACIONES,
-        registroId: aplicacionId,
-        accion: 'quitar',
-        anterior: dtoDeAplicacion(aplicacion),
-        motivo: motivoLimpio,
-      });
-      await aplicaciones.desactivar(aplicacionId);
-      await this.soltarElCargo(operador, aplicacion.cargoId);
+    const { aplicaciones, auditoria } = this.dependencias;
+    const aplicacion = await this.bloqueada(aplicacionId);
+    await auditoria.registrar({
+      recurso: RECURSO_DE_APLICACIONES,
+      registroId: aplicacionId,
+      accion: 'quitar',
+      anterior: dtoDeAplicacion(aplicacion),
+      motivo: motivoLimpio,
     });
+    await aplicaciones.desactivar(aplicacionId);
+    await this.soltarElCargo(operador, aplicacion.cargoId);
   }
 
   /** La aplicación ya bloqueada, con su abono y su cargo; se vuelve a leer por si otra petición la quitó. */

@@ -3,7 +3,6 @@ import type { Correlativos } from '../../../../core/compartido/aplicacion/correl
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { NumeracionDeControl } from '../../../dominio/numeracion-de-control.js';
 import { CajaNoEncontrada } from '../../errores-de-numeracion.js';
@@ -13,13 +12,14 @@ import type {
   ReferenciasDeNumeracion,
   RepositorioNumeraciones,
 } from '../../puertos/puertos-de-numeraciones.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con alcance de las cajas: quien lo ve completo tiene `cajas.ver-todas`. */
 export const RECURSO_DE_CAJAS = 'cuentas-por-cobrar.cajas';
 
 /** Lo que usan los casos de uso de las numeraciones de control. */
 export interface DependenciasDeNumeraciones {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   repositorio: RepositorioNumeraciones;
   consultas: ConsultasNumeraciones;
   referencias: ReferenciasDeNumeracion;

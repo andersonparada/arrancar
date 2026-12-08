@@ -10,17 +10,24 @@ import {
   exigirAlcanceDeLaCaja,
   numeracionParaActualizar,
   type DependenciasDeNumeraciones,
-} from './dependencias-de-numeraciones.js';
-import { presentarNumeraciones } from './presentar-numeraciones.js';
-import { exigirNumeracionUnica } from './unicidad-de-numeraciones.js';
+} from '../../apoyo/numeraciones/dependencias-de-numeraciones.js';
+import { presentarNumeraciones } from '../../apoyo/numeraciones/presentar-numeraciones.js';
+import { exigirNumeracionUnica } from '../../apoyo/numeraciones/unicidad-de-numeraciones.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 interface CambioDeNumeracion {
   numeracionId: string;
   solicitud: SolicitudDeCambioDeNumeracion;
 }
 
-export class ActualizarNumeracion {
-  constructor(private readonly dependencias: DependenciasDeNumeraciones) {}
+export class ActualizarNumeracion extends CasoDeUsoConFuncion<CambioDeNumeracion, NumeracionDto> {
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeNumeraciones) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Cambia el nombre, el prefijo y la caja, o la inactiva o reactiva. Toma la numeración con `for update` y pregunta
@@ -28,17 +35,15 @@ export class ActualizarNumeracion {
    * y si está activa; para otro prefijo o caja, se reemplaza.
    * @throws RecursoNoEncontrado, CajaNoEncontrada, AccesoDenegado, NumeracionUsada, PrefijoRepetido o NumeracionActivaRepetida.
    */
-  ejecutar(operador: Operador, { numeracionId, solicitud }: CambioDeNumeracion): Promise<NumeracionDto> {
-    const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const numeracion = await numeracionParaActualizar(repositorio, numeracionId);
-      const anterior = await consultas.obtener(numeracionId);
-      await this.cambiar(operador, numeracion, solicitud);
-      await repositorio.guardar(numeracion);
-      const actual = await consultas.obtener(numeracionId);
-      await this.auditar(anterior, actual);
-      return (await presentarNumeraciones(this.dependencias, operador, [actual]))[0]!;
-    });
+  protected async correr(operador: Operador, { numeracionId, solicitud }: CambioDeNumeracion): Promise<NumeracionDto> {
+    const { repositorio, consultas } = this.dependencias;
+    const numeracion = await numeracionParaActualizar(repositorio, numeracionId);
+    const anterior = await consultas.obtener(numeracionId);
+    await this.cambiar(operador, numeracion, solicitud);
+    await repositorio.guardar(numeracion);
+    const actual = await consultas.obtener(numeracionId);
+    await this.auditar(anterior, actual);
+    return (await presentarNumeraciones(this.dependencias, operador, [actual]))[0]!;
   }
 
   private async cambiar(

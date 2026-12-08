@@ -1,10 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import { SolicitarAutorizacion } from '../aplicacion/casos-uso/autorizaciones/solicitar-autorizacion.js';
 import type { SolicitudDeAutorizacion } from '../aplicacion/dto/autorizacion.dto.js';
 import { Caja } from '../dominio/caja.js';
@@ -15,6 +11,7 @@ import {
   VerificadorEnMemoria,
 } from './dobles-de-autorizaciones.js';
 import { AccesosACajasEnMemoria, CajasEnMemoria } from './dobles-de-cajas.js';
+import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 
 export const operador = operadorDePrueba();
 /** Quien pide la autorización. */
@@ -38,7 +35,7 @@ export class EscenarioDeAutorizaciones {
   readonly auditoria = new AuditoriaEnMemoria();
   cajaId = '';
   private readonly solicitar = new SolicitarAutorizacion({
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     auditoria: this.auditoria,
     verificador: this.verificador,
     cajas: this.cajas,

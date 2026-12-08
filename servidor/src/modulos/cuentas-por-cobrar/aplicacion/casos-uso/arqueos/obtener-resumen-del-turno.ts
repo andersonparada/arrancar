@@ -4,33 +4,40 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { esArqueoCiego } from '../../../dominio/reglas-de-arqueos.js';
 import type { Turno } from '../../../dominio/turno.js';
 import type { ResumenDelTurnoDto } from '../../dto/arqueo.dto.js';
-import { esperadoActual, puedeVerLoEsperado, type DependenciasDeArqueos } from './dependencias-de-arqueos.js';
+import {
+  esperadoActual,
+  puedeVerLoEsperado,
+  type DependenciasDeArqueos,
+} from '../../apoyo/arqueos/dependencias-de-arqueos.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 type Base = Pick<ResumenDelTurnoDto, 'turnoId' | 'estado' | 'fondoInicial'>;
 
 const SIN_TOTALES = { efectivoEsperado: null, chequesEsperados: null, partidas: null, cierre: null };
 
-export class ObtenerResumenDelTurno {
-  constructor(private readonly dependencias: DependenciasDeArqueos) {}
+export class ObtenerResumenDelTurno extends CasoDeUsoConFuncion<string, ResumenDelTurnoDto> {
+  readonly requisito = exento('Solo lee; no cambia nada');
+
+  constructor(private readonly dependencias: DependenciasDeArqueos) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Los totales del turno: en vivo si está abierto y la foto guardada si ya cerró. Si el arqueo es ciego, quien no tiene
    * `arqueos.ver-esperado` solo recibe el fondo: lo esperado se oculta en la API, no solo en la pantalla (S-18).
    * @throws RecursoNoEncontrado si el turno no existe o el operador no ve su caja.
    */
-  ejecutar(operador: Operador, turnoId: string): Promise<ResumenDelTurnoDto> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const turno = await this.dependencias.turnos.bloquear(turnoId, 'compartir');
-      if (!turno) throw new RecursoNoEncontrado('El turno');
-      const propias = turno.instantanea();
-      const base: Base = { turnoId, estado: propias.estado, fondoInicial: deCentavos(propias.fondoInicialEnCentavos) };
-      if (await this.esCiegoPara(operador, propias.cajaId)) return { ...base, oculto: true, ...SIN_TOTALES };
-      if (propias.estado === 'cerrado') {
-        const cierre = await this.dependencias.consultasDeTurnos.fotoDeCierre(turnoId);
-        return { ...base, oculto: false, ...SIN_TOTALES, cierre };
-      }
-      return this.enVivo(base, turno);
-    });
+  protected async correr(operador: Operador, turnoId: string): Promise<ResumenDelTurnoDto> {
+    const turno = await this.dependencias.turnos.bloquear(turnoId, 'compartir');
+    if (!turno) throw new RecursoNoEncontrado('El turno');
+    const propias = turno.instantanea();
+    const base: Base = { turnoId, estado: propias.estado, fondoInicial: deCentavos(propias.fondoInicialEnCentavos) };
+    if (await this.esCiegoPara(operador, propias.cajaId)) return { ...base, oculto: true, ...SIN_TOTALES };
+    if (propias.estado === 'cerrado') {
+      const cierre = await this.dependencias.consultasDeTurnos.fotoDeCierre(turnoId);
+      return { ...base, oculto: false, ...SIN_TOTALES, cierre };
+    }
+    return this.enVivo(base, turno);
   }
 
   private async esCiegoPara(operador: Operador, cajaId: string): Promise<boolean> {

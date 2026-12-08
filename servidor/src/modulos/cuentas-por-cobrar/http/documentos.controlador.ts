@@ -24,7 +24,7 @@ export class DocumentosControlador {
 
   listar = (solicitud: FastifyRequest<{ Querystring: FiltroDeDocumentosSolicitado }>) => {
     const { pagina, limite, ...filtro } = solicitud.query;
-    return this.casosDeUso.listar.ejecutar(operadorDe(solicitud), filtro, { pagina, limite });
+    return this.casosDeUso.listar.ejecutar(operadorDe(solicitud), { filtro, paginacion: { pagina, limite } });
   };
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsDeDocumento }>) =>

@@ -38,6 +38,7 @@ describe('negocio de una sola persona y bloqueo de autoaprobación (VU-P8)', () 
 
   beforeAll(async () => {
     solo = await darDeAltaCuenta(entorno, {
+      conCaja: true,
       nombre: 'Negocio de uno',
       usuario: 'propietariosolo',
       modulos: ['terceros', 'cuentas-por-cobrar'],

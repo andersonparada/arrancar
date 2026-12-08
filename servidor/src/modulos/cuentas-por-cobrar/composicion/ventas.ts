@@ -2,7 +2,7 @@ import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PoliticaDeReinicioAnualEnConfiguracion } from '../../core/compartido/infraestructura/politica-de-reinicio-anual.configuracion.js';
 import { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
-import type { DependenciasDeVentas } from '../aplicacion/casos-uso/ventas/dependencias-de-ventas.js';
+import type { DependenciasDeVentas } from '../aplicacion/apoyo/ventas/dependencias-de-ventas.js';
 import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
@@ -17,11 +17,13 @@ import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { RepositorioFormasDrizzle } from '../infraestructura/persistencia/repositorio-formas.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 function dependenciasDeVentas(): DependenciasDeVentas {
-  const { unidadDeTrabajo, auditoria, publicadorDeEventos, reloj, correlativos } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { auditoria, publicadorDeEventos, reloj, correlativos } = dependenciasCompartidas();
   return {
-    unidadDeTrabajo,
+    guardia,
     auditoria,
     publicadorDeEventos,
     reloj,

@@ -1,13 +1,13 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { VerificadorDeCredencial } from '../../../../core/identidad/aplicacion/puertos/verificador-de-credencial.js';
 import type { AutorizacionesDeCaja, ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
 import type { ConsultasDeAccesosACajas, ConsultasDeCajas } from '../../puertos/puertos-de-cajas.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que usa el caso de uso de pedir la autorización de una segunda persona. */
 export interface DependenciasDeAutorizaciones {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   auditoria: Auditoria;
   verificador: VerificadorDeCredencial;
   cajas: ConsultasDeCajas;

@@ -3,15 +3,20 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { CajaConTurnoAbierto } from '../../../dominio/errores-de-cajas.js';
 import { datosDeCaja } from '../../datos-de-caja.js';
 import type { CajaDto, SolicitudDeCaja } from '../../dto/caja.dto.js';
-import { cajaExistente, type DependenciasDeCajas } from './dependencias-de-cajas.js';
+import { cajaExistente, type DependenciasDeCajas } from '../../apoyo/cajas/dependencias-de-cajas.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 interface CambioDeCaja {
   cajaId: string;
   solicitud: SolicitudDeCaja;
 }
 
-export class ActualizarCaja {
-  constructor(private readonly dependencias: DependenciasDeCajas) {}
+export class ActualizarCaja extends CasoDeUsoConFuncion<CambioDeCaja, CajaDto> {
+  readonly requisito = requiere('caja');
+
+  constructor(private readonly dependencias: DependenciasDeCajas) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Inactivar o reactivar queda en la auditoría. La fila de la caja se bloquea mientras se decide, así nadie abre un
@@ -20,24 +25,22 @@ export class ActualizarCaja {
    * @throws CajaDirectaIntocable si es la caja directa.
    * @throws CajaConTurnoAbierto si tiene un turno abierto y se inactiva.
    */
-  ejecutar(operador: Operador, { cajaId, solicitud }: CambioDeCaja): Promise<CajaDto> {
-    const { unidadDeTrabajo, repositorio, consultas, auditoria, turnos } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const caja = await cajaExistente(repositorio, { id: cajaId, modo: 'actualizar' });
-      caja.exigirQueSeaEditable();
-      const anterior = await consultas.obtener(cajaId);
-      await consultas.exigirReferencias(solicitud);
-      if (anterior.activa && !solicitud.activa && (await turnos.hayAbierto(cajaId))) throw new CajaConTurnoAbierto();
-      caja.cambiarDatos(datosDeCaja(solicitud));
-      await repositorio.guardar(caja);
-      await auditarCambioDeEstado(auditoria, {
-        recurso: 'cuentas-por-cobrar.cajas',
-        registroId: cajaId,
-        anterior,
-        activoAntes: anterior.activa,
-        activoDespues: solicitud.activa,
-      });
-      return consultas.obtener(cajaId);
+  protected async correr(operador: Operador, { cajaId, solicitud }: CambioDeCaja): Promise<CajaDto> {
+    const { repositorio, consultas, auditoria, turnos } = this.dependencias;
+    const caja = await cajaExistente(repositorio, { id: cajaId, modo: 'actualizar' });
+    caja.exigirQueSeaEditable();
+    const anterior = await consultas.obtener(cajaId);
+    await consultas.exigirReferencias(solicitud);
+    if (anterior.activa && !solicitud.activa && (await turnos.hayAbierto(cajaId))) throw new CajaConTurnoAbierto();
+    caja.cambiarDatos(datosDeCaja(solicitud));
+    await repositorio.guardar(caja);
+    await auditarCambioDeEstado(auditoria, {
+      recurso: 'cuentas-por-cobrar.cajas',
+      registroId: cajaId,
+      anterior,
+      activoAntes: anterior.activa,
+      activoDespues: solicitud.activa,
     });
+    return consultas.obtener(cajaId);
   }
 }

@@ -1,16 +1,16 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { DocumentoNoEditable } from '../../../dominio/errores.js';
 import { dtoDeFila, type DocumentoPorCobrarDto } from '../../dto/documento-por-cobrar.dto.js';
 import type { RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que necesitan los casos de uso que leen documentos. */
 export interface DependenciasDeConsultas {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   consultas: ConsultasDeDocumentos;
   reloj: Reloj;
 }

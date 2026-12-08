@@ -1,14 +1,14 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { etiquetaDe } from '../../../dominio/documento-por-cobrar.js';
 import { CargoConMovimientos } from '../../../dominio/errores.js';
 import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
-import { DESTINO_PROPIO } from './destino-propio.js';
+import { DESTINO_PROPIO } from '../../apoyo/avisos/destino-propio.js';
+import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 interface Dependencias {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   documentos: RepositorioDeDocumentos;
   movimientos: MovimientosDeDocumentos;
   auditoria: Auditoria;
@@ -30,13 +30,17 @@ const LARGO_MAXIMO_DEL_MOTIVO = 300;
  * cobros, notas aplicadas o castigos vigentes lo rechaza (y un abono con devoluciones vigentes también); un abono
  * suelta sus aplicaciones y los cargos vuelven a deber. Lo anula y lo audita con el documento como estaba, en la misma transacción.
  */
-export class AnularPorAviso {
-  constructor(private readonly dependencias: Dependencias) {}
+export class AnularPorAviso extends CasoDeUsoConFuncion<AvisoDeAnulacion, void> {
+  readonly requisito = exento('Atiende el aviso del dueño del dato: debe funcionar con las funciones apagadas (S-21)');
+
+  constructor(private readonly dependencias: Dependencias) {
+    super(dependencias.guardia);
+  }
 
   /** @throws CargoConMovimientos si el cargo tiene cobros, notas aplicadas o castigos vigentes, o el abono, devoluciones. */
-  ejecutar(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {
+  protected async correr(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {
     if (aviso.destino !== DESTINO_PROPIO) return Promise.resolve();
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, aviso));
+    return this.anular(operador, aviso);
   }
 
   private async anular(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {

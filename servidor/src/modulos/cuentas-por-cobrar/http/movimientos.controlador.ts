@@ -47,19 +47,24 @@ export class MovimientosControlador {
     solicitud: FastifyRequest<{ Params: ParamsMovimiento; Body: AnularMovimientoSolicitado }>,
     respuesta: FastifyReply,
   ) => {
-    await this.casosDeUso.anular.ejecutar(operadorDe(solicitud), solicitud.params.movimientoId, solicitud.body);
+    await this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
+      movimientoId: solicitud.params.movimientoId,
+      solicitud: solicitud.body,
+    });
     return respuesta.status(204).send();
   };
 
   confirmar = (solicitud: FastifyRequest<{ Params: ParamsMovimiento; Body: ConfirmarMovimientoSolicitado }>) =>
-    this.casosDeUso.confirmar.ejecutar(operadorDe(solicitud), solicitud.params.movimientoId, solicitud.body);
+    this.casosDeUso.confirmar.ejecutar(operadorDe(solicitud), {
+      movimientoId: solicitud.params.movimientoId,
+      solicitud: solicitud.body,
+    });
 
   rechazar = (
     solicitud: FastifyRequest<{ Params: ParamsMovimiento; Body: ConfirmarMovimientoSolicitado | null | undefined }>,
   ) =>
-    this.casosDeUso.rechazar.ejecutar(
-      operadorDe(solicitud),
-      solicitud.params.movimientoId,
-      solicitud.body ?? undefined,
-    );
+    this.casosDeUso.rechazar.ejecutar(operadorDe(solicitud), {
+      movimientoId: solicitud.params.movimientoId,
+      solicitud: solicitud.body ?? undefined,
+    });
 }

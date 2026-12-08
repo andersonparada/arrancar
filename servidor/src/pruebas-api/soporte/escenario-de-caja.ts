@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import {
   hashDeAnulacionDeArqueo,
   hashDeMovimiento,
-} from '../../modulos/cuentas-por-cobrar/aplicacion/casos-uso/movimientos/hash-de-operaciones-de-caja.js';
+} from '../../modulos/cuentas-por-cobrar/aplicacion/apoyo/movimientos/hash-de-operaciones-de-caja.js';
 import type { ClienteApi } from './cliente-api.js';
 import { comoPropietario } from './consultas-de-propietario.js';
 import type { EntornoApi } from './entorno-api.js';
@@ -77,7 +77,12 @@ async function sembrarCatalogos(empresaId: string) {
 
 /** Una cuenta con tres personas (dos cajeras y un encargado), los medios de pago y los conceptos de la caja. */
 export async function armarEscenarioDeCaja(entorno: EntornoApi, nombre: string, usuario: string) {
-  const cuenta = await darDeAltaCuenta(entorno, { nombre, usuario, modulos: ['terceros', 'cuentas-por-cobrar'] });
+  const cuenta = await darDeAltaCuenta(entorno, {
+    nombre,
+    usuario,
+    modulos: ['terceros', 'cuentas-por-cobrar'],
+    conCaja: true,
+  });
   const nuevo = (nombres: string, lista: string[]) =>
     crearUsuarioConPermisos(entorno, cuenta, { nombres, apellidos: 'Caja', permisos: lista });
   const [ana, beto, encargado] = [

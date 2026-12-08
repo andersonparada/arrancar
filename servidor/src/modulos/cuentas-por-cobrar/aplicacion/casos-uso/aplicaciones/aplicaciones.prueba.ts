@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   AuditoriaEnMemoria,
   RelojFijo,
-  UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { AplicacionesEnMemoria, LibroEnMemoria } from '../../../pruebas/dobles-de-aplicaciones.js';
 import { ConsultasEnMemoria, DocumentosEnMemoria, MovimientosEnMemoria } from '../../../pruebas/dobles-de-cartera.js';
 import { AplicarAbono } from './aplicar-abono.js';
-import { AplicarAbonoRecibido } from './aplicar-abono-recibido.js';
+import { AplicarAbonoRecibido } from '../../apoyo/aplicaciones/aplicar-abono-recibido.js';
 import { QuitarAplicacionDeAbono } from './quitar-aplicacion-de-abono.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const CLIENTE = crypto.randomUUID();
 const operador = operadorDePrueba();
@@ -82,7 +82,7 @@ describe('AplicarAbonoRecibido: la nota se aplica sola a su factura', () => {
 describe('AplicarAbono: la aplicación a mano', () => {
   const aplicar = () =>
     new AplicarAbono({
-      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      guardia: guardiaDePrueba(),
       documentos,
       consultas,
       aplicaciones,
@@ -164,7 +164,7 @@ describe('AplicarAbono: la aplicación a mano', () => {
 describe('QuitarAplicacionDeAbono', () => {
   const quitar = () =>
     new QuitarAplicacionDeAbono({
-      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      guardia: guardiaDePrueba(),
       documentos,
       aplicaciones,
       movimientos,

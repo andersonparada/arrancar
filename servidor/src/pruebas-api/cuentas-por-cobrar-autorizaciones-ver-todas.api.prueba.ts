@@ -30,6 +30,7 @@ describe('quitar «ver todas las cajas» cuenta como perder acceso (VU-P8)', () 
 
   beforeAll(async () => {
     cuenta = await darDeAltaCuenta(entorno, {
+      conCaja: true,
       nombre: 'Negocio con supervisora',
       usuario: 'propietariosup',
       modulos: ['terceros', 'cuentas-por-cobrar'],

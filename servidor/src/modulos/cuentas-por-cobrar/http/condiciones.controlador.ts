@@ -21,9 +21,8 @@ export class CondicionesControlador {
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.clienteId);
 
   guardar = (solicitud: FastifyRequest<{ Params: ParamsDeCliente; Body: CambioDeCondicionesSolicitado }>) =>
-    this.casosDeUso.guardar.ejecutar(
-      operadorDe(solicitud),
-      solicitud.params.clienteId,
-      cambioDeCondicionesDe(solicitud.body),
-    );
+    this.casosDeUso.guardar.ejecutar(operadorDe(solicitud), {
+      clienteId: solicitud.params.clienteId,
+      cambio: cambioDeCondicionesDe(solicitud.body),
+    });
 }

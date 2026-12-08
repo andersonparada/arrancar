@@ -20,9 +20,10 @@ import {
 } from '../infraestructura/persistencia/opciones-de-cajas.drizzle.js';
 import { RepositorioDeCajasDrizzle } from '../infraestructura/persistencia/repositorio-de-cajas.drizzle.js';
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 const dependenciasDeCajas = () => ({
-  unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+  guardia: guardiaDeFunciones(),
   auditoria: dependenciasCompartidas().auditoria,
   repositorio: new RepositorioDeCajasDrizzle(),
   consultas: new ConsultasDeCajasDrizzle(),

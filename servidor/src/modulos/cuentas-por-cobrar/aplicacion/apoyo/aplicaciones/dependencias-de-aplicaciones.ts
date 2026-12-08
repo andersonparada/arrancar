@@ -1,7 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { ConsultasDeDocumentos, FilaDeDocumento } from '../../puertos/puertos-de-consultas.js';
 import type {
   ConsultasDeAplicaciones,
@@ -10,13 +9,14 @@ import type {
   SaldosAlCorte,
 } from '../../puertos/puertos-de-aplicaciones.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** El recurso con que se audita quitar una aplicación. */
 export const RECURSO_DE_APLICACIONES = 'cuentas-por-cobrar.aplicaciones-de-abonos';
 
 /** Lo que necesita aplicar un abono a mano. */
 export interface DependenciasDeAplicar {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   documentos: RepositorioDeDocumentos;
   consultas: ConsultasDeDocumentos;
   aplicaciones: RepositorioDeAplicaciones;
@@ -26,7 +26,7 @@ export interface DependenciasDeAplicar {
 
 /** Lo que necesita quitar una aplicación. */
 export interface DependenciasDeQuitar {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   documentos: RepositorioDeDocumentos;
   aplicaciones: RepositorioDeAplicaciones;
   movimientos: MovimientosDeDocumentos;
@@ -36,7 +36,7 @@ export interface DependenciasDeQuitar {
 
 /** Lo que necesita leer aplicaciones y saldos. */
 export interface DependenciasDeLeer {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   documentos: RepositorioDeDocumentos;
   aplicaciones: ConsultasDeAplicaciones;
   saldos: SaldosAlCorte;

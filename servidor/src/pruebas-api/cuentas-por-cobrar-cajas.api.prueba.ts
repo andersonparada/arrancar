@@ -34,8 +34,13 @@ async function crear(nombre: string, cambios: Record<string, unknown> = {}): Pro
 
 beforeAll(async () => {
   const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'cuentas-por-cobrar'];
-  cuenta = await darDeAltaCuenta(entorno, { nombre: 'Cajas', usuario: 'propietariocajas', modulos });
-  otraCuenta = await darDeAltaCuenta(entorno, { nombre: 'Cajas ajena', usuario: 'propietariocajasajena', modulos });
+  cuenta = await darDeAltaCuenta(entorno, { conCaja: true, nombre: 'Cajas', usuario: 'propietariocajas', modulos });
+  otraCuenta = await darDeAltaCuenta(entorno, {
+    conCaja: true,
+    nombre: 'Cajas ajena',
+    usuario: 'propietariocajasajena',
+    modulos,
+  });
   lector = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Lee',
     apellidos: 'Cajas',

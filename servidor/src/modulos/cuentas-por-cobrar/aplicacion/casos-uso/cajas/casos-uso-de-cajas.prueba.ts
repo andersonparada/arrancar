@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Caja } from '../../../dominio/caja.js';
 import { CajaConTurnoAbierto, CajaDirectaIntocable, CajaInvalida } from '../../../dominio/errores-de-cajas.js';
@@ -16,6 +12,7 @@ import { CrearCaja } from './crear-caja.js';
 import { EliminarCaja } from './eliminar-caja.js';
 import { ListarCajas } from './listar-cajas.js';
 import { ObtenerCaja } from './obtener-caja.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const solicitud = (cambios: Partial<SolicitudDeCaja> = {}): SolicitudDeCaja => ({
@@ -50,7 +47,7 @@ beforeEach(() => {
   turnos = new TurnosEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     repositorio: cajas,
     consultas: cajas,
     auditoria,

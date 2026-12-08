@@ -17,9 +17,10 @@ import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consul
 import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partidas-del-turno.drizzle.js';
 import { RepositorioDeArqueosDrizzle } from '../infraestructura/persistencia/repositorio-de-arqueos.drizzle.js';
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 const dependenciasDeArqueos = () => ({
-  unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+  guardia: guardiaDeFunciones(),
   auditoria: dependenciasCompartidas().auditoria,
   permisosDeUsuario,
   turnos: new RepositorioDeTurnosDrizzle(),

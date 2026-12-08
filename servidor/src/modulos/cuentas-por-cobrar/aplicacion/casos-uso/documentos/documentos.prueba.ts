@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   AuditoriaEnMemoria,
   RelojFijo,
-  UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { ConsultasEnMemoria, DocumentosEnMemoria } from '../../../pruebas/dobles-de-cartera.js';
@@ -10,6 +9,7 @@ import { CambiarVencimiento } from './cambiar-vencimiento.js';
 import { ListarDocumentos } from './listar-documentos.js';
 import { ObtenerDocumento } from './obtener-documento.js';
 import { RegistrarContrasenaDelCliente } from './registrar-contrasena.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const CLIENTE = crypto.randomUUID();
@@ -24,7 +24,7 @@ beforeEach(() => {
   consultas = new ConsultasEnMemoria(documentos);
   auditoria = new AuditoriaEnMemoria();
   dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     documentos,
     consultas,
     reloj: new RelojFijo('2026-05-01'),
@@ -150,11 +150,10 @@ describe('RegistrarContrasenaDelCliente', () => {
 describe('consultas', () => {
   it('la lista y la ficha traen el saldo y el cliente', async () => {
     const cargo = documentos.sembrar({ clienteId: CLIENTE });
-    const lista = await new ListarDocumentos(dependencias).ejecutar(
-      operador,
-      { estado: 'vigente' },
-      { pagina: 1, limite: 50 },
-    );
+    const lista = await new ListarDocumentos(dependencias).ejecutar(operador, {
+      filtro: { estado: 'vigente' },
+      paginacion: { pagina: 1, limite: 50 },
+    });
     expect(lista.total).toBe(1);
     expect(lista.elementos[0]).toMatchObject({ saldo: '112.00', clienteNombre: 'Cliente de prueba', vencido: true });
     const ficha = await new ObtenerDocumento(dependencias).ejecutar(operador, cargo.id);

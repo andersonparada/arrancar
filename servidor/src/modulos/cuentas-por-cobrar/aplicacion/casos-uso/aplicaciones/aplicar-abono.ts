@@ -11,9 +11,10 @@ import {
 } from '../../../dominio/aplicacion-de-abono.js';
 import { CargoNoDisponible, CargoYaAplicadoPorEsteAbono } from '../../../dominio/errores-de-aplicaciones.js';
 import type { AplicacionACargo } from '../../../dominio/reparto-de-abono.js';
-import { dtoDelDocumento, documentoBloqueado } from '../documentos/dependencias-de-documentos.js';
+import { dtoDelDocumento, documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import type { DocumentoPorCobrarDto } from '../../dto/documento-por-cobrar.dto.js';
-import { filaExistente, type DependenciasDeAplicar } from './dependencias-de-aplicaciones.js';
+import { filaExistente, type DependenciasDeAplicar } from '../../apoyo/aplicaciones/dependencias-de-aplicaciones.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 export interface PeticionDeAplicacion {
   abonoId: string;
@@ -36,26 +37,27 @@ interface DatosParaGuardar {
  * con un cobro), avisa a Libro de ventas que cada cargo ya tiene aplicaciones y devuelve el abono con su saldo libre. Es
  * un alta (queda `creado_por`): no audita.
  */
-export class AplicarAbono {
-  constructor(private readonly dependencias: DependenciasDeAplicar) {}
+export class AplicarAbono extends CasoDeUsoConFuncion<PeticionDeAplicacion, DocumentoPorCobrarDto> {
+  readonly requisito = requiere('cartera');
+
+  constructor(private readonly dependencias: DependenciasDeAplicar) {
+    super(dependencias.guardia);
+  }
 
   /**
    * @throws RecursoNoEncontrado si el abono no existe.
    * @throws NoEsAbonoConSaldo, CargoNoDisponible, CargoYaAplicadoPorEsteAbono, CargoRepetido, MontoDeAplicacionInvalido, AplicacionMayorQueElSaldo,
    * AplicacionMayorQueElSaldoLibre, FechaDeAplicacionInvalida
    */
-  ejecutar(operador: Operador, pedido: PeticionDeAplicacion): Promise<DocumentoPorCobrarDto> {
-    const { unidadDeTrabajo } = this.dependencias;
+  protected async correr(operador: Operador, pedido: PeticionDeAplicacion): Promise<DocumentoPorCobrarDto> {
     const lineas = pedido.aplicaciones.map(({ cargoId, monto }) => ({ cargoId, montoCentavos: aCentavos(monto) }));
     exigirLineasValidas(lineas);
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const abono = await this.cargarAbono(pedido.abonoId);
-      const cargos = await this.cargarCargos(abono, lineas);
-      exigirMontosQueCaben(abono, cargos, lineas);
-      await this.exigirSinAplicacionPrevia(abono, lineas);
-      await this.guardar(operador, { abono, cargos, lineas, fechaPedida: pedido.fecha });
-      return dtoDelDocumento(this.dependencias, operador, abono.documento.id);
-    });
+    const abono = await this.cargarAbono(pedido.abonoId);
+    const cargos = await this.cargarCargos(abono, lineas);
+    exigirMontosQueCaben(abono, cargos, lineas);
+    await this.exigirSinAplicacionPrevia(abono, lineas);
+    await this.guardar(operador, { abono, cargos, lineas, fechaPedida: pedido.fecha });
+    return dtoDelDocumento(this.dependencias, operador, abono.documento.id);
   }
 
   /** Guarda las aplicaciones con su fecha y avisa a Libro de ventas que cada cargo ya tiene aplicaciones. */

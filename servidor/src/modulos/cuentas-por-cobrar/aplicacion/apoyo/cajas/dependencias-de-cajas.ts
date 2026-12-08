@@ -1,6 +1,5 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Caja } from '../../../dominio/caja.js';
 import type {
@@ -10,10 +9,11 @@ import type {
   RepositorioDeCajas,
 } from '../../puertos/puertos-de-cajas.js';
 import type { RepositorioDeTurnos } from '../../puertos/puertos-de-turnos.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que usan los casos de uso de las cajas. */
 export interface DependenciasDeCajas {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   repositorio: RepositorioDeCajas;
   consultas: ConsultasDeCajas;
   auditoria: Auditoria;

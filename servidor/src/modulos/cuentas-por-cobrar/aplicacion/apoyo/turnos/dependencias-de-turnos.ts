@@ -1,18 +1,18 @@
 import { createHash } from 'node:crypto';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { ConsultasDeAccesosACajas, RepositorioDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type { AutorizacionesDeTurno, ConsultasDeTurnos, RepositorioDeTurnos } from '../../puertos/puertos-de-turnos.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** La clave del correlativo de los turnos (`core.correlativos`). */
 export const CORRELATIVO_DE_TURNOS = 'cuentas-por-cobrar.turnos';
 
 /** Lo que usan los casos de uso de los turnos. */
 export interface DependenciasDeTurnos {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   cajas: RepositorioDeCajas;
   turnos: RepositorioDeTurnos;
   consultas: ConsultasDeTurnos;

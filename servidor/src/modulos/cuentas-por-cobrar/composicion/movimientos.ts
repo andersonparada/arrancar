@@ -2,14 +2,14 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
-import { Autorizantes } from '../aplicacion/casos-uso/autorizaciones/autorizantes.js';
+import { Autorizantes } from '../aplicacion/apoyo/autorizaciones/autorizantes.js';
 import { AnularMovimiento } from '../aplicacion/casos-uso/movimientos/anular-movimiento.js';
 import {
   AbrirComprobanteDeMovimiento,
   SubirComprobanteDeMovimiento,
 } from '../aplicacion/casos-uso/movimientos/comprobante-de-movimiento.js';
 import { ConfirmarMovimiento } from '../aplicacion/casos-uso/movimientos/confirmar-movimiento.js';
-import type { DependenciasDeMovimientos } from '../aplicacion/casos-uso/movimientos/dependencias-de-movimientos.js';
+import type { DependenciasDeMovimientos } from '../aplicacion/apoyo/movimientos/dependencias-de-movimientos.js';
 import { ListarMovimientos } from '../aplicacion/casos-uso/movimientos/listar-movimientos.js';
 import { ObtenerMovimiento } from '../aplicacion/casos-uso/movimientos/obtener-movimiento.js';
 import { RechazarMovimiento } from '../aplicacion/casos-uso/movimientos/rechazar-movimiento.js';
@@ -30,6 +30,7 @@ import { ConsultasDeMovimientosDrizzle } from '../infraestructura/persistencia/c
 import { FuncionesDeEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-empresa.drizzle.js';
 import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 const autorizantesDeCaja = () =>
   new Autorizantes({
@@ -39,9 +40,10 @@ const autorizantesDeCaja = () =>
   });
 
 const dependenciasDeMovimientos = (): DependenciasDeMovimientos => {
-  const { unidadDeTrabajo, auditoria, reloj, correlativos, documentos } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { auditoria, reloj, correlativos, documentos } = dependenciasCompartidas();
   return {
-    unidadDeTrabajo,
+    guardia,
     auditoria,
     reloj,
     correlativos,

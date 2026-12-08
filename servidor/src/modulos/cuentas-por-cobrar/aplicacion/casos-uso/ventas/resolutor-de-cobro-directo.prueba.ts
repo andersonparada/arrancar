@@ -5,7 +5,7 @@ import { CobroDirectoNoDisponible, VentaInvalida } from '../../../dominio/errore
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import { MedioDePago } from '../../../dominio/medio-de-pago.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
-import { hashDeAutorizacionDeVenta } from './hashes-de-venta.js';
+import { hashDeAutorizacionDeVenta } from '../../apoyo/ventas/hashes-de-venta.js';
 
 const OTRO = randomUUID();
 let e: EscenarioDeVentasEnMemoria;

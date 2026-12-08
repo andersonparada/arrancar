@@ -1,7 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { AutorizacionesDeCaja } from '../../puertos/puertos-de-autorizaciones.js';
@@ -17,6 +16,7 @@ import type {
 } from '../../puertos/puertos-de-movimientos.js';
 import type { RepositorioDeTurnos } from '../../puertos/puertos-de-turnos.js';
 import type { Autorizantes } from '../autorizaciones/autorizantes.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** La clave del correlativo de los movimientos de caja (`core.correlativos`). */
 export const CORRELATIVO_DE_MOVIMIENTOS = 'cuentas-por-cobrar.movimientos';
@@ -26,7 +26,7 @@ export const RECURSO_DE_MOVIMIENTOS = 'cuentas-por-cobrar.movimientos';
 
 /** Lo que usan los casos de uso de los movimientos de caja. */
 export interface DependenciasDeMovimientos {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   auditoria: Auditoria;
   reloj: Reloj;
   correlativos: Correlativos;
@@ -46,4 +46,4 @@ export interface DependenciasDeMovimientos {
 }
 
 /** Lo que usan los casos de uso que solo leen. */
-export type DependenciasDeLecturaDeMovimientos = Pick<DependenciasDeMovimientos, 'unidadDeTrabajo' | 'consultas'>;
+export type DependenciasDeLecturaDeMovimientos = Pick<DependenciasDeMovimientos, 'guardia' | 'consultas'>;

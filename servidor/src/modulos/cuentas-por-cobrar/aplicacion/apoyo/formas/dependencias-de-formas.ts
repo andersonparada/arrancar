@@ -1,17 +1,17 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { FormaInvalida, type FormaDeVenta, type FormaEnCaja } from '../../../dominio/forma-de-venta.js';
 import { CajaNoEncontrada } from '../../errores-de-numeracion.js';
 import type { SolicitudDeForma } from '../../dto/forma-de-venta.dto.js';
 import type { ConsultasFormas, ReferenciasDeForma, RepositorioFormas } from '../../puertos/puertos-de-formas.js';
 import type { ConsultasNumeraciones, RepositorioNumeraciones } from '../../puertos/puertos-de-numeraciones.js';
+import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que usan los casos de uso de las formas de venta. */
 export interface DependenciasDeFormas {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   repositorio: RepositorioFormas;
   consultas: ConsultasFormas;
   referencias: ReferenciasDeForma;

@@ -3,7 +3,6 @@ import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
   RelojFijo,
-  UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { CajasEnMemoria, NumeracionesEnMemoria } from '../../../pruebas/dobles-de-numeraciones.js';
@@ -14,6 +13,7 @@ import { EliminarNumeracion } from './eliminar-numeracion.js';
 import { FijarNumeroInicial } from './fijar-numero-inicial.js';
 import { ListarNumeraciones } from './listar-numeraciones.js';
 import { ReemplazarNumeracion } from './reemplazar-numeracion.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 export const FORMA = randomUUID();
 export const CAJA_A = randomUUID();
@@ -41,7 +41,7 @@ export function armarNumeraciones() {
   cajas.asignaciones.set(cajeroDeA.usuarioId, [CAJA_A]);
   const auditoria = new AuditoriaEnMemoria();
   const dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     repositorio: registros,
     consultas: registros,
     referencias: cajas,

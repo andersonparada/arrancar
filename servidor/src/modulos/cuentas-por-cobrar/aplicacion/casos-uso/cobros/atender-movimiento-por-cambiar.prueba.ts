@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { operadorDePrueba, UnidadDeTrabajoEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import type { CobroDeUnMovimiento, RepositorioDeCobros } from '../../puertos/puertos-de-cobros.js';
 import { AtenderMovimientoPorCambiar } from './atender-movimiento-por-cambiar.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const MOVIMIENTO = crypto.randomUUID();
 
 function casoCon(cobrosDelMovimiento: CobroDeUnMovimiento[]) {
   const cobros = { delMovimiento: async () => cobrosDelMovimiento } as unknown as RepositorioDeCobros;
-  return new AtenderMovimientoPorCambiar({ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), cobros });
+  return new AtenderMovimientoPorCambiar({ guardia: guardiaDePrueba(), cobros });
 }
 const cobro = (estado: CobroDeUnMovimiento['estado']): CobroDeUnMovimiento => ({
   id: crypto.randomUUID(),

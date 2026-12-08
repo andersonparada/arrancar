@@ -4,13 +4,14 @@ import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/event
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js';
 import { datosDeCobroDto, type CobroConDetalleDto } from '../../dto/cobro.dto.js';
-import { armarElCobro } from './armar-el-cobro.js';
-import { ControlesDelDirecto } from './controles-del-directo.js';
-import type { DependenciasDeCobrar } from './dependencias-de-cobros.js';
-import { detalleDelCobro } from './detalle-del-cobro.js';
-import { lineasEnCentavos, type PeticionDeCobro } from './peticion-de-cobro.js';
-import { OrigenDelDinero } from './origen-del-dinero.js';
-import { RevisorDelCobro, type CobroRevisado } from './revisor-del-cobro.js';
+import { armarElCobro } from '../../apoyo/cobros/armar-el-cobro.js';
+import { ControlesDelDirecto } from '../../apoyo/cobros/controles-del-directo.js';
+import type { DependenciasDeCobrar } from '../../apoyo/cobros/dependencias-de-cobros.js';
+import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
+import { lineasEnCentavos, type PeticionDeCobro } from '../../apoyo/cobros/peticion-de-cobro.js';
+import { OrigenDelDinero } from '../../apoyo/cobros/origen-del-dinero.js';
+import { RevisorDelCobro, type CobroRevisado } from '../../apoyo/cobros/revisor-del-cobro.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 /**
  * Registra un cobro (§8.3 de cartera, §24.8-E y §24.10-F): el dinero que entregó un cliente, aplicado a sus cargos y
@@ -20,12 +21,15 @@ import { RevisorDelCobro, type CobroRevisado } from './revisor-del-cobro.js';
  * de lo cobrado queda a favor del cliente; sin cargos es un anticipo, con su aviso. Numera el recibo lo más tarde
  * posible, para que la espera del correlativo dure poco (§25.4).
  */
-export class RegistrarCobro {
+export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroConDetalleDto> {
+  readonly requisito = requiere('cartera');
+
   private readonly revisor: RevisorDelCobro;
   private readonly origen: OrigenDelDinero;
   private readonly directo: ControlesDelDirecto;
 
   constructor(private readonly dependencias: DependenciasDeCobrar) {
+    super(dependencias.guardia);
     this.revisor = new RevisorDelCobro(dependencias);
     this.origen = new OrigenDelDinero(dependencias);
     this.directo = new ControlesDelDirecto(dependencias);
@@ -35,16 +39,14 @@ export class RegistrarCobro {
    * @throws RecursoNoEncontrado si el cliente no existe; AccesoDenegado si cobra directo sin su permiso.
    * @throws las reglas de cobros y anticipos (`dominio/cobros/errores-*`), las de aplicaciones y CobroDirectoSinSegundaPersona.
    */
-  ejecutar(operador: Operador, pedido: PeticionDeCobro): Promise<CobroConDetalleDto> {
+  protected async correr(operador: Operador, pedido: PeticionDeCobro): Promise<CobroConDetalleDto> {
     const lineas = lineasEnCentavos(pedido);
     exigirLineasValidas(lineas);
-    const { unidadDeTrabajo, publicadorEventos, lecturas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const revisado = await this.revisor.revisar(operador, pedido, lineas);
-      const { cobro, evento } = await this.guardar(operador, pedido, revisado);
-      await publicadorEventos.publicar([evento]);
-      return detalleDelCobro(lecturas, cobro.id, revisado.avisos);
-    });
+    const { publicadorEventos, lecturas } = this.dependencias;
+    const revisado = await this.revisor.revisar(operador, pedido, lineas);
+    const { cobro, evento } = await this.guardar(operador, pedido, revisado);
+    await publicadorEventos.publicar([evento]);
+    return detalleDelCobro(lecturas, cobro.id, revisado.avisos);
   }
 
   private async guardar(operador: Operador, pedido: PeticionDeCobro, revisado: CobroRevisado) {

@@ -1,9 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { ProductosEnMemoria, ReferenciasDeProductoEnMemoria } from '../../../pruebas/dobles-de-productos.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
 import { ActualizarProducto } from './actualizar-producto.js';
@@ -11,6 +7,7 @@ import { CrearProducto } from './crear-producto.js';
 import { EliminarProducto } from './eliminar-producto.js';
 import { ListarProductos } from './listar-productos.js';
 import { ObtenerProducto } from './obtener-producto.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 export const operador = operadorDePrueba();
 export const ARTICULO = randomUUID();
@@ -39,7 +36,7 @@ export function casosDeUso() {
   referencias.articulos.set(TERMINADO, { id: TERMINADO, tipoDeInventario: 'producto_terminado' });
   const auditoria = new AuditoriaEnMemoria();
   const dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     repositorio: registros,
     consultas: registros,
     referencias,

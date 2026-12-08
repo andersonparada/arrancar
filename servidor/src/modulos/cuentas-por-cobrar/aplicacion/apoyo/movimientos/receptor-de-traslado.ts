@@ -3,8 +3,11 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { TrasladoALaMismaCaja } from '../../../dominio/errores-de-movimientos.js';
 import type { PropiedadesDeMovimiento } from '../../../dominio/movimiento-de-caja.js';
 import type { Turno } from '../../../dominio/turno.js';
+import { exento } from '../../guardia-de-funciones.js';
 import { RECURSO_DE_CAJAS } from '../../ve-todas-las-cajas.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
+
+const LECTURA_PREVIA = exento('Lectura previa de quién ve el traslado; la función la exige el caso de uso');
 
 /** El movimiento que se resuelve y el turno que el cliente dice que recibe (traslados). */
 export interface ResolucionDeTraslado {
@@ -23,12 +26,12 @@ export async function operadorQueVeElTraslado(
   operador: Operador,
   resolucion: ResolucionDeTraslado,
 ): Promise<Operador> {
-  const { unidadDeTrabajo, turnos, consultas } = dependencias;
+  const { guardia, turnos, consultas } = dependencias;
   if (!resolucion.turnoDestinoId) return operador;
   const turnoId = resolucion.turnoDestinoId;
-  const turno = await unidadDeTrabajo.ejecutar(operador, () => turnos.bloquear(turnoId, 'compartir'));
+  const turno = await guardia.ejecutar(operador, LECTURA_PREVIA, () => turnos.bloquear(turnoId, 'compartir'));
   if (turno?.instantanea().responsableId !== operador.usuarioId) return operador;
-  const visible = await unidadDeTrabajo.ejecutar(operador, () =>
+  const visible = await guardia.ejecutar(operador, LECTURA_PREVIA, () =>
     consultas.obtener(resolucion.movimientoId).catch((error: unknown) => {
       if (error instanceof RecursoNoEncontrado) return null;
       throw error;

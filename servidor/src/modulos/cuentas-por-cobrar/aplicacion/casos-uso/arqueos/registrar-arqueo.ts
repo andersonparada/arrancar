@@ -6,7 +6,12 @@ import { ArqueoDeCierreRepetido } from '../../../dominio/errores-de-arqueos.js';
 import { esArqueoCiego } from '../../../dominio/reglas-de-arqueos.js';
 import type { Turno } from '../../../dominio/turno.js';
 import type { ArqueoDto, SolicitudDeArqueo } from '../../dto/arqueo.dto.js';
-import { esperadoActual, puedeVerLoEsperado, type DependenciasDeArqueos } from './dependencias-de-arqueos.js';
+import {
+  esperadoActual,
+  puedeVerLoEsperado,
+  type DependenciasDeArqueos,
+} from '../../apoyo/arqueos/dependencias-de-arqueos.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 /** Lo que contó la persona, con el dinero ya en centavos enteros. */
 function loContado({ conteo, cheques, otrosMedios }: SolicitudDeArqueo) {
@@ -17,8 +22,12 @@ function loContado({ conteo, cheques, otrosMedios }: SolicitudDeArqueo) {
   };
 }
 
-export class RegistrarArqueo {
-  constructor(private readonly dependencias: DependenciasDeArqueos) {}
+export class RegistrarArqueo extends CasoDeUsoConFuncion<SolicitudDeArqueo, ArqueoDto> {
+  readonly requisito = requiere('caja');
+
+  constructor(private readonly dependencias: DependenciasDeArqueos) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Registra el conteo de la caja en un turno abierto, parcial o de cierre. El servidor recalcula lo contado, lo esperado
@@ -28,15 +37,13 @@ export class RegistrarArqueo {
    * @throws ConteoInvalido, ChequesInvalidos, OtrosMediosInvalidos si lo contado no cumple su forma.
    * @throws MotivoDeDiferenciaObligatorio si el efectivo se aparta más que la tolerancia o los cheques no cuadran.
    */
-  ejecutar(operador: Operador, solicitud: SolicitudDeArqueo): Promise<ArqueoDto> {
-    const { unidadDeTrabajo, arqueos, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const turno = await this.turnoParaArquear(solicitud);
-      const arqueo = await this.armar(operador, { turno, solicitud });
-      await arqueos.agregar(arqueo);
-      const verEsperado = await puedeVerLoEsperado(this.dependencias, operador);
-      return consultas.obtener(arqueo.id.valor, { verEsperado });
-    });
+  protected async correr(operador: Operador, solicitud: SolicitudDeArqueo): Promise<ArqueoDto> {
+    const { arqueos, consultas } = this.dependencias;
+    const turno = await this.turnoParaArquear(solicitud);
+    const arqueo = await this.armar(operador, { turno, solicitud });
+    await arqueos.agregar(arqueo);
+    const verEsperado = await puedeVerLoEsperado(this.dependencias, operador);
+    return consultas.obtener(arqueo.id.valor, { verEsperado });
   }
 
   private async turnoParaArquear(solicitud: SolicitudDeArqueo): Promise<Turno> {

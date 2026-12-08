@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { FormaInvalida } from '../../../dominio/forma-de-venta.js';
 import { TituloNoPermitido } from '../../../dominio/titulo-permitido.js';
 import { FormasEnMemoria, ReferenciasDeFormaEnMemoria } from '../../../pruebas/dobles-de-formas.js';
@@ -18,6 +14,7 @@ import { CrearForma } from './crear-forma.js';
 import { EliminarForma } from './eliminar-forma.js';
 import { ListarFormas } from './listar-formas.js';
 import { ObtenerForma } from './obtener-forma.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const CAJA = randomUUID();
@@ -51,7 +48,7 @@ function casosDeUso() {
   referencias.usuarios.add(USUARIO);
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     repositorio: formas,
     consultas: formas,
     referencias,

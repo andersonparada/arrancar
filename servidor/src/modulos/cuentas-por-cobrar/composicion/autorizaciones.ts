@@ -8,12 +8,14 @@ import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/aut
 import { ConsultasDeAccesosACajasDrizzle } from '../infraestructura/persistencia/consultas-de-accesos-a-cajas.drizzle.js';
 import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/consultas-de-autorizantes.drizzle.js';
 import { ConsultasDeCajasDrizzle } from '../infraestructura/persistencia/consultas-de-cajas.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */
 export function rutasDeAutorizaciones() {
-  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { auditoria } = dependenciasCompartidas();
   const solicitar = new SolicitarAutorizacion({
-    unidadDeTrabajo,
+    guardia,
     auditoria,
     permisosDeUsuario,
     verificador: verificadorDeCredencial,

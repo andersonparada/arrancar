@@ -2,7 +2,8 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CajaDto } from '../../dto/caja.dto.js';
 import type { MiembroDeLaEmpresa } from '../../dto/accesos-a-cajas.dto.js';
-import type { DependenciasDeAccesos } from './dependencias-de-accesos.js';
+import type { DependenciasDeAccesos } from '../../apoyo/accesos-a-cajas/dependencias-de-accesos.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 interface Cambio {
   accion: 'asignar' | 'quitar';
@@ -38,26 +39,31 @@ function planificar({ miembro, existentes, actuales, deseadas, aSiMismo }: Plan)
   ];
 }
 
-export class ReemplazarAccesosDeUsuario {
-  constructor(private readonly dependencias: DependenciasDeAccesos) {}
+export class ReemplazarAccesosDeUsuario extends CasoDeUsoConFuncion<
+  { usuarioId: string; cajaIds: string[] },
+  string[]
+> {
+  readonly requisito = requiere('caja');
+
+  constructor(private readonly dependencias: DependenciasDeAccesos) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Deja al usuario con exactamente esas cajas: inserta las nuevas, borra las que sobran y audita
    * cada cambio (`asignar` o `quitar`, con `aSiMismo` si el operador se lo hace a sí mismo).
    * @throws RecursoNoEncontrado si el usuario no trabaja en la empresa o alguna caja no existe (no escribe nada).
    */
-  ejecutar(operador: Operador, datos: { usuarioId: string; cajaIds: string[] }): Promise<string[]> {
-    const { unidadDeTrabajo, asignaciones } = this.dependencias;
+  protected async correr(operador: Operador, datos: { usuarioId: string; cajaIds: string[] }): Promise<string[]> {
+    const { asignaciones } = this.dependencias;
     const deseadas = [...new Set(datos.cajaIds)];
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const miembro = await asignaciones.miembro(datos.usuarioId);
-      if (!miembro) throw new RecursoNoEncontrado('El usuario');
-      const existentes = await this.cajasPorId(deseadas);
-      const actuales = await asignaciones.cajaIdsDelUsuario(datos.usuarioId);
-      const aSiMismo = datos.usuarioId === operador.usuarioId;
-      await this.aplicar(planificar({ miembro, existentes, actuales, deseadas, aSiMismo }));
-      return deseadas;
-    });
+    const miembro = await asignaciones.miembro(datos.usuarioId);
+    if (!miembro) throw new RecursoNoEncontrado('El usuario');
+    const existentes = await this.cajasPorId(deseadas);
+    const actuales = await asignaciones.cajaIdsDelUsuario(datos.usuarioId);
+    const aSiMismo = datos.usuarioId === operador.usuarioId;
+    await this.aplicar(planificar({ miembro, existentes, actuales, deseadas, aSiMismo }));
+    return deseadas;
   }
 
   private async cajasPorId(deseadas: string[]): Promise<Map<string, CajaDto>> {

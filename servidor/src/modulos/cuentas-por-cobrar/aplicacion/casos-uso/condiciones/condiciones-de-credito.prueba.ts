@@ -7,6 +7,7 @@ import {
 import { CondicionesEnMemoria, PlazoFijo } from '../../../pruebas/dobles-de-cartera.js';
 import { GuardarCondicionesDeCredito } from './guardar-condiciones-de-credito.js';
 import { ObtenerCondicionesDeCredito } from './obtener-condiciones-de-credito.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const CLIENTE = crypto.randomUUID();
 const operador = operadorDePrueba();
@@ -22,8 +23,13 @@ beforeEach(() => {
   condiciones = new CondicionesEnMemoria();
   condiciones.clientes.add(CLIENTE);
   auditoria = new AuditoriaEnMemoria();
-  guardar = new GuardarCondicionesDeCredito({ unidadDeTrabajo, condiciones, plazo, auditoria });
-  obtener = new ObtenerCondicionesDeCredito({ unidadDeTrabajo, condiciones, plazo });
+  guardar = new GuardarCondicionesDeCredito({
+    guardia: guardiaDePrueba(unidadDeTrabajo),
+    condiciones,
+    plazo,
+    auditoria,
+  });
+  obtener = new ObtenerCondicionesDeCredito({ guardia: guardiaDePrueba(unidadDeTrabajo), condiciones, plazo });
 });
 
 describe('condiciones de crédito por empresa (VU-P9)', () => {
@@ -37,20 +43,23 @@ describe('condiciones de crédito por empresa (VU-P9)', () => {
   });
 
   it('guarda los días y el límite (en centavos) y devuelve el límite como texto', async () => {
-    const dto = await guardar.ejecutar(operador, CLIENTE, { diasDeCredito: 30, limiteCentavos: 500000 });
+    const dto = await guardar.ejecutar(operador, {
+      clienteId: CLIENTE,
+      cambio: { diasDeCredito: 30, limiteCentavos: 500000 },
+    });
     expect(dto).toMatchObject({ diasDeCredito: 30, limiteDeCredito: '5000.00' });
     expect(condiciones.guardadas.get(CLIENTE)).toEqual({ diasDeCredito: 30, limiteCentavos: 500000 });
   });
 
   it('lo que el cambio no trae se queda como estaba y vaciar un campo guarda null', async () => {
-    await guardar.ejecutar(operador, CLIENTE, { diasDeCredito: 30, limiteCentavos: 500000 });
-    await guardar.ejecutar(operador, CLIENTE, { limiteCentavos: null });
+    await guardar.ejecutar(operador, { clienteId: CLIENTE, cambio: { diasDeCredito: 30, limiteCentavos: 500000 } });
+    await guardar.ejecutar(operador, { clienteId: CLIENTE, cambio: { limiteCentavos: null } });
     expect(condiciones.guardadas.get(CLIENTE)).toEqual({ diasDeCredito: 30, limiteCentavos: null });
   });
 
   it('audita corregir con las condiciones de antes y de después, solo si algo cambió', async () => {
-    await guardar.ejecutar(operador, CLIENTE, { diasDeCredito: 30 });
-    await guardar.ejecutar(operador, CLIENTE, { diasDeCredito: 30 });
+    await guardar.ejecutar(operador, { clienteId: CLIENTE, cambio: { diasDeCredito: 30 } });
+    await guardar.ejecutar(operador, { clienteId: CLIENTE, cambio: { diasDeCredito: 30 } });
     expect(auditoria.entradas).toHaveLength(1);
     expect(auditoria.entradas[0]).toMatchObject({
       recurso: 'cuentas-por-cobrar.condiciones-de-credito',
@@ -70,13 +79,15 @@ describe('condiciones de crédito por empresa (VU-P9)', () => {
     [{ limiteCentavos: 0 }],
     [{ limiteCentavos: -100 }],
   ])('rechaza %j', async (cambio) => {
-    await expect(guardar.ejecutar(operador, CLIENTE, cambio)).rejects.toMatchObject({
+    await expect(guardar.ejecutar(operador, { clienteId: CLIENTE, cambio: cambio })).rejects.toMatchObject({
       codigo: 'condiciones_de_credito_invalidas',
     });
   });
 
   it('rechaza al cliente que no existe', async () => {
-    await expect(guardar.ejecutar(operador, crypto.randomUUID(), { diasDeCredito: 5 })).rejects.toMatchObject({
+    await expect(
+      guardar.ejecutar(operador, { clienteId: crypto.randomUUID(), cambio: { diasDeCredito: 5 } }),
+    ).rejects.toMatchObject({
       codigo: 'no_encontrado',
     });
     await expect(obtener.ejecutar(operador, crypto.randomUUID())).rejects.toMatchObject({ codigo: 'no_encontrado' });

@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import { RECURSO_DE_MOVIMIENTOS } from '../../aplicacion/casos-uso/movimientos/dependencias-de-movimientos.js';
+import { RECURSO_DE_MOVIMIENTOS } from '../../aplicacion/apoyo/movimientos/dependencias-de-movimientos.js';
 import type { ComprobantesDeMovimientos } from '../../aplicacion/puertos/puertos-de-movimientos.js';
 import { ComprobanteNoValido } from '../../dominio/errores-de-movimientos.js';
 import { movimientosDeCaja } from './movimientos-de-caja.tablas.js';

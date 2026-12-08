@@ -20,7 +20,7 @@ import { Caja } from '../../../dominio/caja.js';
 import { FormaDeVenta } from '../../../dominio/forma-de-venta.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
 import { ClaveDeIdempotenciaReutilizada, NumeracionCambiada } from '../../errores-de-ventas.js';
-import { hashDeAutorizacionDeVenta, hashDelContenido } from './hashes-de-venta.js';
+import { hashDeAutorizacionDeVenta, hashDelContenido } from '../../apoyo/ventas/hashes-de-venta.js';
 
 let e: EscenarioDeVentasEnMemoria;
 const OTRO = randomUUID();

@@ -63,7 +63,8 @@ export class GuardiaDeFunciones {
  * `trabajos` quede sin declararlo (`declaracion-de-funciones.prueba.ts`).
  *
  * `antesDeAbrir` es para lo que debe resolverse **fuera** de la transacción (verificar una contraseña, que es lenta);
- * lo que devuelve llega a `correr`.
+ * lo que devuelve llega a `correr`. Si la transacción debe abrirse con otro operador que el que pidió (por ejemplo, uno
+ * que ve el traslado de otra caja), `contextoDe` lo devuelve a partir de ese resultado.
  */
 export abstract class CasoDeUsoConFuncion<Entrada, Salida, Previo = void> {
   abstract readonly requisito: RequisitoDeFuncion;
@@ -72,7 +73,12 @@ export abstract class CasoDeUsoConFuncion<Entrada, Salida, Previo = void> {
 
   async ejecutar(operador: Operador, entrada: Entrada): Promise<Salida> {
     const previo = await this.antesDeAbrir(operador, entrada);
-    return this.guardia.ejecutar(operador, this.requisito, () => this.correr(operador, entrada, previo));
+    const contexto = this.contextoDe(operador, previo);
+    return this.guardia.ejecutar(contexto, this.requisito, () => this.correr(operador, entrada, previo));
+  }
+
+  protected contextoDe(operador: Operador, _previo: Previo): Operador {
+    return operador;
   }
 
   protected antesDeAbrir(_operador: Operador, _entrada: Entrada): Promise<Previo> {
