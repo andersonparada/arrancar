@@ -79,7 +79,7 @@ export class ResponderAContabilidadDeActivosFijos {
     const { reportes, clases } = this.dependencias;
     const corte = { periodo: `${fecha.slice(0, 7)}-01`, ultimoDia: fecha };
     const pedir = (estado: 'en_uso' | 'en_construccion') =>
-      reportes.activos({ corte, estado, tiposDeRegistro: ['activo'] });
+      reportes.activos({ corte, estado, tiposDeRegistro: ['activo'], fechasDeCostos: 'del_asiento' });
     return lineasDeCuadratura({
       clases: await clases.listar(),
       enUso: await pedir('en_uso'),

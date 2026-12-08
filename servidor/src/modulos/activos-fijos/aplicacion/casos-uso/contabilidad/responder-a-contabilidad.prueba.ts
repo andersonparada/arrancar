@@ -113,6 +113,23 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
     ]);
   });
 
+  it('en la cuadratura los costos cuentan por la fecha de su partida, no por la suya', async () => {
+    const pedidos: unknown[] = [];
+    const responder = new ResponderAContabilidadDeActivosFijos({
+      ...dependencias(),
+      reportes: {
+        activos: async (criterios) => {
+          pedidos.push(criterios.fechasDeCostos);
+          return [];
+        },
+      },
+    });
+
+    await responder.saldos({ fecha: '2026-05-31', proposito: 'cuadratura' });
+
+    expect(pedidos).toEqual(['del_asiento', 'del_asiento']);
+  });
+
   it('en la cuadratura avisa si la depreciación del mes no está cerrada', async () => {
     const pendiente = await new ResponderAContabilidadDeActivosFijos(dependencias()).saldos({
       fecha: '2026-05-31',

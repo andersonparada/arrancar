@@ -39,13 +39,15 @@ function lineasDelCosto(
  * Se capitalizaron costos de un activo: salen de la puente de compras de activos (donde el libro los dejó) hacia
  * «construcciones en curso» o la cuenta de la clase. Los costos manuales (DUCA, planilla de obra, aportes, donaciones) no
  * pasan por el libro: también se asientan contra la puente y el contador decide su contrapartida real. El saldo inicial lo
- * recoge la apertura y las divisiones no cambian de clase ni de cuenta: no llevan partida.
+ * recoge la apertura y las divisiones no cambian de clase ni de cuenta: no llevan partida. Un bien de control se fue a
+ * gasto y no va al balance: no lleva partida (el contador decide después la cuenta de gasto contra la puente).
  */
 export class ReglaDeActivoCapitalizado implements ReglaDeHecho {
   readonly nombres = ['activos-fijos.activo_capitalizado'] as const;
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<DatosDeCapitalizacion>(evento);
+    if (datos.tipoDeRegistro === 'bien_de_control') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     const propios = datos.costos.filter(({ origen }) => origen === 'linea_de_compra' || origen === 'manual');
     const total = propios.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
     if (total === 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
@@ -67,7 +69,8 @@ export class ReglaDeCostoAnulado implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<EventosDominio['activos-fijos.costo_anulado']>(evento);
-    if (datos.montoCentavos === 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    if (datos.montoCentavos === 0 || datos.tipoDeRegistro === 'bien_de_control')
+      return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     return {
       tipo: 'partida',
       partida: {

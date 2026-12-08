@@ -32,9 +32,15 @@ const costo = (cambios: Record<string, unknown> = {}) => ({
 });
 
 describe('capitalizar costos y ponerlos en uso', () => {
-  const capitalizar = (costos: object[], enConstruccion = true) =>
+  const capitalizar = (costos: object[], enConstruccion = true, tipoDeRegistro = 'activo') =>
     new ReglaDeActivoCapitalizado().planear(
-      evento('activos-fijos.activo_capitalizado', { ...activo, altaConjuntaId: null, enConstruccion, costos }),
+      evento('activos-fijos.activo_capitalizado', {
+        ...activo,
+        altaConjuntaId: null,
+        enConstruccion,
+        tipoDeRegistro,
+        costos,
+      }),
     );
 
   it('un activo en construcción lleva sus costos de la puente a «construcciones en curso»', () => {
@@ -66,6 +72,23 @@ describe('capitalizar costos y ponerlos en uso', () => {
     });
   });
 
+  it('un bien de control se fue a gasto: ni capitalizarlo ni anularlo lleva partida de activo fijo', () => {
+    expect(capitalizar([costo()], false, 'bien_de_control')).toEqual({
+      tipo: 'sin_partida',
+      fechaDelHecho: '2026-05-10',
+    });
+    const anulado = new ReglaDeCostoAnulado().planear(
+      evento('activos-fijos.costo_anulado', {
+        ...activo,
+        costoId: 'costo-1',
+        montoCentavos: 250_000,
+        enConstruccion: false,
+        tipoDeRegistro: 'bien_de_control',
+      }),
+    );
+    expect(anulado.tipo).toBe('sin_partida');
+  });
+
   it('anular un costo hace la partida al revés', () => {
     const plan = new ReglaDeCostoAnulado().planear(
       evento('activos-fijos.costo_anulado', {
@@ -73,6 +96,7 @@ describe('capitalizar costos y ponerlos en uso', () => {
         costoId: 'costo-1',
         montoCentavos: 250_000,
         enConstruccion: true,
+        tipoDeRegistro: 'activo',
       }),
     );
 

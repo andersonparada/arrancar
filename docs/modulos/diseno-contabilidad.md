@@ -1588,3 +1588,11 @@ asentados, y puesto en uso implica tener costos); se anulan primero y esa anulac
 9. **Multimoneda**: cuando MM-E publique el cierre, revisar que el rol y la llave de cada línea sean los de §3.9 y que el realizado se asiente en el
    cierre (V-6).
 10. Las reglas de Bancos (CT-5) siguen pendientes: la caja chica y los anticipos ya contabilizan su lado, y el del banco llega con sus eventos.
+11. **Bien de control (corrección de la revisión de Opus, CT-11):** `activo_capitalizado` y `costo_anulado` traen `tipoDeRegistro`; en un bien
+    de control las reglas no llevan partida (se fue a gasto, no va al balance), igual que lo excluye la cuadratura. Lo más conservador: la puente de
+    compras de activos conserva ese costo hasta que el contador decida la cuenta de gasto contra la que se salda; confirmarlo con el contador.
+12. **Fechas de la cuadratura de Activos fijos:** las partidas de `activo_capitalizado` y `costo_anulado` llevan la fecha de hoy (la del evento); la
+    cuadratura (`fechasDeCostos: 'del_asiento'`) cuenta un costo de compra o manual desde el día en que se capitalizó (su `creado_en` en
+    `America/Guatemala`) y lo quita desde el día en que se anuló; el saldo inicial y las divisiones siguen por su fecha. Los reportes de Activos fijos
+    no cambian. Pendiente: si un activo se pone en uso con una fecha anterior a la de la capitalización de sus costos, `construcciones_en_curso`
+    queda acreedora en el mes de uso (la partida de puesta en uso lleva `fechaDeInicioDeUso`); se aclara al llegar el mes de la capitalización.

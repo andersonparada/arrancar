@@ -19,6 +19,8 @@ declare module '../eventos/bus-eventos.js' {
       altaConjuntaId: string | null;
       /** El activo estaba en construcción al guardar los costos: Contabilidad los lleva a «construcciones en curso». */
       enConstruccion: boolean;
+      /** Un bien de control se fue a gasto: no va al balance, así que Contabilidad no lo asienta como activo fijo. */
+      tipoDeRegistro: 'activo' | 'bien_de_control' | 'de_terceros';
       costos: {
         costoId: string;
         origen: 'linea_de_compra' | 'manual' | 'saldo_inicial' | 'division';
@@ -44,6 +46,7 @@ declare module '../eventos/bus-eventos.js' {
       montoCentavos: number;
       /** El activo estaba en construcción al anular el costo. */
       enConstruccion: boolean;
+      tipoDeRegistro: 'activo' | 'bien_de_control' | 'de_terceros';
     };
     /** Se registró una mejora o un costo posterior en un activo en uso (los exceso son de una nota de crédito, V-6). */
     'activos-fijos.mejora_capitalizada': {

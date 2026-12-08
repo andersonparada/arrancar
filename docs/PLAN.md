@@ -6595,3 +6595,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   vigente, también manual: sus partidas ya están contabilizadas y se anulan primero con `costo_anulado` (un activo puesto en uso siempre tiene costos).
   Activos fijos responde ahora la cuadratura: por clase el costo en uso y la depreciación acumulada contable, y las construcciones en curso, siempre una
   línea por clase aunque esté en cero. La puente de compras de activos sigue diferida (anotado en «lo pendiente» del diseño).
+- **2026-12-02 — CT-11, segunda corrección tras la revisión de Opus.** Los eventos `activo_capitalizado` y `costo_anulado` traen `tipoDeRegistro`: un bien de
+  control no lleva partida (no va al balance; la puente conserva el costo hasta que el contador decida su gasto). La cuadratura de Activos fijos cuenta los
+  costos de compra y manuales por el día en que se capitalizaron y anularon (`fechasDeCostos: 'del_asiento'`), no por la fecha del documento; los reportes no
+  cambian. Prueba de API nueva con la revisión del mes anterior (`contabilidad-hechos-activos-fijos-cuadratura`). Pendientes en `diseno-contabilidad.md` (11 y 12).
