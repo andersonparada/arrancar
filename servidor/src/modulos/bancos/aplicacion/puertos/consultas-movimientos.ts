@@ -16,6 +16,8 @@ export interface SaldoPrincipalDeLaCuenta {
 /** Lo de la cuenta que cambia las reglas de sus movimientos: una tarjeta de crédito no tiene sobregiro, cheques ni intereses. */
 export interface PerfilDeLaCuenta {
   tipo: TipoDeCuenta;
+  /** La moneda de la cuenta (`GTQ` o la extranjera). */
+  moneda: string;
   /** Solo en tarjetas: lo que se avisa al pasarlo, nunca se bloquea. */
   limiteDeCredito: string | null;
 }
