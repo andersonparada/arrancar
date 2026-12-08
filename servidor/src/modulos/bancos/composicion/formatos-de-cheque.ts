@@ -14,6 +14,7 @@ import { FormatosDeChequeControlador } from '../http/formatos-de-cheque.controla
 import { rutasFormatosDeCheque } from '../http/formatos-de-cheque.rutas.js';
 import { LugarDeEmisionEnConfiguracion } from '../infraestructura/lugar-de-emision.configuracion.js';
 import { ConsultasFormatosDeChequeDrizzle } from '../infraestructura/persistencia/consultas-formatos-de-cheque.drizzle.js';
+import { RepositorioDePlantillasDeChequeDrizzle } from '../infraestructura/persistencia/repositorio-de-plantillas-de-cheque.drizzle.js';
 import { RepositorioFormatosDeChequeDrizzle } from '../infraestructura/persistencia/repositorio-formatos-de-cheque.drizzle.js';
 
 /** Las dependencias de los casos de uso de formatos de cheque; también las usa la impresión. */
@@ -25,6 +26,7 @@ export function dependenciasDeFormatosDeCheque() {
     reloj,
     repositorio: new RepositorioFormatosDeChequeDrizzle(),
     consultas: new ConsultasFormatosDeChequeDrizzle(),
+    plantillas: new RepositorioDePlantillasDeChequeDrizzle(),
     lugarDeEmision: new LugarDeEmisionEnConfiguracion(),
   };
 }
@@ -41,7 +43,7 @@ export function rutasDeFormatosDeCheque() {
       cambiarEstado: new CambiarEstadoDeFormatoDeCheque(dependencias),
       eliminar: new EliminarFormatoDeCheque(dependencias),
       marcarProbado: new MarcarFormatoDeChequeProbado(dependencias),
-      plantillas: new ListarPlantillasDeCheque(),
+      plantillas: new ListarPlantillasDeCheque(dependencias),
       prueba: new ArmarPruebaDeAlineacion(dependencias),
     }),
   );

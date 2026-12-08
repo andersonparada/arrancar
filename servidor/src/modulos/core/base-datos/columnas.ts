@@ -154,6 +154,21 @@ export const politicasDeSoloAgregarEnLaInstalacion = () => [
 ];
 
 /**
+ * Como `politicasDeSoloAgregarEnLaInstalacion`, pero agregar exige una transacción de superacceso
+ * (`core.transaccion_de_superacceso()`, migración 0039 de core): lo lee cualquiera y lo agrega solo soporte, aunque una
+ * ruta mal protegida o un caso de uso reutilizado lo intente. Sin política de cambio ni de borrado.
+ */
+export const politicasDeSoloAgregarPorSuperacceso = () => [
+  pgPolicy('agregar_por_superacceso', {
+    as: 'permissive',
+    for: 'insert',
+    to: rolAplicacion,
+    withCheck: sql`core.transaccion_de_superacceso()`,
+  }),
+  pgPolicy('leer_en_la_instalacion', { as: 'permissive', for: 'select', to: rolAplicacion, using: sql`true` }),
+];
+
+/**
  * Políticas de una tabla que solo crece, como la auditoría: dentro de la cuenta
  * se agrega y se lee. Sin política de cambio ni de borrado, RLS los rechaza.
  */

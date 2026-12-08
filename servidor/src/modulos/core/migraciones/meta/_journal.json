@@ -274,6 +274,13 @@
       "when": 1795985296972,
       "tag": "0038_correlativos_nunca_baja",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796260844160,
+      "tag": "0039_transaccion_de_superacceso",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/plantillas.js';
+import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/clave-de-plantilla.js';
 
 /** Chequera tal como la ve el usuario en pantalla, con el conteo de sus cheques por estado. */
 export interface ChequeraDto {

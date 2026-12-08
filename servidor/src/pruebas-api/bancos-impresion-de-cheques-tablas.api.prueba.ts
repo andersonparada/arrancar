@@ -21,7 +21,8 @@ let secuencia = 0;
 
 async function crearFormato(cuentaId: string, nombre = `Formato ${(secuencia += 1)}`): Promise<string> {
   const [fila] = await comoPropietario<{ id: string }>(
-    `insert into bancos.formatos_de_cheque (cuenta_id, nombre, base) values ($1, $2, 'cheque_suelto') returning id`,
+    `insert into bancos.formatos_de_cheque (cuenta_id, nombre, base, version_de_base)
+     values ($1, $2, 'cheque_suelto', 1) returning id`,
     [cuentaId, nombre],
   );
   return fila!.id;
@@ -31,8 +32,8 @@ async function crearChequera(extra: { formatoId?: string; plantilla?: string; de
   secuencia += 1;
   const [fila] = await comoPropietario<{ id: string }>(
     `insert into bancos.chequeras (empresa_id, cuenta_bancaria_id, serie, desde, hasta, activa, de_apertura,
-        formato_de_cheque_id, plantilla_de_cheque)
-     values ($1, $2, $3, 1, 10, $4, $5, $6, $7) returning id`,
+        formato_de_cheque_id, plantilla_de_cheque, version_de_plantilla)
+     values ($1, $2, $3, 1, 10, $4, $5, $6, $7, case when $7::text is null then null else 1 end) returning id`,
     [
       cuenta.empresaId,
       cuentaBancariaId,
@@ -118,7 +119,7 @@ describe('bancos.cheques', () => {
 });
 
 describe('bancos.chequeras: formato', () => {
-  it('lleva un formato o una plantilla, no los dos; la plantilla debe ser de fábrica', async () => {
+  it('lleva un formato o una plantilla, no los dos; la plantilla debe existir', async () => {
     const formatoId = await crearFormato(cuenta.cuentaId);
     await expect(crearChequera({ formatoId })).resolves.toBeTruthy();
     await expect(crearChequera({ plantilla: 'cheque_suelto' })).resolves.toBeTruthy();
@@ -126,7 +127,7 @@ describe('bancos.chequeras: formato', () => {
       constraint: 'chequeras_un_formato',
     });
     await expect(crearChequera({ plantilla: 'de_otro_banco' })).rejects.toMatchObject({
-      constraint: 'chequeras_plantilla_valida',
+      constraint: 'chequeras_version_de_plantilla_fk',
     });
   });
 
@@ -150,7 +151,7 @@ describe('bancos.chequeras: formato', () => {
 });
 
 describe('bancos.formatos_de_cheque', () => {
-  it('el nombre es único por cuenta sin importar mayúsculas ni acentos, y la base debe ser de fábrica', async () => {
+  it('el nombre es único por cuenta sin importar mayúsculas ni acentos, y la base debe existir', async () => {
     const nombre = 'Cheque Banrural';
     await crearFormato(cuenta.cuentaId, nombre);
     await expect(crearFormato(cuenta.cuentaId, 'CHEQUE  banrural')).rejects.toMatchObject({
@@ -158,12 +159,13 @@ describe('bancos.formatos_de_cheque', () => {
     });
     await expect(crearFormato(otra.cuentaId, nombre)).resolves.toBeTruthy();
     const base = restriccionDe(
-      `insert into bancos.formatos_de_cheque (cuenta_id, nombre, base) values ($1, 'X', 'z')`,
+      `insert into bancos.formatos_de_cheque (cuenta_id, nombre, base, version_de_base) values ($1, 'X', 'z', 1)`,
       [cuenta.cuentaId],
     );
-    expect(await base).toBe('formatos_de_cheque_base_valida');
+    expect(await base).toBe('formatos_de_cheque_version_de_base_fk');
     const vacio = restriccionDe(
-      `insert into bancos.formatos_de_cheque (cuenta_id, nombre, base) values ($1, '  ', 'cheque_suelto')`,
+      `insert into bancos.formatos_de_cheque (cuenta_id, nombre, base, version_de_base)
+       values ($1, '  ', 'cheque_suelto', 1)`,
       [cuenta.cuentaId],
     );
     expect(await vacio).toBe('formatos_de_cheque_nombre_valido');
@@ -179,7 +181,9 @@ describe('bancos.formatos_de_cheque', () => {
     expect((await enTransaccionSegura(propias, (tx) => tx.select().from(formatosDeCheque))).length).toBeGreaterThan(0);
     await expect(
       enTransaccionSegura(deLaOtra, (tx) =>
-        tx.insert(formatosDeCheque).values({ cuentaId: cuenta.cuentaId, nombre: 'Ajeno', base: 'cheque_suelto' }),
+        tx
+          .insert(formatosDeCheque)
+          .values({ cuentaId: cuenta.cuentaId, nombre: 'Ajeno', base: 'cheque_suelto', versionDeBase: 1 }),
       ),
     ).rejects.toThrow();
   });

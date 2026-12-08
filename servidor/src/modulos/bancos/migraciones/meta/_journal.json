@@ -302,6 +302,13 @@
       "when": 1796004734691,
       "tag": "0042_tarjetas_de_credito",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796260984924,
+      "tag": "0043_plantillas_de_cheque_en_capas",
+      "breakpoints": true
     }
   ]
 }
