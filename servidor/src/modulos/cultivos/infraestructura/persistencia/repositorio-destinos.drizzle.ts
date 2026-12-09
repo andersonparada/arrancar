@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDestinos } from '../../aplicacion/puertos/repositorio-destinos.js';
 import type { Destino, DestinoId } from '../../dominio/destino.js';
+import { ciclos } from './ciclos.tablas.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
 import { mapeadorDeDestino } from './destino.mapeador.js';
 import { destinos } from './destinos.tablas.js';
@@ -34,6 +35,12 @@ export class RepositorioDestinosDrizzle implements RepositorioDestinos {
       .from(productosDeCultivo)
       .where(eq(productosDeCultivo.destinoId, id.valor))
       .limit(1);
-    return fila !== undefined;
+    if (fila !== undefined) return true;
+    const [deCiclo] = await transaccionEnCurso()
+      .select({ id: ciclos.id })
+      .from(ciclos)
+      .where(eq(ciclos.destinoId, id.valor))
+      .limit(1);
+    return deCiclo !== undefined;
   }
 }

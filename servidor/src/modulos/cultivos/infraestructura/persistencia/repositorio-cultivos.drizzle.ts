@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioCultivos } from '../../aplicacion/puertos/repositorio-cultivos.js';
 import type { Cultivo, CultivoId } from '../../dominio/cultivo.js';
@@ -27,8 +27,14 @@ export class RepositorioCultivosDrizzle implements RepositorioCultivos {
     await transaccionEnCurso().delete(cultivos).where(eq(cultivos.id, id.valor));
   }
 
-  async enUso(): Promise<boolean> {
-    // Las tablas que lo usan llegan en CU-2 y CU-3; allí se suma la comprobación.
-    return false;
+  /**
+   * Si hay plantaciones o ciclos del cultivo (las labores y demás cuelgan de los ciclos). Los mira todos con
+   * `cultivos.cultivo_en_uso`, también los de localidades que el operador no ve.
+   */
+  async enUso(id: CultivoId): Promise<boolean> {
+    const resultado = await transaccionEnCurso().execute<{ en_uso: boolean }>(
+      sql`select cultivos.cultivo_en_uso(${id.valor}::uuid) as en_uso`,
+    );
+    return resultado.rows[0]?.en_uso === true;
   }
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "cultivos"."trabajadores_de_labor" ADD CONSTRAINT "trabajadores_de_labor_importes_validos" CHECK ("cultivos"."trabajadores_de_labor"."monto" >= 0 and "cultivos"."trabajadores_de_labor"."prestaciones" >= 0 and "cultivos"."trabajadores_de_labor"."cuotas_patronales" >= 0);

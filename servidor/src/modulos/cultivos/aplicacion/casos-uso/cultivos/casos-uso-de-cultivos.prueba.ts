@@ -12,7 +12,7 @@ import type { SolicitudDeCultivo } from '../../dto/cultivo.dto.js';
 import { ActualizarCultivo } from './actualizar-cultivo.js';
 import { CrearCultivo } from './crear-cultivo.js';
 import { EliminarCultivo } from './eliminar-cultivo.js';
-import { CultivoEnUso } from '../../../dominio/errores-de-eliminacion.js';
+import { ClaseDeCultivoEnUso, CultivoEnUso } from '../../../dominio/errores-de-eliminacion.js';
 import { ListarCultivos } from './listar-cultivos.js';
 import { ObtenerCultivo } from './obtener-cultivo.js';
 
@@ -118,5 +118,28 @@ describe('cultivos', () => {
 
     expect(await casos.obtener.ejecutar(operador, creado.id)).toEqual(creado);
     expect(auditoria.acciones()).toEqual([]);
+  });
+
+  it('con ciclos o plantaciones no cambia la clase ni el tratamiento, pero sí sus otros datos', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    registrosActuales.marcarEnUso(creado.id);
+    const cambio = (s: SolicitudDeCultivo) =>
+      casos.actualizar.ejecutar(operador, { cultivoId: creado.id, solicitud: s });
+
+    const renombrado = await cambio(solicitud({ nombre: 'Otro nombre' }));
+
+    expect(renombrado.nombre).toBe('Otro nombre');
+    await expect(cambio(solicitud({ tratamientoDeSiembra: 'ciclo_productivo' }))).rejects.toThrow(ClaseDeCultivoEnUso);
+    await expect(
+      cambio(
+        solicitud({
+          clase: 'anual',
+          tratamientoDeSiembra: null,
+          mesesDeFormacion: null,
+          diasAPrimeraCosecha: null,
+          vidaProductivaMeses: null,
+        }),
+      ),
+    ).rejects.toThrow(ClaseDeCultivoEnUso);
   });
 });

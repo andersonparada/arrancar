@@ -1874,3 +1874,38 @@ anotado para su adenda; ver CU-P30):
 - Pendientes: selector de tercero del jornalero.
 - Unión con `main` (2026-12-09): la migración de Bancos de CU-0d pasó a `0044` (la `0043` de cheques ya estaba en `main`) y el costo
   `de_otro_modulo` no cuenta como movimiento al anular un activo con origen (la regla de CT-11 lo habría bloqueado).
+
+### CU-2 hecho (2026-12-09, servidor)
+
+- Migraciones `cultivos/0003_cu2_plantaciones_y_ciclos` (plantaciones, ciclos con `clase`, `destino_id`, `dividido_de_ciclo_id` y
+  `asociado_a_ciclo_id`, parcelas de plantaciones y de ciclos, renglones de presupuesto; una sola formación viva por plantación) y
+  `0004_cu2_auditoria_permanente` (`cultivos.ciclos` y `cultivos.plantaciones` en `core.recursos_de_auditoria_permanente`). La numeración
+  no es `0001` como decía la tabla de pasos: CU-1 ya usó `0000` y `0001`/`0002`.
+- **Área y uso**: `ValidadorDeAreaSembrada` toma el candado `pg_advisory_xact_lock` por parcela (en orden de id), lee la parcela con la
+  orden `parcelas.obtener_parcela_en_fecha` (activa, misma localidad, uso de cultivo que admite la clase, superficie útil medida) y
+  rechaza con `area_sembrada_mayor_que_util` (422) lo que no cabe; un ciclo asociado no suma área. Probado con dos ciclos y dos plantaciones
+  a la vez en la misma parcela: uno entra y el otro falla.
+- **Los cuatro avisos de Parcelas** (`AtenderAvisosDeParcelas`): inactivar, eliminar, cerrar un uso y bajar la superficie útil se niegan si
+  hay un ciclo abierto o una plantación vigente que lo impida (`parcela_con_ciclo_abierto`, `area_sembrada_mayor_que_util`).
+- **Plantaciones**: al crearla abre su ciclo de formación `F-<código>`; `EditarPlantacion` solo cambia lo descriptivo. Pasar a producción,
+  retirar y eliminar ciclo o plantación quedan para CU-3 y CU-8, como estaba planeado.
+- **Presupuesto** por ciclo (`/cultivos/ciclos/:cicloId/presupuesto`): el monto es cantidad por costo unitario en centavos enteros; copiar **suma**
+  los renglones de otro ciclo desplazando los meses por la diferencia entre las siembras; quitar un renglón audita `eliminar` sobre el ciclo.
+  Toda ruta exige además `cultivos.costos.ver` (dos guardias en cadena). El Excel del presupuesto tiene rutas propias por ciclo (el motor
+  común no pasa el ciclo de la ruta a `crear`), con los permisos `cultivos.ciclos.importar` y `.exportar`.
+- **Excel de ciclos y plantaciones**: una fila por parcela; las filas con el mismo código suman su parcela a lo creado. Sin saldo inicial
+  (CU-9). `cultivo_en_uso`, `variedad_en_uso` y `destino_en_uso` ya cuentan plantaciones y ciclos.
+- El generador no encajó (sin alcance por localidad ni tablas hijas): se escribió a mano con la forma de Destinos y de Parcelas.
+- Anular un ciclo hoy no revisa movimientos (no existen); CU-3 suma ese rechazo.
+- Arreglos de la unión con main: Activos fijos publica dentro de la transacción (se quitó `PublicadorEventosTrasConfirmar`), y su
+  `tieneMovimientos` ya no cuenta el costo `de_otro_modulo` (si no, `anular_activo_de_origen` fallaba por CT-11).
+
+### CU-3 hecho (2026-12-09, servidor)
+
+Labores y auxiliar de costos, programados en el servidor:
+
+- Tablas `labores`, `trabajadores_de_labor` y `costos_del_ciclo` (solo se agrega; la anulación suma una fila contraria) con RLS por empresa y alcance de localidades; migraciones `0006` (tablas) y `0007` (funciones `security definer`: `eliminar_ciclo`, `eliminar_plantacion`, `tipo_de_labor_en_uso`, `jornalero_en_uso`, `rubro_en_uso`).
+- Jornales en medios, dinero en centavos, factores en centésimas. Prestaciones y cuotas patronales se calculan sobre la tarifa sin bonificación; las cuotas solo sobre jornales en el IGSS; el detalle por trabajador reparte exacto y el último renglón absorbe el redondeo. Los avisos (§22.1) salen al registrar.
+- La tarifa viene de la configuración de la empresa (`cultivos.jornales.*`); escribir otra exige `cultivos.labores.cambiar-tarifa` y deja lo propuesto y lo confirmado en la auditoría. Sin `costos.ver` la labor viaja sin dinero y `GET /ciclos/:id/costos` responde 403.
+- Eventos `cultivos.jornales_devengados` y `cultivos.jornales_anulados` dentro de la transacción; `GET /cultivos/campo/recientes` (sin bodegas hasta CU-4); eliminar ciclo y plantación con auditoría; un ciclo pasa a `en_curso` al registrar su primera labor.
+- Decisiones: el trabajador no lleva `tercero_id`; el DTO del ciclo aún no trae montos; el aviso del salario mínimo solo se calcula al registrar; una parcela con labores no se quita del ciclo (`parcela_con_labores`).

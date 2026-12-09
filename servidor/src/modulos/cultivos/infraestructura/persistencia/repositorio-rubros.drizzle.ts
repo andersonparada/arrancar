@@ -1,8 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioRubros } from '../../aplicacion/puertos/repositorio-rubros.js';
 import type { Rubro, RubroId } from '../../dominio/rubro.js';
-import { tiposDeLabor } from './tipos-de-labor.tablas.js';
 import { mapeadorDeRubro } from './rubro.mapeador.js';
 import { rubros } from './rubros.tablas.js';
 
@@ -25,12 +24,11 @@ export class RepositorioRubrosDrizzle implements RepositorioRubros {
     await transaccionEnCurso().delete(rubros).where(eq(rubros.id, id.valor));
   }
 
+  /** Si hay tipos de labor, presupuesto, labores o costos que lo usan (`cultivos.rubro_en_uso`). */
   async enUso(id: RubroId): Promise<boolean> {
-    const [fila] = await transaccionEnCurso()
-      .select({ id: tiposDeLabor.id })
-      .from(tiposDeLabor)
-      .where(eq(tiposDeLabor.rubroId, id.valor))
-      .limit(1);
-    return fila !== undefined;
+    const resultado = await transaccionEnCurso().execute<{ en_uso: boolean }>(
+      sql`select cultivos.rubro_en_uso(${id.valor}::uuid) as en_uso`,
+    );
+    return resultado.rows[0]?.en_uso === true;
   }
 }
