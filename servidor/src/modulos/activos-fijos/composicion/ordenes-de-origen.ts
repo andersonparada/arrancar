@@ -41,7 +41,10 @@ function casosDeUsoDeOrigen() {
     darDeBaja: new DarDeBajaDeOrigen({
       unidadDeTrabajo,
       origen,
-      registrador: new RegistradorDeBajas({ ...dependenciasDeBajas(), publicadorEventos: dependenciasCompartidas().publicadorDeEventos }),
+      registrador: new RegistradorDeBajas({
+        ...dependenciasDeBajas(),
+        publicadorEventos: dependenciasCompartidas().publicadorDeEventos,
+      }),
     }),
     depreciacion: new ObtenerDepreciacionDelMes({
       unidadDeTrabajo,

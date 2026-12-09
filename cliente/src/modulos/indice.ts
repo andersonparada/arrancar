@@ -14,6 +14,7 @@ import { moduloParcelas } from './parcelas/modulo';
 import { moduloLibroDeVentas } from './libro-de-ventas/modulo';
 import { moduloContabilidad } from './contabilidad/modulo';
 import { moduloCuentasPorCobrar } from './cuentas-por-cobrar/modulo';
+import { moduloCultivos } from './cultivos/modulo';
 // generador: importaciones
 
 /** Módulos del frontend, en el orden del menú; el core va al final (Cuenta y Soporte). */
@@ -32,6 +33,7 @@ export const modulosCliente: readonly DefinicionModuloCliente[] = [
   moduloLibroDeVentas,
   moduloContabilidad,
   moduloCuentasPorCobrar,
+  moduloCultivos,
   // generador: modulos
   moduloCore,
 ];
