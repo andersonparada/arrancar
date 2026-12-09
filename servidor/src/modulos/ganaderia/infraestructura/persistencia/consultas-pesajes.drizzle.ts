@@ -44,6 +44,10 @@ export class ConsultasPesajesDrizzle implements ConsultasPesajes {
       .limit(MAXIMO_DE_LA_LISTA);
   }
 
+  deLaJornada(jornadaId: string): Promise<PesajeDto[]> {
+    return this.consulta().where(eq(pesajes.jornadaId, jornadaId)).orderBy(asc(pesajes.fecha), asc(pesajes.id));
+  }
+
   delAnimal(animalId: string): Promise<PesajeDto[]> {
     return this.consulta().where(eq(pesajes.animalId, animalId)).orderBy(asc(pesajes.fecha));
   }

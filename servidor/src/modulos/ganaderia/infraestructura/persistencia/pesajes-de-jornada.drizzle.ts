@@ -12,7 +12,7 @@ export class PesajesDeJornadaDrizzle implements FuenteDeEventosDeJornada {
   constructor(private readonly consultas: ConsultasPesajes) {}
 
   async eventos(jornadaId: string): Promise<EventoDeJornada[]> {
-    const filas = await this.consultas.listar({ jornadaId });
+    const filas = await this.consultas.deLaJornada(jornadaId);
     return filas.map((dto) => ({ id: dto.id, dto }));
   }
 

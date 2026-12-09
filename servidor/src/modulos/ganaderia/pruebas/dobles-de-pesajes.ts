@@ -72,6 +72,10 @@ export class PesajesEnMemoria implements RepositorioPesajes, ConsultasPesajes {
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
   }
 
+  async deLaJornada(jornadaId: string): Promise<PesajeDto[]> {
+    return this.todos().filter((p) => p.jornadaId === jornadaId);
+  }
+
   async delAnimal(animalId: string): Promise<PesajeDto[]> {
     return this.todos()
       .filter((p) => p.animalId === animalId)

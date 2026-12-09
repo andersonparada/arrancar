@@ -6,6 +6,8 @@ export interface ConsultasPesajes {
   obtener(pesajeId: string): Promise<PesajeDto>;
   /** Del más reciente al más antiguo. */
   listar(filtro: FiltroDePesajes): Promise<PesajeDto[]>;
+  /** Todos los pesajes de una jornada, sin tope de filas (para llevarlos con la jornada al eliminarla). */
+  deLaJornada(jornadaId: string): Promise<PesajeDto[]>;
   /** Los pesajes de un animal, del más antiguo al más reciente. */
   delAnimal(animalId: string): Promise<PesajeDto[]>;
 }
