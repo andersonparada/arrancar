@@ -3,6 +3,7 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioActivos } from '../../aplicacion/puertos/repositorio-activos.js';
 import type { Activo, ActivoId } from '../../dominio/activo.js';
+import type { OrigenDeCosto } from '../../dominio/tipos-de-costo.js';
 import { mapeadorDeActivo } from './activo.mapeador.js';
 import { activos } from './activos.tablas.js';
 import { bajas } from './bajas.tablas.js';
@@ -16,7 +17,7 @@ import { traslados } from './traslados.tablas.js';
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 /** El costo del alta no es un movimiento: el saldo inicial y el costo acumulado que entrega otro módulo. */
-const ORIGENES_SIN_MOVIMIENTO = ['saldo_inicial', 'de_otro_modulo'];
+const ORIGENES_SIN_MOVIMIENTO: OrigenDeCosto[] = ['saldo_inicial', 'de_otro_modulo'];
 
 export class RepositorioActivosDrizzle implements RepositorioActivos {
   async buscar(id: ActivoId): Promise<Activo | null> {

@@ -89,7 +89,6 @@ describe('presupuesto de un ciclo por API', () => {
     const sinCostos: ClienteApi = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
       nombres: 'Sin',
       apellidos: 'Costos',
-      usuario: 'sincostosciclos',
       permisos: ['cultivos.ciclos.ver', 'cultivos.ciclos.editar'],
     });
 
