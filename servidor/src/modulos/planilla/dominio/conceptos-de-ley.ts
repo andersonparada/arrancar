@@ -54,6 +54,8 @@ const DEFINICIONES: Record<string, Definicion> = {
   provision_bono_14: ['PROV_BONO_14', 'Provisión de bono 14', 'provision_bono_14', 'sistema'],
   provision_vacaciones: ['PROV_VACACIONES', 'Provisión de vacaciones', 'provision_vacaciones', 'sistema'],
   provision_indemnizacion: ['PROV_INDEMNIZ', 'Provisión de indemnización', 'provision_indemnizacion', 'sistema'],
+  // C16: solo la calcula el motor si la empresa eligió provisionar las cuotas omitidas.
+  provision_cuotas_omitidas: ['PROV_CUOTAS_OM', 'Provisión de cuotas omitidas', 'provision_cuotas_omitidas', 'sistema'],
 };
 
 function datosDe([codigo, nombre, naturaleza, forma, extra]: Definicion, indice: number): DatosDeConcepto {

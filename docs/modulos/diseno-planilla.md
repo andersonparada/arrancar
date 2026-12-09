@@ -2292,3 +2292,59 @@ Decisiones del paso:
 - **Novedades**: `dias` valen 0.5 o 1 y a lo más un día por persona y fecha; las horas suman la jornada ordinaria y las extra hasta `jornada_total_max_horas`; las de monto exigen `planilla.montos.ver`. Se anotan intervinientes solo desde la ruta de la planilla; la del celular (`/campo`) no los crea.
 - **Descartar**: el caso de uso solo borra borradores; el disparador también deja borrar calculadas para el descarte de PL-6. Anular una novedad ya tomada por una planilla se rechaza (`novedad_tomada`).
 - **Pendiente de otros pasos**: agregar o quitar trabajadores (PL-5/PL-6), `origen` cuadrilla y `asistente_id` (PL-CU), llaves de `descuento_programado_id` (PL-7) y de `labor_id` (PL-CU).
+
+### 22.18 PL-5 programado (motor de cálculo, dominio puro)
+
+El motor vive en `servidor/src/modulos/planilla/dominio/calculo/` y **no consulta nada**: `calcularRecibo(entrada)` recibe datos
+planos (`EntradaDeCalculo`: tramos de condición, conceptos, novedades, asuetos, cifras de la ley, configuración, acumulados del
+mes) y devuelve un recibo o «sin recibo». `CalcularPlanilla` (PL-6) arma la entrada con `LectorDeCifras`, el calendario laboral y
+la configuración, y guarda el resultado. Dinero en centavos enteros; días, horas y cocientes como **fracciones exactas**
+(`fraccion.ts`, `bigint`) que se redondean una sola vez por línea (half up): así `(4 + 4/6) × Q250/30 = Q38.89`.
+
+Decisiones del paso:
+
+- **Días** (`calendario-de-calculo.ts`, `dias.ts`): mensuales y quincenales con el mes comercial de 30 días (el 31 no cuenta y el
+  último día de febrero cuenta hasta el 30; las partes de un mes suman siempre 30); semanales y catorcenales con días reales;
+  `planilla.calculo.dias_por_mes = reales` usa los reales en todos. Sueldo: días pagados = días en la relación − ausencias que bajan
+  (injustificada, sin goce, suspensión). La suspensión del IGSS no baja su primer día (Acuerdo 410). Jornal, destajo y mixto: días
+  laborados de las novedades (por fecha, jornal más un día si hubo tarea, máximo uno) más permisos con goce; sin nada devengado no
+  hay recibo (`jornalero_sin_dias`).
+- **Séptimo** (`septimo.ts`): por semana de trabajo cuyo último día cae en el período; `min(base ÷ divisor, base ÷ días laborados)`,
+  proporcional. La base es lo devengado en la semana por días, tareas y horas (salario ordinario y extraordinario; sin asuetos, sin
+  montos únicos ni la bonificación). Las novedades de antes del período (`novedadesPrevias`) completan la semana que cruza dos
+  planillas y el recibo avisa `septimo_entre_periodos` (quincenal o mensual con jornaleros). No aplica a sueldo por mes, quincena o
+  semana (D22-4).
+- **Asuetos** (`asuetos.ts`): una línea por asueto del período dentro de la relación, con el promedio diario de la semana anterior
+  (si no trabajó, el salario diario de la condición; sin salario, cero); medio día paga la mitad. `novedadesPrevias` debe traer las
+  de **la semana de trabajo anterior a la de cada asueto**. Quien llama arma la lista `asuetos` con el calendario de ley y la fiesta
+  de la localidad de la persona.
+- **Bonificación** (`bonificacion.ts`): parámetro mensual ÷ 30 por día pagado de cada tramo (laborado, séptimo, asueto, permiso con
+  goce; en sueldo, los pagados), jornada parcial completa o proporcional a las horas contra 44, tope del mes: mensual menos
+  `aplicadoEnElMes` de la bonificación. El motor la crea siempre (concepto de sistema), sin asignarla.
+- **`monto_mensual`** (C10, el ISR): valor × días del tramo en la relación ÷ divisor mensual, con el mismo tope del mes
+  (`tope-mensual.ts`; no se reduce por ausencias).
+- **Suspensión sin IGSS** (`suspension.ts`): salario diario × días × porcentaje del escalón de la antigüedad (meses cumplidos a la
+  fecha de la novedad), hasta `meses cubiertos × 30` días menos `diasYaCubiertos` de la misma suspensión; sin escalón o sin salario
+  no hay línea; el recibo avisa `suspension_sin_cobertura_igss`.
+- **Cuotas** (`cuotas.ts`): IGSS laboral, IGSS patronal, IRTRA e INTECAP solo si `cotiza_igss` (afiliado y empresa `inscrita` o
+  `en_tramite`); con empresa `no_inscrita` no se retiene (D22-19). C16: con `planilla.contingencia.cuotas_omitidas = provisionar` y
+  sin cotizar, la línea `provision_cuotas_omitidas` suma las cuatro cuotas (naturaleza nueva `provision_cuotas_omitidas`, concepto
+  de sistema `PROV_CUOTAS_OM`; migración 0012 del check de naturalezas).
+- **Provisiones** (`provisiones.ts`): aguinaldo y bono 14 a 1/12 de la base ordinaria, vacaciones 15/360, indemnización fiscal
+  (`ninguna` o `fiscal`). **Bases** (`bases.ts`) sumando según la foto de afectaciones de cada línea; la del ISR resta el IGSS laboral.
+- **Porcentajes y fórmulas** (`dependientes.ts`): en el orden topológico del catálogo, con lo ya calculado; las variables
+  `base_*` y `devengado` son «lo calculado hasta ese concepto».
+- **Descuentos** (`neto.ts`): IGSS, ISR y luego los de la condición por su orden en el recibo; el neto nunca queda negativo y lo que
+  no cupo va a `pendienteNoDescontado`. Los embargos y la prelación completa son de PL-8.
+- **Avisos** (`avisos.ts`, sin cifras): `sin_igss`, `afiliado_sin_numero`, `empresa_no_inscrita_en_igss`, `inscripcion_en_tramite`,
+  `salario_bajo_el_minimo` (promedio por día laborado contra el mínimo de la jornada, con especie hasta el 30 % solo con actividad
+  agrícola y nunca la ventaja económica), `localidad_sin_departamento`, `septimo_entre_periodos`, `suspension_sin_cobertura_igss`,
+  `dias_sin_dpi_excedidos` (P-15: días previos del año + días pagados > `planilla.sin_dpi.dias_por_anio`) y
+  `novedad_fuera_de_la_relacion`. Los de la ficha (datos incompletos, permiso de trabajo, menor, plazo de pago) los suma PL-6.
+- **Configuración** nueva en `configuracion.ts`: `dias_por_mes`, `provisiones.indemnizacion`, `contingencia.cuotas_omitidas`,
+  `septimo.dias_de_la_semana`, `bonificacion.jornada_parcial` y `sin_dpi.dias_por_anio` (empresa e instalación; las que cambian un
+  cálculo legal, auditadas).
+- **Pendiente de otros pasos**: calcular y guardar (PL-6, con la lectura de cifras y el cálculo de `aplicadoEnElMes`,
+  `diasYaCubiertos` y `diasSinDocumentoPrevios`), prelación y embargos (PL-8), reparto del costo (`reparto-de-costo`, PL-11),
+  pago de permisos con goce y vacaciones gozadas del jornalero (hoy el permiso con goce suma días pagados pero no genera una línea
+  de pago) y C6 (vacaciones en el promedio).

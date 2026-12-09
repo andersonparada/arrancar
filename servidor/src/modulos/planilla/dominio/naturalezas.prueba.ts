@@ -43,6 +43,7 @@ const FILAS: Array<[string, string, Clave[]]> = [
   ['provision_bono_14', 'provision', []],
   ['provision_vacaciones', 'provision', []],
   ['provision_indemnizacion', 'provision', []],
+  ['provision_cuotas_omitidas', 'provision', []], // C16
 ];
 
 describe('matriz de naturalezas (§3.2)', () => {

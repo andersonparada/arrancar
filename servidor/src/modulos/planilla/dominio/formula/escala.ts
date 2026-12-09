@@ -7,7 +7,7 @@ const MAXIMO_INTERMEDIO = 10n ** 24n;
 const MAXIMO_EN_CENTAVOS = 99_999_999_999_999n;
 
 /** Cociente redondeado al entero más cercano (la mitad se aleja del cero). */
-function dividirRedondeando(numerador: bigint, divisor: bigint): bigint {
+export function dividirRedondeando(numerador: bigint, divisor: bigint): bigint {
   const signo = numerador < 0n !== divisor < 0n ? -1n : 1n;
   const n = numerador < 0n ? -numerador : numerador;
   const d = divisor < 0n ? -divisor : divisor;

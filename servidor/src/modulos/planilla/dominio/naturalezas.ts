@@ -136,6 +136,8 @@ export const NATURALEZAS = {
   provision_bono_14: provision('Provisión de bono 14'),
   provision_vacaciones: provision('Provisión de vacaciones'),
   provision_indemnizacion: provision('Provisión de indemnización'),
+  // C16: las cuotas del IGSS, IRTRA e INTECAP que no se cotizaron; contra un gasto no deducible, no contra una cuenta de pasivo de prestaciones.
+  provision_cuotas_omitidas: provision('Provisión de cuotas omitidas (sin IGSS)'),
 } as const satisfies Record<string, DefinicionDeNaturaleza>;
 
 export type Naturaleza = keyof typeof NATURALEZAS;

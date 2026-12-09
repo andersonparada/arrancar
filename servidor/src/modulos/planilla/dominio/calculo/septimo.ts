@@ -1,0 +1,85 @@
+import { sumarDias } from '../periodos-de-planilla.js';
+import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
+import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
+import { diasLaboradosDeJornalero } from './dias.js';
+import type { CondicionDeCalculo } from './entrada.js';
+import { aEntero, aTexto, entre, fraccion, menor } from './fraccion.js';
+import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
+import type { NovedadValuada } from './valuacion.js';
+
+/**
+ * El séptimo día es del jornalero y de quien cobra por día u hora; no del sueldo por mes, quincena o semana, que ya
+ * incluye el descanso y los asuetos (CT art. 129; D22-4).
+ */
+export function pagaSeptimoYAsuetos(condicion: CondicionDeCalculo): boolean {
+  return (
+    condicion.tipoDePago !== 'sueldo' || condicion.unidadDelSalario === 'dia' || condicion.unidadDelSalario === 'hora'
+  );
+}
+
+/** Las semanas de trabajo cuyo último día cae en el período, por su primer día (D22-7). */
+export function semanasQueTerminanEnElPeriodo(contexto: ContextoDeCalculo): string[] {
+  const { periodo, fechaAncla } = contexto.entrada;
+  const semanas: string[] = [];
+  let inicio = inicioDeLaSemana(periodo.desde, fechaAncla);
+  while (finDeLaSemana(inicio) <= periodo.hasta) {
+    if (finDeLaSemana(inicio) >= periodo.desde) semanas.push(inicio);
+    inicio = sumarDias(inicio, 7);
+  }
+  return semanas;
+}
+
+/** ¿Alguna semana de trabajo que toca el período empieza antes o termina después de él? (aviso `septimo_entre_periodos`). */
+export function haySemanaEntrePeriodos(contexto: ContextoDeCalculo): boolean {
+  const { periodo, fechaAncla } = contexto.entrada;
+  const primera = inicioDeLaSemana(periodo.desde, fechaAncla);
+  const ultima = inicioDeLaSemana(periodo.hasta, fechaAncla);
+  return primera < periodo.desde || finDeLaSemana(ultima) > periodo.hasta;
+}
+
+const ES_SALARIO = new Set(['salario_ordinario', 'salario_extraordinario']);
+
+/** Lo devengado en la semana como salario ordinario y extraordinario por días, tareas y horas (D22-5). */
+export function devengadoDeLaSemana(inicio: string, valuadas: readonly NovedadValuada[]): NovedadValuada[] {
+  const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
+  return valuadas.filter(
+    ({ novedad, concepto }) =>
+      novedad.clase !== 'monto' && ES_SALARIO.has(concepto.naturaleza) && estaEnElRango(novedad.fecha, semana),
+  );
+}
+
+/**
+ * Séptimo = lo devengado en la semana entre el divisor de la empresa (5 o 6), con tope del promedio diario de la semana
+ * y proporcional a lo laborado (D22-5, P-19). Nada si no se devengó nada.
+ */
+function septimoDeLaSemana(inicio: string, valuadas: readonly NovedadValuada[], divisor: number) {
+  const delaSemana = devengadoDeLaSemana(inicio, valuadas);
+  const base = delaSemana.reduce((suma, { monto }) => suma + monto, 0);
+  const laborados = diasLaboradosDeJornalero(delaSemana.map(({ novedad }) => novedad));
+  if (base === 0 || laborados.num === 0n) return null;
+  const porDivisor = entre(fraccion(base), fraccion(divisor));
+  const promedio = entre(fraccion(base), laborados);
+  return {
+    base,
+    laborados,
+    monto: aEntero(menor(porDivisor, promedio)),
+    dias: menor(fraccion(1), entre(laborados, fraccion(divisor))),
+  };
+}
+
+/** Una línea de séptimo por cada semana de trabajo que termina en el período y que la persona devengó. */
+export function calcularSeptimo(contexto: ContextoDeCalculo, valuadas: readonly NovedadValuada[]): LineasConDias {
+  const resultado = sinLineas();
+  const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
+  for (const inicio of semanasQueTerminanEnElPeriodo(contexto)) {
+    const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
+    if (tramo === undefined || !pagaSeptimoYAsuetos(tramo.condicion)) continue;
+    const septimo = septimoDeLaSemana(inicio, valuadas, divisor);
+    if (septimo === null) continue;
+    const { base, laborados, monto } = septimo;
+    const datos = { monto, origen: 'sistema', base, valor: String(divisor), cantidad: aTexto(laborados) } as const;
+    resultado.lineas.push(lineaDe(contexto.conceptoDeSistema('septimo_dia'), { ...datos, semanaDesde: inicio }));
+    sumarDiasAlTramo(resultado, tramo, septimo.dias);
+  }
+  return resultado;
+}

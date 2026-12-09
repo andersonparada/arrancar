@@ -1,0 +1,110 @@
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { EspecieNoAdmitida } from '../errores-de-trabajador.js';
+import { diasDeLaUnidad, diasDelRango } from './calendario-de-calculo.js';
+import type { ContextoDeCalculo } from './contexto.js';
+import type { DiasDelTramo } from './dias.js';
+import { centavosDeTexto, deCentavosEnteros, numeroDeTexto } from './dinero.js';
+import type { ConceptoAsignado } from './entrada.js';
+import { ValorDeConceptoFaltante } from './errores-de-calculo.js';
+import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
+import { lineaDe } from './lineas.js';
+import type { LineaCalculada } from './salida.js';
+import { valorPactado } from './tarifas.js';
+
+/** Los días de base de un tramo: los pagados por el calendario (sueldo) o los laborados y con goce (jornalero). */
+type Dias = DiasDelTramo;
+
+const MENSAJE_DE_ESPECIE =
+  'Los alimentos en especie exigen el consentimiento del trabajador y una condición de actividad agrícola (Constitución art. 102 d).';
+
+/** La especie de alimentos del campo exige el consentimiento y la actividad agrícola (C1): si faltan, no se paga. */
+function exigirRequisitosDeEspecie({ concepto, consentimientoEn }: ConceptoAsignado, dias: Dias): void {
+  if (concepto.naturaleza !== 'especie_alimentos_campo') return;
+  if (consentimientoEn === null || dias.tramo.condicion.actividad !== 'agricola')
+    throw new EspecieNoAdmitida(MENSAJE_DE_ESPECIE);
+}
+
+/** El sueldo sin valor propio paga el salario de la condición por los días pagados, en la unidad en que se pactó. */
+function sueldoDeLaCondicion(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada {
+  const { salarioBase, unidadDelSalario } = dias.tramo.condicion;
+  if (salarioBase === null || unidadDelSalario === null) throw new ValorDeConceptoFaltante(asignado.concepto.codigo);
+  const delaUnidad = diasDeLaUnidad(unidadDelSalario, contexto.convencion);
+  const completo = deCentavosEnteros(salarioBase);
+  const monto = asignado.concepto.proporcional ? entre(por(completo, dias.pagados), fraccion(delaUnidad)) : completo;
+  return lineaDe(asignado.concepto, {
+    monto: aEntero(monto),
+    origen: 'condicion',
+    cantidad: aTexto(dias.pagados),
+    valor: deCentavos(salarioBase),
+  });
+}
+
+function montoFijo(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada {
+  const texto = asignado.valor ?? asignado.concepto.valor;
+  if (texto === null && asignado.concepto.naturaleza === 'salario_ordinario') {
+    return sueldoDeLaCondicion(asignado, dias, contexto);
+  }
+  if (texto === null) throw new ValorDeConceptoFaltante(asignado.concepto.codigo);
+  const completo = centavosDeTexto(texto);
+  const nominales = diasDelRango(contexto.entrada.periodo, contexto.convencion);
+  const monto = asignado.concepto.proporcional ? entre(por(completo, dias.pagados), fraccion(nominales)) : completo;
+  return lineaDe(asignado.concepto, { monto: aEntero(monto), origen: 'condicion', valor: texto });
+}
+
+/** Un monto por mes calendario repartido por los días en la relación; el tope del mes lo pone el motor (C10). */
+function montoMensual(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada {
+  const tarifa = valorPactado(asignado.concepto, dias.tramo, contexto.convencion);
+  const proporcion = entre(fraccion(dias.enLaRelacion), fraccion(contexto.convencion.divisorMensual));
+  return lineaDe(asignado.concepto, {
+    monto: aEntero(por(tarifa.centavos, proporcion)),
+    origen: 'condicion',
+    valor: tarifa.texto,
+    cantidad: String(dias.enLaRelacion),
+  });
+}
+
+/** La cantidad de una línea por día, hora o unidad: la pactada, o los días pagados en el sueldo; el jornalero la trae de sus novedades. */
+function cantidadDeLaLinea(asignado: ConceptoAsignado, dias: Dias): Fraccion | null {
+  if (asignado.cantidad !== null) return numeroDeTexto(asignado.cantidad);
+  const { formaDeCalculo } = asignado.concepto;
+  return formaDeCalculo === 'por_dia' && !dias.esJornalero ? dias.pagados : null;
+}
+
+function porCantidad(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada | null {
+  const cantidad = cantidadDeLaLinea(asignado, dias);
+  if (cantidad === null) return null;
+  const tarifa = valorPactado(asignado.concepto, dias.tramo, contexto.convencion);
+  const extra =
+    asignado.concepto.naturaleza === 'salario_extraordinario' && asignado.concepto.formaDeCalculo === 'por_hora';
+  const bruto = por(tarifa.centavos, cantidad);
+  return lineaDe(asignado.concepto, {
+    monto: aEntero(extra ? por(bruto, contexto.recargoDeHorasExtra) : bruto),
+    origen: 'condicion',
+    valor: tarifa.texto,
+    cantidad: aTexto(cantidad),
+  });
+}
+
+/** La línea de un concepto asignado, o `null` si no paga por sí mismo (porcentajes y fórmulas, que dependen de otras líneas). */
+function lineaDelAsignado(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada | null {
+  exigirRequisitosDeEspecie(asignado, dias);
+  switch (asignado.concepto.formaDeCalculo) {
+    case 'monto_fijo':
+      return montoFijo(asignado, dias, contexto);
+    case 'monto_mensual':
+      return montoMensual(asignado, dias, contexto);
+    case 'por_dia':
+    case 'por_hora':
+    case 'por_unidad':
+      return porCantidad(asignado, dias, contexto);
+    default:
+      return null;
+  }
+}
+
+/** Las líneas que los conceptos de la condición pagan o descuentan por sí solos, tramo por tramo. */
+export function lineasDeLaCondicion(tramos: readonly Dias[], contexto: ContextoDeCalculo): LineaCalculada[] {
+  return tramos.flatMap((dias) =>
+    dias.tramo.asignados.flatMap((asignado) => lineaDelAsignado(asignado, dias, contexto) ?? []),
+  );
+}
