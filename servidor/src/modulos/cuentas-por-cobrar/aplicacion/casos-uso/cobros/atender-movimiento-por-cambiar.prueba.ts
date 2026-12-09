@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { operadorDePrueba, UnidadDeTrabajoEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import type { CobroDeUnMovimiento, RepositorioDeCobros } from '../../puertos/puertos-de-cobros.js';
+import type { RepositorioDeDepositosDeEfectivo } from '../../puertos/puertos-de-depositos.js';
 import { AtenderMovimientoPorCambiar } from './atender-movimiento-por-cambiar.js';
 
 const operador = operadorDePrueba();
 const MOVIMIENTO = crypto.randomUUID();
 
-function casoCon(cobrosDelMovimiento: CobroDeUnMovimiento[]) {
+function casoCon(
+  cobrosDelMovimiento: CobroDeUnMovimiento[],
+  depositosDelMovimiento: Array<{ id: string; estado: 'vigente' | 'anulado' }> = [],
+) {
   const cobros = { delMovimiento: async () => cobrosDelMovimiento } as unknown as RepositorioDeCobros;
-  return new AtenderMovimientoPorCambiar({ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), cobros });
+  const depositos = {
+    delMovimiento: async () => depositosDelMovimiento,
+  } as unknown as RepositorioDeDepositosDeEfectivo;
+  return new AtenderMovimientoPorCambiar({ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), cobros, depositos });
 }
 const cobro = (estado: CobroDeUnMovimiento['estado']): CobroDeUnMovimiento => ({
   id: crypto.randomUUID(),
@@ -38,6 +45,21 @@ describe('aviso de Bancos sobre la nota de un cobro', () => {
     await expect(caso.ejecutar(operador, { movimientoId: MOVIMIENTO, cambio: 'corregir' })).resolves.toBeUndefined();
     await expect(caso.ejecutar(operador, { movimientoId: MOVIMIENTO, cambio: 'eliminar' })).rejects.toMatchObject({
       codigo: 'movimiento_de_un_cobro',
+    });
+  });
+
+  it('con un depósito de efectivo vigente rechaza cualquier cambio', async () => {
+    const caso = casoCon([], [{ id: crypto.randomUUID(), estado: 'vigente' }]);
+    await expect(caso.ejecutar(operador, { movimientoId: MOVIMIENTO, cambio: 'anular' })).rejects.toMatchObject({
+      codigo: 'movimiento_de_un_deposito_de_efectivo',
+    });
+  });
+
+  it('con un depósito anulado solo rechaza eliminar la nota', async () => {
+    const caso = casoCon([], [{ id: crypto.randomUUID(), estado: 'anulado' }]);
+    await expect(caso.ejecutar(operador, { movimientoId: MOVIMIENTO, cambio: 'corregir' })).resolves.toBeUndefined();
+    await expect(caso.ejecutar(operador, { movimientoId: MOVIMIENTO, cambio: 'eliminar' })).rejects.toMatchObject({
+      codigo: 'movimiento_de_un_deposito_de_efectivo',
     });
   });
 });

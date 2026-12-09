@@ -83,6 +83,11 @@ export const CONCEPTOS_DE_SISTEMA: readonly ConceptoInicial[] = [
     aplicaA: 'debito',
     ...operacion('Cobros a clientes'),
   }),
+  // CXC-3d: el depósito del efectivo ya cobrado directo; propio, para que no parezca un segundo cobro (§24.8-E).
+  concepto('deposito_de_efectivo_cobrado', 'Depósito de efectivo cobrado', {
+    aplicaA: 'credito',
+    ...operacion('Cobros a clientes'),
+  }),
   concepto('cheque_rechazado', 'Cheque rechazado', {
     aplicaA: 'debito',
     ...operacion('Cobros a clientes'),

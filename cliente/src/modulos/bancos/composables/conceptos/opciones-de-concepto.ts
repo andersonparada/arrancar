@@ -29,6 +29,7 @@ const MODULO_DE_CONCEPTO_RESERVADO: Readonly<Record<string, string>> = {
   cobro_a_cliente_de_activo: 'cuentas-por-cobrar',
   devolucion_a_cliente: 'cuentas-por-cobrar',
   cheque_rechazado: 'cuentas-por-cobrar',
+  deposito_de_efectivo_cobrado: 'cuentas-por-cobrar',
 };
 
 /**

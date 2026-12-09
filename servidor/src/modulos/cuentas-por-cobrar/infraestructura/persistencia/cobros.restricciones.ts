@@ -60,6 +60,7 @@ export type ColumnasDeCobro = Cols<
   | 'movimientoDeCajaId'
   | 'tipoDeMovimientoDeCaja'
   | 'pagoDeVentaId'
+  | 'depositoDeEfectivoId'
   | 'naturalezaDeAnticipo'
   | 'referenciaDeContrato'
   | 'fechaPactadaDePrestacion'
@@ -147,6 +148,10 @@ export const restriccionesDeEstado = (t: T) => [
 
 /** Lo que apunta a la caja: una sola dirección, de `cobros` hacia el movimiento o el pago (§24.8-L). */
 export const restriccionesDeCaja = (t: T) => [
+  check(
+    'cobros_deposito_solo_de_efectivo_directo',
+    sql`${t.depositoDeEfectivoId} is null or (${t.forma} = 'directo' and ${t.medio} = 'efectivo')`,
+  ),
   check('cobros_caja_segun_forma', sql`(${t.forma} = 'caja') = (${t.cajaId} is not null)`),
   check(
     'cobros_tipo_de_movimiento_de_caja',

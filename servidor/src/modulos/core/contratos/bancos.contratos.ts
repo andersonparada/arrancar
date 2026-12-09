@@ -31,7 +31,8 @@ export type ClaveDeConceptoDeSistema =
   | 'anticipo_no_liquidado'
   | 'devolucion_de_anticipo'
   | 'cobro_a_cliente'
-  | 'cobro_a_cliente_de_activo';
+  | 'cobro_a_cliente_de_activo'
+  | 'deposito_de_efectivo_cobrado';
 
 /** Una parte del movimiento clasificada con un concepto de sistema; las partes suman el monto. */
 export interface LineaDeConcepto {

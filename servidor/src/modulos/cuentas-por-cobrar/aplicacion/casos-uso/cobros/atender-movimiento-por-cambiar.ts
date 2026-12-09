@@ -2,7 +2,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { CambioDeMovimiento } from '../../../../core/contratos/bancos.contratos.js';
 import { MovimientoDeUnCobro } from '../../../dominio/cobros/errores-de-cobros.js';
+import { MovimientoDeUnDeposito } from '../../../dominio/cobros/errores-de-depositos.js';
 import type { RepositorioDeCobros } from '../../puertos/puertos-de-cobros.js';
+import type { RepositorioDeDepositosDeEfectivo } from '../../puertos/puertos-de-depositos.js';
 
 /** Lo que trae el aviso `bancos.movimiento_por_cambiar`. */
 export interface AvisoDeMovimientoPorCambiar {
@@ -13,6 +15,7 @@ export interface AvisoDeMovimientoPorCambiar {
 export interface DependenciasDeAtenderMovimiento {
   unidadDeTrabajo: UnidadDeTrabajo;
   cobros: RepositorioDeCobros;
+  depositos: RepositorioDeDepositosDeEfectivo;
 }
 
 const VERBO_DEL_CAMBIO: Record<CambioDeMovimiento, string> = {
@@ -28,15 +31,19 @@ const VERBO_DEL_CAMBIO: Record<CambioDeMovimiento, string> = {
  * Responde al aviso `bancos.movimiento_por_cambiar`, que llega dentro de la transacción de Bancos antes de que cambie
  * nada. Si el movimiento es el depósito o la nota de un cobro vigente o rechazado, rechaza todo cambio (corregir,
  * eliminar, reclasificar, desmarcar y también anular, mientras no exista anular cobros); si solo hay cobros anulados,
- * rechaza únicamente eliminarlo, porque el cobro lo sigue citando. Sin cobro no hace nada (idempotente).
+ * rechaza únicamente eliminarlo, porque el cobro lo sigue citando. Lo mismo vale para la nota de un depósito de efectivo
+ * (se anula desde Ventas y cobros). Sin cobro ni depósito no hace nada (idempotente).
  */
 export class AtenderMovimientoPorCambiar {
   constructor(private readonly dependencias: DependenciasDeAtenderMovimiento) {}
 
   /** @throws MovimientoDeUnCobro */
   ejecutar(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<void> {
-    const { unidadDeTrabajo, cobros } = this.dependencias;
+    const { unidadDeTrabajo, cobros, depositos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      const deDepositos = await depositos.delMovimiento(aviso.movimientoId);
+      const depositoCitado = deDepositos.find(({ estado }) => estado === 'vigente' || aviso.cambio === 'eliminar');
+      if (depositoCitado) throw new MovimientoDeUnDeposito(VERBO_DEL_CAMBIO[aviso.cambio]);
       const delMovimiento = await cobros.delMovimiento(aviso.movimientoId);
       const enEfecto = delMovimiento.find(({ estado }) => estado !== 'anulado');
       const citado = enEfecto ?? (aviso.cambio === 'eliminar' ? delMovimiento[0] : undefined);

@@ -26,6 +26,14 @@ const PERMISOS_DE_COBROS: DefinicionPermiso[] = [
   { clave: `${P}.cobros.aplicar`, descripcion: 'Aplicar el saldo a favor de un cliente a sus cargos' },
   { clave: `${P}.cobros.aplicar-a-apertura`, descripcion: 'Registrar cobros a la cuenta de apertura' },
   { clave: `${P}.cobros.directo`, descripcion: 'Registrar cobros directos, sin caja ni banco' },
+  {
+    clave: `${P}.cobros.depositar-efectivo`,
+    descripcion: 'Depositar el efectivo cobrado directo en una cuenta de Bancos',
+  },
+  {
+    clave: `${P}.cobros.anular-deposito-de-efectivo`,
+    descripcion: 'Anular un depósito de efectivo (los recibos vuelven a pendientes)',
+  },
   { clave: `${P}.cobros.cruzar-clases`, descripcion: 'Cruzar un saldo entre recibos de control y documentos fiscales' },
   { clave: `${P}.devoluciones.crear`, descripcion: 'Devolver saldos a favor a los clientes' },
   { clave: `${P}.devoluciones.anular`, descripcion: 'Anular devoluciones de saldos a favor' },

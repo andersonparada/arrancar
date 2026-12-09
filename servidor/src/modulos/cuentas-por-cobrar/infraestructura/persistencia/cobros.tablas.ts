@@ -8,7 +8,14 @@ import {
   politicaPorEmpresa,
 } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
-import { indicesDeCobro, llavesDeBancos, llavesDeCaja, llavesDeCobro, unicosDeCobro } from './cobros.llaves.js';
+import {
+  indicesDeCobro,
+  llavesDeBancos,
+  llavesDeCaja,
+  llavesDeCobro,
+  llavesDeDeposito,
+  unicosDeCobro,
+} from './cobros.llaves.js';
 import {
   restriccionesDeAnticipo,
   restriccionesDeCaja,
@@ -76,6 +83,8 @@ export const cobros = esquemaCuentasPorCobrar.table(
     movimientoDeCajaId: uuid(),
     tipoDeMovimientoDeCaja: text(),
     pagoDeVentaId: uuid(),
+    /** El depósito de efectivo que lo ligó; nulo mientras está pendiente de depositar (§24.8-E). */
+    depositoDeEfectivoId: uuid(),
     naturalezaDeAnticipo: text().$type<NaturalezaDeAnticipo>(),
     referenciaDeContrato: text(),
     fechaPactadaDePrestacion: date(),
@@ -89,6 +98,7 @@ export const cobros = esquemaCuentasPorCobrar.table(
     ...llavesDeCobro(t),
     ...llavesDeCaja(t),
     ...llavesDeBancos(t),
+    ...llavesDeDeposito(t),
     ...unicosDeCobro(t),
     ...indicesDeCobro(t),
     ...restriccionesDeForma(t),

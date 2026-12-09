@@ -36,6 +36,7 @@ export const CONCEPTOS_RESERVADOS_POR_MODULO: Readonly<Record<string, string>> =
   cobro_a_cliente_de_activo: MODULO_CUENTAS_POR_COBRAR,
   devolucion_a_cliente: MODULO_CUENTAS_POR_COBRAR,
   cheque_rechazado: MODULO_CUENTAS_POR_COBRAR,
+  deposito_de_efectivo_cobrado: MODULO_CUENTAS_POR_COBRAR,
 };
 
 /** La clave del cargo de tarjeta que nadie ha documentado: a diferencia de los demás conceptos de sistema, se elige a mano. */
