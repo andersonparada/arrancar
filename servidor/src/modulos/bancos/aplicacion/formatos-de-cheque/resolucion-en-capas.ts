@@ -72,7 +72,7 @@ function aplicarAjusteFino({ formato, ajuste, huerfanos, ruta = '' }: AjusteFino
   return resultado;
 }
 
-function revisarFormato(valor: unknown): FormatoDeCheque {
+export function revisarFormato(valor: unknown): FormatoDeCheque {
   return validar(esquemaDeFormatoDeCheque, valor, 'El formato no es válido.');
 }
 

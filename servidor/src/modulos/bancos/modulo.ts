@@ -29,6 +29,7 @@ import { rutasDeSaldosPorCuenta } from './composicion/saldos-por-cuenta.js';
 import { rutasDeCorrelativosDeCheques } from './composicion/correlativos-de-cheques.js';
 import { rutasDeImpresionDeCheques } from './composicion/impresion-de-cheques.js';
 import { rutasDeFormatosDeCheque } from './composicion/formatos-de-cheque.js';
+import { rutasDePlantillasDeCheque } from './composicion/plantillas-de-cheque.js';
 import { configuracionDeAprobaciones } from './aprobaciones.modulo.js';
 import { permisosDeLasPartes } from './permisos-de-partes.js';
 import { rutasDeSolicitudes } from './composicion/solicitudes.js';
@@ -169,6 +170,7 @@ export const moduloBancos: DefinicionModulo = {
     rutasDeTransferencias(),
     rutasDeChequeras(),
     rutasDeFormatosDeCheque(),
+    rutasDePlantillasDeCheque(),
     rutasDeImpresionDeCheques(),
     rutasDeCorrelativosDeCheques(),
     rutasDeCheques(),

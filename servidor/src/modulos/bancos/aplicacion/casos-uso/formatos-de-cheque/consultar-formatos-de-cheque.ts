@@ -1,9 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { FormatoDeChequeInvalido } from '../../../dominio/errores-de-impresion.js';
-import {
-  plantillasDeFabrica,
-  type PlantillaDeCheque,
-} from '../../../dominio/formatos-de-cheque/semilla-de-plantillas.js';
+import type { PlantillaParaLaCuentaDto } from '../../dto/plantilla-de-cheque.dto.js';
+import { paraLaCuenta } from '../../formatos-de-cheque/dtos-de-plantillas.js';
 import type { FormatoDeChequeDetalleDto, FormatoDeChequeDto } from '../../dto/formato-de-cheque.dto.js';
 import { resolverFormato } from '../../formatos-de-cheque/resolucion-de-formato.js';
 import type { DependenciasDeFormatosDeCheque } from './dependencias-de-formatos-de-cheque.js';
@@ -39,9 +37,15 @@ export class ObtenerFormatoDeCheque {
   }
 }
 
-/** Las plantillas de fábrica con sus medidas aproximadas. */
+/** Las bases que la cuenta puede elegir: la última versión de cada una, si está activa, sin autor ni uso (S-10). */
 export class ListarPlantillasDeCheque {
-  ejecutar(): readonly PlantillaDeCheque[] {
-    return plantillasDeFabrica();
+  constructor(private readonly dependencias: Pick<DependenciasDeFormatosDeCheque, 'unidadDeTrabajo' | 'plantillas'>) {}
+
+  ejecutar(operador: Operador): Promise<PlantillaParaLaCuentaDto[]> {
+    const { unidadDeTrabajo, plantillas } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const ultimas = await plantillas.ultimasVersiones();
+      return ultimas.filter((version) => version.activa).map(paraLaCuenta);
+    });
   }
 }
