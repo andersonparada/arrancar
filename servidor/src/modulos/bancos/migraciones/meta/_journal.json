@@ -316,6 +316,13 @@
       "when": 1796792240237,
       "tag": "0044_deposito_de_efectivo_cobrado",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796806199764,
+      "tag": "0045_cu_0d_no_asignable_a_produccion",
+      "breakpoints": true
     }
   ]
 }
