@@ -33,6 +33,15 @@ export class ProductosDeCultivoEnMemoria
     }));
   }
 
+  async listarTodos() {
+    const porCultivo = await Promise.all(
+      this.cultivosExistentes.map(async (cultivoId) =>
+        (await this.listar(cultivoId)).map((producto) => ({ ...producto, cultivoId, cultivoNombre: cultivoId })),
+      ),
+    );
+    return porCultivo.flat();
+  }
+
   async articulos(ids: readonly string[]) {
     return this.articulosExistentes.filter((articulo) => ids.includes(articulo.id));
   }

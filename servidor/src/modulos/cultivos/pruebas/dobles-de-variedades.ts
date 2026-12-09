@@ -56,6 +56,13 @@ export class VariedadesEnMemoria implements RepositorioVariedades, ConsultasVari
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
   }
 
+  async listarTodas() {
+    return [...this.registros.values()].map((variedad) => ({
+      ...aDto(variedad),
+      cultivoNombre: `Cultivo ${variedad.instantanea().cultivoId.valor}`,
+    }));
+  }
+
   async obtener(cultivoId: string, variedadId: string) {
     const variedad = this.registros.get(variedadId);
     if (!variedad || variedad.instantanea().cultivoId.valor !== cultivoId) throw new RecursoNoEncontrado('La variedad');

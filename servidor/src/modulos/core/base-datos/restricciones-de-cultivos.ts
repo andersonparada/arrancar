@@ -14,4 +14,5 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.destinos': null,
   'cultivos.jornaleros': null,
   'cultivos.datos_de_insumos': null,
+  'cultivos.siembras_de_catalogos': null,
 };

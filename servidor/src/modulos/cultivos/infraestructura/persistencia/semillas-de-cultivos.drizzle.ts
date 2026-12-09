@@ -1,5 +1,6 @@
+import { sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { SemillasDeCultivos } from '../../aplicacion/puertos/semillas-de-cultivos.js';
+import type { CatalogoSembrado, SemillasDeCultivos } from '../../aplicacion/puertos/semillas-de-cultivos.js';
 import type { Cultivo } from '../../dominio/cultivo.js';
 import type { Destino } from '../../dominio/destino.js';
 import type { Rubro } from '../../dominio/rubro.js';
@@ -11,23 +12,18 @@ import { destinos } from './destinos.tablas.js';
 import { mapeadorDeRubro } from './rubro.mapeador.js';
 import { rubros } from './rubros.tablas.js';
 import { mapeadorDeTipoDeLabor } from './tipo-de-labor.mapeador.js';
+import { siembrasDeCatalogos } from './siembras-de-catalogos.tablas.js';
 import { tiposDeLabor } from './tipos-de-labor.tablas.js';
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class SemillasDeCultivosDrizzle implements SemillasDeCultivos {
-  async hayRubros(): Promise<boolean> {
-    const [fila] = await transaccionEnCurso().select({ id: rubros.id }).from(rubros).limit(1);
-    return fila !== undefined;
-  }
-
-  async hayDestinos(): Promise<boolean> {
-    const [fila] = await transaccionEnCurso().select({ id: destinos.id }).from(destinos).limit(1);
-    return fila !== undefined;
-  }
-
-  async hayCultivos(): Promise<boolean> {
-    const [fila] = await transaccionEnCurso().select({ id: cultivos.id }).from(cultivos).limit(1);
-    return fila !== undefined;
+  async reclamar(catalogo: CatalogoSembrado): Promise<boolean> {
+    const reclamados = await transaccionEnCurso()
+      .insert(siembrasDeCatalogos)
+      .values({ empresaId: sql`nullif(current_setting('app.empresa_id', true), '')::uuid`, catalogo })
+      .onConflictDoNothing()
+      .returning({ catalogo: siembrasDeCatalogos.catalogo });
+    return reclamados.length > 0;
   }
 
   async sembrarRubros(nuevos: readonly Rubro[], tipos: readonly TipoDeLabor[]): Promise<void> {

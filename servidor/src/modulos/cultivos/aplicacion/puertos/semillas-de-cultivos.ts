@@ -4,11 +4,16 @@ import type { Destino } from '../../dominio/destino.js';
 import type { Rubro } from '../../dominio/rubro.js';
 import type { TipoDeLabor } from '../../dominio/tipo-de-labor.js';
 
+/** Catálogos sugeridos que se copian a cada empresa una sola vez. */
+export type CatalogoSembrado = 'rubros' | 'destinos' | 'cultivos';
+
 /** Lo que hace falta para dar a la empresa sus catálogos iniciales. La seguridad por empresa (RLS) limita lo que se ve. */
 export interface SemillasDeCultivos {
-  hayRubros(): Promise<boolean>;
-  hayDestinos(): Promise<boolean>;
-  hayCultivos(): Promise<boolean>;
+  /**
+   * Reclama la siembra de un catálogo para la empresa: devuelve `true` solo la primera vez (y deja la marca), aunque
+   * después la empresa elimine todo el catálogo; si dos siembras se cruzan, solo una la recibe.
+   */
+  reclamar(catalogo: CatalogoSembrado): Promise<boolean>;
   /** Agrega los rubros y sus tipos de labor; si dos siembras se cruzan, el segundo intento no repite nombres. */
   sembrarRubros(rubros: readonly Rubro[], tipos: readonly TipoDeLabor[]): Promise<void>;
   sembrarDestinos(destinos: readonly Destino[]): Promise<void>;

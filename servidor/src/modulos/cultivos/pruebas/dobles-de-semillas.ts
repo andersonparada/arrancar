@@ -1,4 +1,4 @@
-import type { SemillasDeCultivos } from '../aplicacion/puertos/semillas-de-cultivos.js';
+import type { CatalogoSembrado, SemillasDeCultivos } from '../aplicacion/puertos/semillas-de-cultivos.js';
 import type { Cultivo } from '../dominio/cultivo.js';
 import type { Destino } from '../dominio/destino.js';
 import type { Rubro } from '../dominio/rubro.js';
@@ -12,16 +12,12 @@ export class SemillasEnMemoria implements SemillasDeCultivos {
   cultivos: Cultivo[] = [];
   siembras = 0;
 
-  async hayRubros() {
-    return this.rubros.length > 0;
-  }
+  private reclamados = new Set<CatalogoSembrado>();
 
-  async hayDestinos() {
-    return this.destinos.length > 0;
-  }
-
-  async hayCultivos() {
-    return this.cultivos.length > 0;
+  async reclamar(catalogo: CatalogoSembrado) {
+    if (this.reclamados.has(catalogo)) return false;
+    this.reclamados.add(catalogo);
+    return true;
   }
 
   async sembrarRubros(rubros: readonly Rubro[], tipos: readonly TipoDeLabor[]) {

@@ -2,7 +2,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { VariedadDto } from '../../aplicacion/dto/variedad.dto.js';
+import type { VariedadConCultivoDto, VariedadDto } from '../../aplicacion/dto/variedad.dto.js';
 import type { ConsultasVariedades } from '../../aplicacion/puertos/consultas-variedades.js';
 import { cultivos } from './cultivos.tablas.js';
 import { mapeadorDeVariedad } from './variedad.mapeador.js';
@@ -17,6 +17,15 @@ export class ConsultasVariedadesDrizzle implements ConsultasVariedades {
       .where(eq(variedades.cultivoId, cultivoId))
       .orderBy(asc(variedades.nombre));
     return filas.map(mapeadorDeVariedad.aDto);
+  }
+
+  async listarTodas(): Promise<VariedadConCultivoDto[]> {
+    const filas = await transaccionEnCurso()
+      .select({ variedad: variedades, cultivoNombre: cultivos.nombre })
+      .from(variedades)
+      .innerJoin(cultivos, eq(variedades.cultivoId, cultivos.id))
+      .orderBy(asc(cultivos.nombre), asc(variedades.nombre));
+    return filas.map(({ variedad, cultivoNombre }) => ({ ...mapeadorDeVariedad.aDto(variedad), cultivoNombre }));
   }
 
   async obtener(cultivoId: string, variedadId: string): Promise<VariedadDto> {

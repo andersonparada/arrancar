@@ -1,5 +1,5 @@
 import type { ArticuloDeProducto, DatosDeProducto } from '../../dominio/productos-de-cultivo.js';
-import type { ProductoDeCultivoDto } from '../dto/producto-de-cultivo.dto.js';
+import type { ProductoConCultivoDto, ProductoDeCultivoDto } from '../dto/producto-de-cultivo.dto.js';
 
 /** Guarda la lista de productos de un cultivo. La seguridad por empresa (RLS) limita lo que se ve. */
 export interface RepositorioProductosDeCultivo {
@@ -11,6 +11,8 @@ export interface RepositorioProductosDeCultivo {
 export interface ConsultasDeProductosDeCultivo {
   /** @throws RecursoNoEncontrado si el cultivo no existe o no es de la empresa. */
   listar(cultivoId: string): Promise<ProductoDeCultivoDto[]>;
+  /** Los productos de todos los cultivos de la empresa, con el nombre de su cultivo (para exportar). */
+  listarTodos(): Promise<ProductoConCultivoDto[]>;
 }
 
 /** Lo que Cultivos necesita saber de Inventarios y de sus destinos para validar productos, siempre con la RLS. */

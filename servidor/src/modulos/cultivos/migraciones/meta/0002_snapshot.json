@@ -1,0 +1,1551 @@
+{
+  "id": "5f0687da-d213-4ce4-b38f-46ed6f28c123",
+  "prevId": "4fce61ab-bb91-4ac8-a47f-c8fd1aad382c",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "cultivos.cultivos": {
+      "name": "cultivos",
+      "schema": "cultivos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clase": {
+          "name": "clase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre_cientifico": {
+          "name": "nombre_cientifico",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tratamiento_de_siembra": {
+          "name": "tratamiento_de_siembra",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dias_de_ciclo": {
+          "name": "dias_de_ciclo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meses_de_formacion": {
+          "name": "meses_de_formacion",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dias_a_primera_cosecha": {
+          "name": "dias_a_primera_cosecha",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vida_productiva_meses": {
+          "name": "vida_productiva_meses",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidad_de_rendimiento": {
+          "name": "unidad_de_rendimiento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rendimiento_esperado": {
+          "name": "rendimiento_esperado",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "cultivos_nombre_unico": {
+          "name": "cultivos_nombre_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cultivos_empresa_id_empresas_id_fk": {
+          "name": "cultivos_empresa_id_empresas_id_fk",
+          "tableFrom": "cultivos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cultivos_id_empresa_unico": {
+          "name": "cultivos_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "cultivos_clase_valida": {
+          "name": "cultivos_clase_valida",
+          "value": "\"cultivos\".\"cultivos\".\"clase\" in ('anual', 'permanente', 'semipermanente')"
+        },
+        "cultivos_tratamiento_valido": {
+          "name": "cultivos_tratamiento_valido",
+          "value": "(\"cultivos\".\"cultivos\".\"clase\" = 'anual') = (\"cultivos\".\"cultivos\".\"tratamiento_de_siembra\" is null) and (\"cultivos\".\"cultivos\".\"tratamiento_de_siembra\" is null or \"cultivos\".\"cultivos\".\"tratamiento_de_siembra\" in ('plantacion', 'ciclo_productivo'))"
+        },
+        "cultivos_tiempos_validos": {
+          "name": "cultivos_tiempos_validos",
+          "value": "\"cultivos\".\"cultivos\".\"dias_de_ciclo\" between 1 and 3650 and \"cultivos\".\"cultivos\".\"meses_de_formacion\" between 1 and 240 and \"cultivos\".\"cultivos\".\"dias_a_primera_cosecha\" between 1 and 3650 and \"cultivos\".\"cultivos\".\"vida_productiva_meses\" between 1 and 1200"
+        },
+        "cultivos_formacion_solo_de_plantas_que_duran": {
+          "name": "cultivos_formacion_solo_de_plantas_que_duran",
+          "value": "\"cultivos\".\"cultivos\".\"clase\" <> 'anual' or (\"cultivos\".\"cultivos\".\"meses_de_formacion\" is null and \"cultivos\".\"cultivos\".\"dias_a_primera_cosecha\" is null and \"cultivos\".\"cultivos\".\"vida_productiva_meses\" is null)"
+        },
+        "cultivos_rendimiento_valido": {
+          "name": "cultivos_rendimiento_valido",
+          "value": "\"cultivos\".\"cultivos\".\"rendimiento_esperado\" is null or \"cultivos\".\"cultivos\".\"rendimiento_esperado\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "cultivos.datos_de_insumos": {
+      "name": "datos_de_insumos",
+      "schema": "cultivos",
+      "columns": {
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ingrediente_activo": {
+          "name": "ingrediente_activo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "registro": {
+          "name": "registro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dias_de_carencia": {
+          "name": "dias_de_carencia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dias_de_reingreso": {
+          "name": "dias_de_reingreso",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "categoria_toxicologica": {
+          "name": "categoria_toxicologica",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dosis_por_hectarea": {
+          "name": "dosis_por_hectarea",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "datos_de_insumos_empresa_id_empresas_id_fk": {
+          "name": "datos_de_insumos_empresa_id_empresas_id_fk",
+          "tableFrom": "datos_de_insumos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "datos_de_insumos_articulo_fk": {
+          "name": "datos_de_insumos_articulo_fk",
+          "tableFrom": "datos_de_insumos",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "datos_de_insumos_pk": {
+          "name": "datos_de_insumos_pk",
+          "columns": [
+            "articulo_id",
+            "empresa_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "datos_de_insumos_carencia_valida": {
+          "name": "datos_de_insumos_carencia_valida",
+          "value": "\"cultivos\".\"datos_de_insumos\".\"dias_de_carencia\" between 0 and 365"
+        },
+        "datos_de_insumos_reingreso_valido": {
+          "name": "datos_de_insumos_reingreso_valido",
+          "value": "\"cultivos\".\"datos_de_insumos\".\"dias_de_reingreso\" between 0 and 30"
+        },
+        "datos_de_insumos_toxicologica_valida": {
+          "name": "datos_de_insumos_toxicologica_valida",
+          "value": "\"cultivos\".\"datos_de_insumos\".\"categoria_toxicologica\" in ('ia', 'ib', 'ii', 'iii', 'iv', 'u')"
+        },
+        "datos_de_insumos_dosis_valida": {
+          "name": "datos_de_insumos_dosis_valida",
+          "value": "\"cultivos\".\"datos_de_insumos\".\"dosis_por_hectarea\" is null or \"cultivos\".\"datos_de_insumos\".\"dosis_por_hectarea\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "cultivos.destinos": {
+      "name": "destinos",
+      "schema": "cultivos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "destinos_nombre_unico": {
+          "name": "destinos_nombre_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "destinos_empresa_id_empresas_id_fk": {
+          "name": "destinos_empresa_id_empresas_id_fk",
+          "tableFrom": "destinos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "destinos_id_empresa_unico": {
+          "name": "destinos_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cultivos.jornaleros": {
+      "name": "jornaleros",
+      "schema": "cultivos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dpi": {
+          "name": "dpi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tercero_id": {
+          "name": "tercero_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "afiliado_igss": {
+          "name": "afiliado_igss",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "numero_de_afiliacion": {
+          "name": "numero_de_afiliacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "jornaleros_dpi_unico": {
+          "name": "jornaleros_dpi_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "dpi",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cultivos\".\"jornaleros\".\"dpi\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "jornaleros_empresa_activo_idx": {
+          "name": "jornaleros_empresa_activo_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "activo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "jornaleros_tercero_idx": {
+          "name": "jornaleros_tercero_idx",
+          "columns": [
+            {
+              "expression": "tercero_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cultivos\".\"jornaleros\".\"tercero_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "jornaleros_empresa_id_empresas_id_fk": {
+          "name": "jornaleros_empresa_id_empresas_id_fk",
+          "tableFrom": "jornaleros",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "jornaleros_tercero_id_terceros_id_fk": {
+          "name": "jornaleros_tercero_id_terceros_id_fk",
+          "tableFrom": "jornaleros",
+          "tableTo": "terceros",
+          "schemaTo": "terceros",
+          "columnsFrom": [
+            "tercero_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "jornaleros_id_empresa_unico": {
+          "name": "jornaleros_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "jornaleros_afiliacion_valida": {
+          "name": "jornaleros_afiliacion_valida",
+          "value": "\"cultivos\".\"jornaleros\".\"numero_de_afiliacion\" is null or \"cultivos\".\"jornaleros\".\"afiliado_igss\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "cultivos.productos_de_cultivo": {
+      "name": "productos_de_cultivo",
+      "schema": "cultivos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cultivo_id": {
+          "name": "cultivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "articulo_id": {
+          "name": "articulo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destino_id": {
+          "name": "destino_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "papel": {
+          "name": "papel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precio_de_referencia": {
+          "name": "precio_de_referencia",
+          "type": "numeric(15, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "costos_de_venta_estimados": {
+          "name": "costos_de_venta_estimados",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cuenta_en_produccion": {
+          "name": "cuenta_en_produccion",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "merma_normal_pct": {
+          "name": "merma_normal_pct",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "productos_de_cultivo_unico": {
+          "name": "productos_de_cultivo_unico",
+          "columns": [
+            {
+              "expression": "cultivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"destino_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "productos_de_cultivo_un_principal": {
+          "name": "productos_de_cultivo_un_principal",
+          "columns": [
+            {
+              "expression": "cultivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"destino_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cultivos\".\"productos_de_cultivo\".\"papel\" = 'principal'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "productos_de_cultivo_articulo_idx": {
+          "name": "productos_de_cultivo_articulo_idx",
+          "columns": [
+            {
+              "expression": "articulo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "productos_de_cultivo_destino_idx": {
+          "name": "productos_de_cultivo_destino_idx",
+          "columns": [
+            {
+              "expression": "destino_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"cultivos\".\"productos_de_cultivo\".\"destino_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "productos_de_cultivo_empresa_id_empresas_id_fk": {
+          "name": "productos_de_cultivo_empresa_id_empresas_id_fk",
+          "tableFrom": "productos_de_cultivo",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "productos_de_cultivo_cultivo_fk": {
+          "name": "productos_de_cultivo_cultivo_fk",
+          "tableFrom": "productos_de_cultivo",
+          "tableTo": "cultivos",
+          "schemaTo": "cultivos",
+          "columnsFrom": [
+            "cultivo_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "productos_de_cultivo_articulo_fk": {
+          "name": "productos_de_cultivo_articulo_fk",
+          "tableFrom": "productos_de_cultivo",
+          "tableTo": "articulos",
+          "schemaTo": "inventarios",
+          "columnsFrom": [
+            "articulo_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "productos_de_cultivo_destino_fk": {
+          "name": "productos_de_cultivo_destino_fk",
+          "tableFrom": "productos_de_cultivo",
+          "tableTo": "destinos",
+          "schemaTo": "cultivos",
+          "columnsFrom": [
+            "destino_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "productos_de_cultivo_papel_valido": {
+          "name": "productos_de_cultivo_papel_valido",
+          "value": "\"cultivos\".\"productos_de_cultivo\".\"papel\" in ('principal', 'coproducto', 'subproducto')"
+        },
+        "productos_de_cultivo_precio_valido": {
+          "name": "productos_de_cultivo_precio_valido",
+          "value": "(\"cultivos\".\"productos_de_cultivo\".\"precio_de_referencia\" is null or \"cultivos\".\"productos_de_cultivo\".\"precio_de_referencia\" > 0) and (\"cultivos\".\"productos_de_cultivo\".\"papel\" = 'principal' or \"cultivos\".\"productos_de_cultivo\".\"precio_de_referencia\" is not null)"
+        },
+        "productos_de_cultivo_porcentajes_validos": {
+          "name": "productos_de_cultivo_porcentajes_validos",
+          "value": "\"cultivos\".\"productos_de_cultivo\".\"costos_de_venta_estimados\" between 0 and 100 and \"cultivos\".\"productos_de_cultivo\".\"merma_normal_pct\" between 0 and 90"
+        },
+        "productos_de_cultivo_principal_cuenta": {
+          "name": "productos_de_cultivo_principal_cuenta",
+          "value": "\"cultivos\".\"productos_de_cultivo\".\"papel\" <> 'principal' or \"cultivos\".\"productos_de_cultivo\".\"cuenta_en_produccion\""
+        },
+        "productos_de_cultivo_subproducto_no_cuenta": {
+          "name": "productos_de_cultivo_subproducto_no_cuenta",
+          "value": "\"cultivos\".\"productos_de_cultivo\".\"papel\" <> 'subproducto' or not \"cultivos\".\"productos_de_cultivo\".\"cuenta_en_produccion\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "cultivos.rubros": {
+      "name": "rubros",
+      "schema": "cultivos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden": {
+          "name": "orden",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "rubros_nombre_unico": {
+          "name": "rubros_nombre_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rubros_empresa_id_empresas_id_fk": {
+          "name": "rubros_empresa_id_empresas_id_fk",
+          "tableFrom": "rubros",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rubros_id_empresa_unico": {
+          "name": "rubros_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "rubros_orden_valido": {
+          "name": "rubros_orden_valido",
+          "value": "\"cultivos\".\"rubros\".\"orden\" between 0 and 999"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "cultivos.siembras_de_catalogos": {
+      "name": "siembras_de_catalogos",
+      "schema": "cultivos",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "catalogo": {
+          "name": "catalogo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "siembras_de_catalogos_empresa_id_empresas_id_fk": {
+          "name": "siembras_de_catalogos_empresa_id_empresas_id_fk",
+          "tableFrom": "siembras_de_catalogos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "siembras_de_catalogos_pk": {
+          "name": "siembras_de_catalogos_pk",
+          "columns": [
+            "empresa_id",
+            "catalogo"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cultivos.tipos_de_labor": {
+      "name": "tipos_de_labor",
+      "schema": "cultivos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rubro_id": {
+          "name": "rubro_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aplica_insumos": {
+          "name": "aplica_insumos",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "es_cosecha": {
+          "name": "es_cosecha",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "es_transformacion": {
+          "name": "es_transformacion",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "tipos_de_labor_nombre_unico": {
+          "name": "tipos_de_labor_nombre_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tipos_de_labor_rubro_idx": {
+          "name": "tipos_de_labor_rubro_idx",
+          "columns": [
+            {
+              "expression": "rubro_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "tipos_de_labor_empresa_id_empresas_id_fk": {
+          "name": "tipos_de_labor_empresa_id_empresas_id_fk",
+          "tableFrom": "tipos_de_labor",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "tipos_de_labor_rubro_fk": {
+          "name": "tipos_de_labor_rubro_fk",
+          "tableFrom": "tipos_de_labor",
+          "tableTo": "rubros",
+          "schemaTo": "cultivos",
+          "columnsFrom": [
+            "rubro_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "tipos_de_labor_id_empresa_unico": {
+          "name": "tipos_de_labor_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cultivos.variedades": {
+      "name": "variedades",
+      "schema": "cultivos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cultivo_id": {
+          "name": "cultivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "variedades_nombre_unico": {
+          "name": "variedades_nombre_unico",
+          "columns": [
+            {
+              "expression": "cultivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "variedades_cultivo_idx": {
+          "name": "variedades_cultivo_idx",
+          "columns": [
+            {
+              "expression": "cultivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "variedades_empresa_id_empresas_id_fk": {
+          "name": "variedades_empresa_id_empresas_id_fk",
+          "tableFrom": "variedades",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "variedades_cultivo_fk": {
+          "name": "variedades_cultivo_fk",
+          "tableFrom": "variedades",
+          "tableTo": "cultivos",
+          "schemaTo": "cultivos",
+          "columnsFrom": [
+            "cultivo_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "variedades_id_empresa_cultivo_unico": {
+          "name": "variedades_id_empresa_cultivo_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id",
+            "cultivo_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "cultivos": "cultivos"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

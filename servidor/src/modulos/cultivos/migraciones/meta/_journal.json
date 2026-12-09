@@ -15,6 +15,13 @@
       "when": 1796789172104,
       "tag": "0001_cu1_jornaleros_tercero",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796795898102,
+      "tag": "0002_siembras_de_catalogos",
+      "breakpoints": true
     }
   ]
 }

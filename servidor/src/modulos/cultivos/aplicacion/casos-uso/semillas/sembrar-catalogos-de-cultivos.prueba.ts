@@ -54,4 +54,18 @@ describe('catálogos sugeridos de Cultivos', () => {
 
     expect(semillas.siembras).toBe(siembras);
   });
+
+  it('si la empresa elimina todo un catálogo, no se vuelve a sembrar', async () => {
+    const semillas = new SemillasEnMemoria();
+    const sembrar = new SembrarCatalogosDeCultivos(semillas);
+    await sembrar.ejecutar(operador);
+    semillas.destinos = [];
+    semillas.cultivos = [];
+    semillas.rubros = [];
+    semillas.tiposDeLabor = [];
+
+    await sembrar.ejecutar(operador);
+
+    expect([semillas.destinos, semillas.cultivos, semillas.rubros, semillas.tiposDeLabor]).toEqual([[], [], [], []]);
+  });
 });

@@ -16,7 +16,11 @@ const esquemaProducto = z.object({
   mermaNormalPct: decimalOpcional(2),
 });
 
+/** Una fila del Excel de productos: el cultivo al que se agrega y los datos del producto. */
+export const esquemaProductoConCultivo = esquemaProducto.extend({ cultivoId: idObligatorio() });
+
 /** Forma de la lista completa de productos de un cultivo; las reglas de negocio las revisa el dominio. */
 export const esquemaProductosDeCultivo = z.object({ productos: z.array(esquemaProducto).max(50) });
 
+export type ProductoConCultivoSolicitado = z.infer<typeof esquemaProductoConCultivo>;
 export type ProductosDeCultivoSolicitados = z.infer<typeof esquemaProductosDeCultivo>;

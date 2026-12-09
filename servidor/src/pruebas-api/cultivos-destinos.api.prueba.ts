@@ -86,4 +86,22 @@ describe('destinos por API', () => {
     expect((await cuenta.propietario.delete(`${RUTA}/${id}`)).estado).toBe(204);
     expect((await auditoriaDe(id)).map((e) => e.accion)).toEqual(['eliminar']);
   });
+
+  it('si la empresa elimina todos los catálogos sugeridos, no se vuelven a sembrar', async () => {
+    const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'parcelas', 'cultivos'];
+    const propia = await darDeAltaCuenta(entorno, { nombre: 'Vaciada', usuario: 'propietariovaciado', modulos });
+    const catalogos = ['destinos', 'cultivos', 'tipos-de-labor', 'rubros'];
+
+    for (const catalogo of catalogos) {
+      const lista = await propia.propietario.get(`/api/cultivos/${catalogo}`);
+      for (const registro of lista.cuerpo) {
+        expect((await propia.propietario.delete(`/api/cultivos/${catalogo}/${registro.id}`)).estado).toBe(204);
+      }
+      expect(lista.cuerpo.length).toBeGreaterThan(0);
+    }
+
+    for (const catalogo of catalogos) {
+      expect((await propia.propietario.get(`/api/cultivos/${catalogo}`)).cuerpo).toEqual([]);
+    }
+  });
 });

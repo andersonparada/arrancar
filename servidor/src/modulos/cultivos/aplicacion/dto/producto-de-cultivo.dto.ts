@@ -7,6 +7,17 @@ export interface ProductoDeCultivoDto extends DatosDeProducto {
   destinoNombre: string | null;
 }
 
+/** Producto con su cultivo, para el Excel que lista los de todos los cultivos. */
+export interface ProductoConCultivoDto extends ProductoDeCultivoDto {
+  cultivoId: string;
+  cultivoNombre: string;
+}
+
+/** Una fila del Excel de productos: el cultivo al que se agrega y los datos del producto. */
+export interface SolicitudDeProductoConCultivo extends DatosDeProducto {
+  cultivoId: string;
+}
+
 /** Lo que se recibe para guardar la lista completa de productos de un cultivo, ya validada en su forma. */
 export interface SolicitudDeProductosDeCultivo {
   productos: DatosDeProducto[];

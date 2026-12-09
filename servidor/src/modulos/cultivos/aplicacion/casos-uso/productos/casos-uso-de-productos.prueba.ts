@@ -8,6 +8,7 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import type { ArticuloDeProducto, DatosDeProducto } from '../../../dominio/productos-de-cultivo.js';
 import { ProductosDeCultivoEnMemoria } from '../../../pruebas/dobles-de-productos-de-cultivo.js';
+import { AgregarProductoDeCultivo } from './agregar-producto-de-cultivo.js';
 import { GuardarProductosDeCultivo } from './guardar-productos-de-cultivo.js';
 import { ListarProductosDeCultivo } from './listar-productos-de-cultivo.js';
 
@@ -53,7 +54,9 @@ function casosDeUso() {
     catalogo: registros,
     auditoria,
   };
-  return { listar: new ListarProductosDeCultivo(dependencias), guardar: new GuardarProductosDeCultivo(dependencias) };
+  const listar = new ListarProductosDeCultivo(dependencias);
+  const guardar = new GuardarProductosDeCultivo(dependencias);
+  return { listar, guardar, agregar: new AgregarProductoDeCultivo(guardar, (o, id) => listar.ejecutar(o, id)) };
 }
 
 const guardar = (productos: DatosDeProducto[], id = cultivoId) =>
@@ -109,5 +112,16 @@ describe('productos de un cultivo', () => {
     const guardados = await guardar([producto('a', { destinoId: otroDestinoId }), producto('a', { destinoId })]);
 
     expect(guardados).toHaveLength(2);
+  });
+
+  it('el Excel suma cada fila a los productos que el cultivo ya tiene', async () => {
+    await casos.agregar.ejecutar(operador, { cultivoId, ...producto('a') });
+    const lista = await casos.agregar.ejecutar(operador, {
+      cultivoId,
+      ...producto('b', { papel: 'coproducto', precioDeReferencia: '2', cuentaEnProduccion: false }),
+    });
+
+    expect(lista.map((p) => p.articuloId)).toEqual(['a', 'b']);
+    expect(auditoria.entradas.map((e) => e.accion)).toEqual(['corregir']);
   });
 });

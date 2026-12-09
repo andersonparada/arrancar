@@ -17,8 +17,8 @@ type EmpresaId = Identificador<'Empresa'>;
 
 /**
  * Da a la empresa del operador sus catálogos sugeridos: rubros con sus tipos de labor, destinos y cultivos con sus
- * tiempos y rendimientos. Cada catálogo se siembra solo si la empresa no tiene ninguno; una vez sembrado, la empresa
- * manda y nada se vuelve a agregar ni a pisar (§22.11).
+ * tiempos y rendimientos. Cada catálogo se siembra una sola vez por empresa (queda una marca); después la empresa
+ * manda y nada se vuelve a agregar ni a pisar, ni siquiera si elimina todo el catálogo (§22.11).
  *
  * Corre dentro de la unidad de trabajo de quien la llama.
  */
@@ -27,9 +27,9 @@ export class SembrarCatalogosDeCultivos {
 
   async ejecutar(operador: Operador): Promise<void> {
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-    if (!(await this.semillas.hayRubros())) await this.sembrarRubros(empresaId);
-    if (!(await this.semillas.hayDestinos())) await this.sembrarDestinos(empresaId);
-    if (!(await this.semillas.hayCultivos())) await this.sembrarCultivos(empresaId);
+    if (await this.semillas.reclamar('rubros')) await this.sembrarRubros(empresaId);
+    if (await this.semillas.reclamar('destinos')) await this.sembrarDestinos(empresaId);
+    if (await this.semillas.reclamar('cultivos')) await this.sembrarCultivos(empresaId);
   }
 
   private async sembrarRubros(empresaId: EmpresaId): Promise<void> {

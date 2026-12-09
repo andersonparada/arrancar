@@ -1259,7 +1259,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-0d** (hecho 2026-12-02) | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 = a (aceptada) |
 | **CU-1** | **Hecho (servidor, 2026-12-08; decisiones al final).** Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
 | CU-1c | Catálogos (generador), Cultivos con variedades, productos y tratamiento; Destinos y Jornaleros (§22.8) | frontend | CU-1 | — |
-| **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial) y, pendiente de CU-1, Excel de variedades y de cultivos con sus productos por nombre de artículo (§14); `cultivo_en_uso` y `destino_en_uso` con plantaciones y ciclos; pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
+| **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); `cultivo_en_uso` y `destino_en_uso` con plantaciones y ciclos; pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
 | CU-2c | Plantaciones y Ciclos (lista, formulario con calculadora de superficie, ficha con Resumen y Presupuesto) | frontend | CU-2, CU-1c | — |
 | **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18; `tipo_de_labor_en_uso` y `jornalero_en_uso` con las labores | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
 | CU-3c | Campo y Registrar labor (celular, con jornales en el IGSS y jornaleros, §22.8), lista de labores, pestañas Labores y Costos | frontend | CU-3, CU-2c | — |
@@ -1833,6 +1833,15 @@ anotado para su adenda; ver CU-P30):
   `(empresa_id, activo)` y `(tercero_id) where not null`; `terceros` pasa a `usaTablasDe`). Crear y editar exigen que el tercero sea
   visible para la cuenta de la empresa (lo lee por su RLS; si no, 404). El Excel de jornaleros no lleva `tercero_id`. Cambiar
   `afiliado_igss` audita `corregir`. Se omite `factor_propio` (CU-P28 = a).
-- Excel: cultivos, rubros, tipos de labor, destinos, jornaleros y datos de insumos. **Pendiente (se hace en CU-2): Excel de variedades y
-  de cultivos con sus productos por nombre de artículo (§14).**
+- **Excel completo en CU-1 (corrección de la revisión)**: cultivos, rubros, tipos de labor, destinos, jornaleros, datos de insumos,
+  **variedades** (`/cultivos/variedades`: cultivo por nombre, nombre, activo) y **productos de los cultivos**
+  (`/cultivos/productos-de-cultivo`: una fila por producto, con cultivo, artículo por nombre o código y destino por nombre). Ambos
+  usan los permisos `cultivos.cultivos.importar` y `.exportar`. Cada fila de productos se **suma** a los que el cultivo ya tiene
+  (`AgregarProductoDeCultivo` reutiliza `GuardarProductosDeCultivo`, con sus reglas y su `corregir`), así que en la hoja el producto
+  principal de cada destino va antes que sus coproductos. El traslado a CU-2 que se había anotado se revierte: la fila CU-1 vuelve a
+  incluir todo su Excel.
+- **Siembra de catálogos una sola vez (corrección de la revisión)**: la tabla `cultivos.siembras_de_catalogos` (migración `0002`,
+  clave `(empresa_id, catalogo)`) guarda la marca de «ya sembrado» de `rubros`, `destinos` y `cultivos`. Ya no basta con que el catálogo
+  tenga filas: si la empresa elimina todo un catálogo, no vuelve a copiarse (§22.11). La migración marca las empresas que ya tenían filas.
+  Reclamar la marca (`SemillasDeCultivos.reclamar`) también ordena dos siembras que se cruzan.
 
