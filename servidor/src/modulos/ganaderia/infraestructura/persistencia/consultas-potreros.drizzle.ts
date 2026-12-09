@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNotNull, isNull, lte, gte, or, sql } from 'drizzle-orm';
+import { and, asc, avg, count, eq, isNotNull, isNull, lte, gte, or, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -9,6 +9,7 @@ import type { ConsultasPotreros } from '../../aplicacion/puertos/consultas-potre
 import type { GrupoDeAnimales } from '../../dominio/carga-animal.js';
 import { animales } from './animales.tablas.js';
 import { categoriasDeAnimales, ubicaciones } from './historiales-de-animales.tablas.js';
+import { pesajes } from './pesajes.tablas.js';
 import { potreros } from './potreros.tablas.js';
 
 const columnas = {
@@ -30,6 +31,20 @@ const columnas = {
 const vigenteEn = (desde: AnyPgColumn, hasta: AnyPgColumn, fecha: string) =>
   and(lte(desde, fecha), or(isNull(hasta), gte(hasta, fecha)));
 
+/** El peso del último pesaje del animal (hasta `fecha`, si se dice); nulo si nunca se pesó (§3.5). */
+const ultimoPesoDelAnimal = (fecha?: string): SQL<string | null> => {
+  const hasta = fecha ? sql` and ${pesajes.fecha} <= ${fecha}` : sql``;
+  return sql<
+    string | null
+  >`(select ${pesajes.pesoKg} from ${pesajes} where ${pesajes.animalId} = ${animales.id}${hasta} order by ${pesajes.fecha} desc limit 1)`;
+};
+
+/** Los animales de una categoría que se pesaron cuentan con su peso promedio; los demás, con el típico de la categoría. */
+const conPeso = <Fila extends { pesoKg: string | null }>(
+  filas: Fila[],
+): (Omit<Fila, 'pesoKg'> & { pesoKg: number | null })[] =>
+  filas.map(({ pesoKg, ...resto }) => ({ ...resto, pesoKg: pesoKg === null ? null : Number(pesoKg) }));
+
 /** Lee las parcelas con su parte ganadera y los animales que tienen; la seguridad (RLS) limita lo que ve cada quien. */
 export class ConsultasPotrerosDrizzle implements ConsultasPotreros {
   listar(): Promise<FilaDePotrero[]> {
@@ -49,6 +64,7 @@ export class ConsultasPotrerosDrizzle implements ConsultasPotreros {
         especie: animales.especie,
         categoria: animales.categoria,
         cabezas: count(),
+        pesoKg: avg(ultimoPesoDelAnimal()),
       })
       .from(animales)
       .where(
@@ -57,16 +73,22 @@ export class ConsultasPotrerosDrizzle implements ConsultasPotreros {
           parcelaId ? eq(animales.parcelaId, parcelaId) : isNotNull(animales.parcelaId),
         ),
       )
-      .groupBy(animales.parcelaId, animales.especie, animales.categoria);
-    return filas.reduce((porParcela, { parcelaId: id, ...grupo }) => {
+      .groupBy(animales.parcelaId, animales.especie, animales.categoria, sql`${ultimoPesoDelAnimal()} is not null`);
+    return conPeso(filas).reduce((porParcela, { parcelaId: id, ...grupo }) => {
       porParcela.set(id!, [...(porParcela.get(id!) ?? []), grupo]);
       return porParcela;
     }, new Map<string, GrupoDeAnimales[]>());
   }
 
-  gruposEnFecha(parcelaId: string, fecha: string): Promise<GrupoDeAnimales[]> {
-    return transaccionEnCurso()
-      .select({ especie: animales.especie, categoria: categoriasDeAnimales.categoria, cabezas: count() })
+  async gruposEnFecha(parcelaId: string, fecha: string): Promise<GrupoDeAnimales[]> {
+    const ultimoPeso = ultimoPesoDelAnimal(fecha);
+    const filas = await transaccionEnCurso()
+      .select({
+        especie: animales.especie,
+        categoria: categoriasDeAnimales.categoria,
+        cabezas: count(),
+        pesoKg: avg(ultimoPeso),
+      })
       .from(ubicaciones)
       .innerJoin(animales, eq(animales.id, ubicaciones.animalId))
       .innerJoin(
@@ -77,7 +99,8 @@ export class ConsultasPotrerosDrizzle implements ConsultasPotreros {
         ),
       )
       .where(and(eq(ubicaciones.parcelaId, parcelaId), vigenteEn(ubicaciones.desde, ubicaciones.hasta, fecha)))
-      .groupBy(animales.especie, categoriasDeAnimales.categoria);
+      .groupBy(animales.especie, categoriasDeAnimales.categoria, sql`${ultimoPeso} is not null`);
+    return conPeso(filas);
   }
 
   async hayAnimalesDesde(parcelaId: string, fecha: string): Promise<boolean> {
