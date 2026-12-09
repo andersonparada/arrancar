@@ -7,6 +7,8 @@ import type { FiltroDePlanillas, PlanillaDto } from '../dto/planilla.dto.js';
 export interface RepositorioDePlanillas {
   buscar(id: PlanillaId): Promise<Planilla | null>;
   agregar(planilla: Planilla): Promise<void>;
+  /** Guarda el estado, los totales y las constancias de una planilla que ya existe. */
+  guardar(planilla: Planilla): Promise<void>;
   /** Solo un borrador: la base lo exige; sus intervinientes se borran con ella. */
   eliminar(planilla: Planilla): Promise<void>;
   /** Deja libres las novedades que la planilla tomó, para que otra las tome. */

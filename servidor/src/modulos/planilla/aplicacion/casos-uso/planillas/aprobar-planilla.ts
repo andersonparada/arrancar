@@ -1,0 +1,75 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { decidirAprobacion } from '../../../dominio/aprobacion-de-planilla.js';
+import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
+import { PlanillaAprobada } from '../../../dominio/eventos-de-planilla.js';
+import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
+import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
+import {
+  exigirAlcanceCompleto,
+  exigirMontos,
+  exigirPeriodoAbierto,
+  type DependenciasDeCalculo,
+} from './dependencias-de-calculo.js';
+import { planillaExistente, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { datosDelEvento } from './datos-del-evento.js';
+
+export class AprobarPlanilla {
+  constructor(private readonly dependencias: DependenciasDeCalculo) {}
+
+  /**
+   * Aprueba una planilla calculada. Quien aprueba no puede ser quien la calculó ni quien intervino (S1) salvo que la
+   * empresa lo permita (queda marcado en la planilla); con recibos bajo el salario mínimo, o con personas que pasaron los
+   * días permitidos sin DPI, pide un motivo escrito si la empresa lo exige; y la fecha de devengo debe caer en un período
+   * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
+   * `planilla.planilla_aprobada` dentro de la misma transacción.
+   * @throws MontosSinPermiso, PlanillaNoCalculada, PlanillaFueraDeAlcance, PeriodoContableCerrado,
+   *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido o MotivoSinDocumentoRequerido.
+   */
+  ejecutar(
+    operador: Operador,
+    datos: { planillaId: string; solicitud: SolicitudDeAprobacionDto; vista: VistaDeMontos },
+  ): Promise<PlanillaDto> {
+    exigirMontos(datos.vista);
+    const { unidadDeTrabajo, planillas, consultas, auditoria, eventos, consultasDeRecibos } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const planilla = await planillaExistente(planillas, datos.planillaId);
+      planilla.exigirCalculada();
+      await exigirAlcanceCompleto(this.dependencias.aprobacion, datos.planillaId);
+      const decision = await this.decidir(operador, planilla.instantanea(), datos.solicitud);
+      planilla.aprobar({ usuarioId: operador.usuarioId, en: new Date() }, decision);
+      await planillas.guardar(planilla);
+      const aprobada = await consultas.obtener(datos.planillaId);
+      await auditoria.registrar({
+        recurso: RECURSO_DE_PLANILLAS,
+        registroId: datos.planillaId,
+        accion: 'autorizar',
+        anterior: aprobada,
+      });
+      await eventos.publicar([new PlanillaAprobada(await datosDelEvento(consultasDeRecibos, planilla.instantanea()))]);
+      return proyectarMontosDePlanilla(aprobada, datos.vista);
+    });
+  }
+
+  private async decidir(
+    operador: Operador,
+    planilla: Readonly<PropiedadesDePlanilla>,
+    solicitud: SolicitudDeAprobacionDto,
+  ) {
+    const { politicas, aprobacion, periodos } = this.dependencias;
+    const politica = await politicas.paraAprobar(operador);
+    if (politica.exigirPeriodoAbierto)
+      await exigirPeriodoAbierto(periodos, { operador, fecha: planilla.fechaDeDevengo });
+    const { recibosBajoElMinimo, recibosSinDocumentoExcedido } = await aprobacion.hallazgos(planilla.id.valor);
+    return decidirAprobacion(
+      {
+        aprobadorId: operador.usuarioId,
+        calculadaPor: planilla.calculadaPor,
+        intervinientes: await aprobacion.intervinientes(planilla.id.valor),
+        motivoBajoMinimo: solicitud.motivoBajoMinimo ?? null,
+        motivoSinDocumento: solicitud.motivoSinDocumento ?? null,
+      },
+      { hayRecibosBajoElMinimo: recibosBajoElMinimo > 0, haySinDocumentoExcedido: recibosSinDocumentoExcedido > 0 },
+      politica,
+    );
+  }
+}

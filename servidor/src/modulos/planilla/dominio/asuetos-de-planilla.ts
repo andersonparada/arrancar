@@ -8,7 +8,7 @@ export interface AsuetoDePlanilla {
   nombre: string;
   /** Rige desde el mediodía (24 y 31 de diciembre). */
   medioDia: boolean;
-  origen: 'ley' | 'asueto_laboral';
+  origen: 'ley' | 'asueto_laboral' | 'fiesta_local';
 }
 
 const mesYDia = (fecha: string): string => fecha.slice(5);

@@ -201,14 +201,14 @@ describe('descartar planillas por API', () => {
     expect(otra.estado).toBe(201);
   });
 
-  it('una planilla calculada no se descarta desde aquí', async () => {
+  it('una planilla calculada también se descarta, con el mismo rastro', async () => {
     const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, 13);
     await comoPropietario("update planilla.planillas set estado = 'calculada' where id = $1", [planilla.id]);
 
     const respuesta = await cuenta.propietario.delete(`${RUTA_DE_PLANILLAS}/${planilla.id}`);
 
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('planilla_no_editable');
+    expect(respuesta.estado).toBe(204);
+    expect((await rastroDe('planilla.planillas', planilla.id)).map((fila) => fila.accion)).toEqual(['eliminar']);
   });
 
   it('el rastro de una planilla es permanente y sensible a los montos', async () => {

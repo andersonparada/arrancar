@@ -1,6 +1,6 @@
 import { calcularAsuetos } from './asuetos.js';
 import { avisosDelRecibo } from './avisos.js';
-import { basesDe, devengadoDe } from './bases.js';
+import { basesDe } from './bases.js';
 import { calcularBonificacion } from './bonificacion.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { calcularAportesPatronales, calcularCuotasOmitidas, calcularIgssLaboral, cotizaAlIgss } from './cuotas.js';
@@ -17,7 +17,7 @@ import type { LineaCalculada, ReciboCalculado, ResultadoDelCalculo } from './sal
 import { calcularSeptimo } from './septimo.js';
 import { calcularSuspensionSinIgss } from './suspension.js';
 import { aplicarTopeMensual } from './tope-mensual.js';
-import { sumaDeLineas } from './lineas.js';
+import { totalesDe } from './totales.js';
 import type { NovedadValuada } from './valuacion.js';
 
 /** Los ingresos que el período devenga antes de las bases: condición, novedades, séptimo, asuetos y suspensión. */
@@ -71,26 +71,10 @@ function lineasDeCargas(contexto: ContextoDeCalculo, ingresos: readonly LineaCal
   return cargas.filter((linea): linea is LineaCalculada => linea !== null);
 }
 
-const delTipo = (lineas: readonly LineaCalculada[], tipo: LineaCalculada['tipo']): number =>
-  sumaDeLineas(lineas, (linea) => linea.tipo === tipo);
-
 /** Los días del recibo: pagados (con el séptimo y los asuetos) y laborados, ya sumados entre los tramos. */
 interface DiasDelRecibo {
   pagados: Fraccion;
   laborados: Fraccion;
-}
-
-/** Los totales del recibo a partir de sus líneas: `neto = devengado − descuentos`. */
-function totalesDe(lineas: readonly LineaCalculada[]) {
-  const devengado = devengadoDe(lineas);
-  const descuentos = delTipo(lineas, 'descuento');
-  return {
-    devengado,
-    descuentos,
-    neto: devengado - descuentos,
-    aportes: delTipo(lineas, 'aporte_patronal'),
-    provisiones: delTipo(lineas, 'provision'),
-  };
 }
 
 function armarRecibo(

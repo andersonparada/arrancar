@@ -17,6 +17,11 @@ export class RepositorioDePlanillasDrizzle implements RepositorioDePlanillas {
     await transaccionEnCurso().insert(planillas).values(mapeadorDePlanilla.aFila(planilla));
   }
 
+  async guardar(planilla: Planilla): Promise<void> {
+    const { id, empresaId, numero, anio, ...cambios } = mapeadorDePlanilla.aFila(planilla);
+    await transaccionEnCurso().update(planillas).set(cambios).where(eq(planillas.id, planilla.id.valor));
+  }
+
   async eliminar(planilla: Planilla): Promise<void> {
     await transaccionEnCurso().delete(planillas).where(eq(planillas.id, planilla.id.valor));
   }

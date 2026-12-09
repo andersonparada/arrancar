@@ -1,0 +1,103 @@
+import { and, eq, inArray } from 'drizzle-orm';
+import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import type {
+  ReciboConLineas,
+  ReciboParaGuardar,
+  RepositorioDeRecibos,
+} from '../../aplicacion/puertos/puertos-de-recibos.js';
+import type { ReciboAjustado } from '../../dominio/ajuste-de-linea.js';
+import type { NumeracionDePlanilla } from '../../dominio/planilla.js';
+import { costosDeRecibo } from './costos-de-recibo.tablas.js';
+import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+import { filaDeLinea, filaDeRecibo, lineaGuardada, totalesDelRecibo } from './recibos.mapeadores.js';
+import { novedades } from './novedades.tablas.js';
+import { conceptos } from './conceptos.tablas.js';
+import { recibos } from './recibos.tablas.js';
+
+/** Cuántas líneas se insertan por consulta: una consulta lleva a lo más 65 535 parámetros. */
+const LINEAS_POR_CONSULTA = 500;
+
+/** Guarda y reemplaza los recibos de una planilla, con la seguridad por empresa, localidad y grupo (RLS) de la base. */
+export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
+  async numerosDeLaPlanilla(planillaId: string): Promise<Map<string, NumeracionDePlanilla>> {
+    const filas = await transaccionEnCurso()
+      .select({ trabajadorId: recibos.trabajadorId, numero: recibos.numero, anio: recibos.anio })
+      .from(recibos)
+      .where(eq(recibos.planillaId, planillaId));
+    return new Map(filas.map(({ trabajadorId, ...numeracion }) => [trabajadorId, numeracion]));
+  }
+
+  async reemplazar(
+    planilla: PlanillaParaLeer,
+    datos: { recibos: ReciboParaGuardar[]; novedadIds: string[] },
+  ): Promise<void> {
+    const transaccion = transaccionEnCurso();
+    await transaccion.delete(recibos).where(eq(recibos.planillaId, planilla.planillaId));
+    await transaccion.update(novedades).set({ planillaId: null }).where(eq(novedades.planillaId, planilla.planillaId));
+    if (datos.recibos.length > 0) await this.insertar(planilla, datos.recibos);
+    if (datos.novedadIds.length > 0) {
+      await transaccion
+        .update(novedades)
+        .set({ planillaId: planilla.planillaId })
+        .where(inArray(novedades.id, datos.novedadIds));
+    }
+  }
+
+  async buscarConLineas(planillaId: string, reciboId: string): Promise<ReciboConLineas> {
+    const transaccion = transaccionEnCurso();
+    const [recibo] = await transaccion
+      .select({ id: recibos.id })
+      .from(recibos)
+      .where(and(eq(recibos.id, reciboId), eq(recibos.planillaId, planillaId)));
+    if (!recibo) throw new RecursoNoEncontrado('El recibo');
+    const filas = await transaccion
+      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, claveDeSistema: conceptos.claveDeSistema })
+      .from(lineasDeRecibo)
+      .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
+      .where(eq(lineasDeRecibo.reciboId, reciboId));
+    return { reciboId, lineas: filas.map(lineaGuardada) };
+  }
+
+  async guardarAjuste(reciboId: string, ajuste: ReciboAjustado): Promise<void> {
+    const transaccion = transaccionEnCurso();
+    const [recibo] = await transaccion.select().from(recibos).where(eq(recibos.id, reciboId));
+    if (!recibo) throw new RecursoNoEncontrado('El recibo');
+    const { ajustada } = ajuste;
+    await transaccion.delete(lineasDeRecibo).where(eq(lineasDeRecibo.id, ajustada.id));
+    await transaccion.insert(lineasDeRecibo).values(filaDeLinea(ajustada, recibo));
+    await transaccion.update(recibos).set(totalesDelRecibo(ajuste)).where(eq(recibos.id, reciboId));
+  }
+
+  async invalidar(planillaId: string): Promise<void> {
+    const transaccion = transaccionEnCurso();
+    await transaccion.update(recibos).set({ vigente: false }).where(eq(recibos.planillaId, planillaId));
+    await transaccion.update(novedades).set({ planillaId: null }).where(eq(novedades.planillaId, planillaId));
+  }
+
+  private async insertar(planilla: PlanillaParaLeer, lista: ReciboParaGuardar[]): Promise<void> {
+    const transaccion = transaccionEnCurso();
+    const filas = lista.map((datos) => ({ datos, fila: filaDeRecibo(planilla, datos) }));
+    await transaccion.insert(recibos).values(filas.map(({ fila }) => fila));
+    const lineas = filas.flatMap(({ datos, fila }) => datos.recibo.lineas.map((linea) => filaDeLinea(linea, fila)));
+    for (let i = 0; i < lineas.length; i += LINEAS_POR_CONSULTA) {
+      await transaccion.insert(lineasDeRecibo).values(lineas.slice(i, i + LINEAS_POR_CONSULTA));
+    }
+    await transaccion.insert(costosDeRecibo).values(
+      filas.map(({ datos, fila }) => ({
+        empresaId: deLaTransaccion.empresa(),
+        reciboId: fila.id,
+        localidadId: fila.localidadId,
+        grupoDePagoId: fila.grupoDePagoId,
+        destino: datos.costo.destino,
+        localidadDeDestinoId: datos.costo.localidadDeDestinoId,
+        departamentoId: datos.costo.departamentoId,
+        salarial: deCentavos(datos.costo.salarial),
+        cargas: deCentavos(datos.costo.cargas),
+      })),
+    );
+  }
+}

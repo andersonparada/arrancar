@@ -87,9 +87,17 @@ export const moduloPlanilla: DefinicionModulo = {
     { clave: 'planilla.planillas.crear', descripcion: 'Crear planillas (borradores) de un período' },
     {
       clave: 'planilla.planillas.calcular',
-      descripcion: 'Registrar las novedades de una planilla en borrador y calcularla',
+      descripcion: 'Registrar las novedades de una planilla en borrador, calcularla y devolverla a borrador',
     },
-    { clave: 'planilla.planillas.anular', descripcion: 'Descartar planillas en borrador y anular las demás' },
+    {
+      clave: 'planilla.planillas.ajustar-linea',
+      descripcion: 'Cambiar el monto de una línea de un recibo calculado, con su motivo',
+    },
+    { clave: 'planilla.planillas.aprobar', descripcion: 'Aprobar planillas calculadas' },
+    {
+      clave: 'planilla.planillas.anular',
+      descripcion: 'Descartar planillas en borrador o calculadas y anular las aprobadas',
+    },
     { clave: 'planilla.novedades.ver', descripcion: 'Ver las novedades (ausencias, días, horas, unidades y montos)' },
     {
       clave: 'planilla.novedades.crear',

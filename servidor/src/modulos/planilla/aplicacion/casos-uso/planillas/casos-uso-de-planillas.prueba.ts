@@ -59,7 +59,7 @@ function casos() {
     obtener: new ObtenerPlanilla(dependencias),
     sugerir: new SugerirPlanilla(dependencias),
     crear: new CrearPlanilla(dependencias),
-    descartar: new DescartarPlanilla(dependencias),
+    descartar: new DescartarPlanilla({ ...dependencias, aprobacion: { veTodosLosRecibos: async () => true } as never }),
   };
 }
 
@@ -210,7 +210,7 @@ describe('descartar planillas', () => {
     ]);
   });
 
-  it('no descarta una planilla calculada ni una que no existe', async () => {
+  it('no descarta una planilla aprobada ni una que no existe', async () => {
     const creada = await usos.crear.ejecutar(
       operador,
       { grupoDePagoId: grupoId, desde: '2026-03-02', hasta: '2026-03-08' },
@@ -218,7 +218,7 @@ describe('descartar planillas', () => {
     );
     const instantanea = planillas.registros.get(creada.id)!.instantanea();
     const { Planilla } = await import('../../../dominio/planilla.js');
-    planillas.registros.set(creada.id, Planilla.reconstruir({ ...instantanea, estado: 'calculada' }));
+    planillas.registros.set(creada.id, Planilla.reconstruir({ ...instantanea, estado: 'aprobada' }));
 
     await expect(usos.descartar.ejecutar(operador, creada.id)).rejects.toThrow(PlanillaNoEditable);
     await expect(usos.descartar.ejecutar(operador, crypto.randomUUID())).rejects.toThrow(RecursoNoEncontrado);

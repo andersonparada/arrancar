@@ -1,7 +1,7 @@
 import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js';
 
-/** De dónde sale una línea del recibo (`lineas_de_recibo.origen`; `descuento_programado` y `ajuste_manual` llegan en PL-6 y PL-8). */
-export type OrigenDeLinea = 'condicion' | 'novedad' | 'sistema';
+/** De dónde sale una línea del recibo (`lineas_de_recibo.origen`; `ajuste_manual` lo pone PL-6 y `descuento_programado`, PL-8). */
+export type OrigenDeLinea = 'condicion' | 'novedad' | 'sistema' | 'ajuste_manual';
 
 /** Una línea del recibo con la foto de las afectaciones del concepto (cambiar el concepto después no la altera). */
 export interface LineaCalculada {

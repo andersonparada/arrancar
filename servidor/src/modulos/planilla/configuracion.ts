@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
 
@@ -77,4 +78,5 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  ...configuracionDeAprobacion,
 ];

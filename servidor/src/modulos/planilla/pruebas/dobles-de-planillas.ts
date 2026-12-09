@@ -44,6 +44,10 @@ export class PlanillasEnMemoria implements RepositorioDePlanillas, ConsultasDePl
     this.registros.set(planilla.id.valor, planilla);
   }
 
+  async guardar(planilla: Planilla): Promise<void> {
+    this.registros.set(planilla.id.valor, planilla);
+  }
+
   async eliminar(planilla: Planilla): Promise<void> {
     this.registros.delete(planilla.id.valor);
   }

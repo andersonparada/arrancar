@@ -3258,3 +3258,35 @@ Decisiones del paso:
   comercial y la última planilla del mes retiene lo que falte (la suma del mes da el monto exacto); el sueldo de mes o quincena
   se compara con el mínimo diario × 365/12; el asueto del sueldo semanal no suma días pagados; una incapacidad del IGSS en
   varias novedades seguidas cuenta un solo inicio (se mira si otra novedad cubre el día anterior).
+
+## 24. PL-6 programado (2026-12-09)
+
+Calcular, ajustar línea, aprobar, anular y complementaria, con lo decidido al programar (todo lo de negocio es configurable
+y el valor del diseño es el predeterminado).
+
+- **Rutas** (cada una con el permiso de su acción): `POST planillas/:id/calcular` y `/volver-a-borrador`
+  (`planilla.planillas.calcular`), `PATCH planillas/:id/recibos/:reciboId/lineas/:lineaId` (`planilla.planillas.ajustar-linea`),
+  `POST /aprobar` (`planilla.planillas.aprobar`), `POST /anular` (`planilla.planillas.anular`), `POST /complementaria`
+  (`planilla.planillas.crear`), `GET /recibos` y `GET /cambios-desde-la-ultima` (`planilla.planillas.ver`). Calcular, ajustar y
+  aprobar exigen además `planilla.montos.ver` (código `montos_sin_permiso`); quien no ve todas las localidades y grupos de la
+  planilla no puede calcular, aprobar ni anular (`planilla_fuera_de_alcance`, función `planilla.recibos_de_la_planilla`).
+- **Calcular** lee las personas con relación y condición en el período (en una complementaria, solo las que tienen novedades
+  pendientes y sin conceptos asignados), arma la `EntradaDeCalculo` con la ley vigente a la fecha de devengo, corre el motor y
+  reemplaza los recibos, líneas, bases, avisos y el costo por destino y localidad. Recalcular conserva el número de cada recibo.
+  Los jornaleros sin recibo se informan aparte y la planilla sin ningún recibo responde `planilla_sin_recibos`. La cifra
+  `provision_indemnizacion_fiscal_pct` solo se pide cuando `planilla.provisiones.indemnizacion` es `fiscal` (soporte la carga
+  cuando el contador la confirme, §18).
+- **Intervinientes (S1)**: quien calcula, quien ajusta y los autores de los cambios desde la última planilla aprobada del grupo
+  (altas, cuenta, salario, novedades de monto, ajustes) quedan anotados; la ficha de cambios los lista con su fecha.
+- **Aprobar**: no aprueba quien calculó ni intervino, salvo `planilla.aprobacion.misma_persona` (queda marcado en la planilla);
+  con recibos bajo el mínimo pide un motivo de 10 a 300 caracteres (`planilla.aprobacion.exigir_motivo_bajo_minimo`) y con
+  días sin DPI pasados del plazo, otro (`exigir_motivo_sin_documento`); la fecha de devengo debe caer en un período contable
+  abierto (`exigir_periodo_abierto`, pregunta a Contabilidad por el mediador). Auditoría `autorizar` y evento
+  `planilla.planilla_aprobada` en la misma transacción.
+- **Anular** una aprobada: motivo, fecha contable (hoy por omisión) en período abierto, recibos invalidados, novedades libres,
+  auditoría `anular` y evento `planilla.planilla_anulada`. Una planilla pagada no se anula (`planilla_con_pagos`). Descartar
+  ahora también sirve para una calculada (con auditoría `eliminar`); volver a borrador deja la auditoría `corregir`.
+- **Eventos**: líneas agregadas por concepto, destino y localidad (las de provisión y las que cancelan una provisión, por
+  trabajador, C2) y totales en centavos; `moduloDeRubro` queda en `null` hasta el reparto por labor (PL-11).
+- **Aún no**: agregar o quitar trabajadores a mano de una planilla, `jornadas_sin_repartir` (PL-CU), la revisión del mes
+  declarado al IGSS (PL-10) y validar con el contador la ventana de días de la misma suspensión.
