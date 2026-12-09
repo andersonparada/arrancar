@@ -2311,3 +2311,9 @@ criterio del dueño. El dueño puede revisarlas y cambiarlas. PE-6 la decide el 
 
 Por cotejar con el DCA (sin bloquear PL-5 ni PL-6): arts. 96, 97, 127 y 128; si el aguinaldo y el Bono 14 son embargables;
 número del decreto del 10 de mayo; remisión del art. 67 al art. 82.
+
+**PE-6, respuesta del dueño (2026-12-09): sí, en la primera versión.** Liquidación de fin de relación (pendientes + aguinaldo,
+Bono 14 y vacaciones proporcionales) como paso nuevo **PL-FT**, después de PL-6 y antes de PL-QA, en una planilla especial
+de tipo `finiquito` que carga las provisiones, para todos los que terminan a la vez (fin de temporada). Lo diseña
+`arquitecto-de-datos` y lo valida `contador-guatemala` (promedios y proporcionales) con `abogado-laboral-guatemala`. Cambia el
+alcance de P-3 = a solo en esto; la indemnización del contrato indefinido sigue en fase 2.
