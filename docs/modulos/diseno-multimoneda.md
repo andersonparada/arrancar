@@ -1866,6 +1866,14 @@ moneda extranjera se rechaza (`reintegro_en_moneda_extranjera_sin_cuenta`) y uno
 (`monedas_mezcladas_en_el_reintegro`): el depósito necesita una cuenta de esa moneda y Bancos aún no distingue monedas; se
 habilita con MM-C3 y MM-B2. Los reintegros en quetzales no cambian.
 
+**Corrección de la revisión de Opus (montos y tope en la moneda del documento).** La ficha da `topeDiferenciaMenor` en la moneda del
+documento (el tope en quetzales de la configuración convertido con el tipo del documento; el servidor lo valida con el tipo de la fecha
+del ajuste, así que puede diferir en centavos si el tipo cambió). Los mensajes que decían «Q» con montos de otra moneda usan
+`montoEnMoneda(centavos, moneda)` (`dominio/avisos.ts`: `Q1,200.00` en GTQ, `USD 1,200.00` en otra; `quetzales()` queda para lo que
+sí es en quetzales): saldo libre del ajuste y de la aplicación, saldo del cargo, tope de la diferencia menor, aviso de saldo a favor
+al recibir una nota, y los topes del saldo inicial (`DatosDeSaldoInicial.moneda`, solo para el mensaje).
+Los avisos de una nota sobre una factura del sistema anterior (`avisosDeNotaSobreFacturaAnterior`) siguen en quetzales: esa factura cuenta como GTQ (`MonedaDistintaALaFactura`).
+
 **Pruebas.** Unitarias: `conversion-de-moneda`, `reglas-de-moneda` (contraseña, aplicación, reintegro, equivalentes),
 `resolutor-de-moneda-del-saldo`, `recibir-documento-en-moneda`; de API: `cuentas-por-pagar-multimoneda-documentos`
 (factura y nota en dólares, ajuste, contraseñas, saldos iniciales con el tipo del corte).

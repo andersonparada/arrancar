@@ -35,6 +35,8 @@ export interface DatosDeSaldoInicial {
   saldoPendienteCentavos: number;
   referencia: string | null;
   tieneActivoFijo: boolean;
+  /** La moneda de los montos, solo para los mensajes; quetzales si falta. */
+  moneda?: string;
 }
 
 /** Si el valor está entre los dos límites, incluidos (falso con `NaN`). */
@@ -100,9 +102,9 @@ export function exigirMontosValidos(datos: DatosDeSaldoInicial): void {
   const tope = claseDe(datos.tipo) === 'abono' ? 0 : totalCentavos;
   if (!entre(retencionesCentavos, 0, tope)) throw new RetencionesInvalidas();
   const neto = totalCentavos - retencionesCentavos;
-  if (!entre(saldoPendienteCentavos, 1, neto)) throw new SaldoPendienteInvalido(neto);
+  if (!entre(saldoPendienteCentavos, 1, neto)) throw new SaldoPendienteInvalido(neto, datos.moneda);
   if (!entre(retencionesPorPracticarCentavos, 0, retencionesCentavos)) {
-    throw new RetencionesPorPracticarInvalidas(retencionesCentavos);
+    throw new RetencionesPorPracticarInvalidas(retencionesCentavos, datos.moneda);
   }
 }
 

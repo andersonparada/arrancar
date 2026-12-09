@@ -21,6 +21,7 @@ export function datosDeSolicitud(solicitud: SolicitudDeSaldoInicial): DatosDeSal
     saldoPendienteCentavos: aCentavos(solicitud.saldoPendiente),
     referencia: solicitud.referencia,
     tieneActivoFijo: solicitud.tieneActivoFijo ?? false,
+    moneda: solicitud.moneda?.trim().toUpperCase() || undefined,
   };
 }
 

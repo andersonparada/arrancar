@@ -105,7 +105,7 @@ export class RecibirDocumento {
         saldoLibreCentavos,
       });
     }
-    return saldoLibreCentavos > 0 ? [avisoDeSaldoALaFavor(saldoLibreCentavos)] : [];
+    return saldoLibreCentavos > 0 ? [avisoDeSaldoALaFavor(saldoLibreCentavos, guardado.moneda)] : [];
   }
 
   private async guardar(

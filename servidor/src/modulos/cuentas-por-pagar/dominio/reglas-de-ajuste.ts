@@ -52,9 +52,10 @@ export function validarAjuste(
   const { montoCentavos } = datos;
   if (montoCentavos <= 0) throw new MontoDeAjusteInvalido();
   if (montoCentavos > nota.saldoLibreCentavos) {
-    throw new AjusteMayorQueElSaldoLibre(etiquetaDe(nota.documento), nota.saldoLibreCentavos);
+    throw new AjusteMayorQueElSaldoLibre(etiquetaDe(nota.documento), nota.saldoLibreCentavos, nota.documento.moneda);
   }
-  if (causa === 'diferencia_menor' && montoCentavos > topeCentavos) throw new DiferenciaMenorSobreElTope(topeCentavos);
+  if (causa === 'diferencia_menor' && montoCentavos > topeCentavos)
+    throw new DiferenciaMenorSobreElTope(topeCentavos, nota.documento.moneda);
   const referencia = referenciaDelAcuerdo(datos.referencia);
   if (causa === 'compensado_con_otra_cuenta' && referencia === null) throw new ReferenciaObligatoria();
   return { montoCentavos, causa, referencia };

@@ -6607,3 +6607,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   equivalente, aplicación manual solo entre cargos de la misma moneda. Decisión: un reintegro en moneda extranjera se
   rechaza hasta que Bancos distinga monedas (MM-C3/MM-B2). Los pagos siguen en quetzales: no pagar un documento en
   dólares hasta MM-C3. Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C2: lo programado»).
+- 2026-12-02 · MM-C2, corrección de la revisión de Opus: la ficha de una nota da el tope de «Diferencia menor» en la
+  moneda del documento (antes en quetzales) y los avisos y errores de saldos, ajustes, aplicaciones y saldos iniciales
+  nombran la moneda del documento (`montoEnMoneda`) en vez de poner «Q» a dólares. Pruebas unitarias y de API.

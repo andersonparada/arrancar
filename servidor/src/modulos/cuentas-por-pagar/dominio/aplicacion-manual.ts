@@ -69,12 +69,20 @@ export function exigirMontosQueCaben(
   lineas.forEach(({ cargoId, montoCentavos }, indice) => {
     const cargo = cargos.get(cargoId)!;
     if (montoCentavos > cargo.saldoCentavos) {
-      throw new AplicacionMayorQueElSaldo(etiquetaDe(cargo.documento), cargo.saldoCentavos, indice);
+      throw new AplicacionMayorQueElSaldo(
+        etiquetaDe(cargo.documento),
+        { centavos: cargo.saldoCentavos, moneda: cargo.documento.moneda },
+        indice,
+      );
     }
   });
   const suma = lineas.reduce((total, { montoCentavos }) => total + montoCentavos, 0);
   if (suma > nota.saldoLibreCentavos) {
-    throw new AplicacionMayorQueElSaldoLibre(etiquetaDe(nota.documento), nota.saldoLibreCentavos);
+    throw new AplicacionMayorQueElSaldoLibre(
+      etiquetaDe(nota.documento),
+      nota.saldoLibreCentavos,
+      nota.documento.moneda,
+    );
   }
 }
 

@@ -131,6 +131,26 @@ describe('una nota en dólares', () => {
     expect(ajuste).toMatchObject({ moneda: 'USD', monto: '100.00', monto_en_quetzales: '750.00' });
   });
 
+  it('la ficha da el tope de «Diferencia menor» en dólares y los mensajes nombran la moneda', async () => {
+    const facturaId = await con.documentos.registrar(enDolares());
+    await retenerCien(facturaId);
+    const notaId = await con.documentos.registrarNota('NCRE', facturaId, { total: '1120.00', moneda: 'USD' });
+    const { id: notaPropia } = await filaDe(notaId);
+    await propietario().post(`${RUTA}/documentos/registrar`, { documentos: [{ id: notaPropia }] });
+
+    const ficha = await propietario().get(`${RUTA}/documentos/${notaPropia}`);
+    const sobre = await propietario().post(`${RUTA}/documentos/${notaPropia}/ajustes`, {
+      causa: 'diferencia_menor',
+      motivo: 'Redondeo',
+      monto: '100.00',
+    });
+
+    expect(ficha.cuerpo.moneda).toBe('USD');
+    expect(ficha.cuerpo.topeDiferenciaMenor).toBe('3.33');
+    expect(sobre.cuerpo.error.codigo).toBe('diferencia_menor_sobre_el_tope');
+    expect(sobre.cuerpo.error.mensaje).toContain('USD 3.33');
+  });
+
   it('una nota en quetzales no se aplica a mano a una factura en dólares', async () => {
     const proveedor = await con.unProveedor();
     const facturaUsd = await filaDe(await con.documentos.registrar({ ...proveedor, ...enDolares() }));
