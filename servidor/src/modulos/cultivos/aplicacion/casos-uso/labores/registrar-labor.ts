@@ -24,7 +24,11 @@ export class RegistrarLabor {
   private readonly armador: ArmadorDeDatosDeLabor;
 
   constructor(private readonly dependencias: DependenciasDeLabores) {
-    this.armador = new ArmadorDeDatosDeLabor(dependencias.referencias, dependencias.configuracion);
+    this.armador = new ArmadorDeDatosDeLabor({
+      referencias: dependencias.referencias,
+      configuracion: dependencias.configuracion,
+      fechaDeInicio: dependencias.fechaDeInicio,
+    });
   }
 
   /**

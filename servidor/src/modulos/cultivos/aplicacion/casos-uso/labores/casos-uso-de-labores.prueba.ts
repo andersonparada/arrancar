@@ -13,6 +13,7 @@ import {
   CicloConCiclosLigados,
   CicloConMovimientos,
   CicloNoPlanificado,
+  FechaDeLaborInvalida,
   LaborDeCicloCerrado,
   LaborYaAnulada,
   TarifaNoConfigurada,
@@ -22,6 +23,7 @@ import {
   AuxiliarEnMemoria,
   CiclosEnMemoria,
   ConfiguracionDeJornalesFija,
+  FechaDeInicioFija,
   LaboresEnMemoria,
   ReferenciasDeLaboresEnMemoria,
 } from '../../../pruebas/dobles-de-labores.js';
@@ -98,6 +100,7 @@ beforeEach(() => {
       jornaleros: { [JORNALERO]: { nombre: 'Ana', dpi: null, afiliadoIgss: true, activo: true } },
     }),
     configuracion: new ConfiguracionDeJornalesFija(),
+    fechaDeInicio: new FechaDeInicioFija(),
   };
 });
 
@@ -122,6 +125,14 @@ const registrar = (cambios: Partial<SolicitudDeLabor> = {}, vista: VistaDeCostos
   new RegistrarLabor(dependencias).ejecutar(operador, { solicitud: solicitud(cambios), vista });
 
 describe('RegistrarLabor', () => {
+  it('rechaza la labor anterior a la fecha de inicio de la empresa y no limita si aún no la tiene', async () => {
+    dependencias = { ...dependencias, fechaDeInicio: new FechaDeInicioFija('2026-05-10') };
+    await expect(registrar({ fecha: '2026-05-09' })).rejects.toBeInstanceOf(FechaDeLaborInvalida);
+    await expect(registrar({ fecha: '2026-05-10' })).resolves.toBeDefined();
+    dependencias = { ...dependencias, fechaDeInicio: new FechaDeInicioFija(null) };
+    await expect(registrar({ fecha: '2026-05-09' })).resolves.toBeDefined();
+  });
+
   it('toma la tarifa de la empresa, carga el auxiliar, publica el devengo y pone el ciclo en curso', async () => {
     const labor = await registrar();
 

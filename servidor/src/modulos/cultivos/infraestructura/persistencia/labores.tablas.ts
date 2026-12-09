@@ -101,6 +101,18 @@ const llavesDeCatalogos = (t: Columnas) => [
   }),
 ];
 
+/** §22.1: la base es la tarifa sin la bonificación; las cuotas solo cuentan los jornales de afiliados. */
+const reglasDeCarga = (t: Columnas) => [
+  check(
+    'labores_prestaciones_calculadas',
+    sql`${t.prestaciones} = round(${t.jornales} * greatest(coalesce(${t.tarifa}, 0) - ${t.bonificacionDiaria}, 0) * ${t.factorDePrestaciones} / 100, 2)`,
+  ),
+  check(
+    'labores_cuotas_calculadas',
+    sql`${t.cuotasPatronales} = round(${t.jornalesConIgss} * greatest(coalesce(${t.tarifa}, 0) - ${t.bonificacionDiaria}, 0) * ${t.factorDeCuotasPatronales} / 100, 2)`,
+  ),
+];
+
 const reglasDeJornales = (t: Columnas) => [
   check('labores_jornales_en_medios', sql`${t.jornales} >= 0 and ${t.jornales} * 2 = trunc(${t.jornales} * 2)`),
   check(
@@ -124,6 +136,7 @@ const reglasDeJornales = (t: Columnas) => [
     'labores_carga_calculada',
     sql`${t.prestaciones} >= 0 and ${t.cuotasPatronales} >= 0 and ${t.cargaLaboral} = ${t.prestaciones} + ${t.cuotasPatronales}`,
   ),
+  ...reglasDeCarga(t),
 ];
 
 const reglas = (t: Columnas) => [

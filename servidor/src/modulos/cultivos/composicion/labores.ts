@@ -10,6 +10,7 @@ import { RegistrarLabor } from '../aplicacion/casos-uso/labores/registrar-labor.
 import { LaboresControlador } from '../http/labores.controlador.js';
 import { rutasLabores } from '../http/labores.rutas.js';
 import { ConfiguracionDeJornalesEnConfiguracion } from '../infraestructura/configuracion-de-jornales-en-configuracion.js';
+import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasDeLaboresDrizzle } from '../infraestructura/persistencia/consultas-de-labores.drizzle.js';
 import { ReferenciasDeLaboresDrizzle } from '../infraestructura/persistencia/referencias-de-labores.drizzle.js';
@@ -30,6 +31,7 @@ function dependenciasDeLabores(): DependenciasDeLabores {
     auxiliar: new AuxiliarDeCostosDrizzle(),
     referencias: new ReferenciasDeLaboresDrizzle(),
     configuracion: new ConfiguracionDeJornalesEnConfiguracion(),
+    fechaDeInicio: new FechaDeInicioEnMediador(),
   };
 }
 

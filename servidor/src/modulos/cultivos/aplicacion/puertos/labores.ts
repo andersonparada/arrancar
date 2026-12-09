@@ -53,6 +53,11 @@ export interface ConfiguracionDeJornales {
   obtener(operador: { cuentaId: string; empresaId: string }): Promise<ParametrosDeJornalesDeLaEmpresa>;
 }
 
+/** La fecha de inicio de la empresa (su carga inicial, que vive en Empresas); `null` si todavía no la tiene. */
+export interface FechaDeInicioDeLaEmpresa {
+  obtener(operador: { cuentaId: string; empresaId: string }): Promise<string | null>;
+}
+
 /** Una fila nueva del auxiliar de costos. */
 export interface FilaNuevaDelAuxiliar {
   empresaId: string;

@@ -11,13 +11,14 @@ import {
 } from '../../../dominio/datos-de-labor.js';
 import {
   BonificacionNoConfigurada,
+  FechaDeLaborInvalida,
   LaborInvalida,
   TarifaNoConfigurada,
   TarifaSinPermiso,
 } from '../../../dominio/errores-de-labores.js';
 import type { SolicitudDeLabor, SolicitudDeTrabajador, VistaDeCostos } from '../../dto/labor.dto.js';
 import type { ParametrosDeJornalesDeLaEmpresa, ReferenciasDeLabores } from '../../puertos/labores.js';
-import type { ConfiguracionDeJornales } from '../../puertos/labores.js';
+import type { ConfiguracionDeJornales, FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
 
 /** Lo que el armado entrega: los datos de la labor y lo que hace falta para auditar la tarifa. */
 export interface LaborArmada {
@@ -62,8 +63,11 @@ function centesimasDe(texto: string | null): number | null {
 /** Arma los datos de la labor a partir de lo que se escribió y de lo que la empresa configuró (§3.9, §22.1). */
 export class ArmadorDeDatosDeLabor {
   constructor(
-    private readonly referencias: ReferenciasDeLabores,
-    private readonly configuracion: ConfiguracionDeJornales,
+    private readonly puertos: {
+      referencias: ReferenciasDeLabores;
+      configuracion: ConfiguracionDeJornales;
+      fechaDeInicio: FechaDeInicioDeLaEmpresa;
+    },
   ) {}
 
   /**
@@ -75,8 +79,9 @@ export class ArmadorDeDatosDeLabor {
     const { operador, ciclo, solicitud, hoy } = entrada;
     const propiedades = ciclo.instantanea();
     exigirFechaDeLabor(solicitud.fecha, { hoy, siembraPlaneada: propiedades.fechaDeSiembraPlaneada });
+    await this.exigirDespuesDelInicio(operador, solicitud.fecha);
     this.exigirParcelaDelCiclo(propiedades.parcelas, solicitud.parcelaId);
-    const parametros = await this.configuracion.obtener(operador);
+    const parametros = await this.puertos.configuracion.obtener(operador);
     const medios = mediosDe(solicitud.jornales, 'Jornales');
     const trabajadores = await this.trabajadores(solicitud.trabajadores);
     const datos: DatosDeLabor = {
@@ -107,6 +112,13 @@ export class ArmadorDeDatosDeLabor {
     };
   }
 
+  /** Una labor anterior a la fecha de inicio de la empresa contaría dos veces: el saldo inicial ya cubre ese periodo. */
+  private async exigirDespuesDelInicio(operador: Operador, fecha: string): Promise<void> {
+    const inicio = await this.puertos.fechaDeInicio.obtener(operador);
+    if (inicio !== null && fecha < inicio)
+      throw new FechaDeLaborInvalida(`La labor no puede ser anterior a la fecha de inicio de la empresa (${inicio}).`);
+  }
+
   private exigirParcelaDelCiclo(parcelas: ReadonlyArray<{ parcelaId: string }>, parcelaId: string | null): void {
     if (parcelaId !== null && !parcelas.some((parcela) => parcela.parcelaId === parcelaId))
       throw new LaborInvalida('La parcela no es del ciclo.');
@@ -114,11 +126,12 @@ export class ArmadorDeDatosDeLabor {
 
   /** El rubro escrito o, si no, el del tipo de labor; ambos deben existir y estar activos. */
   private async rubroDe(solicitud: SolicitudDeLabor): Promise<string> {
-    const tipo = await this.referencias.tipoDeLabor(solicitud.tipoDeLaborId);
+    const tipo = await this.puertos.referencias.tipoDeLabor(solicitud.tipoDeLaborId);
     if (!tipo) throw new RecursoNoEncontrado('El tipo de labor');
     if (!tipo.activo) throw new LaborInvalida('El tipo de labor está inactivo.');
     const rubroId = solicitud.rubroId ?? tipo.rubroId;
-    if (!(await this.referencias.rubroActivo(rubroId))) throw new LaborInvalida('El rubro no existe o está inactivo.');
+    if (!(await this.puertos.referencias.rubroActivo(rubroId)))
+      throw new LaborInvalida('El rubro no existe o está inactivo.');
     return rubroId;
   }
 
@@ -143,7 +156,7 @@ export class ArmadorDeDatosDeLabor {
         afiliado: escrito.afiliadoIgss ?? false,
       };
     }
-    const jornalero = await this.referencias.jornalero(escrito.jornaleroId);
+    const jornalero = await this.puertos.referencias.jornalero(escrito.jornaleroId);
     if (!jornalero) throw new RecursoNoEncontrado('El jornalero');
     if (!jornalero.activo) throw new LaborInvalida(`El jornalero ${jornalero.nombre} está inactivo.`);
     const { nombre, dpi, afiliadoIgss: afiliado } = jornalero;
@@ -156,7 +169,7 @@ export class ArmadorDeDatosDeLabor {
     if (activoFijoId === null && horasDeMaquina === null) return null;
     if (activoFijoId === null || horasDeMaquina === null)
       throw new LaborInvalida('La máquina y sus horas se anotan juntas.');
-    if (!(await this.referencias.activoFijoExiste(activoFijoId))) throw new RecursoNoEncontrado('La máquina');
+    if (!(await this.puertos.referencias.activoFijoExiste(activoFijoId))) throw new RecursoNoEncontrado('La máquina');
     return { activoFijoId, horasCentesimas: aCentavos(horasDeMaquina) };
   }
 }

@@ -12,6 +12,7 @@ import type {
   AuxiliarDeCostos,
   ConfiguracionDeJornales,
   ConsultasDeLabores,
+  FechaDeInicioDeLaEmpresa,
   ReferenciasDeLabores,
   RepositorioDeLabores,
 } from '../../puertos/labores.js';
@@ -31,6 +32,7 @@ export interface DependenciasDeLabores {
   auxiliar: AuxiliarDeCostos;
   referencias: ReferenciasDeLabores;
   configuracion: ConfiguracionDeJornales;
+  fechaDeInicio: FechaDeInicioDeLaEmpresa;
 }
 
 /**

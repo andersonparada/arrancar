@@ -8,6 +8,7 @@ import type {
   AuxiliarDeCostos,
   ConfiguracionDeJornales,
   ConsultasDeLabores,
+  FechaDeInicioDeLaEmpresa,
   FilaNuevaDelAuxiliar,
   JornaleroParaLabor,
   ParametrosDeJornalesDeLaEmpresa,
@@ -166,5 +167,14 @@ export class ConfiguracionDeJornalesFija implements ConfiguracionDeJornales {
       salarioMinimoCentavos: null,
       ...this.parametros,
     };
+  }
+}
+
+/** La fecha de inicio de la empresa, fija. */
+export class FechaDeInicioFija implements FechaDeInicioDeLaEmpresa {
+  constructor(private readonly fecha: string | null = '2026-01-01') {}
+
+  async obtener(): Promise<string | null> {
+    return this.fecha;
   }
 }
