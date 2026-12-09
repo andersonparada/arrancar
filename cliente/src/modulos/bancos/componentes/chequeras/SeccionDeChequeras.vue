@@ -12,7 +12,7 @@ const props = defineProps<{ cuentaBancariaId: string }>();
 const { chequeras, cargando, cambiarEstado, edicion, enviando, errores, nueva, guardar, ...conFormato } = usarChequeras(
   props.cuentaBancariaId,
 );
-const { formato, abrirFormato, guardarFormato, cerrarFormato } = conFormato;
+const { formato, abrirFormato, guardarFormato, cerrarFormato, quitarTodoElAjuste } = conFormato;
 </script>
 
 <template>
@@ -35,10 +35,14 @@ const { formato, abrirFormato, guardarFormato, cerrarFormato } = conFormato;
     />
     <VentanaDeFormatoDeChequera
       v-model="formato.valor"
+      v-model:edicion="formato.ajuste.edicion"
       :chequera="formato.chequera"
       :opciones="formato.opciones"
       :enviando="formato.enviando"
       :errores="formato.errores"
+      :ajuste="formato.ajuste"
+      :ajustable="formato.ajustable"
+      @quitar-ajuste="quitarTodoElAjuste"
       @cerrar="cerrarFormato"
       @guardar="guardarFormato"
     />

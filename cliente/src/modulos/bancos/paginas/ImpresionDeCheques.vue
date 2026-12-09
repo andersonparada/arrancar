@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import AvisoDeTamanoReal from '../componentes/formatos-de-cheque/AvisoDeTamanoReal.vue';
+import AvisosDeLaImpresion from '../componentes/impresion-de-cheques/AvisosDeLaImpresion.vue';
 import ChequeParaImpresion from '../componentes/impresion-de-cheques/ChequeParaImpresion.vue';
 import { textoDeImprimir, type ParteDeLaImpresion } from '../composables/impresion-de-cheques/armado-de-la-impresion';
 import { usarImpresionDeCheques } from '../composables/impresion-de-cheques/usar-impresion-de-cheques';
@@ -70,7 +71,8 @@ const botones = computed(() => {
         Este cheque ya se imprimió. Para sacar otra copia use «Reimprimir» en su tarjeta, con su motivo: así queda en la
         auditoría.
       </p>
-      <AvisoDeTamanoReal :avisos="avisosDeLaImpresion" />
+      <AvisoDeTamanoReal />
+      <AvisosDeLaImpresion :avisos="avisosDeLaImpresion" />
     </div>
 
     <div class="space-y-8 print:space-y-0">

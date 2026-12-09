@@ -10,11 +10,18 @@ export function detallesDeFormatoDeCheque(
   const base = plantillas.find((plantilla) => plantilla.clave === registro.base)?.nombre ?? registro.base;
   const usos = registro.chequerasQueLoUsan;
   return [
-    { etiqueta: 'Plantilla de fábrica', valor: base },
+    { etiqueta: 'Plantilla de fábrica', valor: `${base}, versión ${registro.versionDeBase}` },
     { etiqueta: 'Chequeras que lo usan', valor: String(usos) },
     {
       etiqueta: 'Prueba de alineación',
-      valor: registro.probadoEn ? `Hecha el ${formatearFechaHora(registro.probadoEn)}` : 'Sin hacer',
+      valor:
+        registro.probado && registro.probadoEn ? `Hecha el ${formatearFechaHora(registro.probadoEn)}` : 'Sin hacer',
     },
   ];
+}
+
+/** La marca junto al nombre de la tarjeta: lo más urgente para el operador (una versión nueva, o la prueba que falta). */
+export function insigniaDelFormato(registro: FormatoDeChequeGuardado): string | undefined {
+  if (registro.versionNueva) return 'Versión nueva';
+  return registro.probado ? undefined : 'Sin probar';
 }

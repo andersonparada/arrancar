@@ -6,6 +6,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
 import TarjetaDeFormatoDeCheque from '../componentes/formatos-de-cheque/TarjetaDeFormatoDeCheque.vue';
 import TarjetaDePlantillaDeCheque from '../componentes/formatos-de-cheque/TarjetaDePlantillaDeCheque.vue';
+import VentanaDeAdopcion from '../componentes/formatos-de-cheque/VentanaDeAdopcion.vue';
 import VentanaDeFormatoDeCheque from '../componentes/formatos-de-cheque/VentanaDeFormatoDeCheque.vue';
 import { usarFormatosDeCheque } from '../composables/formatos-de-cheque/usar-formatos-de-cheque';
 import { VENTANAS_BANCOS } from '../textos';
@@ -22,7 +23,10 @@ const {
   nuevo,
   abrir,
   cambiarBase,
+  cerrar,
   guardar,
+  adopcion,
+  adoptarDesdeLaEdicion,
   eliminacion,
   cambiarEstado,
 } = usarFormatosDeCheque();
@@ -51,6 +55,7 @@ const {
           @editar="abrir(registro)"
           @eliminar="eliminacion.abrir(registro)"
           @cambiar-estado="cambiarEstado(registro)"
+          @adoptar="adopcion.abrir(registro)"
         />
       </li>
     </ul>
@@ -72,9 +77,17 @@ const {
       :problemas="problemas"
       :enviando="enviando"
       :plantillas="plantillas"
-      @cerrar="edicion.abierta = false"
+      @cerrar="cerrar"
       @guardar="guardar"
+      @adoptar="adoptarDesdeLaEdicion"
       @cambiar-base="cambiarBase"
+    />
+    <VentanaDeAdopcion
+      :vista="adopcion.vista.value"
+      :enviando="adopcion.enviando.value"
+      :rechazo="adopcion.rechazo.value"
+      @cerrar="adopcion.cerrar"
+      @confirmar="adopcion.adoptar"
     />
     <VentanaDeMotivo
       v-model:motivo="eliminacion.motivo"

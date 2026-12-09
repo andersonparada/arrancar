@@ -5,7 +5,6 @@ import { apiImpresionDeCheques } from '../../servicios/impresion-de-cheques.api'
 import type { VistaDeImpresion } from '../../servicios/tipos-de-impresion-de-cheques';
 import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import {
-  avisosDeLaVista,
   idsDeLaVista,
   parteInicial,
   partesDeLaVista,
@@ -14,6 +13,7 @@ import {
   tituloDelDocumento,
   type ParteDeLaImpresion,
 } from './armado-de-la-impresion';
+import { avisosClasificados, hayQueConfirmarAntesDeImprimir, type AvisoDeImpresion } from './avisos-de-impresion';
 import { tomarImpresionLista } from './impresion-lista';
 
 /** El nombre de la ventana es el que sugiere el navegador al guardar en PDF; al salir se devuelve el anterior. */
@@ -51,26 +51,42 @@ async function registrarSiHaceFalta(vista: Ref<VistaDeImpresion | null>, registr
   registrada.value = true;
 }
 
+const PREGUNTA_SIN_PROBAR = {
+  titulo: 'Formato sin probar',
+  mensaje:
+    'El formato de estos cheques todavía no tiene su prueba de alineación. Si imprime ahora, el texto puede salir fuera de lugar y el cheque no se podrá blanquear. ¿Imprimir de todos modos?',
+  textoConfirmar: 'Imprimir de todos modos',
+};
+
 /**
  * Mandar a la impresora una parte: si algún cheque todavía no figura como impreso, primero se registra (todo o nada),
  * se vuelve a dibujar con lo que responde el servidor y recién entonces se abre el diálogo del navegador.
  */
-function usarEnvioALaImpresora(
-  vista: Ref<VistaDeImpresion | null>,
-  registrada: Ref<boolean>,
-  parte: Ref<ParteDeLaImpresion>,
-) {
+interface EstadoDelEnvio {
+  vista: Ref<VistaDeImpresion | null>;
+  registrada: Ref<boolean>;
+  parte: Ref<ParteDeLaImpresion>;
+  confirmarSinProbar: () => boolean;
+}
+
+/** Registra si hace falta, dibuja la parte pedida y abre el diálogo del navegador. */
+async function registrarYMandar({ vista, registrada, parte }: EstadoDelEnvio, deQue: ParteDeLaImpresion) {
+  await registrarSiHaceFalta(vista, registrada);
+  parte.value = deQue;
+  await nextTick();
+  window.print();
+}
+
+function usarEnvioALaImpresora(estado: EstadoDelEnvio) {
   const avisos = usarAvisos();
   const imprimiendo = ref(false);
 
   async function imprimir(deQue: ParteDeLaImpresion): Promise<void> {
-    if (!vista.value) return;
+    if (!estado.vista.value) return;
+    if (estado.confirmarSinProbar() && !(await avisos.confirmar(PREGUNTA_SIN_PROBAR))) return;
     imprimiendo.value = true;
     try {
-      await registrarSiHaceFalta(vista, registrada);
-      parte.value = deQue;
-      await nextTick();
-      window.print();
+      await registrarYMandar(estado, deQue);
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo registrar la impresión.');
     } finally {
@@ -96,11 +112,17 @@ export function usarImpresionDeCheques(ids: string[]) {
   );
   const partes = computed(() => (vista.value ? partesDeLaVista(vista.value) : { cheques: 0, comprobantes: 0 }));
   const situacion = computed(() => (vista.value ? situacionDeLaImpresion(vista.value, registrada.value) : null));
-  const avisosDeLaImpresion = computed(() => (vista.value ? avisosDeLaVista(vista.value) : []));
+  const avisosDeLaImpresion = computed(() => (vista.value ? avisosClasificados(vista.value) : []));
   usarPapelImpreso(() => (vista.value ? reglaDePaginaDe(vista.value, parte.value) : ''));
   usarTituloDelPapel(vista);
   watch(vista, (papel) => papel && (parte.value = parteInicial(papel)), { once: true });
-  const envio = usarEnvioALaImpresora(vista, registrada, parte);
+  const envio = usarEnvioALaImpresora({
+    vista,
+    registrada,
+    parte,
+    confirmarSinProbar: () =>
+      hayQueConfirmarAntesDeImprimir(avisosDeLaImpresion.value as AvisoDeImpresion[], situacion.value),
+  });
 
   return { vista, cargando, problema, parte, partes, situacion, avisosDeLaImpresion, ...envio };
 }

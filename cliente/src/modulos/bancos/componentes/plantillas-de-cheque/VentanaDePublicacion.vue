@@ -59,7 +59,7 @@ const edicion = defineModel<EdicionDeVersion>({ required: true });
         :ayuda="ADVERTENCIA_DEL_MOTIVO"
         :error="errores.motivo"
       />
-      <CamposDeMedidasDelFormato v-if="edicion.formato" v-model="edicion.formato" :problemas="problemas" />
+      <CamposDeMedidasDelFormato v-if="edicion.formato" v-model="edicion.formato" capa="base" :problemas="problemas" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
