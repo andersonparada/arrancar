@@ -25,7 +25,7 @@ defineEmits<{ quitar: [aplicacion: AplicacionDeNota] }>();
         class="flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 ring-1 ring-tierra-200 dark:ring-tierra-700"
       >
         <p class="min-w-0 text-sm">
-          <span class="font-medium">{{ aplicacion.cargo }}</span>
+          <span class="font-medium">{{ aplicacion.abono }} → {{ aplicacion.cargo }}</span>
           <span class="text-tierra-600 dark:text-tierra-300">
             · {{ formatearMonto(aplicacion.monto) }} el {{ formatearFecha(aplicacion.fecha) }}
           </span>

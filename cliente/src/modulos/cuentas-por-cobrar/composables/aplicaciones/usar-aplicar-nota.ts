@@ -8,6 +8,7 @@ import { aplicarAlMasViejo } from '../cobros/edicion-de-cobro';
 import {
   erroresDeAplicacion,
   erroresPorFactura,
+  notaTrasRecargar,
   resumenDeAplicacion,
   resumenDeConfirmacion,
   separarPorCompatibilidad,
@@ -25,10 +26,8 @@ function usarEleccion(clienteInicial: string | null, notaInicial: string | null)
   const saldos = usarSaldosDelCliente(clienteId);
   const notas = computed(() => saldos.datos.value?.abonos ?? []);
   const nota = computed(() => notas.value.find(({ id }) => id === notaId.value) ?? null);
-  // Con una sola nota con saldo no hay nada que elegir; si la pedida ya no tiene saldo, se deja ver el aviso.
-  watch(notas, (lista) => {
-    if (!lista.some(({ id }) => id === notaId.value)) notaId.value = lista.length === 1 ? lista[0]!.id : null;
-  });
+  // Con una sola nota con saldo no hay nada que elegir; la elegida se conserva aunque se agote, para ver y quitar lo aplicado.
+  watch(notas, (lista) => (notaId.value = notaTrasRecargar(notaId.value, lista)));
   watch(clienteId, () => {
     notaId.value = null;
     montos.value = {};

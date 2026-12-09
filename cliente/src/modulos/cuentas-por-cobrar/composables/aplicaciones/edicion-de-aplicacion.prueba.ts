@@ -5,6 +5,7 @@ import {
   erroresDeAplicacion,
   erroresPorFactura,
   notaConSaldoLibre,
+  notaTrasRecargar,
   resumenDeAplicacion,
   resumenDeConfirmacion,
   rutaParaAplicar,
@@ -156,5 +157,18 @@ describe('resumenDeConfirmacion', () => {
     const texto = resumenDeConfirmacion(nota, resumenDeAplicacion(nota, { a: '100', b: '50' }), 'Ana');
     expect(texto).toContain('2 facturas');
     expect(texto).toContain('sin saldo');
+  });
+});
+
+describe('notaTrasRecargar', () => {
+  it('conserva la nota elegida aunque se haya agotado', () => {
+    expect(notaTrasRecargar('n', [])).toBe('n');
+    expect(notaTrasRecargar('n', [documento({ id: 'otra' })])).toBe('n');
+  });
+
+  it('solo elige sola cuando no había nota y queda una', () => {
+    expect(notaTrasRecargar(null, [documento({ id: 'otra' })])).toBe('otra');
+    expect(notaTrasRecargar(null, [documento({ id: 'a' }), documento({ id: 'b' })])).toBeNull();
+    expect(notaTrasRecargar(null, [])).toBeNull();
   });
 });

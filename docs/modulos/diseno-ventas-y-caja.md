@@ -4333,3 +4333,4 @@ con la barra pegada abajo (cuánto rebaja, cuánto le queda libre a la nota), «
 - **Montos parciales:** una o varias facturas, sin pasar el saldo de la nota ni el de cada factura (se avisa antes de enviar y el servidor revalida; sus errores
   `aplicaciones.N.monto|cargoId` vuelven a la fila de su factura). La fecha es hoy (el servidor la acepta distinta, la pantalla no la pide).
 - **Quitar:** ventana con motivo obligatorio que dice qué va a pasar; queda en la auditoría (`quitar`).
+- **Corrección de revisión:** tras aplicar y agotar una nota, la pantalla no suelta la nota elegida. El selector sigue mostrando solo las notas con saldo, pero «Lo que esta nota ya rebajó» (con «Quitar») queda a la vista para cualquier nota elegida, y cada fila dice «nota → factura». Una nota se elige sola únicamente si no había ninguna y queda una (`notaTrasRecargar`).

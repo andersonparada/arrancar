@@ -60,7 +60,9 @@ const volver = { texto: 'Documentos por cobrar', ruta: { name: 'cuentas-por-cobr
       </TarjetaBase>
 
       <EstadoVacio
-        v-if="pantalla.clienteId.value && saldos.datos.value && pantalla.notas.value.length === 0"
+        v-if="
+          pantalla.clienteId.value && saldos.datos.value && pantalla.notas.value.length === 0 && !pantalla.notaId.value
+        "
         :icono="FileMinus2"
         titulo="Este cliente no tiene notas con saldo"
         descripcion="Las notas de crédito y de abono se aplican solas a su factura al registrarse. Aquí aparece el saldo que les sobre."
@@ -88,15 +90,15 @@ const volver = { texto: 'Documentos por cobrar', ruta: { name: 'cuentas-por-cobr
           :enviando="aplicacion.enviando.value"
           @cancelar="router.back()"
         />
-        <TarjetaBase>
-          <AplicacionesDeLaNota
-            :aplicaciones="pantalla.aplicadas.datos.value"
-            :cargando="pantalla.aplicadas.cargando.value"
-            :fallo="pantalla.aplicadas.fallo.value"
-            @quitar="quitar.pedir"
-          />
-        </TarjetaBase>
       </template>
+      <TarjetaBase v-if="pantalla.notaId.value">
+        <AplicacionesDeLaNota
+          :aplicaciones="pantalla.aplicadas.datos.value"
+          :cargando="pantalla.aplicadas.cargando.value"
+          :fallo="pantalla.aplicadas.fallo.value"
+          @quitar="quitar.pedir"
+        />
+      </TarjetaBase>
     </form>
     <VentanaDeMotivo
       v-model="quitar.edicion.value"

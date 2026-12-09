@@ -135,3 +135,13 @@ export function notaConSaldoLibre(documento: { clase: string; estado: string; sa
 export function rutaParaAplicar(clienteId: string, notaId?: string) {
   return { name: 'cuentas-por-cobrar.notas.aplicar', query: { clienteId, ...(notaId ? { notaId } : {}) } };
 }
+
+/**
+ * La nota que queda elegida cuando cambia la lista de notas con saldo: solo se elige sola si no había ninguna y queda
+ * una; la que ya estaba elegida se conserva aunque se haya quedado sin saldo, para seguir viendo (y quitando) lo que
+ * rebajó.
+ */
+export function notaTrasRecargar(actual: string | null, conSaldo: readonly SaldoDeDocumento[]): string | null {
+  if (actual) return actual;
+  return conSaldo.length === 1 ? conSaldo[0]!.id : null;
+}
