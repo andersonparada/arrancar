@@ -4,6 +4,7 @@ import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { rotuloDeAnimalEnManga, type AnimalParaPesar } from '../pesos/captura-de-manga';
 import { eligeDeUnaLista, esActividadDeManga, type ActividadDeManga } from './actividades-de-manga';
 import { edicionDeActividadNueva } from './captura-de-actividad';
+import { motivoParaNoElegir } from './pendientes-de-la-manga';
 import { rotuloDeCria } from './filas-de-pendientes';
 import { usarAnimalDeLaSerie, type AnimalDeLaSerie } from './usar-animal-de-la-serie';
 import { usarEleccionDeLaSerie } from './usar-eleccion-de-la-serie';
@@ -41,7 +42,7 @@ export function usarCapturaDeActividad(jornada: Ref<Jornada | null>, animalesDel
   const yaHecho = (id: string): boolean => lista.hechos.value.some((hecho) => hecho.animalId === id);
   const rotulo = (animal: AnimalDeLaSerie): string =>
     deLista.value ? rotuloDeCria(animal) : rotuloDeAnimalEnManga(animal);
-  const turno = usarAnimalDeLaSerie(rotulo, yaHecho);
+  const turno = usarAnimalDeLaSerie(rotulo, yaHecho, (animal) => motivoParaNoElegir(actividad.value, animal));
   const detalle = usarDetalleDeLaJornada(jornada);
   const guardado = usarGuardadoDeLaSerie({ actividad, edicion, turno, lista, detalle });
   const eleccion = usarEleccionDeLaSerie(turno, jornada, { deLista, animalesDelLote, yaHecho, actividad });

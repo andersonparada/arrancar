@@ -11,6 +11,7 @@ import PendientesDeLaManga from '../componentes/manga/PendientesDeLaManga.vue';
 import PesadasDeLaManga from '../componentes/manga/PesadasDeLaManga.vue';
 import PreparacionDeManga from '../componentes/manga/PreparacionDeManga.vue';
 import ResumenDeLaManga from '../componentes/manga/ResumenDeLaManga.vue';
+import { textosDePendientes } from '../composables/reproduccion/pendientes-de-la-manga';
 import { usarManga } from '../composables/pesos/usar-manga';
 import { definicionDe, notaDeDeshacer } from '../composables/reproduccion/actividades-de-manga';
 import { VENTANAS_GANADERIA } from '../textos';
@@ -64,6 +65,8 @@ const mostrar = (kilos: number): string => captura.unidad.mostrar(kilos);
         :texto="m.textoFinal.value"
         :nombre-del-lote="m.jornada.value.loteNombre"
         :pendientes="m.pendientes.value"
+        :titulo="textosDePendientes(m.jornada.value.actividad).titulo"
+        :vacio="textosDePendientes(m.jornada.value.actividad).vacio"
         @nueva="m.nueva"
       />
       <template v-else>
@@ -84,6 +87,8 @@ const mostrar = (kilos: number): string => captura.unidad.mostrar(kilos);
         <PendientesDeLaManga
           v-if="m.pendientes.value"
           :pendientes="m.pendientes.value"
+          :titulo="textosDePendientes(m.jornada.value.actividad).titulo"
+          :vacio="textosDePendientes(m.jornada.value.actividad).vacio"
           @elegir="m.jornada.value.actividad === 'pesaje' ? captura.elegir($event) : serie.elegir($event)"
         />
         <PesadasDeLaManga

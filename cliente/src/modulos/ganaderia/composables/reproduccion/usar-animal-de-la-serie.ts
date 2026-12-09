@@ -12,6 +12,9 @@ export interface AnimalDeLaSerie extends AnimalParaPesar {
   madreArete?: string | null;
 }
 
+const textoDeYaHecho = (animal: AnimalDeLaSerie): string =>
+  `${rotuloDeAnimalEnManga(animal)} ya tiene su registro en esta manga. Para cambiarlo, toque «Deshacer» en la lista o corríjalo en su ficha.`;
+
 const MAXIMO_DE_CRIAS_A_OFRECER = 30;
 
 /** Lo escrito, el animal elegido y el aviso; si se cambia lo escrito, el animal deja de estar elegido. */
@@ -38,13 +41,18 @@ function usarCampoDeLaSerie(rotulo: (animal: AnimalDeLaSerie) => string) {
  * El animal que se está atendiendo: lo escrito, el elegido y el aviso de por qué no se pudo elegir. Cada elección trae su
  * propia clave de captura, que no cambia mientras se reintenta guardar.
  */
-export function usarAnimalDeLaSerie(rotulo: (animal: AnimalDeLaSerie) => string, yaHecho: (id: string) => boolean) {
+export function usarAnimalDeLaSerie(
+  rotulo: (animal: AnimalDeLaSerie) => string,
+  yaHecho: (id: string) => boolean,
+  noSePuede: (animal: AnimalDeLaSerie) => string | null = () => null,
+) {
   const campo = usarCampoDeLaSerie(rotulo);
   let clave = claveNueva();
 
   function elegir(animal: AnimalDeLaSerie): boolean {
-    if (yaHecho(animal.id)) {
-      campo.aviso.value = `${rotuloDeAnimalEnManga(animal)} ya tiene su registro en esta manga. Para cambiarlo, toque «Deshacer» en la lista o corríjalo en su ficha.`;
+    const motivo = noSePuede(animal) ?? (yaHecho(animal.id) ? textoDeYaHecho(animal) : null);
+    if (motivo) {
+      campo.aviso.value = motivo;
       return false;
     }
     campo.elegido.value = animal;
