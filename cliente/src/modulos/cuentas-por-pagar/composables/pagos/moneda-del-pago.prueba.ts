@@ -50,10 +50,14 @@ describe('tipo acordado y equivalente', () => {
   });
 
   it('muestra lo que equivale el pago al tipo acordado', () => {
-    expect(equivalenteDelPago(100000, 'deuda_extranjera', '7.5')).toBe('7500.00');
-    expect(equivalenteDelPago(750000, 'cuenta_extranjera', '7.5')).toBe('1000.00');
-    expect(equivalenteDelPago(100000, 'misma', '7.5')).toBeNull();
-    expect(equivalenteDelPago(0, 'deuda_extranjera', '7.5')).toBeNull();
+    expect(equivalenteDelPago(100000, { caso: 'deuda_extranjera', tipo: '7.5', monedaDeLaCuenta: 'GTQ' })).toMatch(
+      /Q\s?7,500\.00/,
+    );
+    expect(equivalenteDelPago(750000, { caso: 'cuenta_extranjera', tipo: '7.5', monedaDeLaCuenta: 'USD' })).toMatch(
+      /1,000\.00/,
+    );
+    expect(equivalenteDelPago(100000, { caso: 'misma', tipo: '7.5', monedaDeLaCuenta: 'GTQ' })).toBeNull();
+    expect(equivalenteDelPago(0, { caso: 'deuda_extranjera', tipo: '7.5', monedaDeLaCuenta: 'GTQ' })).toBeNull();
   });
 });
 

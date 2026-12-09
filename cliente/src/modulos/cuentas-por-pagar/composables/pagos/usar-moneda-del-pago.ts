@@ -3,12 +3,23 @@ import type { MediosDePago, NotaParaLigar, ParaPagar } from '../../servicios/tip
 import { cargosIncluidos, lineasDelPago, totalDelPago, type EdicionDePago } from './edicion-de-pago';
 import {
   casoDeMoneda,
+  type CruceDelPago,
   cuentaDelMedio,
   equivalenteDelPago,
   monedaDeLosCargos,
   monedaExtranjeraDelPago,
   pideTipoAcordado,
 } from './moneda-del-pago';
+
+function equivalenteDe(
+  edicion: EdicionDePago,
+  datos: ParaPagar | null,
+  { caso, monedaDeLaCuenta }: Pick<CruceDelPago, 'caso' | 'monedaDeLaCuenta'>,
+): string | null {
+  if (!datos) return null;
+  const total = totalDelPago(lineasDelPago(edicion, datos));
+  return equivalenteDelPago(total, { caso, tipo: edicion.tipoDeCambio, monedaDeLaCuenta });
+}
 
 /**
  * Lo que la pantalla de pago sabe de las monedas: la de los cargos elegidos, la de la cuenta con la que se paga, cómo se
@@ -30,9 +41,7 @@ export function usarMonedaDelPago(
     monedaDeLaCuenta,
     casoDeMoneda: caso,
     equivalente: computed(() =>
-      datos.value
-        ? equivalenteDelPago(totalDelPago(lineasDelPago(edicion, datos.value)), caso.value, edicion.tipoDeCambio)
-        : null,
+      equivalenteDe(edicion, datos.value, { caso: caso.value, monedaDeLaCuenta: monedaDeLaCuenta.value }),
     ),
     pideTipoAcordado: computed(() => pideTipoAcordado(caso.value)),
     monedaExtranjera: computed(() => monedaExtranjeraDelPago(monedaDeLosCargosElegidos.value, monedaDeLaCuenta.value)),

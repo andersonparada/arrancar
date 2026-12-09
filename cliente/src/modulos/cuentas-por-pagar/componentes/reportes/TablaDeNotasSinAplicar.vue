@@ -40,9 +40,11 @@ defineProps<{ filas: FilaDeNotaSinAplicar[] }>();
             <span class="block text-xs text-tierra-500">Nota N.º {{ formatearTexto(fila.numero) }}</span>
           </td>
           <td class="min-w-32 px-3 py-2">{{ formatearTexto(fila.referencia) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.monto) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.aplicado) }}</td>
-          <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ formatearMonto(fila.disponible) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.monto, fila.moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.aplicado, fila.moneda) }}</td>
+          <td class="px-3 py-2 text-right font-semibold tabular-nums">
+            {{ formatearMonto(fila.disponible, fila.moneda) }}
+          </td>
           <td class="px-3 py-2 whitespace-nowrap">{{ textoDeDiasSinAplicar(fila.diasSinAplicar) }}</td>
           <td class="px-3 py-2 whitespace-nowrap">
             <InsigniaBase :tono="fila.conciliada ? 'campo' : 'tierra'">{{

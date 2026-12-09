@@ -2,7 +2,13 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ReporteDeDocumentosAUnaFecha, ReporteDeSaldosPorProveedor } from '../../servicios/tipos-de-reportes';
-import { filasDeConciliacion, reporteDeSaldosVacio, totalesDeDocumentos, totalesDeSaldos } from './resumen-de-reportes';
+import {
+  filasDeConciliacion,
+  reporteDeSaldosVacio,
+  totalesDeDocumentos,
+  totalesDeSaldos,
+  totalesDeSaldosEnMoneda,
+} from './resumen-de-reportes';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -114,5 +120,44 @@ describe('resumen de los reportes', () => {
       formatearMonto('1000.00'),
     ]);
     expect(filas?.filter((f) => f.total)).toHaveLength(1);
+  });
+});
+
+describe('R1 con monedas extranjeras', () => {
+  const cifras = { saldoNeto: '1000.00', disponible: '900.00' } as never;
+  const seccion = {
+    moneda: 'USD',
+    totales: { saldoNeto: '1000.00', acreedores: cifras, deudores: { saldoNeto: '0.00', disponible: null } },
+    conversion: { tipoDeCambio: '7.65', fechaDelTipo: '2026-11-30', fecha: '2026-11-30' },
+    equivalenteEnQuetzales: { totalCargos: '7650.00', saldosAFavor: '0.00', saldoNeto: '7650.00' },
+  } as never;
+
+  it('las cifras de la moneda van en su moneda y con su equivalente en quetzales', () => {
+    const totales = totalesDeSaldosEnMoneda(seccion);
+    expect(totales[0]).toMatchObject({ etiqueta: 'Saldo neto en USD', valor: formatearMonto('1000.00', 'USD') });
+    expect(totales[1]?.valor).toBe(formatearMonto('7650.00', 'GTQ'));
+  });
+
+  it('sin tipo al corte lo dice en vez de inventar un equivalente', () => {
+    const sinTipo = {
+      ...(seccion as object),
+      conversion: { tipoDeCambio: null, fechaDelTipo: null, fecha: '2026-11-30' },
+      equivalenteEnQuetzales: { totalCargos: null, saldosAFavor: null, saldoNeto: null },
+    } as never;
+    expect(totalesDeSaldosEnMoneda(sinTipo)[1]?.valor).toBe('Sin tipo de cambio al corte');
+  });
+
+  it('no está vacío si solo hay deuda en otra moneda', () => {
+    const reporte = { acreedores: [], deudores: [], extranjeras: [seccion] } as never;
+    expect(reporteDeSaldosVacio(reporte)).toBe(false);
+    expect(reporteDeSaldosVacio({ acreedores: [], deudores: [] } as never)).toBe(true);
+  });
+
+  it('suma arriba el saldo general en quetzales solo si el servidor lo da', () => {
+    const base = { totales: { saldoNeto: '0.00', acreedores: cifras, deudores: cifras, totalCargos: '0.00' } };
+    expect(totalesDeSaldos({ ...base, saldoNetoGeneralEnQuetzales: null } as never)).toHaveLength(6);
+    expect(totalesDeSaldos({ ...base, saldoNetoGeneralEnQuetzales: '7650.00' } as never)[0]?.valor).toBe(
+      formatearMonto('7650.00', 'GTQ'),
+    );
   });
 });

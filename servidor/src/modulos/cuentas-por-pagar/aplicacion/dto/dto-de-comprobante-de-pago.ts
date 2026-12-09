@@ -91,6 +91,20 @@ function firmasDelComprobante(ficha: FichaDePagoDto): ComprobanteDePagoDto['firm
   };
 }
 
+function medioYRetiroDelComprobante({
+  movimiento,
+  retiro,
+}: FichaDePagoDto): Pick<ComprobanteDePagoDto, 'medio' | 'retiro'> {
+  return {
+    medio: movimiento && {
+      cuentaBancariaNombre: movimiento.cuentaBancariaNombre,
+      tipo: movimiento.tipo,
+      numero: movimiento.numero,
+    },
+    retiro: retiro && { numero: retiro.numero, custodio: retiro.custodio },
+  };
+}
+
 /**
  * El comprobante de un pago a partir de su ficha: lo que el proveedor recibe y firma. Con la forma `efectivo` es el
  * «Recibo de pago en efectivo» con el retiro y el custodio que entrega. Nunca es un documento tributario.
@@ -100,7 +114,6 @@ export function dtoDelComprobante(
   empresa: EmpresaDeLaImpresion,
   letras: LetrasDeMoneda | null = null,
 ): ComprobanteDePagoDto {
-  const { movimiento, retiro } = ficha;
   return {
     titulo: tituloDelComprobante(ficha.forma),
     esReciboDeEfectivo: esReciboDeEfectivo(ficha.forma),
@@ -109,12 +122,7 @@ export function dtoDelComprobante(
     proveedor: ficha.proveedor,
     beneficiario: ficha.beneficiario,
     pago: datosDelPago(ficha),
-    medio: movimiento && {
-      cuentaBancariaNombre: movimiento.cuentaBancariaNombre,
-      tipo: movimiento.tipo,
-      numero: movimiento.numero,
-    },
-    retiro: retiro && { numero: retiro.numero, custodio: retiro.custodio },
+    ...medioYRetiroDelComprobante(ficha),
     contrasenas: contrasenasDelComprobante(ficha.aplicaciones),
     ...totalesDelComprobante(ficha, letras),
     leyendas: leyendasDelComprobante(ficha.forma),

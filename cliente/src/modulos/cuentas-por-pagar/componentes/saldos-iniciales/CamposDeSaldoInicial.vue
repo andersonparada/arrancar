@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import CampoDeMoneda from '@/modulos/core/componentes/CampoDeMoneda.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import TipoDeCambioDeLaOperacion from '@/modulos/core/componentes/TipoDeCambioDeLaOperacion.vue';
 import {
   opcionesDeProveedorParaCargar,
   opcionesDeTipoDeSaldo,
@@ -23,7 +25,11 @@ import {
 } from '../../textos';
 
 /** Los campos del saldo inicial. La nota de crédito oculta el vencimiento y las retenciones. */
-const props = defineProps<{ errores: Record<string, string>; proveedores: ProveedorParaSaldo[] }>();
+const props = defineProps<{
+  errores: Record<string, string>;
+  proveedores: ProveedorParaSaldo[];
+  fechaDeCorte?: string;
+}>();
 const edicion = defineModel<EdicionDeSaldoInicial>({ required: true });
 
 const tipos = opcionesDeTipoDeSaldo();
@@ -87,6 +93,13 @@ function escribirSaldo(valor: string | number | null | undefined): void {
         :error="errores.vencimiento"
       />
     </div>
+    <CampoDeMoneda v-model="edicion.moneda" class="sm:max-w-xs" :error="errores.moneda" />
+    <TipoDeCambioDeLaOperacion
+      v-if="fechaDeCorte"
+      v-model:confirmar-tipo-anterior="edicion.confirmarTipoAnterior"
+      :moneda="edicion.moneda"
+      :fecha="fechaDeCorte"
+    />
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <CampoTexto v-model="edicion.total" etiqueta="Total" tipo="number" paso="any" requerido :error="errores.total" />
       <CampoTexto

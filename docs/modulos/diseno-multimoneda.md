@@ -2325,7 +2325,14 @@ servidor lo da). R6 lee `moneda` por línea y por forma y `porMoneda`: una cifra
 quetzales. (4) El comprobante ya mostraba la moneda; ahora la cantidad en letras usa las letras del catálogo del núcleo
 (`LetrasEnElNucleo`, «Mil ciento dos dólares con 00/100»), con el código si el catálogo no las tiene.
 
-Pendientes de MM-C5 (siguen sin programarse): saldos iniciales con campo Moneda y tipo a la fecha de corte; en el resto de reportes
-(R1, R3, R4, R5, R7 a R12) y el estado de cuenta por moneda, lectura de `extranjeras`, `porMoneda` y `monedasDelProveedor`; el
-«diferencial realizado estimado por cargo» en Nuevo pago (hoy se muestra el equivalente, no el diferencial); QA en el navegador.
-Hasta entonces esas pantallas siguen leyendo las formas antiguas y solo muestran de forma fiable los montos en quetzales.
+Segunda corrección de la revisión de Opus (2026-12-02): (1) el resumen de confirmar dice lo que sale de la cuenta en la moneda de la
+cuenta (el equivalente al tipo acordado) y lo que se liquida en la moneda de la deuda. (2) `equivalenteDelPago` da el monto con
+símbolo y formato de `formatearMonto`, en quetzales si la deuda es extranjera y en la moneda de la cuenta si la deuda es en quetzales.
+(3) Saldos iniciales con campo Moneda, y lista, ficha y confirmación de eliminar en la moneda de cada saldo. (4) R1, R3, R4, R5, R7 a
+R12 y el estado de cuenta leen `extranjeras`, `porMoneda` y `monedasDelProveedor`: una sección o cifra por moneda, sin sumar monedas
+y con el equivalente en quetzales solo si el servidor lo da. (5) `dtoDelComprobante` cumple el límite de 25 líneas de ESLint; la
+prueba de impresión de cheques de Bancos se parte con `escenario-de-impresion.soporte.ts` (límite de 250 líneas).
+
+Pendientes de MM-C5: el «diferencial realizado estimado por cargo» en Nuevo pago. Depende del método de la empresa (regla contable
+que el cliente no debe adivinar), así que se hace con un servicio del servidor que lo estime y el cliente solo lo muestre; hoy se
+muestra el equivalente del total, no el diferencial (decisión conservadora). Falta también el QA en el navegador.

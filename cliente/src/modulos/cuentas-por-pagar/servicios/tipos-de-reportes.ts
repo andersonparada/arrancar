@@ -30,6 +30,9 @@ export interface CifrasDeSaldo extends Tramos {
 
 /** Una fila de R1: un NIT (o un proveedor sin NIT real) con sus fichas si el NIT está en más de una. */
 export interface FilaDeSaldo extends CifrasDeSaldo {
+  /** En una moneda extranjera: el tipo del corte y lo que vale el saldo neto en quetzales (nulos en quetzales o sin tipo). */
+  tipoDeCambio?: string | null;
+  equivalenteEnQuetzales?: string | null;
   nit: string | null;
   nombre: string;
   /** Nulo si el NIT está en varias fichas (cada una va en `fichas`). */
@@ -53,12 +56,41 @@ export interface ConciliacionDeSaldos {
   proveedoresNetoDePagosPorAplicar: string;
 }
 
+/** El tipo con que una sección en moneda extranjera pasa a quetzales: el de la fecha de corte; nulo si faltó. */
+export interface ConversionAlCorte {
+  tipoDeCambio: string | null;
+  /** El día del tipo usado (anterior al corte si faltó la publicación). */
+  fechaDelTipo: string | null;
+  fecha: string;
+}
+
+/** Lo de una sección extranjera en quetzales al tipo del corte; todo nulo si no hay tipo. */
+export interface EquivalenteDeSaldos {
+  totalCargos: string | null;
+  saldosAFavor: string | null;
+  saldoNeto: string | null;
+}
+
+/** R1 de una moneda extranjera: el mismo cuerpo que el de quetzales, en su moneda, con su equivalente. */
+export interface SeccionDeSaldosEnMoneda {
+  moneda: string;
+  acreedores: FilaDeSaldo[];
+  deudores: FilaDeSaldo[];
+  totales: TotalesDeSaldos;
+  conversion: ConversionAlCorte;
+  equivalenteEnQuetzales: EquivalenteDeSaldos;
+}
+
+/** R1: lo de arriba (`acreedores`, `deudores`, `totales`) es solo de quetzales; cada moneda extranjera va en `extranjeras`. */
 export interface ReporteDeSaldosPorProveedor {
   corte: string;
   fechaDeInicio: string | null;
   acreedores: FilaDeSaldo[];
   deudores: FilaDeSaldo[];
   totales: TotalesDeSaldos;
+  extranjeras?: SeccionDeSaldosEnMoneda[];
+  /** El saldo neto de todas las monedas en quetzales; nulo si falta algún tipo (sin suma entre monedas por el cliente). */
+  saldoNetoGeneralEnQuetzales?: string | null;
   /** Falta si se filtró por proveedor o por autorización. */
   conciliacion?: ConciliacionDeSaldos;
   avisos: AvisoDelReporte[];

@@ -62,13 +62,40 @@ export function resumenDelPago(
   const fecha = elegida || fechaMinimaDelPago(lineas, datos)?.fecha || hoy;
   const contrasenas = new Set(lineas.map(({ cargo }) => cargo.contrasenaId));
   const partes = [
-    `${conQueSePaga(edicion, nota, cheque)} por ${montoDeCentavos(totalDelPago(lineas), moneda?.codigo ?? undefined)}, fecha ${formatearFecha(fecha)}.`,
+    `${frasePrincipal(edicion, { nota, cheque, moneda, lineas })}, fecha ${formatearFecha(fecha)}.`,
+    ...liquidaEnLaDeuda(lineas, moneda),
     `Pagará ${CUANTOS(lineas.length, 'documento', 'documentos')} de ${CUANTOS(contrasenas.size, 'contraseña', 'contraseñas')}.`,
     ...textoDelCambio(edicion, moneda),
-    ...lineasOpcionales(edicion, datos, lineas),
+    ...lineasOpcionales(edicion, datos, { lineas, codigo: moneda?.codigo ?? undefined }),
   ];
   return [...partes, ...avisoDePosfechado(edicion, elegida, hoy)].join('\n');
 }
+
+interface PiezasDeLaFrase {
+  nota: NotaParaLigar | null;
+  cheque: ChequeDeApertura | null;
+  moneda: ContextoDelResumen['moneda'];
+  lineas: readonly LineaDelPago[];
+}
+
+const cruzaMonedas = (moneda: ContextoDelResumen['moneda']): boolean =>
+  moneda?.caso === 'deuda_extranjera' || moneda?.caso === 'cuenta_extranjera';
+
+/**
+ * «Se emitirá un cheque… por X»: X es lo que sale de la cuenta, en la moneda de la cuenta (el equivalente al tipo acordado
+ * si el pago cruza monedas; sin equivalente todavía no se dice una cifra que sería de otra moneda).
+ */
+function frasePrincipal(edicion: EdicionDePago, { nota, cheque, moneda, lineas }: PiezasDeLaFrase): string {
+  const con = conQueSePaga(edicion, nota, cheque);
+  if (!cruzaMonedas(moneda)) return `${con} por ${montoDeCentavos(totalDelPago(lineas), moneda?.codigo ?? undefined)}`;
+  return moneda?.equivalente ? `${con} por ${moneda.equivalente}` : con;
+}
+
+/** Cuando el pago cruza monedas: cuánto de la deuda se liquida, en la moneda de la deuda. */
+const liquidaEnLaDeuda = (lineas: readonly LineaDelPago[], moneda: ContextoDelResumen['moneda']): string[] =>
+  cruzaMonedas(moneda)
+    ? [`Liquida ${montoDeCentavos(totalDelPago(lineas), moneda?.codigo ?? undefined)} de la deuda.`]
+    : [];
 
 const avisoDePosfechado = (edicion: EdicionDePago, elegida: string, hoy: string): string[] =>
   esPosfechado(edicion.forma === 'cuenta_de_apertura' ? '' : elegida, hoy)
@@ -81,29 +108,32 @@ function textoDelCambio(edicion: EdicionDePago, moneda: ContextoDelResumen['mone
   if (moneda.caso === 'misma') {
     return moneda.codigo === 'GTQ' ? [] : ['El tipo de cambio lo fija Bancos con el movimiento de la cuenta.'];
   }
-  const equivale = moneda.equivalente ? ` Equivale a ${moneda.equivalente}.` : '';
-  return [`Tipo de cambio acordado: Q ${edicion.tipoDeCambio.trim()}.${equivale}`];
+  return [`Tipo de cambio acordado: Q ${edicion.tipoDeCambio.trim()}.`];
 }
 
 /** Con tarjeta el cargo es el neto y el pago no descuenta retención aparte; la apertura tampoco; las demás, la que viene rebajada. */
-function lineaDeRetencion(edicion: EdicionDePago, lineas: readonly LineaDelPago[]): string[] {
+function lineaDeRetencion(edicion: EdicionDePago, lineas: readonly LineaDelPago[], codigo?: string): string[] {
   if (edicion.forma === 'tarjeta') {
     return [
-      `No descuenta retenciones aparte: el cargo en la tarjeta es el neto (${montoDeCentavos(totalDelPago(lineas))}). Si alguna retención es de IVA, la practica el emisor: corríjala en Libro de compras antes de registrar.`,
+      `No descuenta retenciones aparte: el cargo en la tarjeta es el neto (${montoDeCentavos(totalDelPago(lineas), codigo)}). Si alguna retención es de IVA, la practica el emisor: corríjala en Libro de compras antes de registrar.`,
     ];
   }
   const retencion = esFormaDeApertura(edicion.forma) ? 0 : retencionDelPago(lineas);
   return retencion > 0
-    ? [`Descuenta ${montoDeCentavos(retencion)} de retención, que ya viene rebajada del saldo.`]
+    ? [`Descuenta ${montoDeCentavos(retencion, codigo)} de retención, que ya viene rebajada del saldo.`]
     : [];
 }
 
-function lineasOpcionales(edicion: EdicionDePago, datos: ParaPagar, lineas: readonly LineaDelPago[]): string[] {
+function lineasOpcionales(
+  edicion: EdicionDePago,
+  datos: ParaPagar,
+  { lineas, codigo }: { lineas: readonly LineaDelPago[]; codigo?: string },
+): string[] {
   const partes: string[] = [];
   if (edicion.forma === 'cheque' || edicion.forma === 'nota_de_debito') {
     partes.push(`Beneficiario: ${datos.beneficiario ?? ''} (el nombre del NIT del proveedor).`);
   }
-  partes.push(...lineaDeRetencion(edicion, lineas));
+  partes.push(...lineaDeRetencion(edicion, lineas, codigo));
   const saldadas = diferenciasMarcadas(edicion, datos);
   if (saldadas.length > 0) {
     partes.push(

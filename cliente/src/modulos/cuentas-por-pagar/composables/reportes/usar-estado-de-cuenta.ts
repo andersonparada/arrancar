@@ -22,6 +22,11 @@ function usarFiltrosDelEstado(hoy: string) {
   const pedido = pedidoDesdeLaRuta(consulta);
   const filtros = reactive(filtrosDeEstadoIniciales(hoy, pedido.proveedorId, pedido.corte));
   Object.assign(filtros, ajustesDeEstadoDesdeLaRuta(consulta));
+  // La moneda elegida es de un proveedor: al cambiar de proveedor se vuelve a los quetzales.
+  watch(
+    () => filtros.proveedorId,
+    () => (filtros.moneda = ''),
+  );
   watch(
     () => filtros.presentacion,
     (presentacion) => presentacion === 'para_el_proveedor' && (filtros.mostrarAnulados = false),

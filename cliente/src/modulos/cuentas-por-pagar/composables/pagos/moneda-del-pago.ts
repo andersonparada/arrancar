@@ -1,4 +1,5 @@
 import { aMoneda, aQuetzales, centavosATexto, tipoEscalado } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { CargoParaPagar, CuentaParaPagar, ParaPagar } from '../../servicios/tipos-de-pagos';
 
@@ -60,16 +61,27 @@ export function cuentaDelMedio(
     : null;
 }
 
+/** Lo que hace falta para decir lo que equivale el pago: cómo se cruzan, el tipo escrito y la moneda de la cuenta. */
+export interface CruceDelPago {
+  caso: CasoDeMoneda | null;
+  tipo: string;
+  monedaDeLaCuenta: string | null;
+}
+
 /**
- * Lo que equivale el total del pago en la otra moneda, solo para mostrarlo antes de registrar (el servidor reparte y
- * redondea línea por línea y su cifra manda). `null` si el tipo no es válido o no se cruzan monedas.
+ * Lo que equivale el total del pago en la otra moneda, ya con símbolo y en la moneda a la que sale: quetzales si la deuda
+ * es extranjera, la de la cuenta si la deuda es en quetzales. Solo para mostrarlo antes de registrar (el servidor reparte
+ * y redondea línea por línea y su cifra manda). `null` si el tipo no es válido o no se cruzan monedas.
  */
-export function equivalenteDelPago(totalCentavos: number, caso: CasoDeMoneda | null, tipo: string): string | null {
+export function equivalenteDelPago(
+  totalCentavos: number,
+  { caso, tipo, monedaDeLaCuenta }: CruceDelPago,
+): string | null {
   const escalado = tipoEscalado(tipo);
   if (escalado === null || !pideTipoAcordado(caso) || totalCentavos <= 0) return null;
-  return centavosATexto(
-    caso === 'deuda_extranjera' ? aQuetzales(totalCentavos, escalado) : aMoneda(totalCentavos, escalado),
-  );
+  const esDeudaExtranjera = caso === 'deuda_extranjera';
+  const monto = esDeudaExtranjera ? aQuetzales(totalCentavos, escalado) : aMoneda(totalCentavos, escalado);
+  return formatearMonto(centavosATexto(monto), esDeudaExtranjera ? MONEDA_BASE : (monedaDeLaCuenta ?? undefined));
 }
 
 /** El pago cruza monedas pero el tipo escrito no sirve: lo dice cómo corregirlo; `null` si está bien o no se pide. */

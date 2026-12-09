@@ -7,7 +7,7 @@ import { notaDeAnteriores, textoDeHecho, textoDeLinea, tieneFicha } from '../../
 import type { LineaDelEstado } from '../../servicios/tipos-de-reportes-de-proveedor';
 
 /** Una línea del estado de cuenta en el celular: qué pasó, de cuánto fue y cómo quedó el saldo. */
-defineProps<{ linea: LineaDelEstado; interna: boolean }>();
+defineProps<{ linea: LineaDelEstado; interna: boolean; moneda?: string }>();
 </script>
 
 <template>
@@ -27,19 +27,21 @@ defineProps<{ linea: LineaDelEstado; interna: boolean }>();
         <p v-else class="font-medium">{{ textoDeLinea(linea) }}</p>
       </div>
       <div class="shrink-0 text-right">
-        <p v-if="linea.saldo !== null" class="font-semibold tabular-nums">{{ formatearMonto(linea.saldo) }}</p>
+        <p v-if="linea.saldo !== null" class="font-semibold tabular-nums">{{ formatearMonto(linea.saldo, moneda) }}</p>
         <InsigniaBase v-else tono="tierra">Anulada</InsigniaBase>
         <p v-if="linea.saldo !== null" class="text-xs text-tierra-500 dark:text-tierra-300">Saldo</p>
       </div>
     </div>
     <p class="text-sm tabular-nums text-tierra-700 dark:text-tierra-200">
-      <template v-if="linea.cargo !== null">Cargo {{ formatearMonto(linea.cargo) }}</template>
-      <template v-if="linea.abono !== null">Abono {{ formatearMonto(linea.abono) }}</template>
+      <template v-if="linea.cargo !== null">Cargo {{ formatearMonto(linea.cargo, moneda) }}</template>
+      <template v-if="linea.abono !== null">Abono {{ formatearMonto(linea.abono, moneda) }}</template>
       <template v-if="interna && linea.total !== null">
-        · Total {{ formatearMonto(linea.total) }}
-        <template v-if="linea.retenciones !== null"> · Retenciones {{ formatearMonto(linea.retenciones) }}</template>
+        · Total {{ formatearMonto(linea.total, moneda) }}
+        <template v-if="linea.retenciones !== null">
+          · Retenciones {{ formatearMonto(linea.retenciones, moneda) }}</template
+        >
       </template>
     </p>
-    <p v-if="notaDeAnteriores(linea)" class="text-xs text-tierra-500">{{ notaDeAnteriores(linea) }}</p>
+    <p v-if="notaDeAnteriores(linea, moneda)" class="text-xs text-tierra-500">{{ notaDeAnteriores(linea, moneda) }}</p>
   </TarjetaBase>
 </template>

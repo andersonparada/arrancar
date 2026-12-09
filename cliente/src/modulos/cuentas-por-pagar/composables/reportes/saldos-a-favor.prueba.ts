@@ -18,6 +18,7 @@ const HOY = '2026-11-15';
 
 const fila = (cambios: Partial<FilaDeSaldoAFavor> = {}): FilaDeSaldoAFavor => ({
   id: 'n-1',
+  moneda: 'GTQ',
   proveedorId: 'p-1',
   proveedorNombre: 'Agro SA',
   proveedorNit: '1234567',
@@ -86,5 +87,33 @@ describe('saldos a favor', () => {
       'Proveedor: todos',
       'Incluye notas sin saldo',
     ]);
+  });
+});
+
+describe('R4 con notas en otra moneda', () => {
+  it('suma aparte lo de cada moneda extranjera, con su equivalente o sin tipo', () => {
+    const reporte = {
+      filas: [],
+      total: '0.00',
+      posiblementePrescrito: { cantidad: 0, total: '0.00' },
+      extranjeras: [
+        {
+          moneda: 'USD',
+          total: '300.00',
+          posiblementePrescrito: { cantidad: 1, total: '50.00' },
+          totalEnQuetzales: '2295.00',
+        },
+        {
+          moneda: 'EUR',
+          total: '10.00',
+          posiblementePrescrito: { cantidad: 0, total: '0.00' },
+          totalEnQuetzales: null,
+        },
+      ],
+    } as unknown as ReporteDeSaldosAFavor;
+    const valores = totalesDeSaldosAFavor(reporte).map((t) => t.valor);
+    expect(valores).toContain(`${formatearMonto('300.00', 'USD')} (≈ ${formatearMonto('2295.00', 'GTQ')})`);
+    expect(valores).toContain(`${formatearMonto('10.00', 'EUR')} (sin tipo de cambio al corte)`);
+    expect(valores).toContain(`${formatearMonto('50.00', 'USD')} (1)`);
   });
 });

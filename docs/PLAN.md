@@ -7465,3 +7465,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   bloqueado sin publicación del Banguat); hoja de la contraseña, notas por ligar y reaplicación en su moneda; R2 y R6 por moneda; la
   cantidad en letras del comprobante usa el catálogo («dólares»). Siguen pendientes: saldos iniciales con moneda, R1/R3/R4/R5/R7 a
   R12 y estado de cuenta por moneda en el cliente, diferencial estimado y QA en el navegador (alcance de §15 incompleto, anotado).
+- **2026-12-02 · MM-C5, segunda corrección de la revisión.** El resumen de confirmar y el equivalente del pago salen en la moneda
+  correcta y con formato; saldos iniciales con Moneda; R1, R3, R4, R5, R7 a R12 y el estado de cuenta por moneda en el cliente;
+  `dtoDelComprobante` bajo el límite de ESLint. Pendiente: diferencial realizado estimado por cargo (necesita un servicio del servidor
+  porque depende del método de la empresa) y QA en el navegador.

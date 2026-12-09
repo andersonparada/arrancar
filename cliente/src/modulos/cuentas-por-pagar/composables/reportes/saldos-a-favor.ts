@@ -6,7 +6,7 @@ import type {
   ReporteDeSaldosAFavor,
   TramoDePrescripcion,
 } from '../../servicios/tipos-de-reportes-de-proveedor';
-import type { TotalDelReporte } from './resumen-de-reportes';
+import { totalEnMoneda, type TotalDelReporte } from './resumen-de-reportes';
 
 export interface FiltrosDeSaldosAFavor {
   corte: string;
@@ -60,6 +60,13 @@ export function separarPorPrescripcion(filas: FilaDeSaldoAFavor[]): {
 
 /** Las cifras de arriba de R4: el total y lo posiblemente prescrito, que se muestra aparte. */
 export function totalesDeSaldosAFavor(reporte: ReporteDeSaldosAFavor): TotalDelReporte[] {
+  const enMonedas = (reporte.extranjeras ?? []).flatMap((m) => [
+    totalEnMoneda('Saldo a favor', m.moneda, { monto: m.total, equivalente: m.totalEnQuetzales }),
+    {
+      etiqueta: `Posiblemente prescrito en ${m.moneda}`,
+      valor: `${formatearMonto(m.posiblementePrescrito.total, m.moneda)} (${m.posiblementePrescrito.cantidad})`,
+    },
+  ]);
   return [
     { etiqueta: 'Saldo a favor total', valor: formatearMonto(reporte.total), destacado: true },
     { etiqueta: reporte.filas.length === 1 ? 'Nota' : 'Notas', valor: String(reporte.filas.length) },
@@ -67,6 +74,7 @@ export function totalesDeSaldosAFavor(reporte: ReporteDeSaldosAFavor): TotalDelR
       etiqueta: 'Posiblemente prescrito',
       valor: `${formatearMonto(reporte.posiblementePrescrito.total)} (${reporte.posiblementePrescrito.cantidad})`,
     },
+    ...enMonedas,
   ];
 }
 

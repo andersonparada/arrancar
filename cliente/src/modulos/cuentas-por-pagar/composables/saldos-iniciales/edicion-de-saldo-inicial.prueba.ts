@@ -128,6 +128,14 @@ describe('formulario y API', () => {
     });
   });
 
+  it('manda la moneda elegida y la confirmación del tipo anterior solo si se marcó', () => {
+    const edicion = edicionNueva();
+    expect(datosDeSaldoInicial(edicion)).toMatchObject({ moneda: 'GTQ' });
+    expect(datosDeSaldoInicial(edicion)).not.toHaveProperty('confirmarTipoAnterior');
+    Object.assign(edicion, { moneda: 'USD', confirmarTipoAnterior: true });
+    expect(datosDeSaldoInicial(edicion)).toMatchObject({ moneda: 'USD', confirmarTipoAnterior: true });
+  });
+
   it('una nota de crédito se manda sin vencimiento ni retenciones aunque queden escritos', () => {
     const edicion = edicionNueva();
     Object.assign(edicion, {

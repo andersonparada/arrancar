@@ -1,4 +1,4 @@
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cargoDeEjemplo, datosDeEjemplo, edicionDeEjemplo, notaDeEjemplo } from './ejemplos-de-pago';
@@ -64,6 +64,31 @@ describe('resumen antes de confirmar', () => {
   it('menciona la diferencia de centavos que se salda', () => {
     const edicion = edicionDeEjemplo({ montos: { a: '999.98' }, diferencias: ['a'] });
     expect(resumenDelPago(edicion, { datos, nota: null, hoy })).toMatch(/diferencia de centavos de 1 documento/);
+  });
+
+  it('con deuda en dólares y cuenta en quetzales el cheque sale en quetzales y liquida dólares', () => {
+    const edicion = edicionDeEjemplo({ montos: { a: '1000.00' }, tipoDeCambio: '7.65' });
+    const moneda = { codigo: 'USD', caso: 'deuda_extranjera' as const, equivalente: formatearMonto('7650.00', 'GTQ') };
+    const resumen = resumenDelPago(edicion, { datos, nota: null, hoy, moneda });
+    expect(resumen).toContain(`cheque en Bancos por ${formatearMonto('7650.00', 'GTQ')}`);
+    expect(resumen).toContain(`Liquida ${formatearMonto('1000.00', 'USD')} de la deuda.`);
+    expect(resumen).not.toContain('Equivale');
+  });
+
+  it('con deuda en quetzales y cuenta en dólares el cheque sale en dólares', () => {
+    const edicion = edicionDeEjemplo({ montos: { a: '7650.00' }, tipoDeCambio: '7.65' });
+    const moneda = { codigo: 'GTQ', caso: 'cuenta_extranjera' as const, equivalente: formatearMonto('1000.00', 'USD') };
+    const resumen = resumenDelPago(edicion, { datos, nota: null, hoy, moneda });
+    expect(resumen).toContain(`por ${formatearMonto('1000.00', 'USD')}, fecha`);
+    expect(resumen).toContain(`Liquida ${formatearMonto('7650.00', 'GTQ')} de la deuda.`);
+  });
+
+  it('sin equivalente todavía no dice una cifra de la moneda equivocada', () => {
+    const edicion = edicionDeEjemplo({ montos: { a: '1000.00' }, tipoDeCambio: '' });
+    const moneda = { codigo: 'USD', caso: 'deuda_extranjera' as const, equivalente: null };
+    expect(resumenDelPago(edicion, { datos, nota: null, hoy, moneda })).toMatch(
+      /^Se emitirá un cheque en Bancos, fecha/,
+    );
   });
 
   it('el botón dice lo que hace', () => {

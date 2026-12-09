@@ -1,7 +1,8 @@
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearMonto, formatearTipoDeCambio } from '@/modulos/core/utilidades/formato';
 import type {
   ReporteDeDocumentosAUnaFecha,
   ReporteDeSaldosPorProveedor,
+  SeccionDeSaldosEnMoneda,
   TotalesDeDocumentosEnMoneda,
 } from '../../servicios/tipos-de-reportes';
 
@@ -12,9 +13,34 @@ export interface TotalDelReporte {
   destacado?: boolean;
 }
 
+/**
+ * Una cifra de una moneda extranjera: en su moneda y, si hay tipo al corte, lo que equivale en quetzales; sin tipo lo dice
+ * (nunca se suma con la de otra moneda).
+ */
+export function totalEnMoneda(
+  etiqueta: string,
+  moneda: string,
+  { monto, equivalente }: { monto: string; equivalente: string | null },
+): TotalDelReporte {
+  const aparte = equivalente ? ` (≈ ${formatearMonto(equivalente, 'GTQ')})` : ' (sin tipo de cambio al corte)';
+  return { etiqueta: `${etiqueta} en ${moneda}`, valor: `${formatearMonto(monto, moneda)}${aparte}` };
+}
+
 /** Las cifras de arriba de R1: lo que se debe, lo que nos deben y el saldo neto de Proveedores. */
-export function totalesDeSaldos({ totales }: ReporteDeSaldosPorProveedor): TotalDelReporte[] {
+export function totalesDeSaldos({
+  totales,
+  saldoNetoGeneralEnQuetzales,
+}: ReporteDeSaldosPorProveedor): TotalDelReporte[] {
+  const general = saldoNetoGeneralEnQuetzales
+    ? [
+        {
+          etiqueta: 'Saldo neto de todas las monedas, en quetzales',
+          valor: formatearMonto(saldoNetoGeneralEnQuetzales, 'GTQ'),
+        },
+      ]
+    : [];
   return [
+    ...general,
     { etiqueta: 'Saldo neto de Proveedores', valor: formatearMonto(totales.saldoNeto), destacado: true },
     { etiqueta: 'Saldo acreedor (se debe)', valor: formatearMonto(totales.acreedores.saldoNeto) },
     { etiqueta: 'Saldo deudor (nos deben)', valor: formatearMonto(totales.deudores.saldoNeto) },
@@ -92,4 +118,24 @@ export function filasDeConciliacion({ conciliacion }: ReporteDeSaldosPorProveedo
 
 /** El reporte de saldos está vacío cuando no hay proveedores con saldo en ninguno de los dos bloques. */
 export const reporteDeSaldosVacio = (reporte: ReporteDeSaldosPorProveedor): boolean =>
-  reporte.acreedores.length === 0 && reporte.deudores.length === 0;
+  reporte.acreedores.length === 0 && reporte.deudores.length === 0 && (reporte.extranjeras ?? []).length === 0;
+
+/** Las cifras de arriba de una moneda extranjera de R1, en su moneda y con su equivalente al tipo del corte. */
+export function totalesDeSaldosEnMoneda(seccion: SeccionDeSaldosEnMoneda): TotalDelReporte[] {
+  const { moneda, totales, equivalenteEnQuetzales: equivale, conversion } = seccion;
+  const en = (valor: string) => formatearMonto(valor, moneda);
+  return [
+    { etiqueta: `Saldo neto en ${moneda}`, valor: en(totales.saldoNeto), destacado: true },
+    {
+      etiqueta: 'Equivale en quetzales',
+      valor: equivale.saldoNeto ? formatearMonto(equivale.saldoNeto, 'GTQ') : 'Sin tipo de cambio al corte',
+    },
+    {
+      etiqueta: 'Tipo de cambio del corte',
+      valor: conversion.tipoDeCambio ? formatearTipoDeCambio(conversion.tipoDeCambio) : '—',
+    },
+    { etiqueta: 'Saldo acreedor (se debe)', valor: en(totales.acreedores.saldoNeto) },
+    { etiqueta: 'Saldo deudor (nos deben)', valor: en(totales.deudores.saldoNeto) },
+    { etiqueta: 'Disponible para pagar', valor: en(totales.acreedores.disponible ?? '0') },
+  ];
+}

@@ -23,7 +23,7 @@ defineProps<{ fila: FilaDeContrasenaPorPagar }>();
           <span class="block truncate text-sm text-tierra-600 dark:text-tierra-300">{{ fila.proveedorNombre }}</span>
         </span>
         <span class="flex shrink-0 items-center gap-1">
-          <span class="text-lg font-semibold tabular-nums">{{ formatearMonto(fila.saldo) }}</span>
+          <span class="text-lg font-semibold tabular-nums">{{ formatearMonto(fila.saldo, fila.moneda) }}</span>
           <ChevronRight class="size-4 text-tierra-400" aria-hidden="true" />
         </span>
       </span>
@@ -38,9 +38,10 @@ defineProps<{ fila: FilaDeContrasenaPorPagar }>();
         {{ fila.documentosConSaldo === 1 ? 'documento' : 'documentos' }}
       </span>
       <span class="text-sm tabular-nums text-tierra-600 dark:text-tierra-300">
-        Autorizado {{ formatearMonto(fila.autorizado) }} · Sin autorizar {{ formatearMonto(fila.sinAutorizar) }}
+        Autorizado {{ formatearMonto(fila.autorizado, fila.moneda) }} · Sin autorizar
+        {{ formatearMonto(fila.sinAutorizar, fila.moneda) }}
         <template v-if="Number(fila.comprometido) !== 0">
-          · Comprometido {{ formatearMonto(fila.comprometido) }}</template
+          · Comprometido {{ formatearMonto(fila.comprometido, fila.moneda) }}</template
         >
       </span>
     </RouterLink>
