@@ -1783,3 +1783,10 @@ y `variacion_excesiva` dice la salida: «ingrese el tipo a mano con su motivo».
 **Excel.** Las cuatro columnas y la hoja «Notas» ya los escribe el servidor (MM-3c). El reporte «Tipos de cambio» no tiene
 página en el cliente todavía (es de MM-5, rama aparte), así que **la nota impresa del reporte queda para MM-5**: debe usar
 `NOTA_DE_LA_POLITICA_DE_CRUCES` de `convenciones-del-banguat.ts`.
+
+### Respuesta del usuario: aprobaciones con monto en moneda extranjera (2026-12-09)
+
+Las aprobaciones de Bancos (`bancos.aprobaciones.*`) comparan el umbral **en quetzales**: cada pago o nota en otra moneda
+se compara por su equivalente en quetzales al tipo de su fecha (el mismo que guarda el movimiento). El umbral sigue siendo
+uno solo, en quetzales. Pendiente de programar (paso MM-B2b, servidor; el cliente muestra el equivalente en la bandeja).
+También se rechaza cambiar la moneda de una cuenta que tenga solicitudes de aprobación pendientes.
