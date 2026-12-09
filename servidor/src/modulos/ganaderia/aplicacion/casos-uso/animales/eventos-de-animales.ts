@@ -10,7 +10,7 @@ type Publicador = Pick<DependenciasDeAnimales, 'publicadorDeEventos'>;
 export function publicarAltaDeAnimal(
   { publicadorDeEventos }: Publicador,
   operador: Operador,
-  animal: Animal,
+  { animal, pesoKg = null }: { animal: Animal; pesoKg?: string | null },
 ): Promise<void> {
   const { id, especie, categoria, proposito, localidadId, fechaDeAlta, origen } = animal.instantanea();
   const evento = new AnimalesDadosDeAlta({
@@ -18,7 +18,9 @@ export function publicarAltaDeAnimal(
     localidadId,
     fecha: fechaDeAlta,
     origen,
-    animales: [{ animalId: id.valor, especie, cabezas: 1, categoria, proposito }],
+    animales: [
+      { animalId: id.valor, especie, cabezas: 1, categoria, proposito, ...(pesoKg === null ? {} : { pesoKg }) },
+    ],
   });
   return publicadorDeEventos.publicar([evento]);
 }

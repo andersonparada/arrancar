@@ -10,9 +10,12 @@ import type { ConsultasAnimales } from '../../puertos/consultas-animales.js';
 import type { ConsultasFierros } from '../../puertos/consultas-fierros.js';
 import type { ConsultasRazas } from '../../puertos/consultas-razas.js';
 import type { HistorialesDelAnimal } from '../../puertos/historiales-del-animal.js';
+import type { PertenenciasALotes } from '../../puertos/pertenencias-a-lotes.js';
 import type { ParcelasDeGanaderia } from '../../puertos/parcelas-de-ganaderia.js';
 import type { LocalidadesVisibles, TercerosDeLaCuenta } from '../../puertos/referencias-de-establecimientos.js';
 import type { RepositorioAnimales } from '../../puertos/repositorio-animales.js';
+import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
+import type { RepositorioPesajes } from '../../puertos/repositorio-pesajes.js';
 
 /** Lo que usan los casos de uso de los animales. */
 export interface DependenciasDeAnimales {
@@ -28,6 +31,11 @@ export interface DependenciasDeAnimales {
   razas: ConsultasRazas;
   fierros: ConsultasFierros;
   parcelas: ParcelasDeGanaderia;
+  /** Para poner el animal en su lote al darlo de alta. */
+  lotes: RepositorioLotes;
+  pertenencias: PertenenciasALotes;
+  /** Para el peso al alta (el primer pesaje) y para saber si el animal ya tiene pesajes. */
+  pesajes: RepositorioPesajes;
   publicadorDeEventos: PublicadorEventos;
 }
 

@@ -16,7 +16,9 @@ import type {
 } from '../aplicacion/puertos/historiales-del-animal.js';
 import type { RepositorioAnimales } from '../aplicacion/puertos/repositorio-animales.js';
 import type { Animal, AnimalId } from '../dominio/animal.js';
+import { LotesEnMemoria, PertenenciasEnMemoria } from './dobles-de-lotes.js';
 import { ConfiguracionDeGanaderiaFija } from './dobles-de-ganaderia.js';
+import { PesajesEnMemoria } from './dobles-de-pesajes.js';
 
 /** Los animales de la prueba, en un mapa; el arete se busca como en el hato. */
 export class AnimalesEnMemoria implements RepositorioAnimales {
@@ -149,12 +151,24 @@ const PARCELAS_DE_PRUEBA = {
   }),
 };
 
+/** Fincas, terceros, razas y fierros ficticios: todo existe y nada se lista. */
+const REFERENCIAS_DE_PRUEBA = {
+  localidades: { exigir: async () => {}, listar: async () => [] },
+  terceros: { nombreDe: async () => 'Tercero de prueba' },
+  razas: { obtener: async () => ({ especie: 'bovino' }), listar: async () => [] } as never,
+  fierros: { obtener: async () => ({}), listar: async () => [] } as never,
+  parcelas: PARCELAS_DE_PRUEBA,
+};
+
 /** Todo lo que usan los casos de uso de animales, en memoria; el que quiera cambiar algo lo pisa al armar. */
 export function dependenciasDeAnimalesEnMemoria(cambios: Partial<DependenciasDeAnimales> = {}) {
   const repositorio = new AnimalesEnMemoria();
   const historiales = new HistorialesEnMemoria();
+  const pertenencias = new PertenenciasEnMemoria();
+  const lotes = new LotesEnMemoria(pertenencias);
   const auditoria = new AuditoriaEnMemoria();
   const publicadorDeEventos = new PublicadorEventosEnMemoria();
+  const pesajes = new PesajesEnMemoria();
   const dependencias: DependenciasDeAnimales = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio,
@@ -164,12 +178,11 @@ export function dependenciasDeAnimalesEnMemoria(cambios: Partial<DependenciasDeA
     reloj: new RelojFijo(),
     publicadorDeEventos,
     configuracion: new ConfiguracionDeGanaderiaFija(),
-    localidades: { exigir: async () => {}, listar: async () => [] },
-    terceros: { nombreDe: async () => 'Tercero de prueba' },
-    razas: { obtener: async () => ({ especie: 'bovino' }), listar: async () => [] } as never,
-    fierros: { obtener: async () => ({}), listar: async () => [] } as never,
-    parcelas: PARCELAS_DE_PRUEBA,
+    ...REFERENCIAS_DE_PRUEBA,
+    lotes,
+    pertenencias,
+    pesajes,
     ...cambios,
   };
-  return { dependencias, repositorio, historiales, auditoria, publicadorDeEventos };
+  return { dependencias, repositorio, historiales, auditoria, publicadorDeEventos, lotes, pertenencias, pesajes };
 }

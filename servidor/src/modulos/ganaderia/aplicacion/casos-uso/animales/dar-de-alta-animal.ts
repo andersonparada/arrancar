@@ -6,6 +6,8 @@ import type { SolicitudDeAltaDeAnimal } from '../../dto/solicitudes-de-animal.dt
 import type { DependenciasDeAnimales } from './dependencias-de-animales.js';
 import { publicarAltaDeAnimal } from './eventos-de-animales.js';
 import { abrirHistoriaDeAlta } from './historia-de-alta.js';
+import { registrarPesoAlAlta } from './peso-al-alta.js';
+import { ponerEnLoteAlDarDeAlta } from './poner-en-lote-al-alta.js';
 import { PrepararAltaDeAnimal } from './preparar-alta-de-animal.js';
 
 /** Lo que deja un alta: el animal creado y lo que conviene avisar. */
@@ -26,7 +28,8 @@ export class DarDeAltaAnimal {
    * categoría, su ubicación, su propiedad y su fierro, y publica el evento del alta.
    * @throws AnimalInvalido, AreteObligatorio, AreteInvalido, DiioInvalido, FechaFutura o CategoriaObligatoria si no cumple las reglas.
    * @throws EspecieNoHabilitada si la empresa no maneja la especie.
-   * @throws RecursoNoEncontrado si la finca, el potrero, la raza, la madre, el padre, el fierro o el tercero no existen o no se ven.
+   * @throws RecursoNoEncontrado si la finca, el potrero, la raza, la madre, el padre, el fierro, el lote o el tercero no existen o no se ven.
+   * @throws LoteCerrado, EspecieDistintaDelLote, AnimalDeOtraFincaQueElLote o FechaAnteriorALaVigente si no puede entrar al lote.
    * @throws RecursoDuplicado si el arete o el DIIO ya existen en el hato de la empresa.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeAltaDeAnimal): Promise<AltaDeAnimalDto> {
@@ -47,7 +50,9 @@ export class DarDeAltaAnimal {
     const animal = Animal.crear(Identificador.desde(operador.empresaId), nuevo);
     await repositorio.agregar(animal);
     await abrirHistoriaDeAlta(this.dependencias, { animal, propiedad, fierro: solicitud });
-    await publicarAltaDeAnimal(this.dependencias, operador, animal);
+    if (solicitud.loteId) await ponerEnLoteAlDarDeAlta(this.dependencias, { animal, loteId: solicitud.loteId });
+    const pesoKg = await registrarPesoAlAlta(this.dependencias, { operador, animal, solicitud });
+    await publicarAltaDeAnimal(this.dependencias, operador, { animal, pesoKg });
     const avisoDelDiio = await this.avisarDelDiio(animal.instantanea().diio);
     return { animalId: animal.id.valor, avisos: [...avisos, ...avisoDelDiio] };
   }
