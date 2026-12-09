@@ -7,6 +7,7 @@ import { CostoAnteriorADivision, CostoDeActivoNegativo } from '../../../dominio/
 import type { CostoDto } from '../../dto/costo.dto.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
 import { eventoDeCostoAnulado } from './eventos-de-costos.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 interface AnulacionPedida {
   costoId: string;
@@ -63,6 +64,7 @@ export class AnularCosto {
     const [activo] = await repositorio.buscarBloqueando([activoId]);
     if (!activo) throw new RecursoNoEncontrado('El activo');
     if (await costos.esAnteriorAUnaDivisionVigente(costoId)) throw new CostoAnteriorADivision();
+    exigirSinOrigenAjeno(activo);
     activo.exigirAdmiteCostos();
     const total = (await costos.totalesVigentes([activoId])).get(activoId) ?? 0;
     if (total - montoCentavos < 0) throw new CostoDeActivoNegativo(activo.instantanea().codigo);
