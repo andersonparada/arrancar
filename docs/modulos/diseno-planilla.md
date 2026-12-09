@@ -2266,3 +2266,12 @@ revisión del paso):
 - **Idempotencia**: el alta rápida y `POST /planilla/puestos/:id/aplicar` llevan `claveDeIdempotencia` (uuid, obligatoria). La respuesta se guarda en `planilla.operaciones_idempotentes` (migración 0008, solo agregar) y un reintento recibe lo mismo; la clave de otra operación da 409.
 - **Avisos de la condición** (`avisosDeCondicion` al crear el trabajador, crear o corregir una condición): `periodo_de_pago_mayor_al_legal`, `salario_bajo_el_minimo` (solo con `montos.ver`; `localidad_sin_departamento` si no hay circunscripción) y los de inscripción en el IGSS. El aviso de Datos patronales solo sale si hay al menos un trabajador activo que el usuario ve.
 - **Editar la ficha** (`PUT /planilla/trabajadores/:id`) ya no cambia la afiliación al IGSS: sigue por `…/afiliacion`, con motivo.
+
+### 22.16 PL-3 programado
+
+Decisiones del paso, tras la segunda revisión de Opus:
+
+- **Eliminar una condición** (`EliminarCondicion`): la anterior vuelve a regir hasta el fin de **la relación de la condición eliminada** (no de la última de la persona). La localidad y el grupo de la ficha y de sus relaciones solo se reubican si esa es la última relación; en una relación ya terminada no se toca lo que rige la vigente.
+- **Localidad de un grupo de pago** (§5.10): la revisión «¿hay condiciones de otra localidad?» no puede depender del alcance de quien edita. Es la función `planilla.grupo_con_condiciones_de_otra_localidad(grupo, localidad)` (migración 0009, `security definer`, empresa de `app.empresa_id`, solo un booleano, sin `execute` para `public`).
+- **Funciones `security definer`** de PL-3: `posibles_duplicados`, `tercero_con_trabajador_activo` (la usará Terceros para avisar antes de inactivar a quien cobra; hoy solo la prueba la llama) y la anterior. Cada una tiene su prueba con dos cuentas (`planilla-funciones-de-alcance.api.prueba.ts`): aislamiento por cuenta y empresa, alcance de localidad de quien consulta y privilegios.
+- **Reingreso y montos**: `IniciarRelacion` y `CrearCondicion` exigen `planilla.montos.ver` (`montos_sin_permiso`), porque la condición copia el salario del puesto y permite ajustarlo. Alternativa pendiente (P-25): permitir el reingreso a quien no ve montos copiando el puesto sin ajustes, como dice §21.2; se hará si algún cliente separa ambos permisos.

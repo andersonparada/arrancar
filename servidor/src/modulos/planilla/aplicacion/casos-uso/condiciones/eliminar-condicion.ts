@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CondicionConRecibos, RelacionEnOtroEstado } from '../../../dominio/errores-de-trabajador.js';
 import type { Condicion } from '../../../dominio/condicion.js';
 import type { Trabajador } from '../../../dominio/trabajador.js';
@@ -31,7 +32,7 @@ export class EliminarCondicion {
       const trabajador = await trabajadorDeLaCondicion(dependencias, condicion);
       const registro = await dependencias.consultas.condicion(condicionId);
       await dependencias.condiciones.eliminar(condicion);
-      await this.reabrirAnterior(trabajador, anterior);
+      await this.reabrirAnterior(trabajador, condicion, anterior);
       await dependencias.auditoria.registrar({
         recurso: RECURSO_DE_CONDICIONES,
         registroId: condicionId,
@@ -56,12 +57,18 @@ export class EliminarCondicion {
     return anterior;
   }
 
-  /** La anterior vuelve a regir (hasta el fin de la relación, si ya terminó) y su alcance pasa a la ficha. */
-  private async reabrirAnterior(trabajador: Trabajador, anterior: Condicion): Promise<void> {
+  /**
+   * La anterior vuelve a regir hasta el fin de la relación de la condición (si ya terminó). El alcance de la ficha solo
+   * cambia si esa relación es la última de la persona: en una relación vieja rige la condición de la vigente.
+   */
+  private async reabrirAnterior(trabajador: Trabajador, eliminada: Condicion, anterior: Condicion): Promise<void> {
     const { condiciones, relaciones, trabajadores } = this.dependencias;
-    const relacion = await relaciones.ultimaDe(trabajador.id.valor);
+    const relacionId = eliminada.instantanea().relacionId;
+    const relacion = await relaciones.buscar(Identificador.desde(relacionId));
     anterior.fijarVigenteHasta(relacion?.instantanea().fechaDeFin ?? null);
     await condiciones.guardar(anterior);
+    const ultima = await relaciones.ultimaDe(trabajador.id.valor);
+    if (ultima?.id.valor !== relacionId) return;
     const { localidadId, grupoDePagoId } = anterior.instantanea();
     trabajador.ubicar({ localidadId, grupoDePagoId });
     await trabajadores.guardar(trabajador);

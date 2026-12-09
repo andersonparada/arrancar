@@ -1,9 +1,8 @@
-import { and, asc, eq, getTableColumns, ne } from 'drizzle-orm';
+import { asc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { GrupoDePagoDto } from '../../aplicacion/dto/grupo-de-pago.dto.js';
 import type { ConsultasGruposDePago } from '../../aplicacion/puertos/consultas-grupos-de-pago.js';
-import { condiciones } from './condiciones.tablas.js';
 import { mapeadorDeGrupoDePago } from './grupo-de-pago.mapeador.js';
 import { gruposDePago } from './grupos-de-pago.tablas.js';
 
@@ -22,12 +21,10 @@ export class ConsultasGruposDePagoDrizzle implements ConsultasGruposDePago {
   }
 
   async hayCondicionesDeOtraLocalidad(grupoDePagoId: string, localidadId: string): Promise<boolean> {
-    const filas = await transaccionEnCurso()
-      .select({ id: condiciones.id })
-      .from(condiciones)
-      .where(and(eq(condiciones.grupoDePagoId, grupoDePagoId), ne(condiciones.localidadId, localidadId)))
-      .limit(1);
-    return filas.length > 0;
+    const resultado = await transaccionEnCurso().execute<{ respuesta: boolean }>(
+      sql`select planilla.grupo_con_condiciones_de_otra_localidad(${grupoDePagoId}::uuid, ${localidadId}::uuid) as respuesta`,
+    );
+    return resultado.rows[0]?.respuesta ?? false;
   }
 
   private consulta() {
