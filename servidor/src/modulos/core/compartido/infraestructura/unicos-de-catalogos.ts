@@ -29,6 +29,19 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
     mensaje: 'Ya existe una parcela con ese nombre en esa localidad.',
     campo: 'nombre',
   },
+  fierros_nombre_unico: { mensaje: 'Ya existe un fierro con ese nombre.', campo: 'nombre' },
+  fierros_numero_de_registro_unico: {
+    mensaje: 'Ya existe un fierro con ese número de registro.',
+    campo: 'numeroDeRegistro',
+  },
+  razas_nombre_unico: { mensaje: 'Ya existe una raza con ese nombre en esa especie.', campo: 'nombre' },
+  productos_sanitarios_nombre_unico: { mensaje: 'Ya existe un producto sanitario con ese nombre.', campo: 'nombre' },
+  productos_sanitarios_articulo_unico: {
+    mensaje: 'Ese artículo ya está ligado a otro producto sanitario.',
+    campo: 'articuloId',
+  },
+  establecimientos_localidad_unico: { mensaje: 'Esa finca ya tiene un establecimiento.', campo: 'localidadId' },
+  establecimientos_cue_unico: { mensaje: 'Ya existe un establecimiento con ese CUE.', campo: 'cue' },
   cuentas_codigo_unico: { mensaje: 'Ya existe una cuenta con ese código.', campo: 'codigo' },
   cuentas_nombre_unico: {
     mensaje: 'Ya existe una cuenta con ese nombre bajo la misma cuenta superior.',
