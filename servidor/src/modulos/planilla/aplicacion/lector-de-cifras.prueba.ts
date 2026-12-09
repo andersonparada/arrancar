@@ -41,6 +41,13 @@ async function lectorConDatos() {
       fuente,
     });
   }
+  await escala.agregar({
+    antiguedadMinimaMeses: 6,
+    mesesCubiertos: 3,
+    porcentaje: '50.0000',
+    vigenteDesde: '2027-01-01',
+    fuente,
+  });
   return new LectorDeCifras({ parametros, salarios, circunscripciones, escala });
 }
 
@@ -83,5 +90,13 @@ describe('LectorDeCifras', () => {
 
     expect(escala.map((escalon) => escalon.antiguedadMinimaMeses).sort((a, b) => a - b)).toEqual([2, 6, 9]);
     expect(await lector.escalaDeSuspension('2025-06-01')).toEqual([]);
+  });
+
+  it('una vigencia nueva de la escala la reemplaza entera: el escalón que no trae deja de regir', async () => {
+    const lector = await lectorConDatos();
+
+    const escala = await lector.escalaDeSuspension('2027-06-01');
+
+    expect(escala.map((escalon) => [escalon.antiguedadMinimaMeses, escalon.mesesCubiertos])).toEqual([[6, 3]]);
   });
 });

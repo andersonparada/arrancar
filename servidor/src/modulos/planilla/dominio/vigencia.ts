@@ -37,3 +37,24 @@ export function vigentesA<F extends ConVigencia>(
     .map((delaCifra) => vigenteA(delaCifra, fecha))
     .filter((fila): fila is F => fila !== null);
 }
+
+/**
+ * De una tabla que es **un conjunto completo** (la escala del art. 67), lo que rige en la fecha: la vigencia más reciente
+ * que no pase de la fecha y, dentro de ella, la versión mayor de cada elemento. Una vigencia nueva reemplaza el conjunto
+ * entero: quien quiera quitar un elemento carga la vigencia sin él. Una corrección (misma vigencia, versión mayor)
+ * solo cambia los elementos que trae.
+ */
+export function conjuntoVigenteA<F extends ConVigencia>(
+  filas: readonly F[],
+  fecha: string,
+  llaveDe: (fila: F) => string,
+): F[] {
+  const rigen = filas.filter((fila) => fila.vigenteDesde <= fecha);
+  if (rigen.length === 0) return [];
+  const vigencia = rigen.reduce((mayor, fila) => (fila.vigenteDesde > mayor ? fila.vigenteDesde : mayor), '');
+  return vigentesA(
+    rigen.filter((fila) => fila.vigenteDesde === vigencia),
+    fecha,
+    llaveDe,
+  );
+}

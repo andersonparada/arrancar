@@ -742,8 +742,8 @@ lee (privilegios, §5.24). Semilla 2026 en la migración (`0002_semilla_parametr
 | `fuente` | text | no | 1–300 |
 | `creado_en`, `creado_por` | | | Sin `actualizado_*` |
 
-Único `(antiguedad_minima_meses, vigente_desde, version)`. La lectura toma, para la fecha, la vigencia más reciente y la
-versión mayor de cada escalón, y el escalón con la mayor antigüedad mínima que el trabajador cumple. Mismas políticas y
+Único `(antiguedad_minima_meses, vigente_desde, version)`. La lectura toma la escala **como un conjunto**: para la fecha, la vigencia más reciente de toda la tabla (una
+vigencia nueva debe traer la escala completa y así puede quitar un escalón) y, dentro de ella, la versión mayor de cada escalón; y el escalón con la mayor antigüedad mínima que el trabajador cumple. Mismas políticas y
 privilegios que §5.1 (S3). Semilla (CT art. 67, **por cotejar** con el DCA, §22.2): 2 meses → 1 mes; 6 → 2; 9 → 4; 50 %.
 Reemplaza el parámetro `suspension_sin_igss_pct`.
 

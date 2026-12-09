@@ -7,7 +7,7 @@ import type {
 import { ParametroSinVigencia } from '../dominio/errores.js';
 import type { ClaveDeParametro } from '../dominio/parametros-legales.js';
 import type { ActividadDeSalarioMinimo, Circunscripcion } from '../dominio/salario-minimo.js';
-import { vigenteA, vigentesA } from '../dominio/vigencia.js';
+import { conjuntoVigenteA, vigenteA } from '../dominio/vigencia.js';
 import type { RepositorioDeVigencias } from './puertos/repositorio-de-vigencias.js';
 
 export interface RepositoriosDeCifras {
@@ -58,10 +58,10 @@ export class LectorDeCifras {
     );
   }
 
-  /** Los escalones de CT art. 67 que rigen en la fecha, uno por antigüedad mínima. */
+  /** Los escalones de CT art. 67 que rigen en la fecha: la escala de la vigencia más reciente, completa. */
   async escalaDeSuspension(fecha: string): Promise<EscalonDeSuspension[]> {
     const historial = await this.repositorios.escala.listar();
-    return vigentesA(historial, fecha, (escalon) => String(escalon.antiguedadMinimaMeses));
+    return conjuntoVigenteA(historial, fecha, (escalon) => String(escalon.antiguedadMinimaMeses));
   }
 
   private faltaLa(cifra: string, fecha: string): never {

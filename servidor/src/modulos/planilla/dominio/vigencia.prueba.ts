@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vigenteA, vigentesA } from './vigencia.js';
+import { conjuntoVigenteA, vigenteA, vigentesA } from './vigencia.js';
 
 interface Cifra {
   clave: string;
@@ -60,5 +60,33 @@ describe('vigentesA', () => {
     const vigentes = vigentesA(filas, '2026-08-01', (fila) => fila.clave);
 
     expect(vigentes.map((fila) => `${fila.clave}=${fila.valor}`).sort()).toEqual(['a=2', 'b=3']);
+  });
+});
+
+describe('conjuntoVigenteA', () => {
+  const escalon = (meses: string, desde: [string, number], valor: string) => cifra(meses, desde, valor);
+  const escala = [
+    escalon('2', ['2026-01-01', 1], '1'),
+    escalon('6', ['2026-01-01', 1], '2'),
+    escalon('12', ['2027-01-01', 1], '3'),
+    escalon('2', ['2027-01-01', 1], '1'),
+    escalon('2', ['2027-01-01', 2], '1.5'),
+  ];
+  const valores = (fecha: string) =>
+    conjuntoVigenteA(escala, fecha, (fila) => fila.clave)
+      .map((fila) => `${fila.clave}=${fila.valor}`)
+      .sort();
+
+  it('una vigencia nueva reemplaza el conjunto entero: lo que no trae deja de regir', () => {
+    expect(valores('2026-06-01')).toEqual(['2=1', '6=2']);
+    expect(valores('2027-06-01')).toEqual(['12=3', '2=1.5']);
+  });
+
+  it('una corrección de la misma vigencia gana por versión', () => {
+    expect(valores('2027-01-01')).toContain('2=1.5');
+  });
+
+  it('antes de la primera vigencia no hay conjunto', () => {
+    expect(valores('2025-12-31')).toEqual([]);
   });
 });

@@ -11,14 +11,15 @@ import {
 
 const tags = ['Planilla: parámetros legales'];
 const ver = () => proteger({ permiso: 'planilla.parametros.ver' });
-const gestionar = () => proteger({ permiso: 'planilla.parametros.gestionar' });
+/** Soporte carga las cifras sin elegir empresa: son de toda la instalación (el permiso es `soloSuperacceso`). */
+const soporte = () => proteger({ soloSuperacceso: true });
 
 /** Registra las rutas de una tabla de cifras en el servidor. */
 export type RegistroDeCifra = (app: FastifyInstance) => void;
 
 /**
- * Las rutas de una tabla de cifras: todos con sesión leen (`ver`) y solo soporte agrega (`gestionar`, que es
- * `soloSuperacceso`).
+ * Las rutas de una tabla de cifras: todos con sesión leen (`ver`) y solo soporte agrega, sin empresa activa.
+ * Soporte también las lee en `/plataforma<ruta>` para su panel, sin empresa ni módulo.
  */
 export function cifraEnRutas<Fila, Nueva>(
   ruta: string,
@@ -31,9 +32,14 @@ export function cifraEnRutas<Fila, Nueva>(
       preHandler: ver(),
       handler: controlador.listar,
     });
+    app.get<{ Querystring: ConsultaDeVigencia }>(`/plataforma${ruta}`, {
+      schema: { tags, querystring: esquemaConsultaDeVigencia },
+      preHandler: soporte(),
+      handler: controlador.listar,
+    });
     app.post<{ Body: Nueva }>(ruta, {
       schema: { tags, body: esquemaDelCuerpo },
-      preHandler: gestionar(),
+      preHandler: soporte(),
       handler: controlador.agregar,
     });
   };

@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../configuracion.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -29,14 +29,35 @@ async function bitacoraDeCifras(): Promise<Cifra[]> {
   return rows;
 }
 
+/**
+ * Las bases de los workers se conservan entre corridas y la app no borra cifras: quien las siembra las limpia, como
+ * propietario, para que esta prueba no dependa de una corrida anterior ni deje cifras de prueba a las demás.
+ */
+async function quitarCifrasDePrueba(): Promise<void> {
+  const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
+  await conexion.connect();
+  for (const tabla of [
+    'parametros_legales',
+    'salarios_minimos',
+    'circunscripciones',
+    'escala_de_suspension_sin_igss',
+  ]) {
+    await conexion.query(`delete from planilla.${tabla} where fuente = 'Acuerdo de prueba'`);
+  }
+  await conexion.query(`delete from planilla.asuetos_laborales where fuente = 'Decreto de prueba'`);
+  await conexion.end();
+}
+
+afterAll(quitarCifrasDePrueba);
+
 beforeAll(async () => {
+  await quitarCifrasDePrueba();
   cuenta = await darDeAltaCuenta(entorno, {
     nombre: 'Planilla A',
     usuario: 'planillaa',
     modulos: ['terceros', 'planilla'],
   });
   cuentaSinPlanilla = await darDeAltaCuenta(entorno, { nombre: 'Sin Planilla', usuario: 'sinplanilla' });
-  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
 });
 
 describe('lectura de las cifras de la ley', () => {
@@ -132,6 +153,15 @@ describe('agregar cifras (solo soporte)', () => {
       valor: '5.2000',
       anterior: { vigenteDesde: '2027-01-01', version: 2, valor: '4.9000' },
     });
+  });
+
+  it('soporte carga y lee las cifras sin empresa activa, y el propietario no usa la ruta de soporte', async () => {
+    const alta = await entorno.soporte.post('/api/planilla/parametros', tasa('5.1000', '2029-01-01'));
+    const panel = await entorno.soporte.get('/api/plataforma/planilla/parametros?fecha=2029-06-01');
+
+    expect(alta.estado).toBe(201);
+    expect(panel.cuerpo.find((p: Cifra) => p.clave === 'igss_laboral_pct')).toMatchObject({ valor: '5.1000' });
+    expect((await cuenta.propietario.get('/api/plataforma/planilla/parametros')).estado).toBe(403);
   });
 
   it('rechaza lo que no cumple: clave desconocida, valor negativo, fecha inexistente, fuente vacía', async () => {

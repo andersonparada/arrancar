@@ -8,7 +8,11 @@ import { AgregarEscalonDeSuspension } from '../aplicacion/casos-uso/agregar-esca
 import { AgregarParametroLegal } from '../aplicacion/casos-uso/agregar-parametro-legal.js';
 import { AgregarSalarioMinimo } from '../aplicacion/casos-uso/agregar-salario-minimo.js';
 import { ListarAsuetosDelAnio } from '../aplicacion/casos-uso/listar-asuetos-del-anio.js';
-import { ListarCifrasVigentes, ListarHistorialDeCifras } from '../aplicacion/casos-uso/listar-cifras.js';
+import {
+  ListarCifrasVigentes,
+  ListarConjuntoVigente,
+  ListarHistorialDeCifras,
+} from '../aplicacion/casos-uso/listar-cifras.js';
 import { CalendarioLaboralDePlanilla } from '../aplicacion/calendario-laboral-de-planilla.js';
 import { LectorDeCifras } from '../aplicacion/lector-de-cifras.js';
 import type { RepositorioDeVigencias } from '../aplicacion/puertos/repositorio-de-vigencias.js';
@@ -63,8 +67,11 @@ function tabla<Fila, Nueva>({ ruta, esquemaDelCuerpo, listar, agregar }: TablaDe
 function listarVigentes<F extends ConVigencia & { id: string }>(
   repositorio: RepositorioDeVigencias<F>,
   llaveDe: (fila: F) => string,
+  comoConjunto = false,
 ) {
-  const vigentes = new ListarCifrasVigentes(repositorio, llaveDe);
+  const vigentes = comoConjunto
+    ? new ListarConjuntoVigente(repositorio, llaveDe)
+    : new ListarCifrasVigentes(repositorio, llaveDe);
   const historial = new ListarHistorialDeCifras(repositorio);
   return (fecha: string | undefined) => (fecha ? vigentes.ejecutar(fecha) : historial.ejecutar());
 }
@@ -102,7 +109,7 @@ const tablaDeLaEscala = () =>
   tabla({
     ruta: '/planilla/parametros/suspension',
     esquemaDelCuerpo: esquemaNuevoEscalon,
-    listar: listarVigentes(escala, (fila) => String(fila.antiguedadMinimaMeses)),
+    listar: listarVigentes(escala, (fila) => String(fila.antiguedadMinimaMeses), true),
     agregar: new AgregarEscalonDeSuspension(dependenciasDe(escala)),
   });
 
