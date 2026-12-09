@@ -1,12 +1,7 @@
-import { Beef } from 'lucide-vue-next';
+import { Beef, Beef as IconoDeAnimales, ClipboardList, Dna, Stamp, Syringe, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
-import { NOMBRE_GANADERIA } from './textos';
-import { Stamp } from 'lucide-vue-next';
-import { VENTANAS_GANADERIA } from './textos';
-import { Dna } from 'lucide-vue-next';
-import { Syringe } from 'lucide-vue-next';
-import { Warehouse } from 'lucide-vue-next';
-import { Beef as IconoDeAnimales, ClipboardList } from 'lucide-vue-next';
+import { ENTRADAS_DE_LOTES_Y_TRASLADOS, RUTAS_DE_LOTES_Y_TRASLADOS } from './lotes-y-traslados';
+import { NOMBRE_GANADERIA, VENTANAS_GANADERIA } from './textos';
 // generador: importaciones
 
 /** Rutas y menú del módulo Ganadería. Un grupo sin opciones no se muestra. */
@@ -71,6 +66,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
       props: (ruta) => ({ animalId: ruta.params.animalId }),
       meta: { permiso: 'ganaderia.animales.editar', titulo: VENTANAS_GANADERIA.animales.editar },
     },
+    ...RUTAS_DE_LOTES_Y_TRASLADOS,
     // generador: rutas
   ],
   menu: [
@@ -121,6 +117,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
           seccion: 'administracion',
           permiso: 'ganaderia.animales.ver',
         },
+        ...ENTRADAS_DE_LOTES_Y_TRASLADOS,
         // generador: menu
       ],
     },

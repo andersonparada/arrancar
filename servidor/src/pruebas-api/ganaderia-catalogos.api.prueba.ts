@@ -113,4 +113,29 @@ describe('listas para elegir de Ganadería por API', () => {
     expect(Array.isArray(respuesta.cuerpo.razas)).toBe(true);
     expect(Array.isArray(respuesta.cuerpo.fierros)).toBe(true);
   });
+
+  it('quien traslada o maneja lotes recibe fincas y potreros sin necesitar ver animales', async () => {
+    const operador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Alfonso',
+      apellidos: 'Del Traslado',
+      permisos: ['ganaderia.traslados.crear', 'ganaderia.lotes.editar'],
+    });
+
+    const respuesta = await operador.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    expect(Array.isArray(respuesta.cuerpo.fincas)).toBe(true);
+    expect(Array.isArray(respuesta.cuerpo.parcelas)).toBe(true);
+    expect(respuesta.cuerpo.terceros).toEqual([]);
+  });
+
+  it('quien solo mira lotes o traslados no recibe las listas: 403', async () => {
+    const lector = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Lector',
+      apellidos: 'De Lotes',
+      permisos: ['ganaderia.lotes.ver', 'ganaderia.traslados.ver'],
+    });
+
+    expect((await lector.get(RUTA)).estado).toBe(403);
+  });
 });

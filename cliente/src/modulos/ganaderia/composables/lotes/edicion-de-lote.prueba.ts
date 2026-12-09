@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import type { FichaDeLote } from '../../servicios/lotes.api';
+import { datosDeEdicionDeLote, datosDeLote, edicionDeLote, edicionDeLoteNuevo } from './edicion-de-lote';
+import { resumenDeLaAccion } from './usar-acciones-del-lote';
+
+const lote: FichaDeLote = {
+  id: 'lote-1',
+  codigo: 'L-01',
+  nombre: 'Levante 1',
+  localidadId: 'finca-1',
+  localidadNombre: 'La Loma',
+  especie: 'bovino',
+  finalidad: 'levante',
+  fechaDeInicio: '2026-01-15',
+  pesoMetaKg: '350.00',
+  gdpMetaKg: '0.800',
+  fechaObjetivo: '2026-09-01',
+  estado: 'abierto',
+  fechaDeCierre: null,
+  observaciones: null,
+  cabezas: 3,
+  animales: [],
+};
+
+describe('formulario de lotes', () => {
+  it('lo que se abre para corregir se manda igual, sin la finca ni la especie', () => {
+    const datos = datosDeEdicionDeLote(edicionDeLote(lote));
+    expect(datos).toEqual({
+      codigo: 'L-01',
+      nombre: 'Levante 1',
+      finalidad: 'levante',
+      fechaDeInicio: '2026-01-15',
+      pesoMetaKg: '350.00',
+      gdpMetaKg: '0.800',
+      fechaObjetivo: '2026-09-01',
+      observaciones: null,
+    });
+    expect(datos).not.toHaveProperty('localidadId');
+    expect(datos).not.toHaveProperty('especie');
+  });
+
+  it('un lote nuevo empieza hoy, de levante y sin finca', () => {
+    expect(edicionDeLoteNuevo('bubalino', '2026-12-09')).toMatchObject({
+      id: null,
+      especie: 'bubalino',
+      finalidad: 'levante',
+      fechaDeInicio: '2026-12-09',
+      localidadId: null,
+    });
+  });
+
+  it('al registrar se manda la finca y la especie, y las metas vacías van como null', () => {
+    const edicion = { ...edicionDeLoteNuevo('bovino', '2026-12-09'), localidadId: 'finca-1', codigo: ' L-02 ' };
+    expect(datosDeLote(edicion)).toMatchObject({
+      localidadId: 'finca-1',
+      especie: 'bovino',
+      codigo: 'L-02',
+      pesoMetaKg: null,
+      gdpMetaKg: null,
+      fechaObjetivo: null,
+    });
+  });
+});
+
+describe('resumen de las acciones del lote', () => {
+  const animal = (id: string, loteId: string | null) => ({
+    id,
+    arete: id,
+    nombre: null,
+    categoria: 'novillo',
+    localidadId: 'finca-1',
+    localidadNombre: 'La Loma',
+    parcelaNombre: null,
+    loteId,
+    loteNombre: null,
+  });
+
+  it('cerrar avisa si todavía quedan animales', () => {
+    expect(resumenDeLaAccion('cerrar', lote, { salen: [], entran: [] })).toContain('todavía tiene 3 animales');
+    expect(resumenDeLaAccion('cerrar', { ...lote, cabezas: 0 }, { salen: [], entran: [] })).toContain('queda cerrado');
+  });
+
+  it('sacar cuenta los marcados', () => {
+    expect(resumenDeLaAccion('sacar', lote, { salen: ['a1'], entran: [] })).toBe(
+      'Saldrán 1 animal de «Levante 1»; quedan en su finca, sin lote.',
+    );
+  });
+
+  it('agregar avisa cuántos vienen de otro lote', () => {
+    const entran = [animal('a1', null), animal('a2', 'otro'), animal('a3', 'lote-1')];
+    expect(resumenDeLaAccion('agregar', lote, { salen: [], entran })).toBe(
+      'Entrarán 3 animales a «Levante 1». 1 salen de su lote actual.',
+    );
+  });
+});
