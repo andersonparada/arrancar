@@ -1,10 +1,10 @@
--- PL-0b: ocho conceptos de sistema para Planilla (mismos que `dominio/conceptos-iniciales.ts`; si cambia uno, cambiar el otro), solo en las empresas que ya tienen catálogo (las demás lo reciben completo al abrir Conceptos). Si la empresa ya tiene un concepto sin clave con ese nombre (comparado como el índice único: sin mayúsculas, acentos ni espacios repetidos), se le pone la clave y se le alinea la clasificación; si no, se inserta; nunca se duplica ni se pisa. Los seis pagos reservados por Planilla piden aprobación (como los demás reservados por un módulo); la devolución y el faltante de efectivo, no. Repetible.
+-- PL-0b: ocho conceptos de sistema para Planilla (mismos que `dominio/conceptos-iniciales.ts`; si cambia uno, cambiar el otro), solo en las empresas que ya tienen catálogo (las demás lo reciben completo al abrir Conceptos). Si la empresa ya tiene un concepto sin clave con ese nombre (comparado como el índice único: sin mayúsculas, acentos ni espacios repetidos), se le pone la clave y se le alinea la clasificación; si no, se inserta; nunca se duplica ni se pisa. Los cinco pagos reservados por Planilla piden aprobación (como los demás reservados por un módulo); el efectivo para planilla (de sistema, como el de pagos), su devolución y su faltante, no. Repetible.
 UPDATE "bancos"."conceptos" c
 SET "clave_de_sistema" = s."clave", "aplica_a" = s."aplica_a", "actividad_de_flujo" = s."actividad",
     "grupo_de_flujo" = s."grupo", "pide_aprobacion" = s."pide_aprobacion", "activo" = true
 FROM (VALUES
     ('pago_de_planilla', 'Pago de planilla', 'debito', 'operacion', 'Pagos de planilla', true),
-    ('efectivo_para_planilla', 'Efectivo para planilla', 'debito', 'ninguna', NULL, true),
+    ('efectivo_para_planilla', 'Efectivo para planilla', 'debito', 'ninguna', NULL, false),
     ('devolucion_de_efectivo_para_planilla', 'Devolución de efectivo para planilla', 'credito', 'ninguna', NULL, false),
     ('faltante_de_efectivo_de_planilla', 'Faltante de efectivo de planilla', 'debito', 'operacion', 'Faltante de efectivo de planilla', false),
     ('pago_de_cuotas_igss', 'Pago de cuotas de IGSS, IRTRA e INTECAP', 'debito', 'operacion', 'Cuotas de IGSS, IRTRA e INTECAP', true),
@@ -24,7 +24,7 @@ SELECT e."id", s."clave", s."nombre", s."aplica_a", s."actividad", s."grupo", fa
 FROM "core"."empresas" e
 CROSS JOIN (VALUES
     ('pago_de_planilla', 'Pago de planilla', 'debito', 'operacion', 'Pagos de planilla', true),
-    ('efectivo_para_planilla', 'Efectivo para planilla', 'debito', 'ninguna', NULL, true),
+    ('efectivo_para_planilla', 'Efectivo para planilla', 'debito', 'ninguna', NULL, false),
     ('devolucion_de_efectivo_para_planilla', 'Devolución de efectivo para planilla', 'credito', 'ninguna', NULL, false),
     ('faltante_de_efectivo_de_planilla', 'Faltante de efectivo de planilla', 'debito', 'operacion', 'Faltante de efectivo de planilla', false),
     ('pago_de_cuotas_igss', 'Pago de cuotas de IGSS, IRTRA e INTECAP', 'debito', 'operacion', 'Cuotas de IGSS, IRTRA e INTECAP', true),

@@ -148,6 +148,13 @@ describe('exigirConceptoElegible', () => {
         ConceptoDeSistemaNoSeElige,
       );
     });
+
+    it('el efectivo para planilla es de sistema, como el de pagos, y nunca se elige', () => {
+      const efectivo = concepto({ claveDeSistema: 'efectivo_para_planilla', aplicaA: 'debito' });
+      expect(() => exigirConceptoElegible(efectivo, 'cheque', { modulosActivos: sinModulos })).toThrow(
+        ConceptoDeSistemaNoSeElige,
+      );
+    });
   });
 
   describe('conceptos reservados de Cuentas por cobrar (VC-0b)', () => {

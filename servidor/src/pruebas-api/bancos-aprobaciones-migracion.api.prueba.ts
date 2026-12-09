@@ -37,7 +37,7 @@ describe('bancos.conceptos.pide_aprobacion', () => {
   const reponerLosDeLaMigracionDePlanilla = () =>
     comoPropietario(
       `update bancos.conceptos set pide_aprobacion = true
-       where clave_de_sistema in ('pago_de_planilla', 'efectivo_para_planilla', 'pago_de_cuotas_igss',
+       where clave_de_sistema in ('pago_de_planilla', 'pago_de_cuotas_igss',
          'pago_de_isr_retenido', 'pago_de_retencion_a_tercero', 'anticipo_de_salario')`,
       [],
     );

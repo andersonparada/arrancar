@@ -41,7 +41,6 @@ export const CONCEPTOS_RESERVADOS_POR_MODULO: Readonly<Record<string, string>> =
   devolucion_a_cliente: MODULO_CUENTAS_POR_COBRAR,
   cheque_rechazado: MODULO_CUENTAS_POR_COBRAR,
   pago_de_planilla: MODULO_PLANILLA,
-  efectivo_para_planilla: MODULO_PLANILLA,
   pago_de_cuotas_igss: MODULO_PLANILLA,
   pago_de_isr_retenido: MODULO_PLANILLA,
   pago_de_retencion_a_tercero: MODULO_PLANILLA,

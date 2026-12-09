@@ -30,7 +30,6 @@ const MODULO_DE_CONCEPTO_RESERVADO: Readonly<Record<string, string>> = {
   devolucion_a_cliente: 'cuentas-por-cobrar',
   cheque_rechazado: 'cuentas-por-cobrar',
   pago_de_planilla: 'planilla',
-  efectivo_para_planilla: 'planilla',
   pago_de_cuotas_igss: 'planilla',
   pago_de_isr_retenido: 'planilla',
   pago_de_retencion_a_tercero: 'planilla',
