@@ -2254,3 +2254,60 @@ corregir:
 Quedan por confirmar (sin bloquear): el acuerdo del IGSS que fija enfermedad, maternidad y accidentes; el artículo del
 Decreto 17-72 y si hay patronos exentos; la numeración de la sección 7 en la 3.ª edición de la NIIF para las pymes. El
 acuerdo de salarios mínimos 2027 debe publicarse en diciembre de 2026: Soporte agrega la vigencia 2027-01-01.
+
+### 22.13 Respuestas del representante del usuario (2026-12-09)
+
+_Respuestas a PE-1 a PE-8 del dictamen del abogado laboral (`dictamen-laboral-planilla-2026-12-09.md`), tomadas con el
+criterio del dueño. El dueño puede revisarlas y cambiarlas. PE-6 la decide el dueño._
+
+- **PE-1 = `literal` por omisión.** `planilla.embargos.base` = `literal` | `total_con_piso` (instalación; el segundo con el
+  aviso `neto_bajo_minimo_por_embargo`). Se quita `excedente`. **Cambia el valor por omisión que fijó P-14** («excedente»),
+  que esperaba esta revisión: «excedente» viene de una iniciativa archivada y retener menos de lo ordenado hace responder al
+  patrono. Los arts. 96 y 97 se cotejan con el DCA antes de PL-8.
+- **PE-2 = combinación fija.** Alimentos primero; comunes entre todos hasta el 10 % de la base (P-28); total ≤ 50 %
+  (`embargo_total_max_con_alimentos_pct` = 50). Se quitan `excluyentes` y `planilla.embargos.combinacion`. Alimentos
+  atrasados de más de 6 meses = embargo común.
+- **PE-3 = base del dictamen.** Devengado salarial − IGSS laboral − ISR; sin bonificación incentivo ni especie; aguinaldo y
+  Bono 14 solo si la orden lo dice; indemnización solo por alimentos; manda la orden.
+- **PE-4 = en fase 1.** Novedad `horas_en_descanso_o_asueto` (fecha, horas): se paga el día más las horas como
+  extraordinarias (1.5); cuentan para `jornada_total_max_horas` y para la base del séptimo de la semana; sin otra
+  bonificación. Reemplaza «solo como novedad de monto».
+- **PE-5 = el puesto propone el contrato por la naturaleza de la labor**, no por el tipo de pago. Temporada = `plazo_fijo`
+  con modalidad `hecho`. `obra_determinada` solo para el caso de ley (precio global) y nunca se propone para una temporada.
+  Afina P-21.
+- **PE-6:** ver la respuesta del dueño abajo.
+- **PE-7 = sí.** `trabajadores.es_madre` (default `false`, solo con sexo femenino) y asueto automático el 10 de mayo sin
+  traslado, en el calendario laboral de Planilla (no en el core). Se coteja el decreto antes de sembrar la fuente.
+- **PE-8 = un solo pago (el séptimo).** Además, el asueto pagado entre semana cuenta como día y monto en la base del
+  séptimo (con prueba).
+
+**Cambios de diseño aprobados:**
+1. §3.10, §5.18 y §10.4: se quitan `excedente`, `excluyentes` y `planilla.embargos.combinacion`; `planilla.embargos.base`
+   = `literal` | `total_con_piso` (instalación, `literal`); parámetro `embargo_total_max_con_alimentos_pct` = 50.
+2. §5.18 (descuento programado): clase `alimentos_presentes` | `comun`, `juzgado`, `expediente`, `fecha_de_notificacion`
+   (orden de los comunes), forma monto mensual con tope por mes calendario, monto total (deuda y costas) que detiene el
+   embargo al cubrirse, `alcanza_aguinaldo_y_bono14` e `incluye_bonificacion` (default `false`); afectación
+   `base_embargable`; avisos `embargo_sin_margen` («informe al juzgado»), `embargo_excede_limite` y
+   `neto_bajo_minimo_por_embargo`. El embargo sigue aunque cambie el puesto. Paso PL-8.
+3. §3.8 y §5.14: novedad `horas_en_descanso_o_asueto`; §3.9: valoración del art. 128 y entrada en la base del séptimo.
+   Paso PL-5 (o PL-5b si ya se cerró).
+4. §3.9 y `calculo/asuetos.ts`: medio asueto del 24 y 31 de diciembre (mañana trabajada: jornal y bonificación completos;
+   mañana faltada sin justificación: medio asueto y media bonificación); asueto en día de descanso = solo el séptimo;
+   asueto entre semana en la base del séptimo; 10 de mayo con `es_madre`. Paso PL-5.
+5. Core (`core/calendario/dominio/feriados-calculados.ts`): traslado del 30 de junio (Decreto 19-2018; martes o miércoles
+   → lunes anterior; de jueves a domingo → lunes siguiente; el 1 de mayo y el 20 de octubre no se trasladan). Paso pequeño
+   del core; revisar qué plazos del core usan ese calendario.
+6. §3.5, §5.9, §21.3 y §5.10b: `tipo_de_contrato` conserva los tres tipos del art. 25; `plazo_fijo` suma `modalidad`
+   (`fecha` | `hecho`) y `descripcion_del_hecho` (obligatoria con `hecho`); `fecha_de_fin_estimada` obligatoria con
+   `plazo_fijo`; fecha de envío a la DGT si hay contrato escrito y constancia del art. 27 si es verbal; `puestos` suma la
+   naturaleza de la labor (`permanente` | `temporal`), de la que sale la propuesta de contrato (se quita la propuesta por
+   tipo de pago); aviso `posible_contrato_indefinido`. Pasos PL-PU y PL-3, en el paso de correcciones antes de unir Planilla.
+7. §5.8: `trabajadores.es_madre`. Paso PL-3 (correcciones).
+8. §5.3b: columna `comparacion` (`mayor` | `mayor_o_igual`) o conteo en días, con la corrección 9→3 de §22.12. El afiliado
+   sin derecho al subsidio del IGSS también entra en la escala.
+9. **Por conciliar con el contador** (no bloquea PL-5 ni PL-6): «los contratos sucesivos en una labor permanente no cortan
+   la antigüedad (art. 26); las temporadas de una labor temporal, cerradas y liquidadas, sí la cortan». Mientras tanto, la
+   antigüedad del art. 67 cuenta desde el inicio de la relación vigente.
+
+Por cotejar con el DCA (sin bloquear PL-5 ni PL-6): arts. 96, 97, 127 y 128; si el aguinaldo y el Bono 14 son embargables;
+número del decreto del 10 de mayo; remisión del art. 67 al art. 82.
