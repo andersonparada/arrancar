@@ -105,6 +105,38 @@ describe('traslados por API', () => {
     expect(await estadoDe(id)).toBe('vigente');
   });
 
+  it('al anular no devuelve al lote a un animal que se sacó de él el mismo día del traslado', async () => {
+    const destino = await crearLocalidadDePrueba(cuenta.propietario, `TRA-S${++contador}`);
+    const animalId = await nuevoAnimal(fincaAjena);
+    const lote = await cuenta.propietario.post('/api/ganaderia/lotes', {
+      codigo: `LS${++contador}`,
+      nombre: 'Lote de origen',
+      localidadId: fincaAjena,
+      especie: 'bovino',
+      finalidad: 'levante',
+      fechaDeInicio: '2026-02-15',
+    });
+    const rutaLote = `/api/ganaderia/lotes/${lote.cuerpo.id}/animales`;
+    await cuenta.propietario.post(rutaLote, { animalIds: [animalId], fecha: '2026-02-20' });
+    expect(
+      (await cuenta.propietario.post(`${rutaLote}/salidas`, { animalIds: [animalId], fecha: '2026-03-10' })).estado,
+    ).toBe(200);
+    const hecho = await cuenta.propietario.post(RUTA, traslado([animalId], destino, { fecha: '2026-03-10' }));
+    expect(hecho.estado).toBe(201);
+
+    const anulado = await cuenta.propietario.post(`${RUTA}/${hecho.cuerpo.traslado.id}/anulacion`, { motivo: 'Error' });
+
+    expect(anulado.estado).toBe(200);
+    expect(await localidadDelAnimal(animalId)).toBe(fincaAjena);
+    const ficha = (await cuenta.propietario.get(`/api/ganaderia/animales/${animalId}`)).cuerpo;
+    expect(ficha.loteId).toBeNull();
+    const abiertas = await comoPropietario(
+      'select 1 from ganaderia.animales_en_lotes where animal_id = $1 and hasta is null',
+      [animalId],
+    );
+    expect(abiertas).toHaveLength(0);
+  });
+
   it('con el permiso de una sola finca no traslada a la otra y no deja filas', async () => {
     const animalId = await nuevoAnimal(fincaDelEncargado);
     const antes = await cuantos();

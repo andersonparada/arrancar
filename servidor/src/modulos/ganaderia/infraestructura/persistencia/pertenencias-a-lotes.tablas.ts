@@ -4,6 +4,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { esquemaGanaderia } from './esquema.tablas.js';
 import { conVigencia } from './historial-de-animal.restricciones.js';
 import { lotes } from './lotes.tablas.js';
+import { traslados } from './traslados.tablas.js';
 
 /**
  * En qué lote estuvo cada animal y entre qué fechas; la vigente se copia en `animales.lote_id`. Un animal está en un
@@ -20,6 +21,8 @@ export const animalesEnLotes = esquemaGanaderia.table(
     loteId: uuid().notNull(),
     desde: date().notNull(),
     hasta: date(),
+    /** El traslado que sacó al animal del lote al cambiarlo de finca; nulo si salió por otra vía (así se anula con exactitud). */
+    cerradaPorTrasladoId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -29,6 +32,11 @@ export const animalesEnLotes = esquemaGanaderia.table(
       name: 'animales_en_lotes_lote_fk',
       columns: [t.loteId, t.empresaId],
       foreignColumns: [lotes.id, lotes.empresaId],
+    }),
+    foreignKey({
+      name: 'animales_en_lotes_traslado_fk',
+      columns: [t.cerradaPorTrasladoId, t.empresaId],
+      foreignColumns: [traslados.id, traslados.empresaId],
     }),
     index('animales_en_lotes_lote_idx').on(t.loteId, t.desde),
   ],

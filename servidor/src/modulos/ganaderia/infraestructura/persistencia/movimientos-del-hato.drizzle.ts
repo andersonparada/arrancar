@@ -65,7 +65,7 @@ export class MovimientosDelHatoDrizzle implements MovimientosDelHato {
         .where(inArray(animales.id, animalIds));
       return;
     }
-    if (sacarDelLote) await this.cerrarPertenencias(animalIds, fecha);
+    if (sacarDelLote) await this.cerrarPertenencias(animalIds, destino);
     await tx
       .update(animales)
       .set({ localidadId, parcelaId, ...(sacarDelLote ? { loteId: null } : {}) })
@@ -73,10 +73,13 @@ export class MovimientosDelHatoDrizzle implements MovimientosDelHato {
   }
 
   /** La pertenencia termina el día anterior (o el mismo día en que empezó, si empezó el día del traslado). */
-  private async cerrarPertenencias(animalIds: string[], fecha: string): Promise<void> {
+  private async cerrarPertenencias(animalIds: string[], { fecha, trasladoId }: DestinoDeMovimiento): Promise<void> {
     await transaccionEnCurso()
       .update(animalesEnLotes)
-      .set({ hasta: sql`greatest(${animalesEnLotes.desde}, ${sumarDias(fecha, -1)}::date)` })
+      .set({
+        hasta: sql`greatest(${animalesEnLotes.desde}, ${sumarDias(fecha, -1)}::date)`,
+        cerradaPorTrasladoId: trasladoId,
+      })
       .where(and(inArray(animalesEnLotes.animalId, animalIds), isNull(animalesEnLotes.hasta)));
   }
 

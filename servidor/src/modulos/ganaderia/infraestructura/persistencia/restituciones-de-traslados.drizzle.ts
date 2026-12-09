@@ -39,8 +39,7 @@ export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados
       from ganaderia.ubicaciones u
       join ganaderia.ubicaciones o on o.animal_id = u.animal_id and o.hasta = u.desde - 1
       join ganaderia.animales a on a.id = u.animal_id and a.lote_id is null
-      join ganaderia.animales_en_lotes p on p.animal_id = u.animal_id
-        and p.desde <= u.desde and p.hasta = greatest(p.desde, u.desde - 1)
+      join ganaderia.animales_en_lotes p on p.animal_id = u.animal_id and p.cerrada_por_traslado_id = u.traslado_id
       join ganaderia.lotes l on l.id = p.lote_id
       where u.traslado_id = ${trasladoId} and o.localidad_id <> u.localidad_id
     `);
@@ -84,7 +83,7 @@ export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados
     const tx = transaccionEnCurso();
     for (const { animalId, loteId } of salidas) {
       await tx.execute(sql`
-        update ganaderia.animales_en_lotes set hasta = null
+        update ganaderia.animales_en_lotes set hasta = null, cerrada_por_traslado_id = null
         where animal_id = ${animalId} and lote_id = ${loteId} and hasta is not null
           and desde = (select max(desde) from ganaderia.animales_en_lotes where animal_id = ${animalId})
       `);
