@@ -9,7 +9,7 @@ export class ObtenerLabor {
   /** @throws RecursoNoEncontrado si la labor no existe o el operador no la ve. */
   ejecutar(
     operador: Operador,
-    entrada: { laborId: string; vista: Pick<VistaDeCostos, 'verCostos'> },
+    entrada: { laborId: string; vista: Pick<VistaDeCostos, 'verCostos' | 'verDpi'> },
   ): Promise<LaborDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () =>

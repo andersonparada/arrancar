@@ -9,7 +9,7 @@ export class ListarLabores {
   /** Las labores que el operador ve, sin dinero si no tiene `costos.ver`. */
   ejecutar(
     operador: Operador,
-    entrada: { filtros: FiltrosDeLabores; vista: Pick<VistaDeCostos, 'verCostos'> },
+    entrada: { filtros: FiltrosDeLabores; vista: Pick<VistaDeCostos, 'verCostos' | 'verDpi'> },
   ): Promise<LaborDto[]> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {

@@ -96,7 +96,7 @@ export class ParcelaConLabores extends ReglaDeNegocioInfringida {
   readonly codigo = 'parcela_con_labores';
 
   constructor() {
-    super('No se puede quitar del ciclo una parcela que ya tiene labores: anúlelas primero.');
+    super('No se puede quitar del ciclo una parcela que ya tiene labores, aunque estén anuladas.');
   }
 }
 
@@ -106,5 +106,14 @@ export class PlantacionConMovimientos extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('La plantación ya salió de formación o tiene costos registrados: no se puede eliminar.');
+  }
+}
+
+/** Anotar una máquina en la labor necesita el módulo Activos fijos. */
+export class RequiereActivosFijos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'requiere_activos_fijos';
+
+  constructor() {
+    super('La máquina de la labor necesita el módulo Activos fijos, que no está activo en esta cuenta.');
   }
 }

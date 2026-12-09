@@ -38,8 +38,8 @@ const operador = operadorDePrueba();
 const TIPO = '00000000-0000-4000-8000-0000000000a1';
 const RUBRO = '00000000-0000-4000-8000-0000000000b1';
 const JORNALERO = '00000000-0000-4000-8000-0000000000c1';
-const TODO: VistaDeCostos = { verCostos: true, puedeCambiarTarifa: true };
-const SIN_COSTOS: VistaDeCostos = { verCostos: false, puedeCambiarTarifa: false };
+const TODO: VistaDeCostos = { verCostos: true, puedeCambiarTarifa: true, verDpi: true };
+const SIN_COSTOS: VistaDeCostos = { verCostos: false, puedeCambiarTarifa: false, verDpi: false };
 
 function cicloNuevo(): Ciclo {
   return Ciclo.crear(Identificador.desde(operador.empresaId), {
@@ -158,9 +158,9 @@ describe('RegistrarLabor', () => {
 
   it('sin permiso para cambiar la tarifa, una tarifa escrita se rechaza y no se ignora', async () => {
     await expect(registrar({ tarifa: '150' }, SIN_COSTOS)).rejects.toBeInstanceOf(TarifaSinPermiso);
-    await expect(registrar({ tarifa: '150' }, { verCostos: true, puedeCambiarTarifa: false })).rejects.toBeInstanceOf(
-      TarifaSinPermiso,
-    );
+    await expect(
+      registrar({ tarifa: '150' }, { verCostos: true, puedeCambiarTarifa: false, verDpi: true }),
+    ).rejects.toBeInstanceOf(TarifaSinPermiso);
     expect(auxiliar.filas).toEqual([]);
   });
 

@@ -88,4 +88,15 @@ describe('detalle por trabajador', () => {
     expect(filas[1]?.cuotasPatronalesCentavos).toBe(0);
     expect(filas[0]?.cuotasPatronalesCentavos).toBeGreaterThan(0);
   });
+
+  it('el redondeo nunca deja un renglón negativo y la suma sigue cuadrando', () => {
+    const chica = { ...parametros, tarifaCentavos: 1, bonificacionCentavos: 0 };
+    const trabajadores = Array.from({ length: 5 }, () => ({ medios: 1, afiliado: true }));
+    const total = costoDeLabor(chica, { medios: 5, mediosConIgss: 5 });
+
+    const filas = repartirEntreTrabajadores(chica, trabajadores);
+
+    expect(filas.every((fila) => fila.costoCentavos >= 0)).toBe(true);
+    expect(filas.reduce((suma, fila) => suma + fila.costoCentavos, 0)).toBe(total.costoCentavos);
+  });
 });

@@ -53,6 +53,10 @@ const reglas = (t: Columnas) => [
     sql`char_length(${t.nombre}) between 1 and 120 and ${t.nombre} = btrim(${t.nombre})`,
   ),
   check('trabajadores_de_labor_dpi_valido', sql`${t.dpi} is null or ${t.dpi} ~ '^[0-9]{13}$'`),
+  check(
+    'trabajadores_de_labor_importes_validos',
+    sql`${t.monto} >= 0 and ${t.prestaciones} >= 0 and ${t.cuotasPatronales} >= 0`,
+  ),
   check('trabajadores_de_labor_factor_valido', sql`${t.factorAplicado} between 0 and 200`),
 ];
 

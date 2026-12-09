@@ -25,7 +25,7 @@ export class AnularLabor {
    */
   ejecutar(
     operador: Operador,
-    entrada: { laborId: string; motivo: string; vista: Pick<VistaDeCostos, 'verCostos'> },
+    entrada: { laborId: string; motivo: string; vista: Pick<VistaDeCostos, 'verCostos' | 'verDpi'> },
   ): Promise<LaborDto> {
     const { unidadDeTrabajo, repositorio, ciclos, consultas, reloj, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {

@@ -3,6 +3,7 @@ import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.
 import type { VistaDeCostos } from '../aplicacion/dto/labor.dto.js';
 
 export const PERMISO_VER_COSTOS = 'cultivos.costos.ver';
+const PERMISO_VER_JORNALEROS = 'cultivos.jornaleros.ver';
 const PERMISO_CAMBIAR_TARIFA = 'cultivos.labores.cambiar-tarifa';
 
 /**
@@ -14,5 +15,6 @@ export function vistaDeCostosDe(solicitud: FastifyRequest): VistaDeCostos {
   return {
     verCostos: permisos.has(PERMISO_VER_COSTOS),
     puedeCambiarTarifa: permisos.has(PERMISO_CAMBIAR_TARIFA),
+    verDpi: permisos.has(PERMISO_VER_JORNALEROS),
   };
 }

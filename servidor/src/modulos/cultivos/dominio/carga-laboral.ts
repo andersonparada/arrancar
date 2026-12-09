@@ -70,12 +70,30 @@ export function factorAplicado(parametros: ParametrosDeJornal, afiliado: boolean
   return parametros.factorDePrestaciones + (afiliado ? parametros.factorDeCuotasPatronales : 0);
 }
 
-/** Pone en la última posición de `indices` lo que falta para que la suma cuadre con el `total` de la labor. */
+/** Quita `faltante` de los renglones de `indices` (de atrás hacia adelante) sin dejar ninguno por debajo de cero. */
+function descontarDeLosPrevios(
+  valores: number[],
+  { indices, faltante }: { indices: number[]; faltante: number },
+): void {
+  let pendiente = faltante;
+  for (const indice of [...indices].reverse()) {
+    const quitar = Math.min(valores[indice] ?? 0, pendiente);
+    valores[indice] = (valores[indice] ?? 0) - quitar;
+    pendiente -= quitar;
+  }
+}
+
+/**
+ * Pone en la última posición de `indices` lo que falta para que la suma cuadre con el `total` de la labor. Si el
+ * redondeo la dejara negativa, queda en cero y la diferencia se descuenta de los renglones anteriores.
+ */
 function absorberRedondeo(valores: number[], { indices, total }: { indices: number[]; total: number }): void {
   const ultimo = indices.at(-1);
   if (ultimo === undefined) return;
-  const otros = indices.slice(0, -1).reduce((suma, indice) => suma + (valores[indice] ?? 0), 0);
-  valores[ultimo] = total - otros;
+  const previos = indices.slice(0, -1);
+  const otros = previos.reduce((suma, indice) => suma + (valores[indice] ?? 0), 0);
+  valores[ultimo] = Math.max(0, total - otros);
+  if (total < otros) descontarDeLosPrevios(valores, { indices: previos, faltante: otros - total });
 }
 
 /** El costo y la carga de la labor entera, a partir de lo que suman sus trabajadores. */

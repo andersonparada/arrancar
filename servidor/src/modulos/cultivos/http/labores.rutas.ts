@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { esquemaParamsCiclo } from './ciclos.esquemas-http.js';
+import { exigirActivosFijosSiHayMaquina } from './exigir-activos-fijos.js';
 import type { LaboresControlador } from './labores.controlador.js';
 import {
   esquemaAnulacionDeLabor,
@@ -49,7 +50,7 @@ export function rutasLabores(controlador: LaboresControlador): FastifyPluginAsyn
     rutaDeCostos(app, controlador);
     app.post(RUTA, {
       schema: { tags: etiquetas, body: esquemaLabor },
-      preHandler: proteger({ permiso: 'cultivos.labores.crear' }),
+      preHandler: [proteger({ permiso: 'cultivos.labores.crear' }), exigirActivosFijosSiHayMaquina],
       handler: controlador.registrar,
     });
     app.post(`${RUTA}/:laborId/anular`, {

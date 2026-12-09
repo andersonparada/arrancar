@@ -4,6 +4,8 @@ import type { AvisoDeLabor } from '../../dominio/avisos-de-labor.js';
 export interface VistaDeCostos {
   verCostos: boolean;
   puedeCambiarTarifa: boolean;
+  /** Ve el DPI de los trabajadores: exige `cultivos.jornaleros.ver` (§22.1). */
+  verDpi: boolean;
 }
 
 /** Un trabajador del detalle; el dinero es nulo para quien no ve costos. */
