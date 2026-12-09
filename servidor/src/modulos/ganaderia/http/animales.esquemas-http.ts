@@ -50,6 +50,7 @@ export const esquemaAltaDeAnimal = z
     parcelaId: idOpcional(),
     fierroId: idOpcional(),
     fierroAjeno: textoOpcional(80),
+    loteId: idOpcional(),
     propiedad: opcionObligatoria(PROPIEDADES).default('propio'),
     propietarioId: idOpcional(),
     propietario: textoOpcional(150),

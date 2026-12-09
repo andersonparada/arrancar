@@ -96,7 +96,7 @@ export class PertenenciasEnMemoria implements PertenenciasALotes {
 
   async agregar(animalIds: string[], destino: { loteId: string; fecha: string }): Promise<void> {
     for (const id of animalIds)
-      this.poner({ ...this.animales.get(id)!, loteId: destino.loteId, desdeEnLote: destino.fecha });
+      this.poner({ id, ...this.animales.get(id), loteId: destino.loteId, desdeEnLote: destino.fecha });
   }
 
   async sacar(animalIds: string[]): Promise<void> {
