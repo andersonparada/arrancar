@@ -11,7 +11,7 @@ defineProps<{
   enviando: boolean;
   plantillas: PlantillaDeCheque[];
 }>();
-const emit = defineEmits<{ cerrar: []; guardar: []; 'cambiar-base': [base: ClaveDePlantilla] }>();
+const emit = defineEmits<{ cerrar: []; guardar: []; adoptar: []; 'cambiar-base': [base: ClaveDePlantilla] }>();
 const edicion = defineModel<EdicionDeFormatoDeCheque>({ required: true });
 </script>
 
@@ -29,6 +29,7 @@ const edicion = defineModel<EdicionDeFormatoDeCheque>({ required: true });
         :problemas="problemas"
         :plantillas="plantillas"
         @cambiar-base="emit('cambiar-base', $event)"
+        @adoptar="emit('adoptar')"
       />
     </form>
     <template #pie>

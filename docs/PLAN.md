@@ -7082,3 +7082,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`soloSuperacceso`, sin empresa). Las medidas se editan con `CamposDeMedidasDelFormato`, extraído del formato de la cuenta. Detalle en
   `docs/modulos/diseno-impresion-de-cheques.md` §13.17.
 - **2026-12-02 — IC-18 (corrección de la revisión de Opus): uso de la base.** La lista y la confirmación de estado de Soporte → Plantillas de cheque mostraban el uso de la última versión (casi siempre «Nadie la usa» tras publicar). Ahora suman el de todas las versiones (`usoDeLaBase` en servidor y cliente, con pruebas); la historia sigue por versión.
+- **2026-12-02 — IC-16 (Bancos, cliente: lógica pura del editor de formatos de cheque).** Según `diseno-impresion-de-cheques.md`
+  §13.7 y §13.11. Archivos nuevos en `cliente/src/modulos/bancos/composables/formatos-de-cheque/` con sus pruebas (las pruebas de la carpeta suman 118): `movimiento-de-campos` (píxeles a mm, redondeo a 0,5, flechas,
+  arrastre, ancho mínimo 1 mm, medida escrita a un decimal, anuncio para `aria-live`), `limites-del-papel` (alto
+  `tamanoPt × 0,3528 × 1,2`, topes con el desplazamiento, campos fuera del papel, campos encimados), `historial-de-edicion`
+  (deshacer y rehacer de 50 pasos, juntar pulsaciones de menos de 1 s), `capas-del-formato` (resolver tres capas, huérfanos,
+  capa de cada hoja, quitar una hoja, ajuste mínimo de cuenta y de chequera, fantasma) y `teclas-del-editor`. Sin pantallas
+  todavía (IC-17). Interpretaciones conservadoras anotadas en el diseño: `Alt`+`Mayús`+←/→ cambia el ancho 5 mm;
+  `tamanoPt` de la chequera se aplica si el campo existe aunque la base no lo traiga.
+- **2026-12-02 — IC-16, correcciones de la revisión de Opus.** El arrastre redondea el recorrido a 0,5 mm y lo suma al origen (un clic ya no mueve una medida escrita a 0,1 mm); `ponerPosicion` redondea a un decimal (sin restos de coma flotante); el tope izquierdo y el de arriba son `max(0, −desplazamiento)` porque el servidor rechaza posiciones negativas, y `camposFueraDelPapel` marca también la posición negativa. Con prueba cada una.
+
+- **2026-12-02 — IC-17, corrección de la revisión:** el `v-model` del editor en `CamposDeFormatoDeCheque` era un `computed` de solo lectura (nada llegaba a `edicion.formato`); ahora es escribible (`formatoEditable`) y tiene prueba.
+- **2026-12-02 — IC-17 (Bancos, cliente): el editor visual de formatos de cheque.** `EditorDeFormatoDeCheque` en Administración → Formatos
+  de cheque (capa de la cuenta; ya acepta `capa`, `deAbajo` y `soloLectura` para IC-18 e IC-19): papel a escala con reglas y cuadrícula,
+  arrastre y tirador de ancho con ratón o lápiz, flechas (0,5 mm; `Mayús` 5 mm; `Alt`+←/→ ancho), medidas escritas con «Usar el de la base»,
+  deshacer y rehacer (un arrastre es un paso), fantasma de la capa de abajo, leyenda de capas en texto, `aria-live`, cruz de flechas en el celular
+  y «Ver y adoptar» la versión nueva de la plantilla (compara y avisa que queda sin probar). Cerrar con cambios pide confirmar. Un formato en una
+  versión vieja se abre solo para ver hasta adoptar (el cliente no tiene esa versión). Sin migración. Detalle y pendientes en
+  `docs/modulos/diseno-impresion-de-cheques.md` §13.18.

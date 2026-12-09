@@ -18,6 +18,17 @@ export interface EdicionDeFormatoDeCheque {
   formato: FormatoDeCheque | null;
   /** El formato guardado ya no cumple las reglas: se muestra con la plantilla para corregirlo. */
   danado: boolean;
+  /**
+   * Solo se puede ver: el formato sigue en una versión vieja de la base (hay otra más nueva que el cliente no tiene
+   * para calcular lo que cambió) o su plantilla ya no se ofrece. Se desbloquea adoptando la versión nueva.
+   */
+  bloqueada: boolean;
+  /** Lo que el servidor tiene guardado como ajustes de la cuenta (se manda tal cual si el editor está bloqueado). */
+  ajustesGuardados: Record<string, unknown>;
+  /** Hay una versión más nueva de la base que la fijada. */
+  versionNueva: FormatoDeChequeGuardado['versionNueva'];
+  /** Cómo estaba todo al abrir, para saber si hay cambios sin guardar. */
+  instantanea: string;
 }
 
 export const PLANTILLA_POR_OMISION: ClaveDePlantilla = 'cheque_suelto';
@@ -33,20 +44,36 @@ export const edicionCerrada = (): EdicionDeFormatoDeCheque => ({
   base: PLANTILLA_POR_OMISION,
   formato: null,
   danado: false,
+  bloqueada: false,
+  ajustesGuardados: {},
+  versionNueva: null,
+  instantanea: '',
 });
+
+/** El contenido que se compara para saber si hay cambios sin guardar (nombre, plantilla y medidas). */
+export const instantaneaDeLaEdicion = (edicion: EdicionDeFormatoDeCheque): string =>
+  JSON.stringify([edicion.nombre, edicion.base, edicion.formato]);
+
+/** Con la edición recién armada: queda anotado cómo estaba para detectar cambios después. */
+const conInstantanea = (edicion: EdicionDeFormatoDeCheque): EdicionDeFormatoDeCheque => ({
+  ...edicion,
+  instantanea: instantaneaDeLaEdicion(edicion),
+});
+
+/** ¿Hay algo escrito o movido que todavía no se guardó? */
+export const hayCambiosSinGuardar = (edicion: EdicionDeFormatoDeCheque): boolean =>
+  edicion.abierta && instantaneaDeLaEdicion(edicion) !== edicion.instantanea;
 
 /** Un formato nuevo, que parte de una plantilla de fábrica (la que se elija o el cheque suelto). */
 export function edicionNueva(plantillas: PlantillaDeCheque[], clave?: ClaveDePlantilla): EdicionDeFormatoDeCheque {
   const base = clave ?? PLANTILLA_POR_OMISION;
   const plantilla = plantillaDe(plantillas, base);
-  return {
+  return conInstantanea({
+    ...edicionCerrada(),
     abierta: true,
-    id: null,
-    nombre: '',
     base,
     formato: plantilla ? copiaDelFormato(plantilla.formato) : null,
-    danado: false,
-  };
+  });
 }
 
 /** Un formato guardado: con sus medidas resueltas; si está dañado, vuelve a la plantilla para corregirlo. */
@@ -54,15 +81,20 @@ export function edicionDeFormato(
   detalle: FormatoDeChequeDetalle,
   plantillas: PlantillaDeCheque[],
 ): EdicionDeFormatoDeCheque {
-  const origen = detalle.resuelto ?? plantillaDe(plantillas, detalle.base)?.formato ?? null;
-  return {
+  const plantilla = plantillaDe(plantillas, detalle.base);
+  const origen = detalle.resuelto ?? plantilla?.formato ?? null;
+  return conInstantanea({
     abierta: true,
     id: detalle.id,
     nombre: detalle.nombre,
     base: detalle.base,
     formato: origen ? copiaDelFormato(origen) : null,
     danado: detalle.danado,
-  };
+    bloqueada: !detalle.danado && (!plantilla || detalle.versionNueva !== null),
+    ajustesGuardados: detalle.ajustes,
+    versionNueva: detalle.versionNueva,
+    instantanea: '',
+  });
 }
 
 /** Cambiar la plantilla de fábrica reemplaza todas las medidas por las de la nueva (el nombre se conserva). */
@@ -72,7 +104,14 @@ export function conOtraBase(
   base: ClaveDePlantilla,
 ): EdicionDeFormatoDeCheque {
   const plantilla = plantillaDe(plantillas, base);
-  return { ...edicion, base, formato: plantilla ? copiaDelFormato(plantilla.formato) : edicion.formato };
+  return {
+    ...edicion,
+    base,
+    formato: plantilla ? copiaDelFormato(plantilla.formato) : edicion.formato,
+    bloqueada: false,
+    versionNueva: null,
+    ajustesGuardados: {},
+  };
 }
 
 /** Lo que se manda al servidor: el nombre, la plantilla y solo lo que difiere de ella. */
@@ -81,7 +120,8 @@ export function datosDeFormato(
   plantillas: PlantillaDeCheque[],
 ): DatosDeFormatoDeCheque {
   const plantilla = plantillaDe(plantillas, edicion.base);
-  const ajustes = plantilla && edicion.formato ? ajustesDeFormato(plantilla.formato, edicion.formato) : {};
+  const calculables = plantilla && edicion.formato && !edicion.bloqueada;
+  const ajustes = calculables ? ajustesDeFormato(plantilla.formato, edicion.formato!) : edicion.ajustesGuardados;
   return { nombre: edicion.nombre.trim(), base: edicion.base, ajustes };
 }
 

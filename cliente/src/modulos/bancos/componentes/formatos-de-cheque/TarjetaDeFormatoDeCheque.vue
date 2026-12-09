@@ -2,7 +2,10 @@
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
-import { detallesDeFormatoDeCheque } from '../../composables/formatos-de-cheque/detalles-de-formato-de-cheque';
+import {
+  detallesDeFormatoDeCheque,
+  insigniaDelFormato,
+} from '../../composables/formatos-de-cheque/detalles-de-formato-de-cheque';
 import type { FormatoDeChequeGuardado, PlantillaDeCheque } from '../../servicios/tipos-de-formatos-de-cheque';
 
 /**
@@ -10,7 +13,7 @@ import type { FormatoDeChequeGuardado, PlantillaDeCheque } from '../../servicios
  * si ninguna chequera lo usa; si no, se inactiva.
  */
 const props = defineProps<{ registro: FormatoDeChequeGuardado; plantillas: PlantillaDeCheque[] }>();
-const emit = defineEmits<{ editar: []; eliminar: []; 'cambiar-estado': [] }>();
+const emit = defineEmits<{ editar: []; eliminar: []; 'cambiar-estado': []; adoptar: [] }>();
 const destinoDeLaPrueba = () => ({ name: 'bancos.formatos-de-cheque.prueba', query: { formato: props.registro.id } });
 </script>
 
@@ -21,12 +24,21 @@ const destinoDeLaPrueba = () => ({ name: 'bancos.formatos-de-cheque.prueba', que
     permiso="bancos.formatos-de-cheque.editar"
     permiso-eliminar="bancos.formatos-de-cheque.eliminar"
     :inactivo="!registro.activo"
-    :insignia="registro.probadoEn ? undefined : 'Sin probar'"
+    :insignia="insigniaDelFormato(registro)"
     :eliminable="registro.chequerasQueLoUsan === 0"
     @editar="emit('editar')"
     @eliminar="emit('eliminar')"
   >
     <template #acciones-extra>
+      <BotonBase
+        v-if="registro.versionNueva && registro.activo"
+        v-permiso="'bancos.formatos-de-cheque.editar'"
+        variante="secundario"
+        pequeno
+        @click="emit('adoptar')"
+      >
+        Ver y adoptar la versión {{ registro.versionNueva.version }}
+      </BotonBase>
       <RouterLink
         v-permiso="'bancos.formatos-de-cheque.ver'"
         :to="destinoDeLaPrueba()"

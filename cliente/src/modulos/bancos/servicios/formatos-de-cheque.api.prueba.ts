@@ -10,3 +10,12 @@ describe('marcar un formato como probado', () => {
     expect(crear).toHaveBeenCalledWith('/bancos/formatos-de-cheque/f1/probado', { huella: 'abc123' });
   });
 });
+
+describe('adoptar la versión nueva de la base', () => {
+  it('manda la versión elegida en el cuerpo', async () => {
+    const crear = vi.fn().mockResolvedValue({});
+    const api = new ApiFormatosDeCheque({ crear } as unknown as ClienteHttp);
+    await api.adoptar('f1', 3);
+    expect(crear).toHaveBeenCalledWith('/bancos/formatos-de-cheque/f1/adoptar', { version: 3 });
+  });
+});

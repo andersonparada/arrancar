@@ -12,7 +12,10 @@ const formato = (id: string, nombre: string, activo = true) => ({
   nombre,
   base: 'cheque_suelto' as const,
   ajustes: {},
+  versionDeBase: 1,
+  probado: false,
   probadoEn: null,
+  versionNueva: null,
   activo,
   chequerasQueLoUsan: 0,
 });

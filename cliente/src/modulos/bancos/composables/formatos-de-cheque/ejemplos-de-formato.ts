@@ -25,9 +25,16 @@ export const formatoDeEjemplo = (): FormatoDeCheque => ({
 });
 
 export const plantillasDeEjemplo = (): PlantillaDeCheque[] => [
-  { clave: 'cheque_suelto', nombre: 'Cheque suelto', descripcion: 'Medidas aproximadas.', formato: formatoDeEjemplo() },
+  {
+    clave: 'cheque_suelto',
+    version: 1,
+    nombre: 'Cheque suelto',
+    descripcion: 'Medidas aproximadas.',
+    formato: formatoDeEjemplo(),
+  },
   {
     clave: 'voucher_carta_arriba',
+    version: 1,
     nombre: 'Voucher en carta',
     descripcion: 'Medidas aproximadas.',
     formato: {
