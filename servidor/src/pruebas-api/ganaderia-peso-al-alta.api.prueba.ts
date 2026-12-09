@@ -64,6 +64,17 @@ describe('el peso al alta por API', () => {
     expect(editar.cuerpo.error.mensaje).toContain('pesajes');
   });
 
+  it('con solo el peso del alta, la fecha de alta se corrige y el peso se va con ella', async () => {
+    const animalId = await nuevoAnimal({ pesoAlAltaKg: '350' });
+    const edicion = { especie: 'bovino', sexo: 'hembra', categoria: 'vaca', fechaDeAlta: '2026-08-15' };
+
+    const editar = await cuenta.propietario.put(`${ANIMALES}/${animalId}`, edicion);
+    const historial = await cuenta.propietario.get(`${ANIMALES}/${animalId}/pesos`);
+
+    expect(editar.estado).toBe(200);
+    expect(historial.cuerpo.pesajes).toEqual([expect.objectContaining({ fecha: '2026-08-15', pesoKg: '350.00' })]);
+  });
+
   it('rechaza un peso al alta que no es mayor que cero', async () => {
     const respuesta = await cuenta.propietario.post(ANIMALES, alta({ pesoAlAltaKg: '0' }));
 

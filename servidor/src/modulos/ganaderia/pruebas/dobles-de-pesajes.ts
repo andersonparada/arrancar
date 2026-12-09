@@ -60,6 +60,25 @@ export class PesajesEnMemoria implements RepositorioPesajes, ConsultasPesajes {
     return { total: suyos.length, fueraDelAlta: suyos.filter((p) => p.fecha !== fechaDeAlta).length };
   }
 
+  async moverPesoDelAlta(animalId: string, { desde, hasta }: { desde: string; hasta: string }): Promise<string | null> {
+    const guardado = [...this.registros.values()].find(
+      ({ pesaje }) => pesaje.instantanea().animalId === animalId && pesaje.instantanea().fecha === desde,
+    );
+    if (!guardado) return null;
+    const {
+      fecha: _fecha,
+      id: _id,
+      empresaId: _e,
+      animalId: _a,
+      jornadaId: _j,
+      claveDeCaptura: _c,
+      esAlDestete: _d,
+      ...datos
+    } = guardado.pesaje.instantanea();
+    guardado.pesaje.corregir({ ...datos, fecha: hasta });
+    return datos.pesoKg;
+  }
+
   async obtener(pesajeId: string): Promise<PesajeDto> {
     const guardado = this.registros.get(pesajeId);
     if (!guardado) throw new RecursoNoEncontrado('El pesaje');

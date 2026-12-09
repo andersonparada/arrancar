@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   PesajeGuardado,
@@ -56,6 +56,15 @@ export class RepositorioPesajesDrizzle implements RepositorioPesajes {
       .from(pesajes)
       .where(eq(pesajes.animalId, animalId));
     return { total: fila?.total ?? 0, fueraDelAlta: fila?.fueraDelAlta ?? 0 };
+  }
+
+  async moverPesoDelAlta(animalId: string, { desde, hasta }: { desde: string; hasta: string }): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .update(pesajes)
+      .set({ fecha: hasta })
+      .where(and(eq(pesajes.animalId, animalId), eq(pesajes.fecha, desde)))
+      .returning({ pesoKg: pesajes.pesoKg });
+    return fila?.pesoKg ?? null;
   }
 }
 

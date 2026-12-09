@@ -18,6 +18,8 @@ export interface RepositorioPesajes {
   eliminar(pesaje: Pesaje): Promise<void>;
   /** Cuántos pesajes tiene el animal y cuántos de ellos no son del día de su alta (el peso al alta no es historia). */
   contarDelAnimal(animalId: string, fechaDeAlta: string): Promise<{ total: number; fueraDelAlta: number }>;
+  /** Pasa el pesaje del día del alta a la nueva fecha de alta; devuelve su peso, o null si no había. */
+  moverPesoDelAlta(animalId: string, cambio: { desde: string; hasta: string }): Promise<string | null>;
 }
 
 /** Guarda y recupera los pesajes de lote. */
