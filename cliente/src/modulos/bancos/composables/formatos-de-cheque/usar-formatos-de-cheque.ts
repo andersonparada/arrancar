@@ -15,11 +15,13 @@ import {
   edicionCerrada,
   edicionDeFormato,
   edicionNueva,
+  hayCambiosSinGuardar,
   ordenarFormatos,
   problemasDeFormato,
   type EdicionDeFormatoDeCheque,
 } from './edicion-de-formato-de-cheque';
 import { usarAccionesDeFormatoDeCheque } from './usar-acciones-de-formato-de-cheque';
+import { usarAdopcionDeVersion } from './usar-adopcion-de-version';
 
 /** Los formatos de la cuenta por nombre y las plantillas de fábrica, que se traen una vez al abrir la pantalla. */
 function usarCargaDeFormatos() {
@@ -83,7 +85,25 @@ function usarVentanaDeFormato(plantillas: Lectura<PlantillaDeCheque[]>, alAbrir:
     edicion.value = conOtraBase(edicion.value, plantillas.value, base);
   };
 
-  return { edicion, nuevo, abrir, cambiarBase };
+  return { edicion, nuevo, abrir, cambiarBase, cerrar: usarCierreDeLaVentana(edicion) };
+}
+
+/** Cerrar con cambios sin guardar pide confirmar; devuelve si quedó cerrada. */
+function usarCierreDeLaVentana(edicion: Ref<EdicionDeFormatoDeCheque>) {
+  const avisos = usarAvisos();
+  return async (): Promise<boolean> => {
+    if (hayCambiosSinGuardar(edicion.value)) {
+      const descartar = await avisos.confirmar({
+        titulo: 'Cambios sin guardar',
+        mensaje: 'Movió o escribió algo en este formato y todavía no lo guardó. Si cierra, se pierde.',
+        textoConfirmar: 'Descartar los cambios',
+        peligroso: true,
+      });
+      if (!descartar) return false;
+    }
+    edicion.value.abierta = false;
+    return true;
+  };
 }
 
 /** Manda el formato al servidor; si no cumple las reglas, deja los problemas medida por medida para mostrarlos. */
@@ -121,6 +141,18 @@ function usarGuardadoDeFormato(
   };
 }
 
+/** «Ver y adoptar» desde la ventana de edición: primero se cierra (con su confirmación) y luego se abre la comparación. */
+function usarAdopcionDesdeLaEdicion(
+  registros: Lectura<FormatoDeChequeGuardado[]>,
+  ventana: ReturnType<typeof usarVentanaDeFormato>,
+  adopcion: ReturnType<typeof usarAdopcionDeVersion>,
+) {
+  return async (): Promise<void> => {
+    const registro = registros.value.find((formato) => formato.id === ventana.edicion.value.id);
+    if (registro && (await ventana.cerrar())) await adopcion.abrir(registro);
+  };
+}
+
 /** Los formatos de cheque de la cuenta: listarlos, armarlos a partir de una plantilla de fábrica y editarlos. */
 export function usarFormatosDeCheque() {
   const { registros, plantillas, cargando, cargar } = usarCargaDeFormatos();
@@ -128,7 +160,21 @@ export function usarFormatosDeCheque() {
   const ventana = usarVentanaDeFormato(plantillas, envio.reiniciar);
   const guardarYRecargar = usarGuardadoDeFormato(ventana.edicion, plantillas, envio);
   const acciones = usarAccionesDeFormatoDeCheque(cargar);
+  const adopcion = usarAdopcionDeVersion(plantillas, cargar);
+  const adoptarDesdeLaEdicion = usarAdopcionDesdeLaEdicion(registros, ventana, adopcion);
   const { enviando, errores, problemas } = envio;
   const guardar = () => guardarYRecargar(cargar);
-  return { registros, plantillas, cargando, enviando, errores, problemas, ...ventana, guardar, ...acciones };
+  return {
+    registros,
+    plantillas,
+    cargando,
+    enviando,
+    errores,
+    problemas,
+    ...ventana,
+    ...acciones,
+    guardar,
+    adopcion,
+    adoptarDesdeLaEdicion,
+  };
 }

@@ -84,6 +84,15 @@ export function cambiarAncho(formato: FormatoDeCheque, clave: string, dMm: numbe
   return conCampoCambiado(formato, clave, { anchoMm: ancho });
 }
 
+/** El ancho durante el arrastre del tirador: el recorrido horizontal, redondeado a 0,5 mm, sumado al ancho del inicio. */
+export function arrastrarAncho(
+  inicio: { formato: FormatoDeCheque; clave: string },
+  recorridoPx: number,
+  escala: number,
+): FormatoDeCheque {
+  return cambiarAncho(inicio.formato, inicio.clave, redondearAMedioMm(pixelesAMm(recorridoPx, escala)));
+}
+
 /**
  * Una medida escrita en el panel: se redondea a un decimal y **no** se topa, para que el campo se marque fuera del
  * papel y el servidor lo rechace. Un valor que no es número deja el formato igual.
@@ -95,6 +104,27 @@ export function ponerMedida(
 ): FormatoDeCheque {
   if (!Number.isFinite(cambio.valor)) return formato;
   return conCampoCambiado(formato, clave, { [cambio.medida]: aUnDecimal(cambio.valor) });
+}
+
+/** El valor de una medida del campo; `undefined` si el campo no existe o la letra es la del formato. */
+export const medidaDelCampo = (formato: FormatoDeCheque, clave: string, medida: MedidaDelCampo): number | undefined =>
+  leerCampo(formato, clave)?.[medida];
+
+/**
+ * «Usar el de la base» (o el de la cuenta): la medida vuelve al valor de la capa de abajo, es decir, ese ajuste se quita.
+ * Si abajo la letra es la del formato, el campo deja de tener letra propia.
+ */
+export function usarMedidaDeAbajo(
+  formato: FormatoDeCheque,
+  deAbajo: FormatoDeCheque,
+  que: { clave: string; medida: MedidaDelCampo },
+): FormatoDeCheque {
+  const valor = medidaDelCampo(deAbajo, que.clave, que.medida);
+  if (valor !== undefined) return conCampoCambiado(formato, que.clave, { [que.medida]: valor });
+  if (medidaDelCampo(formato, que.clave, que.medida) === undefined) return formato;
+  const copia = copiaDelFormato(formato);
+  delete (leerCampo(copia, que.clave) as unknown as Objeto)[que.medida];
+  return copia;
 }
 
 /** Lo que lee el lector de pantalla tras mover un campo: «Beneficiario: 25.5 mm desde la izquierda, 24 mm desde arriba». */

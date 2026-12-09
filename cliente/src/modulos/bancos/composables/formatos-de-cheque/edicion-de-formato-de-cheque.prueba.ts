@@ -31,7 +31,10 @@ describe('edicionDeFormato', () => {
     nombre: 'Banco',
     base: 'cheque_suelto' as const,
     ajustes: {},
+    versionDeBase: 1,
+    probado: false,
     probadoEn: null,
+    versionNueva: null,
     activo: true,
     chequerasQueLoUsan: 0,
   };

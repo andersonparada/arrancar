@@ -61,6 +61,8 @@ export interface FormatoDeCheque {
 
 export interface PlantillaDeCheque {
   clave: ClaveDePlantilla;
+  /** La versión vigente de la base (la última activa). */
+  version: number;
   nombre: string;
   descripcion: string;
   formato: FormatoDeCheque;
@@ -71,10 +73,16 @@ export interface FormatoDeChequeGuardado {
   id: string;
   nombre: string;
   base: ClaveDePlantilla;
+  /** La versión de la base en que el formato quedó fijo; la nueva se adopta con «Ver y adoptar». */
+  versionDeBase: number;
   ajustes: Record<string, unknown>;
+  /** La huella actual del formato es la que se probó (cambiar la base adoptada o los ajustes lo deja sin probar). */
+  probado: boolean;
   probadoEn: string | null;
   activo: boolean;
   chequerasQueLoUsan: number;
+  /** Hay una versión más nueva de la base que la fijada; `motivo` es lo que escribió soporte (se muestra como texto). */
+  versionNueva: { version: number; motivo: string | null } | null;
 }
 
 export interface FormatoDeChequeDetalle extends FormatoDeChequeGuardado {
