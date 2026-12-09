@@ -26,6 +26,7 @@ export const mapeadorDeMovimiento = {
       referencia: fila.referencia,
       fotoArchivoId: fila.fotoArchivoId,
       documentoDeInventarioId: fila.documentoDeInventarioId,
+      movimientoDeBancoId: fila.movimientoDeBancoId,
       movimientoRelacionadoId: fila.movimientoRelacionadoId,
       claveDeIdempotencia: fila.claveDeIdempotencia,
       estado: fila.estado,

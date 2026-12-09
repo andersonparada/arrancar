@@ -6,6 +6,8 @@ import { mediador } from '../../core/mediador/contexto.js';
 import { CambiarFunciones } from '../aplicacion/casos-uso/funciones/cambiar-funciones.js';
 import { ObtenerFunciones } from '../aplicacion/casos-uso/funciones/obtener-funciones.js';
 import { RevisorAlApagar } from '../aplicacion/funciones/revisor-al-apagar.js';
+import { RevisorAlEncender } from '../aplicacion/funciones/revisor-al-encender.js';
+import { ModulosParaEncenderEnRegistro } from '../infraestructura/modulos-para-encender.js';
 import { LimiteDeFallosPorUsuario } from '../aplicacion/funciones/limite-de-fallos-por-usuario.js';
 import { PreparadorDeAutorizacion } from '../aplicacion/funciones/preparador-de-autorizacion.js';
 import { SegundaPersona } from '../aplicacion/funciones/segunda-persona.js';
@@ -44,6 +46,7 @@ function casoDeUsoParaCambiar(guardia: GuardiaDeFunciones): CambiarFunciones {
     funciones: new FuncionesDeLaEmpresaDrizzle(),
     candado: new CandadoDeFuncionesDrizzle(),
     revisor: new RevisorAlApagar(new ConsultasParaApagarDrizzle()),
+    encendido: new RevisorAlEncender(new ModulosParaEncenderEnRegistro()),
     autorizacion: new PreparadorDeAutorizacion({
       guardia,
       segundaPersona: new SegundaPersona(new PersonasDeLaEmpresaEnIdentidad(), PERMISO_PARA_CONFIGURAR),

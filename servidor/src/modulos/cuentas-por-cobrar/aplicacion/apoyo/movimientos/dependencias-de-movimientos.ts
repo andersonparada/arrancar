@@ -4,6 +4,10 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { AutorizacionesDeCaja } from '../../puertos/puertos-de-autorizaciones.js';
+import type {
+  LecturaDeNotasParaLigar,
+  OrdenDeDepositoDeCajaAlBanco,
+} from '../../puertos/puertos-de-deposito-de-caja.js';
 import type { ControlesDeCaja } from '../../puertos/puertos-de-arqueos.js';
 import type { ConsultasDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type {
@@ -43,6 +47,10 @@ export interface DependenciasDeMovimientos {
   autorizaciones: AutorizacionesDeCaja;
   autorizantes: Autorizantes;
   compras: ComprasDeInventarioDesdeCaja;
+  /** Las notas de Bancos que se pueden ligar a un depósito (VCJ-10). */
+  notasDeBancos: LecturaDeNotasParaLigar;
+  /** La orden a Bancos que registra la nota del depósito. */
+  ordenesAlBanco: OrdenDeDepositoDeCajaAlBanco;
 }
 
 /** Lo que usan los casos de uso que solo leen. */

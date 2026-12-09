@@ -8,8 +8,10 @@ import type {
   ConceptoDeCaja,
   Confirmacion,
   MedioDePago,
+  ConfirmacionDeDeposito,
   Movimiento,
   MovimientoSolicitado,
+  NotaDeBancosCandidata,
   ResumenDelTurno,
   Turno,
 } from './tipos-de-caja';
@@ -66,6 +68,16 @@ export class ApiCaja {
 
   confirmarMovimiento(id: string, turnoDestinoId: string | null) {
     return this.http.crear<Movimiento>(`${RUTA}/movimientos/${id}/confirmar`, { turnoDestinoId });
+  }
+
+  /** Confirma un depósito con Bancos: registra la nota en la cuenta o liga la que ya existe. */
+  confirmarDeposito(id: string, confirmacion: ConfirmacionDeDeposito) {
+    return this.http.crear<Movimiento>(`${RUTA}/movimientos/${id}/confirmar`, confirmacion);
+  }
+
+  /** Las notas de crédito de Bancos que se pueden ligar a un depósito en tránsito. */
+  notasParaConfirmar(id: string) {
+    return this.http.obtener<NotaDeBancosCandidata[]>(`${RUTA}/movimientos/${id}/notas-para-confirmar`);
   }
 
   rechazarMovimiento(id: string, turnoDestinoId: string | null = null) {

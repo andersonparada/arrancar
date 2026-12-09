@@ -96,8 +96,20 @@ export function detallesDelCobro(cobro: CobroResumen): DetalleDeRegistro[] {
   return detalles;
 }
 
-/** La marca de la tarjeta: solo lo que no es normal (anulado, rechazado, anticipo). */
-export function marcaDelCobro(cobro: Pick<CobroResumen, 'estado' | 'anticipo'>): string | undefined {
+/** El efectivo cobrado directo que todavía no se deposita (§24.8-E). */
+export const estaPorDepositar = (
+  cobro: Pick<CobroResumen, 'forma' | 'medio' | 'estado' | 'depositoDeEfectivoId'>,
+): boolean =>
+  cobro.forma === 'directo' &&
+  cobro.medio === 'efectivo' &&
+  cobro.estado === 'vigente' &&
+  cobro.depositoDeEfectivoId === null;
+
+/** La marca de la tarjeta: solo lo que no es normal (anulado, rechazado, por depositar, anticipo). */
+export function marcaDelCobro(
+  cobro: Pick<CobroResumen, 'forma' | 'medio' | 'estado' | 'anticipo' | 'depositoDeEfectivoId'>,
+): string | undefined {
   if (cobro.estado !== 'vigente') return NOMBRES_DE_ESTADO[cobro.estado];
+  if (estaPorDepositar(cobro)) return 'Por depositar';
   return cobro.anticipo ? 'Anticipo' : undefined;
 }

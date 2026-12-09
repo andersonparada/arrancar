@@ -21,6 +21,8 @@ export interface AplicacionConDocumentos {
   aplicacion: AplicacionDeAbono;
   abono: Pick<DocumentoPorCobrar, 'id' | 'tipo' | 'serie' | 'numero'>;
   cargo: Pick<DocumentoPorCobrar, 'id' | 'tipo' | 'serie' | 'numero'>;
+  /** Es la de la nota a la factura que corrige: no se quita. */
+  automatica: boolean;
 }
 
 export interface RepositorioDeAplicaciones {

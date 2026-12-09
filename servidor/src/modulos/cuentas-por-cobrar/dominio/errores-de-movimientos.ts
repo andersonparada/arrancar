@@ -63,6 +63,36 @@ export class MovimientoSinTransito extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * Con Bancos activo, un depósito de caja se confirma con su nota de Bancos (la que se registra al confirmar o una que
+ * ya existe), no con una segunda persona (decisión del 2026-12-02; VCJ-10).
+ */
+export class DepositoSeConfirmaEnBancos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'deposito_se_confirma_en_bancos';
+
+  constructor() {
+    super('Con Bancos activo, el depósito se confirma con la cuenta bancaria que lo recibió o con su nota de Bancos.');
+  }
+}
+
+/** La nota o el movimiento de Bancos escogido no puede confirmar este depósito. */
+export class NotaDeBancosNoSirve extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nota_de_bancos_no_sirve';
+
+  constructor(motivo: string) {
+    super(`Esa nota de Bancos no sirve para confirmar el depósito: ${motivo}`);
+  }
+}
+
+/** El depósito se confirma con la cuenta y la nota de Bancos, o con una nota que ya existe, no con las dos cosas. */
+export class DatosDeBancosContradictorios extends DatoInvalido {
+  readonly codigo = 'datos_de_bancos_contradictorios';
+
+  constructor() {
+    super('Indique la cuenta bancaria o la nota de Bancos que ya existe, no las dos.');
+  }
+}
+
 /** El movimiento ya se anuló. */
 export class MovimientoYaAnulado extends ReglaDeNegocioInfringida {
   readonly codigo = 'movimiento_ya_anulado';

@@ -37,6 +37,7 @@ describe('conceptos iniciales', () => {
       'cobro_a_cliente',
       'cobro_a_cliente_de_activo',
       'consumo_por_documentar',
+      'deposito_de_efectivo_cobrado',
       'devolucion_a_cliente',
       'devolucion_de_anticipo',
       'devolucion_de_efectivo_para_pagos',

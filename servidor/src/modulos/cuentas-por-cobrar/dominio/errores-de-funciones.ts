@@ -34,6 +34,17 @@ export class FuncionNoDisponible extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Se enciende la caja en una cuenta sin el módulo Bancos (decisión del 2026-12-02): el dinero de la caja termina en un banco. */
+export class CajaSinBancos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'caja_sin_bancos';
+
+  constructor() {
+    super(
+      'La caja necesita el módulo Bancos: lo que se cobra y se deposita en la caja llega a una cuenta bancaria. Pida a soporte que lo active.',
+    );
+  }
+}
+
 /** Se apaga la cartera con el crédito encendido. */
 export class CreditoSinCartera extends ReglaDeNegocioInfringida {
   readonly codigo = 'credito_sin_cartera';

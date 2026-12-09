@@ -5,6 +5,7 @@ import { alDejarDeEscribir } from '@/modulos/core/composables/al-dejar-de-escrib
 import { apiCobros } from '../../servicios/cobros.api';
 import type { CobroResumen, ConsultaDeCobros } from '../../servicios/tipos-de-cobros';
 import { COBROS_POR_PAGINA, consultaDeCobros, filtrosInicialesDeCobros, paginasDeCobros } from './lista-de-cobros';
+import { usarDepositoDeEfectivo } from '../depositos/usar-deposito-de-efectivo';
 import { usarClientesDelCobro } from './usar-datos-del-cobro';
 
 /** Pide la página de cobros; si llegan dos respuestas, solo vale la de la última petición. */
@@ -49,6 +50,7 @@ export function usarCobros() {
 
   return {
     ...peticion,
+    deposito: usarDepositoDeEfectivo(peticion.cargar),
     filtros,
     pagina,
     clientes: usarClientesDelCobro(),

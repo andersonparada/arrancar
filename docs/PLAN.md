@@ -6637,11 +6637,58 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   persona sigue contando como «otra», así que no hay autoaprobación. Efecto: un usuario nuevo con el permiso no sirve de segunda
   persona durante 30 días. **Pendiente:** A-13/VCJ-3b, que reemplaza `PersonasDeLaEmpresaEnIdentidad`, debe conservar la regla.
 
+- **2026-12-02 — CXC-3d (Ventas y cobros): depósito del efectivo cobrado directo** (`diseno-ventas-y-caja.md` §24.8-E, decisión del
+  usuario del 2026-12-02). El efectivo cobrado **directo** (sin caja) nace **pendiente de depósito** y se liga al depositarlo:
+  «Depositar efectivo» elige uno o varios recibos directos en efectivo pendientes (de la empresa, misma moneda), ordena a Bancos la
+  nota de crédito (`bancos.registrar_nota_de_origen`, origen = el depósito) y los liga. Lo depositado cuadra con la suma de los
+  recibos o lleva su **diferencia** con motivo (check `diferencia = depositado − recibos`). Tablas: `depositos_de_efectivo` y
+  `cobros.deposito_de_efectivo_id` (migración `0007`; la `0008` agrega la auditoría permanente). **Concurrencia:** los recibos se
+  bloquean `for update` en orden de id y solo se liga el que sigue pendiente (si no se ligan todos, se deshace). **Anular** el
+  depósito anula la nota en Bancos con su inverso (`bancos.anular_movimiento_de_origen`), devuelve los recibos a pendientes y deja
+  rastro `anular`; la nota de un depósito no se corrige, elimina ni anula desde Bancos (aviso `movimiento_por_cambiar`).
+  Permisos nuevos: `cobros.depositar-efectivo` y `cobros.anular-deposito-de-efectivo`. Reporte **«Efectivo sin depositar»** con
+  antigüedad y tramos, y «Cobrado sin caja ni banco» ya no cuenta como por depositar lo depositado a la fecha. Pantalla: botón
+  «Depositar efectivo» en Cobros (ventana con tarjetas para el celular), marca «Por depositar» y lista «Depósitos de efectivo».
+  **Con Bancos apagado no hay a dónde depositar:** por VU-P2 el cobro directo en efectivo sigue existiendo y queda como efectivo
+  por depositar sin acción de depósito (la decisión del usuario se aplica con Bancos activo). **Pendientes:** segunda persona para
+  anular un depósito, y que `AnularCobro` rechace un recibo ya depositado.
+- **2026-12-02 — CXC-3d, correcciones de revisión (Ventas y cobros).** (1) Concepto propio de Bancos `deposito_de_efectivo_cobrado`
+  para la nota del depósito (migración `bancos/0043`; reservado a Ventas y cobros; no marca la nota): con `cobro_a_cliente` el cliente
+  quedaría acreditado dos veces al pasar los conceptos a Contabilidad. (2) Tabla `depositos_de_efectivo_recibos` (solo se agrega;
+  migración `cuentas-por-cobrar/0009`, clasificada en `restricciones-de-ventas-y-cobros.ts`): el depósito anulado conserva sus recibos
+  y el corte de «Cobrado sin caja ni banco» a una fecha intermedia ya no cuenta dos veces el efectivo depositado entre el depósito y su
+  anulación (usa `fecha_de_anulacion`). (3) Cliente: lista de depósitos paginada, ficha del depósito (cuenta, boleta, recibos, anular)
+  y, en la ficha del cobro, en qué cuenta se depositó. Detalle en `diseno-ventas-y-caja.md` §24.8-E.
 - **2026-12-02 — Diseños de Ganadería y Cultivos (módulos de rubro).** `docs/modulos/diseno-ganaderia.md` y `diseno-cultivos.md`,
   con dictamen del contador, validación del contador y revisión de seguridad aplicadas (§20 de cada uno). El usuario aceptó todas
   las recomendaciones y respondió su operación: hay ganado ajeno (GP-13 a), los cuatro rubros ganaderos pesan igual, hay
   plantaciones (CU-P13 a), renta en especie o aparcería (CU-P14 a), jornaleros con IGSS (CU-P15 a) y ventas con anticipos de
   habilitación (CU-P11 fase 2 con diseño propio). Respuestas en §21 de cada diseño.
+- **2026-12-08 — VCJ-10 (Ventas y cobros): depósito de turno con Bancos** (`diseno-ventas-y-caja.md` §24.10-Z.5). Con Bancos activo, el
+  depósito en tránsito de la caja se confirma registrando la nota de crédito en la cuenta que lo recibió o ligando una nota de Bancos que ya
+  existe (mismo monto, vigente, sin otro uso); queda guardada en `movimientos_de_caja.movimiento_de_banco_id`, ahora única
+  (migración `0011_vcj_10_nota_de_bancos_unica`). Esa nota no se anula ni se elimina desde Bancos. Ruta nueva
+  `GET …/movimientos/:id/notas-para-confirmar` y ventana «Confirmar el depósito» en la pantalla Caja. **Pendiente:** probarla de punta a
+  punta en el navegador; la anulación de un depósito ya confirmado sigue sin existir (se rechaza solo mientras está en tránsito).
+- **2026-12-02 — VYC-F2 (corrección): el servidor hace cumplir «la caja exige Bancos».** Abrir turno, registrar movimientos y confirmar
+  (depósito o traslado) exigen la función `caja` encendida de la empresa (`caja_no_disponible`, `exigirCajaEncendida`, puerto
+  `FuncionesDeEmpresa.cajaEncendida`). Como `caja` solo se enciende con Bancos (o ya estaba encendida «de antes»), una cuenta nueva sin Bancos
+  no abre turnos, no deposita ni confirma. La confirmación sin Bancos queda solo para esa caja encendida de antes. Crear cajas (catálogo sin
+  movimiento de dinero) y rechazar/anular no se bloquean. Pendiente aparte: migrar el resto de casos de uso a `CasoDeUsoConFuncion`
+  (`declaracion-de-funciones.prueba.ts` ya fallaba).
+- **2026-12-02 — VYC-F2 (corrección): el depósito con Bancos queda en tránsito hasta VCJ-10.** En la caja, con Bancos activo, solo los traslados muestran «Aceptar»; el depósito explica que se confirmará en Bancos y «Rechazar» sirve solo si el dinero nunca llegó al banco (vuelve a la caja como ingreso, con rastro). Mientras VCJ-10 no exista, esos depósitos siguen en tránsito (impiden apagar la caja). Documentado en `diseno-ventas-y-caja.md` §24.10-Z.5.
+- **2026-12-02 — VYC-F2 (Ventas y cobros): la caja exige Bancos** (`diseno-ventas-y-caja.md` §24.10-Z.5). Encender la caja sin Bancos
+  activo: `caja_sin_bancos`. Bancos no se desactiva con la caja encendida en alguna empresa de la cuenta: nuevo gancho genérico
+  `DefinicionModulo.impedimentosAlDesactivar` (core) y función `security definer` `cuentas_por_cobrar.empresas_con_caja_encendida`
+  (migración `0007_vyc_f2_caja_exige_bancos`, sin tablas nuevas). Con Bancos activo, el depósito de caja ya no lo confirma una segunda persona
+  (`deposito_se_confirma_en_bancos`; queda a la espera de VCJ-10). Lo existente no se rompe: la caja ya encendida sin Bancos y sus depósitos
+  siguen funcionando. Pantalla de Funciones: la caja explica por qué no se enciende. Fiar, crédito y cartera siguen sin Bancos.
+- **2026-12-02 — CXC-2c (Ventas y cobros, cliente): «Aplicar nota de crédito».** Pantalla con el mismo trazo que «Cobrar» (cliente, nota con
+  saldo libre, facturas y montos parciales, «Repartir desde la más vieja», barra con lo que rebaja y lo que queda libre, confirmación con
+  resumen) y la lista de lo ya aplicado con «Quitar» y motivo. Accesos desde el menú, la ficha de la nota y el estado de cuenta, con
+  `cobros.aplicar`. Servidor sin migración: `deControl` en los saldos y `automatica` en las aplicaciones (el cliente no adivina esas reglas;
+  el servidor las sigue exigiendo). Detalle en `diseno-ventas-y-caja.md` (CXC-2c). **Pendiente:** probarla de punta a punta en el navegador.
+  Corrección (revisión): la nota elegida se conserva aunque se agote (`notaTrasRecargar`: solo se elige sola si no había ninguna), la sección «Lo que esta nota ya rebajó» se muestra con cualquier nota elegida (con o sin saldo libre) y cada aplicación dice su nota.
 - **2026-12-02 — VYC-F (Ventas y cobros): decisiones del usuario sobre apagar funciones** (`diseno-ventas-y-caja.md` §24.10-Z). (1) Apagar la
   caja también cuenta los cheques del último arqueo de cierre («efectivo o cheques»). (2) La segunda persona no tiene ventana de 30 días:
   `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él

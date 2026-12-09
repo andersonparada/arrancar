@@ -1,0 +1,2 @@
+DROP INDEX "cuentas_por_cobrar"."movimientos_de_caja_movimiento_de_banco_idx";--> statement-breakpoint
+CREATE UNIQUE INDEX "movimientos_de_caja_nota_de_bancos_unica" ON "cuentas_por_cobrar"."movimientos_de_caja" USING btree ("movimiento_de_banco_id") WHERE "cuentas_por_cobrar"."movimientos_de_caja"."movimiento_de_banco_id" is not null;

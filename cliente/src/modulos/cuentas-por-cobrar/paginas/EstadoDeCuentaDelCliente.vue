@@ -1,14 +1,19 @@
 <script setup lang="ts">
+import { FileMinus2 } from 'lucide-vue-next';
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import ListaDeDocumentosPorCobrar from '../componentes/ListaDeDocumentosPorCobrar.vue';
+import { notaConSaldoLibre, rutaParaAplicar } from '../composables/aplicaciones/edicion-de-aplicacion';
 import { AVISO_DE_TOTALES_PARCIALES, detallesDeTotales, totalesDelResultado } from '../composables/estado-de-cuenta';
 import { cantidadDeFiltros } from '../composables/filtros-de-documentos';
 import { usarContrasenaDelCliente } from '../composables/usar-contrasena-del-cliente';
 import { usarListaDeDocumentos } from '../composables/usar-lista-de-documentos';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
+import { VENTANAS_DE_APLICACIONES } from '../textos-de-aplicaciones';
 
 /** El estado de cuenta de un cliente: sus documentos con saldo, vencidos y notas a favor, con los totales de la empresa activa. */
 const props = defineProps<{ clienteId: string }>();
@@ -27,6 +32,8 @@ const totales = computed(() =>
     total: lista.total.value,
   }),
 );
+const router = useRouter();
+const hayNotasPorAplicar = computed(() => lista.documentos.value.some(notaConSaldoLibre));
 const cliente = computed(() => lista.documentos.value[0]?.clienteNombre ?? '');
 const volver = {
   texto: VENTANAS_CUENTAS_POR_COBRAR.documentos.titulo,
@@ -40,7 +47,17 @@ const volver = {
       :titulo="cliente ? `${ventana.titulo}: ${cliente}` : ventana.titulo"
       :descripcion="ventana.descripcion"
       :volver="volver"
-    />
+    >
+      <BotonBase
+        v-if="hayNotasPorAplicar"
+        v-permiso="'cuentas-por-cobrar.cobros.aplicar'"
+        variante="secundario"
+        :icono="FileMinus2"
+        @click="router.push(rutaParaAplicar(props.clienteId))"
+      >
+        {{ VENTANAS_DE_APLICACIONES.aplicarDesdeElEstadoDeCuenta }}
+      </BotonBase>
+    </EncabezadoPagina>
     <div class="mb-4" aria-live="polite">
       <DatosDelRegistro v-if="totales" :detalles="detallesDeTotales(totales)" />
       <p v-else-if="!sinFiltros" class="text-sm text-tierra-600 dark:text-tierra-300">

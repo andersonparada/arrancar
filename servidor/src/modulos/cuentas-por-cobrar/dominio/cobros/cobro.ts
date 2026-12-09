@@ -25,10 +25,12 @@ export interface Cobro {
   bancoDelCheque: string | null;
   estado: EstadoDeCobro;
   anticipo: DatosDeAnticipo | null;
+  /** El depósito de efectivo que lo ligó; nulo si está pendiente de depositar (solo el efectivo directo). */
+  depositoDeEfectivoId: string | null;
 }
 
 /** Lo que se guarda de un cobro nuevo: todo lo anterior, con su id ya decidido y sin estado. */
-export type CobroNuevo = Omit<Cobro, 'estado' | 'numeracionId' | 'numeroImpreso' | 'forma'> & {
+export type CobroNuevo = Omit<Cobro, 'estado' | 'numeracionId' | 'numeroImpreso' | 'forma' | 'depositoDeEfectivoId'> & {
   numeracionId: string;
   numeroImpreso: string;
   forma: FormaQueSeRegistra;

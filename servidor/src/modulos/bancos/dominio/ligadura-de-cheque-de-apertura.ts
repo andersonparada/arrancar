@@ -1,5 +1,6 @@
 import {
   ChequeDeAperturaNoLigable,
+  NotaDeCreditoNoLigable,
   PagoSustitutoConOrigen,
   PagoSustitutoNoLigable,
 } from './errores-de-cheque-de-apertura.js';
@@ -96,4 +97,22 @@ function quitarOrigen(
   if (propiedades.anuladoEn) throw new MovimientoAnulado();
   if (propiedades.revertidoEn) throw new MovimientoYaRevertido();
   return { ...propiedades, moduloDeOrigen: null, documentoDeOrigenId: null, conceptoId };
+}
+
+/**
+ * Una nota de crédito suelta y vigente pasa a ser de un documento de otro módulo (el depósito de caja que confirma). No
+ * cambia monto, fecha ni conciliación; pone el origen y el concepto que se le da, y desde ahí el origen protege la nota de anularla, corregirla
+ * o eliminarla sin el módulo.
+ * @throws PagoSustitutoConOrigen si ya tiene origen; NotaDeCreditoNoLigable si no es un crédito suelto y vigente.
+ */
+export function ligarNotaDeCredito(
+  propiedades: PropiedadesDeMovimiento,
+  datos: { origen: OrigenDeMovimiento; conceptoId: string },
+): PropiedadesDeMovimiento {
+  if (propiedades.moduloDeOrigen !== null) throw new PagoSustitutoConOrigen();
+  const { tipo, saldoInicial, parteDeApertura, transferenciaId } = propiedades;
+  const suelta = tipo === 'credito' && !saldoInicial && parteDeApertura === null && transferenciaId === null;
+  if (!suelta || !estaVigente(propiedades)) throw new NotaDeCreditoNoLigable();
+  const { origen, conceptoId } = datos;
+  return { ...propiedades, moduloDeOrigen: origen.modulo, documentoDeOrigenId: origen.documentoId, conceptoId };
 }

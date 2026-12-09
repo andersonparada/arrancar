@@ -15,6 +15,7 @@ import type { FuncionesDto, SolicitudDeCambioDeFunciones } from '../../dto/funci
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { huellaDeApagar } from '../../funciones/huella-de-la-operacion.js';
 import type { RevisorAlApagar } from '../../funciones/revisor-al-apagar.js';
+import type { RevisorAlEncender } from '../../funciones/revisor-al-encender.js';
 import type { PreparadorDeAutorizacion } from '../../funciones/preparador-de-autorizacion.js';
 import type { AutorizacionPrevia, Autorizante } from '../../funciones/segunda-persona.js';
 import type { AutorizacionesDeFunciones } from '../../puertos/puertos-de-autorizacion.js';
@@ -26,6 +27,7 @@ interface Dependencias {
   funciones: FuncionesDeLaEmpresa;
   candado: CandadoDeFunciones;
   revisor: RevisorAlApagar;
+  encendido: RevisorAlEncender;
   autorizacion: PreparadorDeAutorizacion;
   autorizaciones: AutorizacionesDeFunciones;
   inventarios: InventariosPeriodicosDeLaEmpresa;
@@ -44,7 +46,7 @@ interface Constancias {
 /**
  * Enciende o apaga caja, crédito, cartera y control de existencias de la empresa (`funciones.configurar`, §24.3 y
  * §24.8-K). Toma el candado exclusivo de la empresa con espera acotada (`funciones_ocupadas`), relee la fila,
- * valida (el crédito exige la cartera; no se apaga lo que tiene datos pendientes), exige segunda persona para apagar
+ * valida (el crédito exige la cartera; la caja exige Bancos; no se apaga lo que tiene datos pendientes), exige segunda persona para apagar
  * caja o existencias, deja el conteo valuado si queda mercadería como inventario periódico, guarda y audita
  * `configurar` con el antes y el después, todo en la misma transacción. La credencial de la segunda persona se
  * verifica antes de abrirla: es lenta y no debe sostener el candado.
@@ -90,6 +92,7 @@ export class CambiarFunciones extends CasoDeUsoConFuncion<
     const cambios = cambiosEntre(antes, despues);
     if (!hayCambios(cambios)) return antes;
     exigirCoherencia(despues);
+    await this.dependencias.encendido.revisar(cambios, operador);
     const revision = await revisor.revisar(cambios, operador);
     const autorizante = await this.autorizante(operador, cambios, previa);
     const constancias = await this.dejarConstancias({ operador, solicitud, cambios, autorizante }, revision.pideConteo);

@@ -17,10 +17,12 @@ import {
   NovedadesDeAccesoEnMemoria,
   PerdidasDeAccesoEnMemoria,
   PersonasEnMemoria,
+  ModulosParaEncenderEnMemoria,
 } from '../../funciones/dobles-de-funciones.soporte.js';
 import { LimiteDeFallosPorUsuario } from '../../funciones/limite-de-fallos-por-usuario.js';
 import { PreparadorDeAutorizacion } from '../../funciones/preparador-de-autorizacion.js';
 import { RevisorAlApagar } from '../../funciones/revisor-al-apagar.js';
+import { RevisorAlEncender } from '../../funciones/revisor-al-encender.js';
 import { SegundaPersona } from '../../funciones/segunda-persona.js';
 import { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { CambiarFunciones } from './cambiar-funciones.js';
@@ -60,6 +62,7 @@ beforeEach(() => {
     funciones,
     candado,
     revisor: new RevisorAlApagar(new ConsultasParaApagarEnMemoria()),
+    encendido: new RevisorAlEncender(new ModulosParaEncenderEnMemoria()),
     autorizacion: new PreparadorDeAutorizacion({
       guardia,
       segundaPersona: new SegundaPersona(personas, 'cuentas-por-cobrar.funciones.configurar'),

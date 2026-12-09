@@ -2130,6 +2130,35 @@ Condiciones, todas obligatorias (VU-P2):
 
 **Cheque `directo` rechazado, sin Bancos:** se admite el rechazo sin movimiento. El check de §6.3 de cartera pasa a exigir `movimiento_de_rechazo_id` **solo si el cobro tenía `movimiento_id`**.
 
+**Depósito del efectivo directo (decisión del usuario, 2026-12-02; CXC-3d).** El cobro `directo` en efectivo nace **pendiente de
+depósito** y se liga al depositarlo. Acción «Depositar efectivo» (`cobros.depositar-efectivo`, solo con Bancos activo): elige uno o
+varios recibos directos en efectivo, vigentes y sin depósito, de la empresa y de una misma moneda (hasta 200), y ordena a Bancos la
+nota de crédito (`bancos.registrar_nota_de_origen`, origen = el depósito, concepto propio `deposito_de_efectivo_cobrado`, ver abajo). Lo depositado
+debe **cuadrar** con la suma de los recibos o llevar la **diferencia** (`depositado − recibos`) con su motivo; la fecha no es futura
+ni anterior al recibo más reciente. Datos: `depositos_de_efectivo` (cuenta, movimiento, totales, diferencia, estado y anulación) y
+`cobros.deposito_de_efectivo_id` (solo efectivo directo). **Concurrencia:** los recibos se bloquean `for update` en orden de id y
+solo se liga el que sigue pendiente. **Anular** (`cobros.anular-deposito-de-efectivo`, con motivo): anula la nota en Bancos con su
+inverso y los recibos vuelven a pendientes; todo en la misma transacción y con rastro (`crear` y `anular`, recurso
+`cuentas-por-cobrar.depositos-de-efectivo`, auditoría permanente). Bancos no deja corregir, eliminar ni anular la nota de un depósito
+vigente. **Reporte «Efectivo sin depositar»** (`reportes-de-cartera.ver`): recibos pendientes con días y tramo (hasta 2, 3 a 7, 8 a 30,
+más de 30 días); el saldo de «Valores por depositar» de «Cobrado sin caja ni banco» solo cuenta lo no depositado a la fecha. Sin
+Bancos no hay a dónde depositar: el cobro directo en efectivo se conserva (VU-P2) y queda como efectivo por depositar sin acción de
+depósito. Pendientes: segunda persona para anular un depósito y que `AnularCobro` rechace un recibo
+depositado.
+
+*Correcciones de revisión (2026-12-02).* (1) **Concepto propio de Bancos** `deposito_de_efectivo_cobrado` («Depósito de efectivo
+cobrado», crédito, operación «Cobros a clientes»; migración `bancos/0043`, `conceptos-iniciales.ts`, reservado a Ventas y cobros en
+`conceptos-reservados.ts`; **no marca** la nota para el módulo): el cobro directo ya acreditó a Clientes contra «Valores por
+depositar», y con el concepto `cobro_a_cliente` Contabilidad habría acreditado al cliente dos veces. (2) **Liga histórica**
+`depositos_de_efectivo_recibos` (depósito, recibo y monto; solo se agrega; migración `0009`, con relleno de los depósitos vigentes):
+`cobros.deposito_de_efectivo_id` solo dice dónde está hoy el recibo y queda nulo al anular, pero el depósito anulado conserva sus
+recibos (`recibosDe`, `cobroIds`, la auditoría). El corte de «Efectivo sin depositar» a la fecha `f` cuenta un recibo como depositado
+si algún depósito suyo es de `f` o antes y era vigente a `f` o se anuló después de `f` (`fecha_de_anulacion > f`); así el dinero que
+Bancos ya tenía entre el depósito y su inverso no se cuenta dos veces. (3) **Pantalla:** la lista de depósitos se pagina y cada
+tarjeta lleva a la **ficha del depósito** (`/cuentas-por-cobrar/depositos-de-efectivo/:id`: cuenta donde se depositó, boleta,
+diferencia, anulación y los recibos con su enlace; ahí se anula); la ficha del cobro dice «Depositado el <fecha> en <cuenta>» con
+enlace al depósito, o «Por depositar».
+
 #### F. Anticipos de servicios (corrige un criterio anterior)
 
 El **Criterio SAT 1-2023** concluye, para servicios futuros (en particular eventos), que el anticipo aún no es remuneración, **no se factura al recibirlo** y se documenta con un DTE «Recibo de Anticipo»; al prestar el servicio se factura y se liquida. Exige contrato, subcuenta por evento y liquidación detallada. **Falta leer el texto oficial** (letra S).
@@ -2846,6 +2875,40 @@ público que el otro reporte de conciliación).
 4. **Un segundo conteo periódico el mismo día reemplaza al anterior.** El conteo vigente del día y tipo se anula (estado `anulada`, motivo
    «Reemplazado por un conteo posterior del mismo día») en la misma transacción, con `auditoria.registrar` (`cuentas-por-cobrar.inventarios-periodicos`,
    acción `anular`, con el conteo como estaba) y vale el nuevo. Ya no hay error de unicidad genérico.
+
+5. **La función Caja exige el módulo Bancos (VYC-F2).** Encender la caja en una cuenta sin Bancos activo se rechaza con `caja_sin_bancos`
+   (`RevisorAlEncender`, dentro de `CambiarFunciones`, con el candado tomado). **Bancos no se desactiva** mientras alguna empresa de la
+   cuenta tenga la caja encendida: `ModuloEnUso` con el número de empresas. Mecanismo: `DefinicionModulo.impedimentosAlDesactivar`
+   (la clave es el módulo a desactivar; solo se consulta con el módulo que lo declara activo) y, en Ventas y cobros, la función
+   `security definer` `cuentas_por_cobrar.empresas_con_caja_encendida(cuenta)` (migración `0007`), que devuelve solo un conteo. Fiar,
+   crédito y cartera siguen sin Bancos. En la pantalla de Funciones el interruptor de la caja queda deshabilitado, con la explicación, si
+   Bancos no está activo (una caja ya encendida de antes sí se puede apagar).
+   **Caminos «sin Bancos» que se quitan:** con Bancos activo, `ConfirmarMovimiento` rechaza un **depósito** con
+   `deposito_se_confirma_en_bancos`: ya no lo confirma una segunda persona sin la nota de Bancos (solo se puede rechazar); se confirmará al
+   ligar la nota de Bancos (VCJ-10, programado el 2026-12-08: ver más abajo). **Datos existentes:** una empresa con la caja encendida antes de esta decisión en
+   una cuenta sin Bancos conserva su caja y sigue confirmando depósitos con segunda persona (no se rompe nada ni se apaga sola); el cobro
+   `directo` sin Bancos con la caja encendida sigue admitiendo cheque, transferencia y tarjeta por la misma razón. Esos dos caminos solo
+   existen para esos datos y se pueden retirar cuando no quede ninguno.
+   **Depósito en tránsito hasta VCJ-10:** con Bancos activo la pantalla de la caja no ofrece «Confirmar depósito» (solo «Aceptar traslado» en los
+   traslados) y explica que el depósito se confirmará en Bancos. El depósito queda en tránsito hasta VCJ-10 (impide apagar la caja,
+   `caja_con_efectivo_en_transito`); «Rechazar» sirve solo si el dinero no llegó al banco, porque devuelve el monto a la caja como ingreso.
+   **VCJ-10 (2026-12-08): el depósito de turno se confirma con Bancos.** `ConfirmarMovimiento` (permiso `movimientos.confirmar`, otra persona
+   salvo en un negocio de una sola) recibe, con Bancos activo, **una de dos cosas**: `cuentaBancariaId` (con `fecha` y `referencia`
+   opcionales; se registra la nota de crédito con `bancos.registrar_nota_de_origen`, origen = el movimiento de caja, concepto
+   `deposito_de_efectivo_cobrado`, y la fecha por omisión es hoy) o `movimientoDeBancoId` (se liga una nota que ya existe). Las dos juntas:
+   `datos_de_bancos_contradictorios`; ninguna: `deposito_se_confirma_en_bancos`. La nota existente debe ser un **crédito vigente del mismo
+   monto, sin origen en otro documento (ni transferencia, inverso o saldo inicial) y que ningún otro depósito de caja, cobro o depósito de
+   efectivo use** (`nota_de_bancos_no_sirve` con el motivo). El depósito guarda `movimiento_de_banco_id` (columna que ya existía) y la
+   migración `0011_vcj_10_nota_de_bancos_unica` la vuelve **única** (una nota confirma a lo más un depósito; cierra la carrera). La nota
+   que confirmó un depósito **no se anula, elimina ni corrige desde Bancos** (`bancos.movimiento_por_cambiar` → `movimiento_de_un_deposito_de_caja`).
+   Nuevo `GET /cuentas-por-cobrar/movimientos/:id/notas-para-confirmar` (`movimientos.confirmar`): las notas candidatas (hasta 50). Sin Bancos
+   (caja encendida desde antes) todo sigue como estaba: confirma otra persona, sin nota; pedir datos de Bancos da `bancos_no_disponible`.
+   Pantalla de Caja: «Confirmar depósito» abre una ventana con las dos opciones (cuenta, fecha y boleta, o elegir la nota).
+   **El servidor hace cumplir la regla (corrección):** `AbrirTurno`, `RegistrarMovimiento` y `ConfirmarMovimiento` exigen la función `caja`
+   encendida de la empresa (`exigirCajaEncendida`, `caja_no_disponible`; puerto `FuncionesDeEmpresa.cajaEncendida`). Como `caja` solo se
+   enciende con Bancos, una cuenta nueva sin Bancos no abre turnos, no deposita ni confirma; la confirmación sin Bancos queda solo para la caja
+   encendida desde antes de la decisión. No se bloquean crear cajas (catálogo sin dinero) ni rechazar o anular. Migrar el resto de casos de uso
+   a `CasoDeUsoConFuncion` sigue pendiente (`declaracion-de-funciones.prueba.ts` ya fallaba antes).
 
 ## 25. Numeración por resoluciones y serie FEL al certificar (2026-11-29)
 
@@ -4318,3 +4381,20 @@ FEL (estructura de las firmas y certificados de confianza), antes de VCJ-9x.
   («queda como si se hubiera emitido dentro del sistema») solo para el Excel, por el riesgo de que un Excel alterado cuele una certificación.
 - **I-11 = a:** sin aprobación de una segunda persona por lote en v1.
 - **Todas las demás** (I-2 a I-10, I-12 a I-17, P-L1 a P-L4 y P-S1) = la opción recomendada de §24.10 y §25.23.
+
+### CXC-2c: pantalla «Aplicar nota de crédito» (2026-12-02)
+
+Cliente de CXC-2 (`AplicarAbono` y `QuitarAplicacionDeAbono`, ya en el servidor). Se ve igual que «Cobrar»: **cliente → nota → facturas → montos**,
+con la barra pegada abajo (cuánto rebaja, cuánto le queda libre a la nota), «Repartir desde la más vieja» y confirmación con resumen.
+
+- **Ruta y permisos:** `/cuentas-por-cobrar/notas/aplicar` (acepta `clienteId` y `notaId`), con `cobros.aplicar`; ver las notas y facturas del cliente usa
+  `documentos.ver`. Accesos: menú (operación), ficha de la nota (botón «Aplicar a facturas» si es una nota vigente con saldo libre) y estado de cuenta
+  del cliente (botón «Aplicar una nota» si hay notas con saldo libre).
+- **Sin ruta nueva de «notas con saldo»:** `GET /clientes/:id/saldos` ya trae las notas (`abonos`) y las facturas (`cargos`) con saldo.
+- **Dos campos nuevos en el servidor, sin migración:** `deControl` en cada documento de los saldos y `automatica` en cada aplicación listada.
+  El servidor sigue siendo quien rechaza cruzar control con fiscal y quitar la aplicación automática; el cliente solo los usa para no ofrecer lo que el
+  servidor va a rechazar (las facturas del otro tipo se listan aparte con la explicación, y la aplicación automática no muestra «Quitar»).
+- **Montos parciales:** una o varias facturas, sin pasar el saldo de la nota ni el de cada factura (se avisa antes de enviar y el servidor revalida; sus errores
+  `aplicaciones.N.monto|cargoId` vuelven a la fila de su factura). La fecha es hoy (el servidor la acepta distinta, la pantalla no la pide).
+- **Quitar:** ventana con motivo obligatorio que dice qué va a pasar; queda en la auditoría (`quitar`).
+- **Corrección de revisión:** tras aplicar y agotar una nota, la pantalla no suelta la nota elegida. El selector sigue mostrando solo las notas con saldo, pero «Lo que esta nota ya rebajó» (con «Quitar») queda a la vista para cualquier nota elegida, y cada fila dice «nota → factura». Una nota se elige sola únicamente si no había ninguna y queda una (`notaTrasRecargar`).

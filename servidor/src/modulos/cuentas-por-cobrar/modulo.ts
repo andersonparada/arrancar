@@ -2,6 +2,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeAplicacionesComponidas } from './composicion/aplicaciones.js';
 import { rutasDeCobrosComponidas } from './composicion/cobros.js';
+import { rutasDeDepositosDeEfectivoComponidas } from './composicion/depositos-de-efectivo.js';
 import { rutasDeCondicionesComponidas } from './composicion/condiciones.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { configuracionDeCuentasPorCobrar } from './configuracion.js';
@@ -13,6 +14,7 @@ import { rutasDeTurnos } from './composicion/turnos.js';
 import { rutasDeVentas } from './composicion/ventas.js';
 import { rutasDeArqueos } from './composicion/arqueos.js';
 import { rutasDeMovimientos } from './composicion/movimientos.js';
+import { impedimentoDeBancos } from './infraestructura/impedimentos-al-desactivar.js';
 import { ALCANCE_DE_CAJAS } from './infraestructura/persistencia/alcance-de-cajas.js';
 import { PERMISOS_DE_CUENTAS_POR_COBRAR } from './permisos.js';
 import { rutasDeCatalogosDeVenta } from './composicion/catalogos-de-venta.js';
@@ -30,6 +32,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   descripcion: 'Ventas de mostrador y de control, caja, crédito y cartera de clientes',
   dependeDe: ['terceros'],
   usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos'],
+  impedimentosAlDesactivar: { bancos: impedimentoDeBancos },
   permisos: [
     ...PERMISOS_DE_CUENTAS_POR_COBRAR,
     // generador: permisos
@@ -59,6 +62,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeCondicionesComponidas(),
     rutasDeAplicacionesComponidas(),
     rutasDeCobrosComponidas(),
+    rutasDeDepositosDeEfectivoComponidas(),
     // generador: rutas
   ]),
 };

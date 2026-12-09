@@ -9,6 +9,7 @@ import { AnularMovimientoDeOrigen } from '../aplicacion/casos-uso/ordenes/anular
 import { DesligarChequeDeApertura } from '../aplicacion/casos-uso/ordenes/desligar-cheque-de-apertura.js';
 import { DesligarPagoSustitutoDeApertura } from '../aplicacion/casos-uso/ordenes/desligar-pago-sustituto-de-apertura.js';
 import { LigarChequeDeApertura } from '../aplicacion/casos-uso/ordenes/ligar-cheque-de-apertura.js';
+import { LigarNotaDeCreditoAlOrigen } from '../aplicacion/casos-uso/ordenes/ligar-nota-de-credito-al-origen.js';
 import { LigarPagoSustitutoDeApertura } from '../aplicacion/casos-uso/ordenes/ligar-pago-sustituto-de-apertura.js';
 import type { CargaInicial } from '../aplicacion/puertos/carga-inicial.js';
 import { ConsultasDeSugerenciasDrizzle } from '../infraestructura/persistencia/consultas-de-sugerencias.drizzle.js';
@@ -68,6 +69,10 @@ function atenderChequesDeApertura(deNotas: ReturnType<typeof dependenciasDeNotas
     desligar.ejecutar(operador, datos),
   );
   atenderPagosSustitutos(deNotas, cargaInicial);
+  const ligarNota = new LigarNotaDeCreditoAlOrigen(deNotas);
+  mediador.atender(MODULO, 'bancos.ligar_nota_de_credito_al_origen', (datos, operador) =>
+    ligarNota.ejecutar(operador, datos),
+  );
 }
 
 /** Las órdenes que ligan y desligan el pago sustituto de un cheque de apertura anulado (CP-AP, diseño §2.7). */

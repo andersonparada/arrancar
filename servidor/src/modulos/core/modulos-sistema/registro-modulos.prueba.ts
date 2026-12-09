@@ -126,6 +126,21 @@ describe('RegistroModulos', () => {
     expect(() => registro.validarDesactivacion('bancos', new Set(['core', 'bancos', 'ventas']))).not.toThrow();
   });
 
+  it('un módulo activo puede impedir por sus datos desactivar otro, esté o no activo él', async () => {
+    const registro = new RegistroModulos([
+      modulo('core', { esencial: true }),
+      modulo('bancos'),
+      modulo('ventas', { usaTablasDe: ['bancos'], impedimentosAlDesactivar: { bancos: async () => 'la caja sigue.' } }),
+    ]);
+
+    await expect(registro.validarDatosAlDesactivar('bancos', new Set(['bancos', 'ventas']), 'c1')).rejects.toThrow(
+      /No se puede desactivar Bancos: la caja sigue\./,
+    );
+    await expect(registro.validarDatosAlDesactivar('bancos', new Set(['bancos']), 'c1')).rejects.toThrow(
+      /la caja sigue/,
+    );
+  });
+
   it('falla si un módulo se registra dos veces', () => {
     expect(() => new RegistroModulos([modulo('bancos'), modulo('bancos')])).toThrow(/dos veces/);
   });

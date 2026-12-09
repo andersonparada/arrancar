@@ -36,7 +36,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
   constructor(private readonly documentos: DocumentosEnMemoria) {}
 
   async agregar(cobro: CobroNuevo): Promise<void> {
-    this.cobros.push({ ...cobro, estado: 'vigente' });
+    this.cobros.push({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null });
   }
 
   async agregarAplicaciones(cobro: Pick<Cobro, 'id'>, lineas: readonly NuevaAplicacionDeCobro[]): Promise<void> {

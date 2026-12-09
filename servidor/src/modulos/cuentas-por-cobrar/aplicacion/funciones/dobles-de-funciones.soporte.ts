@@ -11,6 +11,7 @@ import type {
   PerdidasDeAcceso,
   PersonasDeLaEmpresa,
 } from '../puertos/puertos-de-autorizacion.js';
+import type { ModulosParaEncender } from './revisor-al-encender.js';
 import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from '../puertos/puertos-de-funciones.js';
 import type {
   ConsultasParaApagar,
@@ -28,10 +29,13 @@ export const TODO_ENCENDIDO: FuncionesDeEmpresa = {
 };
 
 /** El guardia de las pruebas de los casos de uso: con todas las funciones encendidas y la unidad de trabajo en memoria. */
-export function guardiaDePrueba(unidadDeTrabajo: UnidadDeTrabajo = new UnidadDeTrabajoEnMemoria()): GuardiaDeFunciones {
+export function guardiaDePrueba(
+  unidadDeTrabajo: UnidadDeTrabajo = new UnidadDeTrabajoEnMemoria(),
+  funciones: FuncionesEnMemoria = new FuncionesEnMemoria(TODO_ENCENDIDO),
+): GuardiaDeFunciones {
   return new GuardiaDeFunciones({
     unidadDeTrabajo,
-    funciones: new FuncionesEnMemoria(TODO_ENCENDIDO),
+    funciones,
     candado: new CandadoEnMemoria(),
   });
 }
@@ -46,6 +50,15 @@ export class FuncionesEnMemoria implements FuncionesDeLaEmpresa {
 
   async guardar(funciones: FuncionesDeEmpresa): Promise<void> {
     this.actuales = funciones;
+  }
+}
+
+/** Si Bancos está activo en la cuenta; por omisión sí. */
+export class ModulosParaEncenderEnMemoria implements ModulosParaEncender {
+  constructor(public bancos = true) {}
+
+  async bancosActivo(): Promise<boolean> {
+    return this.bancos;
   }
 }
 

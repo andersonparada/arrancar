@@ -31,6 +31,7 @@ export class AbrirTurno extends CasoDeUsoConFuncion<SolicitudDeTurno, TurnoDto> 
    * Abre el turno de una caja con su fondo inicial. Responde quien abre, o la persona que acepte con su credencial
    * (`aceptar_turno`, §4.8): nadie carga un faltante sobre un compañero sin que lo sepa. La fila de la caja queda
    * bloqueada para que no se inactive en el medio.
+   * @throws FuncionNoDisponible si la empresa no tiene encendida la caja.
    * @throws RecursoNoEncontrado si la caja no existe o el operador no la ve.
    * @throws CajaSinTurnos si es la caja directa. @throws CajaInactiva si está inactiva.
    * @throws TurnoYaAbierto si la caja ya tiene un turno abierto.

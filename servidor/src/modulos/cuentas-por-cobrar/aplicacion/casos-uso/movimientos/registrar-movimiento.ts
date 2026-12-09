@@ -20,6 +20,7 @@ export class RegistrarMovimiento extends CasoDeUsoConFuncion<SolicitudDeMovimien
    * Registra un ingreso, gasto, compra de inventario, retiro, depósito o traslado en un turno abierto, con el permiso de
    * su tipo. El retiro, y el gasto o la compra sobre el tope, exigen la autorización de otra persona; sobre el tope
    * también la foto del comprobante. Con la misma clave de idempotencia no se registra dos veces (doble toque).
+   * @throws FuncionNoDisponible si la empresa no tiene encendida la caja.
    * @throws AccesoDenegado si falta el permiso del tipo. @throws RecursoNoEncontrado si el turno no existe o no se ve.
    * @throws TurnoNoAbierto, MovimientoInvalido, ConceptoNoCorresponde, MedioNoPermitidoEnCaja.
    * @throws MovimientoSinComprobante, AutorizacionRequerida, AutorizacionInvalida.

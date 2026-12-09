@@ -9,5 +9,7 @@ export interface CatalogoDeModulos {
   exigirQueSePuedaActivar(modulo: string, activos: ReadonlySet<string>): void;
   /** @throws ModuloEsencial o ModuloEnUso. */
   exigirQueSePuedaDesactivar(modulo: string, activos: ReadonlySet<string>): void;
+  /** @throws ModuloEnUso si alguna empresa de la cuenta todavía necesita el módulo por sus datos. */
+  exigirQueNingunoLoNecesite(modulo: string, activos: ReadonlySet<string>, cuentaId: string): Promise<void>;
   estados(activos: ReadonlySet<string>): EstadoDeModuloDto[];
 }

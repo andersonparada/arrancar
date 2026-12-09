@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { CalendarClock, ScrollText } from 'lucide-vue-next';
-import { RouterLink } from 'vue-router';
+import { CalendarClock, FileMinus2, ScrollText } from 'lucide-vue-next';
+import { RouterLink, useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import VentanaDeVencimiento from '../componentes/VentanaDeVencimiento.vue';
+import { notaConSaldoLibre, rutaParaAplicar } from '../composables/aplicaciones/edicion-de-aplicacion';
 import {
   detallesDeContrasena,
   detallesDeFicha,
@@ -16,9 +17,11 @@ import {
 } from '../composables/detalles-de-documento';
 import { usarCambioDeVencimiento, usarFichaDelDocumento } from '../composables/usar-ficha-del-documento';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
+import { VENTANAS_DE_APLICACIONES } from '../textos-de-aplicaciones';
 
 /** La ficha de un documento por cobrar: sus datos, montos y contraseña del cliente, y cambiar su vencimiento. */
 const props = defineProps<{ documentoId: string }>();
+const router = useRouter();
 const { datos: ficha, cargando, fallo, cargar } = usarFichaDelDocumento(() => props.documentoId);
 const vencimiento = usarCambioDeVencimiento(() => ficha.value, cargar);
 const volver = {
@@ -42,6 +45,14 @@ const volver = {
         @click="vencimiento.abrir"
       >
         Cambiar vencimiento
+      </BotonBase>
+      <BotonBase
+        v-if="notaConSaldoLibre(ficha)"
+        v-permiso="'cuentas-por-cobrar.cobros.aplicar'"
+        :icono="FileMinus2"
+        @click="router.push(rutaParaAplicar(ficha.clienteId, ficha.id))"
+      >
+        {{ VENTANAS_DE_APLICACIONES.aplicarDesdeLaFicha }}
       </BotonBase>
     </EncabezadoPagina>
 

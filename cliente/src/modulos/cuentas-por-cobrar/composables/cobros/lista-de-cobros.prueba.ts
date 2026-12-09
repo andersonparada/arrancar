@@ -30,6 +30,7 @@ const cobro = (cambios: Partial<CobroResumen> = {}): CobroResumen => ({
   bancoDelCheque: 'Banrural',
   estado: 'vigente',
   anticipo: null,
+  depositoDeEfectivoId: null,
   registradoPor: null,
   aplicado: '850.00',
   retenido: '0.00',
@@ -90,5 +91,8 @@ describe('lista de cobros', () => {
       numero: null,
     };
     expect(marcaDelCobro(cobro({ anticipo }))).toBe('Anticipo');
+    const efectivo = { forma: 'directo' as const, medio: 'efectivo' as const };
+    expect(marcaDelCobro(cobro(efectivo))).toBe('Por depositar');
+    expect(marcaDelCobro(cobro({ ...efectivo, depositoDeEfectivoId: 'd1' }))).toBeUndefined();
   });
 });

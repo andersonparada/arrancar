@@ -4,7 +4,9 @@ import { CONTRASENA_DE_PRUEBA } from './escenarios.js';
 
 export const RUTA_DE_FUNCIONES = '/api/cuentas-por-cobrar/funciones';
 export const PERMISO_DE_FUNCIONES = 'cuentas-por-cobrar.funciones.configurar';
-export const MODULOS_DE_VENTAS = ['terceros', 'cuentas-por-cobrar'];
+/** Con Bancos: la caja lo exige (2026-12-02). Sin él, fiar y la cartera funcionan igual. */
+export const MODULOS_DE_VENTAS = ['terceros', 'cuentas-por-cobrar', 'bancos'];
+export const MODULOS_DE_VENTAS_SIN_BANCOS = ['terceros', 'cuentas-por-cobrar'];
 
 /** Lo que trae una empresa recién creada (VU-P1): la caja apagada y lo demás encendido. */
 export const DE_FABRICA = { caja: false, credito: true, cartera: true, controlDeExistencias: true };

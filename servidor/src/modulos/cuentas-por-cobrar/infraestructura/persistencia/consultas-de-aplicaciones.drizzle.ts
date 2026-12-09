@@ -30,6 +30,7 @@ export class ConsultasDeAplicacionesDrizzle implements ConsultasDeAplicaciones {
       aplicacion: aplicacionDeAbonoDeFila(fila.aplicacion),
       abono: resumen(fila.abono),
       cargo: resumen(fila.cargo),
+      automatica: fila.abono.documentoAfectadoId === fila.cargo.id,
     }));
   }
 }

@@ -1,7 +1,8 @@
-import { HandCoins, ReceiptText } from 'lucide-vue-next';
+import { Banknote, HandCoins, ReceiptText } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_DE_COBROS } from './textos-de-cobros';
+import { VENTANAS_DE_DEPOSITOS } from './textos-de-depositos';
 
 const PERMISO_DE_VER = 'cuentas-por-cobrar.cobros.ver';
 
@@ -18,6 +19,19 @@ export const rutasDeCobros: RouteRecordRaw[] = [
     name: 'cuentas-por-cobrar.cobros.nuevo',
     component: () => import('./paginas/NuevoCobro.vue'),
     meta: { permiso: 'cuentas-por-cobrar.cobros.crear', titulo: VENTANAS_DE_COBROS.nuevo },
+  },
+  {
+    path: '/cuentas-por-cobrar/depositos-de-efectivo',
+    name: 'cuentas-por-cobrar.depositos-de-efectivo',
+    component: () => import('./paginas/ListaDeDepositosDeEfectivo.vue'),
+    meta: { permiso: PERMISO_DE_VER, titulo: VENTANAS_DE_DEPOSITOS.titulo },
+  },
+  {
+    path: '/cuentas-por-cobrar/depositos-de-efectivo/:id',
+    name: 'cuentas-por-cobrar.depositos-de-efectivo.ficha',
+    component: () => import('./paginas/FichaDeDepositoDeEfectivo.vue'),
+    props: ({ params }) => ({ id: String(params.id) }),
+    meta: { permiso: PERMISO_DE_VER, titulo: VENTANAS_DE_DEPOSITOS.ficha },
   },
   {
     path: '/cuentas-por-cobrar/cobros/:id',
@@ -47,6 +61,13 @@ export const entradasDeCobros: EntradaMenu[] = [
     titulo: VENTANAS_DE_COBROS.titulo,
     ruta: '/cuentas-por-cobrar/cobros',
     icono: ReceiptText,
+    seccion: 'operacion',
+    permiso: PERMISO_DE_VER,
+  },
+  {
+    titulo: VENTANAS_DE_DEPOSITOS.titulo,
+    ruta: '/cuentas-por-cobrar/depositos-de-efectivo',
+    icono: Banknote,
     seccion: 'operacion',
     permiso: PERMISO_DE_VER,
   },

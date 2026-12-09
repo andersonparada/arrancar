@@ -1,3 +1,4 @@
+import { fijar } from './soporte/cuentas-por-cobrar-funciones.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -40,6 +41,7 @@ beforeAll(async () => {
     usuario: 'propietariodoscajeros',
     modulos: ['terceros', 'cuentas-por-cobrar'],
   });
+  await fijar(cuenta.empresaId, 'caja = true'); // encendida «de antes» de que exigiera Bancos
   const nuevo = (nombres: string, permisos: string[]) =>
     crearUsuarioConPermisos(entorno, cuenta, { nombres, apellidos: 'Cajero', permisos });
   ana = await nuevo('Ana', PERMISOS_DEL_CAJERO);

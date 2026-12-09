@@ -8,6 +8,7 @@ import {
   ObtenerReciboDeCobro,
   ReporteDeCobrosDirectos,
 } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
 import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.js';
 import { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
@@ -28,6 +29,7 @@ import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/co
 import { NotasDeBancosDrizzle } from '../infraestructura/persistencia/notas-de-bancos.drizzle.js';
 import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numerador-de-recibos.drizzle.js';
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
+import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
@@ -65,7 +67,12 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
   const { reloj } = dependenciasCompartidas();
   const lecturas = new ConsultasDeCobrosDrizzle();
   const paraLeer = { guardia, cobros: lecturas, reloj };
-  const atender = new AtenderMovimientoPorCambiar({ guardia, cobros: new RepositorioDeCobrosDrizzle() });
+  const atender = new AtenderMovimientoPorCambiar({
+    guardia,
+    cobros: new RepositorioDeCobrosDrizzle(),
+    depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
+    depositosDeCaja: new NotasDeBancosParaCajaDrizzle(),
+  });
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );

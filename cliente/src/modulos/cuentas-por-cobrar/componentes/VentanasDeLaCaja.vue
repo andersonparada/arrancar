@@ -5,13 +5,14 @@ import VentanaDeArqueo from './VentanaDeArqueo.vue';
 import VentanaDeAutorizacionDeCaja from './VentanaDeAutorizacionDeCaja.vue';
 import VentanaDeMotivo from './VentanaDeMotivo.vue';
 import VentanaDeMovimiento from './VentanaDeMovimiento.vue';
+import VentanaDelDepositoEnBancos from './VentanaDelDepositoEnBancos.vue';
 import VentanaDelDestinoDelTraslado from './VentanaDelDestinoDelTraslado.vue';
 
 /** Todas las ventanas de la pantalla Caja; cada una se abre desde su acción. */
 const props = defineProps<{ caja: CajaDelTurno }>();
 
 // `caja` es un objeto reactivo que no cambia: se separan sus partes para enlazarlas con `v-model`.
-const { datos, autorizacion, movimiento, arqueo, motivo, transito } = props.caja;
+const { datos, autorizacion, movimiento, arqueo, motivo, transito, depositoEnBancos } = props.caja;
 const esperado = computed(() => (datos.resumen && !datos.resumen.oculto ? datos.resumen.efectivoEsperado : null));
 const otrosMedios = computed(() =>
   datos.catalogos.medios.filter((medio) => !medio.esEfectivo && medio.claveDeSistema !== 'cheque'),
@@ -63,6 +64,19 @@ const otrosMedios = computed(() =>
     :errores="transito.errores"
     @cerrar="transito.cerrar()"
     @guardar="transito.guardar()"
+  />
+  <VentanaDelDepositoEnBancos
+    v-model="depositoEnBancos.edicion"
+    :abierta="depositoEnBancos.abierta"
+    :enviando="depositoEnBancos.enviando"
+    :cargando="depositoEnBancos.cargando"
+    :movimiento="depositoEnBancos.pendiente"
+    :cuentas="depositoEnBancos.opcionesDeCuentas"
+    :notas="depositoEnBancos.opcionesDeNotas"
+    :aviso-de-cuentas="depositoEnBancos.aviso"
+    :errores="depositoEnBancos.errores"
+    @cerrar="depositoEnBancos.cerrar()"
+    @guardar="depositoEnBancos.guardar()"
   />
   <VentanaDeAutorizacionDeCaja
     v-model="autorizacion.edicion"

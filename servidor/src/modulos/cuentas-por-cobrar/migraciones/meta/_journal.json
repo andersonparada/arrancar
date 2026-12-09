@@ -50,6 +50,48 @@
       "when": 1796012572452,
       "tag": "0006_regularizaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796268798994,
+      "tag": "0007_vyc_f2_caja_exige_bancos",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796268821450,
+      "tag": "0008_cxc_3d_depositos_de_efectivo",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796268828140,
+      "tag": "0009_cxc_3d_auditoria_de_depositos",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796273685338,
+      "tag": "0010_depositos_de_efectivo_recibos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796782773327,
+      "tag": "0011_vcj_10_nota_de_bancos_unica",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796786567423,
+      "tag": "0012_vcj_10_depositos_con_nota_sin_alcance",
+      "breakpoints": true
     }
   ]
 }

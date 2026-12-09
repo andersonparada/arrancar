@@ -24,6 +24,22 @@ export const TEXTOS_DE_FUNCIONES: Record<NombreDeFuncion, { titulo: string; ayud
   },
 };
 
+/**
+ * Sin el módulo Bancos no se puede encender la caja (el servidor lo rechaza igual con `caja_sin_bancos`); una caja ya
+ * encendida sí se puede apagar. El crédito necesita la cartera.
+ */
+export function noSePuedeEncender(nombre: NombreDeFuncion, funciones: Funciones, bancosActivo: boolean): boolean {
+  if (nombre === 'credito') return !funciones.cartera;
+  return nombre === 'caja' && !bancosActivo && !funciones.caja;
+}
+
+/** El texto de ayuda de una función, o por qué no se puede encender. */
+export function descripcionDe(nombre: NombreDeFuncion, funciones: Funciones, bancosActivo: boolean): string {
+  if (!noSePuedeEncender(nombre, funciones, bancosActivo)) return TEXTOS_DE_FUNCIONES[nombre].ayuda;
+  if (nombre === 'credito') return 'Para vender a crédito primero encienda la cartera de clientes.';
+  return 'La caja necesita el módulo Bancos: lo que se cobra y se deposita llega a una cuenta bancaria. Pida a soporte que lo active.';
+}
+
 export const ORDEN_DE_FUNCIONES: NombreDeFuncion[] = ['caja', 'cartera', 'credito', 'controlDeExistencias'];
 
 /** Cambia una función y mantiene lo que se ve a la vista: sin cartera no hay crédito (el servidor lo valida igual). */

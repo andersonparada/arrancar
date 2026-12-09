@@ -1,27 +1,49 @@
 <script setup lang="ts">
-import { HandCoins, Plus, RefreshCw } from 'lucide-vue-next';
+import { Banknote, HandCoins, Plus, RefreshCw } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import FiltrosDeCobros from '../componentes/cobros/FiltrosDeCobros.vue';
+import VentanaDeDeposito from '../componentes/depositos/VentanaDeDeposito.vue';
 import PaginacionDeCobros from '../componentes/cobros/PaginacionDeCobros.vue';
 import { detallesDelCobro, marcaDelCobro, tituloDelCobro } from '../composables/cobros/lista-de-cobros';
 import { usarCobros } from '../composables/cobros/usar-cobros';
 import { VENTANAS_DE_COBROS } from '../textos-de-cobros';
+import { VENTANAS_DE_DEPOSITOS } from '../textos-de-depositos';
 
 /** Los cobros registrados: filtros y una tarjeta por cobro que lleva a su ficha. */
 const lista = usarCobros();
 const rutaDeNuevo = { name: 'cuentas-por-cobrar.cobros.nuevo' };
+const deposito = lista.deposito;
 </script>
 
 <template>
   <div>
     <EncabezadoPagina :titulo="VENTANAS_DE_COBROS.titulo" :descripcion="VENTANAS_DE_COBROS.descripcionDeLaLista">
+      <BotonBase v-if="deposito.disponible.value" variante="secundario" :icono="Banknote" @click="deposito.abrir">
+        {{ VENTANAS_DE_DEPOSITOS.boton }}
+      </BotonBase>
       <BotonBase v-if="lista.puedeCobrar.value" :icono="Plus" @click="$router.push(rutaDeNuevo)">
         {{ VENTANAS_DE_COBROS.nuevo }}
       </BotonBase>
     </EncabezadoPagina>
+    <VentanaDeDeposito
+      v-model="deposito.edicion.value"
+      :abierta="deposito.abierta.value"
+      :enviando="deposito.enviando.value"
+      :cargando="deposito.cargando.value"
+      :errores="deposito.errores.value"
+      :recibos="deposito.recibos.value"
+      :cuentas="deposito.cuentas.opciones.value"
+      :aviso-de-cuentas="deposito.cuentas.motivoDeFalla.value"
+      :total-centavos="deposito.total.value"
+      :diferencia-centavos="deposito.diferencia.value"
+      @cerrar="deposito.cerrar"
+      @guardar="deposito.guardar"
+      @alternar="deposito.alternar"
+      @marcar-todos="deposito.marcarTodos"
+    />
 
     <FiltrosDeCobros v-model="lista.filtros" :clientes="lista.clientes.clientes.value" @quitar="lista.quitarFiltros" />
 

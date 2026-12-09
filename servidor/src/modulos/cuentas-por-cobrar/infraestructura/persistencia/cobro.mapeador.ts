@@ -34,5 +34,6 @@ export function cobroDeFila(fila: Fila): Cobro {
     bancoDelCheque: fila.bancoDelCheque,
     estado: fila.estado,
     anticipo: anticipoDeFila(fila),
+    depositoDeEfectivoId: fila.depositoDeEfectivoId,
   };
 }

@@ -4,6 +4,7 @@ import { movimientos as movimientosDeBancos } from '../../../bancos/infraestruct
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { clientes } from '../../../terceros/infraestructura/persistencia/clientes.tablas.js';
 import type { ColumnasDeCobro as T } from './cobros.restricciones.js';
+import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
 import { movimientosDeCaja } from './movimientos-de-caja.tablas.js';
 import { numeracionesDeControl } from './numeraciones-de-control.tablas.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
@@ -60,6 +61,15 @@ export const llavesDeBancos = (t: T) => [
   }),
 ];
 
+/** Llave hacia el depósito de efectivo que ligó el recibo directo (§24.8-E). */
+export const llavesDeDeposito = (t: T) => [
+  foreignKey({
+    name: 'cobros_deposito_de_efectivo_fk',
+    columns: [t.depositoDeEfectivoId, t.empresaId],
+    foreignColumns: [depositosDeEfectivo.id, depositosDeEfectivo.empresaId],
+  }),
+];
+
 /** Únicos: un movimiento o pago por recibo, un número por numeración y un DTE de anticipo una sola vez. */
 export const unicosDeCobro = (t: T) => [
   unique('cobros_id_empresa_unico').on(t.id, t.empresaId),
@@ -84,7 +94,20 @@ export const unicosDeCobro = (t: T) => [
     .where(sql`${t.autorizacionFelDeAnticipo} is not null and ${t.estado} in ('vigente', 'rechazado')`),
 ];
 
+/** Índices del depósito de efectivo: los recibos de un depósito y el efectivo directo todavía pendiente. */
+const indicesDeDeposito = (t: T) => [
+  index('cobros_deposito_de_efectivo_idx')
+    .on(t.depositoDeEfectivoId)
+    .where(sql`${t.depositoDeEfectivoId} is not null`),
+  index('cobros_directo_pendiente_idx')
+    .on(t.empresaId, t.fecha)
+    .where(
+      sql`${t.forma} = 'directo' and ${t.medio} = 'efectivo' and ${t.estado} = 'vigente' and ${t.depositoDeEfectivoId} is null`,
+    ),
+];
+
 export const indicesDeCobro = (t: T) => [
+  ...indicesDeDeposito(t),
   index('cobros_cliente_fecha_idx').on(t.empresaId, t.clienteId, t.fecha),
   index('cobros_fecha_idx').on(t.empresaId, t.fecha),
   index('cobros_movimiento_idx')

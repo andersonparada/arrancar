@@ -27,6 +27,8 @@ export interface DatosDeCobroDto {
   bancoDelCheque: string | null;
   estado: string;
   anticipo: AnticipoDto | null;
+  /** El depósito de efectivo que lo ligó; nulo si está pendiente (solo el efectivo directo). */
+  depositoDeEfectivoId: string | null;
 }
 
 export interface CobroDto extends DatosDeCobroDto {
@@ -106,6 +108,7 @@ export function datosDeCobroDto(cobro: Cobro): DatosDeCobroDto {
     bancoDelCheque: cobro.bancoDelCheque,
     estado: cobro.estado,
     anticipo: anticipoDto(cobro),
+    depositoDeEfectivoId: cobro.depositoDeEfectivoId,
   };
 }
 

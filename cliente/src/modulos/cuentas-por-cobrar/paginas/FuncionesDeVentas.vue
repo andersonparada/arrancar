@@ -7,9 +7,11 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import DatosDelCambioDeFunciones from '../componentes/funciones/DatosDelCambioDeFunciones.vue';
 import InterruptoresDeFunciones from '../componentes/funciones/InterruptoresDeFunciones.vue';
 import { resumenDeCambios } from '../composables/funciones/edicion-de-funciones';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFunciones } from '../composables/funciones/usar-funciones';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
+const sesion = usarSesion();
 const pantalla = usarFunciones();
 const resumen = computed(() => resumenDeCambios(pantalla.cambios.value));
 </script>
@@ -33,6 +35,7 @@ const resumen = computed(() => resumenDeCambios(pantalla.cambios.value));
       <InterruptoresDeFunciones
         :funciones="pantalla.funciones.value"
         :deshabilitado="pantalla.enviando.value"
+        :bancos-activo="sesion.moduloActivo('bancos')"
         @cambiar="pantalla.cambiarFuncion"
       />
       <section v-if="pantalla.hayQueGuardar.value" class="grid gap-4" aria-live="polite">

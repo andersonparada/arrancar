@@ -3,6 +3,7 @@ import type { Correlativos } from '../../../../core/compartido/aplicacion/correl
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
+import type { FuncionesDeEmpresa } from '../../puertos/puertos-de-movimientos.js';
 import type { ConsultasDeAccesosACajas, RepositorioDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type { AutorizacionesDeTurno, ConsultasDeTurnos, RepositorioDeTurnos } from '../../puertos/puertos-de-turnos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
@@ -19,6 +20,7 @@ export interface DependenciasDeTurnos {
   accesos: ConsultasDeAccesosACajas;
   autorizaciones: AutorizacionesDeTurno;
   permisosDeUsuario: PermisosDeUsuario;
+  funciones: Pick<FuncionesDeEmpresa, 'cajaEncendida'>;
   reloj: Reloj;
   correlativos: Correlativos;
 }

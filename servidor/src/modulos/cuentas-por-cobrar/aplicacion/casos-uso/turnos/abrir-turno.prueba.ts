@@ -26,7 +26,7 @@ import {
 import type { SolicitudDeTurno } from '../../dto/turno.dto.js';
 import { AbrirTurno } from './abrir-turno.js';
 import { hashDeAceptacionDeTurno } from '../../apoyo/turnos/dependencias-de-turnos.js';
-import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
+import { FuncionesEnMemoria, guardiaDePrueba, TODO_ENCENDIDO } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const OTRO = randomUUID();
@@ -45,6 +45,8 @@ let accesos: AccesosACajasEnMemoria;
 let autorizaciones: AutorizacionesEnMemoria;
 let permisos: { veTodas: boolean };
 let abrir: AbrirTurno;
+let conCaja = true;
+let funcionesDeLaEmpresa: FuncionesEnMemoria;
 
 async function nuevaCaja(cambios: { activa?: boolean; directa?: boolean } = {}): Promise<string> {
   const base = Caja.crear(Identificador.desde(operador.empresaId), {
@@ -59,18 +61,21 @@ async function nuevaCaja(cambios: { activa?: boolean; directa?: boolean } = {}):
 }
 
 beforeEach(() => {
+  conCaja = true;
+  funcionesDeLaEmpresa = new FuncionesEnMemoria(TODO_ENCENDIDO);
   cajas = new CajasEnMemoria();
   turnos = new TurnosEnMemoria();
   accesos = new AccesosACajasEnMemoria();
   autorizaciones = new AutorizacionesEnMemoria();
   permisos = { veTodas: false };
   abrir = new AbrirTurno({
-    guardia: guardiaDePrueba(),
+    guardia: guardiaDePrueba(undefined, funcionesDeLaEmpresa),
     cajas,
     turnos,
     consultas: turnos,
     accesos,
     autorizaciones,
+    funciones: { cajaEncendida: async () => conCaja },
     permisosDeUsuario: {
       enCuenta: async () => ({
         roles: [{ rolId: 'r', nombre: 'Rol', accesoTotal: permisos.veTodas, permisos: [] }],
@@ -105,6 +110,16 @@ describe('AbrirTurno: quien abre responde', () => {
     const segundo = await abrir.ejecutar(operador, solicitud(await nuevaCaja()));
 
     expect([primero.numero, segundo.numero]).toEqual([1, 2]);
+  });
+
+  it('no abre turnos si la empresa no tiene encendida la caja', async () => {
+    conCaja = false;
+    funcionesDeLaEmpresa.actuales = { ...TODO_ENCENDIDO, caja: false };
+    const cajaId = await nuevaCaja();
+
+    await expect(abrir.ejecutar(operador, solicitud(cajaId))).rejects.toMatchObject({
+      codigo: 'caja_no_disponible',
+    });
   });
 
   it('no abre un segundo turno en la misma caja', async () => {
