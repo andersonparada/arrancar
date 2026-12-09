@@ -1247,7 +1247,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-1c | Catálogos (generador): Fierros, Razas, Productos sanitarios, Establecimientos | frontend | GAN-1 | — |
 | **GAN-2** | `animales`, `categorias_de_animales`, `ubicaciones` (sin traslados aún), `fierros_de_animales`, `cambios_de_identificacion` (y `propiedades_de_animales` si GP-13 = a) (`0001`, `0002 --custom`); políticas de padre en cada historial; alta, edición (auditoría `corregir` de los datos que fijan la categoría), cambio de identificación, reclasificación, eliminación; aviso de DIIO ya existido; `categoria-propuesta.ts`; Excel de inventario inicial (medido contra el `statement_timeout`); recurso permanente `ganaderia.animales`; prueba de los únicos parciales (sin datos del otro animal en el mensaje), de las copias y del aislamiento por tabla **+ §22.4** | backend | GAN-1 | GP-4, GP-5, GP-13 |
 | GAN-2c | Hato (lista y buscador), ficha (Datos y Línea de tiempo), formulario de alta; Administración → Animales con Excel; conversión kg/lb | frontend | GAN-2, GAN-1c | — |
-| GAN-1e (NO APLICA, 2026-12-08), GAN-2e | **Solo si** GAN-1 o GAN-2 se unieron sin §22.4: pasos de ajuste (§22.4.1) | backend | GAN-1, GAN-2 | — |
+| GAN-1e (NO APLICA, 2026-12-08), GAN-2e (NO APLICA, 2026-12-08) | **Solo si** GAN-1 o GAN-2 se unieron sin §22.4: pasos de ajuste (§22.4.1) | backend | GAN-1, GAN-2 | — |
 | **GAN-3** | `potreros`; escuchas de `parcela_por_inactivar` y `parcela_por_eliminar`; `carga-animal.ts`; orden `ganaderia.animales_en_parcela` **+ §22.4** | backend | GAN-2 | — |
 | **GAN-4** | `lotes`, `animales_en_lotes` (`--custom`), `traslados`, `jornadas`; mover lote o animales, interno o entre fincas, anular traslado; `politicasDeDosLocalidades` en traslados (prueba: trasladar a una finca ajena y anular un traslado ajeno sin dejar filas); límites de arreglo y de solicitudes; eliminar jornada con su auditoría; recurso permanente `ganaderia.traslados` **+ §22.4** | backend | GAN-3 | — |
 | GAN-4c | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
@@ -1565,7 +1565,7 @@ adenda, lo que falte va en dos pasos de ajuste (en §16, después de GAN-2c):
 | Paso | Qué | Quién | Depende de | Espera |
 |---|---|---|---|---|
 | **GAN-1e** | Solo si GAN-1 se unió sin §22.4: `dominio/especies.ts`, `enSql` al core, `check` de especies ensanchados por migración, configuración por especie (reemplaza las claves viejas; si alguna empresa ya guardó un valor, la migración lo pasa a la clave nueva con su especie) | backend | GAN-1 | — |
-| **GAN-2e** | Solo si GAN-2 se unió sin §22.4: `check` de pares, reglas de categoría por especie, forma de cabezas en los eventos (los ya guardados en `core.registro_de_eventos` se dejan como están y GA-2 los lee con `cabezas = 1` y la especie del animal), renombre a `RegistrarFierro` | backend | GAN-2, GAN-1e | — |
+| **GAN-2e** (NO APLICA, 2026-12-08: GAN-2 se unió con §22.4) | Solo si GAN-2 se unió sin §22.4: `check` de pares, reglas de categoría por especie, forma de cabezas en los eventos (los ya guardados en `core.registro_de_eventos` se dejan como están y GA-2 los lee con `cabezas = 1` y la especie del animal), renombre a `RegistrarFierro` | backend | GAN-2, GAN-1e | — |
 
 GAN-3 en adelante aún no se programa: sus cambios van **dentro** del paso, sin pasos de ajuste.
 
