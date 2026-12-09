@@ -17,6 +17,7 @@ const TABLAS_HIJAS = [
   'cambios_de_identificacion',
   'animales_en_lotes',
   'pesajes',
+  'aplicaciones',
 ];
 let cuenta: CuentaDePrueba;
 let contexto: { empresaId: string; cuentaId: string; usuarioId: string; recursosAlcanceTotal: string[] };
@@ -27,6 +28,7 @@ let localidadAjena: string;
 let lotePropio: string;
 let loteAjeno: string;
 let jornadaAjena: string;
+let productoId: string;
 
 const alta = (localidadId: string, arete: string) => ({
   arete,
@@ -45,6 +47,7 @@ const sembrarAnimal = async (cliente: ClienteApi, localidadId: string, arete: st
   const id = (await cliente.post(RUTA, alta(localidadId, arete))).cuerpo.animal.id as string;
   const cambio = { campo: 'arete', nuevo: `${arete}-N`, motivo: 'perdida', fecha: '2026-09-10' };
   await cliente.post(`${RUTA}/${id}/cambios-de-identificacion`, cambio);
+  await cliente.post('/api/ganaderia/aplicaciones', { animalId: id, fecha: '2026-09-15', productoId });
   return id;
 };
 
@@ -91,6 +94,8 @@ beforeAll(async () => {
   const encargado = await crearUsuarioConPermisos(entorno, cuenta, { nombres: 'Enc', apellidos: 'Aislado', permisos });
   const usuarioId = (await encargado.get('/api/sesion')).cuerpo.usuario.id as string;
   contexto = { empresaId: cuenta.empresaId, cuentaId: cuenta.cuentaId, usuarioId, recursosAlcanceTotal: [] };
+  const producto = { nombre: 'Ivermectina', tipo: 'desparasitante', diasDeRetiroDeLeche: 0, diasDeRetiroDeCarne: 28 };
+  productoId = (await cuenta.propietario.post('/api/ganaderia/productos-sanitarios', producto)).cuerpo.id as string;
   localidadPropia = await crearLocalidadDePrueba(encargado, 'AIS-1');
   localidadAjena = await crearLocalidadDePrueba(cuenta.propietario, 'AIS-2');
   animalPropio = await sembrarAnimal(cuenta.propietario, localidadPropia, 'P1');
@@ -134,6 +139,7 @@ const valoresPorTabla: Record<string, string> = {
   cambios_de_identificacion: `(campo, anterior, nuevo, motivo, fecha)`,
   animales_en_lotes: '(lote_id, desde)',
   pesajes: '(peso_kg, metodo, fecha)',
+  aplicaciones: '(producto_id, fecha)',
 };
 const datosPorTabla: Record<string, () => string> = {
   categorias_de_animales: () => `'vaca', 'leche', 'manual', '2030-01-01'`,
@@ -143,6 +149,7 @@ const datosPorTabla: Record<string, () => string> = {
   cambios_de_identificacion: () => `'arete', 'X', 'Y', 'perdida', '2030-01-01'`,
   animales_en_lotes: () => `'${lotePropio}', '2030-01-01'`,
   pesajes: () => `'300', 'bascula', '2030-01-01'`,
+  aplicaciones: () => `'${productoId}', '2030-01-01'`,
 };
 
 function columnasDeTabla(tabla: string): string {

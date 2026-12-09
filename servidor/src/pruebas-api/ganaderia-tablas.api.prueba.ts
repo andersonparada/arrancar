@@ -156,6 +156,45 @@ describe('las reglas de las tablas de Ganadería', () => {
     await expect(insertar('pesajes_de_lote', pesaje())).rejects.toThrow(/pesajes_de_lote_lote_fecha_unico/);
   });
 
+  it('aplicaciones: dosis con unidad, vía válida, retiro desde la fecha, anulación completa y una clave por empresa', async () => {
+    const alta = { arete: 'TAB-A1', especie: 'bovino', sexo: 'hembra', proposito: 'cria', categoria: 'vaca' };
+    const datos = { ...alta, fechaDeNacimiento: '2022-03-01', fechaDeAlta: '2026-09-01', localidadId };
+    const animalId = (await cuenta.propietario.post('/api/ganaderia/animales', datos)).cuerpo.animal.id as string;
+    const productoId = (
+      await cuenta.propietario.post('/api/ganaderia/productos-sanitarios', {
+        nombre: 'Tablas AP',
+        tipo: 'vacuna',
+        diasDeRetiroDeLeche: 0,
+        diasDeRetiroDeCarne: 0,
+      })
+    ).cuerpo.id as string;
+    const aplicacion = (cambios: Record<string, unknown> = {}) => ({
+      animal_id: animalId,
+      producto_id: productoId,
+      fecha: '2026-10-01',
+      ...cambios,
+    });
+    const clave = randomUUID();
+    const invalidas = [
+      aplicacion({ dosis: 5 }),
+      aplicacion({ unidad_de_dosis: 'ml' }),
+      aplicacion({ dosis: 0, unidad_de_dosis: 'ml' }),
+      aplicacion({ via: 'nasal' }),
+      aplicacion({ retiro_de_carne_hasta: '2026-09-30' }),
+      aplicacion({ retiro_de_leche_hasta: '2026-09-30' }),
+      aplicacion({ estado: 'anulada' }),
+      aplicacion({ estado: 'otro' }),
+      aplicacion({ motivo: '' }),
+    ];
+
+    await insertar('aplicaciones', aplicacion({ dosis: 5, unidad_de_dosis: 'ml', via: 'oral' }));
+    for (const fila of invalidas) await expect(insertar('aplicaciones', fila)).rejects.toThrow(/check constraint/);
+    await insertar('aplicaciones', aplicacion({ clave_de_captura: clave }));
+    await expect(insertar('aplicaciones', aplicacion({ clave_de_captura: clave }))).rejects.toThrow(
+      /aplicaciones_clave_de_captura_unica/,
+    );
+  });
+
   it('todas las tablas tienen seguridad por filas', async () => {
     const tablas = await comoPropietario<{ relname: string; relrowsecurity: boolean }>(
       `select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -166,6 +205,7 @@ describe('las reglas de las tablas de Ganadería', () => {
     expect(tablas.map(({ relname }) => relname)).toEqual([
       'animales',
       'animales_en_lotes',
+      'aplicaciones',
       'cambios_de_identificacion',
       'categorias_de_animales',
       'establecimientos',

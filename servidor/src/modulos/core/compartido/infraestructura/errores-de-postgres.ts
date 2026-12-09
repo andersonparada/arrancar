@@ -81,6 +81,8 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   traslados_lote_fk: 'El lote tiene traslados y no se puede eliminar: ciérrelo.',
   jornadas_lote_fk: 'El lote tiene jornadas y no se puede eliminar: ciérrelo.',
   pesajes_de_lote_lote_fk: 'El lote tiene pesajes y no se puede eliminar: ciérrelo.',
+  aplicaciones_producto_fk: 'El producto ya tiene aplicaciones y no se puede eliminar: inactívelo.',
+  aplicaciones_jornada_fk: 'La jornada tiene aplicaciones que descargaron inventario: anúlelas primero.',
 };
 
 /** Restricciones únicas cuyo valor repetido lo escribe el usuario en un campo: el cliente lo marca ahí. */

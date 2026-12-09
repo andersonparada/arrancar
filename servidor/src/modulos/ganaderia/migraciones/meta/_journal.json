@@ -57,6 +57,13 @@
       "when": 1796828351422,
       "tag": "0007_gan5_pesajes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796836367402,
+      "tag": "0008_gan7_aplicaciones",
+      "breakpoints": true
     }
   ]
 }

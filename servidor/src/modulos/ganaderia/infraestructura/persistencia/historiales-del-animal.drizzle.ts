@@ -12,6 +12,7 @@ import type {
 } from '../../aplicacion/puertos/historiales-del-animal.js';
 import { AnimalConHistoria } from '../../dominio/errores-de-animales.js';
 import { animales } from './animales.tablas.js';
+import { aplicaciones } from './aplicaciones.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { cambiosDeIdentificacion, fierrosDeAnimales } from './identificacion-de-animales.tablas.js';
 import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
@@ -140,10 +141,20 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
         | typeof propiedadesDeAnimales,
     ) => (await tx.select({ n: count() }).from(tabla).where(eq(tabla.animalId, animalId)))[0]?.n ?? 0;
     if ((await total(cambiosDeIdentificacion)) > 0) return true;
+    if (await this.tieneAplicaciones(animalId)) return true;
     for (const tabla of [categoriasDeAnimales, ubicaciones, propiedadesDeAnimales]) {
       if ((await total(tabla)) > 1) return true;
     }
     return (await this.pertenenciasPosterioresAlAlta(animalId)) > 0;
+  }
+
+  /** Una aplicación sanitaria (vigente o anulada) es historia: el animal ya no se elimina ni cambia su fecha de alta. */
+  private async tieneAplicaciones(animalId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ n: count() })
+      .from(aplicaciones)
+      .where(eq(aplicaciones.animalId, animalId));
+    return (fila?.n ?? 0) > 0;
   }
 
   /** La pertenencia vigente que nace con el alta (misma fecha) no es historia posterior; una cerrada sí. */
