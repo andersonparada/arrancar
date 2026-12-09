@@ -7,6 +7,7 @@ const contexto: ContextoDeReglas = {
   fechaDeInicio: '2026-01-01',
   aperturaArmadaEn: null,
   ejerciciosCerrados: new Set(),
+  comisionesConFactura: 'por_libro_de_compras',
 };
 
 const PLAN: PlanDeHecho = {
