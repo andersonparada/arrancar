@@ -60,6 +60,20 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**`main` 2026-12-09 (`9630de42`): unido Ganadería GAN-1a, GAN-1, GAN-1e, GAN-1c, GAN-2, GAN-2e, GAN-2c y GAN-3, y Cultivos CU-0a a
+CU-0d, CU-1 y CU-1c**, más el dictamen de Planilla §22.12 (P-25 a P-28) y el de Multimoneda/tarjeta/Inventarios
+(`dictamen-multimoneda-2026-12-09.md`, U-1 a U-9, y aprobaciones en quetzales). Suite: servidor 14156, cliente 4187, generador 46.
+La máquina se reinició a las ~04:00 (scratchpad borrado; `unir.sh` recreado). Flujos activos al 12-09 07:30:
+- Ganadería y Cultivos (`wf_34823def-525`, guion `scratchpad/gc4.js`): corrige GAN-4 (`-064-15`) y CU-2 (`-064-18`), sigue GAN-4c..7c y CU-2c..4c.
+- Planilla (`wf_306053fc-594`): PL-3 y PL-4 aprobados, programa PL-5. Aprobados sin unir: PL-0a `-90a-1`, 0b `-2`, 0d `-3`, 0e `-4`,
+  0f `-5`, PL-1 `-21`, PL-2 `-27`, PL-PU `-28`. **Antes de unir Planilla:** paso de correcciones del contador §22.12 (art. 67 9→3
+  meses y umbral estricto, fuentes, embargo 10 %, conceptos de Bancos: quitar sugeridos duplicados, grupo «Retenciones de planilla
+  pagadas», faltantes en un grupo, leyenda del flujo).
+- Multimoneda correcciones (`wf_20c84073-d18`): MM-C2 `-706-42` y MM-B4 `-49`, luego MM-C6 `-64` y MM-C5 `-73`.
+- Multimoneda al día (`wf_ddd13bc2-8ea`): une con main MM-B1/B2/B3/B5 (`-36`,`-37`), TC-5/TC-8 (`-18`), MM-C1 (`-30`), AB-5 (`-3`),
+  AB-6 (`-4`), INV-AF+AFI-9 (`-5`), AFI-4c (`-6`). MM-C3 `-59` y MM-C4 `-63` aprobados pero contienen MM-C2 sin corregir.
+- Por programar cuando Multimoneda quede unido: MM-B2b (aprobaciones en quetzales) y las respuestas U-1 a U-9.
+
 **`main` 2026-12-09 (`a18a6e5f`): unido Ventas y cobros al día** — VYC-F2 (caja exige Bancos), CXC-3d (efectivo directo ligado
 a su depósito; depositarlo o anular el depósito exige la función Cartera), CXC-2c (pantalla Aplicar nota de crédito) y VCJ-10
 (depósito del turno confirmado en Bancos). Antes, `e89cfe64`: cheques IC-17 e IC-19 unidos con IC-18. Suite: servidor 13689,
