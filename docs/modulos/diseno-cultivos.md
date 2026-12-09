@@ -1256,7 +1256,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-0a** | Inventarios: orden `ajustar_costo_de_origen`, lote en la entrada de producción, check de origen en costo adicional y rebaja; pruebas de reparto absorbido/a resultados con origen | backend | REC-2 (y VCJ-3) | — |
 | **CU-0b** | **Hecho (2026-12-02; decisiones en §4.2).** Activos fijos: columnas de origen, `recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` (R-8), `depreciacion_del_mes`, bloqueo `activo_de_otro_modulo`; evento con `moduloDeOrigen`; pruebas negativas de origen (S-7) | backend | AF en `main` | CU-P3, CU-P17, CU-P23 |
 | **CU-0c** (**hecho** 2026-12-02: decisiones en §4.3) | Contabilidad: roles nuevos (incluidos `costos_agricolas_no_absorbidos` y `cargas_laborales_por_pagar`), nombres NIIF en la semilla, regla «el documento con origen lo contabiliza su origen», aviso del marco NIIF y de la bolsa en `revisar_cierre` | backend | CT en `main` | — |
-| CU-0d | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 |
+| **CU-0d** (hecho 2026-12-02) | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 = a (aceptada) |
 | **CU-1** | Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
 | CU-1c | Catálogos (generador), Cultivos con variedades, productos y tratamiento; Destinos y Jornaleros (§22.8) | frontend | CU-1 | — |
 | **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
@@ -1800,3 +1800,11 @@ anotado para su adenda; ver CU-P30):
 - **CU-P29 = a:** la merma normal se descuenta al cosechar y lo que falte en un conteo es faltante con causa.
 - **CU-P30 = a:** el pesaje de la venta a intermediarios (bruto, tara, descuentos y peso liquidado) va en la venta de Ventas y
   cobros, que descarga la bodega por el peso físico.
+### CU-0d hecho (2026-12-02)
+
+- Columna `no_asignable_a_produccion boolean not null default false` en `libro_de_compras.conceptos_de_gasto` (migración `0044`) y
+  `bancos.conceptos` (migración `0043`); viaja en el DTO, el esquema Zod, el Excel de cada recurso, las definiciones del
+  generador y los formularios del cliente (un interruptor; sin él, inactivar o editar desde la pantalla la habría apagado).
+- Semilla nueva y migración para las empresas ya sembradas (por nombre): solo «Intereses y recargos a proveedores» (Libro de
+  compras) y «Comisiones bancarias» (Bancos, concepto sin clave de sistema). Lo demás lo marca cada empresa.
+- La marca no se audita aparte: no es borrado ni inactivación. El bloqueo `concepto_no_asignable` lo programa CU-5 en Cultivos.

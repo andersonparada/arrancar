@@ -19,6 +19,7 @@ const concepto = (cambios: Partial<Concepto>): Concepto => ({
   esCargoBancario: false,
   pideDatosDeIntereses: false,
   admiteFactura: false,
+  noAsignableAProduccion: false,
   activo: true,
   claveDeSistema: null,
   ...cambios,

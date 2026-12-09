@@ -14,4 +14,5 @@ export const detallesDeConcepto = (registro: Concepto): DetalleDeRegistro[] => [
   { etiqueta: 'Lo origina el banco', valor: formatearSiNo(registro.esCargoBancario) },
   { etiqueta: 'Pide datos de intereses', valor: formatearSiNo(registro.pideDatosDeIntereses) },
   { etiqueta: 'Admite factura', valor: formatearSiNo(registro.admiteFactura) },
+  { etiqueta: 'No asignable a producción', valor: formatearSiNo(registro.noAsignableAProduccion) },
 ];

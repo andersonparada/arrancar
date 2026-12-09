@@ -10,6 +10,7 @@ export const esquemaConcepto = z.object({
   esCargoBancario: z.boolean().default(false),
   pideDatosDeIntereses: z.boolean().default(false),
   admiteFactura: z.boolean().default(false),
+  noAsignableAProduccion: z.boolean().default(false),
   activo: z.boolean().default(true),
   pideAprobacion: z.boolean().optional(),
 });

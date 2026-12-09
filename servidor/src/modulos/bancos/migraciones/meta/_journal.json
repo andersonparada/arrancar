@@ -302,6 +302,13 @@
       "when": 1796004734691,
       "tag": "0042_tarjetas_de_credito",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796268183050,
+      "tag": "0043_cu_0d_no_asignable_a_produccion",
+      "breakpoints": true
     }
   ]
 }
