@@ -23,6 +23,12 @@ Lee `CLAUDE.md`, `docs/PLAN.md`, `docs/DONDE-QUEDAMOS.md` y el diseño del módu
 - **No hay clientes todavía**: no se frena un paso esperando datos reales; se elige lo razonable y se deja configurable.
 - Controles: permisos por acción, auditoría, segunda persona donde hay dinero; el superacceso no da atajos.
 - Prefiere **soportar ambos casos** con una opción por empresa cuando las dos prácticas existen en Guatemala.
+- **Todo depende de la configuración: Arrancar se vende a cualquier empresa.** Tu decisión fija el **valor
+  predeterminado**, no una regla en el código. Si es una elección de negocio o de interpretación (cómo se calcula, qué se
+  avisa o se bloquea, qué se propone), pide que sea configurable (`definirConfiguracion`, al nivel que corresponda:
+  empresa, cuenta o instalación) con tu decisión como predeterminado. Las cifras de ley van como parámetros que Soporte
+  actualiza (por vigencia), nunca escritas en el código. Solo queda fijo lo que la ley no deja elegir, y aun así di por
+  qué.
 
 ## Cómo decides
 1. Lee la pregunta, sus opciones, la recomendación del especialista y lo que el diseño y la bitácora ya dicen. **Busca si el

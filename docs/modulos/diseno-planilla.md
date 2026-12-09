@@ -2317,3 +2317,17 @@ Bono 14 y vacaciones proporcionales) como paso nuevo **PL-FT**, después de PL-6
 de tipo `finiquito` que carga las provisiones, para todos los que terminan a la vez (fin de temporada). Lo diseña
 `arquitecto-de-datos` y lo valida `contador-guatemala` (promedios y proporcionales) con `abogado-laboral-guatemala`. Cambia el
 alcance de P-3 = a solo en esto; la indemnización del contrato indefinido sigue en fase 2.
+
+**Nota del dueño sobre §22.12 y §22.13 (2026-12-09): todo depende de la configuración.** Arrancar se vende a cualquier
+empresa, así que cada decisión de arriba es el **valor predeterminado**, no una regla fija:
+- Embargos: `planilla.embargos.base` (`literal` | `total_con_piso`) y la combinación con alimentos
+  (`planilla.embargos.combinacion`, se conserva con la regla del abogado como predeterminada) se configuran por empresa,
+  con tope de instalación; los porcentajes (50, 35, 10 y el tope total de 50) son parámetros de ley que Soporte actualiza.
+  La base embargable (qué conceptos entran) se marca por concepto con la afectación `base_embargable`, editable.
+- Trabajo en asueto o descanso: el recargo sale de `recargo_hora_extra_pct` (piso de ley; la empresa puede pagar más).
+- Tipo de contrato: la naturaleza de la labor es un dato del puesto que cada empresa fija; la propuesta de contrato es
+  editable en cada relación.
+- Asuetos: el traslado del 30 de junio y el 10 de mayo son de ley (calendario del core y de Planilla); la fiesta local, por
+  localidad; la empresa puede sumar días que conceda por su cuenta.
+- Liquidación de fin de temporada (PL-FT): la empresa decide si la usa; los conceptos que entran son configurables.
+- Art. 67, medio asueto y asueto en día de descanso: reglas de ley; las cifras van en parámetros por vigencia.
