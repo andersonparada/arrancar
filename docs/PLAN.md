@@ -7016,3 +7016,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   dominio. **Puentes hasta IC-15** (el dominio aún no sabe de versiones ni huellas): los mapeadores fijan `version_de_base` y
   `version_de_plantilla` en 1, y «probado» guarda una huella provisional (`v1:` y ceros) con `probado_por` del contexto.
 
+
+- **2026-12-02 — IC-16 (Bancos, cliente: lógica pura del editor de formatos de cheque).** Según `diseno-impresion-de-cheques.md`
+  §13.7 y §13.11. Archivos nuevos en `cliente/src/modulos/bancos/composables/formatos-de-cheque/` con sus pruebas (las pruebas de la carpeta suman 118): `movimiento-de-campos` (píxeles a mm, redondeo a 0,5, flechas,
+  arrastre, ancho mínimo 1 mm, medida escrita a un decimal, anuncio para `aria-live`), `limites-del-papel` (alto
+  `tamanoPt × 0,3528 × 1,2`, topes con el desplazamiento, campos fuera del papel, campos encimados), `historial-de-edicion`
+  (deshacer y rehacer de 50 pasos, juntar pulsaciones de menos de 1 s), `capas-del-formato` (resolver tres capas, huérfanos,
+  capa de cada hoja, quitar una hoja, ajuste mínimo de cuenta y de chequera, fantasma) y `teclas-del-editor`. Sin pantallas
+  todavía (IC-17). Interpretaciones conservadoras anotadas en el diseño: `Alt`+`Mayús`+←/→ cambia el ancho 5 mm;
+  `tamanoPt` de la chequera se aplica si el campo existe aunque la base no lo traiga.
+- **2026-12-02 — IC-16, correcciones de la revisión de Opus.** El arrastre redondea el recorrido a 0,5 mm y lo suma al origen (un clic ya no mueve una medida escrita a 0,1 mm); `ponerPosicion` redondea a un decimal (sin restos de coma flotante); el tope izquierdo y el de arriba son `max(0, −desplazamiento)` porque el servidor rechaza posiciones negativas, y `camposFueraDelPapel` marca también la posición negativa. Con prueba cada una.
