@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioActivos } from '../../aplicacion/puertos/repositorio-activos.js';
@@ -137,10 +137,7 @@ export class RepositorioActivosDrizzle implements RepositorioActivos {
         .limit(1);
     const consultas = [
       hay(traslados, and(eq(traslados.activoId, id.valor), ne(traslados.esAlta, true))),
-      hay(
-        costos,
-        and(eq(costos.activoId, id.valor), eq(costos.estado, 'vigente'), isNotNull(costos.lineaDeDocumentoId)),
-      ),
+      hay(costos, and(eq(costos.activoId, id.valor), eq(costos.estado, 'vigente'), ne(costos.origen, 'saldo_inicial'))),
       hay(cuotas, eq(cuotas.activoId, id.valor)),
       hay(mejoras, eq(mejoras.activoId, id.valor)),
       hay(bajas, eq(bajas.activoId, id.valor)),

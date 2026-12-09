@@ -42,6 +42,13 @@ async function activoCapitalizado(total = '1120.00', monto = '1000.00') {
   return { ...documento, activoId: respuesta.cuerpo.activos[0].id as string };
 }
 
+/** Anula todos los costos vigentes de un activo. */
+async function anularCostos(activoId: string) {
+  for (const costo of (await costosDeActivo(e, activoId)).cuerpo.costos)
+    if (costo.estado === 'vigente')
+      await propietario().post(`/api/activos-fijos/costos/${costo.id}/anular`, { motivo: 'Error' });
+}
+
 beforeAll(async () => {
   instalarDestinoFalso();
   e = await prepararBandeja(entorno, 'afcostos');
@@ -229,20 +236,21 @@ describe('avisos del libro: documentos con costos capitalizados (R-1)', () => {
 });
 
 describe('eliminar un activo con costos', () => {
-  it('con costos vigentes de líneas del libro no se elimina: se anulan primero', async () => {
+  it('con costos vigentes, de líneas del libro o manuales, no se elimina: ya están asentados y se anulan primero', async () => {
     const { activoId } = await activoCapitalizado();
+    const eliminar = async () => (await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`)).cuerpo.error.codigo;
+    expect(await eliminar()).toBe('activo_con_movimientos');
 
-    const respuesta = await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`);
+    await anularCostos(activoId);
+    await propietario().post(`${RUTA_ACTIVOS}/${activoId}/costos`, manual());
 
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('activo_con_movimientos');
+    expect(await eliminar()).toBe('activo_con_movimientos');
   });
 
-  it('con sus costos de línea anulados o solo manuales se elimina y la auditoría guarda su costo', async () => {
+  it('con todos sus costos anulados se elimina y la auditoría guarda su costo', async () => {
     const { activoId } = await activoCapitalizado();
-    const [costo] = (await costosDeActivo(e, activoId)).cuerpo.costos;
-    await propietario().post(`/api/activos-fijos/costos/${costo.id}/anular`, { motivo: 'Error' });
     await propietario().post(`${RUTA_ACTIVOS}/${activoId}/costos`, manual());
+    await anularCostos(activoId);
 
     const respuesta = await propietario().delete(`${RUTA_ACTIVOS}/${activoId}`);
 
@@ -253,8 +261,7 @@ describe('eliminar un activo con costos', () => {
       "select anterior from core.auditoria where recurso = 'activos-fijos.activos' and accion = 'eliminar' and registro_id = $1",
       [activoId],
     );
-    expect(auditado!.anterior.costo).toBe('2500.00');
-    expect(auditado!.anterior.costos.map((c) => c.estado).sort()).toEqual(['anulado', 'vigente']);
+    expect(auditado!.anterior.costos.map((c) => c.estado)).toEqual(['anulado', 'anulado']);
   });
 });
 

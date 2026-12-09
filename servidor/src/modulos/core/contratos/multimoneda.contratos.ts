@@ -64,6 +64,49 @@ export interface OperacionConTipoPorRevisar {
   montoEnQuetzalesCentavos: number;
 }
 
+/**
+ * Una partida monetaria del cierre cambiario con su diferencial, ya con el rol de cuenta que se ajusta (la cuenta bancaria o
+ * proveedores) y su llave. `diferencialCentavos` va con signo (positivo es ganancia) y `realizado` separa lo cobrado o
+ * pagado en el mes de lo que solo se revalúa al cierre (§8.5 del diseño).
+ */
+export interface LineaDeCierreCambiario {
+  modulo: string;
+  recurso: string;
+  registroId: string;
+  moneda: string;
+  naturaleza: PartidaEnMonedaExtranjera['naturaleza'];
+  /** La cuenta que se ajusta: `cuenta_bancaria`, `proveedores`… */
+  rol: 'cuenta_bancaria' | 'proveedores' | 'cuentas_por_cobrar_otras';
+  llave: string | null;
+  cuentaBancariaId: string | null;
+  proveedorId: string | null;
+  realizado: boolean;
+  diferencialCentavos: number;
+}
+
+declare module '../eventos/bus-eventos.js' {
+  interface EventosDominio {
+    /**
+     * Se registró el cierre cambiario de un mes (fase MM-E: Multimoneda todavía no lo publica). Trae una línea por partida
+     * monetaria con diferencial; Multimoneda no hace partidas, las hace Contabilidad.
+     */
+    'multimoneda.cierre_cambiario_registrado': {
+      empresaId: string;
+      cierreId: string;
+      mes: string;
+      fechaDeCorte: string;
+      lineas: LineaDeCierreCambiario[];
+    };
+    /** Se anuló el cierre cambiario de un mes: Contabilidad deshace su partida. */
+    'multimoneda.cierre_cambiario_anulado': {
+      empresaId: string;
+      cierreId: string;
+      mes: string;
+      fecha: string;
+    };
+  }
+}
+
 declare module './mediador.contratos.js' {
   interface PreguntasEntreModulos {
     /** Las partidas en moneda extranjera de la empresa en el rango (el mes), con sus hechos. */

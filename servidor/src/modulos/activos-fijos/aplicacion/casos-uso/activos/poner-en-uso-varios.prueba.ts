@@ -111,7 +111,7 @@ describe('PonerEnUsoVarios: ubicación al ponerlos disponibles', () => {
     for (const activo of activos)
       expect(activo.instantanea()).toMatchObject({ localidadId: LOCALIDAD_NORTE, enBodega: true, responsable: null });
     expect(e.traslados.filas.every((fila) => fila.traslado === null)).toBe(true);
-    expect(e.publicador.publicados).toHaveLength(0);
+    expect(e.publicador.nombres()).toEqual(Array(3).fill('activos-fijos.activo_puesto_en_uso'));
   });
 
   it('con responsable no quedan en la bodega, salvo que se marque la casilla', async () => {
@@ -151,7 +151,11 @@ describe('PonerEnUsoVarios: ubicación al ponerlos disponibles', () => {
     expect(ultimo.activoId).toBe(trasladado!.id.valor);
     expect(trasladado!.instantanea()).toMatchObject({ localidadId: LOCALIDAD_NORTE, enBodega: true });
     expect(nuevo!.instantanea()).toMatchObject({ localidadId: LOCALIDAD_NORTE, enBodega: true });
-    expect(e.publicador.nombres()).toEqual(['activos-fijos.activo_trasladado']);
+    expect(e.publicador.nombres()).toEqual([
+      'activos-fijos.activo_puesto_en_uso',
+      'activos-fijos.activo_puesto_en_uso',
+      'activos-fijos.activo_trasladado',
+    ]);
   });
 
   it('el traslado no puede ser anterior al último traslado del activo', async () => {

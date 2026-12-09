@@ -1,6 +1,7 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeAnticiposComponidas } from './composicion/anticipos.js';
+import { respuestaAContabilidadComponida } from './composicion/contabilidad.js';
 import { rutasDeGastosComponidas } from './composicion/gastos.js';
 import { rutasDeOpcionesComponidas } from './composicion/opciones.js';
 import { rutasDeReportesDeLiquidarComponidas } from './composicion/reportes.js';
@@ -25,6 +26,7 @@ export const moduloCuentasPorLiquidar: DefinicionModulo = {
     rutasDeGastosComponidas(),
     rutasDeOpcionesComponidas(),
     rutasDeReportesDeLiquidarComponidas(),
+    respuestaAContabilidadComponida(),
     // generador: rutas
   ]),
 };

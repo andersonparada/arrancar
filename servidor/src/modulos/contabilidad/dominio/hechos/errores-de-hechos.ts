@@ -53,3 +53,20 @@ export class DestinoDelFaltanteDesconocido extends ReglaDeNegocioInfringida {
     super('El retiro se liquidó con faltante y el evento no dice si es pérdida o cuenta por cobrar al custodio.');
   }
 }
+
+/**
+ * Lo que un anticipo dejó sin liquidar va a «renta del trabajo» (sueldo gravado, con el ISR en la planilla): no hay un rol
+ * de cuenta para ese sueldo mientras no exista Planilla. El hecho queda con error y el contador lo asienta a mano.
+ */
+export class DestinoDeLoNoLiquidadoSinRegla extends ReglaDeNegocioInfringida {
+  readonly codigo = 'destino_de_lo_no_liquidado_sin_regla';
+
+  constructor(destino: string) {
+    super(
+      `Lo no liquidado con destino «${destino}» no tiene regla contable todavía: asiéntelo con una partida manual.`,
+      {
+        destino,
+      },
+    );
+  }
+}

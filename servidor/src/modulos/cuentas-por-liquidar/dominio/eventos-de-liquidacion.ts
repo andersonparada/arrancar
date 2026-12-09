@@ -14,8 +14,12 @@ export interface DatosDeAnticipoLiquidado {
   gastadoCentavos: number;
   devueltoCentavos: number;
   movimientoDeDevolucionId: string | null;
+  /** La cuenta bancaria donde se depositó lo devuelto; `null` si no hubo devolución. */
+  cuentaBancariaDeDevolucionId: string | null;
   reembolsadoCentavos: number;
   movimientoDeReembolsoId: string | null;
+  /** La cuenta bancaria de la que salió el reembolso; `null` si no hubo reembolso. */
+  cuentaBancariaDeReembolsoId: string | null;
   noLiquidadoCentavos: number;
   destinoDeNoLiquidado: DestinoDeLoNoLiquidado | null;
   /** Las cuotas en que se cobra (solo con destino `cobrar`): las ejecutará Planilla. */

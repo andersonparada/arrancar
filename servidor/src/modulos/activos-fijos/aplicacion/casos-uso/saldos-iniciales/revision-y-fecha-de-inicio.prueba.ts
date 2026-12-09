@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { PublicadorEventosEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { ActivoInvalido, FechaAnteriorAlInicio } from '../../../dominio/errores-de-activo.js';
 import { ActivoDeSaldoInicial, ActivosConFechaFueraDeLaCarga } from '../../../dominio/errores-de-saldo-inicial.js';
 import {
@@ -144,6 +145,7 @@ describe('el activo de saldo inicial en las pantallas generales de activos', () 
       consultasDeCostos: e.costos,
       topes: e.dependencias.topes,
       primerMes: { paraEmpresa: async () => 'mes_de_inicio' as const },
+      publicadorEventos: new PublicadorEventosEnMemoria(),
     };
 
     await expect(new EliminarActivo(generales).ejecutar(operador, saldo.activoId)).rejects.toBeInstanceOf(
