@@ -83,4 +83,8 @@ export interface ReferenciasDeSiembras {
   tieneAsociados(cicloId: string): Promise<boolean>;
   /** Los ciclos asociados abiertos (planificados o en curso) de un principal, con sus parcelas. */
   asociadosAbiertosDe(cicloId: string): Promise<AsociadoAbierto[]>;
+  /** Si el ciclo tiene algo en el auxiliar de costos o labores (cada paso suma lo suyo). */
+  cicloTieneMovimientos(cicloId: string): Promise<boolean>;
+  /** Cuáles de esas parcelas tienen labores en el ciclo. */
+  parcelasConLabores(cicloId: string, parcelaIds: readonly string[]): Promise<string[]>;
 }

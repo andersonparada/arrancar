@@ -1,7 +1,7 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, notInArray, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RepositorioCiclos } from '../../aplicacion/puertos/repositorio-ciclos.js';
+import type { RepositorioCiclos, ResultadoDeEliminarSinHistoria } from '../../aplicacion/puertos/repositorio-ciclos.js';
 import type { Ciclo, CicloId } from '../../dominio/ciclo.js';
 import { mapeadorDeCiclo } from './ciclo.mapeador.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
@@ -39,13 +39,39 @@ export class RepositorioCiclosDrizzle implements RepositorioCiclos {
       .update(ciclos)
       .set({ ...cambios, ...quienAnula })
       .where(eq(ciclos.id, id.valor));
-    await transaccionEnCurso().delete(parcelasDeCiclos).where(eq(parcelasDeCiclos.cicloId, id.valor));
-    await this.agregarParcelas(ciclo);
+    await this.reemplazarParcelas(ciclo);
+  }
+
+  async eliminarSinHistoria(id: CicloId): Promise<ResultadoDeEliminarSinHistoria> {
+    const resultado = await transaccionEnCurso().execute<{ resultado: ResultadoDeEliminarSinHistoria }>(
+      sql`select cultivos.eliminar_ciclo(${id.valor}::uuid) as resultado`,
+    );
+    return resultado.rows[0]?.resultado ?? 'no_encontrado';
   }
 
   private async agregarParcelas(ciclo: Ciclo): Promise<void> {
     const filas = ciclo.instantanea().parcelas.map((parcela) => mapeadorDeCiclo.parcelaAFila(ciclo, parcela));
     await transaccionEnCurso().insert(parcelasDeCiclos).values(filas);
+  }
+
+  /**
+   * Deja en la base las parcelas de la entidad sin borrar las que se quedan: las labores apuntan a ellas con una llave
+   * y borrar y volver a escribir la rompería. Solo se borran las que salieron del ciclo.
+   */
+  private async reemplazarParcelas(ciclo: Ciclo): Promise<void> {
+    const { id, parcelas } = ciclo.instantanea();
+    const bd = transaccionEnCurso();
+    const quedan = parcelas.map((parcela) => parcela.parcelaId);
+    await bd
+      .delete(parcelasDeCiclos)
+      .where(and(eq(parcelasDeCiclos.cicloId, id.valor), notInArray(parcelasDeCiclos.parcelaId, quedan)));
+    for (const parcela of parcelas) {
+      const { cicloId, parcelaId, empresaId, localidadId, ...datos } = mapeadorDeCiclo.parcelaAFila(ciclo, parcela);
+      await bd
+        .insert(parcelasDeCiclos)
+        .values({ cicloId, parcelaId, empresaId, localidadId, ...datos })
+        .onConflictDoUpdate({ target: [parcelasDeCiclos.cicloId, parcelasDeCiclos.parcelaId], set: datos });
+    }
   }
 
   private async conParcelas(fila: typeof ciclos.$inferSelect): Promise<Ciclo> {

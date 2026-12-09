@@ -202,6 +202,8 @@ export const parcelasDeCiclos = esquemaCultivos.table(
       columns: [t.parcelaId, t.empresaId, t.localidadId],
       foreignColumns: [parcelas.id, parcelas.empresaId, parcelas.localidadId],
     }),
+    // Destino de la llave de las labores: solo una parcela del ciclo, y de la misma empresa.
+    unique('parcelas_de_ciclos_ciclo_parcela_empresa_unico').on(t.cicloId, t.parcelaId, t.empresaId),
     check('parcelas_de_ciclos_area_valida', sql`${t.areaSembradaM2} > 0`),
     check('parcelas_de_ciclos_factor_valido', sql`${t.factorDeOcupacion} between 0 and 1`),
     ...reglasDeOrigen(t),

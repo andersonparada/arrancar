@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularCiclo } from '../aplicacion/casos-uso/ciclos/anular-ciclo.js';
 import type { CrearCiclo } from '../aplicacion/casos-uso/ciclos/crear-ciclo.js';
+import type { EliminarCiclo } from '../aplicacion/casos-uso/ciclos/eliminar-ciclo.js';
 import type { EditarCiclo } from '../aplicacion/casos-uso/ciclos/editar-ciclo.js';
 import type { ListarCiclos } from '../aplicacion/casos-uso/ciclos/listar-ciclos.js';
 import type { ObtenerCiclo } from '../aplicacion/casos-uso/ciclos/obtener-ciclo.js';
@@ -20,6 +21,7 @@ export interface CasosDeUsoDeCiclos {
   editar: EditarCiclo;
   sembrar: RegistrarSiembra;
   anular: AnularCiclo;
+  eliminar: EliminarCiclo;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -54,4 +56,9 @@ export class CiclosControlador {
       cicloId: solicitud.params.cicloId,
       solicitud: solicitud.body,
     });
+
+  eliminar = async (solicitud: FastifyRequest<{ Params: ParamsCiclo }>, respuesta: FastifyReply) => {
+    await this.casosDeUso.eliminar.ejecutar(operadorDe(solicitud), solicitud.params.cicloId);
+    return respuesta.status(204).send();
+  };
 }

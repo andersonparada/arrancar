@@ -1919,3 +1919,12 @@ anotado para su adenda; ver CU-P30):
   un filtro de la lista, la regla es del servidor).
 - Pendientes: el renglón del presupuesto no elige artículo de Inventarios (`articuloId` va vacío); «Dividir» y la hoja de costo
   quedan para CU-6dc y CU-10; sin banderas de acciones posibles en el DTO, el cliente usa el estado.
+### CU-3 hecho (2026-12-09, servidor)
+
+Labores y auxiliar de costos, programados en el servidor:
+
+- Tablas `labores`, `trabajadores_de_labor` y `costos_del_ciclo` (solo se agrega; la anulación suma una fila contraria) con RLS por empresa y alcance de localidades; migraciones `0006` (tablas) y `0007` (funciones `security definer`: `eliminar_ciclo`, `eliminar_plantacion`, `tipo_de_labor_en_uso`, `jornalero_en_uso`, `rubro_en_uso`).
+- Jornales en medios, dinero en centavos, factores en centésimas. Prestaciones y cuotas patronales se calculan sobre la tarifa sin bonificación; las cuotas solo sobre jornales en el IGSS; el detalle por trabajador reparte exacto y el último renglón absorbe el redondeo. Los avisos (§22.1) salen al registrar.
+- La tarifa viene de la configuración de la empresa (`cultivos.jornales.*`); escribir otra exige `cultivos.labores.cambiar-tarifa` y deja lo propuesto y lo confirmado en la auditoría. Sin `costos.ver` la labor viaja sin dinero y `GET /ciclos/:id/costos` responde 403.
+- Eventos `cultivos.jornales_devengados` y `cultivos.jornales_anulados` dentro de la transacción; `GET /cultivos/campo/recientes` (sin bodegas hasta CU-4); eliminar ciclo y plantación con auditoría; un ciclo pasa a `en_curso` al registrar su primera labor.
+- Decisiones: el trabajador no lleva `tercero_id`; el DTO del ciclo aún no trae montos; el aviso del salario mínimo solo se calcula al registrar; una parcela con labores no se quita del ciclo (`parcela_con_labores`).

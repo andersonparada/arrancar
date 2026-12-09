@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CicloDto, SolicitudDeAnulacionDeCiclo } from '../../dto/ciclo.dto.js';
 import { FormacionDePlantacionVigente } from '../../../dominio/errores-de-ciclos.js';
+import { CicloConMovimientos } from '../../../dominio/errores-de-labores.js';
 import { comprobarAsociadosDelPrincipal } from './comprobar-asociados-del-principal.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { cicloExistente, type DependenciasDeCiclos } from './dependencias-de-ciclos.js';
@@ -9,11 +10,13 @@ export class AnularCiclo {
   constructor(private readonly dependencias: DependenciasDeCiclos) {}
 
   /**
-   * Anula el ciclo (queda en la auditoría con cómo estaba). Un ciclo anulado deja de ocupar sus parcelas. Hoy solo hay
-   * siembra que anular: cuando existan labores y costos, CU-3 suma aquí el rechazo del ciclo con movimientos.
+   * Anula el ciclo (queda en la auditoría con cómo estaba). Un ciclo anulado deja de ocupar sus parcelas. Un ciclo con labores
+   * vigentes o con saldo en el auxiliar de costos no se anula: primero se anula lo registrado (la anulación de una
+   * labor deja la fila contraria, y con el saldo en cero el ciclo ya se puede anular).
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CicloNoAbierto si ya está cerrado o anulado.
    * @throws CicloInvalido si falta el motivo.
+   * @throws CicloConMovimientos si tiene labores vigentes o un saldo de costos distinto de cero.
    * @throws CicloConAsociadosAbiertos si tiene ciclos asociados abiertos.
    * @throws FormacionDePlantacionVigente si es el ciclo de formación de una plantación en formación.
    */
@@ -25,6 +28,8 @@ export class AnularCiclo {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloExistente(repositorio, entrada.cicloId);
       await this.comprobarFormacion(ciclo);
+      if (await this.dependencias.referencias.cicloTieneMovimientos(entrada.cicloId))
+        throw new CicloConMovimientos('anular');
       const anterior = await consultas.obtener(entrada.cicloId);
       await comprobarAsociadosDelPrincipal(this.dependencias.referencias, { cicloId: entrada.cicloId, parcelas: [] });
       ciclo.anular({ fecha: await reloj.hoy(operador), motivo: entrada.solicitud.motivo });

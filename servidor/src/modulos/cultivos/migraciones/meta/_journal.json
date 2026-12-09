@@ -43,6 +43,34 @@
       "when": 1796805727627,
       "tag": "0005_cu2_cultivo_en_uso",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796828196619,
+      "tag": "0006_cu3_labores_y_auxiliar",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796828219632,
+      "tag": "0007_cu3_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796834163174,
+      "tag": "0008_cu3_cargas_calculadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796837986918,
+      "tag": "0009_cu3_importes_de_trabajadores",
+      "breakpoints": true
     }
   ]
 }

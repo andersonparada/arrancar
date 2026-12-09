@@ -1,5 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { ResultadoDeEliminarSinHistoria } from '../../aplicacion/puertos/repositorio-ciclos.js';
 import type { RepositorioPlantaciones } from '../../aplicacion/puertos/repositorio-plantaciones.js';
 import type { Plantacion, PlantacionId } from '../../dominio/plantacion.js';
 import { mapeadorDePlantacion } from './plantacion.mapeador.js';
@@ -44,6 +45,13 @@ export class RepositorioPlantacionesDrizzle implements RepositorioPlantaciones {
       .delete(parcelasDePlantaciones)
       .where(eq(parcelasDePlantaciones.plantacionId, plantacion.id.valor));
     await this.agregarParcelas(plantacion);
+  }
+
+  async eliminarSinHistoria(id: PlantacionId): Promise<ResultadoDeEliminarSinHistoria> {
+    const resultado = await transaccionEnCurso().execute<{ resultado: ResultadoDeEliminarSinHistoria }>(
+      sql`select cultivos.eliminar_plantacion(${id.valor}::uuid) as resultado`,
+    );
+    return resultado.rows[0]?.resultado ?? 'no_encontrado';
   }
 
   private async agregarParcelas(plantacion: Plantacion): Promise<void> {

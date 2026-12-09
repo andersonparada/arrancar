@@ -3,6 +3,7 @@ import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { CrearPlantacion } from '../aplicacion/casos-uso/plantaciones/crear-plantacion.js';
 import { CrearPlantacionDeExcel } from '../aplicacion/casos-uso/plantaciones/crear-plantacion-de-excel.js';
+import { EliminarPlantacion } from '../aplicacion/casos-uso/plantaciones/eliminar-plantacion.js';
 import { EditarPlantacion } from '../aplicacion/casos-uso/plantaciones/editar-plantacion.js';
 import { ListarFilasDePlantaciones } from '../aplicacion/casos-uso/plantaciones/listar-filas-de-plantaciones.js';
 import { ListarPlantaciones } from '../aplicacion/casos-uso/plantaciones/listar-plantaciones.js';
@@ -54,6 +55,7 @@ export function rutasDePlantaciones() {
     obtener: new ObtenerPlantacion(dependencias),
     crear,
     editar: new EditarPlantacion(dependencias),
+    eliminar: new EliminarPlantacion(dependencias),
   };
   return rutasPlantaciones(
     new PlantacionesControlador(casos),
