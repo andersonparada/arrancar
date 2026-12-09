@@ -7239,3 +7239,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   catálogo («MIL DÓLARES CON 25/100», «UN DÓLAR», V-10) y la moneda sin letras no se imprime (`moneda_sin_letras`, 422). Detalle y
   decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B3: lo programado»). Pendientes: V-10 y V-11 sin dictamen del contador
   (se aplicó lo conservador); el cliente (MM-B4) debe adaptarse a los nuevos campos. Corrección de la revisión de Opus: importar la plantilla con «Moneda» vacía fallaba («se esperaba texto, recibido nulo»); el esquema toma celda vacía como quetzales y hay pruebas de API (vacía y USD sin Multimoneda).
+- **2026-12-02 · MM-B5 (Multimoneda, Bancos, servidor): respuestas a Multimoneda.** Bancos responde por el mediador
+  `multimoneda.partidas_en_moneda_extranjera` (cada cuenta en moneda extranjera como fondo, con saldos y equivalentes en quetzales del
+  mes, y cada transferencia entre monedas con diferencial como realizado puntual) y `multimoneda.operaciones_con_tipo_por_revisar`
+  (movimientos con tipo de referencia). Solo informa hechos; el diferencial es de Multimoneda. Sin permisos, rutas ni migraciones.
+  Detalle en `docs/modulos/diseno-multimoneda.md` («MM-B5: lo programado»). Pendiente: V-7 (saldos iniciales en dólares) sigue sin
+  dictamen del contador.
+  Corrección de la revisión de Opus: una transferencia anulada ya no desaparece de todos los meses; si sus inversos caen en otro mes,
+  informa el realizado en el mes de la transferencia y el contrario en el de los inversos (mismo mes: no se informa). Pendiente del
+  contador: confirmar ese tratamiento por mes.
+  Segunda corrección: las partidas de apertura entran al fondo con la fecha del corte (no la de su cheque o depósito) y no salen en
+  «operaciones por revisar» (V-7: usaron el tipo del corte a propósito). Con prueba de API.
+

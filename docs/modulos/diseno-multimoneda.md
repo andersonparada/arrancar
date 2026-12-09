@@ -767,7 +767,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 | **MM-B2** (servidor, reglas) — hecho | §7.2 puntos 1 a 7, órdenes con moneda, DTO y auditoría | MM-B1, MM-5 |
 | **MM-B3** (servidor, reportes) — hecho | Saldos por cuenta, Flujo de efectivo (GTQ, línea de efecto del tipo, cuadre), Movimientos, por concepto, cheques caducos, intereses; Excel de cuentas con Moneda; monto en letras con moneda | MM-B2 |
 | **MM-B4** (cliente) | §15 Bancos | MM-B3, MM-6 |
-| **MM-B5** (servidor) | Respuestas de Bancos a las preguntas de §9.2 (fondo y conversiones; por revisar) | MM-B2, MM-D1 |
+| **MM-B5** (servidor) — hecho | Respuestas de Bancos a las preguntas de §9.2 (fondo y conversiones; por revisar) | MM-B2, MM-D1 |
 
 **Fase C — Libro de compras (cuando se quiera; antes de la fase D)**
 
@@ -1924,3 +1924,46 @@ extranjera quedan fuera de v1).
 Pruebas: unitarias de `montoEnLetras`, saldos por cuenta, flujo con revaluación, cheques caducos, intereses, impresión de cheques en
 dólares y columnas de Excel; de API `bancos-multimoneda-reportes` (saldos, flujo que cuadra con efecto de 400, por concepto, caducos,
 intereses y Excel de cuentas).
+
+## MM-B5: lo programado (2026-12-02)
+
+Bancos responde las dos preguntas de §9.2 con `mediador.responder('bancos', …)` (`bancos/composicion/preguntas-de-moneda-extranjera.ts`,
+sin rutas ni permisos nuevos; corre en la transacción de quien pregunta, con RLS de la empresa). Casos de uso:
+`ResponderPartidasEnMonedaExtranjeraDeBancos` y `ResponderOperacionesConTipoPorRevisarDeBancos`; consultas en
+`infraestructura/persistencia/*.consulta.ts` detrás del puerto `ConsultasDeMonedaExtranjera`. Bancos solo informa hechos: el
+diferencial lo calcula Multimoneda.
+
+- **`multimoneda.partidas_en_moneda_extranjera`:**
+  - Cada cuenta **distinta de GTQ** con algún movimiento vigente hasta `hasta` es una partida `fondo` (`cuenta_bancaria`, `activo`,
+    recurso `bancos.cuentas-bancarias`, ruta a la ficha de la cuenta). `saldoAlInicioCentavos` = saldo en libros de lo vigente con
+    fecha anterior a `desde`; `saldoAlFinalCentavos` = a `hasta`; `movimientosEnQuetzalesCentavos` = suma con signo (crédito +, débito y
+    cheque −) de `monto_en_quetzales` de lo del rango; `valorOriginalEnQuetzalesCentavos` = la misma suma de todo lo vigente hasta
+    `hasta` (§8.1: «la suma de los equivalentes de sus movimientos»); `montoOriginalCentavos` = saldo final; `fechaDeOrigen` = fecha del
+    primer movimiento vigente.
+  - Una cuenta sin saldo al inicio ni al final **y** sin movimientos en el rango no se informa. Se incluyen cuentas inactivas con saldo.
+  - «Vigente» = no anulado, igual que «Saldos por cuenta»; un movimiento revertido y su inverso suman cero y por eso no distorsionan.
+  - Cada **transferencia vigente del rango entre monedas distintas** con diferencial distinto de cero es una partida `realizado`
+    (`conversion`, recurso `bancos.transferencias`) con `diferencialCentavos` = el `diferencial_en_quetzales` guardado (positivo =
+    ganancia), `montoOriginalCentavos` = lo que salió y `valorOriginalEnQuetzalesCentavos` = el equivalente de la pata de salida. La
+    moneda es la extranjera (si las dos lo son, la de salida). **Anuladas:** si sus inversos caen en el mismo mes que la
+    transferencia, no salen (efecto cero); si caen en otro mes, sale el realizado original en el mes de la transferencia y, en el mes
+    de los inversos, un realizado con el diferencial de signo contrario (así cada mes cuadra con su fondo y un mes ya informado no
+    cambia hacia atrás).
+- **`multimoneda.operaciones_con_tipo_por_revisar`:** los movimientos del rango en moneda extranjera con `fecha_del_tipo_de_cambio` (tipo
+  de referencia), no anulados, no revertidos y que no sean inversos. Los de tipo acordado (sin esa fecha) no se informan: no pueden
+  quedar «anteriores» a nada. Bancos no decide cuáles hay que revisar; Multimoneda compara cada tipo con el vigente hoy
+  (`revisarOperacion`).
+- **Decisiones:** (1) El inverso y el original revertido se omiten de la lista por revisar, no del fondo. (2) Las partidas de apertura
+  (saldo inicial, cheques de apertura) entran al fondo como cualquier movimiento: su `monto_en_quetzales` ya es el del tipo del corte
+  (V-7, sin dictamen aún del contador; se aplicó lo conservador del diseño). (3) Una conversión con diferencial cero no se informa
+  (la línea de cierre exige `<> 0`).
+- **Corrección de la revisión de Opus:** la anulación en otro mes ya no borra la conversión de todos los meses (arriba). **Pendiente
+  del contador:** confirmar el tratamiento por mes de una transferencia anulada (se aplicó lo conservador: realizado en su mes y
+  contrario en el mes de la anulación; mismo mes = omitir).
+- **Segunda corrección de la revisión de Opus (partidas de apertura):** para el fondo (saldos, equivalentes y fecha del primer
+  movimiento) la fecha de una partida de apertura (`saldo_inicial = true`) es `greatest(fecha, fecha del saldo del banco de su
+  cuenta)`, es decir, la del corte: así un cheque de apertura de septiembre no crea un fondo fantasma en septiembre ni un no
+  realizado espurio en el mes del corte (V-7). Las partidas de apertura **no** salen en «operaciones por revisar»: usaron el tipo
+  del corte a propósito. Prueba de API en `bancos-multimoneda-apertura`.
+- Pruebas: unitarias de los dos casos de uso (dobles en memoria) y de API `bancos-multimoneda-preguntas` (fondo, rango posterior y
+  anterior, cuentas en quetzales, conversión y su anulación en el mismo mes y en otro, por revisar, aislamiento por empresa).

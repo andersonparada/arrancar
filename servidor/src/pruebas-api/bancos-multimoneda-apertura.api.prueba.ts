@@ -2,6 +2,10 @@
  * MM-B2: el saldo inicial y las partidas de apertura de una cuenta en dólares van al tipo de la fecha de corte, y el
  * cuadre contra los libros anteriores compara el equivalente en quetzales (diseño de Multimoneda §7.2 punto 3, V-7).
  */
+import '../modulos/core/contratos/multimoneda.contratos.js';
+import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
+import { mediador } from '../modulos/core/mediador/contexto.js';
+import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   agregarPartida,
@@ -124,6 +128,38 @@ describe('el saldo inicial de una cuenta en dólares', () => {
 
     expect(agregada.estado, JSON.stringify(agregada.cuerpo)).toBe(201);
     expect(agregada.cuerpo.partida).toMatchObject({ monto: '100.00', montoEnQuetzales: '770.00' });
+  });
+
+  it('el fondo arranca en el corte aunque la partida sea de meses antes, y no sale por revisar', async () => {
+    const id = await cuentaEn('USD');
+    await guardarSaldo(cuenta.propietario, id, '1000.00');
+    await agregarPartida(cuenta.propietario, id, partida('deposito_en_transito', { fecha: '2025-09-20' }));
+    const operador = await operadorDeLaCuenta(cuenta);
+    const preguntar = async (
+      clave: 'partidas_en_moneda_extranjera' | 'operaciones_con_tipo_por_revisar',
+      rango: object,
+    ) =>
+      dependenciasCompartidas().unidadDeTrabajo.ejecutar(operador, async () =>
+        mediador.preguntarATodos(operador, `multimoneda.${clave}`, rango as { desde: string; hasta: string }),
+      );
+    const fondos = async (desde: string, hasta: string) =>
+      (await preguntar('partidas_en_moneda_extranjera', { desde, hasta }))
+        .flatMap(({ respuesta }) => (respuesta as { partidas: Array<{ registroId: string }> }).partidas)
+        .filter(({ registroId }) => registroId === id);
+
+    expect(await fondos('2025-09-01', '2025-09-30')).toEqual([]);
+    const [deDiciembre] = await fondos('2025-12-01', '2025-12-31');
+    expect(deDiciembre).toMatchObject({
+      fechaDeOrigen: CORTE,
+      saldoAlInicioCentavos: 0,
+      saldoAlFinalCentavos: 110_000,
+      movimientosEnQuetzalesCentavos: 847_000,
+    });
+    const revisar = await preguntar('operaciones_con_tipo_por_revisar', { desde: '2025-09-01', hasta: CORTE });
+    const operaciones = revisar.flatMap(
+      ({ respuesta }) => (respuesta as { operaciones: Array<{ registroId: string }> }).operaciones,
+    );
+    expect(operaciones.length).toBe(0);
   });
 
   it('un cheque posfechado no se admite en moneda extranjera', async () => {
