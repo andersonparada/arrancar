@@ -5,6 +5,7 @@ import {
   lotesDeLaFinca,
   opcionesDeLotesDeManga,
   queFaltaParaAbrirManga,
+  queFaltaParaBuscarAnimales,
 } from './edicion-de-manga';
 
 describe('abrir la manga', () => {
@@ -50,5 +51,20 @@ describe('lotes de la manga', () => {
     const opciones = opcionesDeLotesDeManga(lotesDeLaFinca(lotes, 'f1'));
     expect(opciones.map((o) => o.texto)).toEqual(['Sin lote (buscar por arete)', 'Becerras (12)', 'Toretes (20)']);
     expect(opciones[0]?.valor).toBeNull();
+  });
+});
+
+describe('permisos para buscar animales en la manga', () => {
+  it('con «Ver animales» no falta nada', () => {
+    expect(queFaltaParaBuscarAnimales({ animales: true, lotes: false }, null)).toBe('');
+  });
+
+  it('sin animales ni lotes dice qué pedir', () => {
+    expect(queFaltaParaBuscarAnimales({ animales: false, lotes: false }, null)).toMatch(/Ver animales.*Ver lotes/);
+  });
+
+  it('sin animales pero con lotes exige elegir lote', () => {
+    expect(queFaltaParaBuscarAnimales({ animales: false, lotes: true }, null)).toMatch(/Elija un lote/);
+    expect(queFaltaParaBuscarAnimales({ animales: false, lotes: true }, 'l1')).toBe('');
   });
 });

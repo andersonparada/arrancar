@@ -40,6 +40,22 @@ export function queFaltaParaAbrirManga(edicion: EdicionDeManga): string {
   return '';
 }
 
+/**
+ * El permiso que falta para encontrar los animales en la manga; vacío si se puede. Sin «Ver animales» solo se pesa por
+ * lote, y para elegir un lote hace falta «Ver lotes».
+ */
+export function queFaltaParaBuscarAnimales(
+  permisos: { animales: boolean; lotes: boolean },
+  loteId: string | null,
+): string {
+  if (permisos.animales) return '';
+  if (!permisos.lotes) {
+    return 'Su rol no puede buscar animales ni elegir un lote: pida los permisos «Ver animales» o «Ver lotes» antes de abrir la manga.';
+  }
+  if (!loteId) return 'Elija un lote: su rol no puede buscar animales sueltos (falta el permiso «Ver animales»).';
+  return '';
+}
+
 /** La jornada de pesaje que se abre; `null` si aún falta algo. */
 export function datosDeJornadaDePesaje(edicion: EdicionDeManga): DatosDeJornada | null {
   if (queFaltaParaAbrirManga(edicion) || !edicion.localidadId) return null;

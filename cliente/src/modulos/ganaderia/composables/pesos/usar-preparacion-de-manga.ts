@@ -13,6 +13,7 @@ import {
   lotesDeLaFinca,
   opcionesDeLotesDeManga,
   queFaltaParaAbrirManga,
+  queFaltaParaBuscarAnimales,
 } from './edicion-de-manga';
 
 /** Los lotes abiertos que se pueden elegir; solo se piden si el usuario puede ver lotes. */
@@ -56,6 +57,19 @@ function usarElecciones(edicion: Ref<EdicionDeManga>, fincas: Ref<OpcionDeRegist
   );
 }
 
+/** Lo que falta para abrir: datos del formulario y permisos para encontrar los animales. */
+function usarLoQueFalta(edicion: Ref<EdicionDeManga>) {
+  const sesion = usarSesion();
+  return computed(
+    () =>
+      queFaltaParaAbrirManga(edicion.value) ||
+      queFaltaParaBuscarAnimales(
+        { animales: sesion.puede('ganaderia.animales.ver'), lotes: sesion.puede('ganaderia.lotes.ver') },
+        edicion.value.loteId,
+      ),
+  );
+}
+
 /** El paso de preparar la manga: elegir finca, lote (opcional), fecha y responsable, y abrir la jornada. */
 export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
   const sesion = usarSesion();
@@ -81,6 +95,6 @@ export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
     puedeAbrir: computed(() => sesion.puede('ganaderia.jornadas.crear')),
     puedeElegirLote: computed(() => sesion.puede('ganaderia.lotes.ver')),
     opcionesDeLotes: computed(() => opcionesDeLotesDeManga(lotesDeLaFinca(lotes.value, edicion.value.localidadId))),
-    falta: computed(() => queFaltaParaAbrirManga(edicion.value)),
+    falta: usarLoQueFalta(edicion),
   };
 }
