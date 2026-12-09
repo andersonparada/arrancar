@@ -14,6 +14,7 @@ import { CatalogoDeModulosEnRegistro } from './infraestructura/catalogo-de-modul
 import { ConsultasCuentasDrizzle } from './infraestructura/persistencia/consultas-cuentas.drizzle.js';
 import { EmpresaInicialDrizzle } from './infraestructura/persistencia/empresa-inicial.drizzle.js';
 import { RepositorioCuentasDrizzle } from './infraestructura/persistencia/repositorio-cuentas.drizzle.js';
+import { TransaccionDeModulosPostgres } from './infraestructura/persistencia/transaccion-de-modulos-postgres.js';
 import { TransaccionDeAltaPostgres } from './infraestructura/persistencia/transaccion-de-alta-postgres.js';
 
 const catalogo = new CatalogoDeModulosEnRegistro();
@@ -48,7 +49,12 @@ export function componerCuentas() {
     cambiar: new CambiarCuenta({ repositorio }),
     listarModulos,
     activarModulo: new ActivarModulo({ repositorio, catalogo, listarModulos }),
-    desactivarModulo: new DesactivarModulo({ repositorio, catalogo, listarModulos }),
+    desactivarModulo: new DesactivarModulo({
+      repositorio,
+      catalogo,
+      listarModulos,
+      transaccion: new TransaccionDeModulosPostgres(bd),
+    }),
   });
   return rutasCuentas(controlador);
 }
