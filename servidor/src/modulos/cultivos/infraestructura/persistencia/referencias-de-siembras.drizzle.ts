@@ -60,6 +60,7 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
     return fila ?? null;
   }
 
+  /** Lee el ciclo con candado compartido: anular o editar al principal espera a que termine quien le crea un asociado. */
   async ciclo(cicloId: string): Promise<CicloParaAsociar | null> {
     const [fila] = await transaccionEnCurso()
       .select({
@@ -69,7 +70,8 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
         asociadoACicloId: ciclos.asociadoACicloId,
       })
       .from(ciclos)
-      .where(eq(ciclos.id, cicloId));
+      .where(eq(ciclos.id, cicloId))
+      .for('share');
     if (!fila) return null;
     const { estado, ...resto } = fila;
     return {

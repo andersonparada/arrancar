@@ -234,4 +234,17 @@ describe('ciclo principal con asociados abiertos', () => {
     expect(menosArea.cuerpo.error.codigo).toBe('ciclo_con_asociados_abiertos');
     expect([masArea.estado, otroNombre.estado]).toEqual([200, 200]);
   });
+
+  it('anular el principal y crearle un asociado a la vez: no queda un asociado abierto sobre un principal anulado', async () => {
+    const parcelaId = await parcela();
+    const principal = await crear(parcelaId);
+    const principalId = principal.cuerpo.id as string;
+
+    const [anulacion, nuevo] = await Promise.all([
+      usuario().post(`${RUTA}/${principalId}/anular`, { motivo: 'Prueba' }),
+      crear(parcelaId, { cultivoId: frijolId, asociadoACicloId: principalId }),
+    ]);
+
+    expect([anulacion.estado, nuevo.estado].sort()).not.toEqual([200, 201]);
+  });
 });
