@@ -132,3 +132,12 @@ export class CodigoDePlantacionRepetido extends ReglaDeNegocioInfringida {
     super(`Ya existe una plantación con el código ${codigo}.`, { codigo });
   }
 }
+
+/** El ciclo de formación de una plantación en formación no se anula: la plantación seguiría en pie sin ciclo. */
+export class FormacionDePlantacionVigente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'formacion_de_plantacion_vigente';
+
+  constructor() {
+    super('El ciclo de formación no se anula mientras su plantación esté en formación.');
+  }
+}

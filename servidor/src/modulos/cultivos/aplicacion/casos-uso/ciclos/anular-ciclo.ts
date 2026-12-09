@@ -1,6 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CicloDto, SolicitudDeAnulacionDeCiclo } from '../../dto/ciclo.dto.js';
+import { FormacionDePlantacionVigente } from '../../../dominio/errores-de-ciclos.js';
 import { comprobarAsociadosDelPrincipal } from './comprobar-asociados-del-principal.js';
+import type { Ciclo } from '../../../dominio/ciclo.js';
 import { cicloExistente, type DependenciasDeCiclos } from './dependencias-de-ciclos.js';
 
 export class AnularCiclo {
@@ -13,6 +15,7 @@ export class AnularCiclo {
    * @throws CicloNoAbierto si ya está cerrado o anulado.
    * @throws CicloInvalido si falta el motivo.
    * @throws CicloConAsociadosAbiertos si tiene ciclos asociados abiertos.
+   * @throws FormacionDePlantacionVigente si es el ciclo de formación de una plantación en formación.
    */
   ejecutar(
     operador: Operador,
@@ -21,6 +24,7 @@ export class AnularCiclo {
     const { unidadDeTrabajo, repositorio, consultas, auditoria, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloExistente(repositorio, entrada.cicloId);
+      await this.comprobarFormacion(ciclo);
       const anterior = await consultas.obtener(entrada.cicloId);
       await comprobarAsociadosDelPrincipal(this.dependencias.referencias, { cicloId: entrada.cicloId, parcelas: [] });
       ciclo.anular({ fecha: await reloj.hoy(operador), motivo: entrada.solicitud.motivo });
@@ -34,5 +38,12 @@ export class AnularCiclo {
       });
       return consultas.obtener(entrada.cicloId);
     });
+  }
+
+  private async comprobarFormacion(ciclo: Ciclo): Promise<void> {
+    const { clase, plantacionId } = ciclo.instantanea();
+    if (clase !== 'formacion' || !plantacionId) return;
+    const plantacion = await this.dependencias.referencias.plantacion(plantacionId);
+    if (plantacion?.estado === 'en_formacion') throw new FormacionDePlantacionVigente();
   }
 }

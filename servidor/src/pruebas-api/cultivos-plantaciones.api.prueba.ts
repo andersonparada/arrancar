@@ -43,6 +43,20 @@ describe('plantaciones por API', () => {
     );
   });
 
+  it('no deja anular el ciclo de formación de una plantación en formación', async () => {
+    const parcelaId = await parcelaPermanente();
+    const creada = await escenario.cuenta.propietario.post(RUTA, cuerpoDePlantacion(parcelaId));
+    const ciclos = await escenario.cuenta.propietario.get(`${RUTA_DE_CICLOS}?clase=formacion`);
+    const formacion = ciclos.cuerpo.find((c: { plantacionId: string }) => c.plantacionId === creada.cuerpo.id);
+
+    const anulada = await escenario.cuenta.propietario.post(`${RUTA_DE_CICLOS}/${formacion.id}/anular`, {
+      motivo: 'Prueba',
+    });
+
+    expect(anulada.estado).toBe(422);
+    expect(anulada.cuerpo.error.codigo).toBe('formacion_de_plantacion_vigente');
+  });
+
   it('solo cambia sus datos descriptivos', async () => {
     const parcelaId = await parcelaPermanente();
     const creada = await escenario.cuenta.propietario.post(RUTA, cuerpoDePlantacion(parcelaId));
