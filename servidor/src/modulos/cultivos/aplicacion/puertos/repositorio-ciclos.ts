@@ -3,7 +3,13 @@ import type { CicloDto, FiltrosDeCiclos, FilaDeCicloDto } from '../dto/ciclo.dto
 
 /** Lo que responde la función de la base que borra un ciclo o una plantación sin historia. */
 export type ResultadoDeEliminarSinHistoria =
-  'ok' | 'no_encontrado' | 'no_planificado' | 'no_en_formacion' | 'con_movimientos' | 'con_ciclos_ligados';
+  | 'ok'
+  | 'no_encontrado'
+  | 'no_planificado'
+  | 'formacion_vigente'
+  | 'no_en_formacion'
+  | 'con_movimientos'
+  | 'con_ciclos_ligados';
 
 /** Guarda y recupera los ciclos con sus parcelas. La seguridad por empresa y localidad (RLS) limita lo que se ve. */
 export interface RepositorioCiclos {

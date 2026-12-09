@@ -10,12 +10,13 @@ export class AnularCiclo {
   constructor(private readonly dependencias: DependenciasDeCiclos) {}
 
   /**
-   * Anula el ciclo (queda en la auditoría con cómo estaba). Un ciclo anulado deja de ocupar sus parcelas. Hoy solo hay
-   * siembra, labores y costos: un ciclo con alguno no se anula; primero se anula lo registrado.
+   * Anula el ciclo (queda en la auditoría con cómo estaba). Un ciclo anulado deja de ocupar sus parcelas. Un ciclo con labores
+   * vigentes o con saldo en el auxiliar de costos no se anula: primero se anula lo registrado (la anulación de una
+   * labor deja la fila contraria, y con el saldo en cero el ciclo ya se puede anular).
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CicloNoAbierto si ya está cerrado o anulado.
    * @throws CicloInvalido si falta el motivo.
-   * @throws CicloConMovimientos si tiene labores o costos registrados.
+   * @throws CicloConMovimientos si tiene labores vigentes o un saldo de costos distinto de cero.
    * @throws CicloConAsociadosAbiertos si tiene ciclos asociados abiertos.
    * @throws FormacionDePlantacionVigente si es el ciclo de formación de una plantación en formación.
    */

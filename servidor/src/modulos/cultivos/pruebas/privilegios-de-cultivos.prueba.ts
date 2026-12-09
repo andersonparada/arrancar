@@ -77,14 +77,27 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
   });
 });
 
+const TABLAS_LIBRES = [
+  'cultivos',
+  'variedades',
+  'productos_de_cultivo',
+  'destinos',
+  'datos_de_insumos',
+  'siembras_de_catalogos',
+  'rubros',
+  'tipos_de_labor',
+  'jornaleros',
+  'renglones_de_presupuesto',
+  'parcelas_de_ciclos',
+  'parcelas_de_plantaciones',
+];
+const TABLAS_RESTRINGIDAS = ['costos_del_ciclo', 'trabajadores_de_labor', 'labores', 'ciclos', 'plantaciones'];
+
 describe('catálogos y tablas sin restricción', () => {
-  it.each(['rubros', 'tipos_de_labor', 'jornaleros', 'renglones_de_presupuesto', 'parcelas_de_ciclos'])(
-    '%s admite insert, update y delete',
-    async (tabla) => {
-      for (const privilegio of ['INSERT', 'UPDATE', 'DELETE'] as const)
-        expect(await tiene(tabla, privilegio), `${tabla} ${privilegio}`).toBe(true);
-    },
-  );
+  it.each(TABLAS_LIBRES)('%s admite insert, update y delete', async (tabla) => {
+    for (const privilegio of ['INSERT', 'UPDATE', 'DELETE'] as const)
+      expect(await tiene(tabla, privilegio), `${tabla} ${privilegio}`).toBe(true);
+  });
 });
 
 describe('funciones de la base', () => {
@@ -109,14 +122,30 @@ describe('funciones de la base', () => {
   });
 });
 
+describe('llaves hacia ciclos y plantaciones', () => {
+  it('todas las que salen de tablas con costo son «no action»: borrar un ciclo con historia falla', async () => {
+    const { rows } = await conexion.query<{ llave: string; borrado: string }>(
+      `select f.conname as llave, f.confdeltype as borrado
+       from pg_constraint f
+       join pg_class o on o.oid = f.conrelid
+       join pg_class d on d.oid = f.confrelid
+       join pg_namespace n on n.oid = o.relnamespace
+       where f.contype = 'f' and n.nspname = 'cultivos' and d.relname in ('ciclos', 'plantaciones')
+         and o.relname in ('labores', 'costos_del_ciclo', 'trabajadores_de_labor', 'parcelas_de_ciclos',
+                           'renglones_de_presupuesto')`,
+    );
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((fila) => fila.borrado !== 'a').map((fila) => fila.llave)).toEqual([]);
+  });
+});
+
 describe('todas las tablas del esquema', () => {
-  it('quedan clasificadas con lo que esta prueba conoce', async () => {
+  it('quedan clasificadas con lo que esta prueba conoce, sin que sobre ni falte una', async () => {
     const { rows } = await conexion.query<{ tabla: string }>(
       `select tablename as tabla from pg_tables where schemaname = 'cultivos' order by tablename`,
     );
 
-    expect(rows.map((fila) => fila.tabla)).toEqual(
-      expect.arrayContaining(['labores', 'trabajadores_de_labor', 'costos_del_ciclo', 'ciclos', 'plantaciones']),
-    );
+    expect(rows.map((fila) => fila.tabla)).toEqual([...TABLAS_LIBRES, ...TABLAS_RESTRINGIDAS].sort());
   });
 });

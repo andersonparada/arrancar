@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
@@ -92,16 +92,22 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
     return fila !== undefined;
   }
 
+  /** Hay movimientos si queda una labor vigente o un saldo distinto de cero en algún rubro del auxiliar. */
   async cicloTieneMovimientos(cicloId: string): Promise<boolean> {
     const bd = transaccionEnCurso();
-    const [costo] = await bd
-      .select({ id: costosDelCiclo.id })
+    const [labor] = await bd
+      .select({ id: labores.id })
+      .from(labores)
+      .where(and(eq(labores.cicloId, cicloId), eq(labores.estado, 'vigente')))
+      .limit(1);
+    if (labor) return true;
+    const saldos = await bd
+      .select({ rubroId: costosDelCiclo.rubroId })
       .from(costosDelCiclo)
       .where(eq(costosDelCiclo.cicloId, cicloId))
-      .limit(1);
-    if (costo) return true;
-    const [labor] = await bd.select({ id: labores.id }).from(labores).where(eq(labores.cicloId, cicloId)).limit(1);
-    return labor !== undefined;
+      .groupBy(costosDelCiclo.rubroId)
+      .having(sql`sum(${costosDelCiclo.monto}) <> 0`);
+    return saldos.length > 0;
   }
 
   async parcelasConLabores(cicloId: string, parcelaIds: readonly string[]): Promise<string[]> {

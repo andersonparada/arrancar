@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { auditoriaDe } from './cultivos.soporte.js';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   RUTA_DE_CICLOS,
@@ -153,15 +152,6 @@ describe('labores por API', () => {
     expect(creada.cuerpo.trabajadores).toHaveLength(2);
     const eliminado = await propietario.delete(`/api/cultivos/jornaleros/${jornalero.cuerpo.id}`);
     expect(eliminado.cuerpo.error.codigo).toBe('jornalero_en_uso');
-  });
-
-  it('las tablas del auxiliar y del detalle no se pueden actualizar ni borrar por la aplicación', async () => {
-    const filas = await comoPropietario<{ tabla: string }>(
-      `select tablename as tabla from pg_tables where schemaname = 'cultivos' and tablename in ('costos_del_ciclo', 'trabajadores_de_labor')`,
-      [],
-    );
-
-    expect(filas).toHaveLength(2);
   });
 });
 

@@ -73,7 +73,7 @@ $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION cultivos.ciclo_con_movimientos(uuid) FROM PUBLIC;--> statement-breakpoint
 
 -- Borra el ciclo y lo que cuelga de él sin historia (sus parcelas y los renglones del presupuesto sin monto).
--- Devuelve: ok, no_encontrado (no existe o no ve su localidad), no_planificado, con_movimientos o con_ciclos_ligados.
+-- Devuelve: ok, no_encontrado (no existe o no ve su localidad), formacion_vigente, no_planificado, con_movimientos o con_ciclos_ligados.
 CREATE OR REPLACE FUNCTION cultivos.eliminar_ciclo(ciclo uuid)
 RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
@@ -83,6 +83,10 @@ DECLARE
 BEGIN
   SELECT * INTO el_ciclo FROM cultivos.ciclos c WHERE c.id = ciclo AND c.empresa_id = la_empresa FOR UPDATE;
   IF NOT FOUND OR NOT cultivos.ve_la_localidad(el_ciclo.localidad_id) THEN RETURN 'no_encontrado'; END IF;
+  IF el_ciclo.clase = 'formacion' AND el_ciclo.plantacion_id IS NOT NULL AND EXISTS (
+       SELECT 1 FROM cultivos.plantaciones p
+        WHERE p.id = el_ciclo.plantacion_id AND p.empresa_id = la_empresa AND p.estado = 'en_formacion')
+  THEN RETURN 'formacion_vigente'; END IF;
   IF el_ciclo.estado <> 'planificado' THEN RETURN 'no_planificado'; END IF;
   IF cultivos.ciclo_con_movimientos(ciclo) THEN RETURN 'con_movimientos'; END IF;
   IF EXISTS (SELECT 1 FROM cultivos.ciclos o
