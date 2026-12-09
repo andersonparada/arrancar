@@ -54,11 +54,10 @@ export class AnularAjuste {
   async ejecutar(operador: Operador, pedido: SolicitudDeRechazo, vista: VistaDelKardex): Promise<AjusteDto> {
     const { unidadDeTrabajo, publicadorEventos, consultasDeAjustes } = this.dependencias;
     const motivo = textoObligatorio(pedido.motivo, 'Motivo', MAXIMO_DEL_MOTIVO);
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const eventos = await this.anular(operador, { ajusteId: pedido.ajusteId, motivo });
-      return { eventos, dto: await consultasDeAjustes.obtener(pedido.ajusteId) };
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
+      await publicadorEventos.publicar(await this.anular(operador, { ajusteId: pedido.ajusteId, motivo }));
+      return consultasDeAjustes.obtener(pedido.ajusteId);
     });
-    await publicadorEventos.publicar(eventos);
     return ajusteSegunLaVista(dto, vista);
   }
 

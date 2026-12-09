@@ -40,16 +40,16 @@ export class RegistrarCostoAdicional {
     vista: VistaDelKardex,
   ): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
-    const { registro, articulos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const { plan, articulos } = await this.planear(solicitud);
       const registro = await this.registrador.registrar(operador, { plan, articulos });
-      return { registro, articulos, dto: await consultas.documento(registro.documento.id) };
+      const { documento, movimientos } = registro;
+      await publicadorEventos.publicar([
+        eventoDeCostoAjustado({ empresaId: operador.empresaId, documento, movimientos, articulos }),
+        ...registro.eventosDeRecalculo,
+      ]);
+      return consultas.documento(registro.documento.id);
     });
-    const { documento, movimientos } = registro;
-    await publicadorEventos.publicar([
-      eventoDeCostoAjustado({ empresaId: operador.empresaId, documento, movimientos, articulos }),
-      ...registro.eventosDeRecalculo,
-    ]);
     return documentoSegunLaVista(dto, vista);
   }
 

@@ -70,6 +70,11 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.trabajadores_de_labor': { sin: ['update', 'delete'] },
   // Las labores no se borran ni se cambian: solo se anulan.
   'cultivos.labores': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  // Los renglones de una aplicación y los recálculos solo se agregan; los recálculos los escribe la función `security definer`.
+  'cultivos.renglones_de_aplicacion': { sin: ['update', 'delete'] },
+  'cultivos.recalculos_de_insumos': { sin: ['update', 'delete'] },
+  // Una aplicación solo se anula; `costo_total` no está entre las columnas: solo lo cambia la función del recálculo (S-10 d).
+  'cultivos.aplicaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   // Nadie borra un ciclo ni una plantación con la aplicación (CU-3 suma las funciones que lo hacen con sus comprobaciones);
   // la identidad no se edita (§5.18, S-10).
   'cultivos.plantaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_EDITABLES_DE_PLANTACIONES },

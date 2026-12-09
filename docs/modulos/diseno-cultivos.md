@@ -1016,7 +1016,7 @@ Todos llevan `empresaId`, `localidadId`, `cicloId`, `cultivoId`, `claseDeCiclo` 
 |---|---|
 | `cultivos.jornales_devengados` / `jornales_anulados` | `laborId`, `montoCentavos`, `cargaLaboralCentavos` |
 | `cultivos.depreciacion_cargada` / `cargo_de_depreciacion_anulado` | `cargoId`, `activoFijoId`, `claseDeActivoId`, `aBolsa`, `montoCentavos` |
-| `cultivos.insumos_aplicados` / `aplicacion_anulada` | `aplicacionId`, `documentoDeInventarioId`, renglones `{ movimientoId, articuloId, tipoDeInventario, costoCentavos }` |
+| `cultivos.insumos_aplicados` / `aplicacion_anulada` | `aplicacionId`, `documentoDeInventarioId`, renglones `{ movimientoId, articuloId, tipoDeInventario, costoCentavos, variacionCentavos }` |
 | `cultivos.insumos_recalculados` | `aplicacionId`, `diferenciaCentavos`, `tratamiento` (`al_ciclo` / `a_variacion`) |
 | `cultivos.costo_asignado` / `asignacion_anulada` | `asignacionId`, `origen`, `conceptoDeGastoId` o `conceptoBancarioId`, `aBolsa`, `montoCentavos` |
 | `cultivos.reparto_registrado` / `reparto_anulado` | `repartoId`, `mes`, `deCierre`, `noAbsorbidoCentavos`, líneas `{ cicloId, cultivoId, claseDeCiclo, montoCentavos }` |
@@ -1943,3 +1943,13 @@ Labores y auxiliar de costos, programados en el servidor:
 - Cada lista para elegir se pide solo si el usuario puede verla: sin ver ciclos se ofrecen los usados hace poco (sin parcela); sin ver jornaleros no hay detalle por trabajador; sin Activos fijos no hay máquina; la tarifa solo la escribe quien tiene `labores.cambiar-tarifa` y `costos.ver`.
 - Servidor: `GET /cultivos/catalogos` entrega localidades, parcelas y tipos de labor a quien ve o registra labores, y los tipos recientes salen por uso (más usados primero).
 - Pendientes: el trabajador del detalle se elige del catálogo (no se escribe un nombre suelto); sin el permiso de ver ciclos no se elige la parcela; no hay ficha de una labor (solo la tarjeta).
+### CU-4 hecho (2026-12-09, servidor)
+
+Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; recálculo de insumos y anulación con rastro. Dónde el código se aparta del diseño, y por qué:
+
+- **`registrar_recalculo_de_insumo` también actualiza `renglones_de_aplicacion.costo`**, además de `aplicaciones.costo_total` (§5.17 decía «y nada más»; §5.18 y S-10 dejan esa tabla sin update). Se hizo así para que el costo del renglón siga igual al del movimiento recosteado; el update solo lo hace esa función, la aplicación nunca actualiza renglones.
+- `aplicaciones` lleva dos columnas más: `rubro_id` (el rubro con que se cargan los costos al auxiliar) y `observaciones`.
+- `aplicaciones_de_movimientos` devuelve además `movimiento_id`, `articulo_id` (migración `0012`), `localidad_id`, `cultivo_id` y `clase_de_ciclo`; ninguna es un monto.
+- **El oyente de `inventarios.documento_por_anular` (§9.1) no se programó**: Inventarios no publica ese aviso. Mientras, el mensaje lo da `DocumentoDeOtroModulo`.
+- **Contrato de eventos para Contabilidad (CU-CT):** `cultivos.insumos_recalculados` lleva `movimientoId`, `articuloId` y `tipoDeInventario` (acreditar el inventario de ese tipo, §9.3). `cultivos.aplicacion_anulada` lleva por renglón `costoCentavos` = lo que cargó el ciclo (costo actual del renglón menos lo llevado a `a_variacion`), igual a la fila contraria del auxiliar, y `variacionCentavos` = lo llevado a variación. Al anular, Inventarios devuelve el insumo al kardex por el costo completo, así que CU-CT debe debitar el inventario por `costoCentavos + variacionCentavos`, acreditar el gasto del ciclo por `costoCentavos` y acreditar `variacion_de_produccion_agricola` por `variacionCentavos` (hoy se da por bueno; **pendiente de validar con `contador-guatemala` antes de CU-CT**). En `insumos_aplicados` la variación es siempre 0.
+- **Recálculo dentro de la transacción (corrección de la revisión de CU-4):** Cultivos escucha `core.eventos_registrados`, que solo avisa el `PublicadorDeEventos` del core. Para que `inventarios.costo_recalculado` le llegue, los casos de uso de Inventarios que registran, anulan, corrigen o recalculan (kardex, recepciones, ventas, traslados, ajustes, saldos iniciales, producción, método de costeo, costos adicionales) ahora publican **dentro** de la transacción con `publicadorDeEventos` (que también deja el bus en memoria para después de confirmar). Solo cierres y deterioros siguen con el bus en memoria porque no recalculan costos. Lo prueba un flujo real por la API: una entrada con fecha anterior cambia `aplicaciones.costo_total` y el auxiliar del ciclo.

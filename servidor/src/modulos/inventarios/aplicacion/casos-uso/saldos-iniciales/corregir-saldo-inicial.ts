@@ -31,11 +31,11 @@ export class CorregirSaldoInicial {
     solicitud: SolicitudDeSaldoInicial,
   ): Promise<SaldoInicialDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.corregir(operador, { movimientoId, solicitud }),
-    );
-    await publicadorEventos.publicar(eventos);
-    return dto!;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { eventos, dto } = await this.corregir(operador, { movimientoId, solicitud });
+      await publicadorEventos.publicar(eventos);
+      return dto!;
+    });
   }
 
   private async corregir(operador: Operador, datos: { movimientoId: string; solicitud: SolicitudDeSaldoInicial }) {

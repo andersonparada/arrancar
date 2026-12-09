@@ -39,11 +39,11 @@ export class TrasladarArticulos {
   async ejecutar(operador: Operador, solicitud: SolicitudDeTraslado, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
     const conTransito = await this.dependencias.transito.conTransito(operador);
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const hecho = await this.trasladar(operador, solicitud, conTransito);
-      return { eventos: hecho.eventos, dto: await consultas.documento(hecho.documentoId) };
+      await publicadorEventos.publicar(hecho.eventos);
+      return consultas.documento(hecho.documentoId);
     });
-    await publicadorEventos.publicar(eventos);
     return documentoSegunLaVista(dto, vista);
   }
 
