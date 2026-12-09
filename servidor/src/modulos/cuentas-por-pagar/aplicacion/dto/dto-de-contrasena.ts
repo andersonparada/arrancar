@@ -52,6 +52,7 @@ function porVencimiento(a: FilaDeDocumento, b: FilaDeDocumento): number {
 /** Qué documento es el cargo: su identificación y sus fechas. */
 const identificacionDelCargo = (documento: DocumentoPorPagar) => ({
   documentoId: documento.id,
+  moneda: documento.moneda,
   tipo: documento.tipo,
   serie: documento.serie,
   numero: documento.numero,
@@ -88,6 +89,7 @@ function dtoDeNota(fila: FilaDeDocumento, aplicadoCentavos: number): NotaDeContr
   const { documento } = fila;
   return {
     documentoId: documento.id,
+    moneda: documento.moneda,
     serie: documento.serie,
     numero: documento.numero,
     fechaEmision: documento.fechaEmision,
@@ -189,6 +191,7 @@ function dtoDeNotaDisponible(fila: FilaDeDocumento): NotaDisponibleDto {
   const { documento } = fila;
   return {
     documentoId: documento.id,
+    moneda: documento.moneda,
     serie: documento.serie,
     numero: documento.numero,
     fechaEmision: documento.fechaEmision,

@@ -244,6 +244,8 @@ export interface ProveedorPorPagar {
   porPagarCentavos: number;
   disponibleCentavos: number;
   contrasenas: number;
+  /** Las monedas de sus cargos por pagar, por código. `porPagarCentavos` y `disponibleCentavos` son solo los de quetzales. */
+  monedas: string[];
 }
 
 export interface ProveedoresPorPagar {

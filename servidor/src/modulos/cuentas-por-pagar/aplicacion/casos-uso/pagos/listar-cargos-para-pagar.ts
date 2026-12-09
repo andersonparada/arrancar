@@ -64,6 +64,8 @@ function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDt
   return {
     id: documento.id,
     contrasenaId: fila.contrasena!.id,
+    moneda: documento.moneda,
+    tipoDeCambio: documento.tipoDeCambio,
     tipo: documento.tipo,
     serie: documento.serie,
     numero: documento.numero,

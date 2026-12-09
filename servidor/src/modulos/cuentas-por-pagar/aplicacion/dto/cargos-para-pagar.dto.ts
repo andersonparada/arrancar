@@ -6,6 +6,10 @@ export interface CargoParaPagarDto {
   id: string;
   /** La contraseña vigente del cargo: la línea del pago la lleva el servidor, no el cliente. */
   contrasenaId: string;
+  /** La moneda del cargo: todos sus montos están en ella. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` (el del documento); `"1"` en quetzales. */
+  tipoDeCambio: string;
   tipo: TipoDeDocumento;
   serie: string | null;
   numero: string;
@@ -67,4 +71,6 @@ export interface ProveedorPorPagarDto {
   /** Lo que aún se puede pagar: `porPagar` menos lo comprometido. */
   disponible: string;
   contrasenas: number;
+  /** Las monedas de sus cargos por pagar (siempre al menos una). `porPagar` y `disponible` suman solo los de quetzales. */
+  monedas: string[];
 }
