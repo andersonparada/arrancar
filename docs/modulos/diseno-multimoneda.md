@@ -1898,7 +1898,10 @@ diferencial lo calcula Multimoneda.
   - Cada **transferencia vigente del rango entre monedas distintas** con diferencial distinto de cero es una partida `realizado`
     (`conversion`, recurso `bancos.transferencias`) con `diferencialCentavos` = el `diferencial_en_quetzales` guardado (positivo =
     ganancia), `montoOriginalCentavos` = lo que salió y `valorOriginalEnQuetzalesCentavos` = el equivalente de la pata de salida. La
-    moneda es la extranjera (si las dos lo son, la de salida). Las transferencias anuladas no salen.
+    moneda es la extranjera (si las dos lo son, la de salida). **Anuladas:** si sus inversos caen en el mismo mes que la
+    transferencia, no salen (efecto cero); si caen en otro mes, sale el realizado original en el mes de la transferencia y, en el mes
+    de los inversos, un realizado con el diferencial de signo contrario (así cada mes cuadra con su fondo y un mes ya informado no
+    cambia hacia atrás).
 - **`multimoneda.operaciones_con_tipo_por_revisar`:** los movimientos del rango en moneda extranjera con `fecha_del_tipo_de_cambio` (tipo
   de referencia), no anulados, no revertidos y que no sean inversos. Los de tipo acordado (sin esa fecha) no se informan: no pueden
   quedar «anteriores» a nada. Bancos no decide cuáles hay que revisar; Multimoneda compara cada tipo con el vigente hoy
@@ -1907,5 +1910,8 @@ diferencial lo calcula Multimoneda.
   (saldo inicial, cheques de apertura) entran al fondo como cualquier movimiento: su `monto_en_quetzales` ya es el del tipo del corte
   (V-7, sin dictamen aún del contador; se aplicó lo conservador del diseño). (3) Una conversión con diferencial cero no se informa
   (la línea de cierre exige `<> 0`).
+- **Corrección de la revisión de Opus:** la anulación en otro mes ya no borra la conversión de todos los meses (arriba). **Pendiente
+  del contador:** confirmar el tratamiento por mes de una transferencia anulada (se aplicó lo conservador: realizado en su mes y
+  contrario en el mes de la anulación; mismo mes = omitir).
 - Pruebas: unitarias de los dos casos de uso (dobles en memoria) y de API `bancos-multimoneda-preguntas` (fondo, rango posterior y
-  anterior, cuentas en quetzales, conversión y su anulación, por revisar, aislamiento por empresa).
+  anterior, cuentas en quetzales, conversión y su anulación en el mismo mes y en otro, por revisar, aislamiento por empresa).

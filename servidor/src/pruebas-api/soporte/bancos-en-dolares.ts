@@ -22,7 +22,10 @@ export class BancosEnDolares {
   readonly operador: Operador;
   readonly conceptoId: string;
 
-  private constructor(base: { con: CuentaDePrueba; sin: CuentaDePrueba; operador: Operador; conceptoId: string }) {
+  private constructor(
+    private readonly entorno: EntornoApi,
+    base: { con: CuentaDePrueba; sin: CuentaDePrueba; operador: Operador; conceptoId: string },
+  ) {
     ({ con: this.con, sin: this.sin, operador: this.operador, conceptoId: this.conceptoId } = base);
   }
 
@@ -47,7 +50,18 @@ export class BancosEnDolares {
     });
     expect(tipo.estado).toBe(201);
     const operador = await operadorDeLaCuenta(con);
-    return new BancosEnDolares({ con, sin, operador, conceptoId: await conceptoGeneral(con.propietario) });
+    return new BancosEnDolares(entorno, { con, sin, operador, conceptoId: await conceptoGeneral(con.propietario) });
+  }
+
+  /** Carga el tipo del dólar (7.5) de otra fecha; `limpiar` también lo quita. */
+  async tipoDelDolarEn(fecha: string): Promise<void> {
+    const tipo = await this.entorno.soporte.post('/api/tipos-de-cambio', {
+      moneda: 'USD',
+      fecha,
+      referencia: '7.5',
+      motivo: MOTIVO,
+    });
+    expect(tipo.estado, JSON.stringify(tipo.cuerpo)).toBe(201);
   }
 
   /** Quita el tipo de cambio de la prueba. */

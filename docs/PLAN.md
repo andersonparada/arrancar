@@ -6592,4 +6592,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (movimientos con tipo de referencia). Solo informa hechos; el diferencial es de Multimoneda. Sin permisos, rutas ni migraciones.
   Detalle en `docs/modulos/diseno-multimoneda.md` («MM-B5: lo programado»). Pendiente: V-7 (saldos iniciales en dólares) sigue sin
   dictamen del contador.
+  Corrección de la revisión de Opus: una transferencia anulada ya no desaparece de todos los meses; si sus inversos caen en otro mes,
+  informa el realizado en el mes de la transferencia y el contrario en el de los inversos (mismo mes: no se informa). Pendiente del
+  contador: confirmar ese tratamiento por mes.
 

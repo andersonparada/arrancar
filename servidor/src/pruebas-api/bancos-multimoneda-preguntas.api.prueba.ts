@@ -114,6 +114,35 @@ describe('preguntas de Bancos a Multimoneda', () => {
     expect(despues.find(({ registroId }) => registroId === registrada.cuerpo.id)).toBeUndefined();
   });
 
+  it('una transferencia anulada en otro mes deja su realizado en el mes de la transferencia y el contrario en el de la anulación', async () => {
+    await e.tipoDelDolarEn(diaMovido(-70));
+    await e.tipoDelDolarEn(diaMovido(-60));
+    const dolares = await e.cuentaEn('USD');
+    expect((await e.nota(dolares.id, { fecha: diaMovido(-70) })).estado).toBe(201);
+    const quetzales = await e.cuentaEn('GTQ');
+    const registrada = await e.propietario.post('/api/bancos/transferencias', {
+      cuentaOrigenId: dolares.id,
+      cuentaDestinoId: quetzales.id,
+      fecha: diaMovido(-60),
+      monto: '100.00',
+      montoDestino: '760.00',
+      referencia: null,
+      observaciones: null,
+    });
+    expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
+    const anulada = await e.propietario.post(`/api/bancos/transferencias/${registrada.cuerpo.id}/anular`, {
+      motivo: 'Error',
+      fecha: HOY,
+    });
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+
+    const enSuMes = await partidasDe({ desde: diaMovido(-60), hasta: diaMovido(-60) });
+    const enLaAnulacion = await partidasDe({ desde: HOY, hasta: HOY });
+    const propia = ({ registroId }: { registroId: string }) => registroId === registrada.cuerpo.id;
+    expect(enSuMes.find(propia)).toMatchObject({ diferencialCentavos: 1_000, fechaDeOrigen: diaMovido(-60) });
+    expect(enLaAnulacion.find(propia)).toMatchObject({ diferencialCentavos: -1_000, fechaDeOrigen: HOY });
+  });
+
   it('los movimientos con tipo de referencia salen para revisar; los de quetzales no', async () => {
     const cuenta = await e.cuentaEn('USD');
     const nota = await e.nota(cuenta.id, { referencia: 'DEP-1' });
