@@ -6951,3 +6951,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   muestra. Cliente: selector con la nota de CT-P8 en la ventana de liquidar y «Destino del faltante» en la ficha. Se anotó que
   `retencionDescontadaCentavos` es informativa. Revisión de Opus: `ReglaDeRetiroLiquidado` de Contabilidad ya lee el destino y arma la línea del faltante (con prueba); un evento anterior sin destino sigue `con_error`. Decisiones en
   `docs/modulos/diseno-contabilidad.md` («CT-0d programado»).
+- **2026-12-02 — CT-12 (Contabilidad, servidor y cliente): aviso al desactivar el módulo en Plataforma.** `DefinicionModulo.avisoAlDesactivar` (opcional) llega en el estado de cada módulo (`avisoAlDesactivar`) y la ventana de módulos de la cuenta lo muestra en una confirmación antes de apagarlo; Contabilidad declara el texto de R-1 (art. 94 num. 4 del Código Tributario, reactivar contabiliza lo pendiente). Sin migraciones. Pruebas del catálogo y del composable.

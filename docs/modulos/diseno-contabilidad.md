@@ -1249,7 +1249,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-10** (**hecho** 2026-11-30: migraciones `0012_ct10_impresiones` y `0013_ct10_auditoria_permanente_de_impresiones`; decisiones al final de este documento) | Impresión con folios (PDF, `impresiones`, `folios` con la habilitación, anexo del resumido, constancia de anulación, definitivo, bloqueo por la puente, aviso de libros atrasados) | backend | CT-9 | **P-4**, **P-5**, **P-7**; del contador (no bloquea, según él): texto oficial del art. 382 y canal vigente de la habilitación |
 | CT-10c (**hecho** 2026-11-30) | Impresión de libros | frontend | CT-10 | P-5 |
 | CT-11 | Reglas de Caja chica (con V-2), Cuentas por liquidar, Activos fijos y Multimoneda; sus respuestas a `saldos_de_auxiliares` (con `documentos_por_asignar` y los de más de 30 días) y `llaves_de_enlace`; Activos fijos responde `bases_fiscales_y_contables` (aviso de CT-P18) | backend | CT-0a3, CT-4 (las reglas) y CT-7 (cuadraturas y avisos del cierre); los eventos que falten en esos módulos (revisar al empezar) | — |
-| CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
+| **CT-12** (**hecho** 2026-12-02; decisiones al final de este documento) | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
 
@@ -1516,3 +1516,10 @@ Migración `0016_ct0d_destino_del_faltante` de Cuentas por pagar; sin permisos n
   R(efectivo_para_pagos). `ReglaDeRetiroReabierto` no necesita el destino: cancela o reversa por el origen. Un evento anterior a
   CT-0d (sin el campo) con faltante sigue `con_error: destino_del_faltante_desconocido`; no se adivina `perdida` (pendiente: si
   aparece alguno, se corrige el evento o se reprocesa a mano).
+## CT-12 programado: decisiones (2026-12-02)
+
+Sin migraciones ni tablas. `DefinicionModulo` gana `avisoAlDesactivar?: string` (opcional: sin aviso se desactiva sin confirmar,
+como hasta ahora); el catálogo de Plataforma lo expone en `EstadoDeModuloDto.avisoAlDesactivar` (`null` si no hay). Contabilidad
+declara el texto de R-1 (validación 2026-11-19). En el cliente, `usarModulosDeCuenta.cambiar` pide confirmación (`usarAvisos().confirmar`,
+peligroso) solo al apagar un módulo con aviso; si se rechaza, no se llama a la API. Conservador: el aviso solo se muestra al
+apagar desde Plataforma; no se agrega veto ni bloqueo (CT-P16 b). Reactivar no pregunta nada.

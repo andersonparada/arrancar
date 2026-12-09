@@ -13,6 +13,8 @@ export interface EstadoDeModuloDto {
   descripcion: string;
   esencial: boolean;
   dependeDe: string[];
+  /** Texto que se muestra al confirmar la desactivación; `null` si no hay. */
+  avisoAlDesactivar: string | null;
   activo: boolean;
 }
 

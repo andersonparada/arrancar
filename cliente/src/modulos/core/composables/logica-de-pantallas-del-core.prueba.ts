@@ -67,6 +67,7 @@ describe('alta de cuenta', () => {
     descripcion: '',
     esencial,
     dependeDe,
+    avisoAlDesactivar: null,
     activo: false,
   });
   const catalogo = [modulo('core', [], true), modulo('terceros'), modulo('ventas', ['terceros'])];
