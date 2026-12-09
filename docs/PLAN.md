@@ -6677,6 +6677,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (migración `0007_vyc_f2_caja_exige_bancos`, sin tablas nuevas). Con Bancos activo, el depósito de caja ya no lo confirma una segunda persona
   (`deposito_se_confirma_en_bancos`; queda a la espera de VCJ-10). Lo existente no se rompe: la caja ya encendida sin Bancos y sus depósitos
   siguen funcionando. Pantalla de Funciones: la caja explica por qué no se enciende. Fiar, crédito y cartera siguen sin Bancos.
+- **2026-12-02 — CXC-2c (Ventas y cobros, cliente): «Aplicar nota de crédito».** Pantalla con el mismo trazo que «Cobrar» (cliente, nota con
+  saldo libre, facturas y montos parciales, «Repartir desde la más vieja», barra con lo que rebaja y lo que queda libre, confirmación con
+  resumen) y la lista de lo ya aplicado con «Quitar» y motivo. Accesos desde el menú, la ficha de la nota y el estado de cuenta, con
+  `cobros.aplicar`. Servidor sin migración: `deControl` en los saldos y `automatica` en las aplicaciones (el cliente no adivina esas reglas;
+  el servidor las sigue exigiendo). Detalle en `diseno-ventas-y-caja.md` (CXC-2c). **Pendiente:** probarla de punta a punta en el navegador.
+  Corrección (revisión): la nota elegida se conserva aunque se agote (`notaTrasRecargar`: solo se elige sola si no había ninguna), la sección «Lo que esta nota ya rebajó» se muestra con cualquier nota elegida (con o sin saldo libre) y cada aplicación dice su nota.
 - **2026-12-02 — VYC-F (Ventas y cobros): decisiones del usuario sobre apagar funciones** (`diseno-ventas-y-caja.md` §24.10-Z). (1) Apagar la
   caja también cuenta los cheques del último arqueo de cierre («efectivo o cheques»). (2) La segunda persona no tiene ventana de 30 días:
   `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él

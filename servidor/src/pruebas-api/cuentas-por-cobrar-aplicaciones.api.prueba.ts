@@ -92,13 +92,14 @@ describe('la nota recibida se aplica sola', () => {
     });
     expect(await documento(nota)).toMatchObject({ total: '112.00', aplicado: '112.00', saldo: '0.00' });
     const [aplicacion] = await aplicacionesDe(nota);
-    expect(aplicacion).toMatchObject({ monto: '112.00', abono: 'N-1', cargo: 'B-1' });
+    expect(aplicacion).toMatchObject({ monto: '112.00', abono: 'N-1', cargo: 'B-1', automatica: true });
   });
 
   it('los saldos del cliente suman los cargos y respetan la fecha de corte', async () => {
     const hoy = (await saldos()).cuerpo;
     expect(hoy).toMatchObject({ corte: HOY, deuda: '2128.00', aFavor: '0.00', neto: '2128.00' });
     expect(hoy.cargos).toHaveLength(2);
+    expect(hoy.cargos[0]).toMatchObject({ deControl: false });
     expect(hoy.abonos).toHaveLength(0);
     const antes = (await saldos('?corte=2020-01-01')).cuerpo;
     expect(antes).toMatchObject({ corte: '2020-01-01', deuda: '0.00', neto: '0.00' });
@@ -143,6 +144,7 @@ describe('quitar una aplicación y aplicarla a mano', () => {
     const hecha = await aplicar(notaLibre, [{ cargoId: facturaDos.cartera, monto: '112.00' }]);
     expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(200);
     const aplicacion = (await aplicacionesDe(notaLibre)).find(({ monto }) => monto === '112.00');
+    expect(aplicacion).toMatchObject({ automatica: false });
     const ruta = `${RUTA}/aplicaciones-de-abonos/${aplicacion!.id}/quitar`;
     expect((await propietario().post(ruta, { motivo: '  ' })).estado).toBe(400);
     const quitada = await propietario().post(ruta, { motivo: 'Era de la otra factura' });

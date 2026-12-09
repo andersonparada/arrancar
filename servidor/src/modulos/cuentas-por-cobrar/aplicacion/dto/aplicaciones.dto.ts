@@ -22,6 +22,8 @@ export interface AplicacionDeAbonoDto {
 export interface AplicacionConDocumentosDto extends AplicacionDeAbonoDto {
   abono: string;
   cargo: string;
+  /** La que se hizo sola al registrar la nota sobre su factura: el servidor no deja quitarla. */
+  automatica: boolean;
 }
 
 export function dtoDeAplicacion(aplicacion: AplicacionDeAbono): AplicacionDeAbonoDto {
@@ -29,8 +31,13 @@ export function dtoDeAplicacion(aplicacion: AplicacionDeAbono): AplicacionDeAbon
   return { ...resto, monto: deCentavos(montoCentavos) };
 }
 
-export function dtoDeAplicacionConDocumentos({ aplicacion, abono, cargo }: AplicacionConDocumentos) {
-  return { ...dtoDeAplicacion(aplicacion), abono: etiquetaDe(abono), cargo: etiquetaDe(cargo) };
+export function dtoDeAplicacionConDocumentos({
+  aplicacion,
+  abono,
+  cargo,
+  automatica,
+}: AplicacionConDocumentos): AplicacionConDocumentosDto {
+  return { ...dtoDeAplicacion(aplicacion), abono: etiquetaDe(abono), cargo: etiquetaDe(cargo), automatica };
 }
 
 /** Un documento con saldo dentro del resumen de un cliente. */
@@ -44,6 +51,8 @@ export interface SaldoDeDocumentoDto {
   vencimiento: string | null;
   total: string;
   saldo: string;
+  /** Es una venta de control: solo se cruza con documentos de control (y los fiscales, con fiscales). */
+  deControl: boolean;
   /** Un cargo con saldo cuyo vencimiento ya pasó a la fecha del corte. */
   vencido: boolean;
 }
@@ -70,6 +79,7 @@ function dtoDeSaldo({ documento, saldoCentavos }: DocumentoConSaldo, corte: stri
     vencimiento: documento.vencimiento,
     total: deCentavos(documento.totalCentavos),
     saldo: deCentavos(saldoCentavos),
+    deControl: documento.origen === 'venta_de_control',
     vencido: documento.clase === 'cargo' && documento.vencimiento !== null && documento.vencimiento < corte,
   };
 }

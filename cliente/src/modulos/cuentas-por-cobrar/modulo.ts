@@ -1,5 +1,6 @@
 import { FileClock, ShoppingCart, Wallet } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { entradasDeAplicaciones, rutasDeAplicaciones } from './aplicaciones-del-modulo';
 import { entradasDeCobros, rutasDeCobros } from './cobros-del-modulo';
 import { ENTRADAS_DE_CAJAS, RUTAS_DE_CAJAS } from './rutas-de-cajas';
 import { ENTRADAS_DE_TURNOS, RUTAS_DE_TURNOS } from './rutas-de-turnos';
@@ -21,6 +22,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
     ...RUTAS_DE_CAJAS,
     ...RUTAS_DE_TURNOS,
     ...rutasDeCobros,
+    ...rutasDeAplicaciones,
     {
       path: '/cuentas-por-cobrar/documentos',
       name: 'cuentas-por-cobrar.documentos',
@@ -70,6 +72,7 @@ export const moduloCuentasPorCobrar: DefinicionModuloCliente = {
           permiso: 'cuentas-por-cobrar.turnos.ver',
         },
         ...entradasDeCobros,
+        ...entradasDeAplicaciones,
         {
           titulo: VENTANAS_CUENTAS_POR_COBRAR.documentos.titulo,
           ruta: '/cuentas-por-cobrar/documentos',
