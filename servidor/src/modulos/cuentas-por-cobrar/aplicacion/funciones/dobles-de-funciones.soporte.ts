@@ -29,10 +29,13 @@ export const TODO_ENCENDIDO: FuncionesDeEmpresa = {
 };
 
 /** El guardia de las pruebas de los casos de uso: con todas las funciones encendidas y la unidad de trabajo en memoria. */
-export function guardiaDePrueba(unidadDeTrabajo: UnidadDeTrabajo = new UnidadDeTrabajoEnMemoria()): GuardiaDeFunciones {
+export function guardiaDePrueba(
+  unidadDeTrabajo: UnidadDeTrabajo = new UnidadDeTrabajoEnMemoria(),
+  funciones: FuncionesEnMemoria = new FuncionesEnMemoria(TODO_ENCENDIDO),
+): GuardiaDeFunciones {
   return new GuardiaDeFunciones({
     unidadDeTrabajo,
-    funciones: new FuncionesEnMemoria(TODO_ENCENDIDO),
+    funciones,
     candado: new CandadoEnMemoria(),
   });
 }

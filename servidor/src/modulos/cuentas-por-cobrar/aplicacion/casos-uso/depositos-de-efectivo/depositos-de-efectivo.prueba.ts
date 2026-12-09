@@ -108,7 +108,7 @@ describe('anular un depósito de efectivo', () => {
   it('exige motivo, no anula dos veces y no halla depósitos ajenos', async () => {
     const a = e.depositos.sembrarRecibo();
     const deposito = await depositar({ cobroIds: [a.id], montoDepositado: '100.00' });
-    expect(() => anular(deposito.id, '  ')).toThrowError(expect.objectContaining({ codigo: 'dato_de_cobro_faltante' }));
+    await expect(anular(deposito.id, '  ')).rejects.toMatchObject({ codigo: 'dato_de_cobro_faltante' });
     await anular(deposito.id);
     await expect(anular(deposito.id)).rejects.toMatchObject({ codigo: 'deposito_ya_anulado' });
     await expect(anular(crypto.randomUUID())).rejects.toMatchObject({ codigo: 'no_encontrado' });

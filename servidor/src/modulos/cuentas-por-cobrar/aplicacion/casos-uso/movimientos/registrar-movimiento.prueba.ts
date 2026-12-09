@@ -29,7 +29,7 @@ import type { Autorizantes } from '../../apoyo/autorizaciones/autorizantes.js';
 import type { DependenciasDeMovimientos } from '../../apoyo/movimientos/dependencias-de-movimientos.js';
 import { hashDeMovimiento } from '../../apoyo/movimientos/hash-de-operaciones-de-caja.js';
 import { RegistrarMovimiento } from './registrar-movimiento.js';
-import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
+import { FuncionesEnMemoria, guardiaDePrueba, TODO_ENCENDIDO } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const MEDIO = randomUUID();
@@ -41,6 +41,7 @@ let movimientos: MovimientosEnMemoria;
 let autorizaciones: AutorizacionesDeCajaEnMemoria;
 let controles: ControlesFijos;
 let funciones: FuncionesFijas;
+let funcionesDeLaEmpresa: FuncionesEnMemoria;
 let compras: ComprasEnMemoria;
 let permisos: string[];
 let turnoId: string;
@@ -81,6 +82,7 @@ beforeEach(async () => {
   autorizaciones = new AutorizacionesDeCajaEnMemoria();
   controles = new ControlesFijos();
   funciones = new FuncionesFijas();
+  funcionesDeLaEmpresa = new FuncionesEnMemoria(TODO_ENCENDIDO);
   compras = new ComprasEnMemoria();
   permisos = ['ingresar', 'gastar', 'comprar', 'retirar'].map((p) => `cuentas-por-cobrar.movimientos.${p}`);
   const catalogo = new CatalogoEnMemoria();
@@ -89,7 +91,7 @@ beforeEach(async () => {
   catalogo.conceptos.set('gasto', { id: 'gasto', tipo: 'gasto', activo: true });
   turnoId = await abrirTurno();
   const dependencias = {
-    guardia: guardiaDePrueba(),
+    guardia: guardiaDePrueba(undefined, funcionesDeLaEmpresa),
     auditoria: new AuditoriaEnMemoria(),
     reloj: new RelojFijo('2026-11-20'),
     correlativos: new CorrelativosEnMemoria(true),
@@ -128,6 +130,7 @@ describe('RegistrarMovimiento: permiso, turno y numeración', () => {
 
   it('no registra nada si la empresa no tiene encendida la caja', async () => {
     funciones.caja = false;
+    funcionesDeLaEmpresa.actuales = { ...TODO_ENCENDIDO, caja: false };
 
     await expect(registrar.ejecutar(operador, solicitud())).rejects.toMatchObject({ codigo: 'caja_no_disponible' });
   });
