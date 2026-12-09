@@ -53,3 +53,18 @@ export class DestinoDelFaltanteDesconocido extends ReglaDeNegocioInfringida {
     super('El retiro se liquidó con faltante y el evento no dice si es pérdida o cuenta por cobrar al custodio.');
   }
 }
+
+/**
+ * Una nota de débito de un concepto que admite factura (comisión del banco) quedó sin ligar a su factura mientras la
+ * empresa contabiliza esas comisiones por el Libro de compras (CT-P15): contabilizarla duplicaría el gasto y el IVA.
+ */
+export class ComisionConFactura extends ReglaDeNegocioInfringida {
+  readonly codigo = 'comision_con_factura';
+
+  constructor(movimientoId: string) {
+    super(
+      'La nota de débito es de un concepto que admite factura y no está ligada a ella: registre la factura en el Libro de compras y ligue la nota, o cambie cómo se contabilizan las comisiones.',
+      { movimientoId },
+    );
+  }
+}

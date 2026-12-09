@@ -41,7 +41,7 @@ export class ReprocesarHechos {
   ejecutar(operador: Operador): Promise<ResultadoDeReproceso> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       await this.dependencias.hechos.bloquearContabilizacion();
-      const contexto = await cargarContextoDeReglas(this.dependencias);
+      const contexto = await cargarContextoDeReglas(this.dependencias, operador);
       if (!contexto) throw new ContabilidadSinIniciar();
       const resultado = vacio();
       let despuesDe = 0;

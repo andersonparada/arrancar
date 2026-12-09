@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HechoIncompleto, VersionNoSoportada } from '../errores-de-hechos.js';
-import type { EventoParaRegla, LineaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
+import type { ContextoDeReglas, EventoParaRegla, LineaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
 import { ReglaDeMovimientoAnulado, ReglaDeMovimientoEliminado, ReglaDeTransferenciaAnulada } from './bancos-bajas.js';
 import {
   ReglaDeMovimientoCorregido,
@@ -8,6 +8,8 @@ import {
   ReglaDeMovimientoRegistrado,
 } from './bancos-movimientos.js';
 import { ReglaDeTransferenciaRegistrada } from './bancos-transferencias.js';
+
+const CONTEXTO = { fechaDeInicio: '2026-01-01', aperturaArmadaEn: null } as ContextoDeReglas;
 
 const evento = (nombre: string, datos: object, version = 1): EventoParaRegla => ({
   id: 'evento-1',
@@ -26,6 +28,7 @@ const concepto = (montoCentavos: number, cambios: Record<string, unknown> = {}) 
   conceptoId: 'concepto-1',
   claveDeSistema: null,
   actividadDeFlujo: 'operacion',
+  admiteFactura: false,
   montoCentavos,
   ...cambios,
 });
@@ -49,7 +52,7 @@ const nota = (cambios: Record<string, unknown> = {}) => ({
 });
 
 const planearNota = (cambios?: Record<string, unknown>) =>
-  new ReglaDeMovimientoRegistrado().planear(evento('bancos.movimiento_registrado', nota(cambios)));
+  new ReglaDeMovimientoRegistrado().planear(evento('bancos.movimiento_registrado', nota(cambios)), CONTEXTO);
 
 describe('movimientos registrados', () => {
   it('una nota de débito sale del banco contra su concepto, el día de la nota', () => {
@@ -129,7 +132,8 @@ describe('movimientos registrados', () => {
   });
 
   it('una versión que no conoce es un error', () => {
-    const plan = () => new ReglaDeMovimientoRegistrado().planear(evento('bancos.movimiento_registrado', nota(), 2));
+    const plan = () =>
+      new ReglaDeMovimientoRegistrado().planear(evento('bancos.movimiento_registrado', nota(), 2), CONTEXTO);
 
     expect(plan).toThrow(VersionNoSoportada);
   });
@@ -215,6 +219,7 @@ describe('corregir', () => {
   const corregir = (antes: object, despues: object) =>
     new ReglaDeMovimientoCorregido().planear(
       evento('bancos.movimiento_corregido', { empresaId: 'e', movimientoId: 'mov-1', antes, despues }),
+      CONTEXTO,
     );
 
   it('un cambio de monto o fecha deshace la partida anterior (sin veto) y arma la nueva', () => {

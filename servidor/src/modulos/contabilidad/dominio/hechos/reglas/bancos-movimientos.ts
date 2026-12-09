@@ -4,11 +4,13 @@ import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import { VersionNoSoportada } from '../errores-de-hechos.js';
 import {
   datosDelEvento,
+  type ContextoDeReglas,
   type EventoParaRegla,
   type PartidaPlanificada,
   type PlanDeHecho,
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
+import { exigirComisionSinFactura } from './bancos-comisiones.js';
 import { lineasDeMovimiento, lineasDeReclasificacion } from './bancos-lineas.js';
 import { glosaDe } from './glosas.js';
 
@@ -42,9 +44,10 @@ function partidaDelMovimiento(datos: DatosDeMovimientoEnElEvento, nombre: string
 export class ReglaDeMovimientoRegistrado implements ReglaDeHecho {
   readonly nombres = ['bancos.movimiento_registrado'] as const;
 
-  planear(evento: EventoParaRegla): PlanDeHecho {
+  planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     exigirVersionUno(evento);
     const datos = datosDelEvento<EventosDominio['bancos.movimiento_registrado']>(evento);
+    exigirComisionSinFactura(datos, contexto);
     const partida = partidaDelMovimiento(datos, evento.nombre);
     return partida ? { tipo: 'partida', partida } : { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
   }
@@ -58,9 +61,10 @@ export class ReglaDeMovimientoRegistrado implements ReglaDeHecho {
 export class ReglaDeMovimientoCorregido implements ReglaDeHecho {
   readonly nombres = ['bancos.movimiento_corregido'] as const;
 
-  planear(evento: EventoParaRegla): PlanDeHecho {
+  planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
     exigirVersionUno(evento);
     const { antes, despues } = datosDelEvento<EventosDominio['bancos.movimiento_corregido']>(evento);
+    exigirComisionSinFactura(despues, contexto);
     const anterior = partidaDelMovimiento(antes, evento.nombre);
     const nueva = partidaDelMovimiento(despues, evento.nombre);
     if (anterior && nueva && sinCambioContable(anterior, nueva))
@@ -85,7 +89,8 @@ function sinCambioContable(anterior: PartidaPlanificada, nueva: PartidaPlanifica
 /**
  * Cambiar el concepto o el desglose de un movimiento (también marcar o desmarcar una nota): una partida de hoy que pasa
  * el monto de la cuenta de los conceptos viejos a la de los nuevos. Si caen en la misma cuenta, o si el movimiento ya
- * está revertido (su partida y su reversa se compensan), no hay partida.
+ * está revertido (su partida y su reversa se compensan), o si no tiene partida vigente (anulado sin inverso, o anterior al
+ * inicio de la contabilidad), no hay partida.
  */
 export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
   readonly nombres = ['bancos.movimiento_reclasificado'] as const;
@@ -106,6 +111,7 @@ export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
           despues: { conceptos: datos.conceptosDespues, marcado: datos.marcadoDespues },
         }),
         soloSiCambiaDeCuenta: true,
+        soloConPartidaVigente: true,
       },
     };
   }

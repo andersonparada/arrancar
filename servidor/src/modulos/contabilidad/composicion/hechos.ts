@@ -14,6 +14,7 @@ import { ConsultasPartidasDrizzle } from '../infraestructura/persistencia/consul
 import { CuentasParaPartidasDrizzle } from '../infraestructura/persistencia/cuentas-para-partidas.drizzle.js';
 import { EventosPorProcesarDrizzle } from '../infraestructura/persistencia/eventos-por-procesar.drizzle.js';
 import { PartidasDeOrigenDrizzle } from '../infraestructura/persistencia/partidas-de-origen.drizzle.js';
+import { PoliticasDeContabilizacionEnConfiguracion } from '../infraestructura/politicas-de-contabilizacion-en-configuracion.js';
 import { ProveedoresParaPartidasDrizzle } from '../infraestructura/persistencia/proveedores-para-partidas.drizzle.js';
 import {
   ConsultasDeHechosDrizzle,
@@ -43,6 +44,7 @@ export function dependenciasDeHechos(): DependenciasDeHechos {
     proveedores: new ProveedoresParaPartidasDrizzle(),
     origenes: new PartidasDeOrigenDrizzle(partidas),
     calendario: new CalendarioContableDrizzle(),
+    politicas: new PoliticasDeContabilizacionEnConfiguracion(),
     catalogo: catalogoDeReglasDeContabilizacion(),
     pendientes: new EventosPorProcesarDrizzle(),
   };

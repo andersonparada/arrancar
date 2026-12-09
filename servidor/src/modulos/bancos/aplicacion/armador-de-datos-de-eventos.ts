@@ -36,8 +36,10 @@ export class ArmadorDeDatosDeEventos {
 
   /** Un concepto con su monto, tal como lo dicen los eventos. */
   async concepto(conceptoId: string, montoCentavos: number): Promise<ConceptoEnElEvento> {
-    const { claveDeSistema, actividadDeFlujo } = (await this.conceptos.existente(conceptoId)).instantanea();
-    return { conceptoId, claveDeSistema, actividadDeFlujo, montoCentavos };
+    const { claveDeSistema, actividadDeFlujo, admiteFactura } = (
+      await this.conceptos.existente(conceptoId)
+    ).instantanea();
+    return { conceptoId, claveDeSistema, actividadDeFlujo, admiteFactura, montoCentavos };
   }
 
   async movimiento(empresaId: string, movimiento: MovimientoDto): Promise<DatosDeMovimientoEnElEvento> {

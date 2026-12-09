@@ -1,6 +1,7 @@
 import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
-import type { EventoParaRegla, OrigenDePartida } from '../../dominio/hechos/plan-de-hecho.js';
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { ComisionesConFactura, EventoParaRegla, OrigenDePartida } from '../../dominio/hechos/plan-de-hecho.js';
 import type { Partida } from '../../dominio/partida.js';
 import type { FiltroDeHechos, PaginaDeHechosDto } from '../dto/hecho.dto.js';
 
@@ -77,6 +78,11 @@ export interface PartidasDeOrigen {
    * lo que un hecho de cancelación todavía puede deshacer.
    */
   vigentesDe(origen: OrigenDePartida): Promise<Partida[]>;
+}
+
+/** Las decisiones de la empresa que cambian cómo se contabiliza un hecho. */
+export interface PoliticasDeContabilizacion {
+  comisionesConFactura(operador: Operador): Promise<ComisionesConFactura>;
 }
 
 /** Qué días admiten escribir. */

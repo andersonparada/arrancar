@@ -18,13 +18,15 @@ export class GeneradorDePartida {
   }
 
   /**
-   * @returns false si no hubo partida porque, compensadas las líneas, no cambia ninguna cuenta (soloSiCambiaDeCuenta).
+   * @returns false si no hubo partida porque el origen no tiene partidas vigentes (soloConPartidaVigente) o, compensadas las líneas, no cambia ninguna cuenta (soloSiCambiaDeCuenta).
    * @throws FaltaEnlace, HechoIncompleto, PartidaDescuadrada, CuentaInactiva, CuentaNoEsDeDetalle y los demás errores
    * esperados de una partida: quien llama los anota en el hecho.
    */
   async generar(operador: Operador, datos: { eventoId: string; plan: PartidaPlanificada }): Promise<boolean> {
     const { calendario, enlaces, proveedores, partidas } = this.dependencias;
     const { plan } = datos;
+    if (plan.soloConPartidaVigente && (await this.dependencias.origenes.vigentesDe(plan.origen)).length === 0)
+      return false;
     const armadas = await new ArmadorDeLineas(enlaces, proveedores).armar(plan.lineas);
     const lineas = plan.soloSiCambiaDeCuenta ? compensarLineas(armadas) : armadas;
     if (lineas.length === 0) return false;

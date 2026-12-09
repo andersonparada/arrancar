@@ -13,6 +13,8 @@ export interface ConceptoEnElEvento {
   /** Solo los conceptos de sistema la tienen. */
   claveDeSistema: string | null;
   actividadDeFlujo: 'operacion' | 'inversion' | 'financiamiento' | 'ninguna';
+  /** El concepto admite factura (comisiones): con FEL la factura del banco entra por el Libro de compras (CT-P15). */
+  admiteFactura: boolean;
   montoCentavos: number;
 }
 

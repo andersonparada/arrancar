@@ -1561,7 +1561,13 @@ Solo servidor, sin migraciones ni tablas nuevas (los privilegios no cambian). La
   fecha de inicio si fue anterior) y rechaza con `documento_contabilizado_en_periodo_cerrado`. Decisión conservadora: la partida
   puede estar fechada en un mes abierto posterior (registrada tarde) y entonces la eliminación habría procedido; se pide anular, que
   deja la reversa a la vista.
-- **Pendientes de CT-5**: (1) la regla `comision_con_factura` (CT-P15): el evento no trae `admiteFactura` del concepto ni existe la
-  variable de empresa; con la opción por omisión **a** la nota ligada ya no publica, y la no ligada se contabiliza como cualquier
-  nota; (2) llevar al contador que eliminar una transferencia publique un evento por nota; (3) las pantallas de «Ver partida»
+- **Revisión de Opus (2026-12-08)**: (a) `PartidaPlanificada.soloConPartidaVigente`: la reclasificación solo se contabiliza si el origen
+  tiene partidas vigentes (`PartidasDeOrigen.vigentesDe`); un cheque anulado sin inverso (el evento trae `revertido=false`) o un movimiento
+  anterior al inicio (nunca tuvo partida) quedan `sin_partida`; una nota registrada tarde (partida con fecha = inicio) sí se reclasifica.
+  (b) Regla `comision_con_factura` (CT-P15): `ConceptoEnElEvento.admiteFactura`, `ContextoDeReglas.comisionesConFactura` (puerto
+  `PoliticasDeContabilizacion`, variable de empresa `contabilidad.bancos.comisiones_con_factura`, por omisión `por_libro_de_compras`).
+  Con esa opción, `movimiento_registrado` y `movimiento_corregido` (lo de `despues`) de una **nota de débito** con un concepto que admite
+  factura quedan `con_error: comision_con_factura` (la ligada no se publica). Conservador: no rige en cheques ni en `reclasificado`.
+  Si la nota se liga después, el hecho con error sigue ahí hasta que se descarte o se cambie a `por_bancos`.
+- **Pendientes de CT-5**: (1) hecho arriba; (2) llevar al contador que eliminar una transferencia publique un evento por nota; (3) las pantallas de «Ver partida»
   (CT-5c); (4) CT-11 (Caja chica, Cuentas por liquidar y Activos fijos) sigue sin reglas.

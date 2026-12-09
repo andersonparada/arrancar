@@ -222,6 +222,30 @@ describe('reclasificar', () => {
     expect(e.partidasAutomaticas()).toHaveLength(antes);
   });
 
+  it('reclasificar un cheque anulado sin inverso (revertido=false) no contabiliza nada', async () => {
+    await e.avisar(registrada());
+    await e.avisar(anulada('sin_inverso', '2026-03-12'));
+    const antes = e.partidasAutomaticas().length;
+    const evento = reclasificada({});
+
+    await e.avisar(evento);
+
+    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'sin_partida' });
+    expect(e.partidasAutomaticas()).toHaveLength(antes);
+  });
+
+  it('reclasificar un movimiento anterior al inicio de la contabilidad (sin partida) no contabiliza nada', async () => {
+    const registro = registrada({ fecha: '2025-12-20' });
+    await e.avisar(registro);
+    const evento = reclasificada({ fechaOriginal: '2025-12-20' });
+
+    await e.avisar(evento);
+
+    expect(e.hechos.de(registro.id)).toMatchObject({ estado: 'anterior_al_inicio' });
+    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'sin_partida' });
+    expect(e.partidasAutomaticas()).toHaveLength(0);
+  });
+
   it('anular después reversa también la reclasificación', async () => {
     await e.avisar(registrada());
     await e.avisar(reclasificada({}));

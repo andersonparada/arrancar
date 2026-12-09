@@ -5,6 +5,7 @@ import type {
   ConsultasDeHechos,
   EventosPorProcesar,
   PartidasDeOrigen,
+  PoliticasDeContabilizacion,
   ProveedoresParaPartidas,
   RepositorioDeHechos,
   ResolutorDeEnlaces,
@@ -20,6 +21,7 @@ export interface DependenciasDeHechos extends Pick<
   proveedores: ProveedoresParaPartidas;
   origenes: PartidasDeOrigen;
   calendario: CalendarioContable;
+  politicas: PoliticasDeContabilizacion;
   catalogo: CatalogoDeReglas;
   pendientes: EventosPorProcesar;
 }

@@ -32,6 +32,11 @@ export interface PartidaPlanificada {
    * nuevo y viejo van a la misma cuenta), no hay partida.
    */
   soloSiCambiaDeCuenta?: boolean;
+  /**
+   * Solo se contabiliza si el origen tiene partidas vigentes: un movimiento anulado, revertido, o anterior al inicio de la
+   * contabilidad (nunca tuvo partida) no se reclasifica; el hecho queda `sin_partida`.
+   */
+  soloConPartidaVigente?: boolean;
 }
 
 /** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */
@@ -74,7 +79,12 @@ export interface ContextoDeReglas {
   aperturaArmadaEn: Date | null;
   /** Los ejercicios cuyo período 13 está cerrado o es definitivo. */
   ejerciciosCerrados: ReadonlySet<number>;
+  /** CT-P15: cómo se contabiliza la comisión del banco que trae factura FEL (variable de empresa). */
+  comisionesConFactura: ComisionesConFactura;
 }
+
+/** `por_libro_de_compras`: la nota se liga a la factura y esta hace la partida; `por_bancos`: la nota hace su partida sin crédito fiscal. */
+export type ComisionesConFactura = 'por_libro_de_compras' | 'por_bancos';
 
 /** Un evento tal como se guardó en el registro. */
 export interface EventoParaRegla {
