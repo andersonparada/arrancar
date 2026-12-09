@@ -163,6 +163,27 @@ describe('liberarReservados', () => {
     expect(textos(opcionesDeConcepto(libres, ['debito']))).toContain('Fondo de caja chica');
   });
 
+  it('ofrece los reservados de Planilla con Planilla apagada y los oculta con ella activa', () => {
+    const pagoDePlanilla = { ...fondo, id: 'planilla', nombre: 'Pago de planilla', claveDeSistema: 'pago_de_planilla' };
+
+    expect(
+      textos(
+        opcionesDeConcepto(
+          liberarReservados([pagoDePlanilla], () => false),
+          ['debito'],
+        ),
+      ),
+    ).toContain('Pago de planilla');
+    expect(
+      textos(
+        opcionesDeConcepto(
+          liberarReservados([pagoDePlanilla], (m) => m === 'planilla'),
+          ['debito'],
+        ),
+      ),
+    ).not.toContain('Pago de planilla');
+  });
+
   it('lo oculta cuando su módulo está activo', () => {
     const libres = liberarReservados([fondo], (modulo) => modulo === 'caja-chica');
     expect(textos(opcionesDeConcepto(libres, ['debito']))).not.toContain('Fondo de caja chica');

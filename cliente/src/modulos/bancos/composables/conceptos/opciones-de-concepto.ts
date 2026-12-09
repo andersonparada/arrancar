@@ -12,7 +12,7 @@ function sirveParaTodos(concepto: Concepto, tipos: readonly TipoDeMovimiento[]):
 }
 
 /**
- * Concepto de sistema de Caja chica, Cuentas por liquidar o Cuentas por cobrar → su módulo (como `CONCEPTOS_RESERVADOS_POR_MODULO` del
+ * Concepto de sistema de Caja chica, Cuentas por liquidar, Cuentas por cobrar o Planilla → su módulo (como `CONCEPTOS_RESERVADOS_POR_MODULO` del
  * servidor). «Pago a proveedores» no está aquí: solo lo eligen los cheques (`opcionesDeConceptoDeCheque`).
  */
 const MODULO_DE_CONCEPTO_RESERVADO: Readonly<Record<string, string>> = {
@@ -29,6 +29,12 @@ const MODULO_DE_CONCEPTO_RESERVADO: Readonly<Record<string, string>> = {
   cobro_a_cliente_de_activo: 'cuentas-por-cobrar',
   devolucion_a_cliente: 'cuentas-por-cobrar',
   cheque_rechazado: 'cuentas-por-cobrar',
+  pago_de_planilla: 'planilla',
+  efectivo_para_planilla: 'planilla',
+  pago_de_cuotas_igss: 'planilla',
+  pago_de_isr_retenido: 'planilla',
+  pago_de_retencion_a_tercero: 'planilla',
+  anticipo_de_salario: 'planilla',
 };
 
 /**
