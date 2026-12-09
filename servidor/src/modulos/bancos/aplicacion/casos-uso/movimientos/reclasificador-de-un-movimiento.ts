@@ -50,9 +50,7 @@ export class ReclasificadorDeUnMovimiento {
     const movimiento = await movimientoExistente(repositorio, movimientoId);
     const anterior = await consultas.obtener(movimientoId);
     await this.exigirClase(pedido.clase, anterior);
-    if (anterior.marcadaParaModulo && anterior.conceptoId !== concepto.id.valor) {
-      await this.revisarNotaMarcada(operador, anterior);
-    }
+    if (anterior.conceptoId !== concepto.id.valor) await this.revisarCambio(operador, anterior);
     const conceptoAnterior = movimiento.reclasificar(concepto.id.valor);
     await this.exigirConceptoElegible(operador, concepto, anterior);
     if (conceptoAnterior === concepto.id.valor) return false;
@@ -65,10 +63,13 @@ export class ReclasificadorDeUnMovimiento {
     return true;
   }
 
-  /** Una nota marcada con desglose no se reclasifica; sin él, Cuentas por pagar revisa que no esté ligada (CP4). */
-  private async revisarNotaMarcada(operador: Operador, marcada: MovimientoDto): Promise<void> {
-    if (marcada.desglose.length > 0) throw new NotaMarcadaConDesglose();
-    await this.dependencias.revisor.revisar(operador, { movimiento: marcada, cambio: 'reclasificar' });
+  /**
+   * Una nota marcada con desglose no se reclasifica; sin él, quien la marcó o la generó revisa que no esté ligada (CP4) y
+   * Cultivos, que no tenga costos asignados.
+   */
+  private async revisarCambio(operador: Operador, movimiento: MovimientoDto): Promise<void> {
+    if (movimiento.marcadaParaModulo && movimiento.desglose.length > 0) throw new NotaMarcadaConDesglose();
+    await this.dependencias.revisor.revisar(operador, { movimiento, cambio: 'reclasificar' });
   }
 
   /** Las notas solo tocan notas y cheques pendientes; los cheques ya clasificados son del permiso de los cheques. */

@@ -1925,3 +1925,8 @@ Labores y auxiliar de costos, programados en el servidor:
   saldo inicial del ciclo ya la cubre) y el libro avisa `linea_por_marcar_como_inventario` antes de poner la marca de inventario:
   Cultivos responde `linea_con_asignaciones` si la línea tiene asignaciones vigentes (cierra el camino descartar, asignar,
   devolver a la bandeja y recibir).
+- Segunda revisión de Opus (2026-12-09): Bancos avisa `bancos.movimiento_por_cambiar` siempre (antes salía sin avisar si el
+  movimiento no tenía origen ni marca, que es justo lo que Cultivos asigna), también al reclasificar; hay prueba con las rutas
+  reales de anular, corregir, reclasificar y eliminar. Contar asignaciones de una línea o de un movimiento toma el mismo candado
+  consultivo que `AsignarCosto`, para que la marca de inventario no corra en paralelo con una asignación. Un movimiento que tuvo
+  asignaciones (aunque anuladas) ya no se puede eliminar (`en_uso`): queda el rastro.

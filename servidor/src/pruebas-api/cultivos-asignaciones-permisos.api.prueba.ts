@@ -164,6 +164,58 @@ describe('avisos con un operador que no ve la localidad del ciclo (S-1)', () => 
   });
 });
 
+describe('cambios del movimiento desde las rutas reales de Bancos', () => {
+  it('con costos asignados no se anula, corrige, reclasifica ni elimina; liberado, sí se anula', async () => {
+    const cicloId = await nuevoCicloDe(e);
+    const movimientoId = await registrarEgreso(e, '80.00');
+    const asignada = await propietario().post(RUTA, {
+      ...deLinea(movimientoId, cicloId, '80'),
+      origen: 'movimiento_bancario',
+    });
+    expect(asignada.estado, JSON.stringify(asignada.cuerpo)).toBe(201);
+    const otro = await propietario().post('/api/bancos/conceptos', {
+      nombre: 'Otro concepto',
+      aplicaA: 'debito',
+      actividadDeFlujo: 'operacion',
+      grupoDeFlujo: null,
+      esCargoBancario: false,
+      pideDatosDeIntereses: false,
+      admiteFactura: false,
+      activo: true,
+    });
+    const nota = `/api/bancos/notas/${movimientoId}`;
+    const corregida = {
+      tipo: 'debito',
+      fecha: '2026-02-10',
+      monto: '50.00',
+      referencia: 'Flete',
+      beneficiario: 'Transportista',
+      observaciones: null,
+      cuentaBancariaId: e.cuentaBancariaId,
+      conceptoId: e.conceptoBancarioId,
+    };
+
+    const rechazos = [
+      await propietario().post(`${nota}/anular`, { motivo: 'Prueba' }),
+      await propietario().put(nota, corregida),
+      await propietario().post('/api/bancos/notas/reclasificar', {
+        movimientoIds: [movimientoId],
+        conceptoId: otro.cuerpo.id,
+      }),
+      await propietario().delete(nota, { motivo: 'Prueba' }),
+    ];
+
+    for (const r of rechazos) {
+      expect(r.estado, JSON.stringify(r.cuerpo)).toBe(422);
+      expect(r.cuerpo.error.codigo).toBe('movimiento_con_asignaciones');
+    }
+    const anulacion = await propietario().post(`${RUTA}/${asignada.cuerpo.id}/anular`, { motivo: 'Se libera' });
+    expect(anulacion.estado, JSON.stringify(anulacion.cuerpo)).toBeLessThan(300);
+    const liberada = await propietario().post(`${nota}/anular`, { motivo: 'Ya sin asignaciones' });
+    expect(liberada.estado, JSON.stringify(liberada.cuerpo)).toBeLessThan(300);
+  });
+});
+
 async function operadorDe(nombres: string): Promise<Operador> {
   const [fila] = await comoPropietario<{ id: string }>('select id from core.usuarios where nombres = $1', [nombres]);
   const { cuentaId, empresaId } = e.siembras.cuenta;

@@ -7,7 +7,8 @@ import type { ContadorDeAsignaciones } from '../../aplicacion/puertos/asignacion
  * una factura o cambia un movimiento puede no ver la localidad del ciclo, y la RLS le ocultaría la asignación.
  */
 export class ContadorDeAsignacionesDrizzle implements ContadorDeAsignaciones {
-  deLinea(lineaId: string): Promise<number> {
+  async deLinea(lineaId: string): Promise<number> {
+    await this.esperarAsignacionesEnCurso('linea_de_compra', lineaId);
     return this.contar(sql`select cultivos.asignaciones_vigentes_de_linea(${lineaId}::uuid) as total`);
   }
 
@@ -15,8 +16,19 @@ export class ContadorDeAsignacionesDrizzle implements ContadorDeAsignaciones {
     return this.contar(sql`select cultivos.asignaciones_vigentes_de_documento(${documentoId}::uuid) as total`);
   }
 
-  deMovimiento(movimientoId: string): Promise<number> {
+  async deMovimiento(movimientoId: string): Promise<number> {
+    await this.esperarAsignacionesEnCurso('movimiento_bancario', movimientoId);
     return this.contar(sql`select cultivos.asignaciones_vigentes_de_movimiento(${movimientoId}::uuid) as total`);
+  }
+
+  /**
+   * Toma el mismo candado consultivo que `AsignarCosto` (`OrigenesDeCostoDrizzle.bloquear`): si alguien está asignando esa
+   * línea o movimiento, espera a que confirme y el conteo ya lo ve (el `for share` del documento no basta: no se excluyen).
+   */
+  private async esperarAsignacionesEnCurso(origen: string, id: string): Promise<void> {
+    await transaccionEnCurso().execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`cultivos.asignaciones:${origen}:${id}`}, 0))`,
+    );
   }
 
   private async contar(consulta: ReturnType<typeof sql>): Promise<number> {
