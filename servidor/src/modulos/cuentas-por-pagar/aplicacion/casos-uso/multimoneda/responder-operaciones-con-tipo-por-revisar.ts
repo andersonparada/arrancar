@@ -8,7 +8,7 @@ import type { DependenciasDeLasPartidas } from './responder-partidas-en-moneda-e
  * Responde `multimoneda.operaciones_con_tipo_por_revisar` (§8.6) con las operaciones propias de este módulo en moneda
  * extranjera dentro del rango: saldos iniciales, pagos de la misma moneda de la cuenta, aplicaciones de notas y ajustes, con
  * el tipo con que se guardaron. Multimoneda compara con el tipo vigente hoy; aquí no se decide nada. Los documentos del
- * libro los informa Libro de compras, y los pagos cruzados (tipo acordado) no entran porque su tipo no es el oficial.
+ * libro los informa Libro de compras, y los pagos cruzados con tipo acordado no entran porque su tipo no es el oficial (los cruzados sin acordado sí).
  */
 export class ResponderOperacionesConTipoPorRevisar {
   private readonly consultas: ConsultasDePartidasEnMoneda;

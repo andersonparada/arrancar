@@ -2214,11 +2214,13 @@ extranjera (`forma: 'partida'`, recurso `cuentas-por-pagar.documentos`, ruta `/c
 
 **`multimoneda.operaciones_con_tipo_por_revisar`** (`ResponderOperacionesConTipoPorRevisar`): candidatas en el rango con el tipo guardado
 (Multimoneda compara con el vigente hoy). Entran saldos iniciales extranjeros (fecha = el corte, con la fecha del tipo guardada), pagos
-vigentes de la misma moneda de la cuenta (no los cruzados, cuyo tipo es el acordado, ni la cuenta de apertura, ni los de nota ligada, que
+vigentes con deuda en moneda extranjera cuyo tipo es el oficial del día: los de la misma moneda de la cuenta y los cruzados **sin tipo acordado** (`tipo_de_cambio = tipo_de_referencia`; ahí se confirma el tipo anterior, PU-10; se informan en la moneda de la deuda; no los cruzados con tipo acordado, ni la cuenta de apertura, ni los de nota ligada, que
 guardan el tipo de la nota), aplicaciones de notas y ajustes vigentes sin pago (los que nacen de un pago heredan su tipo, acordado o de la
 nota, y pueden saldarse después: corrección de la revisión, con prueba de API). Los documentos del libro los informa Libro de compras. **Decisión:** pagos, aplicaciones y ajustes no guardan la fecha
 del tipo, así que `fechaDelTipoDeCambio` es la fecha de la operación: solo puede salir «tipo distinto del vigente», nunca «tipo anterior»
 (el caso de un tipo publicado después se ve igual por la diferencia con el vigente).
+
+**Unidad de trabajo (revisión de Opus).** Multimoneda pregunta desde el controlador sin transacción, así que cada respuesta de Cuentas por pagar abre la suya con `unidadDeTrabajo.ejecutar(operador, …)` (se une a la de quien pregunta si ya hay una). Prueba de API por las rutas reales `/api/multimoneda/diferencial` y `/por-revisar`.
 
 **Pruebas.** Unitarias: `liquidaciones-del-mes`, `partida-en-moneda`, `responder-a-multimoneda`; de API:
 `cuentas-por-pagar-multimoneda-partidas` (cargo con retención y pago, pago anulado, nota en dólares, mes posterior, cuadre con

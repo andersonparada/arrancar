@@ -57,17 +57,21 @@ function saldosIniciales({
   );
 }
 
-/** Los pagos vigentes cuya cuenta es de la moneda de los cargos: su tipo es el oficial del día (los cruzados llevan el acordado y los de nota ligada, el de la nota). */
+/**
+ * Los pagos vigentes cuyo tipo es el oficial del día: los de la moneda de los cargos y los cruzados sin tipo acordado (su tipo
+ * es el de referencia, y es ahí donde se confirma el tipo anterior). Los cruzados con tipo acordado y los de nota ligada no
+ * entran: su tipo es el pactado o el de la nota.
+ */
 function pagos({ empresaId, desde, hasta }: RangoDeLaPregunta): Promise<OperacionConTipoPorRevisar[]> {
   return leer(
-    sql`select p.id::text as id, p.id::text as ruta_id, p.moneda, p.fecha::text as fecha, p.fecha::text as fecha_del_tipo,
+    sql`select p.id::text as id, p.id::text as ruta_id, p.moneda_de_los_cargos as moneda, p.fecha::text as fecha, p.fecha::text as fecha_del_tipo,
            p.tipo_de_cambio::text as tipo_de_cambio, p.monto::text as monto, p.monto_en_quetzales::text as en_quetzales,
            'Pago n.º ' || p.numero || ' · ' || t.nombre_mostrar as descripcion
       from cuentas_por_pagar.pagos p
       join terceros.proveedores v on v.id = p.proveedor_id
       join terceros.terceros t on t.id = v.tercero_id
-     where p.empresa_id = ${empresaId}::uuid and p.estado = 'vigente' and p.moneda <> 'GTQ'
-       and p.moneda = p.moneda_de_los_cargos and p.forma not in ('cuenta_de_apertura', 'nota_ligada')
+     where p.empresa_id = ${empresaId}::uuid and p.estado = 'vigente' and p.moneda_de_los_cargos <> 'GTQ'
+       and (p.moneda = p.moneda_de_los_cargos or p.tipo_de_cambio = p.tipo_de_referencia) and p.forma not in ('cuenta_de_apertura', 'nota_ligada')
        and p.fecha between ${desde}::date and ${hasta}::date
      order by p.fecha, p.numero`,
     DE_PAGO,

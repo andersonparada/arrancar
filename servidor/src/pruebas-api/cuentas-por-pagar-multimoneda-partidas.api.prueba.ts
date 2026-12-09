@@ -199,6 +199,20 @@ describe('las operaciones con tipo por revisar', () => {
     expect(operaciones.some(({ registroId }) => registroId === anulado.id)).toBe(false);
   });
 
+  it('informa el pago cruzado sin tipo acordado (su tipo es el de referencia) y no el que lleva tipo acordado', async () => {
+    const { proveedor, cargo } = await d.proveedorConCargo();
+    const sinAcordar = (await pagar(d.e.nota(proveedor.proveedorId, [{ cargoId: cargo, monto: '100.00' }]))).cuerpo;
+    const acordado = (
+      await pagar(d.e.nota(proveedor.proveedorId, [{ cargoId: cargo, monto: '100.00' }], { tipoDeCambio: '7.7' }))
+    ).cuerpo;
+    expect(sinAcordar.monedaDeLosCargos, JSON.stringify(sinAcordar)).toBe('USD');
+
+    const operaciones = await operacionesEn();
+
+    expect(operaciones.some(({ registroId }) => registroId === sinAcordar.id)).toBe(true);
+    expect(operaciones.some(({ registroId }) => registroId === acordado.id)).toBe(false);
+  });
+
   it('no informa los pagos de nota ligada, que guardan el tipo de la nota, ni las diferencias que nacen de un pago', async () => {
     const { proveedor, cargo } = await d.proveedorConCargo();
     const propietario = d.e.propietario();
@@ -253,5 +267,26 @@ describe('las operaciones con tipo por revisar', () => {
 
   it('fuera del rango no informa nada', async () => {
     expect(await operacionesEn(DESPUES)).toEqual([]);
+  });
+});
+
+describe('por las rutas reales de Multimoneda (sin unidad de trabajo de quien pregunta)', () => {
+  it('el diferencial y la lista por revisar responden 200 con Cuentas por pagar activo', async () => {
+    const { proveedor, cargo } = await d.proveedorConCargo();
+    await pagar(d.chequeEnDolares(proveedor.proveedorId, [{ cargoId: cargo, monto: '300.00' }]));
+    const propietario = d.e.propietario();
+    const mes = '2026-11';
+    const cierre = await entorno.soporte.post('/api/tipos-de-cambio', {
+      ...{ moneda: 'USD', fecha: '2026-11-30', referencia: '7.5', motivo: 'Cierre de la prueba de rutas' },
+    });
+    expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(201);
+
+    const diferencial = await propietario.get(`/api/multimoneda/diferencial?mes=${mes}`);
+    const porRevisar = await propietario.get(
+      `/api/multimoneda/diferencial/por-revisar?desde=${MES.desde}&hasta=${MES.hasta}`,
+    );
+
+    expect(diferencial.estado, JSON.stringify(diferencial.cuerpo)).toBe(200);
+    expect(porRevisar.estado, JSON.stringify(porRevisar.cuerpo)).toBe(200);
   });
 });
