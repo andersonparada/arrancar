@@ -2215,3 +2215,42 @@ el reparto (ya no depende de PL-9). Permisos, auditoría, errores, Excel, client
 - **P-23 = a todos:** el municipio de vecindad se pide a todos los trabajadores (libro de salarios y aviso de duplicados).
 - **P-24 = no:** al importar desde Excel se exige la fecha de nacimiento; la declaración de mayoría de edad se hace en
   pantalla, persona por persona.
+
+### 22.12 Dictamen del contador sobre PL-0a y PL-0b ya programados (2026-12-09)
+
+**PL-0a (semilla de cifras).** Correcto: IGSS 4.83/10.67, IRTRA 1, INTECAP 1, bonificación Q250, recargo 50 % (piso, art. 121),
+tope de 12 horas (art. 122), los seis salarios mínimos 2026 (Acuerdo Gubernativo 256-2025; el mensual se usa tal como sale,
+no se recalcula del diario) y las circunscripciones (CE1 = los 17 municipios del departamento de Guatemala; se quita «por
+cotejar»). Hay que corregir:
+- **Escala del art. 67:** el tercer escalón es (9 meses o más → **3** meses de medio salario), no 4. El primer umbral es
+  **estricto** («mayor de dos meses»): con exactamente 2 meses no corresponde. La antigüedad es trabajo continuo desde el
+  inicio de la relación hasta el día en que empieza la suspensión, en meses de calendario (LOJ art. 45 c: el mes termina la
+  víspera del día en que empezó); los contratos sucesivos no cortan la continuidad (CT art. 26). Pruebas en los bordes 2, 6
+  y 9 meses exactos.
+- **Fuentes:** IRTRA = Decreto 1528 art. 12, reformado por el Decreto 43-92 (no «Decreto 1440»). IGSS = IVS 1.83/3.67
+  (Acuerdo 1124) + enfermedad y maternidad 2/4 + accidentes 1/3. INTECAP = Decreto 17-72 (artículo por confirmar).
+  Embargo por alimentos 50 % = CT art. 97 primer párrafo (se quita «por revisar»). Embargo general 35 % = CT art. 96 e)
+  (65 % inembargable); su base va en `planilla.embargos.base` (C12, P-14).
+- **Sembrar `embargo_adicional_con_alimentos_pct` = 10** (CT art. 97 último párrafo; los de alimentos tienen prioridad). El
+  abogado (P-14) solo valida cómo se combinan.
+
+**PL-0b (conceptos de Bancos).** Correcto: `pago_de_planilla`, `pago_de_cuotas_igss` (una sola boleta con IRTRA e INTECAP),
+`pago_de_retencion_a_tercero` y `anticipo_de_salario` en operación (NIIF pymes 7.4 d); `efectivo_para_planilla` y su
+devolución sin flujo; reservas y aprobación como los demás reservados. Un **préstamo** al empleado (a plazos, no salario
+adelantado) es de inversión (7.5 e) y no usa `anticipo_de_salario`: decirlo en la ayuda del concepto y en PL-8. Hay que
+corregir:
+- **Duplicados (P-25, respuesta del usuario):** se **quitan** de la lista sugerida «Planilla» e «IGSS, IRTRA e INTECAP». Las
+  empresas que ya los tienen los conservan (con sus movimientos) y pueden inactivarlos.
+- **Retenciones (P-26):** `pago_de_isr_retenido` y `pago_de_retencion_a_tercero` van en un grupo propio **«Retenciones de
+  planilla pagadas»**, no en «Pago de impuestos» (el ISR retenido es del trabajador; mezclarlo infla los impuestos propios y
+  estorba la revelación de 7.17). Nombre aceptable: «Pago de ISR retenido de planilla».
+- **Faltantes (P-27):** `faltante_de_efectivo_de_planilla` comparte el grupo «Faltantes de efectivo» con `faltante_de_efectivo`.
+- **Leyenda del flujo:** el texto pasa a «Los pagos en efectivo (a proveedores y de planilla) se muestran en la fecha del
+  retiro del banco, no en la del pago. Es un reporte de gestión.» y debe salir siempre que haya un movimiento que venga de un
+  retiro de efectivo (también cuando se gastó completo sin faltante), no solo cuando aparece la clave `efectivo_para_*` o
+  `faltante_*`. El mismo hueco existe en Cuentas por pagar con `pago_a_proveedor`.
+- **P-28:** se siembra ya el 10 % del embargo adicional (arriba).
+
+Quedan por confirmar (sin bloquear): el acuerdo del IGSS que fija enfermedad, maternidad y accidentes; el artículo del
+Decreto 17-72 y si hay patronos exentos; la numeración de la sección 7 en la 3.ª edición de la NIIF para las pymes. El
+acuerdo de salarios mínimos 2027 debe publicarse en diciembre de 2026: Soporte agrega la vigencia 2027-01-01.
