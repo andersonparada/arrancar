@@ -62,6 +62,23 @@ describe('formulario de lotes', () => {
   });
 });
 
+describe('metas del plan en la unidad de la empresa', () => {
+  it('en libras se muestran convertidas y se mandan en kilos', () => {
+    const edicion = edicionDeLote(lote, 'lb');
+    expect(edicion.pesoMeta).toBe('771.62');
+    expect(edicion.gdpMeta).toBe('1.764');
+    const datos = datosDeEdicionDeLote(edicion, 'lb');
+    expect(datos.pesoMetaKg).toBe('350.00');
+    expect(datos.gdpMetaKg).toBe('0.800');
+  });
+
+  it('una meta nueva escrita en libras viaja en kilos, y vacía va null', () => {
+    const nuevo = { ...edicionDeLoteNuevo('bovino', '2026-12-09'), pesoMeta: '1100', localidadId: 'f' };
+    expect(datosDeLote(nuevo, 'lb').pesoMetaKg).toBe('498.95');
+    expect(datosDeLote(nuevo, 'lb').gdpMetaKg).toBeNull();
+  });
+});
+
 describe('resumen de las acciones del lote', () => {
   const animal = (id: string, loteId: string | null) => ({
     id,

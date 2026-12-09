@@ -9,6 +9,7 @@ import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/Ventana
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import FiltrosDeLotes from '../componentes/lotes/FiltrosDeLotes.vue';
 import { hoyEnIso } from '../composables/animales/edicion-de-animal';
+import { usarUnidadDePeso } from '../composables/animales/usar-unidad-de-peso';
 import { detallesDeLaTarjeta } from '../composables/lotes/detalles-de-lote';
 import { esPlanDeLevante, metaVencida } from '../composables/lotes/plan-de-levante';
 import { usarListaDeLotes } from '../composables/lotes/usar-lista-de-lotes';
@@ -26,6 +27,7 @@ const { filtros, registros, cargando, intercambio } = lista;
 const ventana = props.modo === 'operacion' ? VENTANAS_GANADERIA.lotesDeOperacion : VENTANAS_GANADERIA.lotes;
 const PERMISOS_DE_EXCEL = { importar: 'ganaderia.lotes.importar', exportar: 'ganaderia.lotes.exportar' };
 const hoy = hoyEnIso();
+const { unidad } = usarUnidadDePeso();
 const insignia = (lote: (typeof registros.value)[number]) => {
   if (lote.estado === 'cerrado') return 'Cerrado';
   if (metaVencida(lote, hoy)) return 'Pasó la meta';
@@ -78,7 +80,7 @@ const insignia = (lote: (typeof registros.value)[number]) => {
       <li v-for="lote in registros" :key="lote.id">
         <TarjetaDeRegistro
           :titulo="lote.nombre"
-          :detalles="detallesDeLaTarjeta(lote, hoy)"
+          :detalles="detallesDeLaTarjeta(lote, hoy, unidad)"
           permiso="ganaderia.lotes.editar"
           :insignia="insignia(lote)"
           :destino="{ name: 'ganaderia.lotes.ficha', params: { loteId: lote.id } }"

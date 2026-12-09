@@ -4,13 +4,19 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { NOMBRES_DE_FINALIDAD, type EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
+import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
 import { opcionesDeEspecie, type Especie } from '../../composables/especies';
 
 /**
  * Los campos del lote. La finca y la especie se eligen al registrar y ya no cambian (los animales del lote son de esa
  * finca y de esa especie); las metas son opcionales y, con alguna, el lote es un plan de levante.
  */
-const props = defineProps<{ errores: Record<string, string>; fincas: OpcionDeRegistro[]; habilitadas: Especie[] }>();
+const props = defineProps<{
+  errores: Record<string, string>;
+  fincas: OpcionDeRegistro[];
+  habilitadas: Especie[];
+  unidad: UnidadDePeso;
+}>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 
 const esNuevo = computed(() => edicion.value.id === null);
@@ -75,16 +81,16 @@ const nombreDeFinca = computed(
       </p>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <CampoTexto
-          v-model="edicion.pesoMetaKg"
-          etiqueta="Peso meta (kg)"
+          v-model="edicion.pesoMeta"
+          :etiqueta="`Peso meta (${unidad})`"
           tipo="number"
           paso="any"
           modo-de-entrada="decimal"
           :error="errores.pesoMetaKg"
         />
         <CampoTexto
-          v-model="edicion.gdpMetaKg"
-          etiqueta="Ganancia diaria meta (kg por día)"
+          v-model="edicion.gdpMeta"
+          :etiqueta="`Ganancia diaria meta (${unidad} por día)`"
           tipo="number"
           paso="any"
           modo-de-entrada="decimal"

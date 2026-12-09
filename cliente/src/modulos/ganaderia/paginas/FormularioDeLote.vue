@@ -12,7 +12,7 @@ const props = defineProps<{ loteId?: string }>();
 
 const router = useRouter();
 const ventana = VENTANAS_GANADERIA.lotes;
-const { edicion, cargando, enviando, errores, guardar, fincas, habilitadas } = usarFormularioDeLote(
+const { edicion, cargando, enviando, errores, guardar, fincas, habilitadas, unidad } = usarFormularioDeLote(
   props.loteId ?? null,
 );
 const volver = props.loteId
@@ -31,7 +31,7 @@ async function guardarYVerFicha(): Promise<void> {
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
     <TarjetaBase v-else>
-      <CamposDeLote v-model="edicion" :errores="errores" :fincas="fincas" :habilitadas="habilitadas" />
+      <CamposDeLote v-model="edicion" :errores="errores" :fincas="fincas" :habilitadas="habilitadas" :unidad="unidad" />
     </TarjetaBase>
 
     <div class="flex justify-end gap-2">

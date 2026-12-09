@@ -2,6 +2,7 @@ import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeEdicionDeLote, DatosDeLote, FinalidadDeLote, FichaDeLote } from '../../servicios/lotes.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import type { Especie } from '../especies';
+import { LIBRAS_POR_KILO, type UnidadDePeso } from '../animales/conversion-de-peso';
 
 export const NOMBRES_DE_FINALIDAD: Record<FinalidadDeLote, string> = {
   levante: 'Levante',
@@ -22,8 +23,10 @@ export interface EdicionDeLote {
   especie: Especie;
   finalidad: FinalidadDeLote;
   fechaDeInicio: string;
-  pesoMetaKg: string | number;
-  gdpMetaKg: string | number;
+  /** En la unidad de peso de la empresa. */
+  pesoMeta: string | number;
+  /** En la unidad de peso de la empresa por día. */
+  gdpMeta: string | number;
   fechaObjetivo: string;
   observaciones: string;
 }
@@ -37,14 +40,30 @@ export const edicionDeLoteNuevo = (especie: Especie = 'bovino', hoy: string = ho
   especie,
   finalidad: 'levante',
   fechaDeInicio: hoy,
-  pesoMetaKg: '',
-  gdpMetaKg: '',
+  pesoMeta: '',
+  gdpMeta: '',
   fechaObjetivo: '',
   observaciones: '',
 });
 
-/** El formulario con los datos del lote guardado. */
-export const edicionDeLote = (lote: FichaDeLote): EdicionDeLote => ({
+/** Un peso guardado en kilos, escrito en la unidad de la empresa (vacío si no hay). */
+const metaParaEditar = (kilos: string | null, unidad: UnidadDePeso, decimales: number): string => {
+  if (kilos === null || kilos === '') return '';
+  const valor = unidad === 'lb' ? Number(kilos) * LIBRAS_POR_KILO : Number(kilos);
+  return String(Number(valor.toFixed(decimales)));
+};
+
+/** Lo escrito en la unidad de la empresa, en kilos con los decimales dados; `null` si está vacío. */
+const metaEnKilos = (texto: string | number, unidad: UnidadDePeso, decimales: number): string | null => {
+  const escrito = textoONulo(texto);
+  if (escrito === null) return null;
+  const valor = Number(String(escrito).replace(',', '.'));
+  if (!Number.isFinite(valor)) return String(escrito);
+  return (unidad === 'lb' ? valor / LIBRAS_POR_KILO : valor).toFixed(decimales);
+};
+
+/** El formulario con los datos del lote guardado; las metas se muestran en la unidad de peso de la empresa. */
+export const edicionDeLote = (lote: FichaDeLote, unidad: UnidadDePeso = 'kg'): EdicionDeLote => ({
   id: lote.id,
   codigo: textoDeEdicion(lote.codigo),
   nombre: textoDeEdicion(lote.nombre),
@@ -52,27 +71,30 @@ export const edicionDeLote = (lote: FichaDeLote): EdicionDeLote => ({
   especie: lote.especie,
   finalidad: lote.finalidad,
   fechaDeInicio: textoDeEdicion(lote.fechaDeInicio),
-  pesoMetaKg: textoDeEdicion(lote.pesoMetaKg),
-  gdpMetaKg: textoDeEdicion(lote.gdpMetaKg),
+  pesoMeta: metaParaEditar(lote.pesoMetaKg, unidad, 2),
+  gdpMeta: metaParaEditar(lote.gdpMetaKg, unidad, 3),
   fechaObjetivo: textoDeEdicion(lote.fechaObjetivo),
   observaciones: textoDeEdicion(lote.observaciones),
 });
 
-/** Lo que se corrige de un lote ya guardado: la finca y la especie no viajan (el servidor no las acepta). */
-export const datosDeEdicionDeLote = (edicion: EdicionDeLote): DatosDeEdicionDeLote => ({
+/**
+ * Lo que se corrige de un lote ya guardado: la finca y la especie no viajan (el servidor no las acepta). Las metas
+ * viajan en kilos.
+ */
+export const datosDeEdicionDeLote = (edicion: EdicionDeLote, unidad: UnidadDePeso = 'kg'): DatosDeEdicionDeLote => ({
   codigo: edicion.codigo.trim(),
   nombre: edicion.nombre.trim(),
   finalidad: edicion.finalidad,
   fechaDeInicio: edicion.fechaDeInicio,
-  pesoMetaKg: textoONulo(edicion.pesoMetaKg),
-  gdpMetaKg: textoONulo(edicion.gdpMetaKg),
+  pesoMetaKg: metaEnKilos(edicion.pesoMeta, unidad, 2),
+  gdpMetaKg: metaEnKilos(edicion.gdpMeta, unidad, 3),
   fechaObjetivo: textoONulo(edicion.fechaObjetivo),
   observaciones: textoONulo(edicion.observaciones),
 });
 
 /** Lo que se manda para registrar un lote: lo corregible y, además, su finca y su especie. */
-export const datosDeLote = (edicion: EdicionDeLote): DatosDeLote => ({
-  ...datosDeEdicionDeLote(edicion),
+export const datosDeLote = (edicion: EdicionDeLote, unidad: UnidadDePeso = 'kg'): DatosDeLote => ({
+  ...datosDeEdicionDeLote(edicion, unidad),
   localidadId: edicion.localidadId ?? '',
   especie: edicion.especie,
 });

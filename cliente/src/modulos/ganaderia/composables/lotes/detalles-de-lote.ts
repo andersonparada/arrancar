@@ -1,23 +1,35 @@
 import { formatearCantidad, formatearFecha, formatearOpcion, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { Lote } from '../../servicios/lotes.api';
+import { kilosALibras, type UnidadDePeso, LIBRAS_POR_KILO } from '../animales/conversion-de-peso';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import { NOMBRES_DE_ESPECIE } from '../especies';
 import { NOMBRES_DE_FINALIDAD } from './edicion-de-lote';
 import { diasALaMeta, esPlanDeLevante, textoDeDiasALaMeta } from './plan-de-levante';
 
+const peso = (kilos: string | number | null, unidad: UnidadDePeso) =>
+  kilos === null ? '—' : formatearCantidad(unidad === 'lb' ? kilosALibras(Number(kilos)) : Number(kilos), unidad, 2);
+
+const ganancia = (kilos: string | null, unidad: UnidadDePeso) =>
+  kilos === null
+    ? '—'
+    : formatearCantidad(unidad === 'lb' ? Number(kilos) * LIBRAS_POR_KILO : Number(kilos), `${unidad} por día`, 3);
+
 const cabezas = (cantidad: number) => (cantidad === 1 ? '1 cabeza' : `${cantidad} cabezas`);
 
 /** Lo que muestra la tarjeta del lote además de su nombre: lo que se necesita para elegirlo de un vistazo. */
-export function detallesDeLaTarjeta(lote: Lote, hoy: string = hoyEnIso()): DetalleDeRegistro[] {
+export function detallesDeLaTarjeta(
+  lote: Lote,
+  hoy: string = hoyEnIso(),
+  unidad: UnidadDePeso = 'kg',
+): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Finca', valor: lote.localidadNombre },
     { etiqueta: 'Cabezas', valor: cabezas(lote.cabezas) },
     { etiqueta: 'Finalidad', valor: formatearOpcion(NOMBRES_DE_FINALIDAD, lote.finalidad) },
     { etiqueta: 'Especie', valor: NOMBRES_DE_ESPECIE[lote.especie] },
   ];
-  if (lote.pesoMetaKg !== null)
-    detalles.push({ etiqueta: 'Peso meta', valor: formatearCantidad(lote.pesoMetaKg, 'kg') });
+  if (lote.pesoMetaKg !== null) detalles.push({ etiqueta: 'Peso meta', valor: peso(lote.pesoMetaKg, unidad) });
   if (lote.fechaObjetivo && lote.estado === 'abierto')
     detalles.push({ etiqueta: 'Meta', valor: textoDeDiasALaMeta(diasALaMeta(lote.fechaObjetivo, hoy)) });
   return detalles;
@@ -39,11 +51,15 @@ export function detallesDeLaFicha(lote: Lote): DetalleDeRegistro[] {
 }
 
 /** Las metas del plan de levante, para su tarjeta en la ficha; vacío si el lote no es un plan. */
-export function detallesDelPlan(lote: Lote, hoy: string = hoyEnIso()): DetalleDeRegistro[] {
+export function detallesDelPlan(
+  lote: Lote,
+  hoy: string = hoyEnIso(),
+  unidad: UnidadDePeso = 'kg',
+): DetalleDeRegistro[] {
   if (!esPlanDeLevante(lote)) return [];
   return [
-    { etiqueta: 'Peso meta', valor: formatearCantidad(lote.pesoMetaKg, 'kg') },
-    { etiqueta: 'Ganancia diaria meta', valor: formatearCantidad(lote.gdpMetaKg, 'kg por día', 3) },
+    { etiqueta: 'Peso meta', valor: peso(lote.pesoMetaKg, unidad) },
+    { etiqueta: 'Ganancia diaria meta', valor: ganancia(lote.gdpMetaKg, unidad) },
     { etiqueta: 'Fecha objetivo', valor: formatearFecha(lote.fechaObjetivo) },
     { etiqueta: 'Tiempo a la meta', valor: textoDeDiasALaMeta(diasALaMeta(lote.fechaObjetivo, hoy)) },
   ];

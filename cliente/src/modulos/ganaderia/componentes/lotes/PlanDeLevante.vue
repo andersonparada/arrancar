@@ -4,6 +4,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { detallesDelPlan } from '../../composables/lotes/detalles-de-lote';
 import { metaVencida } from '../../composables/lotes/plan-de-levante';
+import { usarUnidadDePeso } from '../../composables/animales/usar-unidad-de-peso';
 import type { Lote } from '../../servicios/lotes.api';
 
 /**
@@ -11,7 +12,8 @@ import type { Lote } from '../../servicios/lotes.api';
  * llega con los pesajes (GAN-5c): hasta entonces solo se ven las metas.
  */
 const props = defineProps<{ lote: Lote; hoy: string }>();
-const detalles = computed(() => detallesDelPlan(props.lote, props.hoy));
+const { unidad } = usarUnidadDePeso();
+const detalles = computed(() => detallesDelPlan(props.lote, props.hoy, unidad.value));
 const vencido = computed(() => metaVencida(props.lote, props.hoy));
 </script>
 
