@@ -97,4 +97,26 @@ describe('RegistrarPersonasIndividuales', () => {
     const { personas } = await registrar(...Array.from({ length: 200 }, () => persona()));
     expect(personas).toHaveLength(200);
   });
+
+  it('los rechazos dicen qué persona del lote falló', async () => {
+    await registrar(persona({ dpi: DPI }), persona({ nombres: 'Rosa', nit: NIT }));
+    const tercero = (await terceros.buscarPorDpi(DPI))!;
+    tercero.cambiarDatos({ ...tercero.instantanea(), activo: false });
+    const casos = [
+      registrar(persona(), persona({ nombres: 'Mario', dpi: DPI })),
+      registrar(persona(), persona(), persona({ nombres: 'Elsa', nit: NIT })),
+      registrar(persona(), persona({ nombres: ' ' })),
+      registrar(persona({ dpi: '123' })),
+    ];
+    const errores = await Promise.all(casos.map((c) => c.catch((e: unknown) => e)));
+    expect(errores.map((e) => (e as { detalles: unknown }).detalles)).toEqual([
+      { indice: 1 },
+      { indice: 2 },
+      { indice: 1 },
+      { indice: 0 },
+    ]);
+    expect((errores[0] as Error).message).toContain('Persona 2 (Mario Pérez)');
+    expect(errores[0]).toBeInstanceOf(TerceroInactivo);
+    expect(errores[1]).toBeInstanceOf(NitYaRegistrado);
+  });
 });

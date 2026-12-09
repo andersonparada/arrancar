@@ -3,6 +3,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Dpi } from '../../../../core/compartido/dominio/objetos-valor/dpi.js';
 import { Nit } from '../../../../core/compartido/dominio/objetos-valor/nit.js';
+import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { FaltaElApellido, LoteDePersonasInvalido, TerceroInactivo } from '../../../dominio/errores.js';
 import { IdentidadDeTercero } from '../../../dominio/identidad-de-tercero.js';
 import { Tercero } from '../../../dominio/tercero.js';
@@ -34,6 +35,18 @@ interface PersonaValidada {
   nit: Nit | null;
 }
 
+/**
+ * Dice qué persona del lote falló: `detalles` lleva `indice` (desde 0) y el mensaje, su posición y nombre.
+ * La clase y el código del error no cambian.
+ */
+function situarEnElLote(error: unknown, indice: number, pedida: PersonaIndividualPedida): unknown {
+  if (!(error instanceof ErrorEsperado)) return error;
+  const nombre = `${pedida.nombres} ${pedida.apellidos}`.trim();
+  error.message = `Persona ${indice + 1}${nombre ? ` (${nombre})` : ''}: ${error.message}`;
+  Object.assign(error, { detalles: { indice } });
+  return error;
+}
+
 /** Máximo de personas por lote (el mismo del alta rápida de Planilla). */
 export const MAXIMO_DE_PERSONAS_POR_LOTE = 200;
 
@@ -52,6 +65,7 @@ export class RegistrarPersonasIndividuales {
    * @throws FaltaElNombre o FaltaElApellido si a alguien le falta.
    * @throws DpiInvalido o NitInvalido si un número no sirve.
    * @throws TerceroInactivo si el DPI es de un tercero inactivo.
+   * Todo rechazo de una persona lleva `detalles.indice` y su posición en el mensaje.
    * @throws NitYaRegistrado si el NIT es de otro tercero.
    */
   async ejecutar(
@@ -59,12 +73,30 @@ export class RegistrarPersonasIndividuales {
     personas: PersonaIndividualPedida[],
   ): Promise<{ personas: PersonaIndividualRegistrada[] }> {
     this.exigirLoteValido(personas);
-    const validadas = personas.map((persona) => this.validar(persona));
+    const validadas = personas.map((persona, indice) => this.enLaFila(indice, personas, () => this.validar(persona)));
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const registradas: PersonaIndividualRegistrada[] = [];
-      for (const persona of validadas) registradas.push(await this.registrar(operador, persona));
+      for (const [indice, persona] of validadas.entries()) {
+        registradas.push(await this.enLaFilaAsync(indice, personas, () => this.registrar(operador, persona)));
+      }
       return { personas: registradas };
     });
+  }
+
+  private enLaFila<T>(indice: number, personas: PersonaIndividualPedida[], accion: () => T): T {
+    try {
+      return accion();
+    } catch (error) {
+      throw situarEnElLote(error, indice, personas[indice]!);
+    }
+  }
+
+  private async enLaFilaAsync<T>(indice: number, personas: PersonaIndividualPedida[], accion: () => Promise<T>) {
+    try {
+      return await accion();
+    } catch (error) {
+      throw situarEnElLote(error, indice, personas[indice]!);
+    }
   }
 
   private exigirLoteValido(personas: PersonaIndividualPedida[]): void {
