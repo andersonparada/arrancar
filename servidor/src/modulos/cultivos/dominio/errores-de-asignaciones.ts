@@ -64,6 +64,15 @@ export class DocumentoConAsignaciones extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La línea ya tiene costos asignados en Cultivos: meterla al inventario contaría el costo dos veces. */
+export class LineaConAsignaciones extends ReglaDeNegocioInfringida {
+  readonly codigo = 'linea_con_asignaciones';
+
+  constructor() {
+    super('La línea tiene costos asignados en Cultivos; anule primero la asignación para llevarla al inventario.');
+  }
+}
+
 /** El movimiento de Bancos tiene costos asignados en Cultivos. */
 export class MovimientoConAsignaciones extends ReglaDeNegocioInfringida {
   readonly codigo = 'movimiento_con_asignaciones';

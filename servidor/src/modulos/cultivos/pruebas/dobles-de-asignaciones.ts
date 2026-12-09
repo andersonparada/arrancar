@@ -148,6 +148,10 @@ export class FechasAbiertasFijas implements FechasAbiertas {
 export class ContadorFijo implements ContadorDeAsignaciones {
   constructor(public cuenta = 0) {}
 
+  async deLinea(): Promise<number> {
+    return this.cuenta;
+  }
+
   async deDocumento(): Promise<number> {
     return this.cuenta;
   }

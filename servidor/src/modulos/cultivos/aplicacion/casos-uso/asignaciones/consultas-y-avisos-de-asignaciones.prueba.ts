@@ -6,7 +6,11 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
-import { DocumentoConAsignaciones, MovimientoConAsignaciones } from '../../../dominio/errores-de-asignaciones.js';
+import {
+  DocumentoConAsignaciones,
+  LineaConAsignaciones,
+  MovimientoConAsignaciones,
+} from '../../../dominio/errores-de-asignaciones.js';
 import {
   AsignacionesEnMemoria,
   ContadorFijo,
@@ -15,7 +19,7 @@ import {
   PorAsignarFijo,
   ReferenciasDeAsignacionesEnMemoria,
 } from '../../../pruebas/dobles-de-asignaciones.js';
-import { AuxiliarEnMemoria, CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
+import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from '../../../pruebas/dobles-de-labores.js';
 import type { VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
 import { ListarAsignaciones } from './consultar-asignaciones.js';
@@ -43,6 +47,7 @@ beforeEach(() => {
     porAsignar: new PorAsignarFijo(),
     contador: new ContadorFijo(),
     fechas: new FechasAbiertasFijas(),
+    fechaDeInicio: new FechaDeInicioFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([], []),
   };
 });
@@ -81,6 +86,7 @@ describe('avisos del libro y de Bancos', () => {
     );
     await expect(rechazar.movimiento(operador, { movimientoId: 'm', cambio: 'desmarcar' })).resolves.toBeUndefined();
     await expect(rechazar.documento(operador, { documentoId: 'd' })).rejects.toThrow(/anule primero la asignación/);
+    await expect(rechazar.linea(operador, { lineaId: 'l' })).rejects.toBeInstanceOf(LineaConAsignaciones);
   });
 
   it('sin asignaciones no hacen nada', async () => {
@@ -88,5 +94,6 @@ describe('avisos del libro y de Bancos', () => {
 
     await expect(rechazar.documento(operador, { documentoId: 'd' })).resolves.toBeUndefined();
     await expect(rechazar.movimiento(operador, { movimientoId: 'm', cambio: 'eliminar' })).resolves.toBeUndefined();
+    await expect(rechazar.linea(operador, { lineaId: 'l' })).resolves.toBeUndefined();
   });
 });

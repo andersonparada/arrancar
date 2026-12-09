@@ -19,7 +19,7 @@ import type {
   ReferenciasDeAsignaciones,
   RepositorioDeAsignaciones,
 } from '../../puertos/asignaciones.js';
-import type { AuxiliarDeCostos } from '../../puertos/labores.js';
+import type { AuxiliarDeCostos, FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 
 /** Lo que usan los casos de uso de las asignaciones. */
@@ -37,6 +37,7 @@ export interface DependenciasDeAsignaciones {
   porAsignar: ConsultasPorAsignar;
   contador: ContadorDeAsignaciones;
   fechas: FechasAbiertas;
+  fechaDeInicio: FechaDeInicioDeLaEmpresa;
   referencias: ReferenciasDeAsignaciones;
 }
 

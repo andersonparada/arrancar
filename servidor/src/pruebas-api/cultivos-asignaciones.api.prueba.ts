@@ -3,6 +3,9 @@
  * vez), lo que no se asigna (inventario, concepto marcado, pago de jornales), el auxiliar, la anulación y la auditoría.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import '../modulos/core/contratos/libro-de-compras.contratos.js';
+import { mediador } from '../modulos/core/mediador/contexto.js';
+import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 import { auditoriaDe } from './cultivos.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { instalarDestinoFalso, consultar } from './soporte/escenario-de-documentos.js';
@@ -125,6 +128,25 @@ describe('lo que no se asigna', () => {
     expect((await bandeja()).lineas.map((l: { lineaId: string }) => l.lineaId)).not.toContain(lineaId);
     expect(respuesta.estado).toBe(422);
     expect(respuesta.cuerpo.error.codigo).toBe('linea_no_asignable');
+  });
+
+  it('una línea con costo asignado no se puede llevar al inventario (ni descartada y devuelta a la bandeja)', async () => {
+    const cicloId = await nuevoCicloDe(e);
+    const { documentoId, lineaId } = await registrarFactura(e);
+    await consultar("update libro_de_compras.lineas_de_documento set tipo = 'bien' where id = $1", [lineaId]);
+    const operador = await operadorDeLaCuenta(e.siembras.cuenta);
+    const marcar = () =>
+      mediador.enviar(operador, 'libro-de-compras.cambiar_marca_de_inventario', {
+        lineaId,
+        documentoId,
+        esInventario: true,
+        motivo: 'Devuelta a la bandeja',
+      });
+    const creada = await propietario().post(RUTA, deLinea(lineaId, cicloId, '100'));
+
+    await expect(marcar()).rejects.toMatchObject({ codigo: 'linea_con_asignaciones' });
+    await propietario().post(`${RUTA}/${creada.cuerpo.id}/anular`, { motivo: 'Ciclo equivocado' });
+    await expect(marcar()).resolves.toBeUndefined();
   });
 
   it('un concepto marcado como no asignable a producción se rechaza y no sale en la bandeja', async () => {

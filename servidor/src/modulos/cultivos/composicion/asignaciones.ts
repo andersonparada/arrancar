@@ -11,6 +11,7 @@ import { ListarPorAsignar } from '../aplicacion/casos-uso/asignaciones/listar-po
 import { RechazarConAsignaciones } from '../aplicacion/casos-uso/asignaciones/rechazar-con-asignaciones.js';
 import { AsignacionesControlador } from '../http/asignaciones.controlador.js';
 import { rutasAsignaciones } from '../http/asignaciones.rutas.js';
+import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasDeAsignacionesDrizzle } from '../infraestructura/persistencia/consultas-de-asignaciones.drizzle.js';
@@ -37,6 +38,7 @@ function dependenciasDeAsignaciones(): DependenciasDeAsignaciones {
     porAsignar: new ConsultasPorAsignarDrizzle(),
     contador: new ContadorDeAsignacionesDrizzle(),
     fechas: new FechasAbiertasEnContabilidadEInventarios(),
+    fechaDeInicio: new FechaDeInicioEnMediador(),
     referencias: new ReferenciasDeAsignacionesDrizzle(),
   };
 }
@@ -53,6 +55,9 @@ export function escucharAvisosDeOrigenes(dependencias: DependenciasDeAsignacione
   );
   mediador.escuchar('cultivos', 'libro-de-compras.documento_por_eliminar', (aviso, operador) =>
     rechazar.documento(operador, aviso),
+  );
+  mediador.escuchar('cultivos', 'libro-de-compras.linea_por_marcar_como_inventario', (aviso, operador) =>
+    rechazar.linea(operador, aviso),
   );
   mediador.escuchar('cultivos', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     rechazar.movimiento(operador, aviso),

@@ -29,7 +29,7 @@ import {
   lineaDePrueba,
   movimientoDePrueba,
 } from '../../../pruebas/dobles-de-asignaciones.js';
-import { AuxiliarEnMemoria, CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
+import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from '../../../pruebas/dobles-de-labores.js';
 import type { SolicitudDeAsignacion, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import { SinPermisoDeCostos, SinPermisoDelOrigen } from '../../errores-de-costos.js';
 import { AnularAsignacion } from './anular-asignacion.js';
@@ -101,6 +101,7 @@ function armar(origenes = [LINEA, MOVIMIENTO]): void {
     porAsignar: new PorAsignarFijo(),
     contador: new ContadorFijo(),
     fechas,
+    fechaDeInicio: new FechaDeInicioFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD_VISIBLE]),
   };
 }
@@ -159,6 +160,13 @@ describe('AsignarCosto', () => {
     expect(asignacion.avisos).toEqual([
       expect.objectContaining({ codigo: 'fecha_movida_a_periodo_abierto', fechaOriginal: '2026-05-20' }),
     ]);
+  });
+
+  it('rechaza un costo anterior a la fecha de inicio de la empresa (el saldo inicial ya lo cubre)', async () => {
+    dependencias = { ...dependencias, fechaDeInicio: new FechaDeInicioFija('2026-06-01') };
+
+    await expect(asignar()).rejects.toBeInstanceOf(AsignacionInvalida);
+    expect(auxiliar.filas).toEqual([]);
   });
 
   it('un movimiento de Bancos lleva el aviso de deducibilidad', async () => {

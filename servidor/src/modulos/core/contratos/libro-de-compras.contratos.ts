@@ -232,6 +232,8 @@ declare module './mediador.contratos.js' {
     };
     /** Antes de eliminar: igual que el de anular. */
     'libro-de-compras.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumento };
+    /** Antes de poner la marca de inventario a una línea: quien ya la costeó (Cultivos) la rechaza. */
+    'libro-de-compras.linea_por_marcar_como_inventario': { lineaId: string; documentoId: string };
   }
 }
 

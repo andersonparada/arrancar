@@ -66,6 +66,7 @@ export interface ConsultasPorAsignar {
 
 /** Cuántas asignaciones vigentes tiene algo del libro o de Bancos, por funciones que no dependen de la localidad. */
 export interface ContadorDeAsignaciones {
+  deLinea(lineaId: string): Promise<number>;
   deDocumento(documentoId: string): Promise<number>;
   deMovimiento(movimientoId: string): Promise<number>;
 }

@@ -20,7 +20,7 @@ export interface AsignacionPreparada {
   avisos: AvisoDeAsignacion[];
 }
 
-type Piezas = Pick<DependenciasDeAsignaciones, 'ciclos' | 'origenes' | 'referencias' | 'fechas'>;
+type Piezas = Pick<DependenciasDeAsignaciones, 'ciclos' | 'origenes' | 'referencias' | 'fechas' | 'fechaDeInicio'>;
 
 /** Revisa que se pueda asignar lo pedido y arma los datos: destino, origen bloqueado, reglas de §3.4 y fecha. */
 export class PreparadorDeAsignacion {
@@ -46,6 +46,7 @@ export class PreparadorDeAsignacion {
     const montoCentavos = aCentavos(solicitud.monto);
     await this.exigirReglas(origen, { localidadId, montoCentavos });
     const fecha = await this.fecha(operador, { origen, ciclo });
+    await this.exigirDespuesDelInicio(operador, fecha.fecha);
     return {
       datos: this.datos({ solicitud, origen, localidadId, fecha, montoCentavos }),
       ciclo,
@@ -89,6 +90,15 @@ export class PreparadorDeAsignacion {
       },
       destino,
     );
+  }
+
+  /** Un costo anterior a la fecha de inicio de la empresa contaría dos veces: el saldo inicial del ciclo ya lo cubre. */
+  private async exigirDespuesDelInicio(operador: Operador, fecha: string): Promise<void> {
+    const inicio = await this.piezas.fechaDeInicio.obtener(operador);
+    if (inicio !== null && fecha < inicio)
+      throw new AsignacionInvalida(
+        `El costo no puede ser anterior a la fecha de inicio de la empresa (${inicio}): el saldo inicial ya lo cubre.`,
+      );
   }
 
   private async fecha(operador: Operador, entrada: { origen: OrigenLeido; ciclo: Ciclo | null }) {

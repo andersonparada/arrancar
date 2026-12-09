@@ -1,6 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CambioDeMovimiento } from '../../../../core/contratos/bancos.contratos.js';
-import { DocumentoConAsignaciones, MovimientoConAsignaciones } from '../../../dominio/errores-de-asignaciones.js';
+import {
+  DocumentoConAsignaciones,
+  LineaConAsignaciones,
+  MovimientoConAsignaciones,
+} from '../../../dominio/errores-de-asignaciones.js';
 import type { DependenciasDeAsignaciones } from './dependencias-de-asignaciones.js';
 
 type Piezas = Pick<DependenciasDeAsignaciones, 'unidadDeTrabajo' | 'contador'>;
@@ -17,6 +21,13 @@ export class RechazarConAsignaciones {
   documento(operador: Operador, { documentoId }: { documentoId: string }): Promise<void> {
     return this.piezas.unidadDeTrabajo.ejecutar(operador, async () => {
       if ((await this.piezas.contador.deDocumento(documentoId)) > 0) throw new DocumentoConAsignaciones();
+    });
+  }
+
+  /** @throws LineaConAsignaciones si la línea tiene asignaciones vigentes y se la quiere llevar al inventario. */
+  linea(operador: Operador, { lineaId }: { lineaId: string }): Promise<void> {
+    return this.piezas.unidadDeTrabajo.ejecutar(operador, async () => {
+      if ((await this.piezas.contador.deLinea(lineaId)) > 0) throw new LineaConAsignaciones();
     });
   }
 

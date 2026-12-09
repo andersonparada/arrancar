@@ -7,6 +7,10 @@ import type { ContadorDeAsignaciones } from '../../aplicacion/puertos/asignacion
  * una factura o cambia un movimiento puede no ver la localidad del ciclo, y la RLS le ocultaría la asignación.
  */
 export class ContadorDeAsignacionesDrizzle implements ContadorDeAsignaciones {
+  deLinea(lineaId: string): Promise<number> {
+    return this.contar(sql`select cultivos.asignaciones_vigentes_de_linea(${lineaId}::uuid) as total`);
+  }
+
   deDocumento(documentoId: string): Promise<number> {
     return this.contar(sql`select cultivos.asignaciones_vigentes_de_documento(${documentoId}::uuid) as total`);
   }
