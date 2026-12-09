@@ -33,6 +33,7 @@ const pago = (cambios: Record<string, unknown> = {}) => ({
   forma: 'cheque',
   fecha: '2026-05-10',
   montoCentavos: 50_000,
+  montoEnQuetzalesCentavos: 50_000,
   cuentaBancariaId: 'banco-1',
   efecto: 'banco',
   aplicaciones: [],
@@ -50,6 +51,15 @@ describe('pagos', () => {
     expect(lineasDe(plan)).toMatchObject([
       { rol: 'proveedores', proveedorId: 'prov-1', debe: 50_000 },
       { rol: 'cuenta_bancaria', llave: 'banco-1', cuentaBancariaId: 'banco-1', haber: 50_000 },
+    ]);
+  });
+
+  it('un pago en otra moneda asienta lo que liquida en quetzales, no el monto en la moneda de los cargos', () => {
+    const plan = planearPago({ montoCentavos: 110_200, montoEnQuetzalesCentavos: 826_500 });
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'proveedores', debe: 826_500 },
+      { rol: 'cuenta_bancaria', haber: 826_500 },
     ]);
   });
 
@@ -96,11 +106,33 @@ describe('ajustes y reintegros', () => {
         serie: 'N',
         numero: '9',
         montoCentavos: 1_500,
+        montoEnQuetzalesCentavos: 1_500,
         fecha: '2026-05-20',
         causa: 'no_recuperable',
         efecto,
       }),
     );
+
+  it('un ajuste en otra moneda asienta su equivalente en quetzales', () => {
+    const plan = new ReglaDeAjusteRegistrado().planear(
+      evento('cuentas-por-pagar.ajuste_registrado', {
+        ajusteId: 'aj-2',
+        proveedorId: 'prov-1',
+        serie: null,
+        numero: '9',
+        montoCentavos: 100,
+        montoEnQuetzalesCentavos: 760,
+        fecha: '2026-05-20',
+        causa: 'diferencia_menor',
+        efecto: 'ingreso',
+      }),
+    );
+
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'proveedores', debe: 760 },
+      { rol: 'otros_ingresos', haber: 760 },
+    ]);
+  });
 
   it('pérdida y transitoria cargan su cuenta contra Proveedores; el ingreso, al revés', () => {
     expect(lineasDe(ajuste('perdida'))).toMatchObject([

@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { TipoAnteriorSinConfirmar } from '../../../../core/monedas/dominio/errores.js';
 import { TipoDeCambio } from '../../../../core/compartido/dominio/tipo-de-cambio.js';
 import type { MonedaDeLaOrden } from '../../../../core/contratos/bancos.contratos.js';
 import { MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
@@ -6,7 +7,6 @@ import { convertirPago, type EntradaDeConversion, type MonedaDelPago } from '../
 import { monedaDeLosCargos, tipoAcordadoDelPago } from '../../../dominio/reglas-de-moneda-del-pago.js';
 import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import type { MovimientoCreado, PagosEnBancos } from '../../puertos/puertos-de-pagos.js';
-import { tipoDeLaFecha } from '../tipo-de-la-fecha.js';
 import type { LineaRevisada } from './dependencias-de-pagos.js';
 import type { PeticionDePago } from './peticion-de-pago.js';
 
@@ -28,7 +28,7 @@ export interface MonedaPlaneada {
 export class ResolutorDeMonedaDelPago {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws MonedasMezcladasEnElPago, PagoEntreMonedasExtranjeras, TipoDeCambioDelPagoNoEditable, TipoDeCambioInvalido, TipoDeCambioNoDisponible */
+  /** @throws MonedasMezcladasEnElPago, TipoAnteriorSinConfirmar, PagoEntreMonedasExtranjeras, TipoDeCambioDelPagoNoEditable, TipoDeCambioInvalido, TipoDeCambioNoDisponible */
   async resolver(
     operador: Operador,
     { pedido, previas, fecha }: { pedido: PeticionDePago; previas: readonly LineaRevisada[]; fecha: string },
@@ -37,7 +37,7 @@ export class ResolutorDeMonedaDelPago {
     const cuenta = (await this.monedaDeLaCuenta(operador, pedido, fecha)) ?? cargos;
     const acordado = tipoAcordadoDelPago(pedido.tipoDeCambio, { monedaDeLosCargos: cargos, monedaDeLaCuenta: cuenta });
     const extranjera = [cargos, cuenta].find((moneda) => moneda !== MONEDA_DE_LIBROS);
-    const referencia = extranjera ? await tipoDeLaFecha(this.dependencias.tiposDeCambio, extranjera, fecha) : null;
+    const referencia = extranjera ? await this.referenciaDe(extranjera, { pedido, fecha, acordado }) : null;
     const entrada: EntradaDeConversion = {
       monedaDeLosCargos: cargos,
       monedaDeLaCuenta: cuenta,
@@ -46,7 +46,23 @@ export class ResolutorDeMonedaDelPago {
       montosCentavos: previas.map(({ montoCentavos }) => montoCentavos),
     };
     const moneda = convertirPago(entrada);
-    return { moneda, entrada, orden: ordenDeMoneda(moneda) };
+    return { moneda, entrada, orden: ordenDeMoneda(moneda, pedido.confirmarTipoAnterior) };
+  }
+
+  /**
+   * La referencia de la fecha. Si el pago la usa (no hay tipo acordado) y es el tipo anterior por falta de publicación,
+   * se exige la confirmación del usuario (PU-10); con tipo acordado la referencia solo se muestra.
+   * @throws TipoAnteriorSinConfirmar
+   */
+  private async referenciaDe(
+    moneda: string,
+    { pedido, fecha, acordado }: { pedido: PeticionDePago; fecha: string; acordado: string | null },
+  ): Promise<string> {
+    const vigente = await this.dependencias.tiposDeCambio.vigente(moneda, fecha);
+    if (!acordado && vigente.motivoDelAnterior === 'falta_publicacion' && !pedido.confirmarTipoAnterior) {
+      throw new TipoAnteriorSinConfirmar(moneda, fecha, vigente.fechaDelTipo);
+    }
+    return vigente.referencia;
   }
 
   /** Con la misma moneda extranjera, Bancos fija el tipo y el equivalente del movimiento: el pago guarda los suyos. */
@@ -75,10 +91,12 @@ export class ResolutorDeMonedaDelPago {
 }
 
 /** Lo que Bancos recibe: la moneda esperada de la cuenta y, hacia una cuenta extranjera con tipo acordado, lo acordado. */
-function ordenDeMoneda(moneda: MonedaDelPago): MonedaDeLaOrden {
+function ordenDeMoneda(moneda: MonedaDelPago, confirmarTipoAnterior?: boolean): MonedaDeLaOrden {
+  const confirmacion = confirmarTipoAnterior ? { confirmarTipoAnterior } : {};
   const haciaUnaCuentaExtranjera = moneda.moneda !== MONEDA_DE_LIBROS && moneda.monedaDeLosCargos === MONEDA_DE_LIBROS;
-  if (!haciaUnaCuentaExtranjera) return { monedaEsperada: moneda.moneda };
+  if (!haciaUnaCuentaExtranjera) return { monedaEsperada: moneda.moneda, ...confirmacion };
   return {
+    ...confirmacion,
     monedaEsperada: moneda.moneda,
     tipoDeCambio: moneda.tipoDeCambio,
     montoEnQuetzalesCentavos: moneda.montoEnQuetzalesCentavos,

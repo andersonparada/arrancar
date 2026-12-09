@@ -2032,4 +2032,17 @@ reaplicar, anular y efectivo; `soporte/cuentas-por-pagar-en-dolares.ts`).
 siempre el `monto` en la moneda de la deuda (puede deducirlo con el mismo redondeo). (2) El diferencial realizado «antes de
 confirmar» depende del método de Multimoneda (MM-D1). (3) V-12 sin dictamen. (4) Los reintegros de una nota en moneda extranjera siguen
 rechazados (Bancos ya tiene cuentas en dólares; habilitarlos es otro paso, con MM-C4). (5) Los reportes, saldos por proveedor,
-antigüedad y `saldos-para-contabilidad` siguen sumando sin separar monedas (MM-C4). (6) `ajuste_registrado` aún no lleva moneda ni tipo.
+antigüedad y `saldos-para-contabilidad` siguen sumando sin separar monedas (MM-C4). (6) ~~`ajuste_registrado` aún no lleva moneda ni tipo~~ (corregido en la revisión, abajo).
+
+**Corrección de la revisión de Opus (MM-C3).**
+1. *Contabilidad en quetzales.* `pago_registrado` y `ajuste_registrado` llevan `montoEnQuetzalesCentavos` (`montoCentavos` sigue en la moneda
+   de los cargos). `ReglaDePagoRegistrado` y `ReglaDeAjusteRegistrado` asientan ese monto: antes un pago de USD 1,102 se asentaba como Q1,102.
+   La diferencia de centavos y el ajuste de una nota calculan el equivalente al tipo de su ajuste.
+2. *Montos que se redondean a cero.* `convertirPago` y `repartirAlReaplicar` rechazan una línea que queda en cero (por ejemplo, Q0.03 desde una
+   cuenta en dólares a 7.6) con `MontoSinEquivalenteEnElPago` (400, `aplicaciones.<i>.monto`), en vez de dejar que la restricción de la tabla dé 500.
+3. *Comprobante y aviso.* El comprobante trae `moneda` (la de los cargos): hoja, PDF y aviso muestran los montos con ella y `totalEnLetras` con
+   su código («Mil ciento dos USD con 00/100»). Las constancias de retención siguen en quetzales. Decisión conservadora: no hay nombre
+   largo de moneda («dólares») hasta que el catálogo de monedas lo traiga.
+4. *Tipo anterior (PU-10).* Los cuerpos de cheque, nota de débito y tarjeta aceptan `confirmarTipoAnterior`. Si el pago usa la referencia de la
+   fecha (misma moneda o cruzado sin tipo acordado) y es el tipo anterior por falta de publicación, se pide confirmación
+   (`tipo_de_cambio_anterior_sin_confirmar`, 422); con tipo acordado la referencia solo se muestra. `MonedaDeLaOrden` lleva la confirmación a Bancos.

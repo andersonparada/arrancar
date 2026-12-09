@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PagoEntreMonedasExtranjeras } from './errores-de-pagos-en-moneda.js';
+import { MontoSinEquivalenteEnElPago, PagoEntreMonedasExtranjeras } from './errores-de-pagos-en-moneda.js';
 import { convertirPago, enLaApertura, enQuetzales, repartirAlReaplicar } from './moneda-del-pago.js';
 import { repartirPorMayorResiduo } from './reparto-de-montos.js';
 
@@ -95,6 +95,23 @@ describe('la cuenta de apertura', () => {
       tipoDeReferencia: null,
     });
     expect(pago.lineas.map(({ montoEnQuetzalesCentavos }) => montoEnQuetzalesCentavos)).toEqual([76_400, 38_200]);
+  });
+});
+
+describe('montos que se quedan en cero al convertir', () => {
+  it('una línea de centavos pagada desde una cuenta en dólares se rechaza por campo, en vez de guardar cero', () => {
+    const entrada = { monedaDeLosCargos: 'GTQ', monedaDeLaCuenta: 'USD', tipoDeCambio: '7.6', tipoDeReferencia: '7.6' };
+
+    expect(() => convertirPago({ ...entrada, montosCentavos: [76_000, 3] })).toThrow(MontoSinEquivalenteEnElPago);
+    expect(() => convertirPago({ ...entrada, montosCentavos: [76_000, 3] })).toThrow(
+      expect.objectContaining({ detalles: { campo: 'aplicaciones.1.monto' } }),
+    );
+  });
+
+  it('al reaplicar, una línea que se redondea a cero se rechaza', () => {
+    expect(() =>
+      repartirAlReaplicar([100_000, 1], { montoPagadoCentavos: 7_500, montoEnQuetzalesCentavos: 57_000 }),
+    ).toThrow(MontoSinEquivalenteEnElPago);
   });
 });
 

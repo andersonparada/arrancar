@@ -15,6 +15,8 @@ interface PeticionBase {
    * como texto; por omisión, la referencia de la fecha. En la misma moneda no se escribe (PU-6).
    */
   tipoDeCambio?: string;
+  /** Confirma usar el tipo anterior cuando Banguat no publicó el de la fecha (PU-10); sin tipo acordado y sin confirmar, se rechaza. */
+  confirmarTipoAnterior?: boolean;
 }
 
 export interface PeticionDeCheque extends PeticionBase {

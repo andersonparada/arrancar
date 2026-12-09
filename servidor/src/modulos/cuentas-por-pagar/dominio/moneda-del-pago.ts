@@ -1,6 +1,6 @@
 import { TipoDeCambio } from '../../core/compartido/dominio/tipo-de-cambio.js';
 import { aMoneda, aQuetzales, MONEDA_DE_LIBROS } from './conversion-de-moneda.js';
-import { PagoEntreMonedasExtranjeras } from './errores-de-pagos-en-moneda.js';
+import { MontoSinEquivalenteEnElPago, PagoEntreMonedasExtranjeras } from './errores-de-pagos-en-moneda.js';
 import { repartirPorMayorResiduo } from './reparto-de-montos.js';
 
 /** Lo que `pagos` guarda de la moneda de un pago (diseño de Multimoneda §6.5 y §7.4 punto 5). */
@@ -64,7 +64,14 @@ function totalesDe(lineas: readonly LineaConvertida[]) {
   };
 }
 
+/** Cada línea paga y liquida algo: una que se redondea a cero violaría la restricción de la tabla y no tiene sentido. */
+function exigirLineasConEquivalente(lineas: readonly LineaConvertida[]): void {
+  const indice = lineas.findIndex((linea) => linea.montoPagadoCentavos <= 0 || linea.montoEnQuetzalesCentavos <= 0);
+  if (indice >= 0) throw new MontoSinEquivalenteEnElPago(indice);
+}
+
 function armar(entrada: EntradaDeConversion, lineas: LineaConvertida[], tipoDeCambio: string): MonedaDelPago {
+  exigirLineasConEquivalente(lineas);
   return {
     moneda: entrada.monedaDeLaCuenta,
     monedaDeLosCargos: entrada.monedaDeLosCargos,
@@ -112,7 +119,7 @@ function deudaEnQuetzalesCuentaExtranjera(entrada: EntradaDeConversion): MonedaD
 /**
  * La moneda de un pago según la de sus cargos y la de su cuenta (diseño §7.4 punto 5): misma moneda, o cruzado en uno de
  * los dos sentidos con quetzales. Entre dos monedas extranjeras distintas no hay conversión.
- * @throws PagoEntreMonedasExtranjeras
+ * @throws PagoEntreMonedasExtranjeras, MontoSinEquivalenteEnElPago
  */
 export function convertirPago(entrada: EntradaDeConversion): MonedaDelPago {
   const { monedaDeLosCargos: cargos, monedaDeLaCuenta: cuenta } = entrada;
@@ -166,6 +173,7 @@ export function enLaApertura(cargos: readonly CargoDeLaApertura[]): MonedaDelPag
 /**
  * Las líneas nuevas de un pago que se reaplica: lo que salió de la cuenta y lo liquidado en quetzales no cambian (el
  * movimiento y el equivalente son los mismos), solo se reparten entre los nuevos cargos en proporción a su monto.
+ * @throws MontoSinEquivalenteEnElPago si una línea chica se queda en cero.
  */
 export function repartirAlReaplicar(
   montosCentavos: readonly number[],
@@ -173,8 +181,10 @@ export function repartirAlReaplicar(
 ): LineaConvertida[] {
   const pagados = repartirPorMayorResiduo(montosCentavos, totales.montoPagadoCentavos);
   const equivalentes = repartirPorMayorResiduo(montosCentavos, totales.montoEnQuetzalesCentavos);
-  return montosCentavos.map((_, i) => ({
+  const lineas = montosCentavos.map((_, i) => ({
     montoPagadoCentavos: pagados[i]!,
     montoEnQuetzalesCentavos: equivalentes[i]!,
   }));
+  exigirLineasConEquivalente(lineas);
+  return lineas;
 }

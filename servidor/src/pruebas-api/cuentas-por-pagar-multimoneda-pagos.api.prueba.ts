@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PagosEnDolares } from './soporte/cuentas-por-pagar-en-dolares.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { consultar } from './soporte/escenario-de-documentos.js';
+import { consultar, haceDias } from './soporte/escenario-de-documentos.js';
 import { movimientoDe } from './soporte/ordenes-de-bancos.js';
 import { pagoEnEfectivo, repartirMal, unRetiro } from './soporte/cuentas-por-pagar-efectivo.js';
 import { RUTA_DE_RETIROS, retiroConNota } from './soporte/cuentas-por-pagar-retiros.js';
@@ -152,6 +152,55 @@ describe('deuda en quetzales y cuenta en dólares', () => {
     const nota = await movimientoDe(d.e.propietario(), pago.movimiento.id);
     expect(nota).toMatchObject({ monto: '100.00', moneda: 'USD', montoEnQuetzales: '760.00' });
     expect((await ficha(cargo)).saldo).toBe('360.00');
+  });
+});
+
+describe('montos diminutos y comprobante', () => {
+  it('un residuo de centavos en quetzales no se paga desde una cuenta en dólares: se rechaza por campo, no es 500', async () => {
+    const { proveedor, cargo } = await d.proveedorConCargo('1120.00', 'GTQ');
+
+    const respuesta = await pagar(
+      d.notaEnDolares(proveedor.proveedorId, [{ cargoId: cargo, monto: '0.03' }], { tipoDeCambio: '7.6' }),
+    );
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('monto_sin_equivalente_en_el_pago');
+    expect(respuesta.cuerpo.error.detalles).toMatchObject({ campo: 'aplicaciones.0.monto' });
+  });
+
+  it('el comprobante dice la moneda de los cargos y la cantidad en letras con ella, no en quetzales', async () => {
+    const { proveedor, cargo } = await d.proveedorConCargo();
+    const pago = (await pagar(d.chequeEnDolares(proveedor.proveedorId, [{ cargoId: cargo, monto: '1102.00' }]))).cuerpo;
+
+    const hoja = (await d.e.propietario().get(`${RUTA}/pagos/${pago.id}/comprobante`)).cuerpo;
+
+    expect(hoja).toMatchObject({
+      moneda: 'USD',
+      totalPagado: '1102.00',
+      totalEnLetras: 'Mil ciento dos USD con 00/100',
+    });
+  });
+});
+
+describe('el tipo anterior por falta de publicación (PU-10)', () => {
+  /** El día de entre semana más reciente entre ayer y anteayer: sin tipo publicado pero con uno anterior utilizable. */
+  const sinPublicacion = [haceDias(1), haceDias(2)].find(
+    (fecha) => ![0, 6].includes(new Date(`${fecha}T12:00:00Z`).getUTCDay()),
+  );
+
+  it.skipIf(!sinPublicacion)('pide confirmarlo y, confirmado, paga con el tipo anterior', async () => {
+    const { proveedor, cargo } = await d.proveedorConCargo();
+    const cuerpo = d.chequeEnDolares(proveedor.proveedorId, [{ cargoId: cargo, monto: '100.00' }], {
+      fecha: sinPublicacion,
+    });
+
+    const sinConfirmar = await pagar(cuerpo);
+    const confirmado = await pagar({ ...cuerpo, confirmarTipoAnterior: true });
+
+    expect(sinConfirmar.estado, JSON.stringify(sinConfirmar.cuerpo)).toBe(422);
+    expect(sinConfirmar.cuerpo.error.codigo).toBe('tipo_de_cambio_anterior_sin_confirmar');
+    expect(confirmado.estado, JSON.stringify(confirmado.cuerpo)).toBe(201);
+    expect(confirmado.cuerpo).toMatchObject({ moneda: 'USD', tipoDeCambio: '7.5' });
   });
 });
 

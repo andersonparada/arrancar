@@ -64,3 +64,17 @@ export class TipoDeCambioDelPagoNoEditable extends DatoInvalido {
     });
   }
 }
+
+/** Un monto tan pequeño que al convertirlo a la moneda de la cuenta (o a quetzales) se queda en cero: no se puede pagar así. */
+export class MontoSinEquivalenteEnElPago extends DatoInvalido {
+  readonly codigo = 'monto_sin_equivalente_en_el_pago';
+
+  constructor(indice: number) {
+    super(
+      'El monto es demasiado pequeño para convertirlo a la moneda del pago: aumente el monto o pague ese residuo como diferencia.',
+      {
+        campo: `aplicaciones.${indice}.monto`,
+      },
+    );
+  }
+}

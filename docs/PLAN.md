@@ -6624,6 +6624,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mostrar el diferencial antes de confirmar (MM-D1), V-12 sin dictamen (se usa lo conservador), reintegros en moneda
   extranjera y reportes por moneda (MM-C4). Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C3: lo programado»).
 
+- 2026-12-02 · MM-C3, corrección de la revisión de Opus. Contabilidad asienta los pagos y ajustes en quetzales
+  (`montoEnQuetzalesCentavos` en `pago_registrado` y `ajuste_registrado`); una línea que se redondea a cero (Q0.03 desde una cuenta en
+  dólares) se rechaza por campo (`monto_sin_equivalente_en_el_pago`) en vez de dar 500; el comprobante, su PDF y el aviso al proveedor
+  llevan la moneda de los cargos (letras con el código de la moneda, pendiente el nombre largo); y los pagos aceptan
+  `confirmarTipoAnterior` (PU-10) cuando la referencia de la fecha es el tipo anterior por falta de publicación.
 - **2026-12-02 · MM-B1 (Multimoneda, Bancos, servidor): datos.** Migración `bancos/0043_multimoneda` con §6.3: moneda de la cuenta
   (FK a `core.monedas`), moneda, tipo, equivalente en quetzales y fecha del tipo en los movimientos, equivalente en el desglose,
   monedas, monto destino y diferencial en las transferencias, las llaves compuestas con la moneda de la cuenta (la base impide

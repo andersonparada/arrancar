@@ -187,6 +187,8 @@ export interface ComprobanteDePago {
   medio: { cuentaBancariaNombre: string; tipo: string; numero: number } | null;
   retiro: { numero: string; custodio: string } | null;
   contrasenas: ContrasenaDelComprobante[];
+  /** La moneda de los cargos: en ella van los montos de la hoja (las constancias son en quetzales). */
+  moneda: string;
   totalPagado: string;
   totalRetenciones: string;
   totalCubierto: string;

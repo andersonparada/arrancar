@@ -68,13 +68,15 @@ const datosDelPago = (ficha: FichaDePagoDto): ComprobanteDePagoDto['pago'] => ({
 });
 
 function totalesDelComprobante(ficha: FichaDePagoDto) {
+  const moneda = ficha.monedaDeLosCargos;
   const pagado = sumaDe(ficha.aplicaciones.map(({ monto }) => monto));
   const retenciones = sumaDe(ficha.aplicaciones.map(({ retencionDescontada }) => retencionDescontada));
   return {
+    moneda,
     totalPagado: deCentavos(pagado),
     totalRetenciones: deCentavos(retenciones),
     totalCubierto: deCentavos(pagado + retenciones),
-    totalEnLetras: montoEnLetras(pagado),
+    totalEnLetras: montoEnLetras(pagado, moneda),
   };
 }
 

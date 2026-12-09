@@ -35,18 +35,21 @@ export const esquemaPago = z.discriminatedUnion('forma', [
     noNegociable: z.boolean().optional(),
     paraAbonoEnCuenta: z.boolean().optional(),
     tipoDeCambio,
+    confirmarTipoAnterior: z.boolean().optional(),
     ...comun,
   }),
   z.object({
     forma: z.literal('nota_de_debito'),
     cuentaBancariaId: z.uuid({ error: 'Escoja la cuenta bancaria.' }),
     tipoDeCambio,
+    confirmarTipoAnterior: z.boolean().optional(),
     ...comun,
   }),
   z.object({
     forma: z.literal('tarjeta'),
     cuentaBancariaId: z.uuid({ error: 'Escoja la tarjeta.' }),
     tipoDeCambio,
+    confirmarTipoAnterior: z.boolean().optional(),
     ...comun,
   }),
 ]);

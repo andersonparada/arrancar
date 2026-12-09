@@ -92,13 +92,20 @@ function enteroEnLetras(n: number): string {
     .join(' ');
 }
 
+function enOtraMoneda(enteros: number, resto: string, moneda: string): string {
+  const letras = `${conApocope(enteroEnLetras(enteros))} ${moneda}`;
+  return `${letras.charAt(0).toUpperCase()}${letras.slice(1)} con ${resto}/100`;
+}
+
 /**
  * El monto en quetzales con letras, para recibos y cheques: `112000` → «Mil ciento veinte quetzales con 00/100». Recibe
- * centavos enteros (nunca decimales de punto flotante) y llega hasta los miles de millones.
+ * centavos enteros (nunca decimales de punto flotante) y llega hasta los miles de millones. En otra moneda escribe su
+ * código en vez de «quetzales»: «Mil ciento dos USD con 00/100».
  */
-export function montoEnLetras(centavos: number): string {
+export function montoEnLetras(centavos: number, moneda = 'GTQ'): string {
   const quetzales = Math.floor(Math.abs(centavos) / 100);
   const resto = String(Math.abs(centavos) % 100).padStart(2, '0');
+  if (moneda !== 'GTQ') return enOtraMoneda(quetzales, resto, moneda);
   const letras = quetzales === 1 ? 'un quetzal' : `${conApocope(enteroEnLetras(quetzales))} quetzales`;
   const completo =
     quetzales > 0 && quetzales % UN_MILLON === 0 ? letras.replace(/ quetzales$/, ' de quetzales') : letras;
