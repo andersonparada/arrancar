@@ -16,6 +16,7 @@ function aNota(fila: Fila): NotaSinAplicar {
     movimientoId: String(fila.movimiento_id),
     cuentaBancariaId: String(fila.cuenta_bancaria_id),
     cuenta: String(fila.cuenta),
+    moneda: String(fila.moneda),
     fecha: String(fila.fecha),
     numero: fila.numero === null ? null : Number(fila.numero),
     referencia: textoONulo(fila.referencia),
@@ -46,18 +47,24 @@ const marcadaAlCorte = (empresaId: string, corte: string): SQL => sql`
  * deja de contar desde la fecha de ese inverso.
  */
 export class NotasSinAplicarDrizzle implements ConsultasDeNotasSinAplicar {
-  async notasSinAplicar({ empresaId, corte, cuentaBancariaId }: FiltroDeNotasSinAplicar): Promise<NotaSinAplicar[]> {
+  async notasSinAplicar({
+    empresaId,
+    corte,
+    cuentaBancariaId,
+    moneda,
+  }: FiltroDeNotasSinAplicar): Promise<NotaSinAplicar[]> {
     const dela = cuentaBancariaId ? sql`and m.cuenta_bancaria_id = ${cuentaBancariaId}::uuid` : sql``;
+    const deLaMoneda = moneda ? sql`and m.moneda = ${moneda}` : sql``;
     const { rows } = await transaccionEnCurso().execute(sql`
-      select n.movimiento_id, n.cuenta_bancaria_id, n.cuenta, n.fecha, n.numero, n.referencia, n.monto::text as monto,
+      select n.movimiento_id, n.cuenta_bancaria_id, n.cuenta, n.moneda, n.fecha, n.numero, n.referencia, n.monto::text as monto,
              n.aplicado::text as aplicado, n.conciliada
         from (
-          select m.id::text as movimiento_id, m.cuenta_bancaria_id::text as cuenta_bancaria_id, cb.nombre as cuenta,
+          select m.id::text as movimiento_id, m.cuenta_bancaria_id::text as cuenta_bancaria_id, cb.nombre as cuenta, m.moneda,
                  m.fecha::text as fecha, m.numero, m.referencia, m.monto, m.conciliacion_id is not null as conciliada,
                  ${aplicadoAlCorte(empresaId, corte)} as aplicado
             from bancos.movimientos m
             join bancos.cuentas_bancarias cb on cb.id = m.cuenta_bancaria_id
-           where ${marcadaAlCorte(empresaId, corte)} ${dela}) n
+           where ${marcadaAlCorte(empresaId, corte)} ${dela} ${deLaMoneda}) n
        where n.monto > n.aplicado
        order by n.fecha, n.numero, n.movimiento_id`);
     return (rows as Fila[]).map(aNota);

@@ -7390,6 +7390,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mostrar el diferencial antes de confirmar (MM-D1), V-12 sin dictamen (se usa lo conservador), reintegros en moneda
   extranjera y reportes por moneda (MM-C4). Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C3: lo programado»).
 
+- 2026-12-02 · MM-C4 (Multimoneda, Cuentas por pagar, servidor): reportes por moneda. R1, R2, R4, R5, R6 y R11 traen las cifras de
+  quetzales de siempre y una sección por moneda extranjera con su equivalente al tipo del corte (aviso si falta el tipo); R3 es uno
+  por moneda; R7 y R8 suman en quetzales; R9 y R10 solo quetzales; ficha del proveedor con `porMoneda`; Contabilidad recibe cada
+  documento al tipo de su entrada. Excel con columna Moneda. Pendiente: dictamen V-12 y el cliente (MM-C5). Detalle en
+  `docs/modulos/diseno-multimoneda.md` («MM-C4: lo programado»).
+
 - 2026-12-02 · MM-C3, corrección de la revisión de Opus. Contabilidad asienta los pagos y ajustes en quetzales
   (`montoEnQuetzalesCentavos` en `pago_registrado` y `ajuste_registrado`); una línea que se redondea a cero (Q0.03 desde una cuenta en
   dólares) se rechaza por campo (`monto_sin_equivalente_en_el_pago`) en vez de dar 500; el comprobante, su PDF y el aviso al proveedor

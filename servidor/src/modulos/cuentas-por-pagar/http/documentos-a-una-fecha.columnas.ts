@@ -11,6 +11,8 @@ import type { TramoDeAntiguedad } from '../dominio/saldo-al-corte.js';
 export interface FilaExportadaDeDocumentos {
   seccion: string;
   proveedor: string;
+  /** La moneda de los montos de la fila. */
+  moneda: string | null;
   nit: string | null;
   tipo: string | null;
   documento: string | null;
@@ -55,6 +57,7 @@ const NOMBRE_DEL_ESTADO: Record<EstadoDePago, string> = {
 const SIN_DATOS: FilaExportadaDeDocumentos = {
   seccion: '',
   proveedor: '',
+  moneda: null,
   nit: null,
   tipo: null,
   documento: null,
@@ -123,22 +126,49 @@ function deCargo({ filas }: ReporteDeDocumentosAUnaFechaDto): FilaExportadaDeDoc
 
 const nota = (texto: string): FilaExportadaDeDocumentos => ({ ...SIN_DATOS, seccion: 'Nota', proveedor: texto });
 
-/** R2 en filas planas: los cargos, el total de todo lo filtrado y, al final, el corte, los avisos y las leyendas. */
+/** Lo que suma lo filtrado de cada moneda y, si no es quetzales, lo que vale en quetzales al tipo del corte. */
+function filasDeTotales(reporte: ReporteDeDocumentosAUnaFechaDto): FilaExportadaDeDocumentos[] {
+  return reporte.totalesPorMoneda.flatMap((totales) => {
+    const suma: FilaExportadaDeDocumentos = {
+      ...SIN_DATOS,
+      ...totales,
+      seccion: 'Total',
+      moneda: totales.moneda,
+      proveedor: `${totales.cantidad} documentos`,
+    };
+    if (totales.moneda === 'GTQ') return [suma];
+    return [
+      suma,
+      {
+        ...SIN_DATOS,
+        seccion: `Equivalente en quetzales al ${fechaLegible(reporte.corte)}`,
+        moneda: 'GTQ',
+        proveedor: totales.conversion.tipoDeCambio
+          ? `Tipo de cambio ${totales.conversion.tipoDeCambio} (${totales.moneda})`
+          : `Sin tipo de cambio (${totales.moneda})`,
+        saldo: totales.saldoEnQuetzales,
+      },
+    ];
+  });
+}
+
+/** R2 en filas planas: los cargos, el total de lo filtrado por moneda y, al final, el corte, los avisos y las leyendas. */
 export function aFilasExportadasDeDocumentos(reporte: ReporteDeDocumentosAUnaFechaDto): FilaExportadaDeDocumentos[] {
-  const { totales } = reporte;
+  const general = reporte.totalesPorMoneda.length > 1 ? reporte.saldoGeneralEnQuetzales : null;
   return [
     ...deCargo(reporte),
-    {
-      ...SIN_DATOS,
-      seccion: 'Total',
-      proveedor: `${reporte.total} documentos`,
-      total: totales.total,
-      retenciones: totales.retenciones,
-      pagado: totales.pagado,
-      saldo: totales.saldo,
-      comprometido: totales.comprometido,
-      disponible: totales.disponible,
-    },
+    ...filasDeTotales(reporte),
+    ...(general === null
+      ? []
+      : [
+          {
+            ...SIN_DATOS,
+            seccion: 'Saldo general en quetzales',
+            moneda: 'GTQ',
+            proveedor: 'Todas las monedas',
+            saldo: general,
+          },
+        ]),
     nota(`Saldos al ${fechaLegible(reporte.corte)}.`),
     ...reporte.avisos.map(({ mensaje }) => nota(mensaje)),
     ...reporte.leyendas.map(nota),
@@ -153,6 +183,7 @@ const fecha = (clave: string, titulo: string): Columna => ({ clave, titulo, requ
 export const columnasDeDocumentosAUnaFecha: Columna[] = [
   { clave: 'seccion', titulo: 'Sección', requerido: true, tipo: 'texto' },
   { clave: 'proveedor', titulo: 'Proveedor', requerido: true, tipo: 'texto' },
+  texto('moneda', 'Moneda'),
   texto('nit', 'NIT'),
   texto('tipo', 'Tipo'),
   texto('documento', 'Documento'),

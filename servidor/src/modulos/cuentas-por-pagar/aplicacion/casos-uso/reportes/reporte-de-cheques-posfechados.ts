@@ -35,6 +35,7 @@ function filaDe(cheque: ChequePosfechado, corte: string): FilaDeChequePosfechado
     numeroDeCheque: cheque.numeroDeCheque,
     proveedorId: cheque.proveedorId,
     proveedorNombre: cheque.proveedorNombre,
+    monedaDeLosCargos: cheque.monedaDeLosCargos,
     monto: deCentavos(cheque.montoCentavos),
     cobrado: cheque.cobrado,
     cobradoEn: cheque.cobradoEn ? mesYAnio(cheque.cobradoEn) : null,

@@ -23,7 +23,9 @@ function aDocumentoRevertido(
     proveedorId: String(fila.proveedor_id),
     proveedorNombre: String(fila.proveedor_nombre),
     emision: String(fila.emision),
+    moneda: String(fila.moneda),
     totalCentavos: aCentavos(String(fila.total)),
+    totalEnQuetzalesCentavos: aCentavos(String(fila.total_en_quetzales)),
     estabaAutorizado: fila.estaba_autorizado === true,
     motivo: textoONulo(fila.motivo),
     quien: textoONulo(fila.quien),
@@ -39,7 +41,7 @@ export async function documentosAnuladosEnElMes(
   const delProveedor = proveedorId ? sql`and d.proveedor_id = ${proveedorId}::uuid` : sql``;
   const { rows } = await transaccion.execute(sql`
     select d.id::text as documento_id, d.serie, d.numero, d.proveedor_id::text, t.nombre_mostrar as proveedor_nombre,
-           d.fecha_emision::text as emision, d.total::text, coalesce(d.estaba_autorizado, false) as estaba_autorizado,
+           d.fecha_emision::text as emision, d.moneda, d.total::text, d.total_en_quetzales::text as total_en_quetzales, coalesce(d.estaba_autorizado, false) as estaba_autorizado,
            d.motivo_de_anulacion as motivo, ${sql.raw(nombreDe('u'))} as quien, d.anulado_en::text as cuando
       from cuentas_por_pagar.documentos d
       join terceros.proveedores pr on pr.id = d.proveedor_id
@@ -63,7 +65,9 @@ export async function documentosDesautorizadosEnElMes(
   const { rows } = await transaccion.execute(sql`
     select au.registro_id as documento_id, au.anterior ->> 'serie' as serie, au.anterior ->> 'numero' as numero,
            au.anterior ->> 'proveedorId' as proveedor_id, t.nombre_mostrar as proveedor_nombre,
-           au.anterior ->> 'fechaEmision' as emision, au.anterior ->> 'total' as total, true as estaba_autorizado,
+           au.anterior ->> 'fechaEmision' as emision, coalesce(au.anterior ->> 'moneda', 'GTQ') as moneda,
+           au.anterior ->> 'total' as total,
+           coalesce(au.anterior ->> 'totalEnQuetzales', au.anterior ->> 'total') as total_en_quetzales, true as estaba_autorizado,
            au.motivo, ${sql.raw(nombreDe('u'))} as quien, au.creado_en::text as cuando
       from core.auditoria au
       join terceros.proveedores pr on pr.id = (au.anterior ->> 'proveedorId')::uuid

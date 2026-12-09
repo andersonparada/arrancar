@@ -4,6 +4,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 import { CargaInicialEnMemoria } from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type { ConsultasDeNotasSinAplicar, NotaSinAplicar } from '../../puertos/puertos-de-notas-sin-aplicar.js';
 import type { ConsultasDeRetiros, FiltroDeRetiros } from '../../puertos/puertos-de-retiros.js';
@@ -74,6 +75,7 @@ function dependencias(
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reloj: new RelojFijo('2026-03-15'),
     cargaInicial: new CargaInicialEnMemoria(),
+    tipos: new TiposDeCambioEnMemoria(),
     consultas: { proveedorExiste: async () => true } as unknown as DependenciasDeReportesDeEfectivo['consultas'],
     consultasDeRetiros: retiros as ConsultasDeRetiros,
     notasSinAplicar: notas,
@@ -84,6 +86,7 @@ const nota: NotaSinAplicar = {
   movimientoId: 'm1',
   cuentaBancariaId: 'c1',
   cuenta: 'Cuenta',
+  moneda: 'GTQ',
   fecha: '2026-02-01',
   numero: 5,
   referencia: 'Boleta',

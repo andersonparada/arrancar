@@ -5,6 +5,7 @@ import {
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import type { EfectoFiscal } from '../../../dominio/bancarizacion-de-pagos.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 import { CargaInicialEnMemoria } from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type {
   CargoDeBancarizacion,
@@ -51,6 +52,7 @@ function reporteCon({ pagos = [], documentos = [], sumas = {}, efectos = {} }: D
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reloj: new RelojFijo('2026-03-15'),
     cargaInicial: new CargaInicialEnMemoria(),
+    tipos: new TiposDeCambioEnMemoria(),
     consultas: { proveedorExiste: async () => true } as unknown as DependenciasDeBancarizacion['consultas'],
     consultasDeBancarizacion: {
       pagosEnEfectivo: async () => pagos,

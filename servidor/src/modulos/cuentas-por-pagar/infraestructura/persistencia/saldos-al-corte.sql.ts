@@ -17,6 +17,8 @@ export interface ParametrosDeCorte {
   /** La fecha de inicio de la empresa; `null` si todavía no tiene. */
   fechaDeInicio: string | null;
   proveedorId?: string;
+  /** Solo los documentos de esta moneda; sin ella, todas (las sumas de reportes siempre piden una: no se mezclan monedas). */
+  moneda?: string;
 }
 
 const HORA_DE_GUATEMALA = "'America/Guatemala'";
@@ -29,18 +31,20 @@ export const fechaDeEfectoDelDocumentoSql = (fechaDeInicio: string | null): SQL 
   sql`case when d.origen = 'libro_de_compras' then greatest(d.fecha_emision, coalesce(${fechaDeInicio}::date, d.fecha_emision)) else d.fecha_emision end`;
 
 /** Los documentos con efecto hasta el corte y no anulados al corte, con lo que cada reporte necesita de ellos. */
-function documentosAlCorte({ empresaId, corte, fechaDeInicio, proveedorId }: ParametrosDeCorte): SQL {
+function documentosAlCorte({ empresaId, corte, fechaDeInicio, proveedorId, moneda }: ParametrosDeCorte): SQL {
   const delProveedor = proveedorId ? sql`and d.proveedor_id = ${proveedorId}::uuid` : sql``;
+  const deLaMoneda = moneda ? sql`and d.moneda = ${moneda}` : sql``;
   return sql`docs as (
     select d.id, d.proveedor_id, d.tipo, d.origen, d.serie, d.numero, d.fecha_emision, d.vencimiento, d.total,
-           d.retenciones, d.saldo_al_inicio, d.retenciones_por_practicar, d.estado, d.creado_en, d.tipo_de_cambio,
+           d.retenciones, d.saldo_al_inicio, d.retenciones_por_practicar, d.estado, d.creado_en, d.moneda,
+           d.tipo_de_cambio, d.total_en_quetzales,
            ${fechaDeEfectoDelDocumentoSql(fechaDeInicio)} as fecha_de_efecto,
            coalesce(d.saldo_al_inicio, d.total - d.retenciones) as neto,
            coalesce(d.saldo_al_inicio, d.total) as base,
            d.tipo = 'nota_de_credito' as es_nota,
            (d.estado = 'autorizado' or (d.estado = 'anulado' and d.estaba_autorizado)) as autorizado
       from cuentas_por_pagar.documentos d
-     where d.empresa_id = ${empresaId}::uuid ${delProveedor}
+     where d.empresa_id = ${empresaId}::uuid ${delProveedor} ${deLaMoneda}
        and d.fecha_emision <= ${corte}::date
        and ${fechaDeEfectoDelDocumentoSql(fechaDeInicio)} <= ${corte}::date
        and (d.estado <> 'anulado' or ${diaEnGuatemala('d.anulado_en')} > ${corte}::date))`;
@@ -153,9 +157,16 @@ export function condicionDeAutorizacion(autorizacion: FiltroDeAutorizacion): SQL
 }
 
 /** Lo que identifica el corte en las piezas de SQL. */
-export const parametrosDe = ({ empresaId, corte, fechaDeInicio, proveedorId }: BaseDelCorte): ParametrosDeCorte => ({
+export const parametrosDe = ({
   empresaId,
   corte,
   fechaDeInicio,
   proveedorId,
+  moneda,
+}: BaseDelCorte): ParametrosDeCorte => ({
+  empresaId,
+  corte,
+  fechaDeInicio,
+  proveedorId,
+  moneda,
 });

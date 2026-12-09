@@ -10,6 +10,8 @@ import { fechaLegible } from '../dominio/avisos.js';
 /** Una fila del Excel de R1: un NIT, una de sus fichas, un total o una nota (corte, avisos y leyendas). */
 export interface FilaExportadaDeSaldos {
   seccion: string;
+  /** La moneda de los montos de la fila; vacía en las notas. */
+  moneda: string | null;
   nit: string | null;
   proveedor: string;
   porVencer: string | null;
@@ -27,6 +29,7 @@ export interface FilaExportadaDeSaldos {
 }
 
 const VACIA: Omit<FilaExportadaDeSaldos, 'seccion' | 'proveedor'> = {
+  moneda: null,
   nit: null,
   porVencer: null,
   de1a30: null,
@@ -42,25 +45,21 @@ const VACIA: Omit<FilaExportadaDeSaldos, 'seccion' | 'proveedor'> = {
   sinAutorizar: null,
 };
 
-const deFila = (seccion: string, { nit, nombre, fichas: _fichas, proveedorId: _id, ...cifras }: FilaDeSaldoDto) => ({
-  ...VACIA,
-  ...cifras,
-  seccion,
-  nit,
-  proveedor: nombre,
-});
+const deFila = (seccion: string, moneda: string, fila: FilaDeSaldoDto): FilaExportadaDeSaldos => {
+  const { nit, nombre, fichas: _fichas, proveedorId: _id, ...cifras } = fila;
+  return { ...VACIA, ...cifras, moneda, seccion, nit, proveedor: nombre };
+};
 
-const deCifras = (seccion: string, proveedor: string, cifras: CifrasDeSaldoDto): FilaExportadaDeSaldos => ({
-  ...VACIA,
-  ...cifras,
-  seccion,
-  proveedor,
-});
+const deCifras = (
+  { seccion, moneda }: { seccion: string; moneda: string },
+  proveedor: string,
+  cifras: CifrasDeSaldoDto,
+): FilaExportadaDeSaldos => ({ ...VACIA, ...cifras, moneda, seccion, proveedor });
 
-function filasDelBloque(titulo: string, filas: FilaDeSaldoDto[]): FilaExportadaDeSaldos[] {
+function filasDelBloque(titulo: string, moneda: string, filas: FilaDeSaldoDto[]): FilaExportadaDeSaldos[] {
   return filas.flatMap((fila) => [
-    deFila(titulo, fila),
-    ...(fila.fichas ?? []).map((ficha) => deFila(`${titulo} (ficha)`, ficha)),
+    deFila(titulo, moneda, fila),
+    ...(fila.fichas ?? []).map((ficha) => deFila(`${titulo} (ficha)`, moneda, ficha)),
   ]);
 }
 
@@ -69,7 +68,13 @@ const nota = (texto: string): FilaExportadaDeSaldos => ({ ...VACIA, seccion: 'No
 /** La conciliación al pie: el auxiliar, la transitoria de R11 y lo que se presenta como Proveedores. */
 function filasDeConciliacion({ conciliacion }: ReporteDeSaldosPorProveedorDto): FilaExportadaDeSaldos[] {
   if (!conciliacion) return [];
-  const fila = (seccion: string, proveedor: string, saldoNeto: string) => ({ ...VACIA, seccion, proveedor, saldoNeto });
+  const fila = (seccion: string, proveedor: string, saldoNeto: string) => ({
+    ...VACIA,
+    moneda: 'GTQ',
+    seccion,
+    proveedor,
+    saldoNeto,
+  });
   return [
     fila('Conciliación', 'Saldo neto de Proveedores (auxiliar)', conciliacion.saldoNetoDelAuxiliar),
     fila('Conciliación', 'Pagos a proveedores por aplicar (R11 al mismo corte)', conciliacion.pagosPorAplicar),
@@ -87,21 +92,60 @@ function filaDePorcentajes(porcentajes: TramosDto): FilaExportadaDeSaldos {
   };
 }
 
-/** R1 en filas planas: los dos bloques con sus totales, el saldo neto, los porcentajes y, al final, el corte y las notas. */
-export function aFilasExportadasDeSaldos(reporte: ReporteDeSaldosPorProveedorDto): FilaExportadaDeSaldos[] {
-  const { totales } = reporte;
+/** El cuerpo de una moneda (quetzales o una extranjera): los dos bloques con sus totales, el saldo neto y los porcentajes. */
+function filasDeUnaMoneda(
+  moneda: string,
+  { acreedores, deudores, totales }: Pick<ReporteDeSaldosPorProveedorDto, 'acreedores' | 'deudores' | 'totales'>,
+): FilaExportadaDeSaldos[] {
   return [
-    ...filasDelBloque('Acreedores', reporte.acreedores),
-    deCifras('Total acreedores', 'Proveedores con saldo acreedor', totales.acreedores),
-    ...filasDelBloque('Deudores', reporte.deudores),
-    deCifras('Total deudores', 'Proveedores con saldo deudor', totales.deudores),
+    ...filasDelBloque('Acreedores', moneda, acreedores),
+    deCifras({ seccion: 'Total acreedores', moneda }, 'Proveedores con saldo acreedor', totales.acreedores),
+    ...filasDelBloque('Deudores', moneda, deudores),
+    deCifras({ seccion: 'Total deudores', moneda }, 'Proveedores con saldo deudor', totales.deudores),
     {
       ...VACIA,
+      moneda,
       seccion: 'Saldo neto de Proveedores',
       proveedor: 'Acreedores menos deudores',
       saldoNeto: totales.saldoNeto,
     },
-    filaDePorcentajes(totales.porcentajesPorTramo),
+    { ...filaDePorcentajes(totales.porcentajesPorTramo), moneda },
+  ];
+}
+
+/** Lo que vale cada moneda extranjera en quetzales al tipo del corte, y el saldo neto de todas las secciones. */
+function filasDeEquivalentes({ extranjeras, corte, saldoNetoGeneralEnQuetzales }: ReporteDeSaldosPorProveedorDto) {
+  const filas = extranjeras.map(({ moneda, conversion, equivalenteEnQuetzales: equivalente }) => ({
+    ...VACIA,
+    moneda: 'GTQ',
+    seccion: `Equivalente en quetzales al ${fechaLegible(corte)} (${moneda})`,
+    proveedor: conversion.tipoDeCambio ? `Tipo de cambio ${conversion.tipoDeCambio}` : 'Sin tipo de cambio',
+    totalCargos: equivalente.totalCargos,
+    saldosAFavor: equivalente.saldosAFavor,
+    saldoNeto: equivalente.saldoNeto,
+  }));
+  if (extranjeras.length === 0) return filas;
+  return [
+    ...filas,
+    {
+      ...VACIA,
+      moneda: 'GTQ',
+      seccion: 'Saldo neto general en quetzales',
+      proveedor: 'Quetzales más equivalentes de las monedas extranjeras',
+      saldoNeto: saldoNetoGeneralEnQuetzales,
+    },
+  ];
+}
+
+/**
+ * R1 en filas planas: el bloque de quetzales y el de cada moneda extranjera (cada fila dice su moneda) con sus totales, los
+ * equivalentes en quetzales y, al final, el corte y las notas.
+ */
+export function aFilasExportadasDeSaldos(reporte: ReporteDeSaldosPorProveedorDto): FilaExportadaDeSaldos[] {
+  return [
+    ...filasDeUnaMoneda('GTQ', reporte),
+    ...reporte.extranjeras.flatMap((seccion) => filasDeUnaMoneda(seccion.moneda, seccion)),
+    ...filasDeEquivalentes(reporte),
     ...filasDeConciliacion(reporte),
     nota(`Saldos al ${fechaLegible(reporte.corte)}.`),
     ...reporte.avisos.map(({ mensaje }) => nota(mensaje)),
@@ -114,6 +158,7 @@ const dinero = (clave: string, titulo: string): Columna => ({ clave, titulo, req
 /** Las columnas del Excel de R1: solo se exporta, nunca se importa. */
 export const columnasDeSaldosPorProveedor: Columna[] = [
   { clave: 'seccion', titulo: 'Sección', requerido: true, tipo: 'texto' },
+  { clave: 'moneda', titulo: 'Moneda', requerido: false, tipo: 'texto' },
   { clave: 'nit', titulo: 'NIT', requerido: false, tipo: 'texto' },
   { clave: 'proveedor', titulo: 'Proveedor', requerido: true, tipo: 'texto' },
   dinero('porVencer', 'Por vencer'),

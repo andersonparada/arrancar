@@ -784,7 +784,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 | **MM-C1** (servidor, datos) — hecho | Migración de §6.5 (columnas, llaves con moneda, rellenos, mensajes) | MM-1 |
 | **MM-C2** (servidor, documentos) — hecho | Recibir con moneda, saldos iniciales extranjeros (y Excel), contraseñas de una moneda, notas de la misma moneda, ajustes y reintegros | MM-C1, MM-L2 |
 | **MM-C3** (servidor, pagos) — hecho | §7.4.5: misma moneda, cruzados en los dos sentidos, retención, bancarización, efectivo, apertura, reaplicar, eventos | MM-C2, MM-B2 |
-| **MM-C4** (servidor, reportes) | R1 a R12 por moneda | MM-C3 |
+| **MM-C4** (servidor, reportes) — hecho | R1 a R12 por moneda | MM-C3 |
 | **MM-C5** (cliente) | §15 Cuentas por pagar | MM-C4, MM-B4 |
 | **MM-C6** (servidor) | Respuestas a las preguntas de §9.2 (partidas, liquidaciones, por revisar) | MM-C3, MM-D1 |
 
@@ -2149,3 +2149,28 @@ antigüedad y `saldos-para-contabilidad` siguen sumando sin separar monedas (MM-
 4. *Tipo anterior (PU-10).* Los cuerpos de cheque, nota de débito y tarjeta aceptan `confirmarTipoAnterior`. Si el pago usa la referencia de la
    fecha (misma moneda o cruzado sin tipo acordado) y es el tipo anterior por falta de publicación, se pide confirmación
    (`tipo_de_cambio_anterior_sin_confirmar`, 422); con tipo acordado la referencia solo se muestra. `MonedaDeLaOrden` lleva la confirmación a Bancos.
+
+### MM-C4: lo programado (reportes de Cuentas por pagar por moneda)
+
+Ningún reporte suma una moneda con otra (§7.4.7). Forma común, aditiva y compatible: las cifras de siempre (`acreedores`,
+`totales`, `filas`…) son las de **quetzales**; cada moneda extranjera con movimiento va en `extranjeras` / `totalesPorMoneda` con su
+`conversion` (tipo de la fecha de corte) y su equivalente en quetzales. Sin tipo al corte, la sección sale sin equivalente y un aviso
+`tipo_de_cambio_no_disponible` dice qué moneda quedó sin él (`EquivalentesAlCorte`). `BaseDelCorte.moneda` opcional: sin ella son todas.
+
+1. **R1** saldos por proveedor: sección GTQ al nivel superior, `extranjeras[]` por moneda y `saldoNetoGeneralEnQuetzales`
+   (nulo si falta un tipo). La conciliación al pie es solo de quetzales.
+2. **R2** documentos a una fecha: cada fila lleva `moneda`; `totales` = GTQ, `totalesPorMoneda[]` y `saldoGeneralEnQuetzales`;
+   filtro opcional `moneda`. Los avisos usan el total fiscal en quetzales.
+3. **R3** estado de cuenta: uno por moneda (`moneda`, por omisión GTQ; `monedasDelProveedor`; `equivalente` del saldo final al tipo
+   del día final). Las retenciones del libro solo en quetzales.
+4. **R4, R5, R11** (saldos a favor, contraseñas, notas de débito sin aplicar): totales GTQ y `extranjeras[]` con equivalente.
+5. **R6** pagos realizados: línea con moneda del documento, de la cuenta y `montoEnQuetzales`; `vigentes`/`anulados` son de GTQ,
+   `porMoneda[]` y `vigentesEnQuetzales`.
+6. **R7** posfechados: en quetzales (lo que sale de la cuenta) con `monedaDeLosCargos`. **R8** ajustes del mes: monto en su moneda y
+   en quetzales; los totales suman quetzales. **R9** bancarización y **R10** retiros: solo quetzales. **R12** vive en Libro de compras.
+7. Ficha del proveedor: cifras de quetzales y `porMoneda[]` sin equivalente. Contabilidad: cada documento al tipo de su entrada
+   (sin revaluar; el diferencial es de MM-D). Excel de cada reporte con columna Moneda, bloques por moneda y equivalentes.
+
+Decisiones y pendientes: V-12 (bancarización de monedas extranjeras) sin dictamen, queda en quetzales; el equivalente de una sección
+se calcula sobre su total (puede diferir centavos de la suma por fila); el cliente (MM-C5) aún lee las formas antiguas. Pruebas:
+`cuentas-por-pagar-multimoneda-reportes.api.prueba.ts`.

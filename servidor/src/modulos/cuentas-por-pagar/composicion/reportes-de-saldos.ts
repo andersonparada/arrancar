@@ -23,6 +23,7 @@ import {
 } from '../http/saldos-por-proveedor.columnas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { NotasSinAplicarDrizzle } from '../infraestructura/persistencia/notas-sin-aplicar.drizzle.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { ConsultaDeSaldosAlCorte } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 
 const noSeImporta = () => {
@@ -68,6 +69,7 @@ export function rutasDeReportesDeSaldosComponidas(): FastifyPluginAsync {
     reloj,
     cargaInicial: new CargaInicialEnMediador(),
     consultas: new ConsultaDeSaldosAlCorte(),
+    tipos: new TiposDeCambioEnElNucleo(),
   };
   const saldosPorProveedor = new ReporteDeSaldosPorProveedor({
     ...dependencias,

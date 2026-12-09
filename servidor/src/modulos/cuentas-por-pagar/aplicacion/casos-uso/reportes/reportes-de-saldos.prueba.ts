@@ -5,6 +5,7 @@ import {
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { cifrasEnCero, type SaldoDeProveedor } from '../../../dominio/saldos-por-nit.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 import { CargaInicialEnMemoria } from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type {
   BaseDelCorte,
@@ -44,6 +45,10 @@ class ConsultasDeLaPrueba implements ConsultasDeSaldosAlCorte {
     return this.proveedores;
   }
 
+  async monedasExtranjerasDelCorte() {
+    return [];
+  }
+
   async avisosDelCorte(base: BaseDelCorte) {
     this.base = base;
     return this.avisos;
@@ -53,14 +58,7 @@ class ConsultasDeLaPrueba implements ConsultasDeSaldosAlCorte {
     this.filtro = filtro;
     return {
       filas: [],
-      totales: {
-        cantidad: 0,
-        totalCentavos: 0,
-        retencionesCentavos: 0,
-        pagadoCentavos: 0,
-        saldoCentavos: 0,
-        comprometidoCentavos: 0,
-      },
+      totalesPorMoneda: [],
     };
   }
 }
@@ -87,6 +85,7 @@ function dependencias(
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reloj: new RelojFijo('2026-03-15'),
     cargaInicial: carga,
+    tipos: new TiposDeCambioEnMemoria(),
     consultas,
   };
 }
@@ -97,6 +96,7 @@ const notaPorAplicar: NotaSinAplicar = {
   movimientoId: 'm1',
   cuentaBancariaId: 'c1',
   cuenta: 'Cuenta',
+  moneda: 'GTQ',
   fecha: '2026-02-01',
   numero: 7,
   referencia: null,

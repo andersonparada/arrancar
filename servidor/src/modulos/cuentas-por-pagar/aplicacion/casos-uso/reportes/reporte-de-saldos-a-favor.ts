@@ -1,9 +1,16 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { clasificarSaldoAFavor, totalesDeSaldosAFavor } from '../../../dominio/saldos-a-favor.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
+import {
+  clasificarSaldoAFavor,
+  totalesDeSaldosAFavor,
+  type SaldoAFavorClasificado,
+} from '../../../dominio/saldos-a-favor.js';
 import { filaDeSaldoAFavorDto, totalesDeSaldosAFavorDto } from '../../dto/dto-de-reportes-de-proveedor.js';
-import type { ReporteDeSaldosAFavorDto } from '../../dto/reportes-de-proveedor.dto.js';
+import type { ReporteDeSaldosAFavorDto, SaldosAFavorEnMonedaDto } from '../../dto/reportes-de-proveedor.dto.js';
 import { avisosDelCorte, LEYENDAS_DE_SALDOS } from './avisos-de-saldos.js';
 import { baseDelCorte } from './base-del-corte.js';
+import { avisoDeMonedasSinTipo, EquivalentesAlCorte } from './equivalentes-al-corte.js';
 import type { DependenciasDeReportesDeProveedor } from './reporte-de-estado-de-cuenta.js';
 
 /** Los filtros de R4. */
@@ -20,15 +27,37 @@ export const LEYENDAS_DE_PRESCRIPCION = [
   'Un saldo a favor prescrito no es por eso una cuenta incobrable deducible: consulte a su contador.',
 ];
 
+const deLaMoneda = (filas: readonly SaldoAFavorClasificado[], moneda: string) =>
+  filas.filter((fila) => fila.moneda === moneda);
+
+/** Los totales de cada moneda extranjera con notas, con su total en quetzales al tipo del corte. */
+async function totalesExtranjeros(
+  filas: readonly SaldoAFavorClasificado[],
+  equivalentes: EquivalentesAlCorte,
+): Promise<SaldosAFavorEnMonedaDto[]> {
+  const monedas = [...new Set(filas.map(({ moneda }) => moneda).filter((moneda) => moneda !== MONEDA_DE_LIBROS))];
+  const totales: SaldosAFavorEnMonedaDto[] = [];
+  for (const moneda of monedas.sort()) {
+    const propios = totalesDeSaldosAFavorDto(totalesDeSaldosAFavor(deLaMoneda(filas, moneda)));
+    totales.push({
+      moneda,
+      ...propios,
+      conversion: await equivalentes.conversion(moneda),
+      totalEnQuetzales: await equivalentes.enQuetzales(moneda, aCentavos(propios.total)),
+    });
+  }
+  return totales;
+}
+
 /**
  * R4: las notas de crédito con saldo libre a un corte, con su último movimiento, los años desde entonces y la fecha desde la
- * que podrían estar prescritas (cinco años, Código Civil art. 1508).
+ * que podrían estar prescritas (cinco años, Código Civil art. 1508). Las notas de cada moneda se totalizan aparte.
  */
 export class ReporteDeSaldosAFavor {
   constructor(private readonly dependencias: DependenciasDeReportesDeProveedor) {}
 
   ejecutar(operador: Operador, solicitud: SolicitudDeSaldosAFavor): Promise<ReporteDeSaldosAFavorDto> {
-    const { unidadDeTrabajo, consultas, consultasDeProveedor } = this.dependencias;
+    const { unidadDeTrabajo, consultas, consultasDeProveedor, tipos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const base = await baseDelCorte(this.dependencias, operador, { ...solicitud, autorizacion: 'todos' });
       const notas = await consultasDeProveedor.notasConSaldoAlCorte({
@@ -36,12 +65,14 @@ export class ReporteDeSaldosAFavor {
         incluirSinSaldo: solicitud.incluirSinSaldo,
       });
       const filas = notas.map((nota) => clasificarSaldoAFavor(nota, base.corte));
+      const equivalentes = new EquivalentesAlCorte(tipos, base.corte);
       return {
         corte: base.corte,
         fechaDeInicio: base.fechaDeInicio,
         filas: filas.map(filaDeSaldoAFavorDto),
-        ...totalesDeSaldosAFavorDto(totalesDeSaldosAFavor(filas)),
-        avisos: avisosDelCorte(await consultas.avisosDelCorte(base), base),
+        ...totalesDeSaldosAFavorDto(totalesDeSaldosAFavor(deLaMoneda(filas, MONEDA_DE_LIBROS))),
+        extranjeras: await totalesExtranjeros(filas, equivalentes),
+        avisos: [...avisosDelCorte(await consultas.avisosDelCorte(base), base), ...avisoDeMonedasSinTipo(equivalentes)],
         leyendas: [...LEYENDAS_DE_PRESCRIPCION, ...LEYENDAS_DE_SALDOS],
       };
     });

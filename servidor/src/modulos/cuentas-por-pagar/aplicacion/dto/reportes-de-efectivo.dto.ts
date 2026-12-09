@@ -1,4 +1,5 @@
 import type { FormaDeRetiro } from '../../dominio/retiros.js';
+import type { AvisoDelReporteDto, ConversionAlCorteDto } from './saldos-al-corte.dto.js';
 
 /** Un retiro de efectivo abierto al corte (R10). */
 export interface FilaDeRetiroPorLiquidarDto {
@@ -33,6 +34,8 @@ export interface FilaDeNotaSinAplicarDto {
   movimientoId: string;
   cuentaBancariaId: string;
   cuenta: string;
+  /** La moneda de la cuenta: `monto`, `aplicado` y `disponible` están en ella. */
+  moneda: string;
   fecha: string;
   numero: number | null;
   referencia: string | null;
@@ -43,10 +46,26 @@ export interface FilaDeNotaSinAplicarDto {
   conciliada: boolean;
 }
 
-/** R11: el saldo de la transitoria «Pagos a proveedores por aplicar» al corte. */
+/** El total de las notas de una moneda extranjera, en ella y en quetzales al tipo del corte (nulo sin tipo). */
+export interface TotalDeNotasEnMonedaDto {
+  moneda: string;
+  cantidad: number;
+  monto: string;
+  aplicado: string;
+  disponible: string;
+  conversion: ConversionAlCorteDto;
+  disponibleEnQuetzales: string | null;
+}
+
+/**
+ * R11: el saldo de la transitoria «Pagos a proveedores por aplicar» al corte. `total` es solo el de las notas en quetzales
+ * (el de la transitoria); cada moneda extranjera tiene el suyo en `extranjeras`.
+ */
 export interface ReporteDeNotasSinAplicarDto {
   corte: string;
   filas: FilaDeNotaSinAplicarDto[];
   total: { cantidad: number; monto: string; aplicado: string; disponible: string };
+  extranjeras: TotalDeNotasEnMonedaDto[];
+  avisos: AvisoDelReporteDto[];
   leyendas: string[];
 }

@@ -9,6 +9,7 @@ import type {
   ConsultasDeSaldosAlCorte,
   FiltroDeAutorizacion,
 } from '../../puertos/puertos-de-saldos-al-corte.js';
+import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 /** Lo que necesitan los reportes de saldos a una fecha de corte. */
@@ -17,6 +18,8 @@ export interface DependenciasDeReportesDeSaldos {
   reloj: Reloj;
   cargaInicial: CargaInicial;
   consultas: ConsultasDeSaldosAlCorte;
+  /** El tipo de la fecha de corte, para el equivalente en quetzales de las secciones en moneda extranjera. */
+  tipos: TiposDeCambioPorPagar;
 }
 
 /** Lo que el usuario fija de un corte: el día (hoy si falta), un proveedor y qué autorización entra. */
@@ -24,6 +27,8 @@ export interface SolicitudDeCorte {
   corte?: string;
   proveedorId?: string;
   autorizacion: FiltroDeAutorizacion;
+  /** Solo los documentos de esta moneda; sin ella, todas. */
+  moneda?: string;
 }
 
 /**
@@ -51,5 +56,6 @@ export async function baseDelCorte(
     fechaDeInicio,
     proveedorId: solicitud.proveedorId,
     autorizacion: solicitud.autorizacion,
+    moneda: solicitud.moneda,
   };
 }

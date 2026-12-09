@@ -67,9 +67,13 @@ const delDocumento = (fila: Fila) => ({
   documentoId: texto(fila.documento_id),
   serie: textoONulo(fila.serie),
   numeroDelDocumento: texto(fila.numero_del_documento),
+  moneda: texto(fila.moneda),
   monto: texto(fila.monto),
   retencionDescontada: texto(fila.retencion),
   cubre: texto(fila.cubre),
+  monedaDeLaCuenta: texto(fila.moneda_de_la_cuenta),
+  montoPagado: texto(fila.monto_pagado),
+  montoEnQuetzales: texto(fila.monto_en_quetzales),
   registroElDocumento: textoONulo(fila.registro_el_documento),
   completoElDocumento: textoONulo(fila.completo_el_documento),
   autorizoElDocumento: textoONulo(fila.autorizo_el_documento),
@@ -83,7 +87,9 @@ const COLUMNAS_DE_LA_LINEA =
        coalesce(m.referencia, p.referencia) as documento_bancario, cb.nombre as cuenta,
        p.proveedor_id::text as proveedor_id, t.nombre_mostrar as proveedor_nombre,
        c.numero as contrasena_numero, c.anio_de_numero as contrasena_anio, d.id::text as documento_id, d.serie,
-       d.numero as numero_del_documento, a.monto::text as monto, a.retencion_descontada::text as retencion,
+       d.numero as numero_del_documento, a.moneda, a.monto::text as monto,
+       p.moneda as moneda_de_la_cuenta, a.monto_pagado::text as monto_pagado,
+       a.monto_en_quetzales::text as monto_en_quetzales, a.retencion_descontada::text as retencion,
        (a.monto + a.retencion_descontada)::text as cubre,
        ${nombreDe('ud')} as registro_el_documento,
        case when d.registrado_por is distinct from d.creado_por then ${nombreDe('ur')} end as completo_el_documento,
@@ -118,16 +124,18 @@ async function lineas(
 /** Las sumas por forma y estado de todas las líneas filtradas. */
 async function totales(transaccion: Transaccion, filtro: FiltroDePagosRealizados): Promise<TotalDePagosPorForma[]> {
   const { rows } = await transaccion.execute(sql`
-    select p.forma, p.estado, count(*)::int as lineas, sum(a.monto)::text as monto,
-           sum(a.retencion_descontada)::text as retencion
+    select p.forma, p.estado, a.moneda, count(*)::int as lineas, sum(a.monto)::text as monto,
+           sum(a.retencion_descontada)::text as retencion, sum(a.monto_en_quetzales)::text as monto_en_quetzales
       ${lineasFiltradas(filtro)}
-     group by p.forma, p.estado order by p.forma, p.estado`);
+     group by p.forma, p.estado, a.moneda order by a.moneda, p.forma, p.estado`);
   return (rows as Fila[]).map((fila) => ({
     forma: texto(fila.forma) as FormaDePago,
     estado: fila.estado === 'anulado' ? 'anulado' : 'vigente',
+    moneda: texto(fila.moneda),
     lineas: Number(fila.lineas),
     monto: texto(fila.monto),
     retencion: texto(fila.retencion),
+    montoEnQuetzales: texto(fila.monto_en_quetzales),
   }));
 }
 

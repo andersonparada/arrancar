@@ -8,7 +8,7 @@ import type {
   FilaDeContrasenaPorPagarDto,
   FilaDeSaldoAFavorDto,
   LineaDelEstadoDto,
-  ReporteDeSaldosAFavorDto,
+  TotalesDeSaldosAFavorDto,
   TotalesDelEstadoDto,
 } from './reportes-de-proveedor.dto.js';
 
@@ -48,6 +48,7 @@ export function filaDeSaldoAFavorDto(nota: SaldoAFavorClasificado): FilaDeSaldoA
     proveedorNit: nota.proveedorNit,
     serie: nota.serie,
     numero: nota.numero,
+    moneda: nota.moneda,
     fechaEmision: nota.fechaEmision,
     base: deCentavos(nota.baseCentavos),
     aplicado: deCentavos(nota.aplicadoCentavos),
@@ -63,9 +64,7 @@ export function filaDeSaldoAFavorDto(nota: SaldoAFavorClasificado): FilaDeSaldoA
   };
 }
 
-export function totalesDeSaldosAFavorDto(
-  totales: TotalesDeSaldosAFavor,
-): Pick<ReporteDeSaldosAFavorDto, 'totalesPorTramo' | 'total' | 'posiblementePrescrito'> {
+export function totalesDeSaldosAFavorDto(totales: TotalesDeSaldosAFavor): TotalesDeSaldosAFavorDto {
   const porTramo = Object.fromEntries(
     TRAMOS_DE_PRESCRIPCION.map((tramo) => [tramo, deCentavos(totales.porTramo[tramo])]),
   ) as Record<TramoDePrescripcion, string>;
@@ -84,6 +83,7 @@ export const filaDeContrasenaPorPagarDto = (c: ContrasenaPorPagar, hoy: string):
   numero: c.numero,
   proveedorId: c.proveedorId,
   proveedorNombre: c.proveedorNombre,
+  moneda: c.moneda,
   fecha: c.fecha,
   pagoPrometido: c.pagoPrometido,
   diasDeAtraso: Math.max(0, diasEntre(c.pagoPrometido, hoy)),
