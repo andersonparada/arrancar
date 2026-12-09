@@ -20,6 +20,7 @@ import { avisarEliminacion } from './destino-de-la-baja.js';
 import { bajaDelPeriodo } from './credito-de-la-empresa.js';
 import { exigirSinConstanciaNiEntero, type DependenciasDeRetencionesDeLaBaja } from './retenciones-de-la-baja.js';
 import { exigirPeriodoAbierto } from './guardia-del-periodo.js';
+import type { GuardiaContableDeLaBaja } from './guardia-contable-de-la-baja.js';
 import { dtoDeFicha, hechosDe } from './dto-de-ficha.js';
 import { exigirQueLaBajaRespeteElTope, type DependenciasDelTopeDeLaBaja } from './tope-de-la-baja.js';
 
@@ -34,6 +35,8 @@ interface Dependencias extends DependenciasDeRetencionesDeLaBaja, DependenciasDe
   publicadorEventos: PublicadorEventos;
   reloj: Reloj;
   datosFiscalesDeEmpresa: RepositorioDeDatosFiscalesDeEmpresa;
+  /** Pregunta a Contabilidad si el mes del documento ya cerró; sin ella (o sin Contabilidad) no se revisa. */
+  guardiaContable?: GuardiaContableDeLaBaja;
 }
 
 export interface PeticionDeEliminacion {
@@ -54,6 +57,7 @@ export class EliminarDocumento {
   /**
    * @throws RecursoNoEncontrado si no existe.
    * @throws DocumentoYaAnulado, DocumentoProcesadoEnElDestino, DocumentoConNotas o NotaDeDebitoSostieneNotasDeCredito si no está limpio.
+   * @throws DocumentoContabilizadoEnPeriodoCerrado si el mes de su fecha de efecto ya cerró en Contabilidad (se anula).
    * @throws DocumentoConConstancia o DocumentoConRetencionEnterada si una retención ya tiene constancia o entero: solo se anula.
    * @throws el error del destino si rechaza la eliminación.
    */
@@ -76,6 +80,7 @@ export class EliminarDocumento {
     exigirEliminable(hechosDe(guardado));
     await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
     await exigirPeriodoAbierto(control, guardado.documento.periodo);
+    await this.dependencias.guardiaContable?.exigirMesAbierto(operador, guardado.documento.fechaEmision);
     await exigirSinConstanciaNiEntero(this.dependencias, documentoId);
     const { destino } = guardado.documento;
     await avisarEliminacion(destinos, operador, { documentoId, destino, origen });

@@ -1,9 +1,12 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { Activo } from '../../../dominio/activo.js';
 import { ActivoConLibrosUsados } from '../../../dominio/errores-de-depreciacion.js';
 import { ActivoConDivisiones } from '../../../dominio/errores-de-division.js';
 import { ActivoConMejoras } from '../../../dominio/errores-de-mejora.js';
 import { ActivoDeSaldoInicial } from '../../../dominio/errores-de-saldo-inicial.js';
+import { ActivoDevueltoAConstruccion } from '../../../dominio/eventos.js';
 import type { ActivoFichaDto } from '../../dto/activo.dto.js';
 import type { DependenciasDeQuitarDeUso } from './dependencias-de-uso.js';
 
@@ -57,7 +60,28 @@ export class QuitarDeUso {
         accion: 'devolver',
         anterior,
       });
+      await this.avisar(operador, activo);
       return consultas.obtener(activoId);
     });
+  }
+
+  /** Avisa a Contabilidad, dentro de la transacción, que el costo vuelve a «construcciones en curso». */
+  private async avisar(operador: Operador, activo: Activo): Promise<void> {
+    const { publicadorEventos, clases, reloj } = this.dependencias;
+    const propiedades = activo.instantanea();
+    const clase = await clases.buscar(Identificador.desde(propiedades.claseId));
+    const fecha = await reloj.hoy(operador);
+    await publicadorEventos.publicar([
+      new ActivoDevueltoAConstruccion({
+        empresaId: operador.empresaId,
+        activoId: propiedades.id.valor,
+        claseId: propiedades.claseId,
+        incisoFiscal: clase!.instantanea().incisoFiscal,
+        localidadId: propiedades.localidadId,
+        departamentoId: propiedades.departamentoId,
+        fecha,
+        periodo: `${fecha.slice(0, 7)}-01`,
+      }),
+    ]);
   }
 }

@@ -54,7 +54,10 @@ export class ArqueosControlador {
     solicitud: FastifyRequest<{ Params: ParamsArqueo; Body: AnularArqueoSolicitado }>,
     respuesta: FastifyReply,
   ) => {
-    await this.casosDeUso.anular.ejecutar(operadorDe(solicitud), solicitud.params.arqueoId, solicitud.body);
+    await this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
+      arqueoId: solicitud.params.arqueoId,
+      solicitud: solicitud.body,
+    });
     return respuesta.status(204).send();
   };
 
@@ -65,5 +68,8 @@ export class ArqueosControlador {
     this.casosDeUso.cerrar.ejecutar(operadorDe(solicitud), solicitud.params.turnoId);
 
   reabrir = (solicitud: FastifyRequest<{ Params: ParamsTurnoDeArqueo; Body: ReabrirTurnoSolicitado }>) =>
-    this.casosDeUso.reabrir.ejecutar(operadorDe(solicitud), solicitud.params.turnoId, solicitud.body);
+    this.casosDeUso.reabrir.ejecutar(operadorDe(solicitud), {
+      turnoId: solicitud.params.turnoId,
+      solicitud: solicitud.body,
+    });
 }

@@ -52,7 +52,7 @@ export function rutasDeFondosComponidas(): FastifyPluginAsync {
 }
 
 export function dependenciasDeFondos(): DependenciasDeFondos {
-  const { unidadDeTrabajo, reloj, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const { unidadDeTrabajo, reloj, auditoria, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   const movimientos = new MovimientosDeFondosDrizzle();
   return {
     unidadDeTrabajo,

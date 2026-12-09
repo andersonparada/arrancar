@@ -46,9 +46,11 @@ export class TrasladarActivos {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeTraslado): Promise<BoletaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { boleta, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.trasladar(operador, solicitud));
-    await publicadorEventos.publicar(eventos);
-    return boleta;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { boleta, eventos } = await this.trasladar(operador, solicitud);
+      await publicadorEventos.publicar(eventos);
+      return boleta;
+    });
   }
 
   private async trasladar(operador: Operador, solicitud: SolicitudDeTraslado) {

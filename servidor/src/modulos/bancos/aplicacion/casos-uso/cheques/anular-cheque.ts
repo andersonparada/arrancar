@@ -7,6 +7,7 @@ import { eventoDeAperturaAnulada } from '../../evento-de-apertura-anulada.js';
 import { numerarSiCorresponde } from '../../numeracion-de-comprobantes.js';
 import type { OrigenDeMovimiento } from '../../../dominio/origen-de-movimiento.js';
 import type { ChequeDto } from '../../dto/cheque.dto.js';
+import type { MovimientoDto } from '../../dto/movimiento.dto.js';
 import { movimientoExistente } from '../movimientos/dependencias-de-movimientos.js';
 import { chequeExistente, type DependenciasDeCheques } from './dependencias-de-cheques.js';
 
@@ -34,7 +35,8 @@ export interface ChequeAnulado {
  * y su mes sigue abierto, anula su movimiento a la antigua (sin inverso, fuera del saldo, como
  * siempre). Si su mes ya está conciliado (quedó en circulación y nunca se cobró), en cambio, crea
  * su nota de crédito inversa: el movimiento original sigue contando y el inverso lo compensa, así
- * no cambia ninguna conciliación ya autorizada. Lo mismo si el banco ya lo pagó antes de su fecha (marcado en una
+ * no cambia ninguna conciliación ya autorizada. También lleva inverso si el mes del cheque ya cerró en Contabilidad
+ * (anular sin inverso deshacería su partida de un mes que no se reescribe). Lo mismo si el banco ya lo pagó antes de su fecha (marcado en una
  * conciliación autorizada, con fecha posterior a ella; en proceso o elaborada se puede rehacer, como las notas). Un cheque en circulación de la carga inicial siempre
  * lleva inverso, con la fecha posterior al corte y el concepto «Partidas de apertura anuladas»; de eso se avisa al
  * confirmar (`bancos.partida_de_apertura_anulada`).
@@ -48,13 +50,16 @@ export class AnularCheque {
    * @throws InversoDentroDeLaApertura si es de la carga inicial y la fecha del inverso no es posterior al corte.
    * @throws ModuloDeOrigenInactivo o lo que rechace el módulo de origen si el cheque es de otro módulo (CP4).
    */
-  async ejecutar(operador: Operador, solicitud: AnulacionDeCheque): Promise<ChequeDto> {
-    const { cheque, eventos } = await this.anularSinPublicar(operador, solicitud);
-    await this.dependencias.publicadorEventos.publicar(eventos);
-    return cheque;
+  ejecutar(operador: Operador, solicitud: AnulacionDeCheque): Promise<ChequeDto> {
+    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { cheque, eventos } = await this.anularSinPublicar(operador, solicitud);
+      await publicadorEventos.publicar(eventos);
+      return cheque;
+    });
   }
 
-  /** Lo mismo que `ejecutar`, pero devuelve los eventos: quien anula dentro de una transacción mayor los publica al confirmar. */
+  /** Lo mismo que `ejecutar`, pero devuelve los eventos: quien anula varios cheques en una sola transacción los publica al final. */
   anularSinPublicar(operador: Operador, solicitud: AnulacionDeCheque): Promise<ChequeAnulado> {
     const { chequeId, motivo, causa } = solicitud;
     const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;
@@ -90,16 +95,34 @@ export class AnularCheque {
     const deLaApertura = movimiento.parteDeApertura === 'cheque_en_circulacion';
     if (deLaApertura) await this.exigirSinMarca(movimiento, movimientoId);
     const conInverso =
-      deLaApertura || conInversoSiempre === true || (await this.estaConciliado(movimiento, movimientoId));
+      deLaApertura || conInversoSiempre === true || (await this.exigeInverso(operador, movimiento, movimientoId));
     const fechaDelInverso = conInverso ? await this.fechaDelInverso(operador, { fecha, deLaApertura }) : undefined;
     await this.avisarAlOrigen(operador, { ...solicitud, movimientoId, fecha: fechaDelInverso });
+    const original = await this.dependencias.consultasMovimientos.obtener(movimientoId);
     if (!fechaDelInverso) {
       await this.anularALaAntigua(operador, movimiento, motivo);
+      await this.publicarLaAnulacion(operador, original, { motivo });
       return [];
     }
     const inverso = await this.revertir(operador, movimiento, { motivo, fecha: fechaDelInverso, deLaApertura });
+    await this.publicarLaAnulacion(operador, original, { motivo, fecha: fechaDelInverso, inversoId: inverso.id.valor });
     if (!deLaApertura) return [];
     return [eventoDeAperturaAnulada(movimiento, inverso, { numeroDeCheque: solicitud.numero, pagador: null })];
+  }
+
+  /** El evento de la anulación; sin inverso (`inversoId` ausente) la fecha es la de hoy. La carga inicial publica el suyo. */
+  private async publicarLaAnulacion(
+    operador: Operador,
+    original: MovimientoDto,
+    { motivo, fecha, inversoId }: { motivo: string; fecha?: string; inversoId?: string },
+  ): Promise<void> {
+    const forma = inversoId ? 'con_inverso' : 'sin_inverso';
+    await this.dependencias.eventos.anulado(operador, original, {
+      forma,
+      fecha: fecha ?? (await this.dependencias.eventos.hoy(operador)),
+      inversoId: inversoId ?? null,
+      motivo,
+    });
   }
 
   /** Una partida de la carga marcada en una conciliación no se anula (igual que desde Saldos iniciales): primero se desmarca. */
@@ -122,6 +145,12 @@ export class AnularCheque {
       fecha,
       pedidoPor,
     });
+  }
+
+  /** Su mes está conciliado en Bancos, el banco ya lo pagó, o su mes ya cerró en Contabilidad (R-4: sin inverso no se ofrece). */
+  private async exigeInverso(operador: Operador, movimiento: Movimiento, movimientoId: string): Promise<boolean> {
+    if (await this.estaConciliado(movimiento, movimientoId)) return true;
+    return this.dependencias.reglas.periodoContableCerrado(operador, movimiento.instantanea().fecha);
   }
 
   /** Su mes está conciliado o el banco ya lo pagó (marcado en una conciliación autorizada, aunque su fecha sea posterior). */

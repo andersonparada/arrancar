@@ -17,7 +17,7 @@ const aTotales = (filas: { fondoId: string | null; total: string | null }[]): To
   new Map(filas.flatMap(({ fondoId, total }) => (fondoId === null ? [] : [[fondoId, aCentavos(total ?? '0')]])));
 
 /** El monto de cada fondo al corte: apertura y aumentos menos disminuciones, vigentes ese día. */
-async function montosAlCorte(ids: readonly string[], corte: string): Promise<TotalesPorFondo> {
+export async function montosAlCorte(ids: readonly string[], corte: string): Promise<TotalesPorFondo> {
   const total = sql<string>`coalesce(sum(case when ${cambiosDeMonto.tipo} in ('apertura', 'aumento') then ${cambiosDeMonto.monto}
     when ${cambiosDeMonto.tipo} = 'disminucion' then -${cambiosDeMonto.monto} else 0 end), 0)::text`;
   const filas = await transaccionEnCurso()
@@ -135,7 +135,7 @@ async function ultimosArqueosAlCorte(
 }
 
 /** Los fondos que al corte ya estaban abiertos y no se habían cerrado. */
-async function fondosAbiertosAlCorte({ corte, fondoId }: { corte: string; fondoId?: string }) {
+export async function fondosAbiertosAlCorte({ corte, fondoId }: { corte: string; fondoId?: string }) {
   return transaccionEnCurso()
     .select({ id: fondos.id, nombre: fondos.nombre })
     .from(fondos)

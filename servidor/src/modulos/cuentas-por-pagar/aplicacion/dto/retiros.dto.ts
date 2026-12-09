@@ -1,5 +1,5 @@
 import type { EstadoDeUnPago } from '../../dominio/pagos.js';
-import type { EstadoDeRetiro, FormaDeRetiro } from '../../dominio/retiros.js';
+import type { DestinoDelFaltante, EstadoDeRetiro, FormaDeRetiro } from '../../dominio/retiros.js';
 
 /** El cheque o la nota que Bancos creó para el retiro (o para su devolución). `numero` es el del cheque o el de la nota. */
 export interface MovimientoDelRetiroDto {
@@ -63,6 +63,7 @@ export interface RetiroDto {
   devuelto: string;
   faltante: string;
   motivoDeFaltante: string | null;
+  destinoDelFaltante: DestinoDelFaltante | null;
   /** Solo en un retiro liquidado: cuándo y con qué depósito. */
   liquidacion: { fecha: string; deposito: MovimientoDelRetiroDto | null } | null;
   /** Solo en un retiro anulado: la fecha contable y el motivo. */

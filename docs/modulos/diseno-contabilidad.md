@@ -493,6 +493,34 @@ Eventos (solo de movimientos **sin origen**; los que tienen `modulo_de_origen` l
 | `bancos.movimiento_corregido` | Cambio de monto o fecha (notas y cheques sin origen) | Antes y después |
 | `bancos.movimiento_reclasificado` | Cambio de concepto o desglose | `conceptos` antes y después, `fecha` = hoy |
 
+**Hecho (CT-0c, 2026-12-02).** Contrato en `core/contratos/bancos-movimientos.contratos.ts`; clases en
+`bancos/dominio/eventos-de-bancos.ts`; la publica `EventosDeMovimientos` (`bancos/aplicacion/eventos-de-movimientos.ts`),
+dentro de la transacción de cada caso de uso. Decisiones:
+
+- **Quién publica qué.** `movimiento_registrado`: `CrearMovimiento` y `EmitirCheque`; `transferencia_registrada`:
+  `RegistrarTransferencia` (las dos notas de la transferencia **no** publican `movimiento_registrado`);
+  `movimiento_anulado`: `AnularMovimiento` (siempre `con_inverso`) y `AnularCheque` (`sin_inverso` con la fecha de hoy en la
+  zona de la empresa, o `con_inverso` con la fecha del inverso, también en la anulación en lote de caducos);
+  `transferencia_anulada`: `AnularTransferencia`; `movimiento_eliminado`: `EliminarMovimiento` (`causa: eliminacion`),
+  `BlanquearCheque` (`cheque_blanqueado`) y `EliminarTransferencia` (`transferencia_eliminada`, **un evento por nota**, con
+  `transferenciaId`: §4.3 no define un evento propio de transferencia eliminada; **llevarlo al contador**);
+  `movimiento_corregido`: `ActualizarMovimiento` (notas); `movimiento_reclasificado`: el paso común de reclasificar
+  (`ReclasificadorDeUnMovimiento`, que usan «Reclasificar» y la aceptación de sugerencias) y también `MarcarNota` y
+  `DesmarcarNota` (la marca cambia el concepto y, con él, la cuenta contable: gasto o `pagos_por_aplicar`), con `fecha` = hoy.
+- **Qué no publica.** Lo que tiene `modulo_de_origen` (aunque lo pida otro módulo por una orden), el saldo inicial y todas las
+  partidas de la carga inicial (la anulación de una partida de apertura sigue publicando `bancos.partida_de_apertura_anulada`
+  y no `movimiento_anulado`). La regla vive en un solo lugar: `EventosDeMovimientos.aplica`.
+- **Datos.** `conceptos` trae el desglose del movimiento si lo tiene (nota marcada) y si no, todo el monto a su concepto, con la
+  `claveDeSistema` y la `actividadDeFlujo` del concepto; `montoCentavos` es lo que movió el banco (en intereses, el neto, con
+  `interesBrutoCentavos` e `isrRetenidoCentavos`); `numero` es el de la nota o el del cheque; `marcadoParaCuentasPorPagar` sale de
+  `marcadaParaModulo`. `movimiento_corregido` trae `antes` y `despues` completos. `movimiento_reclasificado` trae
+  `conceptosAntes` y `conceptosDespues`; el inverso de un movimiento revertido que sigue al original **no** publica el suyo
+  (su partida es la reversa de la del original).
+- **`movimiento_corregido` en cheques.** Los cheques no cambian monto ni fecha después de emitirse (solo «No negociable» y «Para
+  abono en cuenta», que no tienen efecto contable), así que no publican este evento.
+- La anulación y la corrección publican siempre, aunque el cambio no toque lo contable (por ejemplo solo la referencia):
+  Contabilidad compara `antes` y `despues`.
+
 El **saldo inicial** no publica evento (lo da la pregunta de saldos, §3.6). Bancos responde
 `contabilidad.saldos_de_auxiliares` (saldo en libros por cuenta, rol `cuenta_bancaria`; las notas marcadas para Cuentas por
 pagar sin aplicar, rol `pagos_por_aplicar`) y `contabilidad.llaves_de_enlace` (cuentas y conceptos). Al anular o eliminar
@@ -835,7 +863,7 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   general). El evento trae el id del **proveedor de Terceros** (`terceros.proveedores`), no el del tercero.
 - **Lo que quedó fuera de CT-4** (pendiente, anotado): (1) `retiro_liquidado` con faltante y `retiro_reabierto` con faltante
   necesitan `destinoDelFaltante`, que es de CT-0d (migración de Cuentas por pagar y selector del cliente): la regla ya existe
-  y un retiro liquidado con faltante queda `con_error: destino_del_faltante_desconocido` hasta entonces; (2)
+  y resuelto en la revisión de CT-0d (ver «CT-0d programado»); (2)
   `reintegro_registrado` (y `retiro_liquidado`) ya traen `cuentaBancariaId` del depósito y la línea la usa como llave y
   auxiliar (resuelto después de la revisión); (3) **resuelto** (revisión de CT-4): si una baja no encuentra partidas vigentes y el registro
   tiene el alta del mismo origen sin hecho, `pendiente` o `con_error` (desde el inicio), la baja queda `con_error:
@@ -846,12 +874,18 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   `efectivo_para_pagos` (de Cuentas por pagar) y no `caja_chica` (de un módulo que puede estar apagado y sin fondo que lo
   explique): **llevarlo al contador** para decidir si prefiere un rol propio de caja o efectivo recibido;
   (4) `documento_registrado` v2 omite `retencionId` y `constanciaNumero` (la constancia nace después y nadie los usa aquí).
+- **CT-0a3 hecho** (2026-12-02): Bancos, Caja chica, Cuentas por liquidar y Activos fijos publican **dentro** de su transacción
+  con `publicadorDeEventos`; se quitó `PublicadorEventosTrasConfirmar` (los avisos de Caja chica publican en la transacción del
+  que avisa). **Interpretación conservadora**: `PublicadorEventosEnBus` **no** se quitó de `dependencias-compartidas.ts`, porque
+  es el bus en memoria que usa `PublicadorDeEventos` por dentro, y el campo `publicadorEventos` sigue para los módulos que nadie
+  contabiliza todavía y que publican fuera de una transacción (Terceros, Empresas, Inventarios y Libro de ventas); se quita cuando
+  esos pasen al nuevo publicador. Los 7 eventos de movimientos de §4.3 los publicó CT-0c (2026-12-02).
 - **CT-0a2 hecho solo para Libro de compras y Cuentas por pagar** (los que Contabilidad contabiliza): publican **dentro** de
   su transacción con `publicadorDeEventos` (`ejecutarYPublicar` en Cuentas por pagar). Terceros y Empresas siguen con el bus
   de después de confirmar hasta que algo los contabilice. **CT-0b hecho**: `libro-de-compras.documento_registrado` v2
   (`fechaDeEfecto`, `periodoDelLibro`, `regimenIva`, `regimenIsr`, `serie`, `numero`, `nitEmisor`, líneas, retenciones y
   `documentoAfectado`), `documento_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`) y `documento_eliminado` v2 (`fecha`).
-  Falta de CT-0b la consulta `contabilidad.estado_de_la_fecha` antes de eliminar (CT-5).
+  La consulta `contabilidad.estado_de_la_fecha` antes de eliminar quedó hecha en CT-5.
 - API: `GET /contabilidad/hechos` (estado, nombre, fechas, página) con `contabilidad.hechos.ver` y
   `POST /contabilidad/hechos/reprocesar` (`contabilidad.hechos.reprocesar`; hasta 2,000 eventos por pasada). La lista de
   partidas acepta `origenDocumentoId` (junto con `origenModulo`): es lo que usarán las fichas de otros módulos (CT-5c).
@@ -940,7 +974,7 @@ estados financieros (rótulo) y, en fase 2, el diferido (solo con `niif_pymes`).
 
 - Core `00NN_registro_de_eventos` (CT-0a), después de las migraciones del core en curso (EM-2, correo, MM-1): se toma el
   siguiente número libre al programar.
-- Cuentas por pagar `00NN_destino_del_faltante` (CT-0d).
+- Cuentas por pagar `0016_ct0d_destino_del_faltante` (CT-0d, hecho).
 - `npm run generar -- modulo contabilidad --nombre "Contabilidad" --descripcion "…" --icono BookOpenCheck` crea el esqueleto y
   `0000_esquema`; luego `0001_ct1_cuentas_e_inicios` (con los rubros completos y los firmantes), `0002_ct2_enlaces`,
   `0003_ct3_periodos_y_partidas` (con `definitivo_por` y `referencia_de_respaldo`; + `--custom` con los disparadores y la
@@ -1216,9 +1250,12 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 |---|---|---|---|---|
 | **CT-0a** (**hecho** 2026-11-19: migración 0036 del core; `PublicadorDeEventos` junto al de hoy; contratos `core` y `contabilidad`) | Core: `EventoDominio.id/version`, `core.registro_de_eventos` (migración y RLS de solo agregar), `PublicadorDeEventos` (junto al de hoy, §4.1 «Transición»), aviso `core.eventos_registrados`, contrato de Contabilidad (roles de §3.9 con `isr_sobre_intereses`, `apertura_por_regularizar` e `iva_por_rectificar`; preguntas `estado_de_la_fecha`, `saldos_de_auxiliares`, `llaves_de_enlace`, `bases_fiscales_y_contables`); pruebas de atomicidad (se deshace → no queda), de aislamiento entre empresas y de que fuera de una transacción lanza | backend | — | — (**primer paso**) |
 | **CT-0a2** (**hecho** 2026-11-29 solo en Libro de compras y Cuentas por pagar; Terceros y Empresas siguen con el bus hasta que algo los contabilice) | Mover la publicación dentro de la transacción y al publicador nuevo: Terceros, Empresas, Libro de compras y Cuentas por pagar (mecánico, módulo por módulo; prueba por módulo de que el evento queda en el registro y de que, si se deshace, no queda) | backend | CT-0a | — |
-| **CT-0a3** | Igual en Bancos, Caja chica, Cuentas por liquidar y Activos fijos; quitar `PublicadorEventosEnBus` de las compartidas y `PublicadorEventosTrasConfirmar` de las composiciones | backend | CT-0a | — |
+| **CT-0a3** (**hecho** 2026-12-02; decisiones en §4.1 y en la bitácora de `docs/PLAN.md`) | Igual en Bancos, Caja chica, Cuentas por liquidar y Activos fijos; quitar `PublicadorEventosEnBus` de las compartidas y `PublicadorEventosTrasConfirmar` de las composiciones | backend | CT-0a | — |
 | **CT-0b** (**hecho** 2026-11-29; falta la consulta `estado_de_la_fecha` antes de eliminar, que va con CT-5) | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
 | **CT-0c** | Bancos: los 7 eventos de §4.3; pruebas por tipo (con y sin origen, intereses, transferencia, anulación con y sin inverso) | backend | CT-0a3 | — |
+| **CT-0d** (**hecho** 2026-12-02; decisiones al final del documento) | Cuentas por pagar: destino del faltante (migración, Zod, dominio, evento); cliente: selector al liquidar con la nota de CT-P8 (§4.4) | backend + frontend chico | CT-0a2 | — |
+| **CT-0b** (**hecho** 2026-11-29; la consulta `estado_de_la_fecha` antes de eliminar quedó en CT-5) | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
+| **CT-0c** (**hecho** 2026-12-02; decisiones en §4.3 y en la bitácora de `docs/PLAN.md`) | Bancos: los 7 eventos de §4.3; pruebas por tipo (con y sin origen, intereses, transferencia, anulación con y sin inverso) | backend | CT-0a3 | — |
 | **CT-0d** | Cuentas por pagar: destino del faltante (migración, Zod, dominio, evento); cliente: selector al liquidar con la nota de CT-P8 (§4.4) | backend + frontend chico | CT-0a2 | — |
 | **CT-0e** (**hecho** 2026-11-23) | Empresas: avisos `carga_por_cerrar` y `carga_por_reabrir` | backend | — | — |
 | CT-0f (**hecho** 2026-11-23) | Corregir `diseno-cp5-reportes.md` §2.3 (documentación) | arquitecto | — | — |
@@ -1230,7 +1267,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-3** (**hecho** 2026-11-25: migraciones `0005_ct3_periodos_y_partidas` y `0006_ct3_disparadores_y_auditoria`; decisiones en §5.5 y en la bitácora de `docs/PLAN.md`; falta la regla de P-1) | `periodos` (con `definitivo_por`, E-1), `partidas` (con `referencia_de_respaldo`), `lineas_de_partida`, disparadores, correlativo, partidas manuales con aprobación y respaldo, anular y reversar, auditoría permanente; pruebas de los disparadores con SQL directo | backend | CT-1 | **P-1**, solo la regla «respaldo obligatorio en `diario`» (dominio y `partida_al_contabilizar`); sin respuesta se programa el resto y la regla se agrega después |
 | CT-3c | Partidas (lista, nueva, ficha) | frontend | CT-3 | P-1 (si el respaldo se marca obligatorio en tipo `diario`) |
 | **CT-4** (**hecho** 2026-11-29: migración `0007_ct4_hechos`; decisiones y lo pendiente en §5.7; CT-0a2 solo de Libro de compras y Cuentas por pagar, CT-0b hecho, CT-0d pendiente) | `hechos`, procesamiento por el aviso con `aislar` y veto, reproceso, reglas del Libro de compras (con E-2 y V-5) y de Cuentas por pagar (con V-4); pruebas de cada regla, de idempotencia, de veto y de reproceso; medición con una importación de 5,000 | backend | CT-0b, CT-0d, CT-2, CT-3 | **P-2**, solo la regla del pago `correccion_de_error` (se programa con la transitoria, que es lo que corrige el contador; si el usuario elige b, cambia una línea de la estrategia) |
-| **CT-5** | Reglas de Bancos (con E-3) y pregunta `estado_de_la_fecha` (Bancos y Libro de compras la usan al anular y eliminar) | backend | CT-0c, CT-4 | — |
+| **CT-5** (**hecho** 2026-12-02; sin migraciones; decisiones al final de este documento) | Reglas de Bancos (con E-3) y pregunta `estado_de_la_fecha` (Bancos y Libro de compras la usan al anular y eliminar) | backend | CT-0c, CT-4 | — |
 | CT-5c | Hechos por contabilizar; «Ver partida» en las fichas de otros módulos | frontend | CT-5 | — |
 | **CT-6** (**hecho** 2026-11-29: sin migración; decisiones y lo pendiente al final de §3.6) | Apertura: pregunta `saldos_de_auxiliares` (respuestas de Bancos y Cuentas por pagar), respuesta a `revisar_cierre_de_carga`, avisos de la carga, caso b, Excel de la partida de apertura | backend | CT-0e, CT-4 | — |
 | CT-6c | Inicio con vista previa de aperturas | frontend | CT-6, CT-1c | — |
@@ -1243,6 +1280,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-10** (**hecho** 2026-11-30: migraciones `0012_ct10_impresiones` y `0013_ct10_auditoria_permanente_de_impresiones`; decisiones al final de este documento) | Impresión con folios (PDF, `impresiones`, `folios` con la habilitación, anexo del resumido, constancia de anulación, definitivo, bloqueo por la puente, aviso de libros atrasados) | backend | CT-9 | **P-4**, **P-5**, **P-7**; del contador (no bloquea, según él): texto oficial del art. 382 y canal vigente de la habilitación |
 | CT-10c (**hecho** 2026-11-30) | Impresión de libros | frontend | CT-10 | P-5 |
 | CT-11 | Reglas de Caja chica (con V-2), Cuentas por liquidar, Activos fijos y Multimoneda; sus respuestas a `saldos_de_auxiliares` (con `documentos_por_asignar` y los de más de 30 días) y `llaves_de_enlace`; Activos fijos responde `bases_fiscales_y_contables` (aviso de CT-P18) | backend | CT-0a3, CT-4 (las reglas) y CT-7 (cuadraturas y avisos del cierre); los eventos que falten en esos módulos (revisar al empezar) | — |
+| **CT-12** (**hecho** 2026-12-02; decisiones al final de este documento) | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
+| CT-11 (**hecho** 2026-12-02; decisiones y lo pendiente al final de este documento; sin migración) | Reglas de Caja chica (con V-2), Cuentas por liquidar, Activos fijos y Multimoneda; sus respuestas a `saldos_de_auxiliares` (con `documentos_por_asignar` y los de más de 30 días) y `llaves_de_enlace`; Activos fijos responde `bases_fiscales_y_contables` (aviso de CT-P18) | backend | CT-0a3, CT-4 (las reglas) y CT-7 (cuadraturas y avisos del cierre); los eventos que falten en esos módulos (revisar al empezar) | — |
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
@@ -1487,3 +1526,184 @@ Permisos nuevos `contabilidad.impresiones.ver`, `.imprimir` y `.anular`.
   impresiones`), exportar a Excel, el cierre anual, el texto oficial del art. 382 y el canal vigente de la habilitación (del
   contador, no bloquean), y un tope de hojas por impresión (hoy el Diario admite hasta 20,000 partidas y el Mayor 20,000 líneas por
   tanda de cuentas).
+
+## CT-0d programado: decisiones (2026-12-02)
+
+Migración `0016_ct0d_destino_del_faltante` de Cuentas por pagar; sin permisos ni tablas nuevas.
+
+- **Datos**: `retiros_de_efectivo.destino_del_faltante text null` con los checks `retiros_destino_de_faltante`
+  (`(faltante > 0) = (destino_del_faltante is not null)`) y `retiros_destino_de_faltante_valido` (`cuenta_por_cobrar_al_custodio`
+  o `perdida`). La migración da `perdida` a los liquidados con faltante que ya existan y deja una entrada `ajustar` en
+  `core.auditoria` por cada uno (el insert corre como dueño; no se probó con datos reales porque aún no hay clientes).
+- **Dominio y API**: `DestinoDelFaltante` en `dominio/retiros.ts`; `exigirDestinoDelFaltante` (`liquidacion-de-retiro.ts`) lo exige
+  con faltante (`destino_del_faltante_obligatorio`, 400, campo `destinoDelFaltante`) y lo vuelve nulo sin faltante, aunque el
+  cliente lo mande. El Zod lo acepta opcional y nulable (la regla es del dominio, así responde por campo); un valor fuera de la
+  lista da 400 de validación. `RetiroDto` trae `destinoDelFaltante`.
+- **Eventos**: `retiro_liquidado` y `retiro_reabierto` llevan `destinoDelFaltante` (este último, el de la liquidación que se reabre).
+  Contrato en `core/contratos/cuentas-por-pagar.contratos.ts`, donde también se anota que `retencionDescontadaCentavos` es
+  **informativa** (Contabilidad no la usa); se reutilizó `AplicacionDelPagoEnElEvento` en `pago_registrado` para no pasar de 200 líneas.
+- **Cliente**: la ventana de liquidar muestra, con faltante, el selector «¿Qué se hace con el faltante?» (obligatorio) y la nota de
+  CT-P8 con las palabras del contador; la ficha del retiro liquidado muestra «Destino del faltante»; el resumen de confirmar lo nombra.
+- **Resuelto después (2026-12-02, revisión de Opus)**: `ReglaDeRetiroLiquidado` lee `destinoDelFaltante` y arma la línea
+  (R(cuentas_por_cobrar_a_empleados) o R(perdidas_no_deducibles)); lo devuelto y el faltante se cargan y todo se abona a
+  R(efectivo_para_pagos). `ReglaDeRetiroReabierto` no necesita el destino: cancela o reversa por el origen. Un evento anterior a
+  CT-0d (sin el campo) con faltante sigue `con_error: destino_del_faltante_desconocido`; no se adivina `perdida` (pendiente: si
+  aparece alguno, se corrige el evento o se reprocesa a mano).
+## CT-12 programado: decisiones (2026-12-02)
+
+Sin migraciones ni tablas. `DefinicionModulo` gana `avisoAlDesactivar?: string` (opcional: sin aviso se desactiva sin confirmar,
+como hasta ahora); el catálogo de Plataforma lo expone en `EstadoDeModuloDto.avisoAlDesactivar` (`null` si no hay). Contabilidad
+declara el texto de R-1 (validación 2026-11-19). En el cliente, `usarModulosDeCuenta.cambiar` pide confirmación (`usarAvisos().confirmar`,
+peligroso) solo al apagar un módulo con aviso; si se rechaza, no se llama a la API. Conservador: el aviso solo se muestra al
+apagar desde Plataforma; no se agrega veto ni bloqueo (CT-P16 b). Reactivar no pregunta nada.
+
+## CT-11 programado: decisiones (2026-12-02)
+
+Solo servidor, **sin migración** (no hay tablas nuevas ni privilegios que clasificar). Las reglas son una clase por evento en
+`dominio/hechos/reglas/` (Caja chica, Cuentas por liquidar, Activos fijos y Multimoneda), reunidas en `catalogoDeReglasDeContabilizacion()`.
+Los orígenes de las partidas (`origen_modulo`) son `caja-chica.aperturas-de-fondo` (id del fondo), `.cambios-de-monto`, `.cierres-de-fondo`,
+`.comprobantes`, `.reposiciones`, `.arqueos`; `cuentas-por-liquidar.anticipos`, `.liquidaciones` (id del anticipo), `.gastos`;
+`activos-fijos.costos`, `.mejoras`, `.puestas-en-uso` (id del activo), `.bajas`, `.cierres` (uuid calculado de la empresa y el mes, porque el
+cierre de depreciación no tiene id) y `multimoneda.cierres-cambiarios`.
+
+**Corrección tras la revisión (2026-12-02):** `EliminarActivo` ya no deja borrar un activo con **ningún costo vigente** (de línea o manual: ya están
+asentados, y puesto en uso implica tener costos); se anulan primero y esa anulación publica `costo_anulado`. Y Activos fijos responde la cuadratura (abajo).
+
+**Eventos que faltaban en los módulos (se agregaron aquí):**
+
+- **Activos fijos**: `activo_puesto_en_uso` (fecha de uso y suma de los costos vigentes; lo publica `ActivadorDeActivos`, también en «poner en uso
+  varios») y `activo_devuelto_a_construccion` (lo publica `QuitarDeUso`), ya dentro de la transacción. `activo_capitalizado` y `costo_anulado` traen
+  `enConstruccion` (el estado del activo en ese momento): con él la regla elige «construcciones en curso» o la cuenta de la clase.
+- **Cuentas por liquidar**: `anticipo_liquidado` trae `cuentaBancariaDeDevolucionId` y `cuentaBancariaDeReembolsoId` (de lo que Bancos devolvió en
+  `MovimientoCreado`); sin ellas la línea del banco no tenía llave.
+- **Multimoneda**: no existe el cierre cambiario (fase MM-E). Se declaró el contrato de `multimoneda.cierre_cambiario_registrado` y `_anulado` (una línea
+  por partida monetaria con su rol, llave, si es realizado y el diferencial con signo) y la regla de Contabilidad, con pruebas sobre eventos armados a
+  mano. **Nadie los publica todavía.**
+
+**Reglas (V-2: el gasto de caja chica y de anticipos se reconoce al asignar):**
+
+| Evento | Partida |
+|---|---|
+| `caja-chica.fondo_abierto` / `monto_del_fondo_cambiado` | Debe `caja_chica` (llave = fondo; sin enlace propio, el general) / Haber `cuenta_bancaria`; la disminución al revés |
+| `cambio_de_monto_anulado` | Cancelar (sin inverso en Bancos, con veto si cerró) o reversar |
+| `comprobante_asignado` | Documento: Debe `documentos_por_asignar` / Haber `caja_chica` por el neto; vale de gasto: Debe `gasto_por_concepto` (llave concepto; sin enlace o sin concepto, `perdidas_no_deducibles`) / Haber `caja_chica`; lo que resta, al revés |
+| `comprobante_quitado` | Cancelar **sin vetar** (si el mes cerró, reversa): es una corrección interna sin dinero |
+| `reposicion_registrada` / `_anulada` | Debe `caja_chica` / Haber `cuenta_bancaria`; anular, como los demás (Bancos decide cancelar o reversar) |
+| `arqueo_registrado` / `_anulado` | Faltante: Debe `perdidas_no_deducibles` o `cuentas_por_cobrar_a_empleados` (según el destino) / Haber `caja_chica`; sobrante: Debe `caja_chica` / Haber `otros_ingresos`; anular cancela sin vetar |
+| `fondo_cerrado` | Debe `cuenta_bancaria` / Haber `caja_chica` por lo depositado; la reposición compensada **no lleva partida** (el gasto ya salió de Caja chica al asignar) |
+| `custodio_cambiado`, `documento_anulado_resuelto` | Sin partida |
+| `cuentas-por-liquidar.anticipo_entregado` / `_anulado` | Debe `anticipos_por_liquidar` / Haber `cuenta_bancaria`; anular, según Bancos |
+| `gasto_asignado` / `gasto_quitado` | Igual que los comprobantes de Caja chica, contra `anticipos_por_liquidar` |
+| `anticipo_liquidado` | Devuelto: Debe `cuenta_bancaria` (la de la devolución); no liquidado: Debe `cuentas_por_cobrar_a_empleados` (cobrar) o `perdidas_no_deducibles` (pérdida); ambos Haber `anticipos_por_liquidar`. Reembolsado: Debe `anticipos_por_liquidar` / Haber `cuenta_bancaria`. Si todo se gastó, sin partida |
+| `anticipo_reabierto` | Reversar si Bancos hizo inverso; si no (sin inverso o sin movimiento), cancelar |
+| `activos-fijos.activo_capitalizado` | Debe `construcciones_en_curso` (en construcción) o `activo_fijo` (llave clase) / Haber `puente_compras_de_activos`. Solo costos de línea de compra y manuales; el saldo inicial y las divisiones no llevan partida |
+| `activo_puesto_en_uso` / `_devuelto_a_construccion` | Debe `activo_fijo` / Haber `construcciones_en_curso`; deshacer cancela sin vetar |
+| `costo_anulado` | Partida al revés del costo (no cancela: un evento puede traer varios costos) |
+| `mejora_capitalizada` | Debe `activo_fijo` / Haber `puente_compras_de_activos`; una nota de crédito con exceso contable (V-6) devuelve `depreciacion_acumulada` contra `otros_ingresos` |
+| `activo_dado_de_baja` | Haber `activo_fijo` por el costo, Debe `depreciacion_acumulada`, Debe `perdida_en_baja_de_activos` por el valor en libros; sin costo (bien de control o de terceros), sin partida |
+| `activo_vendido` | Debe `cuentas_por_cobrar_otras` (precio + IVA), Haber `iva_debito_fiscal`, la salida del activo y el resultado (precio − valor en libros) con su signo en `resultado_en_venta_de_activos` |
+| `baja_anulada` | Cancelar sin vetar (la baja y la venta comparten origen) |
+| `depreciacion_cerrada` / `_reabierta` | Por clase, localidad y departamento: Debe `gasto_de_depreciacion` / Haber `depreciacion_acumulada`, solo el libro contable, con fecha del último día del mes; reabrir cancela **con veto** si la contabilidad del mes cerró (§4.6) |
+| `base_fiscal_cambiada`, traslados, divisiones | Sin partida |
+| `multimoneda.cierre_cambiario_registrado` / `_anulado` | Por línea: ganancia, Debe la cuenta ajustada / Haber el diferencial (realizado o no); pérdida, al revés; anular cancela con veto |
+
+`LineaPlanificada` ahora acepta `localidadId` y `departamentoId` (la depreciación lleva la ubicación del activo como centro de costo).
+
+**Respuestas a los contratos:**
+
+- **Caja chica** (`saldos_de_auxiliares`, ambos propósitos): `caja_chica` por fondo = monto del fondo menos lo asignado sin reponer (todos los
+  comprobantes, también los de un vale abierto, que Contabilidad ya llevó contra Caja chica), y **siempre** una línea `documentos_por_asignar` con la
+  bandeja (facturas negativas, notas positivas), aun en cero para que la cuadratura compare la cuenta. En `pendientes`, cuántos llevan más de 30 días y
+  desde cuándo el más antiguo. **Sin alcance total** sobre `caja-chica.fondos` quien pregunta solo ve parte de los fondos: no se informan las líneas por
+  fondo y el `pendiente` lo dice (así no sale una diferencia falsa). `llaves_de_enlace` del rol `caja_chica`: los fondos.
+- **Cuentas por liquidar**: `anticipos_por_liquidar` = entregado menos gastado de los anticipos aún no liquidados ni anulados al corte, y
+  `documentos_por_asignar` con su bandeja, siempre las dos líneas; `pendientes` igual que Caja chica.
+- **Activos fijos**: `llaves_de_enlace` de `activo_fijo`, `depreciacion_acumulada` y `gasto_de_depreciacion` (las clases). `saldos_de_auxiliares` en la
+  **apertura**: los saldos iniciales al corte por clase (`activo_fijo`, `depreciacion_acumulada` en negativo y, si seguían en construcción,
+  `construcciones_en_curso`), con un `pendiente` si hay costos o cierres de depreciación posteriores a la carga (la apertura del caso b no los trae). En la
+  **cuadratura** (corregido tras la revisión de Opus, 2026-12-02) informa por clase el costo de los activos en uso (`activo_fijo`) y su depreciación
+  acumulada contable (`depreciacion_acumulada`, negativa), y en `construcciones_en_curso` el costo de lo que sigue en construcción, todo al último día
+  del mes (vivos ese día; bienes de control no entran) y **siempre una línea por clase**, aun en cero; avisa en `pendientes` si la depreciación del mes
+  no está cerrada. `bases_fiscales_y_contables`
+  (CT-P18): por activo en uso, costo menos acumulada contable y base fiscal menos acumulada fiscal, con las cifras del reporte «cuadro fiscal y contable».
+- **Multimoneda** no responde nada (no tiene saldos de auxiliar: sus partidas son de Bancos y Cuentas por pagar).
+
+**Lo pendiente de este paso (decidir con el contador o en el paso que lo toque):**
+
+1. **Cuadratura de la puente de compras de activos**: Activos fijos ya cuadra `activo_fijo`, `depreciacion_acumulada` y `construcciones_en_curso`, pero
+   **la puente sigue sin respuesta** (diferida, lo más conservador): su saldo depende de lo pendiente de la bandeja más los costos manuales, cuya
+   contrapartida decide el contador (pendiente 2); informarla antes daría diferencias falsas. Descartar una línea de la bandeja de Activos fijos no publica evento: la línea queda en la puente hasta que el contador la reclasifique.
+2. **Costos manuales** (DUCA, planilla de obra, aporte, donación) se asientan contra la puente; el contador decide su contrapartida real.
+3. **Contabilidad no pregunta todavía `bases_fiscales_y_contables`**: la pregunta vive en la lista de control del cierre anual (§3.8), que no está
+   programado. Activos fijos ya responde.
+4. **Lo no liquidado con destino «renta del trabajo»** deja el hecho `con_error: destino_de_lo_no_liquidado_sin_regla` (no hay rol de cuenta para el
+   sueldo hasta que exista Planilla); el contador lo asienta a mano.
+5. **`documento_anulado_resuelto`** (la FEL de un gasto de caja chica se anuló después) queda sin partida: la reversa del libro deja un saldo deudor en
+   `documentos_por_asignar` que la cuadratura (V-2) muestra hasta que el contador lo reclasifique según la salida (reemplazo, devolución, cobro o sin
+   recuperación). Conviene validarlo con él.
+6. **Los anticipos y sus gastos no llevan tercero** en las líneas (el evento del gasto no trae al beneficiario): el auxiliar por tercero de
+   `anticipos_por_liquidar` no se arma.
+7. **`documentos_por_asignar` al corte**: la bandeja se cuenta por la fecha del comprobante; un documento asignado con una fecha de gasto posterior al
+   corte no se cuenta como pendiente (puede dar una diferencia que explica el motivo del cierre).
+8. **Anular una mejora con exceso de nota de crédito** deshace el costo con `costo_anulado` pero no devuelve la depreciación acumulada ni el ingreso
+   del exceso.
+9. **Multimoneda**: cuando MM-E publique el cierre, revisar que el rol y la llave de cada línea sean los de §3.9 y que el realizado se asiente en el
+   cierre (V-6).
+10. Las reglas de Bancos (CT-5) siguen pendientes: la caja chica y los anticipos ya contabilizan su lado, y el del banco llega con sus eventos.
+11. **Bien de control (corrección de la revisión de Opus, CT-11):** `activo_capitalizado` y `costo_anulado` traen `tipoDeRegistro`; en un bien
+    de control las reglas no llevan partida (se fue a gasto, no va al balance), igual que lo excluye la cuadratura. Lo más conservador: la puente de
+    compras de activos conserva ese costo hasta que el contador decida la cuenta de gasto contra la que se salda; confirmarlo con el contador.
+12. **Fechas de la cuadratura de Activos fijos:** las partidas de `activo_capitalizado` y `costo_anulado` llevan la fecha de hoy (la del evento); la
+    cuadratura (`fechasDeCostos: 'del_asiento'`) cuenta un costo de compra o manual desde el día en que se capitalizó (su `creado_en` en
+    `America/Guatemala`) y lo quita desde el día en que se anuló; el saldo inicial y las divisiones siguen por su fecha. Los reportes de Activos fijos
+    no cambian. Pendiente: si un activo se pone en uso con una fecha anterior a la de la capitalización de sus costos, `construcciones_en_curso`
+    queda acreedora en el mes de uso (la partida de puesta en uso lleva `fechaDeInicioDeUso`); se aclara al llegar el mes de la capitalización.
+
+## CT-5 programado: decisiones (2026-12-02)
+
+Solo servidor, sin migraciones ni tablas nuevas (los privilegios no cambian). Las reglas viven en `contabilidad/dominio/hechos/reglas/bancos-*.ts`.
+
+- **Origen de las partidas**: `bancos.movimientos` + `movimientoId` (notas y cheques) y `bancos.transferencias` + `transferenciaId`.
+  Cancelar o reversar toma todas las partidas vigentes del origen, así que anular, eliminar o corregir un movimiento también
+  deshace sus reclasificaciones. De una transferencia eliminada llegan dos `movimiento_eliminado` (uno por nota): el primero
+  cancela la partida y el segundo queda `sin_partida`.
+- **Líneas** (`bancos-lineas.ts`): crédito = Debe cuenta bancaria / Haber concepto; débito y cheque, al revés. La cuenta bancaria lleva
+  su llave y su auxiliar; el concepto, su `conceptoId` como llave. Un concepto `pago_a_proveedor` de una nota marcada para Cuentas
+  por pagar va a `pagos_por_aplicar` (sin llave). **E-3**: con `interesBrutoCentavos` e ISR retenido mayor que cero, Debe banco
+  por el neto, Debe `isr_sobre_intereses` por el ISR y Haber concepto por el bruto; con ISR cero es un crédito común.
+- **Plan nuevo `correccion`** (`plan-de-hecho.ts`): deshace lo anterior (forma `cancelar` **sin veto**: anula si el período está abierto
+  y reversa si no) y contabiliza la partida con los datos nuevos (fecha nueva). Si `antes` y `despues` dan las mismas líneas y fecha
+  (cambió solo la referencia o el beneficiario) es `sin_partida`. Con la fecha nueva anterior al inicio y sin registro tardío solo
+  se deshace lo anterior (`planDesdeElInicio`). Límite conocido: si la nota original estaba antes del inicio (sin partida) y la
+  corrección la pasa a después del inicio, se contabiliza la nueva y la apertura ya la había recogido: es un caso raro que revisa el
+  contador al cerrar.
+- **Reclasificar**: partida con fecha de hoy que saca el monto de la cuenta de los conceptos viejos y lo mete en la de los nuevos
+  (`soloSiCambiaDeCuenta`: el generador compensa las líneas por cuenta y, si no queda nada, el hecho queda `sin_partida`). El evento
+  necesitó tres datos nuevos, aditivos: `tipo` (de qué lado está el concepto), `marcadoAntes` y `marcadoDespues` (marcar o
+  desmarcar una nota cambia entre gasto y `pagos_por_aplicar`). **Límite**: en una nota de intereses el reparto del evento es por el
+  neto; reclasificar entre dos conceptos de intereses mueve el neto, no el bruto (hoy el dominio de Bancos solo deja cambiar entre
+  conceptos del mismo tipo, así que casi no ocurre).
+- **Fechas**: `fecha` de la nota o del cheque (aunque esté posfechado); anular, la del inverso o la de hoy; eliminar, `fechaOriginal`.
+- **`estado_de_la_fecha`** (`ResponderEstadoDeLaFecha`, composición `estado-de-la-fecha.ts`): solo lee el mes de la fecha (no lo crea);
+  sin fila o `abierto` = abierta. `primerDiaAbierto` es la misma fecha si está abierta o el primer día del siguiente mes abierto;
+  `definitiva` si el mes es `definitivo`. Quien pregunta usa `PeriodosContables` (`core/compartido`), que por el mediador toma
+  a Contabilidad y, sin Contabilidad o sin respuesta, dice «abierta».
+- **Bancos** (`ReglasDeLaCuenta.periodoContableCerrado` y `exigirPeriodoContableAbierto`, dependencia opcional): (1) `AnularCheque`
+  anula con inverso, como con un mes conciliado, cuando el mes del cheque cerró en Contabilidad, **aunque el cheque tenga origen**
+  (así el pago de Cuentas por pagar nunca llega como `sin_inverso` a un mes cerrado: R-4); (2) `EliminarMovimiento`, `BlanquearCheque`
+  y `EliminarTransferencia` rechazan con `movimiento_en_periodo_contable_cerrado` («anúlelo»). Las notas se anulan siempre con
+  inverso. El veto de Contabilidad queda como red de seguridad.
+- **Libro de compras** (`GuardiaContableDeLaBaja`): `EliminarDocumento` pregunta por el mes de la **fecha de efecto** (emisión, o la
+  fecha de inicio si fue anterior) y rechaza con `documento_contabilizado_en_periodo_cerrado`. Decisión conservadora: la partida
+  puede estar fechada en un mes abierto posterior (registrada tarde) y entonces la eliminación habría procedido; se pide anular, que
+  deja la reversa a la vista.
+- **Revisión de Opus (2026-12-08)**: (a) `PartidaPlanificada.soloConPartidaVigente`: la reclasificación solo se contabiliza si el origen
+  tiene partidas vigentes (`PartidasDeOrigen.vigentesDe`); un cheque anulado sin inverso (el evento trae `revertido=false`) o un movimiento
+  anterior al inicio (nunca tuvo partida) quedan `sin_partida`; una nota registrada tarde (partida con fecha = inicio) sí se reclasifica.
+  (b) Regla `comision_con_factura` (CT-P15): `ConceptoEnElEvento.admiteFactura`, `ContextoDeReglas.comisionesConFactura` (puerto
+  `PoliticasDeContabilizacion`, variable de empresa `contabilidad.bancos.comisiones_con_factura`, por omisión `por_libro_de_compras`).
+  Con esa opción, `movimiento_registrado` y `movimiento_corregido` (lo de `despues`) de una **nota de débito** con un concepto que admite
+  factura quedan `con_error: comision_con_factura` (la ligada no se publica). Conservador: no rige en cheques ni en `reclasificado`.
+  Si la nota se liga después, el hecho con error sigue ahí hasta que se descarte o se cambie a `por_bancos`.
+- **Pendientes de CT-5**: (1) hecho arriba; (2) llevar al contador que eliminar una transferencia publique un evento por nota; (3) las pantallas de «Ver partida»
+  (CT-5c); (4) CT-11 (Caja chica, Cuentas por liquidar y Activos fijos) sigue sin reglas.

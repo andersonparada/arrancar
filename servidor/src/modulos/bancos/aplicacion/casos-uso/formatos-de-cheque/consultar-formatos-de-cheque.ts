@@ -1,33 +1,46 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { FormatoDeChequeInvalido } from '../../../dominio/errores-de-impresion.js';
-import { plantillasDeFabrica, type PlantillaDeCheque } from '../../../dominio/formatos-de-cheque/plantillas.js';
+import type { PlantillaParaLaCuentaDto } from '../../dto/plantilla-de-cheque.dto.js';
+import { versionDeLaBase } from '../../formatos-de-cheque/bases-de-cheque.js';
+import { paraLaCuenta } from '../../formatos-de-cheque/dtos-de-plantillas.js';
 import type { FormatoDeChequeDetalleDto, FormatoDeChequeDto } from '../../dto/formato-de-cheque.dto.js';
+import { PresentadorDeFormatos } from '../../formatos-de-cheque/presentador-de-formatos.js';
 import { resolverFormato } from '../../formatos-de-cheque/resolucion-de-formato.js';
 import type { DependenciasDeFormatosDeCheque } from './dependencias-de-formatos-de-cheque.js';
 
-type Lectura = Pick<DependenciasDeFormatosDeCheque, 'unidadDeTrabajo' | 'consultas'>;
+type Lectura = Pick<DependenciasDeFormatosDeCheque, 'unidadDeTrabajo' | 'consultas' | 'plantillas'>;
 
 /** Los formatos de la cuenta, ordenados por nombre. */
 export class ListarFormatosDeCheque {
-  constructor(private readonly dependencias: Lectura) {}
+  private readonly presentador: PresentadorDeFormatos;
+
+  constructor(private readonly dependencias: Lectura) {
+    this.presentador = new PresentadorDeFormatos(dependencias.plantillas);
+  }
 
   ejecutar(operador: Operador): Promise<FormatoDeChequeDto[]> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => consultas.listar());
+    return unidadDeTrabajo.ejecutar(operador, async () => this.presentador.presentar(await consultas.listar()));
   }
 }
 
 /** Un formato con sus medidas resueltas; si sus ajustes dejaron de ser válidos, sale como dañado y sin medidas. */
 export class ObtenerFormatoDeCheque {
-  constructor(private readonly dependencias: Lectura) {}
+  private readonly presentador: PresentadorDeFormatos;
+
+  constructor(private readonly dependencias: Lectura) {
+    this.presentador = new PresentadorDeFormatos(dependencias.plantillas);
+  }
 
   /** @throws RecursoNoEncontrado si no existe o no es de la cuenta. */
   ejecutar(operador: Operador, formatoId: string): Promise<FormatoDeChequeDetalleDto> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
+    const { unidadDeTrabajo, consultas, plantillas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const formato = await consultas.obtener(formatoId);
+      const guardado = await consultas.obtener(formatoId);
+      const formato = await this.presentador.presentarUno(guardado);
+      const base = await versionDeLaBase(plantillas, { clave: guardado.base, numero: guardado.versionDeBase });
       try {
-        return { ...formato, resuelto: resolverFormato(formato.base, formato.ajustes), danado: false };
+        return { ...formato, resuelto: resolverFormato(base.formato, guardado.ajustes), danado: false };
       } catch (error) {
         if (!(error instanceof FormatoDeChequeInvalido)) throw error;
         return { ...formato, resuelto: null, danado: true };
@@ -36,9 +49,15 @@ export class ObtenerFormatoDeCheque {
   }
 }
 
-/** Las plantillas de fábrica con sus medidas aproximadas. */
+/** Las bases que la cuenta puede elegir: la última versión de cada una, si está activa, sin autor ni uso (S-10). */
 export class ListarPlantillasDeCheque {
-  ejecutar(): readonly PlantillaDeCheque[] {
-    return plantillasDeFabrica();
+  constructor(private readonly dependencias: Pick<DependenciasDeFormatosDeCheque, 'unidadDeTrabajo' | 'plantillas'>) {}
+
+  ejecutar(operador: Operador): Promise<PlantillaParaLaCuentaDto[]> {
+    const { unidadDeTrabajo, plantillas } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const ultimas = await plantillas.ultimasVersiones();
+      return ultimas.filter((version) => version.activa).map(paraLaCuenta);
+    });
   }
 }

@@ -32,6 +32,7 @@ export const aRetiro = (fila: typeof retirosDeEfectivo.$inferSelect): RetiroDeEf
   movimientoDeDevolucionId: fila.movimientoDeDevolucionId,
   faltanteCentavos: aCentavos(fila.faltante),
   motivoDeFaltante: fila.motivoDeFaltante,
+  destinoDelFaltante: fila.destinoDelFaltante,
   fechaDeAnulacion: fila.fechaDeAnulacion,
   motivoDeAnulacion: fila.motivoDeAnulacion,
 });
@@ -91,6 +92,7 @@ export class RepositorioDeRetirosDrizzle implements RepositorioDeRetiros {
         movimientoDeDevolucionId: liquidacion.movimientoDeDevolucionId,
         faltante: deCentavos(liquidacion.faltanteCentavos),
         motivoDeFaltante: liquidacion.motivoDeFaltante,
+        destinoDelFaltante: liquidacion.destinoDelFaltante,
       })
       .where(eq(retirosDeEfectivo.id, id));
   }
@@ -107,6 +109,7 @@ export class RepositorioDeRetirosDrizzle implements RepositorioDeRetiros {
         movimientoDeDevolucionId: null,
         faltante: '0',
         motivoDeFaltante: null,
+        destinoDelFaltante: null,
       })
       .where(eq(retirosDeEfectivo.id, id));
   }

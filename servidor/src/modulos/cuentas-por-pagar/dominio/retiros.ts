@@ -2,6 +2,9 @@ import { numeroDeContrasena } from './contrasena.js';
 
 export type FormaDeRetiro = 'cheque' | 'nota_de_debito';
 
+/** A dónde va lo que faltó al liquidar: se le cobra al custodio (cuenta por cobrar) o se asume como pérdida. */
+export type DestinoDelFaltante = 'cuenta_por_cobrar_al_custodio' | 'perdida';
+
 export type EstadoDeRetiro = 'abierto' | 'liquidado' | 'anulado';
 
 /** Clave del correlativo de los retiros en `core.correlativos`. */
@@ -38,6 +41,8 @@ export interface RetiroDeEfectivo {
   movimientoDeDevolucionId: string | null;
   faltanteCentavos: number;
   motivoDeFaltante: string | null;
+  /** Solo con faltante: lo decide quien liquida. */
+  destinoDelFaltante: DestinoDelFaltante | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
 }

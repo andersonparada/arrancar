@@ -21,7 +21,7 @@ function dependenciasDeCierre(): DependenciasDeCierre {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
-    publicadorEventos: compartidas.publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     cierres: new CierresDrizzle(),
     repositorioCierres: new RepositorioCierresDrizzle(),
     consultas: new ConsultasDeCierreDrizzle(),

@@ -13,9 +13,10 @@ import { ConsultasNumeracionesDrizzle } from '../infraestructura/persistencia/co
 import { ReferenciasDeFormaDrizzle } from '../infraestructura/persistencia/referencias-de-forma.drizzle.js';
 import { RepositorioFormasDrizzle } from '../infraestructura/persistencia/repositorio-formas.drizzle.js';
 import { RepositorioNumeracionesDrizzle } from '../infraestructura/persistencia/repositorio-numeraciones.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 const dependenciasDeFormas = () => ({
-  unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+  guardia: guardiaDeFunciones(),
   auditoria: dependenciasCompartidas().auditoria,
   repositorio: new RepositorioFormasDrizzle(),
   consultas: new ConsultasFormasDrizzle(),

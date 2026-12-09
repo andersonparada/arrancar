@@ -36,9 +36,11 @@ export class RegistrarMejora {
    */
   async ejecutar(operador: Operador, pedido: MejoraPedida): Promise<MejoraDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.registrar(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async registrar(operador: Operador, { activoId, solicitud }: MejoraPedida) {

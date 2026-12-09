@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { UnidadDeTrabajoEnMemoria, operadorDePrueba } from '../../../core/compartido/pruebas/dobles-compartidos.js';
+import { operadorDePrueba } from '../../../core/compartido/pruebas/dobles-compartidos.js';
 import type { DocumentoDeVentaParaDestino } from '../../../core/contratos/libro-de-ventas.contratos.js';
 import {
   CondicionesEnMemoria,
@@ -11,6 +11,7 @@ import {
 } from '../../pruebas/dobles-de-cartera.js';
 import { AplicadorEnMemoria } from '../../pruebas/dobles-de-aplicaciones.js';
 import { RecibirDocumento } from './recibir-documento.js';
+import { guardiaDePrueba } from '../funciones/dobles-de-funciones.soporte.js';
 
 const CLIENTE = crypto.randomUUID();
 const operador = operadorDePrueba();
@@ -43,7 +44,7 @@ beforeEach(() => {
   saldos = new SaldosEnMemoria();
   aplicador = new AplicadorEnMemoria();
   recibir = new RecibirDocumento({
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     documentos,
     condiciones,
     funciones,

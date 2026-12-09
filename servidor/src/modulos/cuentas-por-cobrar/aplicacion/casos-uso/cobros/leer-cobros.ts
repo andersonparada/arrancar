@@ -9,46 +9,58 @@ import {
   type ReciboDeCobroDto,
 } from '../../dto/cobro.dto.js';
 import type { FilaDeCobro, FiltroDeCobros, PaginacionDeCobros } from '../../puertos/puertos-de-cobros.js';
-import type { DependenciasDeLeerCobros } from './dependencias-de-cobros.js';
-import { detalleDelCobro, filaDelCobro } from './detalle-del-cobro.js';
+import type { DependenciasDeLeerCobros } from '../../apoyo/cobros/dependencias-de-cobros.js';
+import { detalleDelCobro, filaDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 /** La lista de cobros, los más nuevos primero. */
-export class ListarCobros {
-  constructor(private readonly dependencias: DependenciasDeLeerCobros) {}
+export class ListarCobros extends CasoDeUsoConFuncion<
+  { filtro: FiltroDeCobros; paginacion: PaginacionDeCobros },
+  { filas: CobroDto[]; total: number }
+> {
+  readonly requisito = exento('Solo lee; no cambia nada');
 
-  ejecutar(
+  constructor(private readonly dependencias: DependenciasDeLeerCobros) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(
     operador: Operador,
     { filtro, paginacion }: { filtro: FiltroDeCobros; paginacion: PaginacionDeCobros },
   ): Promise<{ filas: CobroDto[]; total: number }> {
-    const { unidadDeTrabajo, cobros } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { filas, total } = await cobros.listar(filtro, paginacion);
-      return { filas: filas.map(cobroDto), total };
-    });
+    const { cobros } = this.dependencias;
+    const { filas, total } = await cobros.listar(filtro, paginacion);
+    return { filas: filas.map(cobroDto), total };
   }
 }
 
 /** Un cobro con lo que aplicó y retuvo. @throws RecursoNoEncontrado */
-export class ObtenerCobro {
-  constructor(private readonly dependencias: DependenciasDeLeerCobros) {}
+export class ObtenerCobro extends CasoDeUsoConFuncion<string, CobroConDetalleDto> {
+  readonly requisito = exento('Solo lee; no cambia nada');
 
-  ejecutar(operador: Operador, id: string): Promise<CobroConDetalleDto> {
-    const { unidadDeTrabajo, cobros } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => detalleDelCobro(cobros, id));
+  constructor(private readonly dependencias: DependenciasDeLeerCobros) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(operador: Operador, id: string): Promise<CobroConDetalleDto> {
+    const { cobros } = this.dependencias;
+    return detalleDelCobro(cobros, id);
   }
 }
 
 /** El recibo de cobro para imprimir (§8.3 paso 6): sin efecto fiscal y con las retenciones en línea aparte. @throws RecursoNoEncontrado */
-export class ObtenerReciboDeCobro {
-  constructor(private readonly dependencias: DependenciasDeLeerCobros) {}
+export class ObtenerReciboDeCobro extends CasoDeUsoConFuncion<string, ReciboDeCobroDto> {
+  readonly requisito = exento('Solo lee; no cambia nada');
 
-  ejecutar(operador: Operador, id: string): Promise<ReciboDeCobroDto> {
-    const { unidadDeTrabajo, cobros } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const fila = await filaDelCobro(cobros, id);
-      const [aplicaciones, retenciones] = await Promise.all([cobros.aplicacionesDe(id), cobros.retencionesDe(id)]);
-      return reciboDeCobroDto(fila, { aplicaciones, retenciones });
-    });
+  constructor(private readonly dependencias: DependenciasDeLeerCobros) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(operador: Operador, id: string): Promise<ReciboDeCobroDto> {
+    const { cobros } = this.dependencias;
+    const fila = await filaDelCobro(cobros, id);
+    const [aplicaciones, retenciones] = await Promise.all([cobros.aplicacionesDe(id), cobros.retencionesDe(id)]);
+    return reciboDeCobroDto(fila, { aplicaciones, retenciones });
   }
 }
 
@@ -84,27 +96,35 @@ function totalesDe(filas: FilaDeCobro[]) {
 }
 
 /** El reporte «Cobrado sin caja ni banco» (§24.8-E, condición 5): no se puede apagar. */
-export class ReporteDeCobrosDirectos {
-  constructor(private readonly dependencias: DependenciasDeLeerCobros) {}
+export class ReporteDeCobrosDirectos extends CasoDeUsoConFuncion<
+  { desde: string; hasta: string },
+  ReporteDeCobrosDirectosDto
+> {
+  readonly requisito = exento('Solo lee; no cambia nada');
 
-  ejecutar(operador: Operador, rango: { desde: string; hasta: string }): Promise<ReporteDeCobrosDirectosDto> {
-    const { unidadDeTrabajo, cobros } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const filas = await cobros.directosDelRango(rango);
-      const [saldo, origenes] = await Promise.all([
-        cobros.valoresPorDepositarAl(rango.hasta),
-        cobros.origenDeVentaDe(filas.map(({ cobro }) => cobro.id)),
-      ]);
-      return {
-        ...rango,
-        cobros: filas.map((fila) => ({
-          ...cobroDto(fila),
-          vendedores: origenes.get(fila.cobro.id)?.vendedores ?? [],
-          clases: origenes.get(fila.cobro.id)?.clases ?? [],
-        })),
-        ...totalesDe(filas),
-        valoresPorDepositar: deCentavos(saldo),
-      };
-    });
+  constructor(private readonly dependencias: DependenciasDeLeerCobros) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(
+    operador: Operador,
+    rango: { desde: string; hasta: string },
+  ): Promise<ReporteDeCobrosDirectosDto> {
+    const { cobros } = this.dependencias;
+    const filas = await cobros.directosDelRango(rango);
+    const [saldo, origenes] = await Promise.all([
+      cobros.valoresPorDepositarAl(rango.hasta),
+      cobros.origenDeVentaDe(filas.map(({ cobro }) => cobro.id)),
+    ]);
+    return {
+      ...rango,
+      cobros: filas.map((fila) => ({
+        ...cobroDto(fila),
+        vendedores: origenes.get(fila.cobro.id)?.vendedores ?? [],
+        clases: origenes.get(fila.cobro.id)?.clases ?? [],
+      })),
+      ...totalesDe(filas),
+      valoresPorDepositar: deCentavos(saldo),
+    };
   }
 }

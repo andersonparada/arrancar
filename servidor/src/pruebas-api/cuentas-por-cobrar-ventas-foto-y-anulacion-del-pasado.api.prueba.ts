@@ -12,7 +12,7 @@ import {
   ventaDe,
   type EscenarioDeVentas,
 } from './ventas-y-cobros.soporte.js';
-import { hashDeAutorizacionDeVenta } from '../modulos/cuentas-por-cobrar/aplicacion/casos-uso/ventas/hashes-de-venta.js';
+import { hashDeAutorizacionDeVenta } from '../modulos/cuentas-por-cobrar/aplicacion/apoyo/ventas/hashes-de-venta.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeVentas;

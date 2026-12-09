@@ -4,35 +4,40 @@ import {
   formaExistente,
   type DependenciasDeFormas,
   type PermisosParaForma,
-} from './dependencias-de-formas.js';
+} from '../../apoyo/formas/dependencias-de-formas.js';
 import { FormaConVentas } from '../../errores-de-forma.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 interface BajaDeForma extends PermisosParaForma {
   formaId: string;
 }
 
-export class EliminarForma {
-  constructor(private readonly dependencias: DependenciasDeFormas) {}
+export class EliminarForma extends CasoDeUsoConFuncion<BajaDeForma, void> {
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeFormas) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Solo una forma sin ventas. Sus numeraciones sin uso se eliminan en la misma transacción (la llave con la clase de la
    * forma lo exige); todo queda en la auditoría con cómo estaba.
    * @throws RecursoNoEncontrado, AccesoDenegado o FormaConVentas.
    */
-  ejecutar(operador: Operador, { formaId, ...permisos }: BajaDeForma): Promise<void> {
-    const { unidadDeTrabajo, repositorio, consultas, referencias, auditoria } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const forma = await formaExistente(repositorio, formaId);
-      await exigirPermisoDeControl(referencias, operador.empresaId, permisos);
-      const anterior = await consultas.obtener(formaId);
-      await this.eliminarNumeraciones(formaId);
-      await repositorio.eliminar(forma);
-      await auditoria.registrar({
-        recurso: 'cuentas-por-cobrar.formas',
-        registroId: formaId,
-        accion: 'eliminar',
-        anterior,
-      });
+  protected async correr(operador: Operador, { formaId, ...permisos }: BajaDeForma): Promise<void> {
+    const { repositorio, consultas, referencias, auditoria } = this.dependencias;
+    const forma = await formaExistente(repositorio, formaId);
+    await exigirPermisoDeControl(referencias, operador.empresaId, permisos);
+    const anterior = await consultas.obtener(formaId);
+    await this.eliminarNumeraciones(formaId);
+    await repositorio.eliminar(forma);
+    await auditoria.registrar({
+      recurso: 'cuentas-por-cobrar.formas',
+      registroId: formaId,
+      accion: 'eliminar',
+      anterior,
     });
   }
 

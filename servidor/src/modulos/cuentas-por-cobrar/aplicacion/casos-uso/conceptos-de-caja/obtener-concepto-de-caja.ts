@@ -1,13 +1,18 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ConceptoDeCajaDto } from '../../dto/concepto-de-caja.dto.js';
-import type { DependenciasDeConceptosDeCaja } from './dependencias-de-conceptos-de-caja.js';
+import type { DependenciasDeConceptosDeCaja } from '../../apoyo/conceptos-de-caja/dependencias-de-conceptos-de-caja.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
-export class ObtenerConceptoDeCaja {
-  constructor(private readonly dependencias: Pick<DependenciasDeConceptosDeCaja, 'unidadDeTrabajo' | 'consultas'>) {}
+export class ObtenerConceptoDeCaja extends CasoDeUsoConFuncion<string, ConceptoDeCajaDto> {
+  readonly requisito = exento('Solo lee; no cambia nada');
+
+  constructor(private readonly dependencias: Pick<DependenciasDeConceptosDeCaja, 'guardia' | 'consultas'>) {
+    super(dependencias.guardia);
+  }
 
   /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
-  ejecutar(operador: Operador, conceptoDeCajaId: string): Promise<ConceptoDeCajaDto> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => consultas.obtener(conceptoDeCajaId));
+  protected async correr(operador: Operador, conceptoDeCajaId: string): Promise<ConceptoDeCajaDto> {
+    const { consultas } = this.dependencias;
+    return consultas.obtener(conceptoDeCajaId);
   }
 }

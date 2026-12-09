@@ -1,5 +1,4 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { UnidadDeTrabajo } from '../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type {
   DocumentoDeVentaParaDestino,
   FacturaAnteriorDeLaNotaDeVenta,
@@ -13,7 +12,7 @@ import {
 import type { DocumentoPorCobrar } from '../../dominio/documento-por-cobrar.js';
 import { FacturaDeLaNotaNoRecibida, NotaDeOtroCliente, SoloQuetzalesPorAhora } from '../../dominio/errores.js';
 import { proponerVencimiento } from '../../dominio/vencimiento.js';
-import type { AplicadorDeAbonoRecibido } from './aplicaciones/aplicar-abono-recibido.js';
+import type { AplicadorDeAbonoRecibido } from '../apoyo/aplicaciones/aplicar-abono-recibido.js';
 import type { CondicionesDeClientes } from '../puertos/puertos-de-condiciones.js';
 import type {
   DatosDelLibro,
@@ -22,9 +21,10 @@ import type {
   RepositorioDeDocumentos,
   SaldosDeClientes,
 } from '../puertos/puertos-de-documentos.js';
+import { CasoDeUsoConFuncion, segunLaOperacion, type GuardiaDeFunciones } from '../guardia-de-funciones.js';
 
 interface Dependencias {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   documentos: RepositorioDeDocumentos;
   libro: DatosDelLibro;
   funciones: FuncionesDeLaCartera;
@@ -55,8 +55,14 @@ export interface ResultadoDeRecibir {
  * excedido es un aviso: el documento ya existe en la SAT. Un abono con su cargo en la cartera se aplica solo hasta lo que falta cobrar (`AplicarAbonoRecibido`). No audita
  * (es un alta) ni marca el documento como procesado (eso lo hace la aplicación del abono).
  */
-export class RecibirDocumento {
-  constructor(private readonly dependencias: Dependencias) {}
+export class RecibirDocumento extends CasoDeUsoConFuncion<DocumentoDeVentaParaDestino, ResultadoDeRecibir> {
+  readonly requisito = segunLaOperacion(
+    'Libro de ventas siempre registra lo que ya ocurrió en la SAT (§24.8-A): ningún interruptor lo impide, pero escribe en la cartera y toma el candado compartido',
+  );
+
+  constructor(private readonly dependencias: Dependencias) {
+    super(dependencias.guardia);
+  }
 
   /**
    * @throws SoloQuetzalesPorAhora si el documento no es en quetzales.
@@ -64,20 +70,18 @@ export class RecibirDocumento {
    * @throws NotaDeOtroCliente si la nota corrige una factura de otro cliente.
    * @throws FacturaDeLaNotaNoRecibida si la factura del libro que cita la nota no está aquí (con la cartera encendida).
    */
-  ejecutar(operador: Operador, documento: DocumentoDeVentaParaDestino): Promise<ResultadoDeRecibir> {
-    const { unidadDeTrabajo, documentos } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      if (await documentos.buscarPorDocumentoDeLibro(documento.documentoId, false)) return { avisos: [] };
-      if (documento.moneda !== 'GTQ') throw new SoloQuetzalesPorAhora();
-      const factura = await this.facturaDeLaNota(documento);
-      const admision = await this.admitir(documento, factura);
-      if (documento.documentoAfectadoId !== null && !documento.facturaAnterior && factura.id === null) {
-        throw new FacturaDeLaNotaNoRecibida();
-      }
-      const guardado = await this.guardar(operador, documento, factura);
-      const avisosDeAplicar = await this.dependencias.aplicador.ejecutar(operador, guardado);
-      return { avisos: [...(await this.avisosDe({ guardado, factura, admision })), ...avisosDeAplicar] };
-    });
+  protected async correr(operador: Operador, documento: DocumentoDeVentaParaDestino): Promise<ResultadoDeRecibir> {
+    const { documentos } = this.dependencias;
+    if (await documentos.buscarPorDocumentoDeLibro(documento.documentoId, false)) return { avisos: [] };
+    if (documento.moneda !== 'GTQ') throw new SoloQuetzalesPorAhora();
+    const factura = await this.facturaDeLaNota(documento);
+    const admision = await this.admitir(documento, factura);
+    if (documento.documentoAfectadoId !== null && !documento.facturaAnterior && factura.id === null) {
+      throw new FacturaDeLaNotaNoRecibida();
+    }
+    const guardado = await this.guardar(operador, documento, factura);
+    const avisosDeAplicar = await this.dependencias.aplicador.ejecutar(operador, guardado);
+    return { avisos: [...(await this.avisosDe({ guardado, factura, admision })), ...avisosDeAplicar] };
   }
 
   private async admitir(

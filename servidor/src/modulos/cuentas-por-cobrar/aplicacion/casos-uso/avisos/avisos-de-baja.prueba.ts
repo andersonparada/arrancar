@@ -7,6 +7,7 @@ import {
 import { DocumentosEnMemoria, MovimientosEnMemoria } from '../../../pruebas/dobles-de-cartera.js';
 import { AnularPorAviso } from './anular-por-aviso.js';
 import { EliminarPorAviso } from './eliminar-por-aviso.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 
@@ -21,8 +22,8 @@ beforeEach(() => {
   documentos = new DocumentosEnMemoria();
   movimientos = new MovimientosEnMemoria();
   auditoria = new AuditoriaEnMemoria();
-  anular = new AnularPorAviso({ unidadDeTrabajo, documentos, movimientos, auditoria });
-  eliminar = new EliminarPorAviso({ unidadDeTrabajo, documentos });
+  anular = new AnularPorAviso({ guardia: guardiaDePrueba(unidadDeTrabajo), documentos, movimientos, auditoria });
+  eliminar = new EliminarPorAviso({ guardia: guardiaDePrueba(unidadDeTrabajo), documentos });
 });
 
 const aviso = (documentoId: string | null, destino = 'cuentas-por-cobrar') => ({

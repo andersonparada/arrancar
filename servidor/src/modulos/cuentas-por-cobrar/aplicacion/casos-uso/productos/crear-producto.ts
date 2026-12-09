@@ -3,22 +3,27 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { Producto } from '../../../dominio/producto.js';
 import { datosDeProducto } from '../../datos-de-producto.js';
 import type { ProductoDto, SolicitudDeProducto } from '../../dto/producto.dto.js';
-import { verificarReferencias, type DependenciasDeProductos } from './dependencias-de-productos.js';
+import { verificarReferencias, type DependenciasDeProductos } from '../../apoyo/productos/dependencias-de-productos.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
-export class CrearProducto {
-  constructor(private readonly dependencias: DependenciasDeProductos) {}
+export class CrearProducto extends CasoDeUsoConFuncion<SolicitudDeProducto, ProductoDto> {
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeProductos) {
+    super(dependencias.guardia);
+  }
 
   /**
    * @throws ProductoInvalido u otro error de datos si no cumple las reglas del dominio o si algo que referencia no existe.
    * @throws RecursoDuplicado si repite el nombre o el código.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeProducto): Promise<ProductoDto> {
-    const { unidadDeTrabajo, repositorio, consultas, referencias } = this.dependencias;
+  protected async correr(operador: Operador, solicitud: SolicitudDeProducto): Promise<ProductoDto> {
+    const { repositorio, consultas, referencias } = this.dependencias;
     const producto = Producto.crear(Identificador.desde(operador.empresaId), datosDeProducto(solicitud));
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      await verificarReferencias(referencias, solicitud, null);
-      await repositorio.agregar(producto);
-      return consultas.obtener(producto.id.valor);
-    });
+    await verificarReferencias(referencias, solicitud, null);
+    await repositorio.agregar(producto);
+    return consultas.obtener(producto.id.valor);
   }
 }

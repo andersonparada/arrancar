@@ -8,15 +8,22 @@ import {
   exigirVerTodasParaCambiarElAlcanceGeneral,
   type DependenciasDeFormas,
   type PermisosParaForma,
-} from './dependencias-de-formas.js';
+} from '../../apoyo/formas/dependencias-de-formas.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 interface CambioDeForma extends PermisosParaForma {
   formaId: string;
   solicitud: SolicitudDeForma;
 }
 
-export class ActualizarForma {
-  constructor(private readonly dependencias: DependenciasDeFormas) {}
+export class ActualizarForma extends CasoDeUsoConFuncion<CambioDeForma, FormaDeVentaDto> {
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeFormas) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Cambia nombre, título, plantilla, crédito, cajas y usuarios, o inactiva o reactiva; sin tocar las ventas pasadas, que
@@ -24,28 +31,29 @@ export class ActualizarForma {
    * la numeración, no aquí.
    * @throws RecursoNoEncontrado, FormaInvalida, TituloNoPermitido, CajaNoEncontrada o AccesoDenegado.
    */
-  ejecutar(operador: Operador, { formaId, solicitud, ...permisos }: CambioDeForma): Promise<FormaDeVentaDto> {
-    const { unidadDeTrabajo, repositorio, consultas, referencias, auditoria } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const forma = await formaExistente(repositorio, formaId);
-      const anterior = await consultas.obtener(formaId);
-      await exigirPermisoDeControl(referencias, operador.empresaId, permisos);
-      exigirVerTodasParaCambiarElAlcanceGeneral(operador, { anterior, solicitud });
-      const cajasDeAntes = anterior.cajas;
-      forma.cambiarDatos(await alcanceDeFormaAlCambiar(referencias, operador.empresaId, { cajasDeAntes, solicitud }));
-      await repositorio.guardar(forma);
-      const actual = await consultas.obtener(formaId);
-      const entrada = { recurso: 'cuentas-por-cobrar.formas', registroId: formaId };
-      if (JSON.stringify(anterior) !== JSON.stringify(actual)) {
-        await auditoria.registrar({ ...entrada, accion: 'configurar', anterior: { antes: anterior, despues: actual } });
-      }
-      await auditarCambioDeEstado(auditoria, {
-        ...entrada,
-        anterior,
-        activoAntes: anterior.activa,
-        activoDespues: actual.activa,
-      });
-      return actual;
+  protected async correr(
+    operador: Operador,
+    { formaId, solicitud, ...permisos }: CambioDeForma,
+  ): Promise<FormaDeVentaDto> {
+    const { repositorio, consultas, referencias, auditoria } = this.dependencias;
+    const forma = await formaExistente(repositorio, formaId);
+    const anterior = await consultas.obtener(formaId);
+    await exigirPermisoDeControl(referencias, operador.empresaId, permisos);
+    exigirVerTodasParaCambiarElAlcanceGeneral(operador, { anterior, solicitud });
+    const cajasDeAntes = anterior.cajas;
+    forma.cambiarDatos(await alcanceDeFormaAlCambiar(referencias, operador.empresaId, { cajasDeAntes, solicitud }));
+    await repositorio.guardar(forma);
+    const actual = await consultas.obtener(formaId);
+    const entrada = { recurso: 'cuentas-por-cobrar.formas', registroId: formaId };
+    if (JSON.stringify(anterior) !== JSON.stringify(actual)) {
+      await auditoria.registrar({ ...entrada, accion: 'configurar', anterior: { antes: anterior, despues: actual } });
+    }
+    await auditarCambioDeEstado(auditoria, {
+      ...entrada,
+      anterior,
+      activoAntes: anterior.activa,
+      activoDespues: actual.activa,
     });
+    return actual;
   }
 }

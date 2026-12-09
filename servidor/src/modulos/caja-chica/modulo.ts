@@ -7,6 +7,7 @@ import { rutasDeArqueosComponidas } from './composicion/arqueos.js';
 import { rutasDeAccesosAFondosComponidas } from './composicion/accesos-a-fondos.js';
 import { rutasDeDocumentoAnuladoComponidas } from './composicion/documento-anulado.js';
 import { rutasDeCatalogosComponidas } from './composicion/catalogos.js';
+import { respuestasAContabilidadComponidas } from './composicion/contabilidad.js';
 import { rutasDeComprobantesComponidas } from './composicion/comprobantes.js';
 import { rutasDeFondosComponidas } from './composicion/fondos.js';
 import { rutasDeReportesDeCajaChicaComponidas } from './composicion/reportes.js';
@@ -44,6 +45,7 @@ export const moduloCajaChica: DefinicionModulo = {
     rutasDeValesProvisionalesComponidas(),
     rutasDeCatalogosComponidas(),
     rutasDeReportesDeCajaChicaComponidas(),
+    respuestasAContabilidadComponidas(),
     // generador: rutas
   ]),
 };

@@ -3,23 +3,28 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { MedioDePago } from '../../../dominio/medio-de-pago.js';
 import { datosDeMedioDePago } from '../../datos-de-medio-de-pago.js';
 import type { MedioDePagoDto, SolicitudDeMedioDePago } from '../../dto/medio-de-pago.dto.js';
-import type { DependenciasDeMediosDePago } from './dependencias-de-medios-de-pago.js';
-import { SembrarMediosDePago } from './sembrar-medios-de-pago.js';
+import type { DependenciasDeMediosDePago } from '../../apoyo/medios-de-pago/dependencias-de-medios-de-pago.js';
+import { SembrarMediosDePago } from '../../apoyo/medios-de-pago/sembrar-medios-de-pago.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
-export class CrearMedioDePago {
-  constructor(private readonly dependencias: DependenciasDeMediosDePago) {}
+export class CrearMedioDePago extends CasoDeUsoConFuncion<SolicitudDeMedioDePago, MedioDePagoDto> {
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeMediosDePago) {
+    super(dependencias.guardia);
+  }
 
   /**
    * @throws MedioDePagoInvalido u otro error de datos si no cumple las reglas del dominio.
    * @throws RecursoDuplicado si repite un dato que debe ser único.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeMedioDePago): Promise<MedioDePagoDto> {
-    const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
+  protected async correr(operador: Operador, solicitud: SolicitudDeMedioDePago): Promise<MedioDePagoDto> {
+    const { repositorio, consultas } = this.dependencias;
     const medioDePago = MedioDePago.crear(Identificador.desde(operador.empresaId), datosDeMedioDePago(solicitud));
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      await new SembrarMediosDePago(this.dependencias).ejecutar(operador);
-      await repositorio.agregar(medioDePago);
-      return consultas.obtener(medioDePago.id.valor);
-    });
+    await new SembrarMediosDePago(this.dependencias).ejecutar(operador);
+    await repositorio.agregar(medioDePago);
+    return consultas.obtener(medioDePago.id.valor);
   }
 }

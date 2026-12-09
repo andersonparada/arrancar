@@ -6,7 +6,6 @@ import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
   RelojFijo,
-  UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import {
@@ -26,10 +25,11 @@ import {
 } from '../../../pruebas/dobles-de-movimientos.js';
 import { TurnosEnMemoria } from '../../../pruebas/dobles-de-cajas.js';
 import type { SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
-import type { Autorizantes } from '../autorizaciones/autorizantes.js';
-import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
-import { hashDeMovimiento } from './hash-de-operaciones-de-caja.js';
+import type { Autorizantes } from '../../apoyo/autorizaciones/autorizantes.js';
+import type { DependenciasDeMovimientos } from '../../apoyo/movimientos/dependencias-de-movimientos.js';
+import { hashDeMovimiento } from '../../apoyo/movimientos/hash-de-operaciones-de-caja.js';
 import { RegistrarMovimiento } from './registrar-movimiento.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const MEDIO = randomUUID();
@@ -89,7 +89,7 @@ beforeEach(async () => {
   catalogo.conceptos.set('gasto', { id: 'gasto', tipo: 'gasto', activo: true });
   turnoId = await abrirTurno();
   const dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     auditoria: new AuditoriaEnMemoria(),
     reloj: new RelojFijo('2026-11-20'),
     correlativos: new CorrelativosEnMemoria(true),

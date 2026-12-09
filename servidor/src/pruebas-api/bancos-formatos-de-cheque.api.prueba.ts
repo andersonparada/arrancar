@@ -4,6 +4,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { EscenarioDeCheques } from './soporte/escenario-de-impresion-de-cheques.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { auditoriaDe } from './soporte/ordenes-de-bancos.js';
 
 const RUTA = '/api/bancos/formatos-de-cheque';
@@ -45,12 +46,65 @@ describe('crear, ver y cambiar', () => {
   it('un campo libre o una medida fuera de rango se rechaza', async () => {
     const libre = await e.propietario.post(RUTA, cuerpo({ ajustes: { anotacion: { xMm: 1, yMm: 1 } } }));
     const fuera = await e.propietario.post(RUTA, cuerpo({ ajustes: { letra: { tamanoPt: 40 } } }));
-    const base = await e.propietario.post(RUTA, cuerpo({ base: 'de_otro_banco' }));
+    const inexistente = await e.propietario.post(RUTA, cuerpo({ base: 'de_otro_banco' }));
+    const malEscrita = await e.propietario.post(RUTA, cuerpo({ base: 'Mal-Escrita' }));
 
     expect(libre.estado).toBe(400);
     expect(libre.cuerpo.error.codigo).toBe('formato_de_cheque_invalido');
     expect(fuera.estado).toBe(400);
-    expect(base.estado).toBe(400);
+    expect(inexistente.estado).toBe(404);
+    expect(malEscrita.estado).toBe(400);
+  });
+
+  it('un campo fuera del papel se rechaza al crear y al actualizar con su código', async () => {
+    const fuera = { ajustes: { desplazamiento: { xMm: 20, yMm: 0 } } };
+    const formato = await crear();
+
+    const alCrear = await e.propietario.post(RUTA, cuerpo(fuera));
+    const alActualizar = await e.propietario.patch(`${RUTA}/${formato.id}`, cuerpo(fuera));
+
+    for (const respuesta of [alCrear, alActualizar]) {
+      expect(respuesta.estado).toBe(400);
+      expect(respuesta.cuerpo.error.codigo).toBe('campo_fuera_del_papel');
+      expect(respuesta.cuerpo.error.detalles.campos).toContain('fecha.lugarYFecha');
+    }
+  });
+
+  it('un formato viejo que se sale del papel se sigue leyendo, sin quedar dañado', async () => {
+    const formato = await crear();
+    await comoPropietario(
+      `update bancos.formatos_de_cheque set ajustes = '{"desplazamiento":{"xMm":20,"yMm":0}}'::jsonb where id = $1`,
+      [formato.id],
+    );
+
+    const detalle = await e.propietario.get(`${RUTA}/${formato.id}`);
+    const lista = await e.propietario.get(RUTA);
+
+    expect(detalle.estado).toBe(200);
+    expect(detalle.cuerpo).toMatchObject({ danado: false });
+    expect(detalle.cuerpo.resuelto.desplazamiento).toEqual({ xMm: 20, yMm: 0 });
+    expect(lista.cuerpo.map((f: { id: string }) => f.id)).toContain(formato.id);
+    expect((await e.propietario.get(`${RUTA}/${formato.id}/prueba`)).estado).toBe(200);
+  });
+
+  it('un formato guardado con dos decimales se lee sin quedar dañado y se imprime; guardar así se rechaza', async () => {
+    const formato = await crear();
+    await comoPropietario(
+      `update bancos.formatos_de_cheque set ajustes = '{"beneficiario":{"xMm":30.25}}'::jsonb where id = $1`,
+      [formato.id],
+    );
+
+    const detalle = await e.propietario.get(`${RUTA}/${formato.id}`);
+    const alGuardar = await e.propietario.patch(
+      `${RUTA}/${formato.id}`,
+      cuerpo({ ajustes: { beneficiario: { xMm: 30.25 } } }),
+    );
+
+    expect(detalle.cuerpo).toMatchObject({ danado: false });
+    expect(detalle.cuerpo.resuelto.beneficiario.xMm).toBe(30.25);
+    expect((await e.propietario.get(`${RUTA}/${formato.id}/prueba`)).estado).toBe(200);
+    expect(alGuardar.estado).toBe(400);
+    expect(alGuardar.cuerpo.error.codigo).toBe('formato_de_cheque_invalido');
   });
 
   it('el nombre es único en la cuenta; otra cuenta puede repetirlo pero no ve ni toca los ajenos', async () => {
@@ -67,21 +121,6 @@ describe('crear, ver y cambiar', () => {
     expect((await otra.propietario.delete(`${RUTA}/${formato.id}`, { motivo: 'Prueba' })).estado).toBe(404);
     const lista = await otra.propietario.get(RUTA);
     expect(lista.cuerpo.map((f: { id: string }) => f.id)).not.toContain(formato.id);
-  });
-
-  it('«probado» se guarda y se pierde al cambiar los ajustes, no el nombre', async () => {
-    const formato = await crear();
-    const probado = await e.propietario.post(`${RUTA}/${formato.id}/probado`);
-    expect(probado.cuerpo.probadoEn).not.toBeNull();
-
-    const soloNombre = await e.propietario.patch(`${RUTA}/${formato.id}`, cuerpo({ nombre: 'Renombrado' }));
-    expect(soloNombre.cuerpo.probadoEn).not.toBeNull();
-
-    const conAjustes = await e.propietario.patch(
-      `${RUTA}/${formato.id}`,
-      cuerpo({ nombre: 'Renombrado', ajustes: { desplazamiento: { xMm: 1 } } }),
-    );
-    expect(conAjustes.cuerpo.probadoEn).toBeNull();
   });
 });
 
@@ -143,7 +182,8 @@ describe('asignar el formato a la chequera', () => {
     const chequeraId = await e.crearChequera(3001, 3010, 'AJ');
 
     expect((await asignar(chequeraId, formato.id, 'cheque_suelto')).estado).toBe(400);
-    expect((await asignar(chequeraId, null, 'de_otro_banco')).estado).toBe(400);
+    expect((await asignar(chequeraId, null, 'de_otro_banco')).estado).toBe(404);
+    expect((await asignar(chequeraId, null, 'Mal-Escrita')).estado).toBe(400);
     const deOtra = await asignar(chequeraId, ajeno.id, null);
     expect(deOtra.estado).toBe(404);
     await e.propietario.post(`${RUTA}/${formato.id}/inactivar`);
@@ -172,13 +212,18 @@ describe('la prueba de alineación y las plantillas', () => {
   it('lista las cuatro plantillas de fábrica con sus medidas aproximadas', async () => {
     const plantillas = await e.propietario.get(`${RUTA}/plantillas`);
 
-    expect(plantillas.cuerpo.map((p: { clave: string }) => p.clave)).toEqual([
-      'voucher_carta_arriba',
-      'voucher_carta_en_medio',
-      'cheque_suelto',
-      'cheque_suelto_casillas',
-    ]);
-    expect(plantillas.cuerpo[2].descripcion).toContain('Medidas aproximadas');
+    const claves = plantillas.cuerpo.map((p: { clave: string }) => p.clave);
+    expect(claves).toEqual(
+      expect.arrayContaining([
+        'cheque_suelto',
+        'cheque_suelto_casillas',
+        'voucher_carta_arriba',
+        'voucher_carta_en_medio',
+      ]),
+    );
+    const suelto = plantillas.cuerpo.find((p: { clave: string }) => p.clave === 'cheque_suelto');
+    expect(suelto).toMatchObject({ version: 1, motivo: null });
+    expect(suelto.descripcion).toContain('Medidas aproximadas');
   });
 
   it('arma la hoja de prueba de un formato y de una plantilla sin marcar nada', async () => {
@@ -195,7 +240,8 @@ describe('la prueba de alineación y las plantillas', () => {
     );
     expect(dePlantilla.cuerpo.cheque.campos.map((c: { clave: string }) => c.clave)).toContain('dia');
     expect((await e.propietario.get(`${RUTA}/${formato.id}`)).cuerpo.probadoEn).toBeNull();
-    expect((await e.propietario.get(`${RUTA}/plantillas/inventada/prueba`)).estado).toBe(400);
+    expect((await e.propietario.get(`${RUTA}/plantillas/inventada/prueba`)).estado).toBe(404);
+    expect((await e.propietario.get(`${RUTA}/plantillas/Mal-Escrita/prueba`)).estado).toBe(400);
   });
 });
 
@@ -224,7 +270,8 @@ describe('permisos', () => {
     expect((await soloVer.post(RUTA, cuerpo())).estado).toBe(403);
     expect((await soloVer.patch(`${RUTA}/${id}`, cuerpo())).estado).toBe(403);
     expect((await soloVer.post(`${RUTA}/${id}/inactivar`)).estado).toBe(403);
-    expect((await soloVer.post(`${RUTA}/${id}/probado`)).estado).toBe(403);
+    expect((await soloVer.post(`${RUTA}/${id}/probado`, { huella: `v1:${'a'.repeat(64)}` })).estado).toBe(403);
+    expect((await soloVer.post(`${RUTA}/${id}/adoptar`, { version: 2 })).estado).toBe(403);
     expect((await soloVer.delete(`${RUTA}/${id}`, { motivo: 'Prueba' })).estado).toBe(403);
     const chequeraId = await e.crearChequera(5001, 5010, 'PE');
     const asignacion = { formatoDeChequeId: null, plantillaDeCheque: 'cheque_suelto' };

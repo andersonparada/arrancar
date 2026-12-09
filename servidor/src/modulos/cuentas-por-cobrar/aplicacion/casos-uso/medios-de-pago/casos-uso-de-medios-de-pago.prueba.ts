@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { MedioDePagoInvalido, MedioDeSistemaProtegido } from '../../../dominio/medio-de-pago.js';
 import { MediosDePagoEnMemoria } from '../../../pruebas/dobles-de-medios-de-pago.js';
 import type { SolicitudDeMedioDePago } from '../../dto/medio-de-pago.dto.js';
@@ -14,6 +10,7 @@ import { CrearMedioDePago } from './crear-medio-de-pago.js';
 import { EliminarMedioDePago } from './eliminar-medio-de-pago.js';
 import { ListarMediosDePago } from './listar-medios-de-pago.js';
 import { ObtenerMedioDePago } from './obtener-medio-de-pago.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 
@@ -31,7 +28,7 @@ function casosDeUso() {
   const registros = new MediosDePagoEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     repositorio: registros,
     consultas: registros,
     auditoria,

@@ -1,10 +1,17 @@
-import { FechaDeLiquidacionInvalida, LiquidacionNoCuadra, MotivoDeFaltanteObligatorio } from './errores-de-retiros.js';
+import {
+  DestinoDelFaltanteObligatorio,
+  FechaDeLiquidacionInvalida,
+  LiquidacionNoCuadra,
+  MotivoDeFaltanteObligatorio,
+} from './errores-de-retiros.js';
+import type { DestinoDelFaltante } from './retiros.js';
 
 /** Lo que el usuario dice al liquidar: cuánto se deposita de vuelta y cuánto falta, en centavos. */
 export interface LiquidacionPedida {
   devueltoCentavos: number;
   faltanteCentavos: number;
   motivoDeFaltante: string | null;
+  destinoDelFaltante: DestinoDelFaltante | null;
 }
 
 /**
@@ -20,6 +27,16 @@ export function exigirLiquidacionCuadrada(sobranteCentavos: number, pedida: Liqu
   const motivo = pedida.motivoDeFaltante?.trim() ?? '';
   if (motivo === '') throw new MotivoDeFaltanteObligatorio();
   return motivo;
+}
+
+/**
+ * Un faltante dice a dónde va (dictamen 9, CT-P8); sin faltante no hay destino. Devuelve el destino que se guarda.
+ * @throws DestinoDelFaltanteObligatorio
+ */
+export function exigirDestinoDelFaltante(pedida: LiquidacionPedida): DestinoDelFaltante | null {
+  if (pedida.faltanteCentavos === 0) return null;
+  if (!pedida.destinoDelFaltante) throw new DestinoDelFaltanteObligatorio();
+  return pedida.destinoDelFaltante;
 }
 
 /**

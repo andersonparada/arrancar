@@ -2,7 +2,6 @@ import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/caja-chica.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PoliticaDeZonaHorariaEnConfiguracion } from '../../core/compartido/infraestructura/politica-de-zona-horaria.configuracion.js';
-import { PublicadorEventosTrasConfirmar } from '../../core/compartido/infraestructura/publicador-eventos-tras-confirmar.js';
 import { AnularArqueo } from '../aplicacion/casos-uso/arqueos/anular-arqueo.js';
 import { ListarArqueos, ObtenerArqueo, ProponerArqueo } from '../aplicacion/casos-uso/arqueos/consultas-de-arqueos.js';
 import type { DependenciasDeArqueos } from '../aplicacion/casos-uso/arqueos/dependencias-de-arqueos.js';
@@ -44,7 +43,7 @@ export function dependenciasDeArqueos(): DependenciasDeArqueos {
     configuracion: new ConfiguracionDeArqueosEnConfiguracion(),
     correlativos: compartidas.correlativos,
     auditoria: compartidas.auditoria,
-    publicadorEventos: new PublicadorEventosTrasConfirmar(compartidas.publicadorEventos),
+    publicadorEventos: compartidas.publicadorDeEventos,
     reloj: compartidas.reloj,
     zonaHoraria: new PoliticaDeZonaHorariaEnConfiguracion(),
     ahora: () => new Date(),

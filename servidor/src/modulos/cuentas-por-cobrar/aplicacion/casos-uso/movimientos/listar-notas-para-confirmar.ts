@@ -3,7 +3,7 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { MovimientoSinTransito, MovimientoYaConfirmado } from '../../../dominio/errores-de-movimientos.js';
 import { CasoDeUsoConFuncion, requiere, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { NotaDeBancosCandidata } from '../../puertos/puertos-de-deposito-de-caja.js';
-import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
+import type { DependenciasDeMovimientos } from '../../apoyo/movimientos/dependencias-de-movimientos.js';
 
 type Dependencias = Pick<DependenciasDeMovimientos, 'consultas' | 'funciones' | 'notasDeBancos'> & {
   guardia: GuardiaDeFunciones;

@@ -18,12 +18,14 @@ import { RepositorioChequerasDrizzle } from '../infraestructura/persistencia/rep
 import { RepositorioChequesDrizzle } from '../infraestructura/persistencia/repositorio-cheques.drizzle.js';
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
 import { puertaDeAprobacion } from './aprobaciones.js';
+import { eventosDeMovimientos } from './eventos-de-movimientos.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
 import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
 
 /** Las dependencias de los casos de uso de cheques; también las usa la anulación en lote de caducos. */
 export function dependenciasDeCheques() {
-  const { unidadDeTrabajo, auditoria, correlativos, reloj, publicadorEventos } = dependenciasCompartidas();
+  const compartidas = dependenciasCompartidas();
+  const { unidadDeTrabajo, auditoria, correlativos, reloj } = compartidas;
   const consultasMovimientos = new ConsultasMovimientosDrizzle();
   const conceptos = new ConceptosDeMovimientos(new RepositorioConceptosDrizzle());
   return {
@@ -31,8 +33,9 @@ export function dependenciasDeCheques() {
     auditoria,
     correlativos,
     reloj,
-    publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     conceptos,
+    eventos: eventosDeMovimientos(conceptos),
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
     repositorio: new RepositorioChequesDrizzle(),
@@ -55,6 +58,7 @@ function reclasificarCheques(dependencias: ReturnType<typeof dependenciasDeChequ
       conceptos: dependencias.conceptos,
       modulosDeOrigen: dependencias.modulosDeOrigen,
       revisor: dependencias.revisor,
+      eventos: dependencias.eventos,
     },
     'cheques',
   );

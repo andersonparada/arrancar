@@ -25,6 +25,11 @@ export class ChequerasEnMemoria implements RepositorioChequeras, ConsultasCheque
     this.nombresDeCuenta.set(cuentaBancariaId, nombre);
   }
 
+  /** Lo guardado de una chequera, para que las pruebas revisen lo que el DTO no muestra. */
+  instantaneaDe(chequeraId: string) {
+    return this.registros.get(chequeraId)!.instantanea();
+  }
+
   async buscar(id: ChequeraId): Promise<Chequera | null> {
     const guardada = this.registros.get(id.valor);
     return guardada ? copia(guardada) : null;
@@ -50,7 +55,10 @@ export class ChequerasEnMemoria implements RepositorioChequeras, ConsultasCheque
   async ultimoFormatoDeLaCuenta(cuentaBancariaId: string) {
     const conFormato = [...this.registros.values()]
       .filter((c) => c.instantanea().cuentaBancariaId === cuentaBancariaId && !c.esDeApertura)
-      .map((c) => c.formato)
+      .map((c) => {
+        const { formatoDeChequeId, plantillaDeCheque, versionDePlantilla, ajusteDeFormato } = c.instantanea();
+        return { formatoDeChequeId, plantillaDeCheque, versionDePlantilla, ajusteDeFormato };
+      })
       .filter((formato) => formato.formatoDeChequeId !== null || formato.plantillaDeCheque !== null);
     return conFormato.at(-1) ?? null;
   }
@@ -100,7 +108,16 @@ export class ChequerasEnMemoria implements RepositorioChequeras, ConsultasCheque
   }
 
   private aDto(chequera: Chequera): ChequeraDto {
-    const { id, empresaId: _empresaId, ...datos } = chequera.instantanea();
+    const {
+      id,
+      empresaId: _empresaId,
+      ajusteDeFormato,
+      huellaProbada,
+      probadoPor,
+      probadoEn,
+      ...datos
+    } = chequera.instantanea();
+    void [huellaProbada, probadoPor, probadoEn];
     const propios = [...this.cheques.registros.values()].filter((ch) => ch.instantanea().chequeraId === id.valor);
     const contar = (estado: string) => propios.filter((ch) => ch.instantanea().estado === estado).length;
     return {
@@ -108,6 +125,7 @@ export class ChequerasEnMemoria implements RepositorioChequeras, ConsultasCheque
       id: id.valor,
       cuentaBancariaNombre: this.nombresDeCuenta.get(datos.cuentaBancariaId) ?? datos.cuentaBancariaId,
       formatoNombre: null,
+      tieneAjusteFino: Object.keys(ajusteDeFormato).length > 0,
       disponibles: contar('disponible'),
       emitidos: contar('emitido'),
       anulados: contar('anulado'),

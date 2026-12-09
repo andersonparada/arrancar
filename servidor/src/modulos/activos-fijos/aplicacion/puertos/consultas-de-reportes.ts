@@ -7,6 +7,9 @@ export interface CorteDeReporte {
   ultimoDia: string;
 }
 
+/** Con qué fecha cuenta cada costo al corte: la suya (reportes) o la de su partida contable (cuadratura con Contabilidad). */
+export type FechasDeCostos = 'del_costo' | 'del_asiento';
+
 /** Qué activos trae un reporte. Sin `corte` se ve el estado de hoy, con todo lo depreciado hasta el último cierre. */
 export interface CriteriosDeActivos {
   corte: CorteDeReporte | null;
@@ -18,6 +21,8 @@ export interface CriteriosDeActivos {
   /** Parte del nombre del responsable (texto) o su usuario. */
   responsable?: string;
   responsableUsuarioId?: string;
+  /** Por omisión `del_costo`. */
+  fechasDeCostos?: FechasDeCostos;
 }
 
 /** Un activo con las cifras de sus dos libros al corte, en centavos, y todo lo que piden los reportes. */

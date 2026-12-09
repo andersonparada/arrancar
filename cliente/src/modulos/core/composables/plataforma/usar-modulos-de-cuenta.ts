@@ -22,9 +22,18 @@ export function usarModulosDeCuenta() {
     }
   }
 
+  const confirmarApagado = (modulo: EstadoModulo) =>
+    avisos.confirmar({
+      titulo: `Desactivar ${modulo.nombre}`,
+      mensaje: modulo.avisoAlDesactivar ?? '',
+      textoConfirmar: 'Desactivar',
+      peligroso: true,
+    });
+
   /** El servidor responde con todos los módulos: activar uno puede cambiar otros. */
   async function cambiar(modulo: EstadoModulo, activar: boolean): Promise<void> {
     const cuenta = gestion.cuenta;
+    if (!activar && modulo.avisoAlDesactivar && !(await confirmarApagado(modulo))) return;
     if (cuenta) await enviar(async () => (gestion.modulos = await cambiarModulo(cuenta.id, modulo, activar)));
   }
 

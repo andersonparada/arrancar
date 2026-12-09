@@ -60,6 +60,10 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**`main` 2026-12-08 (`9390e8d1`): unido Ventas y cobros** (cuatro carriles VYC-F, VCJ-1/1c/4/4c, VCJ-2/3b/5, CXC-1..3 con
+pantallas; VYC-0B, VYC-0L y cheques de apertura anulados) con el arreglo de las 8 fallas. Suite: servidor 13201, cliente 3833,
+generador 46 (un archivo falló por «out of shared memory» y pasó solo).
+
 **2026-12-08 (en curso). Flujos activos; si se cortan, reanudar con `resumeFromRunId` en la misma sesión o desde sus ramas:**
 - Arreglo de las 8 fallas de integración (`wf_dfbc813e-f7f`, worktree `wf_0048e765-96e-1`, parte del WIP 045db2c4). Al aprobarse:
   suite completa en integración, unir a main, push, limpiar `arrancar_pruebas_int`.

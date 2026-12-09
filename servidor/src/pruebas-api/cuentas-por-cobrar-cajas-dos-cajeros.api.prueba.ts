@@ -36,6 +36,7 @@ const abrir = (cliente: ClienteApi, cajaId: string, cambios: Record<string, unkn
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
+    conCaja: true,
     nombre: 'Dos cajeros',
     usuario: 'propietariodoscajeros',
     modulos: ['terceros', 'cuentas-por-cobrar'],

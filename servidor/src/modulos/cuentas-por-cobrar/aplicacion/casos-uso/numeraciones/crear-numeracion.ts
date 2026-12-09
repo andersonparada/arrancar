@@ -4,12 +4,22 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { NumeracionDeControl } from '../../../dominio/numeracion-de-control.js';
 import { NumeracionDeFormaFormal } from '../../errores-de-numeracion.js';
 import type { NumeracionDto, SolicitudDeNumeracionNueva } from '../../dto/numeracion.dto.js';
-import { exigirAlcanceDeLaCaja, type DependenciasDeNumeraciones } from './dependencias-de-numeraciones.js';
-import { presentarNumeraciones } from './presentar-numeraciones.js';
-import { exigirNumeracionUnica } from './unicidad-de-numeraciones.js';
+import {
+  exigirAlcanceDeLaCaja,
+  type DependenciasDeNumeraciones,
+} from '../../apoyo/numeraciones/dependencias-de-numeraciones.js';
+import { presentarNumeraciones } from '../../apoyo/numeraciones/presentar-numeraciones.js';
+import { exigirNumeracionUnica } from '../../apoyo/numeraciones/unicidad-de-numeraciones.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
-export class CrearNumeracion {
-  constructor(private readonly dependencias: DependenciasDeNumeraciones) {}
+export class CrearNumeracion extends CasoDeUsoConFuncion<SolicitudDeNumeracionNueva, NumeracionDto> {
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeNumeraciones) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Queda en la auditoría (`configurar`). Una de caja exige acceso a esa caja; una general, ver todas las cajas.
@@ -17,25 +27,23 @@ export class CrearNumeracion {
    * @throws NumeracionDeFormaFormal si es de una forma formal; RecursoNoEncontrado si la forma no existe.
    * @throws CajaNoEncontrada, PrefijoRepetido o NumeracionActivaRepetida.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeNumeracionNueva): Promise<NumeracionDto> {
-    const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;
+  protected async correr(operador: Operador, solicitud: SolicitudDeNumeracionNueva): Promise<NumeracionDto> {
+    const { repositorio, consultas, auditoria } = this.dependencias;
     const numeracion = NumeracionDeControl.crear(Identificador.desde(operador.empresaId), {
       ...solicitud,
       activa: true,
     });
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      await this.exigirDestinoValido(operador, solicitud);
-      await exigirNumeracionUnica(repositorio, numeracion);
-      await repositorio.agregar(numeracion);
-      const creada = await consultas.obtener(numeracion.id.valor);
-      await auditoria.registrar({
-        recurso: 'cuentas-por-cobrar.numeraciones',
-        registroId: creada.id,
-        accion: 'configurar',
-        anterior: { antes: null, despues: creada },
-      });
-      return (await presentarNumeraciones(this.dependencias, operador, [creada]))[0]!;
+    await this.exigirDestinoValido(operador, solicitud);
+    await exigirNumeracionUnica(repositorio, numeracion);
+    await repositorio.agregar(numeracion);
+    const creada = await consultas.obtener(numeracion.id.valor);
+    await auditoria.registrar({
+      recurso: 'cuentas-por-cobrar.numeraciones',
+      registroId: creada.id,
+      accion: 'configurar',
+      anterior: { antes: null, despues: creada },
     });
+    return (await presentarNumeraciones(this.dependencias, operador, [creada]))[0]!;
   }
 
   private async exigirDestinoValido(operador: Operador, solicitud: SolicitudDeNumeracionNueva): Promise<void> {

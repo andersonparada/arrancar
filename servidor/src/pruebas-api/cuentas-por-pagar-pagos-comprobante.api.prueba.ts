@@ -11,7 +11,7 @@ import { sembrarPago } from './soporte/cuentas-por-pagar-pagos.js';
 import { registrarRetiro, retiroConCheque, sembrarPagoDelRetiro } from './soporte/cuentas-por-pagar-retiros.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar, haceDias, HOY } from './soporte/escenario-de-documentos.js';
-import { filasDelDocumento, reporteDelMes, RUTA_RETENCIONES } from './soporte/escenario-de-retenciones.js';
+import { filasDeRetencionesDelDocumento, RUTA_RETENCIONES } from './soporte/escenario-de-retenciones.js';
 
 const entorno = usarEntornoApi();
 const RUTA = '/api/cuentas-por-pagar/pagos';
@@ -28,12 +28,13 @@ beforeAll(async () => {
 });
 
 async function anotarConstancias(cargoId: string): Promise<void> {
-  const [documento] = await consultar<{ documento_id: string; fecha_emision: string }>(
-    'select documento_id, fecha_emision::text from cuentas_por_pagar.documentos where id = $1',
+  const [documento] = await consultar<{ documento_id: string }>(
+    'select documento_id from cuentas_por_pagar.documentos where id = $1',
     [cargoId],
   );
-  const reporte = await reporteDelMes(e.propietario(), documento!.fecha_emision);
-  for (const [indice, fila] of filasDelDocumento(reporte, documento!.documento_id).entries()) {
+  // Cada retención se busca en el mes de su fecha: IVA, la de la recepción; ISR y factura especial, la de la emisión.
+  const filas = await filasDeRetencionesDelDocumento(e.propietario(), documento!.documento_id);
+  for (const [indice, fila] of filas.entries()) {
     await e.propietario().put(`${RUTA_RETENCIONES}/${fila.id}/constancia`, { numero: `K-${indice + 1}`, fecha: HOY });
   }
 }

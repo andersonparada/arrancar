@@ -3,20 +3,48 @@ import { MovimientoSinTransito } from '../../../dominio/errores-de-movimientos.j
 import { PERMISO_DE_CONFIRMAR } from '../../../dominio/reglas-de-movimientos.js';
 import type { Turno } from '../../../dominio/turno.js';
 import type { MovimientoDeCajaDto, SolicitudDeConfirmacion } from '../../dto/movimiento.dto.js';
-import { exigirCajaEncendida } from '../../exigir-caja-encendida.js';
-import { notaDeBancosDelDeposito } from '../../nota-de-bancos-del-deposito.js';
+import { notaDeBancosDelDeposito } from '../../apoyo/movimientos/nota-de-bancos-del-deposito.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 import { exigirPermiso } from '../../exigir-permiso.js';
-import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
+import type { DependenciasDeMovimientos } from '../../apoyo/movimientos/dependencias-de-movimientos.js';
 import {
   cargarParaResolver,
   exigirOtraPersona,
   ingresoPorTransito,
   type MovimientoPorResolver,
-} from './transito-de-movimientos.js';
-import { exigirTrasladoSiSeAmplio, operadorQueVeElTraslado, turnoQueRecibeElTraslado } from './receptor-de-traslado.js';
+} from '../../apoyo/movimientos/transito-de-movimientos.js';
+import {
+  exigirTrasladoSiSeAmplio,
+  operadorQueVeElTraslado,
+  turnoQueRecibeElTraslado,
+} from '../../apoyo/movimientos/receptor-de-traslado.js';
 
-export class ConfirmarMovimiento {
-  constructor(private readonly dependencias: DependenciasDeMovimientos) {}
+/** Qué movimiento se confirma y, si es un traslado, a qué turno entra el dinero. */
+export interface PeticionDeConfirmar {
+  movimientoId: string;
+  solicitud: SolicitudDeConfirmacion;
+}
+
+export class ConfirmarMovimiento extends CasoDeUsoConFuncion<PeticionDeConfirmar, MovimientoDeCajaDto, Operador> {
+  readonly requisito = requiere('caja');
+
+  constructor(private readonly dependencias: DependenciasDeMovimientos) {
+    super(dependencias.guardia);
+  }
+
+  protected override antesDeAbrir(
+    operador: Operador,
+    { movimientoId, solicitud }: PeticionDeConfirmar,
+  ): Promise<Operador> {
+    return operadorQueVeElTraslado(this.dependencias, operador, {
+      movimientoId,
+      turnoDestinoId: solicitud.turnoDestinoId,
+    });
+  }
+
+  protected override contextoDe(_operador: Operador, quien: Operador): Operador {
+    return quien;
+  }
 
   /**
    * Confirma un depósito (permiso `movimientos.confirmar`): con Bancos activo, registrando la nota de crédito en la cuenta
@@ -29,28 +57,23 @@ export class ConfirmarMovimiento {
    * @throws AccesoDenegado, DepositoSeConfirmaEnBancos, NotaDeBancosNoSirve, DatosDeBancosContradictorios, BancosNoDisponible, MovimientoYaConfirmado, MovimientoSinTransito, TurnoNoAbierto, TrasladoALaMismaCaja.
    * @throws AutoaprobacionNoPermitida si lo registró quien intenta confirmarlo y hay otra persona que puede hacerlo.
    */
-  async ejecutar(
+  protected async correr(
     operador: Operador,
-    movimientoId: string,
-    solicitud: SolicitudDeConfirmacion,
+    { movimientoId, solicitud }: PeticionDeConfirmar,
+    quien: Operador,
   ): Promise<MovimientoDeCajaDto> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
-    const resolucion = { movimientoId, turnoDestinoId: solicitud.turnoDestinoId };
-    const quien = await operadorQueVeElTraslado(this.dependencias, operador, resolucion);
-    return unidadDeTrabajo.ejecutar(quien, async () => {
-      await exigirCajaEncendida(this.dependencias.funciones);
-      const por = await cargarParaResolver(this.dependencias, movimientoId);
-      exigirTrasladoSiSeAmplio(quien !== operador, por.propias);
-      const destino = await this.turnoQueRecibe(operador, por, solicitud);
-      await exigirOtraPersona(this.dependencias, operador, por);
-      await this.confirmarElMovimiento(operador, por, solicitud);
-      await this.dependencias.movimientos.guardarConfirmacion(por.movimiento);
-      if (destino) {
-        const reflejo = await ingresoPorTransito(this.dependencias, operador, { destino, origen: por.propias });
-        await this.dependencias.movimientos.agregar(reflejo);
-      }
-      return consultas.obtener(movimientoId);
-    });
+    const { consultas } = this.dependencias;
+    const por = await cargarParaResolver(this.dependencias, movimientoId);
+    exigirTrasladoSiSeAmplio(quien !== operador, por.propias);
+    const destino = await this.turnoQueRecibe(operador, por, solicitud);
+    await exigirOtraPersona(this.dependencias, operador, por);
+    await this.confirmarElMovimiento(operador, por, solicitud);
+    await this.dependencias.movimientos.guardarConfirmacion(por.movimiento);
+    if (destino) {
+      const reflejo = await ingresoPorTransito(this.dependencias, operador, { destino, origen: por.propias });
+      await this.dependencias.movimientos.agregar(reflejo);
+    }
+    return consultas.obtener(movimientoId);
   }
 
   /** Confirma el movimiento: un depósito con Bancos queda ligado a su nota (VCJ-10). */

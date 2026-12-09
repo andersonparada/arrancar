@@ -21,7 +21,7 @@ export class ProcesarEventos {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       if (!eventos.some(({ nombre }) => this.dependencias.catalogo.de(nombre))) return;
       await this.dependencias.hechos.bloquearContabilizacion();
-      const contexto = await cargarContextoDeReglas(this.dependencias);
+      const contexto = await cargarContextoDeReglas(this.dependencias, operador);
       if (!contexto) return;
       for (const evento of eventos) {
         await this.procesador.procesar(operador, evento, { reproceso: false, contexto });

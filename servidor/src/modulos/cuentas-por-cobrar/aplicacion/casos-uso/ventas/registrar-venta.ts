@@ -1,4 +1,5 @@
 import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Caja } from '../../../dominio/caja.js';
@@ -7,27 +8,36 @@ import type { SolicitudDeVenta, VentaDto } from '../../dto/venta.dto.js';
 import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { armarVentaParaGuardar } from './armar-venta-para-guardar.js';
-import { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
-import { claveDeCorrelativo } from '../numeraciones/presentar-numeraciones.js';
-import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
-import { ElegirNumeracion } from './elegir-numeracion.js';
-import { hashDelContenido } from './hashes-de-venta.js';
-import { PrepararVenta } from './preparar-venta.js';
-import { auditarLoExcepcional, eventoDeVentaRegistrada, type VentaGuardada } from './rastro-de-venta.js';
-import { ResolutorDeCobroDirecto } from './resolutor-de-cobro-directo.js';
-import { ResolutorDeDescuento } from './resolutor-de-descuento.js';
-import { ResolutorDeFecha } from './resolutor-de-fecha.js';
-import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
+import { armarVentaParaGuardar } from '../../apoyo/ventas/armar-venta-para-guardar.js';
+import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
+import { claveDeCorrelativo } from '../../apoyo/numeraciones/presentar-numeraciones.js';
+import type { DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
+import { ElegirNumeracion } from '../../apoyo/ventas/elegir-numeracion.js';
+import { hashDelContenido } from '../../apoyo/ventas/hashes-de-venta.js';
+import { PrepararVenta } from '../../apoyo/ventas/preparar-venta.js';
+import {
+  auditarLoExcepcional,
+  eventoDeVentaRegistrada,
+  type VentaGuardada,
+} from '../../apoyo/ventas/rastro-de-venta.js';
+import { ResolutorDeCobroDirecto } from '../../apoyo/ventas/resolutor-de-cobro-directo.js';
+import { ResolutorDeDescuento } from '../../apoyo/ventas/resolutor-de-descuento.js';
+import { ResolutorDeFecha } from '../../apoyo/ventas/resolutor-de-fecha.js';
+import type { EntradaDeVenta, VentaPreparada } from '../../apoyo/ventas/venta-preparada.js';
 
 export const PERMISO_VENDER_CONTROL = 'cuentas-por-cobrar.ventas.vender-control';
 export const PERMISO_VENDER_SIN_TURNO = 'cuentas-por-cobrar.ventas.vender-sin-turno';
 
-export class RegistrarVenta {
+export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaDto, AsignacionesDelUsuario> {
+  readonly requisito = segunLaOperacion(
+    'La venta decide por sí misma qué exige de caja y de crédito según las funciones encendidas (§24.3)',
+  );
+
   private readonly preparador: PrepararVenta;
   private readonly numeraciones: ElegirNumeracion;
 
   constructor(private readonly dependencias: DependenciasDeVentas) {
+    super(dependencias.guardia);
     const autorizaciones = new AutorizacionesDeVenta(dependencias.autorizaciones);
     this.preparador = new PrepararVenta(dependencias, {
       descuentos: new ResolutorDeDescuento(autorizaciones),
@@ -45,10 +55,9 @@ export class RegistrarVenta {
    * @throws AccesoDenegado si falta un permiso de los que pide la caja o la fecha.
    * @throws ClaveDeIdempotenciaReutilizada si la clave ya se usó con otro contenido.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeVenta): Promise<VentaDto> {
-    const asignaciones = await this.asignacionesDe(operador);
+  override async ejecutar(operador: Operador, solicitud: SolicitudDeVenta): Promise<VentaDto> {
     try {
-      return await this.registrar({ operador, solicitud, asignaciones });
+      return await super.ejecutar(operador, solicitud);
     } catch (error) {
       if (!(error instanceof ClaveYaGuardada)) throw error;
       return this.responderElReintento(operador, solicitud);
@@ -59,22 +68,24 @@ export class RegistrarVenta {
    * Los permisos se leen antes de abrir la transacción: `PermisosDeUsuario` usa su propia conexión del grupo, y con
    * muchas ventas a la vez, cada una con su transacción abierta pidiendo otra conexión, el grupo se agotaría.
    */
-  private asignacionesDe(operador: Operador): Promise<AsignacionesDelUsuario> {
+  protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
     return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
   }
 
-  private registrar(datos: Pick<EntradaDeVenta, 'operador' | 'solicitud' | 'asignaciones'>): Promise<VentaDto> {
-    const { operador } = datos;
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const entrada = await this.autorizar(datos);
-      const hash = hashDelContenido(datos.solicitud);
-      const previa = await this.ventaPrevia(entrada, hash);
-      if (previa) return previa;
-      const preparada = await this.preparador.preparar(entrada);
-      const ventaId = await this.guardar({ entrada, preparada, hash });
-      await this.dejarRastro({ ventaId, empresaId: operador.empresaId, preparada });
-      return this.dependencias.consultas.obtener(ventaId);
-    });
+  protected async correr(
+    operador: Operador,
+    solicitud: SolicitudDeVenta,
+    asignaciones: AsignacionesDelUsuario,
+  ): Promise<VentaDto> {
+    const datos = { operador, solicitud, asignaciones };
+    const entrada = await this.autorizar(datos);
+    const hash = hashDelContenido(solicitud);
+    const previa = await this.ventaPrevia(entrada, hash);
+    if (previa) return previa;
+    const preparada = await this.preparador.preparar(entrada);
+    const ventaId = await this.guardar({ entrada, preparada, hash });
+    await this.dejarRastro({ ventaId, empresaId: operador.empresaId, preparada });
+    return this.dependencias.consultas.obtener(ventaId);
   }
 
   /** Primero se autoriza (sesión, permisos y caja); solo después se busca la clave (§4.7). */
@@ -153,7 +164,7 @@ export class RegistrarVenta {
 
   /** Otra transacción guardó la misma clave a la vez: esta se deshizo y ahora responde con la que ganó. */
   private responderElReintento(operador: Operador, solicitud: SolicitudDeVenta): Promise<VentaDto> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+    return this.dependencias.guardia.ejecutar(operador, this.requisito, async () => {
       const previa = await this.ventaPrevia({ operador, solicitud }, hashDelContenido(solicitud));
       if (!previa) throw new ClaveDeIdempotenciaReutilizada();
       return previa;

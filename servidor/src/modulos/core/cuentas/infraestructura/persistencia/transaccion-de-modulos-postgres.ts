@@ -1,4 +1,6 @@
 import type { BaseDatos } from '../../../base-datos/conexion.js';
+import { conTransaccionDeCuenta } from '../../../compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { fijarVariablesDeCuenta } from '../../../compartido/infraestructura/variables-de-seguridad.js';
 import type { CuentaId } from '../../../compartido/dominio/identificador.js';
 import type { RepositorioCuentas } from '../../aplicacion/puertos/repositorio-cuentas.js';
 import type { TransaccionDeModulos } from '../../aplicacion/puertos/transaccion-de-modulos.js';
@@ -14,7 +16,9 @@ export class TransaccionDeModulosPostgres implements TransaccionDeModulos {
   ): Promise<Resultado> {
     return this.bd.transaction(async (tx) => {
       await tomarCandadoExclusivoDeModulos(tx, cuentaId.valor);
-      return trabajo(new RepositorioCuentasDrizzle(() => tx));
+      await fijarVariablesDeCuenta(tx, { cuentaId: cuentaId.valor, usuarioId: null });
+      const repositorio = new RepositorioCuentasDrizzle(() => tx);
+      return conTransaccionDeCuenta({ transaccion: tx, cuentaId: cuentaId.valor }, () => trabajo(repositorio));
     });
   }
 }

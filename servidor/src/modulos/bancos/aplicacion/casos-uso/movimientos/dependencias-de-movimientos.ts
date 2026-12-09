@@ -7,6 +7,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Movimiento } from '../../../dominio/movimiento.js';
 import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.js';
 import type { RepositorioMovimientos } from '../../puertos/repositorio-movimientos.js';
+import type { EventosDeMovimientos } from '../../eventos-de-movimientos.js';
 import type { CuotasDelCargo } from '../../cuotas-del-cargo.js';
 import type { DesgloseDeMovimientos } from '../../desglose-de-movimientos.js';
 import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
@@ -31,6 +32,8 @@ export interface DependenciasDeMovimientos {
   desglose: DesgloseDeMovimientos;
   /** Las cuotas de una compra con tarjeta de crédito. */
   cuotas: CuotasDelCargo;
+  /** Publica a Contabilidad lo que pasa con las notas sin origen (diseño de Contabilidad §4.3). */
+  eventos: EventosDeMovimientos;
   /** Si la nota de débito pide aprobación (`bancos.aprobaciones.*`): en ese caso se envía como solicitud. */
   aprobaciones: PuertaDeAprobacion;
 }

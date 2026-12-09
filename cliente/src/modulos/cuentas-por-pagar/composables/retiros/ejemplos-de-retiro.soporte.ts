@@ -17,6 +17,7 @@ export const retiroDeEjemplo = (cambios: Partial<Retiro> = {}): Retiro => ({
   devuelto: '0.00',
   faltante: '0.00',
   motivoDeFaltante: null,
+  destinoDelFaltante: null,
   liquidacion: null,
   anulacion: null,
   pagos: [],

@@ -14,6 +14,7 @@ export interface EstadoModulo {
   descripcion: string;
   esencial: boolean;
   dependeDe: string[];
+  avisoAlDesactivar: string | null;
   activo: boolean;
 }
 

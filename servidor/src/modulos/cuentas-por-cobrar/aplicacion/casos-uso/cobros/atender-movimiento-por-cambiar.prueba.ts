@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { operadorDePrueba, UnidadDeTrabajoEnMemoria } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import type { CobroDeUnMovimiento, RepositorioDeCobros } from '../../puertos/puertos-de-cobros.js';
 import type { RepositorioDeDepositosDeEfectivo } from '../../puertos/puertos-de-depositos.js';
 import { AtenderMovimientoPorCambiar } from './atender-movimiento-por-cambiar.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const MOVIMIENTO = crypto.randomUUID();
@@ -17,12 +18,7 @@ function casoCon(
     delMovimiento: async () => depositosDelMovimiento,
   } as unknown as RepositorioDeDepositosDeEfectivo;
   const depositosDeCaja = { depositosQueLoUsan: async () => depositosDeCajaDelMovimiento };
-  return new AtenderMovimientoPorCambiar({
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    cobros,
-    depositos,
-    depositosDeCaja,
-  });
+  return new AtenderMovimientoPorCambiar({ guardia: guardiaDePrueba(), cobros, depositos, depositosDeCaja });
 }
 const cobro = (estado: CobroDeUnMovimiento['estado']): CobroDeUnMovimiento => ({
   id: crypto.randomUUID(),

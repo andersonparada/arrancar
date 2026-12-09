@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   hashDeAutorizacionDeVenta,
   type AccionDeVenta,
-} from '../modulos/cuentas-por-cobrar/aplicacion/casos-uso/ventas/hashes-de-venta.js';
+} from '../modulos/cuentas-por-cobrar/aplicacion/apoyo/ventas/hashes-de-venta.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { EntornoApi } from './soporte/entorno-api.js';

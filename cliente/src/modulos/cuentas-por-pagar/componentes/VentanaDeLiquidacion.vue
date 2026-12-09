@@ -11,6 +11,8 @@ import { textoDeCentavos } from '../composables/dinero';
 import {
   AVISO_DEL_CUSTODIO,
   MAXIMO_DEL_MOTIVO_DE_FALTANTE,
+  NOTA_DEL_DESTINO_DEL_FALTANTE,
+  OPCIONES_DE_DESTINO_DEL_FALTANTE,
   type EdicionDeLiquidacion,
 } from '../composables/retiros/liquidacion';
 import { MAXIMO_DE_REFERENCIA_DEL_RETIRO } from '../composables/retiros/edicion-de-retiro';
@@ -75,9 +77,20 @@ const escoger = computed(() => props.cuentas.length > 0);
         requerido
         multilinea
         :longitud-maxima="MAXIMO_DEL_MOTIVO_DE_FALTANTE"
-        ayuda="Queda en la auditoría. Contabilidad decide a qué cuenta se carga el faltante."
+        ayuda="Queda en la auditoría."
         :error="errores.motivoDeFaltante"
       />
+      <CampoSelector
+        v-if="hayFaltante"
+        v-model="edicion.destinoDelFaltante"
+        etiqueta="¿Qué se hace con el faltante?"
+        requerido
+        :opciones="OPCIONES_DE_DESTINO_DEL_FALTANTE"
+        :error="errores.destinoDelFaltante"
+      />
+      <p v-if="hayFaltante" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
+        {{ NOTA_DEL_DESTINO_DEL_FALTANTE }}
+      </p>
       <template v-if="hayDeposito">
         <CampoSelector
           v-if="escoger"

@@ -20,6 +20,7 @@ export class EliminarMovimiento {
    * @throws NoSeEliminaUnInverso o NoSeEliminaUnMovimientoRevertido si no está limpio por su historia.
    * @throws MovimientoMarcadoEnConciliacion si está marcado en alguna conciliación; CuotasYaFacturadas si alguna de
    *   sus cuotas lo está.
+   * @throws MovimientoEnPeriodoContableCerrado si su mes ya cerró en Contabilidad (se anula, no se elimina).
    * @throws MesConciliado si su fecha cae en un mes ya conciliado; SaldoInsuficiente si al quitarlo
    *   la cuenta queda en negativo sin sobregiro permitido.
    */
@@ -34,6 +35,7 @@ export class EliminarMovimiento {
       movimiento.exigirNoMarcadoEnConciliacion(anterior.conciliacionId);
       await this.dependencias.cuotas.exigirSinFacturar(movimientoId);
       const { cuentaBancariaId, fecha } = movimiento.instantanea();
+      await reglas.exigirPeriodoContableAbierto(operador, fecha);
       await reglas.revisar(operador, { cuentaBancariaId, fechas: [fecha], diferencia: -movimiento.efectoEnCentavos });
       await repositorio.eliminar(movimiento.id);
       await auditoria.registrar({
@@ -43,6 +45,7 @@ export class EliminarMovimiento {
         anterior,
         motivo,
       });
+      await this.dependencias.eventos.eliminado(operador, anterior, { causa: 'eliminacion', motivo });
     });
   }
 }

@@ -7,7 +7,11 @@ import { Transferencia } from '../../../dominio/transferencia.js';
 import { AvisoDeLimiteDeTarjeta } from '../../aviso-de-limite-de-tarjeta.js';
 import { ConceptosDeTransferencia, type ConceptosDeLasNotas } from '../../conceptos-de-transferencia.js';
 import { CLAVE_DE_TRANSFERENCIAS } from '../../numeracion-de-comprobantes.js';
-import type { SolicitudDeTransferencia, TransferenciaRegistradaDto } from '../../dto/transferencia.dto.js';
+import type {
+  SolicitudDeTransferencia,
+  TransferenciaDto,
+  TransferenciaRegistradaDto,
+} from '../../dto/transferencia.dto.js';
 import type { DependenciasDeTransferencias } from './dependencias-de-transferencias.js';
 
 /** Lo que cambia entre las dos notas de una transferencia. */
@@ -56,8 +60,16 @@ export class RegistrarTransferencia {
       await repositorioMovimientos.agregar(notas.debito);
       await repositorioMovimientos.agregar(notas.credito);
       const registrada = await consultas.obtener(transferencia.id.valor);
+      await this.publicar(operador, registrada);
       return avisos.length > 0 ? { ...registrada, avisos } : registrada;
     });
+  }
+
+  private async publicar(operador: Operador, transferencia: TransferenciaDto): Promise<void> {
+    const { consultasMovimientos, eventos } = this.dependencias;
+    const origen = await consultasMovimientos.obtener(transferencia.movimientoOrigenId);
+    const destino = await consultasMovimientos.obtener(transferencia.movimientoDestinoId);
+    await eventos.transferenciaRegistrada(operador, { transferencia, origen, destino });
   }
 
   /** Un adelanto de efectivo carga la tarjeta: avisa (sin bloquear) si pasa su límite de crédito. */

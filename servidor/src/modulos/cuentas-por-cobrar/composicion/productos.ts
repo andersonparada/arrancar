@@ -19,9 +19,10 @@ import {
 } from '../infraestructura/persistencia/opciones-de-excel-de-productos.drizzle.js';
 import { ReferenciasDeProductoDrizzle } from '../infraestructura/persistencia/referencias-de-producto.drizzle.js';
 import { RepositorioProductosDrizzle } from '../infraestructura/persistencia/repositorio-productos.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 const dependenciasDeProductos = () => ({
-  unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+  guardia: guardiaDeFunciones(),
   auditoria: dependenciasCompartidas().auditoria,
   repositorio: new RepositorioProductosDrizzle(),
   consultas: new ConsultasProductosDrizzle(),

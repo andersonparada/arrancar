@@ -4,10 +4,11 @@ import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type {
   ContextoDeReglas,
   EventoParaRegla,
+  PartidaPlanificada,
   PlanDeHecho,
   ReglaDeHecho,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import { fechaDeOcurrencia, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
+import { fechaDeOcurrencia, fechaDelPlan, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import { BuscadorDeAltaPendiente } from './buscador-de-alta-pendiente.js';
@@ -124,22 +125,24 @@ export class ProcesadorDeEvento {
     datos: { evento: EventoParaRegla; plan: PlanDeHecho; contexto: ContextoDeReglas },
   ): Promise<EstadoDeHecho> {
     const { evento, plan, contexto } = datos;
-    if (plan.tipo === 'partida') {
-      await this.generador.generar(operador, { eventoId: evento.id, plan: plan.partida });
-      return 'contabilizado';
-    }
-    if (plan.tipo !== 'cancelacion') return 'sin_partida';
+    if (plan.tipo === 'partida') return this.generar(operador, { evento, plan: plan.partida, contexto });
+    if (plan.tipo === 'sin_partida') return 'sin_partida';
     const causa = { eventoId: evento.id, nombre: evento.nombre };
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
-    if (deshechas > 0) return 'contabilizado';
-    if (await this.altaPendiente.existe(plan.cancelacion.origen, contexto))
+    if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
+      throw new AltaPorContabilizar(evento.nombre);
+    if (plan.tipo === 'correccion') return this.generar(operador, { evento, plan: plan.partida, contexto });
+    return deshechas > 0 ? 'contabilizado' : 'sin_partida';
+  }
+
+  private async generar(
+    operador: Operador,
+    datos: { evento: EventoParaRegla; plan: PartidaPlanificada; contexto: ContextoDeReglas },
+  ): Promise<EstadoDeHecho> {
+    const { evento, plan, contexto } = datos;
+    if (await this.generador.generar(operador, { eventoId: evento.id, plan })) return 'contabilizado';
+    if (plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
     return 'sin_partida';
   }
-}
-
-function fechaDelPlan(plan: PlanDeHecho): string {
-  if (plan.tipo === 'partida') return plan.partida.fechaDelHecho;
-  if (plan.tipo === 'cancelacion') return plan.cancelacion.fechaDelHecho;
-  return plan.fechaDelHecho;
 }

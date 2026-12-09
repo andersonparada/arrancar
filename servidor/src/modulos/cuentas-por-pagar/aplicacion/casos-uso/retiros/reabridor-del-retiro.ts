@@ -67,6 +67,7 @@ export class ReabridorDelRetiro {
       fechaDeLiquidacion: retiro.fechaDeLiquidacion!,
       devueltoCentavos: retiro.devueltoCentavos,
       faltanteCentavos: retiro.faltanteCentavos,
+      destinoDelFaltante: retiro.destinoDelFaltante,
       anulacionEnBancos: datos.enBancos,
     });
   }

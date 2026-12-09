@@ -31,12 +31,14 @@ import { NumeradorDeRecibosDrizzle } from '../infraestructura/persistencia/numer
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 /** Lo que necesita registrar un cobro, con las implementaciones reales. */
 function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
-  const { unidadDeTrabajo, publicadorDeEventos, auditoria, reloj, correlativos } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { publicadorDeEventos, auditoria, reloj, correlativos } = dependenciasCompartidas();
   return {
-    unidadDeTrabajo,
+    guardia,
     publicadorEventos: publicadorDeEventos,
     auditoria,
     reloj,
@@ -61,11 +63,12 @@ function dependenciasDeCobrar(lecturas: ConsultasDeCobrosDrizzle) {
  * Bancos antes de cambiar la nota de un cobro. La publicación del evento va dentro de la transacción del cobro.
  */
 export function rutasDeCobrosComponidas(): FastifyPluginAsync {
-  const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { reloj } = dependenciasCompartidas();
   const lecturas = new ConsultasDeCobrosDrizzle();
-  const paraLeer = { unidadDeTrabajo, cobros: lecturas, reloj };
+  const paraLeer = { guardia, cobros: lecturas, reloj };
   const atender = new AtenderMovimientoPorCambiar({
-    unidadDeTrabajo,
+    guardia,
     cobros: new RepositorioDeCobrosDrizzle(),
     depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
     depositosDeCaja: new NotasDeBancosParaCajaDrizzle(),

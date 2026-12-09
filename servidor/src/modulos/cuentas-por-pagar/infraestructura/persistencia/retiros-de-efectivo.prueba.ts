@@ -193,6 +193,7 @@ describe('retiros de efectivo', () => {
             movimientoDeDevolucionId: deposito,
             faltante: '101',
             motivoDeFaltante: 'Se perdió',
+            destinoDelFaltante: 'perdida',
           }),
         ),
       ),
@@ -219,18 +220,41 @@ describe('retiros de efectivo', () => {
   });
 
   it('el faltante lleva su motivo, de 1 a 300 caracteres', async () => {
-    expect(await restriccion(crearRetiro(await liquidado({ faltante: '50' })))).toBe('retiros_motivo_de_faltante');
+    expect(await restriccion(crearRetiro(await liquidado({ faltante: '50', destinoDelFaltante: 'perdida' })))).toBe(
+      'retiros_motivo_de_faltante',
+    );
     expect(await restriccion(crearRetiro(await liquidado({ motivoDeFaltante: 'Sobra' })))).toBe(
       'retiros_motivo_de_faltante',
     );
-    expect(await restriccion(crearRetiro(await liquidado({ faltante: '50', motivoDeFaltante: '' })))).toBe(
-      'retiros_motivo_de_faltante_rango',
-    );
-    expect(await restriccion(crearRetiro(await liquidado({ faltante: '50', motivoDeFaltante: 'x'.repeat(301) })))).toBe(
-      'retiros_motivo_de_faltante_rango',
-    );
+    expect(
+      await restriccion(
+        crearRetiro(await liquidado({ faltante: '50', motivoDeFaltante: '', destinoDelFaltante: 'perdida' })),
+      ),
+    ).toBe('retiros_motivo_de_faltante_rango');
+    expect(
+      await restriccion(
+        crearRetiro(
+          await liquidado({ faltante: '50', motivoDeFaltante: 'x'.repeat(301), destinoDelFaltante: 'perdida' }),
+        ),
+      ),
+    ).toBe('retiros_motivo_de_faltante_rango');
     await expect(
-      crearRetiro(await liquidado({ faltante: '50', motivoDeFaltante: 'Se perdió' })),
+      crearRetiro(await liquidado({ faltante: '50', motivoDeFaltante: 'Se perdió', destinoDelFaltante: 'perdida' })),
+    ).resolves.toBeDefined();
+  });
+
+  it('el faltante lleva su destino y sin faltante no hay destino', async () => {
+    const conFaltante = { faltante: '50', motivoDeFaltante: 'Se perdió' };
+
+    expect(await restriccion(crearRetiro(await liquidado(conFaltante)))).toBe('retiros_destino_de_faltante');
+    expect(await restriccion(crearRetiro(await liquidado({ destinoDelFaltante: 'perdida' })))).toBe(
+      'retiros_destino_de_faltante',
+    );
+    expect(
+      await restriccion(crearRetiro(await liquidado({ ...conFaltante, destinoDelFaltante: 'regalo' as 'perdida' }))),
+    ).toBe('retiros_destino_de_faltante_valido');
+    await expect(
+      crearRetiro(await liquidado({ ...conFaltante, destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' })),
     ).resolves.toBeDefined();
   });
 

@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import type { ClienteApi } from './cliente-api.js';
+import { comoPropietario } from './consultas-de-propietario.js';
 import type { EntornoApi } from './entorno-api.js';
 
 export const CONTRASENA_DE_PRUEBA = 'contrasena-de-prueba';
@@ -16,12 +17,21 @@ interface DatosCuenta {
   nombre: string;
   usuario: string;
   modulos?: string[];
+  /** Enciende la función «caja» de Ventas y cobros (nace apagada): las pruebas de cajas y turnos la necesitan. */
+  conCaja?: boolean;
 }
 
 interface DatosUsuario {
   nombres: string;
   apellidos: string;
   permisos: string[];
+}
+
+/** Enciende la caja de una empresa (sin pasar por la pantalla de funciones, que pide segunda persona al apagarla). */
+export async function encenderLaCaja(empresaId: string): Promise<void> {
+  await comoPropietario('update cuentas_por_cobrar.funciones_de_empresa set caja = true where empresa_id = $1', [
+    empresaId,
+  ]);
 }
 
 /** Da de alta una cuenta desde soporte e inicia sesión con su propietario. */
@@ -38,6 +48,7 @@ export async function darDeAltaCuenta(entorno: EntornoApi, datos: DatosCuenta): 
     modulos: datos.modulos ?? [],
   });
   expect(alta.estado).toBe(201);
+  if (datos.conCaja) await encenderLaCaja(alta.cuerpo.empresa.id);
 
   const propietario = entorno.nuevoCliente();
   await propietario.iniciarSesion(datos.usuario, CONTRASENA_DE_PRUEBA);

@@ -4,7 +4,6 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import {
   CorrelativosEnMemoria,
   RelojFijo,
-  UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -26,7 +25,8 @@ import {
 } from '../../../pruebas/dobles-de-cajas.js';
 import type { SolicitudDeTurno } from '../../dto/turno.dto.js';
 import { AbrirTurno } from './abrir-turno.js';
-import { hashDeAceptacionDeTurno } from './dependencias-de-turnos.js';
+import { hashDeAceptacionDeTurno } from '../../apoyo/turnos/dependencias-de-turnos.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 const OTRO = randomUUID();
@@ -67,7 +67,7 @@ beforeEach(() => {
   autorizaciones = new AutorizacionesEnMemoria();
   permisos = { veTodas: false };
   abrir = new AbrirTurno({
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     cajas,
     turnos,
     consultas: turnos,

@@ -12,6 +12,7 @@ import { AccesoACajasDrizzle, ReferenciasDeNumeracionDrizzle } from './referenci
 import { ReferenciasDeFormaDrizzle } from './referencias-de-forma.drizzle.js';
 import { RepositorioFormasDrizzle } from './repositorio-formas.drizzle.js';
 import { RepositorioNumeracionesDrizzle } from './repositorio-numeraciones.drizzle.js';
+import { guardiaDePrueba } from '../../aplicacion/funciones/dobles-de-funciones.soporte.js';
 
 /** Siembra el escenario de las pruebas de formas y numeraciones y deja listo el registro de módulos. */
 export async function prepararEscenarioDeFormas(nombre: string): Promise<Escenario> {
@@ -39,7 +40,7 @@ export const usuarioQueVeTodas = (escenario: Escenario) =>
 export function dependenciasDeNumeraciones() {
   const compartidas = dependenciasCompartidas();
   return {
-    unidadDeTrabajo: compartidas.unidadDeTrabajo,
+    guardia: guardiaDePrueba(compartidas.unidadDeTrabajo),
     auditoria: compartidas.auditoria,
     correlativos: compartidas.correlativos,
     reloj: compartidas.reloj,
@@ -54,7 +55,7 @@ export function dependenciasDeNumeraciones() {
 export function dependenciasDeFormas() {
   const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
   return {
-    unidadDeTrabajo,
+    guardia: guardiaDePrueba(unidadDeTrabajo),
     auditoria,
     repositorio: new RepositorioFormasDrizzle(),
     consultas: new ConsultasFormasDrizzle(),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SolicitudDeVenta } from '../../dto/venta.dto.js';
-import { hashDeAutorizacionDeVenta, hashDelContenido } from './hashes-de-venta.js';
+import { hashDeAutorizacionDeVenta, hashDelContenido } from '../../apoyo/ventas/hashes-de-venta.js';
 
 const solicitud = (cambios: Partial<SolicitudDeVenta> = {}): SolicitudDeVenta => ({
   cajaId: 'caja',

@@ -35,6 +35,8 @@ import {
 } from '../infraestructura/vecinos-en-mediador.js';
 import { EnlaceDeLaBandeja } from '../aplicacion/casos-uso/bandeja/enlace-de-la-bandeja.js';
 import { RepositorioDeDteRecibidosDrizzle } from '../infraestructura/persistencia/repositorio-de-dte-recibidos.drizzle.js';
+import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
+import { GuardiaContableDeLaBaja } from '../aplicacion/casos-uso/documentos/guardia-contable-de-la-baja.js';
 import { controlDePeriodos } from './control-de-periodos.js';
 import { atenderOrdenesDeDocumentos } from './ordenes-de-documentos.js';
 
@@ -78,7 +80,8 @@ export function dependenciasDeDocumentos() {
 
 /** Las bajas de documentos y las órdenes que los destinos y Inventarios mandan al libro (con los mismos casos de uso). */
 function bajasYOrdenes(dependencias: ReturnType<typeof dependenciasDeDocumentos>) {
-  const bajas = { ...dependencias, repositorio: dependencias.guardados };
+  const guardiaContable = new GuardiaContableDeLaBaja(new PeriodosContablesEnMediador(), dependencias.empresa);
+  const bajas = { ...dependencias, repositorio: dependencias.guardados, guardiaContable };
   const anular = new AnularDocumento(bajas);
   const eliminar = new EliminarDocumento(bajas);
   atenderOrdenesDeDocumentos({

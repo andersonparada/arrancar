@@ -6694,7 +6694,59 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él
   mismo. (3) Apagar caja o existencias exige ver todas las cajas (`requiere_ver_todas_las_cajas`), documentado. (4) Un segundo conteo
   periódico del mismo día anula el anterior (auditado) y vale el nuevo.
+- **2026-12-02 — REC-2 (Inventarios para Producción y Cultivos, servidor).** Migración `0024_rec2_clases_de_produccion`: suma
+  `salida_a_produccion` (salida al costo del método) y `entrada_de_produccion` (entrada al costo fijo que calcula el origen) al
+  `check` de clases y al de origen (`documentos_origen_segun_clase`, ahora con cuatro clases con origen). Dos órdenes del mediador
+  (`core/contratos/inventarios-produccion.contratos.ts`), `inventarios.registrar_salida_a_produccion` y
+  `registrar_entrada_de_produccion`, sin ruta ni permiso propio, idempotentes por `origen: { modulo, documentoId }` y respondiendo
+  `{ documentoId, numero, costoCentavos, porLinea }`; se anulan con `inventarios.anular_documento_de_origen` (A-14: solo desde su
+  origen). Se factorizó `RegistroConOrigen` (`aplicacion/kardex`) con lo común de las cuatro órdenes con origen y
+  `salida-con-origen.ts` en el dominio. Pruebas unitarias y de API (`inventarios-ordenes-de-produccion`). **Pendiente:** REC-3
+  (órdenes de producción) y CU-0a las conectan.
 
+- **2026-12-02 — VCJ-3 (Inventarios para Ventas y cobros, servidor).** Migración `0023_vcj3_origen_de_ventas`. Clases nuevas
+  `salida_por_venta` (salida, costo del método) y `devolucion_de_venta` (**entrada** con `movimiento_de_origen_id` a la salida, costo
+  que sigue el de su salida); columnas `modulo_de_origen` y `documento_de_origen_id` (sin llave) con el único parcial
+  `documentos_origen_unico (empresa_id, clase, modulo_de_origen, documento_de_origen_id) where modulo_de_origen is not null and estado =
+  'vigente'` y checks (las dos clases exigen origen, las demás lo dejan nulo; las dos columnas juntas). Tres órdenes del mediador
+  (`core/contratos/inventarios.contratos.ts`, sin ruta ni permiso propio): `inventarios.registrar_salida_por_venta`,
+  `registrar_devolucion_de_venta` (responden `{ documentoId, numero, costoCentavos, porLinea }`) y `anular_documento_de_origen`. Son
+  **idempotentes por origen**: toman los candados de los artículos y luego buscan el documento vigente del origen, así dos órdenes
+  iguales a la vez dejan uno solo. **A-14:** un documento con `modulo_de_origen` solo se anula con ese módulo
+  (`AnularDocumento` rechaza con `documento_de_otro_modulo` desde la ruta de Inventarios; la regla vive en Inventarios, no en un aviso),
+  y la salida con devoluciones vigentes no se anula (`salida_con_devoluciones`). **A-15 (CV-7):** `CostosDeSalidas` anota lo que
+  costó cada salida en el recorrido (compartido entre los tramos de método) y la entrada de una devolución de venta vale la parte
+  del costo **ya recalculado** de su salida, con promedio y con PEPS (una capa nueva a ese valor); el recálculo le guarda el costo
+  y el unitario. Prueba obligatoria (unitaria y de API): venta, compra con fecha anterior, devolución; el saldo queda como si la venta
+  nunca hubiera salido. **Decisiones:** (1) la devolución de venta es una entrada, pero dentro del día se ordena **con las salidas**
+  (`orden_del_dia = 2`, `enOrdenDeSalida` en el motor), para que una devolución del mismo día vaya después de su venta y el
+  motor no dependa de un costo que aún no calculó; (2) el motor distingue la devolución de venta de la entrada con origen de un
+  `error_de_registro` por `costo_del_metodo = true` en una entrada (ninguna otra lo tiene) y no la toma como devolución a
+  proveedor (esa es una **salida** con origen); (3) las órdenes llevan `origen: { modulo, documentoId }` (como Bancos) en vez de
+  `ventaId`, y el origen de una devolución es la devolución del otro módulo, no la venta, para poder devolver en partes; (4) no se
+  publican eventos nuevos de Inventarios: salen `documento_anulado` y `costo_recalculado`, y Ventas y cobros publica el costo en
+  sus propios eventos (§13.3). **Pendientes:** el `costo_recalculado` no lista los cambios de costo de las devoluciones de venta
+  (solo los de salidas); VCJ-4i debe conectar la venta de Ventas y cobros a estas órdenes (la descarga posterior usa como origen
+  la línea, §24.2) y guardar el `movimientoId` de cada renglón; Producción (REC-2) suma sus dos clases al mismo `check`
+  (`CLASES_CON_ORIGEN`); la conciliación del libro (VCJ-8) aplica A-14 a Libro y Cartera. Cliente: las dos clases se nombran en
+  pantalla y no tienen botón de anular.
+
+- **2026-12-03 — Unión de los carriles de Ventas y cobros: el guardia de funciones llega a todos los casos de uso.** Al unir
+  caja, catálogo y venta, y cartera con VYC-F, la prueba de §24.10-S2 señaló unas 125 clases sin declarar su función. Ahora cada
+  caso de uso de `cuentas-por-cobrar` extiende `CasoDeUsoConFuncion` y declara `requiere('caja')` (turnos,
+  arqueos y movimientos que escriben), `requiere('cartera')` (aplicar y quitar abonos, cambiar vencimiento, contraseñas y
+  cobros) o `exento('razón')` (lecturas, catálogos de configuración, cajas y sus accesos, y autorizaciones) o
+  `segunLaOperacion('razón')` (ventas y su anulación, `recibir_documento` por §24.8-A y la anulación por aviso: no exigen una
+  función fija, pero toman el candado compartido antes de leerlas; `declaracion-de-funciones.prueba.ts` acepta los tres tipos).
+  Las cajas y sus accesos no exigen la caja: crear una caja no enciende la función (§24.8-K, VU-P1) y la directa se asigna y se quita con la caja apagada (§24.8-M). `segunLaOperacion` queda anotado en §24.10-S2 del diseño. Las dependencias piden `guardia` en vez de `unidadDeTrabajo`; las clases de apoyo (dependencias,
+  armadores, resolutores) salieron de `casos-uso/` a `aplicacion/apoyo/<área>/` porque la prueba revisa toda esa carpeta. Lo que
+  se hacía antes de abrir la transacción (revisar el comprobante, leer permisos, hallar quién ve el traslado) va en
+  `antesDeAbrir`; la base ganó `contextoDe` para abrir la transacción con otro operador (traslados). Los casos de uso con tres
+  parámetros (reabrir turno, anular arqueo y movimiento, confirmar y rechazar movimiento, guardar condiciones, listar
+  documentos) reciben un objeto. Las pruebas de API que usan cajas encienden la función con `darDeAltaCuenta(..., { conCaja:
+  true })` (la caja nace apagada). Dos pruebas viejas estaban mal: las de Libro de ventas registraban factura especial de una
+  persona jurídica sin confirmar (ahora envían la confirmación), y las de constancias de Cuentas por pagar buscaban la
+  retención en el mes de emisión, pero la fecha la fija Libro de compras (IVA, la de recepción; ISR y factura especial, la de emisión), así que ahora la buscan en el mes de su propia fecha (fallaban solo cerca del cambio de mes).
 - **2026-11-30 — VCJ-1, correcciones de revisión (Ventas y cobros).** `tieneVentas` de productos ya no depende de las cajas
   que ve quien pregunta: lee las líneas con el alcance de cajas abierto solo en esa consulta (sin migración, por la regla de los
   carriles; **pendiente:** pasarlo a una función `security definer` como `numeracion_en_uso` cuando se pueda migrar el módulo).
@@ -6966,3 +7018,114 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no viajan en `secciones` del formulario; los documentos no traen qué acciones permite el servidor (el cliente muestra
   «Cambiar vencimiento» a cargos vigentes y el servidor rechaza el resto); movimientos con saldo corrido, cobros y recibos
   llegan con CXC-2/CXC-3.
+
+- **2026-12-02 — CT-0a3 (Bancos, Caja chica, Cuentas por liquidar y Activos fijos, servidor): publican dentro de la transacción.** Los
+  casos de uso de esos cuatro módulos mueven `publicadorEventos.publicar(...)` **dentro** del callback de `unidadDeTrabajo.ejecutar`
+  y sus composiciones reciben `publicadorDeEventos` (queda en `core.registro_de_eventos`; si se deshace, no queda). Se quita
+  `PublicadorEventosTrasConfirmar` (clase y prueba; Caja chica lo usaba en comprobantes, arqueos y reposiciones, ahora sus avisos
+  publican dentro de la transacción del que avisa). `AnularCheque.anularSinPublicar` sigue para la anulación en lote de caducos y
+  de partidas de apertura, que publican al final **dentro** de su transacción. `PublicadorEventosEnBus` no se quita de las
+  compartidas: es el bus que usa `PublicadorDeEventos`, y el campo `publicadorEventos` sigue para Terceros, Empresas, Inventarios
+  y Libro de ventas (ver el diseño de Contabilidad, CT-0a3). Sin migraciones.
+- **2026-12-02 — CT-0d (Cuentas por pagar, servidor y cliente): destino del faltante de los retiros.** Migración
+  `0016_ct0d_destino_del_faltante`: columna `destino_del_faltante` con check `(faltante > 0) = (destino is not null)` y valores
+  `cuenta_por_cobrar_al_custodio` / `perdida` (los liquidados con faltante toman `perdida` y se auditan como `ajustar`). Liquidar exige el
+  destino con faltante (`destino_del_faltante_obligatorio`); `retiro_liquidado` y `retiro_reabierto` lo llevan en el evento y el DTO lo
+  muestra. Cliente: selector con la nota de CT-P8 en la ventana de liquidar y «Destino del faltante» en la ficha. Se anotó que
+  `retencionDescontadaCentavos` es informativa. Revisión de Opus: `ReglaDeRetiroLiquidado` de Contabilidad ya lee el destino y arma la línea del faltante (con prueba); un evento anterior sin destino sigue `con_error`. Decisiones en
+  `docs/modulos/diseno-contabilidad.md` («CT-0d programado»).
+- **2026-12-02 — CT-12 (Contabilidad, servidor y cliente): aviso al desactivar el módulo en Plataforma.** `DefinicionModulo.avisoAlDesactivar` (opcional) llega en el estado de cada módulo (`avisoAlDesactivar`) y la ventana de módulos de la cuenta lo muestra en una confirmación antes de apagarlo; Contabilidad declara el texto de R-1 (art. 94 num. 4 del Código Tributario, reactivar contabiliza lo pendiente). Sin migraciones. Pruebas del catálogo y del composable.
+
+- **2026-12-02 — CT-0c (Bancos, servidor): los 7 eventos de movimientos para Contabilidad.** `bancos.movimiento_registrado`,
+  `transferencia_registrada`, `movimiento_anulado`, `transferencia_anulada`, `movimiento_eliminado`, `movimiento_corregido` y
+  `movimiento_reclasificado` (contrato en `core/contratos/bancos-movimientos.contratos.ts`) se publican dentro de la transacción
+  de cada caso de uso con `EventosDeMovimientos`, solo para movimientos **sin origen** y fuera de la carga inicial y del saldo
+  inicial (esa carga sigue con `partida_de_apertura_anulada`). Cada concepto viaja con su `claveDeSistema` y `actividadDeFlujo`; el
+  dinero, en centavos. Eliminar una transferencia publica un `movimiento_eliminado` por nota (con `transferenciaId`) porque §4.3 no
+  define un evento propio: pendiente de llevarlo al contador. Los cheques no publican `movimiento_corregido` (no cambian monto ni
+  fecha). Pruebas por tipo en `eventos-de-movimientos.prueba.ts`, `eventos-de-transferencias.prueba.ts` y
+  `eventos-de-cheques.prueba.ts`. Sin migraciones ni tablas nuevas.
+  Corrección de la revisión de Opus: `MarcarNota` y `DesmarcarNota` también publican `movimiento_reclasificado` (conceptos antes y
+  después, `fecha` = hoy), porque la marca cambia la cuenta contable de la nota.
+
+- **2026-12-02 — CT-11 (Contabilidad, servidor): reglas de Caja chica, Cuentas por liquidar, Activos fijos y Multimoneda, y sus respuestas.**
+  Sin migración. Reglas nuevas en `contabilidad/dominio/hechos/reglas/` (V-2: el gasto de caja chica y de anticipos se reconoce al asignar el
+  comprobante o el gasto, contra `documentos_por_asignar`; la reposición solo devuelve el efectivo): fondos, comprobantes, reposiciones y arqueos
+  de Caja chica; anticipos, gastos y liquidación de Cuentas por liquidar; costos, puesta en uso, mejoras, bajas, ventas y depreciación de Activos
+  fijos (el cierre de depreciación usa un uuid calculado de la empresa y el mes como origen); y el cierre cambiario de Multimoneda. Eventos que
+  faltaban: Activos fijos publica `activo_puesto_en_uso` y `activo_devuelto_a_construccion` y trae `enConstruccion` en `activo_capitalizado` y
+  `costo_anulado`; `anticipo_liquidado` trae las cuentas bancarias de la devolución y el reembolso; el contrato del cierre cambiario de Multimoneda
+  (MM-E) quedó declarado pero nadie lo publica. Respuestas: Caja chica y Cuentas por liquidar dan sus saldos (`caja_chica` por fondo,
+  `anticipos_por_liquidar`, y siempre `documentos_por_asignar`, con los de más de 30 días en `pendientes`); Caja chica sin alcance total sobre los
+  fondos no informa las líneas por fondo; Activos fijos da las clases como llave de sus tres roles, los saldos iniciales para la apertura, el aviso
+  de la depreciación del mes sin cerrar y las bases contable y fiscal (CT-P18). Decisiones conservadoras y lo pendiente (renta del trabajo sin regla,
+  cuadratura de la puente de activos, costos manuales contra la puente, `documento_anulado_resuelto` sin partida, sin tercero en anticipos), en el
+  diseño de Contabilidad, «CT-11 programado».
+- **2026-12-02 — CT-11, correcciones tras la revisión de Opus.** `EliminarActivo` rechaza (`activo_con_movimientos`) todo activo con algún costo
+  vigente, también manual: sus partidas ya están contabilizadas y se anulan primero con `costo_anulado` (un activo puesto en uso siempre tiene costos).
+  Activos fijos responde ahora la cuadratura: por clase el costo en uso y la depreciación acumulada contable, y las construcciones en curso, siempre una
+  línea por clase aunque esté en cero. La puente de compras de activos sigue diferida (anotado en «lo pendiente» del diseño).
+- **2026-12-02 — CT-11, segunda corrección tras la revisión de Opus.** Los eventos `activo_capitalizado` y `costo_anulado` traen `tipoDeRegistro`: un bien de
+  control no lleva partida (no va al balance; la puente conserva el costo hasta que el contador decida su gasto). La cuadratura de Activos fijos cuenta los
+  costos de compra y manuales por el día en que se capitalizaron y anularon (`fechasDeCostos: 'del_asiento'`), no por la fecha del documento; los reportes no
+  cambian. Prueba de API nueva con la revisión del mes anterior (`contabilidad-hechos-activos-fijos-cuadratura`). Pendientes en `diseno-contabilidad.md` (11 y 12).
+- **2026-12-02 — CT-5 (Contabilidad, Bancos y Libro de compras, servidor): reglas de Bancos y pregunta `estado_de_la_fecha`.**
+  Contabilidad contabiliza los 7 eventos de Bancos (§7, con E-3): nota o cheque sin origen (banco contra el concepto de cada
+  parte; intereses con el ISR retenido como gasto en `isr_sobre_intereses` y el ingreso por el bruto; lo marcado para Cuentas por
+  pagar a `pagos_por_aplicar`), transferencia (una partida con origen `bancos.transferencias`), anular, eliminar, corregir
+  (anula o reversa la partida y arma la nueva: plan nuevo `correccion`) y reclasificar (partida de hoy entre las cuentas de los
+  conceptos; si caen en la misma cuenta no hay partida). La pregunta `contabilidad.estado_de_la_fecha` ya la responde
+  Contabilidad (sin crear el mes). Bancos la usa para que el cheque de un mes cerrado se anule siempre con inverso y para no
+  eliminar ni blanquear lo de un mes cerrado (`movimiento_en_periodo_contable_cerrado`); el Libro de compras, para no eliminar un
+  documento cuyo mes de efecto cerró (`documento_contabilizado_en_periodo_cerrado`). El evento `movimiento_reclasificado` ganó
+  `tipo`, `marcadoAntes`, `marcadoDespues` y `revertido` (un movimiento ya revertido no se reclasifica en Contabilidad:
+  su partida y su reversa se compensan, `sin_partida`). Sin migraciones. Revisión de Opus corregida: reclasificar solo contabiliza si
+  el origen tiene partidas vigentes (`soloConPartidaVigente`: un cheque anulado sin inverso o un movimiento anterior al inicio
+  quedan `sin_partida`), y la regla `comision_con_factura` (CT-P15) ya existe: el concepto del evento trae `admiteFactura` y la
+  variable de empresa `contabilidad.bancos.comisiones_con_factura` (por omisión `por_libro_de_compras`) decide. Pendiente: llevar
+  al contador la eliminación de transferencias. Detalle en `docs/modulos/diseno-contabilidad.md` (CT-5 hecho).
+
+- **2026-12-02 — IC-12 (Bancos y core, servidor, datos): las bases de cheque en capas.** Migraciones `core/0039_transaccion_de_superacceso`
+  (`core.transaccion_de_superacceso()`, `security definer`, sin `execute` para `public`) y `bancos/0043_plantillas_de_cheque_en_capas`:
+  tablas `plantillas_de_cheque`, `versiones_de_plantillas_de_cheque` y `retiros_de_versiones_de_cheque` (P-13.12 = sí), todas de solo
+  agregar por superacceso (`politicasDeSoloAgregarPorSuperacceso()` en `core/base-datos/columnas.ts`; sin `update` ni `delete`), con
+  disparadores que imponen `creada_por`/`creada_en` (y `creado_*` en los retiros); semilla de la versión 1 de las cuatro bases con
+  JSON y huella literales. `formatos_de_cheque` gana `version_de_base` (llave compuesta), `huella_probada`, `probado_por` y los checks;
+  `chequeras` gana `version_de_plantilla`, `ajuste_de_formato`, `huella_probada`, `probado_por` y `probado_en`;
+  `impresiones_de_cheques` gana `huella` y `formato_probado`. Desaparecen `PLANTILLAS_EN_SQL` y los dos checks de lista cerrada;
+  `plantillas.ts` pasó a `semilla-de-plantillas.ts` y `ClaveDePlantilla` es un texto (`clave-de-plantilla.ts`). Funciones
+  `bancos.uso_de_plantillas_de_cheque()` y `bancos.ajustes_que_dependen_del_formato(uuid)`. `huella-del-formato.ts` (JCS, `v1:`)
+  se adelantó mínima porque la semilla la necesita; IC-13 la completa con las pruebas de la RFC. 23 pruebas de API nuevas y 5 del
+  dominio. **Puentes hasta IC-15** (el dominio aún no sabe de versiones ni huellas): los mapeadores fijan `version_de_base` y
+  `version_de_plantilla` en 1, y «probado» guarda una huella provisional (`v1:` y ceros) con `probado_por` del contexto.
+
+
+- **2026-12-02 — IC-16 (Bancos, cliente: lógica pura del editor de formatos de cheque).** Según `diseno-impresion-de-cheques.md`
+  §13.7 y §13.11. Archivos nuevos en `cliente/src/modulos/bancos/composables/formatos-de-cheque/` con sus pruebas (las pruebas de la carpeta suman 118): `movimiento-de-campos` (píxeles a mm, redondeo a 0,5, flechas,
+  arrastre, ancho mínimo 1 mm, medida escrita a un decimal, anuncio para `aria-live`), `limites-del-papel` (alto
+  `tamanoPt × 0,3528 × 1,2`, topes con el desplazamiento, campos fuera del papel, campos encimados), `historial-de-edicion`
+  (deshacer y rehacer de 50 pasos, juntar pulsaciones de menos de 1 s), `capas-del-formato` (resolver tres capas, huérfanos,
+  capa de cada hoja, quitar una hoja, ajuste mínimo de cuenta y de chequera, fantasma) y `teclas-del-editor`. Sin pantallas
+  todavía (IC-17). Interpretaciones conservadoras anotadas en el diseño: `Alt`+`Mayús`+←/→ cambia el ancho 5 mm;
+  `tamanoPt` de la chequera se aplica si el campo existe aunque la base no lo traiga.
+- **2026-12-02 — IC-16, correcciones de la revisión de Opus.** El arrastre redondea el recorrido a 0,5 mm y lo suma al origen (un clic ya no mueve una medida escrita a 0,1 mm); `ponerPosicion` redondea a un decimal (sin restos de coma flotante); el tope izquierdo y el de arriba son `max(0, −desplazamiento)` porque el servidor rechaza posiciones negativas, y `camposFueraDelPapel` marca también la posición negativa. Con prueba cada una.
+- **2026-12-02 — IC-13 (Bancos, servidor, dominio): formatos de cheque en tres capas.** Resolución versión → cuenta → chequera con cada capa
+  validada antes de mezclar (`esquemaDeAjustesDeCuenta`, `esquemaDeAjusteDeChequera`), `fundir` sin prototipos, ajustes huérfanos, límites
+  del papel solo al guardar (`CampoFueraDelPapel`), medidas de ajustes con un decimal y huella JCS con los ejemplos de la RFC 8785.
+  Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.15.
+  Corrección de la revisión: `segundaLinea` del monto en letras también se revisa contra el papel; pruebas de caso de uso y de API
+  de «solo al guardar» y de «el formato viejo se sigue leyendo».
+  Segunda corrección: el decimal de las medidas se exige solo al guardar (`exigirUnDecimal`); un formato guardado con 30.25 se lee sin quedar dañado.
+
+- **2026-12-02 — IC-14 (Bancos, servidor, soporte): las bases de cheque de la instalación.** Casos de uso y rutas de soporte bajo
+  `/bancos/plantillas-de-cheque` (listar con uso, crear o copiar, historia y versión, publicar con `basadaEn`, inactivar, reactivar,
+  «de fábrica» y hoja de prueba de una versión) con `proteger({ soloSuperacceso: true })` sin empresa, `bodyLimit` de 32 KB y una
+  transacción que solo fija `app.usuario_id` (`operadorDeSoporteDe`). `GET …/formatos-de-cheque/plantillas` ya sale de la base: la última
+  versión activa de cada clave, sin autor ni uso. Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.16.
+- **2026-12-08 — IC-15 (Bancos, servidor): adoptar versiones, ajuste fino y prueba por huella.** Adoptar la última versión activa (revisando chequeras de todas las empresas de la cuenta, auditado), ajuste fino por chequera, `probado` con huella, `GET …/chequeras/:id/formato` y su prueba, impresiones con huella. Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.17. Corrección: el cliente manda la huella al marcar «probado».
+- **2026-12-02 — IC-18 (Bancos, cliente, soporte): Soporte → Plantillas de cheque.** Lista de bases con su versión vigente y uso, historia por
+  base con uso por versión, publicar versión nueva (con la advertencia de que el motivo lo leen todas las cuentas), inactivar, reactivar, volver a la
+  de fábrica con motivo y resumen de a quién afecta, base nueva copiando otra y hoja de prueba por versión. Rutas bajo `/plataforma/plantillas-de-cheque`
+  (`soloSuperacceso`, sin empresa). Las medidas se editan con `CamposDeMedidasDelFormato`, extraído del formato de la cuenta. Detalle en
+  `docs/modulos/diseno-impresion-de-cheques.md` §13.17.
+- **2026-12-02 — IC-18 (corrección de la revisión de Opus): uso de la base.** La lista y la confirmación de estado de Soporte → Plantillas de cheque mostraban el uso de la última versión (casi siempre «Nadie la usa» tras publicar). Ahora suman el de todas las versiones (`usoDeLaBase` en servidor y cliente, con pruebas); la historia sigue por versión.

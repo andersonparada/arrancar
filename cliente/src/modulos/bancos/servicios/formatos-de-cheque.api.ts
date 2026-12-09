@@ -44,9 +44,9 @@ export class ApiFormatosDeCheque {
     return this.http.crear<FormatoDeChequeGuardado>(`${RUTA}/${id}/reactivar`);
   }
 
-  /** «La prueba quedó alineada». */
-  marcarProbado(id: string) {
-    return this.http.crear<FormatoDeChequeGuardado>(`${RUTA}/${id}/probado`);
+  /** «La prueba quedó alineada»: se confirma con la huella de la hoja impresa. */
+  marcarProbado(id: string, huella: string) {
+    return this.http.crear<FormatoDeChequeGuardado>(`${RUTA}/${id}/probado`, { huella });
   }
 
   /** Solo si ninguna chequera lo usa; el motivo queda en la auditoría. */

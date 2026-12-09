@@ -34,9 +34,11 @@ export class ResolverDocumentoAnulado {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeSalida): Promise<ComprobanteDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.resolver(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.resolver(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async resolver(operador: Operador, pedido: PeticionDeSalida) {

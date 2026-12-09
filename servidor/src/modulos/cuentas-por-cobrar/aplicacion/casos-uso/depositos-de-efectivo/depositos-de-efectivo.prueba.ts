@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  operadorDePrueba,
-  RelojFijo,
-  UnidadDeTrabajoEnMemoria,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { operadorDePrueba, RelojFijo } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 import { EscenarioDeDepositos, HOY_DEL_DEPOSITO } from '../../../pruebas/dobles-de-depositos.js';
 import { AnularDepositoDeEfectivo } from './anular-deposito-de-efectivo.js';
 import { DepositarEfectivo } from './depositar-efectivo.js';
@@ -41,7 +38,7 @@ describe('depositar efectivo', () => {
     ]);
     expect(e.auditoria.acciones()).toEqual(['cuentas-por-cobrar.depositos-de-efectivo:crear']);
     const pendientes = await new ReporteDeEfectivoSinDepositar({
-      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      guardia: guardiaDePrueba(),
       depositos: e.depositos,
       reloj: new RelojFijo(HOY_DEL_DEPOSITO),
     }).ejecutar(operador);

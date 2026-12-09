@@ -8,7 +8,8 @@ import {
   dtoDelDocumento,
   exigirCargoVigente,
   type DependenciasDeEdicion,
-} from './dependencias-de-documentos.js';
+} from '../../apoyo/documentos/dependencias-de-documentos.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 interface Dependencias extends DependenciasDeEdicion {
   auditoria: Auditoria;
@@ -25,33 +26,41 @@ export interface ResultadoDeCambiarVencimiento {
  * la emisión. Si el cargo ya no tiene saldo avisa, pero lo cambia. Audita `corregir` con el documento como estaba y el
  * vencimiento nuevo, en la misma transacción.
  */
-export class CambiarVencimiento {
-  constructor(private readonly dependencias: Dependencias) {}
+export class CambiarVencimiento extends CasoDeUsoConFuncion<
+  { id: string; vencimiento: string },
+  ResultadoDeCambiarVencimiento
+> {
+  readonly requisito = requiere('cartera');
+
+  constructor(private readonly dependencias: Dependencias) {
+    super(dependencias.guardia);
+  }
 
   /**
    * @throws RecursoNoEncontrado si el documento no existe.
    * @throws DocumentoNoEditable si es un abono o ya no está vigente.
    * @throws VencimientoInvalido si vence antes de emitirse.
    */
-  ejecutar(operador: Operador, pedido: { id: string; vencimiento: string }): Promise<ResultadoDeCambiarVencimiento> {
-    const { unidadDeTrabajo, documentos, auditoria, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const documento = await documentoBloqueado(documentos, pedido.id);
-      const etiqueta = etiquetaDe(documento);
-      exigirCargoVigente(documento, etiqueta);
-      exigirVencimientoValido(documento.fechaEmision, pedido.vencimiento);
-      const saldado = ((await consultas.buscar(documento.id))?.saldoCentavos ?? 1) <= 0;
-      await auditoria.registrar({
-        recurso: 'cuentas-por-cobrar.documentos',
-        registroId: documento.id,
-        accion: 'corregir',
-        anterior: { ...datosDeDocumentoDto(documento), vencimientoNuevo: pedido.vencimiento },
-      });
-      await documentos.cambiarVencimiento(documento.id, pedido.vencimiento);
-      return {
-        documento: await dtoDelDocumento(this.dependencias, operador, documento.id),
-        avisos: saldado ? [`El documento ${etiqueta} ya está saldado: el vencimiento no cambia lo que se debe.`] : [],
-      };
+  protected async correr(
+    operador: Operador,
+    pedido: { id: string; vencimiento: string },
+  ): Promise<ResultadoDeCambiarVencimiento> {
+    const { documentos, auditoria, consultas } = this.dependencias;
+    const documento = await documentoBloqueado(documentos, pedido.id);
+    const etiqueta = etiquetaDe(documento);
+    exigirCargoVigente(documento, etiqueta);
+    exigirVencimientoValido(documento.fechaEmision, pedido.vencimiento);
+    const saldado = ((await consultas.buscar(documento.id))?.saldoCentavos ?? 1) <= 0;
+    await auditoria.registrar({
+      recurso: 'cuentas-por-cobrar.documentos',
+      registroId: documento.id,
+      accion: 'corregir',
+      anterior: { ...datosDeDocumentoDto(documento), vencimientoNuevo: pedido.vencimiento },
     });
+    await documentos.cambiarVencimiento(documento.id, pedido.vencimiento);
+    return {
+      documento: await dtoDelDocumento(this.dependencias, operador, documento.id),
+      avisos: saldado ? [`El documento ${etiqueta} ya está saldado: el vencimiento no cambia lo que se debe.`] : [],
+    };
   }
 }

@@ -33,6 +33,7 @@ export class CatalogoDeModulosEnRegistro implements CatalogoDeModulos {
         descripcion: modulo.descripcion,
         esencial: modulo.esencial ?? false,
         dependeDe: [...(modulo.dependeDe ?? [])],
+        avisoAlDesactivar: modulo.avisoAlDesactivar ?? null,
         activo: activos.has(modulo.clave),
       }));
   }

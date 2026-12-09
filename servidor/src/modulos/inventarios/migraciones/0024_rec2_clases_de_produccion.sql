@@ -1,0 +1,4 @@
+ALTER TABLE "inventarios"."documentos" DROP CONSTRAINT "documentos_clase_valida";--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" DROP CONSTRAINT "documentos_origen_segun_clase";--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_clase_valida" CHECK ("inventarios"."documentos"."clase" in ('saldo_inicial', 'entrada_manual', 'salida_por_consumo', 'recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo', 'costo_adicional', 'salida_de_traslado', 'entrada_de_traslado', 'salida_especial', 'ajuste', 'salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion'));--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_origen_segun_clase" CHECK (("inventarios"."documentos"."clase" in ('salida_por_venta', 'devolucion_de_venta', 'salida_a_produccion', 'entrada_de_produccion')) = ("inventarios"."documentos"."modulo_de_origen" is not null));

@@ -1,13 +1,18 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { MedioDePagoDto } from '../../dto/medio-de-pago.dto.js';
-import type { DependenciasDeMediosDePago } from './dependencias-de-medios-de-pago.js';
+import type { DependenciasDeMediosDePago } from '../../apoyo/medios-de-pago/dependencias-de-medios-de-pago.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
-export class ObtenerMedioDePago {
-  constructor(private readonly dependencias: Pick<DependenciasDeMediosDePago, 'unidadDeTrabajo' | 'consultas'>) {}
+export class ObtenerMedioDePago extends CasoDeUsoConFuncion<string, MedioDePagoDto> {
+  readonly requisito = exento('Solo lee; no cambia nada');
+
+  constructor(private readonly dependencias: Pick<DependenciasDeMediosDePago, 'guardia' | 'consultas'>) {
+    super(dependencias.guardia);
+  }
 
   /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
-  ejecutar(operador: Operador, medioDePagoId: string): Promise<MedioDePagoDto> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => consultas.obtener(medioDePagoId));
+  protected async correr(operador: Operador, medioDePagoId: string): Promise<MedioDePagoDto> {
+    const { consultas } = this.dependencias;
+    return consultas.obtener(medioDePagoId);
   }
 }

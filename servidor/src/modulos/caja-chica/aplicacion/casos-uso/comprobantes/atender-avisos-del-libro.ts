@@ -80,8 +80,10 @@ export class AnularPorAviso {
   async ejecutar(operador: Operador, aviso: AvisoDeBajaDelLibro): Promise<void> {
     if (aviso.destino !== DESTINO_PROPIO) return;
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const eventos = await unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, aviso));
-    await publicadorEventos.publicar(eventos);
+    await unidadDeTrabajo.ejecutar(operador, async () => {
+      const eventos = await this.anular(operador, aviso);
+      await publicadorEventos.publicar(eventos);
+    });
   }
 
   private async anular(operador: Operador, aviso: AvisoDeBajaDelLibro): Promise<EventoDominio[]> {
@@ -128,8 +130,10 @@ export class EliminarPorAviso {
   async ejecutar(operador: Operador, aviso: AvisoDeBajaDelLibro): Promise<void> {
     if (aviso.destino !== DESTINO_PROPIO) return;
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const eventos = await unidadDeTrabajo.ejecutar(operador, () => this.eliminar(operador, aviso));
-    await publicadorEventos.publicar(eventos);
+    await unidadDeTrabajo.ejecutar(operador, async () => {
+      const eventos = await this.eliminar(operador, aviso);
+      await publicadorEventos.publicar(eventos);
+    });
   }
 
   private async eliminar(operador: Operador, aviso: AvisoDeBajaDelLibro): Promise<EventoDominio[]> {

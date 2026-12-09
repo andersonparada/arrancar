@@ -10,7 +10,7 @@ export class EliminarActivo {
    * Queda en la auditoría con cómo estaba (ficha con su historial de ubicación y sus costos). Sus costos se borran con él.
    * @throws RecursoNoEncontrado si no existe o no es de la empresa.
    * @throws ActivoDeSaldoInicial si viene de un saldo inicial (se elimina en Saldos iniciales).
-   * @throws ActivoConMovimientos si tiene traslados, componentes, costos vigentes de líneas del libro o (en los pasos siguientes) cuotas o bajas.
+   * @throws ActivoConMovimientos si tiene traslados, componentes, costos vigentes (de líneas del libro o manuales: ya están asentados en Contabilidad y se anulan primero), cuotas, mejoras o bajas.
    */
   ejecutar(operador: Operador, activoId: string): Promise<void> {
     const { unidadDeTrabajo, repositorio, consultas, consultasDeCostos, auditoria } = this.dependencias;

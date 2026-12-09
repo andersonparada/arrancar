@@ -1,5 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { AplicadorDeAbonoRecibido } from '../aplicacion/casos-uso/aplicaciones/aplicar-abono-recibido.js';
+import type { AplicadorDeAbonoRecibido } from '../aplicacion/apoyo/aplicaciones/aplicar-abono-recibido.js';
 import type {
   AplicacionDeAbono,
   LibroDeVentasProcesado,

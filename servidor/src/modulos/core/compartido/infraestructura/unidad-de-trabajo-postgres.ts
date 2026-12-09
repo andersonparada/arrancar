@@ -249,3 +249,20 @@ export function siSeDeshace(tarea: Tarea, descripcion = 'tarea'): boolean {
 export function hayUnidadDeTrabajoEnCurso(): boolean {
   return trabajoEnCurso.getStore() !== undefined;
 }
+
+/**
+ * Corre `trabajo` sobre una transacción ya abierta que **no** es de una empresa sino de una cuenta (la de activar o
+ * desactivar módulos, con `app.cuenta_id` fijado): así lo que consulta con `ejecutorActual` usa esa misma transacción en
+ * vez de tomar otra conexión. No admite abrir una unidad de trabajo dentro (su contexto no tiene empresa ni usuario).
+ */
+export function conTransaccionDeCuenta<Resultado>(
+  datos: { transaccion: Transaccion; cuentaId: string },
+  trabajo: () => Promise<Resultado>,
+): Promise<Resultado> {
+  const contexto: ContextoEmpresa = { empresaId: '', cuentaId: datos.cuentaId, usuarioId: '' };
+  const nuevas = { abiertas: new Set<string>(), enCurso: false };
+  return trabajoEnCurso.run(
+    { transaccion: datos.transaccion, contexto, alConfirmar: [], alDeshacer: [], nuevas },
+    trabajo,
+  );
+}

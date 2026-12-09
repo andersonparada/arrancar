@@ -12,6 +12,7 @@ beforeEach(() => {
 describe('DarDeBaja: lo que se congela', () => {
   it('congela costo, acumuladas y valor en libros con los meses abiertos que van antes, y deja el activo dado de baja', async () => {
     const camioneta = await e.activoEnUso();
+    e.publicador.publicados.length = 0;
 
     const baja = await e.darDeBaja(solicitudDeBaja(camioneta));
 

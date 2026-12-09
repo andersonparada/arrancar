@@ -2,6 +2,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeCuentas } from './composicion/cuentas.js';
 import { rutasDeEnlaces } from './composicion/enlaces.js';
+import { respuestaDeEstadoDeLaFecha } from './composicion/estado-de-la-fecha.js';
 import { rutasDeEstados } from './composicion/estados.js';
 import { rutasDeHechos } from './composicion/hechos.js';
 import { rutasDeImpresiones } from './composicion/impresiones.js';
@@ -22,6 +23,10 @@ export const moduloContabilidad: DefinicionModulo = {
   nombre: 'Contabilidad',
   descripcion: 'Nomenclatura, partidas, períodos y libros contables por empresa',
   dependeDe: ['terceros'],
+  avisoAlDesactivar:
+    'Mientras esté apagada no habrá partidas ni veto, y los libros dejarán de estar al día: el Código Tributario ' +
+    '(art. 94 num. 4) multa si las operaciones no se asientan en libros habilitados dentro de los 2 meses ' +
+    'siguientes. Al reactivarla se contabiliza lo pendiente.',
   permisos: [
     { clave: 'contabilidad.inicio.ver', descripcion: 'Ver el inicio de la contabilidad (fecha, máscara y firmantes)' },
     {
@@ -118,6 +123,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDeReportes(),
     rutasDeEstados(),
     rutasDeImpresiones(),
+    respuestaDeEstadoDeLaFecha(),
     // generador: rutas
   ]),
 };

@@ -2,11 +2,10 @@ import {
   AuditoriaEnMemoria,
   PublicadorEventosEnMemoria,
   RelojFijo,
-  UnidadDeTrabajoEnMemoria,
 } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import type { RetencionDelClienteParaDestino } from '../../core/contratos/libro-de-ventas.contratos.js';
 import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
-import type { PeticionDeCobro } from '../aplicacion/casos-uso/cobros/peticion-de-cobro.js';
+import type { PeticionDeCobro } from '../aplicacion/apoyo/cobros/peticion-de-cobro.js';
 import { LibroEnMemoria } from './dobles-de-aplicaciones.js';
 import { ConsultasEnMemoria, DocumentosEnMemoria } from './dobles-de-cartera.js';
 import {
@@ -19,6 +18,7 @@ import {
   NumeradorEnMemoria,
   RetencionesEnMemoria,
 } from './dobles-de-cobros.js';
+import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 
 export const HOY_DE_PRUEBA = '2026-03-20';
 
@@ -45,7 +45,7 @@ export class EscenarioDeCobros {
   /** El caso de uso armado con los dobles. */
   caso(): RegistrarCobro {
     return new RegistrarCobro({
-      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      guardia: guardiaDePrueba(),
       publicadorEventos: this.publicador,
       auditoria: this.auditoria,
       reloj: new RelojFijo(HOY_DE_PRUEBA),

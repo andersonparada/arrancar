@@ -1,10 +1,7 @@
+import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import {
-  AuditoriaEnMemoria,
-  RelojFijo,
-  UnidadDeTrabajoEnMemoria,
-} from '../../core/compartido/pruebas/dobles-compartidos.js';
-import type { DependenciasDeDepositar } from '../aplicacion/casos-uso/depositos-de-efectivo/dependencias-de-depositos.js';
+import { AuditoriaEnMemoria, RelojFijo } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import type { DependenciasDeDepositar } from '../aplicacion/apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
 import type {
   AnulacionDeDepositoEnBancos,
   AnulacionDelDeposito,
@@ -140,7 +137,7 @@ export class EscenarioDeDepositos {
 
   dependencias(): DependenciasDeDepositar {
     return {
-      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      guardia: guardiaDePrueba(),
       auditoria: this.auditoria,
       reloj: new RelojFijo(HOY_DEL_DEPOSITO),
       depositos: this.depositos,

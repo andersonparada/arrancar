@@ -29,7 +29,11 @@ const rastro = (accion: string, cajaId: string, usuarioId: string) =>
 
 beforeAll(async () => {
   const modulos = ['terceros', 'cuentas-por-cobrar'];
-  cuenta = await darDeAltaCuenta(entorno, { nombre: 'Accesos cajas', usuario: 'propietarioaccesoscajas', modulos });
+  cuenta = await darDeAltaCuenta(entorno, {
+    nombre: 'Accesos cajas',
+    usuario: 'propietarioaccesoscajas',
+    modulos,
+  });
   otraCuenta = await darDeAltaCuenta(entorno, {
     nombre: 'Accesos cajas ajena',
     usuario: 'propietarioaccesoscajasaj',

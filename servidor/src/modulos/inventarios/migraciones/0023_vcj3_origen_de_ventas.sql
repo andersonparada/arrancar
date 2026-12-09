@@ -1,0 +1,8 @@
+ALTER TABLE "inventarios"."documentos" DROP CONSTRAINT "documentos_clase_valida";--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD COLUMN "modulo_de_origen" text;--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD COLUMN "documento_de_origen_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "documentos_origen_unico" ON "inventarios"."documentos" USING btree ("empresa_id","clase","modulo_de_origen","documento_de_origen_id") WHERE "inventarios"."documentos"."modulo_de_origen" is not null and "inventarios"."documentos"."estado" = 'vigente';--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_origen_segun_clase" CHECK (("inventarios"."documentos"."clase" in ('salida_por_venta', 'devolucion_de_venta')) = ("inventarios"."documentos"."modulo_de_origen" is not null));--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_origen_completo" CHECK (("inventarios"."documentos"."modulo_de_origen" is null) = ("inventarios"."documentos"."documento_de_origen_id" is null));--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_modulo_de_origen_largo" CHECK ("inventarios"."documentos"."modulo_de_origen" is null or char_length(btrim("inventarios"."documentos"."modulo_de_origen")) between 1 and 60);--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_clase_valida" CHECK ("inventarios"."documentos"."clase" in ('saldo_inicial', 'entrada_manual', 'salida_por_consumo', 'recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo', 'costo_adicional', 'salida_de_traslado', 'entrada_de_traslado', 'salida_especial', 'ajuste', 'salida_por_venta', 'devolucion_de_venta'));

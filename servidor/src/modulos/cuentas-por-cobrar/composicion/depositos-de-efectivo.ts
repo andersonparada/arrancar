@@ -13,23 +13,25 @@ import { rutasDeDepositosDeEfectivo } from '../http/depositos-de-efectivo.rutas.
 import { OrdenesDeDepositoAlBancoEnMediador } from '../infraestructura/ordenes-de-deposito-en-mediador.js';
 import { ConsultasDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/consultas-de-depositos-de-efectivo.drizzle.js';
 import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 /**
  * Raíz de composición de los depósitos de efectivo directo (§24.8-E): depositar, anular, ver y el reporte de efectivo
  * sin depositar. Bancos recibe la nota por el mediador, dentro de la misma transacción.
  */
 export function rutasDeDepositosDeEfectivoComponidas(): FastifyPluginAsync {
-  const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
+  const guardia = guardiaDeFunciones();
+  const { auditoria, reloj } = dependenciasCompartidas();
   const lecturas = new ConsultasDeDepositosDeEfectivoDrizzle();
   const paraEscribir = {
-    unidadDeTrabajo,
+    guardia,
     auditoria,
     reloj,
     lecturas,
     depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
     banco: new OrdenesDeDepositoAlBancoEnMediador(),
   };
-  const paraLeer = { unidadDeTrabajo, depositos: lecturas, reloj };
+  const paraLeer = { guardia, depositos: lecturas, reloj };
   return rutasDeDepositosDeEfectivo(
     new DepositosDeEfectivoControlador({
       depositar: new DepositarEfectivo(paraEscribir),

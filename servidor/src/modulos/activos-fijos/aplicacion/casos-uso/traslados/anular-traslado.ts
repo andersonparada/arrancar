@@ -29,9 +29,11 @@ export class AnularTraslado {
    */
   async ejecutar(operador: Operador, pedido: AnulacionPedida): Promise<BoletaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { boleta, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return boleta;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { boleta, eventos } = await this.anular(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return boleta;
+    });
   }
 
   private async anular(operador: Operador, { grupoId, motivo }: AnulacionPedida) {

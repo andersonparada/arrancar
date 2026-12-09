@@ -1,13 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  AuditoriaEnMemoria,
-  UnidadDeTrabajoEnMemoria,
-  operadorDePrueba,
-} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AuditoriaEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { ProductosEnMemoria, ReferenciasDeProductoEnMemoria } from '../../../pruebas/dobles-de-productos.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
 import { ActualizarProducto } from './actualizar-producto.js';
 import { CrearProducto } from './crear-producto.js';
+import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
 
 const operador = operadorDePrueba();
 
@@ -32,7 +29,7 @@ let actualizar: ActualizarProducto;
 beforeEach(() => {
   const registros = new ProductosEnMemoria();
   const dependencias = {
-    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    guardia: guardiaDePrueba(),
     repositorio: registros,
     consultas: registros,
     referencias: new ReferenciasDeProductoEnMemoria(registros),

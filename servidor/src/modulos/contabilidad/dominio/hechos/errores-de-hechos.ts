@@ -53,3 +53,35 @@ export class DestinoDelFaltanteDesconocido extends ReglaDeNegocioInfringida {
     super('El retiro se liquidó con faltante y el evento no dice si es pérdida o cuenta por cobrar al custodio.');
   }
 }
+
+/**
+ * Lo que un anticipo dejó sin liquidar va a «renta del trabajo» (sueldo gravado, con el ISR en la planilla): no hay un rol
+ * de cuenta para ese sueldo mientras no exista Planilla. El hecho queda con error y el contador lo asienta a mano.
+ */
+export class DestinoDeLoNoLiquidadoSinRegla extends ReglaDeNegocioInfringida {
+  readonly codigo = 'destino_de_lo_no_liquidado_sin_regla';
+
+  constructor(destino: string) {
+    super(
+      `Lo no liquidado con destino «${destino}» no tiene regla contable todavía: asiéntelo con una partida manual.`,
+      {
+        destino,
+      },
+    );
+  }
+}
+
+/**
+ * Una nota de débito de un concepto que admite factura (comisión del banco) quedó sin ligar a su factura mientras la
+ * empresa contabiliza esas comisiones por el Libro de compras (CT-P15): contabilizarla duplicaría el gasto y el IVA.
+ */
+export class ComisionConFactura extends ReglaDeNegocioInfringida {
+  readonly codigo = 'comision_con_factura';
+
+  constructor(movimientoId: string) {
+    super(
+      'La nota de débito es de un concepto que admite factura y no está ligada a ella: registre la factura en el Libro de compras y ligue la nota, o cambie cómo se contabilizan las comisiones.',
+      { movimientoId },
+    );
+  }
+}

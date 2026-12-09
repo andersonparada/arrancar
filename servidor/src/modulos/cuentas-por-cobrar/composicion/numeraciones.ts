@@ -20,9 +20,10 @@ import {
   ReferenciasDeNumeracionDrizzle,
 } from '../infraestructura/persistencia/referencias-de-cajas.drizzle.js';
 import { RepositorioNumeracionesDrizzle } from '../infraestructura/persistencia/repositorio-numeraciones.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 const dependenciasDeNumeraciones = () => ({
-  unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+  guardia: guardiaDeFunciones(),
   auditoria: dependenciasCompartidas().auditoria,
   correlativos: dependenciasCompartidas().correlativos,
   reloj: dependenciasCompartidas().reloj,

@@ -4,9 +4,10 @@ import {
   exigirAlcanceDeLaCaja,
   numeracionParaActualizar,
   type DependenciasDeNumeraciones,
-} from './dependencias-de-numeraciones.js';
-import { presentarNumeraciones } from './presentar-numeraciones.js';
-import { exigirNumeracionUnica } from './unicidad-de-numeraciones.js';
+} from '../../apoyo/numeraciones/dependencias-de-numeraciones.js';
+import { presentarNumeraciones } from '../../apoyo/numeraciones/presentar-numeraciones.js';
+import { exigirNumeracionUnica } from '../../apoyo/numeraciones/unicidad-de-numeraciones.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 interface ReemplazoDeNumeracion {
   numeracionId: string;
@@ -14,29 +15,33 @@ interface ReemplazoDeNumeracion {
   nombre: string;
 }
 
-export class ReemplazarNumeracion {
-  constructor(private readonly dependencias: DependenciasDeNumeraciones) {}
+export class ReemplazarNumeracion extends CasoDeUsoConFuncion<ReemplazoDeNumeracion, NumeracionDto> {
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeNumeraciones) {
+    super(dependencias.guardia);
+  }
 
   /**
    * Cambia el prefijo de una numeración que ya tiene documentos: inactiva la vieja y crea la nueva con el mismo documento,
    * forma y caja, en una sola transacción. La nueva empieza en 1. Las dos quedan en la auditoría (`configurar`).
    * @throws RecursoNoEncontrado, CajaNoEncontrada, AccesoDenegado, PrefijoInvalido, TituloNoPermitido o PrefijoRepetido.
    */
-  ejecutar(operador: Operador, pedido: ReemplazoDeNumeracion): Promise<NumeracionDto> {
-    const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const vieja = await numeracionParaActualizar(repositorio, pedido.numeracionId);
-      await exigirAlcanceDeLaCaja(this.dependencias, operador, vieja.instantanea().cajaId);
-      const nueva = vieja.sustituirCon({ prefijo: pedido.prefijo, nombre: pedido.nombre });
-      const antes = await consultas.obtener(pedido.numeracionId);
-      vieja.cambiarActiva(false);
-      await repositorio.guardar(vieja);
-      await exigirNumeracionUnica(repositorio, nueva);
-      await repositorio.agregar(nueva);
-      const despues = await consultas.obtener(nueva.id.valor);
-      await this.auditar(antes, despues);
-      return (await presentarNumeraciones(this.dependencias, operador, [despues]))[0]!;
-    });
+  protected async correr(operador: Operador, pedido: ReemplazoDeNumeracion): Promise<NumeracionDto> {
+    const { repositorio, consultas } = this.dependencias;
+    const vieja = await numeracionParaActualizar(repositorio, pedido.numeracionId);
+    await exigirAlcanceDeLaCaja(this.dependencias, operador, vieja.instantanea().cajaId);
+    const nueva = vieja.sustituirCon({ prefijo: pedido.prefijo, nombre: pedido.nombre });
+    const antes = await consultas.obtener(pedido.numeracionId);
+    vieja.cambiarActiva(false);
+    await repositorio.guardar(vieja);
+    await exigirNumeracionUnica(repositorio, nueva);
+    await repositorio.agregar(nueva);
+    const despues = await consultas.obtener(nueva.id.valor);
+    await this.auditar(antes, despues);
+    return (await presentarNumeraciones(this.dependencias, operador, [despues]))[0]!;
   }
 
   /** Las dos quedan en la auditoría (`configurar`), cada una con la otra a la vista para seguir la cadena de prefijos. */

@@ -26,6 +26,7 @@ import {
   ReinicioAnualEnMemoria,
   VentasEnMemoria,
 } from './dobles-de-ventas.js';
+import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 
 export const P = 'cuentas-por-cobrar';
 export const PERMISOS_DEL_VENDEDOR = [`${P}.ventas.crear`, `${P}.ventas.vender-control`];
@@ -60,7 +61,7 @@ export class EscenarioDeVentasEnMemoria {
 
   constructor() {
     const dependencias = {
-      unidadDeTrabajo: this.unidad,
+      guardia: guardiaDePrueba(this.unidad),
       auditoria: this.auditoria,
       publicadorDeEventos: this.publicador,
       reloj: this.reloj,

@@ -6,7 +6,19 @@ import type { NombreDeFuncion } from '../dominio/funciones-de-empresa.js';
 import type { CandadoDeFunciones, FuncionesDeLaEmpresa } from './puertos/puertos-de-funciones.js';
 
 /** Lo que un caso de uso declara sobre las funciones de la empresa (§24.10-S2): necesita una, o está exento con su razón. */
-export type RequisitoDeFuncion = { tipo: 'funcion'; funcion: NombreDeFuncion } | { tipo: 'exento'; razon: string };
+export type RequisitoDeFuncion =
+  | { tipo: 'funcion'; funcion: NombreDeFuncion }
+  | { tipo: 'segun-operacion'; razon: string }
+  | { tipo: 'exento'; razon: string };
+
+/**
+ * El caso de uso escribe en caja, crédito o cartera pero decide qué función le toca según lo que pide: toma el candado
+ * compartido antes de leer las funciones, y la lectura (posterior al candado) la hace él mismo.
+ */
+export const segunLaOperacion = (razon: string): RequisitoDeFuncion => {
+  if (razon.trim() === '') throw new Error('Un requisito según la operación necesita su razón.');
+  return { tipo: 'segun-operacion', razon };
+};
 
 /** El caso de uso solo corre si la empresa tiene encendida esta función. */
 export const requiere = (funcion: NombreDeFuncion): RequisitoDeFuncion => ({ tipo: 'funcion', funcion });
@@ -44,6 +56,7 @@ export class GuardiaDeFunciones {
   ): Promise<Resultado> {
     return this.dependencias.unidadDeTrabajo.ejecutar(contexto, async () => {
       if (requisito.tipo === 'funcion') await this.exigir(requisito.funcion);
+      if (requisito.tipo === 'segun-operacion') await this.dependencias.candado.tomarCompartido();
       return trabajo();
     });
   }
@@ -63,7 +76,8 @@ export class GuardiaDeFunciones {
  * `trabajos` quede sin declararlo (`declaracion-de-funciones.prueba.ts`).
  *
  * `antesDeAbrir` es para lo que debe resolverse **fuera** de la transacción (verificar una contraseña, que es lenta);
- * lo que devuelve llega a `correr`.
+ * lo que devuelve llega a `correr`. Si la transacción debe abrirse con otro operador que el que pidió (por ejemplo, uno
+ * que ve el traslado de otra caja), `contextoDe` lo devuelve a partir de ese resultado.
  */
 export abstract class CasoDeUsoConFuncion<Entrada, Salida, Previo = void> {
   abstract readonly requisito: RequisitoDeFuncion;
@@ -72,7 +86,12 @@ export abstract class CasoDeUsoConFuncion<Entrada, Salida, Previo = void> {
 
   async ejecutar(operador: Operador, entrada: Entrada): Promise<Salida> {
     const previo = await this.antesDeAbrir(operador, entrada);
-    return this.guardia.ejecutar(operador, this.requisito, () => this.correr(operador, entrada, previo));
+    const contexto = this.contextoDe(operador, previo);
+    return this.guardia.ejecutar(contexto, this.requisito, () => this.correr(operador, entrada, previo));
+  }
+
+  protected contextoDe(operador: Operador, _previo: Previo): Operador {
+    return operador;
   }
 
   protected antesDeAbrir(_operador: Operador, _entrada: Entrada): Promise<Previo> {

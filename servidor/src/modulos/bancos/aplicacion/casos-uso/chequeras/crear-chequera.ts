@@ -38,11 +38,16 @@ export class CrearChequera {
     });
   }
 
-  /** La chequera nueva se imprime como la última de su cuenta (la oficina casi siempre usa la misma impresora y papel). */
+  /**
+   * La chequera nueva se imprime como la última de su cuenta (la oficina casi siempre usa la misma impresora y papel) y
+   * copia su ajuste fino. La prueba no se copia (P-13.10): un lote nuevo puede venir corrido.
+   */
   private async proponerElFormatoDeLaUltima(chequera: Chequera): Promise<void> {
     const { repositorio } = this.dependencias;
     const formato = await repositorio.ultimoFormatoDeLaCuenta(chequera.instantanea().cuentaBancariaId);
-    if (formato) chequera.asignarFormato(formato);
+    if (!formato) return;
+    chequera.asignarFormato(formato, formato.versionDePlantilla);
+    chequera.ajustarFormato(formato.ajusteDeFormato);
   }
 
   private async exigirSinTraslape(solicitud: SolicitudDeChequera): Promise<void> {

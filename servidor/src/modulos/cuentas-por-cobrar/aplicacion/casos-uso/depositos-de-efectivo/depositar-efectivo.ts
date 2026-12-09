@@ -10,8 +10,12 @@ import {
 import { DatoDeCobroFaltante, MontoDeCobroInvalido } from '../../../dominio/cobros/errores-de-cobros.js';
 import { DepositoSinRecibos, ReciboNoDepositable } from '../../../dominio/cobros/errores-de-depositos.js';
 import { datosDeDepositoDto, type DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
-import { RECURSO_DE_DEPOSITOS, type DependenciasDeDepositar } from './dependencias-de-depositos.js';
-import { detalleDelDeposito } from './detalle-del-deposito.js';
+import {
+  RECURSO_DE_DEPOSITOS,
+  type DependenciasDeDepositar,
+} from '../../apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
+import { detalleDelDeposito } from '../../apoyo/depositos-de-efectivo/detalle-del-deposito.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 /** Lo que llega de la pantalla o de la API; el dinero va como texto con dos decimales. */
 export interface PeticionDeDeposito {
@@ -33,30 +37,33 @@ export interface PeticionDeDeposito {
  * cuadrar con la suma de los recibos o llevar el motivo de la diferencia. Los recibos se bloquean primero: dos personas
  * no pueden depositar el mismo. Todo en una transacción, con rastro en la auditoría.
  */
-export class DepositarEfectivo {
-  constructor(private readonly dependencias: DependenciasDeDepositar) {}
+export class DepositarEfectivo extends CasoDeUsoConFuncion<PeticionDeDeposito, DepositoConRecibosDto> {
+  readonly requisito = requiere('cartera');
+
+  constructor(private readonly dependencias: DependenciasDeDepositar) {
+    super(dependencias.guardia);
+  }
 
   /**
    * @throws DepositoSinRecibos, ReciboNoDepositable, DiferenciaDeDepositoSinMotivo, MotivoDeDiferenciaSobrante,
    * FechaDeDepositoInvalida, MontoDeCobroInvalido, BancosNoDisponible y los errores de Bancos (cuenta inexistente…).
    */
-  ejecutar(operador: Operador, pedido: PeticionDeDeposito): Promise<DepositoConRecibosDto> {
+  protected async correr(operador: Operador, pedido: PeticionDeDeposito): Promise<DepositoConRecibosDto> {
     exigirLaLista(pedido.cobroIds);
-    const { unidadDeTrabajo, reloj, depositos } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const recibos = await depositos.bloquearRecibos(pedido.cobroIds);
-      exigirRecibosDepositables(pedido.cobroIds, recibos);
-      const fecha = pedido.fecha ?? (await reloj.hoy(operador));
-      exigirFechaDelDeposito(fecha, recibos, await reloj.hoy(operador));
-      const depositado = aCentavos(pedido.montoDepositado);
-      if (depositado <= 0) throw new MontoDeCobroInvalido('Lo depositado debe ser mayor que cero.');
-      const cuadre = cuadrarElDeposito(recibos, {
-        montoDepositadoCentavos: depositado,
-        motivoDeDiferencia: pedido.motivoDeDiferencia,
-      });
-      const deposito = await this.guardar(operador, { pedido, fecha, depositado, cuadre });
-      return detalleDelDeposito(this.dependencias.lecturas, deposito.id);
+    const { reloj, depositos } = this.dependencias;
+    const recibos = await depositos.bloquearRecibos(pedido.cobroIds);
+    exigirRecibosDepositables(pedido.cobroIds, recibos);
+    const hoy = await reloj.hoy(operador);
+    const fecha = pedido.fecha ?? hoy;
+    exigirFechaDelDeposito(fecha, recibos, hoy);
+    const depositado = aCentavos(pedido.montoDepositado);
+    if (depositado <= 0) throw new MontoDeCobroInvalido('Lo depositado debe ser mayor que cero.');
+    const cuadre = cuadrarElDeposito(recibos, {
+      montoDepositadoCentavos: depositado,
+      motivoDeDiferencia: pedido.motivoDeDiferencia,
     });
+    const deposito = await this.guardar(operador, { pedido, fecha, depositado, cuadre });
+    return detalleDelDeposito(this.dependencias.lecturas, deposito.id);
   }
 
   private async guardar(operador: Operador, datos: DatosParaGuardar): Promise<DepositoDeEfectivo> {

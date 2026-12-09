@@ -17,6 +17,10 @@ declare module '../eventos/bus-eventos.js' {
       periodo: string;
       /** El id de la compra conjunta si el activo se creó junto con otros. */
       altaConjuntaId: string | null;
+      /** El activo estaba en construcción al guardar los costos: Contabilidad los lleva a «construcciones en curso». */
+      enConstruccion: boolean;
+      /** Un bien de control se fue a gasto: no va al balance, así que Contabilidad no lo asienta como activo fijo. */
+      tipoDeRegistro: 'activo' | 'bien_de_control' | 'de_terceros';
       costos: {
         costoId: string;
         origen: 'linea_de_compra' | 'manual' | 'saldo_inicial' | 'division';
@@ -40,6 +44,9 @@ declare module '../eventos/bus-eventos.js' {
       periodo: string;
       costoId: string;
       montoCentavos: number;
+      /** El activo estaba en construcción al anular el costo. */
+      enConstruccion: boolean;
+      tipoDeRegistro: 'activo' | 'bien_de_control' | 'de_terceros';
     };
     /** Se registró una mejora o un costo posterior en un activo en uso (los exceso son de una nota de crédito, V-6). */
     'activos-fijos.mejora_capitalizada': {
@@ -145,6 +152,32 @@ declare module '../eventos/bus-eventos.js' {
       autorizacionFel: string;
       resultadoContableCentavos: number;
       resultadoFiscalCentavos: number;
+    };
+    /**
+     * Un activo en construcción se puso en uso («Disponible para uso»): `fecha` es la de uso y `costoCentavos` la suma de
+     * sus costos vigentes, que Contabilidad pasa de «construcciones en curso» a la cuenta de su clase.
+     */
+    'activos-fijos.activo_puesto_en_uso': {
+      empresaId: string;
+      activoId: string;
+      claseId: string;
+      incisoFiscal: string;
+      localidadId: string | null;
+      departamentoId: string | null;
+      fecha: string;
+      periodo: string;
+      costoCentavos: number;
+    };
+    /** Se deshizo «poner en uso»: el activo volvió a construcción (Contabilidad deshace la reclasificación). */
+    'activos-fijos.activo_devuelto_a_construccion': {
+      empresaId: string;
+      activoId: string;
+      claseId: string;
+      incisoFiscal: string;
+      localidadId: string | null;
+      departamentoId: string | null;
+      fecha: string;
+      periodo: string;
     };
     /** Se anuló una baja o venta: el activo volvió a estar en uso. */
     'activos-fijos.baja_anulada': {

@@ -14,32 +14,42 @@ import {
   type ReciboPendienteDto,
 } from '../../dto/deposito-de-efectivo.dto.js';
 import type { ReciboPendiente } from '../../puertos/puertos-de-depositos.js';
-import type { DependenciasDeLeerDepositos } from './dependencias-de-depositos.js';
-import { detalleDelDeposito } from './detalle-del-deposito.js';
+import type { DependenciasDeLeerDepositos } from '../../apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
+import { detalleDelDeposito } from '../../apoyo/depositos-de-efectivo/detalle-del-deposito.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
+
+const SOLO_LEE = 'Solo lee; no cambia nada';
 
 /** La lista de depósitos de efectivo, los más nuevos primero. */
-export class ListarDepositosDeEfectivo {
-  constructor(private readonly dependencias: DependenciasDeLeerDepositos) {}
+export class ListarDepositosDeEfectivo extends CasoDeUsoConFuncion<
+  { pagina: number; limite: number },
+  { filas: DepositoDeEfectivoDto[]; total: number }
+> {
+  readonly requisito = exento(SOLO_LEE);
 
-  ejecutar(
-    operador: Operador,
+  constructor(private readonly dependencias: DependenciasDeLeerDepositos) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(
+    _operador: Operador,
     paginacion: { pagina: number; limite: number },
   ): Promise<{ filas: DepositoDeEfectivoDto[]; total: number }> {
-    const { unidadDeTrabajo, depositos } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { filas, total } = await depositos.listar(paginacion);
-      return { filas: filas.map(depositoDto), total };
-    });
+    const { filas, total } = await this.dependencias.depositos.listar(paginacion);
+    return { filas: filas.map(depositoDto), total };
   }
 }
 
 /** Un depósito con los recibos que ligó. @throws RecursoNoEncontrado */
-export class ObtenerDepositoDeEfectivo {
-  constructor(private readonly dependencias: DependenciasDeLeerDepositos) {}
+export class ObtenerDepositoDeEfectivo extends CasoDeUsoConFuncion<string, DepositoConRecibosDto> {
+  readonly requisito = exento(SOLO_LEE);
 
-  ejecutar(operador: Operador, id: string): Promise<DepositoConRecibosDto> {
-    const { unidadDeTrabajo, depositos } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => detalleDelDeposito(depositos, id));
+  constructor(private readonly dependencias: DependenciasDeLeerDepositos) {
+    super(dependencias.guardia);
+  }
+
+  protected correr(_operador: Operador, id: string): Promise<DepositoConRecibosDto> {
+    return detalleDelDeposito(this.dependencias.depositos, id);
   }
 }
 
@@ -55,15 +65,17 @@ export interface ReporteDeEfectivoSinDepositarDto {
  * El efectivo cobrado directo que aún no se deposita, con su antigüedad (§24.8-E, ampliación del 2026-12-02). Sirve de
  * reporte y de lista para la ventana «Depositar efectivo». No se puede apagar.
  */
-export class ReporteDeEfectivoSinDepositar {
-  constructor(private readonly dependencias: DependenciasDeLeerDepositos) {}
+export class ReporteDeEfectivoSinDepositar extends CasoDeUsoConFuncion<void, ReporteDeEfectivoSinDepositarDto> {
+  readonly requisito = exento(SOLO_LEE);
 
-  ejecutar(operador: Operador): Promise<ReporteDeEfectivoSinDepositarDto> {
-    const { unidadDeTrabajo, depositos, reloj } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const hoy = await reloj.hoy(operador);
-      return reporteDe(hoy, await depositos.pendientes());
-    });
+  constructor(private readonly dependencias: DependenciasDeLeerDepositos) {
+    super(dependencias.guardia);
+  }
+
+  protected async correr(operador: Operador): Promise<ReporteDeEfectivoSinDepositarDto> {
+    const { depositos, reloj } = this.dependencias;
+    const hoy = await reloj.hoy(operador);
+    return reporteDe(hoy, await depositos.pendientes());
   }
 }
 

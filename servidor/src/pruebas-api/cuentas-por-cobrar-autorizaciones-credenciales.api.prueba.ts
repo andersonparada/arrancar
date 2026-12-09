@@ -54,11 +54,13 @@ const cajasDeLaVictima: string[] = [];
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
+    conCaja: true,
     nombre: 'Credenciales',
     usuario: 'propietariocredenciales',
     modulos: ['terceros', 'cuentas-por-cobrar'],
   });
   ajena = await darDeAltaCuenta(entorno, {
+    conCaja: true,
     nombre: 'Otra cuenta',
     usuario: 'propietariootracuenta',
     modulos: ['terceros', 'cuentas-por-cobrar'],

@@ -148,7 +148,12 @@ describe('notas', () => {
   });
 
   it('una nota de la factura especial recibida es error propio', async () => {
-    const especial = await registrar({ tipo: 'factura_especial_recibida', serie: 'ESP', numero: '1' });
+    const especial = await registrar({
+      tipo: 'factura_especial_recibida',
+      serie: 'ESP',
+      numero: '1',
+      confirmar: { motivo: 'Prueba de la factura especial' },
+    });
 
     const respuesta = await nota(especial.cuerpo.documento.id, 'N4');
 
@@ -158,7 +163,12 @@ describe('notas', () => {
 
 describe('factura especial recibida', () => {
   it('se registra con el aviso de empresa inscrita, fuera de la cartera y de los reportes de recibo', async () => {
-    const respuesta = await registrar({ tipo: 'factura_especial_recibida', serie: 'FES', numero: '1' });
+    const respuesta = await registrar({
+      tipo: 'factura_especial_recibida',
+      serie: 'FES',
+      numero: '1',
+      confirmar: { motivo: 'Prueba de la factura especial' },
+    });
 
     expect(respuesta.estado).toBe(201);
     expect(respuesta.cuerpo.avisos).toContainEqual(expect.stringContaining('art. 52'));

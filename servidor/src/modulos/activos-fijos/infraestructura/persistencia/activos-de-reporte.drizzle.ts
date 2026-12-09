@@ -13,11 +13,16 @@ import {
   or,
   sql,
   type SQL,
+  type AnyColumn,
 } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
-import type { CriteriosDeActivos, FilaDeActivoParaReporte } from '../../aplicacion/puertos/consultas-de-reportes.js';
+import type {
+  CriteriosDeActivos,
+  FechasDeCostos,
+  FilaDeActivoParaReporte,
+} from '../../aplicacion/puertos/consultas-de-reportes.js';
 import { sumarMeses } from '../../dominio/depreciacion/meses.js';
 import type { EstadoDeActivo } from '../../dominio/tipos-de-activo.js';
 import { acumuladasAntesDe } from './acumulada-al.js';
@@ -26,18 +31,36 @@ import { clases } from './clases.tablas.js';
 import { costos } from './costos.tablas.js';
 import { divisiones } from './divisiones.tablas.js';
 import { enBodegaDesdeSql, ultimoTrasladoSql } from './en-bodega-desde.sql.js';
+import { mejoras } from './mejoras.tablas.js';
 import { nombresDeUbicaciones, type NombresDeUbicaciones } from './nombres-de-ubicaciones.js';
 import { UbicacionesEnEmpresas } from './ubicaciones-en-empresas.drizzle.js';
 
 const COMODINES = /[\\%_]/g;
 const contiene = (texto: string) => `%${texto.trim().replace(COMODINES, '\\$&')}%`;
 
-/** Σ de los costos vigentes del activo hasta el día de corte (sin corte, todos); con `soloFiscal`, los del libro fiscal. */
-function costoSql(hasta: string | undefined, soloFiscal: boolean): SQL<string> {
-  const hastaElCorte = hasta ? sql`and ${costos.fecha} <= ${hasta}` : sql``;
+const ZONA_DE_GUATEMALA = 'America/Guatemala';
+
+/**
+ * Σ de los costos del activo hasta el día de corte (sin corte, los vigentes de hoy); con `soloFiscal`, los del libro fiscal.
+ * Con `del_asiento` (la cuadratura con Contabilidad) un costo de compra o manual cuenta desde el día en que se capitalizó (el de su
+ * partida) y, si se anuló, hasta el día anterior a su anulación: igual que el mayor. El de una mejora (también el de
+ * una línea del libro) cuenta desde la fecha de la mejora, que es la de su partida.
+ */
+function costoSql(corte: CriteriosDeActivos['corte'], soloFiscal: boolean, fechas: FechasDeCostos): SQL<string> {
+  const hasta = corte?.ultimoDia;
   const delFiscal = soloFiscal ? sql`and ${costos.aplicaAlLibroFiscal}` : sql``;
+  const dia = (columna: SQL | AnyColumn) => sql`(${columna} at time zone ${ZONA_DE_GUATEMALA})::date`;
+  const deCompraOManual = sql`${costos.origen} in ('linea_de_compra', 'manual') and ${costos.mejoraId} is null`;
+  const fechaDeLaMejora = sql`(select ${mejoras.fecha} from ${mejoras} where ${mejoras.id} = ${costos.mejoraId})`;
+  const asentado = sql`case when ${deCompraOManual} then ${dia(costos.creadoEn)}
+    when ${costos.mejoraId} is not null then ${fechaDeLaMejora} else ${costos.fecha} end`;
+  const filtro = !hasta
+    ? sql`${costos.estado} = 'vigente'`
+    : fechas === 'del_asiento'
+      ? sql`${asentado} <= ${hasta} and (${costos.estado} = 'vigente' or ${dia(costos.anuladoEn)} > ${hasta})`
+      : sql`${costos.estado} = 'vigente' and ${costos.fecha} <= ${hasta}`;
   return sql<string>`(select round(coalesce(sum(${costos.monto}), 0), 2)::text from ${costos}
-    where ${costos.activoId} = ${activos.id} and ${costos.estado} = 'vigente' ${hastaElCorte} ${delFiscal})`;
+    where ${costos.activoId} = ${activos.id} and ${filtro} ${delFiscal})`;
 }
 
 /** El primer documento del libro de compras que dio costo al activo, con su proveedor. */
@@ -104,12 +127,12 @@ function condiciones(criterios: CriteriosDeActivos): (SQL | undefined)[] {
   ];
 }
 
-function columnas(hasta: string | undefined) {
+function columnas({ corte, fechasDeCostos = 'del_costo' }: CriteriosDeActivos) {
   return {
     activo: activos,
     claseNombre: clases.nombre,
-    costo: costoSql(hasta, false),
-    baseFiscal: costoSql(hasta, true),
+    costo: costoSql(corte, false, fechasDeCostos),
+    baseFiscal: costoSql(corte, true, fechasDeCostos),
     documento: documentoSql,
     proveedor: proveedorSql,
     enBodegaDesde: enBodegaDesdeSql,
@@ -128,7 +151,7 @@ function acumuladasAlCorte(corte: CriteriosDeActivos['corte']): Promise<Acumulad
 
 function leerFilas(criterios: CriteriosDeActivos) {
   return transaccionEnCurso()
-    .select(columnas(criterios.corte?.ultimoDia))
+    .select(columnas(criterios))
     .from(activos)
     .innerJoin(clases, eq(clases.id, activos.claseId))
     .where(and(...condiciones(criterios)))

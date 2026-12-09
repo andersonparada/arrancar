@@ -1,11 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { CambioDeMovimiento } from '../../../../core/contratos/bancos.contratos.js';
 import { MovimientoDeUnCobro } from '../../../dominio/cobros/errores-de-cobros.js';
 import { MovimientoDeUnDeposito, MovimientoDeUnDepositoDeCaja } from '../../../dominio/cobros/errores-de-depositos.js';
 import type { RepositorioDeCobros } from '../../puertos/puertos-de-cobros.js';
 import type { LecturaDeNotasParaLigar } from '../../puertos/puertos-de-deposito-de-caja.js';
 import type { RepositorioDeDepositosDeEfectivo } from '../../puertos/puertos-de-depositos.js';
+import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 /** Lo que trae el aviso `bancos.movimiento_por_cambiar`. */
 export interface AvisoDeMovimientoPorCambiar {
@@ -14,7 +14,7 @@ export interface AvisoDeMovimientoPorCambiar {
 }
 
 export interface DependenciasDeAtenderMovimiento {
-  unidadDeTrabajo: UnidadDeTrabajo;
+  guardia: GuardiaDeFunciones;
   cobros: RepositorioDeCobros;
   depositos: RepositorioDeDepositosDeEfectivo;
   /** Los depósitos de caja confirmados con una nota de Bancos. */
@@ -37,22 +37,26 @@ const VERBO_DEL_CAMBIO: Record<CambioDeMovimiento, string> = {
  * rechaza únicamente eliminarlo, porque el cobro lo sigue citando. Lo mismo vale para la nota de un depósito de efectivo
  * (se anula desde Ventas y cobros). La nota que confirmó el depósito de un turno no cambia nunca. Sin cobro ni depósito no hace nada (idempotente).
  */
-export class AtenderMovimientoPorCambiar {
-  constructor(private readonly dependencias: DependenciasDeAtenderMovimiento) {}
+export class AtenderMovimientoPorCambiar extends CasoDeUsoConFuncion<AvisoDeMovimientoPorCambiar, void> {
+  readonly requisito = exento(
+    'Responde a una orden de Bancos sobre un movimiento ya existente: no depende de una función',
+  );
+
+  constructor(private readonly dependencias: DependenciasDeAtenderMovimiento) {
+    super(dependencias.guardia);
+  }
 
   /** @throws MovimientoDeUnCobro */
-  ejecutar(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<void> {
-    const { unidadDeTrabajo, cobros, depositos, depositosDeCaja } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const [deCaja] = await depositosDeCaja.depositosQueLoUsan(aviso.movimientoId);
-      if (deCaja !== undefined) throw new MovimientoDeUnDepositoDeCaja(deCaja, VERBO_DEL_CAMBIO[aviso.cambio]);
-      const deDepositos = await depositos.delMovimiento(aviso.movimientoId);
-      const depositoCitado = deDepositos.find(({ estado }) => estado === 'vigente' || aviso.cambio === 'eliminar');
-      if (depositoCitado) throw new MovimientoDeUnDeposito(VERBO_DEL_CAMBIO[aviso.cambio]);
-      const delMovimiento = await cobros.delMovimiento(aviso.movimientoId);
-      const enEfecto = delMovimiento.find(({ estado }) => estado !== 'anulado');
-      const citado = enEfecto ?? (aviso.cambio === 'eliminar' ? delMovimiento[0] : undefined);
-      if (citado) throw new MovimientoDeUnCobro(citado.numeroImpreso, VERBO_DEL_CAMBIO[aviso.cambio]);
-    });
+  protected async correr(_operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<void> {
+    const { cobros, depositos, depositosDeCaja } = this.dependencias;
+    const [deCaja] = await depositosDeCaja.depositosQueLoUsan(aviso.movimientoId);
+    if (deCaja !== undefined) throw new MovimientoDeUnDepositoDeCaja(deCaja, VERBO_DEL_CAMBIO[aviso.cambio]);
+    const deDepositos = await depositos.delMovimiento(aviso.movimientoId);
+    const depositoCitado = deDepositos.find(({ estado }) => estado === 'vigente' || aviso.cambio === 'eliminar');
+    if (depositoCitado) throw new MovimientoDeUnDeposito(VERBO_DEL_CAMBIO[aviso.cambio]);
+    const delMovimiento = await cobros.delMovimiento(aviso.movimientoId);
+    const enEfecto = delMovimiento.find(({ estado }) => estado !== 'anulado');
+    const citado = enEfecto ?? (aviso.cambio === 'eliminar' ? delMovimiento[0] : undefined);
+    if (citado) throw new MovimientoDeUnCobro(citado.numeroImpreso, VERBO_DEL_CAMBIO[aviso.cambio]);
   }
 }

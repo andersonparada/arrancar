@@ -13,9 +13,10 @@ import { MediosDePagoControlador } from '../http/medios-de-pago.controlador.js';
 import { rutasMediosDePago } from '../http/medios-de-pago.rutas.js';
 import { ConsultasMediosDePagoDrizzle } from '../infraestructura/persistencia/consultas-medios-de-pago.drizzle.js';
 import { RepositorioMediosDePagoDrizzle } from '../infraestructura/persistencia/repositorio-medios-de-pago.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 
 const dependenciasDeMediosDePago = () => ({
-  unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+  guardia: guardiaDeFunciones(),
   auditoria: dependenciasCompartidas().auditoria,
   repositorio: new RepositorioMediosDePagoDrizzle(),
   consultas: new ConsultasMediosDePagoDrizzle(),

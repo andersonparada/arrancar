@@ -306,8 +306,15 @@
     {
       "idx": 43,
       "version": "7",
-      "when": 1796273618511,
-      "tag": "0043_deposito_de_efectivo_cobrado",
+      "when": 1796260984924,
+      "tag": "0043_plantillas_de_cheque_en_capas",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796792240237,
+      "tag": "0044_deposito_de_efectivo_cobrado",
       "breakpoints": true
     }
   ]

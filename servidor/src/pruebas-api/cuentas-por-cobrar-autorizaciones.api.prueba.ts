@@ -57,6 +57,7 @@ const filasDeAuditoria = (cajaOId: string) =>
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
+    conCaja: true,
     nombre: 'Autorizaciones',
     usuario: 'propietarioautorizaciones',
     modulos: ['terceros', 'cuentas-por-cobrar'],

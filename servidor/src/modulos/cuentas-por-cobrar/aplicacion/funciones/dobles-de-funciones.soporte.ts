@@ -1,3 +1,6 @@
+import type { UnidadDeTrabajo } from '../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { UnidadDeTrabajoEnMemoria } from '../../../core/compartido/pruebas/dobles-compartidos.js';
+import { GuardiaDeFunciones } from '../guardia-de-funciones.js';
 import type { FuncionesDeEmpresa } from '../../dominio/funciones-de-empresa.js';
 import type { SaldosDeLaCartera } from '../../dominio/errores-de-funciones.js';
 import type {
@@ -16,6 +19,23 @@ import type {
   ConteoReemplazado,
   InventariosPeriodicosDeLaEmpresa,
 } from '../puertos/puertos-para-apagar.js';
+
+/** Las cuatro funciones encendidas: lo que casi toda prueba de un caso de uso necesita. */
+export const TODO_ENCENDIDO: FuncionesDeEmpresa = {
+  caja: true,
+  credito: true,
+  cartera: true,
+  controlDeExistencias: true,
+};
+
+/** El guardia de las pruebas de los casos de uso: con todas las funciones encendidas y la unidad de trabajo en memoria. */
+export function guardiaDePrueba(unidadDeTrabajo: UnidadDeTrabajo = new UnidadDeTrabajoEnMemoria()): GuardiaDeFunciones {
+  return new GuardiaDeFunciones({
+    unidadDeTrabajo,
+    funciones: new FuncionesEnMemoria(TODO_ENCENDIDO),
+    candado: new CandadoEnMemoria(),
+  });
+}
 
 /** La fila de funciones en memoria; `null` es «la fila falta». */
 export class FuncionesEnMemoria implements FuncionesDeLaEmpresa {

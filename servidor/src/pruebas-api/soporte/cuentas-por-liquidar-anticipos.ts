@@ -30,12 +30,12 @@ export class EscenarioDeAnticipos {
     return this.bancos.conceptoDeGastoId;
   }
 
-  static async preparar(entorno: EntornoApi, usuario: string): Promise<EscenarioDeAnticipos> {
-    const cuenta = await darDeAltaCuenta(entorno, {
-      nombre: `Anticipos ${usuario}`,
-      usuario,
-      modulos: MODULOS_CON_CUENTAS_POR_LIQUIDAR,
-    });
+  static async preparar(
+    entorno: EntornoApi,
+    usuario: string,
+    modulos: string[] = MODULOS_CON_CUENTAS_POR_LIQUIDAR,
+  ): Promise<EscenarioDeAnticipos> {
+    const cuenta = await darDeAltaCuenta(entorno, { nombre: `Anticipos ${usuario}`, usuario, modulos });
     const propietario = cuenta.propietario;
     const { cuentaBancariaId, chequeraId } = await cuentaConChequera(propietario, 'Cuenta de anticipos');
     const deposito = await propietario.post('/api/bancos/notas', {

@@ -5,7 +5,12 @@ import { validarContrasena, type ContrasenaDelCliente } from '../../../dominio/c
 import { etiquetaDe, type DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import { ContrasenaDeVariosClientes } from '../../../dominio/errores.js';
 import { datosDeDocumentoDto, type DocumentoPorCobrarDto } from '../../dto/documento-por-cobrar.dto.js';
-import { dtoDelDocumento, exigirCargoVigente, type DependenciasDeEdicion } from './dependencias-de-documentos.js';
+import {
+  dtoDelDocumento,
+  exigirCargoVigente,
+  type DependenciasDeEdicion,
+} from '../../apoyo/documentos/dependencias-de-documentos.js';
+import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
 
 interface Dependencias extends DependenciasDeEdicion {
   auditoria: Auditoria;
@@ -16,8 +21,15 @@ interface Dependencias extends DependenciasDeEdicion {
  * (VC-P16: basta con anotarla, no es un documento aparte). Todas deben ser cargos vigentes del mismo cliente. Si alguna
  * ya tenía contraseña, la corrige y lo audita (`corregir`, con cómo estaba).
  */
-export class RegistrarContrasenaDelCliente {
-  constructor(private readonly dependencias: Dependencias) {}
+export class RegistrarContrasenaDelCliente extends CasoDeUsoConFuncion<
+  { documentoIds: readonly string[]; contrasena: ContrasenaDelCliente },
+  DocumentoPorCobrarDto[]
+> {
+  readonly requisito = requiere('cartera');
+
+  constructor(private readonly dependencias: Dependencias) {
+    super(dependencias.guardia);
+  }
 
   /**
    * @throws RecursoNoEncontrado si algún documento no existe.
@@ -25,19 +37,17 @@ export class RegistrarContrasenaDelCliente {
    * @throws ContrasenaDeVariosClientes si los documentos son de clientes distintos.
    * @throws ContrasenaInvalida si el número o las fechas no valen.
    */
-  ejecutar(
+  protected async correr(
     operador: Operador,
     pedido: { documentoIds: readonly string[]; contrasena: ContrasenaDelCliente },
   ): Promise<DocumentoPorCobrarDto[]> {
-    const { unidadDeTrabajo, documentos } = this.dependencias;
+    const { documentos } = this.dependencias;
     const ids = [...new Set(pedido.documentoIds)];
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const guardados = await this.cargar(ids);
-      const contrasena = validarContrasena(pedido.contrasena, guardados);
-      await this.auditarLasCorregidas(guardados);
-      await documentos.guardarContrasena(ids, contrasena);
-      return Promise.all(ids.map((id) => dtoDelDocumento(this.dependencias, operador, id)));
-    });
+    const guardados = await this.cargar(ids);
+    const contrasena = validarContrasena(pedido.contrasena, guardados);
+    await this.auditarLasCorregidas(guardados);
+    await documentos.guardarContrasena(ids, contrasena);
+    return Promise.all(ids.map((id) => dtoDelDocumento(this.dependencias, operador, id)));
   }
 
   private async cargar(ids: readonly string[]): Promise<DocumentoPorCobrar[]> {

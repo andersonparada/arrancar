@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Movimiento } from '../../../dominio/movimiento.js';
+import type { MovimientoDto } from '../../dto/movimiento.dto.js';
 import type { TransferenciaDto } from '../../dto/transferencia.dto.js';
 import { movimientoExistente } from '../movimientos/dependencias-de-movimientos.js';
 import { transferenciaExistente, type DependenciasDeTransferencias } from './dependencias-de-transferencias.js';
@@ -25,6 +26,7 @@ export class EliminarTransferencia {
   /**
    * @throws NoSeEliminaUnInverso o NoSeEliminaUnMovimientoRevertido si alguna nota no está limpia por su historia.
    * @throws MovimientoMarcadoEnConciliacion si alguna nota está marcada en una conciliación.
+   * @throws MovimientoEnPeriodoContableCerrado si su mes ya cerró en Contabilidad (se anula, no se elimina).
    * @throws MesConciliado si la fecha cae en un mes ya conciliado de alguna de las dos cuentas.
    * @throws SaldoInsuficiente si al quitarla alguna cuenta queda en negativo sin sobregiro permitido.
    */
@@ -34,6 +36,7 @@ export class EliminarTransferencia {
       const transferencia = await transferenciaExistente(repositorio, transferenciaId);
       const anterior = await consultas.obtener(transferenciaId);
       const notas = await this.notasDe(anterior);
+      const notasAntes = await this.notasComoEstaban(anterior);
 
       this.exigirLimpias(notas, anterior);
       await this.revisarReglas(operador, anterior, notas);
@@ -47,7 +50,27 @@ export class EliminarTransferencia {
         anterior,
         motivo,
       });
+      await this.publicarLaEliminacion(operador, { notasAntes, motivo });
     });
+  }
+
+  /** Cómo estaban las dos notas antes de eliminarlas, para avisar lo que se perdió. */
+  private async notasComoEstaban(transferencia: TransferenciaDto): Promise<MovimientoDto[]> {
+    const { consultasMovimientos } = this.dependencias;
+    return [
+      await consultasMovimientos.obtener(transferencia.movimientoOrigenId),
+      await consultasMovimientos.obtener(transferencia.movimientoDestinoId),
+    ];
+  }
+
+  /** Cada nota deja de existir: se avisa por nota, con la transferencia que las unía. */
+  private async publicarLaEliminacion(
+    operador: Operador,
+    { notasAntes, motivo }: { notasAntes: MovimientoDto[]; motivo: string },
+  ): Promise<void> {
+    for (const nota of notasAntes) {
+      await this.dependencias.eventos.eliminado(operador, nota, { causa: 'transferencia_eliminada', motivo });
+    }
   }
 
   private async notasDe(transferencia: TransferenciaDto): Promise<NotasDeLaTransferencia> {
@@ -72,6 +95,7 @@ export class EliminarTransferencia {
   ): Promise<void> {
     const { reglas } = this.dependencias;
     const fechas = [transferencia.fecha];
+    await reglas.exigirPeriodoContableAbierto(operador, transferencia.fecha);
     await reglas.revisar(operador, {
       cuentaBancariaId: transferencia.cuentaOrigenId,
       fechas,

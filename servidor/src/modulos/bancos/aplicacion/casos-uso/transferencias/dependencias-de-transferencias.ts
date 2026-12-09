@@ -5,6 +5,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Transferencia } from '../../../dominio/transferencia.js';
+import type { EventosDeMovimientos } from '../../eventos-de-movimientos.js';
 import type { ConsultasCuentasBancarias } from '../../puertos/consultas-cuentas-bancarias.js';
 import type { ConsultasMovimientos } from '../../puertos/consultas-movimientos.js';
 import type { ConsultasTransferencias } from '../../puertos/consultas-transferencias.js';
@@ -25,6 +26,8 @@ export interface DependenciasDeTransferencias {
   auditoria: Auditoria;
   correlativos: Correlativos;
   conceptos: ConceptosDeMovimientos;
+  /** Publica a Contabilidad lo que pasa con las transferencias (diseño de Contabilidad §4.3). */
+  eventos: EventosDeMovimientos;
   /** Si la transferencia pide aprobación (`bancos.aprobaciones.*`): en ese caso se envía como solicitud. */
   aprobaciones: PuertaDeAprobacion;
 }
