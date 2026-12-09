@@ -9,7 +9,30 @@ ALTER TABLE "planilla"."recibos" ADD CONSTRAINT "recibos_sin_traslape" EXCLUDE U
 ALTER TABLE "planilla"."planillas" ADD CONSTRAINT "planillas_sin_traslape" EXCLUDE USING gist ("grupo_de_pago_id" WITH =, daterange("desde", "hasta", '[]') WITH &&) WHERE ("tipo" = 'ordinaria' AND "estado" <> 'anulada');--> statement-breakpoint
 
 -- Recibos, líneas, costos e intervinientes de una planilla aprobada, pagada o anulada no cambian (S1, S10). Si la planilla
--- ya no existe, se está borrando un borrador en cascada.
+-- ya no existe, se está borrando un borrador en cascada. Se revisa la planilla de la fila de antes y la de después: así no
+-- se mueve un hijo de una cerrada a un borrador. Única excepción: el recibo de una cerrada cambia `vigente` (de true a
+-- false, al anular) y `estado_de_pago` (al pagar).
+CREATE FUNCTION planilla.planilla_cerrada_de(tabla text, fila jsonb)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+DECLARE
+  planilla_del_hijo uuid;
+  estado_actual text;
+BEGIN
+  IF tabla IN ('recibos', 'intervinientes_de_planilla') THEN
+    planilla_del_hijo := (fila ->> 'planilla_id')::uuid;
+  ELSE
+    SELECT r.planilla_id INTO planilla_del_hijo FROM planilla.recibos r WHERE r.id = (fila ->> 'recibo_id')::uuid;
+  END IF;
+  SELECT p.estado INTO estado_actual FROM planilla.planillas p WHERE p.id = planilla_del_hijo;
+  RETURN estado_actual IS NOT NULL AND estado_actual NOT IN ('borrador', 'calculada');
+END;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.planilla_cerrada_de(text, jsonb) FROM PUBLIC;--> statement-breakpoint
 CREATE FUNCTION planilla.proteger_planilla_cerrada()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -17,21 +40,23 @@ SECURITY DEFINER
 SET search_path = pg_catalog, planilla
 AS $$
 DECLARE
-  fila record;
-  planilla_del_hijo uuid;
-  estado_actual text;
+  antes jsonb;
+  despues jsonb;
+  cambian_en_una_cerrada text[] := ARRAY['vigente', 'estado_de_pago', 'actualizado_en', 'actualizado_por'];
 BEGIN
-  IF TG_OP = 'DELETE' THEN fila := OLD; ELSE fila := NEW; END IF;
-  IF TG_TABLE_NAME IN ('recibos', 'intervinientes_de_planilla') THEN
-    planilla_del_hijo := fila.planilla_id;
-  ELSE
-    SELECT r.planilla_id INTO planilla_del_hijo FROM planilla.recibos r WHERE r.id = fila.recibo_id;
+  IF TG_OP <> 'INSERT' THEN antes := to_jsonb(OLD); END IF;
+  IF TG_OP <> 'DELETE' THEN despues := to_jsonb(NEW); END IF;
+  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'recibos' AND planilla.planilla_cerrada_de(TG_TABLE_NAME, antes)
+     AND (despues - cambian_en_una_cerrada) = (antes - cambian_en_una_cerrada)
+     AND ((antes ->> 'vigente') = 'true' OR (despues ->> 'vigente') = 'false') THEN
+    RETURN NEW;
   END IF;
-  SELECT p.estado INTO estado_actual FROM planilla.planillas p WHERE p.id = planilla_del_hijo;
-  IF estado_actual IS NOT NULL AND estado_actual NOT IN ('borrador', 'calculada') THEN
+  IF (antes IS NOT NULL AND planilla.planilla_cerrada_de(TG_TABLE_NAME, antes))
+     OR (despues IS NOT NULL AND planilla.planilla_cerrada_de(TG_TABLE_NAME, despues)) THEN
     RAISE EXCEPTION 'planilla_no_editable' USING ERRCODE = 'AR010';
   END IF;
-  RETURN fila;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
 $$;--> statement-breakpoint
 REVOKE EXECUTE ON FUNCTION planilla.proteger_planilla_cerrada() FROM PUBLIC;--> statement-breakpoint
@@ -133,18 +158,17 @@ SECURITY DEFINER
 SET search_path = pg_catalog, planilla
 AS $$
 DECLARE
-  condicion uuid;
+  condiciones uuid[] := ARRAY[]::uuid[];
   sin_marcas text[] := ARRAY['vigente_hasta', 'actualizado_en', 'actualizado_por'];
 BEGIN
   IF TG_TABLE_NAME = 'condiciones' THEN
     IF TG_OP = 'UPDATE' AND (to_jsonb(NEW) - sin_marcas) = (to_jsonb(OLD) - sin_marcas) THEN RETURN NEW; END IF;
-    condicion := OLD.id;
-  ELSIF TG_OP = 'DELETE' THEN
-    condicion := OLD.condicion_id;
+    condiciones := ARRAY[OLD.id];
   ELSE
-    condicion := NEW.condicion_id;
+    IF TG_OP <> 'INSERT' THEN condiciones := condiciones || OLD.condicion_id; END IF;
+    IF TG_OP <> 'DELETE' THEN condiciones := condiciones || NEW.condicion_id; END IF;
   END IF;
-  IF EXISTS (SELECT 1 FROM planilla.recibos r WHERE r.condicion_id = condicion) THEN
+  IF EXISTS (SELECT 1 FROM planilla.recibos r WHERE r.condicion_id = ANY (condiciones)) THEN
     RAISE EXCEPTION 'condicion_con_recibos' USING ERRCODE = 'AR010';
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;

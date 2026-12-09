@@ -108,6 +108,37 @@ describe('planilla aprobada', () => {
     );
   });
 
+  it('el recibo de una aprobada solo cambia su pago y su vigencia (true a false); no se cambia de planilla', async () => {
+    const { planilla, reciboId } = await planillaConRecibo('aprobada');
+    const borrador = await planillaConRecibo('borrador');
+
+    await comoPropietario("update planilla.recibos set estado_de_pago = 'pagado' where id = $1", [reciboId]);
+    await expect(
+      comoPropietario('update planilla.recibos set planilla_id = $2 where id = $1', [reciboId, borrador.planilla]),
+    ).rejects.toMatchObject(rechazo('planilla_no_editable'));
+    await expect(
+      comoPropietario('update planilla.recibos set planilla_id = $2 where id = $1', [borrador.reciboId, planilla]),
+    ).rejects.toMatchObject(rechazo('planilla_no_editable'));
+    await comoPropietario('update planilla.recibos set vigente = false where id = $1', [reciboId]);
+    await expect(
+      comoPropietario('update planilla.recibos set vigente = true where id = $1', [reciboId]),
+    ).rejects.toMatchObject(rechazo('planilla_no_editable'));
+  });
+
+  it('al anular una aprobada, sus recibos dejan de ser vigentes y se puede crear otra ordinaria con recibos', async () => {
+    const { planilla, reciboId, periodo } = await planillaConRecibo('aprobada');
+
+    await comoPropietario(
+      `update planilla.planillas set estado = 'anulada', anulada_por = $2, anulada_en = now(),
+              fecha_de_anulacion = current_date, motivo_de_anulacion = 'Error en el período' where id = $1`,
+      [planilla, quienAprueba],
+    );
+    await comoPropietario('update planilla.recibos set vigente = false where id = $1', [reciboId]);
+    const nueva = (await crearPlanillaDeLaSemana(cuenta, escenario, semanaEnUso)).id;
+
+    await expect(insertarReciboVacio(cuenta, { escenario, planillaId: nueva, periodo })).resolves.toBeTruthy();
+  });
+
   it('la planilla no cambia de totales ni de período, y solo sigue el camino de estados permitido', async () => {
     const { planilla } = await planillaConRecibo('aprobada');
 
