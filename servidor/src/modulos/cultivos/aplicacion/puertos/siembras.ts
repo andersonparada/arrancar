@@ -56,7 +56,12 @@ export interface PlantacionParaCiclo {
 
 export interface CicloParaAsociar {
   localidadId: string;
+  cultivoId: string;
   abierto: boolean;
+  /** Si el ciclo ya es asociado de otro, no puede ser el principal de un tercero. */
+  asociadoACicloId: string | null;
+  /** Las parcelas del ciclo y el área de cada una, en centésimas de m². */
+  parcelas: ReadonlyArray<{ parcelaId: string; areaCentesimas: number }>;
 }
 
 /** Lo que los ciclos y las plantaciones comprueban de otros registros de la empresa (siempre por su RLS). */
@@ -69,4 +74,6 @@ export interface ReferenciasDeSiembras {
   localidadActiva(localidadId: string): Promise<boolean>;
   plantacion(plantacionId: string): Promise<PlantacionParaCiclo | null>;
   ciclo(cicloId: string): Promise<CicloParaAsociar | null>;
+  /** Si otro ciclo, de cualquier estado, es asociado de este. */
+  tieneAsociados(cicloId: string): Promise<boolean>;
 }

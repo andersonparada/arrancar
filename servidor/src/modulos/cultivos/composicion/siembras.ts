@@ -18,8 +18,10 @@ export function piezasDeSiembras() {
   const ocupacion = new OcupacionDeParcelasDrizzle();
   const parcelas = new ParcelasEnMediador();
   const conversor = new ConversorDeSuperficies(new ConfiguracionDeSuperficiesEnConfiguracion());
-  const validador = new ValidadorDeAreaSembrada({ parcelas, candados: new CandadosDeParcelasDrizzle(), ocupacion });
-  return { ocupacion, parcelas, conversor, validador, referencias: new ReferenciasDeSiembrasDrizzle() };
+  const referencias = new ReferenciasDeSiembrasDrizzle();
+  const candados = new CandadosDeParcelasDrizzle();
+  const validador = new ValidadorDeAreaSembrada({ parcelas, candados, ocupacion, referencias });
+  return { ocupacion, parcelas, conversor, validador, referencias, candados };
 }
 
 type Piezas = ReturnType<typeof piezasDeSiembras>;

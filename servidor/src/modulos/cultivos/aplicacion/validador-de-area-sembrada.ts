@@ -2,6 +2,7 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { areaOcupada, type RangoDeFechas } from '../dominio/area-disponible.js';
 import {
   AreaSembradaMayorQueUtil,
+  CicloInvalido,
   ParcelaNoDisponible,
   ParcelaSinSuperficieUtil,
   ParcelaSinUsoDeCultivo,
@@ -9,15 +10,21 @@ import {
 import { idsOrdenados } from '../dominio/parcelas-de-siembra.js';
 import { usoAdmiteLaClase, type ClaseDeCiclo } from '../dominio/reglas-de-clase.js';
 import { centesimasATexto } from '../dominio/superficie.js';
-import type { CandadosDeParcelas, OcupacionDeParcelas, ParcelaEnFecha, ParcelasVisibles } from './puertos/siembras.js';
+import type {
+  CandadosDeParcelas,
+  OcupacionDeParcelas,
+  ParcelaEnFecha,
+  ParcelasVisibles,
+  ReferenciasDeSiembras,
+} from './puertos/siembras.js';
 
 /** Lo que se pide comprobar de las parcelas de un ciclo o de una plantación. */
 export interface PedidoDeArea {
   localidadId: string;
   clase: ClaseDeCiclo;
   rango: RangoDeFechas;
-  /** Un ciclo asociado comparte el m² del principal: no suma al área ocupada. */
-  asociado: boolean;
+  /** Un ciclo asociado comparte el m² del principal: no suma al área ocupada, pero cabe en el de este. */
+  asociadoACicloId: string | null;
   parcelas: ReadonlyArray<{ parcelaId: string; areaCentesimas: number }>;
   /** El ciclo que se está editando, para no contarlo contra sí mismo. */
   excluirCicloId: string | null;
@@ -27,6 +34,7 @@ export interface DependenciasDelValidador {
   parcelas: ParcelasVisibles;
   candados: CandadosDeParcelas;
   ocupacion: OcupacionDeParcelas;
+  referencias: Pick<ReferenciasDeSiembras, 'ciclo'>;
 }
 
 /**
@@ -46,8 +54,23 @@ export class ValidadorDeAreaSembrada {
     for (const parcela of pedido.parcelas) {
       const datos = await this.dependencias.parcelas.enFecha(operador, parcela.parcelaId, pedido.rango.desde);
       this.exigirDisponible(datos, pedido);
-      if (!pedido.asociado) await this.exigirQueCabe(datos, parcela, pedido);
+      if (pedido.asociadoACicloId === null) await this.exigirQueCabe(datos, parcela, pedido);
+      else await this.exigirQueCabeEnElPrincipal(datos, parcela, pedido.asociadoACicloId);
     }
+  }
+
+  /** Un ciclo asociado va sobre parcelas medidas del principal y con un área que no pasa la de este. */
+  private async exigirQueCabeEnElPrincipal(
+    parcela: ParcelaEnFecha,
+    pedida: { parcelaId: string; areaCentesimas: number },
+    principalId: string,
+  ): Promise<void> {
+    if (parcela.superficieUtilCentesimas === null) throw new ParcelaSinSuperficieUtil(parcela.codigo);
+    const principal = await this.dependencias.referencias.ciclo(principalId);
+    const deLaParcela = principal?.parcelas.find((p) => p.parcelaId === pedida.parcelaId);
+    if (!deLaParcela) throw new CicloInvalido(`La parcela ${parcela.codigo} no es del ciclo principal.`);
+    if (pedida.areaCentesimas > deLaParcela.areaCentesimas)
+      throw new CicloInvalido(`El área en la parcela ${parcela.codigo} no puede pasar la del ciclo principal.`);
   }
 
   private exigirDisponible(parcela: ParcelaEnFecha, pedido: PedidoDeArea): void {

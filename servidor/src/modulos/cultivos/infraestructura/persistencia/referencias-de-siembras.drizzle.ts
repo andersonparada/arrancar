@@ -8,7 +8,8 @@ import type {
   ReferenciasDeSiembras,
 } from '../../aplicacion/puertos/siembras.js';
 import type { CultivoParaSiembra } from '../../dominio/reglas-de-clase.js';
-import { ciclos } from './ciclos.tablas.js';
+import { textoACentesimas } from '../../dominio/superficie.js';
+import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
 import { destinos } from './destinos.tablas.js';
 import { plantaciones } from './plantaciones.tablas.js';
@@ -60,11 +61,37 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
 
   async ciclo(cicloId: string): Promise<CicloParaAsociar | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ localidadId: ciclos.localidadId, estado: ciclos.estado })
+      .select({
+        localidadId: ciclos.localidadId,
+        cultivoId: ciclos.cultivoId,
+        estado: ciclos.estado,
+        asociadoACicloId: ciclos.asociadoACicloId,
+      })
       .from(ciclos)
       .where(eq(ciclos.id, cicloId));
-    return fila
-      ? { localidadId: fila.localidadId, abierto: fila.estado === 'planificado' || fila.estado === 'en_curso' }
-      : null;
+    if (!fila) return null;
+    const { estado, ...resto } = fila;
+    return {
+      ...resto,
+      abierto: estado === 'planificado' || estado === 'en_curso',
+      parcelas: await this.parcelasDe(cicloId),
+    };
+  }
+
+  async tieneAsociados(cicloId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: ciclos.id })
+      .from(ciclos)
+      .where(eq(ciclos.asociadoACicloId, cicloId))
+      .limit(1);
+    return fila !== undefined;
+  }
+
+  private async parcelasDe(cicloId: string): Promise<CicloParaAsociar['parcelas']> {
+    const filas = await transaccionEnCurso()
+      .select({ parcelaId: parcelasDeCiclos.parcelaId, area: parcelasDeCiclos.areaSembradaM2 })
+      .from(parcelasDeCiclos)
+      .where(eq(parcelasDeCiclos.cicloId, cicloId));
+    return filas.map(({ parcelaId, area }) => ({ parcelaId, areaCentesimas: textoACentesimas(area) }));
   }
 }

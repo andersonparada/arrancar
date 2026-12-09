@@ -3,17 +3,29 @@ import { areaOcupada } from '../../../dominio/area-disponible.js';
 import { AreaSembradaMayorQueUtil, ParcelaConCicloAbierto } from '../../../dominio/errores-de-ciclos.js';
 import { usoAdmiteLaClase } from '../../../dominio/reglas-de-clase.js';
 import { centesimasATexto, textoACentesimas } from '../../../dominio/superficie.js';
-import type { OcupacionDeParcelas, ParcelasVisibles } from '../../puertos/siembras.js';
+import type { CandadosDeParcelas, OcupacionDeParcelas, ParcelasVisibles } from '../../puertos/siembras.js';
 
 /**
  * Lo que Cultivos responde a los cuatro avisos de Parcelas (`diseno-cultivos.md` §3.3): corren en la transacción de
  * Parcelas, así que el error que lanzan deshace el cambio que se iba a hacer.
  */
 export class AtenderAvisosDeParcelas {
-  constructor(private readonly dependencias: { ocupacion: OcupacionDeParcelas; parcelas: ParcelasVisibles }) {}
+  constructor(
+    private readonly dependencias: {
+      ocupacion: OcupacionDeParcelas;
+      parcelas: ParcelasVisibles;
+      candados: CandadosDeParcelas;
+    },
+  ) {}
+
+  /** Toma el mismo candado que el validador del área: un ciclo que se crea a la vez espera a este aviso. */
+  private bloquear(parcelaId: string): Promise<void> {
+    return this.dependencias.candados.tomar([parcelaId]);
+  }
 
   /** @throws ParcelaConCicloAbierto si la parcela tiene un ciclo abierto o una plantación vigente. */
   async porInactivar(operador: Operador, aviso: { parcelaId: string; fecha: string }): Promise<void> {
+    await this.bloquear(aviso.parcelaId);
     const { ocupacion, parcelas } = this.dependencias;
     const ciclos = await ocupacion.abiertasDe(aviso.parcelaId, null);
     const plantaciones = await ocupacion.plantacionesVigentesDe(aviso.parcelaId);
@@ -30,6 +42,7 @@ export class AtenderAvisosDeParcelas {
 
   /** @throws ParcelaConCicloAbierto si algún ciclo o plantación, de cualquier estado, usó la parcela. */
   async porEliminar(operador: Operador, aviso: { parcelaId: string }): Promise<void> {
+    await this.bloquear(aviso.parcelaId);
     if ((await this.dependencias.ocupacion.usosEnHistorial(aviso.parcelaId)) === 0) return;
     throw new ParcelaConCicloAbierto(
       'La parcela tiene ciclos o plantaciones en su historia: inactívela en vez de eliminarla.',
@@ -38,6 +51,7 @@ export class AtenderAvisosDeParcelas {
 
   /** @throws ParcelaConCicloAbierto si un ciclo abierto que necesita ese uso sigue después de `hasta`. */
   async usoPorCerrar(operador: Operador, aviso: { parcelaId: string; uso: string; hasta: string }): Promise<void> {
+    await this.bloquear(aviso.parcelaId);
     const abiertos = await this.dependencias.ocupacion.abiertasDe(aviso.parcelaId, null);
     const siguen = abiertos.filter(
       (ciclo) => usoAdmiteLaClase(aviso.uso, ciclo.clase) && (ciclo.hasta === null || ciclo.hasta > aviso.hasta),
@@ -53,6 +67,7 @@ export class AtenderAvisosDeParcelas {
     operador: Operador,
     aviso: { parcelaId: string; desde: string; superficieUtilM2: string },
   ): Promise<void> {
+    await this.bloquear(aviso.parcelaId);
     const abiertos = await this.dependencias.ocupacion.abiertasDe(aviso.parcelaId, null);
     const ocupada = areaOcupada(abiertos, { desde: aviso.desde, hasta: null });
     const util = textoACentesimas(aviso.superficieUtilM2);

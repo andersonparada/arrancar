@@ -30,7 +30,11 @@ type Piezas = ReturnType<typeof piezasDeSiembras>;
 
 /** Los cuatro avisos de Parcelas: Cultivos impide lo que dejaría un ciclo o una plantación sin su parcela. */
 export function escucharAvisosDeParcelas(piezas: Piezas): void {
-  const avisos = new AtenderAvisosDeParcelas({ ocupacion: piezas.ocupacion, parcelas: piezas.parcelas });
+  const avisos = new AtenderAvisosDeParcelas({
+    ocupacion: piezas.ocupacion,
+    parcelas: piezas.parcelas,
+    candados: piezas.candados,
+  });
   mediador.escuchar('cultivos', 'parcelas.parcela_por_inactivar', (aviso, operador) =>
     avisos.porInactivar(operador, aviso),
   );

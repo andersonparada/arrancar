@@ -27,7 +27,8 @@ export class EditarCiclo {
       const { parcelas: escritas, ...cambios } = entrada.solicitud;
       const parcelas = await parcelasConvertidas(this.dependencias.conversor, operador, escritas);
       ciclo.cambiarDatos({ ...cambios, parcelas });
-      await comprobarLoCambiable(this.dependencias.referencias, ciclo.instantanea());
+      const instantanea = ciclo.instantanea();
+      await comprobarLoCambiable(this.dependencias.referencias, { ...instantanea, cicloId: instantanea.id.valor });
       await this.dependencias.validador.validar(operador, pedidoDeAreaDe(ciclo, parcelas));
       await repositorio.guardar(ciclo);
       if (anterior.estado === 'en_curso')

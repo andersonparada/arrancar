@@ -52,7 +52,7 @@ export function pedidoDeAreaDe(ciclo: Ciclo, parcelas: readonly ParcelaDeCiclo[]
     localidadId,
     clase,
     rango: ciclo.rango(),
-    asociado: asociadoACicloId !== null,
+    asociadoACicloId,
     parcelas: parcelas.map(({ parcelaId, areaSembradaCentesimas }) => ({
       parcelaId,
       areaCentesimas: areaSembradaCentesimas,

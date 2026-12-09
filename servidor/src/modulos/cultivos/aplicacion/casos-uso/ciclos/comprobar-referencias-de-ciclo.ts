@@ -1,10 +1,12 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { CicloInvalido, PlantacionNoProductiva, VariedadDeOtroCultivo } from '../../../dominio/errores-de-ciclos.js';
 import { exigirClaseAdmitida, type ClaseDeCiclo } from '../../../dominio/reglas-de-clase.js';
-import type { ReferenciasDeSiembras } from '../../puertos/siembras.js';
+import type { CicloParaAsociar, ReferenciasDeSiembras } from '../../puertos/siembras.js';
 
 /** Los registros que un ciclo nombra y la localidad donde está. */
 export interface ReferenciasDelCiclo {
+  /** El ciclo que se edita; en un ciclo nuevo no existe todavía. */
+  cicloId?: string;
   localidadId: string;
   clase: ClaseDeCiclo;
   cultivoId: string;
@@ -17,7 +19,10 @@ export interface ReferenciasDelCiclo {
 /** La variedad, el destino y el ciclo asociado de un ciclo ya creado (los únicos que se pueden cambiar). */
 export async function comprobarLoCambiable(
   referencias: ReferenciasDeSiembras,
-  ciclo: Pick<ReferenciasDelCiclo, 'localidadId' | 'cultivoId' | 'variedadId' | 'destinoId' | 'asociadoACicloId'>,
+  ciclo: Pick<
+    ReferenciasDelCiclo,
+    'cicloId' | 'localidadId' | 'cultivoId' | 'variedadId' | 'destinoId' | 'asociadoACicloId'
+  >,
 ): Promise<void> {
   if (ciclo.variedadId && !(await referencias.variedadEsDelCultivo(ciclo.variedadId, ciclo.cultivoId)))
     throw new VariedadDeOtroCultivo();
@@ -26,15 +31,25 @@ export async function comprobarLoCambiable(
   await comprobarAsociado(referencias, ciclo);
 }
 
-async function comprobarAsociado(
-  referencias: ReferenciasDeSiembras,
-  ciclo: Pick<ReferenciasDelCiclo, 'localidadId' | 'asociadoACicloId'>,
-): Promise<void> {
+type DelAsociado = Pick<ReferenciasDelCiclo, 'cicloId' | 'localidadId' | 'cultivoId' | 'asociadoACicloId'>;
+
+async function comprobarAsociado(referencias: ReferenciasDeSiembras, ciclo: DelAsociado): Promise<void> {
   if (!ciclo.asociadoACicloId) return;
-  const asociado = await referencias.ciclo(ciclo.asociadoACicloId);
-  if (!asociado) throw new RecursoNoEncontrado('El ciclo asociado');
-  if (asociado.localidadId !== ciclo.localidadId || !asociado.abierto)
+  if (ciclo.asociadoACicloId === ciclo.cicloId) throw new CicloInvalido('Un ciclo no puede ser asociado de sí mismo.');
+  const principal = await referencias.ciclo(ciclo.asociadoACicloId);
+  if (!principal) throw new RecursoNoEncontrado('El ciclo asociado');
+  exigirPrincipalValido(principal, ciclo);
+  if (ciclo.cicloId && (await referencias.tieneAsociados(ciclo.cicloId)))
+    throw new CicloInvalido('El ciclo ya es principal de otros ciclos asociados: no puede ser asociado.');
+}
+
+function exigirPrincipalValido(principal: CicloParaAsociar, ciclo: DelAsociado): void {
+  if (principal.localidadId !== ciclo.localidadId || !principal.abierto)
     throw new CicloInvalido('El ciclo asociado debe estar abierto y ser de la misma localidad.');
+  if (principal.cultivoId === ciclo.cultivoId)
+    throw new CicloInvalido('El ciclo asociado debe ser de un cultivo distinto al del principal.');
+  if (principal.asociadoACicloId !== null)
+    throw new CicloInvalido('El ciclo principal no puede ser a su vez asociado de otro.');
 }
 
 async function comprobarPlantacion(referencias: ReferenciasDeSiembras, ciclo: ReferenciasDelCiclo): Promise<void> {
