@@ -26,6 +26,39 @@ describe('anular un parto que cerró una lactancia', () => {
       motivoDeCierre: 'secado',
     });
   });
+
+  it('si hay un parto posterior, la anterior hereda el cierre de la borrada y no se traslapa', async () => {
+    await e.parto.ejecutar(operador, parto(e.vaca, { fecha: '2026-09-03', crias: cria('C-0') }));
+    const { parto: medio } = await e.parto.ejecutar(
+      operador,
+      parto(e.vaca, { fecha: '2026-09-12', crias: cria('C-1') }),
+    );
+    await e.parto.ejecutar(operador, parto(e.vaca, { fecha: '2026-09-25', crias: cria('C-2') }));
+
+    await e.anular.ejecutar(operador, { partoId: medio.id, solicitud: { motivo: 'Se capturó por error' } });
+
+    expect(await e.lactancias.vigenteDe(e.vaca)).toMatchObject({ desde: '2026-09-25', hasta: null });
+    const anterior = await e.lactancias.ultimaDe(e.vaca);
+    expect(anterior?.desde).toBe('2026-09-25');
+  });
+
+  it('si la lactancia del parto anulado estaba secada, la anterior hereda el secado', async () => {
+    await e.parto.ejecutar(operador, parto(e.vaca, { fecha: '2026-09-03', crias: cria('C-0') }));
+    const { parto: ultimo } = await e.parto.ejecutar(
+      operador,
+      parto(e.vaca, { fecha: '2026-09-12', crias: cria('C-1') }),
+    );
+    await e.secar.ejecutar(operador, e.vaca, { fecha: '2026-09-28' });
+
+    await e.anular.ejecutar(operador, { partoId: ultimo.id, solicitud: { motivo: 'Se capturó por error' } });
+
+    expect(await e.lactancias.vigenteDe(e.vaca)).toBeNull();
+    expect(await e.lactancias.ultimaDe(e.vaca)).toMatchObject({
+      desde: '2026-09-03',
+      hasta: '2026-09-28',
+      motivoDeCierre: 'secado',
+    });
+  });
 });
 
 describe('los eventos de las crías de un parto', () => {

@@ -1,4 +1,8 @@
-import type { NuevaLactancia, RepositorioLactancias } from '../aplicacion/puertos/repositorio-de-reproduccion.js';
+import type {
+  CierreDeLactancia,
+  NuevaLactancia,
+  RepositorioLactancias,
+} from '../aplicacion/puertos/repositorio-de-reproduccion.js';
 import type { RepositorioJornadas } from '../aplicacion/puertos/repositorio-jornadas.js';
 import type { Jornada, JornadaId } from '../dominio/jornada.js';
 import type { Lactancia, MotivoDeCierreDeLactancia } from '../dominio/lactancia.js';
@@ -34,12 +38,12 @@ export class LactanciasEnMemoria implements RepositorioLactancias {
     if (lactancia) Object.assign(lactancia, { hasta: cierre.hasta, motivoDeCierre: cierre.motivo });
   }
 
-  async reabrirLaCerradaEl(hembraId: string, hasta: string): Promise<Lactancia | null> {
+  async reabrirLaCerradaEl(hembraId: string, hasta: string, herencia: CierreDeLactancia): Promise<Lactancia | null> {
     const cerrada = this.guardadas.find(
       (l) => l.hembraId === hembraId && l.hasta === hasta && l.motivoDeCierre === 'otro',
     );
     if (!cerrada) return null;
-    Object.assign(cerrada, { hasta: null, motivoDeCierre: null });
+    Object.assign(cerrada, { hasta: herencia.hasta, motivoDeCierre: herencia.motivoDeCierre });
     return cerrada;
   }
 

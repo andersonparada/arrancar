@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type {
   DiagnosticoGuardado,
   PartoGuardado,
+  CierreDeLactancia,
   NuevaLactancia,
   PartoVigente,
   RepositorioDiagnosticos,
@@ -168,10 +169,10 @@ export class RepositorioLactanciasDrizzle implements RepositorioLactancias {
       .where(eq(lactancias.id, lactanciaId));
   }
 
-  async reabrirLaCerradaEl(hembraId: string, hasta: string): Promise<Lactancia | null> {
+  async reabrirLaCerradaEl(hembraId: string, hasta: string, herencia: CierreDeLactancia): Promise<Lactancia | null> {
     const [fila] = await transaccionEnCurso()
       .update(lactancias)
-      .set({ hasta: null, motivoDeCierre: null })
+      .set({ hasta: herencia.hasta, motivoDeCierre: herencia.motivoDeCierre })
       .where(and(eq(lactancias.hembraId, hembraId), eq(lactancias.hasta, hasta), eq(lactancias.motivoDeCierre, 'otro')))
       .returning(columnasDeLactancia);
     return fila ?? null;

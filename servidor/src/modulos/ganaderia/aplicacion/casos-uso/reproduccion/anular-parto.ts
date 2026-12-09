@@ -43,7 +43,7 @@ export class AnularParto {
       await this.exigirCriasSinHistoria(criasIds);
       await partos.guardar(parto);
       const lactancia = await lactancias.eliminarDelParto(partoId);
-      const lactanciaReabierta = await this.reabrirLaAnterior(parto, lactancia !== null);
+      const lactanciaReabierta = await this.reabrirLaAnterior(parto, lactancia);
       await this.eliminarCrias(operador, { partoId, criasIds });
       const { motivoDeAnulacion: motivo } = parto.instantanea();
       const completo = { ...anterior, criasIds, lactancia, lactanciaReabierta };
@@ -57,11 +57,14 @@ export class AnularParto {
     });
   }
 
-  /** Si el parto abrió una lactancia, cerró la anterior el día antes: al anularlo esa vuelve a quedar abierta. */
-  private async reabrirLaAnterior(parto: Parto, abrioLactancia: boolean): Promise<Lactancia | null> {
-    if (!abrioLactancia) return null;
+  /**
+   * Si el parto abrió una lactancia, cerró la anterior el día antes: al anularlo la anterior recibe el cierre de la borrada
+   * (abierta, secada o terminada por un parto posterior), para no traslaparse ni perder un secado.
+   */
+  private async reabrirLaAnterior(parto: Parto, borrada: Lactancia | null): Promise<Lactancia | null> {
+    if (!borrada) return null;
     const { madreId, fecha } = parto.instantanea();
-    return this.dependencias.lactancias.reabrirLaCerradaEl(madreId, sumarDias(fecha, -1));
+    return this.dependencias.lactancias.reabrirLaCerradaEl(madreId, sumarDias(fecha, -1), borrada);
   }
 
   private registro(parto: Parto) {

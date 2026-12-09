@@ -59,6 +59,9 @@ export interface RepositorioPartos {
   criasDelParto(partoId: string): Promise<string[]>;
 }
 
+/** Cómo termina una lactancia: sin fecha mientras sigue abierta. */
+export type CierreDeLactancia = Pick<Lactancia, 'hasta' | 'motivoDeCierre'>;
+
 export interface NuevaLactancia {
   hembraId: string;
   partoId: string | null;
@@ -74,6 +77,9 @@ export interface RepositorioLactancias {
   cerrar(lactanciaId: string, cierre: { hasta: string; motivo: MotivoDeCierreDeLactancia }): Promise<void>;
   /** Borra la lactancia que abrió el parto (al anularlo) y la devuelve para dejarla en la auditoría. */
   eliminarDelParto(partoId: string): Promise<Lactancia | null>;
-  /** Reabre la lactancia de la hembra que terminó ese día con motivo `otro` (la que cerró un parto). */
-  reabrirLaCerradaEl(hembraId: string, hasta: string): Promise<Lactancia | null>;
+  /**
+   * Devuelve a la lactancia de la hembra que terminó ese día con motivo `otro` (la que cerró el parto anulado) el cierre
+   * de la lactancia borrada: abierta si esta lo estaba, o con su mismo `hasta` y motivo (secado, o el parto siguiente).
+   */
+  reabrirLaCerradaEl(hembraId: string, hasta: string, herencia: CierreDeLactancia): Promise<Lactancia | null>;
 }
