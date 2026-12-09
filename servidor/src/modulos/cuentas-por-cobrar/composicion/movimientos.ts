@@ -10,10 +10,14 @@ import {
 } from '../aplicacion/casos-uso/movimientos/comprobante-de-movimiento.js';
 import { ConfirmarMovimiento } from '../aplicacion/casos-uso/movimientos/confirmar-movimiento.js';
 import type { DependenciasDeMovimientos } from '../aplicacion/casos-uso/movimientos/dependencias-de-movimientos.js';
+import { ListarNotasParaConfirmar } from '../aplicacion/casos-uso/movimientos/listar-notas-para-confirmar.js';
 import { ListarMovimientos } from '../aplicacion/casos-uso/movimientos/listar-movimientos.js';
 import { ObtenerMovimiento } from '../aplicacion/casos-uso/movimientos/obtener-movimiento.js';
 import { RechazarMovimiento } from '../aplicacion/casos-uso/movimientos/rechazar-movimiento.js';
 import { RegistrarMovimiento } from '../aplicacion/casos-uso/movimientos/registrar-movimiento.js';
+import { OrdenDeDepositoDeCajaEnMediador } from '../infraestructura/ordenes-de-deposito-de-caja-en-mediador.js';
+import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
+import { guardiaDeFunciones } from './funciones.js';
 import { ComprobantesDeMovimientosControlador } from '../http/comprobantes-de-movimientos.controlador.js';
 import { rutasDeComprobantes } from '../http/comprobantes-de-movimientos.rutas.js';
 import { MovimientosControlador } from '../http/movimientos.controlador.js';
@@ -58,6 +62,8 @@ const dependenciasDeMovimientos = (): DependenciasDeMovimientos => {
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
     autorizantes: autorizantesDeCaja(),
     compras: new ComprasDeInventarioPendiente(),
+    notasDeBancos: new NotasDeBancosParaCajaDrizzle(),
+    ordenesAlBanco: new OrdenDeDepositoDeCajaEnMediador(),
   };
 };
 
@@ -68,6 +74,7 @@ const casosDeUso = (dependencias: DependenciasDeMovimientos) => ({
   anular: new AnularMovimiento(dependencias),
   confirmar: new ConfirmarMovimiento(dependencias),
   rechazar: new RechazarMovimiento(dependencias),
+  notasParaConfirmar: new ListarNotasParaConfirmar({ ...dependencias, guardia: guardiaDeFunciones() }),
 });
 
 /** Raíz de composición de los movimientos de caja y de sus comprobantes. */

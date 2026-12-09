@@ -48,9 +48,29 @@ export interface Movimiento {
   descripcion: string | null;
   referencia: string | null;
   fotoArchivoId: string | null;
+  /** La nota de Bancos que confirmó el depósito. */
+  movimientoDeBancoId: string | null;
   estado: 'vigente' | 'anulada';
   creadoPor: string | null;
   creadoEn: string;
+}
+
+/** Una nota de crédito de Bancos que podría confirmar un depósito (mismo monto, sin otro uso). */
+export interface NotaDeBancosCandidata {
+  id: string;
+  fecha: string;
+  cuentaBancaria: string;
+  referencia: string | null;
+  beneficiario: string | null;
+  monto: string;
+}
+
+/** Cómo se confirma un depósito con Bancos: la cuenta que lo recibió o la nota que ya existe (una sola de las dos). */
+export interface ConfirmacionDeDeposito {
+  cuentaBancariaId?: string;
+  movimientoDeBancoId?: string;
+  fecha?: string;
+  referencia?: string;
 }
 
 export interface MovimientoSolicitado {

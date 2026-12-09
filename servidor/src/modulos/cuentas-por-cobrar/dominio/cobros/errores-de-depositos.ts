@@ -57,6 +57,15 @@ export class DepositoYaAnulado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Bancos quiere cambiar la nota que confirmó el depósito de un turno (VCJ-10). */
+export class MovimientoDeUnDepositoDeCaja extends ReglaDeNegocioInfringida {
+  readonly codigo = 'movimiento_de_un_deposito_de_caja';
+
+  constructor(numero: number, cambio: string) {
+    super(`La nota de Bancos confirmó el depósito #${numero} de una caja: no se puede ${cambio}.`);
+  }
+}
+
 /** Bancos quiere cambiar la nota de un depósito de efectivo vigente. */
 export class MovimientoDeUnDeposito extends ReglaDeNegocioInfringida {
   readonly codigo = 'movimiento_de_un_deposito_de_efectivo';

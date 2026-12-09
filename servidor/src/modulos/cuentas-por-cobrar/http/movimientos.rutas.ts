@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { FastifyPluginAsyncZod, ZodTypeProvider } from 'fastify-type-provider-zod';
+import { PERMISO_DE_CONFIRMAR } from '../dominio/reglas-de-movimientos.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { MovimientosControlador } from './movimientos.controlador.js';
 import {
@@ -27,6 +28,14 @@ function rutasDeLectura(app: FastifyInstance, controlador: MovimientosControlado
     schema: { tags: etiquetas, params: esquemaParamsMovimiento },
     preHandler: ver,
     handler: controlador.obtener,
+  });
+}
+
+function rutaDeNotasParaConfirmar(app: FastifyInstance, controlador: MovimientosControlador): void {
+  app.withTypeProvider<ZodTypeProvider>().get(`${RUTA}/:movimientoId/notas-para-confirmar`, {
+    schema: { tags: etiquetas, params: esquemaParamsMovimiento },
+    preHandler: proteger({ permiso: PERMISO_DE_CONFIRMAR }),
+    handler: controlador.notasParaConfirmar,
   });
 }
 
@@ -64,6 +73,7 @@ function rutasDeEscritura(app: FastifyInstance, controlador: MovimientosControla
 export function rutasMovimientos(controlador: MovimientosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeLectura(app, controlador);
+    rutaDeNotasParaConfirmar(app, controlador);
     rutasDeEscritura(app, controlador);
   };
 }

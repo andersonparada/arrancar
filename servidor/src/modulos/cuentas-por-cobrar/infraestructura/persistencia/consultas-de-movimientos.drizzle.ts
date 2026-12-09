@@ -27,6 +27,7 @@ const columnas = {
   referencia: m.referencia,
   fotoArchivoId: m.fotoArchivoId,
   documentoDeInventarioId: m.documentoDeInventarioId,
+  movimientoDeBancoId: m.movimientoDeBancoId,
   movimientoRelacionadoId: m.movimientoRelacionadoId,
   estado: m.estado,
   creadoPor: m.creadoPor,

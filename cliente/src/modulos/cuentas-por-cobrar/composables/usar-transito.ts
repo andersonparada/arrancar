@@ -61,15 +61,24 @@ function usarVentanaDelDestino(datos: DatosDeLaCaja, pendiente: Ref<Movimiento |
   });
 }
 
-/** Aceptar o rechazar lo que está en tránsito: un depósito espera su boleta; un traslado, el turno que lo recibe. */
-export function usarTransito(datos: DatosDeLaCaja) {
+/** Abre la ventana del depósito con Bancos; responde `false` si Bancos no está activo y el depósito se confirma como antes. */
+export type AbrirDepositoEnBancos = (movimiento: Movimiento) => Promise<boolean>;
+
+/**
+ * Aceptar o rechazar lo que está en tránsito: un depósito espera su nota de Bancos (o, sin Bancos, su boleta); un
+ * traslado, el turno que lo recibe.
+ */
+export function usarTransito(datos: DatosDeLaCaja, abrirEnBancos?: AbrirDepositoEnBancos) {
   const pendiente = ref<Movimiento | null>(null);
   const destinos = ref<Turno[]>([]);
   const ventana = usarVentanaDelDestino(datos, pendiente);
 
   async function aceptar(movimiento: Movimiento): Promise<void> {
     pendiente.value = movimiento;
-    if (movimiento.tipo !== 'traslado') return aceptarDeposito(datos, movimiento);
+    if (movimiento.tipo !== 'traslado') {
+      if (await abrirEnBancos?.(movimiento)) return;
+      return aceptarDeposito(datos, movimiento);
+    }
     const turnos = await traerDestinos(movimiento);
     if (!turnos) return;
     destinos.value = turnos;

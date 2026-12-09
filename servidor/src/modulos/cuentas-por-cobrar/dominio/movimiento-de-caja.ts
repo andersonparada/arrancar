@@ -37,6 +37,8 @@ export interface PropiedadesDeMovimiento {
   referencia: string | null;
   fotoArchivoId: string | null;
   documentoDeInventarioId: string | null;
+  /** La nota de Bancos que confirmó el depósito (VCJ-10); solo un depósito la lleva. */
+  movimientoDeBancoId: string | null;
   movimientoRelacionadoId: string | null;
   claveDeIdempotencia: string | null;
   estado: 'vigente' | 'anulada';
@@ -45,7 +47,13 @@ export interface PropiedadesDeMovimiento {
 /** Lo necesario para registrar un movimiento: lo que escribe la persona y lo que el servidor sabe del medio y el concepto. */
 export interface DatosParaRegistrarMovimiento extends Omit<
   PropiedadesDeMovimiento,
-  'id' | 'confirmacion' | 'confirmadoPor' | 'estado' | 'documentoDeInventarioId' | 'montoEnCentavos'
+  | 'id'
+  | 'confirmacion'
+  | 'confirmadoPor'
+  | 'estado'
+  | 'documentoDeInventarioId'
+  | 'movimientoDeBancoId'
+  | 'montoEnCentavos'
 > {
   montoEnCentavos: number;
   claseDelMedio: ClaseDeMedio;
@@ -106,6 +114,7 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
       confirmacion: esDeTransito(datos.tipo) ? 'en_transito' : 'no_aplica',
       confirmadoPor: null,
       documentoDeInventarioId: null,
+      movimientoDeBancoId: null,
       estado: 'vigente',
     });
   }
@@ -134,6 +143,16 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
   confirmar(porUsuarioId: string): void {
     this.exigirEnTransito();
     this.propiedades = { ...this.propiedades, confirmacion: 'confirmado', confirmadoPor: porUsuarioId };
+  }
+
+  /**
+   * Un depósito se confirma con la nota de Bancos que lo recibió (VCJ-10): queda ligado a ella.
+   * @throws MovimientoSinTransito si no es un depósito; MovimientoYaConfirmado, MovimientoYaAnulado
+   */
+  confirmarConNotaDeBancos(porUsuarioId: string, movimientoDeBancoId: string): void {
+    if (this.propiedades.tipo !== 'deposito') throw new MovimientoSinTransito();
+    this.confirmar(porUsuarioId);
+    this.propiedades = { ...this.propiedades, movimientoDeBancoId };
   }
 
   /** El dinero no se aceptó: vuelve a una caja por un contramovimiento. */

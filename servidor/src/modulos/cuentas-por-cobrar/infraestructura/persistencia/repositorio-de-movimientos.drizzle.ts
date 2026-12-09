@@ -29,10 +29,10 @@ export class RepositorioDeMovimientosDrizzle implements RepositorioDeMovimientos
   }
 
   async guardarConfirmacion(movimiento: MovimientoDeCaja): Promise<void> {
-    const { confirmacion, confirmadoPor } = movimiento.instantanea();
+    const { confirmacion, confirmadoPor, movimientoDeBancoId } = movimiento.instantanea();
     await transaccionEnCurso()
       .update(movimientosDeCaja)
-      .set({ confirmacion, confirmadoPor, confirmadoEn: sql`now()` })
+      .set({ confirmacion, confirmadoPor, movimientoDeBancoId, confirmadoEn: sql`now()` })
       .where(eq(movimientosDeCaja.id, movimiento.id.valor));
   }
 

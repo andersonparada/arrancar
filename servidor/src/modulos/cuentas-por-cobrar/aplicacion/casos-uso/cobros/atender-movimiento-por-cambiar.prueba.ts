@@ -10,12 +10,19 @@ const MOVIMIENTO = crypto.randomUUID();
 function casoCon(
   cobrosDelMovimiento: CobroDeUnMovimiento[],
   depositosDelMovimiento: Array<{ id: string; estado: 'vigente' | 'anulado' }> = [],
+  depositosDeCajaDelMovimiento: number[] = [],
 ) {
   const cobros = { delMovimiento: async () => cobrosDelMovimiento } as unknown as RepositorioDeCobros;
   const depositos = {
     delMovimiento: async () => depositosDelMovimiento,
   } as unknown as RepositorioDeDepositosDeEfectivo;
-  return new AtenderMovimientoPorCambiar({ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), cobros, depositos });
+  const depositosDeCaja = { depositosQueLoUsan: async () => depositosDeCajaDelMovimiento };
+  return new AtenderMovimientoPorCambiar({
+    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    cobros,
+    depositos,
+    depositosDeCaja,
+  });
 }
 const cobro = (estado: CobroDeUnMovimiento['estado']): CobroDeUnMovimiento => ({
   id: crypto.randomUUID(),
@@ -30,6 +37,16 @@ describe('aviso de Bancos sobre la nota de un cobro', () => {
       const caso = casoCon([cobro('vigente')]);
       await expect(caso.ejecutar(operador, { movimientoId: MOVIMIENTO, cambio })).rejects.toMatchObject({
         codigo: 'movimiento_de_un_cobro',
+      });
+    },
+  );
+
+  it.each(['anular', 'eliminar', 'corregir'] as const)(
+    'con el depósito de un turno rechaza %s la nota que lo confirmó',
+    async (cambio) => {
+      const caso = casoCon([], [], [7]);
+      await expect(caso.ejecutar(operador, { movimientoId: MOVIMIENTO, cambio })).rejects.toMatchObject({
+        codigo: 'movimiento_de_un_deposito_de_caja',
       });
     },
   );

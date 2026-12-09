@@ -2884,13 +2884,25 @@ público que el otro reporte de conciliación).
    Bancos no está activo (una caja ya encendida de antes sí se puede apagar).
    **Caminos «sin Bancos» que se quitan:** con Bancos activo, `ConfirmarMovimiento` rechaza un **depósito** con
    `deposito_se_confirma_en_bancos`: ya no lo confirma una segunda persona sin la nota de Bancos (solo se puede rechazar); se confirmará al
-   ligar la nota de Bancos (VCJ-10, aún sin programar). **Datos existentes:** una empresa con la caja encendida antes de esta decisión en
+   ligar la nota de Bancos (VCJ-10, programado el 2026-12-08: ver más abajo). **Datos existentes:** una empresa con la caja encendida antes de esta decisión en
    una cuenta sin Bancos conserva su caja y sigue confirmando depósitos con segunda persona (no se rompe nada ni se apaga sola); el cobro
    `directo` sin Bancos con la caja encendida sigue admitiendo cheque, transferencia y tarjeta por la misma razón. Esos dos caminos solo
    existen para esos datos y se pueden retirar cuando no quede ninguno.
    **Depósito en tránsito hasta VCJ-10:** con Bancos activo la pantalla de la caja no ofrece «Confirmar depósito» (solo «Aceptar traslado» en los
    traslados) y explica que el depósito se confirmará en Bancos. El depósito queda en tránsito hasta VCJ-10 (impide apagar la caja,
    `caja_con_efectivo_en_transito`); «Rechazar» sirve solo si el dinero no llegó al banco, porque devuelve el monto a la caja como ingreso.
+   **VCJ-10 (2026-12-08): el depósito de turno se confirma con Bancos.** `ConfirmarMovimiento` (permiso `movimientos.confirmar`, otra persona
+   salvo en un negocio de una sola) recibe, con Bancos activo, **una de dos cosas**: `cuentaBancariaId` (con `fecha` y `referencia`
+   opcionales; se registra la nota de crédito con `bancos.registrar_nota_de_origen`, origen = el movimiento de caja, concepto
+   `deposito_de_efectivo_cobrado`, y la fecha por omisión es hoy) o `movimientoDeBancoId` (se liga una nota que ya existe). Las dos juntas:
+   `datos_de_bancos_contradictorios`; ninguna: `deposito_se_confirma_en_bancos`. La nota existente debe ser un **crédito vigente del mismo
+   monto, sin origen en otro documento (ni transferencia, inverso o saldo inicial) y que ningún otro depósito de caja, cobro o depósito de
+   efectivo use** (`nota_de_bancos_no_sirve` con el motivo). El depósito guarda `movimiento_de_banco_id` (columna que ya existía) y la
+   migración `0011_vcj_10_nota_de_bancos_unica` la vuelve **única** (una nota confirma a lo más un depósito; cierra la carrera). La nota
+   que confirmó un depósito **no se anula, elimina ni corrige desde Bancos** (`bancos.movimiento_por_cambiar` → `movimiento_de_un_deposito_de_caja`).
+   Nuevo `GET /cuentas-por-cobrar/movimientos/:id/notas-para-confirmar` (`movimientos.confirmar`): las notas candidatas (hasta 50). Sin Bancos
+   (caja encendida desde antes) todo sigue como estaba: confirma otra persona, sin nota; pedir datos de Bancos da `bancos_no_disponible`.
+   Pantalla de Caja: «Confirmar depósito» abre una ventana con las dos opciones (cuenta, fecha y boleta, o elegir la nota).
    **El servidor hace cumplir la regla (corrección):** `AbrirTurno`, `RegistrarMovimiento` y `ConfirmarMovimiento` exigen la función `caja`
    encendida de la empresa (`exigirCajaEncendida`, `caja_no_disponible`; puerto `FuncionesDeEmpresa.cajaEncendida`). Como `caja` solo se
    enciende con Bancos, una cuenta nueva sin Bancos no abre turnos, no deposita ni confirma; la confirmación sin Bancos queda solo para la caja

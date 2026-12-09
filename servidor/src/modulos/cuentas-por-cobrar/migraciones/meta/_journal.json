@@ -78,6 +78,13 @@
       "when": 1796273685338,
       "tag": "0010_depositos_de_efectivo_recibos",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796782773327,
+      "tag": "0011_vcj_10_nota_de_bancos_unica",
+      "breakpoints": true
     }
   ]
 }

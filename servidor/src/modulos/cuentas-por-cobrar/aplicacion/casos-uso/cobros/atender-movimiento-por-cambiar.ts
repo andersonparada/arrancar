@@ -2,8 +2,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { CambioDeMovimiento } from '../../../../core/contratos/bancos.contratos.js';
 import { MovimientoDeUnCobro } from '../../../dominio/cobros/errores-de-cobros.js';
-import { MovimientoDeUnDeposito } from '../../../dominio/cobros/errores-de-depositos.js';
+import { MovimientoDeUnDeposito, MovimientoDeUnDepositoDeCaja } from '../../../dominio/cobros/errores-de-depositos.js';
 import type { RepositorioDeCobros } from '../../puertos/puertos-de-cobros.js';
+import type { LecturaDeNotasParaLigar } from '../../puertos/puertos-de-deposito-de-caja.js';
 import type { RepositorioDeDepositosDeEfectivo } from '../../puertos/puertos-de-depositos.js';
 
 /** Lo que trae el aviso `bancos.movimiento_por_cambiar`. */
@@ -16,6 +17,8 @@ export interface DependenciasDeAtenderMovimiento {
   unidadDeTrabajo: UnidadDeTrabajo;
   cobros: RepositorioDeCobros;
   depositos: RepositorioDeDepositosDeEfectivo;
+  /** Los depósitos de caja confirmados con una nota de Bancos. */
+  depositosDeCaja: Pick<LecturaDeNotasParaLigar, 'depositosQueLoUsan'>;
 }
 
 const VERBO_DEL_CAMBIO: Record<CambioDeMovimiento, string> = {
@@ -32,15 +35,17 @@ const VERBO_DEL_CAMBIO: Record<CambioDeMovimiento, string> = {
  * nada. Si el movimiento es el depósito o la nota de un cobro vigente o rechazado, rechaza todo cambio (corregir,
  * eliminar, reclasificar, desmarcar y también anular, mientras no exista anular cobros); si solo hay cobros anulados,
  * rechaza únicamente eliminarlo, porque el cobro lo sigue citando. Lo mismo vale para la nota de un depósito de efectivo
- * (se anula desde Ventas y cobros). Sin cobro ni depósito no hace nada (idempotente).
+ * (se anula desde Ventas y cobros). La nota que confirmó el depósito de un turno no cambia nunca. Sin cobro ni depósito no hace nada (idempotente).
  */
 export class AtenderMovimientoPorCambiar {
   constructor(private readonly dependencias: DependenciasDeAtenderMovimiento) {}
 
   /** @throws MovimientoDeUnCobro */
   ejecutar(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<void> {
-    const { unidadDeTrabajo, cobros, depositos } = this.dependencias;
+    const { unidadDeTrabajo, cobros, depositos, depositosDeCaja } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      const [deCaja] = await depositosDeCaja.depositosQueLoUsan(aviso.movimientoId);
+      if (deCaja !== undefined) throw new MovimientoDeUnDepositoDeCaja(deCaja, VERBO_DEL_CAMBIO[aviso.cambio]);
       const deDepositos = await depositos.delMovimiento(aviso.movimientoId);
       const depositoCitado = deDepositos.find(({ estado }) => estado === 'vigente' || aviso.cambio === 'eliminar');
       if (depositoCitado) throw new MovimientoDeUnDeposito(VERBO_DEL_CAMBIO[aviso.cambio]);

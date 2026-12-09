@@ -6664,6 +6664,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   las recomendaciones y respondió su operación: hay ganado ajeno (GP-13 a), los cuatro rubros ganaderos pesan igual, hay
   plantaciones (CU-P13 a), renta en especie o aparcería (CU-P14 a), jornaleros con IGSS (CU-P15 a) y ventas con anticipos de
   habilitación (CU-P11 fase 2 con diseño propio). Respuestas en §21 de cada diseño.
+- **2026-12-08 — VCJ-10 (Ventas y cobros): depósito de turno con Bancos** (`diseno-ventas-y-caja.md` §24.10-Z.5). Con Bancos activo, el
+  depósito en tránsito de la caja se confirma registrando la nota de crédito en la cuenta que lo recibió o ligando una nota de Bancos que ya
+  existe (mismo monto, vigente, sin otro uso); queda guardada en `movimientos_de_caja.movimiento_de_banco_id`, ahora única
+  (migración `0011_vcj_10_nota_de_bancos_unica`). Esa nota no se anula ni se elimina desde Bancos. Ruta nueva
+  `GET …/movimientos/:id/notas-para-confirmar` y ventana «Confirmar el depósito» en la pantalla Caja. **Pendiente:** probarla de punta a
+  punta en el navegador; la anulación de un depósito ya confirmado sigue sin existir (se rechaza solo mientras está en tránsito).
 - **2026-12-02 — VYC-F2 (corrección): el servidor hace cumplir «la caja exige Bancos».** Abrir turno, registrar movimientos y confirmar
   (depósito o traslado) exigen la función `caja` encendida de la empresa (`caja_no_disponible`, `exigirCajaEncendida`, puerto
   `FuncionesDeEmpresa.cajaEncendida`). Como `caja` solo se enciende con Bancos (o ya estaba encendida «de antes»), una cuenta nueva sin Bancos

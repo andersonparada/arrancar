@@ -86,6 +86,10 @@ const indicesYUnicos = (t: T) => [
   uniqueIndex('movimientos_de_caja_idempotencia_unica')
     .on(t.empresaId, t.claveDeIdempotencia)
     .where(sql`${t.claveDeIdempotencia} is not null`),
+  // Una nota de Bancos confirma a lo más un depósito de caja (VCJ-10): cierra la carrera de dos que la ligan a la vez.
+  uniqueIndex('movimientos_de_caja_nota_de_bancos_unica')
+    .on(t.movimientoDeBancoId)
+    .where(sql`${t.movimientoDeBancoId} is not null`),
   index('movimientos_de_caja_turno_tipo_idx').on(t.turnoId, t.tipo),
   index('movimientos_de_caja_creado_idx').on(t.empresaId, t.creadoEn),
   index('movimientos_de_caja_en_transito_idx')
@@ -98,7 +102,6 @@ const indicesDeLlaves = (t: T) => [
   indiceParcial('movimientos_de_caja_concepto_idx', t.conceptoId),
   indiceParcial('movimientos_de_caja_autorizacion_idx', t.autorizacionId),
   indiceParcial('movimientos_de_caja_foto_idx', t.fotoArchivoId),
-  indiceParcial('movimientos_de_caja_movimiento_de_banco_idx', t.movimientoDeBancoId),
   indiceParcial('movimientos_de_caja_documento_de_inventario_idx', t.documentoDeInventarioId),
   indiceParcial('movimientos_de_caja_relacionado_idx', t.movimientoRelacionadoId),
 ];

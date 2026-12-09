@@ -122,6 +122,19 @@ describe('MovimientoDeCaja: en tránsito, confirmar, rechazar y anular', () => {
     expect(() => movimiento.rechazar('x')).toThrow(MovimientoYaConfirmado);
   });
 
+  it('un depósito se confirma con su nota de Bancos y queda ligado a ella (VCJ-10)', () => {
+    const deposito = registrar({ tipo: 'deposito', conceptoId: null, tipoDelConcepto: null, fotoArchivoId: 'boleta' });
+
+    deposito.confirmarConNotaDeBancos('otra-persona', 'nota-1');
+
+    expect(deposito.instantanea()).toMatchObject({ confirmacion: 'confirmado', movimientoDeBancoId: 'nota-1' });
+    expect(() => deposito.confirmarConNotaDeBancos('x', 'nota-2')).toThrow(MovimientoYaConfirmado);
+  });
+
+  it('solo un depósito se liga a una nota de Bancos', () => {
+    expect(() => traslado().confirmarConNotaDeBancos('x', 'nota-1')).toThrow(MovimientoSinTransito);
+  });
+
   it('un movimiento que no es de tránsito no se confirma ni se rechaza', () => {
     expect(() => registrar().confirmar('x')).toThrow(MovimientoSinTransito);
   });

@@ -23,7 +23,7 @@ const contexto = computed(() => ({ puedeConfirmar: props.puedeConfirmar, bancosA
     <h2 id="titulo-en-transito" class="text-lg font-semibold">Dinero en tránsito</h2>
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
       Mientras no se confirme, este dinero no está en ninguna caja. Confirme o rechace cada uno cuando llegue; con
-      Bancos activo, los depósitos se confirman en Bancos.
+      Bancos activo, el depósito se confirma con su nota de Bancos.
     </p>
     <div class="grid gap-3 lg:grid-cols-2">
       <TarjetaBase v-for="movimiento in movimientos" :key="movimiento.id" class="space-y-2">

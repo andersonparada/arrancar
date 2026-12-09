@@ -8,6 +8,7 @@ import {
   ObtenerReciboDeCobro,
   ReporteDeCobrosDirectos,
 } from '../aplicacion/casos-uso/cobros/leer-cobros.js';
+import { NotasDeBancosParaCajaDrizzle } from '../infraestructura/persistencia/notas-de-bancos-para-caja.drizzle.js';
 import { AtenderMovimientoPorCambiar } from '../aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.js';
 import { ReporteDeAnticiposDeServicioVencidos } from '../aplicacion/casos-uso/cobros/reporte-de-anticipos-vencidos.js';
 import { RegistrarCobro } from '../aplicacion/casos-uso/cobros/registrar-cobro.js';
@@ -67,6 +68,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
     unidadDeTrabajo,
     cobros: new RepositorioDeCobrosDrizzle(),
     depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
+    depositosDeCaja: new NotasDeBancosParaCajaDrizzle(),
   });
   mediador.escuchar('cuentas-por-cobrar', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),

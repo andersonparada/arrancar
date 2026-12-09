@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularMovimiento } from '../aplicacion/casos-uso/movimientos/anular-movimiento.js';
 import type { ConfirmarMovimiento } from '../aplicacion/casos-uso/movimientos/confirmar-movimiento.js';
+import type { ListarNotasParaConfirmar } from '../aplicacion/casos-uso/movimientos/listar-notas-para-confirmar.js';
 import type { ListarMovimientos } from '../aplicacion/casos-uso/movimientos/listar-movimientos.js';
 import type { ObtenerMovimiento } from '../aplicacion/casos-uso/movimientos/obtener-movimiento.js';
 import type { RechazarMovimiento } from '../aplicacion/casos-uso/movimientos/rechazar-movimiento.js';
@@ -11,6 +12,7 @@ import type {
   ConfirmarMovimientoSolicitado,
   FiltroDeMovimientosSolicitado,
   ParamsMovimiento,
+  RechazarMovimientoSolicitado,
   RegistrarMovimientoSolicitado,
 } from './movimientos.esquemas-http.js';
 
@@ -21,6 +23,7 @@ export interface CasosDeUsoDeMovimientos {
   anular: AnularMovimiento;
   confirmar: ConfirmarMovimiento;
   rechazar: RechazarMovimiento;
+  notasParaConfirmar: ListarNotasParaConfirmar;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -51,12 +54,13 @@ export class MovimientosControlador {
     return respuesta.status(204).send();
   };
 
+  notasParaConfirmar = (solicitud: FastifyRequest<{ Params: ParamsMovimiento }>) =>
+    this.casosDeUso.notasParaConfirmar.ejecutar(operadorDe(solicitud), solicitud.params.movimientoId);
+
   confirmar = (solicitud: FastifyRequest<{ Params: ParamsMovimiento; Body: ConfirmarMovimientoSolicitado }>) =>
     this.casosDeUso.confirmar.ejecutar(operadorDe(solicitud), solicitud.params.movimientoId, solicitud.body);
 
-  rechazar = (
-    solicitud: FastifyRequest<{ Params: ParamsMovimiento; Body: ConfirmarMovimientoSolicitado | null | undefined }>,
-  ) =>
+  rechazar = (solicitud: FastifyRequest<{ Params: ParamsMovimiento; Body: RechazarMovimientoSolicitado }>) =>
     this.casosDeUso.rechazar.ejecutar(
       operadorDe(solicitud),
       solicitud.params.movimientoId,

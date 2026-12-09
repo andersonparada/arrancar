@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   decimalObligatorio,
+  fechaOpcional,
   idObligatorio,
   idOpcional,
   textoObligatorio,
@@ -48,11 +49,19 @@ export const esquemaFiltroDeMovimientos = z.object({
 
 export const esquemaParamsMovimiento = z.object({ movimientoId: z.uuid() });
 export const esquemaAnularMovimiento = z.object({ motivo: textoObligatorio(300) });
-export const esquemaConfirmarMovimiento = z.object({ turnoDestinoId: idOpcional() });
-export const esquemaRechazarMovimiento = esquemaConfirmarMovimiento.nullish();
+export const esquemaRechazarMovimiento = z.object({ turnoDestinoId: idOpcional() }).nullish();
+/** Aceptar un traslado (`turnoDestinoId`) o confirmar un depósito con Bancos (cuenta o nota existente, VCJ-10). */
+export const esquemaConfirmarMovimiento = z.object({
+  turnoDestinoId: idOpcional(),
+  cuentaBancariaId: idOpcional(),
+  movimientoDeBancoId: idOpcional(),
+  fecha: fechaOpcional(),
+  referencia: textoOpcional(60),
+});
 
 export type RegistrarMovimientoSolicitado = z.infer<typeof esquemaRegistrarMovimiento>;
 export type FiltroDeMovimientosSolicitado = z.infer<typeof esquemaFiltroDeMovimientos>;
 export type ParamsMovimiento = z.infer<typeof esquemaParamsMovimiento>;
 export type AnularMovimientoSolicitado = z.infer<typeof esquemaAnularMovimiento>;
 export type ConfirmarMovimientoSolicitado = z.infer<typeof esquemaConfirmarMovimiento>;
+export type RechazarMovimientoSolicitado = z.infer<typeof esquemaRechazarMovimiento>;

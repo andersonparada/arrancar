@@ -22,6 +22,8 @@ export interface MovimientoDeCajaDto {
   referencia: string | null;
   fotoArchivoId: string | null;
   documentoDeInventarioId: string | null;
+  /** La nota de Bancos que confirmó el depósito. */
+  movimientoDeBancoId: string | null;
   movimientoRelacionadoId: string | null;
   estado: 'vigente' | 'anulada';
   creadoPor: string | null;
@@ -64,7 +66,20 @@ export interface SolicitudDeMotivo {
   motivo: string;
 }
 
-/** Al aceptar un traslado, en qué turno abierto de otra caja entra el dinero. */
-export interface SolicitudDeConfirmacion {
+/**
+ * Lo que el depósito necesita de Bancos al confirmarse (VCJ-10): la cuenta que lo recibió (se registra la nota de
+ * crédito) **o** el movimiento de Bancos que ya existe (se liga).
+ */
+export interface DatosDeBancosDelDeposito {
+  cuentaBancariaId?: string | null | undefined;
+  movimientoDeBancoId?: string | null | undefined;
+  /** La fecha de la nota nueva; hoy si falta. */
+  fecha?: string | null | undefined;
+  /** La boleta o referencia de la nota nueva. */
+  referencia?: string | null | undefined;
+}
+
+/** Al aceptar un traslado, en qué turno abierto de otra caja entra el dinero; al confirmar un depósito, los datos de Bancos. */
+export interface SolicitudDeConfirmacion extends DatosDeBancosDelDeposito {
   turnoDestinoId: string | null;
 }
