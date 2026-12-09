@@ -164,6 +164,7 @@ export class EventosDeMovimientos {
       conceptosDespues: await this.armador.conceptosDe(despues),
       marcadoAntes: marcadaParaCuentasPorPagar(antes),
       marcadoDespues: marcadaParaCuentasPorPagar(despues),
+      revertido: antes.revertidoEn !== null,
     });
     await this.publicador.publicar([evento]);
   }

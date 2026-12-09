@@ -84,7 +84,8 @@ function sinCambioContable(anterior: PartidaPlanificada, nueva: PartidaPlanifica
 
 /**
  * Cambiar el concepto o el desglose de un movimiento (también marcar o desmarcar una nota): una partida de hoy que pasa
- * el monto de la cuenta de los conceptos viejos a la de los nuevos. Si caen en la misma cuenta, no hay partida.
+ * el monto de la cuenta de los conceptos viejos a la de los nuevos. Si caen en la misma cuenta, o si el movimiento ya
+ * está revertido (su partida y su reversa se compensan), no hay partida.
  */
 export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
   readonly nombres = ['bancos.movimiento_reclasificado'] as const;
@@ -92,6 +93,7 @@ export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
   planear(evento: EventoParaRegla): PlanDeHecho {
     exigirVersionUno(evento);
     const datos = datosDelEvento<EventosDominio['bancos.movimiento_reclasificado']>(evento);
+    if (datos.revertido) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     return {
       tipo: 'partida',
       partida: {

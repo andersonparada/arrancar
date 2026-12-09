@@ -248,9 +248,14 @@ describe('reclasificar', () => {
         conceptosDespues: [concepto(10_000, { conceptoId: 'concepto-2' })],
         marcadoAntes: false,
         marcadoDespues: false,
+        revertido: false,
         ...cambios,
       }),
     );
+
+  it('si el movimiento ya está revertido no hay partida', () => {
+    expect(reclasificar({ revertido: true })).toMatchObject({ tipo: 'sin_partida', fechaDelHecho: '2026-06-05' });
+  });
 
   it('de un débito: sale del concepto viejo y entra al nuevo, hoy, solo si cambian de cuenta', () => {
     const plan = reclasificar({});

@@ -123,6 +123,8 @@ export interface DatosDeMovimientoReclasificado {
   /** La nota estaba (y queda) marcada para Cuentas por pagar: su concepto va a `pagos_por_aplicar`, no a un gasto. */
   marcadoAntes: boolean;
   marcadoDespues: boolean;
+  /** El movimiento ya fue revertido (tiene inverso): su partida y su reversa se compensan, no hay qué reclasificar. */
+  revertido: boolean;
 }
 
 declare module '../eventos/bus-eventos.js' {

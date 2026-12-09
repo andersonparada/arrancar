@@ -6599,5 +6599,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Contabilidad (sin crear el mes). Bancos la usa para que el cheque de un mes cerrado se anule siempre con inverso y para no
   eliminar ni blanquear lo de un mes cerrado (`movimiento_en_periodo_contable_cerrado`); el Libro de compras, para no eliminar un
   documento cuyo mes de efecto cerró (`documento_contabilizado_en_periodo_cerrado`). El evento `movimiento_reclasificado` ganó
-  `tipo`, `marcadoAntes` y `marcadoDespues`. Sin migraciones. Pendiente: regla `comision_con_factura` (CT-P15) y llevar al
+  `tipo`, `marcadoAntes`, `marcadoDespues` y `revertido` (un movimiento ya revertido no se reclasifica en Contabilidad:
+  su partida y su reversa se compensan, `sin_partida`). Sin migraciones. Pendiente: regla `comision_con_factura` (CT-P15) y llevar al
   contador la eliminación de transferencias. Detalle en `docs/modulos/diseno-contabilidad.md` (CT-5 hecho).

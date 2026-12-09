@@ -182,6 +182,7 @@ describe('reclasificar', () => {
       conceptosDespues: [concepto(10_000, 'concepto-2')],
       marcadoAntes: false,
       marcadoDespues: false,
+      revertido: false,
       ...cambios,
     });
 
@@ -207,6 +208,18 @@ describe('reclasificar', () => {
 
     expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'sin_partida' });
     expect(e.partidasAutomaticas()).toHaveLength(1);
+  });
+
+  it('reclasificar un movimiento ya revertido no contabiliza nada', async () => {
+    await e.avisar(registrada());
+    await e.avisar(anulada('con_inverso', '2026-03-12'));
+    const antes = e.partidasAutomaticas().length;
+    const evento = reclasificada({ revertido: true });
+
+    await e.avisar(evento);
+
+    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'sin_partida' });
+    expect(e.partidasAutomaticas()).toHaveLength(antes);
   });
 
   it('anular después reversa también la reclasificación', async () => {
