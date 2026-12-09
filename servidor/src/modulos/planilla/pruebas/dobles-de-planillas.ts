@@ -81,6 +81,12 @@ export class PlanillasEnMemoria implements RepositorioDePlanillas, ConsultasDePl
     return this.ordinariasVigentes(grupoDePagoId).some((p) => p.desde <= periodo.hasta && p.hasta >= periodo.desde);
   }
 
+  async hayComplementariaPendiente(originalId: string): Promise<boolean> {
+    return [...this.registros.values()]
+      .map(planillaADto)
+      .some((p) => p.complementaA === originalId && (p.estado === 'borrador' || p.estado === 'calculada'));
+  }
+
   private ordinariasVigentes(grupoDePagoId: string): PlanillaDto[] {
     return [...this.registros.values()]
       .map(planillaADto)

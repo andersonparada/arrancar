@@ -1,9 +1,10 @@
-import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
 import { sumarDias } from '../../dominio/periodos-de-planilla.js';
 import { novedades } from './novedades.tablas.js';
+import { planillas } from './planillas.tablas.js';
 
 /** Cuántos días antes del período se leen las novedades que completan una semana o un promedio (art. 129 y séptimo). */
 const DIAS_PREVIOS = 14;
@@ -64,22 +65,24 @@ async function previasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): P
     );
 }
 
-/** Las novedades vigentes de las personas en el período que otra planilla ya tomó (una complementaria las suma a su cálculo). */
+/** Las novedades vigentes de las personas en el período que otra planilla aprobada o pagada ya tomó (como lo ya pagado, que solo cuenta esas). */
 async function yaTomadasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Fila[]> {
   if (planilla.tipo !== 'complementaria' || trabajadorIds.length === 0) return [];
-  return transaccionEnCurso()
-    .select()
+  const filas = await transaccionEnCurso()
+    .select({ novedad: novedades })
     .from(novedades)
+    .innerJoin(planillas, eq(planillas.id, novedades.planillaId))
     .where(
       and(
         eq(novedades.estado, 'vigente'),
         inArray(novedades.trabajadorId, trabajadorIds),
         gte(novedades.fecha, planilla.desde),
         lte(novedades.fecha, planilla.hasta),
-        isNotNull(novedades.planillaId),
         ne(novedades.planillaId, planilla.planillaId),
+        inArray(planillas.estado, ['aprobada', 'pagada']),
       ),
     );
+  return filas.map((f) => f.novedad);
 }
 
 /** Agrupa las novedades pendientes y las previas por persona. */

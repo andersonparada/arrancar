@@ -14,6 +14,15 @@ export class PeriodoFueraDelGrupo extends DatoInvalido {
   }
 }
 
+/** La ordinaria ya tiene una complementaria sin aprobar: dos a la vez pagarían dos veces el séptimo y la bonificación. */
+export class ComplementariaPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'complementaria_pendiente';
+
+  constructor() {
+    super('Esa planilla ya tiene una complementaria sin aprobar: apruébela o anúlela antes de crear otra.');
+  }
+}
+
 /** Ya hay una ordinaria vigente del grupo cuyo período se cruza con el indicado. */
 export class PlanillaYaExiste extends ReglaDeNegocioInfringida {
   readonly codigo = 'planilla_ya_existe';

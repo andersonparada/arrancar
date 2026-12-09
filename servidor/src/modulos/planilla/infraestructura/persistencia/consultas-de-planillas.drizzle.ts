@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, ne } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { FiltroDePlanillas, PlanillaDto } from '../../aplicacion/dto/planilla.dto.js';
@@ -53,6 +53,15 @@ export class ConsultasDePlanillasDrizzle implements ConsultasDePlanillas {
           gte(planillas.hasta, periodo.desde),
         ),
       )
+      .limit(1);
+    return fila !== undefined;
+  }
+
+  async hayComplementariaPendiente(originalId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: planillas.id })
+      .from(planillas)
+      .where(and(eq(planillas.complementaA, originalId), inArray(planillas.estado, ['borrador', 'calculada'])))
       .limit(1);
     return fila !== undefined;
   }

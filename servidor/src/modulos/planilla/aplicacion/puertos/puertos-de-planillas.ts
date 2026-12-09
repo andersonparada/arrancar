@@ -28,6 +28,8 @@ export interface ConsultasDePlanillas {
   ultimoPeriodoDelGrupo(grupoDePagoId: string): Promise<string | null>;
   /** ¿Hay una ordinaria no anulada del grupo con un período que se cruza con el dado? */
   hayOrdinariaQueSeCruza(grupoDePagoId: string, periodo: Periodo): Promise<boolean>;
+  /** ¿Tiene la ordinaria una complementaria todavía en borrador o calculada? */
+  hayComplementariaPendiente(originalId: string): Promise<boolean>;
 }
 
 /** Una persona que tocó la planilla y por qué (S1): quien aprueba no puede ser ninguna de ellas. */

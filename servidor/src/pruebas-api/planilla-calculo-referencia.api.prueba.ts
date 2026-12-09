@@ -131,6 +131,25 @@ describe('planilla complementaria (§3.7: solo lo que faltó)', () => {
   });
 });
 
+describe('dos complementarias del mismo período (no pagar dos veces el séptimo)', () => {
+  it('no permite otra mientras la primera no esté aprobada, y sí después de aprobarla', async () => {
+    const original = await calculada(9, 5);
+    await aprobador.post(`${RUTA_DE_PLANILLAS}/${original.id}/aprobar`, MOTIVO);
+    const primera = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${original.id}/complementaria`, {});
+    await registrarDias(primera.cuerpo.id, { n: 9, cuantos: 1, desde: 5 });
+    await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${primera.cuerpo.id}/calcular`, {});
+
+    const segunda = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${original.id}/complementaria`, {});
+    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${primera.cuerpo.id}/aprobar`, MOTIVO);
+    const despues = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${original.id}/complementaria`, {});
+
+    expect(segunda.estado).toBe(422);
+    expect(segunda.cuerpo.error.codigo).toBe('complementaria_pendiente');
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+    expect(despues.estado).toBe(201);
+  });
+});
+
 describe('concurrencia (§3.7)', () => {
   it('dos cálculos a la vez de la misma planilla se turnan: ninguno falla y queda un solo recibo', async () => {
     const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, 8);
