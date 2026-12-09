@@ -21,5 +21,6 @@ export const columnasDeConceptos = (): Columna[] => [
   { clave: 'esCargoBancario', titulo: 'Lo origina el banco', requerido: true, tipo: 'siNo' },
   { clave: 'pideDatosDeIntereses', titulo: 'Pide datos de intereses', requerido: true, tipo: 'siNo' },
   { clave: 'admiteFactura', titulo: 'Admite factura', requerido: true, tipo: 'siNo' },
+  { clave: 'noAsignableAProduccion', titulo: 'No asignable a producción', requerido: true, tipo: 'siNo' },
   { clave: 'activo', titulo: 'Activo', requerido: true, tipo: 'siNo' },
 ];

@@ -27,6 +27,7 @@ export const datosParaCambiarEstado = (concepto: Concepto): DatosConcepto => ({
   esCargoBancario: concepto.esCargoBancario,
   pideDatosDeIntereses: concepto.pideDatosDeIntereses,
   admiteFactura: concepto.admiteFactura,
+  noAsignableAProduccion: concepto.noAsignableAProduccion,
   activo: !concepto.activo,
 });
 

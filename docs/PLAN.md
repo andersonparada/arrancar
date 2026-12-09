@@ -7178,3 +7178,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `moduloDeOrigen` queda sin partida (lo contabiliza su origen). La revisión del cierre avisa, en diciembre y en el
   período 13, de la bolsa agrícola con saldo y de la cosecha al costo con el marco NIIF. Pruebas de roles, de la regla, de los
   avisos y de la API de enlaces. Pendiente: los nombres NIIF van a la plantilla de cuentas cuando exista CT-1p.
+
+- **2026-12-02 — CU-0d (Libro de compras y Bancos, servidor y formularios): marca `no_asignable_a_produccion`.** Columna
+  booleana (falso por omisión) en `libro_de_compras.conceptos_de_gasto` y `bancos.conceptos` (migraciones `0044` y `0043`), en
+  el DTO, el Zod, el Excel, las definiciones del generador y los formularios de ambos conceptos. La semilla y la migración solo
+  marcan «Intereses y recargos a proveedores» y «Comisiones bancarias» (intereses y cargos son gasto, NIIF 25.2); publicidad,
+  administración y otros los marca la empresa. Cultivos la leerá en CU-5 (`concepto_no_asignable`). Sin tablas nuevas, así que
+  no cambia la clasificación de privilegios.

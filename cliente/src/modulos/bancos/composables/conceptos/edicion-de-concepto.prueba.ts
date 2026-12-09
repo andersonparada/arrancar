@@ -10,6 +10,7 @@ const datos: DatosConcepto = {
   esCargoBancario: false,
   pideDatosDeIntereses: false,
   admiteFactura: false,
+  noAsignableAProduccion: false,
   activo: true,
 };
 const concepto: Concepto = { id: 'registro-1', ...datos, claveDeSistema: null };

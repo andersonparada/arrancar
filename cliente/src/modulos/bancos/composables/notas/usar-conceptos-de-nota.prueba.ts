@@ -14,6 +14,7 @@ const concepto = (id: string, nombre: string, extra: Partial<Concepto> = {}): Co
   esCargoBancario: false,
   pideDatosDeIntereses: false,
   admiteFactura: false,
+  noAsignableAProduccion: false,
   activo: true,
   claveDeSistema: null,
   ...extra,

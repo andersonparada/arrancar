@@ -1263,6 +1263,10 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-1** | Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
 | CU-1c | Catálogos (generador), Cultivos con variedades, productos y tratamiento; Destinos y Jornaleros (§22.8) | frontend | CU-1 | — |
 | **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
+| **CU-0d** (hecho 2026-12-02) | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 = a (aceptada) |
+| **CU-1** | Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración, permisos, catálogos (`0000`) con semillas, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4 |
+| CU-1c | Catálogos (generador), Cultivos con variedades y productos | frontend | CU-1 | — |
+| **CU-2** | Plantaciones, ciclos, parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
 | CU-2c | Plantaciones y Ciclos (lista, formulario con calculadora de superficie, ficha con Resumen y Presupuesto) | frontend | CU-2, CU-1c | — |
 | **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18 | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
 | CU-3c | Campo y Registrar labor (celular, con jornales en el IGSS y jornaleros, §22.8), lista de labores, pestañas Labores y Costos | frontend | CU-3, CU-2c | — |
@@ -1803,3 +1807,11 @@ anotado para su adenda; ver CU-P30):
 - **CU-P29 = a:** la merma normal se descuenta al cosechar y lo que falte en un conteo es faltante con causa.
 - **CU-P30 = a:** el pesaje de la venta a intermediarios (bruto, tara, descuentos y peso liquidado) va en la venta de Ventas y
   cobros, que descarga la bodega por el peso físico.
+### CU-0d hecho (2026-12-02)
+
+- Columna `no_asignable_a_produccion boolean not null default false` en `libro_de_compras.conceptos_de_gasto` (migración `0044`) y
+  `bancos.conceptos` (migración `0043`); viaja en el DTO, el esquema Zod, el Excel de cada recurso, las definiciones del
+  generador y los formularios del cliente (un interruptor; sin él, inactivar o editar desde la pantalla la habría apagado).
+- Semilla nueva y migración para las empresas ya sembradas (por nombre): solo «Intereses y recargos a proveedores» (Libro de
+  compras) y «Comisiones bancarias» (Bancos, concepto sin clave de sistema). Lo demás lo marca cada empresa.
+- La marca no se audita aparte: no es borrado ni inactivación. El bloqueo `concepto_no_asignable` lo programa CU-5 en Cultivos.

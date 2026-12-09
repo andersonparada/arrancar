@@ -22,6 +22,7 @@ const solicitud = (cambios: Partial<SolicitudDeConceptoDeGasto> = {}): Solicitud
   esProductoAgropecuario: false,
   esActivoFijo: false,
   esInventario: false,
+  noAsignableAProduccion: false,
   activo: true,
   ...cambios,
 });
@@ -67,6 +68,18 @@ describe('conceptos de gasto', () => {
     });
 
     expect(cambiado.nombre).toBe('Registro cambiado');
+  });
+
+  it('guarda y cambia la marca de no asignable a producción', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud({ noAsignableAProduccion: true }));
+    expect(creado.noAsignableAProduccion).toBe(true);
+
+    const cambiado = await casos.actualizar.ejecutar(operador, {
+      conceptoDeGastoId: creado.id,
+      solicitud: solicitud({ noAsignableAProduccion: false }),
+    });
+
+    expect(cambiado.noAsignableAProduccion).toBe(false);
   });
 
   it('avisa si no existe o es de otra empresa', async () => {

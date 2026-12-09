@@ -17,6 +17,7 @@ const datos = (cambios: Record<string, unknown> = {}) => ({
   esCargoBancario: false,
   pideDatosDeIntereses: false,
   admiteFactura: false,
+  noAsignableAProduccion: false,
   activo: true,
   ...cambios,
 });
@@ -72,6 +73,15 @@ describe('conceptos por API', () => {
     ]);
     expect(primera.every((c) => c.admiteFactura === false)).toBe(true);
     expect(segunda).toEqual(primera);
+  });
+
+  it('guarda la marca de no asignable a producción y la semilla marca las comisiones', async () => {
+    const marcado = datos({ nombre: 'Gasto no productivo', noAsignableAProduccion: true });
+    const creado = await cuenta.propietario.post(RUTA, marcado);
+    const comisiones = (await listar(cuenta)).find((c) => c.nombre === 'Comisiones bancarias');
+
+    expect(creado.cuerpo.noAsignableAProduccion).toBe(true);
+    expect(comisiones.noAsignableAProduccion).toBe(true);
   });
 
   it('un nombre que solo cambia en mayúsculas o acentos se rechaza como repetido', async () => {

@@ -7,11 +7,18 @@ export interface ConceptoInicial {
 }
 
 type Clasificacion = Pick<DatosDeConcepto, 'aplicaA' | 'actividadDeFlujo' | 'grupoDeFlujo'>;
-type Banderas = Partial<Pick<DatosDeConcepto, 'esCargoBancario' | 'pideDatosDeIntereses' | 'admiteFactura'>>;
+type Banderas = Partial<
+  Pick<DatosDeConcepto, 'esCargoBancario' | 'pideDatosDeIntereses' | 'admiteFactura' | 'noAsignableAProduccion'>
+>;
 
 /** Las banderas nacen apagadas (también `admiteFactura`); solo se enciende lo que se indica. */
 function concepto(claveDeSistema: string | null, nombre: string, resto: Clasificacion & Banderas): ConceptoInicial {
-  const apagadas = { esCargoBancario: false, pideDatosDeIntereses: false, admiteFactura: false };
+  const apagadas = {
+    esCargoBancario: false,
+    pideDatosDeIntereses: false,
+    admiteFactura: false,
+    noAsignableAProduccion: false,
+  };
   return { claveDeSistema, datos: { nombre, ...apagadas, ...resto, activo: true } };
 }
 
@@ -115,6 +122,7 @@ export const CONCEPTOS_SUGERIDOS: readonly ConceptoInicial[] = [
     aplicaA: 'debito',
     ...operacion('Comisiones bancarias'),
     esCargoBancario: true,
+    noAsignableAProduccion: true,
   }),
   concepto(null, 'Intereses ganados', {
     aplicaA: 'credito',

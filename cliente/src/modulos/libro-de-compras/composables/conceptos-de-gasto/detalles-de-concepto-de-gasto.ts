@@ -9,4 +9,5 @@ export const detallesDeConceptoDeGasto = (registro: ConceptoDeGasto): DetalleDeR
   { etiqueta: 'Producto agropecuario', valor: formatearSiNo(registro.esProductoAgropecuario) },
   { etiqueta: 'Activo fijo', valor: formatearSiNo(registro.esActivoFijo) },
   { etiqueta: 'Inventario', valor: formatearSiNo(registro.esInventario) },
+  { etiqueta: 'No asignable a producción', valor: formatearSiNo(registro.noAsignableAProduccion) },
 ];

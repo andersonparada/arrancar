@@ -8,6 +8,7 @@ export interface ConceptoDto {
   esCargoBancario: boolean;
   pideDatosDeIntereses: boolean;
   admiteFactura: boolean;
+  noAsignableAProduccion: boolean;
   activo: boolean;
   /** Si una nota de débito con este concepto pasa por aprobación (`bancos.aprobaciones.notas_de_debito`). */
   pideAprobacion: boolean;
