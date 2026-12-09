@@ -1,0 +1,195 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type {
+  ReglaDeRetencionRecibida,
+  RetencionDelClienteParaDestino,
+} from '../../../core/contratos/libro-de-ventas.contratos.js';
+import type { TratamientoDeAnticipos } from '../../dominio/cobros/anticipos.js';
+import type { Cobro, CobroNuevo } from '../../dominio/cobros/cobro.js';
+import type { RetencionPorAplicar } from '../../dominio/cobros/lineas-del-cobro.js';
+import type { FormaQueSeRegistra, MedioDeCobro } from '../../dominio/cobros/medios-del-cobro.js';
+
+/** El número del recibo ya tomado de la numeración activa, con el número impreso armado. */
+export interface NumeroDeRecibo {
+  numeracionId: string;
+  numero: number;
+  /** 0 si la empresa no reinicia la numeración cada año. */
+  anio: number;
+  numeroImpreso: string;
+}
+
+/** Elige la numeración activa de los recibos de cobro y toma su siguiente número, sin huecos (§25.4). */
+export interface NumeradorDeRecibos {
+  /** @throws NumeracionNoDisponible, NumeracionCambiada */
+  siguiente(operador: Operador, fecha: string): Promise<NumeroDeRecibo>;
+}
+
+/** Una nota de Bancos tal como Ventas y cobros la necesita para ligarla a un cobro. */
+export interface NotaParaCobrar {
+  movimientoId: string;
+  cuentaBancariaId: string;
+  fecha: string;
+  montoCentavos: number;
+  numero: number | null;
+  /** Es una nota de crédito suelta, vigente y marcada para Ventas y cobros. */
+  ligable: boolean;
+}
+
+/** Lo que Ventas y cobros lee de las notas de Bancos (infraestructura, sin orden). */
+export interface NotasDeBancos {
+  /** La nota con la fila bloqueada para este caso de uso; `null` si no existe en la empresa. */
+  bloquear(movimientoId: string): Promise<NotaParaCobrar | null>;
+}
+
+export interface DepositoPorRegistrar {
+  /** El id que tendrá el cobro: Bancos lo guarda como el origen del movimiento, sin llave. */
+  cobroId: string;
+  cuentaBancariaId: string;
+  fecha: string;
+  montoCentavos: number;
+  beneficiario: string;
+  referencia: string | null;
+}
+
+/** La orden a Bancos (`bancos.registrar_nota_de_origen`), con el concepto «Cobros a clientes». */
+export interface OrdenesAlBanco {
+  /** @throws BancosNoDisponible si el módulo no está activo. */
+  registrarDeposito(operador: Operador, deposito: DepositoPorRegistrar): Promise<{ movimientoId: string }>;
+}
+
+export interface RetencionPorInformar {
+  documentoId: string;
+  clienteId: string;
+  regla: ReglaDeRetencionRecibida;
+  baseCentavos: number;
+  montoCentavos: number;
+  motivo?: string | undefined;
+}
+
+/** Las órdenes a Libro de ventas que usa el cobro (retenciones del cliente). */
+export interface RetencionesDelLibro {
+  /** Las retenciones vigentes y sin descontar del cliente, de todos sus documentos. */
+  delCliente(operador: Operador, clienteId: string): Promise<RetencionDelClienteParaDestino[]>;
+  informar(operador: Operador, retencion: RetencionPorInformar): Promise<{ retencionId: string; avisos: string[] }>;
+  marcarDescontada(
+    operador: Operador,
+    retencion: { retencionId: string; cobroId: string; fecha: string },
+  ): Promise<void>;
+}
+
+/** Lo de la empresa que decide cómo se cobra. */
+export interface EntornoDelCobro {
+  cajaEncendida(): Promise<boolean>;
+  bancosActivo(operador: Operador): Promise<boolean>;
+  /** Si el régimen del mes es el general (dato de Libro de compras); sin ese módulo, `false`. */
+  regimenGeneral(operador: Operador, fecha: string): Promise<boolean>;
+}
+
+export interface ConfiguracionDeCobros {
+  topeDelDirectoCentavos(operador: Operador): Promise<number>;
+  tratamientoDeAnticipos(operador: Operador): Promise<TratamientoDeAnticipos>;
+}
+
+export interface AutorizacionPorConsumir {
+  autorizacionId: string;
+  accion: string;
+  hash: string;
+}
+
+/** La autorización de una segunda persona (`autorizaciones_de_caja`, §4.8): se usa una sola vez. */
+export interface AutorizacionesDeOperacion {
+  /** Verdadero si existía, era de esta operación y de quien la pide, no había vencido y ya no se puede reusar. */
+  consumir(operador: Operador, autorizacion: AutorizacionPorConsumir): Promise<boolean>;
+}
+
+export interface NuevaAplicacionDeCobro {
+  cargoId: string;
+  montoCentavos: number;
+  /** La del cobro. */
+  fecha: string;
+}
+
+export interface RepositorioDeCobros {
+  agregar(cobro: CobroNuevo): Promise<void>;
+  agregarAplicaciones(cobro: Pick<Cobro, 'id' | 'clienteId'>, lineas: readonly NuevaAplicacionDeCobro[]): Promise<void>;
+  agregarRetenciones(
+    cobro: Pick<Cobro, 'id' | 'clienteId'>,
+    retenciones: readonly RetencionPorAplicar[],
+  ): Promise<void>;
+  /** Hay otro cobro vigente que ya ligó esa nota de Bancos. */
+  notaLigada(movimientoId: string): Promise<boolean>;
+  /** Hay otro cobro con ese recibo de anticipo. */
+  dteDeAnticipoUsado(autorizacionFel: string): Promise<boolean>;
+  /** Los cobros cuyo depósito, nota o rechazo es ese movimiento de Bancos, de cualquier estado. */
+  delMovimiento(movimientoId: string): Promise<CobroDeUnMovimiento[]>;
+}
+
+export interface CobroDeUnMovimiento {
+  id: string;
+  numeroImpreso: string | null;
+  estado: Cobro['estado'];
+}
+
+/** Un cobro con lo que se calcula al leerlo: nunca se guarda. */
+export interface FilaDeCobro {
+  cobro: Cobro;
+  clienteNombre: string;
+  registradoPor: string | null;
+  aplicadoCentavos: number;
+  retenidoCentavos: number;
+  /** Lo cobrado que no se aplicó a ningún cargo. */
+  saldoAFavorCentavos: number;
+}
+
+export interface AplicacionLeida {
+  id: string;
+  cargoId: string;
+  documento: string;
+  /** El tipo de documento de la cartera (DTE); lo imprime el recibo («Ampara el pago de…», §25.6). */
+  tipo: string;
+  /** La autorización FEL del documento de Libro de ventas; `null` si no es un documento fiscal. */
+  autorizacionFel: string | null;
+  montoCentavos: number;
+  vigente: boolean;
+}
+
+export interface RetencionLeida extends AplicacionLeida {
+  retencionRecibidaId: string;
+}
+
+/** De qué ventas viene lo que abonó un cobro directo: quién vendió y si fue venta formal o de control. */
+export interface OrigenDeVentaDelCobro {
+  vendedores: string[];
+  clases: Array<'formal' | 'control'>;
+}
+
+export interface FiltroDeCobros {
+  clienteId?: string | undefined;
+  forma?: FormaQueSeRegistra | undefined;
+  medio?: MedioDeCobro | undefined;
+  estado?: 'vigente' | 'anulado' | 'rechazado' | undefined;
+  /** `AAAA-MM-DD`. */
+  desde?: string | undefined;
+  hasta?: string | undefined;
+}
+
+export interface PaginacionDeCobros {
+  pagina: number;
+  limite: number;
+}
+
+export interface ConsultasDeCobros {
+  listar(filtro: FiltroDeCobros, paginacion: PaginacionDeCobros): Promise<{ filas: FilaDeCobro[]; total: number }>;
+  buscar(id: string): Promise<FilaDeCobro | null>;
+  /** El nombre del cliente de la cuenta; `null` si no existe. */
+  nombreDelCliente(clienteId: string): Promise<string | null>;
+  aplicacionesDe(cobroId: string): Promise<AplicacionLeida[]>;
+  retencionesDe(cobroId: string): Promise<RetencionLeida[]>;
+  /** Los cobros directos vigentes del rango (§24.8-E, reporte «Cobrado sin caja ni banco»). */
+  directosDelRango(rango: { desde: string; hasta: string }): Promise<FilaDeCobro[]>;
+  /** El efectivo y los cheques directos vigentes hasta `hasta` (inclusive): el saldo de «Valores por depositar» a esa fecha, en centavos. */
+  valoresPorDepositarAl(hasta: string): Promise<number>;
+  /** Por cobro: quién vendió y la clase de las ventas que abonó. Los cobros sin ventas no aparecen. */
+  origenDeVentaDe(cobroIds: readonly string[]): Promise<Map<string, OrigenDeVentaDelCobro>>;
+  /** Anticipos de servicio vigentes con saldo a favor y fecha pactada anterior a `hoy` (§24.10-F3). */
+  anticiposDeServicioVencidos(hoy: string): Promise<FilaDeCobro[]>;
+}

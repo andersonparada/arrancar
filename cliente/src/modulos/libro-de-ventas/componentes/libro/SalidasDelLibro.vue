@@ -3,8 +3,11 @@ import { FileCheck, FileSearch, FileSpreadsheet, ListOrdered } from 'lucide-vue-
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { VENTANA_DEL_LIBRO as textos } from '../../textos-del-libro';
 
-/** Excel, borrador sin folios, emisión con folios y corrección del último folio; cada una con su permiso. */
-defineProps<{ ocupado: boolean }>();
+/**
+ * Excel, borrador sin folios, emisión con folios y corrección del último folio; cada una con su permiso. En un libro
+ * auxiliar no hay emisión: el borrador se ofrece como «Bajar PDF auxiliar» y «Emitir» no aparece.
+ */
+defineProps<{ ocupado: boolean; auxiliar?: boolean }>();
 defineEmits<{ exportar: []; borrador: []; emitir: []; corregirFolio: [] }>();
 </script>
 
@@ -24,12 +27,12 @@ defineEmits<{ exportar: []; borrador: []; emitir: []; corregirFolio: [] }>();
       variante="secundario"
       :icono="FileSearch"
       :deshabilitado="ocupado"
-      :title="textos.borradorAyuda"
+      :title="auxiliar ? textos.borradorAuxiliarAyuda : textos.borradorAyuda"
       @click="$emit('borrador')"
     >
-      {{ textos.borrador }}
+      {{ auxiliar ? textos.borradorAuxiliar : textos.borrador }}
     </BotonBase>
-    <BotonBase v-permiso="'libro-de-ventas.libro.emitir'" :icono="FileCheck" @click="$emit('emitir')">
+    <BotonBase v-if="!auxiliar" v-permiso="'libro-de-ventas.libro.emitir'" :icono="FileCheck" @click="$emit('emitir')">
       {{ textos.emitir }}
     </BotonBase>
     <BotonBase

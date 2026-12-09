@@ -1424,3 +1424,9 @@ el 1 de enero del año **siguiente** a la autorización.
 **Dependencia nueva (misma fecha):** Ventas y Cuentas por cobrar son un solo módulo, «Ventas y cobros» (clave `cuentas-por-cobrar`), para
 el que **Inventarios es opcional**. Producción sigue aparte y depende de Inventarios. Lo que cambia para este módulo está en
 `diseno-ventas-y-caja.md` §24.2: las órdenes de venta siguen siendo las mismas, y su `modulo_de_origen` es `cuentas-por-cobrar`.
+
+**VCJ-3 hecho (2026-12-02, migración `0023_vcj3_origen_de_ventas`):** las clases `salida_por_venta` y `devolucion_de_venta`, las columnas
+`modulo_de_origen` y `documento_de_origen_id` con su único parcial idempotente, las órdenes `inventarios.registrar_salida_por_venta`,
+`registrar_devolucion_de_venta` y `anular_documento_de_origen`, el costo de la devolución que sigue el de su salida (el motor, §7.1) y
+la regla de que un documento con origen solo se anula desde ese origen. La devolución de venta es una entrada que dentro del día se
+ordena con las salidas. Detalle y pendientes en la bitácora de `PLAN.md`.

@@ -36,16 +36,14 @@ export const AYUDA_DE_LA_NATURALEZA =
 
 export const TEXTO_DE_NO_SE_DEBE: TextoLegal = {
   texto:
-    'Si la factura original se anuló o se devolvió, registre la nota de crédito del proveedor en Libro de compras (el crédito fiscal del IVA que se tomó debe revertirse).',
-  pendienteDeCotejo: true,
-  cita: 'Ley del IVA, arts. 7.4, 16, 18 y 37 (reversión del crédito fiscal en no_se_debe)',
+    'Si la deuda no existe porque hubo devolución, descuento o bonificación, pida al proveedor su nota de crédito y regístrela en Libro de compras en el mes en que la reciba: rebaja el crédito fiscal (Ley del IVA, art. 17). Si el proveedor anuló la factura y la empresa ya había tomado su crédito fiscal, ese crédito se quita, y si el mes ya se declaró, se rectifica la declaración. Si la empresa no tomó crédito fiscal por esa compra (por ejemplo, pequeño contribuyente o compra exenta), no hay nada que ajustar en el IVA. Si no se debe por otro motivo (cheque duplicado, error del sistema anterior), anote el motivo y guarde el respaldo.',
+  pendienteDeCotejo: false,
 };
 
-/** Sin plazos fijos hasta cotejar el Código Civil (P-4): solo advierte la interrupción por la entrega del cheque. */
+/** Con plazos del Código Civil (arts. 1501, 1506, 1508 y 1514); cotejado por el contador. */
 export const textoDePrescripcion = (fechaDelCheque: string): TextoLegal => ({
-  texto: `La prescripción no opera sola y la interrumpe el reconocimiento de la deuda (la entrega de este cheque, el ${fechaDelCheque}). Confirme con su abogado o contador que el plazo se cumplió.`,
-  pendienteDeCotejo: true,
-  cita: 'Código Civil: plazos de prescripción y su interrupción (sin plazos fijos hasta cotejar)',
+  texto: `La prescripción no borra la deuda por sí sola: la extingue cuando el deudor la hace valer (Código Civil, art. 1501). En general son 5 años desde que la deuda se pudo cobrar (art. 1508); 2 años para honorarios, sueldos y servicios, el precio de lo que vendió un comerciante y los alquileres (art. 1514). El plazo vuelve a empezar si la empresa reconoció la deuda ante el acreedor (de palabra, por escrito o con hechos, como entregarle este cheque fechado el ${fechaDelCheque}) o si pagó una parte (art. 1506). Si es una remuneración, rige el Código de Trabajo. Confirme con su abogado o contador que el plazo se cumplió.`,
+  pendienteDeCotejo: false,
 });
 
 export const TEXTO_DE_PAGADA_ANTES: TextoLegal = {

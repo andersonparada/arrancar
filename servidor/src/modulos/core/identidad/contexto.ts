@@ -21,6 +21,7 @@ import { ListarUsuarios } from './aplicacion/casos-uso/listar-usuarios.js';
 import { ObtenerPermisosDeUsuario } from './aplicacion/casos-uso/obtener-permisos-de-usuario.js';
 import { ObtenerResumenDeSesion } from './aplicacion/casos-uso/obtener-resumen-de-sesion.js';
 import { SugerirNombreDeUsuario } from './aplicacion/casos-uso/sugerir-nombre-de-usuario.js';
+import { VerificarCredencial } from './aplicacion/casos-uso/verificar-credencial.js';
 import { ValidarSesion } from './aplicacion/casos-uso/validar-sesion.js';
 import { ResolverOperadorDeUsuario } from './aplicacion/casos-uso/resolver-operador-de-usuario.js';
 import { ResolutorDeAcceso } from './aplicacion/resolutor-de-acceso.js';
@@ -38,7 +39,9 @@ import { ConsultasUsuariosDrizzle } from './infraestructura/persistencia/consult
 import { EmpresasDeLaSesionDrizzle } from './infraestructura/persistencia/empresas-de-la-sesion.drizzle.js';
 import { RepositorioSesionesDrizzle } from './infraestructura/persistencia/repositorio-sesiones.drizzle.js';
 import { RepositorioUsuariosDrizzle } from './infraestructura/persistencia/repositorio-usuarios.drizzle.js';
+import { LimiteDeIntentosEnMemoria } from './infraestructura/limite-de-intentos-en-memoria.js';
 import { TokensAleatorios } from './infraestructura/tokens-aleatorios.js';
+import { ValoresDeSesionEnRegistro } from './infraestructura/valores-de-sesion-en-registro.js';
 
 export { cifradorDeContrasenas };
 
@@ -53,14 +56,29 @@ export function usuariosEn(tx: Ejecutor) {
   return { repositorio, asignador: new AsignadorDeNombreDeUsuario({ usuarios: repositorio }) };
 }
 
+/** Con qué roles, módulos y permisos trabaja un usuario en una empresa (el mismo cálculo de la sesión). */
+export const resolutorDeAccesoDeUsuarios = new ResolutorDeAcceso({
+  empresas: new EmpresasDeLaSesionDrizzle(bd),
+  modulos: new CatalogoDeModulosEnRegistro(),
+  permisosDeUsuario,
+});
+
 /** El operador de un usuario en una empresa, para quien actúa sin petición (suscriptores de eventos). */
 export const operadorDeUsuario = new ResolverOperadorDeUsuario({
   usuarios: usuariosSinTransaccion,
-  resolutor: new ResolutorDeAcceso({
-    empresas: new EmpresasDeLaSesionDrizzle(bd),
-    modulos: new CatalogoDeModulosEnRegistro(),
-    permisosDeUsuario,
-  }),
+  resolutor: resolutorDeAccesoDeUsuarios,
+});
+
+/**
+ * A-13: verifica la contraseña de una segunda persona sin abrir sesión. Cinco fallos por usuario y clave (la caja) en
+ * diez minutos lo bloquean hasta que el más viejo salga de la ventana; además, 20 fallos por hora por usuario (en todas
+ * las cajas) y 20 por hora por solicitante.
+ */
+export const verificadorDeCredencial = new VerificarCredencial({
+  usuarios: usuariosSinTransaccion,
+  cifrador: cifradorDeContrasenas,
+  limite: new LimiteDeIntentosEnMemoria({ maximo: 5, ventanaEnSegundos: 600 }),
+  limiteGlobal: new LimiteDeIntentosEnMemoria({ maximo: 20, ventanaEnSegundos: 3600 }),
 });
 
 /** El servidor la ejecuta cada hora. */
@@ -77,9 +95,9 @@ function controladorDeUsuarios({ unidadDeTrabajo, auditoria }: DependenciasCompa
   return new UsuariosControlador({
     listar: new ListarUsuarios({ unidadDeTrabajo, consultas: new ConsultasUsuariosDrizzle() }),
     sugerirNombre: new SugerirNombreDeUsuario({ unidadDeTrabajo, asignador }),
-    crear: new CrearUsuario({ unidadDeTrabajo, repositorio, empresas, permisos, asignador, cifrador }),
+    crear: new CrearUsuario({ unidadDeTrabajo, repositorio, empresas, permisos, asignador, cifrador, auditoria }),
     actualizar: new ActualizarUsuario({ unidadDeTrabajo, repositorio, empresas, sesiones, auditoria }),
-    cambiarContrasena: new CambiarContrasena({ unidadDeTrabajo, repositorio, cifrador, sesiones }),
+    cambiarContrasena: new CambiarContrasena({ unidadDeTrabajo, repositorio, cifrador, sesiones, auditoria }),
     obtenerPermisos: new ObtenerPermisosDeUsuario({
       unidadDeTrabajo,
       repositorio,
@@ -104,7 +122,7 @@ function piezasDeSesion() {
 }
 
 /** Arma la sesión y entrega a las guardias el validador de tokens. */
-function controladorDeSesion(): SesionControlador {
+function controladorDeSesion({ unidadDeTrabajo }: DependenciasCompartidas): SesionControlador {
   const { tokens, vigencia, empresas, resolutor, bitacora } = piezasDeSesion();
   const cambiarEmpresa = new CambiarEmpresaActiva({ sesiones, empresas, resolutor, bitacora });
   const validar = new ValidarSesion({ sesiones, tokens, vigencia, resolutor });
@@ -118,7 +136,12 @@ function controladorDeSesion(): SesionControlador {
       vigencia,
     }),
     cerrar: new CerrarSesion({ sesiones, tokens }),
-    obtenerResumen: new ObtenerResumenDeSesion({ empresas, configuracion: configuracion.lector, cambiarEmpresa }),
+    obtenerResumen: new ObtenerResumenDeSesion({
+      empresas,
+      configuracion: configuracion.lector,
+      valoresDeModulos: new ValoresDeSesionEnRegistro(unidadDeTrabajo),
+      cambiarEmpresa,
+    }),
     cambiarEmpresa,
   });
 }
@@ -126,7 +149,7 @@ function controladorDeSesion(): SesionControlador {
 /** Raíz de composición del contexto de identidad: usuarios de la cuenta y sesiones. */
 export function componerIdentidad(compartidas: DependenciasCompartidas): FastifyPluginAsync {
   const usuarios = rutasUsuarios(controladorDeUsuarios(compartidas));
-  const sesion = rutasSesion(controladorDeSesion());
+  const sesion = rutasSesion(controladorDeSesion(compartidas));
   return async (app) => {
     await app.register(sesion);
     await app.register(usuarios);

@@ -1450,8 +1450,8 @@ Contabilidad escucha los eventos de §13.3 con el mecanismo CT-0 (registro de ev
 | A-11 | Core, privilegios | Clasificar las tablas de `ventas_y_caja` en `RESTRICCIONES_DE_PRIVILEGIOS` y extender su prueba y su TSDoc (§9.0). El migrador no cambia | No | VCJ-2 |
 | A-12 | Core, auditoría | Índice `(empresa_id, recurso, creado_en)` en `core.auditoria` (§14.2) | No | VCJ-7 |
 | A-13 | Core, identidad | Puerto para verificar la contraseña de otro usuario **sin abrir sesión**, con límite de intentos (§4.8) | No | VCJ-4 |
-| A-14 | Inventarios, Libro, Cartera | Un documento con origen en otro módulo solo se anula por la orden de ese origen, aunque el módulo esté apagado (§12, S-21) | No | VCJ-3 y VCJ-8 |
-| A-15 | `diseno-inventarios.md`, motor de costeo | `devolucion_de_venta` sigue el costo recalculado de su salida (§7.1, CV-7) | No: clase nueva | VCJ-3 |
+| A-14 | Inventarios, Libro, Cartera | Un documento con origen en otro módulo solo se anula por la orden de ese origen, aunque el módulo esté apagado (§12, S-21) | No | VCJ-3 (**hecho**, Inventarios) y VCJ-8 |
+| A-15 | `diseno-inventarios.md`, motor de costeo | `devolucion_de_venta` sigue el costo recalculado de su salida (§7.1, CV-7) | No: clase nueva | VCJ-3 (**hecho**) |
 
 ## 19. Convivencia y riesgos
 
@@ -1498,7 +1498,7 @@ _**La tabla vigente de VCJ-\* y CXC-\* está en §24.5.** Esta se conserva por t
 | VCJ-1c | Formas, Productos, Medios, Conceptos | frontend | VCJ-1 | — |
 | **VCJ-2** | Cajas con alcance, accesos, turnos, abrir y cerrar, responsable con aceptación; privilegios (A-11); llaves `(turno, caja, empresa)`; pruebas de RLS con dos cajeros y de un solo turno abierto | backend | VCJ-1 | VJ-P8 |
 | VCJ-2c | Cajas, abrir turno | frontend | VCJ-2 | — |
-| **VCJ-3** | Inventarios: clases de venta, columnas de origen, órdenes de salida, devolución y anulación, idempotencia, **costo de la devolución (A-15)** y **anular solo desde el origen (A-14)**; prueba de que el motor no las toma como devolución a proveedor y prueba venta → compra anterior → devolución | backend | VCJ-0b | — |
+| **VCJ-3** | Inventarios: clases de venta, columnas de origen, órdenes de salida, devolución y anulación, idempotencia, **costo de la devolución (A-15)** y **anular solo desde el origen (A-14)**; prueba de que el motor no las toma como devolución a proveedor y prueba venta → compra anterior → devolución | backend — **hecho** (2026-12-02, migración `0023_vcj3_origen_de_ventas` de Inventarios; decisiones y pendientes en la bitácora de `PLAN.md`) | VCJ-0b | — |
 | **VCJ-3b** | Core: verificar credencial sin abrir sesión (A-13); `autorizaciones_de_caja` y su caso de uso (§4.8) | backend | VCJ-2 | VJ-P12 |
 | **VCJ-4** | `RegistrarVenta` de contado de control: idempotencia con hash, correlativo, precios del servidor, checks por línea, combo, motivo, foto, fechas del servidor; `AnularVenta` con segunda persona y «¿volvió?»; pruebas de concurrencia | backend | VCJ-2, VCJ-3, VCJ-3b | VJ-P1, VJ-P3, VJ-P4, VJ-P12 |
 | VCJ-4c | **Mostrador** en celular, comprobante, compartir, autorización de encargado, bloqueo y cambio de usuario | frontend | VCJ-4 | — |
@@ -1520,7 +1520,7 @@ _**La tabla vigente de VCJ-\* y CXC-\* está en §24.5.** Esta se conserva por t
 | VCJ-QA | Punta a punta: negocio sin NIT → venta de control → fiado → abono con recibo; empresa inscrita con las dos formas en la misma caja → regularizar con abono → conciliación | pruebas-qa | VCJ-9 | — |
 | **REC-1** | Esqueleto de `produccion`, recetas, versiones, ingredientes (cantidad neta), sustitutos, costo teórico con `÷ (1 − merma)`; Excel | backend | VCJ-0b | VJ-P9 |
 | REC-1c | Recetas y costo por porción | frontend | REC-1 | — |
-| **REC-2** | Inventarios: clases `salida_a_produccion` y `entrada_de_produccion`, sus órdenes | backend | VCJ-3 | — |
+| **REC-2** | Inventarios: clases `salida_a_produccion` y `entrada_de_produccion`, sus órdenes | backend — **hecho** (2026-12-02, migración `0024_rec2_clases_de_produccion` de Inventarios) | VCJ-3 | — |
 | **REC-3** | Órdenes de producción: consumo, entrada, real contra teórico, anular | backend | REC-1, REC-2 | — |
 | REC-3c | Órdenes en el celular | frontend | REC-3 | — |
 | **REC-4** | Variaciones por `costo_recalculado`, con umbral de materialidad | backend | REC-3 | Umbral del contador (§22) |
@@ -1907,7 +1907,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-1c | Formas, Productos, Medios, Conceptos | frontend | VCJ-1 | VCJ-2 | — |
 | **VCJ-2** | Cajas con alcance, **caja directa**, turnos, responsable; pruebas de RLS con dos cajeros | backend | VYC-E1 | VCJ-1, CXC-1 | — |
 | VCJ-2c | Cajas, abrir turno | frontend | VCJ-2 | CXC-1c | — |
-| **VCJ-3** | Inventarios: clases de venta, órdenes, idempotencia, A-14, A-15, **origen por línea** (§24.2) | backend | VCJ-0b | VCJ-3b, VCJ-4 | — |
+| **VCJ-3** | Inventarios: clases de venta, órdenes, idempotencia, A-14, A-15, **origen por línea** (§24.2) | backend — **hecho** (2026-12-02; el origen por línea es un `documentoDeOrigenId` distinto con la misma clase y módulo, que VCJ-4i usa en la descarga posterior) | VCJ-0b | VCJ-3b, VCJ-4 | — |
 | **VCJ-3b** | Verificar credencial sin abrir sesión (A-13); autorizaciones | backend | VCJ-2 | VCJ-3 | — |
 | **VCJ-4** | `RegistrarVenta` de contado de control **sin descarga** (`servicio`, `bien_sin_existencia`), con turno o en caja directa; `AnularVenta` con §24.8-M; concurrencia. La regla de retenciones (§24.8-C) entra con la primera venta formal (VCJ-9) | backend | VCJ-1, VCJ-2, VCJ-3b | VCJ-3, CXC-2 | VU-P2, VU-P8 |
 | **VCJ-4i** (nuevo) | Venta con descarga: `articulo`, `platillo`, combo; «¿volvió la mercadería?» con kardex; acciones de §24.2 | backend | VCJ-3, VCJ-4 | VCJ-5 | VU-P3 |
@@ -2828,6 +2828,23 @@ liquidación `en_especie` con compras ligadas), `liquidacion_no_es_permuta` (`Da
 permutas usa `libro-de-ventas.documentos.liquidar-sin-dinero`. Reportes nuevos de Libro de ventas (sección Reportes, imprimen y exportan, no se
 apagan): «Retenciones de documentos anulados» y «Permutas por liquidar», con `libro-de-ventas.clientes-sin-auxiliar.ver` y `.exportar` (mismo
 público que el otro reporte de conciliación).
+
+#### Z. Decisiones del usuario del 2026-12-02 sobre apagar funciones (corrigen §24.8-K y §24.3)
+
+1. **Cheques también cuentan al apagar la caja.** La revisión «caja con valores sin retirar» mira el último arqueo de cierre de cada caja:
+   `efectivo_contado > 0` **o** `cheques_contados > 0` (§24.10-A4: los cheques se quedan en la caja y se cuentan aparte). Error
+   `caja_con_efectivo_sin_retirar`, con el mensaje «…cerraron con efectivo o cheques. Deposítelos o retírelos antes de apagar la caja».
+2. **Segunda persona: sin ventana de tiempo.** Se quita el plazo de 30 días de la contraseña puesta por otro. `CrearUsuario` deja la contraseña
+   inicial en la auditoría como `cambiar_contrasena` (recurso `core.usuarios`, con su autor, nunca el hash). La regla mira el **último** cambio
+   de contraseña: si lo hizo otra persona (el administrador al crearlo o al reiniciarla), ese usuario no autoriza con su credencial hasta que
+   la cambie él mismo; sigue contando como «otra persona», así que tampoco hay autoaprobación. Lo de «usuario creado hace poco» y «permiso
+   recién dado» conserva su ventana de días (§24.8-M.4). Los usuarios anteriores a este cambio no tienen el registro inicial: se les aplica la
+   ventana de creación como antes.
+3. **Apagar la caja o el control de existencias exige ver todas las cajas.** Se deja como está: quien configura sin `cajas.ver-todas` recibe
+   `requiere_ver_todas_las_cajas` (`ReglaDeNegocioInfringida`), porque con la seguridad por caja la revisión vería cero filas y fallaría abierta.
+4. **Un segundo conteo periódico el mismo día reemplaza al anterior.** El conteo vigente del día y tipo se anula (estado `anulada`, motivo
+   «Reemplazado por un conteo posterior del mismo día») en la misma transacción, con `auditoria.registrar` (`cuentas-por-cobrar.inventarios-periodicos`,
+   acción `anular`, con el conteo como estaba) y vale el nuevo. Ya no hay error de unicidad genérico.
 
 ## 25. Numeración por resoluciones y serie FEL al certificar (2026-11-29)
 

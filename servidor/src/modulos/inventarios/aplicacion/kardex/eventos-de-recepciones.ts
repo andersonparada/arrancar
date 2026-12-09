@@ -31,6 +31,7 @@ export function eventoDeCostoAjustado(datos: DatosParaEventos): CostoAjustado {
     ...comunes(datos),
     documentoDeCompraId: datos.documento.documentoDeCompraId,
     soporte: datos.documento.soporte,
+    moduloDeOrigen: datos.documento.moduloDeOrigen,
     repartos: datos.movimientos.map((m) => ({
       movimientoDeEntradaId: m.movimientoDeOrigenId!,
       absorbidoCentavos: Number(m.costoTotal),

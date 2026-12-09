@@ -8,6 +8,7 @@ import type {
   DocumentoGuardado,
   RepositorioDeDocumentos,
 } from '../../aplicacion/puertos/repositorio-de-documentos.js';
+import type { ClaseDeDocumento } from '../../dominio/documento.js';
 import { documentos } from './documentos.tablas.js';
 
 type Fila = typeof documentos.$inferSelect;
@@ -24,6 +25,8 @@ function aDocumento(fila: Fila): DocumentoGuardado {
     bodegaDeDestinoId: fila.bodegaDeDestinoId,
     estadoDeTraslado: fila.estadoDeTraslado,
     ajusteId: fila.ajusteId,
+    moduloDeOrigen: fila.moduloDeOrigen,
+    documentoDeOrigenId: fila.documentoDeOrigenId,
     ...datosDelHecho(fila),
   };
 }
@@ -70,6 +73,29 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
       .from(documentos)
       .where(
         and(eq(documentos.clase, 'saldo_inicial'), eq(documentos.bodegaId, bodegaId), eq(documentos.estado, 'vigente')),
+      );
+    return fila ? aDocumento(fila) : null;
+  }
+
+  async buscarPorOrigen({
+    clase,
+    modulo,
+    documentoId,
+  }: {
+    clase: ClaseDeDocumento;
+    modulo: string;
+    documentoId: string;
+  }): Promise<DocumentoGuardado | null> {
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(documentos)
+      .where(
+        and(
+          eq(documentos.clase, clase),
+          eq(documentos.moduloDeOrigen, modulo),
+          eq(documentos.documentoDeOrigenId, documentoId),
+          eq(documentos.estado, 'vigente'),
+        ),
       );
     return fila ? aDocumento(fila) : null;
   }

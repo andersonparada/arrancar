@@ -60,6 +60,7 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   facturas_anteriores_del_proveedor_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   facturas_anteriores_autorizacion_fel_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   datos_fiscales_de_empresa_vigencia_unica: 'Ya hay un régimen registrado desde ese mes.',
+  turnos_uno_abierto: 'Otra persona acaba de abrir un turno en esa caja; vuelva a revisar.',
   ...MENSAJES_DE_UNICOS_DE_CATALOGOS,
 };
 
@@ -70,6 +71,12 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   movimientos_linea_de_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
   documentos_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
   cuentas_padre_fk: 'La cuenta tiene cuentas inferiores: elimínelas antes o déjela como está.',
+  componentes_de_combo_producto_fk: 'El producto forma parte de un combo: quítelo del combo antes de eliminarlo.',
+  lineas_de_venta_producto_fk: 'El producto ya tiene ventas y no se puede eliminar: inactívelo.',
+  pagos_de_venta_medio_fk: 'El medio de pago ya tiene pagos y no se puede eliminar: inactívelo.',
+  movimientos_de_caja_medio_fk: 'El medio de pago ya tiene movimientos de caja y no se puede eliminar: inactívelo.',
+  ventas_forma_fk: 'La forma ya tiene ventas y no se puede eliminar: inactívela.',
+  ventas_numeracion_fk: 'La numeración ya tiene documentos y no se puede eliminar: inactívela.',
 };
 
 /** Restricciones únicas cuyo valor repetido lo escribe el usuario en un campo: el cliente lo marca ahí. */

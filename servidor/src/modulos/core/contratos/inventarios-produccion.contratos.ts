@@ -1,0 +1,75 @@
+import type {
+  OrigenDeOrdenDeInventarios,
+  RenglonDeOrdenDeInventarios,
+  RespuestaDeOrdenDeInventarios,
+} from './inventarios.contratos.js';
+
+/** Un renglón de lo que entra de una producción: lleva el costo fijo que calculó el origen, en centavos enteros. */
+export interface RenglonDeEntradaDeProduccion extends RenglonDeOrdenDeInventarios {
+  costoCentavos: number;
+  /** El lote por su código: si el artículo no lo tiene, Inventarios lo crea (el cultivo y el ciclo, p. ej.). No va con `loteId`. */
+  lote?: { codigo: string } | null;
+}
+
+/** Cuánto de un ajuste de costo absorbió la entrada y cuánto fue a resultados (lo ya vendido o consumido), con signo. */
+export interface RepartoDeAjusteDeCosto {
+  movimientoDeEntradaId: string;
+  absorbidoCentavos: number;
+  aResultadosCentavos: number;
+}
+
+declare module './mediador.contratos.js' {
+  /**
+   * Órdenes de Inventarios para Cultivos y Producción (`docs/modulos/diseno-ventas-y-caja.md` §7.1, paso REC-2). Igual
+   * que las de venta: corren en la transacción de quien las pide, sin permiso propio, idempotentes por `origen`, y se
+   * anulan con `inventarios.anular_documento_de_origen`.
+   */
+  interface OrdenesEntreModulos {
+    /** Saca de la bodega los insumos de una producción (aplicación, orden), al costo del método. */
+    'inventarios.registrar_salida_a_produccion': {
+      datos: {
+        origen: OrigenDeOrdenDeInventarios;
+        bodegaId: string;
+        fecha: string;
+        observaciones?: string | null;
+        renglones: RenglonDeOrdenDeInventarios[];
+      };
+      respuesta: RespuestaDeOrdenDeInventarios;
+    };
+    /** Mete a la bodega lo producido (cosecha, producto terminado) al costo fijo que calculó el origen. */
+    'inventarios.registrar_entrada_de_produccion': {
+      datos: {
+        origen: OrigenDeOrdenDeInventarios;
+        bodegaId: string;
+        fecha: string;
+        observaciones?: string | null;
+        renglones: RenglonDeEntradaDeProduccion[];
+      };
+      respuesta: RespuestaDeOrdenDeInventarios;
+    };
+    /**
+     * Ajusta el costo de entradas de producción ya hechas (el cierre de un ciclo reparte la diferencia): un costo adicional
+     * si `montoCentavos` es positivo, una rebaja de costo si es negativo, repartido por el valor de las entradas. Falla
+     * cerrada (S-7): si alguna entrada no existe, no se ve, no es de ese módulo o no es de uno de los
+     * `origenDeLasEntradas`, responde `entradas_de_origen_invalidas` y no ajusta nada. Idempotente por
+     * `(modulo, documentoDeOrigenId)` y signo; se anula con `inventarios.anular_documento_de_origen`.
+     */
+    'inventarios.ajustar_costo_de_origen': {
+      datos: {
+        modulo: string;
+        /** El documento que pide el ajuste (el cierre). */
+        documentoDeOrigenId: string;
+        /** Los documentos de origen de las entradas (las cosechas del ciclo): cada entrada debe ser de uno de ellos. */
+        origenDeLasEntradas: string[];
+        fecha: string;
+        /** Ids de los documentos `entrada_de_produccion` que reciben el ajuste. */
+        entradas: string[];
+        /** Centavos enteros con signo, distinto de cero. */
+        montoCentavos: number;
+        base: 'valor';
+        observaciones?: string | null;
+      };
+      respuesta: { documentoId: string; repartos: RepartoDeAjusteDeCosto[] };
+    };
+  }
+}

@@ -5,6 +5,8 @@ import type { DefinicionModuloCliente, EntradaMenu, GrupoMenu, SeccionMenu } fro
 export interface FiltroMenu {
   moduloActivo: (clave: string) => boolean;
   puede: (permiso: string) => boolean;
+  /** Si la función de la empresa (clave de configuración) está encendida. */
+  funcionEncendida?: (clave: string) => boolean;
   esSuperacceso: boolean;
 }
 
@@ -37,7 +39,8 @@ function seccionesVisibles(grupo: GrupoMenu, filtro: FiltroMenu): SeccionVisible
   const permitidas = grupo.entradas.filter(
     (entrada) =>
       (!entrada.permiso || filtro.puede(entrada.permiso)) &&
-      (!entrada.requiereModulo || filtro.moduloActivo(entrada.requiereModulo)),
+      (!entrada.requiereModulo || filtro.moduloActivo(entrada.requiereModulo)) &&
+      (!entrada.requiereFuncion || filtro.funcionEncendida?.(entrada.requiereFuncion) === true),
   );
   return ORDEN_DE_SECCIONES.map((seccion) => ({
     clave: `${grupo.clave}/${seccion}`,

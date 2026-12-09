@@ -13,6 +13,8 @@ export interface EntradaMenu {
   permiso?: string;
   /** La entrada solo se muestra si este módulo está activo en la empresa (p. ej. `libro-de-compras`). */
   requiereModulo?: string;
+  /** Clave de configuración booleana (p. ej. `cuentas-por-cobrar.funciones.caja`): la entrada solo se muestra si está encendida. */
+  requiereFuncion?: string;
 }
 
 /** Grupo plegable del menú; normalmente uno por módulo, con el nombre que ve el usuario. */
@@ -67,6 +69,8 @@ declare module 'vue-router' {
     permiso?: string;
     /** Clave de un módulo que debe estar activo; si no, la ruta lleva a «sin permiso». */
     requiereModulo?: string;
+    /** Clave de configuración booleana que debe estar encendida (función de la empresa); si no, lleva a «sin permiso». */
+    requiereFuncion?: string;
     soloSuperacceso?: boolean;
     titulo?: string;
   }

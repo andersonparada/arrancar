@@ -10,7 +10,29 @@ export type ClaseDeDocumento =
   | 'entrada_de_traslado'
   | 'salida_especial'
   | 'ajuste'
-  | 'costo_adicional';
+  | 'costo_adicional'
+  | 'salida_por_venta'
+  | 'devolucion_de_venta'
+  | 'salida_a_produccion'
+  | 'entrada_de_produccion';
+
+/**
+ * Las clases que no se anulan desde Inventarios: el documento de un ajuste se anula anulando el ajuste, y los de una
+ * venta o una producción solo por la orden del módulo que los creó.
+ */
+export type ClaseSinAnulacionPropia =
+  'ajuste' | 'salida_por_venta' | 'devolucion_de_venta' | 'salida_a_produccion' | 'entrada_de_produccion';
+
+const CLASES_DE_OTRO_ORIGEN: readonly ClaseDeDocumento[] = [
+  'ajuste',
+  'salida_por_venta',
+  'devolucion_de_venta',
+  'salida_a_produccion',
+  'entrada_de_produccion',
+];
+
+export const esDeOtroOrigen = (clase: ClaseDeDocumento): clase is ClaseSinAnulacionPropia =>
+  CLASES_DE_OTRO_ORIGEN.includes(clase);
 
 /** Dónde va un traslado: salió y no ha entrado a ninguna bodega, o ya entró al destino. */
 export type EstadoDeTraslado = 'en_transito' | 'recibido';
@@ -65,6 +87,9 @@ export interface Documento {
   autorizacionFel: string | null;
   /** El ajuste aprobado del que nace (solo clase `ajuste`). */
   ajusteId: string | null;
+  /** Solo en las clases que ordena otro módulo (venta): quién y con qué documento. */
+  moduloDeOrigen: string | null;
+  documentoDeOrigenId: string | null;
   estado: EstadoDeDocumento;
   motivoDeAnulacion: string | null;
   /** Recomendaciones del servidor que no impidieron guardar. */
@@ -150,7 +175,7 @@ const RUTA = '/inventarios';
 
 /** Cada clase de documento se anula por su propia ruta (y su propio permiso); el documento de un ajuste se anula
  * anulando el ajuste. */
-const RUTA_DE_ANULACION: Record<Exclude<ClaseDeDocumento, 'ajuste'>, string> = {
+const RUTA_DE_ANULACION: Record<Exclude<ClaseDeDocumento, ClaseSinAnulacionPropia>, string> = {
   entrada_manual: 'entradas',
   salida_por_consumo: 'salidas',
   recepcion_de_compra: 'recepciones',
@@ -204,7 +229,9 @@ export class ApiDocumentos {
 
   /** Anula el documento y recalcula el costo desde su fecha; el motivo queda en la auditoría. */
   anular(
-    documento: Pick<Documento, 'id' | 'documentoRelacionadoId'> & { clase: Exclude<ClaseDeDocumento, 'ajuste'> },
+    documento: Pick<Documento, 'id' | 'documentoRelacionadoId'> & {
+      clase: Exclude<ClaseDeDocumento, ClaseSinAnulacionPropia>;
+    },
     motivo: string,
   ) {
     return this.http.crear<Documento>(

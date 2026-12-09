@@ -162,6 +162,27 @@
       "when": 1796012687433,
       "tag": "0022_vcj0b_consumo_interno",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796269923922,
+      "tag": "0023_vcj3_origen_de_ventas",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796276982396,
+      "tag": "0024_rec2_clases_de_produccion",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796773748030,
+      "tag": "0025_cu0a_costo_de_origen",
+      "breakpoints": true
     }
   ]
 }

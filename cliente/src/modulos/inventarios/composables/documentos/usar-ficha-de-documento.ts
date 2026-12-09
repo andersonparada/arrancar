@@ -1,6 +1,6 @@
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { apiDocumentos, type Documento } from '../../servicios/documentos.api';
+import { apiDocumentos, esDeOtroOrigen, type Documento } from '../../servicios/documentos.api';
 import { usarVentanaDeMotivo } from '../compartido/usar-ventana-de-motivo';
 import { tituloDeDocumento } from './detalles-de-documento';
 import { usarFelDeDocumento } from './usar-fel-de-documento';
@@ -19,7 +19,7 @@ export function usarFichaDeDocumento(documentoId: string) {
   const anulacion = usarVentanaDeMotivo(
     (motivo) => {
       const { id, clase, documentoRelacionadoId } = datos.value!;
-      if (clase === 'ajuste') throw new Error('El documento de un ajuste se anula anulando el ajuste.');
+      if (esDeOtroOrigen(clase)) throw new Error('Este documento se anula desde donde se creó (el ajuste o la venta).');
       return apiDocumentos.anular({ id, clase, documentoRelacionadoId }, motivo);
     },
     async () => {

@@ -11,6 +11,11 @@ export interface PosicionEnKardex {
   readonly fecha: string; // AAAA-MM-DD
   readonly secuencia: number;
   readonly tipo: TipoDeMovimiento;
+  /**
+   * Solo en la entrada de una devolución de venta: dentro del día va con las salidas (después de la salida que devuelve,
+   * que puede ser del mismo día), no con las entradas.
+   */
+  readonly enOrdenDeSalida?: boolean;
 }
 
 /** Reparto de un costo adicional o rebaja: la parte que le tocó a una entrada, que el motor divide en absorbido y a resultados. */
@@ -48,6 +53,11 @@ export interface MovimientoDeCosto extends PosicionEnKardex {
   readonly reparto?: RepartoDeCosto;
   /** Solo en salidas: una devolución a proveedor. */
   readonly devolucion?: DevolucionAProveedor;
+  /**
+   * Solo en la entrada de una devolución de venta: la salida que devuelve. Su valor es la parte del costo **ya
+   * recalculado** de esa salida (A-15); `valor` solo cuenta si el recorrido no ve la salida (no cambió).
+   */
+  readonly devolucionDeVenta?: { readonly salidaId: string };
 }
 
 /** De qué capa salió cuánto (PEPS). */

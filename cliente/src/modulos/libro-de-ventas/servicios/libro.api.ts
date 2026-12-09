@@ -56,6 +56,10 @@ export interface LibroDelPeriodo {
   regimenIva: string;
   tipoDeLibro: TipoDeLibro;
   titulo: string;
+  /** Auxiliar sin folios (primario y pecuario, pequeño contribuyente): solo se baja el PDF, no se emite. */
+  auxiliar: boolean;
+  /** La nota que el PDF auxiliar lleva al pie; nula si no lleva. */
+  nota: string | null;
   empresa: { nombre: string; nit: string | null };
   columnas: ColumnaDelServidor[];
   filas: FilaDelLibro[];
@@ -96,7 +100,7 @@ export class ApiLibro {
     return this.http.descargar(`${RUTA}/${periodo}/exportar`);
   }
 
-  /** El PDF sin folios: no gasta nada. */
+  /** El PDF sin folios: no gasta nada (en un libro auxiliar es el único PDF, y se baja como auxiliar). */
   borrador(periodo: string): Promise<ArchivoDescargado> {
     return this.http.descargar(`${RUTA}/${periodo}/pdf`);
   }

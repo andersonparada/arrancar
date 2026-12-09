@@ -4,7 +4,8 @@ import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { interpretarErrorDePostgres } from '../../../core/compartido/infraestructura/errores-de-postgres.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { NotaDeLaFacturaDto } from '../../aplicacion/dto/documento-de-venta.dto.js';
+import { liquidacionADto } from '../../aplicacion/dto/liquidacion.dto.js';
+import { notasDe, sumaDeNotasVigentes } from './notas-de-documento.drizzle.js';
 import { retencionADto, type RetencionRecibidaDto } from '../../aplicacion/dto/retenciones.dto.js';
 import type {
   ClaveDeDocumentoDeVenta,
@@ -20,6 +21,7 @@ import { mapeadorDeDocumentoDeVenta } from './documento-de-venta.mapeador.js';
 import { documentos } from './documentos.tablas.js';
 import { fichaDe, type FilaDeDocumento } from './ficha-de-documento-de-venta.mapeador.js';
 import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
+import { liquidacionesDe } from './repositorio-de-liquidaciones.drizzle.js';
 import { retencionDeFila } from './retencion-recibida.mapeador.js';
 import { retencionesRecibidas } from './retenciones-recibidas.tablas.js';
 
@@ -34,24 +36,6 @@ function conElMismoNumeroOAutorizacion(clave: ClaveDeDocumentoDeVenta) {
   );
   const misma = clave.autorizacionFel ? sql`${documentos.autorizacionFel} = ${clave.autorizacionFel}` : sql`false`;
   return sql`((${mismoNumero}) or ${misma})`;
-}
-
-/** Las notas (de cualquier clase, vigentes o anuladas) que corrigen al documento. */
-async function notasDe(documentoId: string): Promise<NotaDeLaFacturaDto[]> {
-  const filas = await transaccionEnCurso()
-    .select({
-      id: documentos.id,
-      tipo: documentos.tipo,
-      serie: documentos.serie,
-      numero: documentos.numero,
-      fechaEmision: documentos.fechaEmision,
-      total: documentos.total,
-      estado: documentos.estado,
-    })
-    .from(documentos)
-    .where(eq(documentos.documentoAfectadoId, documentoId))
-    .orderBy(asc(documentos.fechaEmision), asc(documentos.creadoEn));
-  return filas;
 }
 
 /** Las retenciones del documento (vigentes y anuladas), en el orden en que nacieron; las de IVA antes que las de ISR. */
@@ -94,21 +78,6 @@ async function filaDe(documentoId: string, bloquear: boolean): Promise<FilaDeDoc
   const consulta = transaccionEnCurso().select().from(documentos).where(eq(documentos.id, documentoId));
   const [fila] = bloquear ? await consulta.for('update') : await consulta;
   return fila;
-}
-
-/** Suma de las notas de una clase que siguen vigentes: lo que ya corrigieron de la factura. */
-async function sumaDeNotasVigentes(facturaId: string, tipo: 'nota_de_credito' | 'nota_de_debito') {
-  const [suma] = await transaccionEnCurso()
-    .select({
-      total: sql<string>`coalesce(sum(${documentos.total}), 0)::text`,
-      iva: sql<string>`coalesce(sum(${documentos.iva}), 0)::text`,
-      cantidad: sql<string>`count(*)::text`,
-    })
-    .from(documentos)
-    .where(
-      and(eq(documentos.documentoAfectadoId, facturaId), eq(documentos.estado, 'vigente'), eq(documentos.tipo, tipo)),
-    );
-  return { total: aCentavos(suma!.total), iva: aCentavos(suma!.iva), cantidad: Number(suma!.cantidad) };
 }
 
 /** Documentos de venta en PostgreSQL; la seguridad por empresa (RLS) limita todo a la empresa de la transacción. */
@@ -156,10 +125,11 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
   async buscar(documentoId: string, bloquear: boolean): Promise<DocumentoGuardadoDeVenta | null> {
     const fila = await filaDe(documentoId, bloquear);
     if (!fila) return null;
-    const [lineas, notas, retenciones] = await Promise.all([
+    const [lineas, notas, retenciones, liquidaciones] = await Promise.all([
       lineasDe(documentoId),
       notasDe(documentoId),
       retencionesDe(documentoId),
+      liquidacionesDe(documentoId),
     ]);
     const hechos = {
       anulado: fila.estado === 'anulado',
@@ -167,7 +137,11 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
       notasVigentes: notas.filter((nota) => nota.estado === 'vigente').length,
       notasEnTotal: notas.length,
     };
-    return { ficha: fichaDe(fila, { lineas, notas, retenciones, hechos }), hechos, clienteId: fila.clienteId };
+    return {
+      ficha: fichaDe(fila, { lineas, notas, retenciones, liquidaciones: liquidaciones.map(liquidacionADto), hechos }),
+      hechos,
+      clienteId: fila.clienteId,
+    };
   }
 
   async facturaConNotas(facturaId: string, bloquear: boolean): Promise<FacturaConNotasGuardada | null> {
@@ -202,6 +176,7 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
         motivoDeAnulacion: datos.motivo,
         causaDeAnulacion: datos.causa,
         fechaDeAnulacion: datos.fecha,
+        anulacionPendienteEnDestinoEn: datos.pendienteEnElDestino ? new Date() : null,
         ...cambioDeAutoria(),
       })
       .where(eq(documentos.id, documentoId));

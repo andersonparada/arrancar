@@ -11,6 +11,7 @@ import {
   type EdicionDeAnulacion,
 } from './reglas-de-baja-de-documento';
 import { fechaDe } from './edicion-de-documento';
+import { recibioDeContado } from './reglas-de-liquidacion';
 
 type FichaActual = Readonly<Ref<FichaDeDocumento | null>>;
 type Peticion = ReturnType<typeof usarPeticion>;
@@ -47,7 +48,7 @@ function usarAnulacion(ficha: FichaActual, { errores, pedir }: Peticion, alAnula
 
   async function anular(): Promise<void> {
     if (!ficha.value) return;
-    errores.value = erroresDeAnulacion(edicion.value);
+    errores.value = erroresDeAnulacion(edicion.value, recibioDeContado(ficha.value));
     if (Object.keys(errores.value).length > 0) return;
     const { id } = ficha.value;
     const resultado = await pedir(() => apiDocumentos.anular(id, datosDeAnulacion(edicion.value)));

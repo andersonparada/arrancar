@@ -24,6 +24,9 @@ export class SesionControlador {
       direccionIp: solicitud.ip,
       agenteUsuario: solicitud.headers['user-agent'] ?? null,
     });
+    // Entrar de nuevo desde un equipo con sesión (cambio de usuario en el mostrador) no deja viva la anterior.
+    const anterior = leerCookieSesion(solicitud);
+    if (anterior) await this.casosDeUso.cerrar.ejecutar(anterior);
     escribirCookieSesion(respuesta, token, expiraEn);
     return respuesta.status(204).send();
   };

@@ -4,30 +4,13 @@ import { politicaPorAlcanceOSi } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
+import { ACCIONES_AUTORIZABLES, type AccionAutorizable } from '../../dominio/acciones-autorizables.js';
 import { ALCANCE_DE_CAJAS } from './alcance-de-cajas.js';
 import { cajas } from './cajas.tablas.js';
 import { lista, usuarioActual } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 
-/** Acciones que una segunda persona autoriza (§4.8, §24.8-M y SEG-NC3). */
-export const ACCIONES_AUTORIZABLES = [
-  'anular_venta',
-  'anular_recibo',
-  'anular_arqueo',
-  'retiro',
-  'gasto',
-  'descuento',
-  'exceder_limite',
-  'devolver_otro_medio',
-  'aceptar_turno',
-  'aceptar_devolucion',
-  'anular_cobro_directo',
-  'cobro_directo_sobre_tope',
-  'devolver_saldo_directo',
-  'apagar_funcion',
-  'retrofechar_a_anio_cerrado',
-] as const;
-export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
+export { ACCIONES_AUTORIZABLES, type AccionAutorizable };
 
 /** En la caja directa, que nadie tiene asignada, cada quien pide y ve las autorizaciones que solicitó (§24.4). */
 const LAS_PROPIAS_EN_LA_DIRECTA = `caja_id in (select c.id from cuentas_por_cobrar.cajas c where c.clase = 'directa') and solicitada_por = ${usuarioActual}`;
