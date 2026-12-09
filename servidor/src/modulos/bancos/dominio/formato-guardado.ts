@@ -2,6 +2,7 @@ import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador, type CuentaId } from '../../core/compartido/dominio/identificador.js';
 import { NombreDeFormatoInvalido } from './errores-de-impresion.js';
 import type { ClaveDePlantilla } from './formatos-de-cheque/clave-de-plantilla.js';
+import type { PruebaConfirmada } from './prueba-confirmada.js';
 
 export type FormatoGuardadoId = Identificador<'FormatoDeCheque'>;
 
@@ -18,7 +19,13 @@ export interface PropiedadesDeFormatoGuardado extends DatosDeFormatoGuardado {
   id: FormatoGuardadoId;
   /** Es de la cuenta suscriptora: la impresora de la oficina sirve a todas sus empresas. */
   cuentaId: CuentaId;
-  /** Cuándo se confirmó «la prueba quedó alineada»; vuelve a `null` al cambiar la base o los ajustes. */
+  /** La versión de la base en que se fijó el formato; solo cambia al adoptar otra o al cambiar de base. */
+  versionDeBase: number;
+  /** Huella del formato resuelto (base + cuenta) cuando se confirmó la prueba. Está probado si sigue siendo la actual. */
+  huellaProbada: string | null;
+  /** Quién confirmó la prueba (S-7). */
+  probadoPor: string | null;
+  /** Cuándo se confirmó la prueba; dato informativo (lo que vale es la huella). */
   probadoEn: Date | null;
   activo: boolean;
 }
@@ -31,20 +38,23 @@ function datosValidos(datos: DatosDeFormatoGuardado): DatosDeFormatoGuardado {
 }
 
 /**
- * Un formato de impresión de cheques de la cuenta: su plantilla de fábrica y sus ajustes. Cada cambio de la plantilla o
- * de los ajustes anula la prueba de alineación (hay que volver a probarlo). Los ajustes los revisa quien llama
- * (`resolverFormato`); aquí solo van las reglas del formato mismo.
+ * Un formato de impresión de cheques de la cuenta: una versión de una base de la instalación y sus ajustes. La prueba de
+ * alineación no se borra al cambiar algo: vale mientras la huella del formato resuelto sea la que se probó (así,
+ * deshacer un cambio la recupera). Los ajustes los revisa quien llama; aquí solo van las reglas del formato mismo.
  */
 export class FormatoGuardado extends Entidad<FormatoGuardadoId> {
   private constructor(private propiedades: PropiedadesDeFormatoGuardado) {
     super(propiedades.id);
   }
 
-  static crear(cuentaId: CuentaId, datos: DatosDeFormatoGuardado): FormatoGuardado {
+  static crear(cuentaId: CuentaId, datos: DatosDeFormatoGuardado, versionDeBase: number): FormatoGuardado {
     return new FormatoGuardado({
       ...datosValidos(datos),
       cuentaId,
+      versionDeBase,
       id: Identificador.nuevo(),
+      huellaProbada: null,
+      probadoPor: null,
       probadoEn: null,
       activo: true,
     });
@@ -54,17 +64,19 @@ export class FormatoGuardado extends Entidad<FormatoGuardadoId> {
     return new FormatoGuardado(propiedades);
   }
 
-  /** Cambia el nombre, la plantilla o los ajustes; si cambian la plantilla o los ajustes, la prueba se pierde. */
-  cambiarDatos(datos: DatosDeFormatoGuardado): void {
-    const nuevos = datosValidos(datos);
-    const { base, ajustes } = this.propiedades;
-    const cambioElPapel = base !== nuevos.base || JSON.stringify(ajustes) !== JSON.stringify(nuevos.ajustes);
-    this.propiedades = { ...this.propiedades, ...nuevos, probadoEn: cambioElPapel ? null : this.propiedades.probadoEn };
+  /** Cambia el nombre, la base (con su versión) o los ajustes. La prueba no se toca: se compara por huella. */
+  cambiarDatos(datos: DatosDeFormatoGuardado, versionDeBase: number): void {
+    this.propiedades = { ...this.propiedades, ...datosValidos(datos), versionDeBase };
   }
 
-  /** La prueba de alineación quedó bien. */
-  marcarProbado(cuando: Date): void {
-    this.propiedades = { ...this.propiedades, probadoEn: cuando };
+  /** Pasa a otra versión de la misma base. */
+  adoptarVersion(versionDeBase: number): void {
+    this.propiedades = { ...this.propiedades, versionDeBase };
+  }
+
+  /** La prueba de alineación quedó bien para esta huella. */
+  marcarProbado({ huella, por, cuando }: PruebaConfirmada): void {
+    this.propiedades = { ...this.propiedades, huellaProbada: huella, probadoPor: por, probadoEn: cuando };
   }
 
   inactivar(): void {

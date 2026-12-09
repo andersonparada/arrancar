@@ -16,6 +16,9 @@ import {
   MotivoDeImpresionInvalido,
 } from '../../../dominio/errores-de-impresion.js';
 import { LugarDeEmisionFijo } from '../../../pruebas/dobles-de-formatos-de-cheque.js';
+import { PlantillasDeChequeEnMemoria } from '../../../pruebas/dobles-de-plantillas-de-cheque.js';
+import { huellaDelFormato } from '../../../dominio/formatos-de-cheque/huella-del-formato.js';
+import { formatoDeFabrica } from '../../formatos-de-cheque/resolucion-de-formato.js';
 import type { ChequeParaImprimir, NuevaImpresionDeCheque } from '../../puertos/impresion-de-cheques.js';
 import type { DependenciasDeImpresionDeCheques } from './dependencias-de-impresion-de-cheques.js';
 import { HistorialDeImpresiones } from './historial-de-impresiones.js';
@@ -31,6 +34,7 @@ let cheques: Map<string, ChequeParaImprimir>;
 let entidades: Map<string, Cheque>;
 let impresiones: NuevaImpresionDeCheque[];
 let auditoria: AuditoriaEnMemoria;
+let plantillas: PlantillasDeChequeEnMemoria;
 let casos: ReturnType<typeof armar>;
 
 function chequeDe(numero: number, cambios: Partial<ChequeParaImprimir> = {}): ChequeParaImprimir {
@@ -45,6 +49,9 @@ function chequeDe(numero: number, cambios: Partial<ChequeParaImprimir> = {}): Ch
     chequeraDeApertura: false,
     formatoDeChequeId: null,
     plantillaDeCheque: 'cheque_suelto',
+    versionDePlantilla: 1,
+    ajusteDeFormato: {},
+    huellaProbada: null,
     movimiento: {
       id: crypto.randomUUID(),
       fecha: '2026-11-18',
@@ -93,6 +100,7 @@ function armar() {
     },
     impresiones: { agregar: async (impresion) => void impresiones.push(impresion) },
     formatos: { buscar: async () => null, agregar: async () => {}, guardar: async () => {}, eliminar: async () => {} },
+    plantillas,
     lugarDeEmision: new LugarDeEmisionFijo(),
     empresa: { obtener: async () => ({ nombre: 'Rancho Uno', nit: '1234567-8' }) },
     origen: { de: async () => null },
@@ -111,6 +119,7 @@ beforeEach(() => {
   entidades = new Map();
   impresiones = [];
   auditoria = new AuditoriaEnMemoria();
+  plantillas = new PlantillasDeChequeEnMemoria();
   casos = armar();
 });
 
@@ -207,6 +216,31 @@ describe('imprimir', () => {
     await expect(casos.imprimir.ejecutar(operador, [uno.chequeId, deOtra.chequeId])).rejects.toThrow(
       LoteDeChequesInvalido,
     );
+  });
+});
+
+describe('el formato con que se imprime y su prueba', () => {
+  const huellaDeFabrica = huellaDelFormato(formatoDeFabrica('cheque_suelto'));
+
+  it('la impresión guarda la huella del formato resuelto y si estaba probado', async () => {
+    const cheque = agregar(chequeDe(1, { huellaProbada: huellaDeFabrica }));
+
+    const vista = await casos.imprimir.ejecutar(operador, [cheque.chequeId]);
+
+    expect(vista.cheques[0]!.avisos).toEqual([]);
+    expect(impresiones[0]).toMatchObject({ huella: huellaDeFabrica, formatoProbado: true });
+  });
+
+  it('con ajuste fino se imprime con las tres capas y la prueba sin ajuste ya no vale', async () => {
+    const ajuste = { desplazamiento: { xMm: 2 } };
+    const cheque = agregar(chequeDe(1, { serie: 'A', ajusteDeFormato: ajuste, huellaProbada: huellaDeFabrica }));
+
+    const vista = await casos.vista.ejecutar(operador, [cheque.chequeId]);
+
+    expect(vista.cheques[0]!.avisos).toEqual([
+      'El ajuste de la chequera serie A cambió después de su prueba. Imprima la prueba en una hoja en blanco antes de gastar un cheque real.',
+    ]);
+    expect(vista.cheques[0]!.cheque!.desplazamiento).toEqual({ xMm: 2, yMm: 0 });
   });
 });
 

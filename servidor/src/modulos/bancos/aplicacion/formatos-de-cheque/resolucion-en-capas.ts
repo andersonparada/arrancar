@@ -20,6 +20,9 @@ export interface FormatoEnCapas {
   formato: FormatoDeCheque;
   /** Base + cuenta: contra él se calcula la huella probada del formato de la cuenta. */
   formatoDeLaCuenta: FormatoDeCheque;
+  /** La salida del parse de la capa de la cuenta y de la chequera: lo que se guarda, nunca la entrada cruda. */
+  ajustesDeCuenta: Objeto;
+  ajusteDeChequera: Objeto;
   /** Hojas del ajuste de la chequera que ya no tienen dónde aplicarse (`talonConcepto.xMm`). No fallan ni cuentan. */
   huerfanos: string[];
 }
@@ -50,7 +53,7 @@ interface AjusteFino {
   ruta?: string;
 }
 
-function hojasDe(valor: unknown, ruta: string): string[] {
+export function hojasDe(valor: unknown, ruta: string): string[] {
   if (!esObjeto(valor)) return [ruta];
   return entradasSeguras(valor).flatMap(([llave, contenido]) => hojasDe(contenido, `${ruta}.${llave}`));
 }
@@ -94,5 +97,11 @@ export function resolverEnCapas(capas: CapasDelFormato): FormatoEnCapas {
     ajuste: chequera as Objeto,
     huerfanos,
   });
-  return { formato: revisarFormato(conChequera), formatoDeLaCuenta, huerfanos };
+  return {
+    formato: revisarFormato(conChequera),
+    formatoDeLaCuenta,
+    ajustesDeCuenta: cuenta as Objeto,
+    ajusteDeChequera: chequera as Objeto,
+    huerfanos,
+  };
 }

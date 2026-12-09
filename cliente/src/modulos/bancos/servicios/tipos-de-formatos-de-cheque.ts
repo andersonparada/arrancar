@@ -112,6 +112,8 @@ export interface ChequeArmado {
 export interface PruebaDeAlineacion {
   nombre: string;
   probado: boolean;
+  /** Identifica el formato impreso: se manda al confirmar para que no valga si cambió. */
+  huella: string;
   cheque: ChequeArmado;
   reglaMm: number;
 }

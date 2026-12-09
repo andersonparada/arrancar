@@ -46,12 +46,14 @@ describe('crear, ver y cambiar', () => {
   it('un campo libre o una medida fuera de rango se rechaza', async () => {
     const libre = await e.propietario.post(RUTA, cuerpo({ ajustes: { anotacion: { xMm: 1, yMm: 1 } } }));
     const fuera = await e.propietario.post(RUTA, cuerpo({ ajustes: { letra: { tamanoPt: 40 } } }));
-    const base = await e.propietario.post(RUTA, cuerpo({ base: 'de_otro_banco' }));
+    const inexistente = await e.propietario.post(RUTA, cuerpo({ base: 'de_otro_banco' }));
+    const malEscrita = await e.propietario.post(RUTA, cuerpo({ base: 'Mal-Escrita' }));
 
     expect(libre.estado).toBe(400);
     expect(libre.cuerpo.error.codigo).toBe('formato_de_cheque_invalido');
     expect(fuera.estado).toBe(400);
-    expect(base.estado).toBe(400);
+    expect(inexistente.estado).toBe(404);
+    expect(malEscrita.estado).toBe(400);
   });
 
   it('un campo fuera del papel se rechaza al crear y al actualizar con su código', async () => {
@@ -120,21 +122,6 @@ describe('crear, ver y cambiar', () => {
     const lista = await otra.propietario.get(RUTA);
     expect(lista.cuerpo.map((f: { id: string }) => f.id)).not.toContain(formato.id);
   });
-
-  it('«probado» se guarda y se pierde al cambiar los ajustes, no el nombre', async () => {
-    const formato = await crear();
-    const probado = await e.propietario.post(`${RUTA}/${formato.id}/probado`);
-    expect(probado.cuerpo.probadoEn).not.toBeNull();
-
-    const soloNombre = await e.propietario.patch(`${RUTA}/${formato.id}`, cuerpo({ nombre: 'Renombrado' }));
-    expect(soloNombre.cuerpo.probadoEn).not.toBeNull();
-
-    const conAjustes = await e.propietario.patch(
-      `${RUTA}/${formato.id}`,
-      cuerpo({ nombre: 'Renombrado', ajustes: { desplazamiento: { xMm: 1 } } }),
-    );
-    expect(conAjustes.cuerpo.probadoEn).toBeNull();
-  });
 });
 
 describe('inactivar, reactivar y eliminar', () => {
@@ -195,7 +182,8 @@ describe('asignar el formato a la chequera', () => {
     const chequeraId = await e.crearChequera(3001, 3010, 'AJ');
 
     expect((await asignar(chequeraId, formato.id, 'cheque_suelto')).estado).toBe(400);
-    expect((await asignar(chequeraId, null, 'de_otro_banco')).estado).toBe(400);
+    expect((await asignar(chequeraId, null, 'de_otro_banco')).estado).toBe(404);
+    expect((await asignar(chequeraId, null, 'Mal-Escrita')).estado).toBe(400);
     const deOtra = await asignar(chequeraId, ajeno.id, null);
     expect(deOtra.estado).toBe(404);
     await e.propietario.post(`${RUTA}/${formato.id}/inactivar`);
@@ -282,7 +270,8 @@ describe('permisos', () => {
     expect((await soloVer.post(RUTA, cuerpo())).estado).toBe(403);
     expect((await soloVer.patch(`${RUTA}/${id}`, cuerpo())).estado).toBe(403);
     expect((await soloVer.post(`${RUTA}/${id}/inactivar`)).estado).toBe(403);
-    expect((await soloVer.post(`${RUTA}/${id}/probado`)).estado).toBe(403);
+    expect((await soloVer.post(`${RUTA}/${id}/probado`, { huella: `v1:${'a'.repeat(64)}` })).estado).toBe(403);
+    expect((await soloVer.post(`${RUTA}/${id}/adoptar`, { version: 2 })).estado).toBe(403);
     expect((await soloVer.delete(`${RUTA}/${id}`, { motivo: 'Prueba' })).estado).toBe(403);
     const chequeraId = await e.crearChequera(5001, 5010, 'PE');
     const asignacion = { formatoDeChequeId: null, plantillaDeCheque: 'cheque_suelto' };

@@ -1,7 +1,7 @@
 import { and, between, asc, desc, eq, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RepositorioChequeras } from '../../aplicacion/puertos/repositorio-chequeras.js';
-import type { Chequera, ChequeraId, FormatoDeLaChequera } from '../../dominio/chequera.js';
+import type { FormatoParaCopiar, RepositorioChequeras } from '../../aplicacion/puertos/repositorio-chequeras.js';
+import type { Chequera, ChequeraId } from '../../dominio/chequera.js';
 import { chequeras } from './chequeras.tablas.js';
 import { cheques } from './cheques.tablas.js';
 import { formatosDeCheque } from './formatos-de-cheque.tablas.js';
@@ -34,9 +34,14 @@ export class RepositorioChequerasDrizzle implements RepositorioChequeras {
   }
 
   /** La plantilla de fábrica, o el formato guardado si sigue activo, de la chequera más reciente que tenga uno. */
-  async ultimoFormatoDeLaCuenta(cuentaBancariaId: string): Promise<FormatoDeLaChequera | null> {
+  async ultimoFormatoDeLaCuenta(cuentaBancariaId: string): Promise<FormatoParaCopiar | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ formatoDeChequeId: chequeras.formatoDeChequeId, plantillaDeCheque: chequeras.plantillaDeCheque })
+      .select({
+        formatoDeChequeId: chequeras.formatoDeChequeId,
+        plantillaDeCheque: chequeras.plantillaDeCheque,
+        versionDePlantilla: chequeras.versionDePlantilla,
+        ajusteDeFormato: chequeras.ajusteDeFormato,
+      })
       .from(chequeras)
       .leftJoin(formatosDeCheque, eq(formatosDeCheque.id, chequeras.formatoDeChequeId))
       .where(
@@ -48,7 +53,7 @@ export class RepositorioChequerasDrizzle implements RepositorioChequeras {
       )
       .orderBy(desc(chequeras.creadoEn))
       .limit(1);
-    return fila ?? null;
+    return fila ? { ...fila, ajusteDeFormato: fila.ajusteDeFormato as Record<string, unknown> } : null;
   }
 
   async numerosDeAperturaEnRango(

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FormatoDeChequeInvalido } from '../../dominio/errores-de-impresion.js';
 import { exigirUnDecimal } from './exigir-un-decimal.js';
-import { resolverFormato, resolverFormatoGuardado } from './resolucion-de-formato.js';
+import { formatoDeFabrica, resolverFormato, resolverFormatoGuardado } from './resolucion-de-formato.js';
 
 describe('exigir un decimal al guardar', () => {
   it('acepta medidas de un decimal, enteras o de flotante impreciso', () => {
@@ -17,10 +17,12 @@ describe('exigir un decimal al guardar', () => {
 });
 
 describe('leer un formato guardado con dos decimales', () => {
-  const guardado = { nombre: 'X', base: 'cheque_suelto' as const, ajustes: { beneficiario: { xMm: 30.25 } } };
+  const guardado = { nombre: 'X', base: formatoDeFabrica('cheque_suelto'), ajustes: { beneficiario: { xMm: 30.25 } } };
 
   it('no queda dañado y se imprime con la medida tal como está', () => {
     expect(resolverFormatoGuardado(guardado).beneficiario).toMatchObject({ xMm: 30.25 });
-    expect(resolverFormato('cheque_suelto', guardado.ajustes).beneficiario).toMatchObject({ xMm: 30.25 });
+    expect(resolverFormato(formatoDeFabrica('cheque_suelto'), guardado.ajustes).beneficiario).toMatchObject({
+      xMm: 30.25,
+    });
   });
 });

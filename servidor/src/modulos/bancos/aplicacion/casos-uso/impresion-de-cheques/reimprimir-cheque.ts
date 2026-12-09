@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ChequeSinImprimirNoSeReimprime, MotivoDeImpresionInvalido } from '../../../dominio/errores-de-impresion.js';
 import type { ChequeParaImprimirDto } from '../../dto/impresion-de-cheque.dto.js';
-import { ArmadorDeLaImpresion } from './armador-de-la-impresion.js';
+import { ArmadorDeLaImpresion, evidenciaDelFormato, type ChequeArmadoParaImprimir } from './armador-de-la-impresion.js';
 import type { DependenciasDeImpresionDeCheques } from './dependencias-de-impresion-de-cheques.js';
 
 const MAXIMO_DEL_MOTIVO = 300;
@@ -44,7 +44,7 @@ export class ReimprimirCheque {
       await this.registrar(operador, {
         solicitud,
         motivo,
-        formato: armado!.formato,
+        armado: armado!,
         movimientoId: cheque!.movimiento!.id,
       });
       return armado!.dto;
@@ -53,7 +53,7 @@ export class ReimprimirCheque {
 
   private async registrar(
     operador: Operador,
-    { solicitud, motivo, formato, movimientoId }: DatosDelRegistro,
+    { solicitud, motivo, armado, movimientoId }: DatosDelRegistro,
   ): Promise<void> {
     const { consultasDeCheques, consultas, impresiones, auditoria } = this.dependencias;
     const cheque = await consultasDeCheques.obtener(solicitud.chequeId);
@@ -66,7 +66,7 @@ export class ReimprimirCheque {
       conCheque: solicitud.conCheque,
       motivo,
       loteId: null,
-      formato,
+      ...evidenciaDelFormato(armado),
     });
     await auditoria.registrar({
       recurso: 'bancos.cheques',
@@ -81,6 +81,6 @@ export class ReimprimirCheque {
 interface DatosDelRegistro {
   solicitud: ReimpresionDeCheque;
   motivo: string;
-  formato: Parameters<DependenciasDeImpresionDeCheques['impresiones']['agregar']>[0]['formato'];
+  armado: ChequeArmadoParaImprimir;
   movimientoId: string;
 }
