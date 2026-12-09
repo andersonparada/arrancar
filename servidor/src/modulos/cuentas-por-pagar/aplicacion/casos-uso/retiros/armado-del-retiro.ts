@@ -64,6 +64,7 @@ function datosGuardados(retiro: RetiroDeEfectivo) {
     devuelto: deCentavos(retiro.devueltoCentavos),
     faltante: deCentavos(retiro.faltanteCentavos),
     motivoDeFaltante: retiro.motivoDeFaltante,
+    destinoDelFaltante: retiro.destinoDelFaltante,
   };
 }
 

@@ -146,14 +146,7 @@ declare module '../eventos/bus-eventos.js' {
       retiroId: string | null;
       sinBancarizar: boolean;
       efecto: 'banco' | 'transitoria_por_aplicar' | 'apertura' | 'correccion_de_error' | 'efectivo';
-      aplicaciones: Array<{
-        documentoId: string;
-        documentoDeCompraId: string | null;
-        origen: OrigenDeDocumentoEnContrato;
-        montoCentavos: number;
-        retencionDescontadaCentavos: number;
-        tieneActivoFijo: boolean;
-      }>;
+      aplicaciones: Array<AplicacionDelPagoEnElEvento>;
     };
     /**
      * Un pago vigente pasó a cubrir otros cargos (reaplicación). `fecha` es la de hoy; el dinero, la fecha del pago y su
@@ -201,7 +194,7 @@ declare module '../eventos/bus-eventos.js' {
       custodio: string;
       custodioUsuarioId: string | null;
     };
-    /** Se liquidó un retiro: lo devuelto se depositó (`movimientoDeDevolucionId`) y el faltante es una pérdida o una cuenta por cobrar al custodio, según Contabilidad. */
+    /** Se liquidó un retiro: lo devuelto se depositó (`movimientoDeDevolucionId`) y el faltante va a donde dijo quien liquida (`destinoDelFaltante`; en `retiro_reabierto`, el de la liquidación). */
     'cuentas-por-pagar.retiro_liquidado': {
       empresaId: string;
       retiroId: string;
@@ -209,6 +202,7 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       devueltoCentavos: number;
       faltanteCentavos: number;
+      destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' | 'perdida' | null;
       movimientoDeDevolucionId: string | null;
       /** La cuenta bancaria del depósito; `null` si no hubo devolución. */
       cuentaBancariaId: string | null;
@@ -225,6 +219,7 @@ declare module '../eventos/bus-eventos.js' {
       fechaDeLiquidacion: string;
       devueltoCentavos: number;
       faltanteCentavos: number;
+      destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' | 'perdida' | null;
       anulacionEnBancos: 'sin_inverso' | 'con_inverso' | null;
     };
     /** Se anuló un retiro sin pagos; `fecha` es la fecha contable de la anulación y `fechaOriginal` la del retiro. */
@@ -280,7 +275,7 @@ declare module '../eventos/bus-eventos.js' {
   }
 }
 
-/** Lo que un pago entregó a un cargo, para que Contabilidad reparta la partida. */
+/** Lo que un pago entregó a un cargo, para que Contabilidad reparta la partida. `retencionDescontadaCentavos` es informativa: Contabilidad no la usa. */
 interface AplicacionDelPagoEnElEvento {
   documentoId: string;
   documentoDeCompraId: string | null;

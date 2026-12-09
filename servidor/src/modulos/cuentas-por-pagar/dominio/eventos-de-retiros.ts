@@ -1,5 +1,5 @@
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
-import type { FormaDeRetiro } from './retiros.js';
+import type { DestinoDelFaltante, FormaDeRetiro } from './retiros.js';
 
 /** Cómo anuló Bancos el movimiento que se revierte; `null` si no hubo nada que anular allá. */
 type AnulacionEnBancos = 'sin_inverso' | 'con_inverso' | null;
@@ -34,6 +34,8 @@ export interface DatosDeRetiroLiquidado {
   fecha: string;
   devueltoCentavos: number;
   faltanteCentavos: number;
+  /** Con faltante, lo que decidió quien liquida; `null` sin faltante. */
+  destinoDelFaltante: DestinoDelFaltante | null;
   movimientoDeDevolucionId: string | null;
   /** La cuenta bancaria del depósito; `null` si no hubo devolución. */
   cuentaBancariaId: string | null;
@@ -57,6 +59,8 @@ export interface DatosDeRetiroReabierto {
   fechaDeLiquidacion: string;
   devueltoCentavos: number;
   faltanteCentavos: number;
+  /** El que tenía la liquidación que se reabre. */
+  destinoDelFaltante: DestinoDelFaltante | null;
   anulacionEnBancos: AnulacionEnBancos;
 }
 

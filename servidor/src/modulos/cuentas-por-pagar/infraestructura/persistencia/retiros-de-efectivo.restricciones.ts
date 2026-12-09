@@ -19,6 +19,7 @@ type T = Record<
   | 'movimientoDeDevolucionId'
   | 'faltante'
   | 'motivoDeFaltante'
+  | 'destinoDelFaltante'
   | 'anuladoEn'
   | 'anuladoPor'
   | 'motivoDeAnulacion',
@@ -69,6 +70,11 @@ export const restriccionesDeLiquidacion = (t: T) => [
   check('retiros_devolucion_con_deposito', sql`(${t.devuelto} > 0) = (${t.movimientoDeDevolucionId} is not null)`),
   check('retiros_liquidacion_no_pasa_del_monto', sql`${t.devuelto} + ${t.faltante} <= ${t.monto}`),
   check('retiros_motivo_de_faltante', sql`(${t.faltante} > 0) = (${t.motivoDeFaltante} is not null)`),
+  check('retiros_destino_de_faltante', sql`(${t.faltante} > 0) = (${t.destinoDelFaltante} is not null)`),
+  check(
+    'retiros_destino_de_faltante_valido',
+    sql`${t.destinoDelFaltante} is null or ${t.destinoDelFaltante} in ('cuenta_por_cobrar_al_custodio', 'perdida')`,
+  ),
   check(
     'retiros_motivo_de_faltante_rango',
     sql`${t.motivoDeFaltante} is null or char_length(${t.motivoDeFaltante}) between 1 and 300`,

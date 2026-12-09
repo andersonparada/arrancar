@@ -4,6 +4,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import type { Retiro } from '../../servicios/tipos-de-retiros';
 import { centavosDe } from '../dinero';
 import { documentoDelRetiro, nombreDelEstadoDeRetiro } from './lista-de-retiros';
+import { TEXTOS_DE_DESTINO_DEL_FALTANTE } from './liquidacion';
 
 const hayDinero = (texto: string): boolean => (centavosDe(texto) ?? 0) > 0;
 
@@ -36,6 +37,10 @@ export function detallesDeLaLiquidacion(retiro: Retiro): DetalleDeRegistro[] {
     },
     ...(hayDinero(retiro.faltante) ? [{ etiqueta: 'Faltante', valor: formatearMonto(retiro.faltante) }] : []),
     ...opcional('Por qué faltó', retiro.motivoDeFaltante),
+    ...opcional(
+      'Destino del faltante',
+      retiro.destinoDelFaltante ? TEXTOS_DE_DESTINO_DEL_FALTANTE[retiro.destinoDelFaltante] : null,
+    ),
   ];
 }
 

@@ -6944,3 +6944,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de partidas de apertura, que publican al final **dentro** de su transacción. `PublicadorEventosEnBus` no se quita de las
   compartidas: es el bus que usa `PublicadorDeEventos`, y el campo `publicadorEventos` sigue para Terceros, Empresas, Inventarios
   y Libro de ventas (ver el diseño de Contabilidad, CT-0a3). Sin migraciones.
+- **2026-12-02 — CT-0d (Cuentas por pagar, servidor y cliente): destino del faltante de los retiros.** Migración
+  `0016_ct0d_destino_del_faltante`: columna `destino_del_faltante` con check `(faltante > 0) = (destino is not null)` y valores
+  `cuenta_por_cobrar_al_custodio` / `perdida` (los liquidados con faltante toman `perdida` y se auditan como `ajustar`). Liquidar exige el
+  destino con faltante (`destino_del_faltante_obligatorio`); `retiro_liquidado` y `retiro_reabierto` lo llevan en el evento y el DTO lo
+  muestra. Cliente: selector con la nota de CT-P8 en la ventana de liquidar y «Destino del faltante» en la ficha. Se anotó que
+  `retencionDescontadaCentavos` es informativa. Revisión de Opus: `ReglaDeRetiroLiquidado` de Contabilidad ya lee el destino y arma la línea del faltante (con prueba); un evento anterior sin destino sigue `con_error`. Decisiones en
+  `docs/modulos/diseno-contabilidad.md` («CT-0d programado»).

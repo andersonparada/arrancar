@@ -1,7 +1,6 @@
 /**
- * Liquidar y reabrir un retiro de efectivo: lo devuelto (depósito en Bancos), el faltante con su motivo y su auditoría, el
- * reparto por concepto del cheque o la nota, lo que no cuadra, las fechas, el aviso del custodio que liquida su propio
- * retiro y reabrir (desde aquí y anulando el depósito en Bancos).
+ * Liquidar y reabrir un retiro de efectivo: lo devuelto, el faltante con su motivo y auditoría, el reparto por concepto,
+ * lo que no cuadra, las fechas, el aviso del custodio y reabrir (desde aquí y anulando el depósito en Bancos).
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -42,7 +41,7 @@ beforeAll(async () => {
 });
 
 const liquidar = (id: string, cuerpo: Record<string, unknown>, cliente: ClienteApi = e.propietario()) =>
-  cliente.post(`${RUTA_DE_RETIROS}/${id}/liquidar`, { faltante: '0.00', ...cuerpo });
+  cliente.post(`${RUTA_DE_RETIROS}/${id}/liquidar`, { faltante: '0.00', destinoDelFaltante: 'perdida', ...cuerpo });
 
 const reabrir = (id: string, cuerpo: Record<string, unknown> = { motivo: 'Faltaba un pago' }) =>
   e.propietario().post(`${RUTA_DE_RETIROS}/${id}/reabrir`, cuerpo);

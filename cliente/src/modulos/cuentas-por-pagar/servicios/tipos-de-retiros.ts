@@ -74,6 +74,7 @@ export interface Retiro {
   devuelto: string;
   faltante: string;
   motivoDeFaltante: string | null;
+  destinoDelFaltante: DestinoDelFaltanteDeRetiro | null;
   liquidacion: { fecha: string; deposito: MovimientoDelRetiro | null } | null;
   anulacion: { fecha: string; motivo: string } | null;
   pagos: PagoDelRetiro[];
@@ -106,6 +107,9 @@ export type SolicitudDeRetiro =
     })
   | (SolicitudBaseDeRetiro & { forma: 'nota_de_debito'; cuentaBancariaId: string; referencia: string | null });
 
+/** A dónde va lo que faltó al liquidar un retiro. */
+export type DestinoDelFaltanteDeRetiro = 'cuenta_por_cobrar_al_custodio' | 'perdida';
+
 export interface SolicitudDeLiquidacion {
   fecha?: string;
   devuelto: string;
@@ -113,6 +117,7 @@ export interface SolicitudDeLiquidacion {
   referencia: string | null;
   faltante: string;
   motivoDeFaltante: string | null;
+  destinoDelFaltante: DestinoDelFaltanteDeRetiro | null;
 }
 
 export interface SolicitudDeCambioDeRetiro {

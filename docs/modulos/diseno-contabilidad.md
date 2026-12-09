@@ -835,7 +835,7 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   general). El evento trae el id del **proveedor de Terceros** (`terceros.proveedores`), no el del tercero.
 - **Lo que quedó fuera de CT-4** (pendiente, anotado): (1) `retiro_liquidado` con faltante y `retiro_reabierto` con faltante
   necesitan `destinoDelFaltante`, que es de CT-0d (migración de Cuentas por pagar y selector del cliente): la regla ya existe
-  y un retiro liquidado con faltante queda `con_error: destino_del_faltante_desconocido` hasta entonces; (2)
+  y resuelto en la revisión de CT-0d (ver «CT-0d programado»); (2)
   `reintegro_registrado` (y `retiro_liquidado`) ya traen `cuentaBancariaId` del depósito y la línea la usa como llave y
   auxiliar (resuelto después de la revisión); (3) **resuelto** (revisión de CT-4): si una baja no encuentra partidas vigentes y el registro
   tiene el alta del mismo origen sin hecho, `pendiente` o `con_error` (desde el inicio), la baja queda `con_error:
@@ -946,7 +946,7 @@ estados financieros (rótulo) y, en fase 2, el diferido (solo con `niif_pymes`).
 
 - Core `00NN_registro_de_eventos` (CT-0a), después de las migraciones del core en curso (EM-2, correo, MM-1): se toma el
   siguiente número libre al programar.
-- Cuentas por pagar `00NN_destino_del_faltante` (CT-0d).
+- Cuentas por pagar `0016_ct0d_destino_del_faltante` (CT-0d, hecho).
 - `npm run generar -- modulo contabilidad --nombre "Contabilidad" --descripcion "…" --icono BookOpenCheck` crea el esqueleto y
   `0000_esquema`; luego `0001_ct1_cuentas_e_inicios` (con los rubros completos y los firmantes), `0002_ct2_enlaces`,
   `0003_ct3_periodos_y_partidas` (con `definitivo_por` y `referencia_de_respaldo`; + `--custom` con los disparadores y la
@@ -1225,7 +1225,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-0a3** (**hecho** 2026-12-02; decisiones en §4.1 y en la bitácora de `docs/PLAN.md`) | Igual en Bancos, Caja chica, Cuentas por liquidar y Activos fijos; quitar `PublicadorEventosEnBus` de las compartidas y `PublicadorEventosTrasConfirmar` de las composiciones | backend | CT-0a | — |
 | **CT-0b** (**hecho** 2026-11-29; falta la consulta `estado_de_la_fecha` antes de eliminar, que va con CT-5) | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
 | **CT-0c** | Bancos: los 7 eventos de §4.3; pruebas por tipo (con y sin origen, intereses, transferencia, anulación con y sin inverso) | backend | CT-0a3 | — |
-| **CT-0d** | Cuentas por pagar: destino del faltante (migración, Zod, dominio, evento); cliente: selector al liquidar con la nota de CT-P8 (§4.4) | backend + frontend chico | CT-0a2 | — |
+| **CT-0d** (**hecho** 2026-12-02; decisiones al final del documento) | Cuentas por pagar: destino del faltante (migración, Zod, dominio, evento); cliente: selector al liquidar con la nota de CT-P8 (§4.4) | backend + frontend chico | CT-0a2 | — |
 | **CT-0e** (**hecho** 2026-11-23) | Empresas: avisos `carga_por_cerrar` y `carga_por_reabrir` | backend | — | — |
 | CT-0f (**hecho** 2026-11-23) | Corregir `diseno-cp5-reportes.md` §2.3 (documentación) | arquitecto | — | — |
 | **CT-1** (**hecho** 2026-11-23: migraciones `0000_ct1_cuentas_e_inicios`, `0001_ct1_hoja_de_detalle_y_auditoria` y `0002_bloqueo_del_padre_en_hoja_de_detalle`; decisiones en §5.2 y en la bitácora de `docs/PLAN.md`) | Esqueleto del módulo (`dependeDe: ['terceros']`), `inicios` (con firmantes), `cuentas` (rubros completos de §5.2, `tratamiento_fiscal` nuevo), máscara, disparador de hoja, Excel de cuentas; pruebas de tablas, del disparador y de la API. **Sin plantillas** (van en CT-1p) | backend | — | — |
@@ -1493,3 +1493,26 @@ Permisos nuevos `contabilidad.impresiones.ver`, `.imprimir` y `.anular`.
   impresiones`), exportar a Excel, el cierre anual, el texto oficial del art. 382 y el canal vigente de la habilitación (del
   contador, no bloquean), y un tope de hojas por impresión (hoy el Diario admite hasta 20,000 partidas y el Mayor 20,000 líneas por
   tanda de cuentas).
+
+## CT-0d programado: decisiones (2026-12-02)
+
+Migración `0016_ct0d_destino_del_faltante` de Cuentas por pagar; sin permisos ni tablas nuevas.
+
+- **Datos**: `retiros_de_efectivo.destino_del_faltante text null` con los checks `retiros_destino_de_faltante`
+  (`(faltante > 0) = (destino_del_faltante is not null)`) y `retiros_destino_de_faltante_valido` (`cuenta_por_cobrar_al_custodio`
+  o `perdida`). La migración da `perdida` a los liquidados con faltante que ya existan y deja una entrada `ajustar` en
+  `core.auditoria` por cada uno (el insert corre como dueño; no se probó con datos reales porque aún no hay clientes).
+- **Dominio y API**: `DestinoDelFaltante` en `dominio/retiros.ts`; `exigirDestinoDelFaltante` (`liquidacion-de-retiro.ts`) lo exige
+  con faltante (`destino_del_faltante_obligatorio`, 400, campo `destinoDelFaltante`) y lo vuelve nulo sin faltante, aunque el
+  cliente lo mande. El Zod lo acepta opcional y nulable (la regla es del dominio, así responde por campo); un valor fuera de la
+  lista da 400 de validación. `RetiroDto` trae `destinoDelFaltante`.
+- **Eventos**: `retiro_liquidado` y `retiro_reabierto` llevan `destinoDelFaltante` (este último, el de la liquidación que se reabre).
+  Contrato en `core/contratos/cuentas-por-pagar.contratos.ts`, donde también se anota que `retencionDescontadaCentavos` es
+  **informativa** (Contabilidad no la usa); se reutilizó `AplicacionDelPagoEnElEvento` en `pago_registrado` para no pasar de 200 líneas.
+- **Cliente**: la ventana de liquidar muestra, con faltante, el selector «¿Qué se hace con el faltante?» (obligatorio) y la nota de
+  CT-P8 con las palabras del contador; la ficha del retiro liquidado muestra «Destino del faltante»; el resumen de confirmar lo nombra.
+- **Resuelto después (2026-12-02, revisión de Opus)**: `ReglaDeRetiroLiquidado` lee `destinoDelFaltante` y arma la línea
+  (R(cuentas_por_cobrar_a_empleados) o R(perdidas_no_deducibles)); lo devuelto y el faltante se cargan y todo se abona a
+  R(efectivo_para_pagos). `ReglaDeRetiroReabierto` no necesita el destino: cancela o reversa por el origen. Un evento anterior a
+  CT-0d (sin el campo) con faltante sigue `con_error: destino_del_faltante_desconocido`; no se adivina `perdida` (pendiente: si
+  aparece alguno, se corrige el evento o se reprocesa a mano).
