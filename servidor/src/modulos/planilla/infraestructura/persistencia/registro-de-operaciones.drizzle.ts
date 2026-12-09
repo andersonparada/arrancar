@@ -13,7 +13,7 @@ export class RegistroDeOperacionesDrizzle implements RegistroDeOperaciones {
       .where(eq(operacionesIdempotentes.clave, clave));
     if (!fila) return null;
     if (fila.operacion !== operacion)
-      throw new RecursoDuplicado('La clave de idempotencia ya se usó en otra operación.');
+      throw new RecursoDuplicado('La clave de idempotencia ya se usó en otra operación o por otro usuario.');
     return fila.resultado;
   }
 

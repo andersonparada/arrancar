@@ -70,8 +70,8 @@ export class AltaRapidaDeTrabajadores {
       throw new TrabajadorInvalido(`El lote lleva de 1 a ${TOPE_DE_ALTA_RAPIDA} personas.`);
     }
     const { unidadDeTrabajo, operaciones } = this.dependencias;
-    const { empresaId } = operador;
-    const identidad = { empresaId, clave: solicitud.claveDeIdempotencia, operacion: 'alta_rapida' };
+    const { empresaId, usuarioId } = operador;
+    const identidad = { empresaId, usuarioId, clave: solicitud.claveDeIdempotencia, operacion: 'alta_rapida' };
     return unidadDeTrabajo.ejecutar(operador, () =>
       ejecutarUnaVez(operaciones, identidad, () => this.darDeAltaElLote(operador, { solicitud, vista })),
     );

@@ -5,4 +5,6 @@ export interface ConsultasGruposDePago {
   listar(): Promise<GrupoDePagoDto[]>;
   /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
   obtener(grupoDePagoId: string): Promise<GrupoDePagoDto>;
+  /** ¿Alguna condición del grupo es de una localidad distinta de la dada? */
+  hayCondicionesDeOtraLocalidad(grupoDePagoId: string, localidadId: string): Promise<boolean>;
 }

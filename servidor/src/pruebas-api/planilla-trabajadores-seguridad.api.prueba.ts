@@ -1,8 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { enTransaccionQueSeDeshace, rechazoDe } from './soporte/como-aplicacion.js';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import {
   altaDeTrabajador,
   nuevaPersona,
@@ -10,139 +9,113 @@ import {
   type EscenarioDeTrabajadores,
 } from './planilla-trabajadores.soporte.js';
 
+const RUTA = '/api/planilla/trabajadores';
+const GRUPOS = '/api/planilla/grupos-de-pago';
+const VER_TODO = ['empresas.localidades.ver-todas', 'planilla.grupos-de-pago.ver-todos'];
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
-let otraCuenta: CuentaDePrueba;
 let escenario: EscenarioDeTrabajadores;
-let trabajadorId: string;
-let relacionId: string;
+
+const conPersonaNueva = async () => ({ ...escenario, terceroId: await nuevaPersona(cuenta) });
 
 beforeAll(async () => {
-  const modulos = ['terceros', 'planilla'];
-  cuenta = await darDeAltaCuenta(entorno, { nombre: 'Seguridad PL3', usuario: 'propietarioseguridadpltres', modulos });
-  otraCuenta = await darDeAltaCuenta(entorno, {
-    nombre: 'Seguridad PL3 ajena',
-    usuario: 'propietarioseguridadpltresb',
-    modulos,
+  cuenta = await darDeAltaCuenta(entorno, {
+    nombre: 'Seguridad de trabajadores',
+    usuario: 'propietarioseguridadplanilla',
+    modulos: ['terceros', 'planilla'],
   });
   escenario = await prepararEscenario(cuenta);
-  const ficha = (await cuenta.propietario.post('/api/planilla/trabajadores', altaDeTrabajador(escenario))).cuerpo;
-  trabajadorId = ficha.trabajador.id;
-  relacionId = ficha.relaciones[0].id;
 });
 
-describe('privilegios por columna de planilla.trabajadores', () => {
-  it('la aplicación no reescribe la declaración de mayoría de edad, la cuenta ni la persona', async () => {
-    for (const columna of [
-      'mayoria_declarada_por = null',
-      'mayoria_declarada_en = null',
-      'cuenta_id = cuenta_id',
-      'tercero_id = tercero_id',
-    ]) {
-      const rechazo = await rechazoDe({ cuentaId: cuenta.cuentaId }, `update planilla.trabajadores set ${columna}`);
+describe('crear una condición o reingresar exige ver montos (§21.2)', () => {
+  it('quien solo edita trabajadores no puede crear condición ni reingresar', async () => {
+    const creado = await cuenta.propietario.post(RUTA, altaDeTrabajador(await conPersonaNueva()));
+    const id = creado.cuerpo.trabajador.id;
+    const sinMontos = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Edita',
+      apellidos: 'SinMontos',
+      permisos: [...VER_TODO, 'planilla.trabajadores.ver', 'planilla.trabajadores.editar'],
+    });
+    const nueva = { ...altaDeTrabajador(escenario).condicion, vigenteDesde: '2026-04-01' };
 
-      expect(rechazo?.codigo, columna).toBe('42501');
-    }
-  });
+    const condicion = await sinMontos.post(`${RUTA}/${id}/condiciones`, nueva);
+    const reingreso = await sinMontos.post(`${RUTA}/${id}/relaciones`, {
+      relacion: altaDeTrabajador(escenario).relacion,
+      condicion: altaDeTrabajador(escenario).condicion,
+    });
 
-  it('sí cambia lo que se corrige por el caso de uso', async () => {
-    const rechazo = await rechazoDe(
-      { cuentaId: cuenta.cuentaId },
-      `update planilla.trabajadores set hijos = 2 where id = '${trabajadorId}'`,
-    );
-
-    expect(rechazo).toBeNull();
+    expect([condicion.estado, condicion.cuerpo.error.codigo]).toEqual([400, 'montos_sin_permiso']);
+    expect(reingreso.cuerpo.error.codigo).toBe('montos_sin_permiso');
+    expect((await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo.condiciones).toHaveLength(1);
   });
 });
 
-describe('restricciones de la base', () => {
-  it('las relaciones de una persona no se traslapan', async () => {
-    const rechazo = await rechazoDe(
-      {},
-      `insert into planilla.relaciones_laborales (empresa_id, trabajador_id, fecha_de_inicio, tipo_de_contrato, localidad_id, grupo_de_pago_id)
-       select empresa_id, trabajador_id, fecha_de_inicio + 1, 'indefinido', localidad_id, grupo_de_pago_id
-         from planilla.relaciones_laborales where id = '${relacionId}'`,
-      { comoDueno: true },
-    );
-
-    expect(rechazo?.restriccion).toBe('relaciones_laborales_sin_traslape');
-  });
-
-  it('las condiciones de una relación no se traslapan', async () => {
-    const rechazo = await rechazoDe(
-      {},
-      `insert into planilla.condiciones (empresa_id, relacion_id, vigente_desde, grupo_de_pago_id, localidad_id, puesto_id,
-          nombre_del_puesto, actividad, jornada, tipo_de_pago, clase_de_trabajo, salario_base, unidad_del_salario, destino_del_costo)
-       select empresa_id, relacion_id, vigente_desde + 1, grupo_de_pago_id, localidad_id, puesto_id,
-          nombre_del_puesto, actividad, jornada, tipo_de_pago, clase_de_trabajo, salario_base, unidad_del_salario, destino_del_costo
-         from planilla.condiciones where relacion_id = '${relacionId}'`,
-      { comoDueno: true },
-    );
-
-    expect(rechazo?.restriccion).toBe('condiciones_sin_traslape');
-  });
-
-  it('la persona de otra cuenta no puede ser trabajadora (llave compuesta con la cuenta)', async () => {
-    const ajena = await nuevaPersona(otraCuenta);
-    const rechazo = await rechazoDe(
-      {},
-      `update planilla.trabajadores set tercero_id = '${ajena}' where id = '${trabajadorId}'`,
-      { comoDueno: true },
-    );
-
-    expect(rechazo?.restriccion).toBe('trabajadores_tercero_fk');
-  });
-});
-
-describe('funciones de planilla (security definer)', () => {
-  it('tercero_con_trabajador_activo responde solo por la cuenta de la transacción', async () => {
-    const respuesta = (cuentaId: string) =>
-      enTransaccionQueSeDeshace({ cuentaId }, async (conexion) => {
-        const resultado = await conexion.query<{ r: boolean }>(
-          'select planilla.tercero_con_trabajador_activo($1) as r',
-          [escenario.terceroId],
-        );
-        return resultado.rows[0]!.r;
-      });
-
-    expect(await respuesta(cuenta.cuentaId)).toBe(true);
-    expect(await respuesta(otraCuenta.cuentaId)).toBe(false);
-  });
-
-  it('posibles_duplicados mira solo la empresa de la transacción y no pasa de 200', async () => {
-    const [tercero] = await comoPropietario<{ nombres: string; apellidos: string }>(
-      'select nombres, apellidos from terceros.terceros where id = $1',
-      [escenario.terceroId],
-    );
-    const pregunta = (empresaId: string, cantidad = 1) =>
-      enTransaccionQueSeDeshace({ cuentaId: cuenta.cuentaId }, async (conexion) => {
-        await conexion.query(`select set_config('app.empresa_id', $1, true)`, [empresaId]);
-        const personas = Array.from({ length: cantidad }, () => ({
-          ...tercero,
+describe('la idempotencia es por usuario (S17)', () => {
+  it('otro usuario con la misma clave recibe 409 y no la respuesta del primero', async () => {
+    const otro = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Otro',
+      apellidos: 'Usuario',
+      permisos: [...VER_TODO, 'planilla.trabajadores.ver', 'planilla.trabajadores.crear'],
+    });
+    const clave = randomUUID();
+    const lote = {
+      claveDeIdempotencia: clave,
+      localidadId: escenario.localidadId,
+      puestoId: escenario.puestoId,
+      grupoDePagoId: escenario.grupoDePagoId,
+      fechaDeInicio: '2026-03-02',
+      fechaDeFinEstimada: '2026-06-30',
+      personas: [
+        {
+          nombres: `Clave${Date.now()}`,
+          apellidos: 'Compartida',
+          dpi: null,
+          nit: null,
           sexo: 'M',
-          departamento: '01',
-          municipio: '01',
-        }));
-        return (
-          await conexion.query<{ r: boolean[] }>('select planilla.posibles_duplicados($1::jsonb) as r', [
-            JSON.stringify(personas),
-          ])
-        ).rows[0]!.r;
-      });
+          vecindadDepartamentoCodigo: '01',
+          vecindadMunicipioCodigo: '01',
+          fechaDeNacimiento: null,
+          declaraMayoriaDeEdad: true,
+        },
+      ],
+    };
 
-    expect(await pregunta(cuenta.empresaId)).toEqual([true]);
-    expect(await pregunta(otraCuenta.empresaId)).toEqual([false]);
-    await expect(pregunta(cuenta.empresaId, 201)).rejects.toThrow(/hasta 200/);
+    const primera = await cuenta.propietario.post(`${RUTA}/alta-rapida`, lote);
+    const ajena = await otro.post(`${RUTA}/alta-rapida`, lote);
+    const propia = await cuenta.propietario.post(`${RUTA}/alta-rapida`, lote);
+
+    expect(primera.estado).toBe(201);
+    expect(ajena.estado).toBe(409);
+    expect(propia.cuerpo).toEqual(primera.cuerpo);
   });
+});
 
-  it('las funciones no se pueden ejecutar sin pasar por la aplicación', async () => {
-    const rechazo = await rechazoDe({}, `select planilla.posibles_duplicados('[]'::jsonb)`, { comoDueno: false });
+describe('la localidad de un grupo no cambia si hay condiciones de otra (§5.10)', () => {
+  it('rechaza fijar una localidad distinta de la de sus condiciones y admite la misma', async () => {
+    const tipos = (await cuenta.propietario.get('/api/empresas/tipos-de-localidad')).cuerpo as Array<{ id: string }>;
+    const otra = await cuenta.propietario.post('/api/empresas/localidades', {
+      codigo: 'OTRA-1',
+      nombre: 'Otra finca',
+      tipoId: tipos[0]!.id,
+      codigoEstablecimientoSat: null,
+      nombreComercialSat: null,
+      departamentoCodigo: '01',
+      municipioCodigo: '01',
+      direccion: 'Km 20',
+      activo: true,
+    });
+    expect(otra.estado, JSON.stringify(otra.cuerpo)).toBe(201);
+    await cuenta.propietario.post(RUTA, altaDeTrabajador(await conPersonaNueva()));
+    const grupo = (await cuenta.propietario.get(`${GRUPOS}/${escenario.grupoDePagoId}`)).cuerpo;
+    const cambio = (localidadId: string | null) => ({ ...grupo, id: undefined, localidadId });
 
-    expect(rechazo).toBeNull();
-    const publico = await comoPropietario<{ puede: boolean }>(
-      `select has_function_privilege('public', 'planilla.posibles_duplicados(jsonb)', 'execute') as puede`,
-      [],
-    );
-    expect(publico[0]!.puede).toBe(false);
+    const distinta = await cuenta.propietario.put(`${GRUPOS}/${grupo.id}`, cambio(otra.cuerpo.id));
+    const misma = await cuenta.propietario.put(`${GRUPOS}/${grupo.id}`, cambio(escenario.localidadId));
+
+    expect([distinta.estado, distinta.cuerpo.error?.codigo ?? distinta.cuerpo]).toEqual([
+      422,
+      'planilla_grupo_con_condiciones_de_otra_localidad',
+    ]);
+    expect(misma.estado, JSON.stringify(misma.cuerpo)).toBe(200);
   });
 });

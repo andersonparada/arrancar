@@ -31,3 +31,12 @@ export class LocalidadInactiva extends DatoInvalido {
     super('La localidad está inactiva: reactívela o elija otra.');
   }
 }
+
+/** El grupo de pago tiene condiciones de otra localidad: no se le puede fijar una localidad distinta. */
+export class GrupoConCondicionesDeOtraLocalidad extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_grupo_con_condiciones_de_otra_localidad';
+
+  constructor() {
+    super('El grupo de pago tiene personas de otra localidad: cámbielas de grupo o deje el grupo sin localidad.');
+  }
+}

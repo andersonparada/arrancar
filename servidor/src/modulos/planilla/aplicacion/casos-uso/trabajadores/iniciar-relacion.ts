@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { DatosDeCondicion } from '../../../dominio/datos-de-condicion.js';
 import type { DatosDeRelacion } from '../../../dominio/datos-de-relacion.js';
+import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import { RelacionConTraslape, RelacionEnOtroEstado } from '../../../dominio/errores-de-trabajador.js';
 import { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
 import type { Trabajador } from '../../../dominio/trabajador.js';
@@ -34,6 +35,7 @@ export class IniciarRelacion {
    */
   ejecutar(operador: Operador, reingreso: Reingreso): Promise<FichaDeTrabajador> {
     const { trabajadorId, relacion: datos, condicion, vista } = reingreso;
+    if (!vista.verMontos) throw new MontosSinPermiso();
     const dependencias = this.dependencias;
     return dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const trabajador = await trabajadorExistente(dependencias.trabajadores, trabajadorId);

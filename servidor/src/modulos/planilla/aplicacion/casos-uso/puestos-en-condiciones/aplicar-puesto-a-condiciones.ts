@@ -67,6 +67,7 @@ export class AplicarPuestoACondiciones {
     const { unidadDeTrabajo, operaciones } = this.dependencias;
     const identidad = {
       empresaId: operador.empresaId,
+      usuarioId: operador.usuarioId,
       clave: aplicacion.claveDeIdempotencia,
       operacion: 'aplicar_puesto',
     };

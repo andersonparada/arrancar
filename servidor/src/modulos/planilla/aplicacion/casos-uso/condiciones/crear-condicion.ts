@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import { RelacionEnOtroEstado } from '../../../dominio/errores-de-trabajador.js';
 import type { FichaDeTrabajador, SolicitudDeCondicion, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
 import {
@@ -21,12 +22,13 @@ export class CrearCondicion {
   /**
    * Cierra la condición vigente el día anterior y crea la nueva desde la fecha pedida, copiando el puesto (§21.2). Queda
    * en la auditoría permanente con la condición de antes y la de después.
-   * @throws MontosSinPermiso si llegan montos de quien no tiene `montos.ver`.
+   * @throws MontosSinPermiso si el usuario no tiene `montos.ver`: ajustar la condición cambia lo que cobra la persona.
    * @throws RelacionEnOtroEstado si la persona no tiene una relación vigente.
    * @throws CondicionConTraslape si la fecha no es posterior a la de la condición vigente.
    * @throws PuestoInactivo, RecursoNoEncontrado, TrabajadorInvalido o ConceptoDeSistema si algo no se admite.
    */
   ejecutar(operador: Operador, { trabajadorId, solicitud, vista }: NuevaCondicion): Promise<FichaDeTrabajador> {
+    if (!vista.verMontos) throw new MontosSinPermiso();
     const dependencias = this.dependencias;
     return dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const trabajador = await trabajadorExistente(dependencias.trabajadores, trabajadorId);

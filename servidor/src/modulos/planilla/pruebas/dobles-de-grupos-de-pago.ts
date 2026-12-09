@@ -12,6 +12,8 @@ function aDto(grupoDePago: GrupoDePago): GrupoDePagoDto {
 /** Guarda los grupos de pago en memoria y responde tanto de repositorio como de consultas. */
 export class GruposDePagoEnMemoria implements RepositorioGruposDePago, ConsultasGruposDePago {
   private readonly registros = new Map<string, GrupoDePago>();
+  /** Localidades de las condiciones de cada grupo, para probar el cambio de localidad. */
+  readonly localidadesDeCondiciones = new Map<string, string[]>();
 
   async buscar(id: GrupoDePagoId): Promise<GrupoDePago | null> {
     return this.registros.get(id.valor) ?? null;
@@ -38,5 +40,9 @@ export class GruposDePagoEnMemoria implements RepositorioGruposDePago, Consultas
     const grupoDePago = this.registros.get(grupoDePagoId);
     if (!grupoDePago) throw new RecursoNoEncontrado('El grupo de pago');
     return aDto(grupoDePago);
+  }
+
+  async hayCondicionesDeOtraLocalidad(grupoDePagoId: string, localidadId: string): Promise<boolean> {
+    return (this.localidadesDeCondiciones.get(grupoDePagoId) ?? []).some((otra) => otra !== localidadId);
   }
 }
