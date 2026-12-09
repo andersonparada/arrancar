@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -9,7 +9,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   montoSeCalcula,
   montoVistaPrevia,
-  rubroDelTipoDeLabor,
+  elegirTipoDeLabor,
   type EdicionDeRenglon,
 } from '../../composables/presupuesto/edicion-de-presupuesto';
 import type { Rubro } from '../../servicios/rubros.api';
@@ -45,12 +45,10 @@ function porNombre(a: { nombre: string }, b: { nombre: string }): number {
   return a.nombre.localeCompare(b.nombre, 'es');
 }
 
-watch(
-  () => edicion.value.tipoDeLaborId,
-  (tipoId) => {
-    edicion.value.rubroId = rubroDelTipoDeLabor(tipoId, props.tiposDeLabor, edicion.value.rubroId);
-  },
-);
+/** Solo cuando el usuario elige una labor el renglón toma su rubro; abrir un renglón no cambia el que tenía. */
+function alElegirLabor(tipoId: string | null | undefined): void {
+  edicion.value = elegirTipoDeLabor(edicion.value, tipoId ?? null, props.tiposDeLabor);
+}
 </script>
 
 <template>
@@ -62,10 +60,11 @@ watch(
   >
     <form id="form-renglon" class="space-y-4" @submit.prevent="emit('guardar')">
       <CampoSelector
-        v-model="edicion.tipoDeLaborId"
+        :model-value="edicion.tipoDeLaborId"
         etiqueta="Labor (opcional)"
         :opciones="opcionesDeTipos"
         :error="errores.tipoDeLaborId"
+        @update:model-value="alElegirLabor"
       />
       <CampoSelector
         v-model="edicion.rubroId"

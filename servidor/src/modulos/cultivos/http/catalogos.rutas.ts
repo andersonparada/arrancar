@@ -1,0 +1,48 @@
+import type { FastifyRequest } from 'fastify';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { AccesoDenegado } from '../../core/compartido/aplicacion/errores.js';
+import { proteger } from '../../core/compartido/http/guardias.js';
+import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { ObtenerCatalogosDeCultivos } from '../aplicacion/casos-uso/catalogos/obtener-catalogos-de-cultivos.js';
+
+const PERMISOS_DE_SIEMBRAS = [
+  'cultivos.ciclos.ver',
+  'cultivos.ciclos.crear',
+  'cultivos.ciclos.editar',
+  'cultivos.plantaciones.ver',
+  'cultivos.plantaciones.crear',
+  'cultivos.plantaciones.editar',
+];
+const PERMISOS_DE_ALTA = [
+  'cultivos.ciclos.crear',
+  'cultivos.ciclos.editar',
+  'cultivos.plantaciones.crear',
+  'cultivos.plantaciones.editar',
+];
+
+const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
+  permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));
+
+/**
+ * `GET /cultivos/catalogos`: las localidades, parcelas, cultivos, variedades, destinos, rubros y tipos de labor que
+ * piden las ventanas de ciclos, plantaciones y presupuesto, sin pedir los permisos de Parcelas ni de los catálogos.
+ * Cada lista exige poder usar la ventana que la ocupa.
+ */
+export function rutasDeCatalogos(obtener: ObtenerCatalogosDeCultivos): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.get('/cultivos/catalogos', {
+      schema: { tags: ['Cultivos'] },
+      preHandler: proteger({ modulo: 'cultivos' }),
+      handler: (solicitud) => {
+        const pedidas = {
+          siembras: tieneAlguno(solicitud, PERMISOS_DE_SIEMBRAS),
+          altaDeSiembras: tieneAlguno(solicitud, PERMISOS_DE_ALTA),
+          presupuesto:
+            tieneAlguno(solicitud, ['cultivos.ciclos.editar']) && tieneAlguno(solicitud, ['cultivos.costos.ver']),
+        };
+        if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
+        return obtener.ejecutar(operadorDe(solicitud), pedidas);
+      },
+    });
+  };
+}

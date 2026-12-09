@@ -5,8 +5,7 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiPresupuesto, type RenglonDePresupuesto } from '../../servicios/presupuesto.api';
-import { apiRubros, type Rubro } from '../../servicios/rubros.api';
-import { apiTiposDeLabor, type TipoDeLabor } from '../../servicios/tipos-de-labor.api';
+import { usarCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
 import {
   datosDeRenglon,
   edicionDeRenglon,
@@ -71,13 +70,8 @@ function usarQuitarRenglon(cicloId: string, cargar: () => Promise<void>) {
 
 /** Los rubros y los tipos de labor que se ofrecen al anotar un renglón. */
 function usarCatalogosDelPresupuesto() {
-  const { datos: rubros } = usarCarga(() => apiRubros.listar(), [] as Rubro[], 'No se pudieron cargar los rubros.');
-  const { datos: tiposDeLabor } = usarCarga(
-    () => apiTiposDeLabor.listar(),
-    [] as TipoDeLabor[],
-    'No se pudieron cargar los tipos de labor.',
-  );
-  return { rubros, tiposDeLabor };
+  const catalogos = usarCatalogosDeCultivos();
+  return { rubros: computed(() => catalogos.value.rubros), tiposDeLabor: computed(() => catalogos.value.tiposDeLabor) };
 }
 
 /** El presupuesto de un ciclo: su tabla por rubro y mes, y agregar, editar, quitar, copiar y el Excel. */

@@ -11,6 +11,7 @@ import { rutasDeVariedades } from './composicion/variedades.js';
 import { rutasDeCiclos } from './composicion/ciclos.js';
 import { rutasDePlantaciones } from './composicion/plantaciones.js';
 import { rutasDePresupuesto } from './composicion/presupuesto.js';
+import { rutasDeCatalogosDeCultivos } from './composicion/catalogos.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -77,6 +78,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDePlantaciones(),
     rutasDeCiclos(),
     rutasDePresupuesto(),
+    rutasDeCatalogosDeCultivos(),
     // generador: rutas
   ]),
 };

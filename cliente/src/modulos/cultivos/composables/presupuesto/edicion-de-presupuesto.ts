@@ -67,6 +67,15 @@ export function rubroDelTipoDeLabor(tipoId: string | null, tipos: TipoDeLabor[],
   return tipos.find(({ id }) => id === tipoId)?.rubroId ?? actual;
 }
 
+/** El renglón después de que el usuario elige una labor (o la quita): toma el rubro de la labor y no cambia lo demás. */
+export function elegirTipoDeLabor(
+  edicion: EdicionDeRenglon,
+  tipoId: string | null,
+  tipos: TipoDeLabor[],
+): EdicionDeRenglon {
+  return { ...edicion, tipoDeLaborId: tipoId, rubroId: rubroDelTipoDeLabor(tipoId, tipos, edicion.rubroId) };
+}
+
 const ESCALA_DE_CANTIDAD = 10_000n;
 const ESCALA_DE_COSTO = 1_000_000n;
 

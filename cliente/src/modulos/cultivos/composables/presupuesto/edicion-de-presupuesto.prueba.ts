@@ -9,6 +9,7 @@ import {
   montoVistaPrevia,
   nombreDelMes,
   renglonDePresupuestoNuevo,
+  elegirTipoDeLabor,
   rubroDelTipoDeLabor,
   tablaDePresupuesto,
 } from './edicion-de-presupuesto';
@@ -74,6 +75,16 @@ describe('renglón del presupuesto', () => {
     const tipos = [{ id: 't1', rubroId: 'rubro-9' }] as never;
     expect(rubroDelTipoDeLabor('t1', tipos, 'rubro-1')).toBe('rubro-9');
     expect(rubroDelTipoDeLabor(null, tipos, 'rubro-1')).toBe('rubro-1');
+  });
+
+  it('elegir una labor cambia el rubro y la labor sin tocar lo demás; abrir un renglón no pasa por aquí', () => {
+    const tipos = [{ id: 't1', rubroId: 'rubro-9' }] as never;
+    const abierto = edicionDeRenglon(renglon({ tipoDeLaborId: 't1', rubroId: 'rubro-1', concepto: 'Abono' }));
+
+    expect(abierto.rubroId).toBe('rubro-1');
+    const elegido = elegirTipoDeLabor(abierto, 't1', tipos);
+    expect(elegido).toMatchObject({ tipoDeLaborId: 't1', rubroId: 'rubro-9', concepto: 'Abono' });
+    expect(elegirTipoDeLabor(abierto, null, tipos)).toMatchObject({ tipoDeLaborId: null, rubroId: 'rubro-1' });
   });
 });
 
