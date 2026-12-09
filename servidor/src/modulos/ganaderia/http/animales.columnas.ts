@@ -42,6 +42,7 @@ const CATEGORIAS = Object.fromEntries(
 interface OpcionesDeReferencias {
   fincas: () => Promise<OpcionDeReferencia[]>;
   potreros: () => Promise<OpcionDeReferencia[]>;
+  lotes: () => Promise<OpcionDeReferencia[]>;
 }
 
 const columnasDeIdentidad = (): Columna[] => [
@@ -58,7 +59,17 @@ const columnasDeIdentidad = (): Columna[] => [
   { clave: 'proposito', titulo: 'Propósito', requerido: true, tipo: 'lista', opciones: NOMBRES_DE_PROPOSITO },
 ];
 
-const columnasDeUbicacion = ({ fincas, potreros }: OpcionesDeReferencias): Columna[] => [
+const columnaDeLote = (lotes: OpcionesDeReferencias['lotes']): Columna => ({
+  clave: 'loteId',
+  titulo: 'Lote',
+  requerido: false,
+  tipo: 'referencia',
+  campoDeNombre: 'loteNombre',
+  tambienPorCodigo: true,
+  opciones: lotes,
+});
+
+const columnasDeUbicacion = ({ fincas, potreros, lotes }: OpcionesDeReferencias): Columna[] => [
   {
     clave: 'localidadId',
     titulo: 'Finca',
@@ -77,6 +88,7 @@ const columnasDeUbicacion = ({ fincas, potreros }: OpcionesDeReferencias): Colum
     tambienPorCodigo: true,
     opciones: potreros,
   },
+  columnaDeLote(lotes),
 ];
 
 const columnasDeOrigen = (): Columna[] => [
@@ -118,6 +130,7 @@ export const esquemaFilaDeAnimal = z
     proposito: z.enum(PROPOSITOS),
     localidadId: idObligatorio(),
     parcelaId: idOpcional(),
+    loteId: idOpcional(),
     fierroNombre: textoOpcional(80),
     areteDeLaMadre: textoOpcional(20),
     areteDelPadre: textoOpcional(20),

@@ -37,6 +37,7 @@ function ubicacionesDe(animalId: string) {
       localidadNombre: localidades.nombre,
       parcelaId: ubicaciones.parcelaId,
       parcelaNombre: parcelas.nombre,
+      trasladoId: ubicaciones.trasladoId,
     })
     .from(ubicaciones)
     .innerJoin(localidades, eq(localidades.id, ubicaciones.localidadId))
