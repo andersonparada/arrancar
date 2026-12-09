@@ -1,3 +1,4 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -10,6 +11,7 @@ import type { ReferenciasDeSiembras } from '../../puertos/siembras.js';
 /** Lo que usan los casos de uso de las plantaciones. */
 export interface DependenciasDePlantaciones {
   unidadDeTrabajo: UnidadDeTrabajo;
+  auditoria: Auditoria;
   repositorio: RepositorioPlantaciones;
   consultas: ConsultasPlantaciones;
   referencias: ReferenciasDeSiembras;

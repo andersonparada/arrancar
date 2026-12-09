@@ -35,6 +35,11 @@ function rutasDeEscritura(app: Aplicacion, controlador: PlantacionesControlador)
     preHandler: editar,
     handler: controlador.actualizar,
   });
+  app.delete(`${RUTA}/:plantacionId`, {
+    schema: conId,
+    preHandler: proteger({ permiso: 'cultivos.plantaciones.eliminar' }),
+    handler: controlador.eliminar,
+  });
 }
 
 export function rutasPlantaciones(

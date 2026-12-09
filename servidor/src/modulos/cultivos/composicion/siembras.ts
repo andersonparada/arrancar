@@ -41,8 +41,10 @@ export function dependenciasDeCiclos(piezas: Piezas): DependenciasDeCiclos {
 }
 
 export function dependenciasDePlantaciones(piezas: Piezas): DependenciasDePlantaciones {
+  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
   return {
-    unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+    unidadDeTrabajo,
+    auditoria,
     repositorio: new RepositorioPlantacionesDrizzle(),
     consultas: new ConsultasPlantacionesDrizzle(),
     referencias: piezas.referencias,

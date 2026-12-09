@@ -6,6 +6,7 @@ import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio
 import { AnularCiclo } from '../aplicacion/casos-uso/ciclos/anular-ciclo.js';
 import { CrearCiclo } from '../aplicacion/casos-uso/ciclos/crear-ciclo.js';
 import { CrearCicloDeExcel } from '../aplicacion/casos-uso/ciclos/crear-ciclo-de-excel.js';
+import { EliminarCiclo } from '../aplicacion/casos-uso/ciclos/eliminar-ciclo.js';
 import { EditarCiclo } from '../aplicacion/casos-uso/ciclos/editar-ciclo.js';
 import { ListarCiclos } from '../aplicacion/casos-uso/ciclos/listar-ciclos.js';
 import { ListarFilasDeCiclos } from '../aplicacion/casos-uso/ciclos/listar-filas-de-ciclos.js';
@@ -58,6 +59,7 @@ export function casosDeUsoDeCiclos(piezas: Piezas) {
     editar: new EditarCiclo(dependencias),
     sembrar: new RegistrarSiembra(dependencias),
     anular: new AnularCiclo(dependencias),
+    eliminar: new EliminarCiclo(dependencias),
   };
 }
 

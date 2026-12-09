@@ -11,6 +11,8 @@ import type {
 import type { CultivoParaSiembra } from '../../dominio/reglas-de-clase.js';
 import { textoACentesimas } from '../../dominio/superficie.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
+import { costosDelCiclo } from './costos-del-ciclo.tablas.js';
+import { labores } from './labores.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
 import { destinos } from './destinos.tablas.js';
 import { plantaciones } from './plantaciones.tablas.js';
@@ -88,6 +90,27 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
       .where(eq(ciclos.asociadoACicloId, cicloId))
       .limit(1);
     return fila !== undefined;
+  }
+
+  async cicloTieneMovimientos(cicloId: string): Promise<boolean> {
+    const bd = transaccionEnCurso();
+    const [costo] = await bd
+      .select({ id: costosDelCiclo.id })
+      .from(costosDelCiclo)
+      .where(eq(costosDelCiclo.cicloId, cicloId))
+      .limit(1);
+    if (costo) return true;
+    const [labor] = await bd.select({ id: labores.id }).from(labores).where(eq(labores.cicloId, cicloId)).limit(1);
+    return labor !== undefined;
+  }
+
+  async parcelasConLabores(cicloId: string, parcelaIds: readonly string[]): Promise<string[]> {
+    if (parcelaIds.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ parcelaId: labores.parcelaId })
+      .from(labores)
+      .where(and(eq(labores.cicloId, cicloId), inArray(labores.parcelaId, [...parcelaIds])));
+    return filas.flatMap((fila) => (fila.parcelaId ? [fila.parcelaId] : []));
   }
 
   async asociadosAbiertosDe(cicloId: string): Promise<AsociadoAbierto[]> {

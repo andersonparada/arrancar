@@ -91,6 +91,16 @@ export class Ciclo extends Entidad<CicloId> {
     this.propiedades = { ...this.propiedades, fechaDeSiembra: fecha, estado: 'en_curso' };
   }
 
+  /**
+   * La primera labor, aplicación o asignación de un ciclo planificado lo pasa a «en curso» sin tocar la fecha de siembra
+   * (una labor puede ser la preparación del suelo). Devuelve si cambió algo.
+   */
+  ponerEnCurso(): boolean {
+    if (this.propiedades.estado !== 'planificado') return false;
+    this.propiedades = { ...this.propiedades, estado: 'en_curso' };
+    return true;
+  }
+
   /** @throws CicloNoAbierto si ya está cerrado o anulado. */
   anular(anulacion: AnulacionDeCiclo): void {
     this.exigirAbierto();

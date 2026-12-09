@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioJornaleros } from '../../aplicacion/puertos/repositorio-jornaleros.js';
 import type { Jornalero, JornaleroId } from '../../dominio/jornalero.js';
@@ -27,8 +27,13 @@ export class RepositorioJornalerosDrizzle implements RepositorioJornaleros {
     await transaccionEnCurso().delete(jornaleros).where(eq(jornaleros.id, id.valor));
   }
 
-  async enUso(): Promise<boolean> {
-    // Las tablas que lo usan llegan en CU-2 y CU-3; allí se suma la comprobación.
-    return false;
+  /**
+   * Si hay registros que lo usan, también en localidades que el operador no ve (`cultivos.jornalero_en_uso`).
+   */
+  async enUso(id: JornaleroId): Promise<boolean> {
+    const resultado = await transaccionEnCurso().execute<{ en_uso: boolean }>(
+      sql`select cultivos.jornalero_en_uso(${id.valor}::uuid) as en_uso`,
+    );
+    return resultado.rows[0]?.en_uso === true;
   }
 }

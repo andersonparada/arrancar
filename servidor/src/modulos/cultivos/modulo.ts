@@ -11,6 +11,7 @@ import { rutasDeVariedades } from './composicion/variedades.js';
 import { rutasDeCiclos } from './composicion/ciclos.js';
 import { rutasDePlantaciones } from './composicion/plantaciones.js';
 import { rutasDePresupuesto } from './composicion/presupuesto.js';
+import { rutasDeLabores } from './composicion/labores.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -53,14 +54,26 @@ export const moduloCultivos: DefinicionModulo = {
     { clave: 'cultivos.plantaciones.ver', descripcion: 'Ver plantaciones' },
     { clave: 'cultivos.plantaciones.crear', descripcion: 'Registrar plantaciones (abre su ciclo de formación)' },
     { clave: 'cultivos.plantaciones.editar', descripcion: 'Editar los datos descriptivos de las plantaciones' },
+    {
+      clave: 'cultivos.plantaciones.eliminar',
+      descripcion: 'Eliminar plantaciones en formación que no tienen movimientos',
+    },
     { clave: 'cultivos.plantaciones.importar', descripcion: 'Importar plantaciones desde Excel' },
     { clave: 'cultivos.plantaciones.exportar', descripcion: 'Exportar plantaciones a Excel' },
     { clave: 'cultivos.ciclos.ver', descripcion: 'Ver ciclos de cultivo' },
     { clave: 'cultivos.ciclos.crear', descripcion: 'Registrar ciclos de cultivo' },
     { clave: 'cultivos.ciclos.editar', descripcion: 'Editar ciclos, registrar la siembra y llevar el presupuesto' },
+    { clave: 'cultivos.ciclos.eliminar', descripcion: 'Eliminar ciclos planificados que no tienen movimientos' },
     { clave: 'cultivos.ciclos.anular', descripcion: 'Anular ciclos de cultivo' },
     { clave: 'cultivos.ciclos.importar', descripcion: 'Importar ciclos y su presupuesto desde Excel' },
     { clave: 'cultivos.ciclos.exportar', descripcion: 'Exportar ciclos y su presupuesto a Excel' },
+    { clave: 'cultivos.labores.ver', descripcion: 'Ver las labores de campo' },
+    { clave: 'cultivos.labores.crear', descripcion: 'Registrar labores de campo con sus jornales' },
+    { clave: 'cultivos.labores.anular', descripcion: 'Anular labores de campo' },
+    {
+      clave: 'cultivos.labores.cambiar-tarifa',
+      descripcion: 'Fijar una tarifa de jornal distinta de la de la empresa al registrar una labor',
+    },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
     // generador: permisos
   ],
@@ -77,6 +90,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDePlantaciones(),
     rutasDeCiclos(),
     rutasDePresupuesto(),
+    rutasDeLabores(),
     // generador: rutas
   ]),
 };

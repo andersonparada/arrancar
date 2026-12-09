@@ -28,6 +28,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: CiclosControlador) {
   const crear = proteger({ permiso: 'cultivos.ciclos.crear' });
   const editar = proteger({ permiso: 'cultivos.ciclos.editar' });
   const anular = proteger({ permiso: 'cultivos.ciclos.anular' });
+  const eliminar = proteger({ permiso: 'cultivos.ciclos.eliminar' });
 
   app.post(RUTA, { schema: { tags: etiquetas, body: esquemaCiclo }, preHandler: crear, handler: controlador.crear });
   app.put(`${RUTA}/:cicloId`, {
@@ -40,6 +41,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: CiclosControlador) {
     preHandler: editar,
     handler: controlador.sembrar,
   });
+  app.delete(`${RUTA}/:cicloId`, { schema: conId, preHandler: eliminar, handler: controlador.eliminar });
   app.post(`${RUTA}/:cicloId/anular`, {
     schema: { ...conId, body: esquemaAnulacionDeCiclo },
     preHandler: anular,

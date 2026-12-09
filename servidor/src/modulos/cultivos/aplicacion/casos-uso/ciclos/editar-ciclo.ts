@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
 import type { ParcelaDeCiclo } from '../../../dominio/parcelas-de-siembra.js';
 import type { CicloDto, SolicitudDeEdicionDeCiclo } from '../../dto/ciclo.dto.js';
 import { comprobarAsociadosDelPrincipal } from './comprobar-asociados-del-principal.js';
@@ -21,6 +22,7 @@ export class EditarCiclo {
    * @throws RecursoNoEncontrado si el ciclo o algo que nombra no existe o el operador no lo ve.
    * @throws CicloNoAbierto si está cerrado o anulado.
    * @throws CicloInvalido, ParcelaSinUsoDeCultivo o AreaSembradaMayorQueUtil si no cumple las reglas.
+   * @throws ParcelaConLabores si quita una parcela que ya tiene labores.
    * @throws CicloConAsociadosAbiertos si es principal y un asociado abierto ya no cabría en sus parcelas o área.
    */
   ejecutar(operador: Operador, entrada: { cicloId: string; solicitud: SolicitudDeEdicionDeCiclo }): Promise<CicloDto> {
@@ -33,7 +35,9 @@ export class EditarCiclo {
         parcelas: escritas,
         esAsociado: !!cambios.asociadoACicloId,
       });
+      const antes = ciclo.instantanea().parcelas.map((parcela) => parcela.parcelaId);
       ciclo.cambiarDatos({ ...cambios, parcelas });
+      await this.comprobarParcelasQuitadas(entrada.cicloId, { antes, parcelas });
       await this.comprobar(operador, ciclo, parcelas);
       await repositorio.guardar(ciclo);
       if (anterior.estado === 'en_curso')
@@ -45,6 +49,17 @@ export class EditarCiclo {
         });
       return consultas.obtener(entrada.cicloId);
     });
+  }
+
+  /** Una parcela con labores no sale del ciclo: las labores apuntan a ella. */
+  private async comprobarParcelasQuitadas(
+    cicloId: string,
+    { antes, parcelas }: { antes: string[]; parcelas: ParcelaDeCiclo[] },
+  ): Promise<void> {
+    const quedan = new Set(parcelas.map((parcela) => parcela.parcelaId));
+    const quitadas = antes.filter((parcelaId) => !quedan.has(parcelaId));
+    const conLabores = await this.dependencias.referencias.parcelasConLabores(cicloId, quitadas);
+    if (conLabores.length > 0) throw new ParcelaConLabores();
   }
 
   private async comprobar(operador: Operador, ciclo: Ciclo, parcelas: ParcelaDeCiclo[]): Promise<void> {

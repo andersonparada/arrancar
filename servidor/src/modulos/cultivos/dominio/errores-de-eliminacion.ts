@@ -23,7 +23,7 @@ export class RubroEnUso extends ReglaDeNegocioInfringida {
   readonly codigo = 'rubro_en_uso';
 
   constructor() {
-    super('El rubro tiene tipos de labor. Inactívelo en vez de eliminarlo.');
+    super('El rubro tiene tipos de labor, presupuesto o costos. Inactívelo en vez de eliminarlo.');
   }
 }
 
