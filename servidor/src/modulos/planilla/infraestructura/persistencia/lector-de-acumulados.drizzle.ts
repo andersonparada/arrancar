@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -7,78 +7,75 @@ import type {
   PlanillaParaLeer,
 } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { primerDiaDelMes, sumarDias, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
-import { conceptos } from './conceptos.tablas.js';
-import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
-import { planillas } from './planillas.tablas.js';
-import { recibos } from './recibos.tablas.js';
 
-/** Los recibos vigentes de otras planillas de las personas, entre dos fechas de su período. */
-const recibosAjenos = (planilla: PlanillaParaLeer, trabajadorIds: string[], rango: { desde: string; hasta: string }) =>
-  and(
-    inArray(recibos.trabajadorId, trabajadorIds),
-    ne(recibos.planillaId, planilla.planillaId),
-    eq(recibos.vigente, true),
-    gte(recibos.periodoHasta, rango.desde),
-    lte(recibos.periodoHasta, rango.hasta),
+/** Un rango de fechas del período de los recibos que se suman. */
+interface Rango {
+  desde: string;
+  hasta: string;
+}
+
+/**
+ * Corre una de las funciones `planilla.*` que suman los recibos de las otras planillas de las personas sin limitar por
+ * alcance de localidad y grupo: un tope del mes o el control de días sin DPI debe contar todo lo que la persona recibió,
+ * lo vea o no quien calcula.
+ */
+async function sumasPorPersona(
+  funcion: 'aplicado_en_el_mes' | 'dias_sin_documento_del_anio' | 'dias_cubiertos_de_suspension',
+  datos: { planilla: PlanillaParaLeer; trabajadorIds: string[]; rango: Rango },
+): Promise<Record<string, string>[]> {
+  const { planilla, trabajadorIds, rango } = datos;
+  const ids = sql.join(
+    trabajadorIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
   );
-
-/** Lo aplicado en el mes por otras planillas calculadas o aprobadas, por persona y concepto, en centavos. */
-async function aplicadoEnElMes(planilla: PlanillaParaLeer, trabajadorIds: string[]) {
-  const rango = { desde: primerDiaDelMes(planilla.hasta), hasta: ultimoDiaDelMes(planilla.hasta) };
-  return transaccionEnCurso()
-    .select({
-      trabajadorId: recibos.trabajadorId,
-      conceptoId: lineasDeRecibo.conceptoId,
-      monto: sql<string>`sum(${lineasDeRecibo.monto})`,
-    })
-    .from(lineasDeRecibo)
-    .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
-    .where(recibosAjenos(planilla, trabajadorIds, rango))
-    .groupBy(recibos.trabajadorId, lineasDeRecibo.conceptoId);
+  const consulta = sql`select * from ${sql.raw(`planilla.${funcion}`)}(${planilla.planillaId}::uuid, array[${ids}]::uuid[], ${rango.desde}::date, ${rango.hasta}::date)`;
+  return (await transaccionEnCurso().execute<Record<string, string>>(consulta)).rows;
 }
 
-/** Los días pagados sin DPI en el año por planillas ya aprobadas, por persona. */
-async function diasSinDocumento(planilla: PlanillaParaLeer, trabajadorIds: string[]) {
-  const anio = planilla.hasta.slice(0, 4);
-  return transaccionEnCurso()
-    .select({ trabajadorId: recibos.trabajadorId, dias: sql<string>`sum(${recibos.diasPagados})` })
-    .from(recibos)
-    .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
-    .where(
-      and(
-        recibosAjenos(planilla, trabajadorIds, { desde: `${anio}-01-01`, hasta: `${anio}-12-31` }),
-        eq(recibos.sinDocumento, true),
-        inArray(planillas.estado, ['aprobada', 'pagada']),
-      ),
-    )
-    .groupBy(recibos.trabajadorId);
-}
-
-/** Los días de suspensión sin IGSS que otras planillas ya pagaron en la ventana de la misma suspensión, por persona. */
-async function diasCubiertos(planilla: PlanillaParaLeer, filtro: { trabajadorIds: string[]; ventana: number }) {
-  const rango = { desde: sumarDias(planilla.desde, -filtro.ventana), hasta: sumarDias(planilla.desde, -1) };
-  return transaccionEnCurso()
-    .select({ trabajadorId: recibos.trabajadorId, dias: sql<string>`sum(${lineasDeRecibo.cantidad})` })
-    .from(lineasDeRecibo)
-    .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
-    .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
-    .where(
-      and(
-        recibosAjenos(planilla, filtro.trabajadorIds, rango),
-        eq(conceptos.claveDeSistema, 'pago_por_suspension_sin_igss'),
-      ),
-    )
-    .groupBy(recibos.trabajadorId);
-}
+const anioDe = (planilla: PlanillaParaLeer): Rango => ({
+  desde: `${planilla.hasta.slice(0, 4)}-01-01`,
+  hasta: `${planilla.hasta.slice(0, 4)}-12-31`,
+});
 
 const anotar = (
   resultado: Map<string, AcumuladosDeLaPersona>,
-  trabajadorId: string,
-  datos: Partial<AcumuladosDeLaPersona>,
+  trabajadorId: string | undefined,
+  datos: Partial<Record<keyof AcumuladosDeLaPersona, string | undefined>>,
 ): void => {
-  const acumulado = resultado.get(trabajadorId);
-  if (acumulado) Object.assign(acumulado, datos);
+  const acumulado = resultado.get(trabajadorId ?? '');
+  if (acumulado) Object.assign(acumulado, { ...datos });
 };
+
+const vacio = (): AcumuladosDeLaPersona => ({
+  aplicadoEnElMes: new Map(),
+  diasSinDocumentoPrevios: '0',
+  diasYaCubiertos: '0',
+});
+
+type Filtro = { planilla: PlanillaParaLeer; trabajadorIds: string[] };
+
+/** Lo aplicado en el mes por concepto, de las otras planillas de cada persona. */
+async function anotarAplicado(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
+  const { planilla } = filtro;
+  const rango = { desde: primerDiaDelMes(planilla.hasta), hasta: ultimoDiaDelMes(planilla.hasta) };
+  for (const fila of await sumasPorPersona('aplicado_en_el_mes', { ...filtro, rango })) {
+    const monto = aCentavos(fila.monto ?? '0');
+    resultado.get(fila.trabajador_id ?? '')?.aplicadoEnElMes.set(fila.concepto_id ?? '', monto);
+  }
+}
+
+/** Los días sin DPI del año y los de suspensión ya cubiertos, por persona. */
+async function anotarDias(
+  resultado: Map<string, AcumuladosDeLaPersona>,
+  filtro: Filtro & { diasDeLaMismaSuspension: number },
+): Promise<void> {
+  const { planilla, diasDeLaMismaSuspension } = filtro;
+  const ventana = { desde: sumarDias(planilla.desde, -diasDeLaMismaSuspension), hasta: sumarDias(planilla.desde, -1) };
+  const sinDocumento = await sumasPorPersona('dias_sin_documento_del_anio', { ...filtro, rango: anioDe(planilla) });
+  const cubiertos = await sumasPorPersona('dias_cubiertos_de_suspension', { ...filtro, rango: ventana });
+  for (const fila of sinDocumento) anotar(resultado, fila.trabajador_id, { diasSinDocumentoPrevios: fila.dias });
+  for (const fila of cubiertos) anotar(resultado, fila.trabajador_id, { diasYaCubiertos: fila.dias });
+}
 
 /** Lo que las otras planillas dicen de cada persona: topes del mes, días sin DPI del año y suspensión ya cubierta. */
 export class LectorDeAcumuladosDrizzle implements LectorDeAcumulados {
@@ -86,20 +83,10 @@ export class LectorDeAcumuladosDrizzle implements LectorDeAcumulados {
     planilla: PlanillaParaLeer,
     { trabajadorIds, diasDeLaMismaSuspension }: { trabajadorIds: string[]; diasDeLaMismaSuspension: number },
   ): Promise<Map<string, AcumuladosDeLaPersona>> {
-    const resultado = new Map<string, AcumuladosDeLaPersona>();
+    const resultado = new Map<string, AcumuladosDeLaPersona>(trabajadorIds.map((id) => [id, vacio()]));
     if (trabajadorIds.length === 0) return resultado;
-    for (const id of trabajadorIds) {
-      resultado.set(id, { aplicadoEnElMes: new Map(), diasSinDocumentoPrevios: '0', diasYaCubiertos: '0' });
-    }
-    for (const fila of await aplicadoEnElMes(planilla, trabajadorIds)) {
-      resultado.get(fila.trabajadorId)?.aplicadoEnElMes.set(fila.conceptoId, aCentavos(fila.monto));
-    }
-    const ventana = diasDeLaMismaSuspension;
-    const sinDocumento = await diasSinDocumento(planilla, trabajadorIds);
-    const cubiertos = await diasCubiertos(planilla, { trabajadorIds, ventana });
-    for (const { trabajadorId, dias } of sinDocumento)
-      anotar(resultado, trabajadorId, { diasSinDocumentoPrevios: dias });
-    for (const { trabajadorId, dias } of cubiertos) anotar(resultado, trabajadorId, { diasYaCubiertos: dias });
+    await anotarAplicado(resultado, { planilla, trabajadorIds });
+    await anotarDias(resultado, { planilla, trabajadorIds, diasDeLaMismaSuspension });
     return resultado;
   }
 }

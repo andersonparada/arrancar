@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
@@ -144,17 +144,23 @@ export class LectorDePersonasDeCalculoDrizzle implements LectorDePersonasDeCalcu
     const filas = await condicionesDelPeriodo(planilla, complementaria ? idsPendientes : null);
     const ids = [...new Set(filas.map(({ trabajador }) => trabajador.id))];
     const novedades = await novedadesPorPersona(planilla, ids);
-    const asignados = complementaria
-      ? new Map<string, ConceptoAsignado[]>()
-      : await asignadosPorCondicion(
-          filas.map(({ condicion }) => condicion.id),
-          new Map(catalogo.map((concepto) => [concepto.id, concepto])),
-        );
+    const asignados = await asignadosPorCondicion(
+      filas.map(({ condicion }) => condicion.id),
+      new Map(catalogo.map((concepto) => [concepto.id, concepto])),
+    );
     return ids.flatMap((id) => {
       const propias = filas.filter(({ trabajador }) => trabajador.id === id);
       const persona = this.persona(propias, { planilla, asignados, novedades: novedades.get(id) });
       return persona === null ? [] : [persona];
     });
+  }
+
+  async contarTodas(planilla: PlanillaParaLeer): Promise<number> {
+    const complementaria = planilla.tipo === 'complementaria';
+    const respuesta = await transaccionEnCurso().execute<{ total: number }>(
+      sql`select planilla.personas_del_periodo(${planilla.grupoDePagoId}::uuid, ${planilla.desde}::date, ${planilla.hasta}::date, ${planilla.planillaId}::uuid, ${complementaria}) as total`,
+    );
+    return Number(respuesta.rows[0]?.total ?? 0);
   }
 
   private persona(

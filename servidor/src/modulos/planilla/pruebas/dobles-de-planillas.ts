@@ -40,6 +40,8 @@ export class PlanillasEnMemoria implements RepositorioDePlanillas, ConsultasDePl
     return this.registros.get(id.valor) ?? null;
   }
 
+  async bloquear(): Promise<void> {}
+
   async agregar(planilla: Planilla): Promise<void> {
     this.registros.set(planilla.id.valor, planilla);
   }

@@ -119,6 +119,12 @@ export interface SuspensionDeCalculo {
 
 export interface EntradaDeCalculo {
   periodo: { desde: string; hasta: string };
+  /**
+   * Planilla complementaria: solo paga lo que la ordinaria olvidó (las novedades pendientes). No vuelve a pagar los días
+   * del sueldo, ni los conceptos de la condición, ni el séptimo, ni los asuetos del período (§3.7), y por eso tampoco les
+   * suma bonificación. Las condiciones siguen dando las tarifas con que se valúan las novedades.
+   */
+  complementaria: boolean;
   periodicidad: Periodicidad;
   /** Fecha ancla del grupo: de ella sale el día en que empieza la semana de trabajo del séptimo. */
   fechaAncla: string;

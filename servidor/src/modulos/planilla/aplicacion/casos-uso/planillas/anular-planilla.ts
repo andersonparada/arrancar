@@ -8,7 +8,7 @@ import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from 
 import type { SolicitudDeAnulacion } from '../../dto/recibo.dto.js';
 import { exigirAlcanceCompleto, exigirPeriodoAbierto, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { datosDelEvento } from './datos-del-evento.js';
-import { planillaExistente, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 
 export class AnularPlanilla {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
@@ -29,7 +29,7 @@ export class AnularPlanilla {
     if (motivo === null) throw new PlanillaInvalida('Escriba el motivo de la anulación (de 10 a 300 caracteres).');
     const { unidadDeTrabajo, planillas, consultas, reloj, recibos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const planilla = await planillaExistente(planillas, datos.planillaId);
+      const planilla = await planillaParaModificar(planillas, datos.planillaId);
       const antes = await consultas.obtener(datos.planillaId);
       const fecha = datos.solicitud.fecha ?? (await reloj.hoy(operador));
       if (!esFechaIso(fecha)) throw new PlanillaInvalida('La fecha de anulación debe ser AAAA-MM-DD.');

@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
 import { planillaParaLeerDe } from '../../calculador-de-planilla.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
-import { planillaExistente, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 
 export class VolverABorrador {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
@@ -17,7 +17,7 @@ export class VolverABorrador {
     exigirMontos(datos.vista);
     const { unidadDeTrabajo, planillas, consultas, auditoria, recibos, aprobacion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const planilla = await planillaExistente(planillas, datos.planillaId);
+      const planilla = await planillaParaModificar(planillas, datos.planillaId);
       planilla.exigirCalculada();
       await exigirAlcanceCompleto(aprobacion, datos.planillaId);
       const anterior = await consultas.obtener(datos.planillaId);

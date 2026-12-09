@@ -81,7 +81,7 @@ export function diasDelTramo(tramo: TramoDeCalculo, contexto: ContextoDeCalculo)
   const conGoce = sumaDe(
     ausencias.filter((novedad) => novedad.motivoDeAusencia === 'permiso_con_goce').map(cantidadDe),
   );
-  const delCalendario = mayor(CERO, restar(fraccion(enLaRelacion), bajas));
+  const delCalendario = contexto.entrada.complementaria ? CERO : mayor(CERO, restar(fraccion(enLaRelacion), bajas));
   const laborados = esJornalero ? diasLaboradosDeJornalero(novedades) : mayor(CERO, restar(delCalendario, conGoce));
   const pagados = esJornalero ? sumar(laborados, conGoce) : delCalendario;
   return { tramo, esJornalero, enLaRelacion, bajas, conGoce, laborados, pagados };

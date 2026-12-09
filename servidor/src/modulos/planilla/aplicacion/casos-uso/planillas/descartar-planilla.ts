@@ -1,6 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirAlcanceCompleto, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
-import { planillaExistente, RECURSO_DE_PLANILLAS, type DependenciasDePlanillas } from './dependencias-de-planillas.js';
+import {
+  planillaParaModificar,
+  RECURSO_DE_PLANILLAS,
+  type DependenciasDePlanillas,
+} from './dependencias-de-planillas.js';
 
 export class DescartarPlanilla {
   constructor(
@@ -21,7 +25,7 @@ export class DescartarPlanilla {
   ejecutar(operador: Operador, planillaId: string): Promise<void> {
     const { unidadDeTrabajo, planillas, consultas, auditoria, aprobacion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const planilla = await planillaExistente(planillas, planillaId);
+      const planilla = await planillaParaModificar(planillas, planillaId);
       planilla.exigirCalculable();
       await exigirAlcanceCompleto(aprobacion, planillaId);
       const anterior = await consultas.obtener(planillaId);

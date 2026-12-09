@@ -6,6 +6,11 @@ import type { FiltroDePlanillas, PlanillaDto } from '../dto/planilla.dto.js';
 /** Guarda y recupera las planillas para modificarlas. La seguridad por empresa y grupo (RLS) limita lo que se ve. */
 export interface RepositorioDePlanillas {
   buscar(id: PlanillaId): Promise<Planilla | null>;
+  /**
+   * Toma el candado de la planilla (consultivo y `for update`) hasta el fin de la transacción: calcular, ajustar, aprobar,
+   * anular y volver a borrador de la misma planilla no corren a la vez (§3.7). No hace nada si la planilla no existe.
+   */
+  bloquear(id: PlanillaId): Promise<void>;
   agregar(planilla: Planilla): Promise<void>;
   /** Guarda el estado, los totales y las constancias de una planilla que ya existe. */
   guardar(planilla: Planilla): Promise<void>;

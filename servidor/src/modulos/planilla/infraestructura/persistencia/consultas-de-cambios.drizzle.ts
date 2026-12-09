@@ -5,23 +5,12 @@ import { terceros } from '../../../terceros/infraestructura/persistencia/tercero
 import type { CambioDeLaFicha } from '../../aplicacion/dto/recibo.dto.js';
 import type { ConsultasDeCambios } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { PapelDeInterviniente } from '../../dominio/datos-de-planilla.js';
-import { condiciones } from './condiciones.tablas.js';
+import { cuentasAuditadas, condicionesAuditadas, persona, type FilaDeCambio } from './cambios-auditados.drizzle.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { novedades } from './novedades.tablas.js';
 import { planillas } from './planillas.tablas.js';
 import { recibos } from './recibos.tablas.js';
-import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
-
-/** Lo que cada consulta devuelve para armar un cambio de la ficha. */
-interface FilaDeCambio {
-  trabajadorId: string;
-  nombre: string;
-  localidadId: string | null;
-  usuarioId: string | null;
-  en: Date | null;
-  referenciaId: string | null;
-}
 
 const alFinalDeLaFicha =
   (papel: PapelDeInterviniente) =>
@@ -40,13 +29,6 @@ const alFinalDeLaFicha =
             referenciaId: fila.referenciaId,
           },
         ];
-
-/** Las columnas que todas las consultas comparten: la persona, su localidad y el nombre. */
-const persona = {
-  trabajadorId: trabajadores.id,
-  nombre: terceros.nombreMostrar,
-  localidadId: trabajadores.localidadId,
-};
 
 const despuesDe = (columna: Parameters<typeof gt>[0], desde: string | null): SQL | undefined =>
   desde === null ? undefined : gt(columna, new Date(desde));
@@ -85,7 +67,8 @@ export class ConsultasDeCambiosDrizzle implements ConsultasDeCambios {
     return [
       ...(await this.altas(ids, desde)).flatMap(alFinalDeLaFicha('alta_de_trabajador')),
       ...(await this.cuentas(ids, desde)).flatMap(alFinalDeLaFicha('cambio_de_cuenta')),
-      ...(await this.salarios(ids, desde)).flatMap(alFinalDeLaFicha('cambio_de_salario')),
+      ...(await cuentasAuditadas(ids, desde)).flatMap(alFinalDeLaFicha('cambio_de_cuenta')),
+      ...(await condicionesAuditadas(ids, desde)).flatMap(alFinalDeLaFicha('cambio_de_salario')),
     ];
   }
 
@@ -113,21 +96,6 @@ export class ConsultasDeCambiosDrizzle implements ConsultasDeCambios {
       .from(trabajadores)
       .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
       .where(and(inArray(trabajadores.id, ids), despuesDe(trabajadores.cuentaCambiadaEn, desde)));
-  }
-
-  private salarios(ids: string[], desde: string | null) {
-    return transaccionEnCurso()
-      .select({
-        ...persona,
-        usuarioId: condiciones.actualizadoPor,
-        en: condiciones.actualizadoEn,
-        referenciaId: condiciones.id,
-      })
-      .from(condiciones)
-      .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, condiciones.relacionId))
-      .innerJoin(trabajadores, eq(trabajadores.id, relacionesLaborales.trabajadorId))
-      .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
-      .where(and(inArray(trabajadores.id, ids), despuesDe(condiciones.actualizadoEn, desde)));
   }
 
   /** Las novedades de monto que esta planilla tomó y los ajustes que se hicieron a sus líneas. */

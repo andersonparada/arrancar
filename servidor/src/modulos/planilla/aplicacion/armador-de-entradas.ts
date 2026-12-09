@@ -110,6 +110,7 @@ export class ArmadorDeEntradas {
     const fiestas = contexto.fiestas.filter(({ localidadId }) => localidadId === persona.localidadId);
     return {
       periodo: { desde: planilla.desde, hasta: planilla.hasta },
+      complementaria: planilla.tipo === 'complementaria',
       periodicidad: planilla.periodicidad,
       fechaAncla: planilla.fechaAncla,
       tramos: persona.tramos,

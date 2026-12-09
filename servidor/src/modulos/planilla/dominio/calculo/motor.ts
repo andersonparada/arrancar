@@ -9,6 +9,7 @@ import { lineasDependientes } from './dependientes.js';
 import type { EntradaDeCalculo, TramoDeCalculo } from './entrada.js';
 import { aTexto, sumaDe, sumar, CERO, type Fraccion } from './fraccion.js';
 import { lineasDeLaCondicion } from './lineas-de-condicion.js';
+import { sinLineas } from './lineas.js';
 import { lineasDeNovedades, novedadesPagables, valuarNovedades } from './lineas-de-novedades.js';
 import { aplicarDescuentos } from './neto.js';
 import { lineasDePermisosConGoce } from './permisos-con-goce.js';
@@ -33,15 +34,15 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
     [...entrada.novedadesPrevias, ...novedadesPagables(contexto)],
     contexto,
   );
-  const septimo = calcularSeptimo(contexto, valuadas);
-  const asuetos = calcularAsuetos(contexto, valuadas);
+  const septimo = entrada.complementaria ? sinLineas() : calcularSeptimo(contexto, valuadas);
+  const asuetos = entrada.complementaria ? sinLineas() : calcularAsuetos(contexto, valuadas);
   const diasPagados = new Map<TramoDeCalculo, Fraccion>();
   for (const tramo of dias) {
     const extra = sumar(septimo.diasPorTramo.get(tramo.tramo) ?? CERO, asuetos.diasPorTramo.get(tramo.tramo) ?? CERO);
     diasPagados.set(tramo.tramo, sumar(tramo.pagados, extra));
   }
   const lineas = [
-    ...aplicarTopeMensual(lineasDeLaCondicion(dias, contexto), contexto),
+    ...(entrada.complementaria ? [] : aplicarTopeMensual(lineasDeLaCondicion(dias, contexto), contexto)),
     ...lineasDeNovedades(contexto),
     ...lineasDePermisosConGoce(contexto, dias),
     ...septimo.lineas,

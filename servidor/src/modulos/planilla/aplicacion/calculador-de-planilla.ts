@@ -1,7 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { calcularRecibo } from '../dominio/calculo/motor.js';
 import type { ReciboCalculado } from '../dominio/calculo/salida.js';
-import { PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
+import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
 import type { ArmadorDeEntradas, PlanillaParaArmar } from './armador-de-entradas.js';
@@ -61,6 +61,7 @@ export class CalculadorDeLaPlanilla {
     const grupo = (await grupoExistente(grupos, propiedades.grupoDePagoId)).instantanea();
     const catalogo = await conceptos.todos();
     const lista = await personas.leer(paraLeer, catalogo);
+    if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
     const politica = await politicas.paraCalcular(operador);
     const paraArmar: PlanillaParaArmar = {

@@ -8,7 +8,7 @@ import type { PlanillaParaLeer } from '../../puertos/puertos-de-calculo.js';
 import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
 import type { ReciboParaGuardar } from '../../puertos/puertos-de-recibos.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
-import { planillaExistente } from './dependencias-de-planillas.js';
+import { planillaParaModificar } from './dependencias-de-planillas.js';
 
 /** Lo que responde calcular: la planilla con sus totales y quienes quedaron sin recibo. */
 export interface ResultadoDelCalculoDeLaPlanilla {
@@ -37,7 +37,7 @@ export class CalcularPlanilla {
     exigirMontos(vista);
     const { unidadDeTrabajo, planillas, consultas, aprobacion, calculador } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const planilla = await planillaExistente(planillas, planillaId);
+      const planilla = await planillaParaModificar(planillas, planillaId);
       planilla.exigirCalculable();
       await exigirAlcanceCompleto(aprobacion, planillaId);
       const propiedades = planilla.instantanea();

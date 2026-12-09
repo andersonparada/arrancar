@@ -138,6 +138,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
     minimoDiario: null,
     localidadSinDepartamento: false,
     aplicadoEnElMes: new Map(),
+    complementaria: false,
     ...cambios,
   };
 }

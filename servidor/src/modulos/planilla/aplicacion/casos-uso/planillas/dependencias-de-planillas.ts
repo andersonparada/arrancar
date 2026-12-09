@@ -22,6 +22,15 @@ export interface DependenciasDePlanillas {
 
 export const RECURSO_DE_PLANILLAS = 'planilla.planillas';
 
+/**
+ * Como `planillaExistente`, pero antes toma el candado de la planilla: para los casos de uso que la modifican.
+ * @throws RecursoNoEncontrado
+ */
+export async function planillaParaModificar(repositorio: RepositorioDePlanillas, id: string): Promise<Planilla> {
+  await repositorio.bloquear(Identificador.desde(id));
+  return planillaExistente(repositorio, id);
+}
+
 /** @throws RecursoNoEncontrado si no existe, es de otra empresa o el usuario no ve su grupo. */
 export async function planillaExistente(repositorio: RepositorioDePlanillas, id: string): Promise<Planilla> {
   const planilla = await repositorio.buscar(Identificador.desde(id));

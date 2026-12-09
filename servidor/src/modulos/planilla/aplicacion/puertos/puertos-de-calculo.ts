@@ -44,6 +44,8 @@ export interface PersonaParaCalcular {
 export interface LectorDePersonasDeCalculo {
   /** Las personas de la planilla: con relación y condición del grupo en el período, o con novedades pendientes si complementa. */
   leer(planilla: PlanillaParaLeer, catalogo: readonly ConceptoDeCalculo[]): Promise<PersonaParaCalcular[]>;
+  /** Cuántas personas tiene la planilla en total, sin limitar por alcance de localidad y grupo (§10.1). */
+  contarTodas(planilla: PlanillaParaLeer): Promise<number>;
 }
 
 export interface LectorDeConceptosDeCalculo {

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDePlanillas } from '../../aplicacion/puertos/puertos-de-planillas.js';
 import type { Planilla, PlanillaId } from '../../dominio/planilla.js';
@@ -11,6 +11,12 @@ export class RepositorioDePlanillasDrizzle implements RepositorioDePlanillas {
   async buscar(id: PlanillaId): Promise<Planilla | null> {
     const [fila] = await transaccionEnCurso().select().from(planillas).where(eq(planillas.id, id.valor));
     return fila ? mapeadorDePlanilla.aEntidad(fila) : null;
+  }
+
+  async bloquear(id: PlanillaId): Promise<void> {
+    const transaccion = transaccionEnCurso();
+    await transaccion.execute(sql`select pg_advisory_xact_lock(hashtextextended(${id.valor}, 0))`);
+    await transaccion.select({ id: planillas.id }).from(planillas).where(eq(planillas.id, id.valor)).for('update');
   }
 
   async agregar(planilla: Planilla): Promise<void> {

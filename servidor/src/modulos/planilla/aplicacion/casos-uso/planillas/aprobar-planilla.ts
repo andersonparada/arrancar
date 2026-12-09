@@ -10,7 +10,7 @@ import {
   exigirPeriodoAbierto,
   type DependenciasDeCalculo,
 } from './dependencias-de-calculo.js';
-import { planillaExistente, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { datosDelEvento } from './datos-del-evento.js';
 
 export class AprobarPlanilla {
@@ -32,7 +32,7 @@ export class AprobarPlanilla {
     exigirMontos(datos.vista);
     const { unidadDeTrabajo, planillas, consultas, auditoria, eventos, consultasDeRecibos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const planilla = await planillaExistente(planillas, datos.planillaId);
+      const planilla = await planillaParaModificar(planillas, datos.planillaId);
       planilla.exigirCalculada();
       await exigirAlcanceCompleto(this.dependencias.aprobacion, datos.planillaId);
       const decision = await this.decidir(operador, planilla.instantanea(), datos.solicitud);

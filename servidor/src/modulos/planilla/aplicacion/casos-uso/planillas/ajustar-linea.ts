@@ -5,7 +5,7 @@ import { proyectarMontosDeRecibo, type ReciboDto, type SolicitudDeAjuste } from 
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
-import { planillaExistente, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 
 /** Qué línea de qué recibo se ajusta. */
 export interface LineaPorAjustar {
@@ -31,7 +31,7 @@ export class AjustarLinea {
     const { unidadDeTrabajo, planillas, consultasDeRecibos } = this.dependencias;
     const { linea } = datos;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const planilla = await planillaExistente(planillas, linea.planillaId);
+      const planilla = await planillaParaModificar(planillas, linea.planillaId);
       planilla.exigirCalculada();
       await exigirAlcanceCompleto(this.dependencias.aprobacion, linea.planillaId);
       await this.ajustar(operador, datos);

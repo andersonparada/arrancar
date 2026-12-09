@@ -99,6 +99,13 @@
       "when": 1796828622030,
       "tag": "0013_alcance_de_recibos",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796836278517,
+      "tag": "0014_alcance_del_calculo",
+      "breakpoints": true
     }
   ]
 }
