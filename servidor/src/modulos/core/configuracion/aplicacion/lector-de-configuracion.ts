@@ -66,6 +66,7 @@ export class LectorDeConfiguracion {
       valores,
       efectivo: valor,
       origen,
+      auditada: definicion.auditada === true,
     };
   }
 }
