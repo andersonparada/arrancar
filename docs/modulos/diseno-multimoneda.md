@@ -783,7 +783,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 |---|---|---|
 | **MM-C1** (servidor, datos) — hecho | Migración de §6.5 (columnas, llaves con moneda, rellenos, mensajes) | MM-1 |
 | **MM-C2** (servidor, documentos) — hecho | Recibir con moneda, saldos iniciales extranjeros (y Excel), contraseñas de una moneda, notas de la misma moneda, ajustes y reintegros | MM-C1, MM-L2 |
-| **MM-C3** (servidor, pagos) | §7.4.5: misma moneda, cruzados en los dos sentidos, retención, bancarización, efectivo, apertura, reaplicar, eventos | MM-C2, MM-B2 |
+| **MM-C3** (servidor, pagos) — hecho | §7.4.5: misma moneda, cruzados en los dos sentidos, retención, bancarización, efectivo, apertura, reaplicar, eventos | MM-C2, MM-B2 |
 | **MM-C4** (servidor, reportes) | R1 a R12 por moneda | MM-C3 |
 | **MM-C5** (cliente) | §15 Cuentas por pagar | MM-C4, MM-B4 |
 | **MM-C6** (servidor) | Respuestas a las preguntas de §9.2 (partidas, liquidaciones, por revisar) | MM-C3, MM-D1 |
@@ -1976,3 +1976,60 @@ con `transferencia_entre_monedas_no_se_solicita` (422). Pendiente: si se quiere 
 Pruebas: unitarias del dominio (conversión, patas, reparto) y de los casos de uso de notas, cheques, transferencias y cuentas con
 dobles en memoria; de API: `bancos-multimoneda-reglas`, `-transferencias`, `-apertura` y `-ordenes`
 (`soporte/bancos-en-dolares.ts`).
+
+### MM-C3: lo programado
+
+Pagos de Cuentas por pagar con moneda (§7.4.5), sin migración nueva: la 0017/0018 de MM-C1 ya traía columnas, llaves y `check`.
+
+**Pieza central.** `dominio/moneda-del-pago.ts` (`convertirPago`, `enLaApertura`, `repartirAlReaplicar`) resuelve la moneda de un pago y la
+de cada línea; `ResolutorDeMonedaDelPago` (aplicación) lo arma para cheque, nota de débito y tarjeta: la moneda de los cargos (una sola:
+`MonedasMezcladasEnElPago`, 422), la de la cuenta (la dice `bancos.medios_de_pago`, por cuenta o por chequera), la referencia de la fecha
+(`tipoDeLaFecha`, sin pedir confirmación) y, si se cruza, el tipo acordado. Los tres casos:
+- **Misma moneda** (GTQ/GTQ o USD/USD): sin tipo escrito (si se manda, `TipoDeCambioDelPagoNoEditable`, 400). En moneda extranjera el
+  pago guarda **el tipo y el equivalente que fijó Bancos** al crear el movimiento (la respuesta de las órdenes ya trae `moneda`,
+  `tipoDeCambio` y `montoEnQuetzalesCentavos`), repartido entre las líneas por mayor residuo.
+- **Deuda extranjera, cuenta en GTQ:** `monto` por línea en la moneda de la deuda y `tipoDeCambio` (texto, opcional; por omisión la
+  referencia); `monto_pagado = monto_en_quetzales = aQuetzales(monto)`; Bancos recibe la suma en quetzales.
+- **Deuda en GTQ, cuenta extranjera:** `monto` por línea en quetzales y `tipoDeCambio`; `monto_pagado = aMoneda(monto)` por línea; Bancos
+  recibe la suma en la moneda de la cuenta con `monedaEsperada`, `tipoDeCambio` y `montoEnQuetzalesCentavos` (lo acordado manda).
+- Entre dos monedas extranjeras distintas: `PagoEntreMonedasExtranjeras` (422).
+
+**Qué se guarda.** `pagos.monto` queda **en la moneda de los cargos** (como decía §6.5 y el comentario de la tabla); el pago suma
+`moneda`, `moneda_de_los_cargos`, `tipo_de_cambio`, `tipo_de_referencia` (la del Banguat, para comparar con lo acordado) y
+`monto_en_quetzales`; cada línea, `moneda`, `monto_pagado` (en la moneda de la cuenta) y `monto_en_quetzales`. El DTO del pago suma
+`moneda`, `monedaDeLosCargos`, `montoPagado`, `tipoDeCambio`, `tipoDeReferencia` y `montoEnQuetzales`; cada aplicación, `moneda`,
+`montoPagado` y `montoEnQuetzales`. Los tipos salen normalizados (`7.5`, no `7.50000000`). La orden a Bancos y el reparto por concepto
+(Operación/Inversión) van en la moneda de la cuenta (`montoPagadoCentavos`); la evaluación de aprobaciones usa ese mismo monto.
+
+**Retención.** Se descuenta en la moneda del cargo, copiada del documento, igual que antes: no se paga ni genera diferencial.
+
+**Diferencia de centavos.** El ajuste del cargo guarda moneda, el tipo del pago y su equivalente; el tope (en quetzales) se compara en la
+moneda del cargo (`aMoneda`) tanto al pagar como al saldarla desde la ficha. Los mensajes de `pago_mayor_que_el_saldo`,
+`diferencia_mayor_que_el_saldo` y `diferencia_de_pago_sobre_el_tope` nombran la moneda del cargo.
+
+**Bancarización.** El aviso compara el umbral (quetzales) con lo liquidado en quetzales del pago, con el `total_en_quetzales` de cada
+cargo y con `monto_en_quetzales` de los pagos del mes (`pagosDelMes`). Decisión conservadora mientras no haya dictamen de V-12.
+
+**Formas.** `nota_ligada`: la moneda de la nota (la lee `NotaParaLigar`: `moneda`, `tipoDeCambio`) debe ser la de los cargos
+(`MonedaDeLaNotaDistinta`, 422); se liquida al tipo de la nota. `cuenta_de_apertura`: la moneda de los cargos (una sola) y cada línea al
+tipo de su documento (el del corte), sin diferencial. `efectivo` y `cheque_de_apertura`: solo cargos en quetzales
+(`FormaDePagoSoloEnQuetzales`, 422); el retiro de efectivo desde una cuenta en dólares lo rechaza Bancos (`moneda_de_la_cuenta_distinta`).
+**Se cerró la duda de MM-C1:** el cheque de apertura **no cruza** (su movimiento es un posfechado, que Bancos no admite en moneda
+extranjera, PU-11).
+
+**Reaplicar.** Solo a cargos de la moneda de los cargos del pago (`MonedaDistintaEnLaReaplicacion`, 422). Lo que salió de la cuenta y lo
+liquidado en quetzales no cambian: se reparten entre los nuevos cargos por mayor residuo. **Anular** no cambia: las líneas quedan
+no vigentes.
+
+**Eventos.** `pago_registrado` suma `moneda`, `monedaDeLosCargos`, `tipoDeCambio` y `montoEnQuetzalesCentavos`; cada aplicación, `moneda`,
+`montoPagadoCentavos` y `montoEnQuetzalesCentavos` (también en `pago_reaplicado`); `pago_anulado`, los cuatro del pago.
+
+**Pruebas.** Unitarias: `moneda-del-pago`, `reglas-de-moneda-del-pago`, `resolutor-de-moneda-del-pago`; de API:
+`cuentas-por-pagar-multimoneda-pagos` (misma moneda, cruzados en los dos sentidos, retención, diferencia, nota ligada, apertura,
+reaplicar, anular y efectivo; `soporte/cuentas-por-pagar-en-dolares.ts`).
+
+**Pendiente.** (1) Escribir los quetzales y que el sistema deduzca la parte de la deuda (§7.4.5, segundo caso): hoy el cliente manda
+siempre el `monto` en la moneda de la deuda (puede deducirlo con el mismo redondeo). (2) El diferencial realizado «antes de
+confirmar» depende del método de Multimoneda (MM-D1). (3) V-12 sin dictamen. (4) Los reintegros de una nota en moneda extranjera siguen
+rechazados (Bancos ya tiene cuentas en dólares; habilitarlos es otro paso, con MM-C4). (5) Los reportes, saldos por proveedor,
+antigüedad y `saldos-para-contabilidad` siguen sumando sin separar monedas (MM-C4). (6) `ajuste_registrado` aún no lleva moneda ni tipo.

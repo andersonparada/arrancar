@@ -11,6 +11,9 @@ const fecha = z.iso.date({ error: 'Escriba la fecha como AAAA-MM-DD.' });
 
 const motivo = z.string().trim().min(1, 'Escriba el motivo.').max(300, 'El motivo admite hasta 300 caracteres.');
 
+/** El tipo acordado de un pago entre quetzales y una moneda extranjera; el dominio revisa que sea un tipo válido y que aplique. */
+const tipoDeCambio = z.string().trim().min(1, 'Escriba el tipo de cambio.').max(20).optional();
+
 const lineas = z.array(z.object({ cargoId: z.uuid({ error: 'Escoja el documento.' }), monto })).min(1);
 
 /** Lo común a toda forma de pago; las reglas de los montos, la fecha y las diferencias son del dominio y responden por campo. */
@@ -31,16 +34,19 @@ export const esquemaPago = z.discriminatedUnion('forma', [
     chequeId: z.uuid().optional(),
     noNegociable: z.boolean().optional(),
     paraAbonoEnCuenta: z.boolean().optional(),
+    tipoDeCambio,
     ...comun,
   }),
   z.object({
     forma: z.literal('nota_de_debito'),
     cuentaBancariaId: z.uuid({ error: 'Escoja la cuenta bancaria.' }),
+    tipoDeCambio,
     ...comun,
   }),
   z.object({
     forma: z.literal('tarjeta'),
     cuentaBancariaId: z.uuid({ error: 'Escoja la tarjeta.' }),
+    tipoDeCambio,
     ...comun,
   }),
 ]);

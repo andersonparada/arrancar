@@ -10,6 +10,11 @@ interface PeticionBase {
   aplicaciones: Array<{ cargoId: string; monto: string }>;
   /** La diferencia de centavos que se da por saldada de un cargo del pago. */
   diferencias?: Array<{ cargoId: string; monto: string }>;
+  /**
+   * Solo si la cuenta y los cargos son de monedas distintas (quetzales y una extranjera): el tipo acordado con el banco,
+   * como texto; por omisión, la referencia de la fecha. En la misma moneda no se escribe (PU-6).
+   */
+  tipoDeCambio?: string;
 }
 
 export interface PeticionDeCheque extends PeticionBase {

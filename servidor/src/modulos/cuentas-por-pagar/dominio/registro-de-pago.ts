@@ -67,7 +67,11 @@ export function exigirCargoPagable(cargo: CargoParaPagar, proveedorId: string, i
 /** @throws PagoMayorQueElSaldo si el monto pasa de lo que se debe del cargo. */
 export function exigirMontoQueCabe(cargo: CargoParaPagar, montoCentavos: number, indice: number): void {
   if (montoCentavos > cargo.saldoCentavos) {
-    throw new PagoMayorQueElSaldo(etiquetaDe(cargo.documento), cargo.saldoCentavos, indice);
+    throw new PagoMayorQueElSaldo(
+      etiquetaDe(cargo.documento),
+      { centavos: cargo.saldoCentavos, moneda: cargo.documento.moneda },
+      indice,
+    );
   }
 }
 
@@ -108,6 +112,8 @@ export interface DiferenciaPedida {
 export interface RestanteDelCargo {
   etiqueta: string;
   restanteCentavos: number;
+  /** La moneda del cargo, para los mensajes (quetzales si falta). */
+  moneda?: string;
 }
 
 /**
@@ -126,9 +132,11 @@ export function exigirDiferenciasValidas(
     if (!restante || vistos.has(cargoId)) throw new DiferenciaFueraDelPago(indice);
     vistos.add(cargoId);
     if (montoCentavos <= 0) throw new MontoDePagoInvalido(`diferencias.${indice}.monto`);
-    if (montoCentavos > topeCentavos) throw new DiferenciaDePagoSobreElTope(topeCentavos, indice);
+    if (montoCentavos > topeCentavos) {
+      throw new DiferenciaDePagoSobreElTope({ centavos: topeCentavos, moneda: restante.moneda }, indice);
+    }
     if (montoCentavos > restante.restanteCentavos) {
-      throw new DiferenciaMayorQueElSaldo(restante.etiqueta, restante.restanteCentavos, indice);
+      throw new DiferenciaMayorQueElSaldo(restante, indice);
     }
   });
 }

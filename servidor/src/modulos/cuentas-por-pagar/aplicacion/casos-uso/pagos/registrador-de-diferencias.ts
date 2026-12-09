@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
 import { EFECTO_DE_LA_DIFERENCIA_DE_UN_CARGO } from '../../../dominio/ajustes.js';
 import type { DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
 import { AjusteRegistrado } from '../../../dominio/eventos-de-ajustes.js';
@@ -17,6 +18,8 @@ export interface DiferenciaPorRegistrar {
   /** El cargo bloqueado, como estaba antes del ajuste. */
   cargo: DocumentoConAplicaciones;
   montoCentavos: number;
+  /** El tipo del pago (quetzales por unidad de la moneda extranjera); se ignora si el cargo es en quetzales. */
+  tipoDeCambio?: string;
 }
 
 /**
@@ -56,6 +59,9 @@ export class RegistradorDeDiferencias {
       motivo,
       referencia: null,
       pagoId: por.pagoId,
+      ...(por.cargo.documento.moneda === MONEDA_DE_LIBROS || !por.tipoDeCambio
+        ? {}
+        : { tipoDeCambio: por.tipoDeCambio }),
     });
     await auditoria.registrar({
       recurso: RECURSO_DE_AJUSTES,

@@ -50,7 +50,7 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
       numero: fila.numero,
       anioDeNumero: fila.anioDeNumero,
       forma: fila.forma as PagoDelMes['forma'],
-      montoCentavos: aCentavos(fila.monto),
+      montoCentavos: aCentavos(fila.montoEnQuetzales),
       cargoIds: cargos.get(fila.id) ?? [],
     }));
   }

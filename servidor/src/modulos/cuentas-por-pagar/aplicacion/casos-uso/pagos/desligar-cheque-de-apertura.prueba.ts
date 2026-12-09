@@ -19,6 +19,13 @@ const pago = (cambios: Partial<PagoConLineas>): PagoConLineas => ({
   forma: 'cheque_de_apertura',
   fecha: '2026-12-10',
   montoCentavos: 60000,
+  conversion: {
+    moneda: 'GTQ',
+    monedaDeLosCargos: 'GTQ',
+    tipoDeCambio: '1',
+    tipoDeReferencia: null,
+    montoEnQuetzalesCentavos: 60000,
+  },
   movimientoId: 'mov-1',
   retiroId: null,
   recibidoPor: null,
@@ -30,7 +37,17 @@ const pago = (cambios: Partial<PagoConLineas>): PagoConLineas => ({
   estado: 'vigente',
   fechaDeAnulacion: null,
   motivoDeAnulacion: null,
-  lineas: [{ cargoId: 'c', contrasenaId: 'k1', montoCentavos: 60000, retencionDescontadaCentavos: 0 }],
+  lineas: [
+    {
+      cargoId: 'c',
+      contrasenaId: 'k1',
+      montoCentavos: 60000,
+      moneda: 'GTQ',
+      montoPagadoCentavos: 60000,
+      montoEnQuetzalesCentavos: 60000,
+      retencionDescontadaCentavos: 0,
+    },
+  ],
   ...cambios,
 });
 

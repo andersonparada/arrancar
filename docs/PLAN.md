@@ -6612,6 +6612,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nombran la moneda del documento (`montoEnMoneda`) en vez de poner «Q» a dólares. Pruebas unitarias y de API.
 - 2026-12-02 · MM-C2, segunda corrección de la revisión de Opus: corregir un saldo inicial sin `moneda` conserva la moneda
   guardada (antes lo pasaba a quetzales sin avisar); para pasarlo a quetzales hay que mandar `moneda: 'GTQ'`.
+- 2026-12-02 · MM-C3 (pagos de Cuentas por pagar con moneda, servidor). Un pago cubre cargos de una sola moneda y sale de
+  una cuenta: misma moneda (en dólares guarda el tipo y el equivalente que fijó Bancos), deuda en dólares con cuenta en
+  quetzales y deuda en quetzales con cuenta en dólares (tipo acordado, `tipoDeCambio` opcional; por omisión la
+  referencia). `pagos.monto` queda en la moneda de la deuda; las líneas guardan `monto_pagado` (moneda de la cuenta) y
+  `monto_en_quetzales`. La retención se descuenta en la moneda del cargo, la diferencia de centavos guarda moneda y tipo
+  (el tope se compara en la moneda del cargo), la bancarización compara con quetzales, la nota ligada exige su misma
+  moneda, la cuenta de apertura liquida al tipo del documento, el efectivo y el cheque de apertura solo pagan quetzales
+  (el cheque de apertura no cruza: queda decidido), reaplicar solo a cargos de la misma moneda y los eventos de pagos
+  llevan moneda, tipo y equivalente. Sin migración. Pendientes: deducir la deuda a partir de los quetzales escritos,
+  mostrar el diferencial antes de confirmar (MM-D1), V-12 sin dictamen (se usa lo conservador), reintegros en moneda
+  extranjera y reportes por moneda (MM-C4). Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C3: lo programado»).
 
 - **2026-12-02 · MM-B1 (Multimoneda, Bancos, servidor): datos.** Migración `bancos/0043_multimoneda` con §6.3: moneda de la cuenta
   (FK a `core.monedas`), moneda, tipo, equivalente en quetzales y fecha del tipo en los movimientos, equivalente en el desglose,

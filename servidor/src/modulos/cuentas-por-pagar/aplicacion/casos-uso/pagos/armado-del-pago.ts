@@ -2,6 +2,7 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { efectoDelPago } from '../../../dominio/anulacion-de-pagos.js';
 import { PagoRegistrado, type AplicacionDelEvento } from '../../../dominio/eventos-de-pagos.js';
 import { numeroDelPago, type EstadoDeUnPago, type FormaDePago } from '../../../dominio/pagos.js';
+import type { ConversionDelPago } from '../../../dominio/moneda-del-pago.js';
 import type { DiferenciaPedida } from '../../../dominio/registro-de-pago.js';
 import type { AplicacionDelPagoDto, PagoDto } from '../../dto/registro-de-pago.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
@@ -23,6 +24,8 @@ export interface PagoParaElDto {
   motivoSinBancarizar: string | null;
   fecha: string;
   hoy: string;
+  /** Las monedas del pago, el tipo y el equivalente en quetzales. */
+  conversion: ConversionDelPago;
   beneficiario: string;
   /** El cheque o la nota de Bancos; nulo si el pago no lo tiene (cuenta de apertura, efectivo). */
   movimiento: MovimientoCreado | null;
@@ -60,6 +63,9 @@ function dtoDeLaLinea(linea: LineaConRetencion): AplicacionDelPagoDto {
     contrasena: linea.contrasena,
     retencionDescontada: deCentavos(linea.retencionDescontadaCentavos),
     monto: deCentavos(linea.montoCentavos),
+    moneda: documento.moneda,
+    montoPagado: deCentavos(linea.montoPagadoCentavos),
+    montoEnQuetzales: deCentavos(linea.montoEnQuetzalesCentavos),
     cubre: deCentavos(linea.montoCentavos + linea.retencionDescontadaCentavos),
   };
 }
@@ -71,6 +77,21 @@ const dtoDelMovimiento = ({ movimientoId, cuentaBancariaId, numero }: Movimiento
 });
 
 const sumaDeLaForma = (pago: PagoParaElDto) => deCentavos(sumaDe(pago.lineas));
+
+const sumaPagada = (lineas: readonly LineaConRetencion[]): number =>
+  lineas.reduce((suma, { montoPagadoCentavos }) => suma + montoPagadoCentavos, 0);
+
+/** La moneda del pago como la ve la pantalla. */
+function monedaDelDto({ conversion, lineas }: PagoParaElDto) {
+  return {
+    monedaDeLosCargos: conversion.monedaDeLosCargos,
+    moneda: conversion.moneda,
+    montoPagado: deCentavos(sumaPagada(lineas)),
+    tipoDeCambio: conversion.tipoDeCambio,
+    tipoDeReferencia: conversion.tipoDeReferencia,
+    montoEnQuetzales: deCentavos(conversion.montoEnQuetzalesCentavos),
+  };
+}
 
 /** Lo que solo lleva el efectivo: su retiro, quien recibió y el motivo de la excepción de bancarización. */
 export const datosDelEfectivo = ({
@@ -108,6 +129,7 @@ export function dtoDelPago(pago: PagoParaElDto): PagoDto {
     fecha: pago.fecha,
     posfechado: pago.estado === 'vigente' && pago.fecha > pago.hoy,
     monto: sumaDeLaForma(pago),
+    ...monedaDelDto(pago),
     movimiento: pago.movimiento ? dtoDelMovimiento(pago.movimiento) : null,
     observaciones: pago.observaciones,
     ...datosDeLaApertura(pago),
@@ -123,12 +145,17 @@ export function dtoDelPago(pago: PagoParaElDto): PagoDto {
 export const aplicacionDelEvento = ({
   fila: { documento },
   montoCentavos,
+  montoPagadoCentavos,
+  montoEnQuetzalesCentavos,
   retencionDescontadaCentavos,
 }: LineaConRetencion): AplicacionDelEvento => ({
   documentoId: documento.id,
   documentoDeCompraId: documento.documentoId,
   origen: documento.origen,
   montoCentavos,
+  moneda: documento.moneda,
+  montoPagadoCentavos,
+  montoEnQuetzalesCentavos,
   retencionDescontadaCentavos,
   tieneActivoFijo: documento.tieneActivoFijo,
 });
@@ -148,6 +175,7 @@ export function eventoDelPago(pago: PagoGuardado): PagoRegistrado {
     fecha: pago.fecha,
     posfechado: pago.fecha > pago.hoy,
     montoCentavos: sumaDe(pago.lineas),
+    ...pago.conversion,
     movimientoId: pago.movimiento?.movimientoId ?? null,
     cuentaBancariaId: pago.movimiento?.cuentaBancariaId ?? null,
     retiroId: pago.retiroId,

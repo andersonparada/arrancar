@@ -10,6 +10,7 @@ const operador = { usuarioId: 'u', cuentaId: 'c', empresaId: 'e', esSuperacceso:
 const cuenta = (cuentaBancariaId: string, tipo: CuentaParaPagar['tipo']): CuentaParaPagar => ({
   cuentaBancariaId,
   nombre: cuentaBancariaId,
+  moneda: 'GTQ',
   bancoNombre: null,
   numero: '1',
   saldoCentavos: 0,

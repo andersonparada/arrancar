@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
+import { exigirCargosEnQuetzales } from '../../../dominio/reglas-de-moneda-del-pago.js';
 import { exigirSoloSaldosInicialesEnLaApertura } from '../../../dominio/anulacion-de-pagos.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
@@ -27,7 +28,7 @@ export class RegistrarPagoConChequeDeApertura {
   }
 
   /**
-   * @throws SoloSaldosIniciales, los de cargos y montos del pago (otro proveedor, sin autorizar, fuera de la contraseña,
+   * @throws SoloSaldosIniciales, FormaDePagoSoloEnQuetzales, los de cargos y montos del pago (otro proveedor, sin autorizar, fuera de la contraseña,
    * mayor que el saldo) y los de Bancos (ChequeDeAperturaNoLigable, MontoDistintoDelCheque).
    */
   async ejecutar(operador: Operador, pedido: PeticionDeChequeDeApertura): Promise<PagoDto> {
@@ -51,6 +52,10 @@ export class RegistrarPagoConChequeDeApertura {
       { forma: 'cheque_de_apertura' },
       previas.map(({ fila }) => fila.documento.origen),
     );
+    exigirCargosEnQuetzales(
+      'El cheque de apertura',
+      previas.map(({ fila }) => fila.documento.moneda),
+    );
     const pagoId = crypto.randomUUID();
     const movimiento = await this.ligarEnBancos(operador, { pedido, pagoId, previas });
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, lineas, previas);
@@ -72,7 +77,7 @@ export class RegistrarPagoConChequeDeApertura {
         movimientoId: pedido.movimientoId,
         montoCentavos: sumaDe(previas),
         beneficiarioEsperado,
-        conceptos: conceptosDelPago(previas),
+        conceptos: conceptosDelPago(previas.map((linea) => ({ ...linea, montoPagadoCentavos: linea.montoCentavos }))),
       }),
     );
   }

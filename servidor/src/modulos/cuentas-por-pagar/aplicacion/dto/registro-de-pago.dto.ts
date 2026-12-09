@@ -19,7 +19,14 @@ export interface AplicacionDelPagoDto {
   contrasena: ContrasenaDelPagoDto;
   /** La retención que este pago descuenta: las del cargo en su primer pago vigente, cero después. */
   retencionDescontada: string;
+  /** En la moneda del cargo. */
   monto: string;
+  /** La moneda del cargo. */
+  moneda: string;
+  /** Lo que sale de la cuenta por este cargo, en la moneda del pago. */
+  montoPagado: string;
+  /** Lo que se liquidó en quetzales. */
+  montoEnQuetzales: string;
   /** Lo que el pago cubre del cargo: el monto en dinero más la retención en constancia. */
   cubre: string;
 }
@@ -50,7 +57,19 @@ export interface PagoDto {
   fecha: string;
   /** Con fecha posterior a hoy el pago es un cheque posfechado: el documento queda comprometido. */
   posfechado: boolean;
+  /** En la moneda de los cargos (lo que se paga de la deuda); con una cuenta de otra moneda, ver `montoPagado`. */
   monto: string;
+  /** La moneda de los cargos y la de la cuenta de la que sale el dinero (en quetzales si son de quetzales). */
+  monedaDeLosCargos: string;
+  moneda: string;
+  /** Lo que sale de la cuenta, en su moneda. */
+  montoPagado: string;
+  /** Quetzales por unidad de la moneda extranjera del pago (`1` si todo es en quetzales). */
+  tipoDeCambio: string;
+  /** La referencia del Banguat de la fecha, para comparar con lo acordado; nula en quetzales. */
+  tipoDeReferencia: string | null;
+  /** Lo que se liquidó en quetzales. */
+  montoEnQuetzales: string;
   /** `null` en la cuenta de apertura y en efectivo. */
   movimiento: MovimientoDelPagoDto | null;
   observaciones: string | null;

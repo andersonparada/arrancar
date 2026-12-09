@@ -14,6 +14,8 @@ const nota = (cambios: Partial<NotaParaLigar> = {}): NotaParaLigar => ({
   cuentaBancariaId: 'c-1',
   fecha: '2026-11-01',
   montoCentavos: 100_000,
+  moneda: 'GTQ',
+  tipoDeCambio: '1',
   numero: 7,
   beneficiario: null,
   creadoPor: null,
