@@ -12,7 +12,12 @@ export class ConfiguracionDeGanaderiaFija implements ConfiguracionDeGanaderia {
   constructor(
     private readonly habilitadas: Especie[] = ['bovino', 'bubalino'],
     private readonly parametros: Partial<Record<keyof ParametrosDeEspecie, ValoresPorEspecie>> = {},
+    private readonly kgPorUa = 450,
   ) {}
+
+  async kgPorUnidadAnimal(): Promise<number> {
+    return this.kgPorUa;
+  }
 
   async especiesHabilitadas(): Promise<Especie[]> {
     return this.habilitadas;

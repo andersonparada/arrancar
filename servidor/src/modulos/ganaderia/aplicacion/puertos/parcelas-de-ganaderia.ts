@@ -5,6 +5,7 @@ export interface PotreroEnFecha {
   localidadId: string;
   nombre: string;
   activa: boolean;
+  superficieUtilM2: string | null;
   /** El uso que regía ese día (`pastoreo`, `cultivo`…); nulo si no tenía ninguno. */
   uso: string | null;
 }

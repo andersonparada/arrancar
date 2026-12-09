@@ -26,4 +26,8 @@ export class ConfiguracionDeGanaderiaEnConfiguracion implements ConfiguracionDeG
     if (!claveDeConfiguracion) return {};
     return configuracion.lector.obtener<ValoresPorEspecie>(claveDeConfiguracion, { cuentaId, empresaId });
   }
+
+  kgPorUnidadAnimal({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener<number>('ganaderia.carga.kg_por_unidad_animal', { cuentaId, empresaId });
+  }
 }

@@ -13,6 +13,7 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
   'ganaderia.fierros': null,
   'ganaderia.razas': null,
   'ganaderia.productos_sanitarios': null,
+  'ganaderia.potreros': null,
   'ganaderia.animales': null,
   'ganaderia.categorias_de_animales': null,
   'ganaderia.ubicaciones': null,

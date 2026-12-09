@@ -6,6 +6,7 @@ import { rutasDeRazas } from './composicion/razas.js';
 import { rutasDeProductosSanitarios } from './composicion/productos-sanitarios.js';
 import { rutasDeEstablecimientos } from './composicion/establecimientos.js';
 import { rutasDeAnimales } from './composicion/animales.js';
+import { rutasDePotreros } from './composicion/potreros.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -54,6 +55,9 @@ export const moduloGanaderia: DefinicionModulo = {
     { clave: 'ganaderia.animales.eliminar', descripcion: 'Eliminar animales registrados por error' },
     { clave: 'ganaderia.animales.importar', descripcion: 'Importar el inventario inicial de animales desde Excel' },
     { clave: 'ganaderia.animales.exportar', descripcion: 'Exportar animales a Excel' },
+    { clave: 'ganaderia.potreros.ver', descripcion: 'Ver potreros y su carga animal' },
+    { clave: 'ganaderia.potreros.editar', descripcion: 'Editar los datos ganaderos de los potreros' },
+    { clave: 'ganaderia.potreros.exportar', descripcion: 'Exportar potreros a Excel' },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -63,6 +67,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeProductosSanitarios(),
     rutasDeEstablecimientos(),
     rutasDeAnimales(),
+    rutasDePotreros(),
     // generador: rutas
   ]),
 };

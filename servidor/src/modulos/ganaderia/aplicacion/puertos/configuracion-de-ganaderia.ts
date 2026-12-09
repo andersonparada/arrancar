@@ -8,4 +8,6 @@ export interface ConfiguracionDeGanaderia {
   especiesHabilitadas(operador: Operador): Promise<Especie[]>;
   /** Lo que la configuración dice de un parámetro por especie; lo que no dice lo pone el catálogo. */
   parametro(operador: Operador, clave: keyof ParametrosDeEspecie): Promise<ValoresPorEspecie>;
+  /** Kilos que pesa una unidad animal (UA) para la carga de los potreros. */
+  kgPorUnidadAnimal(operador: Operador): Promise<number>;
 }

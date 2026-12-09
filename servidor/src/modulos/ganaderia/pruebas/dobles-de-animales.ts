@@ -134,6 +134,17 @@ class ConsultasEnMemoria implements ConsultasAnimales {
   }
 }
 
+/** Parcelas ficticias: todo potrero es de la finca de prueba, está activo y se usa para pastoreo. */
+const PARCELAS_DE_PRUEBA = {
+  potreroEnFecha: async () => ({
+    localidadId: 'finca',
+    nombre: 'P1',
+    activa: true,
+    superficieUtilM2: null,
+    uso: 'pastoreo',
+  }),
+};
+
 /** Todo lo que usan los casos de uso de animales, en memoria; el que quiera cambiar algo lo pisa al armar. */
 export function dependenciasDeAnimalesEnMemoria(cambios: Partial<DependenciasDeAnimales> = {}) {
   const repositorio = new AnimalesEnMemoria();
@@ -153,7 +164,7 @@ export function dependenciasDeAnimalesEnMemoria(cambios: Partial<DependenciasDeA
     terceros: { nombreDe: async () => 'Tercero de prueba' },
     razas: { obtener: async () => ({ especie: 'bovino' }), listar: async () => [] } as never,
     fierros: { obtener: async () => ({}), listar: async () => [] } as never,
-    parcelas: { potreroEnFecha: async () => ({ localidadId: 'finca', nombre: 'P1', activa: true, uso: 'pastoreo' }) },
+    parcelas: PARCELAS_DE_PRUEBA,
     ...cambios,
   };
   return { dependencias, repositorio, historiales, auditoria, publicadorDeEventos };

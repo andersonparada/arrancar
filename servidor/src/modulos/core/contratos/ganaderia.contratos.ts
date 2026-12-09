@@ -38,6 +38,20 @@ export interface DatosDeAltaDeAnimales extends BaseDeEventoDeGanaderia {
   animales: AnimalEnAlta[];
 }
 
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    /**
+     * Cuántas cabezas y unidades animal (UA) pastoreaban en una parcela en `fecha`, para el rastrojo y el pastoreo de
+     * residuos de Cultivos y para el panel. Solo cuentan las especies que pastorean. Corre en la transacción de quien
+     * pregunta y respeta lo que su operador ve.
+     */
+    'ganaderia.animales_en_parcela': {
+      datos: { parcelaId: string; fecha: string };
+      respuesta: { cabezas: number; unidadesAnimal: number };
+    };
+  }
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Se dieron de alta animales (inventario inicial, otra alta, recibido de tercero; luego nacimientos y compras). */

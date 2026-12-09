@@ -119,6 +119,7 @@ describe('las reglas de las tablas de Ganadería', () => {
       'establecimientos',
       'fierros',
       'fierros_de_animales',
+      'potreros',
       'productos_sanitarios',
       'propiedades_de_animales',
       'razas',
