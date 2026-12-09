@@ -101,17 +101,18 @@ function quitarOrigen(
 
 /**
  * Una nota de crédito suelta y vigente pasa a ser de un documento de otro módulo (el depósito de caja que confirma). No
- * cambia concepto, monto, fecha ni conciliación; solo pone el origen, que desde ahí protege la nota de anularla, corregirla
+ * cambia monto, fecha ni conciliación; pone el origen y el concepto que se le da, y desde ahí el origen protege la nota de anularla, corregirla
  * o eliminarla sin el módulo.
  * @throws PagoSustitutoConOrigen si ya tiene origen; NotaDeCreditoNoLigable si no es un crédito suelto y vigente.
  */
 export function ligarNotaDeCredito(
   propiedades: PropiedadesDeMovimiento,
-  origen: OrigenDeMovimiento,
+  datos: { origen: OrigenDeMovimiento; conceptoId: string },
 ): PropiedadesDeMovimiento {
   if (propiedades.moduloDeOrigen !== null) throw new PagoSustitutoConOrigen();
   const { tipo, saldoInicial, parteDeApertura, transferenciaId } = propiedades;
   const suelta = tipo === 'credito' && !saldoInicial && parteDeApertura === null && transferenciaId === null;
   if (!suelta || !estaVigente(propiedades)) throw new NotaDeCreditoNoLigable();
-  return { ...propiedades, moduloDeOrigen: origen.modulo, documentoDeOrigenId: origen.documentoId };
+  const { origen, conceptoId } = datos;
+  return { ...propiedades, moduloDeOrigen: origen.modulo, documentoDeOrigenId: origen.documentoId, conceptoId };
 }

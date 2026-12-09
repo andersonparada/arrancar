@@ -63,3 +63,14 @@ export class NotaDeCreditoNoLigable extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Una nota marcada para otro módulo (p. ej. un cobro a cliente) la contabiliza ese módulo: ligarla a un depósito de caja la dejaría con el concepto equivocado. */
+export class NotaMarcadaNoLigable extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nota_marcada_no_ligable';
+
+  constructor() {
+    super(
+      'Esta nota está marcada para otro módulo y ese módulo la contabiliza. Desmárquela antes de ligarla a un depósito.',
+    );
+  }
+}

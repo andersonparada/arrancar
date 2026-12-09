@@ -1,7 +1,8 @@
-import { and, desc, eq, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { cuentasBancarias } from '../../../bancos/infraestructura/persistencia/cuentas-bancarias.tablas.js';
+import { conceptos } from '../../../bancos/infraestructura/persistencia/conceptos.tablas.js';
 import { movimientos as movimientosDeBancos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import type {
   LecturaDeNotasParaLigar,
@@ -20,6 +21,9 @@ const idsEnUso = () => {
     base.select({ id: depositosDeEfectivo.movimientoId }).from(depositosDeEfectivo),
   ];
 };
+
+/** Los conceptos de las notas que esperan su cobro: las contabiliza Cuentas por cobrar y no se ligan a un depósito. */
+const CONCEPTOS_DE_COBRO = ['cobro_a_cliente', 'cobro_a_cliente_de_activo'];
 
 /** Un crédito vigente de ese monto, que no es saldo inicial, inverso, de transferencia ni de otro documento, y que nadie usa. */
 const condicionesDeUnaNotaLibre = (montoEnCentavos: number) => [
@@ -77,7 +81,13 @@ export class NotasDeBancosParaCajaDrizzle implements LecturaDeNotasParaLigar {
       })
       .from(movimientosDeBancos)
       .innerJoin(cuentasBancarias, eq(cuentasBancarias.id, movimientosDeBancos.cuentaBancariaId))
-      .where(and(...condicionesDeUnaNotaLibre(montoEnCentavos)))
+      .innerJoin(conceptos, eq(conceptos.id, movimientosDeBancos.conceptoId))
+      .where(
+        and(
+          or(isNull(conceptos.claveDeSistema), notInArray(conceptos.claveDeSistema, CONCEPTOS_DE_COBRO)),
+          ...condicionesDeUnaNotaLibre(montoEnCentavos),
+        ),
+      )
       .orderBy(desc(movimientosDeBancos.fecha), desc(movimientosDeBancos.creadoEn))
       .limit(50);
   }

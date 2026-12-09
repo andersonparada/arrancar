@@ -132,6 +132,36 @@ describe('confirmar el depósito con una nota que ya existe', () => {
     expect(corregida.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
   });
 
+  it('la nota ligada toma el concepto del depósito de efectivo', async () => {
+    const deposito = await depositar('17.00');
+    const nota = await notaDeCredito('17.00');
+    await confirmar(deposito, { movimientoDeBancoId: nota });
+
+    const [fila] = await comoPropietario<{ clave: string }>(
+      'select c.clave_de_sistema as clave from bancos.movimientos m join bancos.conceptos c on c.id = m.concepto_id where m.id = $1',
+      [nota],
+    );
+
+    expect(fila?.clave).toBe('deposito_de_efectivo_cobrado');
+  });
+
+  it('una nota que espera su cobro no se liga ni se ofrece', async () => {
+    const deposito = await depositar('19.00');
+    const nota = await notaDeCredito('19.00');
+    await comoPropietario(
+      `update bancos.movimientos set concepto_id = (select c.id from bancos.conceptos c
+         where c.clave_de_sistema = 'cobro_a_cliente' and c.empresa_id = bancos.movimientos.empresa_id) where id = $1`,
+      [nota],
+    );
+
+    const ofrecidas = await e.encargado.get(`${MOVIMIENTOS}/${deposito}/notas-para-confirmar`);
+    const respuesta = await confirmar(deposito, { movimientoDeBancoId: nota });
+
+    expect(JSON.stringify(ofrecidas.cuerpo)).not.toContain(nota);
+    expect(respuesta.estado).toBe(422);
+    expect((await e.encargado.get(`${MOVIMIENTOS}/${deposito}`)).cuerpo.confirmacion).toBe('en_transito');
+  });
+
   it('quien opera Bancos sin acceso a la caja tampoco puede tocar la nota ni ligarla a otro depósito', async () => {
     const contador = await crearUsuarioConPermisos(entorno, e.cuenta, {
       nombres: 'Contador',

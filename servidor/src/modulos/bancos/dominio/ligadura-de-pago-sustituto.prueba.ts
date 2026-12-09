@@ -144,15 +144,15 @@ describe('desligar un posfechado de apertura', () => {
 describe('ligar una nota de crédito al origen', () => {
   const ORIGEN_DE_CAJA = { modulo: 'cuentas-por-cobrar', documentoId: '00000000-0000-4000-8000-0000000000cc' };
 
-  it('una nota de crédito suelta y vigente toma el origen sin cambiar concepto ni monto', () => {
+  it('una nota de crédito suelta y vigente toma el origen y el concepto sin cambiar el monto', () => {
     const nota = pago({ tipo: 'credito' });
 
-    const ligada = ligarNotaDeCredito(nota.instantanea(), ORIGEN_DE_CAJA);
+    const ligada = ligarNotaDeCredito(nota.instantanea(), { origen: ORIGEN_DE_CAJA, conceptoId: 'deposito' });
 
     expect(ligada).toMatchObject({
       moduloDeOrigen: 'cuentas-por-cobrar',
       documentoDeOrigenId: ORIGEN_DE_CAJA.documentoId,
-      conceptoId: 'sin-clasificar',
+      conceptoId: 'deposito',
       monto: '50.00',
     });
   });
@@ -160,7 +160,9 @@ describe('ligar una nota de crédito al origen', () => {
   it('no se liga si ya tiene origen', () => {
     const nota = pago({ tipo: 'credito', moduloDeOrigen: 'cuentas-por-pagar', documentoDeOrigenId: 'x' });
 
-    expect(() => ligarNotaDeCredito(nota.instantanea(), ORIGEN_DE_CAJA)).toThrow(PagoSustitutoConOrigen);
+    expect(() => ligarNotaDeCredito(nota.instantanea(), { origen: ORIGEN_DE_CAJA, conceptoId: 'deposito' })).toThrow(
+      PagoSustitutoConOrigen,
+    );
   });
 
   it.each([
@@ -171,8 +173,11 @@ describe('ligar una nota de crédito al origen', () => {
     { revertidoEn: new Date('2026-03-01') },
     { revierteAId: 'o1' },
   ] as Partial<PropiedadesDeMovimiento>[])('rechaza lo que no es un crédito suelto y vigente (%o)', (cambios) => {
-    expect(() => ligarNotaDeCredito(pago({ tipo: 'credito', ...cambios }).instantanea(), ORIGEN_DE_CAJA)).toThrow(
-      NotaDeCreditoNoLigable,
-    );
+    expect(() =>
+      ligarNotaDeCredito(pago({ tipo: 'credito', ...cambios }).instantanea(), {
+        origen: ORIGEN_DE_CAJA,
+        conceptoId: 'deposito',
+      }),
+    ).toThrow(NotaDeCreditoNoLigable);
   });
 });
