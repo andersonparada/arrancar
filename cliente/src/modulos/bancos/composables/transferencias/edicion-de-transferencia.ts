@@ -1,4 +1,5 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { DatosTransferencia } from '../../servicios/transferencias.api';
 
 /** Lo que muestra cada campo de la ventana mientras se registra una transferencia. */
@@ -47,8 +48,11 @@ export const datosDeTransferencia = (edicion: EdicionDeTransferencia): DatosTran
   ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
 });
 
-/** Cuando las cuentas dejan de ser de monedas distintas, lo que entra y la confirmación del tipo se ocultan: se borran para que no viajen. */
-export function alDejarDeCruzar(edicion: EdicionDeTransferencia): void {
+/**
+ * Cuando las cuentas dejan de ser de monedas distintas, lo que entra se borra para que no viaje. La confirmación del
+ * tipo anterior solo se conserva si la moneda común es extranjera: esa transferencia sigue usando el tipo del día.
+ */
+export function alDejarDeCruzar(edicion: EdicionDeTransferencia, monedaComun: string = MONEDA_BASE): void {
   edicion.montoDestino = '';
-  edicion.confirmarTipoAnterior = false;
+  if (monedaComun === MONEDA_BASE) edicion.confirmarTipoAnterior = false;
 }

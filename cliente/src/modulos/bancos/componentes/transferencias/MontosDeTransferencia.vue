@@ -31,7 +31,7 @@ const destino = computed(() => monedaDeLaCuenta(props.cuentas, edicion.value.cue
 const cruza = computed(() => cruzaMonedas(origen.value, destino.value));
 const referencia = ref<string | null>(null);
 watch(cruza, (ahora) => {
-  if (!ahora) alDejarDeCruzar(edicion.value);
+  if (!ahora) alDejarDeCruzar(edicion.value, origen.value);
 });
 
 const tipoReal = computed(() =>
@@ -72,15 +72,16 @@ const etiquetaDe = (rotulo: string, moneda: string): string =>
       ayuda="Lo que el banco acreditó realmente, en la moneda de la cuenta de destino."
       :error="errores.montoDestino"
     />
+    <!-- También entre cuentas de la misma moneda extranjera: el servidor usa el tipo del día y puede pedir confirmarlo. -->
+    <TipoDeCambioDeLaCuenta
+      v-model:confirmar-tipo-anterior="edicion.confirmarTipoAnterior"
+      :cuentas="cuentas"
+      :cuenta-id="edicion.cuentaOrigenId"
+      :fecha="edicion.fecha"
+      :monto="edicion.monto"
+      @resuelto="alResolver"
+    />
     <template v-if="cruza">
-      <TipoDeCambioDeLaCuenta
-        v-model:confirmar-tipo-anterior="edicion.confirmarTipoAnterior"
-        :cuentas="cuentas"
-        :cuenta-id="edicion.cuentaOrigenId"
-        :fecha="edicion.fecha"
-        :monto="edicion.monto"
-        @resuelto="alResolver"
-      />
       <TipoDeCambioDeLaCuenta
         v-model:confirmar-tipo-anterior="edicion.confirmarTipoAnterior"
         :cuentas="cuentas"

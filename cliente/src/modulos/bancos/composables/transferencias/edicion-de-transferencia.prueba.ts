@@ -78,4 +78,17 @@ describe('al dejar de cruzar monedas', () => {
     expect(datosDeTransferencia(edicion)).not.toHaveProperty('montoDestino');
     expect(datosDeTransferencia(edicion)).not.toHaveProperty('confirmarTipoAnterior');
   });
+
+  it('entre cuentas de la misma moneda extranjera conserva la confirmación del tipo anterior', () => {
+    const edicion = {
+      ...edicionDe(),
+      cuentaOrigenId: 'a',
+      monto: '10',
+      montoDestino: '77',
+      confirmarTipoAnterior: true,
+    };
+    alDejarDeCruzar(edicion, 'USD');
+    expect(datosDeTransferencia(edicion)).not.toHaveProperty('montoDestino');
+    expect(datosDeTransferencia(edicion)).toMatchObject({ confirmarTipoAnterior: true });
+  });
 });
