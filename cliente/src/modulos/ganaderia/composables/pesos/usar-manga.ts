@@ -3,15 +3,13 @@ import { useRoute, useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiJornadas, type Jornada } from '../../servicios/jornadas.api';
+import { apiJornadas, type ActividadDeJornada, type Jornada } from '../../servicios/jornadas.api';
 import { apiLotes } from '../../servicios/lotes.api';
-import {
-  pendientesDeLaManga,
-  resumenDeLaManga,
-  textoParaTerminarLaManga,
-  type AnimalParaPesar,
-  type PesadaCapturada,
-} from './captura-de-manga';
+import { esActividadDeManga } from '../reproduccion/actividades-de-manga';
+import { textosDeLaManga } from '../reproduccion/captura-de-actividad';
+import { usarCapturaDeActividad } from '../reproduccion/usar-captura-de-actividad';
+import type { HechoDeLaManga } from '../reproduccion/usar-hechos-de-la-manga';
+import { pendientesDeLaManga, resumenDeLaManga, type AnimalParaPesar, type PesadaCapturada } from './captura-de-manga';
 import { usarCapturaDeManga } from './usar-captura-de-manga';
 import { usarPreparacionDeManga } from './usar-preparacion-de-manga';
 
@@ -38,7 +36,7 @@ function usarCierreDeManga(jornada: () => Jornada | null, resumen: () => string,
     if (!actual) return;
     const confirmado = await avisos.confirmar({
       titulo: 'Terminar la manga',
-      mensaje: `${resumen()} Ya no se podrán agregar más pesos a esta manga.`,
+      mensaje: `${resumen()} Ya no se podrán agregar más registros a esta manga.`,
       textoConfirmar: 'Terminar',
     });
     if (!confirmado) return;
@@ -73,6 +71,10 @@ function usarEstadoDeLaManga() {
   return { jornada, animalesDelLote, fase, iniciar, reiniciar };
 }
 
+/** La jornada abierta es de una actividad que esta pantalla aún no captura (por ejemplo, la sanidad). */
+const avisarDeOtraActividad = (): void =>
+  usarAvisos().error('Esa manga es de otra actividad que todavía no se captura aquí. Prepare una nueva.');
+
 /** Si la dirección trae una jornada (se recargó la página a medio camino), sigue donde iba. */
 function usarRetomaDeManga(iniciar: (jornada: Jornada) => Promise<void>, recuperar: (id: string) => Promise<void>) {
   const ruta = useRoute();
@@ -87,7 +89,9 @@ function usarRetomaDeManga(iniciar: (jornada: Jornada) => Promise<void>, recuper
       return;
     }
     try {
-      await iniciar(await apiJornadas.obtener(id));
+      const abierta = await apiJornadas.obtener(id);
+      if (!esActividadDeManga(abierta.actividad)) return avisarDeOtraActividad();
+      await iniciar(abierta);
       await recuperar(id);
     } catch {
       usarAvisos().error('No se encontró la manga que estaba abierta. Prepare una nueva.');
@@ -95,39 +99,78 @@ function usarRetomaDeManga(iniciar: (jornada: Jornada) => Promise<void>, recuper
   });
 }
 
-/** Cuántos se han pesado, el promedio y, si la manga es de un lote, los que faltan. */
-function usarResumenDeManga(pesadas: Ref<PesadaCapturada[]>, animalesDelLote: Ref<AnimalParaPesar[] | null>) {
+/** Lo ya registrado en la manga actual (pesadas o los registros de la actividad), para contar y saber quién falta. */
+function usarHechasDeLaManga(
+  captura: { pesadas: Ref<PesadaCapturada[]> },
+  serie: { hechos: Ref<HechoDeLaManga[]> },
+  actividad: Ref<ActividadDeJornada>,
+) {
+  return computed<{ animalId: string }[]>(() =>
+    actividad.value === 'pesaje' ? captura.pesadas.value : serie.hechos.value,
+  );
+}
+
+/** Los animales del lote que todavía no tienen registro en la manga; `null` si la manga no es de un lote. */
+function usarPendientesDeLaManga(animalesDelLote: Ref<AnimalParaPesar[] | null>, hechas: Ref<{ animalId: string }[]>) {
+  return computed(() => (animalesDelLote.value ? pendientesDeLaManga(animalesDelLote.value, hechas.value) : null));
+}
+
+/** El resumen de la manga actual: cuántos registros, el promedio (solo al pesar) y, con lote, los que faltan. */
+function usarResumenDeManga(
+  captura: { pesadas: Ref<PesadaCapturada[]>; mostrar: (kilos: number) => string },
+  serie: { hechos: Ref<HechoDeLaManga[]> },
+  contexto: { jornada: Ref<Jornada | null>; animalesDelLote: Ref<AnimalParaPesar[] | null> },
+) {
+  const actividad = computed(() => contexto.jornada.value?.actividad ?? 'pesaje');
+  const hechas = usarHechasDeLaManga(captura, serie, actividad);
+  const pesaje = computed(() => resumenDeLaManga(captura.pesadas.value));
+  const pendientes = usarPendientesDeLaManga(contexto.animalesDelLote, hechas);
+  const entrada = () => ({
+    actividad: actividad.value,
+    cantidad: hechas.value.length,
+    pesaje: pesaje.value,
+    faltan: pendientes.value?.length ?? null,
+  });
+  const textos = computed(() => textosDeLaManga(entrada(), captura.mostrar));
   return {
-    resumen: computed(() => resumenDeLaManga(pesadas.value)),
-    pendientes: computed(() =>
-      animalesDelLote.value ? pendientesDeLaManga(animalesDelLote.value, pesadas.value) : null,
-    ),
+    resumen: pesaje,
+    pendientes,
+    textoDelResumen: computed(() => textos.value.cierre),
+    textoFinal: computed(() => textos.value.final),
   };
 }
 
-/** La pantalla Manga de pesaje: preparar la jornada, pesar en serie, terminar y ver el resumen. */
+/** Las dos capturas (pesar, y las demás actividades), la retoma tras recargar y el resumen de la manga. */
+function usarCapturasDeLaManga(estado: ReturnType<typeof usarEstadoDeLaManga>) {
+  const captura = usarCapturaDeManga(estado.jornada, estado.animalesDelLote);
+  const serie = usarCapturaDeActividad(estado.jornada, estado.animalesDelLote);
+  const recuperar = (id: string): Promise<void> =>
+    estado.jornada.value?.actividad === 'pesaje' ? captura.recuperar(id) : serie.recuperar(id);
+  usarRetomaDeManga(estado.iniciar, recuperar);
+  const resumen = usarResumenDeManga({ pesadas: captura.pesadas, mostrar: captura.unidad.mostrar }, serie, estado);
+  return { captura, serie, resumen };
+}
+
+/** La pantalla Manga: preparar la jornada de la actividad, capturar animal por animal, terminar y ver el resumen. */
 export function usarManga() {
   const estado = usarEstadoDeLaManga();
-  const captura = usarCapturaDeManga(estado.jornada, estado.animalesDelLote);
-  usarRetomaDeManga(estado.iniciar, captura.recuperar);
-  const { resumen, pendientes } = usarResumenDeManga(captura.pesadas, estado.animalesDelLote);
-  const textoDeCierre = () =>
-    textoParaTerminarLaManga(resumen.value, pendientes.value?.length ?? null, captura.unidad.mostrar);
+  const { captura, serie, resumen } = usarCapturasDeLaManga(estado);
 
   return {
     fase: estado.fase,
     jornada: estado.jornada,
     captura,
+    serie,
     preparacion: usarPreparacionDeManga(estado.iniciar),
-    resumen,
-    pendientes,
+    ...resumen,
     nueva: async () => {
       captura.pesadas.value = [];
+      serie.limpiarHechos();
       await estado.reiniciar();
     },
     ...usarCierreDeManga(
       () => estado.jornada.value,
-      textoDeCierre,
+      () => resumen.textoDelResumen.value,
       () => (estado.fase.value = 'terminada'),
     ),
   };

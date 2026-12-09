@@ -6,8 +6,9 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { apiJornadas, type Jornada } from '../../servicios/jornadas.api';
 import { apiLotes, type Lote } from '../../servicios/lotes.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
+import { actividadesDisponibles } from '../reproduccion/actividades-de-manga';
 import {
-  datosDeJornadaDePesaje,
+  datosDeJornada,
   type EdicionDeManga,
   edicionDeMangaNueva,
   lotesDeLaFinca,
@@ -57,11 +58,31 @@ function usarElecciones(edicion: Ref<EdicionDeManga>, fincas: Ref<OpcionDeRegist
   );
 }
 
+/** Las actividades que el usuario puede hacer; si la elegida no es una de ellas, pasa a la primera que sí. */
+function usarActividades(edicion: Ref<EdicionDeManga>) {
+  const sesion = usarSesion();
+  const actividades = computed(() => actividadesDisponibles(sesion.puede));
+  watch(
+    actividades,
+    (disponibles) => {
+      const primera = disponibles[0];
+      if (primera && !disponibles.some((actividad) => actividad.valor === edicion.value.actividad)) {
+        edicion.value.actividad = primera.valor;
+      }
+    },
+    { immediate: true },
+  );
+  return actividades;
+}
+
 /** Lo que falta para abrir: datos del formulario y permisos para encontrar los animales. */
-function usarLoQueFalta(edicion: Ref<EdicionDeManga>) {
+function usarLoQueFalta(edicion: Ref<EdicionDeManga>, hayActividades: () => boolean) {
   const sesion = usarSesion();
   return computed(
     () =>
+      (hayActividades()
+        ? ''
+        : 'Su rol no puede registrar nada en la manga: pida los permisos para pesar, registrar reproducción o editar animales.') ||
       queFaltaParaAbrirManga(edicion.value) ||
       queFaltaParaBuscarAnimales(
         { animales: sesion.puede('ganaderia.animales.ver'), lotes: sesion.puede('ganaderia.lotes.ver') },
@@ -70,31 +91,37 @@ function usarLoQueFalta(edicion: Ref<EdicionDeManga>) {
   );
 }
 
-/** El paso de preparar la manga: elegir finca, lote (opcional), fecha y responsable, y abrir la jornada. */
-export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
-  const sesion = usarSesion();
-  const catalogos = usarCatalogos(['ganaderia.jornadas.crear']);
-  const lotes = usarLotesAbiertos();
+/** Abrir la jornada con lo elegido; al abrirla avisa a la pantalla. */
+function usarApertura(edicion: Ref<EdicionDeManga>, alAbrir: (jornada: Jornada) => void) {
   const { enviando, errores, enviar } = usarFormulario();
-  const edicion = ref(edicionDeMangaNueva(sesion.usuario?.nombre ?? ''));
-  usarElecciones(edicion, catalogos.fincas, lotes);
 
   async function abrir(): Promise<void> {
-    const datos = datosDeJornadaDePesaje(edicion.value);
+    const datos = datosDeJornada(edicion.value);
     if (!datos) return;
     const abiertas: Jornada[] = [];
     if (await enviar(async () => abiertas.push(await apiJornadas.abrir(datos)))) alAbrir(abiertas[0] as Jornada);
   }
 
+  return { enviando, errores, abrir };
+}
+
+/** El paso de preparar la manga: elegir qué se hace, finca, lote (opcional), fecha y responsable, y abrir la jornada. */
+export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
+  const sesion = usarSesion();
+  const catalogos = usarCatalogos(['ganaderia.jornadas.crear']);
+  const lotes = usarLotesAbiertos();
+  const edicion = ref(edicionDeMangaNueva(sesion.usuario?.nombre ?? ''));
+  usarElecciones(edicion, catalogos.fincas, lotes);
+  const actividades = usarActividades(edicion);
+
   return {
     edicion,
-    enviando,
-    errores,
-    abrir,
+    ...usarApertura(edicion, alAbrir),
     fincas: catalogos.fincas,
+    actividades,
     puedeAbrir: computed(() => sesion.puede('ganaderia.jornadas.crear')),
     puedeElegirLote: computed(() => sesion.puede('ganaderia.lotes.ver')),
     opcionesDeLotes: computed(() => opcionesDeLotesDeManga(lotesDeLaFinca(lotes.value, edicion.value.localidadId))),
-    falta: usarLoQueFalta(edicion),
+    falta: usarLoQueFalta(edicion, () => actividades.value.length > 0),
   };
 }

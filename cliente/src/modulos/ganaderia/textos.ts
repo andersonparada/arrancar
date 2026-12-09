@@ -64,5 +64,9 @@ export const VENTANAS_GANADERIA = {
     titulo: 'Manga',
     descripcion: 'Pese animal por animal: escriba el arete, el peso y toque Siguiente.',
   },
+  pendientes: {
+    titulo: 'Pendientes',
+    descripcion: 'Lo que toca hacer en el hato: palpar, secar, destetar, aretear y los próximos partos.',
+  },
   // generador: ventanas
 } as const;

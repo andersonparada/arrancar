@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
-import { ArrowRightLeft, Hash, Pencil, Trash2, Truck } from 'lucide-vue-next';
+import { Pencil } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -8,9 +8,11 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import AccionesDeLaFicha from '../componentes/animales/AccionesDeLaFicha.vue';
 import LineaDeTiempo from '../componentes/animales/LineaDeTiempo.vue';
 import PestanasDeAnimal from '../componentes/animales/PestanasDeAnimal.vue';
 import PestanaDePesos from '../componentes/pesos/PestanaDePesos.vue';
+import PestanaDeReproduccion from '../componentes/reproduccion/PestanaDeReproduccion.vue';
 import VentanaDeIdentificacion from '../componentes/animales/VentanaDeIdentificacion.vue';
 import VentanaDeReclasificacion from '../componentes/animales/VentanaDeReclasificacion.vue';
 import { detallesDeFicha } from '../composables/animales/detalles-de-animal';
@@ -31,6 +33,9 @@ const PESTANAS = computed(() => [
   { clave: 'datos', texto: 'Datos' },
   { clave: 'linea', texto: 'Línea de tiempo' },
   ...(sesion.puede('ganaderia.pesajes.ver') ? [{ clave: 'pesos', texto: 'Pesos' }] : []),
+  ...(sesion.puede('ganaderia.reproduccion.ver') && ficha.value?.sexo === 'hembra'
+    ? [{ clave: 'reproduccion', texto: 'Reproducción' }]
+    : []),
 ]);
 const volver = { texto: 'Volver al hato', ruta: { name: 'ganaderia.hato' } };
 
@@ -59,42 +64,22 @@ async function eliminar(): Promise<void> {
       </BotonBase>
     </EncabezadoPagina>
 
-    <div class="flex flex-wrap gap-2">
-      <BotonBase v-permiso="'ganaderia.traslados.crear'" :icono="Truck" @click="f.mover">Mover</BotonBase>
-      <BotonBase
-        v-permiso="'ganaderia.animales.editar'"
-        variante="secundario"
-        :icono="ArrowRightLeft"
-        @click="reclasificacion.abrir"
-      >
-        Cambiar categoría
-      </BotonBase>
-      <BotonBase
-        v-permiso="'ganaderia.animales.editar'"
-        variante="secundario"
-        :icono="Hash"
-        @click="identificacion.abrir('arete')"
-      >
-        Cambiar arete
-      </BotonBase>
-      <BotonBase
-        v-permiso="'ganaderia.animales.editar'"
-        variante="secundario"
-        :icono="Hash"
-        @click="identificacion.abrir('diio')"
-      >
-        Cambiar DIIO
-      </BotonBase>
-      <BotonBase v-permiso="'ganaderia.animales.eliminar'" variante="fantasma" :icono="Trash2" @click="eliminar">
-        Eliminar
-      </BotonBase>
-    </div>
+    <AccionesDeLaFicha
+      :ficha="ficha"
+      :rotulo="tituloDeAnimal(ficha)"
+      @mover="f.mover"
+      @reclasificar="reclasificacion.abrir"
+      @identificar="identificacion.abrir"
+      @eliminar="eliminar"
+      @recargar="f.recargar"
+    />
 
     <PestanasDeAnimal v-model="pestana" :pestanas="PESTANAS" />
     <div id="panel-del-animal" role="tabpanel">
       <DatosDelRegistro v-if="pestana === 'datos'" :detalles="detallesDeFicha(ficha)" />
       <LineaDeTiempo v-else-if="pestana === 'linea'" :eventos="f.eventos.value" />
-      <PestanaDePesos v-else :animal-id="animalId" />
+      <PestanaDePesos v-else-if="pestana === 'pesos'" :animal-id="animalId" />
+      <PestanaDeReproduccion v-else :animal-id="animalId" :rotulo="tituloDeAnimal(ficha)" />
     </div>
 
     <VentanaDeReclasificacion

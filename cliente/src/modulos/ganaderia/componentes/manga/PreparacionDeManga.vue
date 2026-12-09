@@ -7,12 +7,15 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import type { EdicionDeManga } from '../../composables/pesos/edicion-de-manga';
+import type { DefinicionDeActividad } from '../../composables/reproduccion/actividades-de-manga';
+import SelectorDeOpciones from '../reproduccion/SelectorDeOpciones.vue';
 
 /**
- * El primer paso de la Manga: dónde y cuándo se pesa. Con un lote, la manga sabe cuántos animales faltan; sin lote, se
- * busca cada animal por su arete.
+ * El primer paso de la Manga: qué se hace, dónde y cuándo. Con un lote, la manga sabe cuántos animales faltan; sin lote,
+ * se busca cada animal por su arete.
  */
 defineProps<{
+  actividades: DefinicionDeActividad[];
   fincas: OpcionDeRegistro[];
   lotes: OpcionDeRegistro[];
   puedeElegirLote: boolean;
@@ -27,7 +30,17 @@ const edicion = defineModel<EdicionDeManga>({ required: true });
 <template>
   <form @submit.prevent="emit('abrir')">
     <TarjetaBase class="space-y-4">
-      <h2 class="font-semibold">Preparar la manga de pesaje</h2>
+      <h2 class="font-semibold">Preparar la manga</h2>
+      <SelectorDeOpciones
+        v-if="actividades.length > 1"
+        v-model="edicion.actividad"
+        leyenda="¿Qué van a hacer?"
+        nombre="actividad-de-la-manga"
+        :opciones="actividades.map(({ valor, texto }) => ({ valor, texto }))"
+      />
+      <p class="-mt-2 text-sm text-tierra-600 dark:text-tierra-300">
+        {{ actividades.find((actividad) => actividad.valor === edicion.actividad)?.ayuda }}
+      </p>
       <CampoSelector
         v-model="edicion.localidadId"
         etiqueta="Finca"
@@ -43,7 +56,7 @@ const edicion = defineModel<EdicionDeManga>({ required: true });
         :error="errores.loteId"
       />
       <p v-if="puedeElegirLote" class="-mt-2 text-xs text-tierra-500">
-        Con un lote, la manga le dice cuáles animales faltan por pesar.
+        Con un lote, la manga le dice cuáles animales faltan.
       </p>
       <div class="grid gap-4 sm:grid-cols-2">
         <CampoTexto

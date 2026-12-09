@@ -17,10 +17,20 @@ import { usarSugerenciasDeManga } from './usar-sugerencias-de-manga';
 
 type Turno = ReturnType<typeof usarAnimalEnTurno>;
 type Lista = ReturnType<typeof usarPesadasDeLaManga>;
-type Sugerencias = ReturnType<typeof usarSugerenciasDeManga>;
+
+/** Lo que hace falta del animal en turno para elegirlo escribiendo su arete. */
+interface TurnoDeArete {
+  texto: Ref<string>;
+  aviso: Ref<string>;
+  elegir: (animal: AnimalParaPesar) => boolean;
+}
 
 /** Enter en el arete: toma el animal exacto o el único que coincide; si no, dice qué hacer. */
-function usarEleccionPorArete(turno: Turno, sugerencias: Sugerencias, delLote: () => AnimalParaPesar[] | null) {
+export function usarEleccionPorArete(
+  turno: TurnoDeArete,
+  sugerencias: { buscarYa: () => Promise<void>; coincidencias: Ref<AnimalParaPesar[]> },
+  delLote: () => AnimalParaPesar[] | null,
+) {
   async function elegirEscrito(): Promise<boolean> {
     if (delLote() === null) await sugerencias.buscarYa();
     const animal = animalEscrito(sugerencias.coincidencias.value, turno.texto.value);
