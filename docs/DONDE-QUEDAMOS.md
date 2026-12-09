@@ -60,6 +60,15 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-09 09:00.** Agentes nuevos: `representante-del-usuario` (decide por el dueño; escala solo lo suyo), `abogado-laboral-guatemala`,
+`experto-ganadero`, `agronomo-guatemala`. Regla del dueño: **todo depende de la configuración** (decisiones = predeterminados
+configurables; cifras de ley = parámetros por vigencia). Planilla: dictamen laboral, §22.13 (PE-1..PE-8), PE-6 = PL-FT en v1 y
+§23 (cambios de datos + diseño de PL-FT, dictámenes y P-29..P-40) en main. Aprobado sin unir: CORE-30J (`worktree-wf_206baae9-364-2`).
+Planilla aprobada sin unir: PL-3 `-90a-33`, PL-4 `-594-3`. Cadenas: PL-5 corrige y sigue PL-6 (`wf_40f83df4-ea6`); después
+**PL-CR** (correcciones §23.1 sobre la rama de PL-6) y recién entonces se une Planilla; luego PL-1b, PL-FT, PL-FTc. GAN-4 y CU-2
+corrigen (`wf_22db1344-fca`); MM-B4 y luego MM-C5 (`wf_b4098681-fe9`); MM-C2 `-706-42` y MM-C6 `-64` aprobados; puesta al día de
+Multimoneda con main (`wf_ddd13bc2-8ea`). Pendiente de programar tras unir Multimoneda: MM-B2b y U-1..U-9.
+
 **`main` 2026-12-09 (`9630de42`): unido Ganadería GAN-1a, GAN-1, GAN-1e, GAN-1c, GAN-2, GAN-2e, GAN-2c y GAN-3, y Cultivos CU-0a a
 CU-0d, CU-1 y CU-1c**, más el dictamen de Planilla §22.12 (P-25 a P-28) y el de Multimoneda/tarjeta/Inventarios
 (`dictamen-multimoneda-2026-12-09.md`, U-1 a U-9, y aprobaciones en quetzales). Suite: servidor 14156, cliente 4187, generador 46.
