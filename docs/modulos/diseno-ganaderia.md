@@ -1253,6 +1253,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-5** (HECHO 2026-12-09) | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
 | GAN-4c (HECHO 2026-12-09) | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
 | GAN-5c (HECHO 2026-12-09) | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
+| GAN-5d | **Pendiente de la revisión de GAN-5c (§12.1):** «último peso, GDP» en las tarjetas del Hato y avance del plan (peso promedio contra la meta, GDP real contra la meta, días a la meta) en la lista de «Lotes y planes de levante». Pide un ajuste menor en el servidor: que las listas de animales y de lotes devuelvan el último pesaje y el avance (calculados con `ganancia-diaria.ts`, sin adivinar en el cliente) | backend + frontend | GAN-5, GAN-5c | — |
 | **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
 | GAN-6c | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
 | **GAN-7** | Sanidad: `aplicaciones`, retiros, `ganaderia.retiros.forzar` (la regla del retiro de carne se aplica en GAN-9) **+ §22.4** | backend | GAN-5 | — |
@@ -1367,7 +1368,7 @@ lote. No usa el generador (no hay recurso nuevo: son pantallas sobre `jornadas`,
    contra la meta (con marca «Por debajo de la meta» solo como comparación de dos números que da el servidor), la proyección del servidor
    («A este ritmo llega al peso meta el …»), la gráfica del promedio con la línea de la meta y los pesajes. «Pesar el lote» propone todas las
    cabezas, acepta una muestra, muestra el promedio por cabeza antes de guardar y permite corregir y eliminar.
-7. **Pendiente de pasos posteriores:** las demás actividades de la Manga (servicios, palpación, aretear, destete: GAN-6c; sanidad: GAN-7c), los
+7. **Pendiente de pasos posteriores:** «último peso, GDP» en las tarjetas del Hato y el avance del plan en la lista de lotes (§12.1; GAN-5d, el servidor debe darlos en las listas); las demás actividades de la Manga (servicios, palpación, aretear, destete: GAN-6c; sanidad: GAN-7c), los
    pendientes y el conteo por arete (GAN-12c).
 
 **GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
