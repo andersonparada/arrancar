@@ -17,6 +17,8 @@ export interface ListasDeCultivosPedidas {
   altaDeSiembras: boolean;
   /** Quien lleva el presupuesto de un ciclo: rubros y tipos de labor. */
   presupuesto: boolean;
+  /** Quien ve o registra labores: localidades, parcelas y tipos de labor, sin pedir permisos de ciclos ni de catálogos. */
+  labores: boolean;
 }
 
 export interface DependenciasDeCatalogosDeCultivos {
@@ -30,23 +32,36 @@ export interface DependenciasDeCatalogosDeCultivos {
   tiposDeLabor: ConsultasTiposDeLabor;
 }
 
+/** Qué lista se entrega a quien pidió cada grupo: las labores comparten localidades, parcelas y tipos de labor. */
+function listasQueSeEntregan({ siembras, altaDeSiembras, presupuesto, labores }: ListasDeCultivosPedidas) {
+  return {
+    localidades: siembras || labores,
+    parcelas: altaDeSiembras || labores,
+    cultivos: siembras,
+    variedades: siembras,
+    destinos: altaDeSiembras,
+    rubros: presupuesto,
+    tiposDeLabor: presupuesto || labores,
+  };
+}
+
 /** Las listas para elegir de Cultivos, con la seguridad por empresa y por localidad; lo no pedido va vacío. */
 export class ObtenerCatalogosDeCultivos {
   constructor(private readonly dependencias: DependenciasDeCatalogosDeCultivos) {}
 
   ejecutar(operador: Operador, pedidas: ListasDeCultivosPedidas): Promise<CatalogosDeCultivosDto> {
     const d = this.dependencias;
-    const { siembras, altaDeSiembras, presupuesto } = pedidas;
+    const lista = listasQueSeEntregan(pedidas);
     return d.unidadDeTrabajo.ejecutar(operador, async () => {
       await d.siembra.ejecutar(operador);
       return {
-        localidades: siembras ? await d.referencias.localidades() : [],
-        parcelas: altaDeSiembras ? await d.referencias.parcelas() : [],
-        cultivos: siembras ? await d.cultivos.listar() : [],
-        variedades: siembras ? await d.variedades.listarTodas() : [],
-        destinos: altaDeSiembras ? await d.destinos.listar() : [],
-        rubros: presupuesto ? await d.rubros.listar() : [],
-        tiposDeLabor: presupuesto ? await d.tiposDeLabor.listar() : [],
+        localidades: lista.localidades ? await d.referencias.localidades() : [],
+        parcelas: lista.parcelas ? await d.referencias.parcelas() : [],
+        cultivos: lista.cultivos ? await d.cultivos.listar() : [],
+        variedades: lista.variedades ? await d.variedades.listarTodas() : [],
+        destinos: lista.destinos ? await d.destinos.listar() : [],
+        rubros: lista.rubros ? await d.rubros.listar() : [],
+        tiposDeLabor: lista.tiposDeLabor ? await d.tiposDeLabor.listar() : [],
       };
     });
   }

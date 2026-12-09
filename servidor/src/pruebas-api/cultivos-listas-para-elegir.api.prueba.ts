@@ -102,6 +102,21 @@ describe('listas para elegir de Cultivos por API', () => {
     expect((await conCostos.get(RUTA)).cuerpo.rubros.length).toBeGreaterThan(0);
   });
 
+  it('quien registra labores recibe tipos de labor y parcelas, pero no rubros ni cultivos', async () => {
+    const jornalero = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Anota',
+      apellidos: 'Labores',
+      permisos: ['cultivos.labores.ver', 'cultivos.labores.crear'],
+    });
+
+    const respuesta = await jornalero.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.tiposDeLabor.length).toBeGreaterThan(0);
+    expect(respuesta.cuerpo.rubros).toEqual([]);
+    expect(respuesta.cuerpo.cultivos).toEqual([]);
+  });
+
   it('quien no usa ciclos ni plantaciones recibe 403', async () => {
     const otro = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Solo',
