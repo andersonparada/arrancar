@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Pencil, Plus, Sprout, Trash2 } from 'lucide-vue-next';
+import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
@@ -8,22 +9,31 @@ import type { Variedad } from '../../servicios/variedades.api';
 
 /** Las variedades de un cultivo (Burley, Criollo…), con sus acciones según el permiso. */
 defineProps<{ variedades: Variedad[]; cargando: boolean }>();
-const emit = defineEmits<{ nueva: []; editar: [variedad: Variedad]; eliminar: [variedad: Variedad] }>();
+const PERMISOS_DE_INTERCAMBIO = { importar: 'cultivos.cultivos.importar', exportar: 'cultivos.cultivos.exportar' };
+const emit = defineEmits<{
+  nueva: [];
+  editar: [variedad: Variedad];
+  eliminar: [variedad: Variedad];
+  exportar: [];
+  importar: [];
+}>();
 </script>
 
 <template>
   <TarjetaBase role="region" aria-labelledby="titulo-de-variedades">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="titulo-de-variedades" class="text-lg font-semibold">Variedades</h2>
-      <BotonBase
-        v-permiso="'cultivos.cultivos.editar'"
-        variante="secundario"
-        pequeno
-        :icono="Plus"
-        @click="emit('nueva')"
-      >
-        Nueva variedad
-      </BotonBase>
+      <span class="flex flex-wrap gap-2">
+        <AccionesDeIntercambio
+          :permisos="PERMISOS_DE_INTERCAMBIO"
+          nombre="variedades"
+          @exportar="emit('exportar')"
+          @importar="emit('importar')"
+        />
+        <BotonBase v-permiso="'cultivos.cultivos.editar'" variante="secundario" :icono="Plus" @click="emit('nueva')">
+          Nueva variedad
+        </BotonBase>
+      </span>
     </div>
     <p v-if="cargando" class="mt-3 text-sm text-tierra-500" role="status">Cargando…</p>
     <EstadoVacio

@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiProductosDeCultivo, type ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api';
@@ -72,5 +73,6 @@ export function usarProductos(cultivoId: string) {
   } = usarCarga(() => apiProductosDeCultivo.listar(cultivoId), SIN_PRODUCTOS, 'No se pudieron cargar los productos.');
   const referencias = usarReferenciasDeProductos(puedeVerArticulos);
   const ventana = usarVentanaDeProductos(cultivoId, productos, cargar);
-  return { productos, cargando, referencias, sinPermisoDeArticulos: !puedeVerArticulos, ...ventana };
+  const intercambio = usarIntercambio(apiProductosDeCultivo.intercambio, cargar);
+  return { productos, cargando, referencias, intercambio, sinPermisoDeArticulos: !puedeVerArticulos, ...ventana };
 }

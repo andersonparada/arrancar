@@ -1,4 +1,4 @@
-import { Hammer, HardHat, ListTree, Split, Sprout } from 'lucide-vue-next';
+import { FlaskConical, Hammer, HardHat, ListTree, Split, Sprout } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_CULTIVOS, VENTANAS_CULTIVOS } from './textos';
 // generador: importaciones
@@ -44,6 +44,12 @@ export const moduloCultivos: DefinicionModuloCliente = {
       component: () => import('./paginas/ListaDeJornaleros.vue'),
       meta: { permiso: 'cultivos.jornaleros.ver', titulo: VENTANAS_CULTIVOS.jornaleros.titulo },
     },
+    {
+      path: '/cultivos/datos-de-insumos',
+      name: 'cultivos.datos-de-insumos',
+      component: () => import('./paginas/ListaDeDatosDeInsumos.vue'),
+      meta: { permiso: 'cultivos.datos-de-insumos.ver', titulo: VENTANAS_CULTIVOS.datosDeInsumos.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -86,6 +92,13 @@ export const moduloCultivos: DefinicionModuloCliente = {
           icono: HardHat,
           seccion: 'administracion',
           permiso: 'cultivos.jornaleros.ver',
+        },
+        {
+          titulo: VENTANAS_CULTIVOS.datosDeInsumos.titulo,
+          ruta: '/cultivos/datos-de-insumos',
+          icono: FlaskConical,
+          seccion: 'administracion',
+          permiso: 'cultivos.datos-de-insumos.ver',
         },
         // generador: menu
       ],

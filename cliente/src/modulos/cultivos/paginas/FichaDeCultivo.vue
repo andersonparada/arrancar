@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
+import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import ProductosDelCultivo from '../componentes/productos/ProductosDelCultivo.vue';
 import VentanaDeProductos from '../componentes/productos/VentanaDeProductos.vue';
@@ -43,11 +44,15 @@ const volver = { texto: `Volver a ${VENTANAS_CULTIVOS.cultivos.titulo}`, ruta: {
       @nueva="variedades.abrir()"
       @editar="variedades.abrir"
       @eliminar="variedades.eliminar"
+      @exportar="variedades.intercambio.exportar"
+      @importar="variedades.intercambio.abrir"
     />
     <ProductosDelCultivo
       :productos="productos.productos.value"
       :cargando="productos.cargando.value"
       @editar="productos.abrir"
+      @exportar="productos.intercambio.exportar"
+      @importar="productos.intercambio.abrir"
     />
 
     <VentanaDeCultivo
@@ -76,6 +81,22 @@ const volver = { texto: `Volver a ${VENTANAS_CULTIVOS.cultivos.titulo}`, ruta: {
       @agregar="productos.agregar"
       @quitar="productos.quitar"
       @papel="productos.cambiarPapel"
+    />
+    <VentanaDeImportacion
+      :estado="variedades.intercambio.estado"
+      titulo="Importar variedades"
+      @elegir="variedades.intercambio.elegir"
+      @plantilla="variedades.intercambio.bajarPlantilla"
+      @importar="variedades.intercambio.importar"
+      @cerrar="variedades.intercambio.cerrar"
+    />
+    <VentanaDeImportacion
+      :estado="productos.intercambio.estado"
+      titulo="Importar productos de cultivos"
+      @elegir="productos.intercambio.elegir"
+      @plantilla="productos.intercambio.bajarPlantilla"
+      @importar="productos.intercambio.importar"
+      @cerrar="productos.intercambio.cerrar"
     />
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>

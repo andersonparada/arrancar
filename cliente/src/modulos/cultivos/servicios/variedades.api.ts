@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 
 /** Variedad de un cultivo tal como la manda el servidor. */
 export interface Variedad {
@@ -14,6 +15,11 @@ const rutaDe = (cultivoId: string) => `/cultivos/cultivos/${cultivoId}/variedade
 
 export class ApiVariedades {
   constructor(private readonly http: ClienteHttp) {}
+
+  /** Exportar e importar en Excel las variedades de todos los cultivos. */
+  get intercambio() {
+    return intercambioDe(this.http, '/cultivos/variedades');
+  }
 
   listar(cultivoId: string) {
     return this.http.obtener<Variedad[]>(rutaDe(cultivoId));

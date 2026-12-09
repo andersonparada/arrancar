@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiVariedades, type Variedad } from '../../servicios/variedades.api';
@@ -47,5 +48,6 @@ export function usarVariedades(cultivoId: string) {
     recargar: cargar,
   });
   const variedades = computed(() => variedadesOrdenadas(datos.value));
-  return { variedades, cargando, eliminar, ...usarVentanaDeVariedad(cultivoId, cargar) };
+  const intercambio = usarIntercambio(apiVariedades.intercambio, cargar);
+  return { variedades, cargando, eliminar, intercambio, ...usarVentanaDeVariedad(cultivoId, cargar) };
 }

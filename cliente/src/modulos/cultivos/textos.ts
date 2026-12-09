@@ -33,5 +33,11 @@ export const VENTANAS_CULTIVOS = {
     nuevo: 'Nuevo cultivo',
     editar: 'Editar cultivo',
   },
+  datosDeInsumos: {
+    titulo: 'Datos de insumos',
+    descripcion: 'Días de carencia y de reingreso, registro y dosis de sus agroquímicos.',
+    nuevo: 'Nuevo insumo',
+    editar: 'Editar datos del insumo',
+  },
   // generador: ventanas
 } as const;

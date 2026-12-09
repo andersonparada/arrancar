@@ -1858,7 +1858,9 @@ anotado para su adenda; ver CU-P30):
 - **Eliminar** (con confirmación que resume lo que se lleva y el mensaje del servidor si está en uso) en las listas de rubros,
   tipos de labor, destinos y jornaleros y en la ficha del cultivo y de las variedades.
 - Jornaleros conservan `terceroId` al guardar (el cliente aún no lo edita: lo vincula Planilla).
-- Pendientes: datos de insumos (pantalla; no está en la fila CU-1c), Excel de variedades y productos desde la ficha (el servidor ya
-  lo tiene), selector de tercero del jornalero, y la lista de artículos pide `inventarios.articulos.ver` (la ventana avisa si falta).
+- Datos de insumos: pantalla propia (lista, ventana, Excel) con los permisos `cultivos.datos-de-insumos.*`; el artículo se elige
+  solo al registrar y requiere `inventarios.articulos.ver` (la ventana avisa si falta). Excel de variedades y de productos desde
+  las tarjetas de la ficha del cultivo, con los permisos de `cultivos.cultivos.importar/exportar`.
+- Pendientes: selector de tercero del jornalero.
 - Unión con `main` (2026-12-09): la migración de Bancos de CU-0d pasó a `0044` (la `0043` de cheques ya estaba en `main`) y el costo
   `de_otro_modulo` no cuenta como movimiento al anular un activo con origen (la regla de CT-11 lo habría bloqueado).

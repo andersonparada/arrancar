@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 
 export type PapelDeProducto = 'principal' | 'coproducto' | 'subproducto';
 
@@ -23,6 +24,11 @@ export interface ProductoDeCultivo extends DatosDeProducto {
 
 export class ApiProductosDeCultivo {
   constructor(private readonly http: ClienteHttp) {}
+
+  /** Exportar e importar en Excel los productos de todos los cultivos. */
+  get intercambio() {
+    return intercambioDe(this.http, '/cultivos/productos-de-cultivo');
+  }
 
   listar(cultivoId: string) {
     return this.http.obtener<ProductoDeCultivo[]>(`/cultivos/cultivos/${cultivoId}/productos`);

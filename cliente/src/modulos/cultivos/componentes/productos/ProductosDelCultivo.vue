@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Pencil, Wheat } from 'lucide-vue-next';
+import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
@@ -10,22 +11,25 @@ import type { ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api
 
 /** Los productos que se cosechan del cultivo; editarlos reemplaza la lista completa. */
 defineProps<{ productos: ProductoDeCultivo[]; cargando: boolean }>();
-const emit = defineEmits<{ editar: [] }>();
+const PERMISOS_DE_INTERCAMBIO = { importar: 'cultivos.cultivos.importar', exportar: 'cultivos.cultivos.exportar' };
+const emit = defineEmits<{ editar: []; exportar: []; importar: [] }>();
 </script>
 
 <template>
   <TarjetaBase role="region" aria-labelledby="titulo-de-productos">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="titulo-de-productos" class="text-lg font-semibold">Productos de la cosecha</h2>
-      <BotonBase
-        v-permiso="'cultivos.cultivos.editar'"
-        variante="secundario"
-        pequeno
-        :icono="Pencil"
-        @click="emit('editar')"
-      >
-        Editar productos
-      </BotonBase>
+      <span class="flex flex-wrap gap-2">
+        <AccionesDeIntercambio
+          :permisos="PERMISOS_DE_INTERCAMBIO"
+          nombre="productos"
+          @exportar="emit('exportar')"
+          @importar="emit('importar')"
+        />
+        <BotonBase v-permiso="'cultivos.cultivos.editar'" variante="secundario" :icono="Pencil" @click="emit('editar')">
+          Editar productos
+        </BotonBase>
+      </span>
     </div>
     <p v-if="cargando" class="mt-3 text-sm text-tierra-500" role="status">Cargando…</p>
     <EstadoVacio
