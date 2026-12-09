@@ -1252,6 +1252,8 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-4** (HECHO 2026-12-09) | `lotes`, `animales_en_lotes` (`--custom`), `traslados`, `jornadas`; mover lote o animales, interno o entre fincas, anular traslado; `politicasDeDosLocalidades` en traslados (prueba: trasladar a una finca ajena y anular un traslado ajeno sin dejar filas); límites de arreglo y de solicitudes; eliminar jornada con su auditoría; recurso permanente `ganaderia.traslados` **+ §22.4** | backend | GAN-3 | — |
 | GAN-4c | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
 | **GAN-5** (HECHO 2026-12-09) | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
+| GAN-4c (HECHO 2026-12-09) | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
+| **GAN-5** | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
 | GAN-5c | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
 | **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
 | GAN-6c | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
@@ -1318,6 +1320,31 @@ Decisiones:
    usan la Manga y los pesos de GAN-5c.
 7. Las categorías por especie se repiten en el cliente (`textos-de-animales.ts`, las de bovinos y búfalos) solo para ofrecerlas; el
    servidor valida siempre. Fierro y propiedad del animal ya guardado se cambian en un paso posterior (no hay ventana en la ficha).
+
+**GAN-4c (hecho, 2026-12-09).** Pantallas de Lotes y planes de levante, Mover, Traslados y Potreros. Lotes sale del generador
+(`npm run generar -- recurso ganaderia/lote`) y se completó a mano; el resto es a mano sobre las piezas comunes. Decisiones:
+
+1. **Lotes en dos menús, como Hato y Animales:** «Lotes y planes de levante» en Operación (sin Excel; `/ganaderia/lotes`) y «Lotes» en
+   Administración (con importar y exportar; `/ganaderia/administracion/lotes`): es la misma lista (`ListaDeLotes`, prop `modo`). Filtros de
+   finca y estado (abiertos por omisión). Un lote con alguna meta lleva la marca «Plan de levante»; pasada la fecha objetivo, «Pasó la meta».
+2. **Ficha del lote:** datos, tarjeta del plan (metas y días a la meta; el avance real contra los pesajes llega con GAN-5c), animales del lote
+   con casillas y «Sacar N del lote» en lote; «Agregar animales» (búsqueda por arete, solo de la finca y la especie del lote), «Mover el
+   lote», «Cerrar lote» / «Reabrir lote», «Corregir» y «Eliminar». Cada ventana dice antes qué va a pasar (cuántos entran o salen y cuántos
+   vienen de otro lote) y pide la fecha. La finca y la especie solo se eligen al registrar (con una sola finca queda puesta).
+3. **Mover** (`/ganaderia/mover`): se eligen animales sueltos (casillas con búsqueda por arete y «Elegir los que se ven») o un lote
+   completo, luego finca y potrero de destino y fecha. Los datos de la guía de movilización aparecen solo si el traslado cruza de una finca
+   a otra (se compara la finca de origen, la del lote o la de los animales, con la de destino) y son opcionales: el servidor avisa si falta.
+   Antes de guardar se confirma con un resumen («Se moverá el lote X (12 animales) de A a B, potrero P, desde el …»); el botón dice qué falta
+   elegir. Desde la ficha de un animal o de un lote se abre con ellos ya elegidos (`?animalId=` y `?loteId=`). Animales de varias fincas no
+   se mueven juntos: la pantalla lo dice. Los avisos del servidor (guía faltante, potrero sin pastoreo, animales que salen de su lote) se
+   muestran tras guardar.
+4. **Traslados** (`/ganaderia/traslados`, Operación): lista con número y año, de dónde a dónde, guía y estado; «Anular» pide el motivo y explica
+   que los animales vuelven adonde estaban; el servidor decide si todavía se puede (solo el último traslado de cada animal).
+5. **Potreros** (`/ganaderia/potreros`, Administración, solo exporta): tarjetas con cabezas hoy, carga animal, capacidad, pasto, agua y descanso;
+   marca «Sobre la capacidad» (compara dos números que da el servidor); ventana para editar lo ganadero. Las fincas del filtro salen de los
+   mismos potreros. La ficha del animal suma el dato «Lote» y el botón «Mover».
+6. **Servidor (ajuste menor):** `GET /ganaderia/catalogos` da fincas y potreros también a quien crea lotes, edita lotes o crea traslados, o ve potreros
+   (antes solo a quien veía animales); una prueba de API lo cubre.
 
 **GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
 `politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en
