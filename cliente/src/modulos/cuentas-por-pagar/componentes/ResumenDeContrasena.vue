@@ -31,24 +31,26 @@ const textoDelAviso = computed(() =>
       </div>
       <div>
         <dt class="text-xs text-tierra-500">Total de las facturas</dt>
-        <dd>{{ formatearMonto(totales.total) }}</dd>
+        <dd>{{ formatearMonto(totales.total, totales.moneda) }}</dd>
       </div>
       <div v-if="centavosOCero(totales.rebajadoAntes) > 0">
         <dt class="text-xs text-tierra-500">Rebajado antes (pagos y notas)</dt>
-        <dd>− {{ formatearMonto(totales.rebajadoAntes) }}</dd>
+        <dd>− {{ formatearMonto(totales.rebajadoAntes, totales.moneda) }}</dd>
       </div>
       <div>
         <dt class="text-xs text-tierra-500">Notas aplicadas</dt>
-        <dd>− {{ formatearMonto(totales.notasAplicadas) }}</dd>
+        <dd>− {{ formatearMonto(totales.notasAplicadas, totales.moneda) }}</dd>
       </div>
       <div>
         <dt class="text-xs text-tierra-500">Retenciones</dt>
-        <dd>{{ formatearMonto(totales.retenciones) }}</dd>
+        <dd>{{ formatearMonto(totales.retenciones, totales.moneda) }}</dd>
       </div>
     </dl>
     <p class="flex items-baseline justify-between gap-2 border-t border-tierra-200 pt-2 dark:border-tierra-700">
       <span class="text-sm text-tierra-600 dark:text-tierra-300">Saldo por pagar</span>
-      <span class="text-xl font-semibold text-campo-700 dark:text-campo-300">{{ formatearMonto(totales.saldo) }}</span>
+      <span class="text-xl font-semibold text-campo-700 dark:text-campo-300">{{
+        formatearMonto(totales.saldo, totales.moneda)
+      }}</span>
     </p>
     <p
       v-if="notasConAviso.length > 0"

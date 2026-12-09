@@ -12,6 +12,8 @@ export interface GrupoDelPago {
   pagando: number;
   /** Lo que se puede pagar de sus cargos (lo disponible, sin lo comprometido), con dos decimales. */
   porPagar: string;
+  /** La moneda de sus cargos (una contraseña es de una sola moneda). */
+  moneda: string;
 }
 
 const sumar = (cargos: readonly CargoParaPagar[], valor: (cargo: CargoParaPagar) => number): number =>
@@ -24,6 +26,7 @@ function grupoDe(edicion: EdicionDePago, contrasena: ParaPagar['contrasenas'][nu
   return {
     ...contrasena,
     cargos,
+    moneda: cargos[0]?.moneda ?? 'GTQ',
     pagando: sumar(cargos, (cargo) => centavosDe(edicion.montos[cargo.id] ?? '') ?? 0),
     porPagar: textoDeCentavos(sumar(cargos, (cargo) => centavosDe(cargo.disponible) ?? 0)),
   };

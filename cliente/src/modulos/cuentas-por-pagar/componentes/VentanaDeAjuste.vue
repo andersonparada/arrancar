@@ -23,13 +23,19 @@ import {
 } from '../textos';
 
 /** Ajustar el saldo a favor de una nota; `resumen` dice qué va a pasar y `tope` es el de «Diferencia menor». */
-const props = defineProps<{ resumen: string; tope: string; errores: Record<string, string>; enviando: boolean }>();
+const props = defineProps<{
+  resumen: string;
+  tope: string;
+  moneda?: string;
+  errores: Record<string, string>;
+  enviando: boolean;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAjuste>({ required: true });
 const causas = computed(() => opcionesDeCausaDeAjuste(props.tope));
 const sinDiferenciaMenor = computed(() => causaDeDiferenciaMenorApagada(props.tope));
 const ayudaDeLaCausaEscogida = computed(() =>
-  ayudaDeLaCausa(edicion.value.causa, props.tope, AYUDAS_DE_LAS_CAUSAS_DEL_AJUSTE),
+  ayudaDeLaCausa(edicion.value.causa, { valor: props.tope, moneda: props.moneda }, AYUDAS_DE_LAS_CAUSAS_DEL_AJUSTE),
 );
 const deAnioAnterior = computed(() => esDeAnioAnterior(edicion.value.fecha, fechaDeHoy()));
 const referenciaObligatoria = computed(() => edicion.value.causa === 'compensado_con_otra_cuenta');

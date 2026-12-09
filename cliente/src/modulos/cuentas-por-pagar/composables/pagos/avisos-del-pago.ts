@@ -35,7 +35,7 @@ export const hayAvisoDeConstancia = (avisos: readonly string[]): boolean =>
 function avisoDeRetencionesPorPracticar(cargo: CargoParaPagar): string[] {
   if ((centavosDe(cargo.retencionesPorPracticar) ?? 0) <= 0) return [];
   return [
-    `El documento ${etiquetaDeDocumento(cargo)} tiene ${formatearMonto(cargo.retencionesPorPracticar)} de retenciones por practicar del sistema anterior: emita la constancia en Retenciones Web y entérela. Arrancar no las descuenta del pago.`,
+    `El documento ${etiquetaDeDocumento(cargo)} tiene ${formatearMonto(cargo.retencionesPorPracticar, cargo.moneda)} de retenciones por practicar del sistema anterior: emita la constancia en Retenciones Web y entérela. Arrancar no las descuenta del pago.`,
   ];
 }
 

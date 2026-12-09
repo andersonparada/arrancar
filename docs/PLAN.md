@@ -7456,3 +7456,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-02 · MM-C6, segunda corrección de la revisión.** `operaciones_con_tipo_por_revisar` daba avisos falsos de «tipo distinto
   del vigente» con los pagos de nota ligada (guardan el tipo de la nota) y con las diferencias menores ligadas a un pago (heredan su
   tipo). Ahora se excluyen ambos. Prueba de API que falla sin la corrección.
+
+- **2026-12-02 · MM-C5 (Multimoneda, Cuentas por pagar, cliente), primera parte.** Documentos, notas, ajustes, aplicaciones,
+  contraseñas y «Nuevo pago» muestran y manejan la moneda de cada documento sin sumar monedas distintas; el pago que cruza monedas
+  pide el tipo acordado (el servidor valida). El servidor suma `moneda` a los DTO que el cliente leía. Quedan saldos iniciales,
+  reportes por moneda, comprobante del pago y QA en el navegador (ver `docs/modulos/diseno-multimoneda.md`, «MM-C5: lo programado»).

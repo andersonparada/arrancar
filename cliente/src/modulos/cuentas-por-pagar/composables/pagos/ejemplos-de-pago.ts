@@ -1,10 +1,13 @@
 import type { CargoParaPagar, NotaParaLigar, ParaPagar } from '../../servicios/tipos-de-pagos';
 import { edicionDePagoVacia, type EdicionDePago } from './edicion-de-pago';
 
+const EN_QUETZALES = { moneda: 'GTQ', tipoDeCambio: '1' };
+
 /** Datos de ejemplo para las pruebas de «Nuevo pago». */
 export const cargoDeEjemplo = (id: string, cambios: Partial<CargoParaPagar> = {}): CargoParaPagar => ({
   id,
   contrasenaId: 'c1',
+  ...EN_QUETZALES,
   tipo: 'factura',
   serie: 'A',
   numero: id,
@@ -53,6 +56,8 @@ export const notaDeEjemplo = (cambios: Partial<NotaParaLigar> = {}): NotaParaLig
   numero: 45,
   referencia: null,
   beneficiario: null,
+  moneda: 'GTQ',
+  tipoDeCambio: '1',
   monto: '500.00',
   aplicado: '0.00',
   disponible: '500.00',

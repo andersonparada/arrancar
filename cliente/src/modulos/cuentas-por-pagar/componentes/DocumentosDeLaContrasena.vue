@@ -42,22 +42,22 @@ const nombreDelCargo = (cargo: CargoDeContrasena) => `${TIPOS_DE_DOCUMENTO[cargo
             <dl class="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <div>
                 <dt class="text-xs text-tierra-500">Total</dt>
-                <dd>{{ formatearMonto(cargo.total) }}</dd>
+                <dd>{{ formatearMonto(cargo.total, cargo.moneda) }}</dd>
               </div>
               <div>
                 <dt class="text-xs text-tierra-500">Retenciones</dt>
-                <dd>{{ formatearMonto(cargo.retenciones) }}</dd>
+                <dd>{{ formatearMonto(cargo.retenciones, cargo.moneda) }}</dd>
               </div>
               <div>
                 <dt class="text-xs text-tierra-500">Rebajado</dt>
-                <dd>{{ formatearMonto(cargo.rebajado) }}</dd>
+                <dd>{{ formatearMonto(cargo.rebajado, cargo.moneda) }}</dd>
               </div>
               <div>
                 <dt class="text-xs text-tierra-500">Pagado</dt>
                 <dd>
-                  {{ formatearMonto(cargo.pagado) }}
+                  {{ formatearMonto(cargo.pagado, cargo.moneda) }}
                   <span v-if="hayMontoPositivo(cargo.comprometido)" class="block text-xs text-tierra-500">
-                    + {{ formatearMonto(cargo.comprometido) }} comprometido
+                    + {{ formatearMonto(cargo.comprometido, cargo.moneda) }} comprometido
                   </span>
                 </dd>
               </div>
@@ -65,16 +65,17 @@ const nombreDelCargo = (cargo: CargoDeContrasena) => `${TIPOS_DE_DOCUMENTO[cargo
           </div>
           <div class="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
             <p class="text-right">
-              <span class="block text-lg font-semibold">{{ formatearMonto(cargo.saldo) }}</span>
+              <span class="block text-lg font-semibold">{{ formatearMonto(cargo.saldo, cargo.moneda) }}</span>
               <span class="block text-xs text-tierra-500">por pagar</span>
               <span
                 v-if="hayMontoPositivo(cargo.comprometido)"
                 class="block text-xs text-trigo-800 dark:text-trigo-200"
               >
-                {{ etiquetaDeComprometido(cargo.comprometidoHasta) }}: {{ formatearMonto(cargo.comprometido) }}
+                {{ etiquetaDeComprometido(cargo.comprometidoHasta) }}:
+                {{ formatearMonto(cargo.comprometido, cargo.moneda) }}
               </span>
               <span v-if="hayMontoPositivo(cargo.comprometido)" class="block text-xs text-tierra-500">
-                disponible {{ formatearMonto(cargo.disponible) }}
+                disponible {{ formatearMonto(cargo.disponible, cargo.moneda) }}
               </span>
             </p>
             <p v-if="puedeQuitar && cargoConPagos(cargo)" class="max-w-40 text-right text-xs text-tierra-500">
@@ -103,13 +104,13 @@ const nombreDelCargo = (cargo: CargoDeContrasena) => `${TIPOS_DE_DOCUMENTO[cargo
             <p class="font-medium">Nota de crédito {{ etiquetaDeDocumento(nota) }}</p>
             <p class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
               Emitida {{ formatearFecha(nota.fechaEmision) }} · Libre fuera de esta contraseña:
-              {{ formatearMonto(nota.saldoLibre) }}
+              {{ formatearMonto(nota.saldoLibre, nota.moneda) }}
             </p>
           </div>
           <div class="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
             <p class="text-right">
               <span class="block text-lg font-semibold text-campo-700 dark:text-campo-300">
-                − {{ formatearMonto(nota.aplicadoEnLaContrasena) }}
+                − {{ formatearMonto(nota.aplicadoEnLaContrasena, nota.moneda) }}
               </span>
               <span class="block text-xs text-tierra-500">compensa en esta contraseña</span>
             </p>

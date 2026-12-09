@@ -58,8 +58,9 @@ const alternarDiferencia = (cargoId: string): void => {
         <h3 :id="`grupo-${grupo.id}`" class="font-medium">
           Contraseña {{ grupo.numero }}
           <span class="text-sm font-normal text-tierra-600 dark:text-tierra-300">
-            · {{ formatearFecha(grupo.fecha) }} · se paga {{ formatearMonto(textoDeCentavos(grupo.pagando)) }} de
-            {{ formatearMonto(grupo.porPagar) }}
+            · {{ formatearFecha(grupo.fecha) }} · se paga
+            {{ formatearMonto(textoDeCentavos(grupo.pagando), grupo.moneda) }} de
+            {{ formatearMonto(grupo.porPagar, grupo.moneda) }}
           </span>
         </h3>
         <BotonBase v-if="incluidos.length > 1" variante="fantasma" pequeno :icono="X" @click="emit('quitar', grupo.id)">
@@ -90,7 +91,8 @@ const alternarDiferencia = (cargoId: string): void => {
         <li v-for="grupo in porAgregar" :key="grupo.id">
           <BotonBase variante="secundario" :icono="Plus" @click="emit('agregar', grupo.id)">
             Contraseña {{ grupo.numero }} · {{ grupo.cargos.length }}
-            {{ grupo.cargos.length === 1 ? 'documento' : 'documentos' }} · {{ formatearMonto(grupo.porPagar) }}
+            {{ grupo.cargos.length === 1 ? 'documento' : 'documentos' }} ·
+            {{ formatearMonto(grupo.porPagar, grupo.moneda) }}
           </BotonBase>
         </li>
       </ul>
@@ -108,7 +110,7 @@ const alternarDiferencia = (cargoId: string): void => {
           >
             {{ tituloDeDocumento(cargo) }}
           </RouterLink>
-          · debe {{ formatearMonto(cargo.saldo) }}. Autorícelo en Documentos por pagar para poder pagarlo.
+          · debe {{ formatearMonto(cargo.saldo, cargo.moneda) }}. Autorícelo en Documentos por pagar para poder pagarlo.
         </li>
       </ul>
     </section>

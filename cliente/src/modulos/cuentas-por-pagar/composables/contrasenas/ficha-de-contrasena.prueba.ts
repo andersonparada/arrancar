@@ -22,6 +22,7 @@ const ficha = (cambios: Partial<FichaDeContrasena> = {}): FichaDeContrasena => (
   proveedorId: 'p1',
   proveedorNombre: 'Agro S.A.',
   proveedorNit: '1234567-8',
+  moneda: 'GTQ',
   observaciones: null,
   estado: 'vigente',
   cargos: [],

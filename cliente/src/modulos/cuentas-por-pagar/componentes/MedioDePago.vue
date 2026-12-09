@@ -38,6 +38,8 @@ const props = defineProps<{
   errorDeCheques?: string;
   /** Lo que suman hoy los documentos escritos, en centavos. */
   total: number;
+  /** La moneda de los documentos elegidos: solo se ofrecen cuentas con las que se puede pagarla. */
+  monedaDeLaDeuda?: string | null;
 }>();
 const emit = defineEmits<{ reintentarCheques: [] }>();
 const edicion = defineModel<EdicionDePago>({ required: true });
@@ -46,7 +48,10 @@ const filtroDeNotas = defineModel<FiltroDeNotas>('filtroDeNotas', { required: tr
 const esTarjeta = computed(() => edicion.value.forma === 'tarjeta');
 const opciones = computed(() => {
   if (esTarjeta.value) return opcionesDeTarjetas(props.medios);
-  return edicion.value.forma === 'cheque' ? opcionesDeChequeras(props.medios) : opcionesDeCuentas(props.medios);
+  const deuda = props.monedaDeLaDeuda ?? null;
+  return edicion.value.forma === 'cheque'
+    ? opcionesDeChequeras(props.medios, deuda)
+    : opcionesDeCuentas(props.medios, deuda);
 });
 const etiquetaDelMedio = computed(() => {
   if (esTarjeta.value) return 'Tarjeta de crédito';

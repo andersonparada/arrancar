@@ -9,6 +9,7 @@ import type {
 } from '../../servicios/tipos-de-pagos';
 import { textoDeCentavos } from '../dinero';
 import { esFormaDeApertura } from './edicion-de-pago';
+import { cuentaSirveParaLaDeuda } from './moneda-del-pago';
 
 export const ETIQUETAS_DE_FORMA: Record<FormaDePagoNuevo, string> = {
   cheque: 'Cheque',
@@ -53,14 +54,27 @@ export function formasDisponibles(
 const porTexto = (a: { texto: string }, b: { texto: string }): number =>
   a.texto.localeCompare(b.texto, 'es', { sensitivity: 'base' });
 
+/** Lo que se debe: los quetzales con su disponible y, aparte, las monedas extranjeras (nunca sumadas). */
+function textoDeLoQueSeDebe(porPagar: string, disponible: string, monedas: readonly string[]): string {
+  const extranjeras = monedas.filter((moneda) => moneda !== 'GTQ');
+  const enQuetzales = monedas.length === 0 || monedas.includes('GTQ');
+  const partes = [
+    ...(enQuetzales
+      ? [
+          `por pagar ${formatearMonto(porPagar)}${porPagar === disponible ? '' : ` (disponible ${formatearMonto(disponible)})`}`,
+        ]
+      : []),
+    ...(extranjeras.length > 0 ? [`también en ${extranjeras.join(', ')}`] : []),
+  ];
+  return partes.join(' · ');
+}
+
 /** Los proveedores con algo por pagar, por nombre (con su NIT y lo que se les debe, para no confundir homónimos). */
 export function opcionesDeProveedores(proveedores: readonly ProveedorPorPagar[]): OpcionBuscable<string>[] {
   return proveedores
-    .map(({ proveedorId, nombre, nit, porPagar, disponible }) => ({
+    .map(({ proveedorId, nombre, nit, porPagar, disponible, monedas }) => ({
       valor: proveedorId,
-      texto: `${nombre}${nit ? ` · NIT ${nit}` : ''} · por pagar ${formatearMonto(porPagar)}${
-        porPagar === disponible ? '' : ` (disponible ${formatearMonto(disponible)})`
-      }`,
+      texto: `${nombre}${nit ? ` · NIT ${nit}` : ''} · ${textoDeLoQueSeDebe(porPagar, disponible, monedas)}`,
     }))
     .sort(porTexto);
 }
@@ -75,20 +89,26 @@ export function conProveedorElegido(
 
 const esTarjeta = (cuenta: CuentaParaPagar): boolean => cuenta.tipo === 'tarjeta_de_credito';
 
-/** Las cuentas que no son tarjeta: la nota de débito y el cheque nunca van contra una tarjeta (el servidor lo rechaza). */
-const cuentasDeSiempre = (medios: MediosDePago | null): CuentaParaPagar[] =>
-  (medios?.cuentas ?? []).filter((cuenta) => !esTarjeta(cuenta));
+/**
+ * Las cuentas que no son tarjeta (la nota de débito y el cheque nunca van contra una tarjeta: el servidor lo rechaza) y
+ * que sirven para la deuda: de su moneda o, si una de las dos es el quetzal, cruzando el tipo acordado.
+ */
+const cuentasDeSiempre = (medios: MediosDePago | null, deuda: string | null): CuentaParaPagar[] =>
+  (medios?.cuentas ?? []).filter((cuenta) => !esTarjeta(cuenta) && cuentaSirveParaLaDeuda(deuda, cuenta.moneda));
 
 /** Cada chequera activa con su siguiente cheque; sin cheques disponibles se ve apagada. */
-export function opcionesDeChequeras(medios: MediosDePago | null): OpcionBuscable<string>[] {
-  const opciones = cuentasDeSiempre(medios).flatMap((cuenta) =>
+export function opcionesDeChequeras(
+  medios: MediosDePago | null,
+  deuda: string | null = null,
+): OpcionBuscable<string>[] {
+  const opciones = cuentasDeSiempre(medios, deuda).flatMap((cuenta) =>
     cuenta.chequeras.map((chequera) => {
       const siguiente =
         chequera.siguienteNumero === null ? 'sin cheques disponibles' : `siguiente cheque ${chequera.siguienteNumero}`;
       const serie = chequera.serie ? `serie ${chequera.serie}` : 'sin serie';
       return {
         valor: chequera.chequeraId,
-        texto: `${cuenta.nombre} · chequera ${serie} · ${siguiente} · saldo ${formatearMonto(textoDeCentavos(cuenta.saldoCentavos))}`,
+        texto: `${cuenta.nombre} · chequera ${serie} · ${siguiente} · saldo ${formatearMonto(textoDeCentavos(cuenta.saldoCentavos), cuenta.moneda)}`,
         deshabilitada: chequera.siguienteNumero === null,
       };
     }),
@@ -97,11 +117,11 @@ export function opcionesDeChequeras(medios: MediosDePago | null): OpcionBuscable
 }
 
 /** Las cuentas activas con su saldo a la fecha. */
-export function opcionesDeCuentas(medios: MediosDePago | null): OpcionBuscable<string>[] {
-  return cuentasDeSiempre(medios)
+export function opcionesDeCuentas(medios: MediosDePago | null, deuda: string | null = null): OpcionBuscable<string>[] {
+  return cuentasDeSiempre(medios, deuda)
     .map((cuenta) => ({
       valor: cuenta.cuentaBancariaId,
-      texto: `${cuenta.nombre} · saldo ${formatearMonto(textoDeCentavos(cuenta.saldoCentavos))}`,
+      texto: `${cuenta.nombre} · saldo ${formatearMonto(textoDeCentavos(cuenta.saldoCentavos), cuenta.moneda)}`,
     }))
     .sort(porTexto);
 }

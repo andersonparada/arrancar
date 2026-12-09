@@ -9,6 +9,7 @@ import { notaSigueEnLista } from './filtro-de-notas';
 import { usarCatalogosDelPago } from './usar-catalogos-del-pago';
 import { usarChequesDeApertura } from './usar-cheques-de-apertura';
 import { usarCargosParaPagar, usarProveedoresPorPagar } from './usar-datos-del-pago';
+import { notasDeLaMoneda, usarMonedaDelPago } from './usar-moneda-del-pago';
 import { usarRegistroDePago } from './usar-registro-de-pago';
 import { usarVistaDelPago } from './usar-vista-del-pago';
 
@@ -85,10 +86,21 @@ function usarPagarOtro(resultado: Ref<unknown>, recargas: Array<() => Promise<un
 }
 
 /** Los cheques de apertura que se ofrecen y el registro del pago, que valida con lo elegido (notas y cheques). */
-function usarRegistroConLoElegido(edicion: EdicionDePago, catalogos: Catalogos, cargos: Cargos) {
+function usarRegistroConLoElegido(
+  edicion: EdicionDePago,
+  { catalogos, cargos }: { catalogos: Catalogos; cargos: Cargos },
+  moneda: ReturnType<typeof usarMonedaDelPago>,
+) {
   const aperturas = usarChequesDeApertura(edicion, usarSesion().puede);
   const elegibles = { notas: catalogos.notas, cheques: aperturas.cheques };
-  return { aperturas, elegibles, registro: usarRegistroDePago(edicion, cargos.datos, elegibles) };
+  return {
+    aperturas,
+    elegibles,
+    registro: usarRegistroDePago(edicion, cargos.datos, {
+      ...elegibles,
+      moneda: { caso: moneda.casoDeMoneda, codigo: moneda.monedaDeLosCargos, equivalente: moneda.equivalente },
+    }),
+  };
 }
 
 /**
@@ -101,7 +113,8 @@ export function usarNuevoPago(inicio: PuntoDeInicio) {
   const catalogos = usarCatalogosDelUsuario(edicion);
   const cargos = usarCargosParaPagar();
   usarMedioPorOmision(edicion, catalogos.medios);
-  const { aperturas, elegibles, registro } = usarRegistroConLoElegido(edicion, catalogos, cargos);
+  const moneda = usarMonedaDelPago(edicion, cargos.datos, catalogos.medios);
+  const { aperturas, elegibles, registro } = usarRegistroConLoElegido(edicion, { catalogos, cargos }, moneda);
   const contrasenas = usarContrasenasDelPago(edicion, cargos, inicio);
   const recargas = [() => contrasenas.elegirProveedor(edicion.proveedorId), catalogos.recargarCatalogos];
 
@@ -111,6 +124,8 @@ export function usarNuevoPago(inicio: PuntoDeInicio) {
     ...usarFormasDelPago(edicion, cargos),
     datos: cargos.datos,
     ...catalogos,
+    moneda,
+    notasDeLaMoneda: computed(() => notasDeLaMoneda(catalogos.notas.value, moneda.monedaDeLosCargos.value)),
     ...aperturas,
     ...usarVistaDelPago(edicion, cargos.datos, elegibles),
     ...registro,

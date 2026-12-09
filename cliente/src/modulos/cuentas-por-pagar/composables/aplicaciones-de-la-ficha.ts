@@ -5,10 +5,10 @@ import type { AjusteDelDocumento, AplicacionDelDocumento, FichaDelDocumento } fr
 const etiquetaDe = (serie: string | null, numero: string): string => (serie ? `${serie}-${numero}` : numero);
 
 /** Lo que va a pasar al quitar una aplicación manual, para leerlo antes de confirmar. */
-export function resumenDeQuitar(aplicacion: AplicacionDelDocumento): string {
+export function resumenDeQuitar(aplicacion: AplicacionDelDocumento, moneda?: string): string {
   const nota = etiquetaDe(aplicacion.notaSerie, aplicacion.notaNumero);
   const cargo = etiquetaDe(aplicacion.cargoSerie, aplicacion.cargoNumero);
-  return `Se quitarán ${formatearMonto(aplicacion.monto)} aplicados el ${formatearFecha(aplicacion.fecha)}: el documento ${cargo} volverá a deberlos y la nota ${nota} recuperará ese saldo a favor.`;
+  return `Se quitarán ${formatearMonto(aplicacion.monto, moneda)} aplicados el ${formatearFecha(aplicacion.fecha)}: el documento ${cargo} volverá a deberlos y la nota ${nota} recuperará ese saldo a favor.`;
 }
 
 /**
@@ -30,8 +30,8 @@ export function avisoDeAplicacionesManuales(ficha: Pick<FichaDelDocumento, 'clas
 }
 
 /** Lo que va a pasar al anular un ajuste. */
-export const resumenDeAnularAjuste = (ajuste: AjusteDelDocumento): string =>
-  `Se anulará el ajuste de ${formatearMonto(ajuste.monto)} del ${formatearFecha(ajuste.fecha)}: ese monto volverá al saldo a favor de la nota. El ajuste queda en la auditoría como anulado.`;
+export const resumenDeAnularAjuste = (ajuste: AjusteDelDocumento, moneda?: string): string =>
+  `Se anulará el ajuste de ${formatearMonto(ajuste.monto, moneda)} del ${formatearFecha(ajuste.fecha)}: ese monto volverá al saldo a favor de la nota. El ajuste queda en la auditoría como anulado.`;
 
 /** En una nota de crédito pendiente con saldo a favor explica por qué aún no se puede ajustar; `null` si no aplica. */
 export function avisoDeNotaPendiente(ficha: Pick<FichaDelDocumento, 'tipo' | 'estado' | 'saldo'>): string | null {

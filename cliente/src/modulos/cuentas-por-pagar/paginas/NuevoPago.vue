@@ -7,11 +7,10 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AvisosDelPago from '../componentes/AvisosDelPago.vue';
 import BarraDelPago from '../componentes/BarraDelPago.vue';
-import CamposDelPago from '../componentes/CamposDelPago.vue';
 import CargosDelPago from '../componentes/CargosDelPago.vue';
-import MedioDePago from '../componentes/MedioDePago.vue';
 import PestanasDeFormaDePago from '../componentes/PestanasDeFormaDePago.vue';
 import ResultadoDelPago from '../componentes/ResultadoDelPago.vue';
+import SeccionComoSePaga from '../componentes/SeccionComoSePaga.vue';
 import SeleccionDeProveedorDelPago from '../componentes/SeleccionDeProveedorDelPago.vue';
 import { avisoDeChequesDeAperturaSinLigar } from '../composables/cheques-de-apertura-sin-ligar';
 import { usarNuevoPago } from '../composables/pagos/usar-nuevo-pago';
@@ -83,38 +82,14 @@ const volver = texto(route.query.contrasenaId)
             @quitar="pago.quitarContrasena"
           />
         </TarjetaBase>
-        <TarjetaBase class="space-y-4">
-          <h2 class="font-semibold">Cómo se paga</h2>
-          <MedioDePago
-            v-model="pago.edicion"
-            v-model:filtro-de-notas="pago.filtroDeNotas"
-            :medios="pago.medios.value"
-            :notas="pago.notas.value"
-            :cuentas-de-notas="pago.cuentasDeNotas.value"
-            :notas-al-tope="pago.notasAlTope.value"
-            :cargando-notas="pago.cargandoNotas.value"
-            :errores="pago.errores.value"
-            :cargando="pago.cargandoCatalogos.value"
-            :beneficiario="datos.beneficiario"
-            :cheques="pago.cheques.value"
-            :cargando-cheques="pago.cargandoCheques.value"
-            :error-de-cheques="pago.errorDeCheques.value"
-            :total="pago.total.value"
-            @reintentar-cheques="pago.recargarCheques"
-          />
-          <CamposDelPago
-            v-model="pago.edicion"
-            :errores="pago.errores.value"
-            :maximo="pago.fechaMaxima.value"
-            :fecha-fija="pago.fechaFija.value"
-            :ayuda-de-la-fecha="pago.ayudaDeLaFecha.value"
-          />
-        </TarjetaBase>
+        <SeccionComoSePaga :pago="pago" />
         <AvisosDelPago :avisos="pago.avisos.value" />
         <BarraDelPago
           :total="pago.total.value"
           :retencion="pago.retencion.value"
           :cantidad="pago.lineas.value.length"
+          :moneda="pago.moneda.monedaDeLosCargos.value ?? undefined"
+          :equivalente="pago.moneda.equivalente.value"
           :texto-del-boton="pago.textoDelBoton.value"
           :enviando="pago.enviando.value"
           @cancelar="router.back()"

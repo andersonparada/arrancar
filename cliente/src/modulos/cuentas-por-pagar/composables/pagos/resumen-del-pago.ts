@@ -11,6 +11,7 @@ import {
   type EdicionDePago,
   type LineaDelPago,
 } from './edicion-de-pago';
+import { type CasoDeMoneda } from './moneda-del-pago';
 import { esPosfechado, fechaMinimaDelPago } from './fechas-del-pago';
 
 const CUANTOS = (cantidad: number, uno: string, varios: string): string =>
@@ -41,6 +42,8 @@ export interface ContextoDelResumen {
   /** El posfechado de apertura elegido, si la forma es «Cheque de apertura». */
   cheque?: ChequeDeApertura | null;
   hoy: string;
+  /** Cómo se cruzan las monedas y lo que el pago equivale en la otra; solo informa en el resumen. */
+  moneda?: { codigo: string | null; caso: CasoDeMoneda | null; equivalente: string | null };
 }
 
 /** La fecha del pago según la forma: la del cheque de apertura, la fija de la apertura o la que se escribió. */
@@ -52,20 +55,34 @@ function fechaDelPagoElegido(edicion: EdicionDePago, datos: ParaPagar, cheque: C
 /** Lo que va a pasar al confirmar: con qué, a nombre de quién, cuánto, a qué documentos y con qué fecha. */
 export function resumenDelPago(
   edicion: EdicionDePago,
-  { datos, nota, cheque = null, hoy }: ContextoDelResumen,
+  { datos, nota, cheque = null, hoy, moneda }: ContextoDelResumen,
 ): string {
   const lineas = lineasDelPago(edicion, datos);
   const elegida = fechaDelPagoElegido(edicion, datos, cheque);
   const fecha = elegida || fechaMinimaDelPago(lineas, datos)?.fecha || hoy;
   const contrasenas = new Set(lineas.map(({ cargo }) => cargo.contrasenaId));
   const partes = [
-    `${conQueSePaga(edicion, nota, cheque)} por ${montoDeCentavos(totalDelPago(lineas))}, fecha ${formatearFecha(fecha)}.`,
+    `${conQueSePaga(edicion, nota, cheque)} por ${montoDeCentavos(totalDelPago(lineas), moneda?.codigo ?? undefined)}, fecha ${formatearFecha(fecha)}.`,
     `Pagará ${CUANTOS(lineas.length, 'documento', 'documentos')} de ${CUANTOS(contrasenas.size, 'contraseña', 'contraseñas')}.`,
+    ...textoDelCambio(edicion, moneda),
     ...lineasOpcionales(edicion, datos, lineas),
   ];
-  const posfechado = esPosfechado(edicion.forma === 'cuenta_de_apertura' ? '' : elegida, hoy);
-  if (posfechado) partes.push('Es un pago posfechado: el documento queda comprometido hasta esa fecha.');
-  return partes.join('\n');
+  return [...partes, ...avisoDePosfechado(edicion, elegida, hoy)].join('\n');
+}
+
+const avisoDePosfechado = (edicion: EdicionDePago, elegida: string, hoy: string): string[] =>
+  esPosfechado(edicion.forma === 'cuenta_de_apertura' ? '' : elegida, hoy)
+    ? ['Es un pago posfechado: el documento queda comprometido hasta esa fecha.']
+    : [];
+
+/** Cuando el pago cruza monedas: el tipo acordado y lo que equivale, o que el tipo lo fija Bancos. */
+function textoDelCambio(edicion: EdicionDePago, moneda: ContextoDelResumen['moneda']): string[] {
+  if (!moneda?.caso) return [];
+  if (moneda.caso === 'misma') {
+    return moneda.codigo === 'GTQ' ? [] : ['El tipo de cambio lo fija Bancos con el movimiento de la cuenta.'];
+  }
+  const equivale = moneda.equivalente ? ` Equivale a ${moneda.equivalente}.` : '';
+  return [`Tipo de cambio acordado: Q ${edicion.tipoDeCambio.trim()}.${equivale}`];
 }
 
 /** Con tarjeta el cargo es el neto y el pago no descuenta retención aparte; la apertura tampoco; las demás, la que viene rebajada. */

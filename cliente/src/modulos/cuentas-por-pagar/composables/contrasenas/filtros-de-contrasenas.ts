@@ -69,6 +69,6 @@ export function detallesDeContrasena(contrasena: ContrasenaResumen) {
     { etiqueta: 'Fecha', valor: formatearFecha(contrasena.fecha) },
     { etiqueta: 'Pago prometido', valor: formatearFecha(contrasena.fechaDePago) },
     { etiqueta: 'Documentos', valor: String(contrasena.documentos) },
-    { etiqueta: 'Saldo', valor: formatearMonto(contrasena.saldo) },
+    { etiqueta: 'Saldo', valor: formatearMonto(contrasena.saldo, contrasena.moneda) },
   ];
 }

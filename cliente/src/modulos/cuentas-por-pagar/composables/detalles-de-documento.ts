@@ -3,6 +3,7 @@ import { formatearFecha, formatearFechaHora, formatearMonto, formatearTexto } fr
 import type { DocumentoPorPagar, EstadoDeDocumento, FichaDelDocumento } from '../servicios/tipos';
 import { nombreDelEstadoDePago } from './pagos/detalles-de-pago';
 import { etiquetaDeComprometido, hayMontoPositivo } from './comprometido';
+import { detallesDeMonedaDelDocumento } from './moneda-del-documento';
 import { CAUSAS_DE_ANULACION, ESTADOS_DE_DOCUMENTO, TIPOS_DE_DOCUMENTO } from '../textos';
 
 type Identificable = Pick<DocumentoPorPagar, 'tipo' | 'serie' | 'numero'>;
@@ -33,19 +34,21 @@ export function detallesDeBandeja(documento: DocumentoPorPagar): DetalleDeRegist
   return [
     { etiqueta: 'Emisión', valor: formatearFecha(documento.fechaEmision) },
     { etiqueta: 'Recepción', valor: formatearTexto(fechaONulo(documento.fechaRecepcion)) },
-    { etiqueta: 'Total', valor: formatearMonto(documento.total) },
-    { etiqueta: 'Neto a pagar', valor: formatearMonto(documento.neto) },
+    { etiqueta: 'Total', valor: formatearMonto(documento.total, documento.moneda) },
+    { etiqueta: 'Neto a pagar', valor: formatearMonto(documento.neto, documento.moneda) },
   ];
 }
 
 /** Lo pagado y, si hay un cheque posfechado, lo comprometido con su fecha: solo en un cargo vigente. */
 function montosDePago(documento: DocumentoPorPagar): DetalleDeRegistro[] {
   if (documento.clase !== 'cargo' || documento.estado === 'anulado') return [];
-  const detalles: DetalleDeRegistro[] = [{ etiqueta: 'Pagado', valor: formatearMonto(documento.pagado) }];
+  const detalles: DetalleDeRegistro[] = [
+    { etiqueta: 'Pagado', valor: formatearMonto(documento.pagado, documento.moneda) },
+  ];
   if (hayMontoPositivo(documento.comprometido)) {
     detalles.push({
       etiqueta: etiquetaDeComprometido(documento.comprometidoHasta, documento.chequesPosfechados),
-      valor: formatearMonto(documento.comprometido),
+      valor: formatearMonto(documento.comprometido, documento.moneda),
     });
   }
   return detalles;
@@ -54,20 +57,25 @@ function montosDePago(documento: DocumentoPorPagar): DetalleDeRegistro[] {
 /** El saldo (la deuda) y, si parte está comprometida, lo que todavía se puede pagar. */
 function montosDeSaldo(documento: DocumentoPorPagar): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
-    { etiqueta: etiquetaDelSaldo(documento), valor: formatearMonto(documento.saldo) },
+    { etiqueta: etiquetaDelSaldo(documento), valor: formatearMonto(documento.saldo, documento.moneda) },
   ];
   if (documento.clase === 'cargo' && hayMontoPositivo(documento.comprometido)) {
-    detalles.push({ etiqueta: 'Disponible', valor: formatearMonto(documento.disponible) });
+    detalles.push({ etiqueta: 'Disponible', valor: formatearMonto(documento.disponible, documento.moneda) });
   }
   return detalles;
 }
+
+/** En una tarjeta: solo la moneda y lo que equivale el total en quetzales (el tipo está en la ficha). */
+const detallesDeMonedaEnLista = (documento: DocumentoPorPagar): DetalleDeRegistro[] =>
+  detallesDeMonedaDelDocumento(documento).filter(({ etiqueta }) => etiqueta !== 'Tipo de cambio');
 
 /** Los datos de una tarjeta de la lista, con lo pagado y el saldo. */
 export function detallesDeLista(documento: DocumentoPorPagar): DetalleDeRegistro[] {
   return [
     { etiqueta: 'Emisión', valor: formatearFecha(documento.fechaEmision) },
     { etiqueta: 'Vence', valor: documento.vencimiento ? formatearFecha(documento.vencimiento) : '—' },
-    { etiqueta: 'Neto a pagar', valor: formatearMonto(documento.neto) },
+    { etiqueta: 'Neto a pagar', valor: formatearMonto(documento.neto, documento.moneda) },
+    ...detallesDeMonedaEnLista(documento),
     ...montosDePago(documento),
     ...montosDeSaldo(documento),
   ];
@@ -106,15 +114,20 @@ export function detallesDeFicha(ficha: FichaDelDocumento): DetalleDeRegistro[] {
 /** Solo en un saldo inicial: lo que se debía al arrancar, lo anterior ya descontado y las retenciones sin practicar. */
 function montosAlInicio(ficha: FichaDelDocumento): DetalleDeRegistro[] {
   if (ficha.origen !== 'saldo_inicial') return [];
-  const detalles: DetalleDeRegistro[] = [{ etiqueta: 'Saldo al inicio', valor: formatearMonto(ficha.saldoAlInicio) }];
+  const detalles: DetalleDeRegistro[] = [
+    { etiqueta: 'Saldo al inicio', valor: formatearMonto(ficha.saldoAlInicio, ficha.moneda) },
+  ];
   if (ficha.anterioresAlInicio) {
     detalles.push({
       etiqueta: 'Pagos y notas anteriores a la fecha de inicio',
-      valor: formatearMonto(ficha.anterioresAlInicio),
+      valor: formatearMonto(ficha.anterioresAlInicio, ficha.moneda),
     });
   }
   if (ficha.retencionesPorPracticar) {
-    detalles.push({ etiqueta: 'Retenciones por practicar', valor: formatearMonto(ficha.retencionesPorPracticar) });
+    detalles.push({
+      etiqueta: 'Retenciones por practicar',
+      valor: formatearMonto(ficha.retencionesPorPracticar, ficha.moneda),
+    });
   }
   return detalles;
 }
@@ -122,10 +135,11 @@ function montosAlInicio(ficha: FichaDelDocumento): DetalleDeRegistro[] {
 /** Los montos de la ficha: de dónde sale lo que se debe. */
 export function detallesDeMontos(ficha: FichaDelDocumento): DetalleDeRegistro[] {
   return [
+    ...detallesDeMonedaDelDocumento(ficha),
     ...montosAlInicio(ficha),
-    { etiqueta: 'Total', valor: formatearMonto(ficha.total) },
-    { etiqueta: 'Retenciones', valor: formatearMonto(ficha.retenciones) },
-    { etiqueta: 'Neto a pagar', valor: formatearMonto(ficha.neto) },
+    { etiqueta: 'Total', valor: formatearMonto(ficha.total, ficha.moneda) },
+    { etiqueta: 'Retenciones', valor: formatearMonto(ficha.retenciones, ficha.moneda) },
+    { etiqueta: 'Neto a pagar', valor: formatearMonto(ficha.neto, ficha.moneda) },
     ...montosAplicadosYAjustados(ficha),
     ...montosDeSaldo(ficha),
   ];
@@ -133,16 +147,19 @@ export function detallesDeMontos(ficha: FichaDelDocumento): DetalleDeRegistro[] 
 
 /** Lo que le rebajaron las notas y lo que se le pagó; el cheque posfechado se muestra aparte, como comprometido. */
 function montosDeUnCargo(ficha: FichaDelDocumento): DetalleDeRegistro[] {
-  return [{ etiqueta: 'Aplicado (notas de crédito)', valor: formatearMonto(ficha.aplicado) }, ...montosDePago(ficha)];
+  return [
+    { etiqueta: 'Aplicado (notas de crédito)', valor: formatearMonto(ficha.aplicado, ficha.moneda) },
+    ...montosDePago(ficha),
+  ];
 }
 
 /** En una nota de crédito: aplicado + ajustado + saldo a favor = total; en un cargo, lo que le aplicaron las notas. */
 function montosAplicadosYAjustados(ficha: FichaDelDocumento): DetalleDeRegistro[] {
   if (ficha.clase !== 'abono') return montosDeUnCargo(ficha);
   return [
-    { etiqueta: 'Aplicado a otros documentos', valor: formatearMonto(ficha.aplicado) },
-    { etiqueta: 'Ajustado (dado de baja)', valor: formatearMonto(ficha.ajustado) },
-    { etiqueta: 'Reintegrado por el proveedor', valor: formatearMonto(ficha.reintegrado) },
+    { etiqueta: 'Aplicado a otros documentos', valor: formatearMonto(ficha.aplicado, ficha.moneda) },
+    { etiqueta: 'Ajustado (dado de baja)', valor: formatearMonto(ficha.ajustado, ficha.moneda) },
+    { etiqueta: 'Reintegrado por el proveedor', valor: formatearMonto(ficha.reintegrado, ficha.moneda) },
   ];
 }
 

@@ -1,6 +1,6 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { PosfechadoDelProveedor, SaldoDelProveedor } from '../servicios/tipos';
+import type { PosfechadoDelProveedor, SaldoDelProveedor, SaldoDelProveedorEnMoneda } from '../servicios/tipos';
 import { centavosDe } from './dinero';
 
 /** Verdadero si el monto (texto con decimales) es mayor que cero; un texto ilegible cuenta como cero. */
@@ -23,11 +23,15 @@ export function etiquetaDeComprometido(hasta: string | null, cheques = 1): strin
 }
 
 /** El error de un monto que pasa de lo disponible: explica que lo comprometido no se puede volver a pagar. */
-export function textoDeMontoMayorAlDisponible(cargo: { disponible: string; comprometido: string }): string {
+export function textoDeMontoMayorAlDisponible(cargo: {
+  disponible: string;
+  comprometido: string;
+  moneda?: string;
+}): string {
   const nota = hayMontoPositivo(cargo.comprometido)
-    ? ` (${formatearMonto(cargo.comprometido)} ya está comprometido con un cheque posfechado)`
+    ? ` (${formatearMonto(cargo.comprometido, cargo.moneda)} ya está comprometido con un cheque posfechado)`
     : '';
-  return `Este documento solo tiene ${formatearMonto(cargo.disponible)} disponible para pagar${nota}: escriba ese monto o menos.`;
+  return `Este documento solo tiene ${formatearMonto(cargo.disponible, cargo.moneda)} disponible para pagar${nota}: escriba ese monto o menos.`;
 }
 
 /** «cheque 1523 al 20/12 Q500.00»; sin número, «cheque posfechado al 20/12 Q500.00». */
@@ -63,5 +67,16 @@ export function detallesDeLoQueSeDebe(saldo: SaldoDelProveedor): DetalleDeRegist
     detalles.push({ etiqueta: 'Disponible para pagar', valor: formatearMonto(saldo.disponible) });
   }
   detalles.push({ etiqueta: 'Vencido', valor: textoDeLoVencido(saldo), largo: comprometido });
-  return detalles;
+  return [...detalles, ...detallesPorMoneda(saldo.porMoneda ?? [])];
+}
+
+/** Lo que se debe en cada moneda extranjera, aparte de lo de quetzales: nunca se suman. */
+function detallesPorMoneda(monedas: readonly SaldoDelProveedorEnMoneda[]): DetalleDeRegistro[] {
+  return monedas.map((saldo) => ({
+    etiqueta: `Por pagar en ${saldo.moneda}`,
+    valor: hayMontoPositivo(saldo.vencido)
+      ? `${formatearMonto(saldo.porPagar, saldo.moneda)} (vencido ${formatearMonto(saldo.vencido, saldo.moneda)})`
+      : formatearMonto(saldo.porPagar, saldo.moneda),
+    largo: true,
+  }));
 }

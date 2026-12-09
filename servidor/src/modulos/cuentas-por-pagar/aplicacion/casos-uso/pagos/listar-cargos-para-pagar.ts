@@ -57,6 +57,16 @@ function datosDeLaRetencion(fila: FilaDeDocumento, conexion: Conexion) {
 const sobreElUmbral = (documento: FilaDeDocumento['documento'], conexion: Conexion) =>
   superaElUmbralDeBancarizacion(documento.totalEnQuetzalesCentavos, conexion.umbralCentavos);
 
+/** Lo que identifica al documento en la pantalla: su moneda con el tipo, y cómo se llama en el papel. */
+const identidadDe = ({ moneda, tipoDeCambio, tipo, serie, numero, origen }: FilaDeDocumento['documento']) => ({
+  moneda,
+  tipoDeCambio,
+  tipo,
+  serie,
+  numero,
+  origen,
+});
+
 function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDto {
   const { documento, libro } = fila;
   const saldos = saldosDeLaFila(fila, conexion.hoy);
@@ -64,12 +74,7 @@ function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDt
   return {
     id: documento.id,
     contrasenaId: fila.contrasena!.id,
-    moneda: documento.moneda,
-    tipoDeCambio: documento.tipoDeCambio,
-    tipo: documento.tipo,
-    serie: documento.serie,
-    numero: documento.numero,
-    origen: documento.origen,
+    ...identidadDe(documento),
     fechaDeEmision: documento.fechaEmision,
     fechaDeRecepcion: libro.fechaRecepcion,
     vencimiento: documento.vencimiento,

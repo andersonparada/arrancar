@@ -1,0 +1,83 @@
+import { aMoneda, aQuetzales, centavosATexto, tipoEscalado } from '@/modulos/core/utilidades/conversion-de-montos';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
+import type { CargoParaPagar, CuentaParaPagar, ParaPagar } from '../../servicios/tipos-de-pagos';
+
+/**
+ * Cómo se cruzan la moneda de la deuda y la de la cuenta (diseño de Multimoneda §7.4 punto 5): iguales (el tipo lo fija
+ * Bancos), deuda extranjera contra cuenta en quetzales o deuda en quetzales contra cuenta extranjera (el tipo se acuerda).
+ * El servidor decide siempre; esto solo ordena la pantalla.
+ */
+export type CasoDeMoneda = 'misma' | 'deuda_extranjera' | 'cuenta_extranjera';
+
+/** La moneda de la contraseña: la de sus cargos (una sola); quetzales si no se encuentra ninguno. */
+export function monedaDeLaContrasena(datos: ParaPagar, contrasenaId: string): string {
+  const cargo = [...datos.cargos, ...datos.noAutorizados].find((otro) => otro.contrasenaId === contrasenaId);
+  return cargo?.moneda ?? MONEDA_BASE;
+}
+
+/** La moneda de los cargos dados; `null` si no hay ninguno (aún no se eligió qué pagar). */
+export const monedaDeLosCargos = (cargos: readonly Pick<CargoParaPagar, 'moneda'>[]): string | null =>
+  cargos[0]?.moneda ?? null;
+
+/**
+ * Una cuenta sirve para pagar una deuda si es de su misma moneda o si una de las dos es el quetzal (entre dos monedas
+ * extranjeras distintas no se cruza). Sin moneda de deuda todavía, sirven todas.
+ */
+export function cuentaSirveParaLaDeuda(monedaDeLaDeuda: string | null, monedaDeLaCuenta: string): boolean {
+  if (!monedaDeLaDeuda) return true;
+  return monedaDeLaDeuda === monedaDeLaCuenta || monedaDeLaDeuda === MONEDA_BASE || monedaDeLaCuenta === MONEDA_BASE;
+}
+
+/** El caso de moneda del pago, o `null` si todavía falta la deuda o la cuenta, o si no se pueden cruzar. */
+export function casoDeMoneda(monedaDeLaDeuda: string | null, monedaDeLaCuenta: string | null): CasoDeMoneda | null {
+  if (!monedaDeLaDeuda || !monedaDeLaCuenta) return null;
+  if (monedaDeLaDeuda === monedaDeLaCuenta) return 'misma';
+  if (monedaDeLaCuenta === MONEDA_BASE) return 'deuda_extranjera';
+  return monedaDeLaDeuda === MONEDA_BASE ? 'cuenta_extranjera' : null;
+}
+
+/** La moneda extranjera que interviene (la de la deuda o la de la cuenta); `null` si todo es en quetzales. */
+export function monedaExtranjeraDelPago(deuda: string | null, cuenta: string | null): string | null {
+  return [deuda, cuenta].find((moneda) => !!moneda && moneda !== MONEDA_BASE) ?? null;
+}
+
+/** Cuando las monedas son distintas, el tipo lo acuerda quien paga; con la misma moneda lo fija Bancos. */
+export const pideTipoAcordado = (caso: CasoDeMoneda | null): boolean =>
+  caso === 'deuda_extranjera' || caso === 'cuenta_extranjera';
+
+/** La cuenta de Bancos con la que se paga: la de la chequera (cheque) o la elegida (nota de débito). */
+export function cuentaDelMedio(
+  cuentas: readonly CuentaParaPagar[],
+  forma: string,
+  medio: string,
+): CuentaParaPagar | null {
+  if (!medio) return null;
+  if (forma === 'cheque') {
+    return cuentas.find(({ chequeras }) => chequeras.some(({ chequeraId }) => chequeraId === medio)) ?? null;
+  }
+  return forma === 'nota_de_debito' || forma === 'tarjeta'
+    ? (cuentas.find(({ cuentaBancariaId }) => cuentaBancariaId === medio) ?? null)
+    : null;
+}
+
+/**
+ * Lo que equivale el total del pago en la otra moneda, solo para mostrarlo antes de registrar (el servidor reparte y
+ * redondea línea por línea y su cifra manda). `null` si el tipo no es válido o no se cruzan monedas.
+ */
+export function equivalenteDelPago(totalCentavos: number, caso: CasoDeMoneda | null, tipo: string): string | null {
+  const escalado = tipoEscalado(tipo);
+  if (escalado === null || !pideTipoAcordado(caso) || totalCentavos <= 0) return null;
+  return centavosATexto(
+    caso === 'deuda_extranjera' ? aQuetzales(totalCentavos, escalado) : aMoneda(totalCentavos, escalado),
+  );
+}
+
+/** El pago cruza monedas pero el tipo escrito no sirve: lo dice cómo corregirlo; `null` si está bien o no se pide. */
+export function errorDelTipoAcordado(caso: CasoDeMoneda | null, tipo: string): string | null {
+  if (!pideTipoAcordado(caso)) return null;
+  const escalado = tipoEscalado(tipo);
+  if (escalado === null || escalado <= 0n) {
+    return 'Escriba el tipo de cambio acordado: quetzales por cada unidad de la moneda extranjera, por ejemplo 7.65.';
+  }
+  return null;
+}

@@ -40,6 +40,7 @@ function cargo(id: string, saldo: string, resto: Partial<CargoParaAplicar> = {})
 
 const datos = (cargos: CargoParaAplicar[], saldoLibre = '100.00'): CargosParaAplicar => ({
   saldoLibre,
+  moneda: 'GTQ',
   umbralDeBancarizacion: '30000.00',
   fechaMinima: '2026-10-05',
   cargos,

@@ -17,6 +17,7 @@ const impresion = (cambios: Partial<ImpresionDeContrasena> = {}): ImpresionDeCon
     numero: '2026-15',
     fecha: '2026-11-10',
     fechaDePago: '2026-12-10',
+    moneda: 'GTQ',
     observaciones: null,
     estado: 'vigente',
   },

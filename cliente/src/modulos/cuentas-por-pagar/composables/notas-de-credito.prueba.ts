@@ -50,9 +50,18 @@ describe('saldos a favor por proveedor', () => {
       nota({ id: '5', saldo: '0.00' }),
     ]);
     expect(resumen).toEqual([
-      { proveedorId: 'p2', proveedorNombre: 'Alfa', saldo: '5.00', notas: 1 },
-      { proveedorId: 'p1', proveedorNombre: 'Zeta', saldo: '10.30', notas: 2 },
+      { proveedorId: 'p2', proveedorNombre: 'Alfa', moneda: 'GTQ', saldo: '5.00', notas: 1 },
+      { proveedorId: 'p1', proveedorNombre: 'Zeta', moneda: 'GTQ', saldo: '10.30', notas: 2 },
     ]);
+  });
+
+  it('nunca suma una moneda con otra: cada una queda en su fila', () => {
+    const resumen = saldosAFavorPorProveedor([
+      nota({ id: '1', saldo: '10.00' }),
+      nota({ id: '2', saldo: '20.00', moneda: 'USD' }),
+      nota({ id: '3', saldo: '5.00', moneda: 'USD' }),
+    ]);
+    expect(resumen.map(({ moneda, saldo }) => `${moneda} ${saldo}`)).toEqual(['GTQ 10.00', 'USD 25.00']);
   });
 });
 

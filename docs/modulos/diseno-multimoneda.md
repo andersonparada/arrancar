@@ -787,7 +787,7 @@ MM-B4, revisión de Opus (medio): la ficha de la nota de débito (reparto por co
 | **MM-C2** (servidor, documentos) — hecho | Recibir con moneda, saldos iniciales extranjeros (y Excel), contraseñas de una moneda, notas de la misma moneda, ajustes y reintegros | MM-C1, MM-L2 |
 | **MM-C3** (servidor, pagos) — hecho | §7.4.5: misma moneda, cruzados en los dos sentidos, retención, bancarización, efectivo, apertura, reaplicar, eventos | MM-C2, MM-B2 |
 | **MM-C4** (servidor, reportes) — hecho | R1 a R12 por moneda | MM-C3 |
-| **MM-C5** (cliente) | §15 Cuentas por pagar | MM-C4, MM-B4 |
+| **MM-C5** (cliente) — hecho a medias | §15 Cuentas por pagar | MM-C4, MM-B4 |
 | **MM-C6** (servidor) — hecho | Respuestas a las preguntas de §9.2 (partidas, liquidaciones, por revisar) | MM-C3, MM-D1 |
 
 **Fase E — Diferencial**
@@ -2297,3 +2297,24 @@ del tipo, así que `fechaDelTipoDeCambio` es la fecha de la operación: solo pue
 liquidación; la anulación con saldo extranjero pendiente tras un cierre es un caso por decidir con el contador). (2) La fecha de una
 liquidación negativa es el primer día del mes (no la de la anulación): solo ordena el cálculo y no cambia el diferencial. (3) (resuelto con MM-C4) `saldos-para-contabilidad` y los reportes ya separan monedas. (4) Los
 reintegros en moneda extranjera siguen rechazados; si existieran, el equivalente por nota sale con el tipo del reintegro.
+
+### MM-C5: lo programado (cliente de Cuentas por pagar con moneda)
+
+Servidor (lo mínimo que faltaba para que el cliente muestre bien): `moneda` en los cargos para pagar, las contraseñas (lista,
+ficha, hoja impresa y documentos disponibles), las notas por ligar y por aplicar, la lista de pagos (`monedaDeLosCargos`,
+`moneda`, `montoEnQuetzales`) y la ficha de pago (más `montoPagado`, `tipoDeCambio`, `tipoDeReferencia` y, por línea, `moneda`,
+`montoPagado`, `montoEnQuetzales`). Los proveedores por pagar suman solo los de quetzales y traen `monedas`; el saldo por proveedor
+trae `porMoneda`. Prueba: `cuentas-por-pagar-multimoneda-para-el-cliente.api.prueba.ts`.
+
+Cliente: todo monto se muestra en la moneda de su documento (`formatearMonto(valor, moneda)`) y nunca se suma una moneda con otra
+(saldos a favor por proveedor y moneda, aprobación por moneda, secciones por moneda). Ficha del documento con moneda, tipo y total
+en quetzales; ajustes, aplicaciones de nota y pagos del documento en su moneda. Contraseñas: una es de una sola moneda; los
+documentos de otra moneda se ven apagados con la razón y «marcar todas» respeta la que rige (nueva y «agregar documentos»).
+«Nuevo pago»: las cuentas se filtran por la moneda de la deuda (misma moneda, o cruce con el quetzal; dos monedas extranjeras
+distintas no se ofrecen), las notas por ligar solo de esa moneda, y `TipoDeCambioDelPago` (sobre `TipoDeCambioDeLaOperacion`) pide
+el tipo acordado cuando se cruzan monedas, con referencia, diferencia y equivalente en la barra y en el resumen de confirmar; con la
+misma moneda el tipo lo fija Bancos y el cliente no lo manda. La ficha y la lista de pagos dicen lo que salió de la cuenta, el tipo
+y lo liquidado en quetzales. Lógica pura con pruebas: `moneda-del-pago`, `moneda-del-documento`, reglas de contraseña por moneda.
+
+Pendientes de MM-C5: saldos iniciales con Moneda y tipo a la fecha de corte; reportes R1 a R12 y estado de cuenta por moneda
+(el cliente aún lee las formas antiguas); comprobante impreso del pago en moneda extranjera; QA en el navegador.

@@ -50,6 +50,7 @@ export class ListarCargosParaAplicar {
         .filter(({ documento }) => documento.moneda === nota.documento.moneda)
         .map(comoCargoOrdenable);
       return {
+        moneda: nota.documento.moneda,
         saldoLibre: deCentavos(Math.max(saldoLibre, 0)),
         umbralDeBancarizacion: deCentavos(umbralCentavos),
         fechaMinima: await this.fechaMinima(operador, nota),

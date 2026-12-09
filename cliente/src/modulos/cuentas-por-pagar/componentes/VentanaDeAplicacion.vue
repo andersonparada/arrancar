@@ -53,7 +53,7 @@ function repartirDeNuevo(): void {
       </p>
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span>
-          Saldo a favor de la nota: <strong>{{ formatearMonto(edicion.saldoLibre) }}</strong>
+          Saldo a favor de la nota: <strong>{{ formatearMonto(edicion.saldoLibre, edicion.moneda) }}</strong>
         </span>
         <BotonBase v-if="edicion.cargos.length" variante="secundario" @click="repartirDeNuevo">
           Repartir de nuevo
@@ -68,6 +68,7 @@ function repartirDeNuevo(): void {
           <FilaDeCargoParaAplicar
             v-model="edicion.montos[cargo.id]"
             :cargo="cargo"
+            :moneda="edicion.moneda"
             :maximo="montoMaximoDelCargo(edicion, cargo)"
             :error="errores[`monto-${cargo.id}`]"
           />
