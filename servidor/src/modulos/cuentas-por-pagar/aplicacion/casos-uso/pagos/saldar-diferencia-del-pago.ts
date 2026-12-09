@@ -1,14 +1,17 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aMoneda } from '../../../dominio/conversion-de-moneda.js';
 import { exigirFechaDeDiferencia } from '../../../dominio/anulacion-de-pagos.js';
 import { etiquetaDe, type DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
 import { DiferenciaFueraDelPago } from '../../../dominio/errores-de-registro-de-pago.js';
+import type { PagoConLineas } from '../../../dominio/pago-con-lineas.js';
 import { numeroDelPago } from '../../../dominio/pagos.js';
 import { exigirDiferenciasValidas } from '../../../dominio/registro-de-pago.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { saldoDeLaFila } from '../aplicaciones/dependencias-de-aplicaciones.js';
+import { conversionDeLosCargos } from './comunes-del-registro.js';
 import { pagoVigenteBloqueado } from './anular-pago.js';
 import type { DependenciasDeCambiarPagos } from './dependencias-de-pagos.js';
 import { LectorDelPago } from './lector-del-pago.js';
@@ -58,13 +61,14 @@ export class SaldarDiferenciaDelPago {
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDeDiferencia(fecha, { fechaDelPago: pago.fecha, hoy });
-    const montoCentavos = await this.exigirResiduo(operador, { cargo, monto: pedido.monto });
+    const montoCentavos = await this.exigirResiduo(operador, { cargo, monto: pedido.monto, pago });
     const evento = await this.registrador.registrar(operador, {
       pagoId: pago.id,
       numeroDelPago: numeroDelPago(pago.numero, pago.anioDeNumero),
       fecha,
       cargo,
       montoCentavos,
+      tipoDeCambio: pago.conversion.tipoDeCambio,
     });
     return { dto: (await this.lector.leer(operador, (await pagos.buscar(pago.id))!)).dto, evento };
   }
@@ -72,14 +76,15 @@ export class SaldarDiferenciaDelPago {
   /** El monto es un residuo: cabe en lo que le queda al cargo y en el tope. Devuelve el monto en centavos. */
   private async exigirResiduo(
     operador: Operador,
-    { cargo, monto }: { cargo: DocumentoConAplicaciones; monto: string },
+    { cargo, monto, pago }: { cargo: DocumentoConAplicaciones; monto: string; pago: PagoConLineas },
   ): Promise<number> {
     const { consultas, topeDeDiferencia } = this.dependencias;
     const { id } = cargo.documento;
     const montoCentavos = aCentavos(monto);
     const restante = saldoDeLaFila((await consultas.buscar(id))!);
-    const restantes = new Map([[id, { etiqueta: etiquetaDe(cargo.documento), restanteCentavos: restante }]]);
-    const tope = await topeDeDiferencia.centavos(operador);
+    const { moneda } = cargo.documento;
+    const restantes = new Map([[id, { etiqueta: etiquetaDe(cargo.documento), restanteCentavos: restante, moneda }]]);
+    const tope = aMoneda(await topeDeDiferencia.centavos(operador), conversionDeLosCargos(pago.conversion));
     exigirDiferenciasValidas([{ cargoId: id, montoCentavos }], restantes, tope);
     return montoCentavos;
   }

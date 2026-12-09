@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray, sql, type SQL } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { TipoDeCambio } from '../../../core/compartido/dominio/tipo-de-cambio.js';
 import {
   contextoEnCurso,
   transaccionEnCurso,
@@ -11,6 +12,7 @@ import type {
   PagoNuevo,
   RepositorioDePagos,
 } from '../../aplicacion/puertos/puertos-de-pagos.js';
+import type { ConversionDelPago } from '../../dominio/moneda-del-pago.js';
 import type { LineaGuardadaDePago, PagoConLineas } from '../../dominio/pago-con-lineas.js';
 import { aplicacionesDePagos } from './aplicaciones-de-pagos.tablas.js';
 import { documentos } from './documentos.tablas.js';
@@ -20,7 +22,18 @@ const aLinea = (fila: typeof aplicacionesDePagos.$inferSelect): LineaGuardadaDeP
   cargoId: fila.cargoId,
   contrasenaId: fila.contrasenaId,
   montoCentavos: aCentavos(fila.monto),
+  moneda: fila.moneda,
+  montoPagadoCentavos: aCentavos(fila.montoPagado),
+  montoEnQuetzalesCentavos: aCentavos(fila.montoEnQuetzales),
   retencionDescontadaCentavos: aCentavos(fila.retencionDescontada),
+});
+
+const aConversion = (fila: typeof pagos.$inferSelect): ConversionDelPago => ({
+  moneda: fila.moneda,
+  monedaDeLosCargos: fila.monedaDeLosCargos,
+  tipoDeCambio: TipoDeCambio.crear(fila.tipoDeCambio).valor,
+  tipoDeReferencia: fila.tipoDeReferencia === null ? null : TipoDeCambio.crear(fila.tipoDeReferencia).valor,
+  montoEnQuetzalesCentavos: aCentavos(fila.montoEnQuetzales),
 });
 
 const aPago = (
@@ -34,6 +47,7 @@ const aPago = (
   forma: fila.forma,
   fecha: fila.fecha,
   montoCentavos: aCentavos(fila.monto),
+  conversion: aConversion(fila),
   movimientoId: fila.movimientoId,
   retiroId: fila.retiroId,
   recibidoPor: fila.recibidoPor,
@@ -52,12 +66,18 @@ const aPago = (
 export class RepositorioDePagosDrizzle implements RepositorioDePagos {
   async agregar(pago: PagoNuevo): Promise<void> {
     const { empresaId } = contextoEnCurso();
-    const { lineas, ...datos } = pago;
+    const { lineas, conversion, ...datos } = pago;
     const monto = lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
+    const { montoEnQuetzalesCentavos, ...monedas } = conversion;
     await transaccionEnCurso()
       .insert(pagos)
-      // Solo quetzales hasta MM-C3: el equivalente es el mismo monto.
-      .values({ ...datos, empresaId, monto: deCentavos(monto), montoEnQuetzales: deCentavos(monto) });
+      .values({
+        ...datos,
+        ...monedas,
+        empresaId,
+        monto: deCentavos(monto),
+        montoEnQuetzales: deCentavos(montoEnQuetzalesCentavos),
+      });
     await this.insertarLineas(pago, lineas);
   }
 
@@ -81,8 +101,9 @@ export class RepositorioDePagosDrizzle implements RepositorioDePagos {
           contrasenaId: linea.contrasenaId,
           cargoId: linea.cargoId,
           monto: deCentavos(linea.montoCentavos),
-          montoPagado: deCentavos(linea.montoCentavos),
-          montoEnQuetzales: deCentavos(linea.montoCentavos),
+          moneda: linea.moneda,
+          montoPagado: deCentavos(linea.montoPagadoCentavos),
+          montoEnQuetzales: deCentavos(linea.montoEnQuetzalesCentavos),
           retencionDescontada: deCentavos(linea.retencionDescontadaCentavos),
         })),
       );

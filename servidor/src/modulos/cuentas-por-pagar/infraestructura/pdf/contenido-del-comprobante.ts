@@ -65,28 +65,28 @@ function constanciasDe(documento: DocumentoDelComprobanteDto): string[] {
   });
 }
 
-function filaDe(documento: DocumentoDelComprobanteDto): FilaDelPdf {
+function filaDe(documento: DocumentoDelComprobanteDto, moneda: string): FilaDelPdf {
   const identificador = documento.serie ? `${documento.serie}-${documento.numero}` : documento.numero;
   return {
     documento: `${NOMBRES_DE_TIPOS[documento.tipo]} ${identificador}`,
     montos: [
-      montoLegible(documento.total),
-      montoLegible(documento.retenciones),
-      sinCeros(documento.notasAplicadas) ? '' : montoLegible(documento.notasAplicadas),
-      montoLegible(documento.pagado),
-      montoLegible(documento.saldo),
+      montoLegible(documento.total, moneda),
+      montoLegible(documento.retenciones, moneda),
+      sinCeros(documento.notasAplicadas) ? '' : montoLegible(documento.notasAplicadas, moneda),
+      montoLegible(documento.pagado, moneda),
+      montoLegible(documento.saldo, moneda),
     ],
     constancias: constanciasDe(documento),
   };
 }
 
-function tablaDe(contrasena: ContrasenaDelComprobanteDto): TablaDelPdf {
+function tablaDe(contrasena: ContrasenaDelComprobanteDto, moneda: string): TablaDelPdf {
   return {
     titulo: `Contraseña ${contrasena.numero}`,
-    filas: contrasena.documentos.map(filaDe),
+    filas: contrasena.documentos.map((documento) => filaDe(documento, moneda)),
     pie:
       contrasena.documentos.length > 1
-        ? `Pagado de la contraseña ${contrasena.numero}: ${montoLegible(contrasena.pagado)}`
+        ? `Pagado de la contraseña ${contrasena.numero}: ${montoLegible(contrasena.pagado, moneda)}`
         : null,
   };
 }
@@ -134,11 +134,11 @@ export function contenidoDelComprobante(comprobante: ComprobanteDePagoDto): Cont
     anulado: pago.anulacion ? `ANULADO — ${pago.anulacion.motivo}` : null,
     datos: datosDe(comprobante),
     posfechado: pago.posfechado ? `Cheque posfechado al ${fechaLegible(pago.fecha)}` : null,
-    tablas: comprobante.contrasenas.map(tablaDe),
+    tablas: comprobante.contrasenas.map((contrasena) => tablaDe(contrasena, comprobante.moneda)),
     totales: [
-      `Total pagado ${montoLegible(comprobante.totalPagado)}`,
+      `Total pagado ${montoLegible(comprobante.totalPagado, comprobante.moneda)}`,
       comprobante.totalEnLetras,
-      `Retenciones ${montoLegible(comprobante.totalRetenciones)} · total que cubre ${montoLegible(comprobante.totalCubierto)}`,
+      `Retenciones ${montoLegible(comprobante.totalRetenciones, comprobante.moneda)} · total que cubre ${montoLegible(comprobante.totalCubierto, comprobante.moneda)}`,
     ],
     leyendas: leyendasDe(comprobante),
     firmas: [firmas.entrega, firmas.recibe],

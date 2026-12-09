@@ -67,14 +67,23 @@ const datosDelPago = (ficha: FichaDePagoDto): ComprobanteDePagoDto['pago'] => ({
   observaciones: ficha.observaciones,
 });
 
+/** En otra moneda nombra el código tal cual («Mil ciento dos USD con 00/100»), porque la ficha no trae las letras del catálogo. */
+function totalEnLetras(centavos: number, moneda: string): string {
+  if (moneda === 'GTQ') return montoEnLetras(centavos);
+  const texto = montoEnLetras(centavos, { singular: moneda, plural: moneda });
+  return texto.replace(` ${moneda.toLocaleLowerCase('es-GT')} con `, ` ${moneda} con `);
+}
+
 function totalesDelComprobante(ficha: FichaDePagoDto) {
+  const moneda = ficha.monedaDeLosCargos;
   const pagado = sumaDe(ficha.aplicaciones.map(({ monto }) => monto));
   const retenciones = sumaDe(ficha.aplicaciones.map(({ retencionDescontada }) => retencionDescontada));
   return {
+    moneda,
     totalPagado: deCentavos(pagado),
     totalRetenciones: deCentavos(retenciones),
     totalCubierto: deCentavos(pagado + retenciones),
-    totalEnLetras: montoEnLetras(pagado),
+    totalEnLetras: totalEnLetras(pagado, moneda),
   };
 }
 

@@ -10,6 +10,13 @@ interface PeticionBase {
   aplicaciones: Array<{ cargoId: string; monto: string }>;
   /** La diferencia de centavos que se da por saldada de un cargo del pago. */
   diferencias?: Array<{ cargoId: string; monto: string }>;
+  /**
+   * Solo si la cuenta y los cargos son de monedas distintas (quetzales y una extranjera): el tipo acordado con el banco,
+   * como texto; por omisión, la referencia de la fecha. En la misma moneda no se escribe (PU-6).
+   */
+  tipoDeCambio?: string;
+  /** Confirma usar el tipo anterior cuando Banguat no publicó el de la fecha (PU-10); sin tipo acordado y sin confirmar, se rechaza. */
+  confirmarTipoAnterior?: boolean;
 }
 
 export interface PeticionDeCheque extends PeticionBase {

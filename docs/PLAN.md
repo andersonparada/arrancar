@@ -7378,3 +7378,39 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   nombran la moneda del documento (`montoEnMoneda`) en vez de poner «Q» a dólares. Pruebas unitarias y de API.
 - 2026-12-02 · MM-C2, segunda corrección de la revisión de Opus: corregir un saldo inicial sin `moneda` conserva la moneda
   guardada (antes lo pasaba a quetzales sin avisar); para pasarlo a quetzales hay que mandar `moneda: 'GTQ'`.
+- 2026-12-02 · MM-C3 (pagos de Cuentas por pagar con moneda, servidor). Un pago cubre cargos de una sola moneda y sale de
+  una cuenta: misma moneda (en dólares guarda el tipo y el equivalente que fijó Bancos), deuda en dólares con cuenta en
+  quetzales y deuda en quetzales con cuenta en dólares (tipo acordado, `tipoDeCambio` opcional; por omisión la
+  referencia). `pagos.monto` queda en la moneda de la deuda; las líneas guardan `monto_pagado` (moneda de la cuenta) y
+  `monto_en_quetzales`. La retención se descuenta en la moneda del cargo, la diferencia de centavos guarda moneda y tipo
+  (el tope se compara en la moneda del cargo), la bancarización compara con quetzales, la nota ligada exige su misma
+  moneda, la cuenta de apertura liquida al tipo del documento, el efectivo y el cheque de apertura solo pagan quetzales
+  (el cheque de apertura no cruza: queda decidido), reaplicar solo a cargos de la misma moneda y los eventos de pagos
+  llevan moneda, tipo y equivalente. Sin migración. Pendientes: deducir la deuda a partir de los quetzales escritos,
+  mostrar el diferencial antes de confirmar (MM-D1), V-12 sin dictamen (se usa lo conservador), reintegros en moneda
+  extranjera y reportes por moneda (MM-C4). Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C3: lo programado»).
+
+- 2026-12-02 · MM-C3, corrección de la revisión de Opus. Contabilidad asienta los pagos y ajustes en quetzales
+  (`montoEnQuetzalesCentavos` en `pago_registrado` y `ajuste_registrado`); una línea que se redondea a cero (Q0.03 desde una cuenta en
+  dólares) se rechaza por campo (`monto_sin_equivalente_en_el_pago`) en vez de dar 500; el comprobante, su PDF y el aviso al proveedor
+  llevan la moneda de los cargos (letras con el código de la moneda, pendiente el nombre largo); y los pagos aceptan
+  `confirmarTipoAnterior` (PU-10) cuando la referencia de la fecha es el tipo anterior por falta de publicación.
+- **2026-12-02 · MM-B1 (Multimoneda, Bancos, servidor): datos.** Migración `bancos/0043_multimoneda` con §6.3: moneda de la cuenta
+  (FK a `core.monedas`), moneda, tipo, equivalente en quetzales y fecha del tipo en los movimientos, equivalente en el desglose,
+  monedas, monto destino y diferencial en las transferencias, las llaves compuestas con la moneda de la cuenta (la base impide
+  cambiar la moneda de una cuenta con movimientos o transferencias, con mensaje propio) y los `check`. Rellenos: GTQ, tipo 1,
+  equivalente = monto. Un disparador completa el equivalente solo cuando se deriva (quetzales o misma moneda) para que lo que no
+  conoce la multimoneda siga insertando hasta MM-B2; en moneda extranjera no adivina. Sin cambios de API ni de reglas. Detalle en
+  `docs/modulos/diseno-multimoneda.md` («MM-B1: lo programado»).
+- **2026-12-02 · MM-B2 (Multimoneda, Bancos, servidor): reglas.** `ConversionDeMoneda` decide la moneda de cada movimiento (la de su Corrección de la revisión de Opus: una transferencia entre monedas distintas no se puede solicitar para aprobación (la solicitud no guarda `montoDestino` ni `confirmarDiferencia`, así que al aprobar fallaba sin salida); `ValidadorDeSolicitud` la rechaza con `transferencia_entre_monedas_no_se_solicita` (422). Pendiente: llevar esos dos datos en la solicitud si se quieren aprobar conversiones.
+  cuenta) y su equivalente en quetzales: referencia del día, tipo anterior de hasta 7 días con confirmación, o lo acordado por el
+  módulo de origen. La cuenta bancaria suma `moneda` (solo con Multimoneda activo; cambia sin movimientos y queda auditada; con
+  movimientos, `moneda_de_cuenta_con_movimientos`, 409). Notas, cheques, saldo inicial y partidas de apertura (al tipo del corte)
+  guardan tipo y equivalente; el cheque posfechado en moneda extranjera se rechaza; corregir fecha o monto recalcula; el inverso copia
+  el valor del original. Transferencias entre monedas: `montoDestino`, patas a la referencia, diferencial, confirmación si lo
+  escrito se aleja más del 2 %. Las órdenes de Bancos reciben `monedaEsperada` (por omisión GTQ), tipo y quetzales acordados y
+  responden la moneda; `medios_de_pago` suma `moneda`. El cuadre del saldo inicial compara el equivalente en quetzales y los totales
+  de la empresa suman quetzales. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B2: lo programado»). Pendientes:
+  V-5, V-7 y V-9 siguen sin dictamen del contador (se aplicó lo conservador del diseño); falta el umbral de aprobaciones en
+  quetzales y la regla de la tarjeta bimonetaria.
+

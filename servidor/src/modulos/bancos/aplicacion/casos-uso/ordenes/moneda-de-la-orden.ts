@@ -7,8 +7,13 @@ import type { ConversionAcordada } from '../../dto/movimiento.dto.js';
  * Lo que la orden dice de la moneda, en la forma de la solicitud: sin `monedaEsperada` se espera quetzales, así un módulo
  * que no conoce Multimoneda nunca registra en una cuenta extranjera sin saberlo (§7.2 punto 6).
  */
-export function monedaDeLaOrden(datos: MonedaDeLaOrden): { monedaEsperada: string; acordado: ConversionAcordada } {
+export function monedaDeLaOrden(datos: MonedaDeLaOrden): {
+  monedaEsperada: string;
+  acordado: ConversionAcordada;
+  confirmarTipoAnterior?: boolean;
+} {
   return {
+    ...(datos.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
     monedaEsperada: datos.monedaEsperada ?? MONEDA_BASE,
     acordado: { tipoDeCambio: datos.tipoDeCambio, montoEnQuetzalesCentavos: datos.montoEnQuetzalesCentavos },
   };

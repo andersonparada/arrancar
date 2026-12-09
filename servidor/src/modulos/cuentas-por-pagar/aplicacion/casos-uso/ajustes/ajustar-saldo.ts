@@ -1,7 +1,7 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { aMoneda } from '../../../dominio/conversion-de-moneda.js';
+import { aMoneda, aQuetzales } from '../../../dominio/conversion-de-moneda.js';
 import { EFECTO_DE_LA_CAUSA } from '../../../dominio/ajustes.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import { AjusteRegistrado } from '../../../dominio/eventos-de-ajustes.js';
@@ -72,14 +72,26 @@ export class AjustarSaldo {
     const fecha = await this.fechaValida(operador, pedido, fechaDeInicio);
     const tipoDeCambio = await tipoDeLaFecha(this.dependencias.tiposDeCambio, guardado.documento.moneda, fecha);
     const valido = await this.datosValidos(operador, guardado.documento, { pedido, tipoDeCambio });
-    const ajusteId = await this.dependencias.ajustes.agregar(guardado.documento, {
-      ...valido,
+    const ajusteId = await this.guardar({ guardado, valido }, { pedido, fecha, tipoDeCambio });
+    return eventoDeAjuste({
+      empresaId: operador.empresaId,
+      ajusteId,
+      nota: guardado.documento,
+      valido,
       fecha,
-      motivo: pedido.motivo,
       tipoDeCambio,
     });
+  }
+
+  /** Guarda el ajuste con el tipo de su fecha y lo audita con la ficha de la nota como estaba. */
+  private async guardar(
+    { guardado, valido }: { guardado: DocumentoConAplicaciones; valido: AjusteValido },
+    { pedido, fecha, tipoDeCambio }: { pedido: PeticionDeAjuste; fecha: string; tipoDeCambio: string },
+  ): Promise<string> {
+    const nuevo = { ...valido, fecha, motivo: pedido.motivo, tipoDeCambio };
+    const ajusteId = await this.dependencias.ajustes.agregar(guardado.documento, nuevo);
     await this.auditar(ajusteId, guardado, pedido.motivo);
-    return eventoDeAjuste({ empresaId: operador.empresaId, ajusteId, nota: guardado.documento, valido, fecha });
+    return ajusteId;
   }
 
   private auditar(ajusteId: string, nota: DocumentoConAplicaciones, motivo: string): Promise<void> {
@@ -121,17 +133,17 @@ function eventoDeAjuste(datos: {
   nota: DocumentoPorPagar;
   valido: AjusteValido;
   fecha: string;
+  tipoDeCambio: string;
 }): AjusteRegistrado {
-  const { nota, valido, ...resto } = datos;
+  const { nota, valido, tipoDeCambio, ...resto } = datos;
   return new AjusteRegistrado({
-    empresaId: resto.empresaId,
-    ajusteId: resto.ajusteId,
+    ...resto,
     documentoId: nota.id,
     proveedorId: nota.proveedorId,
     serie: nota.serie,
     numero: nota.numero,
     montoCentavos: valido.montoCentavos,
-    fecha: resto.fecha,
+    montoEnQuetzalesCentavos: aQuetzales(valido.montoCentavos, { moneda: nota.moneda, tipoDeCambio }),
     causa: valido.causa,
     efecto: EFECTO_DE_LA_CAUSA[valido.causa],
     referencia: valido.referencia,
