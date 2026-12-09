@@ -33,13 +33,16 @@ export const sinFacturaSql = sql<boolean>`(${documentos.tipo} = 'recibo')`;
 
 /**
  * Egreso de Bancos sin factura: un débito o cheque vigente que no es una transferencia, un saldo inicial, el inverso
- * de otro movimiento ni un pago que viene de otro módulo (esos ya tienen su documento).
+ * de otro movimiento ni un pago que viene de otro módulo (esos ya tienen su documento). Tampoco lo es el de un
+ * concepto de sistema (pago a proveedor, anticipos, caja chica, devoluciones, consumo por documentar…): su costo ya
+ * está en otro documento o no es costo. Solo se deja el «sin clasificar». Requiere `conceptos` unido a la consulta.
  */
 export const egresoAsignableSql = sql<boolean>`(${movimientosBancarios.tipo} in ('debito', 'cheque')
   and ${movimientosBancarios.anuladoEn} is null and ${movimientosBancarios.revertidoEn} is null
   and ${movimientosBancarios.revierteAId} is null and ${movimientosBancarios.transferenciaId} is null
   and not ${movimientosBancarios.saldoInicial} and ${movimientosBancarios.parteDeApertura} is null
-  and ${movimientosBancarios.moduloDeOrigen} is null)`;
+  and ${movimientosBancarios.moduloDeOrigen} is null
+  and (${conceptos.claveDeSistema} is null or ${conceptos.claveDeSistema} = 'sin_clasificar'))`;
 
 /**
  * El concepto bancario cobra jornales o cargas laborales: su cuenta contable es la misma que la de
