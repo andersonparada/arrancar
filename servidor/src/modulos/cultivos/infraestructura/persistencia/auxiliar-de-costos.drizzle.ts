@@ -1,0 +1,56 @@
+import { asc, eq } from 'drizzle-orm';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { CostoDelCicloDto, CostosDelCicloDto } from '../../aplicacion/dto/labor.dto.js';
+import type { AuxiliarDeCostos, FilaNuevaDelAuxiliar } from '../../aplicacion/puertos/labores.js';
+import { ciclos } from './ciclos.tablas.js';
+import { costosDelCiclo, ORIGENES_DE_CARGO, type OrigenDeCosto } from './costos-del-ciclo.tablas.js';
+import { rubros } from './rubros.tablas.js';
+
+/** El auxiliar de costos: solo se agregan filas (la aplicación no tiene `update` ni `delete` sobre la tabla). */
+export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
+  async agregar(fila: FilaNuevaDelAuxiliar): Promise<void> {
+    await transaccionEnCurso()
+      .insert(costosDelCiclo)
+      .values({
+        cicloId: fila.cicloId,
+        localidadId: fila.localidadId,
+        fecha: fila.fecha,
+        rubroId: fila.rubroId,
+        origen: fila.origen as OrigenDeCosto,
+        origenId: fila.origenId,
+        monto: deCentavos(fila.montoCentavos),
+        esReversa: fila.esReversa,
+        parcelaId: fila.parcelaId,
+        empresaId: fila.empresaId,
+      });
+  }
+
+  async deCiclo(cicloId: string): Promise<CostosDelCicloDto> {
+    const [ciclo] = await transaccionEnCurso().select({ id: ciclos.id }).from(ciclos).where(eq(ciclos.id, cicloId));
+    if (!ciclo) throw new RecursoNoEncontrado('El ciclo');
+    const filas = await transaccionEnCurso()
+      .select({ fila: costosDelCiclo, rubroNombre: rubros.nombre })
+      .from(costosDelCiclo)
+      .leftJoin(rubros, eq(costosDelCiclo.rubroId, rubros.id))
+      .where(eq(costosDelCiclo.cicloId, cicloId))
+      .orderBy(asc(costosDelCiclo.fecha), asc(costosDelCiclo.creadoEn));
+    return {
+      cicloId,
+      costoReal: deCentavos(costoRealDe(filas.map((f) => f.fila))),
+      filas: filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre)),
+    };
+  }
+}
+
+/** El costo real: la suma de las filas de cargo (con sus reversas), sin cosecha, pérdida ni traslado (§3.5). */
+function costoRealDe(filas: ReadonlyArray<typeof costosDelCiclo.$inferSelect>): number {
+  const cargos: readonly string[] = ORIGENES_DE_CARGO;
+  return filas.filter((fila) => cargos.includes(fila.origen)).reduce((suma, fila) => suma + aCentavos(fila.monto), 0);
+}
+
+function aDto(fila: typeof costosDelCiclo.$inferSelect, rubroNombre: string | null): CostoDelCicloDto {
+  const { id, fecha, origen, origenId, rubroId, parcelaId, monto, esReversa } = fila;
+  return { id, fecha, origen, origenId, rubroId, rubroNombre, parcelaId, monto, esReversa };
+}
