@@ -35,7 +35,8 @@ export interface ChequeAnulado {
  * y su mes sigue abierto, anula su movimiento a la antigua (sin inverso, fuera del saldo, como
  * siempre). Si su mes ya está conciliado (quedó en circulación y nunca se cobró), en cambio, crea
  * su nota de crédito inversa: el movimiento original sigue contando y el inverso lo compensa, así
- * no cambia ninguna conciliación ya autorizada. Lo mismo si el banco ya lo pagó antes de su fecha (marcado en una
+ * no cambia ninguna conciliación ya autorizada. También lleva inverso si el mes del cheque ya cerró en Contabilidad
+ * (anular sin inverso deshacería su partida de un mes que no se reescribe). Lo mismo si el banco ya lo pagó antes de su fecha (marcado en una
  * conciliación autorizada, con fecha posterior a ella; en proceso o elaborada se puede rehacer, como las notas). Un cheque en circulación de la carga inicial siempre
  * lleva inverso, con la fecha posterior al corte y el concepto «Partidas de apertura anuladas»; de eso se avisa al
  * confirmar (`bancos.partida_de_apertura_anulada`).
@@ -94,7 +95,7 @@ export class AnularCheque {
     const deLaApertura = movimiento.parteDeApertura === 'cheque_en_circulacion';
     if (deLaApertura) await this.exigirSinMarca(movimiento, movimientoId);
     const conInverso =
-      deLaApertura || conInversoSiempre === true || (await this.estaConciliado(movimiento, movimientoId));
+      deLaApertura || conInversoSiempre === true || (await this.exigeInverso(operador, movimiento, movimientoId));
     const fechaDelInverso = conInverso ? await this.fechaDelInverso(operador, { fecha, deLaApertura }) : undefined;
     await this.avisarAlOrigen(operador, { ...solicitud, movimientoId, fecha: fechaDelInverso });
     const original = await this.dependencias.consultasMovimientos.obtener(movimientoId);
@@ -144,6 +145,12 @@ export class AnularCheque {
       fecha,
       pedidoPor,
     });
+  }
+
+  /** Su mes está conciliado en Bancos, el banco ya lo pagó, o su mes ya cerró en Contabilidad (R-4: sin inverso no se ofrece). */
+  private async exigeInverso(operador: Operador, movimiento: Movimiento, movimientoId: string): Promise<boolean> {
+    if (await this.estaConciliado(movimiento, movimientoId)) return true;
+    return this.dependencias.reglas.periodoContableCerrado(operador, movimiento.instantanea().fecha);
   }
 
   /** Su mes está conciliado o el banco ya lo pagó (marcado en una conciliación autorizada, aunque su fecha sea posterior). */

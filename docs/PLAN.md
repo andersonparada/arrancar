@@ -6589,3 +6589,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `eventos-de-cheques.prueba.ts`. Sin migraciones ni tablas nuevas.
   Corrección de la revisión de Opus: `MarcarNota` y `DesmarcarNota` también publican `movimiento_reclasificado` (conceptos antes y
   después, `fecha` = hoy), porque la marca cambia la cuenta contable de la nota.
+
+- **2026-12-02 — CT-5 (Contabilidad, Bancos y Libro de compras, servidor): reglas de Bancos y pregunta `estado_de_la_fecha`.**
+  Contabilidad contabiliza los 7 eventos de Bancos (§7, con E-3): nota o cheque sin origen (banco contra el concepto de cada
+  parte; intereses con el ISR retenido como gasto en `isr_sobre_intereses` y el ingreso por el bruto; lo marcado para Cuentas por
+  pagar a `pagos_por_aplicar`), transferencia (una partida con origen `bancos.transferencias`), anular, eliminar, corregir
+  (anula o reversa la partida y arma la nueva: plan nuevo `correccion`) y reclasificar (partida de hoy entre las cuentas de los
+  conceptos; si caen en la misma cuenta no hay partida). La pregunta `contabilidad.estado_de_la_fecha` ya la responde
+  Contabilidad (sin crear el mes). Bancos la usa para que el cheque de un mes cerrado se anule siempre con inverso y para no
+  eliminar ni blanquear lo de un mes cerrado (`movimiento_en_periodo_contable_cerrado`); el Libro de compras, para no eliminar un
+  documento cuyo mes de efecto cerró (`documento_contabilizado_en_periodo_cerrado`). El evento `movimiento_reclasificado` ganó
+  `tipo`, `marcadoAntes` y `marcadoDespues`. Sin migraciones. Pendiente: regla `comision_con_factura` (CT-P15) y llevar al
+  contador la eliminación de transferencias. Detalle en `docs/modulos/diseno-contabilidad.md` (CT-5 hecho).

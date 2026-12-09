@@ -12,8 +12,8 @@ import { ObtenerMovimiento } from '../aplicacion/casos-uso/movimientos/obtener-m
 import { puertaDeAprobacion } from './aprobaciones.js';
 import { eventosDeMovimientos } from './eventos-de-movimientos.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
+import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
 import { casosDeSugerencias } from './sugerencias.js';
-import { ReglasDeLaCuenta } from '../aplicacion/reglas-de-la-cuenta.js';
 import { NotasControlador } from '../http/notas.controlador.js';
 import { rutasNotas } from '../http/notas.rutas.js';
 import { ConsultasMovimientosDrizzle } from '../infraestructura/persistencia/consultas-movimientos.drizzle.js';
@@ -21,14 +21,11 @@ import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.j
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
 import { PoliticaDeMismaFechaEnAnulacionEnConfiguracion } from '../infraestructura/politica-de-misma-fecha-en-anulacion.configuracion.js';
-import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
-import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 
 /** Las dependencias de las notas; también las usan las órdenes de otros módulos (`ordenes.ts`). */
 export function dependenciasDeNotas() {
   const { unidadDeTrabajo, auditoria, correlativos, reloj } = dependenciasCompartidas();
   const consultas = new ConsultasMovimientosDrizzle();
-  const politicaDeSobregiro = new PoliticaDeSobregiroEnConfiguracion();
   const conceptos = new ConceptosDeMovimientos(new RepositorioConceptosDrizzle());
   return {
     unidadDeTrabajo,
@@ -41,7 +38,7 @@ export function dependenciasDeNotas() {
     eventos: eventosDeMovimientos(conceptos),
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
-    reglas: new ReglasDeLaCuenta({ consultas, politicaDeSobregiro, cargaInicial: new CargaInicialEnMediador() }),
+    reglas: reglasDeLaCuentaReales(consultas),
     politicaDeMismaFecha: new PoliticaDeMismaFechaEnAnulacionEnConfiguracion(),
   };
 }

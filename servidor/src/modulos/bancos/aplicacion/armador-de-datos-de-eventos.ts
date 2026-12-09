@@ -7,6 +7,10 @@ import { MODULO_CUENTAS_POR_PAGAR } from '../dominio/conceptos-reservados.js';
 import type { ConceptosDeMovimientos } from './conceptos-de-movimientos.js';
 import type { MovimientoDto } from './dto/movimiento.dto.js';
 
+/** La nota está marcada para que Cuentas por pagar la aplique a facturas. */
+export const marcadaParaCuentasPorPagar = (movimiento: Pick<MovimientoDto, 'marcadaParaModulo'>): boolean =>
+  movimiento.marcadaParaModulo === MODULO_CUENTAS_POR_PAGAR;
+
 /** Un monto opcional en centavos; nulo si no lo hay. */
 function centavosOpcionales(monto: string | null | undefined): number | null {
   return monto === null || monto === undefined ? null : aCentavos(monto);
@@ -45,7 +49,7 @@ export class ArmadorDeDatosDeEventos {
       fecha: movimiento.fecha,
       montoCentavos: aCentavos(movimiento.monto),
       conceptos: await this.conceptosDe(movimiento),
-      marcadoParaCuentasPorPagar: movimiento.marcadaParaModulo === MODULO_CUENTAS_POR_PAGAR,
+      marcadoParaCuentasPorPagar: marcadaParaCuentasPorPagar(movimiento),
       interesBrutoCentavos: centavosOpcionales(movimiento.interesBruto),
       isrRetenidoCentavos: centavosOpcionales(movimiento.isrRetenido),
       beneficiario: movimiento.beneficiario,

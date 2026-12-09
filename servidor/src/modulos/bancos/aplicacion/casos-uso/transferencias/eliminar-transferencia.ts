@@ -26,6 +26,7 @@ export class EliminarTransferencia {
   /**
    * @throws NoSeEliminaUnInverso o NoSeEliminaUnMovimientoRevertido si alguna nota no está limpia por su historia.
    * @throws MovimientoMarcadoEnConciliacion si alguna nota está marcada en una conciliación.
+   * @throws MovimientoEnPeriodoContableCerrado si su mes ya cerró en Contabilidad (se anula, no se elimina).
    * @throws MesConciliado si la fecha cae en un mes ya conciliado de alguna de las dos cuentas.
    * @throws SaldoInsuficiente si al quitarla alguna cuenta queda en negativo sin sobregiro permitido.
    */
@@ -94,6 +95,7 @@ export class EliminarTransferencia {
   ): Promise<void> {
     const { reglas } = this.dependencias;
     const fechas = [transferencia.fecha];
+    await reglas.exigirPeriodoContableAbierto(operador, transferencia.fecha);
     await reglas.revisar(operador, {
       cuentaBancariaId: transferencia.cuentaOrigenId,
       fechas,

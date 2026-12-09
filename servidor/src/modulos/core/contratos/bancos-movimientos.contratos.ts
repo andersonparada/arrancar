@@ -112,12 +112,17 @@ export interface DatosDeMovimientoReclasificado {
   empresaId: string;
   movimientoId: string;
   cuentaBancariaId: string;
+  /** Sin ella no se sabe de qué lado de la cuenta bancaria está el concepto (crédito: haber; débito y cheque: debe). */
+  tipo: 'credito' | 'debito' | 'cheque';
   /** Hoy en la zona de la empresa: la fecha contable del cambio. */
   fecha: string;
   fechaOriginal: string;
   montoCentavos: number;
   conceptosAntes: ConceptoEnElEvento[];
   conceptosDespues: ConceptoEnElEvento[];
+  /** La nota estaba (y queda) marcada para Cuentas por pagar: su concepto va a `pagos_por_aplicar`, no a un gasto. */
+  marcadoAntes: boolean;
+  marcadoDespues: boolean;
 }
 
 declare module '../eventos/bus-eventos.js' {

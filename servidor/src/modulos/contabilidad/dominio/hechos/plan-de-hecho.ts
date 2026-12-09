@@ -27,6 +27,11 @@ export interface PartidaPlanificada {
   glosa: string;
   origen: OrigenDePartida;
   lineas: LineaPlanificada[];
+  /**
+   * Una reclasificación entre cuentas: las líneas con la misma cuenta se compensan y, si no queda nada (los conceptos
+   * nuevo y viejo van a la misma cuenta), no hay partida.
+   */
+  soloSiCambiaDeCuenta?: boolean;
 }
 
 /** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */
@@ -54,7 +59,9 @@ export interface CancelacionPlanificada {
 export type PlanDeHecho =
   | { tipo: 'sin_partida'; fechaDelHecho: string }
   | { tipo: 'partida'; partida: PartidaPlanificada }
-  | { tipo: 'cancelacion'; cancelacion: CancelacionPlanificada };
+  | { tipo: 'cancelacion'; cancelacion: CancelacionPlanificada }
+  /** Corregir un hecho: se deshace lo anterior (anulando o reversando, sin veto) y se contabiliza como quedó. */
+  | { tipo: 'correccion'; cancelacion: CancelacionPlanificada; partida: PartidaPlanificada };
 
 /** Lo que el sistema sabe de la empresa y las reglas necesitan para decidir. */
 export interface ContextoDeReglas {
@@ -96,15 +103,29 @@ export function planDesdeElInicio(
   contexto: ContextoDeReglas,
   evento: EventoParaRegla,
 ): PlanDeHecho | null {
-  const fecha =
-    plan.tipo === 'partida'
-      ? plan.partida.fechaDelHecho
-      : plan.tipo === 'cancelacion'
-        ? plan.cancelacion.fechaDelHecho
-        : plan.fechaDelHecho;
-  if (fecha >= contexto.fechaDeInicio) return plan;
-  if (plan.tipo !== 'partida' || !contexto.aperturaArmadaEn) return null;
-  if (evento.ocurridoEn < contexto.aperturaArmadaEn) return null;
+  if (fechaDelPlan(plan) >= contexto.fechaDeInicio) return plan;
+  if (plan.tipo === 'partida') return partidaDesdeElInicio(plan, contexto, evento);
+  if (plan.tipo !== 'correccion') return null;
+  const nueva = partidaDesdeElInicio({ tipo: 'partida', partida: plan.partida }, contexto, evento);
+  if (nueva) return { ...plan, partida: nueva.partida };
+  return { tipo: 'cancelacion', cancelacion: plan.cancelacion };
+}
+
+/** La fecha del hecho que el plan contabiliza. */
+export function fechaDelPlan(plan: PlanDeHecho): string {
+  if (plan.tipo === 'partida' || plan.tipo === 'correccion') return plan.partida.fechaDelHecho;
+  if (plan.tipo === 'cancelacion') return plan.cancelacion.fechaDelHecho;
+  return plan.fechaDelHecho;
+}
+
+type PlanDePartida = Extract<PlanDeHecho, { tipo: 'partida' }>;
+
+function partidaDesdeElInicio(
+  plan: PlanDePartida,
+  contexto: ContextoDeReglas,
+  evento: EventoParaRegla,
+): PlanDePartida | null {
+  if (!contexto.aperturaArmadaEn || evento.ocurridoEn < contexto.aperturaArmadaEn) return null;
   return { tipo: 'partida', partida: { ...plan.partida, fechaDelHecho: contexto.fechaDeInicio } };
 }
 

@@ -1,0 +1,110 @@
+import '../../../../core/contratos/bancos-movimientos.contratos.js';
+import type { DatosDeMovimientoEnElEvento } from '../../../../core/contratos/bancos-movimientos.contratos.js';
+import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
+import { VersionNoSoportada } from '../errores-de-hechos.js';
+import {
+  datosDelEvento,
+  type EventoParaRegla,
+  type PartidaPlanificada,
+  type PlanDeHecho,
+  type ReglaDeHecho,
+} from '../plan-de-hecho.js';
+import { lineasDeMovimiento, lineasDeReclasificacion } from './bancos-lineas.js';
+import { glosaDe } from './glosas.js';
+
+export const RECURSO_DE_MOVIMIENTOS_DE_BANCOS = 'bancos.movimientos';
+
+function exigirVersionUno(evento: EventoParaRegla): void {
+  if (evento.version !== 1) throw new VersionNoSoportada(evento.nombre, evento.version);
+}
+
+function glosaDelMovimiento(datos: DatosDeMovimientoEnElEvento): string {
+  const numero = datos.numero === null ? '' : ` ${datos.numero}`;
+  if (datos.tipo === 'cheque') return glosaDe(`Cheque${numero}${datos.beneficiario ? ` a ${datos.beneficiario}` : ''}`);
+  return glosaDe(`Nota de ${datos.tipo === 'credito' ? 'crédito' : 'débito'}${numero}`);
+}
+
+/** La partida de un movimiento sin origen (§7); `null` si no movió dinero. */
+function partidaDelMovimiento(datos: DatosDeMovimientoEnElEvento, nombre: string): PartidaPlanificada | null {
+  if (datos.montoCentavos <= 0) return null;
+  return {
+    fechaDelHecho: datos.fecha,
+    glosa: glosaDelMovimiento(datos),
+    origen: { modulo: RECURSO_DE_MOVIMIENTOS_DE_BANCOS, documentoId: datos.movimientoId },
+    lineas: lineasDeMovimiento(datos, nombre),
+  };
+}
+
+/**
+ * Una nota de crédito o débito, o un cheque sin origen (§7): el banco contra el concepto de cada parte. Los intereses
+ * llevan el ISR que retuvo el banco como gasto (E-3) y lo marcado para Cuentas por pagar espera en `pagos_por_aplicar`.
+ */
+export class ReglaDeMovimientoRegistrado implements ReglaDeHecho {
+  readonly nombres = ['bancos.movimiento_registrado'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    exigirVersionUno(evento);
+    const datos = datosDelEvento<EventosDominio['bancos.movimiento_registrado']>(evento);
+    const partida = partidaDelMovimiento(datos, evento.nombre);
+    return partida ? { tipo: 'partida', partida } : { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+  }
+}
+
+/**
+ * Corregir una nota (monto o fecha): se deshace la partida anterior (se anula si su período está abierto, y si no se
+ * reversa) y se contabiliza la nueva con la fecha nueva. Si lo contable no cambió (por ejemplo solo la referencia), no hay
+ * partida.
+ */
+export class ReglaDeMovimientoCorregido implements ReglaDeHecho {
+  readonly nombres = ['bancos.movimiento_corregido'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    exigirVersionUno(evento);
+    const { antes, despues } = datosDelEvento<EventosDominio['bancos.movimiento_corregido']>(evento);
+    const anterior = partidaDelMovimiento(antes, evento.nombre);
+    const nueva = partidaDelMovimiento(despues, evento.nombre);
+    if (anterior && nueva && sinCambioContable(anterior, nueva))
+      return { tipo: 'sin_partida', fechaDelHecho: despues.fecha };
+    const cancelacion = {
+      fechaDelHecho: despues.fecha,
+      origen: { modulo: RECURSO_DE_MOVIMIENTOS_DE_BANCOS, documentoId: despues.movimientoId },
+      cancelacion: { forma: 'cancelar', sinVeto: true } as const,
+      motivo: 'Movimiento corregido en Bancos',
+    };
+    if (!nueva) return { tipo: 'cancelacion', cancelacion };
+    return { tipo: 'correccion', cancelacion, partida: nueva };
+  }
+}
+
+const igual = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
+
+function sinCambioContable(anterior: PartidaPlanificada, nueva: PartidaPlanificada): boolean {
+  return anterior.fechaDelHecho === nueva.fechaDelHecho && igual(anterior.lineas, nueva.lineas);
+}
+
+/**
+ * Cambiar el concepto o el desglose de un movimiento (también marcar o desmarcar una nota): una partida de hoy que pasa
+ * el monto de la cuenta de los conceptos viejos a la de los nuevos. Si caen en la misma cuenta, no hay partida.
+ */
+export class ReglaDeMovimientoReclasificado implements ReglaDeHecho {
+  readonly nombres = ['bancos.movimiento_reclasificado'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    exigirVersionUno(evento);
+    const datos = datosDelEvento<EventosDominio['bancos.movimiento_reclasificado']>(evento);
+    return {
+      tipo: 'partida',
+      partida: {
+        fechaDelHecho: datos.fecha,
+        glosa: glosaDe('Reclasificación de un movimiento bancario'),
+        origen: { modulo: RECURSO_DE_MOVIMIENTOS_DE_BANCOS, documentoId: datos.movimientoId },
+        lineas: lineasDeReclasificacion({
+          tipo: datos.tipo,
+          antes: { conceptos: datos.conceptosAntes, marcado: datos.marcadoAntes },
+          despues: { conceptos: datos.conceptosDespues, marcado: datos.marcadoDespues },
+        }),
+        soloSiCambiaDeCuenta: true,
+      },
+    };
+  }
+}
