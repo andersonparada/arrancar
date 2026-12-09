@@ -25,6 +25,10 @@ describe('el módulo Ganadería', () => {
     expect(claves).toContain('ganaderia.retiros.forzar');
   });
 
+  it('la leche declara ver, crear, editar y eliminar, sin gestionar', () => {
+    for (const accion of ['ver', 'crear', 'editar', 'eliminar']) expect(claves).toContain(`ganaderia.leche.${accion}`);
+  });
+
   it('los establecimientos solo se exportan: son pocas filas y no se importan', () => {
     expect(claves).toContain('ganaderia.establecimientos.exportar');
     expect(claves).not.toContain('ganaderia.establecimientos.importar');
@@ -39,13 +43,16 @@ describe('el módulo Ganadería', () => {
       'ganaderia.aplicaciones',
       'ganaderia.cambios_de_identificacion',
       'ganaderia.categorias_de_animales',
+      'ganaderia.controles_lecheros',
       'ganaderia.diagnosticos',
+      'ganaderia.entregas_de_leche',
       'ganaderia.establecimientos',
       'ganaderia.fierros',
       'ganaderia.fierros_de_animales',
       'ganaderia.jornadas',
       'ganaderia.lactancias',
       'ganaderia.lotes',
+      'ganaderia.ordenos',
       'ganaderia.partos',
       'ganaderia.pesajes',
       'ganaderia.pesajes_de_lote',
