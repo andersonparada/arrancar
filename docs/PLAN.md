@@ -7139,7 +7139,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   versión vieja se abre solo para ver hasta adoptar (el cliente no tiene esa versión). Sin migración. Detalle y pendientes en
   `docs/modulos/diseno-impresion-de-cheques.md` §13.18.
 - **2026-12-02 — IC-19 (Bancos, cliente): ajuste fino, prueba y avisos de la chequera.** La ventana «Formato de impresión» de la chequera suma «Ajuste fino» (mover toda la hoja con flechas de 0,5 o 5 mm y mover un dato; guarda solo posiciones que difieren de la capa de abajo) y el estado de la prueba con el camino a imprimirla; la hoja de prueba acepta `?chequera=` y confirma «La prueba quedó alineada» sobre la chequera con la huella impresa. La vista previa de impresión ordena los avisos (sin probar primero, luego los de la base de soporte). Corrección de la revisión: la primera impresión con formato sin probar pide «Imprimir de todos modos» (P-13.8) y el 409 de la prueba la recarga. Sin editor visual (IC-17 sigue pendiente). Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.19.
-<<<<<<< HEAD
 - **2026-12-02 — GAN-1a (Ganadería, core): políticas para tablas hijas y traslados.** `politicaPorPadreConAlcance` (la fila
   solo se ve y se escribe si su padre es visible; `opcional` deja pasar el nulo; una política por columna) y
   `politicasDeDosLocalidades` (`select` con origen o destino, escritura con las dos) en `core/base-datos/alcance.ts`, con
@@ -7157,8 +7156,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuatro recursos, API de cada uno (permisos, auditoría, Excel, alcance por finca, referencias ajenas) y reglas de las tablas.
   Las pantallas (GAN-1c) quedan para su paso: el cliente solo tiene el esqueleto. Detalle y decisiones en
   `docs/modulos/diseno-ganaderia.md`. Sigue GAN-1c y GAN-2.
-=======
->>>>>>> worktree-wf_532d60d2-064-18
 - **2026-12-02 — CU-0b (Activos fijos para Cultivos, servidor): el activo con origen.** Migración `activos-fijos/0013_cu_0b_origen`:
   columnas `modulo_de_origen` y `origen_id` en `activos` (únicas por empresa, las dos o ninguna) y origen de costo
   `de_otro_modulo`. Cuatro órdenes del mediador (`core/contratos/activos-fijos-origen.contratos.ts`): `recibir_activo_de_origen`
