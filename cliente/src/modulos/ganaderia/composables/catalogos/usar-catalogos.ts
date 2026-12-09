@@ -4,7 +4,14 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
 import { apiCatalogosDeGanaderia, type CatalogosDeGanaderia } from '../../servicios/catalogos.api';
 
-const VACIOS: CatalogosDeGanaderia = { fincas: [], terceros: [], articulos: [] };
+const VACIOS: CatalogosDeGanaderia = {
+  fincas: [],
+  terceros: [],
+  articulos: [],
+  parcelas: [],
+  razas: [],
+  fierros: [],
+};
 
 /**
  * Las fincas, los terceros y los artículos para elegir en las ventanas, ya como opciones de selector (por nombre).
@@ -25,6 +32,9 @@ export function usarCatalogos(permisos: string[]) {
     articulos: computed(() =>
       opcionesDeRegistros(datos.value.articulos, (articulo) => `${articulo.nombre} (${articulo.codigo})`, false),
     ),
+    potreros: computed(() => datos.value.parcelas),
+    razas: computed(() => datos.value.razas),
+    fierros: computed(() => opcionesDeRegistros(datos.value.fierros, (fierro) => fierro.nombre, false)),
     hayFincas: computed(() => datos.value.fincas.length > 0),
     hayArticulos: computed(() => datos.value.articulos.length > 0),
   };
