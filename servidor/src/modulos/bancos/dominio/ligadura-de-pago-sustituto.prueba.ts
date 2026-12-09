@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import { PagoSustitutoConOrigen, PagoSustitutoNoLigable } from './errores-de-cheque-de-apertura.js';
+import {
+  NotaDeCreditoNoLigable,
+  PagoSustitutoConOrigen,
+  PagoSustitutoNoLigable,
+} from './errores-de-cheque-de-apertura.js';
 import { MovimientoAnulado, MovimientoYaRevertido } from './errores.js';
 import { OrigenDelMovimientoNoCoincide } from './errores-de-origen.js';
+import { ligarNotaDeCredito } from './ligadura-de-cheque-de-apertura.js';
 import { Movimiento } from './movimiento.js';
 import type { PropiedadesDeMovimiento } from './propiedades-de-movimiento.js';
 
@@ -133,5 +138,41 @@ describe('desligar un posfechado de apertura', () => {
     posfechado.desligarChequeDeApertura(ORIGEN, 'sin-clasificar');
 
     expect(posfechado.instantanea()).toMatchObject({ moduloDeOrigen: null, documentoDeOrigenId: null });
+  });
+});
+
+describe('ligar una nota de crédito al origen', () => {
+  const ORIGEN_DE_CAJA = { modulo: 'cuentas-por-cobrar', documentoId: '00000000-0000-4000-8000-0000000000cc' };
+
+  it('una nota de crédito suelta y vigente toma el origen sin cambiar concepto ni monto', () => {
+    const nota = pago({ tipo: 'credito' });
+
+    const ligada = ligarNotaDeCredito(nota.instantanea(), ORIGEN_DE_CAJA);
+
+    expect(ligada).toMatchObject({
+      moduloDeOrigen: 'cuentas-por-cobrar',
+      documentoDeOrigenId: ORIGEN_DE_CAJA.documentoId,
+      conceptoId: 'sin-clasificar',
+      monto: '50.00',
+    });
+  });
+
+  it('no se liga si ya tiene origen', () => {
+    const nota = pago({ tipo: 'credito', moduloDeOrigen: 'cuentas-por-pagar', documentoDeOrigenId: 'x' });
+
+    expect(() => ligarNotaDeCredito(nota.instantanea(), ORIGEN_DE_CAJA)).toThrow(PagoSustitutoConOrigen);
+  });
+
+  it.each([
+    { tipo: 'debito' },
+    { saldoInicial: true },
+    { transferenciaId: 't1' },
+    { anuladoEn: new Date('2026-03-01') },
+    { revertidoEn: new Date('2026-03-01') },
+    { revierteAId: 'o1' },
+  ] as Partial<PropiedadesDeMovimiento>[])('rechaza lo que no es un crédito suelto y vigente (%o)', (cambios) => {
+    expect(() => ligarNotaDeCredito(pago({ tipo: 'credito', ...cambios }).instantanea(), ORIGEN_DE_CAJA)).toThrow(
+      NotaDeCreditoNoLigable,
+    );
   });
 });

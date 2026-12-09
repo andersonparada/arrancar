@@ -13,6 +13,21 @@ const BENEFICIARIO = 'Depósito de caja';
 
 /** La orden a Bancos del depósito de un turno, por el mediador: este módulo no importa nada del otro. */
 export class OrdenDeDepositoDeCajaEnMediador implements OrdenDeDepositoDeCajaAlBanco {
+  async ligar(
+    operador: Operador,
+    ligadura: { movimientoDeCajaId: string; movimientoDeBancoId: string },
+  ): Promise<void> {
+    try {
+      await mediador.enviar(operador, 'bancos.ligar_nota_de_credito_al_origen', {
+        origen: { modulo: MODULO_DE_ORIGEN, documentoId: ligadura.movimientoDeCajaId },
+        movimientoId: ligadura.movimientoDeBancoId,
+      });
+    } catch (error) {
+      if (error instanceof ModuloNoDisponible) throw new BancosNoDisponible();
+      throw error;
+    }
+  }
+
   async registrar(operador: Operador, nota: NotaDeDepositoDeCajaPorRegistrar): Promise<{ movimientoId: string }> {
     try {
       const { movimientoId } = await mediador.enviar(operador, 'bancos.registrar_nota_de_origen', {

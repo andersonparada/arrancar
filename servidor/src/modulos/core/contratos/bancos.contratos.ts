@@ -194,6 +194,15 @@ declare module './mediador.contratos.js' {
       datos: { origen: OrigenDeMovimientoContrato; movimientoId: string; montoEsperadoCentavos: number };
       respuesta: { fecha: string; montoCentavos: number; cuentaBancariaId: string; avisos: AvisoDeBancos[] };
     };
+    /**
+     * Pone el origen del módulo que lo pide a una nota de crédito suelta y vigente (sin origen, transferencia ni saldo
+     * inicial): desde ahí no se anula, corrige ni elimina en Bancos sin que ese módulo lo revise. Es el depósito de caja
+     * que confirma con una nota que ya existía. No cambia concepto, monto, fecha ni conciliación.
+     */
+    'bancos.ligar_nota_de_credito_al_origen': {
+      datos: { origen: OrigenDeMovimientoContrato; movimientoId: string };
+      respuesta: { cuentaBancariaId: string };
+    };
     /** Quita el origen del pago sustituto que ligó el módulo que lo pide y lo deja «Sin clasificar». */
     'bancos.desligar_pago_sustituto_de_apertura': {
       datos: { origen: OrigenDeMovimientoContrato; movimientoId: string; motivo: string };

@@ -26,13 +26,14 @@ const libre: NotaDeBancosParaLigar = {
 
 function dependencias(opciones: { bancos?: boolean; nota?: NotaDeBancosParaLigar | null } = {}) {
   const registrar = vi.fn(async () => ({ movimientoId: 'nota-nueva' }));
+  const ligar = vi.fn(async () => undefined);
   const deps = {
     funciones: { bancosActivo: async () => opciones.bancos ?? true },
     notasDeBancos: { buscar: async () => opciones.nota ?? null },
-    ordenesAlBanco: { registrar },
+    ordenesAlBanco: { registrar, ligar },
     reloj: { hoy: async () => '2026-12-08' },
   } as unknown as DependenciasDeMovimientos;
-  return { deps, registrar };
+  return { deps, registrar, ligar };
 }
 
 const resolver = (deps: DependenciasDeMovimientos, datos = {}, movimiento: unknown = deposito) =>
@@ -54,17 +55,19 @@ describe('la nota de Bancos de un depósito de caja', () => {
     });
   });
 
-  it('con una nota existente la valida y no registra otra', async () => {
-    const { deps, registrar } = dependencias({ nota: libre });
+  it('con una nota existente la valida, la liga al depósito en Bancos y no registra otra', async () => {
+    const { deps, registrar, ligar } = dependencias({ nota: libre });
 
     expect(await resolver(deps, { movimientoDeBancoId: 'n1' })).toBe('n1');
     expect(registrar).not.toHaveBeenCalled();
+    expect(ligar).toHaveBeenCalledWith(operador, { movimientoDeCajaId: 'dep-1', movimientoDeBancoId: 'n1' });
   });
 
   it('rechaza una nota que no sirve', async () => {
-    const { deps } = dependencias({ nota: { ...libre, montoEnCentavos: 1 } });
+    const { deps, ligar } = dependencias({ nota: { ...libre, montoEnCentavos: 1 } });
 
     await expect(resolver(deps, { movimientoDeBancoId: 'n1' })).rejects.toBeInstanceOf(NotaDeBancosNoSirve);
+    expect(ligar).not.toHaveBeenCalled();
   });
 
   it('rechaza la cuenta y la nota juntas, y la falta de ambas', async () => {

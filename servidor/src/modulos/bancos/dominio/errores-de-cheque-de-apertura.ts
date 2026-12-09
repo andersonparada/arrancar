@@ -52,3 +52,14 @@ export class MontoDistintoDelCheque extends ReglaDeNegocioInfringida {
     super(`El cheque es de Q${montoDelCheque} y el pago es de Q${montoDelPago}: deben ser iguales.`);
   }
 }
+
+/** Solo una nota de crédito vigente y suelta (sin origen, transferencia ni saldo inicial) se liga a un documento de otro módulo. */
+export class NotaDeCreditoNoLigable extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nota_de_credito_no_ligable';
+
+  constructor() {
+    super(
+      'Solo se liga una nota de crédito vigente (sin anular ni revertir) que no sea saldo inicial, inverso ni de una transferencia.',
+    );
+  }
+}

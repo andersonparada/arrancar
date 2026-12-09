@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull, notInArray } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { cuentasBancarias } from '../../../bancos/infraestructura/persistencia/cuentas-bancarias.tablas.js';
@@ -10,16 +10,12 @@ import type {
 import type { NotaDeBancosParaLigar } from '../../dominio/nota-de-bancos-para-caja.js';
 import { cobros } from './cobros.tablas.js';
 import { depositosDeEfectivo } from './depositos-de-efectivo.tablas.js';
-import { movimientosDeCaja } from './movimientos-de-caja.tablas.js';
 
-/** Los movimientos de Bancos que otro cobro o depósito ya usa. */
+/** Los movimientos de Bancos que otro cobro o depósito ya usa (los de caja, sin el alcance de cajas). */
 const idsEnUso = () => {
   const base = transaccionEnCurso();
   return [
-    base
-      .select({ id: movimientosDeCaja.movimientoDeBancoId })
-      .from(movimientosDeCaja)
-      .where(isNotNull(movimientosDeCaja.movimientoDeBancoId)),
+    sql`(select movimiento_de_banco_id from cuentas_por_cobrar.depositos_de_caja_con_nota())`,
     base.select({ id: cobros.movimientoId }).from(cobros).where(isNotNull(cobros.movimientoId)),
     base.select({ id: depositosDeEfectivo.movimientoId }).from(depositosDeEfectivo),
   ];
@@ -38,22 +34,25 @@ const condicionesDeUnaNotaLibre = (montoEnCentavos: number) => [
   ...idsEnUso().map((subconsulta) => notInArray(movimientosDeBancos.id, subconsulta)),
 ];
 
+const COLUMNAS_DE_LA_NOTA = {
+  tipo: movimientosDeBancos.tipo,
+  monto: movimientosDeBancos.monto,
+  saldoInicial: movimientosDeBancos.saldoInicial,
+  anuladoEn: movimientosDeBancos.anuladoEn,
+  revertidoEn: movimientosDeBancos.revertidoEn,
+  revierteAId: movimientosDeBancos.revierteAId,
+  moduloDeOrigen: movimientosDeBancos.moduloDeOrigen,
+  transferenciaId: movimientosDeBancos.transferenciaId,
+};
+
 /** Lee de Bancos (solo lectura, con la transacción en curso) lo que hace falta para ligar su nota a un depósito de caja. */
 export class NotasDeBancosParaCajaDrizzle implements LecturaDeNotasParaLigar {
   async buscar(movimientoDeBancosId: string): Promise<NotaDeBancosParaLigar | null> {
     const [fila] = await transaccionEnCurso()
-      .select({
-        tipo: movimientosDeBancos.tipo,
-        monto: movimientosDeBancos.monto,
-        saldoInicial: movimientosDeBancos.saldoInicial,
-        anuladoEn: movimientosDeBancos.anuladoEn,
-        revertidoEn: movimientosDeBancos.revertidoEn,
-        revierteAId: movimientosDeBancos.revierteAId,
-        moduloDeOrigen: movimientosDeBancos.moduloDeOrigen,
-        transferenciaId: movimientosDeBancos.transferenciaId,
-      })
+      .select(COLUMNAS_DE_LA_NOTA)
       .from(movimientosDeBancos)
-      .where(eq(movimientosDeBancos.id, movimientoDeBancosId));
+      .where(eq(movimientosDeBancos.id, movimientoDeBancosId))
+      .for('update');
     if (!fila) return null;
     return {
       tipo: fila.tipo,
@@ -85,11 +84,10 @@ export class NotasDeBancosParaCajaDrizzle implements LecturaDeNotasParaLigar {
 
   /** Los números de los depósitos de caja que usan ese movimiento de Bancos (cualquiera sea su estado). */
   async depositosQueLoUsan(movimientoDeBancosId: string): Promise<number[]> {
-    const filas = await transaccionEnCurso()
-      .select({ numero: movimientosDeCaja.numero })
-      .from(movimientosDeCaja)
-      .where(eq(movimientosDeCaja.movimientoDeBancoId, movimientoDeBancosId));
-    return filas.map((fila) => fila.numero);
+    const { rows } = await transaccionEnCurso().execute<{ numero: number }>(
+      sql`select numero from cuentas_por_cobrar.depositos_de_caja_con_nota(${movimientoDeBancosId}::uuid)`,
+    );
+    return rows.map((fila) => fila.numero);
   }
 
   private async loUsaOtro(movimientoDeBancosId: string): Promise<boolean> {

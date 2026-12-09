@@ -15,6 +15,11 @@ export interface NotaDeDepositoDeCajaPorRegistrar {
 export interface OrdenDeDepositoDeCajaAlBanco {
   /** @throws BancosNoDisponible */
   registrar(operador: Operador, nota: NotaDeDepositoDeCajaPorRegistrar): Promise<{ movimientoId: string }>;
+  /**
+   * Hace del depósito el origen de una nota que ya existía, para que Bancos no la anule, corrija ni elimine sin él.
+   * @throws BancosNoDisponible
+   */
+  ligar(operador: Operador, ligadura: { movimientoDeCajaId: string; movimientoDeBancoId: string }): Promise<void>;
 }
 
 /** Una nota de crédito de Bancos que podría confirmar un depósito: mismo monto, sin otro documento ni otro uso. */

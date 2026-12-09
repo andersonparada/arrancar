@@ -85,6 +85,13 @@
       "when": 1796782773327,
       "tag": "0011_vcj_10_nota_de_bancos_unica",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796786567423,
+      "tag": "0012_vcj_10_depositos_con_nota_sin_alcance",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { armarEscenarioDeCaja, cajaConTurno, MOVIMIENTOS, type EscenarioDeCaja } from './soporte/escenario-de-caja.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { conceptoGeneral, crearCuentaBancaria, saldoDe } from './soporte/escenarios-de-bancos.js';
 import { crearImagenPng } from './soporte/imagenes.js';
 
@@ -101,6 +102,52 @@ describe('confirmar el depósito con una nota que ya existe', () => {
 
     expect(respuesta.cuerpo).toMatchObject({ confirmacion: 'confirmado', movimientoDeBancoId: nota });
     expect(await saldoDe(e.cuenta.propietario, cuentaBancariaId)).toBe(saldoAntes);
+  });
+
+  it('la nota ligada toma el origen del depósito y ya no se anula, corrige ni elimina desde Bancos', async () => {
+    const deposito = await depositar('13.00');
+    const nota = await notaDeCredito('13.00');
+    await confirmar(deposito, { movimientoDeBancoId: nota });
+
+    const [fila] = await comoPropietario<{ modulo: string; documento: string }>(
+      'select modulo_de_origen as modulo, documento_de_origen_id as documento from bancos.movimientos where id = $1',
+      [nota],
+    );
+    const anulada = await e.cuenta.propietario.post(`/api/bancos/notas/${nota}/anular`, { motivo: 'Por error' });
+    const eliminada = await e.cuenta.propietario.delete(`/api/bancos/notas/${nota}`, { motivo: 'Por error' });
+    const corregida = await e.cuenta.propietario.put(`/api/bancos/notas/${nota}`, {
+      cuentaBancariaId,
+      tipo: 'credito',
+      fecha: HOY,
+      monto: '14.00',
+      referencia: null,
+      beneficiario: 'Otro',
+      observaciones: null,
+      conceptoId: await conceptoGeneral(e.cuenta.propietario),
+    });
+
+    expect(fila).toEqual({ modulo: 'cuentas-por-cobrar', documento: deposito });
+    expect(anulada.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
+    expect(eliminada.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
+    expect(corregida.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
+  });
+
+  it('quien opera Bancos sin acceso a la caja tampoco puede tocar la nota ni ligarla a otro depósito', async () => {
+    const contador = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      nombres: 'Contador',
+      apellidos: 'Bancos',
+      permisos: ['bancos.notas.ver', 'bancos.notas.anular', 'bancos.notas.eliminar'],
+    });
+    const deposito = await depositar('17.00');
+    const nota = await notaDeCredito('17.00');
+    await confirmar(deposito, { movimientoDeBancoId: nota });
+
+    const anulada = await contador.post(`/api/bancos/notas/${nota}/anular`, { motivo: 'Por error' });
+
+    expect(anulada.cuerpo.error.codigo).toBe('movimiento_de_un_deposito_de_caja');
+    const otro = await depositar('17.00');
+    const repetida = await e.encargado.post(`${MOVIMIENTOS}/${otro}/confirmar`, { movimientoDeBancoId: nota });
+    expect(repetida.cuerpo.error.codigo).toBe('nota_de_bancos_no_sirve');
   });
 
   it('una misma nota no confirma dos depósitos', async () => {

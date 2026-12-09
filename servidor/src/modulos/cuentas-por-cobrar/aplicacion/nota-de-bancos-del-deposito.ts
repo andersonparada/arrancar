@@ -30,17 +30,23 @@ export async function notaDeBancosDelDeposito(
     return null;
   }
   if (datos.cuentaBancariaId && datos.movimientoDeBancoId) throw new DatosDeBancosContradictorios();
-  if (datos.movimientoDeBancoId) return ligarNotaExistente(dependencias, movimiento, datos.movimientoDeBancoId);
+  if (datos.movimientoDeBancoId)
+    return ligarNotaExistente(dependencias, operador, { movimiento, notaId: datos.movimientoDeBancoId });
   if (!datos.cuentaBancariaId) throw new DepositoSeConfirmaEnBancos();
   return registrarNota(dependencias, operador, { movimiento, cuentaBancariaId: datos.cuentaBancariaId, datos });
 }
 
 async function ligarNotaExistente(
   dependencias: DependenciasDeMovimientos,
-  movimiento: PropiedadesDeMovimiento,
-  notaId: string,
+  operador: Operador,
+  pedido: { movimiento: PropiedadesDeMovimiento; notaId: string },
 ): Promise<string> {
+  const { movimiento, notaId } = pedido;
   exigirNotaLigable(await dependencias.notasDeBancos.buscar(notaId), movimiento.montoEnCentavos);
+  await dependencias.ordenesAlBanco.ligar(operador, {
+    movimientoDeCajaId: movimiento.id.valor,
+    movimientoDeBancoId: notaId,
+  });
   return notaId;
 }
 
