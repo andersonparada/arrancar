@@ -21,6 +21,7 @@ export interface EdicionDeConcepto {
   esCargoBancario: boolean;
   pideDatosDeIntereses: boolean;
   admiteFactura: boolean;
+  noAsignableAProduccion: boolean;
   activo: boolean;
 }
 
@@ -32,6 +33,7 @@ const CONCEPTO_NUEVO: Omit<EdicionDeConcepto, 'abierta' | 'id'> = {
   esCargoBancario: false,
   pideDatosDeIntereses: false,
   admiteFactura: false,
+  noAsignableAProduccion: false,
   activo: true,
 };
 
@@ -48,6 +50,7 @@ export function edicionDe(concepto?: Concepto): EdicionDeConcepto {
     esCargoBancario: concepto.esCargoBancario,
     pideDatosDeIntereses: concepto.pideDatosDeIntereses,
     admiteFactura: concepto.admiteFactura,
+    noAsignableAProduccion: concepto.noAsignableAProduccion,
     activo: concepto.activo,
   };
 }
@@ -61,5 +64,6 @@ export const datosDeConcepto = (edicion: EdicionDeConcepto): DatosConcepto => ({
   esCargoBancario: edicion.esCargoBancario,
   pideDatosDeIntereses: edicion.pideDatosDeIntereses,
   admiteFactura: edicion.admiteFactura,
+  noAsignableAProduccion: edicion.noAsignableAProduccion,
   activo: edicion.activo,
 });

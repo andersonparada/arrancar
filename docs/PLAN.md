@@ -7092,3 +7092,39 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   versión vieja se abre solo para ver hasta adoptar (el cliente no tiene esa versión). Sin migración. Detalle y pendientes en
   `docs/modulos/diseno-impresion-de-cheques.md` §13.18.
 - **2026-12-02 — IC-19 (Bancos, cliente): ajuste fino, prueba y avisos de la chequera.** La ventana «Formato de impresión» de la chequera suma «Ajuste fino» (mover toda la hoja con flechas de 0,5 o 5 mm y mover un dato; guarda solo posiciones que difieren de la capa de abajo) y el estado de la prueba con el camino a imprimirla; la hoja de prueba acepta `?chequera=` y confirma «La prueba quedó alineada» sobre la chequera con la huella impresa. La vista previa de impresión ordena los avisos (sin probar primero, luego los de la base de soporte). Corrección de la revisión: la primera impresión con formato sin probar pide «Imprimir de todos modos» (P-13.8) y el 409 de la prueba la recarga. Sin editor visual (IC-17 sigue pendiente). Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.19.
+- **2026-12-02 — CU-0b (Activos fijos para Cultivos, servidor): el activo con origen.** Migración `activos-fijos/0013_cu_0b_origen`:
+  columnas `modulo_de_origen` y `origen_id` en `activos` (únicas por empresa, las dos o ninguna) y origen de costo
+  `de_otro_modulo`. Cuatro órdenes del mediador (`core/contratos/activos-fijos-origen.contratos.ts`): `recibir_activo_de_origen`
+  (alta con un costo y «disponible para uso», idempotente), `anular_activo_de_origen` (borra con auditoría `anular`; solo sin
+  depreciación cerrada ni movimientos), `dar_de_baja` (mismo acta de Activos fijos, sin venta) y `depreciacion_del_mes`
+  (cuotas contables vigentes; mes sin cerrar responde `cerrada: false` y cero). Todo se busca por módulo y origen juntos
+  (falla cerrada, `no_encontrado`); Activos fijos no elimina, no anula costos, no da de baja ni vende un activo ajeno
+  (`activo_de_otro_modulo`). El evento `activo_capitalizado` lleva `moduloDeOrigen`. Decisiones en `diseno-cultivos.md` §4.2.
+  Pendiente: `activo_dado_de_baja` y `costo_anulado` aún no llevan `moduloDeOrigen` (Contabilidad lo pedirá en CU-CT); Activos fijos
+  sigue en el publicador del bus hasta CT-0a.
+- **2026-12-02 — CU-0b, corrección tras la revisión:** `EliminarSaldoInicial` ya no borra un activo de otro módulo
+  (`activo_de_otro_modulo`; exige origen `saldo_inicial`); la ficha del activo expone `moduloDeOrigen` y `origenId` (van a la auditoría
+  `anular`) y el evento `activo_capitalizado` lleva `origenId`. Pendiente: el acta de baja aún no lleva el origen.
+
+- **2026-12-02 — CU-0c (Contabilidad, servidor): lo que Cultivos necesita de Contabilidad.** Diez roles de cuenta nuevos
+  (`cultivos_en_proceso`, `plantaciones_en_formacion`, `jornales_por_pagar`, `costos_agricolas_por_distribuir`,
+  `perdidas_agricolas`, `variacion_de_produccion_agricola`, `costos_agricolas_no_absorbidos`, `cargas_laborales_por_pagar`,
+  `ingresos_por_produccion_en_formacion`, `renta_en_especie_por_pagar`) con los nombres NIIF del contador; migración
+  `contabilidad/0014_cu0c_roles_de_cultivos`. Regla general: un documento de Inventarios o de Activos fijos con
+  `moduloDeOrigen` queda sin partida (lo contabiliza su origen). La revisión del cierre avisa, en diciembre y en el
+  período 13, de la bolsa agrícola con saldo y de la cosecha al costo con el marco NIIF. Pruebas de roles, de la regla, de los
+  avisos y de la API de enlaces. Pendiente: los nombres NIIF van a la plantilla de cuentas cuando exista CT-1p.
+
+- **2026-12-02 — CU-0d (Libro de compras y Bancos, servidor y formularios): marca `no_asignable_a_produccion`.** Columna
+  booleana (falso por omisión) en `libro_de_compras.conceptos_de_gasto` y `bancos.conceptos` (migraciones `0044` y `0043`), en
+  el DTO, el Zod, el Excel, las definiciones del generador y los formularios de ambos conceptos. La semilla y la migración solo
+  marcan «Intereses y recargos a proveedores» y «Comisiones bancarias» (intereses y cargos son gasto, NIIF 25.2); publicidad,
+  administración y otros los marca la empresa. Cultivos la leerá en CU-5 (`concepto_no_asignable`). Sin tablas nuevas, así que
+  no cambia la clasificación de privilegios.
+- **2026-12-08 — CU-1 (Cultivos, servidor): esqueleto y catálogos.** Módulo `cultivos` (`dependeDe: parcelas, inventarios`;
+  `usaTablasDe: libro-de-compras, bancos, activos-fijos, cuentas-por-cobrar`), migración `0000_cu1_catalogos` con ocho tablas
+  (cultivos con `tratamiento_de_siembra` y los tiempos sugeridos de §22.11, variedades, productos de cultivo con destino,
+  `cuenta_en_produccion` y merma, rubros, tipos de labor, destinos, jornaleros y datos de insumos). Configuración de §10.4 y §22.1,
+  permisos por recurso, Excel de seis recursos, semilla perezosa de catálogos y `restricciones-de-cultivos.ts`. Decisiones en
+  `diseno-cultivos.md` (final): solo inactivar (eliminar espera a CU-2/CU-3), semilla al listar y no al encender el módulo,
+  destinos con permisos propios. Sin pantallas (CU-1c).

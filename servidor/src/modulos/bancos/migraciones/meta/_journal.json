@@ -309,6 +309,13 @@
       "when": 1796260984924,
       "tag": "0043_plantillas_de_cheque_en_capas",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796268183050,
+      "tag": "0044_cu_0d_no_asignable_a_produccion",
+      "breakpoints": true
     }
   ]
 }

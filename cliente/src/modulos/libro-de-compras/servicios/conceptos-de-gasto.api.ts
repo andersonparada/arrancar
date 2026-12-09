@@ -9,6 +9,7 @@ export interface ConceptoDeGasto {
   esProductoAgropecuario: boolean;
   esActivoFijo: boolean;
   esInventario: boolean;
+  noAsignableAProduccion: boolean;
   activo: boolean;
 }
 

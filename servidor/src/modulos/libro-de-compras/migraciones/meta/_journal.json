@@ -309,6 +309,13 @@
       "when": 1796004499586,
       "tag": "0043_multimoneda",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796268181150,
+      "tag": "0044_cu_0d_no_asignable_a_produccion",
+      "breakpoints": true
     }
   ]
 }

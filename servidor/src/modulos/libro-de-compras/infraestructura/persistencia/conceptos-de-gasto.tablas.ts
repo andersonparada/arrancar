@@ -18,6 +18,8 @@ export const conceptosDeGasto = esquemaLibroDeCompras.table(
     esProductoAgropecuario: boolean().default(false).notNull(),
     esActivoFijo: boolean().default(false).notNull(),
     esInventario: boolean().default(false).notNull(),
+    /** Gasto que nunca se asigna a la producción de Cultivos (administración, ventas, intereses; NIIF 25.2). */
+    noAsignableAProduccion: boolean().default(false).notNull(),
     activo: boolean().default(true).notNull(),
     ...marcasDeTiempo,
     ...autoria,

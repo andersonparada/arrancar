@@ -30,6 +30,8 @@ export class AnularDocumentoDeOrigen {
       devolucion_de_venta: new AnularDocumento(dependencias, 'devolucion_de_venta'),
       salida_a_produccion: new AnularDocumento(dependencias, 'salida_a_produccion'),
       entrada_de_produccion: new AnularDocumento(dependencias, 'entrada_de_produccion'),
+      costo_adicional: new AnularDocumento(dependencias, 'costo_adicional'),
+      rebaja_de_costo: new AnularDocumento(dependencias, 'rebaja_de_costo'),
     };
   }
 

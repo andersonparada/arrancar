@@ -8,6 +8,7 @@ const datos: DatosConceptoDeGasto = {
   esProductoAgropecuario: false,
   esActivoFijo: false,
   esInventario: false,
+  noAsignableAProduccion: false,
   activo: true,
 };
 const conceptoDeGasto: ConceptoDeGasto = { id: 'registro-1', ...datos };

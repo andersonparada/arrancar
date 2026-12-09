@@ -183,12 +183,8 @@
           "tableFrom": "ajustes_de_saldo",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -197,16 +193,8 @@
           "tableFrom": "ajustes_de_saldo",
           "tableTo": "documentos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "documento_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["documento_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -215,12 +203,8 @@
           "tableFrom": "ajustes_de_saldo",
           "tableTo": "pagos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "pago_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pago_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -232,9 +216,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -471,12 +453,8 @@
           "tableFrom": "aplicaciones_de_notas",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -485,16 +463,8 @@
           "tableFrom": "aplicaciones_de_notas",
           "tableTo": "documentos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "nota_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["nota_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -503,16 +473,8 @@
           "tableFrom": "aplicaciones_de_notas",
           "tableTo": "documentos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "cargo_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["cargo_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -521,12 +483,8 @@
           "tableFrom": "aplicaciones_de_notas",
           "tableTo": "contrasenas",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "contrasena_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["contrasena_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -538,9 +496,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -735,12 +691,8 @@
           "tableFrom": "aplicaciones_de_pagos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -749,16 +701,8 @@
           "tableFrom": "aplicaciones_de_pagos",
           "tableTo": "pagos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "pago_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["pago_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -767,16 +711,8 @@
           "tableFrom": "aplicaciones_de_pagos",
           "tableTo": "documentos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "cargo_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["cargo_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -785,14 +721,8 @@
           "tableFrom": "aplicaciones_de_pagos",
           "tableTo": "contrasena_documentos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "contrasena_id",
-            "cargo_id"
-          ],
-          "columnsTo": [
-            "contrasena_id",
-            "documento_id"
-          ],
+          "columnsFrom": ["contrasena_id", "cargo_id"],
+          "columnsTo": ["contrasena_id", "documento_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -802,10 +732,7 @@
         "aplicaciones_de_pagos_par_unico": {
           "name": "aplicaciones_de_pagos_par_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "pago_id",
-            "cargo_id"
-          ]
+          "columns": ["pago_id", "cargo_id"]
         }
       },
       "policies": {
@@ -813,9 +740,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -948,12 +873,8 @@
           "tableFrom": "aplicaciones_de_reintegros",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -962,16 +883,8 @@
           "tableFrom": "aplicaciones_de_reintegros",
           "tableTo": "reintegros",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "reintegro_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["reintegro_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -980,16 +893,8 @@
           "tableFrom": "aplicaciones_de_reintegros",
           "tableTo": "documentos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "nota_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["nota_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -999,10 +904,7 @@
         "aplicaciones_de_reintegros_par_unico": {
           "name": "aplicaciones_de_reintegros_par_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "reintegro_id",
-            "nota_id"
-          ]
+          "columns": ["reintegro_id", "nota_id"]
         }
       },
       "policies": {
@@ -1010,9 +912,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1287,12 +1187,8 @@
           "tableFrom": "cheques_de_apertura_anulados",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1301,12 +1197,8 @@
           "tableFrom": "cheques_de_apertura_anulados",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1315,12 +1207,8 @@
           "tableFrom": "cheques_de_apertura_anulados",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "inverso_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["inverso_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1329,12 +1217,8 @@
           "tableFrom": "cheques_de_apertura_anulados",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_de_pago_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_de_pago_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1343,12 +1227,8 @@
           "tableFrom": "cheques_de_apertura_anulados",
           "tableTo": "proveedores",
           "schemaTo": "terceros",
-          "columnsFrom": [
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["proveedor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1357,16 +1237,8 @@
           "tableFrom": "cheques_de_apertura_anulados",
           "tableTo": "documentos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "documento_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["documento_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1376,9 +1248,7 @@
         "cheques_anulados_documento_unico": {
           "name": "cheques_anulados_documento_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "documento_id"
-          ]
+          "columns": ["documento_id"]
         }
       },
       "policies": {
@@ -1386,9 +1256,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1522,12 +1390,8 @@
           "tableFrom": "condiciones_de_proveedor",
           "tableTo": "cuentas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "cuenta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1536,14 +1400,8 @@
           "tableFrom": "condiciones_de_proveedor",
           "tableTo": "proveedores",
           "schemaTo": "terceros",
-          "columnsFrom": [
-            "proveedor_id",
-            "cuenta_id"
-          ],
-          "columnsTo": [
-            "id",
-            "cuenta_id"
-          ],
+          "columnsFrom": ["proveedor_id", "cuenta_id"],
+          "columnsTo": ["id", "cuenta_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1553,9 +1411,7 @@
         "condiciones_proveedor_unico": {
           "name": "condiciones_proveedor_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "proveedor_id"
-          ]
+          "columns": ["proveedor_id"]
         }
       },
       "policies": {
@@ -1563,9 +1419,7 @@
           "name": "aislamiento_por_cuenta",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "cuenta_id = nullif(current_setting('app.cuenta_id', true), '')::uuid",
           "withCheck": "cuenta_id = nullif(current_setting('app.cuenta_id', true), '')::uuid"
         }
@@ -1688,12 +1542,8 @@
           "tableFrom": "contrasena_documentos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1702,16 +1552,8 @@
           "tableFrom": "contrasena_documentos",
           "tableTo": "contrasenas",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "contrasena_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["contrasena_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1720,16 +1562,8 @@
           "tableFrom": "contrasena_documentos",
           "tableTo": "documentos",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "documento_id",
-            "empresa_id",
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ],
+          "columnsFrom": ["documento_id", "empresa_id", "proveedor_id"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1739,10 +1573,7 @@
         "contrasena_documentos_par_unico": {
           "name": "contrasena_documentos_par_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "contrasena_id",
-            "documento_id"
-          ]
+          "columns": ["contrasena_id", "documento_id"]
         }
       },
       "policies": {
@@ -1750,9 +1581,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1946,12 +1775,8 @@
           "tableFrom": "contrasenas",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1960,12 +1785,8 @@
           "tableFrom": "contrasenas",
           "tableTo": "proveedores",
           "schemaTo": "terceros",
-          "columnsFrom": [
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["proveedor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1975,20 +1796,12 @@
         "contrasenas_numero_unico": {
           "name": "contrasenas_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "anio_de_numero",
-            "numero"
-          ]
+          "columns": ["empresa_id", "anio_de_numero", "numero"]
         },
         "contrasenas_id_proveedor_unico": {
           "name": "contrasenas_id_proveedor_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ]
+          "columns": ["id", "empresa_id", "proveedor_id"]
         }
       },
       "policies": {
@@ -1996,9 +1809,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -2468,12 +2279,8 @@
           "tableFrom": "documentos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2482,18 +2289,8 @@
           "tableFrom": "documentos",
           "tableTo": "documentos",
           "schemaTo": "libro_de_compras",
-          "columnsFrom": [
-            "documento_id",
-            "empresa_id",
-            "proveedor_id",
-            "destino"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id",
-            "destino"
-          ],
+          "columnsFrom": ["documento_id", "empresa_id", "proveedor_id", "destino"],
+          "columnsTo": ["id", "empresa_id", "proveedor_id", "destino"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2502,12 +2299,8 @@
           "tableFrom": "documentos",
           "tableTo": "proveedores",
           "schemaTo": "terceros",
-          "columnsFrom": [
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["proveedor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2517,27 +2310,17 @@
         "documentos_documento_unico": {
           "name": "documentos_documento_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "documento_id"
-          ]
+          "columns": ["documento_id"]
         },
         "documentos_para_notas_unico": {
           "name": "documentos_para_notas_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "documento_id",
-            "empresa_id",
-            "proveedor_id"
-          ]
+          "columns": ["documento_id", "empresa_id", "proveedor_id"]
         },
         "documentos_id_proveedor_unico": {
           "name": "documentos_id_proveedor_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ]
+          "columns": ["id", "empresa_id", "proveedor_id"]
         }
       },
       "policies": {
@@ -2545,9 +2328,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -2998,12 +2779,8 @@
           "tableFrom": "pagos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3012,12 +2789,8 @@
           "tableFrom": "pagos",
           "tableTo": "proveedores",
           "schemaTo": "terceros",
-          "columnsFrom": [
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["proveedor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3026,14 +2799,8 @@
           "tableFrom": "pagos",
           "tableTo": "retiros_de_efectivo",
           "schemaTo": "cuentas_por_pagar",
-          "columnsFrom": [
-            "retiro_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["retiro_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3042,12 +2809,8 @@
           "tableFrom": "pagos",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3056,12 +2819,8 @@
           "tableFrom": "pagos",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cheque_de_apertura_referido_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cheque_de_apertura_referido_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3071,20 +2830,12 @@
         "pagos_numero_unico": {
           "name": "pagos_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "anio_de_numero",
-            "numero"
-          ]
+          "columns": ["empresa_id", "anio_de_numero", "numero"]
         },
         "pagos_id_proveedor_unico": {
           "name": "pagos_id_proveedor_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ]
+          "columns": ["id", "empresa_id", "proveedor_id"]
         }
       },
       "policies": {
@@ -3092,9 +2843,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -3385,12 +3134,8 @@
           "tableFrom": "reintegros",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3399,12 +3144,8 @@
           "tableFrom": "reintegros",
           "tableTo": "proveedores",
           "schemaTo": "terceros",
-          "columnsFrom": [
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["proveedor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3413,12 +3154,8 @@
           "tableFrom": "reintegros",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3428,20 +3165,12 @@
         "reintegros_numero_unico": {
           "name": "reintegros_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "anio_de_numero",
-            "numero"
-          ]
+          "columns": ["empresa_id", "anio_de_numero", "numero"]
         },
         "reintegros_id_proveedor_unico": {
           "name": "reintegros_id_proveedor_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id",
-            "proveedor_id"
-          ]
+          "columns": ["id", "empresa_id", "proveedor_id"]
         }
       },
       "policies": {
@@ -3449,9 +3178,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -3751,12 +3478,8 @@
           "tableFrom": "retiros_de_efectivo",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3765,12 +3488,8 @@
           "tableFrom": "retiros_de_efectivo",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": [
-            "custodio_usuario_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["custodio_usuario_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3779,12 +3498,8 @@
           "tableFrom": "retiros_de_efectivo",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3793,12 +3508,8 @@
           "tableFrom": "retiros_de_efectivo",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_de_devolucion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_de_devolucion_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3808,26 +3519,17 @@
         "retiros_numero_unico": {
           "name": "retiros_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "anio_de_numero",
-            "numero"
-          ]
+          "columns": ["empresa_id", "anio_de_numero", "numero"]
         },
         "retiros_movimiento_unico": {
           "name": "retiros_movimiento_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "movimiento_id"
-          ]
+          "columns": ["movimiento_id"]
         },
         "retiros_llave_unica": {
           "name": "retiros_llave_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -3835,9 +3537,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }

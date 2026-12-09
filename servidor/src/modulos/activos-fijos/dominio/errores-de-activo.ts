@@ -88,3 +88,21 @@ export class ActivoDadoDeBaja extends ReglaDeNegocioInfringida {
     super('El activo está dado de baja y ya no se puede cambiar.');
   }
 }
+
+/** La empresa no tiene una clase activa para el inciso fiscal que pide el módulo de origen. */
+export class SinClaseParaElInciso extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sin_clase_para_el_inciso';
+
+  constructor() {
+    super('Active o cree en Activos fijos una clase de ese tipo (por ejemplo, Plantaciones productivas) y reintente.');
+  }
+}
+
+/** El activo lo creó otro módulo con su orden: solo ese módulo lo anula, lo da de baja o le cambia el costo. */
+export class ActivoDeOtroModulo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'activo_de_otro_modulo';
+
+  constructor() {
+    super('Este activo lo registró otro módulo (por ejemplo Cultivos): cámbielo desde allá.');
+  }
+}

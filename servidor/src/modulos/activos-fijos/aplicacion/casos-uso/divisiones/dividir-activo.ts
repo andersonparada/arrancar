@@ -5,6 +5,7 @@ import type { DivisionDto, SolicitudDeDivision } from '../../dto/division.dto.js
 import { proponerCodigo } from '../activos/proponer-codigo.js';
 import { RECURSO_DE_DIVISIONES, type DependenciasDeDivisiones } from './dependencias-de-divisiones.js';
 import { DivisorDeActivos } from './divisor-de-activos.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 interface DivisionPedida {
   activoId: string;
@@ -16,6 +17,7 @@ export async function activoParaDividir(dependencias: DependenciasDeDivisiones, 
   await dependencias.cierres.bloquear('compartido');
   const [activo] = await dependencias.repositorio.buscarBloqueando([activoId]);
   if (!activo) throw new RecursoNoEncontrado('El activo');
+  exigirSinOrigenAjeno(activo);
   return activo;
 }
 

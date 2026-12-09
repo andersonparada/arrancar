@@ -8,6 +8,7 @@ export const esquemaConceptoDeGasto = z.object({
   esProductoAgropecuario: z.boolean().default(false),
   esActivoFijo: z.boolean().default(false),
   esInventario: z.boolean().default(false),
+  noAsignableAProduccion: z.boolean().default(false),
   activo: z.boolean().default(true),
 });
 

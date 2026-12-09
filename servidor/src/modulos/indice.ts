@@ -14,6 +14,7 @@ import { moduloParcelas } from './parcelas/modulo.js';
 import { moduloLibroDeVentas } from './libro-de-ventas/modulo.js';
 import { moduloContabilidad } from './contabilidad/modulo.js';
 import { moduloCuentasPorCobrar } from './cuentas-por-cobrar/modulo.js';
+import { moduloCultivos } from './cultivos/modulo.js';
 // generador: importaciones
 
 /** Módulos instalados. `npm run generar -- modulo <clave>` suma uno nuevo en la marca. */
@@ -33,5 +34,6 @@ export const definicionesModulos: readonly DefinicionModulo[] = [
   moduloLibroDeVentas,
   moduloContabilidad,
   moduloCuentasPorCobrar,
+  moduloCultivos,
   // generador: modulos
 ];

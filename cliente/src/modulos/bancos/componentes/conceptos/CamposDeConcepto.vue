@@ -65,6 +65,11 @@ const AYUDA_SIN_INTERESES = 'No disponible: los intereses se acreditan, así que
       descripcion="Permite anotar la factura que respalda el movimiento."
     />
     <CampoInterruptor
+      v-model="edicion.noAsignableAProduccion"
+      etiqueta="No asignable a producción"
+      descripcion="Comisiones e intereses: Cultivos no deja asignar este movimiento al costo de una cosecha."
+    />
+    <CampoInterruptor
       v-model="edicion.activo"
       etiqueta="Activo"
       descripcion="Un concepto inactivo deja de ofrecerse al clasificar movimientos nuevos."

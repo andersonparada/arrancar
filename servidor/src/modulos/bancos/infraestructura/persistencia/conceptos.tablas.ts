@@ -20,6 +20,8 @@ export const conceptos = esquemaBancos.table(
     esCargoBancario: boolean().default(false).notNull(),
     pideDatosDeIntereses: boolean().default(false).notNull(),
     admiteFactura: boolean().default(false).notNull(),
+    /** Movimiento que nunca se asigna a la producción de Cultivos (comisiones, intereses; NIIF 25.2). */
+    noAsignableAProduccion: boolean().default(false).notNull(),
     /**
      * Solo se mira en notas de débito: `false` en los cargos del banco y los conceptos de sistema (el dinero ya salió o
      * no es una decisión de pago). Quien la cambia necesita `bancos.solicitudes.aprobar`.

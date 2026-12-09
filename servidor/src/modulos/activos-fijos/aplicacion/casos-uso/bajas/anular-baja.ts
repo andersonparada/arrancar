@@ -13,6 +13,7 @@ import type { BajaDto } from '../../dto/baja.dto.js';
 import { exigirMesAbierto, IncisosDeClases } from '../traslados/dependencias-de-traslados.js';
 import { RECURSO_DE_BAJAS, type DependenciasDeBajas } from './dependencias-de-bajas.js';
 import { eventoDeBajaAnulada } from './eventos-de-bajas.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 interface AnulacionPedida {
   bajaId: string;
@@ -70,6 +71,7 @@ export class AnularBaja {
   ): Promise<void> {
     const { auditoria, consultasDeBajas, repositorio, bajas } = this.dependencias;
     const anterior = await consultasDeBajas.obtener(baja.id.valor);
+    exigirSinOrigenAjeno(activo);
     baja.anular({ motivo, usuarioId: operador.usuarioId, ahora: new Date() });
     activo.deshacerBaja();
     await bajas.guardar(baja);

@@ -31,5 +31,6 @@ export const recurso = definirRecurso({
     esCargoBancario: siNo({ etiqueta: 'Lo origina el banco' }),
     pideDatosDeIntereses: siNo({ etiqueta: 'Pide datos de intereses' }),
     admiteFactura: siNo({ etiqueta: 'Admite factura' }),
+    noAsignableAProduccion: siNo({ etiqueta: 'No asignable a producción' }),
   },
 });

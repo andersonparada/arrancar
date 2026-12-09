@@ -49,3 +49,14 @@ export class SalidaConDevoluciones extends ReglaDeNegocioInfringida {
     });
   }
 }
+
+/** Alguna entrada de producción de un ajuste de costo no existe, no se ve o no es del origen que lo pide (S-7). */
+export class EntradasDeOrigenInvalidas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'entradas_de_origen_invalidas';
+
+  constructor() {
+    super(
+      'Alguna entrada de producción no existe, no está vigente, no es de este origen o está en una bodega que usted no ve: no se ajustó nada.',
+    );
+  }
+}
