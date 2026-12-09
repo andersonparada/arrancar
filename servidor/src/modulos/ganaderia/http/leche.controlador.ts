@@ -54,7 +54,7 @@ export class LecheControlador {
 
   registrarOrdeno = async (solicitud: FastifyRequest<{ Body: OrdenoSolicitado }>, respuesta: FastifyReply) => {
     const resultado = await this.casosDeUso.registrarOrdeno.ejecutar(operadorDe(solicitud), solicitud.body);
-    return respuesta.status(201).send(resultado);
+    return respuesta.status(resultado.repetido ? 200 : 201).send(resultado);
   };
 
   corregirOrdeno = (solicitud: FastifyRequest<{ Params: ParamsOrdeno; Body: CorreccionDeOrdenoSolicitada }>) =>

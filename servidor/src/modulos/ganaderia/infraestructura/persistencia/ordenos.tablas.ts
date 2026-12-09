@@ -1,5 +1,17 @@
 import { sql } from 'drizzle-orm';
-import { check, date, foreignKey, index, numeric, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  date,
+  foreignKey,
+  index,
+  numeric,
+  smallint,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { politicaPorAlcance, politicaPorPadreConAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { enSql, textoRecortado } from '../../../core/base-datos/restricciones.js';
@@ -13,6 +25,28 @@ import { esquemaGanaderia } from './esquema.tablas.js';
 
 /** Las especies con lactancia que se ordeña: las únicas que llevan ordeño. */
 const ESPECIES_QUE_SE_ORDENAN = ESPECIES.filter((especie) => CATALOGO_DE_ESPECIES[especie].ordena);
+
+/** Los litros por destino no son negativos y suman el total (la merma es lo que falta). */
+const destinosDeOrdeno = (
+  t: Record<
+    | 'litrosTotales'
+    | 'litrosEntregados'
+    | 'litrosATerneros'
+    | 'litrosConsumoInterno'
+    | 'litrosDescartados'
+    | 'litrosMerma',
+    AnyPgColumn
+  >,
+) => [
+  check(
+    'ordenos_destinos_no_negativos',
+    sql`${t.litrosEntregados} >= 0 and ${t.litrosATerneros} >= 0 and ${t.litrosConsumoInterno} >= 0 and ${t.litrosDescartados} >= 0 and ${t.litrosMerma} >= 0`,
+  ),
+  check(
+    'ordenos_destinos_suman_el_total',
+    sql`${t.litrosEntregados} + ${t.litrosATerneros} + ${t.litrosConsumoInterno} + ${t.litrosDescartados} + ${t.litrosMerma} = ${t.litrosTotales}`,
+  ),
+];
 
 const litros = () => numeric({ precision: 10, scale: 2 });
 
@@ -40,6 +74,7 @@ export const ordenos = esquemaGanaderia.table(
     litrosDescartados: litros().default('0').notNull(),
     litrosMerma: litros().default('0').notNull(),
     observaciones: text(),
+    claveDeCaptura: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -51,19 +86,15 @@ export const ordenos = esquemaGanaderia.table(
     }),
     unique('ordenos_id_empresa_unico').on(t.id, t.empresaId),
     unique('ordenos_finca_fecha_turno_especie_unico').on(t.empresaId, t.localidadId, t.fecha, t.turno, t.especie),
+    uniqueIndex('ordenos_clave_de_captura_unica')
+      .on(t.empresaId, t.claveDeCaptura)
+      .where(sql`${t.claveDeCaptura} is not null`),
     index('ordenos_lista_idx').on(t.empresaId, t.localidadId, t.fecha.desc()),
     check('ordenos_turno_valido', sql`${t.turno} in (${enSql(TURNOS_DE_ORDENO)})`),
     check('ordenos_especie_que_se_ordena', sql`${t.especie} in (${enSql(ESPECIES_QUE_SE_ORDENAN)})`),
     check('ordenos_hembras_no_negativas', sql`${t.hembrasOrdenadas} is null or ${t.hembrasOrdenadas} >= 0`),
     check('ordenos_litros_totales_positivos', sql`${t.litrosTotales} > 0`),
-    check(
-      'ordenos_destinos_no_negativos',
-      sql`${t.litrosEntregados} >= 0 and ${t.litrosATerneros} >= 0 and ${t.litrosConsumoInterno} >= 0 and ${t.litrosDescartados} >= 0 and ${t.litrosMerma} >= 0`,
-    ),
-    check(
-      'ordenos_destinos_suman_el_total',
-      sql`${t.litrosEntregados} + ${t.litrosATerneros} + ${t.litrosConsumoInterno} + ${t.litrosDescartados} + ${t.litrosMerma} = ${t.litrosTotales}`,
-    ),
+    ...destinosDeOrdeno(t),
     check('ordenos_observaciones_largo', textoRecortado(t.observaciones, 300)),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),

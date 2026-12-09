@@ -34,7 +34,7 @@ type EscenarioDeSanidadListo = Awaited<ReturnType<typeof escenarioDeSanidad>>;
 
 /** Los dobles de la leche, en memoria. */
 function doblesDeLeche() {
-  const ordenos = new OrdenosEnMemoria();
+  const ordenos = new OrdenosEnMemoria(operador.usuarioId);
   const controles = new ControlesEnMemoria(operador.usuarioId);
   return {
     ordenos,
@@ -125,6 +125,7 @@ export const solicitudDeOrdeno = (cambios: Partial<SolicitudDeOrdeno> = {}): Sol
   litrosMerma: '2',
   observaciones: null,
   entregas: [{ compradorId: 'planta', comprador: null, litros: '80', referencia: 'B-1' }],
+  claveDeCaptura: null,
   ...cambios,
 });
 

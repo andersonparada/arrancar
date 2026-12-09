@@ -40,7 +40,12 @@ export interface PropiedadesDeOrdeno extends DatosDeOrdeno {
   id: OrdenoId;
   empresaId: Identificador<'Empresa'>;
   localidadId: string;
+  /** Clave del cliente que hace idempotente el reintento con mala señal (`diseno-ganaderia.md` §12.3). */
+  claveDeCaptura: string | null;
 }
+
+/** Los datos para registrar: los del ordeño y, si el cliente la manda, su clave de captura. */
+export type DatosParaRegistrarOrdeno = DatosDeOrdeno & { claveDeCaptura?: string | null };
 
 /** El mismo texto para dos datos iguales aunque sus claves lleguen en otro orden. */
 const canonico = (valor: unknown): string =>
@@ -59,8 +64,10 @@ export class Ordeno extends Entidad<OrdenoId> {
   /**
    * @throws LecheInvalida, EspecieNoOrdena, DestinosDeLecheNoCuadran o EntregasNoCuadran si no cumple las reglas.
    */
-  static registrar(empresaId: Identificador<'Empresa'>, localidadId: string, datos: DatosDeOrdeno): Ordeno {
-    return new Ordeno({ ...revisarDatosDelOrdeno(datos), empresaId, localidadId, id: Identificador.nuevo() });
+  static registrar(empresaId: Identificador<'Empresa'>, localidadId: string, datos: DatosParaRegistrarOrdeno): Ordeno {
+    const { claveDeCaptura = null, ...propios } = datos;
+    const revisados = revisarDatosDelOrdeno(propios);
+    return new Ordeno({ ...revisados, empresaId, localidadId, claveDeCaptura, id: Identificador.nuevo() });
   }
 
   static reconstruir(propiedades: PropiedadesDeOrdeno): Ordeno {
@@ -74,9 +81,16 @@ export class Ordeno extends Entidad<OrdenoId> {
    */
   corregir(cambios: DatosDeOrdeno): void {
     const nuevos = revisarDatosDelOrdeno(cambios);
-    const { id, empresaId, localidadId, ...actuales } = this.propiedades;
+    const { id, empresaId, localidadId, claveDeCaptura, ...actuales } = this.propiedades;
     if (canonico(actuales) === canonico(nuevos)) throw new CambioSinEfecto('El ordeño ya tiene esos datos.');
-    this.propiedades = { id, empresaId, localidadId, ...nuevos };
+    this.propiedades = { id, empresaId, localidadId, claveDeCaptura, ...nuevos };
+  }
+
+  /** Si lo guardado dice lo mismo que lo pedido: es la comparación de un reintento con la misma clave. */
+  coincideCon(pedido: Ordeno): boolean {
+    const { id, ...propias } = this.propiedades;
+    const { id: _idPedido, ...ajenas } = pedido.propiedades;
+    return canonico(propias) === canonico(ajenas);
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarlo. */

@@ -1,8 +1,10 @@
 import { asc, eq } from 'drizzle-orm';
+import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ControlGuardado,
   RepositorioControlesLecheros,
+  OrdenoGuardado,
   RepositorioOrdenos,
 } from '../../aplicacion/puertos/repositorio-de-leche.js';
 import type { ControlLechero, ControlLecheroId } from '../../dominio/control-lechero.js';
@@ -28,9 +30,21 @@ export class RepositorioOrdenosDrizzle implements RepositorioOrdenos {
     return mapeadorDeOrdeno.aEntidad(fila, entregas);
   }
 
-  async agregar(ordeno: Ordeno): Promise<void> {
-    await transaccionEnCurso().insert(ordenos).values(mapeadorDeOrdeno.aFila(ordeno));
+  async buscarPorClave(claveDeCaptura: string): Promise<OrdenoGuardado | null> {
+    const [fila] = await transaccionEnCurso().select().from(ordenos).where(eq(ordenos.claveDeCaptura, claveDeCaptura));
+    return fila ? { ordeno: await this.buscarCompleto(fila.id), registradoPor: fila.creadoPor } : null;
+  }
+
+  /** `on conflict do nothing` no aborta la transacción: quien llama decide si fue un reintento o un día repetido. */
+  async agregar(ordeno: Ordeno): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .insert(ordenos)
+      .values(mapeadorDeOrdeno.aFila(ordeno))
+      .onConflictDoNothing()
+      .returning({ id: ordenos.id });
+    if (filas.length === 0) return false;
     await this.insertarEntregas(ordeno);
+    return true;
   }
 
   async guardar(ordeno: Ordeno): Promise<void> {
@@ -45,6 +59,10 @@ export class RepositorioOrdenosDrizzle implements RepositorioOrdenos {
     const tx = transaccionEnCurso();
     await tx.delete(entregasDeLeche).where(eq(entregasDeLeche.ordenoId, ordeno.id.valor));
     await tx.delete(ordenos).where(eq(ordenos.id, ordeno.id.valor));
+  }
+
+  private async buscarCompleto(id: string): Promise<Ordeno> {
+    return (await this.buscar(Identificador.desde(id))) as Ordeno;
   }
 
   private async insertarEntregas(ordeno: Ordeno): Promise<void> {

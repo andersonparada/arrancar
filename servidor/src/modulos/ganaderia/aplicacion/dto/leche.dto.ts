@@ -58,10 +58,16 @@ export interface SolicitudDeOrdeno {
   litrosMerma: string;
   observaciones: string | null;
   entregas: SolicitudDeEntrega[];
+  claveDeCaptura: string | null;
 }
 
-/** Corregir un ordeño cambia cualquier dato menos su finca. */
-export type SolicitudDeCorreccionDeOrdeno = Omit<SolicitudDeOrdeno, 'localidadId'>;
+/** Corregir un ordeño cambia cualquier dato menos su finca ni su clave de captura. */
+export type SolicitudDeCorreccionDeOrdeno = Omit<SolicitudDeOrdeno, 'localidadId' | 'claveDeCaptura'>;
+
+/** Lo que devuelve registrar un ordeño: el ordeño con sus avisos y si era el reintento de uno ya guardado. */
+export interface OrdenoRegistradoDto extends OrdenoConAvisosDto {
+  repetido: boolean;
+}
 
 export interface FiltroDeOrdenos {
   localidadId?: string;

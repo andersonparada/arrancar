@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import { CambioSinEfecto } from '../../../dominio/errores-de-animales.js';
 import { DestinosDeLecheNoCuadran, EntregasNoCuadran } from '../../../dominio/errores-de-leche.js';
 import { FechaFutura } from '../../../dominio/fecha-no-futura.js';
@@ -13,6 +14,20 @@ beforeEach(async () => {
 });
 
 describe('registrar un ordeño', () => {
+  it('repetir la misma clave de captura devuelve el ordeño ya creado; con otro contenido es un conflicto', async () => {
+    const solicitud = solicitudDeOrdeno({ claveDeCaptura: crypto.randomUUID() });
+    const primero = await e.registrarOrdeno.ejecutar(operador, solicitud);
+
+    const otraVez = await e.registrarOrdeno.ejecutar(operador, solicitud);
+
+    expect(primero.repetido).toBe(false);
+    expect(otraVez).toMatchObject({ repetido: true, ordeno: { id: primero.ordeno.id } });
+    expect(e.publicador.nombres()).toEqual(['ganaderia.leche_registrada']);
+    await expect(e.registrarOrdeno.ejecutar(operador, { ...solicitud, observaciones: 'otra' })).rejects.toThrow(
+      ClaveDeCapturaReutilizada,
+    );
+  });
+
   it('guarda los destinos y las entregas, con el nombre del comprador leído del tercero', async () => {
     const { ordeno } = await e.registrarOrdeno.ejecutar(operador, solicitudDeOrdeno());
 
@@ -91,7 +106,7 @@ describe('corregir y eliminar un ordeño', () => {
 
   it('corregir sin cambiar nada no es un cambio y no deja auditoría', async () => {
     const { ordeno } = await e.registrarOrdeno.ejecutar(operador, solicitudDeOrdeno());
-    const { localidadId: _finca, ...igual } = solicitudDeOrdeno();
+    const { localidadId: _finca, claveDeCaptura: _clave, ...igual } = solicitudDeOrdeno();
 
     await expect(e.corregirOrdeno.ejecutar(operador, { ordenoId: ordeno.id, solicitud: igual })).rejects.toThrow(
       CambioSinEfecto,

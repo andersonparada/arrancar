@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
@@ -53,6 +54,22 @@ describe('ordeños por API', () => {
       entregas: [{ comprador: 'Lácteos del Sur', litros: '80.00', referencia: 'B-100', compradorId: null }],
     });
     expect(lista.cuerpo.map((o: { id: string }) => o.id)).toEqual([id]);
+  });
+
+  it('con la misma clave de captura repetir devuelve el ordeño ya creado, con 200', async () => {
+    const datos = ordeno({ claveDeCaptura: randomUUID() });
+
+    const primero = await cuenta.propietario.post(RUTA, datos);
+    const segundo = await cuenta.propietario.post(RUTA, datos);
+    const otro = await cuenta.propietario.post(RUTA, { ...datos, litrosMerma: '3', litrosDescartados: '2' });
+    const sinClave = await cuenta.propietario.post(RUTA, { ...datos, claveDeCaptura: undefined });
+
+    expect(primero.estado).toBe(201);
+    expect(primero.cuerpo.repetido).toBe(false);
+    expect(segundo.estado).toBe(200);
+    expect(segundo.cuerpo).toMatchObject({ repetido: true, ordeno: { id: primero.cuerpo.ordeno.id } });
+    expect(otro.cuerpo.error.codigo).toBe('clave_de_captura_reutilizada');
+    expect(sinClave.estado).toBe(409);
   });
 
   it('rechaza destinos que no suman, entregas que no suman, fechas futuras y especies sin habilitar', async () => {

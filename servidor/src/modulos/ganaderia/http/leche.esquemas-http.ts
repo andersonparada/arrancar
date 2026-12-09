@@ -50,7 +50,7 @@ const datosDelOrdeno = {
 };
 
 /** Forma de lo que llega al registrar un ordeño; las reglas de negocio las revisa el dominio. */
-export const esquemaOrdeno = z.object({ localidadId: idObligatorio(), ...datosDelOrdeno }).strict();
+export const esquemaOrdeno = z.object({ localidadId: idObligatorio(), ...datosDelOrdeno, claveDeCaptura }).strict();
 
 /** Corregir un ordeño: cambia cualquier dato menos su finca. */
 export const esquemaCorreccionDeOrdeno = z.object(datosDelOrdeno).strict();

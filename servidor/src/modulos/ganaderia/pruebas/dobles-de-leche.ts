@@ -6,6 +6,7 @@ import type { PermisosDelOperador } from '../aplicacion/puertos/eventos-de-jorna
 import type { ConfiguracionDeLeche, RegimenDeLaEmpresa } from '../aplicacion/puertos/referencias-de-leche.js';
 import type {
   ControlGuardado,
+  OrdenoGuardado,
   RepositorioControlesLecheros,
   RepositorioOrdenos,
 } from '../aplicacion/puertos/repositorio-de-leche.js';
@@ -16,12 +17,20 @@ import type { Ordeno, OrdenoId } from '../dominio/ordeno.js';
 export class OrdenosEnMemoria implements RepositorioOrdenos {
   readonly registros = new Map<string, Ordeno>();
 
+  constructor(public registradoPor: string | null = null) {}
+
   async buscar(id: OrdenoId): Promise<Ordeno | null> {
     return this.registros.get(id.valor) ?? null;
   }
 
-  async agregar(ordeno: Ordeno): Promise<void> {
-    const { localidadId, fecha, turno, especie } = ordeno.instantanea();
+  async buscarPorClave(claveDeCaptura: string): Promise<OrdenoGuardado | null> {
+    const ordeno = [...this.registros.values()].find((o) => o.instantanea().claveDeCaptura === claveDeCaptura);
+    return ordeno ? { ordeno, registradoPor: this.registradoPor } : null;
+  }
+
+  async agregar(ordeno: Ordeno): Promise<boolean> {
+    const { localidadId, fecha, turno, especie, claveDeCaptura } = ordeno.instantanea();
+    if (claveDeCaptura && (await this.buscarPorClave(claveDeCaptura))) return false;
     const choca = [...this.registros.values()].some((otro) => {
       const propias = otro.instantanea();
       return (
@@ -33,6 +42,7 @@ export class OrdenosEnMemoria implements RepositorioOrdenos {
     });
     if (choca) throw new RecursoDuplicado('Esa finca ya tiene un ordeño de esa especie en ese día y turno.');
     this.registros.set(ordeno.id.valor, ordeno);
+    return true;
   }
 
   async guardar(ordeno: Ordeno): Promise<void> {
