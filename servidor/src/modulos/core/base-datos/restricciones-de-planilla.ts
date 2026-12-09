@@ -17,4 +17,6 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.datos_patronales': null,
   'planilla.conceptos': null,
   'planilla.conceptos_base': null,
+  'planilla.puestos': null,
+  'planilla.conceptos_de_puesto': null,
 };

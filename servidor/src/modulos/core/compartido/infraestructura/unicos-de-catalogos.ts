@@ -31,6 +31,7 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   },
   conceptos_de_planilla_codigo_unico: { mensaje: 'Ya existe un concepto con ese código.', campo: 'codigo' },
   conceptos_de_planilla_nombre_unico: { mensaje: 'Ya existe un concepto con ese nombre.', campo: 'nombre' },
+  puestos_nombre_unico: { mensaje: 'Ya existe un puesto con ese nombre.', campo: 'nombre' },
   fiestas_locales_anual_unica: {
     mensaje: 'Esa localidad ya tiene su fiesta anual: cámbiela, o registre una fiesta de una sola fecha.',
     campo: 'localidadId',
