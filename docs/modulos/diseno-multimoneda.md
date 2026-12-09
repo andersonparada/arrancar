@@ -1886,6 +1886,13 @@ debe mandar `moneda`, `tipoDeCambio` y `montoEnQuetzalesCentavos` (§9.3) y leva
 bancarización se compara con `totalEnQuetzalesCentavos` (V-12) en la lista de cargos para aplicar, la de pagar y los cargos
 de la contraseña. (3) `ContrasenaDto`, su resumen y la impresión exponen `moneda`.
 
+**Segunda corrección de la revisión (MM-C2).** (1) `contabilidad.saldos_de_auxiliares` (`SaldosParaContabilidadDrizzle`) responde
+**siempre en quetzales**: cada documento se convierte con su tipo (`round(saldo × tipo_de_cambio, 2)`, y lo mismo las retenciones por
+practicar y las de saldos pagados; en GTQ el tipo es 1), así que la apertura de un saldo inicial en dólares entra al tipo del corte y
+el aviso de retenciones pagadas dice «Q» con quetzales de verdad. Elegido convertir (y no rechazar) porque el cuadre de saldos
+iniciales ya está en quetzales y así concuerdan. Prueba: `cuentas-por-pagar-multimoneda-apertura`. (2) La prueba de `ListarCargosParaAplicar`
+pasó a su archivo (`listar-cargos-para-aplicar.prueba.ts`) por el máximo de líneas.
+
 **Pendiente para MM-C3 y MM-C4.** Los pagos (`registrador-de-diferencias`, líneas, anulación, reaplicar) siguen suponiendo
 quetzales y escriben tipo 1: **no se debe pagar un documento en dólares hasta MM-C3**. Los reportes, los saldos por proveedor, la
 antigüedad y `saldos-para-contabilidad` suman los montos tal como están (MM-C4 los separa por moneda).

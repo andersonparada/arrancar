@@ -33,7 +33,7 @@ function documentosAlCorte({ empresaId, corte, fechaDeInicio, proveedorId }: Par
   const delProveedor = proveedorId ? sql`and d.proveedor_id = ${proveedorId}::uuid` : sql``;
   return sql`docs as (
     select d.id, d.proveedor_id, d.tipo, d.origen, d.serie, d.numero, d.fecha_emision, d.vencimiento, d.total,
-           d.retenciones, d.saldo_al_inicio, d.retenciones_por_practicar, d.estado, d.creado_en,
+           d.retenciones, d.saldo_al_inicio, d.retenciones_por_practicar, d.estado, d.creado_en, d.tipo_de_cambio,
            ${fechaDeEfectoDelDocumentoSql(fechaDeInicio)} as fecha_de_efecto,
            coalesce(d.saldo_al_inicio, d.total - d.retenciones) as neto,
            coalesce(d.saldo_al_inicio, d.total) as base,
