@@ -1,5 +1,5 @@
 import { opcionesDeRegistros, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import type { DatosDeJornada } from '../../servicios/jornadas.api';
+import type { ActividadDeJornada, DatosDeJornada } from '../../servicios/jornadas.api';
 import type { Lote } from '../../servicios/lotes.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 
@@ -56,14 +56,17 @@ export function queFaltaParaBuscarAnimales(
   return '';
 }
 
-/** La jornada de pesaje que se abre; `null` si aún falta algo. */
-export function datosDeJornadaDePesaje(edicion: EdicionDeManga): DatosDeJornada | null {
+/** La jornada que se abre (de pesaje por omisión); `null` si aún falta algo. */
+export function datosDeJornadaDePesaje(
+  edicion: EdicionDeManga,
+  actividad: ActividadDeJornada = 'pesaje',
+): DatosDeJornada | null {
   if (queFaltaParaAbrirManga(edicion) || !edicion.localidadId) return null;
   return {
     fecha: edicion.fecha,
     localidadId: edicion.localidadId,
     loteId: edicion.loteId,
-    actividad: 'pesaje',
+    actividad,
     responsable: edicion.responsable.trim(),
     observaciones: null,
   };

@@ -3,7 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { apiJornadas, type Jornada } from '../../servicios/jornadas.api';
+import { apiJornadas, type ActividadDeJornada, type Jornada } from '../../servicios/jornadas.api';
 import { apiLotes, type Lote } from '../../servicios/lotes.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import {
@@ -71,7 +71,7 @@ function usarLoQueFalta(edicion: Ref<EdicionDeManga>) {
 }
 
 /** El paso de preparar la manga: elegir finca, lote (opcional), fecha y responsable, y abrir la jornada. */
-export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
+export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void, actividad: ActividadDeJornada = 'pesaje') {
   const sesion = usarSesion();
   const catalogos = usarCatalogos(['ganaderia.jornadas.crear']);
   const lotes = usarLotesAbiertos();
@@ -80,7 +80,7 @@ export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
   usarElecciones(edicion, catalogos.fincas, lotes);
 
   async function abrir(): Promise<void> {
-    const datos = datosDeJornadaDePesaje(edicion.value);
+    const datos = datosDeJornadaDePesaje(edicion.value, actividad);
     if (!datos) return;
     const abiertas: Jornada[] = [];
     if (await enviar(async () => abiertas.push(await apiJornadas.abrir(datos)))) alAbrir(abiertas[0] as Jornada);

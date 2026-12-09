@@ -8,10 +8,12 @@ import type {
   ArticuloParaElegirDto,
   OpcionDeCatalogoDto,
   PotreroParaElegirDto,
+  ProductoParaAplicarDto,
   RazaParaElegirDto,
 } from '../../aplicacion/dto/catalogos.dto.js';
 import type { ConsultasDeCatalogosDeGanaderia } from '../../aplicacion/puertos/consultas-de-catalogos.js';
 import { fierros } from './fierros.tablas.js';
+import { productosSanitarios } from './productos-sanitarios.tablas.js';
 import { razas } from './razas.tablas.js';
 
 /** Lee de Empresas, Terceros e Inventarios lo que Ganadería ofrece para elegir, con la seguridad de cada tabla. */
@@ -62,5 +64,20 @@ export class ConsultasDeCatalogosDeGanaderiaDrizzle implements ConsultasDeCatalo
       .from(fierros)
       .where(eq(fierros.activo, true))
       .orderBy(asc(fierros.nombre));
+  }
+
+  productosSanitarios(): Promise<ProductoParaAplicarDto[]> {
+    return transaccionEnCurso()
+      .select({
+        id: productosSanitarios.id,
+        nombre: productosSanitarios.nombre,
+        diasDeRetiroDeLeche: productosSanitarios.diasDeRetiroDeLeche,
+        diasDeRetiroDeCarne: productosSanitarios.diasDeRetiroDeCarne,
+        dosisSugerida: productosSanitarios.dosisSugerida,
+        unidadDeDosis: productosSanitarios.unidadDeDosis,
+      })
+      .from(productosSanitarios)
+      .where(eq(productosSanitarios.activo, true))
+      .orderBy(asc(productosSanitarios.nombre));
   }
 }

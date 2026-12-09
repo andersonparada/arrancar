@@ -11,6 +11,8 @@ export interface ListasPedidas {
   animales: boolean;
   /** Quien da de alta o corrige animales: además terceros, razas y fierros. */
   altaDeAnimales: boolean;
+  /** Quien registra aplicaciones sanitarias: los productos activos con sus días de retiro. */
+  aplicaciones: boolean;
 }
 
 /**
@@ -24,15 +26,19 @@ export class ObtenerCatalogosDeGanaderia {
 
   ejecutar(operador: Operador, pedidas: ListasPedidas): Promise<CatalogosDeGanaderiaDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
-    const { establecimientos, productosSanitarios, animales, altaDeAnimales } = pedidas;
-    const conTerceros = establecimientos || altaDeAnimales;
+    const { establecimientos, productosSanitarios, animales, altaDeAnimales, aplicaciones } = pedidas;
     return unidadDeTrabajo.ejecutar(operador, async () => ({
-      fincas: establecimientos || animales ? await consultas.fincas() : [],
-      terceros: conTerceros ? await consultas.terceros() : [],
-      articulos: productosSanitarios ? await consultas.articulos() : [],
-      parcelas: animales ? await consultas.parcelas() : [],
-      razas: altaDeAnimales ? await consultas.razas() : [],
-      fierros: altaDeAnimales ? await consultas.fierros() : [],
+      fincas: await siSePidio(establecimientos || animales, () => consultas.fincas()),
+      terceros: await siSePidio(establecimientos || altaDeAnimales, () => consultas.terceros()),
+      articulos: await siSePidio(productosSanitarios, () => consultas.articulos()),
+      parcelas: await siSePidio(animales, () => consultas.parcelas()),
+      razas: await siSePidio(altaDeAnimales, () => consultas.razas()),
+      fierros: await siSePidio(altaDeAnimales, () => consultas.fierros()),
+      productosSanitarios: await siSePidio(aplicaciones, () => consultas.productosSanitarios()),
     }));
   }
 }
+
+/** La lista que devuelve la consulta si se pidió; si no, vacía y sin consultar. */
+const siSePidio = <T>(pedida: boolean, consulta: () => Promise<T[]>): Promise<T[]> =>
+  pedida ? consulta() : Promise.resolve([]);
