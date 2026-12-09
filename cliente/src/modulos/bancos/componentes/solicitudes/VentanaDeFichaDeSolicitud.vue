@@ -2,11 +2,14 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { detallesDeLaFicha, tituloDeSolicitud } from '../../composables/solicitudes/detalles-de-solicitud';
-import type { Solicitud } from '../../servicios/solicitudes.api';
+import {
+  detallesDeLaFicha,
+  tituloDeSolicitud,
+  type SolicitudConMoneda,
+} from '../../composables/solicitudes/detalles-de-solicitud';
 
 /** La historia de una solicitud: quién la pidió, quién aprobó, cuándo y cómo terminó. */
-defineProps<{ solicitud: Solicitud | null }>();
+defineProps<{ solicitud: SolicitudConMoneda | null }>();
 defineEmits<{ cerrar: [] }>();
 </script>
 

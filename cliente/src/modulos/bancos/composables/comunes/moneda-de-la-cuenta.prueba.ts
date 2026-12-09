@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { equivalenteEnQuetzales, monedaDeLaCuenta, textoDeCuentaConMoneda } from './moneda-de-la-cuenta';
+import {
+  conMonedaDeLaCuenta,
+  equivalenteEnQuetzales,
+  monedaDeLaCuenta,
+  monedaDeLaCuentaPorId,
+  textoDeCuentaConMoneda,
+} from './moneda-de-la-cuenta';
 
 const opciones = [
   { valor: null, texto: 'Elija una opción' },
@@ -33,5 +39,23 @@ describe('moneda de la cuenta', () => {
     expect(equivalenteEnQuetzales('abc', '7.5')).toBeNull();
     expect(equivalenteEnQuetzales('10', null)).toBeNull();
     expect(equivalenteEnQuetzales('10', '0')).toBeNull();
+  });
+});
+
+describe('moneda por cuenta', () => {
+  const cuentas = [
+    { id: 'a', moneda: 'USD' },
+    { id: 'b', moneda: 'GTQ' },
+  ];
+
+  it('busca la moneda por id y usa quetzales si no hay', () => {
+    expect(monedaDeLaCuentaPorId(cuentas, 'a')).toBe('USD');
+    expect(monedaDeLaCuentaPorId(cuentas, 'x')).toBe('GTQ');
+    expect(monedaDeLaCuentaPorId(cuentas, null)).toBe('GTQ');
+  });
+
+  it('agrega la moneda de su cuenta a cada solicitud o cheque', () => {
+    const lista = conMonedaDeLaCuenta([{ cuentaBancariaId: 'a' }, { cuentaBancariaId: 'z' }], cuentas);
+    expect(lista.map((r) => r.moneda)).toEqual(['USD', 'GTQ']);
   });
 });

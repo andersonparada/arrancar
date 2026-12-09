@@ -8,6 +8,11 @@ export function monedaDeLaCuenta(opciones: OpcionDeRegistro[], cuentaId: string 
   return opciones.find((opcion) => opcion.valor === cuentaId)?.moneda ?? MONEDA_BASE;
 }
 
+/** La moneda de la cuenta con ese id en el catálogo de cuentas; quetzales si no hay cuenta o no se encuentra. */
+export function monedaDeLaCuentaPorId(cuentas: { id: string; moneda: string }[], cuentaId: string | null): string {
+  return cuentas.find((cuenta) => cuenta.id === cuentaId)?.moneda ?? MONEDA_BASE;
+}
+
 /** Los registros de una lista con la moneda de su cuenta, tomada del catálogo de cuentas (el servidor no la manda). */
 export function conMonedaDeLaCuenta<R extends { cuentaBancariaId: string }>(
   registros: R[],

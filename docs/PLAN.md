@@ -7263,7 +7263,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   del servidor, solicitudes y sugerencias aún en quetzales, y QA en el navegador. Corrección de la revisión de Opus (2026-12-08): las
   opciones de cuenta de la transferencia no llevaban la moneda (no salían «Sale/Entra»); se corrigió, se limpia «Entra» al dejar de cruzar
   monedas y el flujo muestra el efecto del tipo de cambio como línea del reporte. Pendiente: bloquear Moneda si la cuenta tiene movimientos
-  (requiere que el DTO lo informe).
+  (requiere que el DTO lo informe). Segunda corrección (2026-12-08): las solicitudes de aprobación (tarjeta, ficha, resumen de aprobar)
+  y los correlativos de cheques muestran el monto en la moneda de la cuenta; queda pendiente la moneda del «Acumulado del beneficiario».
 
 - **2026-12-02 · MM-B5 (Multimoneda, Bancos, servidor): respuestas a Multimoneda.** Bancos responde por el mediador
   `multimoneda.partidas_en_moneda_extranjera` (cada cuenta en moneda extranjera como fondo, con saldos y equivalentes en quetzales del

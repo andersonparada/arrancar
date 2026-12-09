@@ -2004,10 +2004,16 @@ cliente muestra sus mensajes).
   «≈» y la nota dice que el definitivo lo calcula el servidor; cheques de la lista de la empresa toman la moneda del catálogo de cuentas
   porque `ChequeListadoDto` no la trae.
 - **Pendientes:** (1) el listado de cheques de la empresa y «Correlativos de cheques» no traen la moneda del servidor (el primero la toma
-  del catálogo de cuentas; el segundo sigue mostrando quetzales); (2) solicitudes de aprobación, sugerencias y consumos por documentar
-  siguen en quetzales (la solicitud de un cheque o nota extranjera la valida el servidor al aprobar; una transferencia entre monedas
+  del catálogo de cuentas; el segundo, corregido el 2026-12-08, usa la moneda de la cuenta elegida en el filtro); (2) sugerencias y
+  consumos por documentar siguen en quetzales; las solicitudes de aprobación ya muestran su monto en la moneda de la cuenta (corregido
+  el 2026-12-08), pero «Acumulado del beneficiario» sigue con el formato de quetzales hasta saber en qué moneda lo calcula el servidor
+  (la solicitud de un cheque o nota extranjera la valida el servidor al aprobar; una transferencia entre monedas
   no se solicita: lo dice el servidor); (3) el detalle del origen del comprobante (documentos de Cuentas por pagar) sigue en quetzales
   hasta MM-C5; (4) QA en el navegador pendiente.
+- **Correcciones de la revisión de Opus (2026-12-08), segunda ronda:** el monto de las solicitudes de aprobación (tarjeta, ficha y
+  resumen de «Aprobar») sale en la moneda de su cuenta (`SolicitudConMoneda`, con `conMonedaDeLaCuenta` sobre el catálogo de cuentas) y
+  la tabla de «Correlativos de cheques» recibe la moneda de la cuenta elegida (`monedaDeLaCuentaPorId`); antes quien aprobaba veía
+  «Q 1,000.00» por US$1,000.00. Pruebas en `detalles-de-solicitud.prueba.ts` y `moneda-de-la-cuenta.prueba.ts`.
 - **Correcciones de la revisión de Opus (2026-12-08):** (1) las opciones de cuenta de la ventana de transferencia
   (`usarReferenciasDeTransferencia`) ahora llevan la moneda y «Nombre (USD)» (`opcionesDeCuentasConMoneda`, compartida con
   `usarReferenciasDeCuenta`); antes nunca aparecía «Sale/Entra» y la transferencia entre monedas se enviaba sin `montoDestino`.

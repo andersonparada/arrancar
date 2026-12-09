@@ -5,15 +5,15 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   detallesDeSolicitud,
   insigniaDeSolicitud,
+  type SolicitudConMoneda,
   tituloDeSolicitud,
 } from '../../composables/solicitudes/detalles-de-solicitud';
-import type { Solicitud } from '../../servicios/solicitudes.api';
 
 /**
  * La tarjeta de una solicitud: qué se pide, cuánto y cuántas aprobaciones lleva. Cada botón aparece solo si el
  * servidor dice que quien mira puede hacer esa acción (y tiene el permiso).
  */
-defineProps<{ registro: Solicitud }>();
+defineProps<{ registro: SolicitudConMoneda }>();
 defineEmits<{ ver: []; aprobar: []; rechazar: []; cancelar: []; referencia: [] }>();
 </script>
 
@@ -26,7 +26,9 @@ defineEmits<{ ver: []; aprobar: []; rechazar: []; cancelar: []; referencia: [] }
     sin-editar
   >
     <template #destacado>
-      <p class="text-sm font-semibold text-campo-700 dark:text-campo-400">{{ formatearMonto(registro.monto) }}</p>
+      <p class="text-sm font-semibold text-campo-700 dark:text-campo-400">
+        {{ formatearMonto(registro.monto, registro.moneda) }}
+      </p>
     </template>
     <template #acciones-extra>
       <BotonBase variante="fantasma" pequeno @click="$emit('ver')">Ver historia</BotonBase>
