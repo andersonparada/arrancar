@@ -14,6 +14,7 @@ const ESCRITOR = 'core/compartido/infraestructura/auditoria-postgres.ts';
 /** Lectores que solo miran un recurso propio sin datos sensibles. */
 const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
   'empresas/infraestructura/persistencia/historial-de-la-carga.drizzle.ts': ['empresas.cargas-iniciales'],
+  'cuentas-por-pagar/infraestructura/persistencia/documentos-revertidos.drizzle.ts': ['cuentas-por-pagar.documentos'],
   'bancos/infraestructura/persistencia/consultas-de-correlativos-de-cheques.drizzle.ts': ['bancos.cheques'],
   'bancos/infraestructura/persistencia/consultas-de-correlativos.drizzle.ts': [
     'bancos.movimientos',
@@ -29,10 +30,15 @@ function archivosDe(carpeta: string): string[] {
   });
 }
 
+/** Lector por tabla de Drizzle o por SQL crudo (`from core.auditoria`, `join core.auditoria`). */
+function leeAuditoria(texto: string): boolean {
+  return texto.includes('auditoria.tablas.js') || /\b(from|join)\s+core\.auditoria\b/i.test(texto);
+}
+
 const lectores = archivosDe(RAIZ)
   .map((ruta) => relative(RAIZ, ruta).replaceAll('\\', '/'))
   .filter((ruta) => ruta !== ESCRITOR && !ruta.endsWith('.prueba.ts'))
-  .filter((ruta) => readFileSync(join(RAIZ, ruta), 'utf8').includes('auditoria.tablas.js'));
+  .filter((ruta) => leeAuditoria(readFileSync(join(RAIZ, ruta), 'utf8')));
 
 describe('lectores de core.auditoria', () => {
   it('cada uno filtra los recursos sensibles o es un lector de recursos abiertos conocido', () => {
