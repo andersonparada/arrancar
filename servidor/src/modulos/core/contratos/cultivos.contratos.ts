@@ -44,6 +44,10 @@ export interface DatosDeInsumosDeAplicacion extends BaseDeEventoDeCultivos {
 /** Inventarios recosteó un insumo aplicado; `diferenciaCentavos` lleva signo. */
 export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
   aplicacionId: string;
+  /** El renglón recosteado y su artículo con el tipo de inventario: Contabilidad usa el inventario de ese tipo (§9.3). */
+  movimientoId: string;
+  articuloId: string;
+  tipoDeInventario: string;
   diferenciaCentavos: number;
   tratamiento: 'al_ciclo' | 'a_variacion';
 }

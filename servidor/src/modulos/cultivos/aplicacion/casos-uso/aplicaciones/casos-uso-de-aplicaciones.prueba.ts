@@ -225,6 +225,8 @@ describe('RegistrarAplicacion', () => {
 });
 
 describe('AnularAplicacion', () => {
+  const avisoDeAnulacion = () => publicador.publicados.at(-1)?.datos as { renglones: Array<{ costoCentavos: number }> };
+
   const anular = (aplicacionId: string, motivo = 'Se anotó dos veces') =>
     new AnularAplicacion(dependencias).ejecutar(operador, { aplicacionId, motivo, vista: TODO });
 
@@ -251,6 +253,7 @@ describe('AnularAplicacion', () => {
     await anular(aplicacion.id);
 
     expect(auxiliar.filas[1]?.montoCentavos).toBe(-380);
+    expect(avisoDeAnulacion().renglones[0]?.costoCentavos).toBe(380);
   });
 
   it('no anula dos veces ni una aplicación que no existe', async () => {

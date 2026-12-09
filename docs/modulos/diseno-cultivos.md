@@ -1909,3 +1909,13 @@ Labores y auxiliar de costos, programados en el servidor:
 - La tarifa viene de la configuración de la empresa (`cultivos.jornales.*`); escribir otra exige `cultivos.labores.cambiar-tarifa` y deja lo propuesto y lo confirmado en la auditoría. Sin `costos.ver` la labor viaja sin dinero y `GET /ciclos/:id/costos` responde 403.
 - Eventos `cultivos.jornales_devengados` y `cultivos.jornales_anulados` dentro de la transacción; `GET /cultivos/campo/recientes` (sin bodegas hasta CU-4); eliminar ciclo y plantación con auditoría; un ciclo pasa a `en_curso` al registrar su primera labor.
 - Decisiones: el trabajador no lleva `tercero_id`; el DTO del ciclo aún no trae montos; el aviso del salario mínimo solo se calcula al registrar; una parcela con labores no se quita del ciclo (`parcela_con_labores`).
+
+### CU-4 hecho (2026-12-09, servidor)
+
+Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; recálculo de insumos y anulación con rastro. Dónde el código se aparta del diseño, y por qué:
+
+- **`registrar_recalculo_de_insumo` también actualiza `renglones_de_aplicacion.costo`**, además de `aplicaciones.costo_total` (§5.17 decía «y nada más»; §5.18 y S-10 dejan esa tabla sin update). Se hizo así para que el costo del renglón siga igual al del movimiento recosteado; el update solo lo hace esa función, la aplicación nunca actualiza renglones.
+- `aplicaciones` lleva dos columnas más: `rubro_id` (el rubro con que se cargan los costos al auxiliar) y `observaciones`.
+- `aplicaciones_de_movimientos` devuelve además `movimiento_id`, `articulo_id` (migración `0012`), `localidad_id`, `cultivo_id` y `clase_de_ciclo`; ninguna es un monto.
+- **El oyente de `inventarios.documento_por_anular` (§9.1) no se programó**: Inventarios no publica ese aviso. Mientras, el mensaje lo da `DocumentoDeOtroModulo`.
+- **Contrato de eventos para Contabilidad (CU-CT):** `cultivos.insumos_recalculados` lleva `movimientoId`, `articuloId` y `tipoDeInventario` (acreditar el inventario de ese tipo, §9.3). `cultivos.aplicacion_anulada` lleva por renglón `costoCentavos` = lo que cargó el ciclo (costo actual del renglón menos lo llevado a `a_variacion`), igual a la fila contraria del auxiliar; lo llevado a variación ya lo recibió Contabilidad en `insumos_recalculados` y no se repite. CU-CT debe tomarlo así.

@@ -44,13 +44,16 @@ export class RepositorioDeAplicacionesDrizzle implements RepositorioDeAplicacion
       .where(eq(aplicaciones.id, id.valor));
   }
 
-  async variacionesDe(aplicacionId: string): Promise<number> {
+  async variacionesDe(aplicacionId: string): Promise<Map<string, number>> {
     const filas = await transaccionEnCurso()
-      .select({ diferencia: recalculosDeInsumos.diferencia })
+      .select({ movimientoId: recalculosDeInsumos.movimientoId, diferencia: recalculosDeInsumos.diferencia })
       .from(recalculosDeInsumos)
       .where(
         and(eq(recalculosDeInsumos.aplicacionId, aplicacionId), eq(recalculosDeInsumos.tratamiento, 'a_variacion')),
       );
-    return filas.reduce((suma, fila) => suma + aCentavos(fila.diferencia), 0);
+    const porMovimiento = new Map<string, number>();
+    for (const { movimientoId, diferencia } of filas)
+      porMovimiento.set(movimientoId, (porMovimiento.get(movimientoId) ?? 0) + aCentavos(diferencia));
+    return porMovimiento;
   }
 }

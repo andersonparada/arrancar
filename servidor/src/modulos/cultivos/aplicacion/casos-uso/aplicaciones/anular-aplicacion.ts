@@ -55,7 +55,8 @@ export class AnularAplicacion {
 
   /**
    * La fila contraria del auxiliar (lo que el ciclo cargó: el costo de salida y los recálculos que llegaron mientras
-   * estuvo abierto, sin lo que se llevó a variación) y el aviso a los demás módulos.
+   * estuvo abierto, sin lo que se llevó a variación) y el aviso a los demás módulos, que lleva por renglón lo
+   * mismo que cargó el ciclo (sin lo llevado a variación, que Contabilidad ya recibió en `insumos_recalculados`).
    */
   private async revertirCosto(
     operador: Operador,
@@ -64,20 +65,25 @@ export class AnularAplicacion {
     const { auxiliar, repositorio } = this.dependencias;
     const { aplicacion, fecha } = entrada;
     const variaciones = await repositorio.variacionesDe(aplicacion.id.valor);
-    const cargado = aplicacion.costoTotalCentavos - variaciones;
+    const cargado = aplicacion.costoTotalCentavos - [...variaciones.values()].reduce((suma, v) => suma + v, 0);
     if (cargado !== 0)
       await auxiliar.agregar(filaDeInsumos(aplicacion, { fecha, montoCentavos: -cargado, esReversa: true }));
-    await this.anunciar(operador, entrada);
+    await this.anunciar(operador, { ...entrada, variaciones });
   }
 
   private async anunciar(
     operador: Operador,
-    { ciclo, aplicacion, fecha }: { ciclo: Ciclo; aplicacion: Aplicacion; fecha: string },
+    {
+      ciclo,
+      aplicacion,
+      fecha,
+      variaciones,
+    }: { ciclo: Ciclo; aplicacion: Aplicacion; fecha: string; variaciones: ReadonlyMap<string, number> },
   ): Promise<void> {
     const { referencias, publicadorDeEventos } = this.dependencias;
     const articulos = await referencias.insumos(aplicacion.instantanea().renglones.map((r) => r.articuloId));
     const datos = datosDeEventoDeInsumos({
-      ...{ ciclo, aplicacion, fecha },
+      ...{ ciclo, aplicacion, fecha, variaciones },
       empresaId: operador.empresaId,
       tiposDeInventario: tiposDeInventarioDe(articulos),
     });

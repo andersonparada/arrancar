@@ -10,8 +10,8 @@ export interface RepositorioDeAplicaciones {
   agregar(aplicacion: Aplicacion): Promise<void>;
   /** Guarda la anulación (lo único que cambia de una aplicación registrada). */
   guardarAnulacion(aplicacion: Aplicacion): Promise<void>;
-  /** Lo recalculado que se llevó a variación (ciclo ya cerrado) y no está en el auxiliar, en centavos con signo. */
-  variacionesDe(aplicacionId: string): Promise<number>;
+  /** Lo recalculado que se llevó a variación (ciclo ya cerrado) y no está en el auxiliar, por movimiento, en centavos con signo. */
+  variacionesDe(aplicacionId: string): Promise<Map<string, number>>;
 }
 
 /** Lecturas para pantallas: devuelven datos planos con el dinero completo (el caso de uso lo recorta). */
@@ -79,6 +79,7 @@ export interface InventarioParaAplicar {
 /** Un insumo ya aplicado que Inventarios recosteó, con lo del ciclo que hace falta para anunciarlo. */
 export interface InsumoAfectado {
   movimientoId: string;
+  articuloId: string;
   aplicacionId: string;
   cicloId: string;
   localidadId: string;

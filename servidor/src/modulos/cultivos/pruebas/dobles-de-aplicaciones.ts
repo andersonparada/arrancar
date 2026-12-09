@@ -46,6 +46,7 @@ function aDto(aplicacion: Aplicacion): AplicacionDto {
 /** Aplicaciones en memoria: responden de repositorio y de consultas. */
 export class AplicacionesEnMemoria implements RepositorioDeAplicaciones, ConsultasDeAplicaciones {
   private readonly registros = new Map<string, Aplicacion>();
+  /** Lo llevado a variación, en centavos, sobre el primer renglón de la aplicación. */
   variaciones = 0;
 
   async buscarBloqueando(id: AplicacionId): Promise<Aplicacion | null> {
@@ -60,8 +61,9 @@ export class AplicacionesEnMemoria implements RepositorioDeAplicaciones, Consult
     this.registros.set(aplicacion.id.valor, aplicacion);
   }
 
-  async variacionesDe(): Promise<number> {
-    return this.variaciones;
+  async variacionesDe(aplicacionId: string): Promise<Map<string, number>> {
+    const primero = this.registros.get(aplicacionId)?.instantanea().renglones[0];
+    return new Map(primero && this.variaciones ? [[primero.movimientoId, this.variaciones]] : []);
   }
 
   async listar(): Promise<AplicacionDto[]> {

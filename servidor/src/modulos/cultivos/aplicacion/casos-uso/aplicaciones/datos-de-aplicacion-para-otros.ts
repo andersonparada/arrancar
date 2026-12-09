@@ -14,8 +14,10 @@ export function datosDeEventoDeInsumos(entrada: {
   aplicacion: Aplicacion;
   fecha: string;
   tiposDeInventario: ReadonlyMap<string, string>;
+  /** Lo llevado a variación por movimiento: se resta del costo de cada renglón. */
+  variaciones?: ReadonlyMap<string, number>;
 }) {
-  const { empresaId, ciclo, aplicacion, fecha, tiposDeInventario } = entrada;
+  const { empresaId, ciclo, aplicacion, fecha, tiposDeInventario, variaciones } = entrada;
   const { localidadId, cultivoId, clase } = ciclo.instantanea();
   const { id, documentoDeInventarioId, renglones } = aplicacion.instantanea();
   return {
@@ -24,7 +26,8 @@ export function datosDeEventoDeInsumos(entrada: {
     claseDeCiclo: clase,
     aplicacionId: id.valor,
     renglones: renglones.map(({ movimientoId, articuloId, costoCentavos }) => ({
-      ...{ movimientoId, articuloId, costoCentavos },
+      ...{ movimientoId, articuloId },
+      costoCentavos: costoCentavos - (variaciones?.get(movimientoId) ?? 0),
       tipoDeInventario: tiposDeInventario.get(articuloId) ?? '',
     })),
   };

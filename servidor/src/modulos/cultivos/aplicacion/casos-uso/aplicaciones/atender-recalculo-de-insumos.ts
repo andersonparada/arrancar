@@ -2,8 +2,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { EventoRegistrado } from '../../../../core/contratos/core.contratos.js';
+import { tiposDeInventarioDe } from './datos-de-aplicacion-para-otros.js';
 import { InsumosRecalculados } from '../../../dominio/eventos.js';
-import type { InsumoAfectado, RecalculosDeInsumos } from '../../puertos/aplicaciones.js';
+import type { InsumoAfectado, RecalculosDeInsumos, ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
 
 const NOMBRE_DEL_EVENTO = 'inventarios.costo_recalculado';
 
@@ -30,6 +31,7 @@ export class AtenderRecalculoDeInsumos {
   constructor(
     private readonly dependencias: {
       recalculos: RecalculosDeInsumos;
+      referencias: ReferenciasDeAplicaciones;
       reloj: Reloj;
       publicadorDeEventos: PublicadorEventos;
     },
@@ -55,16 +57,22 @@ export class AtenderRecalculoDeInsumos {
 
   /** Registra la diferencia y, si era nueva, la anuncia a los demás módulos. */
   private async registrar({ operador, eventoId, fecha, afectado, diferenciaCentavos }: Recalculo): Promise<void> {
-    const { aplicacionId, movimientoId, cicloId, localidadId, cultivoId, claseDeCiclo } = afectado;
+    const { aplicacionId, movimientoId } = afectado;
     const tratamiento = await this.dependencias.recalculos.registrar({
       ...{ aplicacionId, movimientoId, eventoId, fecha, diferenciaCentavos },
     });
     if (tratamiento === null) return;
+    const tipoDeInventario = await this.tipoDeInventarioDe(afectado.articuloId);
     await this.dependencias.publicadorDeEventos.publicar([
       new InsumosRecalculados({
-        ...{ localidadId, cicloId, cultivoId, claseDeCiclo, fecha, aplicacionId, diferenciaCentavos, tratamiento },
+        ...{ ...afectado, fecha, tipoDeInventario, diferenciaCentavos, tratamiento },
         empresaId: operador.empresaId,
       }),
     ]);
+  }
+
+  private async tipoDeInventarioDe(articuloId: string): Promise<string> {
+    const articulos = await this.dependencias.referencias.insumos([articuloId]);
+    return tiposDeInventarioDe(articulos).get(articuloId) ?? '';
   }
 }

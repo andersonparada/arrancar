@@ -5,6 +5,7 @@ import type { InsumoAfectado, RecalculosDeInsumos } from '../../aplicacion/puert
 
 type FilaAfectada = {
   movimiento_id: string;
+  articulo_id: string;
   aplicacion_id: string;
   ciclo_id: string;
   localidad_id: string;
@@ -14,6 +15,7 @@ type FilaAfectada = {
 
 const aInsumoAfectado = (fila: FilaAfectada): InsumoAfectado => ({
   movimientoId: fila.movimiento_id,
+  articuloId: fila.articulo_id,
   aplicacionId: fila.aplicacion_id,
   cicloId: fila.ciclo_id,
   localidadId: fila.localidad_id,
@@ -34,7 +36,7 @@ export class RecalculosDeInsumosDrizzle implements RecalculosDeInsumos {
       sql`, `,
     );
     const resultado = await transaccionEnCurso().execute<FilaAfectada>(
-      sql`select movimiento_id, aplicacion_id, ciclo_id, localidad_id, cultivo_id, clase_de_ciclo
+      sql`select movimiento_id, articulo_id, aplicacion_id, ciclo_id, localidad_id, cultivo_id, clase_de_ciclo
             from cultivos.aplicaciones_de_movimientos(array[${ids}]::uuid[])`,
     );
     return resultado.rows.map(aInsumoAfectado);

@@ -41,9 +41,10 @@ function dependenciasDeAplicaciones(): DependenciasDeAplicaciones {
  * aplicaciones **dentro** de la transacción de quien lo causó: el recálculo no se pierde.
  */
 function escucharRecalculos(dependencias: DependenciasDeAplicaciones): void {
-  const { reloj, publicadorDeEventos } = dependencias;
+  const { reloj, publicadorDeEventos, referencias } = dependencias;
   const atender = new AtenderRecalculoDeInsumos({
     recalculos: new RecalculosDeInsumosDrizzle(),
+    referencias,
     reloj,
     publicadorDeEventos,
   });
