@@ -1,0 +1,57 @@
+import type { DetalleDeRegistro } from '@/modulos/core/tipos';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { Labor } from '../../servicios/labores.api';
+
+/** Cómo se llama cada origen de una fila del auxiliar de costos. */
+export const OPCIONES_DE_ORIGEN_DE_COSTO: Record<string, string> = {
+  saldo_inicial: 'Saldo inicial',
+  jornales: 'Jornales',
+  insumos: 'Insumos',
+  asignacion: 'Asignación de costos',
+  reparto: 'Reparto de costos comunes',
+  depreciacion: 'Depreciación',
+  renta_en_especie: 'Renta en especie',
+  recalculo_de_insumos: 'Recálculo de insumos',
+  cosecha: 'Cosecha',
+  perdida: 'Pérdida',
+  liquidacion: 'Liquidación',
+  traslado_a_activo: 'Traslado a activo fijo',
+};
+
+/** El número que ve el operador: «2026-15» para la labor 15 del año. */
+export const numeroDeLabor = (labor: Pick<Labor, 'anio' | 'numero'>): string => `${labor.anio}-${labor.numero}`;
+
+/**
+ * El costo que el auxiliar carga y revierte: jornales más prestaciones y cuotas patronales (en centavos, sin errores de
+ * redondeo). Es `null` si el servidor no mandó costos (quien no los ve).
+ */
+export function costoTotalDeLabor(labor: Pick<Labor, 'costoDeJornales' | 'cargaLaboral'>): string | null {
+  if (labor.costoDeJornales === null) return null;
+  return centavosATexto((aCentavos(labor.costoDeJornales) ?? 0) + (aCentavos(labor.cargaLaboral ?? '0') ?? 0));
+}
+
+/** Lo que muestra la tarjeta de una labor; el costo solo aparece si el servidor lo mandó (quien ve costos). */
+export function resumenDeLabor(labor: Labor): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [
+    { etiqueta: 'Ciclo', valor: labor.cicloCodigo },
+    { etiqueta: 'Fecha', valor: formatearFecha(labor.fecha) },
+    { etiqueta: 'Jornales', valor: formatearCantidad(labor.jornales) },
+    { etiqueta: 'Parcela', valor: labor.parcelaCodigo ?? 'Todo el ciclo' },
+  ];
+  const costo = costoTotalDeLabor(labor);
+  if (costo !== null) detalles.push({ etiqueta: 'Costo', valor: formatearMonto(costo) });
+  if (labor.estado === 'anulada')
+    detalles.push({ etiqueta: 'Motivo de la anulación', valor: labor.motivoDeAnulacion ?? '—', largo: true });
+  return detalles;
+}
+
+/** El título de la tarjeta: la labor y su número. */
+export const tituloDeLabor = (labor: Labor): string => `${labor.tipoDeLaborNombre} · ${numeroDeLabor(labor)}`;
+
+/** Lo que se le dice al operador antes de anular: qué pasa con la labor y con su costo. */
+export function resumenDeAnulacionDeLabor(labor: Labor): string {
+  const total = costoTotalDeLabor(labor);
+  const costo = total === null ? '' : ` y se revierte su costo de ${formatearMonto(total)}`;
+  return `La labor ${numeroDeLabor(labor)} del ${formatearFecha(labor.fecha)} queda anulada${costo}. No se borra: sigue en el historial con su motivo.`;
+}

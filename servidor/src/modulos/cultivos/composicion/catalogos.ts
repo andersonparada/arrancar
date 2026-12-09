@@ -1,6 +1,7 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ObtenerCatalogosDeCultivos } from '../aplicacion/casos-uso/catalogos/obtener-catalogos-de-cultivos.js';
 import { rutasDeCatalogos } from '../http/catalogos.rutas.js';
+import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
 import { ConsultasCultivosDrizzle } from '../infraestructura/persistencia/consultas-cultivos.drizzle.js';
 import { ConsultasDeReferenciasDeSiembraDrizzle } from '../infraestructura/persistencia/consultas-de-referencias-de-siembra.drizzle.js';
 import { ConsultasDestinosDrizzle } from '../infraestructura/persistencia/consultas-destinos.drizzle.js';
@@ -21,5 +22,6 @@ export const rutasDeCatalogosDeCultivos = () =>
       destinos: new ConsultasDestinosDrizzle(),
       rubros: new ConsultasRubrosDrizzle(),
       tiposDeLabor: new ConsultasTiposDeLaborDrizzle(),
+      ciclos: new ConsultasCiclosDrizzle(),
     }),
   );

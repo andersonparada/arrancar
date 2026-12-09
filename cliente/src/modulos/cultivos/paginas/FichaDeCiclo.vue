@@ -13,6 +13,8 @@ import ResumenDelCiclo from '../componentes/ciclos/ResumenDelCiclo.vue';
 import VentanaDeAnulacionDeCiclo from '../componentes/ciclos/VentanaDeAnulacionDeCiclo.vue';
 import VentanaDeSiembra from '../componentes/ciclos/VentanaDeSiembra.vue';
 import PestanasDeFicha from '../componentes/siembra/PestanasDeFicha.vue';
+import CostosDelCiclo from '../componentes/labores/CostosDelCiclo.vue';
+import PanelDeLabores from '../componentes/labores/PanelDeLabores.vue';
 import PanelDePresupuesto from '../componentes/presupuesto/PanelDePresupuesto.vue';
 import { VENTANAS_CULTIVOS } from '../textos';
 
@@ -67,6 +69,8 @@ const editar = () => router.push({ name: 'cultivos.ciclos.editar', params: { cic
         :detalles="detallesDeCiclo(ciclo, mostrar)"
         :parcelas="parcelasDelCiclo(ciclo, mostrar)"
       />
+      <PanelDeLabores v-else-if="pestana === 'labores' && ficha.labores" :labores="ficha.labores" />
+      <CostosDelCiclo v-else-if="pestana === 'costos' && ficha.costos" :auxiliar="ficha.costos" />
       <PanelDePresupuesto v-else-if="ficha.presupuesto" :presupuesto="ficha.presupuesto" :ciclo="ciclo" />
     </div>
 

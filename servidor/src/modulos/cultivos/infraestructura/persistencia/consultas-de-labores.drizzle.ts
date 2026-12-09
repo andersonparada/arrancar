@@ -168,7 +168,7 @@ export class ConsultasDeLaboresDrizzle implements ConsultasDeLabores {
       .innerJoin(tiposDeLabor, eq(labores.tipoDeLaborId, tiposDeLabor.id))
       .where(propias)
       .groupBy(tiposDeLabor.id)
-      .orderBy(asc(tiposDeLabor.nombre));
+      .orderBy(desc(sql`count(*)`), asc(tiposDeLabor.nombre));
   }
 
   private async conDetalle(filas: FilaDeLabor[]): Promise<LaborDto[]> {

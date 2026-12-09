@@ -20,6 +20,8 @@ const PERMISOS_DE_ALTA = [
   'cultivos.plantaciones.editar',
 ];
 
+const PERMISOS_DE_LABORES = ['cultivos.labores.ver', 'cultivos.labores.crear'];
+
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
   permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));
 
@@ -39,6 +41,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeCultivos): FastifyPl
           altaDeSiembras: tieneAlguno(solicitud, PERMISOS_DE_ALTA),
           presupuesto:
             tieneAlguno(solicitud, ['cultivos.ciclos.editar']) && tieneAlguno(solicitud, ['cultivos.costos.ver']),
+          labores: tieneAlguno(solicitud, PERMISOS_DE_LABORES),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);
