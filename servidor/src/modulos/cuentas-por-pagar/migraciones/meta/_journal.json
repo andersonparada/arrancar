@@ -127,6 +127,13 @@
       "when": 1796822157059,
       "tag": "0017_pago_con_tarjeta",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796822409434,
+      "tag": "0018_multimoneda",
+      "breakpoints": true
     }
   ]
 }

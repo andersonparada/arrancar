@@ -781,7 +781,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 
 | Paso | Qué | Depende de |
 |---|---|---|
-| **MM-C1** (servidor, datos) | Migración de §6.5 (columnas, llaves con moneda, rellenos, mensajes) | MM-1 |
+| **MM-C1** (servidor, datos) — hecho | Migración de §6.5 (columnas, llaves con moneda, rellenos, mensajes) | MM-1 |
 | **MM-C2** (servidor, documentos) | Recibir con moneda, saldos iniciales extranjeros (y Excel), contraseñas de una moneda, notas de la misma moneda, ajustes y reintegros | MM-C1, MM-L2 |
 | **MM-C3** (servidor, pagos) | §7.4.5: misma moneda, cruzados en los dos sentidos, retención, bancarización, efectivo, apertura, reaplicar, eventos | MM-C2, MM-B2 |
 | **MM-C4** (servidor, reportes) | R1 a R12 por moneda | MM-C3 |
@@ -1967,3 +1967,50 @@ diferencial lo calcula Multimoneda.
   del corte a propósito. Prueba de API en `bancos-multimoneda-apertura`.
 - Pruebas: unitarias de los dos casos de uso (dobles en memoria) y de API `bancos-multimoneda-preguntas` (fondo, rango posterior y
   anterior, cuentas en quetzales, conversión y su anulación en el mismo mes y en otro, por revisar, aislamiento por empresa).
+
+### MM-C1: lo programado
+
+Migración `cuentas-por-pagar/0018_multimoneda` (generada con `bd:generar`; el relleno, el orden y el disparador, a mano).
+
+**Columnas.** `documentos`: `moneda`, `tipo_de_cambio`, `fecha_del_tipo_de_cambio`, `total_en_quetzales`,
+`retenciones_en_quetzales`. `contrasenas`, `contrasena_documentos` y `aplicaciones_de_reintegros`: `moneda`.
+`aplicaciones_de_notas`, `ajustes_de_saldo` y `reintegros`: `moneda`, `tipo_de_cambio`, `monto_en_quetzales` (el reintegro
+con llave a `core.monedas`). `pagos`: `moneda`, `moneda_de_los_cargos`, `tipo_de_cambio`, `tipo_de_referencia`,
+`monto_en_quetzales`. `aplicaciones_de_pagos`: `moneda`, `monto_pagado`, `monto_en_quetzales`. Todo lo existente queda en
+`GTQ`, tipo 1 y equivalentes iguales a los montos (se agregan sin `NOT NULL`, se rellenan y luego se exige).
+`retiros_de_efectivo` no cambia (solo GTQ, lo cuidará el dominio).
+
+**Corrección de la revisión.** El check `pagos_monedas_cruzadas_solo_con_movimiento` deja cruzar monedas a `cheque`, `nota_de_debito` y `tarjeta` (los tres crean su movimiento; migración `0018_tarjeta_cruza_monedas`). `cheque_de_apertura`, `nota_ligada`, `cuenta_de_apertura` y `efectivo` no cruzan (sin movimiento propio, o solo GTQ): pendiente para MM-C3 confirmar si el cheque de apertura debe cruzar. El snapshot de 0017 llevaba mal el nombre del check de `aplicaciones_de_pagos` (corregido).
+
+**Llaves con moneda.** Únicos nuevos: `documentos_id_moneda_unico`, `contrasenas_id_moneda_unico` y
+`pagos_id_moneda_de_cargos_unico` (con `moneda_de_los_cargos`). Se reemplazan por las mismas con `moneda` al final:
+`contrasena_documentos_contrasena_fk` y `…_documento_fk`, `aplicaciones_nota_fk` y `aplicaciones_cargo_fk`,
+`aplicaciones_de_pagos_cargo_fk`, `ajustes_documento_fk` y `aplicaciones_de_reintegros_nota_fk`. **Decisión:** también
+`aplicaciones_de_pagos_pago_fk` apunta a `pagos.moneda_de_los_cargos`, así la base hace cumplir «un pago, cargos de una
+sola moneda» (PU-12) y no solo el dominio.
+
+**Checks.** `<tabla>_quetzales_sin_cambio` en documentos, aplicaciones de notas, ajustes, reintegros y pagos (GTQ ⇒ tipo 1 y
+equivalente igual al monto; en el pago solo si ambas monedas son GTQ); `documentos_tipo_de_cambio_positivo`,
+`documentos_extranjera_con_fecha_de_tipo` (la fecha del tipo es obligatoria fuera de GTQ, como en el libro);
+`pagos_monedas_cruzadas_solo_con_movimiento` (solo `cheque` y `nota_de_debito`), `pagos_efectivo_en_quetzales`,
+`pagos_tipo_de_cambio_positivo`, `pagos_tipo_de_referencia_positivo` y `aplicaciones_de_pagos_montos_convertidos_positivos`.
+**Decisión:** los equivalentes de documentos, notas, ajustes, reintegros y pagos no llevan check de «positivo»: un monto
+chico en una moneda fuerte puede redondearse a cero quetzales y no debe romper el registro.
+
+**Disparador transitorio** `completar_equivalentes_en_quetzales` (antes de insertar, en las seis tablas con equivalente):
+si la moneda es GTQ y el equivalente viene vacío lo iguala al monto (y en `documentos`, al cambiar el total o las
+retenciones sin tocar el equivalente, este los sigue); en moneda extranjera no supone nada (sin equivalente, `NOT NULL`
+rechaza la fila). Existe para que lo que escribe solo en quetzales (los repositorios de hoy y casi todas las
+pruebas con SQL directo) siga igual hasta MM-C2 y MM-C3, que escribirán los equivalentes explícitos.
+
+**Orden de las llaves.** PostgreSQL revisa las llaves en el orden en que se crearon y las pruebas esperan ese orden en los
+mensajes; por eso la migración rehace `aplicaciones_de_pagos_en_la_contrasena_fk` después de las del pago y el cargo. Los
+nombres de los `check` nuevos se eligen para no tapar a los viejos (se revisan por orden alfabético).
+
+**Código.** Los repositorios escriben hoy los equivalentes explícitos en quetzales (mismo monto) y la actualización de un
+saldo inicial los mantiene; el dominio aún no lleva la moneda (es de MM-C2). `moneda.columnas.ts` y
+`documentos.restricciones-de-moneda.ts`, `pagos.restricciones-de-moneda.ts` guardan las piezas. Mensajes:
+`contrasena_documentos_documento_fk` y `…_contrasena_fk` dicen «mismo proveedor, empresa y moneda» (las demás llaves
+nuevas también se usan al borrar, así que siguen con el mensaje genérico; un `check` fallido sigue siendo un 500: el dominio
+valida antes). Pruebas: `multimoneda.prueba.ts` y `multimoneda-pagos.prueba.ts` (relleno, dólares, llaves, cruces,
+efectivo) y la de `errores-de-postgres`.

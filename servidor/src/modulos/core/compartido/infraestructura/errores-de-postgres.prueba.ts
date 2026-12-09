@@ -75,6 +75,15 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
     }
   });
 
+  it('las llaves de la contraseña y su documento dicen que deben coincidir también en la moneda', () => {
+    for (const llave of ['contrasena_documentos_documento_fk', 'contrasena_documentos_contrasena_fk']) {
+      const error = interpretarErrorDePostgres(errorDePostgres('23503', llave));
+
+      expect(error).toBeInstanceOf(RecursoEnUso);
+      expect(error?.message).toContain('misma moneda');
+    }
+  });
+
   it('un rango que se traslapa es una regla de negocio infringida, con mensaje propio si se conoce la restricción', () => {
     const error = interpretarErrorDePostgres(errorDePostgres('23P01', 'vigencias_de_combustible_sin_traslape'));
 

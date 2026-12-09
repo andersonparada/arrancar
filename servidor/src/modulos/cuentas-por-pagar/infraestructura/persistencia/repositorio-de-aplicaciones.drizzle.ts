@@ -27,6 +27,8 @@ export class RepositorioDeAplicacionesDrizzle implements RepositorioDeAplicacion
           notaId: nota.id,
           cargoId,
           monto: deCentavos(montoCentavos),
+          // Solo quetzales hasta MM-C2: el equivalente es el mismo monto.
+          montoEnQuetzales: deCentavos(montoCentavos),
           forma,
           fecha,
           referencia,

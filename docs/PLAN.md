@@ -7293,3 +7293,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   registrar este pago») y dice el cargo neto que quedará en la tarjeta (total menos retenciones, como lo calcula el
   servidor) y que el estado de cuenta puede traer otro monto; el resumen previo repite la corrección. Pruebas en
   `pago-con-tarjeta.prueba.ts` (fallan si el aviso no lleva a corregir antes de registrar). Sigue pendiente la opción (b).
+- 2026-12-02 · MM-C1 (migración de §6.5 en Cuentas por pagar). `0018_multimoneda`: moneda, tipo y equivalentes en quetzales
+  en documentos, contraseñas, notas, pagos y sus líneas, ajustes y reintegros; llaves compuestas con moneda (contraseña y
+  documento, nota y cargo, línea y cargo, línea y pago con `moneda_de_los_cargos`, ajuste y reintegro con su nota); checks
+  de «quetzales sin cambio», de cruces solo con cheque o nota de débito y de efectivo solo en GTQ. Lo existente se rellena
+  en GTQ. Un disparador transitorio completa el equivalente de lo escrito solo en quetzales; MM-C2 y MM-C3 los escriben
+  explícitos. Sin cambios de comportamiento. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-C1: lo
+  programado»).
+- 2026-12-02 · MM-C1, corrección de la revisión de Opus: `0018_multimoneda` (el check ya sale corregido en la unión con main, sin migración aparte) deja cruzar monedas también a la
+  forma `tarjeta`; el snapshot de 0017 con el nombre correcto del check de `aplicaciones_de_pagos`.

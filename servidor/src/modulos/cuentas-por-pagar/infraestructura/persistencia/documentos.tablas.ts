@@ -14,7 +14,9 @@ import {
   restriccionesDeSaldoInicial,
   restriccionesDeTextoYEstado,
 } from './documentos.restricciones-de-saldos.js';
+import { restriccionesDeMonedaDelDocumento } from './documentos.restricciones-de-moneda.js';
 import { esquemaCuentasPorPagar } from './esquema.tablas.js';
+import { monedaConLlave, montoEnQuetzales, tipoDeCambio } from './moneda.columnas.js';
 
 /**
  * Un documento por pagar: de Libro de compras (facturas y demás cargos, y notas de crédito, que son abonos) o un saldo
@@ -48,6 +50,14 @@ export const documentos = esquemaCuentasPorPagar.table(
     fechaEmision: date().notNull(),
     total: numeric({ precision: 14, scale: 2 }).notNull(),
     retenciones: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** La moneda del documento: `total`, `retenciones` y los saldos están en ella (la deuda). */
+    moneda: monedaConLlave(),
+    /** El del libro; en un saldo inicial, el de la fecha de corte. */
+    tipoDeCambio: tipoDeCambio(),
+    fechaDelTipoDeCambio: date(),
+    /** Los montos fiscales, copiados del libro (en quetzales, igual a `total` y `retenciones`). */
+    totalEnQuetzales: montoEnQuetzales(),
+    retencionesEnQuetzales: montoEnQuetzales(),
     /** Solo el saldo inicial: lo que faltaba pagar al corte, sin retenciones. */
     saldoAlInicio: numeric({ precision: 14, scale: 2 }),
     /** Solo el saldo inicial: retenciones que la empresa todavía no practicó (informativa). */
@@ -71,6 +81,7 @@ export const documentos = esquemaCuentasPorPagar.table(
   },
   (t) => [
     ...restriccionesDeValores(t),
+    ...restriccionesDeMonedaDelDocumento(t),
     ...restriccionesDeEstado(t),
     ...llavesDeDocumento(t),
     ...indicesDeDocumento(t),

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  char,
   date,
   foreignKey,
   integer,
@@ -13,12 +14,15 @@ import {
 } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { monedas } from '../../../core/monedas/infraestructura/persistencia/monedas.tablas.js';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import type { FormaDePago } from '../../dominio/pagos.js';
 import { restriccionesDeEstadoYAnulacion } from './anulacion.restricciones.js';
 import { esquemaCuentasPorPagar } from './esquema.tablas.js';
+import { monedaConLlave, montoEnQuetzales, tipoDeCambio } from './moneda.columnas.js';
 import { indicesDePago } from './pagos.indices.js';
+import { restriccionesDeMonedaDelPago } from './pagos.restricciones-de-moneda.js';
 import { restriccionesDePago } from './pagos.restricciones.js';
 import { retirosDeEfectivo } from './retiros-de-efectivo.tablas.js';
 
@@ -44,7 +48,19 @@ export const pagos = esquemaCuentasPorPagar.table(
     forma: text().$type<FormaDePago>().notNull(),
     /** La del movimiento (un cheque posfechado lleva la suya), la de la aplicación o la de inicio con carga abierta. */
     fecha: date().notNull(),
+    /** En la moneda de los cargos que paga (la deuda). */
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** La de la cuenta bancaria de la que sale; en la cuenta de apertura, la de los cargos. */
+    moneda: monedaConLlave(),
+    monedaDeLosCargos: char({ length: 3 })
+      .notNull()
+      .default('GTQ')
+      .references(() => monedas.codigo),
+    /** El de la liquidación, aplicado a todo el pago. */
+    tipoDeCambio: tipoDeCambio(),
+    /** La referencia del Banguat de la fecha, para mostrar lo acordado contra lo oficial. */
+    tipoDeReferencia: numeric({ precision: 16, scale: 8 }),
+    montoEnQuetzales: montoEnQuetzales(),
     /** El cheque o la nota de Bancos; nulo en la cuenta de apertura y en efectivo (el movimiento es del retiro). */
     movimientoId: uuid(),
     /** El retiro del que sale el efectivo; solo en la forma efectivo, y obligatorio en ella. */
@@ -88,6 +104,7 @@ export const pagos = esquemaCuentasPorPagar.table(
       foreignColumns: [movimientos.id],
     }),
     ...restriccionesDePago(t),
+    ...restriccionesDeMonedaDelPago(t),
     ...restriccionesDeEstadoYAnulacion('pagos', t),
     unique('pagos_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
     unique('pagos_id_proveedor_unico').on(t.id, t.empresaId, t.proveedorId),

@@ -5,6 +5,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { restriccionesDeContrasena } from './contrasenas.restricciones.js';
 import { esquemaCuentasPorPagar } from './esquema.tablas.js';
+import { monedaDeLaFila } from './moneda.columnas.js';
 
 /**
  * Contraseña de pago: agrupa documentos de un proveedor con la fecha de pago prometida. No guarda montos (se calculan
@@ -19,6 +20,8 @@ export const contrasenas = esquemaCuentasPorPagar.table(
       .notNull()
       .references(() => empresas.id, { onDelete: 'cascade' }),
     proveedorId: uuid().notNull(),
+    /** Una contraseña, una moneda: solo recibe documentos de ella. */
+    moneda: monedaDeLaFila(),
     /** Del correlativo `cuentas-por-pagar.contrasenas`. */
     numero: integer().notNull(),
     /** El año del número si la empresa reinicia sus correlativos cada año; 0 si no. */
@@ -46,6 +49,7 @@ export const contrasenas = esquemaCuentasPorPagar.table(
     ...restriccionesDeContrasena(t),
     unique('contrasenas_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
     unique('contrasenas_id_proveedor_unico').on(t.id, t.empresaId, t.proveedorId),
+    unique('contrasenas_id_moneda_unico').on(t.id, t.empresaId, t.proveedorId, t.moneda),
     index('contrasenas_proveedor_idx').on(t.proveedorId),
     index('contrasenas_lista_idx').on(t.empresaId, t.estado, t.fecha),
     index('contrasenas_pago_idx')

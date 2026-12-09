@@ -18,6 +18,7 @@ import {
   prepararEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { conMontoEnQuetzales, conMontosConvertidos } from './quetzales.soporte.js';
 import { prepararBancos } from './movimientos-de-bancos.soporte.js';
 import { pagos } from './pagos.tablas.js';
 
@@ -59,15 +60,17 @@ async function crearPago(proveedorId = e.proveedorA) {
   const [fila] = await enTransaccionSegura(contexto(), async (tx) =>
     tx
       .insert(pagos)
-      .values({
-        empresaId: e.empresaA1,
-        proveedorId,
-        numero: secuencia,
-        forma: 'cheque',
-        fecha: '2026-03-15',
-        monto: '100',
-        movimientoId: await nuevoMovimiento(),
-      })
+      .values(
+        conMontoEnQuetzales({
+          empresaId: e.empresaA1,
+          proveedorId,
+          numero: secuencia,
+          forma: 'cheque' as const,
+          fecha: '2026-03-15',
+          monto: '100',
+          movimientoId: await nuevoMovimiento(),
+        }),
+      )
       .returning(),
   );
   return fila!;
@@ -104,15 +107,17 @@ describe('líneas de un pago', () => {
     cambios: Partial<typeof aplicacionesDePagos.$inferInsert> = {},
   ) =>
     enTransaccionSegura(contexto(), (tx) =>
-      tx.insert(aplicacionesDePagos).values({
-        empresaId: e.empresaA1,
-        proveedorId: e.proveedorA,
-        pagoId: base.pago.id,
-        contrasenaId: base.contrasena.id,
-        cargoId: base.documento.id,
-        monto: '50',
-        ...cambios,
-      }),
+      tx.insert(aplicacionesDePagos).values(
+        conMontosConvertidos({
+          empresaId: e.empresaA1,
+          proveedorId: e.proveedorA,
+          pagoId: base.pago.id,
+          contrasenaId: base.contrasena.id,
+          cargoId: base.documento.id,
+          monto: '50',
+          ...cambios,
+        }),
+      ),
     );
 
   it('aplica un cargo de la contraseña, una sola vez por pago', async () => {
