@@ -16,6 +16,7 @@ import type {
   PlazoPorOmision,
   RepositorioDeDocumentos,
 } from '../../puertos/puertos-de-documentos.js';
+import type { MonedasDelSaldo, TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type {
   CargaInicial,
@@ -33,6 +34,8 @@ export interface DependenciasDeSaldosIniciales {
   proveedores: ProveedoresParaSaldos;
   condiciones: CondicionesDeProveedores;
   plazo: PlazoPorOmision;
+  monedas: MonedasDelSaldo;
+  tiposDeCambio: TiposDeCambioPorPagar;
   auditoria: Auditoria;
   reloj: Reloj;
 }

@@ -80,7 +80,7 @@ export function dtoDeCargoDeContrasena(
     comprometido: deCentavos(comprometidoCentavos),
     comprometidoHasta: posfechadosDe(fila.pagosVigentes, hoy).comprometidoHasta,
     retencionesPorPracticar: textoONulo(documento.retencionesPorPracticarCentavos),
-    sobreUmbralDeBancarizacion: superaElUmbralDeBancarizacion(documento.totalCentavos, umbralCentavos),
+    sobreUmbralDeBancarizacion: superaElUmbralDeBancarizacion(documento.totalEnQuetzalesCentavos, umbralCentavos),
   };
 }
 
@@ -131,6 +131,7 @@ const datosDe = (c: ContrasenaGuardada) => ({
   proveedorNit: c.proveedorNit,
   observaciones: c.observaciones,
   estado: c.estado,
+  moneda: c.moneda,
   impresa: c.impresaEn !== null,
   impresaEn: c.impresaEn,
   anulacion: c.anulacion,
@@ -174,6 +175,7 @@ export function dtoResumenDeContrasena(
     fecha: contrasena.fecha,
     fechaDePago: contrasena.fechaDePago,
     proveedorNombre: contrasena.proveedorNombre,
+    moneda: contrasena.moneda,
     documentos: documentos.length,
     saldo: deCentavos(saldoCentavos),
     disponible: deCentavos(disponibleCentavos),

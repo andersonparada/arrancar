@@ -11,6 +11,7 @@ import {
   ReferenciaObligatoria,
 } from './errores-de-ajustes.js';
 import { NoEsNotaConSaldo } from './errores-de-aplicaciones.js';
+import { AjusteEnMonedaExtranjeraNoDisponible } from './errores-de-moneda.js';
 
 /** Lo que se pide para ajustar, ya con el monto en centavos. */
 export interface DatosDelAjuste {
@@ -37,6 +38,15 @@ export function exigirNotaQueSeAjusta(nota: DocumentoPorPagar): void {
 }
 
 /**
+ * Hasta MM-C3 el evento del ajuste no lleva moneda ni equivalente y Contabilidad lo toma como quetzales: solo se ajusta
+ * una nota en quetzales.
+ * @throws AjusteEnMonedaExtranjeraNoDisponible
+ */
+export function exigirAjusteEnQuetzales(nota: DocumentoPorPagar): void {
+  if (nota.moneda !== 'GTQ') throw new AjusteEnMonedaExtranjeraNoDisponible(nota.moneda);
+}
+
+/**
  * Causa conocida, monto entre cero y el saldo libre, tope de la diferencia menor y referencia (obligatoria al compensar
  * con otra cuenta).
  * @throws CausaDeAjusteInvalida, MontoDeAjusteInvalido, AjusteMayorQueElSaldoLibre, DiferenciaMenorSobreElTope,
@@ -52,9 +62,10 @@ export function validarAjuste(
   const { montoCentavos } = datos;
   if (montoCentavos <= 0) throw new MontoDeAjusteInvalido();
   if (montoCentavos > nota.saldoLibreCentavos) {
-    throw new AjusteMayorQueElSaldoLibre(etiquetaDe(nota.documento), nota.saldoLibreCentavos);
+    throw new AjusteMayorQueElSaldoLibre(etiquetaDe(nota.documento), nota.saldoLibreCentavos, nota.documento.moneda);
   }
-  if (causa === 'diferencia_menor' && montoCentavos > topeCentavos) throw new DiferenciaMenorSobreElTope(topeCentavos);
+  if (causa === 'diferencia_menor' && montoCentavos > topeCentavos)
+    throw new DiferenciaMenorSobreElTope(topeCentavos, nota.documento.moneda);
   const referencia = referenciaDelAcuerdo(datos.referencia);
   if (causa === 'compensado_con_otra_cuenta' && referencia === null) throw new ReferenciaObligatoria();
   return { montoCentavos, causa, referencia };

@@ -15,7 +15,7 @@ import { PreparadorDeSaldoInicial } from './preparador-de-saldo-inicial.js';
 /**
  * Corrige un saldo inicial por errores de carga, solo con la carga abierta, completado (no autorizado) y sin notas
  * aplicadas ni, más adelante, contraseñas o pagos (`REGLAS_PARA_CORREGIR_SALDO_INICIAL`). Vuelve a validar todo, deja
- * `registrado_en/por` en quien corrige (así tampoco autoriza lo que corrigió sin `autorizar-propios`) y audita
+ * `registrado_en/por` en quien corrige (así tampoco autoriza lo que corrigió sin `autorizar-propios`) y conserva la moneda guardada si la solicitud no trae `moneda` y audita
  * `corregir` con el saldo inicial como estaba.
  */
 export class CorregirSaldoInicial {
@@ -37,8 +37,9 @@ export class CorregirSaldoInicial {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const fechaDeInicio = await exigirCargaAbierta(cargaInicial, operador);
       await revisarReglasDeBaja(this.reglas, await bloquearSaldoInicial(documentos, id));
-      const saldo = await this.preparador.preparar(operador, solicitud, fechaDeInicio);
       const anterior = await dtoDelSaldoInicial(consultas, id, false);
+      const conMoneda = { ...solicitud, moneda: solicitud.moneda ?? anterior.moneda };
+      const saldo = await this.preparador.preparar(operador, conMoneda, fechaDeInicio);
       await auditoria.registrar({ recurso: RECURSO_DE_SALDOS_INICIALES, registroId: id, accion: 'corregir', anterior });
       await saldosIniciales.reemplazar(id, saldo, operador.usuarioId);
       return dtoDelSaldoInicial(consultas, id, false);

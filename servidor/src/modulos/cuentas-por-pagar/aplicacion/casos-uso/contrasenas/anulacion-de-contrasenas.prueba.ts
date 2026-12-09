@@ -19,6 +19,7 @@ import { lineaDePago } from '../../../pruebas/lineas-de-pago.js';
 import { AplicacionesEnMemoria, DocumentosEnMemoria } from '../../../pruebas/dobles-de-documentos.js';
 import { AnularContrasena, type ReglaParaAnularContrasena } from './anular-contrasena.js';
 import { CrearContrasena } from './crear-contrasena.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const operador = operadorDePrueba();
 let documentos: DocumentosEnMemoria;
@@ -48,6 +49,7 @@ function armarAnular(reglas?: readonly ReglaParaAnularContrasena[]) {
     consultas,
     repositorio: contrasenas,
     fechasDeEntrada: fechas,
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
     proveedores: contrasenas,
     correlativos: new CorrelativosEnMemoria(),
     cargaInicial: new CargaInicialFija(),

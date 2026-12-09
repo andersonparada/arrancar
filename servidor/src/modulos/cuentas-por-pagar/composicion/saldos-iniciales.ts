@@ -15,6 +15,7 @@ import { ProveedoresParaSaldosDrizzle } from '../infraestructura/persistencia/pr
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { RepositorioDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/repositorio-de-saldos-iniciales.drizzle.js';
+import { MonedasEnMediador, TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
 import { intercambioDeSaldosIniciales } from './saldos-iniciales-excel.js';
 
@@ -31,6 +32,8 @@ function dependenciasDeSaldosIniciales() {
     proveedores: new ProveedoresParaSaldosDrizzle(),
     condiciones: new CondicionesDeProveedoresDrizzle(),
     plazo: new PlazoPorOmisionEnConfiguracion(),
+    monedas: new MonedasEnMediador(),
+    tiposDeCambio: new TiposDeCambioEnElNucleo(),
   };
 }
 

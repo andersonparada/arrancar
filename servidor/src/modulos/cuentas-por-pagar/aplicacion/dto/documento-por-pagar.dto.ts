@@ -39,6 +39,12 @@ export interface DocumentoPorPagarDto extends AccionesDelDocumento {
   /** La nota corrige una factura del sistema anterior: su saldo inicial (con `documentoAfectadoId`) o ninguno. */
   facturaDelSistemaAnterior: boolean;
   tieneActivoFijo: boolean;
+  /** La moneda de todos los montos del documento (la deuda); `GTQ` salvo con Multimoneda. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` (el del libro o el del corte); `"1"` en quetzales. */
+  tipoDeCambio: string;
+  /** El total fiscal en quetzales (igual a `total` si la moneda es GTQ). */
+  totalEnQuetzales: string;
   total: string;
   retenciones: string;
   neto: string;
@@ -154,7 +160,7 @@ export interface FichaDelDocumentoPorPagarDto extends DocumentoPorPagarDto {
   reintegros: ReintegroDelDocumentoDto[];
   /** Solo una nota de crédito: la fecha más antigua que puede llevar un ajuste (recepción o fecha de inicio); nula si nada la limita. */
   fechaMinimaDeAjuste: string | null;
-  /** Solo una nota de crédito: lo más que puede ajustarse como «Diferencia menor» (cero la apaga). */
+  /** Solo una nota de crédito: lo más que puede ajustarse como «Diferencia menor» (cero la apaga), en la moneda del documento. */
   topeDiferenciaMenor: string;
   /** Cómo se anuló (de Libro de compras); `null` si el documento no está anulado. */
   anulacion: AnulacionDelDocumentoDto | null;

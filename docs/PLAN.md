@@ -7367,3 +7367,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   barra pegada («Seleccionar todos», conteo, «Trasladar») que abre la ventana de traslado con una sola boleta, y subir o reemplazar el
   escaneo firmado en la pantalla de la boleta (PDF o foto, revisado antes de subir). Solo cliente: sin migración ni cambios del servidor.
   Un activo dado de baja o un componente no se marca y la selección topa en 200 (máximo por boleta; revisión de Opus, 2026-12-02: al llegar al tope las casillas sin marcar se desactivan y la barra de selección va pegada abajo); las demás reglas las dice el servidor. Detalle en `docs/modulos/diseno-activos-fijos.md`.
+- 2026-12-02 · MM-C2 (documentos de Cuentas por pagar con moneda). Recibir con moneda (deuda en la moneda del documento y
+  su equivalente fiscal en quetzales), saldos iniciales en moneda extranjera al tipo de la fecha de corte (formulario y
+  Excel, y el cuadre suma los equivalentes), contraseñas de una sola moneda, notas y ajustes con su moneda, tipo y
+  equivalente, aplicación manual solo entre cargos de la misma moneda. Decisión: un reintegro en moneda extranjera se
+  rechaza hasta que Bancos distinga monedas (MM-C3/MM-B2). Los pagos siguen en quetzales: no pagar un documento en
+  dólares hasta MM-C3. Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C2: lo programado»).
+- 2026-12-02 · MM-C2, corrección de la revisión de Opus: la ficha de una nota da el tope de «Diferencia menor» en la
+  moneda del documento (antes en quetzales) y los avisos y errores de saldos, ajustes, aplicaciones y saldos iniciales
+  nombran la moneda del documento (`montoEnMoneda`) en vez de poner «Q» a dólares. Pruebas unitarias y de API.
+- 2026-12-02 · MM-C2, segunda corrección de la revisión de Opus: corregir un saldo inicial sin `moneda` conserva la moneda
+  guardada (antes lo pasaba a quetzales sin avisar); para pasarlo a quetzales hay que mandar `moneda: 'GTQ'`.

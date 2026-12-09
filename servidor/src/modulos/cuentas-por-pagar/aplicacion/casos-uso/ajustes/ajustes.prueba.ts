@@ -14,6 +14,7 @@ import { CargaInicialFija, documentoSembrado, FechasDeEntradaFijas } from '../..
 import { AplicacionesEnMemoria, DocumentosEnMemoria } from '../../../pruebas/dobles-de-documentos.js';
 import { AjustarSaldo } from './ajustar-saldo.js';
 import { AnularAjuste } from './anular-ajuste.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const operador = operadorDePrueba();
 let documentos: DocumentosEnMemoria;
@@ -42,6 +43,7 @@ beforeEach(() => {
     cargaInicial: carga,
     fechasDeEntrada: fechas,
     topeDeDiferencia: tope,
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
     auditoria,
     publicadorEventos: publicador,
     reloj: new RelojFijo('2026-06-01'),

@@ -27,16 +27,18 @@ export const columnasDeSaldosIniciales = (opciones: {
   { clave: 'retencionesPorPracticar', titulo: 'Retenciones por practicar', requerido: false, tipo: 'decimal' },
   { clave: 'saldoPendiente', titulo: 'Saldo pendiente', requerido: true, tipo: 'decimal' },
   { clave: 'tieneActivoFijo', titulo: 'Activo fijo', requerido: false, tipo: 'siNo' },
+  { clave: 'moneda', titulo: 'Moneda (vacío = GTQ)', requerido: false, tipo: 'texto' },
 ];
 
-/** Una celda de dinero vacía vale cero: el Excel la entrega como `null` y el esquema espera su predeterminado. */
+/** Una celda de dinero vacía vale cero (y una de moneda vacía, quetzales): el Excel la entrega como `null`. */
 const conValor = (valor: unknown) => valor !== null && valor !== undefined;
 
 const sinVacios = (datos: unknown) => {
   if (typeof datos !== 'object' || datos === null) return datos;
-  const { retenciones, retencionesPorPracticar, ...resto } = datos as Record<string, unknown>;
+  const { retenciones, retencionesPorPracticar, moneda, ...resto } = datos as Record<string, unknown>;
   return {
     ...resto,
+    ...(conValor(moneda) ? { moneda } : {}),
     ...(conValor(retenciones) ? { retenciones } : {}),
     ...(conValor(retencionesPorPracticar) ? { retencionesPorPracticar } : {}),
   };
@@ -54,5 +56,5 @@ export const NOTAS_DE_SALDOS_INICIALES = [
   'Saldo pendiente: lo que falta pagarle al proveedor, sin retenciones (total menos retenciones menos lo pagado y las notas anteriores a la fecha de inicio).',
   'Retenciones por practicar: la parte de las retenciones que la empresa todavía no practicó. Es informativa: no cambia el saldo pendiente; al pagar, la empresa emite la constancia y la entera.',
   'Una nota de crédito con saldo a favor se carga con su saldo libre. Un anticipo a proveedor no es una nota de crédito: no se carga aquí.',
-  'Solo quetzales.',
+  'Moneda: el código de tres letras (USD); vacío es quetzales. Una moneda extranjera requiere el módulo Multimoneda: todos los montos de la fila van en esa moneda y se convierten al tipo de cambio del día anterior a la fecha de inicio.',
 ];

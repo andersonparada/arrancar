@@ -19,6 +19,7 @@ import type {
   RepositorioDeDocumentos,
   UmbralDeBancarizacion,
 } from '../../puertos/puertos-de-documentos.js';
+import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 /** Lo que necesita consultar contraseñas. */
@@ -38,6 +39,7 @@ export interface DependenciasParaCrearContrasena extends DependenciasDeConsultaD
   correlativos: Correlativos;
   cargaInicial: CargaInicial;
   fechasDeEntrada: FechasDeEntrada;
+  tiposDeCambio: TiposDeCambioPorPagar;
 }
 
 /**
@@ -74,6 +76,7 @@ export interface DependenciasParaCambiarDocumentos extends DependenciasParaEdita
   consultas: ConsultasDeDocumentos;
   cargaInicial: CargaInicial;
   fechasDeEntrada: FechasDeEntrada;
+  tiposDeCambio: TiposDeCambioPorPagar;
 }
 
 /** El recurso con que se audita lo que se cambia de una contraseña. */

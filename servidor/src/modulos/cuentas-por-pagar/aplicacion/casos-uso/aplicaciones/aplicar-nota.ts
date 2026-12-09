@@ -17,6 +17,7 @@ import type { FichaDelDocumentoPorPagarDto } from '../../dto/documento-por-pagar
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { puntoDeVistaDe } from '../consultas/dependencias-de-consultas.js';
 import { fichaDeUnDocumento } from '../consultas/ficha-de-un-documento.js';
+import { tipoDeLaFecha } from '../tipo-de-la-fecha.js';
 import { filaExistente, saldoDeLaFila, type DependenciasDeAplicaciones } from './dependencias-de-aplicaciones.js';
 
 export interface PeticionDeAplicacion {
@@ -39,7 +40,7 @@ export class AplicarNota {
   /**
    * @throws RecursoNoEncontrado si la nota no existe.
    * @throws NoEsNotaConSaldo, NotaEnContrasena, CargoNoDisponible, CargoRepetido, MontoDeAplicacionInvalido, AplicacionMayorQueElSaldo,
-   * AplicacionMayorQueElSaldoLibre, FechaDeAplicacionInvalida, ReferenciaDeAplicacionInvalida
+   * AplicacionMayorQueElSaldoLibre, MonedaDistintaEnLaAplicacion, FechaDeAplicacionInvalida, ReferenciaDeAplicacionInvalida
    */
   ejecutar(operador: Operador, pedido: PeticionDeAplicacion): Promise<FichaDelDocumentoPorPagarDto> {
     const { unidadDeTrabajo, cargaInicial, aplicaciones } = this.dependencias;
@@ -52,7 +53,8 @@ export class AplicarNota {
       const cargos = await this.cargarCargos(nota, lineas);
       exigirMontosQueCaben(nota, cargos, lineas);
       const fecha = await this.fechaValida(operador, pedido.fecha, { nota, cargos, fechaDeInicio });
-      await aplicaciones.agregar(nota.documento, lineas, { forma: 'manual', fecha, referencia });
+      const tipoDeCambio = await tipoDeLaFecha(this.dependencias.tiposDeCambio, nota.documento.moneda, fecha);
+      await aplicaciones.agregar(nota.documento, lineas, { forma: 'manual', fecha, referencia, tipoDeCambio });
       return this.ficha(operador, pedido.notaId, fechaDeInicio);
     });
   }
