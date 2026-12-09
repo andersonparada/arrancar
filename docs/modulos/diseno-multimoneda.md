@@ -2008,6 +2008,13 @@ cliente muestra sus mensajes).
   siguen en quetzales (la solicitud de un cheque o nota extranjera la valida el servidor al aprobar; una transferencia entre monedas
   no se solicita: lo dice el servidor); (3) el detalle del origen del comprobante (documentos de Cuentas por pagar) sigue en quetzales
   hasta MM-C5; (4) QA en el navegador pendiente.
+- **Correcciones de la revisión de Opus (2026-12-08):** (1) las opciones de cuenta de la ventana de transferencia
+  (`usarReferenciasDeTransferencia`) ahora llevan la moneda y «Nombre (USD)» (`opcionesDeCuentasConMoneda`, compartida con
+  `usarReferenciasDeCuenta`); antes nunca aparecía «Sale/Entra» y la transferencia entre monedas se enviaba sin `montoDestino`.
+  (2) Al dejar de cruzar monedas, `MontosDeTransferencia` borra `montoDestino` y `confirmarTipoAnterior` (`alDejarDeCruzar`) para que
+  no viaje un campo oculto. (3) El reporte de flujo muestra la línea «Efecto de las variaciones en el tipo de cambio»
+  (`EfectoDelTipoDeCambio`, solo si no es cero) y la nota «Todo va en quetzales» queda siempre visible. (4) Pendiente: bloquear el
+  campo Moneda cuando la cuenta tiene movimientos, cuando el DTO de la cuenta informe si los tiene (por ahora lo decide el 409 del servidor).
 - Pruebas: unitarias de `moneda-de-la-cuenta`, `detalles-de-moneda`, `conversion-de-transferencia` (tipo real deducido, redondeo, sin
   conversión), `crear-confirmando-la-diferencia`, `totales-por-moneda` y `seleccion-de-cheques-caducos` con monedas mezcladas, más las
   de edición de cuenta, nota y transferencia.

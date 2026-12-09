@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datosDeTransferencia, edicionDe } from './edicion-de-transferencia';
+import { alDejarDeCruzar, datosDeTransferencia, edicionDe } from './edicion-de-transferencia';
 
 describe('ventana de transferencias', () => {
   it('empieza vacía y abierta', () => {
@@ -62,5 +62,20 @@ describe('ventana de transferencias', () => {
   it('manda el concepto elegido para pagar una tarjeta', () => {
     const edicion = { ...edicionDe(), cuentaOrigenId: 'a', cuentaDestinoId: 'b', conceptoId: 'concepto-1' };
     expect(datosDeTransferencia(edicion)).toMatchObject({ conceptoId: 'concepto-1' });
+  });
+});
+
+describe('al dejar de cruzar monedas', () => {
+  it('borra lo que entra y la confirmación, para que no viajen', () => {
+    const edicion = {
+      ...edicionDe(),
+      cuentaOrigenId: 'a',
+      monto: '10',
+      montoDestino: '77',
+      confirmarTipoAnterior: true,
+    };
+    alDejarDeCruzar(edicion);
+    expect(datosDeTransferencia(edicion)).not.toHaveProperty('montoDestino');
+    expect(datosDeTransferencia(edicion)).not.toHaveProperty('confirmarTipoAnterior');
   });
 });

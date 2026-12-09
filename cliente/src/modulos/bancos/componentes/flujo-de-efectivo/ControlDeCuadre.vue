@@ -10,7 +10,7 @@ import MontoDelFlujo from './MontoDelFlujo.vue';
  * el saldo al final en libros. Si no cuadra, la alerta lo dice con la diferencia.
  */
 const props = defineProps<{ control: ControlDeCuadre }>();
-/** Solo se muestra si hay cuentas en moneda extranjera que variaron: el servidor manda cero si no. */
+/** El efecto solo se muestra si no es cero (el servidor manda cero sin cuentas extranjeras). */
 const hayEfectoDelTipo = computed(() => Number(props.control.efectoDelTipoDeCambio) !== 0);
 </script>
 
@@ -25,7 +25,7 @@ const hayEfectoDelTipo = computed(() => Number(props.control.efectoDelTipoDeCamb
     "
     :role="control.cuadra ? undefined : 'alert'"
   >
-    <p v-if="hayEfectoDelTipo" class="mb-2 text-xs text-tierra-600 dark:text-tierra-300">
+    <p class="mb-2 text-xs text-tierra-600 dark:text-tierra-300">
       Todo va en quetzales: las cuentas en moneda extranjera entran por su equivalente.
     </p>
     <h3 class="flex items-center gap-2 font-semibold">

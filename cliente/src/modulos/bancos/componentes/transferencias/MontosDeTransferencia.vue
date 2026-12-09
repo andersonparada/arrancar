@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearTipoDeCambio } from '@/modulos/core/utilidades/formato';
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
@@ -12,7 +12,10 @@ import {
   monedaExtranjeraUnica,
   tipoRealDeducido,
 } from '../../composables/transferencias/conversion-de-transferencia';
-import type { EdicionDeTransferencia } from '../../composables/transferencias/edicion-de-transferencia';
+import {
+  alDejarDeCruzar,
+  type EdicionDeTransferencia,
+} from '../../composables/transferencias/edicion-de-transferencia';
 import TipoDeCambioDeLaCuenta from '../comunes/TipoDeCambioDeLaCuenta.vue';
 
 /**
@@ -27,6 +30,9 @@ const origen = computed(() => monedaDeLaCuenta(props.cuentas, edicion.value.cuen
 const destino = computed(() => monedaDeLaCuenta(props.cuentas, edicion.value.cuentaDestinoId));
 const cruza = computed(() => cruzaMonedas(origen.value, destino.value));
 const referencia = ref<string | null>(null);
+watch(cruza, (ahora) => {
+  if (!ahora) alDejarDeCruzar(edicion.value);
+});
 
 const tipoReal = computed(() =>
   tipoRealDeducido(

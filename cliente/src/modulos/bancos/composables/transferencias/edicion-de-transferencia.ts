@@ -46,3 +46,9 @@ export const datosDeTransferencia = (edicion: EdicionDeTransferencia): DatosTran
   ...(textoDeEdicion(edicion.montoDestino) ? { montoDestino: textoDeEdicion(edicion.montoDestino) } : {}),
   ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
 });
+
+/** Cuando las cuentas dejan de ser de monedas distintas, lo que entra y la confirmación del tipo se ocultan: se borran para que no viajen. */
+export function alDejarDeCruzar(edicion: EdicionDeTransferencia): void {
+  edicion.montoDestino = '';
+  edicion.confirmarTipoAnterior = false;
+}

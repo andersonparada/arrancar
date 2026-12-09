@@ -7260,7 +7260,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   por concepto, cheques caducos, intereses, estado de cuenta y conciliación muestran cada monto en su moneda y nunca suman monedas
   distintas. Nada de reglas en el cliente (la moneda de una cuenta con movimientos la rechaza el servidor). Detalle y decisiones en
   `docs/modulos/diseno-multimoneda.md` («MM-B4: lo programado»). Pendientes: moneda en el listado de cheques y en correlativos de cheques
-  del servidor, solicitudes y sugerencias aún en quetzales, y QA en el navegador.
+  del servidor, solicitudes y sugerencias aún en quetzales, y QA en el navegador. Corrección de la revisión de Opus (2026-12-08): las
+  opciones de cuenta de la transferencia no llevaban la moneda (no salían «Sale/Entra»); se corrigió, se limpia «Entra» al dejar de cruzar
+  monedas y el flujo muestra el efecto del tipo de cambio como línea del reporte. Pendiente: bloquear Moneda si la cuenta tiene movimientos
+  (requiere que el DTO lo informe).
 
 - **2026-12-02 · MM-B5 (Multimoneda, Bancos, servidor): respuestas a Multimoneda.** Bancos responde por el mediador
   `multimoneda.partidas_en_moneda_extranjera` (cada cuenta en moneda extranjera como fondo, con saldos y equivalentes en quetzales del

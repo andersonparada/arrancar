@@ -1,6 +1,6 @@
 import { aCentavos, aQuetzales, centavosATexto, tipoEscalado } from '@/modulos/core/utilidades/conversion-de-montos';
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
-import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { opcionesDeRegistros, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 
 /** La moneda de la cuenta elegida; quetzales si no hay cuenta o no se encuentra. */
 export function monedaDeLaCuenta(opciones: OpcionDeRegistro[], cuentaId: string | null): string {
@@ -30,4 +30,19 @@ export function equivalenteEnQuetzales(monto: string | number, tipo: string | nu
   const escalado = tipo ? tipoEscalado(tipo) : null;
   if (centavos === null || escalado === null) return null;
   return centavosATexto(aQuetzales(centavos, escalado));
+}
+
+/** Las cuentas para elegir (en el orden recibido), con su moneda y, si es extranjera, también en el texto. */
+export function opcionesDeCuentasConMoneda(
+  cuentas: { nombre: string; moneda: string }[],
+  obligatoria = true,
+): OpcionDeRegistro[] {
+  const texto = (cuenta: { nombre: string; moneda: string }): string =>
+    textoDeCuentaConMoneda(cuenta.nombre, cuenta.moneda);
+  const [vacia, ...opciones] = opcionesDeRegistros(
+    cuentas as { id: string; nombre: string; moneda: string }[],
+    texto,
+    obligatoria,
+  );
+  return [vacia!, ...opciones.map((opcion, indice) => ({ ...opcion, moneda: cuentas[indice]!.moneda }))];
 }
