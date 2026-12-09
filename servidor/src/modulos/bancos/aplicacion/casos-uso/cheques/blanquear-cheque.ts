@@ -6,6 +6,7 @@ import type { Cheque } from '../../../dominio/cheque.js';
 import type { Movimiento } from '../../../dominio/movimiento.js';
 import { movimientoExistente } from '../movimientos/dependencias-de-movimientos.js';
 import type { ChequeDto } from '../../dto/cheque.dto.js';
+import type { MovimientoDto } from '../../dto/movimiento.dto.js';
 import { chequeExistente, type DependenciasDeCheques } from './dependencias-de-cheques.js';
 
 interface BlanqueoDeCheque {
@@ -31,7 +32,7 @@ export class BlanquearCheque {
    * @throws MesConciliado si su fecha cae en un mes ya conciliado de la cuenta.
    */
   ejecutar(operador: Operador, { chequeId, motivo }: BlanqueoDeCheque): Promise<ChequeDto> {
-    const { unidadDeTrabajo, repositorio, repositorioMovimientos, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, repositorioMovimientos, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const cheque = await chequeExistente(repositorio, chequeId);
       this.exigirBlanqueable(cheque);
@@ -46,15 +47,26 @@ export class BlanquearCheque {
       cheque.blanquear();
       await repositorio.guardar(cheque);
       await repositorioMovimientos.eliminar(movimiento.id);
-      await auditoria.registrar({
-        recurso: 'bancos.cheques',
-        registroId: chequeId,
-        accion: 'blanquear',
-        anterior,
-        motivo,
-      });
+      await this.dejarRastro(operador, { chequeId, anterior, delMovimiento, motivo });
       return consultas.obtener(chequeId);
     });
+  }
+
+  /** La auditoría con el cheque como estaba y el aviso a Contabilidad de que su movimiento desapareció. */
+  private async dejarRastro(
+    operador: Operador,
+    datos: { chequeId: string; anterior: ChequeDto; delMovimiento: MovimientoDto; motivo: string },
+  ): Promise<void> {
+    const { chequeId, anterior, delMovimiento, motivo } = datos;
+    const { auditoria, eventos } = this.dependencias;
+    await auditoria.registrar({
+      recurso: 'bancos.cheques',
+      registroId: chequeId,
+      accion: 'blanquear',
+      anterior,
+      motivo,
+    });
+    await eventos.eliminado(operador, delMovimiento, { causa: 'cheque_blanqueado', motivo });
   }
 
   /** Emitido y sin imprimir: un cheque impreso no se blanquea. */

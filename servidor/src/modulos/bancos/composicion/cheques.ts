@@ -18,6 +18,7 @@ import { RepositorioChequerasDrizzle } from '../infraestructura/persistencia/rep
 import { RepositorioChequesDrizzle } from '../infraestructura/persistencia/repositorio-cheques.drizzle.js';
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
 import { puertaDeAprobacion } from './aprobaciones.js';
+import { eventosDeMovimientos } from './eventos-de-movimientos.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
 import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
 
@@ -34,6 +35,7 @@ export function dependenciasDeCheques() {
     reloj,
     publicadorEventos: compartidas.publicadorDeEventos,
     conceptos,
+    eventos: eventosDeMovimientos(conceptos),
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
     repositorio: new RepositorioChequesDrizzle(),
@@ -56,6 +58,7 @@ function reclasificarCheques(dependencias: ReturnType<typeof dependenciasDeChequ
       conceptos: dependencias.conceptos,
       modulosDeOrigen: dependencias.modulosDeOrigen,
       revisor: dependencias.revisor,
+      eventos: dependencias.eventos,
     },
     'cheques',
   );

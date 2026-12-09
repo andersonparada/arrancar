@@ -20,6 +20,7 @@ import { CuentasPorPagarFijo } from '../../../pruebas/dobles-de-cheques.js';
 import { piezasDeOrigenEnMemoria } from '../../../pruebas/dobles-de-origen.js';
 import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
 import type { ReglasDeAprobacion } from '../../../dominio/aprobaciones/evaluador-de-aprobacion.js';
+import { eventosDePrueba } from '../../../pruebas/dobles-de-eventos.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import { ActualizarMovimiento } from './actualizar-movimiento.js';
 import { AnularMovimiento } from './anular-movimiento.js';
@@ -64,7 +65,9 @@ function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnM
   const politicaDeSobregiro = new PoliticaDeSobregiroFija(opciones.permiteSobregiro ?? false);
   const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
   const { puerta, ...aprobaciones } = puertaDeAprobacionDePrueba(opciones.reglasDeAprobacion);
+  const reloj = new RelojFijo();
   return {
+    ...eventosDePrueba(conceptos, reloj),
     aprobaciones: puerta,
     manejadorDeAprobaciones: aprobaciones,
     ...piezasDeOrigenEnMemoria(conceptos, new CuentasPorPagarFijo(opciones.cuentasPorPagar ?? false)),
@@ -73,7 +76,7 @@ function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnM
     consultas: registros,
     auditoria,
     correlativos: new CorrelativosEnMemoria(),
-    reloj: new RelojFijo(),
+    reloj,
     conceptos,
     reglas: new ReglasDeLaCuenta({
       consultas: registros,
@@ -84,18 +87,10 @@ function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnM
   };
 }
 
-/** Los casos de uso de movimientos armados con dobles en memoria, y los dobles para preparar y revisar. */
-export function armarEntorno(opciones: Opciones = {}) {
-  const registros = new MovimientosEnMemoria();
-  const auditoria = new AuditoriaEnMemoria();
-  const dependencias = dependenciasDe(registros, auditoria, opciones);
+type Dependencias = ReturnType<typeof dependenciasDe>;
+
+function casosDe(dependencias: Dependencias) {
   return {
-    registros,
-    auditoria,
-    aprobaciones: dependencias.manejadorDeAprobaciones,
-    avisos: dependencias.avisos,
-    desgloses: dependencias.desgloses,
-    cuotas: dependencias.cuotasGuardadas,
     marcar: new MarcarNota(dependencias),
     desmarcar: new DesmarcarNota(dependencias),
     listar: new ListarMovimientos(dependencias),
@@ -108,5 +103,22 @@ export function armarEntorno(opciones: Opciones = {}) {
     reclasificarCheques: new ReclasificarMovimientos(dependencias, 'cheques'),
     reclasificarVarios: new ReclasificarVarios(dependencias),
     reporte: new ReporteDeMovimientos(dependencias),
+  };
+}
+
+/** Los casos de uso de movimientos armados con dobles en memoria, y los dobles para preparar y revisar. */
+export function armarEntorno(opciones: Opciones = {}) {
+  const registros = new MovimientosEnMemoria();
+  const auditoria = new AuditoriaEnMemoria();
+  const dependencias = dependenciasDe(registros, auditoria, opciones);
+  return {
+    registros,
+    auditoria,
+    publicador: dependencias.publicador,
+    aprobaciones: dependencias.manejadorDeAprobaciones,
+    avisos: dependencias.avisos,
+    desgloses: dependencias.desgloses,
+    cuotas: dependencias.cuotasGuardadas,
+    ...casosDe(dependencias),
   };
 }

@@ -1,3 +1,5 @@
+import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
+import { eventosDeMovimientos } from './eventos-de-movimientos.js';
 import { puertaDeAprobacion } from './aprobaciones.js';
 import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
@@ -7,7 +9,6 @@ import { EliminarTransferencia } from '../aplicacion/casos-uso/transferencias/el
 import { ListarTransferencias } from '../aplicacion/casos-uso/transferencias/listar-transferencias.js';
 import { ObtenerTransferencia } from '../aplicacion/casos-uso/transferencias/obtener-transferencia.js';
 import { RegistrarTransferencia } from '../aplicacion/casos-uso/transferencias/registrar-transferencia.js';
-import { ReglasDeLaCuenta } from '../aplicacion/reglas-de-la-cuenta.js';
 import { TransferenciasControlador } from '../http/transferencias.controlador.js';
 import { rutasTransferencias } from '../http/transferencias.rutas.js';
 import { ConsultasCuentasBancariasDrizzle } from '../infraestructura/persistencia/consultas-cuentas-bancarias.drizzle.js';
@@ -16,31 +17,26 @@ import { ConsultasTransferenciasDrizzle } from '../infraestructura/persistencia/
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
 import { RepositorioTransferenciasDrizzle } from '../infraestructura/persistencia/repositorio-transferencias.drizzle.js';
 import { PoliticaDeMismaFechaEnAnulacionEnConfiguracion } from '../infraestructura/politica-de-misma-fecha-en-anulacion.configuracion.js';
-import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
-import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 
 /** Las dependencias de las transferencias; también las usa la aprobación de solicitudes (`solicitudes.ts`). */
 export function dependenciasDeTransferencias() {
   const { unidadDeTrabajo, auditoria, correlativos, reloj } = dependenciasCompartidas();
   const consultasMovimientos = new ConsultasMovimientosDrizzle();
-  const politicaDeSobregiro = new PoliticaDeSobregiroEnConfiguracion();
+  const conceptos = new ConceptosDeMovimientos(new RepositorioConceptosDrizzle());
   return {
     unidadDeTrabajo,
     auditoria,
     correlativos,
     reloj,
-    conceptos: new ConceptosDeMovimientos(new RepositorioConceptosDrizzle()),
+    conceptos,
+    eventos: eventosDeMovimientos(conceptos),
     aprobaciones: puertaDeAprobacion(),
     repositorio: new RepositorioTransferenciasDrizzle(),
     repositorioMovimientos: new RepositorioMovimientosDrizzle(),
     consultas: new ConsultasTransferenciasDrizzle(),
     consultasMovimientos,
     consultasCuentasBancarias: new ConsultasCuentasBancariasDrizzle(),
-    reglas: new ReglasDeLaCuenta({
-      consultas: consultasMovimientos,
-      politicaDeSobregiro,
-      cargaInicial: new CargaInicialEnMediador(),
-    }),
+    reglas: reglasDeLaCuentaReales(consultasMovimientos),
     politicaDeMismaFecha: new PoliticaDeMismaFechaEnAnulacionEnConfiguracion(),
   };
 }

@@ -12,6 +12,7 @@ import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/rep
 import { RepositorioDeMovimientosConSaldoGlobal } from '../infraestructura/persistencia/repositorio-de-saldos-globales.drizzle.js';
 import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
 import { puertaDeAprobacion } from './aprobaciones.js';
+import { eventosDeMovimientos } from './eventos-de-movimientos.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 
@@ -24,6 +25,7 @@ function dependenciasDeSaldosGlobales() {
     auditoria,
     correlativos,
     conceptos,
+    eventos: eventosDeMovimientos(conceptos),
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
     consultas,

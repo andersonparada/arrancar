@@ -6952,3 +6952,15 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `retencionDescontadaCentavos` es informativa. Revisión de Opus: `ReglaDeRetiroLiquidado` de Contabilidad ya lee el destino y arma la línea del faltante (con prueba); un evento anterior sin destino sigue `con_error`. Decisiones en
   `docs/modulos/diseno-contabilidad.md` («CT-0d programado»).
 - **2026-12-02 — CT-12 (Contabilidad, servidor y cliente): aviso al desactivar el módulo en Plataforma.** `DefinicionModulo.avisoAlDesactivar` (opcional) llega en el estado de cada módulo (`avisoAlDesactivar`) y la ventana de módulos de la cuenta lo muestra en una confirmación antes de apagarlo; Contabilidad declara el texto de R-1 (art. 94 num. 4 del Código Tributario, reactivar contabiliza lo pendiente). Sin migraciones. Pruebas del catálogo y del composable.
+
+- **2026-12-02 — CT-0c (Bancos, servidor): los 7 eventos de movimientos para Contabilidad.** `bancos.movimiento_registrado`,
+  `transferencia_registrada`, `movimiento_anulado`, `transferencia_anulada`, `movimiento_eliminado`, `movimiento_corregido` y
+  `movimiento_reclasificado` (contrato en `core/contratos/bancos-movimientos.contratos.ts`) se publican dentro de la transacción
+  de cada caso de uso con `EventosDeMovimientos`, solo para movimientos **sin origen** y fuera de la carga inicial y del saldo
+  inicial (esa carga sigue con `partida_de_apertura_anulada`). Cada concepto viaja con su `claveDeSistema` y `actividadDeFlujo`; el
+  dinero, en centavos. Eliminar una transferencia publica un `movimiento_eliminado` por nota (con `transferenciaId`) porque §4.3 no
+  define un evento propio: pendiente de llevarlo al contador. Los cheques no publican `movimiento_corregido` (no cambian monto ni
+  fecha). Pruebas por tipo en `eventos-de-movimientos.prueba.ts`, `eventos-de-transferencias.prueba.ts` y
+  `eventos-de-cheques.prueba.ts`. Sin migraciones ni tablas nuevas.
+  Corrección de la revisión de Opus: `MarcarNota` y `DesmarcarNota` también publican `movimiento_reclasificado` (conceptos antes y
+  después, `fecha` = hoy), porque la marca cambia la cuenta contable de la nota.
