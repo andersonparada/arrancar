@@ -131,6 +131,12 @@ export interface FiltrosDeAnimales {
   desplazamiento?: number;
 }
 
+/** Cuántas cabezas hay de una categoría. */
+export interface CabezasPorCategoria {
+  categoria: string;
+  cantidad: number;
+}
+
 /** Lo que describe a un animal: lo comparten el alta y la corrección. */
 export interface DatosDeAnimal {
   nombre: string | null;
@@ -192,6 +198,11 @@ export class ApiAnimales {
 
   listar(filtros: FiltrosDeAnimales = {}) {
     return this.http.obtener<Animal[]>(RUTA, { ...filtros });
+  }
+
+  /** Cuántas cabezas hay de cada categoría con esos filtros, contando todo el hato (no solo una página). */
+  cabezasPorCategoria(filtros: FiltrosDeAnimales = {}) {
+    return this.http.obtener<CabezasPorCategoria[]>(`${RUTA}/cabezas-por-categoria`, { ...filtros });
   }
 
   obtener(id: string) {

@@ -110,6 +110,10 @@ class ConsultasEnMemoria implements ConsultasAnimales {
     return [...this.repositorio.animales.values()].map((animal) => this.dto(animal));
   }
 
+  async cabezasPorCategoria(): Promise<[]> {
+    return [];
+  }
+
   async obtener(animalId: string): Promise<AnimalDto> {
     const animal = this.repositorio.animales.get(animalId);
     if (!animal) throw new RecursoNoEncontrado('El animal');

@@ -1,6 +1,5 @@
 import type { Animal, FiltrosDeAnimales, Propiedad } from '../../servicios/animales.api';
 import type { Especie } from '../especies';
-import { nombreDeCategoria } from './textos-de-animales';
 
 /** Lo que el operador eligió para ver el hato; lo no elegido es `null`. */
 export interface FiltrosDelHato {
@@ -44,13 +43,20 @@ export function consultaDelHato(filtros: FiltrosDelHato, desplazamiento = 0): Fi
 export const hayFiltros = (filtros: FiltrosDelHato): boolean =>
   filtros.texto.trim() !== '' || Object.values({ ...filtros, texto: null }).some((valor) => valor !== null);
 
-/** Cuántas cabezas hay de cada categoría entre los animales dados, por nombre de categoría. */
-export function contarPorCategoria(animales: readonly Animal[]): { categoria: string; cantidad: number }[] {
-  const cuentas = new Map<string, number>();
-  for (const animal of animales) cuentas.set(animal.categoria, (cuentas.get(animal.categoria) ?? 0) + 1);
-  return [...cuentas]
-    .map(([categoria, cantidad]) => ({ categoria, cantidad }))
-    .sort((a, b) => nombreDeCategoria(a.categoria).localeCompare(nombreDeCategoria(b.categoria), 'es'));
+/**
+ * Lo que se pide para los contadores: los mismos filtros del hato salvo la categoría (para que tocar una
+ * categoría no deje a las demás en cero) y sin paginar, porque cuentan todo el hato.
+ */
+export function consultaDeContadores(filtros: FiltrosDelHato): FiltrosDeAnimales {
+  const {
+    limite: _limite,
+    desplazamiento: _desplazamiento,
+    ...consulta
+  } = consultaDelHato({
+    ...filtros,
+    categoria: null,
+  });
+  return consulta;
 }
 
 /** Cómo se llama el animal en una lista: su arete, o su nombre si no tiene, o que le falta el arete. */

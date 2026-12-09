@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { AnimalDto, FiltroDeAnimales } from '../../dto/animal.dto.js';
+import type { AnimalDto, CabezasPorCategoriaDto, FiltroDeAnimales } from '../../dto/animal.dto.js';
 import type { DependenciasDeAnimales } from './dependencias-de-animales.js';
 
 type Necesarias = Pick<DependenciasDeAnimales, 'unidadDeTrabajo' | 'consultas'>;
@@ -15,6 +15,14 @@ export class ListarAnimales {
     const limite = Math.min(filtro.limite ?? MAXIMO_POR_PAGINA, MAXIMO_POR_PAGINA);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
       this.dependencias.consultas.listar({ estado: 'en_hato', ...filtro, limite }),
+    );
+  }
+
+  /** Cuántas cabezas hay de cada categoría con los filtros del hato (sin paginar: cuenta todo el hato visible). */
+  cabezasPorCategoria(operador: Operador, filtro: FiltroDeAnimales = {}): Promise<CabezasPorCategoriaDto[]> {
+    const { limite: _limite, desplazamiento: _desplazamiento, ...sinPagina } = filtro;
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
+      this.dependencias.consultas.cabezasPorCategoria({ estado: 'en_hato', ...sinPagina }),
     );
   }
 

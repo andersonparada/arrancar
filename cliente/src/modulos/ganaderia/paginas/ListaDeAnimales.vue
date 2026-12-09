@@ -56,7 +56,6 @@ const PERMISOS_DE_EXCEL = { importar: 'ganaderia.animales.importar', exportar: '
     <ContadoresDelHato
       :cuentas="hato.porCategoria.value"
       :elegida="filtros.categoria"
-      :parcial="hato.hayMas.value"
       @elegir="filtros.categoria = $event"
     />
 
@@ -80,7 +79,7 @@ const PERMISOS_DE_EXCEL = { importar: 'ganaderia.animales.importar', exportar: '
     />
     <ul v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="animal in animales" :key="animal.id">
-        <TarjetaDeAnimal :animal="animal" />
+        <TarjetaDeAnimal :animal="animal" :con-especie="hato.especies.value.length > 1" />
       </li>
     </ul>
     <div v-if="hato.hayMas.value" class="mt-4 flex justify-center">

@@ -76,6 +76,12 @@ export interface AltaDeAnimalDto {
   avisos: AvisoDeAnimal[];
 }
 
+/** Cuántas cabezas hay de una categoría. */
+export interface CabezasPorCategoriaDto {
+  categoria: string;
+  cantidad: number;
+}
+
 /** Con qué se filtra y busca en el hato; `texto` busca en arete, DIIO y nombre. */
 export interface FiltroDeAnimales {
   texto?: string;

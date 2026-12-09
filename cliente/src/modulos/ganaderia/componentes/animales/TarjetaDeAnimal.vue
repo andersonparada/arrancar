@@ -5,15 +5,15 @@ import { detallesDeTarjeta } from '../../composables/animales/detalles-de-animal
 import { etiquetasDeAnimal, tituloDeAnimal } from '../../composables/animales/filtros-del-hato';
 import type { Animal } from '../../servicios/animales.api';
 
-/** Un animal en la lista del hato: su arete bien grande, lo que conviene notar y a dónde lleva (su ficha). */
-const props = defineProps<{ animal: Animal }>();
+/** Un animal en la lista del hato (con la especie solo si hay varias): su arete bien grande, lo que conviene notar y a dónde lleva (su ficha). */
+const props = withDefaults(defineProps<{ animal: Animal; conEspecie?: boolean }>(), { conEspecie: true });
 const etiquetas = computed(() => etiquetasDeAnimal(props.animal).join(' · '));
 </script>
 
 <template>
   <TarjetaDeRegistro
     :titulo="tituloDeAnimal(animal)"
-    :detalles="detallesDeTarjeta(animal)"
+    :detalles="detallesDeTarjeta(animal, conEspecie)"
     permiso="ganaderia.animales.editar"
     :insignia="etiquetas || undefined"
     :destino="{ name: 'ganaderia.animales.ficha', params: { animalId: animal.id } }"

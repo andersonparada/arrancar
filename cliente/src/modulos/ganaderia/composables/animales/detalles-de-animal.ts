@@ -24,10 +24,10 @@ export function propiedadDe(animal: Animal): string {
   return `En sociedad con${dueno || ' un tercero'}${parte}`;
 }
 
-/** Lo que muestra la tarjeta del hato debajo del arete. */
-export const detallesDeTarjeta = (animal: Animal): DetalleDeRegistro[] => [
+/** Lo que muestra la tarjeta del hato debajo del arete; la especie solo si la empresa maneja más de una. */
+export const detallesDeTarjeta = (animal: Animal, conEspecie = true): DetalleDeRegistro[] => [
   { etiqueta: 'Categoría', valor: nombreDeCategoria(animal.categoria) },
-  { etiqueta: 'Especie', valor: formatearOpcion(NOMBRES_DE_ESPECIE, animal.especie) },
+  ...(conEspecie ? [{ etiqueta: 'Especie', valor: formatearOpcion(NOMBRES_DE_ESPECIE, animal.especie) }] : []),
   { etiqueta: 'Ubicación', valor: ubicacionDe(animal) },
   { etiqueta: 'Propiedad', valor: propiedadDe(animal) },
 ];

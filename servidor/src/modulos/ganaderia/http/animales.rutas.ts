@@ -78,24 +78,27 @@ function rutasDeAltaYBaja(app: Aplicacion, controlador: AnimalesControlador) {
   });
 }
 
+/** Las lecturas: la lista, los contadores por categoría, la ficha y la categoría que se propone. */
+function rutasDeLectura(app: Aplicacion, controlador: AnimalesControlador) {
+  const ver = proteger({ permiso: 'ganaderia.animales.ver' });
+  const filtrada = { schema: { tags: etiquetas, querystring: esquemaFiltroDeAnimales }, preHandler: ver };
+
+  app.get(RUTA, { ...filtrada, handler: controlador.listar });
+  app.get(`${RUTA}/cabezas-por-categoria`, { ...filtrada, handler: controlador.cabezasPorCategoria });
+  app.get(`${RUTA}/:animalId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
+  app.get(`${RUTA}/:animalId/categoria-propuesta`, {
+    schema: conId,
+    preHandler: ver,
+    handler: controlador.categoriaPropuesta,
+  });
+}
+
 export function rutasAnimales(
   controlador: AnimalesControlador,
   intercambio: OpcionesDeIntercambio['intercambio'],
 ): FastifyPluginAsyncZod {
   return async (app) => {
-    const ver = proteger({ permiso: 'ganaderia.animales.ver' });
-
-    app.get(RUTA, {
-      schema: { tags: etiquetas, querystring: esquemaFiltroDeAnimales },
-      preHandler: ver,
-      handler: controlador.listar,
-    });
-    app.get(`${RUTA}/:animalId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
-    app.get(`${RUTA}/:animalId/categoria-propuesta`, {
-      schema: conId,
-      preHandler: ver,
-      handler: controlador.categoriaPropuesta,
-    });
+    rutasDeLectura(app, controlador);
     rutasDeAltaYBaja(app, controlador);
     rutasDeCorreccion(app, controlador);
     rutasDeCambios(app, controlador);

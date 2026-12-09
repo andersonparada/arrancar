@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
 
-/** Cuántas cabezas hay de cada categoría; tocar una la pone como filtro, y tocarla de nuevo la quita. */
-defineProps<{ cuentas: { categoria: string; cantidad: number }[]; elegida: string | null; parcial: boolean }>();
+/** Cuántas cabezas hay de cada categoría en todo el hato (con los filtros); tocar una la pone como filtro, y tocarla de nuevo la quita. */
+defineProps<{ cuentas: { categoria: string; cantidad: number }[]; elegida: string | null }>();
 const emit = defineEmits<{ elegir: [categoria: string | null] }>();
 </script>
 
@@ -26,8 +26,5 @@ const emit = defineEmits<{ elegir: [categoria: string | null] }>();
         </button>
       </li>
     </ul>
-    <p v-if="parcial" class="mt-2 text-xs text-tierra-600 dark:text-tierra-300">
-      Son las cabezas que se ven ahora; use «Ver más» para contar el resto.
-    </p>
   </section>
 </template>

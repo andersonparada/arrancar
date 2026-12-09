@@ -78,7 +78,12 @@ const propiedades = conOpcionTodas(opcionesDeLista(NOMBRES_DE_PROPIEDAD, false),
           :opciones="potreros"
           :deshabilitado="!filtros.localidadId"
         />
-        <CampoSelector v-model="filtros.especie" etiqueta="Especie" :opciones="especies" />
+        <CampoSelector
+          v-if="props.especies.length > 1"
+          v-model="filtros.especie"
+          etiqueta="Especie"
+          :opciones="especies"
+        />
         <CampoSelector v-model="filtros.categoria" etiqueta="Categoría" :opciones="categorias" />
         <CampoSelector v-model="filtros.propiedad" etiqueta="De quién es" :opciones="propiedades" />
       </div>

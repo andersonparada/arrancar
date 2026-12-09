@@ -43,6 +43,9 @@ export class AnimalesControlador {
   listar = (solicitud: FastifyRequest<{ Querystring: FiltroDeAnimalesSolicitado }>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query);
 
+  cabezasPorCategoria = (solicitud: FastifyRequest<{ Querystring: FiltroDeAnimalesSolicitado }>) =>
+    this.casosDeUso.listar.cabezasPorCategoria(operadorDe(solicitud), solicitud.query);
+
   obtener = (solicitud: ConId) => this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.animalId);
 
   categoriaPropuesta = (solicitud: ConId) =>

@@ -3,13 +3,14 @@ import type { Animal, FichaDeAnimal } from '../../servicios/animales.api';
 import {
   ANIMALES_POR_PAGINA,
   consultaDelHato,
-  contarPorCategoria,
+  consultaDeContadores,
   etiquetasDeAnimal,
   filtrosVacios,
   hayFiltros,
   resumenDeCabezas,
   tituloDeAnimal,
 } from './filtros-del-hato';
+import { detallesDeTarjeta } from './detalles-de-animal';
 import { lineaDeTiempo } from './linea-de-tiempo';
 
 const animal = (cambios: Partial<Animal> = {}): Animal => ({
@@ -71,18 +72,17 @@ describe('filtros del hato', () => {
     expect(hayFiltros({ ...filtrosVacios(), propiedad: 'propio' })).toBe(true);
   });
 
-  it('cuenta las cabezas por categoría, ordenadas por nombre', () => {
-    const cuentas = contarPorCategoria([
-      animal(),
-      animal(),
-      animal({ categoria: 'novilla' }),
-      animal({ categoria: 'toro' }),
-    ]);
-    expect(cuentas).toEqual([
-      { categoria: 'novilla', cantidad: 1 },
-      { categoria: 'toro', cantidad: 1 },
-      { categoria: 'vaca', cantidad: 2 },
-    ]);
+  it('los contadores usan los filtros del hato salvo la categoría y sin paginar', () => {
+    const consulta = consultaDeContadores({ ...filtrosVacios(), especie: 'bovino', categoria: 'vaca', texto: ' 01 ' });
+    expect(consulta).toEqual({ texto: '01', especie: 'bovino' });
+    expect(consulta).not.toHaveProperty('limite');
+    expect(consulta).not.toHaveProperty('desplazamiento');
+  });
+
+  it('la tarjeta oculta la especie si la empresa maneja una sola', () => {
+    const etiquetas = (conEspecie: boolean) => detallesDeTarjeta(animal(), conEspecie).map((d) => d.etiqueta);
+    expect(etiquetas(true)).toContain('Especie');
+    expect(etiquetas(false)).not.toContain('Especie');
   });
 
   it('titula con el arete, o el nombre, o avisa que falta el arete', () => {
