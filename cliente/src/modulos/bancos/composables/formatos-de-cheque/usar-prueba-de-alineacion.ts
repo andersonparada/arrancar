@@ -1,5 +1,6 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiChequeras } from '../../servicios/chequeras.api';
@@ -28,6 +29,15 @@ function confirmarLaPrueba({ formatoId, chequeraId }: OrigenDeLaPrueba, huella: 
   return formatoId ? () => apiFormatosDeCheque.marcarProbado(formatoId, huella) : null;
 }
 
+/** Si el formato cambió, la hoja impresa ya no vale: se trae la prueba nueva y se pide imprimirla de nuevo. */
+async function alVencerLaPrueba(error: unknown, impresa: Ref<boolean>, cargar: () => Promise<void>): Promise<never> {
+  if (error instanceof ErrorApi && error.estado === 409) {
+    impresa.value = false;
+    await cargar();
+  }
+  throw error;
+}
+
 /**
  * La hoja de prueba de alineación: no marca nada ni gasta cheques. «La prueba quedó alineada» solo existe para un
  * formato guardado o una chequera (una plantilla sin formato propio nunca figura como probada). Si el formato cambió
@@ -36,11 +46,11 @@ function confirmarLaPrueba({ formatoId, chequeraId }: OrigenDeLaPrueba, huella: 
 export function usarPruebaDeAlineacion(origen: OrigenDeLaPrueba) {
   const avisos = usarAvisos();
   const { enviando, enviar } = usarFormulario();
-  const { datos: prueba, cargando } = usarCarga<PruebaDeAlineacion | null>(
-    () => traerLaPrueba(origen),
-    null,
-    'No se pudo preparar la hoja de prueba.',
-  );
+  const {
+    datos: prueba,
+    cargando,
+    cargar,
+  } = usarCarga<PruebaDeAlineacion | null>(() => traerLaPrueba(origen), null, 'No se pudo preparar la hoja de prueba.');
   const impresa = ref(false);
   usarPapelImpreso(() => (prueba.value ? reglaDePagina(prueba.value.cheque.papel) : ''));
 
@@ -52,7 +62,8 @@ export function usarPruebaDeAlineacion(origen: OrigenDeLaPrueba) {
   async function marcarAlineada(): Promise<void> {
     if (!prueba.value) return;
     const confirmar = confirmarLaPrueba(origen, prueba.value.huella);
-    if (!confirmar || !(await enviar(confirmar))) return;
+    if (!confirmar || !(await enviar(() => confirmar().catch((error) => alVencerLaPrueba(error, impresa, cargar)))))
+      return;
     prueba.value = { ...prueba.value, probado: true };
     avisos.exito('Listo: la prueba quedó guardada.');
   }

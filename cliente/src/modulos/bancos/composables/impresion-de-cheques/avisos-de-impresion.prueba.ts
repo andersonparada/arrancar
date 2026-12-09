@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChequeParaImprimir, VistaDeImpresion } from '../../servicios/tipos-de-impresion-de-cheques';
-import { avisosClasificados, haySinProbar, tipoDeAviso } from './avisos-de-impresion';
+import { avisosClasificados, hayQueConfirmarAntesDeImprimir, haySinProbar, tipoDeAviso } from './avisos-de-impresion';
 
 const cheque = (avisos: string[]) => ({ avisos }) as unknown as ChequeParaImprimir;
 const vista = (avisos: string[], cheques: string[][]): VistaDeImpresion => ({
@@ -55,5 +55,15 @@ describe('avisos de la vista previa', () => {
   it('sabe si hay que ofrecer la prueba', () => {
     expect(haySinProbar([{ texto: 'x', tipo: 'sin-probar' }])).toBe(true);
     expect(haySinProbar([{ texto: 'x', tipo: 'base' }])).toBe(false);
+  });
+});
+
+describe('hayQueConfirmarAntesDeImprimir', () => {
+  const sinProbar = [{ texto: 'x', tipo: 'sin-probar' as const }];
+  it('pide confirmar solo en la primera impresión con formato sin probar', () => {
+    expect(hayQueConfirmarAntesDeImprimir(sinProbar, 'por-registrar')).toBe(true);
+    expect(hayQueConfirmarAntesDeImprimir(sinProbar, 'registrada')).toBe(false);
+    expect(hayQueConfirmarAntesDeImprimir(sinProbar, 'ya-impresa')).toBe(false);
+    expect(hayQueConfirmarAntesDeImprimir([], 'por-registrar')).toBe(false);
   });
 });

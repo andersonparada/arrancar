@@ -35,3 +35,9 @@ export function avisosClasificados(vista: VistaDeImpresion): AvisoDeImpresion[] 
 /** ¿Algún aviso dice que el formato no está probado? Entonces la vista ofrece ir a hacer la prueba. */
 export const haySinProbar = (avisos: readonly AvisoDeImpresion[]): boolean =>
   avisos.some((aviso) => aviso.tipo === 'sin-probar');
+
+/** La primera impresión de un lote con formato sin probar pide confirmar («Imprimir de todos modos»); no bloquea. */
+export const hayQueConfirmarAntesDeImprimir = (
+  avisos: readonly AvisoDeImpresion[],
+  situacion: 'por-registrar' | 'registrada' | 'ya-impresa' | null,
+): boolean => situacion === 'por-registrar' && haySinProbar(avisos);
