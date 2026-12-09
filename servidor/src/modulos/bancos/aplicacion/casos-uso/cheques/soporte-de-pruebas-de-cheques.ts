@@ -7,7 +7,6 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
-import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
@@ -26,7 +25,6 @@ import {
   conceptosSembrados,
 } from '../../../pruebas/conceptos-de-prueba.js';
 import { puertaDeAprobacionDePrueba } from '../../../pruebas/dobles-de-aprobaciones.js';
-import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { Dobles, EntornoDeCheques, OpcionesDelEntorno } from './soporte-de-pruebas-de-cheques.tipos.js';
 import { EventosDeMovimientos } from '../../eventos-de-movimientos.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
@@ -95,7 +93,6 @@ function dependenciasDeCheques(
   publicadorEventos: PublicadorEventosEnMemoria,
 ) {
   const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
-  const cuentasPorPagar = new CuentasPorPagarFijo(cuentasPorPagarActivo);
   return {
     unidadDeTrabajo,
     repositorio: cheques,
@@ -112,18 +109,15 @@ function dependenciasDeCheques(
     eventos: new EventosDeMovimientos(publicadorEventos, conceptos, reloj),
     conceptos,
     aprobaciones,
-    ...piezasDeOrigenEnMemoria(conceptos, cuentasPorPagar),
+    ...piezasDeOrigenEnMemoria(conceptos, new CuentasPorPagarFijo(cuentasPorPagarActivo)),
   };
 }
 
+type EntornoDeMovimientos = Pick<EntornoDeCheques, 'unidadDeTrabajo' | 'reglas' | 'reloj' | 'aprobaciones'>;
+
 function dependenciasDeMovimientos(
   { movimientos, auditoria }: Dobles,
-  {
-    unidadDeTrabajo,
-    reglas,
-    reloj,
-    aprobaciones,
-  }: { unidadDeTrabajo: UnidadDeTrabajo; reglas: ReglasDeLaCuenta; reloj: Reloj; aprobaciones: PuertaDeAprobacion },
+  { unidadDeTrabajo, reglas, reloj, aprobaciones }: EntornoDeMovimientos,
 ) {
   const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
   return {

@@ -8,7 +8,7 @@ import {
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Cheque } from '../../../dominio/cheque.js';
 import { MonedaSinLetras } from '../../../dominio/errores-de-moneda.js';
-import { QUETZALES_DEL_CHEQUE, type MonedaDelCheque } from '../../../dominio/moneda-del-cheque.js';
+import type { MonedaDelCheque } from '../../../dominio/moneda-del-cheque.js';
 import {
   ChequeNoImprimible,
   ChequeSinImprimirNoSeReimprime,
@@ -22,6 +22,7 @@ import { PlantillasDeChequeEnMemoria } from '../../../pruebas/dobles-de-plantill
 import { huellaDelFormato } from '../../../dominio/formatos-de-cheque/huella-del-formato.js';
 import { formatoDeFabrica } from '../../formatos-de-cheque/resolucion-de-formato.js';
 import type { ChequeParaImprimir, NuevaImpresionDeCheque } from '../../puertos/impresion-de-cheques.js';
+import { chequeDe } from './cheque-para-imprimir-de-prueba.soporte.js';
 import type { DependenciasDeImpresionDeCheques } from './dependencias-de-impresion-de-cheques.js';
 import { HistorialDeImpresiones } from './historial-de-impresiones.js';
 import { ImprimirCheques } from './imprimir-cheques.js';
@@ -30,7 +31,6 @@ import { VistaPreviaDeImpresion } from './vista-previa-de-impresion.js';
 
 const operador = operadorDePrueba();
 const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-const CHEQUERA = '00000000-0000-4000-8000-0000000000c1';
 
 let cheques: Map<string, ChequeParaImprimir>;
 let entidades: Map<string, Cheque>;
@@ -38,41 +38,6 @@ let impresiones: NuevaImpresionDeCheque[];
 let auditoria: AuditoriaEnMemoria;
 let plantillas: PlantillasDeChequeEnMemoria;
 let casos: ReturnType<typeof armar>;
-
-function chequeDe(numero: number, cambios: Partial<ChequeParaImprimir> = {}): ChequeParaImprimir {
-  return {
-    chequeId: crypto.randomUUID(),
-    numero,
-    estado: 'emitido',
-    impresoEn: null,
-    noNegociable: true,
-    chequeraId: CHEQUERA,
-    serie: null,
-    chequeraDeApertura: false,
-    formatoDeChequeId: null,
-    plantillaDeCheque: 'cheque_suelto',
-    versionDePlantilla: 1,
-    ajusteDeFormato: {},
-    huellaProbada: null,
-    movimiento: {
-      id: crypto.randomUUID(),
-      fecha: '2026-11-18',
-      montoCentavos: 112000,
-      moneda: QUETZALES_DEL_CHEQUE,
-      beneficiario: 'JUAN PÉREZ LÓPEZ',
-      conceptoNombre: 'Pago a proveedores',
-      referencia: null,
-      observaciones: null,
-      paraAbonoEnCuenta: false,
-      moduloDeOrigen: null,
-      elaboro: 'Ana Gómez',
-      solicitud: null,
-    },
-    cuenta: { nombre: 'Operativa', numero: '123-4', banco: 'Banrural' },
-    impresiones: 0,
-    ...cambios,
-  };
-}
 
 function agregar(cheque: ChequeParaImprimir): ChequeParaImprimir {
   cheques.set(cheque.chequeId, cheque);

@@ -1,5 +1,6 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/activos-fijos.contratos.js';
+import '../../core/contratos/activos-fijos-inventarios.contratos.js';
 import '../../core/contratos/inventarios.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModuloNoDisponible } from '../../core/mediador/aplicacion/errores.js';

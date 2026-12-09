@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { ActivoParaInventarios } from '../../../../core/contratos/activos-fijos.contratos.js';
+import type { ActivoParaInventarios } from '../../../../core/contratos/activos-fijos-inventarios.contratos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { ActivoId } from '../../../dominio/activo.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';

@@ -2,7 +2,6 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { AvisoDeBancos } from '../../../../core/contratos/bancos.contratos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CuentaBancariaInactiva } from '../../../dominio/errores.js';
-import type { ConversionDeMovimiento } from '../../../dominio/conversion-de-movimiento.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
 import type { PatasDeTransferencia } from '../../../dominio/patas-de-transferencia.js';
 import { Transferencia } from '../../../dominio/transferencia.js';
@@ -15,17 +14,12 @@ import type {
   TransferenciaRegistradaDto,
 } from '../../dto/transferencia.dto.js';
 import type { DependenciasDeTransferencias } from './dependencias-de-transferencias.js';
-
-/** Lo que cambia entre las dos notas de una transferencia. */
-interface DatosPropiosDeLaNota {
-  tipo: 'debito' | 'credito';
-  conceptoId: string;
-  cuentaBancariaId: string;
-  beneficiario: string;
-  /** Lo que sale del origen o lo que entra al destino, en la moneda de su cuenta. */
-  monto: string;
-  conversion: ConversionDeMovimiento;
-}
+import {
+  datosDeLaTransferencia,
+  notaDeDestino,
+  notaDeOrigen,
+  type DatosPropiosDeLaNota,
+} from './notas-de-la-transferencia.js';
 
 interface NotasDeLaTransferencia {
   debito: Movimiento;
@@ -191,49 +185,3 @@ export class RegistrarTransferencia {
     });
   }
 }
-
-/** Lo que el usuario escribió de la transferencia, sin lo que solo sirve para convertir ni lo que ya resolvió la aprobación. */
-function datosDeLaTransferencia(solicitud: SolicitudDeTransferencia) {
-  const {
-    desdeSolicitud: _aprobada,
-    montoDestino: _montoDestino,
-    confirmarTipoAnterior: _confirmacion,
-    confirmarDiferencia: _diferencia,
-    ...datos
-  } = solicitud;
-  return datos;
-}
-
-/** La nota de origen: lo que sale, en la moneda de su cuenta. */
-const notaDeOrigen = (
-  solicitud: SolicitudDeTransferencia,
-  {
-    conceptos,
-    patas,
-    nombreDestino,
-  }: { conceptos: ConceptosDeLasNotas; patas: PatasDeTransferencia; nombreDestino: string },
-): DatosPropiosDeLaNota => ({
-  tipo: 'debito',
-  conceptoId: conceptos.debito,
-  cuentaBancariaId: solicitud.cuentaOrigenId,
-  beneficiario: `Transferencia a ${nombreDestino}`,
-  monto: solicitud.monto,
-  conversion: patas.origen,
-});
-
-/** La nota de destino: lo que entra, en la moneda de su cuenta. */
-const notaDeDestino = (
-  solicitud: SolicitudDeTransferencia,
-  {
-    conceptos,
-    patas,
-    nombreOrigen,
-  }: { conceptos: ConceptosDeLasNotas; patas: PatasDeTransferencia; nombreOrigen: string },
-): DatosPropiosDeLaNota => ({
-  tipo: 'credito',
-  conceptoId: conceptos.credito,
-  cuentaBancariaId: solicitud.cuentaDestinoId,
-  beneficiario: `Transferencia desde ${nombreOrigen}`,
-  monto: patas.montoDestino,
-  conversion: patas.destino,
-});

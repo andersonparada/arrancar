@@ -65,8 +65,12 @@ interface Opciones {
   tiposDeCambio?: TiposDeCambioDeBancos;
 }
 
+function reglasDePrueba(registros: MovimientosEnMemoria, permiteSobregiro: boolean) {
+  const politicaDeSobregiro = new PoliticaDeSobregiroFija(permiteSobregiro);
+  return new ReglasDeLaCuenta({ consultas: registros, politicaDeSobregiro, cargaInicial: CARGA_SIN_FECHA_DE_INICIO });
+}
+
 function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnMemoria, opciones: Opciones) {
-  const politicaDeSobregiro = new PoliticaDeSobregiroFija(opciones.permiteSobregiro ?? false);
   const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
   const { puerta, ...aprobaciones } = puertaDeAprobacionDePrueba(opciones.reglasDeAprobacion);
   const reloj = new RelojFijo();
@@ -83,11 +87,7 @@ function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnM
     correlativos: new CorrelativosEnMemoria(),
     reloj,
     conceptos,
-    reglas: new ReglasDeLaCuenta({
-      consultas: registros,
-      politicaDeSobregiro,
-      cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
-    }),
+    reglas: reglasDePrueba(registros, opciones.permiteSobregiro ?? false),
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(opciones.mismaFecha),
   };
 }

@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/activos-fijos.contratos.js';
+import '../../core/contratos/activos-fijos-inventarios.contratos.js';
 import '../../core/contratos/inventarios.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularCostoDeInventario } from '../aplicacion/casos-uso/costos/anular-costo-de-inventario.js';
