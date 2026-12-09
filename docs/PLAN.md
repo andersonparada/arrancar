@@ -6955,3 +6955,17 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no viajan en `secciones` del formulario; los documentos no traen qué acciones permite el servidor (el cliente muestra
   «Cambiar vencimiento» a cargos vigentes y el servidor rechaza el resto); movimientos con saldo corrido, cobros y recibos
   llegan con CXC-2/CXC-3.
+- **2026-12-02 — CU-0b (Activos fijos para Cultivos, servidor): el activo con origen.** Migración `activos-fijos/0013_cu_0b_origen`:
+  columnas `modulo_de_origen` y `origen_id` en `activos` (únicas por empresa, las dos o ninguna) y origen de costo
+  `de_otro_modulo`. Cuatro órdenes del mediador (`core/contratos/activos-fijos-origen.contratos.ts`): `recibir_activo_de_origen`
+  (alta con un costo y «disponible para uso», idempotente), `anular_activo_de_origen` (borra con auditoría `anular`; solo sin
+  depreciación cerrada ni movimientos), `dar_de_baja` (mismo acta de Activos fijos, sin venta) y `depreciacion_del_mes`
+  (cuotas contables vigentes; mes sin cerrar responde `cerrada: false` y cero). Todo se busca por módulo y origen juntos
+  (falla cerrada, `no_encontrado`); Activos fijos no elimina, no anula costos, no da de baja ni vende un activo ajeno
+  (`activo_de_otro_modulo`). El evento `activo_capitalizado` lleva `moduloDeOrigen`. Decisiones en `diseno-cultivos.md` §4.2.
+  Pendiente: `activo_dado_de_baja` y `costo_anulado` aún no llevan `moduloDeOrigen` (Contabilidad lo pedirá en CU-CT); Activos fijos
+  sigue en el publicador del bus hasta CT-0a.
+- **2026-12-02 — CU-0b, corrección tras la revisión:** `EliminarSaldoInicial` ya no borra un activo de otro módulo
+  (`activo_de_otro_modulo`; exige origen `saldo_inicial`); la ficha del activo expone `moduloDeOrigen` y `origenId` (van a la auditoría
+  `anular`) y el evento `activo_capitalizado` lleva `origenId`. Pendiente: el acta de baja aún no lleva el origen.
+

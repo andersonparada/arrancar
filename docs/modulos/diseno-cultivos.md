@@ -454,6 +454,38 @@ Anular un origen agrega la **fila contraria** (no borra), con la fecha de la anu
   localidadId, montoCentavos, cerrada }]`, corrección 4): la depreciación contable del mes por activo, para que Cultivos la
   cargue. Si Activos fijos aún no calcula la del mes, responde `cerrada: false` y Cultivos no carga.
 
+**Hecho en CU-0b (2026-12-02) y decisiones** (migración `activos-fijos/0013_cu_0b_origen`):
+
+- **Tablas**: `activos.modulo_de_origen` y `origen_id` (check «las dos o ninguna», `modulo_de_origen` de 1 a 60), único parcial
+  `activos_origen_unico (empresa_id, modulo_de_origen, origen_id) where modulo_de_origen is not null`. **Se quitó** `estado <>
+  'anulado'` del único: un activo no tiene estado anulado; anular **borra** el activo (como `EliminarActivo`) y deja la
+  auditoría `anular` con la ficha y los costos como estaban y el motivo, así que el origen puede volver a entregarse. Origen de
+  costo nuevo `de_otro_modulo` (check `costos_origen` ampliado; clase de costo `construccion`, va al libro fiscal).
+- **Órdenes** (`core/contratos/activos-fijos-origen.contratos.ts`, atendidas en `composicion/ordenes-de-origen.ts`, sin permisos
+  de Activos fijos, CU-P23 a): `recibir_activo_de_origen` crea el activo del balance de la primera clase activa del inciso
+  (siembra las clases sugeridas si la empresa aún no las tiene), con un solo costo, y lo pone «disponible para uso» en
+  `fechaDisponible` con los parámetros de su clase; es **idempotente** por `(modulo, origenId)`. `anular_activo_de_origen`
+  exige motivo, ningún cierre que haya usado sus tramos (`activo_con_libros_usados`), el mes del uso abierto y sin movimientos
+  (traslados, mejoras, bajas, divisiones, componentes: `activo_con_movimientos`). `dar_de_baja` usa el mismo `RegistradorDeBajas`
+  (acta numerada y cifras congeladas) con la opción interna `desdeOrigen`; rechaza `venta` y causas inventadas (`baja_invalida`).
+- **Depreciación del mes** (`depreciacion_del_mes`): lee las cuotas **vigentes del libro contable**. Mes cerrado
+  (`mes <= último cerrado`): `cerrada: true` con lo depreciado (0 si el activo no tuvo cuota). Mes sin cerrar: `cerrada: false` y
+  `montoCentavos: 0` (no adelanta un cálculo que puede cambiar). Con `activoIds` responde un renglón por activo existente; sin
+  ellos, uno por activo con cuota. `localidadId` filtra por la localidad del centro de costo de la cuota (la del activo si no hay).
+- **Todo se busca por el módulo y el origen juntos** (S-7): con módulo ajeno, otro registro, un activo creado en Activos fijos o
+  de otra empresa, las órdenes responden `no_encontrado` sin decir más (pruebas negativas en
+  `pruebas-api/activos-fijos-origen.api.prueba.ts`).
+- **Bloqueo `activo_de_otro_modulo`** (422) desde Activos fijos: eliminar, quitar de uso, sumar o anular costos (manual y
+  capitalizar a un existente), registrar mejoras y cambiar el valor fiscal, dividir, dar de baja o vender, y anular la baja.
+  Se deja permitido (a propósito): editar datos descriptivos, trasladar, marcar ocioso y revisar la estimación contable.
+- **Evento**: `activos-fijos.activo_capitalizado` lleva `moduloDeOrigen` (`null` si nació en Activos fijos). Activos fijos aún
+  publica con el publicador del bus (no el de `core.registro_de_eventos`): la migración al registro le toca a CT-0a.
+
+- **Corrección tras la revisión (2026-12-02)**: `EliminarSaldoInicial` ahora exige `exigirSinOrigenAjeno` (`activo_de_otro_modulo`) y
+  origen `saldo_inicial` (si no, `no_encontrado`), con prueba negativa en `activos-fijos-origen.api.prueba.ts`. Trazabilidad del origen
+  (§3.7): `ActivoDto`/`ActivoFichaDto` exponen `moduloDeOrigen` y `origenId` (llegan al `anterior` de la auditoría `anular`) y el evento
+  `activo_capitalizado` lleva `origenId`. El acta de `dar_de_baja` sigue sin ellos: pendiente, por conservador.
+
 ### 4.3 Contabilidad (paso CU-0c, y CU-CT con las reglas)
 
 - `ROLES_DE_CUENTA` suma: `cultivos_en_proceso` (activo; llave: cultivo), `plantaciones_en_formacion` (activo; llave:
@@ -1202,7 +1234,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | Paso | Qué | Quién | Depende de | Espera |
 |---|---|---|---|---|
 | **CU-0a** | Inventarios: orden `ajustar_costo_de_origen`, lote en la entrada de producción, check de origen en costo adicional y rebaja; pruebas de reparto absorbido/a resultados con origen | backend | REC-2 (y VCJ-3) | — |
-| **CU-0b** | Activos fijos: columnas de origen, `recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` (R-8), `depreciacion_del_mes`, bloqueo `activo_de_otro_modulo`; evento con `moduloDeOrigen`; pruebas negativas de origen (S-7) | backend | AF en `main` | CU-P3, CU-P17, CU-P23 |
+| **CU-0b** | **Hecho (2026-12-02; decisiones en §4.2).** Activos fijos: columnas de origen, `recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` (R-8), `depreciacion_del_mes`, bloqueo `activo_de_otro_modulo`; evento con `moduloDeOrigen`; pruebas negativas de origen (S-7) | backend | AF en `main` | CU-P3, CU-P17, CU-P23 |
 | **CU-0c** | Contabilidad: roles nuevos (incluidos `costos_agricolas_no_absorbidos`, `prestaciones_por_pagar` y `cuotas_patronales_por_pagar`, §22.1), nombres NIIF en la semilla, regla «el documento con origen lo contabiliza su origen», aviso del marco NIIF y de la bolsa en `revisar_cierre` | backend | CT en `main` | — |
 | CU-0d | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 |
 | **CU-1** | Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |

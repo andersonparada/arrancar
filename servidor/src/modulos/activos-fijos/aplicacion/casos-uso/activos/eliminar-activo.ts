@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { ActivoConMovimientos } from '../../../dominio/errores-de-activo.js';
 import { ActivoDeSaldoInicial } from '../../../dominio/errores-de-saldo-inicial.js';
 import { activoExistente, type DependenciasDeActivos } from './dependencias-de-activos.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 export class EliminarActivo {
   constructor(private readonly dependencias: DependenciasDeActivos) {}
@@ -16,6 +17,7 @@ export class EliminarActivo {
     const { unidadDeTrabajo, repositorio, consultas, consultasDeCostos, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const activo = await activoExistente(repositorio, activoId);
+      exigirSinOrigenAjeno(activo);
       if (activo.instantanea().origen === 'saldo_inicial') throw new ActivoDeSaldoInicial();
       const conComponentes = await repositorio.tieneComponentes(activo.id);
       if (conComponentes || (await repositorio.tieneMovimientos(activo.id))) throw new ActivoConMovimientos();

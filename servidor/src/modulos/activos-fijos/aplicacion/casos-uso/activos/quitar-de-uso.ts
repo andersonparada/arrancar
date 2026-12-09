@@ -6,6 +6,7 @@ import { ActivoConMejoras } from '../../../dominio/errores-de-mejora.js';
 import { ActivoDeSaldoInicial } from '../../../dominio/errores-de-saldo-inicial.js';
 import type { ActivoFichaDto } from '../../dto/activo.dto.js';
 import type { DependenciasDeQuitarDeUso } from './dependencias-de-uso.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 export class QuitarDeUso {
   constructor(private readonly dependencias: DependenciasDeQuitarDeUso) {}
@@ -43,6 +44,7 @@ export class QuitarDeUso {
       await cierres.bloquear('compartido');
       const [activo] = await repositorio.buscarBloqueando([activoId]);
       if (!activo) throw new RecursoNoEncontrado('El activo');
+      exigirSinOrigenAjeno(activo);
       if (await this.conTramosDeSaldoInicial(activoId)) throw new ActivoDeSaldoInicial();
       if (await this.conMejoras(activoId)) throw new ActivoConMejoras();
       if (await this.conDivisiones(activoId)) throw new ActivoConDivisiones();

@@ -42,6 +42,9 @@ export interface ActivoDto {
   costo: string;
   enBodega: boolean;
   altaConjuntaId: string | null;
+  /** El módulo que creó el activo con su orden (`cultivos`…) y el registro de allá; nulos si nació aquí. */
+  moduloDeOrigen: string | null;
+  origenId: string | null;
   localidadId: string | null;
   localidadNombre: string | null;
   departamentoId: string | null;

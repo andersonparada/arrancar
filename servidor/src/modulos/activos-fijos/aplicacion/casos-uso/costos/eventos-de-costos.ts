@@ -29,6 +29,8 @@ export function eventoDeCapitalizacion(contexto: ContextoDelActivo, costos: read
   return new ActivoCapitalizado({
     ...datosDelActivo(contexto, hoy),
     altaConjuntaId: contexto.activo.instantanea().altaConjuntaId,
+    moduloDeOrigen: contexto.activo.instantanea().moduloDeOrigen,
+    origenId: contexto.activo.instantanea().origenId,
     costos: costos.map((costo) => {
       const c = costo.instantanea();
       return {

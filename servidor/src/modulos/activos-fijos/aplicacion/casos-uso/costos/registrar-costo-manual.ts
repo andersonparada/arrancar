@@ -6,6 +6,7 @@ import { CostoInvalido } from '../../../dominio/errores-de-costo.js';
 import type { CostoDto, SolicitudDeCostoManual } from '../../dto/costo.dto.js';
 import type { DependenciasDeCostos } from './dependencias-de-costos.js';
 import { eventoDeCapitalizacion } from './eventos-de-costos.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
 
 interface CostoManualPedido {
   activoId: string;
@@ -36,6 +37,7 @@ export class RegistrarCostoManual {
     const { repositorio, costos, clases, reloj } = this.dependencias;
     const [activo] = await repositorio.buscarBloqueando([activoId]);
     if (!activo) throw new RecursoNoEncontrado('El activo');
+    exigirSinOrigenAjeno(activo);
     activo.exigirAdmiteCostos();
     const hoy = await reloj.hoy(operador);
     if (solicitud.fecha > hoy) throw new CostoInvalido('La fecha del costo no puede ser futura.');

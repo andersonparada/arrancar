@@ -9,6 +9,8 @@ export const SIN_HISTORIA = {
   valorResidual: null,
   responsableUsuarioId: null,
   fotoArchivoId: null,
+  moduloDeOrigen: null,
+  origenId: null,
 } as const;
 
 /** Lo que un activo en construcción no tiene: uso, parámetros de depreciación ni marca de ocioso. */
