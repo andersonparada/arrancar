@@ -37,20 +37,13 @@ export class RegistrarSalida {
    * @throws ExistenciaNegativa, MesCerrado, FechaAnteriorAlInicio, LoteObligatorio, UnidadSinConversion.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeSalida, vista: VistaDelKardex): Promise<DocumentoDto> {
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { registro, articulos, dto } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.guardar(operador, solicitud),
-    );
-    const { documento, movimientos } = registro;
-    await publicadorEventos.publicar([
-      eventoDeSalida({ empresaId: operador.empresaId, documento, movimientos, articulos }),
-      ...registro.eventosDeRecalculo,
-    ]);
+    const { unidadDeTrabajo } = this.dependencias;
+    const dto = await unidadDeTrabajo.ejecutar(operador, () => this.guardar(operador, solicitud));
     return documentoSegunLaVista(dto, vista);
   }
 
   private async guardar(operador: Operador, solicitud: SolicitudDeSalida) {
-    const { almacen, catalogos, consultas, libroDeCompras, activosFijos } = this.dependencias;
+    const { almacen, catalogos, consultas, libroDeCompras, activosFijos, publicadorEventos } = this.dependencias;
     await almacen.bloquear(solicitud.renglones.map((renglon) => renglon.articuloId));
     const resueltos = await this.resolutor.resolver(solicitud.renglones);
     const plan = planDeSalida({
@@ -64,6 +57,11 @@ export class RegistrarSalida {
     await this.activo.exigirValido(operador, plan);
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
     await this.activo.llevarElCosto(operador, { plan, registro });
-    return { registro, articulos: resueltos.articulos, dto: await consultas.documento(registro.documento.id) };
+    const { documento, movimientos } = registro;
+    await publicadorEventos.publicar([
+      eventoDeSalida({ empresaId: operador.empresaId, documento, movimientos, articulos: resueltos.articulos }),
+      ...registro.eventosDeRecalculo,
+    ]);
+    return consultas.documento(registro.documento.id);
   }
 }

@@ -24,18 +24,15 @@ export class RegistrarSaldoInicial {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeSaldoInicial): Promise<SaldoInicialDto> {
     const { unidadDeTrabajo, publicadorEventos, saldos } = this.dependencias;
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const fechaDeInicio = await exigirCargaAbierta(this.dependencias, operador);
       await exigirMetodoElegido(this.dependencias);
       const pedido = { solicitud, fechaDeInicio, causa: 'registro_con_fecha_anterior' } as const;
       const registro = await this.registrador.registrar(operador, pedido);
+      await publicadorEventos.publicar(registro.eventosDeRecalculo);
       const guardado = (await saldos.obtener(registro.nuevos[0]!.id))!;
-      return {
-        eventos: registro.eventosDeRecalculo,
-        dto: { ...guardado, avisos: await this.avisos(operador, guardado) },
-      };
+      return { ...guardado, avisos: await this.avisos(operador, guardado) };
     });
-    await publicadorEventos.publicar(eventos);
     return dto;
   }
 

@@ -22,8 +22,9 @@ export class EliminarSaldoInicial {
    */
   async ejecutar(operador: Operador, movimientoId: string): Promise<void> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const eventos = await unidadDeTrabajo.ejecutar(operador, () => this.eliminar(operador, movimientoId));
-    await publicadorEventos.publicar(eventos);
+    await unidadDeTrabajo.ejecutar(operador, async () => {
+      await publicadorEventos.publicar(await this.eliminar(operador, movimientoId));
+    });
   }
 
   private async eliminar(operador: Operador, movimientoId: string) {

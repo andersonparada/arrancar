@@ -29,27 +29,24 @@ export class RegistrarEntradaManual {
    * @throws ExistenciaNegativa, MesCerrado, FechaAnteriorAlInicio, LoteObligatorio, UnidadSinConversion.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeEntrada, vista: VistaDelKardex): Promise<DocumentoDto> {
-    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { registro, articulos, dto } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.guardar(operador, solicitud),
-    );
-    const { documento, movimientos } = registro;
-    await publicadorEventos.publicar([
-      eventoDeEntrada({ empresaId: operador.empresaId, documento, movimientos, articulos }),
-      ...registro.eventosDeRecalculo,
-    ]);
+    const { unidadDeTrabajo } = this.dependencias;
+    const dto = await unidadDeTrabajo.ejecutar(operador, () => this.guardar(operador, solicitud));
     return documentoSegunLaVista(dto, vista);
   }
 
-  /** Guarda la entrada y arma sus avisos: los del plan y el del umbral de Activos fijos (AFI-9). */
+  /** Guarda la entrada, publica sus avisos y arma los del plan y el del umbral de Activos fijos (AFI-9). */
   private async guardar(operador: Operador, solicitud: SolicitudDeEntrada) {
-    const { almacen, consultas } = this.dependencias;
+    const { almacen, consultas, publicadorEventos } = this.dependencias;
     await almacen.bloquear(solicitud.renglones.map((renglon) => renglon.articuloId));
     const resueltos = await this.resolutor.resolver(solicitud.renglones);
     const plan = planDeEntradaManual({ ...solicitud, renglones: resueltos.renglones });
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
+    const { documento, movimientos } = registro;
+    await publicadorEventos.publicar([
+      eventoDeEntrada({ empresaId: operador.empresaId, documento, movimientos, articulos: resueltos.articulos }),
+      ...registro.eventosDeRecalculo,
+    ]);
     const avisos = [...plan.avisos, ...(await this.umbral.avisos(operador, resueltos))];
-    const dto = { ...(await consultas.documento(registro.documento.id)), avisos };
-    return { registro, articulos: resueltos.articulos, dto };
+    return { ...(await consultas.documento(registro.documento.id)), avisos };
   }
 }
