@@ -2016,6 +2016,7 @@ cliente muestra sus mensajes).
   y con «(moneda no disponible)» (`conMonedaSiSeConoce`, `montoDeSolicitud`), nunca como quetzales. Lo definitivo sería que `SolicitudDto`
   traiga la moneda (queda como mejora del servidor). (2) El campo Moneda no se ofrece para el tipo tarjeta de crédito
   (`admite=false`): las tarjetas en moneda extranjera quedaron fuera de v1 (MM-B3).
+- **MM-B4, corrección de la revisión de Opus (tarjeta en USD oculta):** `datosDeCuentaBancaria` manda `GTQ` cuando el tipo es tarjeta y la cuenta no era tarjeta al abrir la ventana (nueva o cambiada de tipo); una tarjeta ya existente conserva su moneda. Pendiente del servidor (decisión de MM-B3/Opus): rechazar tarjetas en moneda extranjera mientras sigan fuera de v1 (hoy la API y la importación de Excel las aceptan).
 - **Correcciones de la revisión de Opus (2026-12-08), segunda ronda:** el monto de las solicitudes de aprobación (tarjeta, ficha y
   resumen de «Aprobar») sale en la moneda de su cuenta (`SolicitudConMoneda`, con `conMonedaDeLaCuenta` sobre el catálogo de cuentas) y
   la tabla de «Correlativos de cheques» recibe la moneda de la cuenta elegida (`monedaDeLaCuentaPorId`); antes quien aprobaba veía

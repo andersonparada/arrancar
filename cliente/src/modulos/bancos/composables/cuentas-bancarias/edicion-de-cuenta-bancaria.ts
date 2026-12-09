@@ -25,10 +25,13 @@ export interface EdicionDeCuentaBancaria {
   tarjetaPrincipalId: string | null;
   observaciones: string;
   moneda: string;
+  /** Tipo con el que se abrió la ventana: una tarjeta que ya lo era conserva su moneda (el campo está oculto). */
+  tipoOriginal: TipoDeCuenta | null;
   activo: boolean;
 }
 
 const CUENTA_BANCARIA_NUEVO: Omit<EdicionDeCuentaBancaria, 'abierta' | 'id'> = {
+  tipoOriginal: null,
   nombre: '',
   bancoId: null,
   numero: '',
@@ -60,6 +63,7 @@ export function edicionDe(cuentaBancaria?: CuentaBancaria): EdicionDeCuentaBanca
     tarjetaPrincipalId: cuentaBancaria.tarjetaPrincipalId,
     observaciones: textoDeEdicion(cuentaBancaria.observaciones),
     moneda: cuentaBancaria.moneda,
+    tipoOriginal: cuentaBancaria.tipo,
     activo: cuentaBancaria.activo,
   };
 }
@@ -76,6 +80,10 @@ const datosDeTarjeta = (edicion: EdicionDeCuentaBancaria) =>
       }
     : { limiteDeCredito: null, diaDeCorte: null, diasParaPagar: null, ultimos4: null, tarjetaPrincipalId: null };
 
+/** La tarjeta no elige moneda (campo oculto): solo conserva la que ya tenía; si no, va en quetzales, sin valor oculto. */
+const monedaDe = (edicion: EdicionDeCuentaBancaria) =>
+  edicion.tipo === TIPO_TARJETA && edicion.tipoOriginal !== TIPO_TARJETA ? MONEDA_BASE : edicion.moneda;
+
 /** Lo que se manda al servidor: lo vacío como `null` y los números como números. */
 export const datosDeCuentaBancaria = (edicion: EdicionDeCuentaBancaria): DatosCuentaBancaria => ({
   nombre: edicion.nombre,
@@ -84,6 +92,6 @@ export const datosDeCuentaBancaria = (edicion: EdicionDeCuentaBancaria): DatosCu
   tipo: edicion.tipo,
   ...datosDeTarjeta(edicion),
   observaciones: textoONulo(edicion.observaciones),
-  moneda: edicion.moneda,
+  moneda: monedaDe(edicion),
   activo: edicion.activo,
 });

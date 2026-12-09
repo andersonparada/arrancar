@@ -65,4 +65,15 @@ describe('ventana de cuentas bancarias', () => {
       tarjetaPrincipalId: null,
     });
   });
+
+  it('una tarjeta nueva o cambiada de tipo va en quetzales aunque se haya elegido otra moneda antes', () => {
+    const nueva = { ...edicionDe(), tipo: 'tarjeta_de_credito' as const, moneda: 'USD' };
+    expect(datosDeCuentaBancaria(nueva).moneda).toBe('GTQ');
+    const cambiada = { ...edicionDe({ ...cuentaBancaria, moneda: 'USD' }), tipo: 'tarjeta_de_credito' as const };
+    expect(datosDeCuentaBancaria(cambiada).moneda).toBe('GTQ');
+  });
+
+  it('una tarjeta existente conserva su moneda', () => {
+    expect(datosDeCuentaBancaria(edicionDe({ ...tarjeta, moneda: 'USD' })).moneda).toBe('USD');
+  });
 });
