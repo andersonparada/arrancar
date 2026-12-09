@@ -1,4 +1,4 @@
-import { computed, type ComputedRef } from 'vue';
+import { computed, ref, type ComputedRef } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiAplicaciones, type AplicacionRegistrada } from '../../servicios/aplicaciones.api';
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
@@ -6,8 +6,11 @@ import { rotuloDeAnimalEnManga, type AnimalParaPesar } from '../pesos/captura-de
 import {
   aplicadaDeLaAplicacion,
   datosDeLaSerie,
+  excluidosVigentes,
+  nombrarAnimalEnError,
   pendientesDeSanidad,
   resumenParaAplicarALote,
+  sinExcluidos,
 } from './aplicaciones-de-la-manga';
 import type { ContextoDeSanidad } from './contexto-de-sanidad';
 
@@ -22,6 +25,21 @@ export function usarPendientesDeSanidad(
   });
 }
 
+/** Los animales que el operador deja fuera de la serie y los que sí la reciben. */
+function usarExcluidos(pendientes: ComputedRef<AnimalParaPesar[] | null>) {
+  const marcados = ref<string[]>([]);
+  const excluidos = computed(() => excluidosVigentes(pendientes.value ?? [], marcados.value));
+  const aAplicar = computed(() => sinExcluidos(pendientes.value ?? [], excluidos.value));
+
+  function alternarExcluido(animalId: string): void {
+    marcados.value = marcados.value.includes(animalId)
+      ? marcados.value.filter((id) => id !== animalId)
+      : [...marcados.value, animalId];
+  }
+
+  return { excluidos, aAplicar, alternarExcluido };
+}
+
 /**
  * «Aplicar a todo el lote»: confirma con un resumen de qué, a cuántos y con qué retiro, y guarda la serie de los que
  * faltan en una sola solicitud (todos o ninguno).
@@ -33,23 +51,22 @@ export function usarAplicacionALote(
     producto: ComputedRef<ProductoParaAplicar | undefined>;
   },
 ) {
-  const avisos = usarAvisos();
+  const { excluidos, aAplicar, alternarExcluido } = usarExcluidos(contenido.pendientes);
 
   async function aplicarALote(): Promise<boolean> {
-    const faltan = contenido.pendientes.value ?? [];
+    const faltan = aAplicar.value;
     const filas = datosDeLaSerie(contexto.edicion.value, faltan, contexto.claveDe);
     const producto = contenido.producto.value;
     if (!filas || !producto || !faltan.length) return false;
-    const mensaje = resumenParaAplicarALote(
-      { producto, edicion: contexto.edicion.value, nombreDelLote: contexto.jornada.value?.loteNombre ?? null },
-      faltan.length,
-    );
+    const nombreDelLote = contexto.jornada.value?.loteNombre ?? null;
+    const datos = { producto, edicion: contexto.edicion.value, nombreDelLote, dejadosFuera: excluidos.value.length };
+    const mensaje = resumenParaAplicarALote(datos, faltan.length);
     const textoConfirmar = `Aplicar a ${faltan.length}`;
-    if (!(await avisos.confirmar({ titulo: 'Aplicar a todo el lote', mensaje, textoConfirmar }))) return false;
+    if (!(await usarAvisos().confirmar({ titulo: 'Aplicar a todo el lote', mensaje, textoConfirmar }))) return false;
     return guardarSerie(contexto, filas, faltan);
   }
 
-  return { aplicarALote };
+  return { aplicarALote, aAplicar, excluidos, alternarExcluido };
 }
 
 async function guardarSerie(
@@ -59,8 +76,13 @@ async function guardarSerie(
 ): Promise<boolean> {
   const resultado: AplicacionRegistrada[] = [];
   const ok = await contexto.formulario.enviar(async () => {
-    const { aplicaciones } = await apiAplicaciones.registrarEnSerie(contexto.jornada.value?.id ?? null, filas);
-    resultado.push(...aplicaciones);
+    try {
+      const { aplicaciones } = await apiAplicaciones.registrarEnSerie(contexto.jornada.value?.id ?? null, filas);
+      resultado.push(...aplicaciones);
+    } catch (error) {
+      if (error instanceof Error) error.message = nombrarAnimalEnError(error.message, faltan);
+      throw error;
+    }
   });
   if (!ok) return false;
   const rotulos = new Map(faltan.map((animal) => [animal.id, rotuloDeAnimalEnManga(animal)]));

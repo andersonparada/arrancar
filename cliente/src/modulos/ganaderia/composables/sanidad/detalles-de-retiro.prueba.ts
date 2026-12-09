@@ -27,7 +27,7 @@ describe('lista «En retiro»', () => {
   it('solo muestra las fechas de los retiros que tiene', () => {
     expect(detallesDeRetiro(animal, 'Finca Uno').map((detalle) => detalle.etiqueta)).toEqual([
       'Finca',
-      'Carne: no vender hasta',
+      'Carne: no vender hasta el (inclusive)',
     ]);
     const ambos = detallesDeRetiro({ ...animal, retiroDeLecheHasta: '2026-12-10' }, 'Finca Uno');
     expect(ambos).toHaveLength(3);

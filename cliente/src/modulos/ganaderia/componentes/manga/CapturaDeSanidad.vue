@@ -46,14 +46,36 @@ async function aplicarAlTocado(animal: Parameters<typeof props.captura.aplicarA>
       <p class="text-sm">
         Faltan <strong>{{ captura.pendientes.length }}</strong> animales del lote por recibir el producto.
       </p>
+      <details v-if="captura.pendientes.length" class="text-sm">
+        <summary class="min-h-11 cursor-pointer py-2 font-medium">
+          Dejar animales fuera
+          <span v-if="captura.excluidos.length">({{ captura.excluidos.length }} fuera)</span>
+        </summary>
+        <p class="mb-2 text-tierra-600 dark:text-tierra-300">
+          Desmarque los que no deben recibirlo (preñada, enferma o que no está en la manga).
+        </p>
+        <ul class="grid max-h-64 gap-1 overflow-y-auto sm:grid-cols-2">
+          <li v-for="animal in captura.pendientes" :key="animal.id">
+            <label class="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                class="size-5"
+                :checked="!captura.excluidos.includes(animal.id)"
+                @change="captura.alternarExcluido(animal.id)"
+              />
+              {{ rotuloDeAnimalEnManga(animal) }}
+            </label>
+          </li>
+        </ul>
+      </details>
       <BotonBase
         :icono="Users"
         :cargando="captura.enviando"
-        :deshabilitado="!!captura.falta || !captura.pendientes.length"
+        :deshabilitado="!!captura.falta || !captura.aAplicar.length"
         class="min-h-12 w-full sm:w-auto"
         @click="captura.aplicarALote"
       >
-        Aplicar a todo el lote
+        {{ captura.excluidos.length ? `Aplicar a ${captura.aAplicar.length} del lote` : 'Aplicar a todo el lote' }}
       </BotonBase>
       <p v-if="captura.falta" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
         {{ captura.falta }}

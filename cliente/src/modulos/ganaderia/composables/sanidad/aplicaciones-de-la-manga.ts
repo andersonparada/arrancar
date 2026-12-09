@@ -32,6 +32,26 @@ export function pendientesDeSanidad<T extends AnimalParaPesar>(animales: T[], ap
   return animales.filter((animal) => !atendidos.has(animal.id));
 }
 
+/** Los pendientes sin los que el operador dejó fuera (vaca preñada, enferma o que no está en la manga). */
+export function sinExcluidos<T extends AnimalParaPesar>(pendientes: T[], excluidos: string[]): T[] {
+  return pendientes.filter((animal) => !excluidos.includes(animal.id));
+}
+
+/** Los excluidos que todavía son pendientes: si alguien ya recibió su aplicación, deja de contar como excluido. */
+export const excluidosVigentes = (pendientes: AnimalParaPesar[], excluidos: string[]): string[] =>
+  excluidos.filter((id) => pendientes.some((animal) => animal.id === id));
+
+/**
+ * Cambia «Aplicación N de la serie» del servidor por el animal de esa fila, para que el operador sepa a quién quitar.
+ * Sin ese encabezado devuelve el mensaje tal cual.
+ */
+export function nombrarAnimalEnError(mensaje: string, animales: AnimalParaPesar[]): string {
+  return mensaje.replace(/Aplicación (\d+) de la serie/, (original, numero: string) => {
+    const animal = animales[Number(numero) - 1];
+    return animal ? `Animal ${rotuloDeAnimalEnManga(animal)}` : original;
+  });
+}
+
 /**
  * Los datos de la serie «a todo el lote»: una aplicación por animal pendiente, cada una con su propia clave de captura.
  * `null` si lo escrito aún no sirve.
@@ -47,15 +67,22 @@ export function datosDeLaSerie(
 
 /** El mensaje para confirmar «aplicar a todo el lote»: qué, a cuántos, y qué retiro trae. */
 export function resumenParaAplicarALote(
-  contexto: { producto: ProductoParaAplicar; edicion: EdicionDeAplicacion; nombreDelLote: string | null },
+  contexto: {
+    producto: ProductoParaAplicar;
+    edicion: EdicionDeAplicacion;
+    nombreDelLote: string | null;
+    /** Cuántos pendientes se dejan fuera. */
+    dejadosFuera?: number;
+  },
   cabezas: number,
 ): string {
-  const { producto, edicion, nombreDelLote } = contexto;
+  const { producto, edicion, nombreDelLote, dejadosFuera = 0 } = contexto;
   const dosis = edicion.dosis.trim() ? ` (${edicion.dosis.trim()} ${edicion.unidadDeDosis ?? ''} por animal)` : '';
   const destino = nombreDelLote ? `del lote ${nombreDelLote}` : 'de la manga';
   const animales = `${cabezas} ${cabezas === 1 ? 'animal' : 'animales'}`;
   const retiro = textoDeRetiroDeAplicacion(edicion, producto);
-  return `Se aplicará ${producto.nombre}${dosis} a ${animales} ${destino} que faltan. ${retiro} Se guardan todas o ninguna.`;
+  const fuera = dejadosFuera ? ` Se dejan fuera ${dejadosFuera} (los que usted desmarcó).` : '';
+  return `Se aplicará ${producto.nombre}${dosis} a ${animales} ${destino} que faltan.${fuera} ${retiro} Se guardan todas o ninguna.`;
 }
 
 /** Lo que se le dice al operador antes de terminar la manga de sanidad. */

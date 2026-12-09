@@ -1,7 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Aplicacion } from '../../servicios/aplicaciones.api';
-import { accionParaCorregir, detalleDeAplicacion } from './textos-de-sanidad';
+import {
+  accionParaCorregir,
+  detalleDeAplicacion,
+  textoDeRetiroDeCarne,
+  textoDeRetiroDeLeche,
+} from './textos-de-sanidad';
 
 const aplicacion: Aplicacion = {
   id: 'ap1',
@@ -48,5 +53,10 @@ describe('textos de sanidad', () => {
     expect(accionParaCorregir(aplicacion)).toBe('eliminar');
     expect(accionParaCorregir({ ...aplicacion, documentoDeInventarioId: 'doc1' })).toBe('anular');
     expect(accionParaCorregir({ ...aplicacion, estado: 'anulada' })).toBeNull();
+  });
+
+  it('el último día del retiro cuenta: los textos dicen «inclusive»', () => {
+    expect(textoDeRetiroDeLeche('2026-12-29')).toMatch(/hasta el .*29.* inclusive$/);
+    expect(textoDeRetiroDeCarne('2026-12-29')).toMatch(/inclusive$/);
   });
 });

@@ -14,11 +14,11 @@ export function detalleDeAplicacion(aplicacion: Aplicacion): string {
   return [dosis, via, aplicacion.motivo, quien].filter(Boolean).join(' · ');
 }
 
-/** «No se vende hasta el …»: lo que el operador debe entender al ver una fecha de retiro. */
+/** El último día de retiro cuenta: el servidor lo trata como retiro todavía, así que el texto dice «inclusive». */
 export const textoDeRetiroDeLeche = (fecha: string): string =>
-  `Su leche no se entrega hasta el ${formatearFecha(fecha)}`;
+  `Su leche no se entrega hasta el ${formatearFecha(fecha)} inclusive`;
 export const textoDeRetiroDeCarne = (fecha: string): string =>
-  `No se vende ni se consume su carne hasta el ${formatearFecha(fecha)}`;
+  `No se vende ni se consume su carne hasta el ${formatearFecha(fecha)} inclusive`;
 
 /** Qué se hace con una aplicación mala: las que descargaron inventario se anulan; las demás se eliminan. */
 export function accionParaCorregir(aplicacion: Aplicacion): 'anular' | 'eliminar' | null {

@@ -24,8 +24,12 @@ const emit = defineEmits<{ nueva: [] }>();
         <h2 class="font-semibold">Manga terminada</h2>
         <p class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
           Se aplicó a {{ cabezas }} {{ cabezas === 1 ? 'animal' : 'animales' }}.
-          <template v-if="retiroDeCarne">No venda su carne hasta el {{ formatearFecha(retiroDeCarne) }}. </template>
-          <template v-if="retiroDeLeche">No entregue su leche hasta el {{ formatearFecha(retiroDeLeche) }}.</template>
+          <template v-if="retiroDeCarne"
+            >No venda su carne hasta el {{ formatearFecha(retiroDeCarne) }} inclusive.
+          </template>
+          <template v-if="retiroDeLeche"
+            >No entregue su leche hasta el {{ formatearFecha(retiroDeLeche) }} inclusive.</template
+          >
         </p>
       </div>
     </div>

@@ -23,10 +23,10 @@ export function detallesDeRetiro(animal: AnimalEnRetiro, finca: string): Detalle
   return [
     { etiqueta: 'Finca', valor: finca },
     ...(animal.retiroDeCarneHasta
-      ? [{ etiqueta: 'Carne: no vender hasta', valor: formatearFecha(animal.retiroDeCarneHasta) }]
+      ? [{ etiqueta: 'Carne: no vender hasta el (inclusive)', valor: formatearFecha(animal.retiroDeCarneHasta) }]
       : []),
     ...(animal.retiroDeLecheHasta
-      ? [{ etiqueta: 'Leche: no entregar hasta', valor: formatearFecha(animal.retiroDeLecheHasta) }]
+      ? [{ etiqueta: 'Leche: no entregar hasta el (inclusive)', valor: formatearFecha(animal.retiroDeLecheHasta) }]
       : []),
   ];
 }

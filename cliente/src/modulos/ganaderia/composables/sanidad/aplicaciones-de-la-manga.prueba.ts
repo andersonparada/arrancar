@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import {
   datosDeLaSerie,
+  excluidosVigentes,
+  nombrarAnimalEnError,
   pendientesDeSanidad,
   resumenParaAplicarALote,
+  sinExcluidos,
   retiroMasLargo,
   textoParaTerminarSanidad,
   type AplicadaCapturada,
@@ -66,5 +69,27 @@ describe('manga de sanidad', () => {
     const lista = [aplicada('a1', '2026-12-20'), aplicada('a2', '2027-01-05'), aplicada('a3', null)];
     expect(retiroMasLargo(lista, 'carne')).toBe('2027-01-05');
     expect(retiroMasLargo(lista, 'leche')).toBeNull();
+  });
+});
+
+describe('excepciones de «a todo el lote»', () => {
+  it('quita a los excluidos y olvida a los que ya no son pendientes', () => {
+    expect(sinExcluidos(animales, ['a2']).map((a) => a.id)).toEqual(['a1', 'a3']);
+    expect(sinExcluidos(animales, [])).toHaveLength(3);
+    expect(excluidosVigentes(animales.slice(0, 2), ['a2', 'a3'])).toEqual(['a2']);
+  });
+
+  it('el resumen dice cuántos se dejan fuera', () => {
+    const texto = resumenParaAplicarALote({ producto, edicion, nombreDelLote: 'L1', dejadosFuera: 2 }, 1);
+    expect(texto).toContain('1 animal');
+    expect(texto).toContain('Se dejan fuera 2');
+  });
+
+  it('traduce el número de fila del servidor al arete', () => {
+    expect(nombrarAnimalEnError('Aplicación 2 de la serie: alta posterior.', animales)).toBe(
+      'Animal 102: alta posterior.',
+    );
+    expect(nombrarAnimalEnError('Aplicación 9 de la serie: x', animales)).toBe('Aplicación 9 de la serie: x');
+    expect(nombrarAnimalEnError('Otro error', animales)).toBe('Otro error');
   });
 });
