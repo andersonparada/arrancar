@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, sql } from 'drizzle-orm';
 import { sumarDias } from '../../../core/calendario/dominio/fecha-iso.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -9,6 +9,7 @@ import type {
 import { animales } from './animales.tablas.js';
 import { ubicaciones } from './historiales-de-animales.tablas.js';
 import { lotes } from './lotes.tablas.js';
+import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 
 /** Deshace un traslado; RLS exige el alcance de las fincas de cada animal. */
 export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados {
@@ -17,19 +18,22 @@ export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados
       .select({
         animalId: ubicaciones.animalId,
         hasta: ubicaciones.hasta,
-        loteId: animales.loteId,
+        loteId: animalesEnLotes.loteId,
         loteLocalidadId: lotes.localidadId,
       })
       .from(ubicaciones)
-      .innerJoin(animales, eq(animales.id, ubicaciones.animalId))
-      .leftJoin(lotes, eq(lotes.id, animales.loteId))
+      .leftJoin(
+        animalesEnLotes,
+        and(eq(animalesEnLotes.animalId, ubicaciones.animalId), gte(animalesEnLotes.desde, ubicaciones.desde)),
+      )
+      .leftJoin(lotes, eq(lotes.id, animalesEnLotes.loteId))
       .where(eq(ubicaciones.trasladoId, trasladoId));
   }
 
   async restituir({ trasladoId, fecha, loteQueSeMovio }: RestitucionDeTraslado): Promise<void> {
     const tx = transaccionEnCurso();
     const propias = await this.ubicacionesDelTraslado(trasladoId);
-    const animalIds = propias.map((ubicacion) => ubicacion.animalId);
+    const animalIds = [...new Set(propias.map((ubicacion) => ubicacion.animalId))];
     if (animalIds.length === 0) return;
     await tx.delete(ubicaciones).where(eq(ubicaciones.trasladoId, trasladoId));
     await tx

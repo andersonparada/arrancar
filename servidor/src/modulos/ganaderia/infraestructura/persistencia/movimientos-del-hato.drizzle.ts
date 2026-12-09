@@ -20,6 +20,7 @@ const columnasParaMover = {
   parcelaId: animales.parcelaId,
   loteId: animales.loteId,
   desdeEnUbicacion: ubicaciones.desde,
+  desdeEnLote: animalesEnLotes.desde,
 };
 
 /** Mueve a los animales: la ubicación nueva y las copias de `animales` van juntas; RLS exige el alcance de la finca. */
@@ -83,6 +84,7 @@ export class MovimientosDelHatoDrizzle implements MovimientosDelHato {
     return transaccionEnCurso()
       .select(columnasParaMover)
       .from(animales)
-      .innerJoin(ubicaciones, and(eq(ubicaciones.animalId, animales.id), isNull(ubicaciones.hasta)));
+      .innerJoin(ubicaciones, and(eq(ubicaciones.animalId, animales.id), isNull(ubicaciones.hasta)))
+      .leftJoin(animalesEnLotes, and(eq(animalesEnLotes.animalId, animales.id), isNull(animalesEnLotes.hasta)));
   }
 }

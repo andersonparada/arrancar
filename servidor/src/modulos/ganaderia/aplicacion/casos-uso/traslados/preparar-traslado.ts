@@ -5,6 +5,7 @@ import { TrasladoInvalido } from '../../../dominio/errores-de-traslados.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import type { Lote } from '../../../dominio/lote.js';
 import {
+  exigirFechaCompatibleConLosLotes,
   exigirQueCambienDePotrero,
   exigirQuePuedanMoverse,
   type AnimalParaMover,
@@ -41,6 +42,11 @@ export class PrepararTraslado {
     const origenId = exigirQuePuedanMoverse(animales, solicitud.fecha);
     await localidades.exigir(solicitud.localidadDeDestinoId);
     const clase = claseDeTraslado(origenId, solicitud.localidadDeDestinoId);
+    if (clase === 'entre_fincas')
+      exigirFechaCompatibleConLosLotes(animales, {
+        fecha: solicitud.fecha,
+        inicioDelLote: lote?.instantanea().fechaDeInicio ?? null,
+      });
     const delPotrero = await this.avisosDelPotrero(operador, { solicitud, clase, animales });
     const avisos = [...delPotrero, ...avisosDeLaSalida({ solicitud, clase, animales })];
     return { animales, lote, origenId, clase, avisos };

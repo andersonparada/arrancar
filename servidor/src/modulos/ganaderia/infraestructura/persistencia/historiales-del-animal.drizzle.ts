@@ -11,6 +11,7 @@ import type {
   NuevoFierroDelAnimal,
 } from '../../aplicacion/puertos/historiales-del-animal.js';
 import { cambiosDeIdentificacion, fierrosDeAnimales } from './identificacion-de-animales.tablas.js';
+import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 import { categoriasDeAnimales, propiedadesDeAnimales, ubicaciones } from './historiales-de-animales.tablas.js';
 
 const empresa = () => deLaTransaccion.empresa();
@@ -115,12 +116,17 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
 
   async tieneHistoriaPosteriorAlAlta(animalId: string): Promise<boolean> {
     const tx = transaccionEnCurso();
-    const [cambios, categorias, lugares, propiedades] = await Promise.all([
+    const [cambios, categorias, lugares, propiedades, lotes] = await Promise.all([
       tx.select({ n: count() }).from(cambiosDeIdentificacion).where(eq(cambiosDeIdentificacion.animalId, animalId)),
       tx.select({ n: count() }).from(categoriasDeAnimales).where(eq(categoriasDeAnimales.animalId, animalId)),
       tx.select({ n: count() }).from(ubicaciones).where(eq(ubicaciones.animalId, animalId)),
       tx.select({ n: count() }).from(propiedadesDeAnimales).where(eq(propiedadesDeAnimales.animalId, animalId)),
+      tx.select({ n: count() }).from(animalesEnLotes).where(eq(animalesEnLotes.animalId, animalId)),
     ]);
-    return (cambios[0]?.n ?? 0) > 0 || [categorias, lugares, propiedades].some((filas) => (filas[0]?.n ?? 0) > 1);
+    return (
+      (cambios[0]?.n ?? 0) > 0 ||
+      (lotes[0]?.n ?? 0) > 0 ||
+      [categorias, lugares, propiedades].some((filas) => (filas[0]?.n ?? 0) > 1)
+    );
   }
 }

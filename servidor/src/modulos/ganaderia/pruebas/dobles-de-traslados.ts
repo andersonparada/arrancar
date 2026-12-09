@@ -47,6 +47,7 @@ export class HatoEnMemoria implements MovimientosDelHato, RestitucionesDeTraslad
       parcelaId: null,
       loteId: null,
       desdeEnUbicacion: '2026-01-01',
+      desdeEnLote: null,
       ...animal,
     };
     this.datos.set(animal.id, completo);

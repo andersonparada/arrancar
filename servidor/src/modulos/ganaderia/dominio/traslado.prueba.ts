@@ -9,6 +9,7 @@ import {
   TrasladoSinAnimales,
 } from './errores-de-traslados.js';
 import {
+  exigirFechaCompatibleConLosLotes,
   exigirQueCambienDePotrero,
   exigirQuePuedanMoverse,
   potreroComunDeOrigen,
@@ -45,6 +46,7 @@ const animal = (cambios: Partial<AnimalParaMover> = {}): AnimalParaMover => ({
   parcelaId: 'p1',
   loteId: null,
   desdeEnUbicacion: '2026-01-01',
+  desdeEnLote: null,
   ...cambios,
 });
 
@@ -100,6 +102,20 @@ describe('quiénes se pueden mover', () => {
     );
     expect(() => exigirQuePuedanMoverse([animal({ estado: 'dado_de_baja' })], '2026-02-01')).toThrow(AnimalDadoDeBaja);
     expect(() => exigirQuePuedanMoverse([animal()], '2026-01-01')).toThrow(FechaAnteriorALaVigente);
+  });
+
+  it('al cambiar de finca la fecha es posterior a la entrada al lote y no anterior al inicio del lote que viaja', () => {
+    const enLote = animal({ loteId: 'l', desdeEnLote: '2026-03-10' });
+
+    expect(() =>
+      exigirFechaCompatibleConLosLotes([enLote], { fecha: '2026-03-11', inicioDelLote: null }),
+    ).not.toThrow();
+    expect(() => exigirFechaCompatibleConLosLotes([enLote], { fecha: '2026-03-10', inicioDelLote: null })).toThrow(
+      FechaAnteriorALaVigente,
+    );
+    expect(() =>
+      exigirFechaCompatibleConLosLotes([animal()], { fecha: '2026-03-01', inicioDelLote: '2026-03-02' }),
+    ).toThrow(FechaAnteriorALaVigente);
   });
 
   it('dentro de la finca todos cambian de potrero', () => {

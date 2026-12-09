@@ -15,6 +15,8 @@ export interface AnimalParaMover {
   loteId: string | null;
   /** Desde cuándo está en su ubicación de hoy. */
   desdeEnUbicacion: string;
+  /** Desde cuándo está en su lote de hoy, si está en alguno. */
+  desdeEnLote: string | null;
 }
 
 const nombreDe = (animal: AnimalParaMover) => animal.arete ?? 'sin arete';
@@ -38,6 +40,26 @@ export function exigirQuePuedanMoverse(animales: readonly AnimalParaMover[], fec
       );
   }
   return primero.localidadId;
+}
+
+/**
+ * Al cambiar de finca, los animales que están en un lote salen de él (o viajan con él): la fecha debe ser posterior a su
+ * entrada al lote, y el lote que viaja completo no puede haber empezado después.
+ * @throws FechaAnteriorALaVigente si la fecha contradice la historia del lote.
+ */
+export function exigirFechaCompatibleConLosLotes(
+  animales: readonly AnimalParaMover[],
+  datos: { fecha: string; inicioDelLote: string | null },
+): void {
+  const { fecha, inicioDelLote } = datos;
+  if (inicioDelLote !== null && fecha < inicioDelLote)
+    throw new FechaAnteriorALaVigente(`La fecha no puede ser anterior al ${inicioDelLote}, cuando empezó el lote.`);
+  for (const animal of animales) {
+    if (animal.desdeEnLote !== null && fecha <= animal.desdeEnLote)
+      throw new FechaAnteriorALaVigente(
+        `La fecha debe ser posterior al ${animal.desdeEnLote}, cuando el animal ${nombreDe(animal)} entró a su lote.`,
+      );
+  }
 }
 
 /** Un traslado dentro de la finca debe cambiar el potrero de todos los animales. @throws CambioSinEfecto si no. */
