@@ -2171,6 +2171,15 @@ Ningún reporte suma una moneda con otra (§7.4.7). Forma común, aditiva y comp
 7. Ficha del proveedor: cifras de quetzales y `porMoneda[]` sin equivalente. Contabilidad: cada documento al tipo de su entrada
    (sin revaluar; el diferencial es de MM-D). Excel de cada reporte con columna Moneda, bloques por moneda y equivalentes.
 
+**Corrección de la revisión (equivalente por fila).** Cumple §7.4.7 y §16: cada fila de R1, R2, R4, R5 y R11 en moneda extranjera
+trae `tipoDeCambio` y `equivalenteEnQuetzales` (el de su saldo: neto en R1, saldo en R2 y R5, saldo libre en R4, disponible en
+R11; nulos en las filas en quetzales y, sin tipo del corte, también en las extranjeras). El Excel de esos cinco reportes tiene las
+columnas «Tipo de cambio» y «Equivalente en quetzales» (el renglón de equivalente del total también las usa, ya no escribe el tipo
+como texto) y las filas de R2, R4, R5 y R11 salen agrupadas por moneda: quetzales primero, luego las demás por código, y dentro de cada
+una el orden de siempre (`agruparPorMoneda`). La API conserva su orden (paginación de R2). El equivalente por fila se redondea
+fila por fila: la suma de filas puede diferir centavos del equivalente del total. R6 ya trae una línea por pago con su moneda y
+`montoEnQuetzales`; su Excel no cambió. Pruebas: `columnas-de-reporte.prueba.ts` y la API de MM-C4.
+
 Decisiones y pendientes: V-12 (bancarización de monedas extranjeras) sin dictamen, queda en quetzales; el equivalente de una sección
 se calcula sobre su total (puede diferir centavos de la suma por fila); el cliente (MM-C5) aún lee las formas antiguas. Pruebas:
 `cuentas-por-pagar-multimoneda-reportes.api.prueba.ts`.

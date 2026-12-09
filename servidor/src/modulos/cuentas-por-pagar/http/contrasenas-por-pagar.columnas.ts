@@ -4,6 +4,7 @@ import type {
   TotalesDeContrasenasDto,
 } from '../aplicacion/dto/reportes-de-proveedor.dto.js';
 import { fechaLegible } from '../dominio/avisos.js';
+import { agruparPorMoneda } from './columnas-de-reporte.js';
 
 /** Una fila del Excel de R5: una contraseña, el total o una nota (fecha y filtro). */
 export interface FilaExportadaDeContrasenas {
@@ -22,6 +23,9 @@ export interface FilaExportadaDeContrasenas {
   sinAutorizar: string | null;
   comprometido: string | null;
   impresa: boolean | null;
+  /** En una fila extranjera: el tipo de hoy y lo que su saldo vale en quetzales. */
+  tipoDeCambio: string | null;
+  equivalenteEnQuetzales: string | null;
 }
 
 const VACIA: Omit<FilaExportadaDeContrasenas, 'seccion' | 'contrasena'> = {
@@ -37,6 +41,8 @@ const VACIA: Omit<FilaExportadaDeContrasenas, 'seccion' | 'contrasena'> = {
   sinAutorizar: null,
   comprometido: null,
   impresa: null,
+  tipoDeCambio: null,
+  equivalenteEnQuetzales: null,
 };
 
 const totalDe = (moneda: string, totales: TotalesDeContrasenasDto): FilaExportadaDeContrasenas => ({
@@ -56,22 +62,25 @@ const equivalenteDe = (
   moneda: 'GTQ',
   seccion: 'Equivalente en quetzales',
   contrasena: seccion.conversion.tipoDeCambio
-    ? `Tipo de cambio ${seccion.conversion.tipoDeCambio} (${seccion.moneda}) al ${fechaLegible(seccion.conversion.fecha)}`
+    ? `Total de ${seccion.moneda} en quetzales al ${fechaLegible(seccion.conversion.fecha)}`
     : `Sin tipo de cambio (${seccion.moneda})`,
-  saldo: seccion.saldoEnQuetzales,
+  tipoDeCambio: seccion.conversion.tipoDeCambio,
+  equivalenteEnQuetzales: seccion.saldoEnQuetzales,
+});
+
+const filaDeContrasena = (fila: ReporteDeContrasenasPorPagarDto['filas'][number]): FilaExportadaDeContrasenas => ({
+  ...VACIA,
+  ...fila,
+  seccion: 'Contraseñas',
+  contrasena: fila.numero,
+  proveedor: fila.proveedorNombre,
 });
 
 /** R5 en filas planas: las contraseñas, el total y, al final, el día y el filtro. */
 export function aFilasExportadasDeContrasenas(reporte: ReporteDeContrasenasPorPagarDto): FilaExportadaDeContrasenas[] {
   const { totales } = reporte;
   return [
-    ...reporte.filas.map((fila) => ({
-      ...VACIA,
-      ...fila,
-      seccion: 'Contraseñas',
-      contrasena: fila.numero,
-      proveedor: fila.proveedorNombre,
-    })),
+    ...agruparPorMoneda(reporte.filas.map(filaDeContrasena)),
     totalDe('GTQ', totales),
     ...reporte.extranjeras.flatMap((seccion) => [totalDe(seccion.moneda, seccion), equivalenteDe(seccion)]),
     {
@@ -101,4 +110,6 @@ export const columnasDeContrasenasPorPagar: Columna[] = [
   dinero('sinAutorizar', 'Sin autorizar'),
   dinero('comprometido', 'Comprometido'),
   { clave: 'impresa', titulo: 'Impresa', requerido: false, tipo: 'siNo' },
+  { clave: 'tipoDeCambio', titulo: 'Tipo de cambio', requerido: false, tipo: 'texto' },
+  dinero('equivalenteEnQuetzales', 'Equivalente en quetzales'),
 ];

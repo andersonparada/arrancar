@@ -138,6 +138,8 @@ export class ReporteDeSaldosPorProveedor {
     return {
       moneda,
       ...cuerpo,
+      acreedores: await equivalentes.conEquivalentesDeSaldo(moneda, cuerpo.acreedores),
+      deudores: await equivalentes.conEquivalentesDeSaldo(moneda, cuerpo.deudores),
       conversion: await equivalentes.conversion(moneda),
       equivalenteEnQuetzales: {
         totalCargos: await aQuetzales(aCentavos(cuerpo.totales.totalCargos)),

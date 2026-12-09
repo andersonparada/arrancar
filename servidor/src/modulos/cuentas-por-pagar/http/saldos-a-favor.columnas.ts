@@ -6,6 +6,7 @@ import type {
 } from '../aplicacion/dto/reportes-de-proveedor.dto.js';
 import { fechaLegible } from '../dominio/avisos.js';
 import { TRAMOS_DE_PRESCRIPCION, type TramoDePrescripcion } from '../dominio/prescripcion-de-saldos.js';
+import { agruparPorMoneda } from './columnas-de-reporte.js';
 import { numeroDelDocumento } from './documentos-a-una-fecha.columnas.js';
 
 /** Una fila del Excel de R4: una nota con saldo a favor, un total o una nota (corte, avisos y leyendas). */
@@ -27,6 +28,9 @@ export interface FilaExportadaDeSaldosAFavor {
   tramo: string | null;
   posiblePrescripcionDesde: string | null;
   enContrasena: boolean | null;
+  /** En una fila extranjera: el tipo del corte y lo que su saldo libre vale en quetzales. */
+  tipoDeCambio: string | null;
+  equivalenteEnQuetzales: string | null;
 }
 
 export const NOMBRE_DEL_TRAMO_DE_PRESCRIPCION: Record<TramoDePrescripcion, string> = {
@@ -53,6 +57,8 @@ const VACIA: Omit<FilaExportadaDeSaldosAFavor, 'seccion' | 'proveedor'> = {
   tramo: null,
   posiblePrescripcionDesde: null,
   enContrasena: null,
+  tipoDeCambio: null,
+  equivalenteEnQuetzales: null,
 };
 
 const nota = (texto: string): FilaExportadaDeSaldosAFavor => ({ ...VACIA, seccion: 'Nota', proveedor: texto });
@@ -107,9 +113,10 @@ function filasDeTodosLosTotales(reporte: ReporteDeSaldosAFavorDto): FilaExportad
         moneda: 'GTQ',
         seccion: `Equivalente en quetzales al ${fechaLegible(reporte.corte)}`,
         proveedor: seccion.conversion.tipoDeCambio
-          ? `Tipo de cambio ${seccion.conversion.tipoDeCambio} (${seccion.moneda})`
+          ? `Total de ${seccion.moneda} en quetzales`
           : `Sin tipo de cambio (${seccion.moneda})`,
-        saldoLibre: seccion.totalEnQuetzales,
+        tipoDeCambio: seccion.conversion.tipoDeCambio,
+        equivalenteEnQuetzales: seccion.totalEnQuetzales,
       },
     ]),
   ];
@@ -118,7 +125,7 @@ function filasDeTodosLosTotales(reporte: ReporteDeSaldosAFavorDto): FilaExportad
 /** R4 en filas planas: las notas, los totales y, al final, el corte y las notas. */
 export function aFilasExportadasDeSaldosAFavor(reporte: ReporteDeSaldosAFavorDto): FilaExportadaDeSaldosAFavor[] {
   return [
-    ...reporte.filas.map(filaDeNota),
+    ...agruparPorMoneda(reporte.filas.map(filaDeNota)),
     ...filasDeTodosLosTotales(reporte),
     nota(`Saldos al ${fechaLegible(reporte.corte)}.`),
     ...reporte.avisos.map(({ mensaje }) => nota(mensaje)),
@@ -148,4 +155,6 @@ export const columnasDeSaldosAFavor: Columna[] = [
   texto('tramo', 'Tramo'),
   fecha('posiblePrescripcionDesde', 'Posible prescripción desde'),
   { clave: 'enContrasena', titulo: 'En contraseña', requerido: false, tipo: 'siNo' },
+  texto('tipoDeCambio', 'Tipo de cambio'),
+  dinero('equivalenteEnQuetzales', 'Equivalente en quetzales'),
 ];

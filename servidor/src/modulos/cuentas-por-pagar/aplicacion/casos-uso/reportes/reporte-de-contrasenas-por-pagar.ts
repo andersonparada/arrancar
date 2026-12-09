@@ -52,6 +52,13 @@ async function totalesExtranjeros(
   return totales;
 }
 
+/** Las contraseñas como las entrega la API, cada una con su equivalente en quetzales al tipo de hoy. */
+const filasConEquivalente = (filas: readonly ContrasenaPorPagar[], hoy: string, equivalentes: EquivalentesAlCorte) =>
+  equivalentes.conEquivalente(
+    filas.map((fila) => filaDeContrasenaPorPagarDto(fila, hoy)),
+    (fila) => aCentavos(fila.saldo),
+  );
+
 /**
  * R5: las contraseñas vigentes con saldo y su pago prometido (por omisión, las vencidas). Es de hoy: no tiene corte. El
  * saldo es el de sus cargos con el mismo cálculo de los reportes de saldos.
@@ -77,7 +84,7 @@ export class ReporteDeContrasenasPorPagar {
       return {
         hoy,
         pagoPrometidoHasta,
-        filas: filas.map((fila) => filaDeContrasenaPorPagarDto(fila, hoy)),
+        filas: await filasConEquivalente(filas, hoy, equivalentes),
         totales: totalesDe(filas.filter(({ moneda }) => moneda === MONEDA_DE_LIBROS)),
         extranjeras: await totalesExtranjeros(filas, equivalentes),
         avisos: avisoDeMonedasSinTipo(equivalentes),

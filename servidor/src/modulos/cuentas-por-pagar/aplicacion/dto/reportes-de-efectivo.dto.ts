@@ -1,5 +1,5 @@
 import type { FormaDeRetiro } from '../../dominio/retiros.js';
-import type { AvisoDelReporteDto, ConversionAlCorteDto } from './saldos-al-corte.dto.js';
+import type { AvisoDelReporteDto, ConversionAlCorteDto, EquivalenteDeFilaDto } from './saldos-al-corte.dto.js';
 
 /** Un retiro de efectivo abierto al corte (R10). */
 export interface FilaDeRetiroPorLiquidarDto {
@@ -30,7 +30,7 @@ export interface ReporteDeRetirosPorLiquidarDto {
 }
 
 /** Una nota de débito marcada para Cuentas por pagar con algo por aplicar al corte (R11). */
-export interface FilaDeNotaSinAplicarDto {
+export interface FilaDeNotaSinAplicarDto extends EquivalenteDeFilaDto {
   movimientoId: string;
   cuentaBancariaId: string;
   cuenta: string;

@@ -6,6 +6,7 @@ import type {
 import { fechaLegible } from '../dominio/avisos.js';
 import type { EstadoDePago } from '../dominio/pagos.js';
 import type { TramoDeAntiguedad } from '../dominio/saldo-al-corte.js';
+import { agruparPorMoneda } from './columnas-de-reporte.js';
 
 /** Una fila del Excel de R2: un cargo, el total de lo filtrado o una nota (corte, avisos y leyendas). */
 export interface FilaExportadaDeDocumentos {
@@ -35,6 +36,9 @@ export interface FilaExportadaDeDocumentos {
   contrasena: string | null;
   pagoPrometido: string | null;
   retencionesPorPracticar: string | null;
+  /** En una fila extranjera: el tipo del corte y lo que su saldo vale en quetzales. */
+  tipoDeCambio: string | null;
+  equivalenteEnQuetzales: string | null;
 }
 
 const NOMBRE_DEL_TRAMO: Record<TramoDeAntiguedad, string> = {
@@ -80,6 +84,8 @@ const SIN_DATOS: FilaExportadaDeDocumentos = {
   contrasena: null,
   pagoPrometido: null,
   retencionesPorPracticar: null,
+  tipoDeCambio: null,
+  equivalenteEnQuetzales: null,
 };
 
 export const numeroDelDocumento = (serie: string | null, numero: string): string =>
@@ -144,9 +150,10 @@ function filasDeTotales(reporte: ReporteDeDocumentosAUnaFechaDto): FilaExportada
         seccion: `Equivalente en quetzales al ${fechaLegible(reporte.corte)}`,
         moneda: 'GTQ',
         proveedor: totales.conversion.tipoDeCambio
-          ? `Tipo de cambio ${totales.conversion.tipoDeCambio} (${totales.moneda})`
+          ? `Total de ${totales.moneda} en quetzales`
           : `Sin tipo de cambio (${totales.moneda})`,
-        saldo: totales.saldoEnQuetzales,
+        tipoDeCambio: totales.conversion.tipoDeCambio,
+        equivalenteEnQuetzales: totales.saldoEnQuetzales,
       },
     ];
   });
@@ -156,7 +163,7 @@ function filasDeTotales(reporte: ReporteDeDocumentosAUnaFechaDto): FilaExportada
 export function aFilasExportadasDeDocumentos(reporte: ReporteDeDocumentosAUnaFechaDto): FilaExportadaDeDocumentos[] {
   const general = reporte.totalesPorMoneda.length > 1 ? reporte.saldoGeneralEnQuetzales : null;
   return [
-    ...deCargo(reporte),
+    ...agruparPorMoneda(deCargo(reporte)),
     ...filasDeTotales(reporte),
     ...(general === null
       ? []
@@ -206,4 +213,6 @@ export const columnasDeDocumentosAUnaFecha: Columna[] = [
   texto('contrasena', 'Contraseña'),
   fecha('pagoPrometido', 'Pago prometido'),
   dinero('retencionesPorPracticar', 'Retenciones por practicar'),
+  texto('tipoDeCambio', 'Tipo de cambio'),
+  dinero('equivalenteEnQuetzales', 'Equivalente en quetzales'),
 ];

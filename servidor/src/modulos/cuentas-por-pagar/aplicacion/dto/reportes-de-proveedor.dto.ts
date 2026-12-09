@@ -1,6 +1,6 @@
 import type { HechoDelEstado, PresentacionDelEstado } from '../../dominio/estado-de-cuenta.js';
 import type { TramoDePrescripcion } from '../../dominio/prescripcion-de-saldos.js';
-import type { AvisoDelReporteDto, ConversionAlCorteDto } from './saldos-al-corte.dto.js';
+import type { AvisoDelReporteDto, ConversionAlCorteDto, EquivalenteDeFilaDto } from './saldos-al-corte.dto.js';
 
 /** El proveedor de un estado de cuenta. */
 export interface ProveedorDelReporteDto {
@@ -54,7 +54,7 @@ export interface EstadoDeCuentaDto {
 }
 
 /** Una nota con saldo a favor en R4, con su antigüedad y su posible prescripción. */
-export interface FilaDeSaldoAFavorDto {
+export interface FilaDeSaldoAFavorDto extends EquivalenteDeFilaDto {
   id: string;
   proveedorId: string;
   proveedorNombre: string;
@@ -106,7 +106,7 @@ export interface ReporteDeSaldosAFavorDto extends TotalesDeSaldosAFavorDto {
 }
 
 /** Una contraseña vigente con saldo en R5. */
-export interface FilaDeContrasenaPorPagarDto {
+export interface FilaDeContrasenaPorPagarDto extends EquivalenteDeFilaDto {
   id: string;
   numero: string;
   proveedorId: string;

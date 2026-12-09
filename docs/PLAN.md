@@ -7396,6 +7396,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   documento al tipo de su entrada. Excel con columna Moneda. Pendiente: dictamen V-12 y el cliente (MM-C5). Detalle en
   `docs/modulos/diseno-multimoneda.md` («MM-C4: lo programado»).
 
+- 2026-12-02 · MM-C4 (corrección de la revisión, Cuentas por pagar): equivalente en quetzales por fila. Las filas extranjeras de R1,
+  R2, R4, R5 y R11 traen `tipoDeCambio` y `equivalenteEnQuetzales`; sus Excel suman las columnas «Tipo de cambio» y «Equivalente en
+  quetzales» y agrupan las filas por moneda. El equivalente de cada fila se redondea aparte (la suma puede diferir centavos del
+  del total). Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C4: lo programado»).
 - 2026-12-02 · MM-C3, corrección de la revisión de Opus. Contabilidad asienta los pagos y ajustes en quetzales
   (`montoEnQuetzalesCentavos` en `pago_registrado` y `ajuste_registrado`); una línea que se redondea a cero (Q0.03 desde una cuenta en
   dólares) se rechaza por campo (`monto_sin_equivalente_en_el_pago`) en vez de dar 500; el comprobante, su PDF y el aviso al proveedor

@@ -4,7 +4,7 @@ import type {
   ReporteDeNotasSinAplicarDto,
 } from '../aplicacion/dto/reportes-de-efectivo.dto.js';
 import { fechaLegible } from '../dominio/avisos.js';
-import { dinero, entero, fecha, seccion, siNo, texto } from './columnas-de-reporte.js';
+import { agruparPorMoneda, dinero, entero, fecha, seccion, siNo, texto } from './columnas-de-reporte.js';
 
 /** Una fila del Excel de R11: una nota, el total o una nota de texto (corte y leyendas). */
 export interface FilaExportadaDeNotas {
@@ -20,6 +20,9 @@ export interface FilaExportadaDeNotas {
   disponible: string | null;
   diasSinAplicar: number | null;
   conciliada: boolean | null;
+  /** En una fila extranjera: el tipo del corte y lo que su disponible vale en quetzales. */
+  tipoDeCambio: string | null;
+  equivalenteEnQuetzales: string | null;
 }
 
 const VACIA: FilaExportadaDeNotas = {
@@ -34,6 +37,8 @@ const VACIA: FilaExportadaDeNotas = {
   disponible: null,
   diasSinAplicar: null,
   conciliada: null,
+  tipoDeCambio: null,
+  equivalenteEnQuetzales: null,
 };
 
 const nota = (mensaje: string): FilaExportadaDeNotas => ({ ...VACIA, seccion: 'Nota', cuenta: mensaje });
@@ -51,6 +56,8 @@ const filaDeNota = (fila: FilaDeNotaSinAplicarDto): FilaExportadaDeNotas => ({
   disponible: fila.disponible,
   diasSinAplicar: fila.diasSinAplicar,
   conciliada: fila.conciliada,
+  tipoDeCambio: fila.tipoDeCambio,
+  equivalenteEnQuetzales: fila.equivalenteEnQuetzales,
 });
 
 /** El total de las notas de una moneda (cantidad, monto, aplicado y disponible). */
@@ -69,7 +76,7 @@ function filaDeTotal(moneda: string, total: ReporteDeNotasSinAplicarDto['total']
 /** R11 en filas planas: las notas, el total de quetzales y el de cada moneda extranjera con su equivalente, y las leyendas. */
 export function aFilasExportadasDeNotas(reporte: ReporteDeNotasSinAplicarDto): FilaExportadaDeNotas[] {
   return [
-    ...reporte.filas.map(filaDeNota),
+    ...agruparPorMoneda(reporte.filas.map(filaDeNota)),
     filaDeTotal('GTQ', reporte.total),
     ...reporte.extranjeras.flatMap((total) => [
       filaDeTotal(total.moneda, total),
@@ -78,9 +85,10 @@ export function aFilasExportadasDeNotas(reporte: ReporteDeNotasSinAplicarDto): F
         seccion: `Equivalente en quetzales al ${fechaLegible(total.conversion.fecha)}`,
         moneda: 'GTQ',
         cuenta: total.conversion.tipoDeCambio
-          ? `Tipo de cambio ${total.conversion.tipoDeCambio} (${total.moneda})`
+          ? `Total de ${total.moneda} en quetzales`
           : `Sin tipo de cambio (${total.moneda})`,
-        disponible: total.disponibleEnQuetzales,
+        tipoDeCambio: total.conversion.tipoDeCambio,
+        equivalenteEnQuetzales: total.disponibleEnQuetzales,
       },
     ]),
     nota(`Notas de débito para proveedores sin aplicar al ${fechaLegible(reporte.corte)}.`),
@@ -102,4 +110,6 @@ export const columnasDeNotasSinAplicar: Columna[] = [
   dinero('disponible', 'Disponible'),
   entero('diasSinAplicar', 'Días sin aplicar'),
   siNo('conciliada', 'Conciliada'),
+  texto('tipoDeCambio', 'Tipo de cambio'),
+  dinero('equivalenteEnQuetzales', 'Equivalente en quetzales'),
 ];

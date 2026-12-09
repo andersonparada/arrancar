@@ -10,6 +10,7 @@ import type {
   ReporteDeRetirosPorLiquidarDto,
   TotalDeNotasEnMonedaDto,
 } from '../../dto/reportes-de-efectivo.dto.js';
+import type { SinEquivalente } from '../../dto/saldos-al-corte.dto.js';
 import type { ConsultasDeNotasSinAplicar, NotaSinAplicar } from '../../puertos/puertos-de-notas-sin-aplicar.js';
 import type { ConsultasDeRetiros, FilaDeRetiro } from '../../puertos/puertos-de-retiros.js';
 import { baseDelCorte, type DependenciasDeReportesDeSaldos } from './base-del-corte.js';
@@ -97,7 +98,7 @@ export class ReporteDeRetirosPorLiquidar {
   }
 }
 
-function filaDeNota(nota: NotaSinAplicar, corte: string): FilaDeNotaSinAplicarDto {
+function filaDeNota(nota: NotaSinAplicar, corte: string): SinEquivalente<FilaDeNotaSinAplicarDto> {
   return {
     movimientoId: nota.movimientoId,
     cuentaBancariaId: nota.cuentaBancariaId,
@@ -158,8 +159,11 @@ export class ReporteDeNotasSinAplicar {
         corte,
         cuentaBancariaId: solicitud.cuentaBancariaId,
       });
-      const filas = notas.map((nota) => filaDeNota(nota, corte));
       const equivalentes = new EquivalentesAlCorte(tipos, corte);
+      const filas = await equivalentes.conEquivalente(
+        notas.map((nota) => filaDeNota(nota, corte)),
+        (fila) => aCentavos(fila.disponible),
+      );
       return {
         corte,
         filas,

@@ -11,6 +11,7 @@ import type {
   TotalesDeSaldosAFavorDto,
   TotalesDelEstadoDto,
 } from './reportes-de-proveedor.dto.js';
+import type { SinEquivalente } from './saldos-al-corte.dto.js';
 
 /** El monto de una columna del estado de cuenta; vacío (`null`) si en esa línea no hay nada. */
 const columnaONula = (centavos: number): string | null => (centavos === 0 ? null : deCentavos(centavos));
@@ -40,7 +41,7 @@ export const totalesDelEstadoDto = (totales: TotalesDelEstado): TotalesDelEstado
   saldoFinal: deCentavos(totales.saldoFinalCentavos),
 });
 
-export function filaDeSaldoAFavorDto(nota: SaldoAFavorClasificado): FilaDeSaldoAFavorDto {
+export function filaDeSaldoAFavorDto(nota: SaldoAFavorClasificado): SinEquivalente<FilaDeSaldoAFavorDto> {
   return {
     id: nota.id,
     proveedorId: nota.proveedorId,
@@ -78,7 +79,10 @@ export function totalesDeSaldosAFavorDto(totales: TotalesDeSaldosAFavor): Totale
   };
 }
 
-export const filaDeContrasenaPorPagarDto = (c: ContrasenaPorPagar, hoy: string): FilaDeContrasenaPorPagarDto => ({
+export const filaDeContrasenaPorPagarDto = (
+  c: ContrasenaPorPagar,
+  hoy: string,
+): SinEquivalente<FilaDeContrasenaPorPagarDto> => ({
   id: c.id,
   numero: c.numero,
   proveedorId: c.proveedorId,

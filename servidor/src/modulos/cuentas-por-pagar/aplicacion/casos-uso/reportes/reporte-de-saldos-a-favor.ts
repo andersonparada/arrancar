@@ -69,7 +69,7 @@ export class ReporteDeSaldosAFavor {
       return {
         corte: base.corte,
         fechaDeInicio: base.fechaDeInicio,
-        filas: filas.map(filaDeSaldoAFavorDto),
+        filas: await equivalentes.conEquivalente(filas.map(filaDeSaldoAFavorDto), (fila) => aCentavos(fila.saldoLibre)),
         ...totalesDeSaldosAFavorDto(totalesDeSaldosAFavor(deLaMoneda(filas, MONEDA_DE_LIBROS))),
         extranjeras: await totalesExtranjeros(filas, equivalentes),
         avisos: [...avisosDelCorte(await consultas.avisosDelCorte(base), base), ...avisoDeMonedasSinTipo(equivalentes)],

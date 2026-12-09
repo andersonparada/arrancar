@@ -1,7 +1,12 @@
-import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { TipoDeCambioNoDisponible } from '../../../../core/monedas/dominio/errores.js';
 import { MONEDA_DE_LIBROS, aQuetzales } from '../../../dominio/conversion-de-moneda.js';
-import type { AvisoDelReporteDto, ConversionAlCorteDto } from '../../dto/saldos-al-corte.dto.js';
+import type {
+  AvisoDelReporteDto,
+  ConversionAlCorteDto,
+  EquivalenteDeFilaDto,
+  FilaDeSaldoDto,
+} from '../../dto/saldos-al-corte.dto.js';
 import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 
 /** El tipo de una moneda a una fecha de corte, o `null` si no hay un tipo utilizable. */
@@ -40,6 +45,37 @@ export class EquivalentesAlCorte {
   async enQuetzales(moneda: string, centavos: number): Promise<string | null> {
     const tipo = await this.tipoDe(moneda);
     return tipo ? deCentavos(aQuetzales(centavos, tipo)) : null;
+  }
+
+  /** El tipo y el equivalente de una fila: nulos en las filas en quetzales y, en las extranjeras, sin tipo. */
+  async deLaFila(moneda: string, centavos: number): Promise<EquivalenteDeFilaDto> {
+    if (moneda === MONEDA_DE_LIBROS) return { tipoDeCambio: null, equivalenteEnQuetzales: null };
+    const tipo = await this.tipoDe(moneda);
+    return {
+      tipoDeCambio: tipo?.tipoDeCambio ?? null,
+      equivalenteEnQuetzales: await this.enQuetzales(moneda, centavos),
+    };
+  }
+
+  /** Cada fila con su equivalente en quetzales; `centavosDe` dice qué monto de la fila se convierte (su saldo). */
+  async conEquivalente<F extends { moneda: string }>(
+    filas: readonly F[],
+    centavosDe: (fila: F) => number,
+  ): Promise<(F & EquivalenteDeFilaDto)[]> {
+    const convertidas: (F & EquivalenteDeFilaDto)[] = [];
+    for (const fila of filas) convertidas.push({ ...fila, ...(await this.deLaFila(fila.moneda, centavosDe(fila))) });
+    return convertidas;
+  }
+
+  /** Una fila de R1 (y sus fichas) con el equivalente en quetzales de su saldo neto. */
+  async conEquivalenteDeSaldo(moneda: string, fila: FilaDeSaldoDto): Promise<FilaDeSaldoDto> {
+    const fichas = fila.fichas ? await this.conEquivalentesDeSaldo(moneda, fila.fichas) : undefined;
+    const equivalente = await this.deLaFila(moneda, aCentavos(fila.saldoNeto));
+    return { ...fila, ...equivalente, ...(fichas ? { fichas } : {}) };
+  }
+
+  conEquivalentesDeSaldo(moneda: string, filas: readonly FilaDeSaldoDto[]): Promise<FilaDeSaldoDto[]> {
+    return Promise.all(filas.map((fila) => this.conEquivalenteDeSaldo(moneda, fila)));
   }
 
   /** Las monedas sin tipo al corte, para avisarlo. */

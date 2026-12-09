@@ -19,6 +19,18 @@ export interface ConversionAlCorteDto {
   fecha: string;
 }
 
+/**
+ * Lo que una fila en moneda extranjera vale en quetzales al tipo del corte (§7.4.7): el tipo usado y el equivalente de su
+ * saldo. Ambos van nulos en las filas en quetzales y, en las extranjeras, cuando no hay tipo utilizable.
+ */
+export interface EquivalenteDeFilaDto {
+  tipoDeCambio: string | null;
+  equivalenteEnQuetzales: string | null;
+}
+
+/** Una fila tal como la arma su mapeador, antes de ponerle su equivalente en quetzales. */
+export type SinEquivalente<T> = Omit<T, keyof EquivalenteDeFilaDto>;
+
 /** El saldo de los cargos por tramo de antigüedad (por «Vence»), en quetzales como texto. */
 export interface TramosDto {
   porVencer: string;
@@ -43,7 +55,7 @@ export interface CifrasDeSaldoDto extends TramosDto {
 }
 
 /** Una fila de R1: un NIT (o un proveedor sin NIT real) con sus fichas si el NIT está en más de una. */
-export interface FilaDeSaldoDto extends CifrasDeSaldoDto {
+export interface FilaDeSaldoDto extends CifrasDeSaldoDto, EquivalenteDeFilaDto {
   nit: string | null;
   nombre: string;
   /** La ficha de proveedor; nulo si el NIT está en varias (cada una va en `fichas`). */
@@ -107,7 +119,7 @@ export interface ReporteDeSaldosPorProveedorDto {
 }
 
 /** Un cargo de R2 con todo lo que explica su saldo al corte. */
-export interface FilaDeDocumentoAlCorteDto {
+export interface FilaDeDocumentoAlCorteDto extends EquivalenteDeFilaDto {
   id: string;
   proveedorId: string;
   proveedorNombre: string;

@@ -26,6 +26,9 @@ export interface FilaExportadaDeSaldos {
   comprometido: string | null;
   disponible: string | null;
   sinAutorizar: string | null;
+  /** En una fila extranjera: el tipo del corte y lo que su saldo neto vale en quetzales. */
+  tipoDeCambio: string | null;
+  equivalenteEnQuetzales: string | null;
 }
 
 const VACIA: Omit<FilaExportadaDeSaldos, 'seccion' | 'proveedor'> = {
@@ -43,6 +46,8 @@ const VACIA: Omit<FilaExportadaDeSaldos, 'seccion' | 'proveedor'> = {
   comprometido: null,
   disponible: null,
   sinAutorizar: null,
+  tipoDeCambio: null,
+  equivalenteEnQuetzales: null,
 };
 
 const deFila = (seccion: string, moneda: string, fila: FilaDeSaldoDto): FilaExportadaDeSaldos => {
@@ -119,7 +124,8 @@ function filasDeEquivalentes({ extranjeras, corte, saldoNetoGeneralEnQuetzales }
     ...VACIA,
     moneda: 'GTQ',
     seccion: `Equivalente en quetzales al ${fechaLegible(corte)} (${moneda})`,
-    proveedor: conversion.tipoDeCambio ? `Tipo de cambio ${conversion.tipoDeCambio}` : 'Sin tipo de cambio',
+    proveedor: conversion.tipoDeCambio ? `Total de ${moneda} en quetzales` : 'Sin tipo de cambio',
+    tipoDeCambio: conversion.tipoDeCambio,
     totalCargos: equivalente.totalCargos,
     saldosAFavor: equivalente.saldosAFavor,
     saldoNeto: equivalente.saldoNeto,
@@ -173,4 +179,6 @@ export const columnasDeSaldosPorProveedor: Columna[] = [
   dinero('comprometido', 'Comprometido (cheques posfechados)'),
   dinero('disponible', 'Disponible para pagar'),
   dinero('sinAutorizar', 'Sin autorizar'),
+  { clave: 'tipoDeCambio', titulo: 'Tipo de cambio', requerido: false, tipo: 'texto' },
+  dinero('equivalenteEnQuetzales', 'Equivalente en quetzales'),
 ];

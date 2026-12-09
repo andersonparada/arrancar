@@ -2,7 +2,11 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
 import { filaDeDocumentoDto, totalesDeDocumentosDto } from '../../dto/dto-de-saldos-al-corte.js';
-import type { ReporteDeDocumentosAUnaFechaDto, TotalesDeDocumentosEnMonedaDto } from '../../dto/saldos-al-corte.dto.js';
+import type {
+  FilaDeDocumentoAlCorteDto,
+  ReporteDeDocumentosAUnaFechaDto,
+  TotalesDeDocumentosEnMonedaDto,
+} from '../../dto/saldos-al-corte.dto.js';
 import type { PaginacionDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type {
   BaseDelCorte,
@@ -80,6 +84,18 @@ export class ReporteDeDocumentosAUnaFecha {
     });
   }
 
+  /** Los cargos, cada uno con su equivalente en quetzales al tipo del corte. */
+  private async filasConEquivalente(
+    resultado: PaginaDeDocumentosAlCorte,
+    corte: string,
+    equivalentes: EquivalentesAlCorte,
+  ): Promise<FilaDeDocumentoAlCorteDto[]> {
+    return equivalentes.conEquivalente(
+      resultado.filas.map((fila) => filaDeDocumentoDto(fila, corte)),
+      (fila) => aCentavos(fila.saldo),
+    );
+  }
+
   private async armar(
     base: BaseDelCorte,
     resultado: PaginaDeDocumentosAlCorte,
@@ -92,7 +108,7 @@ export class ReporteDeDocumentosAUnaFecha {
     return {
       corte: base.corte,
       fechaDeInicio: base.fechaDeInicio,
-      filas: resultado.filas.map((fila) => filaDeDocumentoDto(fila, base.corte)),
+      filas: await this.filasConEquivalente(resultado, base.corte, equivalentes),
       total: resultado.totalesPorMoneda.reduce((suma, { cantidad }) => suma + cantidad, 0),
       pagina: pagina?.pagina ?? 1,
       limite: pagina?.limite ?? null,

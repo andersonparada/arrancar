@@ -6,6 +6,7 @@ import type {
   CifrasDeSaldoDto,
   FilaDeDocumentoAlCorteDto,
   FilaDeSaldoDto,
+  SinEquivalente,
   TotalesDeDocumentosAlCorteDto,
   TotalesDeSaldosDto,
   TramosDto,
@@ -45,6 +46,8 @@ export function filaDeSaldoDto(grupo: SaldoDeNit, esDeudor: boolean): FilaDeSald
     nit: grupo.nit,
     nombre: grupo.nombre,
     proveedorId: grupo.proveedorId,
+    tipoDeCambio: null,
+    equivalenteEnQuetzales: null,
     ...cifrasDto(grupo, esDeudor),
   };
   if (grupo.fichas.length <= 1) return fila;
@@ -118,7 +121,10 @@ function montosDelDocumentoDto(fila: FilaDeDocumentoAlCorte) {
 }
 
 /** Una fila de R2 para la API, con su tramo por «Vence» al corte. */
-export function filaDeDocumentoDto(fila: FilaDeDocumentoAlCorte, corte: string): FilaDeDocumentoAlCorteDto {
+export function filaDeDocumentoDto(
+  fila: FilaDeDocumentoAlCorte,
+  corte: string,
+): SinEquivalente<FilaDeDocumentoAlCorteDto> {
   return { ...datosDelDocumentoDto(fila, corte), ...montosDelDocumentoDto(fila) };
 }
 
