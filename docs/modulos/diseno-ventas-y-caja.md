@@ -4317,3 +4317,19 @@ FEL (estructura de las firmas y certificados de confianza), antes de VCJ-9x.
   («queda como si se hubiera emitido dentro del sistema») solo para el Excel, por el riesgo de que un Excel alterado cuele una certificación.
 - **I-11 = a:** sin aprobación de una segunda persona por lote en v1.
 - **Todas las demás** (I-2 a I-10, I-12 a I-17, P-L1 a P-L4 y P-S1) = la opción recomendada de §24.10 y §25.23.
+
+### CXC-2c: pantalla «Aplicar nota de crédito» (2026-12-02)
+
+Cliente de CXC-2 (`AplicarAbono` y `QuitarAplicacionDeAbono`, ya en el servidor). Se ve igual que «Cobrar»: **cliente → nota → facturas → montos**,
+con la barra pegada abajo (cuánto rebaja, cuánto le queda libre a la nota), «Repartir desde la más vieja» y confirmación con resumen.
+
+- **Ruta y permisos:** `/cuentas-por-cobrar/notas/aplicar` (acepta `clienteId` y `notaId`), con `cobros.aplicar`; ver las notas y facturas del cliente usa
+  `documentos.ver`. Accesos: menú (operación), ficha de la nota (botón «Aplicar a facturas» si es una nota vigente con saldo libre) y estado de cuenta
+  del cliente (botón «Aplicar una nota» si hay notas con saldo libre).
+- **Sin ruta nueva de «notas con saldo»:** `GET /clientes/:id/saldos` ya trae las notas (`abonos`) y las facturas (`cargos`) con saldo.
+- **Dos campos nuevos en el servidor, sin migración:** `deControl` en cada documento de los saldos y `automatica` en cada aplicación listada.
+  El servidor sigue siendo quien rechaza cruzar control con fiscal y quitar la aplicación automática; el cliente solo los usa para no ofrecer lo que el
+  servidor va a rechazar (las facturas del otro tipo se listan aparte con la explicación, y la aplicación automática no muestra «Quitar»).
+- **Montos parciales:** una o varias facturas, sin pasar el saldo de la nota ni el de cada factura (se avisa antes de enviar y el servidor revalida; sus errores
+  `aplicaciones.N.monto|cargoId` vuelven a la fila de su factura). La fecha es hoy (el servidor la acepta distinta, la pantalla no la pide).
+- **Quitar:** ventana con motivo obligatorio que dice qué va a pasar; queda en la auditoría (`quitar`).
