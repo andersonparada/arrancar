@@ -23,8 +23,8 @@ export class PagosEnBancosEnMediador implements PagosEnBancos {
   /** La fecha del inverso no viene en la respuesta de Bancos: se lee de sus movimientos (puede no ser la que se pidió). */
   constructor(private readonly movimientos: Pick<MovimientosDePagos, 'fechaDe'>) {}
 
-  medios(operador: Operador, fecha: string): Promise<MediosDePago> {
-    return mediador.enviar(operador, 'bancos.medios_de_pago', { fecha });
+  medios(operador: Operador, fecha: string, opciones: { conTarjetas?: boolean } = {}): Promise<MediosDePago> {
+    return mediador.enviar(operador, 'bancos.medios_de_pago', { fecha, ...opciones });
   }
 
   evaluarAprobacion(operador: Operador, pago: PagoPorEvaluar): Promise<DecisionDeAprobacionEnBancos> {

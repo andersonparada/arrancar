@@ -46,16 +46,19 @@ export class ListarProveedoresPorPagar {
   }
 }
 
-/** Las cuentas y chequeras activas de Bancos con su siguiente cheque y su saldo a la fecha, para elegir con qué pagar. */
+/** Las cuentas (y las tarjetas de crédito, si se piden) y chequeras activas de Bancos con su siguiente cheque y su saldo a la fecha, para elegir con qué pagar. */
 export class ObtenerMediosDePago {
   constructor(
     private readonly dependencias: { unidadDeTrabajo: UnidadDeTrabajo; bancos: PagosEnBancos; reloj: Reloj },
   ) {}
 
-  ejecutar(operador: Operador, fecha?: string): Promise<MediosDePago> {
+  ejecutar(
+    operador: Operador,
+    { fecha, conTarjetas }: { fecha?: string; conTarjetas?: boolean } = {},
+  ): Promise<MediosDePago> {
     const { unidadDeTrabajo, bancos, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () =>
-      bancos.medios(operador, fecha ?? (await reloj.hoy(operador))),
+      bancos.medios(operador, fecha ?? (await reloj.hoy(operador)), { conTarjetas: conTarjetas ?? false }),
     );
   }
 }

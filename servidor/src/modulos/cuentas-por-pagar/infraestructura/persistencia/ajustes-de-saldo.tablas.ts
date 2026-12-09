@@ -5,6 +5,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { restriccionesDeEstadoDelAjuste, restriccionesDeValoresDelAjuste } from './ajustes-de-saldo.restricciones.js';
 import { documentos } from './documentos.tablas.js';
 import { esquemaCuentasPorPagar } from './esquema.tablas.js';
+import { monedaDeLaFila, montoEnQuetzales, quetzalesSinCambio, tipoDeCambio } from './moneda.columnas.js';
 import { pagos } from './pagos.tablas.js';
 
 /**
@@ -26,6 +27,11 @@ export const ajustesDeSaldo = esquemaCuentasPorPagar.table(
     /** La nota de crédito cuyo saldo libre se ajusta. */
     documentoId: uuid().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** La del documento; `monto` está en ella. */
+    moneda: monedaDeLaFila(),
+    /** El de la fecha del ajuste. */
+    tipoDeCambio: tipoDeCambio(),
+    montoEnQuetzales: montoEnQuetzales(),
     /** Fecha contable del ajuste. */
     fecha: date().notNull(),
     causa: text().notNull(),
@@ -43,11 +49,12 @@ export const ajustesDeSaldo = esquemaCuentasPorPagar.table(
   (t) => [
     foreignKey({
       name: 'ajustes_documento_fk',
-      columns: [t.documentoId, t.empresaId, t.proveedorId],
-      foreignColumns: [documentos.id, documentos.empresaId, documentos.proveedorId],
+      columns: [t.documentoId, t.empresaId, t.proveedorId, t.moneda],
+      foreignColumns: [documentos.id, documentos.empresaId, documentos.proveedorId, documentos.moneda],
     }).onDelete('cascade'),
     foreignKey({ name: 'ajustes_pago_fk', columns: [t.pagoId], foreignColumns: [pagos.id] }),
     ...restriccionesDeValoresDelAjuste(t),
+    quetzalesSinCambio('ajustes', t),
     ...restriccionesDeEstadoDelAjuste(t),
     index('ajustes_documento_idx').on(t.documentoId),
     index('ajustes_corte_idx').on(t.empresaId, t.fecha),

@@ -29,6 +29,9 @@ const MENSAJE_FACTURA_ANTERIOR_REPETIDA = 'Otra persona acaba de registrar esa f
 const MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS =
   'El documento tiene movimientos en Inventarios, aunque estén anulados, y no se puede eliminar: anúlelo en su lugar.';
 
+const MENSAJE_DE_CONTRASENA_Y_DOCUMENTO =
+  'La contraseña y el documento deben ser del mismo proveedor, de la misma empresa y de la misma moneda.';
+
 const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   usuarios_usuario_unico: 'Ese nombre de usuario ya está en uso.',
   roles_nombre_por_cuenta: 'Ya existe un rol con ese nombre.',
@@ -69,6 +72,8 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
     'El documento tiene costos capitalizados en Activos fijos, aunque estén anulados, y no se puede eliminar: anúlelo en su lugar.',
   movimientos_linea_de_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
   documentos_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
+  contrasena_documentos_documento_fk: MENSAJE_DE_CONTRASENA_Y_DOCUMENTO,
+  contrasena_documentos_contrasena_fk: MENSAJE_DE_CONTRASENA_Y_DOCUMENTO,
   cuentas_padre_fk: 'La cuenta tiene cuentas inferiores: elimínelas antes o déjela como está.',
 };
 

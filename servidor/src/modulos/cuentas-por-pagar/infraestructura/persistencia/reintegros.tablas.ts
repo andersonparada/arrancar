@@ -17,6 +17,7 @@ import { proveedores } from '../../../terceros/infraestructura/persistencia/prov
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { restriccionesDeEstadoYAnulacion } from './anulacion.restricciones.js';
 import { esquemaCuentasPorPagar } from './esquema.tablas.js';
+import { monedaConLlave, montoEnQuetzales, quetzalesSinCambio, tipoDeCambio } from './moneda.columnas.js';
 import { restriccionesDeReintegro } from './reintegros.restricciones.js';
 
 /**
@@ -38,6 +39,11 @@ export const reintegros = esquemaCuentasPorPagar.table(
     /** La del depósito o la del recibo de caja. */
     fecha: date().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** La de las notas que consume y la de la cuenta que recibe el depósito; `monto` está en ella. */
+    moneda: monedaConLlave(),
+    /** El de la fecha del reintegro. */
+    tipoDeCambio: tipoDeCambio(),
+    montoEnQuetzales: montoEnQuetzales(),
     /** La nota de crédito de Bancos; solo en el depósito. */
     movimientoId: uuid(),
     /** En efectivo es obligatoria: el recibo de caja o la boleta. */
@@ -56,6 +62,7 @@ export const reintegros = esquemaCuentasPorPagar.table(
     foreignKey({ name: 'reintegros_proveedor_fk', columns: [t.proveedorId], foreignColumns: [proveedores.id] }),
     foreignKey({ name: 'reintegros_movimiento_fk', columns: [t.movimientoId], foreignColumns: [movimientos.id] }),
     ...restriccionesDeReintegro(t),
+    quetzalesSinCambio('reintegros', t),
     ...restriccionesDeEstadoYAnulacion('reintegros', t),
     unique('reintegros_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
     unique('reintegros_id_proveedor_unico').on(t.id, t.empresaId, t.proveedorId),

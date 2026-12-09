@@ -108,4 +108,17 @@ describe('la orden a Bancos', () => {
       observaciones: 'Noviembre',
     });
   });
+
+  it('un consumo con tarjeta es una nota de débito a la tarjeta con el pago como origen', async () => {
+    const bancos = new BancosFalso();
+    const pedido = { forma: 'tarjeta', cuentaBancariaId: 'tj', proveedorId: 'p', aplicaciones: [] } as PeticionDePago;
+
+    await ordenarABancos(bancos, operador, { pedido, datos });
+
+    expect(bancos.nota).toMatchObject({
+      cuentaBancariaId: 'tj',
+      origen: { modulo: 'cuentas-por-pagar', documentoId: 'p1' },
+    });
+    expect(bancos.cheque).toBeNull();
+  });
 });

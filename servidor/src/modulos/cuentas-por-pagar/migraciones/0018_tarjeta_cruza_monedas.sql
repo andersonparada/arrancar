@@ -1,0 +1,2 @@
+ALTER TABLE "cuentas_por_pagar"."pagos" DROP CONSTRAINT "pagos_monedas_cruzadas_solo_con_movimiento";--> statement-breakpoint
+ALTER TABLE "cuentas_por_pagar"."pagos" ADD CONSTRAINT "pagos_monedas_cruzadas_solo_con_movimiento" CHECK ("cuentas_por_pagar"."pagos"."moneda" = "cuentas_por_pagar"."pagos"."moneda_de_los_cargos" or "cuentas_por_pagar"."pagos"."forma" in ('cheque', 'nota_de_debito', 'tarjeta'));

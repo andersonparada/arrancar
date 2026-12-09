@@ -79,6 +79,11 @@ export const PERMISOS_DE_CUENTAS_POR_PAGAR: DefinicionPermiso[] = [
     descripcion: 'Pagar a un proveedor con cheque o con nota de débito (crea el movimiento en Bancos)',
   },
   {
+    clave: 'cuentas-por-pagar.pagos.pagar-con-tarjeta',
+    descripcion:
+      'Pagar a un proveedor con tarjeta de crédito (crea el cargo en la tarjeta en Bancos; no descuenta retenciones)',
+  },
+  {
     clave: 'cuentas-por-pagar.reportes-de-saldos.ver',
     descripcion:
       'Ver e imprimir los reportes de saldos: por proveedor y antigüedad, documentos a una fecha, estado de cuenta, saldos a favor y contraseñas por pagar',

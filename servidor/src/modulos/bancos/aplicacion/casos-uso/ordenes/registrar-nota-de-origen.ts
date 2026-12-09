@@ -25,6 +25,11 @@ export class RegistrarNotaDeOrigen {
       origen: datos.origen,
       conceptos: datos.conceptos,
     });
-    return { movimientoId: nota.id, numero: nota.numero as number, anioDeNumero: nota.anioDeNumero, avisos: [] };
+    return {
+      movimientoId: nota.id,
+      numero: nota.numero as number,
+      anioDeNumero: nota.anioDeNumero,
+      avisos: nota.avisos ?? [],
+    };
   }
 }

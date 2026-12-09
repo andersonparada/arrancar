@@ -3,8 +3,9 @@ import type { NumeroAsignado } from '../../../../core/compartido/aplicacion/corr
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { avisosDeLaApertura } from '../../../dominio/apertura-de-pagos.js';
 import type { AjusteRegistrado } from '../../../dominio/eventos-de-ajustes.js';
-import { numeroDelPago } from '../../../dominio/pagos.js';
-import { CLAVE_DE_PAGOS, retencionPorDescontar, type DiferenciaPedida } from '../../../dominio/registro-de-pago.js';
+import { retencionDelPago } from '../../../dominio/pago-con-tarjeta.js';
+import { numeroDelPago, type FormaDePago } from '../../../dominio/pagos.js';
+import { CLAVE_DE_PAGOS, type DiferenciaPedida } from '../../../dominio/registro-de-pago.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
 import { dtoDelPago, eventoDelPago, type PagoGuardado } from './armado-del-pago.js';
@@ -67,7 +68,10 @@ function datosDeEfectivo(pedido: PeticionGuardable) {
 
 /** La referencia que se guarda aquí: en cheque y nota de débito va a Bancos, y el cheque de apertura ya tiene la suya. */
 const referenciaPropia = (pedido: PeticionGuardable): string | null =>
-  pedido.forma === 'cheque' || pedido.forma === 'nota_de_debito' || pedido.forma === 'cheque_de_apertura'
+  pedido.forma === 'cheque' ||
+  pedido.forma === 'nota_de_debito' ||
+  pedido.forma === 'cheque_de_apertura' ||
+  pedido.forma === 'tarjeta'
     ? null
     : (pedido.referencia ?? null);
 
@@ -112,7 +116,7 @@ export class GuardadorDelPago {
   }
 
   async guardar(operador: Operador, por: PagoPorGuardar): Promise<PagoYSusEventos> {
-    const lineas = await this.conRetencion(por.bloqueado.lineas);
+    const lineas = await this.conRetencion(por.pedido.forma, por.bloqueado.lineas);
     // Antes de insertar: lo pagado en el mes que se compara con el umbral no incluye este pago.
     const avisos = await this.avisosDe(operador, por, lineas);
     const asignado = await this.dependencias.correlativos.siguiente(CLAVE_DE_PAGOS, por.fecha);
@@ -170,11 +174,11 @@ export class GuardadorDelPago {
   }
 
   /** A cada línea, las retenciones del cargo si este es su primer pago vigente; si no, cero. */
-  private async conRetencion(lineas: readonly LineaRevisada[]): Promise<LineaConRetencion[]> {
+  private async conRetencion(forma: FormaDePago, lineas: readonly LineaRevisada[]): Promise<LineaConRetencion[]> {
     const ya = await this.dependencias.pagos.conRetencionYaDescontada(lineas.map(({ fila }) => fila.documento.id));
     return lineas.map((linea) => ({
       ...linea,
-      retencionDescontadaCentavos: retencionPorDescontar(linea.fila.documento, ya.has(linea.fila.documento.id)),
+      retencionDescontadaCentavos: retencionDelPago(forma, linea.fila.documento, ya.has(linea.fila.documento.id)),
     }));
   }
 

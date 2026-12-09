@@ -16,6 +16,7 @@ import {
   prepararEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { conMontoEnQuetzales } from './quetzales.soporte.js';
 import { prepararBancos } from './movimientos-de-bancos.soporte.js';
 import { pagos } from './pagos.tablas.js';
 
@@ -39,16 +40,16 @@ type NuevoPago = typeof pagos.$inferInsert;
 
 async function pagoValido(cambios: Partial<NuevoPago> = {}): Promise<NuevoPago> {
   secuencia += 1;
-  return {
+  return conMontoEnQuetzales({
     empresaId: e.empresaA1,
     proveedorId: e.proveedorA,
     numero: secuencia,
-    forma: 'cheque',
+    forma: 'cheque' as const,
     fecha: '2026-03-15',
     monto: '100',
     movimientoId: await nuevoMovimiento(),
     ...cambios,
-  };
+  });
 }
 
 async function crearPago(cambios: Partial<NuevoPago> = {}) {
@@ -240,16 +241,18 @@ describe('ajuste ligado a un pago', () => {
   const ajustar = async (cambios: Partial<typeof ajustesDeSaldo.$inferInsert>) => {
     const documento = await crearDocumento();
     return enTransaccionSegura(contexto(), (tx) =>
-      tx.insert(ajustesDeSaldo).values({
-        empresaId: e.empresaA1,
-        proveedorId: e.proveedorA,
-        documentoId: documento.id,
-        monto: '0.5',
-        fecha: '2026-03-15',
-        causa: 'diferencia_menor',
-        motivo: 'Centavos',
-        ...cambios,
-      }),
+      tx.insert(ajustesDeSaldo).values(
+        conMontoEnQuetzales({
+          empresaId: e.empresaA1,
+          proveedorId: e.proveedorA,
+          documentoId: documento.id,
+          monto: '0.5',
+          fecha: '2026-03-15',
+          causa: 'diferencia_menor',
+          motivo: 'Centavos',
+          ...cambios,
+        }),
+      ),
     );
   };
 

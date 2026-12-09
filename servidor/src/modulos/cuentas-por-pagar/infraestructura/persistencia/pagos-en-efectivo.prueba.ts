@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { grupoConexiones } from '../../../core/base-datos/conexion.js';
 import { enTransaccionSegura } from '../../../core/compartido/pruebas/en-transaccion-segura.js';
 import { contextoDe, errorDePostgres, prepararEscenario, type Escenario } from './escenario.soporte.js';
+import { conMontoEnQuetzales } from './quetzales.soporte.js';
 import { prepararBancos } from './movimientos-de-bancos.soporte.js';
 import { pagos } from './pagos.tablas.js';
 import { retirosDeEfectivo } from './retiros-de-efectivo.tablas.js';
@@ -40,16 +41,16 @@ async function crearRetiro() {
 async function crearPagoEnEfectivo(cambios: Partial<NuevoPago> = {}) {
   secuencia += 1;
   const retiro = await crearRetiro();
-  const valores: NuevoPago = {
+  const valores: NuevoPago = conMontoEnQuetzales({
     empresaId: e.empresaA1,
     proveedorId: e.proveedorA,
     numero: secuencia,
-    forma: 'efectivo',
+    forma: 'efectivo' as const,
     fecha: '2026-03-16',
     monto: '100',
     retiroId: retiro.id,
     ...cambios,
-  };
+  });
   const [fila] = await enTransaccionSegura(contexto(), (tx) => tx.insert(pagos).values(valores).returning());
   return fila!;
 }

@@ -28,7 +28,14 @@ export interface PeticionDeNotaDeDebito extends PeticionBase {
   cuentaBancariaId: string;
 }
 
-export type PeticionDePago = PeticionDeCheque | PeticionDeNotaDeDebito;
+/** Un consumo con tarjeta de crédito: crea un cargo en la tarjeta (nota de débito con origen este pago); no descuenta retenciones. */
+export interface PeticionDeTarjeta extends PeticionBase {
+  forma: 'tarjeta';
+  /** La cuenta de Bancos de tipo tarjeta de crédito. */
+  cuentaBancariaId: string;
+}
+
+export type PeticionDePago = PeticionDeCheque | PeticionDeNotaDeDebito | PeticionDeTarjeta;
 
 /** Ligar a los cargos una nota de débito que ya estaba en Bancos, marcada para Cuentas por pagar (§5.2). */
 export interface PeticionDeNotaLigada extends PeticionBase {

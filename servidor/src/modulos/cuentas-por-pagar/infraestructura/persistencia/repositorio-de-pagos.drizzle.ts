@@ -56,7 +56,8 @@ export class RepositorioDePagosDrizzle implements RepositorioDePagos {
     const monto = lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
     await transaccionEnCurso()
       .insert(pagos)
-      .values({ ...datos, empresaId, monto: deCentavos(monto) });
+      // Solo quetzales hasta MM-C3: el equivalente es el mismo monto.
+      .values({ ...datos, empresaId, monto: deCentavos(monto), montoEnQuetzales: deCentavos(monto) });
     await this.insertarLineas(pago, lineas);
   }
 
@@ -80,6 +81,8 @@ export class RepositorioDePagosDrizzle implements RepositorioDePagos {
           contrasenaId: linea.contrasenaId,
           cargoId: linea.cargoId,
           monto: deCentavos(linea.montoCentavos),
+          montoPagado: deCentavos(linea.montoCentavos),
+          montoEnQuetzales: deCentavos(linea.montoCentavos),
           retencionDescontada: deCentavos(linea.retencionDescontadaCentavos),
         })),
       );

@@ -18,7 +18,7 @@ export const FRASE_DEL_ADJUNTO = 'Adjuntamos el comprobante del pago. ';
 const MAXIMO_DE_DOCUMENTOS_EN_EL_TEXTO = 20;
 
 /** Las formas que mandan aviso: todas menos la cuenta de apertura (la carga del sistema anterior). */
-const FORMAS_CON_AVISO: readonly FormaDePago[] = ['cheque', 'nota_de_debito', 'nota_ligada', 'efectivo'];
+const FORMAS_CON_AVISO: readonly FormaDePago[] = ['cheque', 'nota_de_debito', 'nota_ligada', 'efectivo', 'tarjeta'];
 
 const FORMAS_EN_EL_TEXTO: Record<FormaDePago, string> = {
   cheque: 'cheque',
@@ -27,6 +27,7 @@ const FORMAS_EN_EL_TEXTO: Record<FormaDePago, string> = {
   cuenta_de_apertura: 'cuenta de apertura',
   efectivo: 'efectivo',
   cheque_de_apertura: 'cheque de apertura',
+  tarjeta: 'tarjeta de crédito',
 };
 
 export const textoDeLaForma = (forma: FormaDePago): string => FORMAS_EN_EL_TEXTO[forma];

@@ -58,6 +58,11 @@ export interface CuentaParaPagar {
   bancoNombre: string | null;
   numero: string;
   saldoCentavos: number;
+  /** Solo las cuentas de depósito traen chequeras; una tarjeta de crédito se ofrece solo si se pidió (`conTarjetas`). */
+  tipo: 'monetaria' | 'ahorro' | 'tarjeta_de_credito';
+  /** Solo en una tarjeta: el límite de crédito (si lo tiene) y lo que se debe a la fecha; nulos en las demás. */
+  limiteDeCreditoCentavos: number | null;
+  saldoPorPagarCentavos: number | null;
   chequeras: ChequeraParaPagar[];
 }
 
@@ -103,8 +108,11 @@ declare module '../eventos/bus-eventos.js' {
 
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
-    /** Cuentas activas, chequeras activas con su siguiente cheque disponible y saldo de cada cuenta, para la ventana de pago. */
-    'bancos.medios_de_pago': { datos: { fecha: string }; respuesta: MediosDePago };
+    /**
+     * Cuentas activas, chequeras activas con su siguiente cheque disponible y saldo de cada cuenta, para la ventana de pago.
+     * Las tarjetas de crédito solo salen con `conTarjetas` (pagar con tarjeta en Cuentas por pagar).
+     */
+    'bancos.medios_de_pago': { datos: { fecha: string; conTarjetas?: boolean }; respuesta: MediosDePago };
     /** Emite el siguiente cheque disponible (o el indicado) de la chequera, con origen y conceptos fijos. */
     'bancos.emitir_cheque_de_origen': {
       datos: {
