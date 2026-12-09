@@ -4,6 +4,7 @@ import { importarExcel, libroConFilas } from './soporte/apertura-por-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   RUTA_DE_CICLOS as RUTA,
+  RUTA_DE_PLANTACIONES,
   armarEscenarioDeSiembras,
   crearParcelaSembrable,
   type EscenarioDeSiembras,
@@ -63,5 +64,44 @@ describe('Excel de ciclos', () => {
 
     expect(ensayo.cuerpo).toMatchObject({ guardado: false, errores: [] });
     expect(ensayo.cuerpo.filas).toBeGreaterThanOrEqual(2);
+  });
+
+  it('un código de un ciclo que ya existía no se edita: se rechaza por fila', async () => {
+    const libro = await libroConFilas(usuario(), RUTA, [fila('XL-A', 'XP-2')]);
+
+    const real = await importarExcel(usuario(), RUTA, { contenido: libro, ensayo: false });
+    const lista = (await usuario().get(RUTA)).cuerpo as Array<{ id: string; codigo: string }>;
+    const ciclo = await usuario().get(`${RUTA}/${lista.find((c) => c.codigo === 'XL-A')!.id}`);
+
+    expect(real.cuerpo).toMatchObject({ guardado: false, errores: [{ fila: 2 }] });
+    expect(real.cuerpo.errores[0].mensaje).toContain('XL-A');
+    expect(ciclo.cuerpo.parcelas).toHaveLength(2);
+  });
+});
+
+describe('Excel de plantaciones', () => {
+  const RUTA_P = RUTA_DE_PLANTACIONES;
+  const filaP = (codigo: string, parcela: string) => ({
+    Código: codigo,
+    Localidad: 'SIE-1',
+    Cultivo: 'Café',
+    'Fecha de siembra': '2026-03-01',
+    Parcela: parcela,
+    Superficie: '0.2',
+    'Unidad de la superficie': 'manzana',
+  });
+
+  it('suma parcelas solo a lo creado en el mismo archivo y rechaza un código que ya existía', async () => {
+    for (const codigo of ['XQ-1', 'XQ-2'])
+      await crearParcelaSembrable(escenario, { codigo, uso: 'cultivo_permanente' });
+    const nuevo = await libroConFilas(usuario(), RUTA_P, [filaP('XPL-A', 'XQ-1'), filaP('XPL-A', 'XQ-2')]);
+    const primera = await importarExcel(usuario(), RUTA_P, { contenido: nuevo, ensayo: false });
+
+    const repetido = await libroConFilas(usuario(), RUTA_P, [filaP('XPL-A', 'XQ-2')]);
+    const segunda = await importarExcel(usuario(), RUTA_P, { contenido: repetido, ensayo: false });
+
+    expect(primera.cuerpo).toMatchObject({ guardado: true, errores: [] });
+    expect(segunda.cuerpo).toMatchObject({ guardado: false, errores: [{ fila: 2 }] });
+    expect(segunda.cuerpo.errores[0].mensaje).toContain('XPL-A');
   });
 });

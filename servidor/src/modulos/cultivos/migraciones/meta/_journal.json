@@ -36,6 +36,13 @@
       "when": 1796799294092,
       "tag": "0004_cu2_auditoria_permanente",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796805727627,
+      "tag": "0005_cu2_cultivo_en_uso",
+      "breakpoints": true
     }
   ]
 }

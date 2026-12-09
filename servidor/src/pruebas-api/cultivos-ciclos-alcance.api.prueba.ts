@@ -9,6 +9,7 @@ import {
   type EscenarioDeSiembras,
 } from './soporte/escenario-de-ciclos.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
+import { BASE_DE_CULTIVOS } from './cultivos.soporte.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
@@ -41,6 +42,7 @@ beforeAll(async () => {
     apellidos: 'Deciclos',
     permisos: [
       ...permisosDeCiclos,
+      'cultivos.cultivos.editar',
       'cultivos.costos.ver',
       'cultivos.cultivos.ver',
       'empresas.localidades.ver',
@@ -124,5 +126,30 @@ describe('ciclos entre empresas y por permiso', () => {
     ];
 
     expect(respuestas.map((r) => r.estado)).toEqual([403, 403, 403, 403, 403]);
+  });
+});
+
+describe('cultivo en uso en una localidad que el operador no ve', () => {
+  it('quien no ve la localidad no cambia la clase del cultivo con ciclos ahí', async () => {
+    const cultivo = await escenario.cuenta.propietario.post(`${BASE_DE_CULTIVOS}/cultivos`, {
+      nombre: 'Ayote',
+      clase: 'anual',
+      activo: true,
+    });
+    const parcelaId = await crearParcelaSembrable(escenario, { codigo: `AL-${(contador += 1)}`, uso: 'cultivo_anual' });
+    await escenario.cuenta.propietario.post(
+      RUTA,
+      cuerpoDeCiclo(escenario, parcelaId, { codigo: 'AYOTE-1', cultivoId: cultivo.cuerpo.id }),
+    );
+
+    const cambio = await encargado.put(`${BASE_DE_CULTIVOS}/cultivos/${cultivo.cuerpo.id}`, {
+      nombre: 'Ayote',
+      clase: 'permanente',
+      tratamientoDeSiembra: 'plantacion',
+      activo: true,
+    });
+
+    expect(cambio.estado).toBe(422);
+    expect(cambio.cuerpo.error.codigo).toBe('clase_de_cultivo_en_uso');
   });
 });

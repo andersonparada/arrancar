@@ -64,6 +64,11 @@ export interface CicloParaAsociar {
   parcelas: ReadonlyArray<{ parcelaId: string; areaCentesimas: number }>;
 }
 
+export interface AsociadoAbierto {
+  codigo: string;
+  parcelas: CicloParaAsociar['parcelas'];
+}
+
 /** Lo que los ciclos y las plantaciones comprueban de otros registros de la empresa (siempre por su RLS). */
 export interface ReferenciasDeSiembras {
   /** @throws RecursoNoEncontrado si no existe. */
@@ -76,4 +81,6 @@ export interface ReferenciasDeSiembras {
   ciclo(cicloId: string): Promise<CicloParaAsociar | null>;
   /** Si otro ciclo, de cualquier estado, es asociado de este. */
   tieneAsociados(cicloId: string): Promise<boolean>;
+  /** Los ciclos asociados abiertos (planificados o en curso) de un principal, con sus parcelas. */
+  asociadosAbiertosDe(cicloId: string): Promise<AsociadoAbierto[]>;
 }

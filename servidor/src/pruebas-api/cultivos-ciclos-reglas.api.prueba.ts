@@ -175,3 +175,45 @@ describe('ciclo asociado', () => {
     expect(consigoMismo.cuerpo.error.codigo).toBe('ciclo_invalido');
   });
 });
+
+describe('ciclo principal con asociados abiertos', () => {
+  const principalConAsociado = async () => {
+    const parcelaId = await parcela();
+    const principal = await crear(parcelaId);
+    const asociado = await crear(parcelaId, { cultivoId: frijolId, asociadoACicloId: principal.cuerpo.id });
+    expect(asociado.estado).toBe(201);
+    return { parcelaId, principalId: principal.cuerpo.id as string, asociadoId: asociado.cuerpo.id as string };
+  };
+
+  it('no se anula mientras tenga un asociado abierto, y sí cuando el asociado ya se anuló', async () => {
+    const { principalId, asociadoId } = await principalConAsociado();
+
+    const negada = await usuario().post(`${RUTA}/${principalId}/anular`, { motivo: 'Prueba' });
+    await usuario().post(`${RUTA}/${asociadoId}/anular`, { motivo: 'Prueba' });
+    const permitida = await usuario().post(`${RUTA}/${principalId}/anular`, { motivo: 'Prueba' });
+
+    expect(negada.estado).toBe(422);
+    expect(negada.cuerpo.error.codigo).toBe('ciclo_con_asociados_abiertos');
+    expect(permitida.estado).toBe(200);
+  });
+
+  it('no pierde la parcela ni área del asociado, pero sí puede crecer o cambiar otros datos', async () => {
+    const { parcelaId, principalId } = await principalConAsociado();
+    const otraParcela = await parcela();
+
+    const sinParcela = await usuario().put(`${RUTA}/${principalId}`, edicion(otraParcela));
+    const menosArea = await usuario().put(
+      `${RUTA}/${principalId}`,
+      edicion(parcelaId, { parcelas: [{ parcelaId, cantidad: '0.3', unidad: 'manzana' }] }),
+    );
+    const masArea = await usuario().put(
+      `${RUTA}/${principalId}`,
+      edicion(parcelaId, { parcelas: [{ parcelaId, cantidad: '0.7', unidad: 'manzana' }] }),
+    );
+    const otroNombre = await usuario().put(`${RUTA}/${principalId}`, edicion(parcelaId, { nombre: 'Otro nombre' }));
+
+    expect(sinParcela.cuerpo.error.codigo).toBe('ciclo_con_asociados_abiertos');
+    expect(menosArea.cuerpo.error.codigo).toBe('ciclo_con_asociados_abiertos');
+    expect([masArea.estado, otroNombre.estado]).toEqual([200, 200]);
+  });
+});

@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CicloDto, SolicitudDeAnulacionDeCiclo } from '../../dto/ciclo.dto.js';
+import { comprobarAsociadosDelPrincipal } from './comprobar-asociados-del-principal.js';
 import { cicloExistente, type DependenciasDeCiclos } from './dependencias-de-ciclos.js';
 
 export class AnularCiclo {
@@ -11,6 +12,7 @@ export class AnularCiclo {
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CicloNoAbierto si ya está cerrado o anulado.
    * @throws CicloInvalido si falta el motivo.
+   * @throws CicloConAsociadosAbiertos si tiene ciclos asociados abiertos.
    */
   ejecutar(
     operador: Operador,
@@ -20,6 +22,7 @@ export class AnularCiclo {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloExistente(repositorio, entrada.cicloId);
       const anterior = await consultas.obtener(entrada.cicloId);
+      await comprobarAsociadosDelPrincipal(this.dependencias.referencias, { cicloId: entrada.cicloId, parcelas: [] });
       ciclo.anular({ fecha: await reloj.hoy(operador), motivo: entrada.solicitud.motivo });
       await repositorio.guardar(ciclo);
       await auditoria.registrar({

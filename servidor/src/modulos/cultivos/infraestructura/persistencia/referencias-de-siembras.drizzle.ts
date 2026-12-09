@@ -1,8 +1,9 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type {
+  AsociadoAbierto,
   CicloParaAsociar,
   PlantacionParaCiclo,
   ReferenciasDeSiembras,
@@ -85,6 +86,16 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
       .where(eq(ciclos.asociadoACicloId, cicloId))
       .limit(1);
     return fila !== undefined;
+  }
+
+  async asociadosAbiertosDe(cicloId: string): Promise<AsociadoAbierto[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: ciclos.id, codigo: ciclos.codigo })
+      .from(ciclos)
+      .where(and(eq(ciclos.asociadoACicloId, cicloId), inArray(ciclos.estado, ['planificado', 'en_curso'])));
+    const asociados: AsociadoAbierto[] = [];
+    for (const { id, codigo } of filas) asociados.push({ codigo, parcelas: await this.parcelasDe(id) });
+    return asociados;
   }
 
   private async parcelasDe(cicloId: string): Promise<CicloParaAsociar['parcelas']> {

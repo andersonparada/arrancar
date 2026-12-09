@@ -102,3 +102,33 @@ export class PlantacionNoProductiva extends ReglaDeNegocioInfringida {
     super('La plantación no está en producción: solo admite un ciclo de formación.');
   }
 }
+
+/** El ciclo principal tiene ciclos asociados abiertos que ya no cabrían en sus parcelas o en su área. */
+export class CicloConAsociadosAbiertos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ciclo_con_asociados_abiertos';
+
+  constructor(asociado: string) {
+    super(
+      `El ciclo asociado ${asociado} sigue abierto sobre este ciclo: ciérrelo o anúlelo primero, o deje al principal con sus parcelas y su área.`,
+      { asociado },
+    );
+  }
+}
+
+/** El código ya es de un ciclo que existía antes de importar el archivo. */
+export class CodigoDeCicloRepetido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'codigo_de_ciclo_repetido';
+
+  constructor(codigo: string) {
+    super(`Ya existe un ciclo con el código ${codigo}.`, { codigo });
+  }
+}
+
+/** El código ya es de una plantación que existía antes de importar el archivo. */
+export class CodigoDePlantacionRepetido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'codigo_de_plantacion_repetido';
+
+  constructor(codigo: string) {
+    super(`Ya existe una plantación con el código ${codigo}.`, { codigo });
+  }
+}
