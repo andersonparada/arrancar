@@ -11,7 +11,7 @@ export const CLAVES_DE_PARAMETROS = [
   'bonificacion_incentivo_mensual',
   'recargo_hora_extra_pct',
   'embargo_alimentos_max_pct',
-  'embargo_excedente_max_pct',
+  'embargo_comun_max_pct',
   'embargo_adicional_con_alimentos_pct',
   'provision_indemnizacion_fiscal_pct',
   'umbral_bancarizacion',
