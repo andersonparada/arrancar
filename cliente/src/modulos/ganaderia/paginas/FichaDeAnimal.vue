@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { ArrowRightLeft, Hash, Pencil, Trash2, Truck } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -9,6 +10,7 @@ import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue'
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import LineaDeTiempo from '../componentes/animales/LineaDeTiempo.vue';
 import PestanasDeAnimal from '../componentes/animales/PestanasDeAnimal.vue';
+import PestanaDePesos from '../componentes/pesos/PestanaDePesos.vue';
 import VentanaDeIdentificacion from '../componentes/animales/VentanaDeIdentificacion.vue';
 import VentanaDeReclasificacion from '../componentes/animales/VentanaDeReclasificacion.vue';
 import { detallesDeFicha } from '../composables/animales/detalles-de-animal';
@@ -24,10 +26,12 @@ const { ficha } = f;
 const reclasificacion = reactive(f.reclasificacion);
 const identificacion = reactive(f.identificacion);
 const pestana = ref('datos');
-const PESTANAS = [
+const sesion = usarSesion();
+const PESTANAS = computed(() => [
   { clave: 'datos', texto: 'Datos' },
   { clave: 'linea', texto: 'Línea de tiempo' },
-];
+  ...(sesion.puede('ganaderia.pesajes.ver') ? [{ clave: 'pesos', texto: 'Pesos' }] : []),
+]);
 const volver = { texto: 'Volver al hato', ruta: { name: 'ganaderia.hato' } };
 
 async function eliminar(): Promise<void> {
@@ -89,7 +93,8 @@ async function eliminar(): Promise<void> {
     <PestanasDeAnimal v-model="pestana" :pestanas="PESTANAS" />
     <div id="panel-del-animal" role="tabpanel">
       <DatosDelRegistro v-if="pestana === 'datos'" :detalles="detallesDeFicha(ficha)" />
-      <LineaDeTiempo v-else :eventos="f.eventos.value" />
+      <LineaDeTiempo v-else-if="pestana === 'linea'" :eventos="f.eventos.value" />
+      <PestanaDePesos v-else :animal-id="animalId" />
     </div>
 
     <VentanaDeReclasificacion

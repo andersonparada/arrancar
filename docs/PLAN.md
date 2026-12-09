@@ -7211,6 +7211,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `diseno-cultivos.md` (final): solo inactivar (eliminar espera a CU-2/CU-3), semilla al listar y no al encender el módulo,
   destinos con permisos propios. Sin pantallas (CU-1c).
 
+
 - 2026-12-09 — Core, calendario: el asueto del 30 de junio se traslada según el Decreto 42-2010 reformado por el 19-2018
   (martes o miércoles, lunes anterior; jueves a domingo, lunes siguiente; lunes se queda; en 2026, lunes 29 de junio) en
   `diaGozadoDel30DeJunio` de `feriados-calculados.ts`. El 1 de mayo y el 20 de octubre no se trasladan (CC 2020). Los días
@@ -7367,3 +7368,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   barra pegada («Seleccionar todos», conteo, «Trasladar») que abre la ventana de traslado con una sola boleta, y subir o reemplazar el
   escaneo firmado en la pantalla de la boleta (PDF o foto, revisado antes de subir). Solo cliente: sin migración ni cambios del servidor.
   Un activo dado de baja o un componente no se marca y la selección topa en 200 (máximo por boleta; revisión de Opus, 2026-12-02: al llegar al tope las casillas sin marcar se desactivan y la barra de selección va pegada abajo); las demás reglas las dice el servidor. Detalle en `docs/modulos/diseno-activos-fijos.md`.
+- **2026-12-09, Ganadería GAN-5c (cliente).** Manga de pesaje (`/ganaderia/manga`: preparar, pesar en serie con arete, peso y «Siguiente», terminar con resumen; retoma la jornada tras recargar), pestaña Pesos de la ficha del animal (gráfica SVG, ganancia diaria, pesar, corregir y eliminar) y «Pesos del lote» con el avance real del plan de levante y pesaje de lote. Sin cambios en el servidor. Decisiones en `diseno-ganaderia.md` (GAN-5c).
