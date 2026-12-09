@@ -32,6 +32,11 @@ describe('abrir la manga', () => {
       observaciones: null,
     });
   });
+
+  it('la misma preparación abre una jornada de sanidad', () => {
+    const edicion = { ...edicionDeMangaNueva('Ana', '2026-12-01'), localidadId: 'f1' };
+    expect(datosDeJornadaDePesaje(edicion, 'sanidad')?.actividad).toBe('sanidad');
+  });
 });
 
 describe('lotes de la manga', () => {

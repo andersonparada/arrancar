@@ -8,6 +8,8 @@ import type { ObtenerCatalogosDeGanaderia } from '../aplicacion/casos-uso/catalo
 const PERMISOS_DE_ESTABLECIMIENTOS = ['ganaderia.establecimientos.crear', 'ganaderia.establecimientos.editar'];
 const PERMISOS_DE_PRODUCTOS = ['ganaderia.productos-sanitarios.crear', 'ganaderia.productos-sanitarios.editar'];
 
+const PERMISOS_DE_APLICACIONES = ['ganaderia.sanidad.crear'];
+
 const PERMISOS_DE_ALTA_DE_ANIMALES = ['ganaderia.animales.crear', 'ganaderia.animales.editar'];
 
 /** Quien ve animales, maneja lotes, traslada, abre jornadas (la Manga) o edita potreros necesita las fincas y los potreros para elegir. */
@@ -38,6 +40,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeGanaderia): FastifyP
           productosSanitarios: tieneAlguno(solicitud, PERMISOS_DE_PRODUCTOS),
           animales: tieneAlguno(solicitud, PERMISOS_DE_UBICACIONES),
           altaDeAnimales: tieneAlguno(solicitud, PERMISOS_DE_ALTA_DE_ANIMALES),
+          aplicaciones: tieneAlguno(solicitud, PERMISOS_DE_APLICACIONES),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);

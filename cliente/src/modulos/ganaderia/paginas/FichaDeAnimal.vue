@@ -11,6 +11,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import LineaDeTiempo from '../componentes/animales/LineaDeTiempo.vue';
 import PestanasDeAnimal from '../componentes/animales/PestanasDeAnimal.vue';
 import PestanaDePesos from '../componentes/pesos/PestanaDePesos.vue';
+import PestanaDeSanidad from '../componentes/sanidad/PestanaDeSanidad.vue';
 import VentanaDeIdentificacion from '../componentes/animales/VentanaDeIdentificacion.vue';
 import VentanaDeReclasificacion from '../componentes/animales/VentanaDeReclasificacion.vue';
 import { detallesDeFicha } from '../composables/animales/detalles-de-animal';
@@ -19,7 +20,6 @@ import { usarFichaDeAnimal } from '../composables/animales/usar-ficha-de-animal'
 import { nombreDeCategoria } from '../composables/animales/textos-de-animales';
 
 const props = defineProps<{ animalId: string }>();
-
 const router = useRouter();
 const f = usarFichaDeAnimal(props.animalId);
 const { ficha } = f;
@@ -31,6 +31,7 @@ const PESTANAS = computed(() => [
   { clave: 'datos', texto: 'Datos' },
   { clave: 'linea', texto: 'Línea de tiempo' },
   ...(sesion.puede('ganaderia.pesajes.ver') ? [{ clave: 'pesos', texto: 'Pesos' }] : []),
+  ...(sesion.puede('ganaderia.sanidad.ver') ? [{ clave: 'sanidad', texto: 'Sanidad' }] : []),
 ]);
 const volver = { texto: 'Volver al hato', ruta: { name: 'ganaderia.hato' } };
 
@@ -94,7 +95,8 @@ async function eliminar(): Promise<void> {
     <div id="panel-del-animal" role="tabpanel">
       <DatosDelRegistro v-if="pestana === 'datos'" :detalles="detallesDeFicha(ficha)" />
       <LineaDeTiempo v-else-if="pestana === 'linea'" :eventos="f.eventos.value" />
-      <PestanaDePesos v-else :animal-id="animalId" />
+      <PestanaDePesos v-else-if="pestana === 'pesos'" :animal-id="animalId" />
+      <PestanaDeSanidad v-else :animal-id="animalId" />
     </div>
 
     <VentanaDeReclasificacion

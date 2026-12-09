@@ -12,14 +12,22 @@ import type { EdicionDeManga } from '../../composables/pesos/edicion-de-manga';
  * El primer paso de la Manga: dónde y cuándo se pesa. Con un lote, la manga sabe cuántos animales faltan; sin lote, se
  * busca cada animal por su arete.
  */
-defineProps<{
-  fincas: OpcionDeRegistro[];
-  lotes: OpcionDeRegistro[];
-  puedeElegirLote: boolean;
-  errores: Record<string, string>;
-  enviando: boolean;
-  falta: string;
-}>();
+withDefaults(
+  defineProps<{
+    titulo?: string;
+    ayudaDelLote?: string;
+    fincas: OpcionDeRegistro[];
+    lotes: OpcionDeRegistro[];
+    puedeElegirLote: boolean;
+    errores: Record<string, string>;
+    enviando: boolean;
+    falta: string;
+  }>(),
+  {
+    titulo: 'Preparar la manga de pesaje',
+    ayudaDelLote: 'Con un lote, la manga le dice cuáles animales faltan por pesar.',
+  },
+);
 const emit = defineEmits<{ abrir: [] }>();
 const edicion = defineModel<EdicionDeManga>({ required: true });
 </script>
@@ -27,7 +35,7 @@ const edicion = defineModel<EdicionDeManga>({ required: true });
 <template>
   <form @submit.prevent="emit('abrir')">
     <TarjetaBase class="space-y-4">
-      <h2 class="font-semibold">Preparar la manga de pesaje</h2>
+      <h2 class="font-semibold">{{ titulo }}</h2>
       <CampoSelector
         v-model="edicion.localidadId"
         etiqueta="Finca"
@@ -43,7 +51,7 @@ const edicion = defineModel<EdicionDeManga>({ required: true });
         :error="errores.loteId"
       />
       <p v-if="puedeElegirLote" class="-mt-2 text-xs text-tierra-500">
-        Con un lote, la manga le dice cuáles animales faltan por pesar.
+        {{ ayudaDelLote }}
       </p>
       <div class="grid gap-4 sm:grid-cols-2">
         <CampoTexto

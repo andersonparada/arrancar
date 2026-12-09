@@ -18,6 +18,14 @@ export interface RazaParaElegir extends OpcionDeCatalogo {
   especie: string;
 }
 
+/** Un producto sanitario activo para aplicar, con sus días de retiro. */
+export interface ProductoParaAplicar extends OpcionDeCatalogo {
+  diasDeRetiroDeLeche: number;
+  diasDeRetiroDeCarne: number;
+  dosisSugerida: string | null;
+  unidadDeDosis: string | null;
+}
+
 /** Lo que Ganadería ofrece para elegir sin pedir los permisos de Empresas, Terceros ni Inventarios. */
 export interface CatalogosDeGanaderia {
   fincas: OpcionDeCatalogo[];
@@ -26,6 +34,7 @@ export interface CatalogosDeGanaderia {
   parcelas: PotreroParaElegir[];
   razas: RazaParaElegir[];
   fierros: OpcionDeCatalogo[];
+  productosSanitarios: ProductoParaAplicar[];
 }
 
 export class ApiCatalogosDeGanaderia {
