@@ -94,4 +94,24 @@ describe('bien de control y cuadratura', () => {
     expect(await saldoDeLaCuenta(cuentas.construcciones)).toBe(400_000);
     expect(await diferenciasDelMes(MES_ANTERIOR)).toEqual([]);
   });
+
+  it('una mejora fechada en el mes anterior y registrada hoy no descuadra el mes anterior', async () => {
+    const id = await crearActivo({ fechaDeAdquisicion: MES_ANTERIOR });
+    await agregarCosto(id, MES_ANTERIOR);
+    const uso = await cuenta.propietario.post(`${RUTA}/${id}/poner-en-uso`, { fechaDeInicioDeUso: MES_ANTERIOR });
+    expect(uso.estado, JSON.stringify(uso.cuerpo)).toBe(200);
+    const mejora = await cuenta.propietario.post('/api/activos-fijos/mejoras', {
+      activoId: id,
+      clase: 'mejora',
+      fecha: MES_ANTERIOR,
+      descripcion: 'Motor nuevo',
+      lineas: [],
+      costosManuales: [{ claseDeCosto: 'otro', monto: '500.00', documentoDeSoporte: 'Factura 55' }],
+    });
+    expect(mejora.estado, JSON.stringify(mejora.cuerpo)).toBe(201);
+
+    // Solo queda el costo base (capitalizado hoy y puesto en uso en el mes anterior): la mejora, de Q500.00, sí cuenta.
+    const diferencias = await diferenciasDelMes(MES_ANTERIOR);
+    expect(diferencias.join(' ')).toContain('el mayor dice Q 4500.00 y los auxiliares Q 500.00');
+  });
 });

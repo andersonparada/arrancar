@@ -41,14 +41,15 @@ const ZONA_DE_GUATEMALA = 'America/Guatemala';
 
 /**
  * Σ de los costos del activo hasta el día de corte (sin corte, los vigentes de hoy); con `soloFiscal`, los del libro fiscal.
- * Con `del_asiento` (la cuadratura con Contabilidad) un costo de compra o manual cuenta desde el día en que se
+ * Con `del_asiento` (la cuadratura con Contabilidad) un costo de compra o manual (no el de una mejora, que lleva la fecha de la mejora) cuenta desde el día en que se
  * capitalizó (el de su partida) y, si se anuló, hasta el día anterior a su anulación: igual que el mayor.
  */
 function costoSql(corte: CriteriosDeActivos['corte'], soloFiscal: boolean, fechas: FechasDeCostos): SQL<string> {
   const hasta = corte?.ultimoDia;
   const delFiscal = soloFiscal ? sql`and ${costos.aplicaAlLibroFiscal}` : sql``;
   const dia = (columna: SQL | AnyColumn) => sql`(${columna} at time zone ${ZONA_DE_GUATEMALA})::date`;
-  const asentado = sql`case when ${costos.origen} in ('linea_de_compra', 'manual') then ${dia(costos.creadoEn)} else ${costos.fecha} end`;
+  const deCompraOManual = sql`${costos.origen} in ('linea_de_compra', 'manual') and ${costos.mejoraId} is null`;
+  const asentado = sql`case when ${deCompraOManual} then ${dia(costos.creadoEn)} else ${costos.fecha} end`;
   const filtro = !hasta
     ? sql`${costos.estado} = 'vigente'`
     : fechas === 'del_asiento'
