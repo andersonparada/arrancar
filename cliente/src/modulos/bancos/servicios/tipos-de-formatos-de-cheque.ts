@@ -125,3 +125,27 @@ export interface PruebaDeAlineacion {
   cheque: ChequeArmado;
   reglaMm: number;
 }
+
+/** Las tres capas del formato de una chequera, lo que se imprime y si está probado (`GET /bancos/chequeras/:id/formato`). */
+export interface FormatoDeLaChequeraDetalle {
+  chequeraId: string;
+  nombre: string;
+  base: { clave: string; version: number };
+  capas: {
+    base: FormatoDeCheque;
+    ajustesDeLaCuenta: Record<string, unknown>;
+    ajusteDeLaChequera: Record<string, unknown>;
+  };
+  /** Base + cuenta + chequera: lo que se imprime. */
+  resuelto: FormatoDeCheque;
+  /** De qué capa sale cada hoja del resuelto: `beneficiario.xMm` → `chequera`. */
+  origenes: Record<string, 'base' | 'cuenta' | 'chequera'>;
+  huella: string;
+  probado: boolean;
+  /** Por qué no está probado; `null` si lo está. */
+  motivoSinProbar: string | null;
+  /** Hojas del ajuste fino que ya no tienen dónde aplicarse: se quitan al guardar. */
+  huerfanos: string[];
+  /** Versión nueva de la base, base retirada y ajuste huérfano; no bloquean. */
+  avisos: string[];
+}

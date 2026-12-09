@@ -1,6 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
-import type { ClaveDePlantilla } from './tipos-de-formatos-de-cheque';
+import type { ClaveDePlantilla, FormatoDeLaChequeraDetalle, PruebaDeAlineacion } from './tipos-de-formatos-de-cheque';
 
 /** Chequera tal como la manda el servidor, con el conteo de sus cheques por estado. */
 export interface Chequera {
@@ -20,13 +20,20 @@ export interface Chequera {
   formatoDeChequeId: string | null;
   formatoNombre: string | null;
   plantillaDeCheque: ClaveDePlantilla | null;
+  /** Si lleva un ajuste fino propio de posiciones (el detalle está en `formato`). */
+  tieneAjusteFino?: boolean;
 }
 
 /** Lo que se elige al asignar el formato: una de las dos cosas, o ninguna. */
 export interface FormatoDeChequera {
   formatoDeChequeId: string | null;
   plantillaDeCheque: ClaveDePlantilla | null;
+  /** El ajuste fino completo (solo posiciones); `{}` lo quita; sin él se conserva el que tenía si sigue cabiendo. */
+  ajuste?: Record<string, unknown>;
 }
+
+/** La chequera tras asignarle el formato; dice si cambiar de base le vació el ajuste fino. */
+export type ChequeraConAviso = Chequera & { ajusteFinoVaciado?: boolean };
 
 export type DatosChequera = Pick<Chequera, 'serie' | 'desde' | 'hasta'>;
 
@@ -64,7 +71,22 @@ export class ApiChequeras {
 
   /** Con qué formato se imprimen sus cheques (pide `bancos.chequeras.editar`). */
   asignarFormato(id: string, formato: FormatoDeChequera) {
-    return this.http.modificar<Chequera>(`${RUTA}/${id}/formato`, formato);
+    return this.http.modificar<ChequeraConAviso>(`${RUTA}/${id}/formato`, formato);
+  }
+
+  /** Las tres capas del formato, lo que se imprime y si está probado (pide `bancos.chequeras.ver`). */
+  formato(id: string) {
+    return this.http.obtener<FormatoDeLaChequeraDetalle>(`${RUTA}/${id}/formato`);
+  }
+
+  /** La hoja de prueba con las tres capas (pide además `bancos.formatos-de-cheque.ver`). */
+  prueba(id: string) {
+    return this.http.obtener<PruebaDeAlineacion>(`${RUTA}/${id}/prueba`);
+  }
+
+  /** «La prueba quedó alineada»: se confirma con la huella de la hoja impresa. */
+  marcarProbado(id: string, huella: string) {
+    return this.http.crear<Chequera>(`${RUTA}/${id}/probado`, { huella });
   }
 }
 
