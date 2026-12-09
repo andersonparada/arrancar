@@ -1,0 +1,615 @@
+{
+  "id": "080553d5-b57b-459a-a238-0a06224302e4",
+  "prevId": "0ba36525-ce1a-4e1c-85ed-9f6c2f0e3c8a",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "planilla.asuetos_laborales": {
+      "name": "asuetos_laborales",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "efecto": {
+          "name": "efecto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "medio_dia": {
+          "name": "medio_dia",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "version": {
+          "name": "version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fuente": {
+          "name": "fuente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "asuetos_laborales_version_unica": {
+          "name": "asuetos_laborales_version_unica",
+          "columns": [
+            "fecha",
+            "version"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "agregar_solo_soporte": {
+          "name": "agregar_solo_soporte",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "arrancar_app"
+          ],
+          "withCheck": "core.es_superacceso_de_la_transaccion()"
+        },
+        "leer_en_la_instalacion": {
+          "name": "leer_en_la_instalacion",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "true"
+        }
+      },
+      "checkConstraints": {
+        "asuetos_laborales_efecto_valido": {
+          "name": "asuetos_laborales_efecto_valido",
+          "value": "\"planilla\".\"asuetos_laborales\".\"efecto\" in ('agrega', 'quita')"
+        },
+        "asuetos_laborales_nombre_valido": {
+          "name": "asuetos_laborales_nombre_valido",
+          "value": "char_length(\"planilla\".\"asuetos_laborales\".\"nombre\") between 1 and 80"
+        },
+        "asuetos_laborales_version_valida": {
+          "name": "asuetos_laborales_version_valida",
+          "value": "\"planilla\".\"asuetos_laborales\".\"version\" >= 1"
+        },
+        "asuetos_laborales_fuente_valida": {
+          "name": "asuetos_laborales_fuente_valida",
+          "value": "char_length(\"planilla\".\"asuetos_laborales\".\"fuente\") between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "planilla.circunscripciones": {
+      "name": "circunscripciones",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "departamento_codigo": {
+          "name": "departamento_codigo",
+          "type": "char(2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "circunscripcion": {
+          "name": "circunscripcion",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente_desde": {
+          "name": "vigente_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fuente": {
+          "name": "fuente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "circunscripciones_departamento_codigo_departamentos_codigo_fk": {
+          "name": "circunscripciones_departamento_codigo_departamentos_codigo_fk",
+          "tableFrom": "circunscripciones",
+          "columnsFrom": [
+            "departamento_codigo"
+          ],
+          "tableTo": "departamentos",
+          "schemaTo": "core",
+          "columnsTo": [
+            "codigo"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "circunscripciones_vigencia_unica": {
+          "name": "circunscripciones_vigencia_unica",
+          "columns": [
+            "departamento_codigo",
+            "vigente_desde",
+            "version"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "agregar_solo_soporte": {
+          "name": "agregar_solo_soporte",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "arrancar_app"
+          ],
+          "withCheck": "core.es_superacceso_de_la_transaccion()"
+        },
+        "leer_en_la_instalacion": {
+          "name": "leer_en_la_instalacion",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "true"
+        }
+      },
+      "checkConstraints": {
+        "circunscripciones_circunscripcion_valida": {
+          "name": "circunscripciones_circunscripcion_valida",
+          "value": "\"planilla\".\"circunscripciones\".\"circunscripcion\" in (1, 2)"
+        },
+        "circunscripciones_version_valida": {
+          "name": "circunscripciones_version_valida",
+          "value": "\"planilla\".\"circunscripciones\".\"version\" >= 1"
+        },
+        "circunscripciones_fuente_valida": {
+          "name": "circunscripciones_fuente_valida",
+          "value": "char_length(\"planilla\".\"circunscripciones\".\"fuente\") between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "planilla.escala_de_suspension_sin_igss": {
+      "name": "escala_de_suspension_sin_igss",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "antiguedad_minima_meses": {
+          "name": "antiguedad_minima_meses",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meses_cubiertos": {
+          "name": "meses_cubiertos",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "porcentaje": {
+          "name": "porcentaje",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente_desde": {
+          "name": "vigente_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fuente": {
+          "name": "fuente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "escala_de_suspension_vigencia_unica": {
+          "name": "escala_de_suspension_vigencia_unica",
+          "columns": [
+            "antiguedad_minima_meses",
+            "vigente_desde",
+            "version"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "agregar_solo_soporte": {
+          "name": "agregar_solo_soporte",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "arrancar_app"
+          ],
+          "withCheck": "core.es_superacceso_de_la_transaccion()"
+        },
+        "leer_en_la_instalacion": {
+          "name": "leer_en_la_instalacion",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "true"
+        }
+      },
+      "checkConstraints": {
+        "escala_de_suspension_antiguedad_valida": {
+          "name": "escala_de_suspension_antiguedad_valida",
+          "value": "\"planilla\".\"escala_de_suspension_sin_igss\".\"antiguedad_minima_meses\" >= 0"
+        },
+        "escala_de_suspension_meses_validos": {
+          "name": "escala_de_suspension_meses_validos",
+          "value": "\"planilla\".\"escala_de_suspension_sin_igss\".\"meses_cubiertos\" > 0"
+        },
+        "escala_de_suspension_porcentaje_valido": {
+          "name": "escala_de_suspension_porcentaje_valido",
+          "value": "\"planilla\".\"escala_de_suspension_sin_igss\".\"porcentaje\" > 0 and \"planilla\".\"escala_de_suspension_sin_igss\".\"porcentaje\" <= 100"
+        },
+        "escala_de_suspension_version_valida": {
+          "name": "escala_de_suspension_version_valida",
+          "value": "\"planilla\".\"escala_de_suspension_sin_igss\".\"version\" >= 1"
+        },
+        "escala_de_suspension_fuente_valida": {
+          "name": "escala_de_suspension_fuente_valida",
+          "value": "char_length(\"planilla\".\"escala_de_suspension_sin_igss\".\"fuente\") between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "planilla.parametros_legales": {
+      "name": "parametros_legales",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "clave": {
+          "name": "clave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente_desde": {
+          "name": "vigente_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fuente": {
+          "name": "fuente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "parametros_legales_vigencia_unica": {
+          "name": "parametros_legales_vigencia_unica",
+          "columns": [
+            "clave",
+            "vigente_desde",
+            "version"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "agregar_solo_soporte": {
+          "name": "agregar_solo_soporte",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "arrancar_app"
+          ],
+          "withCheck": "core.es_superacceso_de_la_transaccion()"
+        },
+        "leer_en_la_instalacion": {
+          "name": "leer_en_la_instalacion",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "true"
+        }
+      },
+      "checkConstraints": {
+        "parametros_legales_clave_valida": {
+          "name": "parametros_legales_clave_valida",
+          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_excedente_max_pct', 'embargo_adicional_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas')"
+        },
+        "parametros_legales_version_valida": {
+          "name": "parametros_legales_version_valida",
+          "value": "\"planilla\".\"parametros_legales\".\"version\" >= 1"
+        },
+        "parametros_legales_valor_valido": {
+          "name": "parametros_legales_valor_valido",
+          "value": "\"planilla\".\"parametros_legales\".\"valor\" >= 0"
+        },
+        "parametros_legales_fuente_valida": {
+          "name": "parametros_legales_fuente_valida",
+          "value": "char_length(\"planilla\".\"parametros_legales\".\"fuente\") between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "planilla.salarios_minimos": {
+      "name": "salarios_minimos",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "actividad": {
+          "name": "actividad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "circunscripcion": {
+          "name": "circunscripcion",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente_desde": {
+          "name": "vigente_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "diario": {
+          "name": "diario",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mensual": {
+          "name": "mensual",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fuente": {
+          "name": "fuente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "salarios_minimos_vigencia_unica": {
+          "name": "salarios_minimos_vigencia_unica",
+          "columns": [
+            "actividad",
+            "circunscripcion",
+            "vigente_desde",
+            "version"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "agregar_solo_soporte": {
+          "name": "agregar_solo_soporte",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "arrancar_app"
+          ],
+          "withCheck": "core.es_superacceso_de_la_transaccion()"
+        },
+        "leer_en_la_instalacion": {
+          "name": "leer_en_la_instalacion",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "true"
+        }
+      },
+      "checkConstraints": {
+        "salarios_minimos_actividad_valida": {
+          "name": "salarios_minimos_actividad_valida",
+          "value": "\"planilla\".\"salarios_minimos\".\"actividad\" in ('agricola', 'no_agricola', 'exportadora_maquila')"
+        },
+        "salarios_minimos_circunscripcion_valida": {
+          "name": "salarios_minimos_circunscripcion_valida",
+          "value": "\"planilla\".\"salarios_minimos\".\"circunscripcion\" in (1, 2)"
+        },
+        "salarios_minimos_version_valida": {
+          "name": "salarios_minimos_version_valida",
+          "value": "\"planilla\".\"salarios_minimos\".\"version\" >= 1"
+        },
+        "salarios_minimos_montos_validos": {
+          "name": "salarios_minimos_montos_validos",
+          "value": "\"planilla\".\"salarios_minimos\".\"diario\" > 0 and \"planilla\".\"salarios_minimos\".\"mensual\" > 0"
+        },
+        "salarios_minimos_fuente_valida": {
+          "name": "salarios_minimos_fuente_valida",
+          "value": "char_length(\"planilla\".\"salarios_minimos\".\"fuente\") between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "planilla": "planilla"
+  },
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
