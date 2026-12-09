@@ -54,7 +54,7 @@ export class MovimientosDelHatoDrizzle implements MovimientosDelHato {
    * salen de su lote (y su pertenencia termina el día anterior).
    */
   private async copiarElDestino(animalIds: string[], destino: DestinoDeMovimiento): Promise<void> {
-    const { fecha, localidadId, parcelaId, loteQueSeMueve, sacarDelLote } = destino;
+    const { localidadId, parcelaId, loteQueSeMueve, sacarDelLote } = destino;
     const tx = transaccionEnCurso();
     if (loteQueSeMueve !== null) {
       await tx.update(animales).set({ loteId: null }).where(inArray(animales.id, animalIds));
