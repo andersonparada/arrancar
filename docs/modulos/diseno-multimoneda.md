@@ -767,6 +767,8 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 | **MM-B2** (servidor, reglas) — hecho | §7.2 puntos 1 a 7, órdenes con moneda, DTO y auditoría | MM-B1, MM-5 |
 | **MM-B3** (servidor, reportes) — hecho | Saldos por cuenta, Flujo de efectivo (GTQ, línea de efecto del tipo, cuadre), Movimientos, por concepto, cheques caducos, intereses; Excel de cuentas con Moneda; monto en letras con moneda | MM-B2 |
 | **MM-B4** (cliente) — hecho | §15 Bancos | MM-B3, MM-6 |
+
+MM-B4, revisión de Opus (medio): la ficha de la nota de débito (reparto por concepto) y la confirmación de «Marcar para Cuentas por pagar» formatean los montos con la moneda de la cuenta (`nota.moneda`), no en quetzales; prueba con una nota en USD en `marca-de-nota.prueba.ts`.
 | **MM-B5** (servidor) — hecho | Respuestas de Bancos a las preguntas de §9.2 (fondo y conversiones; por revisar) | MM-B2, MM-D1 |
 
 **Fase C — Libro de compras (cuando se quiera; antes de la fase D)**
