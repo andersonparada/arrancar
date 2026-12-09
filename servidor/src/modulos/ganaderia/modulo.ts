@@ -14,6 +14,7 @@ import { rutasDeJornadas } from './composicion/jornadas.js';
 import { rutasDePesajes, rutasDePesajesDeLote } from './composicion/pesajes.js';
 import { rutasDeReproduccion } from './composicion/reproduccion.js';
 import { rutasDeSanidad } from './composicion/sanidad.js';
+import { rutasDeLeche } from './composicion/leche.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -115,6 +116,19 @@ export const moduloGanaderia: DefinicionModulo = {
       clave: 'ganaderia.retiros.forzar',
       descripcion: 'Vender, consumir o donar animales (o recibir leche) en retiro, con motivo y auditoría',
     },
+    {
+      clave: 'ganaderia.leche.ver',
+      descripcion: 'Ver ordeños, entregas de leche, controles lecheros y el balance de leche',
+    },
+    {
+      clave: 'ganaderia.leche.crear',
+      descripcion: 'Registrar ordeños con sus entregas y controles lecheros, sueltos o en serie',
+    },
+    { clave: 'ganaderia.leche.editar', descripcion: 'Corregir ordeños, sus entregas y controles lecheros' },
+    {
+      clave: 'ganaderia.leche.eliminar',
+      descripcion: 'Eliminar ordeños y controles lecheros capturados por error',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -133,6 +147,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDePesajesDeLote(),
     rutasDeReproduccion(),
     rutasDeSanidad(),
+    rutasDeLeche(),
     // generador: rutas
   ]),
 };

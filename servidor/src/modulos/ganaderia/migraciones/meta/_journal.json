@@ -85,6 +85,13 @@
       "when": 1796844088704,
       "tag": "0011_gan6_clave_de_captura_de_partos",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796852277703,
+      "tag": "0012_gan8_leche",
+      "breakpoints": true
     }
   ]
 }

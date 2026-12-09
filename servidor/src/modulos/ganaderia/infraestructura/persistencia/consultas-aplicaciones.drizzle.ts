@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -6,8 +7,10 @@ import type {
   AplicacionDto,
   FiltroDeAplicaciones,
   FiltroDeEnRetiro,
+  RetiroDeLecheVigenteDto,
 } from '../../aplicacion/dto/aplicacion-sanitaria.dto.js';
 import type { ConsultasAplicaciones } from '../../aplicacion/puertos/consultas-aplicaciones.js';
+import type { Especie } from '../../dominio/especies.js';
 import { animales } from './animales.tablas.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { productosSanitarios } from './productos-sanitarios.tablas.js';
@@ -35,6 +38,10 @@ const columnas = {
   anuladoEn: sql<string | null>`to_char(${aplicaciones.anuladoEn} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
   motivoDeAnulacion: aplicaciones.motivoDeAnulacion,
 };
+
+/** El retiro que más dura entre los que aún no vencen a `hoy` (nulo si todos vencieron). */
+const retiroMasLargoQueNoVence = (columna: AnyPgColumn, hoy: string) =>
+  sql<string | null>`max(${columna}) filter (where ${columna} >= ${hoy})`;
 
 /** Lee `aplicaciones` con el arete del animal y el nombre del producto; la seguridad (RLS) limita lo que ve cada quien. */
 export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
@@ -72,13 +79,9 @@ export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
   }
 
   /** Por animal, lo que más dura cada retiro entre sus aplicaciones vigentes que aún no vencen. */
-  enRetiro(hoy: string, { clase, localidadId }: FiltroDeEnRetiro): Promise<AnimalEnRetiroDto[]> {
-    const leche = sql<
-      string | null
-    >`max(${aplicaciones.retiroDeLecheHasta}) filter (where ${aplicaciones.retiroDeLecheHasta} >= ${hoy})`;
-    const carne = sql<
-      string | null
-    >`max(${aplicaciones.retiroDeCarneHasta}) filter (where ${aplicaciones.retiroDeCarneHasta} >= ${hoy})`;
+  enRetiro(hoy: string, { clase, localidadId, especie }: FiltroDeEnRetiro): Promise<AnimalEnRetiroDto[]> {
+    const leche = retiroMasLargoQueNoVence(aplicaciones.retiroDeLecheHasta, hoy);
+    const carne = retiroMasLargoQueNoVence(aplicaciones.retiroDeCarneHasta, hoy);
     return transaccionEnCurso()
       .select({
         animalId: aplicaciones.animalId,
@@ -89,10 +92,34 @@ export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
       })
       .from(aplicaciones)
       .innerJoin(animales, eq(animales.id, aplicaciones.animalId))
-      .where(and(eq(aplicaciones.estado, 'vigente'), localidadId ? eq(animales.localidadId, localidadId) : undefined))
+      .where(
+        and(
+          eq(aplicaciones.estado, 'vigente'),
+          lte(aplicaciones.fecha, hoy),
+          localidadId ? eq(animales.localidadId, localidadId) : undefined,
+          especie ? eq(animales.especie, especie as Especie) : undefined,
+        ),
+      )
       .groupBy(aplicaciones.animalId, animales.arete, animales.localidadId)
       .having(sql`${this.condicionDeRetiro(clase, leche, carne)}`)
       .orderBy(asc(animales.arete), asc(aplicaciones.animalId));
+  }
+
+  async retiroDeLeche(animalId: string, fecha: string): Promise<RetiroDeLecheVigenteDto | null> {
+    const [fila] = await this.consulta()
+      .where(
+        and(
+          eq(aplicaciones.animalId, animalId),
+          eq(aplicaciones.estado, 'vigente'),
+          lte(aplicaciones.fecha, fecha),
+          gte(aplicaciones.retiroDeLecheHasta, fecha),
+        ),
+      )
+      .orderBy(desc(aplicaciones.retiroDeLecheHasta), desc(aplicaciones.id))
+      .limit(1);
+    if (!fila || fila.retiroDeLecheHasta === null) return null;
+    const { id: aplicacionId, productoId, productoNombre, fecha: aplicadaEl, retiroDeLecheHasta } = fila;
+    return { aplicacionId, productoId, productoNombre, aplicadaEl, retiroDeLecheHasta };
   }
 
   private condicionDeRetiro(clase: FiltroDeEnRetiro['clase'], leche: unknown, carne: unknown) {
