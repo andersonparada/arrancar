@@ -8,6 +8,14 @@ import { ObtenerJornada } from '../aplicacion/casos-uso/jornadas/obtener-jornada
 import { JornadasControlador } from '../http/jornadas.controlador.js';
 import { rutasJornadas } from '../http/jornadas.rutas.js';
 import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
+import {
+  ConsultasDeDiagnosticosDrizzle,
+  ConsultasDeServiciosDrizzle,
+} from '../infraestructura/persistencia/consultas-de-reproduccion.drizzle.js';
+import {
+  DiagnosticosDeJornadaDrizzle,
+  ServiciosDeJornadaDrizzle,
+} from '../infraestructura/persistencia/eventos-de-reproduccion-de-jornada.drizzle.js';
 import { ConsultasPesajesDrizzle } from '../infraestructura/persistencia/consultas-pesajes.drizzle.js';
 import { ConsultasJornadasDrizzle } from '../infraestructura/persistencia/consultas-jornadas.drizzle.js';
 import { PesajesDeJornadaDrizzle } from '../infraestructura/persistencia/pesajes-de-jornada.drizzle.js';
@@ -25,7 +33,11 @@ const dependenciasDeJornadas = () => ({
   localidades: new LocalidadesVisiblesDrizzle(),
   permisos: new PermisosDelOperadorEnAutorizacion(permisosDeUsuario),
   // Cada paso que crea una clase de evento capturada en jornadas (aplicaciones, servicios…) suma aquí su fuente.
-  fuentesDeEventos: [new PesajesDeJornadaDrizzle(new ConsultasPesajesDrizzle())],
+  fuentesDeEventos: [
+    new PesajesDeJornadaDrizzle(new ConsultasPesajesDrizzle()),
+    new ServiciosDeJornadaDrizzle(new ConsultasDeServiciosDrizzle()),
+    new DiagnosticosDeJornadaDrizzle(new ConsultasDeDiagnosticosDrizzle()),
+  ],
 });
 
 /** Raíz de composición de las jornadas: el único lugar donde se eligen las implementaciones concretas. */

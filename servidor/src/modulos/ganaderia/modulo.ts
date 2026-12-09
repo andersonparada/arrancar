@@ -12,6 +12,7 @@ import { rutasDeLotes } from './composicion/lotes.js';
 import { rutasDeTraslados } from './composicion/traslados.js';
 import { rutasDeJornadas } from './composicion/jornadas.js';
 import { rutasDePesajes, rutasDePesajesDeLote } from './composicion/pesajes.js';
+import { rutasDeReproduccion } from './composicion/reproduccion.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -92,6 +93,16 @@ export const moduloGanaderia: DefinicionModulo = {
       clave: 'ganaderia.pesajes.eliminar',
       descripcion: 'Eliminar pesajes de animales y de lotes capturados por error',
     },
+    { clave: 'ganaderia.reproduccion.ver', descripcion: 'Ver servicios, diagnósticos, partos y lactancias' },
+    {
+      clave: 'ganaderia.reproduccion.crear',
+      descripcion: 'Registrar servicios, diagnósticos, partos (con sus crías), secados y destetes',
+    },
+    {
+      clave: 'ganaderia.reproduccion.eliminar',
+      descripcion: 'Eliminar servicios y diagnósticos capturados por error',
+    },
+    { clave: 'ganaderia.reproduccion.anular', descripcion: 'Anular partos (elimina a sus crías)' },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -108,6 +119,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeJornadas(),
     rutasDePesajes(),
     rutasDePesajesDeLote(),
+    rutasDeReproduccion(),
     // generador: rutas
   ]),
 };

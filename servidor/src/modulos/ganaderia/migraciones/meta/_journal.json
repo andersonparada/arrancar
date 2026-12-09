@@ -57,6 +57,20 @@
       "when": 1796828351422,
       "tag": "0007_gan5_pesajes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796836586669,
+      "tag": "0008_gan6_reproduccion",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796836589478,
+      "tag": "0009_gan6_lactancias_sin_traslape",
+      "breakpoints": true
     }
   ]
 }

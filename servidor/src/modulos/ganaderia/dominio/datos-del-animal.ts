@@ -16,10 +16,10 @@ export const PROPOSITOS = [
 export type Proposito = (typeof PROPOSITOS)[number];
 
 /**
- * De dónde viene el animal. Los orígenes `nacimiento` y `compra` llegan con los pasos de reproducción y de compras
- * (GAN-6 y GAN-9); el ganado ajeno entra como `recibido_de_tercero` (§3.10).
+ * De dónde viene el animal. `nacimiento` lo pone el parto (GAN-6); `compra` llega con las compras (GAN-9); el ganado
+ * ajeno entra como `recibido_de_tercero` (§3.10).
  */
-export const ORIGENES_DE_ANIMAL = ['inventario_inicial', 'otra', 'recibido_de_tercero'] as const;
+export const ORIGENES_DE_ANIMAL = ['inventario_inicial', 'nacimiento', 'otra', 'recibido_de_tercero'] as const;
 export type OrigenDeAnimal = (typeof ORIGENES_DE_ANIMAL)[number];
 
 /** Los orígenes que el usuario elige al dar de alta; el de ganado ajeno sale solo de la propiedad. */
