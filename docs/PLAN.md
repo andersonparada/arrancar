@@ -7461,3 +7461,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   contraseñas y «Nuevo pago» muestran y manejan la moneda de cada documento sin sumar monedas distintas; el pago que cruza monedas
   pide el tipo acordado (el servidor valida). El servidor suma `moneda` a los DTO que el cliente leía. Quedan saldos iniciales,
   reportes por moneda, comprobante del pago y QA en el navegador (ver `docs/modulos/diseno-multimoneda.md`, «MM-C5: lo programado»).
+- **2026-12-02 · MM-C5, corrección de la revisión.** El pago en la misma moneda ofrece confirmar el tipo anterior (antes quedaba
+  bloqueado sin publicación del Banguat); hoja de la contraseña, notas por ligar y reaplicación en su moneda; R2 y R6 por moneda; la
+  cantidad en letras del comprobante usa el catálogo («dólares»). Siguen pendientes: saldos iniciales con moneda, R1/R3/R4/R5/R7 a
+  R12 y estado de cuenta por moneda en el cliente, diferencial estimado y QA en el navegador (alcance de §15 incompleto, anotado).

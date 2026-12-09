@@ -84,11 +84,14 @@ export const faltanteDeReaplicacion = (edicion: EdicionDeReaplicacion, ficha: Pi
   centavos(ficha.monto) - totalReaplicado(edicion);
 
 /** «Faltan Q10.00 para llegar a Q100.00» / «Sobran…» / «La suma cuadra»; para decirlo mientras se escribe. */
-export function textoDeLaSuma(edicion: EdicionDeReaplicacion, ficha: Pick<FichaDePago, 'monto'>): string {
+export function textoDeLaSuma(
+  edicion: EdicionDeReaplicacion,
+  ficha: Pick<FichaDePago, 'monto' | 'monedaDeLosCargos'>,
+): string {
   const falta = faltanteDeReaplicacion(edicion, ficha);
-  const monto = formatearMonto(ficha.monto);
+  const monto = formatearMonto(ficha.monto, ficha.monedaDeLosCargos);
   if (falta === 0) return `La suma cuadra con el pago: ${monto}.`;
-  const diferencia = formatearMonto(textoDeCentavos(Math.abs(falta)));
+  const diferencia = formatearMonto(textoDeCentavos(Math.abs(falta)), ficha.monedaDeLosCargos);
   return falta > 0 ? `Faltan ${diferencia} para llegar a ${monto}.` : `Sobran ${diferencia} sobre ${monto}.`;
 }
 
@@ -107,7 +110,7 @@ function errorDelMontoReaplicado(texto: string, candidato: CandidatoDeReaplicaci
 export function erroresDeReaplicacion(
   edicion: EdicionDeReaplicacion,
   candidatos: readonly CandidatoDeReaplicacion[],
-  ficha: Pick<FichaDePago, 'monto'>,
+  ficha: Pick<FichaDePago, 'monto' | 'monedaDeLosCargos'>,
 ): Errores {
   const errores: Errores = {};
   for (const candidato of candidatos) {

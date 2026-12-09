@@ -787,7 +787,7 @@ MM-B4, revisión de Opus (medio): la ficha de la nota de débito (reparto por co
 | **MM-C2** (servidor, documentos) — hecho | Recibir con moneda, saldos iniciales extranjeros (y Excel), contraseñas de una moneda, notas de la misma moneda, ajustes y reintegros | MM-C1, MM-L2 |
 | **MM-C3** (servidor, pagos) — hecho | §7.4.5: misma moneda, cruzados en los dos sentidos, retención, bancarización, efectivo, apertura, reaplicar, eventos | MM-C2, MM-B2 |
 | **MM-C4** (servidor, reportes) — hecho | R1 a R12 por moneda | MM-C3 |
-| **MM-C5** (cliente) — hecho a medias | §15 Cuentas por pagar | MM-C4, MM-B4 |
+| **MM-C5** (cliente) — hecho a medias (ver «pendientes») | §15 Cuentas por pagar | MM-C4, MM-B4 |
 | **MM-C6** (servidor) — hecho | Respuestas a las preguntas de §9.2 (partidas, liquidaciones, por revisar) | MM-C3, MM-D1 |
 
 **Fase E — Diferencial**
@@ -2316,5 +2316,16 @@ el tipo acordado cuando se cruzan monedas, con referencia, diferencia y equivale
 misma moneda el tipo lo fija Bancos y el cliente no lo manda. La ficha y la lista de pagos dicen lo que salió de la cuenta, el tipo
 y lo liquidado en quetzales. Lógica pura con pruebas: `moneda-del-pago`, `moneda-del-documento`, reglas de contraseña por moneda.
 
-Pendientes de MM-C5: saldos iniciales con Moneda y tipo a la fecha de corte; reportes R1 a R12 y estado de cuenta por moneda
-(el cliente aún lee las formas antiguas); comprobante impreso del pago en moneda extranjera; QA en el navegador.
+Corrección de la revisión de Opus (2026-12-02): (1) con la misma moneda `TipoDeCambioDelPago` también usa
+`TipoDeCambioDeLaOperacion` (de solo lectura), que trae la casilla «confirmar tipo anterior»: sin ella el pago en dólares quedaba
+bloqueado los días sin publicación del Banguat. (2) La hoja impresa de la contraseña (`TablaDeCargosImpresos`), las notas por ligar y
+la reaplicación muestran cada cifra en su moneda. (3) R2 lee `moneda`, `totalesPorMoneda` y `saldoGeneralEnQuetzales`: filas y
+tarjetas en su moneda, un pie por moneda y un saldo por moneda arriba (sin suma entre monedas; el general en quetzales solo si el
+servidor lo da). R6 lee `moneda` por línea y por forma y `porMoneda`: una cifra por moneda extranjera con lo liquidado en
+quetzales. (4) El comprobante ya mostraba la moneda; ahora la cantidad en letras usa las letras del catálogo del núcleo
+(`LetrasEnElNucleo`, «Mil ciento dos dólares con 00/100»), con el código si el catálogo no las tiene.
+
+Pendientes de MM-C5 (siguen sin programarse): saldos iniciales con campo Moneda y tipo a la fecha de corte; en el resto de reportes
+(R1, R3, R4, R5, R7 a R12) y el estado de cuenta por moneda, lectura de `extranjeras`, `porMoneda` y `monedasDelProveedor`; el
+«diferencial realizado estimado por cargo» en Nuevo pago (hoy se muestra el equivalente, no el diferencial); QA en el navegador.
+Hasta entonces esas pantallas siguen leyendo las formas antiguas y solo muestran de forma fiable los montos en quetzales.

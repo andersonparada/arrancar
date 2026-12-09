@@ -91,6 +91,7 @@ const comprobante = () => router.push({ name: 'cuentas-por-pagar.pagos.comproban
       v-model="pago.reaplicar.edicion.value"
       :numero="ficha.numero"
       :monto="ficha.monto"
+      :moneda="ficha.monedaDeLosCargos"
       :candidatos="pago.reaplicar.candidatos.value"
       :texto-de-la-suma="pago.reaplicar.textoDeLaSuma.value"
       :errores="pago.reaplicar.errores.value"

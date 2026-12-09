@@ -12,7 +12,7 @@ import TablaDeDocumentosAlCorte from '../componentes/reportes/TablaDeDocumentosA
 import TarjetaDeDocumentoAlCorte from '../componentes/reportes/TarjetaDeDocumentoAlCorte.vue';
 import TotalesDelReporte from '../componentes/reportes/TotalesDelReporte.vue';
 import PaginacionDeLista from '../componentes/PaginacionDeLista.vue';
-import { totalesDeDocumentos } from '../composables/reportes/resumen-de-reportes';
+import { totalesDeDocumentos, totalesPorMonedaDe } from '../composables/reportes/resumen-de-reportes';
 import { usarReporteDeDocumentos } from '../composables/reportes/usar-reporte-de-documentos';
 import { FILAS_POR_PAGINA, lineasDeImpresionDeDocumentos } from '../composables/reportes/vistas-de-documentos';
 import { VENTANAS_CUENTAS_POR_PAGAR } from '../textos';
@@ -63,7 +63,7 @@ const lineas = computed(() => lineasDeImpresionDeDocumentos(r.filtros, nombreDel
           <li v-for="fila in r.reporte.value.filas" :key="fila.id"><TarjetaDeDocumentoAlCorte :fila="fila" /></li>
         </ul>
         <div class="hidden lg:block print:block">
-          <TablaDeDocumentosAlCorte :filas="r.reporte.value.filas" :totales="r.reporte.value.totales" />
+          <TablaDeDocumentosAlCorte :filas="r.reporte.value.filas" :totales="totalesPorMonedaDe(r.reporte.value)" />
         </div>
         <PaginacionDeLista
           v-model="r.pagina.value"
@@ -74,7 +74,7 @@ const lineas = computed(() => lineasDeImpresionDeDocumentos(r.filtros, nombreDel
         />
       </div>
       <div v-if="r.impresas.value" class="hidden print:block">
-        <TablaDeDocumentosAlCorte :filas="r.impresas.value" :totales="r.reporte.value.totales" />
+        <TablaDeDocumentosAlCorte :filas="r.impresas.value" :totales="totalesPorMonedaDe(r.reporte.value)" />
       </div>
       <LeyendasDelReporte :avisos="r.reporte.value.avisos" :leyendas="r.reporte.value.leyendas" />
     </template>

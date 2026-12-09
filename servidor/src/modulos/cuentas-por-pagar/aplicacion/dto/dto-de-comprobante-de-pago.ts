@@ -1,5 +1,5 @@
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
-import { montoEnLetras } from '../../../core/compartido/dominio/monto-en-letras.js';
+import { montoEnLetras, type LetrasDeMoneda } from '../../../core/compartido/dominio/monto-en-letras.js';
 import {
   esReciboDeEfectivo,
   leyendasDelComprobante,
@@ -67,14 +67,7 @@ const datosDelPago = (ficha: FichaDePagoDto): ComprobanteDePagoDto['pago'] => ({
   observaciones: ficha.observaciones,
 });
 
-/** En otra moneda nombra el código tal cual («Mil ciento dos USD con 00/100»), porque la ficha no trae las letras del catálogo. */
-function totalEnLetras(centavos: number, moneda: string): string {
-  if (moneda === 'GTQ') return montoEnLetras(centavos);
-  const texto = montoEnLetras(centavos, { singular: moneda, plural: moneda });
-  return texto.replace(` ${moneda.toLocaleLowerCase('es-GT')} con `, ` ${moneda} con `);
-}
-
-function totalesDelComprobante(ficha: FichaDePagoDto) {
+function totalesDelComprobante(ficha: FichaDePagoDto, letras: LetrasDeMoneda | null) {
   const moneda = ficha.monedaDeLosCargos;
   const pagado = sumaDe(ficha.aplicaciones.map(({ monto }) => monto));
   const retenciones = sumaDe(ficha.aplicaciones.map(({ retencionDescontada }) => retencionDescontada));
@@ -83,7 +76,10 @@ function totalesDelComprobante(ficha: FichaDePagoDto) {
     totalPagado: deCentavos(pagado),
     totalRetenciones: deCentavos(retenciones),
     totalCubierto: deCentavos(pagado + retenciones),
-    totalEnLetras: totalEnLetras(pagado, moneda),
+    totalEnLetras: montoEnLetras(
+      pagado,
+      moneda === 'GTQ' ? undefined : (letras ?? { singular: moneda, plural: moneda }),
+    ),
   };
 }
 
@@ -99,7 +95,11 @@ function firmasDelComprobante(ficha: FichaDePagoDto): ComprobanteDePagoDto['firm
  * El comprobante de un pago a partir de su ficha: lo que el proveedor recibe y firma. Con la forma `efectivo` es el
  * «Recibo de pago en efectivo» con el retiro y el custodio que entrega. Nunca es un documento tributario.
  */
-export function dtoDelComprobante(ficha: FichaDePagoDto, empresa: EmpresaDeLaImpresion): ComprobanteDePagoDto {
+export function dtoDelComprobante(
+  ficha: FichaDePagoDto,
+  empresa: EmpresaDeLaImpresion,
+  letras: LetrasDeMoneda | null = null,
+): ComprobanteDePagoDto {
   const { movimiento, retiro } = ficha;
   return {
     titulo: tituloDelComprobante(ficha.forma),
@@ -116,7 +116,7 @@ export function dtoDelComprobante(ficha: FichaDePagoDto, empresa: EmpresaDeLaImp
     },
     retiro: retiro && { numero: retiro.numero, custodio: retiro.custodio },
     contrasenas: contrasenasDelComprobante(ficha.aplicaciones),
-    ...totalesDelComprobante(ficha),
+    ...totalesDelComprobante(ficha, letras),
     leyendas: leyendasDelComprobante(ficha.forma),
     firmas: firmasDelComprobante(ficha),
   };

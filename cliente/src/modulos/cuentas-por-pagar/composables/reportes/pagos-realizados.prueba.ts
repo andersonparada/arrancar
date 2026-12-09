@@ -32,6 +32,19 @@ const reporte = (anulados = 0): ReporteDePagosRealizados => ({
 });
 
 describe('pagos realizados', () => {
+  it('R6 agrega una cifra por moneda extranjera, en su moneda y con lo liquidado en quetzales', () => {
+    const usd = { ...suma('1000.00', 2), montoEnQuetzales: '7650.00' };
+    const base = reporte();
+    const cifras = totalesDePagos({
+      ...base,
+      totales: { ...base.totales, porMoneda: [{ moneda: 'USD', vigentes: usd, anulados: { ...usd, lineas: 0 } }] },
+    });
+    expect(cifras.at(-1)).toEqual({
+      etiqueta: `Pagado en USD (liquidó ${formatearMonto('7650.00')})`,
+      valor: formatearMonto('1000.00', 'USD'),
+    });
+  });
+
   it('abre con el mes en curso, vigentes y sin marcas', () => {
     const filtros = filtrosDePagosIniciales(HOY);
     expect(filtros.desde).toBe('2026-11-01');

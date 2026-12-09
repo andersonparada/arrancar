@@ -168,7 +168,7 @@ describe('montos diminutos y comprobante', () => {
     expect(respuesta.cuerpo.error.detalles).toMatchObject({ campo: 'aplicaciones.0.monto' });
   });
 
-  it('el comprobante dice la moneda de los cargos y la cantidad en letras con ella, no en quetzales', async () => {
+  it('el comprobante dice la moneda de los cargos y la cantidad en letras con el nombre de la moneda del catálogo, no en quetzales', async () => {
     const { proveedor, cargo } = await d.proveedorConCargo();
     const pago = (await pagar(d.chequeEnDolares(proveedor.proveedorId, [{ cargoId: cargo, monto: '1102.00' }]))).cuerpo;
 
@@ -177,7 +177,7 @@ describe('montos diminutos y comprobante', () => {
     expect(hoja).toMatchObject({
       moneda: 'USD',
       totalPagado: '1102.00',
-      totalEnLetras: 'Mil ciento dos USD con 00/100',
+      totalEnLetras: 'Mil ciento dos dólares con 00/100',
     });
   });
 });

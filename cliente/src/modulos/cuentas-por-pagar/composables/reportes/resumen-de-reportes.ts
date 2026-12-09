@@ -1,5 +1,9 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { ReporteDeDocumentosAUnaFecha, ReporteDeSaldosPorProveedor } from '../../servicios/tipos-de-reportes';
+import type {
+  ReporteDeDocumentosAUnaFecha,
+  ReporteDeSaldosPorProveedor,
+  TotalesDeDocumentosEnMoneda,
+} from '../../servicios/tipos-de-reportes';
 
 export interface TotalDelReporte {
   etiqueta: string;
@@ -20,16 +24,48 @@ export function totalesDeSaldos({ totales }: ReporteDeSaldosPorProveedor): Total
   ];
 }
 
-/** Las cifras de arriba de R2: de todo lo filtrado, no solo de la página que se ve. */
-export function totalesDeDocumentos({ totales, total }: ReporteDeDocumentosAUnaFecha): TotalDelReporte[] {
+/** Las sumas de lo filtrado por moneda; sin `totalesPorMoneda` (servidor viejo) son las de quetzales. */
+export function totalesPorMonedaDe(reporte: ReporteDeDocumentosAUnaFecha): TotalesDeDocumentosEnMoneda[] {
+  if (reporte.totalesPorMoneda && reporte.totalesPorMoneda.length > 0) return reporte.totalesPorMoneda;
+  return [{ ...reporte.totales, moneda: 'GTQ', cantidad: reporte.total, saldoEnQuetzales: null }];
+}
+
+function cifrasDeUnaMoneda(totales: TotalesDeDocumentosEnMoneda): TotalDelReporte[] {
+  const dar = (valor: string) => formatearMonto(valor, totales.moneda);
   return [
-    { etiqueta: 'Saldo', valor: formatearMonto(totales.saldo), destacado: true },
-    { etiqueta: total === 1 ? 'Documento' : 'Documentos', valor: String(total) },
-    { etiqueta: 'Total facturado', valor: formatearMonto(totales.total) },
-    { etiqueta: 'Retenciones', valor: formatearMonto(totales.retenciones) },
-    { etiqueta: 'Pagado', valor: formatearMonto(totales.pagado) },
-    { etiqueta: 'Comprometido', valor: formatearMonto(totales.comprometido) },
-    { etiqueta: 'Disponible para pagar', valor: formatearMonto(totales.disponible) },
+    { etiqueta: 'Total facturado', valor: dar(totales.total) },
+    { etiqueta: 'Retenciones', valor: dar(totales.retenciones) },
+    { etiqueta: 'Pagado', valor: dar(totales.pagado) },
+    { etiqueta: 'Comprometido', valor: dar(totales.comprometido) },
+    { etiqueta: 'Disponible para pagar', valor: dar(totales.disponible) },
+  ];
+}
+
+/**
+ * Las cifras de arriba de R2: de todo lo filtrado, no solo de la página que se ve. Con una sola moneda son las de
+ * siempre; con varias, un saldo por moneda (cada una en la suya) y el saldo general en quetzales si todas tienen tipo.
+ */
+export function totalesDeDocumentos(reporte: ReporteDeDocumentosAUnaFecha): TotalDelReporte[] {
+  const grupos = totalesPorMonedaDe(reporte);
+  const cantidad = { etiqueta: reporte.total === 1 ? 'Documento' : 'Documentos', valor: String(reporte.total) };
+  const [unico] = grupos;
+  if (grupos.length === 1 && unico) {
+    return [
+      { etiqueta: 'Saldo', valor: formatearMonto(unico.saldo, unico.moneda), destacado: true },
+      cantidad,
+      ...cifrasDeUnaMoneda(unico),
+    ];
+  }
+  const saldos = grupos.map((grupo) => ({
+    etiqueta: `Saldo en ${grupo.moneda}`,
+    valor: formatearMonto(grupo.saldo, grupo.moneda),
+    destacado: true,
+  }));
+  const general = reporte.saldoGeneralEnQuetzales;
+  return [
+    ...saldos,
+    ...(general ? [{ etiqueta: 'Saldo general en quetzales', valor: formatearMonto(general) }] : []),
+    cantidad,
   ];
 }
 

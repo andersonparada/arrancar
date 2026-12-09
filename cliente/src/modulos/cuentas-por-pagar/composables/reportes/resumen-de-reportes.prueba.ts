@@ -76,6 +76,28 @@ describe('resumen de los reportes', () => {
     expect(totalesDeDocumentos({ ...documentos, total: 2 })[1]?.etiqueta).toBe('Documentos');
   });
 
+  it('R2 con varias monedas da un saldo por moneda, cada uno en la suya, y nunca los suma', () => {
+    const cifras = { total: '1.00', retenciones: '0.00', pagado: '0.00', comprometido: '0.00', disponible: '1.00' };
+    const reporte = {
+      total: 2,
+      totales: { ...cifras, saldo: '900.00' },
+      totalesPorMoneda: [
+        { ...cifras, moneda: 'GTQ', cantidad: 1, saldo: '900.00', saldoEnQuetzales: '900.00' },
+        { ...cifras, moneda: 'USD', cantidad: 1, saldo: '1000.00', saldoEnQuetzales: '7650.00' },
+      ],
+      saldoGeneralEnQuetzales: '8550.00',
+    } as ReporteDeDocumentosAUnaFecha;
+    const totales = totalesDeDocumentos(reporte);
+    expect(totales.map((t) => t.etiqueta)).toEqual([
+      'Saldo en GTQ',
+      'Saldo en USD',
+      'Saldo general en quetzales',
+      'Documentos',
+    ]);
+    expect(totales[1]?.valor).toBe(formatearMonto('1000.00', 'USD'));
+    expect(totales[1]?.valor).not.toBe(formatearMonto('1000.00'));
+  });
+
   it('R1 muestra la conciliación con los pagos por aplicar solo si el servidor la manda', () => {
     expect(filasDeConciliacion(saldos)).toBeNull();
     const filas = filasDeConciliacion({

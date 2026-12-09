@@ -81,6 +81,11 @@ export interface FilaDeDocumentoAlCorte {
   origen: OrigenDelDocumento;
   serie: string | null;
   numero: string;
+  /** La moneda del documento: todos los montos de la fila están en ella. */
+  moneda: string;
+  /** El tipo del corte y lo que vale el saldo en quetzales; nulos en quetzales o sin tipo. */
+  tipoDeCambio: string | null;
+  equivalenteEnQuetzales: string | null;
   fechaEmision: string;
   vencimiento: string | null;
   diasVencido: number | null;
@@ -111,6 +116,13 @@ export interface TotalesDeDocumentosAlCorte {
   disponible: string;
 }
 
+/** Las sumas de lo filtrado de una moneda, con su equivalente en quetzales al tipo del corte (nulo sin tipo). */
+export interface TotalesDeDocumentosEnMoneda extends TotalesDeDocumentosAlCorte {
+  moneda: string;
+  cantidad: number;
+  saldoEnQuetzales: string | null;
+}
+
 export interface ReporteDeDocumentosAUnaFecha {
   corte: string;
   fechaDeInicio: string | null;
@@ -120,6 +132,10 @@ export interface ReporteDeDocumentosAUnaFecha {
   pagina: number;
   limite: number | null;
   totales: TotalesDeDocumentosAlCorte;
+  /** Una por moneda con cargos en lo filtrado: nunca se suma una moneda con otra. */
+  totalesPorMoneda?: TotalesDeDocumentosEnMoneda[];
+  /** La suma de los saldos de todas las monedas en quetzales; nula si a alguna le falta el tipo. */
+  saldoGeneralEnQuetzales?: string | null;
   avisos: AvisoDelReporte[];
   leyendas: string[];
 }

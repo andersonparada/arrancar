@@ -2,9 +2,14 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/multimoneda.contratos.js';
 import { ModuloNoDisponible } from '../../core/mediador/aplicacion/errores.js';
 import { mediador } from '../../core/mediador/contexto.js';
-import { tiposDeCambio } from '../../core/monedas/contexto.js';
+import type { LetrasDeMoneda } from '../../core/compartido/dominio/monto-en-letras.js';
+import { listarMonedas, tiposDeCambio } from '../../core/monedas/contexto.js';
 import type { TipoVigente } from '../../core/monedas/dominio/tipo-vigente.js';
-import type { MonedasDelSaldo, TiposDeCambioPorPagar } from '../aplicacion/puertos/puertos-de-moneda.js';
+import type {
+  LetrasDeLasMonedas,
+  MonedasDelSaldo,
+  TiposDeCambioPorPagar,
+} from '../aplicacion/puertos/puertos-de-moneda.js';
 
 /**
  * Las monedas disponibles las dice Multimoneda (orden `multimoneda.monedas_disponibles`): Cuentas por pagar no lo
@@ -26,5 +31,15 @@ export class MonedasEnMediador implements MonedasDelSaldo {
 export class TiposDeCambioEnElNucleo implements TiposDeCambioPorPagar {
   vigente(moneda: string, fecha: string): Promise<TipoVigente> {
     return tiposDeCambio.vigente(moneda, fecha);
+  }
+}
+
+/** Las letras de cada moneda del catálogo del núcleo (`core.monedas`), sin seguridad por empresa. */
+export class LetrasEnElNucleo implements LetrasDeLasMonedas {
+  async de(moneda: string): Promise<LetrasDeMoneda | null> {
+    const encontrada = (await listarMonedas.ejecutar()).find(({ codigo }) => codigo === moneda);
+    return encontrada?.letrasSingular && encontrada.letrasPlural
+      ? { singular: encontrada.letrasSingular, plural: encontrada.letrasPlural }
+      : null;
   }
 }

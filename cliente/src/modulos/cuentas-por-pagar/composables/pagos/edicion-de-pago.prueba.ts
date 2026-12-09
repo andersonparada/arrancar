@@ -139,6 +139,19 @@ describe('cuerpo de la solicitud', () => {
     });
   });
 
+  it('con la misma moneda manda la confirmación del tipo anterior, sin tipo acordado', () => {
+    const edicion = edicionDeEjemplo({
+      montos: { a: '100.00' },
+      forma: 'nota_de_debito',
+      medio: 'cb1',
+      tipoDeCambio: '7.70',
+      confirmarTipoAnterior: true,
+    });
+    const cuerpo = solicitudDePago(edicion, datos, 'misma');
+    expect(cuerpo).toMatchObject({ confirmarTipoAnterior: true });
+    expect('tipoDeCambio' in cuerpo).toBe(false);
+  });
+
   it('no manda diferencias vacías (el servidor exige al menos una si vienen)', () => {
     const cuerpo = solicitudDePago(edicionDeEjemplo({ montos: { a: '100.00' } }), datos);
     expect('diferencias' in cuerpo).toBe(false);
