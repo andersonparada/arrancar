@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ExistenciaNegativa } from '../../../dominio/costeo/errores.js';
 import { DocumentoInvalido } from '../../../dominio/errores-de-kardex.js';
 import { DocumentoDeOtroModulo } from '../../../dominio/errores-de-venta.js';
+import { dependenciasDeProduccionEnMemoria } from '../../../pruebas/dobles-de-produccion.js';
 import { dependenciasDeVentasEnMemoria } from '../../../pruebas/dobles-de-ventas.js';
 import { ARTICULO, BODEGA, EscenarioDelKardex } from '../../../pruebas/escenario-del-kardex.js';
 import { AnularDocumento } from '../movimientos/anular-documento.js';
@@ -15,11 +16,14 @@ let e: EscenarioDelKardex;
 let salidaAProduccion: RegistrarSalidaAProduccion;
 let entradaDeProduccion: RegistrarEntradaDeProduccion;
 let anularDeOrigen: AnularDocumentoDeOrigen;
+let lotes: ReturnType<typeof dependenciasDeProduccionEnMemoria>['lotes'];
 
 beforeEach(() => {
   e = new EscenarioDelKardex();
   salidaAProduccion = new RegistrarSalidaAProduccion(e.dependencias);
-  entradaDeProduccion = new RegistrarEntradaDeProduccion(e.dependencias);
+  const deProduccion = dependenciasDeProduccionEnMemoria(e.dependencias, e.kardex);
+  lotes = deProduccion.lotes;
+  entradaDeProduccion = new RegistrarEntradaDeProduccion(deProduccion);
   anularDeOrigen = new AnularDocumentoDeOrigen(dependenciasDeVentasEnMemoria(e.dependencias, e.kardex));
 });
 
@@ -124,6 +128,43 @@ describe('inventarios.registrar_entrada_de_produccion', () => {
     await expect(producir('c-2', '1', 10.5)).rejects.toThrow(DocumentoInvalido);
     await expect(producir('c-3', '1', Number.NaN)).rejects.toThrow(DocumentoInvalido);
     expect(e.kardex.movimientos).toHaveLength(0);
+  });
+});
+
+describe('inventarios.registrar_entrada_de_produccion con lote por código', () => {
+  const conLote = (origenId: string, lote: { codigo: string } | null, loteId: string | null = null) =>
+    entradaDeProduccion.ejecutar(e.operador, {
+      origen: { modulo: MODULO, documentoId: origenId },
+      bodegaId: BODEGA,
+      fecha: '2026-09-05',
+      renglones: [{ articuloId: ARTICULO, cantidad: '5', costoCentavos: 1_000, lote, loteId }],
+    });
+
+  beforeEach(() => {
+    e.kardex.articulosDelCatalogo.set(ARTICULO, { ...e.kardex.articulosDelCatalogo.get(ARTICULO)!, manejaLotes: true });
+  });
+
+  it('crea el lote si no existe y lo reutiliza (sin distinguir mayúsculas) en la siguiente cosecha', async () => {
+    await conLote('cosecha-1', { codigo: 'maiz-26a' });
+    await conLote('cosecha-2', { codigo: 'MAIZ-26A' });
+
+    expect(lotes.lotes).toHaveLength(1);
+    expect(lotes.lotes[0]!.codigo).toBe('maiz-26a');
+    expect(e.kardex.movimientos.map((m) => m.loteId)).toEqual([lotes.lotes[0]!.id, lotes.lotes[0]!.id]);
+  });
+
+  it('no acepta un lote por código junto con un loteId', async () => {
+    await expect(conLote('cosecha-1', { codigo: 'L-1' }, 'lote-x')).rejects.toThrow(DocumentoInvalido);
+    expect(lotes.lotes).toHaveLength(0);
+  });
+
+  it('un artículo que no maneja lotes no recibe lote nuevo', async () => {
+    e.kardex.articulosDelCatalogo.set(ARTICULO, {
+      ...e.kardex.articulosDelCatalogo.get(ARTICULO)!,
+      manejaLotes: false,
+    });
+
+    await expect(conLote('cosecha-1', { codigo: 'L-1' })).rejects.toThrow('no maneja lotes');
   });
 });
 

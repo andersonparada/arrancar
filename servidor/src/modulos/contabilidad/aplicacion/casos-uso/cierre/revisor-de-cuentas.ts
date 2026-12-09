@@ -8,6 +8,7 @@ import { EnlazadorDeSaldos } from './enlazador-de-saldos.js';
 import { hallazgosDeCuadratura } from './hallazgos-de-cuadratura.js';
 import { hallazgoDeReversas, hallazgoDeSaldoPendiente, hallazgosDePendientes } from './hallazgos-del-mes.js';
 import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
+import { RevisorDelEjercicio } from './revisor-del-ejercicio.js';
 
 type Especiales = Record<'puente' | 'porRegularizar' | 'ajustes' | 'ivaPorRectificar' | 'retenciones', string | null>;
 
@@ -38,9 +39,11 @@ const unicos = (ids: Array<string | null>): string[] => [...new Set(ids.filter((
  */
 export class RevisorDeCuentas {
   private readonly enlazador: EnlazadorDeSaldos;
+  private readonly delEjercicio: RevisorDelEjercicio;
 
   constructor(private readonly dependencias: DependenciasDeCierre) {
     this.enlazador = new EnlazadorDeSaldos(dependencias.enlaces);
+    this.delEjercicio = new RevisorDelEjercicio(dependencias);
   }
 
   async revisar(operador: Operador, clave: ClaveDePeriodo): Promise<HallazgoDeCierre[]> {
@@ -60,6 +63,7 @@ export class RevisorDeCuentas {
       ...hallazgoDeReversas(
         await consultas.reversasEnCuentas(clave, unicos([especiales.ajustes, especiales.ivaPorRectificar])),
       ),
+      ...(await this.delEjercicio.revisar(operador, { clave, saldos })),
       ...hallazgosDePendientes(
         respuestas.map(({ saldos: s }) => ({ nombre: s.nombreDelModulo, pendientes: s.pendientes })),
       ),

@@ -7,6 +7,7 @@ import type {
 } from '../../../core/contratos/inventarios.contratos.js';
 import type { ClaseDeDocumento } from '../../dominio/documento.js';
 import type { PlanDeDocumento } from '../../dominio/plan-de-documento.js';
+import type { RenglonSolicitado } from '../dto/documento.dto.js';
 import type { DependenciasDelKardex } from './dependencias-del-kardex.js';
 import { RegistradorDeDocumento } from './registrador-de-documento.js';
 import { respuestaDeOrden } from './respuesta-de-orden.js';
@@ -43,6 +44,11 @@ export abstract class RegistroConOrigen<Datos extends DatosDeOrdenConOrigen> {
     this.resolutor = new ResolutorDeRenglones(dependencias.catalogos);
   }
 
+  /** El lote del renglón; una clase que acepta lotes nuevos por su código lo sobrescribe para crearlos. */
+  protected async loteDe(_operador: Operador, renglon: Datos['renglones'][number]): Promise<string | null> {
+    return renglon.loteId ?? null;
+  }
+
   /** El plan del documento, ya con los renglones pasados a la unidad base. */
   protected abstract planDe(orden: Datos, resueltos: RenglonesResueltos): PlanDeDocumento;
 
@@ -72,15 +78,17 @@ export abstract class RegistroConOrigen<Datos extends DatosDeOrdenConOrigen> {
   }
 
   private async registrarNueva(operador: Operador, orden: Datos): Promise<Resultado> {
-    const resueltos = await this.resolutor.resolver(
-      orden.renglones.map((renglon) => ({
+    const solicitados: RenglonSolicitado[] = [];
+    for (const renglon of orden.renglones) {
+      solicitados.push({
         articuloId: renglon.articuloId,
-        loteId: renglon.loteId ?? null,
+        loteId: await this.loteDe(operador, renglon),
         cantidad: renglon.cantidad,
         unidadId: renglon.unidadId ?? null,
         costoTotal: null,
-      })),
-    );
+      });
+    }
+    const resueltos = await this.resolutor.resolver(solicitados);
     const plan = this.planDe(orden, resueltos);
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
     return {

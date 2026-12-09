@@ -15,6 +15,8 @@ export interface DatosDeConcepto {
   esCargoBancario: boolean;
   pideDatosDeIntereses: boolean;
   admiteFactura: boolean;
+  /** Si es `true`, Cultivos no deja asignar sus movimientos a la producción (`concepto_no_asignable`). */
+  noAsignableAProduccion: boolean;
   activo: boolean;
   /**
    * Si una nota de débito con este concepto pasa por aprobación. Sin él, al crear nace en `true` (o según

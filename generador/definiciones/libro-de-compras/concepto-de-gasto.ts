@@ -23,5 +23,6 @@ export const recurso = definirRecurso({
     esProductoAgropecuario: siNo({ etiqueta: 'Es producto agropecuario' }),
     esActivoFijo: siNo({ etiqueta: 'Es activo fijo' }),
     esInventario: siNo({ etiqueta: 'Es inventario' }),
+    noAsignableAProduccion: siNo({ etiqueta: 'No asignable a producción' }),
   },
 });

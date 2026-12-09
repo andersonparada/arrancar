@@ -34,6 +34,14 @@ describe('conceptos de gasto por API', () => {
     expect(cambiado.cuerpo.nombre).toBe('Registro cambiado');
   });
 
+  it('guardan la marca de no asignable a producción', async () => {
+    const creado = await cuenta.propietario.post(RUTA, datos({ nombre: 'Intereses', noAsignableAProduccion: true }));
+    const sinMarca = await cuenta.propietario.post(RUTA, datos({ nombre: 'Insumos' }));
+
+    expect(creado.cuerpo.noAsignableAProduccion).toBe(true);
+    expect(sinMarca.cuerpo.noAsignableAProduccion).toBe(false);
+  });
+
   it('se inactivan sin perder sus datos', async () => {
     const creado = await cuenta.propietario.post(RUTA, datos());
     const inactivo = await cuenta.propietario.put(`${RUTA}/${creado.cuerpo.id}`, datos({ activo: false }));

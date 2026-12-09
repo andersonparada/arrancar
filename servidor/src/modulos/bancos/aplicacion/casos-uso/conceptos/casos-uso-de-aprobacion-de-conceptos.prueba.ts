@@ -21,6 +21,7 @@ const solicitud = (cambios: Partial<SolicitudDeConcepto> = {}): SolicitudDeConce
   esCargoBancario: false,
   pideDatosDeIntereses: false,
   admiteFactura: false,
+  noAsignableAProduccion: false,
   activo: true,
   ...cambios,
 });

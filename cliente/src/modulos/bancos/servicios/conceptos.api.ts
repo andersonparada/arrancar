@@ -11,6 +11,7 @@ export interface Concepto {
   esCargoBancario: boolean;
   pideDatosDeIntereses: boolean;
   admiteFactura: boolean;
+  noAsignableAProduccion: boolean;
   activo: boolean;
   claveDeSistema: string | null;
 }

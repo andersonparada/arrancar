@@ -454,6 +454,38 @@ Anular un origen agrega la **fila contraria** (no borra), con la fecha de la anu
   localidadId, montoCentavos, cerrada }]`, corrección 4): la depreciación contable del mes por activo, para que Cultivos la
   cargue. Si Activos fijos aún no calcula la del mes, responde `cerrada: false` y Cultivos no carga.
 
+**Hecho en CU-0b (2026-12-02) y decisiones** (migración `activos-fijos/0013_cu_0b_origen`):
+
+- **Tablas**: `activos.modulo_de_origen` y `origen_id` (check «las dos o ninguna», `modulo_de_origen` de 1 a 60), único parcial
+  `activos_origen_unico (empresa_id, modulo_de_origen, origen_id) where modulo_de_origen is not null`. **Se quitó** `estado <>
+  'anulado'` del único: un activo no tiene estado anulado; anular **borra** el activo (como `EliminarActivo`) y deja la
+  auditoría `anular` con la ficha y los costos como estaban y el motivo, así que el origen puede volver a entregarse. Origen de
+  costo nuevo `de_otro_modulo` (check `costos_origen` ampliado; clase de costo `construccion`, va al libro fiscal).
+- **Órdenes** (`core/contratos/activos-fijos-origen.contratos.ts`, atendidas en `composicion/ordenes-de-origen.ts`, sin permisos
+  de Activos fijos, CU-P23 a): `recibir_activo_de_origen` crea el activo del balance de la primera clase activa del inciso
+  (siembra las clases sugeridas si la empresa aún no las tiene), con un solo costo, y lo pone «disponible para uso» en
+  `fechaDisponible` con los parámetros de su clase; es **idempotente** por `(modulo, origenId)`. `anular_activo_de_origen`
+  exige motivo, ningún cierre que haya usado sus tramos (`activo_con_libros_usados`), el mes del uso abierto y sin movimientos
+  (traslados, mejoras, bajas, divisiones, componentes: `activo_con_movimientos`). `dar_de_baja` usa el mismo `RegistradorDeBajas`
+  (acta numerada y cifras congeladas) con la opción interna `desdeOrigen`; rechaza `venta` y causas inventadas (`baja_invalida`).
+- **Depreciación del mes** (`depreciacion_del_mes`): lee las cuotas **vigentes del libro contable**. Mes cerrado
+  (`mes <= último cerrado`): `cerrada: true` con lo depreciado (0 si el activo no tuvo cuota). Mes sin cerrar: `cerrada: false` y
+  `montoCentavos: 0` (no adelanta un cálculo que puede cambiar). Con `activoIds` responde un renglón por activo existente; sin
+  ellos, uno por activo con cuota. `localidadId` filtra por la localidad del centro de costo de la cuota (la del activo si no hay).
+- **Todo se busca por el módulo y el origen juntos** (S-7): con módulo ajeno, otro registro, un activo creado en Activos fijos o
+  de otra empresa, las órdenes responden `no_encontrado` sin decir más (pruebas negativas en
+  `pruebas-api/activos-fijos-origen.api.prueba.ts`).
+- **Bloqueo `activo_de_otro_modulo`** (422) desde Activos fijos: eliminar, quitar de uso, sumar o anular costos (manual y
+  capitalizar a un existente), registrar mejoras y cambiar el valor fiscal, dividir, dar de baja o vender, y anular la baja.
+  Se deja permitido (a propósito): editar datos descriptivos, trasladar, marcar ocioso y revisar la estimación contable.
+- **Evento**: `activos-fijos.activo_capitalizado` lleva `moduloDeOrigen` (`null` si nació en Activos fijos). Activos fijos aún
+  publica con el publicador del bus (no el de `core.registro_de_eventos`): la migración al registro le toca a CT-0a.
+
+- **Corrección tras la revisión (2026-12-02)**: `EliminarSaldoInicial` ahora exige `exigirSinOrigenAjeno` (`activo_de_otro_modulo`) y
+  origen `saldo_inicial` (si no, `no_encontrado`), con prueba negativa en `activos-fijos-origen.api.prueba.ts`. Trazabilidad del origen
+  (§3.7): `ActivoDto`/`ActivoFichaDto` exponen `moduloDeOrigen` y `origenId` (llegan al `anterior` de la auditoría `anular`) y el evento
+  `activo_capitalizado` lleva `origenId`. El acta de `dar_de_baja` sigue sin ellos: pendiente, por conservador.
+
 ### 4.3 Contabilidad (paso CU-0c, y CU-CT con las reglas)
 
 - `ROLES_DE_CUENTA` suma: `cultivos_en_proceso` (activo; llave: cultivo), `plantaciones_en_formacion` (activo; llave:
@@ -472,6 +504,26 @@ Anular un origen agrega la **fila contraria** (no borra), con la fecha de la anu
 - **Aviso NIIF** (corrección 7, §3.6): en el cierre del ejercicio con marco `niif_pymes` y Cultivos activo.
 - Regla general de §4.1 para documentos con origen (Inventarios y Activos fijos).
 - Reglas de los eventos de Cultivos (§9.3) en `contabilidad/dominio/hechos/reglas/cultivos-*.ts` (paso CU-CT).
+
+**Lo que se programó en CU-0c (2026-12-02) y difiere de la letra de este diseño o la completa:**
+
+- **Roles**: los diez de arriba entran a `ROLES_DE_CUENTA` (con `ingresos_por_produccion_en_formacion` y `renta_en_especie_por_pagar`
+  porque CU-P13 y CU-P14 se aceptaron con «a»; ambos `segunOperacion`). Migración `contabilidad/0014_cu0c_roles_de_cultivos`
+  (solo amplía el check `enlaces_rol_valido`). Llaves: `Cultivo` en los dos de activo y `Localidad` en la bolsa y en lo no
+  absorbido. Solo `cultivos_en_proceso`, `plantaciones_en_formacion` y `costos_agricolas_por_distribuir` son **de auxiliar**
+  (Cultivos registra lo que los aumenta y lo que los extingue); `jornales_por_pagar`, `cargas_laborales_por_pagar` y
+  `renta_en_especie_por_pagar` no, porque quien los cancela es Bancos, Caja chica o Ventas y cobros y el contador puede
+  necesitar partida manual (se revisa al llegar CU-9, que decide qué saldos responde Cultivos).
+- **Nombres NIIF**: no existe aún la plantilla de cuentas (CT-1p), así que los nombres de la corrección 8 viven en
+  `DEFINICIONES_DE_ROLES` (lo que ve la pantalla de enlaces); cuando CT-1p siembre las cuentas debe usarlos.
+- **Regla del origen**: `ReglaQueDejaAlOrigen` (decorador, `dominio/hechos/documento-con-origen.ts`) envuelve toda regla de un
+  evento `inventarios.*` o `activos-fijos.*`: si los datos traen `moduloDeOrigen` con texto, el hecho queda `sin_partida`
+  (también anulaciones y recálculos). Vale desde ya para las reglas de CT-5 y CT-11 sin que cada una lo recuerde. Supone que
+  los eventos de esos módulos llevan el campo `moduloDeOrigen` (CU-0a y CU-0b lo agregan).
+- **`revisar_cierre`** (`RevisorDelEjercicio`, solo diciembre y período 13): `bolsa_agricola_con_saldo` (aviso) cuando algún
+  saldo del rol `costos_agricolas_por_distribuir` que informa Cultivos no es cero (usa la pregunta `saldos_de_auxiliares`, sin
+  pregunta nueva), y `niif_cosecha_al_costo` (aviso) cuando el marco del ejercicio es `niif_pymes` y Cultivos está activo.
+  Ninguno pide motivo.
 
 ### 4.4 Sin cambios (o solo los que piden CU-P14 y CU-P24)
 
@@ -1202,14 +1254,14 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | Paso | Qué | Quién | Depende de | Espera |
 |---|---|---|---|---|
 | **CU-0a** | Inventarios: orden `ajustar_costo_de_origen`, lote en la entrada de producción, check de origen en costo adicional y rebaja; pruebas de reparto absorbido/a resultados con origen | backend | REC-2 (y VCJ-3) | — |
-| **CU-0b** | Activos fijos: columnas de origen, `recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` (R-8), `depreciacion_del_mes`, bloqueo `activo_de_otro_modulo`; evento con `moduloDeOrigen`; pruebas negativas de origen (S-7) | backend | AF en `main` | CU-P3, CU-P17, CU-P23 |
-| **CU-0c** | Contabilidad: roles nuevos (incluidos `costos_agricolas_no_absorbidos`, `prestaciones_por_pagar` y `cuotas_patronales_por_pagar`, §22.1), nombres NIIF en la semilla, regla «el documento con origen lo contabiliza su origen», aviso del marco NIIF y de la bolsa en `revisar_cierre` | backend | CT en `main` | — |
-| CU-0d | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 |
-| **CU-1** | Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
+| **CU-0b** | **Hecho (2026-12-02; decisiones en §4.2).** Activos fijos: columnas de origen, `recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` (R-8), `depreciacion_del_mes`, bloqueo `activo_de_otro_modulo`; evento con `moduloDeOrigen`; pruebas negativas de origen (S-7) | backend | AF en `main` | CU-P3, CU-P17, CU-P23 |
+| **CU-0c** (**hecho** 2026-12-02: decisiones en §4.3) | Contabilidad: roles nuevos (incluidos `costos_agricolas_no_absorbidos` y `cargas_laborales_por_pagar`), nombres NIIF en la semilla, regla «el documento con origen lo contabiliza su origen», aviso del marco NIIF y de la bolsa en `revisar_cierre` | backend | CT en `main` | — |
+| **CU-0d** (hecho 2026-12-02) | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 = a (aceptada) |
+| **CU-1** | **Hecho (servidor, 2026-12-08; decisiones al final).** Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
 | CU-1c | Catálogos (generador), Cultivos con variedades, productos y tratamiento; Destinos y Jornaleros (§22.8) | frontend | CU-1 | — |
-| **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
+| **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); `cultivo_en_uso` y `destino_en_uso` con plantaciones y ciclos; pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
 | CU-2c | Plantaciones y Ciclos (lista, formulario con calculadora de superficie, ficha con Resumen y Presupuesto) | frontend | CU-2, CU-1c | — |
-| **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18 | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
+| **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18; `tipo_de_labor_en_uso` y `jornalero_en_uso` con las labores | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
 | CU-3c | Campo y Registrar labor (celular, con jornales en el IGSS y jornaleros, §22.8), lista de labores, pestañas Labores y Costos | frontend | CU-3, CU-2c | — |
 | **CU-4** | Aplicaciones (`0003`) con las órdenes de Inventarios, carencia, escucha de `core.eventos_registrados` (recálculos) por las funciones `security definer` e `inventarios.documento_por_anular`; prueba con un operador sin la localidad (S-1) | backend | CU-3, REC-2 | CU-P12, CU-P22 |
 | CU-4c | Aplicar insumos y lista | frontend | CU-4, CU-3c | — |
@@ -1748,3 +1800,48 @@ anotado para su adenda; ver CU-P30):
 - **CU-P29 = a:** la merma normal se descuenta al cosechar y lo que falte en un conteo es faltante con causa.
 - **CU-P30 = a:** el pesaje de la venta a intermediarios (bruto, tara, descuentos y peso liquidado) va en la venta de Ventas y
   cobros, que descarga la bodega por el peso físico.
+### CU-0d hecho (2026-12-02)
+
+- Columna `no_asignable_a_produccion boolean not null default false` en `libro_de_compras.conceptos_de_gasto` (migración `0044`) y
+  `bancos.conceptos` (migración `0043`); viaja en el DTO, el esquema Zod, el Excel de cada recurso, las definiciones del
+  generador y los formularios del cliente (un interruptor; sin él, inactivar o editar desde la pantalla la habría apagado).
+- Semilla nueva y migración para las empresas ya sembradas (por nombre): solo «Intereses y recargos a proveedores» (Libro de
+  compras) y «Comisiones bancarias» (Bancos, concepto sin clave de sistema). Lo demás lo marca cada empresa.
+- La marca no se audita aparte: no es borrado ni inactivación. El bloqueo `concepto_no_asignable` lo programa CU-5 en Cultivos.
+
+### CU-1 hecho (2026-12-08, servidor)
+
+- Migración `cultivos/0000_cu1_catalogos`: `cultivos`, `variedades`, `productos_de_cultivo`, `rubros`, `tipos_de_labor`, `destinos`,
+  `jornaleros` y `datos_de_insumos`, con llaves compuestas `(x_id, empresa_id)`, nombres únicos normalizados y los checks de §5 y §22.
+  `restricciones-de-cultivos.ts` los clasifica sin restricción. La prueba `llaves-de-cultivos.prueba.ts` recorre las llaves.
+- **Semilla perezosa, no «al encender el módulo»** (§22.11): no existe un gancho de activación, así que rubros con sus tipos de labor,
+  destinos y cultivos con tiempos sugeridos (tratamiento, formación, primera cosecha, vida productiva, unidad y rendimiento; columnas
+  nuevas en `cultivos`) se copian la primera vez que la empresa lista cualquiera de ellos. Después no se vuelve a pisar.
+- **Eliminar (corrección de la revisión, 2026-12-08)**: `EliminarCultivo`, `EliminarRubro`, `EliminarTipoDeLabor`, `EliminarDestino` y
+  `EliminarJornalero` (`DELETE`, 204) auditan `eliminar` con el DTO de antes, en la misma transacción, y se niegan con `*_en_uso` (422)
+  si otros registros los usan. Hoy `enUso` comprueba lo que existe (rubro: tipos de labor; destino: productos de cultivo); **CU-2 suma
+  plantaciones y ciclos a `cultivo_en_uso` y a `destino_en_uso`, y CU-3 suma las labores a `tipo_de_labor_en_uso` y `jornalero_en_uso`**.
+  Eliminar un cultivo borra en cascada sus variedades y productos.
+- **Segunda corrección de la revisión**: `EliminarVariedad` (`DELETE …/variedades/:id`, permiso `cultivos.cultivos.eliminar`, `variedad_en_uso`; CU-2 suma plantaciones y ciclos a su `enUso`). Un subproducto no puede contar en la producción (check `productos_de_cultivo_subproducto_no_cuenta`, corregido en la 0000 y en sus fotos, y regla del dominio), para no contarlo dos veces en CU-7.
+- **Destinos usan los permisos de `cultivos.cultivos.*`**, como dice §22.3 (se había creado `cultivos.destinos.*` sin consultar; se
+  revirtió). Eliminar un destino exige `cultivos.cultivos.eliminar`. Se agregó `.eliminar` a cultivos, rubros, tipos de labor y jornaleros.
+- Variedades y productos usan los permisos `cultivos.cultivos.ver` y `.editar`. `GuardarProductosDeCultivo` reemplaza la lista completa y
+  audita `corregir` (`cultivos.cultivos`) si cambia papel, precio, destino, merma o lo que cuenta en la producción; exige artículos
+  `producto_terminado` activos. `calidades_en_unidades_distintas`: las calidades que cuentan en la producción de un destino deben
+  compartir la unidad base (no se usan conversiones todavía).
+- Jornaleros: `tercero_id` (llave simple a `terceros.terceros`, migración `0001_cu1_jornaleros_tercero`, con los índices
+  `(empresa_id, activo)` y `(tercero_id) where not null`; `terceros` pasa a `usaTablasDe`). Crear y editar exigen que el tercero sea
+  visible para la cuenta de la empresa (lo lee por su RLS; si no, 404). El Excel de jornaleros no lleva `tercero_id`. Cambiar
+  `afiliado_igss` audita `corregir`. Se omite `factor_propio` (CU-P28 = a).
+- **Excel completo en CU-1 (corrección de la revisión)**: cultivos, rubros, tipos de labor, destinos, jornaleros, datos de insumos,
+  **variedades** (`/cultivos/variedades`: cultivo por nombre, nombre, activo) y **productos de los cultivos**
+  (`/cultivos/productos-de-cultivo`: una fila por producto, con cultivo, artículo por nombre o código y destino por nombre). Ambos
+  usan los permisos `cultivos.cultivos.importar` y `.exportar`. Cada fila de productos se **suma** a los que el cultivo ya tiene
+  (`AgregarProductoDeCultivo` reutiliza `GuardarProductosDeCultivo`, con sus reglas y su `corregir`), así que en la hoja el producto
+  principal de cada destino va antes que sus coproductos. El traslado a CU-2 que se había anotado se revierte: la fila CU-1 vuelve a
+  incluir todo su Excel.
+- **Siembra de catálogos una sola vez (corrección de la revisión)**: la tabla `cultivos.siembras_de_catalogos` (migración `0002`,
+  clave `(empresa_id, catalogo)`) guarda la marca de «ya sembrado» de `rubros`, `destinos` y `cultivos`. Ya no basta con que el catálogo
+  tenga filas: si la empresa elimina todo un catálogo, no vuelve a copiarse (§22.11). La migración marca las empresas que ya tenían filas.
+  Reclamar la marca (`SemillasDeCultivos.reclamar`) también ordena dos siembras que se cruzan.
+

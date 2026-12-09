@@ -12,6 +12,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -20,6 +21,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -28,6 +30,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -36,6 +39,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -44,6 +48,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -52,6 +57,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -60,6 +66,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -68,6 +75,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -76,6 +84,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -84,6 +93,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -92,6 +102,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -100,6 +111,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -108,6 +120,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: false,
     esInventario: false,
+    noAsignableAProduccion: true,
     activo: true,
   },
   {
@@ -116,6 +129,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: true,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -124,6 +138,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: true,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -132,6 +147,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: true,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
   {
@@ -140,6 +156,7 @@ export const CONCEPTOS_DE_GASTO_SUGERIDOS: readonly DatosDeConceptoDeGasto[] = [
     esProductoAgropecuario: false,
     esActivoFijo: true,
     esInventario: false,
+    noAsignableAProduccion: false,
     activo: true,
   },
 ];

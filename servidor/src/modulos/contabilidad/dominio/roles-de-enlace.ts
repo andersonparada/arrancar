@@ -55,7 +55,37 @@ const LIQUIDAR = 'cuentas-por-liquidar';
 const CAJA = 'caja-chica';
 const ACTIVOS = 'activos-fijos';
 const BANCOS = 'bancos';
+const CULTIVOS = ['cultivos'];
 const PROPIOS = ['contabilidad'];
+
+/** Los roles de Cultivos (`docs/modulos/diseno-cultivos.md` §4.3); sus nombres siguen la presentación que pidió el contador. */
+const ROLES_DE_CULTIVOS = {
+  cultivos_en_proceso: rol(
+    'Activos biológicos corrientes (cultivo en pie; fiscal: producción en proceso, LAT art. 42 num. 3)',
+    CULTIVOS,
+    { llave: 'Cultivo', auxiliar: true },
+  ),
+  plantaciones_en_formacion: rol(
+    'Plantaciones en desarrollo (activo biológico no corriente o PPE en construcción, sección 17)',
+    CULTIVOS,
+    { llave: 'Cultivo', auxiliar: true },
+  ),
+  jornales_por_pagar: rol('Jornales por pagar', CULTIVOS),
+  costos_agricolas_por_distribuir: rol('Costos agrícolas por distribuir (bolsa común de la finca)', CULTIVOS, {
+    llave: 'Localidad',
+    auxiliar: true,
+  }),
+  perdidas_agricolas: rol('Pérdidas agrícolas', CULTIVOS),
+  variacion_de_produccion_agricola: rol('Variación de la producción agrícola', CULTIVOS),
+  costos_agricolas_no_absorbidos: rol('Costos agrícolas no absorbidos (tierra sin sembrar)', CULTIVOS, {
+    llave: 'Localidad',
+  }),
+  cargas_laborales_por_pagar: rol('Cargas laborales por pagar (provisión)', CULTIVOS),
+  ingresos_por_produccion_en_formacion: rol('Ingresos por producción en formación', CULTIVOS, {
+    segunOperacion: true,
+  }),
+  renta_en_especie_por_pagar: rol('Renta en especie por pagar', CULTIVOS, { segunOperacion: true }),
+} as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;
 
 /** Todos los roles de sistema, con lo que la pantalla de enlaces necesita saber de cada uno. */
 export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol>> = {
@@ -114,6 +144,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   resultados_acumulados: rol('Resultados acumulados', PROPIOS),
   ajustes_de_ejercicios_anteriores: rol('Ajustes de ejercicios anteriores', PROPIOS),
   reserva_legal: rol('Reserva legal', PROPIOS, { segunOperacion: true }),
+  ...ROLES_DE_CULTIVOS,
 };
 
 /** Los roles que un conjunto de módulos activos necesita, en el orden del catálogo. */

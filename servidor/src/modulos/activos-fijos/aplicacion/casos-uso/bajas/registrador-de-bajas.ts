@@ -15,6 +15,12 @@ import { costosParaRepartir, datosDeBajaDe, datosDelActivo, ventasPorActivo } fr
 import { CORRELATIVO_DE_BAJAS, RECURSO_DE_BAJAS, type DependenciasDeBajas } from './dependencias-de-bajas.js';
 import { eventoDeBaja } from './eventos-de-bajas.js';
 import { exigirFaltantePropuesto } from './faltante-de-inventario.js';
+import { exigirSinOrigenAjeno } from '../../../dominio/origen-de-activo.js';
+
+/** Quien manda es el módulo dueño del activo (su orden `dar_de_baja`): solo él da de baja un activo ajeno. */
+export interface OpcionesDeBaja {
+  desdeOrigen?: boolean;
+}
 
 /** Lo que se calcula de cada activo antes de armar su baja. */
 interface ActivoConCifras extends CifrasConCostoFiscal {
@@ -28,21 +34,26 @@ interface ActivoConCifras extends CifrasConCostoFiscal {
 export class RegistradorDeBajas {
   constructor(private readonly dependencias: DependenciasDeBajas) {}
 
-  async ejecutar(operador: Operador, solicitud: SolicitudDeBaja): Promise<BajaDto> {
+  async ejecutar(operador: Operador, solicitud: SolicitudDeBaja, opciones: OpcionesDeBaja = {}): Promise<BajaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { baja, eventos } = await this.registrar(operador, solicitud);
+      const { baja, eventos } = await this.registrar(operador, {
+        solicitud,
+        desdeOrigen: opciones.desdeOrigen ?? false,
+      });
       await publicadorEventos.publicar(eventos);
       return baja;
     });
   }
 
-  private async registrar(operador: Operador, solicitud: SolicitudDeBaja) {
+  private async registrar(operador: Operador, pedido: { solicitud: SolicitudDeBaja; desdeOrigen: boolean }) {
+    const { solicitud } = pedido;
     const { cierres, correlativos, reloj } = this.dependencias;
     await cierres.bloquear('compartido');
     await exigirMesAbierto(cierres, solicitud.fecha);
     const [original] = await this.dependencias.repositorio.buscarBloqueando([solicitud.activoId]);
     if (!original) throw new RecursoNoEncontrado('El activo');
+    if (!pedido.desdeOrigen) exigirSinOrigenAjeno(original);
     await exigirFaltantePropuesto(this.dependencias.consultasDeInventarios, solicitud, original);
     const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_BAJAS, solicitud.fecha);
     const acta = { numero, anioDeNumero: anio };

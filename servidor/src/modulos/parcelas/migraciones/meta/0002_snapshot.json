@@ -201,44 +201,30 @@
         "mediciones_empresa_id_empresas_id_fk": {
           "name": "mediciones_empresa_id_empresas_id_fk",
           "tableFrom": "mediciones",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "mediciones_archivo_id_archivos_id_fk": {
           "name": "mediciones_archivo_id_archivos_id_fk",
           "tableFrom": "mediciones",
-          "columnsFrom": [
-            "archivo_id"
-          ],
+          "columnsFrom": ["archivo_id"],
           "tableTo": "archivos",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "mediciones_parcela_fk": {
           "name": "mediciones_parcela_fk",
           "tableFrom": "mediciones",
-          "columnsFrom": [
-            "parcela_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["parcela_id", "empresa_id"],
           "tableTo": "parcelas",
           "schemaTo": "parcelas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -247,10 +233,7 @@
       "uniqueConstraints": {
         "mediciones_id_empresa_unico": {
           "name": "mediciones_id_empresa_unico",
-          "columns": [
-            "id",
-            "empresa_id"
-          ],
+          "columns": ["id", "empresa_id"],
           "nullsNotDistinct": false
         }
       },
@@ -259,9 +242,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -384,46 +365,30 @@
         "parcelas_de_inmuebles_empresa_id_empresas_id_fk": {
           "name": "parcelas_de_inmuebles_empresa_id_empresas_id_fk",
           "tableFrom": "parcelas_de_inmuebles",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "parcelas_de_inmuebles_parcela_fk": {
           "name": "parcelas_de_inmuebles_parcela_fk",
           "tableFrom": "parcelas_de_inmuebles",
-          "columnsFrom": [
-            "parcela_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["parcela_id", "empresa_id"],
           "tableTo": "parcelas",
           "schemaTo": "parcelas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "parcelas_de_inmuebles_inmueble_fk": {
           "name": "parcelas_de_inmuebles_inmueble_fk",
           "tableFrom": "parcelas_de_inmuebles",
-          "columnsFrom": [
-            "inmueble_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["inmueble_id", "empresa_id"],
           "tableTo": "inmuebles",
           "schemaTo": "empresas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -431,10 +396,7 @@
       "compositePrimaryKeys": {
         "parcelas_de_inmuebles_pk": {
           "name": "parcelas_de_inmuebles_pk",
-          "columns": [
-            "parcela_id",
-            "inmueble_id"
-          ]
+          "columns": ["parcela_id", "inmueble_id"]
         }
       },
       "uniqueConstraints": {},
@@ -443,9 +405,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -698,64 +658,40 @@
         "parcelas_empresa_id_empresas_id_fk": {
           "name": "parcelas_empresa_id_empresas_id_fk",
           "tableFrom": "parcelas",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "parcelas_localidad_fk": {
           "name": "parcelas_localidad_fk",
           "tableFrom": "parcelas",
-          "columnsFrom": [
-            "localidad_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["localidad_id", "empresa_id"],
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "parcelas_tipo_fk": {
           "name": "parcelas_tipo_fk",
           "tableFrom": "parcelas",
-          "columnsFrom": [
-            "tipo_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["tipo_id", "empresa_id"],
           "tableTo": "tipos_de_parcela",
           "schemaTo": "parcelas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "parcelas_madre_fk": {
           "name": "parcelas_madre_fk",
           "tableFrom": "parcelas",
-          "columnsFrom": [
-            "parcela_madre_id",
-            "empresa_id",
-            "localidad_id"
-          ],
+          "columnsFrom": ["parcela_madre_id", "empresa_id", "localidad_id"],
           "tableTo": "parcelas",
           "schemaTo": "parcelas",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "localidad_id"
-          ],
+          "columnsTo": ["id", "empresa_id", "localidad_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -764,27 +700,17 @@
       "uniqueConstraints": {
         "parcelas_codigo_unico": {
           "name": "parcelas_codigo_unico",
-          "columns": [
-            "empresa_id",
-            "codigo"
-          ],
+          "columns": ["empresa_id", "codigo"],
           "nullsNotDistinct": false
         },
         "parcelas_id_empresa_unico": {
           "name": "parcelas_id_empresa_unico",
-          "columns": [
-            "id",
-            "empresa_id"
-          ],
+          "columns": ["id", "empresa_id"],
           "nullsNotDistinct": false
         },
         "parcelas_id_empresa_localidad_unico": {
           "name": "parcelas_id_empresa_localidad_unico",
-          "columns": [
-            "id",
-            "empresa_id",
-            "localidad_id"
-          ],
+          "columns": ["id", "empresa_id", "localidad_id"],
           "nullsNotDistinct": false
         }
       },
@@ -793,9 +719,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -803,9 +727,7 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -960,14 +882,10 @@
         "tipos_de_parcela_empresa_id_empresas_id_fk": {
           "name": "tipos_de_parcela_empresa_id_empresas_id_fk",
           "tableFrom": "tipos_de_parcela",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -976,10 +894,7 @@
       "uniqueConstraints": {
         "tipos_de_parcela_id_empresa_unico": {
           "name": "tipos_de_parcela_id_empresa_unico",
-          "columns": [
-            "id",
-            "empresa_id"
-          ],
+          "columns": ["id", "empresa_id"],
           "nullsNotDistinct": false
         }
       },
@@ -988,9 +903,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1135,30 +1048,20 @@
         "usos_empresa_id_empresas_id_fk": {
           "name": "usos_empresa_id_empresas_id_fk",
           "tableFrom": "usos",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "usos_parcela_fk": {
           "name": "usos_parcela_fk",
           "tableFrom": "usos",
-          "columnsFrom": [
-            "parcela_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["parcela_id", "empresa_id"],
           "tableTo": "parcelas",
           "schemaTo": "parcelas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1167,10 +1070,7 @@
       "uniqueConstraints": {
         "usos_id_empresa_unico": {
           "name": "usos_id_empresa_unico",
-          "columns": [
-            "id",
-            "empresa_id"
-          ],
+          "columns": ["id", "empresa_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1179,9 +1079,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }

@@ -12,6 +12,8 @@ type Columnas = Record<
   | 'activoPadreId'
   | 'estado'
   | 'altaConjuntaId'
+  | 'moduloDeOrigen'
+  | 'origenId'
   | 'localidadId'
   | 'departamentoId'
   | 'responsableUsuarioId'
@@ -62,6 +64,7 @@ export function indicesDeActivo(t: Columnas) {
       .on(t.empresaId)
       .where(sql`${t.enBodega} and ${t.estado} <> 'dado_de_baja'`),
     index('activos_alta_conjunta_idx').on(t.altaConjuntaId).where(con(t.altaConjuntaId)),
+    uniqueIndex('activos_origen_unico').on(t.empresaId, t.moduloDeOrigen, t.origenId).where(con(t.moduloDeOrigen)),
     index('activos_serie_idx')
       .on(t.empresaId, sql`upper(${t.numeroDeSerie})`)
       .where(con(t.numeroDeSerie)),

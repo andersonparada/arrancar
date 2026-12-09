@@ -20,6 +20,7 @@ const delUsuario: Concepto = {
   esCargoBancario: false,
   pideDatosDeIntereses: false,
   admiteFactura: false,
+  noAsignableAProduccion: false,
   activo: true,
   claveDeSistema: null,
 };

@@ -31,6 +31,8 @@ export function eventoDeCapitalizacion(contexto: ContextoDelActivo, costos: read
     altaConjuntaId: contexto.activo.instantanea().altaConjuntaId,
     enConstruccion: contexto.activo.instantanea().estado === 'en_construccion',
     tipoDeRegistro: contexto.activo.instantanea().tipoDeRegistro,
+    moduloDeOrigen: contexto.activo.instantanea().moduloDeOrigen,
+    origenId: contexto.activo.instantanea().origenId,
     costos: costos.map((costo) => {
       const c = costo.instantanea();
       return {

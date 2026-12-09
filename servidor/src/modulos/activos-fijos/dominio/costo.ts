@@ -156,6 +156,30 @@ export class Costo extends Entidad<CostoId> {
     });
   }
 
+  /** El costo acumulado que trae la orden de otro módulo (la plantación en formación): una sola suma, ya fechada. */
+  static deOtroModulo(entrada: {
+    empresaId: Identificador<'Empresa'>;
+    activoId: string;
+    fecha: string;
+    montoCentavos: number;
+    descripcion: string;
+  }): Costo {
+    if (!Number.isInteger(entrada.montoCentavos) || entrada.montoCentavos <= 0)
+      throw new CostoInvalido('El costo que trae otro módulo es mayor que cero.');
+    return new Costo({
+      ...PROPIEDADES_INICIALES,
+      ...entrada,
+      id: Identificador.nuevo(),
+      origen: 'de_otro_modulo',
+      claseDeCosto: 'construccion',
+      documentoDeCompraId: null,
+      lineaDeDocumentoId: null,
+      aplicaAlLibroFiscal: true,
+      motivoFueraDelLibroFiscal: null,
+      descripcion: textoLimitado(entrada.descripcion, 'Descripción', MOTIVO_MAXIMO),
+    });
+  }
+
   static reconstruir(propiedades: PropiedadesDeCosto): Costo {
     return new Costo(propiedades);
   }

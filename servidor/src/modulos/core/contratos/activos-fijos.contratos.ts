@@ -21,9 +21,16 @@ declare module '../eventos/bus-eventos.js' {
       enConstruccion: boolean;
       /** Un bien de control se fue a gasto: no va al balance, así que Contabilidad no lo asienta como activo fijo. */
       tipoDeRegistro: 'activo' | 'bien_de_control' | 'de_terceros';
+      /**
+       * El módulo que creó el activo con su orden (`cultivos`…), o `null` si nació en Activos fijos. Con módulo de origen,
+       * Contabilidad no contabiliza el evento: la partida la hace el módulo de origen (`diseno-cultivos.md` §4.1).
+       */
+      moduloDeOrigen: string | null;
+      /** El id del registro de origen (la plantación…) cuando hay módulo de origen; `null` si no. */
+      origenId: string | null;
       costos: {
         costoId: string;
-        origen: 'linea_de_compra' | 'manual' | 'saldo_inicial' | 'division';
+        origen: 'linea_de_compra' | 'manual' | 'saldo_inicial' | 'division' | 'de_otro_modulo';
         claseDeCosto: string;
         documentoDeCompraId: string | null;
         lineaDeDocumentoId: string | null;

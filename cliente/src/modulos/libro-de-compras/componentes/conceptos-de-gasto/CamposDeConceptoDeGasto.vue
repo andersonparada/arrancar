@@ -46,5 +46,10 @@ const edicion = defineModel<EdicionDeConceptoDeGasto>({ required: true });
       descripcion="Insumos o mercadería que se guardan para usarse o venderse. No puede ser a la vez activo fijo y es siempre un bien."
       @update:model-value="elegirDestinoDelCostoDelConcepto(edicion, 'inventario', $event)"
     />
+    <CampoInterruptor
+      v-model="edicion.noAsignableAProduccion"
+      etiqueta="No asignable a producción"
+      descripcion="Administración, ventas e intereses: Cultivos no deja asignar este gasto al costo de una cosecha."
+    />
   </div>
 </template>

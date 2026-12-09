@@ -28,7 +28,7 @@ import { PrefijoEnConfiguracion } from '../infraestructura/prefijo-en-configurac
 import { PrimerMesEnConfiguracion } from '../infraestructura/primer-mes-en-configuracion.js';
 import { TopesEnConfiguracion } from '../infraestructura/topes-en-configuracion.js';
 
-function dependenciasDeActivos() {
+export function dependenciasDeActivos() {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
@@ -46,7 +46,7 @@ function dependenciasDeActivos() {
 }
 
 /** Lo que necesitan poner en uso y quitar de uso, además de lo de los activos. */
-function dependenciasDeUso(base: ReturnType<typeof dependenciasDeActivos>) {
+export function dependenciasDeUso(base: ReturnType<typeof dependenciasDeActivos>) {
   return {
     ...base,
     costos: new RepositorioCostosDrizzle(),

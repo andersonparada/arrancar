@@ -30,7 +30,7 @@ import { RepositorioTrasladosDrizzle } from '../infraestructura/persistencia/rep
 import { PrimerMesEnConfiguracion } from '../infraestructura/primer-mes-en-configuracion.js';
 import { separadorDePartes } from './divisiones.js';
 
-function dependenciasDeBajas() {
+export function dependenciasDeBajas() {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
