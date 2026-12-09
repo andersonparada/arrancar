@@ -15,6 +15,7 @@ import type {
   RegistroDePersonas,
   TerceroParaTrabajador,
 } from '../../puertos/puertos-de-la-ficha.js';
+import { contratoDeAltaRapida } from './contrato-de-alta-rapida.js';
 import { datosDeLaFichaRapida } from './datos-de-la-ficha-rapida.js';
 import { agregarCondicion } from '../condiciones/agregar-condicion.js';
 import { contextoDelTercero, revisarFichaNueva } from '../trabajadores/ayudas-de-la-ficha.js';
@@ -191,14 +192,7 @@ export class AltaRapidaDeTrabajadores {
     const { solicitud, puesto } = lote;
     const relacion = RelacionLaboral.crear(Identificador.desde(operador.empresaId), {
       trabajadorId: ficha.id.valor,
-      datos: {
-        fechaDeInicio: solicitud.fechaDeInicio,
-        tipoDeContrato: solicitud.tipoDeContrato ?? puesto.tipoDeContrato,
-        fechaDeFinEstimada: solicitud.fechaDeFinEstimada,
-        contratoEscrito: false,
-        fechaDeRegistroMintrab: null,
-        observaciones: null,
-      },
+      datos: contratoDeAltaRapida(solicitud, puesto.naturalezaDeLaLabor),
       ubicacion: { localidadId: solicitud.localidadId, grupoDePagoId: solicitud.grupoDePagoId },
     });
     await this.dependencias.relaciones.agregar(relacion);

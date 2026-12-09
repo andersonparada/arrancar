@@ -148,3 +148,14 @@ export class TerceroNoEsPersona extends DatoInvalido {
     super('Un trabajador es una persona individual, no una empresa.');
   }
 }
+
+/** La modalidad por hecho (la cosecha, la obra) pide describir el hecho que da fin al contrato (CT art. 25). */
+export class DescripcionDelHechoRequerida extends DatoInvalido {
+  readonly codigo = 'descripcion_del_hecho_requerida';
+
+  constructor() {
+    super(
+      'Describa el hecho que da fin al contrato (por ejemplo «fin de la cosecha de tabaco 2026»), de 10 a 300 letras.',
+    );
+  }
+}

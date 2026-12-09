@@ -6,11 +6,14 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { avisosDeTrabajador } from '../../../dominio/avisos-de-trabajador.js';
+import { avisosDeContratoDeLaFicha } from './avisos-de-la-ficha.js';
 import type { Condicion } from '../../../dominio/condicion.js';
 import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
 import type { Trabajador } from '../../../dominio/trabajador.js';
 import type { FichaDeTrabajador, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
 import type { AvisosDeCondicion } from '../../avisos-de-condicion.js';
+import type { LectorDeCifras } from '../../lector-de-cifras.js';
+import type { ConsultasPuestos } from '../../puertos/consultas-puestos.js';
 import type { PreparadorDeCondicion } from '../../preparador-de-condicion.js';
 import { proyectarMontosDeCondicion, proyectarTrabajador } from '../../proyector-de-trabajadores.js';
 import type { ConsultasDeTrabajadores } from '../../puertos/consultas-de-trabajadores.js';
@@ -36,6 +39,10 @@ export interface DependenciasDeTrabajadores {
   avisosDeCondicion: AvisosDeCondicion;
   uso: UsoDePlanilla;
   politica: PoliticaDeTrabajadores;
+  /** Para saber la naturaleza de la labor del puesto (de ella salen la antigüedad y el contrato que se propone). */
+  puestos: Pick<ConsultasPuestos, 'obtener'>;
+  /** Las cifras de la ley con vigencia (el aviso del contrato verbal lee `contrato_verbal_dias_max`). */
+  cifras: Pick<LectorDeCifras, 'parametro'>;
 }
 
 export const RECURSO_DE_TRABAJADORES = 'planilla.trabajadores';
@@ -80,7 +87,7 @@ export async function relacionExistente(
  * permiso, y con sus avisos.
  */
 export async function fichaDe(
-  dependencias: Pick<DependenciasDeTrabajadores, 'consultas' | 'reloj'>,
+  dependencias: Pick<DependenciasDeTrabajadores, 'consultas' | 'reloj' | 'cifras'>,
   operador: Operador,
   { trabajadorId, vista }: { trabajadorId: string; vista: VistaDelTrabajador },
 ): Promise<FichaDeTrabajador> {
@@ -93,7 +100,10 @@ export async function fichaDe(
     trabajador: proyectarTrabajador(trabajador, vista),
     relaciones,
     condiciones: condiciones.map((condicion) => proyectarMontosDeCondicion(condicion, vista)),
-    avisos: avisosDeTrabajador(trabajador, relaciones, hoy),
+    avisos: [
+      ...avisosDeTrabajador(trabajador, relaciones, hoy),
+      ...(await avisosDeContratoDeLaFicha({ relaciones, condiciones, hoy }, dependencias.cifras)),
+    ],
   };
 }
 

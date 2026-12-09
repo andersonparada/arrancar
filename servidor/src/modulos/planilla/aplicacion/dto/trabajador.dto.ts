@@ -1,5 +1,7 @@
 import type { AvisoDeCondicion } from '../../dominio/avisos-de-condicion.js';
+import type { AvisoDeContrato } from '../../dominio/avisos-de-contrato.js';
 import type { AvisoDeTrabajador } from '../../dominio/avisos-de-trabajador.js';
+import type { NaturalezaDeLaLabor } from '../../dominio/datos-de-puesto.js';
 import type { DatosDeCondicion } from '../../dominio/datos-de-condicion.js';
 import type { CausaDeFin, DatosDeRelacion } from '../../dominio/datos-de-relacion.js';
 import type { DatosDeTrabajador, FormaDeTrabajador, Sexo, TipoDeCuenta } from '../../dominio/datos-de-trabajador.js';
@@ -50,6 +52,10 @@ export interface RelacionDto extends DatosDeRelacion {
   trabajadorId: string;
   fechaDeFin: string | null;
   causaDeFin: CausaDeFin | null;
+  /** Naturaleza del puesto de su última condición (de ella sale `posible_contrato_indefinido`); no se escribe. */
+  naturalezaDelPuesto: NaturalezaDeLaLabor | null;
+  /** Una relación a plazo con novedades después de su fecha de fin estimada; no se escribe. */
+  conNovedadesTrasElPlazo: boolean;
 }
 
 /** Un concepto de la condición con su nombre. Sin `montos.ver`, `valor` y `cantidad` van en `null`. */
@@ -71,6 +77,8 @@ export interface CondicionDto extends Omit<DatosDeCondicion, 'conceptos'> {
   id: string;
   relacionId: string;
   vigenteHasta: string | null;
+  /** Cuándo se envió a la DGT la modificación que esta condición trae a un contrato escrito (CT art. 28). */
+  fechaDeEnvioADgt: string | null;
   conceptos: ConceptoDeCondicionDto[];
   conceptosDeSistema: ConceptoDeSistemaDelPuesto[];
 }
@@ -80,7 +88,7 @@ export interface FichaDeTrabajador {
   trabajador: TrabajadorDto;
   relaciones: RelacionDto[];
   condiciones: CondicionDto[];
-  avisos: AvisoDeTrabajador[];
+  avisos: Array<AvisoDeTrabajador | AvisoDeContrato>;
   /** Solo al guardar una condición: lo que conviene saber de la que se guardó (pago mensual manual, salario bajo el mínimo, empresa sin inscribir). */
   avisosDeCondicion?: AvisoDeCondicion[];
 }
@@ -127,10 +135,13 @@ export interface SolicitudDeCondicion {
   conceptos?: Array<Omit<ConceptoDeCondicionDto, 'codigo' | 'nombre' | 'delPuesto'>>;
 }
 
+/** Lo que se pide de una relación nueva: sin `antiguedadDesde`, el servidor la propone (§23.7.4). */
+export type SolicitudDeRelacion = Omit<DatosDeRelacion, 'antiguedadDesde'> & { antiguedadDesde: string | null };
+
 /** El alta completa: la ficha, su primera relación y su primera condición. */
 export interface SolicitudDeTrabajador {
   trabajador: DatosEscritosDeTrabajador;
-  relacion: DatosDeRelacion;
+  relacion: SolicitudDeRelacion;
   /** Rige desde el inicio de la relación. */
   condicion: Omit<SolicitudDeCondicion, 'vigenteDesde'>;
   /** Casilla «declaro que es mayor de edad»; solo se usa si no hay fecha de nacimiento. */
@@ -159,9 +170,11 @@ export interface SolicitudDeAltaRapida {
   puestoId: string;
   grupoDePagoId: string;
   fechaDeInicio: string;
-  /** Por omisión, el del puesto. */
+  /** Por omisión, plazo fijo si la naturaleza del puesto es temporal e indefinido si es permanente. */
   tipoDeContrato?: DatosDeRelacion['tipoDeContrato'];
   fechaDeFinEstimada: string | null;
+  /** La modalidad `hecho` de un contrato a plazo fijo: qué hecho le da fin (10 a 300 letras). */
+  descripcionDelHecho?: string | null;
   personas: PersonaDeAltaRapida[];
   /** Con ella, reintentar el mismo lote no da de alta dos veces a las personas. */
   claveDeIdempotencia?: string;

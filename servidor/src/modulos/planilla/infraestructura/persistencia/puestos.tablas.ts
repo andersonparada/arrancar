@@ -6,7 +6,7 @@ import type {
   DestinoDelCosto,
   Jornada,
   Periodicidad,
-  TipoDeContrato,
+  NaturalezaDeLaLabor,
   TipoDePago,
   UnidadDelSalario,
 } from '../../dominio/datos-de-puesto.js';
@@ -38,7 +38,7 @@ export const puestos = esquemaPlanilla.table(
     horasSemanales: numeric({ precision: 4, scale: 1 }),
     destinoDelCosto: text().$type<DestinoDelCosto>().notNull().default('administracion'),
     claseDeTrabajo: text().$type<ClaseDeTrabajo>().notNull(),
-    tipoDeContrato: text().$type<TipoDeContrato>().notNull(),
+    naturalezaDeLaLabor: text().$type<NaturalezaDeLaLabor>().notNull().default('permanente'),
     activo: boolean().notNull().default(true),
     ...marcasDeTiempo,
     ...autoria,

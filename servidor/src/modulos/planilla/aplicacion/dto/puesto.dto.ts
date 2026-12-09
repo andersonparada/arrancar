@@ -43,7 +43,6 @@ export interface VistaDelPuesto {
 export interface PropuestaDePuesto {
   /** Nula con sueldo: depende del puesto (manual, intelectual o doméstico) y el usuario la elige. */
   claseDeTrabajo: DatosDePuesto['claseDeTrabajo'] | null;
-  tipoDeContrato: DatosDePuesto['tipoDeContrato'];
   conceptos: ConceptoDePuestoDto[];
   conceptosDeSistema: ConceptoDeSistemaDelPuesto[];
 }

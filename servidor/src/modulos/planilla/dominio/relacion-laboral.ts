@@ -6,10 +6,13 @@ import {
   type DatosDeRelacion,
   type TerminacionDeRelacion,
 } from './datos-de-relacion.js';
-import { TIPOS_DE_CONTRATO } from './datos-de-puesto.js';
 import { RelacionEnOtroEstado, TrabajadorInvalido } from './errores-de-trabajador.js';
-import { esFechaIso } from './fecha-iso.js';
-import { textoAcotado } from './reglas-de-puesto.js';
+import {
+  exigirAntiguedad,
+  exigirFecha,
+  exigirPapelesDelContrato,
+  validarDatosDeRelacion,
+} from './reglas-de-relacion.js';
 
 export type RelacionId = Identificador<'RelacionLaboral'>;
 
@@ -19,37 +22,15 @@ export interface UbicacionDeRelacion {
   grupoDePagoId: string | null;
 }
 
+/** Lo que se anota después de celebrar el contrato. */
+export type PapelesDelContrato = Pick<DatosDeRelacion, 'fechaDeEnvioADgt' | 'constanciaVerbalEntregadaEn'>;
+
 export interface PropiedadesDeRelacion extends DatosDeRelacion, UbicacionDeRelacion {
   id: RelacionId;
   empresaId: Identificador<'Empresa'>;
   trabajadorId: string;
   fechaDeFin: string | null;
   causaDeFin: CausaDeFin | null;
-}
-
-function exigirFecha(fecha: string | null, campo: string): void {
-  if (fecha !== null && !esFechaIso(fecha)) throw new TrabajadorInvalido(`"${campo}" no es una fecha válida.`);
-}
-
-/** Los datos de la relación revisados: contrato, fechas y textos. */
-export function validarDatosDeRelacion(datos: DatosDeRelacion): DatosDeRelacion {
-  if (!TIPOS_DE_CONTRATO.includes(datos.tipoDeContrato))
-    throw new TrabajadorInvalido('El tipo de contrato no es válido.');
-  exigirFecha(datos.fechaDeInicio, 'Fecha de inicio');
-  exigirFecha(datos.fechaDeFinEstimada, 'Fecha de fin estimada');
-  exigirFecha(datos.fechaDeRegistroMintrab, 'Fecha de registro en el MINTRAB');
-  const indefinido = datos.tipoDeContrato === 'indefinido';
-  if (indefinido !== (datos.fechaDeFinEstimada === null)) {
-    throw new TrabajadorInvalido(
-      indefinido
-        ? 'Un contrato indefinido no lleva fecha de fin estimada.'
-        : 'Un contrato por plazo u obra lleva su fecha de fin estimada.',
-    );
-  }
-  if (datos.fechaDeFinEstimada !== null && datos.fechaDeFinEstimada < datos.fechaDeInicio) {
-    throw new TrabajadorInvalido('La fecha de fin estimada no puede ser anterior al inicio.');
-  }
-  return { ...datos, observaciones: textoAcotado(datos.observaciones, 'Observaciones', 300) };
 }
 
 /**
@@ -99,6 +80,25 @@ export class RelacionLaboral extends Entidad<RelacionId> {
   reabrir(): void {
     if (this.vigente) throw new RelacionEnOtroEstado('La relación laboral sigue vigente.');
     this.propiedades = { ...this.propiedades, fechaDeFin: null, causaDeFin: null };
+  }
+
+  /**
+   * Cambia desde cuándo corre la antigüedad (CorregirAntiguedad: con motivo y auditoría).
+   * @throws TrabajadorInvalido si es posterior al inicio de la relación o no es una fecha.
+   */
+  corregirAntiguedad(antiguedadDesde: string): void {
+    exigirAntiguedad(antiguedadDesde, this.propiedades.fechaDeInicio);
+    this.propiedades = { ...this.propiedades, antiguedadDesde };
+  }
+
+  /**
+   * Anota el envío del contrato escrito a la DGT (CT art. 28) o la entrega de la constancia del contrato verbal (art. 27).
+   * @throws TrabajadorInvalido si el dato no va con el tipo de contrato (escrito o verbal).
+   */
+  registrarPapeles(papeles: PapelesDelContrato): void {
+    const nuevos = { ...this.propiedades, ...papeles };
+    exigirPapelesDelContrato(nuevos);
+    this.propiedades = nuevos;
   }
 
   /** Copia la localidad y el grupo del trabajador. */

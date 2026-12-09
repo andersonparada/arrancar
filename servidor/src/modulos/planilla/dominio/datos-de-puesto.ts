@@ -7,6 +7,8 @@ export const JORNADAS = ['diurna', 'mixta', 'nocturna', 'parcial'] as const;
 export const DESTINOS_DEL_COSTO = ['administracion', 'ventas', 'produccion'] as const;
 export const CLASES_DE_TRABAJO = ['manual', 'intelectual', 'domestico'] as const;
 export const TIPOS_DE_CONTRATO = ['indefinido', 'plazo_fijo', 'obra_determinada'] as const;
+/** Si la labor del puesto es de todo el año o de temporada (CT arts. 25 y 26); de ella sale el contrato que se propone. */
+export const NATURALEZAS_DE_LA_LABOR = ['permanente', 'temporal'] as const;
 
 export type TipoDePago = (typeof TIPOS_DE_PAGO)[number];
 export type Periodicidad = (typeof PERIODICIDADES)[number];
@@ -15,6 +17,7 @@ export type Jornada = (typeof JORNADAS)[number];
 export type DestinoDelCosto = (typeof DESTINOS_DEL_COSTO)[number];
 export type ClaseDeTrabajo = (typeof CLASES_DE_TRABAJO)[number];
 export type TipoDeContrato = (typeof TIPOS_DE_CONTRATO)[number];
+export type NaturalezaDeLaLabor = (typeof NATURALEZAS_DE_LA_LABOR)[number];
 
 /** Un concepto que el puesto propone con su valor; nulos, se usa el del concepto. */
 export interface ConceptoDePuesto {
@@ -41,7 +44,7 @@ export interface DatosDePuesto {
   horasSemanales: string | null;
   destinoDelCosto: DestinoDelCosto;
   claseDeTrabajo: ClaseDeTrabajo;
-  tipoDeContrato: TipoDeContrato;
+  naturalezaDeLaLabor: NaturalezaDeLaLabor;
   conceptos: ConceptoDePuesto[];
   activo: boolean;
 }

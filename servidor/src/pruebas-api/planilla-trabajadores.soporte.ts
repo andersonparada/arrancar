@@ -65,7 +65,7 @@ export const datosDePuesto = (n: number, cambios: Record<string, unknown> = {}) 
   horasSemanales: null,
   destinoDelCosto: 'produccion',
   claseDeTrabajo: 'manual',
-  tipoDeContrato: 'obra_determinada',
+  naturalezaDeLaLabor: 'temporal',
   ...cambios,
 });
 

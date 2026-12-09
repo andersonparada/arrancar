@@ -32,6 +32,8 @@ export const condiciones = esquemaPlanilla.table(
     relacionId: uuid().notNull(),
     vigenteDesde: date({ mode: 'string' }).notNull(),
     vigenteHasta: date({ mode: 'string' }),
+    /** Cuándo se envió a la DGT la modificación del contrato escrito que trae esta condición (CT art. 28). */
+    fechaDeEnvioADgt: date({ mode: 'string' }),
     grupoDePagoId: uuid().notNull(),
     localidadId: uuid().notNull(),
     departamentoId: uuid(),

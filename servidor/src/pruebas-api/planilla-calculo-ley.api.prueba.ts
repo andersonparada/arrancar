@@ -88,7 +88,7 @@ async function sueldoMensual(periodicidad: 'mensual' | 'quincenal') {
     horasSemanales: null,
     destinoDelCosto: 'administracion',
     claseDeTrabajo: 'intelectual',
-    tipoDeContrato: 'indefinido',
+    naturalezaDeLaLabor: 'permanente',
   });
   const isr = (
     (await cuenta.propietario.get('/api/planilla/conceptos')).cuerpo as Array<{ id: string; codigo: string }>

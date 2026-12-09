@@ -7,11 +7,13 @@ const UNIDADES = { mes: 'Mes', quincena: 'Quincena', semana: 'Semana', dia: 'Dí
 const JORNADAS = { diurna: 'Diurna', mixta: 'Mixta', nocturna: 'Nocturna', parcial: 'Parcial' };
 const DESTINOS = { administracion: 'Administración', ventas: 'Ventas', produccion: 'Producción' };
 const CLASES = { manual: 'Manual', intelectual: 'Intelectual', domestico: 'Doméstico' };
-const CONTRATOS = {
-  indefinido: 'Indefinido',
-  plazo_fijo: 'Plazo fijo',
-  obra_determinada: 'Obra determinada (temporada)',
-};
+const NATURALEZAS = { permanente: 'Permanente', temporal: 'Temporal' };
+
+/** La ayuda de la columna «Naturaleza de la labor»: ejemplos de cualquier rubro (dictamen laboral §5). */
+export const NOTAS_DE_PUESTOS = [
+  'Naturaleza de la labor: Temporal es la de una cosecha o una obra que termina (cosecha de tabaco, corte de milpa); ' +
+    'Permanente es la que se necesita todo el año (ordeño, cuido de ganado, papaya que se cosecha todo el año, secretaria).',
+];
 
 const columnasDeIdentificacion = (departamentos: () => Promise<OpcionDeReferencia[]>): Columna[] => [
   { clave: 'nombre', titulo: 'Nombre', requerido: true, tipo: 'texto' },
@@ -42,7 +44,13 @@ const columnasDelPago = (): Columna[] => [
   { clave: 'horasSemanales', titulo: 'Horas semanales', requerido: false, tipo: 'decimal' },
   { clave: 'destinoDelCosto', titulo: 'Destino del costo', requerido: true, tipo: 'lista', opciones: DESTINOS },
   { clave: 'claseDeTrabajo', titulo: 'Clase de trabajo', requerido: true, tipo: 'lista', opciones: CLASES },
-  { clave: 'tipoDeContrato', titulo: 'Tipo de contrato', requerido: true, tipo: 'lista', opciones: CONTRATOS },
+  {
+    clave: 'naturalezaDeLaLabor',
+    titulo: 'Naturaleza de la labor',
+    requerido: true,
+    tipo: 'lista',
+    opciones: NATURALEZAS,
+  },
 ];
 
 /**

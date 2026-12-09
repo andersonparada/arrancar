@@ -38,9 +38,9 @@ function opcionesDelExcel(): OpcionesDelExcelDeTrabajadores {
 
 /** Cada fila importada es un lote de una persona del alta rápida; la fecha de nacimiento ya viene (P-24). */
 const altaDeUnaFila = (altaRapida: AltaRapidaDeTrabajadores) => (operador: Operador, solicitud: TrabajadorEnExcel) => {
-  const { tipoDeContrato, fechaDeInicio, fechaDeFinEstimada, puestoId, grupoDePagoId, localidadId, ...persona } =
-    solicitud;
-  const lote = { localidadId, puestoId, grupoDePagoId, fechaDeInicio, fechaDeFinEstimada };
+  const { tipoDeContrato, descripcionDelHecho, fechaDeInicio, fechaDeFinEstimada, ...resto } = solicitud;
+  const { puestoId, grupoDePagoId, localidadId, ...persona } = resto;
+  const lote = { localidadId, puestoId, grupoDePagoId, fechaDeInicio, fechaDeFinEstimada, descripcionDelHecho };
   const personas = [{ ...persona, declaraMayoriaDeEdad: false }];
   return altaRapida.ejecutar(
     operador,

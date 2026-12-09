@@ -43,6 +43,23 @@ export class UsoDePlanillaDrizzle implements UsoDePlanilla {
     return filas.length > 0;
   }
 
+  async finiquitoPagadoDe(relacionId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: recibos.id })
+      .from(recibos)
+      .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
+      .where(
+        and(
+          eq(recibos.relacionId, relacionId),
+          eq(recibos.vigente, true),
+          eq(planillas.tipo, 'finiquito'),
+          inArray(recibos.estadoDePago, ['pagado', 'sin_pago']),
+        ),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+
   async planillaPosterior(trabajadorId: string, fecha: string): Promise<boolean> {
     const filas = await transaccionEnCurso()
       .select({ id: recibos.id })

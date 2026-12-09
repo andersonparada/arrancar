@@ -25,7 +25,7 @@ const datos = (cambios: Record<string, unknown> = {}) => {
     horasSemanales: null,
     destinoDelCosto: 'produccion',
     claseDeTrabajo: 'manual',
-    tipoDeContrato: 'obra_determinada',
+    naturalezaDeLaLabor: 'temporal',
     ...cambios,
   };
 };
@@ -132,7 +132,7 @@ describe('puestos por API', () => {
   it('propone la clase, el contrato y los conceptos según el tipo de pago', async () => {
     const propuesta = await cuenta.propietario.get(`${RUTA}/propuesta?tipoDePago=jornal`);
 
-    expect(propuesta.cuerpo).toMatchObject({ claseDeTrabajo: 'manual', tipoDeContrato: 'obra_determinada' });
+    expect(propuesta.cuerpo).toMatchObject({ claseDeTrabajo: 'manual' });
     expect(propuesta.cuerpo.conceptos.map((c: { codigo: string }) => c.codigo)).toEqual(['JORNAL']);
   });
 

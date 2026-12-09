@@ -7,7 +7,13 @@ import { RelacionConTraslape, RelacionEnOtroEstado } from '../../../dominio/erro
 import { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
 import type { Trabajador } from '../../../dominio/trabajador.js';
 import { exigirMayorDeEdad } from '../../../dominio/reglas-de-trabajador.js';
-import type { FichaDeTrabajador, SolicitudDeCondicion, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
+import type {
+  FichaDeTrabajador,
+  SolicitudDeCondicion,
+  SolicitudDeRelacion,
+  VistaDelTrabajador,
+} from '../../dto/trabajador.dto.js';
+import { antiguedadPropuesta } from './antiguedad-propuesta.js';
 import { agregarCondicion } from '../condiciones/agregar-condicion.js';
 import {
   fichaDe,
@@ -18,7 +24,7 @@ import {
 
 interface Reingreso {
   trabajadorId: string;
-  relacion: DatosDeRelacion;
+  relacion: SolicitudDeRelacion;
   condicion: Omit<SolicitudDeCondicion, 'vigenteDesde'>;
   vista: VistaDelTrabajador;
 }
@@ -40,22 +46,62 @@ export class IniciarRelacion {
     return dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const trabajador = await trabajadorExistente(dependencias.trabajadores, trabajadorId);
       await this.exigirReingresable(trabajadorId, datos.fechaDeInicio);
-      const propias = trabajador.instantanea();
-      exigirMayorDeEdad(propias.fechaDeNacimiento, datos.fechaDeInicio);
-      const tercero = await dependencias.terceros.obtener(propias.terceroId);
-      const datosDeCondicion = await dependencias.preparador.preparar(
-        { ...condicion, vigenteDesde: datos.fechaDeInicio },
-        { ...vista, tieneNit: tercero.tieneNit },
-      );
-      const relacion = await this.abrirRelacion(operador, { trabajador, datos, datosDeCondicion });
-      await dependencias.auditoria.registrar({
-        recurso: RECURSO_DE_TRABAJADORES,
-        registroId: trabajadorId,
-        accion: 'crear',
-        anterior: { relacion: relacion.instantanea() },
+      const datosDeCondicion = await this.condicionDelReingreso(trabajador, { datos, condicion, vista });
+      const antiguedadDesde = await this.antiguedadDeLaRelacion(operador, {
+        trabajadorId,
+        solicitada: datos,
+        condicion,
       });
+      const relacion = await this.abrirRelacion(operador, {
+        trabajador,
+        datos: { ...datos, antiguedadDesde },
+        datosDeCondicion,
+      });
+      await this.auditar(trabajadorId, relacion);
       return fichaDe(dependencias, operador, { trabajadorId, vista });
     });
+  }
+
+  private auditar(trabajadorId: string, relacion: RelacionLaboral): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_TRABAJADORES,
+      registroId: trabajadorId,
+      accion: 'crear',
+      anterior: { relacion: relacion.instantanea() },
+    });
+  }
+
+  /** Revisa la edad y arma la primera condición de la relación nueva. */
+  private async condicionDelReingreso(
+    trabajador: Trabajador,
+    { datos, condicion, vista }: Pick<Reingreso, 'condicion' | 'vista'> & { datos: SolicitudDeRelacion },
+  ): Promise<DatosDeCondicion> {
+    const propias = trabajador.instantanea();
+    exigirMayorDeEdad(propias.fechaDeNacimiento, datos.fechaDeInicio);
+    const tercero = await this.dependencias.terceros.obtener(propias.terceroId);
+    return this.dependencias.preparador.preparar(
+      { ...condicion, vigenteDesde: datos.fechaDeInicio },
+      { ...vista, tieneNit: tercero.tieneNit },
+    );
+  }
+
+  /** La que pide el usuario; si no, la propuesta por las cuatro condiciones de §23.7.4. */
+  private async antiguedadDeLaRelacion(
+    operador: Operador,
+    {
+      trabajadorId,
+      solicitada,
+      condicion,
+    }: { trabajadorId: string; solicitada: SolicitudDeRelacion; condicion: Reingreso['condicion'] },
+  ): Promise<string> {
+    if (solicitada.antiguedadDesde !== null) return solicitada.antiguedadDesde;
+    const puesto = await this.dependencias.puestos.obtener(condicion.puestoId);
+    const propuesta = await antiguedadPropuesta(this.dependencias, operador, {
+      trabajadorId,
+      fechaDeInicio: solicitada.fechaDeInicio,
+      naturalezaDelPuesto: puesto.naturalezaDeLaLabor,
+    });
+    return propuesta.antiguedadDesde;
   }
 
   private async exigirReingresable(trabajadorId: string, fechaDeInicio: string): Promise<void> {

@@ -78,5 +78,34 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'planilla.relaciones.dias_sin_actividad',
+    descripcion:
+      'Días sin novedades tras los cuales una relación por jornal, destajo o mixto avisa «sin actividad» y propone terminarla por fin de plazo u obra (7 a 365).',
+    esquema: z.number().int().min(7).max(365),
+    predeterminado: 30,
+    niveles: NIVELES,
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.antiguedad.dias_de_hueco_que_no_cortan',
+    descripcion:
+      'Entre una relación de temporada terminada y la siguiente, cuántos días de hueco como máximo no cortan la antigüedad. Sin valor, el hueco no se evalúa y se avisa siempre (cifra pendiente del abogado).',
+    esquema: z.number().int().min(0).max(3650).nullable(),
+    predeterminado: null,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.antiguedad.dias_de_hueco_minimo',
+    descripcion:
+      'Tope de la instalación para los días de hueco que no cortan la antigüedad: la empresa puede subirlos, nunca bajarlos de aquí (un hueco mayor que no corta favorece al trabajador).',
+    esquema: z.number().int().min(0).max(3650).nullable(),
+    predeterminado: null,
+    niveles: ['instalacion'],
+    publica: false,
+    auditada: true,
+  }),
   ...configuracionDeAprobacion,
 ];

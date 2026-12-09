@@ -3,7 +3,7 @@ import { politicaPorAlcance, politicaPorAlcanceOpcional } from '../../../core/ba
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { TipoDeContrato } from '../../dominio/datos-de-puesto.js';
-import type { CausaDeFin } from '../../dominio/datos-de-relacion.js';
+import type { CausaDeFin, ModalidadDelPlazo } from '../../dominio/datos-de-relacion.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { reglasDeRelacion } from './relaciones-laborales.restricciones.js';
@@ -26,12 +26,22 @@ export const relacionesLaborales = esquemaPlanilla.table(
     localidadId: uuid().notNull(),
     grupoDePagoId: uuid(),
     fechaDeInicio: date({ mode: 'string' }).notNull(),
+    /** De dónde corre la antigüedad (§23.7.4); nunca es posterior al inicio. */
+    antiguedadDesde: date({ mode: 'string' }).notNull(),
     fechaDeFin: date({ mode: 'string' }),
     tipoDeContrato: text().$type<TipoDeContrato>().notNull(),
+    /** Obligatoria con plazo fijo; nula con los otros dos tipos (CT art. 25). */
+    modalidadDelPlazo: text().$type<ModalidadDelPlazo>(),
+    /** Obligatoria con la modalidad `hecho` (10 a 300 letras); nula en las demás. */
+    descripcionDelHecho: text(),
     /** Obligatoria con plazo fijo u obra determinada; nula con indefinido (D22-9). */
     fechaDeFinEstimada: date({ mode: 'string' }),
     contratoEscrito: boolean().notNull().default(false),
-    fechaDeRegistroMintrab: date({ mode: 'string' }),
+    /** Obligatoria con contrato escrito; de ella corren los 15 días para enviarlo a la DGT (CT art. 28). */
+    fechaDeCelebracion: date({ mode: 'string' }),
+    fechaDeEnvioADgt: date({ mode: 'string' }),
+    /** La constancia del art. 27 del contrato verbal. */
+    constanciaVerbalEntregadaEn: date({ mode: 'string' }),
     causaDeFin: text().$type<CausaDeFin>(),
     observaciones: text(),
     ...marcasDeTiempo,

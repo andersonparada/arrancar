@@ -7,7 +7,7 @@ import {
   DESTINOS_DEL_COSTO,
   JORNADAS,
   PERIODICIDADES,
-  TIPOS_DE_CONTRATO,
+  NATURALEZAS_DE_LA_LABOR,
   TIPOS_DE_PAGO,
   UNIDADES_DEL_SALARIO,
 } from '../../dominio/datos-de-puesto.js';
@@ -28,7 +28,7 @@ type Columnas = Record<
   | 'horasSemanales'
   | 'destinoDelCosto'
   | 'claseDeTrabajo'
-  | 'tipoDeContrato'
+  | 'naturalezaDeLaLabor'
   | 'activo',
   AnyPgColumn
 >;
@@ -64,7 +64,7 @@ export function reglasDePuesto(t: Columnas) {
     check('puestos_jornada_valida', sql`${t.jornada} in (${lista(JORNADAS)})`),
     check('puestos_destino_valido', sql`${t.destinoDelCosto} in (${lista(DESTINOS_DEL_COSTO)})`),
     check('puestos_clase_valida', sql`${t.claseDeTrabajo} in (${lista(CLASES_DE_TRABAJO)})`),
-    check('puestos_contrato_valido', sql`${t.tipoDeContrato} in (${lista(TIPOS_DE_CONTRATO)})`),
+    check('puestos_naturaleza_valida', sql`${t.naturalezaDeLaLabor} in (${lista(NATURALEZAS_DE_LA_LABOR)})`),
     ...reglasDelSalario(t),
     check(
       'puestos_horas_de_la_jornada_parcial',

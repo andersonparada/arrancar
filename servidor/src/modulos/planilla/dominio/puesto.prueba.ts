@@ -20,7 +20,7 @@ const secretaria = (cambios: Partial<DatosDePuesto> = {}): DatosDePuesto => ({
   horasSemanales: null,
   destinoDelCosto: 'administracion',
   claseDeTrabajo: 'intelectual',
-  tipoDeContrato: 'indefinido',
+  naturalezaDeLaLabor: 'permanente',
   conceptos: [],
   activo: true,
   ...cambios,
@@ -36,7 +36,7 @@ const cortador = (cambios: Partial<DatosDePuesto> = {}): DatosDePuesto =>
     salarioBase: '110.00',
     unidadDelSalario: 'dia',
     claseDeTrabajo: 'manual',
-    tipoDeContrato: 'obra_determinada',
+    naturalezaDeLaLabor: 'temporal',
     destinoDelCosto: 'produccion',
     ...cambios,
   });

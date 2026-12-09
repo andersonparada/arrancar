@@ -44,9 +44,6 @@ export const recurso = definirRecurso({
       { manual: 'Manual', intelectual: 'Intelectual', domestico: 'Doméstico' },
       { requerido: true },
     ),
-    tipoDeContrato: lista(
-      { indefinido: 'Indefinido', plazo_fijo: 'Plazo fijo', obra_determinada: 'Obra determinada (temporada)' },
-      { requerido: true },
-    ),
+    naturalezaDeLaLabor: lista({ permanente: 'Permanente', temporal: 'Temporal' }, { requerido: true }),
   },
 });

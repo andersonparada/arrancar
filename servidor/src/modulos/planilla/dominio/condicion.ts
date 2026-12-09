@@ -2,7 +2,7 @@ import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeCondicion } from './datos-de-condicion.js';
 import { CondicionConTraslape, TrabajadorInvalido } from './errores-de-trabajador.js';
-import { diaAnterior } from './fecha-iso.js';
+import { diaAnterior, esFechaIso } from './fecha-iso.js';
 import { validarDatosDeCondicion } from './reglas-de-condicion.js';
 
 export type CondicionId = Identificador<'Condicion'>;
@@ -19,6 +19,8 @@ export interface PropiedadesDeCondicion extends DatosDeCondicion {
   relacionId: string;
   /** Nula mientras rige; se pone sola al crear la siguiente. */
   vigenteHasta: string | null;
+  /** Cuándo se envió a la DGT la modificación de contrato escrito que trae esta condición (CT art. 28). */
+  fechaDeEnvioADgt: string | null;
 }
 
 /** @throws TrabajadorInvalido si la vigencia cae fuera de la relación. */
@@ -50,6 +52,7 @@ export class Condicion extends Entidad<CondicionId> {
       empresaId,
       relacionId: nueva.relacionId,
       vigenteHasta: null,
+      fechaDeEnvioADgt: null,
     });
   }
 
@@ -76,6 +79,18 @@ export class Condicion extends Entidad<CondicionId> {
   /** La reabre (se eliminó la siguiente) o la cierra en la fecha de fin de la relación. */
   fijarVigenteHasta(fecha: string | null): void {
     this.propiedades = { ...this.propiedades, vigenteHasta: fecha };
+  }
+
+  /**
+   * Anota cuándo se envió a la DGT la modificación que trae la condición. Es lo único que se escribe en una condición que
+   * ya tiene recibos (el disparador de la base lo permite).
+   * @throws TrabajadorInvalido si la fecha no es del calendario o es anterior a la vigencia de la condición.
+   */
+  registrarEnvioADgt(fecha: string | null): void {
+    if (fecha !== null && (!esFechaIso(fecha) || fecha < this.propiedades.vigenteDesde)) {
+      throw new TrabajadorInvalido('La fecha de envío a la DGT no puede ser anterior a la vigencia de la condición.');
+    }
+    this.propiedades = { ...this.propiedades, fechaDeEnvioADgt: fecha };
   }
 
   /** ¿Rige en esa fecha? */

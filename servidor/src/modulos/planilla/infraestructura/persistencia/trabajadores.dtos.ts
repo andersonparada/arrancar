@@ -6,6 +6,7 @@ import type {
   TrabajadorDto,
 } from '../../aplicacion/dto/trabajador.dto.js';
 import { conceptosDeSistemaDelPuesto } from '../../dominio/conceptos-de-sistema-del-puesto.js';
+import type { DerivadosDeRelacion } from './derivados-de-relaciones.drizzle.js';
 import type { condiciones } from './condiciones.tablas.js';
 import type { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import type { trabajadores } from './trabajadores.tablas.js';
@@ -33,9 +34,12 @@ export function trabajadorDto(fila: FilaDeTrabajador): TrabajadorDto {
   };
 }
 
-export function relacionDto(fila: typeof relacionesLaborales.$inferSelect): RelacionDto {
+export function relacionDto(
+  fila: typeof relacionesLaborales.$inferSelect,
+  derivados: DerivadosDeRelacion,
+): RelacionDto {
   const { empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...dto } = fila;
-  return dto;
+  return { ...dto, ...derivados };
 }
 
 /** De la fila de `condiciones` y sus conceptos a lo que ve la pantalla. */

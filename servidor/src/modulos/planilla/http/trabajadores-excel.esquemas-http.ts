@@ -44,6 +44,7 @@ export const esquemaTrabajadorEnExcel = z.object({
   localidadId: idObligatorio(),
   fechaDeInicio: fechaObligatoria(),
   fechaDeFinEstimada: fechaOpcional(),
+  descripcionDelHecho: textoOpcionalDeExcel,
   tipoDeContrato: z
     .enum(TIPOS_DE_CONTRATO)
     .nullish()

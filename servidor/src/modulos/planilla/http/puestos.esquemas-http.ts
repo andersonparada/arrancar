@@ -13,7 +13,7 @@ import {
   DESTINOS_DEL_COSTO,
   JORNADAS,
   PERIODICIDADES,
-  TIPOS_DE_CONTRATO,
+  NATURALEZAS_DE_LA_LABOR,
   TIPOS_DE_PAGO,
   UNIDADES_DEL_SALARIO,
 } from '../dominio/datos-de-puesto.js';
@@ -38,7 +38,7 @@ const camposDelPuesto = {
   horasSemanales: decimalOpcional(1),
   destinoDelCosto: opcionObligatoria(DESTINOS_DEL_COSTO),
   claseDeTrabajo: opcionObligatoria(CLASES_DE_TRABAJO),
-  tipoDeContrato: opcionObligatoria(TIPOS_DE_CONTRATO),
+  naturalezaDeLaLabor: opcionObligatoria(NATURALEZAS_DE_LA_LABOR),
 };
 
 /**

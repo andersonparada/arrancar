@@ -4,7 +4,7 @@ import {
   DESTINOS_DEL_COSTO,
   JORNADAS,
   PERIODICIDADES,
-  TIPOS_DE_CONTRATO,
+  NATURALEZAS_DE_LA_LABOR,
   TIPOS_DE_PAGO,
   UNIDADES_DEL_SALARIO,
   type DatosDePuesto,
@@ -52,7 +52,7 @@ function exigirOpciones(datos: DatosDePuesto): void {
   exigirOpcion(datos.jornada, JORNADAS, 'Jornada');
   exigirOpcion(datos.destinoDelCosto, DESTINOS_DEL_COSTO, 'Destino del costo');
   exigirOpcion(datos.claseDeTrabajo, CLASES_DE_TRABAJO, 'Clase de trabajo');
-  exigirOpcion(datos.tipoDeContrato, TIPOS_DE_CONTRATO, 'Tipo de contrato');
+  exigirOpcion(datos.naturalezaDeLaLabor, NATURALEZAS_DE_LA_LABOR, 'Naturaleza de la labor');
 }
 
 /** El salario con dos decimales (mayor que cero), o `null` si no lleva. */

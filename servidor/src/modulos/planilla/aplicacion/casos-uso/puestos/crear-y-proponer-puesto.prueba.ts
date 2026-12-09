@@ -100,18 +100,18 @@ describe('crear un puesto', () => {
 });
 
 describe('proponer un puesto', () => {
-  it('con jornal, destajo o mixto propone trabajo manual por temporada y lo que el motor agrega', async () => {
+  it('con jornal, destajo o mixto propone trabajo manual y lo que el motor agrega', async () => {
     const propuesta = await casos.proponer.ejecutar(operador, 'mixto');
 
-    expect(propuesta).toMatchObject({ claseDeTrabajo: 'manual', tipoDeContrato: 'obra_determinada' });
+    expect(propuesta).toMatchObject({ claseDeTrabajo: 'manual' });
     expect(codigos(propuesta)).toEqual(['JORNAL', 'DESTAJO']);
     expect(propuesta.conceptosDeSistema).toHaveLength(3);
   });
 
-  it('con sueldo propone contrato indefinido y deja la clase de trabajo al usuario', async () => {
+  it('con sueldo deja la clase de trabajo al usuario', async () => {
     const propuesta = await casos.proponer.ejecutar(operador, 'sueldo');
 
-    expect(propuesta).toMatchObject({ claseDeTrabajo: null, tipoDeContrato: 'indefinido' });
+    expect(propuesta).toMatchObject({ claseDeTrabajo: null });
     expect(codigos(propuesta)).toEqual(['SUELDO']);
   });
 });

@@ -7,11 +7,12 @@ import {
   idObligatorio,
   idOpcional,
   opcionObligatoria,
+  opcionOpcional,
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { FORMAS_DE_PAGO, SEXOS, TIPOS_DE_CUENTA } from '../dominio/datos-de-trabajador.js';
-import { CAUSAS_DE_FIN } from '../dominio/datos-de-relacion.js';
+import { CAUSAS_DE_FIN, MODALIDADES_DEL_PLAZO } from '../dominio/datos-de-relacion.js';
 import {
   CLASES_DE_TRABAJO,
   DESTINOS_DEL_COSTO,
@@ -53,10 +54,16 @@ const esquemaDatosDeTrabajador = z.object({
 
 export const esquemaRelacion = z.object({
   fechaDeInicio: fechaObligatoria(),
+  /** Sin ella el servidor propone la antigüedad (§23.7.4). */
+  antiguedadDesde: fechaOpcional(),
   tipoDeContrato: opcionObligatoria(TIPOS_DE_CONTRATO),
+  modalidadDelPlazo: opcionOpcional(MODALIDADES_DEL_PLAZO),
+  descripcionDelHecho: textoOpcional(300),
   fechaDeFinEstimada: fechaOpcional(),
   contratoEscrito: z.boolean().default(false),
-  fechaDeRegistroMintrab: fechaOpcional(),
+  fechaDeCelebracion: fechaOpcional(),
+  fechaDeEnvioADgt: fechaOpcional(),
+  constanciaVerbalEntregadaEn: fechaOpcional(),
   observaciones: textoOpcional(300),
 });
 

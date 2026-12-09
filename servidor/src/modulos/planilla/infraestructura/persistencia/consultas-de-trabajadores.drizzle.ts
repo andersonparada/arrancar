@@ -12,6 +12,7 @@ import type {
 } from '../../aplicacion/puertos/consultas-de-trabajadores.js';
 import { condicionesConConceptos } from './condiciones-con-conceptos.drizzle.js';
 import { condiciones } from './condiciones.tablas.js';
+import { derivadosDeRelaciones } from './derivados-de-relaciones.drizzle.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { relacionDto, trabajadorDto } from './trabajadores.dtos.js';
 import { trabajadores } from './trabajadores.tablas.js';
@@ -47,7 +48,8 @@ export class ConsultasDeTrabajadoresDrizzle implements ConsultasDeTrabajadores {
       .from(relacionesLaborales)
       .where(eq(relacionesLaborales.trabajadorId, trabajadorId))
       .orderBy(desc(relacionesLaborales.fechaDeInicio));
-    return filas.map(relacionDto);
+    const derivados = await derivadosDeRelaciones(filas);
+    return filas.map((fila, i) => relacionDto(fila, derivados[i]!));
   }
 
   async condicionesDe(trabajadorId: string): Promise<CondicionDto[]> {

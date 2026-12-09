@@ -134,6 +134,13 @@
       "when": 1796849145037,
       "tag": "0018_es_madre",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796851184073,
+      "tag": "0019_contratos_y_antiguedad",
+      "breakpoints": true
     }
   ]
 }

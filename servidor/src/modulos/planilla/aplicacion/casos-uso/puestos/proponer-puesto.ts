@@ -5,20 +5,20 @@ import type { PropuestaDePuesto } from '../../dto/puesto.dto.js';
 import type { DependenciasDePuestos } from './dependencias-de-puestos.js';
 
 /** Lo que el formulario propone al elegir el tipo de pago (dictamen §22, D22-9 y D22-10). */
-const PROPUESTA_POR_TIPO: Record<TipoDePago, Pick<PropuestaDePuesto, 'claseDeTrabajo' | 'tipoDeContrato'>> = {
-  sueldo: { claseDeTrabajo: null, tipoDeContrato: 'indefinido' },
-  jornal: { claseDeTrabajo: 'manual', tipoDeContrato: 'obra_determinada' },
-  destajo: { claseDeTrabajo: 'manual', tipoDeContrato: 'obra_determinada' },
-  mixto: { claseDeTrabajo: 'manual', tipoDeContrato: 'obra_determinada' },
+const PROPUESTA_POR_TIPO: Record<TipoDePago, Pick<PropuestaDePuesto, 'claseDeTrabajo'>> = {
+  sueldo: { claseDeTrabajo: null },
+  jornal: { claseDeTrabajo: 'manual' },
+  destajo: { claseDeTrabajo: 'manual' },
+  mixto: { claseDeTrabajo: 'manual' },
 };
 
 export class ProponerPuesto {
   constructor(private readonly dependencias: Pick<DependenciasDePuestos, 'unidadDeTrabajo' | 'preparador'>) {}
 
   /**
-   * Los conceptos de oficio, la clase de trabajo, el contrato y lo que el motor agrega solo, según cómo se paga. Con
-   * jornal, destajo o mixto se propone trabajo manual por temporada; con sueldo, contrato indefinido (la clase de
-   * trabajo del sueldo depende del puesto: se propone intelectual y el usuario la corrige).
+   * Los conceptos de oficio, la clase de trabajo y lo que el motor agrega solo, según cómo se paga. Con jornal, destajo
+   * o mixto se propone trabajo manual; con sueldo, la clase depende del puesto y el usuario la elige. La naturaleza de la
+   * labor (permanente o temporal) no se propone: depende del puesto, no de cómo se paga, y el formulario la pide siempre.
    */
   ejecutar(operador: Operador, tipoDePago: TipoDePago): Promise<PropuestaDePuesto> {
     const { unidadDeTrabajo, preparador } = this.dependencias;

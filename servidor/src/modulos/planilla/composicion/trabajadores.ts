@@ -1,5 +1,9 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AltaRapidaDeTrabajadores } from '../aplicacion/casos-uso/alta-rapida/alta-rapida-de-trabajadores.js';
+import { RegistrarEnvioDeCondicionADgt } from '../aplicacion/casos-uso/condiciones/registrar-envio-de-condicion-a-dgt.js';
+import { CorregirAntiguedad } from '../aplicacion/casos-uso/trabajadores/corregir-antiguedad.js';
+import { RegistrarPapelesDelContrato } from '../aplicacion/casos-uso/trabajadores/registrar-papeles-del-contrato.js';
+import { ContratosControlador, rutasDeContratos } from '../http/contratos.controlador.js';
 import { CorregirCondicion } from '../aplicacion/casos-uso/condiciones/corregir-condicion.js';
 import { CrearCondicion } from '../aplicacion/casos-uso/condiciones/crear-condicion.js';
 import { EliminarCondicion } from '../aplicacion/casos-uso/condiciones/eliminar-condicion.js';
@@ -72,6 +76,7 @@ function dependenciasDeTrabajadores() {
     preparador: new PreparadorDeCondicion({ puestos, conceptos, ubicacion }),
     avisosDeCondicion: new AvisosDeCondicion({ cifras: lectorDeCifras, reloj, ubicacion, inscripcion }),
     uso: new UsoDePlanillaDrizzle(),
+    cifras: lectorDeCifras,
     politica: new PoliticaDeTrabajadoresEnConfiguracion(),
     registro: new RegistroDePersonasEnMediador(),
     operaciones: new RegistroDeOperacionesDrizzle(),
@@ -111,5 +116,14 @@ export function rutasDeTrabajadores() {
     aplicar: new AplicarPuestoACondiciones(dependencias),
   });
   const intercambio = intercambioDeTrabajadores(casos, dependencias);
-  return [rutasTrabajadores(ficha, intercambio), rutasDePuestosAplicados(puestosAplicados)];
+  const contratos = new ContratosControlador({
+    corregirAntiguedad: new CorregirAntiguedad(dependencias),
+    registrarPapeles: new RegistrarPapelesDelContrato(dependencias),
+    registrarEnvioDeCondicion: new RegistrarEnvioDeCondicionADgt(dependencias),
+  });
+  return [
+    rutasTrabajadores(ficha, intercambio),
+    rutasDePuestosAplicados(puestosAplicados),
+    rutasDeContratos(contratos),
+  ];
 }

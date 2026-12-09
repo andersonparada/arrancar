@@ -21,7 +21,10 @@ export class ListarTrabajadores {
 
 export class ObtenerTrabajador {
   constructor(
-    private readonly dependencias: Pick<DependenciasDeTrabajadores, 'unidadDeTrabajo' | 'consultas' | 'reloj'>,
+    private readonly dependencias: Pick<
+      DependenciasDeTrabajadores,
+      'unidadDeTrabajo' | 'consultas' | 'reloj' | 'cifras'
+    >,
   ) {}
 
   /**

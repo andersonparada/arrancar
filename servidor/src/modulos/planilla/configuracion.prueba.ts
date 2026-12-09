@@ -19,9 +19,17 @@ describe('configuración de Planilla', () => {
         'planilla.septimo.dias_de_la_semana',
         'planilla.bonificacion.jornada_parcial',
         'planilla.sin_dpi.dias_por_anio',
+        'planilla.relaciones.dias_sin_actividad',
+        'planilla.antiguedad.dias_de_hueco_que_no_cortan',
+        'planilla.antiguedad.dias_de_hueco_minimo',
       ]),
     );
-    for (const { niveles } of configuracionDePlanilla) expect(niveles).toEqual(['empresa', 'instalacion']);
+    for (const { clave, niveles } of configuracionDePlanilla) {
+      // El tope de la instalación para el hueco de la antigüedad no se baja en la empresa (§23.7.6).
+      const esperados =
+        clave === 'planilla.antiguedad.dias_de_hueco_minimo' ? ['instalacion'] : ['empresa', 'instalacion'];
+      expect(niveles, clave).toEqual(esperados);
+    }
   });
 
   it('cada predeterminado cumple su propio esquema', () => {
@@ -47,5 +55,25 @@ describe('configuración de Planilla', () => {
     expect(definicion('planilla.septimo.dias_de_la_semana').esquema.safeParse(5).success).toBe(true);
     expect(definicion('planilla.calculo.dias_por_mes').esquema.safeParse(31).success).toBe(false);
     expect(definicion('planilla.calculo.dias_por_mes').esquema.safeParse('reales').success).toBe(true);
+  });
+
+  it('los días sin actividad van de 7 a 365 (30 por omisión) y el hueco de la antigüedad no se evalúa mientras sea nulo', () => {
+    const sinActividad = definicion('planilla.relaciones.dias_sin_actividad');
+    expect(sinActividad.predeterminado).toBe(30);
+    expect([6, 7, 365, 366].map((dias) => sinActividad.esquema.safeParse(dias).success)).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+    for (const clave of [
+      'planilla.antiguedad.dias_de_hueco_que_no_cortan',
+      'planilla.antiguedad.dias_de_hueco_minimo',
+    ]) {
+      expect(definicion(clave).predeterminado, clave).toBeNull();
+      expect(definicion(clave).esquema.safeParse(15).success, clave).toBe(true);
+      expect(definicion(clave).esquema.safeParse(-1).success, clave).toBe(false);
+      expect(definicion(clave).auditada, clave).toBe(true);
+    }
   });
 });

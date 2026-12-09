@@ -115,7 +115,10 @@ export class CrearTrabajador {
   ): Promise<void> {
     const relacion = RelacionLaboral.crear(Identificador.desde(operador.empresaId), {
       trabajadorId: ficha.id.valor,
-      datos: solicitud.relacion,
+      datos: {
+        ...solicitud.relacion,
+        antiguedadDesde: solicitud.relacion.antiguedadDesde ?? solicitud.relacion.fechaDeInicio,
+      },
       ubicacion: { localidadId: datos.localidadId, grupoDePagoId: datos.grupoDePagoId },
     });
     await this.dependencias.relaciones.agregar(relacion);

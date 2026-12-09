@@ -43,6 +43,22 @@ const referencia = (
   ...(porCodigo ? { tambienPorCodigo: true } : {}),
 });
 
+const columnasDelContrato: Columna[] = [
+  {
+    clave: 'tipoDeContrato',
+    titulo: 'Tipo de contrato (si no, el que corresponde a la naturaleza del puesto)',
+    requerido: false,
+    tipo: 'lista',
+    opciones: CONTRATOS,
+  },
+  {
+    clave: 'descripcionDelHecho',
+    titulo: 'Hecho que da fin al contrato (plazo fijo)',
+    requerido: false,
+    tipo: 'texto',
+  },
+];
+
 const columnasDelPuesto = (opciones: OpcionesDelExcelDeTrabajadores): Columna[] => [
   referencia('puestoId', 'Puesto', { campoDeNombre: 'puestoNombre', opciones: opciones.puestos }),
   referencia('grupoDePagoId', 'Grupo de pago', {
@@ -57,13 +73,7 @@ const columnasDelPuesto = (opciones: OpcionesDelExcelDeTrabajadores): Columna[] 
   }),
   { clave: 'fechaDeInicio', titulo: 'Fecha de inicio', requerido: true, tipo: 'fecha' },
   { clave: 'fechaDeFinEstimada', titulo: 'Fecha de fin estimada', requerido: false, tipo: 'fecha' },
-  {
-    clave: 'tipoDeContrato',
-    titulo: 'Tipo de contrato (si no, el del puesto)',
-    requerido: false,
-    tipo: 'lista',
-    opciones: CONTRATOS,
-  },
+  ...columnasDelContrato,
 ];
 
 /**

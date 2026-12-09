@@ -13,7 +13,7 @@ import { ProponerPuesto } from '../aplicacion/casos-uso/puestos/proponer-puesto.
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
 import { PreparadorDePuesto } from '../aplicacion/preparador-de-puesto.js';
 import { PuestosControlador } from '../http/puestos.controlador.js';
-import { columnasDePuestos, columnasDePuestosSoloAlExportar } from '../http/puestos.columnas.js';
+import { columnasDePuestos, columnasDePuestosSoloAlExportar, NOTAS_DE_PUESTOS } from '../http/puestos.columnas.js';
 import { esquemaPuestoEnExcel } from '../http/puestos.esquemas-http.js';
 import { rutasPuestos } from '../http/puestos.rutas.js';
 import { ConsultasDeConceptosDelPuestoDrizzle } from '../infraestructura/persistencia/consultas-de-conceptos-del-puesto.drizzle.js';
@@ -64,6 +64,7 @@ function intercambioDePuestos(casos: ReturnType<typeof casosDeUso>) {
     nombre: 'Puestos',
     columnas: columnasDePuestos(opcionesDe(new ConsultasDepartamentosParaExcel(), 'nombre', 'codigo')),
     columnasSoloAlExportar: columnasDePuestosSoloAlExportar,
+    notasDeInstrucciones: NOTAS_DE_PUESTOS,
     validar: validadorDeZod(esquemaPuestoEnExcel),
     listar: async (operador) =>
       (await casos.listar.ejecutar(operador, conMontos)).map((puesto) => ({

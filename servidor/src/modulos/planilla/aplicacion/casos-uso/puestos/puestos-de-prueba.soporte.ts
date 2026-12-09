@@ -40,7 +40,7 @@ export const secretaria = (cambios: Partial<SolicitudDePuesto> = {}): SolicitudD
   horasSemanales: null,
   destinoDelCosto: 'administracion',
   claseDeTrabajo: 'intelectual',
-  tipoDeContrato: 'indefinido',
+  naturalezaDeLaLabor: 'permanente',
   ...cambios,
 });
 
@@ -54,7 +54,7 @@ export const cortador = (cambios: Partial<SolicitudDePuesto> = {}): SolicitudDeP
     salarioBase: '110.00',
     unidadDelSalario: 'dia',
     claseDeTrabajo: 'manual',
-    tipoDeContrato: 'obra_determinada',
+    naturalezaDeLaLabor: 'temporal',
     destinoDelCosto: 'produccion',
     ...cambios,
   });

@@ -49,11 +49,21 @@ export interface UsoDePlanilla {
   periodoAprobadoDelGrupo(grupoDePagoId: string, fecha: string): Promise<boolean>;
   /** ¿Hay planillas posteriores a la fecha con esta persona? (impide anular la terminación de su relación). */
   planillaPosterior(trabajadorId: string, fecha: string): Promise<boolean>;
+  /**
+   * ¿Tiene la relación un recibo de finiquito vigente pagado (o sin pago)? De ello depende si una recontratación corta la
+   * antigüedad (§23.7.4, condición 2). Sin finiquito, no.
+   */
+  finiquitoPagadoDe(relacionId: string): Promise<boolean>;
 }
 
 /** Las reglas de la empresa que afectan al alta (`planilla.trabajadores.permitir_sin_igss`). */
 export interface PoliticaDeTrabajadores {
   permitirSinIgss(contexto: ContextoEmpresa): Promise<boolean>;
+  /**
+   * Los días de hueco entre dos relaciones de temporada que no cortan la antigüedad (el mayor entre la cifra de la empresa
+   * y el tope de la instalación); `null` mientras no haya cifra: entonces el hueco no se evalúa.
+   */
+  diasDeHuecoQueNoCortan(contexto: ContextoEmpresa): Promise<number | null>;
 }
 
 /** Una persona que el alta rápida pide registrar en Terceros (sin papel de cliente ni de proveedor). */

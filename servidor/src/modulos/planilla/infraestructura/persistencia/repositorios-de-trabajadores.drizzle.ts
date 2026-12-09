@@ -148,6 +148,13 @@ export class RepositorioDeCondicionesDrizzle implements RepositorioDeCondiciones
     await this.escribirConceptos(condicion);
   }
 
+  async guardarEnvioADgt(condicion: Condicion): Promise<void> {
+    await transaccionEnCurso()
+      .update(condiciones)
+      .set({ fechaDeEnvioADgt: condicion.instantanea().fechaDeEnvioADgt })
+      .where(eq(condiciones.id, condicion.id.valor));
+  }
+
   async eliminar(condicion: Condicion): Promise<void> {
     await transaccionEnCurso().delete(condiciones).where(eq(condiciones.id, condicion.id.valor));
   }
