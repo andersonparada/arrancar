@@ -135,11 +135,65 @@ describe('la semilla 2026', () => {
     expect(await cuenta('salarios_minimos')).toBe(6);
     expect(await cuenta('circunscripciones')).toBe(22);
     expect(await cuenta('escala_de_suspension_sin_igss')).toBe(3);
-    expect(await cuenta('parametros_legales')).toBe(9);
+    expect(await cuenta('parametros_legales')).toBe(18);
     const { rows } = await propietario.query<{ valor: string }>(
       `select valor from planilla.parametros_legales where clave = 'igss_laboral_pct' and vigente_desde = '2026-01-01'`,
     );
-    expect(rows).toEqual([{ valor: '4.8300' }]);
+    expect(rows).toEqual([{ valor: '4.8300' }, { valor: '4.8300' }]);
+  });
+
+  it('PL-CR: el límite común del embargo se llama embargo_comun_max_pct y ya no existe el nombre viejo', async () => {
+    const { rows } = await propietario.query<{ clave: string; valor: string }>(
+      `select clave, valor from planilla.parametros_legales
+        where vigente_desde = '2026-01-01' and clave like 'embargo%' and version = (
+          select max(version) from planilla.parametros_legales p where p.clave = parametros_legales.clave and p.vigente_desde = '2026-01-01')
+        order by clave`,
+    );
+
+    expect(rows).toEqual([
+      { clave: 'embargo_adicional_con_alimentos_pct', valor: '10.0000' },
+      { clave: 'embargo_alimentos_max_pct', valor: '50.0000' },
+      { clave: 'embargo_comun_max_pct', valor: '35.0000' },
+      { clave: 'embargo_total_max_con_alimentos_pct', valor: '50.0000' },
+    ]);
+  });
+
+  it('PL-CR: la escala del art. 67 tiene su versión 2 (más de 2 meses, 6 y 9 → 3) y la 1 queda como estaba', async () => {
+    const { rows } = await propietario.query(
+      `select antiguedad_minima_meses as meses, comparacion, meses_cubiertos as cubre, version
+         from planilla.escala_de_suspension_sin_igss where vigente_desde = '2026-01-01' order by version, antiguedad_minima_meses`,
+    );
+
+    expect(rows).toEqual([
+      { meses: 2, comparacion: 'mayor_o_igual', cubre: 1, version: 1 },
+      { meses: 6, comparacion: 'mayor_o_igual', cubre: 2, version: 1 },
+      { meses: 9, comparacion: 'mayor_o_igual', cubre: 4, version: 1 },
+      { meses: 2, comparacion: 'mayor', cubre: 1, version: 2 },
+      { meses: 6, comparacion: 'mayor_o_igual', cubre: 2, version: 2 },
+      { meses: 9, comparacion: 'mayor_o_igual', cubre: 3, version: 2 },
+    ]);
+  });
+
+  it('PL-CR: las 22 circunscripciones tienen versión 2 sin «por cotejar» y se siembran las cifras del finiquito', async () => {
+    const circunscripciones = await propietario.query(
+      `select count(*)::int as n from planilla.circunscripciones where version = 2 and fuente not like '%cotejar%'`,
+    );
+    const finiquito = await propietario.query(
+      `select clave, valor from planilla.parametros_legales
+        where clave in ('aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola',
+          'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'contrato_verbal_dias_max') order by clave`,
+    );
+
+    expect(circunscripciones.rows).toEqual([{ n: 22 }]);
+    expect(finiquito.rows).toEqual([
+      { clave: 'aguinaldo_pct', valor: '100.0000' },
+      { clave: 'bono_14_pct', valor: '100.0000' },
+      { clave: 'contrato_verbal_dias_max', valor: '60.0000' },
+      { clave: 'vacaciones_dias_minimos_trabajados', valor: '150.0000' },
+      { clave: 'vacaciones_dias_por_anio', valor: '15.0000' },
+      { clave: 'vacaciones_meses_promedio_agricola', valor: '3.0000' },
+      { clave: 'vacaciones_meses_promedio_general', valor: '12.0000' },
+    ]);
   });
 
   it('el mínimo de maquila de la circunscripción 2 es el de §22.2: Q105.90 diarios y Q3,221.10 mensuales', async () => {

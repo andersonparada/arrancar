@@ -128,7 +128,13 @@ describe('las otras cuatro tablas', () => {
       ),
       bitacora: new BitacoraDeCifrasEnMemoria(),
     });
-    const escalon = { ...base, antiguedadMinimaMeses: 12, mesesCubiertos: 6, vigenteDesde: '2027-01-01' };
+    const escalon = {
+      ...base,
+      comparacion: 'mayor_o_igual' as const,
+      antiguedadMinimaMeses: 12,
+      mesesCubiertos: 6,
+      vigenteDesde: '2027-01-01',
+    };
 
     await expect(caso.ejecutar(soporte, { ...escalon, porcentaje: '150' })).rejects.toThrow(ParametroLegalInvalido);
     expect((await caso.ejecutar(soporte, { ...escalon, porcentaje: '50' })).version).toBe(1);
@@ -141,7 +147,13 @@ describe('las otras cuatro tablas', () => {
       repositorio: new CifrasEnMemoria<AsuetoLaboral>((a, b) => a.fecha === b.fecha),
       bitacora,
     });
-    const asueto = { ...base, fecha: '2027-03-08', nombre: 'Día de la Mujer', medioDia: false };
+    const asueto = {
+      ...base,
+      fecha: '2027-03-08',
+      nombre: 'Día de la Mujer',
+      medioDia: false,
+      aplicaA: 'todos' as const,
+    };
 
     await caso.ejecutar(soporte, { ...asueto, efecto: 'agrega' });
     await caso.ejecutar(soporte, { ...asueto, efecto: 'quita' });

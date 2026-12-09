@@ -15,7 +15,7 @@ import type {
   RegistroDePersonas,
   TerceroParaTrabajador,
 } from '../../puertos/puertos-de-la-ficha.js';
-import { MOTIVO_SIN_DOCUMENTO, MOTIVO_SIN_INSCRIPCION } from './motivos-de-alta-rapida.js';
+import { datosDeLaFichaRapida } from './datos-de-la-ficha-rapida.js';
 import { agregarCondicion } from '../condiciones/agregar-condicion.js';
 import { contextoDelTercero, revisarFichaNueva } from '../trabajadores/ayudas-de-la-ficha.js';
 import { codigoDeTrabajador } from '../trabajadores/crear-trabajador.js';
@@ -183,26 +183,8 @@ export class AltaRapidaDeTrabajadores {
     alta: AltaDeUna & { tercero: TerceroParaTrabajador },
     extra: { afiliadoIgss: boolean; hoy: string },
   ) {
-    const { persona, lote, tercero } = alta;
-    const motivoSinIgss = tercero.tieneDpi ? MOTIVO_SIN_INSCRIPCION : MOTIVO_SIN_DOCUMENTO;
-    return {
-      terceroId: tercero.id,
-      codigo: await codigoDeTrabajador(this.dependencias, '', extra.hoy),
-      sexo: persona.sexo,
-      fechaDeNacimiento: persona.fechaDeNacimiento,
-      nacionalidad: 'GT',
-      estadoCivil: null,
-      hijos: null,
-      vecindadDepartamentoCodigo: persona.vecindadDepartamentoCodigo,
-      vecindadMunicipioCodigo: persona.vecindadMunicipioCodigo,
-      afiliadoIgss: extra.afiliadoIgss,
-      numeroDeAfiliacion: null,
-      motivoSinIgss: extra.afiliadoIgss ? null : motivoSinIgss,
-      localidadId: lote.solicitud.localidadId,
-      grupoDePagoId: lote.solicitud.grupoDePagoId,
-      formaDePago: 'efectivo' as const,
-      cuenta: null,
-    };
+    const codigo = await codigoDeTrabajador(this.dependencias, '', extra.hoy);
+    return datosDeLaFichaRapida({ ...alta, codigo, afiliadoIgss: extra.afiliadoIgss });
   }
 
   private async crearRelacion(operador: Operador, ficha: Trabajador, lote: Lote): Promise<RelacionLaboral> {

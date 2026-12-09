@@ -74,7 +74,13 @@ describe('bonificación con los días reales del mes', () => {
 
 describe('séptimo y asuetos del sueldo semanal', () => {
   const condicion = { ...CONDICION_DE_SUELDO, salarioBase: 70_000, unidadDelSalario: 'semana' } as const;
-  const dia = { fecha: '2026-05-01', nombre: 'Día del Trabajo', medioDia: false, origen: 'ley' } as const;
+  const dia = {
+    fecha: '2026-05-01',
+    nombre: 'Día del Trabajo',
+    medioDia: false,
+    aplicaA: 'todos',
+    origen: 'ley',
+  } as const;
   const semana = { desde: '2026-04-27', hasta: '2026-05-03' };
 
   it('paga el asueto con el salario diario y no paga séptimo', () => {
@@ -174,7 +180,7 @@ describe('sueldo semanal con asueto', () => {
         periodo: semana,
         periodicidad: 'semanal',
         tramos: [tramoDe(semana, condicion, [asignadoDe('sueldo_ordinario')])],
-        asuetos: [{ fecha: '2026-05-01', nombre: 'Día del Trabajo', medioDia: false, origen: 'ley' }],
+        asuetos: [{ fecha: '2026-05-01', nombre: 'Día del Trabajo', medioDia: false, aplicaA: 'todos', origen: 'ley' }],
       }),
     );
 

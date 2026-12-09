@@ -16,11 +16,15 @@ export const asuetosLaborales = esquemaPlanilla.table(
     efecto: text({ enum: ['agrega', 'quita'] }).notNull(),
     nombre: text().notNull(),
     medioDia: boolean().notNull().default(false),
+    aplicaA: text({ enum: ['todos', 'madres'] })
+      .notNull()
+      .default('todos'),
     ...columnasDeVigencia,
   },
   (t) => [
     unique('asuetos_laborales_version_unica').on(t.fecha, t.version),
     check('asuetos_laborales_efecto_valido', sql`${t.efecto} in ('agrega', 'quita')`),
+    check('asuetos_laborales_aplica_a_valido', sql`${t.aplicaA} in ('todos', 'madres')`),
     check('asuetos_laborales_nombre_valido', sql`char_length(${t.nombre}) between 1 and 80`),
     check('asuetos_laborales_version_valida', sql`${t.version} >= 1`),
     check('asuetos_laborales_fuente_valida', sql`char_length(${t.fuente}) between 1 and 300`),

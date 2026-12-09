@@ -8,6 +8,7 @@ const COLUMNAS = {
   id: t.id,
   antiguedadMinimaMeses: t.antiguedadMinimaMeses,
   mesesCubiertos: t.mesesCubiertos,
+  comparacion: t.comparacion,
   porcentaje: t.porcentaje,
   vigenteDesde: t.vigenteDesde,
   version: t.version,

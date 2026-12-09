@@ -1,5 +1,5 @@
 import type { Feriado } from '../../core/calendario/dominio/feriado.js';
-import type { AsuetoLaboral } from './cifras.js';
+import type { AplicaAsueto, AsuetoLaboral } from './cifras.js';
 
 /** Un asueto del Código de Trabajo (art. 127) que Planilla paga: el que calcula el core o el que una ley agregó. */
 export interface AsuetoDePlanilla {
@@ -8,8 +8,13 @@ export interface AsuetoDePlanilla {
   nombre: string;
   /** Rige desde el mediodía (24 y 31 de diciembre). */
   medioDia: boolean;
+  /** A quiénes alcanza: el 10 de mayo es solo de las madres trabajadoras. */
+  aplicaA: AplicaAsueto;
   origen: 'ley' | 'asueto_laboral' | 'fiesta_local';
 }
+
+/** El 10 de mayo (Día de la Madre): asueto solo de las madres, sin traslado. Una ley que lo cambie se carga como fila. */
+const DIA_DE_LA_MADRE = '05-10';
 
 const mesYDia = (fecha: string): string => fecha.slice(5);
 
@@ -38,11 +43,23 @@ function disposicionSobre(calculado: Feriado, filas: readonly AsuetoLaboral[]): 
 }
 
 function deLey(feriado: Feriado): AsuetoDePlanilla {
-  return { fecha: feriado.fecha, nombre: feriado.nombre, medioDia: feriado.medioDia, origen: 'ley' };
+  const aplicaA = mesYDia(feriado.fecha) === DIA_DE_LA_MADRE ? 'madres' : 'todos';
+  return { fecha: feriado.fecha, nombre: feriado.nombre, medioDia: feriado.medioDia, aplicaA, origen: 'ley' };
+}
+
+/** Lo que Planilla agrega al calendario del core: el 10 de mayo, que el core no trae porque no es de todos. */
+function propiosDePlanilla(anio: number): Feriado[] {
+  return [{ fecha: `${anio}-${DIA_DE_LA_MADRE}`, nombre: 'Día de la Madre', origen: 'fijo', medioDia: false }];
 }
 
 function deLaLey(fila: AsuetoLaboral): AsuetoDePlanilla {
-  return { fecha: fila.fecha, nombre: fila.nombre, medioDia: fila.medioDia, origen: 'asueto_laboral' };
+  return {
+    fecha: fila.fecha,
+    nombre: fila.nombre,
+    medioDia: fila.medioDia,
+    aplicaA: fila.aplicaA,
+    origen: 'asueto_laboral',
+  };
 }
 
 function aplicarDisposicion(calculado: Feriado, filas: readonly AsuetoLaboral[]): AsuetoDePlanilla | null {
@@ -71,10 +88,10 @@ export function combinarAsuetos(
   calculados: readonly Feriado[],
   filas: readonly AsuetoLaboral[],
 ): AsuetoDePlanilla[] {
-  const deLosCalculados = calculados
+  const deLosCalculados = [...calculados, ...propiosDePlanilla(anio)]
     .map((calculado) => aplicarDisposicion(calculado, filas))
     .filter((asueto): asueto is AsuetoDePlanilla => asueto !== null);
-  return [...deLosCalculados, ...agregadosDelAnio(anio, calculados, filas)].sort((a, b) =>
-    a.fecha.localeCompare(b.fecha),
+  return [...deLosCalculados, ...agregadosDelAnio(anio, [...calculados, ...propiosDePlanilla(anio)], filas)].sort(
+    (a, b) => a.fecha.localeCompare(b.fecha),
   );
 }

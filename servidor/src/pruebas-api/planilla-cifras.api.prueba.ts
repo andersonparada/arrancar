@@ -104,7 +104,11 @@ describe('lectura de las cifras de la ley', () => {
 
     expect(circunscripciones.cuerpo).toHaveLength(22);
     expect(circunscripciones.cuerpo.filter((c: Cifra) => c.circunscripcion === 1)).toHaveLength(1);
-    expect(escala.cuerpo.map((e: Cifra) => e.mesesCubiertos).sort()).toEqual([1, 2, 4]);
+    expect(escala.cuerpo.map((e: Cifra) => e.mesesCubiertos).sort()).toEqual([1, 2, 3]);
+    expect(escala.cuerpo.find((e: Cifra) => e.antiguedadMinimaMeses === 2)).toMatchObject({
+      comparacion: 'mayor',
+      version: 2,
+    });
   });
 
   it('exige sesión, el módulo activo y el permiso de ver', async () => {
@@ -134,7 +138,7 @@ describe('agregar cifras (solo soporte)', () => {
     expect(primera.cuerpo).toMatchObject({ clave: 'igss_laboral_pct', version: 1, valor: '5.0000' });
     expect(corregida.cuerpo).toMatchObject({ version: 2, valor: '4.9000' });
     const igss = (r: { cuerpo: Cifra[] }) => r.cuerpo.find((p) => p.clave === 'igss_laboral_pct');
-    expect(igss(antes)).toMatchObject({ valor: '4.8300', version: 1 });
+    expect(igss(antes)).toMatchObject({ valor: '4.8300', version: 2 });
     expect(igss(despues)).toMatchObject({ valor: '4.9000', version: 2 });
   });
 
@@ -233,17 +237,17 @@ describe('calendario de asuetos de la planilla', () => {
     });
     const quita = await entorno.soporte.post('/api/planilla/parametros/asuetos', {
       ...base,
-      fecha: '2031-06-30',
+      fecha: '2031-10-20',
       efecto: 'quita',
-      nombre: 'Día del Ejército',
+      nombre: 'Día de la Revolución',
     });
     const de2031 = await cuenta.propietario.get('/api/planilla/parametros/asuetos/calendario?anio=2031');
     const de2030 = await cuenta.propietario.get('/api/planilla/parametros/asuetos/calendario?anio=2030');
 
     expect([agrega.estado, quita.estado]).toEqual([201, 201]);
     expect(fechas(de2031)).toContain('2031-03-08');
-    expect(fechas(de2031)).not.toContain('2031-06-30');
-    expect(fechas(de2030)).toContain('2030-06-30');
+    expect(fechas(de2031)).not.toContain('2031-10-20');
+    expect(fechas(de2030)).toContain('2030-10-20');
     expect((await cuenta.propietario.get('/api/planilla/parametros/asuetos')).cuerpo.length).toBeGreaterThanOrEqual(2);
   });
 

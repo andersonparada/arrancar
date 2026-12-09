@@ -81,6 +81,14 @@ function exigirIdentificacion(datos: DatosDeTrabajador): void {
   if (datos.nacionalidad !== 'GT') {
     throw new TrabajadorInvalido('Por ahora solo se registran trabajadores guatemaltecos.');
   }
+  exigirFamilia(datos);
+}
+
+/** Los hijos van de 0 a 40 y solo una trabajadora es madre. */
+function exigirFamilia(datos: DatosDeTrabajador): void {
+  if (datos.esMadre && datos.sexo !== 'F') {
+    throw new TrabajadorInvalido('Solo una trabajadora puede marcarse como madre.');
+  }
   if (datos.hijos !== null && (!Number.isInteger(datos.hijos) || datos.hijos < 0 || datos.hijos > 40)) {
     throw new TrabajadorInvalido('El número de hijos va de 0 a 40.');
   }

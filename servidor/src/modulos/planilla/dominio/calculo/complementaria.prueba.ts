@@ -35,7 +35,15 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
     expect(complementaria.devengado).toBe(montoDe(complementaria, 'HORAS_EXTRA'));
   });
 
-  const asueto = [{ fecha: '2026-03-04', nombre: 'Asueto de prueba', medioDia: false, origen: 'ley' as const }];
+  const asueto = [
+    {
+      fecha: '2026-03-04',
+      nombre: 'Asueto de prueba',
+      medioDia: false,
+      aplicaA: 'todos' as const,
+      origen: 'ley' as const,
+    },
+  ];
 
   /** Lo que la ordinaria ya pagó de séptimo y de asueto por semana, tomado de sus propias líneas. */
   const yaPagadoPor = (ordinaria: ReturnType<typeof reciboDe>, novedades = diasDeJornal(5)): YaPagado => {

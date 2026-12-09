@@ -22,9 +22,10 @@ export class AgregarEscalonDeSuspension extends AgregarCifraDeSoporte<EscalonDeS
   }
 
   protected resumen(fila: EscalonDeSuspension | NuevaCifra<EscalonDeSuspension>) {
-    const { antiguedadMinimaMeses, mesesCubiertos, porcentaje, vigenteDesde } = fila;
+    const { antiguedadMinimaMeses, comparacion, mesesCubiertos, porcentaje, vigenteDesde } = fila;
     return {
       antiguedadMinimaMeses,
+      comparacion,
       mesesCubiertos,
       porcentaje,
       vigenteDesde,

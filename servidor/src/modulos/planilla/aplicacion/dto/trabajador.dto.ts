@@ -27,6 +27,7 @@ export interface TrabajadorDto {
   nacionalidad: string;
   estadoCivil: string | null;
   hijos: number | null;
+  esMadre: boolean;
   vecindadDepartamentoCodigo: string;
   vecindadMunicipioCodigo: string;
   afiliadoIgss: boolean;
@@ -148,6 +149,8 @@ export interface PersonaDeAltaRapida {
   /** Si no se sabe, la casilla de mayoría de edad (queda a nombre del usuario que da el alta). */
   fechaDeNacimiento: string | null;
   declaraMayoriaDeEdad: boolean;
+  /** Madre trabajadora (solo con sexo F); por omisión no. */
+  esMadre?: boolean;
 }
 
 /** El lote de alta rápida: la localidad, el puesto, el grupo y la fecha de inicio valen para todas las personas. */

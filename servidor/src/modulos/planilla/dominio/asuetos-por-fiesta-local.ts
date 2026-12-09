@@ -51,16 +51,23 @@ export function asuetosDeFiestasLocales(fiestas: readonly FiestaParaAsuetos[], p
       fecha,
       nombre: fiesta.nombre,
       medioDia: fiesta.medioDia,
+      aplicaA: 'todos' as const,
       origen: 'fiesta_local' as const,
     }));
 }
 
-/** Suma las fiestas de la localidad a los asuetos de ley del período; si una fecha coincide, vale la de ley. */
+/**
+ * Suma las fiestas de la localidad a los asuetos de ley del período; si una fecha coincide, vale la de ley. Los asuetos
+ * solo de las madres (10 de mayo) alcanzan a quien `esMadre`.
+ */
 export function asuetosDeLaPersona(
   deLey: readonly AsuetoDePlanilla[],
-  datos: { fiestas: readonly FiestaParaAsuetos[]; periodo: Periodo },
+  datos: { fiestas: readonly FiestaParaAsuetos[]; periodo: Periodo; esMadre?: boolean },
 ): AsuetoDePlanilla[] {
-  const enElPeriodo = deLey.filter(({ fecha }) => fecha >= datos.periodo.desde && fecha <= datos.periodo.hasta);
+  const enElPeriodo = deLey.filter(
+    ({ fecha, aplicaA }) =>
+      fecha >= datos.periodo.desde && fecha <= datos.periodo.hasta && (aplicaA === 'todos' || datos.esMadre === true),
+  );
   const fechas = new Set(enElPeriodo.map(({ fecha }) => fecha));
   const locales = asuetosDeFiestasLocales(datos.fiestas, datos.periodo).filter(({ fecha }) => !fechas.has(fecha));
   return [...enElPeriodo, ...locales].sort((a, b) => a.fecha.localeCompare(b.fecha));

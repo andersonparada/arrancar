@@ -18,7 +18,7 @@ export class AgregarAsuetoLaboral extends AgregarCifraDeSoporte<AsuetoLaboral> {
   }
 
   protected resumen(fila: AsuetoLaboral | NuevaCifra<AsuetoLaboral>) {
-    const { fecha, efecto, nombre, medioDia } = fila;
-    return { fecha, efecto, nombre, medioDia, version: 'version' in fila ? fila.version : null };
+    const { fecha, efecto, nombre, medioDia, aplicaA } = fila;
+    return { fecha, efecto, nombre, medioDia, aplicaA, version: 'version' in fila ? fila.version : null };
   }
 }

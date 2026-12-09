@@ -103,7 +103,6 @@ export class ArmadorDeEntradas {
   private async entradaDe(persona: PersonaParaCalcular, contexto: ContextoDelArmado): Promise<EntradaDeCalculo> {
     const { planilla, datos, comun } = contexto;
     const acumulado = contexto.acumulado.get(persona.trabajadorId);
-    const fiestas = contexto.fiestas.filter(({ localidadId }) => localidadId === persona.localidadId);
     return {
       periodo: { desde: planilla.desde, hasta: planilla.hasta },
       complementaria: planilla.tipo === 'complementaria',
@@ -114,7 +113,7 @@ export class ArmadorDeEntradas {
       novedades: persona.novedades,
       novedadesPrevias: persona.novedadesPrevias,
       yaPagado: { ...NADA_PAGADO, ...acumulado?.yaPagado, novedades: persona.novedadesYaTomadas },
-      asuetos: asuetosDeLaPersona(comun.asuetosDeLey, { fiestas, periodo: planilla }),
+      asuetos: this.asuetosDe(persona, contexto),
       trabajador: { ...persona.trabajador, diasSinDocumentoPrevios: acumulado?.diasSinDocumentoPrevios ?? '0' },
       empresa: comun.empresa,
       parametros: comun.parametros,
@@ -124,6 +123,16 @@ export class ArmadorDeEntradas {
       localidadSinDepartamento: persona.departamentoCodigo === null,
       aplicadoEnElMes: acumulado?.aplicadoEnElMes ?? new Map(),
     };
+  }
+
+  /** Los asuetos de ley (los del 10 de mayo, solo si es madre) y los de la fiesta de su localidad. */
+  private asuetosDe(persona: PersonaParaCalcular, { planilla, comun, fiestas }: ContextoDelArmado) {
+    const propias = fiestas.filter(({ localidadId }) => localidadId === persona.localidadId);
+    return asuetosDeLaPersona(comun.asuetosDeLey, {
+      fiestas: propias,
+      periodo: planilla,
+      esMadre: persona.trabajador.esMadre,
+    });
   }
 
   /** @throws ProvisionDeIndemnizacionSinCifra si la cifra no está vigente. */

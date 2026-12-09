@@ -142,6 +142,7 @@ const datosDeLaPersona = ({
   numeroDeAfiliacion: trabajador.numeroDeAfiliacion,
   sinDocumento: dpi === null || dpi === '',
   inicioDeLaRelacion: relacion.fechaDeInicio,
+  esMadre: trabajador.esMadre,
 });
 
 /** Lee las personas de una planilla de la base, bajo la seguridad por empresa, localidad y grupo (RLS). */

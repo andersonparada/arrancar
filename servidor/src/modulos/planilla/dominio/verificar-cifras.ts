@@ -81,6 +81,13 @@ export function verificarEscalon(nuevo: NuevaCifra<EscalonDeSuspension>): void {
   if (!Number.isInteger(nuevo.antiguedadMinimaMeses) || nuevo.antiguedadMinimaMeses < 0) {
     throw new ParametroLegalInvalido('La antigüedad mínima es un número entero de meses, de cero en adelante.');
   }
+  if (nuevo.comparacion !== 'mayor' && nuevo.comparacion !== 'mayor_o_igual') {
+    throw new ParametroLegalInvalido('La comparación del escalón es «mayor» o «mayor_o_igual».');
+  }
+  verificarCoberturaDelEscalon(nuevo);
+}
+
+function verificarCoberturaDelEscalon(nuevo: NuevaCifra<EscalonDeSuspension>): void {
   if (!Number.isInteger(nuevo.mesesCubiertos) || nuevo.mesesCubiertos < 1) {
     throw new ParametroLegalInvalido('Los meses cubiertos son un número entero de 1 en adelante.');
   }
@@ -95,5 +102,8 @@ export function verificarAsueto(nuevo: NuevaCifra<AsuetoLaboral>): void {
   verificarFuente(nuevo.fuente);
   if (nuevo.nombre.length < 1 || nuevo.nombre.length > 80) {
     throw new ParametroLegalInvalido('El nombre del asueto debe tener de 1 a 80 caracteres.');
+  }
+  if (nuevo.aplicaA !== 'todos' && nuevo.aplicaA !== 'madres') {
+    throw new ParametroLegalInvalido('El asueto aplica a «todos» o a «madres».');
   }
 }

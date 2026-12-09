@@ -83,10 +83,15 @@ export const novedadDe = (cambios: Partial<NovedadDeCalculo> & { fecha: string }
   ...cambios,
 });
 
-/** Un escalón de CT art. 67 con el 50 %. */
-const escalon = (antiguedadMinimaMeses: number, mesesCubiertos: number): EscalonDeSuspension => ({
+/** Un escalón de CT art. 67 con el 50 %; el de 2 meses exige pasar el mínimo (versión 2 de la semilla 2026). */
+const escalon = (
+  antiguedadMinimaMeses: number,
+  mesesCubiertos: number,
+  comparacion: EscalonDeSuspension['comparacion'] = 'mayor_o_igual',
+): EscalonDeSuspension => ({
   id: `esc-${antiguedadMinimaMeses}`,
   antiguedadMinimaMeses,
+  comparacion,
   mesesCubiertos,
   porcentaje: '50.0000',
   vigenteDesde: '2026-01-01',
@@ -94,7 +99,7 @@ const escalon = (antiguedadMinimaMeses: number, mesesCubiertos: number): Escalon
   fuente: 'prueba',
 });
 
-export const ESCALA_DE_PRUEBA = [escalon(2, 1), escalon(6, 2), escalon(9, 4)];
+export const ESCALA_DE_PRUEBA = [escalon(2, 1, 'mayor'), escalon(6, 2), escalon(9, 3)];
 
 const MARZO = { desde: '2026-03-01', hasta: '2026-03-31' };
 
@@ -116,6 +121,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       sinDocumento: false,
       diasSinDocumentoPrevios: '0',
       inicioDeLaRelacion: '2025-01-01',
+      esMadre: false,
     },
     empresa: { estadoDeInscripcion: 'inscrita', aplicaIntecap: true },
     parametros: {

@@ -47,6 +47,7 @@ export const trabajadores = esquemaPlanilla.table(
     nacionalidad: char({ length: 2 }).notNull().default('GT'),
     estadoCivil: text(),
     hijos: smallint(),
+    esMadre: boolean().notNull().default(false),
     afiliadoIgss: boolean().notNull(),
     numeroDeAfiliacion: text(),
     motivoSinIgss: text(),

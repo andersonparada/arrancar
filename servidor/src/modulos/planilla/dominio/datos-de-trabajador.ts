@@ -29,6 +29,8 @@ export interface DatosDeTrabajador {
   nacionalidad: string;
   estadoCivil: string | null;
   hijos: number | null;
+  /** Madre trabajadora: tiene el asueto del 10 de mayo y su inamovilidad se avisa al terminar (§23.3). Solo con sexo F. */
+  esMadre: boolean;
   vecindadDepartamentoCodigo: string;
   vecindadMunicipioCodigo: string;
   afiliadoIgss: boolean;

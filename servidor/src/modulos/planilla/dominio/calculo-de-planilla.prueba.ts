@@ -62,7 +62,7 @@ describe('asuetos de las fiestas locales', () => {
 
   it('pone la fiesta anual que cae en el período, con su origen', () => {
     expect(asuetosDeFiestasLocales([patronal], periodo)).toEqual([
-      { fecha: '2026-08-15', nombre: 'Feria patronal', medioDia: false, origen: 'fiesta_local' },
+      { fecha: '2026-08-15', nombre: 'Feria patronal', medioDia: false, aplicaA: 'todos', origen: 'fiesta_local' },
     ]);
   });
 
@@ -75,11 +75,39 @@ describe('asuetos de las fiestas locales', () => {
   });
 
   it('no repite el día que la ley ya declara asueto', () => {
-    const deLey = [{ fecha: '2026-08-15', nombre: 'Asunción', medioDia: false, origen: 'ley' as const }];
+    const deLey = [
+      { fecha: '2026-08-15', nombre: 'Asunción', medioDia: false, aplicaA: 'todos' as const, origen: 'ley' as const },
+    ];
 
     const asuetos = asuetosDeLaPersona(deLey, { fiestas: [patronal], periodo });
 
     expect(asuetos).toHaveLength(1);
     expect(asuetos[0]!.origen).toBe('ley');
+  });
+
+  it('el asueto solo de las madres (10 de mayo) alcanza a quien es madre y a nadie más', () => {
+    const mayo = { desde: '2026-05-01', hasta: '2026-05-31' };
+    const deLey = [
+      {
+        fecha: '2026-05-01',
+        nombre: 'Día del Trabajo',
+        medioDia: false,
+        aplicaA: 'todos' as const,
+        origen: 'ley' as const,
+      },
+      {
+        fecha: '2026-05-10',
+        nombre: 'Día de la Madre',
+        medioDia: false,
+        aplicaA: 'madres' as const,
+        origen: 'ley' as const,
+      },
+    ];
+
+    const deLaMadre = asuetosDeLaPersona(deLey, { fiestas: [], periodo: mayo, esMadre: true });
+    const deOtra = asuetosDeLaPersona(deLey, { fiestas: [], periodo: mayo, esMadre: false });
+
+    expect(deLaMadre.map(({ fecha }) => fecha)).toEqual(['2026-05-01', '2026-05-10']);
+    expect(deOtra.map(({ fecha }) => fecha)).toEqual(['2026-05-01']);
   });
 });

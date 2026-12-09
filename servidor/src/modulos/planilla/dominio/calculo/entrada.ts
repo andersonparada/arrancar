@@ -104,6 +104,8 @@ export interface TrabajadorDeCalculo {
   diasSinDocumentoPrevios: string;
   /** Inicio de la relación vigente: de ahí sale la antigüedad. */
   inicioDeLaRelacion: string;
+  /** Madre trabajadora: el asueto del 10 de mayo es suyo. */
+  esMadre: boolean;
 }
 
 export interface EmpresaDeCalculo {

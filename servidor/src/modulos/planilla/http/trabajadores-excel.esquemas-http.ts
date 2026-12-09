@@ -33,6 +33,10 @@ export const esquemaTrabajadorEnExcel = z.object({
   nit: textoOpcionalDeExcel,
   sexo: opcionObligatoria(SEXOS),
   fechaDeNacimiento: fechaObligatoria(),
+  esMadre: z
+    .boolean()
+    .nullish()
+    .transform((valor) => valor ?? false),
   vecindadDepartamentoCodigo: codigoGeografico,
   vecindadMunicipioCodigo: codigoGeografico,
   puestoId: idObligatorio(),

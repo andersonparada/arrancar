@@ -11,6 +11,7 @@ const COLUMNAS = {
   efecto: t.efecto,
   nombre: t.nombre,
   medioDia: t.medioDia,
+  aplicaA: t.aplicaA,
   fuente: t.fuente,
 };
 

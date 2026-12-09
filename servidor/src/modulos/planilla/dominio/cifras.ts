@@ -30,12 +30,19 @@ export interface CircunscripcionDeDepartamento extends Documentada {
   circunscripcion: Circunscripcion;
 }
 
+/** Cómo se compara la antigüedad con el mínimo del escalón: `mayor` es estricto (más de 2 meses), el otro la incluye. */
+export type ComparacionDeEscalon = 'mayor' | 'mayor_o_igual';
+
 /** Un escalón de CT art. 67: con esta antigüedad mínima, el patrono cubre tantos meses al porcentaje indicado. */
 export interface EscalonDeSuspension extends Documentada {
   antiguedadMinimaMeses: number;
+  comparacion: ComparacionDeEscalon;
   mesesCubiertos: number;
   porcentaje: string;
 }
+
+/** A quiénes alcanza un asueto. */
+export type AplicaAsueto = 'todos' | 'madres';
 
 /** Un asueto que una ley agrega o quita al calendario del Código de Trabajo; la `fecha` es su vigencia. */
 export interface AsuetoLaboral {
@@ -45,6 +52,8 @@ export interface AsuetoLaboral {
   efecto: 'agrega' | 'quita';
   nombre: string;
   medioDia: boolean;
+  /** Quiénes lo gozan: todos o solo las madres trabajadoras (el 10 de mayo). */
+  aplicaA: AplicaAsueto;
   fuente: string;
 }
 

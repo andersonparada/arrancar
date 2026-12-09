@@ -41,6 +41,7 @@ const esquemaDatosDeTrabajador = z.object({
   nacionalidad: z.literal('GT').default('GT'),
   estadoCivil: textoOpcional(20),
   hijos: enteroOpcional(),
+  esMadre: z.boolean().default(false),
   vecindadDepartamentoCodigo: codigoObligatorio,
   vecindadMunicipioCodigo: codigoObligatorio,
   afiliadoIgss: z.boolean(),
@@ -156,6 +157,7 @@ const esquemaPersonaRapida = z.object({
   vecindadMunicipioCodigo: codigoObligatorio,
   fechaDeNacimiento: fechaOpcional(),
   declaraMayoriaDeEdad: z.boolean().default(false),
+  esMadre: z.boolean().default(false),
 });
 
 export const esquemaAltaRapida = z.object({

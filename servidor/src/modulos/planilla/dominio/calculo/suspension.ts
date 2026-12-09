@@ -1,5 +1,4 @@
 import { escalonQueCorresponde } from '../escala-de-suspension.js';
-import { mesesCumplidos } from './calendario-de-calculo.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { numeroDeTexto, porcentajeDeTexto } from './dinero.js';
 import type { ConceptoDeCalculo, NovedadDeCalculo } from './entrada.js';
@@ -33,8 +32,8 @@ function pagoDeLaNovedad(
   contexto: ContextoDeCalculo,
 ): PagoDeSuspension | null {
   const { novedad, concepto, cubiertos } = datos;
-  const meses = mesesCumplidos(contexto.entrada.trabajador.inicioDeLaRelacion, novedad.fecha);
-  const escalon = escalonQueCorresponde(contexto.entrada.suspension.escala, meses);
+  const antiguedad = { desde: contexto.entrada.trabajador.inicioDeLaRelacion, hasta: novedad.fecha };
+  const escalon = escalonQueCorresponde(contexto.entrada.suspension.escala, antiguedad);
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, novedad.fecha);
   const diario = tramo === undefined ? null : salarioDiario(tramo.condicion, contexto.convencion);
   if (escalon === null || diario === null) return null;

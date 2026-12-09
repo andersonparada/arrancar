@@ -12,6 +12,7 @@ const COLUMNAS_ACTUALIZABLES_DE_TRABAJADORES = [
   'nacionalidad',
   'estado_civil',
   'hijos',
+  'es_madre',
   'afiliado_igss',
   'numero_de_afiliacion',
   'motivo_sin_igss',

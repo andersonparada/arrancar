@@ -145,7 +145,7 @@ describe('séptimo: divisor de la empresa, tope y semanas que cruzan períodos',
   it('el sueldo por mes no cobra séptimo ni asuetos: ya los incluye (CT art. 129)', () => {
     const recibo = reciboDe(
       entradaDeEjemplo({
-        asuetos: [{ fecha: '2026-03-04', nombre: 'Prueba', medioDia: false, origen: 'ley' }],
+        asuetos: [{ fecha: '2026-03-04', nombre: 'Prueba', medioDia: false, aplicaA: 'todos', origen: 'ley' }],
       }),
     );
 

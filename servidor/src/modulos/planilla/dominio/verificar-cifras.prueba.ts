@@ -63,13 +63,21 @@ describe('verificarCircunscripcion', () => {
 });
 
 describe('verificarEscalon', () => {
-  const valido = { ...base, antiguedadMinimaMeses: 6, mesesCubiertos: 2, porcentaje: '50.0000' };
+  const valido = {
+    ...base,
+    comparacion: 'mayor_o_igual' as const,
+    antiguedadMinimaMeses: 6,
+    mesesCubiertos: 2,
+    porcentaje: '50.0000',
+  };
 
   it('el porcentaje va de más de 0 a 100 y los meses son enteros', () => {
     expect(() => verificarEscalon(valido)).not.toThrow();
     expect(() => verificarEscalon({ ...valido, porcentaje: '100' })).not.toThrow();
     expect(() => verificarEscalon({ ...valido, porcentaje: '0' })).toThrow(ParametroLegalInvalido);
     expect(() => verificarEscalon({ ...valido, porcentaje: '100.0001' })).toThrow(ParametroLegalInvalido);
+    expect(() => verificarEscalon({ ...valido, comparacion: 'mayor' })).not.toThrow();
+    expect(() => verificarEscalon({ ...valido, comparacion: 'igual' as never })).toThrow(ParametroLegalInvalido);
     expect(() => verificarEscalon({ ...valido, mesesCubiertos: 0 })).toThrow(ParametroLegalInvalido);
     expect(() => verificarEscalon({ ...valido, antiguedadMinimaMeses: -1 })).toThrow(ParametroLegalInvalido);
     expect(() => verificarEscalon({ ...valido, antiguedadMinimaMeses: 1.5 })).toThrow(ParametroLegalInvalido);
@@ -82,6 +90,7 @@ describe('verificarAsueto', () => {
     efecto: 'agrega' as const,
     nombre: 'Día de la Mujer',
     medioDia: false,
+    aplicaA: 'todos' as const,
     fuente: 'Decreto',
   };
 
@@ -90,5 +99,7 @@ describe('verificarAsueto', () => {
     expect(() => verificarAsueto({ ...valido, fecha: '2027-13-01' })).toThrow(VigenciaInvalida);
     expect(() => verificarAsueto({ ...valido, nombre: '' })).toThrow(ParametroLegalInvalido);
     expect(() => verificarAsueto({ ...valido, nombre: 'x'.repeat(81) })).toThrow(ParametroLegalInvalido);
+    expect(() => verificarAsueto({ ...valido, aplicaA: 'madres' })).not.toThrow();
+    expect(() => verificarAsueto({ ...valido, aplicaA: 'otros' as never })).toThrow(ParametroLegalInvalido);
   });
 });

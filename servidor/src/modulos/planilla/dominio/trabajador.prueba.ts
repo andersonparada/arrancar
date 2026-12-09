@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeTrabajador } from './datos-de-trabajador.js';
-import { CuentaSinDpi, EdadMinima, MayoriaDeEdadRequerida, MotivoSinIgssRequerido } from './errores-de-trabajador.js';
+import {
+  CuentaSinDpi,
+  EdadMinima,
+  MayoriaDeEdadRequerida,
+  MotivoSinIgssRequerido,
+  TrabajadorInvalido,
+} from './errores-de-trabajador.js';
 import { exigirMayorDeEdad } from './reglas-de-trabajador.js';
 import { avisosDeTrabajador } from './avisos-de-trabajador.js';
 import { Trabajador } from './trabajador.js';
@@ -17,6 +23,7 @@ const datos = (cambios: Partial<DatosDeTrabajador> = {}): DatosDeTrabajador => (
   nacionalidad: 'GT',
   estadoCivil: null,
   hijos: null,
+  esMadre: false,
   vecindadDepartamentoCodigo: '01',
   vecindadMunicipioCodigo: '01',
   afiliadoIgss: false,
@@ -168,5 +175,25 @@ describe('avisos de un trabajador', () => {
     const terminada = [{ fechaDeFin: '2026-02-27', fechaDeFinEstimada: '2026-02-28' }];
 
     expect(avisosDeTrabajador(ficha, terminada, '2026-03-02')).toEqual([]);
+  });
+});
+
+describe('es_madre (§23.3)', () => {
+  const alta = (cambios: Partial<DatosDeTrabajador>) => () =>
+    Trabajador.crear(empresaId, {
+      datos: datos(cambios),
+      contexto: { tieneDpi: true },
+      declaracion: null,
+      hoy: '2026-03-02',
+      ahora,
+      usuarioId: 'u1',
+    });
+
+  it('una trabajadora puede ser madre', () => {
+    expect(alta({ sexo: 'F', esMadre: true })().instantanea().esMadre).toBe(true);
+  });
+
+  it('un trabajador de sexo M no puede marcarse como madre', () => {
+    expect(alta({ sexo: 'M', esMadre: true })).toThrow(TrabajadorInvalido);
   });
 });

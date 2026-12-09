@@ -35,6 +35,7 @@ async function lectorConDatos() {
   ] as const) {
     await escala.agregar({
       antiguedadMinimaMeses: meses,
+      comparacion: 'mayor_o_igual',
       mesesCubiertos: cubiertos,
       porcentaje: '50.0000',
       vigenteDesde: '2026-01-01',
@@ -43,6 +44,7 @@ async function lectorConDatos() {
   }
   await escala.agregar({
     antiguedadMinimaMeses: 6,
+    comparacion: 'mayor_o_igual',
     mesesCubiertos: 3,
     porcentaje: '50.0000',
     vigenteDesde: '2027-01-01',

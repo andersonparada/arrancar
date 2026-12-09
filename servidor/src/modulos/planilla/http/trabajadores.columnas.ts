@@ -24,6 +24,7 @@ const columnasDeLaPersona = (): Columna[] => [
   { clave: 'nit', titulo: 'NIT', requerido: false, tipo: 'texto' },
   { clave: 'sexo', titulo: 'Sexo', requerido: true, tipo: 'lista', opciones: SEXOS },
   { clave: 'fechaDeNacimiento', titulo: 'Fecha de nacimiento', requerido: true, tipo: 'fecha' },
+  { clave: 'esMadre', titulo: 'Madre (sí/no)', requerido: false, tipo: 'siNo' },
   { clave: 'vecindadDepartamentoCodigo', titulo: 'Departamento de vecindad (código)', requerido: true, tipo: 'texto' },
   { clave: 'vecindadMunicipioCodigo', titulo: 'Municipio de vecindad (código)', requerido: true, tipo: 'texto' },
 ];

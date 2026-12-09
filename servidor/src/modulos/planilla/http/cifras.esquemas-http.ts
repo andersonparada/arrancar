@@ -43,6 +43,7 @@ export const esquemaNuevaCircunscripcion = z.object({
 
 export const esquemaNuevoEscalon = z.object({
   antiguedadMinimaMeses: z.number().int('Escriba un número entero.').min(0).max(1200),
+  comparacion: opcionObligatoria(['mayor', 'mayor_o_igual']).default('mayor_o_igual'),
   mesesCubiertos: z.number().int('Escriba un número entero.').min(1).max(120),
   porcentaje: decimalObligatorio(4),
   vigenteDesde: fechaObligatoria(),
@@ -54,6 +55,7 @@ export const esquemaNuevoAsuetoLaboral = z.object({
   efecto: opcionObligatoria(['agrega', 'quita']),
   nombre: textoObligatorio(80),
   medioDia: z.boolean().default(false),
+  aplicaA: opcionObligatoria(['todos', 'madres']).default('todos'),
   fuente,
 });
 

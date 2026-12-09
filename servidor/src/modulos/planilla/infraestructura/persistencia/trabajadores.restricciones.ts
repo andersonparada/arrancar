@@ -12,6 +12,7 @@ type Columnas = Record<
   | 'vecindadDepartamentoCodigo'
   | 'vecindadMunicipioCodigo'
   | 'hijos'
+  | 'esMadre'
   | 'afiliadoIgss'
   | 'numeroDeAfiliacion'
   | 'motivoSinIgss'
@@ -68,6 +69,7 @@ export function reglasDeTrabajador(t: Columnas) {
   return [
     check('trabajadores_codigo_valido', sql`${t.codigo} ~ '^[A-Z0-9-]{1,12}$'`),
     check('trabajadores_sexo_valido', sql`${t.sexo} in ('F', 'M')`),
+    check('trabajadores_madre_es_mujer', sql`not ${t.esMadre} or ${t.sexo} = 'F'`),
     check('trabajadores_hijos_validos', sql`${t.hijos} is null or ${t.hijos} between 0 and 40`),
     check('trabajadores_forma_de_pago_valida', sql`${t.formaDePago} in ('transferencia', 'cheque', 'efectivo')`),
     check(

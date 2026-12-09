@@ -10,6 +10,7 @@ const fila = (fecha: string, version: number, efecto: 'agrega' | 'quita'): Asuet
   efecto,
   nombre: 'Asueto',
   medioDia: false,
+  aplicaA: 'todos',
   fuente: 'Decreto de prueba',
 });
 
@@ -26,7 +27,8 @@ describe('asuetos que paga la planilla sin disposiciones de ley', () => {
       '2026-04-03',
       '2026-04-04',
       '2026-05-01',
-      '2026-06-30',
+      '2026-05-10',
+      '2026-06-29',
       '2026-09-15',
       '2026-10-20',
       '2026-11-01',
@@ -34,6 +36,24 @@ describe('asuetos que paga la planilla sin disposiciones de ley', () => {
       '2026-12-25',
       '2026-12-31 (medio día)',
     ]);
+  });
+
+  it('el 10 de mayo es solo de las madres y no se traslada; los demás son de todos', () => {
+    const delAnio = asuetosDe(2026);
+
+    expect(delAnio.filter((asueto) => asueto.aplicaA === 'madres').map((asueto) => asueto.fecha)).toEqual([
+      '2026-05-10',
+    ]);
+    expect(delAnio.filter((asueto) => asueto.aplicaA === 'todos')).toHaveLength(delAnio.length - 1);
+    expect(asuetosDe(2027).find((asueto) => asueto.aplicaA === 'madres')?.fecha).toBe('2027-05-10');
+  });
+
+  it('una ley puede cambiar el 10 de mayo con una fila, sin tocar el código', () => {
+    const quitado = asuetosDe(2027, [fila('2027-05-10', 1, 'quita')]);
+    const paraTodos = asuetosDe(2027, [{ ...fila('2027-05-10', 1, 'agrega'), aplicaA: 'todos' }]);
+
+    expect(quitado.some((asueto) => asueto.fecha === '2027-05-10')).toBe(false);
+    expect(paraTodos.find((asueto) => asueto.fecha === '2027-05-10')?.aplicaA).toBe('todos');
   });
 
   it('todos son de la ley', () => {
@@ -53,11 +73,11 @@ describe('lo que una ley agrega o quita', () => {
   });
 
   it('un quita retira el asueto de esa fecha y de los años siguientes, pero no de los anteriores', () => {
-    const filas = [fila('2027-06-30', 1, 'quita')];
+    const filas = [fila('2027-10-20', 1, 'quita')];
 
-    expect(asuetosDe(2026, filas).some((asueto) => asueto.fecha === '2026-06-30')).toBe(true);
-    expect(asuetosDe(2027, filas).some((asueto) => asueto.fecha === '2027-06-30')).toBe(false);
-    expect(asuetosDe(2030, filas).some((asueto) => asueto.fecha === '2030-06-30')).toBe(false);
+    expect(asuetosDe(2026, filas).some((asueto) => asueto.fecha === '2026-10-20')).toBe(true);
+    expect(asuetosDe(2027, filas).some((asueto) => asueto.fecha === '2027-10-20')).toBe(false);
+    expect(asuetosDe(2030, filas).some((asueto) => asueto.fecha === '2030-10-20')).toBe(false);
   });
 
   it('un asueto de Semana Santa solo se quita en su propia fecha', () => {

@@ -120,6 +120,20 @@
       "when": 1796848076267,
       "tag": "0016_renombre_embargo_comun_max_pct",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796848194937,
+      "tag": "0017_cifras_de_la_ley_pl_cr",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796849145037,
+      "tag": "0018_es_madre",
+      "breakpoints": true
     }
   ]
 }

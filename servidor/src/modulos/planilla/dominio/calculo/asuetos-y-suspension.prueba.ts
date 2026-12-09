@@ -14,10 +14,16 @@ import {
 } from './entrada-de-ejemplo.soporte.js';
 
 const SEMANA_DEL_1_DE_MAYO = { desde: '2026-04-27', hasta: '2026-05-03' };
-const DIA_DEL_TRABAJO = { fecha: '2026-05-01', nombre: 'Día del Trabajo', medioDia: false, origen: 'ley' } as const;
+const DIA_DEL_TRABAJO = {
+  fecha: '2026-05-01',
+  nombre: 'Día del Trabajo',
+  medioDia: false,
+  aplicaA: 'todos',
+  origen: 'ley',
+} as const;
 
 const entradaConAsueto = (
-  asueto: typeof DIA_DEL_TRABAJO | { fecha: string; nombre: string; medioDia: true; origen: 'ley' },
+  asueto: typeof DIA_DEL_TRABAJO | { fecha: string; nombre: string; medioDia: true; aplicaA: 'todos'; origen: 'ley' },
 ) =>
   entradaDeJornalero({
     periodo: SEMANA_DEL_1_DE_MAYO,
@@ -45,7 +51,7 @@ describe('asuetos del jornalero (CT arts. 127 y 129)', () => {
 
   it('el medio día de asueto paga la mitad y suma medio día', () => {
     const recibo = reciboDe(
-      entradaConAsueto({ fecha: '2026-05-01', nombre: 'Medio día', medioDia: true, origen: 'ley' }),
+      entradaConAsueto({ fecha: '2026-05-01', nombre: 'Medio día', medioDia: true, aplicaA: 'todos', origen: 'ley' }),
     );
 
     expect(montoDe(recibo, 'ASUETO')).toBe(5_500);

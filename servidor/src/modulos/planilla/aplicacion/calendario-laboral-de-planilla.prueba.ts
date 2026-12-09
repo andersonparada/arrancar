@@ -21,8 +21,22 @@ describe('CalendarioLaboralDePlanilla', () => {
 
   it('suma lo que una ley agrega y resta lo que quita', async () => {
     const calendario = await calendarioCon([
-      { fecha: '2027-03-08', efecto: 'agrega', nombre: 'Día de la Mujer', medioDia: false, fuente: 'Decreto' },
-      { fecha: '2027-10-20', efecto: 'quita', nombre: 'Día de la Revolución', medioDia: false, fuente: 'Decreto' },
+      {
+        fecha: '2027-03-08',
+        efecto: 'agrega',
+        nombre: 'Día de la Mujer',
+        medioDia: false,
+        aplicaA: 'todos',
+        fuente: 'Decreto',
+      },
+      {
+        fecha: '2027-10-20',
+        efecto: 'quita',
+        nombre: 'Día de la Revolución',
+        medioDia: false,
+        aplicaA: 'todos',
+        fuente: 'Decreto',
+      },
     ]);
 
     expect((await calendario.asuetoDe('2027-03-08'))?.origen).toBe('asueto_laboral');
