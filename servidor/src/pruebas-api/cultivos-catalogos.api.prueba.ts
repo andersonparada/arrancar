@@ -157,6 +157,22 @@ describe('variedades por API', () => {
     expect((await cuenta.propietario.get(`${BASE}/cultivos/${randomUUID()}/variedades`)).estado).toBe(404);
   });
 
+  it('se eliminan con rastro y solo con el permiso de eliminar cultivos', async () => {
+    const creada = await cuenta.propietario.post(ruta(), { nombre: 'Para borrar', activo: true });
+    const editor = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Editor',
+      apellidos: 'Variedades',
+      permisos: ['cultivos.cultivos.ver', 'cultivos.cultivos.editar'],
+    });
+    const url = `${ruta()}/${creada.cuerpo.id}`;
+
+    expect((await editor.delete(url)).estado).toBe(403);
+    expect((await cuenta.propietario.delete(url)).estado).toBe(204);
+    expect((await cuenta.propietario.delete(url)).estado).toBe(404);
+    expect((await cuenta.propietario.get(ruta())).cuerpo).not.toContainEqual(creada.cuerpo);
+    expect((await auditoriaDe(creada.cuerpo.id)).map((e) => e.accion)).toEqual(['eliminar']);
+  });
+
   it('para registrar hace falta el permiso de editar cultivos', async () => {
     const lector = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Solo',
@@ -196,6 +212,15 @@ describe('productos de un cultivo por API', () => {
 
     expect(sinPrecio.estado).toBe(400);
     expect(dosPrincipales.estado).toBe(400);
+  });
+
+  it('un subproducto no cuenta en la producción', async () => {
+    const otro = await articuloNuevo(cuenta, { tipoDeInventario: 'producto_terminado', manejaLotes: true });
+    const subproducto = producto(otro, { papel: 'subproducto', precioDeReferencia: '1', cuentaEnProduccion: true });
+
+    const respuesta = await cuenta.propietario.put(ruta(), { productos: [producto(terminadoId), subproducto] });
+
+    expect(respuesta.estado).toBe(400);
   });
 
   it('el artículo debe ser un producto terminado de la empresa', async () => {

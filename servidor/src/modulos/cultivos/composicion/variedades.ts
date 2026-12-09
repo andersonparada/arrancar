@@ -1,6 +1,7 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ActualizarVariedad } from '../aplicacion/casos-uso/variedades/actualizar-variedad.js';
 import { CrearVariedad } from '../aplicacion/casos-uso/variedades/crear-variedad.js';
+import { EliminarVariedad } from '../aplicacion/casos-uso/variedades/eliminar-variedad.js';
 import { ListarVariedades } from '../aplicacion/casos-uso/variedades/listar-variedades.js';
 import { VariedadesControlador } from '../http/variedades.controlador.js';
 import { rutasVariedades } from '../http/variedades.rutas.js';
@@ -20,6 +21,7 @@ export function rutasDeVariedades() {
       listar: new ListarVariedades(dependencias),
       crear: new CrearVariedad(dependencias),
       actualizar: new ActualizarVariedad(dependencias),
+      eliminar: new EliminarVariedad(dependencias),
     }),
   );
 }

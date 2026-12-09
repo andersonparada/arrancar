@@ -33,6 +33,21 @@ export class VariedadesEnMemoria implements RepositorioVariedades, ConsultasVari
     this.registros.set(variedad.id.valor, variedad);
   }
 
+  private readonly enUsoIds = new Set<string>();
+
+  /** Simula que otros registros dependen de la variedad. */
+  marcarEnUso(id: string): void {
+    this.enUsoIds.add(id);
+  }
+
+  async eliminar(id: VariedadId) {
+    this.registros.delete(id.valor);
+  }
+
+  async enUso(id: VariedadId) {
+    return this.enUsoIds.has(id.valor);
+  }
+
   async listarDeCultivo(cultivoId: string) {
     await this.exigirCultivo(cultivoId);
     return [...this.registros.values()]

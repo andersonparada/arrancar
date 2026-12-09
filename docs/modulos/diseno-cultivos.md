@@ -1822,6 +1822,7 @@ anotado para su adenda; ver CU-P30):
   si otros registros los usan. Hoy `enUso` comprueba lo que existe (rubro: tipos de labor; destino: productos de cultivo); **CU-2 suma
   plantaciones y ciclos a `cultivo_en_uso` y a `destino_en_uso`, y CU-3 suma las labores a `tipo_de_labor_en_uso` y `jornalero_en_uso`**.
   Eliminar un cultivo borra en cascada sus variedades y productos.
+- **Segunda corrección de la revisión**: `EliminarVariedad` (`DELETE …/variedades/:id`, permiso `cultivos.cultivos.eliminar`, `variedad_en_uso`; CU-2 suma plantaciones y ciclos a su `enUso`). Un subproducto no puede contar en la producción (check `productos_de_cultivo_subproducto_no_cuenta`, corregido en la 0000 y en sus fotos, y regla del dominio), para no contarlo dos veces en CU-7.
 - **Destinos usan los permisos de `cultivos.cultivos.*`**, como dice §22.3 (se había creado `cultivos.destinos.*` sin consultar; se
   revirtió). Eliminar un destino exige `cultivos.cultivos.eliminar`. Se agregó `.eliminar` a cultivos, rubros, tipos de labor y jornaleros.
 - Variedades y productos usan los permisos `cultivos.cultivos.ver` y `.editar`. `GuardarProductosDeCultivo` reemplaza la lista completa y

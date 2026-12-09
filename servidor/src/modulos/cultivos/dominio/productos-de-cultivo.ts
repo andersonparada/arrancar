@@ -42,7 +42,7 @@ function exigirDecimal(valor: string | null, campo: string, { minimo, maximo }: 
     throw new ProductoDeCultivoInvalido(`"${campo}" va entre ${minimo} y ${maximo}.`);
 }
 
-/** Un producto por sí solo: precio de referencia obligatorio fuera del principal, y porcentajes en rango. */
+/** Un producto por sí solo: precio de referencia obligatorio fuera del principal, subproducto fuera de la producción y porcentajes en rango. */
 function exigirProductoValido(producto: DatosDeProducto): void {
   exigirDecimal(producto.costosDeVentaEstimados, 'Costos de venta estimados', { minimo: 0, maximo: 100 });
   exigirDecimal(producto.mermaNormalPct, 'Merma normal', { minimo: 0, maximo: 90 });
@@ -52,6 +52,8 @@ function exigirProductoValido(producto: DatosDeProducto): void {
     throw new ProductoDeCultivoInvalido('El precio de referencia debe ser mayor que cero.');
   if (producto.papel !== 'principal' && precio === null)
     throw new ProductoDeCultivoInvalido('Un coproducto o subproducto necesita su precio de referencia.');
+  if (producto.papel === 'subproducto' && producto.cuentaEnProduccion)
+    throw new ProductoDeCultivoInvalido('Un subproducto no cuenta en la producción: su valor se resta del costo.');
 }
 
 function exigirSinRepetidos(productos: readonly DatosDeProducto[]): void {

@@ -22,4 +22,13 @@ export class RepositorioVariedadesDrizzle implements RepositorioVariedades {
       .set(mapeadorDeVariedad.aFila(variedad))
       .where(eq(variedades.id, variedad.id.valor));
   }
+
+  async eliminar(id: VariedadId): Promise<void> {
+    await transaccionEnCurso().delete(variedades).where(eq(variedades.id, id.valor));
+  }
+
+  /** Nada la usa todavía: CU-2 comprobará aquí las plantaciones y los ciclos. */
+  async enUso(_id: VariedadId): Promise<boolean> {
+    return false;
+  }
 }

@@ -6,20 +6,24 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { VariedadEnUso } from '../../../dominio/errores-de-eliminacion.js';
 import { VariedadInvalida } from '../../../dominio/variedad.js';
 import { VariedadesEnMemoria } from '../../../pruebas/dobles-de-variedades.js';
 import { ActualizarVariedad } from './actualizar-variedad.js';
 import { CrearVariedad } from './crear-variedad.js';
+import { EliminarVariedad } from './eliminar-variedad.js';
 import { ListarVariedades } from './listar-variedades.js';
 
 const operador = operadorDePrueba();
 const cultivoId = randomUUID();
 
 let auditoria: AuditoriaEnMemoria;
+let registrosActuales: VariedadesEnMemoria;
 let casos: ReturnType<typeof casosDeUso>;
 
 function casosDeUso() {
   const registros = new VariedadesEnMemoria([cultivoId]);
+  registrosActuales = registros;
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -31,6 +35,7 @@ function casosDeUso() {
     listar: new ListarVariedades(dependencias),
     crear: new CrearVariedad(dependencias),
     actualizar: new ActualizarVariedad(dependencias),
+    eliminar: new EliminarVariedad(dependencias),
   };
 }
 
@@ -105,5 +110,33 @@ describe('variedades de un cultivo', () => {
     });
 
     await expect(edicion).rejects.toBeInstanceOf(RecursoNoEncontrado);
+  });
+
+  it('se elimina y deja su rastro en la auditoría', async () => {
+    const { id } = await casos.crear.ejecutar(operador, { cultivoId, solicitud: { nombre: 'Burley', activo: true } });
+
+    await casos.eliminar.ejecutar(operador, { cultivoId, variedadId: id });
+
+    expect(await casos.listar.ejecutar(operador, cultivoId)).toEqual([]);
+    expect(auditoria.entradas.map((entrada) => entrada.accion)).toEqual(['eliminar']);
+    expect(auditoria.entradas[0]?.anterior).toMatchObject({ id, nombre: 'Burley' });
+  });
+
+  it('no se elimina si otros registros la usan', async () => {
+    const { id } = await casos.crear.ejecutar(operador, { cultivoId, solicitud: { nombre: 'Burley', activo: true } });
+    registrosActuales.marcarEnUso(id);
+
+    await expect(casos.eliminar.ejecutar(operador, { cultivoId, variedadId: id })).rejects.toThrow(VariedadEnUso);
+
+    expect(await casos.listar.ejecutar(operador, cultivoId)).toHaveLength(1);
+    expect(auditoria.entradas).toEqual([]);
+  });
+
+  it('no se elimina desde otro cultivo', async () => {
+    const { id } = await casos.crear.ejecutar(operador, { cultivoId, solicitud: { nombre: 'Burley', activo: true } });
+
+    const eliminacion = casos.eliminar.ejecutar(operador, { cultivoId: randomUUID(), variedadId: id });
+
+    await expect(eliminacion).rejects.toBeInstanceOf(RecursoNoEncontrado);
   });
 });

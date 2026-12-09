@@ -24,5 +24,10 @@ export function rutasVariedades(controlador: VariedadesControlador): FastifyPlug
       preHandler: proteger({ permiso: 'cultivos.cultivos.editar' }),
       handler: controlador.actualizar,
     });
+    app.delete(`${RUTA}/:variedadId`, {
+      schema: { tags: etiquetas, params: esquemaParamsVariedad },
+      preHandler: proteger({ permiso: 'cultivos.cultivos.eliminar' }),
+      handler: controlador.eliminar,
+    });
   };
 }

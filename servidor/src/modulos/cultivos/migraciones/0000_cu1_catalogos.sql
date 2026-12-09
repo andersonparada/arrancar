@@ -96,7 +96,8 @@ CREATE TABLE "cultivos"."productos_de_cultivo" (
 	CONSTRAINT "productos_de_cultivo_papel_valido" CHECK ("cultivos"."productos_de_cultivo"."papel" in ('principal', 'coproducto', 'subproducto')),
 	CONSTRAINT "productos_de_cultivo_precio_valido" CHECK (("cultivos"."productos_de_cultivo"."precio_de_referencia" is null or "cultivos"."productos_de_cultivo"."precio_de_referencia" > 0) and ("cultivos"."productos_de_cultivo"."papel" = 'principal' or "cultivos"."productos_de_cultivo"."precio_de_referencia" is not null)),
 	CONSTRAINT "productos_de_cultivo_porcentajes_validos" CHECK ("cultivos"."productos_de_cultivo"."costos_de_venta_estimados" between 0 and 100 and "cultivos"."productos_de_cultivo"."merma_normal_pct" between 0 and 90),
-	CONSTRAINT "productos_de_cultivo_principal_cuenta" CHECK ("cultivos"."productos_de_cultivo"."papel" <> 'principal' or "cultivos"."productos_de_cultivo"."cuenta_en_produccion")
+	CONSTRAINT "productos_de_cultivo_principal_cuenta" CHECK ("cultivos"."productos_de_cultivo"."papel" <> 'principal' or "cultivos"."productos_de_cultivo"."cuenta_en_produccion"),
+	CONSTRAINT "productos_de_cultivo_subproducto_no_cuenta" CHECK ("cultivos"."productos_de_cultivo"."papel" <> 'subproducto' or not "cultivos"."productos_de_cultivo"."cuenta_en_produccion")
 );
 --> statement-breakpoint
 ALTER TABLE "cultivos"."productos_de_cultivo" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

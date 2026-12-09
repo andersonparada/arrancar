@@ -903,6 +903,10 @@
         "productos_de_cultivo_principal_cuenta": {
           "name": "productos_de_cultivo_principal_cuenta",
           "value": "\"cultivos\".\"productos_de_cultivo\".\"papel\" <> 'principal' or \"cultivos\".\"productos_de_cultivo\".\"cuenta_en_produccion\""
+        },
+        "productos_de_cultivo_subproducto_no_cuenta": {
+          "name": "productos_de_cultivo_subproducto_no_cuenta",
+          "value": "\"cultivos\".\"productos_de_cultivo\".\"papel\" <> 'subproducto' or not \"cultivos\".\"productos_de_cultivo\".\"cuenta_en_produccion\""
         }
       },
       "isRLSEnabled": false

@@ -44,3 +44,12 @@ export class JornaleroEnUso extends ReglaDeNegocioInfringida {
     super('El jornalero tiene labores registradas. Inactívelo en vez de eliminarlo.');
   }
 }
+
+/** La variedad ya la usan otros registros: se inactiva en vez de eliminarse. */
+export class VariedadEnUso extends ReglaDeNegocioInfringida {
+  readonly codigo = 'variedad_en_uso';
+
+  constructor() {
+    super('La variedad tiene plantaciones o ciclos. Inactívela en vez de eliminarla.');
+  }
+}

@@ -84,6 +84,7 @@ const reglas = (t: Columnas) => [
     sql`${t.costosDeVentaEstimados} between 0 and 100 and ${t.mermaNormalPct} between 0 and 90`,
   ),
   check('productos_de_cultivo_principal_cuenta', sql`${t.papel} <> 'principal' or ${t.cuentaEnProduccion}`),
+  check('productos_de_cultivo_subproducto_no_cuenta', sql`${t.papel} <> 'subproducto' or not ${t.cuentaEnProduccion}`),
 ];
 
 /** Los productos de cada cultivo y de cada destino (`diseno-cultivos.md` §5.3 y §22.3). */

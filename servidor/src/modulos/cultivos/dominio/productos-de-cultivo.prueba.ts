@@ -109,6 +109,14 @@ describe('productos de un cultivo', () => {
     expect(validarProductosDeCultivo([producto('a'), coproducto('b')], catalogo)).toHaveLength(2);
   });
 
+  it('un subproducto no cuenta en la producción', () => {
+    const subproducto = coproducto('b', { papel: 'subproducto', cuentaEnProduccion: true });
+
+    expect(() =>
+      validarProductosDeCultivo([producto('a'), subproducto], articulos(articulo('a'), articulo('b'))),
+    ).toThrow(ProductoDeCultivoInvalido);
+  });
+
   it('el artículo debe manejar lotes', () => {
     const sinLotes = articulos(articulo('a', { manejaLotes: false }));
 
