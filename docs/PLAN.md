@@ -7139,3 +7139,20 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   versión vieja se abre solo para ver hasta adoptar (el cliente no tiene esa versión). Sin migración. Detalle y pendientes en
   `docs/modulos/diseno-impresion-de-cheques.md` §13.18.
 - **2026-12-02 — IC-19 (Bancos, cliente): ajuste fino, prueba y avisos de la chequera.** La ventana «Formato de impresión» de la chequera suma «Ajuste fino» (mover toda la hoja con flechas de 0,5 o 5 mm y mover un dato; guarda solo posiciones que difieren de la capa de abajo) y el estado de la prueba con el camino a imprimirla; la hoja de prueba acepta `?chequera=` y confirma «La prueba quedó alineada» sobre la chequera con la huella impresa. La vista previa de impresión ordena los avisos (sin probar primero, luego los de la base de soporte). Corrección de la revisión: la primera impresión con formato sin probar pide «Imprimir de todos modos» (P-13.8) y el 409 de la prueba la recarga. Sin editor visual (IC-17 sigue pendiente). Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.19.
+- **2026-12-02 — GAN-1a (Ganadería, core): políticas para tablas hijas y traslados.** `politicaPorPadreConAlcance` (la fila
+  solo se ve y se escribe si su padre es visible; `opcional` deja pasar el nulo; una política por columna) y
+  `politicasDeDosLocalidades` (`select` con origen o destino, escritura con las dos) en `core/base-datos/alcance.ts`, con
+  pruebas de aislamiento sobre tablas de prueba (lectura directa, `insert` con padre o localidad ajenos sin dejar filas,
+  actualizar y borrar). El padre se pasa con esquema. Sin migraciones. Sigue GAN-1. Correcciones de la revisión: la columna de la hija va calificada con su tabla (un padre con columna homónima no la tapa) y la política usa `exists` correlacionado sobre la llave primaria en vez de `in (select …)` (0.7 ms contra 30 ms con 50,000 padres); el ayudante recibe `{ padre, hija, columna, opcional }`.
+- **2026-12-02 — GAN-1 (Ganadería, servidor): esqueleto y catálogos.** Módulo `ganaderia` (`dependeDe: ['parcelas']`,
+  `usaTablasDe: ['libro-de-compras', 'inventarios']`), configuración por niveles (§11.4 y §22.4.2: umbrales como registros por
+  especie, `especies.habilitadas`), `dominio/especies.ts` (nueve especies, solo bovino y búfalo habilitados; categorías de las dos;
+  `parametroDeEspecie`), cuatro catálogos que salieron del generador y se completaron a mano: `establecimientos` (finca,
+  CUE, MAGA, tenencia, titular de Terceros, especies; RLS por empresa y por alcance de localidades; solo exporta), `fierros`
+  (sin archivos), `razas` (semilla perezosa por especie habilitada) y `productos_sanitarios` (con `articulo_id` a Inventarios).
+  Migración `0000_gan1_catalogos`, `RESTRICCIONES_DE_GANADERIA` (las cuatro tablas clasificadas), contratos vacíos, `enSql`
+  movido a `core/base-datos/restricciones.ts` (Inventarios lo importa de ahí), permisos por acción (con `.eliminar` en los tres
+  catálogos que se inactivan) y mensajes de unicidad. Pruebas: dominio de especies, configuración, módulo, casos de uso de los
+  cuatro recursos, API de cada uno (permisos, auditoría, Excel, alcance por finca, referencias ajenas) y reglas de las tablas.
+  Las pantallas (GAN-1c) quedan para su paso: el cliente solo tiene el esqueleto. Detalle y decisiones en
+  `docs/modulos/diseno-ganaderia.md`. Sigue GAN-1c y GAN-2.

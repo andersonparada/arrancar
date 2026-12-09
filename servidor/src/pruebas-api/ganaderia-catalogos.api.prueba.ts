@@ -1,0 +1,82 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { crearReferencias, datosDeArticulo } from './inventarios.soporte.js';
+import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
+import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+
+const RUTA = '/api/ganaderia/catalogos';
+const entorno = usarEntornoApi();
+let cuenta: CuentaDePrueba;
+let otraCuenta: CuentaDePrueba;
+
+beforeAll(async () => {
+  const modulos = ['terceros', 'libro-de-compras', 'inventarios', 'parcelas', 'ganaderia'];
+  cuenta = await darDeAltaCuenta(entorno, { nombre: 'Listas', usuario: 'propietariolistas', modulos });
+  otraCuenta = await darDeAltaCuenta(entorno, { nombre: 'Ajena', usuario: 'propietarioajeno', modulos });
+  await crearLocalidadDePrueba(cuenta.propietario, 'GAN-B');
+  await crearLocalidadDePrueba(cuenta.propietario, 'GAN-A');
+  await crearTerceroDePrueba(cuenta.propietario, 'Zeta Ganaderos');
+  await crearTerceroDePrueba(cuenta.propietario, 'Alfa Ganaderos');
+  await cuenta.propietario.post(
+    '/api/inventarios/articulos',
+    datosDeArticulo(await crearReferencias(cuenta.propietario)),
+  );
+  await crearLocalidadDePrueba(otraCuenta.propietario, 'AJENA-1');
+  await crearTerceroDePrueba(otraCuenta.propietario, 'Tercero ajeno');
+});
+
+describe('listas para elegir de Ganadería por API', () => {
+  it('ofrece fincas, terceros y artículos de la empresa, por nombre y sin los de otra cuenta', async () => {
+    const respuesta = await cuenta.propietario.get(RUTA);
+    const nombres = (lista: Array<{ nombre: string }>) => lista.map(({ nombre }) => nombre);
+
+    expect(respuesta.estado).toBe(200);
+    expect(nombres(respuesta.cuerpo.fincas)).toEqual(['Finca GAN-A', 'Finca GAN-B']);
+    expect(nombres(respuesta.cuerpo.terceros)).toEqual(['Alfa Ganaderos', 'Zeta Ganaderos']);
+    expect(respuesta.cuerpo.articulos).toHaveLength(1);
+    expect(respuesta.cuerpo.articulos[0]).toEqual({
+      id: expect.any(String),
+      codigo: expect.any(String),
+      nombre: expect.any(String),
+    });
+  });
+
+  it('quien solo registra establecimientos recibe fincas y terceros, pero no artículos', async () => {
+    const encargado = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Encargado',
+      apellidos: 'Establecimientos',
+      permisos: ['ganaderia.establecimientos.ver', 'ganaderia.establecimientos.crear'],
+    });
+
+    const respuesta = await encargado.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.terceros).toHaveLength(2);
+    expect(respuesta.cuerpo.articulos).toEqual([]);
+  });
+
+  it('quien solo registra productos sanitarios recibe artículos, pero no fincas ni terceros', async () => {
+    const bodeguero = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Bodeguero',
+      apellidos: 'Productos',
+      permisos: ['ganaderia.productos-sanitarios.ver', 'ganaderia.productos-sanitarios.editar'],
+    });
+
+    const respuesta = await bodeguero.get(RUTA);
+
+    expect(respuesta.cuerpo.articulos).toHaveLength(1);
+    expect(respuesta.cuerpo.fincas).toEqual([]);
+    expect(respuesta.cuerpo.terceros).toEqual([]);
+  });
+
+  it('quien solo mira no recibe las listas: 403', async () => {
+    const lector = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Solo',
+      apellidos: 'Listas',
+      permisos: ['ganaderia.establecimientos.ver', 'ganaderia.productos-sanitarios.ver'],
+    });
+
+    expect((await lector.get(RUTA)).estado).toBe(403);
+  });
+});

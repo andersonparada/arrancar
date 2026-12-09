@@ -1,0 +1,123 @@
+import { randomUUID } from 'node:crypto';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
+import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+
+const entorno = usarEntornoApi();
+let cuenta: CuentaDePrueba;
+let localidadId: string;
+
+/** Inserta como propietario (sin RLS) para probar las reglas de las tablas, no las de la aplicación. */
+const insertar = (tabla: string, columnas: Record<string, unknown>) => {
+  const nombres = Object.keys(columnas);
+  const marcas = nombres.map((_, posicion) => `$${posicion + 1}`).join(', ');
+  return comoPropietario(
+    `insert into ganaderia.${tabla} (empresa_id, ${nombres.join(', ')}) values ('${cuenta.empresaId}', ${marcas})`,
+    Object.values(columnas),
+  );
+};
+
+const establecimiento = (cambios: Record<string, unknown> = {}) => ({
+  localidad_id: localidadId,
+  especies: ['bovino'],
+  tenencia: 'propia',
+  inscrito_en_maga: false,
+  ...cambios,
+});
+
+const producto = (cambios: Record<string, unknown> = {}) => ({
+  nombre: `Producto ${randomUUID()}`,
+  tipo: 'vacuna',
+  ...cambios,
+});
+
+beforeAll(async () => {
+  const modulos = ['terceros', 'parcelas', 'ganaderia'];
+  cuenta = await darDeAltaCuenta(entorno, { nombre: 'Tablas', usuario: 'propietariotablas', modulos });
+  localidadId = await crearLocalidadDePrueba(cuenta.propietario, 'TAB-1');
+});
+
+describe('las reglas de las tablas de Ganadería', () => {
+  it('establecimientos: CUE de 13 dígitos, inscripción con fecha, titular si no es propia y especies del catálogo', async () => {
+    const invalidos = [
+      establecimiento({ cue: '12345' }),
+      establecimiento({ inscrito_en_maga: true }),
+      establecimiento({ fecha_de_inscripcion: '2026-01-01' }),
+      establecimiento({ tenencia: 'arrendada' }),
+      establecimiento({ tenencia: 'comodato', titular: 'X' }),
+      establecimiento({ especies: ['dragon'] }),
+      establecimiento({ titular: ' con espacios ' }),
+    ];
+
+    for (const fila of invalidos) await expect(insertar('establecimientos', fila)).rejects.toThrow(/check constraint/);
+    await expect(insertar('establecimientos', establecimiento())).resolves.toEqual([]);
+  });
+
+  it('establecimientos: una finca de otra empresa no se puede ligar (llave compuesta con la empresa)', async () => {
+    const localidadAjena = randomUUID();
+
+    await expect(insertar('establecimientos', establecimiento({ localidad_id: localidadAjena }))).rejects.toThrow(
+      /foreign key/,
+    );
+  });
+
+  it('razas: la especie es una de las nueve y el nombre no repite aunque cambien las mayúsculas', async () => {
+    await insertar('razas', { nombre: 'Brahman', especie: 'bovino' });
+
+    await expect(insertar('razas', { nombre: 'Rara', especie: 'dragon' })).rejects.toThrow(/check constraint/);
+    await expect(insertar('razas', { nombre: 'BRAHMÁN', especie: 'bovino' })).rejects.toThrow(/duplicate key/);
+    await expect(insertar('razas', { nombre: 'Brahman', especie: 'bubalino' })).resolves.toEqual([]);
+  });
+
+  it('productos sanitarios: retiro de 0 a 365 días, dosis positiva con su unidad, tipo y unidad del catálogo', async () => {
+    const invalidos = [
+      producto({ dias_de_retiro_de_leche: 366 }),
+      producto({ dias_de_retiro_de_carne: -1 }),
+      producto({ dosis_sugerida: '0' }),
+      producto({ dosis_sugerida: '1.5' }),
+      producto({ unidad_de_dosis: 'ml' }),
+      producto({ dosis_sugerida: '1', unidad_de_dosis: 'galón' }),
+      producto({ tipo: 'milagro' }),
+    ];
+
+    for (const fila of invalidos)
+      await expect(insertar('productos_sanitarios', fila)).rejects.toThrow(/check constraint/);
+    await expect(
+      insertar('productos_sanitarios', producto({ dosis_sugerida: '1.5', unidad_de_dosis: 'ml' })),
+    ).resolves.toEqual([]);
+  });
+
+  it('productos sanitarios: un artículo que no existe en la empresa no se puede ligar', async () => {
+    await expect(insertar('productos_sanitarios', producto({ articulo_id: randomUUID() }))).rejects.toThrow(
+      /foreign key/,
+    );
+  });
+
+  it('fierros: los textos van recortados y el nombre no repite', async () => {
+    await insertar('fierros', { nombre: 'La Cruz' });
+
+    await expect(insertar('fierros', { nombre: ' otro ' })).rejects.toThrow(/check constraint/);
+    await expect(insertar('fierros', { nombre: 'la cruz' })).rejects.toThrow(/duplicate key/);
+    await expect(insertar('fierros', { nombre: 'Otro', numero_de_registro: ' 1 ' })).rejects.toThrow(
+      /check constraint/,
+    );
+  });
+
+  it('todas las tablas tienen seguridad por filas', async () => {
+    const tablas = await comoPropietario<{ relname: string; relrowsecurity: boolean }>(
+      `select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'ganaderia' and c.relkind = 'r' order by 1`,
+      [],
+    );
+
+    expect(tablas.map(({ relname }) => relname)).toEqual([
+      'establecimientos',
+      'fierros',
+      'productos_sanitarios',
+      'razas',
+    ]);
+    expect(tablas.every(({ relrowsecurity }) => relrowsecurity)).toBe(true);
+  });
+});
