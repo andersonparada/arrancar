@@ -7350,3 +7350,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   que cambiaría el costo de una salida a obra ya enviada al activo (anular la salida, registrar y volver a registrarla). Decisión
   conservadora de la bitácora «pendiente del arquitecto»; reenviar la diferencia como ajuste queda como mejora. Con pruebas de caso de
   uso y de API.
+- **2026-12-02, AFI-4c (cliente de Activos fijos: entregar y devolver, completo).** Selección múltiple en la lista de activos con
+  barra pegada («Seleccionar todos», conteo, «Trasladar») que abre la ventana de traslado con una sola boleta, y subir o reemplazar el
+  escaneo firmado en la pantalla de la boleta (PDF o foto, revisado antes de subir). Solo cliente: sin migración ni cambios del servidor.
+  Un activo dado de baja o un componente no se marca y la selección topa en 200 (máximo por boleta; revisión de Opus, 2026-12-02: al llegar al tope las casillas sin marcar se desactivan y la barra de selección va pegada abajo); las demás reglas las dice el servidor. Detalle en `docs/modulos/diseno-activos-fijos.md`.
