@@ -53,24 +53,19 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
 
   protected async correr(operador: Operador, solicitud: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
     const { cajas, verificador } = this.dependencias;
-    {
-      const caja = await cajas.obtener(solicitud.cajaId);
-      const autorizadorId = await verificador.verificar({
-        usuario: solicitud.usuario,
-        contrasena: solicitud.contrasena,
-        claveDeLimite: caja.id,
-        solicitanteId: operador.usuarioId,
-        empresaId: operador.empresaId,
-        perteneceALaEmpresa: (usuarioId) => this.dependencias.accesos.trabajaEnLaEmpresa(usuarioId),
-      });
-      const autoaprobada = await this.comprobar(
-        { operador, caja, regla: reglaDeLaSolicitud(solicitud) },
-        autorizadorId,
-      );
-      const concedida = { solicitud, operador, autorizadorId, autoaprobada };
-      const emitida = await this.guardar(concedida, hashDeLaOperacion(solicitud, autorizadorId));
-      return aDto(emitida, concedida);
-    }
+    const caja = await cajas.obtener(solicitud.cajaId);
+    const autorizadorId = await verificador.verificar({
+      usuario: solicitud.usuario,
+      contrasena: solicitud.contrasena,
+      claveDeLimite: caja.id,
+      solicitanteId: operador.usuarioId,
+      empresaId: operador.empresaId,
+      perteneceALaEmpresa: (usuarioId) => this.dependencias.accesos.trabajaEnLaEmpresa(usuarioId),
+    });
+    const autoaprobada = await this.comprobar({ operador, caja, regla: reglaDeLaSolicitud(solicitud) }, autorizadorId);
+    const concedida = { solicitud, operador, autorizadorId, autoaprobada };
+    const emitida = await this.guardar(concedida, hashDeLaOperacion(solicitud, autorizadorId));
+    return aDto(emitida, concedida);
   }
 
   /** @returns si la autorización es una autoaprobación. */

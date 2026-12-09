@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { CajaDto } from '../../dto/caja.dto.js';
 import type { MiembroDeLaEmpresa } from '../../dto/accesos-a-cajas.dto.js';
 import type { DependenciasDeAccesos } from '../../apoyo/accesos-a-cajas/dependencias-de-accesos.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 interface Cambio {
   accion: 'asignar' | 'quitar';
@@ -43,7 +43,9 @@ export class ReemplazarAccesosDeUsuario extends CasoDeUsoConFuncion<
   { usuarioId: string; cajaIds: string[] },
   string[]
 > {
-  readonly requisito = requiere('caja');
+  readonly requisito = exento(
+    'Los accesos son configuración: la caja directa se asigna y se quita aunque la función caja esté apagada (§24.8-M)',
+  );
 
   constructor(private readonly dependencias: DependenciasDeAccesos) {
     super(dependencias.guardia);

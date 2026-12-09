@@ -5,7 +5,7 @@ import { CargoConMovimientos } from '../../../dominio/errores.js';
 import { datosDeDocumentoDto } from '../../dto/documento-por-cobrar.dto.js';
 import type { MovimientosDeDocumentos, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
 import { DESTINO_PROPIO } from '../../apoyo/avisos/destino-propio.js';
-import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
+import { CasoDeUsoConFuncion, segunLaOperacion, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
 interface Dependencias {
   guardia: GuardiaDeFunciones;
@@ -31,7 +31,9 @@ const LARGO_MAXIMO_DEL_MOTIVO = 300;
  * suelta sus aplicaciones y los cargos vuelven a deber. Lo anula y lo audita con el documento como estaba, en la misma transacción.
  */
 export class AnularPorAviso extends CasoDeUsoConFuncion<AvisoDeAnulacion, void> {
-  readonly requisito = exento('Atiende el aviso del dueño del dato: debe funcionar con las funciones apagadas (S-21)');
+  readonly requisito = segunLaOperacion(
+    'Atiende el aviso del dueño del dato con las funciones apagadas (S-21), pero puede mover saldos de la cartera: toma el candado compartido',
+  );
 
   constructor(private readonly dependencias: Dependencias) {
     super(dependencias.guardia);

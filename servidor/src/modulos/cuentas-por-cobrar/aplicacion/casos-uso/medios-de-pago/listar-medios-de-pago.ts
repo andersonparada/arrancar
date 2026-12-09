@@ -8,7 +8,9 @@ type DependenciasDeLista = Pick<DependenciasDeMediosDePago, 'guardia' | 'consult
 
 /** Los medios de pago de la empresa, por nombre; si aún no tiene los de sistema, primero se le siembran. */
 export class ListarMediosDePago extends CasoDeUsoConFuncion<void, MedioDePagoDto[]> {
-  readonly requisito = exento('Solo lee; no cambia nada');
+  readonly requisito = exento(
+    'Solo muestra la lista; la primera vez siembra los medios iniciales, sin depender de ninguna función',
+  );
 
   private readonly sembrar: SembrarMediosDePago;
 

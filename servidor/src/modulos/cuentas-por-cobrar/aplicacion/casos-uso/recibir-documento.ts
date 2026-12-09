@@ -21,7 +21,7 @@ import type {
   RepositorioDeDocumentos,
   SaldosDeClientes,
 } from '../puertos/puertos-de-documentos.js';
-import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../guardia-de-funciones.js';
+import { CasoDeUsoConFuncion, segunLaOperacion, type GuardiaDeFunciones } from '../guardia-de-funciones.js';
 
 interface Dependencias {
   guardia: GuardiaDeFunciones;
@@ -56,8 +56,8 @@ export interface ResultadoDeRecibir {
  * (es un alta) ni marca el documento como procesado (eso lo hace la aplicación del abono).
  */
 export class RecibirDocumento extends CasoDeUsoConFuncion<DocumentoDeVentaParaDestino, ResultadoDeRecibir> {
-  readonly requisito = exento(
-    'Libro de ventas siempre registra lo que ya ocurrió en la SAT (§24.8-A): ningún interruptor lo impide',
+  readonly requisito = segunLaOperacion(
+    'Libro de ventas siempre registra lo que ya ocurrió en la SAT (§24.8-A): ningún interruptor lo impide, pero escribe en la cartera y toma el candado compartido',
   );
 
   constructor(private readonly dependencias: Dependencias) {

@@ -6652,8 +6652,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   caja, catálogo y venta, y cartera con VYC-F, la prueba de §24.10-S2 señaló unas 125 clases sin declarar su función. Ahora cada
   caso de uso de `cuentas-por-cobrar` extiende `CasoDeUsoConFuncion` y declara `requiere('caja')` (cajas, accesos, turnos,
   arqueos y movimientos que escriben), `requiere('cartera')` (aplicar y quitar abonos, cambiar vencimiento, contraseñas y
-  cobros) o `exento('razón')` (lecturas, catálogos de configuración, ventas, `recibir_documento` por §24.8-A, avisos del dueño
-  del dato y autorizaciones). Las dependencias piden `guardia` en vez de `unidadDeTrabajo`; las clases de apoyo (dependencias,
+  cobros) o `exento('razón')` (lecturas, catálogos de configuración, accesos a cajas y autorizaciones) o
+  `segunLaOperacion('razón')` (ventas y su anulación, `recibir_documento` por §24.8-A y la anulación por aviso: no exigen una
+  función fija, pero toman el candado compartido antes de leerlas; `declaracion-de-funciones.prueba.ts` acepta los tres tipos).
+  Los accesos a cajas no exigen la caja: la directa se asigna y se quita con la caja apagada (§24.8-M). Las dependencias piden `guardia` en vez de `unidadDeTrabajo`; las clases de apoyo (dependencias,
   armadores, resolutores) salieron de `casos-uso/` a `aplicacion/apoyo/<área>/` porque la prueba revisa toda esa carpeta. Lo que
   se hacía antes de abrir la transacción (revisar el comprobante, leer permisos, hallar quién ve el traslado) va en
   `antesDeAbrir`; la base ganó `contextoDe` para abrir la transacción con otro operador (traslados). Los casos de uso con tres

@@ -8,7 +8,9 @@ type DependenciasDeLista = Pick<DependenciasDeConceptosDeCaja, 'guardia' | 'cons
 
 /** Los conceptos de caja de la empresa, por nombre; si aún no tiene ninguno, primero se le siembra la lista inicial. */
 export class ListarConceptosDeCaja extends CasoDeUsoConFuncion<void, ConceptoDeCajaDto[]> {
-  readonly requisito = exento('Solo lee; no cambia nada');
+  readonly requisito = exento(
+    'Solo muestra la lista; la primera vez siembra los conceptos iniciales, sin depender de ninguna función',
+  );
 
   private readonly sembrar: SembrarConceptosDeCaja;
 
