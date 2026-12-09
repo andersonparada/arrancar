@@ -30,6 +30,18 @@ describe('bancos.conceptos.pide_aprobacion', () => {
     return sql.slice(inicio, sql.indexOf('--> statement-breakpoint', inicio));
   };
 
+  /**
+   * La lista fija de la 0041 deja sin aprobación los reservados que llegaron después (los de Planilla). En el orden
+   * real la 0043 los inserta ya con su valor; aquí, como ya existían, se les vuelve a poner el que la 0043 les da.
+   */
+  const reponerLosDeLaMigracionDePlanilla = () =>
+    comoPropietario(
+      `update bancos.conceptos set pide_aprobacion = true
+       where clave_de_sistema in ('pago_de_planilla', 'pago_de_cuotas_igss',
+         'pago_de_isr_retenido', 'pago_de_retencion_a_tercero', 'anticipo_de_salario')`,
+      [],
+    );
+
   it('los conceptos que ya existían piden aprobación salvo los cargos del banco y los de sistema', async () => {
     const [cargo] = await comoPropietario<{ id: string }>(
       `insert into bancos.conceptos (empresa_id, nombre, aplica_a, actividad_de_flujo, es_cargo_bancario)
@@ -43,6 +55,7 @@ describe('bancos.conceptos.pide_aprobacion', () => {
     );
     await comoPropietario(sentenciaDeRelleno(), []);
     await comoPropietario(sentenciaDeRelleno(), []);
+    await reponerLosDeLaMigracionDePlanilla();
     const pide = async (id: string) =>
       (
         await comoPropietario<{ pide_aprobacion: boolean }>(

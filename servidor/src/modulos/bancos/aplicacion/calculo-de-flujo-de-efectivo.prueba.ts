@@ -205,6 +205,20 @@ describe('leyenda de los pagos en efectivo (CP4-EB)', () => {
     expect(con(ventas)).toBeNull();
   });
 
+  it('el efectivo y el faltante de planilla llevan la misma leyenda (PL-0b)', () => {
+    const planilla = totalesDe({ conceptoId: 'p', claveDeSistema: 'efectivo_para_planilla', salidas: '8.00' });
+    const faltanteDePlanilla = totalesDe({
+      conceptoId: 'q',
+      claveDeSistema: 'faltante_de_efectivo_de_planilla',
+      salidas: '1.00',
+    });
+    const con = (...totales: TotalesDeUnConcepto[]) =>
+      armarFlujoDeEfectivo(totales, saldos('0.00', '0.00'), marcoDeTodas).leyenda;
+
+    expect(con(planilla)).toBe(LEYENDA_DE_PAGOS_EN_EFECTIVO);
+    expect(con(faltanteDePlanilla)).toBe(LEYENDA_DE_PAGOS_EN_EFECTIVO);
+  });
+
   it('el Excel lleva la leyenda como última fila', () => {
     const reporte = armarFlujoDeEfectivo([retiro], saldos('0.00', '-15.00'), marcoDeTodas);
 

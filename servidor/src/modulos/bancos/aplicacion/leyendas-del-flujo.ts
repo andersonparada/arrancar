@@ -18,7 +18,15 @@ interface Leyenda {
 }
 
 const LEYENDAS: readonly Leyenda[] = [
-  { texto: LEYENDA_DE_PAGOS_EN_EFECTIVO, claves: ['efectivo_para_pagos', 'faltante_de_efectivo'] },
+  {
+    texto: LEYENDA_DE_PAGOS_EN_EFECTIVO,
+    claves: [
+      'efectivo_para_pagos',
+      'faltante_de_efectivo',
+      'efectivo_para_planilla',
+      'faltante_de_efectivo_de_planilla',
+    ],
+  },
   { texto: LEYENDA_DE_CAJA_CHICA, claves: ['reintegro_de_caja_chica', 'reintegro_de_caja_chica_de_activo'] },
   {
     texto: LEYENDA_DE_ANTICIPOS,
