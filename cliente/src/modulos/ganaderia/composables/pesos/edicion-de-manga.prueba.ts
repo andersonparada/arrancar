@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import {
+  datosDeJornadaDePesaje,
+  edicionDeMangaNueva,
+  lotesDeLaFinca,
+  opcionesDeLotesDeManga,
+  queFaltaParaAbrirManga,
+} from './edicion-de-manga';
+
+describe('abrir la manga', () => {
+  it('parte con hoy y el responsable, y pide la finca', () => {
+    const edicion = edicionDeMangaNueva('Ana Pérez', '2026-12-01');
+    expect(edicion).toMatchObject({ fecha: '2026-12-01', responsable: 'Ana Pérez', loteId: null });
+    expect(queFaltaParaAbrirManga(edicion)).toMatch(/finca/);
+    expect(datosDeJornadaDePesaje(edicion)).toBeNull();
+  });
+
+  it('pide quién la hace', () => {
+    const edicion = { ...edicionDeMangaNueva('  ', '2026-12-01'), localidadId: 'f1' };
+    expect(queFaltaParaAbrirManga(edicion)).toMatch(/quién/);
+  });
+
+  it('con todo arma una jornada de pesaje', () => {
+    const edicion = { ...edicionDeMangaNueva(' Ana ', '2026-12-01'), localidadId: 'f1', loteId: 'l1' };
+    expect(datosDeJornadaDePesaje(edicion)).toEqual({
+      fecha: '2026-12-01',
+      localidadId: 'f1',
+      loteId: 'l1',
+      actividad: 'pesaje',
+      responsable: 'Ana',
+      observaciones: null,
+    });
+  });
+});
+
+describe('lotes de la manga', () => {
+  const lotes = [
+    { id: '1', nombre: 'Toretes', cabezas: 20, localidadId: 'f1', estado: 'abierto' as const },
+    { id: '2', nombre: 'Becerras', cabezas: 12, localidadId: 'f1', estado: 'abierto' as const },
+    { id: '3', nombre: 'Viejo', cabezas: 0, localidadId: 'f1', estado: 'cerrado' as const },
+    { id: '4', nombre: 'Otra finca', cabezas: 5, localidadId: 'f2', estado: 'abierto' as const },
+  ];
+
+  it('solo los abiertos de la finca elegida', () => {
+    expect(lotesDeLaFinca(lotes, 'f1').map((l) => l.id)).toEqual(['1', '2']);
+    expect(lotesDeLaFinca(lotes, null).map((l) => l.id)).toEqual(['1', '2', '4']);
+  });
+
+  it('las opciones van por nombre y con las cabezas', () => {
+    const opciones = opcionesDeLotesDeManga(lotesDeLaFinca(lotes, 'f1'));
+    expect(opciones.map((o) => o.texto)).toEqual(['Sin lote (buscar por arete)', 'Becerras (12)', 'Toretes (20)']);
+    expect(opciones[0]?.valor).toBeNull();
+  });
+});

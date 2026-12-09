@@ -9,7 +9,7 @@ import type { Lote } from '../../servicios/lotes.api';
 
 /**
  * Las metas del plan de levante y el tiempo que falta. El avance real (peso promedio y ganancia diaria contra la meta)
- * llega con los pesajes (GAN-5c): hasta entonces solo se ven las metas.
+ * está debajo, en «Pesos del lote» (`PesosDelLote`).
  */
 const props = defineProps<{ lote: Lote; hoy: string }>();
 const { unidad } = usarUnidadDePeso();
