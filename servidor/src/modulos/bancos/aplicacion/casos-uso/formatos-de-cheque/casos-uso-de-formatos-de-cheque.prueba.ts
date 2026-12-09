@@ -6,6 +6,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { CampoFueraDelPapel } from '../../../dominio/errores-de-formatos-de-cheque.js';
 import { FormatoDeChequeEnUso, FormatoDeChequeInvalido } from '../../../dominio/errores-de-impresion.js';
 import { FormatosDeChequeEnMemoria, LugarDeEmisionFijo } from '../../../pruebas/dobles-de-formatos-de-cheque.js';
 import { ActualizarFormatoDeCheque } from './actualizar-formato-de-cheque.js';
@@ -93,6 +94,27 @@ describe('crear y actualizar', () => {
       solicitud: solicitud({ nombre: 'Otro nombre', ajustes: { desplazamiento: { xMm: 3 } } }),
     });
     expect(conAjustes.probadoEn).toBeNull();
+  });
+
+  it('un campo fuera del papel se rechaza al crear y al actualizar, y no se guarda', async () => {
+    const fuera = { ajustes: { desplazamiento: { xMm: 20 } } };
+    await expect(casos.crear.ejecutar(operador, solicitud(fuera))).rejects.toThrow(CampoFueraDelPapel);
+
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    await expect(
+      casos.actualizar.ejecutar(operador, { formatoId: creado.id, solicitud: solicitud(fuera) }),
+    ).rejects.toThrow(CampoFueraDelPapel);
+    expect((await casos.obtener.ejecutar(operador, creado.id)).resuelto?.desplazamiento).toEqual({ xMm: 0, yMm: 0 });
+  });
+
+  it('al guardar se exige un decimal en las medidas, al crear y al actualizar', async () => {
+    const dosDecimales = { ajustes: { beneficiario: { xMm: 30.25 } } };
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await expect(casos.crear.ejecutar(operador, solicitud(dosDecimales))).rejects.toThrow(FormatoDeChequeInvalido);
+    await expect(
+      casos.actualizar.ejecutar(operador, { formatoId: creado.id, solicitud: solicitud(dosDecimales) }),
+    ).rejects.toThrow(FormatoDeChequeInvalido);
   });
 
   it('un formato que no existe no se actualiza', async () => {
