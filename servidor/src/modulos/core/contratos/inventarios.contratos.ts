@@ -55,6 +55,8 @@ declare module '../eventos/bus-eventos.js' {
     'inventarios.costo_ajustado': DatosComunes & {
       documentoDeCompraId: string | null;
       soporte: string | null;
+      /** Si el ajuste lo ordenó otro módulo (el cierre de un ciclo), quién: ese módulo lo contabiliza, no el evento. */
+      moduloDeOrigen: string | null;
       repartos: { movimientoDeEntradaId: string; absorbidoCentavos: number; aResultadosCentavos: number }[];
     };
     /** Salió mercadería por consumo, con su destino. */
@@ -232,7 +234,12 @@ export interface RespuestaDeOrdenDeInventarios {
 
 /** Las clases de documento que se anulan por la orden de su origen (A-14). */
 export type ClaseAnulablePorOrigen =
-  'salida_por_venta' | 'devolucion_de_venta' | 'salida_a_produccion' | 'entrada_de_produccion';
+  | 'salida_por_venta'
+  | 'devolucion_de_venta'
+  | 'salida_a_produccion'
+  | 'entrada_de_produccion'
+  | 'costo_adicional'
+  | 'rebaja_de_costo';
 
 declare module './mediador.contratos.js' {
   /**

@@ -361,12 +361,8 @@
           "tableFrom": "anticipos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -375,12 +371,8 @@
           "tableFrom": "anticipos",
           "tableTo": "terceros",
           "schemaTo": "terceros",
-          "columnsFrom": [
-            "beneficiario_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["beneficiario_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -389,12 +381,8 @@
           "tableFrom": "anticipos",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": [
-            "beneficiario_usuario_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["beneficiario_usuario_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -403,12 +391,8 @@
           "tableFrom": "anticipos",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -417,12 +401,8 @@
           "tableFrom": "anticipos",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_de_devolucion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_de_devolucion_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -431,12 +411,8 @@
           "tableFrom": "anticipos",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_de_reembolso_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_de_reembolso_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -445,14 +421,8 @@
           "tableFrom": "anticipos",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": [
-            "localidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["localidad_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -462,26 +432,17 @@
         "anticipos_numero_unico": {
           "name": "anticipos_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "anio_de_numero",
-            "numero"
-          ]
+          "columns": ["empresa_id", "anio_de_numero", "numero"]
         },
         "anticipos_movimiento_unico": {
           "name": "anticipos_movimiento_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "movimiento_id"
-          ]
+          "columns": ["movimiento_id"]
         },
         "anticipos_llave_unica": {
           "name": "anticipos_llave_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -489,9 +450,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -857,12 +816,8 @@
           "tableFrom": "gastos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -871,12 +826,8 @@
           "tableFrom": "gastos",
           "tableTo": "documentos",
           "schemaTo": "libro_de_compras",
-          "columnsFrom": [
-            "documento_de_compra_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["documento_de_compra_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -885,12 +836,8 @@
           "tableFrom": "gastos",
           "tableTo": "proveedores",
           "schemaTo": "terceros",
-          "columnsFrom": [
-            "proveedor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["proveedor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -899,14 +846,8 @@
           "tableFrom": "gastos",
           "tableTo": "anticipos",
           "schemaTo": "cuentas_por_liquidar",
-          "columnsFrom": [
-            "anticipo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["anticipo_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -915,14 +856,8 @@
           "tableFrom": "gastos",
           "tableTo": "conceptos_de_gasto",
           "schemaTo": "libro_de_compras",
-          "columnsFrom": [
-            "concepto_de_gasto_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["concepto_de_gasto_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -934,9 +869,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
