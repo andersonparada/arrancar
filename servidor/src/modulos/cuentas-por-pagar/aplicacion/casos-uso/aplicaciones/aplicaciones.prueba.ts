@@ -240,9 +240,23 @@ describe('QuitarAplicacion', () => {
 });
 
 describe('ListarCargosParaAplicar', () => {
+  it('compara el umbral con el total en quetzales de un cargo en dólares', async () => {
+    const dolares = sembrar({ estado: 'autorizado', totalCentavos: 500000, totalEnQuetzalesCentavos: 3850000 });
+    const origen = nota({ totalCentavos: 5000 });
+
+    const resultado = await listar.ejecutar(operador, origen.id);
+
+    expect(resultado.cargos.find(({ id }) => id === dolares.id)?.sobreUmbralDeBancarizacion).toBe(true);
+  });
+
   it('ofrece primero los autorizados, propone el reparto y marca los que llegan al umbral', async () => {
     const registrado = sembrar({ vencimiento: '2026-04-01', totalCentavos: 4000 });
-    const autorizado = sembrar({ estado: 'autorizado', vencimiento: '2026-09-01', totalCentavos: 3000000 });
+    const autorizado = sembrar({
+      estado: 'autorizado',
+      vencimiento: '2026-09-01',
+      totalCentavos: 3000000,
+      totalEnQuetzalesCentavos: 3000000,
+    });
     sembrar({ proveedorId: 'otro' });
     sembrar({ estado: 'anulado' });
     const origen = nota({ totalCentavos: 5000 });

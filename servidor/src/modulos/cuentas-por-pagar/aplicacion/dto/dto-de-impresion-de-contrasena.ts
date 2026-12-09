@@ -85,6 +85,7 @@ const datosDeLaContrasena = (c: ContrasenaDto): ImpresionDeContrasenaDto['contra
   fechaDePago: c.fechaDePago,
   observaciones: c.observaciones,
   estado: c.estado,
+  moneda: c.moneda,
 });
 
 /** Cuándo, quién y si es reimpresión: lo que no sale de la contraseña. */

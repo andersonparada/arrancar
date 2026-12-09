@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { exigirCargoDisponible } from './aplicacion-manual.js';
 import type { DocumentoPorPagar } from './documento-por-pagar.js';
 import { exigirReintegroEnQuetzales } from './registro-de-reintegro.js';
+import { exigirAjusteEnQuetzales } from './reglas-de-ajuste.js';
 import { exigirUnaSolaMoneda } from './reglas-de-contrasena.js';
 import { equivalentesEnQuetzales } from './saldo-inicial.js';
 
@@ -115,5 +116,17 @@ describe('los equivalentes de un saldo inicial', () => {
       totalEnQuetzalesCentavos: 100000,
       retencionesEnQuetzalesCentavos: 10000,
     });
+  });
+});
+
+describe('el ajuste de saldo hasta MM-C3', () => {
+  it('deja ajustar una nota en quetzales', () => {
+    expect(() => exigirAjusteEnQuetzales(documento())).not.toThrow();
+  });
+
+  it('rechaza una nota en moneda extranjera', () => {
+    expect(() => exigirAjusteEnQuetzales(documento({ moneda: 'USD' }))).toThrow(
+      expect.objectContaining({ codigo: 'ajuste_en_moneda_extranjera_no_disponible' }),
+    );
   });
 });

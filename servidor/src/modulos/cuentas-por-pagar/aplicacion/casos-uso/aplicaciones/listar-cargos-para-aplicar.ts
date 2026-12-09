@@ -114,6 +114,6 @@ function dtoDeCargo(datos: {
     ...montosDelCargo(fila, hoy),
     propuesto: deCentavos(propuestoCentavos),
     origen: documento.origen,
-    sobreUmbralDeBancarizacion: superaElUmbralDeBancarizacion(documento.totalCentavos, umbralCentavos),
+    sobreUmbralDeBancarizacion: superaElUmbralDeBancarizacion(documento.totalEnQuetzalesCentavos, umbralCentavos),
   };
 }

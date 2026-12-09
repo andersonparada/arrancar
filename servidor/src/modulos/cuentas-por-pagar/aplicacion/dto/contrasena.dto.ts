@@ -75,6 +75,8 @@ export interface ContrasenaDto {
   proveedorNit: string | null;
   observaciones: string | null;
   estado: EstadoDeContrasena;
+  /** La moneda de todos los montos de la contraseña. */
+  moneda: string;
   cargos: CargoDeContrasenaDto[];
   notas: NotaDeContrasenaDto[];
   totales: TotalesDeContrasenaDto;
@@ -100,6 +102,7 @@ export interface ContrasenaResumenDto {
   fecha: string;
   fechaDePago: string;
   proveedorNombre: string;
+  moneda: string;
   /** Cuántos documentos lleva (cargos y notas). */
   documentos: number;
   /** La deuda de sus cargos (también lo comprometido con posfechados). */

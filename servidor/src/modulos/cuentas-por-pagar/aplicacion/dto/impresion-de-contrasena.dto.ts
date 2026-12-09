@@ -65,6 +65,8 @@ export interface ImpresionDeContrasenaDto {
     fechaDePago: string;
     observaciones: string | null;
     estado: EstadoDeContrasena;
+    /** La moneda de todos los montos impresos. */
+    moneda: string;
   };
   proveedor: { nombre: string; nit: string | null };
   hojas: HojaDeImpresionDto[];

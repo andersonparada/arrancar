@@ -53,6 +53,10 @@ function datosDeLaRetencion(fila: FilaDeDocumento, conexion: Conexion) {
   };
 }
 
+/** El umbral es en quetzales: se compara con el total en quetzales del documento (V-12). */
+const sobreElUmbral = (documento: FilaDeDocumento['documento'], conexion: Conexion) =>
+  superaElUmbralDeBancarizacion(documento.totalEnQuetzalesCentavos, conexion.umbralCentavos);
+
 function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDto {
   const { documento, libro } = fila;
   const saldos = saldosDeLaFila(fila, conexion.hoy);
@@ -75,7 +79,7 @@ function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDt
     propuesto: disponible,
     ...datosDeLaRetencion(fila, conexion),
     tieneActivoFijo: documento.tieneActivoFijo,
-    sobreUmbralDeBancarizacion: superaElUmbralDeBancarizacion(documento.totalCentavos, conexion.umbralCentavos),
+    sobreUmbralDeBancarizacion: sobreElUmbral(documento, conexion),
   };
 }
 

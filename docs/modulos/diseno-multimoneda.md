@@ -1879,6 +1879,13 @@ Los avisos de una nota sobre una factura del sistema anterior (`avisosDeNotaSobr
 `resolutor-de-moneda-del-saldo`, `recibir-documento-en-moneda`; de API: `cuentas-por-pagar-multimoneda-documentos`
 (factura y nota en dólares, ajuste, contraseñas, saldos iniciales con el tipo del corte).
 
+**Correcciones de la revisión (MM-C2).** (1) El ajuste del saldo libre de una nota en moneda extranjera se **rechaza**
+(`ajuste_en_moneda_extranjera_no_disponible`, 422) hasta MM-C3: el evento `ajuste_registrado`/`ajuste_anulado` aún no lleva
+moneda ni equivalente y Contabilidad tomaría el monto como quetzales; elegido lo conservador, como con los reintegros. MM-C3
+debe mandar `moneda`, `tipoDeCambio` y `montoEnQuetzalesCentavos` (§9.3) y levantar el rechazo. (2) El umbral de
+bancarización se compara con `totalEnQuetzalesCentavos` (V-12) en la lista de cargos para aplicar, la de pagar y los cargos
+de la contraseña. (3) `ContrasenaDto`, su resumen y la impresión exponen `moneda`.
+
 **Pendiente para MM-C3 y MM-C4.** Los pagos (`registrador-de-diferencias`, líneas, anulación, reaplicar) siguen suponiendo
 quetzales y escriben tipo 1: **no se debe pagar un documento en dólares hasta MM-C3**. Los reportes, los saldos por proveedor, la
 antigüedad y `saldos-para-contabilidad` suman los montos tal como están (MM-C4 los separa por moneda).

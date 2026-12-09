@@ -84,6 +84,8 @@ export interface ContrasenaGuardada {
   fechaDePago: string;
   observaciones: string | null;
   estado: EstadoDeContrasena;
+  /** La moneda de todos sus documentos. */
+  moneda: string;
   /** Instante ISO de la primera impresión; nulo si nunca se imprimió. */
   impresaEn: string | null;
   anulacion: { motivo: string; anuladaPorNombre: string | null; anuladaEn: string } | null;

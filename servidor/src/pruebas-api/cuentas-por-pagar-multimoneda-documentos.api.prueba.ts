@@ -6,7 +6,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import '../modulos/core/contratos/cuentas-por-pagar.contratos.js';
 import { MODULOS_DE_CUENTAS_POR_PAGAR } from './soporte/cuentas-por-pagar.js';
-import { EscenarioDeContrasenas, cuerpoDeContrasena } from './soporte/cuentas-por-pagar-contrasenas.js';
+import {
+  EscenarioDeContrasenas,
+  RUTA_DE_CONTRASENAS,
+  cuerpoDeContrasena,
+} from './soporte/cuentas-por-pagar-contrasenas.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar, haceDias, HOY } from './soporte/escenario-de-documentos.js';
 
@@ -109,7 +113,7 @@ describe('una nota en dólares', () => {
     expect(Number(aplicacion!.tipo_de_cambio)).toBe(7.5);
   });
 
-  it('el ajuste del saldo libre de una nota en dólares guarda su moneda, tipo y equivalente', async () => {
+  it('el ajuste del saldo libre de una nota en dólares se rechaza hasta que Contabilidad reciba la moneda (MM-C3)', async () => {
     const facturaId = await con.documentos.registrar(enDolares());
     await retenerCien(facturaId);
     const notaId = await con.documentos.registrarNota('NCRE', facturaId, { total: '1120.00', moneda: 'USD' });
@@ -123,15 +127,16 @@ describe('una nota en dólares', () => {
       monto: '100.00',
     });
 
-    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-    const [ajuste] = await consultar<Record<string, string>>(
-      'select moneda, monto::text, tipo_de_cambio::text, monto_en_quetzales::text from cuentas_por_pagar.ajustes_de_saldo where documento_id = $1',
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('ajuste_en_moneda_extranjera_no_disponible');
+    const [fila] = await consultar<{ cantidad: string }>(
+      'select count(*)::text as cantidad from cuentas_por_pagar.ajustes_de_saldo where documento_id = $1',
       [notaPropia],
     );
-    expect(ajuste).toMatchObject({ moneda: 'USD', monto: '100.00', monto_en_quetzales: '750.00' });
+    expect(fila?.cantidad).toBe('0');
   });
 
-  it('la ficha da el tope de «Diferencia menor» en dólares y los mensajes nombran la moneda', async () => {
+  it('la ficha da el tope de «Diferencia menor» en dólares', async () => {
     const facturaId = await con.documentos.registrar(enDolares());
     await retenerCien(facturaId);
     const notaId = await con.documentos.registrarNota('NCRE', facturaId, { total: '1120.00', moneda: 'USD' });
@@ -139,16 +144,8 @@ describe('una nota en dólares', () => {
     await propietario().post(`${RUTA}/documentos/registrar`, { documentos: [{ id: notaPropia }] });
 
     const ficha = await propietario().get(`${RUTA}/documentos/${notaPropia}`);
-    const sobre = await propietario().post(`${RUTA}/documentos/${notaPropia}/ajustes`, {
-      causa: 'diferencia_menor',
-      motivo: 'Redondeo',
-      monto: '100.00',
-    });
-
     expect(ficha.cuerpo.moneda).toBe('USD');
     expect(ficha.cuerpo.topeDiferenciaMenor).toBe('3.33');
-    expect(sobre.cuerpo.error.codigo).toBe('diferencia_menor_sobre_el_tope');
-    expect(sobre.cuerpo.error.mensaje).toContain('USD 3.33');
   });
 
   it('una nota en quetzales no se aplica a mano a una factura en dólares', async () => {
@@ -186,6 +183,8 @@ describe('contraseñas de una moneda', () => {
       [respuesta.cuerpo.id],
     );
     expect(fila).toEqual({ moneda: 'USD', en_documentos: 'USD' });
+    const ficha = await con.propietario().get(`${RUTA_DE_CONTRASENAS}/${respuesta.cuerpo.id}`);
+    expect(ficha.cuerpo.moneda).toBe('USD');
   });
 
   it('rechaza mezclar dólares y quetzales en la misma contraseña', async () => {

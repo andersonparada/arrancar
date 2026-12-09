@@ -8,6 +8,7 @@ import { AjusteRegistrado } from '../../../dominio/eventos-de-ajustes.js';
 import type { DocumentoConAplicaciones, DocumentoPorPagar } from '../../../dominio/documento-por-pagar.js';
 import { exigirNotaFueraDeContrasena } from '../../../dominio/nota-en-contrasena.js';
 import {
+  exigirAjusteEnQuetzales,
   exigirFechaDeAjuste,
   exigirNotaQueSeAjusta,
   validarAjuste,
@@ -41,7 +42,7 @@ export class AjustarSaldo {
 
   /**
    * @throws RecursoNoEncontrado si la nota no existe.
-   * @throws MotivoInvalido, NoEsNotaConSaldo, NotaPendienteNoSeAjusta, NotaEnContrasena, CausaDeAjusteInvalida, MontoDeAjusteInvalido,
+   * @throws MotivoInvalido, NoEsNotaConSaldo, NotaPendienteNoSeAjusta, NotaEnContrasena, AjusteEnMonedaExtranjeraNoDisponible, CausaDeAjusteInvalida, MontoDeAjusteInvalido,
    * AjusteMayorQueElSaldoLibre, DiferenciaMenorSobreElTope, ReferenciaObligatoria, FechaDeAjusteInvalida
    */
   async ejecutar(operador: Operador, pedido: PeticionDeAjuste): Promise<FichaDelDocumentoPorPagarDto> {
@@ -66,6 +67,7 @@ export class AjustarSaldo {
     const { documentos } = this.dependencias;
     const guardado = await bloquear(documentos, pedido.notaId);
     exigirNotaQueSeAjusta(guardado.documento);
+    exigirAjusteEnQuetzales(guardado.documento);
     exigirNotaFueraDeContrasena(guardado.documento, guardado.contrasenaVigente);
     const fecha = await this.fechaValida(operador, pedido, fechaDeInicio);
     const tipoDeCambio = await tipoDeLaFecha(this.dependencias.tiposDeCambio, guardado.documento.moneda, fecha);
