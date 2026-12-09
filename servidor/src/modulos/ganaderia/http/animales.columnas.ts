@@ -1,0 +1,132 @@
+import { z } from 'zod';
+import type { Columna, OpcionDeReferencia } from '../../core/intercambio/aplicacion/columnas.js';
+import {
+  decimalOpcional,
+  fechaObligatoria,
+  fechaOpcional,
+  idObligatorio,
+  idOpcional,
+  textoOpcional,
+} from '../../core/compartido/http/esquemas-comunes.js';
+import type { AnimalDto } from '../aplicacion/dto/animal.dto.js';
+import { TODAS_LAS_CATEGORIAS } from '../dominio/categorias.js';
+import { PROPIEDADES, PROPOSITOS, SEXOS as SEXOS_DEL_DOMINIO } from '../dominio/datos-del-animal.js';
+import { ESPECIES_DE_LA_FASE_1 } from '../dominio/especies.js';
+
+/** El animal como sale en el Excel: con el fierro más reciente y lo que las referencias se llaman en el archivo. */
+export type AnimalParaExcel = AnimalDto & {
+  fierroNombre: string | null;
+  areteDeLaMadre: string | null;
+  areteDelPadre: string | null;
+};
+
+const SEXOS = { hembra: 'Hembra', macho: 'Macho' };
+const ESPECIES = { bovino: 'Bovino', bubalino: 'Búfalo' };
+const NOMBRES_DE_PROPOSITO = {
+  cria: 'Cría',
+  leche: 'Leche',
+  doble_proposito: 'Doble propósito',
+  engorde: 'Engorde',
+  trabajo: 'Trabajo',
+  reproductor: 'Reproductor',
+  descarte: 'Descarte',
+};
+const NOMBRES_DE_PROPIEDAD = { propio: 'Propio', de_tercero: 'De un tercero', en_sociedad: 'En sociedad' };
+
+const NOMBRE_DE_CATEGORIA = (categoria: string) =>
+  (categoria.charAt(0).toUpperCase() + categoria.slice(1)).replace('_', ' ');
+const CATEGORIAS = Object.fromEntries(
+  TODAS_LAS_CATEGORIAS.map((categoria) => [categoria, NOMBRE_DE_CATEGORIA(categoria)]),
+);
+
+interface OpcionesDeReferencias {
+  fincas: () => Promise<OpcionDeReferencia[]>;
+  potreros: () => Promise<OpcionDeReferencia[]>;
+}
+
+const columnasDeIdentidad = (): Columna[] => [
+  { clave: 'arete', titulo: 'Arete', requerido: true, tipo: 'texto' },
+  { clave: 'diio', titulo: 'DIIO', requerido: false, tipo: 'texto' },
+  { clave: 'nombre', titulo: 'Nombre', requerido: false, tipo: 'texto' },
+  { clave: 'especie', titulo: 'Especie', requerido: true, tipo: 'lista', opciones: ESPECIES },
+  { clave: 'sexo', titulo: 'Sexo', requerido: true, tipo: 'lista', opciones: SEXOS },
+  { clave: 'castrado', titulo: 'Castrado', requerido: false, tipo: 'siNo' },
+  { clave: 'razaNombre', titulo: 'Raza', requerido: false, tipo: 'texto' },
+  { clave: 'fechaDeNacimiento', titulo: 'Fecha de nacimiento', requerido: false, tipo: 'fecha' },
+  { clave: 'nacimientoEstimado', titulo: 'Nacimiento estimado', requerido: false, tipo: 'siNo' },
+  { clave: 'categoria', titulo: 'Categoría', requerido: false, tipo: 'lista', opciones: CATEGORIAS },
+  { clave: 'proposito', titulo: 'Propósito', requerido: true, tipo: 'lista', opciones: NOMBRES_DE_PROPOSITO },
+];
+
+const columnasDeUbicacion = ({ fincas, potreros }: OpcionesDeReferencias): Columna[] => [
+  {
+    clave: 'localidadId',
+    titulo: 'Finca',
+    requerido: true,
+    tipo: 'referencia',
+    campoDeNombre: 'localidadNombre',
+    tambienPorCodigo: true,
+    opciones: fincas,
+  },
+  {
+    clave: 'parcelaId',
+    titulo: 'Potrero',
+    requerido: false,
+    tipo: 'referencia',
+    campoDeNombre: 'parcelaNombre',
+    tambienPorCodigo: true,
+    opciones: potreros,
+  },
+];
+
+const columnasDeOrigen = (): Columna[] => [
+  { clave: 'fierroNombre', titulo: 'Fierro', requerido: false, tipo: 'texto' },
+  { clave: 'areteDeLaMadre', titulo: 'Arete de la madre', requerido: false, tipo: 'texto' },
+  { clave: 'areteDelPadre', titulo: 'Arete del padre', requerido: false, tipo: 'texto' },
+  { clave: 'padreExterno', titulo: 'Padre externo', requerido: false, tipo: 'texto' },
+  { clave: 'fechaDeAlta', titulo: 'Fecha de alta', requerido: true, tipo: 'fecha' },
+  { clave: 'registroGenealogico', titulo: 'Registro genealógico', requerido: false, tipo: 'texto' },
+  { clave: 'propiedad', titulo: 'Propiedad', requerido: true, tipo: 'lista', opciones: NOMBRES_DE_PROPIEDAD },
+  { clave: 'propietario', titulo: 'Propietario', requerido: false, tipo: 'texto' },
+  { clave: 'porcentajePropio', titulo: 'Porcentaje propio', requerido: false, tipo: 'decimal' },
+  { clave: 'observaciones', titulo: 'Observaciones', requerido: false, tipo: 'texto' },
+];
+
+/**
+ * Las columnas del Excel del inventario inicial, en el orden de la hoja. El origen no es una columna: va fijo en
+ * `inventario_inicial`. La categoría, si se deja vacía, la propone el dominio por la edad.
+ */
+export const columnasDeAnimales = (opciones: OpcionesDeReferencias): Columna[] => [
+  ...columnasDeIdentidad(),
+  ...columnasDeUbicacion(opciones),
+  ...columnasDeOrigen(),
+];
+
+/** La forma de una fila del Excel; las reglas de negocio las revisa el mismo caso de uso del formulario. */
+export const esquemaFilaDeAnimal = z
+  .object({
+    arete: textoOpcional(20),
+    diio: textoOpcional(15),
+    nombre: textoOpcional(60),
+    especie: z.enum(ESPECIES_DE_LA_FASE_1),
+    sexo: z.enum(SEXOS_DEL_DOMINIO),
+    castrado: z.boolean().default(false),
+    razaNombre: textoOpcional(60),
+    fechaDeNacimiento: fechaOpcional(),
+    nacimientoEstimado: z.boolean().default(false),
+    categoria: textoOpcional(30),
+    proposito: z.enum(PROPOSITOS),
+    localidadId: idObligatorio(),
+    parcelaId: idOpcional(),
+    fierroNombre: textoOpcional(80),
+    areteDeLaMadre: textoOpcional(20),
+    areteDelPadre: textoOpcional(20),
+    padreExterno: textoOpcional(120),
+    fechaDeAlta: fechaObligatoria(),
+    registroGenealogico: textoOpcional(60),
+    propiedad: z.enum(PROPIEDADES),
+    propietario: textoOpcional(150),
+    porcentajePropio: decimalOpcional(2),
+    observaciones: textoOpcional(500),
+  })
+  .strict();

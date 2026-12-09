@@ -1,0 +1,50 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { proteger } from '../../core/compartido/http/guardias.js';
+import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import type { RazasControlador } from './razas.controlador.js';
+import { esquemaRaza, esquemaParamsRaza } from './razas.esquemas-http.js';
+
+type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
+
+const etiquetas = ['Ganadería'];
+const RUTA = '/ganaderia/razas';
+const EN_EXCEL = {
+  ruta: RUTA,
+  archivo: 'razas',
+  permisos: { importar: 'ganaderia.razas.importar', exportar: 'ganaderia.razas.exportar' },
+};
+
+const conId = { tags: etiquetas, params: esquemaParamsRaza };
+
+/** Cada acción de escritura exige su propio permiso. */
+function rutasDeEscritura(app: Aplicacion, controlador: RazasControlador) {
+  const crear = proteger({ permiso: 'ganaderia.razas.crear' });
+  const editar = proteger({ permiso: 'ganaderia.razas.editar' });
+  const eliminar = proteger({ permiso: 'ganaderia.razas.eliminar' });
+
+  app.post(RUTA, {
+    schema: { tags: etiquetas, body: esquemaRaza },
+    preHandler: crear,
+    handler: controlador.crear,
+  });
+  app.put(`${RUTA}/:razaId`, {
+    schema: { ...conId, body: esquemaRaza },
+    preHandler: editar,
+    handler: controlador.actualizar,
+  });
+  app.delete(`${RUTA}/:razaId`, { schema: conId, preHandler: eliminar, handler: controlador.eliminar });
+}
+
+export function rutasRazas(
+  controlador: RazasControlador,
+  intercambio: OpcionesDeIntercambio['intercambio'],
+): FastifyPluginAsyncZod {
+  return async (app) => {
+    const ver = proteger({ permiso: 'ganaderia.razas.ver' });
+
+    app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
+    app.get(`${RUTA}/:razaId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
+    rutasDeEscritura(app, controlador);
+    rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
+  };
+}

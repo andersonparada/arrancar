@@ -6935,3 +6935,38 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no viajan en `secciones` del formulario; los documentos no traen qué acciones permite el servidor (el cliente muestra
   «Cambiar vencimiento» a cargos vigentes y el servidor rechaza el resto); movimientos con saldo corrido, cobros y recibos
   llegan con CXC-2/CXC-3.
+- **2026-12-02 — GAN-1a (Ganadería, core): políticas para tablas hijas y traslados.** `politicaPorPadreConAlcance` (la fila
+  solo se ve y se escribe si su padre es visible; `opcional` deja pasar el nulo; una política por columna) y
+  `politicasDeDosLocalidades` (`select` con origen o destino, escritura con las dos) en `core/base-datos/alcance.ts`, con
+  pruebas de aislamiento sobre tablas de prueba (lectura directa, `insert` con padre o localidad ajenos sin dejar filas,
+  actualizar y borrar). El padre se pasa con esquema. Sin migraciones. Sigue GAN-1. Correcciones de la revisión: la columna de la hija va calificada con su tabla (un padre con columna homónima no la tapa) y la política usa `exists` correlacionado sobre la llave primaria en vez de `in (select …)` (0.7 ms contra 30 ms con 50,000 padres); el ayudante recibe `{ padre, hija, columna, opcional }`.
+- **2026-12-02 — GAN-1 (Ganadería, servidor): esqueleto y catálogos.** Módulo `ganaderia` (`dependeDe: ['parcelas']`,
+  `usaTablasDe: ['libro-de-compras', 'inventarios']`), configuración por niveles (§11.4 y §22.4.2: umbrales como registros por
+  especie, `especies.habilitadas`), `dominio/especies.ts` (nueve especies, solo bovino y búfalo habilitados; categorías de las dos;
+  `parametroDeEspecie`), cuatro catálogos que salieron del generador y se completaron a mano: `establecimientos` (finca,
+  CUE, MAGA, tenencia, titular de Terceros, especies; RLS por empresa y por alcance de localidades; solo exporta), `fierros`
+  (sin archivos), `razas` (semilla perezosa por especie habilitada) y `productos_sanitarios` (con `articulo_id` a Inventarios).
+  Migración `0000_gan1_catalogos`, `RESTRICCIONES_DE_GANADERIA` (las cuatro tablas clasificadas), contratos vacíos, `enSql`
+  movido a `core/base-datos/restricciones.ts` (Inventarios lo importa de ahí), permisos por acción (con `.eliminar` en los tres
+  catálogos que se inactivan) y mensajes de unicidad. Pruebas: dominio de especies, configuración, módulo, casos de uso de los
+  cuatro recursos, API de cada uno (permisos, auditoría, Excel, alcance por finca, referencias ajenas) y reglas de las tablas.
+  Las pantallas (GAN-1c) quedan para su paso: el cliente solo tiene el esqueleto. Detalle y decisiones en
+  `docs/modulos/diseno-ganaderia.md`. Sigue GAN-1c y GAN-2.
+- **2026-12-08 — GAN-2 (Ganadería, servidor): animales y su historia.** Tablas `animales` (con copias de lo vigente para la
+  lista del hato), `categorias_de_animales`, `ubicaciones`, `propiedades_de_animales` (GP-13 = a), `fierros_de_animales` y
+  `cambios_de_identificacion` (la aplicación solo la agrega). Migraciones `0001_gan2_animales` y
+  `0002_gan2_historiales_sin_traslape` (`btree_gist` con tres exclusiones de períodos, índices de trigramas en arete y nombre,
+  y el recurso permanente `ganaderia.animales`). Políticas de padre en cada historial; únicos parciales del arete y del DIIO
+  en el hato (el mensaje no nombra al otro animal). Dominio: `Animal`, `categoria-propuesta.ts` por tabla de reglas por
+  especie (bovino y búfalo), identificación, propiedad y fierro. Casos de uso: alta (con aviso de DIIO que ya existió y de
+  potrero sin pastoreo), edición (auditoría `corregir` de lo que fija la categoría), cambio de identificación,
+  reclasificación, `RegistrarFierro`, cambio de propiedad y eliminación (solo sin historia, con auditoría). Eventos con
+  `especie`, `cabezas` y `animalId` opcional (§22.4). Excel de inventario inicial: el origen va fijo y la raza, el fierro y
+  los padres se buscan por nombre o arete. Pruebas: dominio, casos de uso, API (alta, copias, únicos, permisos, aislamiento
+  por finca, Excel de ida y vuelta) y reglas de las tablas. Revisión de Opus: la categoría propuesta al
+  alta usa la edad a la fecha de alta; prueba de aislamiento por tabla (`ganaderia-tablas-aislamiento`: lectura, cambio e inserción
+  con el animal de otra finca en cada historial, `cambios_de_identificacion` sin update ni delete, par especie y categoría).
+  Excel medido: 5,000 filas de inventario inicial en ensayo tardan unos 47 s en una sola transacción (unos 9 ms por fila); la
+  base no fija `statement_timeout` (vale 0) y Fastify espera hasta 300 s, así que cabe sin insertar por lotes. Para ahorrar
+  consultas, razas y fierros se leen una vez por importación y el alta de Excel no arma la ficha (`registrar`). Si el ensayo
+  se acerca a esos límites, se insertará por lotes. Pendiente: el peso al alta (GAN-5), la columna de lote (GAN-4) y las pantallas (GAN-2c).

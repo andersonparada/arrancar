@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796275018575,
+      "tag": "0000_gan1_catalogos",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796775662336,
+      "tag": "0001_gan2_animales",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796775671410,
+      "tag": "0002_gan2_historiales_sin_traslape",
+      "breakpoints": true
+    }
+  ]
+}

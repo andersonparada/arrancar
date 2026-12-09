@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { RESTRICCIONES_DE_PRIVILEGIOS } from '../core/base-datos/privilegios-restringidos.js';
+import { moduloGanaderia } from './modulo.js';
+
+const claves = moduloGanaderia.permisos.map(({ clave }) => clave);
+
+describe('el módulo Ganadería', () => {
+  it('depende de Parcelas y usa las tablas de Libro de compras e Inventarios', () => {
+    expect(moduloGanaderia.dependeDe).toEqual(['parcelas']);
+    expect(moduloGanaderia.usaTablasDe).toEqual(['libro-de-compras', 'inventarios']);
+  });
+
+  it('cada catálogo declara un permiso por acción y ninguno es solo del superacceso', () => {
+    const acciones = ['ver', 'crear', 'editar', 'eliminar', 'importar', 'exportar'];
+    for (const recurso of ['fierros', 'razas', 'productos-sanitarios'])
+      for (const accion of acciones) expect(claves).toContain(`ganaderia.${recurso}.${accion}`);
+    expect(moduloGanaderia.permisos.some((permiso) => permiso.soloSuperacceso)).toBe(false);
+    expect(claves.some((clave) => clave.endsWith('.gestionar'))).toBe(false);
+  });
+
+  it('los establecimientos solo se exportan: son pocas filas y no se importan', () => {
+    expect(claves).toContain('ganaderia.establecimientos.exportar');
+    expect(claves).not.toContain('ganaderia.establecimientos.importar');
+  });
+
+  it('clasifica todas sus tablas en los privilegios', () => {
+    const tablas = Object.keys(RESTRICCIONES_DE_PRIVILEGIOS).filter((tabla) => tabla.startsWith('ganaderia.'));
+
+    expect(tablas.sort()).toEqual([
+      'ganaderia.animales',
+      'ganaderia.cambios_de_identificacion',
+      'ganaderia.categorias_de_animales',
+      'ganaderia.establecimientos',
+      'ganaderia.fierros',
+      'ganaderia.fierros_de_animales',
+      'ganaderia.productos_sanitarios',
+      'ganaderia.propiedades_de_animales',
+      'ganaderia.razas',
+      'ganaderia.ubicaciones',
+    ]);
+  });
+});
