@@ -1,6 +1,6 @@
 import type { EstadoDeContrasena } from '../../dominio/contrasena.js';
 import type { LineaDePago } from '../../dominio/pagos.js';
-import type { AplicacionDeContrasena } from '../../dominio/reparto-de-contrasena.js';
+import type { AplicacionConTipoDeCambio } from '../../dominio/reparto-de-contrasena.js';
 import type { FilaDeDocumento, PaginacionDeDocumentos } from './puertos-de-consultas.js';
 
 /** Lo que se guarda de una contraseña nueva; nace `vigente`. */
@@ -12,6 +12,8 @@ export interface ContrasenaNueva {
   fecha: string;
   fechaDePago: string;
   observaciones: string | null;
+  /** La moneda de todos sus documentos. */
+  moneda: string;
   /** Los ids (de aquí) de sus cargos y notas. */
   documentoIds: readonly string[];
 }
@@ -42,7 +44,7 @@ export interface RepositorioDeContrasenas {
   guardarReparto(
     contrasenaId: string,
     proveedorId: string,
-    aplicaciones: readonly AplicacionDeContrasena[],
+    aplicaciones: readonly AplicacionConTipoDeCambio[],
   ): Promise<void>;
   /** Borra todas las aplicaciones de forma `contrasena` de esta contraseña: lo aplicado vuelve al saldo libre de sus notas. */
   borrarReparto(contrasenaId: string): Promise<void>;

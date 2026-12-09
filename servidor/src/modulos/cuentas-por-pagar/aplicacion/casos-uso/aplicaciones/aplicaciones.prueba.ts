@@ -19,6 +19,7 @@ import { lineaDePago } from '../../../pruebas/lineas-de-pago.js';
 import { AplicarNota } from './aplicar-nota.js';
 import { ListarCargosParaAplicar } from './listar-cargos-para-aplicar.js';
 import { QuitarAplicacion } from './quitar-aplicacion.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const operador = operadorDePrueba();
 let aplicaciones: AplicacionesEnMemoria;
@@ -46,6 +47,7 @@ beforeEach(() => {
     cargaInicial: carga,
     fechasDeEntrada: fechas,
     topeDeDiferencia: new TopeFijo(),
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
     reloj: new RelojFijo('2026-06-01'),
   });
   quitar = new QuitarAplicacion({ unidadDeTrabajo, documentos, consultas, aplicaciones, auditoria });
@@ -88,7 +90,9 @@ describe('AplicarNota', () => {
       [a!.id, 3000],
       [b!.id, 2000],
     ]);
-    expect(aplicaciones.datos).toEqual([{ forma: 'manual', fecha: '2026-06-01', referencia: 'Acuerdo 1' }]);
+    expect(aplicaciones.datos).toEqual([
+      { forma: 'manual', fecha: '2026-06-01', referencia: 'Acuerdo 1', tipoDeCambio: '1' },
+    ]);
   });
 
   it('rechaza el cargo de otro proveedor sin guardar nada', async () => {
@@ -177,6 +181,7 @@ describe('QuitarAplicacion', () => {
       forma,
       fecha: '2026-05-01',
       referencia: forma === 'manual' ? 'Acuerdo' : null,
+      tipoDeCambio: '1',
     });
     return { cargo, origen, aplicacionId: aplicaciones.lista[0]!.id };
   }

@@ -1,4 +1,5 @@
 import { and, asc, eq, lt, ne, sql, type SQL } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
@@ -9,8 +10,11 @@ import { notasPosterioresDe, tieneNotasPosteriores } from '../../dominio/notas-p
 import { notasLibresDelSistemaAnterior } from './consultas-del-sistema-anterior.drizzle.js';
 import { documentos } from './documentos.tablas.js';
 
+/** Un monto de saldo inicial en quetzales: al tipo de la fecha de corte (en quetzales el tipo es 1). */
+const enQuetzales = (monto: SQL | AnyPgColumn) => sql`round(${monto} * ${documentos.tipoDeCambio}, 2)`;
+
 const saldosDonde = (condicion: SQL) =>
-  sql<string>`coalesce(sum(${documentos.saldoAlInicio}) filter (where ${condicion}), 0)`;
+  sql<string>`coalesce(sum(${enQuetzales(documentos.saldoAlInicio)}) filter (where ${condicion}), 0)`;
 
 /** Suma el saldo al inicio de los saldos iniciales vigentes (RLS limita a la empresa activa). */
 export class ConsultasDeCuadreDrizzle implements ConsultasDeCuadre {
@@ -52,8 +56,8 @@ export class ConsultasDeCuadreDrizzle implements ConsultasDeCuadre {
     const [fila] = await transaccionEnCurso()
       .select({
         cantidad: sql<number>`count(*)`.mapWith(Number),
-        cargos: sql<string>`coalesce(sum(${documentos.total}) filter (where ${documentos.tipo} <> 'nota_de_credito'), 0)`,
-        notas: sql<string>`coalesce(sum(${documentos.total}) filter (where ${documentos.tipo} = 'nota_de_credito'), 0)`,
+        cargos: sql<string>`coalesce(sum(${documentos.totalEnQuetzales}) filter (where ${documentos.tipo} <> 'nota_de_credito'), 0)`,
+        notas: sql<string>`coalesce(sum(${documentos.totalEnQuetzales}) filter (where ${documentos.tipo} = 'nota_de_credito'), 0)`,
       })
       .from(documentos)
       .where(
@@ -80,7 +84,7 @@ export class ConsultasDeCuadreDrizzle implements ConsultasDeCuadre {
           sql<number>`count(*) filter (where ${documentos.retencionesPorPracticar} > 0)`.mapWith(Number),
         cargos: saldosDonde(sql`${documentos.tipo} <> 'nota_de_credito'`),
         notasAFavor: saldosDonde(sql`${documentos.tipo} = 'nota_de_credito'`),
-        retenciones: sql<string>`coalesce(sum(${documentos.retencionesPorPracticar}), 0)`,
+        retenciones: sql<string>`coalesce(sum(${enQuetzales(documentos.retencionesPorPracticar)}), 0)`,
       })
       .from(documentos)
       .innerJoin(proveedores, eq(proveedores.id, documentos.proveedorId))

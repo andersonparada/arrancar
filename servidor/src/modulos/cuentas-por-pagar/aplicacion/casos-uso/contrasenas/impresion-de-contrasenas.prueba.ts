@@ -19,6 +19,7 @@ import type { DatosDeLaEmpresa, LeyendaDeContrasenas } from '../../puertos/puert
 import { CrearContrasena } from './crear-contrasena.js';
 import { ObtenerImpresionDeContrasena } from './obtener-impresion-de-contrasena.js';
 import { RegistrarImpresion } from './registrar-impresion.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const operador = operadorDePrueba();
 let documentos: DocumentosEnMemoria;
@@ -56,6 +57,7 @@ beforeEach(() => {
     consultas,
     repositorio: contrasenas,
     fechasDeEntrada: fechas,
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
     proveedores: contrasenas,
     correlativos: new CorrelativosEnMemoria(),
     cargaInicial: new CargaInicialFija(),

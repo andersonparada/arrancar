@@ -19,6 +19,7 @@ import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-medi
 import { ConsultasDeContrasenasDrizzle } from '../infraestructura/persistencia/consultas-de-contrasenas.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { FechasDeEntradaDrizzle } from '../infraestructura/persistencia/fechas-de-entrada.drizzle.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { ProveedoresDeContrasenasDrizzle } from '../infraestructura/persistencia/proveedores-de-contrasenas.drizzle.js';
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeContrasenasDrizzle } from '../infraestructura/persistencia/repositorio-de-contrasenas.drizzle.js';
@@ -75,5 +76,6 @@ function piezasParaArmar() {
     repositorio: new RepositorioDeContrasenasDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
     fechasDeEntrada: new FechasDeEntradaDrizzle(),
+    tiposDeCambio: new TiposDeCambioEnElNucleo(),
   };
 }

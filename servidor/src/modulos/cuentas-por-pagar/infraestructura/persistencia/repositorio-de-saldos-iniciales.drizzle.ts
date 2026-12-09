@@ -9,11 +9,13 @@ import type {
   SaldoInicialAGuardar,
 } from '../../aplicacion/puertos/puertos-de-saldos-iniciales.js';
 import type { DocumentoPorPagar } from '../../dominio/documento-por-pagar.js';
+import { equivalentesEnQuetzales } from '../../dominio/saldo-inicial.js';
 import { mapeadorDeDocumento } from './documento.mapeador.js';
 import { documentos } from './documentos.tablas.js';
 
 /** Lo que cambia al cargar o corregir: el documento, el dinero y quién lo completó (siempre quien lo carga o corrige). */
 function valoresDe(saldo: SaldoInicialAGuardar, registradoPor: string) {
+  const equivalentes = equivalentesEnQuetzales(saldo, saldo);
   return {
     tipo: saldo.tipo,
     proveedorId: saldo.proveedorId,
@@ -23,9 +25,11 @@ function valoresDe(saldo: SaldoInicialAGuardar, registradoPor: string) {
     vencimiento: saldo.vencimiento,
     total: deCentavos(saldo.totalCentavos),
     retenciones: deCentavos(saldo.retencionesCentavos),
-    // Solo quetzales hasta MM-C2: los equivalentes son los mismos montos.
-    totalEnQuetzales: deCentavos(saldo.totalCentavos),
-    retencionesEnQuetzales: deCentavos(saldo.retencionesCentavos),
+    moneda: saldo.moneda,
+    tipoDeCambio: saldo.tipoDeCambio,
+    fechaDelTipoDeCambio: saldo.fechaDelTipoDeCambio,
+    totalEnQuetzales: deCentavos(equivalentes.totalEnQuetzalesCentavos),
+    retencionesEnQuetzales: deCentavos(equivalentes.retencionesEnQuetzalesCentavos),
     saldoAlInicio: deCentavos(saldo.saldoPendienteCentavos),
     retencionesPorPracticar: deCentavos(saldo.retencionesPorPracticarCentavos),
     referencia: saldo.referencia,

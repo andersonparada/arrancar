@@ -1,6 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { DocumentoPorPagar } from '../../dominio/documento-por-pagar.js';
-import type { DatosDeSaldoInicial } from '../../dominio/saldo-inicial.js';
+import type { ConversionDelSaldo, DatosDeSaldoInicial } from '../../dominio/saldo-inicial.js';
 
 /** La fecha de inicio de la empresa y si su carga inicial ya se cerró (`null` si todavía no tiene fecha). */
 export interface EstadoDeLaCarga {
@@ -23,7 +23,7 @@ export interface ProveedoresParaSaldos {
 }
 
 /** Un saldo inicial listo para guardar: el vencimiento ya es el definitivo (nulo solo en una nota de crédito). */
-export type SaldoInicialAGuardar = DatosDeSaldoInicial;
+export type SaldoInicialAGuardar = DatosDeSaldoInicial & ConversionDelSaldo;
 
 /** Lo propio de los saldos iniciales: nacen y se corrigen ya completados, a nombre de quien los carga. */
 export interface RepositorioDeSaldosIniciales {

@@ -1,7 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { MAXIMO_DE_DOCUMENTOS_EN_CONTRASENA } from '../../../dominio/contrasena.js';
 import { DemasiadosDocumentosEnContrasena } from '../../../dominio/errores-de-contrasenas.js';
-import { exigirDocumentosPedidos, exigirFechaDeContrasena } from '../../../dominio/reglas-de-contrasena.js';
+import {
+  exigirDocumentosPedidos,
+  exigirFechaDeContrasena,
+  exigirUnaSolaMoneda,
+} from '../../../dominio/reglas-de-contrasena.js';
 import type { ContrasenaDto } from '../../dto/contrasena.dto.js';
 import type { ContrasenaGuardada } from '../../puertos/puertos-de-contrasenas.js';
 import {
@@ -44,7 +48,14 @@ export class AgregarDocumentosAContrasena {
       const { detalle } = await abrirContrasena(this.dependencias, operador, contrasenaId);
       const { proveedorId, fecha } = detalle.contrasena;
       const actuales = detalle.documentos.map(({ documento }) => documento.id);
-      await this.exigirNuevos(operador, { contrasena: detalle.contrasena, actuales, documentos, fechaDeInicio });
+      const monedaActual = detalle.documentos[0]!.documento.moneda;
+      await this.exigirNuevos(operador, {
+        contrasena: detalle.contrasena,
+        monedaActual,
+        actuales,
+        documentos,
+        fechaDeInicio,
+      });
       await repositorio.agregarDocumentos(contrasenaId, proveedorId, documentos);
       const documentoIds = [...actuales, ...documentos];
       await rehacerElReparto(this.dependencias, { contrasenaId, proveedorId, fecha, fechaDeInicio, documentoIds });
@@ -57,18 +68,24 @@ export class AgregarDocumentosAContrasena {
     operador: Operador,
     datos: {
       contrasena: ContrasenaGuardada;
+      /** La moneda de lo que ya tiene la contraseña. */
+      monedaActual: string;
       actuales: readonly string[];
       documentos: readonly string[];
       fechaDeInicio: string | null;
     },
   ): Promise<void> {
-    const { contrasena, actuales, documentos, fechaDeInicio } = datos;
+    const { contrasena, monedaActual, actuales, documentos, fechaDeInicio } = datos;
     if (actuales.length + documentos.length > MAXIMO_DE_DOCUMENTOS_EN_CONTRASENA) {
       throw new DemasiadosDocumentosEnContrasena(MAXIMO_DE_DOCUMENTOS_EN_CONTRASENA);
     }
     await bloquearEnOrden(this.dependencias, [...actuales, ...documentos]);
     const filas = await leerDocumentos(this.dependencias, documentos);
     await exigirDisponibles(this.dependencias, { proveedorId: contrasena.proveedorId, filas });
+    exigirUnaSolaMoneda(
+      filas.map(({ documento }) => documento),
+      monedaActual,
+    );
     const hoy = await this.dependencias.reloj.hoy(operador);
     const emisiones = filas.map(({ documento }) => documento.fechaEmision);
     exigirFechaDeContrasena(contrasena.fecha, { hoy, emisiones, fechaDeInicio });

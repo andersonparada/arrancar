@@ -65,6 +65,10 @@ function identificacionDe({ documento, libro }: FilaDeDocumento) {
     referencia: documento.referencia,
     fechaEmision: documento.fechaEmision,
     vencimiento: documento.vencimiento,
+    moneda: documento.moneda,
+    tipoDeCambio: documento.tipoDeCambio,
+    totalEnQuetzales: deCentavos(documento.totalEnQuetzalesCentavos),
+    retencionesEnQuetzales: deCentavos(documento.retencionesEnQuetzalesCentavos),
   };
 }
 

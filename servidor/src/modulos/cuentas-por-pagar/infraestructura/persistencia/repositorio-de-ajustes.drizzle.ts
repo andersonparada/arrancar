@@ -10,6 +10,7 @@ import type {
   RepositorioDeAjustes,
 } from '../../aplicacion/puertos/puertos-de-ajustes.js';
 import type { AjusteDeSaldo, CausaDeAjuste } from '../../dominio/ajustes.js';
+import { aQuetzales } from '../../dominio/conversion-de-moneda.js';
 import type { DocumentoPorPagar } from '../../dominio/documento-por-pagar.js';
 import { ajustesDeSaldo } from './ajustes-de-saldo.tablas.js';
 
@@ -29,6 +30,7 @@ const aAjuste = (fila: typeof ajustesDeSaldo.$inferSelect): AjusteDeSaldo => ({
 export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
   async agregar(nota: DocumentoPorPagar, ajuste: AjusteNuevo): Promise<string> {
     const { empresaId } = contextoEnCurso();
+    const conversion = { moneda: nota.moneda, tipoDeCambio: ajuste.tipoDeCambio ?? '1' };
     const [fila] = await transaccionEnCurso()
       .insert(ajustesDeSaldo)
       .values({
@@ -36,8 +38,8 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
         proveedorId: nota.proveedorId,
         documentoId: nota.id,
         monto: deCentavos(ajuste.montoCentavos),
-        // Solo quetzales hasta MM-C2: el equivalente es el mismo monto.
-        montoEnQuetzales: deCentavos(ajuste.montoCentavos),
+        ...conversion,
+        montoEnQuetzales: deCentavos(aQuetzales(ajuste.montoCentavos, conversion)),
         fecha: ajuste.fecha,
         causa: ajuste.causa,
         motivo: ajuste.motivo,

@@ -9,6 +9,7 @@ import {
   NoEsNotaConSaldo,
   ReferenciaDeAplicacionInvalida,
 } from './errores-de-aplicaciones.js';
+import { MonedaDistintaEnLaAplicacion } from './errores-de-moneda.js';
 import { repartirNotaDeCredito, type AplicacionACargo } from './reparto-de-nota-de-credito.js';
 import { claseDe } from './tipos-de-documento.js';
 
@@ -45,11 +46,15 @@ export function exigirNotaQueSeAplica(nota: DocumentoPorPagar): void {
   if (nota.tipo !== 'nota_de_credito' || nota.estado === 'anulado') throw new NoEsNotaConSaldo(etiquetaDe(nota));
 }
 
-/** @throws CargoNoDisponible si no es un cargo vigente del mismo proveedor de la nota. */
+/**
+ * @throws CargoNoDisponible si no es un cargo vigente del mismo proveedor de la nota.
+ * @throws MonedaDistintaEnLaAplicacion si el cargo es de otra moneda que la nota.
+ */
 export function exigirCargoDisponible(nota: DocumentoPorPagar, cargo: DocumentoPorPagar, indice: number): void {
   const disponible =
     claseDe(cargo.tipo) === 'cargo' && cargo.estado !== 'anulado' && cargo.proveedorId === nota.proveedorId;
   if (!disponible) throw new CargoNoDisponible(etiquetaDe(cargo), indice);
+  if (cargo.moneda !== nota.moneda) throw new MonedaDistintaEnLaAplicacion(nota.moneda, cargo.moneda);
 }
 
 /**

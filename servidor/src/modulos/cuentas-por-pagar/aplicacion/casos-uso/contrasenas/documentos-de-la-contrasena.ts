@@ -2,14 +2,16 @@ import { ContrasenaSinSaldo } from '../../../dominio/errores-de-contrasenas.js';
 import { exigirDocumentoDisponible } from '../../../dominio/reglas-de-contrasena.js';
 import {
   repartirNotasDeLaContrasena,
+  type AplicacionConTipoDeCambio,
   type CargoDeLaContrasena,
   type NotaDeLaContrasena,
-  type RepartoDeContrasena,
 } from '../../../dominio/reparto-de-contrasena.js';
 import { claseDe } from '../../../dominio/tipos-de-documento.js';
 import type { RepositorioDeContrasenas } from '../../puertos/puertos-de-contrasenas.js';
 import type { ConsultasDeDocumentos, FilaDeDocumento } from '../../puertos/puertos-de-consultas.js';
 import type { FechasDeEntrada, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
+import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
+import { tipoDeLaFecha } from '../tipo-de-la-fecha.js';
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { filaExistente, saldoDeLaFila } from '../aplicaciones/dependencias-de-aplicaciones.js';
 
@@ -19,6 +21,7 @@ export interface DependenciasDeLosDocumentos {
   consultas: ConsultasDeDocumentos;
   repositorio: RepositorioDeContrasenas;
   fechasDeEntrada: FechasDeEntrada;
+  tiposDeCambio: TiposDeCambioPorPagar;
 }
 
 /** Bloquea los documentos en orden de id (el mismo orden en toda la app, para no cruzar bloqueos). */
@@ -52,11 +55,19 @@ export async function exigirDisponibles(
   }
 }
 
-/** Reparte las notas entre los cargos; si nada queda por pagar, no hay contraseña que hacer. */
+/** El reparto de las notas, con el tipo de cambio de la fecha de cada aplicación. */
+export interface RepartoConTiposDeCambio {
+  aplicaciones: AplicacionConTipoDeCambio[];
+}
+
+/**
+ * Reparte las notas entre los cargos; si nada queda por pagar, no hay contraseña que hacer. Cada aplicación lleva el tipo
+ * de su fecha (la moneda es la de los documentos).
+ */
 export async function repartirNotas(
-  { fechasDeEntrada }: Pick<DependenciasDeLosDocumentos, 'fechasDeEntrada'>,
+  { fechasDeEntrada, tiposDeCambio }: Pick<DependenciasDeLosDocumentos, 'fechasDeEntrada' | 'tiposDeCambio'>,
   { fecha, filas, fechaDeInicio }: { fecha: string; filas: FilaDeDocumento[]; fechaDeInicio: string | null },
-): Promise<RepartoDeContrasena> {
+): Promise<RepartoConTiposDeCambio> {
   const recepciones = await fechasDeEntrada.deDocumentos(filas.map(({ documento }) => documento.id));
   const entradaDe = (id: string) => recepciones.get(id) ?? fechaDeInicio;
   const cargos = filas.filter(({ documento }) => claseDe(documento.tipo) === 'cargo');
@@ -67,7 +78,12 @@ export async function repartirNotas(
     cargos.map((fila) => comoCargo(fila, entradaDe(fila.documento.id))),
   );
   if ([...reparto.saldoPorCargo.values()].every((saldo) => saldo <= 0)) throw new ContrasenaSinSaldo();
-  return reparto;
+  const moneda = filas[0]!.documento.moneda;
+  const aplicaciones: AplicacionConTipoDeCambio[] = [];
+  for (const aplicacion of reparto.aplicaciones) {
+    aplicaciones.push({ ...aplicacion, tipoDeCambio: await tipoDeLaFecha(tiposDeCambio, moneda, aplicacion.fecha) });
+  }
+  return { aplicaciones };
 }
 
 function comoCargo(fila: FilaDeDocumento, entrada: string | null): CargoDeLaContrasena {

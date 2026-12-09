@@ -12,6 +12,8 @@ export interface AjusteNuevo {
   referencia: string | null;
   /** El pago que dejó la diferencia menor de un cargo; ausente en el ajuste de una nota. */
   pagoId?: string;
+  /** Quetzales por unidad de la moneda del documento, el de `fecha`; ausente: `"1"` (los pagos solo en quetzales hasta MM-C3). */
+  tipoDeCambio?: string;
 }
 
 /** Cómo se anula un ajuste. */

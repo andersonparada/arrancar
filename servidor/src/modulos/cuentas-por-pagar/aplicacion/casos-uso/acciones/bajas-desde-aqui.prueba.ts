@@ -18,6 +18,7 @@ import {
 import { RecibirDocumento } from '../recibir-documento.js';
 import { AnularDocumento } from './anular-documento.js';
 import { EliminarDocumento } from './eliminar-documento.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const operador = operadorDePrueba();
 
@@ -60,6 +61,7 @@ beforeEach(() => {
     condiciones: new CondicionesEnMemoria(),
     documentosDeCompra: libro,
     plazo: new PlazoFijo(1),
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
   });
   anular = new AnularDocumento(dependencias);
   eliminar = new EliminarDocumento(dependencias);

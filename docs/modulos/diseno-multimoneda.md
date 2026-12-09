@@ -782,7 +782,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 | Paso | Qué | Depende de |
 |---|---|---|
 | **MM-C1** (servidor, datos) — hecho | Migración de §6.5 (columnas, llaves con moneda, rellenos, mensajes) | MM-1 |
-| **MM-C2** (servidor, documentos) | Recibir con moneda, saldos iniciales extranjeros (y Excel), contraseñas de una moneda, notas de la misma moneda, ajustes y reintegros | MM-C1, MM-L2 |
+| **MM-C2** (servidor, documentos) — hecho | Recibir con moneda, saldos iniciales extranjeros (y Excel), contraseñas de una moneda, notas de la misma moneda, ajustes y reintegros | MM-C1, MM-L2 |
 | **MM-C3** (servidor, pagos) | §7.4.5: misma moneda, cruzados en los dos sentidos, retención, bancarización, efectivo, apertura, reaplicar, eventos | MM-C2, MM-B2 |
 | **MM-C4** (servidor, reportes) | R1 a R12 por moneda | MM-C3 |
 | **MM-C5** (cliente) | §15 Cuentas por pagar | MM-C4, MM-B4 |
@@ -1830,3 +1830,46 @@ saldo inicial los mantiene; el dominio aún no lleva la moneda (es de MM-C2). `m
 nuevas también se usan al borrar, así que siguen con el mensaje genérico; un `check` fallido sigue siendo un 500: el dominio
 valida antes). Pruebas: `multimoneda.prueba.ts` y `multimoneda-pagos.prueba.ts` (relleno, dólares, llaves, cruces,
 efectivo) y la de `errores-de-postgres`.
+
+### MM-C2: lo programado
+
+**Recibir.** `DocumentoPorPagar` lleva `moneda`, `tipoDeCambio`, `fechaDelTipoDeCambio` y los equivalentes fiscales en quetzales
+(`totalEnQuetzalesCentavos`, `retencionesEnQuetzalesCentavos`). `RecibirDocumento` guarda `total` y `retenciones` **en la
+moneda del documento** (`totalEnMonedaCentavos`, `retencionesEnMonedaCentavos` de la orden) y copia los quetzales de la
+orden a los equivalentes; una orden sin moneda sigue siendo quetzales (tipo 1). El armado de los montos vive en
+`datos-del-documento-recibido.ts`. Una nota sobre una factura del sistema anterior que ya es un saldo inicial **en otra
+moneda** se rechaza (`MonedaDistintaEnLaAplicacion`): esas notas solo existen en quetzales (PU-14).
+
+**Tipos.** Puerto `TiposDeCambioPorPagar` (el servicio `tiposDeCambio` del núcleo) y `MonedasDelSaldo` (la orden
+`multimoneda.monedas_disponibles`, `ModuloNoDisponible` = sin monedas), en `infraestructura/monedas-en-mediador.ts`.
+`tipoDeLaFecha` da la referencia de una fecha (`"1"` en GTQ). **Decisión:** aplicaciones, ajustes y contraseñas usan el tipo
+de su fecha **sin pedir confirmación** si falta la publicación (se usa el anterior, hasta 7 días, como decide el núcleo): la
+operación ya ocurrió y bloquear el registro de un documento por esto sería peor; el saldo inicial sí pide confirmación
+(`confirmarTipoAnterior`), igual que el libro.
+
+**Saldos iniciales.** La solicitud trae `moneda` (opcional, GTQ) y `confirmarTipoAnterior`. `ResolutorDeMonedaDelSaldo`
+exige la moneda entre las disponibles (`moneda_no_disponible`) y toma la referencia de la **fecha de corte** (día anterior a
+la fecha de inicio, V-7); montos, retenciones y saldo pendiente van en la moneda. La ficha y la lista suman `moneda`,
+`tipoDeCambio`, `totalEnQuetzales` y `retencionesEnQuetzales`. Corregir vuelve a resolver la moneda (cambiarla a GTQ deja tipo 1). Excel:
+columna «Moneda (vacío = GTQ)»; la fila que necesite confirmar un tipo anterior falla y se corrige en el formulario. El **cuadre
+de saldos iniciales** suma los equivalentes en quetzales (`round(saldo × tipo, 2)`; el total del libro, `total_en_quetzales`).
+
+**Contraseñas.** Una moneda por contraseña: la toma de su primer documento y `exigirUnaSolaMoneda` (422
+`moneda_distinta_en_la_contrasena`) revisa al crear y al agregar; la base ya lo impedía con la llave compuesta. Cada
+aplicación del reparto lleva el tipo de **su** fecha (`AplicacionConTipoDeCambio`).
+
+**Notas, ajustes y reintegros.** Toda aplicación de nota (automática, manual y de contraseña) guarda `moneda`, `tipo_de_cambio` (el de
+su fecha) y `monto_en_quetzales`; la manual rechaza un cargo de otra moneda (422 `moneda_distinta_en_la_aplicacion`) y la lista
+de cargos ofrece solo los de la moneda de la nota. El ajuste guarda moneda, tipo y equivalente; el tope de «diferencia menor»
+(quetzales) se compara en la moneda de la nota convirtiéndolo con el mismo tipo. **Decisión:** un reintegro de una nota en
+moneda extranjera se rechaza (`reintegro_en_moneda_extranjera_sin_cuenta`) y uno con notas de dos monedas también
+(`monedas_mezcladas_en_el_reintegro`): el depósito necesita una cuenta de esa moneda y Bancos aún no distingue monedas; se
+habilita con MM-C3 y MM-B2. Los reintegros en quetzales no cambian.
+
+**Pruebas.** Unitarias: `conversion-de-moneda`, `reglas-de-moneda` (contraseña, aplicación, reintegro, equivalentes),
+`resolutor-de-moneda-del-saldo`, `recibir-documento-en-moneda`; de API: `cuentas-por-pagar-multimoneda-documentos`
+(factura y nota en dólares, ajuste, contraseñas, saldos iniciales con el tipo del corte).
+
+**Pendiente para MM-C3 y MM-C4.** Los pagos (`registrador-de-diferencias`, líneas, anulación, reaplicar) siguen suponiendo
+quetzales y escriben tipo 1: **no se debe pagar un documento en dólares hasta MM-C3**. Los reportes, los saldos por proveedor, la
+antigüedad y `saldos-para-contabilidad` suman los montos tal como están (MM-C4 los separa por moneda).

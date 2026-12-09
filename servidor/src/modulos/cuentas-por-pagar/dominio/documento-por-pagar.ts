@@ -22,8 +22,18 @@ export interface DocumentoPorPagar {
   facturaDelSistemaAnterior: boolean;
   /** `AAAA-MM-DD`. */
   fechaEmision: string;
+  /** Lo que se debe, en la moneda del documento (centavos de `moneda`). */
   totalCentavos: number;
   retencionesCentavos: number;
+  /** La moneda del documento (`GTQ` salvo con Multimoneda); todos sus montos y saldos están en ella. */
+  moneda: string;
+  /** Quetzales por una unidad de `moneda` (texto decimal): el del libro; en un saldo inicial, el de la fecha de corte. */
+  tipoDeCambio: string;
+  /** El día del tipo usado; nulo en quetzales. */
+  fechaDelTipoDeCambio: string | null;
+  /** Los montos fiscales en quetzales (iguales a `totalCentavos` y `retencionesCentavos` si la moneda es GTQ). */
+  totalEnQuetzalesCentavos: number;
+  retencionesEnQuetzalesCentavos: number;
   /** Solo el saldo inicial: lo que faltaba pagarle al proveedor al corte, sin retenciones. */
   saldoAlInicioCentavos: number | null;
   /** Solo el saldo inicial: la parte de las retenciones que la empresa todavía no practicó (informativa). */
@@ -54,6 +64,8 @@ export interface AplicacionDeNota {
   notaId: string;
   cargoId: string;
   montoCentavos: number;
+  /** La moneda de la nota y del cargo (la misma). */
+  moneda: string;
   forma: FormaDeAplicacion;
   /** `AAAA-MM-DD`: desde cuándo rebaja. */
   fecha: string;

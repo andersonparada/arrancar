@@ -1,3 +1,4 @@
+import { aQuetzales } from './conversion-de-moneda.js';
 import { VencimientoInvalido } from './errores.js';
 import {
   EmisionDemasiadoAntigua,
@@ -128,4 +129,24 @@ export function prepararSaldoInicial(datos: DatosDeSaldoInicial, fechaDeInicio: 
   const referencia = limpiarReferencia(datos.referencia);
   exigirVencimientoCoherente(limpios);
   return { ...limpios, referencia };
+}
+
+/** La moneda del saldo inicial y el tipo con que se pasó a quetzales (el de la fecha de corte). */
+export interface ConversionDelSaldo {
+  moneda: string;
+  /** Quetzales por una unidad de `moneda`, texto decimal (`"1"` en quetzales). */
+  tipoDeCambio: string;
+  /** El día del tipo usado; `null` en quetzales. */
+  fechaDelTipoDeCambio: string | null;
+}
+
+/** Los montos de un saldo inicial en quetzales, según su conversión. */
+export function equivalentesEnQuetzales(
+  datos: Pick<DatosDeSaldoInicial, 'totalCentavos' | 'retencionesCentavos'>,
+  conversion: ConversionDelSaldo,
+): { totalEnQuetzalesCentavos: number; retencionesEnQuetzalesCentavos: number } {
+  return {
+    totalEnQuetzalesCentavos: aQuetzales(datos.totalCentavos, conversion),
+    retencionesEnQuetzalesCentavos: aQuetzales(datos.retencionesCentavos, conversion),
+  };
 }

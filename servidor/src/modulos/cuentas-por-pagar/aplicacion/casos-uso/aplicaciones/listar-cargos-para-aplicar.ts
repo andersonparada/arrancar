@@ -45,7 +45,10 @@ export class ListarCargosParaAplicar {
       const saldoLibre = saldoDeLaFila(nota);
       const umbralCentavos = await umbral.centavos(operador);
       const hoy = await reloj.hoy(operador);
-      const cargos = (await consultas.cargosConSaldoDe(nota.documento.proveedorId)).map(comoCargoOrdenable);
+      const delProveedor = await consultas.cargosConSaldoDe(nota.documento.proveedorId);
+      const cargos = delProveedor
+        .filter(({ documento }) => documento.moneda === nota.documento.moneda)
+        .map(comoCargoOrdenable);
       return {
         saldoLibre: deCentavos(Math.max(saldoLibre, 0)),
         umbralDeBancarizacion: deCentavos(umbralCentavos),

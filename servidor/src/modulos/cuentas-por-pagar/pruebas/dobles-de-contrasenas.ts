@@ -10,7 +10,7 @@ import type {
 } from '../aplicacion/puertos/puertos-de-contrasenas.js';
 import type { FilaDeDocumento } from '../aplicacion/puertos/puertos-de-consultas.js';
 import { numeroDeContrasena } from '../dominio/contrasena.js';
-import type { AplicacionDeContrasena } from '../dominio/reparto-de-contrasena.js';
+import type { AplicacionConTipoDeCambio } from '../dominio/reparto-de-contrasena.js';
 import type { ConsultasEnMemoria } from './dobles-de-acciones.js';
 import type { AplicacionesEnMemoria } from './dobles-de-documentos.js';
 
@@ -46,7 +46,7 @@ export class ContrasenasEnMemoria
   async guardarReparto(
     contrasenaId: string,
     _proveedorId: string,
-    aplicaciones: readonly AplicacionDeContrasena[],
+    aplicaciones: readonly AplicacionConTipoDeCambio[],
   ): Promise<void> {
     for (const { notaId, cargoId, montoCentavos, fecha } of aplicaciones) {
       this.aplicaciones.lista.push({
@@ -54,6 +54,7 @@ export class ContrasenasEnMemoria
         notaId,
         cargoId,
         montoCentavos,
+        moneda: 'GTQ',
         forma: 'contrasena',
         fecha,
         referencia: null,

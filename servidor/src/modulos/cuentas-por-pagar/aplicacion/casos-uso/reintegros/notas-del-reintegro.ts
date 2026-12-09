@@ -7,6 +7,8 @@ import type { DependenciasDeReintegros } from './dependencias-de-reintegros.js';
 export interface NotaRevisada {
   notaId: string;
   montoCentavos: number;
+  /** La moneda de la nota. */
+  moneda: string;
   /** La factura de la nota (o la nota misma, si no tiene) es de activo fijo. */
   deActivoFijo: boolean;
   /** Fecha de recepción en Libro de compras; `null` en un saldo inicial. */
@@ -47,6 +49,7 @@ export class NotasDelReintegro {
     return {
       notaId: pedida.notaId,
       montoCentavos: pedida.montoCentavos,
+      moneda: guardado.documento.moneda,
       deActivoFijo: await this.facturaEsDeActivo(guardado.documento),
     };
   }

@@ -6601,3 +6601,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   programado»).
 - 2026-12-02 · MM-C1, corrección de la revisión de Opus: `0018_tarjeta_cruza_monedas` deja cruzar monedas también a la
   forma `tarjeta`; el snapshot de 0017 con el nombre correcto del check de `aplicaciones_de_pagos`.
+- 2026-12-02 · MM-C2 (documentos de Cuentas por pagar con moneda). Recibir con moneda (deuda en la moneda del documento y
+  su equivalente fiscal en quetzales), saldos iniciales en moneda extranjera al tipo de la fecha de corte (formulario y
+  Excel, y el cuadre suma los equivalentes), contraseñas de una sola moneda, notas y ajustes con su moneda, tipo y
+  equivalente, aplicación manual solo entre cargos de la misma moneda. Decisión: un reintegro en moneda extranjera se
+  rechaza hasta que Bancos distinga monedas (MM-C3/MM-B2). Los pagos siguen en quetzales: no pagar un documento en
+  dólares hasta MM-C3. Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C2: lo programado»).
