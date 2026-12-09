@@ -99,6 +99,11 @@ export class ApiUsuarios {
   cambiarContrasena(id: string, contrasena: string, contrasenaActual?: string) {
     return this.http.reemplazar<void>(`/usuarios/${id}/contrasena`, { contrasena, contrasenaActual });
   }
+
+  /** Cambia la contraseña de quien tiene la sesión; no pide permisos, solo la actual. */
+  cambiarMiContrasena(contrasena: string, contrasenaActual: string) {
+    return this.http.reemplazar<void>('/sesion/contrasena', { contrasena, contrasenaActual });
+  }
 }
 
 export const apiUsuarios = new ApiUsuarios(clienteHttp);

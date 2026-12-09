@@ -34,6 +34,8 @@ describe('módulo de Libro de ventas', () => {
       'libro-de-ventas.documentos.ver',
       'libro-de-ventas.documentos.crear',
       'libro-de-ventas.documentos.anular',
+      'libro-de-ventas.documentos.reflejar-anulacion-sat',
+      'libro-de-ventas.documentos.liquidar-sin-dinero',
       'libro-de-ventas.documentos.eliminar',
       'libro-de-ventas.documentos.importar',
       'libro-de-ventas.dte-emitidos.descartar',

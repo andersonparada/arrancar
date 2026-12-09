@@ -16,6 +16,16 @@ export interface SolicitudDeLineaDeVenta {
   otrosImpuestos: string | null;
 }
 
+/** Cómo se liquida un documento sin destino (§24.10-L): la clase sin validar y el dinero como texto. */
+export interface SolicitudDeLiquidacion {
+  clase: string;
+  monto: string;
+  cuentaBancariaId?: string | null;
+  referencia?: string | null;
+  motivoSinContraprestacion?: string | null;
+  motivo?: string | null;
+}
+
 /** Lo que el cliente manda al registrar un documento de venta: nada viene calculado. */
 export interface SolicitudDeDocumentoDeVenta {
   /** Familia fiscal; opcional si llega `tipoDte`, y entonces debe coincidir con él. */
@@ -38,6 +48,10 @@ export interface SolicitudDeDocumentoDeVenta {
   ivaDelDte: string | null;
   observaciones: string | null;
   lineas: SolicitudDeLineaDeVenta[];
+  /** Solo en un documento sin destino: cómo se liquida. Sin dato, queda sin liquidar. */
+  liquidacion?: SolicitudDeLiquidacion[] | null;
+  /** Confirmación expresa, con su motivo, de lo que advierte el dominio (`fesp_a_persona_juridica`); sin advertencia no hace nada. */
+  confirmar?: { motivo: string } | null;
   /** La fila de la bandeja de la SAT de la que sale el documento; solo la pone el servidor, nunca el cliente. */
   dteEmitidoId?: string | null;
 }
@@ -48,4 +62,10 @@ export interface PeticionDeAnulacionDeVenta {
   motivo: string;
   /** La fecha de la anulación en la SAT; sin dato, hoy. */
   fechaDeAnulacion?: string | null;
+  /** Qué hacer con lo recibido de contado; sin dato, la anulación queda «por clasificar» en esa parte. */
+  liquidacion?: {
+    destinoDelDinero: 'devolver' | 'saldo_a_favor';
+    cuentaBancariaId?: string | null;
+    referencia?: string | null;
+  } | null;
 }

@@ -2829,6 +2829,45 @@ permutas usa `libro-de-ventas.documentos.liquidar-sin-dinero`. Reportes nuevos d
 apagan): «Retenciones de documentos anulados» y «Permutas por liquidar», con `libro-de-ventas.clientes-sin-auxiliar.ver` y `.exportar` (mismo
 público que el otro reporte de conciliación).
 
+#### Z. Decisiones del usuario del 2026-12-02 sobre apagar funciones (corrigen §24.8-K y §24.3)
+
+1. **Cheques también cuentan al apagar la caja.** La revisión «caja con valores sin retirar» mira el último arqueo de cierre de cada caja:
+   `efectivo_contado > 0` **o** `cheques_contados > 0` (§24.10-A4: los cheques se quedan en la caja y se cuentan aparte). Error
+   `caja_con_efectivo_sin_retirar`, con el mensaje «…cerraron con efectivo o cheques. Deposítelos o retírelos antes de apagar la caja».
+2. **Segunda persona: sin ventana de tiempo.** Se quita el plazo de 30 días de la contraseña puesta por otro. `CrearUsuario` deja la contraseña
+   inicial en la auditoría como `cambiar_contrasena` (recurso `core.usuarios`, con su autor, nunca el hash). La regla mira el **último** cambio
+   de contraseña: si lo hizo otra persona (el administrador al crearlo o al reiniciarla), ese usuario no autoriza con su credencial hasta que
+   la cambie él mismo; sigue contando como «otra persona», así que tampoco hay autoaprobación. Lo de «usuario creado hace poco» y «permiso
+   recién dado» conserva su ventana de días (§24.8-M.4). Los usuarios anteriores a este cambio no tienen el registro inicial: se les aplica la
+   ventana de creación como antes.
+3. **Apagar la caja o el control de existencias exige ver todas las cajas.** Se deja como está: quien configura sin `cajas.ver-todas` recibe
+   `requiere_ver_todas_las_cajas` (`ReglaDeNegocioInfringida`), porque con la seguridad por caja la revisión vería cero filas y fallaría abierta.
+4. **Un segundo conteo periódico el mismo día reemplaza al anterior.** El conteo vigente del día y tipo se anula (estado `anulada`, motivo
+   «Reemplazado por un conteo posterior del mismo día») en la misma transacción, con `auditoria.registrar` (`cuentas-por-cobrar.inventarios-periodicos`,
+   acción `anular`, con el conteo como estaba) y vale el nuevo. Ya no hay error de unicidad genérico.
+
+5. **La función Caja exige el módulo Bancos (VYC-F2).** Encender la caja en una cuenta sin Bancos activo se rechaza con `caja_sin_bancos`
+   (`RevisorAlEncender`, dentro de `CambiarFunciones`, con el candado tomado). **Bancos no se desactiva** mientras alguna empresa de la
+   cuenta tenga la caja encendida: `ModuloEnUso` con el número de empresas. Mecanismo: `DefinicionModulo.impedimentosAlDesactivar`
+   (la clave es el módulo a desactivar; solo se consulta con el módulo que lo declara activo) y, en Ventas y cobros, la función
+   `security definer` `cuentas_por_cobrar.empresas_con_caja_encendida(cuenta)` (migración `0007`), que devuelve solo un conteo. Fiar,
+   crédito y cartera siguen sin Bancos. En la pantalla de Funciones el interruptor de la caja queda deshabilitado, con la explicación, si
+   Bancos no está activo (una caja ya encendida de antes sí se puede apagar).
+   **Caminos «sin Bancos» que se quitan:** con Bancos activo, `ConfirmarMovimiento` rechaza un **depósito** con
+   `deposito_se_confirma_en_bancos`: ya no lo confirma una segunda persona sin la nota de Bancos (solo se puede rechazar); se confirmará al
+   ligar la nota de Bancos (VCJ-10, aún sin programar). **Datos existentes:** una empresa con la caja encendida antes de esta decisión en
+   una cuenta sin Bancos conserva su caja y sigue confirmando depósitos con segunda persona (no se rompe nada ni se apaga sola); el cobro
+   `directo` sin Bancos con la caja encendida sigue admitiendo cheque, transferencia y tarjeta por la misma razón. Esos dos caminos solo
+   existen para esos datos y se pueden retirar cuando no quede ninguno.
+   **Depósito en tránsito hasta VCJ-10:** con Bancos activo la pantalla de la caja no ofrece «Confirmar depósito» (solo «Aceptar traslado» en los
+   traslados) y explica que el depósito se confirmará en Bancos. El depósito queda en tránsito hasta VCJ-10 (impide apagar la caja,
+   `caja_con_efectivo_en_transito`); «Rechazar» sirve solo si el dinero no llegó al banco, porque devuelve el monto a la caja como ingreso.
+   **El servidor hace cumplir la regla (corrección):** `AbrirTurno`, `RegistrarMovimiento` y `ConfirmarMovimiento` exigen la función `caja`
+   encendida de la empresa (`exigirCajaEncendida`, `caja_no_disponible`; puerto `FuncionesDeEmpresa.cajaEncendida`). Como `caja` solo se
+   enciende con Bancos, una cuenta nueva sin Bancos no abre turnos, no deposita ni confirma; la confirmación sin Bancos queda solo para la caja
+   encendida desde antes de la decisión. No se bloquean crear cajas (catálogo sin dinero) ni rechazar o anular. Migrar el resto de casos de uso
+   a `CasoDeUsoConFuncion` sigue pendiente (`declaracion-de-funciones.prueba.ts` ya fallaba antes).
+
 ## 25. Numeración por resoluciones y serie FEL al certificar (2026-11-29)
 
 _Pedido del usuario (2026-11-25): «sobre las series y números, sería bueno que se hicieran digamos resoluciones pero solo cuando no son facturas

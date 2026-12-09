@@ -1,0 +1,99 @@
+import { ref, type Ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
+import type { Venta } from '../servicios/ventas.api';
+import { CobroEnCurso, type Credenciales, type DatosDelCobro, type EntornoDeCobro } from './cobro-en-curso';
+import { autorizacionQuePide, esMotivoDeControlPedido } from './reglas-del-mostrador';
+
+export type { Credenciales, DatosDelCobro, EntornoDeCobro } from './cobro-en-curso';
+
+type Enviar = ReturnType<typeof usarFormulario>['enviar'];
+
+/** Lo que comparten los pasos del cobro: el cobro en curso, el entorno y lo que la pantalla muestra. */
+interface Contexto {
+  cobro: CobroEnCurso;
+  entorno: EntornoDeCobro;
+  venta: Ref<Venta | null>;
+  cobrando: Ref<boolean>;
+  motivoPedido: Ref<boolean>;
+  autorizacionPedida: Ref<AccionAAutorizar | null>;
+  avisar: (mensaje: string) => void;
+}
+
+/** Lo que el servidor respondió: pide una autorización, pide el motivo, o es un error para mostrar tal cual. */
+function reaccionar(contexto: Contexto, error: unknown): void {
+  const codigo = error instanceof ErrorApi ? error.codigo : undefined;
+  const accion = autorizacionQuePide(codigo, contexto.entorno.esDirecta());
+  if (accion) return void (contexto.autorizacionPedida.value = accion);
+  if (esMotivoDeControlPedido(codigo)) contexto.motivoPedido.value = true;
+  if (codigo === 'clave_de_idempotencia_reutilizada') contexto.cobro.descartarLaClave();
+  contexto.avisar(error instanceof Error ? error.message : 'No se pudo registrar la venta.');
+}
+
+async function cobrar(contexto: Contexto, datos: DatosDelCobro): Promise<void> {
+  contexto.cobrando.value = true;
+  try {
+    contexto.venta.value = await contexto.cobro.registrar(datos);
+    contexto.cobro.olvidar();
+    contexto.motivoPedido.value = false;
+  } catch (error) {
+    reaccionar(contexto, error);
+  } finally {
+    contexto.cobrando.value = false;
+  }
+}
+
+function crearContexto(entorno: EntornoDeCobro, avisar: (mensaje: string) => void): Contexto {
+  return {
+    cobro: new CobroEnCurso(entorno),
+    entorno,
+    venta: ref(null),
+    cobrando: ref(false),
+    motivoPedido: ref(false),
+    autorizacionPedida: ref(null),
+    avisar,
+  };
+}
+
+/** Pide la aprobación de quien autoriza y, si la da, repite el mismo cobro con ella. */
+async function autorizar(contexto: Contexto, enviar: Enviar, credenciales: Credenciales): Promise<void> {
+  const accion = contexto.autorizacionPedida.value;
+  const ultimo = contexto.cobro.ultimoCobro;
+  if (!accion || !ultimo) return;
+  const concedida = await enviar(async () => {
+    const respuesta = await contexto.cobro.pedirAutorizacion(accion, credenciales);
+    if (respuesta?.autoaprobada) usarAvisos().info('Quedó autorizada por usted: se anota como autoaprobada.');
+  });
+  if (!concedida) return;
+  contexto.autorizacionPedida.value = null;
+  await cobrar(contexto, ultimo);
+}
+
+/**
+ * Cobrar la venta del carrito. Si el servidor pide algo, el mostrador lo pide a la persona: el motivo de control, o la
+ * autorización de un encargado (descuento sobre el tope, cobro directo sobre el tope); con ella repite el mismo cobro.
+ */
+export function usarCobro(entorno: EntornoDeCobro) {
+  const formulario = usarFormulario();
+  const contexto = crearContexto(entorno, usarAvisos().error);
+  const { venta, cobrando, motivoPedido, autorizacionPedida } = contexto;
+
+  return {
+    venta,
+    cobrando,
+    motivoPedido,
+    autorizacionPedida,
+    autorizando: formulario.enviando,
+    erroresDeAutorizacion: formulario.errores,
+    cobrar: (datos: DatosDelCobro) => cobrar(contexto, datos),
+    autorizar: (credenciales: Credenciales) => autorizar(contexto, formulario.enviar, credenciales),
+    cancelarAutorizacion: () => (autorizacionPedida.value = null),
+    terminar: () => {
+      venta.value = null;
+      motivoPedido.value = false;
+      contexto.cobro.olvidar();
+    },
+  };
+}

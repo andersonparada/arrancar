@@ -90,6 +90,7 @@ const PERMISOS_DE_CONFIGURACION: DefinicionPermiso[] = [
     clave: `${P}.formas.configurar-control`,
     descripcion: 'Crear o editar formas de control (sin FEL) en una empresa inscrita',
   },
+  { clave: `${P}.formas.exportar`, descripcion: 'Exportar las formas de venta a Excel' },
   { clave: `${P}.numeraciones.ver`, descripcion: 'Ver las numeraciones de control' },
   { clave: `${P}.numeraciones.crear`, descripcion: 'Registrar y reemplazar numeraciones de control' },
   { clave: `${P}.numeraciones.editar`, descripcion: 'Editar, inactivar y reactivar numeraciones de control' },

@@ -1,0 +1,104 @@
+/** Lógica pura de la ventana de cobro: filas de pago, restante, vuelto y lo que se manda al servidor. */
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import type { PagoPedido } from '../servicios/ventas.api';
+
+export interface MedioParaCobrar {
+  id: string;
+  nombre: string;
+  esEfectivo: boolean;
+  pideReferencia: boolean;
+  esCheque: boolean;
+}
+
+export interface PagoEnEdicion {
+  /** Para distinguir filas al agregar y quitar. */
+  clave: number;
+  medioId: string | null;
+  monto: string;
+  recibido: string;
+  referencia: string;
+  banco: string;
+}
+
+export const pagoVacio = (clave: number, medioId: string | null, montoEnCentavos: number): PagoEnEdicion => ({
+  clave,
+  medioId,
+  monto: montoEnCentavos > 0 ? centavosATexto(montoEnCentavos) : '',
+  recibido: '',
+  referencia: '',
+  banco: '',
+});
+
+/** Cuánto falta por cubrir (positivo) o sobra (negativo) con lo escrito en las filas. */
+export function restantePorCobrar(totalEnCentavos: number, pagos: readonly PagoEnEdicion[]): number {
+  const cubierto = pagos.reduce((suma, pago) => suma + (aCentavos(pago.monto) ?? 0), 0);
+  return totalEnCentavos - cubierto;
+}
+
+/** El vuelto de una fila de efectivo; `null` si no escribió lo recibido o no alcanza. */
+export function vueltoDelPago(pago: PagoEnEdicion): number | null {
+  const recibido = aCentavos(pago.recibido);
+  const monto = aCentavos(pago.monto);
+  if (recibido === null || monto === null || recibido < monto) return null;
+  return recibido - monto;
+}
+
+/**
+ * Billetes con los que el cliente suele pagar: el monto exacto y los siguientes redondeos que lo cubren, para llenar
+ * «Recibe» con un toque.
+ */
+export function sugerenciasDeRecibido(montoEnCentavos: number): number[] {
+  if (montoEnCentavos <= 0) return [];
+  const sugerencias = new Set<number>([montoEnCentavos]);
+  for (const paso of [1000, 5000, 10000, 20000]) {
+    sugerencias.add(Math.ceil(montoEnCentavos / paso) * paso);
+  }
+  return [...sugerencias].sort((a, b) => a - b).slice(0, 4);
+}
+
+/** Lo que falta de una fila de efectivo: lo recibido, si lo escribió, debe alcanzar para el monto. */
+function problemaDelEfectivo(pago: PagoEnEdicion): string | null {
+  const faltaRecibido = pago.recibido.trim() && vueltoDelPago(pago) === null;
+  return faltaRecibido ? 'Lo que recibe en efectivo no alcanza para el monto de esa fila.' : null;
+}
+
+/** Lo que falta de la referencia de una tarjeta, transferencia o cheque. */
+function problemaDeLaReferencia(pago: PagoEnEdicion, medio: MedioParaCobrar): string | null {
+  if (medio.pideReferencia && !pago.referencia.trim()) return `${medio.nombre} pide su número de referencia.`;
+  return medio.esCheque && !pago.banco.trim() ? 'Un cheque lleva el nombre del banco.' : null;
+}
+
+function problemaDeUnPago(pago: PagoEnEdicion, medio: MedioParaCobrar | undefined): string | null {
+  if (!medio) return 'Elija el medio de pago de cada fila.';
+  const monto = aCentavos(pago.monto);
+  if (monto === null || monto <= 0) return `Escriba cuánto se cobra con ${medio.nombre}.`;
+  return problemaDeLaReferencia(pago, medio) ?? (medio.esEfectivo ? problemaDelEfectivo(pago) : null);
+}
+
+/** Qué corregir en las filas antes de enviar; `null` si están completas. El servidor revisa el resto. */
+export function problemaDelCobro(pagos: readonly PagoEnEdicion[], medios: readonly MedioParaCobrar[]): string | null {
+  for (const pago of pagos) {
+    const problema = problemaDeUnPago(
+      pago,
+      medios.find((candidato) => candidato.id === pago.medioId),
+    );
+    if (problema) return problema;
+  }
+  return null;
+}
+
+const textoONulo = (texto: string): string | null => texto.trim() || null;
+
+/** Los pagos como los pide el servidor; solo el efectivo lleva «recibido», solo el cheque lleva banco. */
+export function pagosPedidos(pagos: readonly PagoEnEdicion[], medios: readonly MedioParaCobrar[]): PagoPedido[] {
+  return pagos.map((pago) => {
+    const medio = medios.find((candidato) => candidato.id === pago.medioId);
+    return {
+      medioId: pago.medioId ?? '',
+      monto: pago.monto.trim(),
+      recibido: medio?.esEfectivo ? textoONulo(pago.recibido) : null,
+      referencia: textoONulo(pago.referencia),
+      bancoDelCheque: medio?.esCheque ? textoONulo(pago.banco) : null,
+    };
+  });
+}

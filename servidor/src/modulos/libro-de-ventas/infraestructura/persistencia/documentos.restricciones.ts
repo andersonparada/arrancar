@@ -63,7 +63,8 @@ export type ColumnasDeDocumento = Record<
   | 'anuladoPor'
   | 'motivoDeAnulacion'
   | 'causaDeAnulacion'
-  | 'fechaDeAnulacion',
+  | 'fechaDeAnulacion'
+  | 'anulacionPendienteEnDestinoEn',
   AnyPgColumn
 >;
 
@@ -133,6 +134,11 @@ export const restriccionesDeAnulacion = (t: T) => [
   check(
     'documentos_causa_valida',
     sql`${t.causaDeAnulacion} is null or ${t.causaDeAnulacion} in (${lista(CAUSAS_DE_ANULACION)})`,
+  ),
+  check(
+    'documentos_anulacion_pendiente_con_destino',
+    sql`${t.anulacionPendienteEnDestinoEn} is null
+      or (${t.estado} = 'anulado' and ${t.destino} is not null and ${t.causaDeAnulacion} = 'fel_anulada_en_la_sat')`,
   ),
   check(
     'documentos_motivo_de_anulacion_largo',

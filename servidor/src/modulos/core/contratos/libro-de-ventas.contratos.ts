@@ -138,6 +138,12 @@ export interface LineaDeVentaRegistrada {
   ivaCentavos: number;
 }
 
+/** Una fila de la liquidación de un documento sin destino (§24.10-L): la clase de cargo o de abono y su monto. */
+export interface LiquidacionEnEvento {
+  clase: string;
+  montoCentavos: number;
+}
+
 /** Eventos de después de confirmar, para Contabilidad y quien quiera escucharlos. */
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
@@ -153,12 +159,16 @@ declare module '../eventos/bus-eventos.js' {
       moneda: string;
       destino: DestinoDeDocumentoDeVenta | null;
       lineas: LineaDeVentaRegistrada[];
+      /** Cómo se liquidó un documento sin destino; vacío si va a la cartera. */
+      liquidacion: LiquidacionEnEvento[];
     };
     'libro-de-ventas.documento_anulado': {
       documentoId: string;
       empresaId: string;
       destino: DestinoDeDocumentoDeVenta | null;
       fechaDeAnulacion: string;
+      /** La contrapartida de la liquidación al anular (`momento = 'anulacion'`); vacía si no había o queda «por clasificar». */
+      liquidacion: LiquidacionEnEvento[];
     };
     'libro-de-ventas.documento_eliminado': {
       documentoId: string;

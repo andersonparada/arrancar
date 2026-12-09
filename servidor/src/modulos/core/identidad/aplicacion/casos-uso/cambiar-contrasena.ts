@@ -1,3 +1,4 @@
+import type { Auditoria } from '../../../compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../compartido/aplicacion/unidad-de-trabajo.js';
 import { ContrasenaActualIncorrecta } from '../../dominio/errores.js';
@@ -11,6 +12,7 @@ interface Dependencias {
   repositorio: RepositorioUsuarios;
   cifrador: CifradorDeContrasenas;
   sesiones: CierreDeSesiones;
+  auditoria: Auditoria;
 }
 
 export interface NuevaContrasena {
@@ -22,7 +24,8 @@ export interface NuevaContrasena {
 
 /**
  * Asigna una contraseña nueva y cierra todas las sesiones del usuario. Quien cambia la suya debe escribir la actual;
- * quien administra la de otro usuario, no.
+ * quien administra la de otro usuario, no. Todo cambio queda en la auditoría (sin el hash): saber que otra persona
+ * puso la contraseña de alguien impide que sirva de segunda persona sin que él la haya cambiado (§24.8-K).
  */
 export class CambiarContrasena {
   constructor(private readonly dependencias: Dependencias) {}
@@ -40,6 +43,16 @@ export class CambiarContrasena {
       if (pertenencia.esElMismo) await this.exigirLaActual(usuario.instantanea().hashContrasena, contrasenaActual);
       usuario.cambiarContrasena(hashContrasena, pertenencia);
       await repositorio.actualizar(usuario);
+      await this.dependencias.auditoria.registrar({
+        recurso: 'core.usuarios',
+        registroId: usuarioId,
+        accion: 'cambiar_contrasena',
+        anterior: {
+          usuarioId,
+          usuario: usuario.instantanea().nombreDeUsuario.valor,
+          porSiMismo: pertenencia.esElMismo,
+        },
+      });
     });
     await sesiones.cerrarTodasDe(usuarioId);
   }

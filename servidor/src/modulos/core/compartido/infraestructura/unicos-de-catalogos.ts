@@ -14,6 +14,7 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   },
   bodegas_codigo_unico: { mensaje: 'Ya existe una bodega con ese código.', campo: 'codigo' },
   bodegas_nombre_unico: { mensaje: 'Ya existe una bodega con ese nombre.', campo: 'nombre' },
+  cajas_nombre_unico: { mensaje: 'Ya existe una caja con ese nombre.', campo: 'nombre' },
   categorias_nombre_unico: { mensaje: 'Ya existe una categoría con ese nombre.', campo: 'nombre' },
   unidades_nombre_unico: { mensaje: 'Ya existe una unidad con ese nombre.', campo: 'nombre' },
   unidades_simbolo_unico: { mensaje: 'Ya existe una unidad con ese símbolo.', campo: 'simbolo' },
@@ -28,6 +29,27 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   parcelas_nombre_unico: {
     mensaje: 'Ya existe una parcela con ese nombre en esa localidad.',
     campo: 'nombre',
+  },
+  medios_de_pago_nombre_unico: { mensaje: 'Ya existe un medio de pago con ese nombre.', campo: 'nombre' },
+  conceptos_de_caja_nombre_unico: { mensaje: 'Ya existe un concepto de caja con ese nombre.', campo: 'nombre' },
+  productos_nombre_unico: { mensaje: 'Ya existe un producto con ese nombre.', campo: 'nombre' },
+  productos_codigo_unico: { mensaje: 'Ya existe un producto con ese código.', campo: 'codigo' },
+  formas_de_venta_nombre_unico: { mensaje: 'Ya existe una forma de venta con ese nombre.', campo: 'nombre' },
+  numeraciones_de_control_nombre_unico: {
+    mensaje: 'Ya existe una numeración de control con ese nombre.',
+    campo: 'nombre',
+  },
+  numeraciones_de_control_prefijo_unico: {
+    mensaje: 'Ese prefijo ya lo usa otra numeración de control de la empresa, activa o no.',
+    campo: 'prefijo',
+  },
+  numeraciones_una_activa: {
+    mensaje: 'Ya hay una numeración de control activa para ese documento, forma y caja.',
+    campo: 'nombre',
+  },
+  formas_por_caja_predeterminada_unica: {
+    mensaje: 'Esa caja ya tiene otra forma de venta predeterminada.',
+    campo: 'cajas',
   },
   cuentas_codigo_unico: { mensaje: 'Ya existe una cuenta con ese código.', campo: 'codigo' },
   cuentas_nombre_unico: {

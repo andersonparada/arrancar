@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodType } from 'zod';
 import type { AlcanceDeRegistros } from '../base-datos/alcance.js';
+import type { ContextoEmpresa } from '../compartido/aplicacion/contexto-empresa.js';
 
 export interface DefinicionPermiso {
   /** Clave con forma `<modulo>.<recurso>.<accion>` o `<modulo>.<accion>`. */
@@ -73,10 +74,24 @@ export interface DefinicionModulo {
    * llaves entre esquemas, no para activar ni desactivar.
    */
   usaTablasDe?: readonly string[];
+  /**
+   * Impedimentos por datos para desactivar **otro** módulo que este usa de forma opcional (`usaTablasDe`): la clave es
+   * el módulo que se quiere desactivar y la función recibe la cuenta y devuelve el motivo si alguna empresa de ella
+   * todavía lo necesita, o `null`. Solo se consulta con este módulo activo y no puede leer filas de otras empresas:
+   * va por una función `security definer` que devuelva un conteo.
+   */
+  impedimentosAlDesactivar?: Readonly<Record<string, (cuentaId: string) => Promise<string | null>>>;
   permisos: readonly DefinicionPermiso[];
   recursosConAlcance?: readonly DefinicionRecursoConAlcance[];
   configuracion?: readonly DefinicionConfiguracion[];
   rutas?: FastifyPluginAsync;
+  /**
+   * Valores de solo lectura que el módulo suma a los públicos de configuración de la sesión (por ejemplo, las
+   * funciones que la empresa tiene encendidas). Corre **dentro de una unidad de trabajo** con la empresa activa ya
+   * validada, así que lee con la seguridad por filas de esa empresa y nunca ve la de otra. Solo se llama si el
+   * módulo está activo en la cuenta.
+   */
+  valoresDeSesion?(contexto: ContextoEmpresa): Promise<Record<string, unknown>>;
 }
 
 /** Ayuda a declarar una variable conservando el tipo de su valor. */

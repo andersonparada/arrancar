@@ -57,6 +57,13 @@
       "when": 1796018335026,
       "tag": "0007_lv_c_identidad_fel",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796028815343,
+      "tag": "0008_lv_l_liquidaciones_y_bajas",
+      "breakpoints": true
     }
   ]
 }

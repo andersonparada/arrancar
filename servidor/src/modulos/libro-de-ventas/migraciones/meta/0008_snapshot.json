@@ -1,0 +1,4129 @@
+{
+  "id": "7f0ab779-1571-4f65-b7af-21a73df820ff",
+  "prevId": "5aedbe89-fb3d-42d3-a554-4e1d61b2cfef",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "libro_de_ventas.bajas_sin_cartera": {
+      "name": "bajas_sin_cartera",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento_id": {
+          "name": "documento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "forma": {
+          "name": "forma",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referencia_en_destino_id": {
+          "name": "referencia_en_destino_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vigente'"
+        },
+        "anulado_en": {
+          "name": "anulado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_por": {
+          "name": "anulado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "bajas_sin_cartera_ingreso_vigente_unico": {
+          "name": "bajas_sin_cartera_ingreso_vigente_unico",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"bajas_sin_cartera\".\"forma\" = 'ingreso_a_cartera' and \"libro_de_ventas\".\"bajas_sin_cartera\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "bajas_sin_cartera_documento_idx": {
+          "name": "bajas_sin_cartera_documento_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "bajas_sin_cartera_empresa_id_empresas_id_fk": {
+          "name": "bajas_sin_cartera_empresa_id_empresas_id_fk",
+          "tableFrom": "bajas_sin_cartera",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "bajas_sin_cartera_documento_fk": {
+          "name": "bajas_sin_cartera_documento_fk",
+          "tableFrom": "bajas_sin_cartera",
+          "tableTo": "documentos",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "documento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "bajas_sin_cartera_forma_valida": {
+          "name": "bajas_sin_cartera_forma_valida",
+          "value": "\"libro_de_ventas\".\"bajas_sin_cartera\".\"forma\" in ('ingreso_a_cartera')"
+        },
+        "bajas_sin_cartera_monto_positivo": {
+          "name": "bajas_sin_cartera_monto_positivo",
+          "value": "\"libro_de_ventas\".\"bajas_sin_cartera\".\"monto\" > 0"
+        },
+        "bajas_sin_cartera_estado_valido": {
+          "name": "bajas_sin_cartera_estado_valido",
+          "value": "\"libro_de_ventas\".\"bajas_sin_cartera\".\"estado\" in ('vigente', 'anulada')"
+        },
+        "bajas_sin_cartera_anulacion_completa": {
+          "name": "bajas_sin_cartera_anulacion_completa",
+          "value": "(\"libro_de_ventas\".\"bajas_sin_cartera\".\"estado\" = 'anulada' and \"libro_de_ventas\".\"bajas_sin_cartera\".\"anulado_en\" is not null and \"libro_de_ventas\".\"bajas_sin_cartera\".\"anulado_por\" is not null and \"libro_de_ventas\".\"bajas_sin_cartera\".\"motivo_de_anulacion\" is not null)\n        or (\"libro_de_ventas\".\"bajas_sin_cartera\".\"estado\" = 'vigente' and \"libro_de_ventas\".\"bajas_sin_cartera\".\"anulado_en\" is null and \"libro_de_ventas\".\"bajas_sin_cartera\".\"anulado_por\" is null and \"libro_de_ventas\".\"bajas_sin_cartera\".\"motivo_de_anulacion\" is null)"
+        },
+        "bajas_sin_cartera_motivo_de_anulacion_largo": {
+          "name": "bajas_sin_cartera_motivo_de_anulacion_largo",
+          "value": "\"libro_de_ventas\".\"bajas_sin_cartera\".\"motivo_de_anulacion\" is null or char_length(btrim(\"libro_de_ventas\".\"bajas_sin_cartera\".\"motivo_de_anulacion\")) between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.conceptos_de_ingreso": {
+      "name": "conceptos_de_ingreso",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clave_de_sistema": {
+          "name": "clave_de_sistema",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "conceptos_de_ingreso_nombre_unico": {
+          "name": "conceptos_de_ingreso_nombre_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "core.nombre_normalizado(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "conceptos_de_ingreso_clave_unica": {
+          "name": "conceptos_de_ingreso_clave_unica",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "clave_de_sistema",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"conceptos_de_ingreso\".\"clave_de_sistema\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "conceptos_de_ingreso_empresa_activo_idx": {
+          "name": "conceptos_de_ingreso_empresa_activo_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "activo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "conceptos_de_ingreso_empresa_id_empresas_id_fk": {
+          "name": "conceptos_de_ingreso_empresa_id_empresas_id_fk",
+          "tableFrom": "conceptos_de_ingreso",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "conceptos_de_ingreso_id_empresa_unico": {
+          "name": "conceptos_de_ingreso_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "conceptos_de_ingreso_nombre_largo": {
+          "name": "conceptos_de_ingreso_nombre_largo",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"conceptos_de_ingreso\".\"nombre\")) between 1 and 80"
+        },
+        "conceptos_de_ingreso_tipo": {
+          "name": "conceptos_de_ingreso_tipo",
+          "value": "\"libro_de_ventas\".\"conceptos_de_ingreso\".\"tipo\" in ('bien', 'servicio')"
+        },
+        "conceptos_de_ingreso_clave": {
+          "name": "conceptos_de_ingreso_clave",
+          "value": "\"libro_de_ventas\".\"conceptos_de_ingreso\".\"clave_de_sistema\" in ('venta_de_activo_fijo')"
+        },
+        "conceptos_de_ingreso_sistema_activo": {
+          "name": "conceptos_de_ingreso_sistema_activo",
+          "value": "\"libro_de_ventas\".\"conceptos_de_ingreso\".\"clave_de_sistema\" is null or \"libro_de_ventas\".\"conceptos_de_ingreso\".\"activo\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.constancias_recibidas": {
+      "name": "constancias_recibidas",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.cuenta_id', true), '')::uuid"
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "impuesto": {
+          "name": "impuesto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "archivo_id": {
+          "name": "archivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "es_el_documento": {
+          "name": "es_el_documento",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vigente'"
+        },
+        "anulado_en": {
+          "name": "anulado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_por": {
+          "name": "anulado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "constancias_recibidas_numero_unico": {
+          "name": "constancias_recibidas_numero_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "impuesto",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"constancias_recibidas\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "constancias_recibidas_archivo_unico": {
+          "name": "constancias_recibidas_archivo_unico",
+          "columns": [
+            {
+              "expression": "archivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"constancias_recibidas\".\"archivo_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "constancias_recibidas_cliente_idx": {
+          "name": "constancias_recibidas_cliente_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "constancias_recibidas_empresa_id_empresas_id_fk": {
+          "name": "constancias_recibidas_empresa_id_empresas_id_fk",
+          "tableFrom": "constancias_recibidas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "constancias_recibidas_cuenta_id_cuentas_id_fk": {
+          "name": "constancias_recibidas_cuenta_id_cuentas_id_fk",
+          "tableFrom": "constancias_recibidas",
+          "tableTo": "cuentas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "constancias_recibidas_archivo_id_archivos_id_fk": {
+          "name": "constancias_recibidas_archivo_id_archivos_id_fk",
+          "tableFrom": "constancias_recibidas",
+          "tableTo": "archivos",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "archivo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "constancias_recibidas_cliente_fk": {
+          "name": "constancias_recibidas_cliente_fk",
+          "tableFrom": "constancias_recibidas",
+          "tableTo": "clientes",
+          "schemaTo": "terceros",
+          "columnsFrom": [
+            "cliente_id",
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "constancias_recibidas_id_empresa_unico": {
+          "name": "constancias_recibidas_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "constancias_recibidas_impuesto_valido": {
+          "name": "constancias_recibidas_impuesto_valido",
+          "value": "\"libro_de_ventas\".\"constancias_recibidas\".\"impuesto\" in ('iva', 'isr')"
+        },
+        "constancias_recibidas_numero_largo": {
+          "name": "constancias_recibidas_numero_largo",
+          "value": "char_length(\"libro_de_ventas\".\"constancias_recibidas\".\"numero\") between 1 and 40"
+        },
+        "constancias_recibidas_total_positivo": {
+          "name": "constancias_recibidas_total_positivo",
+          "value": "\"libro_de_ventas\".\"constancias_recibidas\".\"total\" > 0"
+        },
+        "constancias_recibidas_estado_valido": {
+          "name": "constancias_recibidas_estado_valido",
+          "value": "\"libro_de_ventas\".\"constancias_recibidas\".\"estado\" in ('vigente', 'anulada')"
+        },
+        "constancias_recibidas_anulacion_completa": {
+          "name": "constancias_recibidas_anulacion_completa",
+          "value": "(\"libro_de_ventas\".\"constancias_recibidas\".\"estado\" = 'anulada' and \"libro_de_ventas\".\"constancias_recibidas\".\"anulado_en\" is not null and \"libro_de_ventas\".\"constancias_recibidas\".\"anulado_por\" is not null and \"libro_de_ventas\".\"constancias_recibidas\".\"motivo_de_anulacion\" is not null)\n        or (\"libro_de_ventas\".\"constancias_recibidas\".\"estado\" = 'vigente' and \"libro_de_ventas\".\"constancias_recibidas\".\"anulado_en\" is null and \"libro_de_ventas\".\"constancias_recibidas\".\"anulado_por\" is null and \"libro_de_ventas\".\"constancias_recibidas\".\"motivo_de_anulacion\" is null)"
+        },
+        "constancias_recibidas_motivo_largo": {
+          "name": "constancias_recibidas_motivo_largo",
+          "value": "\"libro_de_ventas\".\"constancias_recibidas\".\"motivo_de_anulacion\" is null or char_length(btrim(\"libro_de_ventas\".\"constancias_recibidas\".\"motivo_de_anulacion\")) between 1 and 300"
+        },
+        "constancias_recibidas_documento_sin_archivo": {
+          "name": "constancias_recibidas_documento_sin_archivo",
+          "value": "not \"libro_de_ventas\".\"constancias_recibidas\".\"es_el_documento\" or \"libro_de_ventas\".\"constancias_recibidas\".\"archivo_id\" is null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.datos_fiscales_de_cliente": {
+      "name": "datos_fiscales_de_cliente",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.cuenta_id', true), '')::uuid"
+        },
+        "agente_de_retencion_iva": {
+          "name": "agente_de_retencion_iva",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ninguno'"
+        },
+        "exporta_productos_agropecuarios": {
+          "name": "exporta_productos_agropecuarios",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "retiene_isr": {
+          "name": "retiene_isr",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "retiene_iva_a_pequeno_contribuyente": {
+          "name": "retiene_iva_a_pequeno_contribuyente",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "datos_fiscales_de_cliente_cuenta_idx": {
+          "name": "datos_fiscales_de_cliente_cuenta_idx",
+          "columns": [
+            {
+              "expression": "cuenta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "datos_fiscales_de_cliente_cuenta_id_cuentas_id_fk": {
+          "name": "datos_fiscales_de_cliente_cuenta_id_cuentas_id_fk",
+          "tableFrom": "datos_fiscales_de_cliente",
+          "tableTo": "cuentas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "datos_fiscales_de_cliente_cliente_fk": {
+          "name": "datos_fiscales_de_cliente_cliente_fk",
+          "tableFrom": "datos_fiscales_de_cliente",
+          "tableTo": "clientes",
+          "schemaTo": "terceros",
+          "columnsFrom": [
+            "cliente_id",
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_cuenta": {
+          "name": "aislamiento_por_cuenta",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "cuenta_id = nullif(current_setting('app.cuenta_id', true), '')::uuid",
+          "withCheck": "cuenta_id = nullif(current_setting('app.cuenta_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "datos_fiscales_de_cliente_agente": {
+          "name": "datos_fiscales_de_cliente_agente",
+          "value": "\"libro_de_ventas\".\"datos_fiscales_de_cliente\".\"agente_de_retencion_iva\" in ('ninguno', 'exportador', 'contribuyente_especial', 'sector_publico', 'otro')"
+        },
+        "datos_fiscales_de_cliente_exportador": {
+          "name": "datos_fiscales_de_cliente_exportador",
+          "value": "\"libro_de_ventas\".\"datos_fiscales_de_cliente\".\"agente_de_retencion_iva\" = 'exportador' or not \"libro_de_ventas\".\"datos_fiscales_de_cliente\".\"exporta_productos_agropecuarios\""
+        },
+        "datos_fiscales_de_cliente_iva_a_pequeno": {
+          "name": "datos_fiscales_de_cliente_iva_a_pequeno",
+          "value": "\"libro_de_ventas\".\"datos_fiscales_de_cliente\".\"agente_de_retencion_iva\" <> 'ninguno' or not \"libro_de_ventas\".\"datos_fiscales_de_cliente\".\"retiene_iva_a_pequeno_contribuyente\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.documentos": {
+      "name": "documentos",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.cuenta_id', true), '')::uuid"
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo_dte": {
+          "name": "tipo_dte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origen": {
+          "name": "origen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manual'"
+        },
+        "dte_emitido_id": {
+          "name": "dte_emitido_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipo_de_identificacion": {
+          "name": "tipo_de_identificacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nit_receptor": {
+          "name": "nit_receptor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre_receptor": {
+          "name": "nombre_receptor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "serie": {
+          "name": "serie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "autorizacion_fel": {
+          "name": "autorizacion_fel",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "localidad_id": {
+          "name": "localidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_emision": {
+          "name": "fecha_emision",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodo": {
+          "name": "periodo",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "regimen_iva_de_la_empresa": {
+          "name": "regimen_iva_de_la_empresa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "regimen_isr_de_la_empresa": {
+          "name": "regimen_isr_de_la_empresa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "documento_afectado_id": {
+          "name": "documento_afectado_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "factura_anterior_serie": {
+          "name": "factura_anterior_serie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "factura_anterior_numero": {
+          "name": "factura_anterior_numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "factura_anterior_fecha": {
+          "name": "factura_anterior_fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "destino": {
+          "name": "destino",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "procesado_en_destino_en": {
+          "name": "procesado_en_destino_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "muestra_en_reportes_sat": {
+          "name": "muestra_en_reportes_sat",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'GTQ'"
+        },
+        "tipo_de_cambio": {
+          "name": "tipo_de_cambio",
+          "type": "numeric(16, 8)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'1'"
+        },
+        "fecha_del_tipo_de_cambio": {
+          "name": "fecha_del_tipo_de_cambio",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "total_en_moneda": {
+          "name": "total_en_moneda",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gravado_bienes": {
+          "name": "gravado_bienes",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gravado_servicios": {
+          "name": "gravado_servicios",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exento": {
+          "name": "exento",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exportacion": {
+          "name": "exportacion",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iva": {
+          "name": "iva",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "otros_impuestos": {
+          "name": "otros_impuestos",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "observaciones": {
+          "name": "observaciones",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vigente'"
+        },
+        "anulado_en": {
+          "name": "anulado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_por": {
+          "name": "anulado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "causa_de_anulacion": {
+          "name": "causa_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_anulacion": {
+          "name": "fecha_de_anulacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulacion_pendiente_en_destino_en": {
+          "name": "anulacion_pendiente_en_destino_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "documentos_serie_y_numero_unicos": {
+          "name": "documentos_serie_y_numero_unicos",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"tipo_dte\", \"tipo\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"serie\", '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "(\"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" is null or \"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" = 'fel_anulada_en_la_sat')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_dte_emitido_unico": {
+          "name": "documentos_dte_emitido_unico",
+          "columns": [
+            {
+              "expression": "dte_emitido_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"documentos\".\"dte_emitido_id\" is not null and \"libro_de_ventas\".\"documentos\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_autorizacion_fel_unica": {
+          "name": "documentos_autorizacion_fel_unica",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "autorizacion_fel",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"documentos\".\"autorizacion_fel\" is not null and (\"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" is null or \"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" = 'fel_anulada_en_la_sat')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_libro_idx": {
+          "name": "documentos_libro_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periodo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_cliente_idx": {
+          "name": "documentos_cliente_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_emision",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_destino_idx": {
+          "name": "documentos_destino_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "destino",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"documentos\".\"destino\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_afectado_idx": {
+          "name": "documentos_afectado_idx",
+          "columns": [
+            {
+              "expression": "documento_afectado_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"documentos\".\"documento_afectado_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_localidad_idx": {
+          "name": "documentos_localidad_idx",
+          "columns": [
+            {
+              "expression": "localidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"documentos\".\"localidad_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_cliente_cuenta_idx": {
+          "name": "documentos_cliente_cuenta_idx",
+          "columns": [
+            {
+              "expression": "cuenta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "documentos_empresa_id_empresas_id_fk": {
+          "name": "documentos_empresa_id_empresas_id_fk",
+          "tableFrom": "documentos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "documentos_cuenta_id_cuentas_id_fk": {
+          "name": "documentos_cuenta_id_cuentas_id_fk",
+          "tableFrom": "documentos",
+          "tableTo": "cuentas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "documentos_moneda_monedas_codigo_fk": {
+          "name": "documentos_moneda_monedas_codigo_fk",
+          "tableFrom": "documentos",
+          "tableTo": "monedas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "moneda"
+          ],
+          "columnsTo": [
+            "codigo"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "documentos_cliente_fk": {
+          "name": "documentos_cliente_fk",
+          "tableFrom": "documentos",
+          "tableTo": "clientes",
+          "schemaTo": "terceros",
+          "columnsFrom": [
+            "cliente_id",
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "documentos_afectado_fk": {
+          "name": "documentos_afectado_fk",
+          "tableFrom": "documentos",
+          "tableTo": "documentos",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "documento_afectado_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "documentos_dte_emitido_fk": {
+          "name": "documentos_dte_emitido_fk",
+          "tableFrom": "documentos",
+          "tableTo": "dte_emitidos",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "dte_emitido_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "documentos_localidad_fk": {
+          "name": "documentos_localidad_fk",
+          "tableFrom": "documentos",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "documentos_id_empresa_unico": {
+          "name": "documentos_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        },
+        "documentos_destino_unico": {
+          "name": "documentos_destino_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id",
+            "destino"
+          ]
+        },
+        "documentos_identidad_fel_unica": {
+          "name": "documentos_identidad_fel_unica",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id",
+            "autorizacion_fel",
+            "tipo_dte",
+            "serie",
+            "numero",
+            "fecha_emision"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "documentos_tipo_valido": {
+          "name": "documentos_tipo_valido",
+          "value": "\"libro_de_ventas\".\"documentos\".\"tipo\" in ('factura', 'factura_cambiaria', 'factura_pequeno_contribuyente', 'factura_pequeno_contribuyente_electronico', 'factura_contribuyente_agropecuario', 'factura_primario_pecuario', 'factura_especial_recibida', 'nota_de_credito', 'nota_de_debito', 'nota_de_abono', 'recibo')"
+        },
+        "documentos_tipo_dte_de_la_familia": {
+          "name": "documentos_tipo_dte_de_la_familia",
+          "value": "\"libro_de_ventas\".\"documentos\".\"tipo_dte\" is null or ((\"libro_de_ventas\".\"documentos\".\"tipo\" = 'factura' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('FACT')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'factura_cambiaria' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('FCAM')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'factura_pequeno_contribuyente' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('FPEQ', 'FCAP')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'factura_pequeno_contribuyente_electronico' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('FAPE', 'FCPE')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'factura_contribuyente_agropecuario' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('FACA', 'FCCA', 'FAAE', 'FCAE')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'factura_primario_pecuario' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('FARP', 'FCRP', 'FPEC', 'FCPC')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'factura_especial_recibida' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('FESP')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'nota_de_credito' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('NCRE')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'nota_de_debito' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('NDEB')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'nota_de_abono' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('NABN')) or (\"libro_de_ventas\".\"documentos\".\"tipo\" = 'recibo' and \"libro_de_ventas\".\"documentos\".\"tipo_dte\" in ('RECI', 'RDON')))"
+        },
+        "documentos_fel_con_tipo_dte": {
+          "name": "documentos_fel_con_tipo_dte",
+          "value": "(\"libro_de_ventas\".\"documentos\".\"autorizacion_fel\" is null) = (\"libro_de_ventas\".\"documentos\".\"tipo_dte\" is null)"
+        },
+        "documentos_origen_valido": {
+          "name": "documentos_origen_valido",
+          "value": "\"libro_de_ventas\".\"documentos\".\"origen\" in ('manual', 'bandeja_sat', 'fel')"
+        },
+        "documentos_bandeja_con_fila": {
+          "name": "documentos_bandeja_con_fila",
+          "value": "(\"libro_de_ventas\".\"documentos\".\"origen\" = 'bandeja_sat') = (\"libro_de_ventas\".\"documentos\".\"dte_emitido_id\" is not null)"
+        },
+        "documentos_regimen_iva_valido": {
+          "name": "documentos_regimen_iva_valido",
+          "value": "\"libro_de_ventas\".\"documentos\".\"regimen_iva_de_la_empresa\" in ('general', 'pequeno_contribuyente', 'pequeno_contribuyente_electronico', 'contribuyente_agropecuario', 'primario_pecuario', 'no_afiliado')"
+        },
+        "documentos_regimen_isr_valido": {
+          "name": "documentos_regimen_isr_valido",
+          "value": "\"libro_de_ventas\".\"documentos\".\"regimen_isr_de_la_empresa\" is null or \"libro_de_ventas\".\"documentos\".\"regimen_isr_de_la_empresa\" in ('utilidades', 'opcional_simplificado', 'exento')"
+        },
+        "documentos_destino_valido": {
+          "name": "documentos_destino_valido",
+          "value": "\"libro_de_ventas\".\"documentos\".\"destino\" is null or \"libro_de_ventas\".\"documentos\".\"destino\" in ('cuentas-por-cobrar')"
+        },
+        "documentos_destino_con_cliente": {
+          "name": "documentos_destino_con_cliente",
+          "value": "\"libro_de_ventas\".\"documentos\".\"destino\" is null or \"libro_de_ventas\".\"documentos\".\"cliente_id\" is not null"
+        },
+        "documentos_procesado_con_destino": {
+          "name": "documentos_procesado_con_destino",
+          "value": "\"libro_de_ventas\".\"documentos\".\"procesado_en_destino_en\" is null or \"libro_de_ventas\".\"documentos\".\"destino\" is not null"
+        },
+        "documentos_recibo_fuera_de_los_reportes": {
+          "name": "documentos_recibo_fuera_de_los_reportes",
+          "value": "(\"libro_de_ventas\".\"documentos\".\"tipo\" = 'recibo') = (not \"libro_de_ventas\".\"documentos\".\"muestra_en_reportes_sat\")"
+        },
+        "documentos_serie_valida": {
+          "name": "documentos_serie_valida",
+          "value": "\"libro_de_ventas\".\"documentos\".\"serie\" is null or (char_length(btrim(\"libro_de_ventas\".\"documentos\".\"serie\")) between 1 and 40 and btrim(\"libro_de_ventas\".\"documentos\".\"serie\") = upper(btrim(\"libro_de_ventas\".\"documentos\".\"serie\")) and btrim(\"libro_de_ventas\".\"documentos\".\"serie\") !~ '\\s')"
+        },
+        "documentos_numero_valido": {
+          "name": "documentos_numero_valido",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"documentos\".\"numero\")) between 1 and 40 and btrim(\"libro_de_ventas\".\"documentos\".\"numero\") = upper(btrim(\"libro_de_ventas\".\"documentos\".\"numero\")) and btrim(\"libro_de_ventas\".\"documentos\".\"numero\") !~ '\\s'"
+        },
+        "documentos_observaciones_largo": {
+          "name": "documentos_observaciones_largo",
+          "value": "\"libro_de_ventas\".\"documentos\".\"observaciones\" is null or char_length(btrim(\"libro_de_ventas\".\"documentos\".\"observaciones\")) between 1 and 500"
+        },
+        "documentos_identificacion_valida": {
+          "name": "documentos_identificacion_valida",
+          "value": "\"libro_de_ventas\".\"documentos\".\"tipo_de_identificacion\" in ('nit', 'cui', 'extranjero', 'cf')"
+        },
+        "documentos_cf_con_nit_cf": {
+          "name": "documentos_cf_con_nit_cf",
+          "value": "\"libro_de_ventas\".\"documentos\".\"tipo_de_identificacion\" <> 'cf' or \"libro_de_ventas\".\"documentos\".\"nit_receptor\" = 'CF'"
+        },
+        "documentos_sin_cliente_es_cf": {
+          "name": "documentos_sin_cliente_es_cf",
+          "value": "\"libro_de_ventas\".\"documentos\".\"cliente_id\" is not null or \"libro_de_ventas\".\"documentos\".\"nit_receptor\" = 'CF'"
+        },
+        "documentos_nit_receptor_largo": {
+          "name": "documentos_nit_receptor_largo",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"documentos\".\"nit_receptor\")) between 1 and 20"
+        },
+        "documentos_nombre_receptor_largo": {
+          "name": "documentos_nombre_receptor_largo",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"documentos\".\"nombre_receptor\")) between 1 and 200"
+        },
+        "documentos_total_positivo": {
+          "name": "documentos_total_positivo",
+          "value": "\"libro_de_ventas\".\"documentos\".\"total\" > 0"
+        },
+        "documentos_columnas_no_negativas": {
+          "name": "documentos_columnas_no_negativas",
+          "value": "\"libro_de_ventas\".\"documentos\".\"gravado_bienes\" >= 0 and \"libro_de_ventas\".\"documentos\".\"gravado_servicios\" >= 0 and \"libro_de_ventas\".\"documentos\".\"exento\" >= 0 and \"libro_de_ventas\".\"documentos\".\"exportacion\" >= 0 and \"libro_de_ventas\".\"documentos\".\"iva\" >= 0 and \"libro_de_ventas\".\"documentos\".\"otros_impuestos\" >= 0"
+        },
+        "documentos_totales_cuadran": {
+          "name": "documentos_totales_cuadran",
+          "value": "\"libro_de_ventas\".\"documentos\".\"total\" = \"libro_de_ventas\".\"documentos\".\"gravado_bienes\" + \"libro_de_ventas\".\"documentos\".\"gravado_servicios\" + \"libro_de_ventas\".\"documentos\".\"exento\" + \"libro_de_ventas\".\"documentos\".\"exportacion\" + \"libro_de_ventas\".\"documentos\".\"iva\" + \"libro_de_ventas\".\"documentos\".\"otros_impuestos\""
+        },
+        "documentos_periodo_es_el_mes_de_emision": {
+          "name": "documentos_periodo_es_el_mes_de_emision",
+          "value": "\"libro_de_ventas\".\"documentos\".\"periodo\" = date_trunc('month', \"libro_de_ventas\".\"documentos\".\"fecha_emision\")::date"
+        },
+        "documentos_total_en_moneda_positivo": {
+          "name": "documentos_total_en_moneda_positivo",
+          "value": "\"libro_de_ventas\".\"documentos\".\"total_en_moneda\" > 0"
+        },
+        "documentos_quetzales_sin_cambio": {
+          "name": "documentos_quetzales_sin_cambio",
+          "value": "\"libro_de_ventas\".\"documentos\".\"moneda\" <> 'GTQ' or (\"libro_de_ventas\".\"documentos\".\"tipo_de_cambio\" = 1 and \"libro_de_ventas\".\"documentos\".\"total_en_moneda\" = \"libro_de_ventas\".\"documentos\".\"total\" and \"libro_de_ventas\".\"documentos\".\"fecha_del_tipo_de_cambio\" is null)"
+        },
+        "documentos_extranjera_con_tipo": {
+          "name": "documentos_extranjera_con_tipo",
+          "value": "\"libro_de_ventas\".\"documentos\".\"moneda\" = 'GTQ' or (\"libro_de_ventas\".\"documentos\".\"tipo_de_cambio\" > 0 and \"libro_de_ventas\".\"documentos\".\"fecha_del_tipo_de_cambio\" is not null)"
+        },
+        "documentos_nota_con_factura": {
+          "name": "documentos_nota_con_factura",
+          "value": "(\"libro_de_ventas\".\"documentos\".\"tipo\" in ('nota_de_credito', 'nota_de_debito', 'nota_de_abono')) = (\"libro_de_ventas\".\"documentos\".\"documento_afectado_id\" is not null or \"libro_de_ventas\".\"documentos\".\"factura_anterior_numero\" is not null)"
+        },
+        "documentos_una_sola_factura_corregida": {
+          "name": "documentos_una_sola_factura_corregida",
+          "value": "\"libro_de_ventas\".\"documentos\".\"documento_afectado_id\" is null or \"libro_de_ventas\".\"documentos\".\"factura_anterior_numero\" is null"
+        },
+        "documentos_factura_anterior_completa": {
+          "name": "documentos_factura_anterior_completa",
+          "value": "(\"libro_de_ventas\".\"documentos\".\"factura_anterior_numero\" is null) = (\"libro_de_ventas\".\"documentos\".\"factura_anterior_fecha\" is null) and (\"libro_de_ventas\".\"documentos\".\"factura_anterior_serie\" is null or \"libro_de_ventas\".\"documentos\".\"factura_anterior_numero\" is not null)"
+        },
+        "documentos_estado_valido": {
+          "name": "documentos_estado_valido",
+          "value": "\"libro_de_ventas\".\"documentos\".\"estado\" in ('vigente', 'anulado')"
+        },
+        "documentos_anulacion_completa": {
+          "name": "documentos_anulacion_completa",
+          "value": "(\"libro_de_ventas\".\"documentos\".\"estado\" = 'anulado' and \"libro_de_ventas\".\"documentos\".\"anulado_en\" is not null and \"libro_de_ventas\".\"documentos\".\"anulado_por\" is not null and \"libro_de_ventas\".\"documentos\".\"motivo_de_anulacion\" is not null and \"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" is not null and \"libro_de_ventas\".\"documentos\".\"fecha_de_anulacion\" is not null)\n        or (\"libro_de_ventas\".\"documentos\".\"estado\" = 'vigente' and \"libro_de_ventas\".\"documentos\".\"anulado_en\" is null and \"libro_de_ventas\".\"documentos\".\"anulado_por\" is null and \"libro_de_ventas\".\"documentos\".\"motivo_de_anulacion\" is null and \"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" is null and \"libro_de_ventas\".\"documentos\".\"fecha_de_anulacion\" is null)"
+        },
+        "documentos_causa_valida": {
+          "name": "documentos_causa_valida",
+          "value": "\"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" is null or \"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" in ('fel_anulada_en_la_sat', 'error_de_captura', 'no_corresponde_a_la_empresa')"
+        },
+        "documentos_anulacion_pendiente_con_destino": {
+          "name": "documentos_anulacion_pendiente_con_destino",
+          "value": "\"libro_de_ventas\".\"documentos\".\"anulacion_pendiente_en_destino_en\" is null\n      or (\"libro_de_ventas\".\"documentos\".\"estado\" = 'anulado' and \"libro_de_ventas\".\"documentos\".\"destino\" is not null and \"libro_de_ventas\".\"documentos\".\"causa_de_anulacion\" = 'fel_anulada_en_la_sat')"
+        },
+        "documentos_motivo_de_anulacion_largo": {
+          "name": "documentos_motivo_de_anulacion_largo",
+          "value": "\"libro_de_ventas\".\"documentos\".\"motivo_de_anulacion\" is null or char_length(btrim(\"libro_de_ventas\".\"documentos\".\"motivo_de_anulacion\")) between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.dte_emitidos": {
+      "name": "dte_emitidos",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.cuenta_id', true), '')::uuid"
+        },
+        "autorizacion_fel": {
+          "name": "autorizacion_fel",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo_dte": {
+          "name": "tipo_dte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "serie": {
+          "name": "serie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_emision": {
+          "name": "fecha_emision",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nit_emisor": {
+          "name": "nit_emisor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo_de_establecimiento": {
+          "name": "codigo_de_establecimiento",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipo_de_identificacion": {
+          "name": "tipo_de_identificacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nit_receptor": {
+          "name": "nit_receptor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre_receptor": {
+          "name": "nombre_receptor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iva": {
+          "name": "iva",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "otros_impuestos": {
+          "name": "otros_impuestos",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "otros_impuestos_detalle": {
+          "name": "otros_impuestos_detalle",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'GTQ'"
+        },
+        "fila_original": {
+          "name": "fila_original",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado_sat": {
+          "name": "estado_sat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "anulado_en_la_sat_el": {
+          "name": "anulado_en_la_sat_el",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primer_lote_id": {
+          "name": "primer_lote_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pendiente'"
+        },
+        "documento_id": {
+          "name": "documento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_descarte": {
+          "name": "motivo_de_descarte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descartado_en": {
+          "name": "descartado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descartado_por": {
+          "name": "descartado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_bloqueo": {
+          "name": "motivo_de_bloqueo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "concepto_de_ingreso_id": {
+          "name": "concepto_de_ingreso_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipo_de_linea": {
+          "name": "tipo_de_linea",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clase_fiscal": {
+          "name": "clase_fiscal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "destino": {
+          "name": "destino",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "documento_afectado_id": {
+          "name": "documento_afectado_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "dte_emitidos_documento_unico": {
+          "name": "dte_emitidos_documento_unico",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"dte_emitidos\".\"documento_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dte_emitidos_bandeja_idx": {
+          "name": "dte_emitidos_bandeja_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_emision",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dte_emitidos_receptor_idx": {
+          "name": "dte_emitidos_receptor_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "nit_receptor",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dte_emitidos_lote_idx": {
+          "name": "dte_emitidos_lote_idx",
+          "columns": [
+            {
+              "expression": "lote_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dte_emitidos_primer_lote_idx": {
+          "name": "dte_emitidos_primer_lote_idx",
+          "columns": [
+            {
+              "expression": "primer_lote_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dte_emitidos_cliente_idx": {
+          "name": "dte_emitidos_cliente_idx",
+          "columns": [
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"dte_emitidos\".\"cliente_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dte_emitidos_concepto_idx": {
+          "name": "dte_emitidos_concepto_idx",
+          "columns": [
+            {
+              "expression": "concepto_de_ingreso_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"dte_emitidos\".\"concepto_de_ingreso_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dte_emitidos_afectado_idx": {
+          "name": "dte_emitidos_afectado_idx",
+          "columns": [
+            {
+              "expression": "documento_afectado_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"dte_emitidos\".\"documento_afectado_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dte_emitidos_empresa_id_empresas_id_fk": {
+          "name": "dte_emitidos_empresa_id_empresas_id_fk",
+          "tableFrom": "dte_emitidos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dte_emitidos_cuenta_id_cuentas_id_fk": {
+          "name": "dte_emitidos_cuenta_id_cuentas_id_fk",
+          "tableFrom": "dte_emitidos",
+          "tableTo": "cuentas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dte_emitidos_lote_fk": {
+          "name": "dte_emitidos_lote_fk",
+          "tableFrom": "dte_emitidos",
+          "tableTo": "lotes_de_dte",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "lote_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dte_emitidos_primer_lote_fk": {
+          "name": "dte_emitidos_primer_lote_fk",
+          "tableFrom": "dte_emitidos",
+          "tableTo": "lotes_de_dte",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "primer_lote_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dte_emitidos_documento_fk": {
+          "name": "dte_emitidos_documento_fk",
+          "tableFrom": "dte_emitidos",
+          "tableTo": "documentos",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "documento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dte_emitidos_documento_afectado_fk": {
+          "name": "dte_emitidos_documento_afectado_fk",
+          "tableFrom": "dte_emitidos",
+          "tableTo": "documentos",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "documento_afectado_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dte_emitidos_concepto_fk": {
+          "name": "dte_emitidos_concepto_fk",
+          "tableFrom": "dte_emitidos",
+          "tableTo": "conceptos_de_ingreso",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "concepto_de_ingreso_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dte_emitidos_cliente_fk": {
+          "name": "dte_emitidos_cliente_fk",
+          "tableFrom": "dte_emitidos",
+          "tableTo": "clientes",
+          "schemaTo": "terceros",
+          "columnsFrom": [
+            "cliente_id",
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dte_emitidos_autorizacion_unica": {
+          "name": "dte_emitidos_autorizacion_unica",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "autorizacion_fel"
+          ]
+        },
+        "dte_emitidos_id_empresa_unico": {
+          "name": "dte_emitidos_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "dte_emitidos_tipo_dte_valido": {
+          "name": "dte_emitidos_tipo_dte_valido",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"tipo_dte\" in ('FACT', 'FCAM', 'FPEQ', 'FCAP', 'FAPE', 'FCPE', 'FACA', 'FCCA', 'FAAE', 'FCAE', 'FARP', 'FCRP', 'FPEC', 'FCPC', 'FESP', 'NCRE', 'NDEB', 'NABN', 'RECI', 'RDON')"
+        },
+        "dte_emitidos_serie_valida": {
+          "name": "dte_emitidos_serie_valida",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"dte_emitidos\".\"serie\")) between 1 and 40 and btrim(\"libro_de_ventas\".\"dte_emitidos\".\"serie\") = upper(btrim(\"libro_de_ventas\".\"dte_emitidos\".\"serie\")) and btrim(\"libro_de_ventas\".\"dte_emitidos\".\"serie\") !~ '\\s'"
+        },
+        "dte_emitidos_numero_valido": {
+          "name": "dte_emitidos_numero_valido",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"dte_emitidos\".\"numero\")) between 1 and 40 and btrim(\"libro_de_ventas\".\"dte_emitidos\".\"numero\") = upper(btrim(\"libro_de_ventas\".\"dte_emitidos\".\"numero\")) and btrim(\"libro_de_ventas\".\"dte_emitidos\".\"numero\") !~ '\\s'"
+        },
+        "dte_emitidos_nit_emisor_valido": {
+          "name": "dte_emitidos_nit_emisor_valido",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"nit_emisor\" ~ '^[0-9]{1,12}[0-9K]$'"
+        },
+        "dte_emitidos_establecimiento_positivo": {
+          "name": "dte_emitidos_establecimiento_positivo",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"codigo_de_establecimiento\" is null or \"libro_de_ventas\".\"dte_emitidos\".\"codigo_de_establecimiento\" > 0"
+        },
+        "dte_emitidos_identificacion_valida": {
+          "name": "dte_emitidos_identificacion_valida",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"tipo_de_identificacion\" in ('nit', 'cui', 'extranjero', 'cf')"
+        },
+        "dte_emitidos_cf_con_nit_cf": {
+          "name": "dte_emitidos_cf_con_nit_cf",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"tipo_de_identificacion\" <> 'cf' or \"libro_de_ventas\".\"dte_emitidos\".\"nit_receptor\" = 'CF'"
+        },
+        "dte_emitidos_nit_receptor_largo": {
+          "name": "dte_emitidos_nit_receptor_largo",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"dte_emitidos\".\"nit_receptor\")) between 1 and 20"
+        },
+        "dte_emitidos_nombre_receptor_largo": {
+          "name": "dte_emitidos_nombre_receptor_largo",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"dte_emitidos\".\"nombre_receptor\")) between 1 and 200"
+        },
+        "dte_emitidos_total_positivo": {
+          "name": "dte_emitidos_total_positivo",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"total\" > 0"
+        },
+        "dte_emitidos_iva_no_negativo": {
+          "name": "dte_emitidos_iva_no_negativo",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"iva\" >= 0"
+        },
+        "dte_emitidos_otros_impuestos_no_negativo": {
+          "name": "dte_emitidos_otros_impuestos_no_negativo",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"otros_impuestos\" >= 0"
+        },
+        "dte_emitidos_otros_impuestos_cuadran": {
+          "name": "dte_emitidos_otros_impuestos_cuadran",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"iva\" + \"libro_de_ventas\".\"dte_emitidos\".\"otros_impuestos\" <= \"libro_de_ventas\".\"dte_emitidos\".\"total\""
+        },
+        "dte_emitidos_moneda_en_quetzales": {
+          "name": "dte_emitidos_moneda_en_quetzales",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"moneda\" = 'GTQ'"
+        },
+        "dte_emitidos_fila_original_chica": {
+          "name": "dte_emitidos_fila_original_chica",
+          "value": "pg_column_size(\"libro_de_ventas\".\"dte_emitidos\".\"fila_original\") <= 16384"
+        },
+        "dte_emitidos_estado_sat_valido": {
+          "name": "dte_emitidos_estado_sat_valido",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"estado_sat\" in ('vigente', 'anulado')"
+        },
+        "dte_emitidos_anulado_con_fecha": {
+          "name": "dte_emitidos_anulado_con_fecha",
+          "value": "(\"libro_de_ventas\".\"dte_emitidos\".\"estado_sat\" = 'anulado') = (\"libro_de_ventas\".\"dte_emitidos\".\"anulado_en_la_sat_el\" is not null)"
+        },
+        "dte_emitidos_estado_valido": {
+          "name": "dte_emitidos_estado_valido",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"estado\" in ('pendiente', 'registrado', 'descartado', 'bloqueado')"
+        },
+        "dte_emitidos_registrado_con_documento": {
+          "name": "dte_emitidos_registrado_con_documento",
+          "value": "(\"libro_de_ventas\".\"dte_emitidos\".\"estado\" = 'registrado') = (\"libro_de_ventas\".\"dte_emitidos\".\"documento_id\" is not null)"
+        },
+        "dte_emitidos_descarte_completo": {
+          "name": "dte_emitidos_descarte_completo",
+          "value": "(\"libro_de_ventas\".\"dte_emitidos\".\"estado\" = 'descartado') = (\"libro_de_ventas\".\"dte_emitidos\".\"motivo_de_descarte\" is not null and \"libro_de_ventas\".\"dte_emitidos\".\"descartado_en\" is not null and \"libro_de_ventas\".\"dte_emitidos\".\"descartado_por\" is not null)"
+        },
+        "dte_emitidos_motivo_de_descarte_largo": {
+          "name": "dte_emitidos_motivo_de_descarte_largo",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"motivo_de_descarte\" is null or char_length(btrim(\"libro_de_ventas\".\"dte_emitidos\".\"motivo_de_descarte\")) between 1 and 300"
+        },
+        "dte_emitidos_bloqueo_con_motivo": {
+          "name": "dte_emitidos_bloqueo_con_motivo",
+          "value": "(\"libro_de_ventas\".\"dte_emitidos\".\"estado\" = 'bloqueado') = (\"libro_de_ventas\".\"dte_emitidos\".\"motivo_de_bloqueo\" is not null)"
+        },
+        "dte_emitidos_motivo_de_bloqueo_valido": {
+          "name": "dte_emitidos_motivo_de_bloqueo_valido",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"motivo_de_bloqueo\" is null or \"libro_de_ventas\".\"dte_emitidos\".\"motivo_de_bloqueo\" in ('registrado_en_otra_empresa', 'anterior_a_la_fecha_de_inicio', 'factura_especial_de_compra')"
+        },
+        "dte_emitidos_destino_valido": {
+          "name": "dte_emitidos_destino_valido",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"destino\" is null or \"libro_de_ventas\".\"dte_emitidos\".\"destino\" in ('cuentas-por-cobrar', 'ninguno')"
+        },
+        "dte_emitidos_tipo_de_linea_valido": {
+          "name": "dte_emitidos_tipo_de_linea_valido",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"tipo_de_linea\" is null or \"libro_de_ventas\".\"dte_emitidos\".\"tipo_de_linea\" in ('bien', 'servicio')"
+        },
+        "dte_emitidos_clase_fiscal_valida": {
+          "name": "dte_emitidos_clase_fiscal_valida",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"clase_fiscal\" is null or \"libro_de_ventas\".\"dte_emitidos\".\"clase_fiscal\" in ('gravada', 'exenta', 'exportacion', 'no_afecta')"
+        },
+        "dte_emitidos_nota_con_factura": {
+          "name": "dte_emitidos_nota_con_factura",
+          "value": "\"libro_de_ventas\".\"dte_emitidos\".\"documento_afectado_id\" is null or \"libro_de_ventas\".\"dte_emitidos\".\"tipo_dte\" in ('NCRE', 'NDEB', 'NABN')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.emisiones_del_libro": {
+      "name": "emisiones_del_libro",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodo": {
+          "name": "periodo",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "regimen_iva": {
+          "name": "regimen_iva",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo_de_libro": {
+          "name": "tipo_de_libro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "folio_desde": {
+          "name": "folio_desde",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "folio_hasta": {
+          "name": "folio_hasta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paginas": {
+          "name": "paginas",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "archivo_id": {
+          "name": "archivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "huella_de_datos": {
+          "name": "huella_de_datos",
+          "type": "char(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_de_plantilla": {
+          "name": "version_de_plantilla",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "totales": {
+          "name": "totales",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "emisiones_del_libro_periodo_idx": {
+          "name": "emisiones_del_libro_periodo_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periodo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "creado_en",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "emisiones_del_libro_archivo_idx": {
+          "name": "emisiones_del_libro_archivo_idx",
+          "columns": [
+            {
+              "expression": "archivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"emisiones_del_libro\".\"archivo_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "emisiones_del_libro_empresa_id_empresas_id_fk": {
+          "name": "emisiones_del_libro_empresa_id_empresas_id_fk",
+          "tableFrom": "emisiones_del_libro",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "emisiones_del_libro_archivo_id_archivos_id_fk": {
+          "name": "emisiones_del_libro_archivo_id_archivos_id_fk",
+          "tableFrom": "emisiones_del_libro",
+          "tableTo": "archivos",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "archivo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "emisiones_del_libro_folio_unico": {
+          "name": "emisiones_del_libro_folio_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "empresa_id",
+            "folio_desde"
+          ]
+        }
+      },
+      "policies": {
+        "agregar_en_la_empresa": {
+          "name": "agregar_en_la_empresa",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "arrancar_app"
+          ],
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "leer_en_la_empresa": {
+          "name": "leer_en_la_empresa",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "emisiones_del_libro_periodo_primer_dia": {
+          "name": "emisiones_del_libro_periodo_primer_dia",
+          "value": "\"libro_de_ventas\".\"emisiones_del_libro\".\"periodo\" = date_trunc('month', \"libro_de_ventas\".\"emisiones_del_libro\".\"periodo\")::date"
+        },
+        "emisiones_del_libro_regimen_valido": {
+          "name": "emisiones_del_libro_regimen_valido",
+          "value": "\"libro_de_ventas\".\"emisiones_del_libro\".\"regimen_iva\" in ('general', 'pequeno_contribuyente', 'pequeno_contribuyente_electronico', 'contribuyente_agropecuario', 'primario_pecuario', 'no_afiliado')"
+        },
+        "emisiones_del_libro_tipo_valido": {
+          "name": "emisiones_del_libro_tipo_valido",
+          "value": "\"libro_de_ventas\".\"emisiones_del_libro\".\"tipo_de_libro\" in ('general', 'de_ingresos', 'primario_pecuario')"
+        },
+        "emisiones_del_libro_folios_validos": {
+          "name": "emisiones_del_libro_folios_validos",
+          "value": "\"libro_de_ventas\".\"emisiones_del_libro\".\"folio_desde\" >= 1 and \"libro_de_ventas\".\"emisiones_del_libro\".\"folio_hasta\" >= \"libro_de_ventas\".\"emisiones_del_libro\".\"folio_desde\""
+        },
+        "emisiones_del_libro_paginas_cuadran": {
+          "name": "emisiones_del_libro_paginas_cuadran",
+          "value": "\"libro_de_ventas\".\"emisiones_del_libro\".\"paginas\" = \"libro_de_ventas\".\"emisiones_del_libro\".\"folio_hasta\" - \"libro_de_ventas\".\"emisiones_del_libro\".\"folio_desde\" + 1"
+        },
+        "emisiones_del_libro_totales_acotados": {
+          "name": "emisiones_del_libro_totales_acotados",
+          "value": "pg_column_size(\"libro_de_ventas\".\"emisiones_del_libro\".\"totales\") <= 65536"
+        },
+        "emisiones_del_libro_motivo_valido": {
+          "name": "emisiones_del_libro_motivo_valido",
+          "value": "\"libro_de_ventas\".\"emisiones_del_libro\".\"motivo\" is null or char_length(\"libro_de_ventas\".\"emisiones_del_libro\".\"motivo\") between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.foliacion_del_libro": {
+      "name": "foliacion_del_libro",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ultimo_folio": {
+          "name": "ultimo_folio",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "foliacion_del_libro_empresa_id_empresas_id_fk": {
+          "name": "foliacion_del_libro_empresa_id_empresas_id_fk",
+          "tableFrom": "foliacion_del_libro",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "foliacion_del_libro_folio_no_negativo": {
+          "name": "foliacion_del_libro_folio_no_negativo",
+          "value": "\"libro_de_ventas\".\"foliacion_del_libro\".\"ultimo_folio\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.lineas_de_documento": {
+      "name": "lineas_de_documento",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento_id": {
+          "name": "documento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden": {
+          "name": "orden",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "concepto_de_ingreso_id": {
+          "name": "concepto_de_ingreso_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clase_fiscal": {
+          "name": "clase_fiscal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "total": {
+          "name": "total",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "base": {
+          "name": "base",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iva": {
+          "name": "iva",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "otros_impuestos": {
+          "name": "otros_impuestos",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "lineas_de_documento_documento_idx": {
+          "name": "lineas_de_documento_documento_idx",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lineas_de_documento_concepto_idx": {
+          "name": "lineas_de_documento_concepto_idx",
+          "columns": [
+            {
+              "expression": "concepto_de_ingreso_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lineas_de_documento_empresa_id_empresas_id_fk": {
+          "name": "lineas_de_documento_empresa_id_empresas_id_fk",
+          "tableFrom": "lineas_de_documento",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lineas_de_documento_documento_fk": {
+          "name": "lineas_de_documento_documento_fk",
+          "tableFrom": "lineas_de_documento",
+          "tableTo": "documentos",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "documento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lineas_de_documento_concepto_fk": {
+          "name": "lineas_de_documento_concepto_fk",
+          "tableFrom": "lineas_de_documento",
+          "tableTo": "conceptos_de_ingreso",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "concepto_de_ingreso_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lineas_de_documento_orden_unico": {
+          "name": "lineas_de_documento_orden_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "documento_id",
+            "orden"
+          ]
+        },
+        "lineas_llave_unica": {
+          "name": "lineas_llave_unica",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "documento_id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "lineas_de_documento_orden_positivo": {
+          "name": "lineas_de_documento_orden_positivo",
+          "value": "\"libro_de_ventas\".\"lineas_de_documento\".\"orden\" > 0"
+        },
+        "lineas_de_documento_tipo_valido": {
+          "name": "lineas_de_documento_tipo_valido",
+          "value": "\"libro_de_ventas\".\"lineas_de_documento\".\"tipo\" in ('bien', 'servicio')"
+        },
+        "lineas_de_documento_clase_valida": {
+          "name": "lineas_de_documento_clase_valida",
+          "value": "\"libro_de_ventas\".\"lineas_de_documento\".\"clase_fiscal\" in ('gravada', 'exenta', 'exportacion', 'no_afecta')"
+        },
+        "lineas_de_documento_descripcion_largo": {
+          "name": "lineas_de_documento_descripcion_largo",
+          "value": "\"libro_de_ventas\".\"lineas_de_documento\".\"descripcion\" is null or char_length(btrim(\"libro_de_ventas\".\"lineas_de_documento\".\"descripcion\")) between 1 and 300"
+        },
+        "lineas_de_documento_montos_validos": {
+          "name": "lineas_de_documento_montos_validos",
+          "value": "\"libro_de_ventas\".\"lineas_de_documento\".\"total\" > 0 and \"libro_de_ventas\".\"lineas_de_documento\".\"base\" >= 0 and \"libro_de_ventas\".\"lineas_de_documento\".\"iva\" >= 0 and \"libro_de_ventas\".\"lineas_de_documento\".\"otros_impuestos\" >= 0"
+        },
+        "lineas_de_documento_totales_cuadran": {
+          "name": "lineas_de_documento_totales_cuadran",
+          "value": "\"libro_de_ventas\".\"lineas_de_documento\".\"total\" = \"libro_de_ventas\".\"lineas_de_documento\".\"base\" + \"libro_de_ventas\".\"lineas_de_documento\".\"iva\" + \"libro_de_ventas\".\"lineas_de_documento\".\"otros_impuestos\""
+        },
+        "lineas_de_documento_solo_la_gravada_lleva_iva": {
+          "name": "lineas_de_documento_solo_la_gravada_lleva_iva",
+          "value": "\"libro_de_ventas\".\"lineas_de_documento\".\"clase_fiscal\" = 'gravada' or \"libro_de_ventas\".\"lineas_de_documento\".\"iva\" = 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.liquidaciones_de_documento": {
+      "name": "liquidaciones_de_documento",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento_id": {
+          "name": "documento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "momento": {
+          "name": "momento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'registro'"
+        },
+        "clase": {
+          "name": "clase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_bancaria_id": {
+          "name": "cuenta_bancaria_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referencia": {
+          "name": "referencia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_sin_contraprestacion": {
+          "name": "motivo_sin_contraprestacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "liquidaciones_de_documento_clase_idx": {
+          "name": "liquidaciones_de_documento_clase_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "clase",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "liquidaciones_de_documento_cuenta_idx": {
+          "name": "liquidaciones_de_documento_cuenta_idx",
+          "columns": [
+            {
+              "expression": "cuenta_bancaria_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"liquidaciones_de_documento\".\"cuenta_bancaria_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "liquidaciones_de_documento_empresa_id_empresas_id_fk": {
+          "name": "liquidaciones_de_documento_empresa_id_empresas_id_fk",
+          "tableFrom": "liquidaciones_de_documento",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "liquidaciones_de_documento_documento_fk": {
+          "name": "liquidaciones_de_documento_documento_fk",
+          "tableFrom": "liquidaciones_de_documento",
+          "tableTo": "documentos",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "documento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "liquidaciones_de_documento_cuenta_fk": {
+          "name": "liquidaciones_de_documento_cuenta_fk",
+          "tableFrom": "liquidaciones_de_documento",
+          "tableTo": "cuentas_bancarias",
+          "schemaTo": "bancos",
+          "columnsFrom": [
+            "cuenta_bancaria_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "liquidaciones_de_documento_id_empresa_unico": {
+          "name": "liquidaciones_de_documento_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        },
+        "liquidaciones_de_documento_unico": {
+          "name": "liquidaciones_de_documento_unico",
+          "nullsNotDistinct": true,
+          "columns": [
+            "documento_id",
+            "momento",
+            "clase",
+            "cuenta_bancaria_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "liquidaciones_momento_valido": {
+          "name": "liquidaciones_momento_valido",
+          "value": "\"libro_de_ventas\".\"liquidaciones_de_documento\".\"momento\" in ('registro', 'anulacion')"
+        },
+        "liquidaciones_clase_valida": {
+          "name": "liquidaciones_clase_valida",
+          "value": "\"libro_de_ventas\".\"liquidaciones_de_documento\".\"clase\" in ('contado_caja', 'valores_por_depositar', 'contado_banco', 'tarjeta_por_liquidar', 'por_cobrar_sin_cartera', 'compensacion', 'en_especie', 'sin_contraprestacion', 'devuelto_caja', 'devuelto_valores_por_depositar', 'devuelto_banco', 'reverso_tarjeta_por_liquidar', 'rebaja_por_cobrar_sin_cartera', 'saldo_a_favor_sin_cartera')"
+        },
+        "liquidaciones_monto_positivo": {
+          "name": "liquidaciones_monto_positivo",
+          "value": "\"libro_de_ventas\".\"liquidaciones_de_documento\".\"monto\" > 0"
+        },
+        "liquidaciones_cuenta_solo_en_banco": {
+          "name": "liquidaciones_cuenta_solo_en_banco",
+          "value": "\"libro_de_ventas\".\"liquidaciones_de_documento\".\"cuenta_bancaria_id\" is null or \"libro_de_ventas\".\"liquidaciones_de_documento\".\"clase\" in ('contado_banco', 'devuelto_banco')"
+        },
+        "liquidaciones_referencia_largo": {
+          "name": "liquidaciones_referencia_largo",
+          "value": "\"libro_de_ventas\".\"liquidaciones_de_documento\".\"referencia\" is null or char_length(btrim(\"libro_de_ventas\".\"liquidaciones_de_documento\".\"referencia\")) between 1 and 100"
+        },
+        "liquidaciones_motivo_sin_contraprestacion_valido": {
+          "name": "liquidaciones_motivo_sin_contraprestacion_valido",
+          "value": "(\"libro_de_ventas\".\"liquidaciones_de_documento\".\"clase\" = 'sin_contraprestacion') = (\"libro_de_ventas\".\"liquidaciones_de_documento\".\"motivo_sin_contraprestacion\" is not null)\n      and (\"libro_de_ventas\".\"liquidaciones_de_documento\".\"motivo_sin_contraprestacion\" is null or \"libro_de_ventas\".\"liquidaciones_de_documento\".\"motivo_sin_contraprestacion\" in ('retiro_de_propietario', 'autoconsumo', 'muestras_y_promocion', 'donacion', 'faltante_de_inventario'))"
+        },
+        "liquidaciones_motivo_largo": {
+          "name": "liquidaciones_motivo_largo",
+          "value": "(\"libro_de_ventas\".\"liquidaciones_de_documento\".\"motivo\" is null or char_length(btrim(\"libro_de_ventas\".\"liquidaciones_de_documento\".\"motivo\")) between 1 and 300)\n      and (\"libro_de_ventas\".\"liquidaciones_de_documento\".\"motivo\" is not null or \"libro_de_ventas\".\"liquidaciones_de_documento\".\"clase\" not in ('compensacion', 'en_especie'))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.lotes_de_dte": {
+      "name": "lotes_de_dte",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "formato": {
+          "name": "formato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre_del_archivo": {
+          "name": "nombre_del_archivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "char(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tamano_en_bytes": {
+          "name": "tamano_en_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_del_mapa": {
+          "name": "version_del_mapa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "emision_desde": {
+          "name": "emision_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "emision_hasta": {
+          "name": "emision_hasta",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "filas_leidas": {
+          "name": "filas_leidas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "filas_nuevas": {
+          "name": "filas_nuevas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "filas_actualizadas": {
+          "name": "filas_actualizadas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "filas_sin_cambio": {
+          "name": "filas_sin_cambio",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "filas_rechazadas": {
+          "name": "filas_rechazadas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "anuladas_en_la_sat": {
+          "name": "anuladas_en_la_sat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rechazos": {
+          "name": "rechazos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "encabezados_no_reconocidos": {
+          "name": "encabezados_no_reconocidos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "lotes_de_dte_empresa_idx": {
+          "name": "lotes_de_dte_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "creado_en",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lotes_de_dte_empresa_id_empresas_id_fk": {
+          "name": "lotes_de_dte_empresa_id_empresas_id_fk",
+          "tableFrom": "lotes_de_dte",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lotes_de_dte_id_empresa_unico": {
+          "name": "lotes_de_dte_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "lotes_de_dte_formato_valido": {
+          "name": "lotes_de_dte_formato_valido",
+          "value": "\"libro_de_ventas\".\"lotes_de_dte\".\"formato\" in ('xlsx', 'xls', 'csv')"
+        },
+        "lotes_de_dte_nombre_largo": {
+          "name": "lotes_de_dte_nombre_largo",
+          "value": "char_length(btrim(\"libro_de_ventas\".\"lotes_de_dte\".\"nombre_del_archivo\")) between 1 and 200"
+        },
+        "lotes_de_dte_sha256_valido": {
+          "name": "lotes_de_dte_sha256_valido",
+          "value": "\"libro_de_ventas\".\"lotes_de_dte\".\"sha256\" ~ '^[0-9a-f]{64}$'"
+        },
+        "lotes_de_dte_tamano_positivo": {
+          "name": "lotes_de_dte_tamano_positivo",
+          "value": "\"libro_de_ventas\".\"lotes_de_dte\".\"tamano_en_bytes\" > 0"
+        },
+        "lotes_de_dte_emision_ordenada": {
+          "name": "lotes_de_dte_emision_ordenada",
+          "value": "(\"libro_de_ventas\".\"lotes_de_dte\".\"emision_desde\" is null) = (\"libro_de_ventas\".\"lotes_de_dte\".\"emision_hasta\" is null) and (\"libro_de_ventas\".\"lotes_de_dte\".\"emision_hasta\" is null or \"libro_de_ventas\".\"lotes_de_dte\".\"emision_hasta\" >= \"libro_de_ventas\".\"lotes_de_dte\".\"emision_desde\")"
+        },
+        "lotes_de_dte_filas_no_negativas": {
+          "name": "lotes_de_dte_filas_no_negativas",
+          "value": "\"libro_de_ventas\".\"lotes_de_dte\".\"filas_leidas\" >= 0 and \"libro_de_ventas\".\"lotes_de_dte\".\"filas_nuevas\" >= 0 and \"libro_de_ventas\".\"lotes_de_dte\".\"filas_actualizadas\" >= 0 and \"libro_de_ventas\".\"lotes_de_dte\".\"filas_sin_cambio\" >= 0 and \"libro_de_ventas\".\"lotes_de_dte\".\"filas_rechazadas\" >= 0 and \"libro_de_ventas\".\"lotes_de_dte\".\"anuladas_en_la_sat\" >= 0"
+        },
+        "lotes_de_dte_filas_cuadran": {
+          "name": "lotes_de_dte_filas_cuadran",
+          "value": "\"libro_de_ventas\".\"lotes_de_dte\".\"filas_leidas\" = \"libro_de_ventas\".\"lotes_de_dte\".\"filas_nuevas\" + \"libro_de_ventas\".\"lotes_de_dte\".\"filas_actualizadas\" + \"libro_de_ventas\".\"lotes_de_dte\".\"filas_sin_cambio\" + \"libro_de_ventas\".\"lotes_de_dte\".\"filas_rechazadas\""
+        },
+        "lotes_de_dte_rechazos_validos": {
+          "name": "lotes_de_dte_rechazos_validos",
+          "value": "jsonb_typeof(\"libro_de_ventas\".\"lotes_de_dte\".\"rechazos\") = 'array' and jsonb_array_length(\"libro_de_ventas\".\"lotes_de_dte\".\"rechazos\") <= 1000"
+        },
+        "lotes_de_dte_encabezados_validos": {
+          "name": "lotes_de_dte_encabezados_validos",
+          "value": "jsonb_typeof(\"libro_de_ventas\".\"lotes_de_dte\".\"encabezados_no_reconocidos\") = 'array'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.pagos_de_isr_mensual": {
+      "name": "pagos_de_isr_mensual",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodo": {
+          "name": "periodo",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pagado_en": {
+          "name": "pagado_en",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "foto": {
+          "name": "foto",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero_de_formulario": {
+          "name": "numero_de_formulario",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vigente'"
+        },
+        "anulado_en": {
+          "name": "anulado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_por": {
+          "name": "anulado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "pagos_de_isr_mensual_vigente_unico": {
+          "name": "pagos_de_isr_mensual_vigente_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periodo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pagos_de_isr_mensual_periodo_idx": {
+          "name": "pagos_de_isr_mensual_periodo_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periodo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pagos_de_isr_mensual_empresa_id_empresas_id_fk": {
+          "name": "pagos_de_isr_mensual_empresa_id_empresas_id_fk",
+          "tableFrom": "pagos_de_isr_mensual",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "pagos_de_isr_mensual_periodo_primer_dia": {
+          "name": "pagos_de_isr_mensual_periodo_primer_dia",
+          "value": "\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"periodo\" = date_trunc('month', \"libro_de_ventas\".\"pagos_de_isr_mensual\".\"periodo\")::date"
+        },
+        "pagos_de_isr_mensual_estado_valido": {
+          "name": "pagos_de_isr_mensual_estado_valido",
+          "value": "\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"estado\" in ('vigente', 'anulado')"
+        },
+        "pagos_de_isr_mensual_formulario_largo": {
+          "name": "pagos_de_isr_mensual_formulario_largo",
+          "value": "\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"numero_de_formulario\" is null or char_length(btrim(\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"numero_de_formulario\")) between 1 and 40"
+        },
+        "pagos_de_isr_mensual_foto_acotada": {
+          "name": "pagos_de_isr_mensual_foto_acotada",
+          "value": "pg_column_size(\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"foto\") <= 1048576"
+        },
+        "pagos_de_isr_mensual_anulacion_completa": {
+          "name": "pagos_de_isr_mensual_anulacion_completa",
+          "value": "(\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"estado\" = 'anulado' and \"libro_de_ventas\".\"pagos_de_isr_mensual\".\"anulado_en\" is not null and \"libro_de_ventas\".\"pagos_de_isr_mensual\".\"anulado_por\" is not null and char_length(btrim(\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"motivo_de_anulacion\")) between 1 and 300)\n        or (\"libro_de_ventas\".\"pagos_de_isr_mensual\".\"estado\" = 'vigente' and \"libro_de_ventas\".\"pagos_de_isr_mensual\".\"anulado_en\" is null and \"libro_de_ventas\".\"pagos_de_isr_mensual\".\"anulado_por\" is null and \"libro_de_ventas\".\"pagos_de_isr_mensual\".\"motivo_de_anulacion\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "libro_de_ventas.retenciones_recibidas": {
+      "name": "retenciones_recibidas",
+      "schema": "libro_de_ventas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.cuenta_id', true), '')::uuid"
+        },
+        "documento_id": {
+          "name": "documento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "regla": {
+          "name": "regla",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "impuesto": {
+          "name": "impuesto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origen": {
+          "name": "origen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referencia_de_saldo_inicial": {
+          "name": "referencia_de_saldo_inicial",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "base": {
+          "name": "base",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "porcentaje": {
+          "name": "porcentaje",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "monto_propuesto": {
+          "name": "monto_propuesto",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto_antes_de_notas": {
+          "name": "monto_antes_de_notas",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo_del_ajuste": {
+          "name": "motivo_del_ajuste",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "es_indebida": {
+          "name": "es_indebida",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "constancia_id": {
+          "name": "constancia_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "periodo_de_aplicacion": {
+          "name": "periodo_de_aplicacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descontada_en": {
+          "name": "descontada_en",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cobro_id": {
+          "name": "cobro_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vigente'"
+        },
+        "anulado_en": {
+          "name": "anulado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulado_por": {
+          "name": "anulado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "retenciones_recibidas_documento_regla_unico": {
+          "name": "retenciones_recibidas_documento_regla_unico",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "regla",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"libro_de_ventas\".\"retenciones_recibidas\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "retenciones_recibidas_documento_idx": {
+          "name": "retenciones_recibidas_documento_idx",
+          "columns": [
+            {
+              "expression": "documento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "retenciones_recibidas_cliente_idx": {
+          "name": "retenciones_recibidas_cliente_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "retenciones_recibidas_constancia_idx": {
+          "name": "retenciones_recibidas_constancia_idx",
+          "columns": [
+            {
+              "expression": "constancia_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"retenciones_recibidas\".\"constancia_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "retenciones_recibidas_periodo_idx": {
+          "name": "retenciones_recibidas_periodo_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periodo_de_aplicacion",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"retenciones_recibidas\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "retenciones_descontadas_sin_constancia_idx": {
+          "name": "retenciones_descontadas_sin_constancia_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "descontada_en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"libro_de_ventas\".\"retenciones_recibidas\".\"estado\" = 'vigente' and \"libro_de_ventas\".\"retenciones_recibidas\".\"constancia_id\" is null and \"libro_de_ventas\".\"retenciones_recibidas\".\"descontada_en\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "retenciones_recibidas_empresa_id_empresas_id_fk": {
+          "name": "retenciones_recibidas_empresa_id_empresas_id_fk",
+          "tableFrom": "retenciones_recibidas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "retenciones_recibidas_cuenta_id_cuentas_id_fk": {
+          "name": "retenciones_recibidas_cuenta_id_cuentas_id_fk",
+          "tableFrom": "retenciones_recibidas",
+          "tableTo": "cuentas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "retenciones_recibidas_documento_fk": {
+          "name": "retenciones_recibidas_documento_fk",
+          "tableFrom": "retenciones_recibidas",
+          "tableTo": "documentos",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "documento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "retenciones_recibidas_cliente_fk": {
+          "name": "retenciones_recibidas_cliente_fk",
+          "tableFrom": "retenciones_recibidas",
+          "tableTo": "clientes",
+          "schemaTo": "terceros",
+          "columnsFrom": [
+            "cliente_id",
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "retenciones_recibidas_constancia_fk": {
+          "name": "retenciones_recibidas_constancia_fk",
+          "tableFrom": "retenciones_recibidas",
+          "tableTo": "constancias_recibidas",
+          "schemaTo": "libro_de_ventas",
+          "columnsFrom": [
+            "constancia_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "retenciones_recibidas_id_empresa_unico": {
+          "name": "retenciones_recibidas_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "retenciones_recibidas_regla_valida": {
+          "name": "retenciones_recibidas_regla_valida",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"regla\" in ('iva_exportador_agropecuario', 'iva_exportador', 'iva_contribuyente_especial', 'iva_otro_agente', 'iva_sector_publico', 'iva_pequeno_contribuyente', 'isr_opcional_simplificado', 'iva_factura_especial', 'isr_factura_especial', 'iva_tarjeta')"
+        },
+        "retenciones_recibidas_origen_valido": {
+          "name": "retenciones_recibidas_origen_valido",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"origen\" in ('calculada', 'informada', 'factura_especial', 'saldo_inicial', 'liquidacion_de_tarjeta')"
+        },
+        "retenciones_recibidas_impuesto_valido": {
+          "name": "retenciones_recibidas_impuesto_valido",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"impuesto\" in ('iva', 'isr')"
+        },
+        "retenciones_recibidas_impuesto_de_la_regla": {
+          "name": "retenciones_recibidas_impuesto_de_la_regla",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"impuesto\" = split_part(\"libro_de_ventas\".\"retenciones_recibidas\".\"regla\", '_', 1)"
+        },
+        "retenciones_recibidas_tarjeta_de_liquidacion": {
+          "name": "retenciones_recibidas_tarjeta_de_liquidacion",
+          "value": "(\"libro_de_ventas\".\"retenciones_recibidas\".\"origen\" = 'liquidacion_de_tarjeta') = (\"libro_de_ventas\".\"retenciones_recibidas\".\"regla\" = 'iva_tarjeta')"
+        },
+        "retenciones_recibidas_documento_o_cartera": {
+          "name": "retenciones_recibidas_documento_o_cartera",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"documento_id\" is not null or \"libro_de_ventas\".\"retenciones_recibidas\".\"origen\" in ('saldo_inicial', 'liquidacion_de_tarjeta')"
+        },
+        "retenciones_recibidas_referencia_de_saldo_inicial": {
+          "name": "retenciones_recibidas_referencia_de_saldo_inicial",
+          "value": "(\"libro_de_ventas\".\"retenciones_recibidas\".\"origen\" = 'saldo_inicial') = (\"libro_de_ventas\".\"retenciones_recibidas\".\"referencia_de_saldo_inicial\" is not null)\n      and (\"libro_de_ventas\".\"retenciones_recibidas\".\"referencia_de_saldo_inicial\" is null or char_length(btrim(\"libro_de_ventas\".\"retenciones_recibidas\".\"referencia_de_saldo_inicial\")) between 1 and 60)"
+        },
+        "retenciones_recibidas_periodo_primer_dia": {
+          "name": "retenciones_recibidas_periodo_primer_dia",
+          "value": "extract(day from \"libro_de_ventas\".\"retenciones_recibidas\".\"periodo_de_aplicacion\") = 1"
+        },
+        "retenciones_recibidas_descontada_con_cobro": {
+          "name": "retenciones_recibidas_descontada_con_cobro",
+          "value": "(\"libro_de_ventas\".\"retenciones_recibidas\".\"descontada_en\" is null) = (\"libro_de_ventas\".\"retenciones_recibidas\".\"cobro_id\" is null)"
+        },
+        "retenciones_recibidas_base_positiva": {
+          "name": "retenciones_recibidas_base_positiva",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"base\" > 0"
+        },
+        "retenciones_recibidas_porcentaje_rango": {
+          "name": "retenciones_recibidas_porcentaje_rango",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"porcentaje\" is null or \"libro_de_ventas\".\"retenciones_recibidas\".\"porcentaje\" between 0 and 100"
+        },
+        "retenciones_recibidas_monto_propuesto_no_negativo": {
+          "name": "retenciones_recibidas_monto_propuesto_no_negativo",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"monto_propuesto\" >= 0"
+        },
+        "retenciones_recibidas_monto_rango": {
+          "name": "retenciones_recibidas_monto_rango",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"monto\" between 0 and \"libro_de_ventas\".\"retenciones_recibidas\".\"base\""
+        },
+        "retenciones_recibidas_monto_antes_de_notas_rango": {
+          "name": "retenciones_recibidas_monto_antes_de_notas_rango",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"monto_antes_de_notas\" between 0 and \"libro_de_ventas\".\"retenciones_recibidas\".\"base\""
+        },
+        "retenciones_recibidas_motivo_del_ajuste": {
+          "name": "retenciones_recibidas_motivo_del_ajuste",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"monto\" = \"libro_de_ventas\".\"retenciones_recibidas\".\"monto_propuesto\" or \"libro_de_ventas\".\"retenciones_recibidas\".\"motivo_del_ajuste\" is not null"
+        },
+        "retenciones_recibidas_motivo_largo": {
+          "name": "retenciones_recibidas_motivo_largo",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"motivo_del_ajuste\" is null or char_length(btrim(\"libro_de_ventas\".\"retenciones_recibidas\".\"motivo_del_ajuste\")) between 1 and 300"
+        },
+        "retenciones_recibidas_estado_valido": {
+          "name": "retenciones_recibidas_estado_valido",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"estado\" in ('vigente', 'anulada')"
+        },
+        "retenciones_recibidas_anulacion_completa": {
+          "name": "retenciones_recibidas_anulacion_completa",
+          "value": "(\"libro_de_ventas\".\"retenciones_recibidas\".\"estado\" = 'anulada' and \"libro_de_ventas\".\"retenciones_recibidas\".\"anulado_en\" is not null and \"libro_de_ventas\".\"retenciones_recibidas\".\"anulado_por\" is not null and \"libro_de_ventas\".\"retenciones_recibidas\".\"motivo_de_anulacion\" is not null)\n      or (\"libro_de_ventas\".\"retenciones_recibidas\".\"estado\" = 'vigente' and \"libro_de_ventas\".\"retenciones_recibidas\".\"anulado_en\" is null and \"libro_de_ventas\".\"retenciones_recibidas\".\"anulado_por\" is null and \"libro_de_ventas\".\"retenciones_recibidas\".\"motivo_de_anulacion\" is null)"
+        },
+        "retenciones_recibidas_motivo_de_anulacion_largo": {
+          "name": "retenciones_recibidas_motivo_de_anulacion_largo",
+          "value": "\"libro_de_ventas\".\"retenciones_recibidas\".\"motivo_de_anulacion\" is null or char_length(btrim(\"libro_de_ventas\".\"retenciones_recibidas\".\"motivo_de_anulacion\")) between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "libro_de_ventas": "libro_de_ventas"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

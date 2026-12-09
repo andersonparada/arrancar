@@ -104,7 +104,8 @@ datos de otro archivo ni de recursos globales (puertos, carpetas fijas).
   registran en `modulos/indice.ts`.
 - Lo que usan todos los módulos va en `core`. `empresas` es esencial (siempre activo).
 - `DefinicionModulo` declara: `dependeDe`, `usaTablasDe` (tablas de módulos que pueden estar apagados; solo orden del migrador y llaves), `permisos`, `recursosConAlcance`,
-  `configuracion` y `rutas`. El registro valida las dependencias al arrancar.
+  `configuracion`, `rutas` y, opcional, `valoresDeSesion(contexto)` (valores de solo lectura que se suman a la sesión; corre dentro de una unidad de
+  trabajo con la empresa activa). El registro valida las dependencias al arrancar.
 - Los módulos no se importan entre sí para colaborar (salvo los `*.tablas.js` de otro
   módulo, solo desde `infraestructura`, para leer y poner llaves foráneas entre esquemas
   hacia `core`, su `dependeDe` o su `usaTablasDe`, que una prueba revisa; `docs/PLAN.md` §3.2): usan eventos

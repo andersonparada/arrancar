@@ -18,6 +18,7 @@ export const moduloLibroDeVentas: DefinicionModulo = {
   nombre: 'Libro de ventas',
   descripcion: 'Ventas, retenciones recibidas y libro de ventas de la empresa',
   dependeDe: ['libro-de-compras'],
+  usaTablasDe: ['bancos'],
   permisos: [
     { clave: 'libro-de-ventas.conceptos-de-ingreso.ver', descripcion: 'Ver conceptos de ingreso' },
     { clave: 'libro-de-ventas.conceptos-de-ingreso.crear', descripcion: 'Registrar conceptos de ingreso' },
@@ -37,6 +38,14 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     { clave: 'libro-de-ventas.documentos.ver', descripcion: 'Ver los documentos de venta' },
     { clave: 'libro-de-ventas.documentos.crear', descripcion: 'Registrar documentos de venta' },
     { clave: 'libro-de-ventas.documentos.anular', descripcion: 'Anular documentos de venta' },
+    {
+      clave: 'libro-de-ventas.documentos.reflejar-anulacion-sat',
+      descripcion: 'Reflejar la anulación hecha en la SAT de un documento cuyo destino está desactivado',
+    },
+    {
+      clave: 'libro-de-ventas.documentos.liquidar-sin-dinero',
+      descripcion: 'Liquidar un documento sin dinero: compensación, pago en especie o retiro',
+    },
     { clave: 'libro-de-ventas.documentos.eliminar', descripcion: 'Eliminar documentos de venta sin cartera ni notas' },
     {
       clave: 'libro-de-ventas.documentos.importar',
