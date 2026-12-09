@@ -45,9 +45,11 @@ export class AnularDivision {
    */
   async ejecutar(operador: Operador, pedido: AnulacionPedida): Promise<DivisionDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.anular(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.anular(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async anular(operador: Operador, { divisionId, motivo }: AnulacionPedida) {

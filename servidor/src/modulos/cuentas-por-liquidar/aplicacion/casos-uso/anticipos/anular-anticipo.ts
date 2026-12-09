@@ -33,7 +33,7 @@ export class AnularAnticipo {
   async ejecutar(operador: Operador, pedido: PeticionParaAnularAnticipo): Promise<AnticipoDto> {
     const motivo = motivoValido(pedido.motivo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    return unidadDeTrabajo.ejecutar(operador, async () => {
       const anticipo = await anticipoBloqueado(this.dependencias, pedido.anticipoId);
       await this.anulador.revisar(anticipo);
       const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
@@ -48,9 +48,8 @@ export class AnularAnticipo {
         fechaDelInverso: hecha.fechaDelInverso,
       });
       const anulado = (await this.dependencias.anticipos.buscar(anticipo.id))!;
-      return { dto: await this.lector.leer(operador, anulado), eventos };
+      await publicadorEventos.publicar(eventos);
+      return this.lector.leer(operador, anulado);
     });
-    await publicadorEventos.publicar(eventos);
-    return dto;
   }
 }

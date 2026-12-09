@@ -48,13 +48,16 @@ export class AnularCheque {
    * @throws InversoDentroDeLaApertura si es de la carga inicial y la fecha del inverso no es posterior al corte.
    * @throws ModuloDeOrigenInactivo o lo que rechace el módulo de origen si el cheque es de otro módulo (CP4).
    */
-  async ejecutar(operador: Operador, solicitud: AnulacionDeCheque): Promise<ChequeDto> {
-    const { cheque, eventos } = await this.anularSinPublicar(operador, solicitud);
-    await this.dependencias.publicadorEventos.publicar(eventos);
-    return cheque;
+  ejecutar(operador: Operador, solicitud: AnulacionDeCheque): Promise<ChequeDto> {
+    const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { cheque, eventos } = await this.anularSinPublicar(operador, solicitud);
+      await publicadorEventos.publicar(eventos);
+      return cheque;
+    });
   }
 
-  /** Lo mismo que `ejecutar`, pero devuelve los eventos: quien anula dentro de una transacción mayor los publica al confirmar. */
+  /** Lo mismo que `ejecutar`, pero devuelve los eventos: quien anula varios cheques en una sola transacción los publica al final. */
   anularSinPublicar(operador: Operador, solicitud: AnulacionDeCheque): Promise<ChequeAnulado> {
     const { chequeId, motivo, causa } = solicitud;
     const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;

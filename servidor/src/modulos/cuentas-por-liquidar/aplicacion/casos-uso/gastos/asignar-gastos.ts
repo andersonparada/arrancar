@@ -44,9 +44,11 @@ export class AsignarGastos {
    */
   async ejecutar(operador: Operador, pedido: PeticionParaAsignarGastos): Promise<AsignacionDeGastosDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.asignar(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.asignar(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async asignar(operador: Operador, pedido: PeticionParaAsignarGastos) {

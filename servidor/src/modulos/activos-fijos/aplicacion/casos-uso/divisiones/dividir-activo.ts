@@ -32,9 +32,11 @@ export class DividirActivo {
    */
   async ejecutar(operador: Operador, pedido: DivisionPedida): Promise<DivisionDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.dividir(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.dividir(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async dividir(operador: Operador, { activoId, solicitud }: DivisionPedida) {

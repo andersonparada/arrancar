@@ -42,9 +42,11 @@ export class DevolverALaBandeja {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeDevolver): Promise<ComprobanteDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.devolver(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, evento } = await this.devolver(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async devolver(operador: Operador, { comprobanteId, motivo }: PeticionDeDevolver) {

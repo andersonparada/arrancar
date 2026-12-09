@@ -27,7 +27,7 @@ export function dependenciasDeDivisiones() {
     auditoria: compartidas.auditoria,
     correlativos: compartidas.correlativos,
     reloj: compartidas.reloj,
-    publicadorEventos: compartidas.publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     repositorio: new RepositorioActivosDrizzle(),
     consultas: new ConsultasActivosDrizzle(),
     clases: new RepositorioClasesDrizzle(),

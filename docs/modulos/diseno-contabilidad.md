@@ -846,6 +846,12 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   `efectivo_para_pagos` (de Cuentas por pagar) y no `caja_chica` (de un módulo que puede estar apagado y sin fondo que lo
   explique): **llevarlo al contador** para decidir si prefiere un rol propio de caja o efectivo recibido;
   (4) `documento_registrado` v2 omite `retencionId` y `constanciaNumero` (la constancia nace después y nadie los usa aquí).
+- **CT-0a3 hecho** (2026-12-02): Bancos, Caja chica, Cuentas por liquidar y Activos fijos publican **dentro** de su transacción
+  con `publicadorDeEventos`; se quitó `PublicadorEventosTrasConfirmar` (los avisos de Caja chica publican en la transacción del
+  que avisa). **Interpretación conservadora**: `PublicadorEventosEnBus` **no** se quitó de `dependencias-compartidas.ts`, porque
+  es el bus en memoria que usa `PublicadorDeEventos` por dentro, y el campo `publicadorEventos` sigue para los módulos que nadie
+  contabiliza todavía y que publican fuera de una transacción (Terceros, Empresas, Inventarios y Libro de ventas); se quita cuando
+  esos pasen al nuevo publicador. Bancos aún no publica eventos de movimientos (los 7 de §4.3 son CT-0c).
 - **CT-0a2 hecho solo para Libro de compras y Cuentas por pagar** (los que Contabilidad contabiliza): publican **dentro** de
   su transacción con `publicadorDeEventos` (`ejecutarYPublicar` en Cuentas por pagar). Terceros y Empresas siguen con el bus
   de después de confirmar hasta que algo los contabilice. **CT-0b hecho**: `libro-de-compras.documento_registrado` v2
@@ -1216,7 +1222,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 |---|---|---|---|---|
 | **CT-0a** (**hecho** 2026-11-19: migración 0036 del core; `PublicadorDeEventos` junto al de hoy; contratos `core` y `contabilidad`) | Core: `EventoDominio.id/version`, `core.registro_de_eventos` (migración y RLS de solo agregar), `PublicadorDeEventos` (junto al de hoy, §4.1 «Transición»), aviso `core.eventos_registrados`, contrato de Contabilidad (roles de §3.9 con `isr_sobre_intereses`, `apertura_por_regularizar` e `iva_por_rectificar`; preguntas `estado_de_la_fecha`, `saldos_de_auxiliares`, `llaves_de_enlace`, `bases_fiscales_y_contables`); pruebas de atomicidad (se deshace → no queda), de aislamiento entre empresas y de que fuera de una transacción lanza | backend | — | — (**primer paso**) |
 | **CT-0a2** (**hecho** 2026-11-29 solo en Libro de compras y Cuentas por pagar; Terceros y Empresas siguen con el bus hasta que algo los contabilice) | Mover la publicación dentro de la transacción y al publicador nuevo: Terceros, Empresas, Libro de compras y Cuentas por pagar (mecánico, módulo por módulo; prueba por módulo de que el evento queda en el registro y de que, si se deshace, no queda) | backend | CT-0a | — |
-| **CT-0a3** | Igual en Bancos, Caja chica, Cuentas por liquidar y Activos fijos; quitar `PublicadorEventosEnBus` de las compartidas y `PublicadorEventosTrasConfirmar` de las composiciones | backend | CT-0a | — |
+| **CT-0a3** (**hecho** 2026-12-02; decisiones en §4.1 y en la bitácora de `docs/PLAN.md`) | Igual en Bancos, Caja chica, Cuentas por liquidar y Activos fijos; quitar `PublicadorEventosEnBus` de las compartidas y `PublicadorEventosTrasConfirmar` de las composiciones | backend | CT-0a | — |
 | **CT-0b** (**hecho** 2026-11-29; falta la consulta `estado_de_la_fecha` antes de eliminar, que va con CT-5) | Libro de compras: `documento_registrado` v2 (con `documentoAfectado` de las notas, §4.2) y `_anulado` v2 (`fecha`, `causa`, `periodoDeclarado`), `documento_eliminado` con fecha; prueba con los montos reales de un documento con combustible, activo y retenciones, y de una nota de crédito sobre una factura del sistema anterior | backend | CT-0a2 | — |
 | **CT-0c** | Bancos: los 7 eventos de §4.3; pruebas por tipo (con y sin origen, intereses, transferencia, anulación con y sin inverso) | backend | CT-0a3 | — |
 | **CT-0d** | Cuentas por pagar: destino del faltante (migración, Zod, dominio, evento); cliente: selector al liquidar con la nota de CT-P8 (§4.4) | backend + frontend chico | CT-0a2 | — |

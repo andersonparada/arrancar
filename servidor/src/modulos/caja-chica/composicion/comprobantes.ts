@@ -2,7 +2,6 @@ import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/caja-chica.contratos.js';
 import '../../core/contratos/libro-de-compras.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import { PublicadorEventosTrasConfirmar } from '../../core/compartido/infraestructura/publicador-eventos-tras-confirmar.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularComprobante } from '../aplicacion/casos-uso/comprobantes/anular-comprobante.js';
 import { AsignarDocumentos } from '../aplicacion/casos-uso/comprobantes/asignar-documentos.js';
@@ -83,7 +82,7 @@ export function dependenciasDeComprobantes(): DependenciasDeComprobantes {
     disputas: new DisputasEnElLibroEnMediador(),
     correlativos: compartidas.correlativos,
     auditoria: compartidas.auditoria,
-    publicadorEventos: new PublicadorEventosTrasConfirmar(compartidas.publicadorEventos),
+    publicadorEventos: compartidas.publicadorDeEventos,
     reloj: compartidas.reloj,
   };
 }

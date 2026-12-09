@@ -6935,3 +6935,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   no viajan en `secciones` del formulario; los documentos no traen qué acciones permite el servidor (el cliente muestra
   «Cambiar vencimiento» a cargos vigentes y el servidor rechaza el resto); movimientos con saldo corrido, cobros y recibos
   llegan con CXC-2/CXC-3.
+
+- **2026-12-02 — CT-0a3 (Bancos, Caja chica, Cuentas por liquidar y Activos fijos, servidor): publican dentro de la transacción.** Los
+  casos de uso de esos cuatro módulos mueven `publicadorEventos.publicar(...)` **dentro** del callback de `unidadDeTrabajo.ejecutar`
+  y sus composiciones reciben `publicadorDeEventos` (queda en `core.registro_de_eventos`; si se deshace, no queda). Se quita
+  `PublicadorEventosTrasConfirmar` (clase y prueba; Caja chica lo usaba en comprobantes, arqueos y reposiciones, ahora sus avisos
+  publican dentro de la transacción del que avisa). `AnularCheque.anularSinPublicar` sigue para la anulación en lote de caducos y
+  de partidas de apertura, que publican al final **dentro** de su transacción. `PublicadorEventosEnBus` no se quita de las
+  compartidas: es el bus que usa `PublicadorDeEventos`, y el campo `publicadorEventos` sigue para Terceros, Empresas, Inventarios
+  y Libro de ventas (ver el diseño de Contabilidad, CT-0a3). Sin migraciones.
