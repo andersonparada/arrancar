@@ -10,6 +10,8 @@ import type {
   PeriodosDelCierre,
   SaldosDePeriodo,
 } from '../../puertos/puertos-de-cierre.js';
+import type { ModulosActivosDeLaCuentaActual } from '../../puertos/enlaces.js';
+import type { ConfiguracionDeMarco, RepositorioDeMarcos } from '../../puertos/puertos-de-marcos.js';
 import type { ResolutorDeEnlaces } from '../../puertos/puertos-de-hechos.js';
 import type { CuentasParaPartidas } from '../../puertos/puertos-de-partidas.js';
 import type { RepositorioInicios } from '../../puertos/repositorio-inicios.js';
@@ -37,6 +39,10 @@ export interface DependenciasDeCierre {
   enlaces: ResolutorDeEnlaces;
   cuentas: CuentasParaPartidas;
   reprocesador: Reprocesador;
+  /** El marco de cada ejercicio y los módulos activos: avisos de Cultivos en el cierre del ejercicio. */
+  marcos: RepositorioDeMarcos;
+  configuracionDeMarco: ConfiguracionDeMarco;
+  modulosActivos: ModulosActivosDeLaCuentaActual;
   /** Los nombres de los eventos que Contabilidad sabe contabilizar. */
   nombresDeEventos: readonly string[];
 }

@@ -99,6 +99,13 @@
       "when": 1796025275222,
       "tag": "0013_ct10_auditoria_permanente_de_impresiones",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796268067484,
+      "tag": "0014_cu0c_roles_de_cultivos",
+      "breakpoints": true
     }
   ]
 }

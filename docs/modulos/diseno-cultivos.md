@@ -505,6 +505,26 @@ Anular un origen agrega la **fila contraria** (no borra), con la fecha de la anu
 - Regla general de §4.1 para documentos con origen (Inventarios y Activos fijos).
 - Reglas de los eventos de Cultivos (§9.3) en `contabilidad/dominio/hechos/reglas/cultivos-*.ts` (paso CU-CT).
 
+**Lo que se programó en CU-0c (2026-12-02) y difiere de la letra de este diseño o la completa:**
+
+- **Roles**: los diez de arriba entran a `ROLES_DE_CUENTA` (con `ingresos_por_produccion_en_formacion` y `renta_en_especie_por_pagar`
+  porque CU-P13 y CU-P14 se aceptaron con «a»; ambos `segunOperacion`). Migración `contabilidad/0014_cu0c_roles_de_cultivos`
+  (solo amplía el check `enlaces_rol_valido`). Llaves: `Cultivo` en los dos de activo y `Localidad` en la bolsa y en lo no
+  absorbido. Solo `cultivos_en_proceso`, `plantaciones_en_formacion` y `costos_agricolas_por_distribuir` son **de auxiliar**
+  (Cultivos registra lo que los aumenta y lo que los extingue); `jornales_por_pagar`, `cargas_laborales_por_pagar` y
+  `renta_en_especie_por_pagar` no, porque quien los cancela es Bancos, Caja chica o Ventas y cobros y el contador puede
+  necesitar partida manual (se revisa al llegar CU-9, que decide qué saldos responde Cultivos).
+- **Nombres NIIF**: no existe aún la plantilla de cuentas (CT-1p), así que los nombres de la corrección 8 viven en
+  `DEFINICIONES_DE_ROLES` (lo que ve la pantalla de enlaces); cuando CT-1p siembre las cuentas debe usarlos.
+- **Regla del origen**: `ReglaQueDejaAlOrigen` (decorador, `dominio/hechos/documento-con-origen.ts`) envuelve toda regla de un
+  evento `inventarios.*` o `activos-fijos.*`: si los datos traen `moduloDeOrigen` con texto, el hecho queda `sin_partida`
+  (también anulaciones y recálculos). Vale desde ya para las reglas de CT-5 y CT-11 sin que cada una lo recuerde. Supone que
+  los eventos de esos módulos llevan el campo `moduloDeOrigen` (CU-0a y CU-0b lo agregan).
+- **`revisar_cierre`** (`RevisorDelEjercicio`, solo diciembre y período 13): `bolsa_agricola_con_saldo` (aviso) cuando algún
+  saldo del rol `costos_agricolas_por_distribuir` que informa Cultivos no es cero (usa la pregunta `saldos_de_auxiliares`, sin
+  pregunta nueva), y `niif_cosecha_al_costo` (aviso) cuando el marco del ejercicio es `niif_pymes` y Cultivos está activo.
+  Ninguno pide motivo.
+
 ### 4.4 Sin cambios (o solo los que piden CU-P14 y CU-P24)
 
 Parcelas (ya tiene todo; si CU-P14 = a, distingue en el contrato `arrendamiento_en_especie` de `aparceria`), Libro de compras
@@ -1235,7 +1255,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 |---|---|---|---|---|
 | **CU-0a** | Inventarios: orden `ajustar_costo_de_origen`, lote en la entrada de producción, check de origen en costo adicional y rebaja; pruebas de reparto absorbido/a resultados con origen | backend | REC-2 (y VCJ-3) | — |
 | **CU-0b** | **Hecho (2026-12-02; decisiones en §4.2).** Activos fijos: columnas de origen, `recibir_activo_de_origen`, `anular_activo_de_origen`, `dar_de_baja` (R-8), `depreciacion_del_mes`, bloqueo `activo_de_otro_modulo`; evento con `moduloDeOrigen`; pruebas negativas de origen (S-7) | backend | AF en `main` | CU-P3, CU-P17, CU-P23 |
-| **CU-0c** | Contabilidad: roles nuevos (incluidos `costos_agricolas_no_absorbidos`, `prestaciones_por_pagar` y `cuotas_patronales_por_pagar`, §22.1), nombres NIIF en la semilla, regla «el documento con origen lo contabiliza su origen», aviso del marco NIIF y de la bolsa en `revisar_cierre` | backend | CT en `main` | — |
+| **CU-0c** (**hecho** 2026-12-02: decisiones en §4.3) | Contabilidad: roles nuevos (incluidos `costos_agricolas_no_absorbidos` y `cargas_laborales_por_pagar`), nombres NIIF en la semilla, regla «el documento con origen lo contabiliza su origen», aviso del marco NIIF y de la bolsa en `revisar_cierre` | backend | CT en `main` | — |
 | CU-0d | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 |
 | **CU-1** | Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
 | CU-1c | Catálogos (generador), Cultivos con variedades, productos y tratamiento; Destinos y Jornaleros (§22.8) | frontend | CU-1 | — |

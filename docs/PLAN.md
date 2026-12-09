@@ -6969,3 +6969,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`activo_de_otro_modulo`; exige origen `saldo_inicial`); la ficha del activo expone `moduloDeOrigen` y `origenId` (van a la auditoría
   `anular`) y el evento `activo_capitalizado` lleva `origenId`. Pendiente: el acta de baja aún no lleva el origen.
 
+- **2026-12-02 — CU-0c (Contabilidad, servidor): lo que Cultivos necesita de Contabilidad.** Diez roles de cuenta nuevos
+  (`cultivos_en_proceso`, `plantaciones_en_formacion`, `jornales_por_pagar`, `costos_agricolas_por_distribuir`,
+  `perdidas_agricolas`, `variacion_de_produccion_agricola`, `costos_agricolas_no_absorbidos`, `cargas_laborales_por_pagar`,
+  `ingresos_por_produccion_en_formacion`, `renta_en_especie_por_pagar`) con los nombres NIIF del contador; migración
+  `contabilidad/0014_cu0c_roles_de_cultivos`. Regla general: un documento de Inventarios o de Activos fijos con
+  `moduloDeOrigen` queda sin partida (lo contabiliza su origen). La revisión del cierre avisa, en diciembre y en el
+  período 13, de la bolsa agrícola con saldo y de la cosecha al costo con el marco NIIF. Pruebas de roles, de la regla, de los
+  avisos y de la API de enlaces. Pendiente: los nombres NIIF van a la plantilla de cuentas cuando exista CT-1p.

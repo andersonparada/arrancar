@@ -13,6 +13,8 @@ import {
   ReprocesadorFijo,
   SaldosDePeriodoEnMemoria,
 } from './dobles-de-cierre.js';
+import { MarcoPorOmisionFijo, MarcosEnMemoria } from './dobles-de-estados.js';
+import { ModulosActivosFijos } from './dobles-de-enlaces.js';
 import { CuentasDeLineasEnMemoria } from './dobles-de-partidas.js';
 import { armarEscenarioDePartidas, operador } from './escenario-de-partidas.soporte.js';
 
@@ -28,6 +30,9 @@ export async function armarEscenarioDeCierre() {
   const modulos = new ModulosFijos();
   const enlaces = new EnlacesFijos();
   const reprocesador = new ReprocesadorFijo();
+  const marcos = new MarcosEnMemoria();
+  const marcoPorOmision = new MarcoPorOmisionFijo('base_fiscal');
+  const modulosActivos = new ModulosActivosFijos(['contabilidad']);
   const dependencias: DependenciasDeCierre = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria: base.auditoria,
@@ -41,6 +46,9 @@ export async function armarEscenarioDeCierre() {
     enlaces,
     cuentas: new CuentasDeLineasEnMemoria(base.cuentas),
     reprocesador,
+    marcos,
+    configuracionDeMarco: marcoPorOmision,
+    modulosActivos,
     nombresDeEventos: ['libro-de-compras.documento_registrado'],
   };
   return {
@@ -52,6 +60,9 @@ export async function armarEscenarioDeCierre() {
     modulos,
     enlaces,
     reprocesador,
+    marcos,
+    marcoPorOmision,
+    modulosActivos,
     revisar: new RevisarCierre(dependencias),
     cerrar: new CerrarPeriodo(dependencias),
     reabrir: new ReabrirPeriodo(dependencias),
