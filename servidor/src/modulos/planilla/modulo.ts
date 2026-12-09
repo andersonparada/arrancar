@@ -5,6 +5,7 @@ import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
+import { rutasDeLasPlanillas } from './composicion/planillas.js';
 import { rutasDePuestos } from './composicion/puestos.js';
 import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
 import { rutasDeTrabajadores } from './composicion/trabajadores.js';
@@ -82,6 +83,18 @@ export const moduloPlanilla: DefinicionModulo = {
       clave: 'planilla.trabajadores.cuenta-bancaria',
       descripcion: 'Ver y cambiar la cuenta bancaria completa de los trabajadores',
     },
+    { clave: 'planilla.planillas.ver', descripcion: 'Ver las planillas de los grupos de pago' },
+    { clave: 'planilla.planillas.crear', descripcion: 'Crear planillas (borradores) de un período' },
+    {
+      clave: 'planilla.planillas.calcular',
+      descripcion: 'Registrar las novedades de una planilla en borrador y calcularla',
+    },
+    { clave: 'planilla.planillas.anular', descripcion: 'Descartar planillas en borrador y anular las demás' },
+    { clave: 'planilla.novedades.ver', descripcion: 'Ver las novedades (ausencias, días, horas, unidades y montos)' },
+    {
+      clave: 'planilla.novedades.crear',
+      descripcion: 'Registrar novedades (también desde el celular del campo) y anular las que ninguna planilla usa',
+    },
     { clave: 'planilla.grupos-de-pago.importar', descripcion: 'Importar grupos de pago desde Excel' },
     { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
     // generador: permisos
@@ -100,6 +113,9 @@ export const moduloPlanilla: DefinicionModulo = {
     { recurso: 'planilla.condiciones', permisoParaVer: 'planilla.montos.ver' },
     // El rastro del trabajador lleva las condiciones con salario y valores; la cuenta ya va enmascarada.
     { recurso: 'planilla.trabajadores', permisoParaVer: 'planilla.montos.ver' },
+    // Las planillas llevan totales y las novedades de monto, su importe.
+    { recurso: 'planilla.planillas', permisoParaVer: 'planilla.montos.ver' },
+    { recurso: 'planilla.novedades', permisoParaVer: 'planilla.montos.ver' },
   ],
   configuracion: configuracionDePlanilla,
   rutas: rutasDelModulo([
@@ -111,6 +127,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeGruposDePago(),
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
+    rutasDeLasPlanillas(),
     // generador: rutas
   ]),
 };

@@ -71,6 +71,20 @@
       "when": 1796806570748,
       "tag": "0009_alcance_del_grupo_de_pago",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796808064622,
+      "tag": "0010_planillas_novedades_y_recibos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796808073938,
+      "tag": "0011_proteccion_de_planillas",
+      "breakpoints": true
     }
   ]
 }

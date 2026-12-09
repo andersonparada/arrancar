@@ -53,6 +53,14 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.relaciones_laborales': null,
   'planilla.condiciones': null,
   'planilla.conceptos_de_condicion': null,
+  'planilla.planillas': null,
+  'planilla.novedades': null,
+  'planilla.recibos': null,
+  /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
+  'planilla.intervinientes_de_planilla': { sin: ['update'] },
+  /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */
+  'planilla.lineas_de_recibo': { sin: ['update'] },
+  'planilla.costos_de_recibo': { sin: ['update'] },
   /** Lo respondido a una clave no se reescribe ni se borra. */
   'planilla.operaciones_idempotentes': SOLO_AGREGAR,
 };

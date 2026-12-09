@@ -1,0 +1,88 @@
+import type { Periodicidad } from './datos-de-puesto.js';
+
+const MILISEGUNDOS_POR_DIA = 86_400_000;
+
+/** Un período de pago, con ambos extremos incluidos. */
+export interface Periodo {
+  desde: string;
+  hasta: string;
+}
+
+/** Lo que define los períodos de un grupo de pago: cada cuánto se paga y la fecha ancla que los alinea. */
+export interface CalendarioDelGrupo {
+  periodicidad: Periodicidad;
+  fechaAncla: string;
+}
+
+const aDias = (fecha: string): number => {
+  const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number);
+  return Date.UTC(anio, mes - 1, dia) / MILISEGUNDOS_POR_DIA;
+};
+
+const deDias = (dias: number): string => new Date(dias * MILISEGUNDOS_POR_DIA).toISOString().slice(0, 10);
+
+/** La fecha `dias` días después (o antes, si es negativo), sin pasar por la zona horaria del servidor. */
+export function sumarDias(fecha: string, dias: number): string {
+  return deDias(aDias(fecha) + dias);
+}
+
+/** Cuántos días tiene el período, contando ambos extremos. */
+export function diasDelPeriodo({ desde, hasta }: Periodo): number {
+  return aDias(hasta) - aDias(desde) + 1;
+}
+
+/** El primer día del mes de la fecha. */
+export function primerDiaDelMes(fecha: string): string {
+  return `${fecha.slice(0, 8)}01`;
+}
+
+/** El último día del mes de la fecha. */
+export function ultimoDiaDelMes(fecha: string): string {
+  const [anio = 0, mes = 1] = fecha.split('-').map(Number);
+  return deDias(Date.UTC(anio, mes, 1) / MILISEGUNDOS_POR_DIA - 1);
+}
+
+/** Los períodos fijos de largo `dias` que parten de la fecha ancla (semanales y catorcenales). */
+function periodoDeLargoFijo({ fechaAncla }: CalendarioDelGrupo, fecha: string, dias: number): Periodo {
+  const desde = aDias(fechaAncla) + Math.floor((aDias(fecha) - aDias(fechaAncla)) / dias) * dias;
+  return { desde: deDias(desde), hasta: deDias(desde + dias - 1) };
+}
+
+/** Las quincenas son del 1 al 15 y del 16 al fin de mes. */
+function quincenaDe(fecha: string): Periodo {
+  const primera = Number(fecha.slice(8, 10)) <= 15;
+  return primera
+    ? { desde: primerDiaDelMes(fecha), hasta: `${fecha.slice(0, 8)}15` }
+    : { desde: `${fecha.slice(0, 8)}16`, hasta: ultimoDiaDelMes(fecha) };
+}
+
+/**
+ * El período del grupo que contiene la fecha (`docs/modulos/diseno-planilla.md` §3.7): la semana o la catorcena que
+ * parte de la fecha ancla, la quincena (1-15, 16-fin de mes) o el mes calendario.
+ */
+export function periodoQueContiene(grupo: CalendarioDelGrupo, fecha: string): Periodo {
+  switch (grupo.periodicidad) {
+    case 'semanal':
+      return periodoDeLargoFijo(grupo, fecha, 7);
+    case 'catorcenal':
+      return periodoDeLargoFijo(grupo, fecha, 14);
+    case 'quincenal':
+      return quincenaDe(fecha);
+    case 'mensual':
+      return { desde: primerDiaDelMes(fecha), hasta: ultimoDiaDelMes(fecha) };
+  }
+}
+
+/**
+ * El período que sigue al último del grupo; si no tiene ninguno, el que contiene el día de hoy.
+ * Sirve para sugerir las fechas al crear una planilla.
+ */
+export function periodoSiguiente(grupo: CalendarioDelGrupo, ultimoHasta: string | null, hoy: string): Periodo {
+  return periodoQueContiene(grupo, ultimoHasta === null ? hoy : sumarDias(ultimoHasta, 1));
+}
+
+/** ¿Las fechas son exactamente un período del grupo? Una planilla ordinaria no parte ni une períodos. */
+export function esPeriodoDelGrupo(grupo: CalendarioDelGrupo, periodo: Periodo): boolean {
+  const esperado = periodoQueContiene(grupo, periodo.desde);
+  return esperado.desde === periodo.desde && esperado.hasta === periodo.hasta;
+}

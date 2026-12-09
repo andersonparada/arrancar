@@ -8,6 +8,12 @@ import {
 } from '../aplicacion/errores.js';
 import { ReglaDeNegocioInfringida, type ErrorEsperado } from '../dominio/errores.js';
 
+import {
+  CambioProtegido,
+  MENSAJES_DE_EXCLUSION_DE_PLANILLA,
+  MENSAJES_DE_LLAVE_DE_PLANILLA,
+  PROTECCION_DE_PLANILLA,
+} from './errores-de-protecciones.js';
 import { CAMPOS_DE_UNICOS_DE_CATALOGOS, MENSAJES_DE_UNICOS_DE_CATALOGOS } from './unicos-de-catalogos.js';
 
 const VIOLACION_DE_UNICIDAD = '23505';
@@ -60,6 +66,9 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   facturas_anteriores_del_proveedor_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   facturas_anteriores_autorizacion_fel_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   datos_fiscales_de_empresa_vigencia_unica: 'Ya hay un régimen registrado desde ese mes.',
+  planillas_ordinaria_por_periodo: 'Ya hay una planilla ordinaria de ese grupo para ese período.',
+  planillas_numero_unico: 'Otra persona acaba de crear una planilla; vuelva a intentar.',
+  novedades_origen_unico: 'Esa novedad ya llegó de su origen para esa persona y ese concepto.',
   turnos_uno_abierto: 'Otra persona acaba de abrir un turno en esa caja; vuelva a revisar.',
   ...MENSAJES_DE_UNICOS_DE_CATALOGOS,
 };
@@ -90,6 +99,7 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   movimientos_de_caja_medio_fk: 'El medio de pago ya tiene movimientos de caja y no se puede eliminar: inactívelo.',
   ventas_forma_fk: 'La forma ya tiene ventas y no se puede eliminar: inactívela.',
   ventas_numeracion_fk: 'La numeración ya tiene documentos y no se puede eliminar: inactívela.',
+  ...MENSAJES_DE_LLAVE_DE_PLANILLA,
 };
 
 /** Restricciones únicas cuyo valor repetido lo escribe el usuario en un campo: el cliente lo marca ahí. */
@@ -107,6 +117,7 @@ const MENSAJES_DE_EXCLUSION: Readonly<Record<string, string>> = {
   usos_sin_traslape: 'Ese período se traslapa con otro uso de la parcela.',
   emisiones_del_libro_sin_traslape: 'Esos folios del libro ya fueron usados por otra emisión.',
   autorizaciones_del_libro_sin_traslape: 'Esos folios ya están cubiertos por otra autorización del libro.',
+  ...MENSAJES_DE_EXCLUSION_DE_PLANILLA,
 };
 
 /** La base de datos rechazó un registro cuyo rango se traslapa con el de otro. */
@@ -156,6 +167,7 @@ const INTERPRETES_POR_CODIGO: Readonly<Record<string, (error: DatabaseError) => 
   [ESPERA_DE_BLOQUEO_AGOTADA]: () => new OperacionOcupada(),
   [BLOQUEO_EN_CRUZ]: () => new OperacionOcupada(),
   [CERTIFICACION_FEL_INMUTABLE]: () => new CertificacionFelInmutable(),
+  [PROTECCION_DE_PLANILLA]: ({ message }) => new CambioProtegido(message),
   [VIOLACION_DE_POLITICA_RLS]: ({ message }) =>
     esDePoliticaRls(message) ? new RecursoNoEncontrado('El registro') : null,
 };

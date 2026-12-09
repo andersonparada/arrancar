@@ -39,8 +39,8 @@ export interface ConsultasDeUbicacion {
 }
 
 /**
- * Lo que depende de los recibos y las planillas (PL-4): hasta que existan, nada tiene recibos y la implementación
- * `UsoDePlanillaSinPlanillas` responde que no. PL-4 la reemplaza y suma los disparadores hermanos de la base.
+ * Lo que depende de los recibos y las planillas. Los disparadores hermanos de la base (`0011`) cuidan lo mismo aunque
+ * alguien se salte el caso de uso.
  */
 export interface UsoDePlanilla {
   trabajadorConRecibos(trabajadorId: string): Promise<boolean>;

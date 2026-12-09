@@ -43,7 +43,7 @@ import {
   RepositorioDeRelacionesDrizzle,
   RepositorioDeTrabajadoresDrizzle,
 } from '../infraestructura/persistencia/repositorios-de-trabajadores.drizzle.js';
-import { UsoDePlanillaSinPlanillas } from '../infraestructura/uso-de-planilla-sin-planillas.js';
+import { UsoDePlanillaDrizzle } from '../infraestructura/uso-de-planilla.drizzle.js';
 
 function repositoriosYConsultas() {
   return {
@@ -71,7 +71,7 @@ function dependenciasDeTrabajadores() {
     puestos,
     preparador: new PreparadorDeCondicion({ puestos, conceptos, ubicacion }),
     avisosDeCondicion: new AvisosDeCondicion({ cifras: lectorDeCifras, reloj, ubicacion, inscripcion }),
-    uso: new UsoDePlanillaSinPlanillas(),
+    uso: new UsoDePlanillaDrizzle(),
     politica: new PoliticaDeTrabajadoresEnConfiguracion(),
     registro: new RegistroDePersonasEnMediador(),
     operaciones: new RegistroDeOperacionesDrizzle(),
