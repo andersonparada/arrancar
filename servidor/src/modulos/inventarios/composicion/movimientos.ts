@@ -35,7 +35,7 @@ export function dependenciasDelKardex(): DependenciasDelKardex {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     correlativos: compartidas.correlativos,
-    publicadorEventos: compartidas.publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     reloj: compartidas.reloj,
     almacen: new AlmacenDelKardexDrizzle(),
     documentos: new RepositorioDeDocumentosDrizzle(),

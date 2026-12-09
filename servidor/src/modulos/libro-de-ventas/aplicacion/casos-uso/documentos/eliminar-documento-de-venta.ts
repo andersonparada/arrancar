@@ -42,11 +42,13 @@ export class EliminarDocumentoDeVenta {
    */
   async ejecutar(operador: Operador, documentoId: string): Promise<EliminacionDeDocumentoDeVentaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { destino, avisos } = await unidadDeTrabajo.ejecutar(operador, () => this.eliminar(operador, documentoId));
-    await publicadorEventos.publicar([
-      new DocumentoDeVentaEliminado({ documentoId, empresaId: operador.empresaId, destino }),
-    ]);
-    return { avisos };
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { destino, avisos } = await this.eliminar(operador, documentoId);
+      await publicadorEventos.publicar([
+        new DocumentoDeVentaEliminado({ documentoId, empresaId: operador.empresaId, destino }),
+      ]);
+      return { avisos };
+    });
   }
 
   private async eliminar(operador: Operador, documentoId: string) {

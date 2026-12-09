@@ -93,11 +93,11 @@ export class RegistrarDocumentoDeVenta {
     opciones: OpcionesDeRegistro = {},
   ): Promise<RegistroDeDocumentoDeVentaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { documento, liquidaciones, salida } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.registrar(operador, solicitud, opciones),
-    );
-    await publicadorEventos.publicar([new DocumentoDeVentaRegistrado(paraElEvento(documento, liquidaciones))]);
-    return salida;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { documento, liquidaciones, salida } = await this.registrar(operador, solicitud, opciones);
+      await publicadorEventos.publicar([new DocumentoDeVentaRegistrado(paraElEvento(documento, liquidaciones))]);
+      return salida;
+    });
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {

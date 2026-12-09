@@ -49,12 +49,24 @@ export class RegistrarSalidaEspecial {
     vista: VistaDelKardex,
   ): Promise<DocumentoDto> {
     const fel = felValida(solicitud.serieFel, solicitud.numeroFel, solicitud.autorizacionFel);
-    const guardada = await this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
-      this.guardar(operador, { solicitud, fel }),
-    );
-    const { registro, articulos, iva, dto } = guardada;
+    const { iva, dto } = await this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const guardada = await this.guardar(operador, { solicitud, fel });
+      await this.publicar(operador, { guardada, fel });
+      return guardada;
+    });
+    const generador = iva.requiereFactura
+      ? avisosDeSalidaEspecial({ causa: solicitud.causa, costoTotal: vista.verCostos ? dto.costoTotal : null })
+      : [];
+    return documentoSegunLaVista({ ...dto, avisos: [...iva.avisos, ...generador] }, vista);
+  }
+
+  private publicar(
+    operador: Operador,
+    { guardada, fel }: { guardada: SalidaGuardada; fel: FelDeSalidaEspecial | null },
+  ): Promise<void> {
+    const { registro, articulos } = guardada;
     const documento = { ...registro.documento, ...(fel ?? {}) };
-    await this.dependencias.publicadorEventos.publicar([
+    return this.dependencias.publicadorEventos.publicar([
       eventoDeSalidaEspecial({
         empresaId: operador.empresaId,
         documento,
@@ -63,10 +75,6 @@ export class RegistrarSalidaEspecial {
       }),
       ...registro.eventosDeRecalculo,
     ]);
-    const generador = iva.requiereFactura
-      ? avisosDeSalidaEspecial({ causa: solicitud.causa, costoTotal: vista.verCostos ? dto.costoTotal : null })
-      : [];
-    return documentoSegunLaVista({ ...dto, avisos: [...iva.avisos, ...generador] }, vista);
   }
 
   private async guardar(

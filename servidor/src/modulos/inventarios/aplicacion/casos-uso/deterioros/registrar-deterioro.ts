@@ -82,18 +82,14 @@ export class RegistrarDeterioro {
     exigirVisionCompleta(vista);
     const datos = validar(solicitud);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { evento, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    return unidadDeTrabajo.ejecutar(operador, async () => {
       await exigirFechaDeDeterioro(this.dependencias, operador, solicitud.fecha);
       const guardado = await this.registrar(solicitud, datos);
       const dto = await this.dependencias.consultas.obtener(guardado.id);
       const estimacion = await this.dependencias.deterioros.estimacionVigente(guardado.articuloId, guardado.fecha);
-      return {
-        evento: eventoDe(operador.empresaId, guardado),
-        dto: { ...dto, estimacionVigente: deCentavosEnteros(estimacion) },
-      };
+      await publicadorEventos.publicar([eventoDe(operador.empresaId, guardado)]);
+      return { ...dto, estimacionVigente: deCentavosEnteros(estimacion) };
     });
-    await publicadorEventos.publicar([evento]);
-    return dto;
   }
 
   private async registrar(solicitud: SolicitudDeDeterioro, datos: DatosValidados): Promise<DeterioroGuardado> {

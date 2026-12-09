@@ -32,11 +32,11 @@ export class ReabrirMes {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     const motivo = pedido.motivo.trim();
     if (motivo.length < 1 || motivo.length > MOTIVO_MAXIMO) throw new MotivoDeReaperturaInvalido();
-    const { evento, dto } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.reabrir(operador, { periodo: pedido.periodo, motivo, vista: pedido.vista }),
-    );
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { evento, dto } = await this.reabrir(operador, { periodo: pedido.periodo, motivo, vista: pedido.vista });
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async reabrir(operador: Operador, { periodo, motivo, vista }: ReaperturaPedida) {

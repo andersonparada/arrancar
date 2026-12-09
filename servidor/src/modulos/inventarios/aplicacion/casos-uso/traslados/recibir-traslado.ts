@@ -32,11 +32,11 @@ export class RecibirTraslado {
    */
   async ejecutar(operador: Operador, pedido: RecepcionPedida, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const eventos = await this.recibir(operador, pedido);
-      return { eventos, dto: await consultas.documento(pedido.documentoId) };
+      await publicadorEventos.publicar(eventos);
+      return consultas.documento(pedido.documentoId);
     });
-    await publicadorEventos.publicar(eventos);
     return documentoSegunLaVista(dto, vista);
   }
 

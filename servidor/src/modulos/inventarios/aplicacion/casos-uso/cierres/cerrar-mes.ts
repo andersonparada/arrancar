@@ -42,9 +42,11 @@ export class CerrarMes {
   async ejecutar(operador: Operador, pedido: CierrePedido): Promise<CierreDto> {
     exigirAlcanceTotal(pedido.vista);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { evento, dto } = await unidadDeTrabajo.ejecutar(operador, () => this.cerrar(operador, pedido));
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { evento, dto } = await this.cerrar(operador, pedido);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async cerrar(operador: Operador, { periodo, huella, vista }: CierrePedido) {
