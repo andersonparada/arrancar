@@ -8,6 +8,10 @@ import { rutasDeCultivos } from './composicion/cultivos.js';
 import { rutasDeDatosDeInsumos } from './composicion/datos-de-insumos.js';
 import { rutasDeProductosDeCultivo } from './composicion/productos-de-cultivo.js';
 import { rutasDeVariedades } from './composicion/variedades.js';
+import { rutasDeCiclos } from './composicion/ciclos.js';
+import { rutasDePlantaciones } from './composicion/plantaciones.js';
+import { rutasDePresupuesto } from './composicion/presupuesto.js';
+import { rutasDeCatalogosDeCultivos } from './composicion/catalogos.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -47,6 +51,18 @@ export const moduloCultivos: DefinicionModulo = {
     { clave: 'cultivos.datos-de-insumos.editar', descripcion: 'Registrar y corregir los datos de insumos' },
     { clave: 'cultivos.datos-de-insumos.importar', descripcion: 'Importar datos de insumos desde Excel' },
     { clave: 'cultivos.datos-de-insumos.exportar', descripcion: 'Exportar datos de insumos a Excel' },
+    { clave: 'cultivos.plantaciones.ver', descripcion: 'Ver plantaciones' },
+    { clave: 'cultivos.plantaciones.crear', descripcion: 'Registrar plantaciones (abre su ciclo de formación)' },
+    { clave: 'cultivos.plantaciones.editar', descripcion: 'Editar los datos descriptivos de las plantaciones' },
+    { clave: 'cultivos.plantaciones.importar', descripcion: 'Importar plantaciones desde Excel' },
+    { clave: 'cultivos.plantaciones.exportar', descripcion: 'Exportar plantaciones a Excel' },
+    { clave: 'cultivos.ciclos.ver', descripcion: 'Ver ciclos de cultivo' },
+    { clave: 'cultivos.ciclos.crear', descripcion: 'Registrar ciclos de cultivo' },
+    { clave: 'cultivos.ciclos.editar', descripcion: 'Editar ciclos, registrar la siembra y llevar el presupuesto' },
+    { clave: 'cultivos.ciclos.anular', descripcion: 'Anular ciclos de cultivo' },
+    { clave: 'cultivos.ciclos.importar', descripcion: 'Importar ciclos y su presupuesto desde Excel' },
+    { clave: 'cultivos.ciclos.exportar', descripcion: 'Exportar ciclos y su presupuesto a Excel' },
+    { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
     // generador: permisos
   ],
   configuracion: configuracionDeCultivos,
@@ -59,6 +75,10 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeVariedades(),
     rutasDeProductosDeCultivo(),
     rutasDeDatosDeInsumos(),
+    rutasDePlantaciones(),
+    rutasDeCiclos(),
+    rutasDePresupuesto(),
+    rutasDeCatalogosDeCultivos(),
     // generador: rutas
   ]),
 };

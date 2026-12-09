@@ -39,5 +39,17 @@ export const VENTANAS_CULTIVOS = {
     nuevo: 'Nuevo insumo',
     editar: 'Editar datos del insumo',
   },
+  plantaciones: {
+    titulo: 'Plantaciones',
+    descripcion: 'Las siembras de plantas que duran años: café, aguacate. Cada una abre su ciclo de formación.',
+    nuevo: 'Nueva plantación',
+    editar: 'Editar plantación',
+  },
+  ciclos: {
+    titulo: 'Ciclos',
+    descripcion: 'Cada siembra con sus parcelas, sus fechas y su presupuesto.',
+    nuevo: 'Nuevo ciclo',
+    editar: 'Editar ciclo',
+  },
   // generador: ventanas
 } as const;
