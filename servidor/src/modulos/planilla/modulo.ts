@@ -57,6 +57,7 @@ export const moduloPlanilla: DefinicionModulo = {
     { clave: 'planilla.puestos.exportar', descripcion: 'Exportar puestos a Excel (también pide ver montos)' },
     // generador: permisos
   ],
+  recursosSensibles: [{ recurso: 'planilla.puestos', permisoParaVer: 'planilla.montos.ver' }],
   rutas: rutasDelModulo([
     rutasDeCifrasDeLaLey(),
     rutasDeDatosPatronalesDeLaEmpresa(),
