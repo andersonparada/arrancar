@@ -7185,3 +7185,21 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   marcan «Intereses y recargos a proveedores» y «Comisiones bancarias» (intereses y cargos son gasto, NIIF 25.2); publicidad,
   administración y otros los marca la empresa. Cultivos la leerá en CU-5 (`concepto_no_asignable`). Sin tablas nuevas, así que
   no cambia la clasificación de privilegios.
+- **2026-12-08 — GAN-2 (Ganadería, servidor): animales y su historia.** Tablas `animales` (con copias de lo vigente para la
+  lista del hato), `categorias_de_animales`, `ubicaciones`, `propiedades_de_animales` (GP-13 = a), `fierros_de_animales` y
+  `cambios_de_identificacion` (la aplicación solo la agrega). Migraciones `0001_gan2_animales` y
+  `0002_gan2_historiales_sin_traslape` (`btree_gist` con tres exclusiones de períodos, índices de trigramas en arete y nombre,
+  y el recurso permanente `ganaderia.animales`). Políticas de padre en cada historial; únicos parciales del arete y del DIIO
+  en el hato (el mensaje no nombra al otro animal). Dominio: `Animal`, `categoria-propuesta.ts` por tabla de reglas por
+  especie (bovino y búfalo), identificación, propiedad y fierro. Casos de uso: alta (con aviso de DIIO que ya existió y de
+  potrero sin pastoreo), edición (auditoría `corregir` de lo que fija la categoría), cambio de identificación,
+  reclasificación, `RegistrarFierro`, cambio de propiedad y eliminación (solo sin historia, con auditoría). Eventos con
+  `especie`, `cabezas` y `animalId` opcional (§22.4). Excel de inventario inicial: el origen va fijo y la raza, el fierro y
+  los padres se buscan por nombre o arete. Pruebas: dominio, casos de uso, API (alta, copias, únicos, permisos, aislamiento
+  por finca, Excel de ida y vuelta) y reglas de las tablas. Revisión de Opus: la categoría propuesta al
+  alta usa la edad a la fecha de alta; prueba de aislamiento por tabla (`ganaderia-tablas-aislamiento`: lectura, cambio e inserción
+  con el animal de otra finca en cada historial, `cambios_de_identificacion` sin update ni delete, par especie y categoría).
+  Excel medido: 5,000 filas de inventario inicial en ensayo tardan unos 47 s en una sola transacción (unos 9 ms por fila); la
+  base no fija `statement_timeout` (vale 0) y Fastify espera hasta 300 s, así que cabe sin insertar por lotes. Para ahorrar
+  consultas, razas y fierros se leen una vez por importación y el alta de Excel no arma la ficha (`registrar`). Si el ensayo
+  se acerca a esos límites, se insertará por lotes. Pendiente: el peso al alta (GAN-5), la columna de lote (GAN-4) y las pantallas (GAN-2c).

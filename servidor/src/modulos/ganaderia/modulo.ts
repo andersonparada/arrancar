@@ -6,6 +6,8 @@ import { rutasDeRazas } from './composicion/razas.js';
 import { rutasDeProductosSanitarios } from './composicion/productos-sanitarios.js';
 import { rutasDeEstablecimientos } from './composicion/establecimientos.js';
 import { rutasDeCatalogosDeGanaderia } from './composicion/catalogos.js';
+import { rutasDeAnimales } from './composicion/animales.js';
+import { rutasDePotreros } from './composicion/potreros.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -42,6 +44,21 @@ export const moduloGanaderia: DefinicionModulo = {
     { clave: 'ganaderia.establecimientos.editar', descripcion: 'Editar establecimientos' },
     { clave: 'ganaderia.establecimientos.eliminar', descripcion: 'Eliminar establecimientos' },
     { clave: 'ganaderia.establecimientos.exportar', descripcion: 'Exportar establecimientos a Excel' },
+    { clave: 'ganaderia.animales.ver', descripcion: 'Ver animales' },
+    {
+      clave: 'ganaderia.animales.crear',
+      descripcion: 'Dar de alta animales (inventario inicial, otras altas y ganado ajeno)',
+    },
+    {
+      clave: 'ganaderia.animales.editar',
+      descripcion: 'Editar animales, cambiar su arete o DIIO, ponerles fierro, reclasificarlos y cambiar su propiedad',
+    },
+    { clave: 'ganaderia.animales.eliminar', descripcion: 'Eliminar animales registrados por error' },
+    { clave: 'ganaderia.animales.importar', descripcion: 'Importar el inventario inicial de animales desde Excel' },
+    { clave: 'ganaderia.animales.exportar', descripcion: 'Exportar animales a Excel' },
+    { clave: 'ganaderia.potreros.ver', descripcion: 'Ver potreros y su carga animal' },
+    { clave: 'ganaderia.potreros.editar', descripcion: 'Editar los datos ganaderos de los potreros' },
+    { clave: 'ganaderia.potreros.exportar', descripcion: 'Exportar potreros a Excel' },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -51,6 +68,8 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeProductosSanitarios(),
     rutasDeEstablecimientos(),
     rutasDeCatalogosDeGanaderia(),
+    rutasDeAnimales(),
+    rutasDePotreros(),
     // generador: rutas
   ]),
 };

@@ -29,6 +29,18 @@ export function categoriasDe(especie: Especie): string[] {
 export const esCategoriaDe = (especie: Especie, categoria: string): boolean =>
   categoriasDe(especie).includes(categoria);
 
+/** La categoría existe para la especie y corresponde al sexo del animal (las hembras y los machos tienen las suyas). */
+export function esCategoriaDeSexo(especie: Especie, sexo: 'hembra' | 'macho', categoria: string): boolean {
+  const categorias = CATEGORIAS_POR_ESPECIE[especie];
+  if (!categorias) return false;
+  return (sexo === 'hembra' ? categorias.hembras : categorias.machos).includes(categoria);
+}
+
+/** Los pares `(especie, categoría)` válidos: de aquí sale el `check` de `animales`. */
+export const PARES_DE_ESPECIE_Y_CATEGORIA: readonly (readonly [Especie, string])[] = (
+  Object.keys(CATEGORIAS_POR_ESPECIE) as Especie[]
+).flatMap((especie) => categoriasDe(especie).map((categoria) => [especie, categoria] as const));
+
 /** Las categorías de todas las especies manejadas, sin repetir: lo que valida el historial de categorías. */
 export const TODAS_LAS_CATEGORIAS: readonly string[] = [
   ...new Set(Object.values(CATEGORIAS_POR_ESPECIE).flatMap((c) => [...c.hembras, ...c.machos])),

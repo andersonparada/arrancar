@@ -1,0 +1,17 @@
+const MILISEGUNDOS_POR_DIA = 86_400_000;
+
+const aMilisegundos = (fecha: string) => Date.parse(`${fecha}T00:00:00Z`);
+
+/** Días completos entre dos fechas `AAAA-MM-DD` (negativo si `hasta` es anterior). */
+export const diasEntre = (desde: string, hasta: string): number =>
+  Math.round((aMilisegundos(hasta) - aMilisegundos(desde)) / MILISEGUNDOS_POR_DIA);
+
+/** Meses cumplidos entre el nacimiento y `hoy` (un animal nacido el 31 cumple el mes el último día del siguiente). */
+export function mesesCumplidos(nacimiento: string, hoy: string): number {
+  const [anioN, mesN, diaN] = nacimiento.split('-').map(Number) as [number, number, number];
+  const [anioH, mesH, diaH] = hoy.split('-').map(Number) as [number, number, number];
+  const meses = (anioH - anioN) * 12 + (mesH - mesN);
+  const ultimoDiaDeHoy = new Date(Date.UTC(anioH, mesH, 0)).getUTCDate();
+  const cumpleElMes = diaH >= Math.min(diaN, ultimoDiaDeHoy);
+  return cumpleElMes ? meses : meses - 1;
+}
