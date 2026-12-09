@@ -22,7 +22,6 @@ import type { CargoParaPagar } from '../servicios/tipos-de-pagos';
  */
 const props = defineProps<{
   cargo: CargoParaPagar;
-  tope: string;
   error?: string;
   /** Muestra la casilla de la diferencia (permiso de ajustar y una forma que lo admite). */
   puedeSaldar: boolean;
@@ -34,7 +33,7 @@ const monto = defineModel<string>({ default: '' });
 const emit = defineEmits<{ alternarDiferencia: [] }>();
 
 const pagando = computed(() => (centavosDe(monto.value) ?? 0) > 0);
-const diferencia = computed(() => diferenciaOfrecible(props.cargo, monto.value, props.tope));
+const diferencia = computed(() => diferenciaOfrecible(props.cargo, monto.value));
 const sobrante = computed(() => residuoDelCargo(props.cargo, monto.value));
 const pasaDelTope = computed(() => sobrante.value > 0 && diferencia.value === null);
 const comprometido = computed(() => hayMontoPositivo(props.cargo.comprometido));

@@ -113,7 +113,7 @@ describe('una nota en dólares', () => {
     expect(Number(aplicacion!.tipo_de_cambio)).toBe(7.5);
   });
 
-  it('el ajuste del saldo libre de una nota en dólares se rechaza hasta que Contabilidad reciba la moneda (MM-C3)', async () => {
+  it('el ajuste del saldo libre de una nota en dólares se registra en su moneda, con su equivalente en quetzales', async () => {
     const facturaId = await con.documentos.registrar(enDolares());
     await retenerCien(facturaId);
     const notaId = await con.documentos.registrarNota('NCRE', facturaId, { total: '1120.00', moneda: 'USD' });
@@ -127,13 +127,12 @@ describe('una nota en dólares', () => {
       monto: '100.00',
     });
 
-    expect(respuesta.estado).toBe(422);
-    expect(respuesta.cuerpo.error.codigo).toBe('ajuste_en_moneda_extranjera_no_disponible');
-    const [fila] = await consultar<{ cantidad: string }>(
-      'select count(*)::text as cantidad from cuentas_por_pagar.ajustes_de_saldo where documento_id = $1',
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    const [fila] = await consultar<{ moneda: string; monto: string; monto_en_quetzales: string }>(
+      'select moneda, monto::text, monto_en_quetzales::text from cuentas_por_pagar.ajustes_de_saldo where documento_id = $1',
       [notaPropia],
     );
-    expect(fila?.cantidad).toBe('0');
+    expect(fila).toMatchObject({ moneda: 'USD', monto: '100.00', monto_en_quetzales: '750.00' });
   });
 
   it('la ficha da el tope de «Diferencia menor» en dólares', async () => {

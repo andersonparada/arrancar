@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { superaElUmbralDeBancarizacion } from '../../../dominio/aplicacion-manual.js';
 import { posfechadosDe } from '../../../dominio/pagos.js';
+import { aMoneda } from '../../../dominio/conversion-de-moneda.js';
 import { fechaMinimaDelPago, retencionPorDescontar } from '../../../dominio/registro-de-pago.js';
 import type { CargoParaPagarDto, CargosParaPagarDto } from '../../dto/cargos-para-pagar.dto.js';
 import type { FilaDeDocumento } from '../../puertos/puertos-de-consultas.js';
@@ -20,6 +21,7 @@ type Conexion = {
   delLibro: Map<string, RetencionDelLibro[]>;
   yaDescontadas: Set<string>;
   umbralCentavos: number;
+  topeCentavos: number;
   hoy: string;
 };
 
@@ -86,6 +88,7 @@ function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDt
     propuesto: disponible,
     ...datosDeLaRetencion(fila, conexion),
     tieneActivoFijo: documento.tieneActivoFijo,
+    topeDiferencia: deCentavos(aMoneda(conexion.topeCentavos, documento)),
     sobreUmbralDeBancarizacion: sobreElUmbral(documento, conexion),
   };
 }
@@ -166,6 +169,7 @@ export class ListarCargosParaPagar {
       delLibro: await retenciones.deCargos(ids),
       yaDescontadas: await pagos.conRetencionYaDescontada(ids),
       umbralCentavos: await umbral.centavos(operador),
+      topeCentavos: await this.dependencias.topeDeDiferencia.centavos(operador),
       hoy: await this.dependencias.reloj.hoy(operador),
     };
   }

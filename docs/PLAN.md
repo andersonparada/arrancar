@@ -7469,3 +7469,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   correcta y con formato; saldos iniciales con Moneda; R1, R3, R4, R5, R7 a R12 y el estado de cuenta por moneda en el cliente;
   `dtoDelComprobante` bajo el límite de ESLint. Pendiente: diferencial realizado estimado por cargo (necesita un servicio del servidor
   porque depende del método de la empresa) y QA en el navegador.
+- **2026-12-09 · MM-C5, tercera corrección de la revisión.** «Agregar otra contraseña» no ofrece (muestra apagadas, con la razón) las
+  de otra moneda; el aviso de bancarización compara el pago en quetzales; el tope de la diferencia de centavos viene por cargo en su
+  moneda. **Pasos nuevos en la tabla de Multimoneda:** MM-C7 (servicio del servidor y cliente del diferencial realizado estimado por
+  cargo en Nuevo pago, depende de MM-D1 y V-6) y el QA en el navegador de MM-C5 dentro de MM-QA; MM-C5 queda hecho sin ellos.

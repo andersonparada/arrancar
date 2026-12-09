@@ -11,7 +11,6 @@ import {
   ReferenciaObligatoria,
 } from './errores-de-ajustes.js';
 import { NoEsNotaConSaldo } from './errores-de-aplicaciones.js';
-import { AjusteEnMonedaExtranjeraNoDisponible } from './errores-de-moneda.js';
 
 /** Lo que se pide para ajustar, ya con el monto en centavos. */
 export interface DatosDelAjuste {
@@ -35,15 +34,6 @@ export interface AjusteValido {
 export function exigirNotaQueSeAjusta(nota: DocumentoPorPagar): void {
   if (nota.tipo !== 'nota_de_credito' || nota.estado === 'anulado') throw new NoEsNotaConSaldo(etiquetaDe(nota));
   if (nota.estado === 'pendiente') throw new NotaPendienteNoSeAjusta(etiquetaDe(nota));
-}
-
-/**
- * Hasta MM-C3 el evento del ajuste no lleva moneda ni equivalente y Contabilidad lo toma como quetzales: solo se ajusta
- * una nota en quetzales.
- * @throws AjusteEnMonedaExtranjeraNoDisponible
- */
-export function exigirAjusteEnQuetzales(nota: DocumentoPorPagar): void {
-  if (nota.moneda !== 'GTQ') throw new AjusteEnMonedaExtranjeraNoDisponible(nota.moneda);
 }
 
 /**

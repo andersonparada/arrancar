@@ -38,6 +38,8 @@ export interface CargoParaPagarDto {
   /** `AAAA-MM` de la retención más antigua del libro; el mes con el que se enteran. */
   mesDeRetencion: string | null;
   tieneActivoFijo: boolean;
+  /** El tope de la diferencia de centavos que se puede dar por saldada, **en la moneda del cargo** (el tope en quetzales al tipo del documento). */
+  topeDiferencia: string;
   sobreUmbralDeBancarizacion: boolean;
 }
 
@@ -57,6 +59,7 @@ export interface CargosParaPagarDto {
   /** Lo pagado al proveedor en el mes de la fecha con cheques, notas de débito, notas ligadas y efectivo. */
   sumaDelMesAlProveedor: string;
   umbralDeBancarizacion: string;
+  /** El tope en quetzales; cada cargo trae el suyo en su moneda. */
   topeDiferencia: string;
   /** Posfechados de apertura sin ligar que podrían ser de este proveedor (AP-0); `cantidad` 0 si no hay. */
   chequesDeAperturaSinLigar: { cantidad: number; total: string };

@@ -76,6 +76,8 @@ export interface CargoParaPagar {
   /** `AAAA-MM`: el mes con el que se entera la retención más antigua. */
   mesDeRetencion: string | null;
   tieneActivoFijo: boolean;
+  /** Hasta cuánto se puede dar por saldada la diferencia de centavos, en la moneda del cargo (lo calcula el servidor). */
+  topeDiferencia: string;
   sobreUmbralDeBancarizacion: boolean;
 }
 

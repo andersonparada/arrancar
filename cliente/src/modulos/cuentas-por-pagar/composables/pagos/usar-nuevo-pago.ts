@@ -127,7 +127,7 @@ export function usarNuevoPago(inicio: PuntoDeInicio) {
     moneda,
     notasDeLaMoneda: computed(() => notasDeLaMoneda(catalogos.notas.value, moneda.monedaDeLosCargos.value)),
     ...aperturas,
-    ...usarVistaDelPago(edicion, cargos.datos, elegibles),
+    ...usarVistaDelPago(edicion, cargos.datos, { ...elegibles, tipoAcordado: moneda.tipoAcordado }),
     ...registro,
     ...contrasenas,
     pagarOtro: usarPagarOtro(registro.resultado, [...recargas, aperturas.recargarCheques]),

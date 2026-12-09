@@ -43,6 +43,7 @@ export function usarMonedaDelPago(
     equivalente: computed(() =>
       equivalenteDe(edicion, datos.value, { caso: caso.value, monedaDeLaCuenta: monedaDeLaCuenta.value }),
     ),
+    tipoAcordado: computed(() => (pideTipoAcordado(caso.value) ? edicion.tipoDeCambio : '')),
     pideTipoAcordado: computed(() => pideTipoAcordado(caso.value)),
     monedaExtranjera: computed(() => monedaExtranjeraDelPago(monedaDeLosCargosElegidos.value, monedaDeLaCuenta.value)),
   };

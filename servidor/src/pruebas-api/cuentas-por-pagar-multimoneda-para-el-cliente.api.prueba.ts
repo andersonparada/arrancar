@@ -34,6 +34,17 @@ describe('la ventana de pago', () => {
     expect(Number(fila.tipoDeCambio)).toBe(7.5);
   });
 
+  it('el tope de la diferencia viene en quetzales en general y en la moneda de cada cargo', async () => {
+    const { proveedor, cargo } = await d.proveedorConCargo();
+
+    const datos = await leer(`/proveedores/${proveedor.proveedorId}/para-pagar`);
+
+    const fila = datos.cargos.find(({ id }: { id: string }) => id === cargo);
+    const enQuetzales = Number(datos.topeDiferencia);
+    expect(Number(fila.topeDiferencia)).toBeCloseTo(enQuetzales / 7.5, 2);
+    expect(Number(fila.topeDiferencia)).toBeLessThan(enQuetzales);
+  });
+
   it('el proveedor con deuda en dólares y en quetzales suma solo los quetzales y lista las dos monedas', async () => {
     const { proveedor } = await d.proveedorConCargo('1000.00', 'USD');
     await d.cargo(proveedor, { total: '400.00', moneda: 'GTQ' });

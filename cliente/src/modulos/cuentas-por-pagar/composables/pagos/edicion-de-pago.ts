@@ -127,19 +127,19 @@ export function residuoDelCargo(cargo: CargoParaPagar, monto: string): number {
 }
 
 /**
- * El residuo, si es una diferencia de centavos que se puede dar por saldada (mayor que cero y hasta el tope que dice el
- * servidor); `null` si no se ofrece.
+ * El residuo, si es una diferencia de centavos que se puede dar por saldada (mayor que cero y hasta el tope del cargo,
+ * que el servidor da en la moneda del cargo); `null` si no se ofrece.
  */
-export function diferenciaOfrecible(cargo: CargoParaPagar, monto: string, tope: string): number | null {
+export function diferenciaOfrecible(cargo: CargoParaPagar, monto: string): number | null {
   const residuo = residuoDelCargo(cargo, monto);
-  return residuo > 0 && residuo <= (centavosDe(tope) ?? 0) ? residuo : null;
+  return residuo > 0 && residuo <= (centavosDe(cargo.topeDiferencia) ?? 0) ? residuo : null;
 }
 
 /** Las diferencias marcadas que todavía se ofrecen con los montos de ahora. */
 export function diferenciasMarcadas(edicion: EdicionDePago, datos: ParaPagar): LineaSolicitada[] {
   if (esFormaDeApertura(edicion.forma)) return [];
   return lineasDelPago(edicion, datos).flatMap(({ cargo }) => {
-    const residuo = diferenciaOfrecible(cargo, edicion.montos[cargo.id] ?? '', datos.topeDiferencia);
+    const residuo = diferenciaOfrecible(cargo, edicion.montos[cargo.id] ?? '');
     return residuo !== null && edicion.diferencias.includes(cargo.id)
       ? [{ cargoId: cargo.id, monto: textoDeCentavos(residuo) }]
       : [];

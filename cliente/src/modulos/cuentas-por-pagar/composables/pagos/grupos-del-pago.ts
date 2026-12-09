@@ -48,3 +48,13 @@ export function gruposIncluidos(edicion: EdicionDePago, datos: ParaPagar): Grupo
 export function gruposPorAgregar(edicion: EdicionDePago, datos: ParaPagar): GrupoDelPago[] {
   return gruposConCargos(edicion, datos).filter(({ id }) => !edicion.contrasenasIncluidas.includes(id));
 }
+
+/**
+ * Por qué una contraseña no se puede sumar al pago: un pago cubre cargos de una sola moneda (la de los que ya entran), así
+ * que las de otra se muestran apagadas con la razón. `null` si se puede agregar.
+ */
+export function motivoDeNoAgregar(grupo: GrupoDelPago, incluidos: readonly GrupoDelPago[]): string | null {
+  const moneda = incluidos[0]?.moneda;
+  if (!moneda || moneda === grupo.moneda) return null;
+  return `Es en ${grupo.moneda} y este pago es en ${moneda}: un pago cubre una sola moneda. Haga otro pago para esta contraseña.`;
+}

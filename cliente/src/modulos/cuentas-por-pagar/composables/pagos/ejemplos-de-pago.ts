@@ -3,6 +3,13 @@ import { edicionDePagoVacia, type EdicionDePago } from './edicion-de-pago';
 
 const EN_QUETZALES = { moneda: 'GTQ', tipoDeCambio: '1' };
 
+const SIN_RETENCION = {
+  retencionPorDescontar: '0.00',
+  retencionesPorPracticar: '0.00',
+  constanciasPendientes: 0,
+  mesDeRetencion: null,
+};
+
 /** Datos de ejemplo para las pruebas de «Nuevo pago». */
 export const cargoDeEjemplo = (id: string, cambios: Partial<CargoParaPagar> = {}): CargoParaPagar => ({
   id,
@@ -21,11 +28,9 @@ export const cargoDeEjemplo = (id: string, cambios: Partial<CargoParaPagar> = {}
   disponible: cambios.saldo ?? '1000.00',
   comprometidoHasta: null,
   propuesto: '1000.00',
-  retencionPorDescontar: '0.00',
-  retencionesPorPracticar: '0.00',
-  constanciasPendientes: 0,
-  mesDeRetencion: null,
+  ...SIN_RETENCION,
   tieneActivoFijo: false,
+  topeDiferencia: '0.05',
   sobreUmbralDeBancarizacion: false,
   ...cambios,
 });

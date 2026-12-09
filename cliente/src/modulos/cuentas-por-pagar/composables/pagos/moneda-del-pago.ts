@@ -84,6 +84,22 @@ export function equivalenteDelPago(
   return formatearMonto(centavosATexto(monto), esDeudaExtranjera ? MONEDA_BASE : (monedaDeLaCuenta ?? undefined));
 }
 
+/**
+ * Lo que equivale el pago en quetzales, en centavos, para compararlo con el umbral de bancarización (que es en quetzales):
+ * cada cargo en moneda extranjera se pasa con el tipo acordado si el pago lo pide (deuda extranjera contra cuenta en
+ * quetzales) y, si no, con el tipo de su documento (con la misma moneda Bancos fija el suyo: la cifra es aproximada).
+ */
+export function pagoEnQuetzales(
+  lineas: readonly { cargo: Pick<CargoParaPagar, 'moneda' | 'tipoDeCambio'>; centavos: number }[],
+  tipoAcordado: string,
+): number {
+  return lineas.reduce((suma, { cargo, centavos }) => {
+    if (cargo.moneda === MONEDA_BASE) return suma + centavos;
+    const tipo = tipoEscalado(tipoAcordado) ?? tipoEscalado(cargo.tipoDeCambio);
+    return suma + (tipo === null ? 0 : aQuetzales(centavos, tipo));
+  }, 0);
+}
+
 /** El pago cruza monedas pero el tipo escrito no sirve: lo dice cómo corregirlo; `null` si está bien o no se pide. */
 export function errorDelTipoAcordado(caso: CasoDeMoneda | null, tipo: string): string | null {
   if (!pideTipoAcordado(caso)) return null;

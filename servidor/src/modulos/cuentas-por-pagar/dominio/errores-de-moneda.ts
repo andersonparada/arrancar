@@ -36,18 +36,6 @@ export class ReintegroEnMonedaExtranjeraSinCuenta extends ReglaDeNegocioInfringi
   }
 }
 
-/** Un ajuste en moneda extranjera necesita que Contabilidad reciba su equivalente en quetzales (MM-C3). */
-export class AjusteEnMonedaExtranjeraNoDisponible extends ReglaDeNegocioInfringida {
-  readonly codigo = 'ajuste_en_moneda_extranjera_no_disponible';
-
-  constructor(moneda: string) {
-    super(
-      `La nota está en ${moneda}: por ahora el ajuste del saldo solo se hace en notas en quetzales, porque la contabilización de ajustes aún no recibe la moneda.`,
-      { moneda },
-    );
-  }
-}
-
 /** Un reintegro devuelve notas de una sola moneda (PU-12 y PU-13). */
 export class MonedasMezcladasEnElReintegro extends DatoInvalido {
   readonly codigo = 'monedas_mezcladas_en_el_reintegro';

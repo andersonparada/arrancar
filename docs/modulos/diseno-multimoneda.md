@@ -787,7 +787,8 @@ MM-B4, revisión de Opus (medio): la ficha de la nota de débito (reparto por co
 | **MM-C2** (servidor, documentos) — hecho | Recibir con moneda, saldos iniciales extranjeros (y Excel), contraseñas de una moneda, notas de la misma moneda, ajustes y reintegros | MM-C1, MM-L2 |
 | **MM-C3** (servidor, pagos) — hecho | §7.4.5: misma moneda, cruzados en los dos sentidos, retención, bancarización, efectivo, apertura, reaplicar, eventos | MM-C2, MM-B2 |
 | **MM-C4** (servidor, reportes) — hecho | R1 a R12 por moneda | MM-C3 |
-| **MM-C5** (cliente) — hecho a medias (ver «pendientes») | §15 Cuentas por pagar | MM-C4, MM-B4 |
+| **MM-C5** (cliente) — hecho, salvo el diferencial estimado (pasa a MM-C7) | §15 Cuentas por pagar | MM-C4, MM-B4 |
+| **MM-C7** (servidor y cliente) — pendiente | Diferencial realizado estimado por cargo en «Nuevo pago» (§7.4.5): servicio del servidor que lo calcula con el método de la empresa (B o C) y el cliente solo lo muestra antes de confirmar | MM-C5, MM-D1, V-6 |
 | **MM-C6** (servidor) — hecho | Respuestas a las preguntas de §9.2 (partidas, liquidaciones, por revisar) | MM-C3, MM-D1 |
 
 **Fase E — Diferencial**
@@ -796,7 +797,7 @@ MM-B4, revisión de Opus (medio): la ficha de la nota de débito (reparto por co
 |---|---|---|
 | **MM-D1** (servidor) | `preguntarATodos` si falta; contrato; calculadora B y C en el dominio de `multimoneda` con pruebas exhaustivas (invariantes de §8.3, retención, nota, apertura, conversión, cruce de año); reporte, exportar y sugerencia fiscal por régimen; lista por revisar | MM-5 (los datos llegan con MM-B5 y MM-C6) |
 | **MM-D2** (cliente) | Reportes «Diferencial cambiario» y «Operaciones por revisar» | MM-D1, MM-6 |
-| **MM-QA** | `pruebas-qa`: cuenta en USD, factura en USD, pago en USD, pago cruzado en los dos sentidos, conversión, reporte del mes con método B y con C, Banguat apagado (tipo anterior y aviso) | Todo lo anterior |
+| **MM-QA** | (incluye el QA en el navegador de MM-C5, que no se hizo) `pruebas-qa`: cuenta en USD, factura en USD, pago en USD, pago cruzado en los dos sentidos, conversión, reporte del mes con método B y con C, Banguat apagado (tipo anterior y aviso) | Todo lo anterior |
 | **MM-E** (con Contabilidad) | Cierre cambiario (§8.5), eventos, permisos `multimoneda.cierres.*` | PU-8 |
 
 Paso de documentos aparte (sin código): corregir C-10 en Bancos si el usuario lo aprueba (PU-16) y anotar en `PLAN.md` y
@@ -2333,6 +2334,21 @@ R12 y el estado de cuenta leen `extranjeras`, `porMoneda` y `monedasDelProveedor
 y con el equivalente en quetzales solo si el servidor lo da. (5) `dtoDelComprobante` cumple el límite de 25 líneas de ESLint; la
 prueba de impresión de cheques de Bancos se parte con `escenario-de-impresion.soporte.ts` (límite de 250 líneas).
 
-Pendientes de MM-C5: el «diferencial realizado estimado por cargo» en Nuevo pago. Depende del método de la empresa (regla contable
+Tercera corrección de la revisión de Opus (2026-12-09): (1) «Agregar otra contraseña del proveedor» muestra apagadas, con la razón
+(«Es en USD y este pago es en GTQ…»), las contraseñas de otra moneda que las ya incluidas (`motivoDeNoAgregar`): nunca se suman
+monedas en el total, la barra ni el resumen. (2) El aviso de bancarización pasa el pago a **quetzales** (`pagoEnQuetzales`: tipo
+acordado si el pago cruza monedas; si no, el del documento, y entonces dice «unos Q…» porque Bancos fija el suyo) y lo compara con
+la suma del mes del servidor y el umbral, que son en quetzales; antes sumaba dólares con quetzales. Conservador: el aviso es
+orientativo, el servidor decide al registrar. (3) Cada cargo para pagar trae `topeDiferencia` **en su moneda** (el tope en quetzales
+al tipo del documento, igual que el servidor al registrar); el cliente ya no compara el residuo en dólares con el tope en quetzales
+(`diferenciaOfrecible(cargo, monto)`). Pruebas: `grupos-del-pago`, `avisos-del-pago`, `edicion-de-pago` y la de API de la ventana de
+pago. (4) El diferencial estimado y el QA en el navegador no se hicieron en este paso: quedan como pasos propios (MM-C7 y MM-QA,
+en la tabla y en `docs/PLAN.md`), no como parte de un MM-C5 «hecho»; hoy la ventana muestra el equivalente del total.
+
+(5) Al unir MM-C2 con MM-C3 el rechazo del ajuste de una nota en moneda extranjera (`ajuste_en_moneda_extranjera_no_disponible`) se
+había quedado vivo aunque el evento ya lleva moneda, tipo y equivalente en quetzales: se levantó, como pedía MM-C3 (código, error y
+pruebas); la prueba de API ahora exige el ajuste en dólares con su equivalente.
+
+Pendientes de MM-C5 (ahora MM-C7): el «diferencial realizado estimado por cargo» en Nuevo pago. Depende del método de la empresa (regla contable
 que el cliente no debe adivinar), así que se hace con un servicio del servidor que lo estime y el cliente solo lo muestre; hoy se
 muestra el equivalente del total, no el diferencial (decisión conservadora). Falta también el QA en el navegador.
