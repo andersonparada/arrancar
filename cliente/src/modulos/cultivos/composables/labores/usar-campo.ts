@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { formatearCantidad } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
@@ -13,10 +14,11 @@ export function detallesDeCicloReciente(ciclo: CamposRecientes['ciclos'][number]
     : [{ etiqueta: 'Presupuesto usado', valor: `${formatearCantidad(ciclo.porcentajeDelPresupuesto)} %` }];
 }
 
-/** La pantalla de Campo: los ciclos abiertos que el usuario usó hace poco, para registrar sin buscar. */
+/** La pantalla de Campo (sin `labores.ver` no se piden los recientes: el servidor los negaría): los ciclos abiertos que el usuario usó hace poco, para registrar sin buscar. */
 export function usarCampo() {
+  const sesion = usarSesion();
   const { datos, cargando } = usarCarga(
-    () => apiLabores.recientes(),
+    () => (sesion.puede('cultivos.labores.ver') ? apiLabores.recientes() : Promise.resolve(SIN_RECIENTES)),
     SIN_RECIENTES,
     'No se pudo cargar lo que usó hace poco.',
   );

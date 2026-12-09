@@ -42,7 +42,12 @@ function usarListasConPermiso() {
  */
 export function usarReferenciasDeLabor(cicloElegido: Ref<string | null>) {
   const catalogos = usarCatalogosDeCultivos();
-  const { datos: recientes } = usarCarga(() => apiLabores.recientes(), SIN_RECIENTES, 'No se pudo cargar lo reciente.');
+  const puedeVerRecientes = usarSesion().puede('cultivos.labores.ver');
+  const { datos: recientes } = usarCarga(
+    () => (puedeVerRecientes ? apiLabores.recientes() : Promise.resolve(SIN_RECIENTES)),
+    SIN_RECIENTES,
+    'No se pudo cargar lo reciente.',
+  );
   const { activos, puedeVerMaquinas, ...deLosPermisos } = usarListasConPermiso();
   return {
     ...deLosPermisos,
