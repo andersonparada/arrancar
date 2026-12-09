@@ -15,6 +15,10 @@ _Ajuste del 2026-12-08 (§22): dictamen del contador y respuestas P-18 a P-22. E
 documento; los cambios llevan la marca **[§22]** y su resumen está en §22.10. Donde §22 y el texto anterior no coincidan,
 manda §22._
 
+_Ajuste del 2026-12-09 (§23): cambios de datos por §22.12 y §22.13 (correcciones antes de unir, PL-5, PL-8, core) y
+diseño de la liquidación de fin de relación o de temporada (PL-FT). Marca **[§23]**; donde §23 y el texto anterior no
+coincidan, manda §23._
+
 Planilla es un **módulo general** activable (no de rubro): sirve a un comercio con tres empleados en planilla del IGSS y a
 una finca con cuarenta jornaleros pagados por semana, unos afiliados y otros no. No asume rubro, régimen de IVA ni de ISR.
 Reemplaza la «planilla de campo» provisional de Cultivos cuando la empresa la activa (`diseno-cultivos.md` §3.9).
@@ -1334,8 +1338,8 @@ Avisos: `inscripcion_en_tramite`, `septimo_entre_periodos`, `relacion_sin_activi
 | `planilla.bonificacion.jornada_parcial` [§22] | empresa | `completa` | P-20: `completa` o `proporcional` (a las horas de la jornada parcial). **Auditada** |
 | `planilla.relaciones.dias_sin_actividad` [§22] | empresa | `30` | D22-9, P-21: días sin novedades para el aviso `relacion_sin_actividad` (7 a 365) |
 | `planilla.sin_dpi.dias_por_anio` [§21.11, §22] | empresa | `30` | P-15: días pagados sin DPI por persona y año calendario antes de pedir motivo al aprobar (control interno, D22-16). **Auditada**. Reemplaza `planilla.trabajadores.dias_para_completar` de §21.9 |
-| `planilla.embargos.base` | instalación | `excedente` | C12: `excedente` (35 % del excedente sobre el mínimo) o `total` (35 % del total sin bajar del mínimo) |
-| `planilla.embargos.combinacion` | instalación | `excluyentes` | C12: `excluyentes` (con alimentos no se aplica otro embargo) o `adicional` (porcentaje adicional del parámetro) |
+| `planilla.embargos.base` **[§23: reemplazada, ver §23.3 PL-8]** | instalación | `excedente` | C12: `excedente` (35 % del excedente sobre el mínimo) o `total` (35 % del total sin bajar del mínimo) |
+| `planilla.embargos.combinacion` **[§23: reemplazada, ver §23.3 PL-8]** | instalación | `excluyentes` | C12: `excluyentes` (con alimentos no se aplica otro embargo) o `adicional` (porcentaje adicional del parámetro) |
 | `planilla.parametros.permitir_edicion_en_soporte` | instalación | `true` | Muestra el panel de parámetros a soporte |
 
 ## 11. API (todas con `proteger({ permiso })`; dinero como texto)
@@ -1499,6 +1503,9 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
+
+**[§23]** Pasos nuevos PL-CR, PL-1b, CORE-30J, PL-FT y PL-FTc, y cambios en PL-5, PL-8, PL-12, PL-13, PL-CT, PL-QA y la
+fase 2: ver §23.5.
 
 **Primeros pasos programables**: PL-0a, PL-0b, PL-0d, PL-0e y PL-0f (no esperan nada salvo una cifra de la semilla); PL-1 en
 cuanto se respondan P-1 y P-8 (P-8 decide si se siembran activas las dos naturalezas de especie).
@@ -2331,3 +2338,484 @@ empresa, así que cada decisión de arriba es el **valor predeterminado**, no un
   localidad; la empresa puede sumar días que conceda por su cuenta.
 - Liquidación de fin de temporada (PL-FT): la empresa decide si la usa; los conceptos que entran son configurables.
 - Art. 67, medio asueto y asueto en día de descanso: reglas de ley; las cifras van en parámetros por vigencia.
+
+## 23. Cambios de datos por §22.12 y §22.13, y diseño de PL-FT (2026-12-09)
+
+_Agente `arquitecto-de-datos`. Aplica el dictamen del contador sobre PL-0a y PL-0b (§22.12), las respuestas del
+representante a PE-1 a PE-8 (§22.13), la nota del dueño «todo depende de la configuración» y el dictamen del abogado
+laboral (`dictamen-laboral-planilla-2026-12-09.md`). Revisado contra el código de los pasos aprobados sin unir (rama
+`worktree-wf_306053fc-594-7`: migraciones `0000` a `0012` de Planilla, `0043` de Bancos). Los cambios llevan la marca
+**[§23]**; donde §23 y el texto anterior no coincidan, manda §23. No hay nada de Planilla en producción ni en `main`: no hay
+datos que convertir, pero **las migraciones ya escritas en las ramas no se editan**: cada corrección es una migración nueva
+que se agrega (así los historiales de las bases de prueba y de los demás agentes siguen concordando)._
+
+**Regla de lectura de la nota del dueño.** Cada decisión de §22.12 y §22.13 queda como **valor predeterminado**. Se separa
+así: (1) **cifra de ley** → parámetro con vigencia (`parametros_legales` o tabla de instalación que solo crece; la cambia
+Soporte); (2) **criterio que una empresa puede elegir** → `definirConfiguracion` en nivel `empresa` (y `instalacion` como
+predeterminado de la instalación), **auditada** si cambia lo que se paga o se retiene; (3) **regla de ley sin cifra** (medio
+asueto, asueto en el día de descanso, umbral estricto del art. 67) → dominio con su prueba, sin configuración: hacerla
+configurable permitiría pagar menos de lo que la ley manda.
+
+### 23.1 Qué cambia y en qué paso
+
+| # | Origen | Cambio | Paso |
+|---|---|---|---|
+| 1 | §22.12 | Escala del art. 67: tercer escalón 9 → **3** meses; umbral de 2 meses **estricto** | PL-CR |
+| 2 | §22.12 | Fuentes corregidas (IRTRA, IGSS por riesgo, embargos, circunscripciones sin «por cotejar») | PL-CR |
+| 3 | §22.12, §22.13 | Parámetros de embargo: `embargo_adicional_con_alimentos_pct` = 10, `embargo_total_max_con_alimentos_pct` = 50 (nuevo), `embargo_excedente_max_pct` → `embargo_comun_max_pct` | PL-CR |
+| 4 | §22.12 | Bancos: grupos del flujo y lista sugerida; leyenda del flujo (también Cuentas por pagar) | PL-CR (Bancos) |
+| 5 | §22.13 PE-5 | Contrato: `modalidad_del_plazo`, `descripcion_del_hecho`, envío a la DGT, constancia del art. 27; puesto con `naturaleza_de_la_labor`; aviso `posible_contrato_indefinido` | PL-CR (PL-PU y PL-3) |
+| 6 | §22.13 PE-7 | `trabajadores.es_madre`; `asuetos_laborales.aplica_a` | PL-CR (PL-3 y PL-0a) |
+| 7 | §22.10 (faltaba) | `planilla.relaciones.dias_sin_actividad` no está en `configuracion.ts` | PL-CR |
+| 8 | §22.13 PE-4 | Novedad `horas_en_descanso_o_asueto`, concepto de sistema y recargo configurable | PL-5 (o PL-5b) |
+| 9 | §22.13 punto 4, PE-8 | Medio asueto, asueto en el día de descanso, asueto entre semana en la base del séptimo, 10 de mayo; séptimo de la semana cortada por el fin de la relación | PL-5 (o PL-5b) |
+| 10 | Nota del dueño | Asuetos que concede la empresa (`asuetos_de_empresa`) | PL-1b (datos) y PL-5 (motor) |
+| 11 | §22.13 PE-1 a PE-3 | Embargos: configuración por empresa con tope de instalación, descuento programado ampliado, afectación `base_embargable` | PL-8 |
+| 12 | §22.13 punto 5 | Traslado del 30 de junio en el calendario del core | CORE-30J |
+| 13 | PE-6 | Liquidación de fin de relación o de temporada | **PL-FT** (§23.4) |
+
+**PL-CR** es el «paso de correcciones antes de unir Planilla» que pide `DONDE-QUEDAMOS.md`: una rama sobre la última
+aprobada de Planilla, con una migración nueva por esquema; se une con el resto. Si PL-5 ya está aprobado cuando se
+programe lo de las filas 8 y 9, van en **PL-5b** (mismo contenido, otro commit).
+
+### 23.2 Cifras de ley (PL-CR; migración `--custom` de Planilla como dueño de la base)
+
+**Escala del art. 67** (`planilla.escala_de_suspension_sin_igss`):
+
+| Columna nueva | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `comparacion` | text | no | `in ('mayor','mayor_o_igual')`, default `'mayor_o_igual'` |
+
+Se agrega la versión 2 del conjunto, misma vigencia `2026-01-01` (la lectura ya toma la escala como conjunto, commit
+`7663225d`): `(2, 1, 50, 'mayor')`, `(6, 2, 50, 'mayor_o_igual')`, `(9, 3, 50, 'mayor_o_igual')`, fuente «Código de Trabajo,
+art. 67; antigüedad en meses de calendario (LOJ art. 45 c)». El dominio cuenta la antigüedad en **meses de calendario
+cumplidos** desde el inicio de la relación vigente hasta el día en que empieza la suspensión (el mes termina la víspera del
+día en que empezó) y aplica `comparacion`. Pruebas en los bordes: exactamente 2 meses → nada; 2 meses y 1 día → 1 mes;
+exactamente 6 → 2; exactamente 9 → 3. La antigüedad entre relaciones sucesivas (§22.13 punto 9) sigue pendiente del contador:
+mientras tanto cuenta solo la relación vigente.
+
+**`planilla.parametros_legales`**: la migración quita y vuelve a crear el check de `clave` con la lista nueva (hoy no hay
+filas que lo rompan). Cambios:
+
+| Clave | Cambio | Valor (2026-01-01) | Fuente |
+|---|---|---|---|
+| `embargo_excedente_max_pct` | **Se renombra** a `embargo_comun_max_pct` (`update` como dueño; la tabla no está en producción). «Excedente» era la iniciativa archivada: dejar el nombre confundiría al que programe PL-8 | 35 | CT art. 96 e) |
+| `embargo_alimentos_max_pct` | Versión 2 con la fuente corregida | 50 | CT art. 97, primer párrafo |
+| `embargo_adicional_con_alimentos_pct` | Se siembra (antes quedó sin cifra) | 10 | CT art. 97, último párrafo |
+| `embargo_total_max_con_alimentos_pct` | **Nueva** | 50 | CT art. 97 (dictamen laboral §1) |
+| `irtra_pct` | Versión 2 con la fuente | 1 | Decreto 1528, art. 12, reformado por el Decreto 43-92 |
+| `igss_laboral_pct`, `igss_patronal_pct` | Versión 2 con la fuente desglosada | 4.83 / 10.67 | IVS 1.83/3.67 (Acuerdo 1124) + enfermedad y maternidad 2/4 + accidentes 1/3 (acuerdo por confirmar) |
+| `intecap_pct` | Sin cambio (artículo del Decreto 17-72 por confirmar) | 1 | — |
+| PL-FT (§23.4.8) | **Nuevas**: `aguinaldo_pct`, `bono_14_pct`, `vacaciones_dias_por_anio`, `vacaciones_meses_promedio_agricola`, `vacaciones_meses_promedio_general`, `vacaciones_dias_minimos_trabajados` | 100, 100, 15, 3, 12, 150 | Decreto 76-78 art. 1; Decreto 42-92 art. 1; CT arts. 130, 131 y 134 |
+
+Las claves de PL-FT se agregan al check **en PL-CR** (una sola vez) aunque solo las lea PL-FT, para no volver a tocar el
+check. `circunscripciones`: versión 2 de las 22 filas con la fuente sin «por cotejar». Cada fila nueva va a
+`core.bitacora_superacceso` como las de Soporte (la migración la escribe con `accion` `planilla.parametro_agregado`).
+
+**`planilla.asuetos_laborales`** [PE-7]:
+
+| Columna nueva | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `aplica_a` | text | no | `in ('todos','madres')`, default `'todos'` |
+
+El 10 de mayo **no** se siembra como fila: como los fijos del core, lo calcula el calendario laboral de Planilla
+(`asuetos-de-planilla.ts`) con `aplica_a = 'madres'`, sin traslado, con su prueba; la columna existe para que una ley que lo
+cambie se cargue como `quita`/`agrega` sin tocar código. El dominio de PL-5 lo paga solo a quien tiene `es_madre`.
+
+### 23.3 Tablas, checks y configuración por paso
+
+#### PL-CR: correcciones de PL-PU y PL-3 [PE-5, PE-7]
+
+**`planilla.puestos`**
+
+| Columna | Cambio | Tipo | Nulo | Regla |
+|---|---|---|---|---|
+| `naturaleza_de_la_labor` | Nueva | text | no | `in ('permanente','temporal')`, default `'permanente'` en la migración (no hay filas en producción); el formulario la pide siempre |
+| `tipo_de_contrato` | **Se quita** | — | — | Era la propuesta por tipo de pago, que PE-5 descarta. La propuesta sale de la naturaleza: `permanente` → `indefinido`; `temporal` → `plazo_fijo` con modalidad `hecho`. Dejar las dos columnas permitiría un puesto «permanente» con propuesta de plazo fijo |
+
+Excel de puestos: la columna «Tipo de contrato» se cambia por «Naturaleza de la labor» (`Permanente` / `Temporal`). La ayuda
+cita ejemplos sin suponer rubro: «cosecha de tabaco o corte de milpa: temporal; ordeño, cuido de ganado, papaya que se
+cosecha todo el año, secretaria: permanente» (dictamen laboral §5).
+
+**`planilla.relaciones_laborales`**
+
+| Columna | Cambio | Tipo | Nulo | Regla |
+|---|---|---|---|---|
+| `tipo_de_contrato` | Sin cambio | text | no | Los tres del art. 25; `obra_determinada` solo con precio global por el resultado: la pantalla no la propone nunca para una temporada |
+| `modalidad_del_plazo` | Nueva | text | sí | `in ('fecha','hecho')`; obligatoria con `plazo_fijo`, nula con los otros (check) |
+| `descripcion_del_hecho` | Nueva | text | sí | 10–300 (p. ej. «fin de la cosecha de tabaco 2026»); obligatoria con `hecho`, nula con `fecha` y sin plazo (check) |
+| `fecha_de_fin_estimada` | Sin cambio | date | sí | El check actual ya la exige con `plazo_fijo` y `obra_determinada` (§22); con `hecho` es la estimada, con `fecha` es la pactada |
+| `fecha_de_registro_mintrab` | **Se renombra** `fecha_de_envio_a_dgt` | date | sí | Solo con `contrato_escrito` (check nuevo). Aviso `contrato_sin_enviar_a_dgt` a los 15 días del inicio (CT art. 28; por cotejar) |
+| `constancia_verbal_entregada_en` | Nueva | date | sí | Solo sin `contrato_escrito` (check); la constancia del art. 27 del contrato verbal. Sin ella, aviso `contrato_verbal_sin_constancia` |
+
+Aviso **`posible_contrato_indefinido`** (no bloquea; entra en la contingencia): relación `plazo_fijo` u `obra_determinada`
+cuyo puesto vigente es `permanente`; condición nueva a un puesto `permanente` dentro de una relación a plazo; relación a plazo
+con novedades después de su `fecha_de_fin_estimada` (ya existe el índice parcial de vencimiento). Error nuevo:
+`descripcion_del_hecho_requerida`.
+
+**`planilla.trabajadores`**
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `es_madre` | boolean | no | default `false`; check `not es_madre or sexo = 'F'` |
+
+Se agrega a `COLUMNAS_ACTUALIZABLES_DE_TRABAJADORES` (`restricciones-de-planilla.ts`). Cambiarla es `corregir` en la
+auditoría permanente de `planilla.trabajadores` (cambia lo que se paga). Excel de trabajadores: columna «Madre (sí/no)».
+
+**Configuración** que faltaba en `configuracion.ts` (§22.10): `planilla.relaciones.dias_sin_actividad` (empresa e
+instalación, `30`, entero 7–365, no auditada).
+
+**Bancos (PL-0b)**: migración nueva de Bancos (no se edita la `0043`): `pago_de_isr_retenido` y
+`pago_de_retencion_a_tercero` al grupo «Retenciones de planilla pagadas»; `faltante_de_efectivo_de_planilla` al grupo
+«Faltantes de efectivo». En `conceptos-iniciales.ts` se quitan de la lista **sugerida** «Planilla» e «IGSS, IRTRA e INTECAP»
+(P-25); las empresas que ya los tienen los conservan (no se borra nada). La leyenda del flujo se
+decide por el **origen** del movimiento (vino de un retiro de efectivo), no por la clave del concepto; el mismo arreglo para
+`pago_a_proveedor` en Cuentas por pagar va en su propio commit dentro de PL-CR.
+
+#### PL-5 (o PL-5b): trabajo en descanso o asueto, medio asueto y 10 de mayo [PE-4, PE-7, PE-8]
+
+**`planilla.novedades`**: el check de `clase` suma `'horas_en_descanso_o_asueto'` (fecha y `cantidad` en horas; concepto
+obligatorio). Concepto de sistema nuevo en la semilla perezosa: `trabajo_en_descanso_o_asueto` (código `TRAB_DESCANSO`,
+naturaleza `salario_extraordinario`, forma `sistema`). Tope: horas ≤ `jornada_total_max_horas`. Error
+`fecha_no_es_descanso_ni_asueto` si la fecha no es el día de descanso de la semana de trabajo (fecha ancla) ni asueto para
+ese trabajador.
+
+Motor (sin tablas nuevas):
+- Trabajo en descanso o asueto (art. 128): el día ya está pagado (séptimo o asueto); las horas se pagan como
+  extraordinarias con `salario_hora × (1 + recargo)`; entran en la base del séptimo de su semana; no generan otra
+  bonificación.
+- Recargo: nueva configuración `planilla.recargos.hora_extra_pct` (empresa e instalación, predeterminado **nulo** = el
+  parámetro de ley, número 0–300, **auditada**). El motor usa `max(parámetro, configuración)`: la empresa puede pagar más,
+  nunca menos; vale para toda hora extra.
+- Medio asueto (24 y 31 de diciembre): con novedad de días ≥ 0.5 esa fecha, jornal y bonificación de día completo; sin ella
+  (o con ausencia injustificada), medio asueto y media bonificación. Sueldo `mes`/`quincena`: ya incluido (art. 129).
+- Asueto que cae en el día de descanso: solo el séptimo, sin línea de asueto. Asueto entre semana: cuenta como día y monto
+  en la base del séptimo (prueba obligatoria: semana con 5 laborados y 1 asueto, séptimo igual al de 6 laborados).
+- 10 de mayo: asueto para `es_madre`, sin traslado.
+- **[§23] Nuevo, para PL-FT**: si la relación termina dentro de una semana de trabajo, el séptimo proporcional de esa
+  semana cortada va en la planilla que contiene la **fecha de fin**, no en la que contiene el último día de la semana
+  (D22-7 suponía relaciones abiertas).
+
+#### PL-1b: asuetos que concede la empresa [nota del dueño]
+
+Tabla nueva **`planilla.asuetos_de_empresa`** (no se reutiliza `fiestas_locales`: su único parcial «una fiesta anual por
+localidad» y la localidad obligatoria no sirven aquí):
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `nombre` | text | no | 1–80 (p. ej. «Día del trabajador de la finca») |
+| `localidad_id` | uuid | sí | FK compuesta `(localidad_id, empresa_id)` → `empresas.localidades`; índice; nula = todas |
+| `repeticion` | text | no | `in ('anual','unica')` |
+| `mes`, `dia` | smallint | sí | Con `anual` (check) |
+| `fecha` | date | sí | Con `unica` (check) |
+| `medio_dia` | boolean | no | default `false` |
+| `activo` | boolean | no | default `true` |
+
+`politicaPorEmpresa()` + `politicaPorAlcanceOpcional(ALCANCE_DE_LOCALIDADES, 'localidad_id')`; sin restricción de
+privilegios (`null` en el mapa). El motor lo paga como `asueto_pagado` (mismo concepto y regla que la fiesta local). Permisos
+`planilla.asuetos-de-empresa.ver`, `.crear`, `.editar` (incluye inactivar), `.eliminar`, `.importar`, `.exportar`;
+auditoría permanente (`planilla.asuetos-de-empresa`, en la migración `--custom`); Excel en Administración (importa y
+exporta); pantalla junto a Fiestas locales. Error `asueto_de_empresa_ya_existe` (único parcial `(empresa_id,
+coalesce(localidad_id, '00000000-0000-0000-0000-000000000000'), mes, dia) where repeticion = 'anual' and activo` y el
+equivalente por `fecha`).
+
+#### PL-8: embargos [PE-1 a PE-3, nota del dueño]
+
+**Configuración** (reemplaza las dos filas de embargos de §10.4):
+
+| Clave | Nivel | Predeterminado | Qué hace |
+|---|---|---|---|
+| `planilla.embargos.base` | empresa, instalación | `literal` | `literal` (art. 96 e: hasta el 35 % del total aunque quede menos del mínimo) o `total_con_piso` (35 % sin bajar del mínimo; aviso `neto_bajo_minimo_por_embargo`). **Auditada**. Se quita `excedente` |
+| `planilla.embargos.combinacion` | empresa, instalación | `adicional` | `adicional` = regla del abogado: alimentos primero, comunes entre todos hasta `embargo_adicional_con_alimentos_pct` de la base, total ≤ `embargo_total_max_con_alimentos_pct`. Se conserva `excluyentes` como opción (ver P-29). **Auditada** |
+| `planilla.embargos.bases_permitidas` | instalación | `['literal','total_con_piso']` | El **tope de instalación**: qué valores de `base` puede elegir una empresa |
+| `planilla.embargos.combinaciones_permitidas` | instalación | `['adicional','excluyentes']` | Ídem para `combinacion` |
+
+Si el valor de la empresa no está en la lista permitida, el lector de Planilla usa el de la instalación y la ficha de la
+planilla avisa `configuracion_de_embargos_no_permitida` (el core no valida una clave contra otra; si `PL-0e` dejó un gancho
+de validación al guardar, se usa también ahí).
+
+**`planilla.conceptos`** y **`planilla.lineas_de_recibo`**: afectación nueva `afecta_base_embargable boolean not null`
+(columna y foto). En `naturalezas.ts`: `true` para `salario_ordinario`, `salario_extraordinario`, `comision`,
+`vacaciones_gozadas`, `vacaciones_compensadas` (por confirmar con el abogado, P-30) y `bonificacion_voluntaria`; `false` para
+bonificación incentivo, especie, ventaja económica, reembolso, aguinaldo, bono 14 e indemnización (estas tres solo entran
+por la orden, abajo). La migración la llena por naturaleza en los conceptos existentes. Es **editable** con el mismo
+`AjustarAfectaciones` (permiso `.ajustar-afectaciones`, motivo, auditoría permanente) en conceptos que no son de sistema.
+
+**`planilla.descuentos_programados`** (§5.18, columnas nuevas o que cambian):
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `clase` | text | no | `in ('embargo_alimentos','embargo_comun','anticipo','prestamo_de_tercero','cuota_sindical','otro_voluntario')` |
+| `juzgado`, `expediente` | text | sí | 1–120 / 1–60; obligatorios con las dos clases de embargo (check) |
+| `fecha_de_notificacion` | date | sí | Obligatoria con embargo (check); ordena los comunes; índice `(trabajador_id, clase, fecha_de_notificacion)` |
+| `forma` | text | no | `in ('cuota','porcentaje','monto_mensual')`; `monto_mensual` con tope por mes calendario sumando planillas (como C10) |
+| `monto_total` | numeric(14,2) | sí | Deuda y costas: al cubrirse, el embargo se detiene (`estado = 'terminado'` lo pone el caso de uso al aprobar) |
+| `alcanza_aguinaldo_y_bono14` | boolean | no | default `false` (PE-3: solo si la orden lo dice) |
+| `incluye_bonificacion` | boolean | no | default `false` |
+| `alimentos_atrasados_desde` | date | sí | Solo con alimentos; si la deuda es de más de 6 meses, el dominio la trata como común (dictamen §1) |
+
+Avisos nuevos (sin cifras): `embargo_sin_margen` («informe al juzgado»), `embargo_excede_limite`,
+`neto_bajo_minimo_por_embargo`. Base embargable = Σ líneas con `afecta_base_embargable` (+ bonificación si la orden la
+incluye; + aguinaldo y bono 14 si la orden los alcanza; + indemnización solo con alimentos) − IGSS laboral − ISR. Disparador
+hermano de §5.24: suma `juzgado`, `expediente`, `fecha_de_notificacion`, `forma`, `monto_total` y las dos marcas a lo que no se
+cambia con líneas aprobadas. Excel de descuentos: columnas nuevas, mismas reglas que el formulario.
+
+#### CORE-30J: traslado del 30 de junio
+
+`core/calendario/dominio/feriados-calculados.ts`: el 30 de junio pasa al lunes anterior si cae martes o miércoles y al lunes
+siguiente si cae de jueves a domingo (Decreto 19-2018); 1 de mayo y 20 de octubre no se trasladan. Sin tablas. Antes de
+cambiarlo se listan los usos del calendario (Libro de ventas y los plazos de la SAT): si algún plazo debe seguir contando el
+30 de junio sin traslado, el calculador recibe una opción y cada uso la elige. Prueba: 2026 → lunes 29 de junio; un año con
+el 30 en lunes, sin traslado.
+
+### 23.4 PL-FT: liquidación de fin de relación o de temporada
+
+#### 23.4.1 Qué es y qué no
+
+Una **planilla de tipo `finiquito`** de un grupo de pago que liquida a **todos los que terminan a la vez** (fin de temporada)
+o a uno solo (renuncia, despido). Paga lo proporcional de **aguinaldo, Bono 14 y vacaciones** (más vacaciones pendientes de
+años anteriores), carga sus provisiones y deja una **constancia** por trabajador. No calcula la **indemnización** (fase 2;
+P-3 sigue igual salvo en esto) ni el ISR del finiquito (fase 1 no proyecta el ISR).
+
+**Salarios, séptimos y asuetos pendientes** (opciones):
+
+| Opción | Cómo | A favor | En contra |
+|---|---|---|---|
+| a | Van en la **ordinaria** del período que contiene la fecha de fin (el motor ya corta la relación a mitad del período y, con §23.3, cierra el séptimo de la semana cortada). El finiquito **exige** que esa ordinaria esté aprobada y lo dice en la constancia («salarios hasta el dd/mm pagados en la planilla N») | Un solo motor de salarios; no hay dos puertas que paguen el mismo día; el séptimo, la bonificación y el IGSS del último tramo salen como siempre | Si la ordinaria del grupo aún no se cierra, el finiquito espera |
+| b | El finiquito calcula también los días no pagados | Un solo documento con todo | Duplica la regla de «qué ya se pagó», el IGSS del tramo y la bonificación del mes; riesgo de doble pago |
+
+**Recomendación: a**, con el bloqueo explícito de abajo. El dueño pidió «pendientes + proporcionales»: con **a** la
+constancia los muestra igual (con referencia a su planilla), que es lo que firma el trabajador.
+
+#### 23.4.2 Quién entra
+
+`CrearPlanillaDeFiniquito` recibe grupo de pago, rango de fechas de fin (`desde`–`hasta`, ≤ 31 días como toda planilla),
+fecha de pago y, opcional, la lista de relaciones. Propone las relaciones que cumplen **todo**:
+1. `fecha_de_fin` dentro del rango y `causa_de_fin` puesta (relación terminada);
+2. su última condición es de ese grupo de pago (alcance de localidad y de grupo del usuario sobre todas, `planilla_fuera_de_alcance`);
+3. sin recibo de finiquito vigente (único parcial, abajo);
+4. la empresa tiene `planilla.finiquito.habilitado = true`.
+
+Al **calcular**, por relación, bloquea con `finiquito_con_salarios_pendientes` (sin cifras) si: hay novedades vigentes del
+trabajador con fecha ≤ fin no tomadas por una planilla aprobada; hay recibos suyos en una planilla en `borrador` o
+`calculada`; o la ordinaria del grupo cuyo período contiene la fecha de fin no está aprobada. La ficha lo lista para quitar
+al trabajador o esperar.
+
+Para el fin de temporada, **`TerminarRelacionesEnLote`** (nuevo): grupo o puesto, fecha de fin, causa (por omisión
+`fin_de_plazo_u_obra`), hasta 500 relaciones, idempotente; cada una pasa por `TerminarRelacion` con su auditoría (`cerrar`).
+Error `novedades_despues_del_fin` si alguna tiene novedades posteriores. Los avisos `relacion_vencida` y
+`relacion_sin_actividad` llevan el botón a este lote.
+
+Avisos del recibo de finiquito (sin cifras): `indemnizacion_fuera_del_sistema` (causa `despido_injustificado` con
+`indefinido`: se paga fuera hasta la fase 2), `sin_historial_completo` (la relación empezó antes del primer recibo en el
+sistema y no hay saldos iniciales: revise y ajuste la línea), `relacion_anterior_sin_finiquito` (otra relación del mismo
+trabajador terminada sin finiquito), `isr_de_finiquito_por_revisar` (hay vacaciones compensadas y el trabajador tiene
+concepto ISR), `vacaciones_bajo_minimo_de_dias` (si aplica la regla de los 150 días, P-31).
+
+#### 23.4.3 Cálculo (dominio puro: `dominio/calculo/finiquito/`)
+
+Para cada relación, cada prestación incluida en `planilla.finiquito.prestaciones`:
+
+| Prestación | Período de cómputo | Días | Monto |
+|---|---|---|---|
+| Aguinaldo (Decreto 76-78) | Del 1 de diciembre anterior (o del inicio de la relación, si es posterior) a la fecha de fin | Días calendario de la relación en el período | Según `planilla.finiquito.base_de_aguinaldo_y_bono14` (abajo) × `aguinaldo_pct` − lo ya pagado del mismo período |
+| Bono 14 (Decreto 42-92) | Del 1 de julio anterior (o del inicio) a la fecha de fin | Ídem | Ídem con `bono_14_pct` |
+| Vacaciones (CT arts. 130, 133 y 134) | Del último aniversario del inicio de la relación (o del inicio) a la fecha de fin | Ídem | `vacaciones_dias_por_anio` × días ÷ divisor = días de derecho; − días gozados en ese año de servicio; + días pendientes de años anteriores (saldos iniciales); × salario diario de vacaciones |
+
+**Bases y promedios** (todo de los recibos de **esa relación** en planillas aprobadas o pagadas, no anuladas; un recibo que
+cruza el borde de la ventana entra **prorrateado por días calendario**):
+- Aguinaldo y Bono 14, base = Σ `recibos.base_ordinaria` del período (salario ordinario: sueldo, jornal, destajo, séptimo,
+  asuetos, comisiones habituales, vacaciones gozadas; **sin** bonificación incentivo ni horas extra, D22-3).
+  - `salario_vigente_para_sueldo_fijo` (predeterminado): con tipo de pago `sueldo` y unidad `mes` o `quincena`, salario
+    mensual de la última condición × días ÷ divisor; con los demás (jornal, destajo, mixto, sueldo por semana, día u hora),
+    **promedio**: Σ base ÷ 12 (equivale al promedio diario del período × días ÷ 12 meses de divisor/12 días; coincide con
+    la provisión de 1/12 y no deja diferencia en Contabilidad).
+  - `promedio_para_todos`: el promedio también para el sueldo fijo.
+- Vacaciones, salario diario = promedio de lo ordinario **y extraordinario** (Σ `recibos.base_vacaciones`) de los últimos
+  `vacaciones_meses_promedio_agricola` meses (3) si la última condición tiene actividad `agricola` (la empresa agrícola o
+  ganadera del art. 134), o `vacaciones_meses_promedio_general` (12) en los demás casos; la ventana no empieza antes del
+  inicio de la relación; Σ ÷ días calendario de la ventana. Con `salario_vigente_para_sueldo_fijo` y sueldo `mes`/`quincena`:
+  salario mensual ÷ `planilla.calculo.dias_por_mes` + el promedio diario de lo extraordinario de la ventana.
+- Divisor anual: `planilla.finiquito.divisor_anual` (365 por omisión; 360 hace coincidir el pago con la provisión de 15/360).
+- **Ya pagado**: Σ líneas de naturaleza `aguinaldo` o `bono_14` de la relación con el mismo `periodo_de_prestacion`
+  (columna nueva, abajo); días gozados: Σ `cantidad` de las líneas `vacaciones_gozadas` del año de servicio (sin cantidad:
+  aviso `vacaciones_gozadas_sin_dias` y se cuentan cero). El monto nunca baja de cero.
+- Saldos iniciales (PL-13): si la relación empezó antes del primer recibo en el sistema, se suman los acumulados de la carga
+  inicial para la parte anterior al corte.
+- Redondeo: cada línea a centavos, `round half up`, en enteros (como §3.9).
+
+Pasos del motor para un recibo de finiquito: líneas de prestaciones (arriba) + novedades de `monto` que el usuario agregue
+(conceptos propios de ingreso o descuento de forma `monto_fijo`, p. ej. «bono de fin de temporada»); bases; IGSS laboral y
+aportes solo sobre lo que afecte la seguridad social (aguinaldo, Bono 14 y vacaciones compensadas no cotizan); **sin**
+bonificación incentivo, **sin** provisiones (paso 8 no corre: la relación terminó y estas líneas cancelan provisiones);
+descuentos programados con prelación **solo si PL-8 está programado** (las reglas de embargos sobre prestaciones de §23.3; el
+saldo de un anticipo se descuenta hasta el neto, P-32); neto ≥ 0.
+
+Líneas: `aguinaldo`, `bono_14` y `vacaciones_compensadas` (conceptos de sistema ya sembrados, naturalezas con
+`cancela_provision`), con `cantidad` = días, `valor` = promedio o salario usado, `base` = Σ de la ventana. El detalle va en
+`computos_de_finiquito`.
+
+#### 23.4.4 Datos
+
+**`planilla.computos_de_finiquito`** (nueva; una fila por recibo y prestación; se rehace al recalcular como las líneas)
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `id`, `empresa_id`, marcas, autoría | | | Comunes |
+| `recibo_id`, `localidad_id`, `grupo_de_pago_id` | uuid | no | FK compuesta `(recibo_id, localidad_id, grupo_de_pago_id, empresa_id)` → `recibos_alcance_unico`, `on delete cascade` (solo en borrador, disparador); alcance restrictivo (S4) |
+| `prestacion` | text | no | `in ('aguinaldo','bono_14','vacaciones')`; único `(recibo_id, prestacion)` |
+| `computo_desde`, `computo_hasta` | date | no | `hasta >= desde` |
+| `dias_computados` | numeric(6,2) | no | `>= 0` |
+| `ventana_desde`, `ventana_hasta` | date | no | Ventana del promedio |
+| `metodo` | text | no | `in ('salario_vigente','promedio','doceava')` |
+| `base_de_la_ventana` | numeric(14,2) | no | `>= 0` |
+| `salario_usado` | numeric(14,2) | no | Mensual (aguinaldo, Bono 14) o diario (vacaciones) |
+| `divisor_anual` | smallint | no | `in (360, 365)` |
+| `dias_de_derecho`, `dias_gozados`, `dias_pendientes_iniciales` | numeric(6,2) | sí | Solo con `vacaciones` (check) |
+| `calculado`, `ya_pagado`, `monto` | numeric(14,2) | no | `monto = greatest(calculado − ya_pagado, 0)`; todos `>= 0` |
+| `provisionado` | numeric(14,2) | no | Σ de las líneas de provisión de la relación (informativo: la diferencia con `monto` la resuelve Contabilidad, C2) |
+| `parametros` | jsonb | no | Ids y valores de los parámetros usados (foto, como `lineas_de_recibo.parametro_id`) |
+
+Índice `(recibo_id, localidad_id, grupo_de_pago_id)`. `politicaPorEmpresa()` + `politicaPorAlcance` de localidades y de
+grupos. Privilegios: `{ sin: ['update'] }` (se reescribe con `delete` + `insert` en borrador). El disparador
+`proteger_planilla_cerrada` suma esta tabla.
+
+**Columnas nuevas en tablas existentes**
+
+| Tabla | Columna o índice | Regla |
+|---|---|---|
+| `recibos` | Único parcial `recibos_finiquito_por_relacion (relacion_id) where tipo_de_planilla = 'finiquito' and vigente` | Un finiquito vigente por relación; error `relacion_ya_finiquitada` |
+| `recibos` | Índice `(relacion_id, periodo_hasta)` | Ventanas de promedio por relación |
+| `recibos` | Check: con `finiquito`, `periodo_desde = periodo_hasta` = fecha de fin (dominio pone el valor) | — |
+| `lineas_de_recibo` | `periodo_de_prestacion date null` | Primer día del período (1 de diciembre o 1 de julio); check `(naturaleza in ('aguinaldo','bono_14')) = (periodo_de_prestacion is not null)` y día 1 de julio o diciembre |
+| `novedades` | `periodo_de_prestacion date null` | Lo pide el dominio en una novedad de `monto` con concepto de naturaleza `aguinaldo` o `bono_14` (el pago manual de P-3 = a); la pantalla lo propone por la fecha. Mismo check de día y mes |
+| `relaciones_laborales` | Disparador hermano | Rechaza cambiar `fecha_de_inicio`, `fecha_de_fin` o `causa_de_fin` (y por tanto `AnularTerminacion`) si la relación tiene recibo de finiquito vigente en planilla no anulada; error `relacion_con_finiquito` |
+| `planillas` | Sin cambios de tabla | `TIPOS_DE_PLANILLA_ACTIVOS` suma `finiquito`; el dominio exige `complementa_a` nulo (ya lo exige el check) y `mes_de_seguridad_social` = mes de `hasta` |
+
+Migración `00xx_finiquitos` (tablas) y `00xx_proteccion_de_finiquitos` (`--custom`: único parcial, disparadores, auditoría
+permanente sin cambios porque `planilla.planillas` ya es permanente). Sin datos que convertir.
+
+#### 23.4.5 Contabilidad, Bancos y eventos
+
+- `planilla.planilla_aprobada` con `tipo = 'finiquito'`: las líneas con `cancela_provision` ya llevan `trabajadorId` (§9.2);
+  PL-CT carga `provision_aguinaldo`, `provision_bono_14` y `provision_vacaciones` hasta el saldo del auxiliar del trabajador
+  y el exceso al gasto o costo de su destino (C2). Se suma al evento `relacionesLiquidadas: [{ trabajadorId, relacionId,
+  causaDeFin, tipoDeContrato }]` para que PL-CT pueda **liberar** lo que sobre (P-33).
+- Pago: por PL-9 como cualquier recibo (transferencia, cheque, retiro; firma o huella). El aviso de bancarización por recibo
+  (C8) aplica.
+- La declaración del IGSS (PL-10) toma sus recibos como siempre: solo cuenta los que tengan base de seguridad social.
+
+#### 23.4.6 Configuración (`definirConfiguracion`, empresa e instalación)
+
+| Clave | Predeterminado | Qué hace |
+|---|---|---|
+| `planilla.finiquito.habilitado` | `true` | La empresa usa o no la liquidación en Arrancar. Con `false` no se crean planillas de finiquito (`finiquito_deshabilitado`) y la contingencia lista las relaciones terminadas sin finiquito con el texto «la liquidación se hace fuera de Arrancar; guarde la constancia firmada». **Auditada** |
+| `planilla.finiquito.prestaciones` | `['aguinaldo','bono_14','vacaciones']` | Las prestaciones que calcula (subconjunto; puede quedar vacía y pagar solo conceptos propios). Lo excluido sale en la constancia como «no incluido». **Auditada** |
+| `planilla.finiquito.base_de_aguinaldo_y_bono14` | `salario_vigente_para_sueldo_fijo` | O `promedio_para_todos`. **Auditada** |
+| `planilla.finiquito.divisor_anual` | `365` | `365` o `360`. **Auditada** |
+| `planilla.finiquito.vacaciones_con_minimo_de_dias` | `false` | Con `true`, sin `vacaciones_dias_minimos_trabajados` (150) días trabajados en el año de servicio no hay vacaciones (CT art. 131); con `false`, siempre proporcionales. Espera P-31. **Auditada** |
+
+Conceptos propios en el finiquito: los de ingreso o descuento con forma `monto_fijo`, por novedad de monto (no hace falta
+una lista configurable aparte: el catálogo de conceptos ya es de la empresa).
+
+#### 23.4.7 Permisos, auditoría, errores, Excel y reportes
+
+- **Permisos**: los de planillas (`planilla.planillas.crear`, `.calcular`, `.aprobar`, `.ajustar-linea`, `.anular`) y
+  `planilla.montos.ver` para ver cifras; `TerminarRelacionesEnLote` exige `planilla.trabajadores.editar`. La constancia en PDF
+  exige `planilla.planillas.ver` y `montos.ver`. No hace falta un permiso nuevo: es una planilla más, con su segregación
+  (quien interviene no aprueba).
+- **Auditoría** (recurso permanente `planilla.planillas` y `planilla.trabajadores`): crear (`crear`), aprobar (`autorizar`,
+  con totales), anular o descartar (`anular`/`eliminar`, DTO), ajustar línea (`corregir` con motivo), cada terminación del
+  lote (`cerrar`, relación antes), cambios de la configuración `auditada` (los registra el core).
+- **Errores**: `finiquito_deshabilitado`, `finiquito_con_salarios_pendientes`, `relacion_ya_finiquitada`,
+  `relacion_con_finiquito`, `relacion_no_terminada`, `novedades_despues_del_fin`, `novedad_no_admitida_en_finiquito` (solo
+  `monto`).
+- **Excel**: el finiquito es Operación: no importa ni exporta. Reportes (imprimir y exportar):
+  - «Constancia de liquidación» (PDF por trabajador con `pdfkit`, como los recibos: períodos, días, salario o promedio,
+    divisor, ya pagado, monto, salarios pendientes con su planilla, «no incluido», firma o huella; no se guarda).
+  - «Finiquitos del período» (en PL-12): por grupo, trabajador, causa y prestación.
+  - Contingencia (PL-12): suma relaciones terminadas sin finiquito, `posible_contrato_indefinido` y
+    `indemnizacion_fuera_del_sistema`.
+- **Cliente (PL-FTc)**: en Planillas, «Nueva planilla de finiquito» (solo con la configuración y el permiso); la ficha
+  muestra por recibo la pestaña «Cómputo» (tabla de `computos_de_finiquito`); en Trabajadores, la acción en lote «Terminar
+  temporada»; botón «Constancia» por recibo. Lógica pura en `edicion-de-finiquito.ts` con pruebas.
+
+#### 23.4.8 Casos de referencia para las pruebas (los valida el contador)
+
+**Caso 1, jornalero de temporada** (tabaco o milpa; actividad `agricola`, grupo semanal con ancla lunes, jornal Q120,
+contrato `plazo_fijo`/`hecho`): del lunes 2026-02-02 al domingo 2026-06-14 = **133 días**, 19 semanas; trabaja los 6 días de
+cada semana salvo los asuetos (2, 3 y 4 de abril; 1 de mayo), que se pagan a Q120 y cuentan en la base del séptimo
+(PE-8). Cada semana: base ordinaria = base de vacaciones = **Q840** (6 × 120 + séptimo 120); Σ del período = **Q15,960.00**.
+Provisiones acumuladas: aguinaldo y Bono 14 19 × 70.00 = Q1,330.00 cada una; vacaciones 19 × 35.00 = Q665.00.
+
+| Prestación | Predeterminado (divisor 365, promedio para variables) | Variante |
+|---|---|---|
+| Aguinaldo (período desde el 1-dic-2025; en la relación, 2-feb a 14-jun-2026: 133 días) | 15,960 ÷ 12 = **Q1,330.00** | Promedio en meses de 30: 15,960 × 30 ÷ 365 = Q1,311.78 |
+| Bono 14 (período desde el 1-jul-2025; en la relación: 133 días) | **Q1,330.00** | Q1,311.78 |
+| Vacaciones (ventana 2026-03-15 a 2026-06-14, 92 días, Σ Q11,040; diario Q120) | 120 × 15 × 133 ÷ 365 = **Q655.89** | Divisor 360: Q665.00. Con la regla de 150 días (P-31): **Q0.00** |
+| Total | **Q3,315.89** (sin IGSS; aguinaldo y Bono 14 exentos de ISR) | — |
+
+En Contabilidad: las provisiones de aguinaldo y Bono 14 quedan en cero; la de vacaciones con Q9.11 (665.00 − 655.89); la de
+indemnización (8.33 % fiscal de 19 × 840 = Q1,329.43) queda sin usar porque un plazo fijo no da indemnización (P-33).
+
+**Caso 2, secretaria con sueldo fijo** (Q4,200 mensuales, `no_agricola`, indefinido desde 2025-03-01, renuncia con fin
+2026-01-15, gozó 5 días de vacaciones en diciembre de 2025, sin horas extra):
+
+| Prestación | Predeterminado (365, salario vigente) | Variante 360 (días de mes comercial) |
+|---|---|---|
+| Aguinaldo (1-dic-2025 a 15-ene-2026: 46 días) | 4,200 × 46 ÷ 365 = **Q529.32** | 45 días: Q525.00 |
+| Bono 14 (1-jul-2025 a 15-ene-2026: 199 días) | 4,200 × 199 ÷ 365 = **Q2,289.86** | 195 días: Q2,275.00 |
+| Vacaciones (año de servicio 1-mar-2025 a 15-ene-2026: 321 días; diario 4,200 ÷ 30 = Q140) | 140 × (15 × 321 ÷ 365 − 5) = **Q1,146.85** (derecho 13.19 días − 5 gozados) | 315 días: 140 × (13.125 − 5) = Q1,137.50 |
+| Total | **Q3,966.03** | Q3,937.50 |
+
+Con `promedio_para_todos`, el aguinaldo sale de la base ordinaria del período (Σ ÷ 12) y la prueba lo compara con el de
+salario vigente.
+
+**Pruebas obligatorias además**: aguinaldo pagado en diciembre por el período anterior (no se descuenta: otro
+`periodo_de_prestacion`); 50 % del aguinaldo pagado por adelantado en el período en curso (sí se descuenta); recibo semanal
+que cruza el 1 de diciembre (prorrateo por días); relación con aniversario dentro del período (las vacaciones cuentan desde el
+último aniversario); finiquito bloqueado por la ordinaria sin aprobar; `AnularTerminacion` rechazada con finiquito vigente y
+permitida tras anular la planilla de finiquito; usuario sin `montos.ver` no ve cifras de `computos_de_finiquito` (prueba de
+contrato S6).
+
+### 23.5 Pasos (§16): filas nuevas y cambios
+
+**Filas nuevas**
+
+| Paso | Qué | Quién | Depende de | Espera |
+|---|---|---|---|---|
+| **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
+| **PL-1b** [§23] | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
+| **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
+| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
+| PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
+
+**Cambios en filas existentes**
+
+| Paso | Cambio |
+|---|---|
+| PL-0a, PL-0b, PL-PU, PL-3 | Aprobados sin unir: no se reabren; sus correcciones van en PL-CR |
+| PL-4 | Sin cambios; `horas_en_descanso_o_asueto` entra en PL-5 |
+| PL-5 | Suma las filas 8 y 9 de §23.1 (o PL-5b si ya se aprobó): novedad y concepto de trabajo en descanso o asueto, `planilla.recargos.hora_extra_pct`, medio asueto, asueto en descanso, asueto entre semana en el séptimo, 10 de mayo, asuetos de empresa (si PL-1b está), séptimo de la semana cortada por el fin de la relación |
+| PL-8 | Con §23.3 PL-8: configuración por empresa con tope de instalación, descuento programado ampliado, `afecta_base_embargable`, reglas sobre prestaciones del finiquito. Ya no espera al abogado para la base (PE-1 a PE-3 respondidas); sí el cotejo de los arts. 96 y 97 con el DCA |
+| PL-12 | Suma «Finiquitos del período» y, en la contingencia, relaciones terminadas sin finiquito, `posible_contrato_indefinido` e `indemnizacion_fuera_del_sistema` |
+| PL-13 | `saldos_iniciales` suma `aguinaldo_pagado_del_periodo`, `bono_14_pagado_del_periodo` y `promedio_diario_de_vacaciones` (numeric(14,2), no nulos, default 0) para el finiquito de relaciones anteriores al sistema |
+| PL-CT | Suma la regla del finiquito: carga de provisiones por trabajador y, según P-33, la liberación con `relacionesLiquidadas` |
+| PL-QA | Suma el cierre de temporada: «Terminar temporada» del grupo de cortadores → ordinaria de la última semana → finiquito → aprobar con otra persona → pagar por retiro con huella → partida con la provisión cargada |
+| PL-20 a PL-25 | El finiquito sale de la fase 2 salvo la **indemnización** y los cómputos de vacaciones por períodos (`periodos_de_vacaciones`, `goces_de_vacaciones`); la tabla reservada `finiquitos` ya no se crea (la reemplaza la planilla de tipo `finiquito` con `computos_de_finiquito`) |
+
+**Orden recomendado** (un commit cada uno): PL-CR (Planilla) → PL-CR (Bancos) → PL-CR (Cuentas por pagar, leyenda) →
+CORE-30J → PL-5/PL-5b → PL-1b → PL-6 → PL-7 → **PL-FT** → PL-FTc → PL-8 → … → PL-QA.
+
+### 23.6 Preguntas abiertas
+
+| # | Para | Pregunta | Opciones | Recomendación |
+|---|---|---|---|---|
+| P-29 | Dueño (y abogado) | ¿Se conserva `excluyentes` en `planilla.embargos.combinacion`? El abogado dice que no tiene base y retener menos de lo ordenado hace responder al patrono | a) Conservarla como opción; b) quitarla y dejar solo `adicional` | **b**, o a) solo con el tope de instalación sin ella por omisión (`combinaciones_permitidas = ['adicional']`) |
+| P-30 | Abogado | ¿Las vacaciones compensadas al terminar son base embargable (salario) o prestación que solo alcanza la orden que lo diga? | a) Base; b) como aguinaldo y Bono 14 | Que lo decida el abogado; mientras, **a** (`afecta_base_embargable = true`, editable) |
+| P-31 | Contador y abogado | ¿Rige el mínimo de 150 días trabajados (CT art. 131) para pagar vacaciones proporcionales al terminar? En el caso 1 decide entre Q655.89 y Q0 | a) Siempre proporcionales; b) solo con 150 días | **a** por omisión (`vacaciones_con_minimo_de_dias = false`), configurable |
+| P-32 | Abogado | ¿Se puede descontar del finiquito el saldo completo de un anticipo, o rige un límite como en el salario? | — | Hasta el neto, salvo dictamen |
+| P-33 | Contador | Al liquidar un plazo fijo, ¿Contabilidad libera la provisión de indemnización que quedó sin usar (y lo que sobre de las demás) contra el gasto, o queda para el ajuste del cierre? ¿Debe provisionarse indemnización a los contratos a plazo? | a) Liberar en la partida del finiquito; b) ajuste del cierre; c) además, no provisionar indemnización con `plazo_fijo` | **a** con el evento `relacionesLiquidadas`; **c** como configuración de PL-5 si el contador lo confirma |
+| P-34 | Contador | Convención de días: divisor 365 (práctica del MINTRAB, algo más favorable) o 360 (coincide con las provisiones); y, para el sueldo fijo, salario vigente o promedio | — | **365** y **salario vigente** por omisión, las dos configurables |
+| P-35 | Dueño | Salarios pendientes del último tramo: ¿en la ordinaria (opción a de §23.4.1) o dentro del finiquito (b)? | a / b | **a** |
+| P-36 | Contador | Recibo semanal que cruza el inicio del período del aguinaldo o del Bono 14: ¿prorrateo por días calendario o se toma entero por su fecha de fin? | a) Prorrateo; b) por `periodo_hasta` | **a** |
