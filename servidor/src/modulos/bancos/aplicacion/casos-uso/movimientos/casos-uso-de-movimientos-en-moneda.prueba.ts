@@ -47,6 +47,17 @@ describe('una nota en una cuenta en dólares', () => {
     expect(tipos.consultas).toEqual([{ moneda: 'USD', fecha: '2026-01-15' }]);
   });
 
+  it('no publica su evento a Contabilidad hasta MM-E: no asentaría dólares como quetzales', async () => {
+    const creada = await casos.crear.ejecutar(operador, nota({ monto: '100.00' }));
+    await casos.actualizar.ejecutar(operador, {
+      movimientoId: creada.id,
+      solicitud: nota({ monto: '200.00' }),
+      esSaldoInicial: false,
+    });
+
+    expect(casos.publicador.publicados).toEqual([]);
+  });
+
   it('el saldo de la cuenta sigue en dólares', async () => {
     await casos.crear.ejecutar(operador, nota({ monto: '100.00' }));
 

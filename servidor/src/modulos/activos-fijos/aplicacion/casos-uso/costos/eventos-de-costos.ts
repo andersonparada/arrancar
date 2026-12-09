@@ -51,10 +51,11 @@ export function eventoDeCapitalizacion(contexto: ContextoDelActivo, costos: read
 
 /** El evento de que se anuló un costo. */
 export function eventoDeCostoAnulado(contexto: ContextoDelActivo, costo: Costo, hoy: string) {
-  const { id, montoCentavos } = costo.instantanea();
+  const { id, origen, montoCentavos } = costo.instantanea();
   return new CostoAnulado({
     ...datosDelActivo(contexto, hoy),
     costoId: id.valor,
+    origen,
     montoCentavos,
     enConstruccion: contexto.activo.instantanea().estado === 'en_construccion',
     tipoDeRegistro: contexto.activo.instantanea().tipoDeRegistro,

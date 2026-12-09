@@ -97,6 +97,19 @@ describe('de dólares a quetzales (venta de divisas)', () => {
   });
 });
 
+describe('los eventos para Contabilidad de una transferencia en divisas', () => {
+  beforeEach(() => casos.movimientos.monedas.set(ORIGEN, 'USD'));
+
+  it('no se publican al registrarla, anularla ni eliminarla (esperan a MM-E)', async () => {
+    const registrada = await casos.registrar.ejecutar(operador, solicitud({ monto: '100.00', montoDestino: '760.00' }));
+    await casos.anular.ejecutar(operador, { transferenciaId: registrada.id, motivo: 'Error' });
+    const otra = await casos.registrar.ejecutar(operador, solicitud({ monto: '100.00', montoDestino: '760.00' }));
+    await casos.eliminar.ejecutar(operador, { transferenciaId: otra.id, motivo: 'Error' });
+
+    expect(casos.publicador.publicados).toEqual([]);
+  });
+});
+
 describe('entre dos cuentas de la misma moneda extranjera', () => {
   beforeEach(() => {
     casos.movimientos.monedas.set(ORIGEN, 'USD');

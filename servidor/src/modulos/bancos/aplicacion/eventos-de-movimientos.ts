@@ -3,6 +3,7 @@ import type { PublicadorEventos } from '../../core/compartido/aplicacion/publica
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { CausaDeEliminacion } from '../../core/contratos/bancos-movimientos.contratos.js';
 import type { FormaDeAnulacion } from '../../core/contratos/bancos.contratos.js';
+import { MONEDA_BASE } from '../../core/monedas/dominio/moneda.js';
 import { aCentavos } from '../dominio/centavos.js';
 import {
   MovimientoAnulado,
@@ -49,9 +50,23 @@ export class EventosDeMovimientos {
     this.armador = new ArmadorDeDatosDeEventos(conceptos);
   }
 
-  /** Si Bancos publica el evento de este movimiento: sin origen, fuera de la carga inicial y no el saldo inicial. */
-  aplica(movimiento: Pick<MovimientoDto, 'moduloDeOrigen' | 'parteDeApertura' | 'saldoInicial'>): boolean {
-    return movimiento.moduloDeOrigen === null && movimiento.parteDeApertura === null && !movimiento.saldoInicial;
+  /**
+   * Si Bancos publica el evento de este movimiento: sin origen, fuera de la carga inicial, no el saldo inicial y en
+   * quetzales. Los eventos aún no llevan moneda, tipo ni equivalente: lo de una cuenta en moneda extranjera no se
+   * publica hasta que Contabilidad lo contabilice en multimoneda (MM-E), para no asentar dólares como quetzales.
+   */
+  aplica(movimiento: Pick<MovimientoDto, 'moduloDeOrigen' | 'parteDeApertura' | 'saldoInicial' | 'moneda'>): boolean {
+    return (
+      movimiento.moduloDeOrigen === null &&
+      movimiento.parteDeApertura === null &&
+      !movimiento.saldoInicial &&
+      movimiento.moneda === MONEDA_BASE
+    );
+  }
+
+  /** Si es una transferencia entre cuentas en quetzales; la de divisas espera a MM-E (ver `aplica`). */
+  enQuetzales({ monedaOrigen, monedaDestino }: TransferenciaDto): boolean {
+    return monedaOrigen === MONEDA_BASE && monedaDestino === MONEDA_BASE;
   }
 
   async registrado(operador: Operador, movimiento: MovimientoDto): Promise<void> {
@@ -82,6 +97,7 @@ export class EventosDeMovimientos {
     { transferencia }: Pick<TransferenciaConNotas, 'transferencia'>,
     detalle: { fecha: string; inversoOrigenId: string; inversoDestinoId: string; motivo: string },
   ): Promise<void> {
+    if (!this.enQuetzales(transferencia)) return;
     const evento = new TransferenciaAnulada({
       empresaId: operador.empresaId,
       transferenciaId: transferencia.id,
@@ -101,6 +117,7 @@ export class EventosDeMovimientos {
   }
 
   async transferenciaRegistrada(operador: Operador, { transferencia, origen, destino }: TransferenciaConNotas) {
+    if (!this.enQuetzales(transferencia)) return;
     const pata = async (nota: MovimientoDto) => ({
       cuentaBancariaId: nota.cuentaBancariaId,
       movimientoId: nota.id,

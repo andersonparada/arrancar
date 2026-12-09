@@ -50,6 +50,8 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       periodo: string;
       costoId: string;
+      /** De dónde venía el costo: Contabilidad solo deshace lo que contabilizó (línea de compra o manual). */
+      origen: string;
       montoCentavos: number;
       /** El activo estaba en construcción al anular el costo. */
       enConstruccion: boolean;
