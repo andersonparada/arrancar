@@ -36,6 +36,8 @@ describe('el módulo Ganadería', () => {
       'ganaderia.fierros_de_animales',
       'ganaderia.jornadas',
       'ganaderia.lotes',
+      'ganaderia.pesajes',
+      'ganaderia.pesajes_de_lote',
       'ganaderia.potreros',
       'ganaderia.productos_sanitarios',
       'ganaderia.propiedades_de_animales',

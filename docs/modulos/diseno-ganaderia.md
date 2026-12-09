@@ -1251,7 +1251,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-3** (HECHO 2026-12-09) | `potreros`; escuchas de `parcela_por_inactivar` y `parcela_por_eliminar`; `carga-animal.ts`; orden `ganaderia.animales_en_parcela` **+ §22.4** | backend | GAN-2 | — |
 | **GAN-4** (HECHO 2026-12-09) | `lotes`, `animales_en_lotes` (`--custom`), `traslados`, `jornadas`; mover lote o animales, interno o entre fincas, anular traslado; `politicasDeDosLocalidades` en traslados (prueba: trasladar a una finca ajena y anular un traslado ajeno sin dejar filas); límites de arreglo y de solicitudes; eliminar jornada con su auditoría; recurso permanente `ganaderia.traslados` **+ §22.4** | backend | GAN-3 | — |
 | GAN-4c | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
-| **GAN-5** | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
+| **GAN-5** (HECHO 2026-12-09) | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
 | GAN-5c | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
 | **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
 | GAN-6c | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |

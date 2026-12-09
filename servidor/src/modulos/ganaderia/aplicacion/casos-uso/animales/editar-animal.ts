@@ -75,7 +75,7 @@ export class EditarAnimal {
     if (especie === anterior.especie && categoria === anterior.categoria && fechaDeAlta === anterior.fechaDeAlta)
       return;
     await publicarAltaAnulada(this.dependencias, operador, anterior);
-    await publicarAltaDeAnimal(this.dependencias, operador, animal);
+    await publicarAltaDeAnimal(this.dependencias, operador, { animal });
   }
 
   private async revisar(
@@ -100,6 +100,8 @@ export class EditarAnimal {
       throw new AnimalConHistoria(
         'Con historia posterior al alta ya no se puede cambiar la fecha de alta, el sexo ni la especie.',
       );
+    if (cambiaAlta && (await this.dependencias.pesajes.contarDelAnimal(anterior.id, anterior.fechaDeAlta)).total > 0)
+      throw new AnimalConHistoria('Con pesajes ya no se puede cambiar la fecha de alta.');
   }
 
   /** Si cambiar el sexo o la especie deja a la categoría sin sentido, la corrige con la que se eligió. */

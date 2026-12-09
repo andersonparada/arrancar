@@ -6,6 +6,7 @@ import type { SolicitudDeAltaDeAnimal } from '../../dto/solicitudes-de-animal.dt
 import type { DependenciasDeAnimales } from './dependencias-de-animales.js';
 import { publicarAltaDeAnimal } from './eventos-de-animales.js';
 import { abrirHistoriaDeAlta } from './historia-de-alta.js';
+import { registrarPesoAlAlta } from './peso-al-alta.js';
 import { ponerEnLoteAlDarDeAlta } from './poner-en-lote-al-alta.js';
 import { PrepararAltaDeAnimal } from './preparar-alta-de-animal.js';
 
@@ -50,7 +51,8 @@ export class DarDeAltaAnimal {
     await repositorio.agregar(animal);
     await abrirHistoriaDeAlta(this.dependencias, { animal, propiedad, fierro: solicitud });
     if (solicitud.loteId) await ponerEnLoteAlDarDeAlta(this.dependencias, { animal, loteId: solicitud.loteId });
-    await publicarAltaDeAnimal(this.dependencias, operador, animal);
+    const pesoKg = await registrarPesoAlAlta(this.dependencias, { operador, animal, solicitud });
+    await publicarAltaDeAnimal(this.dependencias, operador, { animal, pesoKg });
     const avisoDelDiio = await this.avisarDelDiio(animal.instantanea().diio);
     return { animalId: animal.id.valor, avisos: [...avisos, ...avisoDelDiio] };
   }

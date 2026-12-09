@@ -80,6 +80,7 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   animales_en_lotes_lote_fk: 'El lote tiene historia de animales y no se puede eliminar: ciérrelo.',
   traslados_lote_fk: 'El lote tiene traslados y no se puede eliminar: ciérrelo.',
   jornadas_lote_fk: 'El lote tiene jornadas y no se puede eliminar: ciérrelo.',
+  pesajes_de_lote_lote_fk: 'El lote tiene pesajes y no se puede eliminar: ciérrelo.',
 };
 
 /** Restricciones únicas cuyo valor repetido lo escribe el usuario en un campo: el cliente lo marca ahí. */

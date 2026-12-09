@@ -16,6 +16,7 @@ const TABLAS_HIJAS = [
   'fierros_de_animales',
   'cambios_de_identificacion',
   'animales_en_lotes',
+  'pesajes',
 ];
 let cuenta: CuentaDePrueba;
 let contexto: { empresaId: string; cuentaId: string; usuarioId: string; recursosAlcanceTotal: string[] };
@@ -37,6 +38,7 @@ const alta = (localidadId: string, arete: string) => ({
   fechaDeAlta: '2026-09-01',
   localidadId,
   fierroAjeno: 'Fierro X',
+  pesoAlAltaKg: '300',
 });
 
 const sembrarAnimal = async (cliente: ClienteApi, localidadId: string, arete: string): Promise<string> => {
@@ -57,6 +59,8 @@ const sembrarLote = async (localidadId: string, codigo: string, animalId: string
   };
   const id = (await cuenta.propietario.post('/api/ganaderia/lotes', datos)).cuerpo.id as string;
   await cuenta.propietario.post(`/api/ganaderia/lotes/${id}/animales`, { animalIds: [animalId], fecha: '2026-09-11' });
+  const pesaje = { fecha: '2026-09-20', cabezasPesadas: 1, pesoTotalKg: '310' };
+  await cuenta.propietario.post(`/api/ganaderia/lotes/${id}/pesajes`, pesaje);
   return id;
 };
 
@@ -129,6 +133,7 @@ const valoresPorTabla: Record<string, string> = {
   fierros_de_animales: `(fierro_ajeno, fecha)`,
   cambios_de_identificacion: `(campo, anterior, nuevo, motivo, fecha)`,
   animales_en_lotes: '(lote_id, desde)',
+  pesajes: '(peso_kg, metodo, fecha)',
 };
 const datosPorTabla: Record<string, () => string> = {
   categorias_de_animales: () => `'vaca', 'leche', 'manual', '2030-01-01'`,
@@ -137,6 +142,7 @@ const datosPorTabla: Record<string, () => string> = {
   fierros_de_animales: () => `'Otro', '2030-01-01'`,
   cambios_de_identificacion: () => `'arete', 'X', 'Y', 'perdida', '2030-01-01'`,
   animales_en_lotes: () => `'${lotePropio}', '2030-01-01'`,
+  pesajes: () => `'300', 'bascula', '2030-01-01'`,
 };
 
 function columnasDeTabla(tabla: string): string {
@@ -172,6 +178,26 @@ describe('lotes y jornadas se aíslan por finca', () => {
       const cambiar = `update ganaderia.jornadas set responsable = 'X' where id = '${jornadaAjena}' returning id`;
       expect(await ejecutar(cambiar)).toHaveLength(0);
     });
+  });
+});
+
+describe('pesajes de lote se aíslan por finca', () => {
+  it('el encargado lee los de su lote y no los de otra finca', async () => {
+    await comoEncargado(async (ejecutar) => {
+      expect(await ejecutar(`select 1 from ganaderia.pesajes_de_lote where lote_id = '${loteAjeno}'`)).toHaveLength(0);
+      expect(await ejecutar(`select 1 from ganaderia.pesajes_de_lote where lote_id = '${lotePropio}'`)).toHaveLength(1);
+    });
+  });
+
+  it('no cambia, borra ni inserta con el lote de otra finca', async () => {
+    const cambiar = `update ganaderia.pesajes_de_lote set observaciones = 'X' where lote_id = '${loteAjeno}' returning id`;
+    const borrar = `delete from ganaderia.pesajes_de_lote where lote_id = '${loteAjeno}' returning id`;
+    const campos = '(empresa_id, lote_id, fecha, cabezas_pesadas, peso_total_kg)';
+    const insertar = `insert into ganaderia.pesajes_de_lote ${campos} values ('${cuenta.empresaId}', '${loteAjeno}', '2030-01-01', 1, 300)`;
+
+    expect(await comoEncargado((ejecutar) => ejecutar(cambiar))).toHaveLength(0);
+    expect(await comoEncargado((ejecutar) => ejecutar(borrar))).toHaveLength(0);
+    expect(await rechazo(comoEncargado((ejecutar) => ejecutar(insertar)))).toMatch(/row-level security/);
   });
 });
 

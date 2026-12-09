@@ -50,6 +50,13 @@
       "when": 1796819704227,
       "tag": "0006_gan4_traslado_que_cierra_pertenencia",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796828351422,
+      "tag": "0007_gan5_pesajes",
+      "breakpoints": true
     }
   ]
 }

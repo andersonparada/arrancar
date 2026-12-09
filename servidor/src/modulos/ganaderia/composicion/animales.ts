@@ -29,6 +29,7 @@ import { HistorialesDelAnimalDrizzle } from '../infraestructura/persistencia/his
 import { ConsultasLotesDrizzle } from '../infraestructura/persistencia/consultas-lotes.drizzle.js';
 import { PertenenciasALotesDrizzle } from '../infraestructura/persistencia/pertenencias-a-lotes.drizzle.js';
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioPesajesDrizzle } from '../infraestructura/persistencia/repositorio-pesajes.drizzle.js';
 import { PotrerosVisiblesDrizzle } from '../infraestructura/persistencia/potreros-visibles.drizzle.js';
 import {
   LocalidadesVisiblesDrizzle,
@@ -52,6 +53,7 @@ const dependenciasDeAnimales = () => ({
   parcelas: new ParcelasDeGanaderiaEnMediador(),
   lotes: new RepositorioLotesDrizzle(),
   pertenencias: new PertenenciasALotesDrizzle(),
+  pesajes: new RepositorioPesajesDrizzle(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeAnimales>;
