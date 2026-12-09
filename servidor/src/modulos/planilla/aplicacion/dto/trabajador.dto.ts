@@ -1,0 +1,170 @@
+import type { AvisoDeTrabajador } from '../../dominio/avisos-de-trabajador.js';
+import type { DatosDeCondicion } from '../../dominio/datos-de-condicion.js';
+import type { CausaDeFin, DatosDeRelacion } from '../../dominio/datos-de-relacion.js';
+import type { DatosDeTrabajador, FormaDeTrabajador, Sexo, TipoDeCuenta } from '../../dominio/datos-de-trabajador.js';
+import type { ConceptoDeSistemaDelPuesto } from '../../dominio/conceptos-de-sistema-del-puesto.js';
+
+/** La cuenta de la persona; el número va enmascarado (últimos 4) salvo con `planilla.trabajadores.cuenta-bancaria`. */
+export interface CuentaDto {
+  banco: string;
+  tipoDeCuenta: TipoDeCuenta;
+  numeroDeCuenta: string;
+}
+
+/** Un trabajador tal como lo ve el usuario en listas y fichas. Nunca lleva el DPI ni la cuenta completa sin permiso. */
+export interface TrabajadorDto {
+  id: string;
+  terceroId: string;
+  /** El nombre de la persona en Terceros. */
+  nombre: string;
+  tieneDpi: boolean;
+  codigo: string;
+  sexo: Sexo;
+  fechaDeNacimiento: string | null;
+  /** Se declaró la mayoría de edad (la fecha de nacimiento no se conoce). */
+  mayoriaDeclarada: boolean;
+  nacionalidad: string;
+  estadoCivil: string | null;
+  hijos: number | null;
+  vecindadDepartamentoCodigo: string;
+  vecindadMunicipioCodigo: string;
+  afiliadoIgss: boolean;
+  numeroDeAfiliacion: string | null;
+  motivoSinIgss: string | null;
+  localidadId: string;
+  grupoDePagoId: string | null;
+  formaDePago: FormaDeTrabajador;
+  /** Nula sin cuenta, o si el usuario no puede ver el dato. */
+  cuenta: CuentaDto | null;
+  cuentaCambiadaEn: string | null;
+  datosIncompletos: boolean;
+  incompletoDesde: string | null;
+  activo: boolean;
+}
+
+/** Una relación laboral de la persona. */
+export interface RelacionDto extends DatosDeRelacion {
+  id: string;
+  trabajadorId: string;
+  fechaDeFin: string | null;
+  causaDeFin: CausaDeFin | null;
+}
+
+/** Un concepto de la condición con su nombre. Sin `montos.ver`, `valor` y `cantidad` van en `null`. */
+export interface ConceptoDeCondicionDto {
+  conceptoId: string;
+  codigo: string;
+  nombre: string;
+  valor: string | null;
+  cantidad: string | null;
+  consentimientoEn: string | null;
+  delPuesto: boolean;
+}
+
+/**
+ * Una condición. Sin `planilla.montos.ver`, el salario, su unidad y los valores y cantidades de los conceptos van en
+ * `null` (los proyecta `proyectarMontosDeCondicion`).
+ */
+export interface CondicionDto extends Omit<DatosDeCondicion, 'conceptos'> {
+  id: string;
+  relacionId: string;
+  vigenteHasta: string | null;
+  conceptos: ConceptoDeCondicionDto[];
+  conceptosDeSistema: ConceptoDeSistemaDelPuesto[];
+}
+
+/** La ficha: la persona, sus relaciones y condiciones, y lo que conviene avisar (los avisos no llevan cifras). */
+export interface FichaDeTrabajador {
+  trabajador: TrabajadorDto;
+  relaciones: RelacionDto[];
+  condiciones: CondicionDto[];
+  avisos: AvisoDeTrabajador[];
+}
+
+/** Quién mira: qué montos y qué dato de cuenta puede ver o escribir. */
+export interface VistaDelTrabajador {
+  /** `planilla.montos.ver`. */
+  verMontos: boolean;
+  /** `planilla.trabajadores.cuenta-bancaria`: la cuenta completa y cambiarla. */
+  verCuenta: boolean;
+}
+
+/**
+ * Los datos de la ficha que escribe el usuario. La localidad y el grupo son los de la condición vigente. `cuenta`
+ * ausente la deja como está (al crear, sin cuenta); `null` la quita; solo con `trabajadores.cuenta-bancaria`.
+ */
+export type DatosEscritosDeTrabajador = Omit<DatosDeTrabajador, 'localidadId' | 'grupoDePagoId' | 'cuenta'> & {
+  cuenta?: DatosDeTrabajador['cuenta'];
+};
+
+/** Lo que se pide al elegir el puesto de una condición; lo no indicado se copia del puesto (§21.2). */
+export interface SolicitudDeCondicion {
+  vigenteDesde: string;
+  puestoId: string;
+  grupoDePagoId: string;
+  localidadId: string;
+  /** Ausente: el del puesto. */
+  departamentoId?: string | null;
+  /** Ajustes para la persona. Los de dinero exigen `montos.ver`. */
+  ajustes?: Partial<
+    Pick<
+      DatosDeCondicion,
+      | 'actividad'
+      | 'jornada'
+      | 'horasSemanales'
+      | 'tipoDePago'
+      | 'claseDeTrabajo'
+      | 'salarioBase'
+      | 'unidadDelSalario'
+      | 'destinoDelCosto'
+    >
+  >;
+  /** Si se escribe, reemplaza la lista de conceptos (los del puesto se marcan `delPuesto`). */
+  conceptos?: Array<Omit<ConceptoDeCondicionDto, 'codigo' | 'nombre' | 'delPuesto'>>;
+}
+
+/** El alta completa: la ficha, su primera relación y su primera condición. */
+export interface SolicitudDeTrabajador {
+  trabajador: DatosEscritosDeTrabajador;
+  relacion: DatosDeRelacion;
+  /** Rige desde el inicio de la relación. */
+  condicion: Omit<SolicitudDeCondicion, 'vigenteDesde'>;
+  /** Casilla «declaro que es mayor de edad»; solo se usa si no hay fecha de nacimiento. */
+  declaraMayoriaDeEdad?: boolean;
+}
+
+/** Una persona del lote de alta rápida: lo mínimo para que cobre (D22-17). */
+export interface PersonaDeAltaRapida {
+  nombres: string;
+  apellidos: string;
+  dpi: string | null;
+  nit: string | null;
+  sexo: Sexo;
+  vecindadDepartamentoCodigo: string;
+  vecindadMunicipioCodigo: string;
+  /** Si no se sabe, la casilla de mayoría de edad (queda a nombre del usuario que da el alta). */
+  fechaDeNacimiento: string | null;
+  declaraMayoriaDeEdad: boolean;
+}
+
+/** El lote de alta rápida: la localidad, el puesto, el grupo y la fecha de inicio valen para todas las personas. */
+export interface SolicitudDeAltaRapida {
+  localidadId: string;
+  puestoId: string;
+  grupoDePagoId: string;
+  fechaDeInicio: string;
+  /** Por omisión, el del puesto. */
+  tipoDeContrato?: DatosDeRelacion['tipoDeContrato'];
+  fechaDeFinEstimada: string | null;
+  personas: PersonaDeAltaRapida[];
+}
+
+export interface TrabajadorDeAltaRapida {
+  trabajadorId: string;
+  terceroId: string;
+  nombre: string;
+  codigo: string;
+  /** Ya hay alguien con su nombre, sexo y municipio de vecindad en la empresa (no bloquea). */
+  posibleDuplicado: boolean;
+  datosIncompletos: boolean;
+}

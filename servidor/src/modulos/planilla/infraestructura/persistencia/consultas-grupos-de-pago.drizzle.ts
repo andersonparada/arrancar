@@ -1,0 +1,26 @@
+import { asc, eq, getTableColumns } from 'drizzle-orm';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { GrupoDePagoDto } from '../../aplicacion/dto/grupo-de-pago.dto.js';
+import type { ConsultasGruposDePago } from '../../aplicacion/puertos/consultas-grupos-de-pago.js';
+import { mapeadorDeGrupoDePago } from './grupo-de-pago.mapeador.js';
+import { gruposDePago } from './grupos-de-pago.tablas.js';
+
+const columnas = { ...getTableColumns(gruposDePago) };
+
+export class ConsultasGruposDePagoDrizzle implements ConsultasGruposDePago {
+  async listar(): Promise<GrupoDePagoDto[]> {
+    const filas = await this.consulta().orderBy(asc(gruposDePago.codigo));
+    return filas.map(mapeadorDeGrupoDePago.aDto);
+  }
+
+  async obtener(grupoDePagoId: string): Promise<GrupoDePagoDto> {
+    const [fila] = await this.consulta().where(eq(gruposDePago.id, grupoDePagoId));
+    if (!fila) throw new RecursoNoEncontrado('El grupo de pago');
+    return mapeadorDeGrupoDePago.aDto(fila);
+  }
+
+  private consulta() {
+    return transaccionEnCurso().select(columnas).from(gruposDePago);
+  }
+}

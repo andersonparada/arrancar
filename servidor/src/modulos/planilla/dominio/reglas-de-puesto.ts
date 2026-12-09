@@ -19,7 +19,7 @@ const HORAS = /^\d{1,2}(\.\d)?$/;
 const HORAS_MAXIMAS = 48;
 
 /** Qué unidades admite el salario de cada tipo de pago (§21.3); el destajo no lleva salario. */
-const UNIDADES_POR_TIPO: Record<TipoDePago, readonly UnidadDelSalario[]> = {
+export const UNIDADES_POR_TIPO: Record<TipoDePago, readonly UnidadDelSalario[]> = {
   sueldo: ['mes', 'quincena', 'semana'],
   jornal: ['dia', 'hora'],
   destajo: [],

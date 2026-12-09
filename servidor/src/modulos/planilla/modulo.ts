@@ -1,10 +1,14 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { configuracionDePlanilla } from './configuracion.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDePuestos } from './composicion/puestos.js';
+import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
+import { rutasDeTrabajadores } from './composicion/trabajadores.js';
+import { ALCANCE_DE_GRUPOS } from './infraestructura/persistencia/alcance-de-grupos.js';
 // generador: importaciones
 
 /**
@@ -53,17 +57,59 @@ export const moduloPlanilla: DefinicionModulo = {
     { clave: 'planilla.puestos.crear', descripcion: 'Registrar puestos' },
     { clave: 'planilla.puestos.editar', descripcion: 'Editar, inactivar y reactivar puestos' },
     { clave: 'planilla.puestos.eliminar', descripcion: 'Eliminar puestos que ninguna condición usa' },
+    {
+      clave: 'planilla.puestos.aplicar',
+      descripcion: 'Aplicar un puesto a las condiciones que lo usan (cambia salarios; también pide ver montos)',
+    },
     { clave: 'planilla.puestos.importar', descripcion: 'Importar puestos desde Excel (también pide ver montos)' },
     { clave: 'planilla.puestos.exportar', descripcion: 'Exportar puestos a Excel (también pide ver montos)' },
+    { clave: 'planilla.grupos-de-pago.ver', descripcion: 'Ver grupos de pago' },
+    { clave: 'planilla.grupos-de-pago.crear', descripcion: 'Registrar grupos de pago' },
+    { clave: 'planilla.grupos-de-pago.editar', descripcion: 'Editar, inactivar y reactivar grupos de pago' },
+    { clave: 'planilla.grupos-de-pago.eliminar', descripcion: 'Eliminar grupos de pago sin trabajadores' },
+    { clave: 'planilla.grupos-de-pago.ver-todos', descripcion: 'Ver todos los grupos de pago, sin que se los asignen' },
+    { clave: 'planilla.grupos-de-pago.asignar', descripcion: 'Asignar grupos de pago a los usuarios' },
+    { clave: 'planilla.trabajadores.ver', descripcion: 'Ver los trabajadores, sus relaciones y condiciones' },
+    { clave: 'planilla.trabajadores.crear', descripcion: 'Dar de alta trabajadores (también el alta rápida)' },
+    {
+      clave: 'planilla.trabajadores.editar',
+      descripcion: 'Editar trabajadores, terminar y reingresar relaciones y cambiar condiciones',
+    },
+    { clave: 'planilla.trabajadores.eliminar', descripcion: 'Eliminar trabajadores sin recibos' },
+    { clave: 'planilla.trabajadores.importar', descripcion: 'Importar trabajadores desde Excel' },
+    { clave: 'planilla.trabajadores.exportar', descripcion: 'Exportar trabajadores a Excel' },
+    {
+      clave: 'planilla.trabajadores.cuenta-bancaria',
+      descripcion: 'Ver y cambiar la cuenta bancaria completa de los trabajadores',
+    },
+    { clave: 'planilla.grupos-de-pago.importar', descripcion: 'Importar grupos de pago desde Excel' },
+    { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
     // generador: permisos
   ],
-  recursosSensibles: [{ recurso: 'planilla.puestos', permisoParaVer: 'planilla.montos.ver' }],
+  recursosConAlcance: [
+    {
+      clave: 'planilla.grupos-de-pago',
+      descripcion: 'Grupos de pago',
+      permisoVerTodos: 'planilla.grupos-de-pago.ver-todos',
+      permisoAsignar: 'planilla.grupos-de-pago.asignar',
+      alcance: ALCANCE_DE_GRUPOS,
+    },
+  ],
+  recursosSensibles: [
+    { recurso: 'planilla.puestos', permisoParaVer: 'planilla.montos.ver' },
+    { recurso: 'planilla.condiciones', permisoParaVer: 'planilla.montos.ver' },
+    { recurso: 'planilla.trabajadores', permisoParaVer: 'planilla.trabajadores.cuenta-bancaria' },
+  ],
+  configuracion: configuracionDePlanilla,
   rutas: rutasDelModulo([
     rutasDeCifrasDeLaLey(),
     rutasDeDatosPatronalesDeLaEmpresa(),
     rutasDeConceptos(),
     rutasDeFiestasLocales(),
     rutasDePuestos(),
+    rutasDeGruposDePago(),
+    rutasDeAccesosAGrupos(),
+    ...rutasDeTrabajadores(),
     // generador: rutas
   ]),
 };

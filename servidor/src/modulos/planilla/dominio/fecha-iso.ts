@@ -8,3 +8,9 @@ export function esFechaIso(texto: string): boolean {
   const fecha = new Date(Date.UTC(anio, mes - 1, dia));
   return fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia;
 }
+
+/** El día anterior (`2026-03-01` da `2026-02-28`), sin pasar por la zona horaria del servidor. */
+export function diaAnterior(fecha: string): string {
+  const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia - 1)).toISOString().slice(0, 10);
+}

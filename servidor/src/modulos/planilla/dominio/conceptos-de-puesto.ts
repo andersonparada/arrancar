@@ -30,7 +30,7 @@ export interface InformacionDeConcepto {
 }
 
 /** El valor con 4 decimales y la cantidad con 2, o error si no cumplen su formato. */
-function conceptoNormalizado({ conceptoId, valor, cantidad }: ConceptoDePuesto): ConceptoDePuesto {
+export function conceptoNormalizado({ conceptoId, valor, cantidad }: ConceptoDePuesto): ConceptoDePuesto {
   if (valor !== null && !VALOR.test(valor)) {
     throw new PuestoInvalido('El valor de un concepto lleva hasta 4 decimales y no es negativo.');
   }
