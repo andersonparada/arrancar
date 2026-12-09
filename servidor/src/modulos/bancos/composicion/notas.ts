@@ -22,6 +22,7 @@ import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/r
 import { PoliticaDeMismaFechaEnAnulacionEnConfiguracion } from '../infraestructura/politica-de-misma-fecha-en-anulacion.configuracion.js';
 import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { conversionDeMoneda } from './conversion-de-moneda.js';
 
 /** Las dependencias de las notas; también las usan las órdenes de otros módulos (`ordenes.ts`). */
 export function dependenciasDeNotas() {
@@ -39,6 +40,7 @@ export function dependenciasDeNotas() {
     conceptos,
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
+    conversion: conversionDeMoneda(),
     reglas: new ReglasDeLaCuenta({ consultas, politicaDeSobregiro, cargaInicial: new CargaInicialEnMediador() }),
     politicaDeMismaFecha: new PoliticaDeMismaFechaEnAnulacionEnConfiguracion(),
   };

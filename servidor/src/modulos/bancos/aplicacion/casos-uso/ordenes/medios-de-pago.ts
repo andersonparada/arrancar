@@ -49,6 +49,7 @@ export class MediosDePagoDeBancos {
       nombre: cuenta.nombre,
       bancoNombre: cuenta.bancoNombre,
       numero: cuenta.numero,
+      moneda: cuenta.moneda,
       saldoCentavos,
       tipo: cuenta.tipo,
       limiteDeCreditoCentavos: esTarjeta && cuenta.limiteDeCredito !== null ? aCentavos(cuenta.limiteDeCredito) : null,

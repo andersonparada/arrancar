@@ -1,4 +1,5 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { conversionDeMoneda } from './conversion-de-moneda.js';
 import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.js';
 import { ActualizarMovimiento } from '../aplicacion/casos-uso/movimientos/actualizar-movimiento.js';
 import { CrearMovimiento } from '../aplicacion/casos-uso/movimientos/crear-movimiento.js';
@@ -26,6 +27,7 @@ function dependenciasDeSaldosGlobales() {
     conceptos,
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
+    conversion: conversionDeMoneda(),
     consultas,
     repositorio: new RepositorioDeMovimientosConSaldoGlobal(),
     reglas: new ReglasDeLaCuenta({

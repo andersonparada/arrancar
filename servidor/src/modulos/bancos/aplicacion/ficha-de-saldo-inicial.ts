@@ -47,7 +47,8 @@ export async function exigirCargaAbierta(cargaInicial: CargaInicial, operador: O
   return fechaDeCorte(fechaDeInicio);
 }
 
-const saldosDe = (cuentas: SaldoInicialResumenDto[]) => cuentas.map((cuenta) => cuenta.saldoEnLibrosAlCorte);
+/** Los totales de la empresa suman quetzales: nunca se suman monedas distintas (Multimoneda, principio 4). */
+const saldosDe = (cuentas: SaldoInicialResumenDto[]) => cuentas.map((cuenta) => cuenta.saldoEnLibrosAlCorteEnQuetzales);
 
 const porCuenta = (partidas: PartidaDeLaBase[], cuentaBancariaId: string) =>
   partidas.filter((partida) => partida.cuentaBancariaId === cuentaBancariaId);

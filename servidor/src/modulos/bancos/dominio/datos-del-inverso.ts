@@ -1,9 +1,20 @@
+import { copiarConversion } from './conversion-de-movimiento.js';
+import type { VinculosDeUnMovimiento } from './nuevo-movimiento.js';
 import type { DatosDeMovimiento, PropiedadesDeMovimiento } from './propiedades-de-movimiento.js';
 
 /** Lo que cambia el inverso de una partida de la carga inicial: otro concepto y, en el depósito, el pagador. */
 export interface CambiosDelInverso {
   conceptoId: string;
   beneficiario: string | null;
+}
+
+/** El inverso sigue a su original: lo enlaza, hereda su transferencia y deshace el mismo valor en quetzales (V-9). */
+export function vinculosDelInverso(original: Readonly<PropiedadesDeMovimiento>): VinculosDeUnMovimiento {
+  return {
+    revierteAId: original.id.valor,
+    transferenciaId: original.transferenciaId,
+    conversion: copiarConversion(original),
+  };
 }
 
 const referenciaDeLaReversion = ({ referencia, fecha }: Readonly<PropiedadesDeMovimiento>): string => {

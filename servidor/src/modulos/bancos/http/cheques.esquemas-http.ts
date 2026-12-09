@@ -17,6 +17,8 @@ export const esquemaEmisionDeCheque = z.object({
   conceptoId: idObligatorio(),
   referencia: textoOpcional(150),
   observaciones: textoOpcional(2000),
+  /** En una cuenta en moneda extranjera: confirma usar el tipo de cambio anterior al de la fecha (§4.1). */
+  confirmarTipoAnterior: z.boolean().optional(),
 });
 
 /**

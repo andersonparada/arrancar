@@ -2,7 +2,8 @@ import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import type { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { aCentavos } from './centavos.js';
 import { exigirPartidaQueSeAnula } from './anulacion-de-apertura.js';
-import { datosDelInverso, type CambiosDelInverso } from './datos-del-inverso.js';
+import type { ConversionDeMovimiento } from './conversion-de-movimiento.js';
+import { datosDelInverso, vinculosDelInverso, type CambiosDelInverso } from './datos-del-inverso.js';
 
 import {
   NoSeReclasificaElSaldoInicial,
@@ -34,6 +35,7 @@ import {
   exigirAbonoEnCuentaSoloEnCheque,
   motivoValido,
   propiedadesDeUnMovimientoNuevo,
+  type DatosDelSaldoDelBanco,
   type VinculosDeUnMovimiento,
 } from './nuevo-movimiento.js';
 import type { Numeracion } from './numeracion.js';
@@ -41,7 +43,6 @@ import type { ParteDeApertura } from './partes-de-apertura.js';
 import type { DatosDeMovimiento, MovimientoId, PropiedadesDeMovimiento } from './propiedades-de-movimiento.js';
 
 export type { DatosDeMovimiento, MovimientoId, PropiedadesDeMovimiento } from './propiedades-de-movimiento.js';
-export type { VinculosDeUnMovimiento } from './nuevo-movimiento.js';
 
 /**
  * Una nota de crédito (entra dinero), de débito o un cheque (sale). El monto siempre es positivo:
@@ -80,12 +81,12 @@ export class Movimiento extends Entidad<MovimientoId> {
    * @throws MovimientoAnulado o MovimientoYaRevertido si ya no está vigente; NoSeCorrigeUnInverso si es un inverso;
    *   MovimientoDeTransferencia o MovimientoDeCheque si no es suelto.
    */
-  corregir(datos: DatosDeMovimiento): void {
+  corregir(datos: DatosDeMovimiento, conversion?: ConversionDeMovimiento): void {
     this.exigirVigente();
     if (this.esInverso) throw new NoSeCorrigeUnInverso();
     this.exigirSinOrigen();
     this.exigirSuelto();
-    this.propiedades = corregirDatos(this.propiedades, datos);
+    this.propiedades = corregirDatos(this.propiedades, datos, conversion);
   }
 
   /**
@@ -121,18 +122,18 @@ export class Movimiento extends Entidad<MovimientoId> {
    * @throws NoEsUnSaldoInicial si no es una partida; MovimientoAnulado o MovimientoYaRevertido si ya no está vigente;
    *   MontoInvalido si el monto no es mayor que cero.
    */
-  corregirPartida(datos: DatosDeMovimiento): void {
+  corregirPartida(datos: DatosDeMovimiento, conversion?: ConversionDeMovimiento): void {
     if (this.propiedades.parteDeApertura === null) throw new NoEsUnSaldoInicial();
     this.exigirVigente();
-    this.propiedades = corregirDatos(this.propiedades, datos);
+    this.propiedades = corregirDatos(this.propiedades, datos, conversion);
   }
 
   /**
    * Convierte el saldo global de antes en el saldo del estado de cuenta al corte (la ventana de saldos iniciales
    * nueva): cambia de parte, fecha, tipo y monto.
    */
-  convertirASaldoDelBanco(datos: Pick<DatosDeMovimiento, 'tipo' | 'fecha' | 'monto'>): void {
-    this.corregirPartida({ ...datosDeLasPropiedades(this.propiedades), ...datos });
+  convertirASaldoDelBanco(datos: DatosDelSaldoDelBanco, conversion?: ConversionDeMovimiento): void {
+    this.corregirPartida({ ...datosDeLasPropiedades(this.propiedades), ...datos }, conversion);
     this.propiedades = { ...this.propiedades, parteDeApertura: 'saldo_del_banco' };
   }
 
@@ -342,9 +343,8 @@ export class Movimiento extends Entidad<MovimientoId> {
     if (this.esInverso) throw new NoSeRevierteUnInverso();
     if (fecha < this.propiedades.fecha) throw new FechaDeReversionAnterior();
     const motivoDeReversion = motivoValido(motivo);
-    const { empresaId, transferenciaId } = this.propiedades;
-    const vinculos = { revierteAId: this.id.valor, transferenciaId };
-    const inverso = Movimiento.crear(empresaId, datosDelInverso(this.propiedades, fecha, cambios), vinculos);
+    const datos = datosDelInverso(this.propiedades, fecha, cambios);
+    const inverso = Movimiento.crear(this.propiedades.empresaId, datos, vinculosDelInverso(this.propiedades));
     this.propiedades = { ...this.propiedades, revertidoEn: new Date(), motivoDeReversion };
     return inverso;
   }

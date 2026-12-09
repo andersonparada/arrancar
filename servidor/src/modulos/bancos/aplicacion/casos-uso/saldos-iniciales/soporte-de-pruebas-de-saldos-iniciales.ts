@@ -53,6 +53,7 @@ export const cuenta = (id: string, cambios: Partial<CuentaConSuCabecera> = {}): 
   bancoNombre: 'Banco',
   activa: true,
   esTarjeta: false,
+  moneda: 'GTQ',
   cabeceraId: `cabecera-${id}`,
   saldoSegunLibrosAnteriores: null,
   observaciones: null,
@@ -84,4 +85,5 @@ export const parte = (
     revertida: false,
     cuotas: 0,
     ...p,
+    montoEnQuetzales: p.montoEnQuetzales ?? p.monto,
   }) as PartidaDeLaBase;

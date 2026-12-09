@@ -9,6 +9,8 @@ export interface CuentaBancariaDto extends DatosDeTarjeta {
   tipo: TipoDeCuenta;
   observaciones: string | null;
   activo: boolean;
+  /** La moneda de la cuenta (`GTQ` por omisión); el saldo y los montos de sus movimientos van en ella. */
+  moneda: string;
   bancoNombre: string | null;
   /**
    * Créditos menos débitos vigentes, con dos decimales. En una tarjeta de crédito sale negativo cuando se debe: la
@@ -21,5 +23,11 @@ export interface CuentaBancariaDto extends DatosDeTarjeta {
  * Lo que se recibe para registrar o cambiar una cuenta bancaria, ya validado en su forma. Los datos de tarjeta son
  * opcionales: en las demás cuentas no se mandan.
  */
-export type SolicitudDeCuentaBancaria = Omit<CuentaBancariaDto, 'id' | 'bancoNombre' | 'saldo' | keyof DatosDeTarjeta> &
-  Partial<DatosDeTarjeta>;
+export type SolicitudDeCuentaBancaria = Omit<
+  CuentaBancariaDto,
+  'id' | 'bancoNombre' | 'saldo' | 'moneda' | keyof DatosDeTarjeta
+> &
+  Partial<DatosDeTarjeta> & {
+    /** Sin moneda, quetzales; en una cuenta que se corrige, sin moneda se conserva la que tiene. */
+    moneda?: string;
+  };

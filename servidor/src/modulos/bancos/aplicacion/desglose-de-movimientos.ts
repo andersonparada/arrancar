@@ -1,6 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { LineaDeConcepto } from '../../core/contratos/bancos.contratos.js';
 import { aCentavos, deCentavos } from '../dominio/centavos.js';
+import { repartirPorMayorResiduo } from '../dominio/reparto-en-quetzales.js';
 import { ConceptoDeDesgloseIncompatible, DesgloseNoSuma, DesgloseSinLineas } from '../dominio/errores-de-origen.js';
 import type { ConceptosDeMovimientos } from './conceptos-de-movimientos.js';
 import type { RepositorioDeDesglose } from './puertos/repositorio-de-desglose.js';
@@ -31,9 +32,27 @@ interface ReparticionAGuardar {
   movimientoId: string;
   conceptoDelMovimientoId: string;
   reparto: RepartoResuelto;
+  /** El equivalente en quetzales del movimiento (en moneda extranjera difiere de su monto): se reparte entre las líneas. */
+  montoEnQuetzales?: string;
 }
 
 const sumar = (lineas: LineaResuelta[]) => lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
+
+/** Las líneas con su parte en quetzales, solo si el movimiento es en moneda extranjera (su equivalente difiere del monto). */
+function lineasAGuardar({ lineas }: RepartoResuelto, montoEnQuetzales: string | undefined) {
+  const enQuetzales =
+    montoEnQuetzales !== undefined && aCentavos(montoEnQuetzales) !== sumar(lineas)
+      ? repartirPorMayorResiduo(
+          lineas.map((linea) => linea.montoCentavos),
+          aCentavos(montoEnQuetzales),
+        )
+      : null;
+  return lineas.map(({ conceptoId, montoCentavos }, i) => ({
+    conceptoId,
+    monto: deCentavos(montoCentavos),
+    ...(enQuetzales ? { montoEnQuetzales: deCentavos(enQuetzales[i]!) } : {}),
+  }));
+}
 
 /** Suma las líneas de una misma clave y exige montos enteros positivos. */
 function juntarPorClave(lineas: LineaDeConcepto[]): Map<string, number> {
@@ -74,11 +93,12 @@ export class DesgloseDeMovimientos {
    * Guarda el reparto si no es «todo al concepto del movimiento» y, si lo es, quita el que hubiera.
    * @returns si el movimiento quedó con desglose.
    */
-  async guardar(operador: Operador, { movimientoId, conceptoDelMovimientoId, reparto }: ReparticionAGuardar) {
+  async guardar(
+    operador: Operador,
+    { movimientoId, conceptoDelMovimientoId, reparto, montoEnQuetzales }: ReparticionAGuardar,
+  ) {
     const sinDesglose = reparto.lineas.length === 1 && reparto.lineas[0]!.conceptoId === conceptoDelMovimientoId;
-    const lineas = sinDesglose
-      ? []
-      : reparto.lineas.map(({ conceptoId, montoCentavos }) => ({ conceptoId, monto: deCentavos(montoCentavos) }));
+    const lineas = sinDesglose ? [] : lineasAGuardar(reparto, montoEnQuetzales);
     await this.dependencias.repositorio.reemplazar(operador.empresaId, movimientoId, lineas);
     return !sinDesglose;
   }
