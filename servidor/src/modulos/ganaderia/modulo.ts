@@ -7,6 +7,9 @@ import { rutasDeProductosSanitarios } from './composicion/productos-sanitarios.j
 import { rutasDeEstablecimientos } from './composicion/establecimientos.js';
 import { rutasDeAnimales } from './composicion/animales.js';
 import { rutasDePotreros } from './composicion/potreros.js';
+import { rutasDeLotes } from './composicion/lotes.js';
+import { rutasDeTraslados } from './composicion/traslados.js';
+import { rutasDeJornadas } from './composicion/jornadas.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -58,6 +61,28 @@ export const moduloGanaderia: DefinicionModulo = {
     { clave: 'ganaderia.potreros.ver', descripcion: 'Ver potreros y su carga animal' },
     { clave: 'ganaderia.potreros.editar', descripcion: 'Editar los datos ganaderos de los potreros' },
     { clave: 'ganaderia.potreros.exportar', descripcion: 'Exportar potreros a Excel' },
+    { clave: 'ganaderia.lotes.ver', descripcion: 'Ver lotes' },
+    { clave: 'ganaderia.lotes.crear', descripcion: 'Registrar lotes' },
+    {
+      clave: 'ganaderia.lotes.editar',
+      descripcion: 'Editar lotes, cerrarlos, reabrirlos y agregar o sacar animales',
+    },
+    { clave: 'ganaderia.lotes.eliminar', descripcion: 'Eliminar lotes' },
+    { clave: 'ganaderia.lotes.importar', descripcion: 'Importar lotes desde Excel' },
+    { clave: 'ganaderia.lotes.exportar', descripcion: 'Exportar lotes a Excel' },
+    { clave: 'ganaderia.traslados.ver', descripcion: 'Ver traslados de animales' },
+    {
+      clave: 'ganaderia.traslados.crear',
+      descripcion: 'Trasladar animales o lotes, dentro de la finca o entre fincas',
+    },
+    { clave: 'ganaderia.traslados.anular', descripcion: 'Anular traslados de animales' },
+    { clave: 'ganaderia.jornadas.ver', descripcion: 'Ver jornadas de captura en serie' },
+    { clave: 'ganaderia.jornadas.crear', descripcion: 'Abrir jornadas de captura en serie' },
+    { clave: 'ganaderia.jornadas.editar', descripcion: 'Cerrar jornadas de captura en serie' },
+    {
+      clave: 'ganaderia.jornadas.eliminar',
+      descripcion: 'Eliminar jornadas (además, el permiso de eliminar de cada clase de evento que contienen)',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -68,6 +93,9 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeEstablecimientos(),
     rutasDeAnimales(),
     rutasDePotreros(),
+    rutasDeLotes(),
+    rutasDeTraslados(),
+    rutasDeJornadas(),
     // generador: rutas
   ]),
 };

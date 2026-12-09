@@ -36,3 +36,7 @@ localidades) y clasificadas en `core/base-datos/restricciones-de-ganaderia.ts`.
 - El CUE lleva 13 dígitos; la inscripción en el MAGA y su fecha van juntas; una finca arrendada o ajena necesita titular.
 - Los días de retiro van de 0 a 365; la dosis sugerida es positiva y siempre con su unidad.
 - Las fechas no son futuras.
+
+## GAN-4: lotes, traslados y jornadas
+
+Rutas `/ganaderia/lotes` (con `/animales`, `/animales/salidas`, `/cierre`, `/reapertura` y Excel), `/ganaderia/traslados` (con `/:id/anulacion`) y `/ganaderia/jornadas` (con `/:id/cierre`). Permisos por acción, más `ganaderia.traslados.anular`. Un animal está en un solo lote a la vez; los animales que salen de su lote al trasladarse no vuelven a él al anular.

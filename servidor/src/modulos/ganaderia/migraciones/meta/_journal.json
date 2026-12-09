@@ -29,6 +29,20 @@
       "when": 1796795418812,
       "tag": "0003_gan3_potreros",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796798070642,
+      "tag": "0004_gan4_lotes_traslados_jornadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796798076044,
+      "tag": "0005_gan4_pertenencias_sin_traslape",
+      "breakpoints": true
     }
   ]
 }

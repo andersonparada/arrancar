@@ -16,6 +16,7 @@ import { historialesDeLaFicha } from './historiales-de-la-ficha.drizzle.js';
 import { propiedadesDeAnimales } from './historiales-de-animales.tablas.js';
 import { fierros } from './fierros.tablas.js';
 import { fierrosDeAnimales } from './identificacion-de-animales.tablas.js';
+import { lotes } from './lotes.tablas.js';
 import { razas } from './razas.tablas.js';
 
 const madre = alias(animales, 'madre');
@@ -47,6 +48,8 @@ const columnas = {
   localidadNombre: localidades.nombre,
   parcelaId: animales.parcelaId,
   parcelaNombre: parcelas.nombre,
+  loteId: animales.loteId,
+  loteNombre: lotes.nombre,
   origen: animales.origen,
   propiedad: animales.propiedad,
   propietario: propiedadVigente.propietario,
@@ -61,18 +64,19 @@ const columnas = {
 /** El texto del buscador sin los comodines de `like`: lo escrito se busca tal cual. */
 const patronDeBusqueda = (texto: string) => `%${texto.replace(/[\\%_]/g, '\\$&')}%`;
 
+function busquedaDeTexto(texto: string | undefined): SQL | undefined {
+  if (!texto) return undefined;
+  const patron = patronDeBusqueda(texto);
+  return or(ilike(animales.arete, patron), ilike(animales.diio, patron), ilike(animales.nombre, patron));
+}
+
 function condicionesDe(filtro: FiltroDeAnimales): (SQL | undefined)[] {
-  const { texto, localidadId, parcelaId, especie, categoria, propiedad, estado } = filtro;
+  const { texto, localidadId, parcelaId, loteId, especie, categoria, propiedad, estado } = filtro;
   return [
-    texto
-      ? or(
-          ilike(animales.arete, patronDeBusqueda(texto)),
-          ilike(animales.diio, patronDeBusqueda(texto)),
-          ilike(animales.nombre, patronDeBusqueda(texto)),
-        )
-      : undefined,
+    busquedaDeTexto(texto),
     localidadId ? eq(animales.localidadId, localidadId) : undefined,
     parcelaId ? eq(animales.parcelaId, parcelaId) : undefined,
+    loteId ? eq(animales.loteId, loteId) : undefined,
     especie ? eq(animales.especie, especie) : undefined,
     categoria ? eq(animales.categoria, categoria) : undefined,
     propiedad ? eq(animales.propiedad, propiedad) : undefined,
@@ -126,6 +130,7 @@ export class ConsultasAnimalesDrizzle implements ConsultasAnimales {
       .innerJoin(localidades, eq(localidades.id, animales.localidadId))
       .leftJoin(razas, eq(razas.id, animales.razaId))
       .leftJoin(parcelas, eq(parcelas.id, animales.parcelaId))
+      .leftJoin(lotes, eq(lotes.id, animales.loteId))
       .leftJoin(madre, eq(madre.id, animales.madreId))
       .leftJoin(padre, eq(padre.id, animales.padreId))
       .leftJoin(propiedadVigente, and(eq(propiedadVigente.animalId, animales.id), isNull(propiedadVigente.hasta)));

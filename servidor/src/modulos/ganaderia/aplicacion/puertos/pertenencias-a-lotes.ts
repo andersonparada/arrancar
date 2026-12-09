@@ -1,0 +1,16 @@
+import type { AnimalParaLote } from '../../dominio/pertenencia-a-lote.js';
+
+/**
+ * Las pertenencias de los animales a los lotes (`animales_en_lotes`) y la copia vigente en `animales.lote_id`, que se
+ * escriben juntas en la transacción. La seguridad por empresa y por finca (RLS) limita lo que se ve.
+ */
+export interface PertenenciasALotes {
+  /** Los animales pedidos que el operador ve (los que no aparecen no existen para él), con su lote de hoy. */
+  animalesParaLote(animalIds: string[]): Promise<AnimalParaLote[]>;
+  /** Cuántos animales están hoy en el lote. */
+  cabezasVigentes(loteId: string): Promise<number>;
+  /** Cierra la pertenencia vigente de cada animal (si la tiene) un día antes de `fecha` y los abre en `loteId`. */
+  agregar(animalIds: string[], destino: { loteId: string; fecha: string }): Promise<void>;
+  /** Cierra la pertenencia vigente de cada animal un día antes de `fecha` y deja su lote en blanco. */
+  sacar(animalIds: string[], fecha: string): Promise<void>;
+}

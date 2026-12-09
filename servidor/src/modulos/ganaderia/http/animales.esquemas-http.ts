@@ -98,6 +98,7 @@ export const esquemaFiltroDeAnimales = z.object({
   texto: z.string().trim().max(60).optional(),
   localidadId: z.uuid().optional(),
   parcelaId: z.uuid().optional(),
+  loteId: z.uuid().optional(),
   especie: z.enum(ESPECIES).optional(),
   categoria: z.string().max(30).optional(),
   propiedad: z.enum(PROPIEDADES).optional(),
