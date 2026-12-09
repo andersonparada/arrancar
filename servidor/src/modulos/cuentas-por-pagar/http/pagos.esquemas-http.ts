@@ -23,7 +23,7 @@ const comun = {
   diferencias: lineas.max(MAXIMO_DE_DOCUMENTOS_EN_PAGO + 1).optional(),
 };
 
-/** Un pago con cheque (por omisión el siguiente de la chequera y no negociable) o con nota de débito. */
+/** Un pago con cheque (por omisión el siguiente de la chequera y no negociable), con nota de débito o con tarjeta de crédito (la fecha es la del consumo). */
 export const esquemaPago = z.discriminatedUnion('forma', [
   z.object({
     forma: z.literal('cheque'),
@@ -36,6 +36,11 @@ export const esquemaPago = z.discriminatedUnion('forma', [
   z.object({
     forma: z.literal('nota_de_debito'),
     cuentaBancariaId: z.uuid({ error: 'Escoja la cuenta bancaria.' }),
+    ...comun,
+  }),
+  z.object({
+    forma: z.literal('tarjeta'),
+    cuentaBancariaId: z.uuid({ error: 'Escoja la tarjeta.' }),
     ...comun,
   }),
 ]);
@@ -98,7 +103,14 @@ export const esquemaSaldarDiferencia = z.object({
 });
 
 export const esquemaParaPagar = z.object({ contrasenaId: z.uuid().optional(), fecha: fecha.optional() });
-export const esquemaMedios = z.object({ fecha: fecha.optional() });
+export const esquemaMedios = z.object({
+  fecha: fecha.optional(),
+  /** Con `true` salen también las tarjetas de crédito (para pagar con la forma `tarjeta`). */
+  conTarjetas: z
+    .enum(['true', 'false'])
+    .transform((valor) => valor === 'true')
+    .optional(),
+});
 
 const comoBooleano = z.enum(['true', 'false']).transform((valor) => valor === 'true');
 

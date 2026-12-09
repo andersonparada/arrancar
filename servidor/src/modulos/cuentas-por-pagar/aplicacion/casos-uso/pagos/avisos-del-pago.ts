@@ -8,9 +8,11 @@ import {
 import {
   avisoDeDiferenciaConRetencion,
   avisoDelPosfechado,
+  esPosfechable,
   avisoDeRetencionNoDescontada,
   avisosDeLaLinea,
 } from '../../../dominio/avisos-de-pagos.js';
+import { avisosDeRetencionConTarjeta } from '../../../dominio/pago-con-tarjeta.js';
 import { numeroDelPago, type FormaDePago } from '../../../dominio/pagos.js';
 import type { DiferenciaPedida } from '../../../dominio/registro-de-pago.js';
 import type { PagoDelMes } from '../../puertos/puertos-de-pagos.js';
@@ -47,14 +49,13 @@ export class ArmadorDeAvisosDelPago {
 
   async avisos(operador: Operador, pago: PagoParaAvisar): Promise<string[]> {
     const posfechado =
-      pago.fecha > pago.hoy && pago.forma !== 'cuenta_de_apertura' && pago.forma !== 'efectivo'
-        ? [avisoDelPosfechado(pago.forma, pago.fecha)]
-        : [];
+      pago.fecha > pago.hoy && esPosfechable(pago.forma) ? [avisoDelPosfechado(pago.forma, pago.fecha)] : [];
     return [
       ...(await this.deLasLineas(pago)),
       ...posfechado,
       ...this.deLasDiferencias(pago),
       ...this.deLaNotaLigada(pago),
+      ...(await this.deLaTarjeta(pago)),
       ...(await this.deLaBancarizacion(operador, pago)),
     ];
   }
@@ -96,6 +97,13 @@ export class ArmadorDeAvisosDelPago {
           restanteDeLaNotaCentavos: restanteDeLaNotaCentavos ?? 0,
         }),
       );
+  }
+
+  /** Con tarjeta el pago no descuenta retenciones: un aviso por impuesto con lo que el emisor hace o nadie hace (§4.6). */
+  private async deLaTarjeta({ forma, lineas }: PagoParaAvisar): Promise<string[]> {
+    if (forma !== 'tarjeta') return [];
+    const delLibro = await this.dependencias.retenciones.deCargos(lineas.map(({ fila }) => fila.documento.id));
+    return avisosDeRetencionConTarjeta([...delLibro.values()].flat());
   }
 
   /**

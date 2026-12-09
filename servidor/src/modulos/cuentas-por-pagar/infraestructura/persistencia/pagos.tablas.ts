@@ -15,6 +15,7 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
+import type { FormaDePago } from '../../dominio/pagos.js';
 import { restriccionesDeEstadoYAnulacion } from './anulacion.restricciones.js';
 import { esquemaCuentasPorPagar } from './esquema.tablas.js';
 import { indicesDePago } from './pagos.indices.js';
@@ -40,9 +41,7 @@ export const pagos = esquemaCuentasPorPagar.table(
     numero: integer().notNull(),
     /** El año del número si la empresa reinicia sus correlativos cada año; 0 si no. */
     anioDeNumero: integer().notNull().default(0),
-    forma: text()
-      .$type<'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cuenta_de_apertura' | 'efectivo' | 'cheque_de_apertura'>()
-      .notNull(),
+    forma: text().$type<FormaDePago>().notNull(),
     /** La del movimiento (un cheque posfechado lleva la suya), la de la aplicación o la de inicio con carga abierta. */
     fecha: date().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
@@ -94,7 +93,7 @@ export const pagos = esquemaCuentasPorPagar.table(
     unique('pagos_id_proveedor_unico').on(t.id, t.empresaId, t.proveedorId),
     uniqueIndex('pagos_movimiento_creado_unico')
       .on(t.movimientoId)
-      .where(sql`${t.forma} in ('cheque', 'nota_de_debito')`),
+      .where(sql`${t.forma} in ('cheque', 'nota_de_debito', 'tarjeta')`),
     ...indicesDePago(t),
     politicaPorEmpresa(),
   ],

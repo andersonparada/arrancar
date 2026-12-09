@@ -70,7 +70,8 @@ export interface DecisionDeAprobacionEnBancos {
 
 /** Las órdenes a Bancos (por el mediador): este módulo no lo importa. */
 export interface PagosEnBancos {
-  medios(operador: Operador, fecha: string): Promise<MediosDePago>;
+  /** Las cuentas para pagar; las tarjetas de crédito solo salen con `conTarjetas`. */
+  medios(operador: Operador, fecha: string, opciones?: { conTarjetas?: boolean }): Promise<MediosDePago>;
   /** Si el pago pasaría por la aprobación de Bancos y de cuántas personas (no crea nada). */
   evaluarAprobacion(operador: Operador, pago: PagoPorEvaluar): Promise<DecisionDeAprobacionEnBancos>;
   emitirCheque(operador: Operador, cheque: ChequeAEmitir): Promise<MovimientoCreado>;
@@ -227,7 +228,7 @@ export interface RepositorioDePagos {
 export interface PagoDelMes {
   numero: number;
   anioDeNumero: number;
-  forma: 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'efectivo' | 'cheque_de_apertura';
+  forma: 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'efectivo' | 'cheque_de_apertura' | 'tarjeta';
   montoCentavos: number;
   /** Los cargos que cubre (solo se llena en efectivo, para saber qué respalda). */
   cargoIds: string[];

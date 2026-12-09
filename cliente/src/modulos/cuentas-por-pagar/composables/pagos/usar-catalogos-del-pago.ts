@@ -56,15 +56,25 @@ function usarNotasParaLigar(puedeLigar: () => boolean) {
   };
 }
 
+/** Lo que el usuario puede usar de Bancos: emitir (cheque y nota de débito), ligar notas y pagar con tarjeta. */
+export interface PermisosDelCatalogo {
+  puedeEmitir: () => boolean;
+  puedeLigar: () => boolean;
+  puedeConTarjeta: () => boolean;
+}
+
 /** Las cuentas y chequeras de Bancos y las notas ya registradas, solo si el usuario puede usarlas. */
-export function usarCatalogosDelPago(puedeEmitir: () => boolean, puedeLigar: () => boolean, fecha: () => string) {
+export function usarCatalogosDelPago(
+  { puedeEmitir, puedeLigar, puedeConTarjeta }: PermisosDelCatalogo,
+  fecha: () => string,
+) {
   const avisos = usarAvisos();
   const medios = ref<MediosDePago | null>(null);
   const cargando = ref(true);
   const lasNotas = usarNotasParaLigar(puedeLigar);
   async function traer(): Promise<void> {
     try {
-      if (puedeEmitir()) medios.value = await apiPagos.medios(fecha());
+      if (puedeEmitir() || puedeConTarjeta()) medios.value = await apiPagos.medios(fecha(), puedeConTarjeta());
       await lasNotas.traerNotas();
     } catch (error) {
       avisos.error(mensajeDe(error, 'No se pudieron cargar las cuentas de Bancos.'));

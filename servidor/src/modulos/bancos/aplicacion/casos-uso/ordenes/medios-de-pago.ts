@@ -19,17 +19,22 @@ export interface DependenciasDeMediosDePago {
 }
 
 /**
- * La orden `bancos.medios_de_pago`: las cuentas activas (sin tarjetas de crédito) con su saldo a la fecha, y de cada una sus chequeras activas
+ * La orden `bancos.medios_de_pago`: las cuentas activas (con tarjetas de crédito solo si se piden) con su saldo a la fecha, y de cada una sus chequeras activas
  * con el siguiente cheque disponible. Es lo que otro módulo muestra en su ventana de pago.
  */
 export class MediosDePagoDeBancos {
   constructor(private readonly dependencias: DependenciasDeMediosDePago) {}
 
-  ejecutar(operador: Operador, { fecha }: { fecha: string }): Promise<MediosDePago> {
+  ejecutar(
+    operador: Operador,
+    { fecha, conTarjetas }: { fecha: string; conTarjetas?: boolean },
+  ): Promise<MediosDePago> {
     const { unidadDeTrabajo, cuentas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      // Las tarjetas de crédito no tienen cheques ni chequeras: pagar con ellas llega con la forma `tarjeta` de Cuentas por pagar (TC-5).
-      const activas = (await cuentas.listar()).filter((cuenta) => cuenta.activo && cuenta.tipo !== TIPO_TARJETA);
+      // Una tarjeta no tiene cheques ni chequeras: solo se ofrece a quien paga con ella (forma `tarjeta` de Cuentas por pagar).
+      const activas = (await cuentas.listar()).filter(
+        (cuenta) => cuenta.activo && (conTarjetas === true || cuenta.tipo !== TIPO_TARJETA),
+      );
       return { cuentas: await Promise.all(activas.map((cuenta) => this.cuentaParaPagar(cuenta, fecha))) };
     });
   }
@@ -37,13 +42,18 @@ export class MediosDePagoDeBancos {
   private async cuentaParaPagar(cuenta: CuentaBancariaDto, fecha: string): Promise<CuentaParaPagar> {
     const { chequeras, movimientos } = this.dependencias;
     const delaCuenta = (await chequeras.listarDeLaCuenta(cuenta.id)).filter((chequera) => chequera.activa);
+    const saldoCentavos = aCentavos(await movimientos.saldoAlFinDe(cuenta.id, fecha));
+    const esTarjeta = cuenta.tipo === TIPO_TARJETA;
     return {
       cuentaBancariaId: cuenta.id,
       nombre: cuenta.nombre,
       bancoNombre: cuenta.bancoNombre,
       numero: cuenta.numero,
       moneda: cuenta.moneda,
-      saldoCentavos: aCentavos(await movimientos.saldoAlFinDe(cuenta.id, fecha)),
+      saldoCentavos,
+      tipo: cuenta.tipo,
+      limiteDeCreditoCentavos: esTarjeta && cuenta.limiteDeCredito !== null ? aCentavos(cuenta.limiteDeCredito) : null,
+      saldoPorPagarCentavos: esTarjeta ? 0 - saldoCentavos : null,
       chequeras: await Promise.all(delaCuenta.map((chequera) => this.chequeraParaPagar(chequera))),
     };
   }

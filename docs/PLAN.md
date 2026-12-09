@@ -7251,3 +7251,45 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Segunda corrección: las partidas de apertura entran al fondo con la fecha del corte (no la de su cheque o depósito) y no salen en
   «operaciones por revisar» (V-7: usaron el tipo del corte a propósito). Con prueba de API.
 
+- 2026-12-02 · TC-5 (servidor, Cuentas por pagar): forma de pago `tarjeta` (diseño de Bancos y tarjeta §4.6). Migración
+  `0017_pago_con_tarjeta`: `pagos_forma_valida` suma `'tarjeta'`, `pagos_movimiento_creado_unico` la suma a su filtro y
+  el permiso `cuentas-por-pagar.pagos.pagar-con-tarjeta` lo reciben, por rol y por usuario, quienes tenían `pagos.emitir`.
+  `POST /api/cuentas-por-pagar/pagos` con `forma: 'tarjeta'` y `cuentaBancariaId` crea por `registrar_nota_de_origen` un cargo
+  (nota de débito con el pago como origen, concepto `pago_a_proveedor` o con desglose de activo) en la tarjeta; la ruta
+  exige `pagar-con-tarjeta` para esa forma y `emitir` para las demás. Reglas: la cuenta debe ser tarjeta
+  (`cuenta_del_pago_no_es_tarjeta`, 400); la nota de débito de siempre rechaza una tarjeta (`use_la_forma_tarjeta`, 422); la
+  fecha es la del consumo y no puede ser futura (`fecha_de_consumo_futura`, 400) ni anterior a las mínimas de CP4; el pago
+  **no descuenta retenciones** (`retencionDescontada = 0`, también al reaplicar, vía `retencionDelPago`). Avisos de
+  retención separados por impuesto (P-2 b, texto provisional hasta cotejar el reglamento del Decreto 20-2006): uno de IVA
+  («la retiene el emisor, no la registre») y uno de ISR del régimen opcional simplificado («no descuenta retenciones»),
+  cada uno una sola vez por pago, el de IVA primero; salen de las retenciones que Libro de compras fijó al cargo
+  (`regla`), no de la factura especial (esa retención es de la empresa). Cuenta para la bancarización como medio bancario
+  (`FORMAS_DEL_MES`). Quien autorizó no paga: la forma se evalúa como `nota_de_debito` en `bancos.evaluar_aprobacion`
+  (cierra el pendiente de TC-4). Anular: igual que la nota de débito (`anular_movimiento_de_origen`). Eventos
+  `pago_registrado` y `pago_anulado` con `forma: 'tarjeta'` y `efecto: 'tarjeta'` (Debe Proveedores / Haber la tarjeta;
+  Contabilidad toma por ahora la cuenta de la tarjeta como el banco: su cuenta contable de pasivo la fija la tarjeta).
+  `bancos.medios_de_pago` suma `conTarjetas` (por omisión no salen) y cada cuenta trae `tipo`, `limiteDeCreditoCentavos` y
+  `saldoPorPagarCentavos`; `GET /cuentas-por-pagar/pagos/medios?conTarjetas=true` lo pide para TC-8.
+  `registrar_nota_de_origen` ya devuelve el aviso de límite de la tarjeta. Aviso de pago al proveedor y comprobante
+  admiten la forma.
+- 2026-12-02 · TC-5, corrección de la revisión de Opus: prueba de API de la bancarización con tarjeta
+  (`cuentas-por-pagar-pagos-tarjeta-bancarizacion`): lo pagado con tarjeta cuenta en el umbral del mes y bloquea el efectivo
+  que lo pasa (422 `efectivo_sobre_el_umbral`); quitar `tarjeta` de `FORMAS_DEL_MES` la hace fallar. Sin cambios de código.
+- 2026-12-02 · TC-8 (cliente, Cuentas por pagar): forma «Tarjeta de crédito» en «Nuevo pago». Pestaña con su permiso
+  (`pagar-con-tarjeta`), selector de tarjeta por nombre con lo por pagar y el disponible (el servidor las manda con
+  `conTarjetas`), fecha del consumo sin futuro, resumen que dice que no descuenta retenciones, y la forma en filtros, ficha
+  (anular como nota de débito), reportes y detalle. Cheque, nota de débito y filtros de notas nunca ofrecen una tarjeta. Textos
+  en `textos-de-tarjeta.ts` (el de retención, P-2 b, `pendienteDeCotejo`: Decreto 20-2006). Antes de confirmar se avisa de
+  retención solo si algún documento la tiene, sin adivinar el impuesto: el aviso exacto por IVA o ISR lo da el servidor al
+  registrar. Pruebas: `pago-con-tarjeta.prueba.ts`.
+- 2026-12-02 · TC-8, corrección de la revisión de Opus: con tarjeta la barra del total y la fila del cargo ya no dicen que
+  se descuenta una retención (`retencionDeLaVista` y `descuentaRetencion` en `vista-del-pago.ts`; el servidor fuerza 0). El
+  aviso previo pasó a un texto neutro: no habla de IVA ni pide quitar retenciones, porque `para-pagar` no entrega por
+  cargo el impuesto (IVA, ISR del régimen opcional simplificado o factura especial, que hace la empresa). Pendiente (en
+  «pendientes»): que `para-pagar` entregue por cargo el impuesto de sus retenciones para mostrar los dos avisos del §4.6
+  antes de confirmar; mientras, lo conservador es el texto neutro. Pruebas en `pago-con-tarjeta.prueba.ts`.
+- 2026-12-02 · TC-8, segunda corrección de la revisión de Opus (opción a): el aviso previo ya no manda esperar al
+  servidor. Es condicional («si alguna retención es de IVA, la practica el emisor: corríjala en Libro de compras antes de
+  registrar este pago») y dice el cargo neto que quedará en la tarjeta (total menos retenciones, como lo calcula el
+  servidor) y que el estado de cuenta puede traer otro monto; el resumen previo repite la corrección. Pruebas en
+  `pago-con-tarjeta.prueba.ts` (fallan si el aviso no lleva a corregir antes de registrar). Sigue pendiente la opción (b).

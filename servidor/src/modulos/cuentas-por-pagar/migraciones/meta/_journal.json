@@ -120,6 +120,13 @@
       "when": 1796260965193,
       "tag": "0016_ct0d_destino_del_faltante",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796822157059,
+      "tag": "0017_pago_con_tarjeta",
+      "breakpoints": true
     }
   ]
 }
