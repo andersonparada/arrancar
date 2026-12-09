@@ -1,0 +1,2 @@
+ALTER TABLE "ganaderia"."animales_en_lotes" ADD COLUMN "cerrada_por_traslado_id" uuid;--> statement-breakpoint
+ALTER TABLE "ganaderia"."animales_en_lotes" ADD CONSTRAINT "animales_en_lotes_traslado_fk" FOREIGN KEY ("cerrada_por_traslado_id","empresa_id") REFERENCES "ganaderia"."traslados"("id","empresa_id") ON DELETE no action ON UPDATE no action;

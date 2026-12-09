@@ -6,6 +6,7 @@ import {
   idObligatorio,
   idOpcional,
   opcionObligatoria,
+  opcionOpcional,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { MAXIMO_POR_PAGINA } from '../aplicacion/casos-uso/animales/listar-animales.js';
@@ -15,6 +16,7 @@ import {
 } from '../aplicacion/dto/historiales-del-animal.dto.js';
 import { ORIGENES_ELEGIBLES, PROPIEDADES, PROPOSITOS, SEXOS } from '../dominio/datos-del-animal.js';
 import { ESPECIES } from '../dominio/especies.js';
+import { METODOS_DE_PESAJE } from '../dominio/pesaje.js';
 import { MOTIVOS_ELEGIBLES_DE_CATEGORIA } from '../dominio/historial-de-categorias.js';
 import { MOTIVOS_ELEGIBLES_DE_PROPIEDAD } from '../dominio/propiedad.js';
 
@@ -50,6 +52,9 @@ export const esquemaAltaDeAnimal = z
     parcelaId: idOpcional(),
     fierroId: idOpcional(),
     fierroAjeno: textoOpcional(80),
+    loteId: idOpcional(),
+    pesoAlAltaKg: decimalOpcional(2),
+    metodoDelPesoAlAlta: opcionOpcional(METODOS_DE_PESAJE),
     propiedad: opcionObligatoria(PROPIEDADES).default('propio'),
     propietarioId: idOpcional(),
     propietario: textoOpcional(150),
@@ -98,6 +103,7 @@ export const esquemaFiltroDeAnimales = z.object({
   texto: z.string().trim().max(60).optional(),
   localidadId: z.uuid().optional(),
   parcelaId: z.uuid().optional(),
+  loteId: z.uuid().optional(),
   especie: z.enum(ESPECIES).optional(),
   categoria: z.string().max(30).optional(),
   propiedad: z.enum(PROPIEDADES).optional(),

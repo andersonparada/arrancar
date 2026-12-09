@@ -28,15 +28,21 @@ describe('el módulo Ganadería', () => {
 
     expect(tablas.sort()).toEqual([
       'ganaderia.animales',
+      'ganaderia.animales_en_lotes',
       'ganaderia.cambios_de_identificacion',
       'ganaderia.categorias_de_animales',
       'ganaderia.establecimientos',
       'ganaderia.fierros',
       'ganaderia.fierros_de_animales',
+      'ganaderia.jornadas',
+      'ganaderia.lotes',
+      'ganaderia.pesajes',
+      'ganaderia.pesajes_de_lote',
       'ganaderia.potreros',
       'ganaderia.productos_sanitarios',
       'ganaderia.propiedades_de_animales',
       'ganaderia.razas',
+      'ganaderia.traslados',
       'ganaderia.ubicaciones',
     ]);
   });

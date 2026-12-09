@@ -1,0 +1,93 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { AnimalesTrasladados } from '../../../dominio/eventos.js';
+import { potreroComunDeOrigen } from '../../../dominio/movimiento-de-animales.js';
+import { Traslado } from '../../../dominio/traslado.js';
+import type { ResultadoDeTraslado, SolicitudDeTraslado } from '../../dto/traslado.dto.js';
+import { CORRELATIVO_DE_TRASLADOS, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
+import { PrepararTraslado, type TrasladoPreparado } from './preparar-traslado.js';
+
+export class Trasladar {
+  private readonly preparar: PrepararTraslado;
+
+  constructor(private readonly dependencias: DependenciasDeTraslados) {
+    this.preparar = new PrepararTraslado(dependencias);
+  }
+
+  /**
+   * Mueve animales sueltos o un lote completo, dentro de la finca (de potrero) o a otra finca de la empresa: cierra la
+   * ubicación de cada animal, abre la nueva, copia finca, potrero y lote en el animal y publica un solo evento. Quien
+   * traslada necesita alcance sobre las dos fincas; una finca que no ve se trata como inexistente.
+   * @throws RecursoNoEncontrado si algún animal, el lote, la finca o el potrero no existen o no se ven.
+   * @throws TrasladoInvalido, TrasladoSinAnimales, AnimalesDeVariasFincas, AnimalDadoDeBaja, FechaFutura,
+   *   FechaAnteriorALaVigente, ParcelaDeOtraLocalidad, ParcelaInactiva, LoteCerrado o CambioSinEfecto si no cumple.
+   */
+  ejecutar(operador: Operador, solicitud: SolicitudDeTraslado): Promise<ResultadoDeTraslado> {
+    const { unidadDeTrabajo, consultas } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const preparado = await this.preparar.ejecutar(operador, solicitud);
+      const traslado = await this.registrar(operador, { solicitud, preparado });
+      await this.mover(traslado, preparado, solicitud);
+      await this.publicar(operador, { traslado, preparado });
+      return { traslado: await consultas.ficha(traslado.id.valor), avisos: preparado.avisos };
+    });
+  }
+
+  /** El traslado se guarda antes de mover a los animales: sus ubicaciones llevan su llave. */
+  private async registrar(
+    operador: Operador,
+    { solicitud, preparado }: { solicitud: SolicitudDeTraslado; preparado: TrasladoPreparado },
+  ): Promise<Traslado> {
+    const { correlativos, repositorio } = this.dependencias;
+    const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_TRASLADOS, solicitud.fecha);
+    const traslado = Traslado.registrar(Identificador.desde(operador.empresaId), {
+      ...solicitud,
+      localidadDeOrigenId: preparado.origenId,
+      localidadDeDestinoId: solicitud.localidadDeDestinoId,
+      cabezas: preparado.animales.length,
+      numero,
+      anioDeNumero: anio,
+    });
+    await repositorio.agregar(traslado);
+    return traslado;
+  }
+
+  private mover(traslado: Traslado, preparado: TrasladoPreparado, solicitud: SolicitudDeTraslado): Promise<void> {
+    const entreFincas = preparado.clase === 'entre_fincas';
+    return this.dependencias.movimientos.reubicar(
+      preparado.animales.map((animal) => animal.id),
+      {
+        fecha: solicitud.fecha,
+        localidadId: solicitud.localidadDeDestinoId,
+        parcelaId: solicitud.parcelaDeDestinoId,
+        trasladoId: traslado.id.valor,
+        loteQueSeMueve: entreFincas ? (solicitud.loteId ?? null) : null,
+        sacarDelLote: entreFincas && solicitud.loteId === null,
+      },
+    );
+  }
+
+  /** Anuncia el traslado dentro de la unidad de trabajo: si se deshace, el evento tampoco queda. */
+  private publicar(
+    operador: Operador,
+    { traslado, preparado }: { traslado: Traslado; preparado: TrasladoPreparado },
+  ): Promise<void> {
+    const { id, fecha, localidadDeOrigenId, localidadDeDestinoId, parcelaDeDestinoId } = traslado.instantanea();
+    const parcelaDeOrigen = potreroComunDeOrigen(preparado.animales);
+    const evento = new AnimalesTrasladados({
+      empresaId: operador.empresaId,
+      localidadId: localidadDeDestinoId,
+      fecha,
+      trasladoId: id.valor,
+      origen: { localidadId: localidadDeOrigenId, ...(parcelaDeOrigen ? { parcelaId: parcelaDeOrigen } : {}) },
+      destino: { localidadId: localidadDeDestinoId, ...(parcelaDeDestinoId ? { parcelaId: parcelaDeDestinoId } : {}) },
+      animales: preparado.animales.map((a) => ({
+        animalId: a.id,
+        especie: a.especie,
+        cabezas: 1,
+        categoria: a.categoria,
+      })),
+    });
+    return this.dependencias.publicadorDeEventos.publicar([evento]);
+  }
+}

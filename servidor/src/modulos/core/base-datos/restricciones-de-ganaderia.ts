@@ -6,7 +6,9 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
  * paso con las tablas que agrega; las que no restringe van con `null`, clasificadas a propósito.
  *
  * GAN-1: los catálogos, que la aplicación crea, edita y elimina con normalidad. GAN-2: el animal y sus historiales; solo
- * los cambios de identificación (arete y DIIO) se protegen: la aplicación únicamente los agrega.
+ * los cambios de identificación (arete y DIIO) se protegen: la aplicación únicamente los agrega. GAN-4: los traslados no
+ * se borran y solo cambian las columnas de su anulación; lotes, pertenencias y jornadas se manejan con normalidad. GAN-5: los pesajes (de animal y de lote) se
+ * corrigen y se eliminan con auditoría, así que no llevan restricción.
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'ganaderia.establecimientos': null,
@@ -20,4 +22,13 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
   'ganaderia.propiedades_de_animales': null,
   'ganaderia.fierros_de_animales': null,
   'ganaderia.cambios_de_identificacion': { sin: ['update', 'delete'] },
+  'ganaderia.lotes': null,
+  'ganaderia.animales_en_lotes': null,
+  'ganaderia.traslados': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+  },
+  'ganaderia.jornadas': null,
+  'ganaderia.pesajes': null,
+  'ganaderia.pesajes_de_lote': null,
 };

@@ -54,8 +54,7 @@ export class EditarAnimal {
       const { categoria, ...datos } = solicitud;
       animal.cambiarDatos(datos);
       await this.cuadrarCategoria(animal, categoria);
-      if (solicitud.fechaDeAlta !== anterior.fechaDeAlta)
-        await this.dependencias.historiales.alinearAlta(animalId, solicitud.fechaDeAlta);
+      const pesoAlAlta = await this.alinearAlta(animalId, anterior, solicitud);
       await repositorio.guardar(animal);
       if (cambiaLoQueFijaLaCategoria(anterior, solicitud))
         await auditoria.registrar({
@@ -64,18 +63,35 @@ export class EditarAnimal {
           accion: 'corregir',
           anterior,
         });
-      await this.corregirAltaPublicada(operador, animal, anterior);
+      await this.corregirAltaPublicada(operador, { animal, anterior, pesoKg: pesoAlAlta });
       return consultas.ficha(animalId);
     });
   }
 
-  /** Si cambió lo que dijo el evento de alta, lo compensa y publica el alta corregida. */
-  private async corregirAltaPublicada(operador: Operador, animal: Animal, anterior: FichaDeAnimalDto): Promise<void> {
+  /** Con otra fecha de alta, la historia que nació con el alta y el peso del alta se mueven con ella. */
+  private async alinearAlta(
+    animalId: string,
+    anterior: FichaDeAnimalDto,
+    solicitud: SolicitudDeEdicionDeAnimal,
+  ): Promise<string | null> {
+    if (solicitud.fechaDeAlta === anterior.fechaDeAlta) return null;
+    await this.dependencias.historiales.alinearAlta(animalId, solicitud.fechaDeAlta);
+    return this.dependencias.pesajes.moverPesoDelAlta(animalId, {
+      desde: anterior.fechaDeAlta,
+      hasta: solicitud.fechaDeAlta,
+    });
+  }
+
+  /** Si cambió lo que dijo el evento de alta, lo compensa y publica el alta corregida con su peso. */
+  private async corregirAltaPublicada(
+    operador: Operador,
+    { animal, anterior, pesoKg }: { animal: Animal; anterior: FichaDeAnimalDto; pesoKg: string | null },
+  ): Promise<void> {
     const { especie, categoria, fechaDeAlta } = animal.instantanea();
     if (especie === anterior.especie && categoria === anterior.categoria && fechaDeAlta === anterior.fechaDeAlta)
       return;
     await publicarAltaAnulada(this.dependencias, operador, anterior);
-    await publicarAltaDeAnimal(this.dependencias, operador, animal);
+    await publicarAltaDeAnimal(this.dependencias, operador, { animal, pesoKg });
   }
 
   private async revisar(
@@ -83,7 +99,7 @@ export class EditarAnimal {
     solicitud: SolicitudDeEdicionDeAnimal,
     anterior: FichaDeAnimalDto,
   ): Promise<void> {
-    const { reloj, configuracion, historiales } = this.dependencias;
+    const { reloj, configuracion } = this.dependencias;
     const hoy = await reloj.hoy(operador);
     exigirFechaNoFutura(solicitud.fechaDeAlta, hoy, 'Fecha de alta');
     exigirFechaNoFutura(solicitud.fechaDeNacimiento, hoy, 'Fecha de nacimiento');
@@ -94,12 +110,19 @@ export class EditarAnimal {
       referenciasQueCambiaron(solicitud, anterior),
       solicitud.especie,
     );
+    await this.exigirSinHistoria(solicitud, anterior);
+  }
+
+  private async exigirSinHistoria(solicitud: SolicitudDeEdicionDeAnimal, anterior: FichaDeAnimalDto): Promise<void> {
+    const { historiales, pesajes } = this.dependencias;
     const cambiaAlta = solicitud.fechaDeAlta !== anterior.fechaDeAlta;
     const cambiaClase = solicitud.especie !== anterior.especie || solicitud.sexo !== anterior.sexo;
     if ((cambiaAlta || cambiaClase) && (await historiales.tieneHistoriaPosteriorAlAlta(anterior.id)))
       throw new AnimalConHistoria(
         'Con historia posterior al alta ya no se puede cambiar la fecha de alta, el sexo ni la especie.',
       );
+    if (cambiaAlta && (await pesajes.contarDelAnimal(anterior.id, anterior.fechaDeAlta)).fueraDelAlta > 0)
+      throw new AnimalConHistoria('Con pesajes de otro día ya no se puede cambiar la fecha de alta.');
   }
 
   /** Si cambiar el sexo o la especie deja a la categoría sin sentido, la corrige con la que se eligió. */
