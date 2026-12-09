@@ -129,4 +129,33 @@ describe('RegistroModulos', () => {
   it('falla si un módulo se registra dos veces', () => {
     expect(() => new RegistroModulos([modulo('bancos'), modulo('bancos')])).toThrow(/dos veces/);
   });
+  describe('recursos sensibles de la auditoría', () => {
+    const conSensible = (extra: Partial<DefinicionModulo> = {}) =>
+      modulo('planilla', {
+        permisos: [{ clave: 'planilla.montos.ver', descripcion: '' }],
+        recursosSensibles: [{ recurso: 'planilla.trabajadores', permisoParaVer: 'planilla.montos.ver' }],
+        ...extra,
+      });
+
+    it('encuentra el permiso que exige un recurso sensible', () => {
+      const registro = new RegistroModulos([conSensible()]);
+
+      expect(registro.permisoDelRecursoSensible('planilla.trabajadores')).toBe('planilla.montos.ver');
+      expect(registro.permisoDelRecursoSensible('planilla.otro')).toBeUndefined();
+    });
+
+    it('falla al arrancar si el permiso no lo declara el módulo', () => {
+      const recursosSensibles = [{ recurso: 'planilla.trabajadores', permisoParaVer: 'otro.ver' }];
+
+      expect(() => new RegistroModulos([conSensible({ recursosSensibles })])).toThrow(/otro\.ver/);
+    });
+
+    it('falla al arrancar si el recurso es de otro módulo o está repetido', () => {
+      const ajeno = [{ recurso: 'bancos.cuentas', permisoParaVer: 'planilla.montos.ver' }];
+      const repetido = [...(conSensible().recursosSensibles ?? []), ...(conSensible().recursosSensibles ?? [])];
+
+      expect(() => new RegistroModulos([conSensible({ recursosSensibles: ajeno })])).toThrow(/debe empezar con/);
+      expect(() => new RegistroModulos([conSensible({ recursosSensibles: repetido })])).toThrow(/dos veces/);
+    });
+  });
 });

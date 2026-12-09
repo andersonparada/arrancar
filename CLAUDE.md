@@ -198,6 +198,11 @@ datos de otro archivo ni de recursos globales (puertos, carpetas fijas).
   permisos asignables no lo ofrece (`configuracion.ver`/`configuracion.gestionar`).
 - En el cliente, `v-permiso` y `sesion.puede()` solo ocultan; el servidor valida siempre.
 - Superacceso: puede entrar a cualquier empresa; se registra en `core.bitacora_superacceso`.
+- **Recursos de auditoría sensibles:** un módulo declara `recursosSensibles` (`recurso` + `permisoParaVer`) en su
+  `modulo.ts`; todo lector de `core.auditoria` pasa sus entradas por `filtroDeAuditoria.filtrar(entradas, permisos)`
+  (`core/bitacora/filtro-de-auditoria.ts`), que deja `anterior` en `null` sin ese permiso. Una prueba
+  (`lectores-de-auditoria.prueba.ts`) obliga a que cada lector nuevo lo use o figure como lector de recursos abiertos.
+- **Registros (pino):** `registro-seguro.ts` oculta contraseñas, cuentas bancarias, DPI, documentos y campos de dinero.
 - **Auditoría:** todo caso de uso que elimine, inactive, reactive o anule un registro
   llama a `auditoria.registrar` (o `auditarCambioDeEstado`) dentro de su unidad de
   trabajo, con `recurso` `<modulo>.<plural>` y el registro como estaba antes (el
@@ -219,6 +224,9 @@ Las variables se declaran en el módulo con `definirConfiguracion` (clave
 `<modulo>.<grupo>.<nombre>`, esquema Zod, niveles). Se leen con
 `LectorDeConfiguracion.obtener(clave, destino)` (`core/configuracion/contexto.ts`);
 las `publica: true` llegan al cliente en la sesión (`sesion.config(clave, predeterminado)`).
+Las `auditada: true` exigen `motivo` al cambiarlas o restablecerlas y el core deja en la misma transacción una entrada
+`configurar` en `<modulo>.configuracion` (valor anterior y nuevo); el módulo que las usa agrega ese recurso a
+`core.recursos_de_auditoria_permanente` en una migración suya. Solo se cambian con empresa activa (nivel cuenta o empresa).
 
 ### Apariencia
 Colores de marca por instalación (panel Soporte → Apariencia). En el cliente
