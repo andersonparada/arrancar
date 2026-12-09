@@ -1,0 +1,13 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { Especie, ParametrosDeEspecie } from '../../dominio/especies.js';
+import type { ValoresPorEspecie } from '../../dominio/parametros-de-especie.js';
+
+/** Lo que Ganadería lee de la configuración por niveles (empresa, instalación). */
+export interface ConfiguracionDeGanaderia {
+  /** Las especies que la empresa configuró como suyas (aún sin filtrar por lo que el sistema sabe manejar). */
+  especiesHabilitadas(operador: Operador): Promise<Especie[]>;
+  /** Lo que la configuración dice de un parámetro por especie; lo que no dice lo pone el catálogo. */
+  parametro(operador: Operador, clave: keyof ParametrosDeEspecie): Promise<ValoresPorEspecie>;
+  /** Kilos que pesa una unidad animal (UA) para la carga de los potreros. */
+  kgPorUnidadAnimal(operador: Operador): Promise<number>;
+}

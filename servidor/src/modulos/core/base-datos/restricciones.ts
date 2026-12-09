@@ -43,3 +43,6 @@ export const fechaDeAnulacionPosterior = (
     `${prefijo}_fecha_de_anulacion_valida`,
     sql`${t.fechaDeAnulacion} is null or ${t.fechaDeAnulacion} >= ${t.fecha}`,
   );
+
+/** Los valores de una lista de constantes como literales de SQL (`'a', 'b'`), para el `in (…)` de un `check`. */
+export const enSql = (valores: readonly string[]): SQL => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));

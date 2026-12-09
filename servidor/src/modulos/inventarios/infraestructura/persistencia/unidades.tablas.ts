@@ -2,11 +2,10 @@ import { sql } from 'drizzle-orm';
 import { boolean, check, index, numeric, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
+import { enSql } from '../../../core/base-datos/restricciones.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { MAGNITUDES, MAGNITUDES_CON_FACTOR, type Magnitud } from '../../dominio/magnitudes.js';
 import { esquemaInventarios } from './esquema.tablas.js';
-
-const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 
 /** Las unidades de medida de cada empresa; la seguridad por empresa (RLS) oculta las de otras. */
 export const unidades = esquemaInventarios.table(

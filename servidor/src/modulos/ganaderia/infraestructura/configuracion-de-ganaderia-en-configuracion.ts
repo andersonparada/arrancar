@@ -1,0 +1,33 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import { configuracion } from '../../core/configuracion/contexto.js';
+import type { ConfiguracionDeGanaderia } from '../aplicacion/puertos/configuracion-de-ganaderia.js';
+import type { Especie, ParametrosDeEspecie } from '../dominio/especies.js';
+import type { ValoresPorEspecie } from '../dominio/parametros-de-especie.js';
+
+/** La clave de configuración de cada parámetro por especie (los que no son de la primera fase no se configuran). */
+const CLAVES_DE_PARAMETROS: Readonly<Partial<Record<keyof ParametrosDeEspecie, string>>> = {
+  diasDeGestacion: 'ganaderia.reproduccion.dias_de_gestacion',
+  diasMinimosEntrePartos: 'ganaderia.reproduccion.dias_minimos_entre_partos',
+  diasParaDiagnostico: 'ganaderia.reproduccion.dias_para_diagnostico',
+  diasAntesDelPartoParaSecar: 'ganaderia.reproduccion.dias_antes_del_parto_para_secar',
+  diasDeDestete: 'ganaderia.categorias.dias_de_destete',
+  mesesHembraDeReemplazo: 'ganaderia.categorias.meses_hembra_de_reemplazo',
+  mesesMachoReproductor: 'ganaderia.categorias.meses_macho_reproductor',
+};
+
+/** Lee de la configuración por niveles (empresa, instalación) lo que Ganadería necesita. */
+export class ConfiguracionDeGanaderiaEnConfiguracion implements ConfiguracionDeGanaderia {
+  especiesHabilitadas({ cuentaId, empresaId }: Operador): Promise<Especie[]> {
+    return configuracion.lector.obtener<Especie[]>('ganaderia.especies.habilitadas', { cuentaId, empresaId });
+  }
+
+  async parametro({ cuentaId, empresaId }: Operador, clave: keyof ParametrosDeEspecie): Promise<ValoresPorEspecie> {
+    const claveDeConfiguracion = CLAVES_DE_PARAMETROS[clave];
+    if (!claveDeConfiguracion) return {};
+    return configuracion.lector.obtener<ValoresPorEspecie>(claveDeConfiguracion, { cuentaId, empresaId });
+  }
+
+  kgPorUnidadAnimal({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener<number>('ganaderia.carga.kg_por_unidad_animal', { cuentaId, empresaId });
+  }
+}
