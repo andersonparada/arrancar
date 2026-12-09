@@ -199,6 +199,20 @@ describe('reclasificar', () => {
     ]);
   });
 
+  it('si llega antes de que el alta tenga partida, espera y al reprocesar termina en la cuenta nueva', async () => {
+    e.enlaces.quitar('concepto_bancario', 'concepto-1');
+    await e.avisar(registrada());
+    const evento = reclasificada({});
+
+    await e.avisar(evento);
+
+    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'alta_por_contabilizar' });
+    e.enlaces.enlazar('concepto_bancario', e.cuentasDeHechos.gasto.id, 'concepto-1');
+    await e.reprocesar();
+    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'contabilizado' });
+    expect(e.partidasAutomaticas()).toHaveLength(2);
+  });
+
   it('si los dos conceptos van a la misma cuenta no hay partida', async () => {
     e.enlaces.enlazar('concepto_bancario', e.cuentasDeHechos.gasto.id, 'concepto-2');
     await e.avisar(registrada());

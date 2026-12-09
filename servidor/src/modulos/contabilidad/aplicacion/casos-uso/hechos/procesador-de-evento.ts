@@ -125,21 +125,24 @@ export class ProcesadorDeEvento {
     datos: { evento: EventoParaRegla; plan: PlanDeHecho; contexto: ContextoDeReglas },
   ): Promise<EstadoDeHecho> {
     const { evento, plan, contexto } = datos;
-    if (plan.tipo === 'partida') return this.generar(operador, { evento, plan: plan.partida });
+    if (plan.tipo === 'partida') return this.generar(operador, { evento, plan: plan.partida, contexto });
     if (plan.tipo === 'sin_partida') return 'sin_partida';
     const causa = { eventoId: evento.id, nombre: evento.nombre };
     const deshechas = await this.canceladorDePartidas.cancelar(operador, { plan: plan.cancelacion, causa });
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
-    if (plan.tipo === 'correccion') return this.generar(operador, { evento, plan: plan.partida });
+    if (plan.tipo === 'correccion') return this.generar(operador, { evento, plan: plan.partida, contexto });
     return deshechas > 0 ? 'contabilizado' : 'sin_partida';
   }
 
   private async generar(
     operador: Operador,
-    datos: { evento: EventoParaRegla; plan: PartidaPlanificada },
+    datos: { evento: EventoParaRegla; plan: PartidaPlanificada; contexto: ContextoDeReglas },
   ): Promise<EstadoDeHecho> {
-    const hecha = await this.generador.generar(operador, { eventoId: datos.evento.id, plan: datos.plan });
-    return hecha ? 'contabilizado' : 'sin_partida';
+    const { evento, plan, contexto } = datos;
+    if (await this.generador.generar(operador, { eventoId: evento.id, plan })) return 'contabilizado';
+    if (plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
+      throw new AltaPorContabilizar(evento.nombre);
+    return 'sin_partida';
   }
 }
