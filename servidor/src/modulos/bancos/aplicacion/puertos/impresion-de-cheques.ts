@@ -36,6 +36,8 @@ export interface ChequeParaImprimir {
     moduloDeOrigen: string | null;
     /** Quien emitió el cheque (el que creó el movimiento). */
     elaboro: string | null;
+    /** Si el cheque nació de una solicitud aprobada (A-6): quién la pidió y quiénes la aprobaron. */
+    solicitud: { solicitante: string | null; aprobadores: string[] } | null;
   } | null;
   cuenta: { nombre: string; numero: string; banco: string };
   /** Cuántas veces se imprimió (original y reimpresiones). */

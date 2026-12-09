@@ -66,6 +66,7 @@ function chequeDe(numero: number, cambios: Partial<ChequeParaImprimir> = {}): Ch
       paraAbonoEnCuenta: false,
       moduloDeOrigen: null,
       elaboro: 'Ana Gómez',
+      solicitud: null,
     },
     cuenta: { nombre: 'Operativa', numero: '123-4', banco: 'Banrural' },
     impresiones: 0,

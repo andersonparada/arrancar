@@ -7312,3 +7312,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`filtros-del-reporte-de-solicitudes`). Pendientes: el aviso en Inicio de referencias sin confirmar (Inicio no tiene todavía un
   mecanismo de avisos por módulo; el aviso sigue en la bandeja) y la nota con intereses o ligada a Cuentas por pagar, que no se
   puede enviar como solicitud.
+- **2026-12-02 — AB-6 (Bancos, servidor y cliente): firmas del comprobante de egreso (A-6).** Sin migración. La consulta de
+  impresión (`ConsultasDeImpresionDeChequesDrizzle`) lee la solicitud por `movimiento_id` y sus aprobaciones (lectura interna de
+  Bancos) y `ChequeParaImprimir.movimiento.solicitud` trae `{ solicitante, aprobadores }`. Con solicitud: «Elaboró» es quien la pidió,
+  hay una firma «Autorizó» por cada aprobador (en el orden en que aprobaron) y la leyenda del comprobante agrega «La aprobación en
+  Arrancar no sustituye las firmas registradas en el banco». Sin solicitud: «Elaboró» sigue siendo quien emitió el cheque (IC-5) y
+  «Autorizó» queda en blanco para firmar a mano. Cliente: `ComprobanteDeEgreso.vue` usa llave por posición (dos «Autorizó»).
+  Pruebas: `comprobante-de-egreso.prueba.ts` y `bancos-aprobaciones-firmas-del-comprobante.api.prueba.ts`.
