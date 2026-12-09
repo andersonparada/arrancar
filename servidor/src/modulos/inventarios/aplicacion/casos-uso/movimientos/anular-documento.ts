@@ -78,11 +78,11 @@ export class AnularDocumento {
   async ejecutar(operador: Operador, pedido: AnulacionPedida, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
     const motivo = motivoValido(pedido.motivo);
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const eventos = await this.anularEnLaTransaccion(operador, { documentoId: pedido.documentoId, motivo });
-      return { eventos, dto: await consultas.documento(pedido.documentoId) };
+      await publicadorEventos.publicar(eventos);
+      return consultas.documento(pedido.documentoId);
     });
-    await publicadorEventos.publicar(eventos);
     return documentoSegunLaVista(dto, vista);
   }
 

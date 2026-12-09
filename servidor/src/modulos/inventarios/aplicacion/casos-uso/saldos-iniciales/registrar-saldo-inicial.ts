@@ -21,14 +21,14 @@ export class RegistrarSaldoInicial {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeSaldoInicial): Promise<SaldoInicialDto> {
     const { unidadDeTrabajo, publicadorEventos, saldos } = this.dependencias;
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const fechaDeInicio = await exigirCargaAbierta(this.dependencias, operador);
       await exigirMetodoElegido(this.dependencias);
       const pedido = { solicitud, fechaDeInicio, causa: 'registro_con_fecha_anterior' } as const;
       const registro = await this.registrador.registrar(operador, pedido);
-      return { eventos: registro.eventosDeRecalculo, dto: await saldos.obtener(registro.nuevos[0]!.id) };
+      await publicadorEventos.publicar(registro.eventosDeRecalculo);
+      return saldos.obtener(registro.nuevos[0]!.id);
     });
-    await publicadorEventos.publicar(eventos);
     return dto!;
   }
 }

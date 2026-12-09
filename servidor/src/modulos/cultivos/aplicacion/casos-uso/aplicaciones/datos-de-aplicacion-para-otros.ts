@@ -7,6 +7,11 @@ export function tiposDeInventarioDe(insumos: ReadonlyMap<string, { tipoDeInventa
   return new Map([...insumos].map(([articuloId, insumo]) => [articuloId, insumo.tipoDeInventario]));
 }
 
+/** Lo que cargó el ciclo y lo que se llevó a variación: su suma es el costo del renglón en el kardex. */
+function costosDelRenglon(costoCentavos: number, variacionCentavos: number) {
+  return { costoCentavos: costoCentavos - variacionCentavos, variacionCentavos };
+}
+
 /** Lo que dicen los eventos de una aplicación y su ciclo. */
 export function datosDeEventoDeInsumos(entrada: {
   empresaId: string;
@@ -27,7 +32,7 @@ export function datosDeEventoDeInsumos(entrada: {
     aplicacionId: id.valor,
     renglones: renglones.map(({ movimientoId, articuloId, costoCentavos }) => ({
       ...{ movimientoId, articuloId },
-      costoCentavos: costoCentavos - (variaciones?.get(movimientoId) ?? 0),
+      ...costosDelRenglon(costoCentavos, variaciones?.get(movimientoId) ?? 0),
       tipoDeInventario: tiposDeInventario.get(articuloId) ?? '',
     })),
   };

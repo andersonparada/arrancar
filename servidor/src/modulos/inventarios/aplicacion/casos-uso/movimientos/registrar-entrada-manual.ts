@@ -27,18 +27,18 @@ export class RegistrarEntradaManual {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeEntrada, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
-    const { registro, plan, articulos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const { plan, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
       await this.dependencias.almacen.bloquear(solicitud.renglones.map((renglon) => renglon.articuloId));
       const resueltos = await this.resolutor.resolver(solicitud.renglones);
       const plan = planDeEntradaManual({ ...solicitud, renglones: resueltos.renglones });
       const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
-      return { registro, plan, articulos: resueltos.articulos, dto: await consultas.documento(registro.documento.id) };
+      const { documento, movimientos } = registro;
+      await publicadorEventos.publicar([
+        eventoDeEntrada({ empresaId: operador.empresaId, documento, movimientos, articulos: resueltos.articulos }),
+        ...registro.eventosDeRecalculo,
+      ]);
+      return { plan, dto: await consultas.documento(registro.documento.id) };
     });
-    const { documento, movimientos } = registro;
-    await publicadorEventos.publicar([
-      eventoDeEntrada({ empresaId: operador.empresaId, documento, movimientos, articulos }),
-      ...registro.eventosDeRecalculo,
-    ]);
     return documentoSegunLaVista({ ...dto, avisos: [...plan.avisos] }, vista);
   }
 }

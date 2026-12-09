@@ -1,6 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
-import { CostoRecalculado } from '../modulos/inventarios/dominio/eventos.js';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import type { ReferenciasDeArticulo } from './inventarios.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
@@ -135,31 +133,14 @@ describe('aplicaciones con alcance de localidad y de bodega', () => {
   });
 });
 
-/**
- * Lo que hará Inventarios cuando publique con el registro de eventos (CT-0a): el aviso llega dentro de la transacción de
- * quien causó el recálculo, aquí el comprador, que no ve la localidad del ciclo.
- */
-async function recalcularComoElComprador(aplicacionId: string, diferenciaCentavos: number) {
-  const { unidadDeTrabajo, publicadorDeEventos } = dependenciasCompartidas();
-  const [fila] = await comoPropietario<{ movimiento_id: string; documento_id: string }>(
-    `select r.movimiento_id, m.documento_id from cultivos.renglones_de_aplicacion r
-       join inventarios.movimientos m on m.id = r.movimiento_id where r.aplicacion_id = $1`,
-    [aplicacionId],
-  );
-  const contexto = {
-    cuentaId: escenario.cuenta.cuentaId,
-    empresaId: escenario.cuenta.empresaId,
-    usuarioId: await idDe(comprador),
-  };
-  const diferencias = [{ movimientoId: fila!.movimiento_id, documentoId: fila!.documento_id, diferenciaCentavos }];
-  const evento = new CostoRecalculado({
-    empresaId: contexto.empresaId,
-    causa: 'registro_con_fecha_anterior',
-    documentoId: null,
-    diferencias,
-    repartos: [],
+/** Una compra con fecha anterior a la salida: Inventarios recostea la salida de la aplicación (flujo real, sin eventos a mano). */
+async function comprarConFechaAnterior(fecha: string, costoTotal: string) {
+  const compra = await entrada(comprador, {
+    bodegaId,
+    fecha,
+    renglones: [{ articuloId, cantidad: '100', costoTotal }],
   });
-  await unidadDeTrabajo.ejecutar(contexto, () => publicadorDeEventos.publicar([evento]));
+  expect(compra.estado, JSON.stringify(compra.cuerpo)).toBe(201);
 }
 
 describe('recálculo de insumos sin la localidad del ciclo (S-1)', () => {
@@ -168,21 +149,21 @@ describe('recálculo de insumos sin la localidad del ciclo (S-1)', () => {
     expect(creada.cuerpo.costoTotal).toBe('20.00');
     expect((await comprador.get(`${RUTA_DE_CICLOS}/${cicloId}`)).estado).toBe(403);
 
-    await recalcularComoElComprador(creada.cuerpo.id, 2_000);
-    await recalcularComoElComprador(creada.cuerpo.id, 2_000);
+    await comprarConFechaAnterior('2026-04-01', '400.00');
+    await comprarConFechaAnterior('2026-04-02', '600.00');
 
     const aplicacion = (await propietario.get(`${RUTA}/${creada.cuerpo.id}`)).cuerpo;
     const costos = (await propietario.get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
-    expect(aplicacion.costoTotal).toBe('60.00');
+    expect(aplicacion.costoTotal).toBe('40.00');
     expect(costos.filas.filter((f: { origen: string }) => f.origen === 'recalculo_de_insumos')).toHaveLength(2);
-    expect(costos.costoReal).toBe('60.00');
+    expect(costos.costoReal).toBe('40.00');
     const filas = await comoPropietario<{ tratamiento: string; diferencia: string }>(
       `select tratamiento, diferencia::text from cultivos.recalculos_de_insumos where aplicacion_id = $1`,
       [creada.cuerpo.id],
     );
     expect(filas).toEqual([
-      { tratamiento: 'al_ciclo', diferencia: '20.00' },
-      { tratamiento: 'al_ciclo', diferencia: '20.00' },
+      { tratamiento: 'al_ciclo', diferencia: '10.00' },
+      { tratamiento: 'al_ciclo', diferencia: '10.00' },
     ]);
   });
 

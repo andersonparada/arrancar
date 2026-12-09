@@ -33,7 +33,7 @@ export class RegistrarSalida {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeSalida, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas, catalogos } = this.dependencias;
-    const { registro, articulos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       await this.dependencias.almacen.bloquear(solicitud.renglones.map((renglon) => renglon.articuloId));
       const resueltos = await this.resolutor.resolver(solicitud.renglones);
       const conceptoDeGastoId = conceptoDeLaSalida(solicitud, resueltos);
@@ -41,13 +41,13 @@ export class RegistrarSalida {
       const plan = planDeSalida({ ...solicitud, conceptoDeGastoId, conLibroDeCompras, renglones: resueltos.renglones });
       await catalogos.exigirReferencias({ ...solicitud, conceptoDeGastoId: plan.conceptoDeGastoId });
       const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
-      return { registro, articulos: resueltos.articulos, dto: await consultas.documento(registro.documento.id) };
+      const { documento, movimientos } = registro;
+      await publicadorEventos.publicar([
+        eventoDeSalida({ empresaId: operador.empresaId, documento, movimientos, articulos: resueltos.articulos }),
+        ...registro.eventosDeRecalculo,
+      ]);
+      return consultas.documento(registro.documento.id);
     });
-    const { documento, movimientos } = registro;
-    await publicadorEventos.publicar([
-      eventoDeSalida({ empresaId: operador.empresaId, documento, movimientos, articulos }),
-      ...registro.eventosDeRecalculo,
-    ]);
     return documentoSegunLaVista(dto, vista);
   }
 }

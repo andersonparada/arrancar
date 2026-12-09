@@ -33,14 +33,15 @@ export class RecibirLineas {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeRecepcion, vista: VistaDelKardex): Promise<DocumentoDto[]> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { registros, articulos, dtos } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.recibir(operador, solicitud),
-    );
-    const eventos = registros.flatMap(({ documento, movimientos, eventosDeRecalculo }) => [
-      eventoDeRecepcion({ empresaId: operador.empresaId, documento, movimientos, articulos }),
-      ...eventosDeRecalculo,
-    ]);
-    await publicadorEventos.publicar(eventos);
+    const dtos = await unidadDeTrabajo.ejecutar(operador, async () => {
+      const { registros, articulos, dtos } = await this.recibir(operador, solicitud);
+      const eventos = registros.flatMap(({ documento, movimientos, eventosDeRecalculo }) => [
+        eventoDeRecepcion({ empresaId: operador.empresaId, documento, movimientos, articulos }),
+        ...eventosDeRecalculo,
+      ]);
+      await publicadorEventos.publicar(eventos);
+      return dtos;
+    });
     return dtos.map((dto) => documentoSegunLaVista(dto, vista));
   }
 

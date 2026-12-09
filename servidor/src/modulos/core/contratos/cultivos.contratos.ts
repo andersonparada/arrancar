@@ -31,7 +31,13 @@ export interface RenglonDeInsumoAplicado {
   movimientoId: string;
   articuloId: string;
   tipoDeInventario: string;
+  /** Lo que cargó el ciclo: el costo del renglón menos lo llevado a variación. */
   costoCentavos: number;
+  /**
+   * Lo que el recálculo llevó a variación con el ciclo cerrado (siempre 0 en `insumos_aplicados`). Al anular, el
+   * inventario recupera `costoCentavos + variacionCentavos`: el primero acredita el gasto del ciclo y el segundo, la variación.
+   */
+  variacionCentavos: number;
 }
 
 /** Lo que dicen los eventos de una aplicación de insumos. */

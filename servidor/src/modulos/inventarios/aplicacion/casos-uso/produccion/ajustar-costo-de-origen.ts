@@ -62,9 +62,11 @@ export class AjustarCostoDeOrigen {
   async ejecutar(operador: Operador, orden: Orden['datos']): Promise<Respuesta> {
     const monto = montoValido(orden);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { respuesta, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.ajustar(operador, orden, monto));
-    await publicadorEventos.publicar(eventos);
-    return respuesta;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { respuesta, eventos } = await this.ajustar(operador, orden, monto);
+      await publicadorEventos.publicar(eventos);
+      return respuesta;
+    });
   }
 
   private async ajustar(operador: Operador, orden: Orden['datos'], monto: bigint): Promise<Resultado> {
