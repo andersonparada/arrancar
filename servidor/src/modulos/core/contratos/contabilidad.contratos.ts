@@ -51,6 +51,17 @@ export const ROLES_DE_CUENTA = [
   'resultados_acumulados',
   'ajustes_de_ejercicios_anteriores',
   'reserva_legal',
+  // Cultivos (`docs/modulos/diseno-cultivos.md` §4.3)
+  'cultivos_en_proceso',
+  'plantaciones_en_formacion',
+  'jornales_por_pagar',
+  'costos_agricolas_por_distribuir',
+  'perdidas_agricolas',
+  'variacion_de_produccion_agricola',
+  'costos_agricolas_no_absorbidos',
+  'cargas_laborales_por_pagar',
+  'ingresos_por_produccion_en_formacion',
+  'renta_en_especie_por_pagar',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];

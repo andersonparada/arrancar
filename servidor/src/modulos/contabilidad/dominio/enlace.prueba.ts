@@ -103,6 +103,9 @@ describe('catálogo de roles', () => {
         'activo_fijo',
         'depreciacion_acumulada',
         'construcciones_en_curso',
+        'cultivos_en_proceso',
+        'plantaciones_en_formacion',
+        'costos_agricolas_por_distribuir',
       ].sort(),
     );
   });
@@ -148,6 +151,10 @@ describe('catálogo de roles', () => {
       'activo_fijo',
       'depreciacion_acumulada',
       'gasto_de_depreciacion',
+      'cultivos_en_proceso',
+      'plantaciones_en_formacion',
+      'costos_agricolas_por_distribuir',
+      'costos_agricolas_no_absorbidos',
     ]);
   });
 
@@ -157,5 +164,28 @@ describe('catálogo de roles', () => {
     expect(roles).toContain('puente_de_apertura');
     expect(roles).toContain('diferencial_realizado_ganancia');
     expect(roles).not.toContain('cuenta_bancaria');
+  });
+
+  it('los roles de Cultivos solo se enseñan con el módulo activo y llevan los nombres NIIF del contador', () => {
+    const sin = rolesDeLosModulos(new Set(['contabilidad']));
+    const con = rolesDeLosModulos(new Set(['contabilidad', 'cultivos']));
+
+    expect(sin).not.toContain('cultivos_en_proceso');
+    expect(con).toEqual(
+      expect.arrayContaining([
+        'cultivos_en_proceso',
+        'plantaciones_en_formacion',
+        'jornales_por_pagar',
+        'costos_agricolas_por_distribuir',
+        'perdidas_agricolas',
+        'variacion_de_produccion_agricola',
+        'costos_agricolas_no_absorbidos',
+        'cargas_laborales_por_pagar',
+        'ingresos_por_produccion_en_formacion',
+        'renta_en_especie_por_pagar',
+      ]),
+    );
+    expect(DEFINICIONES_DE_ROLES.cultivos_en_proceso.nombre).toContain('Activos biológicos corrientes');
+    expect(DEFINICIONES_DE_ROLES.plantaciones_en_formacion.nombre).toContain('Plantaciones en desarrollo');
   });
 });
