@@ -7,15 +7,12 @@ import { aEntero, aTexto, entre, fraccion, menor } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
 import type { NovedadValuada } from './valuacion.js';
 
-/**
- * El séptimo día es del jornalero y de quien cobra por día u hora; no del sueldo por mes, quincena o semana, que ya
- * incluye el descanso y los asuetos (CT art. 129; D22-4).
- */
-export function pagaSeptimoYAsuetos(condicion: CondicionDeCalculo): boolean {
-  return (
-    condicion.tipoDePago !== 'sueldo' || condicion.unidadDelSalario === 'dia' || condicion.unidadDelSalario === 'hora'
-  );
-}
+/** El séptimo día es del jornalero (jornal, destajo y mixto); el sueldo, sea cual sea su unidad, ya incluye el descanso (CT art. 129; D22-4). */
+export const pagaSeptimo = (condicion: CondicionDeCalculo): boolean => condicion.tipoDePago !== 'sueldo';
+
+/** El asueto se agrega al jornalero y al sueldo semanal; el de mes o quincena ya lo incluye (§3.9; D22-4, D22-6). */
+export const pagaAsueto = (condicion: CondicionDeCalculo): boolean =>
+  pagaSeptimo(condicion) || condicion.unidadDelSalario === 'semana';
 
 /** Las semanas de trabajo cuyo último día cae en el período, por su primer día (D22-7). */
 export function semanasQueTerminanEnElPeriodo(contexto: ContextoDeCalculo): string[] {
@@ -73,7 +70,7 @@ export function calcularSeptimo(contexto: ContextoDeCalculo, valuadas: readonly 
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
   for (const inicio of semanasQueTerminanEnElPeriodo(contexto)) {
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
-    if (tramo === undefined || !pagaSeptimoYAsuetos(tramo.condicion)) continue;
+    if (tramo === undefined || !pagaSeptimo(tramo.condicion)) continue;
     const septimo = septimoDeLaSemana(inicio, valuadas, divisor);
     if (septimo === null) continue;
     const { base, laborados, monto } = septimo;

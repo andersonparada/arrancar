@@ -49,6 +49,14 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
   return { lineas, diasPagados };
 }
 
+/** ¿Hubo algo que pagar? Días pagados o algún ingreso con monto: un descuento o un monto en cero no bastan (art. 88). */
+function hayDevengo(dias: readonly DiasDelTramo[], devengo: Devengo): boolean {
+  return (
+    dias.some((tramo) => tramo.pagados.num > 0n) ||
+    devengo.lineas.some((linea) => linea.tipo === 'ingreso' && linea.monto > 0)
+  );
+}
+
 /** Las cuotas, los aportes y las provisiones: se calculan sobre las bases de lo ya devengado. */
 function lineasDeCargas(contexto: ContextoDeCalculo, ingresos: readonly LineaCalculada[]): LineaCalculada[] {
   const bases = basesDe(ingresos);
@@ -119,7 +127,7 @@ export function calcularRecibo(entrada: EntradaDeCalculo): ResultadoDelCalculo {
   const contexto = crearContexto(entrada);
   const dias = diasDeLosTramos(contexto);
   const devengo = devengoDelPeriodo(contexto, dias);
-  if (dias.every((tramo) => tramo.esJornalero) && devengo.lineas.length === 0) {
+  if (dias.every((tramo) => tramo.esJornalero) && !hayDevengo(dias, devengo)) {
     return { hayRecibo: false, aviso: { codigo: 'jornalero_sin_dias', detalle: null } };
   }
   const bonificacion = calcularBonificacion(contexto, devengo.diasPagados);

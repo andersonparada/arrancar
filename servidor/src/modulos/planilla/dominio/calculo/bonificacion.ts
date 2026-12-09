@@ -5,7 +5,7 @@ import { aEntero, aTexto, entre, fraccion, menor, por, sumaDe, type Fraccion } f
 import { lineaDe } from './lineas.js';
 import type { LineaCalculada } from './salida.js';
 
-/** Los días del mes con que se divide la bonificación: valor diario = mensual ÷ 30 (D22-2), sea cual sea el mes. */
+/** Los días del mes con que se divide la bonificación: valor diario = mensual ÷ 30 (D22-2); en un mes más corto, ÷ sus días. */
 const DIAS_DE_LA_BONIFICACION = 30;
 /** Horas semanales de la jornada diurna: contra ellas se prorratea la jornada parcial (P-20). */
 const HORAS_SEMANALES_DE_REFERENCIA = 44;
@@ -34,7 +34,7 @@ export function calcularBonificacion(
 ): LineaCalculada | null {
   const concepto = contexto.conceptoDeSistema('bonificacion_incentivo');
   const mensual = centavosDeTexto(contexto.entrada.parametros.bonificacionIncentivoMensual);
-  const diario = entre(mensual, fraccion(DIAS_DE_LA_BONIFICACION));
+  const diario = entre(mensual, fraccion(Math.min(DIAS_DE_LA_BONIFICACION, contexto.convencion.divisorMensual)));
   const partes = [...dias].map(([tramo, pagados]) => por(por(diario, pagados), factorDeLaJornada(tramo, contexto)));
   const totalDeDias = sumaDe([...dias.values()]);
   const resto = restoDelMes(aEntero(mensual), contexto.entrada.aplicadoEnElMes.get(concepto.id) ?? 0);

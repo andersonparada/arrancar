@@ -102,9 +102,27 @@ function lineaDelAsignado(asignado: ConceptoAsignado, dias: Dias, contexto: Cont
   }
 }
 
+/** Un monto fijo sin proporcionalidad se paga o descuenta una sola vez por recibo, con el valor del último tramo. */
+const esUnicoPorRecibo = ({ concepto }: ConceptoAsignado): boolean =>
+  concepto.formaDeCalculo === 'monto_fijo' && !concepto.proporcional;
+
+/** Los conceptos únicos por recibo con el último tramo en que están asignados. */
+function ultimoTramoDeLosUnicos(tramos: readonly Dias[]): Map<string, Dias> {
+  const ultimos = new Map<string, Dias>();
+  for (const dias of tramos) {
+    for (const asignado of dias.tramo.asignados.filter(esUnicoPorRecibo)) ultimos.set(asignado.concepto.id, dias);
+  }
+  return ultimos;
+}
+
 /** Las líneas que los conceptos de la condición pagan o descuentan por sí solos, tramo por tramo. */
 export function lineasDeLaCondicion(tramos: readonly Dias[], contexto: ContextoDeCalculo): LineaCalculada[] {
+  const ultimos = ultimoTramoDeLosUnicos(tramos);
+  const toca = (asignado: ConceptoAsignado, dias: Dias): boolean =>
+    !esUnicoPorRecibo(asignado) || ultimos.get(asignado.concepto.id) === dias;
   return tramos.flatMap((dias) =>
-    dias.tramo.asignados.flatMap((asignado) => lineaDelAsignado(asignado, dias, contexto) ?? []),
+    dias.tramo.asignados
+      .filter((asignado) => toca(asignado, dias))
+      .flatMap((asignado) => lineaDelAsignado(asignado, dias, contexto) ?? []),
   );
 }

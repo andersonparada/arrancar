@@ -5,7 +5,7 @@ import { diasLaboradosDeJornalero } from './dias.js';
 import type { TramoDeCalculo } from './entrada.js';
 import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
-import { devengadoDeLaSemana, pagaSeptimoYAsuetos } from './septimo.js';
+import { devengadoDeLaSemana, pagaAsueto } from './septimo.js';
 import { salarioDiario } from './tarifas.js';
 import type { NovedadValuada } from './valuacion.js';
 
@@ -38,7 +38,7 @@ export function calcularAsuetos(contexto: ContextoDeCalculo, valuadas: readonly 
   const { asuetos, periodo, tramos, fechaAncla } = contexto.entrada;
   for (const asueto of asuetos.filter(({ fecha }) => estaEnElRango(fecha, periodo))) {
     const tramo = tramos.find((candidato) => estaEnElRango(asueto.fecha, candidato));
-    if (tramo === undefined || !pagaSeptimoYAsuetos(tramo.condicion)) continue;
+    if (tramo === undefined || !pagaAsueto(tramo.condicion)) continue;
     const dias = asueto.medioDia ? fraccion(1, 2) : fraccion(1);
     const promedio = promedioDiario({ fecha: asueto.fecha, tramo }, valuadas, contexto);
     const semanaDesde = inicioDeLaSemana(asueto.fecha, fechaAncla);
