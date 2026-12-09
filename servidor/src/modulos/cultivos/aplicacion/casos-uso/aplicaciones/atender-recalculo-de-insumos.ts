@@ -1,0 +1,70 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { EventoRegistrado } from '../../../../core/contratos/core.contratos.js';
+import { InsumosRecalculados } from '../../../dominio/eventos.js';
+import type { InsumoAfectado, RecalculosDeInsumos } from '../../puertos/aplicaciones.js';
+
+const NOMBRE_DEL_EVENTO = 'inventarios.costo_recalculado';
+
+/** Lo que Cultivos usa de `inventarios.costo_recalculado`. */
+interface DiferenciasDeCosto {
+  diferencias: Array<{ movimientoId: string; diferenciaCentavos: number }>;
+}
+
+interface Recalculo {
+  operador: Operador;
+  eventoId: string;
+  fecha: string;
+  afectado: InsumoAfectado;
+  diferenciaCentavos: number;
+}
+
+/**
+ * Escucha `core.eventos_registrados`: cuando Inventarios recostea una salida a producción de una aplicación (una compra
+ * con fecha anterior, una anulación), la diferencia llega al ciclo si está abierto y a variación si ya cerró. Corre
+ * dentro de la transacción de quien causó el recálculo, que puede no ver la localidad del ciclo: lee y escribe por
+ * funciones `security definer` y no por la RLS del operador (S-1, §5.17).
+ */
+export class AtenderRecalculoDeInsumos {
+  constructor(
+    private readonly dependencias: {
+      recalculos: RecalculosDeInsumos;
+      reloj: Reloj;
+      publicadorDeEventos: PublicadorEventos;
+    },
+  ) {}
+
+  async ejecutar(operador: Operador, eventos: readonly EventoRegistrado[]): Promise<void> {
+    for (const evento of eventos) {
+      if (evento.nombre !== NOMBRE_DEL_EVENTO) continue;
+      await this.recalcular(operador, evento);
+    }
+  }
+
+  private async recalcular(operador: Operador, evento: EventoRegistrado): Promise<void> {
+    const { diferencias } = evento.datos as DiferenciasDeCosto;
+    const afectados = await this.dependencias.recalculos.aplicacionesDe(diferencias.map((d) => d.movimientoId));
+    if (afectados.length === 0) return;
+    const fecha = await this.dependencias.reloj.hoy(operador);
+    for (const afectado of afectados) {
+      const diferencia = diferencias.find((d) => d.movimientoId === afectado.movimientoId);
+      if (diferencia) await this.registrar({ operador, eventoId: evento.id, fecha, afectado, ...diferencia });
+    }
+  }
+
+  /** Registra la diferencia y, si era nueva, la anuncia a los demás módulos. */
+  private async registrar({ operador, eventoId, fecha, afectado, diferenciaCentavos }: Recalculo): Promise<void> {
+    const { aplicacionId, movimientoId, cicloId, localidadId, cultivoId, claseDeCiclo } = afectado;
+    const tratamiento = await this.dependencias.recalculos.registrar({
+      ...{ aplicacionId, movimientoId, eventoId, fecha, diferenciaCentavos },
+    });
+    if (tratamiento === null) return;
+    await this.dependencias.publicadorDeEventos.publicar([
+      new InsumosRecalculados({
+        ...{ localidadId, cicloId, cultivoId, claseDeCiclo, fecha, aplicacionId, diferenciaCentavos, tratamiento },
+        empresaId: operador.empresaId,
+      }),
+    ]);
+  }
+}

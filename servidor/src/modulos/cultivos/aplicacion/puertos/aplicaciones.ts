@@ -1,0 +1,100 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { Aplicacion, AplicacionId } from '../../dominio/aplicacion.js';
+import type { AplicacionDto, FiltrosDeAplicaciones } from '../dto/aplicacion.dto.js';
+
+/** Guarda y recupera las aplicaciones. La seguridad por empresa, localidad y bodega (RLS) limita lo que se ve. */
+export interface RepositorioDeAplicaciones {
+  /** La aplicación con su fila bloqueada hasta el fin de la transacción. */
+  buscarBloqueando(id: AplicacionId): Promise<Aplicacion | null>;
+  /** Guarda la aplicación y sus renglones. */
+  agregar(aplicacion: Aplicacion): Promise<void>;
+  /** Guarda la anulación (lo único que cambia de una aplicación registrada). */
+  guardarAnulacion(aplicacion: Aplicacion): Promise<void>;
+  /** Lo recalculado que se llevó a variación (ciclo ya cerrado) y no está en el auxiliar, en centavos con signo. */
+  variacionesDe(aplicacionId: string): Promise<number>;
+}
+
+/** Lecturas para pantallas: devuelven datos planos con el dinero completo (el caso de uso lo recorta). */
+export interface ConsultasDeAplicaciones {
+  listar(filtros: FiltrosDeAplicaciones): Promise<AplicacionDto[]>;
+  /** @throws RecursoNoEncontrado si no existe o el operador no la ve. */
+  obtener(aplicacionId: string): Promise<AplicacionDto>;
+}
+
+/** Lo de la labor de la que salen los insumos. */
+export interface LaborParaAplicar {
+  cicloId: string;
+  rubroId: string;
+  estado: 'vigente' | 'anulada';
+}
+
+/** Lo de un insumo que la aplicación necesita: su carencia, la dosis recomendada y su tipo de inventario. */
+export interface InsumoParaAplicar {
+  nombre: string;
+  tipoDeInventario: string;
+  diasDeCarencia: number | null;
+  /** Por hectárea, en la unidad base del artículo. */
+  dosisRecomendada: string | null;
+}
+
+/** Lo que una aplicación comprueba de otros registros de la empresa (siempre por su RLS). */
+export interface ReferenciasDeAplicaciones {
+  labor(laborId: string): Promise<LaborParaAplicar | null>;
+  rubroActivo(rubroId: string): Promise<boolean>;
+  /** Los artículos que existen y el operador ve, por su id. */
+  insumos(articuloIds: readonly string[]): Promise<Map<string, InsumoParaAplicar>>;
+}
+
+export interface SalidaPedida {
+  aplicacionId: string;
+  bodegaId: string;
+  fecha: string;
+  renglones: Array<{ articuloId: string; loteId: string | null; cantidad: string; unidadId: string | null }>;
+}
+
+/** Lo que Inventarios dejó por cada insumo, en el orden pedido. */
+export interface InsumoSacado {
+  movimientoId: string;
+  articuloId: string;
+  loteId: string | null;
+  costoCentavos: number;
+  /** En la unidad base del artículo. */
+  cantidadBase: string;
+  cantidadEscrita: string;
+  unidadEscritaId: string | null;
+}
+
+export interface SalidaHecha {
+  documentoId: string;
+  renglones: InsumoSacado[];
+}
+
+/** Las órdenes que Cultivos le pide a Inventarios, que atiende por el mediador. */
+export interface InventarioParaAplicar {
+  /** @throws ExistenciaNegativa, MesCerrado, RecursoNoEncontrado (la bodega o un artículo que el operador no ve)… */
+  sacar(operador: Operador, pedido: SalidaPedida): Promise<SalidaHecha>;
+  anular(operador: Operador, entrada: { aplicacionId: string; motivo: string }): Promise<void>;
+}
+
+/** Un insumo ya aplicado que Inventarios recosteó, con lo del ciclo que hace falta para anunciarlo. */
+export interface InsumoAfectado {
+  movimientoId: string;
+  aplicacionId: string;
+  cicloId: string;
+  localidadId: string;
+  cultivoId: string;
+  claseDeCiclo: string;
+}
+
+/** El recálculo de los insumos aplicados, que corre con funciones acotadas y no con la RLS del operador (S-1). */
+export interface RecalculosDeInsumos {
+  aplicacionesDe(movimientoIds: readonly string[]): Promise<InsumoAfectado[]>;
+  /** @returns cómo se trató la diferencia, o `null` si ya estaba registrada o la aplicación ya no existe. */
+  registrar(entrada: {
+    aplicacionId: string;
+    movimientoId: string;
+    eventoId: string;
+    fecha: string;
+    diferenciaCentavos: number;
+  }): Promise<'al_ciclo' | 'a_variacion' | null>;
+}

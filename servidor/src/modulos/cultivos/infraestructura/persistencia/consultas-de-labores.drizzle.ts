@@ -1,11 +1,13 @@
 import { and, asc, desc, eq, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { bodegas } from '../../../inventarios/infraestructura/persistencia/bodegas.tablas.js';
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
 import type { CamposRecientesDto, FiltrosDeLabores, LaborDto } from '../../aplicacion/dto/labor.dto.js';
 import type { ConsultasDeLabores } from '../../aplicacion/puertos/labores.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { avisosDeLabor } from '../../dominio/avisos-de-labor.js';
+import { aplicaciones } from './aplicaciones.tablas.js';
 import { ciclos } from './ciclos.tablas.js';
 import { labores } from './labores.tablas.js';
 import { porcentajesDelPresupuesto } from './porcentajes-del-presupuesto.drizzle.js';
@@ -132,7 +134,20 @@ export class ConsultasDeLaboresDrizzle implements ConsultasDeLabores {
     return {
       ciclos: ciclosUsados.map((ciclo) => ({ ...ciclo, porcentajeDelPresupuesto: porcentajes.get(ciclo.id) ?? null })),
       tiposDeLabor: await this.tiposUsados(propias),
+      bodegas: await this.bodegasUsadas(usuarioId),
     };
+  }
+
+  /** Las bodegas de sus últimas aplicaciones: la RLS de Inventarios solo deja las que el usuario ve (S-6). */
+  private bodegasUsadas(usuarioId: string) {
+    return transaccionEnCurso()
+      .select({ id: bodegas.id, nombre: bodegas.nombre })
+      .from(aplicaciones)
+      .innerJoin(bodegas, eq(aplicaciones.bodegaId, bodegas.id))
+      .where(and(eq(aplicaciones.creadoPor, usuarioId), gte(aplicaciones.creadoEn, HACE_30_DIAS)))
+      .groupBy(bodegas.id)
+      .orderBy(desc(sql`max(${aplicaciones.creadoEn})`))
+      .limit(5);
   }
 
   private ciclosAbiertosUsados(propias: SQL | undefined) {
