@@ -7424,3 +7424,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   V-5, V-7 y V-9 siguen sin dictamen del contador (se aplicó lo conservador del diseño); falta el umbral de aprobaciones en
   quetzales y la regla de la tarjeta bimonetaria.
 
+- **2026-12-02 · MM-C6 (Multimoneda, Cuentas por pagar, servidor): respuestas a las preguntas de §9.2.** Cuentas por pagar responde
+  `multimoneda.partidas_en_moneda_extranjera` (cada cargo y nota en moneda extranjera con valor original sin retención, saldos al inicio y
+  al final y liquidaciones de pagos, notas, ajustes y apertura, que cuadran por construcción con el saldo al corte; los saldos iniciales
+  nacen en la fecha de corte) y `multimoneda.operaciones_con_tipo_por_revisar` (saldos iniciales, pagos de la misma moneda, aplicaciones de
+  notas y ajustes con el tipo guardado). Sin migración. Al unir la rama con main se renumeraron las migraciones por el cruce con
+  `0043_plantillas_de_cheque_en_capas` de Bancos (`0043_multimoneda` pasó a `0044_multimoneda`) y `0016_ct0d_destino_del_faltante` de
+  Cuentas por pagar (`0016_pago_con_tarjeta`, `0017_multimoneda` y `0018_tarjeta_cruza_monedas` pasaron a `0017`, `0018` y `0019`; sus
+  instantáneas se rehicieron sumando lo de CT-0d). Pendientes: documentos anulados dentro del mes con saldo extranjero, y la fecha del
+  tipo que no guardan pagos, notas y ajustes. Detalle en `docs/modulos/diseno-multimoneda.md` (MM-C6: lo programado).

@@ -24,7 +24,7 @@ export interface ParametrosDeCorte {
 const HORA_DE_GUATEMALA = "'America/Guatemala'";
 
 /** El día de Guatemala de una marca de tiempo. */
-const diaEnGuatemala = (columna: string): SQL => sql.raw(`(${columna} at time zone ${HORA_DE_GUATEMALA})::date`);
+export const diaEnGuatemala = (columna: string): SQL => sql.raw(`(${columna} at time zone ${HORA_DE_GUATEMALA})::date`);
 
 /** Desde qué día cuenta un documento (§2.2): su emisión, o la fecha de inicio si es del libro y se emitió antes. */
 export const fechaDeEfectoDelDocumentoSql = (fechaDeInicio: string | null): SQL =>
