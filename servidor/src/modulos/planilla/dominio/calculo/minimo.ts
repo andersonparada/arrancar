@@ -23,10 +23,23 @@ function especieQueCuenta(lineas: readonly LineaCalculada[], dias: readonly Dias
   return Math.min(especie, Math.floor((salario * PORCENTAJE_TOPE_DE_LA_ESPECIE) / 100));
 }
 
-/** El mínimo diario, proporcional a las horas de la jornada parcial del último tramo. */
-function minimoDeLaJornada(minimo: number, dias: readonly DiasDelTramo[]) {
+/**
+ * El mínimo por día del último tramo. El mínimo mensual publicado es el diario × 365/12: quien cobra por mes o quincena
+ * se compara con esa equivalencia repartida entre los días del mes (30 o los reales), no con el diario a secas.
+ */
+function minimoPorDia(minimo: number, dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo) {
+  const ultimo = dias[dias.length - 1];
+  const diario = deCentavosEnteros(minimo);
+  const unidad = ultimo?.tramo.condicion.unidadDelSalario;
+  if (ultimo === undefined || ultimo.esJornalero || (unidad !== 'mes' && unidad !== 'quincena')) return diario;
+  const delMes = unidad === 'mes' ? contexto.convencion.divisorMensual : 30;
+  return por(diario, fraccion(365, 12 * delMes));
+}
+
+/** El mínimo por día, proporcional a las horas de la jornada parcial del último tramo. */
+function minimoDeLaJornada(minimo: number, dias: readonly DiasDelTramo[], contexto: ContextoDeCalculo) {
   const condicion = dias[dias.length - 1]?.tramo.condicion;
-  const completo = deCentavosEnteros(minimo);
+  const completo = minimoPorDia(minimo, dias, contexto);
   if (condicion?.jornada !== 'parcial' || condicion.horasSemanales === null) return completo;
   const horas = fraccion(Math.round(Number(condicion.horasSemanales) * 10), 10);
   return por(completo, menor(fraccion(1), entre(horas, fraccion(HORAS_SEMANALES_DE_REFERENCIA))));
@@ -48,5 +61,5 @@ export function estaBajoElMinimo(
   const salario = lineas.filter(esSalarioPorJornada).filter((l) => l.naturaleza !== 'especie_alimentos_campo');
   const dinero = salario.reduce((suma, linea) => suma + linea.monto, 0);
   const total = dinero + especieQueCuenta(lineas, dias, dinero);
-  return esMenor(entre(fraccion(total), trabajados), minimoDeLaJornada(minimoDiario, dias));
+  return esMenor(entre(fraccion(total), trabajados), minimoDeLaJornada(minimoDiario, dias, contexto));
 }

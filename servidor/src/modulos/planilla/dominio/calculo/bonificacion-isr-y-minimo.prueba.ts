@@ -77,9 +77,9 @@ describe('ISR en fase 1: monto mensual con tope por mes calendario (C10)', () =>
     expect(montoDe(mitad, 'ISR')).toBe(20_000);
   });
 
-  it('cada planilla semanal retiene lo que corresponde a sus 7 días', () => {
-    expect(montoDe(reciboDe(semanal(0)), 'ISR')).toBe(9_333);
-    expect(montoDe(reciboDe(semanal(28_000)), 'ISR')).toBe(9_333);
+  it('cada planilla semanal retiene lo que corresponde a sus 7 días de los 31 reales del mes', () => {
+    expect(montoDe(reciboDe(semanal(0)), 'ISR')).toBe(9_032);
+    expect(montoDe(reciboDe(semanal(18_064)), 'ISR')).toBe(9_032);
   });
 
   it('en la quinta semana no retiene más de lo que falta del mes', () => {
@@ -91,7 +91,7 @@ describe('ISR en fase 1: monto mensual con tope por mes calendario (C10)', () =>
     const recibo = reciboDe(semanal(0));
 
     expect(recibo.bases.seguridadSocial).toBe(100_000);
-    expect(recibo.descuentos).toBe(4_830 + 9_333);
+    expect(recibo.descuentos).toBe(4_830 + 9_032);
   });
 });
 

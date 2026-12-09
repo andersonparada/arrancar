@@ -11,6 +11,7 @@ import { aTexto, sumaDe, sumar, CERO, type Fraccion } from './fraccion.js';
 import { lineasDeLaCondicion } from './lineas-de-condicion.js';
 import { lineasDeNovedades, novedadesPagables, valuarNovedades } from './lineas-de-novedades.js';
 import { aplicarDescuentos } from './neto.js';
+import { lineasDePermisosConGoce } from './permisos-con-goce.js';
 import { calcularProvisiones } from './provisiones.js';
 import type { LineaCalculada, ReciboCalculado, ResultadoDelCalculo } from './salida.js';
 import { calcularSeptimo } from './septimo.js';
@@ -42,6 +43,7 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
   const lineas = [
     ...aplicarTopeMensual(lineasDeLaCondicion(dias, contexto), contexto),
     ...lineasDeNovedades(contexto),
+    ...lineasDePermisosConGoce(contexto, dias),
     ...septimo.lineas,
     ...asuetos.lineas,
     ...calcularSuspensionSinIgss(contexto),

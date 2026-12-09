@@ -1,5 +1,6 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { EspecieNoAdmitida } from '../errores-de-trabajador.js';
+import { ultimoDiaDelMes } from '../periodos-de-planilla.js';
 import { diasDeLaUnidad, diasDelRango } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { DiasDelTramo } from './dias.js';
@@ -51,10 +52,14 @@ function montoFijo(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeC
   return lineaDe(asignado.concepto, { monto: aEntero(monto), origen: 'condicion', valor: texto });
 }
 
-/** Un monto por mes calendario repartido por los días en la relación; el tope del mes lo pone el motor (C10). */
+/** Los días que reparten el monto mensual: 30 con el mes comercial; con días reales, los del mes en que termina el período. */
+const diasQueRepartenElMes = ({ convencion }: ContextoDeCalculo, hasta: string): number =>
+  convencion.comercial ? convencion.divisorMensual : Number(ultimoDiaDelMes(hasta).slice(8));
+
+/** Un monto por mes calendario repartido por los días en la relación; el tope y el cierre del mes los pone el motor (C10). */
 function montoMensual(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada {
   const tarifa = valorPactado(asignado.concepto, dias.tramo, contexto.convencion);
-  const proporcion = entre(fraccion(dias.enLaRelacion), fraccion(contexto.convencion.divisorMensual));
+  const proporcion = entre(fraccion(dias.enLaRelacion), fraccion(diasQueRepartenElMes(contexto, dias.tramo.hasta)));
   return lineaDe(asignado.concepto, {
     monto: aEntero(por(tarifa.centavos, proporcion)),
     origen: 'condicion',

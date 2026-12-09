@@ -52,7 +52,7 @@ export function calcularAsuetos(contexto: ContextoDeCalculo, valuadas: readonly 
         semanaDesde,
       }),
     );
-    sumarDiasAlTramo(resultado, tramo, dias);
+    if (tramo.condicion.tipoDePago !== 'sueldo') sumarDiasAlTramo(resultado, tramo, dias);
   }
   return resultado;
 }

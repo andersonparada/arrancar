@@ -2346,5 +2346,9 @@ Decisiones del paso:
   cálculo legal, auditadas).
 - **Pendiente de otros pasos**: calcular y guardar (PL-6, con la lectura de cifras y el cálculo de `aplicadoEnElMes`,
   `diasYaCubiertos` y `diasSinDocumentoPrevios`), prelación y embargos (PL-8), reparto del costo (`reparto-de-costo`, PL-11),
-  pago de permisos con goce y vacaciones gozadas del jornalero (hoy el permiso con goce suma días pagados pero no genera una línea
-  de pago) y C6 (vacaciones en el promedio).
+  vacaciones gozadas del jornalero y C6 (vacaciones en el promedio). El permiso con goce del jornalero ya se paga en PL-5
+  (`permisos-con-goce.ts`: línea de sistema con la tarifa por día; sin tarifa, aviso `permiso_con_goce_sin_tarifa`).
+- **Correcciones de la revisión de PL-5**: el monto mensual (ISR, C10) se reparte con los días reales del mes cuando no hay mes
+  comercial y la última planilla del mes retiene lo que falte (la suma del mes da el monto exacto); el sueldo de mes o quincena
+  se compara con el mínimo diario × 365/12; el asueto del sueldo semanal no suma días pagados; una incapacidad del IGSS en
+  varias novedades seguidas cuenta un solo inicio (se mira si otra novedad cubre el día anterior).
