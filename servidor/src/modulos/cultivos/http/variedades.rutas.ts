@@ -1,0 +1,28 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { proteger } from '../../core/compartido/http/guardias.js';
+import type { VariedadesControlador } from './variedades.controlador.js';
+import { esquemaParamsDeCultivo, esquemaParamsVariedad, esquemaVariedad } from './variedades.esquemas-http.js';
+
+const etiquetas = ['Cultivos'];
+const RUTA = '/cultivos/cultivos/:cultivoId/variedades';
+
+/** Las variedades son parte del catálogo de cultivos y usan sus permisos. */
+export function rutasVariedades(controlador: VariedadesControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.get(RUTA, {
+      schema: { tags: etiquetas, params: esquemaParamsDeCultivo },
+      preHandler: proteger({ permiso: 'cultivos.cultivos.ver' }),
+      handler: controlador.listar,
+    });
+    app.post(RUTA, {
+      schema: { tags: etiquetas, params: esquemaParamsDeCultivo, body: esquemaVariedad },
+      preHandler: proteger({ permiso: 'cultivos.cultivos.editar' }),
+      handler: controlador.crear,
+    });
+    app.put(`${RUTA}/:variedadId`, {
+      schema: { tags: etiquetas, params: esquemaParamsVariedad, body: esquemaVariedad },
+      preHandler: proteger({ permiso: 'cultivos.cultivos.editar' }),
+      handler: controlador.actualizar,
+    });
+  };
+}

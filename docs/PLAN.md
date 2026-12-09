@@ -6984,3 +6984,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   marcan «Intereses y recargos a proveedores» y «Comisiones bancarias» (intereses y cargos son gasto, NIIF 25.2); publicidad,
   administración y otros los marca la empresa. Cultivos la leerá en CU-5 (`concepto_no_asignable`). Sin tablas nuevas, así que
   no cambia la clasificación de privilegios.
+- **2026-12-08 — CU-1 (Cultivos, servidor): esqueleto y catálogos.** Módulo `cultivos` (`dependeDe: parcelas, inventarios`;
+  `usaTablasDe: libro-de-compras, bancos, activos-fijos, cuentas-por-cobrar`), migración `0000_cu1_catalogos` con ocho tablas
+  (cultivos con `tratamiento_de_siembra` y los tiempos sugeridos de §22.11, variedades, productos de cultivo con destino,
+  `cuenta_en_produccion` y merma, rubros, tipos de labor, destinos, jornaleros y datos de insumos). Configuración de §10.4 y §22.1,
+  permisos por recurso, Excel de seis recursos, semilla perezosa de catálogos y `restricciones-de-cultivos.ts`. Decisiones en
+  `diseno-cultivos.md` (final): solo inactivar (eliminar espera a CU-2/CU-3), semilla al listar y no al encender el módulo,
+  destinos con permisos propios. Sin pantallas (CU-1c).
