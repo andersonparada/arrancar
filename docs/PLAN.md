@@ -6986,3 +6986,18 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   control no lleva partida (no va al balance; la puente conserva el costo hasta que el contador decida su gasto). La cuadratura de Activos fijos cuenta los
   costos de compra y manuales por el día en que se capitalizaron y anularon (`fechasDeCostos: 'del_asiento'`), no por la fecha del documento; los reportes no
   cambian. Prueba de API nueva con la revisión del mes anterior (`contabilidad-hechos-activos-fijos-cuadratura`). Pendientes en `diseno-contabilidad.md` (11 y 12).
+- **2026-12-02 — CT-5 (Contabilidad, Bancos y Libro de compras, servidor): reglas de Bancos y pregunta `estado_de_la_fecha`.**
+  Contabilidad contabiliza los 7 eventos de Bancos (§7, con E-3): nota o cheque sin origen (banco contra el concepto de cada
+  parte; intereses con el ISR retenido como gasto en `isr_sobre_intereses` y el ingreso por el bruto; lo marcado para Cuentas por
+  pagar a `pagos_por_aplicar`), transferencia (una partida con origen `bancos.transferencias`), anular, eliminar, corregir
+  (anula o reversa la partida y arma la nueva: plan nuevo `correccion`) y reclasificar (partida de hoy entre las cuentas de los
+  conceptos; si caen en la misma cuenta no hay partida). La pregunta `contabilidad.estado_de_la_fecha` ya la responde
+  Contabilidad (sin crear el mes). Bancos la usa para que el cheque de un mes cerrado se anule siempre con inverso y para no
+  eliminar ni blanquear lo de un mes cerrado (`movimiento_en_periodo_contable_cerrado`); el Libro de compras, para no eliminar un
+  documento cuyo mes de efecto cerró (`documento_contabilizado_en_periodo_cerrado`). El evento `movimiento_reclasificado` ganó
+  `tipo`, `marcadoAntes`, `marcadoDespues` y `revertido` (un movimiento ya revertido no se reclasifica en Contabilidad:
+  su partida y su reversa se compensan, `sin_partida`). Sin migraciones. Revisión de Opus corregida: reclasificar solo contabiliza si
+  el origen tiene partidas vigentes (`soloConPartidaVigente`: un cheque anulado sin inverso o un movimiento anterior al inicio
+  quedan `sin_partida`), y la regla `comision_con_factura` (CT-P15) ya existe: el concepto del evento trae `admiteFactura` y la
+  variable de empresa `contabilidad.bancos.comisiones_con_factura` (por omisión `por_libro_de_compras`) decide. Pendiente: llevar
+  al contador la eliminación de transferencias. Detalle en `docs/modulos/diseno-contabilidad.md` (CT-5 hecho).

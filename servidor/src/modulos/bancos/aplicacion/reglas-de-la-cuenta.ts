@@ -1,3 +1,4 @@
+import type { PeriodosContables } from '../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../dominio/centavos.js';
 import {
@@ -13,6 +14,7 @@ import {
   MovimientoAntesDeLaFechaDeInicio,
 } from '../dominio/errores-de-apertura.js';
 import { fechaDeCorte } from '../dominio/apertura.js';
+import { MovimientoEnPeriodoContableCerrado } from '../dominio/errores-de-contabilidad.js';
 import { TIPO_TARJETA } from '../dominio/datos-de-tarjeta.js';
 import type { CargaInicial } from './puertos/carga-inicial.js';
 import type { ConsultasMovimientos, SaldoPrincipalDeLaCuenta } from './puertos/consultas-movimientos.js';
@@ -36,6 +38,8 @@ interface Dependencias {
   politicaDeSobregiro: PoliticaDeSobregiro;
   /** La fecha de inicio de la empresa: sin saldo inicial en la cuenta, nada nuevo se registra antes de ella. */
   cargaInicial: CargaInicial;
+  /** Qué meses ya cerró Contabilidad; sin él (o sin Contabilidad) todo mes está abierto. */
+  periodosContables?: PeriodosContables;
 }
 
 /**
@@ -49,6 +53,17 @@ export class ReglasDeLaCuenta {
     if (cambio.queda) await this.revisarSaldoInicial(operador, cambio, cambio.queda);
     await this.revisarMesConciliado(cambio);
     await this.revisarSobregiro(operador, cambio);
+  }
+
+  /** El mes de la fecha ya cerró en Contabilidad: lo hecho en él no se deshace «como si nunca hubiera existido». */
+  async periodoContableCerrado(operador: Operador, fecha: string): Promise<boolean> {
+    const { periodosContables } = this.dependencias;
+    return !!periodosContables && !(await periodosContables.estadoDe(operador, fecha)).abierta;
+  }
+
+  /** @throws MovimientoEnPeriodoContableCerrado si el mes de la fecha ya cerró en Contabilidad (se anula, no se elimina). */
+  async exigirPeriodoContableAbierto(operador: Operador, fecha: string): Promise<void> {
+    if (await this.periodoContableCerrado(operador, fecha)) throw new MovimientoEnPeriodoContableCerrado(fecha);
   }
 
   /**

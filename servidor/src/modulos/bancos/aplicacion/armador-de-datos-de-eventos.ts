@@ -7,6 +7,10 @@ import { MODULO_CUENTAS_POR_PAGAR } from '../dominio/conceptos-reservados.js';
 import type { ConceptosDeMovimientos } from './conceptos-de-movimientos.js';
 import type { MovimientoDto } from './dto/movimiento.dto.js';
 
+/** La nota está marcada para que Cuentas por pagar la aplique a facturas. */
+export const marcadaParaCuentasPorPagar = (movimiento: Pick<MovimientoDto, 'marcadaParaModulo'>): boolean =>
+  movimiento.marcadaParaModulo === MODULO_CUENTAS_POR_PAGAR;
+
 /** Un monto opcional en centavos; nulo si no lo hay. */
 function centavosOpcionales(monto: string | null | undefined): number | null {
   return monto === null || monto === undefined ? null : aCentavos(monto);
@@ -32,8 +36,10 @@ export class ArmadorDeDatosDeEventos {
 
   /** Un concepto con su monto, tal como lo dicen los eventos. */
   async concepto(conceptoId: string, montoCentavos: number): Promise<ConceptoEnElEvento> {
-    const { claveDeSistema, actividadDeFlujo } = (await this.conceptos.existente(conceptoId)).instantanea();
-    return { conceptoId, claveDeSistema, actividadDeFlujo, montoCentavos };
+    const { claveDeSistema, actividadDeFlujo, admiteFactura } = (
+      await this.conceptos.existente(conceptoId)
+    ).instantanea();
+    return { conceptoId, claveDeSistema, actividadDeFlujo, admiteFactura, montoCentavos };
   }
 
   async movimiento(empresaId: string, movimiento: MovimientoDto): Promise<DatosDeMovimientoEnElEvento> {
@@ -45,7 +51,7 @@ export class ArmadorDeDatosDeEventos {
       fecha: movimiento.fecha,
       montoCentavos: aCentavos(movimiento.monto),
       conceptos: await this.conceptosDe(movimiento),
-      marcadoParaCuentasPorPagar: movimiento.marcadaParaModulo === MODULO_CUENTAS_POR_PAGAR,
+      marcadoParaCuentasPorPagar: marcadaParaCuentasPorPagar(movimiento),
       interesBrutoCentavos: centavosOpcionales(movimiento.interesBruto),
       isrRetenidoCentavos: centavosOpcionales(movimiento.isrRetenido),
       beneficiario: movimiento.beneficiario,

@@ -87,7 +87,7 @@ describe('contabilizar lo que registra Libro de compras, de punta a punta', () =
     expect((await propietario().get(`${RUTA_DE_PARTIDAS}/${creada.id}`)).cuerpo.estado).toBe('anulada');
   });
 
-  it('con el mes cerrado, eliminar el documento es veto y no se deshace nada', async () => {
+  it('con el mes cerrado, eliminar el documento se rechaza de entrada y no se deshace nada', async () => {
     const id = await documentos.registrar();
     const [creada] = await partidasDe(id);
     await consultar(
@@ -97,7 +97,7 @@ describe('contabilizar lo que registra Libro de compras, de punta a punta', () =
 
     const intento = await propietario().delete(`${RUTA_DOCUMENTOS}/${id}`);
 
-    expect(intento.cuerpo.error.codigo).toBe('periodo_contable_cerrado');
+    expect(intento.cuerpo.error.codigo).toBe('documento_contabilizado_en_periodo_cerrado');
     expect((await consultar('select 1 from libro_de_compras.documentos where id = $1', [id])).length).toBe(1);
     expect(await eventosDe('libro-de-compras.documento_eliminado', id)).toEqual([]);
     expect((await propietario().get(`${RUTA_DE_PARTIDAS}/${creada.id}`)).cuerpo.estado).toBe('contabilizada');

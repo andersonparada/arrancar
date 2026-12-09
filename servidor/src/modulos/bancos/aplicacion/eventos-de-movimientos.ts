@@ -13,7 +13,7 @@ import {
   TransferenciaAnulada,
   TransferenciaRegistrada,
 } from '../dominio/eventos-de-bancos.js';
-import { ArmadorDeDatosDeEventos } from './armador-de-datos-de-eventos.js';
+import { ArmadorDeDatosDeEventos, marcadaParaCuentasPorPagar } from './armador-de-datos-de-eventos.js';
 import type { ConceptosDeMovimientos } from './conceptos-de-movimientos.js';
 import type { MovimientoDto } from './dto/movimiento.dto.js';
 import type { TransferenciaDto } from './dto/transferencia.dto.js';
@@ -156,11 +156,15 @@ export class EventosDeMovimientos {
       empresaId: operador.empresaId,
       movimientoId: antes.id,
       cuentaBancariaId: antes.cuentaBancariaId,
+      tipo: antes.tipo,
       fecha: await this.reloj.hoy(operador),
       fechaOriginal: antes.fecha,
       montoCentavos: aCentavos(antes.monto),
       conceptosAntes: await this.armador.conceptosDe(antes),
       conceptosDespues: await this.armador.conceptosDe(despues),
+      marcadoAntes: marcadaParaCuentasPorPagar(antes),
+      marcadoDespues: marcadaParaCuentasPorPagar(despues),
+      revertido: antes.revertidoEn !== null,
     });
     await this.publicador.publicar([evento]);
   }

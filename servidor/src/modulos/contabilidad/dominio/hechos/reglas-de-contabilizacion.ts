@@ -40,8 +40,29 @@ import { ReglaDeDocumentoPorPagarSinPartida } from './reglas/cuentas-por-pagar-s
 import { ReglaDeDocumentoAnulado, ReglaDeDocumentoEliminado } from './reglas/libro-de-compras-bajas.js';
 import type { ReglaDeHecho } from './plan-de-hecho.js';
 import { ReglaDeDocumentoRegistrado } from './reglas/libro-de-compras-registrado.js';
+import {
+  ReglaDeMovimientoAnulado,
+  ReglaDeMovimientoEliminado,
+  ReglaDeTransferenciaAnulada,
+} from './reglas/bancos-bajas.js';
+import {
+  ReglaDeMovimientoCorregido,
+  ReglaDeMovimientoReclasificado,
+  ReglaDeMovimientoRegistrado,
+} from './reglas/bancos-movimientos.js';
+import { ReglaDeTransferenciaRegistrada } from './reglas/bancos-transferencias.js';
 
-/** Todas las reglas que Contabilidad sabe aplicar hoy (Bancos llega con CT-5; las de Caja chica, Cuentas por liquidar, Activos fijos y Multimoneda son de CT-11). */
+const reglasDeBancos = (): ReglaDeHecho[] => [
+  new ReglaDeMovimientoRegistrado(),
+  new ReglaDeMovimientoCorregido(),
+  new ReglaDeMovimientoReclasificado(),
+  new ReglaDeMovimientoAnulado(),
+  new ReglaDeMovimientoEliminado(),
+  new ReglaDeTransferenciaRegistrada(),
+  new ReglaDeTransferenciaAnulada(),
+];
+
+/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos y Multimoneda). */
 export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
   return new CatalogoDeReglas([
     new ReglaDeDocumentoRegistrado(),
@@ -64,6 +85,7 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
     ...reglasDeActivosFijos(),
     new ReglaDeCierreCambiarioRegistrado(),
     new ReglaDeCierreCambiarioAnulado(),
+    ...reglasDeBancos(),
   ]);
 }
 

@@ -29,6 +29,7 @@ export class BlanquearCheque {
    * @throws NoSeBlanqueaUnChequeDeApertura si es de la carga inicial (no se emitió en Arrancar).
    * @throws ModuloDeOrigenInactivo, MovimientoDeOtroModulo o lo que rechace el módulo de origen si es de otro módulo (CP4).
    * @throws MovimientoMarcadoEnConciliacion si su movimiento está marcado en una conciliación; MovimientoAnulado si está anulado.
+   * @throws MovimientoEnPeriodoContableCerrado si su mes ya cerró en Contabilidad (se anula, no se blanquea).
    * @throws MesConciliado si su fecha cae en un mes ya conciliado de la cuenta.
    */
   ejecutar(operador: Operador, { chequeId, motivo }: BlanqueoDeCheque): Promise<ChequeDto> {
@@ -42,6 +43,7 @@ export class BlanquearCheque {
       if (movimiento.parteDeApertura !== null) throw new NoSeBlanqueaUnChequeDeApertura();
       const delMovimiento = await this.dependencias.consultasMovimientos.obtener(movimientoId);
       await this.dependencias.revisor.revisar(operador, { movimiento: delMovimiento, cambio: 'blanquear', motivo });
+      await this.dependencias.reglas.exigirPeriodoContableAbierto(operador, delMovimiento.fecha);
       await this.exigirMovimientoLimpio(movimiento);
 
       cheque.blanquear();

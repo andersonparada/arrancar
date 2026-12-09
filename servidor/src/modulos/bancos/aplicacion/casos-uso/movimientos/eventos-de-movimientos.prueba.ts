@@ -173,6 +173,15 @@ describe('bancos.movimiento_reclasificado', () => {
     });
   });
 
+  it('de un movimiento ya revertido lo avisa con revertido', async () => {
+    const creada = await casos.crear.ejecutar(operador, nota({ conceptoId: CONCEPTO_GENERAL }));
+    await casos.anular.ejecutar(operador, { movimientoId: creada.id, motivo: 'Error', fecha: '2026-02-03' });
+
+    await casos.reclasificar.ejecutar(operador, { movimientoIds: [creada.id], conceptoId: CONCEPTO_DE_CREDITO });
+
+    expect(ultimo('bancos.movimiento_reclasificado')).toMatchObject({ movimientoId: creada.id, revertido: true });
+  });
+
   it('no publica si el concepto no cambió', async () => {
     const creada = await casos.crear.ejecutar(operador, nota({ conceptoId: CONCEPTO_GENERAL }));
     casos.publicador.publicados.length = 0;

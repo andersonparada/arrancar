@@ -21,4 +21,12 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     niveles: ['empresa'],
     publica: true,
   }),
+  definirConfiguracion({
+    clave: 'contabilidad.bancos.comisiones_con_factura',
+    descripcion:
+      'Cómo se contabiliza la comisión del banco que trae factura FEL: por el Libro de compras (la nota se liga a la factura) o por Bancos, sin crédito fiscal.',
+    esquema: z.enum(['por_libro_de_compras', 'por_bancos']),
+    predeterminado: 'por_libro_de_compras',
+    niveles: ['empresa'],
+  }),
 ];

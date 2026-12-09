@@ -13,6 +13,8 @@ export interface ConceptoEnElEvento {
   /** Solo los conceptos de sistema la tienen. */
   claveDeSistema: string | null;
   actividadDeFlujo: 'operacion' | 'inversion' | 'financiamiento' | 'ninguna';
+  /** El concepto admite factura (comisiones): con FEL la factura del banco entra por el Libro de compras (CT-P15). */
+  admiteFactura: boolean;
   montoCentavos: number;
 }
 
@@ -112,12 +114,19 @@ export interface DatosDeMovimientoReclasificado {
   empresaId: string;
   movimientoId: string;
   cuentaBancariaId: string;
+  /** Sin ella no se sabe de qué lado de la cuenta bancaria está el concepto (crédito: haber; débito y cheque: debe). */
+  tipo: 'credito' | 'debito' | 'cheque';
   /** Hoy en la zona de la empresa: la fecha contable del cambio. */
   fecha: string;
   fechaOriginal: string;
   montoCentavos: number;
   conceptosAntes: ConceptoEnElEvento[];
   conceptosDespues: ConceptoEnElEvento[];
+  /** La nota estaba (y queda) marcada para Cuentas por pagar: su concepto va a `pagos_por_aplicar`, no a un gasto. */
+  marcadoAntes: boolean;
+  marcadoDespues: boolean;
+  /** El movimiento ya fue revertido (tiene inverso): su partida y su reversa se compensan, no hay qué reclasificar. */
+  revertido: boolean;
 }
 
 declare module '../eventos/bus-eventos.js' {
