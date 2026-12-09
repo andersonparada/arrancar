@@ -1,6 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import { PublicadorEventosTrasConfirmar } from '../../core/compartido/infraestructura/publicador-eventos-tras-confirmar.js';
 import '../../core/contratos/activos-fijos-origen.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ActivadorDeActivos } from '../aplicacion/casos-uso/activos/activar-activos.js';
@@ -19,11 +18,6 @@ import { dependenciasDeBajas } from './bajas.js';
 
 const MODULO = 'activos-fijos';
 
-/** Los eventos de estas órdenes esperan a que se confirme la transacción del módulo que las manda. */
-function publicadorTrasConfirmar() {
-  return new PublicadorEventosTrasConfirmar(dependenciasCompartidas().publicadorEventos);
-}
-
 /** Recibir el activo: alta, costo y «disponible para uso» (con el activador de poner en uso). */
 function recibirActivo(origen: LectorDeOrigenDrizzle) {
   const base = dependenciasDeActivos();
@@ -33,7 +27,7 @@ function recibirActivo(origen: LectorDeOrigenDrizzle) {
     topes: new TopesEnConfiguracion(),
     costos: new RepositorioCostosDrizzle(),
     activador: new ActivadorDeActivos(dependenciasDeUso(base)),
-    publicadorEventos: publicadorTrasConfirmar(),
+    publicadorEventos: dependenciasCompartidas().publicadorDeEventos,
   });
 }
 
@@ -47,7 +41,7 @@ function casosDeUsoDeOrigen() {
     darDeBaja: new DarDeBajaDeOrigen({
       unidadDeTrabajo,
       origen,
-      registrador: new RegistradorDeBajas({ ...dependenciasDeBajas(), publicadorEventos: publicadorTrasConfirmar() }),
+      registrador: new RegistradorDeBajas(dependenciasDeBajas()),
     }),
     depreciacion: new ObtenerDepreciacionDelMes({
       unidadDeTrabajo,
