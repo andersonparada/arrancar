@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { AnimalConHistoria } from '../../../dominio/errores-de-animales.js';
+import { publicarAltaAnulada } from './eventos-de-animales.js';
 import { animalExistente, type DependenciasDeAnimales } from './dependencias-de-animales.js';
 
 export class EliminarAnimal {
@@ -21,6 +22,7 @@ export class EliminarAnimal {
       const anterior = await consultas.ficha(animalId);
       await repositorio.eliminar(animal);
       await auditoria.registrar({ recurso: 'ganaderia.animales', registroId: animalId, accion: 'eliminar', anterior });
+      await publicarAltaAnulada(this.dependencias, operador, anterior);
     });
   }
 }

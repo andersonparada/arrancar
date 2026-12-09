@@ -7,6 +7,7 @@ import { CategoriaNoCorresponde } from '../../../dominio/reglas-del-animal.js';
 import type { FichaDeAnimalDto } from '../../dto/animal.dto.js';
 import type { SolicitudDeEdicionDeAnimal } from '../../dto/solicitudes-de-animal.dto.js';
 import { animalExistente, type DependenciasDeAnimales } from './dependencias-de-animales.js';
+import { publicarAltaAnulada, publicarAltaDeAnimal } from './eventos-de-animales.js';
 import { exigirReferenciasDelAnimal } from './referencias-del-animal.js';
 
 interface CambioDeAnimal {
@@ -56,8 +57,18 @@ export class EditarAnimal {
           accion: 'corregir',
           anterior,
         });
+      await this.corregirAltaPublicada(operador, animal, anterior);
       return consultas.ficha(animalId);
     });
+  }
+
+  /** Si cambió lo que dijo el evento de alta, lo compensa y publica el alta corregida. */
+  private async corregirAltaPublicada(operador: Operador, animal: Animal, anterior: FichaDeAnimalDto): Promise<void> {
+    const { especie, categoria, fechaDeAlta } = animal.instantanea();
+    if (especie === anterior.especie && categoria === anterior.categoria && fechaDeAlta === anterior.fechaDeAlta)
+      return;
+    await publicarAltaAnulada(this.dependencias, operador, anterior);
+    await publicarAltaDeAnimal(this.dependencias, operador, animal);
   }
 
   private async revisar(

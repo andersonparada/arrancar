@@ -13,6 +13,17 @@ export class AnimalesDadosDeAlta extends EventoDominio<DatosDeAnimalesDadosDeAlt
   }
 }
 
+export type DatosDeAltaAnulada = EventosDominio['ganaderia.alta_anulada'];
+
+/** Un alta dejó de valer (animal eliminado o dato del alta corregido): compensa a `animales_dados_de_alta`. */
+export class AltaAnulada extends EventoDominio<DatosDeAltaAnulada> {
+  readonly nombre = 'ganaderia.alta_anulada';
+
+  constructor(datos: DatosDeAltaAnulada) {
+    super(datos);
+  }
+}
+
 export type DatosDeAnimalReclasificado = EventosDominio['ganaderia.animal_reclasificado'];
 
 /** Un animal cambió de categoría o de propósito. */

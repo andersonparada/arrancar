@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Animal } from '../../../dominio/animal.js';
-import { AnimalReclasificado, AnimalesDadosDeAlta, PropiedadCambiada } from '../../../dominio/eventos.js';
+import type { FichaDeAnimalDto } from '../../dto/animal.dto.js';
+import { AltaAnulada, AnimalReclasificado, AnimalesDadosDeAlta, PropiedadCambiada } from '../../../dominio/eventos.js';
 import type { DependenciasDeAnimales } from './dependencias-de-animales.js';
 
 type Publicador = Pick<DependenciasDeAnimales, 'publicadorDeEventos'>;
@@ -18,6 +19,23 @@ export function publicarAltaDeAnimal(
     fecha: fechaDeAlta,
     origen,
     animales: [{ animalId: id.valor, especie, cabezas: 1, categoria, proposito }],
+  });
+  return publicadorDeEventos.publicar([evento]);
+}
+
+/** Compensa el alta publicada con lo que la ficha decía (animal eliminado o alta corregida). */
+export function publicarAltaAnulada(
+  { publicadorDeEventos }: Publicador,
+  operador: Operador,
+  ficha: FichaDeAnimalDto,
+): Promise<void> {
+  const { id, especie, categoria, proposito, localidadId, fechaDeAlta, origen } = ficha;
+  const evento = new AltaAnulada({
+    empresaId: operador.empresaId,
+    localidadId,
+    fecha: fechaDeAlta,
+    origen,
+    animales: [{ animalId: id, especie, cabezas: 1, categoria, proposito }],
   });
   return publicadorDeEventos.publicar([evento]);
 }
