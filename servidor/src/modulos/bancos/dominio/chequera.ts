@@ -3,7 +3,7 @@ import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { ChequeraDemasiadoGrande } from './errores.js';
 import { ChequeraDeAperturaSinFormato } from './errores-de-impresion.js';
-import type { ClaveDePlantilla } from './formatos-de-cheque/plantillas.js';
+import type { ClaveDePlantilla } from './formatos-de-cheque/clave-de-plantilla.js';
 
 export type ChequeraId = Identificador<'Chequera'>;
 

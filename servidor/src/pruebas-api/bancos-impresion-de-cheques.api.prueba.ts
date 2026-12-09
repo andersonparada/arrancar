@@ -141,7 +141,7 @@ describe('la primera impresión', () => {
     const chequeraId = await e.crearChequera(901, 905, 'AP');
     const { chequeId } = await e.emitir(901, {}, chequeraId);
     await comoPropietario(
-      'update bancos.chequeras set de_apertura = true, activa = false, plantilla_de_cheque = null where id = $1',
+      'update bancos.chequeras set de_apertura = true, activa = false, plantilla_de_cheque = null, version_de_plantilla = null where id = $1',
       [chequeraId],
     );
 

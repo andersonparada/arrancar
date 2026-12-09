@@ -1,7 +1,7 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador, type CuentaId } from '../../core/compartido/dominio/identificador.js';
 import { NombreDeFormatoInvalido } from './errores-de-impresion.js';
-import type { ClaveDePlantilla } from './formatos-de-cheque/plantillas.js';
+import type { ClaveDePlantilla } from './formatos-de-cheque/clave-de-plantilla.js';
 
 export type FormatoGuardadoId = Identificador<'FormatoDeCheque'>;
 
