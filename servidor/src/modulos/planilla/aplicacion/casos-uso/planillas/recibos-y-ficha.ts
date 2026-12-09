@@ -1,0 +1,50 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { proyectarMontosDeRecibo, type FichaDeAprobacion, type ReciboDto } from '../../dto/recibo.dto.js';
+import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
+import { planillaExistente } from './dependencias-de-planillas.js';
+
+export class ListarRecibos {
+  constructor(
+    private readonly dependencias: Pick<DependenciasDeCalculo, 'unidadDeTrabajo' | 'planillas' | 'consultasDeRecibos'>,
+  ) {}
+
+  /** Los recibos de la planilla que el usuario ve (por su localidad y su grupo), con sus líneas y avisos; sin dinero si no ve montos. */
+  ejecutar(operador: Operador, datos: { planillaId: string; vista: VistaDeMontos }): Promise<ReciboDto[]> {
+    const { unidadDeTrabajo, planillas, consultasDeRecibos } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      await planillaExistente(planillas, datos.planillaId);
+      const lista = await consultasDeRecibos.listar(datos.planillaId);
+      return lista.map((recibo) => proyectarMontosDeRecibo(recibo, datos.vista));
+    });
+  }
+}
+
+export class CambiosDesdeLaUltimaAprobada {
+  constructor(
+    private readonly dependencias: Pick<
+      DependenciasDeCalculo,
+      'unidadDeTrabajo' | 'planillas' | 'consultasDeRecibos' | 'cambios' | 'aprobacion'
+    >,
+  ) {}
+
+  /**
+   * La ficha de aprobación (S1): los cambios desde la última planilla aprobada del grupo (altas, salario, cuenta bancaria,
+   * novedades de monto y ajustes), cada uno con su autor y su fecha, y cuántos recibos piden un motivo. No lleva montos.
+   */
+  ejecutar(operador: Operador, datos: { planillaId: string; vista: VistaDeMontos }): Promise<FichaDeAprobacion> {
+    const { planillaId, vista } = datos;
+    const { unidadDeTrabajo, planillas, consultasDeRecibos, cambios, aprobacion } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const planilla = (await planillaExistente(planillas, planillaId)).instantanea();
+      const trabajadorIds = (await consultasDeRecibos.listar(planillaId)).map(({ trabajadorId }) => trabajadorId);
+      const { desde, cambios: lista } = await cambios.desdeLaUltimaAprobada(
+        { planillaId, grupoDePagoId: planilla.grupoDePagoId },
+        trabajadorIds,
+        vista,
+      );
+      const hallazgos = await aprobacion.hallazgos(planillaId);
+      return { planillaId, desde, cambios: lista, ...hallazgos };
+    });
+  }
+}

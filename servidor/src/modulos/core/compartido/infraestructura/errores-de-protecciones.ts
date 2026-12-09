@@ -1,0 +1,47 @@
+import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
+
+/** SQLSTATE con el que los disparadores de protección de Planilla rechazan un cambio; el mensaje es el código del error. */
+export const PROTECCION_DE_PLANILLA = 'AR010';
+
+const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
+  planilla_no_editable: 'La planilla ya está aprobada, pagada o anulada y sus recibos no se pueden cambiar.',
+  interviniente_no_puede_aprobar:
+    'Quien aprueba la planilla no puede ser quien intervino en ella (novedades, cálculo, altas o cambios de salario o de cuenta).',
+  condicion_con_recibos: 'La condición ya tiene recibos: cree otra desde una fecha nueva.',
+  novedad_tomada: 'La novedad ya la usa una planilla aprobada o pagada y no se puede cambiar.',
+};
+
+/** Un disparador de la base rechazó un cambio que tocaba algo ya aprobado o ya usado. */
+export class CambioProtegido extends ReglaDeNegocioInfringida {
+  readonly codigo: string;
+
+  constructor(codigo: string) {
+    super(MENSAJES_DE_PROTECCION[codigo] ?? 'Ese dato ya se usó y no se puede cambiar.');
+    this.codigo = MENSAJES_DE_PROTECCION[codigo] ? codigo : 'cambio_protegido';
+  }
+}
+
+/** Llaves foráneas de planillas, recibos y novedades: lo que ya se usó no se elimina. */
+export const MENSAJES_DE_LLAVE_DE_PLANILLA: Readonly<Record<string, string>> = {
+  recibos_trabajador_fk: 'El trabajador ya tiene recibos y no se puede eliminar: termine su relación laboral.',
+  recibos_relacion_fk: 'La relación laboral ya tiene recibos y no se puede eliminar.',
+  recibos_condicion_fk: 'La condición ya tiene recibos: cree otra desde una fecha nueva.',
+  recibos_grupo_fk: 'El grupo de pago ya tiene recibos: inactívelo en lugar de eliminarlo.',
+  recibos_localidad_fk: 'La localidad ya tiene recibos de planilla y no se puede eliminar.',
+  recibos_departamento_fk: 'El departamento ya tiene recibos de planilla: inactívelo en lugar de eliminarlo.',
+  planillas_grupo_fk: 'El grupo de pago ya tiene planillas: inactívelo en lugar de eliminarlo.',
+  planillas_localidad_fk: 'La localidad ya tiene planillas y no se puede eliminar.',
+  novedades_trabajador_fk: 'El trabajador ya tiene novedades y no se puede eliminar: anúlelas o termine su relación.',
+  novedades_concepto_fk: 'Alguna novedad de la planilla usa este concepto: inactívelo en lugar de eliminarlo.',
+  novedades_grupo_fk: 'El grupo de pago ya tiene novedades: inactívelo en lugar de eliminarlo.',
+  novedades_localidad_fk: 'La localidad ya tiene novedades de planilla y no se puede eliminar.',
+  lineas_de_recibo_concepto_fk: 'Algún recibo ya pagó este concepto: inactívelo en lugar de eliminarlo.',
+  costos_de_recibo_destino_fk: 'La localidad ya recibe costos de planilla y no se puede eliminar.',
+  costos_de_recibo_departamento_fk: 'El departamento ya recibe costos de planilla: inactívelo en lugar de eliminarlo.',
+};
+
+/** Rangos de planillas y recibos que no pueden cruzarse. */
+export const MENSAJES_DE_EXCLUSION_DE_PLANILLA: Readonly<Record<string, string>> = {
+  planillas_sin_traslape: 'Ya hay una planilla ordinaria de ese grupo con un período que se cruza con el indicado.',
+  recibos_sin_traslape: 'Esa persona ya está en otra planilla ordinaria del grupo con un período que se cruza.',
+};

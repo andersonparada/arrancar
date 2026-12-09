@@ -1,0 +1,60 @@
+import { z } from 'zod';
+import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+
+const NIVELES = ['empresa', 'instalacion'] as const;
+
+/**
+ * Los ajustes de la aprobación y del cálculo guardado (`docs/modulos/diseno-planilla.md` §10.4, PL-6). Cada regla es el
+ * valor predeterminado del diseño y cada empresa la ajusta a su manera; las que apagan un control son auditadas.
+ */
+export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'planilla.aprobacion.misma_persona',
+    descripcion:
+      'Si quien calculó la planilla, o intervino en ella, puede aprobarla (empresas de una sola persona). La planilla queda marcada.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.aprobacion.exigir_motivo_bajo_minimo',
+    descripcion: 'Si al aprobar una planilla con recibos bajo el salario mínimo hay que escribir un motivo.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.aprobacion.exigir_motivo_sin_documento',
+    descripcion:
+      'Si al aprobar una planilla con personas que pasaron los días permitidos sin DPI hay que escribir un motivo.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.aprobacion.exigir_periodo_abierto',
+    descripcion:
+      'Si aprobar o anular una planilla exige que el período contable de su fecha esté abierto en Contabilidad (cuando Contabilidad está activa).',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.suspension.dias_de_la_misma_suspension',
+    descripcion:
+      'Cuántos días hacia atrás cuentan los pagos de suspensión sin IGSS como parte de la misma suspensión, para no pagar más meses de los que cubre la escala del artículo 67.',
+    esquema: z.number().int().min(1).max(730),
+    predeterminado: 120,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+];

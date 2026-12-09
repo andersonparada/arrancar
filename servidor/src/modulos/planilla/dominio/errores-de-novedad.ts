@@ -1,0 +1,56 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+
+/** Un dato de la novedad no cumple sus reglas o sus topes (`docs/modulos/diseno-planilla.md` §3.8, S14). */
+export class NovedadInvalida extends DatoInvalido {
+  readonly codigo: string = 'novedad_invalida';
+}
+
+/** El concepto de la novedad no sirve para su clase (forma de cálculo, tipo o inactivo). */
+export class ConceptoNoSirveParaLaNovedad extends DatoInvalido {
+  readonly codigo = 'concepto_no_sirve_para_la_novedad';
+}
+
+/** La persona no tiene relación laboral ni condición vigente en la fecha de la novedad. */
+export class TrabajadorSinCondicionEnLaFecha extends ReglaDeNegocioInfringida {
+  readonly codigo = 'trabajador_sin_condicion_en_la_fecha';
+
+  constructor() {
+    super('La persona no tiene relación laboral vigente en esa fecha: revise su ficha.');
+  }
+}
+
+/** La novedad ya la tomó una planilla calculada, aprobada o pagada: no se anula desde aquí. */
+export class NovedadYaTomada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'novedad_tomada';
+
+  constructor() {
+    super('La novedad ya la usa una planilla: vuelva la planilla a borrador o corríjala en la complementaria.');
+  }
+}
+
+/** La novedad ya está anulada. */
+export class NovedadYaAnulada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'novedad_ya_anulada';
+
+  constructor() {
+    super('La novedad ya está anulada.');
+  }
+}
+
+/** La fecha de la novedad cae fuera del período de la planilla. */
+export class NovedadFueraDelPeriodo extends DatoInvalido {
+  readonly codigo = 'novedad_fuera_del_periodo';
+
+  constructor() {
+    super('La fecha de la novedad no está dentro del período de la planilla.');
+  }
+}
+
+/** La novedad es de una persona de otro grupo de pago que el de la planilla. */
+export class NovedadDeOtroGrupo extends DatoInvalido {
+  readonly codigo = 'novedad_de_otro_grupo';
+
+  constructor() {
+    super('La persona no pertenece al grupo de pago de la planilla en esa fecha.');
+  }
+}

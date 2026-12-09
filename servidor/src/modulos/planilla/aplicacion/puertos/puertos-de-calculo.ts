@@ -1,0 +1,103 @@
+import type { SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
+import type {
+  ConceptoDeCalculo,
+  ConfiguracionDeCalculo,
+  NovedadDeCalculo,
+  TramoDeCalculo,
+  TrabajadorDeCalculo,
+} from '../../dominio/calculo/entrada.js';
+import type { PoliticaDeAprobacion } from '../../dominio/aprobacion-de-planilla.js';
+import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.js';
+import type { ClaseDeTrabajo, DestinoDelCosto } from '../../dominio/datos-de-puesto.js';
+import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+
+/** Qué planilla se lee: su grupo, su período y si es una complementaria (solo toma lo que falta). */
+export interface PlanillaParaLeer {
+  planillaId: string;
+  grupoDePagoId: string;
+  tipo: 'ordinaria' | 'complementaria';
+  desde: string;
+  hasta: string;
+}
+
+/** Una persona con lo que el cálculo necesita de su ficha, sus tramos de condición y sus novedades. */
+export interface PersonaParaCalcular {
+  trabajadorId: string;
+  relacionId: string;
+  /** La condición del último tramo: la que el recibo guarda como foto. */
+  condicionId: string;
+  grupoDePagoId: string;
+  localidadId: string;
+  departamentoId: string | null;
+  /** Departamento de Guatemala de la localidad (de él sale la circunscripción del mínimo). */
+  departamentoCodigo: string | null;
+  claseDeTrabajo: ClaseDeTrabajo;
+  destinoDelCosto: DestinoDelCosto;
+  datosIncompletos: boolean;
+  tramos: TramoDeCalculo[];
+  novedades: NovedadDeCalculo[];
+  novedadesPrevias: NovedadDeCalculo[];
+  /** Las novedades del período que otra planilla ya tomó (solo se leen en una complementaria). */
+  novedadesYaTomadas: NovedadDeCalculo[];
+  trabajador: Omit<TrabajadorDeCalculo, 'diasSinDocumentoPrevios'>;
+  /** Las novedades de monto que entran, con quien las registró (S1). */
+  novedadesDeMonto: { id: string; registradaPor: string | null }[];
+}
+
+export interface LectorDePersonasDeCalculo {
+  /** Las personas de la planilla: con relación y condición del grupo en el período, o con novedades pendientes si complementa. */
+  leer(planilla: PlanillaParaLeer, catalogo: readonly ConceptoDeCalculo[]): Promise<PersonaParaCalcular[]>;
+  /** Cuántas personas tiene la planilla en total, sin limitar por alcance de localidad y grupo (§10.1). */
+  contarTodas(planilla: PlanillaParaLeer): Promise<number>;
+}
+
+export interface LectorDeConceptosDeCalculo {
+  /** Todos los conceptos de la empresa, con su fórmula ya leída y los conceptos que suman como base. */
+  todos(): Promise<ConceptoDeCalculo[]>;
+}
+
+/** Lo que las otras planillas ya dicen de una persona y que limita o completa el cálculo. */
+export interface AcumuladosDeLaPersona {
+  /** Lo aplicado en el mes por otras planillas calculadas o aprobadas, por concepto (centavos). */
+  aplicadoEnElMes: Map<string, number>;
+  /** Días pagados sin DPI en el año por planillas aprobadas. */
+  diasSinDocumentoPrevios: string;
+  /** Días de suspensión sin IGSS ya cubiertos por planillas anteriores. */
+  diasYaCubiertos: string;
+  /** Séptimo y asueto que planillas aprobadas ya pagaron del período (solo para una complementaria). */
+  yaPagado: { septimo: Map<string, SeptimoYaPagado>; asueto: Map<string, number> };
+}
+
+export interface LectorDeAcumulados {
+  de(
+    planilla: PlanillaParaLeer,
+    filtro: { trabajadorIds: string[]; diasDeLaMismaSuspension: number },
+  ): Promise<Map<string, AcumuladosDeLaPersona>>;
+}
+
+/** Una fiesta local activa que paga la planilla como asueto, con su localidad. */
+export interface FiestaDeLaLocalidad extends FiestaParaAsuetos {
+  localidadId: string;
+}
+
+export interface LectorDeFiestas {
+  activasDe(localidadIds: string[]): Promise<FiestaDeLaLocalidad[]>;
+}
+
+/** Lo que la configuración de la empresa fija para calcular (§10.4). */
+export interface PoliticaDeCalculo {
+  configuracion: ConfiguracionDeCalculo;
+  /** Cuántos días hacia atrás cuentan como la misma suspensión sin IGSS (`planilla.suspension.dias_de_la_misma_suspension`). */
+  diasDeLaMismaSuspension: number;
+}
+
+/** Las reglas de la empresa para aprobar y anular una planilla. */
+export interface PoliticaDeAprobacionLeida extends PoliticaDeAprobacion {
+  /** Aprobar o anular exige el período contable abierto. */
+  exigirPeriodoAbierto: boolean;
+}
+
+export interface PoliticasDeLaPlanilla {
+  paraCalcular(contexto: ContextoEmpresa): Promise<PoliticaDeCalculo>;
+  paraAprobar(contexto: ContextoEmpresa): Promise<PoliticaDeAprobacionLeida>;
+}

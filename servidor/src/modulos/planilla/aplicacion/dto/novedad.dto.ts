@@ -1,0 +1,53 @@
+import type {
+  ClaseDeNovedad,
+  EstadoDeNovedad,
+  MotivoDeAusencia,
+  OrigenDeNovedad,
+} from '../../dominio/datos-de-novedad.js';
+import type { VistaDeMontos } from './planilla.dto.js';
+
+/** Una novedad como la ve la pantalla; el monto de la clase `monto` sale en `null` sin permiso de ver montos. */
+export interface NovedadDto {
+  id: string;
+  trabajadorId: string;
+  localidadId: string;
+  grupoDePagoId: string;
+  fecha: string;
+  clase: ClaseDeNovedad;
+  motivoDeAusencia: MotivoDeAusencia | null;
+  conceptoId: string | null;
+  cantidad: string | null;
+  monto: string | null;
+  origen: OrigenDeNovedad;
+  moduloDeOrigen: string | null;
+  planillaId: string | null;
+  estado: EstadoDeNovedad;
+  observaciones: string | null;
+}
+
+/** Lo que se escribe de una novedad; la planilla, si la hay, pone el grupo y el período contra los que se revisa. */
+export interface SolicitudDeNovedad {
+  trabajadorId: string;
+  fecha: string;
+  clase: ClaseDeNovedad;
+  motivoDeAusencia?: MotivoDeAusencia | null;
+  conceptoId?: string | null;
+  cantidad?: string | null;
+  monto?: string | null;
+  observaciones?: string | null;
+}
+
+/** Tope de novedades por solicitud (la grilla y el celular mandan en lote). */
+export const TOPE_DE_NOVEDADES_POR_LOTE = 200;
+
+export interface FiltroDeNovedades {
+  trabajadorId?: string;
+  grupoDePagoId?: string;
+  desde?: string;
+  hasta?: string;
+}
+
+/** El único lugar donde se decide qué monto de una novedad ve cada quien (S6). */
+export function proyectarMontosDeNovedad<T extends NovedadDto>(novedad: T, vista: VistaDeMontos): T {
+  return vista.verMontos ? novedad : { ...novedad, monto: null };
+}
