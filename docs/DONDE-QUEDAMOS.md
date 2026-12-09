@@ -60,6 +60,19 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-08 (en curso). Flujos activos; si se cortan, reanudar con `resumeFromRunId` en la misma sesión o desde sus ramas:**
+- Arreglo de las 8 fallas de integración (`wf_dfbc813e-f7f`, worktree `wf_0048e765-96e-1`, parte del WIP 045db2c4). Al aprobarse:
+  suite completa en integración, unir a main, push, limpiar `arrancar_pruebas_int`.
+- Reanudados: Contabilidad y cheques (`wf_dad6eedf-569`), Multimoneda/Bancos/Inventarios (`wf_85a83d5d-706`), Ventas y cobros
+  VYC-F2/CXC-3d/CXC-2c (`wf_4763107a-1ef`).
+- VCJ-3 (`worktree-wf_7e2d1585-aed-1`) y REC-2 (`-aed-3`, contiene VCJ-3) **aprobados**.
+- Ganadería y Cultivos, cadena nueva (`wf_f838166c-89c`): GAN-1a `-5e7-1`, CU-0c `-5e7-4`, CU-0d `-5e7-5` aprobados; revisa GAN-1
+  `-5e7-18`, corrige CU-0b `-5e7-3` (WIP bf921ff9); CU-0a parte de REC-2; sigue GAN-1e/2e y GAN-2..7c, CU-1..4c.
+- Planilla: dictamen del contador §22, modelo ajustado §22.10 y respuestas P-18 a P-24 en main; programando PL-0a..PL-6
+  (`wf_92c85289-90a`). Pendientes del contador sin bloquear PL-0a: lista del art. 127, tipo de contrato por temporada,
+  bonificación del medio asueto, trabajo en asueto.
+- GP-10 = régimen pecuario y procesamiento de leche opcionales por empresa.
+
 **Cierre del 2026-12-03 (madrugada). El usuario pidió cancelar todo y seguir mañana; retomar aquí.**
 - **`main`:** sin código nuevo desde `d5603ccb`; sí docs: diseños aprobados de **Ganadería** (`diseno-ganaderia.md`, §21 y §22.12
   respuestas, §22 adenda de otras especies: fase 2 ovejas, cabras, equinos y burros primero, luego cerdos y aves), **Cultivos**
