@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CambioDeMovimiento, SaldoDelArticulo } from '../../dominio/costeo/cambios-del-recorrido.js';
@@ -15,6 +15,7 @@ import { enTandas } from './en-tandas.js';
 import { reemplazarCapasDelArticulo } from './capas-del-kardex.js';
 import { aMovimientoDelKardex, columnasConReparto } from './movimiento-del-kardex.mapeador.js';
 import { agregarRepartosDe, sincronizarRepartosDe } from './repartos-del-kardex.js';
+import { documentos } from './documentos.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { recalculos } from './recalculos.tablas.js';
 import { saldosDeArticulos } from './saldos-de-articulos.tablas.js';
@@ -80,6 +81,21 @@ export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
       .where(eq(movimientos.documentoId, documentoId))
       .orderBy(asc(movimientos.secuencia));
     return filas.map(aMovimientoDelKardex);
+  }
+
+  async documentosDeObraDeActivo(documentoIds: readonly string[]): Promise<string[]> {
+    if (documentoIds.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .select({ id: documentos.id })
+      .from(documentos)
+      .where(
+        and(
+          inArray(documentos.id, [...documentoIds]),
+          eq(documentos.destino, 'obra_de_activo_fijo'),
+          isNotNull(documentos.activoFijoId),
+        ),
+      );
+    return filas.map((fila) => fila.id);
   }
 
   async agregarMovimientos(nuevos: readonly NuevoMovimiento[]): Promise<MovimientoDelKardex[]> {

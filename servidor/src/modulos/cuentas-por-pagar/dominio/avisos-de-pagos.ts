@@ -4,6 +4,8 @@ import { etiquetaDe, type DocumentoPorPagar } from './documento-por-pagar.js';
 /** Una retención de un documento del libro, tal como la guardó Libro de compras (solo las de monto mayor que cero). */
 export interface RetencionDelLibro {
   impuesto: 'iva' | 'isr';
+  /** La regla con que Libro de compras la calculó (`isr_opcional_simplificado`, `iva_factura_especial`…); ausente si no se sabe. */
+  regla?: string;
   montoCentavos: number;
   /** `AAAA-MM-DD`: la fecha de la retención, que fija el mes en que se entera. */
   fecha: string;
@@ -91,11 +93,14 @@ export function avisoDeDiferenciaConRetencion(documento: DocumentoPorPagar): str
   ];
 }
 
+/** Las formas que pueden llevar fecha posterior a hoy: la tarjeta es un consumo ya hecho y la apertura y el efectivo no tienen cheque. */
+export type FormaPosfechable = 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cheque_de_apertura';
+
+export const esPosfechable = (forma: string): forma is FormaPosfechable =>
+  ['cheque', 'nota_de_debito', 'nota_ligada', 'cheque_de_apertura'].includes(forma);
+
 /** El cheque posfechado compromete el documento hoy y lo da por pagado en su fecha; se paga a la vista (C-CP4-1). */
-export function avisoDelPosfechado(
-  forma: 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cheque_de_apertura',
-  fecha: string,
-): string {
+export function avisoDelPosfechado(forma: FormaPosfechable, fecha: string): string {
   const esCheque = forma === 'cheque' || forma === 'cheque_de_apertura';
   const quien = esCheque ? 'El cheque' : 'La nota de débito';
   const aLaVista = esCheque ? ' El cheque se paga a la vista: el proveedor puede cobrarlo antes.' : '';

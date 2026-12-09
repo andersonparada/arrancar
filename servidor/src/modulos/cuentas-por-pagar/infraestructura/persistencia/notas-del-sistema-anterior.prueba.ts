@@ -13,6 +13,7 @@ import { facturaAnteriorDeLaNota, notasLibresDelSistemaAnterior } from './consul
 import { aplicacionesDeNotas } from './aplicaciones-de-notas.tablas.js';
 import { documentos } from './documentos.tablas.js';
 import { contextoDe, prepararEscenario, type Escenario } from './escenario.soporte.js';
+import { conEquivalentesDelDocumento, conMontoEnQuetzales } from './quetzales.soporte.js';
 import { RepositorioDeAplicacionesDrizzle } from './repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from './repositorio-de-documentos.drizzle.js';
 
@@ -27,23 +28,25 @@ async function saldoInicial(cambios: Partial<typeof documentos.$inferInsert> = {
   const [fila] = await enTransaccionSegura(contexto(), (tx) =>
     tx
       .insert(documentos)
-      .values({
-        empresaId: e.empresaA1,
-        origen: 'saldo_inicial',
-        serie: 'S',
-        numero: `ANT${secuencia}`,
-        tipo: 'factura',
-        proveedorId: e.proveedorA,
-        fechaEmision: '2025-12-20',
-        total: '1120',
-        saldoAlInicio: '1000',
-        retencionesPorPracticar: '0',
-        vencimiento: '2026-01-20',
-        estado: 'registrado',
-        registradoEn: new Date(),
-        registradoPor: e.usuarioId,
-        ...cambios,
-      })
+      .values(
+        conEquivalentesDelDocumento({
+          empresaId: e.empresaA1,
+          origen: 'saldo_inicial',
+          serie: 'S',
+          numero: `ANT${secuencia}`,
+          tipo: 'factura',
+          proveedorId: e.proveedorA,
+          fechaEmision: '2025-12-20',
+          total: '1120',
+          saldoAlInicio: '1000',
+          retencionesPorPracticar: '0',
+          vencimiento: '2026-01-20',
+          estado: 'registrado',
+          registradoEn: new Date(),
+          registradoPor: e.usuarioId,
+          ...cambios,
+        }),
+      )
       .returning(),
   );
   return fila!;
@@ -114,19 +117,21 @@ async function notaQueCita(
   const [nota] = await enTransaccionSegura(contexto(), (tx) =>
     tx
       .insert(documentos)
-      .values({
-        empresaId: e.empresaA1,
-        documentoId: libro!.id,
-        serie: 'N',
-        numero: `NOTA${secuencia}`,
-        tipo,
-        proveedorId: e.proveedorA,
-        facturaDelSistemaAnterior: true,
-        fechaEmision: '2026-04-10',
-        total: '100',
-        vencimiento: tipo === 'nota_de_credito' ? null : '2026-05-10',
-        ...cambios,
-      })
+      .values(
+        conEquivalentesDelDocumento({
+          empresaId: e.empresaA1,
+          documentoId: libro!.id,
+          serie: 'N',
+          numero: `NOTA${secuencia}`,
+          tipo,
+          proveedorId: e.proveedorA,
+          facturaDelSistemaAnterior: true,
+          fechaEmision: '2026-04-10',
+          total: '100',
+          vencimiento: tipo === 'nota_de_credito' ? null : '2026-05-10',
+          ...cambios,
+        }),
+      )
       .returning(),
   );
   return nota!;
@@ -203,16 +208,18 @@ describe('notas libres del sistema anterior', () => {
     );
     await notaQueCita({ serie: 'LIB', numero: 'B3' }, { documentoAfectadoId: cargo.id });
     await enTransaccionSegura(contexto(), (tx) =>
-      tx.insert(aplicacionesDeNotas).values({
-        empresaId: e.empresaA1,
-        proveedorId: e.proveedorA,
-        notaId: parcial.id,
-        cargoId: cargo.id,
-        monto: '40',
-        forma: 'manual',
-        fecha: '2026-04-20',
-        referencia: 'Acuerdo',
-      }),
+      tx.insert(aplicacionesDeNotas).values(
+        conMontoEnQuetzales({
+          empresaId: e.empresaA1,
+          proveedorId: e.proveedorA,
+          notaId: parcial.id,
+          cargoId: cargo.id,
+          monto: '40',
+          forma: 'manual',
+          fecha: '2026-04-20',
+          referencia: 'Acuerdo',
+        }),
+      ),
     );
 
     const libres = await enContexto(notasLibresDelSistemaAnterior);

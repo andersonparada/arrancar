@@ -62,6 +62,9 @@ export class KardexEnMemoria
     return this.movimientos.filter((m) => m.documentoId === documentoId).map((m) => ({ ...m }));
   }
 
+  readonly documentosDeObraDeActivo = async (ids: readonly string[]): Promise<string[]> =>
+    ids.filter((id) => this.documentosGuardados.get(id)?.destino === 'obra_de_activo_fijo');
+
   async agregarMovimientos(nuevos: readonly NuevoMovimiento[]): Promise<MovimientoDelKardex[]> {
     const agregados = nuevos.map((n) => ({
       ...n,
@@ -198,9 +201,7 @@ export class KardexEnMemoria
     return documentoDtoDe(d, renglones, { bodega: nombre(d.bodegaId), destino: nombre(d.bodegaDeDestinoId) });
   }
 
-  async existencias(): Promise<ExistenciaDto[]> {
-    return [];
-  }
+  readonly existencias = async (): Promise<ExistenciaDto[]> => [];
 
   async articulo(id: string): Promise<ArticuloDeKardex> {
     const a = this.articulosDelCatalogo.get(id);
@@ -208,7 +209,5 @@ export class KardexEnMemoria
     return { id: a.id, codigo: a.codigo, nombre: a.nombre, unidadBaseNombre: 'Libra' };
   }
 
-  async filasDeKardex(): Promise<FilaDeKardex[]> {
-    return [];
-  }
+  readonly filasDeKardex = async (): Promise<FilaDeKardex[]> => [];
 }

@@ -50,6 +50,13 @@ export const mapeadorDeDocumento = {
 
   aFila(nuevo: DocumentoNuevo): ValoresDeDocumento {
     const { totalCentavos, retencionesCentavos, ...resto } = nuevo;
-    return { ...resto, total: deCentavos(totalCentavos), retenciones: deCentavos(retencionesCentavos) };
+    // Solo quetzales hasta MM-C2: los equivalentes son los mismos montos.
+    return {
+      ...resto,
+      total: deCentavos(totalCentavos),
+      retenciones: deCentavos(retencionesCentavos),
+      totalEnQuetzales: deCentavos(totalCentavos),
+      retencionesEnQuetzales: deCentavos(retencionesCentavos),
+    };
   },
 };

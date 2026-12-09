@@ -27,6 +27,11 @@ export const VENTANAS_BANCOS = {
     titulo: 'Solicitudes',
     descripcion: TEXTOS_DE_APROBACIONES.descripcion,
   },
+  reporteDeSolicitudes: {
+    titulo: 'Solicitudes de pago',
+    descripcion:
+      'Cada solicitud de aprobación con quién la pidió, quién la aprobó o rechazó, y cuánto tardó, por estado y en total.',
+  },
   transferencias: {
     titulo: 'Transferencias',
     descripcion: 'Transferencias entre cuentas propias de la empresa.',

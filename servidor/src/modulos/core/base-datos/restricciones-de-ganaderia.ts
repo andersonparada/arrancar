@@ -10,6 +10,8 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
  * se borran y solo cambian las columnas de su anulación; lotes, pertenencias y jornadas se manejan con normalidad. GAN-5: los pesajes (de animal y de lote) se
  * corrigen y se eliminan con auditoría, así que no llevan restricción. GAN-6: los servicios, los diagnósticos y las
  * lactancias se manejan con normalidad; los partos no se borran y solo cambian las columnas de su anulación.
+ * GAN-7: las aplicaciones sanitarias solo cambian las
+ * columnas de su anulación (se eliminan con auditoría las que no descargaron inventario).
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'ganaderia.establecimientos': null,
@@ -39,4 +41,8 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
     actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
   },
   'ganaderia.lactancias': null,
+  'ganaderia.aplicaciones': {
+    sin: [],
+    actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+  },
 };

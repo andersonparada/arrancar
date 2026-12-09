@@ -44,6 +44,7 @@ import { dependenciasDeNotas } from './notas.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
 import { saldosGlobalesHeredados } from './saldos-globales-heredados.js';
 import { intercambioDePartidas, intercambioDeSaldosIniciales } from './saldos-iniciales-excel.js';
+import { conversionDeMoneda } from './conversion-de-moneda.js';
 
 /** La lectura de la ficha: la carga inicial, las consultas y las dos políticas de la empresa. */
 function fichaDeSaldoInicial(consultas: ConsultasDeSaldosInicialesDrizzle, cargaInicial: CargaInicialEnMediador) {
@@ -60,6 +61,12 @@ const chequesDeApertura = () =>
 
 const reglasDeLaCuenta = (consultas: ConsultasMovimientosDrizzle, cargaInicial: CargaInicialEnMediador) =>
   new ReglasDeLaCuenta({ consultas, politicaDeSobregiro: new PoliticaDeSobregiroEnConfiguracion(), cargaInicial });
+
+/** Las cuotas de una compra con tarjeta y la conversión de la moneda de la cuenta a quetzales. */
+const piezasDeLaPartida = () => ({
+  cuotas: new CuotasDelCargo(new RepositorioDeCuotasDrizzle()),
+  conversion: conversionDeMoneda(),
+});
 
 function dependenciasDeSaldosIniciales() {
   const { unidadDeTrabajo, auditoria, reloj, documentos } = dependenciasCompartidas();
@@ -82,7 +89,7 @@ function dependenciasDeSaldosIniciales() {
     ficha: fichaDeSaldoInicial(consultas, cargaInicial),
     armador: new ArmadorDePartidas({ conceptos, modulosDeOrigen }),
     chequesDeApertura: chequesDeApertura(),
-    cuotas: new CuotasDelCargo(new RepositorioDeCuotasDrizzle()),
+    ...piezasDeLaPartida(),
     fondos: new AvisoDeFondosDePosfechados({ consultas: consultasMovimientos, reloj }),
   };
 }

@@ -91,7 +91,11 @@ const renglonesContables = Array.from({ length: props.comprobante.aplicacionCont
     </section>
 
     <ul class="grid grid-cols-2 gap-x-6 gap-y-5 pt-4 sm:grid-cols-3">
-      <li v-for="firma in comprobante.firmas" :key="firma.rotulo" class="border-t border-black pt-1">
+      <li
+        v-for="(firma, indice) in comprobante.firmas"
+        :key="`${firma.rotulo}-${indice}`"
+        class="border-t border-black pt-1"
+      >
         <span class="font-semibold">{{ firma.rotulo }}</span>
         <span v-if="firma.nombre" class="block">{{ firma.nombre }}</span>
         <span v-if="firma.conDpiYFecha" class="block">DPI: ____________________ Fecha: ____________</span>

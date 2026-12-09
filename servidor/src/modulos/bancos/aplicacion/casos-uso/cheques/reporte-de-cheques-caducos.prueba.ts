@@ -24,6 +24,8 @@ const cheque = (cambios: Partial<ChequeEnCirculacionCrudo>): ChequeEnCirculacion
   fecha: '2026-01-10',
   beneficiario: 'Proveedor',
   monto: '100.50',
+  moneda: 'GTQ',
+  montoEnQuetzales: '100.50',
   mesConciliado: false,
   ...cambios,
 });
@@ -41,7 +43,10 @@ function armar(cheques: ChequeEnCirculacionCrudo[], mesesDeLaVariable = 7) {
 
 describe('reporte de cheques caducos', () => {
   it('usa la variable de la empresa: corte a 7 meses, días de antigüedad, origen suelto y totales en centavos', async () => {
-    const { reporte } = armar([cheque({}), cheque({ chequeId: 'c-2', numero: 2, monto: '0.10' })]);
+    const { reporte } = armar([
+      cheque({}),
+      cheque({ chequeId: 'c-2', numero: 2, monto: '0.10', montoEnQuetzales: '0.10' }),
+    ]);
 
     const resultado = await reporte.ejecutar(operador);
 
@@ -52,6 +57,22 @@ describe('reporte de cheques caducos', () => {
       montoTotal: '100.60',
     });
     expect(resultado.cheques[0]).toMatchObject({ diasDeAntiguedad: 262, origen: 'suelto' });
+  });
+
+  it('con cheques en dólares suma los equivalentes en quetzales y separa los totales por moneda', async () => {
+    const { reporte } = armar([
+      cheque({}),
+      cheque({ chequeId: 'c-2', numero: 2, monto: '10.00', moneda: 'USD', montoEnQuetzales: '75.00' }),
+      cheque({ chequeId: 'c-3', numero: 3, monto: '5.50', moneda: 'USD', montoEnQuetzales: '41.25' }),
+    ]);
+
+    const resultado = await reporte.ejecutar(operador);
+
+    expect(resultado.montoTotal).toBe('216.75');
+    expect(resultado.porMoneda).toEqual([
+      { moneda: 'GTQ', cantidad: 1, monto: '100.50' },
+      { moneda: 'USD', cantidad: 2, monto: '15.50' },
+    ]);
   });
 
   it('el filtro de meses manda sobre la variable', async () => {

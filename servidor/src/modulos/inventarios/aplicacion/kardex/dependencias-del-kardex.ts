@@ -3,6 +3,7 @@ import type { Correlativos } from '../../../core/compartido/aplicacion/correlati
 import type { PublicadorEventos } from '../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { ActivosFijosDeInventarios } from '../puertos/activos-fijos-de-inventarios.js';
 import type { AlmacenDelKardex } from '../puertos/almacen-del-kardex.js';
 import type { CatalogosDelKardex } from '../puertos/catalogos-del-kardex.js';
 import type { ConsultasDelKardex } from '../puertos/consultas-del-kardex.js';
@@ -36,4 +37,6 @@ export interface DependenciasDelKardex {
   conteoEnCurso: BodegasEnConteo;
   metodoInicial: LectorDelMetodoInicial;
   libroDeCompras: LibroDeComprasActivo;
+  /** Activos fijos, por el mediador: destinos de obra y mantenimiento, costo a la obra y aviso del umbral (INV-AF, AFI-9). */
+  activosFijos: ActivosFijosDeInventarios;
 }

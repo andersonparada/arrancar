@@ -1,0 +1,5 @@
+ALTER TABLE "activos_fijos"."costos" DROP CONSTRAINT "costos_origen";--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD COLUMN "referencia_de_origen" uuid;--> statement-breakpoint
+CREATE INDEX "costos_referencia_de_origen_idx" ON "activos_fijos"."costos" USING btree ("referencia_de_origen") WHERE "activos_fijos"."costos"."referencia_de_origen" is not null;--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD CONSTRAINT "costos_de_inventario_completo" CHECK (("activos_fijos"."costos"."origen" = 'inventario') = ("activos_fijos"."costos"."referencia_de_origen" is not null));--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD CONSTRAINT "costos_origen" CHECK ("activos_fijos"."costos"."origen" in ('linea_de_compra', 'manual', 'saldo_inicial', 'division', 'de_otro_modulo', 'inventario'));

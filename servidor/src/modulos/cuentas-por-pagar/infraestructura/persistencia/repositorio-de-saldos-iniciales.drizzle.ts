@@ -23,6 +23,9 @@ function valoresDe(saldo: SaldoInicialAGuardar, registradoPor: string) {
     vencimiento: saldo.vencimiento,
     total: deCentavos(saldo.totalCentavos),
     retenciones: deCentavos(saldo.retencionesCentavos),
+    // Solo quetzales hasta MM-C2: los equivalentes son los mismos montos.
+    totalEnQuetzales: deCentavos(saldo.totalCentavos),
+    retencionesEnQuetzales: deCentavos(saldo.retencionesCentavos),
     saldoAlInicio: deCentavos(saldo.saldoPendienteCentavos),
     retencionesPorPracticar: deCentavos(saldo.retencionesPorPracticarCentavos),
     referencia: saldo.referencia,

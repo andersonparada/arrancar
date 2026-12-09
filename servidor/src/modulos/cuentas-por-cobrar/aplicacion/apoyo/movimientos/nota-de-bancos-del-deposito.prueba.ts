@@ -22,6 +22,7 @@ const libre: NotaDeBancosParaLigar = {
   esInverso: false,
   tieneOrigen: false,
   yaLigada: false,
+  enQuetzales: true,
 };
 
 function dependencias(opciones: { bancos?: boolean; nota?: NotaDeBancosParaLigar | null } = {}) {

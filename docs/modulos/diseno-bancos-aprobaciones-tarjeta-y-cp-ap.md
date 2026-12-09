@@ -491,6 +491,10 @@ Con el cheque nacido de una solicitud: «Elaboró» = nombre del solicitante, «
 dos). Sin solicitud: en blanco para firmar a mano. Lectura interna de Bancos (`solicitudes` por `movimiento_id`). La ayuda
 dice: «La aprobación en Arrancar no sustituye las firmas registradas en el banco» (dictamen §1.3).
 
+**[AB-6, HECHO 2026-12-02]** Decisiones: con dos aprobadores hay dos firmas «Autorizó» (una por persona, en el orden en que
+aprobaron); la frase del banco se agrega a la leyenda del comprobante solo cuando el cheque nació de una solicitud; sin
+solicitud «Elaboró» conserva a quien emitió el cheque (IC-5) y solo «Autorizó» queda en blanco.
+
 ### 3.8 Órdenes de los módulos: quien autorizó no paga (A-1, Q-A3) y lo que queda fuera (Q-A6)
 
 Orden nueva de Bancos (sin migración):
@@ -735,6 +739,13 @@ una política y úsela siempre.» No cambia datos: el concepto ya es editable.
   Anular: como la nota de débito (`anular_movimiento_de_origen`).
 - **Migración de Cuentas por pagar** (`00xx_pago_con_tarjeta`): `pagos_forma_valida` suma `'tarjeta'`;
   `pagos_movimiento_creado_unico` suma `'tarjeta'` a su filtro. Permiso nuevo `cuentas-por-pagar.pagos.pagar-con-tarjeta`.
+- **Decisiones de TC-5 (programado 2026-12-02).** Permiso por forma en la misma ruta (`pagar-con-tarjeta` para `tarjeta`,
+  `emitir` para las demás). El pago con tarjeta fuerza `retencionDescontada = 0`. Los avisos salen de las retenciones del
+  libro por regla (`iva_*` salvo `iva_factura_especial`; `isr_opcional_simplificado`), una vez por impuesto en cada pago;
+  una empresa que no es agente no tiene retención de IVA en el libro y no recibe el aviso. «Quien autorizó no paga» evalúa
+  la tarjeta como `nota_de_debito`. `medios_de_pago` solo ofrece tarjetas con `conTarjetas` para no cambiar a Cuentas por
+  liquidar ni a la ventana actual. Texto de P-2 sigue provisional hasta cotejar el reglamento del Decreto 20-2006.
+  Prueba de bancarización con tarjeta: `cuentas-por-pagar-pagos-tarjeta-bancarizacion.api.prueba.ts`.
 - **`bancos.medios_de_pago`** suma `tipo` en `CuentaParaPagar` (y `limiteDeCreditoCentavos`, `saldoPorPagarCentavos`).
 - **Consumos sin documento** (dictamen §2.3): en la conciliación, un consumo del estado de cuenta que nadie registró se
   registra (como toda nota del banco antes de conciliar) con `consumo_por_documentar`. Reporte **«Consumos de tarjeta por
@@ -947,17 +958,17 @@ La columna «Espera» dice qué respuesta del usuario (§19) necesita el paso; �
 | **AB-2** (servidor) | Evaluador (niveles, concepto, acumulado día/semana/no; en quetzales directo hasta MM-B), `RequiereAprobacion` en las tres acciones, solicitar, corrección de lo aprobado, variables con la ayuda de §3.9 | Umbral exacto, dos niveles, fraccionamiento en tres cheques, nombres con acentos, semana ISO, nota de cargo bancario (no pide), nota de crédito (no pide), transferencia, corregir monto arriba (rechazo) y fecha (pasa), rendimiento | AB-1 | — |
 | **AB-3** (servidor) | Aprobar (con ejecución), rechazar, cancelar, referencia, superacceso, A-9, reporte y Excel, auditoría | Autoaprobación (rechazo aun con todos los permisos), superacceso, dos aprobadores (el mismo dos veces falla), ejecución que falla por sobregiro (se deshace todo), fecha de hoy y posfechado conservado, mes conciliado al aprobar, número de cheque sin huecos, concurrencia, referencia sin y con auditoría, 403 | AB-2 | — |
 | **AB-4** (servidor, CP y Caja chica) | Orden `evaluar_aprobacion` y la regla de §3.8 | CP: autorizó y paga (rechazo con la variable; pasa sin ella o bajo el umbral); nota ligada; Caja chica: custodio repone con `avisar` (rechazo si aplica) | AB-2 | — |
-| **AB-5** (cliente, Bancos) | Bandeja de solicitudes, flujo del 409 en las tres ventanas, referencia, avisos y ayuda de §3.9 | Lógica pura | AB-3 | — |
-| **AB-6** (servidor y cliente) | Firmas del comprobante (A-6): ajusta el comprobante de IC-5, que ya está en `main` | Con uno y dos aprobadores, sin solicitud | AB-3 | — |
+| **AB-5** (cliente, Bancos) **[hecho 2026-11-24 y 2026-12-02]** | Bandeja de solicitudes, flujo del 409 en las tres ventanas, referencia, avisos y ayuda de §3.9; reporte «Solicitudes de pago» (Reportes, imprime y exporta) | Lógica pura | AB-3 | — |
+| **AB-6** (servidor y cliente) **[HECHO 2026-12-02]** | Firmas del comprobante (A-6): ajusta el comprobante de IC-5, que ya está en `main` | Con uno y dos aprobadores, sin solicitud | AB-3 | — |
 | **AB-7** (QA) | Dos niveles, fraccionamiento, rechazo, referencia vencida, CP con autorizador, Caja chica, celular; textos cotejados | — | AB-4, AB-5, AB-6 | — |
 | **TC-1** (servidor, datos Bancos) | Migración de §4.2 | Checks, relleno de `hasta` (conciliaciones iguales), cuotas en cascada, Luhn no va en la base (dominio), RLS | MM-B1 y MM-B2 (Multimoneda en Bancos; **no** están en `main`); no a la vez que AB-1 | — |
 | **TC-2** (servidor) | Cuenta tarjeta (Luhn, tipo con movimientos, principal), reglas de movimientos (§4.3), transferencias con concepto y su ayuda (§4.5), flujo sin tarjetas, Saldos por cuenta y estado de cuenta, medios de pago | Cheque en tarjeta (rechazo), límite (aviso), sin sobregiro, pago de tarjeta en el flujo como Operación y adelanto como Financiamiento, compra con tarjeta fuera del flujo, grupos de saldos sin compensar, Excel de cuentas | TC-1 | P-1 (solo el texto) |
 | **TC-3** (servidor) | Cortes, conciliación por corte, cuotas (interés aparte, §4.2), consumos por documentar | Período del corte, corte que cae en fin de semana, dos cortes en un mes (rechazo), cuotas marcadas en tres cortes y cargo conciliado al final, foto, período conciliado con `hasta`, regresión de cuentas comunes | TC-2 (BS-4 en `main`) | — |
 | **TC-4** (servidor) | Saldo inicial de tarjeta | Partes admitidas y rechazadas, cuadre con cuotas, cifra `total_tarjetas` en el cierre | TC-3 | — |
-| **TC-5** (servidor, CP) | Migración y forma `tarjeta`, nota de débito rechaza tarjeta, avisos de retención separados por impuesto (§4.6), evento | Empresa agente de IVA y no agente (aviso de IVA solo en la primera), régimen simplificado (aviso de ISR), los dos a la vez, bancarización, anular, quien autorizó no paga | TC-2, AB-4 | P-2 (solo el texto) |
+| **TC-5** (servidor, CP) **[HECHO 2026-12-02; decisiones en la bitácora de `docs/PLAN.md`]** | Migración y forma `tarjeta`, nota de débito rechaza tarjeta, avisos de retención separados por impuesto (§4.6), evento | Empresa agente de IVA y no agente (aviso de IVA solo en la primera), régimen simplificado (aviso de ISR), los dos a la vez, bancarización, anular, quien autorizó no paga | TC-2, AB-4 | P-2 (solo el texto) |
 | **TC-6** (cliente, Bancos) | Cuentas, notas con cuotas (ayuda del interés), transferencia con concepto y su ayuda, ficha de la tarjeta, reportes | Lógica pura (reparto de cuotas, signos) | TC-2 | P-1 (solo el texto) |
 | **TC-7** (cliente, conciliación) | Cortes y conciliación por corte | Lógica pura | TC-3 (BS-7 en `main`) | — |
-| **TC-8** (cliente, CP) | Forma tarjeta | Lógica pura | TC-5 | P-2 (solo el texto) |
+| **TC-8** (cliente, CP) **[HECHO 2026-12-02, corregido tras la revisión; decisiones en la bitácora de `docs/PLAN.md`]** | Forma tarjeta | Lógica pura | TC-5 | P-2 (solo el texto) |
 | **TC-9** (QA) | Tarjeta bimonetaria, compras en cuotas, consumo sin documento, pago desde monetaria, conciliación de dos cortes, saldo inicial, CP con tarjeta; textos cotejados | — | TC-6 a TC-8 | — |
 
 **Primer paso programable: AP-0** (servidor, después su cliente): no espera ningún paso ni respuesta. Sin bloqueos también:

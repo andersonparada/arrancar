@@ -1,3 +1,4 @@
+import { MonedasFijas } from '../../../pruebas/dobles-de-moneda.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   AuditoriaEnMemoria,
@@ -52,6 +53,7 @@ beforeEach(() => {
     repositorio: registros,
     consultas: registros,
     auditoria: new AuditoriaEnMemoria(),
+    monedas: new MonedasFijas(),
   };
   crear = new CrearCuentaBancaria(dependencias);
   actualizar = new ActualizarCuentaBancaria(dependencias);

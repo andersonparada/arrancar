@@ -53,12 +53,34 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
     expect(error?.message).toContain('costos capitalizados en Activos fijos');
   });
 
+  it('las llaves de moneda de Bancos explican que una cuenta con movimientos no cambia de moneda', () => {
+    for (const llave of [
+      'movimientos_cuenta_y_moneda_fk',
+      'transferencias_origen_y_moneda_fk',
+      'transferencias_destino_y_moneda_fk',
+    ]) {
+      const error = interpretarErrorDePostgres(errorDePostgres('23503', llave));
+
+      expect(error).toBeInstanceOf(RecursoEnUso);
+      expect(error?.message).toContain('no se puede cambiar su moneda');
+    }
+  });
+
   it('las llaves de los movimientos y documentos de Inventarios al libro explican que el documento se anula, no se elimina', () => {
     for (const llave of ['movimientos_linea_de_compra_fk', 'documentos_compra_fk']) {
       const error = interpretarErrorDePostgres(errorDePostgres('23503', llave));
 
       expect(error).toBeInstanceOf(RecursoEnUso);
       expect(error?.message).toContain('movimientos en Inventarios');
+    }
+  });
+
+  it('las llaves de la contraseña y su documento dicen que deben coincidir también en la moneda', () => {
+    for (const llave of ['contrasena_documentos_documento_fk', 'contrasena_documentos_contrasena_fk']) {
+      const error = interpretarErrorDePostgres(errorDePostgres('23503', llave));
+
+      expect(error).toBeInstanceOf(RecursoEnUso);
+      expect(error?.message).toContain('misma moneda');
     }
   });
 

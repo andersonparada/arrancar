@@ -99,6 +99,13 @@
       "when": 1796268437324,
       "tag": "0013_cu_0b_origen",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796822958086,
+      "tag": "0014_costos_de_inventario",
+      "breakpoints": true
     }
   ]
 }

@@ -27,6 +27,7 @@ const documento = (datos: Partial<Documento>): Documento => ({
   destino: null,
   conceptoDeGastoId: null,
   conceptoDeGastoNombre: null,
+  activoFijoId: null,
   localidadId: null,
   departamentoId: null,
   entregadoA: null,

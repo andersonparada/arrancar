@@ -50,6 +50,30 @@ describe('salida por consumo', () => {
     expect(datosDeSalida(salida)).toMatchObject({ destino: 'consumo_interno', conceptoDeGastoId: null });
   });
 
+  it('a obra o uso propio pide el activo y no manda concepto de gasto', () => {
+    const obra = { ...salidaNueva(), bodegaId: 'b1', destino: 'obra_de_activo_fijo' as const, conceptoDeGastoId: 'c1' };
+
+    expect(erroresDeSalida(obra)).toEqual({ activoFijoId: 'Elija el activo al que va la salida.' });
+    expect(datosDeSalida({ ...obra, activoFijoId: 'af1' })).toMatchObject({
+      conceptoDeGastoId: null,
+      activoFijoId: 'af1',
+    });
+  });
+
+  it('a mantenimiento pide el activo y el concepto de gasto', () => {
+    const mantenimiento = { ...salidaNueva(), bodegaId: 'b1', destino: 'mantenimiento_de_activo_fijo' as const };
+
+    expect(Object.keys(erroresDeSalida(mantenimiento))).toEqual(['conceptoDeGastoId', 'activoFijoId']);
+    const completa = { ...mantenimiento, conceptoDeGastoId: 'c1', activoFijoId: 'af1' };
+    expect(datosDeSalida(completa)).toMatchObject({ conceptoDeGastoId: 'c1', activoFijoId: 'af1' });
+  });
+
+  it('a gasto no manda el activo aunque haya quedado escrito', () => {
+    const salida = { ...salidaNueva(), bodegaId: 'b1', conceptoDeGastoId: 'c1', activoFijoId: 'af1' };
+
+    expect(datosDeSalida(salida).activoFijoId).toBeNull();
+  });
+
   it('no manda costos en los renglones', () => {
     const salida = { ...salidaNueva(), bodegaId: 'b1', conceptoDeGastoId: 'c1' };
     salida.renglones[0] = { ...salida.renglones[0]!, articuloId: 'a1', cantidad: '2', costoTotal: '99' };

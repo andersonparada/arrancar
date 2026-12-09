@@ -1,17 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
-import { UnidadDeTrabajoEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import {
+  RelojFijo,
+  UnidadDeTrabajoEnMemoria,
+  operadorDePrueba,
+} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { TipoDeCambioNoDisponible } from '../../../../core/monedas/dominio/errores.js';
+import { TiposDeCambioFijos } from '../../../pruebas/dobles-de-moneda.js';
 import { ConsultasDeTotalesFijas, totalesDe } from '../../../pruebas/dobles-de-totales-por-concepto.js';
-import type { TotalesDeUnConcepto } from '../../dto/reportes-por-concepto.dto.js';
+import type { SaldoDeUnaMoneda, TotalesDeUnConcepto } from '../../dto/reportes-por-concepto.dto.js';
 import { ReporteDeFlujoDeEfectivo } from './reporte-de-flujo-de-efectivo.js';
 import { ReporteDeMovimientosPorConcepto } from './reporte-de-movimientos-por-concepto.js';
 
 const operador = operadorDePrueba();
 const rango = { desde: '2026-02-01', hasta: '2026-02-28' };
 
-function armar(totales: TotalesDeUnConcepto[], cuentas: string[] = ['cb-1']) {
-  const consultas = new ConsultasDeTotalesFijas(totales, { saldoAlInicio: '100.00', saldoAlFinal: '150.00' }, cuentas);
-  const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), consultas };
+interface OpcionesDelEscenario {
+  cuentas?: string[];
+  extranjeros?: SaldoDeUnaMoneda[];
+  tiposDeCambio?: TiposDeCambioFijos;
+}
+
+function armar(
+  totales: TotalesDeUnConcepto[],
+  { cuentas = ['cb-1'], extranjeros = [], tiposDeCambio = new TiposDeCambioFijos() }: OpcionesDelEscenario = {},
+) {
+  const saldos = { saldoAlInicio: '100.00', saldoAlFinal: '150.00' };
+  const consultas = new ConsultasDeTotalesFijas(totales, { saldos, cuentas, extranjeros });
+  const reloj = new RelojFijo('2026-03-15');
+  const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), consultas, tiposDeCambio, reloj };
   return {
     consultas,
     flujo: new ReporteDeFlujoDeEfectivo(dependencias),
@@ -36,6 +53,63 @@ describe('reporte de flujo de efectivo', () => {
     await expect(flujo.ejecutar(operador, { ...rango, cuentaBancariaId: 'ajena' })).rejects.toBeInstanceOf(
       RecursoNoEncontrado,
     );
+  });
+});
+
+describe('flujo de efectivo con cuentas en dólares', () => {
+  /** USD: 100 al inicio (costó Q700) y 150 al final (costó Q1,100); a 7.5 el 31/01 y 7.6 el 28/02. */
+  const dolares: SaldoDeUnaMoneda = {
+    moneda: 'USD',
+    alInicio: '100.00',
+    alInicioEnQuetzales: '700.00',
+    alFinal: '150.00',
+    alFinalEnQuetzales: '1100.00',
+  };
+  const tipos = () => new TiposDeCambioFijos({ USD: { referencia: '7.6' } });
+
+  it('lleva los saldos al tipo de cierre, muestra el efecto del tipo y cuadra', async () => {
+    const { flujo } = armar([totalesDe({ entradas: '400.00' })], { extranjeros: [dolares], tiposDeCambio: tipos() });
+
+    const reporte = await flujo.ejecutar(operador, rango);
+
+    // Revaluación al inicio: 100 × 7.6 − 700 = 60; al final: 150 × 7.6 − 1,100 = 40; efecto = 40 − 60 = −20.
+    expect(reporte.moneda).toBe('GTQ');
+    expect(reporte.efectoDelTipoDeCambio).toBe('-20.00');
+    expect(reporte.control).toMatchObject({
+      saldoAlInicio: '160.00',
+      flujoNeto: '400.00',
+      efectoDelTipoDeCambio: '-20.00',
+      saldoCalculado: '540.00',
+      saldoAlFinal: '190.00',
+    });
+  });
+
+  it('consulta el tipo del día anterior al inicio y el del final, y el de hoy si el final es futuro', async () => {
+    const tiposDeCambio = tipos();
+    const { flujo } = armar([], { extranjeros: [dolares], tiposDeCambio });
+
+    await flujo.ejecutar(operador, { desde: '2026-03-01', hasta: '2026-03-31' });
+
+    expect(tiposDeCambio.consultas).toEqual([
+      { moneda: 'USD', fecha: '2026-02-28' },
+      { moneda: 'USD', fecha: '2026-03-15' },
+    ]);
+  });
+
+  it('sin saldos en moneda extranjera no consulta ningún tipo y el efecto es cero', async () => {
+    const tiposDeCambio = tipos();
+    const { flujo } = armar([], { tiposDeCambio });
+
+    const reporte = await flujo.ejecutar(operador, rango);
+
+    expect(tiposDeCambio.consultas).toEqual([]);
+    expect(reporte.efectoDelTipoDeCambio).toBe('0.00');
+  });
+
+  it('no inventa un tipo: sin tipo publicado el reporte lo dice', async () => {
+    const { flujo } = armar([], { extranjeros: [dolares], tiposDeCambio: new TiposDeCambioFijos({}) });
+
+    await expect(flujo.ejecutar(operador, rango)).rejects.toBeInstanceOf(TipoDeCambioNoDisponible);
   });
 });
 

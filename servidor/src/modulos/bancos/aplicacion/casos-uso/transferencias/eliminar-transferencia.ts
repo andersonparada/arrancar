@@ -50,7 +50,7 @@ export class EliminarTransferencia {
         anterior,
         motivo,
       });
-      await this.publicarLaEliminacion(operador, { notasAntes, motivo });
+      await this.publicarLaEliminacion(operador, { transferencia: anterior, notasAntes, motivo });
     });
   }
 
@@ -66,8 +66,13 @@ export class EliminarTransferencia {
   /** Cada nota deja de existir: se avisa por nota, con la transferencia que las unía. */
   private async publicarLaEliminacion(
     operador: Operador,
-    { notasAntes, motivo }: { notasAntes: MovimientoDto[]; motivo: string },
+    {
+      transferencia,
+      notasAntes,
+      motivo,
+    }: { transferencia: TransferenciaDto; notasAntes: MovimientoDto[]; motivo: string },
   ): Promise<void> {
+    if (!this.dependencias.eventos.enQuetzales(transferencia)) return;
     for (const nota of notasAntes) {
       await this.dependencias.eventos.eliminado(operador, nota, { causa: 'transferencia_eliminada', motivo });
     }

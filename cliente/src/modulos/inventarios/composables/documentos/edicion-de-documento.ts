@@ -1,6 +1,7 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { CausaDeEntrada, DatosDeEntrada, DatosDeSalida, DestinoDeSalida } from '../../servicios/documentos.api';
 import { fechaDeHoy } from '../compartido/fechas';
+import { esDestinoDeActivoFijo, llevaConceptoDeGasto } from './destinos-de-salida';
 import { renglonesSolicitados, renglonNuevo, type EdicionDeRenglon } from './edicion-de-renglones';
 
 /** La entrada manual mientras se escribe. */
@@ -19,6 +20,7 @@ export interface EdicionDeSalida {
   bodegaId: string | null;
   destino: DestinoDeSalida;
   conceptoDeGastoId: string | null;
+  activoFijoId: string | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string;
@@ -44,6 +46,7 @@ export const salidaNueva = (hoy: string = fechaDeHoy(), conLibroDeCompras = true
   bodegaId: null,
   destino: conLibroDeCompras ? 'gasto' : 'consumo_interno',
   conceptoDeGastoId: null,
+  activoFijoId: null,
   localidadId: null,
   departamentoId: null,
   entregadoA: '',
@@ -65,7 +68,8 @@ export const datosDeSalida = (edicion: EdicionDeSalida): DatosDeSalida => ({
   fecha: edicion.fecha,
   bodegaId: edicion.bodegaId ?? '',
   destino: edicion.destino,
-  conceptoDeGastoId: edicion.destino === 'gasto' ? edicion.conceptoDeGastoId : null,
+  conceptoDeGastoId: llevaConceptoDeGasto(edicion.destino) ? edicion.conceptoDeGastoId : null,
+  activoFijoId: esDestinoDeActivoFijo(edicion.destino) ? edicion.activoFijoId : null,
   localidadId: edicion.localidadId,
   departamentoId: edicion.departamentoId,
   entregadoA: textoONulo(edicion.entregadoA),
@@ -87,9 +91,11 @@ export function erroresDeSalida(edicion: EdicionDeSalida): Record<string, string
   const errores: Record<string, string> = {};
   if (!edicion.fecha) errores.fecha = 'Escriba la fecha de la salida.';
   if (!edicion.bodegaId) errores.bodegaId = 'Elija la bodega de la que sale.';
-  if (edicion.destino === 'gasto' && !edicion.conceptoDeGastoId) {
+  if (llevaConceptoDeGasto(edicion.destino) && !edicion.conceptoDeGastoId) {
     errores.conceptoDeGastoId = 'Elija el concepto de gasto: de ahí sale la cuenta contable del consumo.';
   }
+  if (esDestinoDeActivoFijo(edicion.destino) && !edicion.activoFijoId)
+    errores.activoFijoId = 'Elija el activo al que va la salida.';
   return errores;
 }
 

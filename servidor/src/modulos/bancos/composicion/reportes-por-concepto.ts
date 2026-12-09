@@ -19,6 +19,7 @@ import {
 import { ReportesPorConceptoControlador } from '../http/reportes-por-concepto.controlador.js';
 import { aFiltroDeTotales, type FiltroPorConceptoSolicitado } from '../http/reportes-por-concepto.esquemas-http.js';
 import { rutasReportesPorConcepto } from '../http/reportes-por-concepto.rutas.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { ConsultasDeTotalesPorConceptoDrizzle } from '../infraestructura/persistencia/consultas-de-totales-por-concepto.drizzle.js';
 
 const noSeImporta = () => {
@@ -56,10 +57,12 @@ function intercambios(flujo: ReporteDeFlujoDeEfectivo, porConcepto: ReporteDeMov
 
 /** Raíz de composición de los reportes por concepto: solo lectura, con sus dos Excel. */
 export function rutasDeReportesPorConcepto() {
-  const { unidadDeTrabajo } = dependenciasCompartidas();
+  const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
   const dependencias: DependenciasDeReportesPorConcepto = {
     unidadDeTrabajo,
     consultas: new ConsultasDeTotalesPorConceptoDrizzle(),
+    tiposDeCambio: new TiposDeCambioEnElNucleo(),
+    reloj,
   };
   const flujoDeEfectivo = new ReporteDeFlujoDeEfectivo(dependencias);
   const movimientosPorConcepto = new ReporteDeMovimientosPorConcepto(dependencias);

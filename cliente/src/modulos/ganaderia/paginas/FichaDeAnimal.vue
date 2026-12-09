@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
-import { ArrowRightLeft, Hash, Pencil, Trash2 } from 'lucide-vue-next';
+import { ArrowRightLeft, Hash, Pencil, Trash2, Truck } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
@@ -56,6 +56,7 @@ async function eliminar(): Promise<void> {
     </EncabezadoPagina>
 
     <div class="flex flex-wrap gap-2">
+      <BotonBase v-permiso="'ganaderia.traslados.crear'" :icono="Truck" @click="f.mover">Mover</BotonBase>
       <BotonBase
         v-permiso="'ganaderia.animales.editar'"
         variante="secundario"

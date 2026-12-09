@@ -28,6 +28,8 @@ export interface SaldoInicial {
   costoTotal: string | null;
   costoUnitario: string | null;
   fechaDeCapa: string;
+  /** Solo al registrar: recomendaciones que no impidieron guardar (el umbral de Activos fijos, AFI-9). */
+  avisos?: string[];
 }
 
 export interface TotalesDeSaldos {
