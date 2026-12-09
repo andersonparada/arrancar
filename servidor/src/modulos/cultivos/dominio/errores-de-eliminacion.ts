@@ -9,6 +9,15 @@ export class CultivoEnUso extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La clase y el tratamiento de siembra de un cultivo con ciclos o plantaciones ya no se cambian. */
+export class ClaseDeCultivoEnUso extends ReglaDeNegocioInfringida {
+  readonly codigo = 'clase_de_cultivo_en_uso';
+
+  constructor() {
+    super('El cultivo tiene plantaciones o ciclos: no se puede cambiar su clase ni su tratamiento de siembra.');
+  }
+}
+
 /** El rubro ya lo usan otros registros: se inactiva en vez de eliminarse. */
 export class RubroEnUso extends ReglaDeNegocioInfringida {
   readonly codigo = 'rubro_en_uso';

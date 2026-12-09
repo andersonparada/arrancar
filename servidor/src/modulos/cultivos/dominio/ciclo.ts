@@ -1,0 +1,112 @@
+import { Entidad } from '../../core/compartido/dominio/entidad.js';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import type { RangoDeFechas } from './area-disponible.js';
+import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
+import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type DatosDeCiclo } from './datos-de-ciclo.js';
+import type { ClaseDeCiclo } from './reglas-de-clase.js';
+
+export type CicloId = Identificador<'Ciclo'>;
+export type EstadoDeCiclo = 'planificado' | 'en_curso' | 'cerrado' | 'anulado';
+
+/** La anulación: cuándo (fecha contable) y por qué; quién y a qué hora lo pone la base. */
+export interface AnulacionDeCiclo {
+  fecha: string;
+  motivo: string;
+}
+
+export interface PropiedadesDeCiclo extends DatosDeCiclo {
+  id: CicloId;
+  empresaId: Identificador<'Empresa'>;
+  estado: EstadoDeCiclo;
+  fechaDeSiembra: string | null;
+  fechaDeCierre: string | null;
+  saldoInicialEn: string | null;
+  anulacion: AnulacionDeCiclo | null;
+}
+
+export type { DatosDeCiclo };
+
+/** Lo que un ciclo permite cambiar después de creado. */
+export type CambiosDeCiclo = Omit<
+  DatosDeCiclo,
+  'codigo' | 'clase' | 'localidadId' | 'cultivoId' | 'plantacionId' | 'divididoDeCicloId'
+>;
+
+/** Ciclo de cultivo: la unidad de costo. Sus reglas van aquí, en el dominio. */
+export class Ciclo extends Entidad<CicloId> {
+  private constructor(private propiedades: PropiedadesDeCiclo) {
+    super(propiedades.id);
+  }
+
+  static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeCiclo): Ciclo {
+    return new Ciclo({
+      ...datosValidosDeCiclo(datos),
+      id: Identificador.nuevo(),
+      empresaId,
+      estado: 'planificado',
+      fechaDeSiembra: null,
+      fechaDeCierre: null,
+      saldoInicialEn: null,
+      anulacion: null,
+    });
+  }
+
+  static reconstruir(propiedades: PropiedadesDeCiclo): Ciclo {
+    return new Ciclo(propiedades);
+  }
+
+  get clase(): ClaseDeCiclo {
+    return this.propiedades.clase;
+  }
+
+  /** Si todavía se puede cambiar: ni cerrado ni anulado. */
+  estaAbierto(): boolean {
+    return this.propiedades.estado === 'planificado' || this.propiedades.estado === 'en_curso';
+  }
+
+  /** Los días que ocupa el ciclo: desde la siembra (o la planeada) hasta la cosecha esperada, si la hay. */
+  rango(): RangoDeFechas {
+    const { fechaDeSiembra, fechaDeSiembraPlaneada, fechaDeCosechaEsperada } = this.propiedades;
+    return { desde: fechaDeSiembra ?? fechaDeSiembraPlaneada, hasta: fechaDeCosechaEsperada };
+  }
+
+  /**
+   * Cambia lo que se puede cambiar: nunca la clase, la localidad ni el cultivo (`diseno-cultivos.md` §5.18).
+   * @throws CicloNoAbierto si está cerrado o anulado.
+   */
+  cambiarDatos(cambios: CambiosDeCiclo): void {
+    this.exigirAbierto();
+    const { codigo, clase, localidadId, cultivoId, plantacionId, divididoDeCicloId } = this.propiedades;
+    const fijos = { codigo, clase, localidadId, cultivoId, plantacionId, divididoDeCicloId };
+    const datos = datosValidosDeCiclo({ ...cambios, ...fijos });
+    exigirSiembraAntesDeCosecha(this.propiedades.fechaDeSiembra, datos.fechaDeCosechaEsperada);
+    this.propiedades = { ...this.propiedades, ...datos };
+  }
+
+  /** La siembra real: pasa a «en curso». Si ya estaba en curso, solo corrige la fecha. */
+  registrarSiembra(fecha: string): void {
+    this.exigirAbierto();
+    exigirFecha(fecha, 'Siembra');
+    exigirSiembraAntesDeCosecha(fecha, this.propiedades.fechaDeCosechaEsperada);
+    this.propiedades = { ...this.propiedades, fechaDeSiembra: fecha, estado: 'en_curso' };
+  }
+
+  /** @throws CicloNoAbierto si ya está cerrado o anulado. */
+  anular(anulacion: AnulacionDeCiclo): void {
+    this.exigirAbierto();
+    const motivo = anulacion.motivo.trim();
+    if (!motivo || motivo.length > 300)
+      throw new CicloInvalido('El motivo de la anulación lleva de 1 a 300 caracteres.');
+    exigirFecha(anulacion.fecha, 'Fecha de la anulación');
+    this.propiedades = { ...this.propiedades, estado: 'anulado', anulacion: { ...anulacion, motivo } };
+  }
+
+  private exigirAbierto(): void {
+    if (!this.estaAbierto()) throw new CicloNoAbierto();
+  }
+
+  /** Copia de solo lectura de sus propiedades, para guardarla. */
+  instantanea(): Readonly<PropiedadesDeCiclo> {
+    return { ...this.propiedades };
+  }
+}
