@@ -1907,7 +1907,7 @@ un total que cruza monedas va en quetzales (suma de los equivalentes guardados) 
   «Un dólar», «Un millón de dólares»). El cheque y el comprobante usan `montoEnLetrasDelCheque` con la moneda del movimiento (la
   consulta de impresión lee símbolo y letras de `core.monedas`); el monto en números lleva el símbolo de la moneda («US$***1,000.25»)
   y el comprobante, el código. Una moneda extranjera sin letras: `MonedaSinLetras` (`moneda_sin_letras`, 422).
-- **Excel de cuentas bancarias:** columna «Moneda» (código; vacía = GTQ; otra solo con el módulo activo, por las reglas de MM-B2).
+- **Excel de cuentas bancarias:** columna «Moneda» (código; vacía = GTQ; otra solo con el módulo activo, por las reglas de MM-B2). Corrección de la revisión: el esquema de la API trata la celda vacía (`null` del lector) como «sin moneda», o sea quetzales; prueba de API de plantilla con Moneda vacía y con USD sin el módulo.
 
 **Decisiones.** (1) Los saldos al inicio y al final del control del flujo se muestran revaluados; el costo histórico sale de restarles
 la revaluación. (2) La revaluación usa la referencia (no compra ni venta). (3) El tipo del bruto de intereses no se consulta: se usa el

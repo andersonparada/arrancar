@@ -6596,4 +6596,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuentas bancarias con la columna Moneda; los reportes exportan moneda, tipo y equivalente. El monto en letras usa las letras del
   catálogo («MIL DÓLARES CON 25/100», «UN DÓLAR», V-10) y la moneda sin letras no se imprime (`moneda_sin_letras`, 422). Detalle y
   decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B3: lo programado»). Pendientes: V-10 y V-11 sin dictamen del contador
-  (se aplicó lo conservador); el cliente (MM-B4) debe adaptarse a los nuevos campos.
+  (se aplicó lo conservador); el cliente (MM-B4) debe adaptarse a los nuevos campos. Corrección de la revisión de Opus: importar la plantilla con «Moneda» vacía fallaba («se esperaba texto, recibido nulo»); el esquema toma celda vacía como quetzales y hay pruebas de API (vacía y USD sin Multimoneda).
