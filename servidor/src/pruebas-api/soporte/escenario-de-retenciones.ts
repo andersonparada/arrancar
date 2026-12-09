@@ -3,6 +3,7 @@ import type { ClienteApi } from './cliente-api.js';
 import type { EntornoApi } from './entorno-api.js';
 import {
   configurarEmpresa,
+  consultar,
   documentoDePrueba,
   haceDias,
   HOY,
@@ -74,3 +75,17 @@ export async function reporteDelMes(cliente: ClienteApi, mes: string, filtros = 
 /** Las filas de retención (vigentes y de anulados) del reporte, de un documento. */
 export const filasDelDocumento = (reporte: any, documentoId: string): any[] =>
   [...reporte.retenciones, ...reporte.anuladas].filter((fila: any) => fila.documento.id === documentoId);
+
+/**
+ * Las filas de retención de un documento buscadas en el mes de su propia fecha: el IVA lleva la fecha de la recepción y
+ * el ISR y la factura especial la de la emisión, así que pueden caer en meses distintos.
+ */
+export async function filasDeRetencionesDelDocumento(cliente: ClienteApi, documentoId: string): Promise<any[]> {
+  const fechas = await consultar<{ mes: string }>(
+    "select distinct to_char(fecha, 'YYYY-MM-DD') as mes from libro_de_compras.retenciones where documento_id = $1",
+    [documentoId],
+  );
+  const filas: any[] = [];
+  for (const { mes } of fechas) filas.push(...filasDelDocumento(await reporteDelMes(cliente, mes), documentoId));
+  return [...new Map(filas.map((fila) => [fila.id, fila])).values()];
+}

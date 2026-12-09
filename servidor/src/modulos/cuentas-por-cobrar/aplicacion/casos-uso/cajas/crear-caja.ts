@@ -5,10 +5,12 @@ import { datosDeCaja, dtoDeCaja } from '../../datos-de-caja.js';
 import type { CajaDto, SolicitudDeCaja } from '../../dto/caja.dto.js';
 import { auditarAsignacionDelCreador } from '../../apoyo/cajas/auditar-asignaciones-al-guardar.js';
 import type { DependenciasDeCajas } from '../../apoyo/cajas/dependencias-de-cajas.js';
-import { CasoDeUsoConFuncion, requiere } from '../../guardia-de-funciones.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
 export class CrearCaja extends CasoDeUsoConFuncion<SolicitudDeCaja, CajaDto> {
-  readonly requisito = requiere('caja');
+  readonly requisito = exento(
+    'Catálogo de configuración: se mantiene aunque la función esté apagada; crear una caja no enciende la función',
+  );
 
   constructor(private readonly dependencias: DependenciasDeCajas) {
     super(dependencias.guardia);

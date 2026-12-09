@@ -6650,12 +6650,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 
 - **2026-12-03 — Unión de los carriles de Ventas y cobros: el guardia de funciones llega a todos los casos de uso.** Al unir
   caja, catálogo y venta, y cartera con VYC-F, la prueba de §24.10-S2 señaló unas 125 clases sin declarar su función. Ahora cada
-  caso de uso de `cuentas-por-cobrar` extiende `CasoDeUsoConFuncion` y declara `requiere('caja')` (cajas, accesos, turnos,
+  caso de uso de `cuentas-por-cobrar` extiende `CasoDeUsoConFuncion` y declara `requiere('caja')` (turnos,
   arqueos y movimientos que escriben), `requiere('cartera')` (aplicar y quitar abonos, cambiar vencimiento, contraseñas y
-  cobros) o `exento('razón')` (lecturas, catálogos de configuración, accesos a cajas y autorizaciones) o
+  cobros) o `exento('razón')` (lecturas, catálogos de configuración, cajas y sus accesos, y autorizaciones) o
   `segunLaOperacion('razón')` (ventas y su anulación, `recibir_documento` por §24.8-A y la anulación por aviso: no exigen una
   función fija, pero toman el candado compartido antes de leerlas; `declaracion-de-funciones.prueba.ts` acepta los tres tipos).
-  Los accesos a cajas no exigen la caja: la directa se asigna y se quita con la caja apagada (§24.8-M). Las dependencias piden `guardia` en vez de `unidadDeTrabajo`; las clases de apoyo (dependencias,
+  Las cajas y sus accesos no exigen la caja: crear una caja no enciende la función (§24.8-K, VU-P1) y la directa se asigna y se quita con la caja apagada (§24.8-M). `segunLaOperacion` queda anotado en §24.10-S2 del diseño. Las dependencias piden `guardia` en vez de `unidadDeTrabajo`; las clases de apoyo (dependencias,
   armadores, resolutores) salieron de `casos-uso/` a `aplicacion/apoyo/<área>/` porque la prueba revisa toda esa carpeta. Lo que
   se hacía antes de abrir la transacción (revisar el comprobante, leer permisos, hallar quién ve el traslado) va en
   `antesDeAbrir`; la base ganó `contextoDe` para abrir la transacción con otro operador (traslados). Los casos de uso con tres
@@ -6663,7 +6663,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   documentos) reciben un objeto. Las pruebas de API que usan cajas encienden la función con `darDeAltaCuenta(..., { conCaja:
   true })` (la caja nace apagada). Dos pruebas viejas estaban mal: las de Libro de ventas registraban factura especial de una
   persona jurídica sin confirmar (ahora envían la confirmación), y las de constancias de Cuentas por pagar buscaban la
-  retención en el mes de emisión cuando cae en el del pago (fallaban solo cerca del cambio de mes).
+  retención en el mes de emisión, pero la fecha la fija Libro de compras (IVA, la de recepción; ISR y factura especial, la de emisión), así que ahora la buscan en el mes de su propia fecha (fallaban solo cerca del cambio de mes).
 - **2026-11-30 — VCJ-1, correcciones de revisión (Ventas y cobros).** `tieneVentas` de productos ya no depende de las cajas
   que ve quien pregunta: lee las líneas con el alcance de cajas abierto solo en esa consulta (sin migración, por la regla de los
   carriles; **pendiente:** pasarlo a una función `security definer` como `numeracion_en_uso` cuando se pueda migrar el módulo).

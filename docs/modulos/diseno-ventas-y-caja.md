@@ -2726,6 +2726,7 @@ Aviso para `pruebas-qa` y `programador-backend` (H-11): toda empresa sembrada ya
 - Falla si alguno no declara nada. Sigue **fallando cerrado**: sin fila visible, `funciones_sin_configurar`.
 - El guardia afirma que es la primera consulta de la transacción. Un comentario prohíbe subir el aislamiento de `READ COMMITTED` sin revisar esto.
 - Prueba con dos conexiones: A apaga el crédito y espera; B vende a crédito y recibe `credito_no_disponible`.
+- **Decisión de la unión (2026-12-03):** la declaración tiene un tercer tipo, `segunLaOperacion('razón')`, para lo que depende de la operación y no de una función fija: la venta y su anulación, `recibir_documento` (§24.8-A) y la anulación por aviso. No van como `exento` ni como `requiere` fijo; toman el candado compartido antes de leer las funciones y el caso de uso exige la que corresponde. `declaracion-de-funciones.prueba.ts` acepta los tres tipos. Crear, editar y eliminar cajas, y sus accesos, son `exento` (catálogo de configuración, §24.8-K y VU-P1: crear una caja no enciende la función).
 
 **S3. Mapa de privilegios con tablas de módulo** (H-3; paso **VYC-S0**, antes de VYC-E1). Se adopta la **opción A**. Es una decisión técnica: la confirma el coordinador y no va al usuario.
 - `RESTRICCIONES_DE_PRIVILEGIOS` acepta claves `<esquema>.<tabla>` de módulos.
