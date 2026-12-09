@@ -1,4 +1,4 @@
-import { and, count, eq, isNotNull, isNull, ne, or } from 'drizzle-orm';
+import { and, count, eq, gt, isNotNull, isNull, ne, or } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CategoriaDelAnimalDto, PropiedadDelAnimalDto } from '../../aplicacion/dto/historiales-del-animal.dto.js';
@@ -10,7 +10,9 @@ import type {
   NuevoCambioDeIdentificacion,
   NuevoFierroDelAnimal,
 } from '../../aplicacion/puertos/historiales-del-animal.js';
+import { AnimalConHistoria } from '../../dominio/errores-de-animales.js';
 import { animales } from './animales.tablas.js';
+import { lotes } from './lotes.tablas.js';
 import { cambiosDeIdentificacion, fierrosDeAnimales } from './identificacion-de-animales.tablas.js';
 import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 import { categoriasDeAnimales, propiedadesDeAnimales, ubicaciones } from './historiales-de-animales.tablas.js';
@@ -62,6 +64,18 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
       .set({ desde: fechaDeAlta })
       .where(eq(propiedadesDeAnimales.animalId, animalId));
     await tx.update(animalesEnLotes).set({ desde: fechaDeAlta }).where(eq(animalesEnLotes.animalId, animalId));
+    await this.exigirAltaDentroDelLote(animalId);
+  }
+
+  /** La pertenencia no puede quedar antes del inicio de su lote. */
+  private async exigirAltaDentroDelLote(animalId: string): Promise<void> {
+    const [fila] = await transaccionEnCurso()
+      .select({ n: count() })
+      .from(animalesEnLotes)
+      .innerJoin(lotes, and(eq(lotes.id, animalesEnLotes.loteId), eq(lotes.empresaId, animalesEnLotes.empresaId)))
+      .where(and(eq(animalesEnLotes.animalId, animalId), gt(lotes.fechaDeInicio, animalesEnLotes.desde)));
+    if ((fila?.n ?? 0) > 0)
+      throw new AnimalConHistoria('La fecha de alta no puede ser anterior al inicio del lote donde está el animal.');
   }
 
   async abrirUbicacion(animalId: string, datos: NuevaUbicacion): Promise<void> {
@@ -132,7 +146,7 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
     return (await this.pertenenciasPosterioresAlAlta(animalId)) > 0;
   }
 
-  /** La pertenencia que nace con el alta (misma fecha, sin traslado que la cerrara) no es historia posterior. */
+  /** La pertenencia vigente que nace con el alta (misma fecha) no es historia posterior; una cerrada sí. */
   private async pertenenciasPosterioresAlAlta(animalId: string): Promise<number> {
     const [fila] = await transaccionEnCurso()
       .select({ n: count() })
@@ -141,7 +155,7 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
       .where(
         and(
           eq(animalesEnLotes.animalId, animalId),
-          or(ne(animalesEnLotes.desde, animales.fechaDeAlta), isNotNull(animalesEnLotes.cerradaPorTrasladoId)),
+          or(ne(animalesEnLotes.desde, animales.fechaDeAlta), isNotNull(animalesEnLotes.hasta)),
         ),
       );
     return fila?.n ?? 0;

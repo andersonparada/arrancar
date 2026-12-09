@@ -134,4 +134,26 @@ describe('animales: Excel con la columna de lote', () => {
     expect(importado.cuerpo).toMatchObject({ guardado: true });
     expect(hato.filter((a) => a.arete.startsWith('XLE') && a.loteId === lote.id)).not.toHaveLength(0);
   });
+
+  it('un animal que ya entró y salió de un lote tiene historia: no se corrige su alta ni se elimina', async () => {
+    const lote = await nuevoLote();
+    const creado = await cuenta.propietario.post(RUTA, alta({ loteId: lote.id }));
+    const animal = creado.cuerpo.animal as { id: string };
+    const salida = await cuenta.propietario.post(`/api/ganaderia/lotes/${lote.id}/animales/salidas`, {
+      animalIds: [animal.id],
+      fecha: '2026-02-10',
+    });
+    expect(salida.estado).toBe(200);
+
+    const edicion = await cuenta.propietario.put(`${RUTA}/${animal.id}`, {
+      ...alta(),
+      arete: creado.cuerpo.animal.arete,
+      fechaDeAlta: '2026-02-20',
+      loteId: undefined,
+    });
+    const eliminado = await cuenta.propietario.delete(`${RUTA}/${animal.id}`);
+
+    expect(edicion.cuerpo.error?.codigo).toBe('animal_con_historia');
+    expect(eliminado.cuerpo.error?.codigo).toBe('animal_con_historia');
+  });
 });
