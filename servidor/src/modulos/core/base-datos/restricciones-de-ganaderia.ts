@@ -8,7 +8,9 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
  * GAN-1: los catálogos, que la aplicación crea, edita y elimina con normalidad. GAN-2: el animal y sus historiales; solo
  * los cambios de identificación (arete y DIIO) se protegen: la aplicación únicamente los agrega. GAN-4: los traslados no
  * se borran y solo cambian las columnas de su anulación; lotes, pertenencias y jornadas se manejan con normalidad. GAN-5: los pesajes (de animal y de lote) se
- * corrigen y se eliminan con auditoría, así que no llevan restricción. GAN-7: las aplicaciones sanitarias solo cambian las
+ * corrigen y se eliminan con auditoría, así que no llevan restricción. GAN-6: los servicios, los diagnósticos y las
+ * lactancias se manejan con normalidad; los partos no se borran y solo cambian las columnas de su anulación.
+ * GAN-7: las aplicaciones sanitarias solo cambian las
  * columnas de su anulación (se eliminan con auditoría las que no descargaron inventario).
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
@@ -32,6 +34,13 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
   'ganaderia.jornadas': null,
   'ganaderia.pesajes': null,
   'ganaderia.pesajes_de_lote': null,
+  'ganaderia.servicios': null,
+  'ganaderia.diagnosticos': null,
+  'ganaderia.partos': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+  },
+  'ganaderia.lactancias': null,
   'ganaderia.aplicaciones': {
     sin: [],
     actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],

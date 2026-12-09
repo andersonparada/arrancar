@@ -64,6 +64,27 @@
       "when": 1796836367402,
       "tag": "0008_gan7_aplicaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796844082157,
+      "tag": "0009_gan6_reproduccion",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796844087486,
+      "tag": "0010_gan6_lactancias_sin_traslape",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796844088704,
+      "tag": "0011_gan6_clave_de_captura_de_partos",
+      "breakpoints": true
     }
   ]
 }
