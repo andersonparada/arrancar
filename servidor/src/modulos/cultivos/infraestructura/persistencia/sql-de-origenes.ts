@@ -1,0 +1,51 @@
+import { sql } from 'drizzle-orm';
+import { enlaces } from '../../../contabilidad/infraestructura/persistencia/enlaces.tablas.js';
+import { costos } from '../../../activos-fijos/infraestructura/persistencia/costos.tablas.js';
+import { conceptos } from '../../../bancos/infraestructura/persistencia/conceptos.tablas.js';
+import { movimientos as movimientosBancarios } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
+import { movimientos as movimientosDeInventario } from '../../../inventarios/infraestructura/persistencia/movimientos.tablas.js';
+import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
+import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
+
+/** Lo que costó la línea: `total − iva + iva no acreditable` (el IVA que no se acredita va al costo). */
+export const costoDeLineaSql = sql<string>`(${lineasDeDocumento.total} - ${lineasDeDocumento.iva} + ${lineasDeDocumento.ivaNoAcreditable})`;
+
+/** Lo asignado en vigente a la línea, sin la RLS de localidades (`cultivos.asignado_vigente`, migración 0011). */
+export const asignadoDeLineaSql = sql<string>`cultivos.asignado_vigente('linea_de_compra', ${lineasDeDocumento.id})`;
+
+/** Lo asignado en vigente al movimiento de Bancos. */
+export const asignadoDeMovimientoSql = sql<string>`cultivos.asignado_vigente('movimiento_bancario', ${movimientosBancarios.id})`;
+
+/** La línea entró al inventario: marcada, con una recepción vigente o con un reparto de costo ya hecho. */
+const enInventarioSql = sql`(${lineasDeDocumento.esInventario} or exists (select 1 from ${movimientosDeInventario}
+  where ${movimientosDeInventario.lineaDeDocumentoDeCompraId} = ${lineasDeDocumento.id} and ${movimientosDeInventario.vigente}))`;
+
+/** La línea se capitalizó o está marcada para capitalizarse en Activos fijos. */
+const enActivosSql = sql`(${lineasDeDocumento.esActivoFijo} or exists (select 1 from ${costos}
+  where ${costos.lineaDeDocumentoId} = ${lineasDeDocumento.id} and ${costos.estado} = 'vigente'))`;
+
+/** Línea de un documento vigente que no es nota de crédito y que no fue a Inventarios ni a Activos fijos. */
+export const lineaAsignableSql = sql<boolean>`(${documentos.estado} = 'vigente' and ${documentos.tipo} <> 'nota_de_credito'
+  and not ${enInventarioSql} and not ${enActivosSql})`;
+
+/** El documento no es una factura: un recibo no da derecho a deducir el costo sin Factura Especial. */
+export const sinFacturaSql = sql<boolean>`(${documentos.tipo} = 'recibo')`;
+
+/**
+ * Egreso de Bancos sin factura: un débito o cheque vigente que no es una transferencia, un saldo inicial, el inverso
+ * de otro movimiento ni un pago que viene de otro módulo (esos ya tienen su documento).
+ */
+export const egresoAsignableSql = sql<boolean>`(${movimientosBancarios.tipo} in ('debito', 'cheque')
+  and ${movimientosBancarios.anuladoEn} is null and ${movimientosBancarios.revertidoEn} is null
+  and ${movimientosBancarios.revierteAId} is null and ${movimientosBancarios.transferenciaId} is null
+  and not ${movimientosBancarios.saldoInicial} and ${movimientosBancarios.parteDeApertura} is null
+  and ${movimientosBancarios.moduloDeOrigen} is null)`;
+
+/**
+ * El concepto bancario cobra jornales o cargas laborales: su cuenta contable es la misma que la de
+ * `jornales_por_pagar` o `cargas_laborales_por_pagar` (corrección 1: pagar el pasivo no vuelve a costear el jornal).
+ */
+export const pagaJornalesSql = sql<boolean>`exists (select 1 from ${enlaces} as del_concepto
+  join ${enlaces} as del_pasivo on del_pasivo.cuenta_id = del_concepto.cuenta_id
+  where del_concepto.rol = 'concepto_bancario' and del_concepto.llave = ${conceptos.id}::text
+    and del_pasivo.rol in ('jornales_por_pagar', 'cargas_laborales_por_pagar'))`;

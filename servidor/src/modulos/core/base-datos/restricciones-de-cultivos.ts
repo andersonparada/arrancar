@@ -70,6 +70,8 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.trabajadores_de_labor': { sin: ['update', 'delete'] },
   // Las labores no se borran ni se cambian: solo se anulan.
   'cultivos.labores': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  // Lo mismo para lo asignado desde el libro y Bancos.
+  'cultivos.asignaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   // Nadie borra un ciclo ni una plantación con la aplicación (CU-3 suma las funciones que lo hacen con sus comprobaciones);
   // la identidad no se edita (§5.18, S-10).
   'cultivos.plantaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_EDITABLES_DE_PLANTACIONES },

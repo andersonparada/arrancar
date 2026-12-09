@@ -71,6 +71,20 @@
       "when": 1796837986918,
       "tag": "0009_cu3_importes_de_trabajadores",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796840160905,
+      "tag": "0010_cu5_asignaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796840164180,
+      "tag": "0011_cu5_funciones",
+      "breakpoints": true
     }
   ]
 }

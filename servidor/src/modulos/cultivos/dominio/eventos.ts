@@ -23,3 +23,23 @@ export class JornalesAnulados extends EventoDominio<DatosDeJornalesAnulados> {
     super(datos);
   }
 }
+
+export type DatosDeCostoAsignado = EventosDominio['cultivos.costo_asignado'];
+
+/** Un costo del libro o de Bancos se asignó a un ciclo o a la bolsa (lo escuchará Contabilidad en CU-CT). */
+export class CostoAsignado extends EventoDominio<DatosDeCostoAsignado> {
+  readonly nombre = 'cultivos.costo_asignado';
+
+  constructor(datos: DatosDeCostoAsignado) {
+    super(datos);
+  }
+}
+
+/** Se anuló una asignación: compensa a `CostoAsignado`. */
+export class AsignacionAnulada extends EventoDominio<DatosDeCostoAsignado> {
+  readonly nombre = 'cultivos.asignacion_anulada';
+
+  constructor(datos: DatosDeCostoAsignado) {
+    super(datos);
+  }
+}

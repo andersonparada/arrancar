@@ -12,6 +12,7 @@ import { rutasDeCiclos } from './composicion/ciclos.js';
 import { rutasDePlantaciones } from './composicion/plantaciones.js';
 import { rutasDePresupuesto } from './composicion/presupuesto.js';
 import { rutasDeLabores } from './composicion/labores.js';
+import { rutasDeAsignaciones } from './composicion/asignaciones.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -21,7 +22,7 @@ export const moduloCultivos: DefinicionModulo = {
   nombre: 'Cultivos',
   descripcion: 'Siembras, ciclos, labores, cosechas y costos por cultivo',
   dependeDe: ['parcelas', 'inventarios'],
-  usaTablasDe: ['terceros', 'libro-de-compras', 'bancos', 'activos-fijos', 'cuentas-por-cobrar'],
+  usaTablasDe: ['terceros', 'libro-de-compras', 'bancos', 'activos-fijos', 'cuentas-por-cobrar', 'contabilidad'],
   permisos: [
     { clave: 'cultivos.rubros.ver', descripcion: 'Ver rubros' },
     { clave: 'cultivos.rubros.crear', descripcion: 'Registrar rubros' },
@@ -74,6 +75,15 @@ export const moduloCultivos: DefinicionModulo = {
       clave: 'cultivos.labores.cambiar-tarifa',
       descripcion: 'Fijar una tarifa de jornal distinta de la de la empresa al registrar una labor',
     },
+    {
+      clave: 'cultivos.asignaciones.ver',
+      descripcion: 'Ver la bandeja y las asignaciones de costos a ciclos y a la bolsa',
+    },
+    {
+      clave: 'cultivos.asignaciones.crear',
+      descripcion: 'Asignar a ciclos o a la bolsa costos de compras y de Bancos',
+    },
+    { clave: 'cultivos.asignaciones.anular', descripcion: 'Anular asignaciones de costos' },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
     // generador: permisos
   ],
@@ -91,6 +101,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeCiclos(),
     rutasDePresupuesto(),
     rutasDeLabores(),
+    rutasDeAsignaciones(),
     // generador: rutas
   ]),
 };

@@ -26,8 +26,28 @@ export interface DatosDeJornales extends BaseDeEventoDeCultivos {
   cargaLaboralCentavos: number;
 }
 
+/**
+ * Un costo de una compra o de un movimiento de Bancos se asignó a un ciclo o a la bolsa común de la localidad. Contabilidad
+ * lo reclasifica del gasto a «en proceso» (o a la bolsa); lleva el concepto de gasto o el bancario según el origen.
+ */
+export interface DatosDeCostoAsignado extends Omit<BaseDeEventoDeCultivos, 'cicloId' | 'cultivoId' | 'claseDeCiclo'> {
+  cicloId: string | null;
+  cultivoId: string | null;
+  claseDeCiclo: string | null;
+  asignacionId: string;
+  origen: 'linea_de_compra' | 'movimiento_bancario';
+  conceptoDeGastoId: string | null;
+  conceptoBancarioId: string | null;
+  aBolsa: boolean;
+  montoCentavos: number;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
+    /** Se asignó un costo del libro o de Bancos a un ciclo o a la bolsa común. */
+    'cultivos.costo_asignado': DatosDeCostoAsignado;
+    /** Se anuló la asignación: compensa a `costo_asignado`. */
+    'cultivos.asignacion_anulada': DatosDeCostoAsignado;
     /** Una labor devengó jornales contra «Jornales por pagar» (el pago en Bancos o Caja chica lo cancela). */
     'cultivos.jornales_devengados': DatosDeJornales;
     /** Se anuló la labor: compensa a `jornales_devengados`. */

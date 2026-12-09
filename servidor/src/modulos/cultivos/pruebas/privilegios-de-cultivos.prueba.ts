@@ -48,7 +48,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
 });
 
 describe('tablas que no se borran y solo cambian en lo permitido', () => {
-  it.each(['labores', 'ciclos', 'plantaciones'])('%s no admite delete', async (tabla) => {
+  it.each(['labores', 'asignaciones', 'ciclos', 'plantaciones'])('%s no admite delete', async (tabla) => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
     expect(await tiene(tabla, 'DELETE')).toBe(false);
     expect(await tiene(tabla, 'UPDATE')).toBe(false);
@@ -59,6 +59,14 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
     expect(await puedeActualizarColumna('labores', 'motivo_de_anulacion')).toBe(true);
     for (const columna of ['tarifa', 'costo_de_jornales', 'carga_laboral', 'jornales', 'ciclo_id', 'fecha']) {
       expect(await puedeActualizarColumna('labores', columna), columna).toBe(false);
+    }
+  });
+
+  it('una asignación solo cambia en las columnas de la anulación', async () => {
+    expect(await puedeActualizarColumna('asignaciones', 'estado')).toBe(true);
+    expect(await puedeActualizarColumna('asignaciones', 'motivo_de_anulacion')).toBe(true);
+    for (const columna of ['monto', 'ciclo_id', 'fecha', 'linea_de_documento_id', 'movimiento_bancario_id']) {
+      expect(await puedeActualizarColumna('asignaciones', columna), columna).toBe(false);
     }
   });
 
@@ -91,7 +99,14 @@ const TABLAS_LIBRES = [
   'parcelas_de_ciclos',
   'parcelas_de_plantaciones',
 ];
-const TABLAS_RESTRINGIDAS = ['costos_del_ciclo', 'trabajadores_de_labor', 'labores', 'ciclos', 'plantaciones'];
+const TABLAS_RESTRINGIDAS = [
+  'costos_del_ciclo',
+  'trabajadores_de_labor',
+  'labores',
+  'asignaciones',
+  'ciclos',
+  'plantaciones',
+];
 
 describe('catálogos y tablas sin restricción', () => {
   it.each(TABLAS_LIBRES)('%s admite insert, update y delete', async (tabla) => {
@@ -105,7 +120,9 @@ describe('funciones de la base', () => {
     const { rows } = await conexion.query<{ funcion: string; ok: boolean }>(
       `select f as funcion, has_function_privilege('arrancar_app', 'cultivos.' || f || '(uuid)', 'EXECUTE') as ok
        from unnest(array['eliminar_ciclo', 'eliminar_plantacion', 'tipo_de_labor_en_uso', 'jornalero_en_uso',
-                         'rubro_en_uso', 've_la_localidad', 'ciclo_con_movimientos']) as f`,
+                         'rubro_en_uso', 've_la_localidad', 'ciclo_con_movimientos',
+                         'asignaciones_vigentes_de_linea', 'asignaciones_vigentes_de_movimiento',
+                         'asignaciones_vigentes_de_documento']) as f`,
     );
 
     const permisos = Object.fromEntries(rows.map((fila) => [fila.funcion, fila.ok]));
@@ -118,7 +135,24 @@ describe('funciones de la base', () => {
       rubro_en_uso: true,
       ve_la_localidad: false,
       ciclo_con_movimientos: false,
+      asignaciones_vigentes_de_linea: true,
+      asignaciones_vigentes_de_movimiento: true,
+      asignaciones_vigentes_de_documento: true,
     });
+  });
+});
+
+describe('lo que Cultivos necesita de otros esquemas', () => {
+  it('arrancar_app puede bloquear con for share el documento y el movimiento que asigna (pide update)', async () => {
+    const { rows } = await conexion.query<{ tabla: string; ok: boolean }>(
+      `select t as tabla, has_table_privilege('arrancar_app', t, 'UPDATE') as ok
+       from unnest(array['libro_de_compras.documentos', 'bancos.movimientos']) as t`,
+    );
+
+    expect(rows).toEqual([
+      { tabla: 'libro_de_compras.documentos', ok: true },
+      { tabla: 'bancos.movimientos', ok: true },
+    ]);
   });
 });
 
@@ -131,8 +165,8 @@ describe('llaves hacia ciclos y plantaciones', () => {
        join pg_class d on d.oid = f.confrelid
        join pg_namespace n on n.oid = o.relnamespace
        where f.contype = 'f' and n.nspname = 'cultivos' and d.relname in ('ciclos', 'plantaciones')
-         and o.relname in ('labores', 'costos_del_ciclo', 'trabajadores_de_labor', 'parcelas_de_ciclos',
-                           'renglones_de_presupuesto')`,
+         and o.relname in ('labores', 'asignaciones', 'costos_del_ciclo', 'trabajadores_de_labor',
+                           'parcelas_de_ciclos', 'renglones_de_presupuesto')`,
     );
 
     expect(rows.length).toBeGreaterThan(0);
