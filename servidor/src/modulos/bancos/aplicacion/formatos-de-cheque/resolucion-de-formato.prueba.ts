@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FormatoDeChequeDañado, FormatoDeChequeInvalido } from '../../dominio/errores-de-impresion.js';
-import { CLAVES_DE_PLANTILLA, plantillaDeFabrica } from '../../dominio/formatos-de-cheque/plantillas.js';
+import { CLAVES_DE_PLANTILLA, plantillaDeFabrica } from '../../dominio/formatos-de-cheque/semilla-de-plantillas.js';
 import { esquemaDeFormatoDeCheque } from './esquema-de-formato.js';
 import { formatoDeFabrica, resolverFormato, resolverFormatoGuardado } from './resolucion-de-formato.js';
 
@@ -19,11 +19,11 @@ describe('las plantillas de fábrica', () => {
 
 describe('resolver el formato', () => {
   it('sin ajustes es la plantilla', () => {
-    expect(resolverFormato('cheque_suelto', {})).toEqual(formatoDeFabrica('cheque_suelto'));
+    expect(resolverFormato(formatoDeFabrica('cheque_suelto'), {})).toEqual(formatoDeFabrica('cheque_suelto'));
   });
 
   it('los ajustes cambian solo lo que dicen', () => {
-    const formato = resolverFormato('cheque_suelto', {
+    const formato = resolverFormato(formatoDeFabrica('cheque_suelto'), {
       desplazamiento: { xMm: 1.5, yMm: -2 },
       beneficiario: { xMm: 30 },
       noNegociable: { preimpreso: true },
@@ -36,7 +36,7 @@ describe('resolver el formato', () => {
   });
 
   it('cambiar el modo de la fecha reemplaza la forma entera', () => {
-    const formato = resolverFormato('cheque_suelto', {
+    const formato = resolverFormato(formatoDeFabrica('cheque_suelto'), {
       fecha: {
         modo: 'casillas',
         lugar: null,
@@ -50,7 +50,7 @@ describe('resolver el formato', () => {
   });
 
   it('el segundo renglón de las letras se puede quitar', () => {
-    const formato = resolverFormato('cheque_suelto', { montoEnLetras: { segundaLinea: null } });
+    const formato = resolverFormato(formatoDeFabrica('cheque_suelto'), { montoEnLetras: { segundaLinea: null } });
 
     expect(formato.montoEnLetras.segundaLinea).toBeNull();
   });
@@ -69,16 +69,20 @@ describe('ajustes inválidos', () => {
     ['un papel demasiado chico', { papel: { anchoMm: 10 } }],
     ['una fecha en casillas sin las casillas', { fecha: { modo: 'casillas' } }],
   ])('rechaza %s', (_titulo, ajustes) => {
-    expect(() => resolverFormato('cheque_suelto', ajustes)).toThrow(FormatoDeChequeInvalido);
+    expect(() => resolverFormato(formatoDeFabrica('cheque_suelto'), ajustes)).toThrow(FormatoDeChequeInvalido);
   });
 
   it('rechaza ajustes que no son un objeto', () => {
-    expect(() => resolverFormato('cheque_suelto', [])).toThrow(FormatoDeChequeInvalido);
-    expect(() => resolverFormato('cheque_suelto', null)).toThrow(FormatoDeChequeInvalido);
+    expect(() => resolverFormato(formatoDeFabrica('cheque_suelto'), [])).toThrow(FormatoDeChequeInvalido);
+    expect(() => resolverFormato(formatoDeFabrica('cheque_suelto'), null)).toThrow(FormatoDeChequeInvalido);
   });
 
   it('un formato guardado con ajustes que dejaron de ser válidos no imprime: está dañado', () => {
-    const guardado = { nombre: 'Banrural', base: 'cheque_suelto' as const, ajustes: { letra: { tamanoPt: 99 } } };
+    const guardado = {
+      nombre: 'Banrural',
+      base: formatoDeFabrica('cheque_suelto'),
+      ajustes: { letra: { tamanoPt: 99 } },
+    };
 
     expect(() => resolverFormatoGuardado(guardado)).toThrow(FormatoDeChequeDañado);
   });

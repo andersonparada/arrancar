@@ -6568,3 +6568,41 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `cuentaBancariaId` opcional (un cheque se pide por su chequera y el evaluador no mira la cuenta); el pago con cheque de apertura
   (posfechado que ya estaba en Bancos), el efectivo y los reintegros no pasan por la regla. Pendiente: la forma `tarjeta` de
   TC-5 debe llamar al mismo `RevisorDeAutorizador`. La prueba de QA `cuentas-por-pagar-autorizador-no-paga` ya no lleva `it.fails`.
+
+- **2026-12-02 — IC-12 (Bancos y core, servidor, datos): las bases de cheque en capas.** Migraciones `core/0039_transaccion_de_superacceso`
+  (`core.transaccion_de_superacceso()`, `security definer`, sin `execute` para `public`) y `bancos/0043_plantillas_de_cheque_en_capas`:
+  tablas `plantillas_de_cheque`, `versiones_de_plantillas_de_cheque` y `retiros_de_versiones_de_cheque` (P-13.12 = sí), todas de solo
+  agregar por superacceso (`politicasDeSoloAgregarPorSuperacceso()` en `core/base-datos/columnas.ts`; sin `update` ni `delete`), con
+  disparadores que imponen `creada_por`/`creada_en` (y `creado_*` en los retiros); semilla de la versión 1 de las cuatro bases con
+  JSON y huella literales. `formatos_de_cheque` gana `version_de_base` (llave compuesta), `huella_probada`, `probado_por` y los checks;
+  `chequeras` gana `version_de_plantilla`, `ajuste_de_formato`, `huella_probada`, `probado_por` y `probado_en`;
+  `impresiones_de_cheques` gana `huella` y `formato_probado`. Desaparecen `PLANTILLAS_EN_SQL` y los dos checks de lista cerrada;
+  `plantillas.ts` pasó a `semilla-de-plantillas.ts` y `ClaveDePlantilla` es un texto (`clave-de-plantilla.ts`). Funciones
+  `bancos.uso_de_plantillas_de_cheque()` y `bancos.ajustes_que_dependen_del_formato(uuid)`. `huella-del-formato.ts` (JCS, `v1:`)
+  se adelantó mínima porque la semilla la necesita; IC-13 la completa con las pruebas de la RFC. 23 pruebas de API nuevas y 5 del
+  dominio. **Puentes hasta IC-15** (el dominio aún no sabe de versiones ni huellas): los mapeadores fijan `version_de_base` y
+  `version_de_plantilla` en 1, y «probado» guarda una huella provisional (`v1:` y ceros) con `probado_por` del contexto.
+
+- **2026-12-02 — IC-13 (Bancos, servidor, dominio): formatos de cheque en tres capas.** Resolución versión → cuenta → chequera con cada capa
+  validada antes de mezclar (`esquemaDeAjustesDeCuenta`, `esquemaDeAjusteDeChequera`), `fundir` sin prototipos, ajustes huérfanos, límites
+  del papel solo al guardar (`CampoFueraDelPapel`), medidas de ajustes con un decimal y huella JCS con los ejemplos de la RFC 8785.
+  Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.15.
+  Corrección de la revisión: `segundaLinea` del monto en letras también se revisa contra el papel; pruebas de caso de uso y de API
+  de «solo al guardar» y de «el formato viejo se sigue leyendo».
+  Segunda corrección: el decimal de las medidas se exige solo al guardar (`exigirUnDecimal`); un formato guardado con 30.25 se lee sin quedar dañado.
+
+- **2026-12-02 — IC-14 (Bancos, servidor, soporte): las bases de cheque de la instalación.** Casos de uso y rutas de soporte bajo
+  `/bancos/plantillas-de-cheque` (listar con uso, crear o copiar, historia y versión, publicar con `basadaEn`, inactivar, reactivar,
+  «de fábrica» y hoja de prueba de una versión) con `proteger({ soloSuperacceso: true })` sin empresa, `bodyLimit` de 32 KB y una
+  transacción que solo fija `app.usuario_id` (`operadorDeSoporteDe`). `GET …/formatos-de-cheque/plantillas` ya sale de la base: la última
+  versión activa de cada clave, sin autor ni uso. Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.16.
+- **2026-12-08 — IC-15 (Bancos, servidor): adoptar versiones, ajuste fino y prueba por huella.** Adoptar la última versión activa (revisando chequeras de todas las empresas de la cuenta, auditado), ajuste fino por chequera, `probado` con huella, `GET …/chequeras/:id/formato` y su prueba, impresiones con huella. Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.17. Corrección: el cliente manda la huella al marcar «probado».
+- **2026-12-02 — IC-16 (Bancos, cliente: lógica pura del editor de formatos de cheque).** Según `diseno-impresion-de-cheques.md`
+  §13.7 y §13.11. Archivos nuevos en `cliente/src/modulos/bancos/composables/formatos-de-cheque/` con sus pruebas (las pruebas de la carpeta suman 118): `movimiento-de-campos` (píxeles a mm, redondeo a 0,5, flechas,
+  arrastre, ancho mínimo 1 mm, medida escrita a un decimal, anuncio para `aria-live`), `limites-del-papel` (alto
+  `tamanoPt × 0,3528 × 1,2`, topes con el desplazamiento, campos fuera del papel, campos encimados), `historial-de-edicion`
+  (deshacer y rehacer de 50 pasos, juntar pulsaciones de menos de 1 s), `capas-del-formato` (resolver tres capas, huérfanos,
+  capa de cada hoja, quitar una hoja, ajuste mínimo de cuenta y de chequera, fantasma) y `teclas-del-editor`. Sin pantallas
+  todavía (IC-17). Interpretaciones conservadoras anotadas en el diseño: `Alt`+`Mayús`+←/→ cambia el ancho 5 mm;
+  `tamanoPt` de la chequera se aplica si el campo existe aunque la base no lo traiga.
+- **2026-12-02 — IC-16, correcciones de la revisión de Opus.** El arrastre redondea el recorrido a 0,5 mm y lo suma al origen (un clic ya no mueve una medida escrita a 0,1 mm); `ponerPosicion` redondea a un decimal (sin restos de coma flotante); el tope izquierdo y el de arriba son `max(0, −desplazamiento)` porque el servidor rechaza posiciones negativas, y `camposFueraDelPapel` marca también la posición negativa. Con prueba cada una.
