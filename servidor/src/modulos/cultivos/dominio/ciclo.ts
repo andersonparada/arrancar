@@ -2,7 +2,7 @@ import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { RangoDeFechas } from './area-disponible.js';
 import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
-import { datosValidosDeCiclo, exigirFecha, type DatosDeCiclo } from './datos-de-ciclo.js';
+import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type DatosDeCiclo } from './datos-de-ciclo.js';
 import type { ClaseDeCiclo } from './reglas-de-clase.js';
 
 export type CicloId = Identificador<'Ciclo'>;
@@ -79,6 +79,7 @@ export class Ciclo extends Entidad<CicloId> {
     const { codigo, clase, localidadId, cultivoId, plantacionId, divididoDeCicloId } = this.propiedades;
     const fijos = { codigo, clase, localidadId, cultivoId, plantacionId, divididoDeCicloId };
     const datos = datosValidosDeCiclo({ ...cambios, ...fijos });
+    exigirSiembraAntesDeCosecha(this.propiedades.fechaDeSiembra, datos.fechaDeCosechaEsperada);
     this.propiedades = { ...this.propiedades, ...datos };
   }
 
@@ -86,6 +87,7 @@ export class Ciclo extends Entidad<CicloId> {
   registrarSiembra(fecha: string): void {
     this.exigirAbierto();
     exigirFecha(fecha, 'Siembra');
+    exigirSiembraAntesDeCosecha(fecha, this.propiedades.fechaDeCosechaEsperada);
     this.propiedades = { ...this.propiedades, fechaDeSiembra: fecha, estado: 'en_curso' };
   }
 

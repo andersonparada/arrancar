@@ -61,6 +61,18 @@ describe('presupuesto de un ciclo por API', () => {
     expect(lista.cuerpo).toContainEqual(creado.cuerpo);
   });
 
+  it('rechaza con 400 una cantidad por costo que desborda el monto', async () => {
+    const cicloId = await cicloNuevo();
+
+    const respuesta = await escenario.cuenta.propietario.post(
+      presupuestoDe(cicloId),
+      renglon({ cantidad: '9999999999', costoUnitario: '999999999' }),
+    );
+
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('renglon_de_presupuesto_invalido');
+  });
+
   it('al quitar un renglón deja rastro en la auditoría', async () => {
     const cicloId = await cicloNuevo();
     const creado = await escenario.cuenta.propietario.post(presupuestoDe(cicloId), renglon());

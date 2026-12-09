@@ -72,6 +72,28 @@ describe('Ciclo', () => {
     expect(ciclo.rango()).toEqual({ desde: '2026-05-12', hasta: '2026-10-30' });
   });
 
+  it('rechaza una siembra real posterior a la cosecha esperada', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba({ fechaDeCosechaEsperada: '2026-10-30' }));
+
+    expect(() => ciclo.registrarSiembra('2026-11-01')).toThrow(CicloInvalido);
+  });
+
+  it('no deja mover la cosecha esperada antes de la siembra real', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    ciclo.registrarSiembra('2026-06-01');
+    const {
+      codigo: _a,
+      clase: _b,
+      localidadId: _c,
+      cultivoId: _d,
+      plantacionId: _e,
+      divididoDeCicloId: _f,
+      ...resto
+    } = datosDeCicloDePrueba({ fechaDeCosechaEsperada: '2026-05-20', fechaDeSiembraPlaneada: '2026-05-10' });
+
+    expect(() => ciclo.cambiarDatos(resto)).toThrow(CicloInvalido);
+  });
+
   it('anulado ya no admite cambios', () => {
     const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
     ciclo.anular({ fecha: '2026-06-01', motivo: 'Se sembró en otro lote' });

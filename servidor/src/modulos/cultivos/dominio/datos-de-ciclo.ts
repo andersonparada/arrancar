@@ -53,6 +53,12 @@ function exigirFechas(datos: DatosDeCiclo): void {
     throw new CicloInvalido('La cosecha esperada no puede ser anterior a la siembra planeada.');
 }
 
+/** La siembra real no puede caer después de la cosecha esperada: el ciclo dejaría de ocupar la parcela. */
+export function exigirSiembraAntesDeCosecha(siembra: string | null, cosechaEsperada: string | null): void {
+  if (siembra !== null && cosechaEsperada !== null && siembra > cosechaEsperada)
+    throw new CicloInvalido('La siembra no puede ser posterior a la cosecha esperada: mueva la cosecha esperada.');
+}
+
 function exigirProduccion(datos: DatosDeCiclo): void {
   const { produccionEsperada } = datos;
   if (produccionEsperada === null) return;

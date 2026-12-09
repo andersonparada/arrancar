@@ -127,6 +127,17 @@ describe('editar y sembrar un ciclo', () => {
   });
 });
 
+describe('siembra después de la cosecha esperada', () => {
+  it('se rechaza sembrar después de la cosecha esperada', async () => {
+    const ciclo = await crear(await parcela(), { fechaDeCosechaEsperada: '2026-07-01' });
+
+    const tarde = await usuario().post(`${RUTA}/${ciclo.cuerpo.id}/siembra`, { fecha: '2026-08-01' });
+
+    expect(tarde.estado).toBe(400);
+    expect(tarde.cuerpo.error.codigo).toBe('ciclo_invalido');
+  });
+});
+
 describe('ciclo asociado', () => {
   const asociado = (parcelaId: string, principalId: string, cambios: Record<string, unknown> = {}) =>
     crear(parcelaId, { cultivoId: frijolId, asociadoACicloId: principalId, ...cambios });

@@ -46,6 +46,12 @@ describe('RenglonDePresupuesto', () => {
     expect(renglon.instantanea().montoCentavos).toBe(371_000);
   });
 
+  it('rechaza una cantidad por costo que desborda el monto máximo', () => {
+    const grande = datos({ cantidad: '9999999999', unidad: 'qq', costoUnitario: '999999999', monto: null });
+
+    expect(() => RenglonDePresupuesto.crear(contexto, grande)).toThrow(RenglonDePresupuestoInvalido);
+  });
+
   it.each([
     ['mes que no es el primero', { mes: '2026-06-15' }],
     ['monto con tres decimales', { monto: '1.234' }],

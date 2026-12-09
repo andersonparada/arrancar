@@ -58,10 +58,19 @@ function exigirForma(texto: string | null, forma: RegExp, mensaje: string): void
   if (texto !== null && (!forma.test(texto) || Number(texto) < 0)) throw new RenglonDePresupuestoInvalido(mensaje);
 }
 
+/** numeric(14,2): hasta 12 enteros. */
+const MAXIMO_EN_CENTAVOS = 99_999_999_999_999;
+
+function exigirQueCaiga(centavos: number): number {
+  if (centavos > MAXIMO_EN_CENTAVOS)
+    throw new RenglonDePresupuestoInvalido('La cantidad por el costo unitario pasa del monto máximo permitido.');
+  return centavos;
+}
+
 /** El monto en centavos: calculado si hay cantidad y costo unitario; si no, el escrito. */
 function montoEnCentavos(datos: DatosDeRenglon): number {
   if (datos.cantidad !== null && datos.costoUnitario !== null)
-    return montoDeCantidadYCosto(datos.cantidad, datos.costoUnitario);
+    return exigirQueCaiga(montoDeCantidadYCosto(datos.cantidad, datos.costoUnitario));
   if (datos.monto === null)
     throw new RenglonDePresupuestoInvalido('Escriba el monto, o la cantidad y el costo unitario.');
   return aCentavos(datos.monto);
