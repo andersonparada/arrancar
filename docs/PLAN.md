@@ -7319,3 +7319,34 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Arrancar no sustituye las firmas registradas en el banco». Sin solicitud: «Elaboró» sigue siendo quien emitió el cheque (IC-5) y
   «Autorizó» queda en blanco para firmar a mano. Cliente: `ComprobanteDeEgreso.vue` usa llave por posición (dos «Autorizó»).
   Pruebas: `comprobante-de-egreso.prueba.ts` y `bancos-aprobaciones-firmas-del-comprobante.api.prueba.ts`.
+
+- **2026-12-02 — INV-AF y AFI-9 (Inventarios y Activos fijos, servidor y cliente): salidas a obra y mantenimiento, costo al
+  activo y aviso del umbral.** Activos fijos atiende por el mediador `obtener_umbral_de_capitalizacion` (`null` si es 0),
+  `obtener_activo` y `recibir_costo_de_inventario`, y escucha `inventarios.salida_por_anular`. Migración `0014_costos_de_inventario`
+  de Activos fijos: `costos.referencia_de_origen` (sin llave), origen `inventario` en el `check` y `costos_de_inventario_completo`.
+  Inventarios ofrece `obra_de_activo_fijo` («Obra o uso propio (activo en construcción)») y `mantenimiento_de_activo_fijo` solo con
+  Activos fijos activo: a obra exige un activo del balance en construcción, manda el costo (suma de los movimientos, centavos) en la
+  misma transacción y, al anular la salida, avisa para que Activos fijos anule el costo o rechace
+  (`salida_de_obra_no_anulable` si el activo ya está en uso; la salida sigue vigente); a mantenimiento exige concepto de gasto y el
+  activo no dado de baja, y no suma costo. El aviso «¿es un bien de uso?» (repuestos y suministros con costo por unidad mayor que el
+  umbral, NIIF 17.5) sale en la recepción, la entrada manual y el saldo inicial; solo aviso. Cliente: selector de destino y de activo
+  en la salida, ayuda fija en el artículo de tipo repuestos, avisos al guardar y origen «Salida de Inventarios» en los costos del
+  activo (sin «Anular»). **Decisiones conservadoras:** el costo `inventario` no se anula a mano en Activos fijos (INV-A16 decía «se
+  corrige en Activos fijos»: así el kardex y el activo no se descuadran); clase de costo `construccion`, siempre al libro fiscal;
+  una salida a obra de costo cero no manda costo; mantenimiento requiere Libro de compras (su concepto es obligatorio).
+  **Pendiente:** un recálculo posterior del costo de la salida no actualiza el costo en Activos fijos; la ficha del movimiento no
+  muestra el código del activo; la ayuda de las casillas del libro (INV-0c) no está hecha; el reporte de consumos por destino no
+  distingue activos.
+  **Revisión de Opus (2026-12-02):** (1) anular la salida también se rechaza (`salida_de_obra_no_anulable`) si su costo es
+  anterior a una división vigente del activo, igual que `AnularCosto`: se anula primero la división; (2) `activo_capitalizado` y
+  `costo_anulado` de las órdenes de Inventarios se publican con `PublicadorEventosTrasConfirmar` (si la transacción de la salida
+  se deshace, el bus no los entrega). **Decisión pendiente del arquitecto:** el recálculo (§7 de Inventarios) que cambie el costo
+  de una salida ya enviada sigue sin sincronizarse con el activo; opciones: reenviar la diferencia como costo de ajuste, bloquear
+  recálculos que toquen una salida a obra de un activo ya en uso, o rechazar entradas con fecha anterior. Mientras tanto no se
+  cambia nada (lo conservador).
+
+- **2026-12-02 — Correcciones de la revisión de Opus de INV-AF y AFI-9.** Eliminar un activo con costos vigentes de origen
+  `inventario` se rechaza (`activo_con_movimientos`); el recálculo del kardex rechaza (`recalculo_cambia_salida_de_obra`) todo registro
+  que cambiaría el costo de una salida a obra ya enviada al activo (anular la salida, registrar y volver a registrarla). Decisión
+  conservadora de la bitácora «pendiente del arquitecto»; reenviar la diferencia como ajuste queda como mejora. Con pruebas de caso de
+  uso y de API.

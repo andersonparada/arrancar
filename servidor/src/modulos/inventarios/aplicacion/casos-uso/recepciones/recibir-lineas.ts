@@ -7,19 +7,29 @@ import type { PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
 import { planesDeRecepcion, type RenglonRecibido } from '../../../dominio/recepcion.js';
 import type { DocumentoDto, RenglonSolicitado, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { RenglonDeRecepcionSolicitado, SolicitudDeRecepcion } from '../../dto/por-recibir.dto.js';
+import { AvisadorDelUmbral } from '../../kardex/avisador-del-umbral.js';
 import { eventoDeRecepcion } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
 import { ResolutorDeRenglones, type RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 
+/** Lo que dejó el registro de las recepciones: sus planes, sus resultados y los artículos que usan. */
+interface DocumentosRecibidos {
+  registros: readonly ResultadoDeRegistro[];
+  planes: readonly PlanDeDocumento[];
+  articulos: RenglonesResueltos['articulos'];
+}
+
 export class RecibirLineas {
   private readonly registrador: RegistradorDeDocumento;
   private readonly resolutor: ResolutorDeRenglones;
+  private readonly umbral: AvisadorDelUmbral;
 
   constructor(private readonly dependencias: DependenciasDeRecepciones) {
     this.registrador = new RegistradorDeDocumento(dependencias);
     this.resolutor = new ResolutorDeRenglones(dependencias.catalogos);
+    this.umbral = new AvisadorDelUmbral(dependencias.activosFijos);
   }
 
   /**
@@ -56,7 +66,7 @@ export class RecibirLineas {
     for (const plan of planes) {
       registros.push(await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos }));
     }
-    const dtos = await this.documentosDe(registros, planes);
+    const dtos = await this.documentosDe(operador, { registros, planes, articulos: resueltos.articulos });
     return { registros, articulos: resueltos.articulos, dtos };
   }
 
@@ -70,12 +80,20 @@ export class RecibirLineas {
     }));
   }
 
-  private documentosDe(registros: readonly ResultadoDeRegistro[], planes: readonly PlanDeDocumento[]) {
+  /** Cada documento con los avisos de su plan y el del umbral de Activos fijos (AFI-9). */
+  private documentosDe(
+    operador: Operador,
+    { registros, planes, articulos }: DocumentosRecibidos,
+  ): Promise<DocumentoDto[]> {
     return Promise.all(
-      registros.map(async ({ documento }, indice) => ({
-        ...(await this.dependencias.consultas.documento(documento.id)),
-        avisos: [...planes[indice]!.avisos],
-      })),
+      registros.map(async ({ documento }, indice) => {
+        const plan = planes[indice]!;
+        const delUmbral = await this.umbral.avisos(operador, { renglones: plan.renglones, articulos });
+        return {
+          ...(await this.dependencias.consultas.documento(documento.id)),
+          avisos: [...plan.avisos, ...delUmbral],
+        };
+      }),
     );
   }
 

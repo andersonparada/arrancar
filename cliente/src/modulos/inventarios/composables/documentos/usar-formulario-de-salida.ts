@@ -4,11 +4,12 @@ import { ref, toRef, watch, type Ref } from 'vue';
 import { apiDocumentos } from '../../servicios/documentos.api';
 import { datosDeSalida, erroresDeSalida, salidaNueva, type EdicionDeSalida } from './edicion-de-documento';
 import { erroresDeRenglones, type EdicionDeRenglon } from './edicion-de-renglones';
+import { llevaConceptoDeGasto } from './destinos-de-salida';
 import { departamentoVigente } from './opciones-de-documento';
 import { usarBaseDeDocumento } from './usar-base-de-documento';
 import { usarDestinosDeSalida } from './usar-referencias-de-documento';
 
-/** Los destinos de la salida; al cambiar de localidad se quita un departamento que no sea de la nueva. */
+/** Los destinos de la salida; al cambiar de localidad se quita un departamento que no sea de la nueva, y al cambiar de destino, el activo. */
 function usarDestinosSincronizados(edicion: Ref<EdicionDeSalida>) {
   const destinos = usarDestinosDeSalida(toRef(() => edicion.value.localidadId));
   watch(
@@ -17,12 +18,18 @@ function usarDestinosSincronizados(edicion: Ref<EdicionDeSalida>) {
       edicion.value.departamentoId = departamentoVigente(destinos.departamentos.value, edicion.value.departamentoId);
     },
   );
+  watch(
+    () => edicion.value.destino,
+    () => (edicion.value.activoFijoId = null),
+  );
   return destinos;
 }
 
-/** Pone el concepto que propone el artículo, solo en un destino gasto y si el usuario no eligió ya uno. */
+/** Pone el concepto que propone el artículo, solo en un destino con concepto de gasto y si el usuario no eligió ya uno. */
 function proponerConcepto(edicion: EdicionDeSalida, propuesto: string | null | undefined): void {
-  if (edicion.destino === 'gasto' && propuesto && !edicion.conceptoDeGastoId) edicion.conceptoDeGastoId = propuesto;
+  if (llevaConceptoDeGasto(edicion.destino) && propuesto && !edicion.conceptoDeGastoId) {
+    edicion.conceptoDeGastoId = propuesto;
+  }
 }
 
 /** El formulario de una salida por consumo: destino con su concepto de gasto, renglones y confirmación con resumen. */

@@ -1370,12 +1370,24 @@ dos decimales.
 | **AF-12** | Inventario físico | backend | **Programado** (2026-11-29; migración `0012_af12_inventarios`; notas abajo) |
 | **AFI-8** (con AF-12) | Cantidad esperada y encontrada; propuesta de división y baja por faltante | backend | **Programado** (2026-11-29, junto con AF-12) |
 | **AF-12c** | Conteo desde el teléfono con escáner (reusa el lector del core, sin dependencia nueva; cantidad encontrada en los grupos) | frontend | **Programado** (2026-11-29) |
-| **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (§6.12); el resto del paso es de Inventarios (`diseno-inventarios.md` §16) | backend | |
+| **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (§6.12); el resto del paso es de Inventarios (`diseno-inventarios.md` §16) | backend | **Hecho** (2026-12-02, junto con INV-AF; migración `0014_costos_de_inventario`; notas abajo) |
 | AF-QA | Punta a punta en el navegador (compra → bandeja → uso → cierres → traslado → venta; saldos iniciales → cierre de la carga) | pruebas-qa | |
 | AF-QA-b | Hallazgos bajos de la QA del 2026-11-19: valor como ganado común solo en reproductores, terreno no es bien de control, ficha del ocioso con fecha y motivo, ficha inexistente con estado vacío y «Volver»; eliminar un activo con costo manual vigente se queda como está (§6.3: solo bloquean los costos de líneas del libro; lo confirma el contador con un cliente real) | backend y frontend | **Hecho** (2026-11-19) |
 | AFI-QA (con AF-QA) | Factura de 3 tractores y 50 sillas → bandeja en unidades y grupo → disponibles en bodega → entregar 1 tractor y 20 sillas → cierre → devolver a bodega → baja de 3 sillas → reportes de existencias y responsiva | pruebas-qa | |
 | AF-14 | (Después de v1, AF-P18) Pólizas de seguro: `polizas` y `activos_de_polizas`, vencimientos | backend y frontend | |
 | AF-15 | (Después de v1, P-A) «Sustituir documento»: pasar los costos de un documento del libro a otro que lo reemplaza, con auditoría | backend y frontend | |
+
+**Notas de lo programado en INV-AF y AFI-9 (2026-12-02, migración `0014_costos_de_inventario`):**
+
+- Las tres órdenes de §6.12 y el aviso `inventarios.salida_por_anular` están en `composicion/ordenes.ts` (casos de uso
+  `ObtenerUmbralDeCapitalizacion`, `ObtenerActivoParaInventarios`, `RecibirCostoDeInventario`, `AnularCostoDeInventario`).
+- `costos` gana `referencia_de_origen` (uuid, sin llave, índice parcial), el origen `inventario` y el check
+  `costos_de_inventario_completo`. El costo se crea con clase `construccion`, al libro fiscal y con
+  `costoDeInventario` (dominio). **No se anula con `AnularCosto`** (`costo_no_anulable`): solo con el aviso de la anulación de la
+  salida, que exige el activo `en_construccion` (`salida_de_obra_no_anulable` si no) y deja la auditoría `anular`.
+- `RecibirCostoDeInventario` rechaza el activo que no es del balance o no está en construcción
+  (`activo_sin_obra_en_construccion`) y publica `activo_capitalizado` (origen `inventario` en el evento).
+- La orden del umbral devuelve `null` si el umbral es 0.
 
 **Notas de lo programado en AF-3 y AFI-2 (servidor, migración `0003_af3_costos_y_descartes`):**
 
