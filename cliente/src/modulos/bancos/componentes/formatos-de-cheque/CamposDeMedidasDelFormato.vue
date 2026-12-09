@@ -18,8 +18,8 @@ import EditorDeFormatoDeCheque from './EditorDeFormatoDeCheque.vue';
  * bloquea todo (formato de una versión anterior de la plantilla).
  */
 withDefaults(
-  defineProps<{ problemas: string[]; capa?: Capa; deAbajo?: FormatoDeCheque | null; soloLectura?: boolean }>(),
-  { capa: 'cuenta', deAbajo: null, soloLectura: false },
+  defineProps<{ problemas: string[]; capa: Capa; deAbajo?: FormatoDeCheque | null; soloLectura?: boolean }>(),
+  { deAbajo: null, soloLectura: false },
 );
 const formato = defineModel<FormatoDeCheque>({ required: true });
 
