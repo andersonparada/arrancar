@@ -18,6 +18,7 @@ import type { RegistrarDiagnostico } from '../aplicacion/casos-uso/reproduccion/
 import type { RegistrarParto } from '../aplicacion/casos-uso/reproduccion/registrar-parto.js';
 import type { RegistrarSecado } from '../aplicacion/casos-uso/reproduccion/registrar-secado.js';
 import type { RegistrarServicio } from '../aplicacion/casos-uso/reproduccion/registrar-servicio.js';
+import type { PendientesDeReproduccion } from '../aplicacion/casos-uso/reproduccion/pendientes-de-reproduccion.js';
 import type { ReproduccionDeLaHembra } from '../aplicacion/casos-uso/reproduccion/reproduccion-de-la-hembra.js';
 import type {
   AnulacionDePartoSolicitada,
@@ -50,6 +51,7 @@ export interface CasosDeUsoDeReproduccion {
   secar: RegistrarSecado;
   destetar: RegistrarDestete;
   deLaHembra: ReproduccionDeLaHembra;
+  pendientes: PendientesDeReproduccion;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -118,4 +120,6 @@ export class ReproduccionControlador {
 
   deLaHembra = (solicitud: FastifyRequest<{ Params: ParamsAnimalConReproduccion }>) =>
     this.casos.deLaHembra.ejecutar(operadorDe(solicitud), solicitud.params.animalId);
+
+  pendientes = (solicitud: FastifyRequest) => this.casos.pendientes.ejecutar(operadorDe(solicitud));
 }

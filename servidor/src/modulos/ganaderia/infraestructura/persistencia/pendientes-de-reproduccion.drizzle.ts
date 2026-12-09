@@ -1,0 +1,75 @@
+import { and, asc, eq } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { HembraConEventos } from '../../aplicacion/dto/pendientes-de-reproduccion.dto.js';
+import type { ConsultasDePendientesDeReproduccion } from '../../aplicacion/puertos/consultas-de-pendientes-de-reproduccion.js';
+import { animales } from './animales.tablas.js';
+import { lactancias, partos } from './partos.tablas.js';
+import { diagnosticos, servicios } from './servicios.tablas.js';
+
+const enElHato = and(eq(animales.sexo, 'hembra'), eq(animales.estado, 'en_hato'));
+
+/** Lee en bloque (una consulta por tabla, no por hembra) lo reproductivo de las hembras en el hato; RLS limita las fincas. */
+export class ConsultasDePendientesDeReproduccionDrizzle implements ConsultasDePendientesDeReproduccion {
+  async hembrasEnElHato(): Promise<HembraConEventos[]> {
+    const db = transaccionEnCurso();
+    const hembras = await db
+      .select({ id: animales.id, arete: animales.arete, especie: animales.especie })
+      .from(animales)
+      .where(enElHato)
+      .orderBy(asc(animales.id));
+    const ids = new Map<string, HembraConEventos>(
+      hembras.map((h) => [h.id, { ...h, servicios: [], diagnosticos: [], partos: [], lactancias: [] }]),
+    );
+    const filasDeServicios = await db
+      .select({ hembraId: servicios.hembraId, fecha: servicios.fecha })
+      .from(servicios)
+      .innerJoin(animales, eq(animales.id, servicios.hembraId))
+      .where(enElHato);
+    for (const f of filasDeServicios) ids.get(f.hembraId)?.servicios.push(f.fecha);
+    await this.agregarDiagnosticosPartosYLactancias(ids);
+    return [...ids.values()];
+  }
+
+  private async agregarDiagnosticosPartosYLactancias(hembras: Map<string, HembraConEventos>): Promise<void> {
+    await this.agregarDiagnosticos(hembras);
+    await this.agregarPartos(hembras);
+    await this.agregarLactancias(hembras);
+  }
+
+  private async agregarDiagnosticos(hembras: Map<string, HembraConEventos>): Promise<void> {
+    const filas = await transaccionEnCurso()
+      .select({
+        hembraId: diagnosticos.hembraId,
+        fecha: diagnosticos.fecha,
+        resultado: diagnosticos.resultado,
+        fechaProbableDeParto: diagnosticos.fechaProbableDeParto,
+      })
+      .from(diagnosticos)
+      .innerJoin(animales, eq(animales.id, diagnosticos.hembraId))
+      .where(enElHato);
+    for (const { hembraId, ...d } of filas) hembras.get(hembraId)?.diagnosticos.push(d);
+  }
+
+  private async agregarPartos(hembras: Map<string, HembraConEventos>): Promise<void> {
+    const filas = await transaccionEnCurso()
+      .select({ madreId: partos.madreId, fecha: partos.fecha, tipo: partos.tipo })
+      .from(partos)
+      .innerJoin(animales, eq(animales.id, partos.madreId))
+      .where(and(enElHato, eq(partos.estado, 'vigente')));
+    for (const { madreId, ...p } of filas) hembras.get(madreId)?.partos.push(p);
+  }
+
+  private async agregarLactancias(hembras: Map<string, HembraConEventos>): Promise<void> {
+    const filas = await transaccionEnCurso()
+      .select({
+        hembraId: lactancias.hembraId,
+        desde: lactancias.desde,
+        hasta: lactancias.hasta,
+        motivoDeCierre: lactancias.motivoDeCierre,
+      })
+      .from(lactancias)
+      .innerJoin(animales, eq(animales.id, lactancias.hembraId))
+      .where(enElHato);
+    for (const { hembraId, ...l } of filas) hembras.get(hembraId)?.lactancias.push(l);
+  }
+}

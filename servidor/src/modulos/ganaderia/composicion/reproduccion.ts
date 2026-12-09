@@ -17,6 +17,7 @@ import { RegistrarDiagnostico } from '../aplicacion/casos-uso/reproduccion/regis
 import { RegistrarParto } from '../aplicacion/casos-uso/reproduccion/registrar-parto.js';
 import { RegistrarSecado } from '../aplicacion/casos-uso/reproduccion/registrar-secado.js';
 import { RegistrarServicio } from '../aplicacion/casos-uso/reproduccion/registrar-servicio.js';
+import { PendientesDeReproduccion } from '../aplicacion/casos-uso/reproduccion/pendientes-de-reproduccion.js';
 import { ReproduccionDeLaHembra } from '../aplicacion/casos-uso/reproduccion/reproduccion-de-la-hembra.js';
 import { ReproduccionControlador } from '../http/reproduccion.controlador.js';
 import { rutasReproduccion } from '../http/reproduccion.rutas.js';
@@ -26,6 +27,7 @@ import {
   ConsultasDePartosDrizzle,
   ConsultasDeServiciosDrizzle,
 } from '../infraestructura/persistencia/consultas-de-reproduccion.drizzle.js';
+import { ConsultasDePendientesDeReproduccionDrizzle } from '../infraestructura/persistencia/pendientes-de-reproduccion.drizzle.js';
 import {
   RepositorioDiagnosticosDrizzle,
   RepositorioLactanciasDrizzle,
@@ -49,6 +51,7 @@ const dependenciasDeReproduccion = () => {
     consultasDeServicios: new ConsultasDeServiciosDrizzle(),
     consultasDeDiagnosticos: new ConsultasDeDiagnosticosDrizzle(),
     consultasDePartos: new ConsultasDePartosDrizzle(),
+    consultasDePendientes: new ConsultasDePendientesDeReproduccionDrizzle(),
     animales: new RepositorioAnimalesDrizzle(),
     jornadas: new RepositorioJornadasDrizzle(),
     configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
@@ -75,6 +78,7 @@ export function rutasDeReproduccion() {
     secar: new RegistrarSecado(dependencias),
     destetar: new RegistrarDestete(delHato),
     deLaHembra: new ReproduccionDeLaHembra(dependencias),
+    pendientes: new PendientesDeReproduccion(dependencias),
   };
   return rutasReproduccion(new ReproduccionControlador(casos));
 }

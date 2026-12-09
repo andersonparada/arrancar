@@ -22,6 +22,7 @@ const etiquetas = ['Ganadería'];
 const SERVICIOS = '/ganaderia/servicios';
 const DIAGNOSTICOS = '/ganaderia/diagnosticos';
 const PARTOS = '/ganaderia/partos';
+const PENDIENTES = '/ganaderia/reproduccion/pendientes';
 const ANIMAL = '/ganaderia/animales/:animalId';
 
 const ver = () => proteger({ permiso: 'ganaderia.reproduccion.ver' });
@@ -37,6 +38,7 @@ function rutasDeLectura(app: Aplicacion, controlador: ReproduccionControlador) {
     handler: controlador.obtenerServicio,
   });
   app.get(DIAGNOSTICOS, { schema: filtro, preHandler: ver(), handler: controlador.listarDiagnosticos });
+  app.get(PENDIENTES, { schema: { tags: etiquetas }, preHandler: ver(), handler: controlador.pendientes });
   rutasDeLecturaPorId(app, controlador);
 }
 

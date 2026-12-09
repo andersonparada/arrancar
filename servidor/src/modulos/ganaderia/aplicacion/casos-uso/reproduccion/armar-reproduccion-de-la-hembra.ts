@@ -41,9 +41,9 @@ function eventosParaElEstado(eventos: EventosDeLaHembra, partosVigentes: PartoDt
  * La fecha probable de la última preñez confirmada, mientras la hembra siga preñada (o seca, esperando el parto). Solo
  * cuentan los diagnósticos posteriores al último parto vigente: uno anterior ya se cumplió con ese parto.
  */
-function fechaProbableVigente(
+export function fechaProbableVigente(
   estado: string,
-  diagnosticos: DiagnosticoDto[],
+  diagnosticos: Pick<DiagnosticoDto, 'fecha' | 'resultado' | 'fechaProbableDeParto'>[],
   ultimoParto: string | null,
 ): string | null {
   if (estado !== 'prenada' && estado !== 'seca') return null;
