@@ -1,0 +1,84 @@
+import type { EstadoDeInscripcion } from '../../dominio/datos-patronales.js';
+import type { Periodicidad } from '../../dominio/datos-de-puesto.js';
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+
+/** Lo que Planilla necesita saber de la persona (tercero) de un trabajador. Lee bajo la seguridad por cuenta. */
+export interface TerceroParaTrabajador {
+  id: string;
+  nombre: string;
+  nombres: string | null;
+  apellidos: string | null;
+  esIndividual: boolean;
+  activo: boolean;
+  tieneDpi: boolean;
+  /** Tiene NIT que no es «CF» (consumidor final). */
+  tieneNit: boolean;
+}
+
+export interface ConsultasDeTerceros {
+  /** @throws RecursoNoEncontrado si no existe o es de otra cuenta. */
+  obtener(terceroId: string): Promise<TerceroParaTrabajador>;
+}
+
+/** Datos de una localidad o un grupo de pago que decide si se pueden usar. */
+export interface UbicacionLeida {
+  activa: boolean;
+  /** Solo un grupo: la localidad a la que se limita, si la tiene. */
+  localidadId: string | null;
+  /** Solo una localidad: su departamento (de él sale la circunscripción del salario mínimo); `null` si no lo tiene. */
+  departamentoCodigo: string | null;
+  /** Solo un grupo: cada cuánto se paga. */
+  periodicidad: Periodicidad | null;
+}
+
+/** Revisa que la localidad y el grupo existan, sean visibles para quien pide y estén activos (RLS limita lo que se ve). */
+export interface ConsultasDeUbicacion {
+  localidad(localidadId: string): Promise<UbicacionLeida | null>;
+  grupo(grupoDePagoId: string): Promise<UbicacionLeida | null>;
+}
+
+/**
+ * Lo que depende de los recibos y las planillas (PL-4): hasta que existan, nada tiene recibos y la implementación
+ * `UsoDePlanillaSinPlanillas` responde que no. PL-4 la reemplaza y suma los disparadores hermanos de la base.
+ */
+export interface UsoDePlanilla {
+  trabajadorConRecibos(trabajadorId: string): Promise<boolean>;
+  condicionConRecibos(condicionId: string): Promise<boolean>;
+  /** ¿Hay una planilla aprobada del grupo cuyo período incluya la fecha? (la aplicación retroactiva va con una complementaria). */
+  periodoAprobadoDelGrupo(grupoDePagoId: string, fecha: string): Promise<boolean>;
+  /** ¿Hay planillas posteriores a la fecha con esta persona? (impide anular la terminación de su relación). */
+  planillaPosterior(trabajadorId: string, fecha: string): Promise<boolean>;
+}
+
+/** Las reglas de la empresa que afectan al alta (`planilla.trabajadores.permitir_sin_igss`). */
+export interface PoliticaDeTrabajadores {
+  permitirSinIgss(contexto: ContextoEmpresa): Promise<boolean>;
+}
+
+/** Una persona que el alta rápida pide registrar en Terceros (sin papel de cliente ni de proveedor). */
+export interface PersonaARegistrar {
+  nombres: string;
+  apellidos: string;
+  dpi: string | null;
+  nit: string | null;
+}
+
+/** Lo que responde Terceros por cada persona, en el mismo orden. */
+export interface PersonaRegistrada {
+  terceroId: string;
+  creado: boolean;
+  nombre: string;
+}
+
+/** Registra personas en Terceros por la orden del mediador (`terceros.registrar_personas_individuales`), en la transacción en curso. */
+export interface RegistroDePersonas {
+  registrar(operador: Operador, personas: PersonaARegistrar[]): Promise<PersonaRegistrada[]>;
+}
+
+/** Si la empresa cotiza al IGSS (inscrita o en trámite): de ello depende si el alta rápida con DPI queda afiliada. */
+export interface ConsultaDeInscripcion {
+  cotizaIgss(): Promise<boolean>;
+  /** El estado de la inscripción; sin datos patronales, `no_inscrita`. */
+  estado(): Promise<EstadoDeInscripcion>;
+}

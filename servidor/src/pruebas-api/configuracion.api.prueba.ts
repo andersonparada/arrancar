@@ -1,8 +1,28 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  definirConfiguracion,
+  type DefinicionConfiguracion,
+} from '../modulos/core/modulos-sistema/definicion-modulo.js';
+import { definicionesModulos } from '../modulos/indice.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const ZONA_HORARIA = 'core.regional.zona_horaria';
+
+const AUDITADA = 'core.prueba_api.control_apagable';
+
+/** Una variable auditada de solo esta prueba: ninguna real lo es todavía. Se suma antes de armar la aplicación. */
+(definicionesModulos.find((m) => m.clave === 'core')!.configuracion as DefinicionConfiguracion[]).push(
+  definirConfiguracion({
+    clave: AUDITADA,
+    descripcion: 'Control de prueba que exige motivo.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: ['empresa'],
+    auditada: true,
+  }),
+);
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -101,5 +121,32 @@ describe('configuración por niveles', () => {
     const respuesta = await entorno.soporte.put('/api/configuracion/core.no.existe', { nivel: 'cuenta', valor: 1 });
 
     expect(respuesta.estado).toBe(404);
+  });
+});
+
+describe('variables auditadas', () => {
+  it('el listado dice qué variables piden motivo', async () => {
+    expect(await variable(AUDITADA)).toMatchObject({ auditada: true });
+    expect(await variable(ZONA_HORARIA)).toMatchObject({ auditada: false });
+  });
+
+  it('el PUT sin motivo responde 400 y con motivo guarda', async () => {
+    const ruta = `/api/configuracion/${AUDITADA}`;
+    const sin = await entorno.soporte.put(ruta, { nivel: 'empresa', valor: true });
+    const con = await entorno.soporte.put(ruta, { nivel: 'empresa', valor: true, motivo: 'Lo pidió la gerencia' });
+
+    expect(sin.estado).toBe(400);
+    expect(sin.cuerpo.error.codigo).toBe('motivo_de_configuracion_requerido');
+    expect(con.estado).toBe(204);
+  });
+
+  it('el DELETE sin motivo responde 400 y con motivo en la query restablece', async () => {
+    const ruta = `/api/configuracion/${AUDITADA}?nivel=empresa`;
+    const sin = await entorno.soporte.delete(ruta);
+    const con = await entorno.soporte.delete(`${ruta}&motivo=Se%20vuelve%20al%20control`);
+
+    expect(sin.estado).toBe(400);
+    expect(sin.cuerpo.error.codigo).toBe('motivo_de_configuracion_requerido');
+    expect(con.estado).toBe(204);
   });
 });

@@ -742,8 +742,8 @@ lee (privilegios, §5.24). Semilla 2026 en la migración (`0002_semilla_parametr
 | `fuente` | text | no | 1–300 |
 | `creado_en`, `creado_por` | | | Sin `actualizado_*` |
 
-Único `(antiguedad_minima_meses, vigente_desde, version)`. La lectura toma, para la fecha, la vigencia más reciente y la
-versión mayor de cada escalón, y el escalón con la mayor antigüedad mínima que el trabajador cumple. Mismas políticas y
+Único `(antiguedad_minima_meses, vigente_desde, version)`. La lectura toma la escala **como un conjunto**: para la fecha, la vigencia más reciente de toda la tabla (una
+vigencia nueva debe traer la escala completa y así puede quitar un escalón) y, dentro de ella, la versión mayor de cada escalón; y el escalón con la mayor antigüedad mínima que el trabajador cumple. Mismas políticas y
 privilegios que §5.1 (S3). Semilla (CT art. 67, **por cotejar** con el DCA, §22.2): 2 meses → 1 mes; 6 → 2; 9 → 4; 50 %.
 Reemplaza el parámetro `suspension_sin_igss_pct`.
 
@@ -2215,3 +2215,63 @@ el reparto (ya no depende de PL-9). Permisos, auditoría, errores, Excel, client
 - **P-23 = a todos:** el municipio de vecindad se pide a todos los trabajadores (libro de salarios y aviso de duplicados).
 - **P-24 = no:** al importar desde Excel se exige la fecha de nacimiento; la declaración de mayoría de edad se hace en
   pantalla, persona por persona.
+
+### 22.12 PL-0a programado (2026-12-08)
+
+Lo que quedó en código y lo que se decidió al programar (el contador cotejará la columna `fuente` de la semilla en la
+revisión del paso):
+
+- **Módulo** `planilla` (`dependeDe: ['terceros']`, `usaTablasDe: ['bancos']`; `cultivos` y `ganaderia` se suman cuando
+  existan sus módulos, porque el registro exige que estén instalados). Permisos `planilla.parametros.ver` y
+  `planilla.parametros.gestionar` (`soloSuperacceso`).
+- **Migraciones** del módulo: `0000_cifras_de_la_ley` (las cinco tablas) y `0001_semilla_de_cifras_2026` (`--custom`);
+  Drizzle numera desde 0, así que no son `0001`/`0002`. En el core, `0039_superacceso_de_la_transaccion` crea
+  `core.es_superacceso_de_la_transaccion()` y `politicasDeSoloAgregarPorSoporte()` (`core/base-datos/politicas-de-soporte.ts`)
+  arma la política de `insert`.
+- **Semilla no sembrada** por no tener cifra acordada: `embargo_adicional_con_alimentos_pct` (PL-8, abogado laboralista),
+  `provision_indemnizacion_fiscal_pct` y `umbral_bancarizacion` (§18). La clave existe y soporte la carga cuando el contador
+  la confirme. Las demás van con vigencia `2026-01-01`.
+- **Versión asignada por el sistema**: soporte no escribe la versión; la base calcula 1 o la siguiente de la misma cifra y
+  vigencia, y la bitácora de superacceso guarda lo que valía antes.
+- **Quita de asueto**: un `quita` sobre un asueto **fijo** rige desde su fecha en adelante (se repite cada año) y uno de
+  Semana Santa solo en su propia fecha; un `agrega` rige solo en su día. Para cada fecha manda la versión mayor.
+- **API**: `GET/POST /planilla/parametros`, `…/salarios-minimos`, `…/circunscripciones`, `…/suspension`, `…/asuetos`
+  (GET con `?fecha=` da lo vigente ese día; sin fecha, el historial) y `GET …/asuetos/calendario?anio=`.
+- **Para PL-5**: `LectorDeCifras` (parámetro, salario mínimo, circunscripción y escala por fecha y versión) y
+  `CalendarioLaboralDePlanilla` salen de `composicion/cifras.ts`.
+
+### 22.13 PL-1 programado (servidor)
+
+- Datos patronales (una fila por empresa, aviso de empresa no inscrita en el IGSS), fiestas locales (por localidad con alcance; una fiesta anual por localidad y una por fecha), conceptos con la matriz de naturalezas corregida, siembra perezosa de los de ley, ciclos entre bases, ajuste de afectaciones con permiso y motivo y Excel sin afectaciones. La auditoría de los tres recursos es permanente (migración 0003).
+- La forma `formula` se rechaza hasta PL-2; las dos naturalezas de especie se siembran inactivas.
+- Pendiente: aviso `localidad_sin_fiesta_local`, aviso de no inscrita según trabajadores activos (PL-3), uso del concepto en condiciones (PL-3) y pantallas (PL-1c).
+
+### 22.14 PL-PU programado (servidor)
+
+- **Tablas** `planilla.puestos` y `planilla.conceptos_de_puesto` (migración 0004; la 0005 pone `planilla.puestos` en la auditoría permanente). El nombre es único por empresa sin importar mayúsculas ni tildes (`puestos_nombre_unico`); el departamento (FK compuesta a `empresas.departamentos`, que además debe estar activo) es opcional. Los `check` de la base repiten las reglas de unidad por tipo de pago, destajo sin salario y horas con jornada parcial.
+- **Casos de uso**: `CrearPuesto`, `EditarPuesto`, `InactivarPuesto`, `ReactivarPuesto`, `EliminarPuesto`, `ListarPuestos`, `ObtenerPuesto` y `ProponerPuesto` (clase de trabajo, contrato y conceptos de oficio según el tipo de pago; con sueldo no se propone clase). Sin `conceptos` en la solicitud, al crear se proponen los de oficio (sueldo: sueldo ordinario; jornal: jornal; destajo: destajo; mixto: jornal y destajo) y al editar se dejan los que tiene. `EditarPuesto` no cambia si está activo: eso es de inactivar y reactivar (cada uno deja su rastro). Eliminar queda auditado con el puesto completo; el rechazo por condiciones (`puesto_en_uso`) llega con PL-3 por la llave `no action`, que la base traduce a «en uso» (hay que sumar su mensaje en `errores-de-postgres.ts`).
+- **Conceptos admitidos** (`dominio/conceptos-de-puesto.ts`): solo ingresos; no el ISR, ni la especie (comida y vivienda), ni los de forma `sistema` (bonificación, séptimo, asueto, suspensión sin IGSS); uno inactivo solo si el puesto ya lo tenía. Los de sistema salen en el DTO como `conceptosDeSistema`, de solo lectura y calculados (`dominio/conceptos-de-sistema-del-puesto.ts`): la bonificación siempre, el séptimo salvo con sueldo, y el asueto salvo con sueldo por mes o quincena (con sueldo sin unidad, solo la bonificación: no se adivina).
+- **Avisos** (no bloquean; vienen en la respuesta de crear, editar y la ficha): `periodo_de_pago_mayor_al_legal` (manual con pago mensual) y `puesto_bajo_minimo` (el salario de la unidad en que se paga, comparado en centavos con el mínimo vigente hoy de la actividad en cada circunscripción; con jornada parcial se prorratea por las horas contra las 44 de la diurna; por hora se divide el diario entre 8, 7 o 6 según la jornada; si no hay mínimo cargado, no se avisa). El segundo habla del salario: solo lo ve quien tiene `montos.ver`.
+- **Montos** (`planilla.montos.ver`, permiso nuevo del módulo): el proyector único `proyectarMontosDelPuesto` deja en `null` el salario, su unidad y los valores y cantidades. Escribirlos sin el permiso da `montos_sin_permiso` (400); editar sin ver montos conserva los del puesto.
+- **Excel**: plantilla, exportar e importar piden además `planilla.montos.ver` (decisión de PL-PU: el Excel siempre lleva montos y la exportación no puede filtrarse por quien la pide). Los conceptos no se importan (se proponen los de oficio); al exportar salen en una columna de texto informativa.
+- **Rutas** `/planilla/puestos`: lista, `GET /propuesta?tipoDePago=`, ficha, `POST`, `PUT`, `POST /:id/inactivar`, `POST /:id/reactivar`, `DELETE` y el intercambio. Pendiente: pantallas (PL-PUc), `AplicarPuestoACondiciones` y `CondicionesVigentesDelPuesto` (PL-3), el aviso `puesto_inactivo` al crear condiciones (PL-3).
+
+### 22.15 PL-3: correcciones tras la revisión de Opus
+
+- **Excel de trabajadores** (S9): `GET/POST /planilla/trabajadores/{plantilla,exportar,importar}`. Cada fila importada pasa por el alta rápida de una persona (con DPI reutiliza a la de Terceros; sin DPI o nueva, la crea): puesto, grupo y localidad por nombre, sexo, municipio de vecindad y fecha de nacimiento obligatoria (P-24); los montos salen del puesto. No trae cuenta bancaria, afiliación ni declaración de mayoría de edad: se hacen en pantalla. Exportar pide además `planilla.montos.ver` (lleva el salario de la condición actual), saca la cuenta siempre enmascarada y nunca el DPI.
+- **Contrato de `montos.ver`**: `planilla-montos-contrato.api.prueba.ts` toma las rutas GET del propio módulo y falla si a quien no tiene el permiso le llega un salario.
+- **Especie de alimentos** (C1): `consentimientoEn` es una fecha AAAA-MM-DD y solo se admite en condiciones de actividad `agricola` (`especie_no_admitida`).
+- **Ajustar exige `montos.ver`** (§21.2): sin él no se cambia el tipo de pago, la jornada ni la lista de conceptos del puesto.
+- **Auditoría de trabajadores**: `planilla.trabajadores` pasa a recurso sensible con `planilla.montos.ver` (su rastro lleva las condiciones con salario); la cuenta ya va enmascarada.
+- **Idempotencia**: el alta rápida y `POST /planilla/puestos/:id/aplicar` llevan `claveDeIdempotencia` (uuid, obligatoria). La respuesta se guarda en `planilla.operaciones_idempotentes` (migración 0008, solo agregar) y un reintento recibe lo mismo; la clave de otra operación da 409.
+- **Avisos de la condición** (`avisosDeCondicion` al crear el trabajador, crear o corregir una condición): `periodo_de_pago_mayor_al_legal`, `salario_bajo_el_minimo` (solo con `montos.ver`; `localidad_sin_departamento` si no hay circunscripción) y los de inscripción en el IGSS. El aviso de Datos patronales solo sale si hay al menos un trabajador activo que el usuario ve.
+- **Editar la ficha** (`PUT /planilla/trabajadores/:id`) ya no cambia la afiliación al IGSS: sigue por `…/afiliacion`, con motivo.
+
+### 22.16 PL-3 programado
+
+Decisiones del paso, tras la segunda revisión de Opus:
+
+- **Eliminar una condición** (`EliminarCondicion`): la anterior vuelve a regir hasta el fin de **la relación de la condición eliminada** (no de la última de la persona). La localidad y el grupo de la ficha y de sus relaciones solo se reubican si esa es la última relación; en una relación ya terminada no se toca lo que rige la vigente.
+- **Localidad de un grupo de pago** (§5.10): la revisión «¿hay condiciones de otra localidad?» no puede depender del alcance de quien edita. Es la función `planilla.grupo_con_condiciones_de_otra_localidad(grupo, localidad)` (migración 0009, `security definer`, empresa de `app.empresa_id`, solo un booleano, sin `execute` para `public`).
+- **Funciones `security definer`** de PL-3: `posibles_duplicados`, `tercero_con_trabajador_activo` (la usará Terceros para avisar antes de inactivar a quien cobra; hoy solo la prueba la llama) y la anterior. Cada una tiene su prueba con dos cuentas (`planilla-funciones-de-alcance.api.prueba.ts`): aislamiento por cuenta y empresa, alcance de localidad de quien consulta y privilegios.
+- **Reingreso y montos**: `IniciarRelacion` y `CrearCondicion` exigen `planilla.montos.ver` (`montos_sin_permiso`), porque la condición copia el salario del puesto y permite ajustarlo. Alternativa pendiente (P-25): permitir el reingreso a quien no ve montos copiando el puesto sin ajustes, como dice §21.2; se hará si algún cliente separa ambos permisos.

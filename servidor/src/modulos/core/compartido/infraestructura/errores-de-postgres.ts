@@ -70,6 +70,19 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
     'El documento tiene costos capitalizados en Activos fijos, aunque estén anulados, y no se puede eliminar: anúlelo en su lugar.',
   movimientos_linea_de_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
   documentos_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
+  conceptos_de_puesto_concepto_fk:
+    'Algún puesto usa este concepto: quítelo del puesto antes de eliminarlo, o inactívelo.',
+  puestos_departamento_fk:
+    'Algún puesto de la planilla usa este departamento: cámbielo antes de eliminarlo, o inactívelo.',
+  condiciones_puesto_fk: 'Alguna condición de la planilla usa este puesto: inactívelo en lugar de eliminarlo.',
+  conceptos_de_condicion_concepto_fk:
+    'Alguna condición de la planilla usa este concepto: quítelo de ella antes de eliminarlo, o inactívelo.',
+  condiciones_grupo_fk: 'Alguna condición de la planilla usa este grupo de pago: inactívelo en lugar de eliminarlo.',
+  trabajadores_grupo_fk: 'Algún trabajador usa este grupo de pago: inactívelo en lugar de eliminarlo.',
+  condiciones_departamento_fk:
+    'Alguna condición de la planilla usa este departamento: cámbielo antes de eliminarlo, o inactívelo.',
+  condiciones_localidad_fk: 'Alguna condición de la planilla usa esta localidad: no se puede eliminar.',
+  trabajadores_localidad_fk: 'Algún trabajador de la planilla usa esta localidad: no se puede eliminar.',
   cuentas_padre_fk: 'La cuenta tiene cuentas inferiores: elimínelas antes o déjela como está.',
   componentes_de_combo_producto_fk: 'El producto forma parte de un combo: quítelo del combo antes de eliminarlo.',
   lineas_de_venta_producto_fk: 'El producto ya tiene ventas y no se puede eliminar: inactívelo.',
@@ -89,6 +102,8 @@ const CAMPOS_POR_RESTRICCION: Readonly<Record<string, string>> = {
 /** Restricciones de exclusión (rangos que no pueden traslaparse) y lo que se le dice al usuario. */
 const MENSAJES_DE_EXCLUSION: Readonly<Record<string, string>> = {
   vigencias_de_combustible_sin_traslape: 'Esa vigencia se traslapa con otra del mismo combustible.',
+  relaciones_laborales_sin_traslape: 'Las fechas se traslapan con otra relación laboral de la misma persona.',
+  condiciones_sin_traslape: 'Las fechas se traslapan con otra condición de la misma relación.',
   usos_sin_traslape: 'Ese período se traslapa con otro uso de la parcela.',
   emisiones_del_libro_sin_traslape: 'Esos folios del libro ya fueron usados por otra emisión.',
   autorizaciones_del_libro_sin_traslape: 'Esos folios ya están cubiertos por otra autorización del libro.',
