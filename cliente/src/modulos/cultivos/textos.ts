@@ -63,5 +63,13 @@ export const VENTANAS_CULTIVOS = {
     titulo: 'Labores',
     descripcion: 'Las labores del campo con sus jornales. Para corregir una, anúlela y regístrela de nuevo.',
   },
+  aplicarInsumos: {
+    titulo: 'Aplicar insumos',
+    descripcion: 'Los insumos que salen de la bodega para el ciclo: cuánto, en qué área y hasta cuándo no se cosecha.',
+  },
+  aplicaciones: {
+    titulo: 'Aplicaciones',
+    descripcion: 'Los insumos aplicados, con su carencia. Para corregir una, anúlela y regístrela de nuevo.',
+  },
   // generador: ventanas
 } as const;

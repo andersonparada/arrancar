@@ -85,6 +85,8 @@ export interface CamposRecientes {
     porcentajeDelPresupuesto: string | null;
   }>;
   tiposDeLabor: Array<{ id: string; nombre: string; rubroId: string }>;
+  /** Las bodegas de sus últimas aplicaciones, la más reciente primero. */
+  bodegas: Array<{ id: string; nombre: string }>;
 }
 
 /** Una fila del auxiliar de costos de un ciclo. */
