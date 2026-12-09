@@ -28,6 +28,7 @@ export const esquemaConcepto = z.object({
   baseDePorcentaje: opcionOpcional(BASES_DE_PORCENTAJE),
   conceptosBaseIds: z.array(z.uuid()).max(50).default([]),
   unidad: textoOpcional(30),
+  formulaTexto: textoOpcional(300),
   ordenEnRecibo: z
     .number()
     .int()
@@ -55,8 +56,22 @@ export const esquemaAjusteDeAfectaciones = z.object({
   motivo: textoObligatorio(300),
 });
 
+const datosDeEjemplo = z
+  .record(z.string().max(40), z.string().max(20))
+  .refine((datos) => Object.keys(datos).length <= 60, 'Demasiados datos de ejemplo.')
+  .default({});
+
+/** La fórmula a probar y sus datos de ejemplo; el dominio revisa el texto y los números. */
+export const esquemaPruebaDeFormula = z.object({
+  formulaTexto: z.string().trim().min(1, 'Campo obligatorio.').max(300),
+  variables: datosDeEjemplo,
+  parametros: datosDeEjemplo,
+  conceptos: datosDeEjemplo,
+});
+
 export const esquemaParamsConcepto = z.object({ conceptoId: z.uuid() });
 
 export type ConceptoSolicitado = z.infer<typeof esquemaConcepto>;
+export type PruebaDeFormulaSolicitada = z.infer<typeof esquemaPruebaDeFormula>;
 export type AjusteSolicitado = z.infer<typeof esquemaAjusteDeAfectaciones>;
 export type ParamsConcepto = z.infer<typeof esquemaParamsConcepto>;

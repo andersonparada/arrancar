@@ -2245,3 +2245,10 @@ revisión del paso):
 - Datos patronales (una fila por empresa, aviso de empresa no inscrita en el IGSS), fiestas locales (por localidad con alcance; una fiesta anual por localidad y una por fecha), conceptos con la matriz de naturalezas corregida, siembra perezosa de los de ley, ciclos entre bases, ajuste de afectaciones con permiso y motivo y Excel sin afectaciones. La auditoría de los tres recursos es permanente (migración 0003).
 - La forma `formula` se rechaza hasta PL-2; las dos naturalezas de especie se siembran inactivas.
 - Pendiente: aviso `localidad_sin_fiesta_local`, aviso de no inscrita según trabajadores activos (PL-3), uso del concepto en condiciones (PL-3) y pantallas (PL-1c).
+
+### 22.14 PL-2 programado (servidor)
+
+- `dominio/formula/`: analizador a mano (fichas y descenso recursivo, corta por 300 caracteres, 64 nodos y 8 niveles mientras analiza), evaluador en enteros escalados a cuatro decimales (`bigint`; la mitad se aleja del cero; resultado en centavos, negativo o fuera de `numeric(14,2)` da `formula_resultado_invalido`), `usos`, referencias entre conceptos por código y orden de cálculo topológico (`ordenDeCalculo`, para PL-5). El árbol de la base se lee con un esquema Zod de profundidad acotada en `infraestructura/persistencia/arbol-de-formula.esquema.ts` (el dominio no importa Zod).
+- `CrearConcepto` y `EditarConcepto` aceptan la forma `formula` (`formulaTexto`; el árbol y `usa_afiliacion` se derivan): la fórmula nombra conceptos por código, deben existir y no cerrar un ciclo con las bases ni con otras fórmulas (`formula_con_ciclo`); no se cambia el código de un concepto que una fórmula nombra ni se elimina (`concepto_en_uso`). Excel lleva la columna «Fórmula».
+- `POST /planilla/conceptos/probar-formula` (permiso `planilla.conceptos.ver`, 30 por minuto y usuario, 429 `demasiadas_pruebas_de_formula`): evalúa solo con los datos de ejemplo del cuerpo; si faltan, devuelve `faltantes` y `resultado: null`. Sin migración (las columnas ya existían).
+- La profundidad 8 cuenta el árbol: una suma de más de 8 sumandos seguidos (`a+b+c+…`) la excede; se agrupa con `max`/`min` o con conceptos intermedios.

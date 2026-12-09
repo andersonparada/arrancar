@@ -2,9 +2,18 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { ConceptosControlador } from './conceptos.controlador.js';
-import { esquemaAjusteDeAfectaciones, esquemaConcepto, esquemaParamsConcepto } from './conceptos.esquemas-http.js';
+import {
+  esquemaAjusteDeAfectaciones,
+  esquemaConcepto,
+  esquemaParamsConcepto,
+  esquemaPruebaDeFormula,
+} from './conceptos.esquemas-http.js';
+import { limitarPruebasDeFormula } from './limite-de-pruebas-de-formula.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
+
+/** Probar una fórmula ocupa el proceso: 30 pruebas por minuto y usuario. */
+const PRUEBAS_DE_FORMULA_POR_MINUTO = 30;
 
 const etiquetas = ['Planilla'];
 const RUTA = '/planilla/conceptos';
@@ -47,6 +56,11 @@ export function rutasConceptos(
   return async (app) => {
     const ver = proteger({ permiso: 'planilla.conceptos.ver' });
 
+    app.post(`${RUTA}/probar-formula`, {
+      schema: { tags: etiquetas, body: esquemaPruebaDeFormula },
+      preHandler: [ver, limitarPruebasDeFormula(app, PRUEBAS_DE_FORMULA_POR_MINUTO)],
+      handler: controlador.probarFormula,
+    });
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
     app.get(`${RUTA}/:conceptoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeEscritura(app, controlador);

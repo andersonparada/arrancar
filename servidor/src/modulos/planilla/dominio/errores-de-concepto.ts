@@ -26,12 +26,35 @@ export class ReferenciaDeProductividadRequerida extends DatoInvalido {
   }
 }
 
-/** La fórmula acotada llega en el paso PL-2: mientras tanto el concepto no puede usar esa forma de cálculo. */
-export class FormulaNoDisponible extends DatoInvalido {
-  readonly codigo = 'formula_no_disponible';
+/** La fórmula no se puede analizar o rompe un límite (largo, nodos, profundidad) o una lista cerrada (S8). */
+export class FormulaInvalida extends DatoInvalido {
+  readonly codigo = 'formula_invalida';
+}
+
+/** La fórmula divide entre cero: es un error de cálculo, nunca un monto inventado. */
+export class FormulaDivisionPorCero extends ReglaDeNegocioInfringida {
+  readonly codigo = 'formula_division_por_cero';
 
   constructor() {
-    super('La forma de cálculo «fórmula» todavía no está disponible.');
+    super('La fórmula divide entre cero con los datos dados.');
+  }
+}
+
+/** El resultado de la fórmula es negativo o no cabe en `numeric(14,2)`: no se recorta en silencio (S8). */
+export class FormulaResultadoInvalido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'formula_resultado_invalido';
+
+  constructor() {
+    super('El resultado de la fórmula es negativo o demasiado grande para un monto.');
+  }
+}
+
+/** A la fórmula le falta un dato para calcularse. */
+export class FormulaDatoFaltante extends DatoInvalido {
+  readonly codigo = 'formula_dato_faltante';
+
+  constructor(nombre: string) {
+    super(`A la fórmula le falta el dato «${nombre}».`);
   }
 }
 
@@ -62,8 +85,10 @@ export class AfectacionDeSistema extends ReglaDeNegocioInfringida {
 export class ConceptoEnUso extends ReglaDeNegocioInfringida {
   readonly codigo = 'concepto_en_uso';
 
-  constructor() {
-    super('Otro concepto usa este como base de su cálculo: quítelo de allí antes de eliminarlo, o inactívelo.');
+  constructor(
+    mensaje = 'Otro concepto usa este como base de su cálculo o en su fórmula: quítelo de allí antes de eliminarlo, o inactívelo.',
+  ) {
+    super(mensaje);
   }
 }
 

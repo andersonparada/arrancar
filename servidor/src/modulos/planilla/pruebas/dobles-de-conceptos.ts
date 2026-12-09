@@ -3,11 +3,12 @@ import type { ConceptoDto } from '../aplicacion/dto/concepto.dto.js';
 import type { ConsultasConceptos } from '../aplicacion/puertos/consultas-conceptos.js';
 import type { RepositorioConceptos } from '../aplicacion/puertos/repositorio-conceptos.js';
 import { advertenciasDeConcepto } from '../dominio/advertencias-de-concepto.js';
+import { referenciasDeFormulas } from '../dominio/formula/referencias-de-formulas.js';
 import type { Referencia } from '../dominio/ciclos-de-conceptos.js';
 import type { Concepto, ConceptoId } from '../dominio/concepto.js';
 
 function aDto(concepto: Concepto): ConceptoDto {
-  const { id, empresaId, afectaciones, ...propias } = concepto.instantanea();
+  const { id, empresaId, afectaciones, formula, ...propias } = concepto.instantanea();
   return {
     ...propias,
     ...afectaciones,
@@ -60,15 +61,33 @@ export class ConceptosEnMemoria implements RepositorioConceptos, ConsultasConcep
     return ids.every((id) => this.registros.has(id));
   }
 
+  async idsPorCodigo(codigos: readonly string[]): Promise<Map<string, string>> {
+    const filas = [...this.registros.values()].map((c) => c.instantanea());
+    return new Map(filas.filter((f) => codigos.includes(f.codigo)).map((f) => [f.codigo, f.id.valor]));
+  }
+
   async referencias(): Promise<Referencia[]> {
+    return [...(await this.referenciasDeBases()), ...this.referenciasDeFormulas()];
+  }
+
+  async esBaseDeOtro(id: ConceptoId): Promise<boolean> {
+    return (await this.referencias()).some(({ base }) => base === id.valor);
+  }
+
+  async esUsadoEnFormulas(id: ConceptoId): Promise<boolean> {
+    return this.referenciasDeFormulas().some(({ base }) => base === id.valor);
+  }
+
+  private async referenciasDeBases(): Promise<Referencia[]> {
     return [...this.registros.values()].flatMap((concepto) => {
       const { id, conceptosBaseIds } = concepto.instantanea();
       return conceptosBaseIds.map((base) => ({ concepto: id.valor, base }));
     });
   }
 
-  async esBaseDeOtro(id: ConceptoId): Promise<boolean> {
-    return (await this.referencias()).some(({ base }) => base === id.valor);
+  private referenciasDeFormulas(): Referencia[] {
+    const filas = [...this.registros.values()].map((c) => c.instantanea());
+    return referenciasDeFormulas(filas.map((f) => ({ id: f.id.valor, codigo: f.codigo, formula: f.formula })));
   }
 
   async listar(): Promise<ConceptoDto[]> {

@@ -6,7 +6,13 @@ import type { EditarConcepto } from '../aplicacion/casos-uso/conceptos/editar-co
 import type { EliminarConcepto } from '../aplicacion/casos-uso/conceptos/eliminar-concepto.js';
 import type { ListarConceptos } from '../aplicacion/casos-uso/conceptos/listar-conceptos.js';
 import type { ObtenerConcepto } from '../aplicacion/casos-uso/conceptos/obtener-concepto.js';
-import type { AjusteSolicitado, ConceptoSolicitado, ParamsConcepto } from './conceptos.esquemas-http.js';
+import type { ProbarFormula } from '../aplicacion/casos-uso/conceptos/probar-formula.js';
+import type {
+  AjusteSolicitado,
+  ConceptoSolicitado,
+  ParamsConcepto,
+  PruebaDeFormulaSolicitada,
+} from './conceptos.esquemas-http.js';
 
 export interface CasosDeUsoDeConceptos {
   listar: ListarConceptos;
@@ -15,6 +21,7 @@ export interface CasosDeUsoDeConceptos {
   editar: EditarConcepto;
   ajustarAfectaciones: AjustarAfectaciones;
   eliminar: EliminarConcepto;
+  probarFormula: ProbarFormula;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -42,6 +49,9 @@ export class ConceptosControlador {
       conceptoId: solicitud.params.conceptoId,
       solicitud: solicitud.body,
     });
+
+  probarFormula = (solicitud: FastifyRequest<{ Body: PruebaDeFormulaSolicitada }>) =>
+    this.casosDeUso.probarFormula.ejecutar(solicitud.body);
 
   eliminar = async (solicitud: FastifyRequest<{ Params: ParamsConcepto }>, respuesta: FastifyReply) => {
     await this.casosDeUso.eliminar.ejecutar(operadorDe(solicitud), solicitud.params.conceptoId);

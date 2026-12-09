@@ -36,6 +36,8 @@ export interface DatosDeConcepto {
   /** Con base `conceptos`: los conceptos cuya suma es la base. */
   conceptosBaseIds: string[];
   unidad: string | null;
+  /** Con forma `formula`: la fórmula escrita; el dominio la analiza y guarda también su árbol. */
+  formulaTexto: string | null;
   ordenEnRecibo: number;
   imprimir: boolean;
   activo: boolean;

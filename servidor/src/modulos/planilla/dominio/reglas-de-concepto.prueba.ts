@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { datosDeEjemplo } from './conceptos-de-ejemplo.soporte.js';
 import {
   ConceptoInvalido,
-  FormulaNoDisponible,
   NaturalezaDeSistema,
   NaturalezaNoAdmiteTipo,
   ReferenciaDeProductividadRequerida,
@@ -58,9 +57,15 @@ describe('reglas de un concepto', () => {
     expect(validar({ ...aporte, formaDeCalculo: 'sistema' }, true).naturaleza).toBe('igss_patronal');
   });
 
-  it('la forma «sistema» es solo de los conceptos de sistema y la fórmula llega en PL-2', () => {
+  it('la forma «sistema» es solo de los conceptos de sistema', () => {
     expect(() => validar({ formaDeCalculo: 'sistema' })).toThrow(ConceptoInvalido);
-    expect(() => validar({ formaDeCalculo: 'formula' })).toThrow(FormulaNoDisponible);
+  });
+
+  it('la forma «fórmula» lleva su texto, y solo ella', () => {
+    expect(() => validar({ formaDeCalculo: 'formula' })).toThrow(ConceptoInvalido);
+    expect(() => validar({ formulaTexto: 'salario_base * 0.1' })).toThrow(ConceptoInvalido);
+    const datos = validar({ formaDeCalculo: 'formula', formulaTexto: '  salario_base * 0.1 ' });
+    expect(datos.formulaTexto).toBe('salario_base * 0.1');
   });
 
   it('el cálculo por unidad lleva la unidad, y solo él', () => {

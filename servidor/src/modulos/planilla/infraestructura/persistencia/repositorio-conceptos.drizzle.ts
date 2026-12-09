@@ -3,6 +3,8 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { RepositorioConceptos } from '../../aplicacion/puertos/repositorio-conceptos.js';
 import type { Referencia } from '../../dominio/ciclos-de-conceptos.js';
 import type { Concepto, ConceptoId } from '../../dominio/concepto.js';
+import { leerArbolDeFormula } from './arbol-de-formula.esquema.js';
+import { referenciasDeFormulas, type ConceptoConFormula } from '../../dominio/formula/referencias-de-formulas.js';
 import { mapeadorDeConcepto } from './concepto.mapeador.js';
 import { conceptosBase } from './conceptos-base.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
@@ -60,20 +62,39 @@ export class RepositorioConceptosDrizzle implements RepositorioConceptos {
     return filas.length === unicos.length;
   }
 
+  async idsPorCodigo(codigos: readonly string[]): Promise<Map<string, string>> {
+    if (codigos.length === 0) return new Map();
+    const filas = await transaccionEnCurso()
+      .select({ id: conceptos.id, codigo: conceptos.codigo })
+      .from(conceptos)
+      .where(inArray(conceptos.codigo, [...codigos]));
+    return new Map(filas.map(({ id, codigo }) => [codigo, id]));
+  }
+
   async referencias(): Promise<Referencia[]> {
     const filas = await transaccionEnCurso()
       .select({ concepto: conceptosBase.conceptoId, base: conceptosBase.conceptoBaseId })
       .from(conceptosBase);
-    return filas;
+    return [...filas, ...(await this.referenciasDeFormulas())];
   }
 
   async esBaseDeOtro(id: ConceptoId): Promise<boolean> {
-    const [fila] = await transaccionEnCurso()
-      .select({ id: conceptosBase.conceptoId })
-      .from(conceptosBase)
-      .where(eq(conceptosBase.conceptoBaseId, id.valor))
-      .limit(1);
-    return fila !== undefined;
+    return (await this.referencias()).some(({ base }) => base === id.valor);
+  }
+
+  async esUsadoEnFormulas(id: ConceptoId): Promise<boolean> {
+    return (await this.referenciasDeFormulas()).some(({ base }) => base === id.valor);
+  }
+
+  private async referenciasDeFormulas(): Promise<Referencia[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: conceptos.id, codigo: conceptos.codigo, formula: conceptos.formula })
+      .from(conceptos);
+    const todos: ConceptoConFormula[] = filas.map(({ formula, ...resto }) => ({
+      ...resto,
+      formula: formula === null ? null : leerArbolDeFormula(formula),
+    }));
+    return referenciasDeFormulas(todos);
   }
 
   private async basesDe(conceptoId: string): Promise<string[]> {

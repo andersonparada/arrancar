@@ -2,6 +2,7 @@ import { Identificador } from '../../../core/compartido/dominio/identificador.js
 import type { ConceptoDto } from '../../aplicacion/dto/concepto.dto.js';
 import { advertenciasDeConcepto } from '../../dominio/advertencias-de-concepto.js';
 import { Concepto } from '../../dominio/concepto.js';
+import { leerArbolDeFormula } from './arbol-de-formula.esquema.js';
 import type { Afectaciones } from '../../dominio/naturalezas.js';
 import type { conceptos } from './conceptos.tablas.js';
 
@@ -16,7 +17,7 @@ const afectacionesDe = (fila: Fila): Afectaciones => ({
   cuentaParaMinimo: fila.cuentaParaMinimo,
 });
 
-/** Lo escrito de un concepto, tal como sale de la fila (sin las columnas que llena el sistema ni las de la fórmula). */
+/** Lo escrito de un concepto, tal como sale de la fila (sin las columnas que llena el sistema). */
 function datosDe(fila: Fila, conceptosBaseIds: string[]) {
   return {
     codigo: fila.codigo,
@@ -31,6 +32,7 @@ function datosDe(fila: Fila, conceptosBaseIds: string[]) {
     baseDePorcentaje: fila.baseDePorcentaje,
     conceptosBaseIds,
     unidad: fila.unidad,
+    formulaTexto: fila.formulaTexto,
     ordenEnRecibo: fila.ordenEnRecibo,
     imprimir: fila.imprimir,
     activo: fila.activo,
@@ -45,6 +47,8 @@ export const mapeadorDeConcepto = {
       id: Identificador.desde(fila.id),
       empresaId: Identificador.desde(fila.empresaId),
       claveDeSistema: fila.claveDeSistema,
+      formula: fila.formula === null ? null : leerArbolDeFormula(fila.formula),
+      usaAfiliacion: fila.usaAfiliacion,
       afectaciones: afectacionesDe(fila),
       afectacionesAjustadas: fila.afectacionesAjustadas,
       motivoDeAjuste: fila.motivoDeAjuste,
@@ -63,6 +67,7 @@ export const mapeadorDeConcepto = {
       ...afectaciones,
       id: fila.id,
       claveDeSistema: fila.claveDeSistema,
+      usaAfiliacion: fila.usaAfiliacion,
       afectacionesAjustadas: fila.afectacionesAjustadas,
       motivoDeAjuste: fila.motivoDeAjuste,
       advertencias: advertenciasDeConcepto(fila.naturaleza, afectaciones),

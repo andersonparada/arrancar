@@ -6,6 +6,8 @@ export interface ConceptoDto extends DatosDeConcepto, Afectaciones {
   id: string;
   /** Los sembrados por la ley llevan su clave y no se eliminan. */
   claveDeSistema: string | null;
+  /** La fórmula usa `afiliado_igss`: puede pagar distinto a los no afiliados. */
+  usaAfiliacion: boolean;
   afectacionesAjustadas: boolean;
   motivoDeAjuste: string | null;
   /** Textos fijos que la pantalla debe mostrar junto al concepto. */

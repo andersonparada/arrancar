@@ -16,8 +16,12 @@ export interface RepositorioConceptos {
   contar(): Promise<number>;
   /** ¿Existen todos esos conceptos en la empresa? */
   existenTodos(ids: readonly string[]): Promise<boolean>;
-  /** Todas las referencias entre conceptos de la empresa, para revisar ciclos. */
+  /** El id de cada concepto de la empresa que tenga uno de esos códigos (los que no existen no aparecen). */
+  idsPorCodigo(codigos: readonly string[]): Promise<Map<string, string>>;
+  /** Todas las referencias entre conceptos de la empresa (bases y fórmulas), para revisar ciclos. */
   referencias(): Promise<Referencia[]>;
-  /** ¿Otro concepto lo usa como base de su cálculo? */
+  /** ¿Otro concepto lo usa como base de su cálculo o lo nombra en su fórmula? */
   esBaseDeOtro(id: ConceptoId): Promise<boolean>;
+  /** ¿Alguna fórmula lo nombra por su código? (cambiar el código la rompería). */
+  esUsadoEnFormulas(id: ConceptoId): Promise<boolean>;
 }

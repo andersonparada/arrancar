@@ -17,6 +17,7 @@ export const datosDeEjemplo = (cambios: Partial<DatosDeConcepto> = {}): DatosDeC
   baseDePorcentaje: null,
   conceptosBaseIds: [],
   unidad: null,
+  formulaTexto: null,
   ordenEnRecibo: 500,
   imprimir: true,
   activo: true,

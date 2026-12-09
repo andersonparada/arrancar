@@ -65,6 +65,7 @@ function datosDe([codigo, nombre, naturaleza, forma, extra]: Definicion, indice:
     baseDePorcentaje: null,
     conceptosBaseIds: [],
     unidad: null,
+    formulaTexto: null,
     imprimir: true,
     activo: true,
     codigo,

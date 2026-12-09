@@ -3,6 +3,9 @@ import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeConcepto } from './datos-de-concepto.js';
 import { AfectacionDeSistema, ConceptoDeSistema, ConceptoInvalido } from './errores-de-concepto.js';
 import { NATURALEZAS, type Afectaciones } from './naturalezas.js';
+import { analizarFormula } from './formula/analizador.js';
+import type { NodoDeFormula } from './formula/arbol.js';
+import { usaAfiliacionLaFormula } from './formula/usos-de-formula.js';
 import { validarDatosDeConcepto } from './reglas-de-concepto.js';
 
 export type ConceptoId = Identificador<'Concepto'>;
@@ -12,6 +15,10 @@ export interface PropiedadesDeConcepto extends DatosDeConcepto {
   empresaId: Identificador<'Empresa'>;
   /** Los sembrados por la ley llevan su clave; los de la empresa, `null`. */
   claveDeSistema: string | null;
+  /** El árbol de su fórmula (con forma `formula`); `formulaTexto` es lo que se muestra. */
+  formula: NodoDeFormula | null;
+  /** La fórmula usa `afiliado_igss`: la lista lo marca porque puede pagar distinto a los no afiliados (S8). */
+  usaAfiliacion: boolean;
   afectaciones: Afectaciones;
   afectacionesAjustadas: boolean;
   motivoDeAjuste: string | null;
@@ -21,6 +28,12 @@ const afectacionesDe = (datos: DatosDeConcepto): Afectaciones => ({ ...NATURALEZ
 
 const mismasAfectaciones = (a: Afectaciones, b: Afectaciones): boolean =>
   (Object.keys(a) as Array<keyof Afectaciones>).every((clave) => a[clave] === b[clave]);
+
+/** Lo que sale de analizar la fórmula escrita. */
+function derivadosDeFormula(datos: DatosDeConcepto) {
+  const formula = datos.formulaTexto === null ? null : analizarFormula(datos.formulaTexto);
+  return { formula, usaAfiliacion: formula !== null && usaAfiliacionLaFormula(formula) };
+}
 
 /** Lo que un concepto de sistema no cambia: lo que lo hace ser lo que es. */
 const protegidosDe = (d: DatosDeConcepto) =>
@@ -34,6 +47,7 @@ const protegidosDe = (d: DatosDeConcepto) =>
     d.baseDePorcentaje,
     [...d.conceptosBaseIds].sort(),
     d.unidad,
+    d.formulaTexto,
   ]);
 
 /**
@@ -49,6 +63,7 @@ export class Concepto extends Entidad<ConceptoId> {
     const validos = validarDatosDeConcepto(datos, false);
     return new Concepto({
       ...validos,
+      ...derivadosDeFormula(validos),
       id: Identificador.nuevo(),
       empresaId,
       claveDeSistema: null,
@@ -63,6 +78,7 @@ export class Concepto extends Entidad<ConceptoId> {
     const validos = validarDatosDeConcepto(datos, true);
     return new Concepto({
       ...validos,
+      ...derivadosDeFormula(validos),
       id: Identificador.nuevo(),
       empresaId,
       claveDeSistema: clave,
@@ -84,6 +100,7 @@ export class Concepto extends Entidad<ConceptoId> {
    * Cambia lo escrito. Un concepto de sistema solo cambia su código, nombre, nombre en el recibo, orden, si se
    * imprime y si está activo; cambiar la naturaleza de uno propio vuelve a copiar sus afectaciones (y borra el ajuste).
    * @throws ConceptoDeSistema si se intenta cambiar lo protegido de uno de sistema.
+   * @throws FormulaInvalida si la fórmula no se puede analizar.
    */
   cambiarDatos(datos: DatosDeConcepto): void {
     const validos = validarDatosDeConcepto(datos, this.esDeSistema);
@@ -93,13 +110,14 @@ export class Concepto extends Entidad<ConceptoId> {
           'Un concepto de sistema no cambia su tipo, naturaleza, forma de cálculo ni valores.',
         );
       }
-      this.propiedades = { ...this.propiedades, ...validos };
+      this.propiedades = { ...this.propiedades, ...validos, ...derivadosDeFormula(validos) };
       return;
     }
     const cambiaNaturaleza = validos.naturaleza !== this.propiedades.naturaleza;
     this.propiedades = {
       ...this.propiedades,
       ...validos,
+      ...derivadosDeFormula(validos),
       ...(cambiaNaturaleza
         ? { afectaciones: afectacionesDe(validos), afectacionesAjustadas: false, motivoDeAjuste: null }
         : {}),

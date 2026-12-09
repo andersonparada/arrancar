@@ -1,7 +1,6 @@
 import { BASES_DE_PORCENTAJE, FORMAS_DE_CALCULO, type DatosDeConcepto } from './datos-de-concepto.js';
 import {
   ConceptoInvalido,
-  FormulaNoDisponible,
   NaturalezaDeSistema,
   NaturalezaNoAdmiteTipo,
   ReferenciaDeProductividadRequerida,
@@ -38,11 +37,13 @@ function exigirNaturaleza({ naturaleza, tipo }: DatosDeConcepto, esDeSistema: bo
   }
 }
 
-function exigirForma({ formaDeCalculo }: DatosDeConcepto, esDeSistema: boolean): void {
+function exigirForma({ formaDeCalculo, formulaTexto }: DatosDeConcepto, esDeSistema: boolean): void {
   if (!FORMAS_DE_CALCULO.includes(formaDeCalculo)) throw new ConceptoInvalido('La forma de cálculo no es válida.');
-  if (formaDeCalculo === 'formula') throw new FormulaNoDisponible();
   if (formaDeCalculo === 'sistema' && !esDeSistema) {
     throw new ConceptoInvalido('La forma de cálculo «sistema» es solo de los conceptos de sistema.');
+  }
+  if ((formaDeCalculo === 'formula') !== (formulaTexto !== null)) {
+    throw new ConceptoInvalido('El cálculo por fórmula lleva la fórmula escrita, y los demás no.');
   }
 }
 
@@ -93,6 +94,7 @@ function limpiar(datos: DatosDeConcepto): DatosDeConcepto {
     nombreEnRecibo: textoEn(datos.nombreEnRecibo, 'Nombre en el recibo', [1, 40]),
     referenciaDeProductividad: textoEn(datos.referenciaDeProductividad, 'Referencia de productividad', [10, 300]),
     unidad: textoEn(datos.unidad, 'Unidad', [1, 30]),
+    formulaTexto: textoEn(datos.formulaTexto, 'Fórmula', [1, 300]),
     valor: datos.valor === null || datos.valor.trim() === '' ? null : datos.valor.trim(),
   };
 }
@@ -101,8 +103,8 @@ function limpiar(datos: DatosDeConcepto): DatosDeConcepto {
  * Los datos de un concepto, limpios y coherentes entre sí: la naturaleza fija el tipo, cada forma de cálculo pide
  * lo suyo (unidad, base), y la bonificación de productividad su referencia (C5).
  * @param esDeSistema el concepto sembrado por la ley: puede usar la forma `sistema` y las naturalezas del motor.
- * @throws ConceptoInvalido, NaturalezaNoAdmiteTipo, NaturalezaDeSistema, ReferenciaDeProductividadRequerida o
- *   FormulaNoDisponible si algún dato no cumple.
+ * @throws ConceptoInvalido, NaturalezaNoAdmiteTipo, NaturalezaDeSistema o ReferenciaDeProductividadRequerida si algún
+ *   dato no cumple (la fórmula la analiza el concepto).
  */
 export function validarDatosDeConcepto(datos: DatosDeConcepto, esDeSistema: boolean): DatosDeConcepto {
   const limpios = limpiar(datos);

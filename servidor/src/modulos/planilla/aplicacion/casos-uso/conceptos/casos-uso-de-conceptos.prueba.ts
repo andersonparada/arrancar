@@ -74,6 +74,7 @@ const aSolicitud = (dto: ConceptoDto) => ({
   baseDePorcentaje: dto.baseDePorcentaje,
   conceptosBaseIds: dto.conceptosBaseIds,
   unidad: dto.unidad,
+  formulaTexto: dto.formulaTexto,
   ordenEnRecibo: dto.ordenEnRecibo,
   imprimir: dto.imprimir,
   activo: dto.activo,

@@ -4,7 +4,7 @@ import { Concepto } from '../../../dominio/concepto.js';
 import { TOPE_DE_CONCEPTOS } from '../../../dominio/datos-de-concepto.js';
 import { DemasiadosConceptos } from '../../../dominio/errores-de-concepto.js';
 import type { ConceptoDto, SolicitudDeConcepto } from '../../dto/concepto.dto.js';
-import { exigirBasesValidas, type DependenciasDeConceptos } from './dependencias-de-conceptos.js';
+import { exigirReferenciasValidas, type DependenciasDeConceptos } from './dependencias-de-conceptos.js';
 import { SembrarConceptosDeLey } from './sembrar-conceptos-de-ley.js';
 
 export class CrearConcepto {
@@ -17,7 +17,8 @@ export class CrearConcepto {
   /**
    * Crea un concepto propio de la empresa (los de ley se siembran solos). Copia las afectaciones de su naturaleza.
    * @throws ConceptoInvalido, NaturalezaNoAdmiteTipo, NaturalezaDeSistema o ReferenciaDeProductividadRequerida si no cumple las reglas.
-   * @throws FormulaConCiclo si las bases que suma cierran un círculo.
+   * @throws FormulaInvalida si la fórmula no se puede analizar o nombra un concepto que no existe.
+   * @throws FormulaConCiclo si las bases o la fórmula cierran un círculo.
    * @throws DemasiadosConceptos si la empresa llegó al tope.
    * @throws RecursoDuplicado si repite el código o el nombre.
    */
@@ -27,7 +28,7 @@ export class CrearConcepto {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await this.sembrar.ejecutar(operador);
       if ((await repositorio.contar()) >= TOPE_DE_CONCEPTOS) throw new DemasiadosConceptos(TOPE_DE_CONCEPTOS);
-      await exigirBasesValidas(repositorio, concepto);
+      await exigirReferenciasValidas(repositorio, concepto);
       await repositorio.agregar(concepto);
       return consultas.obtener(concepto.id.valor);
     });

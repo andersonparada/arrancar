@@ -7,6 +7,7 @@ import { EditarConcepto } from '../aplicacion/casos-uso/conceptos/editar-concept
 import { EliminarConcepto } from '../aplicacion/casos-uso/conceptos/eliminar-concepto.js';
 import { ListarConceptos } from '../aplicacion/casos-uso/conceptos/listar-conceptos.js';
 import { ObtenerConcepto } from '../aplicacion/casos-uso/conceptos/obtener-concepto.js';
+import { ProbarFormula } from '../aplicacion/casos-uso/conceptos/probar-formula.js';
 import type { ConceptoDto, SolicitudDeConcepto } from '../aplicacion/dto/concepto.dto.js';
 import { ConceptosControlador } from '../http/conceptos.controlador.js';
 import { columnasDeConceptos } from '../http/conceptos.columnas.js';
@@ -31,6 +32,7 @@ const casosDeUso = (dependencias: Dependencias) => ({
   editar: new EditarConcepto(dependencias),
   ajustarAfectaciones: new AjustarAfectaciones(dependencias),
   eliminar: new EliminarConcepto(dependencias),
+  probarFormula: new ProbarFormula(),
 });
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */

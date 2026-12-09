@@ -33,7 +33,7 @@ const NATURALEZAS_EN_EXCEL = Object.fromEntries(
 
 /**
  * Las columnas del Excel de los conceptos: lo escrito del formulario y nada de las afectaciones, la clave de sistema ni
- * el ajuste, que salen de la naturaleza (S9). La base «suma de conceptos» y las fórmulas se arman en pantalla.
+ * el ajuste, que salen de la naturaleza (S9). La base «suma de conceptos» se arma en pantalla.
  */
 export const columnasDeConceptos = (): Columna[] => [
   { clave: 'codigo', titulo: 'Código', requerido: true, tipo: 'texto' },
@@ -47,6 +47,7 @@ export const columnasDeConceptos = (): Columna[] => [
   { clave: 'proporcional', titulo: 'Se prorratea por días', requerido: true, tipo: 'siNo' },
   { clave: 'baseDePorcentaje', titulo: 'Base del porcentaje', requerido: false, tipo: 'lista', opciones: BASES },
   { clave: 'unidad', titulo: 'Unidad', requerido: false, tipo: 'texto' },
+  { clave: 'formulaTexto', titulo: 'Fórmula', requerido: false, tipo: 'texto' },
   { clave: 'ordenEnRecibo', titulo: 'Orden en el recibo', requerido: false, tipo: 'entero' },
   { clave: 'imprimir', titulo: 'Se imprime en el recibo', requerido: true, tipo: 'siNo' },
   { clave: 'activo', titulo: 'Activo', requerido: true, tipo: 'siNo' },
