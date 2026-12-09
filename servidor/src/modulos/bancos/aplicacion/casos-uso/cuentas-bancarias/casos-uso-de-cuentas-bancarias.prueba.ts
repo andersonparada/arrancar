@@ -1,3 +1,4 @@
+import { MonedasFijas } from '../../../pruebas/dobles-de-moneda.js';
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
@@ -36,6 +37,7 @@ function casosDeUso() {
     repositorio: registros,
     consultas: registros,
     auditoria,
+    monedas: new MonedasFijas(),
   };
   return {
     listar: new ListarCuentasBancarias(dependencias),

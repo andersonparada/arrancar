@@ -1,3 +1,4 @@
+import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -10,6 +11,7 @@ import {
   PoliticaDeMismaFechaFija,
   PoliticaDeSobregiroFija,
 } from '../../../pruebas/dobles-de-movimientos.js';
+import type { TiposDeCambioDeBancos } from '../../puertos/puertos-de-moneda.js';
 import type { SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import {
   CONCEPTO_GENERAL,
@@ -59,6 +61,8 @@ interface Opciones {
   cuentasPorPagar?: boolean;
   /** Las variables `bancos.aprobaciones.*` de la prueba; por omisión ningún tipo pide aprobación. */
   reglasDeAprobacion?: Partial<ReglasDeAprobacion>;
+  /** Los tipos de cambio de la prueba; por omisión USD a 7.5 y EUR a 8.5. */
+  tiposDeCambio?: TiposDeCambioDeBancos;
 }
 
 function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnMemoria, opciones: Opciones) {
@@ -74,6 +78,7 @@ function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnM
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: registros,
     consultas: registros,
+    conversion: conversionDePrueba(registros, opciones.tiposDeCambio),
     auditoria,
     correlativos: new CorrelativosEnMemoria(),
     reloj,

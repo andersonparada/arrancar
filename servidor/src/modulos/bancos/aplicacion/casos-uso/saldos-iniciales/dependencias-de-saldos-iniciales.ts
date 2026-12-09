@@ -23,6 +23,7 @@ import type {
 } from '../../puertos/repositorio-de-saldos-iniciales.js';
 import type { RepositorioMovimientos } from '../../puertos/repositorio-movimientos.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
+import type { ConversionDeMoneda } from '../../conversion-de-moneda.js';
 
 /** Lo que usan los casos de uso de los saldos iniciales. */
 export interface DependenciasDeSaldosIniciales {
@@ -40,6 +41,8 @@ export interface DependenciasDeSaldosIniciales {
   /** Las cuotas por facturar de una compra en cuotas del saldo inicial de una tarjeta. */
   cuotas: CuotasDelCargo;
   documentos: DocumentosProtegidos;
+  /** La moneda de la cuenta del movimiento y su equivalente en quetzales (Multimoneda, §7.2). */
+  conversion: ConversionDeMoneda;
 }
 
 /** La cuenta lista para cambiar su apertura: la carga abierta, la cuenta bloqueada y su cabecera, si la tiene. */

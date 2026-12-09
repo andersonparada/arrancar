@@ -260,6 +260,7 @@ export async function crearMovimiento(escenario: Escenario, tipo: 'cheque' | 'cr
         tipo,
         fecha: '2026-03-10',
         monto: '100',
+        montoEnQuetzales: '100',
         conceptoId: concepto!.id,
         referencia: `CH${secuencia}`,
       })

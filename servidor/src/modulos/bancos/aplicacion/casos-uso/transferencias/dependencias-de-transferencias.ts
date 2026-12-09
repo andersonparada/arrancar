@@ -13,6 +13,7 @@ import type { RepositorioMovimientos } from '../../puertos/repositorio-movimient
 import type { RepositorioTransferencias } from '../../puertos/repositorio-transferencias.js';
 import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
+import type { ConversionDeMoneda } from '../../conversion-de-moneda.js';
 
 /** Lo que usan los casos de uso de las transferencias. */
 export interface DependenciasDeTransferencias {
@@ -30,6 +31,8 @@ export interface DependenciasDeTransferencias {
   eventos: EventosDeMovimientos;
   /** Si la transferencia pide aprobación (`bancos.aprobaciones.*`): en ese caso se envía como solicitud. */
   aprobaciones: PuertaDeAprobacion;
+  /** La moneda de la cuenta del movimiento y su equivalente en quetzales (Multimoneda, §7.2). */
+  conversion: ConversionDeMoneda;
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */

@@ -31,12 +31,24 @@ export interface TotalesDeUnConcepto {
   cantidadDeInversos: number;
 }
 
-/** Los saldos de las cuentas incluidas (solo lo vigente, sin anulados a la antigua) al inicio y al final del rango. */
+/**
+ * Los saldos de las cuentas incluidas (solo lo vigente, sin anulados a la antigua) al inicio y al final del rango, en
+ * quetzales: la suma de los equivalentes guardados en cada movimiento (lo que costó, no lo que vale hoy).
+ */
 export interface SaldosDelRango {
   /** Con movimientos de fecha anterior a `desde`. */
   saldoAlInicio: string;
   /** Con movimientos hasta `hasta`, incluida. */
   saldoAlFinal: string;
+}
+
+/** El saldo de las cuentas de una moneda extranjera: en su moneda y lo que costó en quetzales, al inicio y al final. */
+export interface SaldoDeUnaMoneda {
+  moneda: string;
+  alInicio: string;
+  alInicioEnQuetzales: string;
+  alFinal: string;
+  alFinalEnQuetzales: string;
 }
 
 /** Una línea del flujo: lo que entró y salió por esa clase de cobro o pago. */
@@ -63,12 +75,17 @@ export interface LineaAparteDto extends LineaDeFlujoDto {
   clave: ClaveDeLineaAparte;
 }
 
-/** saldo al inicio + saldos iniciales del rango + flujo neto = saldo al final en libros. */
+/**
+ * saldo al inicio + saldos iniciales del rango + flujo neto + efecto del tipo de cambio = saldo al final. Todo en
+ * quetzales; los saldos en moneda extranjera van al tipo de referencia del día anterior al inicio y del final.
+ */
 export interface ControlDeCuadreDto {
   saldoAlInicio: string;
   /** La apertura de cuentas dentro del rango: no es un flujo, pero sí mueve el saldo. */
   saldosInicialesDelRango: string;
   flujoNeto: string;
+  /** Variación del tipo de cambio sobre el efectivo en moneda extranjera; cero sin cuentas extranjeras. */
+  efectoDelTipoDeCambio: string;
   saldoCalculado: string;
   saldoAlFinal: string;
   /** Saldo al final menos el calculado; cero si cuadra. */
@@ -77,12 +94,16 @@ export interface ControlDeCuadreDto {
 }
 
 export interface ReporteDeFlujoDeEfectivoDto {
+  /** Siempre `GTQ`: las cuentas en otras monedas entran por su equivalente en quetzales. */
+  moneda: 'GTQ';
   desde: string;
   hasta: string;
   cuentaBancariaId: string | null;
   /** Siempre las tres actividades, en orden: operación, inversión y financiamiento. */
   actividades: ActividadDelFlujoDto[];
   lineasAparte: LineaAparteDto[];
+  /** «Efecto de las variaciones en el tipo de cambio» sobre el efectivo, en quetzales (cero sin cuentas extranjeras). */
+  efectoDelTipoDeCambio: string;
   control: ControlDeCuadreDto;
   /** Aviso del reporte (pantalla, impresión y Excel); nulo si no hay nada que avisar. */
   leyenda: string | null;
@@ -100,6 +121,8 @@ export interface ConceptoDelReporteDto {
 }
 
 export interface ReporteDeMovimientosPorConceptoDto {
+  /** Siempre `GTQ`: los montos de otras monedas se suman por su equivalente en quetzales. */
+  moneda: 'GTQ';
   desde: string;
   hasta: string;
   cuentaBancariaId: string | null;

@@ -67,7 +67,8 @@ export class LigarChequeDeApertura {
     movimiento.ligarChequeDeApertura(datos.origen, reparto.principalId);
     await repositorio.guardar(movimiento);
     const conceptoDelMovimientoId = reparto.principalId;
-    await desglose.guardar(operador, { movimientoId: anterior.id, conceptoDelMovimientoId, reparto });
+    const montoEnQuetzales = anterior.montoEnQuetzales;
+    await desglose.guardar(operador, { movimientoId: anterior.id, conceptoDelMovimientoId, reparto, montoEnQuetzales });
     const motivo = `Ligado al pago ${datos.origen.documentoId} de ${nombreDelModulo(datos.origen.modulo)}`;
     await auditoria.registrar({
       recurso: 'bancos.cheques',

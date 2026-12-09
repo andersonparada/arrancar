@@ -60,12 +60,34 @@ export interface CuentaParaPagar {
   nombre: string;
   bancoNombre: string | null;
   numero: string;
+  /** La moneda de la cuenta; `saldoCentavos` va en ella. */
+  moneda: string;
   saldoCentavos: number;
   chequeras: ChequeraParaPagar[];
 }
 
 export interface MediosDePago {
   cuentas: CuentaParaPagar[];
+}
+
+/**
+ * Lo que una orden de movimiento declara de la moneda (diseño de Multimoneda §7.2 punto 6 y §9.1). `monedaEsperada` es la
+ * moneda de la cuenta que espera quien la pide (por omisión, `GTQ`: una cuenta en otra moneda se rechaza con
+ * `moneda_de_la_cuenta_distinta`). En una cuenta extranjera, `tipoDeCambio` (texto) y/o `montoEnQuetzalesCentavos` son lo
+ * acordado con el banco (un pago cruzado); sin ellos, Bancos usa la referencia del día. En una cuenta en quetzales se
+ * ignoran.
+ */
+export interface MonedaDeLaOrden {
+  monedaEsperada?: string;
+  tipoDeCambio?: string;
+  montoEnQuetzalesCentavos?: number;
+}
+
+/** La moneda con que quedó el movimiento: la de la cuenta, el tipo usado y lo que vale en quetzales. */
+export interface MonedaDelMovimiento {
+  moneda: string;
+  tipoDeCambio: string;
+  montoEnQuetzalesCentavos: number;
 }
 
 /** Cómo se anuló un movimiento: a la antigua (sin inverso) o con su movimiento inverso. */
@@ -123,14 +145,14 @@ declare module './mediador.contratos.js' {
         conceptos: LineaDeConcepto[];
         referencia?: string;
         observaciones?: string;
-      };
+      } & MonedaDeLaOrden;
       respuesta: {
         movimientoId: string;
         chequeId: string;
         numeroDeCheque: number;
         cuentaBancariaId: string;
         avisos: AvisoDeBancos[];
-      };
+      } & MonedaDelMovimiento;
     };
     /** Registra una nota de débito (pago por transferencia o débito) o de crédito (reintegro), con origen y conceptos fijos. */
     'bancos.registrar_nota_de_origen': {
@@ -144,8 +166,13 @@ declare module './mediador.contratos.js' {
         conceptos: LineaDeConcepto[];
         referencia?: string;
         observaciones?: string;
-      };
-      respuesta: { movimientoId: string; numero: number; anioDeNumero: number; avisos: AvisoDeBancos[] };
+      } & MonedaDeLaOrden;
+      respuesta: {
+        movimientoId: string;
+        numero: number;
+        anioDeNumero: number;
+        avisos: AvisoDeBancos[];
+      } & MonedaDelMovimiento;
     };
     /** Anula un movimiento que creó el módulo que lo pide (cheque a la antigua o con inverso, nota con inverso); no le devuelve el aviso. */
     'bancos.anular_movimiento_de_origen': {

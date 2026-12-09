@@ -18,6 +18,7 @@ import type { DesgloseDeMovimientos } from '../../desglose-de-movimientos.js';
 import type { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import type { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import type { RevisorDeCambios } from '../../revisor-de-cambios.js';
+import type { ConversionDeMoneda } from '../../conversion-de-moneda.js';
 
 /** Lo que usan los casos de uso de los cheques. */
 export interface DependenciasDeCheques {
@@ -43,6 +44,8 @@ export interface DependenciasDeCheques {
   desglose: DesgloseDeMovimientos;
   /** Si el cheque pide aprobación (`bancos.aprobaciones.*`): en ese caso se envía como solicitud. */
   aprobaciones: PuertaDeAprobacion;
+  /** La moneda de la cuenta del movimiento y su equivalente en quetzales (Multimoneda, §7.2). */
+  conversion: ConversionDeMoneda;
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */

@@ -115,13 +115,23 @@ function armarLineasAparte(ubicados: readonly Ubicado[], todasLasCuentas: boolea
   });
 }
 
-function armarControl(saldos: SaldosDelRango, apertura: number, flujoNeto: number): ControlDeCuadreDto {
-  const saldoCalculado = aCentavos(saldos.saldoAlInicio) + apertura + flujoNeto;
+interface Movimiento {
+  apertura: number;
+  flujoNeto: number;
+  efectoDelTipoDeCambio: number;
+}
+
+function armarControl(
+  saldos: SaldosDelRango,
+  { apertura, flujoNeto, efectoDelTipoDeCambio }: Movimiento,
+): ControlDeCuadreDto {
+  const saldoCalculado = aCentavos(saldos.saldoAlInicio) + apertura + flujoNeto + efectoDelTipoDeCambio;
   const diferencia = aCentavos(saldos.saldoAlFinal) - saldoCalculado;
   return {
     saldoAlInicio: saldos.saldoAlInicio,
     saldosInicialesDelRango: deCentavos(apertura),
     flujoNeto: deCentavos(flujoNeto),
+    efectoDelTipoDeCambio: deCentavos(efectoDelTipoDeCambio),
     saldoCalculado: deCentavos(saldoCalculado),
     saldoAlFinal: saldos.saldoAlFinal,
     diferencia: deCentavos(diferencia),
@@ -136,6 +146,11 @@ export interface MarcoDelFlujo {
   hasta: string;
   /** Nulo si son todas las cuentas de la empresa. */
   cuentaBancariaId: string | null;
+  /**
+   * La variación del tipo de cambio sobre el efectivo en moneda extranjera (quetzales). Los `saldos` que se pasan ya
+   * vienen al tipo de cierre de cada fecha; sin cuentas extranjeras, cero.
+   */
+  efectoDelTipoDeCambio?: string;
 }
 
 /**
@@ -147,15 +162,18 @@ export function armarFlujoDeEfectivo(
   saldos: SaldosDelRango,
   marco: MarcoDelFlujo,
 ): ReporteDeFlujoDeEfectivoDto {
+  const { efectoDelTipoDeCambio = '0.00', ...rango } = marco;
   const ubicados = totales.map((t) => ({ totales: t, ubicacion: ubicarEnElFlujo(t) }));
   const esApertura = ({ ubicacion }: Ubicado) => ubicacion.donde === 'apertura';
   const apertura = netoDe(acumular(ubicados.filter(esApertura).map((u) => u.totales)));
   const flujoNeto = netoDe(acumular(ubicados.filter((u) => !esApertura(u)).map((u) => u.totales)));
   return {
-    ...marco,
+    moneda: 'GTQ',
+    ...rango,
     actividades: ACTIVIDADES.map((actividad) => armarActividad(actividad, ubicados)),
     lineasAparte: armarLineasAparte(ubicados, marco.cuentaBancariaId === null),
-    control: armarControl(saldos, apertura, flujoNeto),
+    efectoDelTipoDeCambio,
+    control: armarControl(saldos, { apertura, flujoNeto, efectoDelTipoDeCambio: aCentavos(efectoDelTipoDeCambio) }),
     leyenda: leyendasDelFlujo(totales),
   };
 }

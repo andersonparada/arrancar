@@ -7210,3 +7210,32 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos por recurso, Excel de seis recursos, semilla perezosa de catálogos y `restricciones-de-cultivos.ts`. Decisiones en
   `diseno-cultivos.md` (final): solo inactivar (eliminar espera a CU-2/CU-3), semilla al listar y no al encender el módulo,
   destinos con permisos propios. Sin pantallas (CU-1c).
+- **2026-12-02 · MM-B1 (Multimoneda, Bancos, servidor): datos.** Migración `bancos/0046_multimoneda` con §6.3: moneda de la cuenta
+  (FK a `core.monedas`), moneda, tipo, equivalente en quetzales y fecha del tipo en los movimientos, equivalente en el desglose,
+  monedas, monto destino y diferencial en las transferencias, las llaves compuestas con la moneda de la cuenta (la base impide
+  cambiar la moneda de una cuenta con movimientos o transferencias, con mensaje propio) y los `check`. Rellenos: GTQ, tipo 1,
+  equivalente = monto. Un disparador completa el equivalente solo cuando se deriva (quetzales o misma moneda) para que lo que no
+  conoce la multimoneda siga insertando hasta MM-B2; en moneda extranjera no adivina. Sin cambios de API ni de reglas. Detalle en
+  `docs/modulos/diseno-multimoneda.md` («MM-B1: lo programado»).
+- **2026-12-02 · MM-B2 (Multimoneda, Bancos, servidor): reglas.** `ConversionDeMoneda` decide la moneda de cada movimiento (la de su Corrección de la revisión de Opus: una transferencia entre monedas distintas no se puede solicitar para aprobación (la solicitud no guarda `montoDestino` ni `confirmarDiferencia`, así que al aprobar fallaba sin salida); `ValidadorDeSolicitud` la rechaza con `transferencia_entre_monedas_no_se_solicita` (422). Pendiente: llevar esos dos datos en la solicitud si se quieren aprobar conversiones.
+  cuenta) y su equivalente en quetzales: referencia del día, tipo anterior de hasta 7 días con confirmación, o lo acordado por el
+  módulo de origen. La cuenta bancaria suma `moneda` (solo con Multimoneda activo; cambia sin movimientos y queda auditada; con
+  movimientos, `moneda_de_cuenta_con_movimientos`, 409). Notas, cheques, saldo inicial y partidas de apertura (al tipo del corte)
+  guardan tipo y equivalente; el cheque posfechado en moneda extranjera se rechaza; corregir fecha o monto recalcula; el inverso copia
+  el valor del original. Transferencias entre monedas: `montoDestino`, patas a la referencia, diferencial, confirmación si lo
+  escrito se aleja más del 2 %. Las órdenes de Bancos reciben `monedaEsperada` (por omisión GTQ), tipo y quetzales acordados y
+  responden la moneda; `medios_de_pago` suma `moneda`. El cuadre del saldo inicial compara el equivalente en quetzales y los totales
+  de la empresa suman quetzales. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B2: lo programado»). Pendientes:
+  V-5, V-7 y V-9 siguen sin dictamen del contador (se aplicó lo conservador del diseño); falta el umbral de aprobaciones en
+  quetzales y la regla de la tarjeta bimonetaria.
+- **2026-12-02 · MM-B3 (Multimoneda, Bancos, servidor): reportes por moneda.** Ningún reporte de Bancos suma ya monedas distintas.
+  «Saldos por cuenta»: cada cuenta lleva su `moneda` y los totales sin compensar van por moneda (`porMoneda`; los de nivel superior
+  son los de quetzales); su Excel suma la columna Moneda y un total por moneda. «Flujo de efectivo» y «Movimientos por concepto»
+  van en quetzales (equivalente de cada movimiento y reparto del desglose); el flujo lleva a los saldos de apertura y cierre en
+  moneda extranjera al tipo del día anterior al inicio y del final, muestra «Efecto de las variaciones en el tipo de cambio» y
+  cuadra. «Cheques caducos» (también la anulación en lote) suma equivalentes y trae totales por moneda; «Intereses y retenciones»
+  lleva el ISR en quetzales al tipo de la nota (V-11); el resumen de «Sin clasificar» de Movimientos va en quetzales. Excel de
+  cuentas bancarias con la columna Moneda; los reportes exportan moneda, tipo y equivalente. El monto en letras usa las letras del
+  catálogo («MIL DÓLARES CON 25/100», «UN DÓLAR», V-10) y la moneda sin letras no se imprime (`moneda_sin_letras`, 422). Detalle y
+  decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B3: lo programado»). Pendientes: V-10 y V-11 sin dictamen del contador
+  (se aplicó lo conservador); el cliente (MM-B4) debe adaptarse a los nuevos campos. Corrección de la revisión de Opus: importar la plantilla con «Moneda» vacía fallaba («se esperaba texto, recibido nulo»); el esquema toma celda vacía como quetzales y hay pruebas de API (vacía y USD sin Multimoneda).

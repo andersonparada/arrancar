@@ -29,10 +29,10 @@ export function cifraDelMonto(centavos: number): string {
  * menos uno, para que no se pueda anteponer un dígito.
  * @throws MontoEnNumerosNoCabe si no cabe.
  */
-export function montoEnNumerosRellenado(centavos: number, capacidad: number): string {
+export function montoEnNumerosRellenado(centavos: number, capacidad: number, simbolo = 'Q'): string {
   const cifra = cifraDelMonto(centavos);
-  if (cifra.length + 2 > capacidad) throw new MontoEnNumerosNoCabe();
-  return `Q${asteriscos(capacidad - 1 - cifra.length)}${cifra}`;
+  if (simbolo.length + cifra.length + 1 > capacidad) throw new MontoEnNumerosNoCabe();
+  return `${simbolo}${asteriscos(capacidad - simbolo.length - cifra.length)}${cifra}`;
 }
 
 /** El nombre con su relleno y la letra con que quedó: baja de tamaño hasta 7 pt; siempre queda al menos un asterisco. */

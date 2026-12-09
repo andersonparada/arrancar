@@ -1,3 +1,4 @@
+import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -126,6 +127,7 @@ function dependenciasDeTransferencias({ movimientos, transferencias, nombres, au
     repositorioMovimientos: movimientos,
     consultas: transferencias,
     consultasMovimientos: movimientos,
+    conversion: conversionDePrueba(movimientos),
     consultasCuentasBancarias: new NombresDeCuentaEnMemoria(nombres),
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(),
   };
@@ -137,6 +139,7 @@ function dependenciasDeMovimientos({ movimientos, auditoria, ...comunes }: Base)
     auditoria,
     repositorio: movimientos,
     consultas: movimientos,
+    conversion: conversionDePrueba(movimientos),
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(),
     ...piezasDeOrigenEnMemoria(comunes.conceptos, new CuentasPorPagarFijo(false)),
   };

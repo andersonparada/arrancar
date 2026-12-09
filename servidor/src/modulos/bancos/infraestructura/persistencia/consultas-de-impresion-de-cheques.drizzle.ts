@@ -6,7 +6,9 @@ import type {
   ChequeParaImprimir,
   ConsultasDeImpresionDeCheques,
 } from '../../aplicacion/puertos/impresion-de-cheques.js';
+import { monedas } from '../../../core/monedas/infraestructura/persistencia/monedas.tablas.js';
 import { aCentavos } from '../../dominio/centavos.js';
+import type { MonedaDelCheque } from '../../dominio/moneda-del-cheque.js';
 import { bancos } from './bancos.tablas.js';
 import { chequeras } from './chequeras.tablas.js';
 import { cheques } from './cheques.tablas.js';
@@ -35,6 +37,10 @@ const columnasDelCheque = {
   movimientoId: movimientos.id,
   fecha: movimientos.fecha,
   monto: movimientos.monto,
+  moneda: monedas.codigo,
+  monedaSimbolo: monedas.simbolo,
+  monedaSingular: monedas.letrasSingular,
+  monedaPlural: monedas.letrasPlural,
   beneficiario: movimientos.beneficiario,
   conceptoNombre: conceptos.nombre,
   referencia: movimientos.referencia,
@@ -58,16 +64,24 @@ const consultaDeCheques = () =>
     .innerJoin(cuentasBancarias, eq(cuentasBancarias.id, chequeras.cuentaBancariaId))
     .innerJoin(bancos, eq(bancos.id, cuentasBancarias.bancoId))
     .leftJoin(movimientos, eq(movimientos.id, cheques.movimientoId))
+    .leftJoin(monedas, eq(monedas.codigo, movimientos.moneda))
     .leftJoin(conceptos, eq(conceptos.id, movimientos.conceptoId))
     .leftJoin(usuarios, eq(usuarios.id, movimientos.creadoPor));
 
 type Fila = Awaited<ReturnType<typeof consultaDeCheques>>[number];
+
+function monedaDe(fila: Fila): MonedaDelCheque {
+  const { monedaSingular: singular, monedaPlural: plural } = fila;
+  const letras = singular && plural ? { singular, plural } : null;
+  return { codigo: fila.moneda!, simbolo: fila.monedaSimbolo!, letras };
+}
 
 function movimientoDe(fila: Fila): NonNullable<ChequeParaImprimir['movimiento']> {
   return {
     id: fila.movimientoId!,
     fecha: fila.fecha!,
     montoCentavos: aCentavos(fila.monto!),
+    moneda: monedaDe(fila),
     beneficiario: fila.beneficiario ?? '',
     conceptoNombre: fila.conceptoNombre!,
     referencia: fila.referencia,
