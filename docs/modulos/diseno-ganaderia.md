@@ -1391,6 +1391,7 @@ muere), GP-16 (permutas). **Pasos nuevos**: GAN-1a, GAN-9a, GAN-12 y GAN-12c.
 - **GP-13 = a:** hay ganado ajeno y ganado propio en fincas ajenas: la propiedad del animal se registra desde GAN-2.
 - **GP-10 (2026-12-08) = soportar ambos:** aún no hay clientes, así que el régimen pecuario y el procesamiento de leche
   (queso, crema) se contemplan como **opcionales por empresa**; el diseño de GA-2 (GAV-0d) los incluye.
+- **GP-10:** sin respuesta todavía (régimen pecuario y procesamiento de leche); no cambia GA-1 y se pregunta antes de GA-2.
 
 ## 22. Adenda: otras especies (2026-12-02)
 

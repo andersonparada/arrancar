@@ -58,6 +58,9 @@ export interface DocumentoDto {
   autorizacionFel: string | null;
   /** El ajuste aprobado del que nace (solo clase `ajuste`). */
   ajusteId: string | null;
+  /** Solo en las clases que ordena otro módulo (venta): quién y con qué documento. */
+  moduloDeOrigen: string | null;
+  documentoDeOrigenId: string | null;
   estado: EstadoDeDocumento;
   motivoDeAnulacion: string | null;
   /** Recomendaciones que no impiden guardar. */

@@ -25,6 +25,12 @@ export interface RenglonDePlan {
   sentido?: 'entrada' | 'salida';
 }
 
+/** El documento de otro módulo que ordena un documento de Inventarios (sin llave: el módulo puede estar apagado). */
+export interface OrigenDelDocumento {
+  modulo: string;
+  documentoId: string;
+}
+
 /** Todo lo que un documento nuevo del kardex necesita, ya revisado por el dominio. */
 export interface PlanDeDocumento {
   clase: ClaseDeDocumento;
@@ -51,6 +57,9 @@ export interface PlanDeDocumento {
   requiereFactura?: boolean;
   /** Solo en el documento de un ajuste aprobado: el ajuste del que nace. */
   ajusteId?: string | null;
+  /** Solo en las clases con origen (venta): el módulo y el documento que lo ordenaron (A-14, idempotencia). */
+  moduloDeOrigen?: string | null;
+  documentoDeOrigenId?: string | null;
   renglones: readonly RenglonDePlan[];
   /** Recomendaciones que no impiden guardar; la pantalla las muestra. */
   avisos: readonly string[];

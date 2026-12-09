@@ -37,6 +37,8 @@ const documento = (datos: Partial<Documento>): Documento => ({
   numeroFel: null,
   autorizacionFel: null,
   ajusteId: null,
+  moduloDeOrigen: null,
+  documentoDeOrigenId: null,
   estado: 'vigente',
   motivoDeAnulacion: null,
   avisos: [],
@@ -78,6 +80,22 @@ describe('detalles de un documento', () => {
       'inventarios.salidas-especiales.anular',
     );
     expect(permisoParaAnularDocumento(documento({ clase: 'ajuste' }))).toBeNull();
+  });
+
+  it('los documentos de una venta se anulan solo desde Ventas y cobros, con su propio nombre en pantalla', () => {
+    expect(permisoParaAnularDocumento(documento({ clase: 'salida_por_venta' }))).toBeNull();
+    expect(permisoParaAnularDocumento(documento({ clase: 'devolucion_de_venta' }))).toBeNull();
+    expect(tituloDeDocumento(documento({ clase: 'salida_por_venta', numero: 3 }))).toBe('Salida por venta n.º 3');
+    expect(tituloDeDocumento(documento({ clase: 'devolucion_de_venta', numero: 1 }))).toBe('Devolución de venta n.º 1');
+  });
+
+  it('los documentos de una producción se anulan solo desde su origen, con su propio nombre en pantalla', () => {
+    expect(permisoParaAnularDocumento(documento({ clase: 'salida_a_produccion' }))).toBeNull();
+    expect(permisoParaAnularDocumento(documento({ clase: 'entrada_de_produccion' }))).toBeNull();
+    expect(tituloDeDocumento(documento({ clase: 'salida_a_produccion', numero: 2 }))).toBe('Salida a producción n.º 2');
+    expect(tituloDeDocumento(documento({ clase: 'entrada_de_produccion', numero: 4 }))).toBe(
+      'Entrada de producción n.º 4',
+    );
   });
 
   it('la FEL se muestra con serie y autorización cuando existen y no aparece si falta el número', () => {

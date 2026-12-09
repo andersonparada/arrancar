@@ -4,6 +4,7 @@ import type { EventoDominio } from '../../../../core/compartido/dominio/evento-d
 import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import { TIPO_DE_MOVIMIENTO_POR_CLASE, type ClaseDeDocumento } from '../../../dominio/documento.js';
 import { DocumentoInvalido, DocumentoYaAnulado, MesCerrado } from '../../../dominio/errores-de-kardex.js';
+import { DocumentoDeOtroModulo } from '../../../dominio/errores-de-venta.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
 import { eventoDeAnulacion, eventoDeRecalculo } from '../../kardex/eventos-del-kardex.js';
@@ -26,6 +27,10 @@ const RECURSO_DE_AUDITORIA: Record<ClaseDeDocumento, string> = {
   entrada_de_traslado: 'inventarios.traslados',
   salida_especial: 'inventarios.salidas-especiales',
   ajuste: 'inventarios.ajustes',
+  salida_por_venta: 'inventarios.salidas-por-venta',
+  devolucion_de_venta: 'inventarios.devoluciones-de-venta',
+  salida_a_produccion: 'inventarios.salidas-a-produccion',
+  entrada_de_produccion: 'inventarios.entradas-de-produccion',
 };
 
 /** Revisión extra de una clase antes de anular (por ejemplo, que una recepción no tenga devoluciones vigentes). */
@@ -34,6 +39,11 @@ export type GuardiaDeAnulacion = (documento: DocumentoGuardado) => Promise<void>
 export interface AnulacionPedida {
   documentoId: string;
   motivo: string;
+  /**
+   * El módulo que pide anular por la orden de su origen (A-14). Un documento con `modulo_de_origen` solo se anula con
+   * ese mismo módulo aquí; sin él (la ruta de Inventarios) se rechaza.
+   */
+  moduloDelOrigen?: string;
 }
 
 export function motivoValido(motivo: string): string {
@@ -82,7 +92,7 @@ export class AnularDocumento {
    */
   async anularEnLaTransaccion(operador: Operador, pedido: AnulacionPedida): Promise<EventoDominio[]> {
     const { almacen, documentos, existencias, consultas } = this.dependencias;
-    const { documento, movimientos } = await this.cargarYBloquear(pedido.documentoId);
+    const { documento, movimientos } = await this.cargarYBloquear(pedido);
     const anterior = await consultas.documento(documento.id);
     await almacen.desactivarMovimientosDelDocumento(documento.id);
     const eventos = await this.recalcular(operador, { documento, movimientos });
@@ -99,13 +109,16 @@ export class AnularDocumento {
   }
 
   /** Toma los candados antes de revisar el estado: otra anulación del mismo documento espera y lo ve ya anulado. */
-  private async cargarYBloquear(documentoId: string) {
+  private async cargarYBloquear({ documentoId, moduloDelOrigen }: AnulacionPedida) {
     const { almacen } = this.dependencias;
     const movimientos = await almacen.movimientosDelDocumento((await this.buscar(documentoId)).id);
     await almacen.bloquear(movimientos.map((m) => m.articuloId));
     const documento = await this.buscar(documentoId);
     if (documento.bodegaId) await this.dependencias.conteoEnCurso.exigirLibre(documento.bodegaId);
     await this.exigirVigenteYAbierto(documento);
+    if (documento.moduloDeOrigen && documento.moduloDeOrigen !== moduloDelOrigen) {
+      throw new DocumentoDeOtroModulo(documento.moduloDeOrigen);
+    }
     await this.guardia(documento);
     return { documento, movimientos };
   }

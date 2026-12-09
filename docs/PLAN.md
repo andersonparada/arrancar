@@ -6647,6 +6647,42 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `CrearUsuario` audita la contraseña inicial como `cambiar_contrasena` con su autor y quien la recibió de otro no autoriza hasta cambiarla él
   mismo. (3) Apagar caja o existencias exige ver todas las cajas (`requiere_ver_todas_las_cajas`), documentado. (4) Un segundo conteo
   periódico del mismo día anula el anterior (auditado) y vale el nuevo.
+- **2026-12-02 — REC-2 (Inventarios para Producción y Cultivos, servidor).** Migración `0024_rec2_clases_de_produccion`: suma
+  `salida_a_produccion` (salida al costo del método) y `entrada_de_produccion` (entrada al costo fijo que calcula el origen) al
+  `check` de clases y al de origen (`documentos_origen_segun_clase`, ahora con cuatro clases con origen). Dos órdenes del mediador
+  (`core/contratos/inventarios-produccion.contratos.ts`), `inventarios.registrar_salida_a_produccion` y
+  `registrar_entrada_de_produccion`, sin ruta ni permiso propio, idempotentes por `origen: { modulo, documentoId }` y respondiendo
+  `{ documentoId, numero, costoCentavos, porLinea }`; se anulan con `inventarios.anular_documento_de_origen` (A-14: solo desde su
+  origen). Se factorizó `RegistroConOrigen` (`aplicacion/kardex`) con lo común de las cuatro órdenes con origen y
+  `salida-con-origen.ts` en el dominio. Pruebas unitarias y de API (`inventarios-ordenes-de-produccion`). **Pendiente:** REC-3
+  (órdenes de producción) y CU-0a las conectan.
+
+- **2026-12-02 — VCJ-3 (Inventarios para Ventas y cobros, servidor).** Migración `0023_vcj3_origen_de_ventas`. Clases nuevas
+  `salida_por_venta` (salida, costo del método) y `devolucion_de_venta` (**entrada** con `movimiento_de_origen_id` a la salida, costo
+  que sigue el de su salida); columnas `modulo_de_origen` y `documento_de_origen_id` (sin llave) con el único parcial
+  `documentos_origen_unico (empresa_id, clase, modulo_de_origen, documento_de_origen_id) where modulo_de_origen is not null and estado =
+  'vigente'` y checks (las dos clases exigen origen, las demás lo dejan nulo; las dos columnas juntas). Tres órdenes del mediador
+  (`core/contratos/inventarios.contratos.ts`, sin ruta ni permiso propio): `inventarios.registrar_salida_por_venta`,
+  `registrar_devolucion_de_venta` (responden `{ documentoId, numero, costoCentavos, porLinea }`) y `anular_documento_de_origen`. Son
+  **idempotentes por origen**: toman los candados de los artículos y luego buscan el documento vigente del origen, así dos órdenes
+  iguales a la vez dejan uno solo. **A-14:** un documento con `modulo_de_origen` solo se anula con ese módulo
+  (`AnularDocumento` rechaza con `documento_de_otro_modulo` desde la ruta de Inventarios; la regla vive en Inventarios, no en un aviso),
+  y la salida con devoluciones vigentes no se anula (`salida_con_devoluciones`). **A-15 (CV-7):** `CostosDeSalidas` anota lo que
+  costó cada salida en el recorrido (compartido entre los tramos de método) y la entrada de una devolución de venta vale la parte
+  del costo **ya recalculado** de su salida, con promedio y con PEPS (una capa nueva a ese valor); el recálculo le guarda el costo
+  y el unitario. Prueba obligatoria (unitaria y de API): venta, compra con fecha anterior, devolución; el saldo queda como si la venta
+  nunca hubiera salido. **Decisiones:** (1) la devolución de venta es una entrada, pero dentro del día se ordena **con las salidas**
+  (`orden_del_dia = 2`, `enOrdenDeSalida` en el motor), para que una devolución del mismo día vaya después de su venta y el
+  motor no dependa de un costo que aún no calculó; (2) el motor distingue la devolución de venta de la entrada con origen de un
+  `error_de_registro` por `costo_del_metodo = true` en una entrada (ninguna otra lo tiene) y no la toma como devolución a
+  proveedor (esa es una **salida** con origen); (3) las órdenes llevan `origen: { modulo, documentoId }` (como Bancos) en vez de
+  `ventaId`, y el origen de una devolución es la devolución del otro módulo, no la venta, para poder devolver en partes; (4) no se
+  publican eventos nuevos de Inventarios: salen `documento_anulado` y `costo_recalculado`, y Ventas y cobros publica el costo en
+  sus propios eventos (§13.3). **Pendientes:** el `costo_recalculado` no lista los cambios de costo de las devoluciones de venta
+  (solo los de salidas); VCJ-4i debe conectar la venta de Ventas y cobros a estas órdenes (la descarga posterior usa como origen
+  la línea, §24.2) y guardar el `movimientoId` de cada renglón; Producción (REC-2) suma sus dos clases al mismo `check`
+  (`CLASES_CON_ORIGEN`); la conciliación del libro (VCJ-8) aplica A-14 a Libro y Cartera. Cliente: las dos clases se nombran en
+  pantalla y no tienen botón de anular.
 
 - **2026-12-03 — Unión de los carriles de Ventas y cobros: el guardia de funciones llega a todos los casos de uso.** Al unir
   caja, catálogo y venta, y cartera con VYC-F, la prueba de §24.10-S2 señaló unas 125 clases sin declarar su función. Ahora cada

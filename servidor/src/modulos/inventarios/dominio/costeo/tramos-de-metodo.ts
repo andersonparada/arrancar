@@ -1,3 +1,4 @@
+import { CostosDeSalidas } from './costos-de-salidas.js';
 import { multiplicarFactores } from './factores.js';
 import { ordenarKardex } from './orden.js';
 import { recalcularPeps, saldoDeCapas } from './peps.js';
@@ -62,6 +63,7 @@ class RecorredorPorTramos {
   /** Factor que cada entrada anterior a una apertura ya traía del promedio, para no perderlo al absorber un reparto. */
   private readonly factorPrevioDe = new Map<string, Factor>();
   private entradasConReparto: readonly string[] = [];
+  private readonly costos = new CostosDeSalidas();
 
   recorrer(tramos: readonly TramoDeMetodo[], movimientos: readonly MovimientoDeCosto[]): RecorridoPorTramos {
     this.entradasConReparto = [...new Set(movimientos.flatMap((m) => (m.reparto ? [m.reparto.entradaId] : [])))];
@@ -160,13 +162,16 @@ class RecorredorPorTramos {
 
   private correrPeps(movimientos: readonly MovimientoDeCosto[]): void {
     this.huboPeps = true;
-    const { resultados, estado } = recalcularPeps(movimientos, this.vivas);
+    const { resultados, estado } = recalcularPeps(movimientos, this.vivas, this.costos);
     this.resultados.push(...resultados);
     this.vivas = estado;
   }
 
   private correrPromedio(movimientos: readonly MovimientoDeCosto[]): void {
-    const { resultados, estado } = recalcularPromedio(movimientos, this.promedio, this.entradasConReparto);
+    const { resultados, estado } = recalcularPromedio(movimientos, this.promedio, {
+      entradasSeguidas: this.entradasConReparto,
+      costos: this.costos,
+    });
     this.resultados.push(...resultados);
     this.promedio = estado;
   }
