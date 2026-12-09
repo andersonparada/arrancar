@@ -1,3 +1,4 @@
+import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
 import {
   CONCEPTO_GENERAL,
   conceptosDeMovimientosDe,
@@ -70,6 +71,7 @@ beforeEach(() => {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: registros,
     consultas: registros,
+    conversion: conversionDePrueba(registros),
     reglas,
     auditoria,
     correlativos: new CorrelativosEnMemoria(),

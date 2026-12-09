@@ -1,3 +1,4 @@
+import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -81,12 +82,8 @@ interface DoblesDePrueba {
   politicaDeEstadoDeCuenta: PoliticaDeEstadoDeCuentaFija;
 }
 
-const reglasSinSobregiro = (movimientos: MovimientosEnMemoria) =>
-  new ReglasDeLaCuenta({
-    consultas: movimientos,
-    politicaDeSobregiro: SIN_SOBREGIRO,
-    cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
-  });
+const reglasSinSobregiro = (consultas: MovimientosEnMemoria) =>
+  new ReglasDeLaCuenta({ consultas, politicaDeSobregiro: SIN_SOBREGIRO, cargaInicial: CARGA_SIN_FECHA_DE_INICIO });
 
 function dependenciasDeConciliacionesDe(dobles: DoblesDePrueba, comunes: ReturnType<typeof dependenciasComunes>) {
   const { movimientos, conciliaciones, documentos, politicaDeEstadoDeCuenta, cargaInicial } = dobles;
@@ -111,6 +108,7 @@ function dependenciasDePrueba(dobles: DoblesDePrueba) {
     ...comunes,
     repositorio: movimientos,
     consultas: movimientos,
+    conversion: conversionDePrueba(movimientos),
     reglas,
     correlativos: new CorrelativosEnMemoria(),
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(),

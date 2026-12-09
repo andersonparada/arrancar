@@ -7223,3 +7223,147 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 
 - **2026-12-09, Ganadería GAN-7 (servidor).** `aplicaciones` (migración `0008_gan7_aplicaciones`, política de padre por la finca del animal, `clave_de_captura` única por empresa, `documento_de_inventario_id` sin llave para GAN-10) con `retiro.ts` (días ya resueltos: los del producto o los de la etiqueta; el retiro dura hasta el último día inclusive; sin días no hay retiro). Casos de uso: registrar una o la serie de una jornada (hasta 1,000, todo o nada, mismas reglas de idempotencia que los pesajes), anular (solo las que descargaron inventario, con motivo y auditoría `anular` bajo `ganaderia.sanidad`), eliminar (las demás, auditoría `eliminar`), sanidad del animal con sus retiros y lista «En retiro» por clase. Permisos `ganaderia.sanidad.*` (sin `editar`: una aplicación no se corrige, se elimina o se anula) y `ganaderia.retiros.forzar`; `ganaderia.retiros` queda como recurso de auditoría permanente (migración). Eliminar una jornada lleva sus aplicaciones con su rastro (segunda fuente de eventos de jornada). Decisiones: la llave al animal no borra en cascada y el animal con aplicaciones cuenta como con historia; la tabla solo actualiza las columnas de su anulación (`RESTRICCIONES_DE_GANADERIA`); sin `retiros_por_especie` hasta GAN-E2. Pendientes: la regla del retiro de carne y de leche (forzar con motivo) se aplica en GAN-9 y GAN-8, la descarga de inventario y la anulación de su salida en GAN-10, y las pantallas (GAN-7c).
 - **2026-12-09, Ganadería GAN-4c (cliente).** Pantallas de Lotes y planes de levante (Operación y Administración con Excel), ficha del lote (agregar, sacar, cerrar, reabrir, mover), Mover (animales sueltos o lote, con resumen y guía solo entre fincas), Traslados (con anulación) y Potreros (con carga animal y edición). `GET /ganaderia/catalogos` también da fincas y potreros a quien maneja lotes o traslada. Decisiones en `diseno-ganaderia.md` (GAN-4c). Pendiente: avance real del plan de levante con pesajes (GAN-5c).
+- **2026-12-02 · MM-B1 (Multimoneda, Bancos, servidor): datos.** Migración `bancos/0046_multimoneda` con §6.3: moneda de la cuenta
+  (FK a `core.monedas`), moneda, tipo, equivalente en quetzales y fecha del tipo en los movimientos, equivalente en el desglose,
+  monedas, monto destino y diferencial en las transferencias, las llaves compuestas con la moneda de la cuenta (la base impide
+  cambiar la moneda de una cuenta con movimientos o transferencias, con mensaje propio) y los `check`. Rellenos: GTQ, tipo 1,
+  equivalente = monto. Un disparador completa el equivalente solo cuando se deriva (quetzales o misma moneda) para que lo que no
+  conoce la multimoneda siga insertando hasta MM-B2; en moneda extranjera no adivina. Sin cambios de API ni de reglas. Detalle en
+  `docs/modulos/diseno-multimoneda.md` («MM-B1: lo programado»).
+- **2026-12-02 · MM-B2 (Multimoneda, Bancos, servidor): reglas.** `ConversionDeMoneda` decide la moneda de cada movimiento (la de su Corrección de la revisión de Opus: una transferencia entre monedas distintas no se puede solicitar para aprobación (la solicitud no guarda `montoDestino` ni `confirmarDiferencia`, así que al aprobar fallaba sin salida); `ValidadorDeSolicitud` la rechaza con `transferencia_entre_monedas_no_se_solicita` (422). Pendiente: llevar esos dos datos en la solicitud si se quieren aprobar conversiones.
+  cuenta) y su equivalente en quetzales: referencia del día, tipo anterior de hasta 7 días con confirmación, o lo acordado por el
+  módulo de origen. La cuenta bancaria suma `moneda` (solo con Multimoneda activo; cambia sin movimientos y queda auditada; con
+  movimientos, `moneda_de_cuenta_con_movimientos`, 409). Notas, cheques, saldo inicial y partidas de apertura (al tipo del corte)
+  guardan tipo y equivalente; el cheque posfechado en moneda extranjera se rechaza; corregir fecha o monto recalcula; el inverso copia
+  el valor del original. Transferencias entre monedas: `montoDestino`, patas a la referencia, diferencial, confirmación si lo
+  escrito se aleja más del 2 %. Las órdenes de Bancos reciben `monedaEsperada` (por omisión GTQ), tipo y quetzales acordados y
+  responden la moneda; `medios_de_pago` suma `moneda`. El cuadre del saldo inicial compara el equivalente en quetzales y los totales
+  de la empresa suman quetzales. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B2: lo programado»). Pendientes:
+  V-5, V-7 y V-9 siguen sin dictamen del contador (se aplicó lo conservador del diseño); falta el umbral de aprobaciones en
+  quetzales y la regla de la tarjeta bimonetaria.
+- **2026-12-02 · MM-B3 (Multimoneda, Bancos, servidor): reportes por moneda.** Ningún reporte de Bancos suma ya monedas distintas.
+  «Saldos por cuenta»: cada cuenta lleva su `moneda` y los totales sin compensar van por moneda (`porMoneda`; los de nivel superior
+  son los de quetzales); su Excel suma la columna Moneda y un total por moneda. «Flujo de efectivo» y «Movimientos por concepto»
+  van en quetzales (equivalente de cada movimiento y reparto del desglose); el flujo lleva a los saldos de apertura y cierre en
+  moneda extranjera al tipo del día anterior al inicio y del final, muestra «Efecto de las variaciones en el tipo de cambio» y
+  cuadra. «Cheques caducos» (también la anulación en lote) suma equivalentes y trae totales por moneda; «Intereses y retenciones»
+  lleva el ISR en quetzales al tipo de la nota (V-11); el resumen de «Sin clasificar» de Movimientos va en quetzales. Excel de
+  cuentas bancarias con la columna Moneda; los reportes exportan moneda, tipo y equivalente. El monto en letras usa las letras del
+  catálogo («MIL DÓLARES CON 25/100», «UN DÓLAR», V-10) y la moneda sin letras no se imprime (`moneda_sin_letras`, 422). Detalle y
+  decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B3: lo programado»). Pendientes: V-10 y V-11 sin dictamen del contador
+  (se aplicó lo conservador); el cliente (MM-B4) debe adaptarse a los nuevos campos. Corrección de la revisión de Opus: importar la plantilla con «Moneda» vacía fallaba («se esperaba texto, recibido nulo»); el esquema toma celda vacía como quetzales y hay pruebas de API (vacía y USD sin Multimoneda).
+- **2026-12-02 · MM-B5 (Multimoneda, Bancos, servidor): respuestas a Multimoneda.** Bancos responde por el mediador
+  `multimoneda.partidas_en_moneda_extranjera` (cada cuenta en moneda extranjera como fondo, con saldos y equivalentes en quetzales del
+  mes, y cada transferencia entre monedas con diferencial como realizado puntual) y `multimoneda.operaciones_con_tipo_por_revisar`
+  (movimientos con tipo de referencia). Solo informa hechos; el diferencial es de Multimoneda. Sin permisos, rutas ni migraciones.
+  Detalle en `docs/modulos/diseno-multimoneda.md` («MM-B5: lo programado»). Pendiente: V-7 (saldos iniciales en dólares) sigue sin
+  dictamen del contador.
+  Corrección de la revisión de Opus: una transferencia anulada ya no desaparece de todos los meses; si sus inversos caen en otro mes,
+  informa el realizado en el mes de la transferencia y el contrario en el de los inversos (mismo mes: no se informa). Pendiente del
+  contador: confirmar ese tratamiento por mes.
+  Segunda corrección: las partidas de apertura entran al fondo con la fecha del corte (no la de su cheque o depósito) y no salen en
+  «operaciones por revisar» (V-7: usaron el tipo del corte a propósito). Con prueba de API.
+
+- 2026-12-02 · TC-5 (servidor, Cuentas por pagar): forma de pago `tarjeta` (diseño de Bancos y tarjeta §4.6). Migración
+  `0017_pago_con_tarjeta`: `pagos_forma_valida` suma `'tarjeta'`, `pagos_movimiento_creado_unico` la suma a su filtro y
+  el permiso `cuentas-por-pagar.pagos.pagar-con-tarjeta` lo reciben, por rol y por usuario, quienes tenían `pagos.emitir`.
+  `POST /api/cuentas-por-pagar/pagos` con `forma: 'tarjeta'` y `cuentaBancariaId` crea por `registrar_nota_de_origen` un cargo
+  (nota de débito con el pago como origen, concepto `pago_a_proveedor` o con desglose de activo) en la tarjeta; la ruta
+  exige `pagar-con-tarjeta` para esa forma y `emitir` para las demás. Reglas: la cuenta debe ser tarjeta
+  (`cuenta_del_pago_no_es_tarjeta`, 400); la nota de débito de siempre rechaza una tarjeta (`use_la_forma_tarjeta`, 422); la
+  fecha es la del consumo y no puede ser futura (`fecha_de_consumo_futura`, 400) ni anterior a las mínimas de CP4; el pago
+  **no descuenta retenciones** (`retencionDescontada = 0`, también al reaplicar, vía `retencionDelPago`). Avisos de
+  retención separados por impuesto (P-2 b, texto provisional hasta cotejar el reglamento del Decreto 20-2006): uno de IVA
+  («la retiene el emisor, no la registre») y uno de ISR del régimen opcional simplificado («no descuenta retenciones»),
+  cada uno una sola vez por pago, el de IVA primero; salen de las retenciones que Libro de compras fijó al cargo
+  (`regla`), no de la factura especial (esa retención es de la empresa). Cuenta para la bancarización como medio bancario
+  (`FORMAS_DEL_MES`). Quien autorizó no paga: la forma se evalúa como `nota_de_debito` en `bancos.evaluar_aprobacion`
+  (cierra el pendiente de TC-4). Anular: igual que la nota de débito (`anular_movimiento_de_origen`). Eventos
+  `pago_registrado` y `pago_anulado` con `forma: 'tarjeta'` y `efecto: 'tarjeta'` (Debe Proveedores / Haber la tarjeta;
+  Contabilidad toma por ahora la cuenta de la tarjeta como el banco: su cuenta contable de pasivo la fija la tarjeta).
+  `bancos.medios_de_pago` suma `conTarjetas` (por omisión no salen) y cada cuenta trae `tipo`, `limiteDeCreditoCentavos` y
+  `saldoPorPagarCentavos`; `GET /cuentas-por-pagar/pagos/medios?conTarjetas=true` lo pide para TC-8.
+  `registrar_nota_de_origen` ya devuelve el aviso de límite de la tarjeta. Aviso de pago al proveedor y comprobante
+  admiten la forma.
+- 2026-12-02 · TC-5, corrección de la revisión de Opus: prueba de API de la bancarización con tarjeta
+  (`cuentas-por-pagar-pagos-tarjeta-bancarizacion`): lo pagado con tarjeta cuenta en el umbral del mes y bloquea el efectivo
+  que lo pasa (422 `efectivo_sobre_el_umbral`); quitar `tarjeta` de `FORMAS_DEL_MES` la hace fallar. Sin cambios de código.
+- 2026-12-02 · TC-8 (cliente, Cuentas por pagar): forma «Tarjeta de crédito» en «Nuevo pago». Pestaña con su permiso
+  (`pagar-con-tarjeta`), selector de tarjeta por nombre con lo por pagar y el disponible (el servidor las manda con
+  `conTarjetas`), fecha del consumo sin futuro, resumen que dice que no descuenta retenciones, y la forma en filtros, ficha
+  (anular como nota de débito), reportes y detalle. Cheque, nota de débito y filtros de notas nunca ofrecen una tarjeta. Textos
+  en `textos-de-tarjeta.ts` (el de retención, P-2 b, `pendienteDeCotejo`: Decreto 20-2006). Antes de confirmar se avisa de
+  retención solo si algún documento la tiene, sin adivinar el impuesto: el aviso exacto por IVA o ISR lo da el servidor al
+  registrar. Pruebas: `pago-con-tarjeta.prueba.ts`.
+- 2026-12-02 · TC-8, corrección de la revisión de Opus: con tarjeta la barra del total y la fila del cargo ya no dicen que
+  se descuenta una retención (`retencionDeLaVista` y `descuentaRetencion` en `vista-del-pago.ts`; el servidor fuerza 0). El
+  aviso previo pasó a un texto neutro: no habla de IVA ni pide quitar retenciones, porque `para-pagar` no entrega por
+  cargo el impuesto (IVA, ISR del régimen opcional simplificado o factura especial, que hace la empresa). Pendiente (en
+  «pendientes»): que `para-pagar` entregue por cargo el impuesto de sus retenciones para mostrar los dos avisos del §4.6
+  antes de confirmar; mientras, lo conservador es el texto neutro. Pruebas en `pago-con-tarjeta.prueba.ts`.
+- 2026-12-02 · TC-8, segunda corrección de la revisión de Opus (opción a): el aviso previo ya no manda esperar al
+  servidor. Es condicional («si alguna retención es de IVA, la practica el emisor: corríjala en Libro de compras antes de
+  registrar este pago») y dice el cargo neto que quedará en la tarjeta (total menos retenciones, como lo calcula el
+  servidor) y que el estado de cuenta puede traer otro monto; el resumen previo repite la corrección. Pruebas en
+  `pago-con-tarjeta.prueba.ts` (fallan si el aviso no lleva a corregir antes de registrar). Sigue pendiente la opción (b).
+- 2026-12-02 · MM-C1 (migración de §6.5 en Cuentas por pagar). `0018_multimoneda`: moneda, tipo y equivalentes en quetzales
+  en documentos, contraseñas, notas, pagos y sus líneas, ajustes y reintegros; llaves compuestas con moneda (contraseña y
+  documento, nota y cargo, línea y cargo, línea y pago con `moneda_de_los_cargos`, ajuste y reintegro con su nota); checks
+  de «quetzales sin cambio», de cruces solo con cheque o nota de débito y de efectivo solo en GTQ. Lo existente se rellena
+  en GTQ. Un disparador transitorio completa el equivalente de lo escrito solo en quetzales; MM-C2 y MM-C3 los escriben
+  explícitos. Sin cambios de comportamiento. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-C1: lo
+  programado»).
+- 2026-12-02 · MM-C1, corrección de la revisión de Opus: `0018_multimoneda` (el check ya sale corregido en la unión con main, sin migración aparte) deja cruzar monedas también a la
+  forma `tarjeta`; el snapshot de 0017 con el nombre correcto del check de `aplicaciones_de_pagos`.
+- **2026-12-02 — AB-5 completo (Bancos, cliente): reporte «Solicitudes de pago» y ayuda de §3.9.** La bandeja, el flujo del 409 y
+  la referencia ya estaban desde el 2026-11-24; faltaban el reporte y la ayuda. Pantalla `/bancos/solicitudes-de-pago` (sección
+  Reportes, `bancos.solicitudes.ver`; imprime y exporta a Excel con `bancos.solicitudes.exportar`, ruta
+  `…/solicitudes/reporte/exportar`): filtros por cuenta, tipo, estado y fechas (por omisión del primero del mes a hoy), totales
+  por estado y tabla con quién pidió, quién aprobó, motivo y cuánto tardó («Pendiente», «5 h», «2 d 4 h»); la tabla se desliza
+  dentro de su tarjeta en el celular. La bandeja suma un «Cómo funcionan las aprobaciones» (con las dos frases fijas de §3.9: dos
+  aprobadores y anticipos de Cuentas por liquidar fuera, más el recordatorio de la referencia del banco). Lógica pura con pruebas
+  (`filtros-del-reporte-de-solicitudes`). Pendientes: el aviso en Inicio de referencias sin confirmar (Inicio no tiene todavía un
+  mecanismo de avisos por módulo; el aviso sigue en la bandeja) y la nota con intereses o ligada a Cuentas por pagar, que no se
+  puede enviar como solicitud.
+- **2026-12-02 — AB-6 (Bancos, servidor y cliente): firmas del comprobante de egreso (A-6).** Sin migración. La consulta de
+  impresión (`ConsultasDeImpresionDeChequesDrizzle`) lee la solicitud por `movimiento_id` y sus aprobaciones (lectura interna de
+  Bancos) y `ChequeParaImprimir.movimiento.solicitud` trae `{ solicitante, aprobadores }`. Con solicitud: «Elaboró» es quien la pidió,
+  hay una firma «Autorizó» por cada aprobador (en el orden en que aprobaron) y la leyenda del comprobante agrega «La aprobación en
+  Arrancar no sustituye las firmas registradas en el banco». Sin solicitud: «Elaboró» sigue siendo quien emitió el cheque (IC-5) y
+  «Autorizó» queda en blanco para firmar a mano. Cliente: `ComprobanteDeEgreso.vue` usa llave por posición (dos «Autorizó»).
+  Pruebas: `comprobante-de-egreso.prueba.ts` y `bancos-aprobaciones-firmas-del-comprobante.api.prueba.ts`.
+
+- **2026-12-02 — INV-AF y AFI-9 (Inventarios y Activos fijos, servidor y cliente): salidas a obra y mantenimiento, costo al
+  activo y aviso del umbral.** Activos fijos atiende por el mediador `obtener_umbral_de_capitalizacion` (`null` si es 0),
+  `obtener_activo` y `recibir_costo_de_inventario`, y escucha `inventarios.salida_por_anular`. Migración `0014_costos_de_inventario`
+  de Activos fijos: `costos.referencia_de_origen` (sin llave), origen `inventario` en el `check` y `costos_de_inventario_completo`.
+  Inventarios ofrece `obra_de_activo_fijo` («Obra o uso propio (activo en construcción)») y `mantenimiento_de_activo_fijo` solo con
+  Activos fijos activo: a obra exige un activo del balance en construcción, manda el costo (suma de los movimientos, centavos) en la
+  misma transacción y, al anular la salida, avisa para que Activos fijos anule el costo o rechace
+  (`salida_de_obra_no_anulable` si el activo ya está en uso; la salida sigue vigente); a mantenimiento exige concepto de gasto y el
+  activo no dado de baja, y no suma costo. El aviso «¿es un bien de uso?» (repuestos y suministros con costo por unidad mayor que el
+  umbral, NIIF 17.5) sale en la recepción, la entrada manual y el saldo inicial; solo aviso. Cliente: selector de destino y de activo
+  en la salida, ayuda fija en el artículo de tipo repuestos, avisos al guardar y origen «Salida de Inventarios» en los costos del
+  activo (sin «Anular»). **Decisiones conservadoras:** el costo `inventario` no se anula a mano en Activos fijos (INV-A16 decía «se
+  corrige en Activos fijos»: así el kardex y el activo no se descuadran); clase de costo `construccion`, siempre al libro fiscal;
+  una salida a obra de costo cero no manda costo; mantenimiento requiere Libro de compras (su concepto es obligatorio).
+  **Pendiente:** un recálculo posterior del costo de la salida no actualiza el costo en Activos fijos; la ficha del movimiento no
+  muestra el código del activo; la ayuda de las casillas del libro (INV-0c) no está hecha; el reporte de consumos por destino no
+  distingue activos.
+  **Revisión de Opus (2026-12-02):** (1) anular la salida también se rechaza (`salida_de_obra_no_anulable`) si su costo es
+  anterior a una división vigente del activo, igual que `AnularCosto`: se anula primero la división; (2) `activo_capitalizado` y
+  `costo_anulado` de las órdenes de Inventarios se publican con `PublicadorEventosTrasConfirmar` (si la transacción de la salida
+  se deshace, el bus no los entrega). **Decisión pendiente del arquitecto:** el recálculo (§7 de Inventarios) que cambie el costo
+  de una salida ya enviada sigue sin sincronizarse con el activo; opciones: reenviar la diferencia como costo de ajuste, bloquear
+  recálculos que toquen una salida a obra de un activo ya en uso, o rechazar entradas con fecha anterior. Mientras tanto no se
+  cambia nada (lo conservador).
+
+- **2026-12-02 — Correcciones de la revisión de Opus de INV-AF y AFI-9.** Eliminar un activo con costos vigentes de origen
+  `inventario` se rechaza (`activo_con_movimientos`); el recálculo del kardex rechaza (`recalculo_cambia_salida_de_obra`) todo registro
+  que cambiaría el costo de una salida a obra ya enviada al activo (anular la salida, registrar y volver a registrarla). Decisión
+  conservadora de la bitácora «pendiente del arquitecto»; reenviar la diferencia como ajuste queda como mejora. Con pruebas de caso de
+  uso y de API.
+- **2026-12-02, AFI-4c (cliente de Activos fijos: entregar y devolver, completo).** Selección múltiple en la lista de activos con
+  barra pegada («Seleccionar todos», conteo, «Trasladar») que abre la ventana de traslado con una sola boleta, y subir o reemplazar el
+  escaneo firmado en la pantalla de la boleta (PDF o foto, revisado antes de subir). Solo cliente: sin migración ni cambios del servidor.
+  Un activo dado de baja o un componente no se marca y la selección topa en 200 (máximo por boleta; revisión de Opus, 2026-12-02: al llegar al tope las casillas sin marcar se desactivan y la barra de selección va pegada abajo); las demás reglas las dice el servidor. Detalle en `docs/modulos/diseno-activos-fijos.md`.

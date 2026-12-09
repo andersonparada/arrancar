@@ -68,12 +68,14 @@ const identidadDeLaCuenta = ({
   bancoNombre,
   activa,
   esTarjeta,
+  moneda,
 }: CuentaConSuCabecera) => ({
   cuentaBancariaId,
   cuentaNombre,
   bancoNombre,
   activa,
   esTarjeta,
+  moneda,
 });
 
 /** El cuadre de una cuenta con las partidas que tiene (las de todas las partes, el posfechado incluido). */
@@ -82,14 +84,17 @@ export function resumenDeLaCuenta(
   partidas: PartidaDeLaBase[],
   contexto: ContextoDeLaFicha,
 ): SaldoInicialResumenDto {
-  const cuadre = (cuenta.esTarjeta ? calcularCuadreDeTarjeta : calcularCuadre)(partidas);
-  const comparacion = compararConLibros(cuadre.saldoEnLibrosAlCorte, cuenta.saldoSegunLibrosAnteriores);
+  const calcular = cuenta.esTarjeta ? calcularCuadreDeTarjeta : calcularCuadre;
+  const cuadre = calcular(partidas);
+  const enQuetzales = calcular(partidas.map((partida) => ({ ...partida, monto: partida.montoEnQuetzales })));
+  const comparacion = compararConLibros(enQuetzales.saldoEnLibrosAlCorte, cuenta.saldoSegunLibrosAnteriores);
   const forma = formaDe(cuenta, partidas);
   return {
     ...identidadDeLaCuenta(cuenta),
     forma,
     fechaDeCorte: contexto.corte,
     ...cuadre,
+    saldoEnLibrosAlCorteEnQuetzales: enQuetzales.saldoEnLibrosAlCorte,
     saldoSegunEstadoDeCuenta: saldoDelBanco(cuadre.saldoSegunEstadoDeCuenta, forma),
     saldoSegunLibrosAnteriores: cuenta.saldoSegunLibrosAnteriores,
     ...comparacion,
@@ -123,8 +128,12 @@ export function avisosDeLaCuenta(resumen: SaldoInicialResumenDto, permiteSobregi
   if (resumen.saldoSegunLibrosAnteriores !== null && !resumen.cuadra) {
     avisos.push({
       codigo: 'no_cuadra',
-      mensaje: `El saldo en libros al corte difiere del saldo de los libros anteriores en ${resumen.diferencia}.`,
+      mensaje: `El saldo en libros al corte${enQuetzalesSiEsExtranjera(resumen.moneda)} difiere del saldo de los libros anteriores en ${resumen.diferencia}.`,
     });
   }
   return avisos;
 }
+
+/** En una cuenta extranjera el cuadre compara el equivalente en quetzales al tipo del corte, y el aviso lo dice. */
+const enQuetzalesSiEsExtranjera = (moneda: string) =>
+  moneda === 'GTQ' ? '' : ` (su equivalente en quetzales al tipo del corte)`;

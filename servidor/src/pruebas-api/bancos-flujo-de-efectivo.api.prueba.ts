@@ -58,6 +58,7 @@ describe('flujo de efectivo por API', () => {
       saldoAlInicio: '1920.00',
       saldosInicialesDelRango: '0.00',
       flujoNeto: '527.00',
+      efectoDelTipoDeCambio: '0.00',
       saldoCalculado: '2447.00',
       saldoAlFinal: '2447.00',
       diferencia: '0.00',

@@ -16,6 +16,7 @@ import {
   prepararEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { conMontoEnQuetzales } from './quetzales.soporte.js';
 
 let e: Escenario;
 const contexto = () => contextoDe(e, e.empresaA1, e.cuentaA);
@@ -46,7 +47,9 @@ const ajustar = (documentoId: string, cambios: Record<string, unknown> = {}, pro
   enTransaccionSegura(contexto(), (tx) =>
     tx
       .insert(ajustesDeSaldo)
-      .values({ empresaId: e.empresaA1, proveedorId, documentoId, monto: '10', ...BASE, ...cambios })
+      .values(
+        conMontoEnQuetzales({ empresaId: e.empresaA1, proveedorId, documentoId, monto: '10', ...BASE, ...cambios }),
+      )
       .returning(),
   );
 

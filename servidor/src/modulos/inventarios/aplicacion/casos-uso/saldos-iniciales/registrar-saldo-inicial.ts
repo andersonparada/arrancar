@@ -1,4 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { avisosDeUmbral, puedeSerBienDeUso } from '../../../dominio/aviso-de-umbral.js';
+import { aCentavosEnteros, aDiezmilesimas } from '../../../dominio/decimales.js';
 import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import type { DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 import { exigirCargaAbierta, exigirMetodoElegido } from './guardias-de-la-carga.js';
@@ -15,7 +17,8 @@ export class RegistrarSaldoInicial {
    * Anota un renglón de saldo inicial (§8): lo que la empresa tenía de un artículo en una bodega y lote al día anterior
    * a su fecha de inicio, con su costo total. Va al documento `saldo_inicial` de la bodega (se crea con el primero).
    * Solo con la carga abierta, sin cierres y con el método de costeo ya elegido. Publica `costo_recalculado` si
-   * alguna salida posterior cambió de costo.
+   * alguna salida posterior cambió de costo. Si el artículo es un repuesto o suministro que cuesta más que el umbral de
+   * Activos fijos, responde con el aviso «¿es un bien de uso?» (AFI-9).
    * @throws SaldoInicialSinFechaDeInicio, CargaInicialCerrada, SaldosConCierres, MetodoDeCosteoSinElegir.
    * @throws RecursoNoEncontrado, DocumentoInvalido, LoteObligatorio, LoteInvalido, UnidadSinConversion, ElementoInactivo.
    */
@@ -26,9 +29,25 @@ export class RegistrarSaldoInicial {
       await exigirMetodoElegido(this.dependencias);
       const pedido = { solicitud, fechaDeInicio, causa: 'registro_con_fecha_anterior' } as const;
       const registro = await this.registrador.registrar(operador, pedido);
-      return { eventos: registro.eventosDeRecalculo, dto: await saldos.obtener(registro.nuevos[0]!.id) };
+      const guardado = (await saldos.obtener(registro.nuevos[0]!.id))!;
+      return {
+        eventos: registro.eventosDeRecalculo,
+        dto: { ...guardado, avisos: await this.avisos(operador, guardado) },
+      };
     });
     await publicadorEventos.publicar(eventos);
-    return dto!;
+    return dto;
+  }
+
+  /** El aviso del umbral de Activos fijos para el renglón guardado (solo repuestos y suministros). */
+  private async avisos(operador: Operador, saldo: SaldoInicialDto): Promise<string[]> {
+    if (!puedeSerBienDeUso(saldo.tipoDeInventario)) return [];
+    const renglon = {
+      articuloNombre: saldo.articuloNombre,
+      tipoDeInventario: saldo.tipoDeInventario,
+      costoTotal: aCentavosEnteros(saldo.costoTotal),
+      cantidadEscrita: aDiezmilesimas(saldo.cantidad),
+    };
+    return avisosDeUmbral([renglon], await this.dependencias.activosFijos.umbralDeCapitalizacion(operador));
   }
 }

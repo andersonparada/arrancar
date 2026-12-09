@@ -1,5 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/clave-de-plantilla.js';
+import type { MonedaDelCheque } from '../../dominio/moneda-del-cheque.js';
 import type { FormatoDeCheque } from '../../dominio/formatos-de-cheque/tipos.js';
 import type { DetalleDelOrigenDto, ImpresionRegistradaDto } from '../dto/impresion-de-cheque.dto.js';
 
@@ -26,6 +27,7 @@ export interface ChequeParaImprimir {
     id: string;
     fecha: string;
     montoCentavos: number;
+    moneda: MonedaDelCheque;
     beneficiario: string;
     conceptoNombre: string;
     referencia: string | null;
@@ -34,6 +36,8 @@ export interface ChequeParaImprimir {
     moduloDeOrigen: string | null;
     /** Quien emitió el cheque (el que creó el movimiento). */
     elaboro: string | null;
+    /** Si el cheque nació de una solicitud aprobada (A-6): quién la pidió y quiénes la aprobaron. */
+    solicitud: { solicitante: string | null; aprobadores: string[] } | null;
   } | null;
   cuenta: { nombre: string; numero: string; banco: string };
   /** Cuántas veces se imprimió (original y reimpresiones). */

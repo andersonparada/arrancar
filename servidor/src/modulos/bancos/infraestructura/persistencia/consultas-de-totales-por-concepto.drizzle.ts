@@ -1,10 +1,12 @@
-import { and, asc, eq, gte, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { MONEDA_BASE } from '../../../core/monedas/dominio/moneda.js';
 import { CLAVE_DE_ANULACION_DE_APERTURA } from '../../dominio/anulacion-de-apertura.js';
 import type {
   FiltroDeTotalesPorConcepto,
+  SaldoDeUnaMoneda,
   SaldosDelRango,
   TotalesDeUnConcepto,
 } from '../../aplicacion/dto/reportes-por-concepto.dto.js';
@@ -16,8 +18,11 @@ import { movimientos } from './movimientos.tablas.js';
 
 const original = alias(movimientos, 'original');
 
-/** La línea del reparto si el movimiento (o su original) tiene desglose; si no, el monto entero. */
-const montoDeLaLinea = sql`coalesce(${desgloseDeMovimientos.monto}, ${movimientos.monto})`;
+/**
+ * La línea del reparto si el movimiento (o su original) tiene desglose; si no, el monto entero. Siempre en quetzales (el
+ * equivalente que guardó cada movimiento): así las cuentas en moneda extranjera suman con las demás sin mezclar monedas.
+ */
+const montoDeLaLinea = sql`coalesce(${desgloseDeMovimientos.montoEnQuetzales}, ${movimientos.montoEnQuetzales})`;
 
 /** Lo que suma la línea de los movimientos que cumplen la condición (cero si ninguno). */
 const sumaDe = (condicion: SQL) => sql`coalesce(sum(${montoDeLaLinea}) filter (where ${condicion}), 0)`;
@@ -43,10 +48,13 @@ const entradas = sql<string>`(${sumaDe(sql`${esOriginal} and ${esCredito}`)} - $
 /** Débitos y cheques originales menos créditos inversos. */
 const salidas = sql<string>`(${sumaDe(sql`${esOriginal} and ${noEsCredito}`)} - ${sumaDe(sql`${esInverso} and ${esCredito}`)})::numeric(14,2)::text`;
 
-/** Lo que mueve el saldo: crédito suma, débito y cheque restan. */
-const efecto = sql`case when ${esCredito} then ${movimientos.monto} else -${movimientos.monto} end`;
-const saldoHasta = (condicion: SQL) =>
-  sql<string>`(coalesce(sum(${efecto}) filter (where ${condicion}), 0))::numeric(14,2)::text`;
+/** Lo que mueve el saldo: crédito suma, débito y cheque restan; `monto` en su moneda o `monto_en_quetzales`. */
+const efectoDe = (monto: SQL | typeof movimientos.monto | typeof movimientos.montoEnQuetzales) =>
+  sql`case when ${esCredito} then ${monto} else -${monto} end`;
+const saldoHasta = (
+  condicion: SQL,
+  monto: typeof movimientos.monto | typeof movimientos.montoEnQuetzales = movimientos.montoEnQuetzales,
+) => sql<string>`(coalesce(sum(${efectoDe(monto)}) filter (where ${condicion}), 0))::numeric(14,2)::text`;
 
 /** El reparto de un inverso es el de su original (salvo la anulación de una partida de apertura). */
 const idDelReparto = sql`case when ${esAnulacionDeApertura} then ${movimientos.id} else coalesce(${original.id}, ${movimientos.id}) end`;
@@ -76,6 +84,16 @@ const condicionesDeLosMovimientos = ({ desde, hasta, cuentaBancariaId, sinTarjet
 /** El movimiento no es de una tarjeta de crédito. */
 const noEsDeTarjeta = sql`${movimientos.cuentaBancariaId} not in (select id from ${cuentasBancarias} where tipo = 'tarjeta_de_credito')`;
 
+/** Los movimientos vigentes (sin anular a la antigua) de la cuenta elegida, o de todas, con o sin tarjetas. */
+const vigentesDeLasCuentas = ({
+  cuentaBancariaId,
+  sinTarjetas,
+}: Pick<FiltroDeTotalesPorConcepto, 'cuentaBancariaId' | 'sinTarjetas'>) => [
+  isNull(movimientos.anuladoEn),
+  cuentaBancariaId ? eq(movimientos.cuentaBancariaId, cuentaBancariaId) : undefined,
+  sinTarjetas ? noEsDeTarjeta : undefined,
+];
+
 /**
  * Agregaciones en la base para los reportes por concepto: una consulta por reporte, sin traer movimientos. El
  * concepto de un inverso es el de su original (unión consigo misma por `revierte_a_id`) y, si el movimiento tiene
@@ -104,25 +122,35 @@ export class ConsultasDeTotalesPorConceptoDrizzle implements ConsultasDeTotalesP
       .orderBy(asc(conceptos.nombre));
   }
 
-  async saldosDelRango({
+  async saldosPorMonedaExtranjera({
     desde,
     hasta,
-    cuentaBancariaId,
-    sinTarjetas,
-  }: FiltroDeTotalesPorConcepto): Promise<SaldosDelRango> {
+    ...filtro
+  }: FiltroDeTotalesPorConcepto): Promise<SaldoDeUnaMoneda[]> {
+    const antes = sql`${movimientos.fecha} < ${desde}`;
+    const hastaElFinal = sql`${movimientos.fecha} <= ${hasta}`;
+    return transaccionEnCurso()
+      .select({
+        moneda: movimientos.moneda,
+        alInicio: saldoHasta(antes, movimientos.monto),
+        alInicioEnQuetzales: saldoHasta(antes),
+        alFinal: saldoHasta(hastaElFinal, movimientos.monto),
+        alFinalEnQuetzales: saldoHasta(hastaElFinal),
+      })
+      .from(movimientos)
+      .where(and(ne(movimientos.moneda, MONEDA_BASE), ...vigentesDeLasCuentas(filtro)))
+      .groupBy(movimientos.moneda)
+      .orderBy(asc(movimientos.moneda));
+  }
+
+  async saldosDelRango({ desde, hasta, ...filtro }: FiltroDeTotalesPorConcepto): Promise<SaldosDelRango> {
     const [fila] = await transaccionEnCurso()
       .select({
         saldoAlInicio: saldoHasta(sql`${movimientos.fecha} < ${desde}`),
         saldoAlFinal: saldoHasta(sql`${movimientos.fecha} <= ${hasta}`),
       })
       .from(movimientos)
-      .where(
-        and(
-          isNull(movimientos.anuladoEn),
-          cuentaBancariaId ? eq(movimientos.cuentaBancariaId, cuentaBancariaId) : undefined,
-          sinTarjetas ? noEsDeTarjeta : undefined,
-        ),
-      );
+      .where(and(...vigentesDeLasCuentas(filtro)));
     return fila ?? { saldoAlInicio: '0.00', saldoAlFinal: '0.00' };
   }
 }

@@ -26,6 +26,7 @@ export function armarMovimientosPorConcepto(
   const entradas = suma((t) => aCentavos(t.entradas));
   const salidas = suma((t) => aCentavos(t.salidas));
   return {
+    moneda: 'GTQ',
     ...marco,
     conceptos,
     entradas: deCentavos(entradas),

@@ -190,6 +190,8 @@ export function solicitudDePago(edicion: EdicionDePago, datos: ParaPagar): Solic
       };
     case 'nota_de_debito':
       return { ...base, forma: 'nota_de_debito', cuentaBancariaId: edicion.medio };
+    case 'tarjeta':
+      return { ...base, forma: 'tarjeta', cuentaBancariaId: edicion.medio };
     case 'nota_ligada':
       return { ...base, forma: 'nota_ligada', movimientoId: edicion.movimientoId };
     default:

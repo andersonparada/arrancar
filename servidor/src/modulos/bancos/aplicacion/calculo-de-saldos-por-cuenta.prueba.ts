@@ -8,6 +8,7 @@ const cuenta = (cambios: Partial<LecturaDeCuenta> = {}): LecturaDeCuenta => ({
   nombre: 'Monetaria',
   bancoNombre: 'Banco',
   numero: '001',
+  moneda: 'GTQ',
   activo: true,
   tipo: 'monetaria',
   limiteDeCredito: null,
@@ -148,6 +149,31 @@ describe('saldos por cuenta: totales sin compensar', () => {
       disponible: '350.00',
     });
     expect(Object.keys(reporte)).not.toContain('neto');
+  });
+
+  it('nunca suma monedas distintas: cada una lleva sus totales y los de nivel superior son los de quetzales', () => {
+    const reporte = armar({
+      cuentas: [
+        cuenta({ cuentaBancariaId: 'q', libros: '1000.00' }),
+        cuenta({ cuentaBancariaId: 'd1', moneda: 'USD', libros: '200.00' }),
+        cuenta({ cuentaBancariaId: 'd2', moneda: 'USD', libros: '-50.00' }),
+        cuenta({ cuentaBancariaId: 'e', moneda: 'EUR', libros: '10.00' }),
+      ],
+    });
+
+    expect(reporte.porMoneda.map((total) => total.moneda)).toEqual(['GTQ', 'EUR', 'USD']);
+    expect(reporte.bancos).toMatchObject({ cantidadDeCuentas: 1, saldoEnLibros: '1000.00' });
+    const dolares = reporte.porMoneda.find((total) => total.moneda === 'USD')!;
+    expect(dolares.bancos).toMatchObject({ cantidadDeCuentas: 1, saldoEnLibros: '200.00' });
+    expect(dolares.sobregiros).toMatchObject({ cantidadDeCuentas: 1, saldoEnLibros: '50.00' });
+    expect(reporte.cuentas.map((c) => c.moneda)).toEqual(['GTQ', 'USD', 'USD', 'EUR']);
+  });
+
+  it('sin cuentas en quetzales, los quetzales quedan en ceros', () => {
+    const reporte = armar({ cuentas: [cuenta({ moneda: 'USD', libros: '5.00' })] });
+
+    expect(reporte.bancos.cantidadDeCuentas).toBe(0);
+    expect(reporte.porMoneda[0]?.moneda).toBe('GTQ');
   });
 
   it('lleva la nota de fondos retenidos y sobregiro autorizado', () => {

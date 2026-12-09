@@ -9,6 +9,7 @@ import { exigirParteAdmitida } from '../../../dominio/partes-en-tarjeta.js';
 import { normalizarLaPartida, type PartidaNormalizada } from '../../armador-de-partidas.js';
 import type { AvisoDeFondosDePosfechados } from '../../aviso-de-fondos-de-posfechados.js';
 import type { AvisoDeApertura, PartidaGuardadaDto, SolicitudDePartida } from '../../dto/saldo-inicial.dto.js';
+import { convertirAlCorte } from './conversion-al-corte.js';
 import {
   abrirEscritura,
   exigirSaldoDelBanco,
@@ -49,12 +50,27 @@ export class AgregarPartidaDeApertura {
     await reglas.revisar(operador, { cuentaBancariaId, fechas: [partida.fecha], diferencia: 0 });
     const avisos = await this.avisosDe(operador, partida, corte);
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-    const movimiento = Movimiento.crear(empresaId, datos, { apertura: { parte: partida.parte, saldoInicialId } });
+    const conversion = await this.alCorte(partida, corte);
+    const apertura = { parte: partida.parte, saldoInicialId };
+    const movimiento = Movimiento.crear(empresaId, datos, { apertura, conversion });
     await repositorioMovimientos.agregar(movimiento);
     const movimientoId = movimiento.id.valor;
     if (esParteDeCheque(partida.parte)) await this.enlazarElCheque(operador, partida, movimientoId);
     if (partida.parte === 'compra_en_cuotas') await this.repartirLasCuotas(operador, partida, movimientoId);
     return { movimientoId, avisos };
+  }
+
+  /** Las partidas de una cuenta en moneda extranjera van al tipo del corte (el posfechado no se admite). */
+  private alCorte(partida: PartidaNormalizada, corte: string) {
+    const { cuentaBancariaId, monto, confirmarTipoAnterior } = partida;
+    const posfechado = partida.parte === 'cheque_posfechado';
+    return convertirAlCorte(this.dependencias.conversion, {
+      cuentaBancariaId,
+      corte,
+      monto,
+      confirmarTipoAnterior,
+      posfechado,
+    });
   }
 
   /** @throws CuentaBancariaInactiva, SinSaldoInicial (sin cabecera o sin el saldo según el estado de cuenta). */

@@ -1,3 +1,4 @@
+import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -10,6 +11,7 @@ import {
   PoliticaDeMismaFechaFija,
   PoliticaDeSobregiroFija,
 } from '../../../pruebas/dobles-de-movimientos.js';
+import type { TiposDeCambioDeBancos } from '../../puertos/puertos-de-moneda.js';
 import type { SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
 import {
   CONCEPTO_GENERAL,
@@ -59,10 +61,16 @@ interface Opciones {
   cuentasPorPagar?: boolean;
   /** Las variables `bancos.aprobaciones.*` de la prueba; por omisión ningún tipo pide aprobación. */
   reglasDeAprobacion?: Partial<ReglasDeAprobacion>;
+  /** Los tipos de cambio de la prueba; por omisión USD a 7.5 y EUR a 8.5. */
+  tiposDeCambio?: TiposDeCambioDeBancos;
+}
+
+function reglasDePrueba(registros: MovimientosEnMemoria, permiteSobregiro: boolean) {
+  const politicaDeSobregiro = new PoliticaDeSobregiroFija(permiteSobregiro);
+  return new ReglasDeLaCuenta({ consultas: registros, politicaDeSobregiro, cargaInicial: CARGA_SIN_FECHA_DE_INICIO });
 }
 
 function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnMemoria, opciones: Opciones) {
-  const politicaDeSobregiro = new PoliticaDeSobregiroFija(opciones.permiteSobregiro ?? false);
   const conceptos = conceptosDeMovimientosDe(conceptosSembrados());
   const { puerta, ...aprobaciones } = puertaDeAprobacionDePrueba(opciones.reglasDeAprobacion);
   const reloj = new RelojFijo();
@@ -74,15 +82,12 @@ function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnM
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: registros,
     consultas: registros,
+    conversion: conversionDePrueba(registros, opciones.tiposDeCambio),
     auditoria,
     correlativos: new CorrelativosEnMemoria(),
     reloj,
     conceptos,
-    reglas: new ReglasDeLaCuenta({
-      consultas: registros,
-      politicaDeSobregiro,
-      cargaInicial: CARGA_SIN_FECHA_DE_INICIO,
-    }),
+    reglas: reglasDePrueba(registros, opciones.permiteSobregiro ?? false),
     politicaDeMismaFecha: new PoliticaDeMismaFechaFija(opciones.mismaFecha),
   };
 }

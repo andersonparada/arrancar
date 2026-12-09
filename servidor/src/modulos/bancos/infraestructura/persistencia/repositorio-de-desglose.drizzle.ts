@@ -12,8 +12,13 @@ export class RepositorioDeDesgloseDrizzle implements RepositorioDeDesglose {
     const transaccion = transaccionEnCurso();
     await transaccion.delete(desgloseDeMovimientos).where(eq(desgloseDeMovimientos.movimientoId, movimientoId));
     if (lineas.length === 0) return;
-    await transaccion
-      .insert(desgloseDeMovimientos)
-      .values(lineas.map((linea) => ({ ...linea, empresaId, movimientoId })));
+    await transaccion.insert(desgloseDeMovimientos).values(
+      lineas.map((linea) => ({
+        ...linea,
+        empresaId,
+        movimientoId,
+        montoEnQuetzales: linea.montoEnQuetzales ?? linea.monto,
+      })),
+    );
   }
 }

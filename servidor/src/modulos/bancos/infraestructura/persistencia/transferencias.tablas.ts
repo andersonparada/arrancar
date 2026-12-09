@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  char,
   check,
   date,
   foreignKey,
@@ -17,6 +18,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { conceptos } from './conceptos.tablas.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { esquemaBancos } from './esquema.tablas.js';
+import { restriccionesDeMonedaDeTransferencia } from './restricciones-de-moneda.js';
 
 /**
  * Transferencias entre dos cuentas propias de la misma empresa. No se corrigen:
@@ -37,6 +39,12 @@ export const transferencias = esquemaBancos.table(
       .notNull(),
     fecha: date().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** La moneda de cada cuenta; `monto` sale de la origen y `monto_destino` entra a la destino (iguales si la moneda es la misma). */
+    monedaOrigen: char({ length: 3 }).notNull().default('GTQ'),
+    monedaDestino: char({ length: 3 }).notNull().default('GTQ'),
+    montoDestino: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** Equivalente de la pata destino menos el de la pata origen (positivo = ganancia). */
+    diferencialEnQuetzales: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     /** Concepto de la pata de la cuenta monetaria al pagar una tarjeta o recibir un adelanto; nulo en las demás (lo cuida el dominio). */
     conceptoId: uuid(),
     referencia: text(),
@@ -60,6 +68,7 @@ export const transferencias = esquemaBancos.table(
       columns: [t.conceptoId, t.empresaId],
       foreignColumns: [conceptos.id, conceptos.empresaId],
     }),
+    ...restriccionesDeMonedaDeTransferencia(t),
     check('transferencias_monto_positivo', sql`${t.monto} > 0`),
     check('transferencias_cuentas_distintas', sql`${t.cuentaOrigenId} <> ${t.cuentaDestinoId}`),
     politicaPorEmpresa(),

@@ -43,7 +43,8 @@ describe('saldos por cuenta: Excel y permisos', () => {
 
     expect(filas[0]).toContain('Saldo en libros');
     expect(filas[0]).toContain('Disponible');
-    expect(filas[1]?.[3]).toBe(9330);
+    expect(filas[1]?.[3]).toBe('GTQ');
+    expect(filas[1]?.[4]).toBe(9330);
     expect(filas.some((fila) => fila[0] === 'Total Bancos')).toBe(true);
     expect(filas.some((fila) => fila[0] === 'Total Sobregiros bancarios')).toBe(true);
     expect(JSON.stringify(filas.at(-1))).toContain('fondos retenidos');

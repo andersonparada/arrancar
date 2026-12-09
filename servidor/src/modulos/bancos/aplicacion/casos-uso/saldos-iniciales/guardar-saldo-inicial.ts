@@ -9,6 +9,7 @@ import { Movimiento } from '../../../dominio/movimiento.js';
 import type { SaldoInicialGuardadoDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import type { PartidaDeLaBase } from '../../puertos/consultas-de-saldos-iniciales.js';
 import type { CabeceraDeSaldoInicial } from '../../puertos/repositorio-de-saldos-iniciales.js';
+import { convertirAlCorte } from './conversion-al-corte.js';
 import {
   abrirEscritura,
   exigirSinConciliaciones,
@@ -33,6 +34,7 @@ export class GuardarSaldoInicial {
   constructor(private readonly dependencias: DependenciasDeSaldosIniciales) {}
 
   /**
+   * @throws TipoDeCambioNoDisponible o TipoAnteriorSinConfirmar si la cuenta es en moneda extranjera y falta el tipo del corte.
    * @throws SinFechaDeInicio, CargaInicialCerrada, CuentaBancariaInactiva, CuentaConMovimientosAnteriores,
    *   AperturaConConciliacion o AccesoDenegado. Un saldo de cero es válido: la cabecera sola lo dice.
    */
@@ -81,8 +83,9 @@ export class GuardarSaldoInicial {
     const esTarjeta = await consultas.esTarjeta(cuentaBancariaId);
     const datos = await armador.datosDelSaldoDelBanco(operador, { cuentaBancariaId, corte, saldo, esTarjeta });
     const apertura = { parte: 'saldo_del_banco', saldoInicialId: cabecera.id } as const;
+    const conversion = await this.alCorte(solicitud, { corte, monto: datos.monto });
     await repositorioMovimientos.agregar(
-      Movimiento.crear(Identificador.desde<'Empresa'>(operador.empresaId), datos, { apertura }),
+      Movimiento.crear(Identificador.desde<'Empresa'>(operador.empresaId), datos, { apertura, conversion }),
     );
   }
 
@@ -138,9 +141,16 @@ export class GuardarSaldoInicial {
     if (esCero(saldo)) return repositorioMovimientos.eliminar(movimiento.id);
     const esTarjeta = await consultas.esTarjeta(cuentaBancariaId);
     const datos = await armador.datosDelSaldoDelBanco(operador, { cuentaBancariaId, corte, saldo, esTarjeta });
-    if (principal.parte === 'saldo_global') movimiento.convertirASaldoDelBanco(datos);
-    else movimiento.corregirPartida(datos);
+    const conversion = await this.alCorte(solicitud, { corte, monto: datos.monto });
+    if (principal.parte === 'saldo_global') movimiento.convertirASaldoDelBanco(datos, conversion);
+    else movimiento.corregirPartida(datos, conversion);
     await repositorioMovimientos.guardar(movimiento);
+  }
+
+  /** El saldo del banco de una cuenta en moneda extranjera va al tipo del corte. */
+  private alCorte(solicitud: SolicitudDeSaldoInicial, { corte, monto }: { corte: string; monto: string }) {
+    const { cuentaBancariaId, confirmarTipoAnterior } = solicitud;
+    return convertirAlCorte(this.dependencias.conversion, { cuentaBancariaId, corte, monto, confirmarTipoAnterior });
   }
 
   private async exigirSinMovimientosAnteriores(cuentaBancariaId: string, corte: string) {

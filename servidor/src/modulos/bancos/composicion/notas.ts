@@ -21,6 +21,7 @@ import { ConceptosDeMovimientos } from '../aplicacion/conceptos-de-movimientos.j
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
 import { PoliticaDeMismaFechaEnAnulacionEnConfiguracion } from '../infraestructura/politica-de-misma-fecha-en-anulacion.configuracion.js';
+import { conversionDeMoneda } from './conversion-de-moneda.js';
 
 /** Las dependencias de las notas; también las usan las órdenes de otros módulos (`ordenes.ts`). */
 export function dependenciasDeNotas() {
@@ -38,6 +39,7 @@ export function dependenciasDeNotas() {
     eventos: eventosDeMovimientos(conceptos),
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
+    conversion: conversionDeMoneda(),
     reglas: reglasDeLaCuentaReales(consultas),
     politicaDeMismaFecha: new PoliticaDeMismaFechaEnAnulacionEnConfiguracion(),
   };

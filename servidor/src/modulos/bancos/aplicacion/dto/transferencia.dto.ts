@@ -8,7 +8,15 @@ export interface TransferenciaDto {
   cuentaDestinoId: string;
   cuentaDestinoNombre: string | null;
   fecha: string;
+  /** Lo que sale de la cuenta origen, en su moneda. */
   monto: string;
+  /** La moneda de cada cuenta; si son distintas, la transferencia es una conversión de divisas. */
+  monedaOrigen: string;
+  monedaDestino: string;
+  /** Lo que entró a la cuenta destino, en su moneda (igual a `monto` si las monedas son iguales). */
+  montoDestino: string;
+  /** Equivalente de la pata destino menos el de la origen, en quetzales: positivo es ganancia. */
+  diferencialEnQuetzales: string;
   referencia: string | null;
   observaciones: string | null;
   /** El concepto de la pata de la cuenta monetaria al pagar una tarjeta o recibir un adelanto; nulo en las demás. */
@@ -34,6 +42,10 @@ export interface TransferenciaDto {
 export type SolicitudDeTransferencia = Omit<
   TransferenciaDto,
   | 'id'
+  | 'monedaOrigen'
+  | 'monedaDestino'
+  | 'montoDestino'
+  | 'diferencialEnQuetzales'
   | 'conceptoId'
   | 'cuentaOrigenNombre'
   | 'cuentaDestinoNombre'
@@ -52,6 +64,12 @@ export type SolicitudDeTransferencia = Omit<
   conceptoId?: string | null;
   /** Solo lo pasa la aprobación de una solicitud (nunca la API): ya pasó por el evaluador, no vuelve a evaluarse. */
   desdeSolicitud?: boolean;
+  /** Obligatorio si las dos cuentas son de monedas distintas: lo que entró a la cuenta destino, en su moneda. */
+  montoDestino?: string | null;
+  /** Acepta el tipo de cambio anterior a la fecha si falta su publicación. */
+  confirmarTipoAnterior?: boolean;
+  /** Acepta que lo escrito se aleje más del 2 % de la referencia del día. */
+  confirmarDiferencia?: boolean;
 };
 
 /** La transferencia registrada; `avisos` solo viene si hay alguno que no bloquea (un adelanto pasa el límite de la tarjeta). */

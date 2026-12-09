@@ -47,4 +47,37 @@ describe('bancos.medios_de_pago', () => {
 
     expect(medios.cuentas.map((c) => c.cuentaBancariaId)).not.toContain(inactiva.cuentaBancariaId);
   });
+
+  it('trae el tipo de cada cuenta y ofrece las tarjetas solo si se piden, con su límite y lo que se debe', async () => {
+    const { cuerpo } = await cuenta.propietario.get(`/api/bancos/cuentas-bancarias/${cuentaBancariaId}`);
+    const tarjeta = await cuenta.propietario.post('/api/bancos/cuentas-bancarias', {
+      nombre: 'Visa de medios',
+      bancoId: cuerpo.bancoId,
+      numero: '44556677',
+      tipo: 'tarjeta_de_credito',
+      ultimos4: '1111',
+      limiteDeCredito: '5000.00',
+      diaDeCorte: 20,
+      diasParaPagar: 15,
+      observaciones: null,
+      activo: true,
+    });
+    expect(tarjeta.estado, JSON.stringify(tarjeta.cuerpo)).toBe(201);
+
+    const sin = await mediador.enviar(operador, 'bancos.medios_de_pago', { fecha: FECHA });
+    const con = await mediador.enviar(operador, 'bancos.medios_de_pago', { fecha: FECHA, conTarjetas: true });
+
+    expect(sin.cuentas.map((c) => c.cuentaBancariaId)).not.toContain(tarjeta.cuerpo.id);
+    expect(sin.cuentas.find((c) => c.cuentaBancariaId === cuentaBancariaId)).toMatchObject({
+      tipo: 'monetaria',
+      limiteDeCreditoCentavos: null,
+      saldoPorPagarCentavos: null,
+    });
+    expect(con.cuentas.find((c) => c.cuentaBancariaId === tarjeta.cuerpo.id)).toMatchObject({
+      tipo: 'tarjeta_de_credito',
+      limiteDeCreditoCentavos: 500000,
+      saldoPorPagarCentavos: 0,
+      chequeras: [],
+    });
+  });
 });

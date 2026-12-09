@@ -13,7 +13,8 @@ export interface AplicacionDelEvento {
 }
 
 /** Qué cuenta usa Contabilidad: el banco, la transitoria de notas por aplicar, la apertura, la corrección de error o el efectivo. */
-export type EfectoDePago = 'banco' | 'transitoria_por_aplicar' | 'apertura' | 'correccion_de_error' | 'efectivo';
+export type EfectoDePago =
+  'banco' | 'transitoria_por_aplicar' | 'apertura' | 'correccion_de_error' | 'efectivo' | 'tarjeta';
 
 export interface DatosDePagoRegistrado {
   empresaId: string;

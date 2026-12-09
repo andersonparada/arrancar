@@ -5,6 +5,7 @@ import type { EstadoDePago, FormaDePago, PagoDeLaContrasena, PagoRegistrado } fr
 const NOMBRES_DE_FORMA: Record<FormaDePago, string> = {
   cheque: 'Cheque',
   nota_de_debito: 'Nota de débito',
+  tarjeta: 'Tarjeta de crédito',
   nota_ligada: 'Nota de débito ya registrada',
   cuenta_de_apertura: 'Cuenta de apertura',
   cheque_de_apertura: 'Cheque de apertura',

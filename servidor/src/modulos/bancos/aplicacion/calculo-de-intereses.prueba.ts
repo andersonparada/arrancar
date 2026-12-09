@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { armarReporteDeIntereses } from './calculo-de-intereses.js';
+import { armarReporteDeIntereses, conEquivalentes } from './calculo-de-intereses.js';
 import type { InteresDelReporteDto } from './dto/intereses.dto.js';
 
-const nota = (cambios: Partial<InteresDelReporteDto>): InteresDelReporteDto => ({
+const nota = (cambios: Partial<InteresDelReporteDto>): InteresDelReporteDto => {
+  const crudo = notaCruda(cambios);
+  return conEquivalentes({ ...crudo, netoEnQuetzales: cambios.netoEnQuetzales ?? crudo.neto });
+};
+
+const notaCruda = (cambios: Partial<InteresDelReporteDto>): InteresDelReporteDto => ({
   movimientoId: crypto.randomUUID(),
   fecha: '2026-03-31',
   cuentaBancariaId: 'a',
@@ -12,6 +17,11 @@ const nota = (cambios: Partial<InteresDelReporteDto>): InteresDelReporteDto => (
   interesBruto: '100.00',
   isrRetenido: '10.00',
   neto: '90.00',
+  moneda: 'GTQ',
+  tipoDeCambio: '1',
+  netoEnQuetzales: '90.00',
+  isrRetenidoEnQuetzales: '10.00',
+  interesBrutoEnQuetzales: '100.00',
   ...cambios,
 });
 
@@ -56,5 +66,36 @@ describe('reporte de intereses', () => {
 
     expect(reporte).toMatchObject({ totalDeNotas: 0, interesBruto: '0.00', isrRetenido: '0.00', neto: '0.00' });
     expect(reporte.cuentaBancariaId).toBeNull();
+  });
+
+  describe('con una cuenta en dólares (V-11)', () => {
+    const endolares = nota({
+      cuentaBancariaId: 'd',
+      cuentaBancariaNombre: 'Dólares',
+      moneda: 'USD',
+      tipoDeCambio: '7.5',
+      interesBruto: '100.00',
+      isrRetenido: '10.00',
+      neto: '90.00',
+      netoEnQuetzales: '675.00',
+    });
+
+    it('convierte el ISR al tipo de la nota y el bruto es neto más ISR, para que cuadre al centavo', () => {
+      expect(endolares).toMatchObject({ isrRetenidoEnQuetzales: '75.00', interesBrutoEnQuetzales: '750.00' });
+    });
+
+    it('el total general va en quetzales y cada moneda lleva el suyo en la suya', () => {
+      const reporte = armarReporteDeIntereses([nota({}), endolares], { filtro, notasSinDatos: 0 });
+
+      expect(reporte).toMatchObject({ interesBruto: '850.00', isrRetenido: '85.00', neto: '765.00' });
+      expect(reporte.porMoneda).toEqual([
+        { moneda: 'GTQ', cantidad: 1, interesBruto: '100.00', isrRetenido: '10.00', neto: '90.00' },
+        { moneda: 'USD', cantidad: 1, interesBruto: '100.00', isrRetenido: '10.00', neto: '90.00' },
+      ]);
+      expect(reporte.porCuenta.find((c) => c.moneda === 'USD')).toMatchObject({
+        interesBruto: '100.00',
+        interesBrutoEnQuetzales: '750.00',
+      });
+    });
   });
 });

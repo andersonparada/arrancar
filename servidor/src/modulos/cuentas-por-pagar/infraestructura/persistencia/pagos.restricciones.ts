@@ -22,7 +22,7 @@ export const restriccionesDePago = (t: T) => [
   check('pagos_numero_positivo', sql`${t.numero} > 0`),
   check(
     'pagos_forma_valida',
-    sql`${t.forma} in ('cheque', 'nota_de_debito', 'nota_ligada', 'cuenta_de_apertura', 'efectivo', 'cheque_de_apertura')`,
+    sql`${t.forma} in ('cheque', 'nota_de_debito', 'nota_ligada', 'cuenta_de_apertura', 'efectivo', 'cheque_de_apertura', 'tarjeta')`,
   ),
   check('pagos_monto_positivo', sql`${t.monto} > 0`),
   check(

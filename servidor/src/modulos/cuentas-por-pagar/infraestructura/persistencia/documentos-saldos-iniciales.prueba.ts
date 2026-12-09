@@ -18,6 +18,7 @@ import {
   prepararEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { conEquivalentesDelDocumento } from './quetzales.soporte.js';
 
 let e: Escenario;
 const contexto = () => contextoDe(e, e.empresaA1, e.cuentaA);
@@ -30,7 +31,7 @@ let secuencia = 0;
 /** Un saldo inicial de Q1,120 con Q1,000 pendientes, sin retenciones, ya completado. */
 function saldoValido(cambios: Record<string, unknown> = {}): typeof documentos.$inferInsert {
   secuencia += 1;
-  return {
+  return conEquivalentesDelDocumento({
     empresaId: e.empresaA1,
     origen: 'saldo_inicial',
     documentoId: null,
@@ -47,7 +48,7 @@ function saldoValido(cambios: Record<string, unknown> = {}): typeof documentos.$
     registradoEn: new Date(),
     registradoPor: e.usuarioId,
     ...cambios,
-  };
+  });
 }
 
 const crearSaldo = async (cambios: Record<string, unknown> = {}) => (await insertar(saldoValido(cambios)))[0]!;
