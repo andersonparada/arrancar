@@ -46,9 +46,9 @@ export class AnularTraslado {
   /** Solo se deshace si cada animal sigue donde lo dejó el traslado; si el lote viajó, solo con sus mismos animales. */
   private async restituir(traslado: Traslado): Promise<void> {
     const { restituciones } = this.dependencias;
-    const { id, fecha, loteId, localidadDeOrigenId } = traslado.instantanea();
+    const { id, fecha, loteId, localidadDeOrigenId, cabezas } = traslado.instantanea();
     const ubicaciones = await restituciones.ubicacionesDelTraslado(id.valor);
-    if (ubicaciones.some((ubicacion) => ubicacion.hasta !== null))
+    if (ubicaciones.length !== cabezas || ubicaciones.some((ubicacion) => ubicacion.hasta !== null))
       throw new TrasladoNoEsElUltimo('Después de este traslado hubo otro movimiento de alguno de sus animales.');
     exigirSinLotesDeOtraFinca(ubicaciones, { loteId, localidadDeOrigenId });
     const loteQueSeMovio = loteId === null ? null : { loteId, localidadDeOrigenId };

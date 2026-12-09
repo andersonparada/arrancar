@@ -146,10 +146,9 @@ describe('animales: Excel con la columna de lote', () => {
     expect(salida.estado).toBe(200);
 
     const edicion = await cuenta.propietario.put(`${RUTA}/${animal.id}`, {
-      ...alta(),
-      arete: creado.cuerpo.animal.arete,
+      especie: 'bovino',
+      sexo: 'hembra',
       fechaDeAlta: '2026-02-20',
-      loteId: undefined,
     });
     const eliminado = await cuenta.propietario.delete(`${RUTA}/${animal.id}`);
 

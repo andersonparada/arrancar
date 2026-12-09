@@ -137,6 +137,24 @@ describe('traslados por API', () => {
     expect(abiertas).toHaveLength(0);
   });
 
+  it('no anula un traslado si sus animales ya se movieron de nuevo, aunque el operador no los vea', async () => {
+    const intermedia = await crearLocalidadDePrueba(encargado, `TRA-I${++contador}`);
+    const lejana = await crearLocalidadDePrueba(cuenta.propietario, `TRA-L${++contador}`);
+    const animalId = await nuevoAnimal(fincaDelEncargado);
+    const primero = (await cuenta.propietario.post(RUTA, traslado([animalId], intermedia))).cuerpo.traslado
+      .id as string;
+    const segundo = await cuenta.propietario.post(RUTA, traslado([animalId], lejana, { fecha: '2026-03-05' }));
+
+    const dePropietario = await cuenta.propietario.post(`${RUTA}/${primero}/anulacion`, { motivo: 'Ya se movió' });
+    const deEncargado = await encargado.post(`${RUTA}/${primero}/anulacion`, { motivo: 'Ya se movió' });
+
+    expect(segundo.estado).toBe(201);
+    expect(dePropietario.cuerpo.error?.codigo).toBe('traslado_no_es_el_ultimo');
+    expect(deEncargado.cuerpo.error?.codigo).toBe('traslado_no_es_el_ultimo');
+    expect(await estadoDe(primero)).toBe('vigente');
+    expect(await localidadDelAnimal(animalId)).toBe(lejana);
+  });
+
   it('con el permiso de una sola finca no traslada a la otra y no deja filas', async () => {
     const animalId = await nuevoAnimal(fincaDelEncargado);
     const antes = await cuantos();
