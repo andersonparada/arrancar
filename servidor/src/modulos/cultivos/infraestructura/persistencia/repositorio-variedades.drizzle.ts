@@ -3,6 +3,8 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { RepositorioVariedades } from '../../aplicacion/puertos/repositorio-variedades.js';
 import type { Variedad, VariedadId } from '../../dominio/variedad.js';
 import { mapeadorDeVariedad } from './variedad.mapeador.js';
+import { ciclos } from './ciclos.tablas.js';
+import { plantaciones } from './plantaciones.tablas.js';
 import { variedades } from './variedades.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
@@ -28,7 +30,18 @@ export class RepositorioVariedadesDrizzle implements RepositorioVariedades {
   }
 
   /** Nada la usa todavía: CU-2 comprobará aquí las plantaciones y los ciclos. */
-  async enUso(_id: VariedadId): Promise<boolean> {
-    return false;
+  /** Si hay plantaciones o ciclos de la variedad. */
+  async enUso(id: VariedadId): Promise<boolean> {
+    const [deCiclo] = await transaccionEnCurso()
+      .select({ id: ciclos.id })
+      .from(ciclos)
+      .where(eq(ciclos.variedadId, id.valor))
+      .limit(1);
+    const [dePlantacion] = await transaccionEnCurso()
+      .select({ id: plantaciones.id })
+      .from(plantaciones)
+      .where(eq(plantaciones.variedadId, id.valor))
+      .limit(1);
+    return deCiclo !== undefined || dePlantacion !== undefined;
   }
 }

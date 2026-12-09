@@ -3,7 +3,9 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { RepositorioCultivos } from '../../aplicacion/puertos/repositorio-cultivos.js';
 import type { Cultivo, CultivoId } from '../../dominio/cultivo.js';
 import { mapeadorDeCultivo } from './cultivo.mapeador.js';
+import { ciclos } from './ciclos.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
+import { plantaciones } from './plantaciones.tablas.js';
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioCultivosDrizzle implements RepositorioCultivos {
@@ -27,8 +29,18 @@ export class RepositorioCultivosDrizzle implements RepositorioCultivos {
     await transaccionEnCurso().delete(cultivos).where(eq(cultivos.id, id.valor));
   }
 
-  async enUso(): Promise<boolean> {
-    // Las tablas que lo usan llegan en CU-2 y CU-3; allí se suma la comprobación.
-    return false;
+  /** Si hay plantaciones o ciclos del cultivo (las labores y demás cuelgan de los ciclos). */
+  async enUso(id: CultivoId): Promise<boolean> {
+    const [deCiclo] = await transaccionEnCurso()
+      .select({ id: ciclos.id })
+      .from(ciclos)
+      .where(eq(ciclos.cultivoId, id.valor))
+      .limit(1);
+    const [dePlantacion] = await transaccionEnCurso()
+      .select({ id: plantaciones.id })
+      .from(plantaciones)
+      .where(eq(plantaciones.cultivoId, id.valor))
+      .limit(1);
+    return deCiclo !== undefined || dePlantacion !== undefined;
   }
 }

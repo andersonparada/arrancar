@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { Ciclo, type DatosDeCiclo } from './ciclo.js';
+import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
+
+const empresaId = Identificador.nuevo<'Empresa'>();
+
+export const datosDeCicloDePrueba = (cambios: Partial<DatosDeCiclo> = {}): DatosDeCiclo => ({
+  codigo: 'MAIZ-2026',
+  nombre: ' Maíz de primera ',
+  localidadId: crypto.randomUUID(),
+  clase: 'anual',
+  cultivoId: crypto.randomUUID(),
+  variedadId: null,
+  destinoId: null,
+  plantacionId: null,
+  asociadoACicloId: null,
+  divididoDeCicloId: null,
+  fechaDeSiembraPlaneada: '2026-05-10',
+  fechaDeCosechaEsperada: '2026-10-30',
+  produccionEsperada: '120.5',
+  observaciones: null,
+  parcelas: [
+    {
+      parcelaId: crypto.randomUUID(),
+      areaSembradaCentesimas: 700_000,
+      cantidadOriginal: null,
+      unidadOriginal: null,
+      varasPorLadoDeCuerda: null,
+      factorDeOcupacion: '1',
+    },
+  ],
+  ...cambios,
+});
+
+describe('Ciclo', () => {
+  it('nace planificado y recorta el nombre', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+
+    expect(ciclo.instantanea()).toMatchObject({
+      estado: 'planificado',
+      nombre: 'Maíz de primera',
+      fechaDeSiembra: null,
+    });
+  });
+
+  it.each([
+    ['código en minúsculas', { codigo: 'maiz' }],
+    ['cosecha antes de la siembra', { fechaDeCosechaEsperada: '2026-05-01' }],
+    ['fecha que no existe', { fechaDeSiembraPlaneada: '2026-02-30' }],
+    ['producción en cero', { produccionEsperada: '0' }],
+    ['sin parcelas', { parcelas: [] }],
+    ['anual con plantación', { plantacionId: crypto.randomUUID() }],
+    ['formación sin plantación', { clase: 'formacion' as const }],
+  ])('rechaza %s', (_caso, cambios) => {
+    expect(() => Ciclo.crear(empresaId, datosDeCicloDePrueba(cambios))).toThrow(CicloInvalido);
+  });
+
+  it('rechaza una parcela repetida', () => {
+    const datos = datosDeCicloDePrueba();
+    const [parcela] = datos.parcelas;
+
+    expect(() => Ciclo.crear(empresaId, { ...datos, parcelas: [parcela!, parcela!] })).toThrow(CicloInvalido);
+  });
+
+  it('la siembra real lo pasa a en curso y ocupa desde ese día', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+
+    ciclo.registrarSiembra('2026-05-12');
+
+    expect(ciclo.instantanea()).toMatchObject({ estado: 'en_curso', fechaDeSiembra: '2026-05-12' });
+    expect(ciclo.rango()).toEqual({ desde: '2026-05-12', hasta: '2026-10-30' });
+  });
+
+  it('anulado ya no admite cambios', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    ciclo.anular({ fecha: '2026-06-01', motivo: 'Se sembró en otro lote' });
+
+    expect(ciclo.estaAbierto()).toBe(false);
+    expect(() => ciclo.registrarSiembra('2026-06-02')).toThrow(CicloNoAbierto);
+  });
+
+  it('exige un motivo para anular', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+
+    expect(() => ciclo.anular({ fecha: '2026-06-01', motivo: '  ' })).toThrow(CicloInvalido);
+  });
+
+  it('al cambiar datos conserva la clase, la localidad y el cultivo', () => {
+    const datos = datosDeCicloDePrueba();
+    const ciclo = Ciclo.crear(empresaId, datos);
+    const { codigo, clase, localidadId, cultivoId, plantacionId, divididoDeCicloId, ...cambios } = datos;
+
+    ciclo.cambiarDatos({ ...cambios, nombre: 'Otro nombre' });
+
+    expect(ciclo.instantanea()).toMatchObject({ codigo, clase, localidadId, cultivoId, nombre: 'Otro nombre' });
+    expect([plantacionId, divididoDeCicloId]).toEqual([null, null]);
+  });
+});

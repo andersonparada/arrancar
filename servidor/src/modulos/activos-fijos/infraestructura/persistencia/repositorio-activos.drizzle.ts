@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioActivos } from '../../aplicacion/puertos/repositorio-activos.js';
@@ -15,6 +15,9 @@ import { tramos } from './tramos.tablas.js';
 import { traslados } from './traslados.tablas.js';
 
 /** Las tablas tienen seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
+/** El costo del alta no es un movimiento: el saldo inicial y el costo acumulado que entrega otro módulo. */
+const ORIGENES_SIN_MOVIMIENTO = ['saldo_inicial', 'de_otro_modulo'];
+
 export class RepositorioActivosDrizzle implements RepositorioActivos {
   async buscar(id: ActivoId): Promise<Activo | null> {
     const [fila] = await transaccionEnCurso().select().from(activos).where(eq(activos.id, id.valor));
@@ -137,7 +140,14 @@ export class RepositorioActivosDrizzle implements RepositorioActivos {
         .limit(1);
     const consultas = [
       hay(traslados, and(eq(traslados.activoId, id.valor), ne(traslados.esAlta, true))),
-      hay(costos, and(eq(costos.activoId, id.valor), eq(costos.estado, 'vigente'), ne(costos.origen, 'saldo_inicial'))),
+      hay(
+        costos,
+        and(
+          eq(costos.activoId, id.valor),
+          eq(costos.estado, 'vigente'),
+          notInArray(costos.origen, ORIGENES_SIN_MOVIMIENTO),
+        ),
+      ),
       hay(cuotas, eq(cuotas.activoId, id.valor)),
       hay(mejoras, eq(mejoras.activoId, id.valor)),
       hay(bajas, eq(bajas.activoId, id.valor)),

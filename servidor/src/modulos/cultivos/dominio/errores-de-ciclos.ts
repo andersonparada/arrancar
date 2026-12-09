@@ -1,0 +1,104 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+
+/** Un dato del ciclo no cumple sus reglas. */
+export class CicloInvalido extends DatoInvalido {
+  readonly codigo = 'ciclo_invalido';
+}
+
+/** Un dato de la plantación no cumple sus reglas. */
+export class PlantacionInvalida extends DatoInvalido {
+  readonly codigo = 'plantacion_invalida';
+}
+
+/** Un renglón del presupuesto no cumple sus reglas. */
+export class RenglonDePresupuestoInvalido extends DatoInvalido {
+  readonly codigo = 'renglon_de_presupuesto_invalido';
+}
+
+/** La variedad elegida es de otro cultivo. */
+export class VariedadDeOtroCultivo extends DatoInvalido {
+  readonly codigo = 'variedad_de_otro_cultivo';
+
+  constructor() {
+    super('La variedad elegida no es del cultivo.');
+  }
+}
+
+/** La clase del ciclo no corresponde al cultivo (anual, permanente o ciclo productivo). */
+export class ClaseDeCicloNoAdmitida extends DatoInvalido {
+  readonly codigo = 'clase_de_ciclo_no_admitida';
+}
+
+/** La parcela no tiene en la fecha de siembra un uso de cultivo que admita esa clase de ciclo. */
+export class ParcelaSinUsoDeCultivo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_sin_uso_de_cultivo';
+
+  constructor(parcela: string, uso: string | null) {
+    super(
+      `La parcela ${parcela} no tiene un uso de cultivo en esa fecha (uso actual: ${uso ?? 'ninguno'}). Cámbielo en Parcelas.`,
+      { parcela, uso },
+    );
+  }
+}
+
+/** La parcela no tiene superficie útil medida: no se puede comprobar que el área sembrada quepa. */
+export class ParcelaSinSuperficieUtil extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_sin_superficie_util';
+
+  constructor(parcela: string) {
+    super(`La parcela ${parcela} no tiene superficie útil medida: regístrela en Parcelas.`, { parcela });
+  }
+}
+
+/** La parcela está inactiva o es de otra localidad que la del registro. */
+export class ParcelaNoDisponible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_no_disponible';
+
+  constructor(parcela: string, motivo: string) {
+    super(`La parcela ${parcela} ${motivo}.`, { parcela });
+  }
+}
+
+/** Los ciclos abiertos que se traslapan en fechas ocupan más que la superficie útil de la parcela. */
+export class AreaSembradaMayorQueUtil extends ReglaDeNegocioInfringida {
+  readonly codigo = 'area_sembrada_mayor_que_util';
+
+  constructor(parcela: string, detalles: { utilM2: string; ocupadaM2: string }) {
+    super(
+      `El área sembrada en la parcela ${parcela} (${detalles.ocupadaM2} m²) pasa de su superficie útil (${detalles.utilM2} m²).`,
+      detalles,
+    );
+  }
+}
+
+/** La parcela tiene un ciclo abierto o una plantación vigente: no se inactiva, no se elimina ni se le cierra el uso. */
+export class ParcelaConCicloAbierto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_con_ciclo_abierto';
+}
+
+/** El ciclo ya no admite cambios (está cerrado o anulado). */
+export class CicloNoAbierto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ciclo_no_abierto';
+
+  constructor() {
+    super('El ciclo está cerrado o anulado.');
+  }
+}
+
+/** La plantación ya tiene su ciclo de formación. */
+export class FormacionYaAbierta extends ReglaDeNegocioInfringida {
+  readonly codigo = 'formacion_ya_abierta';
+
+  constructor() {
+    super('La plantación ya tiene su ciclo de formación.');
+  }
+}
+
+/** La plantación no está en producción: no admite campañas. */
+export class PlantacionNoProductiva extends ReglaDeNegocioInfringida {
+  readonly codigo = 'plantacion_no_productiva';
+
+  constructor() {
+    super('La plantación no está en producción: solo admite un ciclo de formación.');
+  }
+}

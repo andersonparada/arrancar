@@ -1,6 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import { PublicadorEventosTrasConfirmar } from '../../core/compartido/infraestructura/publicador-eventos-tras-confirmar.js';
 import '../../core/contratos/activos-fijos-origen.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ActivadorDeActivos } from '../aplicacion/casos-uso/activos/activar-activos.js';
@@ -19,10 +18,8 @@ import { dependenciasDeBajas } from './bajas.js';
 
 const MODULO = 'activos-fijos';
 
-/** Los eventos de estas órdenes esperan a que se confirme la transacción del módulo que las manda. */
-function publicadorTrasConfirmar() {
-  return new PublicadorEventosTrasConfirmar(dependenciasCompartidas().publicadorEventos);
-}
+/** Los eventos de estas órdenes se publican dentro de la transacción del módulo que las manda (si se deshace, no quedan). */
+const publicadorDentroDeLaTransaccion = () => dependenciasCompartidas().publicadorDeEventos;
 
 /** Recibir el activo: alta, costo y «disponible para uso» (con el activador de poner en uso). */
 function recibirActivo(origen: LectorDeOrigenDrizzle) {
@@ -33,7 +30,7 @@ function recibirActivo(origen: LectorDeOrigenDrizzle) {
     topes: new TopesEnConfiguracion(),
     costos: new RepositorioCostosDrizzle(),
     activador: new ActivadorDeActivos(dependenciasDeUso(base)),
-    publicadorEventos: publicadorTrasConfirmar(),
+    publicadorEventos: publicadorDentroDeLaTransaccion(),
   });
 }
 
@@ -47,7 +44,10 @@ function casosDeUsoDeOrigen() {
     darDeBaja: new DarDeBajaDeOrigen({
       unidadDeTrabajo,
       origen,
-      registrador: new RegistradorDeBajas({ ...dependenciasDeBajas(), publicadorEventos: publicadorTrasConfirmar() }),
+      registrador: new RegistradorDeBajas({
+        ...dependenciasDeBajas(),
+        publicadorEventos: publicadorDentroDeLaTransaccion(),
+      }),
     }),
     depreciacion: new ObtenerDepreciacionDelMes({
       unidadDeTrabajo,

@@ -1,0 +1,70 @@
+import { and, eq } from 'drizzle-orm';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import type {
+  CicloParaAsociar,
+  PlantacionParaCiclo,
+  ReferenciasDeSiembras,
+} from '../../aplicacion/puertos/siembras.js';
+import type { CultivoParaSiembra } from '../../dominio/reglas-de-clase.js';
+import { ciclos } from './ciclos.tablas.js';
+import { cultivos } from './cultivos.tablas.js';
+import { destinos } from './destinos.tablas.js';
+import { plantaciones } from './plantaciones.tablas.js';
+import { variedades } from './variedades.tablas.js';
+
+/** Lo que ciclos y plantaciones comprueban de otros registros, buscado por la RLS de la empresa y de la localidad. */
+export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
+  async cultivo(cultivoId: string): Promise<CultivoParaSiembra & { activo: boolean }> {
+    const [fila] = await transaccionEnCurso()
+      .select({ clase: cultivos.clase, tratamientoDeSiembra: cultivos.tratamientoDeSiembra, activo: cultivos.activo })
+      .from(cultivos)
+      .where(eq(cultivos.id, cultivoId));
+    if (!fila) throw new RecursoNoEncontrado('El cultivo');
+    return fila;
+  }
+
+  async variedadEsDelCultivo(variedadId: string, cultivoId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: variedades.id })
+      .from(variedades)
+      .where(and(eq(variedades.id, variedadId), eq(variedades.cultivoId, cultivoId)));
+    return fila !== undefined;
+  }
+
+  async destinoExiste(destinoId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: destinos.id })
+      .from(destinos)
+      .where(eq(destinos.id, destinoId));
+    return fila !== undefined;
+  }
+
+  async localidadActiva(localidadId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ activo: localidades.activo })
+      .from(localidades)
+      .where(eq(localidades.id, localidadId));
+    if (!fila) throw new RecursoNoEncontrado('La localidad');
+    return fila.activo;
+  }
+
+  async plantacion(plantacionId: string): Promise<PlantacionParaCiclo | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ localidadId: plantaciones.localidadId, cultivoId: plantaciones.cultivoId, estado: plantaciones.estado })
+      .from(plantaciones)
+      .where(eq(plantaciones.id, plantacionId));
+    return fila ?? null;
+  }
+
+  async ciclo(cicloId: string): Promise<CicloParaAsociar | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ localidadId: ciclos.localidadId, estado: ciclos.estado })
+      .from(ciclos)
+      .where(eq(ciclos.id, cicloId));
+    return fila
+      ? { localidadId: fila.localidadId, abierto: fila.estado === 'planificado' || fila.estado === 'en_curso' }
+      : null;
+  }
+}

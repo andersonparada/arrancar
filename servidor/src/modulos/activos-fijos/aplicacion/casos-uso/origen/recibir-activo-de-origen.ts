@@ -35,14 +35,16 @@ export class RecibirActivoDeOrigen {
    * Da de alta el activo del balance que entrega otro módulo (la plantación que sale de formación): clase del inciso
    * fiscal pedido, un solo costo (`de_otro_modulo`, el acumulado) y disponible para uso en `fechaDisponible`, con los
    * parámetros de su clase. No pasa por la bandeja del libro. Idempotente: con el mismo módulo y origen responde el activo
-   * que ya existe. Al confirmar publica `activo_capitalizado` con `moduloDeOrigen`.
+   * que ya existe. Publica `activo_capitalizado`, dentro de la transacción, con `moduloDeOrigen`.
    * @throws ActivoInvalido, SinClaseParaElInciso, FechaAnteriorAlInicio, CostoInvalido o los errores de poner en uso.
    */
   async ejecutar(operador: Operador, pedido: ActivoDeOrigenPedido): Promise<{ activoId: string }> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { activoId, evento } = await unidadDeTrabajo.ejecutar(operador, () => this.recibir(operador, pedido));
-    if (evento) await publicadorEventos.publicar([evento]);
-    return { activoId };
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { activoId, evento } = await this.recibir(operador, pedido);
+      if (evento) await publicadorEventos.publicar([evento]);
+      return { activoId };
+    });
   }
 
   private async recibir(operador: Operador, pedido: ActivoDeOrigenPedido) {
