@@ -8,11 +8,11 @@ const textoDeLaCuenta = (cuenta: CuentaBancaria): string => textoDeCuentaConMone
 /**
  * Las cuentas bancarias para elegir: en un formulario (`campos`, obligatoria) y
  * en el filtro de una lista (`filtroDeCuenta`, con "Todas"), a partir de la
- * misma carga. La usan notas, transferencias, cheques, chequeras y el reporte.
+ * misma carga. Con `habilitado` en falso (sin permiso para ver cuentas) no se consulta y quedan vacías. La usan notas, transferencias, cheques, chequeras y el reporte.
  */
-export function usarReferenciasDeCuenta() {
+export function usarReferenciasDeCuenta(habilitado = true) {
   const { datos: cuentasBancarias } = usarCarga(
-    () => apiCuentasBancarias.listar(),
+    () => (habilitado ? apiCuentasBancarias.listar() : Promise.resolve([] as CuentaBancaria[])),
     [] as CuentaBancaria[],
     'No se pudieron cargar las cuentas bancarias.',
   );

@@ -2010,6 +2010,12 @@ cliente muestra sus mensajes).
   (la solicitud de un cheque o nota extranjera la valida el servidor al aprobar; una transferencia entre monedas
   no se solicita: lo dice el servidor); (3) el detalle del origen del comprobante (documentos de Cuentas por pagar) sigue en quetzales
   hasta MM-C5; (4) QA en el navegador pendiente.
+- **Correcciones de la revisión de Opus (2026-12-08), tercera ronda:** (1) la bandeja de solicitudes solo consulta el catálogo de cuentas
+  si el usuario tiene `bancos.cuentas-bancarias.ver` (`usarReferenciasDeCuenta(habilitado)`), así un aprobador sin ese permiso no recibe
+  un 403 ni el aviso de error; y si la moneda no se conoce (sin permiso, cargando o cuenta ausente) el monto sale sin símbolo de quetzal
+  y con «(moneda no disponible)» (`conMonedaSiSeConoce`, `montoDeSolicitud`), nunca como quetzales. Lo definitivo sería que `SolicitudDto`
+  traiga la moneda (queda como mejora del servidor). (2) El campo Moneda no se ofrece para el tipo tarjeta de crédito
+  (`admite=false`): las tarjetas en moneda extranjera quedaron fuera de v1 (MM-B3).
 - **Correcciones de la revisión de Opus (2026-12-08), segunda ronda:** el monto de las solicitudes de aprobación (tarjeta, ficha y
   resumen de «Aprobar») sale en la moneda de su cuenta (`SolicitudConMoneda`, con `conMonedaDeLaCuenta` sobre el catálogo de cuentas) y
   la tabla de «Correlativos de cheques» recibe la moneda de la cuenta elegida (`monedaDeLaCuentaPorId`); antes quien aprobaba veía

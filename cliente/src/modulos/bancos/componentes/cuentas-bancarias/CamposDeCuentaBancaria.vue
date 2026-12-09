@@ -43,7 +43,7 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
       :ayuda="esTarjeta(edicion) ? TEXTOS_DE_TARJETA.numeroDeCuenta.texto : undefined"
       :error="errores.numero"
     />
-    <CampoDeMoneda v-model="edicion.moneda" :error="errores.moneda" />
+    <CampoDeMoneda v-model="edicion.moneda" :admite="!esTarjeta(edicion)" :error="errores.moneda" />
     <p v-if="edicion.id && edicion.moneda" class="-mt-2 text-xs text-tierra-500">
       La moneda solo se puede cambiar mientras la cuenta no tenga movimientos, ni siquiera anulados.
     </p>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   conMonedaDeLaCuenta,
+  conMonedaSiSeConoce,
   equivalenteEnQuetzales,
   monedaDeLaCuenta,
   monedaDeLaCuentaPorId,
@@ -57,5 +58,10 @@ describe('moneda por cuenta', () => {
   it('agrega la moneda de su cuenta a cada solicitud o cheque', () => {
     const lista = conMonedaDeLaCuenta([{ cuentaBancariaId: 'a' }, { cuentaBancariaId: 'z' }], cuentas);
     expect(lista.map((r) => r.moneda)).toEqual(['USD', 'GTQ']);
+  });
+
+  it('sin la cuenta en el catálogo deja la moneda sin definir, no en quetzales', () => {
+    const lista = conMonedaSiSeConoce([{ cuentaBancariaId: 'a' }, { cuentaBancariaId: 'z' }], cuentas);
+    expect(lista.map((r) => r.moneda)).toEqual(['USD', undefined]);
   });
 });

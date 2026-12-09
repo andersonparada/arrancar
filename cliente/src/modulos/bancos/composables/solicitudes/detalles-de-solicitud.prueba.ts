@@ -89,8 +89,10 @@ describe('moneda de la cuenta', () => {
     expect(monto?.valor).toMatch(/USD|US\$/);
   });
 
-  it('sin moneda conocida se muestra en quetzales', () => {
+  it('sin moneda conocida se muestra sin símbolo de quetzal y lo avisa', () => {
     expect(resumenDeAprobar(base)).toContain('60,000.00');
+    expect(resumenDeAprobar(base)).not.toContain('Q');
+    expect(resumenDeAprobar(base)).toContain('moneda no disponible');
   });
 });
 

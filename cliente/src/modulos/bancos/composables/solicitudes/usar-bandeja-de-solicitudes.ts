@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiSolicitudes, type PaginaDeSolicitudes, type Solicitud } from '../../servicios/solicitudes.api';
 import {
@@ -7,7 +8,7 @@ import {
   totalDePaginas,
   type ClaveDePestana,
 } from './pestanas-de-solicitudes';
-import { conMonedaDeLaCuenta } from '../comunes/moneda-de-la-cuenta';
+import { conMonedaSiSeConoce } from '../comunes/moneda-de-la-cuenta';
 import { usarReferenciasDeCuenta } from '../cuentas-bancarias/referencias-de-cuenta';
 import type { SolicitudConMoneda } from './detalles-de-solicitud';
 import { usarResolucionesDeSolicitud } from './usar-resoluciones-de-solicitud';
@@ -33,14 +34,14 @@ export function usarBandejaDeSolicitudes() {
   );
   const resoluciones = usarResolucionesDeSolicitud(cargar);
   const ficha = ref<SolicitudConMoneda | null>(null);
-  const { cuentasBancarias } = usarReferenciasDeCuenta();
+  const { cuentasBancarias } = usarReferenciasDeCuenta(usarSesion().puede('bancos.cuentas-bancarias.ver'));
   watch(pestana, () => {
     pagina.value = 1;
     void cargar();
   });
   watch(pagina, cargar);
   const solicitudes = computed(() =>
-    conMonedaDeLaCuenta(ordenarLaBandeja(pestana.value, datos.value.solicitudes), cuentasBancarias.value),
+    conMonedaSiSeConoce(ordenarLaBandeja(pestana.value, datos.value.solicitudes), cuentasBancarias.value),
   );
   const paginas = computed(() => totalDePaginas(datos.value.total, datos.value.porPagina));
 

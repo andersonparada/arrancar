@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   detallesDeSolicitud,
+  montoDeSolicitud,
   insigniaDeSolicitud,
   type SolicitudConMoneda,
   tituloDeSolicitud,
@@ -27,7 +27,7 @@ defineEmits<{ ver: []; aprobar: []; rechazar: []; cancelar: []; referencia: [] }
   >
     <template #destacado>
       <p class="text-sm font-semibold text-campo-700 dark:text-campo-400">
-        {{ formatearMonto(registro.monto, registro.moneda) }}
+        {{ montoDeSolicitud(registro) }}
       </p>
     </template>
     <template #acciones-extra>

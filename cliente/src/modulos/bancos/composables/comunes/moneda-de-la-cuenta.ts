@@ -22,6 +22,18 @@ export function conMonedaDeLaCuenta<R extends { cuentaBancariaId: string }>(
   return registros.map((registro) => ({ ...registro, moneda: monedas.get(registro.cuentaBancariaId) ?? MONEDA_BASE }));
 }
 
+/**
+ * Como `conMonedaDeLaCuenta`, pero sin moneda (`undefined`) cuando la cuenta no está en el catálogo: así no se
+ * muestra un monto en quetzales que quizá es de otra moneda.
+ */
+export function conMonedaSiSeConoce<R extends { cuentaBancariaId: string }>(
+  registros: R[],
+  cuentas: { id: string; moneda: string }[],
+): (R & { moneda?: string })[] {
+  const monedas = new Map(cuentas.map((cuenta) => [cuenta.id, cuenta.moneda]));
+  return registros.map((registro) => ({ ...registro, moneda: monedas.get(registro.cuentaBancariaId) }));
+}
+
 /** El nombre de la cuenta con su moneda cuando no es el quetzal: «Ahorro (USD)». */
 export const textoDeCuentaConMoneda = (nombre: string, moneda: string): string =>
   moneda === MONEDA_BASE ? nombre : `${nombre} (${moneda})`;
