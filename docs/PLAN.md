@@ -7302,3 +7302,13 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   programado»).
 - 2026-12-02 · MM-C1, corrección de la revisión de Opus: `0018_multimoneda` (el check ya sale corregido en la unión con main, sin migración aparte) deja cruzar monedas también a la
   forma `tarjeta`; el snapshot de 0017 con el nombre correcto del check de `aplicaciones_de_pagos`.
+- **2026-12-02 — AB-5 completo (Bancos, cliente): reporte «Solicitudes de pago» y ayuda de §3.9.** La bandeja, el flujo del 409 y
+  la referencia ya estaban desde el 2026-11-24; faltaban el reporte y la ayuda. Pantalla `/bancos/solicitudes-de-pago` (sección
+  Reportes, `bancos.solicitudes.ver`; imprime y exporta a Excel con `bancos.solicitudes.exportar`, ruta
+  `…/solicitudes/reporte/exportar`): filtros por cuenta, tipo, estado y fechas (por omisión del primero del mes a hoy), totales
+  por estado y tabla con quién pidió, quién aprobó, motivo y cuánto tardó («Pendiente», «5 h», «2 d 4 h»); la tabla se desliza
+  dentro de su tarjeta en el celular. La bandeja suma un «Cómo funcionan las aprobaciones» (con las dos frases fijas de §3.9: dos
+  aprobadores y anticipos de Cuentas por liquidar fuera, más el recordatorio de la referencia del banco). Lógica pura con pruebas
+  (`filtros-del-reporte-de-solicitudes`). Pendientes: el aviso en Inicio de referencias sin confirmar (Inicio no tiene todavía un
+  mecanismo de avisos por módulo; el aviso sigue en la bandeja) y la nota con intereses o ligada a Cuentas por pagar, que no se
+  puede enviar como solicitud.
