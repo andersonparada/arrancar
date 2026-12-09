@@ -253,5 +253,13 @@ inicio de sesión); botones y formularios usan la paleta fija (`campo`, `tierra`
 | `programador-backend` | Sonnet | Programar el servidor de un paso aprobado |
 | `programador-frontend` | Sonnet | Programar las pantallas de un paso aprobado, con buena experiencia de usuario |
 | `pruebas-qa` | Sonnet | Probar de punta a punta en el navegador y escribir las pruebas que falten |
+| `representante-del-usuario` | Opus | Decidir en nombre del dueño las preguntas de producto, con su criterio anterior; escala solo lo que es suyo (no escribe código) |
+| `abogado-laboral-guatemala` | Opus | Validar lo laboral y de seguridad social: Planilla, IGSS, embargos, contratos (no escribe código) |
+| `experto-ganadero` | Opus | Validar Ganadería con la práctica real de una finca (no escribe código) |
+| `agronomo-guatemala` | Opus | Validar Cultivos y Parcelas con la práctica real de una siembra (no escribe código) |
 
 Regla: **el código lo escribe Sonnet; las decisiones y la planificación, Opus**.
+Las preguntas que surjan al diseñar o programar van primero al especialista del tema y luego al
+`representante-del-usuario`; al dueño solo llega lo que ese agente escala (dinero, irreversible, cambiar una decisión
+suya, riesgo legal serio o la identidad del producto). Cada respuesta del representante se anota en el diseño como
+«Respuesta del representante del usuario (fecha)» para que el dueño pueda revisarla.
