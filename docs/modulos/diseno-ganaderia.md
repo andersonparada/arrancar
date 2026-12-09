@@ -1246,7 +1246,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-1a** (HECHO 2026-12-02) | Core: `politicaPorPadreConAlcance` y `politicasDeDosLocalidades` en `core/base-datos/alcance.ts` (con `validar()`), con sus pruebas de aislamiento sobre tablas de prueba | backend | — | — |
 | GAN-1c (HECHO 2026-12-08) | Catálogos (generador): Fierros, Razas, Productos sanitarios, Establecimientos | frontend | GAN-1 | — |
 | **GAN-2** | `animales`, `categorias_de_animales`, `ubicaciones` (sin traslados aún), `fierros_de_animales`, `cambios_de_identificacion` (y `propiedades_de_animales` si GP-13 = a) (`0001`, `0002 --custom`); políticas de padre en cada historial; alta, edición (auditoría `corregir` de los datos que fijan la categoría), cambio de identificación, reclasificación, eliminación; aviso de DIIO ya existido; `categoria-propuesta.ts`; Excel de inventario inicial (medido contra el `statement_timeout`); recurso permanente `ganaderia.animales`; prueba de los únicos parciales (sin datos del otro animal en el mensaje), de las copias y del aislamiento por tabla **+ §22.4** | backend | GAN-1 | GP-4, GP-5, GP-13 |
-| GAN-2c | Hato (lista y buscador), ficha (Datos y Línea de tiempo), formulario de alta; Administración → Animales con Excel; conversión kg/lb | frontend | GAN-2, GAN-1c | — |
+| GAN-2c (HECHO 2026-12-09) | Hato (lista y buscador), ficha (Datos y Línea de tiempo), formulario de alta; Administración → Animales con Excel; conversión kg/lb | frontend | GAN-2, GAN-1c | — |
 | GAN-1e (NO APLICA, 2026-12-08), GAN-2e (NO APLICA, 2026-12-08) | **Solo si** GAN-1 o GAN-2 se unieron sin §22.4: pasos de ajuste (§22.4.1) | backend | GAN-1, GAN-2 | — |
 | **GAN-3** (HECHO 2026-12-09) | `potreros`; escuchas de `parcela_por_inactivar` y `parcela_por_eliminar`; `carga-animal.ts`; orden `ganaderia.animales_en_parcela` **+ §22.4** | backend | GAN-2 | — |
 | **GAN-4** | `lotes`, `animales_en_lotes` (`--custom`), `traslados`, `jornadas`; mover lote o animales, interno o entre fincas, anular traslado; `politicasDeDosLocalidades` en traslados (prueba: trasladar a una finca ajena y anular un traslado ajeno sin dejar filas); límites de arreglo y de solicitudes; eliminar jornada con su auditoría; recurso permanente `ganaderia.traslados` **+ §22.4** | backend | GAN-3 | — |
@@ -1292,6 +1292,32 @@ mano. Decisiones:
 4. **Eliminar** en fierros, razas, productos y establecimientos con confirmación que recuerda que, si ya se usó, la salida es inactivar
    (`usarEliminacionDeCatalogo`); el servidor responde 409 si está en uso.
 5. Un finca o tercero inactivo que el registro ya tiene se sigue mostrando en su selector (`conOpcionActual`).
+
+**GAN-2c (hecho, 2026-12-09).** Pantallas del hato: **Hato** (Operación; `/ganaderia/hato`, sin Excel) y **Animales** (Administración;
+`/ganaderia/animales`, con importar el inventario inicial y exportar) son la misma lista (`ListaDeAnimales`, prop `modo`); la
+**ficha** (`/ganaderia/animales/:animalId`) con pestañas Datos y Línea de tiempo; el **formulario** de alta y de corrección en página.
+Decisiones:
+
+1. **Listas para elegir:** `GET /ganaderia/catalogos` suma `parcelas` (potreros activos de las fincas visibles), `razas` y `fierros`
+   activos. Quien tiene `animales.ver` recibe fincas y potreros (para filtrar); quien crea o edita animales recibe además terceros,
+   razas y fierros. Madre y padre no vienen en la lista: se buscan en el servidor mientras se escribe el arete (`SelectorDeAnimal`).
+2. **Buscador grande** por arete, DIIO o nombre con teclado numérico por omisión y un botón para pasar a letras; filtros plegados
+   (finca, potrero, especie, categoría, de quién es) con «Quitar filtros»; las **cabezas por categoría** son botones que filtran; la
+   lista trae 100 y se pide «Ver más» (el contador avisa que cuenta solo lo que se ve).
+3. **Alta rápida de inventario:** «Guardar y registrar otro» conserva finca, potrero, especie, sexo, raza, propósito, fecha de alta,
+   fierro y propiedad, limpia lo que identifica al animal y devuelve el foco al primer campo. Sin categoría, el servidor la propone por
+   la edad; los avisos del servidor (DIIO que ya existió, potrero que no es de pastoreo) se muestran tras guardar.
+4. **Corregir** no toca arete ni DIIO (tienen su ventana con motivo y fecha en la ficha), ni finca, potrero, propósito, propiedad ni
+   fierro (cambios con historia, en pasos posteriores). Si se cambia la especie o el sexo, el formulario obliga a elegir la categoría.
+5. **Ficha:** botones «Cambiar categoría» (reclasificar), «Cambiar arete», «Cambiar DIIO» y «Eliminar» (confirmación que explica que
+   solo es para un animal registrado por error); cada uno se muestra solo con su permiso y el servidor decide si procede (p. ej.
+   rechaza eliminar un animal con historia). La línea de tiempo junta alta, categorías, ubicaciones, propiedad, fierros y cambios de
+   identificación, del más reciente al más antiguo.
+6. **Conversión kg/lb:** `conversion-de-peso.ts` (2.20462, dos decimales) y `usarUnidadDePeso()` (lee
+   `ganaderia.unidades.peso_para_mostrar`, libras por omisión; convierte lo escrito a kilos). En GAN-2 no hay pesos que mostrar: lo
+   usan la Manga y los pesos de GAN-5c.
+7. Las categorías por especie se repiten en el cliente (`textos-de-animales.ts`, las de bovinos y búfalos) solo para ofrecerlas; el
+   servidor valida siempre. Fierro y propiedad del animal ya guardado se cambian en un paso posterior (no hay ventana en la ficha).
 
 **GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
 `politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en

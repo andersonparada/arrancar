@@ -1,4 +1,9 @@
-import type { ArticuloParaElegirDto, OpcionDeCatalogoDto } from '../dto/catalogos.dto.js';
+import type {
+  ArticuloParaElegirDto,
+  OpcionDeCatalogoDto,
+  PotreroParaElegirDto,
+  RazaParaElegirDto,
+} from '../dto/catalogos.dto.js';
 
 /** Lo que las ventanas de Ganadería ofrecen para elegir; corre dentro de la unidad de trabajo de quien la usa. */
 export interface ConsultasDeCatalogosDeGanaderia {
@@ -8,4 +13,10 @@ export interface ConsultasDeCatalogosDeGanaderia {
   terceros(): Promise<OpcionDeCatalogoDto[]>;
   /** Los artículos activos de Inventarios de la empresa. */
   articulos(): Promise<ArticuloParaElegirDto[]>;
+  /** Los potreros activos de las fincas que el operador ve. */
+  parcelas(): Promise<PotreroParaElegirDto[]>;
+  /** Las razas activas de la empresa. */
+  razas(): Promise<RazaParaElegirDto[]>;
+  /** Los fierros activos de la empresa. */
+  fierros(): Promise<OpcionDeCatalogoDto[]>;
 }

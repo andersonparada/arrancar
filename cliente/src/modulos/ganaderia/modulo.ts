@@ -6,6 +6,7 @@ import { VENTANAS_GANADERIA } from './textos';
 import { Dna } from 'lucide-vue-next';
 import { Syringe } from 'lucide-vue-next';
 import { Warehouse } from 'lucide-vue-next';
+import { Beef as IconoDeAnimales, ClipboardList } from 'lucide-vue-next';
 // generador: importaciones
 
 /** Rutas y menú del módulo Ganadería. Un grupo sin opciones no se muestra. */
@@ -35,6 +36,40 @@ export const moduloGanaderia: DefinicionModuloCliente = {
       name: 'ganaderia.establecimientos',
       component: () => import('./paginas/ListaDeEstablecimientos.vue'),
       meta: { permiso: 'ganaderia.establecimientos.ver', titulo: VENTANAS_GANADERIA.establecimientos.titulo },
+    },
+    {
+      path: '/ganaderia/hato',
+      name: 'ganaderia.hato',
+      component: () => import('./paginas/ListaDeAnimales.vue'),
+      props: { modo: 'hato' },
+      meta: { permiso: 'ganaderia.animales.ver', titulo: VENTANAS_GANADERIA.hato.titulo },
+    },
+    {
+      path: '/ganaderia/animales',
+      name: 'ganaderia.animales',
+      component: () => import('./paginas/ListaDeAnimales.vue'),
+      props: { modo: 'administracion' },
+      meta: { permiso: 'ganaderia.animales.ver', titulo: VENTANAS_GANADERIA.animales.titulo },
+    },
+    {
+      path: '/ganaderia/animales/nuevo',
+      name: 'ganaderia.animales.nuevo',
+      component: () => import('./paginas/FormularioDeAnimal.vue'),
+      meta: { permiso: 'ganaderia.animales.crear', titulo: VENTANAS_GANADERIA.animales.nuevo },
+    },
+    {
+      path: '/ganaderia/animales/:animalId',
+      name: 'ganaderia.animales.ficha',
+      component: () => import('./paginas/FichaDeAnimal.vue'),
+      props: (ruta) => ({ animalId: ruta.params.animalId }),
+      meta: { permiso: 'ganaderia.animales.ver', titulo: VENTANAS_GANADERIA.animales.ficha },
+    },
+    {
+      path: '/ganaderia/animales/:animalId/editar',
+      name: 'ganaderia.animales.editar',
+      component: () => import('./paginas/FormularioDeAnimal.vue'),
+      props: (ruta) => ({ animalId: ruta.params.animalId }),
+      meta: { permiso: 'ganaderia.animales.editar', titulo: VENTANAS_GANADERIA.animales.editar },
     },
     // generador: rutas
   ],
@@ -71,6 +106,20 @@ export const moduloGanaderia: DefinicionModuloCliente = {
           icono: Warehouse,
           seccion: 'administracion',
           permiso: 'ganaderia.establecimientos.ver',
+        },
+        {
+          titulo: VENTANAS_GANADERIA.hato.titulo,
+          ruta: '/ganaderia/hato',
+          icono: ClipboardList,
+          seccion: 'operacion',
+          permiso: 'ganaderia.animales.ver',
+        },
+        {
+          titulo: VENTANAS_GANADERIA.animales.titulo,
+          ruta: '/ganaderia/animales',
+          icono: IconoDeAnimales,
+          seccion: 'administracion',
+          permiso: 'ganaderia.animales.ver',
         },
         // generador: menu
       ],

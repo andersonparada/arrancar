@@ -8,12 +8,14 @@ import type { ObtenerCatalogosDeGanaderia } from '../aplicacion/casos-uso/catalo
 const PERMISOS_DE_ESTABLECIMIENTOS = ['ganaderia.establecimientos.crear', 'ganaderia.establecimientos.editar'];
 const PERMISOS_DE_PRODUCTOS = ['ganaderia.productos-sanitarios.crear', 'ganaderia.productos-sanitarios.editar'];
 
+const PERMISOS_DE_ALTA_DE_ANIMALES = ['ganaderia.animales.crear', 'ganaderia.animales.editar'];
+
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
   permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));
 
 /**
- * `GET /ganaderia/catalogos`: las fincas y los terceros para el establecimiento, y los artículos para el producto
- * sanitario, sin pedir los permisos de Empresas, Terceros ni Inventarios. Cada lista exige poder crear o editar
+ * `GET /ganaderia/catalogos`: las fincas y los terceros para el establecimiento, los artículos para el producto
+ * sanitario y las fincas, potreros, razas y fierros para los animales, sin pedir los permisos de Empresas, Terceros ni Inventarios. Cada lista exige poder crear o editar
  * lo que la usa.
  */
 export function rutasDeCatalogos(obtener: ObtenerCatalogosDeGanaderia): FastifyPluginAsyncZod {
@@ -24,8 +26,10 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeGanaderia): FastifyP
         const pedidas = {
           establecimientos: tieneAlguno(solicitud, PERMISOS_DE_ESTABLECIMIENTOS),
           productosSanitarios: tieneAlguno(solicitud, PERMISOS_DE_PRODUCTOS),
+          animales: tieneAlguno(solicitud, ['ganaderia.animales.ver']),
+          altaDeAnimales: tieneAlguno(solicitud, PERMISOS_DE_ALTA_DE_ANIMALES),
         };
-        if (!pedidas.establecimientos && !pedidas.productosSanitarios) throw new AccesoDenegado();
+        if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);
       },
       preHandler: proteger({ modulo: 'ganaderia' }),

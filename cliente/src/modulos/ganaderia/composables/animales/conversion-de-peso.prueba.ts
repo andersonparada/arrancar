@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import {
+  kilosALibras,
+  librasAKilos,
+  pesoEscritoEnKilos,
+  pesoParaMostrar,
+  unidadDePesoValida,
+} from './conversion-de-peso';
+
+describe('conversión de peso', () => {
+  it('convierte kilos a libras y libras a kilos con dos decimales', () => {
+    expect(kilosALibras(100)).toBe(220.46);
+    expect(librasAKilos(1000)).toBe(453.59);
+  });
+
+  it('muestra el peso guardado en kilos en la unidad de la empresa', () => {
+    expect(pesoParaMostrar(450, 'lb')).toBe(992.08);
+    expect(pesoParaMostrar(450, 'kg')).toBe(450);
+  });
+
+  it('lo escrito en libras se guarda en kilos y acepta coma decimal', () => {
+    expect(pesoEscritoEnKilos('992,08', 'lb')).toBe(450);
+    expect(pesoEscritoEnKilos(' 450.5 ', 'kg')).toBe(450.5);
+  });
+
+  it('un peso vacío, cero, negativo o que no es número no se acepta', () => {
+    for (const texto of ['', '  ', '0', '-3', 'abc']) expect(pesoEscritoEnKilos(texto, 'kg')).toBeNull();
+  });
+
+  it('una unidad desconocida cae en libras', () => {
+    expect(unidadDePesoValida('kg')).toBe('kg');
+    expect(unidadDePesoValida('stone')).toBe('lb');
+    expect(unidadDePesoValida(undefined)).toBe('lb');
+  });
+});

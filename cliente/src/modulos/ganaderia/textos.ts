@@ -27,5 +27,16 @@ export const VENTANAS_GANADERIA = {
     nuevo: 'Nuevo establecimiento',
     editar: 'Editar establecimiento',
   },
+  hato: {
+    titulo: 'Hato',
+    descripcion: 'Los animales de la empresa: busque por arete, DIIO o nombre.',
+  },
+  animales: {
+    titulo: 'Animales',
+    descripcion: 'Los animales de la empresa; aquí se carga el inventario inicial desde Excel.',
+    nuevo: 'Nuevo animal',
+    editar: 'Corregir animal',
+    ficha: 'Ficha del animal',
+  },
   // generador: ventanas
 } as const;

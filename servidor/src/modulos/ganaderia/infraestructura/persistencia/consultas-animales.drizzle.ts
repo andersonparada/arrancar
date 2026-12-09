@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -7,6 +7,7 @@ import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcela
 import type {
   AnimalAnteriorDto,
   AnimalDto,
+  CabezasPorCategoriaDto,
   FichaDeAnimalDto,
   FiltroDeAnimales,
 } from '../../aplicacion/dto/animal.dto.js';
@@ -88,6 +89,15 @@ export class ConsultasAnimalesDrizzle implements ConsultasAnimales {
       .$dynamic();
     if (filtro.limite === undefined) return consulta;
     return consulta.limit(filtro.limite).offset(filtro.desplazamiento ?? 0);
+  }
+
+  async cabezasPorCategoria(filtro: FiltroDeAnimales): Promise<CabezasPorCategoriaDto[]> {
+    return transaccionEnCurso()
+      .select({ categoria: animales.categoria, cantidad: count() })
+      .from(animales)
+      .where(and(...condicionesDe(filtro)))
+      .groupBy(animales.categoria)
+      .orderBy(asc(animales.categoria));
   }
 
   async obtener(animalId: string): Promise<AnimalDto> {
