@@ -13,7 +13,7 @@ import {
   tiposEnFichas,
 } from './opciones-de-labor';
 
-const SIN_RECIENTES: CamposRecientes = { ciclos: [], tiposDeLabor: [] };
+const SIN_RECIENTES: CamposRecientes = { ciclos: [], tiposDeLabor: [], bodegas: [] };
 const SIN_JORNALEROS: Jornalero[] = [];
 const SIN_ACTIVOS: ActivoParaLabor[] = [];
 

@@ -11,13 +11,15 @@ defineProps<{
   ciclos: OpcionDeRegistro[] | null;
   localidades: OpcionDeRegistro[];
   hayFiltros: boolean;
+  /** Qué se filtra, para el lector de pantalla. */
+  etiqueta?: string;
 }>();
 const emit = defineEmits<{ limpiar: [] }>();
 const filtros = defineModel<FiltrosDeLabores>({ required: true });
 </script>
 
 <template>
-  <div class="mb-4 space-y-3" role="search" aria-label="Filtrar labores">
+  <div class="mb-4 space-y-3" role="search" :aria-label="etiqueta ?? 'Filtrar labores'">
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <CampoSelector v-if="ciclos" v-model="filtros.cicloId" etiqueta="Ciclo" :opciones="ciclos" />
       <CampoSelector v-model="filtros.localidadId" etiqueta="Localidad" :opciones="localidades" />

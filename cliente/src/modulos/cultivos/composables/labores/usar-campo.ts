@@ -5,7 +5,7 @@ import { formatearCantidad } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { apiLabores, type CamposRecientes } from '../../servicios/labores.api';
 
-const SIN_RECIENTES: CamposRecientes = { ciclos: [], tiposDeLabor: [] };
+const SIN_RECIENTES: CamposRecientes = { ciclos: [], tiposDeLabor: [], bodegas: [] };
 
 /** Lo que muestra una tarjeta de ciclo reciente; el porcentaje solo llega a quien ve costos. */
 export function detallesDeCicloReciente(ciclo: CamposRecientes['ciclos'][number]): DetalleDeRegistro[] {

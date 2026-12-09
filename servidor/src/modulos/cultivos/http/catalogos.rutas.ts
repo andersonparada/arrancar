@@ -20,7 +20,13 @@ const PERMISOS_DE_ALTA = [
   'cultivos.plantaciones.editar',
 ];
 
-const PERMISOS_DE_LABORES = ['cultivos.labores.ver', 'cultivos.labores.crear'];
+/** Las labores y las aplicaciones comparten ciclos abiertos, localidades y tipos de labor para elegir. */
+const PERMISOS_DE_LABORES = [
+  'cultivos.labores.ver',
+  'cultivos.labores.crear',
+  'cultivos.aplicaciones.ver',
+  'cultivos.aplicaciones.crear',
+];
 
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
   permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));

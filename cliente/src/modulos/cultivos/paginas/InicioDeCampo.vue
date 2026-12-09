@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HardHat, Sprout } from 'lucide-vue-next';
+import { FlaskConical, HardHat, Sprout } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -21,6 +21,14 @@ const clasesDelBoton =
       <RouterLink v-permiso="'cultivos.labores.crear'" :to="{ name: 'cultivos.campo.labor' }" :class="clasesDelBoton">
         <HardHat class="size-8" aria-hidden="true" />
         Labor
+      </RouterLink>
+      <RouterLink
+        v-permiso="'cultivos.aplicaciones.crear'"
+        :to="{ name: 'cultivos.campo.insumos' }"
+        :class="clasesDelBoton"
+      >
+        <FlaskConical class="size-8" aria-hidden="true" />
+        Insumos
       </RouterLink>
     </nav>
 
@@ -52,6 +60,13 @@ const clasesDelBoton =
               </p>
               <p class="mt-1 text-xs text-tierra-500">Toque para registrar una labor aquí</p>
             </TarjetaBase>
+          </RouterLink>
+          <RouterLink
+            v-permiso="'cultivos.aplicaciones.crear'"
+            :to="{ name: 'cultivos.campo.insumos', query: { cicloId: ciclo.id } }"
+            class="mt-1 block rounded-lg px-1 py-2 text-sm font-medium text-campo-800 underline focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:text-campo-300"
+          >
+            Aplicar insumos en {{ ciclo.codigo }}
           </RouterLink>
         </li>
       </ul>
