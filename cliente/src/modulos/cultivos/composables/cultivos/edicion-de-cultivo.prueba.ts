@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { DatosCultivo, Cultivo } from '../../servicios/cultivos.api';
-import { ayudaDeTratamiento, datosDeCultivo, edicionDe } from './edicion-de-cultivo';
+import { ayudaDeTratamiento, datosDeCultivo, edicionDe, llevaTiemposDePlanta } from './edicion-de-cultivo';
 
 const datos: DatosCultivo = {
   nombre: 'Registro de prueba',
-  clase: 'anual',
+  clase: 'permanente',
   nombreCientifico: 'Registro de prueba',
   tratamientoDeSiembra: 'plantacion',
   diasDeCiclo: 7,
@@ -48,6 +48,41 @@ describe('ayuda del tratamiento de la siembra', () => {
   });
 
   it('sin tratamiento elegido invita a elegir', () => {
-    expect(ayudaDeTratamiento(null)).toContain('Elija');
+    expect(ayudaDeTratamiento(null)).toContain('se usa Plantación');
+  });
+});
+
+describe('cultivo anual', () => {
+  it('no manda tratamiento ni tiempos de plantas que duran aunque queden en la ventana', () => {
+    const edicion = {
+      ...edicionDe(),
+      nombre: 'Tabaco',
+      clase: 'anual' as const,
+      tratamientoDeSiembra: 'plantacion' as const,
+      mesesDeFormacion: '12',
+      diasAPrimeraCosecha: '90',
+      vidaProductivaMeses: '60',
+      diasDeCiclo: '120',
+    };
+    const datos = datosDeCultivo(edicion);
+    expect(datos).toMatchObject({
+      tratamientoDeSiembra: null,
+      mesesDeFormacion: null,
+      diasAPrimeraCosecha: null,
+      vidaProductivaMeses: null,
+      diasDeCiclo: 120,
+    });
+    expect(llevaTiemposDePlanta(edicion)).toBe(false);
+  });
+
+  it('el permanente conserva su tratamiento y tiempos', () => {
+    const datos = datosDeCultivo({
+      ...edicionDe(),
+      nombre: 'Café',
+      clase: 'permanente',
+      tratamientoDeSiembra: 'plantacion',
+      mesesDeFormacion: '36',
+    });
+    expect(datos).toMatchObject({ tratamientoDeSiembra: 'plantacion', mesesDeFormacion: 36 });
   });
 });

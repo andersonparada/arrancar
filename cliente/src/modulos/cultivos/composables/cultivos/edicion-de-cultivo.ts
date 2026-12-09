@@ -11,7 +11,7 @@ export const AYUDA_DE_TRATAMIENTO = {
     'La plantación pasa por una etapa de formación, su costo se acumula como activo fijo y después se reparte entre sus campañas (el café, el aguacate).',
   ciclo_productivo:
     'Un solo ciclo desde la siembra hasta la renovación, sin activo fijo: el costo se reparte sobre toda la producción de su vida (la papaya, la piña, el plátano).',
-  sinElegir: 'Elija cómo se llevará el costo de este cultivo: es una decisión de cada empresa y puede cambiarla.',
+  sinElegir: 'Si no elige, se usa Plantación. Es una decisión de cada empresa y puede cambiarla.',
 } as const;
 
 /** La ayuda del tratamiento elegido. */
@@ -69,17 +69,23 @@ export function edicionDe(cultivo?: Cultivo): EdicionDeCultivo {
   };
 }
 
-/** Lo que se manda al servidor: lo vacío como `null` y los números como números. */
-export const datosDeCultivo = (edicion: EdicionDeCultivo): DatosCultivo => ({
-  nombre: edicion.nombre,
-  clase: edicion.clase,
-  nombreCientifico: textoONulo(edicion.nombreCientifico),
-  tratamientoDeSiembra: edicion.tratamientoDeSiembra,
-  diasDeCiclo: numeroONulo(edicion.diasDeCiclo),
-  mesesDeFormacion: numeroONulo(edicion.mesesDeFormacion),
-  diasAPrimeraCosecha: numeroONulo(edicion.diasAPrimeraCosecha),
-  vidaProductivaMeses: numeroONulo(edicion.vidaProductivaMeses),
-  unidadDeRendimiento: textoONulo(edicion.unidadDeRendimiento),
-  rendimientoEsperado: textoONulo(edicion.rendimientoEsperado),
-  activo: edicion.activo,
-});
+/** Solo las plantas que duran (permanentes y semipermanentes) llevan tratamiento y tiempos de formación y vida. */
+export const llevaTiemposDePlanta = (edicion: Pick<EdicionDeCultivo, 'clase'>): boolean => edicion.clase !== 'anual';
+
+/** Lo que se manda al servidor: lo vacío como `null` y los números como números; un anual no manda lo de las plantas que duran. */
+export const datosDeCultivo = (edicion: EdicionDeCultivo): DatosCultivo => {
+  const planta = llevaTiemposDePlanta(edicion);
+  return {
+    nombre: edicion.nombre,
+    clase: edicion.clase,
+    nombreCientifico: textoONulo(edicion.nombreCientifico),
+    tratamientoDeSiembra: planta ? edicion.tratamientoDeSiembra : null,
+    diasDeCiclo: numeroONulo(edicion.diasDeCiclo),
+    mesesDeFormacion: planta ? numeroONulo(edicion.mesesDeFormacion) : null,
+    diasAPrimeraCosecha: planta ? numeroONulo(edicion.diasAPrimeraCosecha) : null,
+    vidaProductivaMeses: planta ? numeroONulo(edicion.vidaProductivaMeses) : null,
+    unidadDeRendimiento: textoONulo(edicion.unidadDeRendimiento),
+    rendimientoEsperado: textoONulo(edicion.rendimientoEsperado),
+    activo: edicion.activo,
+  };
+};

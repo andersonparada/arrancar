@@ -14,6 +14,7 @@ const edicion = defineModel<EdicionDeJornalero>({ required: true });
     <CampoTexto v-model="edicion.dpi" etiqueta="Dpi" sin-correccion :error="errores.dpi" />
     <CampoInterruptor v-model="edicion.afiliadoIgss" etiqueta="Afiliado al IGSS" />
     <CampoTexto
+      v-if="edicion.afiliadoIgss"
       v-model="edicion.numeroDeAfiliacion"
       etiqueta="Número de afiliación"
       :error="errores.numeroDeAfiliacion"

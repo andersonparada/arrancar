@@ -6,7 +6,7 @@ const datos: DatosJornalero = {
   nombre: 'Registro de prueba',
   dpi: '1234567890101',
   terceroId: null,
-  afiliadoIgss: false,
+  afiliadoIgss: true,
   numeroDeAfiliacion: 'Registro de prueba',
   activo: true,
 };
@@ -24,5 +24,17 @@ describe('ventana de jornaleros', () => {
 
   it('lo que no se llena se manda como null', () => {
     expect(datosDeJornalero(edicionDe())).toMatchObject({ dpi: null, numeroDeAfiliacion: null });
+  });
+});
+
+describe('afiliación al IGSS', () => {
+  it('sin afiliación no manda el número que haya quedado escrito', () => {
+    const datos = datosDeJornalero({ ...edicionDe(), nombre: 'Pedro', afiliadoIgss: false, numeroDeAfiliacion: '123' });
+    expect(datos.numeroDeAfiliacion).toBeNull();
+  });
+
+  it('con afiliación manda el número', () => {
+    const datos = datosDeJornalero({ ...edicionDe(), nombre: 'Pedro', afiliadoIgss: true, numeroDeAfiliacion: '123' });
+    expect(datos.numeroDeAfiliacion).toBe('123');
   });
 });

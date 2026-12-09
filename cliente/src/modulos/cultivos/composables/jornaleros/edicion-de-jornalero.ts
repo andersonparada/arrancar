@@ -43,6 +43,6 @@ export const datosDeJornalero = (edicion: EdicionDeJornalero): DatosJornalero =>
   dpi: textoONulo(edicion.dpi),
   terceroId: edicion.terceroId,
   afiliadoIgss: edicion.afiliadoIgss,
-  numeroDeAfiliacion: textoONulo(edicion.numeroDeAfiliacion),
+  numeroDeAfiliacion: edicion.afiliadoIgss ? textoONulo(edicion.numeroDeAfiliacion) : null,
   activo: edicion.activo,
 });
