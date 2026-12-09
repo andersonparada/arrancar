@@ -9,6 +9,11 @@ export interface ServicioGuardado {
   registradoPor: string | null;
 }
 
+export interface PartoGuardado {
+  parto: Parto;
+  registradoPor: string | null;
+}
+
 export interface DiagnosticoGuardado {
   diagnostico: Diagnostico;
   registradoPor: string | null;
@@ -42,7 +47,10 @@ export interface PartoVigente {
 /** Guarda y recupera los partos; nunca los borra, solo los anula. */
 export interface RepositorioPartos {
   buscar(id: PartoId): Promise<Parto | null>;
-  agregar(parto: Parto): Promise<void>;
+  /** El parto que ya creó esa clave de captura, entre los que el operador ve. */
+  buscarPorClave(claveDeCaptura: string): Promise<PartoGuardado | null>;
+  /** Devuelve falso si no se guardó por chocar con otro de la misma clave de captura. */
+  agregar(parto: Parto): Promise<boolean>;
   /** Guarda la anulación. */
   guardar(parto: Parto): Promise<void>;
   /** La fecha y el tipo de los partos vigentes de la madre. */
@@ -66,4 +74,6 @@ export interface RepositorioLactancias {
   cerrar(lactanciaId: string, cierre: { hasta: string; motivo: MotivoDeCierreDeLactancia }): Promise<void>;
   /** Borra la lactancia que abrió el parto (al anularlo) y la devuelve para dejarla en la auditoría. */
   eliminarDelParto(partoId: string): Promise<Lactancia | null>;
+  /** Reabre la lactancia de la hembra que terminó ese día con motivo `otro` (la que cerró un parto). */
+  reabrirLaCerradaEl(hembraId: string, hasta: string): Promise<Lactancia | null>;
 }

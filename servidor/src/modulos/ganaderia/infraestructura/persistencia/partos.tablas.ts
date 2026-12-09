@@ -28,6 +28,7 @@ export const partos = esquemaGanaderia.table(
     criasMuertas: smallint().notNull(),
     criasMomificadas: smallint().default(0).notNull(),
     servicioId: uuid(),
+    claveDeCaptura: uuid(),
     estado: text().$type<EstadoDeParto>().default('vigente').notNull(),
     anuladoEn: timestamp({ withTimezone: true }),
     anuladoPor: uuid(),
@@ -46,6 +47,9 @@ export const partos = esquemaGanaderia.table(
     uniqueIndex('partos_madre_fecha_vigente_unico')
       .on(t.madreId, t.fecha)
       .where(sql`${t.estado} = 'vigente'`),
+    uniqueIndex('partos_clave_de_captura_unica')
+      .on(t.empresaId, t.claveDeCaptura)
+      .where(sql`${t.claveDeCaptura} is not null`),
     index('partos_madre_idx').on(t.madreId, t.fecha.desc()),
     ...reglasDeParto(t),
   ],

@@ -1,11 +1,18 @@
+import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CriasDelPartoNoVisibles, PartoConCriasConHistoria } from '../../../dominio/errores-de-reproduccion.js';
+import type { Lactancia } from '../../../dominio/lactancia.js';
 import type { Parto } from '../../../dominio/parto.js';
 import type { PartoDto, SolicitudDeAnulacionDeParto } from '../../dto/reproduccion.dto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
-import { publicarAltaAnulada } from '../animales/eventos-de-animales.js';
+import { publicarAltaAnuladaDeParto } from '../animales/eventos-de-animales.js';
 import { animalConHistoria } from '../animales/historia-del-animal.js';
 import { partoExistente, type DependenciasDelHato } from './dependencias-de-reproduccion.js';
+
+interface CriasDelParto {
+  partoId: string;
+  criasIds: string[];
+}
 
 interface Anulacion {
   partoId: string;
@@ -16,7 +23,8 @@ export class AnularParto {
   constructor(private readonly dependencias: DependenciasDelHato) {}
 
   /**
-   * Anula un parto: elimina a sus crías (solo si no tienen otros eventos que su peso al nacer) y la lactancia que abrió.
+   * Anula un parto: elimina a sus crías (solo si no tienen otros eventos que su peso al nacer) y la lactancia que abrió, y reabre la
+   * que ese parto había cerrado.
    * Queda en la auditoría el parto con sus crías y su lactancia (`anular`, recurso permanente) y, además, una entrada
    * `eliminar` por cría bajo `ganaderia.animales`. Todo en la misma transacción.
    * @throws RecursoNoEncontrado si el parto no existe o no se ve.
@@ -35,9 +43,10 @@ export class AnularParto {
       await this.exigirCriasSinHistoria(criasIds);
       await partos.guardar(parto);
       const lactancia = await lactancias.eliminarDelParto(partoId);
-      await this.eliminarCrias(operador, criasIds);
+      const lactanciaReabierta = await this.reabrirLaAnterior(parto, lactancia !== null);
+      await this.eliminarCrias(operador, { partoId, criasIds });
       const { motivoDeAnulacion: motivo } = parto.instantanea();
-      const completo = { ...anterior, criasIds, lactancia };
+      const completo = { ...anterior, criasIds, lactancia, lactanciaReabierta };
       await auditoria.registrar({
         ...this.registro(parto),
         accion: 'anular',
@@ -46,6 +55,13 @@ export class AnularParto {
       });
       return consultasDePartos.obtener(partoId);
     });
+  }
+
+  /** Si el parto abrió una lactancia, cerró la anterior el día antes: al anularlo esa vuelve a quedar abierta. */
+  private async reabrirLaAnterior(parto: Parto, abrioLactancia: boolean): Promise<Lactancia | null> {
+    if (!abrioLactancia) return null;
+    const { madreId, fecha } = parto.instantanea();
+    return this.dependencias.lactancias.reabrirLaCerradaEl(madreId, sumarDias(fecha, -1));
   }
 
   private registro(parto: Parto) {
@@ -68,7 +84,7 @@ export class AnularParto {
     }
   }
 
-  private async eliminarCrias(operador: Operador, criasIds: string[]): Promise<void> {
+  private async eliminarCrias(operador: Operador, { partoId, criasIds }: CriasDelParto): Promise<void> {
     const { hato, auditoria } = this.dependencias;
     for (const criaId of criasIds) {
       const cria = await animalExistente(hato.repositorio, criaId);
@@ -80,7 +96,7 @@ export class AnularParto {
         accion: 'eliminar',
         anterior: ficha,
       });
-      await publicarAltaAnulada(hato, operador, ficha);
+      await publicarAltaAnuladaDeParto(hato, operador, { ficha, partoId });
     }
   }
 }

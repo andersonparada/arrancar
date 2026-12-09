@@ -3,6 +3,7 @@ import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   DiagnosticoGuardado,
+  PartoGuardado,
   NuevaLactancia,
   PartoVigente,
   RepositorioDiagnosticos,
@@ -88,8 +89,18 @@ export class RepositorioPartosDrizzle implements RepositorioPartos {
     return fila ? mapeadorDeParto.aEntidad(fila) : null;
   }
 
-  async agregar(parto: Parto): Promise<void> {
-    await transaccionEnCurso().insert(partos).values(mapeadorDeParto.aFila(parto));
+  async buscarPorClave(claveDeCaptura: string): Promise<PartoGuardado | null> {
+    const [fila] = await transaccionEnCurso().select().from(partos).where(eq(partos.claveDeCaptura, claveDeCaptura));
+    return fila ? { parto: mapeadorDeParto.aEntidad(fila), registradoPor: fila.creadoPor } : null;
+  }
+
+  async agregar(parto: Parto): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .insert(partos)
+      .values(mapeadorDeParto.aFila(parto))
+      .onConflictDoNothing()
+      .returning({ id: partos.id });
+    return filas.length > 0;
   }
 
   async guardar(parto: Parto): Promise<void> {
@@ -155,6 +166,15 @@ export class RepositorioLactanciasDrizzle implements RepositorioLactancias {
       .update(lactancias)
       .set({ hasta: cierre.hasta, motivoDeCierre: cierre.motivo })
       .where(eq(lactancias.id, lactanciaId));
+  }
+
+  async reabrirLaCerradaEl(hembraId: string, hasta: string): Promise<Lactancia | null> {
+    const [fila] = await transaccionEnCurso()
+      .update(lactancias)
+      .set({ hasta: null, motivoDeCierre: null })
+      .where(and(eq(lactancias.hembraId, hembraId), eq(lactancias.hasta, hasta), eq(lactancias.motivoDeCierre, 'otro')))
+      .returning(columnasDeLactancia);
+    return fila ?? null;
   }
 
   async eliminarDelParto(partoId: string): Promise<Lactancia | null> {

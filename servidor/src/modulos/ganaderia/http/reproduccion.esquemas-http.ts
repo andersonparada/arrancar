@@ -68,6 +68,7 @@ export const esquemaParto = z
     criasMuertas: enteroObligatorio().default(0),
     criasMomificadas: enteroObligatorio().default(0),
     servicioId: idOpcional(),
+    claveDeCaptura,
     crias: z.array(esquemaCria).max(30).default([]),
   })
   .strict();

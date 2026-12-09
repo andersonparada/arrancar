@@ -71,6 +71,13 @@
       "when": 1796836589478,
       "tag": "0009_gan6_lactancias_sin_traslape",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796841088521,
+      "tag": "0010_gan6_clave_de_captura_de_partos",
+      "breakpoints": true
     }
   ]
 }

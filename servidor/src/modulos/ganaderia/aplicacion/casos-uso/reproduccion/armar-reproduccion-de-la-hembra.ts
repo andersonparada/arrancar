@@ -37,10 +37,20 @@ function eventosParaElEstado(eventos: EventosDeLaHembra, partosVigentes: PartoDt
   };
 }
 
-/** La fecha probable de la última preñez confirmada, mientras la hembra siga preñada (o seca, esperando el parto). */
-function fechaProbableVigente(estado: string, diagnosticos: DiagnosticoDto[]): string | null {
+/**
+ * La fecha probable de la última preñez confirmada, mientras la hembra siga preñada (o seca, esperando el parto). Solo
+ * cuentan los diagnósticos posteriores al último parto vigente: uno anterior ya se cumplió con ese parto.
+ */
+function fechaProbableVigente(
+  estado: string,
+  diagnosticos: DiagnosticoDto[],
+  ultimoParto: string | null,
+): string | null {
   if (estado !== 'prenada' && estado !== 'seca') return null;
-  const confirmados = porFecha(diagnosticos.filter((d) => d.resultado === 'prenada'));
+  const vigentes = diagnosticos.filter(
+    (d) => d.resultado === 'prenada' && (ultimoParto === null || d.fecha > ultimoParto),
+  );
+  const confirmados = porFecha(vigentes);
   return confirmados.at(-1)?.fechaProbableDeParto ?? null;
 }
 
@@ -54,7 +64,7 @@ export function armarReproduccionDeLaHembra(
   return {
     hembraId: contexto.hembraId,
     estado,
-    fechaProbableDeParto: fechaProbableVigente(estado, eventos.diagnosticos),
+    fechaProbableDeParto: fechaProbableVigente(estado, eventos.diagnosticos, masReciente(vigentes.map((p) => p.fecha))),
     lactanciaVigente: eventos.lactancias.find((l) => l.hasta === null) ?? null,
     ...eventos,
     indicadores: indicadoresDeLaHembra({

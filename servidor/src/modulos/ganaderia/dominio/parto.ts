@@ -21,6 +21,8 @@ export interface DatosDeParto {
   /** Se usa en cerdos; en bovinos queda en 0. */
   criasMomificadas: number;
   servicioId: string | null;
+  /** El uuid que genera el cliente para que un reintento con mala señal no duplique el parto (§12.3). */
+  claveDeCaptura: string | null;
 }
 
 export interface PropiedadesDeParto extends DatosDeParto {
@@ -77,6 +79,20 @@ export class Parto extends Entidad<PartoId> {
       throw new MotivoMuyCorto(`El motivo lleva de ${MOTIVO_MINIMO} a ${MOTIVO_MAXIMO} caracteres.`);
     const anulacion = { anuladoEn: en, anuladoPor: por, motivoDeAnulacion: limpio };
     this.propiedades = { ...this.propiedades, estado: 'anulado', ...anulacion };
+  }
+
+  /** Si lo guardado dice lo mismo que lo pedido (con `criasPedidas` crías vivas): la comparación de un reintento. */
+  coincideCon(pedido: DatosDeParto & { madreId: string }): boolean {
+    const { madreId, fecha, tipo, criasVivas, criasMuertas, criasMomificadas, servicioId } = this.propiedades;
+    return (
+      madreId === pedido.madreId &&
+      fecha === pedido.fecha &&
+      tipo === pedido.tipo &&
+      criasVivas === pedido.criasVivas &&
+      criasMuertas === pedido.criasMuertas &&
+      criasMomificadas === pedido.criasMomificadas &&
+      servicioId === pedido.servicioId
+    );
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarlo. */

@@ -13,6 +13,7 @@ import type {
 } from '../aplicacion/puertos/consultas-de-reproduccion.js';
 import type {
   DiagnosticoGuardado,
+  PartoGuardado,
   PartoVigente,
   RepositorioDiagnosticos,
   RepositorioPartos,
@@ -141,13 +142,22 @@ export class PartosEnMemoria implements RepositorioPartos, ConsultasDePartos {
   private readonly registros = new Map<string, Parto>();
   criasPorParto = new Map<string, string[]>();
   readonly lactanciasGuardadas: Lactancia[] = [];
+  registradoPor: string | null = null;
 
   async buscar(id: PartoId): Promise<Parto | null> {
     return this.registros.get(id.valor) ?? null;
   }
 
-  async agregar(parto: Parto): Promise<void> {
+  async buscarPorClave(claveDeCaptura: string): Promise<PartoGuardado | null> {
+    const parto = [...this.registros.values()].find((p) => p.instantanea().claveDeCaptura === claveDeCaptura);
+    return parto ? { parto, registradoPor: this.registradoPor } : null;
+  }
+
+  async agregar(parto: Parto): Promise<boolean> {
+    const { claveDeCaptura } = parto.instantanea();
+    if (claveDeCaptura && (await this.buscarPorClave(claveDeCaptura))) return false;
     this.registros.set(parto.id.valor, parto);
+    return true;
   }
 
   async guardar(parto: Parto): Promise<void> {

@@ -101,7 +101,7 @@ export class ReproduccionControlador {
 
   registrarParto = async (solicitud: FastifyRequest<{ Body: PartoSolicitado }>, respuesta: FastifyReply) => {
     const resultado = await this.casos.registrarParto.ejecutar(operadorDe(solicitud), solicitud.body);
-    return respuesta.status(201).send(resultado);
+    return respuesta.status(resultado.repetido ? 200 : 201).send(resultado);
   };
 
   anularParto = (solicitud: FastifyRequest<{ Params: ParamsParto; Body: AnulacionDePartoSolicitada }>) =>

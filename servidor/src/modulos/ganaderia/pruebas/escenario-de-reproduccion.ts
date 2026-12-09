@@ -31,6 +31,7 @@ export async function escenario() {
   ).animal.id;
   base.servicios.registradoPor = operador.usuarioId;
   base.diagnosticos.registradoPor = operador.usuarioId;
+  base.partos.registradoPor = operador.usuarioId;
   return { ...base, vaca, toro, alta, ...casosDeUso(base.dependencias) };
 }
 
@@ -82,6 +83,7 @@ export const parto = (madreId: string, cambios: Partial<SolicitudDeParto> = {}):
   criasMuertas: 0,
   criasMomificadas: 0,
   servicioId: null,
+  claveDeCaptura: null,
   crias: [{ sexo: 'hembra', arete: 'C-1', nombre: null, pesoAlNacerKg: '32.00' }],
   ...cambios,
 });

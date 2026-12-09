@@ -67,7 +67,7 @@ export class CriadorDeAnimales {
     await abrirHistoriaDeAlta(this.hato, { animal, propiedad, fierro: { fierroId: null, fierroAjeno: null } });
     await this.ponerEnElLoteDeLaMadre(parto.madre, animal);
     const pesoKg = await this.pesarAlNacer(operador, animal, solicitada.pesoAlNacerKg);
-    await publicarAltaDeAnimal(this.hato, operador, { animal, pesoKg });
+    await publicarAltaDeAnimal(this.hato, operador, { animal, pesoKg, partoId: parto.partoId });
     const { id, arete, nombre, sexo, categoria } = animal.instantanea();
     return { id: id.valor, arete, nombre, sexo, categoria };
   }

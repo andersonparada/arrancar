@@ -94,6 +94,7 @@ const datosDeParto: DatosDeParto = {
   criasMuertas: 0,
   criasMomificadas: 0,
   servicioId: null,
+  claveDeCaptura: null,
 };
 
 const parirComo = (cambios: Partial<DatosDeParto>, especie: 'bovino' | 'bubalino' | 'porcino' = 'bovino') =>

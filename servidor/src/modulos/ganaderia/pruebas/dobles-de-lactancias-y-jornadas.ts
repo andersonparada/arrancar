@@ -34,6 +34,15 @@ export class LactanciasEnMemoria implements RepositorioLactancias {
     if (lactancia) Object.assign(lactancia, { hasta: cierre.hasta, motivoDeCierre: cierre.motivo });
   }
 
+  async reabrirLaCerradaEl(hembraId: string, hasta: string): Promise<Lactancia | null> {
+    const cerrada = this.guardadas.find(
+      (l) => l.hembraId === hembraId && l.hasta === hasta && l.motivoDeCierre === 'otro',
+    );
+    if (!cerrada) return null;
+    Object.assign(cerrada, { hasta: null, motivoDeCierre: null });
+    return cerrada;
+  }
+
   async eliminarDelParto(partoId: string): Promise<Lactancia | null> {
     const indice = this.guardadas.findIndex((l) => l.partoId === partoId);
     return indice < 0 ? null : (this.guardadas.splice(indice, 1)[0] ?? null);

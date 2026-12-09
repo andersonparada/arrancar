@@ -138,6 +138,7 @@ export interface SolicitudDeParto {
   criasMuertas: number;
   criasMomificadas: number;
   servicioId: string | null;
+  claveDeCaptura: string | null;
   crias: CriaSolicitada[];
 }
 
@@ -155,6 +156,8 @@ export interface PartoRegistradoDto {
   /** La categoría que el dominio propone para la madre (la primera vez que pare, `vaca`); nunca se cambia en silencio. */
   categoriaPropuestaDeLaMadre: string | null;
   avisos: AvisoDeParto[];
+  /** Verdadero si era el reintento de un parto ya guardado con esa clave de captura. */
+  repetido: boolean;
 }
 
 export interface SolicitudDeAnulacionDeParto {

@@ -7,13 +7,20 @@ import { Parto } from '../../../dominio/parto.js';
 import { cuentaComoParto, partoMuyCercano } from '../../../dominio/reglas-del-parto.js';
 import { proponerCategoria } from '../../../dominio/categoria-propuesta.js';
 import type { Animal } from '../../../dominio/animal.js';
-import type { AvisoDeParto, PartoRegistradoDto, SolicitudDeParto } from '../../dto/reproduccion.dto.js';
+import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
+import type {
+  AvisoDeParto,
+  CriaDelPartoDto,
+  PartoRegistradoDto,
+  SolicitudDeParto,
+} from '../../dto/reproduccion.dto.js';
 import type { PartoVigente } from '../../puertos/repositorio-de-reproduccion.js';
 import { umbralesDeLaEspecie } from '../animales/referencias-del-animal.js';
 import { CriadorDeAnimales, type PartoParaCriar } from './crias-del-parto.js';
+import { animalExistente } from '../animales/dependencias-de-animales.js';
 import { servicioExistente, type DependenciasDelHato } from './dependencias-de-reproduccion.js';
 import { abrirLactanciaDelParto } from './lactancia-del-parto.js';
-import { prepararEventoDeHembra } from './preparar-evento-de-hembra.js';
+import { idDelReintento, prepararEventoDeHembra } from './preparar-evento-de-hembra.js';
 
 /** La hembra ya tiene un parto vigente ese día (HTTP 409). */
 export class PartoYaRegistrado extends RecursoDuplicado {
@@ -42,22 +49,68 @@ export class RegistrarParto {
    * @throws PartoInvalido, CriasPorPartoFueraDeRango, ServicioNoCorresponde, FechaFutura, EventoFueraDeLaVida,
    *   EventoSoloParaHembras, EspecieSinReproduccion o AnimalDadoDeBaja si no cumple las reglas.
    * @throws PartoYaRegistrado si la hembra ya tiene un parto vigente ese día.
+   * @throws ClaveDeCapturaReutilizada si la clave ya creó otro parto.
+   * Con `claveDeCaptura`, repetir la misma solicitud devuelve el parto ya creado con sus crías (`repetido`).
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeParto): Promise<PartoRegistradoDto> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, solicitud));
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeParto): Promise<PartoRegistradoDto> {
-    const { partos, consultasDePartos } = this.dependencias;
+    const { partos, consultasDePartos, animales } = this.dependencias;
     const { madreId, fecha } = solicitud;
+    const madreVista = await animalExistente(animales, madreId);
+    const previo = await this.reintento(operador, solicitud);
+    if (previo) return this.repetir(operador, { madre: madreVista, partoId: previo });
     const evento = { hembraId: madreId, fecha, jornadaId: null, nombre: 'El parto' };
     const madre = await prepararEventoDeHembra(this.dependencias, operador, evento);
     const padre = await this.padreDelServicio(solicitud);
     const parto = this.armarParto(operador, madre, solicitud);
     const avisos = await this.revisarContraLosPartosPrevios(operador, madre, solicitud);
-    await partos.agregar(parto);
+    if (!(await partos.agregar(parto))) return this.alChocar(operador, { madre, solicitud });
     const consecuencias = await this.crearConsecuencias(operador, { madre, parto, padre, solicitud });
-    return { parto: await consultasDePartos.obtener(parto.id.valor), ...consecuencias, avisos };
+    const dto = await consultasDePartos.obtener(parto.id.valor);
+    return { parto: dto, ...consecuencias, avisos, repetido: false };
+  }
+
+  /** El id del parto que ya creó la clave de captura, si es de la misma persona y dice lo mismo; `null` si la clave es nueva. */
+  private async reintento(operador: Operador, solicitud: SolicitudDeParto): Promise<string | null> {
+    if (solicitud.claveDeCaptura === null) return null;
+    const guardado = await this.dependencias.partos.buscarPorClave(solicitud.claveDeCaptura);
+    if (!guardado) return null;
+    const { parto, registradoPor } = guardado;
+    const pedido = { ...solicitud, criasVivas: solicitud.crias.length };
+    return idDelReintento(
+      { id: parto.id.valor, registradoPor, coincide: parto.coincideCon(pedido) },
+      operador.usuarioId,
+    );
+  }
+
+  /** No se guardó porque la misma clave la ganó otra solicitud a la vez. */
+  private async alChocar(
+    operador: Operador,
+    { madre, solicitud }: { madre: Animal; solicitud: SolicitudDeParto },
+  ): Promise<PartoRegistradoDto> {
+    const previo = await this.reintento(operador, solicitud);
+    if (!previo) throw new ClaveDeCapturaReutilizada();
+    return this.repetir(operador, { madre, partoId: previo });
+  }
+
+  /** Devuelve lo que ya dejó el parto (sus crías, su lactancia) sin crear nada. */
+  private async repetir(
+    operador: Operador,
+    { madre, partoId }: { madre: Animal; partoId: string },
+  ): Promise<PartoRegistradoDto> {
+    const { partos, consultasDePartos, lactancias, hato } = this.dependencias;
+    const crias: CriaDelPartoDto[] = [];
+    for (const id of await partos.criasDelParto(partoId)) {
+      const { arete, nombre, sexo, categoria } = await hato.consultas.ficha(id);
+      crias.push({ id, arete, nombre, sexo, categoria });
+    }
+    const lactanciaAbierta = (await lactancias.vigenteDe(madre.id.valor))?.partoId === partoId;
+    const categoriaPropuestaDeLaMadre = await this.categoriaPropuestaDeLaMadre(operador, madre);
+    const parto = await consultasDePartos.obtener(partoId);
+    return { parto, crias, lactanciaAbierta, categoriaPropuestaDeLaMadre, avisos: [], repetido: true };
   }
 
   /** Las crías, la lactancia de la madre y la categoría que se le propone. */
