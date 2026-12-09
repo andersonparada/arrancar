@@ -66,7 +66,7 @@ describe('presupuesto de un ciclo por API', () => {
 
     const respuesta = await escenario.cuenta.propietario.post(
       presupuestoDe(cicloId),
-      renglon({ cantidad: '9999999999', costoUnitario: '999999999' }),
+      renglon({ cantidad: '9999999999', costoUnitario: '99999999' }),
     );
 
     expect(respuesta.estado).toBe(400);
