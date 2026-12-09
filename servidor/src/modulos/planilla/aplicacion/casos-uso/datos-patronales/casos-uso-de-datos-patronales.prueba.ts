@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  AuditoriaEnMemoria,
+  UnidadDeTrabajoEnMemoria,
+  operadorDePrueba,
+} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { DATOS_PATRONALES_POR_OMISION, DatosPatronalesInvalidos } from '../../../dominio/datos-patronales.js';
+import { DatosPatronalesEnMemoria } from '../../../pruebas/dobles-de-datos-patronales.js';
+import { GuardarDatosPatronales } from './guardar-datos-patronales.js';
+import { ObtenerDatosPatronales } from './obtener-datos-patronales.js';
+
+const operador = operadorDePrueba();
+
+const inscrita = {
+  ...DATOS_PATRONALES_POR_OMISION,
+  estadoDeInscripcion: 'inscrita' as const,
+  numeroPatronal: '123456',
+  fechaDeInscripcion: '2024-03-01',
+};
+
+let repositorio: DatosPatronalesEnMemoria;
+let auditoria: AuditoriaEnMemoria;
+let obtener: ObtenerDatosPatronales;
+let guardar: GuardarDatosPatronales;
+
+beforeEach(() => {
+  repositorio = new DatosPatronalesEnMemoria();
+  auditoria = new AuditoriaEnMemoria();
+  const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), repositorio, auditoria };
+  obtener = new ObtenerDatosPatronales(dependencias);
+  guardar = new GuardarDatosPatronales(dependencias);
+});
+
+describe('datos patronales', () => {
+  it('sin registrar, devuelve los de omisión con el aviso de empresa no inscrita', async () => {
+    const datos = await obtener.ejecutar(operador);
+
+    expect(datos).toMatchObject({ registrados: false, estadoDeInscripcion: 'no_inscrita' });
+    expect(datos.avisos.map(({ codigo }) => codigo)).toEqual(['empresa_no_inscrita_en_igss']);
+  });
+
+  it('guarda los datos de una empresa inscrita, sin avisos', async () => {
+    const guardados = await guardar.ejecutar(operador, inscrita);
+
+    expect(guardados).toMatchObject({ registrados: true, numeroPatronal: '123456', avisos: [] });
+    expect(await obtener.ejecutar(operador)).toEqual(guardados);
+  });
+
+  it('en trámite avisa que falta el número patronal', async () => {
+    const guardados = await guardar.ejecutar(operador, {
+      ...DATOS_PATRONALES_POR_OMISION,
+      estadoDeInscripcion: 'en_tramite',
+      fechaDeTramite: '2026-11-20',
+    });
+
+    expect(guardados.avisos.map(({ codigo }) => codigo)).toEqual(['inscripcion_en_tramite']);
+  });
+
+  it('cada cambio queda en la auditoría con el antes y el después', async () => {
+    const antes = await obtener.ejecutar(operador);
+
+    const despues = await guardar.ejecutar(operador, inscrita);
+
+    expect(auditoria.entradas).toEqual([
+      {
+        recurso: 'planilla.datos-patronales',
+        registroId: operador.empresaId,
+        accion: 'corregir',
+        anterior: { antes, despues },
+      },
+    ]);
+  });
+
+  it('un dato inválido no se guarda ni se audita', async () => {
+    await expect(guardar.ejecutar(operador, { ...inscrita, numeroPatronal: null })).rejects.toThrow(
+      DatosPatronalesInvalidos,
+    );
+
+    expect(repositorio.guardados).toBeNull();
+    expect(auditoria.entradas).toEqual([]);
+  });
+});

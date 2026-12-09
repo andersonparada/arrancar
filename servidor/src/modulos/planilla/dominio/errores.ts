@@ -22,3 +22,12 @@ export class ParametroSinVigencia extends ReglaDeNegocioInfringida {
     super(`No hay «${cifra}» vigente al ${fecha}: soporte debe cargarla en Parámetros legales.`);
   }
 }
+
+/** La localidad elegida está inactiva: no se le registran fiestas locales. */
+export class LocalidadInactiva extends DatoInvalido {
+  readonly codigo = 'localidad_inactiva';
+
+  constructor() {
+    super('La localidad está inactiva: reactívela o elija otra.');
+  }
+}

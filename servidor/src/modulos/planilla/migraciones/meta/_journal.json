@@ -15,6 +15,20 @@
       "when": 1796775211705,
       "tag": "0001_semilla_de_cifras_2026",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796785445353,
+      "tag": "0002_datos_patronales_fiestas_y_conceptos",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796785450187,
+      "tag": "0003_auditoria_permanente",
+      "breakpoints": true
     }
   ]
 }
