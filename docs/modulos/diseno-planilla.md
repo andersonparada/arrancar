@@ -2344,6 +2344,9 @@ Decisiones del paso:
 - **Configuración** nueva en `configuracion.ts`: `dias_por_mes`, `provisiones.indemnizacion`, `contingencia.cuotas_omitidas`,
   `septimo.dias_de_la_semana`, `bonificacion.jornada_parcial` y `sin_dpi.dias_por_anio` (empresa e instalación; las que cambian un
   cálculo legal, auditadas).
+- **Contrato para PL-6**: `aplicadoEnElMes` suma lo de las otras planillas del mismo mes calculadas o aprobadas (no anuladas),
+  no solo las aprobadas; si no, la planilla de cierre retiene de más. El séptimo de la semana que acaba después del período
+  se paga en la planilla donde termina la relación (último tramo antes del fin del período), proporcional a lo laborado.
 - **Pendiente de otros pasos**: calcular y guardar (PL-6, con la lectura de cifras y el cálculo de `aplicadoEnElMes`,
   `diasYaCubiertos` y `diasSinDocumentoPrevios`), prelación y embargos (PL-8), reparto del costo (`reparto-de-costo`, PL-11),
   vacaciones gozadas del jornalero y C6 (vacaciones en el promedio). El permiso con goce del jornalero ya se paga en PL-5

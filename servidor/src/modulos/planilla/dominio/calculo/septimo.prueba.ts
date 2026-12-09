@@ -119,6 +119,23 @@ describe('séptimo: divisor de la empresa, tope y semanas que cruzan períodos',
     expect(codigosDeAviso(recibo)).toContain('septimo_entre_periodos');
   });
 
+  it('si la relación termina en el período, se paga también la semana que acaba después (CT art. 126)', () => {
+    const quincena = { desde: '2026-03-16', hasta: '2026-03-31' };
+    const tramo = tramoDe({ desde: '2026-03-16', hasta: '2026-03-30' }, CONDICION_DE_JORNAL, [asignadoDe('jornal')]);
+    const recibo = reciboDe(
+      entradaDeJornalero({
+        periodo: quincena,
+        periodicidad: 'quincenal',
+        tramos: [tramo],
+        novedades: diasDeJornal(1, '2026-03-30'),
+      }),
+    );
+
+    const septimo = recibo.lineas.find((l) => l.codigo === 'SEPTIMO');
+    expect(septimo?.semanaDesde).toBe('2026-03-30');
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(1_833);
+  });
+
   it('un jornalero sin nada devengado no recibe recibo', () => {
     const resultado = calcularRecibo(entradaDeJornalero());
 

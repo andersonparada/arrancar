@@ -124,6 +124,28 @@ describe('ISR mensual en cuatro planillas semanales (C10)', () => {
   });
 });
 
+describe('ISR con una planilla previa del mes aún sin aprobar', () => {
+  it('la planilla de cierre solo retiene lo que falta si lo pendiente cuenta como aplicado', () => {
+    const sueldoSemanal = { ...CONDICION_DE_SUELDO, salarioBase: 100_000, unidadDelSalario: 'semana' } as const;
+    const semana = { desde: '2026-03-23', hasta: '2026-03-29' };
+    const cierre = (aplicado: number) =>
+      reciboDe(
+        entradaDeEjemplo({
+          periodo: semana,
+          periodicidad: 'semanal',
+          tramos: [
+            tramoDe(semana, sueldoSemanal, [asignadoDe('sueldo_ordinario'), asignadoDe('isr', { valor: '400.00' })]),
+          ],
+          aplicadoEnElMes: new Map([['isr', aplicado]]),
+        }),
+      );
+
+    // Tres semanas previas de Q90.32, una de ellas pendiente: si se ignora, el cierre retiene Q90.32 de más.
+    expect(montoDe(cierre(27_096), 'ISR')).toBe(12_904);
+    expect(montoDe(cierre(18_064), 'ISR')).toBe(21_936);
+  });
+});
+
 describe('sueldo mensual contra el mínimo (diario × 365/12)', () => {
   const agricola = { ...CONDICION_DE_SUELDO, actividad: 'agricola' } as const;
   const conSueldo = (salarioBase: number) =>

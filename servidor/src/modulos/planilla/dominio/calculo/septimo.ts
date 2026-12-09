@@ -14,7 +14,11 @@ export const pagaSeptimo = (condicion: CondicionDeCalculo): boolean => condicion
 export const pagaAsueto = (condicion: CondicionDeCalculo): boolean =>
   pagaSeptimo(condicion) || condicion.unidadDelSalario === 'semana';
 
-/** Las semanas de trabajo cuyo último día cae en el período, por su primer día (D22-7). */
+/**
+ * Las semanas de trabajo cuyo último día cae en el período, por su primer día (D22-7). Si la relación termina dentro del
+ * período (el último tramo acaba antes que él), también la semana que contiene ese fin, aunque acabe después: no habrá
+ * otra planilla que la pague (CT art. 126; D22-5, proporcional a lo laborado).
+ */
 export function semanasQueTerminanEnElPeriodo(contexto: ContextoDeCalculo): string[] {
   const { periodo, fechaAncla } = contexto.entrada;
   const semanas: string[] = [];
@@ -22,6 +26,11 @@ export function semanasQueTerminanEnElPeriodo(contexto: ContextoDeCalculo): stri
   while (finDeLaSemana(inicio) <= periodo.hasta) {
     if (finDeLaSemana(inicio) >= periodo.desde) semanas.push(inicio);
     inicio = sumarDias(inicio, 7);
+  }
+  const ultimo = contexto.entrada.tramos[contexto.entrada.tramos.length - 1];
+  if (ultimo !== undefined && ultimo.hasta < periodo.hasta) {
+    const delFin = inicioDeLaSemana(ultimo.hasta, fechaAncla);
+    if (finDeLaSemana(delFin) > periodo.hasta && !semanas.includes(delFin)) semanas.push(delFin);
   }
   return semanas;
 }

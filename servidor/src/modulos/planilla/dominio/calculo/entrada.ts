@@ -142,6 +142,9 @@ export interface EntradaDeCalculo {
   /** Salario mínimo diario de la actividad y la circunscripción, en centavos; nulo si no se sabe (no se adivina). */
   minimoDiario: number | null;
   localidadSinDepartamento: boolean;
-  /** Lo aplicado por otras planillas aprobadas del mismo mes, por id de concepto (tope de la bonificación y del ISR). */
+  /**
+   * Lo aplicado por las otras planillas del mismo mes que estén calculadas o aprobadas (no anuladas), por id de concepto
+   * (tope de la bonificación y del ISR). Incluye las pendientes de aprobar: si no, la planilla de cierre retendría de más.
+   */
   aplicadoEnElMes: ReadonlyMap<string, number>;
 }
