@@ -39,4 +39,4 @@ localidades) y clasificadas en `core/base-datos/restricciones-de-ganaderia.ts`.
 
 ## GAN-4: lotes, traslados y jornadas
 
-Rutas `/ganaderia/lotes` (con `/animales`, `/animales/salidas`, `/cierre`, `/reapertura` y Excel), `/ganaderia/traslados` (con `/:id/anulacion`) y `/ganaderia/jornadas` (con `/:id/cierre`). Permisos por acción, más `ganaderia.traslados.anular`. Un animal está en un solo lote a la vez; los animales que salen de su lote al trasladarse no vuelven a él al anular.
+Rutas `/ganaderia/lotes` (con `/animales`, `/animales/salidas`, `/cierre`, `/reapertura` y Excel), `/ganaderia/traslados` (con `/:id/anulacion`) y `/ganaderia/jornadas` (con `/:id/cierre`). Permisos por acción, más `ganaderia.traslados.anular`. Un animal está en un solo lote a la vez; los animales que salen de su lote al trasladarse vuelven a él al anular el traslado, salvo los que se sacaron a propósito.

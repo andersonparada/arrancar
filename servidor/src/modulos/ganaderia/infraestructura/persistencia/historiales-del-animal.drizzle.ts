@@ -1,4 +1,4 @@
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, count, eq, isNotNull, isNull, ne, or } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CategoriaDelAnimalDto, PropiedadDelAnimalDto } from '../../aplicacion/dto/historiales-del-animal.dto.js';
@@ -10,6 +10,7 @@ import type {
   NuevoCambioDeIdentificacion,
   NuevoFierroDelAnimal,
 } from '../../aplicacion/puertos/historiales-del-animal.js';
+import { animales } from './animales.tablas.js';
 import { cambiosDeIdentificacion, fierrosDeAnimales } from './identificacion-de-animales.tablas.js';
 import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 import { categoriasDeAnimales, propiedadesDeAnimales, ubicaciones } from './historiales-de-animales.tablas.js';
@@ -60,6 +61,7 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
       .update(propiedadesDeAnimales)
       .set({ desde: fechaDeAlta })
       .where(eq(propiedadesDeAnimales.animalId, animalId));
+    await tx.update(animalesEnLotes).set({ desde: fechaDeAlta }).where(eq(animalesEnLotes.animalId, animalId));
   }
 
   async abrirUbicacion(animalId: string, datos: NuevaUbicacion): Promise<void> {
@@ -116,17 +118,32 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
 
   async tieneHistoriaPosteriorAlAlta(animalId: string): Promise<boolean> {
     const tx = transaccionEnCurso();
-    const [cambios, categorias, lugares, propiedades, lotes] = await Promise.all([
-      tx.select({ n: count() }).from(cambiosDeIdentificacion).where(eq(cambiosDeIdentificacion.animalId, animalId)),
-      tx.select({ n: count() }).from(categoriasDeAnimales).where(eq(categoriasDeAnimales.animalId, animalId)),
-      tx.select({ n: count() }).from(ubicaciones).where(eq(ubicaciones.animalId, animalId)),
-      tx.select({ n: count() }).from(propiedadesDeAnimales).where(eq(propiedadesDeAnimales.animalId, animalId)),
-      tx.select({ n: count() }).from(animalesEnLotes).where(eq(animalesEnLotes.animalId, animalId)),
-    ]);
-    return (
-      (cambios[0]?.n ?? 0) > 0 ||
-      (lotes[0]?.n ?? 0) > 0 ||
-      [categorias, lugares, propiedades].some((filas) => (filas[0]?.n ?? 0) > 1)
-    );
+    const total = async (
+      tabla:
+        | typeof cambiosDeIdentificacion
+        | typeof categoriasDeAnimales
+        | typeof ubicaciones
+        | typeof propiedadesDeAnimales,
+    ) => (await tx.select({ n: count() }).from(tabla).where(eq(tabla.animalId, animalId)))[0]?.n ?? 0;
+    if ((await total(cambiosDeIdentificacion)) > 0) return true;
+    for (const tabla of [categoriasDeAnimales, ubicaciones, propiedadesDeAnimales]) {
+      if ((await total(tabla)) > 1) return true;
+    }
+    return (await this.pertenenciasPosterioresAlAlta(animalId)) > 0;
+  }
+
+  /** La pertenencia que nace con el alta (misma fecha, sin traslado que la cerrara) no es historia posterior. */
+  private async pertenenciasPosterioresAlAlta(animalId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ n: count() })
+      .from(animalesEnLotes)
+      .innerJoin(animales, eq(animales.id, animalesEnLotes.animalId))
+      .where(
+        and(
+          eq(animalesEnLotes.animalId, animalId),
+          or(ne(animalesEnLotes.desde, animales.fechaDeAlta), isNotNull(animalesEnLotes.cerradaPorTrasladoId)),
+        ),
+      );
+    return fila?.n ?? 0;
   }
 }

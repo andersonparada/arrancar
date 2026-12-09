@@ -83,6 +83,20 @@ describe('animales: alta directo en un lote', () => {
     expect((await cuenta.propietario.get(RUTA)).cuerpo.length).toBe(antes);
   });
 
+  it('la pertenencia del alta no es historia: se corrige la fecha de alta y se elimina el animal', async () => {
+    const lote = await nuevoLote();
+    const { id } = (await cuenta.propietario.post(RUTA, alta({ loteId: lote.id }))).cuerpo.animal;
+    const edicion = { especie: 'bovino', sexo: 'macho', categoria: 'toro', fechaDeAlta: '2026-01-20' };
+
+    const corregido = await cuenta.propietario.put(`${RUTA}/${id}`, { ...edicion, fechaDeNacimiento: '2022-03-01' });
+    const ficha = await cuenta.propietario.get(`/api/ganaderia/lotes/${lote.id}`);
+    const eliminado = await cuenta.propietario.delete(`${RUTA}/${id}`);
+
+    expect(corregido.estado).toBe(200);
+    expect(ficha.cuerpo.animales[0]).toMatchObject({ desde: '2026-01-20' });
+    expect(eliminado.estado).toBe(204);
+  });
+
   it('un lote que no existe es un 404', async () => {
     const respuesta = await cuenta.propietario.post(RUTA, alta({ loteId: '00000000-0000-4000-8000-000000000000' }));
 
