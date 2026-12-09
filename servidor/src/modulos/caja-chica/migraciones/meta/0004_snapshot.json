@@ -76,46 +76,30 @@
         "accesos_a_fondos_empresa_id_empresas_id_fk": {
           "name": "accesos_a_fondos_empresa_id_empresas_id_fk",
           "tableFrom": "accesos_a_fondos",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "accesos_a_fondos_fondo_fk": {
           "name": "accesos_a_fondos_fondo_fk",
           "tableFrom": "accesos_a_fondos",
-          "columnsFrom": [
-            "fondo_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["fondo_id", "empresa_id"],
           "tableTo": "fondos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "accesos_a_fondos_miembro_fk": {
           "name": "accesos_a_fondos_miembro_fk",
           "tableFrom": "accesos_a_fondos",
-          "columnsFrom": [
-            "empresa_id",
-            "usuario_id"
-          ],
+          "columnsFrom": ["empresa_id", "usuario_id"],
           "tableTo": "empresa_usuarios",
           "schemaTo": "core",
-          "columnsTo": [
-            "empresa_id",
-            "usuario_id"
-          ],
+          "columnsTo": ["empresa_id", "usuario_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -123,11 +107,7 @@
       "compositePrimaryKeys": {
         "accesos_a_fondos_empresa_id_usuario_id_fondo_id_pk": {
           "name": "accesos_a_fondos_empresa_id_usuario_id_fondo_id_pk",
-          "columns": [
-            "empresa_id",
-            "usuario_id",
-            "fondo_id"
-          ]
+          "columns": ["empresa_id", "usuario_id", "fondo_id"]
         }
       },
       "uniqueConstraints": {},
@@ -136,9 +116,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -146,18 +124,14 @@
           "name": "asignar_para_asignar",
           "as": "RESTRICTIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ','))"
         },
         "cambiar_para_asignar": {
           "name": "cambiar_para_asignar",
           "as": "RESTRICTIVE",
           "for": "UPDATE",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ','))",
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ','))"
         },
@@ -165,9 +139,7 @@
           "name": "quitar_para_asignar",
           "as": "RESTRICTIVE",
           "for": "DELETE",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ','))"
         }
       },
@@ -395,58 +367,40 @@
         "arqueos_empresa_id_empresas_id_fk": {
           "name": "arqueos_empresa_id_empresas_id_fk",
           "tableFrom": "arqueos",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "arqueos_arqueado_por_usuarios_id_fk": {
           "name": "arqueos_arqueado_por_usuarios_id_fk",
           "tableFrom": "arqueos",
-          "columnsFrom": [
-            "arqueado_por"
-          ],
+          "columnsFrom": ["arqueado_por"],
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "arqueos_custodio_usuario_id_usuarios_id_fk": {
           "name": "arqueos_custodio_usuario_id_usuarios_id_fk",
           "tableFrom": "arqueos",
-          "columnsFrom": [
-            "custodio_usuario_id"
-          ],
+          "columnsFrom": ["custodio_usuario_id"],
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "arqueos_fondo_fk": {
           "name": "arqueos_fondo_fk",
           "tableFrom": "arqueos",
-          "columnsFrom": [
-            "fondo_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["fondo_id", "empresa_id"],
           "tableTo": "fondos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -455,20 +409,12 @@
       "uniqueConstraints": {
         "arqueos_numero_unico": {
           "name": "arqueos_numero_unico",
-          "columns": [
-            "empresa_id",
-            "anio_de_numero",
-            "numero"
-          ],
+          "columns": ["empresa_id", "anio_de_numero", "numero"],
           "nullsNotDistinct": false
         },
         "arqueos_llave_unica": {
           "name": "arqueos_llave_unica",
-          "columns": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columns": ["id", "empresa_id", "fondo_id"],
           "nullsNotDistinct": false
         }
       },
@@ -477,9 +423,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -487,9 +431,7 @@
           "name": "alcance_caja_chica_fondos",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -742,44 +684,30 @@
         "cambios_de_monto_empresa_id_empresas_id_fk": {
           "name": "cambios_de_monto_empresa_id_empresas_id_fk",
           "tableFrom": "cambios_de_monto",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "cambios_de_monto_movimiento_id_movimientos_id_fk": {
           "name": "cambios_de_monto_movimiento_id_movimientos_id_fk",
           "tableFrom": "cambios_de_monto",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
+          "columnsFrom": ["movimiento_id"],
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "cambios_fondo_fk": {
           "name": "cambios_fondo_fk",
           "tableFrom": "cambios_de_monto",
-          "columnsFrom": [
-            "fondo_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["fondo_id", "empresa_id"],
           "tableTo": "fondos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -791,9 +719,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -801,9 +727,7 @@
           "name": "alcance_caja_chica_fondos",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -1327,150 +1251,90 @@
         "comprobantes_empresa_id_empresas_id_fk": {
           "name": "comprobantes_empresa_id_empresas_id_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "comprobantes_cuenta_id_cuentas_id_fk": {
           "name": "comprobantes_cuenta_id_cuentas_id_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "cuenta_id"
-          ],
+          "columnsFrom": ["cuenta_id"],
           "tableTo": "cuentas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "comprobantes_fondo_fk": {
           "name": "comprobantes_fondo_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "fondo_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["fondo_id", "empresa_id"],
           "tableTo": "fondos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "comprobantes_concepto_de_gasto_fk": {
           "name": "comprobantes_concepto_de_gasto_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "concepto_de_gasto_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["concepto_de_gasto_id", "empresa_id"],
           "tableTo": "conceptos_de_gasto",
           "schemaTo": "libro_de_compras",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "comprobantes_documento_fk": {
           "name": "comprobantes_documento_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "documento_de_compra_id",
-            "empresa_id",
-            "proveedor_id",
-            "destino_del_documento"
-          ],
+          "columnsFrom": ["documento_de_compra_id", "empresa_id", "proveedor_id", "destino_del_documento"],
           "tableTo": "documentos",
           "schemaTo": "libro_de_compras",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "proveedor_id",
-            "destino"
-          ],
+          "columnsTo": ["id", "empresa_id", "proveedor_id", "destino"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "comprobantes_proveedor_fk": {
           "name": "comprobantes_proveedor_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "proveedor_id",
-            "cuenta_id"
-          ],
+          "columnsFrom": ["proveedor_id", "cuenta_id"],
           "tableTo": "proveedores",
           "schemaTo": "terceros",
-          "columnsTo": [
-            "id",
-            "cuenta_id"
-          ],
+          "columnsTo": ["id", "cuenta_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "comprobantes_afectado_fk": {
           "name": "comprobantes_afectado_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "documento_afectado_id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsFrom": ["documento_afectado_id", "empresa_id", "fondo_id"],
           "tableTo": "comprobantes",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsTo": ["id", "empresa_id", "fondo_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "comprobantes_arqueo_fk": {
           "name": "comprobantes_arqueo_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "arqueo_id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsFrom": ["arqueo_id", "empresa_id", "fondo_id"],
           "tableTo": "arqueos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsTo": ["id", "empresa_id", "fondo_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "comprobantes_vale_provisional_fk": {
           "name": "comprobantes_vale_provisional_fk",
           "tableFrom": "comprobantes",
-          "columnsFrom": [
-            "vale_provisional_id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsFrom": ["vale_provisional_id", "empresa_id", "fondo_id"],
           "tableTo": "vales_provisionales",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsTo": ["id", "empresa_id", "fondo_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1479,11 +1343,7 @@
       "uniqueConstraints": {
         "comprobantes_llave_unica": {
           "name": "comprobantes_llave_unica",
-          "columns": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columns": ["id", "empresa_id", "fondo_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1492,9 +1352,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -1502,9 +1360,7 @@
           "name": "alcance_caja_chica_fondos",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "fondo_id is null or 'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "fondo_id is null or 'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -1796,62 +1652,40 @@
         "custodios_de_fondos_empresa_id_empresas_id_fk": {
           "name": "custodios_de_fondos_empresa_id_empresas_id_fk",
           "tableFrom": "custodios_de_fondos",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "custodios_de_fondos_custodio_usuario_id_usuarios_id_fk": {
           "name": "custodios_de_fondos_custodio_usuario_id_usuarios_id_fk",
           "tableFrom": "custodios_de_fondos",
-          "columnsFrom": [
-            "custodio_usuario_id"
-          ],
+          "columnsFrom": ["custodio_usuario_id"],
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "custodios_fondo_fk": {
           "name": "custodios_fondo_fk",
           "tableFrom": "custodios_de_fondos",
-          "columnsFrom": [
-            "fondo_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["fondo_id", "empresa_id"],
           "tableTo": "fondos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "custodios_arqueo_de_entrega_fk": {
           "name": "custodios_arqueo_de_entrega_fk",
           "tableFrom": "custodios_de_fondos",
-          "columnsFrom": [
-            "arqueo_de_entrega_id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsFrom": ["arqueo_de_entrega_id", "empresa_id", "fondo_id"],
           "tableTo": "arqueos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsTo": ["id", "empresa_id", "fondo_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1863,9 +1697,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -1873,9 +1705,7 @@
           "name": "alcance_caja_chica_fondos",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -2096,44 +1926,30 @@
         "fondos_empresa_id_empresas_id_fk": {
           "name": "fondos_empresa_id_empresas_id_fk",
           "tableFrom": "fondos",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "fondos_cuenta_bancaria_id_cuentas_bancarias_id_fk": {
           "name": "fondos_cuenta_bancaria_id_cuentas_bancarias_id_fk",
           "tableFrom": "fondos",
-          "columnsFrom": [
-            "cuenta_bancaria_id"
-          ],
+          "columnsFrom": ["cuenta_bancaria_id"],
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "fondos_localidad_fk": {
           "name": "fondos_localidad_fk",
           "tableFrom": "fondos",
-          "columnsFrom": [
-            "localidad_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["localidad_id", "empresa_id"],
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2142,10 +1958,7 @@
       "uniqueConstraints": {
         "fondos_id_empresa_unico": {
           "name": "fondos_id_empresa_unico",
-          "columns": [
-            "id",
-            "empresa_id"
-          ],
+          "columns": ["id", "empresa_id"],
           "nullsNotDistinct": false
         }
       },
@@ -2154,9 +1967,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -2164,18 +1975,14 @@
           "name": "alcance_ver",
           "as": "RESTRICTIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ',')) or 'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
         "alcance_cambiar": {
           "name": "alcance_cambiar",
           "as": "RESTRICTIVE",
           "for": "UPDATE",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -2183,9 +1990,7 @@
           "name": "alcance_eliminar",
           "as": "RESTRICTIVE",
           "for": "DELETE",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
       },
@@ -2347,50 +2152,30 @@
         "reposicion_comprobantes_empresa_id_empresas_id_fk": {
           "name": "reposicion_comprobantes_empresa_id_empresas_id_fk",
           "tableFrom": "reposicion_comprobantes",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "reposicion_comprobantes_reposicion_fk": {
           "name": "reposicion_comprobantes_reposicion_fk",
           "tableFrom": "reposicion_comprobantes",
-          "columnsFrom": [
-            "reposicion_id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsFrom": ["reposicion_id", "empresa_id", "fondo_id"],
           "tableTo": "reposiciones",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsTo": ["id", "empresa_id", "fondo_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "reposicion_comprobantes_comprobante_fk": {
           "name": "reposicion_comprobantes_comprobante_fk",
           "tableFrom": "reposicion_comprobantes",
-          "columnsFrom": [
-            "comprobante_id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsFrom": ["comprobante_id", "empresa_id", "fondo_id"],
           "tableTo": "comprobantes",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columnsTo": ["id", "empresa_id", "fondo_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2398,10 +2183,7 @@
       "compositePrimaryKeys": {
         "reposicion_comprobantes_reposicion_id_comprobante_id_pk": {
           "name": "reposicion_comprobantes_reposicion_id_comprobante_id_pk",
-          "columns": [
-            "reposicion_id",
-            "comprobante_id"
-          ]
+          "columns": ["reposicion_id", "comprobante_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2410,9 +2192,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -2420,9 +2200,7 @@
           "name": "alcance_caja_chica_fondos",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -2611,44 +2389,30 @@
         "reposiciones_empresa_id_empresas_id_fk": {
           "name": "reposiciones_empresa_id_empresas_id_fk",
           "tableFrom": "reposiciones",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "reposiciones_movimiento_id_movimientos_id_fk": {
           "name": "reposiciones_movimiento_id_movimientos_id_fk",
           "tableFrom": "reposiciones",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
+          "columnsFrom": ["movimiento_id"],
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "reposiciones_fondo_fk": {
           "name": "reposiciones_fondo_fk",
           "tableFrom": "reposiciones",
-          "columnsFrom": [
-            "fondo_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["fondo_id", "empresa_id"],
           "tableTo": "fondos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2657,20 +2421,12 @@
       "uniqueConstraints": {
         "reposiciones_numero_unico": {
           "name": "reposiciones_numero_unico",
-          "columns": [
-            "empresa_id",
-            "anio_de_numero",
-            "numero"
-          ],
+          "columns": ["empresa_id", "anio_de_numero", "numero"],
           "nullsNotDistinct": false
         },
         "reposiciones_llave_unica": {
           "name": "reposiciones_llave_unica",
-          "columns": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columns": ["id", "empresa_id", "fondo_id"],
           "nullsNotDistinct": false
         }
       },
@@ -2679,9 +2435,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -2689,9 +2443,7 @@
           "name": "alcance_caja_chica_fondos",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -2924,44 +2676,30 @@
         "vales_provisionales_empresa_id_empresas_id_fk": {
           "name": "vales_provisionales_empresa_id_empresas_id_fk",
           "tableFrom": "vales_provisionales",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "vales_provisionales_entregado_a_usuario_id_usuarios_id_fk": {
           "name": "vales_provisionales_entregado_a_usuario_id_usuarios_id_fk",
           "tableFrom": "vales_provisionales",
-          "columnsFrom": [
-            "entregado_a_usuario_id"
-          ],
+          "columnsFrom": ["entregado_a_usuario_id"],
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "set null"
         },
         "vales_provisionales_fondo_fk": {
           "name": "vales_provisionales_fondo_fk",
           "tableFrom": "vales_provisionales",
-          "columnsFrom": [
-            "fondo_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["fondo_id", "empresa_id"],
           "tableTo": "fondos",
           "schemaTo": "caja_chica",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2970,20 +2708,12 @@
       "uniqueConstraints": {
         "vales_numero_unico": {
           "name": "vales_numero_unico",
-          "columns": [
-            "empresa_id",
-            "anio_de_numero",
-            "numero"
-          ],
+          "columns": ["empresa_id", "anio_de_numero", "numero"],
           "nullsNotDistinct": false
         },
         "vales_llave_unica": {
           "name": "vales_llave_unica",
-          "columns": [
-            "id",
-            "empresa_id",
-            "fondo_id"
-          ],
+          "columns": ["id", "empresa_id", "fondo_id"],
           "nullsNotDistinct": false
         }
       },
@@ -2992,9 +2722,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -3002,9 +2730,7 @@
           "name": "alcance_caja_chica_fondos",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'caja-chica.fondos' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or fondo_id in (\n      select a.fondo_id from caja_chica.accesos_a_fondos a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
