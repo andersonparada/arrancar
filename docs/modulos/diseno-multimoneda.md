@@ -765,7 +765,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 |---|---|---|
 | **MM-B1** (servidor, datos) — hecho | Migración de §6.3 con rellenos y mensajes | MM-1 |
 | **MM-B2** (servidor, reglas) — hecho | §7.2 puntos 1 a 7, órdenes con moneda, DTO y auditoría | MM-B1, MM-5 |
-| **MM-B3** (servidor, reportes) | Saldos por cuenta, Flujo de efectivo (GTQ, línea de efecto del tipo, cuadre), Movimientos, por concepto, cheques caducos, intereses; Excel de cuentas con Moneda; monto en letras con moneda | MM-B2 |
+| **MM-B3** (servidor, reportes) — hecho | Saldos por cuenta, Flujo de efectivo (GTQ, línea de efecto del tipo, cuadre), Movimientos, por concepto, cheques caducos, intereses; Excel de cuentas con Moneda; monto en letras con moneda | MM-B2 |
 | **MM-B4** (cliente) | §15 Bancos | MM-B3, MM-6 |
 | **MM-B5** (servidor) | Respuestas de Bancos a las preguntas de §9.2 (fondo y conversiones; por revisar) | MM-B2, MM-D1 |
 
@@ -1877,3 +1877,43 @@ con `transferencia_entre_monedas_no_se_solicita` (422). Pendiente: si se quiere 
 Pruebas: unitarias del dominio (conversión, patas, reparto) y de los casos de uso de notas, cheques, transferencias y cuentas con
 dobles en memoria; de API: `bancos-multimoneda-reglas`, `-transferencias`, `-apertura` y `-ordenes`
 (`soporte/bancos-en-dolares.ts`).
+
+### MM-B3: lo programado
+
+Reportes de Bancos por moneda (§7.2 punto 8, §15 y §17), sin migración nueva. Regla común: **nunca se suman monedas distintas**;
+un total que cruza monedas va en quetzales (suma de los equivalentes guardados) y cada moneda lleva el suyo en la suya.
+
+- **Saldos por cuenta.** `SaldoDeCuentaDto.moneda`; `ReporteDeSaldosPorCuentaDto.porMoneda` (`bancos`, `sobregiros`, `tarjetas` y
+  `tarjetasConSaldoAFavor` de cada moneda, quetzales primero y siempre presentes). Los cuatro totales de nivel superior son los de
+  quetzales, así el cliente y las empresas sin Multimoneda no cambian. Excel: columna «Moneda» después del número y una fila de total
+  por cada moneda extranjera con cuentas («Total Bancos (USD)»).
+- **Flujo de efectivo** (siempre `moneda: 'GTQ'`). Totales y saldos usan `monto_en_quetzales` (y el de las líneas del desglose). Los
+  saldos en moneda extranjera (`saldosPorMonedaExtranjera`: monto y costo en quetzales, al inicio y al final) se llevan al tipo de
+  referencia del **día anterior a `desde`** y de `hasta` (`revaluarElEfectivo`); `revaluación = saldo × tipo − costo`. El efecto de las
+  variaciones es `revaluación(hasta) − revaluación(desde − 1)`. Control: `saldo al inicio + apertura + flujo neto + efecto = saldo al
+  final`, con los saldos ya revaluados; `efectoDelTipoDeCambio` va en el control y en el reporte (la línea). Sin saldos extranjeros no
+  se consulta ningún tipo. Una fecha futura (el mes en curso) se lleva a hoy; sin tipo utilizable el reporte falla con
+  `tipo_de_cambio_no_disponible` en vez de inventarlo. Las transferencias entre monedas aparecen en «Transferencias entre cuentas
+  propias» con su diferencial (no se ocultan, porque ya no se anulan entre sí).
+- **Movimientos por concepto** (`moneda: 'GTQ'`): entradas, salidas y neto en equivalentes. **Movimientos**: el saldo corrido es de
+  una cuenta (una moneda); el resumen «sin clasificar» suma equivalentes; el Excel suma Moneda, Tipo de cambio y Equivalente.
+- **Cheques caducos.** Cada cheque trae `moneda` y `montoEnQuetzales`; `montoTotal` es la suma de equivalentes y `porMoneda` lleva
+  cantidad y monto de cada moneda. La anulación en lote suma equivalentes. Excel: Moneda y Equivalente.
+- **Intereses y retenciones (V-11).** Bruto, ISR y neto siguen en la moneda de la cuenta; además `netoEnQuetzales` (el de la nota),
+  `isrRetenidoEnQuetzales` (ISR × tipo de la nota) e `interesBrutoEnQuetzales` (neto + ISR, para que la constancia cuadre al
+  centavo). Los totales generales van en quetzales y `porMoneda` trae los de cada moneda. Excel con columnas en la moneda y en
+  quetzales y una fila de total por moneda.
+- **Monto en letras (V-10).** `montoEnLetras(centavos, { singular, plural })` usa las letras del catálogo («Mil dólares con 25/100»,
+  «Un dólar», «Un millón de dólares»). El cheque y el comprobante usan `montoEnLetrasDelCheque` con la moneda del movimiento (la
+  consulta de impresión lee símbolo y letras de `core.monedas`); el monto en números lleva el símbolo de la moneda («US$***1,000.25»)
+  y el comprobante, el código. Una moneda extranjera sin letras: `MonedaSinLetras` (`moneda_sin_letras`, 422).
+- **Excel de cuentas bancarias:** columna «Moneda» (código; vacía = GTQ; otra solo con el módulo activo, por las reglas de MM-B2).
+
+**Decisiones.** (1) Los saldos al inicio y al final del control del flujo se muestran revaluados; el costo histórico sale de restarles
+la revaluación. (2) La revaluación usa la referencia (no compra ni venta). (3) El tipo del bruto de intereses no se consulta: se usa el
+de la nota. (4) El campo `monto` del reporte de movimientos sigue en la moneda de la cuenta; el cliente muestra el símbolo.
+(5) No se tocaron `consultas-de-acumulado`, sugerencias ni consumos por documentar (no mezclan monedas hoy: tarjetas en moneda
+extranjera quedan fuera de v1).
+Pruebas: unitarias de `montoEnLetras`, saldos por cuenta, flujo con revaluación, cheques caducos, intereses, impresión de cheques en
+dólares y columnas de Excel; de API `bancos-multimoneda-reportes` (saldos, flujo que cuadra con efecto de 400, por concepto, caducos,
+intereses y Excel de cuentas).

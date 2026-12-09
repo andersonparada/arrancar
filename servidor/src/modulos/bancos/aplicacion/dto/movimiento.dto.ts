@@ -170,7 +170,8 @@ export interface FiltroDeMovimientos {
 /**
  * Lo que falta clasificar (concepto «Sin clasificar») en un periodo y cuenta: solo los originales vigentes
  * (un inverso sigue a su original y no se cuenta dos veces). Los montos son la suma de los créditos y la de los
- * débitos y cheques, por separado, para no mezclar entradas con salidas.
+ * débitos y cheques, por separado, para no mezclar entradas con salidas. Siempre en quetzales: las cuentas en otra
+ * moneda suman por el equivalente de cada movimiento, nunca monedas distintas.
  */
 export interface ResumenDeSinClasificar {
   cantidad: number;

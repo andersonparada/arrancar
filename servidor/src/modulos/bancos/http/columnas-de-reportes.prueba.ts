@@ -19,12 +19,17 @@ describe('estadoEnTexto (Excel de Movimientos)', () => {
 
 describe('aFilasExportadasDeSaldos', () => {
   const total = { cantidadDeCuentas: 1, saldoEnLibros: '10.00', chequesPosfechados: '0.00', disponible: '10.00' };
-  const reporte = {
-    cuentas: [],
+  const sinCuentas = { ...total, cantidadDeCuentas: 0 };
+  const quetzales = {
+    moneda: 'GTQ',
     bancos: total,
     sobregiros: total,
-    tarjetas: { ...total, cantidadDeCuentas: 0 },
-    tarjetasConSaldoAFavor: { ...total, cantidadDeCuentas: 0 },
+    tarjetas: sinCuentas,
+    tarjetasConSaldoAFavor: sinCuentas,
+  };
+  const reporte = {
+    cuentas: [],
+    porMoneda: [quetzales],
     nota: 'Una nota',
   } as unknown as ReporteDeSaldosPorCuentaDto;
 
@@ -40,5 +45,20 @@ describe('aFilasExportadasDeSaldos', () => {
       disponible: null,
       atrasada: null,
     });
+  });
+
+  it('las monedas extranjeras llevan sus propios totales con la moneda en el nombre y en la columna', () => {
+    const dolares = {
+      moneda: 'USD',
+      bancos: total,
+      sobregiros: sinCuentas,
+      tarjetas: sinCuentas,
+      tarjetasConSaldoAFavor: sinCuentas,
+    };
+    const filas = aFilasExportadasDeSaldos({ ...reporte, porMoneda: [quetzales, dolares] });
+
+    expect(filas.find((fila) => fila.cuenta === 'Total Bancos (USD)')).toMatchObject({ moneda: 'USD' });
+    expect(filas.find((fila) => fila.cuenta === 'Total Sobregiros bancarios (USD)')).toBeUndefined();
+    expect(filas.find((fila) => fila.cuenta === 'Total Bancos')).toMatchObject({ moneda: null });
   });
 });

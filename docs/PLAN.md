@@ -6586,4 +6586,14 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de la empresa suman quetzales. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B2: lo programado»). Pendientes:
   V-5, V-7 y V-9 siguen sin dictamen del contador (se aplicó lo conservador del diseño); falta el umbral de aprobaciones en
   quetzales y la regla de la tarjeta bimonetaria.
-
+- **2026-12-02 · MM-B3 (Multimoneda, Bancos, servidor): reportes por moneda.** Ningún reporte de Bancos suma ya monedas distintas.
+  «Saldos por cuenta»: cada cuenta lleva su `moneda` y los totales sin compensar van por moneda (`porMoneda`; los de nivel superior
+  son los de quetzales); su Excel suma la columna Moneda y un total por moneda. «Flujo de efectivo» y «Movimientos por concepto»
+  van en quetzales (equivalente de cada movimiento y reparto del desglose); el flujo lleva a los saldos de apertura y cierre en
+  moneda extranjera al tipo del día anterior al inicio y del final, muestra «Efecto de las variaciones en el tipo de cambio» y
+  cuadra. «Cheques caducos» (también la anulación en lote) suma equivalentes y trae totales por moneda; «Intereses y retenciones»
+  lleva el ISR en quetzales al tipo de la nota (V-11); el resumen de «Sin clasificar» de Movimientos va en quetzales. Excel de
+  cuentas bancarias con la columna Moneda; los reportes exportan moneda, tipo y equivalente. El monto en letras usa las letras del
+  catálogo («MIL DÓLARES CON 25/100», «UN DÓLAR», V-10) y la moneda sin letras no se imprime (`moneda_sin_letras`, 422). Detalle y
+  decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B3: lo programado»). Pendientes: V-10 y V-11 sin dictamen del contador
+  (se aplicó lo conservador); el cliente (MM-B4) debe adaptarse a los nuevos campos.

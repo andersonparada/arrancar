@@ -7,6 +7,8 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Cheque } from '../../../dominio/cheque.js';
+import { MonedaSinLetras } from '../../../dominio/errores-de-moneda.js';
+import { QUETZALES_DEL_CHEQUE, type MonedaDelCheque } from '../../../dominio/moneda-del-cheque.js';
 import {
   ChequeNoImprimible,
   ChequeSinImprimirNoSeReimprime,
@@ -49,6 +51,7 @@ function chequeDe(numero: number, cambios: Partial<ChequeParaImprimir> = {}): Ch
       id: crypto.randomUUID(),
       fecha: '2026-11-18',
       montoCentavos: 112000,
+      moneda: QUETZALES_DEL_CHEQUE,
       beneficiario: 'JUAN PÉREZ LÓPEZ',
       conceptoNombre: 'Pago a proveedores',
       referencia: null,
@@ -127,6 +130,34 @@ describe('la vista previa', () => {
     expect(vista.cheques[0]!.zonaDelComprobante).toBeNull();
     expect(impresiones).toEqual([]);
     expect(entidades.get(cheque.chequeId)!.estaImpreso).toBe(false);
+  });
+
+  it('un cheque en dólares se escribe con letras y símbolo de dólares (V-10)', async () => {
+    const dolares: MonedaDelCheque = {
+      codigo: 'USD',
+      simbolo: 'US$',
+      letras: { singular: 'DÓLAR', plural: 'DÓLARES' },
+    };
+    const base = chequeDe(1);
+    const cheque = agregar({ ...base, movimiento: { ...base.movimiento!, montoCentavos: 100025, moneda: dolares } });
+
+    const vista = await casos.vista.ejecutar(operador, [cheque.chequeId]);
+
+    const campos = vista.cheques[0]!.cheque!.campos;
+    expect(campos.find((c) => c.clave === 'montoEnLetras')?.texto).toMatch(/^MIL DÓLARES CON 25\/100\*+$/);
+    expect(campos.find((c) => c.clave === 'montoEnNumeros')?.texto).toMatch(/^US\$\*+1,000\.25$/);
+    expect(vista.cheques[0]!.comprobante.cheque).toMatchObject({
+      moneda: 'USD',
+      montoEnLetras: 'MIL DÓLARES CON 25/100',
+    });
+  });
+
+  it('una moneda extranjera sin letras en el catálogo no se imprime', async () => {
+    const sinLetras: MonedaDelCheque = { codigo: 'EUR', simbolo: '€', letras: null };
+    const base = chequeDe(1);
+    const cheque = agregar({ ...base, movimiento: { ...base.movimiento!, moneda: sinLetras } });
+
+    await expect(casos.vista.ejecutar(operador, [cheque.chequeId])).rejects.toBeInstanceOf(MonedaSinLetras);
   });
 
   it('con un voucher dice dónde va el comprobante dentro de la hoja', async () => {

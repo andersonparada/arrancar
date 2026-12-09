@@ -61,3 +61,15 @@ export class TransferenciaEntreMonedasNoSeSolicita extends ReglaDeNegocioInfring
     );
   }
 }
+
+/** La moneda del cheque no tiene sus letras en el catálogo: no se puede escribir el monto con letras (V-10). */
+export class MonedaSinLetras extends ReglaDeNegocioInfringida {
+  readonly codigo = 'moneda_sin_letras';
+
+  constructor(moneda: string) {
+    super(
+      `La moneda ${moneda} no tiene escritas sus letras (singular y plural) en el catálogo: no se puede imprimir el monto.`,
+      { moneda },
+    );
+  }
+}

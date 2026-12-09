@@ -1,5 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/plantillas.js';
+import type { MonedaDelCheque } from '../../dominio/moneda-del-cheque.js';
 import type { FormatoDeCheque } from '../../dominio/formatos-de-cheque/tipos.js';
 import type { DetalleDelOrigenDto, ImpresionRegistradaDto } from '../dto/impresion-de-cheque.dto.js';
 
@@ -20,6 +21,7 @@ export interface ChequeParaImprimir {
     id: string;
     fecha: string;
     montoCentavos: number;
+    moneda: MonedaDelCheque;
     beneficiario: string;
     conceptoNombre: string;
     referencia: string | null;

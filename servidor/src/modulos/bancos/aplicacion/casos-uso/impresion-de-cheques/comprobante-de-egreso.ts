@@ -1,5 +1,5 @@
-import { montoEnLetras } from '../../../../core/compartido/dominio/monto-en-letras.js';
 import { deCentavos } from '../../../dominio/centavos.js';
+import { montoEnLetrasDelCheque } from '../../../dominio/moneda-del-cheque.js';
 import { MODULO_CUENTAS_POR_PAGAR } from '../../../dominio/origen-de-movimiento.js';
 import type { ComprobanteDeEgresoDto, DetalleDelOrigenDto } from '../../dto/impresion-de-cheque.dto.js';
 import type { ChequeParaImprimir } from '../../puertos/impresion-de-cheques.js';
@@ -27,7 +27,8 @@ const datosDelCheque = (cheque: ChequeParaImprimir): ComprobanteDeEgresoDto['che
     fecha: movimiento.fecha,
     beneficiario: movimiento.beneficiario,
     monto: deCentavos(movimiento.montoCentavos),
-    montoEnLetras: montoEnLetras(movimiento.montoCentavos).toLocaleUpperCase('es-GT'),
+    moneda: movimiento.moneda.codigo,
+    montoEnLetras: montoEnLetrasDelCheque(movimiento.montoCentavos, movimiento.moneda),
     concepto: movimiento.conceptoNombre,
     referencia: movimiento.referencia,
     observaciones: movimiento.observaciones,

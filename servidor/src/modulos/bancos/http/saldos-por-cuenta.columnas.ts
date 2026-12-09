@@ -1,14 +1,17 @@
+import { MONEDA_BASE } from '../../core/monedas/dominio/moneda.js';
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 import type {
   MesDeConciliacionDto,
   ReporteDeSaldosPorCuentaDto,
   SaldoDeCuentaDto,
   TotalDeSaldosDto,
+  TotalesDeUnaMonedaDto,
 } from '../aplicacion/dto/saldos-por-cuenta.dto.js';
 
 /** Una fila del Excel: una cuenta o el total de un lado (Bancos o Sobregiros bancarios), sin compensar. */
 export interface FilaExportadaDeSaldos {
   cuenta: string;
+  moneda: string | null;
   banco: string | null;
   numero: string | null;
   saldoEnLibros: string | null;
@@ -32,6 +35,7 @@ export const mesEnTexto = (mes: MesDeConciliacionDto | null): string | null =>
 
 const deCuenta = (cuenta: SaldoDeCuentaDto): FilaExportadaDeSaldos => ({
   cuenta: cuenta.cuentaBancariaNombre,
+  moneda: cuenta.moneda,
   banco: cuenta.bancoNombre,
   numero: cuenta.numero,
   saldoEnLibros: cuenta.saldoEnLibros,
@@ -47,8 +51,9 @@ const deCuenta = (cuenta: SaldoDeCuentaDto): FilaExportadaDeSaldos => ({
   observacion: cuenta.fondosInsuficientes ? OBSERVACION_DE_FONDOS : null,
 });
 
-const deTotal = (nombre: string, total: TotalDeSaldosDto): FilaExportadaDeSaldos => ({
+const deTotal = (nombre: string, total: TotalDeSaldosDto, moneda: string | null = null): FilaExportadaDeSaldos => ({
   cuenta: nombre,
+  moneda,
   banco: null,
   numero: null,
   saldoEnLibros: total.saldoEnLibros,
@@ -73,21 +78,29 @@ const deNota = (nota: string): FilaExportadaDeSaldos => ({
   observacion: nota,
 });
 
-/** Los totales de las tarjetas de crédito solo salen si hay tarjetas de ese lado: sin ellas el Excel queda como antes. */
-const totalesDeTarjetas = (reporte: ReporteDeSaldosPorCuentaDto): FilaExportadaDeSaldos[] =>
-  [
-    { nombre: 'Total Tarjetas de crédito (saldo por pagar)', total: reporte.tarjetas },
-    { nombre: 'Total Tarjetas de crédito con saldo a favor', total: reporte.tarjetasConSaldoAFavor },
-  ]
-    .filter(({ total }) => total.cantidadDeCuentas > 0)
-    .map(({ nombre, total }) => deTotal(nombre, total));
+/** Los totales de una moneda; los de tarjetas solo salen si hay tarjetas de ese lado. Fuera de quetzales llevan la moneda. */
+function totalesDeUnaMoneda(totales: TotalesDeUnaMonedaDto): FilaExportadaDeSaldos[] {
+  const { moneda } = totales;
+  const sufijo = moneda === MONEDA_BASE ? '' : ` (${moneda})`;
+  const marca = moneda === MONEDA_BASE ? null : moneda;
+  const tarjetas = [
+    { nombre: 'Total Tarjetas de crédito (saldo por pagar)', total: totales.tarjetas },
+    { nombre: 'Total Tarjetas de crédito con saldo a favor', total: totales.tarjetasConSaldoAFavor },
+  ].filter(({ total }) => total.cantidadDeCuentas > 0);
+  const depositos = [
+    { nombre: 'Total Bancos', total: totales.bancos },
+    { nombre: 'Total Sobregiros bancarios', total: totales.sobregiros },
+  ].filter(({ total }) => moneda === MONEDA_BASE || total.cantidadDeCuentas > 0);
+  return [
+    ...depositos.map(({ nombre, total }) => deTotal(`${nombre}${sufijo}`, total, marca)),
+    ...tarjetas.map(({ nombre, total }) => deTotal(`${nombre}${sufijo}`, total, marca)),
+  ];
+}
 
-/** Las cuentas y, al final, los totales sin compensar; la última fila repite la nota del disponible. */
+/** Las cuentas y, al final, los totales sin compensar de cada moneda; la última fila repite la nota del disponible. */
 export const aFilasExportadasDeSaldos = (reporte: ReporteDeSaldosPorCuentaDto): FilaExportadaDeSaldos[] => [
   ...reporte.cuentas.map(deCuenta),
-  deTotal('Total Bancos', reporte.bancos),
-  deTotal('Total Sobregiros bancarios', reporte.sobregiros),
-  ...totalesDeTarjetas(reporte),
+  ...reporte.porMoneda.flatMap(totalesDeUnaMoneda),
   deNota(reporte.nota),
 ];
 
@@ -103,6 +116,7 @@ export const columnasDeSaldosPorCuenta: Columna[] = [
   { clave: 'cuenta', titulo: 'Cuenta', requerido: true, tipo: 'texto' },
   { clave: 'banco', titulo: 'Banco', requerido: false, tipo: 'texto' },
   { clave: 'numero', titulo: 'Número', requerido: false, tipo: 'texto' },
+  { clave: 'moneda', titulo: 'Moneda', requerido: false, tipo: 'texto' },
   decimal('saldoEnLibros', 'Saldo en libros', true),
   decimal('chequesPosfechados', 'Cheques posfechados', true),
   decimal('disponible', 'Disponible', true),
