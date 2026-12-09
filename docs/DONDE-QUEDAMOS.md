@@ -60,6 +60,14 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**`main` 2026-12-09 (`a18a6e5f`): unido Ventas y cobros al día** — VYC-F2 (caja exige Bancos), CXC-3d (efectivo directo ligado
+a su depósito; depositarlo o anular el depósito exige la función Cartera), CXC-2c (pantalla Aplicar nota de crédito) y VCJ-10
+(depósito del turno confirmado en Bancos). Antes, `e89cfe64`: cheques IC-17 e IC-19 unidos con IC-18. Suite: servidor 13689,
+cliente 4088, generador 46 (dos archivos fallaron por «out of shared memory» y pasaron solos).
+Flujos activos al 12-09 01:47: Multimoneda/Bancos/Inventarios (`wf_85a83d5d-706`, revisa MM-C4), Ganadería y Cultivos
+(`wf_532d60d2-064`, GAN-4, CU-1c, CU-2), Planilla (`wf_92c85289-90a`, revisa PL-3). Aprobados sin unir: GAN-1a `-5e7-1`, GAN-1
+`-5e7-18`, GAN-1e `-89c-4`, GAN-1c `-89c-6`, CU-0a `-89c-3`, CU-0b `-5e7-3`, CU-0c `-5e7-4`, CU-0d `-5e7-5`.
+
 **`main` 2026-12-08 (`bd7f8df3`): unido Contabilidad CT-0a3, CT-0c, CT-0d, CT-5, CT-11, CT-12; cheques IC-12 a IC-16 e IC-18;
 Inventarios VCJ-3 y REC-2.** Suite: servidor 13614, cliente 3937, generador 46, sin saltadas. Pendientes de unir: IC-17 e IC-19 (unión
 con IC-18 en `wf_772d1fc2-f08`), VYC-F2+CXC-3d+CXC-2c+VCJ-10 (puesta al día en `wf_bb0ffcb2-d30`, worktree `wf_f9c949df-9aa-3`),
