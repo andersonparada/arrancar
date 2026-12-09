@@ -8,6 +8,7 @@ import type { PlanillaParaLeer } from '../../puertos/puertos-de-calculo.js';
 import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
 import type { ReciboParaGuardar } from '../../puertos/puertos-de-recibos.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
+import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { planillaParaModificar } from './dependencias-de-planillas.js';
 
 /** Lo que responde calcular: la planilla con sus totales y quienes quedaron sin recibo. */
@@ -60,19 +61,15 @@ export class CalcularPlanilla {
     const novedadIds = calculados.recibos.flatMap(({ persona }) => persona.novedades.map(({ id }) => id));
     await recibos.reemplazar(planilla, { recibos: await this.paraGuardar(planilla, calculados), novedadIds });
     const trabajadorIds = calculados.recibos.map(({ persona }) => persona.trabajadorId);
-    const { cambios: delCalculo } = await cambios.desdeLaUltimaAprobada(planilla, trabajadorIds);
-    const base = { planillaId: planilla.planillaId, localidadId: null, referenciaId: null };
-    const propias: Intervencion = { ...base, usuarioId: operador.usuarioId, papel: 'calculo' };
-    await intervinientes.anotar([
-      propias,
-      ...delCalculo.map((cambio): Intervencion => ({
-        ...base,
-        usuarioId: cambio.usuarioId,
-        papel: cambio.papel,
-        referenciaId: cambio.referenciaId ?? cambio.trabajadorId,
-        localidadId: cambio.localidadId,
-      })),
-    ]);
+    const { cambios: delCalculo } = await cambios.desdeLaUltimaAprobada(planilla, trabajadorIds, { verMontos: true });
+    const propias: Intervencion = {
+      planillaId: planilla.planillaId,
+      usuarioId: operador.usuarioId,
+      papel: 'calculo',
+      referenciaId: null,
+      localidadId: null,
+    };
+    await intervinientes.anotar([propias, ...intervencionesDeCambios(planilla.planillaId, delCalculo)]);
   }
 
   /** Los recibos con su numeración (la que ya tenían al recalcular, o la siguiente del correlativo) y su costo. */

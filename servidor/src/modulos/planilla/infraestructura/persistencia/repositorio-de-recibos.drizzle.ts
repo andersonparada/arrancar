@@ -70,6 +70,23 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
     await transaccion.delete(lineasDeRecibo).where(eq(lineasDeRecibo.id, ajustada.id));
     await transaccion.insert(lineasDeRecibo).values(filaDeLinea(ajustada, recibo));
     await transaccion.update(recibos).set(totalesDelRecibo(ajuste)).where(eq(recibos.id, reciboId));
+    await this.actualizarCosto(reciboId, ajuste);
+  }
+
+  /**
+   * El costo por destino sigue cuadrando con el recibo: `salarial + cargas = devengado + aportes + provisiones`. La
+   * aplicación no puede actualizar el costo (se reescribe): se borra y se vuelve a insertar con los totales nuevos.
+   */
+  private async actualizarCosto(reciboId: string, { totales }: ReciboAjustado): Promise<void> {
+    const transaccion = transaccionEnCurso();
+    const previos = await transaccion.select().from(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
+    await transaccion.delete(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
+    const nuevos = previos.map(({ id: _id, ...fila }) => ({
+      ...fila,
+      salarial: deCentavos(totales.devengado),
+      cargas: deCentavos(totales.aportes + totales.provisiones),
+    }));
+    if (nuevos.length > 0) await transaccion.insert(costosDeRecibo).values(nuevos);
   }
 
   async invalidar(planillaId: string): Promise<void> {

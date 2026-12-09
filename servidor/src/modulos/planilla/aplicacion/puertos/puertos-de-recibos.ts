@@ -3,6 +3,7 @@ import type { ReciboAjustado, LineaGuardada } from '../../dominio/ajuste-de-line
 import type { LineaParaElEvento } from '../../dominio/eventos-de-planilla.js';
 import type { NumeracionDePlanilla, TotalesDePlanilla } from '../../dominio/planilla.js';
 import type { CostoDeRecibo } from '../../dominio/reparto-de-costo.js';
+import type { VistaDeMontos } from '../dto/planilla.dto.js';
 import type { CambioDeLaFicha, ReciboDto } from '../dto/recibo.dto.js';
 import type { PersonaParaCalcular, PlanillaParaLeer } from './puertos-de-calculo.js';
 
@@ -62,9 +63,13 @@ export interface ConsultasDeAprobacion {
 
 /** Los cambios que cuentan para quien aprueba (S1): altas, salario, cuenta, novedades de monto y ajustes. */
 export interface ConsultasDeCambios {
-  /** Desde la última planilla aprobada del grupo; `desde` es cuándo se aprobó, o `null` si no hay. */
+  /**
+   * Desde la última planilla aprobada del grupo; `desde` es cuándo se aprobó, o `null` si no hay. Sin ver montos no se
+   * entregan los cambios de salario ni de cuenta (recursos sensibles de la auditoría).
+   */
   desdeLaUltimaAprobada(
     planilla: { planillaId: string; grupoDePagoId: string },
     trabajadorIds: string[],
+    vista: VistaDeMontos,
   ): Promise<{ desde: string | null; cambios: CambioDeLaFicha[] }>;
 }

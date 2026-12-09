@@ -11,6 +11,7 @@ import {
   type DependenciasDeCalculo,
 } from './dependencias-de-calculo.js';
 import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { datosDelEvento } from './datos-del-evento.js';
 
 export class AprobarPlanilla {
@@ -35,6 +36,7 @@ export class AprobarPlanilla {
       const planilla = await planillaParaModificar(planillas, datos.planillaId);
       planilla.exigirCalculada();
       await exigirAlcanceCompleto(this.dependencias.aprobacion, datos.planillaId);
+      await this.anotarLosCambiosPosteriores(planilla.instantanea().id.valor, datos.vista);
       const decision = await this.decidir(operador, planilla.instantanea(), datos.solicitud);
       planilla.aprobar({ usuarioId: operador.usuarioId, en: new Date() }, decision);
       await planillas.guardar(planilla);
@@ -48,6 +50,22 @@ export class AprobarPlanilla {
       await eventos.publicar([new PlanillaAprobada(await datosDelEvento(consultasDeRecibos, planilla.instantanea()))]);
       return proyectarMontosDePlanilla(aprobada, datos.vista);
     });
+  }
+
+  /**
+   * Lo que cambió después de calcular (cuenta, salario, altas) también cuenta (S1): quien lo hizo queda como interviniente
+   * antes de decidir, de modo que no pueda aprobar el desvío que él mismo hizo.
+   */
+  private async anotarLosCambiosPosteriores(planillaId: string, vista: VistaDeMontos): Promise<void> {
+    const { consultasDeRecibos, cambios, intervinientes, planillas } = this.dependencias;
+    const planilla = (await planillaParaModificar(planillas, planillaId)).instantanea();
+    const trabajadorIds = (await consultasDeRecibos.listar(planillaId)).map(({ trabajadorId }) => trabajadorId);
+    const { cambios: lista } = await cambios.desdeLaUltimaAprobada(
+      { planillaId, grupoDePagoId: planilla.grupoDePagoId },
+      trabajadorIds,
+      vista,
+    );
+    await intervinientes.anotar(intervencionesDeCambios(planillaId, lista));
   }
 
   private async decidir(

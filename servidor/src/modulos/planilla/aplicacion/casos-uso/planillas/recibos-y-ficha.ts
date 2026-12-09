@@ -32,7 +32,8 @@ export class CambiosDesdeLaUltimaAprobada {
    * La ficha de aprobación (S1): los cambios desde la última planilla aprobada del grupo (altas, salario, cuenta bancaria,
    * novedades de monto y ajustes), cada uno con su autor y su fecha, y cuántos recibos piden un motivo. No lleva montos.
    */
-  ejecutar(operador: Operador, planillaId: string): Promise<FichaDeAprobacion> {
+  ejecutar(operador: Operador, datos: { planillaId: string; vista: VistaDeMontos }): Promise<FichaDeAprobacion> {
+    const { planillaId, vista } = datos;
     const { unidadDeTrabajo, planillas, consultasDeRecibos, cambios, aprobacion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = (await planillaExistente(planillas, planillaId)).instantanea();
@@ -40,6 +41,7 @@ export class CambiosDesdeLaUltimaAprobada {
       const { desde, cambios: lista } = await cambios.desdeLaUltimaAprobada(
         { planillaId, grupoDePagoId: planilla.grupoDePagoId },
         trabajadorIds,
+        vista,
       );
       const hallazgos = await aprobacion.hallazgos(planillaId);
       return { planillaId, desde, cambios: lista, ...hallazgos };

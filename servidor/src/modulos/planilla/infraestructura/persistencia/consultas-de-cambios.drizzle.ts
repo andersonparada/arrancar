@@ -1,11 +1,19 @@
 import { and, eq, gt, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import { filtroDeAuditoria } from '../../../core/bitacora/filtro-de-auditoria.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
+import type { VistaDeMontos } from '../../aplicacion/dto/planilla.dto.js';
 import type { CambioDeLaFicha } from '../../aplicacion/dto/recibo.dto.js';
 import type { ConsultasDeCambios } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { PapelDeInterviniente } from '../../dominio/datos-de-planilla.js';
-import { cuentasAuditadas, condicionesAuditadas, persona, type FilaDeCambio } from './cambios-auditados.drizzle.js';
+import {
+  cuentasAuditadas,
+  condicionesAuditadas,
+  persona,
+  type FilaDeCambio,
+  type OpcionesDeLectura,
+} from './cambios-auditados.drizzle.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { novedades } from './novedades.tablas.js';
 import { planillas } from './planillas.tablas.js';
@@ -38,10 +46,12 @@ export class ConsultasDeCambiosDrizzle implements ConsultasDeCambios {
   async desdeLaUltimaAprobada(
     planilla: { planillaId: string; grupoDePagoId: string },
     trabajadorIds: string[],
+    vista: VistaDeMontos,
   ): Promise<{ desde: string | null; cambios: CambioDeLaFicha[] }> {
     const desde = await this.cuandoSeAprobo(planilla);
+    const permisos: ReadonlySet<string> = new Set(vista.verMontos ? ['planilla.montos.ver'] : []);
     const cambios = [
-      ...(trabajadorIds.length === 0 ? [] : await this.delTrabajador(trabajadorIds, desde)),
+      ...(trabajadorIds.length === 0 ? [] : await this.delTrabajador(trabajadorIds, { desde, permisos })),
       ...(await this.delaPlanilla(planilla.planillaId)),
     ];
     return { desde, cambios: await this.conNombres(cambios) };
@@ -63,12 +73,13 @@ export class ConsultasDeCambiosDrizzle implements ConsultasDeCambios {
   }
 
   /** Altas, cambios de cuenta y cambios de condición de las personas, desde la fecha. */
-  private async delTrabajador(ids: string[], desde: string | null): Promise<CambioDeLaFicha[]> {
+  private async delTrabajador(ids: string[], opciones: OpcionesDeLectura): Promise<CambioDeLaFicha[]> {
+    const { desde } = opciones;
     return [
       ...(await this.altas(ids, desde)).flatMap(alFinalDeLaFicha('alta_de_trabajador')),
-      ...(await this.cuentas(ids, desde)).flatMap(alFinalDeLaFicha('cambio_de_cuenta')),
-      ...(await cuentasAuditadas(ids, desde)).flatMap(alFinalDeLaFicha('cambio_de_cuenta')),
-      ...(await condicionesAuditadas(ids, desde)).flatMap(alFinalDeLaFicha('cambio_de_salario')),
+      ...(await this.cuentas(ids, opciones)).flatMap(alFinalDeLaFicha('cambio_de_cuenta')),
+      ...(await cuentasAuditadas(ids, opciones)).flatMap(alFinalDeLaFicha('cambio_de_cuenta')),
+      ...(await condicionesAuditadas(ids, opciones)).flatMap(alFinalDeLaFicha('cambio_de_salario')),
     ];
   }
 
@@ -85,7 +96,8 @@ export class ConsultasDeCambiosDrizzle implements ConsultasDeCambios {
       .where(and(inArray(trabajadores.id, ids), despuesDe(trabajadores.creadoEn, desde)));
   }
 
-  private cuentas(ids: string[], desde: string | null) {
+  private async cuentas(ids: string[], { desde, permisos }: OpcionesDeLectura) {
+    if (!filtroDeAuditoria.puedeVer('planilla.trabajadores', permisos)) return [];
     return transaccionEnCurso()
       .select({
         ...persona,

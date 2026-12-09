@@ -86,5 +86,8 @@ export class CalculoControlador {
     });
 
   cambios = (solicitud: ConParams) =>
-    this.casosDeUso.cambios.ejecutar(operadorDe(solicitud), solicitud.params.planillaId);
+    this.casosDeUso.cambios.ejecutar(operadorDe(solicitud), {
+      planillaId: solicitud.params.planillaId,
+      vista: vistaDeMontosDe(solicitud),
+    });
 }

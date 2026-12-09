@@ -1,4 +1,5 @@
 import { and, eq, gt, inArray, sql, type SQL } from 'drizzle-orm';
+import { filtroDeAuditoria } from '../../../core/bitacora/filtro-de-auditoria.js';
 import { auditoria } from '../../../core/compartido/infraestructura/persistencia/auditoria.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
@@ -23,6 +24,12 @@ export const persona = {
   localidadId: trabajadores.localidadId,
 };
 
+/** Qué se lee y quién mira: sin el permiso del recurso sensible (S15) no se entrega quién ni cuándo lo cambió. */
+export interface OpcionesDeLectura {
+  desde: string | null;
+  permisos: ReadonlySet<string>;
+}
+
 const despuesDeLaFecha = (desde: string | null): SQL | undefined =>
   desde === null ? undefined : gt(auditoria.creadoEn, new Date(desde));
 
@@ -31,7 +38,9 @@ const despuesDeLaFecha = (desde: string | null): SQL | undefined =>
  * que guarda a todos los que tocaron la condición y no solo al último (S1): si alguien sube un salario y otra persona toca
  * después la misma condición, el primero sigue siendo interviniente.
  */
-export function condicionesAuditadas(ids: string[], desde: string | null): Promise<FilaDeCambio[]> {
+export async function condicionesAuditadas(ids: string[], opciones: OpcionesDeLectura): Promise<FilaDeCambio[]> {
+  const { desde, permisos } = opciones;
+  if (!filtroDeAuditoria.puedeVer('planilla.condiciones', permisos)) return [];
   return transaccionEnCurso()
     .select({ ...persona, usuarioId: auditoria.usuarioId, en: auditoria.creadoEn, referenciaId: condiciones.id })
     .from(auditoria)
@@ -50,7 +59,9 @@ export function condicionesAuditadas(ids: string[], desde: string | null): Promi
 }
 
 /** Quienes cambiaron la cuenta de pago de las personas desde la fecha: las correcciones de la ficha donde la cuenta cambió. */
-export function cuentasAuditadas(ids: string[], desde: string | null): Promise<FilaDeCambio[]> {
+export async function cuentasAuditadas(ids: string[], opciones: OpcionesDeLectura): Promise<FilaDeCambio[]> {
+  const { desde, permisos } = opciones;
+  if (!filtroDeAuditoria.puedeVer('planilla.trabajadores', permisos)) return [];
   const cambioLaCuenta = sql`(${auditoria.anterior} -> 'despues' ->> 'cuentaCambiadaEn') is distinct from (${auditoria.anterior} -> 'antes' ->> 'cuentaCambiadaEn')`;
   return transaccionEnCurso()
     .select({ ...persona, usuarioId: auditoria.usuarioId, en: auditoria.creadoEn, referenciaId: sql<null>`null` })
