@@ -6,6 +6,7 @@ import { rutasDeRazas } from './composicion/razas.js';
 import { rutasDeProductosSanitarios } from './composicion/productos-sanitarios.js';
 import { rutasDeEstablecimientos } from './composicion/establecimientos.js';
 import { rutasDeAnimales } from './composicion/animales.js';
+import { rutasDeCatalogosDeGanaderia } from './composicion/catalogos.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -63,6 +64,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeProductosSanitarios(),
     rutasDeEstablecimientos(),
     rutasDeAnimales(),
+    rutasDeCatalogosDeGanaderia(),
     // generador: rutas
   ]),
 };

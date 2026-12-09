@@ -1244,7 +1244,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-0d** | Adendas en otros diseños: INV-GA en `diseno-inventarios.md` §3.7 y §9; orden `cuentas-por-cobrar.obtener_venta` en `diseno-ventas-y-caja.md` §13; nota de roles futuros en `diseno-contabilidad.md` §3.9 | arquitecto | — | GP-7 (solo la de Ventas) |
 | **GAN-1** (HECHO 2026-12-02) | Esqueleto de `ganaderia` (`dependeDe: ['parcelas']`, `usaTablasDe: ['libro-de-compras', 'inventarios']`), configuración (§11.4), `establecimientos` (con `tenencia` y titular), `fierros` (sin archivos), `razas` (semilla perezosa), `productos_sanitarios` (con `articulo_id`), migración `0000`, `RESTRICCIONES_DE_GANADERIA` (§5.20, crece en cada paso), permisos de catálogos, Excel de catálogos, contratos vacíos; pruebas de tablas, aislamiento por finca y llaves entre esquemas **+ §22.4** | backend | GAN-1a | GP-1, GP-3 |
 | **GAN-1a** (HECHO 2026-12-02) | Core: `politicaPorPadreConAlcance` y `politicasDeDosLocalidades` en `core/base-datos/alcance.ts` (con `validar()`), con sus pruebas de aislamiento sobre tablas de prueba | backend | — | — |
-| GAN-1c | Catálogos (generador): Fierros, Razas, Productos sanitarios, Establecimientos | frontend | GAN-1 | — |
+| GAN-1c (HECHO 2026-12-08) | Catálogos (generador): Fierros, Razas, Productos sanitarios, Establecimientos | frontend | GAN-1 | — |
 | **GAN-2** | `animales`, `categorias_de_animales`, `ubicaciones` (sin traslados aún), `fierros_de_animales`, `cambios_de_identificacion` (y `propiedades_de_animales` si GP-13 = a) (`0001`, `0002 --custom`); políticas de padre en cada historial; alta, edición (auditoría `corregir` de los datos que fijan la categoría), cambio de identificación, reclasificación, eliminación; aviso de DIIO ya existido; `categoria-propuesta.ts`; Excel de inventario inicial (medido contra el `statement_timeout`); recurso permanente `ganaderia.animales`; prueba de los únicos parciales (sin datos del otro animal en el mensaje), de las copias y del aislamiento por tabla **+ §22.4** | backend | GAN-1 | GP-4, GP-5, GP-13 |
 | GAN-2c | Hato (lista y buscador), ficha (Datos y Línea de tiempo), formulario de alta; Administración → Animales con Excel; conversión kg/lb | frontend | GAN-2, GAN-1c | — |
 | GAN-1e (NO APLICA, 2026-12-08), GAN-2e (NO APLICA, 2026-12-08) | **Solo si** GAN-1 o GAN-2 se unieron sin §22.4: pasos de ajuste (§22.4.1) | backend | GAN-1, GAN-2 | — |
@@ -1277,6 +1277,21 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9) | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
+
+**GAN-1c (hecho, 2026-12-08).** Pantallas de Fierros, Razas, Productos sanitarios y Establecimientos (Administración), salidas de
+`npm run generar -- recurso` (el generador exige la marca `// generador: ventanas` en `textos.ts`, que el esqueleto no traía) y completadas a
+mano. Decisiones:
+
+1. **Listas para elegir sin permisos ajenos:** `GET /ganaderia/catalogos` (servidor, `ObtenerCatalogosDeGanaderia`) da fincas y terceros a quien
+   puede crear o editar establecimientos, y artículos de Inventarios a quien puede crear o editar productos sanitarios; el resto va vacío y
+   quien solo mira recibe 403. El cliente no las pide si no tiene el permiso (`usarCatalogos(permisos)`), así no sale un aviso inútil.
+2. **Establecimientos:** la tarjeta lleva el nombre de la finca; el titular se elige de los terceros o se escribe (con tercero, el nombre
+   escrito no se manda); la fecha de inscripción solo aparece y se manda con «Inscrito en el MAGA»; las especies son casillas de las
+   habilitadas por la empresa (`ganaderia.especies.habilitadas`) más las que el registro ya tenía; solo se exporta (no hay importar).
+3. **Razas:** el selector de especie ofrece las habilitadas (y la actual si ya no lo está); una raza nueva empieza con la primera habilitada.
+4. **Eliminar** en fierros, razas, productos y establecimientos con confirmación que recuerda que, si ya se usó, la salida es inactivar
+   (`usarEliminacionDeCatalogo`); el servidor responde 409 si está en uso.
+5. Un finca o tercero inactivo que el registro ya tiene se sigue mostrando en su selector (`conOpcionActual`).
 
 **GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
 `politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en
