@@ -75,6 +75,14 @@ function exigirUnPrincipalPorDestino(productos: readonly DatosDeProducto[]): voi
     throw new ProductoDeCultivoInvalido(
       'Un producto principal sin destino no puede convivir con principales de un destino.',
     );
+  exigirPrincipalEnCadaDestino(productos, destinos);
+}
+
+/** Todo destino con productos necesita su principal, salvo que exista un principal sin destino. */
+function exigirPrincipalEnCadaDestino(productos: readonly DatosDeProducto[], conPrincipal: ReadonlySet<string>): void {
+  if (conPrincipal.has(SIN_DESTINO)) return;
+  const sinPrincipal = productos.some((producto) => !conPrincipal.has(llaveDeDestino(producto)) && producto.destinoId);
+  if (sinPrincipal) throw new ProductoDeCultivoInvalido('Cada destino con productos necesita su producto principal.');
 }
 
 function exigirArticulos(productos: readonly DatosDeProducto[], articulos: ReadonlyMap<string, ArticuloDeProducto>) {

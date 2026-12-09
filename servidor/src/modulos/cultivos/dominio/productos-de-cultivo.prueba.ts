@@ -122,6 +122,20 @@ describe('productos de un cultivo', () => {
     expect(() => validarProductosDeCultivo(lista, catalogo)).toThrow(CalidadesEnUnidadesDistintas);
   });
 
+  it('todo destino con productos necesita su principal', () => {
+    const lista = [producto('a', { destinoId: 'grano' }), coproducto('b', { destinoId: 'silo' })];
+
+    expect(() => validarProductosDeCultivo(lista, articulos(articulo('a'), articulo('b')))).toThrow(
+      ProductoDeCultivoInvalido,
+    );
+  });
+
+  it('un principal sin destino cubre los destinos de los demás productos', () => {
+    const lista = [producto('a'), coproducto('b', { destinoId: 'silo' })];
+
+    expect(() => validarProductosDeCultivo(lista, articulos(articulo('a'), articulo('b')))).not.toThrow();
+  });
+
   it('un principal sin destino no convive con principales de un destino', () => {
     const catalogo = articulos(articulo('a'), articulo('b'));
     const lista = [producto('a'), producto('b', { destinoId: 'grano' })];
