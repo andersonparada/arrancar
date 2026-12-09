@@ -1,4 +1,4 @@
-import { LoteInvalido } from './errores-de-lotes.js';
+import { LoteInvalido, type HistoriaDelLote } from './errores-de-lotes.js';
 import type { DatosEditablesDeLote } from './lote.js';
 
 const FORMA_DEL_CODIGO = /^[A-Z0-9-]{1,20}$/;
@@ -28,3 +28,12 @@ function exigirMetas(datos: DatosEditablesDeLote): void {
 
 /** Mayor que cero y menor que el tope. */
 const enRango = (valor: string, tope: number): boolean => Number(valor) > 0 && Number(valor) < tope;
+
+/** El inicio del lote no pasa de su primera entrada ni de su primer traslado. */
+export function exigirInicioConLaHistoria(fechaDeInicio: string, historia: HistoriaDelLote): void {
+  const { primeraEntrada, primerTraslado } = historia;
+  if (primeraEntrada !== null && fechaDeInicio > primeraEntrada)
+    throw new LoteInvalido('El inicio del lote no puede ser posterior a la entrada de un animal.');
+  if (primerTraslado !== null && fechaDeInicio > primerTraslado)
+    throw new LoteInvalido('El inicio del lote no puede ser posterior a un traslado del lote.');
+}

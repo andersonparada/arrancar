@@ -52,8 +52,17 @@ export class AnularTraslado {
       throw new TrasladoNoEsElUltimo('Después de este traslado hubo otro movimiento de alguno de sus animales.');
     exigirSinLotesDeOtraFinca(ubicaciones, { loteId, localidadDeOrigenId });
     const loteQueSeMovio = loteId === null ? null : { loteId, localidadDeOrigenId };
+    if (loteQueSeMovio === null) await this.exigirLotesDondeVolver(id.valor);
     if (loteQueSeMovio !== null) await this.exigirLoteSinNovedades(loteQueSeMovio.loteId, ubicaciones);
     await restituciones.restituir({ trasladoId: id.valor, fecha, loteQueSeMovio });
+  }
+
+  /** Los animales sueltos vuelven a su lote: si ese lote se cerró o ya no está en su finca, no hay a dónde. */
+  private async exigirLotesDondeVolver(trasladoId: string): Promise<void> {
+    const salidas = await this.dependencias.restituciones.salidasDeLote(trasladoId);
+    const sinLugar = salidas.some((s) => !s.loteAbierto || s.loteLocalidadId !== s.localidadDeOrigenId);
+    if (sinLugar)
+      throw new TrasladoNoEsElUltimo('Un animal salió de su lote con este traslado y el lote ya no puede recibirlo.');
   }
 
   /** Si entraron animales al lote después del traslado, devolverlo a su finca los dejaría en otra. */

@@ -1,8 +1,9 @@
-import { and, count, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { sumarDias } from '../../../core/calendario/dominio/fecha-iso.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PertenenciasALotes } from '../../aplicacion/puertos/pertenencias-a-lotes.js';
+import type { HistoriaDelLote } from '../../dominio/errores-de-lotes.js';
 import type { AnimalParaLote } from '../../dominio/pertenencia-a-lote.js';
 import { animales } from './animales.tablas.js';
 import { ubicaciones } from './historiales-de-animales.tablas.js';
@@ -28,6 +29,17 @@ export class PertenenciasALotesDrizzle implements PertenenciasALotes {
       .leftJoin(animalesEnLotes, and(eq(animalesEnLotes.animalId, animales.id), isNull(animalesEnLotes.hasta)))
       .innerJoin(ubicaciones, and(eq(ubicaciones.animalId, animales.id), isNull(ubicaciones.hasta)))
       .where(inArray(animales.id, animalIds));
+  }
+
+  async historiaDelLote(loteId: string): Promise<HistoriaDelLote> {
+    const { rows } = await transaccionEnCurso().execute<HistoriaDelLote>(sql`
+      select
+        (select min(desde)::text from ganaderia.animales_en_lotes where lote_id = ${loteId}) as "primeraEntrada",
+        (select (max(hasta) + 1)::text from ganaderia.animales_en_lotes where lote_id = ${loteId}) as "ultimaSalida",
+        (select min(fecha)::text from ganaderia.traslados where lote_id = ${loteId} and anulado_en is null)
+          as "primerTraslado"
+    `);
+    return rows[0]!;
   }
 
   async cabezasVigentes(loteId: string): Promise<number> {

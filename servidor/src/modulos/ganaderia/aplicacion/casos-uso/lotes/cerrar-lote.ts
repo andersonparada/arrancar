@@ -26,7 +26,7 @@ export class CerrarLote {
       const anterior = await consultas.obtener(loteId);
       if ((await pertenencias.cabezasVigentes(loteId)) > 0)
         throw new LoteConAnimales('El lote todavía tiene animales: sáquelos antes de cerrarlo.');
-      lote.cerrar(solicitud.fecha);
+      lote.cerrar(solicitud.fecha, await pertenencias.historiaDelLote(loteId));
       await repositorio.guardar(lote);
       await auditoria.registrar({ recurso: 'ganaderia.lotes', registroId: loteId, accion: 'cerrar', anterior });
       return consultas.obtener(loteId);

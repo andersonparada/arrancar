@@ -5,6 +5,16 @@ export class LoteInvalido extends DatoInvalido {
   readonly codigo = 'lote_invalido';
 }
 
+/** Lo que ya ocurrió en el lote y limita sus fechas. */
+export type HistoriaDelLote = {
+  /** La entrada más antigua de un animal al lote. */
+  primeraEntrada: string | null;
+  /** El día en que salió el último animal (el siguiente a la última pertenencia). */
+  ultimaSalida: string | null;
+  /** El primer traslado vigente del lote entero a otra finca. */
+  primerTraslado: string | null;
+};
+
 /** Un lote tiene una sola especie: no recibe animales de otra. */
 export class EspecieDistintaDelLote extends DatoInvalido {
   readonly codigo = 'especie_distinta_del_lote';

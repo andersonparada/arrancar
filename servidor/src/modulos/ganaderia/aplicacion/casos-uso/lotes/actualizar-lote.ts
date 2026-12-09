@@ -18,11 +18,11 @@ export class ActualizarLote {
    * @throws LoteCerrado, FechaFutura o LoteInvalido si no cumple las reglas.
    */
   ejecutar(operador: Operador, { loteId, solicitud }: CambioDeLote): Promise<LoteDto> {
-    const { unidadDeTrabajo, repositorio, consultas, reloj } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, pertenencias, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirFechaNoFutura(solicitud.fechaDeInicio, await reloj.hoy(operador), 'Fecha de inicio');
       const lote = await loteExistente(repositorio, loteId);
-      lote.cambiarDatos(datosEditablesDeLote(solicitud));
+      lote.cambiarDatos(datosEditablesDeLote(solicitud), await pertenencias.historiaDelLote(loteId));
       await repositorio.guardar(lote);
       return consultas.obtener(loteId);
     });

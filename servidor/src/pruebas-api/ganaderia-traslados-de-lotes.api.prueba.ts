@@ -181,6 +181,35 @@ describe('traslados y lotes', () => {
     expect(await datosDelAnimal(animalId)).toMatchObject({ parcelaId: null, loteId });
   });
 
+  it('al anular el traslado de un animal suelto vuelve a su lote', async () => {
+    const finca = await nuevaFinca();
+    const loteId = await nuevoLote(finca);
+    const animalId = await nuevoAnimal(finca);
+    await meter(loteId, [animalId], '2026-02-10');
+    const hecho = await trasladar({ animalIds: [animalId], localidadDeDestinoId: await nuevaFinca() });
+    expect((await datosDelAnimal(animalId)).loteId).toBeNull();
+
+    expect((await anular(hecho.cuerpo.traslado.id)).estado).toBe(200);
+
+    expect(await datosDelAnimal(animalId)).toMatchObject({ localidadId: finca, loteId });
+    const ficha = await cuenta.propietario.get(`${LOTES}/${loteId}`);
+    expect(ficha.cuerpo.cabezas).toBe(1);
+  });
+
+  it('no anula el traslado de un animal suelto si su lote ya se cerró', async () => {
+    const finca = await nuevaFinca();
+    const loteId = await nuevoLote(finca);
+    const animalId = await nuevoAnimal(finca);
+    await meter(loteId, [animalId], '2026-02-10');
+    const hecho = await trasladar({ animalIds: [animalId], localidadDeDestinoId: await nuevaFinca() });
+    expect((await cuenta.propietario.post(`${LOTES}/${loteId}/cierre`, { fecha: '2026-03-20' })).estado).toBe(200);
+
+    const respuesta = await anular(hecho.cuerpo.traslado.id);
+
+    expect(respuesta.cuerpo.error.codigo).toBe('traslado_no_es_el_ultimo');
+    expect((await datosDelAnimal(animalId)).loteId).toBeNull();
+  });
+
   it('quien ve solo la finca de origen no anula: la política de escritura lo detiene y el traslado sigue vigente', async () => {
     const animalId = await nuevoAnimal(fincaDelEncargado);
     const hecho = await trasladar({ animalIds: [animalId], localidadDeDestinoId: await nuevaFinca() });

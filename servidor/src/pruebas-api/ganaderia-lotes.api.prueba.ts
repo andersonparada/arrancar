@@ -88,6 +88,38 @@ describe('lotes por API', () => {
     expect((await cuenta.propietario.post(`${RUTA}/${lote}/reapertura`, {})).cuerpo.estado).toBe('abierto');
   });
 
+  it('el inicio no pasa de la primera entrada ni el cierre es anterior a la última salida', async () => {
+    const lote = (await cuenta.propietario.post(RUTA, datos())).cuerpo.id as string;
+    const animalId = await nuevoAnimal(cuenta.propietario);
+    await cuenta.propietario.post(`${RUTA}/${lote}/animales`, { animalIds: [animalId], fecha: '2026-03-01' });
+    const { localidadId: _l, especie: _e, ...edicion } = datos();
+
+    const tarde = await cuenta.propietario.put(`${RUTA}/${lote}`, { ...edicion, fechaDeInicio: '2026-03-02' });
+    expect(tarde.cuerpo.error.codigo).toBe('lote_invalido');
+    await cuenta.propietario.post(`${RUTA}/${lote}/animales/salidas`, { animalIds: [animalId], fecha: '2026-04-10' });
+    const cierre = await cuenta.propietario.post(`${RUTA}/${lote}/cierre`, { fecha: '2026-04-05' });
+    expect(cierre.cuerpo.error.codigo).toBe('lote_invalido');
+    expect((await cuenta.propietario.post(`${RUTA}/${lote}/cierre`, { fecha: '2026-04-10' })).estado).toBe(200);
+  });
+
+  it('el inicio no pasa de un traslado del lote', async () => {
+    const lote = (await cuenta.propietario.post(RUTA, datos())).cuerpo.id as string;
+    const destino = await crearLocalidadDePrueba(cuenta.propietario, `LOT-T${++contador}`);
+    const animalId = await nuevoAnimal(cuenta.propietario);
+    await cuenta.propietario.post(`${RUTA}/${lote}/animales`, { animalIds: [animalId], fecha: '2026-03-01' });
+    const hecho = await cuenta.propietario.post('/api/ganaderia/traslados', {
+      fecha: '2026-03-10',
+      loteId: lote,
+      localidadDeDestinoId: destino,
+    });
+    expect(hecho.estado).toBe(201);
+    const { localidadId: _l, especie: _e, ...edicion } = datos({ fechaDeInicio: '2026-03-05' });
+
+    const respuesta = await cuenta.propietario.put(`${RUTA}/${lote}`, edicion);
+
+    expect(respuesta.cuerpo.error.codigo).toBe('lote_invalido');
+  });
+
   it('no entra con una fecha anterior a su alta ni al inicio del lote', async () => {
     const lote = (await cuenta.propietario.post(RUTA, datos())).cuerpo.id as string;
     const animalId = await nuevoAnimal(cuenta.propietario);

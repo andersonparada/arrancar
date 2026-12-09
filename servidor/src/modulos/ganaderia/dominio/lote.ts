@@ -1,10 +1,10 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { CambioSinEfecto } from './errores-de-animales.js';
-import { EspecieDistintaDelLote, LoteCerrado, LoteInvalido } from './errores-de-lotes.js';
+import { EspecieDistintaDelLote, LoteCerrado, LoteInvalido, type HistoriaDelLote } from './errores-de-lotes.js';
 import type { Especie } from './especies.js';
 import type { EstadoDeLote, FinalidadDeLote } from './finalidades-de-lote.js';
-import { datosDeLoteValidos } from './reglas-del-lote.js';
+import { datosDeLoteValidos, exigirInicioConLaHistoria } from './reglas-del-lote.js';
 
 export type LoteId = Identificador<'Lote'>;
 
@@ -54,17 +54,20 @@ export class Lote extends Entidad<LoteId> {
     return new Lote(propiedades);
   }
 
-  /** @throws LoteCerrado si está cerrado; LoteInvalido si un dato no cumple. */
-  cambiarDatos(datos: DatosEditablesDeLote): void {
+  /** @throws LoteCerrado si está cerrado; LoteInvalido si un dato no cumple o el inicio deja afuera su historia. */
+  cambiarDatos(datos: DatosEditablesDeLote, historia: HistoriaDelLote): void {
     this.exigirAbierto();
+    exigirInicioConLaHistoria(datos.fechaDeInicio, historia);
     this.propiedades = { ...this.propiedades, ...datos, ...datosDeLoteValidos(datos) };
   }
 
-  /** @throws CambioSinEfecto si ya estaba cerrado; LoteInvalido si la fecha es anterior al inicio. */
-  cerrar(fecha: string): void {
+  /** @throws CambioSinEfecto si ya estaba cerrado; LoteInvalido si la fecha es anterior al inicio o a la última salida. */
+  cerrar(fecha: string, historia: HistoriaDelLote): void {
     if (this.propiedades.estado === 'cerrado') throw new CambioSinEfecto('El lote ya está cerrado.');
     if (fecha < this.propiedades.fechaDeInicio)
       throw new LoteInvalido('La fecha de cierre no puede ser anterior al inicio del lote.');
+    if (historia.ultimaSalida !== null && fecha < historia.ultimaSalida)
+      throw new LoteInvalido('La fecha de cierre no puede ser anterior a la última salida de un animal del lote.');
     this.propiedades = { ...this.propiedades, estado: 'cerrado', fechaDeCierre: fecha };
   }
 

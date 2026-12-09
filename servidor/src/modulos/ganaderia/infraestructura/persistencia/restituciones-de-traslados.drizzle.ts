@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type {
   RestitucionDeTraslado,
   RestitucionesDeTraslados,
+  SalidaDeLote,
   UbicacionDeTraslado,
 } from '../../aplicacion/puertos/movimientos-del-hato.js';
 import { animales } from './animales.tablas.js';
@@ -30,8 +31,25 @@ export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados
       .where(eq(ubicaciones.trasladoId, trasladoId));
   }
 
+  async salidasDeLote(trasladoId: string): Promise<SalidaDeLote[]> {
+    const { rows } = await transaccionEnCurso().execute<SalidaDeLote & { pertenenciaId: string }>(sql`
+      select p.id as "pertenenciaId", p.animal_id as "animalId", p.lote_id as "loteId",
+        (l.estado = 'abierto') as "loteAbierto", l.localidad_id as "loteLocalidadId",
+        o.localidad_id as "localidadDeOrigenId"
+      from ganaderia.ubicaciones u
+      join ganaderia.ubicaciones o on o.animal_id = u.animal_id and o.hasta = u.desde - 1
+      join ganaderia.animales a on a.id = u.animal_id and a.lote_id is null
+      join ganaderia.animales_en_lotes p on p.animal_id = u.animal_id
+        and p.desde <= u.desde and p.hasta = greatest(p.desde, u.desde - 1)
+      join ganaderia.lotes l on l.id = p.lote_id
+      where u.traslado_id = ${trasladoId} and o.localidad_id <> u.localidad_id
+    `);
+    return rows;
+  }
+
   async restituir({ trasladoId, fecha, loteQueSeMovio }: RestitucionDeTraslado): Promise<void> {
     const tx = transaccionEnCurso();
+    const salidas = loteQueSeMovio === null ? await this.salidasDeLote(trasladoId) : [];
     const propias = await this.ubicacionesDelTraslado(trasladoId);
     const animalIds = [...new Set(propias.map((ubicacion) => ubicacion.animalId))];
     if (animalIds.length === 0) return;
@@ -40,7 +58,10 @@ export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados
       .update(ubicaciones)
       .set({ hasta: null })
       .where(and(inArray(ubicaciones.animalId, animalIds), eq(ubicaciones.hasta, sumarDias(fecha, -1))));
-    if (loteQueSeMovio === null) return this.copiarLaUbicacion(animalIds);
+    if (loteQueSeMovio === null) {
+      await this.copiarLaUbicacion(animalIds);
+      return this.volverAlLote(salidas);
+    }
     await this.devolverElLote(animalIds, loteQueSeMovio);
   }
 
@@ -56,6 +77,19 @@ export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados
           sql`, `,
         )})
     `);
+  }
+
+  /** Reabre la pertenencia que el traslado cerró y vuelve a copiar el lote en el animal (ya está en la finca del lote). */
+  private async volverAlLote(salidas: SalidaDeLote[]): Promise<void> {
+    const tx = transaccionEnCurso();
+    for (const { animalId, loteId } of salidas) {
+      await tx.execute(sql`
+        update ganaderia.animales_en_lotes set hasta = null
+        where animal_id = ${animalId} and lote_id = ${loteId} and hasta is not null
+          and desde = (select max(desde) from ganaderia.animales_en_lotes where animal_id = ${animalId})
+      `);
+      await tx.update(animales).set({ loteId }).where(eq(animales.id, animalId));
+    }
   }
 
   /** Igual que al ir: se suelta el lote de sus animales, regresa a su finca y vuelve a ponerse a los que lo tenían. */

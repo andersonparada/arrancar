@@ -10,6 +10,7 @@ import type { ConsultasLotes } from '../aplicacion/puertos/consultas-lotes.js';
 import type { PertenenciasALotes } from '../aplicacion/puertos/pertenencias-a-lotes.js';
 import type { LocalidadesVisibles } from '../aplicacion/puertos/referencias-de-establecimientos.js';
 import type { RepositorioLotes } from '../aplicacion/puertos/repositorio-lotes.js';
+import type { HistoriaDelLote } from '../dominio/errores-de-lotes.js';
 import type { Lote, LoteId } from '../dominio/lote.js';
 import type { AnimalParaLote } from '../dominio/pertenencia-a-lote.js';
 import { ConfiguracionDeGanaderiaFija } from './dobles-de-ganaderia.js';
@@ -81,6 +82,12 @@ export class PertenenciasEnMemoria implements PertenenciasALotes {
 
   async animalesParaLote(animalIds: string[]): Promise<AnimalParaLote[]> {
     return animalIds.flatMap((id) => this.animales.get(id) ?? []);
+  }
+
+  historia: HistoriaDelLote = { primeraEntrada: null, ultimaSalida: null, primerTraslado: null };
+
+  async historiaDelLote(): Promise<HistoriaDelLote> {
+    return this.historia;
   }
 
   async cabezasVigentes(loteId: string): Promise<number> {

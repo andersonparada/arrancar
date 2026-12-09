@@ -35,6 +35,16 @@ export interface UbicacionDeTraslado {
   loteLocalidadId: string | null;
 }
 
+/** Un animal que el traslado sacó de su lote (por irse solo a otra finca) y ese lote. */
+export type SalidaDeLote = {
+  animalId: string;
+  loteId: string;
+  loteAbierto: boolean;
+  loteLocalidadId: string;
+  /** La finca en que estaba el animal antes del traslado. */
+  localidadDeOrigenId: string;
+};
+
 /** Lo que hace falta para deshacer un traslado. */
 export interface RestitucionDeTraslado {
   trasladoId: string;
@@ -46,6 +56,8 @@ export interface RestitucionDeTraslado {
 /** Deshacer un traslado: restituye las ubicaciones y las copias de los animales. */
 export interface RestitucionesDeTraslados {
   ubicacionesDelTraslado(trasladoId: string): Promise<UbicacionDeTraslado[]>;
+  /** Los animales que el traslado sacó de su lote: al anularlo vuelven a él si sigue abierto y en su finca. */
+  salidasDeLote(trasladoId: string): Promise<SalidaDeLote[]>;
   /** Borra las ubicaciones del traslado, reabre las anteriores y vuelve a copiarlas en cada animal. */
   restituir(restitucion: RestitucionDeTraslado): Promise<void>;
 }

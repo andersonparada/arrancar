@@ -14,6 +14,7 @@ import type {
   DestinoDeMovimiento,
   MovimientosDelHato,
   RestitucionDeTraslado,
+  SalidaDeLote,
   RestitucionesDeTraslados,
   UbicacionDeTraslado,
 } from '../aplicacion/puertos/movimientos-del-hato.js';
@@ -88,6 +89,10 @@ export class HatoEnMemoria implements MovimientosDelHato, RestitucionesDeTraslad
         const { loteId, localidadId } = this.datos.get(animalId)!;
         return { animalId, hasta, loteId, loteLocalidadId: loteId === null ? null : localidadId };
       });
+  }
+
+  async salidasDeLote(): Promise<SalidaDeLote[]> {
+    return [];
   }
 
   async restituir({ trasladoId, fecha }: RestitucionDeTraslado): Promise<void> {

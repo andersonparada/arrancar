@@ -1,3 +1,4 @@
+import type { HistoriaDelLote } from '../../dominio/errores-de-lotes.js';
 import type { AnimalParaLote } from '../../dominio/pertenencia-a-lote.js';
 
 /**
@@ -7,6 +8,8 @@ import type { AnimalParaLote } from '../../dominio/pertenencia-a-lote.js';
 export interface PertenenciasALotes {
   /** Los animales pedidos que el operador ve (los que no aparecen no existen para él), con su lote de hoy. */
   animalesParaLote(animalIds: string[]): Promise<AnimalParaLote[]>;
+  /** Las fechas de lo que ya pasó en el lote: entradas, salidas y traslados. */
+  historiaDelLote(loteId: string): Promise<HistoriaDelLote>;
   /** Cuántos animales están hoy en el lote. */
   cabezasVigentes(loteId: string): Promise<number>;
   /** Cierra la pertenencia vigente de cada animal (si la tiene) un día antes de `fecha` y los abre en `loteId`. */
