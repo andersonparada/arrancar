@@ -75,14 +75,12 @@ describe('conceptos iniciales', () => {
     expect(actividadDe('Fondo de caja chica')).toMatchObject({ actividadDeFlujo: 'ninguna' });
     expect(actividadDe('Venta de activo')).toMatchObject({ actividadDeFlujo: 'inversion', aplicaA: 'credito' });
     expect(actividadDe('Préstamo a empresa relacionada')).toMatchObject({ actividadDeFlujo: 'inversion' });
-    for (const nombre of [
-      'Anticipo a proveedores',
-      'Reintegro de caja chica',
-      'IGSS, IRTRA e INTECAP',
-      'Préstamo de empresa relacionada',
-    ]) {
+    for (const nombre of ['Anticipo a proveedores', 'Reintegro de caja chica', 'Préstamo de empresa relacionada']) {
       expect(actividadDe(nombre)).toBeDefined();
     }
+    const nombres = CONCEPTOS_INICIALES.map((c) => c.datos.nombre);
+    expect(nombres).not.toContain('Planilla');
+    expect(nombres).not.toContain('IGSS, IRTRA e INTECAP');
     expect(CONCEPTOS_INICIALES.some((c) => /empleado/i.test(c.datos.nombre))).toBe(false);
   });
 });

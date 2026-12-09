@@ -84,7 +84,7 @@ describe('bancos.conceptos.pide_aprobacion', () => {
     expect(sembrados!.n).toBe('0');
     const [sugeridos] = await comoPropietario<{ n: string }>(
       `select count(*) as n from bancos.conceptos
-       where empresa_id = $1 and nombre = 'Planilla' and pide_aprobacion`,
+       where empresa_id = $1 and nombre = 'Impuestos' and pide_aprobacion`,
       [cuenta.empresaId],
     );
     expect(sugeridos!.n).toBe('1');

@@ -2473,12 +2473,15 @@ instalación, `30`, entero 7–365, no auditada).
 decide por el **origen** del movimiento (vino de un retiro de efectivo), no por la clave del concepto; el mismo arreglo para
 `pago_a_proveedor` en Cuentas por pagar va en su propio commit dentro de PL-CR.
 
-**Aplazado de PL-CR (decisión del 2026-12-09):** la parte de Bancos y Cuentas por pagar de arriba **no se programa en la rama de
-PL-CR**. Los conceptos de PL-0b (`pago_de_isr_retenido`, `pago_de_retencion_a_tercero`, `faltante_de_efectivo_de_planilla`,
-commit `7cd8ac64`, migración de Bancos 0043) no están en esta rama, y su número de migración choca con
-`0043_plantillas_de_cheque_en_capas`; la migración de grupos, la lista sugerida de `conceptos-iniciales.ts` y la leyenda por
-origen del movimiento (que pide llevar el origen a `totalesPorConcepto`) editan los mismos archivos que PL-0b. Se hacen en un
-solo paso al unir PL-0b, con la migración renumerada, y con el commit propio de Cuentas por pagar para `pago_a_proveedor`.
+**Hecho en la rama de PL-CR:** la lista sugerida de `conceptos-iniciales.ts` ya no trae «Planilla» ni «IGSS, IRTRA e INTECAP»
+(las empresas que los tienen los conservan).
+
+**Pendiente de unir con PL-0b (dependencia técnica, no una decisión):** los conceptos `pago_de_isr_retenido`,
+`pago_de_retencion_a_tercero` y `faltante_de_efectivo_de_planilla` viven en la rama de PL-0b (commit `7cd8ac64`, migración
+de Bancos `0043_conceptos_de_planilla`, que choca en número con `0043_plantillas_de_cheque_en_capas`). La migración de
+grupos, la leyenda por origen del movimiento (lleva el origen a `totalesPorConcepto` y toca `leyendas-del-flujo.ts`) y el
+commit propio de Cuentas por pagar para `pago_a_proveedor` se programan al unir esa rama, con la migración renumerada.
+**Requiere confirmación del coordinador o del representante del usuario.**
 
 #### PL-5 (o PL-5b): trabajo en descanso o asueto, medio asueto y 10 de mayo [PE-4, PE-7, PE-8]
 

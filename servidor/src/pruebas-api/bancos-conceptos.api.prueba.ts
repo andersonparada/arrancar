@@ -4,7 +4,7 @@ import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from '.
 
 const RUTA = '/api/bancos/conceptos';
 const CONCEPTOS_DE_SISTEMA = 28;
-const CONCEPTOS_SUGERIDOS = 16;
+const CONCEPTOS_SUGERIDOS = 14;
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let otraCuenta: CuentaDePrueba;

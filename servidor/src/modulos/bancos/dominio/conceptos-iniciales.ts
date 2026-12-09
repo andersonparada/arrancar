@@ -130,7 +130,6 @@ export const CONCEPTOS_SUGERIDOS: readonly ConceptoInicial[] = [
     esCargoBancario: true,
     pideDatosDeIntereses: true,
   }),
-  concepto(null, 'Planilla', { aplicaA: 'debito', ...operacion('Pagos de planilla') }),
   concepto(null, 'Préstamo recibido', { aplicaA: 'credito', ...financiamiento('Préstamos recibidos') }),
   concepto(null, 'Pago de préstamo', { aplicaA: 'debito', ...financiamiento('Pagos de préstamos') }),
   concepto(null, 'Compra de activo', { aplicaA: 'debito', ...inversion('Compra de activos') }),
@@ -139,7 +138,6 @@ export const CONCEPTOS_SUGERIDOS: readonly ConceptoInicial[] = [
   concepto(null, 'Impuestos', { aplicaA: 'debito', ...operacion('Pago de impuestos') }),
   // Agregados con P5 y P8 (las empresas ya sembradas los reciben con la migración 0022).
   concepto(null, 'Anticipo a proveedores', { aplicaA: 'debito', ...operacion('Anticipos a proveedores') }),
-  concepto(null, 'IGSS, IRTRA e INTECAP', { aplicaA: 'debito', ...operacion('Cuotas de IGSS, IRTRA e INTECAP') }),
   concepto(null, 'Dividendos pagados', { aplicaA: 'debito', ...financiamiento('Dividendos pagados') }),
   concepto(null, 'Venta de activo', { aplicaA: 'credito', ...inversion('Venta de activos') }),
   concepto(null, 'Préstamo a empresa relacionada', {
