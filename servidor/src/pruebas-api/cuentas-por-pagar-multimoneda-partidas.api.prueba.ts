@@ -199,6 +199,38 @@ describe('las operaciones con tipo por revisar', () => {
     expect(operaciones.some(({ registroId }) => registroId === anulado.id)).toBe(false);
   });
 
+  it('no informa los pagos de nota ligada, que guardan el tipo de la nota, ni las diferencias que nacen de un pago', async () => {
+    const { proveedor, cargo } = await d.proveedorConCargo();
+    const propietario = d.e.propietario();
+    const nota = await propietario.post('/api/bancos/notas', {
+      ...{ cuentaBancariaId: d.cuentaEnDolares.id, tipo: 'debito', fecha: HOY, monto: '500.00' },
+      ...{ referencia: 'Débito del banco', beneficiario: 'Aseguradora Prueba', observaciones: null },
+      marcarParaCuentasPorPagar: true,
+    });
+    const ligada = await propietario.post(`${RUTA}/pagos/ligar`, {
+      ...{ forma: 'nota_ligada', movimientoId: nota.cuerpo.id, proveedorId: proveedor.proveedorId },
+      aplicaciones: [{ cargoId: cargo, monto: '200.00' }],
+    });
+    expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(201);
+    const otro = await d.proveedorConCargo();
+    const conDiferencia = await pagar(
+      d.chequeEnDolares(otro.proveedor.proveedorId, [{ cargoId: otro.cargo, monto: '1101.99' }], {
+        diferencias: [{ cargoId: otro.cargo, monto: '0.01' }],
+      }),
+    );
+    expect(conDiferencia.estado, JSON.stringify(conDiferencia.cuerpo)).toBe(201);
+    const [ajuste] = await consultar<{ id: string }>(
+      'select id from cuentas_por_pagar.ajustes_de_saldo where pago_id = $1',
+      [conDiferencia.cuerpo.id],
+    );
+
+    const operaciones = await operacionesEn();
+
+    expect(operaciones.some(({ registroId }) => registroId === ligada.cuerpo.id)).toBe(false);
+    expect(operaciones.some(({ registroId }) => registroId === ajuste!.id)).toBe(false);
+    expect(operaciones.some(({ registroId }) => registroId === conDiferencia.cuerpo.id)).toBe(true);
+  });
+
   it('informa las aplicaciones de notas en dólares', async () => {
     const { documentos, escenario } = d.e.mundo;
     const facturaId = await documentos.registrar({

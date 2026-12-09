@@ -2214,8 +2214,9 @@ extranjera (`forma: 'partida'`, recurso `cuentas-por-pagar.documentos`, ruta `/c
 
 **`multimoneda.operaciones_con_tipo_por_revisar`** (`ResponderOperacionesConTipoPorRevisar`): candidatas en el rango con el tipo guardado
 (Multimoneda compara con el vigente hoy). Entran saldos iniciales extranjeros (fecha = el corte, con la fecha del tipo guardada), pagos
-vigentes de la misma moneda de la cuenta (no los cruzados, cuyo tipo es el acordado, ni la cuenta de apertura), aplicaciones de notas y
-ajustes vigentes. Los documentos del libro los informa Libro de compras. **Decisión:** pagos, aplicaciones y ajustes no guardan la fecha
+vigentes de la misma moneda de la cuenta (no los cruzados, cuyo tipo es el acordado, ni la cuenta de apertura, ni los de nota ligada, que
+guardan el tipo de la nota), aplicaciones de notas y ajustes vigentes sin pago (los que nacen de un pago heredan su tipo, acordado o de la
+nota, y pueden saldarse después: corrección de la revisión, con prueba de API). Los documentos del libro los informa Libro de compras. **Decisión:** pagos, aplicaciones y ajustes no guardan la fecha
 del tipo, así que `fechaDelTipoDeCambio` es la fecha de la operación: solo puede salir «tipo distinto del vigente», nunca «tipo anterior»
 (el caso de un tipo publicado después se ve igual por la diferencia con el vigente).
 

@@ -57,7 +57,7 @@ function saldosIniciales({
   );
 }
 
-/** Los pagos vigentes cuya cuenta es de la moneda de los cargos: su tipo es el oficial del día (los cruzados llevan el acordado). */
+/** Los pagos vigentes cuya cuenta es de la moneda de los cargos: su tipo es el oficial del día (los cruzados llevan el acordado y los de nota ligada, el de la nota). */
 function pagos({ empresaId, desde, hasta }: RangoDeLaPregunta): Promise<OperacionConTipoPorRevisar[]> {
   return leer(
     sql`select p.id::text as id, p.id::text as ruta_id, p.moneda, p.fecha::text as fecha, p.fecha::text as fecha_del_tipo,
@@ -67,7 +67,7 @@ function pagos({ empresaId, desde, hasta }: RangoDeLaPregunta): Promise<Operacio
       join terceros.proveedores v on v.id = p.proveedor_id
       join terceros.terceros t on t.id = v.tercero_id
      where p.empresa_id = ${empresaId}::uuid and p.estado = 'vigente' and p.moneda <> 'GTQ'
-       and p.moneda = p.moneda_de_los_cargos and p.forma <> 'cuenta_de_apertura'
+       and p.moneda = p.moneda_de_los_cargos and p.forma not in ('cuenta_de_apertura', 'nota_ligada')
        and p.fecha between ${desde}::date and ${hasta}::date
      order by p.fecha, p.numero`,
     DE_PAGO,
@@ -89,7 +89,7 @@ function aplicacionesDeNotas({ empresaId, desde, hasta }: RangoDeLaPregunta): Pr
   );
 }
 
-/** Los ajustes de saldo vigentes en moneda extranjera. */
+/** Los ajustes de saldo vigentes en moneda extranjera; no los que nacen de un pago, que heredan su tipo (acordado o de la nota). */
 function ajustes({ empresaId, desde, hasta }: RangoDeLaPregunta): Promise<OperacionConTipoPorRevisar[]> {
   return leer(
     sql`select a.id::text as id, a.documento_id::text as ruta_id, a.moneda, a.fecha::text as fecha, a.fecha::text as fecha_del_tipo,
@@ -97,7 +97,7 @@ function ajustes({ empresaId, desde, hasta }: RangoDeLaPregunta): Promise<Operac
            'Ajuste de saldo del documento ' || d.numero as descripcion
       from cuentas_por_pagar.ajustes_de_saldo a
       join cuentas_por_pagar.documentos d on d.id = a.documento_id
-     where a.empresa_id = ${empresaId}::uuid and a.estado = 'vigente' and a.moneda <> 'GTQ'
+     where a.empresa_id = ${empresaId}::uuid and a.estado = 'vigente' and a.moneda <> 'GTQ' and a.pago_id is null
        and a.fecha between ${desde}::date and ${hasta}::date
      order by a.fecha, a.id`,
     DE_DOCUMENTO,

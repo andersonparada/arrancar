@@ -7438,3 +7438,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anterior a la anulación dejaba una reapertura posterior a la nueva liquidación y `calcularDiferencial` lanzaba `PartidaIncoherente`
   para todo el reporte. Ahora las reaperturas se fechan el primer día del mes y van primero (y Multimoneda ordena las negativas primero a
   igual fecha). Prueba de API con nota de débito anulada con inverso y sustituta, y prueba unitaria del orden.
+
+- **2026-12-02 · MM-C6, segunda corrección de la revisión.** `operaciones_con_tipo_por_revisar` daba avisos falsos de «tipo distinto
+  del vigente» con los pagos de nota ligada (guardan el tipo de la nota) y con las diferencias menores ligadas a un pago (heredan su
+  tipo). Ahora se excluyen ambos. Prueba de API que falla sin la corrección.
