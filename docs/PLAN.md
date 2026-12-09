@@ -6595,4 +6595,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Corrección de la revisión de Opus: una transferencia anulada ya no desaparece de todos los meses; si sus inversos caen en otro mes,
   informa el realizado en el mes de la transferencia y el contrario en el de los inversos (mismo mes: no se informa). Pendiente del
   contador: confirmar ese tratamiento por mes.
+  Segunda corrección: las partidas de apertura entran al fondo con la fecha del corte (no la de su cheque o depósito) y no salen en
+  «operaciones por revisar» (V-7: usaron el tipo del corte a propósito). Con prueba de API.
 

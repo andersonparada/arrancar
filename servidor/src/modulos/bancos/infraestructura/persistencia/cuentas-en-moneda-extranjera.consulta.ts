@@ -12,15 +12,25 @@ import { movimientos } from './movimientos.tablas.js';
 /** Lo que el movimiento hace al saldo en quetzales: el crédito suma; el débito y el cheque restan. */
 const efectoEnQuetzales = sql`case when ${movimientos.tipo} = 'credito' then ${movimientos.montoEnQuetzales} else -${movimientos.montoEnQuetzales} end`;
 
+/**
+ * La fecha que cuenta para el fondo: la de las partidas de apertura (cheques en circulación, depósitos en tránsito) es la
+ * del corte de su cuenta (la del saldo del banco), no la del cheque; quedaron en libros al tipo del corte (V-7).
+ */
+const fechaEnElFondo = sql`(case when ${movimientos.saldoInicial} then greatest(${movimientos.fecha}, (
+  select max(corte.fecha) from ${movimientos} corte
+  where corte.cuenta_bancaria_id = ${movimientos.cuentaBancariaId}
+    and corte.parte_de_apertura = 'saldo_del_banco' and corte.anulado_en is null
+)) else ${movimientos.fecha} end)`;
+
 const sumaCuando = (efecto: ReturnType<typeof sql>, condicion: ReturnType<typeof sql>) =>
   sql<string>`(coalesce(sum(${efecto}) filter (where ${condicion}), 0))::numeric(14,2)::text`;
 
 function columnasDelRango({ desde, hasta }: RangoDeLaPregunta) {
-  const alHasta = sql`${movimientos.fecha} <= ${hasta}::date`;
-  const enElRango = sql`${movimientos.fecha} >= ${desde}::date and ${alHasta}`;
+  const alHasta = sql`${fechaEnElFondo} <= ${hasta}::date`;
+  const enElRango = sql`${fechaEnElFondo} >= ${desde}::date and ${alHasta}`;
   return {
-    primero: sql<string | null>`(min(${movimientos.fecha}) filter (where ${alHasta}))::text`,
-    inicio: sumaCuando(efectoEnLibros, sql`${movimientos.fecha} < ${desde}::date`),
+    primero: sql<string | null>`(min(${fechaEnElFondo}) filter (where ${alHasta}))::text`,
+    inicio: sumaCuando(efectoEnLibros, sql`${fechaEnElFondo} < ${desde}::date`),
     final: sumaCuando(efectoEnLibros, alHasta),
     enQuetzalesDelRango: sumaCuando(efectoEnQuetzales, enElRango),
     enQuetzalesAlFinal: sumaCuando(efectoEnQuetzales, alHasta),

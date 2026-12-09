@@ -1,4 +1,4 @@
-import { and, asc, gte, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -20,7 +20,7 @@ const COLUMNAS = {
   referencia: movimientos.referencia,
 };
 
-/** Vigente (ni anulado ni revertido ni inverso), en moneda extranjera, con tipo de referencia y dentro del rango. */
+/** Vigente (ni anulado ni revertido ni inverso ni de apertura: usa el tipo del corte a propósito, V-7), en moneda extranjera, con tipo de referencia y dentro del rango. */
 const delRangoConTipoDeReferencia = ({ desde, hasta }: RangoDeLaPregunta) =>
   and(
     ne(movimientos.moneda, 'GTQ'),
@@ -28,6 +28,7 @@ const delRangoConTipoDeReferencia = ({ desde, hasta }: RangoDeLaPregunta) =>
     isNull(movimientos.anuladoEn),
     isNull(movimientos.revertidoEn),
     isNull(movimientos.revierteAId),
+    eq(movimientos.saldoInicial, false),
     gte(movimientos.fecha, desde),
     lte(movimientos.fecha, hasta),
   );

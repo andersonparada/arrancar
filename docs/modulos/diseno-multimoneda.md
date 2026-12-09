@@ -1913,5 +1913,10 @@ diferencial lo calcula Multimoneda.
 - **Corrección de la revisión de Opus:** la anulación en otro mes ya no borra la conversión de todos los meses (arriba). **Pendiente
   del contador:** confirmar el tratamiento por mes de una transferencia anulada (se aplicó lo conservador: realizado en su mes y
   contrario en el mes de la anulación; mismo mes = omitir).
+- **Segunda corrección de la revisión de Opus (partidas de apertura):** para el fondo (saldos, equivalentes y fecha del primer
+  movimiento) la fecha de una partida de apertura (`saldo_inicial = true`) es `greatest(fecha, fecha del saldo del banco de su
+  cuenta)`, es decir, la del corte: así un cheque de apertura de septiembre no crea un fondo fantasma en septiembre ni un no
+  realizado espurio en el mes del corte (V-7). Las partidas de apertura **no** salen en «operaciones por revisar»: usaron el tipo
+  del corte a propósito. Prueba de API en `bancos-multimoneda-apertura`.
 - Pruebas: unitarias de los dos casos de uso (dobles en memoria) y de API `bancos-multimoneda-preguntas` (fondo, rango posterior y
   anterior, cuentas en quetzales, conversión y su anulación en el mismo mes y en otro, por revisar, aislamiento por empresa).
