@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -13,7 +13,13 @@ import type { ReciboAjustado } from '../../dominio/ajuste-de-linea.js';
 import type { NumeracionDePlanilla } from '../../dominio/planilla.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
-import { filaDeLinea, filaDeRecibo, lineaGuardada, totalesDelRecibo } from './recibos.mapeadores.js';
+import {
+  avisosDespuesDelAjuste,
+  filaDeLinea,
+  filaDeRecibo,
+  lineaGuardada,
+  totalesDelRecibo,
+} from './recibos.mapeadores.js';
 import { novedades } from './novedades.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { recibos } from './recibos.tablas.js';
@@ -50,7 +56,7 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
   async buscarConLineas(planillaId: string, reciboId: string): Promise<ReciboConLineas> {
     const transaccion = transaccionEnCurso();
     const [recibo] = await transaccion
-      .select({ id: recibos.id })
+      .select({ id: recibos.id, trabajadorId: recibos.trabajadorId })
       .from(recibos)
       .where(and(eq(recibos.id, reciboId), eq(recibos.planillaId, planillaId)));
     if (!recibo) throw new RecursoNoEncontrado('El recibo');
@@ -59,18 +65,33 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
       .from(lineasDeRecibo)
       .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
       .where(eq(lineasDeRecibo.reciboId, reciboId));
-    return { reciboId, lineas: filas.map(lineaGuardada) };
+    return { reciboId, trabajadorId: recibo.trabajadorId, lineas: filas.map(lineaGuardada) };
   }
 
   async guardarAjuste(reciboId: string, ajuste: ReciboAjustado): Promise<void> {
     const transaccion = transaccionEnCurso();
     const [recibo] = await transaccion.select().from(recibos).where(eq(recibos.id, reciboId));
     if (!recibo) throw new RecursoNoEncontrado('El recibo');
-    const { ajustada } = ajuste;
-    await transaccion.delete(lineasDeRecibo).where(eq(lineasDeRecibo.id, ajustada.id));
-    await transaccion.insert(lineasDeRecibo).values(filaDeLinea(ajustada, recibo));
-    await transaccion.update(recibos).set(totalesDelRecibo(ajuste)).where(eq(recibos.id, reciboId));
+    await transaccion.delete(lineasDeRecibo).where(eq(lineasDeRecibo.reciboId, reciboId));
+    for (let i = 0; i < ajuste.lineas.length; i += LINEAS_POR_CONSULTA) {
+      const filas = ajuste.lineas.slice(i, i + LINEAS_POR_CONSULTA).map((linea) => filaDeLinea(linea, recibo));
+      await transaccion.insert(lineasDeRecibo).values(filas);
+    }
+    const avisos = avisosDespuesDelAjuste(recibo.avisos, ajuste.bajoElMinimo);
+    await transaccion
+      .update(recibos)
+      .set({ ...totalesDelRecibo(ajuste), avisos })
+      .where(eq(recibos.id, reciboId));
     await this.actualizarCosto(reciboId, ajuste);
+  }
+
+  async contarAjustes(planillaId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
+      .from(lineasDeRecibo)
+      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .where(and(eq(recibos.planillaId, planillaId), eq(lineasDeRecibo.origen, 'ajuste_manual')));
+    return Number(fila?.total ?? 0);
   }
 
   /**

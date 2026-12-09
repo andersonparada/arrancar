@@ -159,6 +159,29 @@ describe('ajustar una línea', () => {
   });
 });
 
+describe('ajustar una línea recalcula lo que depende de ella (§24)', () => {
+  it('las provisiones concuerdan con la base nueva y recalcular avisa que descarta el ajuste', async () => {
+    const planillaId = await planillaConDias();
+    await calcular(planillaId);
+    const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`)).cuerpo;
+    const jornal = recibo.lineas.find((l: { codigo: string }) => l.codigo === 'JORNAL');
+    const ruta = `${RUTA_DE_PLANILLAS}/${planillaId}/recibos/${recibo.id}/lineas/${jornal.id}`;
+
+    const ajustado = await cuenta.propietario.patch(ruta, { monto: '300.00', motivo: 'Corrección de la asistencia' });
+
+    expect(ajustado.estado, JSON.stringify(ajustado.cuerpo)).toBe(200);
+    const aguinaldo = ajustado.cuerpo.lineas.find((l: { codigo: string }) => l.codigo === 'PROV_AGUINALDO');
+    expect(Math.round(Number(aguinaldo.monto) * 100)).toBe(
+      Math.round((Number(ajustado.cuerpo.baseOrdinaria) * 100) / 12),
+    );
+    expect(Number(ajustado.cuerpo.baseOrdinaria)).toBeGreaterThan(Number(recibo.baseOrdinaria));
+    const otra = await calcular(planillaId);
+    expect(otra.cuerpo.ajustesDescartados).toBe(1);
+    const sinAjustes = await calcular(planillaId);
+    expect(sinAjustes.cuerpo.ajustesDescartados).toBe(0);
+  });
+});
+
 describe('aprobar y anular', () => {
   it('quien calculó no puede aprobar; otra persona sí, y queda el rastro y el evento', async () => {
     const planillaId = await planillaConDias();

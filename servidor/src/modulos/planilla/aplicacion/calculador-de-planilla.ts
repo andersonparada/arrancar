@@ -1,4 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
 import { calcularRecibo } from '../dominio/calculo/motor.js';
 import type { ReciboCalculado } from '../dominio/calculo/salida.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
@@ -56,21 +57,13 @@ export class CalculadorDeLaPlanilla {
    * @throws ParametroSinVigencia si falta una cifra de la ley para la fecha de devengo.
    */
   async calcular(operador: Operador, propiedades: Readonly<PropiedadesDePlanilla>): Promise<Calculados> {
-    const { grupos, conceptos, personas, armador, politicas } = this.dependencias;
+    const { grupos, personas } = this.dependencias;
     const paraLeer = planillaParaLeerDe(propiedades);
-    const grupo = (await grupoExistente(grupos, propiedades.grupoDePagoId)).instantanea();
-    const catalogo = await conceptos.todos();
-    const lista = await personas.leer(paraLeer, catalogo);
+    const lista = await this.leerPersonas(paraLeer);
     if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
-    const politica = await politicas.paraCalcular(operador);
-    const paraArmar: PlanillaParaArmar = {
-      ...paraLeer,
-      fechaDeDevengo: propiedades.fechaDeDevengo,
-      periodicidad: grupo.periodicidad,
-      fechaAncla: grupo.fechaAncla,
-    };
-    const entradas = await armador.armar(paraArmar, { personas: lista, conceptos: catalogo, ...politica });
+    const grupo = (await grupoExistente(grupos, propiedades.grupoDePagoId)).instantanea();
+    const entradas = await this.armar(operador, { propiedades, personas: lista });
     const resultado = this.correrElMotor(
       lista,
       entradas.map((entrada) => calcularRecibo(entrada)),
@@ -78,6 +71,44 @@ export class CalculadorDeLaPlanilla {
     );
     if (resultado.recibos.length === 0) throw new PlanillaSinRecibos();
     return resultado;
+  }
+
+  /**
+   * La entrada del motor de una persona de la planilla, con los datos de hoy: sirve para recalcular lo que depende de un
+   * ajuste de línea (§24).
+   * @throws PlanillaSinRecibos si la persona ya no entra en la planilla.
+   */
+  async entradaDe(
+    operador: Operador,
+    datos: { propiedades: Readonly<PropiedadesDePlanilla>; trabajadorId: string },
+  ): Promise<EntradaDeCalculo> {
+    const lista = (await this.leerPersonas(planillaParaLeerDe(datos.propiedades))).filter(
+      ({ trabajadorId }) => trabajadorId === datos.trabajadorId,
+    );
+    const [entrada] = await this.armar(operador, { propiedades: datos.propiedades, personas: lista });
+    if (entrada === undefined) throw new PlanillaSinRecibos();
+    return entrada;
+  }
+
+  private async leerPersonas(paraLeer: PlanillaParaLeer): Promise<PersonaParaCalcular[]> {
+    return this.dependencias.personas.leer(paraLeer, await this.dependencias.conceptos.todos());
+  }
+
+  private async armar(
+    operador: Operador,
+    datos: { propiedades: Readonly<PropiedadesDePlanilla>; personas: PersonaParaCalcular[] },
+  ): Promise<EntradaDeCalculo[]> {
+    const { grupos, conceptos, armador, politicas } = this.dependencias;
+    const { propiedades, personas } = datos;
+    const grupo = (await grupoExistente(grupos, propiedades.grupoDePagoId)).instantanea();
+    const politica = await politicas.paraCalcular(operador);
+    const paraArmar: PlanillaParaArmar = {
+      ...planillaParaLeerDe(propiedades),
+      fechaDeDevengo: propiedades.fechaDeDevengo,
+      periodicidad: grupo.periodicidad,
+      fechaAncla: grupo.fechaAncla,
+    };
+    return armador.armar(paraArmar, { personas, conceptos: await conceptos.todos(), ...politica });
   }
 
   private correrElMotor(

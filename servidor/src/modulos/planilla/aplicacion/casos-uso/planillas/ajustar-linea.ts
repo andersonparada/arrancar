@@ -1,5 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { recalcularDependientes } from '../../../dominio/calculo/recalculo.js';
+import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { ajustarLinea } from '../../../dominio/ajuste-de-linea.js';
 import { proyectarMontosDeRecibo, type ReciboDto, type SolicitudDeAjuste } from '../../dto/recibo.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
@@ -34,7 +36,7 @@ export class AjustarLinea {
       const planilla = await planillaParaModificar(planillas, linea.planillaId);
       planilla.exigirCalculada();
       await exigirAlcanceCompleto(this.dependencias.aprobacion, linea.planillaId);
-      await this.ajustar(operador, datos);
+      await this.ajustar(operador, { ...datos, propiedades: planilla.instantanea() });
       planilla.registrarAjuste(
         { usuarioId: operador.usuarioId, en: new Date() },
         await consultasDeRecibos.totales(linea.planillaId),
@@ -49,13 +51,15 @@ export class AjustarLinea {
   /** Cambia la línea, anota quién lo hizo y deja el rastro con el antes y el después. */
   private async ajustar(
     operador: Operador,
-    { linea, solicitud }: { linea: LineaPorAjustar; solicitud: SolicitudDeAjuste },
+    datos: { linea: LineaPorAjustar; solicitud: SolicitudDeAjuste; propiedades: Readonly<PropiedadesDePlanilla> },
   ): Promise<void> {
-    const { recibos, intervinientes, auditoria } = this.dependencias;
-    const { lineas } = await recibos.buscarConLineas(linea.planillaId, linea.reciboId);
+    const { linea, solicitud, propiedades } = datos;
+    const { recibos, intervinientes, auditoria, calculador } = this.dependencias;
+    const { lineas, trabajadorId } = await recibos.buscarConLineas(linea.planillaId, linea.reciboId);
     const antes = lineas.find(({ id }) => id === linea.lineaId);
     const nuevo = { lineaId: linea.lineaId, monto: aCentavos(solicitud.monto), motivo: solicitud.motivo };
-    const ajuste = ajustarLinea(lineas, nuevo);
+    const entrada = await calculador.entradaDe(operador, { propiedades, trabajadorId });
+    const ajuste = ajustarLinea(lineas, nuevo, (cambiadas) => recalcularDependientes(entrada, cambiadas));
     await recibos.guardarAjuste(linea.reciboId, ajuste);
     const { planillaId, reciboId, lineaId } = linea;
     await intervinientes.anotar([

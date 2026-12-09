@@ -112,7 +112,7 @@ describe('topes del mes entre planillas (aplicadoEnElMes)', () => {
 });
 
 describe('planilla complementaria (§3.7: solo lo que faltó)', () => {
-  it('paga la novedad olvidada sin repetir el sueldo, el séptimo ni la bonificación ya pagados', async () => {
+  it('paga el día olvidado y la diferencia del séptimo y de su bonificación contra lo que pagó la ordinaria', async () => {
     const original = await calculada(6, 5);
     const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${original.id}/aprobar`, MOTIVO);
     expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
@@ -124,10 +124,10 @@ describe('planilla complementaria (§3.7: solo lo que faltó)', () => {
     expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
     const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${complementaria.cuerpo.id}/recibos`)).cuerpo;
     expect(montoDe(recibo, 'JORNAL')).toBe('110.00');
-    expect(montoDe(recibo, 'SEPTIMO')).toBe('sin línea');
-    expect(recibo.diasPagados).toBe('1.00');
-    expect(montoDe(recibo, 'BONIF_INCENTIVO')).toBe('8.33');
-    expect(recibo.devengado).toBe('118.33');
+    expect(montoDe(recibo, 'SEPTIMO')).toBe('18.33');
+    expect(recibo.diasPagados).toBe('1.17');
+    expect(montoDe(recibo, 'BONIF_INCENTIVO')).toBe('9.72');
+    expect(recibo.devengado).toBe('138.05');
   });
 });
 

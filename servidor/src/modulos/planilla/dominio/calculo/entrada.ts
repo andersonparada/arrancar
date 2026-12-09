@@ -7,6 +7,7 @@ import type { EstadoDeInscripcion } from '../datos-patronales.js';
 import type { NodoDeFormula } from '../formula/arbol.js';
 import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js';
 import type { ActividadDeSalarioMinimo } from '../salario-minimo.js';
+import type { YaPagado } from './ya-pagado.js';
 
 /**
  * Todo lo que el motor necesita para calcular un recibo, ya leído y puesto en datos planos (el dominio no consulta
@@ -121,8 +122,9 @@ export interface EntradaDeCalculo {
   periodo: { desde: string; hasta: string };
   /**
    * Planilla complementaria: solo paga lo que la ordinaria olvidó (las novedades pendientes). No vuelve a pagar los días
-   * del sueldo, ni los conceptos de la condición, ni el séptimo, ni los asuetos del período (§3.7), y por eso tampoco les
-   * suma bonificación. Las condiciones siguen dando las tarifas con que se valúan las novedades.
+   * del sueldo ni los conceptos de la condición (§3.7). El séptimo y los asuetos del jornalero se recalculan con toda la
+   * semana (lo ya pagado más lo olvidado) y paga solo la diferencia contra `yaPagado` (§24); la bonificación sigue a los
+   * días que se pagan. Las condiciones siguen dando las tarifas con que se valúan las novedades.
    */
   complementaria: boolean;
   periodicidad: Periodicidad;
@@ -138,6 +140,8 @@ export interface EntradaDeCalculo {
    * dos planillas), las de la semana anterior al asueto (promedio, art. 129) y las del día previo a una suspensión.
    */
   novedadesPrevias: readonly NovedadDeCalculo[];
+  /** Lo que otras planillas aprobadas ya pagaron de séptimo y asueto; vacío si no es una complementaria. */
+  yaPagado: YaPagado;
   /** Los asuetos del período que alcanzan a la persona: calendario de ley y fiesta de su localidad. */
   asuetos: readonly AsuetoDePlanilla[];
   trabajador: TrabajadorDeCalculo;

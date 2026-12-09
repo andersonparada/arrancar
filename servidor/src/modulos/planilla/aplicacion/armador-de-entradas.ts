@@ -9,10 +9,11 @@ import type {
   EntradaDeCalculo,
   ParametrosDeCalculo,
 } from '../dominio/calculo/entrada.js';
+import { NADA_PAGADO } from '../dominio/calculo/ya-pagado.js';
 import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
 import type { Periodicidad } from '../dominio/datos-de-puesto.js';
-import { ParametroSinVigencia } from '../dominio/errores.js';
-import type { Periodo } from '../dominio/periodos-de-planilla.js';
+import { ParametroSinVigencia, ProvisionDeIndemnizacionSinCifra } from '../dominio/errores.js';
+import { aniosDelPeriodo } from '../dominio/periodos-de-planilla.js';
 import type { CalendarioLaboralDePlanilla } from './calendario-laboral-de-planilla.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type {
@@ -67,11 +68,6 @@ interface ContextoDelArmado {
   minimos: Map<string, number | null>;
 }
 
-const aniosDe = ({ desde, hasta }: Periodo): number[] => {
-  const primero = Number(desde.slice(0, 4));
-  return Array.from({ length: Number(hasta.slice(0, 4)) - primero + 1 }, (_, i) => primero + i);
-};
-
 /**
  * Arma, para cada persona de la planilla, la entrada del motor de cálculo con lo que la base y la ley dicen: cifras por
  * fecha de devengo, escala de suspensión, asuetos de ley y de la localidad, salario mínimo de su circunscripción y lo
@@ -117,6 +113,7 @@ export class ArmadorDeEntradas {
       conceptos: datos.conceptos,
       novedades: persona.novedades,
       novedadesPrevias: persona.novedadesPrevias,
+      yaPagado: { ...NADA_PAGADO, ...acumulado?.yaPagado, novedades: persona.novedadesYaTomadas },
       asuetos: asuetosDeLaPersona(comun.asuetosDeLey, { fiestas, periodo: planilla }),
       trabajador: { ...persona.trabajador, diasSinDocumentoPrevios: acumulado?.diasSinDocumentoPrevios ?? '0' },
       empresa: comun.empresa,
@@ -129,7 +126,17 @@ export class ArmadorDeEntradas {
     };
   }
 
-  /** La cifra de la provisión de indemnización solo se pide si la empresa la provisiona (§22.12): no se siembra por omisión. */
+  /** @throws ProvisionDeIndemnizacionSinCifra si la cifra no está vigente. */
+  private async cifraDeIndemnizacion(fecha: string): Promise<string> {
+    try {
+      return (await this.dependencias.cifras.parametro('provision_indemnizacion_fiscal_pct', fecha)).valor;
+    } catch (error) {
+      if (error instanceof ParametroSinVigencia) throw new ProvisionDeIndemnizacionSinCifra(fecha);
+      throw error;
+    }
+  }
+
+  /** La cifra de la indemnización solo se pide si la empresa la provisiona (§22.12). */
   private async comunDe(
     planilla: PlanillaParaArmar,
     configuracion: ConfiguracionDeCalculo,
@@ -138,7 +145,7 @@ export class ArmadorDeEntradas {
     const valor = async (clave: Parameters<typeof cifras.parametro>[0]) =>
       (await cifras.parametro(clave, planilla.fechaDeDevengo)).valor;
     const patronales = (await datosPatronales.obtener()) ?? DATOS_PATRONALES_POR_OMISION;
-    const delAnio = await Promise.all(aniosDe(planilla).map((anio) => calendario.asuetosDelAnio(anio)));
+    const delAnio = await Promise.all(aniosDelPeriodo(planilla).map((anio) => calendario.asuetosDelAnio(anio)));
     return {
       parametros: {
         bonificacionIncentivoMensual: await valor('bonificacion_incentivo_mensual'),
@@ -148,7 +155,7 @@ export class ArmadorDeEntradas {
         intecapPct: await valor('intecap_pct'),
         recargoHoraExtraPct: await valor('recargo_hora_extra_pct'),
         provisionIndemnizacionFiscalPct:
-          configuracion.indemnizacion === 'fiscal' ? await valor('provision_indemnizacion_fiscal_pct') : '0',
+          configuracion.indemnizacion === 'fiscal' ? await this.cifraDeIndemnizacion(planilla.fechaDeDevengo) : '0',
       },
       escala: await cifras.escalaDeSuspension(planilla.fechaDeDevengo),
       empresa: { estadoDeInscripcion: patronales.estadoDeInscripcion, aplicaIntecap: patronales.aplicaIntecap },

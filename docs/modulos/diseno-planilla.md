@@ -229,7 +229,7 @@ indemnización).
 | `forma_de_calculo` | Monto | Datos |
 |---|---|---|
 | `monto_fijo` | El valor por período (proporcional a los días pagados si `proporcional = true`) | `valor` de la condición o del concepto |
-| `monto_mensual` [C10] | Un monto **por mes calendario** que se reparte entre las planillas del mes con tope: cada planilla paga o retiene lo que corresponde a sus días y nunca más de lo que falta del mes, sumando las otras planillas aprobadas del mismo mes (como la bonificación incentivo). Es la forma del ISR en fase 1 | ídem |
+| `monto_mensual` [C10] | Un monto **por mes calendario** que se reparte entre las planillas del mes con tope: cada planilla paga o retiene lo que corresponde a sus días y nunca más de lo que falta del mes, sumando las otras planillas calculadas o aprobadas, no anuladas, del mismo mes (como la bonificación incentivo; las pendientes de aprobar cuentan, si no la planilla de cierre retendría de más). Es la forma del ISR en fase 1 | ídem |
 | `por_dia` | valor × días (pagados o de la novedad) | ídem |
 | `por_hora` | valor × horas de la novedad × (1 + recargo); el recargo de las horas extra sale del parámetro `recargo_hora_extra_pct` (50 %) y de la jornada | ídem |
 | `por_unidad` | valor × unidades de la novedad (destajo: quintal cortado, surco, tarea); `unidad` en texto | ídem |
@@ -3288,5 +3288,24 @@ y el valor del diseño es el predeterminado).
   ahora también sirve para una calculada (con auditoría `eliminar`); volver a borrador deja la auditoría `corregir`.
 - **Eventos**: líneas agregadas por concepto, destino y localidad (las de provisión y las que cancelan una provisión, por
   trabajador, C2) y totales en centavos; `moduloDeRubro` queda en `null` hasta el reparto por labor (PL-11).
+- **Complementaria de un jornalero (corrección, 2026-12-09)**: el séptimo y el asueto dependen de toda la semana, así que la
+  complementaria los **recalcula con la semana completa** (novedades que ya tomó la ordinaria aprobada más las olvidadas) y paga
+  solo la **diferencia contra lo que ya pagaron las planillas aprobadas o pagadas** de esa semana (función
+  `planilla.septimo_y_asueto_ya_pagados`, sin alcance de localidad). Nunca paga menos que la ley: la diferencia no baja de cero y,
+  si el séptimo ya estaba completo, no hay línea. La bonificación sigue a los días que se pagan: el día olvidado más los días
+  de séptimo que faltaban (el asueto no suma días otra vez). Caso: ordinaria de 5 días (jornal Q550, séptimo Q91.67, bonificación
+  Q48.61); la complementaria del 6.º día paga jornal Q110, séptimo Q18.33 (660 ÷ 6 = 110 menos 91.67) y bonificación Q9.72 (1.17
+  días); entre las dos, 7 días de bonificación (Q58.33). Si el séptimo ya pagado fue ajustado a mano, la diferencia es contra lo
+  pagado. El divisor y la bonificación siguen siendo los configurados (5 o 6 días; `septimoDiasDeLaSemana`). Pendiente de
+  confirmar con el contador: que el séptimo de una semana se complete con una complementaria y no se deje a cuenta de la planilla
+  siguiente.
+- **Ajustar una línea recalcula lo que depende de ella (corrección, 2026-12-09)**: después de cambiar el monto se recalculan la
+  cuota laboral del IGSS, el IGSS patronal, IRTRA, INTECAP, la cuota omitida, las provisiones y los porcentajes y fórmulas de la
+  condición (el ISR de la fase 1 es `monto_mensual` y no depende de las líneas), con el motor y la entrada de esa persona. Las
+  líneas ajustadas antes siguen fijas; los descuentos se aplican otra vez al neto y un ajuste que dejaría el neto negativo se
+  rechaza. El aviso `salario_bajo_el_minimo` se decide otra vez con las líneas nuevas. **Recalcular la planilla descarta los
+  ajustes** y la respuesta de calcular trae `ajustesDescartados` (cuántas líneas ajustadas había) para avisarlo. Si la empresa
+  provisiona la indemnización y falta `provision_indemnizacion_fiscal_pct`, calcular responde
+  `planilla_provision_indemnizacion_sin_cifra`, que dice qué cifra cargar o que se puede poner la configuración en «ninguna».
 - **Aún no**: agregar o quitar trabajadores a mano de una planilla, `jornadas_sin_repartir` (PL-CU), la revisión del mes
   declarado al IGSS (PL-10) y validar con el contador la ventana de días de la misma suspensión.

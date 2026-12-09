@@ -9,7 +9,6 @@ import { lineasDependientes } from './dependientes.js';
 import type { EntradaDeCalculo, TramoDeCalculo } from './entrada.js';
 import { aTexto, sumaDe, sumar, CERO, type Fraccion } from './fraccion.js';
 import { lineasDeLaCondicion } from './lineas-de-condicion.js';
-import { sinLineas } from './lineas.js';
 import { lineasDeNovedades, novedadesPagables, valuarNovedades } from './lineas-de-novedades.js';
 import { aplicarDescuentos } from './neto.js';
 import { lineasDePermisosConGoce } from './permisos-con-goce.js';
@@ -31,11 +30,11 @@ interface Devengo {
 function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTramo[]): Devengo {
   const { entrada } = contexto;
   const valuadas: NovedadValuada[] = valuarNovedades(
-    [...entrada.novedadesPrevias, ...novedadesPagables(contexto)],
+    [...entrada.novedadesPrevias, ...entrada.yaPagado.novedades, ...novedadesPagables(contexto)],
     contexto,
   );
-  const septimo = entrada.complementaria ? sinLineas() : calcularSeptimo(contexto, valuadas);
-  const asuetos = entrada.complementaria ? sinLineas() : calcularAsuetos(contexto, valuadas);
+  const septimo = calcularSeptimo(contexto, valuadas);
+  const asuetos = calcularAsuetos(contexto, valuadas);
   const diasPagados = new Map<TramoDeCalculo, Fraccion>();
   for (const tramo of dias) {
     const extra = sumar(septimo.diasPorTramo.get(tramo.tramo) ?? CERO, asuetos.diasPorTramo.get(tramo.tramo) ?? CERO);
@@ -61,7 +60,7 @@ function hayDevengo(dias: readonly DiasDelTramo[], devengo: Devengo): boolean {
 }
 
 /** Las cuotas, los aportes y las provisiones: se calculan sobre las bases de lo ya devengado. */
-function lineasDeCargas(contexto: ContextoDeCalculo, ingresos: readonly LineaCalculada[]): LineaCalculada[] {
+export function lineasDeCargas(contexto: ContextoDeCalculo, ingresos: readonly LineaCalculada[]): LineaCalculada[] {
   const bases = basesDe(ingresos);
   const cargas = [
     calcularIgssLaboral(contexto, bases.seguridadSocial),
@@ -70,6 +69,21 @@ function lineasDeCargas(contexto: ContextoDeCalculo, ingresos: readonly LineaCal
     ...calcularProvisiones(contexto, bases),
   ];
   return cargas.filter((linea): linea is LineaCalculada => linea !== null);
+}
+
+/**
+ * Las líneas fijas (lo devengado y lo que no depende de otras líneas), más lo que depende de ellas (porcentajes, fórmulas,
+ * cuotas, aportes y provisiones) y los descuentos aplicados al neto. `omitir` son los conceptos cuya línea ya está fija
+ * (un ajuste manual) y no se vuelve a calcular. Sirve al cálculo y al ajuste de una línea (§24).
+ */
+export function lineasConDependientes(
+  contexto: ContextoDeCalculo,
+  datos: { dias: readonly DiasDelTramo[]; fijas: readonly LineaCalculada[]; omitir: ReadonlySet<string> },
+): LineaCalculada[] {
+  const { dias, fijas, omitir } = datos;
+  const nuevas = (lineas: LineaCalculada[]) => lineas.filter((linea) => !omitir.has(linea.conceptoId));
+  const conDependientes = [...fijas, ...nuevas(lineasDependientes(contexto, dias, fijas))];
+  return aplicarDescuentos([...conDependientes, ...nuevas(lineasDeCargas(contexto, conDependientes))], contexto);
 }
 
 /** Los días del recibo: pagados (con el séptimo y los asuetos) y laborados, ya sumados entre los tramos. */
@@ -119,7 +133,6 @@ export function calcularRecibo(entrada: EntradaDeCalculo): ResultadoDelCalculo {
   }
   const bonificacion = calcularBonificacion(contexto, devengo.diasPagados);
   const ingresos = [...devengo.lineas, ...(bonificacion === null ? [] : [bonificacion])];
-  const conDependientes = [...ingresos, ...lineasDependientes(contexto, dias, ingresos)];
-  const lineas = aplicarDescuentos([...conDependientes, ...lineasDeCargas(contexto, conDependientes)], contexto);
+  const lineas = lineasConDependientes(contexto, { dias, fijas: ingresos, omitir: new Set() });
   return { hayRecibo: true, recibo: armarRecibo(contexto, { dias, devengo }, lineas) };
 }

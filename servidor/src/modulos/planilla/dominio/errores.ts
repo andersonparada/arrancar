@@ -40,3 +40,14 @@ export class GrupoConCondicionesDeOtraLocalidad extends ReglaDeNegocioInfringida
     super('El grupo de pago tiene personas de otra localidad: cámbielas de grupo o deje el grupo sin localidad.');
   }
 }
+
+/** La empresa provisiona la indemnización pero la cifra de la provisión no está cargada. */
+export class ProvisionDeIndemnizacionSinCifra extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_provision_indemnizacion_sin_cifra';
+
+  constructor(fecha: string) {
+    super(
+      `La empresa provisiona la indemnización, pero no hay porcentaje vigente al ${fecha}: soporte debe cargar «provision_indemnizacion_fiscal_pct» en Parámetros legales, o la empresa poner la configuración «planilla.provisiones.indemnizacion» en «ninguna».`,
+    );
+  }
+}

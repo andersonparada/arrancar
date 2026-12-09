@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
@@ -14,6 +14,8 @@ type Fila = typeof novedades.$inferSelect;
 export interface NovedadesDeLaPersona {
   delPeriodo: NovedadDeCalculo[];
   previas: NovedadDeCalculo[];
+  /** Las del período que otra planilla ya tomó (solo en una complementaria): completan el séptimo y el promedio del asueto. */
+  yaTomadas: NovedadDeCalculo[];
   /** Las de clase `monto` que entran en la planilla, con quien las registró (S1). */
   deMonto: { id: string; registradaPor: string | null }[];
   /** Todas las que esta planilla toma. */
@@ -62,6 +64,24 @@ async function previasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): P
     );
 }
 
+/** Las novedades vigentes de las personas en el período que otra planilla ya tomó (una complementaria las suma a su cálculo). */
+async function yaTomadasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Fila[]> {
+  if (planilla.tipo !== 'complementaria' || trabajadorIds.length === 0) return [];
+  return transaccionEnCurso()
+    .select()
+    .from(novedades)
+    .where(
+      and(
+        eq(novedades.estado, 'vigente'),
+        inArray(novedades.trabajadorId, trabajadorIds),
+        gte(novedades.fecha, planilla.desde),
+        lte(novedades.fecha, planilla.hasta),
+        isNotNull(novedades.planillaId),
+        ne(novedades.planillaId, planilla.planillaId),
+      ),
+    );
+}
+
 /** Agrupa las novedades pendientes y las previas por persona. */
 export async function novedadesPorPersona(
   planilla: PlanillaParaLeer,
@@ -71,7 +91,7 @@ export async function novedadesPorPersona(
   const previas = await previasDe(planilla, trabajadorIds);
   const resultado = new Map<string, NovedadesDeLaPersona>();
   const de = (id: string) => {
-    const actual = resultado.get(id) ?? { delPeriodo: [], previas: [], deMonto: [], tomadas: [] };
+    const actual = resultado.get(id) ?? { delPeriodo: [], previas: [], yaTomadas: [], deMonto: [], tomadas: [] };
     resultado.set(id, actual);
     return actual;
   };
@@ -82,5 +102,7 @@ export async function novedadesPorPersona(
     if (fila.clase === 'monto') persona.deMonto.push({ id: fila.id, registradaPor: fila.creadoPor });
   }
   for (const fila of previas) de(fila.trabajadorId).previas.push(paraElMotor(fila));
+  for (const fila of await yaTomadasDe(planilla, trabajadorIds))
+    de(fila.trabajadorId).yaTomadas.push(paraElMotor(fila));
   return resultado;
 }

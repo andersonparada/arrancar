@@ -1,3 +1,4 @@
+import type { SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
 import type {
   ConceptoDeCalculo,
   ConfiguracionDeCalculo,
@@ -36,6 +37,8 @@ export interface PersonaParaCalcular {
   tramos: TramoDeCalculo[];
   novedades: NovedadDeCalculo[];
   novedadesPrevias: NovedadDeCalculo[];
+  /** Las novedades del período que otra planilla ya tomó (solo se leen en una complementaria). */
+  novedadesYaTomadas: NovedadDeCalculo[];
   trabajador: Omit<TrabajadorDeCalculo, 'diasSinDocumentoPrevios'>;
   /** Las novedades de monto que entran, con quien las registró (S1). */
   novedadesDeMonto: { id: string; registradaPor: string | null }[];
@@ -61,6 +64,8 @@ export interface AcumuladosDeLaPersona {
   diasSinDocumentoPrevios: string;
   /** Días de suspensión sin IGSS ya cubiertos por planillas anteriores. */
   diasYaCubiertos: string;
+  /** Séptimo y asueto que planillas aprobadas ya pagaron del período (solo para una complementaria). */
+  yaPagado: { septimo: Map<string, SeptimoYaPagado>; asueto: Map<string, number> };
 }
 
 export interface LectorDeAcumulados {

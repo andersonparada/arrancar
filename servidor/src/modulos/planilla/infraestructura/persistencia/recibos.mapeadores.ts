@@ -8,7 +8,7 @@ import type { BasesDelRecibo, LineaCalculada } from '../../dominio/calculo/salid
 import type { TotalesDelRecibo } from '../../dominio/calculo/totales.js';
 import type { conceptos } from './conceptos.tablas.js';
 import type { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
-import type { recibos } from './recibos.tablas.js';
+import type { AvisoDeRecibo, recibos } from './recibos.tablas.js';
 
 type FilaDeReciboNueva = typeof recibos.$inferInsert & { id: string; localidadId: string; grupoDePagoId: string };
 
@@ -134,3 +134,13 @@ function montosDelRecibo({ bases, totales }: { bases: BasesDelRecibo; totales: T
 
 /** Las columnas del recibo que cambian con un ajuste: bases y totales. */
 export const totalesDelRecibo = ({ bases, totales }: ReciboAjustado) => montosDelRecibo({ bases, totales });
+
+/** El aviso del salario mínimo se vuelve a decidir con las líneas nuevas; los demás avisos del recibo no cambian. */
+export function avisosDespuesDelAjuste(
+  avisos: readonly AvisoDeRecibo[],
+  bajoElMinimo: boolean | null,
+): AvisoDeRecibo[] {
+  if (bajoElMinimo === null) return [...avisos];
+  const sinMinimo = avisos.filter(({ codigo }) => codigo !== 'salario_bajo_el_minimo');
+  return bajoElMinimo ? [...sinMinimo, { codigo: 'salario_bajo_el_minimo', detalle: null }] : sinMinimo;
+}

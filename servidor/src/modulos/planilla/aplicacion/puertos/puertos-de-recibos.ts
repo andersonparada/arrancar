@@ -21,6 +21,7 @@ export interface ReciboParaGuardar {
 /** Un recibo guardado con sus líneas, para ajustarlo. */
 export interface ReciboConLineas {
   reciboId: string;
+  trabajadorId: string;
   lineas: LineaGuardada[];
 }
 
@@ -32,8 +33,10 @@ export interface RepositorioDeRecibos {
   reemplazar(planilla: PlanillaParaLeer, datos: { recibos: ReciboParaGuardar[]; novedadIds: string[] }): Promise<void>;
   /** @throws LineaNoEncontrada si el recibo no es de la planilla. */
   buscarConLineas(planillaId: string, reciboId: string): Promise<ReciboConLineas>;
-  /** Guarda el recibo ajustado: reescribe la línea, las bases y los totales. */
+  /** Guarda el recibo ajustado: reescribe sus líneas, las bases, los totales y el aviso del salario mínimo. */
   guardarAjuste(reciboId: string, ajuste: ReciboAjustado): Promise<void>;
+  /** Cuántas líneas de la planilla se ajustaron a mano (recalcular las descarta). */
+  contarAjustes(planillaId: string): Promise<number>;
   /** Marca los recibos como no vigentes (se anuló la planilla) y deja libres sus novedades. */
   invalidar(planillaId: string): Promise<void>;
 }

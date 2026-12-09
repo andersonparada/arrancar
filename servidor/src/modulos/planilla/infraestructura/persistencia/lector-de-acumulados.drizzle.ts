@@ -20,7 +20,11 @@ interface Rango {
  * lo vea o no quien calcula.
  */
 async function sumasPorPersona(
-  funcion: 'aplicado_en_el_mes' | 'dias_sin_documento_del_anio' | 'dias_cubiertos_de_suspension',
+  funcion:
+    | 'aplicado_en_el_mes'
+    | 'dias_sin_documento_del_anio'
+    | 'dias_cubiertos_de_suspension'
+    | 'septimo_y_asueto_ya_pagados',
   datos: { planilla: PlanillaParaLeer; trabajadorIds: string[]; rango: Rango },
 ): Promise<Record<string, string>[]> {
   const { planilla, trabajadorIds, rango } = datos;
@@ -50,6 +54,7 @@ const vacio = (): AcumuladosDeLaPersona => ({
   aplicadoEnElMes: new Map(),
   diasSinDocumentoPrevios: '0',
   diasYaCubiertos: '0',
+  yaPagado: { septimo: new Map(), asueto: new Map() },
 });
 
 type Filtro = { planilla: PlanillaParaLeer; trabajadorIds: string[] };
@@ -61,6 +66,24 @@ async function anotarAplicado(resultado: Map<string, AcumuladosDeLaPersona>, fil
   for (const fila of await sumasPorPersona('aplicado_en_el_mes', { ...filtro, rango })) {
     const monto = aCentavos(fila.monto ?? '0');
     resultado.get(fila.trabajador_id ?? '')?.aplicadoEnElMes.set(fila.concepto_id ?? '', monto);
+  }
+}
+
+/** Anota el séptimo (monto y días laborados) o el asueto que ya se pagó en una semana. */
+function anotarSemana(pagado: AcumuladosDeLaPersona['yaPagado'] | undefined, fila: Record<string, string>): void {
+  const semana = String(fila.semana_desde).slice(0, 10);
+  const monto = aCentavos(fila.monto ?? '0');
+  if (fila.clave === 'septimo_dia') pagado?.septimo.set(semana, { monto, laborados: fila.cantidad ?? '0' });
+  else pagado?.asueto.set(semana, monto);
+}
+
+/** El séptimo y el asueto que las planillas aprobadas ya pagaron, por semana: la complementaria paga la diferencia (§24). */
+async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
+  const { planilla } = filtro;
+  if (planilla.tipo !== 'complementaria') return;
+  const rango = { desde: planilla.desde, hasta: planilla.hasta };
+  for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
+    anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
   }
 }
 
@@ -86,6 +109,7 @@ export class LectorDeAcumuladosDrizzle implements LectorDeAcumulados {
     const resultado = new Map<string, AcumuladosDeLaPersona>(trabajadorIds.map((id) => [id, vacio()]));
     if (trabajadorIds.length === 0) return resultado;
     await anotarAplicado(resultado, { planilla, trabajadorIds });
+    await anotarYaPagado(resultado, { planilla, trabajadorIds });
     await anotarDias(resultado, { planilla, trabajadorIds, diasDeLaMismaSuspension });
     return resultado;
   }

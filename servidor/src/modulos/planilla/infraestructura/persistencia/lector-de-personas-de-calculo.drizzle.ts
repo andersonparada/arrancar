@@ -101,6 +101,16 @@ function tramoDe(fila: FilaDeCondicion, datos: { planilla: PlanillaParaLeer; asi
   return tramo;
 }
 
+const SIN_NOVEDADES: NovedadesDeLaPersona = { delPeriodo: [], previas: [], yaTomadas: [], deMonto: [], tomadas: [] };
+
+/** Las novedades de la persona como las pide el cálculo; sin ninguna, todas vacías. */
+const novedadesDeLaPersona = (novedades: NovedadesDeLaPersona = SIN_NOVEDADES) => ({
+  novedades: novedades.delPeriodo,
+  novedadesPrevias: novedades.previas,
+  novedadesYaTomadas: novedades.yaTomadas,
+  novedadesDeMonto: novedades.deMonto,
+});
+
 /** La persona con lo que dicen su última condición, sus tramos y sus novedades. */
 function personaDe(
   { condicion, relacion, trabajador, dpi, departamentoCodigo }: FilaDeCondicion,
@@ -118,9 +128,7 @@ function personaDe(
     destinoDelCosto: condicion.destinoDelCosto,
     datosIncompletos: trabajador.datosIncompletos,
     tramos: datos.tramos,
-    novedades: datos.novedades?.delPeriodo ?? [],
-    novedadesPrevias: datos.novedades?.previas ?? [],
-    novedadesDeMonto: datos.novedades?.deMonto ?? [],
+    ...novedadesDeLaPersona(datos.novedades),
     trabajador: datosDeLaPersona({ trabajador, relacion, dpi }),
   };
 }

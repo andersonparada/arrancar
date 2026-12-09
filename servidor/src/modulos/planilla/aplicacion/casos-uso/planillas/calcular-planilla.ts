@@ -15,6 +15,8 @@ import { planillaParaModificar } from './dependencias-de-planillas.js';
 export interface ResultadoDelCalculoDeLaPlanilla {
   planilla: PlanillaDto;
   sinRecibo: PersonaSinRecibo[];
+  /** Cuántas líneas ajustadas a mano tenía la planilla y se descartaron al recalcular (el cálculo parte de cero). */
+  ajustesDescartados: number;
 }
 
 export class CalcularPlanilla {
@@ -24,7 +26,8 @@ export class CalcularPlanilla {
    * Calcula los recibos de una planilla en borrador (o la recalcula si ya está calculada): lee las personas con relación
    * en el período, arma la entrada del motor con la ley vigente a la fecha de devengo y guarda recibos, líneas, bases,
    * avisos y costo; toma las novedades del período y anota a quien calcula como interviniente (S1). Una complementaria
-   * solo calcula lo que está pendiente (novedades que ninguna planilla tomó).
+   * solo calcula lo que está pendiente (novedades que ninguna planilla tomó). Si ya había líneas ajustadas a mano, el
+   * recálculo las descarta y la respuesta dice cuántas (`ajustesDescartados`).
    * @throws MontosSinPermiso si el usuario no ve montos.
    * @throws PlanillaNoEditable si la planilla no es un borrador ni está calculada.
    * @throws PlanillaFueraDeAlcance si recalcula sin ver todos sus recibos.
@@ -42,13 +45,14 @@ export class CalcularPlanilla {
       planilla.exigirCalculable();
       await exigirAlcanceCompleto(aprobacion, planillaId);
       const propiedades = planilla.instantanea();
+      const ajustesDescartados = await this.dependencias.recibos.contarAjustes(planillaId);
       const calculados = await calculador.calcular(operador, propiedades);
       await this.guardar(operador, { planilla: planillaParaLeerDe(propiedades), calculados });
       const totales = totalesDeLaPlanilla(calculados.recibos.map(({ recibo }) => recibo));
       planilla.marcarCalculada({ usuarioId: operador.usuarioId, en: new Date() }, totales);
       await planillas.guardar(planilla);
       const dto = await consultas.obtener(planillaId);
-      return { planilla: proyectarMontosDePlanilla(dto, vista), sinRecibo: calculados.sinRecibo };
+      return { planilla: proyectarMontosDePlanilla(dto, vista), sinRecibo: calculados.sinRecibo, ajustesDescartados };
     });
   }
 

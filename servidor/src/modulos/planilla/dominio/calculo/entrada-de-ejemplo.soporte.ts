@@ -12,6 +12,7 @@ import type {
 } from './entrada.js';
 import { calcularRecibo } from './motor.js';
 import type { ReciboCalculado } from './salida.js';
+import { NADA_PAGADO } from './ya-pagado.js';
 
 /** El catálogo de una empresa recién sembrada: los conceptos de ley, con la clave de sistema como id. */
 export const CATALOGO: ConceptoDeCalculo[] = CONCEPTOS_DE_LEY.map(({ claveDeSistema, datos }) => ({
@@ -138,6 +139,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
     minimoDiario: null,
     localidadSinDepartamento: false,
     aplicadoEnElMes: new Map(),
+    yaPagado: NADA_PAGADO,
     complementaria: false,
     ...cambios,
   };

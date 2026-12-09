@@ -86,3 +86,9 @@ export function esPeriodoDelGrupo(grupo: CalendarioDelGrupo, periodo: Periodo): 
   const esperado = periodoQueContiene(grupo, periodo.desde);
   return esperado.desde === periodo.desde && esperado.hasta === periodo.hasta;
 }
+
+/** Los años calendario que toca un período, de su primero a su último día. */
+export function aniosDelPeriodo({ desde, hasta }: Periodo): number[] {
+  const primero = Number(desde.slice(0, 4));
+  return Array.from({ length: Number(hasta.slice(0, 4)) - primero + 1 }, (_, i) => primero + i);
+}

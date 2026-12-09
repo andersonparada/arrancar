@@ -23,7 +23,7 @@ function completaElMes(contexto: ContextoDeCalculo): boolean {
 /**
  * El monto mensual (el ISR de la fase 1, C10) paga o retiene lo que corresponde a los días de cada planilla y nunca más de
  * lo que falta del mes (la última planilla del mes lo completa, ver `completaElMes`): el tope es el valor mensual menos lo
- * aplicado por otras planillas aprobadas del mismo mes. Si la persona tuvo varios tramos con el mismo concepto, el tope se reparte en el orden de las líneas.
+ * aplicado por otras planillas calculadas o aprobadas (no anuladas) del mismo mes. Si la persona tuvo varios tramos con el mismo concepto, el tope se reparte en el orden de las líneas.
  */
 export function aplicarTopeMensual(lineas: readonly LineaCalculada[], contexto: ContextoDeCalculo): LineaCalculada[] {
   const restante = new Map<string, number>();

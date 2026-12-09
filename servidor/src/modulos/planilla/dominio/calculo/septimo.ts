@@ -3,8 +3,10 @@ import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { diasLaboradosDeJornalero } from './dias.js';
 import type { CondicionDeCalculo } from './entrada.js';
-import { aEntero, aTexto, entre, fraccion, menor } from './fraccion.js';
+import { aEntero, aTexto, entre, fraccion, menor, restar, esMenor, CERO, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
+import { numeroDeTexto } from './dinero.js';
+import { CuentaDeLoPagado, type SeptimoYaPagado } from './ya-pagado.js';
 import type { NovedadValuada } from './valuacion.js';
 
 /** El séptimo día es del jornalero (jornal, destajo y mixto); el sueldo, sea cual sea su unidad, ya incluye el descanso (CT art. 129; D22-4). */
@@ -73,19 +75,34 @@ function septimoDeLaSemana(inicio: string, valuadas: readonly NovedadValuada[], 
   };
 }
 
-/** Una línea de séptimo por cada semana de trabajo que termina en el período y que la persona devengó. */
+/**
+ * Una línea de séptimo por cada semana de trabajo que termina en el período y que la persona devengó. En una
+ * complementaria la línea es la diferencia contra lo que ya pagó la planilla aprobada de esa semana, y los días que suma
+ * (para la bonificación) son los que faltaban; sin diferencia no hay línea (§24).
+ */
 export function calcularSeptimo(contexto: ContextoDeCalculo, valuadas: readonly NovedadValuada[]): LineasConDias {
   const resultado = sinLineas();
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
+  const pagado = contexto.entrada.yaPagado.septimo;
+  const cuenta = new CuentaDeLoPagado(new Map([...pagado].map(([semana, { monto }]) => [semana, monto])));
   for (const inicio of semanasQueTerminanEnElPeriodo(contexto)) {
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
     if (tramo === undefined || !pagaSeptimo(tramo.condicion)) continue;
     const septimo = septimoDeLaSemana(inicio, valuadas, divisor);
     if (septimo === null) continue;
-    const { base, laborados, monto } = septimo;
+    const { base, laborados } = septimo;
+    const { monto } = cuenta.diferencia(inicio, septimo.monto);
+    if (monto <= 0) continue;
     const datos = { monto, origen: 'sistema', base, valor: String(divisor), cantidad: aTexto(laborados) } as const;
     resultado.lineas.push(lineaDe(contexto.conceptoDeSistema('septimo_dia'), { ...datos, semanaDesde: inicio }));
-    sumarDiasAlTramo(resultado, tramo, septimo.dias);
+    sumarDiasAlTramo(resultado, tramo, diasQueFaltan(septimo.dias, pagado.get(inicio), divisor));
   }
   return resultado;
+}
+
+/** Los días de séptimo que faltaban: los de la semana completa menos los que ya pagó la planilla aprobada. */
+function diasQueFaltan(dias: Fraccion, yaPagado: SeptimoYaPagado | undefined, divisor: number): Fraccion {
+  if (yaPagado === undefined) return dias;
+  const pagados = menor(fraccion(1), entre(numeroDeTexto(yaPagado.laborados), fraccion(divisor)));
+  return esMenor(pagados, dias) ? restar(dias, pagados) : CERO;
 }
