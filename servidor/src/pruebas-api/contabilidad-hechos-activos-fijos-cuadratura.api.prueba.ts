@@ -110,7 +110,8 @@ describe('bien de control y cuadratura', () => {
     });
     expect(mejora.estado, JSON.stringify(mejora.cuerpo)).toBe(201);
 
-    // Solo queda el costo base (capitalizado hoy y puesto en uso en el mes anterior): la mejora, de Q500.00, sí cuenta.
+    // Limitación conocida: poner en uso con fecha anterior a la capitalización deja esa diferencia del costo base
+    // (su partida de uso cae en el mes anterior y su capitalización hoy). Lo que se prueba es que la mejora, de Q500.00, sí cuenta.
     const diferencias = await diferenciasDelMes(MES_ANTERIOR);
     expect(diferencias.join(' ')).toContain('el mayor dice Q 4500.00 y los auxiliares Q 500.00');
   });

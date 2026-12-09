@@ -20,8 +20,13 @@ export interface EscenarioDeBandeja extends EscenarioDeDocumentos {
   claseEdificiosId: string;
 }
 
-export async function prepararBandeja(entorno: EntornoApi, usuario: string): Promise<EscenarioDeBandeja> {
-  const escenario = await prepararEscenario(entorno, usuario, ['terceros', 'libro-de-compras', 'activos-fijos']);
+export async function prepararBandeja(
+  entorno: EntornoApi,
+  usuario: string,
+  modulosAdemas: string[] = [],
+): Promise<EscenarioDeBandeja> {
+  const modulos = ['terceros', 'libro-de-compras', 'activos-fijos', ...modulosAdemas];
+  const escenario = await prepararEscenario(entorno, usuario, modulos);
   await configurarEmpresa(escenario.cuenta, {
     regimenIva: 'general',
     regimenIsr: 'utilidades',
