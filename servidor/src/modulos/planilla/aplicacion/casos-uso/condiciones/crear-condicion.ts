@@ -43,7 +43,8 @@ export class CrearCondicion {
         accion: 'crear',
         anterior: { antes: antes[0] ?? null, despues },
       });
-      return fichaDe(dependencias, operador, { trabajadorId, vista });
+      const ficha = await fichaDe(dependencias, operador, { trabajadorId, vista });
+      return { ...ficha, avisosDeCondicion: await dependencias.avisosDeCondicion.de(operador, datos, vista) };
     });
   }
 }

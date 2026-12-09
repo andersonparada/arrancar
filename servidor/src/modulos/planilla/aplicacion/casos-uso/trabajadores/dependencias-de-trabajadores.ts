@@ -10,6 +10,7 @@ import type { Condicion } from '../../../dominio/condicion.js';
 import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
 import type { Trabajador } from '../../../dominio/trabajador.js';
 import type { FichaDeTrabajador, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
+import type { AvisosDeCondicion } from '../../avisos-de-condicion.js';
 import type { PreparadorDeCondicion } from '../../preparador-de-condicion.js';
 import { proyectarMontosDeCondicion, proyectarTrabajador } from '../../proyector-de-trabajadores.js';
 import type { ConsultasDeTrabajadores } from '../../puertos/consultas-de-trabajadores.js';
@@ -32,6 +33,7 @@ export interface DependenciasDeTrabajadores {
   consultas: ConsultasDeTrabajadores;
   terceros: ConsultasDeTerceros;
   preparador: PreparadorDeCondicion;
+  avisosDeCondicion: AvisosDeCondicion;
   uso: UsoDePlanilla;
   politica: PoliticaDeTrabajadores;
 }

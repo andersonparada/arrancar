@@ -31,7 +31,7 @@ export class PuestosAplicadosControlador {
     });
 
   aplicar = (solicitud: FastifyRequest<{ Params: ParamsPuestoAplicado; Body: AplicacionSolicitada }>) => {
-    const { vigenteDesde, condicionIds, llevarJornada, llevarActividad } = solicitud.body;
+    const { vigenteDesde, condicionIds, llevarJornada, llevarActividad, claveDeIdempotencia } = solicitud.body;
     return this.casos.aplicar.ejecutar(
       operadorDe(solicitud),
       {
@@ -39,6 +39,7 @@ export class PuestosAplicadosControlador {
         vigenteDesde,
         condicionIds,
         llevar: { jornada: llevarJornada, actividad: llevarActividad },
+        claveDeIdempotencia,
       },
       vistaDelTrabajadorDe(solicitud),
     );

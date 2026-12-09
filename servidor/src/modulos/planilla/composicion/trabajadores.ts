@@ -17,6 +17,9 @@ import {
   ObtenerTrabajador,
 } from '../aplicacion/casos-uso/trabajadores/listar-y-obtener-trabajadores.js';
 import { TerminarRelacion } from '../aplicacion/casos-uso/trabajadores/terminar-relacion.js';
+import { intercambioDeTrabajadores } from './trabajadores-excel.js';
+import { AvisosDeCondicion } from '../aplicacion/avisos-de-condicion.js';
+import { lectorDeCifras } from './cifras.js';
 import { PreparadorDeCondicion } from '../aplicacion/preparador-de-condicion.js';
 import { PuestosAplicadosControlador, rutasDePuestosAplicados } from '../http/puestos-aplicados.controlador.js';
 import { TrabajadoresControlador } from '../http/trabajadores.controlador.js';
@@ -33,6 +36,7 @@ import {
 import { ConsultasDeConceptosDelPuestoDrizzle } from '../infraestructura/persistencia/consultas-de-conceptos-del-puesto.drizzle.js';
 import { ConsultasDeTrabajadoresDrizzle } from '../infraestructura/persistencia/consultas-de-trabajadores.drizzle.js';
 import { ConsultasPuestosDrizzle } from '../infraestructura/persistencia/consultas-puestos.drizzle.js';
+import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
 import {
   RepositorioDeCondicionesDrizzle,
@@ -57,6 +61,7 @@ function dependenciasDeTrabajadores() {
   const { unidadDeTrabajo, auditoria, reloj, correlativos } = dependenciasCompartidas();
   const { puestos, ubicacion, ...propias } = repositoriosYConsultas();
   const conceptos = new ConsultasDeConceptosDelPuestoDrizzle();
+  const inscripcion = new InscripcionEnDatosPatronales(new RepositorioDeDatosPatronalesDrizzle());
   return {
     ...propias,
     unidadDeTrabajo,
@@ -65,10 +70,12 @@ function dependenciasDeTrabajadores() {
     correlativos,
     puestos,
     preparador: new PreparadorDeCondicion({ puestos, conceptos, ubicacion }),
+    avisosDeCondicion: new AvisosDeCondicion({ cifras: lectorDeCifras, reloj, ubicacion, inscripcion }),
     uso: new UsoDePlanillaSinPlanillas(),
     politica: new PoliticaDeTrabajadoresEnConfiguracion(),
     registro: new RegistroDePersonasEnMediador(),
-    inscripcion: new InscripcionEnDatosPatronales(new RepositorioDeDatosPatronalesDrizzle()),
+    operaciones: new RegistroDeOperacionesDrizzle(),
+    inscripcion,
   };
 }
 
@@ -97,10 +104,12 @@ const casosDeLaRelacion = (dependencias: Dependencias) => ({
 /** Raíz de composición de los trabajadores, sus relaciones y condiciones: el único lugar donde se eligen las implementaciones. */
 export function rutasDeTrabajadores() {
   const dependencias = dependenciasDeTrabajadores();
-  const ficha = new TrabajadoresControlador({ ...casosDeLaFicha(dependencias), ...casosDeLaRelacion(dependencias) });
+  const casos = casosDeLaFicha(dependencias);
+  const ficha = new TrabajadoresControlador({ ...casos, ...casosDeLaRelacion(dependencias) });
   const puestosAplicados = new PuestosAplicadosControlador({
     vigentes: new CondicionesVigentesDelPuesto(dependencias),
     aplicar: new AplicarPuestoACondiciones(dependencias),
   });
-  return [rutasTrabajadores(ficha), rutasDePuestosAplicados(puestosAplicados)];
+  const intercambio = intercambioDeTrabajadores(casos, dependencias);
+  return [rutasTrabajadores(ficha, intercambio), rutasDePuestosAplicados(puestosAplicados)];
 }

@@ -7,6 +7,7 @@ import type {
   PersonaRegistrada,
   RegistroDePersonas,
 } from '../aplicacion/puertos/puertos-de-la-ficha.js';
+import type { EstadoDeInscripcion } from '../dominio/datos-patronales.js';
 import type { RepositorioDeDatosPatronales } from '../aplicacion/puertos/repositorio-de-datos-patronales.js';
 
 /** Manda a Terceros la orden de registrar personas, dentro de la transacción del alta rápida. */
@@ -21,8 +22,12 @@ export class RegistroDePersonasEnMediador implements RegistroDePersonas {
 export class InscripcionEnDatosPatronales implements ConsultaDeInscripcion {
   constructor(private readonly datos: RepositorioDeDatosPatronales) {}
 
+  async estado(): Promise<EstadoDeInscripcion> {
+    return (await this.datos.obtener())?.estadoDeInscripcion ?? 'no_inscrita';
+  }
+
   async cotizaIgss(): Promise<boolean> {
-    const estado = (await this.datos.obtener())?.estadoDeInscripcion ?? 'no_inscrita';
+    const estado = await this.estado();
     return estado === 'inscrita' || estado === 'en_tramite';
   }
 }

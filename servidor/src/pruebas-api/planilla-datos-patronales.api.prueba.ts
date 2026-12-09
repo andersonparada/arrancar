@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { altaDeTrabajador, prepararEscenario } from './planilla-trabajadores.soporte.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const RUTA = '/api/planilla/datos-patronales';
@@ -26,12 +27,18 @@ beforeAll(async () => {
 });
 
 describe('datos patronales por API', () => {
-  it('sin registrar, devuelve lo de omisión con el aviso de empresa no inscrita', async () => {
+  it('sin registrar y sin trabajadores, devuelve lo de omisión sin avisos; con un trabajador avisa que no está inscrita', async () => {
     const respuesta = await cuenta.propietario.get(RUTA);
 
     expect(respuesta.estado).toBe(200);
-    expect(respuesta.cuerpo).toMatchObject({ registrados: false, estadoDeInscripcion: 'no_inscrita' });
-    expect(respuesta.cuerpo.avisos[0].codigo).toBe('empresa_no_inscrita_en_igss');
+    expect(respuesta.cuerpo).toMatchObject({ registrados: false, estadoDeInscripcion: 'no_inscrita', avisos: [] });
+
+    const escenario = await prepararEscenario(cuenta);
+    const alta = await cuenta.propietario.post('/api/planilla/trabajadores', altaDeTrabajador(escenario));
+    expect(alta.estado).toBe(201);
+
+    const conTrabajador = await cuenta.propietario.get(RUTA);
+    expect(conTrabajador.cuerpo.avisos[0].codigo).toBe('empresa_no_inscrita_en_igss');
   });
 
   it('se guardan, se leen sin avisos y dejan el rastro con el antes y el después', async () => {

@@ -1,3 +1,4 @@
+import type { AvisoDeCondicion } from '../../dominio/avisos-de-condicion.js';
 import type { AvisoDeTrabajador } from '../../dominio/avisos-de-trabajador.js';
 import type { DatosDeCondicion } from '../../dominio/datos-de-condicion.js';
 import type { CausaDeFin, DatosDeRelacion } from '../../dominio/datos-de-relacion.js';
@@ -79,6 +80,8 @@ export interface FichaDeTrabajador {
   relaciones: RelacionDto[];
   condiciones: CondicionDto[];
   avisos: AvisoDeTrabajador[];
+  /** Solo al guardar una condición: lo que conviene saber de la que se guardó (pago mensual manual, salario bajo el mínimo, empresa sin inscribir). */
+  avisosDeCondicion?: AvisoDeCondicion[];
 }
 
 /** Quién mira: qué montos y qué dato de cuenta puede ver o escribir. */
@@ -157,6 +160,8 @@ export interface SolicitudDeAltaRapida {
   tipoDeContrato?: DatosDeRelacion['tipoDeContrato'];
   fechaDeFinEstimada: string | null;
   personas: PersonaDeAltaRapida[];
+  /** Con ella, reintentar el mismo lote no da de alta dos veces a las personas. */
+  claveDeIdempotencia?: string;
 }
 
 export interface TrabajadorDeAltaRapida {

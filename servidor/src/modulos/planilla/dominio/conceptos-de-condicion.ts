@@ -6,6 +6,8 @@ import { ConceptoDeSistema, EspecieNoAdmitida, IsrSinNit } from './errores-de-tr
 export interface ContextoDeConceptos {
   /** ¿El tercero tiene NIT (no consumidor final)? El ISR retenido lo exige (C10). */
   tieneNit: boolean;
+  /** La actividad de la condición: la especie de alimentos solo se admite en la agrícola (C1, Constitución art. 102 d). */
+  actividad: string;
 }
 
 const ES_ISR = (concepto: InformacionDeConcepto) => concepto.claveDeSistema === 'isr';
@@ -20,14 +22,25 @@ export function motivoDeNoAsignar(concepto: InformacionDeConcepto, yaEstaba: boo
   return null;
 }
 
+function exigirEspecieAdmitida(
+  concepto: InformacionDeConcepto,
+  asignado: ConceptoDeCondicion,
+  contexto: ContextoDeConceptos,
+): void {
+  if (contexto.actividad !== 'agricola') {
+    throw new EspecieNoAdmitida(`«${concepto.nombre}» solo se admite en una condición de actividad agrícola.`);
+  }
+  if (asignado.consentimientoEn === null) {
+    throw new EspecieNoAdmitida(`«${concepto.nombre}» exige la fecha del consentimiento de la persona.`);
+  }
+}
+
 function exigirReglasDelConcepto(
   concepto: InformacionDeConcepto,
   asignado: ConceptoDeCondicion,
   contexto: ContextoDeConceptos,
 ): void {
-  if (concepto.naturaleza === 'especie_alimentos_campo' && asignado.consentimientoEn === null) {
-    throw new EspecieNoAdmitida(`«${concepto.nombre}» exige la fecha del consentimiento de la persona.`);
-  }
+  if (concepto.naturaleza === 'especie_alimentos_campo') exigirEspecieAdmitida(concepto, asignado, contexto);
   if (ES_ISR(concepto) && asignado.valor !== null && Number(asignado.valor) > 0 && !contexto.tieneNit) {
     throw new IsrSinNit();
   }

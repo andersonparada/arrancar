@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -37,7 +38,8 @@ const persona = (cambios: Record<string, unknown> = {}) => {
   };
 };
 
-const lote = (personas: unknown[]) => ({
+const lote = (personas: unknown[], claveDeIdempotencia = randomUUID()) => ({
+  claveDeIdempotencia,
   localidadId: escenario.localidadId,
   puestoId: escenario.puestoId,
   grupoDePagoId: escenario.grupoDePagoId,
@@ -190,6 +192,7 @@ describe('aplicar el puesto a las condiciones vigentes', () => {
 
     const aplicada = await cuenta.propietario.post(`${PUESTOS}/${puestoId}/aplicar`, {
       vigenteDesde: '2026-05-04',
+      claveDeIdempotencia: randomUUID(),
       condicionIds: ids,
     });
 
@@ -212,6 +215,7 @@ describe('aplicar el puesto a las condiciones vigentes', () => {
 
     const mezclada = await cuenta.propietario.post(`${PUESTOS}/${puestoId}/aplicar`, {
       vigenteDesde: '2026-05-04',
+      claveDeIdempotencia: randomUUID(),
       condicionIds: [uno.condiciones[0].id, otra.uno.condiciones[0].id],
     });
     const sinMontos = await crearUsuarioConPermisos(entorno, cuenta, {
@@ -221,6 +225,7 @@ describe('aplicar el puesto a las condiciones vigentes', () => {
     });
     const sinPermiso = await sinMontos.post(`${PUESTOS}/${puestoId}/aplicar`, {
       vigenteDesde: '2026-05-04',
+      claveDeIdempotencia: randomUUID(),
       condicionIds: [uno.condiciones[0].id],
     });
 

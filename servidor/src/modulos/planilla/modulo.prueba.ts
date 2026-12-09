@@ -8,4 +8,11 @@ describe('planilla: recursos sensibles de la auditoría', () => {
       permisoParaVer: 'planilla.montos.ver',
     });
   });
+
+  it('los trabajadores exigen planilla.montos.ver: su rastro lleva salarios y valores (S15)', () => {
+    expect(moduloPlanilla.recursosSensibles).toContainEqual({
+      recurso: 'planilla.trabajadores',
+      permisoParaVer: 'planilla.montos.ver',
+    });
+  });
 });

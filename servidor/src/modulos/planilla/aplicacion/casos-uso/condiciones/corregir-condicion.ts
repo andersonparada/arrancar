@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import { CondicionConRecibos } from '../../../dominio/errores-de-trabajador.js';
+import type { DatosDeCondicion } from '../../../dominio/datos-de-condicion.js';
 import type { Condicion } from '../../../dominio/condicion.js';
 import type { Trabajador } from '../../../dominio/trabajador.js';
 import type { FichaDeTrabajador, SolicitudDeCondicion, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
@@ -36,7 +37,7 @@ export class CorregirCondicion {
       if (await dependencias.uso.condicionConRecibos(condicionId)) throw new CondicionConRecibos();
       const antes = await dependencias.consultas.condicion(condicionId);
       const trabajador = await trabajadorDeLaCondicion(dependencias, condicion);
-      await this.corregir(condicion, { trabajador, solicitud, vista });
+      const datos = await this.corregir(condicion, { trabajador, solicitud, vista });
       const despues = await dependencias.consultas.condicion(condicionId);
       await dependencias.auditoria.registrar({
         recurso: RECURSO_DE_CONDICIONES,
@@ -44,7 +45,8 @@ export class CorregirCondicion {
         accion: 'corregir',
         anterior: { antes, despues },
       });
-      return fichaDe(dependencias, operador, { trabajadorId: trabajador.id.valor, vista });
+      const ficha = await fichaDe(dependencias, operador, { trabajadorId: trabajador.id.valor, vista });
+      return { ...ficha, avisosDeCondicion: await dependencias.avisosDeCondicion.de(operador, datos, vista) };
     });
   }
 
@@ -55,7 +57,7 @@ export class CorregirCondicion {
       solicitud,
       vista,
     }: { trabajador: Trabajador; solicitud: CorreccionDeCondicion['solicitud']; vista: VistaDelTrabajador },
-  ): Promise<void> {
+  ): Promise<DatosDeCondicion> {
     const dependencias = this.dependencias;
     const propias = condicion.instantanea();
     const tercero = await dependencias.terceros.obtener(trabajador.instantanea().terceroId);
@@ -71,6 +73,7 @@ export class CorregirCondicion {
     condicion.corregir(datos);
     await dependencias.condiciones.guardar(condicion);
     if (propias.vigenteHasta === null) await this.reubicar(trabajador, datos);
+    return datos;
   }
 
   /** La condición vigente manda en el alcance de la ficha y de sus relaciones. */

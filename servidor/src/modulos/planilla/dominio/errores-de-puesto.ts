@@ -14,8 +14,10 @@ export class ConceptoNoAdmitidoEnPuesto extends DatoInvalido {
 export class MontosSinPermiso extends DatoInvalido {
   readonly codigo = 'montos_sin_permiso';
 
-  constructor() {
-    super('Para escribir salarios, valores o cantidades necesita el permiso de ver montos de la planilla.');
+  constructor(
+    mensaje = 'Para escribir salarios, valores o cantidades necesita el permiso de ver montos de la planilla.',
+  ) {
+    super(mensaje);
   }
 }
 

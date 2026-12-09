@@ -54,7 +54,8 @@ export class CrearTrabajador {
       await this.abrirRelacion(operador, { ficha, solicitud, datos });
       const trabajadorId = ficha.id.valor;
       await this.auditarAlta(trabajadorId);
-      return fichaDe(dependencias, operador, { trabajadorId, vista });
+      const completa = await fichaDe(dependencias, operador, { trabajadorId, vista });
+      return { ...completa, avisosDeCondicion: await dependencias.avisosDeCondicion.de(operador, datos, vista) };
     });
   }
 

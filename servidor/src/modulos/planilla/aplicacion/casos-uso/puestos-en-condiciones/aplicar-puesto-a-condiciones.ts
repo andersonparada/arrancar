@@ -9,6 +9,8 @@ import {
 import { TOPE_DE_CONDICIONES_POR_APLICACION } from '../../../dominio/datos-de-condicion.js';
 import type { PuestoDto } from '../../dto/puesto.dto.js';
 import type { CondicionDto, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
+import { ejecutarUnaVez } from '../../operacion-idempotente.js';
+import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import { agregarCondicion } from '../condiciones/agregar-condicion.js';
 import {
   condicionExistente,
@@ -26,6 +28,8 @@ export interface AplicacionDePuesto {
   vigenteDesde: string;
   condicionIds: string[];
   llevar: QueLlevar;
+  /** Con ella, reintentar la misma aplicación devuelve lo ya aplicado. */
+  claveDeIdempotencia?: string;
 }
 
 /** Lo que quedó: las condiciones nuevas. */
@@ -38,6 +42,7 @@ export class AplicarPuestoACondiciones {
   constructor(
     private readonly dependencias: DependenciasDeTrabajadores & {
       puestos: { obtener(puestoId: string): Promise<PuestoDto> };
+      operaciones: RegistroDeOperaciones;
     },
   ) {}
 
@@ -46,6 +51,7 @@ export class AplicarPuestoACondiciones {
    * condiciones elegidas, desde la fecha dada: en **una** transacción, cada una cierra la vigente y crea la nueva. Los
    * conceptos propios de la persona se conservan. Todo o nada; deja una entrada `corregir` en `planilla.puestos` y la de
    * cada condición nueva en `planilla.condiciones`.
+   * Con la misma clave de idempotencia, un reintento devuelve lo ya aplicado.
    * @throws MontosSinPermiso si el usuario no ve montos.
    * @throws DemasiadasCondiciones si son más de 500; TrabajadorInvalido si no hay ninguna o una no usa el puesto.
    * @throws PuestoInactivo si el puesto está inactivo.
@@ -58,14 +64,27 @@ export class AplicarPuestoACondiciones {
     vista: VistaDelTrabajador,
   ): Promise<ResultadoDeAplicacion> {
     const ids = idsPedidos(aplicacion, vista);
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const puesto = await this.dependencias.puestos.obtener(aplicacion.puestoId);
-      if (!puesto.activo) throw new PuestoInactivo();
-      const nuevas: string[] = [];
-      for (const id of ids) nuevas.push(await this.aplicarA(operador, { id, puesto, aplicacion, vista }));
-      await this.auditarAplicacion(puesto.id, { aplicacion, ids, nuevas });
-      return { aplicadas: nuevas.length, condicionesNuevas: nuevas };
-    });
+    const { unidadDeTrabajo, operaciones } = this.dependencias;
+    const identidad = {
+      empresaId: operador.empresaId,
+      clave: aplicacion.claveDeIdempotencia,
+      operacion: 'aplicar_puesto',
+    };
+    return unidadDeTrabajo.ejecutar(operador, () =>
+      ejecutarUnaVez(operaciones, identidad, () => this.aplicarATodas(operador, { aplicacion, ids, vista })),
+    );
+  }
+
+  private async aplicarATodas(
+    operador: Operador,
+    { aplicacion, ids, vista }: { aplicacion: AplicacionDePuesto; ids: string[]; vista: VistaDelTrabajador },
+  ): Promise<ResultadoDeAplicacion> {
+    const puesto = await this.dependencias.puestos.obtener(aplicacion.puestoId);
+    if (!puesto.activo) throw new PuestoInactivo();
+    const nuevas: string[] = [];
+    for (const id of ids) nuevas.push(await this.aplicarA(operador, { id, puesto, aplicacion, vista }));
+    await this.auditarAplicacion(puesto.id, { aplicacion, ids, nuevas });
+    return { aplicadas: nuevas.length, condicionesNuevas: nuevas };
   }
 
   private auditarAplicacion(

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -272,11 +273,10 @@ describe('quién ve a los trabajadores', () => {
       apellidos: 'Ve',
       permisos: ['planilla.trabajadores.ver'],
     });
-
     const altaRapida = {
       ...escenario,
+      claveDeIdempotencia: randomUUID(),
       fechaDeInicio: '2026-03-02',
-      fechaDeFinEstimada: null,
       personas: [{ nombres: 'Ana', sexo: 'F', vecindadDepartamentoCodigo: '01', vecindadMunicipioCodigo: '01' }],
     };
     expect((await lector.post(RUTA, altaDeTrabajador(escenario))).estado).toBe(403);

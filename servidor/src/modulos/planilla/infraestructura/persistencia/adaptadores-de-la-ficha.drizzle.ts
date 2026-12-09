@@ -33,17 +33,30 @@ export class ConsultasDeTercerosDrizzle implements ConsultasDeTerceros {
 export class ConsultasDeUbicacionDrizzle implements ConsultasDeUbicacion {
   async localidad(localidadId: string): Promise<UbicacionLeida | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ activo: localidades.activo })
+      .select({ activo: localidades.activo, departamentoCodigo: localidades.departamentoCodigo })
       .from(localidades)
       .where(eq(localidades.id, localidadId));
-    return fila ? { activa: fila.activo, localidadId: null } : null;
+    return fila
+      ? { activa: fila.activo, localidadId: null, departamentoCodigo: fila.departamentoCodigo, periodicidad: null }
+      : null;
   }
 
   async grupo(grupoDePagoId: string): Promise<UbicacionLeida | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ activo: gruposDePago.activo, localidadId: gruposDePago.localidadId })
+      .select({
+        activo: gruposDePago.activo,
+        localidadId: gruposDePago.localidadId,
+        periodicidad: gruposDePago.periodicidad,
+      })
       .from(gruposDePago)
       .where(eq(gruposDePago.id, grupoDePagoId));
-    return fila ? { activa: fila.activo, localidadId: fila.localidadId } : null;
+    return fila
+      ? {
+          activa: fila.activo,
+          localidadId: fila.localidadId,
+          departamentoCodigo: null,
+          periodicidad: fila.periodicidad,
+        }
+      : null;
   }
 }

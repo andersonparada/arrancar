@@ -1,5 +1,9 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { AccesoDenegado } from '../../core/compartido/aplicacion/errores.js';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
+import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
 import type { TrabajadoresControlador } from './trabajadores.controlador.js';
 import {
   esquemaAfiliacion,
@@ -106,8 +110,33 @@ function rutasDeLasCondiciones(app: Aplicacion, controlador: TrabajadoresControl
   });
 }
 
-export function rutasTrabajadores(controlador: TrabajadoresControlador): FastifyPluginAsyncZod {
+const EN_EXCEL = {
+  ruta: RUTA,
+  archivo: 'trabajadores',
+  permisos: { importar: 'planilla.trabajadores.importar', exportar: 'planilla.trabajadores.exportar' },
+};
+
+/** El Excel que se baja lleva el salario de cada persona: exportar pide además `planilla.montos.ver` (S9). */
+function exigirMontosAlExportar(app: Aplicacion) {
+  app.addHook('onRoute', (ruta) => {
+    if (!ruta.url.endsWith('/exportar')) return;
+    ruta.preHandler = [...[ruta.preHandler ?? []].flat(), exigirVerMontos];
+  });
+}
+
+async function exigirVerMontos(solicitud: Parameters<typeof contextoDe>[0]): Promise<void> {
+  if (!contextoDe(solicitud).permisos.has(PERMISO_VER_MONTOS)) {
+    throw new AccesoDenegado('Para llevar los trabajadores a Excel necesita el permiso de ver montos de la planilla.');
+  }
+}
+
+export function rutasTrabajadores(
+  controlador: TrabajadoresControlador,
+  intercambio: OpcionesDeIntercambio['intercambio'],
+): FastifyPluginAsyncZod {
   return async (app) => {
+    exigirMontosAlExportar(app);
+    rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
     rutasDeAltaYAfiliacion(app, controlador);
     rutasDeLaFicha(app, controlador);
     rutasDeLaRelacion(app, controlador);

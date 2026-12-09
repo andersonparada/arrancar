@@ -22,11 +22,14 @@ let repositorio: DatosPatronalesEnMemoria;
 let auditoria: AuditoriaEnMemoria;
 let obtener: ObtenerDatosPatronales;
 let guardar: GuardarDatosPatronales;
+let hayTrabajadores: boolean;
 
 beforeEach(() => {
   repositorio = new DatosPatronalesEnMemoria();
   auditoria = new AuditoriaEnMemoria();
-  const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), repositorio, auditoria };
+  hayTrabajadores = true;
+  const trabajadores = { hayActivos: async () => hayTrabajadores };
+  const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), repositorio, auditoria, trabajadores };
   obtener = new ObtenerDatosPatronales(dependencias);
   guardar = new GuardarDatosPatronales(dependencias);
 });
@@ -37,6 +40,14 @@ describe('datos patronales', () => {
 
     expect(datos).toMatchObject({ registrados: false, estadoDeInscripcion: 'no_inscrita' });
     expect(datos.avisos.map(({ codigo }) => codigo)).toEqual(['empresa_no_inscrita_en_igss']);
+  });
+
+  it('sin trabajadores activos no avisa de la inscripción: no hay a quién afiliar', async () => {
+    hayTrabajadores = false;
+
+    const datos = await obtener.ejecutar(operador);
+
+    expect(datos).toMatchObject({ registrados: false, estadoDeInscripcion: 'no_inscrita', avisos: [] });
   });
 
   it('guarda los datos de una empresa inscrita, sin avisos', async () => {

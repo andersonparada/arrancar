@@ -1,3 +1,5 @@
+import type { EstadoDeInscripcion } from '../../dominio/datos-patronales.js';
+import type { Periodicidad } from '../../dominio/datos-de-puesto.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 
@@ -24,6 +26,10 @@ export interface UbicacionLeida {
   activa: boolean;
   /** Solo un grupo: la localidad a la que se limita, si la tiene. */
   localidadId: string | null;
+  /** Solo una localidad: su departamento (de él sale la circunscripción del salario mínimo); `null` si no lo tiene. */
+  departamentoCodigo: string | null;
+  /** Solo un grupo: cada cuánto se paga. */
+  periodicidad: Periodicidad | null;
 }
 
 /** Revisa que la localidad y el grupo existan, sean visibles para quien pide y estén activos (RLS limita lo que se ve). */
@@ -73,4 +79,6 @@ export interface RegistroDePersonas {
 /** Si la empresa cotiza al IGSS (inscrita o en trámite): de ello depende si el alta rápida con DPI queda afiliada. */
 export interface ConsultaDeInscripcion {
   cotizaIgss(): Promise<boolean>;
+  /** El estado de la inscripción; sin datos patronales, `no_inscrita`. */
+  estado(): Promise<EstadoDeInscripcion>;
 }

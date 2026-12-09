@@ -53,4 +53,6 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.relaciones_laborales': null,
   'planilla.condiciones': null,
   'planilla.conceptos_de_condicion': null,
+  /** Lo respondido a una clave no se reescribe ni se borra. */
+  'planilla.operaciones_idempotentes': SOLO_AGREGAR,
 };

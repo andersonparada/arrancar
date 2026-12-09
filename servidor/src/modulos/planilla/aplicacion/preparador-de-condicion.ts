@@ -6,6 +6,7 @@ import { normalizarConceptosDeCondicion } from '../dominio/reglas-de-condicion.j
 import { conDecimales } from '../dominio/reglas-de-puesto.js';
 import type { PuestoDto } from './dto/puesto.dto.js';
 import type { SolicitudDeCondicion } from './dto/trabajador.dto.js';
+import { exigirPagoDelPuesto } from './exigir-pago-del-puesto.js';
 import { exigirCondicionSinMontos } from './proyector-de-trabajadores.js';
 import type { ConsultasDeConceptosDelPuesto } from './puertos/consultas-de-conceptos-del-puesto.js';
 import type { ConsultasPuestos } from './puertos/consultas-puestos.js';
@@ -132,6 +133,7 @@ export class PreparadorDeCondicion {
   async preparar(solicitud: SolicitudDeCondicion, contexto: ContextoDeCondicion): Promise<DatosDeCondicion> {
     exigirCondicionSinMontos(solicitud, contexto);
     const puesto = await this.dependencias.puestos.obtener(solicitud.puestoId);
+    if (!contexto.verMontos) exigirPagoDelPuesto(puesto, solicitud);
     if (!puesto.activo && contexto.puestoPrevio !== puesto.id) throw new PuestoInactivo();
     await this.revisarUbicacion(solicitud);
     const base = baseDelPuesto(puesto, solicitud);
@@ -141,7 +143,7 @@ export class PreparadorDeCondicion {
       }
     }
     const conceptos = normalizarConceptosDeCondicion(conceptosDe(puesto, solicitud, contexto.verMontos));
-    await this.revisarConceptos(conceptos, contexto);
+    await this.revisarConceptos(conceptos, { ...contexto, actividad: base.actividad });
     const datos = { ...base, conceptos };
     return { ...datos, ajustada: difiereDelPuesto(puesto, normalizarSalario(datos)) };
   }
@@ -159,10 +161,14 @@ export class PreparadorDeCondicion {
     }
   }
 
-  private async revisarConceptos(conceptos: readonly ConceptoDeCondicion[], contexto: ContextoDeCondicion) {
+  private async revisarConceptos(
+    conceptos: readonly ConceptoDeCondicion[],
+    contexto: ContextoDeCondicion & { actividad: string },
+  ) {
     const encontrados = await this.dependencias.conceptos.porIds(conceptos.map(({ conceptoId }) => conceptoId));
     exigirConceptosAsignables(conceptos, new Map(encontrados.map((concepto) => [concepto.id, concepto])), {
       tieneNit: contexto.tieneNit,
+      actividad: contexto.actividad,
       previos: contexto.previos ?? new Set(),
     });
   }

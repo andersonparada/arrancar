@@ -5,6 +5,8 @@ import { TOPE_DE_ALTA_RAPIDA } from '../../../dominio/datos-de-trabajador.js';
 import { TrabajadorInvalido } from '../../../dominio/errores-de-trabajador.js';
 import { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
 import { Trabajador } from '../../../dominio/trabajador.js';
+import { ejecutarUnaVez } from '../../operacion-idempotente.js';
+import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { PuestoDto } from '../../dto/puesto.dto.js';
 import type { SolicitudDeAltaRapida, TrabajadorDeAltaRapida, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
 import type {
@@ -13,6 +15,7 @@ import type {
   RegistroDePersonas,
   TerceroParaTrabajador,
 } from '../../puertos/puertos-de-la-ficha.js';
+import { MOTIVO_SIN_DOCUMENTO, MOTIVO_SIN_INSCRIPCION } from './motivos-de-alta-rapida.js';
 import { agregarCondicion } from '../condiciones/agregar-condicion.js';
 import { contextoDelTercero, revisarFichaNueva } from '../trabajadores/ayudas-de-la-ficha.js';
 import { codigoDeTrabajador } from '../trabajadores/crear-trabajador.js';
@@ -22,13 +25,11 @@ import {
   type DependenciasDeTrabajadores,
 } from '../trabajadores/dependencias-de-trabajadores.js';
 
-const MOTIVO_SIN_DOCUMENTO = 'Alta rápida sin documento: el IGSS no recibe a nadie sin DPI';
-const MOTIVO_SIN_INSCRIPCION = 'Alta rápida: la empresa no está inscrita en el IGSS';
-
 type DependenciasDeAltaRapida = DependenciasDeTrabajadores & {
   puestos: { obtener(puestoId: string): Promise<PuestoDto> };
   registro: RegistroDePersonas;
   inscripcion: ConsultaDeInscripcion;
+  operaciones: RegistroDeOperaciones;
 };
 
 type PersonaDeLote = SolicitudDeAltaRapida['personas'][number];
@@ -54,7 +55,8 @@ export class AltaRapidaDeTrabajadores {
    * Da de alta un lote de hasta 200 personas en una transacción: Terceros registra las personas (con DPI reutiliza la
    * que ya exista), y cada una recibe su ficha, su relación y la condición copiada del puesto. Sin DPI no hay cuenta
    * bancaria ni afiliación; con DPI y la empresa inscrita entra afiliada en trámite. Cada persona declara su mayoría de
-   * edad (a nombre del usuario) o trae su fecha de nacimiento. Cada una queda auditada.
+   * edad (a nombre del usuario) o trae su fecha de nacimiento. Cada una queda auditada. Con la misma clave de
+   * idempotencia, un reintento devuelve lo ya dado de alta.
    * @throws TrabajadorInvalido si el lote está vacío o pasa de 200.
    * @throws MayoriaDeEdadRequerida, EdadMinima o RecursoDuplicado si una persona no cumple (se deshace todo el lote).
    */
@@ -67,19 +69,30 @@ export class AltaRapidaDeTrabajadores {
     if (personas.length === 0 || personas.length > TOPE_DE_ALTA_RAPIDA) {
       throw new TrabajadorInvalido(`El lote lleva de 1 a ${TOPE_DE_ALTA_RAPIDA} personas.`);
     }
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const lote = await this.prepararLote(solicitud, vista);
-      const duplicados = await this.posiblesDuplicados(personas);
-      const registro = personas.map(({ nombres, apellidos, dpi, nit }) => ({ nombres, apellidos, dpi, nit }));
-      const registradas = await this.dependencias.registro.registrar(operador, registro);
-      const altas: TrabajadorDeAltaRapida[] = [];
-      for (const [indice, persona] of personas.entries()) {
-        const registrada = registradas[indice] as PersonaRegistrada;
-        const alta = await this.darDeAlta(operador, { persona, registrada, lote });
-        altas.push({ ...alta, posibleDuplicado: duplicados[indice] ?? false });
-      }
-      return altas;
-    });
+    const { unidadDeTrabajo, operaciones } = this.dependencias;
+    const { empresaId } = operador;
+    const identidad = { empresaId, clave: solicitud.claveDeIdempotencia, operacion: 'alta_rapida' };
+    return unidadDeTrabajo.ejecutar(operador, () =>
+      ejecutarUnaVez(operaciones, identidad, () => this.darDeAltaElLote(operador, { solicitud, vista })),
+    );
+  }
+
+  private async darDeAltaElLote(
+    operador: Operador,
+    { solicitud, vista }: { solicitud: SolicitudDeAltaRapida; vista: VistaDelTrabajador },
+  ): Promise<TrabajadorDeAltaRapida[]> {
+    const { personas } = solicitud;
+    const lote = await this.prepararLote(solicitud, vista);
+    const duplicados = await this.posiblesDuplicados(personas);
+    const registro = personas.map(({ nombres, apellidos, dpi, nit }) => ({ nombres, apellidos, dpi, nit }));
+    const registradas = await this.dependencias.registro.registrar(operador, registro);
+    const altas: TrabajadorDeAltaRapida[] = [];
+    for (const [indice, persona] of personas.entries()) {
+      const registrada = registradas[indice] as PersonaRegistrada;
+      const alta = await this.darDeAlta(operador, { persona, registrada, lote });
+      altas.push({ ...alta, posibleDuplicado: duplicados[indice] ?? false });
+    }
+    return altas;
   }
 
   private posiblesDuplicados(personas: PersonaDeLote[]): Promise<boolean[]> {

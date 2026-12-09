@@ -57,6 +57,13 @@
       "when": 1796796876185,
       "tag": "0007_alcance_proteccion_y_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796802974319,
+      "tag": "0008_operaciones_idempotentes",
+      "breakpoints": true
     }
   ]
 }

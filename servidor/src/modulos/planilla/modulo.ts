@@ -98,7 +98,8 @@ export const moduloPlanilla: DefinicionModulo = {
   recursosSensibles: [
     { recurso: 'planilla.puestos', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.condiciones', permisoParaVer: 'planilla.montos.ver' },
-    { recurso: 'planilla.trabajadores', permisoParaVer: 'planilla.trabajadores.cuenta-bancaria' },
+    // El rastro del trabajador lleva las condiciones con salario y valores; la cuenta ya va enmascarada.
+    { recurso: 'planilla.trabajadores', permisoParaVer: 'planilla.montos.ver' },
   ],
   configuracion: configuracionDePlanilla,
   rutas: rutasDelModulo([
