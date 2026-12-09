@@ -55,7 +55,8 @@ export interface SolicitudDeSuperficie {
 
 /** Una parcela de un ciclo al guardar. */
 export interface SolicitudDeParcelaDeCiclo extends SolicitudDeSuperficie {
-  factorDeOcupacion: string;
+  /** Si falta: 1 en un ciclo propio y 0 en un asociado (no recibe bolsa del reparto, §3.3). */
+  factorDeOcupacion?: string | null;
 }
 
 /** Lo que se recibe para registrar un ciclo, ya validado en su forma. */

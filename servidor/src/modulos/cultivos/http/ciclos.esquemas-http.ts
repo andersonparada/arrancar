@@ -19,7 +19,7 @@ const ESTADOS = ['planificado', 'en_curso', 'cerrado', 'anulado'] as const;
 const factorDeOcupacion = z
   .union([z.string(), z.number()])
   .nullish()
-  .transform((valor) => (valor === null || valor === undefined || valor === '' ? '1' : String(valor).trim()));
+  .transform((valor) => (valor === null || valor === undefined || valor === '' ? undefined : String(valor).trim()));
 
 /** Una parcela como se escribe: la cantidad en la unidad elegida. */
 export const esquemaSuperficie = z.object({

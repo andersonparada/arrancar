@@ -38,10 +38,10 @@ export async function cicloExistente(repositorio: RepositorioCiclos, id: string)
 export async function parcelasConvertidas(
   conversor: ConversorDeSuperficies,
   operador: Operador,
-  parcelas: readonly SolicitudDeParcelaDeCiclo[],
+  { parcelas, esAsociado }: { parcelas: readonly SolicitudDeParcelaDeCiclo[]; esAsociado: boolean },
 ): Promise<ParcelaDeCiclo[]> {
   const convertidas: ParcelaDeCiclo[] = [];
-  for (const parcela of parcelas) convertidas.push(await conversor.parcelaDeCiclo(operador, parcela));
+  for (const parcela of parcelas) convertidas.push(await conversor.parcelaDeCiclo(operador, parcela, esAsociado));
   return convertidas;
 }
 

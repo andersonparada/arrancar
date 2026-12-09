@@ -144,6 +144,24 @@ describe('ciclo asociado', () => {
     expect(otro.cuerpo.error.codigo).toBe('area_sembrada_mayor_que_util');
   });
 
+  it('el factor de ocupación vale 0 en un asociado y 1 en un ciclo propio si no se escribe, y se respeta al escribirlo', async () => {
+    const parcelaId = await parcela();
+    const parcelas = [{ parcelaId, cantidad: '0.8', unidad: 'manzana' }];
+    const principal = await crear(parcelaId, { parcelas });
+    const sinFactor = await asociado(parcelaId, principal.cuerpo.id, { parcelas });
+    const conFactor = await usuario().put(
+      `${RUTA}/${sinFactor.cuerpo.id}`,
+      edicion(parcelaId, {
+        asociadoACicloId: principal.cuerpo.id,
+        parcelas: [{ parcelaId, cantidad: '0.8', unidad: 'manzana', factorDeOcupacion: '0.5' }],
+      }),
+    );
+
+    expect(principal.cuerpo.parcelas[0].factorDeOcupacion).toBe('1.00');
+    expect(sinFactor.cuerpo.parcelas[0].factorDeOcupacion).toBe('0.00');
+    expect(conFactor.cuerpo.parcelas[0].factorDeOcupacion).toBe('0.50');
+  });
+
   it('rechaza más área que la del principal, otra parcela, el mismo cultivo y encadenar asociados', async () => {
     const parcelaId = await parcela();
     const otraParcela = await parcela();

@@ -26,7 +26,10 @@ export class CrearCiclo {
   async crearDentro(operador: Operador, solicitud: SolicitudDeCiclo): Promise<string> {
     const { referencias, conversor, validador, repositorio } = this.dependencias;
     await comprobarReferenciasDelCiclo(referencias, solicitud);
-    const parcelas = await parcelasConvertidas(conversor, operador, solicitud.parcelas);
+    const parcelas = await parcelasConvertidas(conversor, operador, {
+      parcelas: solicitud.parcelas,
+      esAsociado: !!solicitud.asociadoACicloId,
+    });
     const { parcelas: _escritas, ...datos } = solicitud;
     const ciclo = Ciclo.crear(Identificador.desde(operador.empresaId), {
       ...datos,

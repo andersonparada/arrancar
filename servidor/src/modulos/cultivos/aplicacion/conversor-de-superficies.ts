@@ -17,7 +17,11 @@ export class ConversorDeSuperficies {
   }
 
   /** Una parcela de un ciclo: el área convertida y, tal como se escribió, la cantidad con su unidad. */
-  async parcelaDeCiclo(operador: Operador, parcela: SolicitudDeParcelaDeCiclo): Promise<ParcelaDeCiclo> {
+  async parcelaDeCiclo(
+    operador: Operador,
+    parcela: SolicitudDeParcelaDeCiclo,
+    esAsociado = false,
+  ): Promise<ParcelaDeCiclo> {
     const origen = await this.origen(operador, parcela);
     return {
       parcelaId: parcela.parcelaId,
@@ -25,7 +29,7 @@ export class ConversorDeSuperficies {
       cantidadOriginal: parcela.cantidad,
       unidadOriginal: parcela.unidad,
       varasPorLadoDeCuerda: origen.varasPorLadoDeCuerda,
-      factorDeOcupacion: parcela.factorDeOcupacion,
+      factorDeOcupacion: parcela.factorDeOcupacion ?? (esAsociado ? '0' : '1'),
     };
   }
 

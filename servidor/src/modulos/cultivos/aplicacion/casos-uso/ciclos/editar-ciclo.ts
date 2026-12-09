@@ -29,7 +29,10 @@ export class EditarCiclo {
       const ciclo = await cicloExistente(repositorio, entrada.cicloId);
       const anterior = await consultas.obtener(entrada.cicloId);
       const { parcelas: escritas, ...cambios } = entrada.solicitud;
-      const parcelas = await parcelasConvertidas(this.dependencias.conversor, operador, escritas);
+      const parcelas = await parcelasConvertidas(this.dependencias.conversor, operador, {
+        parcelas: escritas,
+        esAsociado: !!cambios.asociadoACicloId,
+      });
       ciclo.cambiarDatos({ ...cambios, parcelas });
       await this.comprobar(operador, ciclo, parcelas);
       await repositorio.guardar(ciclo);
