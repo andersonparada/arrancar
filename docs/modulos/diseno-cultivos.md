@@ -1267,8 +1267,11 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-1** | Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración, permisos, catálogos (`0000`) con semillas, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4 |
 | CU-1c | Catálogos (generador), Cultivos con variedades y productos | frontend | CU-1 | — |
 | **CU-2** | Plantaciones, ciclos, parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
+| **CU-1** | **Hecho (servidor, 2026-12-08; decisiones al final).** Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
+| CU-1c | **Hecho (2026-12-09; decisiones al final).** Catálogos (generador), Cultivos con variedades, productos y tratamiento; Destinos y Jornaleros (§22.8) | frontend | CU-1 | — |
+| **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); `cultivo_en_uso` y `destino_en_uso` con plantaciones y ciclos; pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
 | CU-2c | Plantaciones y Ciclos (lista, formulario con calculadora de superficie, ficha con Resumen y Presupuesto) | frontend | CU-2, CU-1c | — |
-| **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18 | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
+| **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18; `tipo_de_labor_en_uso` y `jornalero_en_uso` con las labores | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
 | CU-3c | Campo y Registrar labor (celular, con jornales en el IGSS y jornaleros, §22.8), lista de labores, pestañas Labores y Costos | frontend | CU-3, CU-2c | — |
 | **CU-4** | Aplicaciones (`0003`) con las órdenes de Inventarios, carencia, escucha de `core.eventos_registrados` (recálculos) por las funciones `security definer` e `inventarios.documento_por_anular`; prueba con un operador sin la localidad (S-1) | backend | CU-3, REC-2 | CU-P12, CU-P22 |
 | CU-4c | Aplicar insumos y lista | frontend | CU-4, CU-3c | — |
@@ -1815,3 +1818,59 @@ anotado para su adenda; ver CU-P30):
 - Semilla nueva y migración para las empresas ya sembradas (por nombre): solo «Intereses y recargos a proveedores» (Libro de
   compras) y «Comisiones bancarias» (Bancos, concepto sin clave de sistema). Lo demás lo marca cada empresa.
 - La marca no se audita aparte: no es borrado ni inactivación. El bloqueo `concepto_no_asignable` lo programa CU-5 en Cultivos.
+
+### CU-1 hecho (2026-12-08, servidor)
+
+- Migración `cultivos/0000_cu1_catalogos`: `cultivos`, `variedades`, `productos_de_cultivo`, `rubros`, `tipos_de_labor`, `destinos`,
+  `jornaleros` y `datos_de_insumos`, con llaves compuestas `(x_id, empresa_id)`, nombres únicos normalizados y los checks de §5 y §22.
+  `restricciones-de-cultivos.ts` los clasifica sin restricción. La prueba `llaves-de-cultivos.prueba.ts` recorre las llaves.
+- **Semilla perezosa, no «al encender el módulo»** (§22.11): no existe un gancho de activación, así que rubros con sus tipos de labor,
+  destinos y cultivos con tiempos sugeridos (tratamiento, formación, primera cosecha, vida productiva, unidad y rendimiento; columnas
+  nuevas en `cultivos`) se copian la primera vez que la empresa lista cualquiera de ellos. Después no se vuelve a pisar.
+- **Eliminar (corrección de la revisión, 2026-12-08)**: `EliminarCultivo`, `EliminarRubro`, `EliminarTipoDeLabor`, `EliminarDestino` y
+  `EliminarJornalero` (`DELETE`, 204) auditan `eliminar` con el DTO de antes, en la misma transacción, y se niegan con `*_en_uso` (422)
+  si otros registros los usan. Hoy `enUso` comprueba lo que existe (rubro: tipos de labor; destino: productos de cultivo); **CU-2 suma
+  plantaciones y ciclos a `cultivo_en_uso` y a `destino_en_uso`, y CU-3 suma las labores a `tipo_de_labor_en_uso` y `jornalero_en_uso`**.
+  Eliminar un cultivo borra en cascada sus variedades y productos.
+- **Segunda corrección de la revisión**: `EliminarVariedad` (`DELETE …/variedades/:id`, permiso `cultivos.cultivos.eliminar`, `variedad_en_uso`; CU-2 suma plantaciones y ciclos a su `enUso`). Un subproducto no puede contar en la producción (check `productos_de_cultivo_subproducto_no_cuenta`, corregido en la 0000 y en sus fotos, y regla del dominio), para no contarlo dos veces en CU-7.
+- **Destinos usan los permisos de `cultivos.cultivos.*`**, como dice §22.3 (se había creado `cultivos.destinos.*` sin consultar; se
+  revirtió). Eliminar un destino exige `cultivos.cultivos.eliminar`. Se agregó `.eliminar` a cultivos, rubros, tipos de labor y jornaleros.
+- Variedades y productos usan los permisos `cultivos.cultivos.ver` y `.editar`. `GuardarProductosDeCultivo` reemplaza la lista completa y
+  audita `corregir` (`cultivos.cultivos`) si cambia papel, precio, destino, merma o lo que cuenta en la producción; exige artículos
+  `producto_terminado` activos. `calidades_en_unidades_distintas`: las calidades que cuentan en la producción de un destino deben
+  compartir la unidad base (no se usan conversiones todavía).
+- Jornaleros: `tercero_id` (llave simple a `terceros.terceros`, migración `0001_cu1_jornaleros_tercero`, con los índices
+  `(empresa_id, activo)` y `(tercero_id) where not null`; `terceros` pasa a `usaTablasDe`). Crear y editar exigen que el tercero sea
+  visible para la cuenta de la empresa (lo lee por su RLS; si no, 404). El Excel de jornaleros no lleva `tercero_id`. Cambiar
+  `afiliado_igss` audita `corregir`. Se omite `factor_propio` (CU-P28 = a).
+- **Excel completo en CU-1 (corrección de la revisión)**: cultivos, rubros, tipos de labor, destinos, jornaleros, datos de insumos,
+  **variedades** (`/cultivos/variedades`: cultivo por nombre, nombre, activo) y **productos de los cultivos**
+  (`/cultivos/productos-de-cultivo`: una fila por producto, con cultivo, artículo por nombre o código y destino por nombre). Ambos
+  usan los permisos `cultivos.cultivos.importar` y `.exportar`. Cada fila de productos se **suma** a los que el cultivo ya tiene
+  (`AgregarProductoDeCultivo` reutiliza `GuardarProductosDeCultivo`, con sus reglas y su `corregir`), así que en la hoja el producto
+  principal de cada destino va antes que sus coproductos. El traslado a CU-2 que se había anotado se revierte: la fila CU-1 vuelve a
+  incluir todo su Excel.
+- **Siembra de catálogos una sola vez (corrección de la revisión)**: la tabla `cultivos.siembras_de_catalogos` (migración `0002`,
+  clave `(empresa_id, catalogo)`) guarda la marca de «ya sembrado» de `rubros`, `destinos` y `cultivos`. Ya no basta con que el catálogo
+  tenga filas: si la empresa elimina todo un catálogo, no vuelve a copiarse (§22.11). La migración marca las empresas que ya tenían filas.
+  Reclamar la marca (`SemillasDeCultivos.reclamar`) también ordena dos siembras que se cruzan.
+
+### CU-1c hecho (2026-12-09, cliente)
+
+- Módulo `cultivos` del cliente con el generador (cultivos, destinos, rubros, tipos de labor y jornaleros: lista, ventana y Excel).
+  El generador repitió permisos de `cultivos.destinos.*` en el servidor; se descartó: los destinos usan `cultivos.cultivos.*` (§22.3).
+- **Cultivos**: la tarjeta lleva a la **ficha** (datos, variedades y productos); un cultivo nuevo se registra en ventana y de
+  inmediato se abre su ficha. El tratamiento de la siembra trae su ayuda en el formulario. Las variedades se crean, editan y
+  eliminan (inactivas al final). Los productos se editan en una ventana con la lista completa (`PUT`), en tarjetas (sin
+  desplazamiento horizontal en el celular): artículo (solo productos terminados activos de Inventarios, por nombre), papel con su
+  explicación, destino, precio, costos de venta, merma y «cuenta en la producción» (un subproducto no cuenta, se apaga solo). Los
+  errores del servidor se reparten por renglón.
+- **Eliminar** (con confirmación que resume lo que se lleva y el mensaje del servidor si está en uso) en las listas de rubros,
+  tipos de labor, destinos y jornaleros y en la ficha del cultivo y de las variedades.
+- Jornaleros conservan `terceroId` al guardar (el cliente aún no lo edita: lo vincula Planilla).
+- Datos de insumos: pantalla propia (lista, ventana, Excel) con los permisos `cultivos.datos-de-insumos.*`; el artículo se elige
+  solo al registrar y requiere `inventarios.articulos.ver` (la ventana avisa si falta). Excel de variedades y de productos desde
+  las tarjetas de la ficha del cultivo, con los permisos de `cultivos.cultivos.importar/exportar`.
+- Pendientes: selector de tercero del jornalero.
+- Unión con `main` (2026-12-09): la migración de Bancos de CU-0d pasó a `0044` (la `0043` de cheques ya estaba en `main`) y el costo
+  `de_otro_modulo` no cuenta como movimiento al anular un activo con origen (la regla de CT-11 lo habría bloqueado).

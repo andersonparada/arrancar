@@ -1,0 +1,43 @@
+/** Nombres de las ventanas y del menú del módulo Cultivos. */
+
+export const NOMBRE_CULTIVOS = 'Cultivos';
+
+export const VENTANAS_CULTIVOS = {
+  rubros: {
+    titulo: 'Rubros',
+    descripcion: 'Cómo se agrupan los costos de un ciclo.',
+    nuevo: 'Nuevo rubro',
+    editar: 'Editar rubro',
+  },
+  tiposDeLabor: {
+    titulo: 'Tipos de labor',
+    descripcion: 'Las labores del campo y el rubro al que carga cada una.',
+    nuevo: 'Nuevo tipo de labor',
+    editar: 'Editar tipo de labor',
+  },
+  destinos: {
+    titulo: 'Destinos',
+    descripcion: 'Para qué se produce: venta, semilla, consumo propio.',
+    nuevo: 'Nuevo destino',
+    editar: 'Editar destino',
+  },
+  jornaleros: {
+    titulo: 'Jornaleros',
+    descripcion: 'Quienes trabajan en el campo y su afiliación al IGSS.',
+    nuevo: 'Nuevo jornalero',
+    editar: 'Editar jornalero',
+  },
+  cultivos: {
+    titulo: 'Cultivos',
+    descripcion: 'Lo que siembra: sus tiempos, variedades y productos.',
+    nuevo: 'Nuevo cultivo',
+    editar: 'Editar cultivo',
+  },
+  datosDeInsumos: {
+    titulo: 'Datos de insumos',
+    descripcion: 'Días de carencia y de reingreso, registro y dosis de sus agroquímicos.',
+    nuevo: 'Nuevo insumo',
+    editar: 'Editar datos del insumo',
+  },
+  // generador: ventanas
+} as const;
