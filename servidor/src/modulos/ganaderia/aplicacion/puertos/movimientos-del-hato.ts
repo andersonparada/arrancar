@@ -30,6 +30,9 @@ export interface UbicacionDeTraslado {
   animalId: string;
   /** Nula si el animal sigue ahí; con fecha, si después hubo otro movimiento. */
   hasta: string | null;
+  /** El lote en que está hoy el animal y la finca de ese lote, si está en alguno. */
+  loteId: string | null;
+  loteLocalidadId: string | null;
 }
 
 /** Lo que hace falta para deshacer un traslado. */

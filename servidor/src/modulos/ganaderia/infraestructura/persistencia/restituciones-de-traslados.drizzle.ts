@@ -14,8 +14,15 @@ import { lotes } from './lotes.tablas.js';
 export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados {
   async ubicacionesDelTraslado(trasladoId: string): Promise<UbicacionDeTraslado[]> {
     return transaccionEnCurso()
-      .select({ animalId: ubicaciones.animalId, hasta: ubicaciones.hasta })
+      .select({
+        animalId: ubicaciones.animalId,
+        hasta: ubicaciones.hasta,
+        loteId: animales.loteId,
+        loteLocalidadId: lotes.localidadId,
+      })
       .from(ubicaciones)
+      .innerJoin(animales, eq(animales.id, ubicaciones.animalId))
+      .leftJoin(lotes, eq(lotes.id, animales.loteId))
       .where(eq(ubicaciones.trasladoId, trasladoId));
   }
 

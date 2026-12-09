@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { LocalidadFueraDeAlcance, TrasladoNoEsElUltimo } from '../../../dominio/errores-de-traslados.js';
 import type { Traslado } from '../../../dominio/traslado.js';
 import type { FichaDeTrasladoDto, SolicitudDeAnulacionDeTraslado } from '../../dto/traslado.dto.js';
+import type { UbicacionDeTraslado } from '../../puertos/movimientos-del-hato.js';
 import { trasladoExistente, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
 
 interface Anulacion {
@@ -49,6 +50,7 @@ export class AnularTraslado {
     const ubicaciones = await restituciones.ubicacionesDelTraslado(id.valor);
     if (ubicaciones.some((ubicacion) => ubicacion.hasta !== null))
       throw new TrasladoNoEsElUltimo('Después de este traslado hubo otro movimiento de alguno de sus animales.');
+    exigirSinLotesDeOtraFinca(ubicaciones, { loteId, localidadDeOrigenId });
     const loteQueSeMovio = loteId === null ? null : { loteId, localidadDeOrigenId };
     if (loteQueSeMovio !== null) await this.exigirLoteSinNovedades(loteQueSeMovio.loteId, ubicaciones);
     await restituciones.restituir({ trasladoId: id.valor, fecha, loteQueSeMovio });
@@ -61,4 +63,16 @@ export class AnularTraslado {
     if (enElLote.some((animal) => !delTraslado.has(animal.id)))
       throw new TrasladoNoEsElUltimo('Después de este traslado entraron otros animales al lote.');
   }
+}
+
+/** Un animal que entró después a un lote de otra finca no puede volver a la suya sin romper su lote. */
+function exigirSinLotesDeOtraFinca(
+  ubicaciones: UbicacionDeTraslado[],
+  { loteId, localidadDeOrigenId }: { loteId: string | null; localidadDeOrigenId: string },
+): void {
+  const enLoteAjeno = ubicaciones.some(
+    (u) => u.loteId !== null && u.loteId !== loteId && u.loteLocalidadId !== localidadDeOrigenId,
+  );
+  if (enLoteAjeno)
+    throw new TrasladoNoEsElUltimo('Después de este traslado un animal entró a un lote de la finca de destino.');
 }

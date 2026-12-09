@@ -31,6 +31,8 @@ const animal = (cambios: Partial<AnimalParaLote> = {}): AnimalParaLote => ({
   localidadId: 'finca',
   loteId: null,
   desdeEnLote: null,
+  desdeEnUbicacion: '2025-06-01',
+  fechaDeAlta: '2025-06-01',
   ...cambios,
 });
 
@@ -45,9 +47,15 @@ describe('entrar a un lote', () => {
     ['de otra finca', { localidadId: 'otra' }, AnimalDeOtraFincaQueElLote],
     ['que ya está en el lote', { loteId: lote.id.valor }, CambioSinEfecto],
     ['que entró a su lote actual ese mismo día', { loteId: 'x', desdeEnLote: '2026-02-01' }, FechaAnteriorALaVigente],
+    ['que llegó a la finca después de la fecha', { desdeEnUbicacion: '2026-03-01' }, FechaAnteriorALaVigente],
+    ['dado de alta después de la fecha', { fechaDeAlta: '2026-03-01' }, FechaAnteriorALaVigente],
   ])('rechaza un animal %s', (_caso, cambios, error) => {
     expect(() => exigirQuePuedanEntrar(lote, [animal(cambios)], '2026-02-01')).toThrow(error);
   });
+});
+
+it('rechaza una fecha anterior al inicio del lote', () => {
+  expect(() => exigirQuePuedanEntrar(lote, [animal()], '2025-12-31')).toThrow(FechaAnteriorALaVigente);
 });
 
 describe('salir de un lote', () => {

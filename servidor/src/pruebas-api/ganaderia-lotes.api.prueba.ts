@@ -88,6 +88,20 @@ describe('lotes por API', () => {
     expect((await cuenta.propietario.post(`${RUTA}/${lote}/reapertura`, {})).cuerpo.estado).toBe('abierto');
   });
 
+  it('no entra con una fecha anterior a su alta ni al inicio del lote', async () => {
+    const lote = (await cuenta.propietario.post(RUTA, datos())).cuerpo.id as string;
+    const animalId = await nuevoAnimal(cuenta.propietario);
+
+    const antes = await cuenta.propietario.post(`${RUTA}/${lote}/animales`, {
+      animalIds: [animalId],
+      fecha: '2026-01-20',
+    });
+
+    expect(antes.estado).toBe(400);
+    expect(antes.cuerpo.error.codigo).toBe('fecha_anterior_a_la_vigente');
+    expect((await cuenta.propietario.get(`/api/ganaderia/animales/${animalId}`)).cuerpo.loteId).toBeNull();
+  });
+
   it('un animal de otra especie no entra', async () => {
     const lote = (await cuenta.propietario.post(RUTA, datos({ especie: 'bubalino' }))).cuerpo.id as string;
     const animalId = await nuevoAnimal(cuenta.propietario);

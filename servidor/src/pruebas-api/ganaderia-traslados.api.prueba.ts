@@ -81,6 +81,30 @@ describe('traslados por API', () => {
     expect((await cuenta.propietario.post(`${RUTA}/${id}/anulacion`, { motivo: 'Otra vez más' })).estado).toBe(400);
   });
 
+  it('no anula si después un animal entró a un lote de la finca de destino', async () => {
+    const destino = await crearLocalidadDePrueba(cuenta.propietario, `TRA-L${++contador}`);
+    const animalId = await nuevoAnimal(fincaAjena);
+    const id = (await cuenta.propietario.post(RUTA, traslado([animalId], destino))).cuerpo.traslado.id as string;
+    const lote = await cuenta.propietario.post('/api/ganaderia/lotes', {
+      codigo: `LT${++contador}`,
+      nombre: 'Lote destino',
+      localidadId: destino,
+      especie: 'bovino',
+      finalidad: 'levante',
+      fechaDeInicio: '2026-03-01',
+    });
+    const entrada = { animalIds: [animalId], fecha: '2026-03-05' };
+    expect((await cuenta.propietario.post(`/api/ganaderia/lotes/${lote.cuerpo.id}/animales`, entrada)).estado).toBe(
+      200,
+    );
+
+    const respuesta = await cuenta.propietario.post(`${RUTA}/${id}/anulacion`, { motivo: 'Error de digitación' });
+
+    expect(respuesta.cuerpo.error.codigo).toBe('traslado_no_es_el_ultimo');
+    expect(await localidadDelAnimal(animalId)).toBe(destino);
+    expect(await estadoDe(id)).toBe('vigente');
+  });
+
   it('con el permiso de una sola finca no traslada a la otra y no deja filas', async () => {
     const animalId = await nuevoAnimal(fincaDelEncargado);
     const antes = await cuantos();

@@ -131,6 +131,15 @@ describe('anular un traslado', () => {
     await expect(anular(primero.id)).rejects.toThrow(TrasladoNoEsElUltimo);
   });
 
+  it('no anula si después un animal entró a un lote de la finca de destino', async () => {
+    const { traslado } = await e.trasladar.ejecutar(operador, solicitud());
+    e.hato.datos.set('a1', { ...e.hato.datos.get('a1')!, loteId: 'lote-destino' });
+
+    await expect(
+      e.anular.ejecutar(operador, { trasladoId: traslado.id, solicitud: { motivo: 'Por error' } }),
+    ).rejects.toThrow(TrasladoNoEsElUltimo);
+  });
+
   it('con una sola de las dos fincas no escribe nada', async () => {
     const { traslado } = await e.trasladar.ejecutar(operador, solicitud());
     e.traslados.escribe = false;

@@ -81,7 +81,12 @@ export class HatoEnMemoria implements MovimientosDelHato, RestitucionesDeTraslad
   }
 
   async ubicacionesDelTraslado(trasladoId: string): Promise<UbicacionDeTraslado[]> {
-    return this.ubicaciones.filter((u) => u.trasladoId === trasladoId);
+    return this.ubicaciones
+      .filter((u) => u.trasladoId === trasladoId)
+      .map(({ animalId, hasta }) => {
+        const { loteId, localidadId } = this.datos.get(animalId)!;
+        return { animalId, hasta, loteId, loteLocalidadId: loteId === null ? null : localidadId };
+      });
   }
 
   async restituir({ trasladoId, fecha }: RestitucionDeTraslado): Promise<void> {

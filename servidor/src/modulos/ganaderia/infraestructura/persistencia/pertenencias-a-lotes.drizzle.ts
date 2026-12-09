@@ -5,6 +5,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { PertenenciasALotes } from '../../aplicacion/puertos/pertenencias-a-lotes.js';
 import type { AnimalParaLote } from '../../dominio/pertenencia-a-lote.js';
 import { animales } from './animales.tablas.js';
+import { ubicaciones } from './historiales-de-animales.tablas.js';
 import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 
 /** Escribe la pertenencia y su copia en `animales.lote_id` juntas; RLS limita lo que se ve y se escribe. */
@@ -20,9 +21,12 @@ export class PertenenciasALotesDrizzle implements PertenenciasALotes {
         localidadId: animales.localidadId,
         loteId: animalesEnLotes.loteId,
         desdeEnLote: animalesEnLotes.desde,
+        desdeEnUbicacion: ubicaciones.desde,
+        fechaDeAlta: animales.fechaDeAlta,
       })
       .from(animales)
       .leftJoin(animalesEnLotes, and(eq(animalesEnLotes.animalId, animales.id), isNull(animalesEnLotes.hasta)))
+      .innerJoin(ubicaciones, and(eq(ubicaciones.animalId, animales.id), isNull(ubicaciones.hasta)))
       .where(inArray(animales.id, animalIds));
   }
 

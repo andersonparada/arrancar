@@ -69,6 +69,8 @@ export class PertenenciasEnMemoria implements PertenenciasALotes {
       localidadId: 'finca',
       loteId: null,
       desdeEnLote: null,
+      desdeEnUbicacion: '2025-01-01',
+      fechaDeAlta: '2025-01-01',
       ...animal,
     });
   }

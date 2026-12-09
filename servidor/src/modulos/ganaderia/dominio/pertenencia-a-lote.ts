@@ -15,6 +15,9 @@ export interface AnimalParaLote {
   loteId: string | null;
   /** Desde cuándo está en ese lote. */
   desdeEnLote: string | null;
+  /** Desde cuándo está en su finca de hoy (su ubicación vigente). */
+  desdeEnUbicacion: string;
+  fechaDeAlta: string;
 }
 
 /** Se quiere sacar de un lote a un animal que no está en él. */
@@ -26,12 +29,13 @@ const nombreDe = (animal: AnimalParaLote) => animal.arete ?? 'sin arete';
 
 /**
  * Cada animal que entra al lote está en el hato, es de la especie y de la finca del lote, no está ya en él y, si venía
- * de otro, la fecha es posterior a cuando entró allí.
+ * de otro, la fecha es posterior a cuando entró allí. La fecha tampoco es anterior al alta del animal, a su llegada a la
+ * finca ni al inicio del lote.
  * @throws LoteCerrado, EspecieDistintaDelLote, AnimalDadoDeBaja, AnimalDeOtraFincaQueElLote, CambioSinEfecto,
  *   FechaAnteriorALaVigente si alguno no cumple.
  */
 export function exigirQuePuedanEntrar(lote: Lote, animales: readonly AnimalParaLote[], fecha: string): void {
-  const { id, localidadId } = lote.instantanea();
+  const { id, localidadId, fechaDeInicio: inicioDelLote } = lote.instantanea();
   lote.exigirAbierto();
   for (const animal of animales) {
     lote.exigirQueAdmita(animal.especie);
@@ -40,6 +44,7 @@ export function exigirQuePuedanEntrar(lote: Lote, animales: readonly AnimalParaL
       throw new AnimalDeOtraFincaQueElLote(`El animal ${nombreDe(animal)} es de otra finca que el lote.`);
     if (animal.loteId === id.valor) throw new CambioSinEfecto(`El animal ${nombreDe(animal)} ya está en el lote.`);
     exigirFechaPosteriorAlLoteAnterior(animal, fecha);
+    exigirFechaDentroDeLaVida(animal, { fecha, inicioDelLote });
   }
 }
 
@@ -55,5 +60,16 @@ function exigirFechaPosteriorAlLoteAnterior(animal: AnimalParaLote, fecha: strin
   if (animal.desdeEnLote !== null && fecha <= animal.desdeEnLote)
     throw new FechaAnteriorALaVigente(
       `La fecha debe ser posterior al ${animal.desdeEnLote}, cuando el animal ${nombreDe(animal)} entró a su lote.`,
+    );
+}
+
+function exigirFechaDentroDeLaVida(
+  animal: AnimalParaLote,
+  { fecha, inicioDelLote }: { fecha: string; inicioDelLote: string },
+): void {
+  const desde = [animal.fechaDeAlta, animal.desdeEnUbicacion, inicioDelLote].reduce((a, b) => (a > b ? a : b));
+  if (fecha < desde)
+    throw new FechaAnteriorALaVigente(
+      `La fecha no puede ser anterior al ${desde}: el animal ${nombreDe(animal)} llegó a la finca, o el lote empezó, ese día.`,
     );
 }
