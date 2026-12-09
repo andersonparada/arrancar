@@ -24,7 +24,9 @@ export interface SolicitudDto {
   paraAbonoEnCuenta: boolean;
   /** Cuántas personas distintas deben aprobarla; se congela al solicitar. */
   aprobacionesRequeridas: number;
-  /** La suma que decidió el nivel: el monto más lo ya pagado o pedido al mismo beneficiario en el período. */
+  /** Lo que vale el monto en quetzales al tipo de la fecha; el umbral de aprobación se compara en quetzales. */
+  montoEnQuetzales: string;
+  /** La suma que decidió el nivel, en quetzales: el monto más lo ya pagado o pedido al mismo beneficiario en el período. */
   acumuladoAlSolicitar: string;
   resueltaPor: string | null;
   resueltaEn: string | null;

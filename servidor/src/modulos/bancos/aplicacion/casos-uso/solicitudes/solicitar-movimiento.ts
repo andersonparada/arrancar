@@ -38,6 +38,7 @@ export class SolicitarMovimiento {
       const nivel = {
         aprobacionesRequeridas: decision.aprobadores,
         acumuladoAlSolicitar: deCentavos(decision.acumuladoCentavos),
+        montoEnQuetzales: deCentavos(decision.montoEnQuetzalesCentavos),
         numero,
         anioDeNumero: anio,
       };

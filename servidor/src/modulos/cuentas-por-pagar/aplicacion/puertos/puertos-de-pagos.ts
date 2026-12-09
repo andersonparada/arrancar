@@ -68,6 +68,8 @@ export interface PagoPorEvaluar {
   cuentaBancariaId?: string;
   beneficiario: string;
   montoCentavos: number;
+  /** Lo que vale el monto en quetzales: el umbral de aprobación de Bancos es en quetzales. */
+  montoEnQuetzalesCentavos?: number;
   fecha: string;
   excluirMovimientoId?: string;
 }
