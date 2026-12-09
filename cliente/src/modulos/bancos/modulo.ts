@@ -12,6 +12,7 @@ import {
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_APROBACIONES, RUTAS_DE_APROBACIONES } from './aprobaciones-del-modulo';
 import { ENTRADAS_DE_ADMINISTRACION, RUTAS_DE_ADMINISTRACION } from './administracion-del-modulo';
+import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { NOMBRE_BANCOS, VENTANAS_BANCOS } from './textos';
 // generador: importaciones
@@ -129,6 +130,7 @@ export const moduloBancos: DefinicionModuloCliente = {
     ...RUTAS_DE_APROBACIONES,
     ...RUTAS_DE_ADMINISTRACION,
     ...RUTAS_DE_REPORTES,
+    ...RUTAS_DE_SOPORTE,
     // generador: rutas
   ],
   menu: [

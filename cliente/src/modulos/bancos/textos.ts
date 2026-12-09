@@ -105,6 +105,12 @@ export const VENTANAS_BANCOS = {
     editar: 'Editar formato',
     prueba: 'Prueba de alineación',
   },
+  plantillasDeCheque: {
+    titulo: 'Plantillas de cheque',
+    descripcion:
+      'Soporte: las bases de cheque de toda la instalación. Cada cambio es una versión nueva; las cuentas la adoptan cuando quieren y vuelven a probar su alineación.',
+    nuevo: 'Nueva base',
+  },
   correlativosDeCheques: {
     titulo: 'Correlativos de cheques',
     descripcion:

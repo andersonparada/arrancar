@@ -7040,3 +7040,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   transacción que solo fija `app.usuario_id` (`operadorDeSoporteDe`). `GET …/formatos-de-cheque/plantillas` ya sale de la base: la última
   versión activa de cada clave, sin autor ni uso. Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.16.
 - **2026-12-08 — IC-15 (Bancos, servidor): adoptar versiones, ajuste fino y prueba por huella.** Adoptar la última versión activa (revisando chequeras de todas las empresas de la cuenta, auditado), ajuste fino por chequera, `probado` con huella, `GET …/chequeras/:id/formato` y su prueba, impresiones con huella. Sin migración. Detalle y pendientes en `docs/modulos/diseno-impresion-de-cheques.md` §13.17. Corrección: el cliente manda la huella al marcar «probado».
+- **2026-12-02 — IC-18 (Bancos, cliente, soporte): Soporte → Plantillas de cheque.** Lista de bases con su versión vigente y uso, historia por
+  base con uso por versión, publicar versión nueva (con la advertencia de que el motivo lo leen todas las cuentas), inactivar, reactivar, volver a la
+  de fábrica con motivo y resumen de a quién afecta, base nueva copiando otra y hoja de prueba por versión. Rutas bajo `/plataforma/plantillas-de-cheque`
+  (`soloSuperacceso`, sin empresa). Las medidas se editan con `CamposDeMedidasDelFormato`, extraído del formato de la cuenta. Detalle en
+  `docs/modulos/diseno-impresion-de-cheques.md` §13.17.
+- **2026-12-02 — IC-18 (corrección de la revisión de Opus): uso de la base.** La lista y la confirmación de estado de Soporte → Plantillas de cheque mostraban el uso de la última versión (casi siempre «Nadie la usa» tras publicar). Ahora suman el de todas las versiones (`usoDeLaBase` en servidor y cliente, con pruebas); la historia sigue por versión.

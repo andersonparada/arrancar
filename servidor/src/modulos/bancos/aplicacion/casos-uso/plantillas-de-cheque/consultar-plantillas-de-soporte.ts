@@ -5,14 +5,14 @@ import type {
   ResumenDeVersionConUsoDto,
   VersionDePlantillaConUsoDto,
 } from '../../dto/plantilla-de-cheque.dto.js';
-import { aDetalle, aResumen, usoDe } from '../../formatos-de-cheque/dtos-de-plantillas.js';
+import { aDetalle, aResumen, usoDe, usoDeLaBase } from '../../formatos-de-cheque/dtos-de-plantillas.js';
 import {
   exigirSoporte,
   ultimaVersionExistente,
   type DependenciasDePlantillasDeCheque,
 } from './dependencias-de-plantillas-de-cheque.js';
 
-/** Todas las bases de la instalación con su versión vigente y cuánto se usa. */
+/** Todas las bases de la instalación con su versión vigente y cuánto se usa (la suma de todas sus versiones). */
 export class ListarPlantillasDeSoporte {
   constructor(private readonly dependencias: DependenciasDePlantillasDeCheque) {}
 
@@ -26,7 +26,7 @@ export class ListarPlantillasDeSoporte {
       return ultimas.map((version) => ({
         clave: version.clave,
         ultima: aResumen(version),
-        uso: usoDe(usos, version.clave, version.numero),
+        uso: usoDeLaBase(usos, version.clave),
       }));
     });
   }

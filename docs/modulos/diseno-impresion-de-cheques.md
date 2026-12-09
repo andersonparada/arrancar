@@ -836,7 +836,7 @@ actual) vaya antes de IC-17, para no mezclar sus hallazgos con el editor nuevo.
 | **IC-15** ✅ (servidor, cuenta y chequera) | Adoptar versión (solo la última activa de la misma clave; revisando las chequeras de **todas** las empresas de la cuenta con `ajustes_que_dependen_del_formato`; auditado con `adoptar`), `adoptar` de la chequera con plantilla directa, `probado` con huella y `probado_por` (formato y chequera), ajuste fino en `PATCH …/formato` (versión fijada por el servidor; vaciado al cambiar de base, auditado), `FormatoConAjustesFinos`, `GET …/chequeras/:id/formato` con huérfanos y su prueba, armador con tres capas y avisos nuevos, impresiones con `huella` y `formato_probado`, copiar el ajuste al crear chequera | Adoptar con un ajuste que ya no cabe (rechazo con la lista); **dos empresas de la misma cuenta**: el usuario de A adopta y un ajuste de una chequera de B que no cabe lo rechaza, con «y 1 chequera de otras empresas» y sin su serie; adoptar una versión inactiva o vieja (rechazo); la prueba del formato vale para chequeras sin ajuste y no para las que lo tienen; `PruebaDesactualizada`; deshacer un cambio recupera la prueba; otra cuenta (no encontrado); auditoría de adoptar y de quitar el ajuste; la impresión guarda la huella | IC-14 |
 | **IC-16** (cliente, lógica pura) | `movimiento-de-campos.ts`, `limites-del-papel.ts`, `historial-de-edicion.ts`, `capas-del-formato.ts`, `teclas-del-editor.ts` | `*.prueba.ts` de cada uno: redondeo a 0.5, topes en el borde, `Mayús` = 5 mm, juntar pulsaciones, deshacer y rehacer, quitar una hoja vuelve a la capa de abajo, ajuste mínimo a guardar | IC-15 (contrato de la API) |
 | **IC-17** (cliente, editor) | `EditorDeFormatoDeCheque` y sus piezas en **Formatos de cheque**: arrastre, tirador de ancho, flechas, medidas, deshacer, capas y fantasma, teclado y `aria-live`, celular con la cruz de flechas, «Ver y adoptar» | Componentes (teclas, anuncio, cruz de flechas) | IC-16 e IC-11 |
-| **IC-18** (cliente, soporte) | Soporte → Plantillas de cheque, sin empresa activa (lista, historia, uso, publicar con motivo y la advertencia de que lo leen todas las cuentas, inactivar, reactivar, de fábrica, prueba) | Lógica pura de la historia, si la hay | IC-17 |
+| **IC-18 ✅ (hecho 2026-12-02, §13.17)** (cliente, soporte) | Soporte → Plantillas de cheque, sin empresa activa (lista, historia, uso, publicar con motivo y la advertencia de que lo leen todas las cuentas, inactivar, reactivar, de fábrica, prueba) | Lógica pura de la historia, si la hay | IC-17 |
 | **IC-19** (cliente, chequera e impresión) | Ficha de la chequera → Formato con «Ajuste fino», prueba y «quedó alineada»; avisos nuevos en la vista previa | Lógica pura de los avisos | IC-17 |
 | **IC-20** (QA) | De punta a punta en el navegador | Chrome, Edge y Firefox, escritorio y celular: soporte publica una versión y la cuenta la adopta (o se rechaza si no cabe), ajuste fino de una chequera con su prueba, prueba del formato que vale para otra chequera sin ajuste, aviso de por qué sin probar, arrastre, flechas, medida escrita, deshacer, topes del papel, solo teclado, lector de pantalla, cruz de flechas en el celular, modo oscuro, 403 de soporte para un rol de cuenta | IC-18 e IC-19 |
 
@@ -1015,3 +1015,27 @@ Pendientes:
 - Las impresiones guardan `huella` y `formato_probado`; el armador usa las tres capas y avisa de versión nueva, base retirada y huérfanos.
 - Corrección de la revisión: el cliente ahora manda `{ huella }` (la de la hoja de prueba) en `marcarProbado`; sin eso «La prueba quedó alineada» daba 400.
 - Pendientes: no hay «retirar versión» (P-13.12); no se revisan las chequeras al inactivar un formato.
+### 13.17 IC-18 hecho (2026-12-02): decisiones y pendientes
+
+Solo cliente, sin migración. Páginas en `modulos/bancos/paginas` (`PlantillasDeChequeSoporte`, `HistoriaDePlantillaDeCheque`, `PruebaDeVersionDePlantilla`),
+componentes en `componentes/plantillas-de-cheque/`, composables y lógica pura en `composables/plantillas-de-cheque/` (`historia-de-plantillas.ts`,
+`edicion-de-version.ts`, con pruebas), servicio `plantillas-de-cheque.api.ts` y rutas en `soporte-del-modulo.ts`.
+
+- **Menú y rutas**: la entrada «Plantillas de cheque» está en el grupo Soporte del core (no depende de los módulos de una cuenta) y apunta a
+  `/plataforma/plantillas-de-cheque`; las rutas viven en Bancos con `soloSuperacceso` y `requiereEmpresa: false`. Sin permisos de cuenta (S-4).
+- **Lista**: tarjetas por nombre con versión, estado, quién la usa (cuentas, formatos, chequeras) y cuántos ya están probados; «Volver a la de fábrica» solo en
+  las cuatro claves de la semilla (`CLAVES_DE_PLANTILLA`).
+- **Uso de la base (corrección de la revisión)**: la lista y las confirmaciones de estado muestran el uso de la base entera (suma de todas sus versiones: servidor `usoDeLaBase`, cliente `usoDeLaBase`), no el de la última, porque cada formato queda fijo en su versión (P-13.1=A). Una cuenta con formatos en dos versiones se cuenta en cada una (puede sobrar en «cuentas»; es lo conservador). La historia sigue mostrando el uso por versión.
+- **Publicar**: se abre con las medidas de la vigente (editor existente, extraído a `CamposDeMedidasDelFormato`), muestra el número que se publicará, que las
+  cuentas no cambian solas y cuántas usan la versión actual. El motivo (300, con contador) lleva la advertencia de S-10; se muestra como texto (sin `v-html`).
+  Si el servidor rechaza las medidas, las lista; 409 por `basadaEn` viejo sale como aviso del servidor.
+- **Estados**: inactivar, reactivar y «de fábrica» piden motivo en una ventana con resumen de lo que pasa con quienes la usan. Publicar solo se ofrece si la vigente está activa.
+- **Base nueva**: clave, nombre, descripción y «copiar las medidas de» (obligatorio); luego se abre su historia para ajustar. Se eligió copiar siempre (en vez de armar desde cero) por ser lo más conservador.
+- **Hoja de prueba por versión**: reutiliza `usarPruebaDeAlineacion` con `version`; no marca nada como probado.
+
+Pendientes:
+- La historia muestra la fecha, no quién publicó: `creadaPor` es solo un id y no hay lectura de nombres de usuarios de core (puerto) en Bancos.
+- «Volver a la de fábrica» se decide en el cliente por las cuatro claves de la semilla; lo ideal es que el DTO traiga un indicador y el cliente no lo adivine.
+- No se ofrece retirar una versión (P-13.12): su ruta no existe todavía (pendiente de IC-15).
+- Este paso no usa el editor visual de IC-17 (no está en la rama): edita las medidas con los campos numéricos de hoy y pasa a pasos de 0.1 cuando IC-17 llegue.
+- Sin prueba de componentes; la verificación en navegador queda para IC-20.
