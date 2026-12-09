@@ -35,6 +35,8 @@ export interface SolicitudDeAltaDeAnimal extends Descriptivos, DeControl, DatosD
   parcelaId: string | null;
   fierroId: string | null;
   fierroAjeno: string | null;
+  /** El lote en que entra desde su fecha de alta, si ya se sabe. */
+  loteId?: string | null;
 }
 
 /**

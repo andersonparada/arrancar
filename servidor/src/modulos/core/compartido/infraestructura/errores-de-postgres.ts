@@ -77,6 +77,9 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   movimientos_de_caja_medio_fk: 'El medio de pago ya tiene movimientos de caja y no se puede eliminar: inactívelo.',
   ventas_forma_fk: 'La forma ya tiene ventas y no se puede eliminar: inactívela.',
   ventas_numeracion_fk: 'La numeración ya tiene documentos y no se puede eliminar: inactívela.',
+  animales_en_lotes_lote_fk: 'El lote tiene historia de animales y no se puede eliminar: ciérrelo.',
+  traslados_lote_fk: 'El lote tiene traslados y no se puede eliminar: ciérrelo.',
+  jornadas_lote_fk: 'El lote tiene jornadas y no se puede eliminar: ciérrelo.',
 };
 
 /** Restricciones únicas cuyo valor repetido lo escribe el usuario en un campo: el cliente lo marca ahí. */
@@ -95,6 +98,7 @@ const MENSAJES_DE_EXCLUSION: Readonly<Record<string, string>> = {
   categorias_de_animales_sin_traslape: 'Esa categoría se traslapa con otra del mismo animal.',
   ubicaciones_sin_traslape: 'Esa ubicación se traslapa con otra del mismo animal.',
   propiedades_de_animales_sin_traslape: 'Esa propiedad se traslapa con otra del mismo animal.',
+  animales_en_lotes_sin_traslape: 'Ese animal ya está en otro lote en esas fechas.',
 };
 
 /** La base de datos rechazó un registro cuyo rango se traslapa con el de otro. */

@@ -64,6 +64,7 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   },
   establecimientos_localidad_unico: { mensaje: 'Esa finca ya tiene un establecimiento.', campo: 'localidadId' },
   establecimientos_cue_unico: { mensaje: 'Ya existe un establecimiento con ese CUE.', campo: 'cue' },
+  lotes_de_ganado_codigo_unico: { mensaje: 'Ya existe un lote con ese código.', campo: 'codigo' },
   animales_arete_en_hato: {
     mensaje: 'Ese arete ya existe en el hato de la empresa.',
     campo: 'arete',

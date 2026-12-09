@@ -70,7 +70,7 @@ export class PrepararAltaDeAnimal {
 }
 
 function armarAnimal(solicitud: SolicitudDeAltaDeAnimal, categoria: string, propiedad: DatosDePropiedad): AnimalNuevo {
-  const { fierroId, fierroAjeno, propietarioId, propietario, porcentajePropio, ...datos } = solicitud;
+  const { fierroId, fierroAjeno, loteId, propietarioId, propietario, porcentajePropio, ...datos } = solicitud;
   const origen = propiedad.propiedad === 'de_tercero' ? 'recibido_de_tercero' : solicitud.origen;
   return { ...datos, categoria, propiedad: propiedad.propiedad, origen };
 }
