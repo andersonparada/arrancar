@@ -23,6 +23,8 @@ export interface AvisoDeBajaDelLibro {
   /** El id del documento en Libro de compras. */
   documentoId: string;
   destino: string;
+  /** El destino que pidió la baja: ese no la atiende otra vez. */
+  origen?: string;
   motivo?: string;
   /** Solo en `documento_por_anular`. */
   causa?: string;
@@ -78,7 +80,7 @@ export class AnularPorAviso {
 
   /** @throws ComprobanteRepuesto, ComprobanteEnFondoNoAsignado */
   async ejecutar(operador: Operador, aviso: AvisoDeBajaDelLibro): Promise<void> {
-    if (aviso.destino !== DESTINO_PROPIO) return;
+    if (aviso.destino !== DESTINO_PROPIO || aviso.origen === DESTINO_PROPIO) return;
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     await unidadDeTrabajo.ejecutar(operador, async () => {
       const eventos = await this.anular(operador, aviso);
@@ -128,7 +130,7 @@ export class EliminarPorAviso {
 
   /** @throws ComprobanteDeUnValeNoSeAnula, ComprobanteRepuesto, ComprobanteConReposicionAnulada, ComprobanteEnFondoNoAsignado */
   async ejecutar(operador: Operador, aviso: AvisoDeBajaDelLibro): Promise<void> {
-    if (aviso.destino !== DESTINO_PROPIO) return;
+    if (aviso.destino !== DESTINO_PROPIO || aviso.origen === DESTINO_PROPIO) return;
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     await unidadDeTrabajo.ejecutar(operador, async () => {
       const eventos = await this.eliminar(operador, aviso);

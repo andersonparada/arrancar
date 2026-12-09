@@ -50,8 +50,8 @@ export class ReclasificadorDeUnMovimiento {
     const movimiento = await movimientoExistente(repositorio, movimientoId);
     const anterior = await consultas.obtener(movimientoId);
     await this.exigirClase(pedido.clase, anterior);
-    if (anterior.conceptoId !== concepto.id.valor) await this.revisarCambio(operador, anterior);
     const conceptoAnterior = movimiento.reclasificar(concepto.id.valor);
+    if (conceptoAnterior !== concepto.id.valor) await this.revisarCambio(operador, anterior);
     await this.exigirConceptoElegible(operador, concepto, anterior);
     if (conceptoAnterior === concepto.id.valor) return false;
     await repositorio.guardar(movimiento);

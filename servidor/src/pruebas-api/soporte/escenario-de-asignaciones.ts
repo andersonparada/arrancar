@@ -32,8 +32,12 @@ export interface EscenarioDeAsignaciones {
 
 export const propietarioDe = (e: EscenarioDeAsignaciones) => e.siembras.cuenta.propietario;
 
-export async function armarEscenarioDeAsignaciones(entorno: EntornoApi, usuario: string) {
-  const siembras = await armarEscenarioDeSiembras(entorno, usuario, MODULOS_DE_ASIGNACIONES);
+export async function armarEscenarioDeAsignaciones(
+  entorno: EntornoApi,
+  usuario: string,
+  modulos: string[] = MODULOS_DE_ASIGNACIONES,
+) {
+  const siembras = await armarEscenarioDeSiembras(entorno, usuario, modulos);
   const { cuenta } = siembras;
   await configurarEmpresa(cuenta);
   const { proveedorId, terceroId } = await registrarProveedor(cuenta, 'Fletes El Quiroa');
