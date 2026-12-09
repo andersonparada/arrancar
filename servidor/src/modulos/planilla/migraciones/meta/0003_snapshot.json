@@ -73,10 +73,7 @@
       "uniqueConstraints": {
         "asuetos_laborales_version_unica": {
           "name": "asuetos_laborales_version_unica",
-          "columns": [
-            "fecha",
-            "version"
-          ],
+          "columns": ["fecha", "version"],
           "nullsNotDistinct": false
         }
       },
@@ -85,18 +82,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -181,14 +174,10 @@
         "circunscripciones_departamento_codigo_departamentos_codigo_fk": {
           "name": "circunscripciones_departamento_codigo_departamentos_codigo_fk",
           "tableFrom": "circunscripciones",
-          "columnsFrom": [
-            "departamento_codigo"
-          ],
+          "columnsFrom": ["departamento_codigo"],
           "tableTo": "departamentos",
           "schemaTo": "core",
-          "columnsTo": [
-            "codigo"
-          ],
+          "columnsTo": ["codigo"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         }
@@ -197,11 +186,7 @@
       "uniqueConstraints": {
         "circunscripciones_vigencia_unica": {
           "name": "circunscripciones_vigencia_unica",
-          "columns": [
-            "departamento_codigo",
-            "vigente_desde",
-            "version"
-          ],
+          "columns": ["departamento_codigo", "vigente_desde", "version"],
           "nullsNotDistinct": false
         }
       },
@@ -210,18 +195,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -285,46 +266,30 @@
         "conceptos_base_empresa_id_empresas_id_fk": {
           "name": "conceptos_base_empresa_id_empresas_id_fk",
           "tableFrom": "conceptos_base",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "conceptos_base_concepto_fk": {
           "name": "conceptos_base_concepto_fk",
           "tableFrom": "conceptos_base",
-          "columnsFrom": [
-            "concepto_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["concepto_id", "empresa_id"],
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "conceptos_base_base_fk": {
           "name": "conceptos_base_base_fk",
           "tableFrom": "conceptos_base",
-          "columnsFrom": [
-            "concepto_base_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["concepto_base_id", "empresa_id"],
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -332,10 +297,7 @@
       "compositePrimaryKeys": {
         "conceptos_base_pk": {
           "name": "conceptos_base_pk",
-          "columns": [
-            "concepto_id",
-            "concepto_base_id"
-          ]
+          "columns": ["concepto_id", "concepto_base_id"]
         }
       },
       "uniqueConstraints": {},
@@ -344,9 +306,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -636,14 +596,10 @@
         "conceptos_empresa_id_empresas_id_fk": {
           "name": "conceptos_empresa_id_empresas_id_fk",
           "tableFrom": "conceptos",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -652,18 +608,12 @@
       "uniqueConstraints": {
         "conceptos_de_planilla_codigo_unico": {
           "name": "conceptos_de_planilla_codigo_unico",
-          "columns": [
-            "empresa_id",
-            "codigo"
-          ],
+          "columns": ["empresa_id", "codigo"],
           "nullsNotDistinct": false
         },
         "conceptos_de_planilla_id_empresa_unico": {
           "name": "conceptos_de_planilla_id_empresa_unico",
-          "columns": [
-            "id",
-            "empresa_id"
-          ],
+          "columns": ["id", "empresa_id"],
           "nullsNotDistinct": false
         }
       },
@@ -672,9 +622,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -857,14 +805,10 @@
         "datos_patronales_empresa_id_empresas_id_fk": {
           "name": "datos_patronales_empresa_id_empresas_id_fk",
           "tableFrom": "datos_patronales",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -873,9 +817,7 @@
       "uniqueConstraints": {
         "datos_patronales_empresa_unica": {
           "name": "datos_patronales_empresa_unica",
-          "columns": [
-            "empresa_id"
-          ],
+          "columns": ["empresa_id"],
           "nullsNotDistinct": false
         }
       },
@@ -884,9 +826,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -995,11 +935,7 @@
       "uniqueConstraints": {
         "escala_de_suspension_vigencia_unica": {
           "name": "escala_de_suspension_vigencia_unica",
-          "columns": [
-            "antiguedad_minima_meses",
-            "vigente_desde",
-            "version"
-          ],
+          "columns": ["antiguedad_minima_meses", "vigente_desde", "version"],
           "nullsNotDistinct": false
         }
       },
@@ -1008,18 +944,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -1220,30 +1152,20 @@
         "fiestas_locales_empresa_id_empresas_id_fk": {
           "name": "fiestas_locales_empresa_id_empresas_id_fk",
           "tableFrom": "fiestas_locales",
-          "columnsFrom": [
-            "empresa_id"
-          ],
+          "columnsFrom": ["empresa_id"],
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "fiestas_locales_localidad_fk": {
           "name": "fiestas_locales_localidad_fk",
           "tableFrom": "fiestas_locales",
-          "columnsFrom": [
-            "localidad_id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["localidad_id", "empresa_id"],
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsTo": ["id", "empresa_id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1255,9 +1177,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -1265,9 +1185,7 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -1358,11 +1276,7 @@
       "uniqueConstraints": {
         "parametros_legales_vigencia_unica": {
           "name": "parametros_legales_vigencia_unica",
-          "columns": [
-            "clave",
-            "vigente_desde",
-            "version"
-          ],
+          "columns": ["clave", "vigente_desde", "version"],
           "nullsNotDistinct": false
         }
       },
@@ -1371,18 +1285,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -1480,12 +1390,7 @@
       "uniqueConstraints": {
         "salarios_minimos_vigencia_unica": {
           "name": "salarios_minimos_vigencia_unica",
-          "columns": [
-            "actividad",
-            "circunscripcion",
-            "vigente_desde",
-            "version"
-          ],
+          "columns": ["actividad", "circunscripcion", "vigente_desde", "version"],
           "nullsNotDistinct": false
         }
       },
@@ -1494,18 +1399,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },

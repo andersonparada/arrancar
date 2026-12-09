@@ -4,12 +4,13 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { validarDatosPatronales } from '../../../dominio/datos-patronales.js';
 import type { DatosPatronalesDto, SolicitudDeDatosPatronales } from '../../dto/datos-patronales.dto.js';
 import type { RepositorioDeDatosPatronales } from '../../puertos/repositorio-de-datos-patronales.js';
-import { dtoDeDatosPatronales } from './obtener-datos-patronales.js';
+import { dtoDeDatosPatronales, type ConsultaDeTrabajadoresActivos } from './obtener-datos-patronales.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioDeDatosPatronales;
   auditoria: Auditoria;
+  trabajadores: ConsultaDeTrabajadoresActivos;
 }
 
 export class GuardarDatosPatronales {
@@ -21,7 +22,7 @@ export class GuardarDatosPatronales {
    * @throws DatosPatronalesInvalidos si no cumplen las reglas del dominio.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeDatosPatronales): Promise<DatosPatronalesDto> {
-    const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, auditoria, trabajadores } = this.dependencias;
     const datos = validarDatosPatronales(solicitud);
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const antes = dtoDeDatosPatronales(await repositorio.obtener());
@@ -33,7 +34,7 @@ export class GuardarDatosPatronales {
         accion: 'corregir',
         anterior: { antes, despues },
       });
-      return despues;
+      return dtoDeDatosPatronales(datos, await trabajadores.hayActivos());
     });
   }
 }

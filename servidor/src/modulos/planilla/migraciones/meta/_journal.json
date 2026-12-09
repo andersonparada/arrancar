@@ -29,6 +29,62 @@
       "when": 1796785450187,
       "tag": "0003_auditoria_permanente",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796790367255,
+      "tag": "0004_puestos_y_sus_conceptos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796790371672,
+      "tag": "0005_auditoria_permanente_de_puestos",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796796837815,
+      "tag": "0006_trabajadores_condiciones_y_grupos",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796796876185,
+      "tag": "0007_alcance_proteccion_y_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796802974319,
+      "tag": "0008_operaciones_idempotentes",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796806570748,
+      "tag": "0009_alcance_del_grupo_de_pago",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796808064622,
+      "tag": "0010_planillas_novedades_y_recibos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796808073938,
+      "tag": "0011_proteccion_de_planillas",
+      "breakpoints": true
     }
   ]
 }

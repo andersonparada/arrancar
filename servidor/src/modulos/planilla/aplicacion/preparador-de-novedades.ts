@@ -1,0 +1,125 @@
+import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
+import { aCentavos } from '../../core/compartido/dominio/centavos.js';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import type { DatosDeNovedad } from '../dominio/datos-de-novedad.js';
+import { MontosSinPermiso } from '../dominio/errores-de-puesto.js';
+import {
+  NovedadDeOtroGrupo,
+  NovedadFueraDelPeriodo,
+  TrabajadorSinCondicionEnLaFecha,
+} from '../dominio/errores-de-novedad.js';
+import { Novedad } from '../dominio/novedad.js';
+import { diasDelPeriodo } from '../dominio/periodos-de-planilla.js';
+import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
+import { exigirConceptoDeLaClase, horasOrdinariasDelDia, type LimitesDeNovedad } from '../dominio/reglas-de-novedad.js';
+import type { SolicitudDeNovedad } from './dto/novedad.dto.js';
+import type { VistaDeMontos } from './dto/planilla.dto.js';
+import type { LectorDeCifras } from './lector-de-cifras.js';
+import type { CondicionDeLaFecha, ConsultasDeNovedades } from './puertos/puertos-de-novedades.js';
+
+/** Lo ya registrado en el mismo lote, por persona y fecha (centésimas): dos novedades del lote cuentan juntas. */
+export type AcumuladoDelLote = Map<string, { dias: number; horas: number }>;
+
+/** La planilla contra la que se revisa (si la hay) y quién mira. */
+export interface ContextoDeNovedad {
+  empresaId: string;
+  planilla: Readonly<PropiedadesDePlanilla> | null;
+  vista: VistaDeMontos;
+  acumulado: AcumuladoDelLote;
+}
+
+const DIAS_SIN_PLANILLA = 31;
+
+/** Convierte lo que llega de la pantalla en novedades revisadas contra sus topes y contra la planilla (S14). */
+export class PreparadorDeNovedades {
+  constructor(
+    private readonly consultas: ConsultasDeNovedades,
+    private readonly cifras: Pick<LectorDeCifras, 'parametro'>,
+  ) {}
+
+  /**
+   * @throws MontosSinPermiso si escribe un monto sin ver montos.
+   * @throws TrabajadorSinCondicionEnLaFecha, NovedadFueraDelPeriodo o NovedadDeOtroGrupo si no cae donde debe.
+   * @throws ConceptoNoSirveParaLaNovedad o NovedadInvalida si el concepto o la cantidad no sirven.
+   */
+  async preparar(solicitud: SolicitudDeNovedad, contexto: ContextoDeNovedad): Promise<Novedad> {
+    if (solicitud.clase === 'monto' && !contexto.vista.verMontos) throw new MontosSinPermiso();
+    const condicion = await this.condicion(solicitud, contexto);
+    const datos = datosDe(solicitud);
+    await this.revisarConcepto(datos);
+    const limites = await this.limites(datos, { condicion, contexto });
+    const novedad = Novedad.crear(Identificador.desde(contexto.empresaId), {
+      datos,
+      limites,
+      ubicacion: { localidadId: condicion.localidadId, grupoDePagoId: condicion.grupoDePagoId },
+    });
+    sumarAlLote(novedad.instantanea(), contexto.acumulado);
+    return novedad;
+  }
+
+  private async condicion(solicitud: SolicitudDeNovedad, contexto: ContextoDeNovedad): Promise<CondicionDeLaFecha> {
+    const condicion = await this.consultas.condicionDeLaFecha(solicitud.trabajadorId, solicitud.fecha);
+    if (!condicion) throw new TrabajadorSinCondicionEnLaFecha();
+    const { planilla } = contexto;
+    if (planilla && (solicitud.fecha < planilla.desde || solicitud.fecha > planilla.hasta)) {
+      throw new NovedadFueraDelPeriodo();
+    }
+    if (planilla && condicion.grupoDePagoId !== planilla.grupoDePagoId) throw new NovedadDeOtroGrupo();
+    return condicion;
+  }
+
+  private async revisarConcepto({ clase, conceptoId }: DatosDeNovedad): Promise<void> {
+    if (conceptoId === null) return;
+    const concepto = await this.consultas.concepto(conceptoId);
+    if (!concepto) throw new RecursoNoEncontrado('El concepto');
+    exigirConceptoDeLaClase(clase, concepto);
+  }
+
+  /** Los topes de ese día: el período, la jornada total máxima de la ley y lo ya registrado (en la base y en el lote). */
+  private async limites(
+    datos: DatosDeNovedad,
+    { condicion, contexto }: { condicion: CondicionDeLaFecha; contexto: ContextoDeNovedad },
+  ): Promise<LimitesDeNovedad> {
+    const registrado = await this.consultas.registradoEn(datos.trabajadorId, datos.fecha);
+    const delLote = contexto.acumulado.get(llaveDelLote(datos)) ?? { dias: 0, horas: 0 };
+    const maxima = await this.cifras.parametro('jornada_total_max_horas', datos.fecha);
+    return {
+      diasDelPeriodo: contexto.planilla ? diasDelPeriodo(contexto.planilla) : DIAS_SIN_PLANILLA,
+      jornadaTotalMaxima: aCentavos(maxima.valor),
+      horasOrdinarias: horasOrdinariasDelDia(condicion.jornada, condicion.horasSemanales),
+      diasRegistrados: registrado.dias + delLote.dias,
+      horasRegistradas: registrado.horas + delLote.horas,
+    };
+  }
+}
+
+const llaveDelLote = ({ trabajadorId, fecha }: Pick<DatosDeNovedad, 'trabajadorId' | 'fecha'>) =>
+  `${trabajadorId}|${fecha}`;
+
+/** Lo que llega de la pantalla, con lo que falta en `null`. */
+function datosDe(solicitud: SolicitudDeNovedad): DatosDeNovedad {
+  return {
+    trabajadorId: solicitud.trabajadorId,
+    fecha: solicitud.fecha,
+    clase: solicitud.clase,
+    motivoDeAusencia: solicitud.motivoDeAusencia ?? null,
+    conceptoId: solicitud.conceptoId ?? null,
+    cantidad: solicitud.cantidad ?? null,
+    monto: solicitud.monto ?? null,
+    observaciones: solicitud.observaciones ?? null,
+  };
+}
+
+/** Suma lo que la novedad aporta a los días y a las horas de su persona y fecha en el lote. */
+function sumarAlLote(novedad: DatosDeNovedad, acumulado: AcumuladoDelLote): void {
+  if (novedad.clase !== 'dias' && novedad.clase !== 'horas') return;
+  const llave = llaveDelLote(novedad);
+  const actual = acumulado.get(llave) ?? { dias: 0, horas: 0 };
+  const cantidad = aCentavos(novedad.cantidad ?? '0');
+  acumulado.set(
+    llave,
+    novedad.clase === 'dias'
+      ? { ...actual, dias: actual.dias + cantidad }
+      : { ...actual, horas: actual.horas + cantidad },
+  );
+}

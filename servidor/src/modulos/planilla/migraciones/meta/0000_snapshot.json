@@ -74,10 +74,7 @@
         "asuetos_laborales_version_unica": {
           "name": "asuetos_laborales_version_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "fecha",
-            "version"
-          ]
+          "columns": ["fecha", "version"]
         }
       },
       "policies": {
@@ -85,18 +82,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -183,12 +176,8 @@
           "tableFrom": "circunscripciones",
           "tableTo": "departamentos",
           "schemaTo": "core",
-          "columnsFrom": [
-            "departamento_codigo"
-          ],
-          "columnsTo": [
-            "codigo"
-          ],
+          "columnsFrom": ["departamento_codigo"],
+          "columnsTo": ["codigo"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -198,11 +187,7 @@
         "circunscripciones_vigencia_unica": {
           "name": "circunscripciones_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "departamento_codigo",
-            "vigente_desde",
-            "version"
-          ]
+          "columns": ["departamento_codigo", "vigente_desde", "version"]
         }
       },
       "policies": {
@@ -210,18 +195,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -310,11 +291,7 @@
         "escala_de_suspension_vigencia_unica": {
           "name": "escala_de_suspension_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "antiguedad_minima_meses",
-            "vigente_desde",
-            "version"
-          ]
+          "columns": ["antiguedad_minima_meses", "vigente_desde", "version"]
         }
       },
       "policies": {
@@ -322,18 +299,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -424,11 +397,7 @@
         "parametros_legales_vigencia_unica": {
           "name": "parametros_legales_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "clave",
-            "vigente_desde",
-            "version"
-          ]
+          "columns": ["clave", "vigente_desde", "version"]
         }
       },
       "policies": {
@@ -436,18 +405,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -546,12 +511,7 @@
         "salarios_minimos_vigencia_unica": {
           "name": "salarios_minimos_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "actividad",
-            "circunscripcion",
-            "vigente_desde",
-            "version"
-          ]
+          "columns": ["actividad", "circunscripcion", "vigente_desde", "version"]
         }
       },
       "policies": {
@@ -559,18 +519,14 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
