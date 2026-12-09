@@ -1,5 +1,6 @@
 import { Beef, Beef as IconoDeAnimales, ClipboardList, Dna, Stamp, Syringe, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_MANGA, RUTAS_DE_MANGA } from './manga';
 import { ENTRADAS_DE_LOTES_Y_TRASLADOS, RUTAS_DE_LOTES_Y_TRASLADOS } from './lotes-y-traslados';
 import { NOMBRE_GANADERIA, VENTANAS_GANADERIA } from './textos';
 // generador: importaciones
@@ -67,6 +68,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
       meta: { permiso: 'ganaderia.animales.editar', titulo: VENTANAS_GANADERIA.animales.editar },
     },
     ...RUTAS_DE_LOTES_Y_TRASLADOS,
+    ...RUTAS_DE_MANGA,
     // generador: rutas
   ],
   menu: [
@@ -118,6 +120,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
           permiso: 'ganaderia.animales.ver',
         },
         ...ENTRADAS_DE_LOTES_Y_TRASLADOS,
+        ...ENTRADAS_DE_MANGA,
         // generador: menu
       ],
     },

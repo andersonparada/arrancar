@@ -60,5 +60,9 @@ export const VENTANAS_GANADERIA = {
     titulo: 'Potreros',
     descripcion: 'Las parcelas de pastoreo: su carga de animales, su pasto, su agua y su capacidad.',
   },
+  manga: {
+    titulo: 'Manga',
+    descripcion: 'Pese animal por animal: escriba el arete, el peso y toque Siguiente.',
+  },
   // generador: ventanas
 } as const;

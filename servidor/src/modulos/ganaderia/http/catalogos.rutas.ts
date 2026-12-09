@@ -10,13 +10,14 @@ const PERMISOS_DE_PRODUCTOS = ['ganaderia.productos-sanitarios.crear', 'ganaderi
 
 const PERMISOS_DE_ALTA_DE_ANIMALES = ['ganaderia.animales.crear', 'ganaderia.animales.editar'];
 
-/** Quien ve animales, maneja lotes, traslada o edita potreros necesita las fincas y los potreros para elegir. */
+/** Quien ve animales, maneja lotes, traslada, abre jornadas (la Manga) o edita potreros necesita las fincas y los potreros para elegir. */
 const PERMISOS_DE_UBICACIONES = [
   'ganaderia.animales.ver',
   'ganaderia.lotes.crear',
   'ganaderia.lotes.editar',
   'ganaderia.traslados.crear',
   'ganaderia.potreros.ver',
+  'ganaderia.jornadas.crear',
 ];
 
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>

@@ -91,6 +91,10 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   traslados_lote_fk: 'El lote tiene traslados y no se puede eliminar: ciérrelo.',
   jornadas_lote_fk: 'El lote tiene jornadas y no se puede eliminar: ciérrelo.',
   pesajes_de_lote_lote_fk: 'El lote tiene pesajes y no se puede eliminar: ciérrelo.',
+  servicios_toro_fk: 'El animal es el toro de servicios registrados y no se puede eliminar.',
+  partos_servicio_fk: 'El servicio está ligado a un parto y no se puede eliminar.',
+  diagnosticos_servicio_fk: 'El servicio está ligado a un diagnóstico y no se puede eliminar.',
+  animales_parto_fk: 'El animal nació de un parto: anule el parto en vez de eliminarlo.',
   aplicaciones_producto_fk: 'El producto ya tiene aplicaciones y no se puede eliminar: inactívelo.',
   aplicaciones_jornada_fk: 'La jornada tiene aplicaciones que descargaron inventario: anúlelas primero.',
 };

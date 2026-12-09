@@ -1,0 +1,37 @@
+import type { Especie } from '../../dominio/especies.js';
+import type { ResultadoDeDiagnostico } from '../../dominio/estado-reproductivo.js';
+import type { TipoDeParto } from '../../dominio/reglas-del-parto.js';
+
+/** Lo reproductivo de una hembra en el hato, en bruto: de aquí se derivan sus pendientes. */
+export interface HembraConEventos {
+  id: string;
+  arete: string | null;
+  especie: Especie;
+  servicios: string[];
+  diagnosticos: { fecha: string; resultado: ResultadoDeDiagnostico; fechaProbableDeParto: string | null }[];
+  /** Solo los vigentes. */
+  partos: { fecha: string; tipo: TipoDeParto }[];
+  lactancias: { desde: string; hasta: string | null; motivoDeCierre: string | null }[];
+}
+
+/** Una hembra con algo pendiente. */
+export interface HembraPendienteDto {
+  animalId: string;
+  arete: string | null;
+  especie: Especie;
+  /** El día en que toca la acción (palpar, secar) o se espera el parto. */
+  fechaIndicada: string;
+  /** Días que pasaron desde `fechaIndicada` (negativo: faltan; solo en los próximos partos). */
+  diasDeAtraso: number;
+}
+
+/** Las listas de pendientes de la reproducción del hato. */
+export interface PendientesDeReproduccionDto {
+  hoy: string;
+  /** Servidas cuyo diagnóstico ya toca (días después del servicio, por especie). */
+  porPalpar: HembraPendienteDto[];
+  /** Preñadas en lactancia a las que ya toca secar (días antes del parto, por especie). */
+  porSecar: HembraPendienteDto[];
+  /** Preñadas o secas con fecha probable de parto, de la más cercana a la más lejana. */
+  proximosPartos: HembraPendienteDto[];
+}
