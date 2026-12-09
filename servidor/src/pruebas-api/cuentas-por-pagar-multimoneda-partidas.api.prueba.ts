@@ -96,6 +96,28 @@ describe('las partidas en moneda extranjera', () => {
     expect(partida.saldoAlFinalCentavos).toBe(110200);
   });
 
+  it('un pago anterior al rango que se anula y se sustituye con fecha anterior a la anulación: el diferencial lo acepta', async () => {
+    const { proveedor, cargo } = await d.proveedorConCargo();
+    const completo = [{ cargoId: cargo, monto: '1102.00' }];
+    const viejo = await pagar(d.notaEnDolares(proveedor.proveedorId, completo, { fecha: haceDias(3) }));
+    expect(viejo.estado, JSON.stringify(viejo.cuerpo)).toBe(201);
+    await d.e.propietario().post(`${RUTA}/pagos/${viejo.cuerpo.id}/anular`, { motivo: 'Error de prueba' });
+    const nuevo = await pagar(
+      d.chequeEnDolares(proveedor.proveedorId, completo, { fecha: haceDias(1), confirmarTipoAnterior: true }),
+    );
+    expect(nuevo.estado, JSON.stringify(nuevo.cuerpo)).toBe(201);
+    const rango = { desde: haceDias(2), hasta: HOY };
+
+    const partida = (await partidasEn(rango)).find(({ registroId }) => registroId === cargo)!;
+    const tipos = new Map([['USD', { inicio: TipoDeCambio.crear('7.5'), cierre: TipoDeCambio.crear('7.8') }]]);
+
+    expect(partida).toMatchObject({ saldoAlInicioCentavos: 0, saldoAlFinalCentavos: 0 });
+    expect(partida.liquidaciones!.map(({ montoCentavos }) => montoCentavos)).toEqual([-110200, 110200]);
+    expect(() =>
+      calcularDiferencial({ metodo: 'acumulativo', partidas: [partida], tipos, desde: rango.desde }),
+    ).not.toThrow();
+  });
+
   it('una nota en dólares liquida la factura (clase nota) y es una partida de saldo a favor', async () => {
     const { documentos, escenario } = d.e.mundo;
     const facturaId = await documentos.registrar({

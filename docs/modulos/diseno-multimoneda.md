@@ -2202,7 +2202,9 @@ extranjera (`forma: 'partida'`, recurso `cuentas-por-pagar.documentos`, ruta `/c
 - Liquidaciones (`dominio/liquidaciones-del-mes.ts`): cada fila que rebaja el saldo se mira **al inicio y al final** con la misma regla del
   corte (pagos: vigente o anulado después, con su fecha de efecto y conciliación; ajustes vigentes; reintegros vigentes; aplicaciones de
   notas desde su fecha). La que no contaba al inicio y cuenta al final es una liquidación positiva; la que contaba y ya no (pago o ajuste
-  anulado en el mes) es una **negativa** que reabre la partida. Así `saldo al inicio − Σ liquidaciones = saldo al final` se cumple por
+  anulado en el mes) es una **negativa** que reabre la partida, fechada el **primer día del mes** y puesta antes de las positivas (corrección de la revisión: con la
+  fecha de la anulación, un pago sustituto con fecha anterior hacía lanzar `PartidaIncoherente` y tumbaba el reporte de toda la empresa;
+  Multimoneda además ordena a igual fecha las negativas primero). Así `saldo al inicio − Σ liquidaciones = saldo al final` se cumple por
   construcción, que es lo que exige el cálculo (`PartidaIncoherente`). Cada una trae monto en la moneda del documento y quetzales
   liquidados (`monto_en_quetzales`). Clases: `pago` (pagos con cuenta o nota, y reintegros), `nota` (aplicaciones de notas, para el cargo y
   para la nota), `ajuste` (diferencias menores y ajustes de notas) y `apertura` (pagos de la cuenta de apertura: se liquidan al tipo del
@@ -2223,6 +2225,5 @@ del tipo, así que `fechaDelTipoDeCambio` es la fecha de la operación: solo pue
 
 **Pendiente.** (1) Un documento anulado dentro del mes que tenía saldo al inicio no se informa (no hay base en libros para su
 liquidación; la anulación con saldo extranjero pendiente tras un cierre es un caso por decidir con el contador). (2) La fecha de una
-liquidación negativa de un pago anulado es la `fecha_de_anulacion`; la de un pago posfechado anulado antes de su fecha puede ser
-aproximada (la partida cuadra igual). (3) (resuelto con MM-C4) `saldos-para-contabilidad` y los reportes ya separan monedas. (4) Los
+liquidación negativa es el primer día del mes (no la de la anulación): solo ordena el cálculo y no cambia el diferencial. (3) (resuelto con MM-C4) `saldos-para-contabilidad` y los reportes ya separan monedas. (4) Los
 reintegros en moneda extranjera siguen rechazados; si existieran, el equivalente por nota sale con el tipo del reintegro.

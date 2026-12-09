@@ -7433,3 +7433,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Cuentas por pagar (`0016_pago_con_tarjeta`, `0017_multimoneda` y `0018_tarjeta_cruza_monedas` pasaron a `0017`, `0018` y `0019`; sus
   instantáneas se rehicieron sumando lo de CT-0d). Pendientes: documentos anulados dentro del mes con saldo extranjero, y la fecha del
   tipo que no guardan pagos, notas y ajustes. Detalle en `docs/modulos/diseno-multimoneda.md` (MM-C6: lo programado).
+
+- **2026-12-02 · MM-C6, corrección de la revisión.** Un pago de un mes anterior anulado en el mes y sustituido por otro con fecha
+  anterior a la anulación dejaba una reapertura posterior a la nueva liquidación y `calcularDiferencial` lanzaba `PartidaIncoherente`
+  para todo el reporte. Ahora las reaperturas se fechan el primer día del mes y van primero (y Multimoneda ordena las negativas primero a
+  igual fecha). Prueba de API con nota de débito anulada con inverso y sustituta, y prueba unitaria del orden.

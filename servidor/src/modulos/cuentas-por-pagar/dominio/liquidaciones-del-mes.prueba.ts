@@ -28,11 +28,11 @@ describe('liquidacionesDelMes', () => {
     expect(liquidacionesDelMes([antiguo], { rango: RANGO, nacioEnElMes: false })).toEqual([]);
   });
 
-  it('un pago anulado en el mes reabre la partida: monto y quetzales negativos, con la fecha de la anulación', () => {
+  it('un pago anulado en el mes reabre la partida: monto y quetzales negativos, con fecha del primer día del mes', () => {
     const anulado = hecho({ cuentaAlInicio: true, cuentaAlFinal: false, desde: '2026-04-20', hasta: '2026-05-12' });
 
     expect(liquidacionesDelMes([anulado], { rango: RANGO, nacioEnElMes: false })).toEqual([
-      { fecha: '2026-05-12', montoCentavos: -10000, enQuetzalesCentavos: -77000, clase: 'pago' },
+      { fecha: '2026-05-01', montoCentavos: -10000, enQuetzalesCentavos: -77000, clase: 'pago' },
     ]);
   });
 
@@ -60,11 +60,23 @@ describe('liquidacionesDelMes', () => {
     expect(b!.fecha).toBe('2026-05-01');
   });
 
-  it('una anulación sin fecha cae al último día del mes y conserva la clase', () => {
+  it('la reapertura va antes que el pago sustituto aunque llegue después', () => {
+    const sustituto = hecho({ desde: '2026-05-08' });
+    const anulado = hecho({ cuentaAlInicio: true, cuentaAlFinal: false, desde: '2026-04-20', hasta: '2026-05-10' });
+
+    const liquidaciones = liquidacionesDelMes([sustituto, anulado], { rango: RANGO, nacioEnElMes: false });
+
+    expect(liquidaciones.map(({ fecha, montoCentavos }) => [fecha, montoCentavos])).toEqual([
+      ['2026-05-01', -10000],
+      ['2026-05-08', 10000],
+    ]);
+  });
+
+  it('una anulación sin fecha cae al primer día del mes y conserva la clase', () => {
     const sinFecha = hecho({ clase: 'ajuste', cuentaAlInicio: true, cuentaAlFinal: false, hasta: null });
 
     expect(liquidacionesDelMes([sinFecha], { rango: RANGO, nacioEnElMes: false })[0]).toMatchObject({
-      fecha: '2026-05-31',
+      fecha: '2026-05-01',
       clase: 'ajuste',
     });
   });

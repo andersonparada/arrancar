@@ -44,7 +44,7 @@ function liquidacionDe(
   const signo = signoDe(hecho, nacioEnElMes);
   if (signo === 0) return null;
   return {
-    fecha: dentroDelMes(signo === 1 ? hecho.desde : (hecho.hasta ?? rango.hasta), rango),
+    fecha: signo === 1 ? dentroDelMes(hecho.desde, rango) : rango.desde,
     montoCentavos: signo * hecho.montoCentavos,
     enQuetzalesCentavos: signo * hecho.enQuetzalesCentavos,
     clase: hecho.clase,
@@ -54,7 +54,9 @@ function liquidacionDe(
 /**
  * Las liquidaciones de un documento en el mes, de modo que `saldo al inicio − Σ liquidaciones = saldo al final`
  * (lo exige el cálculo del diferencial). Cada fila que no contaba al inicio y cuenta al final rebaja (positiva); la que sí
- * contaba y ya no (un pago o ajuste anulado en el mes) reabre (negativa, con su monto y quetzales invertidos). Si el
+ * contaba y ya no (un pago o ajuste anulado en el mes) reabre (negativa, con su monto y quetzales invertidos).
+ * La reapertura se fecha el **primer día del mes** y va antes que las positivas: deshace lo que ya estaba en el saldo
+ * inicial, así un pago sustituto con fecha anterior a la anulación nunca encuentra la partida sin saldo. Si el
  * documento nació en el mes parte de cero: cuenta todo lo que cuenta al final. Lo que nació y se anuló dentro del mes no
  * deja rastro.
  */
@@ -62,5 +64,8 @@ export function liquidacionesDelMes(
   hechos: readonly HechoDeLiquidacion[],
   contexto: { rango: RangoDelMes; nacioEnElMes: boolean },
 ): LiquidacionDeLaPartida[] {
-  return hechos.map((hecho) => liquidacionDe(hecho, contexto)).filter((liquidacion) => liquidacion !== null);
+  return hechos
+    .map((hecho) => liquidacionDe(hecho, contexto))
+    .filter((liquidacion) => liquidacion !== null)
+    .sort((a, b) => Math.sign(a.montoCentavos) - Math.sign(b.montoCentavos));
 }
