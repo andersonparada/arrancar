@@ -95,3 +95,25 @@ describe('las órdenes de otros módulos', () => {
     expect(medios.cuentas.find((c) => c.cuentaBancariaId === cuenta.id)).toMatchObject({ moneda: 'USD' });
   });
 });
+
+describe('ligar una nota de crédito existente al documento de otro módulo', () => {
+  const ligar = (movimientoId: string) =>
+    mediador.enviar(e.operador, 'bancos.ligar_nota_de_credito_al_origen', {
+      origen: { modulo: 'cuentas-por-pagar', documentoId: crypto.randomUUID() },
+      movimientoId,
+    });
+
+  it('rechaza una nota de una cuenta en dólares: no mezcla su monto con quetzales', async () => {
+    const cuenta = await e.cuentaEn('USD');
+    const nota = await e.nota(cuenta.id);
+
+    await expect(ligar(nota.cuerpo.id as string)).rejects.toMatchObject({ codigo: 'moneda_de_la_cuenta_distinta' });
+  });
+
+  it('liga una nota de una cuenta en quetzales', async () => {
+    const cuenta = await e.cuentaEn('GTQ');
+    const nota = await e.nota(cuenta.id);
+
+    await expect(ligar(nota.cuerpo.id as string)).resolves.toEqual({ cuentaBancariaId: cuenta.id });
+  });
+});
