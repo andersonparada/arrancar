@@ -35,6 +35,7 @@ const {
   abrirFormato,
   guardarFormato,
   cerrarFormato,
+  quitarTodoElAjuste,
 } = usarListaDeChequeras();
 </script>
 
@@ -69,10 +70,14 @@ const {
     />
     <VentanaDeFormatoDeChequera
       v-model="formato.valor"
+      v-model:edicion="formato.ajuste.edicion"
       :chequera="formato.chequera"
       :opciones="formato.opciones"
       :enviando="formato.enviando"
       :errores="formato.errores"
+      :ajuste="formato.ajuste"
+      :ajustable="formato.ajustable"
+      @quitar-ajuste="quitarTodoElAjuste"
       @cerrar="cerrarFormato"
       @guardar="guardarFormato"
     />

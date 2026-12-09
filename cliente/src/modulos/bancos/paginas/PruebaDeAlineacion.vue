@@ -16,12 +16,18 @@ import { CLAVES_DE_PLANTILLA } from '../servicios/tipos-de-formatos-de-cheque';
  */
 const { query } = useRoute();
 const formatoId = typeof query.formato === 'string' ? query.formato : undefined;
+const chequeraId = typeof query.chequera === 'string' ? query.chequera : undefined;
 const plantilla = CLAVES_DE_PLANTILLA.find((clave) => clave === query.plantilla);
 const { prueba, cargando, impresa, enviando, imprimir, marcarAlineada } = usarPruebaDeAlineacion({
   formatoId,
+  chequeraId,
   plantilla,
 });
-const volver = { texto: 'Volver a los formatos de cheque', ruta: { name: 'bancos.formatos-de-cheque' } };
+const sePuedeConfirmar = !!(formatoId ?? chequeraId);
+const permisoParaConfirmar = chequeraId ? 'bancos.chequeras.editar' : 'bancos.formatos-de-cheque.editar';
+const volver = chequeraId
+  ? { texto: 'Volver a las chequeras', ruta: { name: 'bancos.chequeras' } }
+  : { texto: 'Volver a los formatos de cheque', ruta: { name: 'bancos.formatos-de-cheque' } };
 </script>
 
 <template>
@@ -34,8 +40,8 @@ const volver = { texto: 'Volver a los formatos de cheque', ruta: { name: 'bancos
       >
         <BotonBase :icono="Printer" @click="imprimir">Imprimir prueba</BotonBase>
         <BotonBase
-          v-if="formatoId && !prueba.probado"
-          v-permiso="'bancos.formatos-de-cheque.editar'"
+          v-if="sePuedeConfirmar && !prueba.probado"
+          v-permiso="permisoParaConfirmar"
           variante="secundario"
           :icono="Check"
           :cargando="enviando"
@@ -46,9 +52,10 @@ const volver = { texto: 'Volver a los formatos de cheque', ruta: { name: 'bancos
         </BotonBase>
       </EncabezadoPagina>
       <p v-if="prueba.probado" class="text-sm font-medium text-campo-700 dark:text-campo-400" role="status">
-        Este formato ya pasó la prueba. Si cambia sus medidas, habrá que probarlo otra vez.
+        {{ chequeraId ? 'Esta chequera ya pasó la prueba con su ajuste.' : 'Este formato ya pasó la prueba.' }}
+        Si cambia sus medidas, habrá que probarlo otra vez.
       </p>
-      <p v-else-if="!formatoId" class="text-sm text-tierra-600 dark:text-tierra-300">
+      <p v-else-if="!sePuedeConfirmar" class="text-sm text-tierra-600 dark:text-tierra-300">
         Es una plantilla de fábrica sin formato propio: nunca figura como probada. Para dejar constancia, cree un
         formato a partir de ella.
       </p>

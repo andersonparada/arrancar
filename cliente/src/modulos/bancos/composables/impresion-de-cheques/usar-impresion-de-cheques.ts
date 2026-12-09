@@ -5,7 +5,6 @@ import { apiImpresionDeCheques } from '../../servicios/impresion-de-cheques.api'
 import type { VistaDeImpresion } from '../../servicios/tipos-de-impresion-de-cheques';
 import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 import {
-  avisosDeLaVista,
   idsDeLaVista,
   parteInicial,
   partesDeLaVista,
@@ -14,6 +13,7 @@ import {
   tituloDelDocumento,
   type ParteDeLaImpresion,
 } from './armado-de-la-impresion';
+import { avisosClasificados } from './avisos-de-impresion';
 import { tomarImpresionLista } from './impresion-lista';
 
 /** El nombre de la ventana es el que sugiere el navegador al guardar en PDF; al salir se devuelve el anterior. */
@@ -96,7 +96,7 @@ export function usarImpresionDeCheques(ids: string[]) {
   );
   const partes = computed(() => (vista.value ? partesDeLaVista(vista.value) : { cheques: 0, comprobantes: 0 }));
   const situacion = computed(() => (vista.value ? situacionDeLaImpresion(vista.value, registrada.value) : null));
-  const avisosDeLaImpresion = computed(() => (vista.value ? avisosDeLaVista(vista.value) : []));
+  const avisosDeLaImpresion = computed(() => (vista.value ? avisosClasificados(vista.value) : []));
   usarPapelImpreso(() => (vista.value ? reglaDePaginaDe(vista.value, parte.value) : ''));
   usarTituloDelPapel(vista);
   watch(vista, (papel) => papel && (parte.value = parteInicial(papel)), { once: true });

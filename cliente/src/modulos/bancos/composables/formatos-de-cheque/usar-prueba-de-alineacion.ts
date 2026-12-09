@@ -2,25 +2,36 @@ import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { apiChequeras } from '../../servicios/chequeras.api';
 import { apiFormatosDeCheque } from '../../servicios/formatos-de-cheque.api';
 import type { ClaveDePlantilla, PruebaDeAlineacion } from '../../servicios/tipos-de-formatos-de-cheque';
 import { reglaDePagina } from './estilos-de-impresion-de-cheque';
 import { usarPapelImpreso } from '@/modulos/core/composables/usar-papel-impreso';
 
-/** Qué se prueba: un formato guardado o una plantilla de fábrica sin guardar. */
+/** Qué se prueba: un formato guardado, el de una chequera (con su ajuste fino) o una plantilla de fábrica sin guardar. */
 export interface OrigenDeLaPrueba {
   formatoId?: string;
+  chequeraId?: string;
   plantilla?: ClaveDePlantilla;
 }
 
-const traerLaPrueba = ({ formatoId, plantilla }: OrigenDeLaPrueba): Promise<PruebaDeAlineacion> =>
-  formatoId
+function traerLaPrueba({ formatoId, chequeraId, plantilla }: OrigenDeLaPrueba): Promise<PruebaDeAlineacion> {
+  if (chequeraId) return apiChequeras.prueba(chequeraId);
+  return formatoId
     ? apiFormatosDeCheque.pruebaDeFormato(formatoId)
     : apiFormatosDeCheque.pruebaDePlantilla(plantilla ?? 'cheque_suelto');
+}
+
+/** Se confirma sobre la chequera o sobre el formato; una plantilla de fábrica sin formato propio no se puede. */
+function confirmarLaPrueba({ formatoId, chequeraId }: OrigenDeLaPrueba, huella: string) {
+  if (chequeraId) return () => apiChequeras.marcarProbado(chequeraId, huella);
+  return formatoId ? () => apiFormatosDeCheque.marcarProbado(formatoId, huella) : null;
+}
 
 /**
  * La hoja de prueba de alineación: no marca nada ni gasta cheques. «La prueba quedó alineada» solo existe para un
- * formato guardado (una plantilla sin formato propio nunca figura como probada).
+ * formato guardado o una chequera (una plantilla sin formato propio nunca figura como probada). Si el formato cambió
+ * entre la impresión y el clic, el servidor responde que la prueba quedó desactualizada y se pide imprimirla de nuevo.
  */
 export function usarPruebaDeAlineacion(origen: OrigenDeLaPrueba) {
   const avisos = usarAvisos();
@@ -39,12 +50,11 @@ export function usarPruebaDeAlineacion(origen: OrigenDeLaPrueba) {
   }
 
   async function marcarAlineada(): Promise<void> {
-    const { formatoId } = origen;
-    if (!formatoId || !prueba.value) return;
-    const { huella } = prueba.value;
-    if (!(await enviar(() => apiFormatosDeCheque.marcarProbado(formatoId, huella)))) return;
+    if (!prueba.value) return;
+    const confirmar = confirmarLaPrueba(origen, prueba.value.huella);
+    if (!confirmar || !(await enviar(confirmar))) return;
     prueba.value = { ...prueba.value, probado: true };
-    avisos.exito('Listo: el formato quedó probado.');
+    avisos.exito('Listo: la prueba quedó guardada.');
   }
 
   return { prueba, cargando, impresa, enviando, imprimir, marcarAlineada };
