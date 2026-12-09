@@ -1,0 +1,54 @@
+import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
+import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
+import { configuracionDeGanaderia } from './configuracion.js';
+import { rutasDeFierros } from './composicion/fierros.js';
+import { rutasDeRazas } from './composicion/razas.js';
+import { rutasDeProductosSanitarios } from './composicion/productos-sanitarios.js';
+import { rutasDeEstablecimientos } from './composicion/establecimientos.js';
+// generador: importaciones
+
+/** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
+export const moduloGanaderia: DefinicionModulo = {
+  clave: 'ganaderia',
+  nombre: 'Ganadería',
+  descripcion: 'Hato, sanidad, reproducción y leche de ganado bovino y búfalos',
+  dependeDe: ['parcelas'],
+  usaTablasDe: ['libro-de-compras', 'inventarios'],
+  permisos: [
+    { clave: 'ganaderia.fierros.ver', descripcion: 'Ver fierros' },
+    { clave: 'ganaderia.fierros.crear', descripcion: 'Registrar fierros' },
+    { clave: 'ganaderia.fierros.editar', descripcion: 'Editar, inactivar y reactivar fierros' },
+    { clave: 'ganaderia.fierros.eliminar', descripcion: 'Eliminar fierros sin uso' },
+    { clave: 'ganaderia.fierros.importar', descripcion: 'Importar fierros desde Excel' },
+    { clave: 'ganaderia.fierros.exportar', descripcion: 'Exportar fierros a Excel' },
+    { clave: 'ganaderia.razas.ver', descripcion: 'Ver razas' },
+    { clave: 'ganaderia.razas.crear', descripcion: 'Registrar razas' },
+    { clave: 'ganaderia.razas.editar', descripcion: 'Editar, inactivar y reactivar razas' },
+    { clave: 'ganaderia.razas.eliminar', descripcion: 'Eliminar razas sin uso' },
+    { clave: 'ganaderia.razas.importar', descripcion: 'Importar razas desde Excel' },
+    { clave: 'ganaderia.razas.exportar', descripcion: 'Exportar razas a Excel' },
+    { clave: 'ganaderia.productos-sanitarios.ver', descripcion: 'Ver productos sanitarios' },
+    { clave: 'ganaderia.productos-sanitarios.crear', descripcion: 'Registrar productos sanitarios' },
+    {
+      clave: 'ganaderia.productos-sanitarios.editar',
+      descripcion: 'Editar, inactivar y reactivar productos sanitarios',
+    },
+    { clave: 'ganaderia.productos-sanitarios.eliminar', descripcion: 'Eliminar productos sanitarios sin uso' },
+    { clave: 'ganaderia.productos-sanitarios.importar', descripcion: 'Importar productos sanitarios desde Excel' },
+    { clave: 'ganaderia.productos-sanitarios.exportar', descripcion: 'Exportar productos sanitarios a Excel' },
+    { clave: 'ganaderia.establecimientos.ver', descripcion: 'Ver establecimientos' },
+    { clave: 'ganaderia.establecimientos.crear', descripcion: 'Registrar establecimientos' },
+    { clave: 'ganaderia.establecimientos.editar', descripcion: 'Editar establecimientos' },
+    { clave: 'ganaderia.establecimientos.eliminar', descripcion: 'Eliminar establecimientos' },
+    { clave: 'ganaderia.establecimientos.exportar', descripcion: 'Exportar establecimientos a Excel' },
+    // generador: permisos
+  ],
+  configuracion: configuracionDeGanaderia,
+  rutas: rutasDelModulo([
+    rutasDeFierros(),
+    rutasDeRazas(),
+    rutasDeProductosSanitarios(),
+    rutasDeEstablecimientos(),
+    // generador: rutas
+  ]),
+};

@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { configuracionDeGanaderia } from './configuracion.js';
+
+const definicion = (clave: string) => {
+  const encontrada = configuracionDeGanaderia.find((variable) => variable.clave === clave);
+  if (!encontrada) throw new Error(`No existe ${clave}`);
+  return encontrada;
+};
+
+describe('la configuración de Ganadería', () => {
+  it('todas las variables son de este módulo y solo de nivel empresa o instalación', () => {
+    for (const variable of configuracionDeGanaderia) {
+      expect(variable.clave).toMatch(/^ganaderia\.[a-z_]+\.[a-z_]+$/);
+      expect(variable.niveles.every((nivel) => nivel === 'empresa' || nivel === 'instalacion')).toBe(true);
+    }
+  });
+
+  it('el valor por omisión de cada variable cumple su propio esquema', () => {
+    for (const variable of configuracionDeGanaderia)
+      expect(variable.esquema.safeParse(variable.predeterminado).success, variable.clave).toBe(true);
+  });
+
+  it('en Guatemala el ganado se muestra por libra, la leche por litro y el control por vaca está apagado', () => {
+    expect(definicion('ganaderia.unidades.peso_para_mostrar').predeterminado).toBe('lb');
+    expect(definicion('ganaderia.unidades.leche_para_mostrar').predeterminado).toBe('litro');
+    expect(definicion('ganaderia.leche.control_por_vaca').predeterminado).toBe(false);
+  });
+
+  it('las claves viejas por bovino y por mes de la primera propuesta no existen: son registros por especie', () => {
+    const claves = configuracionDeGanaderia.map(({ clave }) => clave);
+
+    expect(claves).not.toContain('ganaderia.reproduccion.dias_de_gestacion_bovino');
+    expect(claves).not.toContain('ganaderia.categorias.meses_para_novilla');
+    expect(claves).toContain('ganaderia.reproduccion.dias_de_gestacion');
+    expect(claves).toContain('ganaderia.categorias.dias_de_destete');
+  });
+
+  it('los umbrales por especie salen del catálogo y aceptan un valor por especie', () => {
+    const gestacion = definicion('ganaderia.reproduccion.dias_de_gestacion');
+
+    expect(gestacion.predeterminado).toEqual({ bovino: 283, bubalino: 310 });
+    expect(gestacion.esquema.safeParse({ bovino: 280 }).success).toBe(true);
+    expect(gestacion.esquema.safeParse({ dragon: 280 }).success).toBe(false);
+    expect(gestacion.esquema.safeParse({ bovino: -5 }).success).toBe(false);
+    expect(definicion('ganaderia.categorias.meses_hembra_de_reemplazo').predeterminado).toEqual({
+      bovino: 15,
+      bubalino: 18,
+    });
+  });
+
+  it('las especies habilitadas solo aceptan las que el sistema ya sabe manejar, y al menos una', () => {
+    const habilitadas = definicion('ganaderia.especies.habilitadas');
+
+    expect(habilitadas.predeterminado).toEqual(['bovino', 'bubalino']);
+    expect(habilitadas.esquema.safeParse(['bovino']).success).toBe(true);
+    expect(habilitadas.esquema.safeParse(['porcino']).success).toBe(false);
+    expect(habilitadas.esquema.safeParse([]).success).toBe(false);
+    expect(habilitadas.publica).toBe(true);
+  });
+});

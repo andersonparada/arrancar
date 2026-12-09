@@ -1,0 +1,38 @@
+# Módulo `ganaderia` — se muestra como **Ganadería**
+
+Estado: **en construcción** (GAN-1 hecho el 2026-12-02: catálogos). El diseño completo, los pasos y las decisiones están en
+`docs/modulos/diseno-ganaderia.md`; este documento resume lo que ya existe.
+
+## Propósito
+
+Hato, sanidad, reproducción y leche de ganado bovino y búfalos (las demás especies, en una segunda fase).
+
+**Es de este módulo:** los establecimientos pecuarios, fierros, razas y productos sanitarios (y, en los pasos siguientes, el hato).
+**No es de este módulo:** las fincas (Empresas), las parcelas y potreros (Parcelas), los terceros, los artículos y bodegas
+(Inventarios) ni la contabilidad.
+
+## Recursos (GAN-1)
+
+Se describen en `generador/definiciones/ganaderia/<entidad>.ts`; lo que el generador no sabe hacer se completó a mano.
+
+| Recurso | Pantalla | Baja | Excel |
+|---|---|---|---|
+| Establecimientos | Administración | Eliminar | Solo exporta |
+| Fierros | Administración | Inactivar y eliminar | Importa y exporta |
+| Razas | Administración | Inactivar y eliminar | Importa y exporta |
+| Productos sanitarios | Administración | Inactivar y eliminar | Importa y exporta |
+
+Las pantallas llegan en GAN-1c.
+
+## Tablas (esquema `ganaderia`)
+
+`establecimientos`, `fierros`, `razas` y `productos_sanitarios`, todas con RLS por empresa (la primera, además, por alcance de
+localidades) y clasificadas en `core/base-datos/restricciones-de-ganaderia.ts`.
+
+## Reglas (las garantiza el dominio)
+
+- Las especies son un catálogo cerrado en el código (`dominio/especies.ts`); solo bovino y búfalo se pueden habilitar por ahora.
+- Los umbrales (gestación, destete, reemplazo…) son configuración por especie con el catálogo como valor por omisión.
+- El CUE lleva 13 dígitos; la inscripción en el MAGA y su fecha van juntas; una finca arrendada o ajena necesita titular.
+- Los días de retiro van de 0 a 365; la dosis sugerida es positiva y siempre con su unidad.
+- Las fechas no son futuras.
