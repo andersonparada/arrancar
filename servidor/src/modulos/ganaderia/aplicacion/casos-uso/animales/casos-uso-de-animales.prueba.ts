@@ -69,6 +69,18 @@ describe('dar de alta un animal', () => {
     expect([...repositorio.animales.values()][0]!.instantanea().categoria).toBe('ternera');
   });
 
+  it('sin categoría la propone con la edad que tenía a la fecha de alta, no la de hoy', async () => {
+    const { dependencias, repositorio, historiales } = dependenciasDeAnimalesEnMemoria();
+
+    await new DarDeAltaAnimal(dependencias).ejecutar(
+      operador,
+      solicitud({ categoria: null, fechaDeNacimiento: '2025-01-01', fechaDeAlta: '2025-03-01' }),
+    );
+
+    expect([...repositorio.animales.values()][0]!.instantanea().categoria).toBe('ternera');
+    expect(historiales.categorias[0]).toMatchObject({ categoria: 'ternera', desde: '2025-03-01' });
+  });
+
   it('una especie no habilitada no se da de alta', async () => {
     const { dependencias } = dependenciasDeAnimalesEnMemoria({
       configuracion: new ConfiguracionDeGanaderiaFija(['bubalino']),

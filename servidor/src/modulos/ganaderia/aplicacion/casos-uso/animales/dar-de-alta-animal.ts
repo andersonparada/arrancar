@@ -8,6 +8,12 @@ import { publicarAltaDeAnimal } from './eventos-de-animales.js';
 import { abrirHistoriaDeAlta } from './historia-de-alta.js';
 import { PrepararAltaDeAnimal } from './preparar-alta-de-animal.js';
 
+/** Lo que deja un alta: el animal creado y lo que conviene avisar. */
+export interface AltaRegistrada {
+  animalId: string;
+  avisos: AvisoDeAnimal[];
+}
+
 export class DarDeAltaAnimal {
   private readonly preparar: PrepararAltaDeAnimal;
 
@@ -24,16 +30,26 @@ export class DarDeAltaAnimal {
    * @throws RecursoDuplicado si el arete o el DIIO ya existen en el hato de la empresa.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeAltaDeAnimal): Promise<AltaDeAnimalDto> {
-    const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
+    const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { nuevo, propiedad, avisos } = await this.preparar.ejecutar(operador, solicitud);
-      const animal = Animal.crear(Identificador.desde(operador.empresaId), nuevo);
-      await repositorio.agregar(animal);
-      await abrirHistoriaDeAlta(this.dependencias, { animal, propiedad, fierro: solicitud });
-      await publicarAltaDeAnimal(this.dependencias, operador, animal);
-      const avisoDelDiio = await this.avisarDelDiio(animal.instantanea().diio);
-      return { animal: await consultas.ficha(animal.id.valor), avisos: [...avisos, ...avisoDelDiio] };
+      const { animalId, avisos } = await this.registrar(operador, solicitud);
+      return { animal: await consultas.ficha(animalId), avisos };
     });
+  }
+
+  /**
+   * Lo mismo que `ejecutar` sin armar la ficha: para la importación desde Excel, que no la usa y repite el alta
+   * miles de veces. Corre dentro de la unidad de trabajo del llamador.
+   */
+  async registrar(operador: Operador, solicitud: SolicitudDeAltaDeAnimal): Promise<AltaRegistrada> {
+    const { repositorio } = this.dependencias;
+    const { nuevo, propiedad, avisos } = await this.preparar.ejecutar(operador, solicitud);
+    const animal = Animal.crear(Identificador.desde(operador.empresaId), nuevo);
+    await repositorio.agregar(animal);
+    await abrirHistoriaDeAlta(this.dependencias, { animal, propiedad, fierro: solicitud });
+    await publicarAltaDeAnimal(this.dependencias, operador, animal);
+    const avisoDelDiio = await this.avisarDelDiio(animal.instantanea().diio);
+    return { animalId: animal.id.valor, avisos: [...avisos, ...avisoDelDiio] };
   }
 
   /** Un DIIO que ya tuvo otro animal de la empresa (que salió del hato) no impide el alta: se avisa y se ofrece abrirlo. */

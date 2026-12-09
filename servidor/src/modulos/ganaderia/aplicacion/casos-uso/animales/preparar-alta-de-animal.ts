@@ -39,7 +39,7 @@ export class PrepararAltaDeAnimal {
     if (fierro.fierroId !== null) await fierros.obtener(fierro.fierroId);
     const propiedad = await propiedadResuelta(this.dependencias, solicitud);
     const avisos = await this.avisosDelPotrero(operador, solicitud);
-    const categoria = await this.categoria(operador, solicitud, hoy);
+    const categoria = await this.categoria(operador, solicitud);
     return { nuevo: armarAnimal(solicitud, categoria, propiedad), propiedad, avisos };
   }
 
@@ -59,11 +59,11 @@ export class PrepararAltaDeAnimal {
     return [{ codigo: 'potrero_sin_pastoreo', mensaje }];
   }
 
-  /** La que dio el usuario o, si no dio ninguna, la que propone el dominio por la edad. */
-  private async categoria(operador: Operador, solicitud: SolicitudDeAltaDeAnimal, hoy: string): Promise<string> {
+  /** La que dio el usuario o, si no dio ninguna, la que propone el dominio por la edad que tenía a la fecha de alta. */
+  private async categoria(operador: Operador, solicitud: SolicitudDeAltaDeAnimal): Promise<string> {
     if (solicitud.categoria !== null) return solicitud.categoria;
     const umbrales = await umbralesDeLaEspecie(this.dependencias.configuracion, operador, solicitud.especie);
-    const propuesta = categoriaDeAlta({ ...solicitud, hoy }, umbrales);
+    const propuesta = categoriaDeAlta({ ...solicitud, hoy: solicitud.fechaDeAlta }, umbrales);
     if (propuesta === null) throw new CategoriaObligatoria('Elija la categoría o escriba la fecha de nacimiento.');
     return propuesta;
   }

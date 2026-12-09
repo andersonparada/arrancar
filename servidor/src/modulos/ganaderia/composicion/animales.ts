@@ -3,10 +3,9 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
-import type { AltaDeAnimalDto } from '../aplicacion/dto/animal.dto.js';
 import { CambiarIdentificacion } from '../aplicacion/casos-uso/animales/cambiar-identificacion.js';
 import { CambiarPropiedad } from '../aplicacion/casos-uso/animales/cambiar-propiedad.js';
-import { DarDeAltaAnimal } from '../aplicacion/casos-uso/animales/dar-de-alta-animal.js';
+import { DarDeAltaAnimal, type AltaRegistrada } from '../aplicacion/casos-uso/animales/dar-de-alta-animal.js';
 import {
   DarDeAltaAnimalDeExcel,
   type FilaDeAnimalDeExcel,
@@ -96,7 +95,7 @@ function intercambioDeAnimales(casos: Casos, dependencias: Dependencias) {
     listar: (operador) => paraExcel(casos, dependencias, operador),
     crear: (operador, fila) => alta.ejecutar(operador, fila),
     avisarDeFila: (_fila, creado) => {
-      const [aviso] = (creado as AltaDeAnimalDto).avisos;
+      const [aviso] = (creado as AltaRegistrada).avisos;
       return aviso ? { campo: 'arete', mensaje: aviso.mensaje } : null;
     },
   });

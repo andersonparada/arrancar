@@ -6596,5 +6596,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   reclasificación, `RegistrarFierro`, cambio de propiedad y eliminación (solo sin historia, con auditoría). Eventos con
   `especie`, `cabezas` y `animalId` opcional (§22.4). Excel de inventario inicial: el origen va fijo y la raza, el fierro y
   los padres se buscan por nombre o arete. Pruebas: dominio, casos de uso, API (alta, copias, únicos, permisos, aislamiento
-  por finca, Excel de ida y vuelta) y reglas de las tablas. Pendiente: medir el Excel grande contra el `statement_timeout`,
-  el peso al alta (GAN-5), la columna de lote (GAN-4) y las pantallas (GAN-2c).
+  por finca, Excel de ida y vuelta) y reglas de las tablas. Revisión de Opus: la categoría propuesta al
+  alta usa la edad a la fecha de alta; prueba de aislamiento por tabla (`ganaderia-tablas-aislamiento`: lectura, cambio e inserción
+  con el animal de otra finca en cada historial, `cambios_de_identificacion` sin update ni delete, par especie y categoría).
+  Excel medido: 5,000 filas de inventario inicial en ensayo tardan unos 47 s en una sola transacción (unos 9 ms por fila); la
+  base no fija `statement_timeout` (vale 0) y Fastify espera hasta 300 s, así que cabe sin insertar por lotes. Para ahorrar
+  consultas, razas y fierros se leen una vez por importación y el alta de Excel no arma la ficha (`registrar`). Si el ensayo
+  se acerca a esos límites, se insertará por lotes. Pendiente: el peso al alta (GAN-5), la columna de lote (GAN-4) y las pantallas (GAN-2c).
