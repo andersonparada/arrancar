@@ -52,6 +52,22 @@ export interface DefinicionConfiguracion<T = unknown> {
   niveles: readonly NivelConfiguracion[];
   /** Se envía al navegador con la sesión (no usar para secretos). */
   publica?: boolean;
+  /**
+   * Cambiarla es una decisión que debe dejar rastro (apaga un control, cambia un cálculo legal): el cambio exige
+   * un motivo y el core lo registra en la auditoría, con el valor de antes y el de después, en la misma transacción.
+   */
+  auditada?: boolean;
+}
+
+/**
+ * Recurso de auditoría (`<modulo>.<recurso>`) cuyas entradas guardan datos sensibles (salarios, cuentas bancarias).
+ * Todo lector de `core.auditoria` entrega `anterior` solo a quien tiene el permiso indicado.
+ */
+export interface DefinicionRecursoSensible {
+  /** Recurso tal como se audita, p. ej. `planilla.trabajadores`. */
+  recurso: string;
+  /** Permiso del mismo módulo sin el cual el contenido de la entrada no se muestra. */
+  permisoParaVer: string;
 }
 
 /**
@@ -81,6 +97,8 @@ export interface DefinicionModulo {
   usaTablasDe?: readonly string[];
   permisos: readonly DefinicionPermiso[];
   recursosConAlcance?: readonly DefinicionRecursoConAlcance[];
+  /** Recursos auditados con datos sensibles (ver `DefinicionRecursoSensible`). */
+  recursosSensibles?: readonly DefinicionRecursoSensible[];
   configuracion?: readonly DefinicionConfiguracion[];
   rutas?: FastifyPluginAsync;
   /**

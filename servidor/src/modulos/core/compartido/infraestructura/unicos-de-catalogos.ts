@@ -51,6 +51,13 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
     mensaje: 'Esa caja ya tiene otra forma de venta predeterminada.',
     campo: 'cajas',
   },
+  conceptos_de_planilla_codigo_unico: { mensaje: 'Ya existe un concepto con ese código.', campo: 'codigo' },
+  conceptos_de_planilla_nombre_unico: { mensaje: 'Ya existe un concepto con ese nombre.', campo: 'nombre' },
+  fiestas_locales_anual_unica: {
+    mensaje: 'Esa localidad ya tiene su fiesta anual: cámbiela, o registre una fiesta de una sola fecha.',
+    campo: 'localidadId',
+  },
+  fiestas_locales_fecha_unica: { mensaje: 'Esa localidad ya tiene una fiesta en esa fecha.', campo: 'fecha' },
   cuentas_codigo_unico: { mensaje: 'Ya existe una cuenta con ese código.', campo: 'codigo' },
   cuentas_nombre_unico: {
     mensaje: 'Ya existe una cuenta con ese nombre bajo la misma cuenta superior.',

@@ -44,6 +44,8 @@ export class ConfiguracionControlador {
       ...alcanceDe(solicitud),
       clave: solicitud.params.clave,
       nivel: solicitud.query.nivel,
+      motivo: solicitud.query.motivo,
+      usuarioId: contextoDe(solicitud).usuario.id,
     });
     return respuesta.status(204).send();
   };
