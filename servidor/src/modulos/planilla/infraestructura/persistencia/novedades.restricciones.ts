@@ -1,0 +1,64 @@
+import { sql } from 'drizzle-orm';
+import { check, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+  CLASES_DE_NOVEDAD,
+  ESTADOS_DE_NOVEDAD,
+  MOTIVOS_DE_AUSENCIA,
+  ORIGENES_DE_NOVEDAD,
+} from '../../dominio/datos-de-novedad.js';
+
+type Columnas = Record<
+  | 'empresaId'
+  | 'trabajadorId'
+  | 'fecha'
+  | 'clase'
+  | 'motivoDeAusencia'
+  | 'conceptoId'
+  | 'cantidad'
+  | 'monto'
+  | 'origen'
+  | 'moduloDeOrigen'
+  | 'documentoDeOrigenId'
+  | 'planillaId'
+  | 'estado'
+  | 'grupoDePagoId',
+  AnyPgColumn
+>;
+
+const lista = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
+
+/** La idempotencia de lo que llega de otro módulo y los índices de las consultas por persona, planilla y grupo. */
+export function indicesDeNovedad(t: Columnas) {
+  return [
+    uniqueIndex('novedades_origen_unico')
+      .on(t.empresaId, t.moduloDeOrigen, t.documentoDeOrigenId, t.trabajadorId, t.conceptoId)
+      .where(sql`${t.estado} = 'vigente' and ${t.documentoDeOrigenId} is not null`),
+    index('novedades_trabajador_idx').on(t.trabajadorId, t.fecha),
+    index('novedades_grupo_idx').on(t.grupoDePagoId, t.fecha),
+    index('novedades_planilla_idx')
+      .on(t.planillaId)
+      .where(sql`${t.planillaId} is not null`),
+  ];
+}
+
+/** Las reglas de forma de una novedad; el dominio y Zod las repiten para dar mensajes claros. */
+export function reglasDeNovedad(t: Columnas) {
+  return [
+    check('novedades_clase_valida', sql`${t.clase} in (${lista(CLASES_DE_NOVEDAD)})`),
+    check('novedades_origen_valido', sql`${t.origen} in (${lista(ORIGENES_DE_NOVEDAD)})`),
+    check('novedades_estado_valido', sql`${t.estado} in (${lista(ESTADOS_DE_NOVEDAD)})`),
+    check(
+      'novedades_motivo_valido',
+      sql`(${t.clase} = 'ausencia') = (${t.motivoDeAusencia} is not null) and (${t.motivoDeAusencia} is null or ${t.motivoDeAusencia} in (${lista(MOTIVOS_DE_AUSENCIA)}))`,
+    ),
+    check('novedades_concepto_segun_clase', sql`(${t.clase} = 'ausencia') = (${t.conceptoId} is null)`),
+    check(
+      'novedades_cantidad_o_monto',
+      sql`(${t.clase} = 'monto' and ${t.monto} is not null and ${t.monto} > 0 and ${t.cantidad} is null) or (${t.clase} <> 'monto' and ${t.cantidad} is not null and ${t.cantidad} > 0 and ${t.monto} is null)`,
+    ),
+    check(
+      'novedades_origen_completo',
+      sql`(${t.moduloDeOrigen} is null) = (${t.documentoDeOrigenId} is null) and ((${t.origen} = 'manual') = (${t.moduloDeOrigen} is null))`,
+    ),
+  ];
+}

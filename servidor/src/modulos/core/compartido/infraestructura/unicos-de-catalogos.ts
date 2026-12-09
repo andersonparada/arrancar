@@ -69,6 +69,25 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
     campo: 'arete',
   },
   animales_diio_en_hato: { mensaje: 'Ese DIIO ya existe en el hato de la empresa.', campo: 'diio' },
+  conceptos_de_planilla_codigo_unico: { mensaje: 'Ya existe un concepto con ese código.', campo: 'codigo' },
+  conceptos_de_planilla_nombre_unico: { mensaje: 'Ya existe un concepto con ese nombre.', campo: 'nombre' },
+  puestos_nombre_unico: { mensaje: 'Ya existe un puesto con ese nombre.', campo: 'nombre' },
+  fiestas_locales_anual_unica: {
+    mensaje: 'Esa localidad ya tiene su fiesta anual: cámbiela, o registre una fiesta de una sola fecha.',
+    campo: 'localidadId',
+  },
+  fiestas_locales_fecha_unica: { mensaje: 'Esa localidad ya tiene una fiesta en esa fecha.', campo: 'fecha' },
+  grupos_de_pago_codigo_unico: { mensaje: 'Ya existe un grupo de pago con ese código.', campo: 'codigo' },
+  grupos_de_pago_nombre_unico: { mensaje: 'Ya existe un grupo de pago con ese nombre.', campo: 'nombre' },
+  trabajadores_tercero_unico: {
+    mensaje: 'Esa persona ya está registrada como trabajadora de la empresa.',
+    campo: 'terceroId',
+  },
+  trabajadores_codigo_unico: { mensaje: 'Ya existe un trabajador con ese código.', campo: 'codigo' },
+  trabajadores_afiliacion_unica: {
+    mensaje: 'Ese número de afiliación al IGSS ya es de otro trabajador.',
+    campo: 'numeroDeAfiliacion',
+  },
   cuentas_codigo_unico: { mensaje: 'Ya existe una cuenta con ese código.', campo: 'codigo' },
   cuentas_nombre_unico: {
     mensaje: 'Ya existe una cuenta con ese nombre bajo la misma cuenta superior.',

@@ -1,0 +1,130 @@
+import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js';
+import { FORMA_DE_CALCULO_POR_CLASE, type ClaseDeNovedad, type DatosDeNovedad } from './datos-de-novedad.js';
+import type { FormaDeCalculo } from './datos-de-concepto.js';
+import type { Jornada } from './datos-de-puesto.js';
+import { ConceptoNoSirveParaLaNovedad, NovedadInvalida } from './errores-de-novedad.js';
+import { esFechaIso } from './fecha-iso.js';
+
+/** Lo que limita una novedad ese día: el período, la jornada de la persona y lo que ya se registró (en centésimas). */
+export interface LimitesDeNovedad {
+  /** Días del período de la planilla; 31 si la novedad se registra sin planilla. */
+  diasDelPeriodo: number;
+  /** `jornada_total_max_horas` (CT art. 122) en centésimas de hora. */
+  jornadaTotalMaxima: number;
+  /** Horas ordinarias de la jornada de la persona ese día, en centésimas. */
+  horasOrdinarias: number;
+  /** Lo ya registrado de la misma persona y fecha, vigente, en centésimas de día y de hora. */
+  diasRegistrados: number;
+  horasRegistradas: number;
+}
+
+/** El concepto elegido para una novedad. */
+export interface ConceptoDeNovedad {
+  formaDeCalculo: FormaDeCalculo;
+  tipo: string;
+  activo: boolean;
+}
+
+const CENTESIMAS_DE_DIA = 100;
+const MEDIO_DIA = 50;
+const FORMA_DE_NUMERO = /^\d{1,8}(\.\d{1,2})?$/;
+const FORMA_DE_MONTO = /^\d{1,12}(\.\d{1,2})?$/;
+const MAXIMO_DE_OBSERVACIONES = 300;
+
+/** Horas ordinarias de la jornada de un día (centésimas): diurna 8, mixta 7, nocturna 6; la parcial, sus horas semanales entre 6 días. */
+export function horasOrdinariasDelDia(jornada: Jornada, horasSemanales: string | null): number {
+  if (jornada === 'parcial') return Math.round(aCentavos(horasSemanales ?? '0') / 6);
+  return { diurna: 800, mixta: 700, nocturna: 600 }[jornada];
+}
+
+/** La cantidad en centésimas. @throws NovedadInvalida si no es un número positivo con hasta dos decimales. */
+function centesimas(texto: string | null, campo: string): number {
+  if (texto === null || !FORMA_DE_NUMERO.test(texto.trim())) {
+    throw new NovedadInvalida(`Escriba "${campo}" como un número positivo con hasta dos decimales.`);
+  }
+  const valor = aCentavos(texto);
+  if (valor <= 0) throw new NovedadInvalida(`"${campo}" debe ser mayor que cero.`);
+  return valor;
+}
+
+/** Los días van en medios días y no pasan del tope; `dias` además no pasa de un día por persona y fecha. */
+function validarDias(datos: DatosDeNovedad, limites: LimitesDeNovedad): number {
+  const cantidad = centesimas(datos.cantidad, 'Cantidad');
+  if (cantidad % MEDIO_DIA !== 0) throw new NovedadInvalida('Los días se registran en días o medios días.');
+  if (datos.clase === 'ausencia') {
+    if (cantidad > limites.diasDelPeriodo * CENTESIMAS_DE_DIA) {
+      throw new NovedadInvalida('Las ausencias no pueden pasar de los días del período.');
+    }
+  } else if (limites.diasRegistrados + cantidad > CENTESIMAS_DE_DIA) {
+    throw new NovedadInvalida('Una persona no trabaja más de un día en la misma fecha.');
+  }
+  return cantidad;
+}
+
+/** Las horas de la fecha, junto con las ordinarias de la jornada, no pasan del tope legal (S14, CT art. 122). */
+function validarHoras(datos: DatosDeNovedad, limites: LimitesDeNovedad): number {
+  const cantidad = centesimas(datos.cantidad, 'Horas');
+  const permitidas = limites.jornadaTotalMaxima - limites.horasOrdinarias;
+  if (limites.horasRegistradas + cantidad > permitidas) {
+    throw new NovedadInvalida(
+      `Las horas de ese día, con las de la jornada, no pueden pasar de ${deCentavos(limites.jornadaTotalMaxima)} (CT art. 122).`,
+    );
+  }
+  return cantidad;
+}
+
+/** La cantidad o el monto de la novedad, normalizados a dos decimales. */
+function cantidadYMonto(
+  datos: DatosDeNovedad,
+  limites: LimitesDeNovedad,
+): { cantidad: string | null; monto: string | null } {
+  if (datos.clase === 'monto') {
+    if (datos.cantidad !== null) throw new NovedadInvalida('Un monto único no lleva cantidad.');
+    if (datos.monto === null || !FORMA_DE_MONTO.test(datos.monto.trim()) || aCentavos(datos.monto) <= 0) {
+      throw new NovedadInvalida('Escriba el monto como un número positivo con hasta dos decimales.');
+    }
+    return { cantidad: null, monto: deCentavos(aCentavos(datos.monto)) };
+  }
+  if (datos.monto !== null) throw new NovedadInvalida('Solo la clase "monto" lleva un monto.');
+  const porClase: Record<Exclude<ClaseDeNovedad, 'monto'>, () => number> = {
+    ausencia: () => validarDias(datos, limites),
+    dias: () => validarDias(datos, limites),
+    horas: () => validarHoras(datos, limites),
+    unidades: () => centesimas(datos.cantidad, 'Unidades'),
+  };
+  return { cantidad: deCentavos(porClase[datos.clase]()), monto: null };
+}
+
+/**
+ * Revisa una novedad y la devuelve con la cantidad o el monto normalizados (S14): el motivo y el concepto según la
+ * clase, los días en medios días y de a lo sumo un día por fecha, las horas dentro de la jornada total máxima.
+ * @throws NovedadInvalida si algo no cumple.
+ */
+export function validarNovedad(datos: DatosDeNovedad, limites: LimitesDeNovedad): DatosDeNovedad {
+  if (!esFechaIso(datos.fecha)) throw new NovedadInvalida('Escriba la fecha de la novedad (AAAA-MM-DD).');
+  if ((datos.clase === 'ausencia') !== (datos.motivoDeAusencia !== null)) {
+    throw new NovedadInvalida('Solo las ausencias llevan motivo, y toda ausencia lo lleva.');
+  }
+  if ((datos.clase === 'ausencia') !== (datos.conceptoId === null)) {
+    throw new NovedadInvalida('Toda novedad lleva su concepto, menos las ausencias.');
+  }
+  if ((datos.observaciones?.length ?? 0) > MAXIMO_DE_OBSERVACIONES) {
+    throw new NovedadInvalida(`Las observaciones llevan hasta ${MAXIMO_DE_OBSERVACIONES} letras.`);
+  }
+  return { ...datos, ...cantidadYMonto(datos, limites) };
+}
+
+/**
+ * El concepto debe ser un ingreso activo con la forma de cálculo de la clase: por día, por hora, por unidad o monto fijo.
+ * @throws ConceptoNoSirveParaLaNovedad
+ */
+export function exigirConceptoDeLaClase(clase: ClaseDeNovedad, concepto: ConceptoDeNovedad): void {
+  if (clase === 'ausencia') return;
+  const forma = FORMA_DE_CALCULO_POR_CLASE[clase];
+  if (concepto.formaDeCalculo !== forma || concepto.tipo !== 'ingreso') {
+    throw new ConceptoNoSirveParaLaNovedad(
+      `Para esta novedad elija un concepto de ingreso con forma de cálculo "${forma}".`,
+    );
+  }
+  if (!concepto.activo) throw new ConceptoNoSirveParaLaNovedad('El concepto está inactivo: reactívelo o elija otro.');
+}

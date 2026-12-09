@@ -1,0 +1,66 @@
+import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
+
+/** Las cifras de la ley solo se agregan: la aplicación no las cambia ni las borra (corregir es agregar otra versión). */
+const SOLO_AGREGAR: RestriccionDePrivilegios = { sin: ['update', 'delete'] };
+
+const COLUMNAS_ACTUALIZABLES_DE_TRABAJADORES = [
+  'codigo',
+  'sexo',
+  'fecha_de_nacimiento',
+  'vecindad_departamento_codigo',
+  'vecindad_municipio_codigo',
+  'nacionalidad',
+  'estado_civil',
+  'hijos',
+  'afiliado_igss',
+  'numero_de_afiliacion',
+  'motivo_sin_igss',
+  'localidad_id',
+  'grupo_de_pago_id',
+  'forma_de_pago',
+  'banco',
+  'tipo_de_cuenta',
+  'numero_de_cuenta',
+  'cuenta_cambiada_en',
+  'cuenta_cambiada_por',
+  'datos_incompletos',
+  'incompleto_desde',
+  'activo',
+  'actualizado_en',
+  'actualizado_por',
+] as const;
+
+/**
+ * Planilla (`docs/modulos/diseno-planilla.md` §5.24). Cada paso suma aquí las tablas que crea; un módulo con alguna
+ * tabla en el mapa las debe tener todas (lo revisa una prueba).
+ */
+export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
+  'planilla.parametros_legales': SOLO_AGREGAR,
+  'planilla.salarios_minimos': SOLO_AGREGAR,
+  'planilla.circunscripciones': SOLO_AGREGAR,
+  'planilla.escala_de_suspension_sin_igss': SOLO_AGREGAR,
+  'planilla.asuetos_laborales': SOLO_AGREGAR,
+  'planilla.fiestas_locales': null,
+  'planilla.datos_patronales': null,
+  'planilla.conceptos': null,
+  'planilla.conceptos_base': null,
+  'planilla.puestos': null,
+  'planilla.conceptos_de_puesto': null,
+  'planilla.grupos_de_pago': null,
+  'planilla.accesos_a_grupos_de_pago': null,
+  /** La declaración de mayoría de edad, la cuenta de la transacción y el tercero no se reescriben (§5.24, §22). */
+  'planilla.trabajadores': { sin: [], actualizarSolo: COLUMNAS_ACTUALIZABLES_DE_TRABAJADORES },
+  'planilla.relaciones_laborales': null,
+  'planilla.condiciones': null,
+  'planilla.conceptos_de_condicion': null,
+  'planilla.planillas': null,
+  'planilla.novedades': null,
+  'planilla.recibos': null,
+  /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
+  'planilla.intervinientes_de_planilla': { sin: ['update'] },
+  /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */
+  'planilla.lineas_de_recibo': { sin: ['update'] },
+  'planilla.costos_de_recibo': { sin: ['update'] },
+  /** Lo respondido a una clave no se reescribe ni se borra. */
+  'planilla.operaciones_idempotentes': SOLO_AGREGAR,
+};

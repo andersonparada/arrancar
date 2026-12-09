@@ -1,0 +1,112 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { avisosDeTrabajador } from '../../../dominio/avisos-de-trabajador.js';
+import type { Condicion } from '../../../dominio/condicion.js';
+import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
+import type { Trabajador } from '../../../dominio/trabajador.js';
+import type { FichaDeTrabajador, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
+import type { AvisosDeCondicion } from '../../avisos-de-condicion.js';
+import type { PreparadorDeCondicion } from '../../preparador-de-condicion.js';
+import { proyectarMontosDeCondicion, proyectarTrabajador } from '../../proyector-de-trabajadores.js';
+import type { ConsultasDeTrabajadores } from '../../puertos/consultas-de-trabajadores.js';
+import type { ConsultasDeTerceros, PoliticaDeTrabajadores, UsoDePlanilla } from '../../puertos/puertos-de-la-ficha.js';
+import type {
+  RepositorioDeCondiciones,
+  RepositorioDeRelaciones,
+  RepositorioDeTrabajadores,
+} from '../../puertos/repositorios-de-trabajadores.js';
+
+/** Lo que usan los casos de uso de trabajadores, relaciones y condiciones. */
+export interface DependenciasDeTrabajadores {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  auditoria: Auditoria;
+  reloj: Reloj;
+  correlativos: Pick<Correlativos, 'siguiente'>;
+  trabajadores: RepositorioDeTrabajadores;
+  relaciones: RepositorioDeRelaciones;
+  condiciones: RepositorioDeCondiciones;
+  consultas: ConsultasDeTrabajadores;
+  terceros: ConsultasDeTerceros;
+  preparador: PreparadorDeCondicion;
+  avisosDeCondicion: AvisosDeCondicion;
+  uso: UsoDePlanilla;
+  politica: PoliticaDeTrabajadores;
+}
+
+export const RECURSO_DE_TRABAJADORES = 'planilla.trabajadores';
+export const RECURSO_DE_CONDICIONES = 'planilla.condiciones';
+
+/** @throws RecursoNoEncontrado si no existe, es de otra empresa o el operador no lo ve. */
+export async function trabajadorExistente(repositorio: RepositorioDeTrabajadores, id: string): Promise<Trabajador> {
+  const trabajador = await repositorio.buscar(Identificador.desde(id));
+  if (!trabajador) throw new RecursoNoEncontrado('El trabajador');
+  return trabajador;
+}
+
+/** @throws RecursoNoEncontrado si no existe o el operador no la ve. */
+export async function condicionExistente(repositorio: RepositorioDeCondiciones, id: string): Promise<Condicion> {
+  const condicion = await repositorio.buscar(Identificador.desde(id));
+  if (!condicion) throw new RecursoNoEncontrado('La condición');
+  return condicion;
+}
+
+/** La persona dueña de la condición. @throws RecursoNoEncontrado si no existe o el operador no la ve. */
+export async function trabajadorDeLaCondicion(
+  dependencias: Pick<DependenciasDeTrabajadores, 'relaciones' | 'trabajadores'>,
+  condicion: Condicion,
+): Promise<Trabajador> {
+  const relacion = await dependencias.relaciones.buscar(Identificador.desde(condicion.instantanea().relacionId));
+  if (!relacion) throw new RecursoNoEncontrado('La relación laboral');
+  return trabajadorExistente(dependencias.trabajadores, relacion.instantanea().trabajadorId);
+}
+
+/** @throws RecursoNoEncontrado si no existe o el operador no la ve. */
+export async function relacionExistente(
+  repositorio: RepositorioDeRelaciones,
+  trabajadorId: string,
+): Promise<RelacionLaboral> {
+  const relacion = await repositorio.ultimaDe(trabajadorId);
+  if (!relacion) throw new RecursoNoEncontrado('La relación laboral');
+  return relacion;
+}
+
+/**
+ * La persona con sus relaciones y condiciones como la ve quien pide: sin montos ni cuenta completa si no tiene el
+ * permiso, y con sus avisos.
+ */
+export async function fichaDe(
+  dependencias: Pick<DependenciasDeTrabajadores, 'consultas' | 'reloj'>,
+  operador: Operador,
+  { trabajadorId, vista }: { trabajadorId: string; vista: VistaDelTrabajador },
+): Promise<FichaDeTrabajador> {
+  const { consultas, reloj } = dependencias;
+  const trabajador = await consultas.obtener(trabajadorId);
+  const relaciones = await consultas.relacionesDe(trabajadorId);
+  const condiciones = await consultas.condicionesDe(trabajadorId);
+  const hoy = await reloj.hoy(operador);
+  return {
+    trabajador: proyectarTrabajador(trabajador, vista),
+    relaciones,
+    condiciones: condiciones.map((condicion) => proyectarMontosDeCondicion(condicion, vista)),
+    avisos: avisosDeTrabajador(trabajador, relaciones, hoy),
+  };
+}
+
+/** La ficha como se guarda en la auditoría: con montos (se muestran solo a quien los puede ver) y la cuenta enmascarada. */
+export async function fichaParaAuditar(
+  dependencias: Pick<DependenciasDeTrabajadores, 'consultas'>,
+  trabajadorId: string,
+): Promise<{ trabajador: unknown; relaciones: unknown; condiciones: unknown }> {
+  const { consultas } = dependencias;
+  const trabajador = proyectarTrabajador(await consultas.obtener(trabajadorId), { verCuenta: false });
+  return {
+    trabajador,
+    relaciones: await consultas.relacionesDe(trabajadorId),
+    condiciones: await consultas.condicionesDe(trabajadorId),
+  };
+}

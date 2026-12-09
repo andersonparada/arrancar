@@ -1,0 +1,150 @@
+import type { AsuetoDePlanilla } from '../asuetos-de-planilla.js';
+import type { EscalonDeSuspension } from '../cifras.js';
+import type { ClaseDeNovedad, MotivoDeAusencia } from '../datos-de-novedad.js';
+import type { BaseDePorcentaje, FormaDeCalculo } from '../datos-de-concepto.js';
+import type { Jornada, Periodicidad, TipoDePago, UnidadDelSalario } from '../datos-de-puesto.js';
+import type { EstadoDeInscripcion } from '../datos-patronales.js';
+import type { NodoDeFormula } from '../formula/arbol.js';
+import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js';
+import type { ActividadDeSalarioMinimo } from '../salario-minimo.js';
+
+/**
+ * Todo lo que el motor necesita para calcular un recibo, ya leído y puesto en datos planos (el dominio no consulta
+ * nada). Los montos de dinero van en **centavos enteros**; las cantidades (días, horas, unidades) y las tasas, como texto
+ * decimal. Lo arma `CalcularPlanilla` (PL-6) con los datos del trabajador, la planilla y las cifras de la ley por fecha.
+ */
+
+/** Un concepto del catálogo de la empresa, con la foto de sus afectaciones y su fórmula ya analizada. */
+export interface ConceptoDeCalculo {
+  id: string;
+  codigo: string;
+  claveDeSistema: string | null;
+  tipo: TipoDeConcepto;
+  naturaleza: Naturaleza;
+  formaDeCalculo: FormaDeCalculo;
+  /** Predeterminado del concepto, en quetzales (o porcentaje) con hasta cuatro decimales. */
+  valor: string | null;
+  proporcional: boolean;
+  baseDePorcentaje: BaseDePorcentaje | null;
+  conceptosBaseIds: readonly string[];
+  formula: NodoDeFormula | null;
+  afectaciones: Afectaciones;
+  ordenEnRecibo: number;
+}
+
+/** Un concepto de la condición con lo que la persona tiene pactado; nulo, rige el del concepto. */
+export interface ConceptoAsignado {
+  concepto: ConceptoDeCalculo;
+  valor: string | null;
+  cantidad: string | null;
+  /** Fecha del consentimiento del trabajador; la pide la especie de alimentos del campo (C1). */
+  consentimientoEn: string | null;
+}
+
+export interface CondicionDeCalculo {
+  tipoDePago: TipoDePago;
+  jornada: Jornada;
+  horasSemanales: string | null;
+  actividad: ActividadDeSalarioMinimo;
+  /** En centavos; nulo en el destajo. */
+  salarioBase: number | null;
+  unidadDelSalario: UnidadDelSalario | null;
+}
+
+/** Un trozo del período con una sola condición vigente y dentro de la relación laboral (el cambio a mitad de período parte el recibo). */
+export interface TramoDeCalculo {
+  desde: string;
+  hasta: string;
+  condicion: CondicionDeCalculo;
+  asignados: readonly ConceptoAsignado[];
+}
+
+export interface NovedadDeCalculo {
+  id: string;
+  fecha: string;
+  clase: ClaseDeNovedad;
+  motivoDeAusencia: MotivoDeAusencia | null;
+  conceptoId: string | null;
+  /** Días, horas o unidades con hasta dos decimales. */
+  cantidad: string | null;
+  /** Monto único de la clase `monto`, en quetzales. */
+  monto: string | null;
+}
+
+/** Las cifras de la ley vigentes en la fecha de devengo (`LectorDeCifras`), en texto con sus decimales. */
+export interface ParametrosDeCalculo {
+  /** Quetzales por mes. */
+  bonificacionIncentivoMensual: string;
+  igssLaboralPct: string;
+  igssPatronalPct: string;
+  irtraPct: string;
+  intecapPct: string;
+  recargoHoraExtraPct: string;
+  provisionIndemnizacionFiscalPct: string;
+}
+
+/** La configuración de la empresa (§10.4). */
+export interface ConfiguracionDeCalculo {
+  /** 30 (por omisión) o `null` para los días reales del mes. */
+  diasPorMes: number | null;
+  septimoDiasDeLaSemana: 5 | 6;
+  bonificacionJornadaParcial: 'completa' | 'proporcional';
+  indemnizacion: 'ninguna' | 'fiscal';
+  cuotasOmitidas: 'revelar' | 'provisionar';
+  diasSinDpiPorAnio: number;
+}
+
+export interface TrabajadorDeCalculo {
+  afiliadoIgss: boolean;
+  numeroDeAfiliacion: string | null;
+  /** El tercero no tiene DPI: sus días pagados cuentan para el control de P-15. */
+  sinDocumento: boolean;
+  /** Días pagados sin DPI en el año calendario por planillas anteriores (aprobadas). */
+  diasSinDocumentoPrevios: string;
+  /** Inicio de la relación vigente: de ahí sale la antigüedad. */
+  inicioDeLaRelacion: string;
+}
+
+export interface EmpresaDeCalculo {
+  estadoDeInscripcion: EstadoDeInscripcion;
+  aplicaIntecap: boolean;
+}
+
+export interface SuspensionDeCalculo {
+  /** Escala de CT art. 67 vigente. */
+  escala: readonly EscalonDeSuspension[];
+  /** Días de esta suspensión ya cubiertos por planillas anteriores. */
+  diasYaCubiertos: string;
+}
+
+export interface EntradaDeCalculo {
+  periodo: { desde: string; hasta: string };
+  periodicidad: Periodicidad;
+  /** Fecha ancla del grupo: de ella sale el día en que empieza la semana de trabajo del séptimo. */
+  fechaAncla: string;
+  tramos: readonly TramoDeCalculo[];
+  /** El catálogo de conceptos de la empresa (los de sistema y los que llevan las novedades y las fórmulas). */
+  conceptos: readonly ConceptoDeCalculo[];
+  /** Novedades vigentes del período. */
+  novedades: readonly NovedadDeCalculo[];
+  /**
+   * Novedades de antes del período que el cálculo necesita: las de la semana de trabajo que empezó antes (séptimo entre
+   * dos planillas), las de la semana anterior al asueto (promedio, art. 129) y las del día previo a una suspensión.
+   */
+  novedadesPrevias: readonly NovedadDeCalculo[];
+  /** Los asuetos del período que alcanzan a la persona: calendario de ley y fiesta de su localidad. */
+  asuetos: readonly AsuetoDePlanilla[];
+  trabajador: TrabajadorDeCalculo;
+  empresa: EmpresaDeCalculo;
+  parametros: ParametrosDeCalculo;
+  configuracion: ConfiguracionDeCalculo;
+  suspension: SuspensionDeCalculo;
+  /** Salario mínimo diario de la actividad y la circunscripción, en centavos; nulo si no se sabe (no se adivina). */
+  minimoDiario: number | null;
+  localidadSinDepartamento: boolean;
+  /**
+   * Lo aplicado por las otras planillas del mismo mes que estén calculadas o aprobadas (no anuladas), por id de concepto
+   * (tope de la bonificación y del ISR). Incluye las pendientes de aprobar: si no, la planilla de cierre retendría de más.
+   */
+  aplicadoEnElMes: ReadonlyMap<string, number>;
+}

@@ -1,0 +1,82 @@
+import { and, asc, eq, gte, lte, or, isNull, sql } from 'drizzle-orm';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { FiltroDeNovedades, NovedadDto } from '../../aplicacion/dto/novedad.dto.js';
+import type {
+  CondicionDeLaFecha,
+  ConsultasDeNovedades,
+  RegistradoEnLaFecha,
+} from '../../aplicacion/puertos/puertos-de-novedades.js';
+import type { ConceptoDeNovedad } from '../../dominio/reglas-de-novedad.js';
+import { conceptos } from './conceptos.tablas.js';
+import { condiciones } from './condiciones.tablas.js';
+import { mapeadorDeNovedad } from './novedad.mapeador.js';
+import { novedades } from './novedades.tablas.js';
+import { relacionesLaborales } from './relaciones-laborales.tablas.js';
+
+export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
+  async listar(filtro: FiltroDeNovedades): Promise<NovedadDto[]> {
+    const condicionesDelFiltro = [
+      eq(novedades.estado, 'vigente'),
+      filtro.trabajadorId === undefined ? undefined : eq(novedades.trabajadorId, filtro.trabajadorId),
+      filtro.grupoDePagoId === undefined ? undefined : eq(novedades.grupoDePagoId, filtro.grupoDePagoId),
+      filtro.desde === undefined ? undefined : gte(novedades.fecha, filtro.desde),
+      filtro.hasta === undefined ? undefined : lte(novedades.fecha, filtro.hasta),
+    ];
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(novedades)
+      .where(and(...condicionesDelFiltro))
+      .orderBy(asc(novedades.fecha), asc(novedades.creadoEn));
+    return filas.map(mapeadorDeNovedad.aDto);
+  }
+
+  async obtener(novedadId: string): Promise<NovedadDto> {
+    const [fila] = await transaccionEnCurso().select().from(novedades).where(eq(novedades.id, novedadId));
+    if (!fila) throw new RecursoNoEncontrado('La novedad');
+    return mapeadorDeNovedad.aDto(fila);
+  }
+
+  async condicionDeLaFecha(trabajadorId: string, fecha: string): Promise<CondicionDeLaFecha | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        condicionId: condiciones.id,
+        localidadId: condiciones.localidadId,
+        grupoDePagoId: condiciones.grupoDePagoId,
+        jornada: condiciones.jornada,
+        horasSemanales: condiciones.horasSemanales,
+      })
+      .from(condiciones)
+      .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, condiciones.relacionId))
+      .where(
+        and(
+          eq(relacionesLaborales.trabajadorId, trabajadorId),
+          lte(relacionesLaborales.fechaDeInicio, fecha),
+          or(isNull(relacionesLaborales.fechaDeFin), gte(relacionesLaborales.fechaDeFin, fecha)),
+          lte(condiciones.vigenteDesde, fecha),
+          or(isNull(condiciones.vigenteHasta), gte(condiciones.vigenteHasta, fecha)),
+        ),
+      )
+      .limit(1);
+    return fila ?? null;
+  }
+
+  async concepto(conceptoId: string): Promise<ConceptoDeNovedad | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ formaDeCalculo: conceptos.formaDeCalculo, tipo: conceptos.tipo, activo: conceptos.activo })
+      .from(conceptos)
+      .where(eq(conceptos.id, conceptoId));
+    return fila ?? null;
+  }
+
+  /** Los días y las horas vigentes de la persona en la fecha, en centésimas. */
+  async registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha> {
+    const resultado = await transaccionEnCurso().execute<{ dias: string; horas: string }>(sql`
+      select coalesce(sum(case when clase = 'dias' then cantidad * 100 end), 0)::text as dias,
+             coalesce(sum(case when clase = 'horas' then cantidad * 100 end), 0)::text as horas
+        from planilla.novedades
+       where trabajador_id = ${trabajadorId} and fecha = ${fecha} and estado = 'vigente'`);
+    const fila = resultado.rows[0];
+    return { dias: Math.round(Number(fila?.dias ?? 0)), horas: Math.round(Number(fila?.horas ?? 0)) };
+  }
+}

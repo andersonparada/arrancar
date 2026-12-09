@@ -1,0 +1,116 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
+import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
+import type { Novedad } from '../../../dominio/novedad.js';
+import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
+import {
+  proyectarMontosDeNovedad,
+  TOPE_DE_NOVEDADES_POR_LOTE,
+  type NovedadDto,
+  type SolicitudDeNovedad,
+} from '../../dto/novedad.dto.js';
+import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { PreparadorDeNovedades, type AcumuladoDelLote } from '../../preparador-de-novedades.js';
+import { planillaExistente } from '../planillas/dependencias-de-planillas.js';
+import { RECURSO_DE_NOVEDADES, type DependenciasDeNovedades } from './dependencias-de-novedades.js';
+
+/** El lote viene vacío o pasa del tope. */
+class LoteDeNovedadesInvalido extends DatoInvalido {
+  readonly codigo = 'lote_de_novedades_invalido';
+
+  constructor() {
+    super(`Mande de 1 a ${TOPE_DE_NOVEDADES_POR_LOTE} novedades por vez.`);
+  }
+}
+
+/** Qué se registra y contra qué planilla (si es la de un grupo, la ruta de la planilla; si es del celular, ninguna). */
+export interface PeticionDeNovedades {
+  novedades: SolicitudDeNovedad[];
+  planillaId: string | null;
+  vista: VistaDeMontos;
+}
+
+export class RegistrarNovedades {
+  private readonly preparador: PreparadorDeNovedades;
+
+  constructor(private readonly dependencias: DependenciasDeNovedades) {
+    this.preparador = new PreparadorDeNovedades(dependencias.consultas, dependencias.cifras);
+  }
+
+  /**
+   * Registra un lote de novedades todo o nada: cada una se revisa contra sus topes (S14) y contra la condición vigente
+   * de la persona ese día, que fija su localidad y su grupo. Con planilla, debe ser un borrador y cada novedad caer en su
+   * período y su grupo; quien la registra queda como interviniente (S1). Las de clase `monto` exigen ver montos y quedan
+   * en la auditoría.
+   * @throws RecursoNoEncontrado si la planilla, el trabajador o el concepto no existen o el usuario no los ve.
+   * @throws PlanillaNoEditable si la planilla no es un borrador.
+   * @throws MontosSinPermiso, NovedadInvalida, ConceptoNoSirveParaLaNovedad, NovedadFueraDelPeriodo, NovedadDeOtroGrupo o
+   *   TrabajadorSinCondicionEnLaFecha si una novedad no cumple.
+   */
+  async ejecutar(operador: Operador, { novedades, planillaId, vista }: PeticionDeNovedades): Promise<NovedadDto[]> {
+    if (novedades.length < 1 || novedades.length > TOPE_DE_NOVEDADES_POR_LOTE) throw new LoteDeNovedadesInvalido();
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const planilla = await this.planillaBorrador(planillaId);
+      const creadas = await this.prepararTodas(novedades, { empresaId: operador.empresaId, planilla, vista });
+      await this.dependencias.novedades.agregarVarias(creadas);
+      await this.anotarYAuditar(operador, { creadas, planillaId });
+      const { consultas } = this.dependencias;
+      return Promise.all(
+        creadas.map(async (n) => proyectarMontosDeNovedad(await consultas.obtener(n.id.valor), vista)),
+      );
+    });
+  }
+
+  private async planillaBorrador(planillaId: string | null): Promise<Readonly<PropiedadesDePlanilla> | null> {
+    if (planillaId === null) return null;
+    const planilla = await planillaExistente(this.dependencias.planillas, planillaId);
+    planilla.exigirBorrador();
+    return planilla.instantanea();
+  }
+
+  private async prepararTodas(
+    solicitudes: SolicitudDeNovedad[],
+    base: { empresaId: string; planilla: Readonly<PropiedadesDePlanilla> | null; vista: VistaDeMontos },
+  ): Promise<Novedad[]> {
+    const acumulado: AcumuladoDelLote = new Map();
+    const creadas: Novedad[] = [];
+    for (const solicitud of solicitudes) {
+      creadas.push(await this.preparador.preparar(solicitud, { ...base, acumulado }));
+    }
+    return creadas;
+  }
+
+  /** Con planilla, anota a quien registró cada novedad; las de monto, además, dejan su rastro en la auditoría (S1, S15). */
+  private async anotarYAuditar(
+    operador: Operador,
+    { creadas, planillaId }: { creadas: Novedad[]; planillaId: string | null },
+  ): Promise<void> {
+    const { intervinientes, auditoria, consultas } = this.dependencias;
+    if (planillaId !== null) {
+      await intervinientes.anotar(creadas.map((novedad) => intervencionDe(novedad, { planillaId, operador })));
+    }
+    for (const novedad of creadas.filter((n) => n.instantanea().clase === 'monto')) {
+      const registroId = novedad.id.valor;
+      await auditoria.registrar({
+        recurso: RECURSO_DE_NOVEDADES,
+        registroId,
+        accion: 'crear',
+        anterior: await consultas.obtener(registroId),
+      });
+    }
+  }
+}
+
+function intervencionDe(
+  novedad: Novedad,
+  { planillaId, operador }: { planillaId: string; operador: Operador },
+): Intervencion {
+  const { clase, localidadId } = novedad.instantanea();
+  return {
+    planillaId,
+    usuarioId: operador.usuarioId,
+    papel: clase === 'monto' ? 'novedad_de_monto' : 'novedad',
+    referenciaId: novedad.id.valor,
+    localidadId,
+  };
+}
