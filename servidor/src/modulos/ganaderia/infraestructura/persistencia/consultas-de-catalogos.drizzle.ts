@@ -3,8 +3,16 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
-import type { ArticuloParaElegirDto, OpcionDeCatalogoDto } from '../../aplicacion/dto/catalogos.dto.js';
+import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
+import type {
+  ArticuloParaElegirDto,
+  OpcionDeCatalogoDto,
+  PotreroParaElegirDto,
+  RazaParaElegirDto,
+} from '../../aplicacion/dto/catalogos.dto.js';
 import type { ConsultasDeCatalogosDeGanaderia } from '../../aplicacion/puertos/consultas-de-catalogos.js';
+import { fierros } from './fierros.tablas.js';
+import { razas } from './razas.tablas.js';
 
 /** Lee de Empresas, Terceros e Inventarios lo que Ganadería ofrece para elegir, con la seguridad de cada tabla. */
 export class ConsultasDeCatalogosDeGanaderiaDrizzle implements ConsultasDeCatalogosDeGanaderia {
@@ -30,5 +38,29 @@ export class ConsultasDeCatalogosDeGanaderiaDrizzle implements ConsultasDeCatalo
       .from(articulos)
       .where(eq(articulos.activo, true))
       .orderBy(asc(articulos.nombre));
+  }
+
+  parcelas(): Promise<PotreroParaElegirDto[]> {
+    return transaccionEnCurso()
+      .select({ id: parcelas.id, nombre: parcelas.nombre, localidadId: parcelas.localidadId })
+      .from(parcelas)
+      .where(eq(parcelas.activo, true))
+      .orderBy(asc(parcelas.nombre));
+  }
+
+  async razas(): Promise<RazaParaElegirDto[]> {
+    return transaccionEnCurso()
+      .select({ id: razas.id, nombre: razas.nombre, especie: razas.especie })
+      .from(razas)
+      .where(eq(razas.activo, true))
+      .orderBy(asc(razas.nombre));
+  }
+
+  fierros(): Promise<OpcionDeCatalogoDto[]> {
+    return transaccionEnCurso()
+      .select({ id: fierros.id, nombre: fierros.nombre })
+      .from(fierros)
+      .where(eq(fierros.activo, true))
+      .orderBy(asc(fierros.nombre));
   }
 }

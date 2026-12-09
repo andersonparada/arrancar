@@ -7,9 +7,16 @@ import type { ConsultasDeCatalogosDeGanaderia } from '../../puertos/consultas-de
 export interface ListasPedidas {
   establecimientos: boolean;
   productosSanitarios: boolean;
+  /** Quien ve animales: sus fincas y potreros, para filtrar el hato. */
+  animales: boolean;
+  /** Quien da de alta o corrige animales: además terceros, razas y fierros. */
+  altaDeAnimales: boolean;
 }
 
-/** Las fincas y los terceros (establecimientos) y los artículos (productos sanitarios); lo no pedido va vacío. */
+/**
+ * Las fincas y los terceros (establecimientos y animales), los artículos (productos sanitarios) y los potreros,
+ * razas y fierros (animales); lo no pedido va vacío.
+ */
 export class ObtenerCatalogosDeGanaderia {
   constructor(
     private readonly dependencias: { unidadDeTrabajo: UnidadDeTrabajo; consultas: ConsultasDeCatalogosDeGanaderia },
@@ -17,10 +24,15 @@ export class ObtenerCatalogosDeGanaderia {
 
   ejecutar(operador: Operador, pedidas: ListasPedidas): Promise<CatalogosDeGanaderiaDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
+    const { establecimientos, productosSanitarios, animales, altaDeAnimales } = pedidas;
+    const conTerceros = establecimientos || altaDeAnimales;
     return unidadDeTrabajo.ejecutar(operador, async () => ({
-      fincas: pedidas.establecimientos ? await consultas.fincas() : [],
-      terceros: pedidas.establecimientos ? await consultas.terceros() : [],
-      articulos: pedidas.productosSanitarios ? await consultas.articulos() : [],
+      fincas: establecimientos || animales ? await consultas.fincas() : [],
+      terceros: conTerceros ? await consultas.terceros() : [],
+      articulos: productosSanitarios ? await consultas.articulos() : [],
+      parcelas: animales ? await consultas.parcelas() : [],
+      razas: altaDeAnimales ? await consultas.razas() : [],
+      fierros: altaDeAnimales ? await consultas.fierros() : [],
     }));
   }
 }

@@ -79,4 +79,38 @@ describe('listas para elegir de Ganadería por API', () => {
 
     expect((await lector.get(RUTA)).estado).toBe(403);
   });
+
+  it('quien solo mira animales pide fincas y potreros para filtrar (los de sus fincas), pero no terceros, razas ni fierros', async () => {
+    const vaquero = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Vaquero',
+      apellidos: 'Del Hato',
+      permisos: ['ganaderia.animales.ver'],
+    });
+
+    const respuesta = await vaquero.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    // Cada quien ve solo las fincas que se le asignaron: este usuario nuevo todavía no tiene ninguna.
+    expect(respuesta.cuerpo.fincas).toEqual([]);
+    expect(respuesta.cuerpo.parcelas).toEqual([]);
+    expect(respuesta.cuerpo.terceros).toEqual([]);
+    expect(respuesta.cuerpo.razas).toEqual([]);
+    expect(respuesta.cuerpo.fierros).toEqual([]);
+  });
+
+  it('quien da de alta animales recibe además terceros, razas y fierros', async () => {
+    const alta = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Alta',
+      apellidos: 'De Animales',
+      permisos: ['ganaderia.animales.ver', 'ganaderia.animales.crear'],
+    });
+
+    const respuesta = await alta.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.terceros).toHaveLength(2);
+    expect(respuesta.cuerpo.articulos).toEqual([]);
+    expect(Array.isArray(respuesta.cuerpo.razas)).toBe(true);
+    expect(Array.isArray(respuesta.cuerpo.fierros)).toBe(true);
+  });
 });
