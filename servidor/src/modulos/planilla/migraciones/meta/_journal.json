@@ -29,6 +29,20 @@
       "when": 1796785450187,
       "tag": "0003_auditoria_permanente",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796790367255,
+      "tag": "0004_puestos_y_sus_conceptos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796790371672,
+      "tag": "0005_auditoria_permanente_de_puestos",
+      "breakpoints": true
     }
   ]
 }

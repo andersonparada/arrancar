@@ -70,6 +70,10 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
     'El documento tiene costos capitalizados en Activos fijos, aunque estén anulados, y no se puede eliminar: anúlelo en su lugar.',
   movimientos_linea_de_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
   documentos_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
+  conceptos_de_puesto_concepto_fk:
+    'Algún puesto usa este concepto: quítelo del puesto antes de eliminarlo, o inactívelo.',
+  puestos_departamento_fk:
+    'Algún puesto de la planilla usa este departamento: cámbielo antes de eliminarlo, o inactívelo.',
   cuentas_padre_fk: 'La cuenta tiene cuentas inferiores: elimínelas antes o déjela como está.',
   componentes_de_combo_producto_fk: 'El producto forma parte de un combo: quítelo del combo antes de eliminarlo.',
   lineas_de_venta_producto_fk: 'El producto ya tiene ventas y no se puede eliminar: inactívelo.',

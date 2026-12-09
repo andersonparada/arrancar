@@ -4,6 +4,7 @@ import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
+import { rutasDePuestos } from './composicion/puestos.js';
 // generador: importaciones
 
 /**
@@ -44,13 +45,25 @@ export const moduloPlanilla: DefinicionModulo = {
     { clave: 'planilla.fiestas-locales.eliminar', descripcion: 'Eliminar fiestas locales' },
     { clave: 'planilla.fiestas-locales.importar', descripcion: 'Importar fiestas locales desde Excel' },
     { clave: 'planilla.fiestas-locales.exportar', descripcion: 'Exportar fiestas locales a Excel' },
+    {
+      clave: 'planilla.montos.ver',
+      descripcion: 'Ver y escribir salarios, valores y demás montos de la planilla (sin él salen en blanco)',
+    },
+    { clave: 'planilla.puestos.ver', descripcion: 'Ver los puestos' },
+    { clave: 'planilla.puestos.crear', descripcion: 'Registrar puestos' },
+    { clave: 'planilla.puestos.editar', descripcion: 'Editar, inactivar y reactivar puestos' },
+    { clave: 'planilla.puestos.eliminar', descripcion: 'Eliminar puestos que ninguna condición usa' },
+    { clave: 'planilla.puestos.importar', descripcion: 'Importar puestos desde Excel (también pide ver montos)' },
+    { clave: 'planilla.puestos.exportar', descripcion: 'Exportar puestos a Excel (también pide ver montos)' },
     // generador: permisos
   ],
+  recursosSensibles: [{ recurso: 'planilla.puestos', permisoParaVer: 'planilla.montos.ver' }],
   rutas: rutasDelModulo([
     rutasDeCifrasDeLaLey(),
     rutasDeDatosPatronalesDeLaEmpresa(),
     rutasDeConceptos(),
     rutasDeFiestasLocales(),
+    rutasDePuestos(),
     // generador: rutas
   ]),
 };

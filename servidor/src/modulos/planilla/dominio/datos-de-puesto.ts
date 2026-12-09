@@ -1,0 +1,50 @@
+import type { ActividadDeSalarioMinimo } from './salario-minimo.js';
+
+export const TIPOS_DE_PAGO = ['sueldo', 'jornal', 'destajo', 'mixto'] as const;
+export const PERIODICIDADES = ['mensual', 'quincenal', 'catorcenal', 'semanal'] as const;
+export const UNIDADES_DEL_SALARIO = ['mes', 'quincena', 'semana', 'dia', 'hora'] as const;
+export const JORNADAS = ['diurna', 'mixta', 'nocturna', 'parcial'] as const;
+export const DESTINOS_DEL_COSTO = ['administracion', 'ventas', 'produccion'] as const;
+export const CLASES_DE_TRABAJO = ['manual', 'intelectual', 'domestico'] as const;
+export const TIPOS_DE_CONTRATO = ['indefinido', 'plazo_fijo', 'obra_determinada'] as const;
+
+export type TipoDePago = (typeof TIPOS_DE_PAGO)[number];
+export type Periodicidad = (typeof PERIODICIDADES)[number];
+export type UnidadDelSalario = (typeof UNIDADES_DEL_SALARIO)[number];
+export type Jornada = (typeof JORNADAS)[number];
+export type DestinoDelCosto = (typeof DESTINOS_DEL_COSTO)[number];
+export type ClaseDeTrabajo = (typeof CLASES_DE_TRABAJO)[number];
+export type TipoDeContrato = (typeof TIPOS_DE_CONTRATO)[number];
+
+/** Un concepto que el puesto propone con su valor; nulos, se usa el del concepto. */
+export interface ConceptoDePuesto {
+  conceptoId: string;
+  /** Hasta 4 decimales, nunca negativo; nunca pasa por `float`. */
+  valor: string | null;
+  /** Hasta 2 decimales, mayor que cero. */
+  cantidad: string | null;
+}
+
+/** Lo que se escribe de un puesto (`docs/modulos/diseno-planilla.md` §21.3). */
+export interface DatosDePuesto {
+  nombre: string;
+  descripcion: string | null;
+  departamentoId: string | null;
+  actividad: ActividadDeSalarioMinimo;
+  tipoDePago: TipoDePago;
+  periodicidad: Periodicidad;
+  /** Nulo en el destajo y en un puesto confidencial: el salario se pone entonces en la condición. */
+  salarioBase: string | null;
+  unidadDelSalario: UnidadDelSalario | null;
+  jornada: Jornada;
+  /** Obligatorias con la jornada parcial; en las demás, nulas. */
+  horasSemanales: string | null;
+  destinoDelCosto: DestinoDelCosto;
+  claseDeTrabajo: ClaseDeTrabajo;
+  tipoDeContrato: TipoDeContrato;
+  conceptos: ConceptoDePuesto[];
+  activo: boolean;
+}
+
+/** Tope de conceptos por puesto (defensa contra solicitudes desmedidas). */
+export const TOPE_DE_CONCEPTOS_POR_PUESTO = 40;
