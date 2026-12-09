@@ -2,7 +2,6 @@ import { computed, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiActivosParaLabores, type ActivoParaLabor } from '../../servicios/activos-para-labores.api';
-import { apiCiclos, type Ciclo } from '../../servicios/ciclos.api';
 import { apiJornaleros, type Jornalero } from '../../servicios/jornaleros.api';
 import { apiLabores, type CamposRecientes } from '../../servicios/labores.api';
 import { usarCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
@@ -15,7 +14,6 @@ import {
 } from './opciones-de-labor';
 
 const SIN_RECIENTES: CamposRecientes = { ciclos: [], tiposDeLabor: [] };
-const SIN_CICLOS: Ciclo[] = [];
 const SIN_JORNALEROS: Jornalero[] = [];
 const SIN_ACTIVOS: ActivoParaLabor[] = [];
 
@@ -32,30 +30,31 @@ function usarListasConPermiso() {
     puedeVerMaquinas,
     puedeDetallar: sesion.puede('cultivos.jornaleros.ver'),
     puedeCambiarTarifa: sesion.puede('cultivos.labores.cambiar-tarifa') && sesion.puede('cultivos.costos.ver'),
-    ciclos: listaSiPuede(sesion.puede('cultivos.ciclos.ver'), () => apiCiclos.listar(), SIN_CICLOS),
     jornaleros: listaSiPuede(sesion.puede('cultivos.jornaleros.ver'), () => apiJornaleros.listar(), SIN_JORNALEROS),
     activos: listaSiPuede(puedeVerMaquinas, () => apiActivosParaLabores.listar(), SIN_ACTIVOS),
   };
 }
 
 /**
- * Lo que se puede elegir al registrar una labor. Cada lista se pide solo si el usuario tiene el permiso de verla: sin
- * ver ciclos se ofrecen los que usó hace poco; sin ver jornaleros no hay detalle por trabajador; sin Activos fijos no
+ * Lo que se puede elegir al registrar una labor. Cada lista se pide solo si el usuario tiene el permiso de verla: los
+ * ciclos abiertos vienen del catálogo, sin pedir `ciclos.ver`; sin ver jornaleros no hay detalle por trabajador; sin Activos fijos no
  * hay máquina.
  */
 export function usarReferenciasDeLabor(cicloElegido: Ref<string | null>) {
   const catalogos = usarCatalogosDeCultivos();
   const { datos: recientes } = usarCarga(() => apiLabores.recientes(), SIN_RECIENTES, 'No se pudo cargar lo reciente.');
-  const { ciclos, activos, puedeVerMaquinas, ...deLosPermisos } = usarListasConPermiso();
+  const { activos, puedeVerMaquinas, ...deLosPermisos } = usarListasConPermiso();
   return {
     ...deLosPermisos,
     recientes,
     puedeElegirMaquina: puedeVerMaquinas,
     fichas: computed(() => tiposEnFichas(recientes.value.tiposDeLabor, catalogos.value.tiposDeLabor)),
     tipos: computed(() => opcionesDeTiposDeLabor(catalogos.value.tiposDeLabor)),
-    opcionesDeCiclos: computed(() => opcionesDeCiclosParaLabor(ciclos.value, recientes.value.ciclos)),
+    opcionesDeCiclos: computed(() =>
+      opcionesDeCiclosParaLabor(catalogos.value.ciclosParaLabor, recientes.value.ciclos),
+    ),
     opcionesDeParcelas: computed(() =>
-      opcionesDeParcelasDelCiclo(ciclos.value.find(({ id }) => id === cicloElegido.value)),
+      opcionesDeParcelasDelCiclo(catalogos.value.ciclosParaLabor.find(({ id }) => id === cicloElegido.value)),
     ),
     opcionesDeMaquinas: computed(() => opcionesDeMaquinas(activos.value)),
   };

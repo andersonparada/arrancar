@@ -1,6 +1,7 @@
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { ActivoParaLabor } from '../../servicios/activos-para-labores.api';
 import type { Ciclo } from '../../servicios/ciclos.api';
+import type { CicloParaLabor } from '../../servicios/catalogos-de-cultivos.api';
 import type { Jornalero } from '../../servicios/jornaleros.api';
 import type { CamposRecientes } from '../../servicios/labores.api';
 import type { TipoDeLabor } from '../../servicios/tipos-de-labor.api';
@@ -35,9 +36,11 @@ export const opcionesDeTiposDeLabor = (todos: TipoDeLabor[]): OpcionDeRegistro[]
     'Otra labor…',
   );
 
-/** Los ciclos abiertos por nombre; si el usuario no ve ciclos, los que usó hace poco. */
-export function opcionesDeCiclosParaLabor(ciclos: Ciclo[], recientes: CamposRecientes['ciclos']): OpcionDeRegistro[] {
-  const abiertos = ciclos.filter(({ estado }) => estado === 'planificado' || estado === 'en_curso');
+/** Los ciclos abiertos por nombre; si el servidor no entrega ninguno, los que usó hace poco. */
+export function opcionesDeCiclosParaLabor(
+  abiertos: CicloParaLabor[],
+  recientes: CamposRecientes['ciclos'],
+): OpcionDeRegistro[] {
   const origen = abiertos.length ? abiertos : recientes;
   return ordenadas(
     origen.map(({ id, codigo, nombre }) => ({ valor: id, texto: `${codigo} · ${nombre}` })),
@@ -46,7 +49,7 @@ export function opcionesDeCiclosParaLabor(ciclos: Ciclo[], recientes: CamposReci
 }
 
 /** Las parcelas del ciclo elegido; «Todo el ciclo» es no decir una en particular. */
-export const opcionesDeParcelasDelCiclo = (ciclo: Ciclo | undefined): OpcionDeRegistro[] => [
+export const opcionesDeParcelasDelCiclo = (ciclo: CicloParaLabor | undefined): OpcionDeRegistro[] => [
   { valor: null, texto: 'Todo el ciclo' },
   ...(ciclo?.parcelas ?? [])
     .map(({ parcelaId, parcelaCodigo, parcelaNombre }) => ({

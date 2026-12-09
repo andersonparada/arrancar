@@ -1,6 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import type { CatalogosDeCultivosDto } from '../../dto/catalogos.dto.js';
+import type { CatalogosDeCultivosDto, CicloParaLaborDto } from '../../dto/catalogos.dto.js';
+import type { ConsultasCiclos } from '../../puertos/repositorio-ciclos.js';
+import type { CicloDto } from '../../dto/ciclo.dto.js';
 import type { ConsultasCultivos } from '../../puertos/consultas-cultivos.js';
 import type { ConsultasDeReferenciasDeSiembra } from '../../puertos/consultas-de-referencias-de-siembra.js';
 import type { ConsultasDestinos } from '../../puertos/consultas-destinos.js';
@@ -17,7 +19,7 @@ export interface ListasDeCultivosPedidas {
   altaDeSiembras: boolean;
   /** Quien lleva el presupuesto de un ciclo: rubros y tipos de labor. */
   presupuesto: boolean;
-  /** Quien ve o registra labores: localidades, parcelas y tipos de labor, sin pedir permisos de ciclos ni de catálogos. */
+  /** Quien ve o registra labores: localidades, ciclos abiertos y tipos de labor, sin pedir permisos de ciclos ni de catálogos. */
   labores: boolean;
 }
 
@@ -30,13 +32,37 @@ export interface DependenciasDeCatalogosDeCultivos {
   destinos: ConsultasDestinos;
   rubros: ConsultasRubros;
   tiposDeLabor: ConsultasTiposDeLabor;
+  ciclos: ConsultasCiclos;
 }
 
-/** Qué lista se entrega a quien pidió cada grupo: las labores comparten localidades, parcelas y tipos de labor. */
+/** De cada ciclo abierto, solo lo que hace falta para elegirlo al registrar una labor. */
+function paraLabor(todos: CicloDto[]): CicloParaLaborDto[] {
+  return todos.flatMap((c) =>
+    c.estado === 'planificado' || c.estado === 'en_curso'
+      ? [
+          {
+            id: c.id,
+            codigo: c.codigo,
+            nombre: c.nombre,
+            localidadId: c.localidadId,
+            estado: c.estado,
+            parcelas: c.parcelas.map(({ parcelaId, parcelaCodigo, parcelaNombre }) => ({
+              parcelaId,
+              parcelaCodigo,
+              parcelaNombre,
+            })),
+          },
+        ]
+      : [],
+  );
+}
+
+/** Qué lista se entrega a quien pidió cada grupo: las labores comparten localidades, ciclos abiertos y tipos de labor. */
 function listasQueSeEntregan({ siembras, altaDeSiembras, presupuesto, labores }: ListasDeCultivosPedidas) {
   return {
     localidades: siembras || labores,
-    parcelas: altaDeSiembras || labores,
+    parcelas: altaDeSiembras,
+    ciclosParaLabor: labores,
     cultivos: siembras,
     variedades: siembras,
     destinos: altaDeSiembras,
@@ -62,7 +88,12 @@ export class ObtenerCatalogosDeCultivos {
         destinos: lista.destinos ? await d.destinos.listar() : [],
         rubros: lista.rubros ? await d.rubros.listar() : [],
         tiposDeLabor: lista.tiposDeLabor ? await d.tiposDeLabor.listar() : [],
+        ciclosParaLabor: await this.ciclosAbiertos(lista.ciclosParaLabor),
       };
     });
+  }
+
+  private async ciclosAbiertos(pedidos: boolean): Promise<CicloParaLaborDto[]> {
+    return pedidos ? paraLabor(await this.dependencias.ciclos.listar({})) : [];
   }
 }

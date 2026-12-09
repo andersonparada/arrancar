@@ -20,6 +20,16 @@ export interface ParcelaParaSembrarDto {
   activo: boolean;
 }
 
+/** Un ciclo abierto con sus parcelas, para registrar una labor sin ver montos ni pedir `ciclos.ver`. */
+export interface CicloParaLaborDto {
+  id: string;
+  codigo: string;
+  nombre: string;
+  localidadId: string;
+  estado: 'planificado' | 'en_curso';
+  parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string }>;
+}
+
 /**
  * Lo que las ventanas de Cultivos ofrecen para elegir sin pedir los permisos de Parcelas ni de los catálogos de
  * Cultivos; lo que quien llama no necesita va vacío.
@@ -32,4 +42,6 @@ export interface CatalogosDeCultivosDto {
   destinos: DestinoDto[];
   rubros: RubroDto[];
   tiposDeLabor: TipoDeLaborDto[];
+  /** Los ciclos abiertos de las localidades del usuario, solo para quien ve o registra labores. */
+  ciclosParaLabor: CicloParaLaborDto[];
 }

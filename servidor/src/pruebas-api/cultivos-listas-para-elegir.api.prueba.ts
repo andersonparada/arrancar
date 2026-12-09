@@ -102,7 +102,7 @@ describe('listas para elegir de Cultivos por API', () => {
     expect((await conCostos.get(RUTA)).cuerpo.rubros.length).toBeGreaterThan(0);
   });
 
-  it('quien registra labores recibe tipos de labor y parcelas, pero no rubros ni cultivos', async () => {
+  it('quien registra labores recibe tipos de labor y ciclos abiertos, pero no parcelas, rubros ni cultivos', async () => {
     const jornalero = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Anota',
       apellidos: 'Labores',
@@ -113,6 +113,8 @@ describe('listas para elegir de Cultivos por API', () => {
 
     expect(respuesta.estado).toBe(200);
     expect(respuesta.cuerpo.tiposDeLabor.length).toBeGreaterThan(0);
+    expect(Array.isArray(respuesta.cuerpo.ciclosParaLabor)).toBe(true);
+    expect(respuesta.cuerpo.parcelas).toEqual([]);
     expect(respuesta.cuerpo.rubros).toEqual([]);
     expect(respuesta.cuerpo.cultivos).toEqual([]);
   });

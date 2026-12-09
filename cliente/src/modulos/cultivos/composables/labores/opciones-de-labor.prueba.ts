@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Jornalero } from '../../servicios/jornaleros.api';
 import type { TipoDeLabor } from '../../servicios/tipos-de-labor.api';
-import { opcionesDeJornaleros, opcionesDeTiposDeLabor, tiposEnFichas } from './opciones-de-labor';
+import {
+  opcionesDeCiclosParaLabor,
+  opcionesDeJornaleros,
+  opcionesDeParcelasDelCiclo,
+  opcionesDeTiposDeLabor,
+  tiposEnFichas,
+} from './opciones-de-labor';
 
 const tipo = (id: string, nombre: string, activo = true): TipoDeLabor => ({
   id,
@@ -69,5 +75,29 @@ describe('jornaleros para elegir', () => {
       ['4'],
     );
     expect(opciones.map(({ texto }) => texto)).toEqual(['Elija el jornalero', 'Beto (sin IGSS)', 'Zoila']);
+  });
+});
+
+describe('ciclos y parcelas para registrar una labor', () => {
+  const ciclo = (id: string, codigo: string) => ({
+    id,
+    codigo,
+    nombre: 'Tabaco',
+    localidadId: 'l',
+    estado: 'en_curso' as const,
+    parcelas: [
+      { parcelaId: 'p2', parcelaCodigo: 'B', parcelaNombre: 'Baja' },
+      { parcelaId: 'p1', parcelaCodigo: 'A', parcelaNombre: 'Alta' },
+    ],
+  });
+
+  it('quien no ve ciclos igual elige entre los abiertos que entrega el catálogo, por nombre', () => {
+    const opciones = opcionesDeCiclosParaLabor([ciclo('c2', 'CI-2'), ciclo('c1', 'CI-1')], []);
+    expect(opciones.map(({ texto }) => texto)).toEqual(['Elija el ciclo', 'CI-1 · Tabaco', 'CI-2 · Tabaco']);
+  });
+
+  it('las parcelas salen del ciclo del catálogo, por nombre', () => {
+    const textos = opcionesDeParcelasDelCiclo(ciclo('c1', 'CI-1')).map(({ texto }) => texto);
+    expect(textos).toEqual(['Todo el ciclo', 'A · Alta', 'B · Baja']);
   });
 });
