@@ -29,7 +29,15 @@ export type ClaveDeConceptoDeSistema =
   | 'gasto_de_anticipo'
   | 'gasto_de_anticipo_de_activo'
   | 'anticipo_no_liquidado'
-  | 'devolucion_de_anticipo';
+  | 'devolucion_de_anticipo'
+  | 'pago_de_planilla'
+  | 'efectivo_para_planilla'
+  | 'devolucion_de_efectivo_para_planilla'
+  | 'faltante_de_efectivo_de_planilla'
+  | 'pago_de_cuotas_igss'
+  | 'pago_de_isr_retenido'
+  | 'pago_de_retencion_a_tercero'
+  | 'anticipo_de_salario';
 
 /** Una parte del movimiento clasificada con un concepto de sistema; las partes suman el monto. */
 export interface LineaDeConcepto {

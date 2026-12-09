@@ -3,7 +3,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const RUTA = '/api/bancos/conceptos';
-const CONCEPTOS_DE_SISTEMA = 27;
+const CONCEPTOS_DE_SISTEMA = 35;
 const CONCEPTOS_SUGERIDOS = 16;
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -42,6 +42,7 @@ describe('conceptos por API', () => {
         .sort(),
     ).toEqual([
       'adelanto_de_tarjeta_de_credito',
+      'anticipo_de_salario',
       'anticipo_no_liquidado',
       'anticipo_por_liquidar',
       'anulacion_de_apertura',
@@ -52,14 +53,21 @@ describe('conceptos por API', () => {
       'devolucion_a_cliente',
       'devolucion_de_anticipo',
       'devolucion_de_efectivo_para_pagos',
+      'devolucion_de_efectivo_para_planilla',
       'devolucion_de_fondo_de_caja_chica',
       'efectivo_para_pagos',
+      'efectivo_para_planilla',
       'faltante_de_efectivo',
+      'faltante_de_efectivo_de_planilla',
       'fondo_de_caja_chica',
       'gasto_de_anticipo',
       'gasto_de_anticipo_de_activo',
       'pago_a_proveedor',
       'pago_a_proveedor_de_activo',
+      'pago_de_cuotas_igss',
+      'pago_de_isr_retenido',
+      'pago_de_planilla',
+      'pago_de_retencion_a_tercero',
       'pago_de_tarjeta_de_credito',
       'reintegro_de_caja_chica',
       'reintegro_de_caja_chica_de_activo',

@@ -88,6 +88,33 @@ export const CONCEPTOS_DE_SISTEMA: readonly ConceptoInicial[] = [
     ...operacion('Cobros a clientes'),
     esCargoBancario: true,
   }),
+  // PL-0b: Planilla. El efectivo de planilla se comporta como el de pagos a proveedores (retiro, depósito y faltante).
+  concepto('pago_de_planilla', 'Pago de planilla', { aplicaA: 'debito', ...operacion('Pagos de planilla') }),
+  concepto('efectivo_para_planilla', 'Efectivo para planilla', { aplicaA: 'debito', ...sinFlujo }),
+  concepto('devolucion_de_efectivo_para_planilla', 'Devolución de efectivo para planilla', {
+    aplicaA: 'credito',
+    ...sinFlujo,
+  }),
+  concepto('faltante_de_efectivo_de_planilla', 'Faltante de efectivo de planilla', {
+    aplicaA: 'debito',
+    ...operacion('Faltante de efectivo de planilla'),
+  }),
+  concepto('pago_de_cuotas_igss', 'Pago de cuotas de IGSS, IRTRA e INTECAP', {
+    aplicaA: 'debito',
+    ...operacion('Cuotas de IGSS, IRTRA e INTECAP'),
+  }),
+  concepto('pago_de_isr_retenido', 'Pago de ISR retenido de planilla', {
+    aplicaA: 'debito',
+    ...operacion('Pago de impuestos'),
+  }),
+  concepto('pago_de_retencion_a_tercero', 'Pago de retenciones a terceros', {
+    aplicaA: 'debito',
+    ...operacion('Retenciones de planilla pagadas a terceros'),
+  }),
+  concepto('anticipo_de_salario', 'Anticipos de salario', {
+    aplicaA: 'debito',
+    ...operacion('Anticipos de salario'),
+  }),
   // TC-1: tarjetas de crédito (las tarjetas no entran al flujo de efectivo; su pago sí, con la política que elija la empresa).
   concepto('pago_de_tarjeta_de_credito', 'Pago de tarjetas de crédito', {
     aplicaA: 'ambos',
