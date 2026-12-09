@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { PartoConCriasConHistoria } from '../../../dominio/errores-de-reproduccion.js';
+import { CriasDelPartoNoVisibles, PartoConCriasConHistoria } from '../../../dominio/errores-de-reproduccion.js';
 import type { Parto } from '../../../dominio/parto.js';
 import type { PartoDto, SolicitudDeAnulacionDeParto } from '../../dto/reproduccion.dto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
@@ -21,6 +21,7 @@ export class AnularParto {
    * `eliminar` por cría bajo `ganaderia.animales`. Todo en la misma transacción.
    * @throws RecursoNoEncontrado si el parto no existe o no se ve.
    * @throws CambioSinEfecto si ya estaba anulado; MotivoMuyCorto si el motivo no sirve.
+   * @throws CriasDelPartoNoVisibles si alguna cría no se ve (p. ej. está en otra finca).
    * @throws PartoConCriasConHistoria si alguna cría ya tiene historia (eventos, traslados, otra categoría).
    */
   ejecutar(operador: Operador, { partoId, solicitud }: Anulacion): Promise<PartoDto> {
@@ -30,6 +31,7 @@ export class AnularParto {
       const anterior = await consultasDePartos.obtener(partoId);
       parto.anular({ por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo });
       const criasIds = await partos.criasDelParto(partoId);
+      this.exigirTodasLasCrias(parto, criasIds);
       await this.exigirCriasSinHistoria(criasIds);
       await partos.guardar(parto);
       const lactancia = await lactancias.eliminarDelParto(partoId);
@@ -48,6 +50,12 @@ export class AnularParto {
 
   private registro(parto: Parto) {
     return { recurso: 'ganaderia.reproduccion', registroId: parto.id.valor };
+  }
+
+  /** Una cría que ya no se ve (se trasladó a otra finca) no se podría revisar ni borrar: se rechaza. */
+  private exigirTodasLasCrias(parto: Parto, criasIds: string[]): void {
+    if (criasIds.length !== parto.instantanea().criasVivas)
+      throw new CriasDelPartoNoVisibles('Alguna cría del parto no está a su alcance: no se puede anular el parto.');
   }
 
   /** Una cría con historia no se borra: sería destruir existencias. Primero hay que darle de baja o deshacer su historia. */

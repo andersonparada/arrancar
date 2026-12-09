@@ -45,6 +45,11 @@ export class SecadoInvalido extends DatoInvalido {
   readonly codigo = 'secado_invalido';
 }
 
+/** Alguna cría del parto no se ve (otra finca): no se puede anular el parto sin revisarla. */
+export class CriasDelPartoNoVisibles extends ReglaDeNegocioInfringida {
+  readonly codigo = 'crias_del_parto_no_visibles';
+}
+
 /** Las crías del parto ya tienen historia (eventos, traslados, otra categoría): no se puede anular el parto. */
 export class PartoConCriasConHistoria extends ReglaDeNegocioInfringida {
   readonly codigo = 'parto_con_crias_con_historia';

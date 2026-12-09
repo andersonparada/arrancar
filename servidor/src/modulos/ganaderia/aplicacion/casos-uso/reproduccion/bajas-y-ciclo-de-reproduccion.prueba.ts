@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { LactanciaNoAbierta, PartoConCriasConHistoria } from '../../../dominio/errores-de-reproduccion.js';
+import {
+  CriasDelPartoNoVisibles,
+  LactanciaNoAbierta,
+  PartoConCriasConHistoria,
+} from '../../../dominio/errores-de-reproduccion.js';
 import { diagnostico, escenario, operador, parto, servicio } from '../../../pruebas/escenario-de-reproduccion.js';
 
 let e: Awaited<ReturnType<typeof escenario>>;
@@ -33,6 +37,15 @@ describe('anular un parto', () => {
     await expect(
       e.anular.ejecutar(operador, { partoId: registrado.id, solicitud: { motivo: 'Por equivocación' } }),
     ).rejects.toThrow(PartoConCriasConHistoria);
+  });
+
+  it('no se anula si alguna cría no se ve (está en otra finca)', async () => {
+    const { parto: registrado } = await e.parto.ejecutar(operador, parto(e.vaca));
+    e.partos.criasPorParto.set(registrado.id, []);
+
+    await expect(
+      e.anular.ejecutar(operador, { partoId: registrado.id, solicitud: { motivo: 'Por equivocación' } }),
+    ).rejects.toThrow(CriasDelPartoNoVisibles);
   });
 
   it('el motivo es obligatorio', async () => {
