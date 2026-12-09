@@ -29,6 +29,13 @@ const CAMPOS_QUE_FIJAN_LA_CATEGORIA = [
 const cambiaLoQueFijaLaCategoria = (anterior: FichaDeAnimalDto, solicitud: SolicitudDeEdicionDeAnimal): boolean =>
   CAMPOS_QUE_FIJAN_LA_CATEGORIA.some((campo) => anterior[campo] !== solicitud[campo]);
 
+/** La madre y el padre solo se vuelven a leer si cambiaron: el animal puede ver una finca y su madre estar en otra. */
+const referenciasQueCambiaron = (solicitud: SolicitudDeEdicionDeAnimal, anterior: FichaDeAnimalDto) => ({
+  razaId: solicitud.razaId,
+  madreId: solicitud.madreId === anterior.madreId ? null : solicitud.madreId,
+  padreId: solicitud.padreId === anterior.padreId ? null : solicitud.padreId,
+});
+
 export class EditarAnimal {
   constructor(private readonly dependencias: DependenciasDeAnimales) {}
 
@@ -82,9 +89,17 @@ export class EditarAnimal {
     exigirFechaNoFutura(solicitud.fechaDeNacimiento, hoy, 'Fecha de nacimiento');
     if (solicitud.especie !== anterior.especie)
       exigirEspecieUsable(solicitud.especie, await configuracion.especiesHabilitadas(operador));
-    await exigirReferenciasDelAnimal(this.dependencias, solicitud, solicitud.especie);
-    if (solicitud.fechaDeAlta !== anterior.fechaDeAlta && (await historiales.tieneHistoriaPosteriorAlAlta(anterior.id)))
-      throw new AnimalConHistoria('Con historia posterior al alta ya no se puede cambiar la fecha de alta.');
+    await exigirReferenciasDelAnimal(
+      this.dependencias,
+      referenciasQueCambiaron(solicitud, anterior),
+      solicitud.especie,
+    );
+    const cambiaAlta = solicitud.fechaDeAlta !== anterior.fechaDeAlta;
+    const cambiaClase = solicitud.especie !== anterior.especie || solicitud.sexo !== anterior.sexo;
+    if ((cambiaAlta || cambiaClase) && (await historiales.tieneHistoriaPosteriorAlAlta(anterior.id)))
+      throw new AnimalConHistoria(
+        'Con historia posterior al alta ya no se puede cambiar la fecha de alta, el sexo ni la especie.',
+      );
   }
 
   /** Si cambiar el sexo o la especie deja a la categoría sin sentido, la corrige con la que se eligió. */
