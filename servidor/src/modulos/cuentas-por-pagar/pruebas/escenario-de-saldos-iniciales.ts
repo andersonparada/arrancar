@@ -27,6 +27,8 @@ export class EscenarioDeSaldosIniciales {
   readonly proveedores = new ProveedoresEnMemoria();
   readonly condiciones = new CondicionesEnMemoria();
   readonly auditoria = new AuditoriaEnMemoria();
+  readonly monedas = new MonedasEnMemoria();
+  readonly tiposDeCambio = new TiposDeCambioEnMemoria();
   readonly crear: CrearSaldoInicial;
   readonly corregir: CorregirSaldoInicial;
   readonly eliminar: EliminarSaldoInicial;
@@ -44,8 +46,8 @@ export class EscenarioDeSaldosIniciales {
       proveedores: this.proveedores,
       condiciones: this.condiciones,
       plazo: new PlazoFijo(1),
-      monedas: new MonedasEnMemoria(),
-      tiposDeCambio: new TiposDeCambioEnMemoria(),
+      monedas: this.monedas,
+      tiposDeCambio: this.tiposDeCambio,
       auditoria: this.auditoria,
       reloj: new RelojFijo('2026-03-15'),
     };

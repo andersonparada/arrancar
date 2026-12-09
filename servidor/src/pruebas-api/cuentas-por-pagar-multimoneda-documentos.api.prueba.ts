@@ -239,11 +239,23 @@ describe('saldos iniciales en dólares', () => {
 
     const corregido = await propietario().put(
       `${RUTA}/saldos-iniciales/${creado.cuerpo.id}`,
-      solicitud({ serie: 'USD' }),
+      solicitud({ serie: 'USD', moneda: 'GTQ' }),
     );
 
     expect(corregido.estado, JSON.stringify(corregido.cuerpo)).toBe(200);
     expect(corregido.cuerpo).toMatchObject({ moneda: 'GTQ', totalEnQuetzales: '1000.00' });
+  });
+
+  it('corregir sin moneda conserva la moneda guardada', async () => {
+    const creado = await propietario().post(`${RUTA}/saldos-iniciales`, solicitud({ moneda: 'USD' }));
+
+    const corregido = await propietario().put(
+      `${RUTA}/saldos-iniciales/${creado.cuerpo.id}`,
+      solicitud({ serie: 'USD' }),
+    );
+
+    expect(corregido.estado, JSON.stringify(corregido.cuerpo)).toBe(200);
+    expect(corregido.cuerpo).toMatchObject({ moneda: 'USD', totalEnQuetzales: creado.cuerpo.totalEnQuetzales });
   });
 
   it('con Multimoneda apagado solo se admite el quetzal', async () => {

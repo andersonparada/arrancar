@@ -6610,3 +6610,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2026-12-02 · MM-C2, corrección de la revisión de Opus: la ficha de una nota da el tope de «Diferencia menor» en la
   moneda del documento (antes en quetzales) y los avisos y errores de saldos, ajustes, aplicaciones y saldos iniciales
   nombran la moneda del documento (`montoEnMoneda`) en vez de poner «Q» a dólares. Pruebas unitarias y de API.
+- 2026-12-02 · MM-C2, segunda corrección de la revisión de Opus: corregir un saldo inicial sin `moneda` conserva la moneda
+  guardada (antes lo pasaba a quetzales sin avisar); para pasarlo a quetzales hay que mandar `moneda: 'GTQ'`.

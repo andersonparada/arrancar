@@ -1847,7 +1847,8 @@ de su fecha **sin pedir confirmación** si falta la publicación (se usa el ante
 operación ya ocurrió y bloquear el registro de un documento por esto sería peor; el saldo inicial sí pide confirmación
 (`confirmarTipoAnterior`), igual que el libro.
 
-**Saldos iniciales.** La solicitud trae `moneda` (opcional, GTQ) y `confirmarTipoAnterior`. `ResolutorDeMonedaDelSaldo`
+**Saldos iniciales.** Al **corregir**, si la solicitud no trae `moneda` se conserva la moneda guardada (cambiarla a quetzales
+exige mandar `GTQ`). La solicitud trae `moneda` (opcional, GTQ al crear) y `confirmarTipoAnterior`. `ResolutorDeMonedaDelSaldo`
 exige la moneda entre las disponibles (`moneda_no_disponible`) y toma la referencia de la **fecha de corte** (día anterior a
 la fecha de inicio, V-7); montos, retenciones y saldo pendiente van en la moneda. La ficha y la lista suman `moneda`,
 `tipoDeCambio`, `totalEnQuetzales` y `retencionesEnQuetzales`. Corregir vuelve a resolver la moneda (cambiarla a GTQ deja tipo 1). Excel:
