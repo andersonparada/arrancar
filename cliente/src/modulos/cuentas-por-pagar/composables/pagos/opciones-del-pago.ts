@@ -168,7 +168,10 @@ export function opcionesDeCuentasParaNotas(
   medios: MediosDePago | null,
   vistas: readonly CuentaDeNota[],
 ): OpcionBuscable<string>[] {
-  const deBancos = cuentasDeSiempre(medios).map((cuenta) => ({ valor: cuenta.cuentaBancariaId, texto: cuenta.nombre }));
+  const deBancos = cuentasDeSiempre(medios, null).map((cuenta) => ({
+    valor: cuenta.cuentaBancariaId,
+    texto: cuenta.nombre,
+  }));
   const deNotas = vistas.map((cuenta) => ({ valor: cuenta.cuentaBancariaId, texto: cuenta.cuentaBancariaNombre }));
   const unicas = new Map((deBancos.length > 0 ? deBancos : deNotas).map((opcion) => [opcion.valor, opcion]));
   return [...unicas.values()].sort(porTexto);

@@ -222,9 +222,8 @@ export function solicitudDePago(
         paraAbonoEnCuenta: edicion.paraAbonoEnCuenta,
       };
     case 'nota_de_debito':
-      return { ...base, ...extrasDeMoneda(edicion, caso), forma: 'nota_de_debito', cuentaBancariaId: edicion.medio };
     case 'tarjeta':
-      return { ...base, ...extrasDeMoneda(edicion, caso), forma: 'tarjeta', cuentaBancariaId: edicion.medio };
+      return { ...base, ...extrasDeMoneda(edicion, caso), forma: edicion.forma, cuentaBancariaId: edicion.medio };
     case 'nota_ligada':
       return { ...base, forma: 'nota_ligada', movimientoId: edicion.movimientoId };
     default:

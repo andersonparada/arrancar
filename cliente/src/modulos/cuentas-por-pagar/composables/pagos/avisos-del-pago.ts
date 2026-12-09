@@ -71,7 +71,11 @@ function avisosDeLaLineaConTarjeta({ cargo }: LineaDelPago, fecha: string, datos
 
 const avisoDeRetencionConTarjeta = (lineas: readonly LineaDelPago[]): string[] =>
   lineas.some(({ cargo }) => tieneRetencion(cargo))
-    ? [TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto(formatearMonto(textoDeCentavos(totalDelPago(lineas))))]
+    ? [
+        TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto(
+          formatearMonto(textoDeCentavos(totalDelPago(lineas)), lineas[0]?.cargo.moneda),
+        ),
+      ]
     : [];
 
 function avisoDelPosfechado(edicion: EdicionDePago, hoy: string): string[] {
@@ -126,7 +130,7 @@ export function avisosDelPago({ edicion, datos, lineas, hoy, nota, tipoAcordado 
     return [
       ...avisoDeRetencionConTarjeta(lineas),
       ...lineas.flatMap((linea) => avisosDeLaLineaConTarjeta(linea, fecha, datos)),
-      ...avisoDeBancarizacion(lineas, datos),
+      ...avisoDeBancarizacion(lineas, datos, tipoAcordado),
     ];
   }
   return [

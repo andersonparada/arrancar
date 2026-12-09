@@ -13,7 +13,6 @@ const cuenta = (cuentaBancariaId: string, tipo: CuentaParaPagar['tipo']): Cuenta
   moneda: 'GTQ',
   bancoNombre: null,
   numero: '1',
-  moneda: 'GTQ',
   saldoCentavos: 0,
   tipo,
   limiteDeCreditoCentavos: null,
