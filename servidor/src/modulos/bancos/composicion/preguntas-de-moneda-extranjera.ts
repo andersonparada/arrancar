@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/multimoneda.contratos.js';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ResponderOperacionesConTipoPorRevisarDeBancos } from '../aplicacion/casos-uso/ordenes/responder-operaciones-con-tipo-por-revisar.js';
 import { ResponderPartidasEnMonedaExtranjeraDeBancos } from '../aplicacion/casos-uso/ordenes/responder-partidas-en-moneda-extranjera.js';
@@ -11,9 +12,14 @@ import { ConsultasDeMonedaExtranjeraDrizzle } from '../infraestructura/persisten
  */
 export function respuestasDeMonedaExtranjeraComponidas(): FastifyPluginAsync {
   const consultas = new ConsultasDeMonedaExtranjeraDrizzle();
+  const { unidadDeTrabajo } = dependenciasCompartidas();
   const partidas = new ResponderPartidasEnMonedaExtranjeraDeBancos(consultas);
   const porRevisar = new ResponderOperacionesConTipoPorRevisarDeBancos(consultas);
-  mediador.responder('bancos', 'multimoneda.partidas_en_moneda_extranjera', (rango) => partidas.ejecutar(rango));
-  mediador.responder('bancos', 'multimoneda.operaciones_con_tipo_por_revisar', (rango) => porRevisar.ejecutar(rango));
+  mediador.responder('bancos', 'multimoneda.partidas_en_moneda_extranjera', (rango, operador) =>
+    unidadDeTrabajo.ejecutar(operador, () => partidas.ejecutar(rango)),
+  );
+  mediador.responder('bancos', 'multimoneda.operaciones_con_tipo_por_revisar', (rango, operador) =>
+    unidadDeTrabajo.ejecutar(operador, () => porRevisar.ejecutar(rango)),
+  );
   return async () => {};
 }

@@ -2349,6 +2349,15 @@ en la tabla y en `docs/PLAN.md`), no como parte de un MM-C5 «hecho»; hoy la ve
 había quedado vivo aunque el evento ya lleva moneda, tipo y equivalente en quetzales: se levantó, como pedía MM-C3 (código, error y
 pruebas); la prueba de API ahora exige el ajuste en dólares con su equivalente.
 
+(6) Correcciones de la segunda revisión de Opus. Servidor: las dos respuestas de Bancos a Multimoneda (MM-B5) ahora abren su unidad
+de trabajo como las de Cuentas por pagar (`composicion/preguntas-de-moneda-extranjera.ts`), con una prueba por las rutas reales
+del diferencial. Cliente: el efectivo y el cheque de apertura solo pagan quetzales (PU-13). En el reparto de efectivo, `conLosCargos`
+incluye solo las contraseñas con cargos en GTQ, `lineasDelProveedor` descarta los de otra moneda (así los totales, el umbral de
+bancarización y lo que queda del retiro nunca suman dólares como quetzales), la ventana del proveedor muestra solo lo pagable en
+efectivo y un aviso que manda a pagar lo demás con cheque o transferencia desde Nuevo pago. En Nuevo pago, `formasDisponibles` no
+ofrece «cheque de apertura» si no hay un saldo inicial en quetzales (`sirveParaLaForma` filtra por moneda); la cuenta de apertura
+sigue disponible. Pruebas: `reparto-de-efectivo` y `opciones-del-pago` con cargos en USD.
+
 Pendientes de MM-C5 (ahora MM-C7): el «diferencial realizado estimado por cargo» en Nuevo pago. Depende del método de la empresa (regla contable
 que el cliente no debe adivinar), así que se hace con un servicio del servidor que lo estime y el cliente solo lo muestre; hoy se
 muestra el equivalente del total, no el diferencial (decisión conservadora). Falta también el QA en el navegador.

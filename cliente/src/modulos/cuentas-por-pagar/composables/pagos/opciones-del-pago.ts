@@ -8,7 +8,7 @@ import type {
   ProveedorPorPagar,
 } from '../../servicios/tipos-de-pagos';
 import { textoDeCentavos } from '../dinero';
-import { esFormaDeApertura } from './edicion-de-pago';
+import { esFormaDeApertura, sirveParaLaForma } from './edicion-de-pago';
 import { cuentaSirveParaLaDeuda } from './moneda-del-pago';
 
 export const ETIQUETAS_DE_FORMA: Record<FormaDePagoNuevo, string> = {
@@ -41,14 +41,15 @@ const ORDEN_DE_FORMAS: FormaDePagoNuevo[] = [
 
 /**
  * Las pestañas que el usuario puede usar: por permiso y, las dos de apertura, solo si el proveedor elegido tiene saldos
- * iniciales por pagar. Con `cargos` en `null` (todavía sin proveedor) solo cuenta el permiso.
+ * iniciales por pagar (y la de cheque de apertura, solo en quetzales: PU-13). Con `cargos` en `null` (todavía sin proveedor) solo cuenta el permiso.
  */
 export function formasDisponibles(
   puede: (permiso: string) => boolean,
   cargos: readonly CargoParaPagar[] | null,
 ): FormaDePagoNuevo[] {
-  const hayInicial = cargos === null || cargos.some(({ origen }) => origen === 'saldo_inicial');
-  return ORDEN_DE_FORMAS.filter((forma) => puede(PERMISO_DE_FORMA[forma]) && (!esFormaDeApertura(forma) || hayInicial));
+  const hayCargosPara = (forma: FormaDePagoNuevo): boolean =>
+    cargos === null || !esFormaDeApertura(forma) || cargos.some((cargo) => sirveParaLaForma(cargo, forma));
+  return ORDEN_DE_FORMAS.filter((forma) => puede(PERMISO_DE_FORMA[forma]) && hayCargosPara(forma));
 }
 
 const porTexto = (a: { texto: string }, b: { texto: string }): number =>

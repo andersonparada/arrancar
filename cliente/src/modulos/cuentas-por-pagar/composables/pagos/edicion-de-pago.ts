@@ -69,8 +69,12 @@ export interface LineaDelPago {
 export const esFormaDeApertura = (forma: FormaDePago): boolean =>
   forma === 'cuenta_de_apertura' || forma === 'cheque_de_apertura';
 
+/** El cheque de apertura (como el efectivo) solo paga cargos en quetzales: el servidor lo exige (PU-13). */
+export const formaSoloEnQuetzales = (forma: FormaDePago): boolean => forma === 'cheque_de_apertura';
+
 export const sirveParaLaForma = (cargo: CargoParaPagar, forma: FormaDePagoNuevo): boolean =>
-  !esFormaDeApertura(forma) || cargo.origen === 'saldo_inicial';
+  (!esFormaDeApertura(forma) || cargo.origen === 'saldo_inicial') &&
+  (!formaSoloEnQuetzales(forma) || cargo.moneda === 'GTQ');
 
 /** Los cargos pagables de las contraseñas incluidas, en el orden del servidor (por contraseña y vencimiento). */
 export function cargosIncluidos(edicion: EdicionDePago, datos: ParaPagar): CargoParaPagar[] {
