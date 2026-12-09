@@ -27,6 +27,9 @@ const ENCABEZADOS = [
   'Localidad',
   'Fecha de inicio',
   'Fecha de fin estimada',
+  'Fecha de celebración (si hay contrato escrito)',
+  'Antigüedad desde (si no, la fecha de inicio)',
+  'Motivo de la antigüedad (obligatorio si difiere del inicio)',
 ];
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -57,6 +60,9 @@ const fila = (cambios: Record<number, unknown> = {}) => {
     nombres.localidad,
     new Date(Date.UTC(2026, 2, 2)),
     new Date(Date.UTC(2026, 5, 30)),
+    null,
+    null,
+    null,
   ];
   Object.entries(cambios).forEach(([indice, valor]) => (base[Number(indice)] = valor));
   return base;
@@ -158,6 +164,34 @@ describe('importar trabajadores desde Excel', () => {
     expect(columnas).toContainEqual([3, 'Puesto']);
     const lista = (await cuenta.propietario.get(RUTA)).cuerpo as Array<{ nombre: string }>;
     expect(lista.some((t) => t.nombre.startsWith('Zoila'))).toBe(false);
+  });
+
+  it('lleva la antigüedad anterior al sistema con su motivo y la fecha de celebración del contrato escrito', async () => {
+    const antes = new Date(Date.UTC(2024, 0, 10));
+    const sinMotivo = await subir(cuenta.propietario, await archivo([fila({ 0: 'Sin', 14: antes })]), false);
+    const contenido = await archivo([
+      fila({
+        0: 'Antigua',
+        1: 'Cargada',
+        14: antes,
+        15: 'Carga inicial de la finca',
+        13: new Date(Date.UTC(2026, 2, 2)),
+      }),
+    ]);
+
+    const real = await subir(cuenta.propietario, contenido, false);
+
+    expect(sinMotivo.cuerpo.guardado).toBe(false);
+    expect(sinMotivo.cuerpo.errores[0].mensaje).toContain('motivo');
+    expect(real.cuerpo, JSON.stringify(real.cuerpo)).toMatchObject({ guardado: true, filas: 1 });
+    const lista = (await cuenta.propietario.get(RUTA)).cuerpo as Array<{ id: string; nombre: string }>;
+    const nuevo = lista.find((t) => t.nombre.startsWith('Antigua'))!;
+    const ficha = (await cuenta.propietario.get(`${RUTA}/${nuevo.id}`)).cuerpo;
+    expect(ficha.relaciones[0]).toMatchObject({
+      antiguedadDesde: '2024-01-10',
+      contratoEscrito: true,
+      fechaDeCelebracion: '2026-03-02',
+    });
   });
 
   it('importar exige su permiso', async () => {

@@ -142,6 +142,7 @@ const datosDeLaPersona = ({
   numeroDeAfiliacion: trabajador.numeroDeAfiliacion,
   sinDocumento: dpi === null || dpi === '',
   inicioDeLaRelacion: relacion.fechaDeInicio,
+  antiguedadDesde: relacion.antiguedadDesde,
   esMadre: trabajador.esMadre,
 });
 

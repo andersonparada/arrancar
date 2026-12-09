@@ -19,6 +19,7 @@ import { contratoDeAltaRapida } from './contrato-de-alta-rapida.js';
 import { datosDeLaFichaRapida } from './datos-de-la-ficha-rapida.js';
 import { agregarCondicion } from '../condiciones/agregar-condicion.js';
 import { contextoDelTercero, revisarFichaNueva } from '../trabajadores/ayudas-de-la-ficha.js';
+import { auditarAntiguedadElegida, revisarAntiguedadElegida } from '../trabajadores/motivo-de-antiguedad.js';
 import { codigoDeTrabajador } from '../trabajadores/crear-trabajador.js';
 import {
   fichaParaAuditar,
@@ -190,12 +191,20 @@ export class AltaRapidaDeTrabajadores {
 
   private async crearRelacion(operador: Operador, ficha: Trabajador, lote: Lote): Promise<RelacionLaboral> {
     const { solicitud, puesto } = lote;
+    const trabajadorId = ficha.id.valor;
+    const propuesta = solicitud.fechaDeInicio;
+    const elegida = revisarAntiguedadElegida({
+      solicitada: solicitud.antiguedadDesde ?? null,
+      propuesta,
+      motivo: solicitud.motivoDeLaAntiguedad,
+    });
     const relacion = RelacionLaboral.crear(Identificador.desde(operador.empresaId), {
-      trabajadorId: ficha.id.valor,
-      datos: contratoDeAltaRapida(solicitud, puesto.naturalezaDeLaLabor),
+      trabajadorId,
+      datos: contratoDeAltaRapida(solicitud, puesto.naturalezaDeLaLabor, elegida),
       ubicacion: { localidadId: solicitud.localidadId, grupoDePagoId: solicitud.grupoDePagoId },
     });
     await this.dependencias.relaciones.agregar(relacion);
+    await auditarAntiguedadElegida(this.dependencias.auditoria, { trabajadorId, propuesta, elegida });
     return relacion;
   }
 }

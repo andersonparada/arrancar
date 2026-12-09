@@ -32,7 +32,7 @@ function pagoDeLaNovedad(
   contexto: ContextoDeCalculo,
 ): PagoDeSuspension | null {
   const { novedad, concepto, cubiertos } = datos;
-  const antiguedad = { desde: contexto.entrada.trabajador.inicioDeLaRelacion, hasta: novedad.fecha };
+  const antiguedad = { desde: contexto.entrada.trabajador.antiguedadDesde, hasta: novedad.fecha };
   const escalon = escalonQueCorresponde(contexto.entrada.suspension.escala, antiguedad);
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, novedad.fecha);
   const diario = tramo === undefined ? null : salarioDiario(tramo.condicion, contexto.convencion);

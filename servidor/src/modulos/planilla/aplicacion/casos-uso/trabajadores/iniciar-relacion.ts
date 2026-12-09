@@ -14,6 +14,7 @@ import type {
   VistaDelTrabajador,
 } from '../../dto/trabajador.dto.js';
 import { antiguedadPropuesta } from './antiguedad-propuesta.js';
+import { auditarAntiguedadElegida, revisarAntiguedadElegida } from './motivo-de-antiguedad.js';
 import { agregarCondicion } from '../condiciones/agregar-condicion.js';
 import {
   fichaDe,
@@ -47,17 +48,19 @@ export class IniciarRelacion {
       const trabajador = await trabajadorExistente(dependencias.trabajadores, trabajadorId);
       await this.exigirReingresable(trabajadorId, datos.fechaDeInicio);
       const datosDeCondicion = await this.condicionDelReingreso(trabajador, { datos, condicion, vista });
-      const antiguedadDesde = await this.antiguedadDeLaRelacion(operador, {
+      const { propuesta, elegida } = await this.antiguedadDeLaRelacion(operador, {
         trabajadorId,
         solicitada: datos,
         condicion,
       });
+      const { motivoDeLaAntiguedad: _motivo, ...propios } = datos;
       const relacion = await this.abrirRelacion(operador, {
         trabajador,
-        datos: { ...datos, antiguedadDesde },
+        datos: { ...propios, antiguedadDesde: elegida.antiguedadDesde },
         datosDeCondicion,
       });
       await this.auditar(trabajadorId, relacion);
+      await auditarAntiguedadElegida(dependencias.auditoria, { trabajadorId, propuesta, elegida });
       return fichaDe(dependencias, operador, { trabajadorId, vista });
     });
   }
@@ -85,7 +88,7 @@ export class IniciarRelacion {
     );
   }
 
-  /** La que pide el usuario; si no, la propuesta por las cuatro condiciones de §23.7.4. */
+  /** La propuesta por las cuatro condiciones de §23.7.4 y la elegida: la pedida solo si trae motivo. */
   private async antiguedadDeLaRelacion(
     operador: Operador,
     {
@@ -93,15 +96,19 @@ export class IniciarRelacion {
       solicitada,
       condicion,
     }: { trabajadorId: string; solicitada: SolicitudDeRelacion; condicion: Reingreso['condicion'] },
-  ): Promise<string> {
-    if (solicitada.antiguedadDesde !== null) return solicitada.antiguedadDesde;
+  ): Promise<{ propuesta: string; elegida: { antiguedadDesde: string; motivo: string | null } }> {
     const puesto = await this.dependencias.puestos.obtener(condicion.puestoId);
     const propuesta = await antiguedadPropuesta(this.dependencias, operador, {
       trabajadorId,
       fechaDeInicio: solicitada.fechaDeInicio,
       naturalezaDelPuesto: puesto.naturalezaDeLaLabor,
     });
-    return propuesta.antiguedadDesde;
+    const elegida = revisarAntiguedadElegida({
+      solicitada: solicitada.antiguedadDesde,
+      propuesta: propuesta.antiguedadDesde,
+      motivo: solicitada.motivoDeLaAntiguedad,
+    });
+    return { propuesta: propuesta.antiguedadDesde, elegida };
   }
 
   private async exigirReingresable(trabajadorId: string, fechaDeInicio: string): Promise<void> {

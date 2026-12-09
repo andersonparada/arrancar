@@ -50,10 +50,29 @@ describe('contrato de la relación (§23.3)', () => {
 
   it('la antigüedad se propone desde el inicio y no puede pedirse posterior a él', async () => {
     const posterior = await altaConRelacion({ antiguedadDesde: '2026-03-03' });
-    const anterior = await altaConRelacion({ antiguedadDesde: '2025-01-15' });
+    const anterior = await altaConRelacion({
+      antiguedadDesde: '2025-01-15',
+      motivoDeLaAntiguedad: 'Trabajaba antes del sistema',
+    });
 
     expect(posterior.estado).toBe(400);
     expect(anterior.cuerpo.relaciones[0].antiguedadDesde).toBe('2025-01-15');
+  });
+
+  it('una antigüedad distinta de la propuesta sin motivo se rechaza (400) y con motivo deja rastro', async () => {
+    const sin = await altaConRelacion({ antiguedadDesde: '2025-01-15' });
+    const corto = await altaConRelacion({ antiguedadDesde: '2025-01-15', motivoDeLaAntiguedad: 'corto' });
+    const con = await altaConRelacion({
+      antiguedadDesde: '2025-01-15',
+      motivoDeLaAntiguedad: 'Carga inicial de la finca',
+    });
+
+    expect([sin.estado, corto.estado]).toEqual([400, 400]);
+    expect(con.estado, JSON.stringify(con.cuerpo)).toBe(201);
+    const rastro = (await rastroDe('planilla.trabajadores', con.cuerpo.trabajador.id)).find(
+      (fila) => fila.accion === 'corregir',
+    );
+    expect(rastro?.anterior).toMatchObject({ antiguedadDesde: '2026-03-02', antiguedadElegida: '2025-01-15' });
   });
 
   it('un contrato escrito sin enviar a la DGT avisa y registrar el envío quita el aviso', async () => {
@@ -146,5 +165,34 @@ describe('corregir la antigüedad (§23.7.5)', () => {
     expect(reingreso.estado, JSON.stringify(reingreso.cuerpo)).toBe(200);
     const nueva = reingreso.cuerpo.relaciones.find((r: { fechaDeInicio: string }) => r.fechaDeInicio === '2027-01-11');
     expect(nueva.antiguedadDesde).toBe('2026-03-02');
+  });
+
+  it('un reingreso no puede cortar la antigüedad heredada sin motivo, y con motivo queda en la auditoría', async () => {
+    const creada = await altaConRelacion({ fechaDeInicio: '2026-03-02' });
+    const { id } = creada.cuerpo.trabajador;
+    await cuenta.propietario.post(`${RUTA}/${id}/terminar`, {
+      fechaDeFin: '2026-06-30',
+      causaDeFin: 'fin_de_plazo_u_obra',
+    });
+    const cuerpo = (relacion: Record<string, unknown>) => ({
+      relacion: {
+        ...altaDeTrabajador(escenario).relacion,
+        fechaDeInicio: '2027-01-11',
+        fechaDeFinEstimada: '2027-04-30',
+        ...relacion,
+      },
+      condicion: altaDeTrabajador(escenario).condicion,
+    });
+
+    const sin = await cuenta.propietario.post(`${RUTA}/${id}/relaciones`, cuerpo({ antiguedadDesde: '2027-01-11' }));
+    const con = await cuenta.propietario.post(
+      `${RUTA}/${id}/relaciones`,
+      cuerpo({ antiguedadDesde: '2027-01-11', motivoDeLaAntiguedad: 'Acuerdo de empezar de cero por escrito' }),
+    );
+
+    expect(sin.estado).toBe(400);
+    expect(con.estado, JSON.stringify(con.cuerpo)).toBe(200);
+    const rastro = (await rastroDe('planilla.trabajadores', id)).find((fila) => fila.accion === 'corregir');
+    expect(rastro?.anterior).toMatchObject({ antiguedadDesde: '2026-03-02', antiguedadElegida: '2027-01-11' });
   });
 });

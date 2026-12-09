@@ -135,8 +135,14 @@ export interface SolicitudDeCondicion {
   conceptos?: Array<Omit<ConceptoDeCondicionDto, 'codigo' | 'nombre' | 'delPuesto'>>;
 }
 
-/** Lo que se pide de una relación nueva: sin `antiguedadDesde`, el servidor la propone (§23.7.4). */
-export type SolicitudDeRelacion = Omit<DatosDeRelacion, 'antiguedadDesde'> & { antiguedadDesde: string | null };
+/**
+ * Lo que se pide de una relación nueva: sin `antiguedadDesde`, el servidor la propone (§23.7.4); si se pide otra distinta
+ * de la propuesta, hace falta `motivoDeLaAntiguedad` (de 10 a 300 letras) y queda en la auditoría.
+ */
+export type SolicitudDeRelacion = Omit<DatosDeRelacion, 'antiguedadDesde'> & {
+  antiguedadDesde: string | null;
+  motivoDeLaAntiguedad?: string | null;
+};
 
 /** El alta completa: la ficha, su primera relación y su primera condición. */
 export interface SolicitudDeTrabajador {
@@ -175,6 +181,11 @@ export interface SolicitudDeAltaRapida {
   fechaDeFinEstimada: string | null;
   /** La modalidad `hecho` de un contrato a plazo fijo: qué hecho le da fin (10 a 300 letras). */
   descripcionDelHecho?: string | null;
+  /** Por omisión corre desde el inicio; otra fecha (carga inicial, D-6) exige `motivoDeLaAntiguedad`. */
+  antiguedadDesde?: string | null;
+  motivoDeLaAntiguedad?: string | null;
+  /** Con ella el contrato es escrito y celebrado ese día; sin ella queda verbal. */
+  fechaDeCelebracion?: string | null;
   personas: PersonaDeAltaRapida[];
   /** Con ella, reintentar el mismo lote no da de alta dos veces a las personas. */
   claveDeIdempotencia?: string;

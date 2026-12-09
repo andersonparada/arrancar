@@ -81,6 +81,7 @@ describe('suspensión sin cobertura del IGSS (C11, CT art. 67)', () => {
       afiliadoIgss: false,
       numeroDeAfiliacion: null,
       inicioDeLaRelacion: '2025-12-01',
+      antiguedadDesde: '2025-12-01',
     };
     return entradaDeEjemplo({ trabajador, ...cambios });
   };
@@ -122,9 +123,21 @@ describe('suspensión sin cobertura del IGSS (C11, CT art. 67)', () => {
 
   it('con menos de dos meses de antigüedad la escala aún no obliga a pagar', () => {
     const base = sinIgss({ novedades: [suspension('3.00')] });
-    const recibo = reciboDe({ ...base, trabajador: { ...base.trabajador, inicioDeLaRelacion: '2026-02-15' } });
+    const recibo = reciboDe({
+      ...base,
+      trabajador: { ...base.trabajador, inicioDeLaRelacion: '2026-02-15', antiguedadDesde: '2026-02-15' },
+    });
 
     expect(montoDe(recibo, 'SUSP_SIN_IGSS')).toBe(0);
+  });
+
+  it('un reingreso con la antigüedad heredada cuenta la escala desde ella, no desde el inicio de la relación', () => {
+    const base = sinIgss({ novedades: [suspension('3.00')] });
+    const trabajador = { ...base.trabajador, inicioDeLaRelacion: '2026-02-15', antiguedadDesde: '2025-07-01' };
+    const recibo = reciboDe({ ...base, trabajador });
+
+    // 8 meses de antigüedad heredada: la escala cubre 2 meses aunque la relación vigente lleve semana y media.
+    expect(montoDe(recibo, 'SUSP_SIN_IGSS')).toBe(20_000);
   });
 
   it('un sueldo de destajo sin salario no tiene con qué calcular el pago', () => {

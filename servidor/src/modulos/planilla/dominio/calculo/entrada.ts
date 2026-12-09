@@ -102,8 +102,10 @@ export interface TrabajadorDeCalculo {
   sinDocumento: boolean;
   /** Días pagados sin DPI en el año calendario por planillas anteriores (aprobadas). */
   diasSinDocumentoPrevios: string;
-  /** Inicio de la relación vigente: de ahí sale la antigüedad. */
+  /** Inicio de la relación vigente. */
   inicioDeLaRelacion: string;
+  /** Desde cuándo corre la antigüedad (hereda la de relaciones anteriores): la escala del art. 67 cuenta desde aquí. */
+  antiguedadDesde: string;
   /** Madre trabajadora: el asueto del 10 de mayo es suyo. */
   esMadre: boolean;
 }

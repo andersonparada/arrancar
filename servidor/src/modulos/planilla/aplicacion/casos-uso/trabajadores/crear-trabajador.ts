@@ -7,6 +7,7 @@ import type { FichaDeTrabajador, SolicitudDeTrabajador, VistaDelTrabajador } fro
 import type { TerceroParaTrabajador } from '../../puertos/puertos-de-la-ficha.js';
 import { exigirCuentaAusente } from '../../proyector-de-trabajadores.js';
 import { agregarCondicion } from '../condiciones/agregar-condicion.js';
+import { auditarAntiguedadElegida, revisarAntiguedadElegida } from './motivo-de-antiguedad.js';
 import { contextoDelTercero, exigirPersonaActiva, revisarFichaNueva } from './ayudas-de-la-ficha.js';
 import {
   fichaDe,
@@ -113,15 +114,20 @@ export class CrearTrabajador {
     operador: Operador,
     { ficha, solicitud, datos }: { ficha: Trabajador; solicitud: SolicitudDeTrabajador; datos: DatosDeCondicion },
   ): Promise<void> {
+    const { motivoDeLaAntiguedad, ...propios } = solicitud.relacion;
+    const propuesta = propios.fechaDeInicio;
+    const elegida = revisarAntiguedadElegida({
+      solicitada: propios.antiguedadDesde,
+      propuesta,
+      motivo: motivoDeLaAntiguedad,
+    });
     const relacion = RelacionLaboral.crear(Identificador.desde(operador.empresaId), {
       trabajadorId: ficha.id.valor,
-      datos: {
-        ...solicitud.relacion,
-        antiguedadDesde: solicitud.relacion.antiguedadDesde ?? solicitud.relacion.fechaDeInicio,
-      },
+      datos: { ...propios, antiguedadDesde: elegida.antiguedadDesde },
       ubicacion: { localidadId: datos.localidadId, grupoDePagoId: datos.grupoDePagoId },
     });
     await this.dependencias.relaciones.agregar(relacion);
     await agregarCondicion(this.dependencias, { operador, trabajador: ficha, relacion, datos });
+    await auditarAntiguedadElegida(this.dependencias.auditoria, { trabajadorId: ficha.id.valor, propuesta, elegida });
   }
 }

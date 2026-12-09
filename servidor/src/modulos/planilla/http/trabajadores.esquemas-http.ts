@@ -56,6 +56,8 @@ export const esquemaRelacion = z.object({
   fechaDeInicio: fechaObligatoria(),
   /** Sin ella el servidor propone la antigüedad (§23.7.4). */
   antiguedadDesde: fechaOpcional(),
+  /** Obligatorio si la antigüedad pedida difiere de la propuesta. */
+  motivoDeLaAntiguedad: textoOpcional(300),
   tipoDeContrato: opcionObligatoria(TIPOS_DE_CONTRATO),
   modalidadDelPlazo: opcionOpcional(MODALIDADES_DEL_PLAZO),
   descripcionDelHecho: textoOpcional(300),

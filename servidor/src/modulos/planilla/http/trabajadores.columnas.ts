@@ -57,6 +57,23 @@ const columnasDelContrato: Columna[] = [
     requerido: false,
     tipo: 'texto',
   },
+  {
+    clave: 'fechaDeCelebracion',
+    titulo: 'Fecha de celebración (si hay contrato escrito)',
+    requerido: false,
+    tipo: 'fecha',
+  },
+];
+
+/** La antigüedad de una relación anterior al sistema (carga inicial): distinta del inicio, pide su motivo. */
+const columnasDeLaAntiguedad: Columna[] = [
+  { clave: 'antiguedadDesde', titulo: 'Antigüedad desde (si no, la fecha de inicio)', requerido: false, tipo: 'fecha' },
+  {
+    clave: 'motivoDeLaAntiguedad',
+    titulo: 'Motivo de la antigüedad (obligatorio si difiere del inicio)',
+    requerido: false,
+    tipo: 'texto',
+  },
 ];
 
 const columnasDelPuesto = (opciones: OpcionesDelExcelDeTrabajadores): Columna[] => [
@@ -74,6 +91,7 @@ const columnasDelPuesto = (opciones: OpcionesDelExcelDeTrabajadores): Columna[] 
   { clave: 'fechaDeInicio', titulo: 'Fecha de inicio', requerido: true, tipo: 'fecha' },
   { clave: 'fechaDeFinEstimada', titulo: 'Fecha de fin estimada', requerido: false, tipo: 'fecha' },
   ...columnasDelContrato,
+  ...columnasDeLaAntiguedad,
 ];
 
 /**
