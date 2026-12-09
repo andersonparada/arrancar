@@ -1,5 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/plantillas.js';
+import type { ClaveDePlantilla } from '../../dominio/formatos-de-cheque/clave-de-plantilla.js';
 import type { FormatoDeCheque } from '../../dominio/formatos-de-cheque/tipos.js';
 import type { DetalleDelOrigenDto, ImpresionRegistradaDto } from '../dto/impresion-de-cheque.dto.js';
 
@@ -15,6 +15,12 @@ export interface ChequeParaImprimir {
   chequeraDeApertura: boolean;
   formatoDeChequeId: string | null;
   plantillaDeCheque: ClaveDePlantilla | null;
+  /** Solo con `plantillaDeCheque`: la versión de la base en que se fijó. */
+  versionDePlantilla: number | null;
+  /** El ajuste fino de posiciones de la chequera; `{}` si no tiene. */
+  ajusteDeFormato: Record<string, unknown>;
+  /** La huella probada en la propia chequera. */
+  huellaProbada: string | null;
   /** `null` mientras el cheque no se emite. */
   movimiento: {
     id: string;
@@ -44,6 +50,10 @@ export interface NuevaImpresionDeCheque {
   motivo: string | null;
   loteId: string | null;
   formato: FormatoDeCheque;
+  /** La huella del formato resuelto con las tres capas (`v1:` y sha-256). */
+  huella: string;
+  /** Si estaba probado al imprimir. */
+  formatoProbado: boolean;
 }
 
 /** Lecturas para imprimir: los cheques y su historia de impresiones. */

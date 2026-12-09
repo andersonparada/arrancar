@@ -1,8 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { LIMITE_DE_CUERPO_DE_FORMATO } from './formatos-de-cheque.esquemas-http.js';
 import {
   esquemaChequera,
+  esquemaConfirmacionDePruebaDeChequera,
   esquemaFormatoDeChequera,
   esquemaFiltroDeCheques,
   esquemaFiltroDeChequeras,
@@ -50,13 +52,33 @@ function rutasDeLectura(app: Aplicacion, controlador: ChequerasControlador) {
   });
 }
 
-/** Con qué formato se imprimen los cheques de una chequera (editar la chequera). */
-function rutaDelFormato(app: Aplicacion, controlador: ChequerasControlador) {
+/**
+ * El formato de una chequera: ver sus tres capas y su hoja de prueba, elegirlo y ajustarlo, confirmar su prueba y adoptar la
+ * versión nueva de su base directa (editar la chequera).
+ */
+function rutasDelFormato(app: Aplicacion, controlador: ChequerasControlador) {
+  const ver = proteger({ permiso: 'bancos.chequeras.ver' });
+  const verFormatos = proteger({ permiso: 'bancos.formatos-de-cheque.ver' });
+  const editar = proteger({ permiso: 'bancos.chequeras.editar' });
+  const conId = { tags: etiquetas, params: esquemaParamsChequera };
+  app.get(`${RUTA}/:chequeraId/formato`, { schema: conId, preHandler: ver, handler: controlador.formato });
+  app.get(`${RUTA}/:chequeraId/prueba`, {
+    schema: conId,
+    preHandler: [ver, verFormatos],
+    handler: controlador.prueba,
+  });
   app.patch(`${RUTA}/:chequeraId/formato`, {
-    schema: { tags: etiquetas, params: esquemaParamsChequera, body: esquemaFormatoDeChequera },
-    preHandler: proteger({ permiso: 'bancos.chequeras.editar' }),
+    schema: { ...conId, body: esquemaFormatoDeChequera },
+    bodyLimit: LIMITE_DE_CUERPO_DE_FORMATO,
+    preHandler: editar,
     handler: controlador.asignarFormato,
   });
+  app.post(`${RUTA}/:chequeraId/probado`, {
+    schema: { ...conId, body: esquemaConfirmacionDePruebaDeChequera },
+    preHandler: editar,
+    handler: controlador.marcarProbada,
+  });
+  app.post(`${RUTA}/:chequeraId/adoptar`, { schema: conId, preHandler: editar, handler: controlador.adoptarVersion });
 }
 
 /**
@@ -69,7 +91,7 @@ export function rutasChequeras(
 ): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeLectura(app, controlador);
-    rutaDelFormato(app, controlador);
+    rutasDelFormato(app, controlador);
     rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
   };
 }

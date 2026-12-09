@@ -828,15 +828,36 @@ actual) vaya antes de IC-17, para no mezclar sus hallazgos con el editor nuevo.
 
 | Paso | Qué toca | Pruebas | Depende de |
 |---|---|---|---|
-| **IC-12** (servidor, datos) | Las dos migraciones de §13.10; `*.tablas.ts` de las dos tablas y las columnas nuevas; `politicasDeSoloAgregarPorSuperacceso()`; quitar `PLANTILLAS_EN_SQL`; las dos funciones de Bancos y la de core | Semilla = `semilla-de-plantillas.ts` (huella incluida); checks (clave inválida, versión 1 que no es `publicar`, motivo faltante desde la 2, `creada_por` nulo desde la 2, prueba incompleta sin `probado_por`, huella mal formada, JSON de más de 16 KB, plantilla sin versión, apertura con ajuste); llave compuesta (versión que no existe); RLS: un `insert` de un usuario de cuenta (aun con acceso total) lo rechaza la RLS y uno de superacceso pasa; `update` y `delete` rechazados; el disparador impone `creada_por` y `creada_en` aunque el `insert` traiga otros; las funciones no las ejecuta `public`; la de uso solo da conteos; la de ajustes no devuelve nada de otra cuenta y sí devuelve chequeras de otra empresa de la misma cuenta | Respuestas de §13.12 |
-| **IC-13** (servidor, dominio) | `huella-del-formato.ts` (JCS, `v1:`); resolución en tres capas (versión → cuenta → chequera) con cada capa validada antes de mezclar y `fundir` sin prototipos; `esquemaDeAjustesDeCuenta` y `esquemaDeAjusteDeChequera`; ajustes huérfanos; límites del papel al guardar; decimal de las medidas | Huella estable (llaves en otro orden, `10` y `10.0`, ejemplos de la RFC 8785); gana la más específica hoja por hoja; la chequera no cambia papel, modo, `visible`, `preimpreso` ni prende un `null`; la cuenta pone en `null` un campo que la chequera ajustó (huérfano, no reaparece); la cuenta cambia el modo de la fecha con `fecha.dia` ajustado en la chequera (huérfano, no dañado); `__proto__` en un `jsonb` no cambia el prototipo; `CampoFueraDelPapel` solo al guardar; un formato viejo fuera del papel se sigue leyendo | IC-12 |
-| **IC-14** (servidor, soporte) | Casos de uso y rutas de plantillas (crear, copiar, publicar con `basadaEn`, inactivar, reactivar, de fábrica, historia, prueba, uso) con `proteger({ soloSuperacceso: true })` sin empresa y transacción que fija `app.usuario_id`; `bodyLimit`; DTO para las cuentas sin autor ni uso | 403 para un usuario de cuenta con acceso total; funciona sin empresa activa; 409 por `basadaEn` viejo y por publicación simultánea; inactiva no se ofrece a la cuenta; «de fábrica» publica la semilla; uso por versión con dos cuentas; cuerpo de más de 32 KB rechazado; `GET …/formatos-de-cheque/plantillas` no trae `creada_por` | IC-13 |
-| **IC-15** (servidor, cuenta y chequera) | Adoptar versión (solo la última activa de la misma clave; revisando las chequeras de **todas** las empresas de la cuenta con `ajustes_que_dependen_del_formato`; auditado con `adoptar`), `adoptar` de la chequera con plantilla directa, `probado` con huella y `probado_por` (formato y chequera), ajuste fino en `PATCH …/formato` (versión fijada por el servidor; vaciado al cambiar de base, auditado), `FormatoConAjustesFinos`, `GET …/chequeras/:id/formato` con huérfanos y su prueba, armador con tres capas y avisos nuevos, impresiones con `huella` y `formato_probado`, copiar el ajuste al crear chequera | Adoptar con un ajuste que ya no cabe (rechazo con la lista); **dos empresas de la misma cuenta**: el usuario de A adopta y un ajuste de una chequera de B que no cabe lo rechaza, con «y 1 chequera de otras empresas» y sin su serie; adoptar una versión inactiva o vieja (rechazo); la prueba del formato vale para chequeras sin ajuste y no para las que lo tienen; `PruebaDesactualizada`; deshacer un cambio recupera la prueba; otra cuenta (no encontrado); auditoría de adoptar y de quitar el ajuste; la impresión guarda la huella | IC-14 |
-| **IC-16** (cliente, lógica pura) | `movimiento-de-campos.ts`, `limites-del-papel.ts`, `historial-de-edicion.ts`, `capas-del-formato.ts`, `teclas-del-editor.ts` | `*.prueba.ts` de cada uno: redondeo a 0.5, topes en el borde, `Mayús` = 5 mm, juntar pulsaciones, deshacer y rehacer, quitar una hoja vuelve a la capa de abajo, ajuste mínimo a guardar | IC-15 (contrato de la API) |
+| **IC-12** ✅ (servidor, datos) | Las dos migraciones de §13.10; `*.tablas.ts` de las dos tablas y las columnas nuevas; `politicasDeSoloAgregarPorSuperacceso()`; quitar `PLANTILLAS_EN_SQL`; las dos funciones de Bancos y la de core | Semilla = `semilla-de-plantillas.ts` (huella incluida); checks (clave inválida, versión 1 que no es `publicar`, motivo faltante desde la 2, `creada_por` nulo desde la 2, prueba incompleta sin `probado_por`, huella mal formada, JSON de más de 16 KB, plantilla sin versión, apertura con ajuste); llave compuesta (versión que no existe); RLS: un `insert` de un usuario de cuenta (aun con acceso total) lo rechaza la RLS y uno de superacceso pasa; `update` y `delete` rechazados; el disparador impone `creada_por` y `creada_en` aunque el `insert` traiga otros; las funciones no las ejecuta `public`; la de uso solo da conteos; la de ajustes no devuelve nada de otra cuenta y sí devuelve chequeras de otra empresa de la misma cuenta | Respuestas de §13.12 |
+| **IC-13 (hecho 2026-12-02, §13.15)** (servidor, dominio) | `huella-del-formato.ts` (JCS, `v1:`); resolución en tres capas (versión → cuenta → chequera) con cada capa validada antes de mezclar y `fundir` sin prototipos; `esquemaDeAjustesDeCuenta` y `esquemaDeAjusteDeChequera`; ajustes huérfanos; límites del papel al guardar; decimal de las medidas | Huella estable (llaves en otro orden, `10` y `10.0`, ejemplos de la RFC 8785); gana la más específica hoja por hoja; la chequera no cambia papel, modo, `visible`, `preimpreso` ni prende un `null`; la cuenta pone en `null` un campo que la chequera ajustó (huérfano, no reaparece); la cuenta cambia el modo de la fecha con `fecha.dia` ajustado en la chequera (huérfano, no dañado); `__proto__` en un `jsonb` no cambia el prototipo; `CampoFueraDelPapel` solo al guardar; un formato viejo fuera del papel se sigue leyendo | IC-12 |
+| **IC-14 ✅ (hecho 2026-12-02, §13.16)** (servidor, soporte) | Casos de uso y rutas de plantillas (crear, copiar, publicar con `basadaEn`, inactivar, reactivar, de fábrica, historia, prueba, uso) con `proteger({ soloSuperacceso: true })` sin empresa y transacción que fija `app.usuario_id`; `bodyLimit`; DTO para las cuentas sin autor ni uso | 403 para un usuario de cuenta con acceso total; funciona sin empresa activa; 409 por `basadaEn` viejo y por publicación simultánea; inactiva no se ofrece a la cuenta; «de fábrica» publica la semilla; uso por versión con dos cuentas; cuerpo de más de 32 KB rechazado; `GET …/formatos-de-cheque/plantillas` no trae `creada_por` | IC-13 |
+| **IC-15** ✅ (servidor, cuenta y chequera) | Adoptar versión (solo la última activa de la misma clave; revisando las chequeras de **todas** las empresas de la cuenta con `ajustes_que_dependen_del_formato`; auditado con `adoptar`), `adoptar` de la chequera con plantilla directa, `probado` con huella y `probado_por` (formato y chequera), ajuste fino en `PATCH …/formato` (versión fijada por el servidor; vaciado al cambiar de base, auditado), `FormatoConAjustesFinos`, `GET …/chequeras/:id/formato` con huérfanos y su prueba, armador con tres capas y avisos nuevos, impresiones con `huella` y `formato_probado`, copiar el ajuste al crear chequera | Adoptar con un ajuste que ya no cabe (rechazo con la lista); **dos empresas de la misma cuenta**: el usuario de A adopta y un ajuste de una chequera de B que no cabe lo rechaza, con «y 1 chequera de otras empresas» y sin su serie; adoptar una versión inactiva o vieja (rechazo); la prueba del formato vale para chequeras sin ajuste y no para las que lo tienen; `PruebaDesactualizada`; deshacer un cambio recupera la prueba; otra cuenta (no encontrado); auditoría de adoptar y de quitar el ajuste; la impresión guarda la huella | IC-14 |
+| **IC-16** ✅ (cliente, lógica pura) | `movimiento-de-campos.ts`, `limites-del-papel.ts`, `historial-de-edicion.ts`, `capas-del-formato.ts`, `teclas-del-editor.ts` | `*.prueba.ts` de cada uno: redondeo a 0.5, topes en el borde, `Mayús` = 5 mm, juntar pulsaciones, deshacer y rehacer, quitar una hoja vuelve a la capa de abajo, ajuste mínimo a guardar | IC-15 (contrato de la API) |
 | **IC-17** (cliente, editor) | `EditorDeFormatoDeCheque` y sus piezas en **Formatos de cheque**: arrastre, tirador de ancho, flechas, medidas, deshacer, capas y fantasma, teclado y `aria-live`, celular con la cruz de flechas, «Ver y adoptar» | Componentes (teclas, anuncio, cruz de flechas) | IC-16 e IC-11 |
 | **IC-18** (cliente, soporte) | Soporte → Plantillas de cheque, sin empresa activa (lista, historia, uso, publicar con motivo y la advertencia de que lo leen todas las cuentas, inactivar, reactivar, de fábrica, prueba) | Lógica pura de la historia, si la hay | IC-17 |
 | **IC-19** (cliente, chequera e impresión) | Ficha de la chequera → Formato con «Ajuste fino», prueba y «quedó alineada»; avisos nuevos en la vista previa | Lógica pura de los avisos | IC-17 |
 | **IC-20** (QA) | De punta a punta en el navegador | Chrome, Edge y Firefox, escritorio y celular: soporte publica una versión y la cuenta la adopta (o se rechaza si no cabe), ajuste fino de una chequera con su prueba, prueba del formato que vale para otra chequera sin ajuste, aviso de por qué sin probar, arrastre, flechas, medida escrita, deshacer, topes del papel, solo teclado, lector de pantalla, cruz de flechas en el celular, modo oscuro, 403 de soporte para un rol de cuenta | IC-18 e IC-19 |
+
+**IC-16 correcciones (2026-12-02)**: el arrastre suma al origen el recorrido ya redondeado a 0,5 mm; toda posición se redondea a un decimal; `xMin`/`yMin` = `max(0, −desplazamiento)` (el servidor no acepta posiciones negativas) y una posición negativa cuenta como fuera del papel.
+
+**IC-16 hecho (2026-12-02)**: lógica pura en `cliente/src/modulos/bancos/composables/formatos-de-cheque/`, con su `*.prueba.ts`
+cada una. Decisiones: (1) todo es inmutable: mover, ensanchar y escribir devuelven un formato nuevo (sirve al historial y a
+`Esc`); el arrastre se calcula siempre desde el formato del inicio. (2) Los topes del papel cuentan el desplazamiento y se
+ajustan a un decimal hacia dentro (`toparEn`); si el campo no cabe, manda el borde izquierdo o de arriba. (3) La segunda
+línea de las letras (`montoEnLetras.segundaLinea`) se mueve y se revisa como un campo más y usa la letra del primer renglón.
+(4) `ponerMedida` (medida escrita) redondea a un decimal y no topa; `camposFueraDelPapel` dice el campo y los lados, y se usa
+al guardar; `camposEncimados` avisa y no bloquea, e ignora las leyendas preimpresas. (5) `historial-de-edicion.ts` es genérico
+(`Historial<T>`): 50 pasos, pulsaciones del mismo campo con menos de 1 s entre una y otra se juntan (el reloj lo pasa quien
+llama), un cambio igual al estado no es paso, vaciar deja el estado como punto de partida. (6) `capas-del-formato.ts` repite
+en el cliente la resolución del servidor para dibujar: `fundir` sin prototipos, la fecha de la cuenta que cambia el modo
+reemplaza a la de la base, y el ajuste de la chequera solo se aplica a hojas que existen y no son `null` (lo demás sale
+como huérfano en `resolverFormato`). `ajusteDeChequeraAGuardar` deja solo posiciones (`desplazamiento`, y `xMm`, `yMm`,
+`anchoMm`, `tamanoPt` de campos que existen; nunca `papel`, `letra`, `comprobante`, `visible`, `preimpreso`, `alineacion` ni el
+modo de la fecha) y solo lo que difiere de la capa de abajo. (7) `teclas-del-editor.ts` traduce la tecla a una acción
+(flechas 0,5 mm, `Mayús` 5 mm, `Alt`+←/→ ancho, `Ctrl`/`⌘`+`Z`, `Ctrl`+`Mayús`+`Z`, `Ctrl`+`Y`, `Esc`, `Enter`) y reconoce
+los campos de texto para no robarles las teclas. Quedan constantes para la cruz del celular (`ESPERA_DE_REPETICION_MS`,
+`INTERVALO_DE_REPETICION_MS`, `pasoDeLaCruz`). Nota: IC-12 a IC-15 (servidor) no estaban en esta rama; los tipos de la
+API de las tres capas se toman de lo diseñado y se ajustan en IC-17 si el contrato cambia.
 
 ### 13.12 Preguntas para el usuario (con recomendación)
 
@@ -888,3 +909,107 @@ listas; P-13.8 (pedir confirmación; lo «dañado» sigue bloqueando).
 P-13.1 = A (cada formato queda fijo en su versión de la base; la nueva se adopta con un clic y obliga a volver a probar). P-13.2 =
 por chequera, copiado a la chequera nueva de la misma cuenta bancaria. Todas las demás (P-13.3 a P-13.6 y P-13.8 a P-13.14) = la
 recomendación de §13.12; P-13.7 ya la resolvió seguridad (S-3).
+
+### 13.14 IC-12 hecho (2026-12-02): decisiones y pendientes
+
+Migraciones `core/0039_transaccion_de_superacceso` y `bancos/0043_plantillas_de_cheque_en_capas` (las siguientes libres en la rama:
+la última de Bancos era la `0042`). Se generó con `bd:generar` (para que el snapshot lleve las tablas) y se completó a mano con la
+semilla, los disparadores, los `update` de lo existente y las funciones.
+
+- **P-13.12 = sí**: tabla `bancos.retiros_de_versiones_de_cheque (id, clave, numero, motivo, creado_en, creado_por)`, llave
+  compuesta a la versión, solo agregar por superacceso, autoría impuesta por disparador. Se agregó `id` como llave (un retiro puede repetirse).
+- El check del motivo se escribió con `coalesce(..., false)`: con un `motivo` nulo el `char_length` da nulo y el check del diseño
+  lo habría dejado pasar.
+- `bancos.ajustes_que_dependen_del_formato(uuid)` devuelve **cero filas** (no un `null`) si el formato no es de la cuenta de la
+  transacción: una función de tabla no puede devolver `null`, y IC-15 ya busca el formato con la RLS antes de llamarla.
+- `bancos.uso_de_plantillas_de_cheque()` cuenta como «probado» el que tiene `huella_probada`; si esa huella sigue siendo la del
+  formato resuelto solo lo sabe el servidor (IC-14 puede afinarlo). Las chequeras cuentan por su plantilla directa o por la versión de su formato.
+- `huella-del-formato.ts` (JCS, `v1:`) se programó mínima en este paso porque la semilla y su prueba la necesitan; IC-13 la
+  completa (ejemplos de la RFC 8785).
+- **Puentes que IC-15 debe quitar**: `mapeadorDeFormatoDeCheque.aFila` fija `version_de_base = 1` y, si el formato está probado,
+  guarda `huella_probada` provisional (`v1:` + 64 ceros) y `probado_por` del contexto (conserva el que ya había);
+  `mapeadorDeChequera.aFila` fija `version_de_plantilla = 1` con plantilla. Mientras tanto «probado» sigue saliendo de `probado_en`.
+- `ClaveDePlantilla` es `string`; los esquemas HTTP siguen con `z.enum` de las cuatro claves de la semilla hasta IC-14 e IC-15,
+  que leerán las bases de la tabla.
+- Bancos no clasifica privilegios en `RESTRICCIONES_DE_PRIVILEGIOS`, así que las tres tablas no se clasificaron ahí; el «sin
+  `update` ni `delete`» lo pone la RLS (la prueba lo comprueba: 0 filas afectadas).
+
+
+### 13.15 IC-13 hecho (2026-12-02): decisiones y pendientes
+
+Solo servidor, lógica pura, sin migración. Archivos nuevos en `bancos`: `aplicacion/formatos-de-cheque/` (`fundir-sin-prototipos.ts`,
+`esquema-de-ajustes.ts`, `resolucion-en-capas.ts`), `dominio/formatos-de-cheque/limites-del-papel.ts` y
+`dominio/errores-de-formatos-de-cheque.ts` (`CampoFueraDelPapel`).
+
+- `resolverEnCapas({ base, ajustesDeCuenta, ajusteDeChequera })` valida cada capa con su esquema estricto, mezcla y valida el
+  resultado; devuelve `formato` (el que se imprime y da la huella), `formatoDeLaCuenta` (base + cuenta, para la huella
+  probada del formato) y `huerfanos` (`talonConcepto.xMm`). `resolverFormato(clave, ajustes)` sigue como envoltorio
+  (IC-15 lo cambia por la versión guardada).
+- `fundir` y la aplicación del ajuste fino trabajan sobre `Object.create(null)` y saltan `__proto__`, `constructor` y `prototype`.
+  Un `__proto__` en un `jsonb` ya no pasa ni siquiera la validación estricta de la capa.
+- Decimal de las medidas (P-13.5): se exige solo **al guardar** con `exigirUnDecimal`
+  (`exigir-un-decimal.ts`, lo llaman Crear y Actualizar). Ningún esquema usa `multipleOf`: al leer, un formato viejo con
+  dos decimales (el editor de hoy usa `paso="any"`) no queda «dañado» y se imprime tal cual.
+- Límites del papel: `exigirQueCabeEnElPapel`, con la altura `tamanoPt × 0.3528 × 1.2` y el desplazamiento; solo campos
+  visibles. Se llama al guardar en `CrearFormatoDeCheque` y `ActualizarFormatoDeCheque`; nunca al leer.
+- Pruebas: huella con los ejemplos de la RFC 8785, capas, huérfanos, `__proto__` y límites.
+- Corrección tras la revisión: la segunda línea del monto en letras (`montoEnLetras.segundaLinea`, caja propia) también se revisa
+  contra el papel cuando las letras son visibles (usa el tamaño de `montoEnLetras`). Pruebas de caso de uso y de API: crear y
+  actualizar responden 400 `campo_fuera_del_papel` con la lista de campos y no guardan; un formato viejo fuera del papel (cambiado
+  directo en la base) se lee, se lista y arma su prueba sin quedar dañado.
+
+- Corrección tras la segunda revisión: `resolverEnCapas` ya no exige el decimal (antes `multipleOf(0.1)` dejaba dañado un formato
+  guardado con `30.25`). Pruebas: lectura de 30.25 sin daño, impresión y rechazo al guardar (unitaria, caso de uso y API).
+
+Pendientes: el editor del cliente debe cambiar su paso a 0.1 (P-13.5); mientras tanto, guardar 30.25 responde 400
+`formato_de_cheque_invalido` con «un decimal». IC-15 debe llamar `exigirQueCabeEnElPapel` también sobre las chequeras de otras empresas (adoptar, editar ajustes) y
+al guardar el ajuste fino; en la cuenta, un ajuste de `talon*` o `segundaLinea` que estaba en `null` en la base debe traer la
+hoja completa (si trae solo una parte, falla la validación final: lo más conservador).
+
+### 13.16 IC-14 hecho (2026-12-02): decisiones y pendientes
+
+Solo servidor, sin migración. Rutas en `/bancos/plantillas-de-cheque` (`http/plantillas-de-cheque.*`), casos de uso en
+`aplicacion/casos-uso/plantillas-de-cheque/`, repositorio `RepositorioDePlantillasDeChequeDrizzle` y composición `composicion/plantillas-de-cheque.ts`.
+
+- **Guardia y transacción**: `proteger({ soloSuperacceso: true })` sin empresa (S-4). La transacción la abre la misma `UnidadDeTrabajo` con
+  `operadorDeSoporteDe(solicitud)` (`core/compartido/http/operador-de-la-solicitud.ts`): `empresaId` y `cuentaId` vacíos y solo `app.usuario_id`
+  con valor, que es lo que usan el candado de la base y la autoría. Cada caso de uso repite `exigirSoporte(operador)` (segunda defensa; la
+  tercera es `core.transaccion_de_superacceso()`). No hizo falta tocar `variables-de-seguridad.ts` (el de las pruebas ya fija solo el usuario).
+- **Respuestas**: crear y publicar responden 201 con la versión (formato incluido); inactivar, reactivar y «de fábrica» responden 200 con la versión nueva.
+  409 `version_de_plantilla_desactualizada` por `basadaEn` viejo y por publicación simultánea (la llave primaria `(clave, numero)` lo decide; el
+  repositorio traduce el `23505` con `violoLaUnicidadDe`). 409 `plantilla_de_cheque_ya_existe` por clave repetida.
+- **Formato**: lo que soporte envía pasa por `formatoPublicable` (esquema estricto, se guarda la salida del parse, medidas con un decimal y
+  campos dentro del papel). Copiar toma el formato de la última versión de la otra base sin volver a revisarlo. «De fábrica» publica nombre,
+  descripción y formato de la semilla sin revisar el decimal (es lo que sembró la migración).
+- **Decisiones conservadoras** (el diseño no las fijaba): publicar o «de fábrica» sobre una base **inactiva** se rechaza
+  (`plantilla_de_cheque_inactiva`: primero se reactiva, para que publicar no reactive en silencio); inactivar una inactiva o reactivar una activa
+  se rechaza (`plantilla_de_cheque_sin_cambio_de_estado`, 422); «de fábrica» solo existe para las cuatro claves de la semilla (422).
+  `motivo` obligatorio en publicar, inactivar, reactivar y «de fábrica»; el nombre (80), la descripción (300) y el motivo (300) se revisan también en el dominio.
+- **Lo que ve soporte**: lista con la última versión de cada base (sin formato) y su uso; historia por clave (sin formato, con el uso de cada versión);
+  versión con formato y uso (solo conteos, de la función `uso_de_plantillas_de_cheque`); `creadaPor` es el id del usuario de soporte.
+- **Lo que ve la cuenta** (`GET …/formatos-de-cheque/plantillas` y `…/plantillas/:clave/prueba`): la última versión de cada base **si está activa**, con
+  `clave, version, nombre, descripcion, formato, huella, motivo` (el motivo lo leen todas las cuentas, S-10); nunca autor, fecha ni uso. El orden es
+  por clave (antes era el de la semilla). La clave de la ruta de prueba ya no es una lista cerrada: una clave bien escrita que no existe o está inactiva da 404.
+- **Hoja de prueba de soporte** (`…/versiones/:numero/prueba`): sin empresa no hay zona horaria ni lugar configurados, así que usa la fecha de
+  hoy en `America/Guatemala` y el lugar «Guatemala». Funciona también para versiones inactivas o viejas. La armadura común quedó en `armarHojaDePrueba`.
+- **Pruebas que tocan la instalación**: las tablas de la instalación no se truncan entre archivos, así que las pruebas de API borran, como dueño, lo que
+  crean (bases `ic14_*` y toda versión sobre la 1 de las bases de fábrica) antes y después.
+
+Pendientes:
+- **Retirar una versión** (P-13.12): la tabla `retiros_de_versiones_de_cheque` existe desde IC-12, pero IC-14 no trae su ruta (la fila del paso no la
+  nombra). Falta `POST …/:clave/versiones/:numero/retirar { motivo }` y el aviso al imprimir; propuesta: sumarlos a IC-15, que ya cambia los avisos de impresión.
+- Los esquemas de formatos y chequeras siguen con `z.enum` de las cuatro claves de la semilla (IC-15): una base creada por soporte aún no se puede
+  elegir en un formato. Ahí también se quitan los puentes de IC-12.
+- `creadaPor` sale como id: si IC-18 necesita mostrar el nombre del autor de cada versión, hace falta una lectura de usuarios de core (puerto) en el módulo.
+- Publicar no revisa que el nuevo formato siga «cabiendo» en los formatos de las cuentas que ya usan versiones anteriores: no aplica (cada formato queda fijo en su
+  versión, P-13.1 = A); la revisión se hace al adoptar (IC-15).
+
+### 13.17 IC-15 hecho (2026-12-08): decisiones y pendientes
+
+- No hizo falta migración: IC-12 ya había creado columnas y función. Se quitaron los puentes de IC-12 y los `z.enum` de claves (ahora regex; una base inexistente da 404).
+- Adoptar (formato de la cuenta y chequera con base directa) solo admite la última versión activa; la misma versión da `VersionYaAdoptada` y una retirada, `PlantillaNoDisponible`. Se audita con `adoptar` y queda sin probar. Revisa las chequeras de todas las empresas de la cuenta con `bancos.ajustes_que_dependen_del_formato`; el rechazo lista las series propias y cuenta «y N chequeras de otras empresas» sin series.
+- «Probado» es comparar la huella actual con la guardada (formato de la cuenta o de la chequera, con `probado_por`); `probado` recibe la huella de la hoja impresa y responde 409 `PruebaDesactualizada` si ya no coincide. Cambiar ajustes no borra la prueba: deshacer la recupera. La prueba del formato no vale para chequeras con ajuste fino.
+- La versión de la base de una chequera con base directa la fija el servidor. Cambiar de formato dentro de la misma base conserva el ajuste (rechaza si no cabe); cambiar de base lo vacía, borra su prueba y lo audita como `quitar`. Un ajuste huérfano se rechaza al guardar y, ya guardado, se informa sin fallar.
+- Las impresiones guardan `huella` y `formato_probado`; el armador usa las tres capas y avisa de versión nueva, base retirada y huérfanos.
+- Corrección de la revisión: el cliente ahora manda `{ huella }` (la de la hoja de prueba) en `marcarProbado`; sin eso «La prueba quedó alineada» daba 400.
+- Pendientes: no hay «retirar versión» (P-13.12); no se revisan las chequeras al inactivar un formato.

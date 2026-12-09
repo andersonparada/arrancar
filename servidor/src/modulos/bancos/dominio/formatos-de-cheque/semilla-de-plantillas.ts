@@ -1,14 +1,18 @@
+import type { ClaveDePlantilla } from './clave-de-plantilla.js';
 import type { Alineacion, CampoAlineable, CampoDeCheque, FechaDeCheque, FormatoDeCheque } from './tipos.js';
 
-/** Las formas de papel de fábrica: nombres genéricos, nunca por banco ni con logotipos. */
+/**
+ * La semilla de las bases de cheque (IC-12): la versión 1 de cada una la inserta la migración 0043 con este mismo formato
+ * y su huella, literales. Ya no se usa para imprimir (lo guardado en la base manda); sirve para dos pruebas (la versión
+ * guardada es igual a la semilla; la semilla cumple el esquema y los límites) y para «Volver a la de fábrica».
+ * Las formas de papel de fábrica: nombres genéricos, nunca por banco ni con logotipos.
+ */
 export const CLAVES_DE_PLANTILLA = [
   'voucher_carta_arriba',
   'voucher_carta_en_medio',
   'cheque_suelto',
   'cheque_suelto_casillas',
 ] as const;
-
-export type ClaveDePlantilla = (typeof CLAVES_DE_PLANTILLA)[number];
 
 export interface PlantillaDeCheque {
   clave: ClaveDePlantilla;
