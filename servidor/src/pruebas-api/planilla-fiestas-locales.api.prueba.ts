@@ -119,4 +119,36 @@ describe('fiestas locales por API', () => {
     expect((await lector.get(`${RUTA}/exportar`)).estado).toBe(403);
     expect((await lector.get(`${RUTA}/plantilla`)).estado).toBe(403);
   });
+
+  it('quien no tiene acceso a una localidad no ve ni toca sus fiestas', async () => {
+    const propia = await crearLocalidadDePrueba(cuenta.propietario, 'ALC-1');
+    const vedada = await crearLocalidadDePrueba(cuenta.propietario, 'ALC-2');
+    const enVedada = await cuenta.propietario.post(RUTA, datos({ localidadId: vedada }));
+    const enPropia = await cuenta.propietario.post(RUTA, datos({ localidadId: propia }));
+    const trabajador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Alcance',
+      apellidos: 'Limitado',
+      permisos: [
+        'empresas.localidades.ver',
+        'planilla.fiestas-locales.ver',
+        'planilla.fiestas-locales.crear',
+        'planilla.fiestas-locales.editar',
+        'planilla.fiestas-locales.exportar',
+      ],
+    });
+    const id = (await trabajador.get('/api/sesion')).cuerpo.usuario.id as string;
+    await cuenta.propietario.put(`/api/empresas/localidades/accesos/${id}`, { localidadIds: [propia] });
+    const edicion = (fiesta: { cuerpo: { nombre: string; fecha: string } }, localidad: string) =>
+      datos({ localidadId: localidad, nombre: fiesta.cuerpo.nombre, fecha: fiesta.cuerpo.fecha });
+
+    const visibles = ((await trabajador.get(RUTA)).cuerpo as Array<{ id: string }>).map((f) => f.id);
+    expect(visibles).toContain(enPropia.cuerpo.id);
+    expect(visibles).not.toContain(enVedada.cuerpo.id);
+    expect((await trabajador.get(`${RUTA}/${enVedada.cuerpo.id}`)).estado).toBe(404);
+    expect((await trabajador.put(`${RUTA}/${enVedada.cuerpo.id}`, edicion(enVedada, vedada))).estado).toBe(404);
+    expect((await trabajador.post(RUTA, datos({ localidadId: vedada }))).estado).toBe(404);
+    expect((await trabajador.put(`${RUTA}/${enPropia.cuerpo.id}`, edicion(enPropia, vedada))).estado).toBe(404);
+    expect((await trabajador.post(RUTA, datos({ localidadId: propia }))).estado).toBe(201);
+    expect((await trabajador.get(`${RUTA}/exportar`)).estado).toBe(200);
+  });
 });

@@ -69,6 +69,12 @@ describe('reglas de un concepto', () => {
     expect(validar({ formaDeCalculo: 'por_unidad', unidad: 'quintal' }).unidad).toBe('quintal');
   });
 
+  it('solo el porcentaje lleva conceptos base', () => {
+    expect(() => validar({ formaDeCalculo: 'monto_fijo' as const, valor: '5', conceptosBaseIds: ['x'] })).toThrow(
+      ConceptoInvalido,
+    );
+  });
+
   it('el porcentaje lleva su base; la suma de conceptos lleva los conceptos y las otras bases no', () => {
     const porcentaje = { formaDeCalculo: 'porcentaje' as const, valor: '5' };
 

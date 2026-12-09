@@ -48,7 +48,9 @@ function exigirForma({ formaDeCalculo }: DatosDeConcepto, esDeSistema: boolean):
 
 function exigirBase({ formaDeCalculo, baseDePorcentaje, conceptosBaseIds }: DatosDeConcepto): void {
   if (formaDeCalculo !== 'porcentaje') {
-    if (baseDePorcentaje !== null) throw new ConceptoInvalido('Solo el cálculo por porcentaje lleva una base.');
+    if (baseDePorcentaje !== null || conceptosBaseIds.length > 0) {
+      throw new ConceptoInvalido('Solo el cálculo por porcentaje lleva una base y conceptos base.');
+    }
     return;
   }
   if (baseDePorcentaje === null || !BASES_DE_PORCENTAJE.includes(baseDePorcentaje)) {
