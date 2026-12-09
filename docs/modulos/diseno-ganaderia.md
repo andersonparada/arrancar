@@ -1347,7 +1347,7 @@ Decisiones:
 **GAN-5c (hecho, 2026-12-09).** Manga de pesaje, pestaña Pesos de la ficha del animal y avance real del plan de levante en la ficha del
 lote. No usa el generador (no hay recurso nuevo: son pantallas sobre `jornadas`, `pesajes` y `pesajes_de_lote` de GAN-4 y GAN-5). Decisiones:
 
-1. **Manga** (`/ganaderia/manga`, Operación, sin Excel; permiso `ganaderia.pesajes.crear`) en tres pasos: *preparar* (finca, lote opcional, fecha
+1. **Manga** (`/ganaderia/manga`, Operación, sin Excel; permiso `ganaderia.pesajes.crear`; en la práctica además `jornadas.crear` para abrirla, `jornadas.ver` para retomarla tras recargar, y `animales.ver` para buscar sin lote; la pantalla avisa cuál falta; `GET /ganaderia/catalogos` da las fincas también con `jornadas.crear`) en tres pasos: *preparar* (finca, lote opcional, fecha
    no futura y responsable; con una sola finca queda puesta, al elegir un lote queda puesta su finca), *pesar en serie* y *terminar*. Abrir la
    manga crea una jornada de `actividad = 'pesaje'`; su id viaja en la dirección (`?jornadaId=`), así que recargar la página o perder la señal no
    pierde lo pesado: la pantalla retoma la jornada y vuelve a traer sus pesajes.

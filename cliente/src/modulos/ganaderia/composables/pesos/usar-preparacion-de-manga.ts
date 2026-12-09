@@ -78,6 +78,7 @@ export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
     errores,
     abrir,
     fincas: catalogos.fincas,
+    puedeAbrir: computed(() => sesion.puede('ganaderia.jornadas.crear')),
     puedeElegirLote: computed(() => sesion.puede('ganaderia.lotes.ver')),
     opcionesDeLotes: computed(() => opcionesDeLotesDeManga(lotesDeLaFinca(lotes.value, edicion.value.localidadId))),
     falta: computed(() => queFaltaParaAbrirManga(edicion.value)),

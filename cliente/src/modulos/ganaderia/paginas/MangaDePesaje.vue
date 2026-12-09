@@ -28,8 +28,15 @@ const mostrar = (kilos: number): string => captura.unidad.mostrar(kilos);
       </BotonBase>
     </EncabezadoPagina>
 
+    <p
+      v-if="m.fase.value === 'preparando' && !preparacion.puedeAbrir"
+      role="alert"
+      class="rounded-lg border border-trigo-300 p-3 text-sm text-tierra-700 dark:text-tierra-200"
+    >
+      Su rol no puede abrir una manga: falta el permiso «Crear jornadas». Pídaselo al administrador.
+    </p>
     <PreparacionDeManga
-      v-if="m.fase.value === 'preparando'"
+      v-else-if="m.fase.value === 'preparando'"
       v-model="preparacion.edicion"
       :fincas="preparacion.fincas"
       :lotes="preparacion.opcionesDeLotes"

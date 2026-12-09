@@ -80,6 +80,12 @@ function usarRetomaDeManga(iniciar: (jornada: Jornada) => Promise<void>, recuper
   onMounted(async () => {
     const id = ruta.query.jornadaId;
     if (typeof id !== 'string') return;
+    if (!usarSesion().puede('ganaderia.jornadas.ver')) {
+      usarAvisos().error(
+        'Su rol no puede ver jornadas, así que no se puede retomar la manga abierta (lo pesado sigue guardado). Pida el permiso «Ver jornadas» o prepare una nueva.',
+      );
+      return;
+    }
     try {
       await iniciar(await apiJornadas.obtener(id));
       await recuperar(id);
