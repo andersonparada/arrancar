@@ -9,15 +9,37 @@ export interface InteresDelReporte {
   cuentaBancariaNombre: string;
   numero: number | null;
   referencia: string | null;
+  /** En la moneda de la cuenta, igual que el ISR y el neto. */
   interesBruto: string;
   isrRetenido: string;
   neto: string;
+  moneda: string;
+  /** Quetzales por unidad de `moneda` con que se registró la nota; `1` en quetzales. */
+  tipoDeCambio: string;
+  /** Lo acreditado, el ISR y el bruto llevados a quetzales al tipo de la nota (el bruto es neto más ISR). */
+  netoEnQuetzales: string;
+  isrRetenidoEnQuetzales: string;
+  interesBrutoEnQuetzales: string;
 }
 
 /** Los totales de una cuenta, para cotejarlos con la constancia de retención que da el banco. */
 export interface InteresesDeUnaCuenta {
   cuentaBancariaId: string;
   cuentaBancariaNombre: string;
+  moneda: string;
+  cantidad: number;
+  /** En la moneda de la cuenta. */
+  interesBruto: string;
+  isrRetenido: string;
+  neto: string;
+  interesBrutoEnQuetzales: string;
+  isrRetenidoEnQuetzales: string;
+  netoEnQuetzales: string;
+}
+
+/** Los totales de una moneda, en esa moneda. */
+export interface InteresesDeUnaMoneda {
+  moneda: string;
   cantidad: number;
   interesBruto: string;
   isrRetenido: string;
@@ -29,9 +51,12 @@ export interface ReporteDeIntereses {
   hasta: string;
   cuentaBancariaId: string | null;
   totalDeNotas: number;
+  /** Los tres totales siguientes son en quetzales (la suma de los equivalentes): nunca se suman monedas distintas. */
   interesBruto: string;
   isrRetenido: string;
   neto: string;
+  /** Los totales de cada moneda en la suya, quetzales primero. */
+  porMoneda: InteresesDeUnaMoneda[];
   /** Notas de un concepto de intereses sin bruto ni ISR (por ejemplo, reclasificadas): faltan en el reporte. */
   notasSinDatos: number;
   porCuenta: InteresesDeUnaCuenta[];

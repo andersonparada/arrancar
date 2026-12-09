@@ -19,6 +19,8 @@ export interface CuentaBancaria {
   tarjetaPrincipalId: string | null;
   observaciones: string | null;
   activo: boolean;
+  /** `GTQ` o la moneda extranjera de la cuenta: su saldo y los montos de sus movimientos van en ella. */
+  moneda: string;
   bancoNombre: string | null;
   /** Créditos menos débitos vigentes, con dos decimales. */
   saldo: string;

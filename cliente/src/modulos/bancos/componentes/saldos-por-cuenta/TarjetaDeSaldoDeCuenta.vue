@@ -36,6 +36,9 @@ const CLASE_DE_AVISO = 'rounded-full px-2 py-0.5 text-xs font-medium';
       <div class="min-w-0">
         <h3 class="font-semibold break-words">{{ cuenta.cuentaBancariaNombre }}</h3>
         <p class="text-xs break-words text-tierra-500">{{ detalleDeCuenta(cuenta) }}</p>
+        <p v-if="cuenta.moneda !== 'GTQ'" class="text-xs font-medium text-tierra-600 dark:text-tierra-300">
+          Cuenta en {{ cuenta.moneda }}: todas las cifras van en esa moneda.
+        </p>
       </div>
       <div class="flex flex-wrap gap-1.5">
         <span v-if="!cuenta.activo" :class="[CLASE_DE_AVISO, 'bg-tierra-100 text-tierra-600 dark:bg-tierra-700']">
@@ -68,7 +71,7 @@ const CLASE_DE_AVISO = 'rounded-full px-2 py-0.5 text-xs font-medium';
           class="text-lg tabular-nums"
           :class="[cifra.destacada ? 'font-semibold' : '', cifra.alerta ? 'text-red-700 dark:text-red-300' : '']"
         >
-          {{ formatearMonto(cifra.monto) }}
+          {{ formatearMonto(cifra.monto, cuenta.moneda) }}
         </dd>
       </div>
     </dl>
@@ -81,13 +84,13 @@ const CLASE_DE_AVISO = 'rounded-full px-2 py-0.5 text-xs font-medium';
           {{ linea.etiqueta
           }}<span v-if="linea.total.cantidad" class="text-xs text-tierra-500"> ({{ linea.total.cantidad }})</span>
         </dt>
-        <dd class="tabular-nums">{{ formatearMonto(linea.total.monto) }}</dd>
+        <dd class="tabular-nums">{{ formatearMonto(linea.total.monto, cuenta.moneda) }}</dd>
       </div>
       <div class="flex justify-between gap-3 font-medium sm:col-span-2">
         <dt>{{ rotuloDeSaldoSegunBanco(cuenta) }}</dt>
-        <dd class="tabular-nums">{{ formatearMonto(saldoSegunBanco) }}</dd>
+        <dd class="tabular-nums">{{ formatearMonto(saldoSegunBanco, cuenta.moneda) }}</dd>
       </div>
     </dl>
-    <PartidasEnTransito :partidas="cuenta.partidas" />
+    <PartidasEnTransito :partidas="cuenta.partidas" :moneda="cuenta.moneda" />
   </TarjetaBase>
 </template>

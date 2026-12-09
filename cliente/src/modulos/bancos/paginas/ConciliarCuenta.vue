@@ -10,6 +10,7 @@ import CuadroCuadratico from '../componentes/conciliaciones/CuadroCuadratico.vue
 import DatosDelCorteConciliado from '../componentes/conciliaciones/DatosDelCorteConciliado.vue';
 import EncabezadoDeConciliacion from '../componentes/conciliaciones/EncabezadoDeConciliacion.vue';
 import VentanaDeDevolucion from '../componentes/conciliaciones/VentanaDeDevolucion.vue';
+import { proveerMonedaDeLaCuentaConId } from '../composables/comunes/moneda-inyectada';
 import { tituloDeConciliar } from '../composables/conciliaciones/detalles-de-conciliacion';
 import { usarDevolucionDeConciliacion } from '../composables/conciliaciones/usar-devolucion-de-conciliacion';
 import { usarGuardadoDeConciliacion } from '../composables/conciliaciones/usar-guardado-de-conciliacion';
@@ -29,6 +30,7 @@ const { cuotasMarcadas, cuotas, alternarCuota } = usarMarcadoDeCuotas(conciliaci
 const guardado = reactive(usarGuardadoDeConciliacion(conciliacion));
 const devolucion = reactive(usarDevolucionDeConciliacion(conciliacion));
 
+proveerMonedaDeLaCuentaConId(() => conciliacion.value?.cuentaBancariaId ?? null);
 const archivo = usarEstadoDeCuenta(conciliacion);
 const enProceso = computed(() => conciliacion.value?.estado === 'en_proceso');
 const volver = { texto: 'Volver a conciliaciones', ruta: { name: 'bancos.conciliaciones' } };

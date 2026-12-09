@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { AlertTriangle, CheckCircle2 } from 'lucide-vue-next';
 import { resumenDelCuadre } from '../../composables/flujo-de-efectivo/textos-del-flujo';
 import type { ControlDeCuadre } from '../../servicios/flujo-de-efectivo.api';
@@ -8,7 +9,9 @@ import MontoDelFlujo from './MontoDelFlujo.vue';
  * El control de cuadre: saldo al inicio + saldos iniciales del rango + flujo neto = saldo calculado, que debe ser
  * el saldo al final en libros. Si no cuadra, la alerta lo dice con la diferencia.
  */
-defineProps<{ control: ControlDeCuadre }>();
+const props = defineProps<{ control: ControlDeCuadre }>();
+/** Solo se muestra si hay cuentas en moneda extranjera que variaron: el servidor manda cero si no. */
+const hayEfectoDelTipo = computed(() => Number(props.control.efectoDelTipoDeCambio) !== 0);
 </script>
 
 <template>
@@ -22,6 +25,9 @@ defineProps<{ control: ControlDeCuadre }>();
     "
     :role="control.cuadra ? undefined : 'alert'"
   >
+    <p v-if="hayEfectoDelTipo" class="mb-2 text-xs text-tierra-600 dark:text-tierra-300">
+      Todo va en quetzales: las cuentas en moneda extranjera entran por su equivalente.
+    </p>
     <h3 class="flex items-center gap-2 font-semibold">
       <component :is="control.cuadra ? CheckCircle2 : AlertTriangle" class="size-5 shrink-0" aria-hidden="true" />
       {{ resumenDelCuadre(control) }}
@@ -38,6 +44,10 @@ defineProps<{ control: ControlDeCuadre }>();
       <div class="flex justify-between gap-3">
         <dt>Flujo neto del período</dt>
         <dd><MontoDelFlujo :monto="control.flujoNeto" /></dd>
+      </div>
+      <div v-if="hayEfectoDelTipo" class="flex justify-between gap-3">
+        <dt>Efecto de las variaciones en el tipo de cambio</dt>
+        <dd><MontoDelFlujo :monto="control.efectoDelTipoDeCambio" /></dd>
       </div>
       <div class="flex justify-between gap-3 font-semibold">
         <dt>Saldo calculado</dt>

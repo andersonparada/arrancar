@@ -1,4 +1,5 @@
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
+import { detallesDeMoneda } from '../comunes/detalles-de-moneda';
 import { formatearNumeroDeComprobante } from '../comunes/numero-de-comprobante';
 import { detalleDeApertura } from '../comunes/de-apertura';
 import { motivoDeLaBaja } from '../movimientos/estado-de-reversion';
@@ -44,13 +45,14 @@ export function detallesDeNota(
     { etiqueta: 'Cuenta', valor: formatearTexto(nota.cuentaBancariaNombre) },
     { etiqueta: 'Fecha', valor: formatearFecha(nota.fecha) },
     { etiqueta: 'Concepto', valor: formatearTexto(nota.conceptoNombre) },
+    ...detallesDeMoneda(nota),
     { etiqueta: 'Referencia', valor: formatearTexto(nota.referencia) },
     { etiqueta: 'Beneficiario u origen', valor: formatearTexto(nota.beneficiario) },
   ];
   detalles.push(...detallesDeDesglose(nota));
   if (nota.interesBruto !== null) {
-    detalles.push({ etiqueta: 'Interés bruto', valor: formatearMonto(nota.interesBruto) });
-    detalles.push({ etiqueta: 'ISR retenido', valor: formatearMonto(nota.isrRetenido) });
+    detalles.push({ etiqueta: 'Interés bruto', valor: formatearMonto(nota.interesBruto, nota.moneda) });
+    detalles.push({ etiqueta: 'ISR retenido', valor: formatearMonto(nota.isrRetenido, nota.moneda) });
   }
   detalles.push(...detallesDeOrigen(nota, moduloActivo));
   if (nota.observaciones) detalles.push({ etiqueta: 'Observaciones', valor: nota.observaciones, largo: true });

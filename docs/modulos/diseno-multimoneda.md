@@ -766,7 +766,7 @@ cuentas y cargos por moneda, pide el tipo solo si cruza monedas y muestra el dif
 | **MM-B1** (servidor, datos) — hecho | Migración de §6.3 con rellenos y mensajes | MM-1 |
 | **MM-B2** (servidor, reglas) — hecho | §7.2 puntos 1 a 7, órdenes con moneda, DTO y auditoría | MM-B1, MM-5 |
 | **MM-B3** (servidor, reportes) — hecho | Saldos por cuenta, Flujo de efectivo (GTQ, línea de efecto del tipo, cuadre), Movimientos, por concepto, cheques caducos, intereses; Excel de cuentas con Moneda; monto en letras con moneda | MM-B2 |
-| **MM-B4** (cliente) | §15 Bancos | MM-B3, MM-6 |
+| **MM-B4** (cliente) — hecho | §15 Bancos | MM-B3, MM-6 |
 | **MM-B5** (servidor) — hecho | Respuestas de Bancos a las preguntas de §9.2 (fondo y conversiones; por revisar) | MM-B2, MM-D1 |
 
 **Fase C — Libro de compras (cuando se quiera; antes de la fase D)**
@@ -1967,6 +1967,50 @@ diferencial lo calcula Multimoneda.
   del corte a propósito. Prueba de API en `bancos-multimoneda-apertura`.
 - Pruebas: unitarias de los dos casos de uso (dobles en memoria) y de API `bancos-multimoneda-preguntas` (fondo, rango posterior y
   anterior, cuentas en quetzales, conversión y su anulación en el mismo mes y en otro, por revisar, aislamiento por empresa).
+
+## MM-B4: lo programado (2026-12-02, cliente de Bancos)
+
+Las pantallas de Bancos se adaptan a los campos de MM-B2 y MM-B3; ninguna regla de negocio nueva en el cliente (el servidor decide y el
+cliente muestra sus mensajes).
+
+- **Piezas comunes de Bancos** (`bancos/componentes/comunes`, `bancos/composables/comunes`): `TipoDeCambioDeLaCuenta` (envuelve
+  `TipoDeCambioDeLaOperacion` del core: toma la moneda de la cuenta elegida, o de la ficha, y agrega «Equivale a aproximadamente Q …»
+  mientras se escribe el monto), `EquivalenteEnQuetzales` (el «≈ Q …» bajo un monto extranjero) y la lógica pura `moneda-de-la-cuenta`,
+  `detalles-de-moneda` y `moneda-inyectada` (con `provide/inject` las pantallas de una sola cuenta —estado de cuenta, conciliación y
+  ficha del saldo inicial— comparten la moneda de la cuenta con sus componentes sin pasarla por props). Las opciones de cuenta
+  (`OpcionDeRegistro.moneda`, nuevo campo opcional del core) llevan la moneda y, si no es el quetzal, la muestran en el texto
+  («Ahorro (USD)»), ordenadas por nombre.
+- **Cuenta bancaria:** campo Moneda (`CampoDeMoneda`; solo aparece con Multimoneda activo) con la ayuda «solo se puede cambiar mientras
+  no tenga movimientos, ni anulados». El cliente **no** deshabilita el campo: el servidor no manda si la cuenta tiene movimientos y no se
+  adivina la regla; si hay movimientos, el 409 `moneda_de_cuenta_con_movimientos` sale como aviso. Ficha y tarjeta: Moneda, saldo y límite
+  en la moneda de la cuenta.
+- **Notas, cheques, saldo inicial y partidas de apertura:** `TipoDeCambioDeLaCuenta` bajo el monto de las cuentas extranjeras (monto
+  rotulado «en USD»), con la casilla de confirmar el tipo anterior (`confirmarTipoAnterior`, solo se manda si se marcó). El saldo inicial y
+  sus partidas usan la fecha de corte; el campo «según libros anteriores» y la diferencia se rotulan «en quetzales» (así los compara el
+  servidor). Tarjetas y listas: monto en la moneda de la cuenta con moneda, tipo y equivalente en el detalle.
+- **Transferencia:** con monedas iguales, un solo monto. Con monedas distintas: «Sale de la cuenta de origen (en USD)» y «Entra a la cuenta de
+  destino (en GTQ)», el tipo de referencia de la pata extranjera, el **tipo real deducido** (`quetzales / moneda`, solo cuando una pata es
+  quetzal) con su diferencia en % contra la referencia. El umbral de 2 % **no** se calcula en el cliente: si el servidor responde
+  `tipo_real_distinto_de_la_referencia`, se muestra su mensaje en una confirmación («Revise los montos» / «Guardar así») y solo si el
+  usuario acepta se reenvía con `confirmarDiferencia`. La tarjeta muestra Sale, Entra y el diferencial cambiario del servidor.
+- **Reportes:** Saldos por cuenta por moneda (`porMoneda`, encabezado por moneda solo si hay más de una); Flujo de efectivo en quetzales con
+  la línea «Efecto de las variaciones en el tipo de cambio» en el control de cuadre (solo si es distinta de cero); Movimientos con cada
+  monto en la moneda de su cuenta y «≈ Q» debajo, saldo anterior y final en la moneda de la cuenta elegida; por concepto en quetzales con
+  la nota y el detalle por movimiento en su moneda; cheques caducos con total en quetzales, desglose por moneda y barra de selección que
+  suma los equivalentes y muestra cada moneda aparte; intereses con totales en quetzales, por moneda y por cuenta, y bruto, ISR y neto de
+  cada nota con su equivalente. Estado de cuenta y conciliación (todos sus montos, incluida la frase de diferencia) en la moneda de la
+  cuenta. Comprobante de egreso con la moneda del cheque.
+- **Decisiones de interfaz:** nada de sumar monedas distintas en pantalla (cada total dice su moneda); el equivalente se muestra como
+  «≈» y la nota dice que el definitivo lo calcula el servidor; cheques de la lista de la empresa toman la moneda del catálogo de cuentas
+  porque `ChequeListadoDto` no la trae.
+- **Pendientes:** (1) el listado de cheques de la empresa y «Correlativos de cheques» no traen la moneda del servidor (el primero la toma
+  del catálogo de cuentas; el segundo sigue mostrando quetzales); (2) solicitudes de aprobación, sugerencias y consumos por documentar
+  siguen en quetzales (la solicitud de un cheque o nota extranjera la valida el servidor al aprobar; una transferencia entre monedas
+  no se solicita: lo dice el servidor); (3) el detalle del origen del comprobante (documentos de Cuentas por pagar) sigue en quetzales
+  hasta MM-C5; (4) QA en el navegador pendiente.
+- Pruebas: unitarias de `moneda-de-la-cuenta`, `detalles-de-moneda`, `conversion-de-transferencia` (tipo real deducido, redondeo, sin
+  conversión), `crear-confirmando-la-diferencia`, `totales-por-moneda` y `seleccion-de-cheques-caducos` con monedas mezcladas, más las
+  de edición de cuenta, nota y transferencia.
 
 ### MM-C1: lo programado
 

@@ -21,6 +21,8 @@ export interface EdicionDeNota {
   observaciones: string;
   /** Solo en una nota de débito nueva y con Cuentas por pagar activo: se registra ya marcada (el concepto lo fija la marca). */
   marcarParaCuentasPorPagar: boolean;
+  /** En una cuenta en moneda extranjera: confirma el tipo de cambio de un día anterior. */
+  confirmarTipoAnterior: boolean;
 }
 
 const NOTA_NUEVA: Omit<EdicionDeNota, 'abierta' | 'id'> = {
@@ -35,6 +37,7 @@ const NOTA_NUEVA: Omit<EdicionDeNota, 'abierta' | 'id'> = {
   beneficiario: '',
   observaciones: '',
   marcarParaCuentasPorPagar: false,
+  confirmarTipoAnterior: false,
 };
 
 /** La ventana abierta con los datos de la nota, o vacía (con `tipo`) si es nueva. */
@@ -54,6 +57,7 @@ export function edicionDe(nota?: Movimiento, tipo: 'credito' | 'debito' = 'credi
     beneficiario: textoDeEdicion(nota.beneficiario),
     observaciones: textoDeEdicion(nota.observaciones),
     marcarParaCuentasPorPagar: false,
+    confirmarTipoAnterior: false,
   };
 }
 
@@ -68,6 +72,7 @@ export const datosDeNota = (edicion: EdicionDeNota): DatosNota => ({
   referencia: textoONulo(edicion.referencia),
   beneficiario: textoONulo(edicion.beneficiario),
   observaciones: textoONulo(edicion.observaciones),
+  ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
   ...(edicion.marcarParaCuentasPorPagar && edicion.tipo === 'debito'
     ? { marcarParaCuentasPorPagar: true }
     : { conceptoId: edicion.conceptoId ?? '' }),

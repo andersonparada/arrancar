@@ -37,6 +37,28 @@ describe('ventana de transferencias', () => {
     });
   });
 
+  it('entre monedas distintas manda lo que entra al destino y las confirmaciones marcadas', () => {
+    const edicion = {
+      ...edicionDe(),
+      cuentaOrigenId: 'a',
+      cuentaDestinoId: 'b',
+      monto: '100.00',
+      montoDestino: '765.00',
+      confirmarTipoAnterior: true,
+    };
+    expect(datosDeTransferencia(edicion)).toMatchObject({
+      monto: '100.00',
+      montoDestino: '765.00',
+      confirmarTipoAnterior: true,
+    });
+  });
+
+  it('entre monedas iguales no manda lo que entra ni confirmaciones', () => {
+    const datos = datosDeTransferencia({ ...edicionDe(), cuentaOrigenId: 'a', cuentaDestinoId: 'b', monto: '5' });
+    expect(datos).not.toHaveProperty('montoDestino');
+    expect(datos).not.toHaveProperty('confirmarTipoAnterior');
+  });
+
   it('manda el concepto elegido para pagar una tarjeta', () => {
     const edicion = { ...edicionDe(), cuentaOrigenId: 'a', cuentaDestinoId: 'b', conceptoId: 'concepto-1' };
     expect(datosDeTransferencia(edicion)).toMatchObject({ conceptoId: 'concepto-1' });

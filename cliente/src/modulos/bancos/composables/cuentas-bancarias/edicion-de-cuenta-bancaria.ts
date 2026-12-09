@@ -1,4 +1,5 @@
 import { numeroONulo, textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { TIPO_TARJETA } from './tarjeta-de-credito';
 import type { DatosCuentaBancaria, CuentaBancaria, TipoDeCuenta } from '../../servicios/cuentas-bancarias.api';
 
@@ -23,6 +24,7 @@ export interface EdicionDeCuentaBancaria {
   ultimos4: string;
   tarjetaPrincipalId: string | null;
   observaciones: string;
+  moneda: string;
   activo: boolean;
 }
 
@@ -37,6 +39,7 @@ const CUENTA_BANCARIA_NUEVO: Omit<EdicionDeCuentaBancaria, 'abierta' | 'id'> = {
   ultimos4: '',
   tarjetaPrincipalId: null,
   observaciones: '',
+  moneda: MONEDA_BASE,
   activo: true,
 };
 
@@ -56,6 +59,7 @@ export function edicionDe(cuentaBancaria?: CuentaBancaria): EdicionDeCuentaBanca
     ultimos4: textoDeEdicion(cuentaBancaria.ultimos4),
     tarjetaPrincipalId: cuentaBancaria.tarjetaPrincipalId,
     observaciones: textoDeEdicion(cuentaBancaria.observaciones),
+    moneda: cuentaBancaria.moneda,
     activo: cuentaBancaria.activo,
   };
 }
@@ -80,5 +84,6 @@ export const datosDeCuentaBancaria = (edicion: EdicionDeCuentaBancaria): DatosCu
   tipo: edicion.tipo,
   ...datosDeTarjeta(edicion),
   observaciones: textoONulo(edicion.observaciones),
+  moneda: edicion.moneda,
   activo: edicion.activo,
 });

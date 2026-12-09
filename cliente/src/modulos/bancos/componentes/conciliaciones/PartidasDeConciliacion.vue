@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import { computed } from 'vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { ROTULO_DE_CARGA_INICIAL } from '../../composables/conciliaciones/textos-de-carga-inicial';
@@ -19,6 +20,9 @@ const descripcion = (p: Partida): string =>
   p.cuota
     ? `Cuota ${p.cuota.numero} de ${p.cuota.total} · ${p.beneficiario ?? p.referencia ?? '—'}`
     : descripcionDeDocumento(p);
+
+/** La moneda de la cuenta de la pantalla: todos los montos van en ella. */
+const moneda = usarMonedaDeLaCuenta();
 </script>
 
 <template>
@@ -39,7 +43,7 @@ const descripcion = (p: Partida): string =>
               <InsigniaBase v-if="p.deApertura">{{ ROTULO_DE_CARGA_INICIAL }}</InsigniaBase>
             </span>
           </span>
-          <span class="shrink-0 whitespace-nowrap font-medium">{{ formatearMonto(p.monto) }}</span>
+          <span class="shrink-0 whitespace-nowrap font-medium">{{ formatearMonto(p.monto, moneda) }}</span>
         </li>
       </ul>
     </TarjetaBase>

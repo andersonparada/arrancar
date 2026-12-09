@@ -8,6 +8,10 @@ export interface EdicionDeTransferencia {
   cuentaDestinoId: string | null;
   fecha: string;
   monto: string | number;
+  /** Solo entre cuentas de monedas distintas: lo que entra a la cuenta de destino, en su moneda. */
+  montoDestino: string | number;
+  /** En una cuenta extranjera: confirma el tipo de cambio de un día anterior. */
+  confirmarTipoAnterior: boolean;
   /** Solo si una de las dos cuentas es una tarjeta de crédito; en las demás, `null`. */
   conceptoId: string | null;
   referencia: string;
@@ -22,6 +26,8 @@ export function edicionDe(): EdicionDeTransferencia {
     cuentaDestinoId: null,
     fecha: '',
     monto: '',
+    montoDestino: '',
+    confirmarTipoAnterior: false,
     conceptoId: null,
     referencia: '',
     observaciones: '',
@@ -37,4 +43,6 @@ export const datosDeTransferencia = (edicion: EdicionDeTransferencia): DatosTran
   conceptoId: edicion.conceptoId,
   referencia: textoONulo(edicion.referencia),
   observaciones: textoONulo(edicion.observaciones),
+  ...(textoDeEdicion(edicion.montoDestino) ? { montoDestino: textoDeEdicion(edicion.montoDestino) } : {}),
+  ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
 });

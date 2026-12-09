@@ -18,6 +18,10 @@ const datos: DatosNota = {
 const nota: Movimiento = {
   id: 'registro-1',
   ...datos,
+  moneda: 'GTQ',
+  tipoDeCambio: '1',
+  montoEnQuetzales: '12.50',
+  fechaDelTipoDeCambio: null,
   conceptoId: 'concepto-1',
   saldoInicial: false,
   cuentaBancariaNombre: null,
@@ -55,6 +59,13 @@ describe('ventana de notas', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {
     expect(datosDeNota(edicionDe(nota))).toEqual(datos);
     expect(edicionDe(nota).id).toBe(nota.id);
+  });
+
+  it('solo manda la confirmación del tipo anterior si se marcó', () => {
+    expect(datosDeNota(edicionDe(nota))).not.toHaveProperty('confirmarTipoAnterior');
+    expect(datosDeNota({ ...edicionDe(nota), confirmarTipoAnterior: true })).toMatchObject({
+      confirmarTipoAnterior: true,
+    });
   });
 
   it('un registro nuevo empieza sin id, con el tipo elegido en el encabezado', () => {

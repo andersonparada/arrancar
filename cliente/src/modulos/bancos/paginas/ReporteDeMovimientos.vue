@@ -17,6 +17,7 @@ import { usarReferenciasDeCuenta } from '../composables/cuentas-bancarias/refere
 import { filtroDeLaConsulta } from '../composables/movimientos/filtros-de-movimientos';
 import { usarReclasificacionDeFila } from '../composables/movimientos/usar-reclasificacion-de-fila';
 import { usarReporteDeMovimientos } from '../composables/movimientos/usar-reporte-de-movimientos';
+import { textoDeCuentaConMoneda } from '../composables/comunes/moneda-de-la-cuenta';
 import { apiMovimientos } from '../servicios/movimientos.api';
 import { VENTANAS_BANCOS } from '../textos';
 
@@ -33,8 +34,9 @@ const intercambio = usarIntercambio(apiMovimientos.intercambio, async () => {});
 /** Con un concepto elegido no hay saldo corrido: sería el de solo algunas filas. */
 const conCuenta = computed(() => !!filtros.cuentaBancariaId && !filtros.conceptoId);
 const nombreDelConcepto = computed(() => conceptos.value.find((c) => c.id === filtros.conceptoId)?.nombre ?? null);
-const nombreDeLaCuenta = computed(
-  () => cuentasBancarias.value.find((c) => c.id === filtros.cuentaBancariaId)?.nombre ?? null,
+const cuentaElegida = computed(() => cuentasBancarias.value.find((c) => c.id === filtros.cuentaBancariaId));
+const nombreDeLaCuenta = computed(() =>
+  cuentaElegida.value ? textoDeCuentaConMoneda(cuentaElegida.value.nombre, cuentaElegida.value.moneda) : null,
 );
 const rango = computed(() => `${formatearFecha(filtros.desde) || 'Siempre'} — ${formatearFecha(filtros.hasta)}`);
 
@@ -84,6 +86,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       v-else
       :reporte="reporte"
       :con-cuenta="conCuenta"
+      :moneda="cuentaElegida?.moneda"
       :puede-reclasificar="reclasificacion.puede"
       @reclasificar="reclasificacion.abrir"
     />

@@ -4,10 +4,12 @@ import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import AvisoDeFecha from '../comunes/AvisoDeFecha.vue';
+import TipoDeCambioDeLaCuenta from '../comunes/TipoDeCambioDeLaCuenta.vue';
 import CamposDeIntereses from './CamposDeIntereses.vue';
 import SugerenciaAlCapturar from '../sugerencias/SugerenciaAlCapturar.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
+import { monedaDeLaCuenta } from '../../composables/comunes/moneda-de-la-cuenta';
 import { ofreceCasillaDeMarca } from '../../composables/notas/marca-de-nota';
 import { OPCIONES_DE_TIPO } from '../../composables/notas/edicion-de-nota';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
@@ -15,7 +17,7 @@ import type { SugerenciaDeMovimiento } from '../../servicios/sugerencias.api';
 import type { EdicionDeNota } from '../../composables/notas/edicion-de-nota';
 
 /** Los campos de la nota; al corregir (con `id`) la cuenta se ve pero no se cambia. */
-defineProps<{
+const props = defineProps<{
   errores: Record<string, string>;
   referencias: Record<'cuentaBancariaId', OpcionDeRegistro[]>;
   opcionesDeConcepto: OpcionDeRegistro[];
@@ -25,6 +27,7 @@ defineProps<{
 }>();
 const edicion = defineModel<EdicionDeNota>({ required: true });
 const sesion = usarSesion();
+const moneda = computed(() => monedaDeLaCuenta(props.referencias.cuentaBancariaId, edicion.value.cuentaBancariaId));
 const conCasilla = computed(() => ofreceCasillaDeMarca(edicion.value, sesion.moduloActivo('cuentas-por-pagar')));
 </script>
 
@@ -49,13 +52,20 @@ const conCasilla = computed(() => ofreceCasillaDeMarca(edicion.value, sesion.mod
     <AvisoDeFecha :fecha="edicion.fecha" />
     <CampoTexto
       v-model="edicion.monto"
-      :etiqueta="pideIntereses ? 'Monto acreditado (neto)' : 'Monto'"
+      :etiqueta="`${pideIntereses ? 'Monto acreditado (neto)' : 'Monto'}${moneda === 'GTQ' ? '' : ` en ${moneda}`}`"
       tipo="number"
       paso="any"
       requerido
       :solo-lectura="pideIntereses"
       :ayuda="pideIntereses ? 'Es el interés bruto menos el ISR retenido.' : undefined"
       :error="errores.monto"
+    />
+    <TipoDeCambioDeLaCuenta
+      v-model:confirmar-tipo-anterior="edicion.confirmarTipoAnterior"
+      :cuentas="referencias.cuentaBancariaId"
+      :cuenta-id="edicion.cuentaBancariaId"
+      :fecha="edicion.fecha"
+      :monto="edicion.monto"
     />
     <CampoTexto
       v-model="edicion.referencia"

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import TipoDeCambioDeLaCuenta from '../comunes/TipoDeCambioDeLaCuenta.vue';
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import {
   esParteDeCheque,
@@ -18,6 +20,8 @@ defineProps<{
   opcionesDeConcepto: OpcionDeRegistro[];
 }>();
 const edicion = defineModel<EdicionDePartida>({ required: true });
+/** La moneda de la cuenta: el monto se escribe en ella y el tipo de cambio es el de la fecha de corte. */
+const moneda = usarMonedaDeLaCuenta();
 
 const OPCIONES_DE_SENTIDO = [
   { valor: 'credito' as const, texto: 'Suma al saldo en libros (el banco cargó de más o abonó de menos)' },
@@ -60,7 +64,20 @@ const OPCIONES_DE_SENTIDO = [
         <CampoTexto v-model="edicion.serie" etiqueta="Serie" :longitud-maxima="20" :error="errores.serie" />
       </div>
     </template>
-    <CampoTexto v-model="edicion.monto" etiqueta="Monto" tipo="number" paso="any" requerido :error="errores.monto" />
+    <CampoTexto
+      v-model="edicion.monto"
+      :etiqueta="moneda === 'GTQ' ? 'Monto' : `Monto en ${moneda}`"
+      tipo="number"
+      paso="any"
+      requerido
+      :error="errores.monto"
+    />
+    <TipoDeCambioDeLaCuenta
+      v-model:confirmar-tipo-anterior="edicion.confirmarTipoAnterior"
+      :moneda="moneda"
+      :fecha="corte"
+      :monto="edicion.monto"
+    />
     <CampoTexto
       v-if="rotuloDelBeneficiario(edicion.parte)"
       v-model="edicion.beneficiario"

@@ -7252,6 +7252,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   catálogo («MIL DÓLARES CON 25/100», «UN DÓLAR», V-10) y la moneda sin letras no se imprime (`moneda_sin_letras`, 422). Detalle y
   decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B3: lo programado»). Pendientes: V-10 y V-11 sin dictamen del contador
   (se aplicó lo conservador); el cliente (MM-B4) debe adaptarse a los nuevos campos. Corrección de la revisión de Opus: importar la plantilla con «Moneda» vacía fallaba («se esperaba texto, recibido nulo»); el esquema toma celda vacía como quetzales y hay pruebas de API (vacía y USD sin Multimoneda).
+
+- **2026-12-02 · MM-B4 (Multimoneda, Bancos, cliente): pantallas con moneda.** La cuenta bancaria lleva el campo Moneda; notas, cheques,
+  saldo inicial y partidas de apertura muestran el tipo de cambio de la fecha (con aviso y confirmación del tipo anterior) y el equivalente
+  en quetzales; la transferencia entre monedas pide «Sale» y «Entra», muestra el tipo real y su diferencia con la referencia y, si el
+  servidor lo advierte, pide confirmar los montos. Saldos por cuenta, Flujo de efectivo (con el efecto del tipo de cambio), Movimientos,
+  por concepto, cheques caducos, intereses, estado de cuenta y conciliación muestran cada monto en su moneda y nunca suman monedas
+  distintas. Nada de reglas en el cliente (la moneda de una cuenta con movimientos la rechaza el servidor). Detalle y decisiones en
+  `docs/modulos/diseno-multimoneda.md` («MM-B4: lo programado»). Pendientes: moneda en el listado de cheques y en correlativos de cheques
+  del servidor, solicitudes y sugerencias aún en quetzales, y QA en el navegador.
+
 - **2026-12-02 · MM-B5 (Multimoneda, Bancos, servidor): respuestas a Multimoneda.** Bancos responde por el mediador
   `multimoneda.partidas_en_moneda_extranjera` (cada cuenta en moneda extranjera como fondo, con saldos y equivalentes en quetzales del
   mes, y cada transferencia entre monedas con diferencial como realizado puntual) y `multimoneda.operaciones_con_tipo_por_revisar`
