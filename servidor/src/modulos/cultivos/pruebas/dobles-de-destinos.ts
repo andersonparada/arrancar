@@ -13,6 +13,13 @@ function aDto(destino: Destino): DestinoDto {
 export class DestinosEnMemoria implements RepositorioDestinos, ConsultasDestinos {
   private readonly registros = new Map<string, Destino>();
 
+  private readonly enUsoIds = new Set<string>();
+
+  /** Simula que otros registros dependen del destino. */
+  marcarEnUso(id: string): void {
+    this.enUsoIds.add(id);
+  }
+
   async buscar(id: DestinoId): Promise<Destino | null> {
     return this.registros.get(id.valor) ?? null;
   }
@@ -34,5 +41,13 @@ export class DestinosEnMemoria implements RepositorioDestinos, ConsultasDestinos
     const destino = this.registros.get(destinoId);
     if (!destino) throw new RecursoNoEncontrado('El destino');
     return aDto(destino);
+  }
+
+  async eliminar(id: DestinoId): Promise<void> {
+    this.registros.delete(id.valor);
+  }
+
+  async enUso(id: DestinoId): Promise<boolean> {
+    return this.enUsoIds.has(id.valor);
   }
 }

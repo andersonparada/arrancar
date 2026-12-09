@@ -22,4 +22,13 @@ export class RepositorioCultivosDrizzle implements RepositorioCultivos {
       .set(mapeadorDeCultivo.aFila(cultivo))
       .where(eq(cultivos.id, cultivo.id.valor));
   }
+
+  async eliminar(id: CultivoId): Promise<void> {
+    await transaccionEnCurso().delete(cultivos).where(eq(cultivos.id, id.valor));
+  }
+
+  async enUso(): Promise<boolean> {
+    // Las tablas que lo usan llegan en CU-2 y CU-3; allí se suma la comprobación.
+    return false;
+  }
 }

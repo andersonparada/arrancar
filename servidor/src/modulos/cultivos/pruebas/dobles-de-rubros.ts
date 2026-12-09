@@ -13,6 +13,13 @@ function aDto(rubro: Rubro): RubroDto {
 export class RubrosEnMemoria implements RepositorioRubros, ConsultasRubros {
   private readonly registros = new Map<string, Rubro>();
 
+  private readonly enUsoIds = new Set<string>();
+
+  /** Simula que otros registros dependen del rubro. */
+  marcarEnUso(id: string): void {
+    this.enUsoIds.add(id);
+  }
+
   async buscar(id: RubroId): Promise<Rubro | null> {
     return this.registros.get(id.valor) ?? null;
   }
@@ -34,5 +41,13 @@ export class RubrosEnMemoria implements RepositorioRubros, ConsultasRubros {
     const rubro = this.registros.get(rubroId);
     if (!rubro) throw new RecursoNoEncontrado('El rubro');
     return aDto(rubro);
+  }
+
+  async eliminar(id: RubroId): Promise<void> {
+    this.registros.delete(id.valor);
+  }
+
+  async enUso(id: RubroId): Promise<boolean> {
+    return this.enUsoIds.has(id.valor);
   }
 }

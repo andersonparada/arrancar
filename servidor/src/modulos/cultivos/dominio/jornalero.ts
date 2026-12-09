@@ -9,6 +9,8 @@ export type JornaleroId = Identificador<'Jornalero'>;
 export interface DatosDeJornalero {
   nombre: string;
   dpi: Dpi | null;
+  /** Tercero de la cuenta con quien se identifica al jornalero (opcional). */
+  terceroId: string | null;
   afiliadoIgss: boolean;
   numeroDeAfiliacion: string | null;
   activo: boolean;

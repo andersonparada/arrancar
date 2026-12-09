@@ -22,4 +22,13 @@ export class RepositorioTiposDeLaborDrizzle implements RepositorioTiposDeLabor {
       .set(mapeadorDeTipoDeLabor.aFila(tipoDeLabor))
       .where(eq(tiposDeLabor.id, tipoDeLabor.id.valor));
   }
+
+  async eliminar(id: TipoDeLaborId): Promise<void> {
+    await transaccionEnCurso().delete(tiposDeLabor).where(eq(tiposDeLabor.id, id.valor));
+  }
+
+  async enUso(): Promise<boolean> {
+    // Las tablas que lo usan llegan en CU-2 y CU-3; allí se suma la comprobación.
+    return false;
+  }
 }

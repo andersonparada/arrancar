@@ -4,6 +4,7 @@ import type { ActualizarDestino } from '../aplicacion/casos-uso/destinos/actuali
 import type { CrearDestino } from '../aplicacion/casos-uso/destinos/crear-destino.js';
 import type { ListarDestinos } from '../aplicacion/casos-uso/destinos/listar-destinos.js';
 import type { ObtenerDestino } from '../aplicacion/casos-uso/destinos/obtener-destino.js';
+import type { EliminarDestino } from '../aplicacion/casos-uso/destinos/eliminar-destino.js';
 import type { DestinoSolicitado, ParamsDestino } from './destinos.esquemas-http.js';
 
 export interface CasosDeUsoDeDestinos {
@@ -11,6 +12,7 @@ export interface CasosDeUsoDeDestinos {
   obtener: ObtenerDestino;
   crear: CrearDestino;
   actualizar: ActualizarDestino;
+  eliminar: EliminarDestino;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -32,4 +34,9 @@ export class DestinosControlador {
       destinoId: solicitud.params.destinoId,
       solicitud: solicitud.body,
     });
+
+  eliminar = async (solicitud: FastifyRequest<{ Params: ParamsDestino }>, respuesta: FastifyReply) => {
+    await this.casosDeUso.eliminar.ejecutar(operadorDe(solicitud), solicitud.params.destinoId);
+    return respuesta.status(204).send();
+  };
 }

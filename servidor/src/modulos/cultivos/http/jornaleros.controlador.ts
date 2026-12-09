@@ -4,6 +4,7 @@ import type { ActualizarJornalero } from '../aplicacion/casos-uso/jornaleros/act
 import type { CrearJornalero } from '../aplicacion/casos-uso/jornaleros/crear-jornalero.js';
 import type { ListarJornaleros } from '../aplicacion/casos-uso/jornaleros/listar-jornaleros.js';
 import type { ObtenerJornalero } from '../aplicacion/casos-uso/jornaleros/obtener-jornalero.js';
+import type { EliminarJornalero } from '../aplicacion/casos-uso/jornaleros/eliminar-jornalero.js';
 import type { JornaleroSolicitado, ParamsJornalero } from './jornaleros.esquemas-http.js';
 
 export interface CasosDeUsoDeJornaleros {
@@ -11,6 +12,7 @@ export interface CasosDeUsoDeJornaleros {
   obtener: ObtenerJornalero;
   crear: CrearJornalero;
   actualizar: ActualizarJornalero;
+  eliminar: EliminarJornalero;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -32,4 +34,9 @@ export class JornalerosControlador {
       jornaleroId: solicitud.params.jornaleroId,
       solicitud: solicitud.body,
     });
+
+  eliminar = async (solicitud: FastifyRequest<{ Params: ParamsJornalero }>, respuesta: FastifyReply) => {
+    await this.casosDeUso.eliminar.ejecutar(operadorDe(solicitud), solicitud.params.jornaleroId);
+    return respuesta.status(204).send();
+  };
 }

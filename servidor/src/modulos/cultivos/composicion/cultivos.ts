@@ -7,6 +7,7 @@ import { esquemaCultivo } from '../http/cultivos.esquemas-http.js';
 import { siembraDeCatalogos } from './semillas.js';
 import { ActualizarCultivo } from '../aplicacion/casos-uso/cultivos/actualizar-cultivo.js';
 import { CrearCultivo } from '../aplicacion/casos-uso/cultivos/crear-cultivo.js';
+import { EliminarCultivo } from '../aplicacion/casos-uso/cultivos/eliminar-cultivo.js';
 import { ListarCultivos } from '../aplicacion/casos-uso/cultivos/listar-cultivos.js';
 import { ObtenerCultivo } from '../aplicacion/casos-uso/cultivos/obtener-cultivo.js';
 import { CultivosControlador } from '../http/cultivos.controlador.js';
@@ -28,6 +29,7 @@ const casosDeUso = (dependencias: Dependencias) => ({
   obtener: new ObtenerCultivo(dependencias),
   crear: new CrearCultivo(dependencias),
   actualizar: new ActualizarCultivo(dependencias),
+  eliminar: new EliminarCultivo(dependencias),
 });
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */

@@ -22,4 +22,13 @@ export class RepositorioJornalerosDrizzle implements RepositorioJornaleros {
       .set(mapeadorDeJornalero.aFila(jornalero))
       .where(eq(jornaleros.id, jornalero.id.valor));
   }
+
+  async eliminar(id: JornaleroId): Promise<void> {
+    await transaccionEnCurso().delete(jornaleros).where(eq(jornaleros.id, id.valor));
+  }
+
+  async enUso(): Promise<boolean> {
+    // Las tablas que lo usan llegan en CU-2 y CU-3; allí se suma la comprobación.
+    return false;
+  }
 }

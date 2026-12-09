@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { auditoriaDe } from './cultivos.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
@@ -71,5 +72,46 @@ describe('rubros por API', () => {
     expect((await lector.post(RUTA, datos())).estado).toBe(403);
     expect((await lector.get(`${RUTA}/exportar`)).estado).toBe(403);
     expect((await lector.get(`${RUTA}/plantilla`)).estado).toBe(403);
+  });
+
+  it('se elimina con rastro y no se vuelve a encontrar', async () => {
+    const creado = await cuenta.propietario.post(RUTA, datos({ nombre: 'Rubro para eliminar' }));
+    const id = creado.cuerpo.id;
+
+    const eliminado = await cuenta.propietario.delete(`${RUTA}/${id}`);
+
+    expect(eliminado.estado).toBe(204);
+    expect((await cuenta.propietario.get(`${RUTA}/${id}`)).estado).toBe(404);
+    expect((await auditoriaDe(id)).map((e) => e.accion)).toEqual(['eliminar']);
+  });
+
+  it('no se elimina si tiene tipos de labor', async () => {
+    const rubro = await cuenta.propietario.post(RUTA, datos({ nombre: 'Rubro con labores' }));
+    await cuenta.propietario.post('/api/cultivos/tipos-de-labor', {
+      nombre: 'Labor del rubro',
+      rubroId: rubro.cuerpo.id,
+      aplicaInsumos: false,
+      esCosecha: false,
+      esTransformacion: false,
+      activo: true,
+    });
+
+    const respuesta = await cuenta.propietario.delete(`${RUTA}/${rubro.cuerpo.id}`);
+
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('rubro_en_uso');
+    expect((await cuenta.propietario.get(`${RUTA}/${rubro.cuerpo.id}`)).estado).toBe(200);
+  });
+
+  it('eliminar exige su permiso y la otra cuenta no puede', async () => {
+    const creado = await cuenta.propietario.post(RUTA, datos({ nombre: 'Rubro protegido' }));
+    const editor = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Sin eliminar rubros',
+      apellidos: 'Prueba',
+      permisos: ['cultivos.rubros.ver', 'cultivos.rubros.editar'],
+    });
+
+    expect((await editor.delete(`${RUTA}/${creado.cuerpo.id}`)).estado).toBe(403);
+    expect((await otraCuenta.propietario.delete(`${RUTA}/${creado.cuerpo.id}`)).estado).toBe(404);
   });
 });

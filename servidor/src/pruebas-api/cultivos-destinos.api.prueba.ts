@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { auditoriaDe } from './cultivos.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
@@ -63,12 +64,26 @@ describe('destinos por API', () => {
     const lector = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Solo',
       apellidos: 'Lectura',
-      permisos: ['cultivos.destinos.ver'],
+      permisos: ['cultivos.cultivos.ver'],
     });
 
     expect((await lector.get(RUTA)).estado).toBe(200);
     expect((await lector.post(RUTA, datos())).estado).toBe(403);
     expect((await lector.get(`${RUTA}/exportar`)).estado).toBe(403);
     expect((await lector.get(`${RUTA}/plantilla`)).estado).toBe(403);
+  });
+
+  it('se eliminan con el permiso de eliminar cultivos y dejan rastro', async () => {
+    const creado = await cuenta.propietario.post(RUTA, datos({ nombre: 'Destino para eliminar' }));
+    const id = creado.cuerpo.id;
+    const lector = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Sin eliminar destinos',
+      apellidos: 'Prueba',
+      permisos: ['cultivos.cultivos.ver', 'cultivos.cultivos.editar'],
+    });
+
+    expect((await lector.delete(`${RUTA}/${id}`)).estado).toBe(403);
+    expect((await cuenta.propietario.delete(`${RUTA}/${id}`)).estado).toBe(204);
+    expect((await auditoriaDe(id)).map((e) => e.accion)).toEqual(['eliminar']);
   });
 });

@@ -13,6 +13,13 @@ function aDto(tipoDeLabor: TipoDeLabor): TipoDeLaborDto {
 export class TiposDeLaborEnMemoria implements RepositorioTiposDeLabor, ConsultasTiposDeLabor {
   private readonly registros = new Map<string, TipoDeLabor>();
 
+  private readonly enUsoIds = new Set<string>();
+
+  /** Simula que otros registros dependen del tipo de labor. */
+  marcarEnUso(id: string): void {
+    this.enUsoIds.add(id);
+  }
+
   async buscar(id: TipoDeLaborId): Promise<TipoDeLabor | null> {
     return this.registros.get(id.valor) ?? null;
   }
@@ -39,5 +46,13 @@ export class TiposDeLaborEnMemoria implements RepositorioTiposDeLabor, Consultas
   /** En memoria, todo lo elegido existe. */
   exigirReferencias(): Promise<void> {
     return Promise.resolve();
+  }
+
+  async eliminar(id: TipoDeLaborId): Promise<void> {
+    this.registros.delete(id.valor);
+  }
+
+  async enUso(id: TipoDeLaborId): Promise<boolean> {
+    return this.enUsoIds.has(id.valor);
   }
 }

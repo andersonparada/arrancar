@@ -5,6 +5,10 @@ import { dpiOpcional, textoObligatorio, textoOpcional } from '../../core/compart
 export const esquemaJornalero = z.object({
   nombre: textoObligatorio(120),
   dpi: dpiOpcional,
+  terceroId: z
+    .uuid()
+    .nullish()
+    .transform((valor) => valor ?? null),
   afiliadoIgss: z.boolean().default(false),
   numeroDeAfiliacion: textoOpcional(20),
   activo: z.boolean().default(true),

@@ -2,7 +2,7 @@ import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/au
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { datosDeJornalero } from '../../datos-de-jornalero.js';
 import type { JornaleroDto, SolicitudDeJornalero } from '../../dto/jornalero.dto.js';
-import { jornaleroExistente, type DependenciasDeJornaleros } from './dependencias-de-jornaleros.js';
+import { exigirTercero, jornaleroExistente, type DependenciasDeJornaleros } from './dependencias-de-jornaleros.js';
 
 interface CambioDeJornalero {
   jornaleroId: string;
@@ -17,6 +17,7 @@ export class ActualizarJornalero {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const jornalero = await jornaleroExistente(repositorio, jornaleroId);
+      await exigirTercero(this.dependencias.terceros, solicitud.terceroId);
       const anterior = await consultas.obtener(jornaleroId);
       jornalero.cambiarDatos(datosDeJornalero(solicitud));
       await repositorio.guardar(jornalero);

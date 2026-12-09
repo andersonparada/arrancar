@@ -20,6 +20,7 @@ const conId = { tags: etiquetas, params: esquemaParamsRubro };
 function rutasDeEscritura(app: Aplicacion, controlador: RubrosControlador) {
   const crear = proteger({ permiso: 'cultivos.rubros.crear' });
   const editar = proteger({ permiso: 'cultivos.rubros.editar' });
+  const eliminar = proteger({ permiso: 'cultivos.rubros.eliminar' });
 
   app.post(RUTA, {
     schema: { tags: etiquetas, body: esquemaRubro },
@@ -31,6 +32,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: RubrosControlador) {
     preHandler: editar,
     handler: controlador.actualizar,
   });
+  app.delete(`${RUTA}/:rubroId`, { schema: conId, preHandler: eliminar, handler: controlador.eliminar });
 }
 
 export function rutasRubros(

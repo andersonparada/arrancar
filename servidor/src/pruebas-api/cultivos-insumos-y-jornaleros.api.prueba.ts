@@ -8,6 +8,7 @@ import {
   listarCatalogo as listar,
   usarEntornoApi,
 } from './cultivos.soporte.js';
+import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
@@ -137,5 +138,30 @@ describe('jornaleros por API', () => {
 
     expect([primero.estado, sinDpiUno.estado, sinDpiDos.estado]).toEqual([201, 201, 201]);
     expect([400, 409]).toContain(segundo.estado);
+  });
+
+  it('se liga a un tercero de la cuenta y no a uno de otra', async () => {
+    const propio = await crearTerceroDePrueba(cuenta.propietario, 'Contratista propio');
+    const ajeno = await crearTerceroDePrueba(otraCuenta.propietario, 'Contratista ajeno');
+
+    const ligado = await cuenta.propietario.post(`${BASE}/jornaleros`, datos({ nombre: 'Ligado', terceroId: propio }));
+    const rechazado = await cuenta.propietario.post(`${BASE}/jornaleros`, datos({ nombre: 'Ajeno', terceroId: ajeno }));
+
+    expect(ligado.cuerpo.terceroId).toBe(propio);
+    expect(rechazado.estado).toBe(404);
+  });
+
+  it('se elimina con rastro y exige su permiso', async () => {
+    const creado = await cuenta.propietario.post(`${BASE}/jornaleros`, datos({ nombre: 'Para eliminar' }));
+    const ruta = `${BASE}/jornaleros/${creado.cuerpo.id}`;
+    const editor = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Sin eliminar jornaleros',
+      apellidos: 'Prueba',
+      permisos: ['cultivos.jornaleros.ver', 'cultivos.jornaleros.editar'],
+    });
+
+    expect((await editor.delete(ruta)).estado).toBe(403);
+    expect((await cuenta.propietario.delete(ruta)).estado).toBe(204);
+    expect((await auditoriaDe(creado.cuerpo.id)).map((e) => e.accion)).toEqual(['eliminar']);
   });
 });

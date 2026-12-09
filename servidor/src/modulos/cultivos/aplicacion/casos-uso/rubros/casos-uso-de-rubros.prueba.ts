@@ -11,6 +11,8 @@ import { RubrosEnMemoria } from '../../../pruebas/dobles-de-rubros.js';
 import type { SolicitudDeRubro } from '../../dto/rubro.dto.js';
 import { ActualizarRubro } from './actualizar-rubro.js';
 import { CrearRubro } from './crear-rubro.js';
+import { EliminarRubro } from './eliminar-rubro.js';
+import { RubroEnUso } from '../../../dominio/errores-de-eliminacion.js';
 import { ListarRubros } from './listar-rubros.js';
 import { ObtenerRubro } from './obtener-rubro.js';
 
@@ -24,9 +26,11 @@ const solicitud = (cambios: Partial<SolicitudDeRubro> = {}): SolicitudDeRubro =>
 });
 
 let auditoria: AuditoriaEnMemoria;
+let registrosActuales: RubrosEnMemoria;
 
 function casosDeUso() {
   const registros = new RubrosEnMemoria();
+  registrosActuales = registros;
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -39,6 +43,7 @@ function casosDeUso() {
     obtener: new ObtenerRubro(dependencias),
     crear: new CrearRubro(dependencias),
     actualizar: new ActualizarRubro(dependencias),
+    eliminar: new EliminarRubro(dependencias),
   };
 }
 
@@ -86,5 +91,24 @@ describe('rubros', () => {
 
     expect(inactivo).toEqual({ ...creado, activo: false });
     expect(auditoria.acciones()).toEqual(['cultivos.rubros:inactivar']);
+  });
+
+  it('se elimina y deja su rastro en la auditoría', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await casos.eliminar.ejecutar(operador, creado.id);
+
+    await expect(casos.obtener.ejecutar(operador, creado.id)).rejects.toThrow(RecursoNoEncontrado);
+    expect(auditoria.acciones()).toEqual(['cultivos.rubros:eliminar']);
+  });
+
+  it('no se elimina si otros registros lo usan', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    registrosActuales.marcarEnUso(creado.id);
+
+    await expect(casos.eliminar.ejecutar(operador, creado.id)).rejects.toThrow(RubroEnUso);
+
+    expect(await casos.obtener.ejecutar(operador, creado.id)).toEqual(creado);
+    expect(auditoria.acciones()).toEqual([]);
   });
 });

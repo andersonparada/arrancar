@@ -7,6 +7,7 @@ const empresaId = Identificador.nuevo<'Empresa'>();
 const datos = (cambios: Partial<DatosDeJornalero> = {}): DatosDeJornalero => ({
   nombre: ' Juan Pérez ',
   dpi: null,
+  terceroId: null,
   afiliadoIgss: false,
   numeroDeAfiliacion: null,
   activo: true,

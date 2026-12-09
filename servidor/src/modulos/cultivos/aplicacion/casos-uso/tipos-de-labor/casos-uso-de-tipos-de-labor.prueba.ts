@@ -11,6 +11,8 @@ import { TiposDeLaborEnMemoria } from '../../../pruebas/dobles-de-tipos-de-labor
 import type { SolicitudDeTipoDeLabor } from '../../dto/tipo-de-labor.dto.js';
 import { ActualizarTipoDeLabor } from './actualizar-tipo-de-labor.js';
 import { CrearTipoDeLabor } from './crear-tipo-de-labor.js';
+import { EliminarTipoDeLabor } from './eliminar-tipo-de-labor.js';
+import { TipoDeLaborEnUso } from '../../../dominio/errores-de-eliminacion.js';
 import { ListarTiposDeLabor } from './listar-tipos-de-labor.js';
 import { ObtenerTipoDeLabor } from './obtener-tipo-de-labor.js';
 
@@ -27,9 +29,11 @@ const solicitud = (cambios: Partial<SolicitudDeTipoDeLabor> = {}): SolicitudDeTi
 });
 
 let auditoria: AuditoriaEnMemoria;
+let registrosActuales: TiposDeLaborEnMemoria;
 
 function casosDeUso() {
   const registros = new TiposDeLaborEnMemoria();
+  registrosActuales = registros;
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -42,6 +46,7 @@ function casosDeUso() {
     obtener: new ObtenerTipoDeLabor(dependencias),
     crear: new CrearTipoDeLabor(dependencias),
     actualizar: new ActualizarTipoDeLabor(dependencias),
+    eliminar: new EliminarTipoDeLabor(dependencias),
   };
 }
 
@@ -89,5 +94,24 @@ describe('tipos de labor', () => {
 
     expect(inactivo).toEqual({ ...creado, activo: false });
     expect(auditoria.acciones()).toEqual(['cultivos.tipos-de-labor:inactivar']);
+  });
+
+  it('se elimina y deja su rastro en la auditoría', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await casos.eliminar.ejecutar(operador, creado.id);
+
+    await expect(casos.obtener.ejecutar(operador, creado.id)).rejects.toThrow(RecursoNoEncontrado);
+    expect(auditoria.acciones()).toEqual(['cultivos.tipos-de-labor:eliminar']);
+  });
+
+  it('no se elimina si otros registros lo usan', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    registrosActuales.marcarEnUso(creado.id);
+
+    await expect(casos.eliminar.ejecutar(operador, creado.id)).rejects.toThrow(TipoDeLaborEnUso);
+
+    expect(await casos.obtener.ejecutar(operador, creado.id)).toEqual(creado);
+    expect(auditoria.acciones()).toEqual([]);
   });
 });

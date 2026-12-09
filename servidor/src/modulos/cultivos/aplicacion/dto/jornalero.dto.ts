@@ -3,6 +3,7 @@ export interface JornaleroDto {
   id: string;
   nombre: string;
   dpi: string | null;
+  terceroId: string | null;
   afiliadoIgss: boolean;
   numeroDeAfiliacion: string | null;
   activo: boolean;

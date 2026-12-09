@@ -20,6 +20,7 @@ const conId = { tags: etiquetas, params: esquemaParamsTipoDeLabor };
 function rutasDeEscritura(app: Aplicacion, controlador: TiposDeLaborControlador) {
   const crear = proteger({ permiso: 'cultivos.tipos-de-labor.crear' });
   const editar = proteger({ permiso: 'cultivos.tipos-de-labor.editar' });
+  const eliminar = proteger({ permiso: 'cultivos.tipos-de-labor.eliminar' });
 
   app.post(RUTA, {
     schema: { tags: etiquetas, body: esquemaTipoDeLabor },
@@ -31,6 +32,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: TiposDeLaborControlador)
     preHandler: editar,
     handler: controlador.actualizar,
   });
+  app.delete(`${RUTA}/:tipoDeLaborId`, { schema: conId, preHandler: eliminar, handler: controlador.eliminar });
 }
 
 export function rutasTiposDeLabor(

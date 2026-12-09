@@ -5,4 +5,8 @@ export interface RepositorioCultivos {
   buscar(id: CultivoId): Promise<Cultivo | null>;
   agregar(cultivo: Cultivo): Promise<void>;
   guardar(cultivo: Cultivo): Promise<void>;
+  /** Borra de verdad el cultivo; antes hay que comprobar que nadie lo use. */
+  eliminar(id: CultivoId): Promise<void>;
+  /** Si otros registros dependen del cultivo. */
+  enUso(id: CultivoId): Promise<boolean>;
 }

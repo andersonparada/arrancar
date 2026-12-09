@@ -20,6 +20,7 @@ const conId = { tags: etiquetas, params: esquemaParamsJornalero };
 function rutasDeEscritura(app: Aplicacion, controlador: JornalerosControlador) {
   const crear = proteger({ permiso: 'cultivos.jornaleros.crear' });
   const editar = proteger({ permiso: 'cultivos.jornaleros.editar' });
+  const eliminar = proteger({ permiso: 'cultivos.jornaleros.eliminar' });
 
   app.post(RUTA, {
     schema: { tags: etiquetas, body: esquemaJornalero },
@@ -31,6 +32,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: JornalerosControlador) {
     preHandler: editar,
     handler: controlador.actualizar,
   });
+  app.delete(`${RUTA}/:jornaleroId`, { schema: conId, preHandler: eliminar, handler: controlador.eliminar });
 }
 
 export function rutasJornaleros(

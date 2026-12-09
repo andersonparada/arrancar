@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { auditoriaDe } from './cultivos.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
@@ -79,5 +80,15 @@ describe('cultivos por API', () => {
     expect((await lector.post(RUTA, datos())).estado).toBe(403);
     expect((await lector.get(`${RUTA}/exportar`)).estado).toBe(403);
     expect((await lector.get(`${RUTA}/plantilla`)).estado).toBe(403);
+  });
+
+  it('se eliminan con sus variedades y dejan rastro', async () => {
+    const creado = await cuenta.propietario.post(RUTA, datos({ nombre: 'Cultivo para eliminar' }));
+    const id = creado.cuerpo.id;
+    await cuenta.propietario.post(`${RUTA}/${id}/variedades`, { nombre: 'Variedad uno', activo: true });
+
+    expect((await cuenta.propietario.delete(`${RUTA}/${id}`)).estado).toBe(204);
+    expect((await cuenta.propietario.get(`${RUTA}/${id}`)).estado).toBe(404);
+    expect((await auditoriaDe(id)).map((e) => e.accion)).toEqual(['eliminar']);
   });
 });

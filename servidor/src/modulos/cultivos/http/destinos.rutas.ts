@@ -11,15 +11,16 @@ const RUTA = '/cultivos/destinos';
 const EN_EXCEL = {
   ruta: RUTA,
   archivo: 'destinos',
-  permisos: { importar: 'cultivos.destinos.importar', exportar: 'cultivos.destinos.exportar' },
+  permisos: { importar: 'cultivos.cultivos.importar', exportar: 'cultivos.cultivos.exportar' },
 };
 
 const conId = { tags: etiquetas, params: esquemaParamsDestino };
 
 /** Cada acción de escritura exige su propio permiso. */
 function rutasDeEscritura(app: Aplicacion, controlador: DestinosControlador) {
-  const crear = proteger({ permiso: 'cultivos.destinos.crear' });
-  const editar = proteger({ permiso: 'cultivos.destinos.editar' });
+  const crear = proteger({ permiso: 'cultivos.cultivos.crear' });
+  const editar = proteger({ permiso: 'cultivos.cultivos.editar' });
+  const eliminar = proteger({ permiso: 'cultivos.cultivos.eliminar' });
 
   app.post(RUTA, {
     schema: { tags: etiquetas, body: esquemaDestino },
@@ -31,6 +32,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: DestinosControlador) {
     preHandler: editar,
     handler: controlador.actualizar,
   });
+  app.delete(`${RUTA}/:destinoId`, { schema: conId, preHandler: eliminar, handler: controlador.eliminar });
 }
 
 export function rutasDestinos(
@@ -38,7 +40,7 @@ export function rutasDestinos(
   intercambio: OpcionesDeIntercambio['intercambio'],
 ): FastifyPluginAsyncZod {
   return async (app) => {
-    const ver = proteger({ permiso: 'cultivos.destinos.ver' });
+    const ver = proteger({ permiso: 'cultivos.cultivos.ver' });
 
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
     app.get(`${RUTA}/:destinoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });

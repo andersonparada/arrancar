@@ -6,11 +6,13 @@ import { columnasDeJornaleros } from '../http/jornaleros.columnas.js';
 import { esquemaJornalero } from '../http/jornaleros.esquemas-http.js';
 import { ActualizarJornalero } from '../aplicacion/casos-uso/jornaleros/actualizar-jornalero.js';
 import { CrearJornalero } from '../aplicacion/casos-uso/jornaleros/crear-jornalero.js';
+import { EliminarJornalero } from '../aplicacion/casos-uso/jornaleros/eliminar-jornalero.js';
 import { ListarJornaleros } from '../aplicacion/casos-uso/jornaleros/listar-jornaleros.js';
 import { ObtenerJornalero } from '../aplicacion/casos-uso/jornaleros/obtener-jornalero.js';
 import { JornalerosControlador } from '../http/jornaleros.controlador.js';
 import { rutasJornaleros } from '../http/jornaleros.rutas.js';
 import { ConsultasJornalerosDrizzle } from '../infraestructura/persistencia/consultas-jornaleros.drizzle.js';
+import { TercerosVisiblesDrizzle } from '../infraestructura/persistencia/terceros-visibles.drizzle.js';
 import { RepositorioJornalerosDrizzle } from '../infraestructura/persistencia/repositorio-jornaleros.drizzle.js';
 
 const dependenciasDeJornaleros = () => ({
@@ -18,6 +20,7 @@ const dependenciasDeJornaleros = () => ({
   auditoria: dependenciasCompartidas().auditoria,
   repositorio: new RepositorioJornalerosDrizzle(),
   consultas: new ConsultasJornalerosDrizzle(),
+  terceros: new TercerosVisiblesDrizzle(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeJornaleros>;
@@ -27,6 +30,7 @@ const casosDeUso = (dependencias: Dependencias) => ({
   obtener: new ObtenerJornalero(dependencias),
   crear: new CrearJornalero(dependencias),
   actualizar: new ActualizarJornalero(dependencias),
+  eliminar: new EliminarJornalero(dependencias),
 });
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */

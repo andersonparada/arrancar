@@ -4,6 +4,7 @@ import type { ActualizarRubro } from '../aplicacion/casos-uso/rubros/actualizar-
 import type { CrearRubro } from '../aplicacion/casos-uso/rubros/crear-rubro.js';
 import type { ListarRubros } from '../aplicacion/casos-uso/rubros/listar-rubros.js';
 import type { ObtenerRubro } from '../aplicacion/casos-uso/rubros/obtener-rubro.js';
+import type { EliminarRubro } from '../aplicacion/casos-uso/rubros/eliminar-rubro.js';
 import type { RubroSolicitado, ParamsRubro } from './rubros.esquemas-http.js';
 
 export interface CasosDeUsoDeRubros {
@@ -11,6 +12,7 @@ export interface CasosDeUsoDeRubros {
   obtener: ObtenerRubro;
   crear: CrearRubro;
   actualizar: ActualizarRubro;
+  eliminar: EliminarRubro;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -32,4 +34,9 @@ export class RubrosControlador {
       rubroId: solicitud.params.rubroId,
       solicitud: solicitud.body,
     });
+
+  eliminar = async (solicitud: FastifyRequest<{ Params: ParamsRubro }>, respuesta: FastifyReply) => {
+    await this.casosDeUso.eliminar.ejecutar(operadorDe(solicitud), solicitud.params.rubroId);
+    return respuesta.status(204).send();
+  };
 }

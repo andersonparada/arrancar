@@ -1259,9 +1259,9 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-0d** (hecho 2026-12-02) | Libro de compras y Bancos: marca `no_asignable_a_produccion` en los conceptos | backend | — | CU-P24 = a (aceptada) |
 | **CU-1** | **Hecho (servidor, 2026-12-08; decisiones al final).** Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
 | CU-1c | Catálogos (generador), Cultivos con variedades, productos y tratamiento; Destinos y Jornaleros (§22.8) | frontend | CU-1 | — |
-| **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
+| **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial) y, pendiente de CU-1, Excel de variedades y de cultivos con sus productos por nombre de artículo (§14); `cultivo_en_uso` y `destino_en_uso` con plantaciones y ciclos; pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
 | CU-2c | Plantaciones y Ciclos (lista, formulario con calculadora de superficie, ficha con Resumen y Presupuesto) | frontend | CU-2, CU-1c | — |
-| **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18 | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
+| **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18; `tipo_de_labor_en_uso` y `jornalero_en_uso` con las labores | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
 | CU-3c | Campo y Registrar labor (celular, con jornales en el IGSS y jornaleros, §22.8), lista de labores, pestañas Labores y Costos | frontend | CU-3, CU-2c | — |
 | **CU-4** | Aplicaciones (`0003`) con las órdenes de Inventarios, carencia, escucha de `core.eventos_registrados` (recálculos) por las funciones `security definer` e `inventarios.documento_por_anular`; prueba con un operador sin la localidad (S-1) | backend | CU-3, REC-2 | CU-P12, CU-P22 |
 | CU-4c | Aplicar insumos y lista | frontend | CU-4, CU-3c | — |
@@ -1817,15 +1817,21 @@ anotado para su adenda; ver CU-P30):
 - **Semilla perezosa, no «al encender el módulo»** (§22.11): no existe un gancho de activación, así que rubros con sus tipos de labor,
   destinos y cultivos con tiempos sugeridos (tratamiento, formación, primera cosecha, vida productiva, unidad y rendimiento; columnas
   nuevas en `cultivos`) se copian la primera vez que la empresa lista cualquiera de ellos. Después no se vuelve a pisar.
-- **Solo se inactiva, no se elimina**: `.eliminar` de cultivos, rubros, tipos de labor, destinos y jornaleros llega cuando existan las
-  tablas que los usan (CU-2 y CU-3), para que `cultivo_en_uso`, `rubro_en_uso`, `tipo_de_labor_en_uso` y `jornalero_en_uso` se comprueben
-  de verdad.
-- **Destinos con permisos propios** `cultivos.destinos.*` (§22.3 decía reutilizar los de cultivos): igual que los demás catálogos.
+- **Eliminar (corrección de la revisión, 2026-12-08)**: `EliminarCultivo`, `EliminarRubro`, `EliminarTipoDeLabor`, `EliminarDestino` y
+  `EliminarJornalero` (`DELETE`, 204) auditan `eliminar` con el DTO de antes, en la misma transacción, y se niegan con `*_en_uso` (422)
+  si otros registros los usan. Hoy `enUso` comprueba lo que existe (rubro: tipos de labor; destino: productos de cultivo); **CU-2 suma
+  plantaciones y ciclos a `cultivo_en_uso` y a `destino_en_uso`, y CU-3 suma las labores a `tipo_de_labor_en_uso` y `jornalero_en_uso`**.
+  Eliminar un cultivo borra en cascada sus variedades y productos.
+- **Destinos usan los permisos de `cultivos.cultivos.*`**, como dice §22.3 (se había creado `cultivos.destinos.*` sin consultar; se
+  revirtió). Eliminar un destino exige `cultivos.cultivos.eliminar`. Se agregó `.eliminar` a cultivos, rubros, tipos de labor y jornaleros.
 - Variedades y productos usan los permisos `cultivos.cultivos.ver` y `.editar`. `GuardarProductosDeCultivo` reemplaza la lista completa y
   audita `corregir` (`cultivos.cultivos`) si cambia papel, precio, destino, merma o lo que cuenta en la producción; exige artículos
   `producto_terminado` activos. `calidades_en_unidades_distintas`: las calidades que cuentan en la producción de un destino deben
   compartir la unidad base (no se usan conversiones todavía).
-- Jornaleros: `tercero_id` queda para cuando Planilla o CU-3 lo necesiten (no hay quién lo use en CU-1). Cambiar `afiliado_igss` audita
-  `corregir`. Se omite `factor_propio` (CU-P28 = a).
-- Excel: cultivos, rubros, tipos de labor, destinos, jornaleros y datos de insumos. Variedades y productos no tienen Excel todavía.
+- Jornaleros: `tercero_id` (llave simple a `terceros.terceros`, migración `0001_cu1_jornaleros_tercero`, con los índices
+  `(empresa_id, activo)` y `(tercero_id) where not null`; `terceros` pasa a `usaTablasDe`). Crear y editar exigen que el tercero sea
+  visible para la cuenta de la empresa (lo lee por su RLS; si no, 404). El Excel de jornaleros no lleva `tercero_id`. Cambiar
+  `afiliado_igss` audita `corregir`. Se omite `factor_propio` (CU-P28 = a).
+- Excel: cultivos, rubros, tipos de labor, destinos, jornaleros y datos de insumos. **Pendiente (se hace en CU-2): Excel de variedades y
+  de cultivos con sus productos por nombre de artículo (§14).**
 

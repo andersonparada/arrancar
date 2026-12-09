@@ -11,6 +11,8 @@ import { DestinosEnMemoria } from '../../../pruebas/dobles-de-destinos.js';
 import type { SolicitudDeDestino } from '../../dto/destino.dto.js';
 import { ActualizarDestino } from './actualizar-destino.js';
 import { CrearDestino } from './crear-destino.js';
+import { EliminarDestino } from './eliminar-destino.js';
+import { DestinoEnUso } from '../../../dominio/errores-de-eliminacion.js';
 import { ListarDestinos } from './listar-destinos.js';
 import { ObtenerDestino } from './obtener-destino.js';
 
@@ -23,9 +25,11 @@ const solicitud = (cambios: Partial<SolicitudDeDestino> = {}): SolicitudDeDestin
 });
 
 let auditoria: AuditoriaEnMemoria;
+let registrosActuales: DestinosEnMemoria;
 
 function casosDeUso() {
   const registros = new DestinosEnMemoria();
+  registrosActuales = registros;
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -38,6 +42,7 @@ function casosDeUso() {
     obtener: new ObtenerDestino(dependencias),
     crear: new CrearDestino(dependencias),
     actualizar: new ActualizarDestino(dependencias),
+    eliminar: new EliminarDestino(dependencias),
   };
 }
 
@@ -85,5 +90,24 @@ describe('destinos', () => {
 
     expect(inactivo).toEqual({ ...creado, activo: false });
     expect(auditoria.acciones()).toEqual(['cultivos.destinos:inactivar']);
+  });
+
+  it('se elimina y deja su rastro en la auditoría', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await casos.eliminar.ejecutar(operador, creado.id);
+
+    await expect(casos.obtener.ejecutar(operador, creado.id)).rejects.toThrow(RecursoNoEncontrado);
+    expect(auditoria.acciones()).toEqual(['cultivos.destinos:eliminar']);
+  });
+
+  it('no se elimina si otros registros lo usan', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    registrosActuales.marcarEnUso(creado.id);
+
+    await expect(casos.eliminar.ejecutar(operador, creado.id)).rejects.toThrow(DestinoEnUso);
+
+    expect(await casos.obtener.ejecutar(operador, creado.id)).toEqual(creado);
+    expect(auditoria.acciones()).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import { esquemaRubro } from '../http/rubros.esquemas-http.js';
 import { siembraDeCatalogos } from './semillas.js';
 import { ActualizarRubro } from '../aplicacion/casos-uso/rubros/actualizar-rubro.js';
 import { CrearRubro } from '../aplicacion/casos-uso/rubros/crear-rubro.js';
+import { EliminarRubro } from '../aplicacion/casos-uso/rubros/eliminar-rubro.js';
 import { ListarRubros } from '../aplicacion/casos-uso/rubros/listar-rubros.js';
 import { ObtenerRubro } from '../aplicacion/casos-uso/rubros/obtener-rubro.js';
 import { RubrosControlador } from '../http/rubros.controlador.js';
@@ -28,6 +29,7 @@ const casosDeUso = (dependencias: Dependencias) => ({
   obtener: new ObtenerRubro(dependencias),
   crear: new CrearRubro(dependencias),
   actualizar: new ActualizarRubro(dependencias),
+  eliminar: new EliminarRubro(dependencias),
 });
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */

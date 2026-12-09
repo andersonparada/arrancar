@@ -14,6 +14,13 @@ function aDto(jornalero: Jornalero): JornaleroDto {
 export class JornalerosEnMemoria implements RepositorioJornaleros, ConsultasJornaleros {
   private readonly registros = new Map<string, Jornalero>();
 
+  private readonly enUsoIds = new Set<string>();
+
+  /** Simula que otros registros dependen del jornalero. */
+  marcarEnUso(id: string): void {
+    this.enUsoIds.add(id);
+  }
+
   async buscar(id: JornaleroId): Promise<Jornalero | null> {
     return this.registros.get(id.valor) ?? null;
   }
@@ -35,5 +42,13 @@ export class JornalerosEnMemoria implements RepositorioJornaleros, ConsultasJorn
     const jornalero = this.registros.get(jornaleroId);
     if (!jornalero) throw new RecursoNoEncontrado('El jornalero');
     return aDto(jornalero);
+  }
+
+  async eliminar(id: JornaleroId): Promise<void> {
+    this.registros.delete(id.valor);
+  }
+
+  async enUso(id: JornaleroId): Promise<boolean> {
+    return this.enUsoIds.has(id.valor);
   }
 }

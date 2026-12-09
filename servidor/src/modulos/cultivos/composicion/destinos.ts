@@ -7,6 +7,7 @@ import { esquemaDestino } from '../http/destinos.esquemas-http.js';
 import { siembraDeCatalogos } from './semillas.js';
 import { ActualizarDestino } from '../aplicacion/casos-uso/destinos/actualizar-destino.js';
 import { CrearDestino } from '../aplicacion/casos-uso/destinos/crear-destino.js';
+import { EliminarDestino } from '../aplicacion/casos-uso/destinos/eliminar-destino.js';
 import { ListarDestinos } from '../aplicacion/casos-uso/destinos/listar-destinos.js';
 import { ObtenerDestino } from '../aplicacion/casos-uso/destinos/obtener-destino.js';
 import { DestinosControlador } from '../http/destinos.controlador.js';
@@ -28,6 +29,7 @@ const casosDeUso = (dependencias: Dependencias) => ({
   obtener: new ObtenerDestino(dependencias),
   crear: new CrearDestino(dependencias),
   actualizar: new ActualizarDestino(dependencias),
+  eliminar: new EliminarDestino(dependencias),
 });
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */

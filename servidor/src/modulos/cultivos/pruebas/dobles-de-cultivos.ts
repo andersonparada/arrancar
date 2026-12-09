@@ -13,6 +13,13 @@ function aDto(cultivo: Cultivo): CultivoDto {
 export class CultivosEnMemoria implements RepositorioCultivos, ConsultasCultivos {
   private readonly registros = new Map<string, Cultivo>();
 
+  private readonly enUsoIds = new Set<string>();
+
+  /** Simula que otros registros dependen del cultivo. */
+  marcarEnUso(id: string): void {
+    this.enUsoIds.add(id);
+  }
+
   async buscar(id: CultivoId): Promise<Cultivo | null> {
     return this.registros.get(id.valor) ?? null;
   }
@@ -34,5 +41,13 @@ export class CultivosEnMemoria implements RepositorioCultivos, ConsultasCultivos
     const cultivo = this.registros.get(cultivoId);
     if (!cultivo) throw new RecursoNoEncontrado('El cultivo');
     return aDto(cultivo);
+  }
+
+  async eliminar(id: CultivoId): Promise<void> {
+    this.registros.delete(id.valor);
+  }
+
+  async enUso(id: CultivoId): Promise<boolean> {
+    return this.enUsoIds.has(id.valor);
   }
 }
