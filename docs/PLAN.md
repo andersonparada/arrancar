@@ -6608,6 +6608,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `tamanoPt` de la chequera se aplica si el campo existe aunque la base no lo traiga.
 - **2026-12-02 — IC-16, correcciones de la revisión de Opus.** El arrastre redondea el recorrido a 0,5 mm y lo suma al origen (un clic ya no mueve una medida escrita a 0,1 mm); `ponerPosicion` redondea a un decimal (sin restos de coma flotante); el tope izquierdo y el de arriba son `max(0, −desplazamiento)` porque el servidor rechaza posiciones negativas, y `camposFueraDelPapel` marca también la posición negativa. Con prueba cada una.
 
+- **2026-12-02 — IC-17, corrección de la revisión:** el `v-model` del editor en `CamposDeFormatoDeCheque` era un `computed` de solo lectura (nada llegaba a `edicion.formato`); ahora es escribible (`formatoEditable`) y tiene prueba.
 - **2026-12-02 — IC-17 (Bancos, cliente): el editor visual de formatos de cheque.** `EditorDeFormatoDeCheque` en Administración → Formatos
   de cheque (capa de la cuenta; ya acepta `capa`, `deAbajo` y `soloLectura` para IC-18 e IC-19): papel a escala con reglas y cuadrícula,
   arrastre y tirador de ancho con ratón o lápiz, flechas (0,5 mm; `Mayús` 5 mm; `Alt`+←/→ ancho), medidas escritas con «Usar el de la base»,

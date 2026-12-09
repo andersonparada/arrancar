@@ -10,6 +10,7 @@ import {
   ponerSegundoRenglon,
 } from '../../composables/formatos-de-cheque/campos-del-formato';
 import type { EdicionDeFormatoDeCheque } from '../../composables/formatos-de-cheque/edicion-de-formato-de-cheque';
+import { formatoEditable } from '../../composables/formatos-de-cheque/formato-editable';
 import type { ClaveDePlantilla, FormatoDeCheque, PlantillaDeCheque } from '../../servicios/tipos-de-formatos-de-cheque';
 import CampoDeMedida from './CampoDeMedida.vue';
 import EditorDeFormatoDeCheque from './EditorDeFormatoDeCheque.vue';
@@ -26,7 +27,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'cambiar-base': [base: ClaveDePlantilla]; adoptar: [] }>();
 const edicion = defineModel<EdicionDeFormatoDeCheque>({ required: true });
 
-const formato = computed(() => edicion.value.formato);
+const formato = formatoEditable(edicion);
 const opcionesDeBase = computed(() => props.plantillas.map((p) => ({ valor: p.clave, texto: p.nombre })));
 const descripcionDeBase = computed(() => props.plantillas.find((p) => p.clave === edicion.value.base)?.descripcion);
 /** El formato de la plantilla de la que parte: lo que se ve punteado y a lo que vuelve «Usar el de la base». */

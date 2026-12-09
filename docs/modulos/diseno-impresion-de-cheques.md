@@ -1016,6 +1016,8 @@ Pendientes:
 
 ### 13.18 IC-17 hecho (2026-12-02): decisiones y pendientes
 
+- **Corrección de la revisión (2026-12-08).** `CamposDeFormatoDeCheque` pasaba al editor un `computed` de solo lectura como `v-model`: nada de lo que el editor movía llegaba a `edicion.formato`. Ahora usa `formatoEditable(edicion)` (`composables/formatos-de-cheque/formato-editable.ts`), un `computed` con `get` y `set`, con prueba que falla sin el arreglo. Pendiente: pruebas de componentes con DOM siguen para la QA.
+
 El editor visual quedó en **Administración → Formatos de cheque** (capa de la cuenta). `EditorDeFormatoDeCheque` ya acepta `capa` (`'base' | 'cuenta' | 'chequera'`), la capa de abajo (`deAbajo`) y `soloLectura`, para que IC-18 (soporte, base) e IC-19 (chequera) lo reutilicen.
 
 - **Piezas** (`cliente/src/modulos/bancos/`): `EditorDeFormatoDeCheque`, `LienzoDelFormato` (papel a escala, reglas en mm, cuadrícula de 5 mm que se apaga, zoom «Ajustar al ancho», 100 % y 200 %), `MarcoDeCampo`, `ReglaDelLienzo`, `PanelDeMedidas` con `MedidaDelPanel`, `CruzDeFlechas`, `LeyendaDeCapas`, `VentanaDeAdopcion`. Se retiraron `EditorDeCampo` y `EsquemaDelFormato` (el editor los reemplaza). Lógica sin Vue con pruebas: `lugares-del-editor`, `geometria-del-editor` (cajas, fantasmas, capa de cada lugar), `cambios-entre-formatos`, `adopcion-de-version`, `repeticion-de-pulsacion`, `textos-del-editor`. Con estado: `EditorDeFormato` (`usar-editor-de-formato.ts`), `HistorialDelFormato` y `ArrastreDeCampo`, que son clases porque ESLint limita cada función a 25 líneas.
