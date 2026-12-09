@@ -2215,3 +2215,27 @@ el reparto (ya no depende de PL-9). Permisos, auditoría, errores, Excel, client
 - **P-23 = a todos:** el municipio de vecindad se pide a todos los trabajadores (libro de salarios y aviso de duplicados).
 - **P-24 = no:** al importar desde Excel se exige la fecha de nacimiento; la declaración de mayoría de edad se hace en
   pantalla, persona por persona.
+
+### 22.12 PL-0a programado (2026-12-08)
+
+Lo que quedó en código y lo que se decidió al programar (el contador cotejará la columna `fuente` de la semilla en la
+revisión del paso):
+
+- **Módulo** `planilla` (`dependeDe: ['terceros']`, `usaTablasDe: ['bancos']`; `cultivos` y `ganaderia` se suman cuando
+  existan sus módulos, porque el registro exige que estén instalados). Permisos `planilla.parametros.ver` y
+  `planilla.parametros.gestionar` (`soloSuperacceso`).
+- **Migraciones** del módulo: `0000_cifras_de_la_ley` (las cinco tablas) y `0001_semilla_de_cifras_2026` (`--custom`);
+  Drizzle numera desde 0, así que no son `0001`/`0002`. En el core, `0039_superacceso_de_la_transaccion` crea
+  `core.es_superacceso_de_la_transaccion()` y `politicasDeSoloAgregarPorSoporte()` (`core/base-datos/politicas-de-soporte.ts`)
+  arma la política de `insert`.
+- **Semilla no sembrada** por no tener cifra acordada: `embargo_adicional_con_alimentos_pct` (PL-8, abogado laboralista),
+  `provision_indemnizacion_fiscal_pct` y `umbral_bancarizacion` (§18). La clave existe y soporte la carga cuando el contador
+  la confirme. Las demás van con vigencia `2026-01-01`.
+- **Versión asignada por el sistema**: soporte no escribe la versión; la base calcula 1 o la siguiente de la misma cifra y
+  vigencia, y la bitácora de superacceso guarda lo que valía antes.
+- **Quita de asueto**: un `quita` sobre un asueto **fijo** rige desde su fecha en adelante (se repite cada año) y uno de
+  Semana Santa solo en su propia fecha; un `agrega` rige solo en su día. Para cada fecha manda la versión mayor.
+- **API**: `GET/POST /planilla/parametros`, `…/salarios-minimos`, `…/circunscripciones`, `…/suspension`, `…/asuetos`
+  (GET con `?fecha=` da lo vigente ese día; sin fecha, el historial) y `GET …/asuetos/calendario?anio=`.
+- **Para PL-5**: `LectorDeCifras` (parámetro, salario mínimo, circunscripción y escala por fecha y versión) y
+  `CalendarioLaboralDePlanilla` salen de `composicion/cifras.ts`.
