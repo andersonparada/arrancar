@@ -27,10 +27,16 @@ describe('el módulo Ganadería', () => {
     const tablas = Object.keys(RESTRICCIONES_DE_PRIVILEGIOS).filter((tabla) => tabla.startsWith('ganaderia.'));
 
     expect(tablas.sort()).toEqual([
+      'ganaderia.animales',
+      'ganaderia.cambios_de_identificacion',
+      'ganaderia.categorias_de_animales',
       'ganaderia.establecimientos',
       'ganaderia.fierros',
+      'ganaderia.fierros_de_animales',
       'ganaderia.productos_sanitarios',
+      'ganaderia.propiedades_de_animales',
       'ganaderia.razas',
+      'ganaderia.ubicaciones',
     ]);
   });
 });

@@ -1,14 +1,25 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { ArticuloLigable, ArticulosDeInventarios } from '../aplicacion/puertos/articulos-de-inventarios.js';
 import type { ConfiguracionDeGanaderia } from '../aplicacion/puertos/configuracion-de-ganaderia.js';
-import type { Especie } from '../dominio/especies.js';
+import type { Especie, ParametrosDeEspecie } from '../dominio/especies.js';
+import type { ValoresPorEspecie } from '../dominio/parametros-de-especie.js';
 
-/** Configuración fija para las pruebas de los casos de uso: por omisión, bovinos y búfalos. */
+/**
+ * Configuración fija para las pruebas de los casos de uso: por omisión, bovinos y búfalos y los umbrales del
+ * catálogo (los valores que se pasen en `parametros` cambian el de esa clave).
+ */
 export class ConfiguracionDeGanaderiaFija implements ConfiguracionDeGanaderia {
-  constructor(private readonly habilitadas: Especie[] = ['bovino', 'bubalino']) {}
+  constructor(
+    private readonly habilitadas: Especie[] = ['bovino', 'bubalino'],
+    private readonly parametros: Partial<Record<keyof ParametrosDeEspecie, ValoresPorEspecie>> = {},
+  ) {}
 
   async especiesHabilitadas(): Promise<Especie[]> {
     return this.habilitadas;
+  }
+
+  async parametro(_operador: unknown, clave: keyof ParametrosDeEspecie): Promise<ValoresPorEspecie> {
+    return this.parametros[clave] ?? {};
   }
 }
 

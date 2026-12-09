@@ -6585,3 +6585,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuatro recursos, API de cada uno (permisos, auditoría, Excel, alcance por finca, referencias ajenas) y reglas de las tablas.
   Las pantallas (GAN-1c) quedan para su paso: el cliente solo tiene el esqueleto. Detalle y decisiones en
   `docs/modulos/diseno-ganaderia.md`. Sigue GAN-1c y GAN-2.
+- **2026-12-08 — GAN-2 (Ganadería, servidor): animales y su historia.** Tablas `animales` (con copias de lo vigente para la
+  lista del hato), `categorias_de_animales`, `ubicaciones`, `propiedades_de_animales` (GP-13 = a), `fierros_de_animales` y
+  `cambios_de_identificacion` (la aplicación solo la agrega). Migraciones `0001_gan2_animales` y
+  `0002_gan2_historiales_sin_traslape` (`btree_gist` con tres exclusiones de períodos, índices de trigramas en arete y nombre,
+  y el recurso permanente `ganaderia.animales`). Políticas de padre en cada historial; únicos parciales del arete y del DIIO
+  en el hato (el mensaje no nombra al otro animal). Dominio: `Animal`, `categoria-propuesta.ts` por tabla de reglas por
+  especie (bovino y búfalo), identificación, propiedad y fierro. Casos de uso: alta (con aviso de DIIO que ya existió y de
+  potrero sin pastoreo), edición (auditoría `corregir` de lo que fija la categoría), cambio de identificación,
+  reclasificación, `RegistrarFierro`, cambio de propiedad y eliminación (solo sin historia, con auditoría). Eventos con
+  `especie`, `cabezas` y `animalId` opcional (§22.4). Excel de inventario inicial: el origen va fijo y la raza, el fierro y
+  los padres se buscan por nombre o arete. Pruebas: dominio, casos de uso, API (alta, copias, únicos, permisos, aislamiento
+  por finca, Excel de ida y vuelta) y reglas de las tablas. Pendiente: medir el Excel grande contra el `statement_timeout`,
+  el peso al alta (GAN-5), la columna de lote (GAN-4) y las pantallas (GAN-2c).

@@ -1,0 +1,89 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Animal } from '../../../dominio/animal.js';
+import { AnimalConHistoria } from '../../../dominio/errores-de-animales.js';
+import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
+import { exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
+import { CategoriaNoCorresponde } from '../../../dominio/reglas-del-animal.js';
+import type { FichaDeAnimalDto } from '../../dto/animal.dto.js';
+import type { SolicitudDeEdicionDeAnimal } from '../../dto/solicitudes-de-animal.dto.js';
+import { animalExistente, type DependenciasDeAnimales } from './dependencias-de-animales.js';
+import { exigirReferenciasDelAnimal } from './referencias-del-animal.js';
+
+interface CambioDeAnimal {
+  animalId: string;
+  solicitud: SolicitudDeEdicionDeAnimal;
+}
+
+/** Lo que fija la categoría y el movimiento del hato: cambiarlo se audita como corrección (§6.2). */
+const CAMPOS_QUE_FIJAN_LA_CATEGORIA = [
+  'sexo',
+  'especie',
+  'castrado',
+  'fechaDeNacimiento',
+  'fechaDeAlta',
+  'madreId',
+  'padreId',
+] as const;
+
+const cambiaLoQueFijaLaCategoria = (anterior: FichaDeAnimalDto, solicitud: SolicitudDeEdicionDeAnimal): boolean =>
+  CAMPOS_QUE_FIJAN_LA_CATEGORIA.some((campo) => anterior[campo] !== solicitud[campo]);
+
+export class EditarAnimal {
+  constructor(private readonly dependencias: DependenciasDeAnimales) {}
+
+  /**
+   * Corrige los datos del animal (no su arete ni su DIIO). Lo que fija la categoría deja la auditoría `corregir` con
+   * cómo estaba; si deja a la categoría sin sentido, `categoria` la corrige en el mismo paso.
+   * @throws RecursoNoEncontrado si no existe, o si la raza, la madre o el padre no existen o no se ven.
+   * @throws AnimalInvalido, FechaFutura, EspecieNoHabilitada, CategoriaNoCorresponde o AnimalConHistoria si no cumple las reglas.
+   */
+  ejecutar(operador: Operador, { animalId, solicitud }: CambioDeAnimal): Promise<FichaDeAnimalDto> {
+    const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const animal = await animalExistente(repositorio, animalId);
+      const anterior = await consultas.ficha(animalId);
+      await this.revisar(operador, solicitud, anterior);
+      const { categoria, ...datos } = solicitud;
+      animal.cambiarDatos(datos);
+      await this.cuadrarCategoria(animal, categoria);
+      if (solicitud.fechaDeAlta !== anterior.fechaDeAlta)
+        await this.dependencias.historiales.alinearAlta(animalId, solicitud.fechaDeAlta);
+      await repositorio.guardar(animal);
+      if (cambiaLoQueFijaLaCategoria(anterior, solicitud))
+        await auditoria.registrar({
+          recurso: 'ganaderia.animales',
+          registroId: animalId,
+          accion: 'corregir',
+          anterior,
+        });
+      return consultas.ficha(animalId);
+    });
+  }
+
+  private async revisar(
+    operador: Operador,
+    solicitud: SolicitudDeEdicionDeAnimal,
+    anterior: FichaDeAnimalDto,
+  ): Promise<void> {
+    const { reloj, configuracion, historiales } = this.dependencias;
+    const hoy = await reloj.hoy(operador);
+    exigirFechaNoFutura(solicitud.fechaDeAlta, hoy, 'Fecha de alta');
+    exigirFechaNoFutura(solicitud.fechaDeNacimiento, hoy, 'Fecha de nacimiento');
+    if (solicitud.especie !== anterior.especie)
+      exigirEspecieUsable(solicitud.especie, await configuracion.especiesHabilitadas(operador));
+    await exigirReferenciasDelAnimal(this.dependencias, solicitud, solicitud.especie);
+    if (solicitud.fechaDeAlta !== anterior.fechaDeAlta && (await historiales.tieneHistoriaPosteriorAlAlta(anterior.id)))
+      throw new AnimalConHistoria('Con historia posterior al alta ya no se puede cambiar la fecha de alta.');
+  }
+
+  /** Si cambiar el sexo o la especie deja a la categoría sin sentido, la corrige con la que se eligió. */
+  private async cuadrarCategoria(animal: Animal, categoria: string | null): Promise<void> {
+    if (animal.categoriaSigueSiendoValida()) return;
+    if (categoria === null)
+      throw new CategoriaNoCorresponde(
+        'Al cambiar el sexo o la especie, elija también la categoría que le corresponde.',
+      );
+    animal.reclasificar(categoria, animal.instantanea().proposito);
+    await this.dependencias.historiales.corregirCategoriaVigente(animal.id.valor, categoria);
+  }
+}

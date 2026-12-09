@@ -5,11 +5,18 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
  * (bajas, compras, traslados, cambios de arete) frente a una inyección SQL o un error de programación. Crece en cada
  * paso con las tablas que agrega; las que no restringe van con `null`, clasificadas a propósito.
  *
- * GAN-1: solo catálogos, que la aplicación crea, edita y elimina con normalidad.
+ * GAN-1: los catálogos, que la aplicación crea, edita y elimina con normalidad. GAN-2: el animal y sus historiales; solo
+ * los cambios de identificación (arete y DIIO) se protegen: la aplicación únicamente los agrega.
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'ganaderia.establecimientos': null,
   'ganaderia.fierros': null,
   'ganaderia.razas': null,
   'ganaderia.productos_sanitarios': null,
+  'ganaderia.animales': null,
+  'ganaderia.categorias_de_animales': null,
+  'ganaderia.ubicaciones': null,
+  'ganaderia.propiedades_de_animales': null,
+  'ganaderia.fierros_de_animales': null,
+  'ganaderia.cambios_de_identificacion': { sin: ['update', 'delete'] },
 };

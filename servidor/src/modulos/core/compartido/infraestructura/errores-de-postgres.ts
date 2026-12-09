@@ -85,6 +85,9 @@ const MENSAJES_DE_EXCLUSION: Readonly<Record<string, string>> = {
   usos_sin_traslape: 'Ese período se traslapa con otro uso de la parcela.',
   emisiones_del_libro_sin_traslape: 'Esos folios del libro ya fueron usados por otra emisión.',
   autorizaciones_del_libro_sin_traslape: 'Esos folios ya están cubiertos por otra autorización del libro.',
+  categorias_de_animales_sin_traslape: 'Esa categoría se traslapa con otra del mismo animal.',
+  ubicaciones_sin_traslape: 'Esa ubicación se traslapa con otra del mismo animal.',
+  propiedades_de_animales_sin_traslape: 'Esa propiedad se traslapa con otra del mismo animal.',
 };
 
 /** La base de datos rechazó un registro cuyo rango se traslapa con el de otro. */

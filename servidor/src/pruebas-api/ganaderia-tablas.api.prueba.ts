@@ -113,10 +113,16 @@ describe('las reglas de las tablas de Ganadería', () => {
     );
 
     expect(tablas.map(({ relname }) => relname)).toEqual([
+      'animales',
+      'cambios_de_identificacion',
+      'categorias_de_animales',
       'establecimientos',
       'fierros',
+      'fierros_de_animales',
       'productos_sanitarios',
+      'propiedades_de_animales',
       'razas',
+      'ubicaciones',
     ]);
     expect(tablas.every(({ relrowsecurity }) => relrowsecurity)).toBe(true);
   });

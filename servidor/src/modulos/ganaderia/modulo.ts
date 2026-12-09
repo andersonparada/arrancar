@@ -5,6 +5,7 @@ import { rutasDeFierros } from './composicion/fierros.js';
 import { rutasDeRazas } from './composicion/razas.js';
 import { rutasDeProductosSanitarios } from './composicion/productos-sanitarios.js';
 import { rutasDeEstablecimientos } from './composicion/establecimientos.js';
+import { rutasDeAnimales } from './composicion/animales.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -41,6 +42,18 @@ export const moduloGanaderia: DefinicionModulo = {
     { clave: 'ganaderia.establecimientos.editar', descripcion: 'Editar establecimientos' },
     { clave: 'ganaderia.establecimientos.eliminar', descripcion: 'Eliminar establecimientos' },
     { clave: 'ganaderia.establecimientos.exportar', descripcion: 'Exportar establecimientos a Excel' },
+    { clave: 'ganaderia.animales.ver', descripcion: 'Ver animales' },
+    {
+      clave: 'ganaderia.animales.crear',
+      descripcion: 'Dar de alta animales (inventario inicial, otras altas y ganado ajeno)',
+    },
+    {
+      clave: 'ganaderia.animales.editar',
+      descripcion: 'Editar animales, cambiar su arete o DIIO, ponerles fierro, reclasificarlos y cambiar su propiedad',
+    },
+    { clave: 'ganaderia.animales.eliminar', descripcion: 'Eliminar animales registrados por error' },
+    { clave: 'ganaderia.animales.importar', descripcion: 'Importar el inventario inicial de animales desde Excel' },
+    { clave: 'ganaderia.animales.exportar', descripcion: 'Exportar animales a Excel' },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -49,6 +62,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeRazas(),
     rutasDeProductosSanitarios(),
     rutasDeEstablecimientos(),
+    rutasDeAnimales(),
     // generador: rutas
   ]),
 };
