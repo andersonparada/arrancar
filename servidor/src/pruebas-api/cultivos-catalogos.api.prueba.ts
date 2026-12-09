@@ -44,9 +44,9 @@ beforeAll(async () => {
   otraCuenta = await darDeAltaCuenta(entorno, { nombre: 'Vecina', usuario: 'propietariovecina', modulos });
   referencias = await crearReferencias(cuenta.propietario);
   referenciasAjenas = await crearReferencias(otraCuenta.propietario);
-  terminadoId = await articuloNuevo(cuenta, { tipoDeInventario: 'producto_terminado' });
+  terminadoId = await articuloNuevo(cuenta, { tipoDeInventario: 'producto_terminado', manejaLotes: true });
   materiaPrimaId = await articuloNuevo(cuenta, { tipoDeInventario: 'materia_prima' });
-  articuloAjenoId = await articuloNuevo(otraCuenta, { tipoDeInventario: 'producto_terminado' });
+  articuloAjenoId = await articuloNuevo(otraCuenta, { tipoDeInventario: 'producto_terminado', manejaLotes: true });
   cultivoId = (await listar(cuenta, 'cultivos')).find((cultivo) => cultivo.nombre === 'Maíz')!.id;
 });
 
@@ -187,7 +187,7 @@ describe('productos de un cultivo por API', () => {
   });
 
   it('un coproducto lleva precio de referencia y solo hay un principal', async () => {
-    const otro = await articuloNuevo(cuenta, { tipoDeInventario: 'producto_terminado' });
+    const otro = await articuloNuevo(cuenta, { tipoDeInventario: 'producto_terminado', manejaLotes: true });
 
     const sinPrecio = await cuenta.propietario.put(ruta(), {
       productos: [producto(terminadoId), producto(otro, { papel: 'coproducto', cuentaEnProduccion: false })],
@@ -205,6 +205,14 @@ describe('productos de un cultivo por API', () => {
     expect(noTerminado.estado).toBe(400);
     expect(noTerminado.cuerpo.error.mensaje).toContain('producto terminado');
     expect(ajeno.estado).toBe(400);
+  });
+
+  it('el artículo debe manejar lotes', async () => {
+    const sinLotes = await articuloNuevo(cuenta, { tipoDeInventario: 'producto_terminado', manejaLotes: false });
+    const respuesta = await cuenta.propietario.put(ruta(), { productos: [producto(sinLotes)] });
+
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('articulo_sin_lotes');
   });
 
   it('un destino de otra cuenta responde que no existe', async () => {

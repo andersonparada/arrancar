@@ -22,3 +22,12 @@ export class ArticuloNoEsProducto extends DatoInvalido {
     super(`"${nombre}" debe ser un artículo activo de tipo producto terminado para ser producto de un cultivo.`);
   }
 }
+
+/** El producto de cosecha debe manejar lotes para que el ciclo pueda crear el lote de la cosecha. */
+export class ArticuloSinLotes extends DatoInvalido {
+  readonly codigo = 'articulo_sin_lotes';
+
+  constructor(nombre: string) {
+    super(`"${nombre}" debe manejar lotes para ser producto de un cultivo.`);
+  }
+}

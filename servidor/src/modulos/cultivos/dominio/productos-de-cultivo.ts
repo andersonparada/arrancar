@@ -1,5 +1,6 @@
 import {
   ArticuloNoEsProducto,
+  ArticuloSinLotes,
   CalidadesEnUnidadesDistintas,
   ProductoDeCultivoInvalido,
 } from './errores-de-productos.js';
@@ -25,6 +26,7 @@ export interface ArticuloDeProducto {
   activo: boolean;
   tipoDeInventario: string;
   unidadBaseId: string;
+  manejaLotes: boolean;
 }
 
 const SIN_DESTINO = 'sin-destino';
@@ -69,6 +71,10 @@ function exigirUnPrincipalPorDestino(productos: readonly DatosDeProducto[]): voi
   const destinos = new Set(principales.map(llaveDeDestino));
   if (destinos.size !== principales.length)
     throw new ProductoDeCultivoInvalido('Solo puede haber un producto principal por destino.');
+  if (destinos.has(SIN_DESTINO) && destinos.size > 1)
+    throw new ProductoDeCultivoInvalido(
+      'Un producto principal sin destino no puede convivir con principales de un destino.',
+    );
 }
 
 function exigirArticulos(productos: readonly DatosDeProducto[], articulos: ReadonlyMap<string, ArticuloDeProducto>) {
@@ -77,20 +83,27 @@ function exigirArticulos(productos: readonly DatosDeProducto[], articulos: Reado
     if (!articulo) throw new ProductoDeCultivoInvalido('Uno de los artículos elegidos no existe.');
     if (!articulo.activo || articulo.tipoDeInventario !== 'producto_terminado')
       throw new ArticuloNoEsProducto(articulo.nombre);
+    if (!articulo.manejaLotes) throw new ArticuloSinLotes(articulo.nombre);
   }
 }
 
-/** Las calidades que cuentan en la producción de un mismo destino se suman, así que comparten unidad base (§22.4). */
+/**
+ * Las calidades que cuentan en la producción de un destino se suman, así que comparten unidad base (§22.4). Un
+ * producto sin destino sale en cualquier destino, por eso entra en la suma de cada uno (§22.3).
+ */
 function exigirUnidadesSumables(
   productos: readonly DatosDeProducto[],
   articulos: ReadonlyMap<string, ArticuloDeProducto>,
 ) {
-  const unidadPorDestino = new Map<string, string>();
-  for (const producto of productos.filter((p) => p.cuentaEnProduccion)) {
-    const unidad = articulos.get(producto.articuloId)!.unidadBaseId;
-    const previa = unidadPorDestino.get(llaveDeDestino(producto));
-    if (previa !== undefined && previa !== unidad) throw new CalidadesEnUnidadesDistintas();
-    unidadPorDestino.set(llaveDeDestino(producto), unidad);
+  const destinos = new Set(productos.map(llaveDeDestino).filter((llave) => llave !== SIN_DESTINO));
+  const grupos = destinos.size === 0 ? [SIN_DESTINO] : [...destinos];
+  for (const destino of grupos) {
+    const unidades = new Set(
+      productos
+        .filter((p) => p.cuentaEnProduccion && [destino, SIN_DESTINO].includes(llaveDeDestino(p)))
+        .map((p) => articulos.get(p.articuloId)!.unidadBaseId),
+    );
+    if (unidades.size > 1) throw new CalidadesEnUnidadesDistintas();
   }
 }
 

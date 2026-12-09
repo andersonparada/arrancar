@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ArticuloNoEsProducto,
+  ArticuloSinLotes,
   CalidadesEnUnidadesDistintas,
   ProductoDeCultivoInvalido,
 } from './errores-de-productos.js';
@@ -12,6 +13,7 @@ const articulo = (id: string, cambios: Partial<ArticuloDeProducto> = {}): Articu
   activo: true,
   tipoDeInventario: 'producto_terminado',
   unidadBaseId: 'libra',
+  manejaLotes: true,
   ...cambios,
 });
 
@@ -105,5 +107,25 @@ describe('productos de un cultivo', () => {
     const catalogo = articulos(articulo('a'), articulo('b', { unidadBaseId: 'quintal' }));
 
     expect(validarProductosDeCultivo([producto('a'), coproducto('b')], catalogo)).toHaveLength(2);
+  });
+
+  it('el artículo debe manejar lotes', () => {
+    const sinLotes = articulos(articulo('a', { manejaLotes: false }));
+
+    expect(() => validarProductosDeCultivo([producto('a')], sinLotes)).toThrow(ArticuloSinLotes);
+  });
+
+  it('un producto sin destino suma con los de cada destino', () => {
+    const catalogo = articulos(articulo('a'), articulo('b', { unidadBaseId: 'kg' }));
+    const lista = [producto('a', { destinoId: 'grano' }), coproducto('b', { cuentaEnProduccion: true })];
+
+    expect(() => validarProductosDeCultivo(lista, catalogo)).toThrow(CalidadesEnUnidadesDistintas);
+  });
+
+  it('un principal sin destino no convive con principales de un destino', () => {
+    const catalogo = articulos(articulo('a'), articulo('b'));
+    const lista = [producto('a'), producto('b', { destinoId: 'grano' })];
+
+    expect(() => validarProductosDeCultivo(lista, catalogo)).toThrow(ProductoDeCultivoInvalido);
   });
 });

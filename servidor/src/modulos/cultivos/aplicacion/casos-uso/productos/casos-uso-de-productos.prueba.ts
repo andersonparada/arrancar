@@ -14,6 +14,7 @@ import { ListarProductosDeCultivo } from './listar-productos-de-cultivo.js';
 const operador = operadorDePrueba();
 const cultivoId = randomUUID();
 const destinoId = randomUUID();
+const otroDestinoId = randomUUID();
 
 const articulo = (id: string): ArticuloDeProducto => ({
   id,
@@ -21,6 +22,7 @@ const articulo = (id: string): ArticuloDeProducto => ({
   activo: true,
   tipoDeInventario: 'producto_terminado',
   unidadBaseId: 'libra',
+  manejaLotes: true,
 });
 
 const producto = (articuloId: string, cambios: Partial<DatosDeProducto> = {}): DatosDeProducto => ({
@@ -38,7 +40,11 @@ let auditoria: AuditoriaEnMemoria;
 let casos: ReturnType<typeof casosDeUso>;
 
 function casosDeUso() {
-  const registros = new ProductosDeCultivoEnMemoria([cultivoId], [articulo('a'), articulo('b')], [destinoId]);
+  const registros = new ProductosDeCultivoEnMemoria(
+    [cultivoId],
+    [articulo('a'), articulo('b')],
+    [destinoId, otroDestinoId],
+  );
   auditoria = new AuditoriaEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -100,7 +106,7 @@ describe('productos de un cultivo', () => {
   });
 
   it('admite el mismo artículo en destinos distintos', async () => {
-    const guardados = await guardar([producto('a'), producto('a', { destinoId, papel: 'principal' })]);
+    const guardados = await guardar([producto('a', { destinoId: otroDestinoId }), producto('a', { destinoId })]);
 
     expect(guardados).toHaveLength(2);
   });

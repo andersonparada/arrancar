@@ -20,6 +20,7 @@ export class CatalogoParaProductosDrizzle implements CatalogoParaProductos {
         activo: articulos.activo,
         tipoDeInventario: articulos.tipoDeInventario,
         unidadBaseId: articulos.unidadBaseId,
+        manejaLotes: articulos.manejaLotes,
       })
       .from(articulos)
       .where(inArray(articulos.id, [...ids]));
