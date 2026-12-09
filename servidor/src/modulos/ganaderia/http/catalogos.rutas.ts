@@ -10,6 +10,16 @@ const PERMISOS_DE_PRODUCTOS = ['ganaderia.productos-sanitarios.crear', 'ganaderi
 
 const PERMISOS_DE_ALTA_DE_ANIMALES = ['ganaderia.animales.crear', 'ganaderia.animales.editar'];
 
+/** Quien ve animales, maneja lotes, traslada, abre jornadas (la Manga) o edita potreros necesita las fincas y los potreros para elegir. */
+const PERMISOS_DE_UBICACIONES = [
+  'ganaderia.animales.ver',
+  'ganaderia.lotes.crear',
+  'ganaderia.lotes.editar',
+  'ganaderia.traslados.crear',
+  'ganaderia.potreros.ver',
+  'ganaderia.jornadas.crear',
+];
+
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
   permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));
 
@@ -26,7 +36,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeGanaderia): FastifyP
         const pedidas = {
           establecimientos: tieneAlguno(solicitud, PERMISOS_DE_ESTABLECIMIENTOS),
           productosSanitarios: tieneAlguno(solicitud, PERMISOS_DE_PRODUCTOS),
-          animales: tieneAlguno(solicitud, ['ganaderia.animales.ver']),
+          animales: tieneAlguno(solicitud, PERMISOS_DE_UBICACIONES),
           altaDeAnimales: tieneAlguno(solicitud, PERMISOS_DE_ALTA_DE_ANIMALES),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();

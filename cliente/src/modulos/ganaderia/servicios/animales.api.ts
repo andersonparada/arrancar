@@ -33,6 +33,8 @@ export interface Animal {
   localidadNombre: string;
   parcelaId: string | null;
   parcelaNombre: string | null;
+  loteId: string | null;
+  loteNombre: string | null;
   origen: Origen;
   propiedad: Propiedad;
   propietario: string | null;
@@ -124,6 +126,7 @@ export interface FiltrosDeAnimales {
   texto?: string;
   localidadId?: string;
   parcelaId?: string;
+  loteId?: string;
   especie?: Especie;
   categoria?: string;
   propiedad?: Propiedad;

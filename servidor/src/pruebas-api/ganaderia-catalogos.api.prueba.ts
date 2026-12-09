@@ -70,11 +70,16 @@ describe('listas para elegir de Ganadería por API', () => {
     expect(respuesta.cuerpo.terceros).toEqual([]);
   });
 
-  it('quien solo mira no recibe las listas: 403', async () => {
+  it('quien solo mira (establecimientos, productos, lotes o traslados) no recibe las listas: 403', async () => {
     const lector = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Solo',
       apellidos: 'Listas',
-      permisos: ['ganaderia.establecimientos.ver', 'ganaderia.productos-sanitarios.ver'],
+      permisos: [
+        'ganaderia.establecimientos.ver',
+        'ganaderia.productos-sanitarios.ver',
+        'ganaderia.lotes.ver',
+        'ganaderia.traslados.ver',
+      ],
     });
 
     expect((await lector.get(RUTA)).estado).toBe(403);
@@ -112,5 +117,33 @@ describe('listas para elegir de Ganadería por API', () => {
     expect(respuesta.cuerpo.articulos).toEqual([]);
     expect(Array.isArray(respuesta.cuerpo.razas)).toBe(true);
     expect(Array.isArray(respuesta.cuerpo.fierros)).toBe(true);
+  });
+
+  it('quien traslada o maneja lotes recibe fincas y potreros sin necesitar ver animales', async () => {
+    const operador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Alfonso',
+      apellidos: 'Del Traslado',
+      permisos: ['ganaderia.traslados.crear', 'ganaderia.lotes.editar'],
+    });
+
+    const respuesta = await operador.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    expect(Array.isArray(respuesta.cuerpo.fincas)).toBe(true);
+    expect(Array.isArray(respuesta.cuerpo.parcelas)).toBe(true);
+    expect(respuesta.cuerpo.terceros).toEqual([]);
+  });
+
+  it('quien abre la manga (jornadas.crear) recibe las fincas sin necesitar ver animales', async () => {
+    const operador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Manuel',
+      apellidos: 'De La Manga',
+      permisos: ['ganaderia.jornadas.crear', 'ganaderia.pesajes.crear'],
+    });
+
+    const respuesta = await operador.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    expect(Array.isArray(respuesta.cuerpo.fincas)).toBe(true);
   });
 });
