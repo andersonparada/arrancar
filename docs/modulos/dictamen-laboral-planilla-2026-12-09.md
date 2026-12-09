@@ -42,7 +42,7 @@ llenar la columna `fuente`.
 - Lista (ley, alta; Decreto 64-92): 1 de enero; jueves, viernes y sábado santos; 1 de mayo; 30 de junio; 15 de septiembre;
   20 de octubre; 1 de noviembre; 24 y 31 de diciembre (medio día desde las 12:00); 25 de diciembre; fiesta de la localidad.
   El core (`core/calendario/dominio/feriados-calculados.ts`) coincide.
-- **Falta en el core:** (1) **traslado del 30 de junio** (Decreto 42-2010 reformado por el 19-2018: martes o miércoles →
+- **Hecho en el core:** (1) **traslado del 30 de junio** (Decreto 42-2010 reformado por el 19-2018: martes o miércoles →
   lunes anterior; jueves a domingo → lunes siguiente; la CC en 2020 anuló el traslado del 1 de mayo y del 20 de octubre;
   en 2026 se gozó el lunes 29 de junio); debe ser regla del core. (2) **10 de mayo** para madres trabajadoras (Decreto 1794,
   por cotejar), sin traslado; necesita el dato `es_madre` del trabajador.

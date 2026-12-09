@@ -7210,3 +7210,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos por recurso, Excel de seis recursos, semilla perezosa de catálogos y `restricciones-de-cultivos.ts`. Decisiones en
   `diseno-cultivos.md` (final): solo inactivar (eliminar espera a CU-2/CU-3), semilla al listar y no al encender el módulo,
   destinos con permisos propios. Sin pantallas (CU-1c).
+
+- 2026-12-09 — Core, calendario: el asueto del 30 de junio se traslada según el Decreto 42-2010 reformado por el 19-2018
+  (martes o miércoles, lunes anterior; jueves a domingo, lunes siguiente; lunes se queda; en 2026, lunes 29 de junio) en
+  `diaGozadoDel30DeJunio` de `feriados-calculados.ts`. El 1 de mayo y el 20 de octubre no se trasladan (CC 2020). Los días
+  hábiles, plazos de anulación del libro de ventas y Planilla lo reciben solos por `DiasHabiles`. Pruebas de 2024 a 2030.

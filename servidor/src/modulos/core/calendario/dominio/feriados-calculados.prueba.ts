@@ -55,6 +55,32 @@ describe('feriadosCalculados', () => {
   });
 });
 
+describe('traslado del 30 de junio', () => {
+  it.each([
+    [2024, '2024-07-01'],
+    [2025, '2025-06-30'],
+    [2026, '2026-06-29'],
+    [2027, '2027-06-28'],
+    [2028, '2028-07-03'],
+    [2029, '2029-07-02'],
+    [2030, '2030-07-01'],
+  ])('en %i se goza el %s', (anio, gozado) => {
+    const feriados = feriadosCalculados(anio);
+
+    expect(diaDeLaSemana(gozado)).toBe(1);
+    expect(feriados.find((f) => f.nombre === 'Día del Ejército')?.fecha).toBe(gozado);
+    expect(feriados).toHaveLength(12);
+  });
+
+  it('no traslada el 1 de mayo ni el 20 de octubre', () => {
+    for (const anio of [2024, 2025, 2026, 2027, 2028, 2029, 2030]) {
+      const fechas = feriadosCalculados(anio).map((f) => f.fecha);
+      expect(fechas).toContain(`${anio}-05-01`);
+      expect(fechas).toContain(`${anio}-10-20`);
+    }
+  });
+});
+
 describe('fechas', () => {
   it('suma días cruzando el fin de año y años bisiestos', () => {
     expect(sumarDias('2026-12-31', 1)).toBe('2027-01-01');
