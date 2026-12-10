@@ -248,7 +248,7 @@ describe('corregir, eliminar y blanquear lo que generó otro módulo', () => {
     expect(visto).toEqual([]);
   });
 
-  it('un movimiento sin origen ni marca no avisa a nadie', async () => {
+  it('un movimiento sin origen ni marca avisa sin origen (Cultivos lo frena si tiene costos asignados)', async () => {
     const conceptos = (await cuenta.propietario.get('/api/bancos/conceptos')).cuerpo as Array<{
       id: string;
       claveDeSistema: string | null;
@@ -261,7 +261,7 @@ describe('corregir, eliminar y blanquear lo que generó otro módulo', () => {
     const eliminada = await cuenta.propietario.delete(`/api/bancos/notas/${nota.cuerpo.id}`, { motivo: MOTIVO });
 
     expect(eliminada.estado).toBe(204);
-    expect(visto).toEqual([]);
+    expect(visto).toMatchObject([{ modulo: null, cambio: 'eliminar' }]);
     const restos = await comoPropietario('select 1 from bancos.movimientos where id = $1', [nota.cuerpo.id]);
     expect(restos).toHaveLength(0);
   });

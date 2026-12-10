@@ -226,12 +226,20 @@ declare module './mediador.contratos.js' {
     'libro-de-compras.documento_por_anular': {
       documentoId: string;
       destino: DestinoDeDocumento;
+      /** El destino que pidió la baja, si fue él: ese no la atiende otra vez; los demás oyentes sí. */
+      origen?: DestinoDeDocumento;
       motivo: string;
       /** Por qué se anula el registro: `fel_anulada_por_el_emisor` es un hecho externo que el destino no puede vetar. */
       causa: 'error_de_captura' | 'fel_anulada_por_el_emisor' | 'no_corresponde_a_la_empresa';
     };
     /** Antes de eliminar: igual que el de anular. */
-    'libro-de-compras.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumento };
+    'libro-de-compras.documento_por_eliminar': {
+      documentoId: string;
+      destino: DestinoDeDocumento;
+      origen?: DestinoDeDocumento;
+    };
+    /** Antes de poner la marca de inventario a una línea: quien ya la costeó (Cultivos) la rechaza. */
+    'libro-de-compras.linea_por_marcar_como_inventario': { lineaId: string; documentoId: string };
   }
 }
 

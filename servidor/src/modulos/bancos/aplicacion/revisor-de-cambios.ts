@@ -23,9 +23,9 @@ export interface CambioPorRevisar {
 }
 
 /**
- * Antes de cambiar un movimiento con origen en otro módulo o marcado para un módulo (CP4, diseño §6.3; CCL-B1 y VC-0b lo generalizan:
+ * Antes de cambiar un movimiento (con origen en otro módulo, marcado para un módulo o a secas) (CP4, diseño §6.3; CCL-B1 y VC-0b lo generalizan:
  * Cuentas por pagar y Cuentas por cobrar): si ese módulo está inactivo no hay quien revise sus reglas y se rechaza; si no, se le manda el aviso
- * `bancos.movimiento_por_cambiar`, que puede rechazar. Un movimiento de Bancos a secas pasa sin avisar.
+ * `bancos.movimiento_por_cambiar`, que puede rechazar. El aviso sale siempre, también para un movimiento de Bancos a secas: Cultivos asigna egresos sin dueño a ciclos y es quien lo frena (CU-5).
  */
 export class RevisorDeCambios {
   constructor(private readonly dependencias: Dependencias) {}
@@ -37,7 +37,6 @@ export class RevisorDeCambios {
   async revisar(operador: Operador, cambio: CambioPorRevisar): Promise<void> {
     const { movimiento, pedidoPor } = cambio;
     if (pedidoPor) return this.exigirQueSeaSuyo(movimiento, pedidoPor);
-    if (!movimiento.moduloDeOrigen && !movimiento.marcadaParaModulo) return;
     await this.exigirModuloDeOrigenActivo(operador, movimiento);
     await this.dependencias.avisos.porCambiar(operador, {
       movimientoId: movimiento.id,

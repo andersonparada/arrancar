@@ -13,6 +13,7 @@ import { DocumentosControlador } from '../http/documentos.controlador.js';
 import { rutasDeDocumentos } from '../http/documentos.rutas.js';
 import { CalendarioDeFeriados } from '../infraestructura/calendario-de-feriados.js';
 import { ConfiguracionFiscalEnConfiguracion } from '../infraestructura/configuracion-fiscal-en-configuracion.js';
+import { AvisosDeMarcaEnMediador } from '../infraestructura/avisos-de-marca-en-mediador.js';
 import { DestinosDeDocumentosEnMediador } from '../infraestructura/destinos-de-documentos-en-mediador.js';
 import { CatalogosParaDocumentosDrizzle } from '../infraestructura/persistencia/catalogos-para-documentos.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -88,7 +89,11 @@ function bajasYOrdenes(dependencias: ReturnType<typeof dependenciasDeDocumentos>
     marcarProcesado: new MarcarDocumentoProcesado(bajas),
     anular,
     eliminar,
-    cambiarMarca: new CambiarMarcaDeInventario({ ...dependencias, marcas: new MarcasDeInventarioDrizzle() }),
+    cambiarMarca: new CambiarMarcaDeInventario({
+      ...dependencias,
+      marcas: new MarcasDeInventarioDrizzle(),
+      avisos: new AvisosDeMarcaEnMediador(),
+    }),
   });
   return { bajas, anular, eliminar };
 }

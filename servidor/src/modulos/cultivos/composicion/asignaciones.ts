@@ -1,0 +1,82 @@
+import '../../core/contratos/bancos.contratos.js';
+import '../../core/contratos/cultivos.contratos.js';
+import '../../core/contratos/libro-de-compras.contratos.js';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import { AnularAsignacion } from '../aplicacion/casos-uso/asignaciones/anular-asignacion.js';
+import { AsignarCosto } from '../aplicacion/casos-uso/asignaciones/asignar-costo.js';
+import { ListarAsignaciones, ObtenerAsignacion } from '../aplicacion/casos-uso/asignaciones/consultar-asignaciones.js';
+import type { DependenciasDeAsignaciones } from '../aplicacion/casos-uso/asignaciones/dependencias-de-asignaciones.js';
+import { ListarPorAsignar } from '../aplicacion/casos-uso/asignaciones/listar-por-asignar.js';
+import { RechazarConAsignaciones } from '../aplicacion/casos-uso/asignaciones/rechazar-con-asignaciones.js';
+import { AsignacionesControlador } from '../http/asignaciones.controlador.js';
+import { rutasAsignaciones } from '../http/asignaciones.rutas.js';
+import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
+import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
+import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
+import { BolsaDeLaLocalidadDrizzle } from '../infraestructura/persistencia/bolsa-de-la-localidad.drizzle.js';
+import { ConsultasDeAsignacionesDrizzle } from '../infraestructura/persistencia/consultas-de-asignaciones.drizzle.js';
+import { ConsultasPorAsignarDrizzle } from '../infraestructura/persistencia/consultas-por-asignar.drizzle.js';
+import { ContadorDeAsignacionesDrizzle } from '../infraestructura/persistencia/contador-de-asignaciones.drizzle.js';
+import { OrigenesDeCostoDrizzle } from '../infraestructura/persistencia/origenes-de-costo.drizzle.js';
+import { ReferenciasDeAsignacionesDrizzle } from '../infraestructura/persistencia/referencias-de-asignaciones.drizzle.js';
+import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
+import { RepositorioDeAsignacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-asignaciones.drizzle.js';
+
+function dependenciasDeAsignaciones(): DependenciasDeAsignaciones {
+  const { unidadDeTrabajo, auditoria, reloj, correlativos, publicadorDeEventos } = dependenciasCompartidas();
+  return {
+    unidadDeTrabajo,
+    auditoria,
+    reloj,
+    correlativos,
+    publicadorDeEventos,
+    ciclos: new RepositorioCiclosDrizzle(),
+    auxiliar: new AuxiliarDeCostosDrizzle(),
+    repositorio: new RepositorioDeAsignacionesDrizzle(),
+    consultas: new ConsultasDeAsignacionesDrizzle(),
+    origenes: new OrigenesDeCostoDrizzle(),
+    porAsignar: new ConsultasPorAsignarDrizzle(),
+    contador: new ContadorDeAsignacionesDrizzle(),
+    fechas: new FechasAbiertasEnContabilidadEInventarios(),
+    fechaDeInicio: new FechaDeInicioEnMediador(),
+    referencias: new ReferenciasDeAsignacionesDrizzle(),
+    bolsa: new BolsaDeLaLocalidadDrizzle(),
+  };
+}
+
+/**
+ * Los avisos del Libro de compras y de Bancos: quien anula o elimina un documento, o cambia un movimiento, no puede
+ * hacerlo mientras tenga costos asignados. Con el módulo de Cultivos apagado el mediador no los entrega, y las llaves
+ * `no action` son la protección real.
+ */
+export function escucharAvisosDeOrigenes(dependencias: DependenciasDeAsignaciones): void {
+  const rechazar = new RechazarConAsignaciones(dependencias);
+  mediador.escuchar('cultivos', 'libro-de-compras.documento_por_anular', (aviso, operador) =>
+    rechazar.documento(operador, aviso),
+  );
+  mediador.escuchar('cultivos', 'libro-de-compras.documento_por_eliminar', (aviso, operador) =>
+    rechazar.documento(operador, aviso),
+  );
+  mediador.escuchar('cultivos', 'libro-de-compras.linea_por_marcar_como_inventario', (aviso, operador) =>
+    rechazar.linea(operador, aviso),
+  );
+  mediador.escuchar('cultivos', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
+    rechazar.movimiento(operador, aviso),
+  );
+}
+
+/** Raíz de composición de las asignaciones y la bandeja: el único lugar donde se eligen las implementaciones. */
+export function rutasDeAsignaciones() {
+  const dependencias = dependenciasDeAsignaciones();
+  escucharAvisosDeOrigenes(dependencias);
+  return rutasAsignaciones(
+    new AsignacionesControlador({
+      listar: new ListarAsignaciones(dependencias),
+      obtener: new ObtenerAsignacion(dependencias),
+      asignar: new AsignarCosto(dependencias),
+      anular: new AnularAsignacion(dependencias),
+      porAsignar: new ListarPorAsignar(dependencias),
+    }),
+  );
+}
