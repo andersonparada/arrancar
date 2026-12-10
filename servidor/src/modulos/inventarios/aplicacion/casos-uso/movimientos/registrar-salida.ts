@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
 import { planDeSalida } from '../../../dominio/salida-por-consumo.js';
 import type { DocumentoDto, SolicitudDeSalida, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
@@ -13,6 +14,10 @@ function conceptoDeLaSalida(solicitud: SolicitudDeSalida, { renglones, articulos
   if (solicitud.conceptoDeGastoId) return solicitud.conceptoDeGastoId;
   return articulos.get(renglones[0]?.articuloId ?? '')?.conceptoDeGastoId ?? null;
 }
+
+/** El costo de lo que sale a una obra se capitaliza: sin factura que lo respalde, el contador debe revisarlo. */
+export const AVISO_DE_ENTRADAS_SIN_DOCUMENTO =
+  'Algún artículo de esta salida tiene entradas sin documento (producción propia, donación o aporte) en el mes: su costo en la obra no tiene factura que lo respalde.';
 
 export class RegistrarSalida {
   private readonly registrador: RegistradorDeDocumento;
@@ -64,6 +69,20 @@ export class RegistrarSalida {
     await this.activo.exigirValido(operador, plan);
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
     await this.activo.llevarElCosto(operador, { plan, registro });
-    return { registro, articulos: resueltos.articulos, dto: await consultas.documento(registro.documento.id) };
+    const dto = await consultas.documento(registro.documento.id);
+    const avisos = await this.avisosDeLaObra(plan, solicitud);
+    return { registro, articulos: resueltos.articulos, dto: { ...dto, avisos: [...dto.avisos, ...avisos] } };
+  }
+
+  /** A obra: avisa si algún artículo tiene entradas sin documento en el mes, porque su costo no tiene factura (U-6). */
+  private async avisosDeLaObra(plan: PlanDeDocumento, solicitud: SolicitudDeSalida): Promise<string[]> {
+    if (plan.destino !== 'obra_de_activo_fijo') return [];
+    const desde = `${plan.fecha.slice(0, 8)}01`;
+    const articuloIds = solicitud.renglones.map((renglon) => renglon.articuloId);
+    const sinDocumento = await this.dependencias.almacen.articulosConEntradasSinDocumento(articuloIds, {
+      desde,
+      hasta: plan.fecha,
+    });
+    return sinDocumento.length === 0 ? [] : [AVISO_DE_ENTRADAS_SIN_DOCUMENTO];
   }
 }

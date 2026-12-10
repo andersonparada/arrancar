@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { aMoneda, type ConversionAQuetzales } from '../../../dominio/conversion-de-moneda.js';
+import { type ConversionAQuetzales } from '../../../dominio/conversion-de-moneda.js';
 import { etiquetaDe } from '../../../dominio/documento-por-pagar.js';
 import type { ConversionDelPago } from '../../../dominio/moneda-del-pago.js';
 import {
@@ -56,7 +56,7 @@ export function fechaMinimaDeLasLineas(lineas: readonly LineaRevisada[], fechaDe
 
 /**
  * Cada diferencia es de un cargo del pago y cabe en lo que queda del cargo y en el tope de la empresa. El tope es en
- * quetzales: en un cargo extranjero se compara en su moneda, con el tipo del pago (`conversion`).
+ * quetzales: en un cargo extranjero se compara su equivalente en quetzales, con el tipo del pago (`conversion`; U-1).
  * @throws DiferenciaFueraDelPago, MontoDePagoInvalido, DiferenciaDePagoSobreElTope, DiferenciaMayorQueElSaldo
  */
 export async function exigirDiferenciasDelPago(
@@ -80,6 +80,7 @@ export async function exigirDiferenciasDelPago(
       },
     ]),
   );
-  const enQuetzales = await tope.centavos(operador);
-  exigirDiferenciasValidas(diferencias, restantes, conversion ? aMoneda(enQuetzales, conversion) : enQuetzales);
+  const topeEnQuetzalesCentavos = await tope.centavos(operador);
+  const tipoDeCambio = conversion?.tipoDeCambio ?? '1';
+  exigirDiferenciasValidas(diferencias, restantes, { topeEnQuetzalesCentavos, tipoDeCambio });
 }

@@ -9,6 +9,8 @@ export interface DatosDeCostoDeInventario {
   documentoDeInventarioId: string;
   fecha: string;
   montoCentavos: number;
+  /** U-6: por omisión `construccion` (material de la obra). */
+  claseDeCosto?: 'construccion' | 'adquisicion';
 }
 
 /** Lo que este costo no tiene: línea del libro, mejora, división, soporte escrito, archivo ni anulación. */
@@ -42,7 +44,7 @@ export function costoDeInventario(datos: DatosDeCostoDeInventario): Costo {
     empresaId: datos.empresaId,
     activoId: datos.activoId,
     origen: 'inventario',
-    claseDeCosto: 'construccion',
+    claseDeCosto: datos.claseDeCosto ?? 'construccion',
     referenciaDeOrigen: datos.documentoDeInventarioId,
     fecha: datos.fecha,
     montoCentavos: datos.montoCentavos,

@@ -2,7 +2,13 @@
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { TEXTO_DE_CONSUMO_INTERNO, TEXTO_DE_MANTENIMIENTO, TEXTO_DE_OBRA_O_USO_PROPIO } from '../../textos';
+import {
+  OPCIONES_DE_USO_DE_LA_OBRA,
+  TEXTO_DE_CONSUMO_INTERNO,
+  TEXTO_DE_MANTENIMIENTO,
+  TEXTO_DE_OBRA_O_USO_PROPIO,
+  TEXTO_DE_USO_PERSONAL,
+} from '../../textos';
 import { esDestinoDeActivoFijo, llevaConceptoDeGasto } from '../../composables/documentos/destinos-de-salida';
 import type { EdicionDeSalida } from '../../composables/documentos/edicion-de-documento';
 
@@ -53,6 +59,14 @@ const edicion = defineModel<EdicionDeSalida>({ required: true });
       :error="errores.activoFijoId"
     />
     <CampoSelector
+      v-if="edicion.destino === 'obra_de_activo_fijo'"
+      v-model="edicion.usoDeLaObra"
+      etiqueta="Qué sale a la obra"
+      :opciones="[...OPCIONES_DE_USO_DE_LA_OBRA]"
+      requerido
+      :error="errores.usoDeLaObra"
+    />
+    <CampoSelector
       v-if="llevaConceptoDeGasto(edicion.destino)"
       v-model="edicion.conceptoDeGastoId"
       etiqueta="Concepto de gasto"
@@ -73,6 +87,7 @@ const edicion = defineModel<EdicionDeSalida>({ required: true });
       data-prueba="aviso-obra-o-uso-propio"
     >
       {{ TEXTO_DE_OBRA_O_USO_PROPIO }}
+      <span class="mt-1 block font-medium" data-prueba="aviso-uso-personal">{{ TEXTO_DE_USO_PERSONAL }}</span>
     </p>
     <p
       v-else-if="edicion.destino === 'mantenimiento_de_activo_fijo'"

@@ -3,7 +3,7 @@ import { aCentavos } from './centavos.js';
 import { copiarConversion, enQuetzales, type ConversionDeMovimiento } from './conversion-de-movimiento.js';
 import { MontoInvalido, MotivoDeAnulacionInvalido } from './errores.js';
 import { AbonoEnCuentaSoloEnCheque } from './errores-de-impresion.js';
-import type { DatosDeIntereses } from './intereses.js';
+import { exigirConstanciaEnMonedaExtranjera, type DatosDeIntereses } from './intereses.js';
 import type { OrigenDeMovimiento } from './origen-de-movimiento.js';
 import type { ParteDeApertura } from './partes-de-apertura.js';
 import type { DatosDeMovimiento, PropiedadesDeMovimiento } from './propiedades-de-movimiento.js';
@@ -33,7 +33,12 @@ export function exigirAbonoEnCuentaSoloEnCheque(tipo: DatosDeMovimiento['tipo'],
 /** @throws MontoInvalido si el monto no es mayor que cero. */
 export function datosValidos(datos: DatosDeMovimiento): DatosDeMovimiento & Required<DatosDeIntereses> {
   if (aCentavos(datos.monto) <= 0) throw new MontoInvalido();
-  return { ...datos, interesBruto: datos.interesBruto ?? null, isrRetenido: datos.isrRetenido ?? null };
+  return {
+    ...datos,
+    interesBruto: datos.interesBruto ?? null,
+    isrRetenido: datos.isrRetenido ?? null,
+    isrConstanciaEnQuetzales: datos.isrConstanciaEnQuetzales ?? null,
+  };
 }
 
 /**
@@ -47,6 +52,7 @@ export function corregirDatos(
 ): PropiedadesDeMovimiento {
   const { cuentaBancariaId, saldoInicial } = propiedades;
   const validos = datosValidos({ ...datos, cuentaBancariaId, saldoInicial });
+  exigirConstanciaEnMonedaExtranjera(validos, (conversion ?? enQuetzales(validos.monto)).moneda);
   return { ...propiedades, ...validos, ...(conversion ?? enQuetzales(validos.monto)) };
 }
 
@@ -72,14 +78,22 @@ const aperturaDe = ({ apertura }: VinculosDeUnMovimiento) =>
     ? { parteDeApertura: apertura.parte, saldoInicialId: apertura.saldoInicialId }
     : { parteDeApertura: null, saldoInicialId: null };
 
+/** Los datos validados, con el ISR de la constancia revisado contra la moneda de la cuenta (U-8). */
+function datosConConstanciaValida(datos: DatosDeMovimiento, moneda: string) {
+  const validos = datosValidos(datos);
+  exigirConstanciaEnMonedaExtranjera(validos, moneda);
+  return validos;
+}
+
 /** Las propiedades de un movimiento recién creado: vigente, sin número, sin reversión y con los vínculos que se le den. */
 export function propiedadesDeUnMovimientoNuevo(
   empresaId: Identificador<'Empresa'>,
   datos: DatosDeMovimiento,
   vinculos: VinculosDeUnMovimiento,
 ): PropiedadesDeMovimiento {
+  const conversion = vinculos.conversion ?? enQuetzales(datos.monto);
   return {
-    ...datosValidos(datos),
+    ...datosConConstanciaValida(datos, conversion.moneda),
     empresaId,
     id: Identificador.nuevo(),
     anuladoEn: null,
@@ -90,7 +104,7 @@ export function propiedadesDeUnMovimientoNuevo(
     revierteAId: vinculos.revierteAId ?? null,
     numero: null,
     anioDeNumero: 0,
-    ...copiarConversion(vinculos.conversion ?? enQuetzales(datos.monto)),
+    ...copiarConversion(conversion),
     ...origenDe(vinculos),
     ...aperturaDe(vinculos),
     paraAbonoEnCuenta: exigirAbonoEnCuentaSoloEnCheque(datos.tipo, vinculos.paraAbonoEnCuenta ?? false),
@@ -100,7 +114,7 @@ export function propiedadesDeUnMovimientoNuevo(
 /** Lo que el usuario puede escribir de un movimiento, tal como está hoy. */
 export function datosDeLasPropiedades(propiedades: PropiedadesDeMovimiento): DatosDeMovimiento {
   const { cuentaBancariaId, tipo, fecha, monto, saldoInicial, referencia, beneficiario, observaciones } = propiedades;
-  const { conceptoId, interesBruto, isrRetenido } = propiedades;
+  const { conceptoId, interesBruto, isrRetenido, isrConstanciaEnQuetzales } = propiedades;
   return {
     cuentaBancariaId,
     tipo,
@@ -113,5 +127,6 @@ export function datosDeLasPropiedades(propiedades: PropiedadesDeMovimiento): Dat
     conceptoId,
     interesBruto,
     isrRetenido,
+    isrConstanciaEnQuetzales,
   };
 }

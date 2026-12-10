@@ -1,4 +1,5 @@
 import { PARTES_QUE_SE_ANULAN } from '../dominio/anulacion-de-apertura.js';
+import { avisoDeCorteQueNoEsFinDeMes } from '../../core/monedas/dominio/aviso-de-corte.js';
 import { avisosDeLaPartida } from '../dominio/apertura.js';
 import { aCentavos } from '../dominio/centavos.js';
 import { calcularCuadre, calcularCuadreDeTarjeta, compararConLibros } from '../dominio/cuadre-de-apertura.js';
@@ -131,7 +132,15 @@ export function avisosDeLaCuenta(resumen: SaldoInicialResumenDto, permiteSobregi
       mensaje: `El saldo en libros al corte${enQuetzalesSiEsExtranjera(resumen.moneda)} difiere del saldo de los libros anteriores en ${resumen.diferencia}.`,
     });
   }
-  return avisos;
+  return [...avisos, ...avisoDelCorte(resumen)];
+}
+
+/** U-9: una cuenta en moneda extranjera con corte a mitad de mes avisa que el diferencial anterior lo registra el contador. */
+function avisoDelCorte(resumen: SaldoInicialResumenDto): AvisoDeApertura[] {
+  const mensaje = resumen.fechaDeCorte
+    ? avisoDeCorteQueNoEsFinDeMes({ moneda: resumen.moneda, corte: resumen.fechaDeCorte })
+    : null;
+  return mensaje ? [{ codigo: 'corte_no_es_fin_de_mes', mensaje }] : [];
 }
 
 /** En una cuenta extranjera el cuadre compara el equivalente en quetzales al tipo del corte, y el aviso lo dice. */

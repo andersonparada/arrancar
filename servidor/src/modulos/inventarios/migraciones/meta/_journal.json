@@ -183,6 +183,13 @@
       "when": 1796773748030,
       "tag": "0025_cu0a_costo_de_origen",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796864917237,
+      "tag": "0026_uso_de_la_obra",
+      "breakpoints": true
     }
   ]
 }

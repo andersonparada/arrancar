@@ -110,6 +110,7 @@ interface CostoRecibido {
   documentoDeInventarioId: string;
   fecha: string;
   montoCentavos: number;
+  claseDeCosto?: 'construccion' | 'adquisicion';
 }
 
 /** Las bodegas que están en inventario físico con bloqueo: la prueba dice cuáles. */

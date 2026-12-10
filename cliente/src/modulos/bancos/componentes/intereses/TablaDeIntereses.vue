@@ -39,6 +39,10 @@ defineProps<{ intereses: InteresDelReporte[] }>();
           <td class="px-4 py-2.5 text-right whitespace-nowrap">
             {{ formatearMonto(interes.isrRetenido, interes.moneda) }}
             <EquivalenteEnQuetzales :moneda="interes.moneda" :en-quetzales="interes.isrRetenidoEnQuetzales" />
+            <span v-if="interes.diferenciaDelIsrEnQuetzales !== null" class="block text-xs text-tierra-500">
+              Constancia: diferencia de {{ formatearMonto(interes.diferenciaDelIsrEnQuetzales, 'GTQ') }} con el cálculo
+              al tipo de la nota
+            </span>
           </td>
           <td class="px-4 py-2.5 text-right whitespace-nowrap">
             {{ formatearMonto(interes.neto, interes.moneda) }}

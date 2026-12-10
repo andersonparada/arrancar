@@ -12,6 +12,7 @@ export interface CostoDeInventarioPedido {
   documentoDeInventarioId: string;
   fecha: string;
   montoCentavos: number;
+  claseDeCosto?: 'construccion' | 'adquisicion';
 }
 
 export class RecibirCostoDeInventario {

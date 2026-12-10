@@ -5,6 +5,7 @@ import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../../dto/saldo-i
 import { revisarReglasDeBaja } from '../bajas/preparar-la-baja.js';
 import {
   bloquearSaldoInicial,
+  conAvisosDelCorte,
   dtoDelSaldoInicial,
   exigirCargaAbierta,
   RECURSO_DE_SALDOS_INICIALES,
@@ -42,7 +43,7 @@ export class CorregirSaldoInicial {
       const saldo = await this.preparador.preparar(operador, conMoneda, fechaDeInicio);
       await auditoria.registrar({ recurso: RECURSO_DE_SALDOS_INICIALES, registroId: id, accion: 'corregir', anterior });
       await saldosIniciales.reemplazar(id, saldo, operador.usuarioId);
-      return dtoDelSaldoInicial(consultas, id, false);
+      return conAvisosDelCorte(await dtoDelSaldoInicial(consultas, id, false), fechaDeInicio);
     });
   }
 }

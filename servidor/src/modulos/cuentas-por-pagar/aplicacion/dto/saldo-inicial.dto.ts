@@ -73,6 +73,8 @@ export interface SaldoInicialDto {
   /** Carga abierta, completado (no autorizado) y sin movimientos; el permiso lo mira el cliente. */
   puedeCorregir: boolean;
   puedeEliminar: boolean;
+  /** Solo al crear o corregir: avisos que no bloquean (corte que no es fin de mes en moneda extranjera). */
+  avisos?: string[];
 }
 
 export interface PaginaDeSaldosInicialesDto {

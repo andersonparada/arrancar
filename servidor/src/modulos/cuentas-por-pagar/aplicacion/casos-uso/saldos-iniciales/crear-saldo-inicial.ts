@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import {
+  conAvisosDelCorte,
   dtoDelSaldoInicial,
   exigirCargaAbierta,
   type DependenciasDeSaldosIniciales,
@@ -29,7 +30,7 @@ export class CrearSaldoInicial {
       const fechaDeInicio = await exigirCargaAbierta(cargaInicial, operador);
       const saldo = await this.preparador.preparar(operador, solicitud, fechaDeInicio);
       const { id } = await saldosIniciales.agregar(saldo, operador.usuarioId);
-      return dtoDelSaldoInicial(consultas, id, false);
+      return conAvisosDelCorte(await dtoDelSaldoInicial(consultas, id, false), fechaDeInicio);
     });
   }
 }

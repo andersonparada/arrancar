@@ -16,6 +16,8 @@ export interface EdicionDeAjuste {
   causa: CausaDeAjuste | '';
   referencia: string;
   motivo: string;
+  /** Acepta el tipo de cambio anterior si falta la publicación del día (solo en moneda extranjera). */
+  confirmarTipoAnterior: boolean;
 }
 
 export const edicionDeAjusteVacia = (): EdicionDeAjuste => ({
@@ -25,6 +27,7 @@ export const edicionDeAjusteVacia = (): EdicionDeAjuste => ({
   causa: '',
   referencia: '',
   motivo: '',
+  confirmarTipoAnterior: false,
 });
 
 /** Al abrir: se propone todo el saldo libre y la fecha de hoy. */
@@ -62,16 +65,19 @@ export interface TopeDeAjuste {
   moneda?: string;
 }
 
-/** La ayuda de la causa escogida; en «Diferencia menor» dice el tope de la empresa. */
+/** La ayuda de la causa escogida; en «Diferencia menor» dice el tope de la empresa (en otra moneda, que se compara en quetzales). */
 export function ayudaDeLaCausa(
   causa: CausaDeAjuste | '',
   tope: TopeDeAjuste,
   ayudas: Record<CausaDeAjuste, string>,
 ): string {
   if (!causa) return '';
-  return causa === 'diferencia_menor'
-    ? `${ayudas[causa]} Hasta ${formatearMonto(tope.valor, tope.moneda)}.`
-    : ayudas[causa];
+  if (causa !== 'diferencia_menor') return ayudas[causa];
+  const enOtraMoneda = tope.moneda && tope.moneda !== 'GTQ';
+  const nota = enOtraMoneda
+    ? ' El tope de la empresa es en quetzales: se compara el equivalente al tipo de la fecha.'
+    : '';
+  return `${ayudas[causa]} Hasta ${formatearMonto(tope.valor, tope.moneda)}.${nota}`;
 }
 
 function errorDelMonto(monto: string, saldoLibre: string, moneda: string): string | null {
@@ -94,6 +100,7 @@ function errorDeLaFecha(fecha: string, ficha: FichaDelDocumento, hoy: string): s
 function errorDeLaDiferenciaMenor(monto: string, tope: string, moneda: string): string | null {
   if (causaDeDiferenciaMenorApagada(tope))
     return 'La causa «Diferencia menor» está desactivada para esta empresa. Use «No se recuperará» si el saldo no se va a cobrar.';
+  if (moneda !== 'GTQ') return null;
   return (centavosDe(monto) ?? 0) > (centavosDe(tope) ?? 0)
     ? `Como «Diferencia menor» solo se puede ajustar hasta ${formatearMonto(tope, moneda)}. Use «No se recuperará» si no se va a cobrar.`
     : null;
@@ -133,6 +140,7 @@ export const datosDeAjuste = (edicion: EdicionDeAjuste): DatosDeAjuste => ({
   causa: edicion.causa as CausaDeAjuste,
   motivo: edicion.motivo.trim(),
   referencia: edicion.referencia.trim() || null,
+  ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
 });
 
 /** Lo que va a pasar al confirmar. */

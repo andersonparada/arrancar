@@ -1,5 +1,11 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
-import type { CausaDeEntrada, DatosDeEntrada, DatosDeSalida, DestinoDeSalida } from '../../servicios/documentos.api';
+import type {
+  CausaDeEntrada,
+  DatosDeEntrada,
+  DatosDeSalida,
+  DestinoDeSalida,
+  UsoDeLaObra,
+} from '../../servicios/documentos.api';
 import { fechaDeHoy } from '../compartido/fechas';
 import { esDestinoDeActivoFijo, llevaConceptoDeGasto } from './destinos-de-salida';
 import { renglonesSolicitados, renglonNuevo, type EdicionDeRenglon } from './edicion-de-renglones';
@@ -21,6 +27,8 @@ export interface EdicionDeSalida {
   destino: DestinoDeSalida;
   conceptoDeGastoId: string | null;
   activoFijoId: string | null;
+  /** Solo con destino obra (U-6). */
+  usoDeLaObra: UsoDeLaObra | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string;
@@ -47,6 +55,7 @@ export const salidaNueva = (hoy: string = fechaDeHoy(), conLibroDeCompras = true
   destino: conLibroDeCompras ? 'gasto' : 'consumo_interno',
   conceptoDeGastoId: null,
   activoFijoId: null,
+  usoDeLaObra: 'material_de_obra',
   localidadId: null,
   departamentoId: null,
   entregadoA: '',
@@ -70,6 +79,7 @@ export const datosDeSalida = (edicion: EdicionDeSalida): DatosDeSalida => ({
   destino: edicion.destino,
   conceptoDeGastoId: llevaConceptoDeGasto(edicion.destino) ? edicion.conceptoDeGastoId : null,
   activoFijoId: esDestinoDeActivoFijo(edicion.destino) ? edicion.activoFijoId : null,
+  usoDeLaObra: edicion.destino === 'obra_de_activo_fijo' ? edicion.usoDeLaObra : null,
   localidadId: edicion.localidadId,
   departamentoId: edicion.departamentoId,
   entregadoA: textoONulo(edicion.entregadoA),
@@ -94,8 +104,16 @@ export function erroresDeSalida(edicion: EdicionDeSalida): Record<string, string
   if (llevaConceptoDeGasto(edicion.destino) && !edicion.conceptoDeGastoId) {
     errores.conceptoDeGastoId = 'Elija el concepto de gasto: de ahí sale la cuenta contable del consumo.';
   }
+  return { ...errores, ...erroresDelActivo(edicion) };
+}
+
+/** El activo al que va la salida y, a obra, qué es lo que sale (U-6). */
+function erroresDelActivo(edicion: EdicionDeSalida): Record<string, string> {
+  const errores: Record<string, string> = {};
   if (esDestinoDeActivoFijo(edicion.destino) && !edicion.activoFijoId)
     errores.activoFijoId = 'Elija el activo al que va la salida.';
+  if (edicion.destino === 'obra_de_activo_fijo' && !edicion.usoDeLaObra)
+    errores.usoDeLaObra = 'Diga si lo que sale es material de obra o mercadería para uso propio.';
   return errores;
 }
 

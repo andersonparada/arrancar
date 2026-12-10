@@ -2361,3 +2361,55 @@ sigue disponible. Pruebas: `reparto-de-efectivo` y `opciones-del-pago` con cargo
 Pendientes de MM-C5 (ahora MM-C7): el «diferencial realizado estimado por cargo» en Nuevo pago. Depende del método de la empresa (regla contable
 que el cliente no debe adivinar), así que se hace con un servicio del servidor que lo estime y el cliente solo lo muestre; hoy se
 muestra el equivalente del total, no el diferencial (decisión conservadora). Falta también el QA en el navegador.
+
+## MM-B2b y respuestas U-1 a U-9 del dictamen (2026-12-09): lo programado
+
+**MM-B2b (Bancos).** El umbral de las aprobaciones se compara en **quetzales**: la decisión trae `montoEnQuetzalesCentavos`
+(el equivalente del movimiento al tipo de su fecha, o el que dé quien llama), el acumulado del beneficiario suma
+`movimientos.monto_en_quetzales` y `solicitudes.monto_en_quetzales` (columna nueva, migración 0047), y las transferencias
+se cuentan por su pata de origen. Una cuenta con solicitudes pendientes no cambia de moneda
+(`moneda_de_cuenta_con_solicitudes_pendientes`, 409).
+
+**U-1 (diferencia menor).** El tope en quetzales de la empresa se compara con el equivalente en quetzales **al tipo del
+ajuste o del pago** (`dominio/tope-de-diferencia.ts`); el mensaje trae las dos cifras: «USD 3.30 = Q25.23 al tipo 7.64489; el
+máximo es Q25.00». El cliente ya no compara el tope de una moneda extranjera: lo dice el servidor.
+
+**U-2 (tipo anterior).** El ajuste de saldo y la aplicación manual de una nota piden `confirmarTipoAnterior` cuando el tipo
+del día es el anterior por falta de publicación (`tipoConfirmadoDeLaFecha`); un fin de semana o asueto no lo pide. Las
+aplicaciones automáticas y las contraseñas no lo piden y salen en «por revisar» (`operaciones_con_tipo_por_revisar`). Las dos
+ventanas del cliente usan `TipoDeCambioDeLaOperacion`.
+
+**U-3 (anulación con saldo).** Un documento en moneda extranjera anulado en el mes con saldo pendiente se informa con una
+liquidación de clase `anulacion` (contrato §9.2) por el saldo pendiente al **valor original proporcional**, el día de la
+anulación; lo que nació y se anuló en el mismo mes no deja rastro y los meses anteriores no cambian. El cálculo
+(`calcularDiferencial`) saca lo realizado por esa liquidación en una línea aparte de naturaleza «reversión por anulación», sin
+sugerencia fiscal; con el método con reversión el valor original ya liquida sin diferencia y el cierre anterior se reversa en la
+línea de la partida. La respuesta de Cuentas por pagar suma los anulados del rango (`anuladosEnElRango`).
+
+**U-4 (tarjeta en quetzales).** Pagar una deuda en dólares con una tarjeta en quetzales al tipo acordado del comprobante ya
+quedaba soportado por el modelo (`moneda_de_los_cargos`); se agregó la prueba de API que lo fija. Una deuda en quetzales a la
+parte en dólares de una tarjeta sigue rechazada.
+
+**U-5 (textos del contador).** Los avisos del pago con tarjeta se reescribieron (IVA, pequeño contribuyente, ISR: la
+operadora de la tarjeta retiene o factura, no la empresa) y `pendienteDeCotejo` salió del cliente.
+
+**U-6 (salida a obra).** La salida `obra_de_activo_fijo` lleva `usoDeLaObra` (`material_de_obra` o `mercaderia_para_uso_propio`,
+columna `inventarios.documentos.uso_de_la_obra`, migración 0026 que marca lo anterior como material de obra); de él sale la clase
+del costo en Activos fijos (`construccion` o `adquisicion`, campo `claseDeCosto` de la orden `recibir_costo_de_inventario`).
+Texto fijo en la ventana: «Si el bien es para uso personal del dueño, socios o empleados, no use esta salida: es un retiro y
+genera IVA (Ley del IVA art. 3 num. 6)». Aviso que no bloquea si algún artículo tiene entradas manuales (sin documento de
+compra) en el mes de la salida.
+
+**U-8 (intereses en dólares).** La nota de intereses de una cuenta en moneda extranjera admite el ISR en quetzales de la
+constancia (`isrConstanciaEnQuetzales`, migración 0048, solo con intereses y cuenta en moneda extranjera). Con él, el bruto en
+quetzales es el neto convertido más ese ISR; el reporte trae `isrCalculadoEnQuetzales` y `diferenciaDelIsrEnQuetzales`. Se puede
+apagar la casilla con `bancos.intereses.pedir_isr_de_la_constancia` (empresa e instalación, por omisión encendida).
+
+**U-9 (corte que no es fin de mes).** Un saldo inicial en moneda extranjera (Bancos y Cuentas por pagar) con corte a mitad de mes
+avisa, sin bloquear: «El corte no es fin de mes: los libros anteriores probablemente están a otro tipo; la diferencia es
+diferencial cambiario del sistema anterior y la registra su contador en la apertura» (`core/monedas/dominio/aviso-de-corte.ts`).
+
+**Pendiente de este paso (U-7).** La devolución de obra en Inventarios (entrada que refiere a la salida y manda un costo
+negativo a Activos fijos con `origen = 'inventario'`), la «reclasificación de costo» entre activos en construcción y el
+ensanche de la regla de signo (`costos_monto_con_signo`) no se programaron en este commit; U-6 deja la orden con
+`claseDeCosto` lista para ello.

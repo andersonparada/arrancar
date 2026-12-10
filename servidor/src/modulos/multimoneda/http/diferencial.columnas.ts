@@ -26,6 +26,7 @@ const NATURALEZAS = {
   cuenta_por_pagar: 'Cuenta por pagar',
   saldo_a_favor: 'Saldo a favor',
   conversion: 'Conversión',
+  reversion_por_anulacion: 'Reversión por anulación',
 } as const;
 
 /** Las notas de la hoja de instrucciones: fuente y leyenda fiscal. */

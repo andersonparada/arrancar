@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ACTIVO_DADO_DE_BAJA, ACTIVO_NO_EN_CONSTRUCCION, SIN_ACTIVO } from '../../../dominio/errores-de-activo-fijo.js';
+import { CLASE_DE_COSTO_SEGUN_EL_USO } from '../../../dominio/documento.js';
 import type { PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
 import type { ActivosFijosDeInventarios } from '../../puertos/activos-fijos-de-inventarios.js';
 import type { ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
@@ -43,6 +44,7 @@ export class ActivoDeLaSalida {
       documentoDeInventarioId: registro.documento.id,
       fecha: plan.fecha,
       montoCentavos,
+      claseDeCosto: CLASE_DE_COSTO_SEGUN_EL_USO[plan.usoDeLaObra ?? 'material_de_obra'],
     });
   }
 }

@@ -337,6 +337,13 @@
       "when": 1796857975463,
       "tag": "0047_aprobaciones_en_quetzales",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796863608391,
+      "tag": "0048_isr_de_la_constancia",
+      "breakpoints": true
     }
   ]
 }

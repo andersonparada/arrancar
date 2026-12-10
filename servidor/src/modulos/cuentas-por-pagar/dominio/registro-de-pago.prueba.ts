@@ -97,7 +97,10 @@ describe('las diferencias de centavos', () => {
   const una =
     (cargoId: string, montoCentavos: number, tope = 100) =>
     () =>
-      exigirDiferenciasValidas([{ cargoId, montoCentavos }], restantes, tope);
+      exigirDiferenciasValidas([{ cargoId, montoCentavos }], restantes, {
+        topeEnQuetzalesCentavos: tope,
+        tipoDeCambio: '1',
+      });
 
   it('pasan si son de un cargo del pago, dentro del tope y del residuo', () => {
     expect(una('a', 3)).not.toThrow();

@@ -40,6 +40,7 @@ export type EstadoDeTraslado = 'en_transito' | 'recibido';
 export type CausaDeEntrada = 'produccion_propia' | 'donacion_recibida' | 'aporte' | 'otra';
 export type CausaDeSalidaEspecial = 'retiro_del_dueno' | 'donacion' | 'muestra';
 export type DestinoDeSalida = 'gasto' | 'obra_de_activo_fijo' | 'mantenimiento_de_activo_fijo' | 'consumo_interno';
+export type UsoDeLaObra = 'material_de_obra' | 'mercaderia_para_uso_propio';
 export type EstadoDeDocumento = 'vigente' | 'anulado';
 
 /** Un renglón de un documento. Sin el permiso de costos, los costos llegan en `null`. */
@@ -77,6 +78,8 @@ export interface Documento {
   conceptoDeGastoNombre: string | null;
   /** El activo de una salida a obra o a mantenimiento (INV-AF). */
   activoFijoId: string | null;
+  /** Solo en la salida a obra (U-6): qué clase de costo le llegó al activo. */
+  usoDeLaObra?: UsoDeLaObra | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string | null;
@@ -137,6 +140,8 @@ export interface DatosDeSalida {
   conceptoDeGastoId: string | null;
   /** Solo con destino obra o mantenimiento de un activo fijo. */
   activoFijoId: string | null;
+  /** Solo con destino obra (U-6): material de obra o mercadería para uso propio. */
+  usoDeLaObra?: UsoDeLaObra | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string | null;

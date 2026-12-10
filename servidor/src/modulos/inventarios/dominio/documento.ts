@@ -47,6 +47,20 @@ export const DESTINOS_DE_SALIDA = [
 
 export type DestinoDeSalida = (typeof DESTINOS_DE_SALIDA)[number];
 
+/**
+ * Qué es lo que sale a una obra de activo fijo (U-6 del dictamen de Multimoneda): material de la obra (el costo es de
+ * clase construcción) o mercadería de la empresa para uso propio (clase adquisición). Solo con `obra_de_activo_fijo`.
+ */
+export const USOS_DE_LA_OBRA = ['material_de_obra', 'mercaderia_para_uso_propio'] as const;
+
+export type UsoDeLaObra = (typeof USOS_DE_LA_OBRA)[number];
+
+/** La clase de costo que le toca en Activos fijos a cada uso de la obra. */
+export const CLASE_DE_COSTO_SEGUN_EL_USO: Record<UsoDeLaObra, 'construccion' | 'adquisicion'> = {
+  material_de_obra: 'construccion',
+  mercaderia_para_uso_propio: 'adquisicion',
+};
+
 export type EstadoDeDocumento = 'vigente' | 'anulado';
 
 /** Dónde va un traslado: `en_transito` salió del origen y no entró a ninguna bodega; `recibido` ya entró al destino. */

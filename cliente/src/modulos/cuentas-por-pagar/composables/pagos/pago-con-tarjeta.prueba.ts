@@ -121,12 +121,11 @@ describe('avisos de la tarjeta', () => {
     return avisosDelPago({ edicion, datos, lineas: lineasDelPago(edicion, datos), hoy, nota: null });
   };
 
-  it('con retención avisa una sola vez que el emisor la practica, sin hablar de constancias', () => {
+  it('con retención avisa una sola vez que la operadora la practica', () => {
     const avisos = avisosDe(conRetencion, 'tarjeta');
     expect(avisos).toHaveLength(1);
     expect(avisos[0]).toMatch(/será Q\s?100\.00 y no el total/);
     expect(avisos[0]).toMatch(/antes de registrar este pago/);
-    expect(avisos.join(' ')).not.toMatch(/constancia/i);
   });
 
   it('sin retención no avisa de ella', () => {
@@ -137,9 +136,10 @@ describe('avisos de la tarjeta', () => {
     expect(avisosDe(conRetencion, 'cheque').join(' ')).toMatch(/constancia/i);
   });
 
-  it('el texto que cita la ley queda marcado para cotejar', () => {
-    expect(TEXTOS_DE_PAGO_CON_TARJETA.retencion.pendienteDeCotejo).toBe(true);
+  it('el texto ya no espera cotejo (U-5) y dice que la practica la operadora', () => {
+    expect(TEXTOS_DE_PAGO_CON_TARJETA.retencion.pendienteDeCotejo).toBe(false);
     expect(TEXTOS_DE_PAGO_CON_TARJETA.retencion.cita).toMatch(/20-2006/);
+    expect(TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto('Q1.00')).toMatch(/la practica la operadora de la tarjeta/);
   });
 });
 

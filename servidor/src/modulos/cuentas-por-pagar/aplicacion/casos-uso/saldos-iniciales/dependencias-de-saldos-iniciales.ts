@@ -3,6 +3,8 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { avisoDeCorteQueNoEsFinDeMes } from '../../../../core/monedas/dominio/aviso-de-corte.js';
+import { sumarDias } from '../../../dominio/fechas-de-corte.js';
 import type { DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
 import {
   CargaInicialCerradaParaSaldos,
@@ -88,4 +90,13 @@ export async function dtoDelSaldoInicial(
   const { documento } = fila;
   const notasPosteriores = notasPosterioresDe(documento, await consultas.notasLibresDelSistemaAnterior());
   return dtoDeSaldoInicial(fila, cargaCerrada, notasPosteriores);
+}
+
+/**
+ * El saldo recién guardado con sus avisos que no bloquean: en moneda extranjera, el corte (el día anterior a la fecha de
+ * inicio) que no es fin de mes (U-9 del dictamen de Multimoneda).
+ */
+export function conAvisosDelCorte(saldo: SaldoInicialDto, fechaDeInicio: string): SaldoInicialDto {
+  const aviso = avisoDeCorteQueNoEsFinDeMes({ moneda: saldo.moneda, corte: sumarDias(fechaDeInicio, -1) });
+  return aviso ? { ...saldo, avisos: [aviso] } : saldo;
 }

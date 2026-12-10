@@ -1,0 +1,2 @@
+ALTER TABLE "bancos"."movimientos" ADD COLUMN "isr_constancia_en_quetzales" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "bancos"."movimientos" ADD CONSTRAINT "movimientos_isr_de_la_constancia_valido" CHECK ("bancos"."movimientos"."isr_constancia_en_quetzales" is null or ("bancos"."movimientos"."interes_bruto" is not null and "bancos"."movimientos"."isr_constancia_en_quetzales" >= 0));
