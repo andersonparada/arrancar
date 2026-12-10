@@ -33,6 +33,7 @@ export const ORIGENES_DE_COSTO = [
   'perdida',
   'liquidacion',
   'traslado_a_activo',
+  'traslado_entre_ciclos',
 ] as const;
 
 export type OrigenDeCosto = (typeof ORIGENES_DE_COSTO)[number];
@@ -50,6 +51,7 @@ export const ORIGENES_DE_CARGO: readonly OrigenDeCosto[] = [
   'depreciacion',
   'renta_en_especie',
   'recalculo_de_insumos',
+  'traslado_entre_ciclos',
 ];
 
 const columnas = {
@@ -82,10 +84,10 @@ const reglas = (t: Columnas) => [
     'costos_del_ciclo_rubro_de_su_origen',
     sql`(${t.origen} in ('cosecha', 'perdida', 'liquidacion', 'traslado_a_activo')) = (${t.rubroId} is null)`,
   ),
-  // Los cargos suman; la fila contraria de una anulación resta. Cosecha, pérdida y traslado restan; la liquidación va con su signo.
+  // Los cargos suman; la fila contraria de una anulación resta. Cosecha, pérdida y traslado a activo restan; la liquidación y el traslado entre ciclos (sale de uno y entra al otro) van con su signo.
   check(
     'costos_del_ciclo_signo_de_su_origen',
-    sql`${t.origen} in ('recalculo_de_insumos', 'liquidacion') or (${t.monto} > 0) = (${t.esReversa} = (${t.origen} in ('cosecha', 'perdida', 'traslado_a_activo')))`,
+    sql`${t.origen} in ('recalculo_de_insumos', 'liquidacion', 'traslado_entre_ciclos') or (${t.monto} > 0) = (${t.esReversa} = (${t.origen} in ('cosecha', 'perdida', 'traslado_a_activo')))`,
   ),
 ];
 
@@ -105,7 +107,8 @@ export const costosDelCiclo = esquemaCultivos.table('costos_del_ciclo', columnas
     foreignColumns: [rubros.id, rubros.empresaId],
   }),
   ...reglas(t),
-  unique('costos_del_ciclo_origen_unico').on(t.origen, t.origenId, t.esReversa),
+  // Los dos lados de un traslado entre ciclos comparten el renglón de origen: el ciclo los distingue.
+  unique('costos_del_ciclo_origen_unico').on(t.origen, t.origenId, t.cicloId, t.esReversa),
   index('costos_del_ciclo_ciclo_fecha_idx').on(t.cicloId, t.fecha),
   index('costos_del_ciclo_empresa_fecha_idx').on(t.empresaId, t.localidadId, t.fecha),
   index('costos_del_ciclo_parcela_idx')

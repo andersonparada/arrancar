@@ -16,6 +16,7 @@ import { rutasDeLabores } from './composicion/labores.js';
 import { rutasDeAplicaciones } from './composicion/aplicaciones.js';
 import { rutasDeAsignaciones } from './composicion/asignaciones.js';
 import { rutasDeRepartos } from './composicion/repartos.js';
+import { rutasDeDivisiones } from './composicion/divisiones.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -71,6 +72,10 @@ export const moduloCultivos: DefinicionModulo = {
     { clave: 'cultivos.ciclos.anular', descripcion: 'Anular ciclos de cultivo' },
     { clave: 'cultivos.ciclos.importar', descripcion: 'Importar ciclos y su presupuesto desde Excel' },
     { clave: 'cultivos.ciclos.exportar', descripcion: 'Exportar ciclos y su presupuesto a Excel' },
+    {
+      clave: 'cultivos.ciclos.dividir',
+      descripcion: 'Dividir un ciclo anual en dos destinos y deshacer la división (mueve costo entre ciclos)',
+    },
     { clave: 'cultivos.labores.ver', descripcion: 'Ver las labores de campo' },
     { clave: 'cultivos.labores.crear', descripcion: 'Registrar labores de campo con sus jornales' },
     { clave: 'cultivos.labores.anular', descripcion: 'Anular labores de campo' },
@@ -120,6 +125,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeAplicaciones(),
     rutasDeAsignaciones(),
     rutasDeRepartos(),
+    rutasDeDivisiones(),
     // generador: rutas
   ]),
 };

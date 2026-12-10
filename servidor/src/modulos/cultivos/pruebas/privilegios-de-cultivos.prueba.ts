@@ -45,6 +45,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     ['renglones_de_aplicacion', 'costo'],
     ['recalculos_de_insumos', 'diferencia'],
     ['lineas_de_reparto', 'monto'],
+    ['renglones_de_division', 'monto'],
   ])('%s solo admite insert', async (tabla, columnaDeDinero) => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
     expect(await tiene(tabla, 'UPDATE')).toBe(false);
@@ -54,7 +55,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
 });
 
 describe('tablas que no se borran y solo cambian en lo permitido', () => {
-  it.each(['labores', 'aplicaciones', 'asignaciones', 'repartos', 'ciclos', 'plantaciones'])(
+  it.each(['labores', 'aplicaciones', 'asignaciones', 'repartos', 'divisiones_de_ciclo', 'ciclos', 'plantaciones'])(
     '%s no admite delete',
     async (tabla) => {
       expect(await tiene(tabla, 'INSERT')).toBe(true);
@@ -139,6 +140,8 @@ const TABLAS_RESTRINGIDAS = [
   'asignaciones',
   'repartos',
   'lineas_de_reparto',
+  'divisiones_de_ciclo',
+  'renglones_de_division',
   'renglones_de_aplicacion',
   'recalculos_de_insumos',
   'ciclos',

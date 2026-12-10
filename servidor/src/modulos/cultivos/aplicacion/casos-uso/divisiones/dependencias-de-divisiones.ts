@@ -1,0 +1,25 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { ConversorDeSuperficies } from '../../conversor-de-superficies.js';
+import type { ConsultasDeDivisiones, CostosParaDividir, RepositorioDeDivisiones } from '../../puertos/divisiones.js';
+import type { AuxiliarDeCostos } from '../../puertos/labores.js';
+import type { ConsultasCiclos, RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
+import type { ReferenciasDeSiembras } from '../../puertos/siembras.js';
+import type { ValidadorDeAreaSembrada } from '../../validador-de-area-sembrada.js';
+
+/** Lo que usan los casos de uso de las divisiones de ciclo. */
+export interface DependenciasDeDivisiones {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  auditoria: Auditoria;
+  reloj: Reloj;
+  ciclos: RepositorioCiclos;
+  consultasDeCiclos: ConsultasCiclos;
+  referencias: ReferenciasDeSiembras;
+  conversor: ConversorDeSuperficies;
+  validador: ValidadorDeAreaSembrada;
+  auxiliar: AuxiliarDeCostos;
+  repositorio: RepositorioDeDivisiones;
+  consultas: ConsultasDeDivisiones;
+  costos: CostosParaDividir;
+}
