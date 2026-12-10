@@ -58,4 +58,21 @@ export class RepositorioDeAsignacionesDrizzle implements RepositorioDeAsignacion
       );
     return fila !== undefined;
   }
+
+  async cantidadDevengadaDelMes(renta: { contratoId: string; mes: string }): Promise<string> {
+    const transaccion = transaccionEnCurso();
+    // Sin este candado, dos devengos a la vez en destinos distintos pasarían los dos la suma.
+    await transaccion.execute(sql`select pg_advisory_xact_lock(hashtext(${`renta:${renta.contratoId}:${renta.mes}`}))`);
+    const [fila] = await transaccion
+      .select({ total: sql<string>`coalesce(sum(${asignaciones.cantidad}), 0)::text` })
+      .from(asignaciones)
+      .where(
+        and(
+          eq(asignaciones.contratoId, renta.contratoId),
+          eq(asignaciones.mes, renta.mes),
+          eq(asignaciones.estado, 'vigente'),
+        ),
+      );
+    return fila?.total ?? '0';
+  }
 }

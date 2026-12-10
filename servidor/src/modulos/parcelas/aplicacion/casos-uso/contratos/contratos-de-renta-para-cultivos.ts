@@ -19,6 +19,7 @@ function aContratoDeRenta(contrato: ContratoDto): ContratoDeRenta {
     cantidadPorPeriodo: contrato.cantidadPorPeriodo,
     fechaDeInicio: contrato.fechaDeInicio,
     fechaDeFin: contrato.fechaDeFin,
+    fechaDeTerminacion: contrato.fechaDeTerminacion,
     parcelaIds: contrato.parcelas.map(({ parcelaId }) => parcelaId),
   };
 }

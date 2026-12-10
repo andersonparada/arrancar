@@ -39,7 +39,7 @@ import type { DependenciasDeAsignaciones } from './dependencias-de-asignaciones.
 const operador = operadorDePrueba();
 const RUBRO = '00000000-0000-4000-8000-0000000000b1';
 const LOCALIDAD_VISIBLE = '00000000-0000-4000-8000-0000000000f1';
-const TODO: VistaDeAsignaciones = { verCostos: true, libro: 'permitido', bancos: 'permitido' };
+const TODO: VistaDeAsignaciones = { verCostos: true, libro: 'permitido', bancos: 'permitido', contratos: 'permitido' };
 
 function cicloNuevo(): Ciclo {
   return Ciclo.crear(Identificador.desde(operador.empresaId), {

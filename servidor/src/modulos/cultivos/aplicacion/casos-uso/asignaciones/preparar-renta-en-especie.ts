@@ -4,8 +4,8 @@ import type { DatosDeAsignacion } from '../../../dominio/asignacion.js';
 import { exigirFecha } from '../../../dominio/datos-de-ciclo.js';
 import { RentaYaDevengada } from '../../../dominio/errores-de-renta-en-especie.js';
 import type { FechaDeAsignacion } from '../../../dominio/fecha-de-asignacion.js';
-import { montoDeRentaEnCentavos, primerDiaDelMes } from '../../../dominio/renta-en-especie.js';
-import { exigirContratoDeRenta } from '../../../dominio/reglas-de-renta-en-especie.js';
+import { exigirMesYaEmpezado, montoDeRentaEnCentavos, primerDiaDelMes } from '../../../dominio/renta-en-especie.js';
+import { exigirContratoDeRenta, exigirDentroDeLoPactado } from '../../../dominio/reglas-de-renta-en-especie.js';
 import type { AvisoDeAsignacion, SolicitudDeRentaEnEspecie } from '../../dto/asignacion.dto.js';
 import type { ContratosDeRenta } from '../../puertos/renta-en-especie.js';
 import type { AsignacionPreparada } from './preparar-asignacion.js';
@@ -25,8 +25,8 @@ export class PreparadorDeRentaEnEspecie {
   /**
    * Orden: destino (con su ciclo bloqueado), rubro, artículo, contrato (con sus reglas), que no esté ya devengada y fecha.
    * @throws RecursoNoEncontrado si el ciclo, la localidad, el rubro, el artículo o el contrato no existen o no se ven.
-   * @throws AsignacionInvalida si los números o el mes no sirven.
-   * @throws ContratoSinRentaEnEspecie, RentaFueraDelContrato o RentaYaDevengada según las reglas de §5.11.
+   * @throws AsignacionInvalida si los números no sirven o el mes todavía no empieza.
+   * @throws ContratoSinRentaEnEspecie, RentaFueraDelContrato, RentaYaDevengada o RentaExcedeLoPactado según las reglas de §5.11.
    */
   async preparar(operador: Operador, solicitud: SolicitudDeRentaEnEspecie): Promise<AsignacionPreparada> {
     const { ciclo, localidadId } = await this.destino.destino(solicitud);
@@ -34,6 +34,7 @@ export class PreparadorDeRentaEnEspecie {
     if (!(await this.dependencias.referencias.articuloExiste(solicitud.articuloId)))
       throw new RecursoNoEncontrado('El artículo');
     exigirFecha(solicitud.mes, 'Mes de la renta');
+    exigirMesYaEmpezado(solicitud.mes, await this.dependencias.reloj.hoy(operador));
     const mes = primerDiaDelMes(solicitud.mes);
     const montoCentavos = montoDeRentaEnCentavos(solicitud.cantidad, solicitud.valorUnitario);
     const parcelasDelCiclo = ciclo ? ciclo.instantanea().parcelas.map(({ parcelaId }) => parcelaId) : null;
@@ -54,16 +55,19 @@ export class PreparadorDeRentaEnEspecie {
     const { solicitud, mes, destino } = entrada;
     const contrato = await this.dependencias.contratos.obtener(operador, solicitud.contratoId);
     exigirContratoDeRenta(contrato, { mes, destino });
-    const cicloId = solicitud.cicloId;
+    const { repositorio } = this.dependencias;
+    const { localidadId } = destino;
     if (
-      await this.dependencias.repositorio.existeRentaVigente({
+      await repositorio.existeRentaVigente({
         contratoId: contrato.contratoId,
         mes,
-        cicloId,
-        localidadId: destino.localidadId,
+        cicloId: solicitud.cicloId,
+        localidadId,
       })
     )
       throw new RentaYaDevengada();
+    const yaDevengada = await repositorio.cantidadDevengadaDelMes({ contratoId: contrato.contratoId, mes });
+    exigirDentroDeLoPactado(contrato, { yaDevengada, cantidad: solicitud.cantidad });
   }
 
   private datos(entrada: {

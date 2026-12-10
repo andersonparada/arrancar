@@ -22,6 +22,8 @@ export interface RepositorioDeAsignaciones {
     cicloId: string | null;
     localidadId: string;
   }): Promise<boolean>;
+  /** La cantidad ya devengada (vigente) de ese contrato en ese mes (primer día), sumando todos los destinos. */
+  cantidadDevengadaDelMes(renta: { contratoId: string; mes: string }): Promise<string>;
 }
 
 /** Lecturas para pantallas, con el dinero completo (todas exigen `costos.ver`). */

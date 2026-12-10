@@ -11,7 +11,7 @@ import {
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
 import { Ciclo } from '../../../dominio/ciclo.js';
 import { AsignacionInvalida } from '../../../dominio/errores-de-asignaciones.js';
-import { RentaYaDevengada } from '../../../dominio/errores-de-renta-en-especie.js';
+import { RentaExcedeLoPactado, RentaYaDevengada } from '../../../dominio/errores-de-renta-en-especie.js';
 import {
   AsignacionesEnMemoria,
   ContadorFijo,
@@ -34,7 +34,7 @@ const ARTICULO = '00000000-0000-4000-8000-0000000000a1';
 const CONTRATO = '00000000-0000-4000-8000-0000000000c1';
 const LOCALIDAD = '00000000-0000-4000-8000-0000000000f1';
 const PARCELA = '00000000-0000-4000-8000-0000000000e1';
-const TODO: VistaDeAsignaciones = { verCostos: true, libro: 'permitido', bancos: 'permitido' };
+const TODO: VistaDeAsignaciones = { verCostos: true, libro: 'permitido', bancos: 'permitido', contratos: 'permitido' };
 
 class ContratosFijos implements ContratosDeRenta {
   constructor(public contrato: ContratoDeRenta | null) {}
@@ -63,6 +63,7 @@ const contratoEnEspecie = (): ContratoDeRenta => ({
   cantidadPorPeriodo: '10',
   fechaDeInicio: '2026-01-01',
   fechaDeFin: '2026-12-31',
+  fechaDeTerminacion: null,
   parcelaIds: [PARCELA],
 });
 
@@ -188,6 +189,29 @@ describe('RegistrarRentaEnEspecie', () => {
     await expect(registrar({ articuloId: crypto.randomUUID() })).rejects.toBeInstanceOf(RecursoNoEncontrado);
     contratos.contrato = null;
     await expect(registrar()).rejects.toBeInstanceOf(RecursoNoEncontrado);
+  });
+
+  it('exige poder ver los contratos de Parcelas', async () => {
+    const sinPermiso = { ...TODO, contratos: 'sin_permiso' as const };
+    const apagado = { ...TODO, contratos: 'modulo_apagado' as const };
+
+    await expect(registrar({}, sinPermiso)).rejects.toThrow(/Parcelas/);
+    await expect(registrar({}, apagado)).rejects.toThrow(/Parcelas/);
+  });
+
+  it('no devenga un mes que todavía no empieza', async () => {
+    await expect(registrar({ mes: '2026-07-01' })).rejects.toBeInstanceOf(AsignacionInvalida);
+  });
+
+  it('el mismo contrato y mes no se reparte por encima de lo pactado entre ciclo y bolsa', async () => {
+    await registrar({ cantidad: '6' });
+
+    await expect(registrar({ cicloId: null, localidadId: LOCALIDAD, cantidad: '6' })).rejects.toBeInstanceOf(
+      RentaExcedeLoPactado,
+    );
+    await expect(registrar({ cicloId: null, localidadId: LOCALIDAD, cantidad: '4' })).resolves.toMatchObject({
+      cantidad: '4',
+    });
   });
 
   it('rechaza cantidades o valores mal escritos y un monto menor que un centavo', async () => {

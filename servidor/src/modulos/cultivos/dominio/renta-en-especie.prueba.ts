@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDeRentaEnEspecie } from './aviso-de-renta-en-especie.js';
 import { AsignacionInvalida } from './errores-de-asignaciones.js';
-import { ContratoSinRentaEnEspecie, RentaFueraDelContrato } from './errores-de-renta-en-especie.js';
-import { exigirRentaValida, montoDeRentaEnCentavos, primerDiaDelMes } from './renta-en-especie.js';
-import { exigirContratoDeRenta } from './reglas-de-renta-en-especie.js';
+import {
+  ContratoSinRentaEnEspecie,
+  RentaExcedeLoPactado,
+  RentaFueraDelContrato,
+} from './errores-de-renta-en-especie.js';
+import { exigirMesYaEmpezado, exigirRentaValida, montoDeRentaEnCentavos, primerDiaDelMes } from './renta-en-especie.js';
+import { exigirContratoDeRenta, exigirDentroDeLoPactado } from './reglas-de-renta-en-especie.js';
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 
 describe('montoDeRentaEnCentavos', () => {
@@ -53,6 +57,7 @@ const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRenta => ({
   cantidadPorPeriodo: '10',
   fechaDeInicio: '2026-01-01',
   fechaDeFin: '2026-12-31',
+  fechaDeTerminacion: null,
   parcelaIds: ['p1'],
   ...cambios,
 });
@@ -74,6 +79,7 @@ describe('exigirContratoDeRenta', () => {
     ['anulado', { estado: 'anulado' }],
     ['que empieza después', { fechaDeInicio: '2026-06-01' }],
     ['que terminó antes', { fechaDeFin: '2026-04-30' }],
+    ['terminado antes de tiempo', { estado: 'terminado', fechaDeFin: '2027-12-31', fechaDeTerminacion: '2026-04-30' }],
   ])('rechaza un contrato %s', (_nombre, cambios) => {
     expect(() => exigirContratoDeRenta(contrato(cambios), { mes: '2026-05-01', destino })).toThrow(
       ContratoSinRentaEnEspecie,
@@ -96,6 +102,37 @@ describe('exigirContratoDeRenta', () => {
     expect(() =>
       exigirContratoDeRenta(contrato(), { mes: '2026-05-01', destino: { localidadId: 'loc', parcelasDelCiclo: null } }),
     ).not.toThrow();
+  });
+});
+
+describe('un contrato terminado antes de tiempo', () => {
+  const terminado = contrato({ estado: 'terminado', fechaDeFin: '2027-12-31', fechaDeTerminacion: '2026-06-30' });
+
+  it('devenga hasta el mes de su terminación y no después', () => {
+    expect(() => exigirContratoDeRenta(terminado, { mes: '2026-06-01', destino })).not.toThrow();
+    expect(() => exigirContratoDeRenta(terminado, { mes: '2026-08-01', destino })).toThrow(ContratoSinRentaEnEspecie);
+  });
+});
+
+describe('exigirMesYaEmpezado', () => {
+  it('acepta meses pasados y el mes en curso, y rechaza uno futuro', () => {
+    expect(() => exigirMesYaEmpezado('2026-05-17', '2026-06-01')).not.toThrow();
+    expect(() => exigirMesYaEmpezado('2026-06-30', '2026-06-01')).not.toThrow();
+    expect(() => exigirMesYaEmpezado('2026-07-01', '2026-06-30')).toThrow(AsignacionInvalida);
+  });
+});
+
+describe('exigirDentroDeLoPactado', () => {
+  it('suma lo ya devengado en otros destinos con lo nuevo y no pasa de lo pactado', () => {
+    expect(() => exigirDentroDeLoPactado(contrato(), { yaDevengada: '4.0000', cantidad: '6' })).not.toThrow();
+    expect(() => exigirDentroDeLoPactado(contrato(), { yaDevengada: '4.0000', cantidad: '6.0001' })).toThrow(
+      RentaExcedeLoPactado,
+    );
+  });
+
+  it('el porcentaje no tiene tope', () => {
+    const porcentaje = contrato({ formaDeRenta: 'especie_porcentaje', cantidadPorPeriodo: null });
+    expect(() => exigirDentroDeLoPactado(porcentaje, { yaDevengada: '100', cantidad: '100' })).not.toThrow();
   });
 });
 

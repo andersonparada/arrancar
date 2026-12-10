@@ -11,12 +11,12 @@ import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
 import {
   RUTA_DE_ASIGNACIONES as RUTA,
   armarEscenarioDeAsignaciones,
-  cuerpoDeAsignacion,
   nuevoCicloDe,
   propietarioDe,
   type EscenarioDeAsignaciones,
 } from './soporte/escenario-de-asignaciones.js';
-import { RUTA_DE_CONTRATOS, crearTerceroDePrueba, cuerpoDeContrato } from './soporte/escenario-de-contratos.js';
+import { crearTerceroDePrueba, RUTA_DE_CONTRATOS } from './soporte/escenario-de-contratos.js';
+import { cicloConContratoDe, cuerpoDeRentaDe } from './soporte/escenario-de-renta-en-especie.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeAsignaciones;
@@ -26,42 +26,9 @@ let contraparteId = '';
 const propietario = () => propietarioDe(e);
 const costosDe = async (cicloId: string) => (await propietario().get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
 
-/** Un ciclo nuevo con su parcela y un contrato de renta en especie sobre esa parcela. */
-async function cicloConContrato(cambios: Record<string, unknown> = {}) {
-  const cicloId = await nuevoCicloDe(e);
-  const ficha = await propietario().get(`${RUTA_DE_CICLOS}/${cicloId}`);
-  const parcelaIds = ficha.cuerpo.parcelas.map(({ parcelaId }: { parcelaId: string }) => parcelaId);
-  const contrato = await propietario().post(
-    RUTA_DE_CONTRATOS,
-    cuerpoDeContrato(
-      { localidadId: e.siembras.localidadId, contraparteId, parcelaIds },
-      {
-        formaDeRenta: 'especie_cantidad',
-        periodicidad: 'mensual',
-        cantidadPorPeriodo: '10',
-        unidadDeEspecie: 'quintal',
-        producto: 'maíz',
-        montoPorPeriodo: null,
-        moneda: null,
-        montoIncluyeIva: null,
-        ...cambios,
-      },
-    ),
-  );
-  expect(contrato.estado, JSON.stringify(contrato.cuerpo)).toBe(201);
-  return { cicloId, contratoId: contrato.cuerpo.id as string };
-}
-
+const cicloConContrato = (cambios: Record<string, unknown> = {}) => cicloConContratoDe(e, contraparteId, cambios);
 const cuerpoDeRenta = (contratoId: string, destino: Record<string, unknown>, cambios: Record<string, unknown> = {}) =>
-  cuerpoDeAsignacion(e, {
-    contratoId,
-    mes: '2026-05-01',
-    cantidad: '10',
-    articuloId,
-    valorUnitario: '250.50',
-    ...destino,
-    ...cambios,
-  });
+  cuerpoDeRentaDe(e, { contratoId, articuloId, ...destino }, cambios);
 
 const devengar = (contratoId: string, cicloId: string, cambios: Record<string, unknown> = {}) =>
   propietario().post(`${RUTA}/renta-en-especie`, cuerpoDeRenta(contratoId, { cicloId }, cambios));
@@ -147,7 +114,7 @@ describe('lo que no se devenga', () => {
   it('un mes fuera del contrato, un artículo o contrato inexistente y cifras mal escritas se rechazan', async () => {
     const { cicloId, contratoId } = await cicloConContrato();
 
-    const fueraDeVigencia = await devengar(contratoId, cicloId, { mes: '2027-02-01' });
+    const fueraDeVigencia = await devengar(contratoId, cicloId, { mes: '2025-12-01' });
     const sinArticulo = await devengar(contratoId, cicloId, { articuloId: crypto.randomUUID() });
     const sinContrato = await devengar(crypto.randomUUID(), cicloId);
     const decimales = await devengar(contratoId, cicloId, { cantidad: '1.00001' });
@@ -164,16 +131,15 @@ describe('lo que no se devenga', () => {
     const { cicloId, contratoId } = await cicloConContrato();
     const creada = await devengar(contratoId, cicloId);
 
-    const sinContrato = comoPropietario('update cultivos.asignaciones set contrato_id = null where id = $1', [
-      creada.cuerpo.id,
-    ]);
-    const conLlaveDeCompra = comoPropietario(
-      'update cultivos.asignaciones set movimiento_bancario_id = gen_random_uuid() where id = $1',
-      [creada.cuerpo.id],
-    );
+    const sinContrato = () =>
+      comoPropietario('update cultivos.asignaciones set contrato_id = null where id = $1', [creada.cuerpo.id]);
+    const conLlaveDeCompra = () =>
+      comoPropietario('update cultivos.asignaciones set movimiento_bancario_id = gen_random_uuid() where id = $1', [
+        creada.cuerpo.id,
+      ]);
 
-    await expect(sinContrato).rejects.toThrow(/asignaciones_datos_de_renta/);
-    await expect(conLlaveDeCompra).rejects.toThrow();
+    await expect(sinContrato()).rejects.toThrow(/asignaciones_datos_de_renta/);
+    await expect(conLlaveDeCompra()).rejects.toThrow();
   });
 });
 
@@ -196,5 +162,49 @@ describe('anular la renta', () => {
     expect((await auditoriaDe(creada.cuerpo.id)).map((a) => a.accion)).toContain('anular');
     const otraVez = await devengar(contratoId, cicloId, { valorUnitario: '260' });
     expect(otraVez.estado, JSON.stringify(otraVez.cuerpo)).toBe(201);
+  });
+});
+
+describe('un contrato terminado y los topes de la renta', () => {
+  it('terminado antes de tiempo, ya no devenga los meses posteriores a su terminación', async () => {
+    const { cicloId, contratoId } = await cicloConContrato();
+    const terminado = await propietario().post(`${RUTA_DE_CONTRATOS}/${contratoId}/terminar`, {
+      fecha: '2026-06-30',
+      motivo: 'Fin anticipado',
+    });
+    expect(terminado.estado, JSON.stringify(terminado.cuerpo)).toBe(200);
+
+    const antes = await devengar(contratoId, cicloId, { mes: '2026-06-01' });
+    const despues = await devengar(contratoId, cicloId, { mes: '2026-08-01' });
+
+    expect(antes.estado, JSON.stringify(antes.cuerpo)).toBe(201);
+    expect(despues.estado).toBe(422);
+    expect(despues.cuerpo.error).toMatchObject({ codigo: 'contrato_sin_renta_en_especie' });
+  });
+
+  it('un mes que todavía no empieza no se devenga', async () => {
+    const { cicloId, contratoId } = await cicloConContrato({ fechaDeFin: null });
+
+    const futuro = await devengar(contratoId, cicloId, { mes: '2999-01-01' });
+
+    expect(futuro.estado).toBe(400);
+  });
+
+  it('el mes de un contrato en cantidad se reparte entre ciclo y bolsa sin pasar de lo pactado', async () => {
+    const { cicloId, contratoId } = await cicloConContrato();
+    const aLaBolsa = (cantidad: string) =>
+      propietario().post(
+        `${RUTA}/renta-en-especie`,
+        cuerpoDeRenta(contratoId, { cicloId: null, localidadId: e.siembras.localidadId }, { cantidad }),
+      );
+
+    const primera = await devengar(contratoId, cicloId, { cantidad: '6' });
+    const demasiado = await aLaBolsa('6');
+    const resto = await aLaBolsa('4');
+
+    expect(primera.estado).toBe(201);
+    expect(demasiado.estado).toBe(422);
+    expect(demasiado.cuerpo.error).toMatchObject({ codigo: 'renta_excede_lo_pactado' });
+    expect(resto.estado, JSON.stringify(resto.cuerpo)).toBe(201);
   });
 });

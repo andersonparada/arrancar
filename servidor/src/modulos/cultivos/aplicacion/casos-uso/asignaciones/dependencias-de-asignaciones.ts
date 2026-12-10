@@ -46,6 +46,11 @@ export function exigirCostos(vista: Pick<VistaDeAsignaciones, 'verCostos'>): voi
   if (!vista.verCostos) throw new SinPermisoDeCostos();
 }
 
+/** Devengar renta en especie es mirar un contrato de Parcelas: exige su `.ver` y su módulo activo. */
+export function exigirVerContratos(vista: Pick<VistaDeAsignaciones, 'contratos'>): void {
+  if (vista.contratos !== 'permitido') throw new SinPermisoDelOrigen('Parcelas');
+}
+
 const NOMBRE_DEL_MODULO: Record<OrigenDeCompra, string> = {
   linea_de_compra: 'el Libro de compras',
   movimiento_bancario: 'Bancos',

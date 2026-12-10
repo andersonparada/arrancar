@@ -1,6 +1,7 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
+import { cantidadEnDiezmilesimas } from '../dominio/renta-en-especie.js';
 import type {
   AsignacionDto,
   FiltrosDeAsignaciones,
@@ -72,6 +73,14 @@ export class AsignacionesEnMemoria implements RepositorioDeAsignaciones, Consult
           p.cicloId === renta.cicloId &&
           (renta.cicloId !== null || p.localidadId === renta.localidadId),
       );
+  }
+
+  async cantidadDevengadaDelMes(renta: { contratoId: string; mes: string }): Promise<string> {
+    const total = this.guardadas
+      .map((asignacion) => asignacion.instantanea())
+      .filter((p) => p.estado === 'vigente' && p.renta?.contratoId === renta.contratoId && p.renta.mes === renta.mes)
+      .reduce((suma, p) => suma + cantidadEnDiezmilesimas(p.renta?.cantidad ?? '0'), 0n);
+    return `${total / 10000n}.${String(total % 10000n).padStart(4, '0')}`;
   }
 
   async listar(_filtros: FiltrosDeAsignaciones): Promise<AsignacionDto[]> {

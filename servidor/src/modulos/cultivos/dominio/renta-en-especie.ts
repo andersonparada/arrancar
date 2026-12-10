@@ -42,6 +42,20 @@ export function montoDeRentaEnCentavos(cantidad: string, valorUnitario: string):
   return Number(centavos);
 }
 
+/** La cantidad en diezmilésimas, para sumar y comparar con enteros. @throws AsignacionInvalida si no es un número válido. */
+export function cantidadEnDiezmilesimas(cantidad: string): bigint {
+  return aEscala(cantidad, CANTIDAD);
+}
+
+/**
+ * Solo se devenga un mes que ya empezó: el costo es lo que ya pasó, no lo que se espera.
+ * @throws AsignacionInvalida si el mes es posterior al mes en curso.
+ */
+export function exigirMesYaEmpezado(mes: string, hoy: string): void {
+  if (mes.slice(0, 7) > hoy.slice(0, 7))
+    throw new AsignacionInvalida('No se puede devengar la renta de un mes que todavía no empieza.');
+}
+
 /** El primer día del mes de una fecha `AAAA-MM-DD`. */
 export function primerDiaDelMes(fecha: string): string {
   return `${fecha.slice(0, 7)}-01`;

@@ -19,6 +19,8 @@ export interface ContratoDeRenta {
   fechaDeInicio: string;
   /** El último día del contrato; nulo si es indefinido. */
   fechaDeFin: string | null;
+  /** El día en que se terminó antes de tiempo; nulo si no se ha terminado. Desde ahí ya no se devenga renta. */
+  fechaDeTerminacion: string | null;
   parcelaIds: string[];
 }
 

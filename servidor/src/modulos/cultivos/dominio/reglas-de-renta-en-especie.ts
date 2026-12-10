@@ -1,5 +1,10 @@
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
-import { ContratoSinRentaEnEspecie, RentaFueraDelContrato } from './errores-de-renta-en-especie.js';
+import {
+  ContratoSinRentaEnEspecie,
+  RentaExcedeLoPactado,
+  RentaFueraDelContrato,
+} from './errores-de-renta-en-especie.js';
+import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
 
 /** Dónde se quiere devengar: la localidad y, si hay ciclo, las parcelas que ocupa. */
 export interface DestinoDeRenta {
@@ -16,11 +21,14 @@ function exigirContratoEnEspecie(contrato: ContratoDeRenta, mes: string): void {
   if (contrato.formaDeRenta === null || !FORMAS_EN_ESPECIE.includes(contrato.formaDeRenta))
     throw new ContratoSinRentaEnEspecie('su renta no se paga en especie');
   const mesDelContrato = mes.slice(0, 7);
-  if (
-    contrato.fechaDeInicio.slice(0, 7) > mesDelContrato ||
-    (contrato.fechaDeFin ?? '9999').slice(0, 7) < mesDelContrato
-  )
+  if (contrato.fechaDeInicio.slice(0, 7) > mesDelContrato || finEfectivo(contrato).slice(0, 7) < mesDelContrato)
     throw new ContratoSinRentaEnEspecie('no estaba vigente en ese mes');
+}
+
+/** El último día en que rigió: el menor entre su fin pactado y su terminación anticipada. */
+function finEfectivo(contrato: ContratoDeRenta): string {
+  const fechas = [contrato.fechaDeFin, contrato.fechaDeTerminacion].filter((f): f is string => f !== null);
+  return fechas.length === 0 ? '9999-12-31' : fechas.sort()[0]!;
 }
 
 /**
@@ -37,4 +45,19 @@ export function exigirContratoDeRenta(
   if (contrato.localidadId !== localidadId) throw new RentaFueraDelContrato('es de otra localidad');
   if (parcelasDelCiclo !== null && !parcelasDelCiclo.some((parcela) => contrato.parcelaIds.includes(parcela)))
     throw new RentaFueraDelContrato('el ciclo no ocupa ninguna de las parcelas del contrato');
+}
+
+/**
+ * Con renta en cantidad, lo devengado en el mes entre todos los destinos (ciclos y bolsa) más lo nuevo no pasa de lo que
+ * el contrato pacta por período. El porcentaje no tiene tope: depende de la cosecha.
+ * @throws RentaExcedeLoPactado si se pasa.
+ */
+export function exigirDentroDeLoPactado(
+  contrato: ContratoDeRenta,
+  entrada: { yaDevengada: string; cantidad: string },
+): void {
+  if (contrato.formaDeRenta !== 'especie_cantidad' || contrato.cantidadPorPeriodo === null) return;
+  const total = cantidadEnDiezmilesimas(entrada.yaDevengada) + cantidadEnDiezmilesimas(entrada.cantidad);
+  if (total > cantidadEnDiezmilesimas(contrato.cantidadPorPeriodo))
+    throw new RentaExcedeLoPactado({ pactada: contrato.cantidadPorPeriodo, devengada: entrada.yaDevengada });
 }

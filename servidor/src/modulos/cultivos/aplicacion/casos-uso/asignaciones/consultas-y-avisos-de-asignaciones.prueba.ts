@@ -28,7 +28,7 @@ import { ListarPorAsignar } from './listar-por-asignar.js';
 import { RechazarConAsignaciones } from './rechazar-con-asignaciones.js';
 
 const operador = operadorDePrueba();
-const TODO: VistaDeAsignaciones = { verCostos: true, libro: 'permitido', bancos: 'permitido' };
+const TODO: VistaDeAsignaciones = { verCostos: true, libro: 'permitido', bancos: 'permitido', contratos: 'permitido' };
 let dependencias: DependenciasDeAsignaciones;
 
 beforeEach(() => {

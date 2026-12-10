@@ -11,6 +11,8 @@ export interface VistaDeAsignaciones {
   verCostos: boolean;
   libro: AccesoAlOrigen;
   bancos: AccesoAlOrigen;
+  /** Los contratos de Parcelas: la renta en especie se devenga contra uno. */
+  contratos: AccesoAlOrigen;
 }
 
 /** Una recomendación o dato que no impide asignar. */

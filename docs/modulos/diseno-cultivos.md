@@ -2015,3 +2015,10 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
   (queda para CU-5dc: «Proponer los meses pendientes»); el evento lleva monto y cantidad, y la partida
   (Debe en proceso o bolsa, Haber `renta_en_especie_por_pagar`) la arma Contabilidad en CU-CT. Un contrato con renta devengada no se
   puede borrar (la llave es `no action`).
+- Correcciones de la revisión de Opus (2026-12-10, decisiones del programador sin consulta: revisar con el contador y el representante):
+  un contrato terminado antes de tiempo deja de devengar desde su `fechaDeTerminacion` (fin efectivo = el menor entre `fechaDeFin` y la
+  terminación); solo se devenga un mes ya empezado (hasta el mes en curso; la fecha contable sigue siendo el día 1 del mes: **pendiente
+  que el contador diga si es el día 1 o el último día**); con renta `especie_cantidad`, lo devengado en el mes entre todos los destinos
+  (ciclos y bolsa) más lo nuevo no pasa de `cantidadPorPeriodo` (`renta_excede_lo_pactado`; con un candado de la base por contrato y mes
+  contra la carrera; el porcentaje no tiene tope); devengar exige también `parcelas.contratos.ver` y su módulo activo
+  (`sin_permiso_del_origen`), y el aviso de R-11 de los costos solo sale a quien lo tiene.

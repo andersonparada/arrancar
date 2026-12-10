@@ -18,6 +18,17 @@ export class RentaFueraDelContrato extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Entre todos los destinos, el mes devengaría más de lo que el contrato pacta por período. */
+export class RentaExcedeLoPactado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'renta_excede_lo_pactado';
+
+  constructor(entrada: { pactada: string; devengada: string }) {
+    super(
+      `El contrato pacta ${entrada.pactada} por período y ese mes ya tiene ${entrada.devengada} devengadas en otros destinos: reparta la renta entre ellos sin pasar de lo pactado.`,
+    );
+  }
+}
+
 /** Ese contrato ya devengó la renta de ese mes en ese destino. */
 export class RentaYaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'renta_ya_devengada';
