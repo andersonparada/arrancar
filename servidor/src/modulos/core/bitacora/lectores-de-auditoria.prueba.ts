@@ -11,7 +11,7 @@ import { definicionesModulos } from '../../indice.js';
 const RAIZ = fileURLToPath(new URL('../..', import.meta.url));
 const ESCRITOR = 'core/compartido/infraestructura/auditoria-postgres.ts';
 
-/** Lectores que solo miran un recurso propio sin datos sensibles. */
+/** Lectores que solo miran recursos sin datos sensibles (los `.soporte.ts` son solo de pruebas). */
 const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
   'empresas/infraestructura/persistencia/historial-de-la-carga.drizzle.ts': ['empresas.cargas-iniciales'],
   'cuentas-por-pagar/infraestructura/persistencia/documentos-revertidos.drizzle.ts': ['cuentas-por-pagar.documentos'],
@@ -19,6 +19,28 @@ const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
   'bancos/infraestructura/persistencia/consultas-de-correlativos.drizzle.ts': [
     'bancos.movimientos',
     'bancos.transferencias',
+  ],
+  'cuentas-por-cobrar/infraestructura/persistencia/consultas-de-autorizantes.drizzle.ts': [
+    'cuentas-por-cobrar.accesos-a-cajas',
+    'core.permisos-de-rol',
+    'core.empresas-de-usuario',
+    'core.usuarios',
+    'core.roles-de-usuario',
+    'core.permisos-de-usuario',
+  ],
+  'cuentas-por-cobrar/infraestructura/persistencia/novedades-de-acceso.drizzle.ts': [
+    'core.permisos-de-usuario',
+    'core.roles-de-usuario',
+    'core.permisos-de-rol',
+    'core.usuarios',
+  ],
+  'cuentas-por-cobrar/infraestructura/persistencia/perdidas-de-acceso.drizzle.ts': [
+    'core.permisos-de-rol',
+    'core.empresas-de-usuario',
+    'core.roles',
+    'core.usuarios',
+    'core.roles-de-usuario',
+    'core.permisos-de-usuario',
   ],
 };
 
@@ -37,7 +59,7 @@ function leeAuditoria(texto: string): boolean {
 
 const lectores = archivosDe(RAIZ)
   .map((ruta) => relative(RAIZ, ruta).replaceAll('\\', '/'))
-  .filter((ruta) => ruta !== ESCRITOR && !ruta.endsWith('.prueba.ts'))
+  .filter((ruta) => ruta !== ESCRITOR && !ruta.endsWith('.prueba.ts') && !ruta.endsWith('.soporte.ts'))
   .filter((ruta) => leeAuditoria(readFileSync(join(RAIZ, ruta), 'utf8')));
 
 describe('lectores de core.auditoria', () => {
