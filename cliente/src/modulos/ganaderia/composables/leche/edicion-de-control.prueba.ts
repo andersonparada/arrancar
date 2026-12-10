@@ -30,6 +30,12 @@ describe('control lechero de una hembra', () => {
     expect(datosDeControl(conMotivo)?.forzarRetiro).toEqual({ motivo: 'Pedido urgente de la planta' });
   });
 
+  it('si se cambia el destino a descarte, ya no exige motivo ni manda el forzado', () => {
+    const edicion = { ...controlNuevo('2026-12-01'), litros: '8', pideForzar: true, destino: 'descarte' as const };
+    expect(erroresDeControl(edicion)).toEqual({});
+    expect(datosDeControl(edicion)).toMatchObject({ destino: 'descarte', forzarRetiro: null });
+  });
+
   it('al corregir parte de lo guardado', () => {
     const edicion = controlParaCorregir({
       id: 'c1',

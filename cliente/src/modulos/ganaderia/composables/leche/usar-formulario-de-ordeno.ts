@@ -14,7 +14,7 @@ import {
   repartoDeLeche,
   type EdicionDeOrdeno,
 } from './edicion-de-ordeno';
-import { especiesDeOrdeno, litros, NOMBRES_DE_TURNO } from './textos-de-leche';
+import { especiePorOmisionDeOrdeno, especiesDeOrdeno, litros, NOMBRES_DE_TURNO } from './textos-de-leche';
 
 /** Después de la mañana, la tarde (y al revés): lo que el operador va a registrar a continuación. */
 const SIGUIENTE_TURNO: Record<TurnoDeOrdeno, TurnoDeOrdeno> = { manana: 'tarde', tarde: 'manana', unico: 'unico' };
@@ -23,7 +23,8 @@ const SIGUIENTE_TURNO: Record<TurnoDeOrdeno, TurnoDeOrdeno> = { manana: 'tarde',
 function usarEdicionDeOrdeno() {
   const { enviando, errores, enviar } = usarFormulario();
   const habilitadas = usarEspeciesHabilitadas();
-  const edicion = ref<EdicionDeOrdeno>(ordenoNuevo());
+  const nuevoVacio = () => ordenoNuevo(undefined, undefined, especiePorOmisionDeOrdeno(habilitadas.value));
+  const edicion = ref<EdicionDeOrdeno>(nuevoVacio());
   /** La misma clave para todos los intentos de guardar lo mismo: si la señal se cae, no se duplica. */
   const clave = ref(claveNueva());
 
@@ -31,7 +32,7 @@ function usarEdicionDeOrdeno() {
   function empezarOtro(anterior: EdicionDeOrdeno | null): void {
     edicion.value = anterior
       ? ordenoNuevo(anterior.fecha, SIGUIENTE_TURNO[anterior.turno], anterior.especie)
-      : ordenoNuevo();
+      : nuevoVacio();
     errores.value = {};
     clave.value = claveNueva();
   }

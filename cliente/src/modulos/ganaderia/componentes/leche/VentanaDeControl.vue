@@ -7,7 +7,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
-import type { EdicionDeControl } from '../../composables/leche/edicion-de-control';
+import { estaForzando, type EdicionDeControl } from '../../composables/leche/edicion-de-control';
 import { NOMBRES_DE_DESTINO_DE_CONTROL } from '../../composables/leche/textos-de-leche';
 
 /**
@@ -23,6 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeControl>({ required: true });
 
+const forzando = computed(() => estaForzando(edicion.value));
 const avisarRetiro = computed(() => props.retiroHasta !== null && edicion.value.destino === 'venta');
 </script>
 
@@ -58,15 +59,11 @@ const avisarRetiro = computed(() => props.retiroHasta !== null && edicion.value.
         requerido
         :error="errores.destino"
       />
-      <p
-        v-if="avisarRetiro && !edicion.pideForzar"
-        class="text-sm font-medium text-trigo-800 dark:text-trigo-300"
-        role="status"
-      >
+      <p v-if="avisarRetiro && !forzando" class="text-sm font-medium text-trigo-800 dark:text-trigo-300" role="status">
         Está en retiro de leche hasta el {{ formatearFecha(retiroHasta) }}: su leche va a descarte, no a venta.
       </p>
       <div
-        v-if="edicion.pideForzar"
+        v-if="forzando"
         class="space-y-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
         role="alert"
       >
@@ -91,10 +88,10 @@ const avisarRetiro = computed(() => props.retiroHasta !== null && edicion.value.
       <BotonBase
         tipo="submit"
         form="form-control-lechero"
-        :variante="edicion.pideForzar ? 'peligro' : 'primario'"
+        :variante="forzando ? 'peligro' : 'primario'"
         :cargando="enviando"
       >
-        {{ edicion.pideForzar ? 'Vender de todos modos' : 'Guardar el control' }}
+        {{ forzando ? 'Vender de todos modos' : 'Guardar el control' }}
       </BotonBase>
     </template>
   </VentanaModal>

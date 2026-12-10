@@ -45,6 +45,9 @@ export const controlParaCorregir = (control: ControlLechero): EdicionDeControl =
   destino: control.destino,
 });
 
+/** El forzado solo cuenta si se pidió y el destino es la venta: con otro destino no hay nada que forzar. */
+export const estaForzando = (edicion: EdicionDeControl): boolean => edicion.pideForzar && edicion.destino === 'venta';
+
 /** Los errores por campo que se pueden detectar sin preguntar al servidor. */
 export function erroresDeControl(edicion: EdicionDeControl): Record<string, string> {
   const errores: Record<string, string> = {};
@@ -53,7 +56,7 @@ export function erroresDeControl(edicion: EdicionDeControl): Record<string, stri
     errores.litros = 'Escriba los litros de la hembra, de 0.01 a 9,999.99.';
   if (!edicion.fecha) errores.fecha = 'Escriba la fecha del control.';
   const motivo = edicion.motivoDeForzado.trim();
-  if (edicion.pideForzar && (motivo.length < 10 || motivo.length > 300))
+  if (estaForzando(edicion) && (motivo.length < 10 || motivo.length > 300))
     errores.motivo = 'Explique por qué se vende leche en retiro: de 10 a 300 letras.';
   return errores;
 }
@@ -66,6 +69,6 @@ export function datosDeControl(edicion: EdicionDeControl): DatosDeCorreccionDeCo
     fecha: edicion.fecha,
     litros: deCentilitros(aCentilitros(edicion.litros) ?? 0),
     destino: edicion.destino,
-    forzarRetiro: edicion.pideForzar && motivo ? { motivo } : null,
+    forzarRetiro: estaForzando(edicion) && motivo ? { motivo } : null,
   };
 }

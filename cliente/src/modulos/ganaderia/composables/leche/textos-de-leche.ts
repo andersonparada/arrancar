@@ -25,6 +25,10 @@ export function especiesDeOrdeno(habilitadas: readonly Especie[], actual?: Espec
   return ESPECIES_QUE_SE_ORDENAN.filter((especie) => habilitadas.includes(especie) || especie === actual);
 }
 
+/** La especie con que empieza un ordeño nuevo: la primera habilitada que se ordeña (bovino si ninguna). */
+export const especiePorOmisionDeOrdeno = (habilitadas: readonly Especie[]): Especie =>
+  especiesDeOrdeno(habilitadas)[0] ?? 'bovino';
+
 export const nombreDeEspecie = (especie: Especie): string => NOMBRES_DE_ESPECIE[especie];
 
 /** Los destinos de un ordeño guardado que no son cero, para leerlos de un vistazo («Entregada 80 L · Terneros 10 L»). */

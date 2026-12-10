@@ -45,6 +45,9 @@ const opcionesDeEspecie = computed(() =>
         :error="errores.especie"
       />
     </div>
+    <p v-if="especies.length <= 1 && errores.especie" class="text-sm text-red-700 dark:text-red-400" role="alert">
+      {{ errores.especie }}
+    </p>
     <div class="grid gap-4 sm:grid-cols-2">
       <CampoTexto
         v-model="edicion.litrosTotales"

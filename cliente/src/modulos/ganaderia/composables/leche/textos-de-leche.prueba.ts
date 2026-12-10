@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Ordeno } from '../../servicios/leche.api';
-import { especiesDeOrdeno, resumenDeDestinos, resumenDeEntregas } from './textos-de-leche';
+import { especiePorOmisionDeOrdeno, especiesDeOrdeno, resumenDeDestinos, resumenDeEntregas } from './textos-de-leche';
 
 const ordeno: Ordeno = {
   id: 'o1',
@@ -39,5 +39,14 @@ describe('textos de la leche', () => {
   it('ofrece solo las especies habilitadas que se ordeñan, y la del ordeño aunque ya no esté habilitada', () => {
     expect(especiesDeOrdeno(['bovino', 'porcino'])).toEqual(['bovino']);
     expect(especiesDeOrdeno(['bovino'], 'caprino')).toEqual(['bovino', 'caprino']);
+  });
+});
+
+describe('especie por omisión del ordeño', () => {
+  it('es la primera habilitada que se ordeña, no siempre bovino', () => {
+    expect(especiePorOmisionDeOrdeno(['bubalino'])).toBe('bubalino');
+    expect(especiePorOmisionDeOrdeno(['porcino', 'caprino', 'ovino'])).toBe('ovino');
+    expect(especiePorOmisionDeOrdeno(['bovino', 'bubalino'])).toBe('bovino');
+    expect(especiePorOmisionDeOrdeno([])).toBe('bovino');
   });
 });
