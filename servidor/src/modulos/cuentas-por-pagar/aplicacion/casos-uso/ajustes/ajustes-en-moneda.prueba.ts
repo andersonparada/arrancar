@@ -78,6 +78,16 @@ describe('AjustarSaldo en moneda extranjera', () => {
     expect(documentos.ajustes).toHaveLength(1);
   });
 
+  it('si la empresa apagó la confirmación (U-2), usa el tipo anterior sin preguntar', async () => {
+    tipos.tipos.set('USD', { referencia: '7.5', fechaDelTipo: '2026-05-29', motivoDelAnterior: 'falta_publicacion' });
+    tipos.pedirConfirmacion = false;
+    const origen = enDolares();
+
+    await ajustar.ejecutar(operador, pedido(origen.id, { monto: '10.00' }));
+
+    expect(documentos.ajustes).toHaveLength(1);
+  });
+
   it('un fin de semana o un asueto no es «tipo anterior»: no pide confirmar', async () => {
     tipos.tipos.set('USD', { referencia: '7.5', fechaDelTipo: '2026-05-29', motivoDelAnterior: 'dia_sin_calculo' });
     const origen = enDolares();
@@ -98,6 +108,21 @@ describe('AjustarSaldo en moneda extranjera', () => {
       message: expect.stringContaining('USD 3.30 = Q25.23 al tipo 7.64489; el máximo es Q25.00'),
     });
     await ajustar.ejecutar(operador, pedido(origen.id, { ...menor, monto: '3.27' }));
+    expect(documentos.ajustes).toHaveLength(1);
+  });
+
+  it('si la empresa elige comparar en la moneda del documento, el tope no se convierte a quetzales', async () => {
+    tipos.tipos.set('USD', { referencia: '7.64489' });
+    tope.comparar = 'moneda_del_documento';
+    tope.topeCentavos = 2500;
+    const origen = enDolares();
+    const menor = { causa: 'diferencia_menor' };
+
+    await expect(ajustar.ejecutar(operador, pedido(origen.id, { ...menor, monto: '25.01' }))).rejects.toMatchObject({
+      codigo: 'diferencia_menor_sobre_el_tope',
+      message: expect.stringContaining('el máximo es USD 25.00'),
+    });
+    await ajustar.ejecutar(operador, pedido(origen.id, { ...menor, monto: '25.00' }));
     expect(documentos.ajustes).toHaveLength(1);
   });
 });

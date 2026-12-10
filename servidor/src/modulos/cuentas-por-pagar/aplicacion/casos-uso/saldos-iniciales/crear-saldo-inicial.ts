@@ -30,7 +30,11 @@ export class CrearSaldoInicial {
       const fechaDeInicio = await exigirCargaAbierta(cargaInicial, operador);
       const saldo = await this.preparador.preparar(operador, solicitud, fechaDeInicio);
       const { id } = await saldosIniciales.agregar(saldo, operador.usuarioId);
-      return conAvisosDelCorte(await dtoDelSaldoInicial(consultas, id, false), fechaDeInicio);
+      return conAvisosDelCorte(await dtoDelSaldoInicial(consultas, id, false), {
+        fechaDeInicio,
+        operador,
+        tipos: this.dependencias.tiposDeCambio,
+      });
     });
   }
 }

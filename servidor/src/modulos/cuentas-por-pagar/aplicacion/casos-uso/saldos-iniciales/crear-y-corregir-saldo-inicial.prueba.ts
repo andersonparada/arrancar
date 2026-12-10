@@ -143,6 +143,14 @@ describe('aviso de corte que no es fin de mes (U-9)', () => {
     expect(finDeMes.avisos).toBeUndefined();
     expect(enQuetzales.avisos).toBeUndefined();
   });
+
+  it('si la empresa apagó el aviso (U-9), no lo da', async () => {
+    e.tiposDeCambio.avisarCorte = false;
+
+    const saldo = await crearEnDolares('2026-12-15', '503');
+
+    expect(saldo.avisos).toBeUndefined();
+  });
 });
 
 describe('CorregirSaldoInicial', () => {

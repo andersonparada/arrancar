@@ -113,7 +113,11 @@ export function hallazgosDeLosResumenes(resumenes: SaldoInicialResumenDto[], per
 }
 
 /** Avisos de la cuenta al guardar (no bloquean): saldo negativo sin permiso de sobregiro y diferencia con los libros. */
-export function avisosDeLaCuenta(resumen: SaldoInicialResumenDto, permiteSobregiro: boolean): AvisoDeApertura[] {
+export function avisosDeLaCuenta(
+  resumen: SaldoInicialResumenDto,
+  politicas: { permiteSobregiro: boolean; avisaElCorte: boolean },
+): AvisoDeApertura[] {
+  const { permiteSobregiro, avisaElCorte } = politicas;
   const avisos: AvisoDeApertura[] = [];
   if (
     !resumen.esTarjeta &&
@@ -132,7 +136,7 @@ export function avisosDeLaCuenta(resumen: SaldoInicialResumenDto, permiteSobregi
       mensaje: `El saldo en libros al corte${enQuetzalesSiEsExtranjera(resumen.moneda)} difiere del saldo de los libros anteriores en ${resumen.diferencia}.`,
     });
   }
-  return [...avisos, ...avisoDelCorte(resumen)];
+  return [...avisos, ...(avisaElCorte ? avisoDelCorte(resumen) : [])];
 }
 
 /** U-9: una cuenta en moneda extranjera con corte a mitad de mes avisa que el diferencial anterior lo registra el contador. */

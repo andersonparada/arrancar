@@ -96,6 +96,16 @@ export function reglasDeTraslado(t: Columnas) {
   ];
 }
 
+/** La devolución de una salida a obra va ligada a ella (U-7). */
+export function reglasDeDevolucionDeObra(t: Columnas) {
+  return [
+    check(
+      'documentos_devolucion_de_obra_ligada',
+      sql`${t.clase} <> 'devolucion_de_obra' or ${t.documentoRelacionadoId} is not null`,
+    ),
+  ];
+}
+
 /** Soporte, textos y anulación. */
 export function reglasDeTextoYAnulacion(t: Columnas) {
   return [

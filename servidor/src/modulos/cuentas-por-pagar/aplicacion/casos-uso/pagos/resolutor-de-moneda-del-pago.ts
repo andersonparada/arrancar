@@ -3,6 +3,7 @@ import { TipoAnteriorSinConfirmar } from '../../../../core/monedas/dominio/error
 import { TipoDeCambio } from '../../../../core/compartido/dominio/tipo-de-cambio.js';
 import type { MonedaDeLaOrden } from '../../../../core/contratos/bancos.contratos.js';
 import { MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
+import { TarjetaEnQuetzalesNoPermitida } from '../../../dominio/errores-de-pago-con-tarjeta.js';
 import { convertirPago, type EntradaDeConversion, type MonedaDelPago } from '../../../dominio/moneda-del-pago.js';
 import { monedaDeLosCargos, tipoAcordadoDelPago } from '../../../dominio/reglas-de-moneda-del-pago.js';
 import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
@@ -35,6 +36,7 @@ export class ResolutorDeMonedaDelPago {
   ): Promise<MonedaPlaneada> {
     const cargos = monedaDeLosCargos(previas.map(({ fila }) => fila.documento.moneda));
     const cuenta = (await this.monedaDeLaCuenta(operador, pedido, fecha)) ?? cargos;
+    await this.exigirTarjetaPermitida(operador, { pedido, cargos, cuenta });
     const acordado = tipoAcordadoDelPago(pedido.tipoDeCambio, { monedaDeLosCargos: cargos, monedaDeLaCuenta: cuenta });
     const extranjera = [cargos, cuenta].find((moneda) => moneda !== MONEDA_DE_LIBROS);
     const referencia = extranjera ? await this.referenciaDe(extranjera, { pedido, fecha, acordado }) : null;
@@ -47,6 +49,16 @@ export class ResolutorDeMonedaDelPago {
     };
     const moneda = convertirPago(entrada);
     return { moneda, entrada, orden: ordenDeMoneda(moneda, pedido.confirmarTipoAnterior) };
+  }
+
+  /** U-4: una deuda extranjera con tarjeta en quetzales, solo si la empresa lo permite (encendido por omisión). */
+  private async exigirTarjetaPermitida(
+    operador: Operador,
+    { pedido, cargos, cuenta }: { pedido: PeticionDePago; cargos: string; cuenta: string },
+  ): Promise<void> {
+    const cruzada = pedido.forma === 'tarjeta' && cargos !== MONEDA_DE_LIBROS && cuenta === MONEDA_DE_LIBROS;
+    if (cruzada && !(await this.dependencias.tiposDeCambio.permiteTarjetaEnQuetzalesConDeudaExtranjera(operador)))
+      throw new TarjetaEnQuetzalesNoPermitida();
   }
 
   /**

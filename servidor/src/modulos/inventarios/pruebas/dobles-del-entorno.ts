@@ -6,6 +6,7 @@ import type {
   LectorDelMetodoInicial,
   LibroDeComprasActivo,
   MesesCerrados,
+  PoliticasDeObra,
 } from '../aplicacion/puertos/entorno-del-kardex.js';
 import type {
   ActivoDeUnaSalida,
@@ -59,6 +60,20 @@ export class LibroDeComprasFijo implements LibroDeComprasActivo {
 
   async estaActivo(): Promise<boolean> {
     return this.activo;
+  }
+}
+
+/** Las políticas de la salida a obra (U-6): la prueba las cambia; por omisión las dos encendidas. */
+export class PoliticasDeObraFijas implements PoliticasDeObra {
+  exigirUso = true;
+  avisarSinDocumento = true;
+
+  async exigeUsoDeLaObra(): Promise<boolean> {
+    return this.exigirUso;
+  }
+
+  async avisaEntradasSinDocumento(): Promise<boolean> {
+    return this.avisarSinDocumento;
   }
 }
 

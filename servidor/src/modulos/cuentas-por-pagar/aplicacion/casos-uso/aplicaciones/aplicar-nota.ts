@@ -57,7 +57,7 @@ export class AplicarNota {
       const fecha = await this.fechaValida(operador, pedido.fecha, { nota, cargos, fechaDeInicio });
       const tipoDeCambio = await tipoConfirmadoDeLaFecha(
         this.dependencias.tiposDeCambio,
-        { moneda: nota.documento.moneda, fecha },
+        { moneda: nota.documento.moneda, fecha, contexto: operador },
         pedido.confirmarTipoAnterior,
       );
       await aplicaciones.agregar(nota.documento, lineas, { forma: 'manual', fecha, referencia, tipoDeCambio });

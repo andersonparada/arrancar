@@ -35,6 +35,7 @@ import {
   reglasDeDocumento,
   reglasDeOrigen,
   reglasDeTextoYAnulacion,
+  reglasDeDevolucionDeObra,
   reglasDeTraslado,
 } from './documentos.reglas.js';
 import { esquemaInventarios } from './esquema.tablas.js';
@@ -180,6 +181,7 @@ export const documentos = esquemaInventarios.table('documentos', columnas, (t) =
   ...reglasDeTextoYAnulacion(t),
   ...reglasDeOrigen(t),
   ...reglasDeTraslado(t),
+  ...reglasDeDevolucionDeObra(t),
   politicaPorEmpresa(),
   politicaPorAlcanceOpcionalOEn(ALCANCE_DE_BODEGAS, 'bodega_id', 'bodega_de_destino_id'),
 ]);

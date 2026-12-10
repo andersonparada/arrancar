@@ -2409,7 +2409,23 @@ apagar la casilla con `bancos.intereses.pedir_isr_de_la_constancia` (empresa e i
 avisa, sin bloquear: «El corte no es fin de mes: los libros anteriores probablemente están a otro tipo; la diferencia es
 diferencial cambiario del sistema anterior y la registra su contador en la apertura» (`core/monedas/dominio/aviso-de-corte.ts`).
 
-**Pendiente de este paso (U-7).** La devolución de obra en Inventarios (entrada que refiere a la salida y manda un costo
-negativo a Activos fijos con `origen = 'inventario'`), la «reclasificación de costo» entre activos en construcción y el
-ensanche de la regla de signo (`costos_monto_con_signo`) no se programaron en este commit; U-6 deja la orden con
-`claseDeCosto` lista para ello.
+**U-7 (devolución de obra y reclasificar costo).** Inventarios suma la clase de documento `devolucion_de_obra` (entrada
+ligada por `documento_relacionado_id` a la salida a obra, migración 0027; `POST /inventarios/devoluciones-de-obra`, permisos
+`inventarios.devoluciones-de-obra.crear` y `.anular`). La mercadería vuelve a su bodega al costo vigente de su salida (el
+motor lo sigue, igual que la devolución de venta) y, en la misma transacción, manda a Activos fijos
+`recibir_costo_de_inventario` con **monto negativo** y la clase de costo de la salida; Activos fijos rechaza la devolución
+que dejaría el costo del activo bajo cero. El check `costos_monto_con_signo` acepta el signo negativo con
+`origen = 'inventario'` (migración 0015). Anular la devolución anula su costo negativo; la salida con devoluciones vigentes no
+se anula (`salida_de_obra_con_devoluciones`). **Reclasificar costo**: `POST /activos-fijos/costos/:id/reclasificar`
+(`activos-fijos.costos.reclasificar`) anula el costo en su activo (con motivo y auditoría) y lo registra igual en otro activo en
+construcción, sin tocar Inventarios; no pasa el costo que viene de una salida de Inventarios (allá se devuelve la mercadería),
+ni el de una mejora, un saldo inicial, una división ni uno con archivo adjunto. El activo ya en uso con mes cerrado sigue por
+un costo posterior en un tramo nuevo (§7.4).
+
+**Configuración de las respuestas (todas en niveles empresa e instalación; la respuesta del usuario es el predeterminado).**
+U-1 `cuentas-por-pagar.diferencias.comparar_tope_en` (`quetzales`, o `moneda_del_documento`); U-2
+`cuentas-por-pagar.tipos_de_cambio.pedir_confirmacion_del_tipo_anterior` (`true`); U-4
+`cuentas-por-pagar.pagos.tarjeta_en_quetzales_con_deuda_extranjera` (`true`, pública); U-6
+`inventarios.salidas.exigir_uso_de_la_obra` (`true`, pública) e `inventarios.salidas.avisar_entradas_sin_documento` (`true`); U-8
+`bancos.intereses.pedir_isr_de_la_constancia` (`true`); U-9 `multimoneda.saldos_iniciales.avisar_corte_a_mitad_de_mes` (`true`,
+la leen Bancos y Cuentas por pagar).

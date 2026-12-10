@@ -43,7 +43,11 @@ export class CorregirSaldoInicial {
       const saldo = await this.preparador.preparar(operador, conMoneda, fechaDeInicio);
       await auditoria.registrar({ recurso: RECURSO_DE_SALDOS_INICIALES, registroId: id, accion: 'corregir', anterior });
       await saldosIniciales.reemplazar(id, saldo, operador.usuarioId);
-      return conAvisosDelCorte(await dtoDelSaldoInicial(consultas, id, false), fechaDeInicio);
+      return conAvisosDelCorte(await dtoDelSaldoInicial(consultas, id, false), {
+        fechaDeInicio,
+        operador,
+        tipos: this.dependencias.tiposDeCambio,
+      });
     });
   }
 }

@@ -3,6 +3,10 @@ import { CambiarMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/
 import { ElegirMetodoDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/elegir-metodo-de-costeo.js';
 import { ObtenerPoliticaDeCosteo } from '../aplicacion/casos-uso/metodo-de-costeo/obtener-politica-de-costeo.js';
 import { sinCorrecciones } from '../aplicacion/casos-uso/ajustes/guardia-de-correcciones.js';
+import {
+  sinDevolucionesDeObra,
+  todasLasGuardias,
+} from '../aplicacion/casos-uso/movimientos/guardia-de-devoluciones-de-obra.js';
 import { AnularDocumento } from '../aplicacion/casos-uso/movimientos/anular-documento.js';
 import { KardexDelArticulo } from '../aplicacion/casos-uso/movimientos/kardex-del-articulo.js';
 import { ListarDocumentos } from '../aplicacion/casos-uso/movimientos/listar-documentos.js';
@@ -17,11 +21,13 @@ import {
   CargaInicialEnMediador,
   LibroDeComprasEnModulosActivos,
   MetodoInicialEnConfiguracion,
+  PoliticasDeObraEnConfiguracion,
 } from '../infraestructura/entorno-del-kardex.js';
 import { ActivosFijosEnMediador } from '../infraestructura/activos-fijos-en-mediador.js';
 import { AlmacenDelKardexDrizzle } from '../infraestructura/persistencia/almacen-del-kardex.drizzle.js';
 import { CatalogosDelKardexDrizzle } from '../infraestructura/persistencia/catalogos-del-kardex.drizzle.js';
 import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
+import { ConsultasDeObraDrizzle } from '../infraestructura/persistencia/consultas-de-obra.drizzle.js';
 import { ConsultasDelKardexDrizzle } from '../infraestructura/persistencia/consultas-del-kardex.drizzle.js';
 import { BodegasEnConteoEnLaBase } from '../infraestructura/persistencia/bodegas-en-conteo.drizzle.js';
 import { MesesCerradosEnLaBase } from '../infraestructura/persistencia/meses-cerrados.drizzle.js';
@@ -48,6 +54,7 @@ export function dependenciasDelKardex(): DependenciasDelKardex {
     conteoEnCurso: new BodegasEnConteoEnLaBase(),
     metodoInicial: new MetodoInicialEnConfiguracion(),
     libroDeCompras: new LibroDeComprasEnModulosActivos(),
+    politicasDeObra: new PoliticasDeObraEnConfiguracion(),
     activosFijos: new ActivosFijosEnMediador(),
   };
 }
@@ -63,7 +70,10 @@ export function rutasDeMovimientos() {
       anularSalida: new AnularDocumento(
         dependencias,
         'salida_por_consumo',
-        sinCorrecciones(new ConsultasDeCorreccionesDrizzle()),
+        todasLasGuardias(
+          sinDevolucionesDeObra(new ConsultasDeObraDrizzle()),
+          sinCorrecciones(new ConsultasDeCorreccionesDrizzle()),
+        ),
       ),
       listarDocumentos: new ListarDocumentos(dependencias),
       obtenerDocumento: new ObtenerDocumento(dependencias),

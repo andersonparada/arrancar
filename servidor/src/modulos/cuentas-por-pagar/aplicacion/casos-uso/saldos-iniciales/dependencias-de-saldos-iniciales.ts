@@ -94,9 +94,14 @@ export async function dtoDelSaldoInicial(
 
 /**
  * El saldo recién guardado con sus avisos que no bloquean: en moneda extranjera, el corte (el día anterior a la fecha de
- * inicio) que no es fin de mes (U-9 del dictamen de Multimoneda).
+ * inicio) que no es fin de mes (U-9 del dictamen de Multimoneda), si la empresa no lo apagó.
  */
-export function conAvisosDelCorte(saldo: SaldoInicialDto, fechaDeInicio: string): SaldoInicialDto {
+export async function conAvisosDelCorte(
+  saldo: SaldoInicialDto,
+  datos: { fechaDeInicio: string; operador: Operador; tipos: TiposDeCambioPorPagar },
+): Promise<SaldoInicialDto> {
+  const { fechaDeInicio, operador, tipos } = datos;
+  if (!(await tipos.avisaCorteQueNoEsFinDeMes(operador))) return saldo;
   const aviso = avisoDeCorteQueNoEsFinDeMes({ moneda: saldo.moneda, corte: sumarDias(fechaDeInicio, -1) });
   return aviso ? { ...saldo, avisos: [aviso] } : saldo;
 }

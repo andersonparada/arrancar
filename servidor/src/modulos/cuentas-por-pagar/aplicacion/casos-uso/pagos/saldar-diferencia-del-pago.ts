@@ -1,5 +1,6 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
+import { topeDeLaEmpresa } from '../tope-de-la-empresa.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirFechaDeDiferencia } from '../../../dominio/anulacion-de-pagos.js';
 import { etiquetaDe, type DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
@@ -83,9 +84,9 @@ export class SaldarDiferenciaDelPago {
     const restante = saldoDeLaFila((await consultas.buscar(id))!);
     const { moneda } = cargo.documento;
     const restantes = new Map([[id, { etiqueta: etiquetaDe(cargo.documento), restanteCentavos: restante, moneda }]]);
-    const topeEnQuetzalesCentavos = await topeDeDiferencia.centavos(operador);
     const { tipoDeCambio } = conversionDeLosCargos(pago.conversion);
-    exigirDiferenciasValidas([{ cargoId: id, montoCentavos }], restantes, { topeEnQuetzalesCentavos, tipoDeCambio });
+    const tope = await topeDeLaEmpresa(topeDeDiferencia, operador, tipoDeCambio);
+    exigirDiferenciasValidas([{ cargoId: id, montoCentavos }], restantes, tope);
     return montoCentavos;
   }
 }

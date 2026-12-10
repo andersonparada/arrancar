@@ -14,7 +14,8 @@ export type ClaseDeDocumento =
   | 'salida_por_venta'
   | 'devolucion_de_venta'
   | 'salida_a_produccion'
-  | 'entrada_de_produccion';
+  | 'entrada_de_produccion'
+  | 'devolucion_de_obra';
 
 /**
  * Las clases que no se anulan desde Inventarios: el documento de un ajuste se anula anulando el ajuste, y los de una
@@ -195,6 +196,7 @@ const RUTA_DE_ANULACION: Record<Exclude<ClaseDeDocumento, ClaseSinAnulacionPropi
   entrada_de_traslado: 'traslados',
   salida_especial: 'salidas-especiales',
   costo_adicional: 'costos-adicionales',
+  devolucion_de_obra: 'devoluciones-de-obra',
 };
 
 /** La recepción de un traslado se anula por su salida (documento relacionado): el servidor solo acepta esa. */
@@ -243,12 +245,8 @@ export class ApiDocumentos {
     },
     motivo: string,
   ) {
-    return this.http.crear<Documento>(
-      `${RUTA}/${RUTA_DE_ANULACION[documento.clase]}/${idParaAnular(documento)}/anular`,
-      {
-        motivo,
-      },
-    );
+    const ruta = `${RUTA}/${RUTA_DE_ANULACION[documento.clase]}/${idParaAnular(documento)}/anular`;
+    return this.http.crear<Documento>(ruta, { motivo });
   }
 }
 

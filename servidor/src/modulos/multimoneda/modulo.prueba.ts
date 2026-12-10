@@ -20,9 +20,14 @@ describe('módulo de Multimoneda', () => {
   });
 
   it('declara el método del diferencial en los niveles instalación y empresa, acumulativo por omisión', () => {
-    const [metodo, ...otras] = configuracionDeMultimoneda;
+    const [metodo, aviso, ...otras] = configuracionDeMultimoneda;
 
     expect(otras).toEqual([]);
+    expect(aviso).toMatchObject({
+      clave: 'multimoneda.saldos_iniciales.avisar_corte_a_mitad_de_mes',
+      predeterminado: true,
+      niveles: ['instalacion', 'empresa'],
+    });
     expect(metodo).toMatchObject({
       clave: 'multimoneda.diferencial.metodo',
       predeterminado: 'acumulativo',

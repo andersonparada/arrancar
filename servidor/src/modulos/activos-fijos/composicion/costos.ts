@@ -8,6 +8,7 @@ import { AnularCosto } from '../aplicacion/casos-uso/costos/anular-costo.js';
 import { CapitalizarLineas } from '../aplicacion/casos-uso/costos/capitalizar-lineas.js';
 import { ListarCostosDeActivo } from '../aplicacion/casos-uso/costos/listar-costos-de-activo.js';
 import { RechazarDocumentoConCostos } from '../aplicacion/casos-uso/costos/rechazar-documento-con-costos.js';
+import { ReclasificarCosto } from '../aplicacion/casos-uso/costos/reclasificar-costo.js';
 import { RegistrarCostoManual } from '../aplicacion/casos-uso/costos/registrar-costo-manual.js';
 import { BandejaControlador } from '../http/bandeja.controlador.js';
 import { rutasBandeja } from '../http/bandeja.rutas.js';
@@ -63,6 +64,7 @@ export function rutasDeCostos() {
       listar: new ListarCostosDeActivo(dependencias),
       registrarManual: new RegistrarCostoManual(dependencias),
       anular: new AnularCosto(dependencias),
+      reclasificar: new ReclasificarCosto(dependencias),
     }),
   );
 }

@@ -55,7 +55,7 @@ export class RegistrarSalida {
   }
 
   private async guardar(operador: Operador, solicitud: SolicitudDeSalida) {
-    const { almacen, catalogos, consultas, libroDeCompras, activosFijos } = this.dependencias;
+    const { almacen, catalogos, consultas, libroDeCompras, activosFijos, politicasDeObra } = this.dependencias;
     await almacen.bloquear(solicitud.renglones.map((renglon) => renglon.articuloId));
     const resueltos = await this.resolutor.resolver(solicitud.renglones);
     const plan = planDeSalida({
@@ -63,6 +63,7 @@ export class RegistrarSalida {
       conceptoDeGastoId: conceptoDeLaSalida(solicitud, resueltos),
       conLibroDeCompras: await libroDeCompras.estaActivo(operador),
       conActivosFijos: await activosFijos.estaActivo(operador),
+      exigirUsoDeLaObra: await politicasDeObra.exigeUsoDeLaObra(operador),
       renglones: resueltos.renglones,
     });
     await catalogos.exigirReferencias({ ...solicitud, conceptoDeGastoId: plan.conceptoDeGastoId });
@@ -70,13 +71,17 @@ export class RegistrarSalida {
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
     await this.activo.llevarElCosto(operador, { plan, registro });
     const dto = await consultas.documento(registro.documento.id);
-    const avisos = await this.avisosDeLaObra(plan, solicitud);
+    const avisos = await this.avisosDeLaObra(operador, { plan, solicitud });
     return { registro, articulos: resueltos.articulos, dto: { ...dto, avisos: [...dto.avisos, ...avisos] } };
   }
 
   /** A obra: avisa si algún artículo tiene entradas sin documento en el mes, porque su costo no tiene factura (U-6). */
-  private async avisosDeLaObra(plan: PlanDeDocumento, solicitud: SolicitudDeSalida): Promise<string[]> {
+  private async avisosDeLaObra(
+    operador: Operador,
+    { plan, solicitud }: { plan: PlanDeDocumento; solicitud: SolicitudDeSalida },
+  ): Promise<string[]> {
     if (plan.destino !== 'obra_de_activo_fijo') return [];
+    if (!(await this.dependencias.politicasDeObra.avisaEntradasSinDocumento(operador))) return [];
     const desde = `${plan.fecha.slice(0, 8)}01`;
     const articuloIds = solicitud.renglones.map((renglon) => renglon.articuloId);
     const sinDocumento = await this.dependencias.almacen.articulosConEntradasSinDocumento(articuloIds, {

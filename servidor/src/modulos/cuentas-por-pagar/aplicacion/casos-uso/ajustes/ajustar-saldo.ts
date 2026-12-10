@@ -17,6 +17,7 @@ import type { FichaDelDocumentoPorPagarDto } from '../../dto/documento-por-pagar
 import { dtoDeFicha } from '../../dto/ficha-del-documento.dto.js';
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { filaExistente, saldoDeLaFila } from '../aplicaciones/dependencias-de-aplicaciones.js';
+import { topeDeLaEmpresa } from '../tope-de-la-empresa.js';
 import { tipoConfirmadoDeLaFecha } from '../tipo-de-la-fecha.js';
 import { fichaDeLaNota, RECURSO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 
@@ -69,7 +70,7 @@ export class AjustarSaldo {
     const fecha = await this.fechaValida(operador, pedido, fechaDeInicio);
     const tipoDeCambio = await tipoConfirmadoDeLaFecha(
       this.dependencias.tiposDeCambio,
-      { moneda: guardado.documento.moneda, fecha },
+      { moneda: guardado.documento.moneda, fecha, contexto: operador },
       pedido.confirmarTipoAnterior,
     );
     const valido = await this.datosValidos(operador, guardado.documento, { pedido, tipoDeCambio });
@@ -121,8 +122,8 @@ export class AjustarSaldo {
     const { consultas, topeDeDiferencia } = this.dependencias;
     const saldoLibreCentavos = saldoDeLaFila(await filaExistente(consultas, pedido.notaId));
     const datos = { montoCentavos: aCentavos(pedido.monto), causa: pedido.causa, referencia: pedido.referencia };
-    const topeEnQuetzalesCentavos = await topeDeDiferencia.centavos(operador);
-    return validarAjuste({ documento, saldoLibreCentavos }, datos, { topeEnQuetzalesCentavos, tipoDeCambio });
+    const tope = await topeDeLaEmpresa(topeDeDiferencia, operador, tipoDeCambio);
+    return validarAjuste({ documento, saldoLibreCentavos }, datos, tope);
   }
 
   private async fechaValida(operador: Operador, pedido: PeticionDeAjuste, fechaDeInicio: string | null) {
