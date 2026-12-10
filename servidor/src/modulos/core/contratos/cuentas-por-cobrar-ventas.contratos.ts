@@ -63,4 +63,14 @@ declare module './mediador.contratos.js' {
   }
 }
 
+declare module './mediador.contratos.js' {
+  interface AvisosEntreModulos {
+    /**
+     * Antes de anular una venta de control: dentro de su transacción, para que Ganadería marque «documento anulado» en
+     * la venta de ganado ligada a ella. Su manejador es idempotente.
+     */
+    'cuentas-por-cobrar.venta_por_anular': { ventaId: string };
+  }
+}
+
 export {};

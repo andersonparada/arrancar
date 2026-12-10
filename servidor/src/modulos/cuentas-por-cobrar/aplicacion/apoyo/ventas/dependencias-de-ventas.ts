@@ -8,6 +8,7 @@ import type { ConsultasDeAccesosACajas, RepositorioDeCajas } from '../../puertos
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
 import type { RepositorioFormas } from '../../puertos/puertos-de-formas.js';
 import type {
+  AvisosDeVenta,
   ConsultasDeVentas,
   ConsultasParaVender,
   NumeracionesParaVender,
@@ -40,4 +41,6 @@ export interface DependenciasDeVentas {
   /** Para volver a comprobar, al anular, que quien se autoaprobó de verdad era la única persona que podía autorizar. */
   autorizantes: ConsultasDeAutorizantes;
   accesos: ConsultasDeAccesosACajas;
+  /** Antes de anular una venta, avisa a los módulos que la ligan. */
+  avisos: AvisosDeVenta;
 }

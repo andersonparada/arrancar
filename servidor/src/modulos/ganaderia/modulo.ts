@@ -16,7 +16,8 @@ import { rutasDeReproduccion } from './composicion/reproduccion.js';
 import { rutasDeSanidad } from './composicion/sanidad.js';
 import { rutasDeLeche } from './composicion/leche.js';
 import { rutasDeCierre } from './composicion/cierre.js';
-import { escucharALosLibros, rutasDeBajas, rutasDeCompras, rutasDeVentas } from './composicion/salidas.js';
+import { escucharALosLibros } from './composicion/escuchas-de-los-libros.js';
+import { rutasDeBajas, rutasDeCompras, rutasDeVentas } from './composicion/salidas.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */

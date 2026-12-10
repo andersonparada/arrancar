@@ -1,9 +1,5 @@
-import type { FastifyPluginAsync } from 'fastify';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import '../../core/contratos/libro-de-compras.contratos.js';
-import '../../core/contratos/libro-de-ventas.contratos.js';
-import { mediador } from '../../core/mediador/contexto.js';
 import { AnularBaja } from '../aplicacion/casos-uso/bajas/anular-baja.js';
 import { ListarBajas, ObtenerBaja } from '../aplicacion/casos-uso/bajas/consultar-bajas.js';
 import type { DependenciasDeBajas } from '../aplicacion/casos-uso/bajas/dependencias-de-bajas.js';
@@ -20,10 +16,6 @@ import {
   ListarDocumentosDeRespaldo,
   QuitarDocumentoDeRespaldo,
 } from '../aplicacion/casos-uso/documentos/documentos-de-respaldo.js';
-import {
-  MarcarVentaConDocumentoAnulado,
-  RechazarDocumentoLigadoAUnaCompra,
-} from '../aplicacion/casos-uso/documentos/escuchas-de-los-libros.js';
 import { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import { ListarVentas, ObtenerVenta } from '../aplicacion/casos-uso/ventas/consultar-ventas.js';
 import type { DependenciasDeVentas } from '../aplicacion/casos-uso/ventas/dependencias-de-ventas.js';
@@ -49,11 +41,7 @@ import { ConsultasBajasDrizzle } from '../infraestructura/persistencia/consultas
 import { ConsultasComprasDrizzle } from '../infraestructura/persistencia/consultas-de-compras.drizzle.js';
 import { ConsultasVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
 import { DocumentosDeRespaldoDrizzle } from '../infraestructura/persistencia/documentos-de-respaldo.drizzle.js';
-import {
-  ComprasLigadasAlLibroDrizzle,
-  LineasDeComprasDrizzle,
-  MarcadorDeDocumentosAnuladosDrizzle,
-} from '../infraestructura/persistencia/lineas-de-compras.drizzle.js';
+import { LineasDeComprasDrizzle } from '../infraestructura/persistencia/lineas-de-compras.drizzle.js';
 import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
 import {
@@ -179,35 +167,4 @@ export function rutasDeVentas() {
     anular: new AnularVenta(dependencias),
   };
   return rutasVentas(new VentasControlador(casos), controladorDeDocumentos());
-}
-
-/**
- * Escucha los avisos de los libros por el mediador: el Libro de compras no anula ni elimina un documento ligado a una
- * compra de ganado vigente, y el Libro de ventas avisa que el documento de una venta de ganado ya no vale (la venta
- * vuelve a «sin documento»). Devuelve un plugin vacío para encajar en la lista de rutas del módulo.
- */
-export function escucharALosLibros(): FastifyPluginAsync {
-  const compartidas = dependenciasCompartidas();
-  const rechazar = new RechazarDocumentoLigadoAUnaCompra({
-    unidadDeTrabajo: compartidas.unidadDeTrabajo,
-    comprasLigadas: new ComprasLigadasAlLibroDrizzle(),
-    repositorio: new RepositorioComprasDrizzle(),
-  });
-  const marcar = new MarcarVentaConDocumentoAnulado({
-    unidadDeTrabajo: compartidas.unidadDeTrabajo,
-    marcador: new MarcadorDeDocumentosAnuladosDrizzle(),
-  });
-  mediador.escuchar('ganaderia', 'libro-de-compras.documento_por_anular', (aviso, operador) =>
-    rechazar.ejecutar(operador, { documentoId: aviso.documentoId, causa: aviso.causa }),
-  );
-  mediador.escuchar('ganaderia', 'libro-de-compras.documento_por_eliminar', (aviso, operador) =>
-    rechazar.ejecutar(operador, { documentoId: aviso.documentoId }),
-  );
-  mediador.escuchar('ganaderia', 'libro-de-ventas.documento_por_anular', (aviso, operador) =>
-    marcar.ejecutar(operador, { modulo: 'libro-de-ventas', documentoId: aviso.documentoId }),
-  );
-  mediador.escuchar('ganaderia', 'libro-de-ventas.documento_por_eliminar', (aviso, operador) =>
-    marcar.ejecutar(operador, { modulo: 'libro-de-ventas', documentoId: aviso.documentoId }),
-  );
-  return async () => {};
 }

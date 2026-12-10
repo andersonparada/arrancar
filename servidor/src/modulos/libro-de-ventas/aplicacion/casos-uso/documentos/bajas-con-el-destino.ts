@@ -22,28 +22,27 @@ async function exigirDestinoActivo(destinos: DestinosDeVenta, operador: Operador
   if (!(await destinos.activos(operador)).includes(destino)) throw new DestinoInactivo(NOMBRES_DE_DESTINO[destino]);
 }
 
-/** Avisa a la cartera que el documento se va a anular (`documento_por_anular`); sin destino no hay a quién avisar. */
+/**
+ * Avisa que el documento se va a anular (`documento_por_anular`). Sin destino el aviso va igual: otros módulos (Ganadería)
+ * ligan documentos registrados directo en el libro; solo con destino se exige que esté activo.
+ */
 export async function avisarAnulacion(
   destinos: DestinosDeVenta,
   operador: Operador,
   aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null; motivo: string },
 ): Promise<void> {
-  const { destino, ...resto } = aviso;
-  if (!destino) return;
-  await exigirDestinoActivo(destinos, operador, destino);
-  await destinos.avisarPorAnular(operador, { ...resto, destino });
+  if (aviso.destino) await exigirDestinoActivo(destinos, operador, aviso.destino);
+  await destinos.avisarPorAnular(operador, aviso);
 }
 
-/** Avisa a la cartera que el documento se va a eliminar (`documento_por_eliminar`). */
+/** Avisa que el documento se va a eliminar (`documento_por_eliminar`); igual que al anular, también sin destino. */
 export async function avisarEliminacion(
   destinos: DestinosDeVenta,
   operador: Operador,
   aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null },
 ): Promise<void> {
-  const { destino, documentoId } = aviso;
-  if (!destino) return;
-  await exigirDestinoActivo(destinos, operador, destino);
-  await destinos.avisarPorEliminar(operador, { documentoId, destino });
+  if (aviso.destino) await exigirDestinoActivo(destinos, operador, aviso.destino);
+  await destinos.avisarPorEliminar(operador, aviso);
 }
 
 /**

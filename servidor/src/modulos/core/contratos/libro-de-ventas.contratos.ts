@@ -136,14 +136,18 @@ declare module './mediador.contratos.js' {
     };
   }
   interface AvisosEntreModulos {
-    /** Antes de anular: el destino revierte lo suyo o lanza su error (se deshace todo). Su manejador es idempotente. */
+    /**
+     * Antes de anular: el destino revierte lo suyo o lanza su error (se deshace todo). Su manejador es idempotente.
+     * Llega siempre, también con `destino` nulo (documento registrado directo en el libro): así Ganadería sabe que el
+     * documento de una venta de ganado ya no vale.
+     */
     'libro-de-ventas.documento_por_anular': {
       documentoId: string;
-      destino: DestinoDeDocumentoDeVenta;
+      destino: DestinoDeDocumentoDeVenta | null;
       motivo: string;
     };
     /** Antes de eliminar: igual que el de anular. */
-    'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta };
+    'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta | null };
     /** Antes de anular una retención: la cartera lanza su error si ya la aplicó a un cobro. Su manejador es idempotente. */
     'libro-de-ventas.retencion_por_anular': {
       retencionId: string;

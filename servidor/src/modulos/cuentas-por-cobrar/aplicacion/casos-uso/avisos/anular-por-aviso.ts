@@ -18,7 +18,7 @@ interface Dependencias {
 export interface AvisoDeAnulacion {
   /** El id del documento en Libro de ventas. */
   documentoId: string;
-  destino: string;
+  destino: string | null;
   motivo: string;
 }
 
