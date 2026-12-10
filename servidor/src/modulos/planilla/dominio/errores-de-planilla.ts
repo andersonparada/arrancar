@@ -5,6 +5,24 @@ export class PlanillaInvalida extends DatoInvalido {
   readonly codigo: string = 'planilla_invalida';
 }
 
+/** La ordinaria que se quiere anular tiene una complementaria sin aprobar: se aprueba o se descarta antes. */
+export class OrdinariaConComplementariaPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ordinaria_con_complementaria_pendiente';
+
+  constructor() {
+    super('Esa planilla tiene una complementaria sin aprobar: descártela o apruébela antes de anular la ordinaria.');
+  }
+}
+
+/** Una complementaria completa una ordinaria aprobada o pagada: si la original se anuló, ya no hay a qué completar. */
+export class OriginalDeLaComplementariaNoVigente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'original_de_la_complementaria_no_vigente';
+
+  constructor() {
+    super('La planilla original de esta complementaria ya no está aprobada ni pagada: descarte la complementaria.');
+  }
+}
+
 /** Las fechas no son exactamente un período del grupo: una ordinaria no parte ni une períodos. */
 export class PeriodoFueraDelGrupo extends DatoInvalido {
   readonly codigo = 'periodo_fuera_del_grupo';

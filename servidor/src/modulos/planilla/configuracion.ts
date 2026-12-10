@@ -79,6 +79,15 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.contratos.modalidad_temporal_predeterminada',
+    descripcion:
+      'Cómo se propone el plazo de un puesto temporal en el alta rápida cuando no se indica el tipo de contrato: «hecho» (a plazo fijo por un hecho, que se describe; no dispara la presunción de contrato indefinido del art. 84) o «fecha» (a plazo fijo hasta una fecha).',
+    esquema: z.enum(['hecho', 'fecha']),
+    predeterminado: 'hecho',
+    niveles: NIVELES,
+    publica: false,
+  }),
+  definirConfiguracion({
     clave: 'planilla.relaciones.dias_sin_actividad',
     descripcion:
       'Días sin novedades tras los cuales una relación por jornal, destajo o mixto avisa «sin actividad» y propone terminarla por fin de plazo u obra (7 a 365).',

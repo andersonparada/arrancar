@@ -209,6 +209,7 @@ describe('idempotencia de operaciones masivas (§11 y §21.5)', () => {
     grupoDePagoId: escenario.grupoDePagoId,
     fechaDeInicio: '2026-03-02',
     fechaDeFinEstimada: '2026-06-30',
+    descripcionDelHecho: 'Fin de la cosecha de tabaco 2026',
     personas: [
       {
         nombres,

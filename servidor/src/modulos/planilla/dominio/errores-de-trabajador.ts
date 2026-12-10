@@ -156,6 +156,7 @@ export class DescripcionDelHechoRequerida extends DatoInvalido {
   constructor() {
     super(
       'Describa el hecho que da fin al contrato (por ejemplo «fin de la cosecha de tabaco 2026»), de 10 a 300 letras.',
+      { campo: 'descripcionDelHecho' },
     );
   }
 }

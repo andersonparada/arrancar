@@ -64,6 +64,8 @@ export interface PoliticaDeTrabajadores {
    * y el tope de la instalación); `null` mientras no haya cifra: entonces el hueco no se evalúa.
    */
   diasDeHuecoQueNoCortan(contexto: ContextoEmpresa): Promise<number | null>;
+  /** La modalidad que el alta rápida propone a un puesto temporal sin tipo de contrato (`planilla.contratos.modalidad_temporal_predeterminada`). */
+  modalidadTemporalPredeterminada(contexto: ContextoEmpresa): Promise<'hecho' | 'fecha'>;
 }
 
 /** Una persona que el alta rápida pide registrar en Terceros (sin papel de cliente ni de proveedor). */

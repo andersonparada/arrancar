@@ -5,8 +5,14 @@ import { exigirCuentaAusente } from '../../proyector-de-trabajadores.js';
 import { cambiarFicha } from './cambiar-ficha.js';
 import { fichaDe, type DependenciasDeTrabajadores } from './dependencias-de-trabajadores.js';
 
-/** Lo que escribe una edición: la ficha sin la afiliación al IGSS, que solo cambia con `CambiarAfiliacion`. */
-export type DatosEditables = Omit<DatosEscritosDeTrabajador, 'afiliadoIgss' | 'numeroDeAfiliacion' | 'motivoSinIgss'>;
+/**
+ * Lo que escribe una edición: la ficha sin la afiliación al IGSS, que solo cambia con `CambiarAfiliacion`. Si no viene
+ * `esMadre`, la marca no se toca.
+ */
+export type DatosEditables = Omit<
+  DatosEscritosDeTrabajador,
+  'afiliadoIgss' | 'numeroDeAfiliacion' | 'motivoSinIgss' | 'esMadre'
+> & { esMadre?: boolean };
 
 interface EdicionDeTrabajador {
   trabajadorId: string;
@@ -18,6 +24,7 @@ interface EdicionDeTrabajador {
 export function datosEditados(actual: DatosDeTrabajador, solicitud: DatosEditables): DatosDeTrabajador {
   return {
     ...solicitud,
+    esMadre: solicitud.esMadre ?? actual.esMadre,
     afiliadoIgss: actual.afiliadoIgss,
     numeroDeAfiliacion: actual.numeroDeAfiliacion,
     motivoSinIgss: actual.motivoSinIgss,

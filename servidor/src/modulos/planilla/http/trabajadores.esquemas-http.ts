@@ -113,11 +113,9 @@ export const esquemaTrabajadorNuevo = z.object({
 });
 
 /** La edición no toca la afiliación al IGSS: cambia por su propia ruta, con motivo (`CambiarAfiliacion`). */
-export const esquemaEdicionDeTrabajador = esquemaDatosDeTrabajador.omit({
-  afiliadoIgss: true,
-  numeroDeAfiliacion: true,
-  motivoSinIgss: true,
-});
+export const esquemaEdicionDeTrabajador = esquemaDatosDeTrabajador
+  .omit({ afiliadoIgss: true, numeroDeAfiliacion: true, motivoSinIgss: true })
+  .extend({ esMadre: z.boolean().optional() });
 
 export const esquemaReingreso = z.object({ relacion: esquemaRelacion, condicion: esquemaCondicionSinFecha });
 
@@ -176,6 +174,7 @@ export const esquemaAltaRapida = z.object({
   fechaDeInicio: fechaObligatoria(),
   tipoDeContrato: opcionObligatoria(TIPOS_DE_CONTRATO).optional(),
   fechaDeFinEstimada: fechaOpcional(),
+  descripcionDelHecho: textoOpcional(300),
   personas: z.array(esquemaPersonaRapida).min(1).max(200),
   claveDeIdempotencia: z.uuid(),
 });

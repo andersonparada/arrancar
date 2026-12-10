@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Planilla } from '../../../dominio/planilla.js';
 import { PlanillaAnulada } from '../../../dominio/eventos-de-planilla.js';
-import { PlanillaInvalida } from '../../../dominio/errores-de-planilla.js';
+import { OrdinariaConComplementariaPendiente, PlanillaInvalida } from '../../../dominio/errores-de-planilla.js';
 import { esFechaIso } from '../../../dominio/fecha-iso.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
@@ -19,6 +19,7 @@ export class AnularPlanilla {
    * planilla en borrador o calculada se descarta, no se anula. La anulación queda en la auditoría con la planilla como
    * estaba. Con Contabilidad activa, la fecha debe caer en un período abierto.
    * @throws PlanillaInvalida si falta el motivo o la fecha no es válida.
+   * @throws OrdinariaConComplementariaPendiente si tiene una complementaria en borrador o calculada.
    * @throws PlanillaNoAprobada, PlanillaConPagos, PlanillaFueraDeAlcance o PeriodoContableCerrado.
    */
   ejecutar(
@@ -30,6 +31,7 @@ export class AnularPlanilla {
     const { unidadDeTrabajo, planillas, consultas, reloj, recibos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = await planillaParaModificar(planillas, datos.planillaId);
+      if (await consultas.hayComplementariaPendiente(datos.planillaId)) throw new OrdinariaConComplementariaPendiente();
       const antes = await consultas.obtener(datos.planillaId);
       const fecha = datos.solicitud.fecha ?? (await reloj.hoy(operador));
       if (!esFechaIso(fecha)) throw new PlanillaInvalida('La fecha de anulación debe ser AAAA-MM-DD.');

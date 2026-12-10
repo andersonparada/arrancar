@@ -5,7 +5,8 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
-import type { Planilla } from '../../../dominio/planilla.js';
+import { OriginalDeLaComplementariaNoVigente } from '../../../dominio/errores-de-planilla.js';
+import type { Planilla, PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { RepositorioGruposDePago } from '../../puertos/repositorio-grupos-de-pago.js';
 import type { ConsultasDePlanillas, RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
 
@@ -43,4 +44,17 @@ export async function grupoExistente(repositorio: RepositorioGruposDePago, id: s
   const grupo = await repositorio.buscar(Identificador.desde(id));
   if (!grupo) throw new RecursoNoEncontrado('El grupo de pago');
   return grupo;
+}
+
+/**
+ * Calcular o aprobar una complementaria exige que su original siga aprobada o pagada; en otras planillas no hace nada.
+ * @throws OriginalDeLaComplementariaNoVigente
+ */
+export async function exigirOriginalVigente(
+  repositorio: RepositorioDePlanillas,
+  planilla: Readonly<PropiedadesDePlanilla>,
+): Promise<void> {
+  if (planilla.tipo !== 'complementaria' || !planilla.complementaA) return;
+  const original = (await planillaExistente(repositorio, planilla.complementaA)).instantanea();
+  if (original.estado !== 'aprobada' && original.estado !== 'pagada') throw new OriginalDeLaComplementariaNoVigente();
 }

@@ -77,4 +77,27 @@ describe('madre trabajadora (§23.3)', () => {
     expect(correccion?.anterior.antes.esMadre).toBe(false);
     expect(correccion?.anterior.despues.esMadre).toBe(true);
   });
+
+  it('editar sin la marca de madre no la borra (PL-6)', async () => {
+    const creada = await cuenta.propietario.post(
+      RUTA,
+      altaDeTrabajador(await conPersonaNueva(), { trabajador: { sexo: 'F', esMadre: true } }),
+    );
+    const { trabajador } = creada.cuerpo;
+    const edicion = {
+      terceroId: trabajador.terceroId,
+      codigo: trabajador.codigo,
+      sexo: 'F',
+      fechaDeNacimiento: trabajador.fechaDeNacimiento,
+      nacionalidad: 'GT',
+      vecindadDepartamentoCodigo: '01',
+      vecindadMunicipioCodigo: '01',
+      formaDePago: 'efectivo',
+    };
+
+    const editada = await cuenta.propietario.put(`${RUTA}/${trabajador.id}`, edicion);
+
+    expect(editada.estado, JSON.stringify(editada.cuerpo)).toBe(200);
+    expect(editada.cuerpo.trabajador.esMadre).toBe(true);
+  });
 });

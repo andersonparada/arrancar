@@ -30,6 +30,7 @@ const ENCABEZADOS = [
   'Fecha de celebración (si hay contrato escrito)',
   'Antigüedad desde (si no, la fecha de inicio)',
   'Motivo de la antigüedad (obligatorio si difiere del inicio)',
+  'Hecho que da fin al contrato (plazo fijo)',
 ];
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -63,6 +64,7 @@ const fila = (cambios: Record<number, unknown> = {}) => {
     null,
     null,
     null,
+    'Fin de la cosecha de tabaco 2026',
   ];
   Object.entries(cambios).forEach(([indice, valor]) => (base[Number(indice)] = valor));
   return base;

@@ -45,6 +45,7 @@ const lote = (personas: unknown[], claveDeIdempotencia = randomUUID()) => ({
   grupoDePagoId: escenario.grupoDePagoId,
   fechaDeInicio: '2026-03-02',
   fechaDeFinEstimada: '2026-06-30',
+  descripcionDelHecho: 'Fin de la cosecha de tabaco 2026',
   personas,
 });
 
@@ -77,6 +78,27 @@ describe('alta rápida por API', () => {
       (await cuenta.propietario.get(`${RUTA}?datosIncompletos=true`)).cuerpo.map((t: { id: string }) => t.id),
     ).toContain(alta.trabajadorId);
     expect((await rastroDe('planilla.trabajadores', alta.trabajadorId)).map((r) => r.accion)).toEqual(['crear']);
+  });
+
+  it('un puesto temporal sin tipo de contrato pide el hecho que da fin al contrato, por campo (§23.3)', async () => {
+    const { descripcionDelHecho: _hecho, ...sinHecho } = lote([persona()]);
+    const respuesta = await cuenta.propietario.post(`${RUTA}/alta-rapida`, sinHecho);
+
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo).toMatchObject({
+      error: { codigo: 'descripcion_del_hecho_requerida', detalles: { campo: 'descripcionDelHecho' } },
+    });
+  });
+
+  it('con el hecho queda a plazo fijo por hecho', async () => {
+    const respuesta = await cuenta.propietario.post(`${RUTA}/alta-rapida`, lote([persona()]));
+    const [alta] = respuesta.cuerpo as Array<{ trabajadorId: string }>;
+    const [relacion] = await comoPropietario<{ tipo_de_contrato: string; modalidad_del_plazo: string }>(
+      `select tipo_de_contrato, modalidad_del_plazo from planilla.relaciones_laborales where trabajador_id = $1`,
+      [alta!.trabajadorId],
+    );
+
+    expect(relacion).toEqual({ tipo_de_contrato: 'plazo_fijo', modalidad_del_plazo: 'hecho' });
   });
 
   it('con DPI reutiliza a la persona de Terceros y no queda incompleta', async () => {

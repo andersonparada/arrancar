@@ -15,12 +15,15 @@ const codigoGeografico = z
   .transform((valor) => String(valor).trim().padStart(2, '0'))
   .pipe(z.string().regex(/^\d{2}$/, 'Código inválido: son dos dígitos, por ejemplo 01.'));
 
-const textoOpcionalDeExcel = z
-  .string()
-  .trim()
-  .max(20)
-  .nullish()
-  .transform((valor) => valor || null);
+const textoOpcionalHasta = (maximo: number) =>
+  z
+    .string()
+    .trim()
+    .max(maximo)
+    .nullish()
+    .transform((valor) => valor || null);
+
+const textoOpcionalDeExcel = textoOpcionalHasta(20);
 
 /**
  * Una fila del Excel de trabajadores: la persona (con fecha de nacimiento obligatoria, P-24) y su puesto. No lleva
@@ -44,15 +47,10 @@ export const esquemaTrabajadorEnExcel = z.object({
   localidadId: idObligatorio(),
   fechaDeInicio: fechaObligatoria(),
   fechaDeFinEstimada: fechaOpcional(),
-  descripcionDelHecho: textoOpcionalDeExcel,
+  descripcionDelHecho: textoOpcionalHasta(300),
   antiguedadDesde: fechaOpcional(),
   fechaDeCelebracion: fechaOpcional(),
-  motivoDeLaAntiguedad: z
-    .string()
-    .trim()
-    .max(300)
-    .nullish()
-    .transform((valor) => valor || null),
+  motivoDeLaAntiguedad: textoOpcionalHasta(300),
   tipoDeContrato: z
     .enum(TIPOS_DE_CONTRATO)
     .nullish()

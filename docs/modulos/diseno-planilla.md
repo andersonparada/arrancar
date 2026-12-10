@@ -2468,20 +2468,36 @@ instalación, `30`, entero 7–365, no auditada).
 
 **Bancos (PL-0b)**: migración nueva de Bancos (no se edita la `0043`): `pago_de_isr_retenido` y
 `pago_de_retencion_a_tercero` al grupo «Retenciones de planilla pagadas»; `faltante_de_efectivo_de_planilla` al grupo
-«Faltantes de efectivo». En `conceptos-iniciales.ts` se quitan de la lista **sugerida** «Planilla» e «IGSS, IRTRA e INTECAP»
+«Faltante de efectivo» (el de `faltante_de_efectivo`). En `conceptos-iniciales.ts` se quitan de la lista **sugerida** «Planilla» e «IGSS, IRTRA e INTECAP»
 (P-25); las empresas que ya los tienen los conservan (no se borra nada). La leyenda del flujo se
 decide por el **origen** del movimiento (vino de un retiro de efectivo), no por la clave del concepto; el mismo arreglo para
 `pago_a_proveedor` en Cuentas por pagar va en su propio commit dentro de PL-CR.
 
-**Hecho en la rama de PL-CR:** la lista sugerida de `conceptos-iniciales.ts` ya no trae «Planilla» ni «IGSS, IRTRA e INTECAP»
-(las empresas que los tienen los conservan).
-
-**Pendiente de unir con PL-0b (dependencia técnica, no una decisión):** los conceptos `pago_de_isr_retenido`,
-`pago_de_retencion_a_tercero` y `faltante_de_efectivo_de_planilla` viven en la rama de PL-0b (commit `7cd8ac64`, migración
-de Bancos `0043_conceptos_de_planilla`, que choca en número con `0043_plantillas_de_cheque_en_capas`). La migración de
-grupos, la leyenda por origen del movimiento (lleva el origen a `totalesPorConcepto` y toca `leyendas-del-flujo.ts`) y el
-commit propio de Cuentas por pagar para `pago_a_proveedor` se programan al unir esa rama, con la migración renumerada.
-**Requiere confirmación del coordinador o del representante del usuario.**
+**Hecho en la rama de PL-CR (2026-12-09):**
+- La lista sugerida de `conceptos-iniciales.ts` ya no trae «Planilla» ni «IGSS, IRTRA e INTECAP» (las empresas que los tienen
+  los conservan).
+- Se unió la rama de PL-0b (ocho conceptos de sistema de Bancos para Planilla, aprobada por Opus). Su migración se renumeró:
+  `0046_conceptos_de_planilla` (la `0043` de esa rama chocaba con `0043_plantillas_de_cheque_en_capas`).
+- `0048_grupos_de_planilla_del_flujo`: `pago_de_isr_retenido` y `pago_de_retencion_a_tercero` pasan al grupo «Retenciones de
+  planilla pagadas» y `faltante_de_efectivo_de_planilla` a «Faltante de efectivo» (el de `faltante_de_efectivo`); solo si siguen con el grupo que sembró la
+  `0046` (si la empresa lo cambió, se respeta). `conceptos-iniciales.ts` siembra ya esos grupos.
+- La leyenda del flujo («Los pagos en efectivo (a proveedores y de planilla) se muestran en la fecha del retiro del banco…»)
+  sale cuando algún movimiento del período **es el retiro de efectivo de su módulo de origen**, no solo cuando aparece la
+  clave `efectivo_para_*` o `faltante_*`. Para eso `bancos.movimientos` tiene `es_retiro_de_efectivo` (migración
+  `0047_retiro_de_efectivo_en_movimientos`, con relleno de los retiros que aún dejan huella de efectivo en su concepto o reparto;
+  uno gastado por completo antes de la migración no se puede reconocer). El origen lo declara el módulo
+  (`origen.esRetiroDeEfectivo`); `totalesPorConcepto` lo lleva en `deRetiroDeEfectivo`.
+- Cuentas por pagar (commit propio): los retiros de efectivo de `pago_a_proveedor` declaran `esRetiroDeEfectivo: true`, con
+  lo que su leyenda sale aunque el retiro se haya gastado completo. Planilla hará lo mismo con sus retiros (PL-9).
+- Alta rápida (§23.3, decisión del coordinador): un puesto de naturaleza temporal sin `tipoDeContrato` explícito da plazo fijo
+  con la modalidad de `planilla.contratos.modalidad_temporal_predeterminada` (empresa e instalación, `hecho` por omisión,
+  `fecha` la alternativa). Con `hecho` el esquema HTTP admite `descripcionDelHecho` (una para todo el lote) y, si falta, el
+  error `descripcion_del_hecho_requerida` trae `detalles.campo = 'descripcionDelHecho'`.
+- PL-6: `CrearComplementaria` toma el candado de la original antes de revisar si hay otra pendiente; calcular o aprobar una
+  complementaria exige que la original siga aprobada o pagada (`original_de_la_complementaria_no_vigente`); anular una
+  ordinaria con complementaria en borrador o calculada se rechaza (`ordinaria_con_complementaria_pendiente`); en
+  `calcularAsuetos`, `yaHabiaPago` sale de lo pagado originalmente en la semana; y la edición de un trabajador sin `esMadre`
+  no borra la marca.
 
 #### PL-5 (o PL-5b): trabajo en descanso o asueto, medio asueto y 10 de mayo [PE-4, PE-7, PE-8]
 

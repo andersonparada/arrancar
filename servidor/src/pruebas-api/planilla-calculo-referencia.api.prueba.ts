@@ -150,6 +150,22 @@ describe('dos complementarias del mismo período (no pagar dos veces el séptimo
   });
 });
 
+describe('la complementaria y su original (PL-6)', () => {
+  it('no se anula la ordinaria mientras su complementaria está sin aprobar', async () => {
+    const original = await calculada(10, 5);
+    await aprobador.post(`${RUTA_DE_PLANILLAS}/${original.id}/aprobar`, MOTIVO);
+    const complementaria = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${original.id}/complementaria`, {});
+
+    const anulada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${original.id}/anular`, {
+      motivo: 'Se pagó con otra planilla',
+    });
+
+    expect(anulada.estado).toBe(422);
+    expect(anulada.cuerpo.error.codigo).toBe('ordinaria_con_complementaria_pendiente');
+    expect(complementaria.estado).toBe(201);
+  });
+});
+
 describe('concurrencia (§3.7)', () => {
   it('dos cálculos a la vez de la misma planilla se turnan: ninguno falla y queda un solo recibo', async () => {
     const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, 8);

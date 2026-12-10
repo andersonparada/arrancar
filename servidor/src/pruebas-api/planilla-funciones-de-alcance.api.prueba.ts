@@ -126,6 +126,7 @@ describe('planilla.posibles_duplicados', () => {
       grupoDePagoId: suya.grupoDePagoId,
       fechaDeInicio: '2026-03-02',
       fechaDeFinEstimada: '2026-06-30',
+      descripcionDelHecho: 'Fin de la cosecha de tabaco 2026',
       personas: [
         {
           nombres: persona.nombres,

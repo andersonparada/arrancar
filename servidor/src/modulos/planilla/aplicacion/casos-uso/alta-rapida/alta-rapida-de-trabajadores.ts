@@ -42,6 +42,8 @@ interface Lote {
   puesto: PuestoDto;
   condicion: DatosDeCondicion;
   cotizaIgss: boolean;
+  /** Cómo se propone el plazo de un puesto temporal sin tipo de contrato. */
+  modalidadTemporal: 'hecho' | 'fecha';
 }
 
 interface AltaDeUna {
@@ -84,7 +86,7 @@ export class AltaRapidaDeTrabajadores {
     { solicitud, vista }: { solicitud: SolicitudDeAltaRapida; vista: VistaDelTrabajador },
   ): Promise<TrabajadorDeAltaRapida[]> {
     const { personas } = solicitud;
-    const lote = await this.prepararLote(solicitud, vista);
+    const lote = await this.prepararLote(operador, solicitud, vista);
     const duplicados = await this.posiblesDuplicados(personas);
     const registro = personas.map(({ nombres, apellidos, dpi, nit }) => ({ nombres, apellidos, dpi, nit }));
     const registradas = await this.dependencias.registro.registrar(operador, registro);
@@ -109,14 +111,19 @@ export class AltaRapidaDeTrabajadores {
     );
   }
 
-  private async prepararLote(solicitud: SolicitudDeAltaRapida, vista: VistaDelTrabajador): Promise<Lote> {
-    const { puestos, preparador, inscripcion } = this.dependencias;
+  private async prepararLote(
+    operador: Operador,
+    solicitud: SolicitudDeAltaRapida,
+    vista: VistaDelTrabajador,
+  ): Promise<Lote> {
+    const { puestos, preparador, inscripcion, politica } = this.dependencias;
     const pedida = { ...solicitud, vigenteDesde: solicitud.fechaDeInicio };
     return {
       solicitud,
       puesto: await puestos.obtener(solicitud.puestoId),
       condicion: await preparador.preparar(pedida, { ...vista, tieneNit: false }),
       cotizaIgss: await inscripcion.cotizaIgss(),
+      modalidadTemporal: await politica.modalidadTemporalPredeterminada(operador),
     };
   }
 
@@ -200,7 +207,11 @@ export class AltaRapidaDeTrabajadores {
     });
     const relacion = RelacionLaboral.crear(Identificador.desde(operador.empresaId), {
       trabajadorId,
-      datos: contratoDeAltaRapida(solicitud, puesto.naturalezaDeLaLabor, elegida),
+      datos: contratoDeAltaRapida(
+        solicitud,
+        { naturalezaDelPuesto: puesto.naturalezaDeLaLabor, modalidadTemporal: lote.modalidadTemporal },
+        elegida,
+      ),
       ubicacion: { localidadId: solicitud.localidadId, grupoDePagoId: solicitud.grupoDePagoId },
     });
     await this.dependencias.relaciones.agregar(relacion);

@@ -9,7 +9,7 @@ import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
 import type { ReciboParaGuardar } from '../../puertos/puertos-de-recibos.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
-import { planillaParaModificar } from './dependencias-de-planillas.js';
+import { exigirOriginalVigente, planillaParaModificar } from './dependencias-de-planillas.js';
 
 /** Lo que responde calcular: la planilla con sus totales y quienes quedaron sin recibo. */
 export interface ResultadoDelCalculoDeLaPlanilla {
@@ -30,6 +30,7 @@ export class CalcularPlanilla {
    * recálculo las descarta y la respuesta dice cuántas (`ajustesDescartados`).
    * @throws MontosSinPermiso si el usuario no ve montos.
    * @throws PlanillaNoEditable si la planilla no es un borrador ni está calculada.
+   * @throws OriginalDeLaComplementariaNoVigente si es una complementaria y su original ya no está aprobada ni pagada.
    * @throws PlanillaFueraDeAlcance si recalcula sin ver todos sus recibos.
    * @throws PlanillaSinRecibos si no hay a quién calcularle.
    * @throws ParametroSinVigencia si falta una cifra de la ley para la fecha de devengo.
@@ -43,6 +44,7 @@ export class CalcularPlanilla {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = await planillaParaModificar(planillas, planillaId);
       planilla.exigirCalculable();
+      await exigirOriginalVigente(planillas, planilla.instantanea());
       await exigirAlcanceCompleto(aprobacion, planillaId);
       const propiedades = planilla.instantanea();
       const ajustesDescartados = await this.dependencias.recibos.contarAjustes(planillaId);

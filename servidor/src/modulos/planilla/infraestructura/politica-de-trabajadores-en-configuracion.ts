@@ -8,6 +8,13 @@ export class PoliticaDeTrabajadoresEnConfiguracion implements PoliticaDeTrabajad
     return configuracion.lector.obtener<boolean>('planilla.trabajadores.permitir_sin_igss', { cuentaId, empresaId });
   }
 
+  modalidadTemporalPredeterminada({ cuentaId, empresaId }: ContextoEmpresa): Promise<'hecho' | 'fecha'> {
+    return configuracion.lector.obtener<'hecho' | 'fecha'>('planilla.contratos.modalidad_temporal_predeterminada', {
+      cuentaId,
+      empresaId,
+    });
+  }
+
   async diasDeHuecoQueNoCortan({ cuentaId, empresaId }: ContextoEmpresa): Promise<number | null> {
     const lector = configuracion.lector;
     const destino = { cuentaId, empresaId };

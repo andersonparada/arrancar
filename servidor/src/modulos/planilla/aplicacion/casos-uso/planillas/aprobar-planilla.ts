@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { decidirAprobacion } from '../../../dominio/aprobacion-de-planilla.js';
-import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
+import type { Planilla, PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { PlanillaAprobada } from '../../../dominio/eventos-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
@@ -10,7 +10,7 @@ import {
   exigirPeriodoAbierto,
   type DependenciasDeCalculo,
 } from './dependencias-de-calculo.js';
-import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { datosDelEvento } from './datos-del-evento.js';
 
@@ -23,7 +23,7 @@ export class AprobarPlanilla {
    * días permitidos sin DPI, pide un motivo escrito si la empresa lo exige; y la fecha de devengo debe caer en un período
    * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
    * `planilla.planilla_aprobada` dentro de la misma transacción.
-   * @throws MontosSinPermiso, PlanillaNoCalculada, PlanillaFueraDeAlcance, PeriodoContableCerrado,
+   * @throws MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, PeriodoContableCerrado,
    *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido o MotivoSinDocumentoRequerido.
    */
   ejecutar(
@@ -34,8 +34,7 @@ export class AprobarPlanilla {
     const { unidadDeTrabajo, planillas, consultas, auditoria, eventos, consultasDeRecibos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = await planillaParaModificar(planillas, datos.planillaId);
-      planilla.exigirCalculada();
-      await exigirAlcanceCompleto(this.dependencias.aprobacion, datos.planillaId);
+      await this.exigirAprobable(planilla);
       await this.anotarLosCambiosPosteriores(planilla.instantanea().id.valor, datos.vista);
       const decision = await this.decidir(operador, planilla.instantanea(), datos.solicitud);
       planilla.aprobar({ usuarioId: operador.usuarioId, en: new Date() }, decision);
@@ -50,6 +49,13 @@ export class AprobarPlanilla {
       await eventos.publicar([new PlanillaAprobada(await datosDelEvento(consultasDeRecibos, planilla.instantanea()))]);
       return proyectarMontosDePlanilla(aprobada, datos.vista);
     });
+  }
+
+  /** Calculada, con su original vigente (si es complementaria) y con el alcance completo de quien aprueba. */
+  private async exigirAprobable(planilla: Planilla): Promise<void> {
+    planilla.exigirCalculada();
+    await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
+    await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
   }
 
   /**
