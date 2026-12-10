@@ -20,6 +20,8 @@ export interface AvisoDeEliminacion {
   /** El id del documento en Libro de compras. */
   documentoId: string;
   destino: string;
+  /** El destino que pidió la baja: ese no la atiende otra vez. */
+  origen?: string;
 }
 
 /**
@@ -34,7 +36,7 @@ export class EliminarPorAviso {
 
   /** @throws el error de la regla de baja que lo rechace. */
   ejecutar(operador: Operador, aviso: AvisoDeEliminacion): Promise<void> {
-    if (aviso.destino !== DESTINO_PROPIO) return Promise.resolve();
+    if (aviso.destino !== DESTINO_PROPIO || aviso.origen === DESTINO_PROPIO) return Promise.resolve();
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.eliminar(aviso));
   }
 
