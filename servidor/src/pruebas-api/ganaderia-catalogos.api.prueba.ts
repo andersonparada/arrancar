@@ -70,11 +70,16 @@ describe('listas para elegir de Ganadería por API', () => {
     expect(respuesta.cuerpo.terceros).toEqual([]);
   });
 
-  it('quien solo mira no recibe las listas: 403', async () => {
+  it('quien solo mira (establecimientos, productos, lotes o traslados) no recibe las listas: 403', async () => {
     const lector = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Solo',
       apellidos: 'Listas',
-      permisos: ['ganaderia.establecimientos.ver', 'ganaderia.productos-sanitarios.ver'],
+      permisos: [
+        'ganaderia.establecimientos.ver',
+        'ganaderia.productos-sanitarios.ver',
+        'ganaderia.lotes.ver',
+        'ganaderia.traslados.ver',
+      ],
     });
 
     expect((await lector.get(RUTA)).estado).toBe(403);
@@ -129,13 +134,16 @@ describe('listas para elegir de Ganadería por API', () => {
     expect(respuesta.cuerpo.terceros).toEqual([]);
   });
 
-  it('quien solo mira lotes o traslados no recibe las listas: 403', async () => {
-    const lector = await crearUsuarioConPermisos(entorno, cuenta, {
-      nombres: 'Lector',
-      apellidos: 'De Lotes',
-      permisos: ['ganaderia.lotes.ver', 'ganaderia.traslados.ver'],
+  it('quien abre la manga (jornadas.crear) recibe las fincas sin necesitar ver animales', async () => {
+    const operador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Manuel',
+      apellidos: 'De La Manga',
+      permisos: ['ganaderia.jornadas.crear', 'ganaderia.pesajes.crear'],
     });
 
-    expect((await lector.get(RUTA)).estado).toBe(403);
+    const respuesta = await operador.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    expect(Array.isArray(respuesta.cuerpo.fincas)).toBe(true);
   });
 });

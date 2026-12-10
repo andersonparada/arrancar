@@ -12,6 +12,7 @@ import type {
 } from '../../aplicacion/puertos/historiales-del-animal.js';
 import { AnimalConHistoria } from '../../dominio/errores-de-animales.js';
 import { animales } from './animales.tablas.js';
+import { tieneEventosDeReproduccion } from './eventos-de-reproduccion-del-animal.drizzle.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { cambiosDeIdentificacion, fierrosDeAnimales } from './identificacion-de-animales.tablas.js';
@@ -145,6 +146,7 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
     for (const tabla of [categoriasDeAnimales, ubicaciones, propiedadesDeAnimales]) {
       if ((await total(tabla)) > 1) return true;
     }
+    if (await tieneEventosDeReproduccion(animalId)) return true;
     return (await this.pertenenciasPosterioresAlAlta(animalId)) > 0;
   }
 

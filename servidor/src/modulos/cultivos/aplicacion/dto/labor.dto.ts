@@ -105,6 +105,8 @@ export interface CamposRecientesDto {
     porcentajeDelPresupuesto: string | null;
   }>;
   tiposDeLabor: Array<{ id: string; nombre: string; rubroId: string }>;
+  /** Las bodegas de las últimas aplicaciones del usuario, la más reciente primero; solo las que Inventarios le deja ver. */
+  bodegas: Array<{ id: string; nombre: string }>;
 }
 
 /** Una fila del auxiliar de costos de un ciclo. */

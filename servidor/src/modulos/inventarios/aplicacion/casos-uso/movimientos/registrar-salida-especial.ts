@@ -51,7 +51,7 @@ export class RegistrarSalidaEspecial {
     const fel = felValida(solicitud.serieFel, solicitud.numeroFel, solicitud.autorizacionFel);
     const { iva, dto } = await this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const guardada = await this.guardar(operador, { solicitud, fel });
-      await this.publicar(operador, { guardada, fel });
+      await this.publicar(operador.empresaId, { guardada, fel });
       return guardada;
     });
     const generador = iva.requiereFactura
@@ -60,19 +60,14 @@ export class RegistrarSalidaEspecial {
     return documentoSegunLaVista({ ...dto, avisos: [...iva.avisos, ...generador] }, vista);
   }
 
-  private publicar(
-    operador: Operador,
+  private async publicar(
+    empresaId: string,
     { guardada, fel }: { guardada: SalidaGuardada; fel: FelDeSalidaEspecial | null },
   ): Promise<void> {
     const { registro, articulos } = guardada;
     const documento = { ...registro.documento, ...(fel ?? {}) };
-    return this.dependencias.publicadorEventos.publicar([
-      eventoDeSalidaEspecial({
-        empresaId: operador.empresaId,
-        documento,
-        movimientos: registro.movimientos,
-        articulos,
-      }),
+    await this.dependencias.publicadorEventos.publicar([
+      eventoDeSalidaEspecial({ empresaId, documento, movimientos: registro.movimientos, articulos }),
       ...registro.eventosDeRecalculo,
     ]);
   }

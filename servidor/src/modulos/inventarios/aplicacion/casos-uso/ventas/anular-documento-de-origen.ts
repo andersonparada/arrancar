@@ -44,7 +44,7 @@ export class AnularDocumentoDeOrigen {
   async ejecutar(operador: Operador, orden: Orden['datos']): Promise<Orden['respuesta']> {
     const { unidadDeTrabajo, publicadorEventos, documentos } = this.dependencias;
     const motivo = motivoValido(orden.motivo);
-    return unidadDeTrabajo.ejecutar(operador, async () => {
+    const documentoId = await unidadDeTrabajo.ejecutar(operador, async () => {
       const documento = await documentos.buscarPorOrigen({ clase: orden.clase, ...orden.origen });
       if (!documento) throw new RecursoNoEncontrado('El documento de origen');
       const eventos = await this.anuladores[orden.clase].anularEnLaTransaccion(operador, {
@@ -53,7 +53,8 @@ export class AnularDocumentoDeOrigen {
         moduloDelOrigen: orden.origen.modulo,
       });
       await publicadorEventos.publicar(eventos);
-      return { documentoId: documento.id };
+      return documento.id;
     });
+    return { documentoId };
   }
 }

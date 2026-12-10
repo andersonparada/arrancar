@@ -1255,10 +1255,13 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-4c (HECHO 2026-12-09) | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
 | **GAN-5** | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
 | GAN-5c | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
+| GAN-5c (HECHO 2026-12-09) | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
+| GAN-5d | **Pendiente de la revisión de GAN-5c (§12.1):** «último peso, GDP» en las tarjetas del Hato y avance del plan (peso promedio contra la meta, GDP real contra la meta, días a la meta) en la lista de «Lotes y planes de levante». Pide un ajuste menor en el servidor: que las listas de animales y de lotes devuelvan el último pesaje y el avance (calculados con `ganancia-diaria.ts`, sin adivinar en el cliente) | backend + frontend | GAN-5, GAN-5c | — |
 | **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
+| **GAN-6** (HECHO 2026-12-09) | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
 | GAN-6c | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
 | **GAN-7** (HECHO 2026-12-09) | Sanidad: `aplicaciones`, retiros, `ganaderia.retiros.forzar` (la regla del retiro de carne se aplica en GAN-9) **+ §22.4** | backend | GAN-5 | — |
-| GAN-7c | Manga (sanidad, «aplicar a todo el lote»), pestaña Sanidad, En retiro | frontend | GAN-7, GAN-5c | — |
+| GAN-7c (HECHO 2026-12-09) | Manga (sanidad, «aplicar a todo el lote»), pestaña Sanidad, En retiro | frontend | GAN-7, GAN-5c | — |
 | **GAN-8** | Leche: `ordenos`, `entregas_de_leche`, `controles_lecheros` (con `retiro_forzado`); aviso de retiro y de consumo gravado (art. 3 num. 6 y 9) con `regimen_en_la_fecha`; `balance-de-leche.ts` con litros entregados por comprador y período **+ §22.4** | backend | GAN-7 | GP-6 |
 | GAN-8c | Ordeño del día, pestaña Leche | frontend | GAN-8, GAN-7c | — |
 | **GAN-9a** | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
@@ -1345,6 +1348,32 @@ Decisiones:
    mismos potreros. La ficha del animal suma el dato «Lote» y el botón «Mover».
 6. **Servidor (ajuste menor):** `GET /ganaderia/catalogos` da fincas y potreros también a quien crea lotes, edita lotes o crea traslados, o ve potreros
    (antes solo a quien veía animales); una prueba de API lo cubre.
+
+**GAN-5c (hecho, 2026-12-09).** Manga de pesaje, pestaña Pesos de la ficha del animal y avance real del plan de levante en la ficha del
+lote. No usa el generador (no hay recurso nuevo: son pantallas sobre `jornadas`, `pesajes` y `pesajes_de_lote` de GAN-4 y GAN-5). Decisiones:
+
+1. **Manga** (`/ganaderia/manga`, Operación, sin Excel; permiso `ganaderia.pesajes.crear`; en la práctica además `jornadas.crear` para abrirla, `jornadas.ver` para retomarla tras recargar, y `animales.ver` para buscar sin lote; la pantalla avisa cuál falta; `GET /ganaderia/catalogos` da las fincas también con `jornadas.crear`) en tres pasos: *preparar* (finca, lote opcional, fecha
+   no futura y responsable; con una sola finca queda puesta, al elegir un lote queda puesta su finca), *pesar en serie* y *terminar*. Abrir la
+   manga crea una jornada de `actividad = 'pesaje'`; su id viaja en la dirección (`?jornadaId=`), así que recargar la página o perder la señal no
+   pierde lo pesado: la pantalla retoma la jornada y vuelve a traer sus pesajes.
+2. **Captura:** arete con teclado numérico y foco automático; Intro toma el animal exacto (o el único que coincide) y salta al peso; si hay varios
+   se tocan en una lista. Con lote, los animales salen del lote (sin llamadas al servidor) y se ve cuáles faltan; sin lote se busca en la finca de la
+   jornada (`animales?texto=&localidadId=`). Al elegir se muestra el último peso del animal (ayuda contra un peso mal escrito; no bloquea ni
+   adivina reglas). El peso se escribe en la unidad de la empresa (`usarUnidadDePeso`) y se guarda en kilos; el método (báscula, cinta, estimado)
+   es de botones grandes. «Siguiente» guarda con `clave_de_captura` (una por animal elegido: un reintento no duplica) y vuelve al arete.
+3. **Lista de lo pesado** (lo más reciente arriba, con promedio): «Deshacer» elimina el pesaje (solo con `pesajes.eliminar`). Un animal ya
+   pesado en la manga no se vuelve a elegir: el aviso dice que use «Deshacer» (el servidor también lo impide: un pesaje por animal y día).
+4. **Terminar:** confirma con el resumen (cuántos, promedio y cuántos faltan del lote), cierra la jornada si el usuario tiene `jornadas.editar`
+   (si no, solo muestra el resumen) y deja «Preparar otra manga». La pantalla de resumen lista los animales del lote que faltaron.
+5. **Pestaña Pesos** (solo con `pesajes.ver`): gráfica de peso en SVG propio (escala de tiempo real, ejes en la unidad de la empresa, texto
+   alterno), ganancia reciente (con la nota de por qué falta si hay menos de 7 días entre pesajes) y la lista de pesajes con Pesar, Corregir y
+   Eliminar según permiso. Pesar y corregir comparten ventana (peso, fecha no futura, método, condición corporal opcional).
+6. **Ficha del lote:** debajo de las metas del plan, «Pesos del lote»: barra de avance del peso promedio contra la meta, ganancia diaria real
+   contra la meta (con marca «Por debajo de la meta» solo como comparación de dos números que da el servidor), la proyección del servidor
+   («A este ritmo llega al peso meta el …»), la gráfica del promedio con la línea de la meta y los pesajes. «Pesar el lote» propone todas las
+   cabezas, acepta una muestra, muestra el promedio por cabeza antes de guardar y permite corregir y eliminar.
+7. **Pendiente de pasos posteriores:** «último peso, GDP» en las tarjetas del Hato y el avance del plan en la lista de lotes (§12.1; GAN-5d, el servidor debe darlos en las listas); las demás actividades de la Manga (servicios, palpación, aretear, destete: GAN-6c; sanidad: GAN-7c), los
+   pendientes y el conteo por arete (GAN-12c).
 
 **GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
 `politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en

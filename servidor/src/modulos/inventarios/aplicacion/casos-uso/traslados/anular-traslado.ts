@@ -48,8 +48,7 @@ export class AnularTraslado {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
     const motivo = motivoValido(pedido.motivo);
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const eventos = await this.anular(operador, { documentoId: pedido.documentoId, motivo });
-      await publicadorEventos.publicar(eventos);
+      await publicadorEventos.publicar(await this.anular(operador, { documentoId: pedido.documentoId, motivo }));
       return consultas.documento(pedido.documentoId);
     });
     return documentoSegunLaVista(dto, vista);

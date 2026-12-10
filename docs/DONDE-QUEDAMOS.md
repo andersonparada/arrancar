@@ -60,6 +60,12 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-09 17:30 — `main` en `336fec74`.** Unidos además GAN-5c, GAN-6, GAN-7c, CU-3c, CU-4, CU-4c (conflictos de Inventarios
+resueltos a mano: publicar dentro de la transacción y lógica de Activos fijos de main). Suite: servidor 14959, cliente 4444, generador 46
+(8 archivos por memoria compartida, pasan solos). Cadenas: PL-CR corrige con PL-0b unido (`wf_51a700b9-75d`); Planilla PL-0..PL-6 aprobada,
+se une con PL-CR. MM-B2b se programa sobre MM al día 2 aprobado (`wf_7f04443c-44d`). GAN-8/9a/9/9c (`wf_511bad1e-357`). CU-5 corrige y
+sigue CU-5c..CU-7c (`wf_a38f5141-702`). INV-CT0a3: eventos de Inventarios dentro de la transacción (`wf_fb076a76-289`, pedido del usuario).
+
 **2026-12-09 15:10 — `main` en `e43411a1`.** Unidos: CORE-30J (traslado del 30 de junio), Ganadería GAN-4, GAN-4c, GAN-5, GAN-7;
 Cultivos CU-2, CU-2c, CU-3; base de Multimoneda puesta al día (MM-B1..B5, TC-5/8, MM-C1, AB-5/6, INV-AF, AFI-9, AFI-4c). Suite:
 servidor 14829, cliente 4325, generador 46 (4 archivos con «out of shared memory», pasan solos). Cadenas: Multimoneda C2/C3/C4/C6/B4/C5

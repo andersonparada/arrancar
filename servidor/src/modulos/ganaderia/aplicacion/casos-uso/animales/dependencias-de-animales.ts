@@ -15,6 +15,7 @@ import type { ParcelasDeGanaderia } from '../../puertos/parcelas-de-ganaderia.js
 import type { LocalidadesVisibles, TercerosDeLaCuenta } from '../../puertos/referencias-de-establecimientos.js';
 import type { RepositorioAnimales } from '../../puertos/repositorio-animales.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
+import type { RepositorioPartos } from '../../puertos/repositorio-de-reproduccion.js';
 import type { RepositorioPesajes } from '../../puertos/repositorio-pesajes.js';
 
 /** Lo que usan los casos de uso de los animales. */
@@ -36,6 +37,8 @@ export interface DependenciasDeAnimales {
   pertenencias: PertenenciasALotes;
   /** Para el peso al alta (el primer pesaje) y para saber si el animal ya tiene pesajes. */
   pesajes: RepositorioPesajes;
+  /** Los partos de la madre, para proponer su categoría (la primera vez que pare, `vaca`). */
+  partos: RepositorioPartos;
   publicadorDeEventos: PublicadorEventos;
 }
 

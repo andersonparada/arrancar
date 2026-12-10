@@ -37,9 +37,11 @@ export class ReconocerDeudaDeChequeAnulado {
    */
   async ejecutar(operador: Operador, pedido: PeticionDeReconocer): Promise<DecisionDeChequeDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.reconocer(operador, pedido));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.reconocer(operador, pedido);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async reconocer(operador: Operador, pedido: PeticionDeReconocer) {

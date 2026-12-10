@@ -2,6 +2,7 @@ import type {
   ArticuloParaElegirDto,
   OpcionDeCatalogoDto,
   PotreroParaElegirDto,
+  ProductoParaAplicarDto,
   RazaParaElegirDto,
 } from '../dto/catalogos.dto.js';
 
@@ -19,4 +20,6 @@ export interface ConsultasDeCatalogosDeGanaderia {
   razas(): Promise<RazaParaElegirDto[]>;
   /** Los fierros activos de la empresa. */
   fierros(): Promise<OpcionDeCatalogoDto[]>;
+  /** Los productos sanitarios activos de la empresa, con sus días de retiro. */
+  productosSanitarios(): Promise<ProductoParaAplicarDto[]>;
 }

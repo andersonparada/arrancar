@@ -9,6 +9,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AnimalesDelLote from '../componentes/lotes/AnimalesDelLote.vue';
 import PlanDeLevante from '../componentes/lotes/PlanDeLevante.vue';
 import VentanaDeAccionDeLote from '../componentes/lotes/VentanaDeAccionDeLote.vue';
+import SeccionDePesosDelLote from '../componentes/pesos/SeccionDePesosDelLote.vue';
 import SeleccionDeAnimales from '../componentes/traslados/SeleccionDeAnimales.vue';
 import { hoyEnIso } from '../composables/animales/edicion-de-animal';
 import { detallesDeLaFicha } from '../composables/lotes/detalles-de-lote';
@@ -72,6 +73,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.lotes.titulo}`, ruta: { n
 
     <DatosDelRegistro :detalles="detallesDeLaFicha(ficha)" />
     <PlanDeLevante :lote="ficha" :hoy="hoyEnIso()" />
+    <SeccionDePesosDelLote :lote-id="loteId" :cabezas="ficha.cabezas" />
     <AnimalesDelLote v-model="acciones.paraSacar" :animales="ficha.animales" :marcable="ficha.estado === 'abierto'" />
     <div v-if="acciones.paraSacar.length" v-permiso="'ganaderia.lotes.editar'" class="sticky bottom-2 flex justify-end">
       <BotonBase :icono="LogOut" @click="acciones.abrir('sacar')">

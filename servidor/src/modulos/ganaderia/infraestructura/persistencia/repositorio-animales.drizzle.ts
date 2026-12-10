@@ -1,6 +1,6 @@
 import { and, eq, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RepositorioAnimales } from '../../aplicacion/puertos/repositorio-animales.js';
+import type { EnlacesDelAnimal, RepositorioAnimales } from '../../aplicacion/puertos/repositorio-animales.js';
 import type { Animal, AnimalId } from '../../dominio/animal.js';
 import { mapeadorDeAnimal } from './animal.mapeador.js';
 import { animales } from './animales.tablas.js';
@@ -20,8 +20,8 @@ export class RepositorioAnimalesDrizzle implements RepositorioAnimales {
     return fila ? mapeadorDeAnimal.aEntidad(fila) : null;
   }
 
-  async agregar(animal: Animal): Promise<void> {
-    await transaccionEnCurso().insert(animales).values(mapeadorDeAnimal.aFila(animal));
+  async agregar(animal: Animal, enlaces?: EnlacesDelAnimal): Promise<void> {
+    await transaccionEnCurso().insert(animales).values(mapeadorDeAnimal.aFila(animal, enlaces));
   }
 
   async guardar(animal: Animal): Promise<void> {

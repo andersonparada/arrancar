@@ -60,5 +60,17 @@ export const VENTANAS_GANADERIA = {
     titulo: 'Potreros',
     descripcion: 'Las parcelas de pastoreo: su carga de animales, su pasto, su agua y su capacidad.',
   },
+  manga: {
+    titulo: 'Manga',
+    descripcion: 'Pese animal por animal: escriba el arete, el peso y toque Siguiente.',
+  },
+  mangaDeSanidad: {
+    titulo: 'Manga de sanidad',
+    descripcion: 'Elija el producto una vez y aplíquelo animal por animal, o a todo el lote con un solo toque.',
+  },
+  enRetiro: {
+    titulo: 'En retiro',
+    descripcion: 'Animales cuya leche no se entrega y cuya carne no se vende ni se consume todavía.',
+  },
   // generador: ventanas
 } as const;

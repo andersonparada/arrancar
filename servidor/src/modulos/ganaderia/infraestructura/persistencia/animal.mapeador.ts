@@ -1,5 +1,6 @@
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { Animal } from '../../dominio/animal.js';
+import type { EnlacesDelAnimal } from '../../aplicacion/puertos/repositorio-animales.js';
 import type { animales } from './animales.tablas.js';
 
 type Fila = typeof animales.$inferSelect;
@@ -16,8 +17,9 @@ export const mapeadorDeAnimal = {
     });
   },
 
-  aFila(animal: Animal): typeof animales.$inferInsert {
+  /** `enlaces` son las llaves que el alta escribe una sola vez (la cría nacida de un parto lleva su `parto_id`). */
+  aFila(animal: Animal, enlaces: EnlacesDelAnimal = {}): typeof animales.$inferInsert {
     const { id, empresaId, ...datos } = animal.instantanea();
-    return { ...datos, id: id.valor, empresaId: empresaId.valor };
+    return { ...datos, ...enlaces, id: id.valor, empresaId: empresaId.valor };
   },
 };

@@ -43,9 +43,11 @@ export class DescartarDeudaDeChequeAnulado {
   async ejecutar(operador: Operador, pedido: PeticionDeDescartar): Promise<DecisionDeChequeDto> {
     const motivo = motivoValido(pedido.motivo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { dto, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.descartar(operador, pedido, motivo));
-    await publicadorEventos.publicar(eventos);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { dto, eventos } = await this.descartar(operador, pedido, motivo);
+      await publicadorEventos.publicar(eventos);
+      return dto;
+    });
   }
 
   private async descartar(operador: Operador, pedido: PeticionDeDescartar, motivo: string) {

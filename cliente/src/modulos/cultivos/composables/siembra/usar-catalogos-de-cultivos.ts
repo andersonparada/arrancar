@@ -9,6 +9,7 @@ const SIN_CATALOGOS: CatalogosDeCultivos = {
   destinos: [],
   rubros: [],
   tiposDeLabor: [],
+  ciclosParaLabor: [],
 };
 
 /** Trae de una vez las listas para elegir de las ventanas de Cultivos; si falla, avisa y quedan vacías. */
