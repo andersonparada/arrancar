@@ -1,0 +1,58 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { Reparto, RepartoId } from '../../dominio/reparto.js';
+import type { FiltrosDeRepartos, RepartoDto } from '../dto/reparto.dto.js';
+
+/** Guarda y recupera los repartos. La seguridad por empresa y localidad (RLS) limita lo que se ve. */
+export interface RepositorioDeRepartos {
+  /** El reparto con sus líneas y su fila bloqueada hasta el fin de la transacción. */
+  buscarBloqueando(id: RepartoId): Promise<Reparto | null>;
+  /** Guarda el reparto y sus líneas. */
+  agregar(reparto: Reparto): Promise<void>;
+  /** Guarda la anulación (lo único que cambia de un reparto registrado). */
+  guardarAnulacion(reparto: Reparto): Promise<void>;
+  /** Si ya hay un reparto vigente (o de cierre) de la localidad en el mes. */
+  existeVigente(filtro: { localidadId: string; mes: string; deCierre: boolean }): Promise<boolean>;
+}
+
+/** Lecturas para pantallas, con el dinero completo (todas exigen `costos.ver`). */
+export interface ConsultasDeRepartos {
+  listar(filtros: FiltrosDeRepartos): Promise<RepartoDto[]>;
+  /** @throws RecursoNoEncontrado si no existe o el operador no lo ve. */
+  obtener(repartoId: string): Promise<RepartoDto>;
+}
+
+/** La bolsa común de una localidad: lo asignado sin ciclo menos lo repartido. */
+export interface BolsaDeLaLocalidad {
+  /** Toma el candado de la bolsa hasta el fin de la transacción: dos repartos o asignaciones no pasan del saldo. */
+  bloquear(localidadId: string): Promise<void>;
+  /** Lo asignado a la bolsa hasta `hasta` (todo si es nulo) menos lo ya repartido, en centavos. */
+  saldoCentavos(localidadId: string, hasta: string | null): Promise<number>;
+}
+
+/** Un ciclo en marcha en el mes, tal como está guardado. */
+export interface CicloEnMarcha {
+  cicloId: string;
+  codigo: string;
+  asociadoACicloId: string | null;
+  /** La siembra real o, si todavía no hay, la planeada: desde cuándo cuenta para el reparto. */
+  fechaDeSiembra: string;
+  parcelas: Array<{ parcelaId: string; areaSembradaM2: string; factorDeOcupacion: string }>;
+}
+
+export interface CiclosParaRepartir {
+  /** Los ciclos `en_curso` de la localidad que empezaron a más tardar el último día del mes, con el área de cada parcela. */
+  enMarcha(localidadId: string, mes: string): Promise<CicloEnMarcha[]>;
+}
+
+/** La superficie útil cultivable de la localidad, por Parcelas (`parcelas.obtener_parcela_en_fecha`). */
+export interface SuperficieUtilDeLaFinca {
+  /** Σ de la superficie útil, en centésimas de m², de las parcelas activas con uso de cultivo en la fecha. */
+  centesimas(operador: Operador, entrada: { localidadId: string; fecha: string }): Promise<number>;
+}
+
+export type BaseConfigurada = 'superficie_util_por_dias' | 'solo_sembrado';
+
+/** La base de reparto que eligió la empresa (`cultivos.reparto.base`). */
+export interface ConfiguracionDeReparto {
+  base(operador: Operador): Promise<BaseConfigurada>;
+}

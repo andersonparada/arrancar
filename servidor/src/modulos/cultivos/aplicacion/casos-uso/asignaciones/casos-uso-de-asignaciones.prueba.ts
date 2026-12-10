@@ -29,6 +29,7 @@ import {
   lineaDePrueba,
   movimientoDePrueba,
 } from '../../../pruebas/dobles-de-asignaciones.js';
+import { BolsaFija } from '../../../pruebas/dobles-de-repartos.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from '../../../pruebas/dobles-de-labores.js';
 import type { SolicitudDeAsignacion, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import { SinPermisoDeCostos, SinPermisoDelOrigen } from '../../errores-de-costos.js';
@@ -79,6 +80,7 @@ let auditoria: AuditoriaEnMemoria;
 let publicador: PublicadorEventosEnMemoria;
 let fechas: FechasAbiertasFijas;
 let dependencias: DependenciasDeAsignaciones;
+let bolsa: BolsaFija;
 
 function armar(origenes = [LINEA, MOVIMIENTO]): void {
   ciclo = cicloNuevo();
@@ -87,6 +89,7 @@ function armar(origenes = [LINEA, MOVIMIENTO]): void {
   auditoria = new AuditoriaEnMemoria();
   publicador = new PublicadorEventosEnMemoria();
   fechas = new FechasAbiertasFijas();
+  bolsa = new BolsaFija();
   dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria,
@@ -103,6 +106,7 @@ function armar(origenes = [LINEA, MOVIMIENTO]): void {
     fechas,
     fechaDeInicio: new FechaDeInicioFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD_VISIBLE]),
+    bolsa,
   };
 }
 
@@ -277,5 +281,6 @@ describe('AnularAsignacion', () => {
 
     expect(auxiliar.filas).toEqual([]);
     expect(publicador.nombres()).toEqual(['cultivos.costo_asignado', 'cultivos.asignacion_anulada']);
+    expect(bolsa.bloqueadas).toEqual([LOCALIDAD_VISIBLE]);
   });
 });

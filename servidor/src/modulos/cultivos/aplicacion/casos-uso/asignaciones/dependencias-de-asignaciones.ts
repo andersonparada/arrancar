@@ -20,6 +20,7 @@ import type {
   RepositorioDeAsignaciones,
 } from '../../puertos/asignaciones.js';
 import type { AuxiliarDeCostos, FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
+import type { BolsaDeLaLocalidad } from '../../puertos/repartos.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 
 /** Lo que usan los casos de uso de las asignaciones. */
@@ -39,6 +40,8 @@ export interface DependenciasDeAsignaciones {
   fechas: FechasAbiertas;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
   referencias: ReferenciasDeAsignaciones;
+  /** La bolsa común: anular lo asignado a ella no puede dejarla en negativo (ya se repartió). */
+  bolsa: BolsaDeLaLocalidad;
 }
 
 /** Asignar y ver asignaciones es dinero: además de la ruta, el caso de uso exige `cultivos.costos.ver` (S-2). */

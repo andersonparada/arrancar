@@ -44,6 +44,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     ['trabajadores_de_labor', 'monto'],
     ['renglones_de_aplicacion', 'costo'],
     ['recalculos_de_insumos', 'diferencia'],
+    ['lineas_de_reparto', 'monto'],
   ])('%s solo admite insert', async (tabla, columnaDeDinero) => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
     expect(await tiene(tabla, 'UPDATE')).toBe(false);
@@ -53,7 +54,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
 });
 
 describe('tablas que no se borran y solo cambian en lo permitido', () => {
-  it.each(['labores', 'aplicaciones', 'asignaciones', 'ciclos', 'plantaciones'])(
+  it.each(['labores', 'aplicaciones', 'asignaciones', 'repartos', 'ciclos', 'plantaciones'])(
     '%s no admite delete',
     async (tabla) => {
       expect(await tiene(tabla, 'INSERT')).toBe(true);
@@ -93,6 +94,14 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
     }
   });
 
+  it('un reparto solo cambia en las columnas de la anulación', async () => {
+    expect(await puedeActualizarColumna('repartos', 'estado')).toBe(true);
+    expect(await puedeActualizarColumna('repartos', 'motivo_de_anulacion')).toBe(true);
+    for (const columna of ['monto', 'monto_no_absorbido', 'mes', 'fecha', 'localidad_id', 'de_cierre']) {
+      expect(await puedeActualizarColumna('repartos', columna), columna).toBe(false);
+    }
+  });
+
   it('un ciclo nunca cambia su clase, su localidad, su cultivo ni su código', async () => {
     expect(await puedeActualizarColumna('ciclos', 'estado')).toBe(true);
     for (const columna of ['clase', 'localidad_id', 'cultivo_id', 'codigo']) {
@@ -128,6 +137,8 @@ const TABLAS_RESTRINGIDAS = [
   'labores',
   'aplicaciones',
   'asignaciones',
+  'repartos',
+  'lineas_de_reparto',
   'renglones_de_aplicacion',
   'recalculos_de_insumos',
   'ciclos',

@@ -15,6 +15,7 @@ import { rutasDeCatalogosDeCultivos } from './composicion/catalogos.js';
 import { rutasDeLabores } from './composicion/labores.js';
 import { rutasDeAplicaciones } from './composicion/aplicaciones.js';
 import { rutasDeAsignaciones } from './composicion/asignaciones.js';
+import { rutasDeRepartos } from './composicion/repartos.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -92,6 +93,12 @@ export const moduloCultivos: DefinicionModulo = {
       descripcion: 'Asignar a ciclos o a la bolsa costos de compras y de Bancos',
     },
     { clave: 'cultivos.asignaciones.anular', descripcion: 'Anular asignaciones de costos' },
+    { clave: 'cultivos.repartos.ver', descripcion: 'Ver los repartos de la bolsa común y su propuesta' },
+    {
+      clave: 'cultivos.repartos.crear',
+      descripcion: 'Repartir la bolsa común de una localidad entre los ciclos y registrar el reparto de cierre',
+    },
+    { clave: 'cultivos.repartos.anular', descripcion: 'Anular repartos de la bolsa común' },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
     // generador: permisos
   ],
@@ -112,6 +119,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeLabores(),
     rutasDeAplicaciones(),
     rutasDeAsignaciones(),
+    rutasDeRepartos(),
     // generador: rutas
   ]),
 };

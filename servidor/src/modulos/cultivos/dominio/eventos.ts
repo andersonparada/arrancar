@@ -76,3 +76,23 @@ export class AsignacionAnulada extends EventoDominio<DatosDeCostoAsignado> {
     super(datos);
   }
 }
+
+export type DatosDeRepartoRegistrado = EventosDominio['cultivos.reparto_registrado'];
+
+/** Se repartió la bolsa común de una localidad en un mes (lo escuchará Contabilidad en CU-CT). */
+export class RepartoRegistrado extends EventoDominio<DatosDeRepartoRegistrado> {
+  readonly nombre = 'cultivos.reparto_registrado';
+
+  constructor(datos: DatosDeRepartoRegistrado) {
+    super(datos);
+  }
+}
+
+/** Se anuló un reparto: compensa a `RepartoRegistrado`. */
+export class RepartoAnulado extends EventoDominio<DatosDeRepartoRegistrado> {
+  readonly nombre = 'cultivos.reparto_anulado';
+
+  constructor(datos: DatosDeRepartoRegistrado) {
+    super(datos);
+  }
+}
