@@ -42,6 +42,7 @@ const CATEGORIAS = Object.fromEntries(
 interface OpcionesDeReferencias {
   fincas: () => Promise<OpcionDeReferencia[]>;
   potreros: () => Promise<OpcionDeReferencia[]>;
+  lotes: () => Promise<OpcionDeReferencia[]>;
 }
 
 const columnasDeIdentidad = (): Columna[] => [
@@ -58,7 +59,17 @@ const columnasDeIdentidad = (): Columna[] => [
   { clave: 'proposito', titulo: 'Propósito', requerido: true, tipo: 'lista', opciones: NOMBRES_DE_PROPOSITO },
 ];
 
-const columnasDeUbicacion = ({ fincas, potreros }: OpcionesDeReferencias): Columna[] => [
+const columnaDeLote = (lotes: OpcionesDeReferencias['lotes']): Columna => ({
+  clave: 'loteId',
+  titulo: 'Lote',
+  requerido: false,
+  tipo: 'referencia',
+  campoDeNombre: 'loteNombre',
+  tambienPorCodigo: true,
+  opciones: lotes,
+});
+
+const columnasDeUbicacion = ({ fincas, potreros, lotes }: OpcionesDeReferencias): Columna[] => [
   {
     clave: 'localidadId',
     titulo: 'Finca',
@@ -77,6 +88,7 @@ const columnasDeUbicacion = ({ fincas, potreros }: OpcionesDeReferencias): Colum
     tambienPorCodigo: true,
     opciones: potreros,
   },
+  columnaDeLote(lotes),
 ];
 
 const columnasDeOrigen = (): Columna[] => [
@@ -85,6 +97,7 @@ const columnasDeOrigen = (): Columna[] => [
   { clave: 'areteDelPadre', titulo: 'Arete del padre', requerido: false, tipo: 'texto' },
   { clave: 'padreExterno', titulo: 'Padre externo', requerido: false, tipo: 'texto' },
   { clave: 'fechaDeAlta', titulo: 'Fecha de alta', requerido: true, tipo: 'fecha' },
+  { clave: 'pesoAlAltaKg', titulo: 'Peso al alta (kg)', requerido: false, tipo: 'decimal' },
   { clave: 'registroGenealogico', titulo: 'Registro genealógico', requerido: false, tipo: 'texto' },
   { clave: 'propiedad', titulo: 'Propiedad', requerido: true, tipo: 'lista', opciones: NOMBRES_DE_PROPIEDAD },
   { clave: 'propietario', titulo: 'Propietario', requerido: false, tipo: 'texto' },
@@ -118,11 +131,13 @@ export const esquemaFilaDeAnimal = z
     proposito: z.enum(PROPOSITOS),
     localidadId: idObligatorio(),
     parcelaId: idOpcional(),
+    loteId: idOpcional(),
     fierroNombre: textoOpcional(80),
     areteDeLaMadre: textoOpcional(20),
     areteDelPadre: textoOpcional(20),
     padreExterno: textoOpcional(120),
     fechaDeAlta: fechaObligatoria(),
+    pesoAlAltaKg: decimalOpcional(2),
     registroGenealogico: textoOpcional(60),
     propiedad: z.enum(PROPIEDADES),
     propietario: textoOpcional(150),

@@ -28,6 +28,8 @@ export const esquemaNota = z
     marcarParaCuentasPorPagar: z.boolean().optional(),
     /** Solo un cargo de tarjeta de crédito: en cuántas cuotas (2 a 60) se reparte la compra; el interés va en otro cargo. */
     cuotas: z.number().int().min(2).max(60).nullish(),
+    /** En una cuenta en moneda extranjera: confirma usar el tipo de cambio anterior al de la fecha. */
+    confirmarTipoAnterior: z.boolean().optional(),
   })
   .refine((nota) => nota.marcarParaCuentasPorPagar || nota.conceptoId, {
     path: ['conceptoId'],

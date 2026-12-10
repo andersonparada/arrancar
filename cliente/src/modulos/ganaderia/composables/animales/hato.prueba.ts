@@ -37,6 +37,8 @@ const animal = (cambios: Partial<Animal> = {}): Animal => ({
   localidadNombre: 'La Esperanza',
   parcelaId: null,
   parcelaNombre: null,
+  loteId: null,
+  loteNombre: null,
   origen: 'inventario_inicial',
   propiedad: 'propio',
   propietario: null,

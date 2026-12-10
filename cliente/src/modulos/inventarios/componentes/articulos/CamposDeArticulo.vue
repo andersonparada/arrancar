@@ -5,6 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { OPCIONES_DE_TIPO_DE_INVENTARIO } from '../../composables/articulos/edicion-de-articulo';
+import { AYUDA_DE_REPUESTOS } from '../../textos';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeArticulo } from '../../composables/articulos/edicion-de-articulo';
 
@@ -43,6 +44,13 @@ const sesion = usarSesion();
       requerido
       :error="errores.tipoDeInventario"
     />
+    <p
+      v-if="edicion.tipoDeInventario === 'repuestos'"
+      class="text-sm text-tierra-600 dark:text-tierra-300"
+      data-prueba="ayuda-de-repuestos"
+    >
+      {{ AYUDA_DE_REPUESTOS }}
+    </p>
     <CampoSelector
       v-model="edicion.unidadBaseId"
       etiqueta="Unidad base"

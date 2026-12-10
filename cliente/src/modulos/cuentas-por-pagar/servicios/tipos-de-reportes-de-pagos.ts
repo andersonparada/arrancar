@@ -1,6 +1,6 @@
 /** Cómo se pagó (la forma del pago de Cuentas por pagar). */
 export type FormaDelPago =
-  'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cuenta_de_apertura' | 'cheque_de_apertura' | 'efectivo';
+  'cheque' | 'nota_de_debito' | 'tarjeta' | 'nota_ligada' | 'cuenta_de_apertura' | 'cheque_de_apertura' | 'efectivo';
 
 export type EstadoDelPagoEnReporte = 'vigente' | 'anulado';
 

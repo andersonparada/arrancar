@@ -31,6 +31,8 @@ export interface SaldoInicialDto {
   costoUnitario: string;
   /** El día de la compra real (con PEPS ordena la capa). */
   fechaDeCapa: string;
+  /** Solo al registrar: recomendaciones que no impiden guardar (el umbral de Activos fijos, AFI-9). */
+  avisos?: string[];
 }
 
 export interface TotalesDeSaldosIniciales {

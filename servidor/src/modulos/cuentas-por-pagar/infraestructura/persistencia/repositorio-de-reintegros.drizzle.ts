@@ -39,7 +39,13 @@ export class RepositorioDeReintegrosDrizzle implements RepositorioDeReintegros {
     const { empresaId } = contextoEnCurso();
     await transaccionEnCurso()
       .insert(reintegros)
-      .values({ ...reintegro, empresaId, monto: deCentavos(montoCentavos) });
+      // Solo quetzales hasta MM-C2: el equivalente es el mismo monto.
+      .values({
+        ...reintegro,
+        empresaId,
+        monto: deCentavos(montoCentavos),
+        montoEnQuetzales: deCentavos(montoCentavos),
+      });
     await transaccionEnCurso()
       .insert(aplicacionesDeReintegros)
       .values(

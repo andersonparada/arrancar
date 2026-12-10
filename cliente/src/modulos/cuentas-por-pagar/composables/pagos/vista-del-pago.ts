@@ -1,7 +1,21 @@
 import type { ChequeDeApertura, NotaParaLigar, ParaPagar } from '../../servicios/tipos-de-pagos';
 import { avisosDeApertura, avisosDelPago } from './avisos-del-pago';
 import { avisosDelChequeDeApertura } from './cheques-de-apertura';
-import { fechaFijaDeApertura, type EdicionDePago, type LineaDelPago } from './edicion-de-pago';
+import {
+  esFormaDeApertura,
+  fechaFijaDeApertura,
+  retencionDelPago,
+  type EdicionDePago,
+  type LineaDelPago,
+} from './edicion-de-pago';
+
+/** Si el pago descuenta la retención: no con las formas de apertura ni con tarjeta (la practica el emisor). */
+export const descuentaRetencion = (forma: EdicionDePago['forma']): boolean =>
+  !esFormaDeApertura(forma) && forma !== 'tarjeta';
+
+/** La retención que la pantalla dice que este pago descuenta (centavos); 0 si la forma no la descuenta. */
+export const retencionDeLaVista = (forma: EdicionDePago['forma'], lineas: readonly LineaDelPago[]): number =>
+  descuentaRetencion(forma) ? retencionDelPago(lineas) : 0;
 
 /** Lo elegido que cambia lo que se ve: las líneas, la nota o el cheque de Bancos y el día de hoy. */
 export interface ContextoDeLaVista {

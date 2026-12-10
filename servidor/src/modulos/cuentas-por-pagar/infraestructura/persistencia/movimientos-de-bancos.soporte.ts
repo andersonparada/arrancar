@@ -44,6 +44,7 @@ export async function prepararBancos(contexto: ContextoEmpresa): Promise<() => P
           tipo: 'cheque',
           fecha: '2026-03-10',
           monto: '100',
+          montoEnQuetzales: '100',
           conceptoId,
           referencia: `CH${secuencia}`,
         })

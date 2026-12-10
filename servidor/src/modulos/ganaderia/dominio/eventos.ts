@@ -45,3 +45,14 @@ export class PropiedadCambiada extends EventoDominio<DatosDePropiedadCambiada> {
     super(datos);
   }
 }
+
+export type DatosDeAnimalesTrasladados = EventosDominio['ganaderia.animales_trasladados'];
+
+/** Animales cambiaron de finca o de potrero (lo escuchará Contabilidad en GA-2). */
+export class AnimalesTrasladados extends EventoDominio<DatosDeAnimalesTrasladados> {
+  readonly nombre = 'ganaderia.animales_trasladados';
+
+  constructor(datos: DatosDeAnimalesTrasladados) {
+    super(datos);
+  }
+}

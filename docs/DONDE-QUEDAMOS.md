@@ -60,6 +60,19 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-09 17:30 — `main` en `336fec74`.** Unidos además GAN-5c, GAN-6, GAN-7c, CU-3c, CU-4, CU-4c (conflictos de Inventarios
+resueltos a mano: publicar dentro de la transacción y lógica de Activos fijos de main). Suite: servidor 14959, cliente 4444, generador 46
+(8 archivos por memoria compartida, pasan solos). Cadenas: PL-CR corrige con PL-0b unido (`wf_51a700b9-75d`); Planilla PL-0..PL-6 aprobada,
+se une con PL-CR. MM-B2b se programa sobre MM al día 2 aprobado (`wf_7f04443c-44d`). GAN-8/9a/9/9c (`wf_511bad1e-357`). CU-5 corrige y
+sigue CU-5c..CU-7c (`wf_a38f5141-702`). INV-CT0a3: eventos de Inventarios dentro de la transacción (`wf_fb076a76-289`, pedido del usuario).
+
+**2026-12-09 15:10 — `main` en `e43411a1`.** Unidos: CORE-30J (traslado del 30 de junio), Ganadería GAN-4, GAN-4c, GAN-5, GAN-7;
+Cultivos CU-2, CU-2c, CU-3; base de Multimoneda puesta al día (MM-B1..B5, TC-5/8, MM-C1, AB-5/6, INV-AF, AFI-9, AFI-4c). Suite:
+servidor 14829, cliente 4325, generador 46 (4 archivos con «out of shared memory», pasan solos). Cadenas: Multimoneda C2/C3/C4/C6/B4/C5
+al día con main y luego MM-B2b + U-1..U-9 (`wf_7f04443c-44d`); Planilla corrige PL-6 y sigue PL-CR (`wf_447ffb86-938`); Ganadería corrige
+GAN-5c y GAN-6 y sigue GAN-6c/7c (`wf_fadffb80-de6`); Cultivos CU-3c, CU-4, CU-4c, CU-5, CU-5c (`wf_62192648-097`). Planilla PL-3/4/5
+aprobados sin unir (se une tras PL-CR).
+
 **2026-12-09 09:00.** Agentes nuevos: `representante-del-usuario` (decide por el dueño; escala solo lo suyo), `abogado-laboral-guatemala`,
 `experto-ganadero`, `agronomo-guatemala`. Regla del dueño: **todo depende de la configuración** (decisiones = predeterminados
 configurables; cifras de ley = parámetros por vigencia). Planilla: dictamen laboral, §22.13 (PE-1..PE-8), PE-6 = PL-FT en v1 y

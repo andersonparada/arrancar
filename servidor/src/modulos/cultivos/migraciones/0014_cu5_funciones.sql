@@ -51,18 +51,19 @@ $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION cultivos.asignado_vigente(text, uuid) FROM PUBLIC;--> statement-breakpoint
 GRANT EXECUTE ON FUNCTION cultivos.asignado_vigente(text, uuid) TO arrancar_app;--> statement-breakpoint
 
--- Un ciclo con asignaciones (aunque estén anuladas) ya tiene movimientos: no se elimina.
+-- Un ciclo con aplicaciones (CU-4) o asignaciones (CU-5, aunque estén anuladas) ya tiene movimientos: no se elimina.
 CREATE OR REPLACE FUNCTION cultivos.ciclo_con_movimientos(ciclo uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT EXISTS (SELECT 1 FROM cultivos.costos_del_ciclo c WHERE c.ciclo_id = ciclo)
       OR EXISTS (SELECT 1 FROM cultivos.labores l WHERE l.ciclo_id = ciclo)
+      OR EXISTS (SELECT 1 FROM cultivos.aplicaciones p WHERE p.ciclo_id = ciclo)
       OR EXISTS (SELECT 1 FROM cultivos.asignaciones a WHERE a.ciclo_id = ciclo)
       OR EXISTS (SELECT 1 FROM cultivos.renglones_de_presupuesto r WHERE r.ciclo_id = ciclo AND r.monto > 0)
 $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION cultivos.ciclo_con_movimientos(uuid) FROM PUBLIC;--> statement-breakpoint
 
--- Un rubro con asignaciones está en uso.
+-- Un rubro con aplicaciones (CU-4) o asignaciones (CU-5) está en uso.
 CREATE OR REPLACE FUNCTION cultivos.rubro_en_uso(rubro uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
@@ -72,6 +73,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
                   WHERE r.rubro_id = rubro AND r.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid)
       OR EXISTS (SELECT 1 FROM cultivos.labores l
                   WHERE l.rubro_id = rubro AND l.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid)
+      OR EXISTS (SELECT 1 FROM cultivos.aplicaciones p
+                  WHERE p.rubro_id = rubro AND p.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid)
       OR EXISTS (SELECT 1 FROM cultivos.asignaciones a
                   WHERE a.rubro_id = rubro AND a.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid)
       OR EXISTS (SELECT 1 FROM cultivos.costos_del_ciclo c

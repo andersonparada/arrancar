@@ -5,6 +5,10 @@ import { AnimalConHistoria, FechaAnteriorALaVigente } from '../../../dominio/err
 import { dependenciasDeAnimalesEnMemoria } from '../../../pruebas/dobles-de-animales.js';
 import { ConfiguracionDeGanaderiaFija } from '../../../pruebas/dobles-de-ganaderia.js';
 import type { SolicitudDeAltaDeAnimal } from '../../dto/solicitudes-de-animal.dto.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { AnimalDeOtraFincaQueElLote, EspecieDistintaDelLote } from '../../../dominio/errores-de-lotes.js';
+import { Lote } from '../../../dominio/lote.js';
 import { DarDeAltaAnimal } from './dar-de-alta-animal.js';
 import { EditarAnimal } from './editar-animal.js';
 import { EliminarAnimal } from './eliminar-animal.js';
@@ -179,5 +183,50 @@ describe('editar un animal', () => {
     });
 
     expect(publicadorDeEventos.nombres()).toEqual(['ganaderia.animales_dados_de_alta']);
+  });
+});
+
+describe('dar de alta un animal en un lote', () => {
+  const nuevoLote = (cambios: Partial<Parameters<typeof Lote.crear>[1]> = {}) =>
+    Lote.crear(Identificador.desde(operador.empresaId), {
+      codigo: 'L1',
+      nombre: 'Lote 1',
+      localidadId: 'finca',
+      especie: 'bovino',
+      finalidad: 'engorde',
+      fechaDeInicio: '2026-01-01',
+      pesoMetaKg: null,
+      gdpMetaKg: null,
+      fechaObjetivo: null,
+      observaciones: null,
+      ...cambios,
+    });
+
+  it('crea la pertenencia desde la fecha de alta y copia el lote al animal', async () => {
+    const { dependencias, lotes, pertenencias } = dependenciasDeAnimalesEnMemoria();
+    const lote = nuevoLote();
+    await lotes.agregar(lote);
+
+    const alta = await new DarDeAltaAnimal(dependencias).ejecutar(operador, solicitud({ loteId: lote.id.valor }));
+
+    expect(pertenencias.animales.get(alta.animal.id)).toMatchObject({
+      loteId: lote.id.valor,
+      desdeEnLote: '2026-09-01',
+    });
+  });
+
+  it('rechaza un lote que no se ve, de otra finca, de otra especie o que empezó después del alta', async () => {
+    const { dependencias, lotes } = dependenciasDeAnimalesEnMemoria();
+    const alta = new DarDeAltaAnimal(dependencias);
+    const lejano = nuevoLote({ localidadId: 'otra-finca' });
+    const bufalo = nuevoLote({ especie: 'bubalino' });
+    const futuro = nuevoLote({ fechaDeInicio: '2026-10-01' });
+    for (const lote of [lejano, bufalo, futuro]) await lotes.agregar(lote);
+    const conLote = (loteId: string) => alta.ejecutar(operador, solicitud({ loteId }));
+
+    await expect(conLote(Identificador.nuevo().valor)).rejects.toThrow(RecursoNoEncontrado);
+    await expect(conLote(lejano.id.valor)).rejects.toThrow(AnimalDeOtraFincaQueElLote);
+    await expect(conLote(bufalo.id.valor)).rejects.toThrow(EspecieDistintaDelLote);
+    await expect(conLote(futuro.id.valor)).rejects.toThrow(FechaAnteriorALaVigente);
   });
 });

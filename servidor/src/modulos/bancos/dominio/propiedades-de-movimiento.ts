@@ -1,4 +1,5 @@
 import type { Identificador } from '../../core/compartido/dominio/identificador.js';
+import type { ConversionDeMovimiento } from './conversion-de-movimiento.js';
 import type { DatosDeIntereses, PropiedadesDeIntereses } from './intereses.js';
 import type { ParteDeApertura } from './partes-de-apertura.js';
 
@@ -19,7 +20,7 @@ export interface DatosDeMovimiento extends DatosDeIntereses {
 }
 
 export interface PropiedadesDeMovimiento
-  extends Omit<DatosDeMovimiento, keyof DatosDeIntereses>, PropiedadesDeIntereses {
+  extends Omit<DatosDeMovimiento, keyof DatosDeIntereses>, PropiedadesDeIntereses, ConversionDeMovimiento {
   id: MovimientoId;
   empresaId: Identificador<'Empresa'>;
   /** Anulación a la antigua: solo la usan los cheques en un mes abierto (sin inverso, fuera del saldo). */

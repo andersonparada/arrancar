@@ -1,4 +1,4 @@
-import { montoEnLetras } from '../../core/compartido/dominio/monto-en-letras.js';
+import { montoEnLetrasDelCheque, QUETZALES_DEL_CHEQUE, type MonedaDelCheque } from './moneda-del-cheque.js';
 import { fechaCorta, fechaEnCasillas, lugarYFechaEnTexto } from './formatos-de-cheque/fecha-del-cheque.js';
 import {
   leyendaNoNegociable,
@@ -23,6 +23,8 @@ export interface DatosParaImprimir {
   lugar: string;
   beneficiario: string;
   montoCentavos: number;
+  /** Por omisión, quetzales. */
+  moneda?: MonedaDelCheque;
   /** Solo para el talón. */
   concepto: string | null;
   noNegociable: boolean;
@@ -83,16 +85,18 @@ function camposDelBeneficiario({ beneficiario, letra }: FormatoDeCheque, datos: 
   return armado(beneficiario, { clave: 'beneficiario', texto, tamanoPt }, letra.tamanoPt);
 }
 
+const simboloDe = ({ moneda }: DatosParaImprimir): string => (moneda ?? QUETZALES_DEL_CHEQUE).simbolo;
+
 function camposDelMonto({ montoEnNumeros, letra }: FormatoDeCheque, datos: DatosParaImprimir): CampoArmado[] {
   const tamano = montoEnNumeros.tamanoPt ?? letra.tamanoPt;
   const capacidad = capacidadDeRenglon(montoEnNumeros.anchoMm, tamano);
-  const texto = montoEnNumerosRellenado(datos.montoCentavos, capacidad);
+  const texto = montoEnNumerosRellenado(datos.montoCentavos, capacidad, simboloDe(datos));
   return armado(montoEnNumeros, { clave: 'montoEnNumeros', texto, alineacion: 'derecha' }, letra.tamanoPt);
 }
 
 function camposDeLasLetras({ montoEnLetras: campo, letra }: FormatoDeCheque, datos: DatosParaImprimir): CampoArmado[] {
   const tamano = campo.tamanoPt ?? letra.tamanoPt;
-  const texto = montoEnLetras(datos.montoCentavos).toLocaleUpperCase('es-GT');
+  const texto = montoEnLetrasDelCheque(datos.montoCentavos, datos.moneda ?? QUETZALES_DEL_CHEQUE);
   const segunda = campo.segundaLinea;
   const { primero, segundo } = letrasArmadas(texto, {
     primero: capacidadDeRenglon(campo.anchoMm, tamano),
@@ -127,7 +131,7 @@ function leyendasDelCheque(formato: FormatoDeCheque, datos: DatosParaImprimir) {
 /** El talón: lo que la empresa conserva; puede decir más que el cheque (el concepto). */
 function camposDelTalon(formato: FormatoDeCheque, datos: DatosParaImprimir): CampoArmado[] {
   const tamano = formato.letra.tamanoPt;
-  const monto = `Q ${cifraDelMonto(datos.montoCentavos)}`;
+  const monto = `${simboloDe(datos)} ${cifraDelMonto(datos.montoCentavos)}`;
   return [
     ...armado(formato.talonFecha, { clave: 'talonFecha', texto: fechaCorta(datos.fecha) }, tamano),
     ...armado(formato.talonBeneficiario, { clave: 'talonBeneficiario', texto: datos.beneficiario.trim() }, tamano),

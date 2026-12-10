@@ -114,6 +114,21 @@ describe('potreros por API', () => {
     expect(potrero.cargaUaPorHa).toBeCloseTo(2.22, 2);
   });
 
+  it('la carga usa el peso del último pesaje de cada animal y el típico de los que nunca se pesaron', async () => {
+    const parcelaId = await nuevaParcela(localidadDelPropietario);
+    const pesada = await cuenta.propietario.post(
+      '/api/ganaderia/animales',
+      animal(localidadDelPropietario, parcelaId, { pesoAlAltaKg: '900', metodoDelPesoAlAlta: 'bascula' }),
+    );
+    await cuenta.propietario.post('/api/ganaderia/animales', animal(localidadDelPropietario, parcelaId));
+    const carga = async () => (await cuenta.propietario.get(`${RUTA}/${parcelaId}`)).cuerpo.unidadesAnimal;
+
+    expect(await carga()).toBe(3);
+    const pesaje = { animalId: pesada.cuerpo.animal.id, fecha: '2026-10-01', pesoKg: '450', metodo: 'bascula' };
+    await cuenta.propietario.post('/api/ganaderia/pesajes', pesaje);
+    expect(await carga()).toBe(2);
+  });
+
   it('la orden animales_en_parcela responde por fecha: antes del alta no había nadie', async () => {
     const parcelaId = await nuevaParcela(localidadDelPropietario);
     await cuenta.propietario.post('/api/ganaderia/animales', animal(localidadDelPropietario, parcelaId));

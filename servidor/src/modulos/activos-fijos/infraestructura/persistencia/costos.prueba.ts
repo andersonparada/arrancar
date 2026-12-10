@@ -133,7 +133,22 @@ describe('costos: lo que la base garantiza', () => {
 
   it('la clase de costo y el origen son de la lista', async () => {
     expect(await restriccion(costo({ claseDeCosto: 'revaluacion' as never }))).toBe('costos_clase_de_costo');
-    expect(await restriccion(costo({ origen: 'inventario' as never }))).toBe('costos_origen');
+    expect(await restriccion(costo({ origen: 'revaluacion' as never }))).toBe('costos_origen');
+  });
+
+  it('un costo de Inventarios lleva el documento de referencia y solo él (INV-AF)', async () => {
+    const sinReferencia = costo({ origen: 'inventario', claseDeCosto: 'construccion', documentoDeSoporte: null });
+    const referenciaAjena = costo({ referenciaDeOrigen: crypto.randomUUID() });
+    const completo = costo({
+      origen: 'inventario',
+      claseDeCosto: 'construccion',
+      documentoDeSoporte: null,
+      referenciaDeOrigen: crypto.randomUUID(),
+    });
+
+    expect(await restriccion(sinReferencia)).toBe('costos_de_inventario_completo');
+    expect(await restriccion(referenciaAjena)).toBe('costos_de_inventario_completo');
+    await expect(insertar(completo)).resolves.toBeTruthy();
   });
 
   it('un costo de división lleva su división y sus clases propias; las clases de división no van en otros costos (AFI-5)', async () => {

@@ -23,6 +23,7 @@ export class CrearMovimiento {
 
   /**
    * @throws CuentaBancariaInactiva si la cuenta está inactiva.
+   * @throws MonedaDeLaCuentaDistinta, TipoDeCambioNoDisponible o TipoAnteriorSinConfirmar si la moneda de la cuenta no cuadra.
    * @throws ConceptoObligatorio, ConceptoDeSistemaNoSeElige, ConceptoInactivo o ConceptoIncompatible si el concepto no sirve.
    * @throws DatosDeInteresesObligatorios, DatosDeInteresesNoAplican o InteresesNoCuadran si los intereses no van con el concepto.
    * @throws RequiereAprobacion si es una nota de débito que pide aprobación (`bancos.aprobaciones.*`): se envía como solicitud.
@@ -32,8 +33,8 @@ export class CrearMovimiento {
   ejecutar(operador: Operador, solicitud: SolicitudDeMovimiento): Promise<MovimientoRegistradoDto> {
     const { unidadDeTrabajo, repositorio, consultas, reglas, correlativos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { movimiento, reparto, ...delConcepto } = await this.nuevoMovimiento(operador, solicitud);
-      const avisos = await this.revisarLaCuenta(operador, solicitud, delConcepto);
+      const { movimiento, reparto, avisosDeMoneda, ...delConcepto } = await this.nuevoMovimiento(operador, solicitud);
+      const avisos = [...avisosDeMoneda, ...(await this.revisarLaCuenta(operador, solicitud, delConcepto))];
       await this.exigirCuotasPosibles(solicitud);
       await consultas.exigirReferencias(solicitud);
       if (!(await consultas.cuentaEstaActiva(solicitud.cuentaBancariaId))) throw new CuentaBancariaInactiva();
@@ -112,6 +113,7 @@ export class CrearMovimiento {
       movimientoId: movimiento.id.valor,
       conceptoDelMovimientoId: movimiento.instantanea().conceptoId,
       reparto,
+      montoEnQuetzales: movimiento.instantanea().montoEnQuetzales,
     });
   }
 
@@ -124,19 +126,30 @@ export class CrearMovimiento {
     reparto: RepartoResuelto | null;
     pideAprobacion: boolean;
     pideIntereses: boolean;
+    avisosDeMoneda: AvisoDeBancos[];
   }> {
     const { conceptoId, pideIntereses, pideAprobacion, reparto } = await this.conceptoDe(operador, solicitud);
     exigirInteresesCoherentes(solicitud, pideIntereses);
+    const { avisos: avisosDeMoneda, ...conversion } = await this.convertir(solicitud);
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-    const {
-      origen,
-      conceptos: _conceptos,
-      marcarParaCuentasPorPagar: _marca,
-      desdeSolicitud: _aprobada,
-      ...datos
-    } = solicitud;
-    const movimiento = Movimiento.crear(empresaId, { ...datos, conceptoId }, { origen });
-    return { movimiento, reparto, pideAprobacion, pideIntereses };
+    const movimiento = Movimiento.crear(
+      empresaId,
+      { ...datosDeLaNota(solicitud), conceptoId },
+      { origen: solicitud.origen, conversion },
+    );
+    return { movimiento, reparto, pideAprobacion, pideIntereses, avisosDeMoneda };
+  }
+
+  private convertir(solicitud: SolicitudDeMovimiento) {
+    const { cuentaBancariaId, fecha, monto, confirmarTipoAnterior, monedaEsperada, acordado } = solicitud;
+    return this.dependencias.conversion.delMovimiento({
+      cuentaBancariaId,
+      fecha,
+      monto,
+      confirmarTipoAnterior,
+      monedaEsperada,
+      acordado,
+    });
   }
 
   private async conceptoDe(operador: Operador, solicitud: SolicitudDeMovimiento) {
@@ -165,4 +178,19 @@ export class CrearMovimiento {
     if (!(await modulosDeOrigen.estaActivo(operador, MODULO_CUENTAS_POR_PAGAR))) throw new CuentasPorPagarInactivo();
     return conceptos.deSistema(operador, CLAVE_DE_PAGO_A_PROVEEDORES);
   }
+}
+
+/** Lo que el usuario escribió de la nota, sin lo que solo sirve a quien la pide (origen, reparto, moneda acordada). */
+function datosDeLaNota(solicitud: SolicitudDeMovimiento) {
+  const {
+    origen: _origen,
+    conceptos: _conceptos,
+    marcarParaCuentasPorPagar: _marca,
+    desdeSolicitud: _aprobada,
+    confirmarTipoAnterior: _confirmacion,
+    monedaEsperada: _monedaEsperada,
+    acordado: _acordado,
+    ...datos
+  } = solicitud;
+  return datos;
 }

@@ -75,15 +75,36 @@
     {
       "idx": 10,
       "version": "7",
-      "when": 1796840160905,
-      "tag": "0010_cu5_asignaciones",
+      "when": 1796840214328,
+      "tag": "0010_cu4_aplicaciones",
       "breakpoints": true
     },
     {
       "idx": 11,
       "version": "7",
-      "when": 1796840164180,
-      "tag": "0011_cu5_funciones",
+      "when": 1796840225297,
+      "tag": "0011_cu4_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796843054960,
+      "tag": "0012_cu4_funciones_con_articulo",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796865007117,
+      "tag": "0013_cu5_asignaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796865011685,
+      "tag": "0014_cu5_funciones",
       "breakpoints": true
     }
   ]

@@ -1,4 +1,5 @@
 import type { DatosDeChequeAnuladoEnElEvento } from './cuentas-por-pagar-cheques-anulados.contratos.js';
+import type { EfectoDePagoEnContrato, FormaDePagoEnContrato } from './cuentas-por-pagar-pagos.contratos.js';
 import type { DocumentoParaDestino, TipoDeDocumentoDeCompra } from './libro-de-compras.contratos.js';
 
 /**
@@ -137,7 +138,7 @@ declare module '../eventos/bus-eventos.js' {
       numero: number;
       contrasenaIds: string[];
       proveedorId: string;
-      forma: 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cuenta_de_apertura' | 'efectivo' | 'cheque_de_apertura';
+      forma: FormaDePagoEnContrato;
       fecha: string;
       posfechado: boolean;
       montoCentavos: number;
@@ -145,7 +146,7 @@ declare module '../eventos/bus-eventos.js' {
       cuentaBancariaId: string | null;
       retiroId: string | null;
       sinBancarizar: boolean;
-      efecto: 'banco' | 'transitoria_por_aplicar' | 'apertura' | 'correccion_de_error' | 'efectivo';
+      efecto: EfectoDePagoEnContrato;
       aplicaciones: Array<AplicacionDelPagoEnElEvento>;
     };
     /**
@@ -157,7 +158,7 @@ declare module '../eventos/bus-eventos.js' {
       pagoId: string;
       fecha: string;
       fechaDelPago: string;
-      efecto: 'banco' | 'transitoria_por_aplicar' | 'apertura' | 'correccion_de_error' | 'efectivo';
+      efecto: EfectoDePagoEnContrato;
       retiroId: string | null;
       antes: Array<AplicacionDelPagoEnElEvento>;
       despues: Array<AplicacionDelPagoEnElEvento>;
@@ -177,7 +178,7 @@ declare module '../eventos/bus-eventos.js' {
       fechaOriginal: string;
       anulacionEnBancos: 'sin_inverso' | 'con_inverso' | null;
       montoCentavos: number;
-      efecto: 'banco' | 'transitoria_por_aplicar' | 'apertura' | 'correccion_de_error' | 'efectivo';
+      efecto: EfectoDePagoEnContrato;
       movimientoId: string | null;
       retiroId: string | null;
     };

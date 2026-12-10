@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
+import { monedas } from '../../../core/monedas/infraestructura/persistencia/monedas.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { TipoDeCuenta } from '../../dominio/datos-de-tarjeta.js';
 import { esquemaBancos } from './esquema.tablas.js';
@@ -43,6 +44,11 @@ export const cuentasBancarias = esquemaBancos.table(
     ultimos4: char('ultimos_4', { length: 4 }),
     /** La tarjeta en la otra moneda de una tarjeta bimonetaria; el dominio exige mismo emisor y otra moneda. */
     tarjetaPrincipalId: uuid().references((): AnyPgColumn => cuentasBancarias.id),
+    /** La moneda de la cuenta (multimoneda); solo cambia mientras no tenga movimientos (la llave compuesta de los movimientos lo impide). */
+    moneda: char({ length: 3 })
+      .notNull()
+      .default('GTQ')
+      .references(() => monedas.codigo),
     observaciones: text(),
     activo: boolean().default(true).notNull(),
     ...marcasDeTiempo,
@@ -54,6 +60,9 @@ export const cuentasBancarias = esquemaBancos.table(
     index('cuentas_bancarias_banco_idx').on(t.bancoId),
     /** Para las llaves compuestas con la empresa (cortes de tarjeta y Ventas y cobros). */
     unique('cuentas_bancarias_id_empresa_unico').on(t.id, t.empresaId),
+    /** Destino de las llaves compuestas con la moneda (movimientos y transferencias). */
+    unique('cuentas_bancarias_id_moneda_unico').on(t.id, t.moneda),
+    index('cuentas_bancarias_moneda_idx').on(t.empresaId, t.moneda),
     ...restriccionesDeTarjeta(t),
     politicaPorEmpresa(),
   ],

@@ -33,6 +33,8 @@ const salida = (cambios: Partial<SalidaEscrita> = {}): SalidaEscrita => ({
   departamentoId: null,
   entregadoA: ' Pedro ',
   conLibroDeCompras: true,
+  conActivosFijos: false,
+  activoFijoId: null,
   observaciones: null,
   renglones: [renglon()],
   ...cambios,
@@ -95,9 +97,39 @@ describe('salida por consumo', () => {
     expect(planDeSalida(consumo)).toMatchObject({ destino: 'consumo_interno', conceptoDeGastoId: null });
   });
 
-  it('los destinos de Activos fijos todavía no están disponibles', () => {
-    expect(() => planDeSalida(salida({ destino: 'obra_de_activo_fijo' }))).toThrow(DestinoNoDisponible);
-    expect(() => planDeSalida(salida({ destino: 'mantenimiento_de_activo_fijo' }))).toThrow(DestinoNoDisponible);
+  it('los destinos de Activos fijos solo se ofrecen con el módulo activo', () => {
+    const conActivo = { activoFijoId: 'af1' };
+    expect(() => planDeSalida(salida({ destino: 'obra_de_activo_fijo', ...conActivo }))).toThrow(DestinoNoDisponible);
+    expect(() => planDeSalida(salida({ destino: 'mantenimiento_de_activo_fijo', ...conActivo }))).toThrow(
+      DestinoNoDisponible,
+    );
     expect(() => planDeSalida(salida({ destino: 'otro' as never }))).toThrow(DocumentoInvalido);
+  });
+
+  it('a obra o uso propio lleva el activo y ningún concepto de gasto', () => {
+    const obra = salida({ destino: 'obra_de_activo_fijo', conActivosFijos: true, activoFijoId: 'af1' });
+
+    expect(planDeSalida(obra)).toMatchObject({
+      destino: 'obra_de_activo_fijo',
+      activoFijoId: 'af1',
+      conceptoDeGastoId: null,
+    });
+    expect(() => planDeSalida({ ...obra, activoFijoId: null })).toThrow(DocumentoInvalido);
+  });
+
+  it('a mantenimiento lleva el activo y el concepto de gasto', () => {
+    const mantenimiento = salida({
+      destino: 'mantenimiento_de_activo_fijo',
+      conActivosFijos: true,
+      activoFijoId: 'af1',
+    });
+
+    expect(planDeSalida(mantenimiento)).toMatchObject({ activoFijoId: 'af1', conceptoDeGastoId: 'c1' });
+    expect(() => planDeSalida({ ...mantenimiento, conceptoDeGastoId: null })).toThrow(DocumentoInvalido);
+    expect(() => planDeSalida({ ...mantenimiento, activoFijoId: null })).toThrow(DocumentoInvalido);
+  });
+
+  it('a gasto ignora un activo que se haya mandado de más', () => {
+    expect(planDeSalida(salida({ activoFijoId: 'af1' }))).toMatchObject({ destino: 'gasto', activoFijoId: null });
   });
 });

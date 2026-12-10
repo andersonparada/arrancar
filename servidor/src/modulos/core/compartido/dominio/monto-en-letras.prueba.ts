@@ -52,4 +52,18 @@ describe('montoEnLetras en un cheque (mayúsculas con tilde)', () => {
         'NOVECIENTOS NOVENTA Y NUEVE MIL NOVECIENTOS NOVENTA Y NUEVE QUETZALES CON 99/100',
     );
   });
+
+  describe('con la moneda del catálogo (V-10)', () => {
+    const dolares = { singular: 'DÓLAR', plural: 'DÓLARES' };
+
+    it.each([
+      [100, 'UN DÓLAR CON 00/100'],
+      [10000, 'CIEN DÓLARES CON 00/100'],
+      [100025, 'MIL DÓLARES CON 25/100'],
+      [2100, 'VEINTIÚN DÓLARES CON 00/100'],
+      [100000000, 'UN MILLÓN DE DÓLARES CON 00/100'],
+    ])('%i centavos en dólares se leen «%s»', (centavos, texto) => {
+      expect(montoEnLetras(centavos, dolares).toLocaleUpperCase('es-GT')).toBe(texto);
+    });
+  });
 });

@@ -1,0 +1,116 @@
+import { ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { apiAplicaciones, type Aplicacion, type SanidadDelAnimal } from '../../servicios/aplicaciones.api';
+import { usarCatalogos } from '../catalogos/usar-catalogos';
+import { claveNueva } from '../pesos/captura-de-manga';
+import {
+  aplicacionNueva,
+  datosDeAplicacion,
+  erroresDeAplicacion,
+  type EdicionDeAplicacion,
+} from './edicion-de-aplicacion';
+
+type Enviar = ReturnType<typeof usarFormulario>['enviar'];
+
+/** La ventana de aplicar un producto al animal: al guardar, recarga la sanidad. */
+function usarVentanaDeAplicacion(animalId: string, recargar: () => Promise<void>) {
+  const sesion = usarSesion();
+  const { enviando, errores, enviar } = usarFormulario();
+  const edicion = ref<EdicionDeAplicacion>(aplicacionNueva());
+  /** La misma clave para todos los intentos de guardar lo mismo: si la señal se cae, no se duplica. */
+  let clave = claveNueva();
+
+  function abrir(): void {
+    edicion.value = { ...aplicacionNueva(sesion.usuario?.nombre ?? ''), abierta: true };
+    errores.value = {};
+    clave = claveNueva();
+  }
+
+  async function guardar(): Promise<void> {
+    const datos = datosDeAplicacion(edicion.value, animalId, clave);
+    if (!datos) {
+      errores.value = erroresDeAplicacion(edicion.value);
+      return;
+    }
+    if (!(await enviar(() => apiAplicaciones.registrar({ ...datos, jornadaId: null })))) return;
+    usarAvisos().exito('Aplicación registrada.');
+    edicion.value.abierta = false;
+    await recargar();
+  }
+
+  return { edicion, enviando, errores, abrir, guardar };
+}
+
+/** Eliminar una aplicación anotada por error (las que no descargaron inventario), después de decir cuál es. */
+function usarEliminacionDeAplicacion(recargar: () => Promise<void>, enviar: Enviar) {
+  const avisos = usarAvisos();
+
+  async function eliminar(aplicacion: Aplicacion): Promise<void> {
+    const confirmado = await avisos.confirmar({
+      titulo: 'Eliminar aplicación',
+      mensaje:
+        `¿Eliminar la aplicación de ${aplicacion.productoNombre} del ${formatearFecha(aplicacion.fecha)}? ` +
+        'Es para una que se anotó por error: desaparece de la sanidad del animal y su retiro se recalcula.',
+      textoConfirmar: 'Eliminar',
+      peligroso: true,
+    });
+    if (!confirmado || !(await enviar(() => apiAplicaciones.eliminar(aplicacion.id)))) return;
+    avisos.exito('Aplicación eliminada.');
+    await recargar();
+  }
+
+  return { eliminar };
+}
+
+/** Anular con motivo una aplicación que descargó inventario. */
+function usarAnulacionDeAplicacion(recargar: () => Promise<void>, enviar: Enviar) {
+  const anulando = ref<Aplicacion | null>(null);
+  const motivo = ref('');
+
+  async function anular(): Promise<void> {
+    const aplicacion = anulando.value;
+    if (!aplicacion || !(await enviar(() => apiAplicaciones.anular(aplicacion.id, motivo.value.trim())))) return;
+    usarAvisos().exito('Aplicación anulada.');
+    anulando.value = null;
+    await recargar();
+  }
+
+  function pedirAnulacion(aplicacion: Aplicacion): void {
+    motivo.value = '';
+    anulando.value = aplicacion;
+  }
+
+  return { anulando, motivo, anular, pedirAnulacion };
+}
+
+/** La pestaña Sanidad de la ficha del animal: sus aplicaciones, su retiro vigente, y aplicar o corregir. */
+export function usarSanidadDelAnimal(animalId: string) {
+  const sesion = usarSesion();
+  const catalogos = usarCatalogos(['ganaderia.sanidad.crear']);
+  const {
+    datos: sanidad,
+    cargando,
+    cargar,
+  } = usarCarga<SanidadDelAnimal | null>(
+    () => (sesion.puede('ganaderia.sanidad.ver') ? apiAplicaciones.sanidadDelAnimal(animalId) : Promise.resolve(null)),
+    null,
+    'No se pudo cargar la sanidad del animal.',
+  );
+  const ventana = usarVentanaDeAplicacion(animalId, cargar);
+  const formularioDeRetiro = usarFormulario();
+
+  return {
+    sanidad,
+    cargando,
+    productos: catalogos.productosParaAplicar,
+    ventana,
+    erroresDeAnulacion: formularioDeRetiro.errores,
+    enviandoAnulacion: formularioDeRetiro.enviando,
+    ...usarEliminacionDeAplicacion(cargar, formularioDeRetiro.enviar),
+    ...usarAnulacionDeAplicacion(cargar, formularioDeRetiro.enviar),
+  };
+}

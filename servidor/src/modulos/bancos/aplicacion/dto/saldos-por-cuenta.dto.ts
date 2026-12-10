@@ -36,6 +36,8 @@ export interface SaldoDeCuentaDto {
   cuentaBancariaNombre: string;
   bancoNombre: string | null;
   numero: string;
+  /** La moneda de la cuenta: todos sus montos van en ella (nunca se suman monedas distintas). */
+  moneda: string;
   activo: boolean;
   tipo: TipoDeCuenta;
   /** Solo tarjetas de crédito. */
@@ -72,9 +74,23 @@ export interface TotalDeSaldosDto {
   disponible: string;
 }
 
+/** Los totales sin compensar de las cuentas de una misma moneda. */
+export interface TotalesDeUnaMonedaDto {
+  moneda: string;
+  bancos: TotalDeSaldosDto;
+  sobregiros: TotalDeSaldosDto;
+  tarjetas: TotalDeSaldosDto;
+  tarjetasConSaldoAFavor: TotalDeSaldosDto;
+}
+
 export interface ReporteDeSaldosPorCuentaDto {
   fecha: string;
   cuentas: SaldoDeCuentaDto[];
+  /**
+   * Los totales de abajo (`bancos`, `sobregiros`, `tarjetas` y `tarjetasConSaldoAFavor`) son los de las cuentas en
+   * quetzales; los de cada moneda, quetzales incluidos, están en `porMoneda` (quetzales primero, luego por código).
+   */
+  porMoneda: TotalesDeUnaMonedaDto[];
   /** Cuentas con saldo en libros de cero o positivo. */
   bancos: TotalDeSaldosDto;
   /** Cuentas con saldo en libros negativo, en valor absoluto (una tarjeta de crédito no es un sobregiro). */

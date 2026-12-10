@@ -149,10 +149,13 @@ export class MovimientosEnMemoria implements RepositorioMovimientos, ConsultasMo
 
   /** Las tarjetas de crédito que las pruebas dan de alta, con su límite; las demás cuentas son monetarias. */
   readonly tarjetas = new Map<string, string | null>();
-  perfilDe = async (id: string): ReturnType<ConsultasMovimientos['perfilDe']> =>
-    this.tarjetas.has(id)
-      ? { tipo: 'tarjeta_de_credito', limiteDeCredito: this.tarjetas.get(id) ?? null }
-      : { tipo: 'monetaria', limiteDeCredito: null };
+  /** La moneda de las cuentas que las pruebas dan en moneda extranjera; las demás son en quetzales. */
+  readonly monedas = new Map<string, string>();
+  perfilDe = async (id: string): ReturnType<ConsultasMovimientos['perfilDe']> => ({
+    tipo: this.tarjetas.has(id) ? 'tarjeta_de_credito' : 'monetaria',
+    moneda: this.monedas.get(id) ?? 'GTQ',
+    limiteDeCredito: this.tarjetas.get(id) ?? null,
+  });
 
   async saldoDe(cuentaBancariaId: string): Promise<string> {
     const efectos = this.deLaCuenta(cuentaBancariaId).map((movimiento) => movimiento.efectoEnCentavos);
@@ -224,11 +227,8 @@ export class MovimientosEnMemoria implements RepositorioMovimientos, ConsultasMo
   hechosDe(movimientoId: string): HechosDeUnMovimiento {
     const movimiento = this.registros.get(movimientoId);
     if (!movimiento) throw new RecursoNoEncontrado('El movimiento');
-    return hechosDe(
-      movimiento,
-      this.marcadosEnConciliacion.get(movimientoId) ?? null,
-      this.hechosDeLaCuenta(movimiento),
-    );
+    const marcado = this.marcadosEnConciliacion.get(movimientoId) ?? null;
+    return hechosDe(movimiento, marcado, this.hechosDeLaCuenta(movimiento));
   }
 
   /** La condición «para abono en cuenta» del movimiento; para el doble de cheques. */

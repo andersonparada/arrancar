@@ -25,6 +25,7 @@ export class RetencionesDelLibroDrizzle implements RetencionesDelLibro {
       .select({
         cargoId: documentos.id,
         impuesto: retenciones.impuesto,
+        regla: retenciones.regla,
         monto: retenciones.monto,
         fecha: retenciones.fecha,
         constanciaNumero: retenciones.constanciaNumero,

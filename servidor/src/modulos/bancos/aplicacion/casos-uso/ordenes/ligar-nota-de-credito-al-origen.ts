@@ -5,6 +5,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { nombreDelModulo } from '../../../dominio/conceptos-reservados.js';
+import { MonedaDeLaCuentaDistinta } from '../../../dominio/errores-de-moneda.js';
 import { NotaMarcadaNoLigable } from '../../../dominio/errores-de-cheque-de-apertura.js';
 import { ModuloDeOrigenInactivo } from '../../../dominio/errores-de-origen.js';
 import { ligarNotaDeCredito } from '../../../dominio/ligadura-de-cheque-de-apertura.js';
@@ -39,6 +40,7 @@ export class LigarNotaDeCreditoAlOrigen {
   /**
    * @throws RecursoNoEncontrado si la nota no existe.
    * @throws NotaMarcadaNoLigable si está marcada para otro módulo.
+   * @throws MonedaDeLaCuentaDistinta si la nota es de una cuenta en moneda extranjera.
    * @throws ModuloDeOrigenInactivo si el módulo que lo pide está apagado.
    * @throws PagoSustitutoConOrigen si ya tiene origen; NotaDeCreditoNoLigable si no es un crédito suelto y vigente.
    */
@@ -59,6 +61,7 @@ export class LigarNotaDeCreditoAlOrigen {
     if (!movimiento) throw new RecursoNoEncontrado('El movimiento');
     const anterior = await consultas.obtener(datos.movimientoId);
     if (anterior.marcadaParaModulo) throw new NotaMarcadaNoLigable();
+    if (anterior.moneda !== 'GTQ') throw new MonedaDeLaCuentaDistinta({ esperada: 'GTQ', cuenta: anterior.moneda });
     const concepto = await conceptos.deSistema(operador, 'deposito_de_efectivo_cobrado');
     const ligada = ligarNotaDeCredito(movimiento.instantanea(), {
       origen: datos.origen,

@@ -4,7 +4,7 @@ export type * from './tipos-de-consulta-de-pagos';
 
 /** Las formas que se registran desde «Nuevo pago»; el efectivo tiene su propia pantalla. */
 export type FormaDePagoNuevo =
-  'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cuenta_de_apertura' | 'cheque_de_apertura';
+  'cheque' | 'nota_de_debito' | 'tarjeta' | 'nota_ligada' | 'cuenta_de_apertura' | 'cheque_de_apertura';
 export type FormaDePago = FormaDePagoNuevo | 'efectivo';
 export type EstadoDeUnPago = 'vigente' | 'anulado';
 /** Los cinco estados de pago de un cargo, iguales en la lista, la ficha, la contraseña y los reportes. */
@@ -104,6 +104,10 @@ export interface CuentaParaPagar {
   numero: string;
   saldoCentavos: number;
   chequeras: ChequeraParaPagar[];
+  /** Con `conTarjetas` el servidor suma las tarjetas de crédito; las demás son cuentas de siempre. */
+  tipo?: 'monetaria' | 'ahorro' | 'tarjeta_de_credito';
+  limiteDeCreditoCentavos?: number | null;
+  saldoPorPagarCentavos?: number | null;
 }
 
 export interface MediosDePago {
@@ -149,6 +153,7 @@ export type SolicitudDePago =
       paraAbonoEnCuenta: boolean;
     })
   | (SolicitudBase & { forma: 'nota_de_debito'; cuentaBancariaId: string })
+  | (SolicitudBase & { forma: 'tarjeta'; cuentaBancariaId: string })
   | (SolicitudBase & { forma: 'nota_ligada'; movimientoId: string })
   | (Omit<SolicitudBase, 'diferencias'> & {
       forma: 'cuenta_de_apertura';

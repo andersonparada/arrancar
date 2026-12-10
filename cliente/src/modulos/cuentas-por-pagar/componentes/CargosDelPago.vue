@@ -7,6 +7,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import { textoDeCentavos } from '../composables/dinero';
 import { esFormaDeApertura, type EdicionDePago } from '../composables/pagos/edicion-de-pago';
 import { gruposIncluidos, gruposPorAgregar } from '../composables/pagos/grupos-del-pago';
+import { descuentaRetencion } from '../composables/pagos/vista-del-pago';
 import { tituloDeDocumento } from '../composables/detalles-de-documento';
 import type { ParaPagar } from '../servicios/tipos-de-pagos';
 import FilaDeCargoDelPago from './FilaDeCargoDelPago.vue';
@@ -74,6 +75,7 @@ const alternarDiferencia = (cargoId: string): void => {
           :tope="datos.topeDiferencia"
           :error="errores[`monto.${cargo.id}`]"
           :puede-saldar="puedeSaldar && !esFormaDeApertura(edicion.forma)"
+          :descuenta-retencion="descuentaRetencion(edicion.forma)"
           :saldada="edicion.diferencias.includes(cargo.id)"
           @alternar-diferencia="alternarDiferencia(cargo.id)"
         />

@@ -54,6 +54,7 @@ function errorDeLaNota(total: number, nota: NotaParaLigar | null): string | null
 const MEDIOS_FALTANTES: Record<EdicionDePago['forma'], string | null> = {
   cheque: 'Escoja la chequera con la que va a pagar.',
   nota_de_debito: 'Escoja la cuenta bancaria que se va a debitar.',
+  tarjeta: 'Escoja la tarjeta con la que se hizo la compra.',
   nota_ligada: null,
   cuenta_de_apertura: null,
   cheque_de_apertura: null,

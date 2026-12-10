@@ -22,6 +22,7 @@ import type {
 import type { DependenciasDelKardex } from '../aplicacion/kardex/dependencias-del-kardex.js';
 import type { ClaseDeDocumento } from '../dominio/documento.js';
 import {
+  ActivosFijosFijos,
   BodegasEnConteoFijas,
   CargaInicialFija,
   LibroDeComprasFijo,
@@ -70,6 +71,7 @@ export class EscenarioDelKardex {
   readonly transito = new TransitoFijo();
   readonly conteoEnCurso = new BodegasEnConteoFijas();
   readonly libroDeCompras = new LibroDeComprasFijo();
+  readonly activosFijos = new ActivosFijosFijos();
   readonly dependencias: DependenciasDelKardex;
 
   constructor() {
@@ -92,6 +94,7 @@ export class EscenarioDelKardex {
       conteoEnCurso: this.conteoEnCurso,
       metodoInicial: this.metodoInicial,
       libroDeCompras: this.libroDeCompras,
+      activosFijos: this.activosFijos,
     };
   }
 
@@ -121,6 +124,7 @@ export class EscenarioDelKardex {
       conceptoDeGastoId: 'concepto-1',
       localidadId: null,
       departamentoId: null,
+      activoFijoId: null,
       entregadoA: null,
       observaciones: null,
       renglones: [{ articuloId: ARTICULO, loteId: null, cantidad, unidadId: null, costoTotal: null }],

@@ -1,0 +1,93 @@
+import type { EstadoDeAplicacion, ViaDeAplicacion } from '../../dominio/aplicacion-sanitaria.js';
+import type { UnidadDeDosis } from '../../dominio/producto-sanitario.js';
+
+/** Una aplicación tal como la ven la lista y la ficha. */
+export interface AplicacionDto {
+  id: string;
+  animalId: string;
+  arete: string | null;
+  fecha: string;
+  productoId: string;
+  productoNombre: string;
+  motivo: string | null;
+  dosis: string | null;
+  unidadDeDosis: UnidadDeDosis | null;
+  via: ViaDeAplicacion | null;
+  aplicadoPor: string | null;
+  retiroDeLecheHasta: string | null;
+  retiroDeCarneHasta: string | null;
+  jornadaId: string | null;
+  documentoDeInventarioId: string | null;
+  estado: EstadoDeAplicacion;
+  anuladoEn: string | null;
+  motivoDeAnulacion: string | null;
+}
+
+/**
+ * Lo que se recibe para registrar una aplicación, ya validado en su forma. Los días de retiro son opcionales: sin ellos
+ * se toman los del producto; con ellos manda lo que dice la etiqueta del frasco.
+ */
+export interface SolicitudDeAplicacion {
+  animalId: string;
+  fecha: string;
+  productoId: string;
+  motivo: string | null;
+  dosis: string | null;
+  unidadDeDosis: UnidadDeDosis | null;
+  via: ViaDeAplicacion | null;
+  aplicadoPor: string | null;
+  diasDeRetiroDeLeche: number | null;
+  diasDeRetiroDeCarne: number | null;
+  jornadaId: string | null;
+  claveDeCaptura: string | null;
+}
+
+/** La serie de una jornada: hasta 1,000 aplicaciones que se guardan todas o ninguna. */
+export interface SolicitudDeAplicacionesEnSerie {
+  jornadaId: string | null;
+  aplicaciones: Omit<SolicitudDeAplicacion, 'jornadaId'>[];
+}
+
+/** Lo que devuelve registrar una aplicación: la aplicación y si era el reintento de una ya guardada. */
+export interface AplicacionRegistradaDto {
+  aplicacion: AplicacionDto;
+  repetido: boolean;
+}
+
+export interface SolicitudDeAnulacionDeAplicacion {
+  motivo: string;
+}
+
+export interface FiltroDeAplicaciones {
+  animalId?: string;
+  productoId?: string;
+  jornadaId?: string;
+  desde?: string;
+  hasta?: string;
+}
+
+/** La clase de retiro que se pide en la lista «En retiro». */
+export type ClaseDeRetiro = 'leche' | 'carne';
+
+export interface FiltroDeEnRetiro {
+  clase?: ClaseDeRetiro;
+  localidadId?: string;
+}
+
+/** Un animal que sigue en retiro, con lo que más dura de cada clase entre sus aplicaciones vigentes. */
+export interface AnimalEnRetiroDto {
+  animalId: string;
+  arete: string | null;
+  localidadId: string;
+  retiroDeLecheHasta: string | null;
+  retiroDeCarneHasta: string | null;
+}
+
+/** La sanidad de un animal: sus aplicaciones, de la más reciente a la más antigua, y hasta cuándo sigue en retiro. */
+export interface SanidadDelAnimalDto {
+  aplicaciones: AplicacionDto[];
+  retiroDeLecheHasta: string | null;
+  retiroDeCarneHasta: string | null;
+  enRetiroDeLeche: boolean;
+  enRetiroDeCarne: boolean;
+}

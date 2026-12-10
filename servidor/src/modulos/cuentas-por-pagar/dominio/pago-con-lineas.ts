@@ -45,7 +45,7 @@ export interface PagoConLineas {
  * una orden a Bancos y su conciliación decide si se puede anular. La nota ligada no: es de varios pagos.
  */
 export const creoSuMovimiento = ({ forma }: Pick<PagoConLineas, 'forma'>): boolean =>
-  forma === 'cheque' || forma === 'nota_de_debito' || forma === 'cheque_de_apertura';
+  forma === 'cheque' || forma === 'nota_de_debito' || forma === 'cheque_de_apertura' || forma === 'tarjeta';
 
 /** La cuenta de apertura y el cheque de apertura solo cubren saldos iniciales: lo que ya se debía al corte. */
 export const esDeLaApertura = ({ forma }: Pick<PagoConLineas, 'forma'>): boolean =>

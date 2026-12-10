@@ -20,6 +20,7 @@ import {
   prepararEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { conMontoEnQuetzales, conMontosConvertidos } from './quetzales.soporte.js';
 import { prepararBancos } from './movimientos-de-bancos.soporte.js';
 import { pagos } from './pagos.tablas.js';
 
@@ -59,24 +60,28 @@ async function cargoConPago(pago?: { monto: string; fecha: string }): Promise<st
     });
     const [fila] = await tx
       .insert(pagos)
-      .values({
+      .values(
+        conMontoEnQuetzales({
+          empresaId: e.empresaA1,
+          proveedorId: e.proveedorA,
+          numero: secuencia,
+          forma: 'cheque' as const,
+          fecha: pago.fecha,
+          monto: pago.monto,
+          movimientoId,
+        }),
+      )
+      .returning();
+    await tx.insert(aplicacionesDePagos).values(
+      conMontosConvertidos({
         empresaId: e.empresaA1,
         proveedorId: e.proveedorA,
-        numero: secuencia,
-        forma: 'cheque',
-        fecha: pago.fecha,
+        pagoId: fila!.id,
+        contrasenaId: contrasena!.id,
+        cargoId: cargo.id,
         monto: pago.monto,
-        movimientoId,
-      })
-      .returning();
-    await tx.insert(aplicacionesDePagos).values({
-      empresaId: e.empresaA1,
-      proveedorId: e.proveedorA,
-      pagoId: fila!.id,
-      contrasenaId: contrasena!.id,
-      cargoId: cargo.id,
-      monto: pago.monto,
-    });
+      }),
+    );
   });
   return cargo.id;
 }

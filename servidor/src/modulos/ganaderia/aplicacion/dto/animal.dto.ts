@@ -33,6 +33,8 @@ export interface AnimalDto {
   localidadNombre: string;
   parcelaId: string | null;
   parcelaNombre: string | null;
+  loteId: string | null;
+  loteNombre: string | null;
   origen: OrigenDeAnimal;
   propiedad: Propiedad;
   /** De quién es, si no es propio (de la propiedad vigente). */
@@ -87,6 +89,7 @@ export interface FiltroDeAnimales {
   texto?: string;
   localidadId?: string;
   parcelaId?: string;
+  loteId?: string;
   especie?: Especie;
   categoria?: string;
   propiedad?: Propiedad;

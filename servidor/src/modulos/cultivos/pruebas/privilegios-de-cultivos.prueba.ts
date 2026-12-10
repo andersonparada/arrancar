@@ -39,26 +39,49 @@ async function puedeActualizarColumna(tabla: string, columna: string): Promise<b
 }
 
 describe('tablas que solo se agregan (sin update ni delete)', () => {
-  it.each(['costos_del_ciclo', 'trabajadores_de_labor'])('%s solo admite insert', async (tabla) => {
+  it.each([
+    ['costos_del_ciclo', 'monto'],
+    ['trabajadores_de_labor', 'monto'],
+    ['renglones_de_aplicacion', 'costo'],
+    ['recalculos_de_insumos', 'diferencia'],
+  ])('%s solo admite insert', async (tabla, columnaDeDinero) => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
     expect(await tiene(tabla, 'UPDATE')).toBe(false);
     expect(await tiene(tabla, 'DELETE')).toBe(false);
-    expect(await puedeActualizarColumna(tabla, 'monto')).toBe(false);
+    expect(await puedeActualizarColumna(tabla, columnaDeDinero)).toBe(false);
   });
 });
 
 describe('tablas que no se borran y solo cambian en lo permitido', () => {
-  it.each(['labores', 'asignaciones', 'ciclos', 'plantaciones'])('%s no admite delete', async (tabla) => {
-    expect(await tiene(tabla, 'INSERT')).toBe(true);
-    expect(await tiene(tabla, 'DELETE')).toBe(false);
-    expect(await tiene(tabla, 'UPDATE')).toBe(false);
-  });
+  it.each(['labores', 'aplicaciones', 'asignaciones', 'ciclos', 'plantaciones'])(
+    '%s no admite delete',
+    async (tabla) => {
+      expect(await tiene(tabla, 'INSERT')).toBe(true);
+      expect(await tiene(tabla, 'DELETE')).toBe(false);
+      expect(await tiene(tabla, 'UPDATE')).toBe(false);
+    },
+  );
 
   it('una labor solo cambia en las columnas de la anulación', async () => {
     expect(await puedeActualizarColumna('labores', 'estado')).toBe(true);
     expect(await puedeActualizarColumna('labores', 'motivo_de_anulacion')).toBe(true);
     for (const columna of ['tarifa', 'costo_de_jornales', 'carga_laboral', 'jornales', 'ciclo_id', 'fecha']) {
       expect(await puedeActualizarColumna('labores', columna), columna).toBe(false);
+    }
+  });
+
+  it('una aplicación solo cambia en las columnas de la anulación: su costo lo cambia solo la función del recálculo', async () => {
+    expect(await puedeActualizarColumna('aplicaciones', 'estado')).toBe(true);
+    expect(await puedeActualizarColumna('aplicaciones', 'motivo_de_anulacion')).toBe(true);
+    for (const columna of [
+      'costo_total',
+      'documento_de_inventario_id',
+      'bodega_id',
+      'ciclo_id',
+      'fecha',
+      'carencia_hasta',
+    ]) {
+      expect(await puedeActualizarColumna('aplicaciones', columna), columna).toBe(false);
     }
   });
 
@@ -103,7 +126,10 @@ const TABLAS_RESTRINGIDAS = [
   'costos_del_ciclo',
   'trabajadores_de_labor',
   'labores',
+  'aplicaciones',
   'asignaciones',
+  'renglones_de_aplicacion',
+  'recalculos_de_insumos',
   'ciclos',
   'plantaciones',
 ];
@@ -142,6 +168,20 @@ describe('funciones de la base', () => {
   });
 });
 
+describe('funciones del recálculo de insumos', () => {
+  it('arrancar_app las ejecuta y public no', async () => {
+    const { rows } = await conexion.query<{ firma: string; app: boolean; publico: boolean }>(
+      `select f as firma, has_function_privilege('arrancar_app', f, 'EXECUTE') as app,
+              has_function_privilege('public', f, 'EXECUTE') as publico
+       from unnest(array['cultivos.aplicaciones_de_movimientos(uuid[])',
+                         'cultivos.registrar_recalculo_de_insumo(uuid, uuid, uuid, date, numeric)']) as f`,
+    );
+
+    expect(rows).toHaveLength(2);
+    for (const fila of rows) expect(fila, fila.firma).toMatchObject({ app: true, publico: false });
+  });
+});
+
 describe('lo que Cultivos necesita de otros esquemas', () => {
   it('arrancar_app puede bloquear con for share el documento y el movimiento que asigna (pide update)', async () => {
     const { rows } = await conexion.query<{ tabla: string; ok: boolean }>(
@@ -165,8 +205,8 @@ describe('llaves hacia ciclos y plantaciones', () => {
        join pg_class d on d.oid = f.confrelid
        join pg_namespace n on n.oid = o.relnamespace
        where f.contype = 'f' and n.nspname = 'cultivos' and d.relname in ('ciclos', 'plantaciones')
-         and o.relname in ('labores', 'asignaciones', 'costos_del_ciclo', 'trabajadores_de_labor',
-                           'parcelas_de_ciclos', 'renglones_de_presupuesto')`,
+         and o.relname in ('labores', 'aplicaciones', 'asignaciones', 'costos_del_ciclo', 'trabajadores_de_labor', 'parcelas_de_ciclos',
+                           'renglones_de_presupuesto')`,
     );
 
     expect(rows.length).toBeGreaterThan(0);
@@ -182,4 +222,22 @@ describe('todas las tablas del esquema', () => {
 
     expect(rows.map((fila) => fila.tabla)).toEqual([...TABLAS_LIBRES, ...TABLAS_RESTRINGIDAS].sort());
   });
+});
+
+describe('funciones de uso de ciclos y rubros (CU-3, CU-4 y CU-5)', () => {
+  it.each(['ciclo_con_movimientos', 'rubro_en_uso'])(
+    '%s sigue mirando las aplicaciones y las asignaciones a la vez',
+    async (funcion) => {
+      const { rows } = await conexion.query<{ definicion: string }>(
+        `select pg_get_functiondef(p.oid) as definicion from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'cultivos' and p.proname = $1`,
+        [funcion],
+      );
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.definicion).toContain('cultivos.aplicaciones');
+      expect(rows[0]!.definicion).toContain('cultivos.asignaciones');
+      expect(rows[0]!.definicion).toContain('cultivos.labores');
+    },
+  );
 });

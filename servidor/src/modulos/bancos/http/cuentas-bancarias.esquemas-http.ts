@@ -24,6 +24,16 @@ export const esquemaCuentaBancaria = z.object({
   ultimos4: textoOpcional(4),
   tarjetaPrincipalId: idOpcional(),
   observaciones: textoOpcional(2000),
+  /** Sin moneda, quetzales; al corregir, sin moneda se conserva la que tiene. */
+  moneda: z.preprocess(
+    (valor) => (valor === null || (typeof valor === 'string' && valor.trim() === '') ? undefined : valor),
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{3}$/, 'La moneda es un código de tres letras.')
+      .transform((codigo) => codigo.toUpperCase())
+      .optional(),
+  ),
   activo: z.boolean().default(true),
 });
 

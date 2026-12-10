@@ -82,6 +82,7 @@ describe('formas de pago disponibles', () => {
     expect(formasDisponibles(todos, [inicial])).toEqual([
       'cheque',
       'nota_de_debito',
+      'tarjeta',
       'nota_ligada',
       'cheque_de_apertura',
       'cuenta_de_apertura',
@@ -91,7 +92,7 @@ describe('formas de pago disponibles', () => {
   });
 
   it('las dos formas de apertura solo se ofrecen si el proveedor tiene saldos iniciales', () => {
-    expect(formasDisponibles(todos, [delLibro])).toEqual(['cheque', 'nota_de_debito', 'nota_ligada']);
+    expect(formasDisponibles(todos, [delLibro])).toEqual(['cheque', 'nota_de_debito', 'tarjeta', 'nota_ligada']);
     expect(formasDisponibles(todos, null)).toContain('cheque_de_apertura');
   });
 });

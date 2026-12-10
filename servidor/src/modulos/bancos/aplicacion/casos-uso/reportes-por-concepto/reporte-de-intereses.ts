@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import { armarReporteDeIntereses } from '../../calculo-de-intereses.js';
+import { armarReporteDeIntereses, conEquivalentes } from '../../calculo-de-intereses.js';
 import type { FiltroDeIntereses, ReporteDeInteresesDto } from '../../dto/intereses.dto.js';
 import type { ConsultasDeIntereses } from '../../puertos/consultas-de-intereses.js';
 
@@ -22,7 +22,7 @@ export class ReporteDeIntereses {
       if (filtro.cuentaBancariaId) await consultas.exigirCuenta(filtro.cuentaBancariaId);
       const notas = await consultas.listar(filtro);
       const notasSinDatos = await consultas.contarSinDatos(filtro);
-      return armarReporteDeIntereses(notas, { filtro, notasSinDatos });
+      return armarReporteDeIntereses(notas.map(conEquivalentes), { filtro, notasSinDatos });
     });
   }
 }

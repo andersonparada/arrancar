@@ -45,6 +45,7 @@ export const esquemaSalida = z.object({
   conceptoDeGastoId: idOpcional(),
   localidadId: idOpcional(),
   departamentoId: idOpcional(),
+  activoFijoId: idOpcional(),
   entregadoA: textoOpcional(150),
   observaciones: textoOpcional(500),
   renglones,

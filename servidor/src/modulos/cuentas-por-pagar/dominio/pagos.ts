@@ -5,7 +5,7 @@ import { numeroDeContrasena } from './contrasena.js';
  * pago lo saben, y una forma nueva (efectivo) puede no tenerlo.
  */
 export type FormaDePago =
-  'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cuenta_de_apertura' | 'efectivo' | 'cheque_de_apertura';
+  'cheque' | 'nota_de_debito' | 'nota_ligada' | 'cuenta_de_apertura' | 'efectivo' | 'cheque_de_apertura' | 'tarjeta';
 
 export type EstadoDeUnPago = 'vigente' | 'anulado';
 

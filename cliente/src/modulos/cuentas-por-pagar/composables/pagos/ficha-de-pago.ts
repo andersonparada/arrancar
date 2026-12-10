@@ -18,7 +18,10 @@ export const estaCobrado = (ficha: Pick<FichaDePago, 'conciliado' | 'estado'>): 
 
 /** Un cheque (también el de apertura) o una nota de débito mueven dinero en Bancos: al anular, Bancos decide el inverso y su fecha. */
 export const mueveDinero = (ficha: Pick<FichaDePago, 'forma'>): boolean =>
-  ficha.forma === 'cheque' || ficha.forma === 'nota_de_debito' || ficha.forma === 'cheque_de_apertura';
+  ficha.forma === 'cheque' ||
+  ficha.forma === 'nota_de_debito' ||
+  ficha.forma === 'tarjeta' ||
+  ficha.forma === 'cheque_de_apertura';
 
 const textoDelMovimiento = (ficha: FichaDePago): string | null => {
   const { movimiento } = ficha;
@@ -71,6 +74,7 @@ function efectoEnBancos(ficha: FichaDePago): string {
     return 'Bancos anulará el cheque de apertura (o creará su inverso si ya está conciliado): el cheque deja de existir. Si solo quiere soltarlo del pago para ligarlo a otras facturas, use «Desligar».';
   }
   if (ficha.forma === 'nota_de_debito') return 'Bancos creará el movimiento inverso de la nota de débito.';
+  if (ficha.forma === 'tarjeta') return 'Bancos creará el movimiento inverso del cargo en la tarjeta de crédito.';
   if (ficha.forma === 'nota_ligada') return 'La nota de Bancos no se anula: vuelve a quedar disponible para otro pago.';
   if (ficha.forma === 'efectivo') {
     return `El efectivo vuelve al retiro${ficha.retiro ? ` ${ficha.retiro.numero}` : ''} para usarlo en otro pago; no se mueve dinero en Bancos.`;

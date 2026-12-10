@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -99,9 +100,12 @@ export function usarFichaDeAnimal(animalId: string) {
     cargar,
   } = usarCarga<FichaDeAnimal | null>(() => apiAnimales.obtener(animalId), null, 'No se pudo cargar el animal.');
   const actual: FichaActual = () => ficha.value;
+  const router = useRouter();
 
   return {
     ficha,
+    /** Abre «Mover» con este animal ya marcado. */
+    mover: () => router.push({ name: 'ganaderia.mover', query: { animalId } }),
     cargando,
     eventos: computed(() => (ficha.value ? lineaDeTiempo(ficha.value) : [])),
     reclasificacion: usarReclasificacion(actual, cargar),

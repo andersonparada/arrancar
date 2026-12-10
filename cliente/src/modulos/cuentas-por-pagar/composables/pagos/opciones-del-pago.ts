@@ -1,12 +1,19 @@
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { CargoParaPagar, FormaDePagoNuevo, MediosDePago, ProveedorPorPagar } from '../../servicios/tipos-de-pagos';
+import type {
+  CargoParaPagar,
+  CuentaParaPagar,
+  FormaDePagoNuevo,
+  MediosDePago,
+  ProveedorPorPagar,
+} from '../../servicios/tipos-de-pagos';
 import { textoDeCentavos } from '../dinero';
 import { esFormaDeApertura } from './edicion-de-pago';
 
 export const ETIQUETAS_DE_FORMA: Record<FormaDePagoNuevo, string> = {
   cheque: 'Cheque',
   nota_de_debito: 'Transferencia o débito',
+  tarjeta: 'Tarjeta de crédito',
   nota_ligada: 'Nota ya registrada',
   cuenta_de_apertura: 'Cuenta de apertura',
   cheque_de_apertura: 'Cheque de apertura',
@@ -16,6 +23,7 @@ export const ETIQUETAS_DE_FORMA: Record<FormaDePagoNuevo, string> = {
 export const PERMISO_DE_FORMA: Record<FormaDePagoNuevo, string> = {
   cheque: 'cuentas-por-pagar.pagos.emitir',
   nota_de_debito: 'cuentas-por-pagar.pagos.emitir',
+  tarjeta: 'cuentas-por-pagar.pagos.pagar-con-tarjeta',
   nota_ligada: 'cuentas-por-pagar.pagos.ligar-notas-de-debito',
   cuenta_de_apertura: 'cuentas-por-pagar.pagos.aplicar-a-apertura',
   cheque_de_apertura: 'cuentas-por-pagar.pagos.ligar-cheques-de-apertura',
@@ -24,6 +32,7 @@ export const PERMISO_DE_FORMA: Record<FormaDePagoNuevo, string> = {
 const ORDEN_DE_FORMAS: FormaDePagoNuevo[] = [
   'cheque',
   'nota_de_debito',
+  'tarjeta',
   'nota_ligada',
   'cheque_de_apertura',
   'cuenta_de_apertura',
@@ -64,9 +73,15 @@ export function conProveedorElegido(
   return elegido && !lista.some((p) => p.proveedorId === elegido.proveedorId) ? [...lista, elegido] : lista;
 }
 
+const esTarjeta = (cuenta: CuentaParaPagar): boolean => cuenta.tipo === 'tarjeta_de_credito';
+
+/** Las cuentas que no son tarjeta: la nota de débito y el cheque nunca van contra una tarjeta (el servidor lo rechaza). */
+const cuentasDeSiempre = (medios: MediosDePago | null): CuentaParaPagar[] =>
+  (medios?.cuentas ?? []).filter((cuenta) => !esTarjeta(cuenta));
+
 /** Cada chequera activa con su siguiente cheque; sin cheques disponibles se ve apagada. */
 export function opcionesDeChequeras(medios: MediosDePago | null): OpcionBuscable<string>[] {
-  const opciones = (medios?.cuentas ?? []).flatMap((cuenta) =>
+  const opciones = cuentasDeSiempre(medios).flatMap((cuenta) =>
     cuenta.chequeras.map((chequera) => {
       const siguiente =
         chequera.siguienteNumero === null ? 'sin cheques disponibles' : `siguiente cheque ${chequera.siguienteNumero}`;
@@ -83,12 +98,28 @@ export function opcionesDeChequeras(medios: MediosDePago | null): OpcionBuscable
 
 /** Las cuentas activas con su saldo a la fecha. */
 export function opcionesDeCuentas(medios: MediosDePago | null): OpcionBuscable<string>[] {
-  return (medios?.cuentas ?? [])
+  return cuentasDeSiempre(medios)
     .map((cuenta) => ({
       valor: cuenta.cuentaBancariaId,
       texto: `${cuenta.nombre} · saldo ${formatearMonto(textoDeCentavos(cuenta.saldoCentavos))}`,
     }))
     .sort(porTexto);
+}
+
+/** Las tarjetas de crédito activas, con el saldo por pagar (y el disponible si tienen límite, solo para orientar). */
+export function opcionesDeTarjetas(medios: MediosDePago | null): OpcionBuscable<string>[] {
+  return (medios?.cuentas ?? [])
+    .filter(esTarjeta)
+    .map((tarjeta) => ({ valor: tarjeta.cuentaBancariaId, texto: `${tarjeta.nombre}${detalleDeTarjeta(tarjeta)}` }))
+    .sort(porTexto);
+}
+
+function detalleDeTarjeta({ saldoPorPagarCentavos, limiteDeCreditoCentavos }: CuentaParaPagar): string {
+  if (saldoPorPagarCentavos === undefined || saldoPorPagarCentavos === null) return '';
+  const saldo = ` · por pagar ${formatearMonto(textoDeCentavos(saldoPorPagarCentavos))}`;
+  if (limiteDeCreditoCentavos === undefined || limiteDeCreditoCentavos === null) return saldo;
+  const libre = Math.max(0, limiteDeCreditoCentavos - saldoPorPagarCentavos);
+  return `${saldo} · disponible ${formatearMonto(textoDeCentavos(libre))}`;
 }
 
 /** Una cuenta de Bancos vista en alguna nota ya registrada. */
@@ -116,7 +147,7 @@ export function opcionesDeCuentasParaNotas(
   medios: MediosDePago | null,
   vistas: readonly CuentaDeNota[],
 ): OpcionBuscable<string>[] {
-  const deBancos = (medios?.cuentas ?? []).map((cuenta) => ({ valor: cuenta.cuentaBancariaId, texto: cuenta.nombre }));
+  const deBancos = cuentasDeSiempre(medios).map((cuenta) => ({ valor: cuenta.cuentaBancariaId, texto: cuenta.nombre }));
   const deNotas = vistas.map((cuenta) => ({ valor: cuenta.cuentaBancariaId, texto: cuenta.cuentaBancariaNombre }));
   const unicas = new Map((deBancos.length > 0 ? deBancos : deNotas).map((opcion) => [opcion.valor, opcion]));
   return [...unicas.values()].sort(porTexto);

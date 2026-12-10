@@ -160,6 +160,24 @@ describe('número de cuenta único por banco', () => {
 
     expect(JSON.stringify(revision.cuerpo)).toContain('Ya existe la cuenta 123456 en ese banco.');
   });
+
+  it('la importación acepta la plantilla con Moneda vacía (quetzales)', async () => {
+    const libro = await libroDePlantilla({ nombre: 'Moneda vacía', numero: '900-1' });
+
+    const revision = await cuenta.propietario.subirImagen('POST', `${RUTA}/importar?ensayo=true`, datosDeLibro(libro));
+
+    expect(JSON.stringify(revision.cuerpo)).not.toContain('Entrada inválida');
+    expect(JSON.stringify(revision.cuerpo)).not.toContain('"errores":[{');
+  });
+
+  it('la importación rechaza una moneda extranjera sin el módulo Multimoneda', async () => {
+    const libro = await libroDePlantilla({ nombre: 'Moneda USD', numero: '900-2', moneda: 'USD' });
+
+    const revision = await cuenta.propietario.subirImagen('POST', `${RUTA}/importar?ensayo=true`, datosDeLibro(libro));
+
+    expect(JSON.stringify(revision.cuerpo)).toContain('La moneda USD no está disponible');
+    expect(JSON.stringify(revision.cuerpo)).not.toContain('se esperaba texto');
+  });
 });
 
 /** Deja solo la última cuenta exportada, con otro nombre y el número dado, como si fuera una fila nueva. */
@@ -178,5 +196,34 @@ async function libroConFilaRepetida(exportado: Buffer, numero: string): Promise<
   valores.forEach((valor, columna) => columna > 0 && (nueva.getCell(columna).value = valor as ExcelJS.CellValue));
   nueva.getCell(columnaNombre).value = 'Cuenta importada repetida';
   nueva.getCell(columnaNumero).value = numero;
+  return Buffer.from(await libro.xlsx.writeBuffer());
+}
+
+function datosDeLibro(contenido: Buffer) {
+  return {
+    nombreArchivo: 'cuentas-bancarias.xlsx',
+    tipoMime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    contenido,
+  };
+}
+
+/** Llena una fila de la plantilla descargada con una cuenta monetaria en el primer banco exportable. */
+async function libroDePlantilla(datosDeFila: { nombre: string; numero: string; moneda?: string }): Promise<Buffer> {
+  const { nombre, numero, moneda } = datosDeFila;
+  const libro = new ExcelJS.Workbook();
+  await libro.xlsx.load((await cuenta.propietario.get(`${RUTA}/plantilla`)).cuerpo as unknown as ExcelJS.Buffer);
+  const hoja = libro.worksheets[0];
+  if (!hoja) throw new Error('La plantilla no tiene hojas.');
+  const encabezados = (hoja.getRow(1).values as unknown[]).map((valor) => String(valor ?? ''));
+  const poner = (patron: RegExp, valor: string | undefined) => {
+    const columna = encabezados.findIndex((texto) => patron.test(texto));
+    if (valor !== undefined && columna > 0) hoja.getRow(2).getCell(columna).value = valor;
+  };
+  poner(/^nombre/i, nombre);
+  poner(/banco/i, 'Registro de prueba');
+  poner(/activo/i, 'Sí');
+  poner(/n[uú]mero/i, numero);
+  poner(/tipo/i, 'monetaria');
+  poner(/moneda/i, moneda);
   return Buffer.from(await libro.xlsx.writeBuffer());
 }

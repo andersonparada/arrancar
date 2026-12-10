@@ -25,6 +25,7 @@ const SIN_MOVER = 'que ya está en Bancos (sin mover dinero otra vez)';
 const CON_QUE_SE_PAGA: Record<EdicionDePago['forma'], ConQue> = {
   cheque: () => 'Se emitirá un cheque en Bancos',
   nota_de_debito: () => 'Se registrará una nota de débito en Bancos',
+  tarjeta: () => 'Se registrará un cargo en la tarjeta de crédito, en Bancos',
   nota_ligada: (nota) => `Se aplicará la nota de débito${conNumero(nota)} ${SIN_MOVER}`,
   cheque_de_apertura: (_nota, cheque) => `Se ligará el cheque de apertura${conNumero(cheque)} ${SIN_MOVER}`,
   cuenta_de_apertura: () => 'Se darán por pagados saldos iniciales sin mover dinero',
@@ -67,14 +68,25 @@ export function resumenDelPago(
   return partes.join('\n');
 }
 
+/** Con tarjeta el cargo es el neto y el pago no descuenta retención aparte; la apertura tampoco; las demás, la que viene rebajada. */
+function lineaDeRetencion(edicion: EdicionDePago, lineas: readonly LineaDelPago[]): string[] {
+  if (edicion.forma === 'tarjeta') {
+    return [
+      `No descuenta retenciones aparte: el cargo en la tarjeta es el neto (${montoDeCentavos(totalDelPago(lineas))}). Si alguna retención es de IVA, la practica el emisor: corríjala en Libro de compras antes de registrar.`,
+    ];
+  }
+  const retencion = esFormaDeApertura(edicion.forma) ? 0 : retencionDelPago(lineas);
+  return retencion > 0
+    ? [`Descuenta ${montoDeCentavos(retencion)} de retención, que ya viene rebajada del saldo.`]
+    : [];
+}
+
 function lineasOpcionales(edicion: EdicionDePago, datos: ParaPagar, lineas: readonly LineaDelPago[]): string[] {
   const partes: string[] = [];
   if (edicion.forma === 'cheque' || edicion.forma === 'nota_de_debito') {
     partes.push(`Beneficiario: ${datos.beneficiario ?? ''} (el nombre del NIT del proveedor).`);
   }
-  const retencion = esFormaDeApertura(edicion.forma) ? 0 : retencionDelPago(lineas);
-  if (retencion > 0)
-    partes.push(`Descuenta ${montoDeCentavos(retencion)} de retención, que ya viene rebajada del saldo.`);
+  partes.push(...lineaDeRetencion(edicion, lineas));
   const saldadas = diferenciasMarcadas(edicion, datos);
   if (saldadas.length > 0) {
     partes.push(
@@ -87,6 +99,7 @@ function lineasOpcionales(edicion: EdicionDePago, datos: ParaPagar, lineas: read
 const TEXTOS_DEL_BOTON: Record<EdicionDePago['forma'], string> = {
   cheque: 'Registrar el cheque',
   nota_de_debito: 'Registrar el pago',
+  tarjeta: 'Registrar el pago con tarjeta',
   nota_ligada: 'Aplicar la nota',
   cuenta_de_apertura: 'Dar por pagado',
   cheque_de_apertura: 'Ligar el cheque',

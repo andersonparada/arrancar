@@ -38,6 +38,7 @@ export function efectoDelPago(pago: Pick<PagoConLineas, 'forma' | 'conCargaCerra
     nota_ligada: 'transitoria_por_aplicar',
     efectivo: 'efectivo',
     cheque_de_apertura: 'banco',
+    tarjeta: 'tarjeta',
   };
   if (pago.forma !== 'cuenta_de_apertura') return porForma[pago.forma];
   return pago.conCargaCerrada ? 'correccion_de_error' : 'apertura';

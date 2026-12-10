@@ -12,7 +12,7 @@ import { esquemaGanaderia } from './esquema.tablas.js';
  * Los animales de cada empresa. Además de la seguridad por empresa (RLS), cada usuario solo ve los animales de las
  * fincas que ve. `localidad_id`, `parcela_id`, `proposito`, `categoria` y `propiedad` son copias de lo vigente en los
  * historiales (para la lista del hato); las escribe solo el caso de uso que cambia el historial. `lote_id`,
- * `parto_id`, `compra_id` y `baja_id` esperan sus tablas (GAN-4, GAN-6 y GAN-9), que les ponen la llave.
+ * `parto_id` enlaza a la cría con su parto (GAN-6); `compra_id` y `baja_id` esperan sus tablas (GAN-9), que les ponen la llave.
  */
 export const animales = esquemaGanaderia.table(
   'animales',

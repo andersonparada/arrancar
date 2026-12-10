@@ -100,6 +100,8 @@ export class RepositorioDeContrasenasDrizzle implements RepositorioDeContrasenas
           notaId,
           cargoId,
           monto: deCentavos(montoCentavos),
+          // Solo quetzales hasta MM-C2: el equivalente es el mismo monto.
+          montoEnQuetzales: deCentavos(montoCentavos),
           forma: 'contrasena',
           fecha,
           contrasenaId,

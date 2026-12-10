@@ -1,5 +1,6 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { MONEDA_BASE } from '../../core/monedas/dominio/moneda.js';
 import { aCentavos } from './centavos.js';
 import {
   MontoInvalido,
@@ -8,6 +9,7 @@ import {
   TransferenciaALaMismaCuenta,
 } from './errores.js';
 import type { Numeracion } from './numeracion.js';
+import type { PatasDeTransferencia } from './patas-de-transferencia.js';
 
 export type TransferenciaId = Identificador<'Transferencia'>;
 
@@ -25,6 +27,12 @@ export interface DatosDeTransferencia {
 
 export interface PropiedadesDeTransferencia extends DatosDeTransferencia {
   conceptoId: string | null;
+  /** La moneda de cada cuenta; `monto` está en la de origen y `montoDestino` en la de destino. */
+  monedaOrigen: string;
+  monedaDestino: string;
+  montoDestino: string;
+  /** Equivalente de la pata destino menos el de la origen, en quetzales: positivo es ganancia (§7.2 punto 4). */
+  diferencialEnQuetzales: string;
   id: TransferenciaId;
   empresaId: Identificador<'Empresa'>;
   anuladaEn: Date | null;
@@ -58,6 +66,10 @@ export class Transferencia extends Entidad<TransferenciaId> {
     return new Transferencia({
       ...datosValidos(datos),
       conceptoId: datos.conceptoId ?? null,
+      monedaOrigen: MONEDA_BASE,
+      monedaDestino: MONEDA_BASE,
+      montoDestino: datos.monto,
+      diferencialEnQuetzales: '0.00',
       empresaId,
       id: Identificador.nuevo(),
       anuladaEn: null,
@@ -79,6 +91,17 @@ export class Transferencia extends Entidad<TransferenciaId> {
   /** El concepto de la pata de la cuenta monetaria, ya revisado por quien la registra; nulo si ninguna cuenta es tarjeta. */
   fijarConcepto(conceptoId: string | null): void {
     this.propiedades = { ...this.propiedades, conceptoId };
+  }
+
+  /** La moneda de cada cuenta, lo que entró a la destino y el diferencial de la conversión, ya calculados por quien la registra. */
+  fijarPatas({ origen, destino, montoDestino, diferencialEnQuetzales }: PatasDeTransferencia): void {
+    this.propiedades = {
+      ...this.propiedades,
+      monedaOrigen: origen.moneda,
+      monedaDestino: destino.moneda,
+      montoDestino,
+      diferencialEnQuetzales,
+    };
   }
 
   /** @throws TransferenciaAnulada si ya está anulada; MotivoDeAnulacionInvalido si falta el motivo. */

@@ -10,6 +10,7 @@ const libre: NotaDeBancosParaLigar = {
   esInverso: false,
   tieneOrigen: false,
   yaLigada: false,
+  enQuetzales: true,
 };
 
 describe('la nota de Bancos que confirma un depósito de caja', () => {
@@ -26,6 +27,7 @@ describe('la nota de Bancos que confirma un depósito de caja', () => {
     ['está anulada o revertida', { ...libre, sinEfecto: true }],
     ['viene de otro documento', { ...libre, tieneOrigen: true }],
     ['ya la usa otro cobro o depósito', { ...libre, yaLigada: true }],
+    ['es de una cuenta en otra moneda', { ...libre, enQuetzales: false }],
     ['tiene otro monto', { ...libre, montoEnCentavos: 4001 }],
   ])('no sirve si %s', (_caso, nota) => {
     expect(() => exigirNotaLigable(nota, 4000)).toThrow(NotaDeBancosNoSirve);

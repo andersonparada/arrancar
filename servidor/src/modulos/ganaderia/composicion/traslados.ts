@@ -1,0 +1,45 @@
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import '../../core/contratos/ganaderia.contratos.js';
+import { AnularTraslado } from '../aplicacion/casos-uso/traslados/anular-traslado.js';
+import { ListarTraslados } from '../aplicacion/casos-uso/traslados/listar-traslados.js';
+import { ObtenerTraslado } from '../aplicacion/casos-uso/traslados/obtener-traslado.js';
+import { Trasladar } from '../aplicacion/casos-uso/traslados/trasladar.js';
+import { TrasladosControlador } from '../http/traslados.controlador.js';
+import { rutasTraslados } from '../http/traslados.rutas.js';
+import { ParcelasDeGanaderiaEnMediador } from '../infraestructura/parcelas-de-ganaderia-en-mediador.js';
+import { ConsultasTrasladosDrizzle } from '../infraestructura/persistencia/consultas-traslados.drizzle.js';
+import { MovimientosDelHatoDrizzle } from '../infraestructura/persistencia/movimientos-del-hato.drizzle.js';
+import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
+import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioTrasladosDrizzle } from '../infraestructura/persistencia/repositorio-traslados.drizzle.js';
+import { RestitucionesDeTrasladosDrizzle } from '../infraestructura/persistencia/restituciones-de-traslados.drizzle.js';
+
+const dependenciasDeTraslados = () => {
+  const compartidas = dependenciasCompartidas();
+  return {
+    unidadDeTrabajo: compartidas.unidadDeTrabajo,
+    auditoria: compartidas.auditoria,
+    reloj: compartidas.reloj,
+    correlativos: compartidas.correlativos,
+    publicadorDeEventos: compartidas.publicadorDeEventos,
+    repositorio: new RepositorioTrasladosDrizzle(),
+    consultas: new ConsultasTrasladosDrizzle(),
+    movimientos: new MovimientosDelHatoDrizzle(),
+    restituciones: new RestitucionesDeTrasladosDrizzle(),
+    lotes: new RepositorioLotesDrizzle(),
+    localidades: new LocalidadesVisiblesDrizzle(),
+    parcelas: new ParcelasDeGanaderiaEnMediador(),
+  };
+};
+
+/** Raíz de composición de los traslados: el único lugar donde se eligen las implementaciones concretas. */
+export function rutasDeTraslados() {
+  const dependencias = dependenciasDeTraslados();
+  const casos = {
+    listar: new ListarTraslados(dependencias),
+    obtener: new ObtenerTraslado(dependencias),
+    trasladar: new Trasladar(dependencias),
+    anular: new AnularTraslado(dependencias),
+  };
+  return rutasTraslados(new TrasladosControlador(casos));
+}

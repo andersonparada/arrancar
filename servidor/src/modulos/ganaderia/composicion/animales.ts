@@ -26,6 +26,11 @@ import { ConsultasAnimalesDrizzle } from '../infraestructura/persistencia/consul
 import { ConsultasFierrosDrizzle } from '../infraestructura/persistencia/consultas-fierros.drizzle.js';
 import { ConsultasRazasDrizzle } from '../infraestructura/persistencia/consultas-razas.drizzle.js';
 import { HistorialesDelAnimalDrizzle } from '../infraestructura/persistencia/historiales-del-animal.drizzle.js';
+import { ConsultasLotesDrizzle } from '../infraestructura/persistencia/consultas-lotes.drizzle.js';
+import { PertenenciasALotesDrizzle } from '../infraestructura/persistencia/pertenencias-a-lotes.drizzle.js';
+import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioPartosDrizzle } from '../infraestructura/persistencia/repositorio-de-reproduccion.drizzle.js';
+import { RepositorioPesajesDrizzle } from '../infraestructura/persistencia/repositorio-pesajes.drizzle.js';
 import { PotrerosVisiblesDrizzle } from '../infraestructura/persistencia/potreros-visibles.drizzle.js';
 import {
   LocalidadesVisiblesDrizzle,
@@ -33,7 +38,8 @@ import {
 } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
 
-const dependenciasDeAnimales = () => ({
+/** Lo que usan los casos de uso de animales; también el parto y el destete, que dan de alta y reclasifican. */
+export const dependenciasDeAnimales = () => ({
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   auditoria: dependenciasCompartidas().auditoria,
   reloj: dependenciasCompartidas().reloj,
@@ -47,6 +53,10 @@ const dependenciasDeAnimales = () => ({
   razas: new ConsultasRazasDrizzle(),
   fierros: new ConsultasFierrosDrizzle(),
   parcelas: new ParcelasDeGanaderiaEnMediador(),
+  lotes: new RepositorioLotesDrizzle(),
+  pertenencias: new PertenenciasALotesDrizzle(),
+  pesajes: new RepositorioPesajesDrizzle(),
+  partos: new RepositorioPartosDrizzle(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeAnimales>;
@@ -90,6 +100,7 @@ function intercambioDeAnimales(casos: Casos, dependencias: Dependencias) {
     columnas: columnasDeAnimales({
       fincas: opcionesDe(dependencias.localidades, 'nombre', 'codigo'),
       potreros: opcionesDe(potreros, 'nombre', 'codigo'),
+      lotes: opcionesDe(new ConsultasLotesDrizzle(), 'nombre', 'codigo'),
     }),
     validar: validadorDeZod(esquemaFilaDeAnimal),
     listar: (operador) => paraExcel(casos, dependencias, operador),

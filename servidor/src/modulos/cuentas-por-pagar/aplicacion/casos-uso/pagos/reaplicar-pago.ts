@@ -11,7 +11,8 @@ import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import { PagoReaplicado } from '../../../dominio/eventos-de-pagos.js';
 import type { NotaParaLigar } from '../../../dominio/nota-para-ligar.js';
 import type { PagoConLineas } from '../../../dominio/pago-con-lineas.js';
-import { exigirLineasValidas, retencionPorDescontar, type LineaPedida } from '../../../dominio/registro-de-pago.js';
+import { retencionDelPago } from '../../../dominio/pago-con-tarjeta.js';
+import { exigirLineasValidas, type LineaPedida } from '../../../dominio/registro-de-pago.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { AnuladorDelPago, RECURSO_DE_PAGOS } from './anulador-del-pago.js';
@@ -153,7 +154,7 @@ export class ReaplicarPago {
     }
     const nuevas = lineas.map((linea) => ({
       ...linea,
-      retencionDescontadaCentavos: retencionPorDescontar(linea.fila.documento, ya.has(linea.fila.documento.id)),
+      retencionDescontadaCentavos: retencionDelPago(pago.forma, linea.fila.documento, ya.has(linea.fila.documento.id)),
     }));
     await pagos.reemplazarLineas(
       pago,

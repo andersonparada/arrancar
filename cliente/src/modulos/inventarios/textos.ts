@@ -115,6 +115,18 @@ export const AVISO_DE_DESCARTE_DE_NOTA =
 export const AVISO_DE_DESCARTE =
   'La línea dejará de ser inventario en el Libro de compras y volverá a ser gasto con su concepto. Si en realidad es un bien de uso, la marca de activo fijo no se pone desde aquí: se corrige en el libro (anular y registrar de nuevo, si importa la casilla del SAT-2237). Úsela también si la línea ya estaba en el saldo inicial.';
 
+/** La ayuda fija del artículo de tipo «repuestos» (AFI-9, NIIF 17.5): lo que se usa más de un año va a Activos fijos. */
+export const AYUDA_DE_REPUESTOS =
+  'Aquí van los repuestos menores, filtros y lubricantes. Un equipo de reserva o un repuesto importante que se usa más de un año no es inventario: se registra en Activos fijos (NIIF 17.5).';
+
+/** Lo que se dice en la salida a obra o uso propio: el costo pasa al activo en construcción. */
+export const TEXTO_DE_OBRA_O_USO_PROPIO =
+  'Materiales de una obra o mercadería que la empresa toma para su uso: lo que sale pasa a ser costo del activo en construcción, que luego queda disponible para uso.';
+
+/** Lo que se dice en la salida a mantenimiento: es gasto ligado al activo, sin sumar a su costo. */
+export const TEXTO_DE_MANTENIMIENTO =
+  'Repuestos menores y lubricantes de una máquina: es gasto con su concepto, ligado al activo para su historial. No suma a su costo.';
+
 /** Lo que se dice en la salida cuando el Libro de compras está apagado: el destino es consumo interno y no hay concepto de gasto. */
 export const TEXTO_DE_CONSUMO_INTERNO =
   'Destino: consumo interno. Sale de la bodega con su costo y no lleva concepto de gasto, porque esta empresa no usa el Libro de compras.';

@@ -36,6 +36,8 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
         proveedorId: nota.proveedorId,
         documentoId: nota.id,
         monto: deCentavos(ajuste.montoCentavos),
+        // Solo quetzales hasta MM-C2: el equivalente es el mismo monto.
+        montoEnQuetzales: deCentavos(ajuste.montoCentavos),
         fecha: ajuste.fecha,
         causa: ajuste.causa,
         motivo: ajuste.motivo,

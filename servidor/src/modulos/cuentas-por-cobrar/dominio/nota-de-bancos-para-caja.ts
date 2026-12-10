@@ -13,6 +13,8 @@ export interface NotaDeBancosParaLigar {
   tieneOrigen: boolean;
   /** Otro depósito de caja, un cobro o un depósito de efectivo ya la usa. */
   yaLigada: boolean;
+  /** Es de una cuenta en quetzales: Ventas y cobros contabiliza en quetzales y no conoce la moneda extranjera. */
+  enQuetzales: boolean;
 }
 
 type Regla = readonly [falla: (nota: NotaDeBancosParaLigar) => boolean, motivo: string];
@@ -22,6 +24,7 @@ const reglasDeLaNota = (montoEnCentavos: number): readonly Regla[] => [
   [(nota) => nota.saldoInicial, 'es parte del saldo inicial.'],
   [(nota) => nota.sinEfecto, 'está anulada o revertida.'],
   [(nota) => nota.tieneOrigen, 'ya pertenece a otro documento.'],
+  [(nota) => !nota.enQuetzales, 'es de una cuenta en otra moneda.'],
   [(nota) => nota.yaLigada, 'ya respalda otro cobro o depósito.'],
   [(nota) => nota.montoEnCentavos !== montoEnCentavos, 'su monto no es el del depósito.'],
 ];

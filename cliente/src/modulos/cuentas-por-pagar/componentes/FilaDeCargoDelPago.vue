@@ -27,6 +27,8 @@ const props = defineProps<{
   /** Muestra la casilla de la diferencia (permiso de ajustar y una forma que lo admite). */
   puedeSaldar: boolean;
   saldada: boolean;
+  /** Falso con tarjeta: el pago no descuenta retenciones, así que no se anuncia ninguna. */
+  descuentaRetencion: boolean;
 }>();
 const monto = defineModel<string>({ default: '' });
 const emit = defineEmits<{ alternarDiferencia: [] }>();
@@ -81,7 +83,7 @@ const alternar = (): void => {
           {{ formatearMonto(cargo.comprometido) }} · disponible para pagar
           <strong>{{ formatearMonto(cargo.disponible) }}</strong>
         </p>
-        <p v-if="conRetencion" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
+        <p v-if="conRetencion && descuentaRetencion" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
           Retención que se descontará con este pago: {{ formatearMonto(cargo.retencionPorDescontar) }} (el saldo ya
           viene sin ella).
         </p>

@@ -2,17 +2,10 @@ import { computed, type Ref } from 'vue';
 import type { ChequeDeApertura, NotaParaLigar, ParaPagar } from '../../servicios/pagos.api';
 import { fechaDeHoy } from '../dinero';
 import { chequeElegido } from './cheques-de-apertura';
-import {
-  esFormaDeApertura,
-  lineasDelPago,
-  retencionDelPago,
-  totalDelPago,
-  type EdicionDePago,
-  type LineaDelPago,
-} from './edicion-de-pago';
+import { lineasDelPago, totalDelPago, type EdicionDePago, type LineaDelPago } from './edicion-de-pago';
 import { ayudaDeLaFecha, fechaMaximaDelPago, notaElegida } from './fechas-del-pago';
 import { textoDelBoton } from './resumen-del-pago';
-import { avisosDeLaVista, fechaFijaDeLaVista } from './vista-del-pago';
+import { avisosDeLaVista, fechaFijaDeLaVista, retencionDeLaVista } from './vista-del-pago';
 
 /** Lo que se dice de la fecha: la última que deja elegir, la que no se puede cambiar y la ayuda bajo el campo. */
 function usarFechasDeLaVista(
@@ -49,7 +42,7 @@ export function usarVistaDelPago(
     lineas,
     avisos,
     total: computed(() => totalDelPago(lineas.value)),
-    retencion: computed(() => (esFormaDeApertura(edicion.forma) ? 0 : retencionDelPago(lineas.value))),
+    retencion: computed(() => retencionDeLaVista(edicion.forma, lineas.value)),
     ...usarFechasDeLaVista(edicion, datos, { lineas, cheque }),
     textoDelBoton: computed(() => textoDelBoton(edicion.forma)),
   };

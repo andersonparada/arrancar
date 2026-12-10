@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
+import { monedaDeLaOrden, monedaDelMovimientoDe } from './moneda-de-la-orden.js';
 import { deCentavos } from '../../../dominio/centavos.js';
 import type { CrearMovimiento } from '../movimientos/crear-movimiento.js';
 
@@ -24,7 +25,14 @@ export class RegistrarNotaDeOrigen {
       observaciones: datos.observaciones ?? null,
       origen: datos.origen,
       conceptos: datos.conceptos,
+      ...monedaDeLaOrden(datos),
     });
-    return { movimientoId: nota.id, numero: nota.numero as number, anioDeNumero: nota.anioDeNumero, avisos: [] };
+    return {
+      movimientoId: nota.id,
+      numero: nota.numero as number,
+      anioDeNumero: nota.anioDeNumero,
+      avisos: nota.avisos ?? [],
+      ...monedaDelMovimientoDe(nota),
+    };
   }
 }

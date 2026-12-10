@@ -12,7 +12,9 @@ export interface FilaExportadaDeChequeCaduco {
   fecha: string;
   diasDeAntiguedad: number;
   beneficiario: string | null;
+  moneda: string;
   monto: string;
+  equivalenteEnQuetzales: string;
   mesConciliado: string;
   origen: string;
 }
@@ -30,7 +32,9 @@ const aFilaExportada = (cheque: ChequeEnCirculacionDto): FilaExportadaDeChequeCa
   fecha: cheque.fecha,
   diasDeAntiguedad: cheque.diasDeAntiguedad,
   beneficiario: cheque.beneficiario,
+  moneda: cheque.moneda,
   monto: cheque.monto,
+  equivalenteEnQuetzales: cheque.montoEnQuetzales,
   mesConciliado: cheque.mesConciliado ? 'Sí' : 'No',
   origen: TEXTO_DEL_ORIGEN[cheque.origen],
 });
@@ -47,7 +51,9 @@ export const columnasDelReporteDeChequesCaducos: Columna[] = [
   { clave: 'fecha', titulo: 'Fecha', requerido: true, tipo: 'fecha' },
   { clave: 'diasDeAntiguedad', titulo: 'Días de antigüedad', requerido: true, tipo: 'entero' },
   { clave: 'beneficiario', titulo: 'Beneficiario', requerido: false, tipo: 'texto' },
+  { clave: 'moneda', titulo: 'Moneda', requerido: true, tipo: 'texto' },
   { clave: 'monto', titulo: 'Monto', requerido: true, tipo: 'decimal' },
+  { clave: 'equivalenteEnQuetzales', titulo: 'Equivalente en quetzales', requerido: true, tipo: 'decimal' },
   { clave: 'mesConciliado', titulo: 'Mes conciliado', requerido: true, tipo: 'texto' },
   { clave: 'origen', titulo: 'Origen', requerido: true, tipo: 'texto' },
 ];

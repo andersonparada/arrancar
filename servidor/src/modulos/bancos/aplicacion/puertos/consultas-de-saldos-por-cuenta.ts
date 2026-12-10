@@ -14,6 +14,7 @@ export interface LecturaDeCuenta {
   nombre: string;
   bancoNombre: string | null;
   numero: string;
+  moneda: string;
   activo: boolean;
   tipo: TipoDeCuenta;
   limiteDeCredito: string | null;

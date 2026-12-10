@@ -23,6 +23,8 @@ export const desgloseDeMovimientos = esquemaBancos.table(
       .references((): AnyPgColumn => movimientos.id, { onDelete: 'cascade' }),
     conceptoId: uuid().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** El reparto en quetzales del equivalente del movimiento (mayor residuo: la suma cuadra al centavo). */
+    montoEnQuetzales: numeric({ precision: 14, scale: 2 }).notNull(),
     ...marcasDeTiempo,
     ...autoria,
   },

@@ -3,7 +3,7 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 export type ClaseDeCostoElegible =
   'adquisicion' | 'importacion' | 'flete' | 'instalacion' | 'construccion' | 'honorarios' | 'desmantelamiento' | 'otro';
 export type ClaseDeCosto = ClaseDeCostoElegible | 'nota_de_credito' | 'nota_de_debito';
-export type OrigenDeCosto = 'linea_de_compra' | 'manual' | 'saldo_inicial';
+export type OrigenDeCosto = 'linea_de_compra' | 'manual' | 'saldo_inicial' | 'division' | 'inventario';
 
 /** Un costo del activo; el monto es texto con dos decimales (negativo en una nota de crédito). */
 export interface Costo {

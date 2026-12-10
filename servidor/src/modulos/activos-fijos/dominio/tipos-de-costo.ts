@@ -1,8 +1,16 @@
 /**
- * De dónde viene un costo: una línea del Libro de compras, un soporte escrito a mano, el saldo inicial, una división o la
- * orden de otro módulo (`de_otro_modulo`: el costo acumulado de una plantación de Cultivos).
+ * De dónde viene un costo: una línea del Libro de compras, un soporte escrito a mano, el saldo inicial, una división, la
+ * orden de otro módulo (`de_otro_modulo`: el costo acumulado de una plantación de Cultivos) o una salida de Inventarios
+ * hacia una obra (`inventario`, INV-AF).
  */
-export const ORIGENES_DE_COSTO = ['linea_de_compra', 'manual', 'saldo_inicial', 'division', 'de_otro_modulo'] as const;
+export const ORIGENES_DE_COSTO = [
+  'linea_de_compra',
+  'manual',
+  'saldo_inicial',
+  'division',
+  'de_otro_modulo',
+  'inventario',
+] as const;
 export type OrigenDeCosto = (typeof ORIGENES_DE_COSTO)[number];
 
 /** Las clases que se eligen a mano (aporte y donación van como «adquisición», con su soporte escrito). */

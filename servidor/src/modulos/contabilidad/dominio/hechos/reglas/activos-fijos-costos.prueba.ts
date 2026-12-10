@@ -81,6 +81,7 @@ describe('capitalizar costos y ponerlos en uso', () => {
       evento('activos-fijos.costo_anulado', {
         ...activo,
         costoId: 'costo-1',
+        origen: 'manual',
         montoCentavos: 250_000,
         enConstruccion: false,
         tipoDeRegistro: 'bien_de_control',
@@ -89,11 +90,27 @@ describe('capitalizar costos y ponerlos en uso', () => {
     expect(anulado.tipo).toBe('sin_partida');
   });
 
+  it('anular un costo que vino de Inventarios no lleva partida: nunca se contabilizó', () => {
+    const plan = new ReglaDeCostoAnulado().planear(
+      evento('activos-fijos.costo_anulado', {
+        ...activo,
+        costoId: 'costo-1',
+        origen: 'inventario',
+        montoCentavos: 250_000,
+        enConstruccion: true,
+        tipoDeRegistro: 'activo',
+      }),
+    );
+
+    expect(plan.tipo).toBe('sin_partida');
+  });
+
   it('anular un costo hace la partida al revés', () => {
     const plan = new ReglaDeCostoAnulado().planear(
       evento('activos-fijos.costo_anulado', {
         ...activo,
         costoId: 'costo-1',
+        origen: 'linea_de_compra',
         montoCentavos: 250_000,
         enConstruccion: true,
         tipoDeRegistro: 'activo',

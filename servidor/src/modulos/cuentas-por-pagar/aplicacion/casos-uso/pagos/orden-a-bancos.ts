@@ -19,7 +19,7 @@ export function repartoPorActivo(totalCentavos: number, deActivoCentavos: number
   return conceptos.filter(({ montoCentavos }) => montoCentavos > 0);
 }
 
-/** El reparto del cheque o la nota de un pago según sus cargos. */
+/** El reparto del cheque, la nota o el cargo de tarjeta de un pago según sus cargos. */
 export function conceptosDelPago(lineas: readonly LineaRevisada[]): LineaDeConcepto[] {
   const deActivo = lineas
     .filter(({ fila }) => fila.documento.tieneActivoFijo)
@@ -40,7 +40,7 @@ export interface DatosParaBancos {
 const conTexto = <C extends string>(clave: C, texto: string | null | undefined): { [K in C]?: string } =>
   (texto ? { [clave]: texto } : {}) as { [K in C]?: string };
 
-/** La orden a Bancos según la forma: emitir el cheque o registrar la nota de débito, con el pago como origen. */
+/** La orden a Bancos según la forma: emitir el cheque o registrar la nota de débito (o el cargo de la tarjeta, que es una nota de débito), con el pago como origen. */
 export function ordenarABancos(
   bancos: PagosEnBancos,
   operador: Operador,
@@ -53,7 +53,7 @@ export function ordenarABancos(
     ...conTexto('observaciones', pedido.observaciones),
     origen: { modulo: MODULO_DE_ORIGEN, documentoId: pagoId },
   };
-  if (pedido.forma === 'nota_de_debito') {
+  if (pedido.forma === 'nota_de_debito' || pedido.forma === 'tarjeta') {
     return bancos.registrarNotaDeDebito(operador, { ...base, cuentaBancariaId: pedido.cuentaBancariaId });
   }
   return bancos.emitirCheque(operador, {

@@ -13,6 +13,11 @@ export const RECURSO_DE_COSTOS_DE_ACTIVOS = 'activos-fijos.costos';
 export const RECURSO_DE_MEJORAS_DE_ACTIVOS = 'activos-fijos.mejoras';
 export const RECURSO_DE_PUESTAS_EN_USO = 'activos-fijos.puestas-en-uso';
 
+/** Solo los costos de una línea de compra o manuales llevan partida; los demás orígenes los asienta otro módulo o ninguno. */
+function contabilizaElCosto(origen: string): boolean {
+  return origen === 'linea_de_compra' || origen === 'manual';
+}
+
 type DatosDeCapitalizacion = EventosDominio['activos-fijos.activo_capitalizado'];
 
 /** La cuenta donde está el costo: «construcciones en curso» mientras el activo no se pone en uso; luego la de su clase. */
@@ -48,7 +53,7 @@ export class ReglaDeActivoCapitalizado implements ReglaDeHecho {
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<DatosDeCapitalizacion>(evento);
     if (datos.tipoDeRegistro === 'bien_de_control') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    const propios = datos.costos.filter(({ origen }) => origen === 'linea_de_compra' || origen === 'manual');
+    const propios = datos.costos.filter(({ origen }) => contabilizaElCosto(origen));
     const total = propios.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
     if (total === 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     return {
@@ -69,7 +74,7 @@ export class ReglaDeCostoAnulado implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<EventosDominio['activos-fijos.costo_anulado']>(evento);
-    if (datos.montoCentavos === 0 || datos.tipoDeRegistro === 'bien_de_control')
+    if (datos.montoCentavos === 0 || datos.tipoDeRegistro === 'bien_de_control' || !contabilizaElCosto(datos.origen))
       return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     return {
       tipo: 'partida',

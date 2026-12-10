@@ -52,9 +52,11 @@ export class RegistrarDevolucionDeVenta {
    */
   async ejecutar(operador: Operador, orden: Orden['datos']): Promise<Orden['respuesta']> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { respuesta, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, orden));
-    await publicadorEventos.publicar(eventos);
-    return respuesta;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { respuesta, eventos } = await this.registrar(operador, orden);
+      await publicadorEventos.publicar(eventos);
+      return respuesta;
+    });
   }
 
   private async registrar(operador: Operador, orden: Orden['datos']): Promise<Resultado> {

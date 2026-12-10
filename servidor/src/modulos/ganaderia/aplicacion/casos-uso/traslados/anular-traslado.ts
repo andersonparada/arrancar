@@ -1,0 +1,87 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { LocalidadFueraDeAlcance, TrasladoNoEsElUltimo } from '../../../dominio/errores-de-traslados.js';
+import type { Traslado } from '../../../dominio/traslado.js';
+import type { FichaDeTrasladoDto, SolicitudDeAnulacionDeTraslado } from '../../dto/traslado.dto.js';
+import type { UbicacionDeTraslado } from '../../puertos/movimientos-del-hato.js';
+import { trasladoExistente, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
+
+interface Anulacion {
+  trasladoId: string;
+  solicitud: SolicitudDeAnulacionDeTraslado;
+}
+
+export class AnularTraslado {
+  constructor(private readonly dependencias: DependenciasDeTraslados) {}
+
+  /**
+   * Anula solo el último traslado de cada animal: borra las ubicaciones que creó, reabre las anteriores y deja a cada
+   * animal otra vez en su finca y su potrero. Queda en la auditoría con el traslado y sus animales. Quien anula
+   * necesita alcance sobre las dos fincas.
+   * @throws RecursoNoEncontrado si el traslado no existe o no se ve.
+   * @throws LocalidadFueraDeAlcance si el operador ve una sola de las dos fincas.
+   * @throws CambioSinEfecto si ya estaba anulado; MotivoMuyCorto si el motivo no sirve.
+   * @throws TrasladoNoEsElUltimo si después hubo otro movimiento de alguno de sus animales.
+   */
+  ejecutar(operador: Operador, { trasladoId, solicitud }: Anulacion): Promise<FichaDeTrasladoDto> {
+    const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const traslado = await trasladoExistente(repositorio, trasladoId);
+      const anterior = await consultas.ficha(trasladoId);
+      traslado.anular({ por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo });
+      if (!(await repositorio.guardar(traslado)))
+        throw new LocalidadFueraDeAlcance('Para anular un traslado necesita acceso a sus dos fincas.');
+      await this.restituir(traslado);
+      const { motivoDeAnulacion: motivo } = traslado.instantanea();
+      await auditoria.registrar({
+        recurso: 'ganaderia.traslados',
+        registroId: trasladoId,
+        accion: 'anular',
+        anterior,
+        motivo,
+      });
+      return consultas.ficha(trasladoId);
+    });
+  }
+
+  /** Solo se deshace si cada animal sigue donde lo dejó el traslado; si el lote viajó, solo con sus mismos animales. */
+  private async restituir(traslado: Traslado): Promise<void> {
+    const { restituciones } = this.dependencias;
+    const { id, fecha, loteId, localidadDeOrigenId, cabezas } = traslado.instantanea();
+    const ubicaciones = await restituciones.ubicacionesDelTraslado(id.valor);
+    if (ubicaciones.length !== cabezas || ubicaciones.some((ubicacion) => ubicacion.hasta !== null))
+      throw new TrasladoNoEsElUltimo('Después de este traslado hubo otro movimiento de alguno de sus animales.');
+    exigirSinLotesDeOtraFinca(ubicaciones, { loteId, localidadDeOrigenId });
+    const loteQueSeMovio = loteId === null ? null : { loteId, localidadDeOrigenId };
+    if (loteQueSeMovio === null) await this.exigirLotesDondeVolver(id.valor);
+    if (loteQueSeMovio !== null) await this.exigirLoteSinNovedades(loteQueSeMovio.loteId, ubicaciones);
+    await restituciones.restituir({ trasladoId: id.valor, fecha, loteQueSeMovio });
+  }
+
+  /** Los animales sueltos vuelven a su lote: si ese lote se cerró o ya no está en su finca, no hay a dónde. */
+  private async exigirLotesDondeVolver(trasladoId: string): Promise<void> {
+    const salidas = await this.dependencias.restituciones.salidasDeLote(trasladoId);
+    const sinLugar = salidas.some((s) => !s.loteAbierto || s.loteLocalidadId !== s.localidadDeOrigenId);
+    if (sinLugar)
+      throw new TrasladoNoEsElUltimo('Un animal salió de su lote con este traslado y el lote ya no puede recibirlo.');
+  }
+
+  /** Si entraron animales al lote después del traslado, devolverlo a su finca los dejaría en otra. */
+  private async exigirLoteSinNovedades(loteId: string, ubicaciones: { animalId: string }[]): Promise<void> {
+    const delTraslado = new Set(ubicaciones.map((ubicacion) => ubicacion.animalId));
+    const enElLote = await this.dependencias.movimientos.animalesDelLote(loteId);
+    if (enElLote.some((animal) => !delTraslado.has(animal.id)))
+      throw new TrasladoNoEsElUltimo('Después de este traslado entraron otros animales al lote.');
+  }
+}
+
+/** Un animal que entró después a un lote de otra finca no puede volver a la suya sin romper su lote. */
+function exigirSinLotesDeOtraFinca(
+  ubicaciones: UbicacionDeTraslado[],
+  { loteId, localidadDeOrigenId }: { loteId: string | null; localidadDeOrigenId: string },
+): void {
+  const enLoteAjeno = ubicaciones.some(
+    (u) => u.loteId !== null && u.loteId !== loteId && u.loteLocalidadId !== localidadDeOrigenId,
+  );
+  if (enLoteAjeno)
+    throw new TrasladoNoEsElUltimo('Después de este traslado un animal entró a un lote de la finca de destino.');
+}

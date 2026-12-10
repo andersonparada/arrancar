@@ -51,6 +51,7 @@ function filasDelControl({ control }: ReporteDeFlujoDeEfectivoDto): FilaExportad
     cifraDelControl('Saldo al inicio del rango', control.saldoAlInicio),
     cifraDelControl('Saldos iniciales de cuentas en el rango', control.saldosInicialesDelRango),
     cifraDelControl('Flujo neto del período', control.flujoNeto),
+    cifraDelControl('Efecto de las variaciones en el tipo de cambio', control.efectoDelTipoDeCambio),
     cifraDelControl('Saldo calculado', control.saldoCalculado),
     cifraDelControl('Saldo al final en libros', control.saldoAlFinal),
     cifraDelControl(control.cuadra ? 'Diferencia (cuadra)' : 'Diferencia (NO CUADRA)', control.diferencia),
@@ -60,7 +61,7 @@ function filasDelControl({ control }: ReporteDeFlujoDeEfectivoDto): FilaExportad
 const filasDeLaLeyenda = ({ leyenda }: ReporteDeFlujoDeEfectivoDto): FilaExportadaDelFlujo[] =>
   leyenda ? [{ seccion: 'Nota', linea: leyenda, entradas: null, salidas: null, neto: '0.00' }] : [];
 
-/** El reporte en filas planas para Excel: actividades con su total, las líneas aparte y el control de cuadre. */
+/** El reporte en filas planas para Excel, todo en quetzales: actividades con su total, las líneas aparte y el control de cuadre. */
 export const aFilasExportadasDelFlujo = (reporte: ReporteDeFlujoDeEfectivoDto): FilaExportadaDelFlujo[] => [
   ...reporte.actividades.flatMap(filasDeLaActividad),
   ...reporte.lineasAparte.map((linea) => deLinea(SECCION_APARTE, linea)),

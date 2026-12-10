@@ -16,6 +16,7 @@ import {
   prepararEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { conMontoEnQuetzales } from './quetzales.soporte.js';
 import { prepararBancos } from './movimientos-de-bancos.soporte.js';
 import { reintegros } from './reintegros.tablas.js';
 
@@ -40,17 +41,17 @@ async function crearNota(proveedorId = e.proveedorA) {
 async function crearReintegro(cambios: Partial<NuevoReintegro> = {}) {
   secuencia += 1;
   const enEfectivo = cambios.forma === 'efectivo';
-  const valores: NuevoReintegro = {
+  const valores: NuevoReintegro = conMontoEnQuetzales({
     empresaId: e.empresaA1,
     proveedorId: e.proveedorA,
     numero: secuencia,
-    forma: 'deposito',
+    forma: 'deposito' as const,
     fecha: '2026-03-15',
     monto: '100',
     movimientoId: enEfectivo ? null : await nuevoMovimiento(),
     referencia: enEfectivo ? 'Recibo 1' : null,
     ...cambios,
-  };
+  });
   const [fila] = await enTransaccionSegura(contexto(), (tx) => tx.insert(reintegros).values(valores).returning());
   return fila!;
 }

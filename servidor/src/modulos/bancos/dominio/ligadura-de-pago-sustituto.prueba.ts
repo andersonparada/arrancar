@@ -42,6 +42,10 @@ const pago = (cambios: Partial<PropiedadesDeMovimiento> = {}): Movimiento =>
     parteDeApertura: null,
     saldoInicialId: null,
     paraAbonoEnCuenta: false,
+    moneda: 'GTQ',
+    tipoDeCambio: '1',
+    montoEnQuetzales: '50.00',
+    fechaDelTipoDeCambio: null,
     ...cambios,
   });
 

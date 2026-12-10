@@ -1,12 +1,14 @@
 import { aCentavos, deCentavos } from '../dominio/centavos.js';
 import { finDelMesDe } from '../dominio/conciliacion.js';
 import { TIPO_TARJETA } from '../dominio/datos-de-tarjeta.js';
+import { MONEDA_BASE } from '../../core/monedas/dominio/moneda.js';
 import type {
   CategoriaEnTransito,
   ReporteDeSaldosPorCuentaDto,
   SaldoDeCuentaDto,
   TotalDeSaldosDto,
   TotalEnTransitoDto,
+  TotalesDeUnaMonedaDto,
 } from './dto/saldos-por-cuenta.dto.js';
 import type { LecturaDeCuenta, LecturaDeSaldos, SumaEnTransito } from './puertos/consultas-de-saldos-por-cuenta.js';
 
@@ -66,6 +68,17 @@ function saldosDeLaCuenta(cuenta: LecturaDeCuenta, lectura: LecturaDeSaldos, fin
   };
 }
 
+const datosDeLaCuenta = (cuenta: LecturaDeCuenta) => ({
+  cuentaBancariaId: cuenta.cuentaBancariaId,
+  cuentaBancariaNombre: cuenta.nombre,
+  bancoNombre: cuenta.bancoNombre,
+  numero: cuenta.numero,
+  moneda: cuenta.moneda,
+  activo: cuenta.activo,
+  tipo: cuenta.tipo,
+  limiteDeCredito: cuenta.limiteDeCredito,
+});
+
 /** El saldo de una cuenta a la fecha: sus libros, lo comprometido, el disponible y lo que el banco aún no ha visto. */
 export function armarSaldoDeCuenta(
   cuenta: LecturaDeCuenta,
@@ -74,13 +87,7 @@ export function armarSaldoDeCuenta(
 ): SaldoDeCuentaDto {
   const calculo = saldosDeLaCuenta(cuenta, lectura, finDelMesAnterior);
   return {
-    cuentaBancariaId: cuenta.cuentaBancariaId,
-    cuentaBancariaNombre: cuenta.nombre,
-    bancoNombre: cuenta.bancoNombre,
-    numero: cuenta.numero,
-    activo: cuenta.activo,
-    tipo: cuenta.tipo,
-    limiteDeCredito: cuenta.limiteDeCredito,
+    ...datosDeLaCuenta(cuenta),
     saldoEnLibros: deCentavos(calculo.libros),
     chequesPosfechados: deCentavos(calculo.posfechados),
     disponible: deCentavos(calculo.disponible),
@@ -121,7 +128,7 @@ const esTarjeta = (cuenta: SaldoDeCuentaDto): boolean => cuenta.tipo === TIPO_TA
 const debe = (cuenta: SaldoDeCuentaDto): boolean => aCentavos(cuenta.saldoEnLibros) < 0;
 
 /** Los totales sin compensar: bancos, sobregiros y las dos puntas de las tarjetas (lo que se debe y el saldo a favor). */
-function totalesDelReporte(cuentas: readonly SaldoDeCuentaDto[]) {
+function totalesDeLasCuentas(cuentas: readonly SaldoDeCuentaDto[]) {
   const depositos = cuentas.filter((cuenta) => !esTarjeta(cuenta));
   const tarjetas = cuentas.filter(esTarjeta);
   const aFavor = (cuenta: SaldoDeCuentaDto) => aCentavos(cuenta.saldoEnLibros) > 0;
@@ -139,11 +146,20 @@ function totalesDelReporte(cuentas: readonly SaldoDeCuentaDto[]) {
   };
 }
 
+/** Los totales de cada moneda que tiene cuentas (los quetzales siempre, aunque no haya ninguna), quetzales primero. */
+function totalesPorMoneda(cuentas: readonly SaldoDeCuentaDto[]): TotalesDeUnaMonedaDto[] {
+  const codigos = new Set([MONEDA_BASE, ...cuentas.map((cuenta) => cuenta.moneda)]);
+  return [...codigos]
+    .sort((a, b) => Number(b === MONEDA_BASE) - Number(a === MONEDA_BASE) || a.localeCompare(b))
+    .map((moneda) => ({ moneda, ...totalesDeLasCuentas(cuentas.filter((cuenta) => cuenta.moneda === moneda)) }));
+}
+
 /**
  * El reporte a la fecha: cada cuenta y los totales **sin compensar**: Bancos (libros de cero o positivos), Sobregiros
  * bancarios (libros negativos, en valor absoluto) y las tarjetas de crédito aparte (lo que se debe y el saldo a favor):
  * una tarjeta con saldo por pagar es un pasivo financiero, no un sobregiro. Una cuenta sobregirada con posfechados
- * compromete más: su disponible en valor absoluto es el sobregiro más los posfechados.
+ * compromete más: su disponible en valor absoluto es el sobregiro más los posfechados. Nunca se suman monedas distintas:
+ * los totales van por moneda (`porMoneda`) y los de nivel superior son los de quetzales.
  */
 export function armarReporteDeSaldos(
   lectura: LecturaDeSaldos,
@@ -152,5 +168,8 @@ export function armarReporteDeSaldos(
   const cuentas = lectura.cuentas
     .map((cuenta) => armarSaldoDeCuenta(cuenta, lectura, contexto.finDelMesAnterior))
     .filter(aportaAlReporte);
-  return { fecha: contexto.fecha, cuentas, ...totalesDelReporte(cuentas), nota: NOTA_DE_SALDOS_POR_CUENTA };
+  const porMoneda = totalesPorMoneda(cuentas);
+  const { bancos, sobregiros, tarjetas, tarjetasConSaldoAFavor } = porMoneda[0]!;
+  const totales = { bancos, sobregiros, tarjetas, tarjetasConSaldoAFavor };
+  return { fecha: contexto.fecha, cuentas, porMoneda, ...totales, nota: NOTA_DE_SALDOS_POR_CUENTA };
 }

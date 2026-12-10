@@ -7,12 +7,14 @@ import {
   opcionesDeChequeras,
   opcionesDeCuentas,
   opcionesDeCuentasParaNotas,
+  opcionesDeTarjetas,
 } from '../composables/pagos/opciones-del-pago';
 import type { FiltroDeNotas } from '../composables/pagos/filtro-de-notas';
 import type { EdicionDePago } from '../composables/pagos/edicion-de-pago';
 import type { MediosDePago, NotaParaLigar } from '../servicios/tipos-de-pagos';
 import type { CuentaDeNota } from '../composables/pagos/opciones-del-pago';
 import type { ChequeDeApertura } from '../servicios/tipos-de-pagos';
+import { TEXTOS_DE_PAGO_CON_TARJETA } from '../textos-de-tarjeta';
 import ChequeReferidoDeApertura from './ChequeReferidoDeApertura.vue';
 import ChequesDeAperturaParaLigar from './ChequesDeAperturaParaLigar.vue';
 import NotasParaLigar from './NotasParaLigar.vue';
@@ -41,10 +43,23 @@ const emit = defineEmits<{ reintentarCheques: [] }>();
 const edicion = defineModel<EdicionDePago>({ required: true });
 const filtroDeNotas = defineModel<FiltroDeNotas>('filtroDeNotas', { required: true });
 
-const opciones = computed(() =>
-  edicion.value.forma === 'cheque' ? opcionesDeChequeras(props.medios) : opcionesDeCuentas(props.medios),
-);
+const esTarjeta = computed(() => edicion.value.forma === 'tarjeta');
+const opciones = computed(() => {
+  if (esTarjeta.value) return opcionesDeTarjetas(props.medios);
+  return edicion.value.forma === 'cheque' ? opcionesDeChequeras(props.medios) : opcionesDeCuentas(props.medios);
+});
+const etiquetaDelMedio = computed(() => {
+  if (esTarjeta.value) return 'Tarjeta de crédito';
+  return edicion.value.forma === 'cheque' ? 'Chequera' : 'Cuenta bancaria';
+});
 const cuentasParaNotas = computed(() => opcionesDeCuentasParaNotas(props.medios, props.cuentasDeNotas));
+const textoSinMedios = computed(() => {
+  if (esTarjeta.value) return TEXTOS_DE_PAGO_CON_TARJETA.sinTarjetas;
+  return edicion.value.forma === 'cheque' ? 'No hay chequeras activas.' : 'No hay cuentas bancarias activas.';
+});
+const rutaDeBancos = computed(() =>
+  edicion.value.forma === 'cheque' ? '/bancos/chequeras' : '/bancos/cuentas-bancarias',
+);
 const sinCuentas = computed(() => !props.cargando && opciones.value.length === 0);
 </script>
 
@@ -79,12 +94,16 @@ const sinCuentas = computed(() => !props.cargando && opciones.value.length === 0
   <div v-else-if="edicion.forma !== 'cuenta_de_apertura'" class="space-y-2">
     <CampoSelector
       v-model="edicion.medio"
-      :etiqueta="edicion.forma === 'cheque' ? 'Chequera' : 'Cuenta bancaria'"
+      :etiqueta="etiquetaDelMedio"
       requerido
       :opciones="opciones"
       :error="errores.medio"
     />
+    <p v-if="esTarjeta" class="text-sm text-tierra-600 dark:text-tierra-300">
+      {{ TEXTOS_DE_PAGO_CON_TARJETA.ayudaDeLaTarjeta }}
+    </p>
     <CampoTexto
+      v-if="!esTarjeta"
       :model-value="beneficiario ?? ''"
       etiqueta="Beneficiario (nombre del NIT)"
       solo-lectura
@@ -92,13 +111,9 @@ const sinCuentas = computed(() => !props.cargando && opciones.value.length === 0
       ayuda="El cheque o la nota sale siempre a nombre del NIT del proveedor, no del nombre comercial."
     />
     <p v-if="sinCuentas" class="text-sm text-tierra-600 dark:text-tierra-300">
-      {{ edicion.forma === 'cheque' ? 'No hay chequeras activas.' : 'No hay cuentas bancarias activas.' }}
+      {{ textoSinMedios }}
       Créelas en
-      <RouterLink
-        :to="edicion.forma === 'cheque' ? '/bancos/chequeras' : '/bancos/cuentas-bancarias'"
-        class="font-medium underline underline-offset-2"
-        >Bancos</RouterLink
-      >
+      <RouterLink :to="rutaDeBancos" class="font-medium underline underline-offset-2">Bancos</RouterLink>
       para poder pagar.
     </p>
   </div>

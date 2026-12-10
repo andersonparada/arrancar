@@ -1,7 +1,7 @@
 import { and, asc, count, eq, gte, isNotNull, isNull, lte } from 'drizzle-orm';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { FiltroDeIntereses, InteresDelReporteDto } from '../../aplicacion/dto/intereses.dto.js';
+import type { FiltroDeIntereses, InteresCrudo } from '../../aplicacion/dto/intereses.dto.js';
 import type { ConsultasDeIntereses } from '../../aplicacion/puertos/consultas-de-intereses.js';
 import { conceptos } from './conceptos.tablas.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
@@ -25,7 +25,7 @@ export class ConsultasDeInteresesDrizzle implements ConsultasDeIntereses {
     await exigirQueExista(cuentasBancarias, cuentaBancariaId, 'La cuenta bancaria');
   }
 
-  async listar(filtro: FiltroDeIntereses): Promise<InteresDelReporteDto[]> {
+  async listar(filtro: FiltroDeIntereses): Promise<InteresCrudo[]> {
     const filas = await transaccionEnCurso()
       .select({
         movimientoId: movimientos.id,
@@ -37,6 +37,9 @@ export class ConsultasDeInteresesDrizzle implements ConsultasDeIntereses {
         interesBruto: movimientos.interesBruto,
         isrRetenido: movimientos.isrRetenido,
         neto: movimientos.monto,
+        moneda: movimientos.moneda,
+        tipoDeCambio: movimientos.tipoDeCambio,
+        netoEnQuetzales: movimientos.montoEnQuetzales,
       })
       .from(movimientos)
       .innerJoin(cuentasBancarias, eq(cuentasBancarias.id, movimientos.cuentaBancariaId))

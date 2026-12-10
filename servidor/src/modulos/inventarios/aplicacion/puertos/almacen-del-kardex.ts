@@ -71,6 +71,8 @@ export interface AlmacenDelKardex {
   bloquearTodoElKardex(): Promise<void>;
   /** Los vigentes del artículo con sus saldos, en cualquier orden (el motor los ordena). */
   movimientosVigentes(articuloId: string): Promise<MovimientoDelKardex[]>;
+  /** De esos documentos, los que son salidas a obra o uso propio de un activo fijo (su costo ya fue al activo). */
+  documentosDeObraDeActivo(documentoIds: readonly string[]): Promise<string[]>;
   /** Los movimientos de un documento, también los anulados. */
   movimientosDelDocumento(documentoId: string): Promise<MovimientoDelKardex[]>;
   /** Guarda y devuelve los movimientos con su `id` y su `secuencia`, en el mismo orden. */

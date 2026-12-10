@@ -77,15 +77,15 @@ export class RegistrarAjuste {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeAjuste, vista: VistaDelAjuste): Promise<AjusteDto> {
     const { unidadDeTrabajo, publicadorEventos, consultasDeAjustes, politica } = this.dependencias;
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const { requiereAprobacion } = await politica.paraEmpresa(operador);
       if (!requiereAprobacion && !vista.puedeAprobar) throw new AccesoDenegado(SIN_PERMISO_DE_APROBAR);
       const { ajuste, avisos } = await this.guardar(operador, solicitud);
       const aprobado = await this.aprobarSiCorresponde(operador, ajuste, requiereAprobacion);
       const dto = await consultasDeAjustes.obtener(ajuste.id);
-      return { eventos: aprobado?.eventos ?? [], dto: { ...dto, avisos: [...avisos, ...(aprobado?.avisos ?? [])] } };
+      await publicadorEventos.publicar(aprobado?.eventos ?? []);
+      return { ...dto, avisos: [...avisos, ...(aprobado?.avisos ?? [])] };
     });
-    await publicadorEventos.publicar(eventos);
     return ajusteSegunLaVista(dto, vista);
   }
 

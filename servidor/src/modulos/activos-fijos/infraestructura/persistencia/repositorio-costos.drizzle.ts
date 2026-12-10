@@ -78,6 +78,14 @@ export class RepositorioCostosDrizzle implements RepositorioCostos {
     return filas.map((fila) => mapeadorDeCosto.aEntidad(fila));
   }
 
+  async vigentesDeSalidaDeInventario(documentoId: string, activoId: string): Promise<Costo[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(costos)
+      .where(and(eq(costos.referenciaDeOrigen, documentoId), eq(costos.activoId, activoId), vigente));
+    return filas.map((fila) => mapeadorDeCosto.aEntidad(fila));
+  }
+
   async esAnteriorAUnaDivisionVigente(costoId: string): Promise<boolean> {
     const resultado = await transaccionEnCurso().execute<{ hay: boolean }>(sql`
       select exists (

@@ -23,6 +23,8 @@ const crudo = (chequeId: string, numero: number): ChequeEnCirculacionCrudo => ({
   fecha: '2026-02-01',
   beneficiario: 'Proveedor S.A.',
   monto: '100.00',
+  moneda: 'GTQ',
+  montoEnQuetzales: '100.00',
   mesConciliado: false,
   parteDeApertura: null,
 });

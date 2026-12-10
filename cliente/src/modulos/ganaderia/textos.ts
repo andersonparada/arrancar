@@ -38,5 +38,39 @@ export const VENTANAS_GANADERIA = {
     editar: 'Corregir animal',
     ficha: 'Ficha del animal',
   },
+  lotes: {
+    titulo: 'Lotes',
+    descripcion: 'Los lotes de la empresa; aquí se cargan y se bajan en Excel.',
+    nuevo: 'Nuevo lote',
+    editar: 'Corregir lote',
+  },
+  lotesDeOperacion: {
+    titulo: 'Lotes y planes de levante',
+    descripcion: 'Grupos de animales para manejarlos juntos; con metas de peso, son planes de levante.',
+  },
+  mover: {
+    titulo: 'Mover',
+    descripcion: 'Cambie animales o un lote de potrero o de finca.',
+  },
+  traslados: {
+    titulo: 'Traslados',
+    descripcion: 'Los movimientos de animales entre potreros y fincas, con su número.',
+  },
+  potreros: {
+    titulo: 'Potreros',
+    descripcion: 'Las parcelas de pastoreo: su carga de animales, su pasto, su agua y su capacidad.',
+  },
+  manga: {
+    titulo: 'Manga',
+    descripcion: 'Pese animal por animal: escriba el arete, el peso y toque Siguiente.',
+  },
+  mangaDeSanidad: {
+    titulo: 'Manga de sanidad',
+    descripcion: 'Elija el producto una vez y aplíquelo animal por animal, o a todo el lote con un solo toque.',
+  },
+  enRetiro: {
+    titulo: 'En retiro',
+    descripcion: 'Animales cuya leche no se entrega y cuya carne no se vende ni se consume todavía.',
+  },
   // generador: ventanas
 } as const;

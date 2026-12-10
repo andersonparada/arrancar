@@ -1,6 +1,8 @@
 import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { MovimientoDto, SolicitudDeMovimiento } from '../../dto/movimiento.dto.js';
+import { aCentavos } from '../../../dominio/centavos.js';
+import { copiarConversion } from '../../../dominio/conversion-de-movimiento.js';
 import type { Movimiento } from '../../../dominio/movimiento.js';
 import { NotaNoMarcable } from '../../../dominio/errores-de-origen.js';
 import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
@@ -27,6 +29,7 @@ export class ActualizarMovimiento {
   constructor(private readonly dependencias: DependenciasDeMovimientos) {}
 
   /**
+   * @throws TipoDeCambioNoDisponible o TipoAnteriorSinConfirmar si cambia la fecha o el monto de una cuenta en moneda extranjera.
    * @throws MovimientoAnulado si está anulado; NoEsUnaNota o NoEsUnSaldoInicial si no es de la clase esperada.
    * @throws ModuloDeOrigenInactivo o lo que rechace el módulo de origen si es de otro módulo o está marcado (CP4);
    *   MovimientoDeOtroModulo si lo generó otro módulo y su módulo no lo rechazó.
@@ -79,7 +82,8 @@ export class ActualizarMovimiento {
     const efectoAnterior = movimiento.efectoEnCentavos;
     const { fecha: fechaAnterior, tipo: tipoAnterior } = movimiento.instantanea();
     const conceptoId = await this.conceptoRevisado(operador, movimiento, { solicitud, marcada });
-    movimiento.corregir({ ...solicitud, conceptoId });
+    const conversion = await this.conversionDeLaCorreccion(movimiento, solicitud);
+    movimiento.corregir({ ...solicitud, conceptoId }, conversion);
     if (solicitud.tipo !== tipoAnterior) await numerarSiCorresponde(this.dependencias.correlativos, movimiento);
     const { cuentaBancariaId, fecha, saldoInicial } = movimiento.instantanea();
     await reglas.revisar(operador, {
@@ -90,6 +94,24 @@ export class ActualizarMovimiento {
       diferencia: movimiento.efectoEnCentavos - efectoAnterior,
     });
     await repositorio.guardar(movimiento);
+  }
+
+  /**
+   * Corregir la fecha o el monto vuelve a calcular el tipo y el equivalente en quetzales (§7.2 punto 2); si ninguno de los
+   * dos cambia, el movimiento conserva los suyos.
+   */
+  private conversionDeLaCorreccion(movimiento: Movimiento, solicitud: SolicitudDeMovimiento) {
+    const actual = movimiento.instantanea();
+    if (actual.fecha === solicitud.fecha && aCentavos(actual.monto) === aCentavos(solicitud.monto)) {
+      return Promise.resolve(copiarConversion(actual));
+    }
+    const { fecha, monto, confirmarTipoAnterior } = solicitud;
+    return this.dependencias.conversion.delMovimiento({
+      cuentaBancariaId: actual.cuentaBancariaId,
+      fecha,
+      monto,
+      confirmarTipoAnterior,
+    });
   }
 
   /** El concepto con el que queda la corrección, ya revisado con los intereses y con la aprobación (Q-A8). */

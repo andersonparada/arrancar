@@ -10,6 +10,7 @@ import {
   type DiferenciaDeRepartoGuardado,
   type DiferenciaDeSalida,
 } from '../../dominio/costeo/diferencias-de-salidas.js';
+import { RecalculoCambiaSalidaDeObra } from '../../dominio/errores-de-activo-fijo.js';
 import { ExistenciaNegativa } from '../../dominio/costeo/errores.js';
 import {
   aMovimientoDeCantidad,
@@ -74,13 +75,24 @@ export class RecalculadorDeArticulo {
     const guardados = await this.almacen.movimientosVigentes(articuloId);
     const tramos = await this.tramosDelMetodo(pedido.metodo);
     const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
+    const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
+    await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
     await this.almacen.actualizarMovimientos(cambiosDelRecorrido(guardados, resultados));
     if (capas) await this.almacen.reemplazarCapas(articuloId, capasDelRecorrido(guardados, resultados, capas));
     await this.almacen.guardarSaldo(articuloId, saldoDelRecorrido(resultados));
-    const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     const repartos = diferenciasDeRepartos(guardados, resultados, pedido.movimientosNuevos);
     if (diferencias.length > 0 || repartos.length > 0) await this.guardarRastro(pedido, { diferencias, repartos });
     return { diferencias, repartos };
+  }
+
+  /**
+   * El costo de una salida a obra se mandó una sola vez al activo (INV-AF): si el recálculo lo cambiara, el kardex y el
+   * activo quedarían descuadrados. Se rechaza todo el registro y se pide anular esa salida primero.
+   */
+  private async rechazarSiTocaUnaSalidaDeObra(diferencias: readonly DiferenciaDeSalida[]): Promise<void> {
+    const ids = [...new Set(diferencias.map((d) => d.documentoId))];
+    const deObra = await this.almacen.documentosDeObraDeActivo(ids);
+    if (deObra.length > 0) throw new RecalculoCambiaSalidaDeObra(deObra);
   }
 
   private async tramosDelMetodo(metodo: MetodoDeCosteo): Promise<TramoDeMetodo[]> {

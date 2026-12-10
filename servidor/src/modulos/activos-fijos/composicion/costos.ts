@@ -25,7 +25,7 @@ import { RepositorioCostosDrizzle } from '../infraestructura/persistencia/reposi
 import { RepositorioDescartesDrizzle } from '../infraestructura/persistencia/repositorio-descartes.drizzle.js';
 import { UbicacionesEnEmpresas } from '../infraestructura/persistencia/ubicaciones-en-empresas.drizzle.js';
 
-function dependenciasDeCostos() {
+export function dependenciasDeCostos() {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,

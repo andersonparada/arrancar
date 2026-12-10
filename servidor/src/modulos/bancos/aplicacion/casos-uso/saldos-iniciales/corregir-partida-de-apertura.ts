@@ -4,6 +4,7 @@ import { esParteDeCheque } from '../../../dominio/partes-de-apertura.js';
 import { movimientoExistente } from '../movimientos/dependencias-de-movimientos.js';
 import { normalizarLaPartida, type PartidaNormalizada } from '../../armador-de-partidas.js';
 import type { PartidaGuardadaDto, SolicitudDePartida } from '../../dto/saldo-inicial.dto.js';
+import { convertirAlCorte } from './conversion-al-corte.js';
 import {
   abrirEscritura,
   partidaPorCambiar,
@@ -51,7 +52,8 @@ export class CorregirPartidaDeApertura {
     await this.cambiarLasCuotas(operador, partida, movimientoId);
     await reglas.revisar(operador, { cuentaBancariaId, fechas: [anterior.base.fecha, partida.fecha], diferencia: 0 });
     const conceptoActual = movimiento.instantanea().conceptoId;
-    movimiento.corregirPartida(await armador.datos(operador, partida, { corte, conceptoActual }));
+    const conversion = await this.alCorte(partida, corte);
+    movimiento.corregirPartida(await armador.datos(operador, partida, { corte, conceptoActual }), conversion);
     if (esParteDeCheque(partida.parte)) await this.cambiarElCheque(operador, partida, movimientoId);
     await repositorioMovimientos.guardar(movimiento);
     await auditoria.registrar({
@@ -59,6 +61,19 @@ export class CorregirPartidaDeApertura {
       registroId: movimientoId,
       accion: 'corregir',
       anterior: anterior.dto,
+    });
+  }
+
+  /** Las partidas de una cuenta en moneda extranjera van al tipo del corte (el posfechado no se admite). */
+  private alCorte(partida: PartidaNormalizada, corte: string) {
+    const { cuentaBancariaId, monto, confirmarTipoAnterior } = partida;
+    const posfechado = partida.parte === 'cheque_posfechado';
+    return convertirAlCorte(this.dependencias.conversion, {
+      cuentaBancariaId,
+      corte,
+      monto,
+      confirmarTipoAnterior,
+      posfechado,
     });
   }
 

@@ -18,6 +18,7 @@ import {
   prepararEscenario,
   type Escenario,
 } from './escenario.soporte.js';
+import { conMontoEnQuetzales } from './quetzales.soporte.js';
 
 let e: Escenario;
 let numeroSiguiente = 0;
@@ -214,17 +215,19 @@ describe('aplicaciones de la contraseña', () => {
     crearDocumento().then(async (nota) => {
       const cargo = await crearDocumento();
       return enTransaccionSegura(contexto(), (tx) =>
-        tx.insert(aplicacionesDeNotas).values({
-          empresaId: e.empresaA1,
-          proveedorId: e.proveedorA,
-          notaId: nota.id,
-          cargoId: cargo.id,
-          monto: '10',
-          forma,
-          fecha: '2026-03-10',
-          referencia,
-          contrasenaId,
-        }),
+        tx.insert(aplicacionesDeNotas).values(
+          conMontoEnQuetzales({
+            empresaId: e.empresaA1,
+            proveedorId: e.proveedorA,
+            notaId: nota.id,
+            cargoId: cargo.id,
+            monto: '10',
+            forma,
+            fecha: '2026-03-10',
+            referencia,
+            contrasenaId,
+          }),
+        ),
       );
     });
 

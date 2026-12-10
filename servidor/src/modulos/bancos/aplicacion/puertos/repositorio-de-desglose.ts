@@ -2,6 +2,11 @@
 export interface LineaDeDesgloseGuardada {
   conceptoId: string;
   monto: string;
+  /**
+   * Su parte del equivalente en quetzales del movimiento (mayor residuo: la suma cuadra al centavo). Solo viene si el
+   * movimiento es en moneda extranjera; sin ella, es igual a `monto`.
+   */
+  montoEnQuetzales?: string;
 }
 
 /** Guarda el reparto por concepto de un movimiento (`bancos.desglose_de_movimientos`). */

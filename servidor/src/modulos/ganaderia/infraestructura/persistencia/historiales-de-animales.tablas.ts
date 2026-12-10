@@ -12,6 +12,7 @@ import { MOTIVOS_DE_CATEGORIA, type MotivoDeCategoria } from '../../dominio/hist
 import { MOTIVOS_DE_PROPIEDAD, type MotivoDePropiedad } from '../../dominio/propiedad.js';
 import { conVigencia } from './historial-de-animal.restricciones.js';
 import { esquemaGanaderia } from './esquema.tablas.js';
+import { traslados } from './traslados.tablas.js';
 
 /** Las categorías y propósitos que tuvo cada animal, con su período; la vigente se copia en `animales`. */
 export const categoriasDeAnimales = esquemaGanaderia.table(
@@ -53,7 +54,7 @@ export const ubicaciones = esquemaGanaderia.table(
     hasta: date(),
     localidadId: uuid().notNull(),
     parcelaId: uuid(),
-    /** El traslado que la causó (nula en el alta); su llave llega con `traslados` en GAN-4. */
+    /** El traslado que la causó (nula en el alta). */
     trasladoId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
@@ -70,6 +71,14 @@ export const ubicaciones = esquemaGanaderia.table(
       columns: [t.parcelaId, t.empresaId, t.localidadId],
       foreignColumns: [parcelas.id, parcelas.empresaId, parcelas.localidadId],
     }),
+    foreignKey({
+      name: 'ubicaciones_traslado_fk',
+      columns: [t.trasladoId, t.empresaId],
+      foreignColumns: [traslados.id, traslados.empresaId],
+    }),
+    index('ubicaciones_traslado_idx')
+      .on(t.trasladoId)
+      .where(sql`${t.trasladoId} is not null`),
   ],
 );
 

@@ -75,6 +75,8 @@ export interface Documento {
   destino: DestinoDeSalida | null;
   conceptoDeGastoId: string | null;
   conceptoDeGastoNombre: string | null;
+  /** El activo de una salida a obra o a mantenimiento (INV-AF). */
+  activoFijoId: string | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string | null;
@@ -133,6 +135,8 @@ export interface DatosDeSalida {
   bodegaId: string;
   destino: DestinoDeSalida;
   conceptoDeGastoId: string | null;
+  /** Solo con destino obra o mantenimiento de un activo fijo. */
+  activoFijoId: string | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string | null;

@@ -59,6 +59,7 @@ const situacion = (animal: Animal): DetalleDeRegistro[] => [
   { etiqueta: 'Categoría', valor: nombreDeCategoria(animal.categoria) },
   { etiqueta: 'Propósito', valor: formatearOpcion(NOMBRES_DE_PROPOSITO, animal.proposito) },
   { etiqueta: 'Finca y potrero', valor: ubicacionDe(animal) },
+  { etiqueta: 'Lote', valor: formatearTexto(animal.loteNombre) },
   { etiqueta: 'Propiedad', valor: propiedadDe(animal) },
   { etiqueta: 'Estado', valor: formatearOpcion(NOMBRES_DE_ESTADO, animal.estado) },
 ];

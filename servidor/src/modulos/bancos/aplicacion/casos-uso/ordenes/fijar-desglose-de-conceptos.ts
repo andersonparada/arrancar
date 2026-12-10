@@ -41,7 +41,12 @@ export class FijarDesgloseDeConceptos {
       const reparto = await desglose.resolver(operador, { tipo: dto.tipo, monto: dto.monto, lineas: datos.conceptos });
       const conceptoDelMovimientoId = datos.origen ? reparto.principalId : dto.conceptoId;
       if (datos.origen) await this.fijarElConcepto(datos.movimientoId, reparto.principalId);
-      const conDesglose = await desglose.guardar(operador, { movimientoId: dto.id, conceptoDelMovimientoId, reparto });
+      const conDesglose = await desglose.guardar(operador, {
+        movimientoId: dto.id,
+        conceptoDelMovimientoId,
+        reparto,
+        montoEnQuetzales: dto.montoEnQuetzales,
+      });
       return { conDesglose };
     });
   }

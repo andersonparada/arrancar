@@ -3,7 +3,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { fechaDeHoy } from '../dinero';
 import { edicionDePagoVacia, type EdicionDePago } from './edicion-de-pago';
 import type { MediosDePago } from '../../servicios/tipos-de-pagos';
-import { formasDisponibles, opcionesDeChequeras, opcionesDeCuentas } from './opciones-del-pago';
+import { formasDisponibles, opcionesDeChequeras, opcionesDeCuentas, opcionesDeTarjetas } from './opciones-del-pago';
 import { usarContrasenasDelPago, type PuntoDeInicio } from './usar-contrasenas-del-pago';
 import { notaSigueEnLista } from './filtro-de-notas';
 import { usarCatalogosDelPago } from './usar-catalogos-del-pago';
@@ -25,13 +25,20 @@ function mantenerUnaFormaValida(edicion: EdicionDePago, formas: () => EdicionDeP
   );
 }
 
+const opcionesDelMedio = (forma: EdicionDePago['forma'], medios: MediosDePago | null) =>
+  forma === 'cheque'
+    ? opcionesDeChequeras(medios)
+    : forma === 'tarjeta'
+      ? opcionesDeTarjetas(medios)
+      : opcionesDeCuentas(medios);
+
 /** Al cambiar de forma el medio de la anterior ya no sirve (chequera ≠ cuenta); si solo hay uno disponible, se deja elegido. */
 function usarMedioPorOmision(edicion: EdicionDePago, medios: Ref<MediosDePago | null>): void {
   watch(
     () => [edicion.forma, medios.value] as const,
     ([forma, disponibles], anterior) => {
       if (anterior && anterior[0] !== forma) edicion.medio = '';
-      const opciones = forma === 'cheque' ? opcionesDeChequeras(disponibles) : opcionesDeCuentas(disponibles);
+      const opciones = opcionesDelMedio(forma, disponibles);
       const libres = opciones.filter(({ deshabilitada }) => !deshabilitada);
       if (!edicion.medio && libres.length === 1) edicion.medio = libres[0]!.valor;
     },
@@ -53,8 +60,11 @@ function usarFormasDelPago(edicion: EdicionDePago, cargos: ReturnType<typeof usa
 function usarCatalogosDelUsuario(edicion: EdicionDePago) {
   const sesion = usarSesion();
   const catalogos = usarCatalogosDelPago(
-    () => sesion.puede('cuentas-por-pagar.pagos.emitir'),
-    () => sesion.puede('cuentas-por-pagar.pagos.ligar-notas-de-debito'),
+    {
+      puedeEmitir: () => sesion.puede('cuentas-por-pagar.pagos.emitir'),
+      puedeLigar: () => sesion.puede('cuentas-por-pagar.pagos.ligar-notas-de-debito'),
+      puedeConTarjeta: () => sesion.puede('cuentas-por-pagar.pagos.pagar-con-tarjeta'),
+    },
     fechaDeHoy,
   );
   watch(catalogos.notas, (notas) => {

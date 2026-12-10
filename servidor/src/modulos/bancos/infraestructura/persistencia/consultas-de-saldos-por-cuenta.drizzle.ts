@@ -62,6 +62,7 @@ export class ConsultasDeSaldosPorCuentaDrizzle implements ConsultasDeSaldosPorCu
         cuentaBancariaId: cuentasBancarias.id,
         nombre: cuentasBancarias.nombre,
         numero: cuentasBancarias.numero,
+        moneda: cuentasBancarias.moneda,
         activo: cuentasBancarias.activo,
         tipo: cuentasBancarias.tipo,
         limiteDeCredito: cuentasBancarias.limiteDeCredito,

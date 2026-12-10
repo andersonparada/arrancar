@@ -1,5 +1,6 @@
 import type {
   FiltroDeTotalesPorConcepto,
+  SaldoDeUnaMoneda,
   SaldosDelRango,
   TotalesDeUnConcepto,
 } from '../dto/reportes-por-concepto.dto.js';
@@ -13,6 +14,11 @@ export interface ConsultasDeTotalesPorConcepto {
    * concepto de su original.
    */
   totalesPorConcepto(filtro: FiltroDeTotalesPorConcepto): Promise<TotalesDeUnConcepto[]>;
-  /** Saldos al inicio y al final del rango de las cuentas incluidas (`conceptoIds` no aplica). */
+  /**
+   * Saldos al inicio y al final del rango de las cuentas incluidas (`conceptoIds` no aplica), en quetzales: la suma de
+   * los equivalentes de cada movimiento.
+   */
   saldosDelRango(filtro: FiltroDeTotalesPorConcepto): Promise<SaldosDelRango>;
+  /** Los saldos de las cuentas en moneda extranjera, por moneda, en la moneda y a lo que costaron; sin ellas, vacío. */
+  saldosPorMonedaExtranjera(filtro: FiltroDeTotalesPorConcepto): Promise<SaldoDeUnaMoneda[]>;
 }

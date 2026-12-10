@@ -18,6 +18,7 @@ import {
   LibroDeComprasEnModulosActivos,
   MetodoInicialEnConfiguracion,
 } from '../infraestructura/entorno-del-kardex.js';
+import { ActivosFijosEnMediador } from '../infraestructura/activos-fijos-en-mediador.js';
 import { AlmacenDelKardexDrizzle } from '../infraestructura/persistencia/almacen-del-kardex.drizzle.js';
 import { CatalogosDelKardexDrizzle } from '../infraestructura/persistencia/catalogos-del-kardex.drizzle.js';
 import { ConsultasDeCorreccionesDrizzle } from '../infraestructura/persistencia/consultas-de-correcciones.drizzle.js';
@@ -34,7 +35,8 @@ export function dependenciasDelKardex(): DependenciasDelKardex {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     correlativos: compartidas.correlativos,
-    publicadorEventos: compartidas.publicadorEventos,
+    // Dentro de la transacción: así Cultivos y los demás reciben `costo_recalculado` sin perderlo.
+    publicadorEventos: compartidas.publicadorDeEventos,
     reloj: compartidas.reloj,
     almacen: new AlmacenDelKardexDrizzle(),
     documentos: new RepositorioDeDocumentosDrizzle(),
@@ -47,6 +49,7 @@ export function dependenciasDelKardex(): DependenciasDelKardex {
     conteoEnCurso: new BodegasEnConteoEnLaBase(),
     metodoInicial: new MetodoInicialEnConfiguracion(),
     libroDeCompras: new LibroDeComprasEnModulosActivos(),
+    activosFijos: new ActivosFijosEnMediador(),
   };
 }
 

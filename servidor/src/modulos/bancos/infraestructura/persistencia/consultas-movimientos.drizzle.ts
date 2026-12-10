@@ -190,12 +190,12 @@ export class ConsultasMovimientosDrizzle implements ConsultasMovimientos {
 
   async resumenDeSinClasificar(filtro: FiltroDeMovimientos): Promise<ResumenDeSinClasificar> {
     const suma = (tipo: string) =>
-      sql<string>`(coalesce(sum(${movimientos.monto}) filter (where ${movimientos.tipo} = ${tipo}), 0))::numeric(14,2)::text`;
+      sql<string>`(coalesce(sum(${movimientos.montoEnQuetzales}) filter (where ${movimientos.tipo} = ${tipo}), 0))::numeric(14,2)::text`;
     const [fila] = await transaccionEnCurso()
       .select({
         cantidad: sql<number>`count(*)::int`,
         entradas: suma('credito'),
-        salidas: sql<string>`(coalesce(sum(${movimientos.monto}) filter (where ${movimientos.tipo} <> 'credito'), 0))::numeric(14,2)::text`,
+        salidas: sql<string>`(coalesce(sum(${movimientos.montoEnQuetzales}) filter (where ${movimientos.tipo} <> 'credito'), 0))::numeric(14,2)::text`,
       })
       .from(movimientos)
       .innerJoin(conceptos, eq(conceptos.id, movimientos.conceptoId))

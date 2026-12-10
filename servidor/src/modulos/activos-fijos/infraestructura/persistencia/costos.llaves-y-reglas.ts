@@ -21,6 +21,7 @@ type Columnas = Record<
   | 'lineaDeDocumentoId'
   | 'mejoraId'
   | 'divisionId'
+  | 'referenciaDeOrigen'
   | 'monto'
   | 'aplicaAlLibroFiscal'
   | 'motivoFueraDelLibroFiscal'
@@ -69,6 +70,7 @@ export function indicesDeCosto(t: Columnas) {
     index('costos_activo_estado_idx').on(t.activoId, t.estado),
     index('costos_linea_idx').on(t.lineaDeDocumentoId).where(con(t.lineaDeDocumentoId)),
     index('costos_mejora_idx').on(t.mejoraId).where(con(t.mejoraId)),
+    index('costos_referencia_de_origen_idx').on(t.referenciaDeOrigen).where(con(t.referenciaDeOrigen)),
     index('costos_division_idx').on(t.divisionId).where(con(t.divisionId)),
     index('costos_documento_idx').on(t.documentoDeCompraId).where(con(t.documentoDeCompraId)),
     uniqueIndex('costos_archivo_unico').on(t.archivoId).where(con(t.archivoId)),
@@ -100,6 +102,7 @@ function reglasDeValores(t: Columnas) {
       'costos_clase_de_division',
       sql`(${t.origen} = 'division') = (${t.claseDeCosto} in (${enSql(CLASES_DE_COSTO_DE_DIVISION)}))`,
     ),
+    check('costos_de_inventario_completo', sql`(${t.origen} = 'inventario') = (${t.referenciaDeOrigen} is not null)`),
     check(
       'costos_de_linea_completo',
       sql`(${t.origen} = 'linea_de_compra') = (${t.lineaDeDocumentoId} is not null and ${t.documentoDeCompraId} is not null)`,

@@ -24,6 +24,39 @@ export class JornalesAnulados extends EventoDominio<DatosDeJornalesAnulados> {
   }
 }
 
+export type DatosDeInsumosAplicados = EventosDominio['cultivos.insumos_aplicados'];
+
+/** Una aplicación sacó insumos de la bodega para el ciclo (lo escuchará Contabilidad en CU-CT). */
+export class InsumosAplicados extends EventoDominio<DatosDeInsumosAplicados> {
+  readonly nombre = 'cultivos.insumos_aplicados';
+
+  constructor(datos: DatosDeInsumosAplicados) {
+    super(datos);
+  }
+}
+
+export type DatosDeAplicacionAnulada = EventosDominio['cultivos.aplicacion_anulada'];
+
+/** Se anuló una aplicación: compensa a `InsumosAplicados`. */
+export class AplicacionAnulada extends EventoDominio<DatosDeAplicacionAnulada> {
+  readonly nombre = 'cultivos.aplicacion_anulada';
+
+  constructor(datos: DatosDeAplicacionAnulada) {
+    super(datos);
+  }
+}
+
+export type DatosDeInsumosRecalculados = EventosDominio['cultivos.insumos_recalculados'];
+
+/** Inventarios recosteó un insumo ya aplicado: la diferencia va al ciclo si está abierto, o a variación si no. */
+export class InsumosRecalculados extends EventoDominio<DatosDeInsumosRecalculados> {
+  readonly nombre = 'cultivos.insumos_recalculados';
+
+  constructor(datos: DatosDeInsumosRecalculados) {
+    super(datos);
+  }
+}
+
 export type DatosDeCostoAsignado = EventosDominio['cultivos.costo_asignado'];
 
 /** Un costo del libro o de Bancos se asignó a un ciclo o a la bolsa (lo escuchará Contabilidad en CU-CT). */

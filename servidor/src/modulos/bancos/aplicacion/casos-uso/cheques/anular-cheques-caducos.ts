@@ -37,6 +37,7 @@ export interface AnulacionEnLote {
 
 export interface ResultadoDeAnulacionEnLote {
   totalDeCheques: number;
+  /** La suma de los equivalentes en quetzales de los cheques anulados. */
   montoTotal: string;
   fecha: string;
 }
@@ -66,7 +67,10 @@ export class AnularChequesCaducos {
       const caducos = await this.caducosDe(operador, solicitud.chequeIds, hoy);
       const { problemas, eventos } = await this.anularUnoPorUno(operador, { ...solicitud, fecha }, caducos);
       if (problemas.length > 0) throw new AnulacionEnLoteConProblemas(problemas);
-      const centavos = [...caducos.values()].reduce((suma, { monto }) => suma + aCentavos(monto), 0);
+      const centavos = [...caducos.values()].reduce(
+        (suma, { montoEnQuetzales }) => suma + aCentavos(montoEnQuetzales),
+        0,
+      );
       await publicadorEventos.publicar(eventos);
       return { totalDeCheques: caducos.size, montoTotal: deCentavos(centavos), fecha };
     });

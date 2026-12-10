@@ -2,7 +2,7 @@ import type { AvisoDeBancos, LineaDeConcepto } from '../../../core/contratos/ban
 import type { CausaDeAnulacion, EstadoDelCheque } from '../../dominio/cheque.js';
 import type { OrigenDeMovimiento } from '../../dominio/origen-de-movimiento.js';
 import type { ParteDeApertura } from '../../dominio/partes-de-apertura.js';
-import type { MovimientoDto } from './movimiento.dto.js';
+import type { ConversionAcordada, MovimientoDto } from './movimiento.dto.js';
 
 /** Cheque tal como lo ve el usuario en pantalla. */
 export interface ChequeDto {
@@ -55,6 +55,11 @@ export interface SolicitudDeEmisionDeCheque {
   conceptos?: LineaDeConcepto[];
   /** Solo lo pasa la aprobación de una solicitud (nunca la API): ya pasó por el evaluador, no vuelve a evaluarse. */
   desdeSolicitud?: boolean;
+  /** En una cuenta en moneda extranjera: acepta el tipo de cambio anterior a la fecha si falta su publicación. */
+  confirmarTipoAnterior?: boolean;
+  /** Solo lo pasan las órdenes de otro módulo (nunca la API): la moneda que esperan de la cuenta y lo que acordaron. */
+  monedaEsperada?: string;
+  acordado?: ConversionAcordada;
 }
 
 /** El movimiento del cheque emitido, con los avisos que no bloquean (fondos de un posfechado). */

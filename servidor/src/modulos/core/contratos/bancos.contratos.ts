@@ -60,12 +60,39 @@ export interface CuentaParaPagar {
   nombre: string;
   bancoNombre: string | null;
   numero: string;
+  /** La moneda de la cuenta; `saldoCentavos` va en ella. */
+  moneda: string;
   saldoCentavos: number;
+  /** Solo las cuentas de depósito traen chequeras; una tarjeta de crédito se ofrece solo si se pidió (`conTarjetas`). */
+  tipo: 'monetaria' | 'ahorro' | 'tarjeta_de_credito';
+  /** Solo en una tarjeta: el límite de crédito (si lo tiene) y lo que se debe a la fecha; nulos en las demás. */
+  limiteDeCreditoCentavos: number | null;
+  saldoPorPagarCentavos: number | null;
   chequeras: ChequeraParaPagar[];
 }
 
 export interface MediosDePago {
   cuentas: CuentaParaPagar[];
+}
+
+/**
+ * Lo que una orden de movimiento declara de la moneda (diseño de Multimoneda §7.2 punto 6 y §9.1). `monedaEsperada` es la
+ * moneda de la cuenta que espera quien la pide (por omisión, `GTQ`: una cuenta en otra moneda se rechaza con
+ * `moneda_de_la_cuenta_distinta`). En una cuenta extranjera, `tipoDeCambio` (texto) y/o `montoEnQuetzalesCentavos` son lo
+ * acordado con el banco (un pago cruzado); sin ellos, Bancos usa la referencia del día. En una cuenta en quetzales se
+ * ignoran.
+ */
+export interface MonedaDeLaOrden {
+  monedaEsperada?: string;
+  tipoDeCambio?: string;
+  montoEnQuetzalesCentavos?: number;
+}
+
+/** La moneda con que quedó el movimiento: la de la cuenta, el tipo usado y lo que vale en quetzales. */
+export interface MonedaDelMovimiento {
+  moneda: string;
+  tipoDeCambio: string;
+  montoEnQuetzalesCentavos: number;
 }
 
 /** Cómo se anuló un movimiento: a la antigua (sin inverso) o con su movimiento inverso. */
@@ -106,8 +133,11 @@ declare module '../eventos/bus-eventos.js' {
 
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
-    /** Cuentas activas, chequeras activas con su siguiente cheque disponible y saldo de cada cuenta, para la ventana de pago. */
-    'bancos.medios_de_pago': { datos: { fecha: string }; respuesta: MediosDePago };
+    /**
+     * Cuentas activas, chequeras activas con su siguiente cheque disponible y saldo de cada cuenta, para la ventana de pago.
+     * Las tarjetas de crédito solo salen con `conTarjetas` (pagar con tarjeta en Cuentas por pagar).
+     */
+    'bancos.medios_de_pago': { datos: { fecha: string; conTarjetas?: boolean }; respuesta: MediosDePago };
     /** Emite el siguiente cheque disponible (o el indicado) de la chequera, con origen y conceptos fijos. */
     'bancos.emitir_cheque_de_origen': {
       datos: {
@@ -123,14 +153,14 @@ declare module './mediador.contratos.js' {
         conceptos: LineaDeConcepto[];
         referencia?: string;
         observaciones?: string;
-      };
+      } & MonedaDeLaOrden;
       respuesta: {
         movimientoId: string;
         chequeId: string;
         numeroDeCheque: number;
         cuentaBancariaId: string;
         avisos: AvisoDeBancos[];
-      };
+      } & MonedaDelMovimiento;
     };
     /** Registra una nota de débito (pago por transferencia o débito) o de crédito (reintegro), con origen y conceptos fijos. */
     'bancos.registrar_nota_de_origen': {
@@ -144,8 +174,13 @@ declare module './mediador.contratos.js' {
         conceptos: LineaDeConcepto[];
         referencia?: string;
         observaciones?: string;
-      };
-      respuesta: { movimientoId: string; numero: number; anioDeNumero: number; avisos: AvisoDeBancos[] };
+      } & MonedaDeLaOrden;
+      respuesta: {
+        movimientoId: string;
+        numero: number;
+        anioDeNumero: number;
+        avisos: AvisoDeBancos[];
+      } & MonedaDelMovimiento;
     };
     /** Anula un movimiento que creó el módulo que lo pide (cheque a la antigua o con inverso, nota con inverso); no le devuelve el aviso. */
     'bancos.anular_movimiento_de_origen': {

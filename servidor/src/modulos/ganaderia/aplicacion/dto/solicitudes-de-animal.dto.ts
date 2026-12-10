@@ -1,5 +1,6 @@
 import type { OrigenDeAnimal, Proposito } from '../../dominio/datos-del-animal.js';
 import type { MotivoDeCategoria } from '../../dominio/historial-de-categorias.js';
+import type { MetodoDePesaje } from '../../dominio/pesaje.js';
 import type { DatosDePropiedad, MotivoDePropiedad } from '../../dominio/propiedad.js';
 import type { AnimalDto } from './animal.dto.js';
 import type { CampoDeIdentificacion, MotivoDeCambioDeIdentificacion } from './historiales-del-animal.dto.js';
@@ -35,6 +36,12 @@ export interface SolicitudDeAltaDeAnimal extends Descriptivos, DeControl, DatosD
   parcelaId: string | null;
   fierroId: string | null;
   fierroAjeno: string | null;
+  /** El lote en que entra desde su fecha de alta, si ya se sabe. */
+  loteId?: string | null;
+  /** El peso del día del alta, si se conoce: crea el primer pesaje del animal. */
+  pesoAlAltaKg?: string | null;
+  /** Cómo se obtuvo ese peso; `estimado` si no se dice. */
+  metodoDelPesoAlAlta?: MetodoDePesaje | null;
 }
 
 /**

@@ -1354,7 +1354,7 @@ dos decimales.
 | **AF-8** | Traslados con boleta (grupo), anular | backend | **Programado, en revisión** (2026-11-19; sin migración; notas abajo) |
 | **AFI-4** (con AF-8) | Traslados a la bodega y devolución con «Marcar como ocioso»; responsiva configurable en la boleta; `00xx_af8_boletas_firmadas` y subir el escaneo firmado (I-8 b) | backend | **Programado** (2026-11-23; migración `0008_af8_boletas_firmadas`; `aBodega`, `marcarOcioso` y el título desde 2026-11-19; ver notas de AF-8) |
 | AF-8c | Traslados y boleta imprimible | frontend | **Programado** (2026-11-23; notas abajo) |
-| AFI-4c (con AF-8c) | Entregar y devolver; casilla «A la bodega»; selección múltiple; subir la boleta firmada | frontend | **Parcial** (2026-11-23): hecha la casilla «A la bodega» con «Marcar como ocioso» en la ventana de traslado; faltan la selección múltiple en la lista y subir la boleta firmada |
+| AFI-4c (con AF-8c) | Entregar y devolver; casilla «A la bodega»; selección múltiple; subir la boleta firmada | frontend | **Programado** (2026-12-02; la casilla «A la bodega» con «Marcar como ocioso» desde 2026-11-23; notas abajo) |
 | **AFI-5** (después de AF-7 y AF-8) | `00xx_afi_divisiones`: tabla, costos y tramos de división, `acumuladaAl` (y su uso en cierre, ficha y bajas), dividir, separar en unidades y anular; eventos; auditoría permanente; pruebas puras con el ejemplo de §7.6 y 50 divisiones de 1, y de integración (cierre después de dividir, baja después de dividir, anular) | backend **Programado** (2026-11-23; migración `0010_afi5_divisiones`; sin la división automática de traslado, baja e inventario, que es AFI-6 y AFI-8; notas abajo; segunda ronda de correcciones hecha: anular con historial del activo nuevo y costos anteriores a la división) |
 | **AF-9** | Bajas y ventas con archivos, tipo de acta, costo fiscal y resultados (A1), avisos de donación y reproductor (V-10, V-12) | backend | **Programado** (2026-11-23; migración `0009_af9_bajas`; sin la baja parcial, que es AFI-6; notas abajo) |
 | **AFI-6** (después de AFI-5 y AF-9) | Traslado y baja con cantidad parcial (división automática) | backend | **Programado** (2026-11-25; sin migración; notas abajo) |
@@ -1370,12 +1370,24 @@ dos decimales.
 | **AF-12** | Inventario físico | backend | **Programado** (2026-11-29; migración `0012_af12_inventarios`; notas abajo) |
 | **AFI-8** (con AF-12) | Cantidad esperada y encontrada; propuesta de división y baja por faltante | backend | **Programado** (2026-11-29, junto con AF-12) |
 | **AF-12c** | Conteo desde el teléfono con escáner (reusa el lector del core, sin dependencia nueva; cantidad encontrada en los grupos) | frontend | **Programado** (2026-11-29) |
-| **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (§6.12); el resto del paso es de Inventarios (`diseno-inventarios.md` §16) | backend | |
+| **AFI-9** (con INV-AF e INV-0c) | Orden `activos-fijos.obtener_umbral_de_capitalizacion` (§6.12); el resto del paso es de Inventarios (`diseno-inventarios.md` §16) | backend | **Hecho** (2026-12-02, junto con INV-AF; migración `0014_costos_de_inventario`; notas abajo) |
 | AF-QA | Punta a punta en el navegador (compra → bandeja → uso → cierres → traslado → venta; saldos iniciales → cierre de la carga) | pruebas-qa | |
 | AF-QA-b | Hallazgos bajos de la QA del 2026-11-19: valor como ganado común solo en reproductores, terreno no es bien de control, ficha del ocioso con fecha y motivo, ficha inexistente con estado vacío y «Volver»; eliminar un activo con costo manual vigente se queda como está (§6.3: solo bloquean los costos de líneas del libro; lo confirma el contador con un cliente real) | backend y frontend | **Hecho** (2026-11-19) |
 | AFI-QA (con AF-QA) | Factura de 3 tractores y 50 sillas → bandeja en unidades y grupo → disponibles en bodega → entregar 1 tractor y 20 sillas → cierre → devolver a bodega → baja de 3 sillas → reportes de existencias y responsiva | pruebas-qa | |
 | AF-14 | (Después de v1, AF-P18) Pólizas de seguro: `polizas` y `activos_de_polizas`, vencimientos | backend y frontend | |
 | AF-15 | (Después de v1, P-A) «Sustituir documento»: pasar los costos de un documento del libro a otro que lo reemplaza, con auditoría | backend y frontend | |
+
+**Notas de lo programado en INV-AF y AFI-9 (2026-12-02, migración `0014_costos_de_inventario`):**
+
+- Las tres órdenes de §6.12 y el aviso `inventarios.salida_por_anular` están en `composicion/ordenes.ts` (casos de uso
+  `ObtenerUmbralDeCapitalizacion`, `ObtenerActivoParaInventarios`, `RecibirCostoDeInventario`, `AnularCostoDeInventario`).
+- `costos` gana `referencia_de_origen` (uuid, sin llave, índice parcial), el origen `inventario` y el check
+  `costos_de_inventario_completo`. El costo se crea con clase `construccion`, al libro fiscal y con
+  `costoDeInventario` (dominio). **No se anula con `AnularCosto`** (`costo_no_anulable`): solo con el aviso de la anulación de la
+  salida, que exige el activo `en_construccion` (`salida_de_obra_no_anulable` si no) y deja la auditoría `anular`.
+- `RecibirCostoDeInventario` rechaza el activo que no es del balance o no está en construcción
+  (`activo_sin_obra_en_construccion`) y publica `activo_capitalizado` (origen `inventario` en el evento).
+- La orden del umbral devuelve `null` si el umbral es 0.
 
 **Notas de lo programado en AF-3 y AFI-2 (servidor, migración `0003_af3_costos_y_descartes`):**
 
@@ -1618,8 +1630,22 @@ dos decimales.
   firmas de «Entrega» y «Recibe», modo claro al imprimir, y «Anular boleta» (con `traslados.anular`). El historial de ubicación de la
   ficha enlaza cada boleta y permite anularla.
 - Pendiente: **mejora con líneas del libro de compras** (el servidor las admite; el formulario solo ofrece costos manuales, y las
-  facturas siguen entrando por «Por capitalizar»); traslado de varios activos desde la lista (AFI-4c); subir la boleta firmada
-  (espera a `seguridad`); un campo del servidor que diga qué acciones admite cada activo, si el contador lo quiere más fino.
+  facturas siguen entrando por «Por capitalizar»); un campo del servidor que diga qué acciones admite cada activo, si el contador lo quiere más fino.
+
+**Notas de lo programado en AFI-4c (cliente, 2026-12-02):**
+
+- Selección múltiple en `ListaDeActivos`: cada tarjeta lleva una casilla (con `traslados.crear`; área táctil de 40 px, con
+  `aria-label` «Seleccionar <código>») y la `BarraDeSeleccion` queda pegada abajo (después de la lista, como las demás barras del proyecto; arriba la tapaba el encabezado del celular) con «Seleccionar todos», el conteo (aviso
+  `aria-live`), «Quitar selección» y «Trasladar». Abre la misma `VentanaDeTraslado` con todos los activos y una sola boleta; con
+  varios el destino parte vacío (regla de `edicionDeTrasladoNueva`). Un activo dado de baja y un componente (`activoPadreId` no nulo, viaja con su principal) no se pueden marcar: la casilla
+  queda desactivada con su motivo. La selección tiene tope de 200 (el máximo de renglones por boleta del servidor): «Seleccionar todos»
+  toma los primeros 200, las casillas sin marcar se desactivan al llegar al tope (`casillaBloqueada`; si no, quedaban marcadas a la vista sin estar elegidas) y la barra avisa que se traslade y se marque el resto. Lo demás (mes cerrado, etc.) lo decide el servidor
+  y su mensaje se muestra. Al recargar la lista queda solo
+  lo que sigue a la vista; tras trasladar la selección se limpia. Lógica pura en `seleccion-de-activos.ts` con sus pruebas.
+- Boleta firmada: `PanelDeFirmada` en la pantalla de la boleta (oculto al imprimir) sobre `DocumentoAdjunto`: «Subir boleta
+  firmada» o «Reemplazar archivo» (con `traslados.crear` y solo si la boleta está vigente), «Ver» (otra pestaña, con `activos.ver`),
+  datos del archivo (tipo, páginas, tamaño, quién y cuándo, huella). Se revisa antes de subir (PDF hasta 10 MB; foto JPEG, PNG o
+  WebP hasta 15 MB; sin HEIC) y los rechazos del servidor salen junto al botón. Sin «Quitar»: el servidor no lo ofrece, solo reemplaza.
 
 **Notas de lo programado en AF-3c y AFI-2c (cliente):**
 

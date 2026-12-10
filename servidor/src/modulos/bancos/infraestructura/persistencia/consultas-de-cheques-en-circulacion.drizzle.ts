@@ -50,6 +50,8 @@ export class ConsultasDeChequesEnCirculacionDrizzle implements ConsultasDeCheque
         fecha: movimientos.fecha,
         beneficiario: movimientos.beneficiario,
         monto: movimientos.monto,
+        moneda: movimientos.moneda,
+        montoEnQuetzales: movimientos.montoEnQuetzales,
         mesConciliado: mesConciliadoDe(movimientos.cuentaBancariaId, movimientos.fecha),
         parteDeApertura: movimientos.parteDeApertura,
       })
