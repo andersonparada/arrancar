@@ -54,3 +54,18 @@ describe('reglas de acceso', () => {
     expect(resolverAcceso(ir({ permiso: 'roles.ver' }), sesion())).toBe(true);
   });
 });
+
+describe('permisos adicionales de una ruta', () => {
+  const ruta = { meta: { permiso: 'a.ver', ademasPermisos: ['b.ver'] }, name: 'x', fullPath: '/x' };
+  const con = (...dados: string[]) => ({
+    autenticado: true,
+    esSuperacceso: false,
+    empresa: {},
+    puede: (permiso: string) => dados.includes(permiso),
+    moduloActivo: () => true,
+  });
+  it('exige todos los permisos', () => {
+    expect(resolverAcceso(ruta, con('a.ver'))).toEqual({ name: 'sin-permiso' });
+    expect(resolverAcceso(ruta, con('a.ver', 'b.ver'))).toBe(true);
+  });
+});

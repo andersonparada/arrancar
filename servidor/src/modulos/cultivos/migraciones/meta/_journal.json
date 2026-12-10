@@ -92,6 +92,34 @@
       "when": 1796843054960,
       "tag": "0012_cu4_funciones_con_articulo",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796865007117,
+      "tag": "0013_cu5_asignaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796865011685,
+      "tag": "0014_cu5_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796875844999,
+      "tag": "0015_cu6_repartos",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796875849459,
+      "tag": "0016_cu6_funciones",
+      "breakpoints": true
     }
   ]
 }

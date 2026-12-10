@@ -228,11 +228,11 @@ describe('anular, eliminar y corregir lo de otro módulo', () => {
     expect(inactivo.avisos.recibidos).toEqual([]);
   });
 
-  it('un movimiento común no avisa a nadie', async () => {
+  it('un movimiento común también avisa, sin origen (Cultivos lo frena si tiene costos asignados)', async () => {
     const id = (await casos.crear.ejecutar(operador, nota())).id;
 
     await casos.eliminar.ejecutar(operador, { movimientoId: id, motivo: 'Error' });
 
-    expect(casos.avisos.recibidos).toEqual([]);
+    expect(casos.avisos.recibidos).toMatchObject([{ moduloDeOrigen: null, cambio: 'eliminar' }]);
   });
 });

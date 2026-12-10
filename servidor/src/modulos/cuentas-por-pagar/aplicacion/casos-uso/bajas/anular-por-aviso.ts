@@ -20,6 +20,8 @@ export interface AvisoDeAnulacion {
   /** El id del documento en Libro de compras. */
   documentoId: string;
   destino: string;
+  /** El destino que pidió la baja: ese no la atiende otra vez. */
+  origen?: string;
   motivo: string;
 }
 
@@ -34,7 +36,7 @@ export class AnularPorAviso {
 
   /** @throws el error de la regla de baja que lo rechace. */
   async ejecutar(operador: Operador, aviso: AvisoDeAnulacion): Promise<void> {
-    if (aviso.destino !== DESTINO_PROPIO) return;
+    if (aviso.destino !== DESTINO_PROPIO || aviso.origen === DESTINO_PROPIO) return;
     await ejecutarYPublicar(this.dependencias, operador, {
       trabajo: () => this.anular(operador, aviso),
       eventos: (anulado) => (anulado ? [new DocumentoAnulado(anulado)] : []),

@@ -13,7 +13,7 @@ const SIN_CICLOS: Ciclo[] = [];
 const SIN_FILTROS = { cicloId: null, localidadId: null, desde: null, hasta: null };
 
 /** Lo que se ofrece en los filtros: los ciclos (si el usuario los ve y la lista no es de un ciclo) y las localidades. */
-function usarOpcionesDeFiltros(ofreceCiclos: boolean) {
+export function usarOpcionesDeFiltros(ofreceCiclos: boolean) {
   const catalogos = usarCatalogosDeCultivos();
   const puede = ofreceCiclos && usarSesion().puede('cultivos.ciclos.ver');
   const { datos: ciclos } = usarCarga(
