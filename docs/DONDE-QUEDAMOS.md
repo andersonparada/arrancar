@@ -60,6 +60,11 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-09 21:45 — `main` en `0907e642`.** Unido INV-CT0a3: todos los casos de uso de Inventarios (unos 24) y 4 de Libro de ventas
+publican dentro de la unidad de trabajo; Terceros y Empresas siguen con el bus después de confirmar (eventos de cuenta). Suite: 43 archivos
+cayeron por memoria compartida del entorno y pasan solos. CU-5 vuelve a corrección (prueba falsa de bajas del libro y montos en USD) en
+`wf_cd45ee7c-7f7`, que ahora incluye CU-5d y CU-5dc (renta en especie en paso propio, decisión del representante) antes de CU-7.
+
 **2026-12-09 17:30 — `main` en `336fec74`.** Unidos además GAN-5c, GAN-6, GAN-7c, CU-3c, CU-4, CU-4c (conflictos de Inventarios
 resueltos a mano: publicar dentro de la transacción y lógica de Activos fijos de main). Suite: servidor 14959, cliente 4444, generador 46
 (8 archivos por memoria compartida, pasan solos). Cadenas: PL-CR corrige con PL-0b unido (`wf_51a700b9-75d`); Planilla PL-0..PL-6 aprobada,
