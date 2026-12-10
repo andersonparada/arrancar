@@ -2,6 +2,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeConceptosDeIngreso } from './composicion/conceptos-de-ingreso.js';
 import { rutasDeCuadreComponidas } from './composicion/cuadre.js';
+import { atenderOrdenesDeGanaderia } from './composicion/ganaderia.js';
 import { rutasDeDocumentosComponidas } from './composicion/documentos.js';
 import { rutasDeDteEmitidosComponidas } from './composicion/dte-emitidos.js';
 import { rutasDeIsrMensualComponidas } from './composicion/isr-mensual.js';
@@ -91,6 +92,7 @@ export const moduloLibroDeVentas: DefinicionModulo = {
     rutasDeDteEmitidosComponidas(),
     rutasDeRetencionesComponidas(),
     rutasDeLibroComponidas(),
+    atenderOrdenesDeGanaderia(),
     rutasDeCuadreComponidas(),
     rutasDeIsrMensualComponidas(),
     rutasDeReportesComponidas(),

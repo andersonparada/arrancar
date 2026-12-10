@@ -29,7 +29,8 @@ type DeControl = Pick<
 export interface SolicitudDeAltaDeAnimal extends Descriptivos, DeControl, DatosDePropiedad {
   arete: string | null;
   diio: string | null;
-  origen: Extract<OrigenDeAnimal, 'inventario_inicial' | 'otra'>;
+  /** `compra` solo lo pone el caso de uso de la compra (con su `compra_id`); el formulario y el Excel mandan los otros dos. */
+  origen: Extract<OrigenDeAnimal, 'inventario_inicial' | 'otra' | 'compra'>;
   categoria: string | null;
   proposito: Proposito;
   localidadId: string;

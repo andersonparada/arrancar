@@ -78,6 +78,29 @@ export interface RetencionDelClienteParaDestino {
   periodoDeAplicacion: string;
 }
 
+/** Un documento de venta del libro, tal como lo ve Ganadería al ligarlo a una venta de ganado. */
+export interface DocumentoDeVentaEncontrado {
+  documentoId: string;
+  /** `AAAA-MM-DD`. */
+  fechaEmision: string;
+  cliente: string;
+  totalCentavos: number;
+  moneda: string;
+}
+
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    /**
+     * Busca un documento de venta vigente por su número de autorización FEL (Ganadería liga con él la venta de
+     * ganado). Responde `null` si no hay ninguno; no lo marca ni lo cambia.
+     */
+    'libro-de-ventas.buscar_autorizacion': {
+      datos: { autorizacion: string };
+      respuesta: DocumentoDeVentaEncontrado | null;
+    };
+  }
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /** El destino marca el documento como procesado (`true`) o lo devuelve a pendiente (`false`). */

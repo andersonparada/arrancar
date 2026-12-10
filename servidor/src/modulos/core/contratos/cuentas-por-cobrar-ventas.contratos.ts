@@ -40,4 +40,27 @@ declare module '../eventos/bus-eventos.js' {
   }
 }
 
+/** Una venta de control o formal, tal como la ve Ganadería al ligarla a una venta de ganado. */
+export interface VentaDeCarteraEncontrada {
+  ventaId: string;
+  /** `AAAA-MM-DD`. */
+  fecha: string;
+  cliente: string;
+  totalCentavos: number;
+  moneda: string;
+}
+
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    /**
+     * Busca una venta vigente por su número (el impreso o el correlativo) y su fecha, para ligarla a una venta de
+     * ganado de Ganadería. Responde `null` si no hay ninguna; no la marca ni la cambia.
+     */
+    'cuentas-por-cobrar.obtener_venta': {
+      datos: { numero: string; fecha: string };
+      respuesta: VentaDeCarteraEncontrada | null;
+    };
+  }
+}
+
 export {};

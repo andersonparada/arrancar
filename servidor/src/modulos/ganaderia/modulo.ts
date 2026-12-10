@@ -16,6 +16,7 @@ import { rutasDeReproduccion } from './composicion/reproduccion.js';
 import { rutasDeSanidad } from './composicion/sanidad.js';
 import { rutasDeLeche } from './composicion/leche.js';
 import { rutasDeCierre } from './composicion/cierre.js';
+import { escucharALosLibros, rutasDeBajas, rutasDeCompras, rutasDeVentas } from './composicion/salidas.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -139,6 +140,33 @@ export const moduloGanaderia: DefinicionModulo = {
       clave: 'ganaderia.periodos.reabrir',
       descripcion: 'Reabrir Ganadería moviendo la fecha de cierre hacia atrás, con motivo y auditoría',
     },
+    { clave: 'ganaderia.compras.ver', descripcion: 'Ver compras de ganado, con sus precios y documentos' },
+    {
+      clave: 'ganaderia.compras.crear',
+      descripcion: 'Registrar compras de ganado (dan de alta a los animales comprados)',
+    },
+    {
+      clave: 'ganaderia.compras.editar',
+      descripcion: 'Ligar o quitar líneas del Libro de compras y documentos de respaldo de una compra',
+    },
+    { clave: 'ganaderia.compras.anular', descripcion: 'Anular compras de ganado (elimina a los animales comprados)' },
+    {
+      clave: 'ganaderia.ventas.ver',
+      descripcion: 'Ver ventas de ganado, con sus precios, y las que no tienen documento',
+    },
+    { clave: 'ganaderia.ventas.crear', descripcion: 'Registrar ventas de ganado (dan de baja a los animales)' },
+    {
+      clave: 'ganaderia.ventas.ligar',
+      descripcion: 'Ligar o desligar el documento de una venta de ganado y sus documentos de respaldo',
+    },
+    { clave: 'ganaderia.ventas.anular', descripcion: 'Anular ventas de ganado (los animales vuelven al hato)' },
+    { clave: 'ganaderia.bajas.ver', descripcion: 'Ver bajas de animales, su soporte y sus documentos de respaldo' },
+    {
+      clave: 'ganaderia.bajas.crear',
+      descripcion:
+        'Dar de baja animales (muerte, robo, extravío, consumo, donación, devolución) y agregar sus documentos',
+    },
+    { clave: 'ganaderia.bajas.anular', descripcion: 'Anular bajas de animales (el animal vuelve al hato)' },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -159,6 +187,10 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeSanidad(),
     rutasDeLeche(),
     rutasDeCierre(),
+    rutasDeBajas(),
+    rutasDeCompras(),
+    rutasDeVentas(),
+    escucharALosLibros(),
     // generador: rutas
   ]),
 };

@@ -3,6 +3,7 @@ import type {
   AnimalEnRetiroDto,
   AplicacionDto,
   FiltroDeAplicaciones,
+  RetiroDeCarneVigenteDto,
   RetiroDeLecheVigenteDto,
 } from '../aplicacion/dto/aplicacion-sanitaria.dto.js';
 import type { ConsultasAplicaciones } from '../aplicacion/puertos/consultas-aplicaciones.js';
@@ -98,6 +99,17 @@ export class AplicacionesEnMemoria implements RepositorioAplicaciones, Consultas
     if (!mayor || mayor.retiroDeLecheHasta === null) return null;
     const { id: aplicacionId, productoId, productoNombre, fecha: aplicadaEl, retiroDeLecheHasta } = mayor;
     return { aplicacionId, productoId, productoNombre, aplicadaEl, retiroDeLecheHasta };
+  }
+
+  async retiroDeCarne(animalId: string, fecha: string): Promise<RetiroDeCarneVigenteDto | null> {
+    const cubren = this.todas()
+      .filter((a) => a.animalId === animalId && a.estado === 'vigente' && a.fecha <= fecha)
+      .filter((a) => a.retiroDeCarneHasta !== null && a.retiroDeCarneHasta >= fecha)
+      .sort((a, b) => (b.retiroDeCarneHasta ?? '').localeCompare(a.retiroDeCarneHasta ?? ''));
+    const mayor = cubren[0];
+    if (!mayor || mayor.retiroDeCarneHasta === null) return null;
+    const { id: aplicacionId, productoId, productoNombre, fecha: aplicadaEl, retiroDeCarneHasta } = mayor;
+    return { aplicacionId, productoId, productoNombre, aplicadaEl, retiroDeCarneHasta };
   }
 
   private todas(): AplicacionDto[] {
