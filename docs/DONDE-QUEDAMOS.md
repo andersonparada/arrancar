@@ -61,10 +61,8 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
 **2026-12-09 23:05 — pausa hasta mañana. `main` en `0907e642` + docs.** Para retomar:
-- **Planilla completa (PL-0a..PL-6, PL-CR)** unida en `.claude/worktrees/integracion` (rama `integracion`, con el commit que clasifica
-  los lectores de Cuentas por cobrar en S15). Suite completa s34 corriendo; si no terminó, volver a correrla
-  (`suite.sh`), repetir solos los archivos con «out of shared memory» y unir a main con `git merge --no-edit integracion`, `npm ci`,
-  `bd:migrar`, push. Luego lanzar PL-1b, PL-FT y PL-FTc (§23.5). Bajos de PL-CR a anotar: escala del art. 67 sin líneas previas
+- **Planilla completa (PL-0a..PL-6, PL-CR) YA ESTÁ EN MAIN** (suite: servidor 15873, cliente 4447, generador 46; 6 archivos por
+  memoria compartida pasan solos; S15 clasifica los lectores de Cuentas por cobrar). Siguiente: lanzar PL-1b, PL-FT y PL-FTc (§23.5). Bajos de PL-CR a anotar: escala del art. 67 sin líneas previas
   puede pagar un escalón de más; prueba de punta a punta del retiro de efectivo de CxP; fecha de envío a la DGT ≥ celebración.
 - **Cultivos** `wf_cd45ee7c-7f7`: CU-5 aprobado (rama `worktree-wf_62192648-097-3`); en curso CU-5c, CU-5d, CU-6; siguen CU-5dc,
   CU-6c, CU-6d, CU-6dc, CU-7, CU-7c (guion `cu6.js`).
