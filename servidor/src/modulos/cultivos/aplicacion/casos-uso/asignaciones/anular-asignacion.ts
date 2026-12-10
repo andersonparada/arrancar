@@ -1,0 +1,80 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { Asignacion } from '../../../dominio/asignacion.js';
+import type { Ciclo } from '../../../dominio/ciclo.js';
+import type { AsignacionDto, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
+import { cicloAbiertoParaLabores } from '../labores/dependencias-de-labores.js';
+import {
+  datosDeEventoDeAsignacion,
+  exigirCostos,
+  publicarAnulacionDeAsignacion,
+  type DependenciasDeAsignaciones,
+} from './dependencias-de-asignaciones.js';
+
+export class AnularAsignacion {
+  constructor(private readonly dependencias: DependenciasDeAsignaciones) {}
+
+  /**
+   * Anula la asignación: agrega al auxiliar la fila contraria (no borra nada), anuncia la anulación y deja en la
+   * auditoría la asignación como estaba. La fecha de la anulación es hoy, o la de la asignación si fuera posterior.
+   * @throws SinPermisoDeCostos si el operador no ve costos.
+   * @throws RecursoNoEncontrado si la asignación no existe o el operador no la ve.
+   * @throws LaborDeCicloCerrado si su ciclo está cerrado o anulado.
+   * @throws AsignacionYaAnulada si ya estaba anulada.
+   * @throws AsignacionInvalida si falta el motivo.
+   */
+  ejecutar(
+    operador: Operador,
+    entrada: { asignacionId: string; motivo: string; vista: Pick<VistaDeAsignaciones, 'verCostos'> },
+  ): Promise<AsignacionDto> {
+    const { unidadDeTrabajo, repositorio, consultas, reloj, auditoria } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      exigirCostos(entrada.vista);
+      const asignacion = await repositorio.buscarBloqueando(Identificador.desde(entrada.asignacionId));
+      if (!asignacion) throw new RecursoNoEncontrado('La asignación');
+      const ciclo = await this.cicloAbierto(asignacion);
+      const anterior = await consultas.obtener(entrada.asignacionId);
+      const hoy = await reloj.hoy(operador);
+      asignacion.anular({ fecha: hoy > anterior.fecha ? hoy : anterior.fecha, motivo: entrada.motivo });
+      await repositorio.guardarAnulacion(asignacion);
+      await this.revertir(operador, { ciclo, asignacion });
+      await auditoria.registrar({
+        recurso: 'cultivos.asignaciones',
+        registroId: entrada.asignacionId,
+        accion: 'anular',
+        anterior,
+        motivo: entrada.motivo.trim(),
+      });
+      return consultas.obtener(entrada.asignacionId);
+    });
+  }
+
+  private cicloAbierto(asignacion: Asignacion): Promise<Ciclo | null> {
+    const { cicloId } = asignacion.instantanea();
+    return cicloId === null ? Promise.resolve(null) : cicloAbiertoParaLabores(this.dependencias.ciclos, cicloId);
+  }
+
+  /** La fila contraria del auxiliar (si había ciclo) y el aviso a los demás módulos. */
+  private async revertir(operador: Operador, entrada: { ciclo: Ciclo | null; asignacion: Asignacion }) {
+    const { ciclo, asignacion } = entrada;
+    const { id, empresaId, cicloId, localidadId, rubroId, montoCentavos, anulacion } = asignacion.instantanea();
+    const fecha = anulacion?.fecha as string;
+    if (cicloId !== null) {
+      await this.dependencias.auxiliar.agregar({
+        empresaId: empresaId.valor,
+        cicloId,
+        localidadId,
+        fecha,
+        rubroId,
+        parcelaId: null,
+        origen: 'asignacion',
+        origenId: id.valor,
+        montoCentavos: -montoCentavos,
+        esReversa: true,
+      });
+    }
+    const datos = datosDeEventoDeAsignacion({ empresaId: operador.empresaId, ciclo, asignacion });
+    await publicarAnulacionDeAsignacion(this.dependencias, { ...datos, fecha });
+  }
+}
