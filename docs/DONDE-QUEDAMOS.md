@@ -69,7 +69,11 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Cultivos** `wf_cd45ee7c-7f7`: CU-5 aprobado (rama `worktree-wf_62192648-097-3`); en curso CU-5c, CU-5d, CU-6; siguen CU-5dc,
   CU-6c, CU-6d, CU-6dc, CU-7, CU-7c (guion `cu6.js`).
 - **Ganadería** `wf_511bad1e-357`: GAN-8, GAN-8c, GAN-9a aprobados; GAN-9 en segunda revisión; falta GAN-9c.
-- **Multimoneda** `wf_7f04443c-44d`: MM al día 2 aprobado; MM-B2b en segunda corrección.
+- **Multimoneda** `wf_7f04443c-44d` terminó: **MM al día 2 aprobado, listo para unir** (rama `worktree-wf_7f04443c-44d-1`, trae
+  MM-C2..C6, MM-B4). **MM-B2b + U-1..U-9** (rama `worktree-wf_7f04443c-44d-3`) queda en «corregir antes» tras dos rondas: (1) U-7
+  carrera en la devolución de obra (leer lo devuelto después del candado de artículos, con prueba de concurrencia); (2) U-7 sin pantallas
+  (devolución de obra y reclasificar costo de activo) ni pendiente anotado; (3) U-6 `usoDeLaObra` no debe venir preseleccionado cuando
+  `inventarios.salidas.exigir_uso_de_la_obra` está encendida. Bajos: anotar en el diseño lo no programado del dictamen.
 - Si la sesión se cerró, los flujos se detuvieron: reanudar con `resumeFromRunId` (guiones en el scratchpad de la sesión) o relanzar
   desde las ramas aprobadas.
 
