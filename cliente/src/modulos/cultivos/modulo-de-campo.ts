@@ -1,4 +1,4 @@
-import { ClipboardList, FlaskConical, Tractor } from 'lucide-vue-next';
+import { ClipboardList, FlaskConical, Inbox, ListChecks, Tractor } from 'lucide-vue-next';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import type { RouteRecordRaw } from 'vue-router';
 import { VENTANAS_CULTIVOS } from './textos';
@@ -30,6 +30,18 @@ export const RUTAS_DE_CAMPO: RouteRecordRaw[] = [
     meta: { permiso: 'cultivos.aplicaciones.ver', titulo: VENTANAS_CULTIVOS.aplicaciones.titulo },
   },
   {
+    path: '/cultivos/asignar-costos',
+    name: 'cultivos.asignar-costos',
+    component: () => import('./paginas/AsignarCostos.vue'),
+    meta: { permiso: 'cultivos.asignaciones.crear', titulo: VENTANAS_CULTIVOS.asignarCostos.titulo },
+  },
+  {
+    path: '/cultivos/asignaciones',
+    name: 'cultivos.asignaciones',
+    component: () => import('./paginas/ListaDeAsignaciones.vue'),
+    meta: { permiso: 'cultivos.asignaciones.ver', titulo: VENTANAS_CULTIVOS.asignaciones.titulo },
+  },
+  {
     path: '/cultivos/labores',
     name: 'cultivos.labores',
     component: () => import('./paginas/ListaDeLabores.vue'),
@@ -59,5 +71,19 @@ export const ENTRADAS_DE_CAMPO: EntradaMenu[] = [
     icono: FlaskConical,
     seccion: 'operacion',
     permiso: 'cultivos.aplicaciones.ver',
+  },
+  {
+    titulo: VENTANAS_CULTIVOS.asignarCostos.titulo,
+    ruta: '/cultivos/asignar-costos',
+    icono: Inbox,
+    seccion: 'operacion',
+    permiso: 'cultivos.asignaciones.crear',
+  },
+  {
+    titulo: VENTANAS_CULTIVOS.asignaciones.titulo,
+    ruta: '/cultivos/asignaciones',
+    icono: ListChecks,
+    seccion: 'operacion',
+    permiso: 'cultivos.asignaciones.ver',
   },
 ];

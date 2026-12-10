@@ -1278,7 +1278,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
 | **CU-5d** | Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | **CU-5dc** | Pantalla de la renta en especie | frontend | CU-5d, CU-5c | CU-P14 |
-| CU-5c | Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
+| CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
 | **CU-6d** | Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
@@ -1990,3 +1990,11 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
   reales de anular, corregir, reclasificar y eliminar. Contar asignaciones de una línea o de un movimiento toma el mismo candado
   consultivo que `AsignarCosto`, para que la marca de inventario no corra en paralelo con una asignación. Un movimiento que tuvo
   asignaciones (aunque anuladas) ya no se puede eliminar (`en_uso`): queda el rastro.
+
+### CU-5c hecho (2026-12-09, cliente)
+
+- Pantallas: **Asignar costos** (`/cultivos/asignar-costos`, Operación; permiso `asignaciones.crear`) y **Asignaciones** (`/cultivos/asignaciones`, permiso `asignaciones.ver`; lista con filtros de ciclo, localidad y fechas, y anular con resumen y motivo).
+- La bandeja son tarjetas (aptas para el celular) en dos secciones, Compras y Pagos de Bancos, que solo salen si el servidor las ofrece (`ofrece`); sin ninguna, el estado vacío explica que hace falta ver el Libro de compras o Bancos. Las fechas se piden al servidor; la búsqueda por proveedor, documento, concepto o beneficiario se aplica en el cliente sobre lo recibido. Lo sin factura lleva la insignia «Sin factura».
+- La ventana de asignar propone todo lo que falta por asignar (se puede asignar una parte), recuerda el último destino y rubro para asignar varias seguidas, muestra el aviso fijo de deducibilidad con el texto del servidor, y antes de guardar un resumen («se cargarán Q… al ciclo…, quedan Q… por asignar; no se compra ni se paga nada de nuevo»). El botón queda desactivado mientras algo falte y el texto dice qué. Los avisos que devuelve el servidor (p. ej. fecha movida a un período abierto) se muestran tras guardar. El cliente no adivina reglas: no filtra ciclos por localidad ni por saldo; el servidor responde.
+- Servidor: `GET /cultivos/catalogos` también entrega localidades, ciclos abiertos y rubros a quien tiene `asignaciones.ver` o `.crear` (prueba nueva).
+- Pendientes: asignar en lote varias líneas a un mismo ciclo; pestaña de asignaciones en la ficha del ciclo; filtro por proveedor y concepto del lado del servidor; la prueba de punta a punta en el navegador (CU-QA).
