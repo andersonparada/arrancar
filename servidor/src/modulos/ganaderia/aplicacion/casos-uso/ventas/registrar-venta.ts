@@ -9,7 +9,7 @@ import type { ResultadoDeVenta, SolicitudDeVenta } from '../../dto/venta.dto.js'
 import { animalExistente } from '../animales/dependencias-de-animales.js';
 import { CORRELATIVO_DE_VENTAS, type DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { publicarVenta } from './eventos-de-ventas.js';
-import { fichaDeVenta } from './fichas-de-ventas.js';
+import { fichaDeVentaParaElOperador } from './fichas-de-ventas.js';
 
 const AVISO_SIN_DOCUMENTO: AvisoDeSalida = {
   codigo: 'venta_sin_documento',
@@ -39,7 +39,7 @@ export class RegistrarVenta {
       const venta = await this.crear(operador, solicitud);
       const avisos = await this.sacarAnimales(operador, { venta, solicitud });
       await publicarVenta(this.dependencias, operador, { venta, evento: VentaDeGanadoRegistrada });
-      const ficha = await fichaDeVenta(this.dependencias, operador, venta.id.valor);
+      const ficha = await fichaDeVentaParaElOperador(this.dependencias, operador, venta.id.valor);
       return { venta: ficha, avisos: [AVISO_SIN_DOCUMENTO, ...avisos, ...avisosDeLaGuia(solicitud)] };
     });
   }

@@ -1,6 +1,8 @@
 import { LineaDelLibroYaLigada } from '../../../dominio/errores-de-salidas.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { FichaDeCompraDto, LineaDelLibroSolicitada } from '../../dto/compra.dto.js';
+import { sinPreciosDeCompra } from '../../dto/precios.js';
 import type { DependenciasDeCompras } from './dependencias-de-compras.js';
 
 /** La ficha de una compra: sus datos, sus animales, sus líneas del libro y sus documentos de respaldo. */
@@ -10,6 +12,16 @@ export async function fichaDeCompra(
 ): Promise<FichaDeCompraDto> {
   const ficha = await consultas.ficha(compraId);
   return { ...ficha, documentos: await documentos.delDueno({ tipo: 'compra', id: compraId }) };
+}
+
+/** La ficha para devolverla a quien la pidió: sin los precios si no tiene `ganaderia.compras.ver` (§11.1). */
+export async function fichaDeCompraParaElOperador(
+  dependencias: Pick<DependenciasDeCompras, 'consultas' | 'documentos' | 'permisos'>,
+  operador: Operador,
+  compraId: string,
+): Promise<FichaDeCompraDto> {
+  const ficha = await fichaDeCompra(dependencias, compraId);
+  return (await dependencias.permisos.tiene(operador, 'ganaderia.compras.ver')) ? ficha : sinPreciosDeCompra(ficha);
 }
 
 /**

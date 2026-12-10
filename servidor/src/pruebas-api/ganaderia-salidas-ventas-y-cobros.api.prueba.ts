@@ -57,6 +57,31 @@ const anularControl = async (ventaId: string) => {
   return e.vendedor.post(`${VENTAS_DE_CARTERA}/${ventaId}/anular`, { motivo: 'Error de registro', autorizacionId });
 };
 
+/** Pasa una venta de control a una segunda numeración (otra serie) con el correlativo dado: el mismo número ese día. */
+const ponerEnOtraNumeracion = async (ventaId: string, numero: number): Promise<void> => {
+  const forma = await e.cuenta.propietario.post(`/api/cuentas-por-cobrar/formas`, {
+    nombre: 'Mostrador dos',
+    activa: true,
+    tituloDelComprobante: 'Comprobante de venta',
+    plantilla: 'ticket_80',
+    admiteCredito: false,
+    aplicaATodasLasCajas: true,
+    aplicaATodosLosUsuarios: true,
+    cajas: [],
+    usuarios: [],
+    prefijo: 'CW',
+  });
+  const [otra] = await comoPropietario<{ id: string }>(
+    'select id from cuentas_por_cobrar.numeraciones_de_control where forma_id = $1',
+    [forma.cuerpo.id],
+  );
+  await comoPropietario(
+    `update cuentas_por_cobrar.ventas set forma_id = $1, numeracion_id = $2, numero = $3::integer,
+       numero_impreso = 'CW-' || lpad($3::text, 6, '0') where id = $4`,
+    [forma.cuerpo.id, otra!.id, numero, ventaId],
+  );
+};
+
 const auditadas = (accion: string, registroId: string) =>
   comoPropietario(
     `select 1 from core.auditoria where recurso = 'ganaderia.ventas' and accion = $1 and registro_id = $2`,
@@ -101,5 +126,35 @@ describe('venta de ganado ligada a una venta de Ventas y cobros', () => {
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
     expect(ficha.cuerpo).toMatchObject({ estado: 'vigente', documentoAnulado: true });
+  });
+});
+
+describe('reglas de la liga de la venta de ganado', () => {
+  it('una venta de ganado anulada no se liga a un documento', async () => {
+    const ganado = await ventaDeGanado();
+    const control = await ventaDeControl();
+    await e.cuenta.propietario.post(`${VENTAS}/${ganado}/anulacion`, { motivo: 'Error de registro' });
+
+    const ligada = await e.cuenta.propietario.post(`${VENTAS}/${ganado}/documento`, {
+      modulo: 'cuentas-por-cobrar',
+      referencia: String(control.numero),
+      fecha: control.fecha,
+    });
+
+    expect(ligada.cuerpo.error.codigo).toBe('cambio_sin_efecto');
+  });
+
+  it('si dos ventas de otra numeración coinciden con el número y la fecha, no liga ninguna en silencio', async () => {
+    const ganado = await ventaDeGanado();
+    const [primera, segunda] = [await ventaDeControl(), await ventaDeControl()];
+    await ponerEnOtraNumeracion(segunda.id, primera.numero);
+
+    const ligada = await e.cuenta.propietario.post(`${VENTAS}/${ganado}/documento`, {
+      modulo: 'cuentas-por-cobrar',
+      referencia: String(primera.numero),
+      fecha: primera.fecha,
+    });
+
+    expect(ligada.cuerpo.error.codigo).toBe('venta_ambigua');
   });
 });

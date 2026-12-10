@@ -1,6 +1,7 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { anulado, type AnulacionDeRegistro, type MarcasDeAnulacion } from './anulacion-de-registro.js';
+import { CambioSinEfecto } from './errores-de-animales.js';
 import { VentaInvalida } from './errores-de-salidas.js';
 import { exigirDatosComunes, exigirPositivo, exigirTextoCorto } from './reglas-de-compras-y-ventas.js';
 import type { ModuloDeDocumentoDeVenta } from './tipos-de-salida.js';
@@ -72,8 +73,12 @@ export class Venta extends Entidad<VentaId> {
     return new Venta(propiedades);
   }
 
-  /** Deja la venta ligada al documento (que el otro módulo ya validó). La unicidad la garantiza la base. */
+  /**
+   * Deja la venta ligada al documento (que el otro módulo ya validó). La unicidad la garantiza la base.
+   * @throws CambioSinEfecto si la venta está anulada.
+   */
   ligar(documento: { modulo: ModuloDeDocumentoDeVenta; documentoId: string; por: string; en: Date }): void {
+    this.exigirVigente();
     this.propiedades = {
       ...this.propiedades,
       moduloDelDocumento: documento.modulo,
@@ -85,8 +90,15 @@ export class Venta extends Entidad<VentaId> {
     };
   }
 
+  /** @throws CambioSinEfecto si la venta está anulada. */
   desligar(): void {
+    this.exigirVigente();
     this.propiedades = { ...this.propiedades, ...SIN_DOCUMENTO };
+  }
+
+  private exigirVigente(): void {
+    if (this.propiedades.estado === 'anulado')
+      throw new CambioSinEfecto('La venta está anulada: no se le liga ni desliga un documento.');
   }
 
   /** Si tiene un documento ligado que sigue valiendo. */

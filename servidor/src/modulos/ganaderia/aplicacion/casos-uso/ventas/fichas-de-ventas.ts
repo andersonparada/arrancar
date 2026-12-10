@@ -3,6 +3,7 @@ import { situacionDelDocumento } from '../../../dominio/venta-sin-documento.js';
 import type { FichaDeVentaDto, VentaDto } from '../../dto/venta.dto.js';
 import type { VentaLeida } from '../../puertos/consultas-de-salidas.js';
 import { bajaConSoporte } from '../bajas/fichas-de-bajas.js';
+import { sinPreciosDeVenta } from '../../dto/precios.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 
 /** La venta con lo que le falta de documento a hoy: si aparece en «sin documento», cuántos días lleva y si ya está en rojo. */
@@ -31,4 +32,14 @@ export async function fichaDeVenta(
     bajas: (await bajas.deLaVenta(ventaId)).map(bajaConSoporte),
     documentos: await documentos.delDueno({ tipo: 'venta', id: ventaId }),
   };
+}
+
+/** La ficha para devolverla a quien la pidió: sin los precios si no tiene `ganaderia.ventas.ver` (§11.1). */
+export async function fichaDeVentaParaElOperador(
+  dependencias: DependenciasDeVentas,
+  operador: Operador,
+  ventaId: string,
+): Promise<FichaDeVentaDto> {
+  const ficha = await fichaDeVenta(dependencias, operador, ventaId);
+  return (await dependencias.permisos.tiene(operador, 'ganaderia.ventas.ver')) ? ficha : sinPreciosDeVenta(ficha);
 }

@@ -5,6 +5,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Compra } from '../../../dominio/compra.js';
 import type { ConsultasCompras, DocumentosDeRespaldo } from '../../puertos/consultas-de-salidas.js';
 import type { LineasDeCompras } from '../../puertos/lineas-de-compras.js';
+import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 import type { RegimenDeLaEmpresa } from '../../puertos/referencias-de-leche.js';
 import type { RepositorioCompras } from '../../puertos/repositorio-de-salidas.js';
 import type { DarDeAltaAnimal } from '../animales/dar-de-alta-animal.js';
@@ -25,6 +26,7 @@ export interface DependenciasDeCompras {
   lineas: LineasDeCompras;
   documentos: DocumentosDeRespaldo;
   regimen: RegimenDeLaEmpresa;
+  permisos: PermisosDelOperador;
   correlativos: Correlativos;
   hato: DependenciasDeAnimales;
   altas: Pick<DarDeAltaAnimal, 'registrar'>;

@@ -9,7 +9,7 @@ import { publicarAltaAnuladaDeParto } from '../animales/eventos-de-animales.js';
 import { animalConHistoria } from '../animales/historia-del-animal.js';
 import { compraExistente, type DependenciasDeCompras } from './dependencias-de-compras.js';
 import { publicarCompra } from './eventos-de-compras.js';
-import { fichaDeCompra } from './fichas-de-compras.js';
+import { fichaDeCompra, fichaDeCompraParaElOperador } from './fichas-de-compras.js';
 
 interface Anulacion {
   compraId: string;
@@ -50,7 +50,7 @@ export class AnularCompra {
       });
       const sinLineas = await consultas.lineas(compraId);
       await publicarCompra(this.dependencias, operador, { compra, evento: CompraDeGanadoAnulada, lineas: sinLineas });
-      return fichaDeCompra(this.dependencias, compraId);
+      return fichaDeCompraParaElOperador(this.dependencias, operador, compraId);
     });
   }
 

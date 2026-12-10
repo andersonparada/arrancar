@@ -4,7 +4,7 @@ import { CompraDeGanadoLigada } from '../../../dominio/eventos-de-salidas.js';
 import type { FichaDeCompraDto, SolicitudDeLineasDeCompra } from '../../dto/compra.dto.js';
 import { compraExistente, type DependenciasDeCompras } from './dependencias-de-compras.js';
 import { publicarCompra } from './eventos-de-compras.js';
-import { fichaDeCompra, ligarLineasDelLibro } from './fichas-de-compras.js';
+import { fichaDeCompra, fichaDeCompraParaElOperador, ligarLineasDelLibro } from './fichas-de-compras.js';
 
 export class LigarLineasDeCompra {
   constructor(private readonly dependencias: DependenciasDeCompras) {}
@@ -28,7 +28,7 @@ export class LigarLineasDeCompra {
       await ligarLineasDelLibro(this.dependencias, { compraId, nuevas: solicitud.lineas });
       const lineas = await consultas.lineas(compraId);
       await publicarCompra(this.dependencias, operador, { compra, evento: CompraDeGanadoLigada, lineas });
-      return fichaDeCompra(this.dependencias, compraId);
+      return fichaDeCompraParaElOperador(this.dependencias, operador, compraId);
     });
   }
 }
@@ -58,7 +58,7 @@ export class QuitarLineaDeCompra {
       });
       const quedan = await consultas.lineas(compraId);
       await publicarCompra(this.dependencias, operador, { compra, evento: CompraDeGanadoLigada, lineas: quedan });
-      return fichaDeCompra(this.dependencias, compraId);
+      return fichaDeCompraParaElOperador(this.dependencias, operador, compraId);
     });
   }
 }

@@ -4,12 +4,13 @@ import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import '../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
+import { VentaAmbigua } from '../dominio/errores-de-ventas.js';
 import { ventas } from '../infraestructura/persistencia/ventas.tablas.js';
 
-/** La venta vigente con ese número impreso (o correlativo) y esa fecha, vista desde Ganadería. */
-async function buscarVenta({ numero, fecha }: { numero: string; fecha: string }) {
+/** Hasta dos ventas vigentes con ese número impreso (o correlativo) y esa fecha: dos ya son ambiguas. */
+function ventasConEseNumero({ numero, fecha }: { numero: string; fecha: string }) {
   const correlativo = /^\d{1,9}$/.test(numero) ? Number(numero) : -1;
-  const [fila] = await transaccionEnCurso()
+  return transaccionEnCurso()
     .select({
       ventaId: ventas.id,
       fecha: ventas.fecha,
@@ -24,7 +25,18 @@ async function buscarVenta({ numero, fecha }: { numero: string; fecha: string })
         eq(ventas.fecha, fecha),
         eq(ventas.estado, 'vigente'),
       ),
+    )
+    .limit(2);
+}
+
+/** La venta vigente con ese número impreso (o correlativo) y esa fecha, vista desde Ganadería. */
+async function buscarVenta(datos: { numero: string; fecha: string }) {
+  const filas = await ventasConEseNumero(datos);
+  if (filas.length > 1)
+    throw new VentaAmbigua(
+      'Hay más de una venta con ese número en esa fecha: use el número impreso completo de la serie.',
     );
+  const [fila] = filas;
   if (!fila) return null;
   const { total, ...resto } = fila;
   return { ...resto, totalCentavos: aCentavos(total) };

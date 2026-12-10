@@ -108,6 +108,7 @@ const dependenciasDeCompras = (): DependenciasDeCompras => {
     lineas: new LineasDeComprasDrizzle(),
     documentos: new DocumentosDeRespaldoDrizzle(),
     regimen: new RegimenDeLaEmpresaEnMediador(),
+    permisos: new PermisosDelOperadorEnAutorizacion(permisosDeUsuario),
     correlativos: dependenciasCompartidas().correlativos,
     hato,
     altas: new DarDeAltaAnimal(hato),

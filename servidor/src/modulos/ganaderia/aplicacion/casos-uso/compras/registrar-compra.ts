@@ -8,7 +8,7 @@ import { PROPIEDAD_PROPIA } from '../../../dominio/propiedad.js';
 import type { AvisoDeSalida, ResultadoDeCompra, SolicitudDeCompra } from '../../dto/compra.dto.js';
 import { CORRELATIVO_DE_COMPRAS, type DependenciasDeCompras } from './dependencias-de-compras.js';
 import { publicarCompra } from './eventos-de-compras.js';
-import { fichaDeCompra, ligarLineasDelLibro } from './fichas-de-compras.js';
+import { fichaDeCompraParaElOperador, ligarLineasDelLibro } from './fichas-de-compras.js';
 
 export class RegistrarCompra {
   constructor(private readonly dependencias: DependenciasDeCompras) {}
@@ -36,7 +36,7 @@ export class RegistrarCompra {
       const lineas = await this.dependencias.consultas.lineas(compraId);
       await publicarCompra(this.dependencias, operador, { compra, evento: CompraDeGanadoRegistrada, lineas });
       return {
-        compra: await fichaDeCompra(this.dependencias, compraId),
+        compra: await fichaDeCompraParaElOperador(this.dependencias, operador, compraId),
         avisos: await this.avisos(operador, solicitud, avisos),
       };
     });

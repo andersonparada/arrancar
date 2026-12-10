@@ -5,7 +5,7 @@ import type { SolicitudDeAnulacion } from '../../dto/compra.dto.js';
 import type { FichaDeVentaDto } from '../../dto/venta.dto.js';
 import { ventaExistente, type DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { publicarVenta } from './eventos-de-ventas.js';
-import { fichaDeVenta } from './fichas-de-ventas.js';
+import { fichaDeVenta, fichaDeVentaParaElOperador } from './fichas-de-ventas.js';
 
 interface Anulacion {
   ventaId: string;
@@ -45,7 +45,7 @@ export class AnularVenta {
         motivo,
       });
       await publicarVenta(this.dependencias, operador, { venta, evento: VentaDeGanadoAnulada });
-      return fichaDeVenta(this.dependencias, operador, ventaId);
+      return fichaDeVentaParaElOperador(this.dependencias, operador, ventaId);
     });
   }
 

@@ -5,7 +5,7 @@ import { VentaDeGanadoLigada } from '../../../dominio/eventos-de-salidas.js';
 import type { FichaDeVentaDto, SolicitudDeLigaDeVenta } from '../../dto/venta.dto.js';
 import { ventaExistente, type DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { publicarVenta } from './eventos-de-ventas.js';
-import { fichaDeVenta } from './fichas-de-ventas.js';
+import { fichaDeVenta, fichaDeVentaParaElOperador } from './fichas-de-ventas.js';
 
 interface Liga {
   ventaId: string;
@@ -41,7 +41,7 @@ export class LigarDocumentoDeVenta {
       await repositorio.guardar(venta);
       const enEvento = { modulo: solicitud.modulo, documentoId: documento.documentoId };
       await publicarVenta(this.dependencias, operador, { venta, evento: VentaDeGanadoLigada, documento: enEvento });
-      return fichaDeVenta(this.dependencias, operador, ventaId);
+      return fichaDeVentaParaElOperador(this.dependencias, operador, ventaId);
     });
   }
 
@@ -79,7 +79,7 @@ export class DesligarDocumentoDeVenta {
       await repositorio.guardar(venta);
       await auditoria.registrar({ recurso: 'ganaderia.ventas', registroId: ventaId, accion: 'quitar', anterior });
       await publicarVenta(this.dependencias, operador, { venta, evento: VentaDeGanadoLigada });
-      return fichaDeVenta(this.dependencias, operador, ventaId);
+      return fichaDeVentaParaElOperador(this.dependencias, operador, ventaId);
     });
   }
 }
