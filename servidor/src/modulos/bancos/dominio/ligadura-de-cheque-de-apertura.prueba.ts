@@ -33,6 +33,7 @@ const posfechado = (cambios: Partial<PropiedadesDeMovimiento> = {}): Movimiento 
     anioDeNumero: 0,
     moduloDeOrigen: null,
     documentoDeOrigenId: null,
+    esRetiroDeEfectivo: false,
     parteDeApertura: 'cheque_posfechado',
     saldoInicialId: '00000000-0000-4000-8000-000000000020',
     paraAbonoEnCuenta: false,

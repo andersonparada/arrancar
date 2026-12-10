@@ -132,6 +132,31 @@ describe('exigirConceptoElegible', () => {
     });
   });
 
+  describe('conceptos reservados de Planilla (PL-0b)', () => {
+    const pago = concepto({ claveDeSistema: 'pago_de_planilla', aplicaA: 'debito' });
+    const devolucion = concepto({ claveDeSistema: 'devolucion_de_efectivo_para_planilla', aplicaA: 'credito' });
+
+    it('se elige a mano solo si Planilla no está activa', () => {
+      expect(() => exigirConceptoElegible(pago, 'cheque', { modulosActivos: sinModulos })).not.toThrow();
+      expect(() => exigirConceptoElegible(pago, 'cheque', { modulosActivos: new Set(['planilla']) })).toThrow(
+        /Planilla/,
+      );
+    });
+
+    it('la devolución de su efectivo es de sistema y nunca se elige', () => {
+      expect(() => exigirConceptoElegible(devolucion, 'credito', { modulosActivos: sinModulos })).toThrow(
+        ConceptoDeSistemaNoSeElige,
+      );
+    });
+
+    it('el efectivo para planilla es de sistema, como el de pagos, y nunca se elige', () => {
+      const efectivo = concepto({ claveDeSistema: 'efectivo_para_planilla', aplicaA: 'debito' });
+      expect(() => exigirConceptoElegible(efectivo, 'cheque', { modulosActivos: sinModulos })).toThrow(
+        ConceptoDeSistemaNoSeElige,
+      );
+    });
+  });
+
   describe('conceptos reservados de Cuentas por cobrar (VC-0b)', () => {
     const devolucion = concepto({ claveDeSistema: 'devolucion_a_cliente', aplicaA: 'debito' });
     const deActivo = concepto({ claveDeSistema: 'cobro_a_cliente_de_activo', aplicaA: 'credito' });

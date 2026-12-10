@@ -22,7 +22,6 @@ const NUEVOS = [
   'Anticipo a proveedores',
   'Fondo de caja chica',
   'Reintegro de caja chica',
-  'IGSS, IRTRA e INTECAP',
   'Dividendos pagados',
   'Venta de activo',
   'Préstamo a empresa relacionada',

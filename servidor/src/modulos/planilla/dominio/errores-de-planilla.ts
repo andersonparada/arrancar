@@ -1,0 +1,168 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+
+/** Un dato de la planilla no cumple sus reglas (fechas, tipo, motivo). */
+export class PlanillaInvalida extends DatoInvalido {
+  readonly codigo: string = 'planilla_invalida';
+}
+
+/** La ordinaria que se quiere anular tiene una complementaria sin aprobar: se aprueba o se descarta antes. */
+export class OrdinariaConComplementariaPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ordinaria_con_complementaria_pendiente';
+
+  constructor() {
+    super('Esa planilla tiene una complementaria sin aprobar: descártela o apruébela antes de anular la ordinaria.');
+  }
+}
+
+/** Una complementaria completa una ordinaria aprobada o pagada: si la original se anuló, ya no hay a qué completar. */
+export class OriginalDeLaComplementariaNoVigente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'original_de_la_complementaria_no_vigente';
+
+  constructor() {
+    super('La planilla original de esta complementaria ya no está aprobada ni pagada: descarte la complementaria.');
+  }
+}
+
+/** Las fechas no son exactamente un período del grupo: una ordinaria no parte ni une períodos. */
+export class PeriodoFueraDelGrupo extends DatoInvalido {
+  readonly codigo = 'periodo_fuera_del_grupo';
+
+  constructor(periodicidad: string) {
+    super(`Las fechas no son un período completo del grupo (pago ${periodicidad}): use las que se sugieren.`);
+  }
+}
+
+/** La ordinaria ya tiene una complementaria sin aprobar: dos a la vez pagarían dos veces el séptimo y la bonificación. */
+export class ComplementariaPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'complementaria_pendiente';
+
+  constructor() {
+    super('Esa planilla ya tiene una complementaria sin aprobar: apruébela o anúlela antes de crear otra.');
+  }
+}
+
+/** Ya hay una ordinaria vigente del grupo cuyo período se cruza con el indicado. */
+export class PlanillaYaExiste extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_ya_existe';
+
+  constructor() {
+    super('Ya hay una planilla ordinaria de ese grupo con un período que se cruza con el indicado.');
+  }
+}
+
+/** Solo un borrador se edita y se descarta; lo demás se calcula, aprueba o anula (PL-5 y PL-6). */
+export class PlanillaNoEditable extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_no_editable';
+
+  constructor(estado: string) {
+    super(`La planilla está ${estado}: solo un borrador admite esta acción.`);
+  }
+}
+
+/** El grupo de pago está inactivo: no se le crean planillas. */
+export class GrupoDePagoInactivo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'grupo_de_pago_inactivo';
+
+  constructor() {
+    super('El grupo de pago está inactivo: reactívelo o elija otro.');
+  }
+}
+
+/** La acción pide una planilla calculada (revisar, ajustar, aprobar) y está en otro estado. */
+export class PlanillaNoCalculada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_no_calculada';
+
+  constructor(estado: string) {
+    super(`La planilla está ${estado}: esta acción solo se hace con una planilla calculada.`);
+  }
+}
+
+/** Solo una planilla aprobada se anula (las demás se descartan o, con pagos, primero se anulan sus pagos). */
+export class PlanillaNoAprobada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_no_aprobada';
+
+  constructor(estado: string) {
+    super(`La planilla está ${estado}: solo se anula una planilla aprobada (un borrador o una calculada se descarta).`);
+  }
+}
+
+/** Calcular no encontró a nadie: ningún trabajador con relación en el período, o ninguna novedad pendiente. */
+export class PlanillaSinRecibos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_sin_recibos';
+
+  constructor() {
+    super('No hay a quién calcularle la planilla: nadie tiene relación laboral o novedades pendientes en el período.');
+  }
+}
+
+/** Quien intervino en la planilla no puede aprobarla (S1), salvo que la empresa lo permita. */
+export class IntervinienteNoPuedeAprobar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'interviniente_no_puede_aprobar';
+
+  constructor() {
+    super(
+      'Quien calculó la planilla, o registró o cambió algo que cuenta en ella, no puede aprobarla: pídalo a otra persona.',
+    );
+  }
+}
+
+/** Aprobar con recibos bajo el salario mínimo exige un motivo escrito. */
+export class MotivoBajoMinimoRequerido extends DatoInvalido {
+  readonly codigo = 'motivo_bajo_minimo_requerido';
+
+  constructor() {
+    super('Hay recibos con salario bajo el mínimo de ley: escriba el motivo (de 10 a 300 caracteres) para aprobar.');
+  }
+}
+
+/** Aprobar con personas que pasaron los días permitidos sin DPI exige un motivo escrito (P-15). */
+export class MotivoSinDocumentoRequerido extends DatoInvalido {
+  readonly codigo = 'motivo_sin_documento_requerido';
+
+  constructor() {
+    super(
+      'Hay personas que pasaron los días permitidos sin DPI: escriba el motivo (de 10 a 300 caracteres) para aprobar.',
+    );
+  }
+}
+
+/** El usuario no ve todas las localidades y grupos de los recibos: no puede calcular, aprobar ni anular. */
+export class PlanillaFueraDeAlcance extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_fuera_de_alcance';
+
+  constructor() {
+    super('La planilla tiene recibos de localidades o grupos que usted no ve: pídale a quien los vea que lo haga.');
+  }
+}
+
+/** La fecha contable de la planilla cae en un período que Contabilidad ya cerró. */
+export class PeriodoContableCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'periodo_contable_cerrado';
+
+  constructor(fecha: string) {
+    super(`El período contable de la fecha ${fecha} está cerrado: no se puede aprobar ni anular una planilla en él.`);
+  }
+}
+
+/** Una planilla con pagos vigentes no se anula: se anulan primero sus pagos. */
+export class PlanillaConPagos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_con_pagos';
+
+  constructor() {
+    super('La planilla ya tiene pagos: anule sus pagos antes de anularla.');
+  }
+}
+
+/** El ajuste de una línea no cumple: sin motivo, con un monto no válido o dejando el neto negativo. */
+export class AjusteDeLineaInvalido extends DatoInvalido {
+  readonly codigo = 'ajuste_de_linea_invalido';
+}
+
+/** La línea que se quiere ajustar no es de un recibo de esta planilla. */
+export class LineaNoEncontrada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'linea_no_encontrada';
+
+  constructor() {
+    super('La línea no existe en los recibos de esta planilla.');
+  }
+}

@@ -1,0 +1,54 @@
+import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import { PeriodoContableCerrado, PlanillaFueraDeAlcance } from '../../../dominio/errores-de-planilla.js';
+import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
+import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
+import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js';
+import type { RegistroDeIntervinientes } from '../../puertos/puertos-de-planillas.js';
+import type {
+  ConsultasDeAprobacion,
+  ConsultasDeCambios,
+  ConsultasDeRecibos,
+  RepositorioDeRecibos,
+} from '../../puertos/puertos-de-recibos.js';
+import type { DependenciasDePlanillas } from './dependencias-de-planillas.js';
+
+/** Lo que usan los casos de uso que calculan, ajustan, aprueban y anulan una planilla. */
+export interface DependenciasDeCalculo extends DependenciasDePlanillas {
+  calculador: CalculadorDeLaPlanilla;
+  politicas: PoliticasDeLaPlanilla;
+  recibos: RepositorioDeRecibos;
+  consultasDeRecibos: ConsultasDeRecibos;
+  aprobacion: ConsultasDeAprobacion;
+  cambios: ConsultasDeCambios;
+  intervinientes: RegistroDeIntervinientes;
+  periodos: PeriodosContables;
+  eventos: PublicadorEventos;
+}
+
+/** Calcular, aprobar y ajustar tocan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */
+export function exigirMontos(vista: VistaDeMontos): void {
+  if (!vista.verMontos) {
+    throw new MontosSinPermiso('Para calcular, ajustar o aprobar una planilla necesita el permiso de ver montos.');
+  }
+}
+
+/**
+ * Quien calcula, aprueba o anula debe ver todos los recibos de la planilla (§10.1): si no ve alguna localidad o grupo del
+ * período, otra persona lo hace. Con la planilla sin recibos todavía no hay nada que ocultar.
+ * @throws PlanillaFueraDeAlcance
+ */
+export async function exigirAlcanceCompleto(aprobacion: ConsultasDeAprobacion, planillaId: string): Promise<void> {
+  if (!(await aprobacion.veTodosLosRecibos(planillaId))) throw new PlanillaFueraDeAlcance();
+}
+
+/** Pregunta a Contabilidad (si está activa) si la fecha admite cambios. @throws PeriodoContableCerrado */
+export async function exigirPeriodoAbierto(
+  periodos: PeriodosContables,
+  datos: { operador: Operador; fecha: string },
+): Promise<void> {
+  const estado = await periodos.estadoDe(datos.operador, datos.fecha);
+  if (!estado.abierta) throw new PeriodoContableCerrado(datos.fecha);
+}

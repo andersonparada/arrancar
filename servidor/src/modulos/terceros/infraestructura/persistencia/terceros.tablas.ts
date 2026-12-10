@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, char, foreignKey, index, pgSchema, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, char, foreignKey, index, pgSchema, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorCuenta } from '../../../core/base-datos/columnas.js';
 import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { cuentas } from '../../../core/cuentas/infraestructura/persistencia/cuentas.tablas.js';
@@ -46,6 +46,8 @@ export const terceros = esquemaTerceros.table(
   },
   (t) => [
     index('terceros_cuenta_idx').on(t.cuentaId),
+    /** Destino de las llaves compuestas de otros módulos (Planilla): garantiza que el tercero es de la misma cuenta. */
+    unique('terceros_id_cuenta_unico').on(t.id, t.cuentaId),
     // El NIT es único por cuenta, salvo "CF" (consumidor final), que se repite.
     // El valor va con sql.raw (no enlazado): un WHERE de índice no admite parámetros.
     uniqueIndex('terceros_nit_por_cuenta_idx')

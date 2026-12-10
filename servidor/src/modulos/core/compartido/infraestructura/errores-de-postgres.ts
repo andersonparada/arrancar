@@ -8,6 +8,12 @@ import {
 } from '../aplicacion/errores.js';
 import { ReglaDeNegocioInfringida, type ErrorEsperado } from '../dominio/errores.js';
 
+import {
+  CambioProtegido,
+  MENSAJES_DE_EXCLUSION_DE_PLANILLA,
+  MENSAJES_DE_LLAVE_DE_PLANILLA,
+  PROTECCION_DE_PLANILLA,
+} from './errores-de-protecciones.js';
 import { CAMPOS_DE_UNICOS_DE_CATALOGOS, MENSAJES_DE_UNICOS_DE_CATALOGOS } from './unicos-de-catalogos.js';
 
 const VIOLACION_DE_UNICIDAD = '23505';
@@ -65,6 +71,9 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   facturas_anteriores_del_proveedor_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   facturas_anteriores_autorizacion_fel_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   datos_fiscales_de_empresa_vigencia_unica: 'Ya hay un régimen registrado desde ese mes.',
+  planillas_ordinaria_por_periodo: 'Ya hay una planilla ordinaria de ese grupo para ese período.',
+  planillas_numero_unico: 'Otra persona acaba de crear una planilla; vuelva a intentar.',
+  novedades_origen_unico: 'Esa novedad ya llegó de su origen para esa persona y ese concepto.',
   turnos_uno_abierto: 'Otra persona acaba de abrir un turno en esa caja; vuelva a revisar.',
   ...MENSAJES_DE_UNICOS_DE_CATALOGOS,
 };
@@ -75,6 +84,19 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
     'El documento tiene costos capitalizados en Activos fijos, aunque estén anulados, y no se puede eliminar: anúlelo en su lugar.',
   movimientos_linea_de_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
   documentos_compra_fk: MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS,
+  conceptos_de_puesto_concepto_fk:
+    'Algún puesto usa este concepto: quítelo del puesto antes de eliminarlo, o inactívelo.',
+  puestos_departamento_fk:
+    'Algún puesto de la planilla usa este departamento: cámbielo antes de eliminarlo, o inactívelo.',
+  condiciones_puesto_fk: 'Alguna condición de la planilla usa este puesto: inactívelo en lugar de eliminarlo.',
+  conceptos_de_condicion_concepto_fk:
+    'Alguna condición de la planilla usa este concepto: quítelo de ella antes de eliminarlo, o inactívelo.',
+  condiciones_grupo_fk: 'Alguna condición de la planilla usa este grupo de pago: inactívelo en lugar de eliminarlo.',
+  trabajadores_grupo_fk: 'Algún trabajador usa este grupo de pago: inactívelo en lugar de eliminarlo.',
+  condiciones_departamento_fk:
+    'Alguna condición de la planilla usa este departamento: cámbielo antes de eliminarlo, o inactívelo.',
+  condiciones_localidad_fk: 'Alguna condición de la planilla usa esta localidad: no se puede eliminar.',
+  trabajadores_localidad_fk: 'Algún trabajador de la planilla usa esta localidad: no se puede eliminar.',
   movimientos_cuenta_y_moneda_fk: MENSAJE_DE_MONEDA_CON_MOVIMIENTOS,
   transferencias_origen_y_moneda_fk: MENSAJE_DE_MONEDA_CON_MOVIMIENTOS,
   transferencias_destino_y_moneda_fk: MENSAJE_DE_MONEDA_CON_MOVIMIENTOS,
@@ -87,6 +109,7 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   movimientos_de_caja_medio_fk: 'El medio de pago ya tiene movimientos de caja y no se puede eliminar: inactívelo.',
   ventas_forma_fk: 'La forma ya tiene ventas y no se puede eliminar: inactívela.',
   ventas_numeracion_fk: 'La numeración ya tiene documentos y no se puede eliminar: inactívela.',
+  ...MENSAJES_DE_LLAVE_DE_PLANILLA,
   animales_en_lotes_lote_fk: 'El lote tiene historia de animales y no se puede eliminar: ciérrelo.',
   traslados_lote_fk: 'El lote tiene traslados y no se puede eliminar: ciérrelo.',
   jornadas_lote_fk: 'El lote tiene jornadas y no se puede eliminar: ciérrelo.',
@@ -109,12 +132,15 @@ const CAMPOS_POR_RESTRICCION: Readonly<Record<string, string>> = {
 /** Restricciones de exclusión (rangos que no pueden traslaparse) y lo que se le dice al usuario. */
 const MENSAJES_DE_EXCLUSION: Readonly<Record<string, string>> = {
   vigencias_de_combustible_sin_traslape: 'Esa vigencia se traslapa con otra del mismo combustible.',
+  relaciones_laborales_sin_traslape: 'Las fechas se traslapan con otra relación laboral de la misma persona.',
+  condiciones_sin_traslape: 'Las fechas se traslapan con otra condición de la misma relación.',
   usos_sin_traslape: 'Ese período se traslapa con otro uso de la parcela.',
   emisiones_del_libro_sin_traslape: 'Esos folios del libro ya fueron usados por otra emisión.',
   autorizaciones_del_libro_sin_traslape: 'Esos folios ya están cubiertos por otra autorización del libro.',
   categorias_de_animales_sin_traslape: 'Esa categoría se traslapa con otra del mismo animal.',
   ubicaciones_sin_traslape: 'Esa ubicación se traslapa con otra del mismo animal.',
   propiedades_de_animales_sin_traslape: 'Esa propiedad se traslapa con otra del mismo animal.',
+  ...MENSAJES_DE_EXCLUSION_DE_PLANILLA,
   animales_en_lotes_sin_traslape: 'Ese animal ya está en otro lote en esas fechas.',
 };
 
@@ -165,6 +191,7 @@ const INTERPRETES_POR_CODIGO: Readonly<Record<string, (error: DatabaseError) => 
   [ESPERA_DE_BLOQUEO_AGOTADA]: () => new OperacionOcupada(),
   [BLOQUEO_EN_CRUZ]: () => new OperacionOcupada(),
   [CERTIFICACION_FEL_INMUTABLE]: () => new CertificacionFelInmutable(),
+  [PROTECCION_DE_PLANILLA]: ({ message }) => new CambioProtegido(message),
   [VIOLACION_DE_POLITICA_RLS]: ({ message }) =>
     esDePoliticaRls(message) ? new RecursoNoEncontrado('El registro') : null,
 };

@@ -19,6 +19,7 @@ import { CompletarNitDeProveedor } from './aplicacion/casos-uso/papeles/completa
 import { CrearClienteDesdeDte } from './aplicacion/casos-uso/papeles/crear-cliente-desde-dte.js';
 import { CrearProveedorDesdeDte } from './aplicacion/casos-uso/papeles/crear-proveedor-desde-dte.js';
 import { ObtenerCorreosDeProveedor } from './aplicacion/casos-uso/papeles/obtener-correos-de-proveedor.js';
+import { RegistrarPersonasIndividuales } from './aplicacion/casos-uso/papeles/registrar-personas-individuales.js';
 import { QuitarPapel } from './aplicacion/casos-uso/papeles/quitar-papel.js';
 import { ActualizarTercero } from './aplicacion/casos-uso/terceros/actualizar-tercero.js';
 import { ListarTerceros } from './aplicacion/casos-uso/terceros/listar-terceros.js';
@@ -104,6 +105,18 @@ function atenderOrdenes({ unidadDeTrabajo, repositorio, consultas, consultasCont
   const crearCliente = new CrearClienteDesdeDte({ unidadDeTrabajo, repositorio, consultas });
   mediador.atender('terceros', 'terceros.crear_cliente_desde_dte', (datos, operador) =>
     crearCliente.ejecutar(operador, datos),
+  );
+  atenderAltaDePersonas({ unidadDeTrabajo, repositorio });
+}
+
+/** El alta rápida de Planilla: el permiso es el de quien manda (`planilla.trabajadores.crear`). */
+function atenderAltaDePersonas({
+  unidadDeTrabajo,
+  repositorio,
+}: Pick<Piezas, 'unidadDeTrabajo' | 'repositorio'>): void {
+  const personas = new RegistrarPersonasIndividuales({ unidadDeTrabajo, repositorio });
+  mediador.atender('terceros', 'terceros.registrar_personas_individuales', (datos, operador) =>
+    personas.ejecutar(operador, datos.personas),
   );
 }
 
